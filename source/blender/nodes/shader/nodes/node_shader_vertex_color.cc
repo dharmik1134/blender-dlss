@@ -26,6 +26,7 @@ namespace nodes::node_shader_vertex_color_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
+  b.add_input<decl::String>("Name"_ustr).optional_label();
   b.add_output<decl::Color>("Color"_ustr);
   b.add_output<decl::Float>("Alpha"_ustr);
 }
@@ -40,12 +41,12 @@ static void node_shader_buts_vertex_color(ui::Layout &layout, bContext *C, Point
     if (depsgraph) {
       Object *object_eval = DEG_get_evaluated(depsgraph, object);
       PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
-      layout.prop_search(ptr, "layer_name", &dataptr, "color_attributes", "", ICON_GROUP_VCOL);
+      /*layout.prop_search(ptr, "layer_name", &dataptr, "color_attributes", "", ICON_GROUP_VCOL);*/
       return;
     }
   }
 
-  layout.prop(ptr, "layer_name", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_VCOL);
+  /*layout.prop(ptr, "layer_name", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_VCOL);*/
   layout.label_multiline(RPT_("No mesh in active object"), ICON_STATUS_ERROR);
 }
 
@@ -68,11 +69,20 @@ static int node_shader_gpu_vertex_color(GPUMaterial *mat,
 
   GPUNodeLink *vertexColorLink;
 
-  if (vertexColor->layer_name[0]) {
-    vertexColorLink = GPU_attribute(mat, CD_AUTO_FROM_NAME, vertexColor->layer_name);
-  }
-  else { /* Fall back on active render color attribute. */
-    vertexColorLink = GPU_attribute_default_color(mat);
+  for (bNodeSocket &sock : node->inputs) {
+    if (sock.typeinfo->type != SOCK_STRING) {
+      continue;
+    }
+
+    bNodeSocketValueString *value = (bNodeSocketValueString *)sock.default_value;
+    const char *layer_name = value->value;
+
+    if (layer_name[0]) {
+      vertexColorLink = GPU_attribute(mat, CD_AUTO_FROM_NAME, layer_name);
+    }
+    else { /* Fall back on active render color attribute. */
+      vertexColorLink = GPU_attribute_default_color(mat);
+    }
   }
 
   GPU_stack_link(mat, node, "node_vertex_color", in, out, vertexColorLink);

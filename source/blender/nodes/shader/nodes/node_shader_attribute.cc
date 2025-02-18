@@ -27,24 +27,17 @@ static void node_declare(NodeDeclarationBuilder &b)
   const bool is_gpu_internal = ntree && (ntree->flag & NTREE_IS_GPU_SHADER_INTERNAL);
 
   b.add_input<decl::Int>("LightIndex"_ustr).available(is_gpu_internal);
+  b.add_input<decl::String>("Name"_ustr).optional_label();
 
   b.add_output<decl::Color>("Color"_ustr);
   b.add_output<decl::Vector>("Vector"_ustr);
-  b.add_output<decl::Float>("Factor"_ustr, "Fac"_ustr);
+  b.add_output<decl::Float>("Fac"_ustr);
   b.add_output<decl::Float>("Alpha"_ustr);
 }
 
 static void node_shader_buts_attribute(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
   layout.prop(ptr, "attribute_type", UI_ITEM_NONE, "", ICON_NONE);
-  layout.prop(ptr,
-              RNA_struct_find_property(ptr, "attribute_name"),
-              -1,
-              0,
-              UI_ITEM_NONE,
-              "",
-              ICON_NONE,
-              IFACE_("Name"));
 }
 
 static void node_shader_init_attribute(bNodeTree * /*ntree*/, bNode *node)
@@ -63,78 +56,89 @@ static int node_shader_gpu_attribute(GPUMaterial *mat,
   float attr_hash = 0.0f;
 
   GPUNodeLink *cd_attr;
+  for (bNodeSocket &sock : node->inputs) {
+    if (sock.typeinfo->type != SOCK_STRING) {
+      continue;
+    }
 
-  switch (attr->type) {
-    case SHD_ATTRIBUTE_LIGHT: {
-      if (!in[0].link) {
-        /* Error: Attribute node is not linked to a light accumulation node. */
-        return false;
+    bNodeSocketValueString *value = (bNodeSocketValueString *)sock.default_value;
+    const char *attr_name = value->value;
+
+    switch (attr->type) {
+      case SHD_ATTRIBUTE_LIGHT: {
+        if (!in[0].link) {
+          /* Error: Attribute node is not linked to a light accumulation node. */
+          return false;
+        }
+        else if (STREQ(attr_name, "is_sun")) {
+          GPU_link(mat, "node_attribute_light_is_sun", in[0].link, GPU_kernel_globals(), &cd_attr);
+        }
+        else if (STREQ(attr_name, "is_point")) {
+          GPU_link(
+              mat, "node_attribute_light_is_point", in[0].link, GPU_kernel_globals(), &cd_attr);
+        }
+        else if (STREQ(attr_name, "is_spot")) {
+          GPU_link(
+              mat, "node_attribute_light_is_spot", in[0].link, GPU_kernel_globals(), &cd_attr);
+        }
+        else if (STREQ(attr_name, "is_area")) {
+          GPU_link(
+              mat, "node_attribute_light_is_area", in[0].link, GPU_kernel_globals(), &cd_attr);
+        }
+        else if (STREQ(attr_name, "cutoff_distance")) {
+          GPU_link(mat,
+                   "node_attribute_light_cutoff_distance",
+                   in[0].link,
+                   GPU_kernel_globals(),
+                   &cd_attr);
+        }
+        else {
+          GPU_material_flag_set(mat, GPU_MATFLAG_LIGHT_ATTRIBUTE);
+          const bool use_dupli = false;
+          /* Mimic gpu_node_graph_add_uniform_attribute */
+          uint hash_code = BLI_ghashutil_strhash_p(attr_name) << 1 | (use_dupli ? 0 : 1);
+
+          attr_hash = *reinterpret_cast<float *>(&hash_code);
+          GPU_link(mat,
+                   "node_attribute_light",
+                   in[0].link,
+                   GPU_uniform(&attr_hash),
+                   GPU_kernel_globals(),
+                   &cd_attr);
+        }
+        break;
       }
-      else if (STREQ(attr->name, "is_sun")) {
-        GPU_link(mat, "node_attribute_light_is_sun", in[0].link, GPU_kernel_globals(), &cd_attr);
+      case SHD_ATTRIBUTE_GEOMETRY: {
+        cd_attr = GPU_attribute(mat, CD_AUTO_FROM_NAME, attr_name);
+
+        if (STREQ(attr_name, "color")) {
+          GPU_link(mat, "node_attribute_color", GPU_kernel_globals(), cd_attr, &cd_attr);
+        }
+        else if (STREQ(attr_name, "temperature")) {
+          GPU_link(mat, "node_attribute_temperature", GPU_kernel_globals(), cd_attr, &cd_attr);
+        }
+        break;
       }
-      else if (STREQ(attr->name, "is_point")) {
-        GPU_link(mat, "node_attribute_light_is_point", in[0].link, GPU_kernel_globals(), &cd_attr);
+      case SHD_ATTRIBUTE_VIEW_LAYER: {
+        cd_attr = GPU_layer_attribute(mat, attr_name);
+        break;
       }
-      else if (STREQ(attr->name, "is_spot")) {
-        GPU_link(mat, "node_attribute_light_is_spot", in[0].link, GPU_kernel_globals(), &cd_attr);
-      }
-      else if (STREQ(attr->name, "is_area")) {
-        GPU_link(mat, "node_attribute_light_is_area", in[0].link, GPU_kernel_globals(), &cd_attr);
-      }
-      else if (STREQ(attr->name, "cutoff_distance")) {
+      case SHD_ATTRIBUTE_OBJECT:
+      case SHD_ATTRIBUTE_INSTANCER: {
+        cd_attr = GPU_uniform_attribute(mat,
+                                        attr_name,
+                                        attr->type == SHD_ATTRIBUTE_INSTANCER,
+                                        reinterpret_cast<uint32_t *>(&attr_hash));
+
         GPU_link(mat,
-                 "node_attribute_light_cutoff_distance",
-                 in[0].link,
+                 "node_attribute_uniform",
+                 cd_attr,
+                 GPU_constant(&attr_hash),
                  GPU_kernel_globals(),
+                 GPU_shading_data(),
                  &cd_attr);
+        break;
       }
-      else {
-        GPU_material_flag_set(mat, GPU_MATFLAG_LIGHT_ATTRIBUTE);
-        const bool use_dupli = false;
-        /* Mimic gpu_node_graph_add_uniform_attribute */
-        uint hash_code = BLI_ghashutil_strhash_p(attr->name) << 1 | (use_dupli ? 0 : 1);
-
-        attr_hash = *reinterpret_cast<float *>(&hash_code);
-        GPU_link(mat,
-                 "node_attribute_light",
-                 in[0].link,
-                 GPU_uniform(&attr_hash),
-                 GPU_kernel_globals(),
-                 &cd_attr);
-      }
-      break;
-    }
-    case SHD_ATTRIBUTE_GEOMETRY: {
-      cd_attr = GPU_attribute(mat, CD_AUTO_FROM_NAME, attr->name);
-
-      if (STREQ(attr->name, "color")) {
-        GPU_link(mat, "node_attribute_color", GPU_kernel_globals(), cd_attr, &cd_attr);
-      }
-      else if (STREQ(attr->name, "temperature")) {
-        GPU_link(mat, "node_attribute_temperature", GPU_kernel_globals(), cd_attr, &cd_attr);
-      }
-      break;
-    }
-    case SHD_ATTRIBUTE_VIEW_LAYER: {
-      cd_attr = GPU_layer_attribute(mat, attr->name);
-      break;
-    }
-    case SHD_ATTRIBUTE_OBJECT:
-    case SHD_ATTRIBUTE_INSTANCER: {
-      cd_attr = GPU_uniform_attribute(mat,
-                                      attr->name,
-                                      attr->type == SHD_ATTRIBUTE_INSTANCER,
-                                      reinterpret_cast<uint32_t *>(&attr_hash));
-
-      GPU_link(mat,
-               "node_attribute_uniform",
-               cd_attr,
-               GPU_constant(&attr_hash),
-               GPU_kernel_globals(),
-               GPU_shading_data(),
-               &cd_attr);
-      break;
     }
   }
 

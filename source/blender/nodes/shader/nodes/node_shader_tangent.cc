@@ -26,6 +26,7 @@ namespace nodes::node_shader_tangent_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
+  b.add_input<decl::String>("Name"_ustr).optional_label();
   b.add_output<decl::Vector>("Tangent"_ustr);
 }
 
@@ -42,12 +43,12 @@ static void node_shader_buts_tangent(ui::Layout &layout, bContext *C, PointerRNA
       if (depsgraph) {
         Object *object_eval = DEG_get_evaluated(depsgraph, object);
         PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
-        layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);
+        /*layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);*/
         return;
       }
     }
 
-    layout.prop(ptr, "uv_map", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_UVS);
+    /*layout.prop(ptr, "uv_map", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_UVS);*/
   }
   else {
     layout.prop(
@@ -69,12 +70,19 @@ static int node_shader_gpu_tangent(GPUMaterial *mat,
                                    GPUNodeStack *out)
 {
   NodeShaderTangent *attr = static_cast<NodeShaderTangent *>(node->storage);
+  for (bNodeSocket &sock : node->inputs) {
+    if (sock.typeinfo->type != SOCK_STRING) {
+      continue;
+    }
 
-  if (attr->direction_type == SHD_TANGENT_UVMAP) {
-    return GPU_stack_link(
-        mat, node, "node_tangentmap", in, out, GPU_attribute(mat, CD_TANGENT, attr->uv_map));
+    bNodeSocketValueString *value = (bNodeSocketValueString *)sock.default_value;
+    const char *uv_map = value->value;
+
+    if (attr->direction_type == SHD_TANGENT_UVMAP) {
+      return GPU_stack_link(
+          mat, node, "node_tangentmap", in, out, GPU_attribute(mat, CD_TANGENT, uv_map));
+    }
   }
-
   GPUNodeLink *orco = GPU_attribute(mat, CD_ORCO, "");
 
   if (attr->axis == SHD_TANGENT_AXIS_X) {

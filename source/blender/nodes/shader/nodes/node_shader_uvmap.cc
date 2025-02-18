@@ -28,6 +28,7 @@ namespace nodes::node_shader_uvmap_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
+  b.add_input<decl::String>("Name"_ustr).optional_label();
   b.add_output<decl::Vector>("UV"_ustr);
 }
 
@@ -44,12 +45,12 @@ static void node_shader_buts_uvmap(ui::Layout &layout, bContext *C, PointerRNA *
       if (depsgraph) {
         Object *object_eval = DEG_get_evaluated(depsgraph, object);
         PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
-        layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);
+        /*layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);*/
         return;
       }
     }
 
-    layout.prop(ptr, "uv_map", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_UVS);
+    /*layout.prop(ptr, "uv_map", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_UVS);*/
   }
 }
 
@@ -67,14 +68,21 @@ static int node_shader_gpu_uvmap(GPUMaterial *mat,
 {
   NodeShaderUVMap *attr = static_cast<NodeShaderUVMap *>(node->storage);
 
-  /* NOTE: using CD_AUTO_FROM_NAME instead of CD_MTFACE as geometry nodes may overwrite data which
-   * will also change the eCustomDataType. This will also make EEVEE and Cycles consistent. See
-   * #93179. */
-  GPUNodeLink *mtface = GPU_attribute(mat, CD_AUTO_FROM_NAME, attr->uv_map);
+  for (bNodeSocket &sock : node->inputs) {
+    if (sock.typeinfo->type != SOCK_STRING) {
+      continue;
+    }
 
-  GPU_stack_link(mat, node, "node_uvmap", in, out, mtface);
+    bNodeSocketValueString *value = (bNodeSocketValueString *)sock.default_value;
+    const char *uv_map = value->value;
 
-  node_shader_gpu_bump_tex_coord(mat, node, &out[0].link);
+    /* NOTE: using CD_AUTO_FROM_NAME instead of CD_MTFACE as geometry nodes may overwrite data
+     * which will also change the eCustomDataType. This will also make EEVEE and Cycles consistent.
+     * See #93179. */
+    GPUNodeLink *mtface = GPU_attribute(mat, CD_AUTO_FROM_NAME, uv_map);
+    GPU_stack_link(mat, node, "node_uvmap", in, out, mtface);
+    node_shader_gpu_bump_tex_coord(mat, node, &out[0].link);
+  }
 
   return 1;
 }

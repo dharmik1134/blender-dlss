@@ -29,6 +29,7 @@ namespace nodes::node_shader_normal_map_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
+  b.add_input<decl::String>("Name"_ustr).optional_label();
   b.add_input<decl::Float>("Strength"_ustr)
       .default_value(1.0f)
       .min(0.0f)
@@ -57,12 +58,12 @@ static void node_shader_buts_normal_map(ui::Layout &layout, bContext *C, Pointer
       if (depsgraph) {
         Object *object_eval = DEG_get_evaluated(depsgraph, object);
         PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
-        layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);
+        /*layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);*/
         return;
       }
     }
 
-    layout.prop(ptr, "uv_map", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
+    /*layout.prop(ptr, "uv_map", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);*/
   }
 }
 
@@ -116,19 +117,28 @@ static int gpu_shader_normal_map(GPUMaterial *mat,
 
   switch (nm->space) {
     case SHD_SPACE_TANGENT:
-      GPU_material_flag_set(mat, GPU_MATFLAG_OBJECT_INFO);
-      /* We return directly from the node_normal_map as strength
-       * has already been applied for the tangent case */
-      GPU_link(mat,
-               "node_normal_map",
-               GPU_attribute(mat, CD_TANGENT, nm->uv_map),
-               strength,
-               newnormal,
-               input_normal,
-               GPU_kernel_globals(),
-               GPU_shading_data(),
-               &out[0].link);
-      return true;
+      for (bNodeSocket &sock : node->inputs) {
+        if (sock.typeinfo->type != SOCK_STRING) {
+          continue;
+        }
+
+        bNodeSocketValueString *value = (bNodeSocketValueString *)sock.default_value;
+        const char *uv_map = value->value;
+
+        GPU_material_flag_set(mat, GPU_MATFLAG_OBJECT_INFO);
+        /* We return directly from the node_normal_map as strength
+         * has already been applied for the tangent case */
+        GPU_link(mat,
+                 "node_normal_map",
+                 GPU_attribute(mat, CD_TANGENT, uv_map),
+                 strength,
+                 newnormal,
+                 input_normal,
+                 GPU_kernel_globals(),
+                 GPU_shading_data(),
+                 &out[0].link);
+        return true;
+      }
     case SHD_SPACE_OBJECT:
     case SHD_SPACE_BLENDER_OBJECT:
       GPU_link(mat,
