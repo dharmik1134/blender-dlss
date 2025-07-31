@@ -7258,7 +7258,7 @@ static bool ufbxwi_stdio_write(void *user, uint64_t offset, const void *data, si
 {
 	// TODO: Do not seek all the time, support >4GB files
 	FILE *f = (FILE*)user;
-	if (fseek(f, SEEK_SET, (int)offset)) return false;
+	if (fseek(f, (int)offset, SEEK_SET)) return false;
 	if (fwrite(data, 1, size, f) != size) return false;
 	return true;
 }
