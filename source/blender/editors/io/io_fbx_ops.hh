@@ -11,6 +11,7 @@
 struct wmOperatorType;
 
 void WM_OT_fbx_import(wmOperatorType *ot);
+void WM_OT_fbx_export(wmOperatorType *ot);
 
 namespace blender::ed::io {
 void fbx_file_handler_add();

@@ -41,4 +41,10 @@ struct FBXImportParams {
   ReportList *reports = nullptr;
 };
 
+struct FBXExportParams {
+  /* Full path to the destination file. */
+  char filepath[FILE_MAX] = "";
+};
+
 void FBX_import(bContext *C, const FBXImportParams &params);
+void FBX_export(bContext *C, const FBXExportParams &params);

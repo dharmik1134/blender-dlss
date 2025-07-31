@@ -7,6 +7,7 @@ add_subdirectory(curve_fit_nd)
 add_subdirectory(fmtlib)
 if(WITH_IO_FBX)
   add_subdirectory(ufbx)
+  add_subdirectory(ufbx_write)
 endif()
 
 # Otherwise we get warnings here that we cant fix in external projects

@@ -1,0 +1,18 @@
+/* SPDX-FileCopyrightText: 2025 Blender Authors
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+
+/** \file
+ * \ingroup fbx
+ */
+
+#pragma once
+
+struct FBXExportParams;
+struct bContext;
+
+namespace blender::io::fbx {
+
+void exporter_main(bContext *C, const FBXExportParams &params);
+
+}  // namespace blender::io::fbx

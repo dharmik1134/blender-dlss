@@ -19,6 +19,7 @@
 
 #  include "DNA_space_types.h"
 
+#  include "ED_fileselect.hh"
 #  include "ED_outliner.hh"
 
 #  include "RNA_access.hh"
@@ -211,6 +212,85 @@ void WM_OT_fbx_import(wmOperatorType *ot)
   RNA_def_property_ui_range(prop, -1e4f, 1e4f, 100, 1);
 
   /* Only show `.fbx` files by default. */
+  prop = RNA_def_string(ot->srna, "filter_glob", "*.fbx", 0, "Extension Filter", "");
+  RNA_def_property_flag(prop, PROP_HIDDEN);
+}
+
+static wmOperatorStatus wm_fbx_export_invoke(bContext *C,
+                                             wmOperator *op,
+                                             const wmEvent * /*event*/)
+{
+  ED_fileselect_ensure_default_filepath(C, op, ".fbx");
+  WM_event_add_fileselect(C, op);
+  return OPERATOR_RUNNING_MODAL;
+}
+
+static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
+{
+  if (!RNA_struct_property_is_set_ex(op->ptr, "filepath", false)) {
+    BKE_report(op->reports, RPT_ERROR, "No filepath given");
+    return OPERATOR_CANCELLED;
+  }
+  FBXExportParams params;
+  RNA_string_get(op->ptr, "filepath", params.filepath);
+
+  FBX_export(C, params);
+
+  if (BKE_reports_contain(op->reports, RPT_ERROR)) {
+    return OPERATOR_CANCELLED;
+  }
+  BKE_report(op->reports, RPT_INFO, "File exported successfully");
+  return OPERATOR_FINISHED;
+}
+
+static void ui_fbx_export_settings(const bContext *C, uiLayout *layout, PointerRNA *ptr)
+{
+  layout->use_property_split_set(true);
+  layout->use_property_decorate_set(false);
+}
+
+static void wm_fbx_export_draw(bContext *C, wmOperator *op)
+{
+  ui_fbx_export_settings(C, op->layout, op->ptr);
+}
+
+static bool wm_fbx_export_check(bContext *C, wmOperator *op)
+{
+  bool changed = false;
+  char filepath[FILE_MAX];
+  RNA_string_get(op->ptr, "filepath", filepath);
+  if (!BLI_path_extension_check(filepath, ".fbx")) {
+    BLI_path_extension_ensure(filepath, FILE_MAX, ".fbx");
+    RNA_string_set(op->ptr, "filepath", filepath);
+    changed = true;
+  }
+  return changed;
+}
+
+void WM_OT_fbx_export(wmOperatorType *ot)
+{
+  PropertyRNA *prop;
+
+  ot->name = "Export FBX (experimental)";
+  ot->description = "Export current scene to a FBX file";
+  ot->idname = "WM_OT_fbx_export";
+
+  ot->invoke = wm_fbx_export_invoke;
+  ot->exec = wm_fbx_export_exec;
+  ot->poll = WM_operator_winactive;
+  ot->ui = wm_fbx_export_draw;
+  ot->check = wm_fbx_export_check;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_PRESET;
+
+  WM_operator_properties_filesel(ot,
+                                 FILE_TYPE_FOLDER,
+                                 FILE_BLENDER,
+                                 FILE_SAVE,
+                                 WM_FILESEL_FILEPATH | WM_FILESEL_SHOW_PROPS,
+                                 FILE_DEFAULTDISPLAY,
+                                 FILE_SORT_DEFAULT);
+
   prop = RNA_def_string(ot->srna, "filter_glob", "*.fbx", 0, "Extension Filter", "");
   RNA_def_property_flag(prop, PROP_HIDDEN);
 }

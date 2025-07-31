@@ -4,7 +4,6 @@
 
 set(INC
   .
-  importer
   ../common
   ../../editors/include
   ../../makesrna
@@ -15,6 +14,7 @@ set(INC_SYS
 
 set(SRC
   IO_fbx.cc
+  exporter/fbx_export.cc
   importer/fbx_import.cc
   importer/fbx_import_anim.cc
   importer/fbx_import_armature.cc
@@ -23,6 +23,7 @@ set(SRC
   importer/fbx_import_util.cc
 
   IO_fbx.hh
+  exporter/fbx_export.hh
   importer/fbx_import.hh
   importer/fbx_import_anim.hh
   importer/fbx_import_armature.hh
@@ -46,6 +47,7 @@ set(LIB
   bf_io_common
   PRIVATE bf::extern::fmtlib
   PRIVATE bf::extern::ufbx
+  PRIVATE bf::extern::ufbx_write
 )
 
 blender_add_lib(bf_io_fbx "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")

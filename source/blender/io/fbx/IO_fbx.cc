@@ -12,7 +12,8 @@
 #include "BKE_layer.hh"
 
 #include "IO_fbx.hh"
-#include "fbx_import.hh"
+#include "exporter/fbx_export.hh"
+#include "importer/fbx_import.hh"
 
 #include <fmt/core.h>
 
@@ -34,4 +35,11 @@ void FBX_import(bContext *C, const FBXImportParams &params)
   ViewLayer *view_layer = CTX_data_view_layer(C);
   blender::io::fbx::importer_main(bmain, scene, view_layer, params);
   report_duration("import", start_time, params.filepath);
+}
+
+void FBX_export(bContext *C, const FBXExportParams &params)
+{
+  TimePoint start_time = Clock::now();
+  blender::io::fbx::exporter_main(C, params);
+  report_duration("export", start_time, params.filepath);
 }
