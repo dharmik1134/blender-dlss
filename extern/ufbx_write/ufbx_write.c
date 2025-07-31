@@ -3200,8 +3200,8 @@ static bool ufbxwi_init_global_settings(ufbxw_scene *scene, void *data)
 	settings->coord_axis_sign = 1;
 	settings->original_up_axis = 1;
 	settings->original_up_axis_sign = 1;
-	settings->unit_scale_factor = 1.0f;
-	settings->original_unit_scale_factor = 1.0f;
+	settings->unit_scale_factor = 100.0f; //@TODO local mod 1.0f;
+	settings->original_unit_scale_factor = 100.0f; //@TODO local mod 1.0f;
 	settings->time_mode = UFBXW_TIME_MODE_24_FPS;
 	settings->time_protocol = UFBXW_TIME_PROTOCOL_DEFAULT;
 	settings->snap_on_frame_mode = UFBXW_SNAP_MODE_NONE;
@@ -4168,10 +4168,10 @@ static void ufbxwi_create_defaults(ufbxw_scene *scene)
 		ufbxw_id id = ufbxw_create_element(scene, UFBXW_ELEMENT_GLOBAL_SETTINGS);
 
 		// TODO: Make these (and the rest) into actual fast access fields
-		ufbxw_add_int(scene, id, "UpAxis", UFBXW_PROP_TYPE_INT, 1);
+		ufbxw_add_int(scene, id, "UpAxis", UFBXW_PROP_TYPE_INT, 2); //@TODO local mod
 		ufbxw_add_int(scene, id, "UpAxisSign", UFBXW_PROP_TYPE_INT, 1);
-		ufbxw_add_int(scene, id, "FrontAxis", UFBXW_PROP_TYPE_INT, 2);
-		ufbxw_add_int(scene, id, "FrontAxisSign", UFBXW_PROP_TYPE_INT, 1);
+		ufbxw_add_int(scene, id, "FrontAxis", UFBXW_PROP_TYPE_INT, 1); //@TODO local mod
+		ufbxw_add_int(scene, id, "FrontAxisSign", UFBXW_PROP_TYPE_INT, -1); //@TODO local mod
 		ufbxw_add_int(scene, id, "CoordAxis", UFBXW_PROP_TYPE_INT, 0);
 		ufbxw_add_int(scene, id, "CoordAxisSign", UFBXW_PROP_TYPE_INT, 1);
 		ufbxw_add_vec3(scene, id, "AmbientColor", UFBXW_PROP_TYPE_COLOR_RGB, ufbxw_zero_vec3);
