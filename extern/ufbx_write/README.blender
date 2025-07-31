@@ -1,0 +1,7 @@
+Project: ufbx_write - Single source file FBX writer
+URL: https://github.com/bqqbarbhg/ufbx_write
+License: SPDX:MIT
+Copyright: "Copyright (c) 2025 Samuli Raivio"
+Upstream version: dev (53ba4d8, 2025-07-27)
+Local modifications:
+* None
