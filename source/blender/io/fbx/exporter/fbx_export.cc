@@ -19,10 +19,12 @@
 #include "BLI_color.hh"
 #include "BLI_map.hh"
 #include "BLI_math_matrix.hh"
+#include "BLI_set.hh"
 
+#include "DNA_collection_types.h"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
-#include "DNA_collection_types.h"
+#include "DNA_layer_types.h"
 #include "DNA_mesh_types.h"
 
 #include "ED_object.hh"
@@ -55,7 +57,9 @@ static Depsgraph *create_export_depsgraph(Main *bmain,
     }
     DEG_graph_build_from_collection(deg, collection);
   }
-  //@TODO: visible_objects_only: DEG_graph_build_from_view_layer
+  else if (params.visible_objects_only) {
+    DEG_graph_build_from_view_layer(deg);
+  }
   else {
     DEG_graph_build_for_all_objects(deg);
   }
@@ -98,6 +102,8 @@ static ufbxw_vec4_buffer color_span_to_vec4_buffer(ufbxw_scene *fscene,
 
 struct FbxExportContext {
   Map<const Mesh *, ufbxw_mesh> meshes;
+  /* Objects skipped from export; only include as empties if needed for hierarchy. */
+  Set<const Object *> weak_export;
 };
 
 static ufbxw_mesh create_export_mesh(ufbxw_scene *fscene,
@@ -215,12 +221,25 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   ufbxw_scene *fscene = ufbxw_create_scene(&scene_opts);
   FbxExportContext ctx;
 
+  //@TODO: maybe change all of this to AbstractHierarchyIterator?
   DEGObjectIterSettings deg_iter_settings{};
   deg_iter_settings.depsgraph = depsgraph;
   deg_iter_settings.flags = DEG_ITER_OBJECT_FLAG_LINKED_DIRECTLY |
                             DEG_ITER_OBJECT_FLAG_LINKED_VIA_SET | DEG_ITER_OBJECT_FLAG_VISIBLE |
                             DEG_ITER_OBJECT_FLAG_DUPLI;
   DEG_OBJECT_ITER_BEGIN (&deg_iter_settings, object) {
+
+    if (params.selected_objects_only && (object->base_flag & BASE_SELECTED) == 0) {
+      ctx.weak_export.add(object);
+    }
+    if (params.visible_objects_only) {
+      //@TODO: handle duplicated objects?
+      const int visibility = BKE_object_visibility(object, params.evaluation_mode);
+      if ((visibility & OB_VISIBLE_SELF) == 0) {
+        ctx.weak_export.add(object);
+      }
+    }
+
     switch (object->type) {
       case OB_MESH: {
         Object *obj_eval = DEG_get_evaluated(depsgraph, object);
@@ -261,8 +280,8 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   ufbxw_validate_scene(fscene);
 
   ufbxw_save_opts save_opts = {};
-  save_opts.ascii = true;
-  save_opts.debug_comments = true;
+  save_opts.ascii = params.ascii_format;
+  save_opts.debug_comments = params.ascii_format;
 
   ufbxw_error error;
   ufbxw_save_file(fscene, params.filepath, &save_opts, &error);

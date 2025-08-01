@@ -43,16 +43,30 @@ struct FBXImportParams {
   ReportList *reports = nullptr;
 };
 
-struct FBXExportParams {
-  /* Full path to the destination file. */
-  char filepath[FILE_MAX] = "";
-  char collection[MAX_ID_NAME - 2] = "";
+struct FBXExportParams {  
+  char filepath[FILE_MAX] = ""; /* Full path to the destination file. */
+  char collection[MAX_ID_NAME - 2] = ""; /* Used for collection exports. */
+  bool ascii_format = false;
+  bool selected_objects_only = false;
+  bool visible_objects_only = true;
+
   eEvaluationMode evaluation_mode = DAG_EVAL_RENDER;
   eFBXVertexColorMode vertex_colors = eFBXVertexColorMode::sRGB;
   ReportList *reports = nullptr;
 
   // clang-format off
   /*
+  ================ Proposed FBX:
+  General: [expanded]
+    Format        ASCII             OFF     Matches PLY, STL
+    Include       Selection Only    OFF     Matches Alembic, OBJ, PLY, STL (FBX/glTF names "Limit To: Selected Objects")
+                  Visible Only      OFF     Matches Alembic, USD (FBX/glTF names "Limit To: Visible Objects")
+    Evaluation    [*Render*, Viewport]      {Alembic "Settings", OBJ "Properties", USD "Use Settings for"}
+  Geometry: [expanded]
+    Vertex Colors [None, *sRGB*, Linear]    Matches FBX, Note: effectively "Prioritize Active Color" from FBX always on
+
+
+
   ================ FBX:
     Path Mode     Auto [Absolute, Relative, Match, Strip, Copy]
     Batch Mode    Off  [Scene, Collection, Scene Collections, Active Scene Collections] - non-Off disables Limit To options below

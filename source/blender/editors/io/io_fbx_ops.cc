@@ -248,6 +248,9 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   FBXExportParams params;
   RNA_string_get(op->ptr, "filepath", params.filepath);
   RNA_string_get(op->ptr, "collection", params.collection);
+  params.ascii_format = RNA_boolean_get(op->ptr, "ascii_format");
+  params.selected_objects_only = RNA_boolean_get(op->ptr, "selected_objects_only");
+  params.visible_objects_only = RNA_boolean_get(op->ptr, "visible_objects_only");
   params.evaluation_mode = eEvaluationMode(RNA_enum_get(op->ptr, "evaluation_mode"));
   params.vertex_colors = eFBXVertexColorMode(RNA_enum_get(op->ptr, "export_colors"));
   params.reports = op->reports;
@@ -270,6 +273,13 @@ static void wm_fbx_export_draw(bContext *C, wmOperator *op)
 
   if (uiLayout *panel = layout->panel(C, "FBX_export_general", false, IFACE_("General"))) {
     uiLayout *col = &panel->column(false);
+    uiLayout *sub = &col->column(false, IFACE_("Format"));
+    sub->prop(ptr, "ascii_format", UI_ITEM_NONE, IFACE_("ASCII"), ICON_NONE);
+    if (CTX_wm_space_file(C)) {
+      sub = &col->column(true, IFACE_("Include"));
+      sub->prop(ptr, "selected_objects_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+      sub->prop(ptr, "visible_objects_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    }
     col->prop(ptr, "evaluation_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   if (uiLayout *panel = layout->panel(C, "FBX_export_geometry", false, IFACE_("Geometry"))) {
@@ -315,6 +325,23 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
+  RNA_def_boolean(ot->srna,
+                  "ascii_format",
+                  true, //@TODO: make binary default before shipping
+                  "ASCII Format",
+                  "Export file in ASCII format, export as binary otherwise");
+  RNA_def_boolean(ot->srna,
+                  "selected_objects_only",
+                  false,
+                  "Selection Only",
+                  "Only export selected objects. Unselected parents of selected objects are "
+                  "exported as empty transforms");
+  RNA_def_boolean(ot->srna,
+                  "visible_objects_only",
+                  false,
+                  "Visible Only",
+                  "Only export visible objects. Invisible parents of exported objects are "
+                  "exported as empty transforms");
   RNA_def_enum(ot->srna,
                "evaluation_mode",
                fbx_evaluation_mode,
