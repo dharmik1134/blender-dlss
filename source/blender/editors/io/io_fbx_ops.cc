@@ -35,7 +35,7 @@
 #  include "io_utils.hh"
 
 static const EnumPropertyItem fbx_vertex_colors_mode[] = {
-    {int(eFBXVertexColorMode::None), "NONE", 0, "None", "Do not import color attributes"},
+    {int(eFBXVertexColorMode::None), "NONE", 0, "None", "Do not import/export color attributes"},
     {int(eFBXVertexColorMode::sRGB),
      "SRGB",
      0,
@@ -47,6 +47,20 @@ static const EnumPropertyItem fbx_vertex_colors_mode[] = {
      "Linear",
      "Vertex colors in the file are in linear color space"},
     {0, nullptr, 0, nullptr, nullptr}};
+
+static const EnumPropertyItem fbx_evaluation_mode[] = {
+    {DAG_EVAL_RENDER,
+     "RENDER",
+     0,
+     "Render",
+     "Use Render settings for object visibility, modifier settings, etc"},
+    {DAG_EVAL_VIEWPORT,
+     "VIEWPORT",
+     0,
+     "Viewport",
+     "Use Viewport settings for object visibility, modifier settings, etc"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
 
 static wmOperatorStatus wm_fbx_import_exec(bContext *C, wmOperator *op)
 {
@@ -164,7 +178,6 @@ void WM_OT_fbx_import(wmOperatorType *ot)
                int(eFBXVertexColorMode::sRGB),
                "Vertex Colors",
                "Import vertex color attributes");
-
   RNA_def_boolean(ot->srna,
                   "use_custom_normals",
                   true,
@@ -231,8 +244,13 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
     BKE_report(op->reports, RPT_ERROR, "No filepath given");
     return OPERATOR_CANCELLED;
   }
+
   FBXExportParams params;
   RNA_string_get(op->ptr, "filepath", params.filepath);
+  RNA_string_get(op->ptr, "collection", params.collection);
+  params.evaluation_mode = eEvaluationMode(RNA_enum_get(op->ptr, "evaluation_mode"));
+  params.vertex_colors = eFBXVertexColorMode(RNA_enum_get(op->ptr, "export_colors"));
+  params.reports = op->reports;
 
   FBX_export(C, params);
 
@@ -243,15 +261,21 @@ static wmOperatorStatus wm_fbx_export_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-static void ui_fbx_export_settings(const bContext *C, uiLayout *layout, PointerRNA *ptr)
-{
-  layout->use_property_split_set(true);
-  layout->use_property_decorate_set(false);
-}
-
 static void wm_fbx_export_draw(bContext *C, wmOperator *op)
 {
-  ui_fbx_export_settings(C, op->layout, op->ptr);
+  uiLayout *layout = op->layout;
+  PointerRNA *ptr = op->ptr;
+  layout->use_property_split_set(true);
+  layout->use_property_decorate_set(false);
+
+  if (uiLayout *panel = layout->panel(C, "FBX_export_general", false, IFACE_("General"))) {
+    uiLayout *col = &panel->column(false);
+    col->prop(ptr, "evaluation_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+  if (uiLayout *panel = layout->panel(C, "FBX_export_geometry", false, IFACE_("Geometry"))) {
+    uiLayout *col = &panel->column(false);
+    col->prop(ptr, "export_colors", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
 }
 
 static bool wm_fbx_export_check(bContext *C, wmOperator *op)
@@ -291,7 +315,23 @@ void WM_OT_fbx_export(wmOperatorType *ot)
                                  FILE_DEFAULTDISPLAY,
                                  FILE_SORT_DEFAULT);
 
+  RNA_def_enum(ot->srna,
+               "evaluation_mode",
+               fbx_evaluation_mode,
+               DAG_EVAL_RENDER,
+               "Evaluation",
+               "Determines visibility of objects, modifier settings, and other areas where there "
+               "are different settings for viewport and rendering");
+  RNA_def_enum(ot->srna,
+               "export_colors",
+               fbx_vertex_colors_mode,
+               int(eFBXVertexColorMode::sRGB),
+               "Vertex Colors",
+               "Export vertex color attributes");
+
   prop = RNA_def_string(ot->srna, "filter_glob", "*.fbx", 0, "Extension Filter", "");
+  RNA_def_property_flag(prop, PROP_HIDDEN);
+  prop = RNA_def_string(ot->srna, "collection", nullptr, MAX_ID_NAME - 2, "Collection", nullptr);
   RNA_def_property_flag(prop, PROP_HIDDEN);
 }
 
