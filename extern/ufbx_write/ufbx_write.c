@@ -5830,7 +5830,9 @@ static void ufbxwi_dom_array(ufbxwi_save_context *sc, const char *tag, ufbxw_buf
 		// TODO
 	}
 
-	ufbxwi_free_buffer(&sc->buffers, buffer);
+  //@TODO: local change; remove buffer free from scene save, to get more expected behavior
+  // of buffer refcounting.
+	//ufbxwi_free_buffer(&sc->buffers, buffer);
 }
 
 enum {
@@ -7081,6 +7083,19 @@ ufbxw_abi ufbxw_int_list ufbxw_edit_int_buffer(ufbxw_scene *scene, ufbxw_int_buf
 	ufbxw_assert(ufbxwi_buffer_id_type(buffer.id) == UFBXWI_BUFFER_TYPE_INT);
 	ufbxwi_buffer *buf = ufbxwi_get_buffer(&scene->buffers, buffer.id);
 	ufbxw_int_list result = { NULL, 0 };
+	if (buf && buf->state == UFBXWI_BUFFER_STATE_OWNED) {
+		result.data = buf->data.owned.data;
+		result.count = buf->count;
+	}
+	return result;
+}
+
+//@TODO: local addition
+ufbxw_abi ufbxw_vec2_list ufbxw_edit_vec2_buffer(ufbxw_scene *scene, ufbxw_vec2_buffer buffer)
+{
+	ufbxw_assert(ufbxwi_buffer_id_type(buffer.id) == UFBXWI_BUFFER_TYPE_VEC2);
+	ufbxwi_buffer *buf = ufbxwi_get_buffer(&scene->buffers, buffer.id);
+	ufbxw_vec2_list result = { NULL, 0 };
 	if (buf && buf->state == UFBXWI_BUFFER_STATE_OWNED) {
 		result.data = buf->data.owned.data;
 		result.count = buf->count;
