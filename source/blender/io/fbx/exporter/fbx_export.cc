@@ -20,10 +20,12 @@
 #include "BLI_map.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_set.hh"
+#include "BLI_vector_set.hh"
 
-#include "DNA_collection_types.h"
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
+
+#include "DNA_collection_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_mesh_types.h"
 
@@ -69,14 +71,9 @@ static Depsgraph *create_export_depsgraph(Main *bmain,
 static ufbxw_vec3_buffer float3_span_to_vec3_buffer(ufbxw_scene *fscene, const Span<float3> input)
 {
   ufbxw_vec3_buffer buffer = ufbxw_create_vec3_buffer(fscene, input.size());
-  //@TODO this is needed or otherwise buffer gets double deleted (once from save, once
-  // from scene free)
-  ufbxw_retain_buffer(fscene, buffer.id);
   ufbxw_vec3_list dst = ufbxw_edit_vec3_buffer(fscene, buffer);
   for (int64_t i : input.index_range()) {
-    dst.data[i].x = input[i].x;
-    dst.data[i].y = input[i].y;
-    dst.data[i].z = input[i].z;
+    dst.data[i] = {input[i].x, input[i].y, input[i].z};
   }
   return buffer;
 }
@@ -86,9 +83,6 @@ static ufbxw_vec4_buffer color_span_to_vec4_buffer(ufbxw_scene *fscene,
                                                    bool make_srgb)
 {
   ufbxw_vec4_buffer buffer = ufbxw_create_vec4_buffer(fscene, input.size());
-  //@TODO this is needed or otherwise buffer gets double deleted (once from save, once
-  // from scene free)
-  ufbxw_retain_buffer(fscene, buffer.id);
   ufbxw_vec4_list dst = ufbxw_edit_vec4_buffer(fscene, buffer);
   for (int64_t i : input.index_range()) {
     float4 color(input[i]);
@@ -98,6 +92,39 @@ static ufbxw_vec4_buffer color_span_to_vec4_buffer(ufbxw_scene *fscene,
     dst.data[i] = {color.x, color.y, color.z, color.w};
   }
   return buffer;
+}
+
+struct uv_indexed_buffer {
+  ufbxw_vec2_buffer values;
+  ufbxw_int_buffer indices;
+};
+
+static uv_indexed_buffer uv_span_to_buffer(ufbxw_scene *fscene,
+                                           const Span<float2> uvs,
+                                           const Span<int> corners)
+{
+  BLI_assert(uvs.size() == corners.size());
+
+  /* Make an indexed UV list by deduplicating (U, V, vertex index) triplets.
+   * Taking vertex index into account is needed so that separate UV islands
+   * do not share UV entries, even if they happen to be with the same values,
+   * see https://projects.blender.org/blender/blender-addons/issues/57308 */
+  VectorSet<float3> uv_triplets;
+  uv_triplets.reserve(uvs.size());
+  ufbxw_int_buffer indices = ufbxw_create_int_buffer(fscene, corners.size());
+  ufbxw_int_list indices_dst = ufbxw_edit_int_buffer(fscene, indices);
+  for (int64_t i : corners.index_range()) {
+    float3 triplet = {uvs[i].x, uvs[i].y, float(corners[i])};
+    int64_t index = uv_triplets.index_of_or_add(triplet);
+    indices_dst.data[i] = int(index);
+  }
+
+  ufbxw_vec2_buffer buffer = ufbxw_create_vec2_buffer(fscene, uv_triplets.size());
+  ufbxw_vec2_list buffer_dst = ufbxw_edit_vec2_buffer(fscene, buffer);
+  for (int64_t i : uv_triplets.index_range()) {
+    buffer_dst.data[i] = {uv_triplets[i].x, uv_triplets[i].y};
+  }
+  return {buffer, indices};
 }
 
 struct FbxExportContext {
@@ -146,6 +173,7 @@ static ufbxw_mesh create_export_mesh(ufbxw_scene *fscene,
   /* Attributes */
   Vector<ufbxw_vec4_buffer> color_buffers;
   Vector<StringRefNull> color_names;
+  Vector<uv_indexed_buffer> uv_buffers;
   const bke::AttributeAccessor attributes = mesh->attributes();
   attributes.foreach_attribute([&](const bke::AttributeIter &iter) {
     if (iter.name[0] == '.' || iter.domain == bke::AttrDomain::Edge ||
@@ -161,9 +189,12 @@ static ufbxw_mesh create_export_mesh(ufbxw_scene *fscene,
     }
     if (iter.domain == bke::AttrDomain::Corner && iter.data_type == bke::AttrType::Float2) {
       /* UV coordinate. */
-      //@TODO: UVs. Python did (u, v, vertex index) triplets for deduplication,
-      // since same UV coordinate that belongs to different islands needs to
-      // be unique for FBX. LayerElementUV.
+      const VArraySpan attr_data = *iter.get<float2>(bke::AttrDomain::Corner);
+      if (attr_data.is_empty()) {
+        return;
+      }
+      uv_indexed_buffer uv_buf = uv_span_to_buffer(fscene, attr_data, corners);
+      uv_buffers.append(uv_buf);
     }
     else if (ELEM(iter.data_type, bke::AttrType::ColorFloat, bke::AttrType::ColorByte) &&
              params.vertex_colors != eFBXVertexColorMode::None)
@@ -193,6 +224,14 @@ static ufbxw_mesh create_export_mesh(ufbxw_scene *fscene,
         fscene, fmesh, i, color_buffers[i], UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX);
     ufbxw_mesh_set_attribute_name(
         fscene, fmesh, UFBXW_MESH_ATTRIBUTE_COLOR, i, color_names[i].c_str());
+  }
+  for (int i = 0; i < uv_buffers.size(); i++) {
+    ufbxw_mesh_set_uvs_indexed(fscene,
+                               fmesh,
+                               i,
+                               uv_buffers[i].values,
+                               uv_buffers[i].indices,
+                               UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX);
   }
 
   //@TODO: face materials LayerElementMaterial

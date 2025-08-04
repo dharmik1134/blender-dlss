@@ -43,8 +43,8 @@ struct FBXImportParams {
   ReportList *reports = nullptr;
 };
 
-struct FBXExportParams {  
-  char filepath[FILE_MAX] = ""; /* Full path to the destination file. */
+struct FBXExportParams {
+  char filepath[FILE_MAX] = "";          /* Full path to the destination file. */
   char collection[MAX_ID_NAME - 2] = ""; /* Used for collection exports. */
   bool ascii_format = false;
   bool selected_objects_only = false;
