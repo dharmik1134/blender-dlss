@@ -11,6 +11,7 @@
 #include "BKE_blender_version.h"
 #include "BKE_context.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_material.hh"
 #include "BKE_mesh_types.hh"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
@@ -27,6 +28,7 @@
 
 #include "DNA_collection_types.h"
 #include "DNA_layer_types.h"
+#include "DNA_material_types.h"
 #include "DNA_mesh_types.h"
 
 #include "ED_object.hh"
@@ -129,6 +131,7 @@ static uv_indexed_buffer uv_span_to_buffer(ufbxw_scene *fscene,
 
 struct FbxExportContext {
   Map<const Mesh *, ufbxw_mesh> meshes;
+  Map<const Material *, ufbxw_material> materials;
   /* Objects skipped from export; only include as empties if needed for hierarchy. */
   Set<const Object *> weak_export;
 };
@@ -234,10 +237,35 @@ static ufbxw_mesh create_export_mesh(ufbxw_scene *fscene,
                                UFBXW_ATTRIBUTE_MAPPING_POLYGON_VERTEX);
   }
 
-  //@TODO: face materials LayerElementMaterial
+  /* Face material indices. */
+  const VArray<int> material_indices = *attributes.lookup_or_default<int>(
+      "material_index", bke::AttrDomain::Face, 0);
+  if (!material_indices.is_single() && mesh->totcol > 1) {
+    ufbxw_int_buffer buffer = ufbxw_create_int_buffer(fscene, material_indices.size());
+    ufbxw_int_list dst = ufbxw_edit_int_buffer(fscene, buffer);
+    for (int64_t i : material_indices.index_range()) {
+      dst.data[i] = material_indices[i];
+    }
+    ufbxw_mesh_set_face_material(fscene, fmesh, buffer);
+  }
+
   //@TODO: shape keys
 
   return fmesh;
+}
+
+static ufbxw_material create_export_material(ufbxw_scene *fscene,
+                                             const Material *mat,
+                                             const FBXExportParams &params)
+{
+  //@TODO: very bare-bones materials for now; until ufbx_write gets better support
+  ufbxw_material fmat;
+  fmat.id = ufbxw_create_element_ex(fscene, UFBXW_ELEMENT_MATERIAL, "FbxSurfaceLambert");
+  ufbxw_set_name(fscene, fmat.id, mat ? BKE_id_name(mat->id) : "<null material>");
+  if (mat) {
+    ufbxw_set_vec3(fscene, fmat.id, "DiffuseColor", {mat->r, mat->g, mat->b});
+  }
+  return fmat;
 }
 
 void exporter_main(bContext *C, const FBXExportParams &params)
@@ -290,6 +318,13 @@ void exporter_main(bContext *C, const FBXExportParams &params)
 
         ufbxw_node fnode = ufbxw_create_node(fscene);
         ufbxw_set_name(fscene, fnode.id, BKE_id_name(object->id));
+
+        for (int mi = 0; mi < mesh->totcol; mi++) {
+          const Material *mat = BKE_object_material_get_eval(obj_eval, mi + 1);
+          ufbxw_material fmat = ctx.materials.lookup_or_add_cb(
+              mat, [&]() { return create_export_material(fscene, mat, params); });
+          ufbxw_connect(fscene, fmat.id, fnode.id);
+        }
 
         const float3 pos(object->loc);
         float3x3 rotmat;
