@@ -25,6 +25,17 @@
 	#endif
 #endif
 
+// Linkage of the main ufbx data fields in the source.
+// Defaults to nothing, or `static` if `UFBX_STATIC` is defined.
+#ifndef ufbxw_abi_data_def
+	#if defined(UFBX_STATIC)
+		#define ufbxw_abi_data_def static
+	#else
+		#define ufbxw_abi_data_def
+	#endif
+#endif
+
+
 #ifndef ufbxw_assert
 	#if defined(UFBXW_NO_ASSERT) || defined(UFBXW_NO_LIBC)
 		#define ufbxw_assert(cond) (void)0
@@ -43,6 +54,8 @@
 #else
 	#define UFBXW_LIST_TYPE(p_name, p_type) typedef struct p_name { p_type *data; size_t count; } p_name
 #endif
+
+#define UFBXW_ERROR_DESCRIPTION_LENGTH 256
 
 // UTF-8
 typedef struct ufbxw_string {
@@ -77,10 +90,15 @@ typedef struct ufbxw_quat {
 	ufbxw_real x, y, z, w;
 } ufbxw_quat;
 
+typedef struct ufbxw_matrix {
+	ufbxw_real m[16];
+} ufbxw_matrix;
+
 ufbxw_abi_data const ufbxw_string ufbxw_empty_string;
 ufbxw_abi_data const ufbxw_vec2 ufbxw_zero_vec2;
 ufbxw_abi_data const ufbxw_vec3 ufbxw_zero_vec3;
 ufbxw_abi_data const ufbxw_vec4 ufbxw_zero_vec4;
+ufbxw_abi_data const ufbxw_matrix ufbxw_identity_matrix;
 
 typedef enum ufbxw_rotation_order {
 	UFBXW_ROTATION_ORDER_XYZ,
@@ -100,7 +118,11 @@ typedef enum ufbxw_element_type {
 
 	UFBXW_ELEMENT_NODE_ATTRIBUTE,
 	UFBXW_ELEMENT_MESH,
+	UFBXW_ELEMENT_SKIN_DEFORMER,
+	UFBXW_ELEMENT_SKIN_CLUSTER,
 	UFBXW_ELEMENT_LIGHT,
+	UFBXW_ELEMENT_SKELETON,
+	UFBXW_ELEMENT_BIND_POSE,
 
 	UFBXW_ELEMENT_MATERIAL,
 
@@ -122,6 +144,9 @@ typedef enum ufbxw_element_type {
 typedef uint64_t ufbxw_id;
 typedef struct ufbxw_node { ufbxw_id id; } ufbxw_node;
 typedef struct ufbxw_mesh { ufbxw_id id; } ufbxw_mesh;
+typedef struct ufbxw_skin_deformer { ufbxw_id id; } ufbxw_skin_deformer;
+typedef struct ufbxw_skin_cluster { ufbxw_id id; } ufbxw_skin_cluster;
+typedef struct ufbxw_bind_pose { ufbxw_id id; } ufbxw_bind_pose;
 typedef struct ufbxw_material { ufbxw_id id; } ufbxw_material;
 typedef struct ufbxw_anim_prop { ufbxw_id id; } ufbxw_anim_prop;
 typedef struct ufbxw_anim_curve { ufbxw_id id; } ufbxw_anim_curve;
@@ -153,6 +178,9 @@ typedef struct ufbxw_ktime_range {
 #define ufbxw_null_id ((ufbxw_id)0)
 #define ufbxw_null_node ((ufbxw_node){0})
 #define ufbxw_null_mesh ((ufbxw_mesh){0})
+#define ufbxw_null_skin_deformer ((ufbxw_skin_deformer){0})
+#define ufbxw_null_skin_cluster ((ufbxw_skin_cluster){0})
+#define ufbxw_null_bind_pose ((ufbxw_bind_pose){0})
 #define ufbxw_null_material ((ufbxw_material){0})
 #define ufbxw_null_anim_prop ((ufbxw_anim_prop){0})
 #define ufbxw_null_anim_curve ((ufbxw_anim_curve){0})
@@ -160,15 +188,18 @@ typedef struct ufbxw_ktime_range {
 #define ufbxw_null_anim_stack ((ufbxw_anim_stack){0})
 
 typedef enum ufbxw_connection_type {
-	UFBXW_CONNECTION_NODE_PARENT = 1,  // NODE* -> NODE
-	UFBXW_CONNECTION_NODE_ATTRIBUTE,   // NODE_ATTRIBUTE -> NODE*
-	UFBXW_CONNECTION_MATERIAL,         // MATERIAL* -> NODE*
-	UFBXW_CONNECTION_TEXTURE,          // TEXTURE* -> MATERIAL(property)*
-	UFBXW_CONNECTION_ANIM_PROPERTY,    // ANIM_PROP* -> ANY(property)*
-	UFBXW_CONNECTION_ANIM_CURVE_PROP,  // ANIM_CURVE* -> ANIM_PROP
-	UFBXW_CONNECTION_ANIM_PROP_LAYER,  // ANIM_PROP* -> ANIM_LAYER
-	UFBXW_CONNECTION_ANIM_LAYER_STACK, // ANIM_LAYER* -> ANIM_STACK
-	UFBXW_CONNECTION_CUSTOM,           // ANY* -> ANY*
+	UFBXW_CONNECTION_NODE_PARENT = 1,   // NODE* -> NODE
+	UFBXW_CONNECTION_NODE_ATTRIBUTE,    // NODE_ATTRIBUTE -> NODE*
+	UFBXW_CONNECTION_MATERIAL,          // MATERIAL* -> NODE*
+	UFBXW_CONNECTION_TEXTURE,           // TEXTURE* -> MATERIAL(property)*
+	UFBXW_CONNECTION_MESH_DEFORMER,     // DEFORMER -> MESH
+	UFBXW_CONNECTION_SKIN_CLUSTER,      // SKIN_CLUSTER -> SKIN_DEFORMER
+	UFBXW_CONNECTION_SKIN_CLUSTER_NODE, // NODE -> SKIN_CLUSTER
+	UFBXW_CONNECTION_ANIM_PROPERTY,     // ANIM_PROP* -> ANY(property)*
+	UFBXW_CONNECTION_ANIM_CURVE_PROP,   // ANIM_CURVE* -> ANIM_PROP
+	UFBXW_CONNECTION_ANIM_PROP_LAYER,   // ANIM_PROP* -> ANIM_LAYER
+	UFBXW_CONNECTION_ANIM_LAYER_STACK,  // ANIM_LAYER* -> ANIM_STACK
+	UFBXW_CONNECTION_CUSTOM,            // ANY* -> ANY*
 
 	UFBXW_CONNECTION_TYPE_COUNT,
 } ufbxw_connection_type;
@@ -188,9 +219,45 @@ typedef struct ufbxw_allocator {
 
 // -- Error
 
+typedef enum ufbxw_error_type {
+	UFBXW_ERROR_NONE,
+
+	UFBXW_ERROR_ELEMENT_NOT_FOUND,
+	UFBXW_ERROR_ELEMENT_WRONG_TYPE,
+	UFBXW_ERROR_ELEMENT_TYPE_NOT_FOUND,
+	UFBXW_ERROR_PROP_DATA_TYPE,
+	UFBXW_ERROR_PROP_NOT_FOUND,
+	UFBXW_ERROR_WRONG_DATA_TYPE,
+	UFBXW_ERROR_INDEX_OUT_OF_BOUNDS,
+
+	// Fatal errors
+	UFBXW_ERROR_FATAL,
+	UFBXW_ERROR_STRING_TOO_LONG,
+	UFBXW_ERROR_MEMORY_LIMIT,
+	UFBXW_ERROR_ALLOCATION_LIMIT,
+	UFBXW_ERROR_ALLOCATION_FAILURE,
+	UFBXW_ERROR_BUFFER_STREAM,
+	UFBXW_ERROR_WRITE_FAILED,
+
+} ufbxw_error_type;
+
 typedef struct ufbxw_error {
-	bool failed;
+	ufbxw_error_type type;
+
+	ufbxw_string function;
+
+	size_t description_length;
+	char description[UFBXW_ERROR_DESCRIPTION_LENGTH];
+
 } ufbxw_error;
+
+// -- Memory
+
+typedef struct ufbxw_memory_stats {
+	size_t allocated_bytes;
+	size_t allocation_count;
+	size_t block_allocation_count;
+} ufbxw_memory_stats;
 
 // -- Scene API
 
@@ -205,7 +272,9 @@ typedef struct ufbxw_scene_opts {
 	bool no_default_document;
 	bool no_default_anim_stack;
 	bool no_default_anim_layer;
-	bool no_creation_time;
+
+	// Maximum amount of allocations to do
+	size_t max_allocations;
 
 	uint32_t _end_zero;
 } ufbxw_scene_opts;
@@ -472,12 +541,23 @@ typedef struct ufbxw_mesh_attribute_desc {
 	uint32_t _end_zero;
 } ufbxw_mesh_attribute_desc;
 
+typedef enum ufbxw_skinning_type {
+	UFBXW_SKINNING_TYPE_RIGID,
+	UFBXW_SKINNING_TYPE_LINEAR,
+	UFBXW_SKINNING_TYPE_DUAL_QUATERNION,
+	UFBXW_SKINNING_TYPE_BLEND,
+} ufbxw_skinning_type;
+
+typedef void ufbxw_error_fn(void *user, const ufbxw_error *error);
+
 // --
 
 typedef size_t ufbxw_int_stream_fn(void *user, int32_t *dst, size_t dst_size, size_t offset);
+typedef size_t ufbxw_long_stream_fn(void *user, int64_t *dst, size_t dst_size, size_t offset);
 typedef size_t ufbxw_real_stream_fn(void *user, ufbxw_real *dst, size_t dst_size, size_t offset);
 typedef size_t ufbxw_vec2_stream_fn(void *user, ufbxw_vec2 *dst, size_t dst_size, size_t offset);
 typedef size_t ufbxw_vec3_stream_fn(void *user, ufbxw_vec3 *dst, size_t dst_size, size_t offset);
+typedef size_t ufbxw_vec4_stream_fn(void *user, ufbxw_vec4 *dst, size_t dst_size, size_t offset);
 typedef void ufbxw_buffer_deleter_fn(void *user, void *data);
 
 ufbxw_abi void ufbxw_retain_buffer(ufbxw_scene *scene, ufbxw_buffer_id buffer);
@@ -509,20 +589,26 @@ ufbxw_abi ufbxw_vec3_buffer ufbxw_view_vec3_array(ufbxw_scene *scene, const ufbx
 ufbxw_abi ufbxw_vec3_buffer ufbxw_external_vec3_array(ufbxw_scene *scene, const ufbxw_vec3 *data, size_t count);
 ufbxw_abi ufbxw_vec3_buffer ufbxw_external_vec3_stream(ufbxw_scene *scene, ufbxw_vec3_stream_fn *fn, void *user, size_t count);
 
-//@TODO: local additions
-ufbxw_abi ufbxw_vec4_buffer ufbxw_create_vec4_buffer(ufbxw_scene *scene, size_t count);
-ufbxw_abi ufbxw_vec4_list ufbxw_edit_vec4_buffer(ufbxw_scene *scene, ufbxw_vec4_buffer buffer);
+ufbxw_abi ufbxw_vec4_buffer ufbxw_create_vec4_buffer(ufbxw_scene* scene, size_t count);
+ufbxw_abi ufbxw_vec4_buffer ufbxw_copy_vec4_array(ufbxw_scene *scene, const ufbxw_vec4 *data, size_t count);
+ufbxw_abi ufbxw_vec4_buffer ufbxw_view_vec4_array(ufbxw_scene *scene, const ufbxw_vec4 *data, size_t count);
+ufbxw_abi ufbxw_vec4_buffer ufbxw_external_vec4_array(ufbxw_scene *scene, const ufbxw_vec4 *data, size_t count);
+ufbxw_abi ufbxw_vec4_buffer ufbxw_external_vec4_stream(ufbxw_scene *scene, ufbxw_vec4_stream_fn *fn, void *user, size_t count);
 
 // TODO: Lock/unlock version for Rust
 ufbxw_abi ufbxw_int_list ufbxw_edit_int_buffer(ufbxw_scene *scene, ufbxw_int_buffer buffer);
 ufbxw_abi ufbxw_vec3_list ufbxw_edit_vec3_buffer(ufbxw_scene *scene, ufbxw_vec3_buffer buffer);
+ufbxw_abi ufbxw_vec4_list ufbxw_edit_vec4_buffer(ufbxw_scene* scene, ufbxw_vec4_buffer buffer);
 
 // --
 
 ufbxw_abi ufbxw_scene *ufbxw_create_scene(const ufbxw_scene_opts *opts);
 ufbxw_abi void ufbxw_free_scene(ufbxw_scene *scene);
 
+ufbxw_abi void ufbxw_set_error_callback(ufbxw_scene *scene, ufbxw_error_fn *fn, void *user);
+
 ufbxw_abi bool ufbxw_get_error(ufbxw_scene *scene, ufbxw_error *error);
+ufbxw_abi ufbxw_memory_stats ufbxw_get_memory_stats(ufbxw_scene *scene);
 
 ufbxw_abi ufbxw_id ufbxw_create_element(ufbxw_scene *scene, ufbxw_element_type type);
 ufbxw_abi ufbxw_id ufbxw_create_element_ex(ufbxw_scene *scene, ufbxw_element_type type, const char *class_type);
@@ -627,6 +713,36 @@ ufbxw_vec3_buffer ufbxw_mesh_get_vertices(ufbxw_scene *scene, ufbxw_mesh mesh);
 
 ufbxw_abi void ufbxw_mesh_add_instance(ufbxw_scene *scene, ufbxw_mesh mesh, ufbxw_node node);
 
+// -- Skin deformer
+
+ufbxw_abi ufbxw_skin_deformer ufbxw_create_skin_deformer(ufbxw_scene *scene, ufbxw_mesh mesh);
+
+ufbxw_abi void ufbxw_skin_deformer_add_mesh(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_mesh mesh);
+
+ufbxw_abi void ufbxw_skin_deformer_set_skinning_type(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_skinning_type type);
+ufbxw_abi ufbxw_skinning_type ufbxw_skin_deformer_get_skinning_type(ufbxw_scene *scene, ufbxw_skin_deformer skin);
+
+ufbxw_abi void ufbxw_skin_deformer_set_bind_pose(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_bind_pose pose);
+
+// -- Skin cluster
+
+ufbxw_abi ufbxw_skin_cluster ufbxw_create_skin_cluster(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_node node);
+
+ufbxw_abi void ufbxw_skin_cluster_set_deformer(ufbxw_scene *scene, ufbxw_skin_cluster cluster, ufbxw_skin_deformer skin);
+ufbxw_abi void ufbxw_skin_cluster_set_node(ufbxw_scene *scene, ufbxw_skin_cluster cluster, ufbxw_node node);
+
+ufbxw_abi void ufbxw_skin_cluster_set_weights(ufbxw_scene *scene, ufbxw_skin_cluster cluster, ufbxw_int_buffer indices, ufbxw_real_buffer weights);
+
+// TODO: Better naming?
+ufbxw_abi void ufbxw_skin_cluster_set_transform(ufbxw_scene *scene, ufbxw_skin_cluster cluster, ufbxw_matrix matrix);
+ufbxw_abi void ufbxw_skin_cluster_set_link_transform(ufbxw_scene *scene, ufbxw_skin_cluster cluster, ufbxw_matrix matrix);
+
+// -- Bind pose
+
+ufbxw_abi ufbxw_bind_pose ufbxw_create_bind_pose(ufbxw_scene *scene);
+
+ufbxw_abi void ufbxw_bind_pose_add_node(ufbxw_scene *scene, ufbxw_bind_pose pose, ufbxw_node node, ufbxw_matrix matrix);
+
 // -- Animation stack
 
 ufbxw_abi ufbxw_anim_stack ufbxw_get_default_anim_stack(ufbxw_scene *scene);
@@ -729,9 +845,11 @@ typedef struct ufbxw_prepare_opts {
 	bool patch_anim_stack_times;
 	bool patch_anim_stack_reference_times;
 	bool patch_global_settings_times;
+	bool add_missing_skeletons;
+	bool add_missing_bind_poses;
 } ufbxw_prepare_opts;
 
-extern const ufbxw_prepare_opts ufbxw_default_prepare_opts;
+ufbxw_abi_data const ufbxw_prepare_opts ufbxw_default_prepare_opts;
 
 ufbxw_abi void ufbxw_prepare_scene(ufbxw_scene *scene, const ufbxw_prepare_opts *opts);
 
