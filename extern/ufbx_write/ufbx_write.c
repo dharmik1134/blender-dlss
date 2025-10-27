@@ -61,6 +61,16 @@
 	#define ufbxwi_unlikely(cond) (cond)
 #endif
 
+#if !defined(UFBXW_STANDARD_C) && defined(__clang__)
+	#define ufbxwi_nounroll _Pragma("clang loop unroll(disable)") _Pragma("clang loop vectorize(disable)")
+#elif !defined(UFBXW_STANDARD_C) && UFBXWI_GNUC >= 8
+	#define ufbxwi_nounroll _Pragma("GCC unroll 0")
+#elif !defined(UFBXW_STANDARD_C) && defined(_MSC_VER)
+	#define ufbxwi_nounroll __pragma(loop(no_vector))
+#else
+	#define ufbxwi_nounroll
+#endif
+
 // Should be standard in C99 and C++11
 #define ufbxwi_func __func__
 
@@ -111,6 +121,12 @@
 	#else
 		#define ufbxw_static_assert(desc, cond) typedef char ufbxwi_static_assert_##desc[(cond)?1:-1]
 	#endif
+#endif
+
+#if defined(UFBXW_REGRESSION)
+	#define UFBXWI_DEFLATE_WINDOW_SIZE 128
+#else
+	#define UFBXWI_DEFLATE_WINDOW_SIZE 65536
 #endif
 
 // -- Pointer alignment
@@ -262,95 +278,78 @@
 	}
 #endif
 
-// -- Error
+#define UFBXWI_PI ((ufbxw_real)3.14159265358979323846)
+#define UFBXWI_DPI (3.14159265358979323846)
+#define UFBXWI_DEG_TO_RAD_DOUBLE (UFBXWI_DPI / 180.0)
+#define UFBXWI_RAD_TO_DEG_DOUBLE (180.0 / UFBXWI_DPI)
 
-static const char ufbxwi_empty_char[] = "";
-static const ufbxw_string ufbxwi_empty_string = { ufbxwi_empty_char, 0 };
+// -- Math
 
-static ufbxw_string ufbxwi_c_str(const char *str)
-{
-	if (str == NULL) str = ufbxwi_empty_char;
-	ufbxw_string s = { str, strlen(str) };
-	return s;
-}
+#if !defined(UFBXW_EXTERNAL_MATH)
+	#if !defined(UFBXW_MATH_PREFIX)
+		#define UFBXW_MATH_PREFIX
+	#endif
+#endif
 
-typedef struct ufbxwi_error ufbxwi_error;
+#define ufbxwi_pre_cat2(a, b) a##b
+#define ufbxwi_pre_cat(a, b) ufbxwi_pre_cat2(a, b)
 
-typedef void ufbxwi_fatal_fn(void *user, ufbxwi_error *error);
+// -- External functions
 
-struct ufbxwi_error {
-	ufbxw_error error;
+#ifndef ufbxw_extern_abi
+	#if defined(UFBXW_STATIC)
+		#define ufbxw_extern_abi static
+	#else
+		#define ufbxw_extern_abi
+	#endif
+#endif
 
-	ufbxw_error_fn *error_fn;
-	void *error_user;
+#if defined(UFBXW_MATH_PREFIX)
+	#define ufbxwi_math_fn(name) ufbxwi_pre_cat(UFBXW_MATH_PREFIX, name)
+	#define ufbxw_sqrt ufbxwi_math_fn(sqrt)
+	#define ufbxw_fabs ufbxwi_math_fn(fabs)
+	#define ufbxw_pow ufbxwi_math_fn(pow)
+	#define ufbxw_sin ufbxwi_math_fn(sin)
+	#define ufbxw_cos ufbxwi_math_fn(cos)
+	#define ufbxw_tan ufbxwi_math_fn(tan)
+	#define ufbxw_asin ufbxwi_math_fn(asin)
+	#define ufbxw_acos ufbxwi_math_fn(acos)
+	#define ufbxw_atan ufbxwi_math_fn(atan)
+	#define ufbxw_atan2 ufbxwi_math_fn(atan2)
+	#define ufbxw_copysign ufbxwi_math_fn(copysign)
+	#define ufbxw_fmin ufbxwi_math_fn(fmin)
+	#define ufbxw_fmax ufbxwi_math_fn(fmax)
+	#define ufbxw_nextafter ufbxwi_math_fn(nextafter)
+	#define ufbxw_rint ufbxwi_math_fn(rint)
+	#define ufbxw_floor ufbxwi_math_fn(floor)
+	#define ufbxw_ceil ufbxwi_math_fn(ceil)
+#endif
 
-	ufbxwi_fatal_fn *fatal_fn;
-	void *fatal_user;
-};
+// TODO: External
 
-static ufbxwi_noinline void ufbxwi_failf_imp(ufbxwi_error *error, ufbxw_error_type type, const char *func, const char *fmt, ...)
-{
-	if (error->error.type >= UFBXW_ERROR_FATAL) return;
+// -- Features
 
-	if (type < UFBXW_ERROR_FATAL) {
-		if (error->error_fn) {
-			va_list args;
-			va_start(args, fmt);
+#ifndef UFBXW_UNIT_TEST
+	#define UFBXWI_FEATURE_ATOMICS 1
+	#define UFBXWI_FEATURE_THREAD_POOL 1
+	#define UFBXWI_FEATURE_ERROR 1
+	#define UFBXWI_FEATURE_ALLOCATOR 1
+	#define UFBXWI_FEATURE_LIST 1
+	#define UFBXWI_FEATURE_TASK_QUEUE 1
+	#define UFBXWI_FEATURE_STRING_POOL 1
+	#define UFBXWI_FEATURE_BUFFER 1
+	#define UFBXWI_FEATURE_SCENE 1
+	#define UFBXWI_FEATURE_WRITE_QUEUE 1
+	#define UFBXWI_FEATURE_SAVE 1
+	#define UFBXWI_FEATURE_API 1
+#endif
 
-			ufbxw_error err;
-			err.type = type;
-			err.function = ufbxwi_c_str(func);
+// -- Version
 
-			int len = vsnprintf(err.description, sizeof(err.description), fmt, args);
-			err.description_length = (size_t)len;
+#define UFBXW_SOURCE_VERSION ufbxw_pack_version(0, 1, 0)
+ufbxw_abi_data_def const uint32_t ufbxw_source_version = UFBXW_SOURCE_VERSION;
 
-			va_end(args);
-
-			error->error_fn(error->error_user, &err);
-		}
-		return;
-	}
-
-	error->error.type = type;
-	error->error.function = ufbxwi_c_str(func);
-
-	va_list args;
-	va_start(args, fmt);
-	int desc_len = vsnprintf(error->error.description, sizeof(error->error.description), fmt, args);
-	va_end(args);
-	error->error.description_length = (size_t)desc_len;
-
-	if (error->error_fn) {
-		error->error_fn(error->error_user, &error->error);
-	}
-
-	if (error->fatal_fn) {
-		error->fatal_fn(error->fatal_user, error);
-	}
-}
-
-static ufbxwi_noinline void ufbxwi_fail_imp(ufbxwi_error *error, ufbxw_error_type type, const char *func, const char *desc)
-{
-	ufbxwi_failf_imp(error, type, func, "%s", desc);
-}
-
-#define ufbxwi_failf(error, type, ...) ufbxwi_failf_imp((error), (type), ufbxwi_func, __VA_ARGS__)
-#define ufbxwi_fail(error, type, desc) ufbxwi_fail_imp((error), (type), ufbxwi_func, (desc))
-
-static ufbxwi_forceinline bool ufbxwi_is_fatal(ufbxwi_error *error)
-{
-	return error->error.type != UFBXW_ERROR_NONE;
-}
-
-#define ufbxwi_check(cond, ...) do { if (!(cond)) return __VA_ARGS__; } while (0)
-
-#define ufbxwi_check_index(error, index, count, ...) do { \
-		size_t mi_index = (index), mi_count = (count); \
-		if (mi_index >= mi_count) { \
-			ufbxwi_failf((error), UFBXW_ERROR_INDEX_OUT_OF_BOUNDS, "index (%zu) out of bounds (%zu)", mi_index, mi_count); \
-			return __VA_ARGS__; \
-		} \
-	} while (0)
+ufbxw_static_assert(source_header_version, UFBXW_SOURCE_VERSION/1000U == UFBXW_HEADER_VERSION/1000U);
 
 // -- Utility
 
@@ -479,7 +478,420 @@ static ufbxwi_noinline void ufbxwi_unstable_sort(void *in_data, size_t size, siz
 
 #define ufbxwi_array_list(arr) { arr, ufbxwi_arraycount(arr) }
 
+typedef struct {
+	const void *data;
+	size_t count;
+} ufbxwi_void_span;
+
+typedef struct {
+	void *data;
+	size_t count;
+} ufbxwi_mutable_void_span;
+
+typedef uint32_t ufbxwi_task_id;
+
+// -- Atomics
+
+#ifdef UFBXWI_FEATURE_ATOMICS
+
+#define UFBXWI_THREAD_SAFE 1
+
+#if defined(__cplusplus)
+	#define ufbxwi_extern_c extern "C"
+#else
+	#define ufbxwi_extern_c
+#endif
+
+#if !defined(UFBXW_STANDARD_C) && (defined(__GNUC__) || defined(__clang__) || defined(__INTEL_COMPILER))
+	// TODO(threads): ARM/x86/etc
+	#if defined(__x86_64__)
+		#include <emmintrin.h>
+		#define UFBXWI_HAS_MM_PAUSE
+	#endif
+
+	typedef struct { uint32_t value; } ufbxwi_atomic_u32;
+
+	static ufbxwi_forceinline bool ufbxwi_atomic_cas(ufbxwi_atomic_u32 *atomic, uint32_t expected, uint32_t value)
+	{
+		return __sync_bool_compare_and_swap(&atomic->value, expected, value);
+	}
+
+	static ufbxwi_forceinline uint32_t ufbxwi_atomic_add(ufbxwi_atomic_u32 *atomic, uint32_t value)
+	{
+		return __sync_fetch_and_add(&atomic->value, value);
+	}
+
+	static ufbxwi_forceinline uint32_t ufbxwi_atomic_load_relaxed(ufbxwi_atomic_u32 *atomic)
+	{
+		return atomic->value;
+	}
+
+	static void ufbxwi_atomic_pause(void)
+	{
+		#ifdef UFBXWI_HAS_MM_PAUSE
+			_mm_pause();
+		#endif
+	}
+#elif !defined(UFBXW_STANDARD_C) && defined(_MSC_VER)
+	#if defined(_M_X64)
+		#include <emmintrin.h>
+		#define UFBXWI_HAS_MM_PAUSE
+	#endif
+
+	typedef struct { uint32_t value; } ufbxwi_atomic_u32;
+	ufbxwi_extern_c long _InterlockedCompareExchange(long volatile *dst, long value, long expected);
+	ufbxwi_extern_c long _InterlockedExchangeAdd(long volatile *dst, long value);
+
+	static ufbxwi_forceinline bool ufbxwi_atomic_cas(ufbxwi_atomic_u32 *atomic, uint32_t expected, uint32_t value)
+	{
+		long ref = _InterlockedCompareExchange((volatile long*)&atomic->value, (long)value, (long)expected);
+		return ref == expected;
+	}
+
+	static ufbxwi_forceinline uint32_t ufbxwi_atomic_add(ufbxwi_atomic_u32 *atomic, uint32_t value)
+	{
+		return _InterlockedExchangeAdd((volatile long*)&atomic->value, (long)value);
+	}
+
+	static ufbxwi_forceinline uint32_t ufbxwi_atomic_load_relaxed(ufbxwi_atomic_u32 *atomic)
+	{
+		return atomic->value;
+	}
+
+	static void ufbxwi_atomic_pause(void)
+	{
+		#ifdef UFBXWI_HAS_MM_PAUSE
+			_mm_pause();
+		#endif
+	}
+#else
+	#error TODO: Atomic fallbacks
+#endif
+
+// Some primitives built with the above
+
+static ufbxwi_forceinline uint32_t ufbxwi_atomic_load_acquire(ufbxwi_atomic_u32 *atomic)
+{
+	// TODO: This could be optimized
+	return ufbxwi_atomic_add(atomic, 0);
+}
+
+static ufbxwi_forceinline uint32_t ufbxwi_atomic_sub(ufbxwi_atomic_u32 *atomic, uint32_t value)
+{
+	return ufbxwi_atomic_add(atomic, (uint32_t)-(int32_t)value);
+}
+
+static ufbxwi_forceinline void ufbxwi_atomic_store(ufbxwi_atomic_u32 *atomic, uint32_t value)
+{
+	uint32_t prev = ufbxwi_atomic_load_relaxed(atomic);
+	bool ok = ufbxwi_atomic_cas(atomic, prev, value);
+	ufbxw_assert(ok);
+}
+
+#endif
+
+// -- Synchronization
+
+// TODO(threads): Rename this
+#ifdef UFBXWI_FEATURE_THREAD_POOL
+
+typedef struct {
+	bool enabled;
+
+	ufbxw_thread_sync_wait_fn *wait_fn;
+	ufbxw_thread_sync_notify_fn *notify_fn;
+	ufbxw_thread_sync_free_fn *free_fn;
+	void *user;
+	void *ctx;
+
+} ufbxwi_thread_pool;
+
+static bool ufbxwi_thread_pool_init(ufbxwi_thread_pool *tp, const ufbxw_thread_sync *sync)
+{
+	void *ctx = sync->init_fn(sync->user);
+	if (!ctx) {
+		return false;
+	}
+
+	tp->enabled = true;
+	tp->wait_fn = sync->wait_fn;
+	tp->notify_fn = sync->notify_fn;
+	tp->free_fn = sync->free_fn;
+	tp->user = sync->user;
+	tp->ctx = ctx;
+	return true;
+}
+
+static void ufbxwi_thread_pool_free(ufbxwi_thread_pool *tp)
+{
+	if (tp->free_fn) {
+		tp->free_fn(tp->user, tp->ctx);
+	}
+}
+
+static void ufbxwi_atomic_wait(ufbxwi_thread_pool *tp, ufbxwi_atomic_u32 *p_value, uint32_t ref_value)
+{
+	if (ufbxwi_atomic_load_acquire(p_value) == ref_value) {
+		tp->wait_fn(tp->user, tp->ctx, &p_value->value, ref_value);
+	}
+}
+
+static void ufbxwi_atomic_notify(ufbxwi_thread_pool *tp, ufbxwi_atomic_u32 *p_value, uint32_t wake_count)
+{
+	tp->notify_fn(tp->user, tp->ctx, &p_value->value, wake_count);
+}
+
+typedef struct {
+	// [0:1]   locked
+	// [1:32]  waiters
+	ufbxwi_atomic_u32 lockers;
+} ufbxwi_mutex;
+
+static bool ufbxwi_mutex_try_lock(ufbxwi_thread_pool *tp, ufbxwi_mutex *mutex)
+{
+	ufbxwi_dev_assert(tp->enabled);
+
+	// Happy fast path
+	if (ufbxwi_atomic_cas(&mutex->lockers, 0, 1)) return true;
+
+	for (uint32_t spin = 0; ; spin++) {
+		const uint32_t state = ufbxwi_atomic_load_relaxed(&mutex->lockers);
+		const uint32_t locked = state & 0x1;
+		const uint32_t waiters = state >> 1u;
+
+		if (!locked) {
+			// Unlocked -> locked
+			const uint32_t new_state = 0x1 | waiters << 1u;
+			if (ufbxwi_atomic_cas(&mutex->lockers, state, new_state)) {
+				return true;
+			}
+		} else {
+			return false;
+		}
+	}
+}
+
+static void ufbxwi_mutex_lock(ufbxwi_thread_pool *tp, ufbxwi_mutex *mutex)
+{
+	ufbxwi_dev_assert(tp->enabled);
+
+	// Happy fast path
+	if (ufbxwi_atomic_cas(&mutex->lockers, 0, 1)) return;
+
+	for (uint32_t spin = 0; ; spin++) {
+		const uint32_t state = ufbxwi_atomic_load_relaxed(&mutex->lockers);
+		const uint32_t locked = state & 0x1;
+		const uint32_t waiters = state >> 1u;
+
+		if (!locked) {
+			// Unlocked -> locked
+			const uint32_t new_state = 0x1 | waiters << 1u;
+			if (ufbxwi_atomic_cas(&mutex->lockers, state, new_state)) {
+				return;
+			}
+		} else if (spin < 100) {
+			ufbxwi_atomic_pause();
+		} else {
+			// Add waiter
+			const uint32_t new_waiters = waiters + 1u;
+			const uint32_t new_state = 0x1 | new_waiters << 1u;
+			if (ufbxwi_atomic_cas(&mutex->lockers, state, new_state)) {
+				ufbxwi_atomic_wait(tp, &mutex->lockers, new_state);
+				ufbxwi_atomic_sub(&mutex->lockers, 1u << 1u);
+			}
+		}
+	}
+}
+
+static void ufbxwi_mutex_unlock(ufbxwi_thread_pool *tp, ufbxwi_mutex *mutex)
+{
+	ufbxwi_dev_assert(tp->enabled);
+
+	// Happy fast path
+	if (ufbxwi_atomic_cas(&mutex->lockers, 1, 0)) return;
+
+	for (;;) {
+		const uint32_t state = ufbxwi_atomic_load_relaxed(&mutex->lockers);
+		const uint32_t locked = state & 0x1;
+		const uint32_t waiters = state >> 1u;
+
+		ufbxwi_dev_assert(locked);
+
+		const uint32_t new_state = 0x0 | waiters << 1u;
+		if (ufbxwi_atomic_cas(&mutex->lockers, state, new_state)) {
+			if (waiters > 0) {
+				ufbxwi_atomic_notify(tp, &mutex->lockers, 1u);
+			}
+			return;
+		}
+	}
+}
+
+static ufbxwi_forceinline void ufbxwi_mutex_lock_if_enabled(ufbxwi_thread_pool *tp, ufbxwi_mutex *mutex)
+{
+	if (tp) {
+		ufbxwi_mutex_lock(tp, mutex);
+	}
+}
+
+static ufbxwi_forceinline void ufbxwi_mutex_unlock_if_enabled(ufbxwi_thread_pool *tp, ufbxwi_mutex *mutex)
+{
+	if (tp) {
+		ufbxwi_mutex_unlock(tp, mutex);
+	}
+}
+
+typedef struct {
+	ufbxwi_atomic_u32 count;
+} ufbxwi_semaphore;
+
+static bool ufbxwi_semaphore_try_wait(ufbxwi_thread_pool *tp, ufbxwi_semaphore *sema)
+{
+	for (;;) {
+		const uint32_t count = ufbxwi_atomic_load_relaxed(&sema->count);
+		if (count == 0) return false;
+
+		if (ufbxwi_atomic_cas(&sema->count, count, count - 1)) {
+			return true;
+		}
+	}
+}
+
+static void ufbxwi_semaphore_wait(ufbxwi_thread_pool *tp, ufbxwi_semaphore *sema)
+{
+	for (uint32_t spin = 0;; spin++) {
+		const uint32_t count = ufbxwi_atomic_load_relaxed(&sema->count);
+		if (count > 0) {
+			if (ufbxwi_atomic_cas(&sema->count, count, count - 1)) {
+				return;
+			}
+		} else if (spin < 100) {
+			ufbxwi_atomic_pause();
+			continue;
+		}
+
+		ufbxwi_atomic_wait(tp, &sema->count, 0);
+	}
+}
+
+static void ufbxwi_semaphore_notify(ufbxwi_thread_pool *tp, ufbxwi_semaphore *sema, uint32_t count)
+{
+	if (count == 0) return;
+
+	// TODO: This could be optimized
+	ufbxwi_atomic_add(&sema->count, count);
+	ufbxwi_atomic_notify(tp, &sema->count, count);
+}
+#endif
+
+// -- Error
+
+#ifdef UFBXWI_FEATURE_ERROR
+
+static const char ufbxwi_empty_char[] = "";
+static const ufbxw_string ufbxwi_empty_string = { ufbxwi_empty_char, 0 };
+
+static ufbxw_string ufbxwi_c_str(const char *str)
+{
+	if (str == NULL) str = ufbxwi_empty_char;
+	ufbxw_string s = { str, strlen(str) };
+	return s;
+}
+
+typedef struct ufbxwi_error ufbxwi_error;
+
+typedef void ufbxwi_fatal_fn(void *user, ufbxwi_error *error);
+
+struct ufbxwi_error {
+	ufbxw_error error;
+
+	ufbxwi_thread_pool *thread_pool;
+	ufbxwi_mutex mutex;
+
+	ufbxw_error_fn *error_fn;
+	void *error_user;
+
+	ufbxwi_fatal_fn *fatal_fn;
+	void *fatal_user;
+};
+
+static ufbxwi_noinline void ufbxwi_failf_imp(ufbxwi_error *error, ufbxw_error_type type, const char *func, const char *fmt, ...)
+{
+	if (error->error.type >= UFBXW_ERROR_FATAL) return;
+
+	if (type < UFBXW_ERROR_FATAL) {
+		if (error->error_fn) {
+			va_list args;
+			va_start(args, fmt);
+
+			ufbxw_error err;
+			err.type = type;
+			err.function = ufbxwi_c_str(func);
+
+			int len = vsnprintf(err.description, sizeof(err.description), fmt, args);
+			err.description_length = (size_t)len;
+
+			va_end(args);
+
+			error->error_fn(error->error_user, &err);
+		}
+		return;
+	}
+
+	ufbxwi_mutex_lock_if_enabled(error->thread_pool, &error->mutex);
+	if (error->error.type >= UFBXW_ERROR_FATAL) {
+		ufbxwi_mutex_unlock_if_enabled(error->thread_pool, &error->mutex);
+		return;
+	}
+
+	error->error.type = type;
+	error->error.function = ufbxwi_c_str(func);
+
+	va_list args;
+	va_start(args, fmt);
+	int desc_len = vsnprintf(error->error.description, sizeof(error->error.description), fmt, args);
+	va_end(args);
+	error->error.description_length = (size_t)desc_len;
+
+	if (error->error_fn) {
+		error->error_fn(error->error_user, &error->error);
+	}
+
+	if (error->fatal_fn) {
+		error->fatal_fn(error->fatal_user, error);
+	}
+
+	ufbxwi_mutex_unlock_if_enabled(error->thread_pool, &error->mutex);
+}
+
+static ufbxwi_noinline void ufbxwi_fail_imp(ufbxwi_error *error, ufbxw_error_type type, const char *func, const char *desc)
+{
+	ufbxwi_failf_imp(error, type, func, "%s", desc);
+}
+
+#define ufbxwi_failf(error, type, ...) ufbxwi_failf_imp((error), (type), ufbxwi_func, __VA_ARGS__)
+#define ufbxwi_fail(error, type, desc) ufbxwi_fail_imp((error), (type), ufbxwi_func, (desc))
+
+static ufbxwi_forceinline bool ufbxwi_is_fatal(ufbxwi_error *error)
+{
+	return error->error.type != UFBXW_ERROR_NONE;
+}
+
+#define ufbxwi_check(cond, ...) do { if (!(cond)) return __VA_ARGS__; } while (0)
+
+#define ufbxwi_check_index(error, index, count, ...) do { \
+		size_t mi_index = (index), mi_count = (count); \
+		if (mi_index >= mi_count) { \
+			ufbxwi_failf((error), UFBXW_ERROR_INDEX_OUT_OF_BOUNDS, "index (%zu) out of bounds (%zu)", mi_index, mi_count); \
+			return __VA_ARGS__; \
+		} \
+	} while (0)
+
+#endif
+
 // -- Allocator
+
+#ifdef UFBXWI_FEATURE_ALLOCATOR
 
 #if defined(UFBXW_REGRESSION)
 static const char ufbxwi_zero_size_buffer[4096] = { 0 };
@@ -542,6 +954,10 @@ struct ufbxwi_alloc {
 typedef struct {
 	ufbxwi_error *error;
 	ufbxw_allocator ator;
+
+	ufbxwi_thread_pool *thread_pool;
+	ufbxwi_mutex mutex;
+
 	size_t num_allocs;
 	size_t max_allocs;
 	size_t total_size;
@@ -585,7 +1001,7 @@ static ufbxwi_noinline ufbxwi_alloc *ufbxwi_alloc_block(ufbxwi_allocator *ator, 
 	if (ator->ator.alloc_fn) {
 		block = (ufbxwi_alloc*)ator->ator.alloc_fn(ator->ator.user, size);
 	} else {
-		block = ufbxw_malloc(alloc_size);
+		block = (ufbxwi_alloc*)ufbxw_malloc(alloc_size);
 	}
 	if (!block) {
 		ufbxwi_failf(ator->error, UFBXW_ERROR_ALLOCATION_FAILURE, "Failed to allocate %zu bytes", alloc_size);
@@ -598,6 +1014,7 @@ static ufbxwi_noinline ufbxwi_alloc *ufbxwi_alloc_block(ufbxwi_allocator *ator, 
 	block->size = size;
 	block->prev = &ator->block_root;
 	block->next = ator->block_root.next;
+	if (block->next) block->next->prev = block;
 	ator->block_root.next = block;
 
 	return block;
@@ -640,6 +1057,8 @@ static ufbxwi_noinline void *ufbxwi_alloc_size(ufbxwi_allocator *ator, size_t si
 		return NULL;
 	}
 
+	ufbxwi_mutex_lock_if_enabled(ator->thread_pool, &ator->mutex);
+
 	ator->num_allocs++;
 	ator->total_size += total;
 
@@ -652,6 +1071,8 @@ static ufbxwi_noinline void *ufbxwi_alloc_size(ufbxwi_allocator *ator, size_t si
 		if (p_alloc_size) {
 			*p_alloc_size = total;
 		}
+
+		ufbxwi_mutex_unlock_if_enabled(ator->thread_pool, &ator->mutex);
 		return block + 1;
 	}
 
@@ -663,6 +1084,8 @@ static ufbxwi_noinline void *ufbxwi_alloc_size(ufbxwi_allocator *ator, size_t si
 		if (p_alloc_size) {
 			*p_alloc_size = size_class_size;
 		}
+
+		ufbxwi_mutex_unlock_if_enabled(ator->thread_pool, &ator->mutex);
 		return freed + 1;
 	}
 
@@ -691,12 +1114,16 @@ static ufbxwi_noinline void *ufbxwi_alloc_size(ufbxwi_allocator *ator, size_t si
 	if (p_alloc_size) {
 		*p_alloc_size = size_class_size;
 	}
+
+	ufbxwi_mutex_unlock_if_enabled(ator->thread_pool, &ator->mutex);
 	return alloc + 1;
 }
 
 static ufbxwi_noinline void ufbxwi_free(ufbxwi_allocator *ator, void *ptr)
 {
 	if (!ptr || ptr == ufbxwi_zero_size_buffer) return;
+
+	ufbxwi_mutex_lock_if_enabled(ator->thread_pool, &ator->mutex);
 
 	ufbxwi_alloc *alloc = (ufbxwi_alloc*)ptr - 1;
 	ufbxw_assert(alloc->magic == UFBXWI_ALLOC_MAGIC || alloc->magic == UFBXWI_HUGE_MAGIC);
@@ -709,6 +1136,8 @@ static ufbxwi_noinline void ufbxwi_free(ufbxwi_allocator *ator, void *ptr)
 		alloc->next = ator->free_root[size_class];
 		ator->free_root[size_class] = alloc;
 	}
+
+	ufbxwi_mutex_unlock_if_enabled(ator->thread_pool, &ator->mutex);
 }
 
 static ufbxwi_noinline void ufbxwi_move_allocator(ufbxwi_allocator *dst, ufbxwi_allocator *src)
@@ -736,9 +1165,23 @@ static ufbxwi_noinline void ufbxwi_free_allocator(ufbxwi_allocator *ator)
 	}
 }
 
+static void *ufbxwi_alloc_zero_size(ufbxwi_allocator *ator, size_t size, size_t n)
+{
+	void *ptr = ufbxwi_alloc_size(ator, size, n, NULL);
+	if (ptr) {
+		memset(ptr, 0, size * n);
+	}
+	return ptr;
+}
+
 #define ufbxwi_alloc(ator, type, n) ufbxwi_maybe_null((type*)ufbxwi_alloc_size((ator), sizeof(type), (n), NULL))
+#define ufbxwi_alloc_zero(ator, type, n) ufbxwi_maybe_null((type*)ufbxwi_alloc_zero_size((ator), sizeof(type), (n)))
+
+#endif
 
 // -- Dynamic List
+
+#ifdef UFBXWI_FEATURE_LIST
 
 typedef struct {
 	void *data;
@@ -760,7 +1203,7 @@ static ufbxwi_noinline void *ufbxwi_list_push_size_slow(ufbxwi_allocator *ator, 
 	size_t new_capacity = ufbxwi_max_sz(count + n, list->capacity * 2);
 
 	size_t alloc_size = 0;
-	char *new_data = ufbxwi_alloc_size(ator, size, new_capacity, &alloc_size);
+	char *new_data = (char*)ufbxwi_alloc_size(ator, size, new_capacity, &alloc_size);
 	ufbxwi_check(new_data, NULL);
 
 	memcpy(new_data, list->data, count * size);
@@ -790,7 +1233,7 @@ static ufbxwi_noinline bool ufbxwi_list_resize_size_slow(ufbxwi_allocator *ator,
 	size_t new_capacity = ufbxwi_max_sz(n, list->capacity * 2);
 
 	size_t alloc_size = 0;
-	char *new_data = ufbxwi_alloc_size(ator, size, new_capacity, &alloc_size);
+	char *new_data = (char*)ufbxwi_alloc_size(ator, size, new_capacity, &alloc_size);
 	ufbxwi_check(new_data, false);
 
 	memcpy(new_data, list->data, list->count * size);
@@ -849,7 +1292,8 @@ static ufbxwi_forceinline void ufbxwi_list_free_size(ufbxwi_allocator *ator, voi
 #define ufbxwi_list_push_copy(ator, list, type, src) ufbxwi_maybe_null((ufbxwi_check_ptr_type(type, (list)->data), ufbxwi_check_ptr_type(type, src), (type*)ufbxwi_list_push_copy_size((ator), (list), sizeof(type), 1, (src))))
 #define ufbxwi_list_push_copy_n(ator, list, type, n, src) ufbxwi_maybe_null((ufbxwi_check_ptr_type(type, (list)->data), ufbxwi_check_ptr_type(type, src), (type*)ufbxwi_list_push_copy_size((ator), (list), sizeof(type), (n), (src))))
 #define ufbxwi_list_resize_uninit(ator, list, type, n) (ufbxwi_check_ptr_type(type, (list)->data), (type*)ufbxwi_list_resize_size((ator), (list), sizeof(type), (n)))
-#define ufbxwi_list_free(ator, list) ufbxwi_list_free_size((ator),&(list), sizeof(*(list)->data))
+#define ufbxwi_list_free(ator, list) ufbxwi_list_free_size((ator), (list), sizeof(*(list)->data))
+
 
 // -- Special list
 
@@ -885,6 +1329,296 @@ static bool ufbxwi_id_list_remove_one(void *p_list, ufbxw_id id)
 	return true;
 }
 
+// Some common list types
+UFBXWI_LIST_TYPE(ufbxwi_uint32_list, uint32_t);
+UFBXWI_LIST_TYPE(ufbxwi_ktime_list, ufbxw_ktime);
+UFBXWI_LIST_TYPE(ufbxwi_real_list, ufbxw_real);
+UFBXWI_LIST_TYPE(ufbxwi_float_list, float);
+UFBXWI_LIST_TYPE(ufbxwi_byte_list, char);
+
+#endif
+
+// -- Task queue
+
+#ifdef UFBXWI_FEATURE_TASK_QUEUE
+
+typedef enum {
+	UFBXWI_RUN_TASK_TRY,
+	UFBXWI_RUN_TASK_BLOCKING,
+} ufbxwi_run_task_mode;
+
+typedef bool ufbxwi_task_fn(void *user, void *thread_ctx);
+
+typedef void *ufbxwi_create_thread_ctx_fn(void *user);
+typedef void ufbxwi_free_thread_ctx_fn(void *user, void *thread_ctx);
+
+typedef struct {
+	ufbxwi_create_thread_ctx_fn *create_thread_ctx_fn;
+	ufbxwi_free_thread_ctx_fn *free_thread_ctx_fn;
+	void *thread_ctx_user;
+
+	uint32_t max_tasks;
+	uint32_t num_threads;
+} ufbxwi_task_queue_opts;
+
+typedef struct {
+	ufbxwi_task_fn *fn;
+	void *user;
+} ufbxwi_task;
+
+typedef struct {
+	ufbxwi_mutex mutex;
+	ufbxwi_atomic_u32 generation;
+	ufbxwi_task task;
+} ufbxwi_task_slot;
+
+typedef struct {
+	ufbxwi_atomic_u32 thread_id;
+	void *thread_ctx;
+} ufbxwi_thread_context;
+
+typedef struct {
+	ufbxwi_thread_pool *thread_pool;
+
+	// The naming is really nasty here
+	ufbxw_thread_pool user_pool;
+
+	ufbxwi_create_thread_ctx_fn *create_thread_ctx_fn;
+	ufbxwi_free_thread_ctx_fn *free_thread_ctx_fn;
+	void *thread_ctx_user;
+
+	ufbxwi_task_slot *slots;
+	size_t num_slots;
+
+	uint32_t write_index;
+
+	ufbxwi_semaphore task_sema;
+	ufbxwi_atomic_u32 run_index;
+	bool completed;
+	bool enabled;
+
+	ufbxwi_mutex fail_mutex;
+	bool failed;
+
+	void *user_ptr;
+
+	uint32_t num_thread_contexts;
+	ufbxwi_thread_context *thread_contexts;
+
+	size_t num_threads;
+} ufbxwi_task_queue;
+
+static ufbxwi_thread_context *ufbxwi_get_thread_context(ufbxwi_task_queue *tq, uint32_t thread_id_hint)
+{
+	// Remap so that zero is a sentinel value
+	uint32_t id = thread_id_hint;
+	if (id < UINT32_MAX) {
+		id += 1;
+	}
+
+	// TODO: Make this better for non-contiguous IDs
+	// TODO: Attempt to reuse previous IDs if possible
+	uint32_t num_contexts = tq->num_thread_contexts;
+	for (uint32_t scan = 0; scan <= num_contexts; scan++) {
+		ufbxwi_thread_context *tc = &tq->thread_contexts[(id + scan) % num_contexts];
+		if (ufbxwi_atomic_cas(&tc->thread_id, 0, id)) {
+			if (!tc->thread_ctx) {
+				tc->thread_ctx = tq->create_thread_ctx_fn(tq->thread_ctx_user);
+			}
+			return tc;
+		}
+	}
+
+	return NULL;
+}
+
+static void ufbxwi_return_thread_context(ufbxwi_task_queue *tq, ufbxwi_thread_context *tc)
+{
+	ufbxwi_atomic_store(&tc->thread_id, 0);
+}
+
+static bool ufbxwi_task_complete(ufbxwi_task_queue *tq, ufbxwi_task_id task_id, void *thread_ctx)
+{
+	ufbxwi_dev_assert(tq->enabled);
+
+    const uint32_t slot_ix = task_id % tq->num_slots;
+    const uint32_t generation = task_id / tq->num_slots;
+    ufbxwi_task_slot *slot = &tq->slots[slot_ix];
+
+	bool completed = false;
+    if (ufbxwi_atomic_load_acquire(&slot->generation) > generation) {
+        return completed;
+    }
+
+    ufbxwi_mutex_lock(tq->thread_pool, &slot->mutex);
+    if (ufbxwi_atomic_load_relaxed(&slot->generation) == generation) {
+        if (tq->failed) {
+            // Skip task
+        } else if (slot->task.fn(slot->task.user, thread_ctx)) {
+			completed = true;
+		} else {
+            // TODO: More descriptive failing
+            ufbxwi_mutex_lock(tq->thread_pool, &tq->fail_mutex);
+            tq->failed = true;
+            ufbxwi_mutex_unlock(tq->thread_pool, &tq->fail_mutex);
+        }
+		ufbxwi_atomic_store(&slot->generation, generation + 1);
+    }
+    ufbxwi_mutex_unlock(tq->thread_pool, &slot->mutex);
+    return completed;
+}
+
+static bool ufbxwi_task_get_completed(ufbxwi_task_queue *tq, ufbxwi_task_id task_id)
+{
+	ufbxwi_dev_assert(tq->enabled);
+
+    const uint32_t slot_ix = task_id % tq->num_slots;
+    const uint32_t generation = task_id / tq->num_slots;
+    ufbxwi_task_slot *slot = &tq->slots[slot_ix];
+    return ufbxwi_atomic_load_acquire(&slot->generation) > generation;
+}
+
+static ufbxw_task_run_result ufbxwi_task_queue_run_task_imp(ufbxwi_task_queue *tq, void *thread_ctx, ufbxwi_run_task_mode mode, size_t max_count)
+{
+	for (size_t i = 0; i < max_count; i++) {
+		if (mode == UFBXWI_RUN_TASK_TRY) {
+			if (!ufbxwi_semaphore_try_wait(tq->thread_pool, &tq->task_sema)) {
+				return UFBXW_TASK_RUN_RESULT_NO_TASKS;
+			}
+		} else {
+			ufbxwi_semaphore_wait(tq->thread_pool, &tq->task_sema);
+		}
+
+		if (tq->completed) {
+			return UFBXW_TASK_RUN_RESULT_ALL_FINISHED;
+		}
+
+		uint32_t task_id = ufbxwi_atomic_add(&tq->run_index, 1);
+		ufbxwi_task_complete(tq, task_id, thread_ctx);
+	}
+	return UFBXW_TASK_RUN_RESULT_COMPLETED;
+}
+
+static ufbxw_task_run_result ufbxwi_task_queue_run_task(ufbxwi_task_queue *tq, ufbxwi_run_task_mode mode, uint32_t thread_id_hint, size_t max_count)
+{
+	if (tq->completed) {
+		return UFBXW_TASK_RUN_RESULT_ALL_FINISHED;
+	}
+
+	ufbxwi_thread_context *tc = ufbxwi_get_thread_context(tq, thread_id_hint);
+	if (!tc) {
+		return UFBXW_TASK_RUN_RESULT_FAILED;
+	}
+
+	ufbxw_task_run_result result = ufbxwi_task_queue_run_task_imp(tq, tc->thread_ctx, mode, max_count);
+	ufbxwi_return_thread_context(tq, tc);
+
+	return result;
+}
+
+static bool ufbxwi_task_queue_init(ufbxwi_task_queue *tq, ufbxwi_thread_pool *tp, ufbxwi_allocator *ator, const ufbxwi_task_queue_opts *opts, const ufbxw_thread_pool *pool)
+{
+	tq->enabled = true;
+
+	tq->user_pool = *pool;
+	tq->thread_pool = tp;
+	tq->create_thread_ctx_fn = opts->create_thread_ctx_fn;
+	tq->free_thread_ctx_fn = opts->free_thread_ctx_fn;
+	tq->thread_ctx_user = opts->thread_ctx_user;
+
+	size_t num_slots = 1;
+	const size_t max_tasks = opts->max_tasks ? opts->max_tasks : 0x1000;
+	while (num_slots < max_tasks) {
+		num_slots *= 2;
+	}
+
+	tq->slots = ufbxwi_alloc_zero(ator, ufbxwi_task_slot, num_slots);
+	if (!tq->slots) return false;
+
+	tq->num_slots = num_slots;
+
+	// Reserve task ID 0 for uninitialized
+	tq->write_index = 1;
+	ufbxwi_atomic_store(&tq->run_index, 1);
+	ufbxwi_atomic_store(&tq->slots[0].generation, 1);
+
+	tq->write_index = 1;
+
+	const uint32_t num_threads = opts->num_threads;
+	const uint32_t num_thread_contexts = num_threads * 2;
+	tq->thread_contexts = ufbxwi_alloc_zero(ator, ufbxwi_thread_context, num_thread_contexts);
+	if (!tq->thread_contexts) return false;
+
+	tq->num_thread_contexts = num_thread_contexts;
+
+	ufbxw_thread_pool_context ctx = (ufbxw_thread_pool_context)tq;
+	if (!tq->user_pool.init_fn(tq->user_pool.user, ctx, num_threads)) {
+		return false;
+	}
+
+	return true;
+}
+
+static ufbxwi_task_id ufbxwi_task_push(ufbxwi_task_queue *tq, ufbxwi_task_fn *fn, void *user, void *context)
+{
+	ufbxwi_dev_assert(tq->enabled);
+
+	ufbxwi_task_id task_id = tq->write_index++;
+
+	// Wait until the previous task in this slot is completed.
+	if (task_id >= tq->num_slots) {
+		ufbxwi_task_complete(tq, task_id - tq->num_slots, context);
+	}
+
+	const uint32_t slot_ix = task_id % tq->num_slots;
+	ufbxwi_task_slot *slot = &tq->slots[slot_ix];
+	slot->task.fn = fn;
+	slot->task.user = user;
+
+	ufbxwi_semaphore_notify(tq->thread_pool, &tq->task_sema, 1);
+
+	// TODO: Batch these?
+	if (tq->user_pool.run_fn) {
+		tq->user_pool.run_fn(tq->user_pool.user, (ufbxw_thread_pool_context)tq, 1);
+	}
+
+	return task_id;
+}
+
+static void ufbxwi_task_queue_free(ufbxwi_task_queue *tq, void *context)
+{
+	if (!tq->enabled) return;
+
+	// Wait that all tasks are completed
+	// TODO: This could be optimized
+	// TODO: We might not even need to do this
+	uint32_t task_start = tq->write_index >= tq->num_slots ? tq->write_index - tq->num_slots : 0;
+	if (task_start == 0) {
+		task_start = 1;
+	}
+	for (uint32_t task_id = task_start; task_id < tq->write_index; task_id++) {
+		ufbxwi_task_complete(tq, task_id, context);
+	}
+
+	if (!tq->completed) {
+		tq->completed = true;
+		ufbxwi_semaphore_notify(tq->thread_pool, &tq->task_sema, UINT32_MAX / 2);
+	}
+
+	if (tq->user_pool.free_fn) {
+		tq->user_pool.free_fn(tq->user_pool.user, (ufbxw_thread_pool_context)tq);
+	}
+
+	ufbxwi_for(ufbxwi_thread_context, tc, tq->thread_contexts, tq->num_thread_contexts) {
+		if (tc->thread_ctx) {
+			tq->free_thread_ctx_fn(tq->thread_ctx_user, tc->thread_ctx);
+			tc->thread_ctx = NULL;
+		}
+	}
+}
+
+#endif
+
 // -- Hash functions
 
 static ufbxwi_noinline uint32_t ufbxwi_hash_string(const char *str, size_t length)
@@ -917,6 +1651,8 @@ static ufbxwi_noinline uint32_t ufbxwi_hash_string(const char *str, size_t lengt
 }
 
 // -- String
+
+#ifdef UFBXWI_FEATURE_STRING_POOL
 
 typedef struct ufbxwi_string_entry {
 	uint32_t hash;
@@ -1158,6 +1894,9 @@ static bool ufbxwi_intern_string_str_or_default(ufbxwi_string_pool *pool, ufbxw_
 typedef enum ufbxwi_token {
 	UFBXWI_TOKEN_NONE,
 	UFBXWI_TOKEN_EMPTY,
+	UFBXWI_2D_Magnifier_X,
+	UFBXWI_2D_Magnifier_Y,
+	UFBXWI_2D_Magnifier_Zoom,
 	UFBXWI_ActiveAnimStackName,
 	UFBXWI_AmbientColor,
 	UFBXWI_AmbientFactor,
@@ -1169,16 +1908,43 @@ typedef enum ufbxwi_token {
 	UFBXWI_AnimationCurveNode,
 	UFBXWI_AnimationLayer,
 	UFBXWI_AnimationStack,
+	UFBXWI_AntialiasingIntensity,
+	UFBXWI_AntialiasingMethod,
+	UFBXWI_ApertureMode,
 	UFBXWI_AreaLightShape,
+	UFBXWI_AspectHeight,
+	UFBXWI_AspectRatioMode,
+	UFBXWI_AspectWidth,
+	UFBXWI_AudioColor,
+	UFBXWI_AutoComputeClipPanes,
 	UFBXWI_AxisLen,
 	UFBXWI_BBoxMax,
 	UFBXWI_BBoxMin,
+	UFBXWI_BackPlaneDistance,
+	UFBXWI_BackPlaneDistanceMode,
+	UFBXWI_BackPlaneOffsetX,
+	UFBXWI_BackPlaneOffsetY,
+	UFBXWI_BackPlaneRotation,
+	UFBXWI_BackPlaneScaleX,
+	UFBXWI_BackPlaneScaleY,
+	UFBXWI_BackPlateCenter,
+	UFBXWI_BackPlateCrop,
+	UFBXWI_BackPlateFitImage,
+	UFBXWI_BackPlateKeepRatio,
+	UFBXWI_Background_Texture,
+	UFBXWI_BackgroundAlphaTreshold,
+	UFBXWI_BackgroundColor,
 	UFBXWI_BindPose,
 	UFBXWI_BlendMode,
 	UFBXWI_BlendModeBypass,
+	UFBXWI_BlendShape,
+	UFBXWI_BlendShapeChannel,
 	UFBXWI_BottomBarnDoor,
 	UFBXWI_Bump,
 	UFBXWI_BumpFactor,
+	UFBXWI_Camera,
+	UFBXWI_CameraFormat,
+	UFBXWI_CameraProjectionType,
 	UFBXWI_CastLightOnObject,
 	UFBXWI_CastShadows,
 	UFBXWI_Casts_Shadows,
@@ -1194,12 +1960,16 @@ typedef enum ufbxwi_token {
 	UFBXWI_DecayType,
 	UFBXWI_DefaultAttributeIndex,
 	UFBXWI_DefaultCamera,
+	UFBXWI_DeformPercent,
 	UFBXWI_Deformer,
 	UFBXWI_Description,
 	UFBXWI_DiffuseColor,
 	UFBXWI_DiffuseFactor,
 	UFBXWI_DisplacementColor,
 	UFBXWI_DisplacementFactor,
+	UFBXWI_DisplaySafeArea,
+	UFBXWI_DisplaySafeAreaOnRender,
+	UFBXWI_DisplayTurnTableIcon,
 	UFBXWI_Document,
 	UFBXWI_DocumentUrl,
 	UFBXWI_DrawFrontFacingVolumetricLight,
@@ -1212,20 +1982,59 @@ typedef enum ufbxwi_token {
 	UFBXWI_EnableNearAttenuation,
 	UFBXWI_FarAttenuationEnd,
 	UFBXWI_FarAttenuationStart,
+	UFBXWI_FarPlane,
 	UFBXWI_FbxAnimCurveNode,
 	UFBXWI_FbxAnimLayer,
 	UFBXWI_FbxAnimStack,
+	UFBXWI_FbxCamera,
 	UFBXWI_FbxFileTexture,
 	UFBXWI_FbxLight,
 	UFBXWI_FbxMesh,
 	UFBXWI_FbxNode,
 	UFBXWI_FbxSkeleton,
 	UFBXWI_FbxSurfaceLambert,
+	UFBXWI_FieldOfView,
+	UFBXWI_FieldOfViewX,
+	UFBXWI_FieldOfViewY,
 	UFBXWI_FileName,
+	UFBXWI_FilmAspectRatio,
+	UFBXWI_FilmFormatIndex,
+	UFBXWI_FilmHeight,
+	UFBXWI_FilmOffsetX,
+	UFBXWI_FilmOffsetY,
+	UFBXWI_FilmRollOrder,
+	UFBXWI_FilmRollPivotX,
+	UFBXWI_FilmRollPivotY,
+	UFBXWI_FilmRollValue,
+	UFBXWI_FilmSqueezeRatio,
+	UFBXWI_FilmTranslateX,
+	UFBXWI_FilmTranslateY,
+	UFBXWI_FilmWidth,
+	UFBXWI_FocalLength,
+	UFBXWI_FocusAngle,
+	UFBXWI_FocusDistance,
+	UFBXWI_FocusSource,
 	UFBXWI_Fog,
+	UFBXWI_Foreground_Opacity,
+	UFBXWI_Foreground_Texture,
+	UFBXWI_FrameColor,
+	UFBXWI_FrameSamplingCount,
+	UFBXWI_FrameSamplingType,
 	UFBXWI_Freeze,
 	UFBXWI_FrontAxis,
 	UFBXWI_FrontAxisSign,
+	UFBXWI_FrontPlaneDistance,
+	UFBXWI_FrontPlaneDistanceMode,
+	UFBXWI_FrontPlaneOffsetX,
+	UFBXWI_FrontPlaneOffsetY,
+	UFBXWI_FrontPlaneRotation,
+	UFBXWI_FrontPlaneScaleX,
+	UFBXWI_FrontPlaneScaleY,
+	UFBXWI_FrontPlateCenter,
+	UFBXWI_FrontPlateCrop,
+	UFBXWI_FrontPlateFitImage,
+	UFBXWI_FrontPlateKeepRatio,
+	UFBXWI_GateFit,
 	UFBXWI_GeometricRotation,
 	UFBXWI_GeometricScaling,
 	UFBXWI_GeometricTranslation,
@@ -1234,6 +2043,7 @@ typedef enum ufbxwi_token {
 	UFBXWI_InheritType,
 	UFBXWI_InnerAngle,
 	UFBXWI_Intensity,
+	UFBXWI_InterestPosition,
 	UFBXWI_LODBox,
 	UFBXWI_LastSaved,
 	UFBXWI_LastSaved_ApplicationName,
@@ -1251,6 +2061,8 @@ typedef enum ufbxwi_token {
 	UFBXWI_LocalStart,
 	UFBXWI_LocalStop,
 	UFBXWI_Lock,
+	UFBXWI_LockInterestNavigation,
+	UFBXWI_LockMode,
 	UFBXWI_LookAtProperty,
 	UFBXWI_Material,
 	UFBXWI_MaxDampRangeX,
@@ -1267,13 +2079,17 @@ typedef enum ufbxwi_token {
 	UFBXWI_MinDampStrengthY,
 	UFBXWI_MinDampStrengthZ,
 	UFBXWI_Model,
+	UFBXWI_Motion_Blur_Intensity,
 	UFBXWI_MultiLayer,
 	UFBXWI_Mute,
 	UFBXWI_NearAttenuationEnd,
 	UFBXWI_NearAttenuationStart,
+	UFBXWI_NearPlane,
 	UFBXWI_NegativePercentShapeSupport,
 	UFBXWI_NodeAttribute,
 	UFBXWI_NormalMap,
+	UFBXWI_OpticalCenterX,
+	UFBXWI_OpticalCenterY,
 	UFBXWI_Original,
 	UFBXWI_OriginalUnitScaleFactor,
 	UFBXWI_OriginalUpAxis,
@@ -1283,11 +2099,15 @@ typedef enum ufbxwi_token {
 	UFBXWI_Original_ApplicationVersion,
 	UFBXWI_Original_DateTime_GMT,
 	UFBXWI_Original_FileName,
+	UFBXWI_OrthoZoom,
 	UFBXWI_OuterAngle,
 	UFBXWI_Path,
+	UFBXWI_PixelAspectRatio,
 	UFBXWI_Pose,
+	UFBXWI_Position,
 	UFBXWI_PostRotation,
 	UFBXWI_PreRotation,
+	UFBXWI_PreScale,
 	UFBXWI_PreferedAngleX,
 	UFBXWI_PreferedAngleY,
 	UFBXWI_PreferedAngleZ,
@@ -1299,6 +2119,7 @@ typedef enum ufbxwi_token {
 	UFBXWI_ReferenceStop,
 	UFBXWI_RelPath,
 	UFBXWI_RightBarnDoor,
+	UFBXWI_Roll,
 	UFBXWI_Rotation,
 	UFBXWI_RotationAccumulationMode,
 	UFBXWI_RotationActive,
@@ -1317,6 +2138,8 @@ typedef enum ufbxwi_token {
 	UFBXWI_RotationStiffnessX,
 	UFBXWI_RotationStiffnessY,
 	UFBXWI_RotationStiffnessZ,
+	UFBXWI_SafeAreaAspectRatio,
+	UFBXWI_SafeAreaDisplayStyle,
 	UFBXWI_ScaleAccumulationMode,
 	UFBXWI_Scaling,
 	UFBXWI_ScalingActive,
@@ -1333,7 +2156,17 @@ typedef enum ufbxwi_token {
 	UFBXWI_SceneInfo,
 	UFBXWI_ShadingModel,
 	UFBXWI_ShadowColor,
+	UFBXWI_Shape,
 	UFBXWI_Show,
+	UFBXWI_ShowAudio,
+	UFBXWI_ShowAzimut,
+	UFBXWI_ShowBackplate,
+	UFBXWI_ShowFrontplate,
+	UFBXWI_ShowGrid,
+	UFBXWI_ShowInfoOnMoving,
+	UFBXWI_ShowName,
+	UFBXWI_ShowOpticalCenter,
+	UFBXWI_ShowTimeCode,
 	UFBXWI_Size,
 	UFBXWI_Skin,
 	UFBXWI_SnapOnFrameMode,
@@ -1364,17 +2197,31 @@ typedef enum ufbxwi_token {
 	UFBXWI_TranslationMinZ,
 	UFBXWI_TransparencyFactor,
 	UFBXWI_TransparentColor,
+	UFBXWI_TurnTable,
 	UFBXWI_UVSet,
 	UFBXWI_UVSwap,
 	UFBXWI_UnitScaleFactor,
 	UFBXWI_UpAxis,
 	UFBXWI_UpAxisSign,
+	UFBXWI_UpVector,
 	UFBXWI_UpVectorProperty,
+	UFBXWI_Use2DMagnifierZoom,
+	UFBXWI_UseAccumulationBuffer,
+	UFBXWI_UseAntialiasing,
+	UFBXWI_UseDepthOfField,
+	UFBXWI_UseFrameColor,
 	UFBXWI_UseMaterial,
 	UFBXWI_UseMipMap,
+	UFBXWI_UseMotionBlur,
+	UFBXWI_UseRealTimeDOFAndAA,
+	UFBXWI_UseRealTimeMotionBlur,
 	UFBXWI_UserData,
 	UFBXWI_VectorDisplacementColor,
 	UFBXWI_VectorDisplacementFactor,
+	UFBXWI_ViewCameraToLookAt,
+	UFBXWI_ViewFrustumBackPlaneMode,
+	UFBXWI_ViewFrustumFrontPlaneMode,
+	UFBXWI_ViewFrustumNearFarPlane,
 	UFBXWI_Visibility,
 	UFBXWI_Visibility_Inheritance,
 	UFBXWI_Weight,
@@ -1391,6 +2238,9 @@ typedef enum ufbxwi_token {
 
 static const ufbxw_string ufbxwi_tokens[] = {
 	{ "", 0 },
+	{ "2D Magnifier X", 14 },
+	{ "2D Magnifier Y", 14 },
+	{ "2D Magnifier Zoom", 17 },
 	{ "ActiveAnimStackName", 19 },
 	{ "AmbientColor", 12 },
 	{ "AmbientFactor", 13 },
@@ -1402,16 +2252,43 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "AnimationCurveNode", 18 },
 	{ "AnimationLayer", 14 },
 	{ "AnimationStack", 14 },
+	{ "AntialiasingIntensity", 21 },
+	{ "AntialiasingMethod", 18 },
+	{ "ApertureMode", 12 },
 	{ "AreaLightShape", 14 },
+	{ "AspectHeight", 12 },
+	{ "AspectRatioMode", 15 },
+	{ "AspectWidth", 11 },
+	{ "AudioColor", 10 },
+	{ "AutoComputeClipPanes", 20 },
 	{ "AxisLen", 7 },
 	{ "BBoxMax", 7 },
 	{ "BBoxMin", 7 },
+	{ "BackPlaneDistance", 17 },
+	{ "BackPlaneDistanceMode", 21 },
+	{ "BackPlaneOffsetX", 16 },
+	{ "BackPlaneOffsetY", 16 },
+	{ "BackPlaneRotation", 17 },
+	{ "BackPlaneScaleX", 15 },
+	{ "BackPlaneScaleY", 15 },
+	{ "BackPlateCenter", 15 },
+	{ "BackPlateCrop", 13 },
+	{ "BackPlateFitImage", 17 },
+	{ "BackPlateKeepRatio", 18 },
+	{ "Background Texture", 18 },
+	{ "BackgroundAlphaTreshold", 23 },
+	{ "BackgroundColor", 15 },
 	{ "BindPose", 8 },
 	{ "BlendMode", 9 },
 	{ "BlendModeBypass", 15 },
+	{ "BlendShape", 10 },
+	{ "BlendShapeChannel", 17 },
 	{ "BottomBarnDoor", 14 },
 	{ "Bump", 4 },
 	{ "BumpFactor", 10 },
+	{ "Camera", 6 },
+	{ "CameraFormat", 12 },
+	{ "CameraProjectionType", 20 },
 	{ "CastLightOnObject", 17 },
 	{ "CastShadows", 11 },
 	{ "Casts Shadows", 13 },
@@ -1427,12 +2304,16 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "DecayType", 9 },
 	{ "DefaultAttributeIndex", 21 },
 	{ "DefaultCamera", 13 },
+	{ "DeformPercent", 13 },
 	{ "Deformer", 8 },
 	{ "Description", 11 },
 	{ "DiffuseColor", 12 },
 	{ "DiffuseFactor", 13 },
 	{ "DisplacementColor", 17 },
 	{ "DisplacementFactor", 18 },
+	{ "DisplaySafeArea", 15 },
+	{ "DisplaySafeAreaOnRender", 23 },
+	{ "DisplayTurnTableIcon", 20 },
 	{ "Document", 8 },
 	{ "DocumentUrl", 11 },
 	{ "DrawFrontFacingVolumetricLight", 30 },
@@ -1445,20 +2326,59 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "EnableNearAttenuation", 21 },
 	{ "FarAttenuationEnd", 17 },
 	{ "FarAttenuationStart", 19 },
+	{ "FarPlane", 8 },
 	{ "FbxAnimCurveNode", 16 },
 	{ "FbxAnimLayer", 12 },
 	{ "FbxAnimStack", 12 },
+	{ "FbxCamera", 9 },
 	{ "FbxFileTexture", 14 },
 	{ "FbxLight", 8 },
 	{ "FbxMesh", 7 },
 	{ "FbxNode", 7 },
 	{ "FbxSkeleton", 11 },
 	{ "FbxSurfaceLambert", 17 },
+	{ "FieldOfView", 11 },
+	{ "FieldOfViewX", 12 },
+	{ "FieldOfViewY", 12 },
 	{ "FileName", 8 },
+	{ "FilmAspectRatio", 15 },
+	{ "FilmFormatIndex", 15 },
+	{ "FilmHeight", 10 },
+	{ "FilmOffsetX", 11 },
+	{ "FilmOffsetY", 11 },
+	{ "FilmRollOrder", 13 },
+	{ "FilmRollPivotX", 14 },
+	{ "FilmRollPivotY", 14 },
+	{ "FilmRollValue", 13 },
+	{ "FilmSqueezeRatio", 16 },
+	{ "FilmTranslateX", 14 },
+	{ "FilmTranslateY", 14 },
+	{ "FilmWidth", 9 },
+	{ "FocalLength", 11 },
+	{ "FocusAngle", 10 },
+	{ "FocusDistance", 13 },
+	{ "FocusSource", 11 },
 	{ "Fog", 3 },
+	{ "Foreground Opacity", 18 },
+	{ "Foreground Texture", 18 },
+	{ "FrameColor", 10 },
+	{ "FrameSamplingCount", 18 },
+	{ "FrameSamplingType", 17 },
 	{ "Freeze", 6 },
 	{ "FrontAxis", 9 },
 	{ "FrontAxisSign", 13 },
+	{ "FrontPlaneDistance", 18 },
+	{ "FrontPlaneDistanceMode", 22 },
+	{ "FrontPlaneOffsetX", 17 },
+	{ "FrontPlaneOffsetY", 17 },
+	{ "FrontPlaneRotation", 18 },
+	{ "FrontPlaneScaleX", 16 },
+	{ "FrontPlaneScaleY", 16 },
+	{ "FrontPlateCenter", 16 },
+	{ "FrontPlateCrop", 14 },
+	{ "FrontPlateFitImage", 18 },
+	{ "FrontPlateKeepRatio", 19 },
+	{ "GateFit", 7 },
 	{ "GeometricRotation", 17 },
 	{ "GeometricScaling", 16 },
 	{ "GeometricTranslation", 20 },
@@ -1467,6 +2387,7 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "InheritType", 11 },
 	{ "InnerAngle", 10 },
 	{ "Intensity", 9 },
+	{ "InterestPosition", 16 },
 	{ "LODBox", 6 },
 	{ "LastSaved", 9 },
 	{ "LastSaved|ApplicationName", 25 },
@@ -1484,6 +2405,8 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "LocalStart", 10 },
 	{ "LocalStop", 9 },
 	{ "Lock", 4 },
+	{ "LockInterestNavigation", 22 },
+	{ "LockMode", 8 },
 	{ "LookAtProperty", 14 },
 	{ "Material", 8 },
 	{ "MaxDampRangeX", 13 },
@@ -1500,13 +2423,17 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "MinDampStrengthY", 16 },
 	{ "MinDampStrengthZ", 16 },
 	{ "Model", 5 },
+	{ "Motion Blur Intensity", 21 },
 	{ "MultiLayer", 10 },
 	{ "Mute", 4 },
 	{ "NearAttenuationEnd", 18 },
 	{ "NearAttenuationStart", 20 },
+	{ "NearPlane", 9 },
 	{ "NegativePercentShapeSupport", 27 },
 	{ "NodeAttribute", 13 },
 	{ "NormalMap", 9 },
+	{ "OpticalCenterX", 14 },
+	{ "OpticalCenterY", 14 },
 	{ "Original", 8 },
 	{ "OriginalUnitScaleFactor", 23 },
 	{ "OriginalUpAxis", 14 },
@@ -1516,11 +2443,15 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "Original|ApplicationVersion", 27 },
 	{ "Original|DateTime_GMT", 21 },
 	{ "Original|FileName", 17 },
+	{ "OrthoZoom", 9 },
 	{ "OuterAngle", 10 },
 	{ "Path", 4 },
+	{ "PixelAspectRatio", 16 },
 	{ "Pose", 4 },
+	{ "Position", 8 },
 	{ "PostRotation", 12 },
 	{ "PreRotation", 11 },
+	{ "PreScale", 8 },
 	{ "PreferedAngleX", 14 },
 	{ "PreferedAngleY", 14 },
 	{ "PreferedAngleZ", 14 },
@@ -1532,6 +2463,7 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "ReferenceStop", 13 },
 	{ "RelPath", 7 },
 	{ "RightBarnDoor", 13 },
+	{ "Roll", 4 },
 	{ "Rotation", 8 },
 	{ "RotationAccumulationMode", 24 },
 	{ "RotationActive", 14 },
@@ -1550,6 +2482,8 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "RotationStiffnessX", 18 },
 	{ "RotationStiffnessY", 18 },
 	{ "RotationStiffnessZ", 18 },
+	{ "SafeAreaAspectRatio", 19 },
+	{ "SafeAreaDisplayStyle", 20 },
 	{ "ScaleAccumulationMode", 21 },
 	{ "Scaling", 7 },
 	{ "ScalingActive", 13 },
@@ -1566,7 +2500,17 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "SceneInfo", 9 },
 	{ "ShadingModel", 12 },
 	{ "ShadowColor", 11 },
+	{ "Shape", 5 },
 	{ "Show", 4 },
+	{ "ShowAudio", 9 },
+	{ "ShowAzimut", 10 },
+	{ "ShowBackplate", 13 },
+	{ "ShowFrontplate", 14 },
+	{ "ShowGrid", 8 },
+	{ "ShowInfoOnMoving", 16 },
+	{ "ShowName", 8 },
+	{ "ShowOpticalCenter", 17 },
+	{ "ShowTimeCode", 12 },
 	{ "Size", 4 },
 	{ "Skin", 4 },
 	{ "SnapOnFrameMode", 15 },
@@ -1597,17 +2541,31 @@ static const ufbxw_string ufbxwi_tokens[] = {
 	{ "TranslationMinZ", 15 },
 	{ "TransparencyFactor", 18 },
 	{ "TransparentColor", 16 },
+	{ "TurnTable", 9 },
 	{ "UVSet", 5 },
 	{ "UVSwap", 6 },
 	{ "UnitScaleFactor", 15 },
 	{ "UpAxis", 6 },
 	{ "UpAxisSign", 10 },
+	{ "UpVector", 8 },
 	{ "UpVectorProperty", 16 },
+	{ "Use2DMagnifierZoom", 18 },
+	{ "UseAccumulationBuffer", 21 },
+	{ "UseAntialiasing", 15 },
+	{ "UseDepthOfField", 15 },
+	{ "UseFrameColor", 13 },
 	{ "UseMaterial", 11 },
 	{ "UseMipMap", 9 },
+	{ "UseMotionBlur", 13 },
+	{ "UseRealTimeDOFAndAA", 19 },
+	{ "UseRealTimeMotionBlur", 21 },
 	{ "UserData", 8 },
 	{ "VectorDisplacementColor", 23 },
 	{ "VectorDisplacementFactor", 24 },
+	{ "ViewCameraToLookAt", 18 },
+	{ "ViewFrustumBackPlaneMode", 24 },
+	{ "ViewFrustumFrontPlaneMode", 25 },
+	{ "ViewFrustumNearFarPlane", 23 },
 	{ "Visibility", 10 },
 	{ "Visibility Inheritance", 22 },
 	{ "Weight", 6 },
@@ -1632,13 +2590,11 @@ uint32_t ufbxwi_hash_token(ufbxwi_token token)
 	return x;
 }
 
+#endif
+
 // -- Buffers
 
-UFBXWI_LIST_TYPE(ufbxwi_uint32_list, uint32_t);
-UFBXWI_LIST_TYPE(ufbxwi_ktime_list, ufbxw_ktime);
-UFBXWI_LIST_TYPE(ufbxwi_real_list, ufbxw_real);
-UFBXWI_LIST_TYPE(ufbxwi_float_list, float);
-UFBXWI_LIST_TYPE(ufbxwi_byte_list, char);
+#ifdef UFBXWI_FEATURE_STRING_POOL
 
 #define ufbxwi_empty_int_buffer ((ufbxw_int_buffer){NULL,0})
 #define ufbxwi_empty_vec3_buffer ((ufbxw_vec3_buffer){0})
@@ -1675,7 +2631,7 @@ static const ufbxwi_buffer_type_info ufbxwi_buffer_type_infos[] = {
 	{ sizeof(ufbxw_vec3), 3, UFBXWI_BUFFER_TYPE_REAL },
 	{ sizeof(ufbxw_vec4), 4, UFBXWI_BUFFER_TYPE_REAL },
 	{ sizeof(float), 1, UFBXWI_BUFFER_TYPE_FLOAT },
-	{ sizeof(float), 4, UFBXWI_BUFFER_TYPE_FLOAT, UFBXWI_BUFFER_TYPE_FLAG_ASCII_INT },
+	{ sizeof(float) * 4, 4, UFBXWI_BUFFER_TYPE_FLOAT, UFBXWI_BUFFER_TYPE_FLAG_ASCII_INT },
 };
 
 static ufbxwi_forceinline ufbxw_id ufbxwi_make_buffer_id(ufbxwi_buffer_type type, uint32_t generation, size_t index)
@@ -1683,21 +2639,6 @@ static ufbxwi_forceinline ufbxw_id ufbxwi_make_buffer_id(ufbxwi_buffer_type type
 	ufbxw_assert((uint64_t)index < ((uint64_t)1u << 32u));
 	return (ufbxw_id)(((uint64_t)type << 48) | ((uint64_t)generation << 32) | (index));
 }
-
-typedef struct {
-	const void *data;
-	size_t count;
-} ufbxwi_void_span;
-
-typedef struct {
-	void *data;
-	size_t count;
-} ufbxwi_mutable_void_span;
-
-typedef struct {
-	const int32_t *data;
-	size_t count;
-} ufbxwi_int_span;
 
 #define ufbxwi_buffer_id_index(id) (uint32_t)(id)
 #define ufbxwi_buffer_id_type(id) (ufbxwi_buffer_type)(((id) >> 48))
@@ -2132,6 +3073,44 @@ static bool ufbxwi_make_buffer_owned(ufbxwi_buffer_pool *pool, ufbxw_buffer_id i
 	return true;
 }
 
+static const void *ufbxwi_buffer_get_data(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id)
+{
+	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(id);
+	ufbxwi_buffer *buffer = ufbxwi_get_buffer(pool, id);
+	if (!buffer) return NULL;
+
+	switch (buffer->state) {
+	case UFBXWI_BUFFER_STATE_NONE:
+		return NULL;
+	case UFBXWI_BUFFER_STATE_OWNED:
+		return buffer->data.owned.data;
+	case UFBXWI_BUFFER_STATE_EXTERNAL:
+		return buffer->data.external.data;
+	case UFBXWI_BUFFER_STATE_STREAM:
+		return NULL;
+	}
+	return NULL;
+}
+
+ufbxwi_nodiscard static bool ufbxwi_buffer_materialize(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id)
+{
+	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(id);
+	ufbxwi_buffer *buffer = ufbxwi_get_buffer(pool, id);
+	if (!buffer) return false;
+
+	switch (buffer->state) {
+	case UFBXWI_BUFFER_STATE_NONE:
+		return false;
+	case UFBXWI_BUFFER_STATE_OWNED:
+	case UFBXWI_BUFFER_STATE_EXTERNAL:
+		return true;
+	case UFBXWI_BUFFER_STATE_STREAM:
+		ufbxwi_check(ufbxwi_make_buffer_owned(pool, id), false);
+		return true;
+	}
+	return false;
+}
+
 static void ufbxwi_set_buffer_from_user(ufbxwi_buffer_pool *pool, ufbxw_buffer_id *p_dst, ufbxw_buffer_id src)
 {
 	if (ufbxwi_is_fatal(pool->error)) return;
@@ -2199,103 +3178,113 @@ static void ufbxwi_refer_buffers(ufbxwi_buffer_pool *dst, const ufbxwi_buffer_po
 	}
 }
 
+typedef struct {
+	ufbxwi_buffer_type type;
+	size_t count;
+
+	const void *data;
+	ufbxwi_stream_fn stream_fn;
+	void *stream_user;
+
+} ufbxwi_buffer_input;
+
+static ufbxwi_buffer_input ufbxwi_get_buffer_input(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id)
+{
+	ufbxwi_buffer_input result = { UFBXWI_BUFFER_TYPE_NONE };
+
+	ufbxwi_buffer *buffer = ufbxwi_get_buffer(pool, id);
+	ufbxwi_check(buffer, result);
+
+	result.type = ufbxwi_buffer_id_type(id);
+	result.count = buffer->count;
+	result.data = ufbxwi_buffer_get_data(pool, id);
+
+	if (buffer->state == UFBXWI_BUFFER_STATE_STREAM) {
+		result.stream_fn = buffer->data.stream.fn;
+		result.stream_user = buffer->data.stream.user;
+	}
+	return result;
+}
+
+static size_t ufbxwi_buffer_input_read_to(const ufbxwi_buffer_input *input, void *dst, size_t dst_count, size_t offset)
+{
+	ufbxwi_buffer_type type = input->type;
+	size_t type_size = ufbxwi_buffer_type_infos[type].size;
+	if (dst_count == 0) return 0;
+
+	ufbxw_assert(offset + dst_count <= input->count);
+
+	if (input->data) {
+		memcpy(dst, (char*)input->data + offset * type_size, dst_count * type_size);
+		return dst_count;
+	}
+
+	for (size_t off = 0; off < dst_count; ) {
+		void *dst_off = (char*)dst + off * type_size;
+		size_t off_count = dst_count - off;
+		size_t num_read = ufbxwi_buffer_stream_read(dst_off, off_count, offset + off, type, input->stream_fn, input->stream_user);
+		if (num_read == 0 || num_read == SIZE_MAX) return off;
+		ufbxw_assert(num_read <= dst_count);
+		off += num_read;
+	}
+
+	return dst_count;
+}
+
+static ufbxwi_void_span ufbxwi_buffer_input_read(const ufbxwi_buffer_input *input, void *temp, size_t temp_size, size_t offset)
+{
+	ufbxwi_buffer_type type = input->type;
+	size_t type_size = ufbxwi_buffer_type_infos[type].size;
+
+	ufbxw_assert(offset <= input->count);
+
+	ufbxwi_void_span result = { NULL, 0 };
+
+	ufbxw_assert(temp_size >= type_size);
+	size_t temp_count = temp_size / type_size;
+
+	if (input->data) {
+		result.data = (char*)input->data + offset * type_size;
+		result.count = input->count - offset;
+	} else {
+		size_t off = 0;
+		while (off < temp_count) {
+			void *dst_off = (char*)temp + off * type_size;
+			size_t dst_count = temp_count - off;
+			size_t num_read = ufbxwi_buffer_stream_read(dst_off, dst_count, offset + off, type, input->stream_fn, input->stream_user);
+			// TODO: Report error
+			if (num_read == 0 || num_read == SIZE_MAX) break;
+			ufbxw_assert(num_read <= dst_count);
+			off += num_read;
+		}
+		result.data = temp;
+		result.count = off;
+	}
+
+	return result;
+}
+
 static ufbxwi_forceinline ufbxw_int_buffer ufbxwi_to_user_int_buffer(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id) { ufbxw_int_buffer b = { ufbxwi_to_user_buffer(pool, id) }; return b; }
+static ufbxwi_forceinline ufbxw_long_buffer ufbxwi_to_user_long_buffer(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id) { ufbxw_long_buffer b = { ufbxwi_to_user_buffer(pool, id) }; return b; }
 static ufbxwi_forceinline ufbxw_real_buffer ufbxwi_to_user_real_buffer(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id) { ufbxw_real_buffer b = { ufbxwi_to_user_buffer(pool, id) }; return b; }
 static ufbxwi_forceinline ufbxw_vec2_buffer ufbxwi_to_user_vec2_buffer(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id) { ufbxw_vec2_buffer b = { ufbxwi_to_user_buffer(pool, id) }; return b; }
 static ufbxwi_forceinline ufbxw_vec3_buffer ufbxwi_to_user_vec3_buffer(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id) { ufbxw_vec3_buffer b = { ufbxwi_to_user_buffer(pool, id) }; return b; }
 static ufbxwi_forceinline ufbxw_vec4_buffer ufbxwi_to_user_vec4_buffer(ufbxwi_buffer_pool* pool, ufbxw_buffer_id id) { ufbxw_vec4_buffer b = { ufbxwi_to_user_buffer(pool, id) }; return b; }
+static ufbxwi_forceinline ufbxw_float_buffer ufbxwi_to_user_float_buffer(ufbxwi_buffer_pool* pool, ufbxw_buffer_id id) { ufbxw_float_buffer b = { ufbxwi_to_user_buffer(pool, id) }; return b; }
 
 typedef struct {
 	const void *pos, *end;
-} ufbxwi_void_interator;
+} ufbxwi_void_iterator;
 
-typedef struct {
-	const int32_t *pos, *end;
-} ufbxwi_int_interator;
-
-static ufbxwi_noinline bool ufbxwi_start_stream(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id)
-{
-	ufbxwi_buffer *buf = ufbxwi_get_buffer(pool, id);
-	if (!buf) return false;
-
-	if (buf->state != UFBXWI_BUFFER_STATE_STREAM) {
-		switch (buf->state) {
-		case UFBXWI_BUFFER_STATE_NONE:
-			break;
-		case UFBXWI_BUFFER_STATE_OWNED:
-			buf->stream_data = buf->data.owned.data;
-			break;
-		case UFBXWI_BUFFER_STATE_EXTERNAL:
-			buf->stream_data = (void*)buf->data.external.data;
-			break;
-		case UFBXWI_BUFFER_STATE_STREAM:
-			ufbxwi_unreachable("not a stream");
-			break;
-		}
-
-		buf->stream_count = (uint32_t)buf->count;
-		return true;
-	}
-
-	ufbxw_assert(!buf->stream_data);
-
-	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(id);
-	size_t type_size = ufbxwi_buffer_type_infos[type].size;
-	uint32_t capacity = (uint32_t)(16 * 1024 / type_size);
-
-	// TODO: Pool these
-	void *data = ufbxwi_alloc_size(pool->ator, type_size, capacity, NULL);
-	ufbxwi_check(data, false);
-
-	buf->stream_data = data;
-	buf->stream_capacity = capacity;
-	buf->stream_count = 0;
-	return true;
-}
-
-static ufbxwi_noinline ufbxwi_void_interator ufbxwi_advance_stream_imp(ufbxwi_buffer_pool *pool, ufbxw_buffer_id id, const void *pos)
-{
-	ufbxwi_buffer *buf = ufbxwi_get_buffer(pool, id);
-	ufbxwi_void_interator it = { NULL, 0 };
-	if (!buf) return it;
-
-	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(id);
-	size_t type_size = ufbxwi_buffer_type_infos[type].size;
-	char *stream_data = (char*)buf->stream_data;
-
-	if (pos) {
-		size_t read_count = ufbxwi_to_size((char*)pos - stream_data) / type_size;
-		ufbxw_assert(read_count >= buf->stream_read_count && read_count <= buf->stream_count);
-		buf->stream_read_count = (uint32_t)read_count;
-	}
-
-	if (buf->state == UFBXWI_BUFFER_STATE_STREAM && buf->stream_read_count == buf->stream_count) {
-		buf->stream_offset += buf->stream_read_count;
-
-		size_t to_read = ufbxwi_min_sz(buf->stream_capacity, buf->count - buf->stream_offset);
-		size_t num_read = ufbxwi_buffer_read_to(pool, id, buf->stream_data, to_read, buf->stream_offset);
-		buf->stream_read_count = 0;
-		buf->stream_count = (uint32_t)num_read;
-	}
-
-	it.pos = stream_data + buf->stream_read_count * type_size;
-	it.end = stream_data + buf->stream_count * type_size;
-	return it;
-}
-
-#define ufbxwi_advance_stream(m_pool, m_id, m_iterator) do { \
-		ufbxwi_void_interator mi_it = ufbxwi_advance_stream_imp((m_pool), (m_id), (m_iterator).pos); \
-		(m_iterator).pos = mi_it.pos; \
-		(m_iterator).end = mi_it.end; \
-	} while(0)
-
-#define ufbxwi_commit_stream(m_pool, m_id, m_iterator) ufbxwi_advance_stream_imp((m_pool), (m_id), (m_iterator).pos)
+#endif
 
 // -- Prop types
 
 static const ufbxw_vec3 ufbxwi_one_vec3 = { 1.0f, 1.0f, 1.0f };
 
 // -- Scene
+
+#ifdef UFBXWI_FEATURE_SCENE
 
 #define UFBXWI_ELEMENT_TYPE_NONE ((ufbxw_element_type)0)
 
@@ -2464,7 +3453,7 @@ typedef struct {
 
 	int32_t rotation_order;
 	int32_t inherit_type;
-	bool visibility;
+	ufbxw_real visibility;
 	bool visibility_inheritance;
 
 	int32_t default_attribute_index;
@@ -2526,6 +3515,9 @@ typedef struct {
 	ufbxwi_id_list clusters;
 	ufbxw_skinning_type skinning_type;
 
+	bool has_mesh_bind_transform;
+	ufbxw_matrix mesh_bind_transform;
+
 	// TODO: This is kind of cheesy..
 	ufbxw_bind_pose bind_pose;
 
@@ -2534,7 +3526,6 @@ typedef struct {
 typedef struct {
 	union {
 		ufbxwi_element element;
-		ufbxwi_node_attribute attrib;
 	};
 
 	ufbxw_id deformer;
@@ -2551,11 +3542,61 @@ typedef struct {
 typedef struct {
 	union {
 		ufbxwi_element element;
+	};
+
+	ufbxwi_id_list channels;
+
+} ufbxwi_blend_deformer;
+
+typedef struct {
+	ufbxw_blend_shape shape;
+	ufbxw_real target_weight;
+} ufbxwi_blend_shape_conn;
+
+UFBXWI_LIST_TYPE(ufbxwi_blend_shape_conn_list, ufbxwi_blend_shape_conn);
+
+typedef struct {
+	union {
+		ufbxwi_element element;
+	};
+
+	ufbxw_blend_deformer deformer;
+	ufbxwi_blend_shape_conn_list blend_shapes;
+	ufbxw_real deform_percent;
+
+} ufbxwi_blend_channel;
+
+typedef struct {
+	union {
+		ufbxwi_element element;
+	};
+
+	ufbxwi_id_list blend_channels;
+
+	ufbxw_int_buffer indices;
+	ufbxw_vec3_buffer vertices;
+	ufbxw_vec3_buffer normals;
+
+} ufbxwi_blend_shape;
+
+typedef struct {
+	union {
+		ufbxwi_element element;
 		ufbxwi_node_attribute attrib;
 	};
 
-	// TODO: Light data
+	ufbxw_real intensity;
+	ufbxw_vec3 color;
 } ufbxwi_light;
+
+typedef struct {
+	union {
+		ufbxwi_element element;
+		ufbxwi_node_attribute attrib;
+	};
+
+	// TODO: Camera properties
+} ufbxwi_camera;
 
 typedef struct {
 	union {
@@ -2617,7 +3658,14 @@ typedef struct {
 	ufbxwi_uint32_list key_attr_indices;
 	ufbxwi_anim_key_attr_list key_attr_data;
 
+	ufbxw_long_buffer buffer_key_values;
+	ufbxw_float_buffer buffer_key_times;
+	ufbxw_int_buffer buffer_attr_refcounts;
+	ufbxw_float_buffer buffer_attr_flags;
+	ufbxw_float_buffer buffer_attr_data;
+
 	bool keys_out_of_order;
+	bool data_in_buffers;
 
 } ufbxwi_anim_curve;
 
@@ -2809,7 +3857,7 @@ static const ufbxwi_prop_type_desc ufbxwi_prop_types[] = {
 	{ "Number", "", UFBXW_PROP_DATA_USER_REAL },
 	{ "KString", "", UFBXW_PROP_DATA_STRING },
 	{ "Enum", "", UFBXW_PROP_DATA_USER_ENUM },
-	{ "Visibility", "", UFBXW_PROP_DATA_BOOL },
+	{ "Visibility", "", UFBXW_PROP_DATA_REAL },
 	{ "Visibility Inheritance", "", UFBXW_PROP_DATA_BOOL },
 	{ "Roll", "", UFBXW_PROP_DATA_REAL },
 	{ "OpticalCenterX", "", UFBXW_PROP_DATA_REAL },
@@ -2862,6 +3910,8 @@ typedef struct {
 	} zero;
 	bool bool_true;
 	int32_t int_1;
+	int32_t int_2;
+	int32_t int_7;
 	int32_t int_neg1;
 	ufbxw_real double_1;
 	ufbxw_real double_10;
@@ -2869,8 +3919,20 @@ typedef struct {
 	ufbxw_real double_45;
 	ufbxw_real double_50;
 	ufbxw_real double_100;
+	ufbxw_real double_200;
+	ufbxw_real double_320;
+	ufbxw_real double_4000;
+	ufbxw_real double_0_5;
+	ufbxw_real double_0_816;
+	ufbxw_real double_0_612;
+	ufbxw_real double_0_77777;
+	ufbxw_real double_1_333d;
+	ufbxw_real double_3_5;
 	ufbxw_vec3 vec3_1;
 	ufbxw_vec3 vec3_color;
+	ufbxw_vec3 vec3_color30;
+	ufbxw_vec3 vec3_color63;
+	ufbxw_vec3 vec3_y;
 	ufbxw_string string_empty;
 	ufbxw_string string_default;
 	ufbxw_string string_lambert;
@@ -2881,6 +3943,8 @@ static const ufbxwi_prop_defaults ufbxwi_prop_default_data = {
 	{ 0 }, // zero
 	true,
 	1,
+	2,
+	7,
 	-1,
 	(ufbxw_real)1.0,
 	(ufbxw_real)10.0,
@@ -2888,8 +3952,20 @@ static const ufbxwi_prop_defaults ufbxwi_prop_default_data = {
 	(ufbxw_real)45.0,
 	(ufbxw_real)50.0,
 	(ufbxw_real)100.0,
+	(ufbxw_real)200.0,
+	(ufbxw_real)320.0,
+	(ufbxw_real)4000.0,
+	(ufbxw_real)0.5,
+	(ufbxw_real)0.816,
+	(ufbxw_real)0.612,
+	(ufbxw_real)0.77777,
+	(ufbxw_real)1.33333333333333,
+	(ufbxw_real)3.5,
 	{ 1.0f, 1.0f, 1.0f },
 	{ (ufbxw_real)0.8, (ufbxw_real)0.8, (ufbxw_real)0.8 },
+	{ (ufbxw_real)0.3, (ufbxw_real)0.3, (ufbxw_real)0.3 },
+	{ (ufbxw_real)0.63, (ufbxw_real)0.63, (ufbxw_real)0.63 },
+	{ 0.0f, 1.0f, 0.0f },
 	{ ufbxwi_empty_char, 0 },
 	{ "default", 7 },
 	{ "lambert", 7 },
@@ -2982,7 +4058,7 @@ static const ufbxwi_prop_desc ufbxwi_node_props[] = {
 	{ UFBXWI_Lcl_Translation, UFBXW_PROP_TYPE_LCL_TRANSLATION, ufbxwi_field(ufbxwi_node, lcl_translation), 0, UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_Lcl_Rotation, UFBXW_PROP_TYPE_LCL_ROTATION, ufbxwi_field(ufbxwi_node, lcl_rotation), 0, UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_Lcl_Scaling, UFBXW_PROP_TYPE_LCL_SCALING, ufbxwi_field(ufbxwi_node, lcl_scaling), ufbxwi_default(vec3_1), UFBXW_PROP_FLAG_ANIMATABLE },
-	{ UFBXWI_Visibility, UFBXW_PROP_TYPE_VISIBILITY, ufbxwi_field(ufbxwi_node, visibility), ufbxwi_default(bool_true), UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_Visibility, UFBXW_PROP_TYPE_VISIBILITY, ufbxwi_field(ufbxwi_node, visibility), ufbxwi_default(double_1), UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_Visibility_Inheritance, UFBXW_PROP_TYPE_VISIBILITY_INHERITANCE, ufbxwi_field(ufbxwi_node, visibility_inheritance), ufbxwi_default(bool_true) },
 };
 
@@ -2995,14 +4071,18 @@ static const ufbxwi_prop_desc ufbxwi_mesh_props[] = {
 	{ UFBXWI_Receive_Shadows, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
 };
 
+static const ufbxwi_prop_desc ufbxwi_blend_channel_props[] = {
+	{ UFBXWI_DeformPercent, UFBXW_PROP_TYPE_NUMBER, ufbxwi_field(ufbxwi_blend_channel, deform_percent), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+};
+
 static const ufbxwi_prop_desc ufbxwi_light_props[] = {
-	{ UFBXWI_Color, UFBXW_PROP_TYPE_COLOR, ufbxwi_default(vec3_1), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_Color, UFBXW_PROP_TYPE_COLOR, ufbxwi_field(ufbxwi_light, color), ufbxwi_default(vec3_1), UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_LightType, UFBXW_PROP_TYPE_ENUM, },
 	{ UFBXWI_CastLightOnObject, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
 	{ UFBXWI_DrawVolumetricLight, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
 	{ UFBXWI_DrawGroundProjection, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
 	{ UFBXWI_DrawFrontFacingVolumetricLight, UFBXW_PROP_TYPE_BOOL, },
-	{ UFBXWI_Intensity, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_100), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_Intensity, UFBXW_PROP_TYPE_NUMBER, ufbxwi_field(ufbxwi_light, intensity), ufbxwi_default(double_100), UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_InnerAngle, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_OuterAngle, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_45), 0, UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_Fog, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_50), 0, UFBXW_PROP_FLAG_ANIMATABLE },
@@ -3023,6 +4103,115 @@ static const ufbxwi_prop_desc ufbxwi_light_props[] = {
 	{ UFBXWI_TopBarnDoor, UFBXW_PROP_TYPE_FLOAT, ufbxwi_default(double_20), 0, UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_BottomBarnDoor, UFBXW_PROP_TYPE_FLOAT, ufbxwi_default(double_20), 0, UFBXW_PROP_FLAG_ANIMATABLE },
 	{ UFBXWI_EnableBarnDoor, UFBXW_PROP_TYPE_USER_BOOL, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+};
+
+static const ufbxwi_prop_desc ufbxwi_camera_props[] = {
+	{ UFBXWI_Color, UFBXW_PROP_TYPE_COLOR_RGB, ufbxwi_default(vec3_color) },
+	{ UFBXWI_Position, UFBXW_PROP_TYPE_VECTOR, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_UpVector, UFBXW_PROP_TYPE_VECTOR, ufbxwi_default(vec3_y), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_InterestPosition, UFBXW_PROP_TYPE_VECTOR, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE  },
+	{ UFBXWI_Roll, UFBXW_PROP_TYPE_ROLL, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE  },
+	{ UFBXWI_OpticalCenterX, UFBXW_PROP_TYPE_OPTICAL_CENTER_X, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE  },
+	{ UFBXWI_OpticalCenterY, UFBXW_PROP_TYPE_OPTICAL_CENTER_Y, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE  },
+	{ UFBXWI_BackgroundColor, UFBXW_PROP_TYPE_COLOR, ufbxwi_default(vec3_color63), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_TurnTable, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_DisplayTurnTableIcon, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_UseMotionBlur, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_UseRealTimeMotionBlur, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_Motion_Blur_Intensity, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_1), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_AspectRatioMode, UFBXW_PROP_TYPE_ENUM },
+	{ UFBXWI_AspectWidth, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_320) },
+	{ UFBXWI_AspectHeight, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_200) },
+	{ UFBXWI_PixelAspectRatio, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_1) },
+	{ UFBXWI_FilmOffsetX, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FilmOffsetY, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FilmWidth, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_0_816) },
+	{ UFBXWI_FilmHeight, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_0_612) },
+	{ UFBXWI_FilmAspectRatio, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_1_333d) },
+	{ UFBXWI_FilmSqueezeRatio, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_1) },
+	{ UFBXWI_FilmFormatIndex, UFBXW_PROP_TYPE_ENUM },
+	{ UFBXWI_PreScale, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_1), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FilmTranslateX, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FilmTranslateY, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FilmRollPivotX, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FilmRollPivotY, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FilmRollValue, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FilmRollOrder, UFBXW_PROP_TYPE_ENUM },
+	{ UFBXWI_ApertureMode, UFBXW_PROP_TYPE_ENUM, ufbxwi_default(int_2) },
+	{ UFBXWI_GateFit, UFBXW_PROP_TYPE_ENUM },
+	{ UFBXWI_FieldOfView, UFBXW_PROP_TYPE_FIELD_OF_VIEW, ufbxwi_default(double_45) },
+	{ UFBXWI_FieldOfViewX, UFBXW_PROP_TYPE_FIELD_OF_VIEW_X, ufbxwi_default(double_45) },
+	{ UFBXWI_FieldOfViewY, UFBXW_PROP_TYPE_FIELD_OF_VIEW_Y, ufbxwi_default(double_45) },
+	{ UFBXWI_FocalLength, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_45), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_CameraFormat, UFBXW_PROP_TYPE_ENUM },
+	{ UFBXWI_UseFrameColor, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_FrameColor, UFBXW_PROP_TYPE_COLOR_RGB, ufbxwi_default(vec3_color30) },
+	{ UFBXWI_ShowName, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_ShowInfoOnMoving, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_ShowGrid, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_ShowOpticalCenter, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_ShowAzimut, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_ShowTimeCode, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_ShowAudio, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_AudioColor, UFBXW_PROP_TYPE_VECTOR, ufbxwi_default(vec3_y) },
+	{ UFBXWI_NearPlane, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_10) },
+	{ UFBXWI_FarPlane, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_4000) },
+	{ UFBXWI_AutoComputeClipPanes, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_ViewCameraToLookAt, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_ViewFrustumNearFarPlane, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_ViewFrustumBackPlaneMode, UFBXW_PROP_TYPE_ENUM, ufbxwi_default(int_2) },
+	{ UFBXWI_BackPlaneDistance, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_4000), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_BackPlaneDistanceMode, UFBXW_PROP_TYPE_ENUM, ufbxwi_default(int_1) },
+	{ UFBXWI_ViewFrustumFrontPlaneMode, UFBXW_PROP_TYPE_ENUM, ufbxwi_default(int_2) },
+	{ UFBXWI_FrontPlaneDistance, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_10), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FrontPlaneDistanceMode, UFBXW_PROP_TYPE_ENUM, ufbxwi_default(int_1) },
+	{ UFBXWI_LockMode, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_LockInterestNavigation, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_BackPlateFitImage, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_BackPlateCrop, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_BackPlateCenter, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_BackPlateKeepRatio, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_BackgroundAlphaTreshold, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_0_5) },
+	{ UFBXWI_ShowBackplate, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_BackPlaneOffsetX, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_BackPlaneOffsetY, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_BackPlaneRotation, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_BackPlaneScaleX, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_1), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_BackPlaneScaleY, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_1), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_Background_Texture, UFBXW_PROP_TYPE_OBJECT },
+	{ UFBXWI_FrontPlateFitImage, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_FrontPlateCrop, UFBXW_PROP_TYPE_BOOL, },
+	{ UFBXWI_FrontPlateCenter, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_FrontPlateKeepRatio, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_Foreground_Opacity, UFBXW_PROP_TYPE_DOUBLE, },
+	{ UFBXWI_ShowFrontplate, UFBXW_PROP_TYPE_BOOL, ufbxwi_default(bool_true) },
+	{ UFBXWI_FrontPlaneOffsetX, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FrontPlaneOffsetY, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FrontPlaneRotation, UFBXW_PROP_TYPE_NUMBER, 0, 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FrontPlaneScaleX, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_1), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_FrontPlaneScaleY, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_1), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_Foreground_Texture, UFBXW_PROP_TYPE_OBJECT },
+	{ UFBXWI_DisplaySafeArea, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_DisplaySafeAreaOnRender, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_SafeAreaDisplayStyle, UFBXW_PROP_TYPE_ENUM, ufbxwi_default(int_1) },
+	{ UFBXWI_SafeAreaAspectRatio, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_1_333d) },
+	{ UFBXWI_Use2DMagnifierZoom, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_2D_Magnifier_Zoom, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_100), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_2D_Magnifier_X, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_50), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_2D_Magnifier_Y, UFBXW_PROP_TYPE_NUMBER, ufbxwi_default(double_50), 0, UFBXW_PROP_FLAG_ANIMATABLE },
+	{ UFBXWI_CameraProjectionType, UFBXW_PROP_TYPE_ENUM },
+	{ UFBXWI_OrthoZoom, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_1) },
+	{ UFBXWI_UseRealTimeDOFAndAA, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_UseDepthOfField, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_FocusSource, UFBXW_PROP_TYPE_ENUM },
+	{ UFBXWI_FocusAngle, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_3_5) },
+	{ UFBXWI_FocusDistance, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_200) },
+	{ UFBXWI_UseAntialiasing, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_AntialiasingIntensity, UFBXW_PROP_TYPE_DOUBLE, ufbxwi_default(double_0_77777) },
+	{ UFBXWI_AntialiasingMethod, UFBXW_PROP_TYPE_ENUM },
+	{ UFBXWI_UseAccumulationBuffer, UFBXW_PROP_TYPE_BOOL },
+	{ UFBXWI_FrameSamplingCount, UFBXW_PROP_TYPE_INT, ufbxwi_default(int_7) },
+	{ UFBXWI_FrameSamplingType, UFBXW_PROP_TYPE_ENUM, ufbxwi_default(int_1) },
 };
 
 static const ufbxwi_prop_desc ufbxwi_skeleton_props[] = {
@@ -3155,6 +4344,9 @@ static const ufbxwi_prop_desc ufbxwi_document_props[] = {
 #define UFBXWI_CONN_BIT_TYPE_DEFORMER UINT64_C(0x2000)
 #define UFBXWI_CONN_BIT_TYPE_SKIN_DEFORMER UINT64_C(0x4000)
 #define UFBXWI_CONN_BIT_TYPE_SKIN_CLUSTER UINT64_C(0x8000)
+#define UFBXWI_CONN_BIT_TYPE_BLEND_DEFORMER UINT64_C(0x10000)
+#define UFBXWI_CONN_BIT_TYPE_BLEND_CHANNEL UINT64_C(0x20000)
+#define UFBXWI_CONN_BIT_TYPE_BLEND_SHAPE UINT64_C(0x40000)
 
 #define UFBXWI_CONN_BIT_ELEMENT_NODE (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_NODE)
 #define UFBXWI_CONN_BIT_ELEMENT_NODE_ATTRIBUTE (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_NODE_ATTRIBUTE)
@@ -3164,6 +4356,9 @@ static const ufbxwi_prop_desc ufbxwi_document_props[] = {
 #define UFBXWI_CONN_BIT_ELEMENT_DEFORMER (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_DEFORMER)
 #define UFBXWI_CONN_BIT_ELEMENT_SKIN_DEFORMER (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_SKIN_DEFORMER)
 #define UFBXWI_CONN_BIT_ELEMENT_SKIN_CLUSTER (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_SKIN_CLUSTER)
+#define UFBXWI_CONN_BIT_ELEMENT_BLEND_DEFORMER (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_BLEND_DEFORMER)
+#define UFBXWI_CONN_BIT_ELEMENT_BLEND_CHANNEL (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_BLEND_CHANNEL)
+#define UFBXWI_CONN_BIT_ELEMENT_BLEND_SHAPE (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_BLEND_SHAPE)
 #define UFBXWI_CONN_BIT_ELEMENT_ANIM_CURVE (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_ANIM_CURVE)
 #define UFBXWI_CONN_BIT_ELEMENT_ANIM_PROP (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_ANIM_PROP)
 #define UFBXWI_CONN_BIT_ELEMENT_ANIM_LAYER (UFBXWI_CONN_BIT_ELEMENT | UFBXWI_CONN_BIT_TYPE_ANIM_LAYER)
@@ -3186,7 +4381,11 @@ static const ufbxwi_element_type_info ufbxwi_element_type_infos[] = {
 	{ sizeof(ufbxwi_mesh), UFBXWI_CONN_BIT_TYPE_MESH | UFBXWI_CONN_BIT_TYPE_NODE_ATTRIBUTE },
 	{ sizeof(ufbxwi_skin_deformer), UFBXWI_CONN_BIT_TYPE_SKIN_DEFORMER | UFBXWI_CONN_BIT_TYPE_DEFORMER },
 	{ sizeof(ufbxwi_skin_cluster), UFBXWI_CONN_BIT_TYPE_SKIN_CLUSTER },
+	{ sizeof(ufbxwi_blend_deformer), UFBXWI_CONN_BIT_TYPE_BLEND_DEFORMER | UFBXWI_CONN_BIT_TYPE_DEFORMER },
+	{ sizeof(ufbxwi_blend_channel), UFBXWI_CONN_BIT_TYPE_BLEND_CHANNEL },
+	{ sizeof(ufbxwi_blend_shape), UFBXWI_CONN_BIT_TYPE_BLEND_SHAPE },
 	{ sizeof(ufbxwi_light), UFBXWI_CONN_BIT_TYPE_NODE_ATTRIBUTE },
+	{ sizeof(ufbxwi_camera), UFBXWI_CONN_BIT_TYPE_NODE_ATTRIBUTE },
 	{ sizeof(ufbxwi_skeleton), UFBXWI_CONN_BIT_TYPE_NODE_ATTRIBUTE },
 	{ sizeof(ufbxwi_bind_pose) },
 	{ sizeof(ufbxwi_material), UFBXWI_CONN_BIT_TYPE_MATERIAL },
@@ -3209,7 +4408,11 @@ static const char *ufbxwi_element_type_names[] = {
 	"mesh",
 	"skin_deformer",
 	"skin_cluster",
+	"blend_deformer",
+	"blend_channel",
+	"blend_shape",
 	"light",
+	"camera",
 	"skeleton",
 	"bind_pose",
 	"material",
@@ -3232,6 +4435,7 @@ typedef enum {
 	UFBXWI_CONN_TYPE_CONN = 0x2,
 	UFBXWI_CONN_TYPE_ID_LIST = 0x3,
 	UFBXWI_CONN_TYPE_CONN_LIST = 0x4,
+	UFBXWI_CONN_TYPE_BLEND_SHAPE_LIST = 0x5,
 	UFBXWI_CONN_TYPE_DATA_MASK = 0xf,
 
 	UFBXWI_CONN_TYPE_UNORDERED = 0x10,
@@ -3248,6 +4452,7 @@ typedef enum {
 #define ufbxwi_conn_id_list_ex(type, field, flags) ufbxwi_conn_make(UFBXWI_CONN_TYPE_ID_LIST | (flags), type, field)
 #define ufbxwi_conn_conn_list(type, field) ufbxwi_conn_make(UFBXWI_CONN_TYPE_CONN_LIST, type, field)
 #define ufbxwi_conn_conn_list_ex(type, field, flags) ufbxwi_conn_make(UFBXWI_CONN_TYPE_CONN_LIST | (flags), type, field)
+#define ufbxwi_conn_blend_shape_list(type, field) ufbxwi_conn_make(UFBXWI_CONN_TYPE_BLEND_SHAPE_LIST, type, field)
 
 typedef struct {
 	const char *debug_name;
@@ -3266,6 +4471,8 @@ static const ufbxwi_connection_info ufbxwi_connection_infos[] = {
 	{ "Mesh Deformer", UFBXWI_CONN_BIT_ELEMENT_DEFORMER, UFBXWI_CONN_BIT_ELEMENT_MESH, ufbxwi_conn_id_list(ufbxwi_deformer, geometries), ufbxwi_conn_id_list(ufbxwi_mesh, deformers) },
 	{ "Skin Cluster", UFBXWI_CONN_BIT_ELEMENT_SKIN_CLUSTER, UFBXWI_CONN_BIT_ELEMENT_SKIN_DEFORMER, ufbxwi_conn_id(ufbxwi_skin_cluster, deformer), ufbxwi_conn_id_list(ufbxwi_skin_deformer, clusters) },
 	{ "Skin Cluster Node", UFBXWI_CONN_BIT_ELEMENT_NODE, UFBXWI_CONN_BIT_ELEMENT_SKIN_CLUSTER, ufbxwi_conn_id_list_ex(ufbxwi_node, skin_clusters, UFBXWI_CONN_TYPE_UNORDERED), ufbxwi_conn_id(ufbxwi_skin_cluster, node) },
+	{ "Blend Channel", UFBXWI_CONN_BIT_ELEMENT_BLEND_CHANNEL, UFBXWI_CONN_BIT_ELEMENT_BLEND_DEFORMER, ufbxwi_conn_id(ufbxwi_blend_channel, deformer), ufbxwi_conn_id_list(ufbxwi_blend_deformer, channels) },
+	{ "Blend Shape", UFBXWI_CONN_BIT_ELEMENT_BLEND_SHAPE, UFBXWI_CONN_BIT_ELEMENT_BLEND_CHANNEL, ufbxwi_conn_id(ufbxwi_blend_shape, blend_channels), ufbxwi_conn_blend_shape_list(ufbxwi_blend_channel, blend_shapes) },
 	{ "Animated Property", UFBXWI_CONN_BIT_ELEMENT_ANIM_PROP, UFBXWI_CONN_BIT_PROPERTY_ANY, ufbxwi_conn_conn(ufbxwi_anim_prop, prop), ufbxwi_conn_conn_list_ex(ufbxwi_element, anim_props, UFBXWI_CONN_TYPE_UNORDERED) },
 	{ "Animation Curve Property", UFBXWI_CONN_BIT_ELEMENT_ANIM_CURVE, UFBXWI_CONN_BIT_PROPERTY_ANIM_PROP, ufbxwi_conn_conn(ufbxwi_anim_curve, prop), ufbxwi_conn_conn_list(ufbxwi_anim_prop, curves) },
 	{ "Animation Property Layer", UFBXWI_CONN_BIT_ELEMENT_ANIM_PROP, UFBXWI_CONN_BIT_ELEMENT_ANIM_LAYER, ufbxwi_conn_id(ufbxwi_anim_prop, layer), ufbxwi_conn_id_list_ex(ufbxwi_anim_layer, anim_props, UFBXWI_CONN_TYPE_UNORDERED) },
@@ -3313,6 +4520,14 @@ static bool ufbxwi_conn_add(ufbxw_scene *scene, ufbxwi_conn_type type, void *dat
 		conn->dst_prop = dst_prop;
 		return true;
 	} break;
+	case UFBXWI_CONN_TYPE_BLEND_SHAPE_LIST: {
+		ufbxwi_blend_shape_conn_list *d = (ufbxwi_blend_shape_conn_list*)data;
+		ufbxwi_blend_shape_conn *conn = ufbxwi_list_push_uninit(&scene->ator, d, ufbxwi_blend_shape_conn);
+		ufbxwi_check(conn, false);
+		conn->shape.id = id;
+		conn->target_weight = (ufbxw_real)100.0;
+		return true;
+	} break;
 	}
 
 	return false;
@@ -3348,7 +4563,20 @@ static bool ufbxwi_conn_remove_one(ufbxw_scene *scene, ufbxwi_conn_type type, vo
 			if (conn->id == id) {
 				ufbxwi_conn *last = d->data + d->count - 1;
 				if (conn != last) {
-					memmove(conn, conn + 1, ufbxwi_to_size(last - conn));
+					memmove(conn, conn + 1, ufbxwi_to_size(last - conn) * sizeof(ufbxwi_conn));
+				}
+				return true;
+			}
+		}
+	} break;
+	case UFBXWI_CONN_TYPE_BLEND_SHAPE_LIST: {
+		ufbxwi_blend_shape_conn_list *d = (ufbxwi_blend_shape_conn_list*)data;
+		// TODO: Unordered/sparse
+		ufbxwi_for_list(ufbxwi_blend_shape_conn, conn, *d) {
+			if (conn->shape.id == id) {
+				ufbxwi_blend_shape_conn *last = d->data + d->count - 1;
+				if (conn != last) {
+					memmove(conn, conn + 1, ufbxwi_to_size(last - conn) * sizeof(ufbxwi_blend_shape_conn));
 				}
 				return true;
 			}
@@ -3401,6 +4629,19 @@ static void ufbxwi_conn_remove_all(ufbxw_scene *scene, ufbxwi_conn_type type, vo
 		}
 		d->count = dst;
 	} break;
+	case UFBXWI_CONN_TYPE_BLEND_SHAPE_LIST: {
+		ufbxwi_blend_shape_conn_list *d = (ufbxwi_blend_shape_conn_list*)data;
+		// TODO: Unordered/sparse
+		ufbxwi_blend_shape_conn *conns = d->data;
+		size_t dst = 0, count = d->count;
+		for (size_t src = 0; src < count; src++) {
+			if (conns[src].shape.id != id) {
+				if (dst != src) conns[dst] = conns[src];
+				dst++;
+			}
+		}
+		d->count = dst;
+	} break;
 	}
 }
 
@@ -3438,6 +4679,14 @@ static bool ufbxwi_conn_collect_ids(ufbxw_scene *scene, ufbxwi_id_list *ids, ufb
 		ufbxwi_check(dst, false);
 		for (size_t i = 0; i < d.count; i++) {
 			dst[i] = d.data[i].id;
+		}
+	} break;
+	case UFBXWI_CONN_TYPE_BLEND_SHAPE_LIST: {
+		ufbxwi_blend_shape_conn_list d = *(const ufbxwi_blend_shape_conn_list*)data;
+		ufbxw_id *dst = ufbxwi_list_push_uninit_n(&scene->ator, ids, ufbxw_id, d.count);
+		ufbxwi_check(dst, false);
+		for (size_t i = 0; i < d.count; i++) {
+			dst[i] = d.data[i].shape.id;
 		}
 	} break;
 	}
@@ -3495,6 +4744,16 @@ static bool ufbxwi_conn_collect_conns(const ufbxw_scene *scene, ufbxwi_allocator
 		ufbxwi_conn_list d = *(const ufbxwi_conn_list*)data;
 		ufbxwi_check(ufbxwi_list_push_copy_n(ator, conns, ufbxwi_conn, d.count, d.data), false);
 	} break;
+	case UFBXWI_CONN_TYPE_BLEND_SHAPE_LIST: {
+		ufbxwi_blend_shape_conn_list d = *(const ufbxwi_blend_shape_conn_list*)data;
+		ufbxwi_conn *dst = ufbxwi_list_push_uninit_n(ator, conns, ufbxwi_conn, d.count);
+		ufbxwi_check(dst, false);
+		for (size_t i = 0; i < d.count; i++) {
+			dst[i].id = d.data[i].shape.id;
+			dst[i].src_prop = UFBXWI_TOKEN_NONE;
+			dst[i].dst_prop = UFBXWI_TOKEN_NONE;
+		}
+	} break;
 	}
 
 	return true;
@@ -3520,6 +4779,10 @@ static void ufbxwi_conn_clear(ufbxw_scene *scene, ufbxwi_conn_type type, const v
 		ufbxwi_conn_list *d = (ufbxwi_conn_list*)data;
 		d->count = 0;
 	} break;
+	case UFBXWI_CONN_TYPE_BLEND_SHAPE_LIST: {
+		ufbxwi_blend_shape_conn_list *d = (ufbxwi_blend_shape_conn_list*)data;
+		d->count = 0;
+	} break;
 	}
 }
 
@@ -3528,8 +4791,22 @@ static bool ufbxwi_init_node(ufbxw_scene *scene, void *data)
 	ufbxwi_node *node = (ufbxwi_node*)data;
 	node->lcl_scaling = ufbxwi_one_vec3;
 	node->geometric_scaling = ufbxwi_one_vec3;
-	node->visibility = true;
+	node->visibility = 1.0;
 	node->visibility_inheritance = true;
+	return true;
+}
+
+static bool ufbxwi_init_light(ufbxw_scene *scene, void *data)
+{
+	ufbxwi_light *light = (ufbxwi_light*)data;
+	light->color = ufbxwi_one_vec3;
+	light->intensity = (ufbxw_real)100.0;
+	return true;
+}
+
+static bool ufbxwi_init_camera(ufbxw_scene *scene, void *data)
+{
+	ufbxwi_camera *camera = (ufbxwi_camera*)data;
 	return true;
 }
 
@@ -3663,8 +4940,28 @@ static const ufbxwi_element_type_desc ufbxwi_element_types[] = {
 		0,
 	},
 	{
+		UFBXW_ELEMENT_BLEND_DEFORMER, UFBXWI_TOKEN_NONE, UFBXWI_BlendShape, UFBXWI_Deformer, UFBXWI_Deformer, UFBXWI_TOKEN_NONE,
+		NULL, 0, NULL,
+		0,
+	},
+	{
+		UFBXW_ELEMENT_BLEND_CHANNEL, UFBXWI_TOKEN_NONE, UFBXWI_BlendShapeChannel, UFBXWI_Deformer, UFBXWI_SubDeformer, UFBXWI_TOKEN_NONE,
+		ufbxwi_blend_channel_props, ufbxwi_arraycount(ufbxwi_blend_channel_props), NULL,
+		0,
+	},
+	{
+		UFBXW_ELEMENT_BLEND_SHAPE, UFBXWI_TOKEN_NONE, UFBXWI_Shape, UFBXWI_Geometry, UFBXWI_Geometry, UFBXWI_TOKEN_NONE,
+		NULL, 0, NULL,
+		0,
+	},
+	{
 		UFBXW_ELEMENT_LIGHT, UFBXWI_TOKEN_NONE, UFBXWI_Light, UFBXWI_NodeAttribute, UFBXWI_NodeAttribute, UFBXWI_FbxLight,
-		ufbxwi_light_props, ufbxwi_arraycount(ufbxwi_light_props), NULL,
+		ufbxwi_light_props, ufbxwi_arraycount(ufbxwi_light_props), &ufbxwi_init_light,
+		0,
+	},
+	{
+		UFBXW_ELEMENT_CAMERA, UFBXWI_TOKEN_NONE, UFBXWI_Camera, UFBXWI_NodeAttribute, UFBXWI_NodeAttribute, UFBXWI_FbxCamera,
+		ufbxwi_camera_props, ufbxwi_arraycount(ufbxwi_camera_props), &ufbxwi_init_camera,
 		0,
 	},
 	{
@@ -4576,6 +5873,11 @@ static ufbxwi_forceinline ufbxwi_node *ufbxwi_get_node(ufbxw_scene *scene, ufbxw
 static ufbxwi_forceinline ufbxwi_mesh *ufbxwi_get_mesh(ufbxw_scene *scene, ufbxw_mesh id) { return (ufbxwi_mesh*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_MESH); }
 static ufbxwi_forceinline ufbxwi_skin_deformer *ufbxwi_get_skin_deformer(ufbxw_scene *scene, ufbxw_skin_deformer id) { return (ufbxwi_skin_deformer*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_SKIN_DEFORMER); }
 static ufbxwi_forceinline ufbxwi_skin_cluster *ufbxwi_get_skin_cluster(ufbxw_scene *scene, ufbxw_skin_cluster id) { return (ufbxwi_skin_cluster*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_SKIN_CLUSTER); }
+static ufbxwi_forceinline ufbxwi_blend_deformer *ufbxwi_get_blend_deformer(ufbxw_scene *scene, ufbxw_blend_deformer id) { return (ufbxwi_blend_deformer*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_BLEND_DEFORMER); }
+static ufbxwi_forceinline ufbxwi_blend_channel *ufbxwi_get_blend_channel(ufbxw_scene *scene, ufbxw_blend_channel id) { return (ufbxwi_blend_channel*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_BLEND_CHANNEL); }
+static ufbxwi_forceinline ufbxwi_blend_shape *ufbxwi_get_blend_shape(ufbxw_scene *scene, ufbxw_blend_shape id) { return (ufbxwi_blend_shape*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_BLEND_SHAPE); }
+static ufbxwi_forceinline ufbxwi_light *ufbxwi_get_light(ufbxw_scene *scene, ufbxw_light id) { return (ufbxwi_light*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_LIGHT); }
+static ufbxwi_forceinline ufbxwi_camera *ufbxwi_get_camera(ufbxw_scene *scene, ufbxw_camera id) { return (ufbxwi_camera*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_CAMERA); }
 static ufbxwi_forceinline ufbxwi_bind_pose *ufbxwi_get_bind_pose(ufbxw_scene *scene, ufbxw_bind_pose id) { return (ufbxwi_bind_pose*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_BIND_POSE); }
 static ufbxwi_forceinline ufbxwi_anim_curve *ufbxwi_get_anim_curve(ufbxw_scene *scene, ufbxw_anim_curve id) { return (ufbxwi_anim_curve*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_ANIM_CURVE); }
 static ufbxwi_forceinline ufbxwi_anim_prop *ufbxwi_get_anim_prop(ufbxw_scene *scene, ufbxw_anim_prop id) { return (ufbxwi_anim_prop*)ufbxwi_get_typed_element(scene, id.id, UFBXW_ELEMENT_ANIM_PROP); }
@@ -4586,6 +5888,11 @@ static ufbxwi_forceinline ufbxwi_node *ufbxwi_get_node_by_id(ufbxw_scene *scene,
 static ufbxwi_forceinline ufbxwi_mesh *ufbxwi_get_mesh_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_mesh*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_MESH); }
 static ufbxwi_forceinline ufbxwi_skin_deformer *ufbxwi_get_skin_deformer_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_skin_deformer*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_SKIN_DEFORMER); }
 static ufbxwi_forceinline ufbxwi_skin_cluster *ufbxwi_get_skin_cluster_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_skin_cluster*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_SKIN_CLUSTER); }
+static ufbxwi_forceinline ufbxwi_blend_deformer *ufbxwi_get_blend_deformer_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_blend_deformer*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_BLEND_DEFORMER); }
+static ufbxwi_forceinline ufbxwi_blend_channel *ufbxwi_get_blend_channel_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_blend_channel*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_BLEND_CHANNEL); }
+static ufbxwi_forceinline ufbxwi_blend_shape *ufbxwi_get_blend_shape_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_blend_shape*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_BLEND_SHAPE); }
+static ufbxwi_forceinline ufbxwi_light *ufbxwi_get_light_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_light*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_LIGHT); }
+static ufbxwi_forceinline ufbxwi_camera *ufbxwi_get_camera_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_camera*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_CAMERA); }
 static ufbxwi_forceinline ufbxwi_bind_pose *ufbxwi_get_bind_pose_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_bind_pose*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_BIND_POSE); }
 static ufbxwi_forceinline ufbxwi_anim_curve *ufbxwi_get_anim_curve_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_anim_curve*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_ANIM_CURVE); }
 static ufbxwi_forceinline ufbxwi_anim_prop *ufbxwi_get_anim_prop_by_id(ufbxw_scene *scene, ufbxw_id id) { return (ufbxwi_anim_prop*)ufbxwi_get_typed_element(scene, id, UFBXW_ELEMENT_ANIM_PROP); }
@@ -4691,10 +5998,10 @@ static void ufbxwi_create_defaults(ufbxw_scene *scene)
 		ufbxw_id id = ufbxw_create_element(scene, UFBXW_ELEMENT_GLOBAL_SETTINGS);
 
 		// TODO: Make these (and the rest) into actual fast access fields
-		ufbxw_add_int(scene, id, "UpAxis", UFBXW_PROP_TYPE_INT, 2); //@TODO local mod
+		ufbxw_add_int(scene, id, "UpAxis", UFBXW_PROP_TYPE_INT, 2); //@TODO local mod 1
 		ufbxw_add_int(scene, id, "UpAxisSign", UFBXW_PROP_TYPE_INT, 1);
-		ufbxw_add_int(scene, id, "FrontAxis", UFBXW_PROP_TYPE_INT, 1); //@TODO local mod
-		ufbxw_add_int(scene, id, "FrontAxisSign", UFBXW_PROP_TYPE_INT, -1); //@TODO local mod
+		ufbxw_add_int(scene, id, "FrontAxis", UFBXW_PROP_TYPE_INT, 1); //@TODO local mod 2
+		ufbxw_add_int(scene, id, "FrontAxisSign", UFBXW_PROP_TYPE_INT, -1); //@TODO local mod 1
 		ufbxw_add_int(scene, id, "CoordAxis", UFBXW_PROP_TYPE_INT, 0);
 		ufbxw_add_int(scene, id, "CoordAxisSign", UFBXW_PROP_TYPE_INT, 1);
 		ufbxw_add_vec3(scene, id, "AmbientColor", UFBXW_PROP_TYPE_COLOR_RGB, ufbxw_zero_vec3);
@@ -4841,6 +6148,130 @@ static void ufbxwi_init_scene(ufbxw_scene *scene)
 	ufbxwi_create_object_types(scene);
 	ufbxwi_create_element_types(scene);
 	ufbxwi_create_defaults(scene);
+}
+
+// -- Node
+
+static ufbxwi_forceinline bool ufbxwi_is_vec3_zero(ufbxw_vec3 v)
+{
+	return (v.x == 0.0) & (v.y == 0.0) & (v.z == 0.0);
+}
+
+static ufbxwi_forceinline bool ufbxwi_is_quat_identity(ufbxw_quat v)
+{
+	return (v.x == 0.0) & (v.y == 0.0) & (v.z == 0.0) & (v.w == 1.0);
+}
+
+static ufbxwi_forceinline void ufbxwi_add_translate(ufbxw_transform *t, ufbxw_vec3 v)
+{
+	t->translation.x += v.x;
+	t->translation.y += v.y;
+	t->translation.z += v.z;
+}
+
+static ufbxwi_forceinline void ufbxwi_sub_translate(ufbxw_transform *t, ufbxw_vec3 v)
+{
+	t->translation.x -= v.x;
+	t->translation.y -= v.y;
+	t->translation.z -= v.z;
+}
+
+static ufbxwi_forceinline void ufbxwi_mul_scale(ufbxw_transform *t, ufbxw_vec3 v)
+{
+	t->translation.x *= v.x;
+	t->translation.y *= v.y;
+	t->translation.z *= v.z;
+	t->scale.x *= v.x;
+	t->scale.y *= v.y;
+	t->scale.z *= v.z;
+}
+
+static ufbxwi_noinline ufbxw_quat ufbxwi_mul_quat(ufbxw_quat a, ufbxw_quat b)
+{
+	ufbxw_quat r;
+	r.x = a.w*b.x + a.x*b.w + a.y*b.z - a.z*b.y;
+	r.y = a.w*b.y - a.x*b.z + a.y*b.w + a.z*b.x;
+	r.z = a.w*b.z + a.x*b.y - a.y*b.x + a.z*b.w;
+	r.w = a.w*b.w - a.x*b.x - a.y*b.y - a.z*b.z;
+	return r;
+}
+
+static void ufbxwi_mul_rotate(ufbxw_transform *t, ufbxw_vec3 v, ufbxw_rotation_order order)
+{
+	if (ufbxwi_is_vec3_zero(v)) return;
+
+	ufbxw_quat q = ufbxw_euler_to_quat(v, order);
+	if (t->rotation.w != 1.0) {
+		t->rotation = ufbxwi_mul_quat(q, t->rotation);
+	} else {
+		t->rotation = q;
+	}
+
+	if (!ufbxwi_is_vec3_zero(t->translation)) {
+		t->translation = ufbxw_quat_rotate_vec3(q, t->translation);
+	}
+}
+
+static void ufbxwi_mul_rotate_quat(ufbxw_transform *t, ufbxw_quat q)
+{
+	if (ufbxwi_is_quat_identity(q)) return;
+
+	if (t->rotation.w != 1.0) {
+		t->rotation = ufbxwi_mul_quat(q, t->rotation);
+	} else {
+		t->rotation = q;
+	}
+
+	if (!ufbxwi_is_vec3_zero(t->translation)) {
+		t->translation = ufbxw_quat_rotate_vec3(q, t->translation);
+	}
+}
+
+static void ufbxwi_mul_inv_rotate(ufbxw_transform *t, ufbxw_vec3 v, ufbxw_rotation_order order)
+{
+	if (ufbxwi_is_vec3_zero(v)) return;
+
+	ufbxw_quat q = ufbxw_euler_to_quat(v, order);
+	q.x = -q.x; q.y = -q.y; q.z = -q.z;
+	if (t->rotation.w != 1.0) {
+		t->rotation = ufbxwi_mul_quat(q, t->rotation);
+	} else {
+		t->rotation = q;
+	}
+
+	if (!ufbxwi_is_vec3_zero(t->translation)) {
+		t->translation = ufbxw_quat_rotate_vec3(q, t->translation);
+	}
+}
+
+static ufbxwi_noinline ufbxw_matrix ufbxwi_matrix_mul_affine(const ufbxw_matrix *a, const ufbxw_matrix *b)
+{
+	ufbxw_assert(a && b);
+	if (!a || !b) return ufbxw_identity_matrix;
+
+	ufbxw_matrix dst;
+
+	dst.m00 = a->m00*b->m00 + a->m01*b->m10 + a->m02*b->m20;
+	dst.m10 = a->m10*b->m00 + a->m11*b->m10 + a->m12*b->m20;
+	dst.m20 = a->m20*b->m00 + a->m21*b->m10 + a->m22*b->m20;
+	dst.m30 = 0.0f;
+
+	dst.m01 = a->m00*b->m01 + a->m01*b->m11 + a->m02*b->m21;
+	dst.m11 = a->m10*b->m01 + a->m11*b->m11 + a->m12*b->m21;
+	dst.m21 = a->m20*b->m01 + a->m21*b->m11 + a->m22*b->m21;
+	dst.m31 = 0.0f;
+
+	dst.m02 = a->m00*b->m02 + a->m01*b->m12 + a->m02*b->m22;
+	dst.m12 = a->m10*b->m02 + a->m11*b->m12 + a->m12*b->m22;
+	dst.m22 = a->m20*b->m02 + a->m21*b->m12 + a->m22*b->m22;
+	dst.m32 = 0.0f;
+
+	dst.m03 = a->m00*b->m03 + a->m01*b->m13 + a->m02*b->m23 + a->m03;
+	dst.m13 = a->m10*b->m03 + a->m11*b->m13 + a->m12*b->m23 + a->m13;
+	dst.m23 = a->m20*b->m03 + a->m21*b->m13 + a->m22*b->m23 + a->m23;
+	dst.m33 = 1.0f;
+
+	return dst;
 }
 
 // -- Mesh
@@ -5092,17 +6523,6 @@ ufbxw_abi void ufbxw_set_save_info(ufbxw_scene *scene, const ufbxw_save_info *in
 	ufbxwi_intern_string_str(&scene->string_pool, &scene_info->original_date_time, original_time);
 }
 
-ufbxw_abi void ufbxw_override_creator(ufbxw_scene *scene, const char *creator)
-{
-	ufbxw_override_creator_len(scene, creator, strlen(creator));
-}
-
-ufbxw_abi void ufbxw_override_creator_len(ufbxw_scene *scene, const char *creator, size_t creator_len)
-{
-	scene->override_creator = true;
-	ufbxwi_intern_string(&scene->string_pool, &scene->creator, creator, creator_len);
-}
-
 static void ufbxwi_prepare_scene(ufbxw_scene *scene, const ufbxw_prepare_opts *opts)
 {
 	size_t element_count = scene->num_elements;
@@ -5243,10 +6663,14 @@ static void ufbxwi_prepare_scene(ufbxw_scene *scene, const ufbxw_prepare_opts *o
 				}
 			}
 
-			// Use current position for bind pose?
 			if (mesh_node.id) {
-				// TODO: Actually calculate this
-				ufbxw_bind_pose_add_node(scene, pose, mesh_node, ufbxw_identity_matrix);
+				ufbxw_matrix bind_matrix;
+				if (skin->has_mesh_bind_transform) {
+					bind_matrix = skin->mesh_bind_transform;
+				} else {
+					bind_matrix = ufbxw_node_get_global_transform(scene, mesh_node);
+				}
+				ufbxw_bind_pose_add_node(scene, pose, mesh_node, bind_matrix);
 			}
 
 			ufbxwi_for_id_list(ufbxw_id, cluster_id, skin->clusters) {
@@ -5266,7 +6690,625 @@ static void ufbxwi_prepare_scene(ufbxw_scene *scene, const ufbxw_prepare_opts *o
 	ufbxwi_free(&scene->ator, elements.data);
 }
 
+#endif
+
+// -- Write queue
+
+#if UFBXWI_FEATURE_WRITE_QUEUE
+
+// We cannot write the output file consecutively for two reasons:
+// - Binary files have forward offsets that we may not know yet
+// - Threaded writing may compute parts of the file in parallel
+//
+// Some terminology:
+// - Chunk: Logical chunk of the end-result file. May be backed by a buffer or a task.
+// - Buffer: Reusable memory buffer, which may be shared between multiple chunks.
+// - Task: Threaded function that will output the chunk data.
+// - Reloc: An offset value within a chunk that is patched later (see below).
+
+// Relocs:
+// Binary FBX files contain multiple absolute and relative file offsets.
+// For example, the common node header in version 7500+ binary FBX file looks like this:
+//
+//   uint64_t end_offset;  // < Absolute byte offset past the final child
+//   uint64_t num_values;  // < Number of values in the node
+//   uint64_t values_size; // < Size of the written values
+//
+// As we stream the output and potentially have threads writing the chunks asynchronously,
+// we might now know the exact file offsets for the chunks until later. For example:
+//
+//   [chunk 0: <data>] { ... end_offset = chunk2 + 0x1234 }
+//   [chunk 1: <task 0>]
+//   [chunk 2: <data>]
+//
+// We may not know the exact file offset of `chunk2 + 0x1234` until `<task 0>` has completed,
+// so we need to buffer these "relocations"/"relocs" (borrowed from linker terminology) until
+// we know the actual file offsets for both the patch and target chunk.
+
+// Reusable memory buffer.
+// Does not represent anything more than a blob of memory.
+typedef struct {
+	char *begin;
+	char *pos;
+	char *end;
+
+	// Number of pending chunks that refer to this memory buffer
+	uint32_t refcount;
+
+} ufbxwi_write_buffer;
+
+typedef struct ufbxwi_write_chunk_part ufbxwi_write_chunk_part;
+
+struct ufbxwi_write_chunk_part {
+	// Actual data for this part, suballocated from `buffer`.
+	void *data;
+	uint32_t size;
+
+	// Reusable memory buffer that this part uses.
+	ufbxwi_write_buffer *buffer;
+
+	// Pointer to the next part in a linked list
+	ufbxwi_write_chunk_part *next;
+};
+
+// Logical chunk of the output file.
+// Either backed by data or a deferred task.
+typedef struct {
+
+	// Potential deferred task
+	ufbxwi_task_id task;
+
+	// Actual file offset of this chunk
+	bool has_file_offset;
+	uint64_t file_offset;
+	size_t total_size;
+
+	// Number of unresolved relocs within this chunk
+	uint32_t num_unresolved_relocs;
+
+	// Relocs waiting for this chunk to get a file offset
+	ufbxwi_uint32_list pending_relocs;
+
+	// One or multiple parts that make up this chunk
+	ufbxwi_write_chunk_part data;
+
+	// Pointer to the last part
+	ufbxwi_write_chunk_part *last_part;
+
+} ufbxwi_write_chunk;
+
+typedef enum {
+	// Absolute file position offset
+	UFBXWI_WRITE_RELOC_ABSOLUTE_U32,
+	UFBXWI_WRITE_RELOC_ABSOLUTE_U64,
+	// Relative file position offset
+	UFBXWI_WRITE_RELOC_RELATIVE_U32,
+	UFBXWI_WRITE_RELOC_RELATIVE_U64,
+} ufbxwi_write_reloc_type;
+
+// Patched offset value within a chunk
+typedef struct {
+	ufbxwi_write_chunk *patch_chunk;
+	ufbxwi_write_chunk *target_chunk;
+
+	// Offsets relative to the `patch_chunk`/`target_chunk`
+	uint32_t patch_offset;     // < Offset to write the relocation to
+	uint32_t reference_offset; // < Reference offset for relative relocs
+	uint32_t target_offset;    // < Offset to write to the relocation
+
+	ufbxwi_write_reloc_type type;
+} ufbxwi_write_reloc;
+
+UFBXWI_LIST_TYPE(ufbxwi_write_buffer_ptr_list, ufbxwi_write_buffer*);
+UFBXWI_LIST_TYPE(ufbxwi_write_chunk_ptr_list, ufbxwi_write_chunk*);
+UFBXWI_LIST_TYPE(ufbxwi_write_reloc_list, ufbxwi_write_reloc);
+
+typedef struct {
+	ufbxwi_allocator *ator;
+	ufbxwi_error *error;
+	ufbxwi_task_queue *task_queue;
+	ufbxwi_thread_pool *thread_pool;
+	void *main_ctx;
+
+	// Fast access pointers for the current buffer
+	char *buffer_begin;
+	char *buffer_pos;
+	char *buffer_end;
+	size_t direct_write_size;
+
+	ufbxwi_write_chunk *current_chunk;
+	ufbxwi_write_chunk_ptr_list chunks;
+	ufbxwi_write_chunk_ptr_list chunks_to_flush;
+
+	size_t preferred_buffer_size;
+
+	ufbxw_write_stream stream;
+
+	// Chunk flushing
+	size_t chunk_layout_index;
+	uint64_t chunk_layout_file_offset;
+
+	ufbxwi_write_reloc_list relocs;
+	ufbxwi_uint32_list free_reloc_ids;
+
+	ufbxwi_mutex buffer_mutex;
+	ufbxwi_write_buffer_ptr_list free_buffers;
+
+} ufbxwi_write_queue;
+
+static ufbxwi_noinline ufbxwi_write_buffer *ufbxwi_write_queue_alloc_buffer(ufbxwi_write_queue *wq, size_t min_size)
+{
+	ufbxwi_mutex_lock_if_enabled(wq->thread_pool, &wq->buffer_mutex);
+
+	// TODO(wq): Something not stupid
+	const size_t num_free_buffers = wq->free_buffers.count;
+	for (size_t i = 0; i < num_free_buffers; i++) {
+		ufbxwi_write_buffer *buffer = wq->free_buffers.data[i];
+		size_t left = ufbxwi_to_size(buffer->end - buffer->pos);
+		if (left >= min_size) {
+			buffer->refcount++;
+
+			wq->free_buffers.data[i] = wq->free_buffers.data[num_free_buffers - 1];
+			wq->free_buffers.count = num_free_buffers - 1;
+
+			ufbxwi_mutex_unlock_if_enabled(wq->thread_pool, &wq->buffer_mutex);
+			return buffer;
+		}
+	}
+
+	ufbxwi_write_buffer *buf = ufbxwi_alloc(wq->ator, ufbxwi_write_buffer, 1);
+	ufbxwi_check(buf, NULL);
+
+	const size_t size = ufbxwi_max_sz(wq->preferred_buffer_size, min_size);
+	buf->begin = ufbxwi_alloc(wq->ator, char, size);
+	ufbxwi_check(buf->begin, NULL);
+
+	buf->pos = buf->begin;
+	buf->end = buf->begin + size;
+	buf->refcount = 1;
+
+	ufbxwi_mutex_unlock_if_enabled(wq->thread_pool, &wq->buffer_mutex);
+	return buf;
+}
+
+static ufbxwi_noinline void ufbxwi_write_queue_return_buffer(ufbxwi_write_queue *wq, ufbxwi_write_buffer *buffer)
+{
+	ufbxwi_mutex_lock_if_enabled(wq->thread_pool, &wq->buffer_mutex);
+
+	// TODO(wq): Have something better than a linear list
+	ufbxwi_check(ufbxwi_list_push_copy(wq->ator, &wq->free_buffers, ufbxwi_write_buffer*, &buffer));
+
+	ufbxwi_mutex_unlock_if_enabled(wq->thread_pool, &wq->buffer_mutex);
+}
+
+static ufbxwi_noinline void ufbxwi_write_queue_free_buffer(ufbxwi_write_queue *wq, ufbxwi_write_buffer *buffer)
+{
+	if (!buffer) return;
+
+	ufbxwi_mutex_lock_if_enabled(wq->thread_pool, &wq->buffer_mutex);
+
+	if (--buffer->refcount == 0) {
+		buffer->pos = buffer->begin;
+	}
+
+	ufbxwi_mutex_unlock_if_enabled(wq->thread_pool, &wq->buffer_mutex);
+}
+
+static ufbxwi_noinline void ufbxwi_write_queue_init(ufbxwi_write_queue *wq, ufbxwi_allocator *ator, ufbxwi_error *error, ufbxwi_task_queue *tq, void *main_ctx, ufbxw_write_stream stream, size_t buffer_size)
+{
+	wq->ator = ator;
+	wq->error = error;
+	wq->stream = stream;
+	wq->task_queue = tq;
+	if (tq) {
+		wq->thread_pool = tq->thread_pool;
+	}
+	wq->main_ctx = main_ctx;
+
+	wq->preferred_buffer_size = buffer_size;
+	wq->direct_write_size = buffer_size / 2;
+
+	ufbxwi_write_buffer *initial_buffer = ufbxwi_write_queue_alloc_buffer(wq, buffer_size);
+	ufbxwi_check(initial_buffer);
+
+	wq->buffer_begin = initial_buffer->pos;
+	wq->buffer_pos = initial_buffer->pos;
+	wq->buffer_end = initial_buffer->end;
+
+	ufbxwi_write_chunk *initial_chunk = ufbxwi_alloc_zero(wq->ator, ufbxwi_write_chunk, 1);
+	ufbxwi_check(initial_chunk);
+
+	initial_chunk->data.data = wq->buffer_pos;
+	initial_chunk->data.size = 0;
+	initial_chunk->data.buffer = initial_buffer;
+
+	initial_chunk->has_file_offset = true;
+	initial_chunk->file_offset = 0;
+
+	wq->current_chunk = initial_chunk;
+}
+
+static ufbxwi_noinline void ufbxwi_write_queue_free(ufbxwi_write_queue *wq)
+{
+	if (wq->stream.close_fn) {
+		wq->stream.close_fn(wq->stream.user);
+	}
+}
+
+static void ufbxwi_write_queue_resolve_reloc(ufbxwi_write_queue *wq, uint32_t reloc_id)
+{
+	ufbxw_assert(reloc_id != ~0u);
+
+	ufbxwi_write_reloc *reloc = &wq->relocs.data[reloc_id];
+	ufbxwi_write_chunk *patch_chunk = reloc->patch_chunk;
+	ufbxwi_write_chunk *target_chunk = reloc->target_chunk;
+
+	ufbxw_assert(patch_chunk->has_file_offset);
+	ufbxw_assert(target_chunk->has_file_offset);
+
+	void *dst = (char*)patch_chunk->data.data + reloc->patch_offset;
+	const uint64_t target_offset = target_chunk->file_offset + reloc->target_offset;
+	const uint64_t reference_offset = patch_chunk->file_offset + reloc->reference_offset;
+	const uint64_t relative_offset = target_offset - reference_offset;
+
+	switch (reloc->type) {
+	case UFBXWI_WRITE_RELOC_ABSOLUTE_U32:
+		*(uint32_t*)dst = (uint32_t)target_offset;
+		break;
+	case UFBXWI_WRITE_RELOC_ABSOLUTE_U64:
+		*(uint64_t*)dst = target_offset;
+		break;
+	case UFBXWI_WRITE_RELOC_RELATIVE_U32:
+		*(uint32_t*)dst = (uint32_t)relative_offset;
+		break;
+	case UFBXWI_WRITE_RELOC_RELATIVE_U64:
+		*(uint64_t*)dst = relative_offset;
+		break;
+	}
+
+	ufbxwi_dev_assert(patch_chunk->num_unresolved_relocs > 0);
+	patch_chunk->num_unresolved_relocs--;
+
+	ufbxwi_check(ufbxwi_list_push_copy(wq->ator, &wq->free_reloc_ids, uint32_t, &reloc_id));
+}
+
+static ufbxwi_noinline bool ufbxwi_write_queue_layout_chunks(ufbxwi_write_queue *wq, bool wait)
+{
+	while (wq->chunk_layout_index < wq->chunks.count) {
+		ufbxwi_write_chunk *chunk = wq->chunks.data[wq->chunk_layout_index];
+
+		// Complete a pending task
+		if (chunk->task) {
+			if (wait) {
+				ufbxwi_task_complete(wq->task_queue, chunk->task, wq->main_ctx);
+			} else {
+				if (!ufbxwi_task_get_completed(wq->task_queue, chunk->task)) {
+					break;
+				}
+			}
+			chunk->task = 0;
+		}
+
+		// Layout the chunk into a file offset
+		if (!chunk->has_file_offset) {
+			chunk->file_offset = wq->chunk_layout_file_offset;
+			chunk->has_file_offset = true;
+		} else {
+			ufbxw_assert(chunk->file_offset == wq->chunk_layout_file_offset);
+		}
+		wq->chunk_layout_file_offset += chunk->total_size;
+
+		// Apply any relocations
+		if (chunk->pending_relocs.count > 0) {
+			ufbxwi_for_list(uint32_t, p_reloc_id, chunk->pending_relocs) {
+				ufbxwi_write_queue_resolve_reloc(wq, *p_reloc_id);
+			}
+			ufbxwi_list_free(wq->ator, &chunk->pending_relocs);
+		}
+
+		// Queue the chunk for flushing
+		ufbxwi_check(ufbxwi_list_push_copy(wq->ator, &wq->chunks_to_flush, ufbxwi_write_chunk*, &chunk), false);
+
+		wq->chunk_layout_index++;
+	}
+
+	return true;
+}
+
+static ufbxwi_noinline bool ufbxwi_write_queue_flush_chunks(ufbxwi_write_queue *wq, bool wait)
+{
+	ufbxwi_check(ufbxwi_write_queue_layout_chunks(wq, wait), false);
+
+	const size_t num_prev_chunks = wq->chunks_to_flush.count;
+	size_t num_new_chunks = 0;
+
+	for (size_t i = 0; i < num_prev_chunks; i++) {
+		ufbxwi_write_chunk *chunk = wq->chunks_to_flush.data[i];
+
+		if (chunk->num_unresolved_relocs == 0 && chunk->has_file_offset) {
+			ufbxwi_write_chunk_part *part = &chunk->data;
+
+			uint64_t file_offset = chunk->file_offset;
+			do {
+				bool write_ok = wq->stream.write_fn(wq->stream.user, file_offset, part->data, part->size);
+				if (!write_ok) {
+					ufbxwi_fail(wq->error, UFBXW_ERROR_WRITE_FAILED, "failed to write to output stream");
+					return false;
+				}
+
+				ufbxwi_write_queue_free_buffer(wq, part->buffer);
+
+				// TODO(wq): Free the part (or pool it)
+
+				file_offset += part->size;
+				part = part->next;
+			} while (part);
+
+			// TODO(wq): Free chunk (or pool it)
+
+		} else {
+			wq->chunks_to_flush.data[num_new_chunks++] = chunk;
+		}
+	}
+	wq->chunks_to_flush.count = num_new_chunks;
+
+	return true;
+}
+
+static ufbxwi_noinline bool ufbxwi_write_queue_flush(ufbxwi_write_queue *wq, size_t min_chunk_size)
+{
+	if (ufbxwi_is_fatal(wq->error)) return false;
+
+	ufbxwi_write_chunk *prev_chunk = wq->current_chunk;
+	ufbxwi_write_buffer *buffer = prev_chunk->data.buffer;
+
+	size_t size = ufbxwi_to_size(wq->buffer_pos - wq->buffer_begin);
+	prev_chunk->data.size = size;
+	prev_chunk->total_size = size;
+
+	buffer->pos = wq->buffer_pos;
+
+	uint64_t file_offset = UINT64_MAX;
+	if (prev_chunk->has_file_offset) {
+		file_offset = prev_chunk->file_offset + size;
+	}
+
+	ufbxwi_check(ufbxwi_list_push_copy(wq->ator, &wq->chunks, ufbxwi_write_chunk*, &prev_chunk), false);
+
+	// TODO(wq): Don't flush so eagerly
+	ufbxwi_check(ufbxwi_write_queue_flush_chunks(wq, false), false);
+
+	// Check if we can reuse the buffer of the current chunk
+	size_t buffer_left = ufbxwi_to_size(buffer->end - buffer->pos);
+	if (buffer_left >= min_chunk_size) {
+		buffer->refcount++;
+	} else {
+		ufbxwi_write_queue_return_buffer(wq, buffer);
+		buffer = ufbxwi_write_queue_alloc_buffer(wq, min_chunk_size);
+		ufbxwi_check(buffer, false);
+	}
+
+	// TODO(wq): Pool these?
+	ufbxwi_write_chunk *new_chunk = ufbxwi_alloc_zero(wq->ator, ufbxwi_write_chunk, 1);
+	ufbxwi_check(new_chunk, false);
+
+	new_chunk->data.buffer = buffer;
+	new_chunk->data.data = buffer->pos;
+
+	if (file_offset != UINT64_MAX) {
+		new_chunk->file_offset = file_offset;
+		new_chunk->has_file_offset = true;
+	}
+
+	wq->current_chunk = new_chunk;
+	wq->buffer_begin = buffer->pos;
+	wq->buffer_pos = buffer->pos;
+	wq->buffer_end = buffer->end;
+
+	return true;
+}
+
+static ufbxwi_noinline ufbxwi_write_chunk *ufbxwi_write_queue_reserve_chunk(ufbxwi_write_queue *wq)
+{
+	// Flush the current chunk
+	ufbxwi_check(ufbxwi_write_queue_flush(wq, 0), NULL);
+
+	// Reset the current file offset
+	ufbxwi_write_chunk *cur_chunk = wq->current_chunk;
+	cur_chunk->has_file_offset = false;
+	cur_chunk->file_offset = 0;
+
+	// Create and push an empty chunk
+	ufbxwi_write_chunk *new_chunk = ufbxwi_alloc_zero(wq->ator, ufbxwi_write_chunk, 1);
+	ufbxwi_check(new_chunk, NULL);
+
+	ufbxwi_check(ufbxwi_list_push_copy(wq->ator, &wq->chunks, ufbxwi_write_chunk*, &new_chunk), NULL);
+
+	return new_chunk;
+}
+
+static ufbxwi_noinline bool ufbxwi_write_queue_finish(ufbxwi_write_queue *wq)
+{
+	ufbxwi_check(ufbxwi_write_queue_flush(wq, 0), false);
+	ufbxwi_check(ufbxwi_write_queue_flush_chunks(wq, true), false);
+	return true;
+}
+
+static ufbxwi_noinline char *ufbxwi_queue_write_reserve_slow(ufbxwi_write_queue *wq, size_t length)
+{
+	ufbxwi_check(ufbxwi_write_queue_flush(wq, length), NULL);
+
+	return wq->buffer_pos;
+}
+
+static ufbxwi_forceinline char *ufbxwi_queue_write_reserve_small(ufbxwi_write_queue *wq, size_t length)
+{
+	ufbxwi_dev_assert(length <= 256);
+
+	char *dst = wq->buffer_pos;
+	size_t left = ufbxwi_to_size(wq->buffer_end - dst);
+	if (left >= length) {
+		return wq->buffer_pos;
+	} else {
+		return ufbxwi_queue_write_reserve_slow(wq, length);
+	}
+}
+
+static ufbxwi_mutable_void_span ufbxwi_queue_write_reserve_at_least(ufbxwi_write_queue *wq, size_t length)
+{
+	char *dst = wq->buffer_pos;
+	size_t left = ufbxwi_to_size(wq->buffer_end - dst);
+	ufbxwi_mutable_void_span span;
+	if (left >= length) {
+		span.data = wq->buffer_pos;
+		span.count = left;
+	} else {
+		span.data = ufbxwi_queue_write_reserve_slow(wq, length);
+		span.count = ufbxwi_to_size(wq->buffer_end - (char*)span.data);
+	}
+	return span;
+}
+
+static ufbxwi_forceinline void ufbxwi_queue_write_commit(ufbxwi_write_queue *wq, size_t length)
+{
+	ufbxw_assert(length <= ufbxwi_to_size(wq->buffer_end - wq->buffer_pos));
+	wq->buffer_pos += length;
+}
+
+static ufbxwi_mutable_void_span ufbxwi_queue_write_reserve_at_least_in_chunk(ufbxwi_write_queue *wq, ufbxwi_write_chunk *chunk, size_t length)
+{
+	if (chunk == NULL) {
+		return ufbxwi_queue_write_reserve_at_least(wq, length);
+	} else {
+		ufbxwi_write_chunk_part *const last_part = chunk->last_part;
+		ufbxwi_write_chunk_part *part;
+		ufbxwi_mutable_void_span result = { 0 };
+		if (last_part == NULL) {
+			part = &chunk->data;
+		} else {
+			// TODO(wq): Pool these?
+			part = ufbxwi_alloc_zero(wq->ator, ufbxwi_write_chunk_part, 1);
+			ufbxwi_check(part, result);
+			last_part->next = part;
+		}
+
+		ufbxwi_write_buffer *buffer = ufbxwi_write_queue_alloc_buffer(wq, length);
+		ufbxwi_check(buffer, result);
+		part->buffer = buffer;
+		part->data = buffer->pos;
+		part->size = 0;
+		chunk->last_part = part;
+
+		result.data = part->data;
+		result.count = ufbxwi_to_size(buffer->end - buffer->pos);
+		return result;
+	}
+}
+
+static ufbxwi_forceinline void ufbxwi_queue_write_commit_in_chunk(ufbxwi_write_queue *wq, ufbxwi_write_chunk *chunk, size_t length)
+{
+	if (chunk == NULL) {
+		ufbxwi_queue_write_commit(wq, length);
+	} else {
+		ufbxwi_write_chunk_part *const part = chunk->last_part;
+		part->buffer->pos += length;
+		part->size = length;
+		chunk->total_size += length;
+		ufbxwi_write_queue_return_buffer(wq, part->buffer);
+	}
+}
+
+static ufbxwi_noinline bool ufbxwi_queue_write_slow(ufbxwi_write_queue *wq, const void *data, size_t length)
+{
+	if (ufbxwi_is_fatal(wq->error)) return false;
+
+	if (length >= wq->direct_write_size && wq->current_chunk->has_file_offset) {
+		// If we are doing a large write and know where we are writing, just write it directly to the file.
+		ufbxwi_check(ufbxwi_write_queue_flush(wq, 0), false);
+
+		uint64_t file_offset = wq->current_chunk->file_offset;
+		bool write_ok = wq->stream.write_fn(wq->stream.user, file_offset, data, length);
+		if (!write_ok) {
+			ufbxwi_fail(wq->error, UFBXW_ERROR_WRITE_FAILED, "failed to write to output stream");
+			return false;
+		}
+
+		wq->chunk_layout_file_offset += length;
+		wq->current_chunk->file_offset += length;
+	} else {
+		// Generic buffered write path
+		ufbxwi_mutable_void_span dst = ufbxwi_queue_write_reserve_at_least(wq, length);
+		ufbxwi_check(dst.count > 0, false);
+
+		memcpy(dst.data, data, length);
+		ufbxwi_queue_write_commit(wq, length);
+	}
+
+	return true;
+}
+
+static ufbxwi_forceinline void ufbxwi_queue_write(ufbxwi_write_queue *wq, const void *data, size_t length)
+{
+	char *dst = wq->buffer_pos;
+	size_t left = ufbxwi_to_size(wq->buffer_end - dst);
+	if (left >= length) {
+		memcpy(dst, data, length);
+		wq->buffer_pos = dst + length;
+	} else {
+		ufbxwi_queue_write_slow(wq, data, length);
+	}
+}
+
+static uint32_t ufbxwi_write_queue_add_reloc(ufbxwi_write_queue *wq, uint32_t patch_offset, uint32_t reference_offset, ufbxwi_write_reloc_type type)
+{
+	uint32_t id;
+	if (wq->free_reloc_ids.count > 0) {
+		id = wq->free_reloc_ids.data[--wq->free_reloc_ids.count];
+	} else {
+		id = (uint32_t)wq->relocs.count;
+		ufbxwi_check(ufbxwi_list_push_zero(wq->ator, &wq->relocs, ufbxwi_write_reloc), ~0u);
+	}
+
+	const uint32_t offset_in_chunk = (uint32_t)(wq->buffer_pos - wq->buffer_begin);
+
+	ufbxwi_write_chunk *patch_chunk = wq->current_chunk;
+	patch_chunk->num_unresolved_relocs++;
+
+	ufbxwi_write_reloc *reloc = &wq->relocs.data[id];
+	reloc->patch_chunk = patch_chunk;
+	reloc->patch_offset = offset_in_chunk + patch_offset;
+	reloc->reference_offset = offset_in_chunk + reference_offset;
+	reloc->target_chunk = NULL;
+	reloc->target_offset = 0;
+	reloc->type = type;
+	return id;
+}
+
+static void ufbxwi_write_queue_finish_reloc(ufbxwi_write_queue *wq, uint32_t reloc_id, uint32_t target_offset)
+{
+	if (reloc_id == ~0u) return;
+
+	const uint32_t offset_in_chunk = (uint32_t)(wq->buffer_pos - wq->buffer_begin);
+
+	ufbxwi_write_reloc *reloc = &wq->relocs.data[reloc_id];
+	ufbxwi_write_chunk *target_chunk = wq->current_chunk;
+
+	reloc->target_chunk = target_chunk;
+	reloc->target_offset = offset_in_chunk + target_offset;
+
+	if (target_chunk->has_file_offset) {
+		// Previous chunks must be resolved by now
+		ufbxwi_write_queue_resolve_reloc(wq, reloc_id);
+	} else {
+		ufbxwi_check(ufbxwi_list_push_copy(wq->ator, &target_chunk->pending_relocs, uint32_t, &reloc_id));
+	}
+}
+
+#endif
+
 // -- Saving
+
+#ifdef UFBXWI_FEATURE_SAVE
 
 typedef struct {
 	uint32_t reference_count;
@@ -5276,129 +7318,166 @@ typedef struct {
 UFBXWI_LIST_TYPE(ufbxwi_save_object_type_list, ufbxwi_save_object_type);
 UFBXWI_LIST_TYPE(ufbxwi_mesh_attribute_ptr_list, ufbxwi_mesh_attribute*);
 
+// TODO(wq): Rename this to something more descriptive
+typedef struct {
+	uint32_t reloc_end_offset;
+} ufbxwi_binary_node_header;
+
+UFBXWI_LIST_TYPE(ufbxwi_binary_node_header_list, ufbxwi_binary_node_header);
+
+typedef struct {
+	ufbxwi_allocator *ator;
+	ufbxwi_error *error;
+	ufbxwi_write_queue *write_queue;
+	const ufbxw_save_opts *opts;
+
+	ufbxwi_byte_list tmp_input_buffer;
+
+	ufbxw_deflate_compressor deflate;
+	bool has_deflate_compressor;
+	bool tried_deflate_compressor;
+} ufbxwi_save_thread_context;
+
 typedef struct {
 	ufbxwi_allocator ator;
 
 	ufbxwi_error error;
+	bool ascii;
 	ufbxw_save_opts opts;
 
 	ufbxw_scene *scene;
 
 	ufbxwi_buffer_pool buffers;
 
-	ufbxw_write_stream stream;
-
 	uint32_t depth;
 
-	char *buffer;
-	char *buffer_pos;
-	char *buffer_end;
-	size_t direct_write_size;
-
-	uint64_t file_pos;
+	char *stream_buffer;
+	size_t stream_buffer_size;
 
 	ufbxwi_prop_list tmp_prop_list;
 	ufbxwi_save_object_type_list object_types;
 	ufbxwi_conn_list tmp_conns;
 
 	ufbxwi_mesh_attribute_ptr_list tmp_attributes;
+	ufbxwi_binary_node_header_list binary_headers;
+
+	ufbxwi_thread_pool thread_pool;
+	ufbxwi_task_queue task_queue;
+	ufbxwi_write_queue write_queue;
+
+	ufbxwi_save_thread_context main_thread_ctx;
+
+	// Thread-safe error and alloocator
+	ufbxwi_error thread_error;
+	ufbxwi_allocator thread_ator;
 
 } ufbxwi_save_context;
 
-// -- Writing IO
+// -- Convenience API for writing
 
-static ufbxwi_noinline void ufbxwi_write_flush(ufbxwi_save_context *sc)
+#define ufbxwi_write(sc, data, length) ufbxwi_queue_write(&(sc)->write_queue, (data), (length))
+#define ufbxwi_write_reserve_small(sc, length) ufbxwi_queue_write_reserve_small(&(sc)->write_queue, (length))
+#define ufbxwi_write_reserve_at_least(sc, length) ufbxwi_queue_write_reserve_at_least(&(sc)->write_queue, (length))
+#define ufbxwi_write_commit(sc, length) ufbxwi_queue_write_commit(&(sc)->write_queue, (length))
+
+// -- Saving thread context
+
+static void ufbxwi_init_save_thread_context(ufbxwi_save_context *sc, ufbxwi_save_thread_context *tc)
 {
-	if (ufbxwi_is_fatal(&sc->error)) return;
-
-	size_t size = ufbxwi_to_size(sc->buffer_pos - sc->buffer);
-	if (size == 0) return;
-
-	bool write_ok = sc->stream.write_fn(sc->stream.user, sc->file_pos, sc->buffer, size);
-	if (!write_ok) {
-		ufbxwi_fail(&sc->error, UFBXW_ERROR_WRITE_FAILED, "failed to write to output stream");
-		return;
+	if (sc->task_queue.enabled) {
+		tc->ator = &sc->thread_ator;
+		tc->error = &sc->thread_error;
+	} else {
+		tc->ator = &sc->ator;
+		tc->error = &sc->error;
 	}
 
-	sc->file_pos += (uint64_t)size;
-	sc->buffer_pos = sc->buffer;
+	tc->write_queue = &sc->write_queue;
+	tc->opts = &sc->opts;
 }
 
-static ufbxwi_noinline void ufbxwi_write_slow(ufbxwi_save_context *sc, const void *data, size_t length)
+static void ufbxwi_destroy_save_thread_context(ufbxwi_save_context *sc, ufbxwi_save_thread_context *tc)
 {
-	if (ufbxwi_is_fatal(&sc->error)) return;
-
-	char *dst = sc->buffer_pos;
-	size_t left = ufbxwi_to_size(sc->buffer_end - dst);
-	if (left >= length) {
-		memcpy(dst, data, length);
-		sc->buffer_pos = dst + length;
-	} else {
-		memcpy(dst, data, left);
-
-		data = (const char*)data + left;
-		length -= left;
-
-		ufbxwi_write_flush(sc);
-
-		if (length >= sc->direct_write_size) {
-			bool write_ok = sc->stream.write_fn(sc->stream.user, sc->file_pos, data, length);
-			if (!write_ok) {
-				ufbxwi_fail(&sc->error, UFBXW_ERROR_WRITE_FAILED, "failed to write to output stream");
-				return;
-			}
-
-			sc->file_pos += (uint64_t)length;
-			sc->buffer_pos = sc->buffer;
-		} else {
-			memcpy(sc->buffer_pos, data, length);
-			sc->buffer_pos += length;
+	if (tc->has_deflate_compressor) {
+		if (tc->deflate.free_fn) {
+			tc->deflate.free_fn(tc->deflate.user);
 		}
 	}
 }
 
-static ufbxwi_forceinline void ufbxwi_write(ufbxwi_save_context *sc, const void *data, size_t length)
+static void *ufbxwi_create_save_thread_context(void *user)
 {
-	char *dst = sc->buffer_pos;
-	size_t left = ufbxwi_to_size(sc->buffer_end - dst);
-	if (left >= length) {
-		memcpy(dst, data, length);
-		sc->buffer_pos = dst + length;
-	} else {
-		ufbxwi_write_slow(sc, data, length);
-	}
+	ufbxwi_save_context *sc = (ufbxwi_save_context*)user;
+	ufbxwi_save_thread_context *tc = ufbxwi_alloc_zero(&sc->thread_ator, ufbxwi_save_thread_context, 1);
+	ufbxwi_check(tc, NULL);
+
+	ufbxwi_init_save_thread_context(sc, tc);
+	return tc;
 }
 
-static ufbxwi_noinline char *ufbxwi_write_reserve_slow(ufbxwi_save_context *sc, size_t length)
+static void ufbxwi_free_save_thread_context(void *user, void *thread_ctx)
 {
-	ufbxwi_write_flush(sc);
-	ufbxw_assert(length < ufbxwi_to_size(sc->buffer_end - sc->buffer_pos));
-	return sc->buffer_pos;
-}
-
-static ufbxwi_forceinline char *ufbxwi_write_reserve(ufbxwi_save_context *sc, size_t length)
-{
-	char *dst = sc->buffer_pos;
-	size_t left = ufbxwi_to_size(sc->buffer_end - dst);
-	if (left >= length) {
-		return sc->buffer_pos;
-	} else {
-		return ufbxwi_write_reserve_slow(sc, length);
-	}
-}
-
-static ufbxwi_forceinline void ufbxwi_write_commit(ufbxwi_save_context *sc, size_t length)
-{
-	ufbxw_assert(length < ufbxwi_to_size(sc->buffer_end - sc->buffer_pos));
-	sc->buffer_pos += length;
+	ufbxwi_save_context *sc = (ufbxwi_save_context*)user;
+	ufbxwi_save_thread_context *tc = (ufbxwi_save_thread_context*)thread_ctx;
+	ufbxwi_destroy_save_thread_context(sc, tc);
 }
 
 // -- ASCII
 
+static size_t ufbxwi_default_ascii_format_int(void *user, char *dst, size_t dst_size, const int32_t *src, size_t src_count)
+{
+	char *d = dst, *end = dst + dst_size;
+	for (size_t i = 0; i < src_count; i++) {
+		d += snprintf(d, ufbxwi_to_size(end - d), "%d,", (int)src[i]);
+	}
+	return ufbxwi_to_size(d - dst);
+}
+
+static size_t ufbxwi_default_ascii_format_long(void *user, char *dst, size_t dst_size, const int64_t *src, size_t src_count)
+{
+	char *d = dst, *end = dst + dst_size;
+	for (size_t i = 0; i < src_count; i++) {
+		d += snprintf(d, ufbxwi_to_size(end - d), "%lld,", (long long)src[i]);
+	}
+	return ufbxwi_to_size(d - dst);
+}
+
+static size_t ufbxwi_default_ascii_format_float(void *user, char *dst, size_t dst_size, const float *src, size_t src_count, ufbxw_ascii_float_format format)
+{
+	const char *fmt = "";
+	switch (format) {
+	case UFBXW_ASCII_FLOAT_FORMAT_FIXED_PRECISION: fmt = "%.7g,"; break;
+	case UFBXW_ASCII_FLOAT_FORMAT_ROUND_TRIP: fmt = "%.9g,"; break;
+	default: return 0;
+	}
+
+	char *d = dst, *end = dst + dst_size;
+	for (size_t i = 0; i < src_count; i++) {
+		d += snprintf(d, ufbxwi_to_size(end - d), fmt, src[i]);
+	}
+	return ufbxwi_to_size(d - dst);
+}
+
+static size_t ufbxwi_default_ascii_format_double(void *user, char *dst, size_t dst_size, const double *src, size_t src_count, ufbxw_ascii_float_format format)
+{
+	const char *fmt = "";
+	switch (format) {
+	case UFBXW_ASCII_FLOAT_FORMAT_FIXED_PRECISION: fmt = "%.15g,"; break;
+	case UFBXW_ASCII_FLOAT_FORMAT_ROUND_TRIP: fmt = "%.17g,"; break;
+	default: return 0;
+	}
+
+	char *d = dst, *end = dst + dst_size;
+	for (size_t i = 0; i < src_count; i++) {
+		d += snprintf(d, ufbxwi_to_size(end - d), fmt, src[i]);
+	}
+	return ufbxwi_to_size(d - dst);
+}
+
 static void ufbxwi_ascii_indent(ufbxwi_save_context *sc)
 {
 	size_t indent = ufbxwi_min_sz(sc->depth, 64);
-	char *dst = ufbxwi_write_reserve(sc, indent);
+	char *dst = ufbxwi_write_reserve_small(sc, indent);
 	for (size_t i = 0; i < indent; i++) {
 		dst[i] = '\t';
 	}
@@ -5409,8 +7488,9 @@ static void ufbxwi_ascii_comment(ufbxwi_save_context *sc, const char *fmt, va_li
 {
 	// TODO: More rigorous
 	// TODO: Sanitize \n's and other special characters
-	size_t max_length = 512;
-	char *dst = ufbxwi_write_reserve(sc, max_length);
+	size_t max_length = 256;
+	char *dst = ufbxwi_write_reserve_small(sc, max_length);
+
 	int len = vsnprintf(dst, max_length, fmt, args);
 	ufbxw_assert(len >= 0);
 	ufbxwi_write_commit(sc, (size_t)len);
@@ -5422,6 +7502,7 @@ static void ufbxwi_ascii_dom_string(ufbxwi_save_context *sc, const char *str, si
 
 	const char *end = str + length;
 	for (;;) {
+		// TODO: Line break escaping, other special characters
 		const char *quote = memchr(str, '"', ufbxwi_to_size(end - str));
 		if (!quote) {
 			ufbxwi_write(sc, str, ufbxwi_to_size(end - str));
@@ -5455,28 +7536,48 @@ static void ufbxwi_ascii_dom_write(ufbxwi_save_context *sc, const char *tag, con
 
 		switch (f) {
 		case 'I': {
-			char *dst = ufbxwi_write_reserve(sc, 32);
-			int len = snprintf(dst, 32, "%d", va_arg(args, int32_t));
-			ufbxw_assert(len >= 0);
-			ufbxwi_write_commit(sc, (size_t)len);
+			char *dst = ufbxwi_write_reserve_small(sc, 128);
+			int32_t src[4];
+			size_t src_count = 1;
+			src[0] = va_arg(args, int32_t);
+			for (; pf[1] == 'I' && src_count < 4; src_count++, pf++) {
+				src[src_count] = va_arg(args, int32_t);
+			}
+			size_t len = sc->opts.ascii_formatter.format_int_fn(sc->opts.ascii_formatter.user, dst, 128, src, src_count);
+			ufbxwi_write_commit(sc, (size_t)len - 1);
 		} break;
 		case 'L': {
-			char *dst = ufbxwi_write_reserve(sc, 32);
-			int len = snprintf(dst, 32, "%lld", (long long)va_arg(args, int64_t));
-			ufbxw_assert(len >= 0);
-			ufbxwi_write_commit(sc, (size_t)len);
+			char *dst = ufbxwi_write_reserve_small(sc, 128);
+			int64_t src[4];
+			size_t src_count = 1;
+			src[0] = va_arg(args, int64_t);
+			for (; pf[1] == 'L' && src_count < 4; src_count++, pf++) {
+				src[src_count] = va_arg(args, int64_t);
+			}
+			size_t len = sc->opts.ascii_formatter.format_long_fn(sc->opts.ascii_formatter.user, dst, 128, src, src_count);
+			ufbxwi_write_commit(sc, (size_t)len - 1);
 		} break;
 		case 'F': {
-			char *dst = ufbxwi_write_reserve(sc, 32);
-			int len = snprintf(dst, 32, "%.8g", (float)va_arg(args, double));
-			ufbxw_assert(len >= 0);
-			ufbxwi_write_commit(sc, (size_t)len);
+			char *dst = ufbxwi_write_reserve_small(sc, 128);
+			float src[4];
+			size_t src_count = 1;
+			src[0] = (float)va_arg(args, double);
+			for (; pf[1] == 'F' && src_count < 4; src_count++, pf++) {
+				src[src_count] = (float)va_arg(args, double);
+			}
+			size_t len = sc->opts.ascii_formatter.format_float_fn(sc->opts.ascii_formatter.user, dst, 128, src, src_count, sc->opts.ascii_float_format);
+			ufbxwi_write_commit(sc, (size_t)len - 1);
 		} break;
 		case 'D': {
-			char *dst = ufbxwi_write_reserve(sc, 32);
-			int len = snprintf(dst, 32, "%.8g", va_arg(args, double));
-			ufbxw_assert(len >= 0);
-			ufbxwi_write_commit(sc, (size_t)len);
+			char *dst = ufbxwi_write_reserve_small(sc, 128);
+			double src[4];
+			size_t src_count = 1;
+			src[0] = va_arg(args, double);
+			for (; pf[1] == 'D' && src_count < 4; src_count++, pf++) {
+				src[src_count] = va_arg(args, double);
+			}
+			size_t len = sc->opts.ascii_formatter.format_double_fn(sc->opts.ascii_formatter.user, dst, 128, src, src_count, sc->opts.ascii_float_format);
+			ufbxwi_write_commit(sc, (size_t)len - 1);
 		} break;
 		case 'C': {
 			const char *str = va_arg(args, const char*);
@@ -5495,6 +7596,8 @@ static void ufbxwi_ascii_dom_write(ufbxwi_save_context *sc, const char *tag, con
 			ufbxw_string str = sc->scene->string_pool.tokens.data[token];
 			ufbxwi_ascii_dom_string(sc, str.data, str.length);
 		} break;
+		default:
+			ufbxwi_unreachable("bad format specifier");
 		}
 	}
 
@@ -5504,203 +7607,101 @@ static void ufbxwi_ascii_dom_write(ufbxwi_save_context *sc, const char *tag, con
 	ufbxwi_write(sc, "\n", 1);
 }
 
-static void ufbxwi_ascii_dom_write_int_array(ufbxwi_save_context *sc, ufbxwi_buffer *buffer)
+#define UFBXWI_ASCII_LINE_MAX_SCALARS 128
+
+typedef union {
+	int32_t data_int[UFBXWI_ASCII_LINE_MAX_SCALARS];
+	int64_t data_long[UFBXWI_ASCII_LINE_MAX_SCALARS];
+	float data_float[UFBXWI_ASCII_LINE_MAX_SCALARS];
+	double data_double[UFBXWI_ASCII_LINE_MAX_SCALARS];
+} ufbxwi_line_buffer;
+
+static ufbxwi_noinline bool ufbxwi_ascii_write_array_data(ufbxwi_save_thread_context *tc, ufbxwi_write_chunk *chunk, const ufbxwi_buffer_input *input, ufbxwi_buffer_type scalar_type)
 {
-	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(buffer->id);
+	ufbxwi_buffer_type type = input->type;
 	ufbxwi_buffer_type_info type_info = ufbxwi_buffer_type_infos[type];
-	size_t scalar_count = buffer->count * type_info.components;
 
-	if (scalar_count == 0) {
-		ufbxwi_write(sc, "\n", 1);
-		return;
-	}
+	ufbxwi_line_buffer line_temp_buffer;
 
-	int32_t temp[128];
-	size_t temp_size = sizeof(temp);
+	size_t line_elems = UFBXWI_ASCII_LINE_MAX_SCALARS / type_info.components;
+	size_t line_scalars = line_elems * type_info.components;
+
+	size_t scalar_size = ufbxwi_buffer_type_infos[scalar_type].size;
+
+	size_t scalars_left = input->count * type_info.components;
+
+	ufbxw_ascii_formatter formatter = tc->opts->ascii_formatter;
+	ufbxw_ascii_float_format float_format = tc->opts->ascii_float_format;
+
 	size_t offset = 0;
+	while (offset < input->count) {
+		size_t max_read_size = (input->count - offset) * type_info.size;
+		size_t read_size = ufbxwi_min_sz(max_read_size, line_elems);
+		ufbxwi_void_span span = ufbxwi_buffer_input_read(input, &line_temp_buffer, read_size, offset);
+		size_t span_scalars = span.count * type_info.components;
 
-	size_t line_count = temp_size / sizeof(int32_t);
-	char fmt_buffer[64];
+		for (size_t begin = 0; begin < span_scalars; ) {
+			size_t src_count = ufbxwi_min_sz(span_scalars - begin, line_scalars);
+			const void *src = (const char*)span.data + begin * scalar_size;
 
-	while (offset < buffer->count) {
-		size_t max_read_size = (buffer->count - offset) * type_info.size;
-		size_t read_size = ufbxwi_min_sz(max_read_size, temp_size);
-		ufbxwi_void_span span = ufbxwi_buffer_read(&sc->buffers, buffer->id, temp, read_size, offset);
-		size_t span_count = span.count * type_info.components;
+			size_t dst_size = src_count * 28 + 1;
+			ufbxwi_mutable_void_span dst_span = ufbxwi_queue_write_reserve_at_least_in_chunk(tc->write_queue, chunk, dst_size);
+			char *dst = (char*)dst_span.data;
+			ufbxwi_check(dst, false);
 
-		for (size_t begin = 0; begin < span_count; ) {
-			size_t count = ufbxwi_min_sz(span_count - begin, line_count);
-			const int32_t *src = (const int32_t*)span.data + begin;
-			size_t pre_comma_count = count - 1;
-
-			for (size_t i = 0; i < pre_comma_count; i++) {
-				// TODO: Fast int printing
-				int len = snprintf(fmt_buffer, sizeof(fmt_buffer), "%d,", src[i]);
-				ufbxwi_write(sc, fmt_buffer, (size_t)len);
+			size_t result_length = 0;
+			switch (scalar_type) {
+			case UFBXWI_BUFFER_TYPE_INT:
+				result_length = formatter.format_int_fn(formatter.user, dst, dst_size, (const int32_t*)src, src_count);
+				break;
+			case UFBXWI_BUFFER_TYPE_LONG:
+				result_length = formatter.format_long_fn(formatter.user, dst, dst_size, (const int64_t*)src, src_count);
+				break;
+			case UFBXWI_BUFFER_TYPE_FLOAT:
+				result_length = formatter.format_float_fn(formatter.user, dst, dst_size, (const float*)src, src_count, float_format);
+				break;
+			case UFBXWI_BUFFER_TYPE_REAL: // TODO: real=float
+				result_length = formatter.format_double_fn(formatter.user, dst, dst_size, (const double*)src, src_count, float_format);
+				break;
+			default:
+				ufbxwi_unreachable("bad scalar type");
 			}
 
-			{
-				int len = snprintf(fmt_buffer, sizeof(fmt_buffer), "%d", src[pre_comma_count]);
-				ufbxwi_write(sc, fmt_buffer, (size_t)len);
-				if (offset * type_info.components + begin + count == scalar_count) {
-					ufbxwi_write(sc, "\n", 1);
-				} else {
-					ufbxwi_write(sc, ",\n", 2);
-				}
+			if (result_length == 0 || result_length == SIZE_MAX) {
+				ufbxwi_fail(tc->error, UFBXW_ERROR_ASCII_FORMAT, "failed to format ASCII numbers");
+				return false;
 			}
 
-			begin += count;
+			scalars_left -= src_count;
+			begin += src_count;
+
+			if (scalars_left == 0) {
+				dst[result_length - 1] = '\n';
+			} else {
+				dst[result_length++] = '\n';
+			}
+			ufbxwi_queue_write_commit_in_chunk(tc->write_queue, chunk, result_length);
 		}
 
 		offset += span.count;
 	}
+
+	return true;
 }
 
-// TODO: Deduplicate these
-static void ufbxwi_ascii_dom_write_long_array(ufbxwi_save_context *sc, ufbxwi_buffer *buffer)
+typedef struct {
+	ufbxwi_write_chunk *chunk;
+	ufbxwi_buffer_input input;
+	ufbxwi_buffer_type scalar_type;
+} ufbxwi_ascii_array_task;
+
+static bool ufbxwi_ascii_array_task_fn(void *user, void *thread_ctx)
 {
-	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(buffer->id);
-	ufbxwi_buffer_type_info type_info = ufbxwi_buffer_type_infos[type];
-	size_t scalar_count = buffer->count * type_info.components;
-
-	if (scalar_count == 0) {
-		ufbxwi_write(sc, "\n", 1);
-		return;
-	}
-
-	int64_t temp[128];
-	size_t temp_size = sizeof(temp);
-	size_t offset = 0;
-
-	size_t line_count = temp_size / sizeof(int64_t);
-	char fmt_buffer[64];
-
-	while (offset < buffer->count) {
-		size_t max_read_size = (buffer->count - offset) * type_info.size;
-		size_t read_size = ufbxwi_min_sz(max_read_size, temp_size);
-		ufbxwi_void_span span = ufbxwi_buffer_read(&sc->buffers, buffer->id, temp, read_size, offset);
-		size_t span_count = span.count * type_info.components;
-
-		for (size_t begin = 0; begin < span_count; ) {
-			size_t count = ufbxwi_min_sz(span_count - begin, line_count);
-			const int64_t *src = (const int64_t*)span.data + begin;
-			size_t pre_comma_count = count - 1;
-
-			for (size_t i = 0; i < pre_comma_count; i++) {
-				// TODO: Fast int printing
-				int len = snprintf(fmt_buffer, sizeof(fmt_buffer), "%lld,", (long long)src[i]);
-				ufbxwi_write(sc, fmt_buffer, (size_t)len);
-			}
-
-			{
-				int len = snprintf(fmt_buffer, sizeof(fmt_buffer), "%lld", (long long)src[pre_comma_count]);
-				ufbxwi_write(sc, fmt_buffer, (size_t)len);
-				if (offset * type_info.components + begin + count == scalar_count) {
-					ufbxwi_write(sc, "\n", 1);
-				} else {
-					ufbxwi_write(sc, ",\n", 2);
-				}
-			}
-
-			begin += count;
-		}
-
-		offset += span.count;
-	}
-}
-
-static void ufbxwi_ascii_dom_write_real_array(ufbxwi_save_context *sc, ufbxwi_buffer *buffer)
-{
-	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(buffer->id);
-	ufbxwi_buffer_type_info type_info = ufbxwi_buffer_type_infos[type];
-	size_t scalar_count = buffer->count * type_info.components;
-
-	ufbxw_real temp[128];
-	size_t temp_size = sizeof(temp);
-	size_t offset = 0;
-
-	size_t line_count = temp_size / sizeof(ufbxw_real);
-	char fmt_buffer[64];
-
-	while (offset < buffer->count) {
-		size_t max_read_size = (buffer->count - offset) * type_info.size;
-		size_t read_size = ufbxwi_min_sz(max_read_size, temp_size);
-		ufbxwi_void_span span = ufbxwi_buffer_read(&sc->buffers, buffer->id, temp, read_size, offset);
-		size_t span_count = span.count * type_info.components;
-
-		for (size_t begin = 0; begin < span_count; ) {
-			size_t count = ufbxwi_min_sz(span_count - begin, line_count);
-			const ufbxw_real *src = (const ufbxw_real*)span.data + begin;
-			size_t pre_comma_count = count - 1;
-
-			for (size_t i = 0; i < pre_comma_count; i++) {
-				// TODO: Fast float printing
-				int len = snprintf(fmt_buffer, sizeof(fmt_buffer), "%g,", src[i]);
-				ufbxwi_write(sc, fmt_buffer, (size_t)len);
-			}
-
-			{
-				int len = snprintf(fmt_buffer, sizeof(fmt_buffer), "%g", src[pre_comma_count]);
-				ufbxwi_write(sc, fmt_buffer, (size_t)len);
-				if (offset * type_info.components + begin + count == scalar_count) {
-					ufbxwi_write(sc, "\n", 1);
-				} else {
-					ufbxwi_write(sc, ",\n", 2);
-				}
-			}
-
-			begin += count;
-		}
-
-		offset += span.count;
-	}
-}
-
-static void ufbxwi_ascii_dom_write_float_array(ufbxwi_save_context *sc, ufbxwi_buffer *buffer)
-{
-	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(buffer->id);
-	ufbxwi_buffer_type_info type_info = ufbxwi_buffer_type_infos[type];
-	size_t scalar_count = buffer->count * type_info.components;
-
-	float temp[128];
-	size_t temp_size = sizeof(temp);
-	size_t offset = 0;
-
-	size_t line_count = temp_size / sizeof(float);
-	char fmt_buffer[64];
-
-	while (offset < buffer->count) {
-		size_t max_read_size = (buffer->count - offset) * type_info.size;
-		size_t read_size = ufbxwi_min_sz(max_read_size, temp_size);
-		ufbxwi_void_span span = ufbxwi_buffer_read(&sc->buffers, buffer->id, temp, read_size, offset);
-		size_t span_count = span.count * type_info.components;
-
-		for (size_t begin = 0; begin < span_count; ) {
-			size_t count = ufbxwi_min_sz(span_count - begin, line_count);
-			const float *src = (const float*)span.data + begin;
-			size_t pre_comma_count = count - 1;
-
-			for (size_t i = 0; i < pre_comma_count; i++) {
-				// TODO: Fast float printing
-				int len = snprintf(fmt_buffer, sizeof(fmt_buffer), "%g,", src[i]);
-				ufbxwi_write(sc, fmt_buffer, (size_t)len);
-			}
-
-			{
-				int len = snprintf(fmt_buffer, sizeof(fmt_buffer), "%g", src[pre_comma_count]);
-				ufbxwi_write(sc, fmt_buffer, (size_t)len);
-				if (offset * type_info.components + begin + count == scalar_count) {
-					ufbxwi_write(sc, "\n", 1);
-				} else {
-					ufbxwi_write(sc, ",\n", 2);
-				}
-			}
-
-			begin += count;
-		}
-
-		offset += span.count;
-	}
+	ufbxwi_save_thread_context *tc = (ufbxwi_save_thread_context*)thread_ctx;
+	ufbxwi_ascii_array_task *task = (ufbxwi_ascii_array_task*)user;
+	ufbxwi_check(ufbxwi_ascii_write_array_data(tc, task->chunk, &task->input, task->scalar_type), false);
+	ufbxwi_free(tc->ator, task);
+	return true;
 }
 
 static void ufbxwi_ascii_dom_write_array(ufbxwi_save_context *sc, const char *tag, ufbxw_buffer_id buffer_id)
@@ -5731,21 +7732,36 @@ static void ufbxwi_ascii_dom_write_array(ufbxwi_save_context *sc, const char *ta
 		scalar_type = UFBXWI_BUFFER_TYPE_INT;
 	}
 
-	switch (scalar_type) {
+	ufbxwi_buffer_input input = ufbxwi_get_buffer_input(&sc->buffers, buffer_id);
+
+	size_t thread_threshold = 0;
+	switch (type_info.scalar_type) {
 	case UFBXWI_BUFFER_TYPE_INT:
-		ufbxwi_ascii_dom_write_int_array(sc, buffer);
-		break;
 	case UFBXWI_BUFFER_TYPE_LONG:
-		ufbxwi_ascii_dom_write_long_array(sc, buffer);
+		thread_threshold = sc->opts.threaded_min_ascii_ints;
 		break;
 	case UFBXWI_BUFFER_TYPE_REAL:
-		ufbxwi_ascii_dom_write_real_array(sc, buffer);
-		break;
 	case UFBXWI_BUFFER_TYPE_FLOAT:
-		ufbxwi_ascii_dom_write_float_array(sc, buffer);
+		thread_threshold = sc->opts.threaded_min_ascii_floats;
 		break;
 	default:
 		ufbxwi_unreachable("bad scalar type");
+	}
+
+	if (sc->task_queue.enabled && input.count >= thread_threshold) {
+		ufbxwi_write_chunk *chunk = ufbxwi_write_queue_reserve_chunk(&sc->write_queue);
+		ufbxwi_check(chunk);
+
+		ufbxwi_ascii_array_task *task = ufbxwi_alloc_zero(&sc->thread_ator, ufbxwi_ascii_array_task, 1);
+		ufbxwi_check(task);
+
+		task->chunk = chunk;
+		task->input = input;
+		task->scalar_type = scalar_type;
+
+		chunk->task = ufbxwi_task_push(&sc->task_queue, &ufbxwi_ascii_array_task_fn, task, &sc->main_thread_ctx);
+	} else {
+		ufbxwi_ascii_write_array_data(&sc->main_thread_ctx, NULL, &input, scalar_type);
 	}
 
 	sc->depth--;
@@ -5760,13 +7776,488 @@ static void ufbxwi_ascii_dom_close(ufbxwi_save_context *sc)
 	ufbxwi_write(sc, "}\n", 2);
 }
 
+// -- Binary
+
+static void ufbxwi_binary_finish_node(ufbxwi_save_context *sc)
+{
+	if (sc->binary_headers.count == 0) return;
+	ufbxwi_binary_node_header header = sc->binary_headers.data[--sc->binary_headers.count];
+
+	ufbxwi_write_queue_finish_reloc(&sc->write_queue, header.reloc_end_offset, 0);
+}
+
+typedef struct {
+	uint32_t reloc_end_offset;
+	uint32_t reloc_value_size;
+} ufbxwi_binary_header_relocs;
+
+static ufbxwi_binary_header_relocs ufbxwi_binary_dom_write_header(ufbxwi_save_context *sc, const char *tag, size_t num_values)
+{
+	ufbxwi_binary_header_relocs relocs;
+
+	// TODO(endian): Should just write directly here. Currently just to make sure the header fits.
+	ufbxwi_ignore(ufbxwi_write_reserve_small(sc, 32));
+
+	uint32_t tag_len = (uint32_t)strlen(tag);
+	ufbxw_assert(tag_len <= 255);
+
+	if (sc->opts.version >= 7500) {
+		const uint32_t header_end = 24 + 1 + tag_len;
+		relocs.reloc_end_offset = ufbxwi_write_queue_add_reloc(&sc->write_queue, 0, 0, UFBXWI_WRITE_RELOC_ABSOLUTE_U64);
+		relocs.reloc_value_size = ufbxwi_write_queue_add_reloc(&sc->write_queue, 16, header_end, UFBXWI_WRITE_RELOC_RELATIVE_U64);
+
+		const uint64_t header[] = { 0, (uint64_t)num_values, 0 };
+		ufbxwi_write(sc, header, sizeof(header));
+	} else {
+		const uint32_t header_end = 12 + 1 + tag_len;
+		relocs.reloc_end_offset = ufbxwi_write_queue_add_reloc(&sc->write_queue, 0, 0, UFBXWI_WRITE_RELOC_ABSOLUTE_U32);
+		relocs.reloc_value_size = ufbxwi_write_queue_add_reloc(&sc->write_queue, 8, header_end, UFBXWI_WRITE_RELOC_RELATIVE_U32);
+
+		const uint32_t header[] = { 0, (uint32_t)num_values, 0 };
+		ufbxwi_write(sc, header, sizeof(header));
+	}
+
+	uint8_t tag_len8[] = { (uint8_t)tag_len };
+	ufbxwi_write(sc, tag_len8, 1);
+	ufbxwi_write(sc, tag, tag_len);
+
+	return relocs;
+}
+
+static void ufbxwi_binary_dom_write(ufbxwi_save_context *sc, const char *tag, const char *fmt, va_list args, bool open)
+{
+	ufbxwi_binary_node_header *header = ufbxwi_list_push_zero(&sc->ator, &sc->binary_headers, ufbxwi_binary_node_header);
+	ufbxwi_check(header);
+
+	// TODO: Make sure this matches
+	size_t num_values = strlen(fmt);
+	ufbxwi_binary_header_relocs relocs = ufbxwi_binary_dom_write_header(sc, tag, num_values);
+	header->reloc_end_offset = relocs.reloc_end_offset;
+
+	for (const char *pf = fmt; *pf; ++pf) {
+		char f = *pf;
+
+		// TODO: Endianness
+		switch (f) {
+		case 'I': {
+			int32_t value = va_arg(args, int32_t);
+			ufbxwi_write(sc, "I", 1);
+			ufbxwi_write(sc, &value, 4);
+		} break;
+		case 'L': {
+			int64_t value = va_arg(args, int64_t);
+			ufbxwi_write(sc, "L", 1);
+			ufbxwi_write(sc, &value, 8);
+		} break;
+		case 'F': {
+			float value = (float)va_arg(args, double);
+			ufbxwi_write(sc, "F", 1);
+			ufbxwi_write(sc, &value, 4);
+		} break;
+		case 'D': {
+			double value = va_arg(args, double);
+			ufbxwi_write(sc, "D", 1);
+			ufbxwi_write(sc, &value, 8);
+		} break;
+		case 'C': {
+			const char *value = va_arg(args, const char*);
+			size_t len = strlen(value);
+			uint32_t len_u32 = (uint32_t)len;
+			ufbxwi_write(sc, "S", 1);
+			ufbxwi_write(sc, &len_u32, 4);
+			ufbxwi_write(sc, value, len);
+		} break;
+		case 'c': {
+			char value = (char)va_arg(args, int);
+			ufbxwi_write(sc, "C", 1);
+			ufbxwi_write(sc, &value, 1);
+		} break;
+		case 'S': {
+			ufbxw_string value = va_arg(args, ufbxw_string);
+			uint32_t len_u32 = (uint32_t)value.length;
+			ufbxwi_write(sc, "S", 1);
+			ufbxwi_write(sc, &len_u32, 4);
+			ufbxwi_write(sc, value.data, value.length);
+		} break;
+		case 'T': {
+			ufbxwi_token token = va_arg(args, ufbxwi_token);
+			ufbxw_string value = sc->scene->string_pool.tokens.data[token];
+			uint32_t len_u32 = (uint32_t)value.length;
+			ufbxwi_write(sc, "S", 1);
+			ufbxwi_write(sc, &len_u32, 4);
+			ufbxwi_write(sc, value.data, value.length);
+		} break;
+		case 'R': {
+			ufbxw_blob value = va_arg(args, ufbxw_blob);
+			uint32_t len_u32 = (uint32_t)value.size;
+			ufbxwi_write(sc, "R", 1);
+			ufbxwi_write(sc, &len_u32, 4);
+			ufbxwi_write(sc, value.data, value.size);
+		} break;
+		default:
+			ufbxwi_unreachable("bad format specifier");
+		}
+	}
+
+	ufbxwi_write_queue_finish_reloc(&sc->write_queue, relocs.reloc_value_size, 0);
+
+	if (!open) {
+		ufbxwi_binary_finish_node(sc);
+	}
+}
+
+static ufbxw_deflate_advance_result ufbxwi_deflate_advance(ufbxwi_save_thread_context *tc, ufbxw_deflate_advance_status *status, void *dst, size_t dst_size, const void *src, size_t src_size, bool is_final)
+{
+	uint32_t flags = 0;
+	if (is_final) {
+		flags |= UFBXW_DEFLATE_ADVANCE_FLAG_FINISH;
+	}
+
+	ufbxw_deflate_advance_result result = tc->deflate.advance_fn(tc->deflate.user, status, dst, dst_size, src, src_size, flags);
+	if (result == UFBXW_DEFLATE_ADVANCE_RESULT_INCOMPLETE && status->bytes_read == 0 && status->bytes_written == 0) {
+		flags |= UFBXW_DEFLATE_ADVANCE_FLAG_FLUSH;
+		result = tc->deflate.advance_fn(tc->deflate.user, status, dst, dst_size, src, src_size, flags);
+	}
+
+	if (result == UFBXW_DEFLATE_ADVANCE_RESULT_ERROR) {
+		ufbxwi_fail(tc->error, UFBXW_ERROR_DEFLATE_FAILED, "internal deflate error");
+		return UFBXW_DEFLATE_ADVANCE_RESULT_ERROR;
+	}
+
+	if (status->bytes_written == 0 && status->bytes_read == 0) {
+		ufbxwi_fail(tc->error, UFBXW_ERROR_DEFLATE_FAILED, "streaming deflate failed to make progress");
+		return UFBXW_DEFLATE_ADVANCE_RESULT_ERROR;
+	}
+
+	if (result == UFBXW_DEFLATE_ADVANCE_RESULT_COMPLETED) {
+		// Advance should only return completed status if the stream is finished, and it should have consumed all input.
+		ufbxw_assert(is_final);
+		ufbxw_assert(status->bytes_read == src_size);
+	}
+
+	return result;
+}
+
+static bool ufbxwi_deflate_init(ufbxwi_save_thread_context *tc)
+{
+	if (!tc->tried_deflate_compressor && tc->opts->deflate.create_cb.fn) {
+		tc->tried_deflate_compressor = true;
+
+		if (tc->opts->deflate.create_cb.fn(tc->opts->deflate.create_cb.user, &tc->deflate, tc->opts->compression_level)) {
+			tc->has_deflate_compressor = true;
+		} else {
+			ufbxwi_fail(tc->error, UFBXW_ERROR_DEFLATE_FAILED, "failed to initialize deflate");
+			return false;
+		}
+	}
+	return true;
+}
+
+static bool ufbxwi_deflate_buffer(ufbxwi_save_thread_context *tc, ufbxwi_write_chunk *chunk, const ufbxwi_buffer_input *input)
+{
+	ufbxwi_check(ufbxwi_deflate_init(tc), false);
+
+	ufbxwi_buffer_type type = input->type;
+	ufbxwi_buffer_type_info type_info = ufbxwi_buffer_type_infos[type];
+
+	size_t buffer_count = input->count;
+	size_t scalar_count = buffer_count * type_info.components;
+	size_t data_size = buffer_count * type_info.size;
+
+	const size_t window_size = tc->opts->deflate_window_size;
+
+	ufbxwi_void_iterator src = { 0 };
+	size_t total_read = 0;
+	size_t total_written = 0;
+
+	size_t bound_size = tc->deflate.begin_fn(tc->deflate.user, data_size);
+
+	const char *buffer_data = (const char*)input->data;
+
+	size_t dst_size = window_size;
+	if (!tc->opts->deflate.streaming_input && !buffer_data) {
+		ufbxwi_check(ufbxwi_list_resize_uninit(tc->ator, &tc->tmp_input_buffer, char, data_size), false);
+		size_t read_count = ufbxwi_buffer_input_read_to(input, tc->tmp_input_buffer.data, buffer_count, 0);
+		if (read_count != buffer_count) {
+			ufbxwi_fail(tc->error, UFBXW_ERROR_BUFFER_STREAM, "failed to read buffer data");
+			return false;
+		}
+		buffer_data = tc->tmp_input_buffer.data;
+	}
+	if (!tc->opts->deflate.streaming_output) {
+		dst_size = bound_size;
+	}
+
+	if (buffer_data) {
+		const char *src = buffer_data;
+		const char *src_end = src + data_size;
+		for (;;) {
+			size_t src_len = ufbxwi_to_size(src_end - src);
+
+			ufbxw_deflate_advance_status status = { 0, 0 };
+			ufbxwi_mutable_void_span dst = ufbxwi_queue_write_reserve_at_least_in_chunk(tc->write_queue, chunk, dst_size);
+			ufbxw_deflate_advance_result result = ufbxwi_deflate_advance(tc, &status, dst.data, dst.count, src, src_len, true);
+			ufbxwi_check(result != UFBXW_DEFLATE_ADVANCE_RESULT_ERROR, false);
+
+			src += status.bytes_read;
+			total_written += status.bytes_written;
+			ufbxwi_queue_write_commit_in_chunk(tc->write_queue, chunk, status.bytes_written);
+
+			if (result == UFBXW_DEFLATE_ADVANCE_RESULT_COMPLETED) break;
+		}
+	} else {
+		size_t read_offset = 0;
+		size_t src_buffer_size = window_size * 2;
+		ufbxwi_check(ufbxwi_list_resize_uninit(tc->ator, &tc->tmp_input_buffer, char, src_buffer_size), false);
+
+		char *src = tc->tmp_input_buffer.data;
+		size_t src_pos = 0;
+		size_t src_len = 0;
+		bool at_end = false;
+		size_t input_index = 0;
+
+		for (;;) {
+			if (!at_end && src_len - src_pos < window_size) {
+				size_t elems_read = src_pos / type_info.size;
+				size_t bytes_read = elems_read * type_info.size;
+
+				memmove(src + src_pos - bytes_read, src + src_pos, src_len - src_pos);
+				src_pos -= bytes_read;
+				src_len -= bytes_read;
+				input_index += elems_read;
+
+				size_t input_left = buffer_count - input_index;
+				size_t input_buffer_left = (src_buffer_size - src_len) / type_info.size;
+				size_t to_read = ufbxwi_min_sz(input_left, input_buffer_left);
+				size_t num_read = ufbxwi_buffer_input_read_to(input, src + src_len, to_read, input_index);
+				if (num_read == 0) {
+					ufbxwi_fail(tc->error, UFBXW_ERROR_BUFFER_STREAM, "failed to read buffer data");
+					return false;
+				}
+
+				src_len += num_read * type_info.size;
+				if (input_index + num_read == buffer_count) {
+					at_end = true;
+				}
+			}
+
+			ufbxw_deflate_advance_status status = { 0, 0 };
+			ufbxwi_mutable_void_span dst = ufbxwi_queue_write_reserve_at_least_in_chunk(tc->write_queue, chunk, dst_size);
+			ufbxw_deflate_advance_result result = ufbxwi_deflate_advance(tc, &status, dst.data, dst.count, src + src_pos, src_len - src_pos, at_end);
+			ufbxwi_check(result != UFBXW_DEFLATE_ADVANCE_RESULT_ERROR, false);
+			src_pos += status.bytes_read;
+			total_written += status.bytes_written;
+			ufbxwi_queue_write_commit_in_chunk(tc->write_queue, chunk, status.bytes_written);
+
+			if (result == UFBXW_DEFLATE_ADVANCE_RESULT_COMPLETED) break;
+		}
+	}
+
+	if (tc->deflate.end_fn) {
+		tc->deflate.end_fn(&tc->deflate.user);
+	}
+
+	if (total_written > UINT32_MAX) {
+		ufbxwi_failf(tc->error, UFBXW_ERROR_ARRAY_TOO_BIG, "compressed array is too big for FBX (%zu bytes, max 2^32 bytes)", total_written);
+	}
+
+	return true;
+}
+
+typedef struct {
+	ufbxwi_write_chunk *chunk;
+	ufbxwi_buffer_input input;
+} ufbxwi_deflate_task;
+
+static bool ufbxwi_deflate_task_fn(void *user, void *thread_ctx)
+{
+	ufbxwi_save_thread_context *tc = (ufbxwi_save_thread_context*)thread_ctx;
+	ufbxwi_deflate_task *task = (ufbxwi_deflate_task*)user;
+	ufbxwi_check(ufbxwi_deflate_buffer(tc, task->chunk, &task->input), false);
+	ufbxwi_free(tc->ator, task);
+	return true;
+}
+
+static void ufbxwi_binary_dom_write_array(ufbxwi_save_context *sc, const char *tag, ufbxw_buffer_id buffer_id)
+{
+	ufbxwi_buffer *buffer = ufbxwi_get_buffer(&sc->buffers, buffer_id);
+	if (!buffer) return;
+
+	const uint32_t num_values = 1;
+	ufbxwi_binary_header_relocs relocs = ufbxwi_binary_dom_write_header(sc, tag, num_values);
+
+	ufbxwi_buffer_type type = ufbxwi_buffer_id_type(buffer_id);
+	ufbxwi_buffer_type_info type_info = ufbxwi_buffer_type_infos[type];
+	
+	size_t buffer_count = buffer->count;
+	size_t scalar_count = buffer_count * type_info.components;
+	size_t data_size = buffer_count * type_info.size;
+
+	char type_char = ' ';
+	switch (type_info.scalar_type) {
+	case UFBXWI_BUFFER_TYPE_INT: type_char = 'i'; break;
+	case UFBXWI_BUFFER_TYPE_LONG: type_char = 'l'; break;
+	case UFBXWI_BUFFER_TYPE_REAL: type_char = 'd'; break; // TODO: real=float case?
+	case UFBXWI_BUFFER_TYPE_FLOAT: type_char = 'f'; break;
+	default:
+		ufbxwi_unreachable("bad scalar type");
+	}
+	ufbxwi_write(sc, &type_char, 1);
+
+	// TODO(endian): Should write directly here. Currently just to make sure it fits in the same chunk.
+	ufbxwi_check(ufbxwi_write_reserve_small(sc, 16));
+
+	uint32_t encoding = 0;
+	if (sc->opts.deflate.create_cb.fn) {
+		encoding = 1;
+	}
+
+	uint32_t reloc_array_encoded_size = ufbxwi_write_queue_add_reloc(&sc->write_queue, 8, 12, UFBXWI_WRITE_RELOC_RELATIVE_U32);
+	const uint32_t array_header[] = { (uint32_t)scalar_count, encoding, 0 };
+	ufbxwi_write(sc, array_header, sizeof(array_header));
+
+	if (encoding == 1) {
+		ufbxwi_buffer_input input = ufbxwi_get_buffer_input(&sc->buffers, buffer_id);
+
+		if (sc->task_queue.enabled && data_size >= sc->opts.threaded_min_deflate_bytes) {
+			ufbxwi_write_chunk *chunk = ufbxwi_write_queue_reserve_chunk(&sc->write_queue);
+			ufbxwi_check(chunk);
+
+			ufbxwi_deflate_task *task = ufbxwi_alloc_zero(&sc->thread_ator, ufbxwi_deflate_task, 1);
+			ufbxwi_check(task);
+
+			task->chunk = chunk;
+			task->input = input;
+
+			chunk->task = ufbxwi_task_push(&sc->task_queue, &ufbxwi_deflate_task_fn, task, &sc->main_thread_ctx);
+		} else {
+			ufbxwi_deflate_buffer(&sc->main_thread_ctx, NULL, &input);
+		}
+	} else {
+		if (data_size > UINT32_MAX) {
+			ufbxwi_failf(&sc->error, UFBXW_ERROR_ARRAY_TOO_BIG, "array is too big for FBX (%zu bytes, max 2^32 bytes)", data_size);
+		}
+
+		switch (buffer->state) {
+		case UFBXWI_BUFFER_STATE_NONE:
+			ufbxwi_unreachable("bad buffer");
+			break;
+		case UFBXWI_BUFFER_STATE_OWNED:
+			ufbxwi_write(sc, buffer->data.owned.data, data_size);
+			break;
+		case UFBXWI_BUFFER_STATE_EXTERNAL:
+			ufbxwi_write(sc, buffer->data.external.data, data_size);
+			break;
+		case UFBXWI_BUFFER_STATE_STREAM: {
+			size_t offset = 0;
+			// Read through a temporary buffer so that we can stream to aligned memory
+			if (!sc->stream_buffer) {
+				size_t stream_buffer_size = 4096;
+				sc->stream_buffer = ufbxwi_alloc(&sc->ator, char, stream_buffer_size);
+				ufbxwi_check(sc->stream_buffer);
+				sc->stream_buffer_size = stream_buffer_size;
+			}
+
+			size_t max_elements = sc->stream_buffer_size / type_info.size;
+			while (!ufbxwi_is_fatal(&sc->error) && offset < buffer_count) {
+				size_t to_read = ufbxwi_min_sz(max_elements, buffer_count - offset);
+				size_t num_read = ufbxwi_buffer_read_to(&sc->buffers, buffer_id, sc->stream_buffer, to_read, offset);
+				ufbxwi_check(num_read == to_read);
+				ufbxwi_write(sc, sc->stream_buffer, num_read * type_info.size);
+
+				offset += num_read;
+			}
+
+		} break;
+		}
+	}
+
+	ufbxwi_write_queue_finish_reloc(&sc->write_queue, relocs.reloc_value_size, 0);
+	ufbxwi_write_queue_finish_reloc(&sc->write_queue, relocs.reloc_end_offset, 0);
+	ufbxwi_write_queue_finish_reloc(&sc->write_queue, reloc_array_encoded_size, 0);
+}
+
+// TODO: Allocate this dynamically?
+static const char ufbxwi_binary_zero_buf[32] = { 0 };
+
+static void ufbxwi_binary_dom_close(ufbxwi_save_context *sc)
+{
+	size_t null_size = sc->opts.version >= 7500 ? 25 : 13;
+	ufbxwi_write(sc, ufbxwi_binary_zero_buf, null_size);
+
+	ufbxwi_binary_finish_node(sc);
+}
+
+static void ufbxwi_binary_write_header(ufbxwi_save_context *sc)
+{
+	// TODO: Big endian??
+	ufbxwi_write(sc, "Kaydara FBX Binary  \x00\x1a\x00", 23);
+
+	uint32_t version = sc->opts.version;
+	ufbxwi_write(sc, &version, 4);
+}
+
+// Derived from actual file hashes. See `misc/fbx_hash_solver.c` for details.
+// The hash structure is based on work by @hamish-milne: https://github.com/hamish-milne/FbxWriter
+static const char ufbxwi_binary_magic_order[] = "\x11\x12\x05\x06\x0b\x0c\x08\x09\x14\x15\x00\x01\x02\x03\x0e\x0f";
+static const char ufbxwi_binary_fileid_key[] = "\x18\xb3\x1a\xea\x86\x24\xfc\xc3\x8e\xc9\x80\x23\x97\x25\xc2\xff";
+static const char ufbxwi_binary_footer_key[] = "\xfa\xbc\x9b\x09\xd0\xc9\xe4\x67\xb1\x76\xca\x82\x1d\xff\x19\x78";
+static const char ufbxwi_binary_footer_data[] = "\xf8\x5a\x8c\x6a\xde\xf5\xd9\x7e\xec\xe9\x0c\xe3\x75\x8f\x29\x0b";
+
+static void ufbxwi_binary_fileid_magic(char magic[16], const char *creation_time)
+{
+	ufbxwi_nounroll for (size_t i = 0; i < 16; i++) magic[i] = creation_time[ufbxwi_binary_magic_order[i]];
+	ufbxwi_nounroll for (size_t i = 1; i < 16; i++) magic[i] ^= magic[i - 1];
+	ufbxwi_nounroll for (size_t i = 0; i < 16; i++) magic[i] ^= ufbxwi_binary_fileid_key[i];
+}
+
+static void ufbxwi_binary_footer_magic(char magic[16], const char *creation_time)
+{
+	ufbxwi_nounroll for (size_t i = 0; i < 16; i++) magic[i] = creation_time[ufbxwi_binary_magic_order[i]];
+	ufbxwi_nounroll for (size_t i = 2; i < 16; i++) magic[i] ^= magic[i - 2];
+	ufbxwi_nounroll for (size_t i = 0; i < 16; i++) magic[i] ^= creation_time[ufbxwi_binary_magic_order[i]];
+	ufbxwi_nounroll for (size_t i = 1; i < 16; i++) magic[i] ^= magic[i - 1];
+	ufbxwi_nounroll for (size_t i = 0; i < 16; i++) magic[i] ^= ufbxwi_binary_footer_key[i];
+}
+
+static void ufbxwi_binary_write_footer(ufbxwi_save_context *sc, const char *creation_time)
+{
+	// One more null record
+	size_t null_size = sc->opts.version >= 7500 ? 25 : 13;
+	ufbxwi_write(sc, ufbxwi_binary_zero_buf, null_size);
+
+	char footer_magic[16];
+	ufbxwi_binary_footer_magic(footer_magic, creation_time);
+	ufbxwi_write(sc, footer_magic, sizeof(footer_magic));
+
+	// Calculate the file offset, we must know the file offset at this point.
+	ufbxwi_write_queue_layout_chunks(&sc->write_queue, true);
+	const uint32_t offset_in_chunk = (uint32_t)(sc->write_queue.buffer_pos - sc->write_queue.buffer_begin);
+	const uint64_t file_offset = sc->write_queue.chunk_layout_file_offset + offset_in_chunk;
+
+	// Align to 16 bytes, always insert at least a single zero
+	size_t align = (size_t)(16 - (file_offset % 16));
+
+	ufbxwi_write(sc, ufbxwi_binary_zero_buf, align);
+
+	uint32_t footer[36];
+	memset(footer, 0, sizeof(footer));
+	footer[0] = 0; // TODO: This has some unknown value in <7000 files
+	footer[1] = sc->opts.version;
+
+	ufbxwi_write(sc, footer, sizeof(footer));
+
+	// Fixed footer
+	ufbxwi_write(sc, ufbxwi_binary_footer_data, 16);
+}
+
 // -- DOM
 
 static const char *ufbxwi_dom_section_str = "------------------------------------------------------------------";
 
-static ufbxwi_forceinline void ufbxwi_dom_comment(ufbxwi_save_context *sc, const char *fmt, ...)
+static void ufbxwi_dom_comment(ufbxwi_save_context *sc, const char *fmt, ...)
 {
-	if (sc->opts.ascii) {
+	if (sc->ascii) {
 		va_list args;
 		va_start(args, fmt);
 		ufbxwi_ascii_comment(sc, fmt, args);
@@ -5776,7 +8267,7 @@ static ufbxwi_forceinline void ufbxwi_dom_comment(ufbxwi_save_context *sc, const
 
 static void ufbxwi_dom_section(ufbxwi_save_context *sc, const char *name)
 {
-	if (sc->opts.ascii) {
+	if (sc->ascii) {
 		ufbxwi_dom_comment(sc, "\n; %s\n;%.66s\n\n", name, ufbxwi_dom_section_str);
 	}
 }
@@ -5786,10 +8277,10 @@ static void ufbxwi_dom_open(ufbxwi_save_context *sc, const char *tag, const char
 	va_list args;
 	va_start(args, fmt);
 
-	if (sc->opts.ascii) {
+	if (sc->ascii) {
 		ufbxwi_ascii_dom_write(sc, tag, fmt, args, true);
 	} else {
-		// TODO
+		ufbxwi_binary_dom_write(sc, tag, fmt, args, true);
 	}
 
 	sc->depth++;
@@ -5801,10 +8292,10 @@ static void ufbxwi_dom_close(ufbxwi_save_context *sc)
 {
 	sc->depth--;
 
-	if (sc->opts.ascii) {
+	if (sc->ascii) {
 		ufbxwi_ascii_dom_close(sc);
 	} else {
-		// TODO
+		ufbxwi_binary_dom_close(sc);
 	}
 }
 
@@ -5813,10 +8304,10 @@ static void ufbxwi_dom_value(ufbxwi_save_context *sc, const char *tag, const cha
 	va_list args;
 	va_start(args, fmt);
 
-	if (sc->opts.ascii) {
+	if (sc->ascii) {
 		ufbxwi_ascii_dom_write(sc, tag, fmt, args, false);
 	} else {
-		// TODO
+		ufbxwi_binary_dom_write(sc, tag, fmt, args, false);
 	}
 
 	va_end(args);
@@ -5824,15 +8315,13 @@ static void ufbxwi_dom_value(ufbxwi_save_context *sc, const char *tag, const cha
 
 static void ufbxwi_dom_array(ufbxwi_save_context *sc, const char *tag, ufbxw_buffer_id buffer)
 {
-	if (sc->opts.ascii) {
+	if (sc->ascii) {
 		ufbxwi_ascii_dom_write_array(sc, tag, buffer);
 	} else {
-		// TODO
+		ufbxwi_binary_dom_write_array(sc, tag, buffer);
 	}
 
-  //@TODO: local change; remove buffer free from scene save, to get more expected behavior
-  // of buffer refcounting.
-	//ufbxwi_free_buffer(&sc->buffers, buffer);
+	ufbxwi_free_buffer(&sc->buffers, buffer);
 }
 
 enum {
@@ -5954,6 +8443,7 @@ static void ufbxwi_save_props(ufbxwi_save_context *sc, const ufbxwi_element *ele
 		const ufbxwi_prop_type *type = &scene->prop_types.data[p->type];
 		const void *data = ufbxwi_resolve_prop_value(element, p->value);
 
+		// TODO: Proper flags
 		char flags[16];
 		char *flag = flags;
 		if (p->flags & UFBXW_PROP_FLAG_ANIMATABLE) *flag++ = 'A';
@@ -6064,9 +8554,14 @@ static bool ufbxwi_less_mesh_attribute_ptr_set(void *user, const void *va, const
 }
 
 typedef struct {
-	ufbxwi_buffer_pool *buffers;
-	ufbxw_buffer_id indices;
-	ufbxw_buffer_id face_offsets;
+	ufbxwi_buffer_input indices;
+	ufbxwi_buffer_input face_offsets;
+
+	uint32_t face_offset_tmp_pos;
+	uint32_t face_offset_tmp_length;
+	uint32_t face_offset_buffer_offset;
+
+	int32_t face_offset_tmp[64];
 } ufbxwi_polygon_vertex_index_stream;
 
 static void ufbxwi_deleter_free(void *user, void *data)
@@ -6079,27 +8574,33 @@ static size_t ufbxwi_stream_polygon_vertex_index(void *user, int32_t *dst, size_
 {
 	ufbxwi_polygon_vertex_index_stream *stream = (ufbxwi_polygon_vertex_index_stream*)user;
 
-	size_t num_read = ufbxwi_buffer_read_to(stream->buffers, stream->indices, dst, dst_size, offset);
+	size_t num_read = ufbxwi_buffer_input_read_to(&stream->indices, dst, dst_size, offset);
 	int32_t min_index = (int32_t)offset;
 	int32_t max_index = (int32_t)(offset + num_read);
 
-	ufbxwi_int_interator face_offsets = { 0 };
 	for (;;) {
-		if (face_offsets.pos == face_offsets.end) {
-			ufbxwi_advance_stream(stream->buffers, stream->face_offsets, face_offsets);
-			if (face_offsets.pos == face_offsets.end) break;
+		if (stream->face_offset_tmp_pos == stream->face_offset_tmp_length) {
+			const size_t left = stream->face_offsets.count - stream->face_offset_buffer_offset;
+			if (left == 0) break;
+
+			const size_t to_read = ufbxwi_min_sz(left, ufbxwi_arraycount(stream->face_offset_tmp));
+			size_t read_count = ufbxwi_buffer_input_read_to(&stream->face_offsets, &stream->face_offset_tmp, to_read, stream->face_offset_buffer_offset);
+			// TODO: Failure
+			ufbxw_assert(read_count == to_read);
+
+			stream->face_offset_buffer_offset += read_count;
+			stream->face_offset_tmp_pos = 0;
+			stream->face_offset_tmp_length = read_count;
 		}
 
-		int32_t ix = *face_offsets.pos - 1;
+		int32_t ix = stream->face_offset_tmp[stream->face_offset_tmp_pos] - 1;
 		if (ix >= max_index) break;
-		face_offsets.pos++;
+		stream->face_offset_tmp_pos++;
 
 		if (ix >= 0) {
 			dst[ix - min_index] = ~dst[ix - min_index];
 		}
 	}
-
-	ufbxwi_commit_stream(stream->buffers, stream->face_offsets, face_offsets);
 
 	return num_read;
 }
@@ -6110,13 +8611,10 @@ static ufbxw_buffer_id ufbxwi_create_polygon_vertex_index_stream(ufbxwi_buffer_p
 	ufbxwi_check(stream, 0);
 	memset(stream, 0, sizeof(ufbxwi_polygon_vertex_index_stream));
 
-	stream->buffers = buffers;
-	stream->indices = indices.id;
-	stream->face_offsets = face_offsets.id;
+	stream->indices = ufbxwi_get_buffer_input(buffers, indices.id);
+	stream->face_offsets = ufbxwi_get_buffer_input(buffers, face_offsets.id);
 
-	size_t index_count = ufbxwi_get_buffer_size(buffers, indices.id);
-
-	ufbxwi_start_stream(buffers, face_offsets.id);
+	size_t index_count = stream->indices.count;
 
 	ufbxwi_stream_fn stream_fn;
 	stream_fn.int_fn = &ufbxwi_stream_polygon_vertex_index;
@@ -6216,6 +8714,33 @@ static void ufbxwi_save_skin_cluster(ufbxwi_save_context *sc, ufbxwi_skin_cluste
 	ufbxwi_save_matrix(sc, "TransformLink", &cluster->transform_link);
 }
 
+static size_t ufbxwi_stream_full_weights(void *user, ufbxw_real *dst, size_t dst_size, size_t offset)
+{
+	const ufbxwi_blend_shape_conn *conns = (const ufbxwi_blend_shape_conn*)user;
+	for (size_t i = 0; i < dst_size; i++) {
+		dst[i] = conns[offset + i].target_weight;
+	}
+	return dst_size;
+}
+
+static void ufbxwi_save_blend_channel(ufbxwi_save_context *sc, ufbxwi_blend_channel *channel)
+{
+	ufbxwi_dom_value(sc, "DeformPercent", "D", channel->deform_percent);
+
+	ufbxwi_stream_fn full_weights_fn;
+	full_weights_fn.real_fn = &ufbxwi_stream_full_weights;
+	ufbxw_buffer_id full_weights_buffer = ufbxwi_create_stream_buffer(&sc->buffers, UFBXWI_BUFFER_TYPE_REAL, full_weights_fn, channel->blend_shapes.data, channel->blend_shapes.count);
+	ufbxwi_dom_array(sc, "FullWeights", full_weights_buffer);
+}
+
+static void ufbxwi_save_blend_shape(ufbxwi_save_context *sc, ufbxwi_blend_shape *shape)
+{
+	ufbxwi_dom_value(sc, "Version", "I", 100);
+	ufbxwi_dom_array(sc, "Indexes", shape->indices.id);
+	ufbxwi_dom_array(sc, "Vertices", shape->vertices.id);
+	ufbxwi_dom_array(sc, "Normals", shape->normals.id);
+}
+
 static void ufbxwi_save_bind_pose(ufbxwi_save_context *sc, ufbxwi_bind_pose *pose)
 {
 	ufbxw_scene *scene = sc->scene;
@@ -6270,9 +8795,51 @@ typedef enum {
 	UFBXWI_KEY_VELOCITY_NEXT_LEFT = 0x20000000,
 } ufbxwi_key_flags;
 
+static ufbxwi_forceinline uint32_t ufbxwi_get_key_flags(uint32_t prev_flags, uint32_t next_flags)
+{
+	uint32_t flags = 0;
+	if (prev_flags & UFBXW_KEYFRAME_INTERPOLATION_CONSTANT) {
+		flags |= UFBXWI_KEY_INTERPOLATION_CONSTANT;
+	} else if (prev_flags & UFBXW_KEYFRAME_INTERPOLATION_CONSTANT_NEXT) {
+		flags |= UFBXWI_KEY_INTERPOLATION_CONSTANT | UFBXWI_KEY_CONSTANT_NEXT;
+	} else if (prev_flags & UFBXW_KEYFRAME_INTERPOLATION_LINEAR) {
+		flags |= UFBXWI_KEY_INTERPOLATION_LINEAR;
+	} else if (prev_flags & UFBXW_KEYFRAME_INTERPOLATION_CUBIC) {
+		flags |= UFBXWI_KEY_INTERPOLATION_CUBIC;
+	}
+
+	if (prev_flags & UFBXW_KEYFRAME_TANGENT_AUTO) {
+		flags |= UFBXWI_KEY_TANGENT_AUTO | UFBXWI_KEY_TIME_INDEPENDENT | UFBXWI_KEY_CLAMP_PROGRESSIVE;
+	} else if (prev_flags & UFBXW_KEYFRAME_TANGENT_AUTO_UNCLAMPED) {
+		flags |= UFBXWI_KEY_TANGENT_AUTO | UFBXWI_KEY_TIME_INDEPENDENT;
+	} else if (prev_flags & UFBXW_KEYFRAME_TANGENT_AUTO_LEGACY) {
+		flags |= UFBXWI_KEY_TANGENT_AUTO;
+	} else if (prev_flags & UFBXW_KEYFRAME_TANGENT_AUTO_LEGACY_CLAMPED) {
+		flags |= UFBXWI_KEY_TANGENT_AUTO | UFBXWI_KEY_CLAMP;
+	} else if (prev_flags & UFBXW_KEYFRAME_TANGENT_USER) {
+		flags |= UFBXWI_KEY_TANGENT_USER;
+	} else if (prev_flags & UFBXW_KEYFRAME_TANGENT_TCB) {
+		flags |= UFBXWI_KEY_TANGENT_TCB;
+	}
+
+	if (prev_flags & UFBXW_KEYFRAME_TANGENT_BROKEN) flags |= UFBXWI_KEY_TANGENT_BROKEN;
+	if (prev_flags & UFBXW_KEYFRAME_WEIGHTED_RIGHT) flags |= UFBXWI_KEY_WEIGHTED_RIGHT;
+	if (next_flags & UFBXW_KEYFRAME_WEIGHTED_LEFT) flags |= UFBXWI_KEY_WEIGHTED_NEXT_LEFT;
+	return flags;
+}
+
 static void ufbxwi_save_anim_curve_keys(ufbxwi_save_context *sc, ufbxwi_element *element)
 {
 	const ufbxwi_anim_curve *curve = (const ufbxwi_anim_curve*)element;
+
+	if (curve->data_in_buffers) {
+		ufbxwi_dom_array(sc, "KeyTime", curve->buffer_key_times.id);
+		ufbxwi_dom_array(sc, "KeyValueFloat", curve->buffer_key_values.id);
+		ufbxwi_dom_array(sc, "KeyAttrFlags", curve->buffer_attr_flags.id);
+		ufbxwi_dom_array(sc, "KeyAttrDataFloat", curve->buffer_attr_data.id);
+		ufbxwi_dom_array(sc, "KeyAttrRefCount", curve->buffer_attr_refcounts.id);
+		return;
+	}
 
 	ufbxw_buffer_id buf_times = ufbxwi_create_external_buffer(&sc->buffers, UFBXWI_BUFFER_TYPE_LONG, curve->key_times.data, curve->key_times.count, 0);
 	ufbxw_buffer_id buf_values = ufbxwi_create_external_buffer(&sc->buffers, UFBXWI_BUFFER_TYPE_FLOAT, curve->key_values.data, curve->key_values.count, 0);
@@ -6305,34 +8872,7 @@ static void ufbxwi_save_anim_curve_keys(ufbxwi_save_context *sc, ufbxwi_element 
 		float weight_right = prev_attr.weight_right;
 		float weight_next_left = next_attr.weight_left;
 
-		uint32_t flags = 0;
-		if (prev_attr.flags & UFBXW_KEYFRAME_INTERPOLATION_CONSTANT) {
-			flags |= UFBXWI_KEY_INTERPOLATION_CONSTANT;
-		} else if (prev_attr.flags & UFBXW_KEYFRAME_INTERPOLATION_CONSTANT_NEXT) {
-			flags |= UFBXWI_KEY_INTERPOLATION_CONSTANT | UFBXWI_KEY_CONSTANT_NEXT;
-		} else if (prev_attr.flags & UFBXW_KEYFRAME_INTERPOLATION_LINEAR) {
-			flags |= UFBXWI_KEY_INTERPOLATION_LINEAR;
-		} else if (prev_attr.flags & UFBXW_KEYFRAME_INTERPOLATION_CUBIC) {
-			flags |= UFBXWI_KEY_INTERPOLATION_CUBIC;
-		}
-
-		if (prev_attr.flags & UFBXW_KEYFRAME_TANGENT_AUTO) {
-			flags |= UFBXWI_KEY_TANGENT_AUTO | UFBXWI_KEY_TIME_INDEPENDENT | UFBXWI_KEY_CLAMP_PROGRESSIVE;
-		} else if (prev_attr.flags & UFBXW_KEYFRAME_TANGENT_AUTO_UNCLAMPED) {
-			flags |= UFBXWI_KEY_TANGENT_AUTO | UFBXWI_KEY_TIME_INDEPENDENT;
-		} else if (prev_attr.flags & UFBXW_KEYFRAME_TANGENT_AUTO_LEGACY) {
-			flags |= UFBXWI_KEY_TANGENT_AUTO;
-		} else if (prev_attr.flags & UFBXW_KEYFRAME_TANGENT_AUTO_LEGACY_CLAMPED) {
-			flags |= UFBXWI_KEY_TANGENT_AUTO | UFBXWI_KEY_CLAMP;
-		} else if (prev_attr.flags & UFBXW_KEYFRAME_TANGENT_USER) {
-			flags |= UFBXWI_KEY_TANGENT_USER;
-		} else if (prev_attr.flags & UFBXW_KEYFRAME_TANGENT_TCB) {
-			flags |= UFBXWI_KEY_TANGENT_TCB;
-		}
-
-		if (prev_attr.flags & UFBXW_KEYFRAME_TANGENT_BROKEN) flags |= UFBXWI_KEY_TANGENT_BROKEN;
-		if (prev_attr.flags & UFBXW_KEYFRAME_WEIGHTED_RIGHT) flags |= UFBXWI_KEY_WEIGHTED_RIGHT;
-		if (next_attr.flags & UFBXW_KEYFRAME_WEIGHTED_LEFT) flags |= UFBXWI_KEY_WEIGHTED_NEXT_LEFT;
+		uint32_t flags = ufbxwi_get_key_flags(prev_attr.flags, next_attr.flags);
 
 		ufbxwi_key_attr attr;
 		attr.slope_right = prev_attr.slope_right;
@@ -6394,23 +8934,35 @@ static void ufbxwi_save_element(ufbxwi_save_context *sc, ufbxwi_element *element
 	ufbxw_string fbx_type_str = scene->string_pool.tokens.data[fbx_type];
 
 	if ((flags & UFBXWI_SAVE_ELEMENT_MANUAL_OPEN) == 0) {
-		// TODO: Dynamic buffer
-		char name[256];
-		if (sc->opts.ascii) {
-			snprintf(name, sizeof(name), "%s::%s", fbx_type_str.data, element->name.data);
+		// TODO: Dynamic buffer, do not use printf here
+		char name_buf[256];
+		ufbxw_string name;
+		if (sc->ascii) {
+			name.data = name_buf;
+			name.length = (size_t)snprintf(name_buf, sizeof(name_buf), "%s::%s", fbx_type_str.data, element->name.data);
 		} else {
+			name.data = name_buf;
+			memcpy(name_buf, element->name.data, element->name.length);
+			memcpy(name_buf + element->name.length, "\x00\x01", 2);
+			memcpy(name_buf + element->name.length + 2, fbx_type_str.data, fbx_type_str.length);
+			name_buf[element->name.length + 2 + fbx_type_str.length] = '\0';
+			name.length = element->name.length + 2 + fbx_type_str.length;
 		}
 
 		if ((flags & UFBXWI_SAVE_ELEMENT_NO_ID) != 0) {
-			ufbxwi_dom_open(sc, obj_type_str.data, "CT", name, sub_type);
+			ufbxwi_dom_open(sc, obj_type_str.data, "ST", name, sub_type);
 		} else {
-			ufbxwi_dom_open(sc, obj_type_str.data, "LCT", (int64_t)id, name, sub_type);
+			ufbxwi_dom_open(sc, obj_type_str.data, "LST", (int64_t)id, name, sub_type);
 		}
 	}
 
 	if (type == UFBXW_ELEMENT_NODE) {
 		ufbxwi_dom_value(sc, "Version", "I", 232);
 	} else if (type == UFBXW_ELEMENT_MESH) {
+	} else if (type == UFBXW_ELEMENT_BLEND_DEFORMER) {
+		ufbxwi_dom_value(sc, "Version", "I", 100);
+	} else if (type == UFBXW_ELEMENT_BLEND_CHANNEL) {
+		ufbxwi_dom_value(sc, "Version", "I", 100);
 	} else if (type == UFBXW_ELEMENT_SCENE_INFO) {
 		ufbxwi_dom_value(sc, "Type", "C", "UserData");
 		ufbxwi_dom_value(sc, "Version", "I", 100);
@@ -6495,6 +9047,16 @@ static void ufbxwi_save_element(ufbxwi_save_context *sc, ufbxwi_element *element
 		ufbxwi_save_skin_cluster(sc, (ufbxwi_skin_cluster*)element);
 	}
 
+	if (type == UFBXW_ELEMENT_BLEND_CHANNEL) {
+		ufbxwi_save_blend_channel(sc, (ufbxwi_blend_channel*)element);
+	}
+
+	if (type == UFBXW_ELEMENT_BLEND_SHAPE) {
+		ufbxwi_save_blend_shape(sc, (ufbxwi_blend_shape*)element);
+	}
+
+	// TODO: Light, camera
+
 	if (type == UFBXW_ELEMENT_SKELETON) {
 		ufbxwi_dom_value(sc, "TypeFlags", "C", "Skeleton");
 	}
@@ -6524,13 +9086,8 @@ static void ufbxwi_save_element(ufbxwi_save_context *sc, ufbxwi_element *element
 	ufbxwi_dom_close(sc);
 }
 
-static void ufbxwi_save_timestamp(ufbxwi_save_context *sc)
+static void ufbxwi_save_timestamp(ufbxwi_save_context *sc, ufbxw_datetime timestamp)
 {
-	ufbxw_datetime timestamp = sc->opts.local_timestamp;
-	if (ufbxwi_is_zero_date(&timestamp) && !sc->opts.no_default_timestamp) {
-		ufbxwi_get_local_date(&timestamp);
-	}
-
 	ufbxwi_dom_open(sc, "CreationTimeStamp", "");
 	ufbxwi_dom_value(sc, "Version", "I", 1000);
 	ufbxwi_dom_value(sc, "Year", "I", timestamp.year);
@@ -6613,6 +9170,8 @@ static void ufbxwi_save_objects(ufbxwi_save_context *sc)
 	ufbxwi_dom_open(sc, "Objects", "");
 
 	ufbxwi_for_list(ufbxwi_element_slot, slot, scene->elements) {
+		if (ufbxwi_is_fatal(&sc->error)) break;
+
 		ufbxw_element_type type = ufbxwi_id_type(slot->id);
 		if (type == UFBXWI_ELEMENT_TYPE_NONE) continue;
 
@@ -6645,13 +9204,15 @@ static void ufbxwi_save_connections(ufbxwi_save_context *sc)
 	// Connect root nodes to root
 
 	ufbxwi_for_list(ufbxwi_element_slot, src_slot, scene->elements) {
+		if (ufbxwi_is_fatal(&sc->error)) break;
+
 		ufbxw_id src_id = src_slot->id;
 		ufbxw_element_type src_type = ufbxwi_id_type(src_id);
 		if (src_type != UFBXW_ELEMENT_NODE) continue;
 
 		ufbxwi_node *node = (ufbxwi_node*)src_slot->element;
 		if (node->parent.id == 0) {
-			if (sc->opts.ascii) {
+			if (sc->ascii) {
 				if (sc->opts.debug_comments) {
 					ufbxwi_dom_comment(sc, "\n\t;Model::%s, Model::RootNode (Root Node)\n", node->element.name.data);
 				} else {
@@ -6665,6 +9226,8 @@ static void ufbxwi_save_connections(ufbxwi_save_context *sc)
 	// TODO: This could be accelerated with a bit-mask of active connection types
 
 	ufbxwi_for_list(ufbxwi_element_slot, dst_slot, scene->elements) {
+		if (ufbxwi_is_fatal(&sc->error)) break;
+
 		ufbxw_id dst_id = dst_slot->id;
 		if (ufbxwi_id_type(dst_id) == UFBXWI_ELEMENT_TYPE_NONE) continue;
 		ufbxwi_element *dst_element = dst_slot->element;
@@ -6682,7 +9245,7 @@ static void ufbxwi_save_connections(ufbxwi_save_context *sc)
 				ufbxwi_element *src_element = ufbxwi_get_element(scene, conn.id);
 				ufbxw_assert(src_element);
 
-				if (sc->opts.ascii) {
+				if (sc->ascii) {
 					const ufbxwi_element_type *src_et = &scene->element_types.data[src_element->type_id];
 					const ufbxwi_element_type *dst_et = &scene->element_types.data[dst_element->type_id];
 					const char *src_type = scene->string_pool.tokens.data[src_et->fbx_type].data;
@@ -6745,34 +9308,62 @@ static void ufbxwi_save_root(ufbxwi_save_context *sc)
 {
 	ufbxw_scene *scene = sc->scene;
 
-	if (sc->opts.ascii) {
+	ufbxw_string creator;
+	if (sc->opts.enable_override_creator) {
+		creator = sc->opts.override_creator;
+	} else {
+		creator = ufbxwi_c_str("ufbx_write (version format TBD)");
+	}
+
+	ufbxw_datetime timestamp = sc->opts.local_timestamp;
+	if (ufbxwi_is_zero_date(&timestamp) && !sc->opts.no_default_timestamp) {
+		ufbxwi_get_local_date(&timestamp);
+	}
+
+	if (sc->ascii) {
 		uint32_t major = sc->opts.version / 1000 % 10;
 		uint32_t minor = sc->opts.version / 100 % 10;
 		uint32_t patch = sc->opts.version % 100;
 		ufbxwi_dom_comment(sc, "; FBX %u.%u.%u project file\n; %.52s\n\n", major, minor, patch, ufbxwi_dom_section_str);
-	}
-
-	ufbxwi_dom_open(sc, "FBXHeaderExtension", "");
-	ufbxwi_dom_value(sc, "FBXHeaderVersion", "I", 1003);
-	ufbxwi_dom_value(sc, "FBXVersion", "I", sc->opts.version);
-
-	ufbxwi_save_timestamp(sc);
-
-	if (sc->scene->override_creator) {
-		ufbxwi_dom_value(sc, "Creator", "S", sc->scene->creator);
 	} else {
-		ufbxwi_dom_value(sc, "Creator", "C", "ufbx_write (version format TBD)");
+		ufbxwi_binary_write_header(sc);
 	}
 
+	// Header extension
 	{
-		ufbxw_id scene_info_id = ufbxw_get_scene_info_id(scene);
-		ufbxwi_element *scene_info = ufbxwi_get_element(scene, scene_info_id);
-		if (scene_info) {
-			ufbxwi_save_element(sc, scene_info, UFBXWI_SAVE_ELEMENT_NO_ID);
+		ufbxwi_dom_open(sc, "FBXHeaderExtension", "");
+		ufbxwi_dom_value(sc, "FBXHeaderVersion", "I", 1003);
+		ufbxwi_dom_value(sc, "FBXVersion", "I", sc->opts.version);
+		ufbxwi_save_timestamp(sc, timestamp);
+		ufbxwi_dom_value(sc, "Creator", "S", creator);
+
+		{
+			ufbxw_id scene_info_id = ufbxw_get_scene_info_id(scene);
+			ufbxwi_element *scene_info = ufbxwi_get_element(scene, scene_info_id);
+			if (scene_info) {
+				ufbxwi_save_element(sc, scene_info, UFBXWI_SAVE_ELEMENT_NO_ID);
+			}
 		}
+
+		ufbxwi_dom_close(sc);
 	}
 
-	ufbxwi_dom_close(sc);
+	// Creation time in another format used by binary checksums
+	char creation_time[32];
+	snprintf(creation_time, sizeof(creation_time), "%04d-%02d-%02d %02d:%02d:%02d:%03d",
+		timestamp.year, timestamp.month, timestamp.day,
+		timestamp.hour, timestamp.minute, timestamp.second, timestamp.millisecond);
+
+	// Weird binary-only section with some redundant data?
+	if (!sc->ascii) {
+		char file_id_magic[16];
+		ufbxwi_binary_fileid_magic(file_id_magic, creation_time);
+
+		ufbxw_blob file_id_blob = { file_id_magic, 16 };
+		ufbxwi_dom_value(sc, "FileId", "R", file_id_blob);
+		ufbxwi_dom_value(sc, "CreationTime", "C", creation_time);
+		ufbxwi_dom_value(sc, "Creator", "S", creator);
+	}
 
 	{
 		ufbxw_id global_settings_id = ufbxw_get_global_settings_id(scene);
@@ -6803,6 +9394,16 @@ static void ufbxwi_save_root(ufbxwi_save_context *sc)
 	ufbxwi_dom_comment(sc, ";Takes section\n;%.52s\n\n", ufbxwi_dom_section_str);
 
 	ufbxwi_save_takes(sc);
+
+	// Binary footer
+	if (!sc->ascii) {
+		// We need to make sure all the chunks are flushed
+		if (!sc->write_queue.current_chunk->has_file_offset) {
+			ufbxwi_write_queue_finish(&sc->write_queue);
+		}
+
+		ufbxwi_binary_write_footer(sc, creation_time);
+	}
 }
 
 static void ufbxwi_save_init(ufbxwi_save_context *sc)
@@ -6830,11 +9431,62 @@ static void ufbxwi_save_init(ufbxwi_save_context *sc)
 
 }
 
+// -- File IO
+
+static bool ufbxwi_stdio_write(void *user, uint64_t offset, const void *data, size_t size)
+{
+	// TODO: Do not seek all the time, support >4GB files
+	FILE *f = (FILE*)user;
+	if (fseek(f, (int)offset, SEEK_SET)) return false;
+
+	size_t num_written = fwrite(data, 1, size, f);
+	if (num_written != size) return false;
+
+	return true;
+}
+
+static void ufbxwi_stdio_close(void *user)
+{
+	FILE *f = (FILE*)user;
+	fclose(f);
+}
+
+static bool ufbxwi_open_file_write(ufbxw_write_stream *stream, const char *path, size_t path_len, ufbxwi_error *error)
+{
+	if (path_len >= 1023) {
+		ufbxwi_failf(error, UFBXW_ERROR_PATH_TOO_LONG, "Path too long (%zu bytes, max 1023)", path_len);
+		return false;
+	}
+
+	// TODO: Do this properly
+	char copy[1024];
+	memcpy(copy, path, path_len);
+	copy[path_len] = '\0';
+
+	// TODO: fopen_s() etc
+	FILE *f = fopen(copy, "wb");
+	if (!f) {
+		ufbxwi_failf(error, UFBXW_ERROR_FILE_OPEN_FAILED, "Failed to open file: %.*s", (int)path_len, path);
+		return false;
+	}
+
+	stream->write_fn = ufbxwi_stdio_write;
+	stream->close_fn = ufbxwi_stdio_close;
+	stream->user = f;
+
+	return true;
+}
+
 // -- Save root
 
 static void ufbxwi_mark_save_context_failed(ufbxwi_save_context *sc)
 {
 	ufbxwi_mark_buffers_failed(&sc->buffers);
+
+	// TODO(wq): Make this better
+	sc->write_queue.buffer_begin = NULL;
+	sc->write_queue.buffer_pos = NULL;
+	sc->write_queue.buffer_end = NULL;
 }
 
 static void ufbxwi_save_fatal(void *user, ufbxwi_error *error)
@@ -6843,11 +9495,13 @@ static void ufbxwi_save_fatal(void *user, ufbxwi_error *error)
 	ufbxwi_mark_save_context_failed(sc);
 }
 
-static void ufbxwi_save_imp(ufbxwi_save_context *sc)
+static void ufbxwi_save_imp(ufbxwi_save_context *sc, ufbxw_write_stream *stream)
 {
 	ufbxw_assert(sc->opts._begin_zero == 0 && sc->opts._end_zero == 0);
 
 	if (sc->opts.version == 0) sc->opts.version = 7500;
+
+	sc->ascii = sc->opts.format == UFBXW_SAVE_FORMAT_ASCII;
 
 	sc->error.fatal_fn = &ufbxwi_save_fatal;
 	sc->error.fatal_user = sc;
@@ -6863,20 +9517,90 @@ static void ufbxwi_save_imp(ufbxwi_save_context *sc)
 	ufbxwi_refer_buffers(&sc->buffers, &sc->scene->buffers);
 	if (ufbxwi_is_fatal(&sc->error)) return;
 
-	size_t buffer_size = 0x10000;
-	sc->buffer = ufbxwi_alloc(&sc->ator, char, buffer_size);
-	ufbxwi_check(sc->buffer);
+	if (sc->opts.compression_level == 0) sc->opts.compression_level = 6;
+	if (sc->opts.deflate_window_size == 0) sc->opts.deflate_window_size = UFBXWI_DEFLATE_WINDOW_SIZE;
 
-	sc->buffer_pos = sc->buffer;
-	sc->buffer_end = sc->buffer + buffer_size;
-	sc->direct_write_size = buffer_size / 2;
+	size_t buffer_size = 0x10000;
+	if (sc->opts.buffer_size > 0) {
+		buffer_size = ufbxwi_max_sz(sc->opts.buffer_size, 512);
+	}
+
+	if (!sc->opts.ascii_formatter.format_int_fn) {
+		sc->opts.ascii_formatter.format_int_fn = &ufbxwi_default_ascii_format_int;
+	}
+	if (!sc->opts.ascii_formatter.format_long_fn) {
+		sc->opts.ascii_formatter.format_long_fn = &ufbxwi_default_ascii_format_long;
+}
+	if (!sc->opts.ascii_formatter.format_float_fn) {
+		sc->opts.ascii_formatter.format_float_fn = &ufbxwi_default_ascii_format_float;
+	}
+	if (!sc->opts.ascii_formatter.format_double_fn) {
+		sc->opts.ascii_formatter.format_double_fn = &ufbxwi_default_ascii_format_double;
+	}
+
+	// TODO: Determine these somehow
+	if (sc->opts.threaded_min_deflate_bytes == 0) {
+		sc->opts.threaded_min_deflate_bytes = 512;
+	}
+	if (sc->opts.threaded_min_ascii_floats == 0) {
+		sc->opts.threaded_min_ascii_floats = 128;
+	}
+	if (sc->opts.threaded_min_ascii_ints == 0) {
+		sc->opts.threaded_min_ascii_ints = 256;
+	}
+
+	// TODO(threads): Better checking
+	if (sc->opts.thread_sync.wait_fn) {
+		if (!ufbxwi_thread_pool_init(&sc->thread_pool, &sc->opts.thread_sync)) {
+			ufbxwi_failf(&sc->error, UFBXW_ERROR_THREAD_SYNC_INIT, "failed to init thread sync");
+			return;
+		}
+
+		sc->thread_error.thread_pool = &sc->thread_pool;
+
+		sc->thread_ator.error = &sc->thread_error;
+		sc->thread_ator.thread_pool = &sc->thread_pool;
+
+		// TODO: Options for these
+		sc->thread_ator.max_allocs = SIZE_MAX;
+		sc->thread_ator.max_size = SIZE_MAX / 4;
+
+		ufbxwi_task_queue_opts task_queue_opts = { 0 };
+
+		// TODO(tq): Make this configurable
+		task_queue_opts.max_tasks = 1024;
+		task_queue_opts.num_threads = 8;
+
+		task_queue_opts.create_thread_ctx_fn = &ufbxwi_create_save_thread_context;
+		task_queue_opts.free_thread_ctx_fn = &ufbxwi_free_save_thread_context;
+		task_queue_opts.thread_ctx_user = sc;
+
+		ufbxwi_task_queue_init(&sc->task_queue, &sc->thread_pool, &sc->thread_ator, &task_queue_opts, &sc->opts.thread_pool);
+
+		ufbxwi_init_save_thread_context(sc, &sc->main_thread_ctx);
+		ufbxwi_write_queue_init(&sc->write_queue, &sc->thread_ator, &sc->thread_error, &sc->task_queue, &sc->main_thread_ctx, *stream, buffer_size);
+
+	} else {
+		ufbxwi_init_save_thread_context(sc, &sc->main_thread_ctx);
+		ufbxwi_write_queue_init(&sc->write_queue, &sc->ator, &sc->error, NULL, &sc->main_thread_ctx, *stream, buffer_size);
+	}
+
 
 	ufbxwi_save_init(sc);
 	ufbxwi_save_root(sc);
-	ufbxwi_write_flush(sc);
+
+	ufbxwi_write_queue_finish(&sc->write_queue);
 }
 
+#endif
+
 // -- API
+
+#ifdef UFBXWI_FEATURE_API
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 ufbxw_abi_data_def const ufbxw_string ufbxw_empty_string = { ufbxwi_empty_char, 0 };
 ufbxw_abi_data_def const ufbxw_vec2 ufbxw_zero_vec2 = { 0.0f, 0.0f };
@@ -6947,6 +9671,38 @@ ufbxw_abi ufbxw_int_buffer ufbxw_external_int_stream(ufbxw_scene *scene, ufbxw_i
 	stream_fn.int_fn = fn;
 	ufbxw_buffer_id id = ufbxwi_create_stream_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_INT, stream_fn, user, count);
 	return ufbxwi_to_user_int_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_long_buffer ufbxw_create_long_buffer(ufbxw_scene *scene, size_t count)
+{
+	ufbxw_buffer_id id = ufbxwi_create_owned_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_LONG, count);
+	return ufbxwi_to_user_long_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_long_buffer ufbxw_copy_long_array(ufbxw_scene *scene, const int64_t *data, size_t count)
+{
+	ufbxw_buffer_id id = ufbxwi_create_copy_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_LONG, data, count);
+	return ufbxwi_to_user_long_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_long_buffer ufbxw_view_long_array(ufbxw_scene *scene, const int64_t *data, size_t count)
+{
+	ufbxw_buffer_id id = ufbxwi_create_external_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_LONG, data, count, UFBXWI_BUFFER_FLAG_TEMPORARY);
+	return ufbxwi_to_user_long_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_long_buffer ufbxw_external_long_array(ufbxw_scene *scene, const int64_t *data, size_t count)
+{
+	ufbxw_buffer_id id = ufbxwi_create_external_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_LONG, data, count, 0);
+	return ufbxwi_to_user_long_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_long_buffer ufbxw_external_long_stream(ufbxw_scene *scene, ufbxw_long_stream_fn *fn, void *user, size_t count)
+{
+	ufbxwi_stream_fn stream_fn;
+	stream_fn.long_fn = fn;
+	ufbxw_buffer_id id = ufbxwi_create_stream_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_LONG, stream_fn, user, count);
+	return ufbxwi_to_user_long_buffer(&scene->buffers, id);
 }
 
 ufbxw_abi ufbxw_real_buffer ufbxw_create_real_buffer(ufbxw_scene *scene, size_t count)
@@ -7045,6 +9801,12 @@ ufbxw_abi ufbxw_vec3_buffer ufbxw_external_vec3_stream(ufbxw_scene *scene, ufbxw
 	return ufbxwi_to_user_vec3_buffer(&scene->buffers, id);
 }
 
+ufbxw_abi ufbxw_vec4_buffer ufbxw_create_vec4_buffer(ufbxw_scene* scene, size_t count)
+{
+	ufbxw_buffer_id id = ufbxwi_create_owned_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_VEC4, count);
+	return ufbxwi_to_user_vec4_buffer(&scene->buffers, id);
+}
+
 ufbxw_abi ufbxw_vec4_buffer ufbxw_copy_vec4_array(ufbxw_scene *scene, const ufbxw_vec4 *data, size_t count)
 {
 	ufbxw_buffer_id id = ufbxwi_create_copy_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_VEC4, data, count);
@@ -7071,10 +9833,36 @@ ufbxw_abi ufbxw_vec4_buffer ufbxw_external_vec4_stream(ufbxw_scene *scene, ufbxw
 	return ufbxwi_to_user_vec4_buffer(&scene->buffers, id);
 }
 
-ufbxw_abi ufbxw_vec4_buffer ufbxw_create_vec4_buffer(ufbxw_scene* scene, size_t count)
+ufbxw_abi ufbxw_float_buffer ufbxw_create_float_buffer(ufbxw_scene* scene, size_t count)
 {
-	ufbxw_buffer_id id = ufbxwi_create_owned_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_VEC4, count);
-	return ufbxwi_to_user_vec4_buffer(&scene->buffers, id);
+	ufbxw_buffer_id id = ufbxwi_create_owned_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_FLOAT, count);
+	return ufbxwi_to_user_float_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_float_buffer ufbxw_copy_float_array(ufbxw_scene *scene, const float *data, size_t count)
+{
+	ufbxw_buffer_id id = ufbxwi_create_copy_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_FLOAT, data, count);
+	return ufbxwi_to_user_float_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_float_buffer ufbxw_view_float_array(ufbxw_scene *scene, const float *data, size_t count)
+{
+	ufbxw_buffer_id id = ufbxwi_create_external_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_FLOAT, data, count, UFBXWI_BUFFER_FLAG_TEMPORARY);
+	return ufbxwi_to_user_float_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_float_buffer ufbxw_external_float_array(ufbxw_scene *scene, const float *data, size_t count)
+{
+	ufbxw_buffer_id id = ufbxwi_create_external_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_FLOAT, data, count, 0);
+	return ufbxwi_to_user_float_buffer(&scene->buffers, id);
+}
+
+ufbxw_abi ufbxw_float_buffer ufbxw_external_float_stream(ufbxw_scene *scene, ufbxw_float_stream_fn *fn, void *user, size_t count)
+{
+	ufbxwi_stream_fn stream_fn;
+	stream_fn.float_fn = fn;
+	ufbxw_buffer_id id = ufbxwi_create_stream_buffer(&scene->buffers, UFBXWI_BUFFER_TYPE_FLOAT, stream_fn, user, count);
+	return ufbxwi_to_user_float_buffer(&scene->buffers, id);
 }
 
 // TODO: Lock/unlock version for Rust
@@ -7090,7 +9878,30 @@ ufbxw_abi ufbxw_int_list ufbxw_edit_int_buffer(ufbxw_scene *scene, ufbxw_int_buf
 	return result;
 }
 
-//@TODO: local addition
+ufbxw_abi ufbxw_long_list ufbxw_edit_long_buffer(ufbxw_scene *scene, ufbxw_long_buffer buffer)
+{
+	ufbxw_assert(ufbxwi_buffer_id_type(buffer.id) == UFBXWI_BUFFER_TYPE_LONG);
+	ufbxwi_buffer *buf = ufbxwi_get_buffer(&scene->buffers, buffer.id);
+	ufbxw_long_list result = { NULL, 0 };
+	if (buf && buf->state == UFBXWI_BUFFER_STATE_OWNED) {
+		result.data = buf->data.owned.data;
+		result.count = buf->count;
+	}
+	return result;
+}
+
+ufbxw_abi ufbxw_real_list ufbxw_edit_real_buffer(ufbxw_scene *scene, ufbxw_real_buffer buffer)
+{
+	ufbxw_assert(ufbxwi_buffer_id_type(buffer.id) == UFBXWI_BUFFER_TYPE_REAL);
+	ufbxwi_buffer *buf = ufbxwi_get_buffer(&scene->buffers, buffer.id);
+	ufbxw_real_list result = { NULL, 0 };
+	if (buf && buf->state == UFBXWI_BUFFER_STATE_OWNED) {
+		result.data = buf->data.owned.data;
+		result.count = buf->count;
+	}
+	return result;
+}
+
 ufbxw_abi ufbxw_vec2_list ufbxw_edit_vec2_buffer(ufbxw_scene *scene, ufbxw_vec2_buffer buffer)
 {
 	ufbxw_assert(ufbxwi_buffer_id_type(buffer.id) == UFBXWI_BUFFER_TYPE_VEC2);
@@ -7120,6 +9931,18 @@ ufbxw_abi ufbxw_vec4_list ufbxw_edit_vec4_buffer(ufbxw_scene* scene, ufbxw_vec4_
 	ufbxw_assert(ufbxwi_buffer_id_type(buffer.id) == UFBXWI_BUFFER_TYPE_VEC4);
 	ufbxwi_buffer* buf = ufbxwi_get_buffer(&scene->buffers, buffer.id);
 	ufbxw_vec4_list result = { NULL, 0 };
+	if (buf && buf->state == UFBXWI_BUFFER_STATE_OWNED) {
+		result.data = buf->data.owned.data;
+		result.count = buf->count;
+	}
+	return result;
+}
+
+ufbxw_abi ufbxw_float_list ufbxw_edit_float_buffer(ufbxw_scene* scene, ufbxw_float_buffer buffer)
+{
+	ufbxw_assert(ufbxwi_buffer_id_type(buffer.id) == UFBXWI_BUFFER_TYPE_FLOAT);
+	ufbxwi_buffer* buf = ufbxwi_get_buffer(&scene->buffers, buffer.id);
+	ufbxw_float_list result = { NULL, 0 };
 	if (buf && buf->state == UFBXWI_BUFFER_STATE_OWNED) {
 		result.data = buf->data.owned.data;
 		result.count = buf->count;
@@ -7545,6 +10368,66 @@ ufbxw_abi ufbxw_anim_prop ufbxw_node_animate_scaling(ufbxw_scene *scene, ufbxw_n
 	return ufbxwi_animate_prop(scene, node.id, UFBXWI_Lcl_Scaling, layer);
 }
 
+ufbxw_abi ufbxw_transform ufbxw_node_get_local_transform(ufbxw_scene *scene, ufbxw_node node)
+{
+	ufbxw_transform t = { { 0,0,0 }, { 0,0,0,1 }, { 1,1,1 }};
+	ufbxwi_node *nd = ufbxwi_get_node(scene, node);
+	ufbxwi_check_element(scene, node.id, nd, t);
+
+	// WorldTransform = ParentWorldTransform * T * Roff * Rp * Rpre * R * Rpost * Rp-1 * Soff * Sp * S * Sp-1
+	// NOTE: Rpost is inverted (!) after converting from PostRotation Euler angles
+
+	ufbxwi_sub_translate(&t, nd->scaling_pivot);
+	ufbxwi_mul_scale(&t, nd->lcl_scaling);
+	ufbxwi_add_translate(&t, nd->scaling_pivot);
+
+	ufbxwi_add_translate(&t, nd->scaling_offset);
+
+	ufbxwi_sub_translate(&t, nd->rotation_pivot);
+	ufbxwi_mul_inv_rotate(&t, nd->post_rotation, UFBXW_ROTATION_ORDER_XYZ);
+	ufbxwi_mul_rotate(&t, nd->lcl_rotation, (ufbxw_rotation_order)nd->rotation_order);
+	ufbxwi_mul_rotate(&t, nd->pre_rotation, UFBXW_ROTATION_ORDER_XYZ);
+	ufbxwi_add_translate(&t, nd->rotation_pivot);
+
+	ufbxwi_add_translate(&t, nd->rotation_offset);
+
+	ufbxwi_add_translate(&t, nd->lcl_translation);
+
+	return t;
+}
+
+ufbxw_abi ufbxw_matrix ufbxw_node_get_global_transform(ufbxw_scene *scene, ufbxw_node node)
+{
+	size_t max_depth = scene->num_elements + 1;
+
+	ufbxw_transform local_transform = ufbxw_node_get_local_transform(scene, node);
+	ufbxw_matrix result = ufbxw_transform_to_matrix(&local_transform);
+
+	// TODO: Handle inheritance modes
+	size_t depth = 0;
+	for (; depth < max_depth; depth++) {
+		ufbxw_node parent = ufbxw_node_get_parent(scene, node);
+		if (parent.id == 0) break;
+
+		ufbxw_transform parent_transform = ufbxw_node_get_local_transform(scene, parent);
+		ufbxw_matrix parent_matrix = ufbxw_transform_to_matrix(&parent_transform);
+		result = ufbxwi_matrix_mul_affine(&parent_matrix, &result);
+
+		node = parent;
+	}
+	if (depth == max_depth) {
+		ufbxwi_fail(&scene->error, UFBXW_ERROR_CYCLICAL_PARENT, "cyclical parent hierarchy");
+		return ufbxw_identity_matrix;
+	}
+
+	return result;
+}
+
+ufbxw_abi void ufbxw_node_set_attribute(ufbxw_scene *scene, ufbxw_node node, ufbxw_id attrib)
+{
+	ufbxwi_connect(scene, UFBXW_CONNECTION_NODE_ATTRIBUTE, attrib, node.id, UFBXWI_CONNECT_FLAG_DISCONNECT_DST);
+}
+
 ufbxw_abi void ufbxw_node_set_parent(ufbxw_scene *scene, ufbxw_node node, ufbxw_node parent)
 {
 	if (parent.id == ufbxw_null_id) {
@@ -7624,6 +10507,38 @@ ufbxw_abi void ufbxw_mesh_set_normals(ufbxw_scene *scene, ufbxw_mesh mesh, ufbxw
 	desc.values = normals.id;
 	desc.mapping = mapping;
 	ufbxw_mesh_set_attribute(scene, mesh, UFBXW_MESH_ATTRIBUTE_NORMAL, 0, &desc);
+}
+
+ufbxw_abi ufbxw_light ufbxw_create_light(ufbxw_scene *scene, ufbxw_node node)
+{
+	ufbxw_light light = { ufbxw_create_element(scene, UFBXW_ELEMENT_LIGHT) };
+	if (node.id) {
+		ufbxwi_connect(scene, UFBXW_CONNECTION_NODE_ATTRIBUTE, light.id, node.id, 0);
+	}
+	return light;
+}
+
+ufbxw_abi void ufbxw_light_set_color(ufbxw_scene *scene, ufbxw_light light, ufbxw_vec3 color)
+{
+	ufbxwi_light *ld = ufbxwi_get_light(scene, light);
+	ufbxwi_check_element(scene, light.id, ld);
+	ld->color = color;
+}
+
+ufbxw_abi void ufbxw_light_set_intensity(ufbxw_scene *scene, ufbxw_light light, ufbxw_real intensity)
+{
+	ufbxwi_light *ld = ufbxwi_get_light(scene, light);
+	ufbxwi_check_element(scene, light.id, ld);
+	ld->intensity = intensity;
+}
+
+ufbxw_abi ufbxw_camera ufbxw_create_camera(ufbxw_scene *scene, ufbxw_node node)
+{
+	ufbxw_camera camera = { ufbxw_create_element(scene, UFBXW_ELEMENT_CAMERA) };
+	if (node.id) {
+		ufbxwi_connect(scene, UFBXW_CONNECTION_NODE_ATTRIBUTE, camera.id, node.id, 0);
+	}
+	return camera;
 }
 
 ufbxw_abi void ufbxw_mesh_set_uvs(ufbxw_scene *scene, ufbxw_mesh mesh, int32_t set, ufbxw_vec2_buffer uvs, ufbxw_attribute_mapping mapping)
@@ -7780,6 +10695,15 @@ ufbxw_abi ufbxw_skinning_type ufbxw_skin_deformer_get_skinning_type(ufbxw_scene 
 	return sd->skinning_type;
 }
 
+ufbxw_abi void ufbxw_skin_deformer_set_mesh_bind_transform(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_matrix matrix)
+{
+	ufbxwi_skin_deformer *sd = ufbxwi_get_skin_deformer(scene, skin);
+	ufbxwi_check_element(scene, skin.id, sd);
+
+	sd->has_mesh_bind_transform = true;
+	sd->mesh_bind_transform = matrix;
+}
+
 ufbxw_abi void ufbxw_skin_deformer_set_bind_pose(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_bind_pose pose)
 {
 	ufbxwi_skin_deformer *sd = ufbxwi_get_skin_deformer(scene, skin);
@@ -7834,6 +10758,108 @@ ufbxw_abi void ufbxw_skin_cluster_set_link_transform(ufbxw_scene *scene, ufbxw_s
 	ufbxwi_skin_cluster *sc = ufbxwi_get_skin_cluster(scene, cluster);
 	ufbxwi_check_element(scene, cluster.id, sc);
 	sc->transform_link = matrix;
+}
+
+ufbxw_abi ufbxw_blend_deformer ufbxw_create_blend_deformer(ufbxw_scene *scene, ufbxw_mesh mesh)
+{
+	ufbxw_blend_deformer deformer = { ufbxw_create_element(scene, UFBXW_ELEMENT_BLEND_DEFORMER) };
+	if (mesh.id) {
+		ufbxwi_connect(scene, UFBXW_CONNECTION_MESH_DEFORMER, deformer.id, mesh.id, 0);
+	}
+	return deformer;
+}
+
+ufbxw_abi void ufbxw_blend_deformer_add_mesh(ufbxw_scene *scene, ufbxw_blend_deformer deformer, ufbxw_mesh mesh)
+{
+	ufbxwi_connect(scene, UFBXW_CONNECTION_MESH_DEFORMER, deformer.id, mesh.id, 0);
+}
+
+ufbxw_abi ufbxw_blend_channel ufbxw_create_blend_channel(ufbxw_scene *scene, ufbxw_blend_deformer deformer)
+{
+	ufbxw_blend_channel channel = { ufbxw_create_element(scene, UFBXW_ELEMENT_BLEND_CHANNEL) };
+	if (deformer.id) {
+		ufbxwi_connect(scene, UFBXW_CONNECTION_BLEND_CHANNEL, channel.id, deformer.id, 0);
+	}
+	return channel;
+}
+
+ufbxw_abi void ufbxw_blend_channel_set_deformer(ufbxw_scene *scene, ufbxw_blend_channel channel, ufbxw_blend_deformer deformer)
+{
+	// TODO: Allow these to be null to disconnect?
+	ufbxwi_connect(scene, UFBXW_CONNECTION_BLEND_CHANNEL, channel.id, deformer.id, UFBXWI_CONNECT_FLAG_DISCONNECT_SRC);
+}
+
+ufbxw_abi void ufbxw_blend_channel_set_shape(ufbxw_scene *scene, ufbxw_blend_channel channel, ufbxw_blend_shape shape)
+{
+	// TODO: Test and hack RootGroup to prepare scene?
+	ufbxwi_disconnect_all_src(scene, UFBXW_CONNECTION_BLEND_SHAPE, channel.id);
+	ufbxw_blend_channel_add_shape(scene, channel, shape, 100.0);
+}
+
+ufbxw_abi void ufbxw_blend_channel_add_shape(ufbxw_scene *scene, ufbxw_blend_channel channel, ufbxw_blend_shape shape, ufbxw_real target_weight)
+{
+	// Manually add connections
+	ufbxwi_blend_channel *bc = ufbxwi_get_blend_channel(scene, channel);
+	ufbxwi_blend_shape *bs = ufbxwi_get_blend_shape(scene, shape);
+	ufbxwi_check_element(scene, channel.id, bc);
+	ufbxwi_check_element(scene, shape.id, bs);
+
+	ufbxwi_check(ufbxwi_list_push_zero(&scene->ator, &bc->blend_shapes, ufbxwi_blend_shape_conn));
+	ufbxwi_check(ufbxwi_list_push_copy(&scene->ator, &bs->blend_channels, ufbxw_id, &channel.id));
+
+	ufbxwi_blend_shape_conn *shapes = bc->blend_shapes.data;
+	size_t prev_count = bc->blend_shapes.count - 1;
+
+	// Insert to the right position
+	size_t pos = 0;
+	while (pos < prev_count && shapes[pos].target_weight <= target_weight) {
+		pos++;
+	}
+
+	memmove(shapes + pos, shapes + pos + 1, (prev_count - pos) * sizeof(ufbxwi_blend_shape_conn));
+	shapes[pos].shape = shape;
+	shapes[pos].target_weight = target_weight;
+}
+
+ufbxw_abi void ufbxw_blend_channel_set_weight(ufbxw_scene *scene, ufbxw_blend_channel channel, ufbxw_real weight)
+{
+	ufbxwi_blend_channel *bc = ufbxwi_get_blend_channel(scene, channel);
+	ufbxwi_check_element(scene, channel.id, bc);
+	bc->deform_percent = weight;
+}
+
+ufbxw_abi ufbxw_real ufbxw_blend_channel_get_weight(ufbxw_scene *scene, ufbxw_blend_channel channel)
+{
+	ufbxwi_blend_channel *bc = ufbxwi_get_blend_channel(scene, channel);
+	ufbxwi_check_element(scene, channel.id, bc, 0.0f);
+	return bc->deform_percent;
+}
+
+ufbxw_abi ufbxw_blend_shape ufbxw_create_blend_shape(ufbxw_scene *scene)
+{
+	ufbxw_blend_shape shape = { ufbxw_create_element(scene, UFBXW_ELEMENT_BLEND_SHAPE) };
+	return shape;
+}
+
+ufbxw_abi void ufbxw_blend_shape_set_offsets(ufbxw_scene *scene, ufbxw_blend_shape shape, ufbxw_int_buffer indices, ufbxw_vec3_buffer offsets)
+{
+	ufbxwi_blend_shape *bs = ufbxwi_get_blend_shape(scene, shape);
+	ufbxwi_check_element(scene, shape.id, bs);
+
+	size_t index_count = ufbxwi_get_buffer_size(&scene->buffers, indices.id);
+	size_t offset_count = ufbxwi_get_buffer_size(&scene->buffers, offsets.id);
+	ufbxw_assert(index_count == offset_count);
+
+	ufbxwi_set_buffer_from_user(&scene->buffers, &bs->indices.id, indices.id);
+	ufbxwi_set_buffer_from_user(&scene->buffers, &bs->vertices.id, offsets.id);
+}
+
+ufbxw_abi void ufbxw_blend_shape_set_normals(ufbxw_scene *scene, ufbxw_blend_shape shape, ufbxw_vec3_buffer normals)
+{
+	ufbxwi_blend_shape *bs = ufbxwi_get_blend_shape(scene, shape);
+	ufbxwi_check_element(scene, shape.id, bs);
+
+	ufbxwi_set_buffer_from_user(&scene->buffers, &bs->normals.id, normals.id);
 }
 
 ufbxw_abi ufbxw_bind_pose ufbxw_create_bind_pose(ufbxw_scene *scene)
@@ -8125,6 +11151,49 @@ ufbxw_abi void ufbxw_anim_curve_finish_keyframes(ufbxw_scene *scene, ufbxw_anim_
 	ufbxwi_sort_anim_kefyrames(scene, c);
 }
 
+ufbxw_abi void ufbxw_anim_curve_set_data(ufbxw_scene *scene, ufbxw_anim_curve curve, const ufbxw_anim_curve_data_desc *data)
+{
+	ufbxwi_anim_curve *c = ufbxwi_get_anim_curve(scene, curve);
+	if (!c) return;
+
+	ufbxwi_list_free(&scene->ator, &c->key_times);
+	ufbxwi_list_free(&scene->ator, &c->key_values);
+	ufbxwi_list_free(&scene->ator, &c->key_attr_indices);
+	ufbxwi_list_free(&scene->ator, &c->key_attr_data);
+	c->keys_out_of_order = false;
+	c->data_in_buffers = true;
+
+	size_t num_times = ufbxwi_get_buffer_size(&scene->buffers, data->key_times.id);
+	size_t num_values = ufbxwi_get_buffer_size(&scene->buffers, data->key_times.id);
+
+	if (data->key_times.id && data->key_values.id) {
+		ufbxw_assert(num_times == num_values);
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_key_times.id, data->key_times.id);
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_key_values.id, data->key_values.id);
+	} else {
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_key_times.id, 0);
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_key_values.id, 0);
+	}
+
+	if (data->fbx_attr_refcounts.id && data->fbx_attr_flags.id && data->fbx_attr_data.id) {
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_attr_refcounts.id, data->fbx_attr_refcounts.id);
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_attr_flags.id, data->fbx_attr_data.id);
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_attr_data.id, data->fbx_attr_data.id);
+	} else {
+		int32_t refcount = (int32_t)num_times;
+		int32_t flags = (int32_t)ufbxwi_get_key_flags(data->key_flags, data->key_flags);
+		ufbxwi_key_attr attr;
+		attr.slope_right = 0.0f;
+		attr.slope_next_left = 0.0f;
+		attr.packed_weight = ufbxwi_pack_weight((float)(1.0 / 3.0)) | ufbxwi_pack_weight((float)(1.0 / 3.0)) << 16;
+		attr.packed_velocity = 0;
+
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_attr_refcounts.id, ufbxw_copy_int_array(scene, &refcount, 1).id);
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_attr_flags.id, ufbxw_copy_int_array(scene, &flags, 1).id);
+		ufbxwi_set_buffer_from_user(&scene->buffers, &c->buffer_attr_data.id, ufbxw_copy_float_array(scene, (float*)&attr, 4).id);
+	}
+}
+
 ufbxw_abi ufbxw_id ufbxw_get_scene_info_id(ufbxw_scene *scene)
 {
 	ufbxwi_for_list(ufbxwi_element_slot, slot, scene->elements) {
@@ -8175,40 +11244,25 @@ ufbxw_abi void ufbxw_validate_scene(const ufbxw_scene *scene)
 	// TODO: Check and report errors somehow
 	// - Missing materials
 	// - Cyclical node hierarchies
+	// - Unnamed blend channels
+	// - Unnamed blend shapes
 }
 
 // -- Streams
 
-static bool ufbxwi_stdio_write(void *user, uint64_t offset, const void *data, size_t size)
+ufbxw_abi bool ufbxw_open_file_write(ufbxw_write_stream *stream, const char *path, size_t path_len, ufbxw_error *error)
 {
-	// TODO: Do not seek all the time, support >4GB files
-	FILE *f = (FILE*)user;
-	if (fseek(f, (int)offset, SEEK_SET)) return false;
-	if (fwrite(data, 1, size, f) != size) return false;
-	return true;
-}
+	ufbxwi_error err = { 0 };
+	if (!ufbxwi_open_file_write(stream, path, path_len, &err)) {
+		if (error) {
+			*error = err.error;
+		}
+		return false;
+	}
 
-static void ufbxwi_stdio_close(void *user)
-{
-	FILE *f = (FILE*)user;
-	fclose(f);
-}
-
-ufbxw_abi bool ufbxw_open_file_write(ufbxw_write_stream *stream, const char *path, size_t path_len)
-{
-	if (path_len >= 1023) return false;
-
-	// TODO: Do this properly
-	char copy[1024];
-	memcpy(copy, path, path_len);
-	copy[path_len] = '\0';
-
-	FILE *f = fopen(copy, "wb");
-	if (!f) return false;
-
-	stream->write_fn = ufbxwi_stdio_write;
-	stream->close_fn = ufbxwi_stdio_close;
-	stream->user = f;
+	if (error) {
+		error->type = UFBXW_ERROR_NONE;
+	}
 
 	return true;
 }
@@ -8223,7 +11277,7 @@ ufbxw_abi bool ufbxw_save_file(ufbxw_scene *scene, const char *path, const ufbxw
 ufbxw_abi bool ufbxw_save_file_len(ufbxw_scene *scene, const char *path, size_t path_len, const ufbxw_save_opts *opts, ufbxw_error *error)
 {
 	ufbxw_write_stream stream;
-	if (!ufbxw_open_file_write(&stream, path, path_len)) {
+	if (!ufbxw_open_file_write(&stream, path, path_len, error)) {
 		return false;
 	}
 
@@ -8234,15 +11288,17 @@ ufbxw_abi bool ufbxw_save_stream(ufbxw_scene *scene, ufbxw_write_stream *stream,
 {
 	ufbxwi_save_context sc = { 0 };
 	sc.scene = scene;
-	sc.stream = *stream;
 	if (opts) {
 		sc.opts = *opts;
 	}
 
-	ufbxwi_save_imp(&sc);
-	if (sc.stream.close_fn) {
-		sc.stream.close_fn(sc.stream.user);
-	}
+	ufbxwi_save_imp(&sc, stream);
+	ufbxwi_write_queue_free(&sc.write_queue);
+
+	ufbxwi_task_queue_free(&sc.task_queue, &sc.main_thread_ctx);
+	ufbxwi_destroy_save_thread_context(&sc, &sc.main_thread_ctx);
+
+	ufbxwi_thread_pool_free(&sc.thread_pool);
 
 	ufbxwi_free_allocator(&sc.ator);
 
@@ -8260,9 +11316,234 @@ ufbxw_abi bool ufbxw_save_stream(ufbxw_scene *scene, ufbxw_write_stream *stream,
 	return true;
 }
 
+ufbxw_unsafe ufbxw_abi ufbxw_task_run_result ufbxw_thread_pool_try_run_tasks(ufbxw_thread_pool_context ctx, uint32_t thread_id_hint, size_t max_count)
+{
+	ufbxwi_task_queue *tq = (ufbxwi_task_queue*)ctx;
+	return ufbxwi_task_queue_run_task(tq, UFBXWI_RUN_TASK_TRY, thread_id_hint, max_count);
+}
+
+ufbxw_unsafe ufbxw_abi ufbxw_task_run_result ufbxw_thread_pool_blocking_run_tasks(ufbxw_thread_pool_context ctx, uint32_t thread_id_hint, size_t max_count)
+{
+	ufbxwi_task_queue *tq = (ufbxwi_task_queue*)ctx;
+	return ufbxwi_task_queue_run_task(tq, UFBXWI_RUN_TASK_BLOCKING, thread_id_hint, max_count);
+}
+
+ufbxw_unsafe ufbxw_abi void ufbxw_thread_pool_set_user_ptr(ufbxw_thread_pool_context ctx, void *user_ptr)
+{
+	ufbxwi_task_queue *tq = (ufbxwi_task_queue*)ctx;
+	tq->user_ptr = user_ptr;
+}
+
+ufbxw_unsafe ufbxw_abi void *ufbxw_thread_pool_get_user_ptr(ufbxw_thread_pool_context ctx)
+{
+	ufbxwi_task_queue *tq = (ufbxwi_task_queue*)ctx;
+	return tq->user_ptr;
+}
+
+ufbxw_abi ufbxwi_noinline ufbxw_matrix ufbxw_transform_to_matrix(const ufbxw_transform *t)
+{
+	ufbxw_assert(t);
+	if (!t) return ufbxw_identity_matrix;
+
+	ufbxw_quat q = t->rotation;
+	ufbxw_real sx = 2.0f * t->scale.x, sy = 2.0f * t->scale.y, sz = 2.0f * t->scale.z;
+	ufbxw_real xx = q.x*q.x, xy = q.x*q.y, xz = q.x*q.z, xw = q.x*q.w;
+	ufbxw_real yy = q.y*q.y, yz = q.y*q.z, yw = q.y*q.w;
+	ufbxw_real zz = q.z*q.z, zw = q.z*q.w;
+	ufbxw_matrix m;
+	m.m00 = sx * (- yy - zz + 0.5f);
+	m.m10 = sx * (+ xy + zw);
+	m.m20 = sx * (- yw + xz);
+	m.m01 = sy * (- zw + xy);
+	m.m11 = sy * (- xx - zz + 0.5f);
+	m.m21 = sy * (+ xw + yz);
+	m.m02 = sz * (+ xz + yw);
+	m.m12 = sz * (- xw + yz);
+	m.m22 = sz * (- xx - yy + 0.5f);
+	m.m03 = t->translation.x;
+	m.m13 = t->translation.y;
+	m.m23 = t->translation.z;
+	return m;
+}
+
+ufbxw_abi ufbxw_vec3 ufbxw_quat_rotate_vec3(ufbxw_quat q, ufbxw_vec3 v)
+{
+	ufbxw_real xy = q.x*v.y - q.y*v.x;
+	ufbxw_real xz = q.x*v.z - q.z*v.x;
+	ufbxw_real yz = q.y*v.z - q.z*v.y;
+	ufbxw_vec3 r;
+	r.x = 2.0f * (+ q.w*yz + q.y*xy + q.z*xz) + v.x;
+	r.y = 2.0f * (- q.x*xy - q.w*xz + q.z*yz) + v.y;
+	r.z = 2.0f * (- q.x*xz - q.y*yz + q.w*xy) + v.z;
+	return r;
+}
+
+ufbxw_abi ufbxwi_noinline ufbxw_quat ufbxw_euler_to_quat(ufbxw_vec3 v, ufbxw_rotation_order order)
+{
+	double vx = v.x * (UFBXWI_DEG_TO_RAD_DOUBLE * 0.5);
+	double vy = v.y * (UFBXWI_DEG_TO_RAD_DOUBLE * 0.5);
+	double vz = v.z * (UFBXWI_DEG_TO_RAD_DOUBLE * 0.5);
+	double cx = ufbxw_cos(vx), sx = ufbxw_sin(vx);
+	double cy = ufbxw_cos(vy), sy = ufbxw_sin(vy);
+	double cz = ufbxw_cos(vz), sz = ufbxw_sin(vz);
+	ufbxw_quat q;
+
+	// Generated by `misc/gen_rotation_order.py`
+	switch (order) {
+	case UFBXW_ROTATION_ORDER_XYZ:
+		q.x = (ufbxw_real)(-cx*sy*sz + cy*cz*sx);
+		q.y = (ufbxw_real)(cx*cz*sy + cy*sx*sz);
+		q.z = (ufbxw_real)(cx*cy*sz - cz*sx*sy);
+		q.w = (ufbxw_real)(cx*cy*cz + sx*sy*sz);
+		break;
+	case UFBXW_ROTATION_ORDER_XZY:
+		q.x = (ufbxw_real)(cx*sy*sz + cy*cz*sx);
+		q.y = (ufbxw_real)(cx*cz*sy + cy*sx*sz);
+		q.z = (ufbxw_real)(cx*cy*sz - cz*sx*sy);
+		q.w = (ufbxw_real)(cx*cy*cz - sx*sy*sz);
+		break;
+	case UFBXW_ROTATION_ORDER_YZX:
+		q.x = (ufbxw_real)(-cx*sy*sz + cy*cz*sx);
+		q.y = (ufbxw_real)(cx*cz*sy - cy*sx*sz);
+		q.z = (ufbxw_real)(cx*cy*sz + cz*sx*sy);
+		q.w = (ufbxw_real)(cx*cy*cz + sx*sy*sz);
+		break;
+	case UFBXW_ROTATION_ORDER_YXZ:
+		q.x = (ufbxw_real)(-cx*sy*sz + cy*cz*sx);
+		q.y = (ufbxw_real)(cx*cz*sy + cy*sx*sz);
+		q.z = (ufbxw_real)(cx*cy*sz + cz*sx*sy);
+		q.w = (ufbxw_real)(cx*cy*cz - sx*sy*sz);
+		break;
+	case UFBXW_ROTATION_ORDER_ZXY:
+		q.x = (ufbxw_real)(cx*sy*sz + cy*cz*sx);
+		q.y = (ufbxw_real)(cx*cz*sy - cy*sx*sz);
+		q.z = (ufbxw_real)(cx*cy*sz - cz*sx*sy);
+		q.w = (ufbxw_real)(cx*cy*cz + sx*sy*sz);
+		break;
+	case UFBXW_ROTATION_ORDER_ZYX:
+		q.x = (ufbxw_real)(cx*sy*sz + cy*cz*sx);
+		q.y = (ufbxw_real)(cx*cz*sy - cy*sx*sz);
+		q.z = (ufbxw_real)(cx*cy*sz + cz*sx*sy);
+		q.w = (ufbxw_real)(cx*cy*cz - sx*sy*sz);
+		break;
+	default:
+		q.x = q.y = q.z = 0.0f; q.w = 1.0f;
+		break;
+	}
+
+	return q;
+}
+
+ufbxw_abi ufbxwi_noinline ufbxw_vec3 ufbxw_quat_to_euler(ufbxw_quat q, ufbxw_rotation_order order)
+{
+	// TODO: Derive these rigorously
+	#if defined(UFBXW_REAL_IS_FLOAT)
+		const double eps = 0.9999999;
+	#else
+		const double eps = 0.999999999;
+	#endif
+
+	double vx, vy, vz;
+	double t;
+
+	double qx = q.x, qy = q.y, qz = q.z, qw = q.w;
+
+	// Generated by `misc/gen_quat_to_euler.py`
+	switch (order) {
+	case UFBXW_ROTATION_ORDER_XYZ:
+		t = 2.0f*(qw*qy - qx*qz);
+		if (ufbxw_fabs(t) < eps) {
+			vy = ufbxw_asin(t);
+			vz = ufbxw_atan2(2.0f*(qw*qz + qx*qy), 2.0f*(qw*qw + qx*qx) - 1.0f);
+			vx = -ufbxw_atan2(-2.0f*(qw*qx + qy*qz), 2.0f*(qw*qw + qz*qz) - 1.0f);
+		} else {
+			vy = ufbxw_copysign(UFBXWI_DPI*0.5, t);
+			vz = ufbxw_atan2(-2.0f*t*(qw*qx - qy*qz), t*(2.0f*qw*qy + 2.0f*qx*qz));
+			vx = 0.0f;
+		}
+		break;
+	case UFBXW_ROTATION_ORDER_XZY:
+		t = 2.0f*(qw*qz + qx*qy);
+		if (ufbxw_fabs(t) < eps) {
+			vz = ufbxw_asin(t);
+			vy = ufbxw_atan2(2.0f*(qw*qy - qx*qz), 2.0f*(qw*qw + qx*qx) - 1.0f);
+			vx = -ufbxw_atan2(-2.0f*(qw*qx - qy*qz), 2.0f*(qw*qw + qy*qy) - 1.0f);
+		} else {
+			vz = ufbxw_copysign(UFBXWI_DPI*0.5, t);
+			vy = ufbxw_atan2(2.0f*t*(qw*qx + qy*qz), -t*(2.0f*qx*qy - 2.0f*qw*qz));
+			vx = 0.0f;
+		}
+		break;
+	case UFBXW_ROTATION_ORDER_YZX:
+		t = 2.0f*(qw*qz - qx*qy);
+		if (ufbxw_fabs(t) < eps) {
+			vz = ufbxw_asin(t);
+			vx = ufbxw_atan2(2.0f*(qw*qx + qy*qz), 2.0f*(qw*qw + qy*qy) - 1.0f);
+			vy = -ufbxw_atan2(-2.0f*(qw*qy + qx*qz), 2.0f*(qw*qw + qx*qx) - 1.0f);
+		} else {
+			vz = ufbxw_copysign(UFBXWI_DPI*0.5, t);
+			vx = ufbxw_atan2(-2.0f*t*(qw*qy - qx*qz), t*(2.0f*qw*qz + 2.0f*qx*qy));
+			vy = 0.0f;
+		}
+		break;
+	case UFBXW_ROTATION_ORDER_YXZ:
+		t = 2.0f*(qw*qx + qy*qz);
+		if (ufbxw_fabs(t) < eps) {
+			vx = ufbxw_asin(t);
+			vz = ufbxw_atan2(2.0f*(qw*qz - qx*qy), 2.0f*(qw*qw + qy*qy) - 1.0f);
+			vy = -ufbxw_atan2(-2.0f*(qw*qy - qx*qz), 2.0f*(qw*qw + qz*qz) - 1.0f);
+		} else {
+			vx = ufbxw_copysign(UFBXWI_DPI*0.5, t);
+			vz = ufbxw_atan2(2.0f*t*(qw*qy + qx*qz), -t*(2.0f*qy*qz - 2.0f*qw*qx));
+			vy = 0.0f;
+		}
+		break;
+	case UFBXW_ROTATION_ORDER_ZXY:
+		t = 2.0f*(qw*qx - qy*qz);
+		if (ufbxw_fabs(t) < eps) {
+			vx = ufbxw_asin(t);
+			vy = ufbxw_atan2(2.0f*(qw*qy + qx*qz), 2.0f*(qw*qw + qz*qz) - 1.0f);
+			vz = -ufbxw_atan2(-2.0f*(qw*qz + qx*qy), 2.0f*(qw*qw + qy*qy) - 1.0f);
+		} else {
+			vx = ufbxw_copysign(UFBXWI_DPI*0.5, t);
+			vy = ufbxw_atan2(-2.0f*t*(qw*qz - qx*qy), t*(2.0f*qw*qx + 2.0f*qy*qz));
+			vz = 0.0f;
+		}
+		break;
+	case UFBXW_ROTATION_ORDER_ZYX:
+		t = 2.0f*(qw*qy + qx*qz);
+		if (ufbxw_fabs(t) < eps) {
+			vy = ufbxw_asin(t);
+			vx = ufbxw_atan2(2.0f*(qw*qx - qy*qz), 2.0f*(qw*qw + qz*qz) - 1.0f);
+			vz = -ufbxw_atan2(-2.0f*(qw*qz - qx*qy), 2.0f*(qw*qw + qx*qx) - 1.0f);
+		} else {
+			vy = ufbxw_copysign(UFBXWI_DPI*0.5, t);
+			vx = ufbxw_atan2(2.0f*t*(qw*qz + qx*qy), -t*(2.0f*qx*qz - 2.0f*qw*qy));
+			vz = 0.0f;
+		}
+		break;
+	default:
+		vx = vy = vz = 0.0;
+		break;
+	}
+
+	vx *= UFBXWI_RAD_TO_DEG_DOUBLE;
+	vy *= UFBXWI_RAD_TO_DEG_DOUBLE;
+	vz *= UFBXWI_RAD_TO_DEG_DOUBLE;
+
+	ufbxw_vec3 v = { (ufbxw_real)vx, (ufbxw_real)vy, (ufbxw_real)vz };
+	return v;
+}
+
 ufbxw_abi ufbxw_string ufbxw_str(const char *str)
 {
 	return ufbxwi_c_str(str);
 }
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
 
 #endif

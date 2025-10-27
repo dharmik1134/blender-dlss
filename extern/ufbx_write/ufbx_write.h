@@ -47,7 +47,7 @@
 
 #if defined(__cplusplus)
 	#define UFBXW_LIST_TYPE(p_name, p_type) struct p_name { p_type *data; size_t count; \
-		p_type &operator[](size_t index) const { ufbx_assert(index < count); return data[index]; } \
+		p_type &operator[](size_t index) const { ufbxw_assert(index < count); return data[index]; } \
 		p_type *begin() const { return data; } \
 		p_type *end() const { return data + count; } \
 	}
@@ -55,7 +55,27 @@
 	#define UFBXW_LIST_TYPE(p_name, p_type) typedef struct p_name { p_type *data; size_t count; } p_name
 #endif
 
+#define ufbxw_unsafe
+
 #define UFBXW_ERROR_DESCRIPTION_LENGTH 256
+
+// -- Version
+
+// Packing/unpacking for `UFBX_HEADER_VERSION` and `ufbx_source_version`.
+#define ufbxw_pack_version(major, minor, patch) ((major)*1000000u + (minor)*1000u + (patch))
+#define ufbxw_version_major(version) ((uint32_t)(version)/1000000u%1000u)
+#define ufbxw_version_minor(version) ((uint32_t)(version)/1000u%1000u)
+#define ufbxw_version_patch(version) ((uint32_t)(version)%1000u)
+
+// Version of the ufbx_write header.
+// `UFBXW_VERSION` is simply an alias of `UFBXW_HEADER_VERSION`.
+// `ufbxw_source_version` contains the version of the corresponding source file.
+// HINT: The version can be compared numerically to the result of `ufbxw_pack_version()`,
+// for example `#if UFBXW_VERSION >= ufbxw_pack_version(0, 12, 0)`.
+#define UFBXW_HEADER_VERSION ufbxw_pack_version(0, 1, 0)
+#define UFBXW_VERSION UFBXW_HEADER_VERSION
+
+// -- Configuration
 
 // UTF-8
 typedef struct ufbxw_string {
@@ -65,7 +85,7 @@ typedef struct ufbxw_string {
 
 typedef struct ufbxw_blob {
 	const void *data;
-	size_t length;
+	size_t size;
 } ufbxw_blob;
 
 typedef double ufbxw_real;
@@ -91,8 +111,22 @@ typedef struct ufbxw_quat {
 } ufbxw_quat;
 
 typedef struct ufbxw_matrix {
-	ufbxw_real m[16];
+	union {
+		ufbxw_real m[16];
+		struct {
+			ufbxw_real m00, m10, m20, m30;
+			ufbxw_real m01, m11, m21, m31;
+			ufbxw_real m02, m12, m22, m32;
+			ufbxw_real m03, m13, m23, m33;
+		};
+	};
 } ufbxw_matrix;
+
+typedef struct ufbxw_transform {
+	ufbxw_vec3 translation;
+	ufbxw_quat rotation;
+	ufbxw_vec3 scale;
+} ufbxw_transform;
 
 ufbxw_abi_data const ufbxw_string ufbxw_empty_string;
 ufbxw_abi_data const ufbxw_vec2 ufbxw_zero_vec2;
@@ -120,7 +154,11 @@ typedef enum ufbxw_element_type {
 	UFBXW_ELEMENT_MESH,
 	UFBXW_ELEMENT_SKIN_DEFORMER,
 	UFBXW_ELEMENT_SKIN_CLUSTER,
+	UFBXW_ELEMENT_BLEND_DEFORMER,
+	UFBXW_ELEMENT_BLEND_CHANNEL,
+	UFBXW_ELEMENT_BLEND_SHAPE,
 	UFBXW_ELEMENT_LIGHT,
+	UFBXW_ELEMENT_CAMERA,
 	UFBXW_ELEMENT_SKELETON,
 	UFBXW_ELEMENT_BIND_POSE,
 
@@ -146,6 +184,11 @@ typedef struct ufbxw_node { ufbxw_id id; } ufbxw_node;
 typedef struct ufbxw_mesh { ufbxw_id id; } ufbxw_mesh;
 typedef struct ufbxw_skin_deformer { ufbxw_id id; } ufbxw_skin_deformer;
 typedef struct ufbxw_skin_cluster { ufbxw_id id; } ufbxw_skin_cluster;
+typedef struct ufbxw_blend_deformer { ufbxw_id id; } ufbxw_blend_deformer;
+typedef struct ufbxw_blend_channel { ufbxw_id id; } ufbxw_blend_channel;
+typedef struct ufbxw_blend_shape { ufbxw_id id; } ufbxw_blend_shape;
+typedef struct ufbxw_light { ufbxw_id id; } ufbxw_light;
+typedef struct ufbxw_camera { ufbxw_id id; } ufbxw_camera;
 typedef struct ufbxw_bind_pose { ufbxw_id id; } ufbxw_bind_pose;
 typedef struct ufbxw_material { ufbxw_id id; } ufbxw_material;
 typedef struct ufbxw_anim_prop { ufbxw_id id; } ufbxw_anim_prop;
@@ -160,6 +203,7 @@ typedef struct ufbxw_real_buffer { ufbxw_buffer_id id; } ufbxw_real_buffer;
 typedef struct ufbxw_vec2_buffer { ufbxw_buffer_id id; } ufbxw_vec2_buffer;
 typedef struct ufbxw_vec3_buffer { ufbxw_buffer_id id; } ufbxw_vec3_buffer;
 typedef struct ufbxw_vec4_buffer { ufbxw_buffer_id id; } ufbxw_vec4_buffer;
+typedef struct ufbxw_float_buffer { ufbxw_buffer_id id; } ufbxw_float_buffer;
 
 UFBXW_LIST_TYPE(ufbxw_int_list, int32_t);
 UFBXW_LIST_TYPE(ufbxw_long_list, int64_t);
@@ -167,6 +211,7 @@ UFBXW_LIST_TYPE(ufbxw_real_list, ufbxw_real);
 UFBXW_LIST_TYPE(ufbxw_vec2_list, ufbxw_vec2);
 UFBXW_LIST_TYPE(ufbxw_vec3_list, ufbxw_vec3);
 UFBXW_LIST_TYPE(ufbxw_vec4_list, ufbxw_vec4);
+UFBXW_LIST_TYPE(ufbxw_float_list, float);
 
 typedef int64_t ufbxw_ktime;
 
@@ -175,17 +220,28 @@ typedef struct ufbxw_ktime_range {
 	ufbxw_ktime end;
 } ufbxw_ktime_range;
 
+#if defined(__cplusplus)
+	#define ufbxw_new(m_type) m_type
+#else
+	#define ufbxw_new(m_type) (m_type)
+#endif
+
 #define ufbxw_null_id ((ufbxw_id)0)
-#define ufbxw_null_node ((ufbxw_node){0})
-#define ufbxw_null_mesh ((ufbxw_mesh){0})
-#define ufbxw_null_skin_deformer ((ufbxw_skin_deformer){0})
-#define ufbxw_null_skin_cluster ((ufbxw_skin_cluster){0})
-#define ufbxw_null_bind_pose ((ufbxw_bind_pose){0})
-#define ufbxw_null_material ((ufbxw_material){0})
-#define ufbxw_null_anim_prop ((ufbxw_anim_prop){0})
-#define ufbxw_null_anim_curve ((ufbxw_anim_curve){0})
-#define ufbxw_null_anim_layer ((ufbxw_anim_layer){0})
-#define ufbxw_null_anim_stack ((ufbxw_anim_stack){0})
+#define ufbxw_null_node (ufbxw_new(ufbxw_node){0})
+#define ufbxw_null_mesh (ufbxw_new(ufbxw_mesh){0})
+#define ufbxw_null_skin_deformer (ufbxw_new(ufbxw_skin_deformer){0})
+#define ufbxw_null_skin_cluster (ufbxw_new(ufbxw_skin_cluster){0})
+#define ufbxw_null_blend_deformer (ufbxw_new(ufbxw_blend_deformer){0})
+#define ufbxw_null_blend_channel (ufbxw_new(ufbxw_blend_channel){0})
+#define ufbxw_null_blend_shape (ufbxw_new(ufbxw_blend_shape){0})
+#define ufbxw_null_light (ufbxw_new(ufbxw_light){0})
+#define ufbxw_null_camera (ufbxw_new(ufbxw_camera){0})
+#define ufbxw_null_bind_pose (ufbxw_new(ufbxw_bind_pose){0})
+#define ufbxw_null_material (ufbxw_new(ufbxw_material){0})
+#define ufbxw_null_anim_prop (ufbxw_new(ufbxw_anim_prop){0})
+#define ufbxw_null_anim_curve (ufbxw_new(ufbxw_anim_curve){0})
+#define ufbxw_null_anim_layer (ufbxw_new(ufbxw_anim_layer){0})
+#define ufbxw_null_anim_stack (ufbxw_new(ufbxw_anim_stack){0})
 
 typedef enum ufbxw_connection_type {
 	UFBXW_CONNECTION_NODE_PARENT = 1,   // NODE* -> NODE
@@ -195,6 +251,8 @@ typedef enum ufbxw_connection_type {
 	UFBXW_CONNECTION_MESH_DEFORMER,     // DEFORMER -> MESH
 	UFBXW_CONNECTION_SKIN_CLUSTER,      // SKIN_CLUSTER -> SKIN_DEFORMER
 	UFBXW_CONNECTION_SKIN_CLUSTER_NODE, // NODE -> SKIN_CLUSTER
+	UFBXW_CONNECTION_BLEND_CHANNEL,     // BLEND_CHANNEL -> BLEND_DEFORMER
+	UFBXW_CONNECTION_BLEND_SHAPE,       // BLEND_SHAPE -> BLEND_CHANNEL
 	UFBXW_CONNECTION_ANIM_PROPERTY,     // ANIM_PROP* -> ANY(property)*
 	UFBXW_CONNECTION_ANIM_CURVE_PROP,   // ANIM_CURVE* -> ANIM_PROP
 	UFBXW_CONNECTION_ANIM_PROP_LAYER,   // ANIM_PROP* -> ANIM_LAYER
@@ -229,6 +287,7 @@ typedef enum ufbxw_error_type {
 	UFBXW_ERROR_PROP_NOT_FOUND,
 	UFBXW_ERROR_WRONG_DATA_TYPE,
 	UFBXW_ERROR_INDEX_OUT_OF_BOUNDS,
+	UFBXW_ERROR_CYCLICAL_PARENT,
 
 	// Fatal errors
 	UFBXW_ERROR_FATAL,
@@ -238,6 +297,12 @@ typedef enum ufbxw_error_type {
 	UFBXW_ERROR_ALLOCATION_FAILURE,
 	UFBXW_ERROR_BUFFER_STREAM,
 	UFBXW_ERROR_WRITE_FAILED,
+	UFBXW_ERROR_DEFLATE_FAILED,
+	UFBXW_ERROR_ARRAY_TOO_BIG,
+	UFBXW_ERROR_PATH_TOO_LONG,
+	UFBXW_ERROR_FILE_OPEN_FAILED,
+	UFBXW_ERROR_ASCII_FORMAT,
+	UFBXW_ERROR_THREAD_SYNC_INIT,
 
 } ufbxw_error_type;
 
@@ -369,7 +434,7 @@ typedef enum ufbxw_prop_type {
 	UFBXW_PROP_TYPE_OPTICAL_CENTER_Y,       // < "OpticalCenterY", "", `UFBXW_PROP_DATA_REAL`
 	UFBXW_PROP_TYPE_FIELD_OF_VIEW,          // < "FieldOfView", "", `UFBXW_PROP_DATA_REAL`
 	UFBXW_PROP_TYPE_FIELD_OF_VIEW_X,        // < "FieldOfViewX", "", `UFBXW_PROP_DATA_REAL`
-	UFBYW_PROP_TYPE_FIELD_OF_VIEW_Y,        // < "FieldOfViewY", "", `UFBXW_PROP_DATA_REAL`
+	UFBXW_PROP_TYPE_FIELD_OF_VIEW_Y,        // < "FieldOfViewY", "", `UFBXW_PROP_DATA_REAL`
 	UFBXW_PROP_TYPE_LCL_TRANSLATION,        // < "Lcl Translation", "", `UFBXW_PROP_DATA_VEC3`
 	UFBXW_PROP_TYPE_LCL_ROTATION,           // < "Lcl Rotation", "", `UFBXW_PROP_DATA_VEC3`
 	UFBXW_PROP_TYPE_LCL_SCALING,            // < "Lcl Scaling", "", `UFBXW_PROP_DATA_VEC3`
@@ -550,7 +615,11 @@ typedef enum ufbxw_skinning_type {
 
 typedef void ufbxw_error_fn(void *user, const ufbxw_error *error);
 
-// --
+// -- API
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 typedef size_t ufbxw_int_stream_fn(void *user, int32_t *dst, size_t dst_size, size_t offset);
 typedef size_t ufbxw_long_stream_fn(void *user, int64_t *dst, size_t dst_size, size_t offset);
@@ -558,6 +627,7 @@ typedef size_t ufbxw_real_stream_fn(void *user, ufbxw_real *dst, size_t dst_size
 typedef size_t ufbxw_vec2_stream_fn(void *user, ufbxw_vec2 *dst, size_t dst_size, size_t offset);
 typedef size_t ufbxw_vec3_stream_fn(void *user, ufbxw_vec3 *dst, size_t dst_size, size_t offset);
 typedef size_t ufbxw_vec4_stream_fn(void *user, ufbxw_vec4 *dst, size_t dst_size, size_t offset);
+typedef size_t ufbxw_float_stream_fn(void *user, float *dst, size_t dst_size, size_t offset);
 typedef void ufbxw_buffer_deleter_fn(void *user, void *data);
 
 ufbxw_abi void ufbxw_retain_buffer(ufbxw_scene *scene, ufbxw_buffer_id buffer);
@@ -570,6 +640,12 @@ ufbxw_abi ufbxw_int_buffer ufbxw_copy_int_array(ufbxw_scene *scene, const int32_
 ufbxw_abi ufbxw_int_buffer ufbxw_view_int_array(ufbxw_scene *scene, const int32_t *data, size_t count);
 ufbxw_abi ufbxw_int_buffer ufbxw_external_int_array(ufbxw_scene *scene, const int32_t *data, size_t count);
 ufbxw_abi ufbxw_int_buffer ufbxw_external_int_stream(ufbxw_scene *scene, ufbxw_int_stream_fn *fn, void *user, size_t count);
+
+ufbxw_abi ufbxw_long_buffer ufbxw_create_long_buffer(ufbxw_scene *scene, size_t count);
+ufbxw_abi ufbxw_long_buffer ufbxw_copy_long_array(ufbxw_scene *scene, const int64_t *data, size_t count);
+ufbxw_abi ufbxw_long_buffer ufbxw_view_long_array(ufbxw_scene *scene, const int64_t *data, size_t count);
+ufbxw_abi ufbxw_long_buffer ufbxw_external_long_array(ufbxw_scene *scene, const int64_t *data, size_t count);
+ufbxw_abi ufbxw_long_buffer ufbxw_external_long_stream(ufbxw_scene *scene, ufbxw_long_stream_fn *fn, void *user, size_t count);
 
 ufbxw_abi ufbxw_real_buffer ufbxw_create_real_buffer(ufbxw_scene *scene, size_t count);
 ufbxw_abi ufbxw_real_buffer ufbxw_copy_real_array(ufbxw_scene *scene, const ufbxw_real *data, size_t count);
@@ -595,11 +671,20 @@ ufbxw_abi ufbxw_vec4_buffer ufbxw_view_vec4_array(ufbxw_scene *scene, const ufbx
 ufbxw_abi ufbxw_vec4_buffer ufbxw_external_vec4_array(ufbxw_scene *scene, const ufbxw_vec4 *data, size_t count);
 ufbxw_abi ufbxw_vec4_buffer ufbxw_external_vec4_stream(ufbxw_scene *scene, ufbxw_vec4_stream_fn *fn, void *user, size_t count);
 
+ufbxw_abi ufbxw_float_buffer ufbxw_create_float_buffer(ufbxw_scene* scene, size_t count);
+ufbxw_abi ufbxw_float_buffer ufbxw_copy_float_array(ufbxw_scene *scene, const float *data, size_t count);
+ufbxw_abi ufbxw_float_buffer ufbxw_view_float_array(ufbxw_scene *scene, const float *data, size_t count);
+ufbxw_abi ufbxw_float_buffer ufbxw_external_float_array(ufbxw_scene *scene, const float *data, size_t count);
+ufbxw_abi ufbxw_float_buffer ufbxw_external_float_stream(ufbxw_scene *scene, ufbxw_float_stream_fn *fn, void *user, size_t count);
+
 // TODO: Lock/unlock version for Rust
 ufbxw_abi ufbxw_int_list ufbxw_edit_int_buffer(ufbxw_scene *scene, ufbxw_int_buffer buffer);
+ufbxw_abi ufbxw_long_list ufbxw_edit_long_buffer(ufbxw_scene *scene, ufbxw_long_buffer buffer);
+ufbxw_abi ufbxw_real_list ufbxw_edit_real_buffer(ufbxw_scene *scene, ufbxw_real_buffer buffer);
 ufbxw_abi ufbxw_vec2_list ufbxw_edit_vec2_buffer(ufbxw_scene *scene, ufbxw_vec2_buffer buffer);
 ufbxw_abi ufbxw_vec3_list ufbxw_edit_vec3_buffer(ufbxw_scene *scene, ufbxw_vec3_buffer buffer);
 ufbxw_abi ufbxw_vec4_list ufbxw_edit_vec4_buffer(ufbxw_scene* scene, ufbxw_vec4_buffer buffer);
+ufbxw_abi ufbxw_float_list ufbxw_edit_float_buffer(ufbxw_scene* scene, ufbxw_float_buffer buffer);
 
 // --
 
@@ -680,6 +765,11 @@ ufbxw_abi ufbxw_anim_prop ufbxw_node_animate_translation(ufbxw_scene *scene, ufb
 ufbxw_abi ufbxw_anim_prop ufbxw_node_animate_rotation(ufbxw_scene *scene, ufbxw_node node, ufbxw_anim_layer layer);
 ufbxw_abi ufbxw_anim_prop ufbxw_node_animate_scaling(ufbxw_scene *scene, ufbxw_node node, ufbxw_anim_layer layer);
 
+ufbxw_abi ufbxw_transform ufbxw_node_get_local_transform(ufbxw_scene *scene, ufbxw_node node);
+ufbxw_abi ufbxw_matrix ufbxw_node_get_global_transform(ufbxw_scene *scene, ufbxw_node node);
+
+ufbxw_abi void ufbxw_node_set_attribute(ufbxw_scene *scene, ufbxw_node node, ufbxw_id attrib);
+
 // -- Mesh
 
 ufbxw_abi ufbxw_mesh ufbxw_create_mesh(ufbxw_scene *scene);
@@ -723,6 +813,8 @@ ufbxw_abi void ufbxw_skin_deformer_add_mesh(ufbxw_scene *scene, ufbxw_skin_defor
 ufbxw_abi void ufbxw_skin_deformer_set_skinning_type(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_skinning_type type);
 ufbxw_abi ufbxw_skinning_type ufbxw_skin_deformer_get_skinning_type(ufbxw_scene *scene, ufbxw_skin_deformer skin);
 
+ufbxw_abi void ufbxw_skin_deformer_set_mesh_bind_transform(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_matrix matrix);
+
 ufbxw_abi void ufbxw_skin_deformer_set_bind_pose(ufbxw_scene *scene, ufbxw_skin_deformer skin, ufbxw_bind_pose pose);
 
 // -- Skin cluster
@@ -737,6 +829,60 @@ ufbxw_abi void ufbxw_skin_cluster_set_weights(ufbxw_scene *scene, ufbxw_skin_clu
 // TODO: Better naming?
 ufbxw_abi void ufbxw_skin_cluster_set_transform(ufbxw_scene *scene, ufbxw_skin_cluster cluster, ufbxw_matrix matrix);
 ufbxw_abi void ufbxw_skin_cluster_set_link_transform(ufbxw_scene *scene, ufbxw_skin_cluster cluster, ufbxw_matrix matrix);
+
+// -- Blend deformer
+
+ufbxw_abi ufbxw_blend_deformer ufbxw_create_blend_deformer(ufbxw_scene *scene, ufbxw_mesh mesh);
+
+ufbxw_abi void ufbxw_blend_deformer_add_mesh(ufbxw_scene *scene, ufbxw_blend_deformer deformer, ufbxw_mesh mesh);
+
+// -- Blend channel
+
+ufbxw_abi ufbxw_blend_channel ufbxw_create_blend_channel(ufbxw_scene *scene, ufbxw_blend_deformer deformer);
+
+ufbxw_abi void ufbxw_blend_channel_set_deformer(ufbxw_scene *scene, ufbxw_blend_channel channel, ufbxw_blend_deformer deformer);
+
+ufbxw_abi void ufbxw_blend_channel_set_shape(ufbxw_scene *scene, ufbxw_blend_channel channel, ufbxw_blend_shape shape);
+
+ufbxw_abi void ufbxw_blend_channel_add_shape(ufbxw_scene *scene, ufbxw_blend_channel channel, ufbxw_blend_shape shape, ufbxw_real target_weight);
+
+ufbxw_abi void ufbxw_blend_channel_set_weight(ufbxw_scene *scene, ufbxw_blend_channel channel, ufbxw_real weight);
+ufbxw_abi ufbxw_real ufbxw_blend_channel_get_weight(ufbxw_scene *scene, ufbxw_blend_channel channel);
+
+// -- Blend shape
+
+ufbxw_abi ufbxw_blend_shape ufbxw_create_blend_shape(ufbxw_scene *scene);
+
+ufbxw_abi void ufbxw_blend_shape_set_offsets(ufbxw_scene *scene, ufbxw_blend_shape shape, ufbxw_int_buffer indices, ufbxw_vec3_buffer offsets);
+ufbxw_abi void ufbxw_blend_shape_set_normals(ufbxw_scene *scene, ufbxw_blend_shape shape, ufbxw_vec3_buffer normals);
+
+// -- Light
+
+typedef enum ufbxw_light_type {
+	UFBXW_LIGHT_POINT,
+	UFBXW_LIGHT_DIRECTIONAL,
+	UFBXW_LIGHT_SPOT,
+	UFBXW_LIGHT_AREA,
+	UFBXW_LIGHT_VOLUME,
+} ufbxw_light_type;
+
+typedef enum ufbxw_light_decay {
+	UFBXW_LIGHT_DECAY_NONE,      // < 1 (no decay)
+	UFBXW_LIGHT_DECAY_LINEAR,    // < 1 / d
+	UFBXW_LIGHT_DECAY_QUADRATIC, // < 1 / d^2 (physically accurate)
+	UFBXW_LIGHT_DECAY_CUBIC,     // < 1 / d^3
+} ufbxw_light_decay;
+
+ufbxw_abi ufbxw_light ufbxw_create_light(ufbxw_scene *scene, ufbxw_node node);
+
+ufbxw_abi void ufbxw_light_set_color(ufbxw_scene *scene, ufbxw_light light, ufbxw_vec3 color);
+ufbxw_abi void ufbxw_light_set_intensity(ufbxw_scene *scene, ufbxw_light light, ufbxw_real intensity);
+
+// TODO: Spot lights etc.
+
+// -- Camera
+
+ufbxw_abi ufbxw_camera ufbxw_create_camera(ufbxw_scene *scene, ufbxw_node node);
 
 // -- Bind pose
 
@@ -791,6 +937,24 @@ ufbxw_abi void ufbxw_anim_curve_add_keyframe(ufbxw_scene *scene, ufbxw_anim_curv
 ufbxw_abi void ufbxw_anim_curve_add_keyframe_key(ufbxw_scene *scene, ufbxw_anim_curve curve, ufbxw_keyframe_real key);
 ufbxw_abi void ufbxw_anim_curve_finish_keyframes(ufbxw_scene *scene, ufbxw_anim_curve curve);
 
+typedef struct ufbxw_anim_curve_data_desc {
+	uint32_t _begin_zero;
+
+	ufbxw_long_buffer key_times;
+	ufbxw_float_buffer key_values;
+	uint32_t key_flags;
+
+	// Optional: FBX internal values
+	ufbxw_int_buffer fbx_attr_refcounts;
+	ufbxw_int_buffer fbx_attr_flags;
+	ufbxw_float_buffer fbx_attr_data;
+
+	uint32_t _end_zero;
+} ufbxw_anim_curve_data_desc;
+
+// Advanced API for manually specifying the animation.
+ufbxw_abi void ufbxw_anim_curve_set_data(ufbxw_scene *scene, ufbxw_anim_curve curve, const ufbxw_anim_curve_data_desc *data);
+
 // -- Scene info
 
 ufbxw_abi ufbxw_id ufbxw_get_scene_info_id(ufbxw_scene *scene);
@@ -835,12 +999,6 @@ typedef struct ufbxw_save_info {
 // Sets a bunch of SceneInfo properties conveniently
 ufbxw_abi void ufbxw_set_save_info(ufbxw_scene *scene, const ufbxw_save_info *info);
 
-// Creator is meant to identify the exporter, ufbxw_write in this case.
-// You should prefer writing the application information to `ufbxw_save_info.application_name` etc.
-// but if you really want to override the Creator field you can.
-ufbxw_abi void ufbxw_override_creator(ufbxw_scene *scene, const char *creator);
-ufbxw_abi void ufbxw_override_creator_len(ufbxw_scene *scene, const char *creator, size_t creator_len);
-
 typedef struct ufbxw_prepare_opts {
 	bool finish_keyframes;
 	bool patch_anim_stack_times;
@@ -872,15 +1030,166 @@ typedef struct ufbxw_write_stream {
 	void *user;
 } ufbxw_write_stream;
 
-ufbxw_abi bool ufbxw_open_file_write(ufbxw_write_stream *stream, const char *path, size_t path_len);
+ufbxw_abi bool ufbxw_open_file_write(ufbxw_write_stream *stream, const char *path, size_t path_len, ufbxw_error *error);
+
+// TODO: Unify all these kind of APIs, they're all a bit different now...
+typedef void *ufbxw_thread_sync_init_fn(void *user);
+typedef void ufbxw_thread_sync_wait_fn(void *user, void *ctx, uint32_t *p_value, uint32_t ref_value);
+typedef void ufbxw_thread_sync_notify_fn(void *user, void *ctx, uint32_t *p_value, uint32_t wake_count);
+typedef void ufbxw_thread_sync_free_fn(void *user, void *ctx);
+
+//  support interface.
+typedef struct ufbxw_thread_sync {
+	ufbxw_thread_sync_init_fn *init_fn;     // < Optional
+	ufbxw_thread_sync_wait_fn *wait_fn;     // < Required
+	ufbxw_thread_sync_notify_fn *notify_fn; // < Required
+	ufbxw_thread_sync_free_fn *free_fn;     // < Optional
+	void *user;
+} ufbxw_thread_sync;
+
+// Internal thread pool handle.
+// Passed to `ufbxw_thread_pool_try/blocking_run_tasks()` from an user thread to run ufbxw tasks.
+// HINT: This context can store a user pointer via `ufbxw_thread_pool_set_user_ptr()`.
+typedef uintptr_t ufbxw_thread_pool_context;
+
+typedef bool ufbxw_thread_pool_init_fn(void *user, ufbxw_thread_pool_context ctx, size_t num_threads);
+typedef void ufbxw_thread_pool_run_fn(void *user, ufbxw_thread_pool_context ctx, uint32_t count);
+typedef void ufbxw_thread_pool_free_fn(void *user, ufbxw_thread_pool_context ctx);
+
+// Thread pool interface.
+// See functions above for more information.
+typedef struct ufbxw_thread_pool {
+	ufbxw_thread_pool_init_fn *init_fn; // < Optional
+	ufbxw_thread_pool_run_fn *run_fn;   // < Optional
+	ufbxw_thread_pool_free_fn *free_fn; // < Optional
+	void *user;
+} ufbxw_thread_pool;
+
+// -- Deflate
+
+typedef struct ufbxw_deflate_advance_status {
+	size_t bytes_written;
+	size_t bytes_read;
+} ufbxw_deflate_advance_status;
+
+typedef enum ufbxw_deflate_advance_flag {
+	UFBXW_DEFLATE_ADVANCE_FLAG_FLUSH = 0x1,
+	UFBXW_DEFLATE_ADVANCE_FLAG_FINISH = 0x2,
+
+	UFBXW_DEFLAT_ADVANCE_FLAG_FORCE_32BIT = 0x7fffffff,
+} ufbxw_deflate_advance_flag;
+
+typedef enum ufbxw_deflate_advance_result {
+	// The compressor is finished with the current stream.
+	UFBXW_DEFLATE_ADVANCE_RESULT_COMPLETED = 1,
+
+	// There is still buffered output left in the compressor.
+	// If you return this, ufbxw will call `advance_fn()` again with more output space.
+	UFBXW_DEFLATE_ADVANCE_RESULT_INCOMPLETE = 2,
+
+	// Error in the compressor.
+	UFBXW_DEFLATE_ADVANCE_RESULT_ERROR = 3,
+
+	UFBXW_DEFLATE_ADVANCE_RESULT_FORCE_32BIT = 0x7fffffff,
+} ufbxw_deflate_advance_result;
+
+// Begin DEFLATE compressing a new stream.
+// You must return the buffer size you require for decompression.
+// Returning `0` is allowed to indicate that the decompressor supports streaming.
+typedef size_t ufbxw_deflate_begin_fn(void *user, size_t input_size);
+
+// Advance the compression stream.
+typedef ufbxw_deflate_advance_result ufbxw_deflate_advance_fn(void *user, ufbxw_deflate_advance_status *status, void *dst, size_t dst_size, const void *src, size_t src_size, uint32_t flags);
+
+// Finish compressing one stream.
+typedef void ufbxw_deflate_end_fn(void *user);
+
+// Free the deflate compressor.
+typedef void ufbxw_deflate_free_fn(void *user);
+
+// DEFLATE compressor interface.
+typedef struct ufbxw_deflate_compressor {
+	ufbxw_deflate_begin_fn *begin_fn;
+	ufbxw_deflate_advance_fn *advance_fn;
+	ufbxw_deflate_end_fn *end_fn;
+	ufbxw_deflate_free_fn *free_fn;
+	void *user;
+} ufbxw_deflate_compressor;
+
+// Function for instantiating deflate compressors
+
+typedef bool ufbxw_deflate_create_fn(void *user, ufbxw_deflate_compressor *compressor, int32_t compression_level);
+
+typedef struct ufbxw_deflate_create_cb {
+	ufbxw_deflate_create_fn *fn;
+	void *user;
+} ufbxw_deflate_create_cb;
+
+typedef struct ufbxw_deflate {
+	ufbxw_deflate_create_cb create_cb;
+	bool streaming_input;
+	bool streaming_output;
+} ufbxw_deflate;
+
+// -- ASCII formatting
+
+// TODO: Should round trip be default?
+typedef enum ufbxw_ascii_float_format {
+	// Fixed-precision formatting, matching what the FBX SDK outputs.
+	// Equivalent to printing the floats as `%.15g` (double) and `%.7g` (float)
+	UFBXW_ASCII_FLOAT_FORMAT_FIXED_PRECISION,
+
+	// Print the floats using an implementation-defined method that guarantees round trip.
+	UFBXW_ASCII_FLOAT_FORMAT_ROUND_TRIP,
+
+} ufbxw_ascii_float_format;
+
+typedef size_t ufbxw_ascii_format_int_fn(void *user, char *dst, size_t dst_size, const int32_t *src, size_t src_count);
+typedef size_t ufbxw_ascii_format_long_fn(void *user, char *dst, size_t dst_size, const int64_t *src, size_t src_count);
+typedef size_t ufbxw_ascii_format_float_fn(void *user, char *dst, size_t dst_size, const float *src, size_t src_count, ufbxw_ascii_float_format format);
+typedef size_t ufbxw_ascii_format_double_fn(void *user, char *dst, size_t dst_size, const double *src, size_t src_count, ufbxw_ascii_float_format format);
+
+typedef struct ufbxw_ascii_formatter {
+	ufbxw_ascii_format_int_fn *format_int_fn;
+	ufbxw_ascii_format_long_fn *format_long_fn;
+	ufbxw_ascii_format_float_fn *format_float_fn;
+	ufbxw_ascii_format_double_fn *format_double_fn;
+	void *user;
+} ufbxw_ascii_formatter;
 
 // -- Writing API
+
+typedef enum ufbxw_save_format {
+	UFBXW_SAVE_FORMAT_BINARY,
+	UFBXW_SAVE_FORMAT_ASCII,
+} ufbxw_save_format;
 
 typedef struct ufbxw_save_opts {
 	uint32_t _begin_zero;
 
-	bool ascii;
+	ufbxw_save_format format;
 	uint32_t version;
+
+	ufbxw_deflate deflate;
+
+	ufbxw_ascii_formatter ascii_formatter;
+
+	ufbxw_thread_sync thread_sync;
+
+	ufbxw_thread_pool thread_pool;
+
+	ufbxw_allocator allocator;
+
+	// Compression level.
+	// Defaults to `6`.
+	int32_t compression_level;
+
+	// Window size to use when doing streaming deflate compression.
+	// Defaults to `64kB`.
+	size_t deflate_window_size;
+
+	// How to format floating point numbers in ASCII files.
+	ufbxw_ascii_float_format ascii_float_format;
 
 	// TODO: Do not save animation
 	bool ignore_animation;
@@ -892,6 +1201,20 @@ typedef struct ufbxw_save_opts {
 	// Local date time when the file was saved.
 	ufbxw_datetime local_timestamp;
 
+	// Override the ufbx_write creator.
+	// Generally, you should prefer using `ufbxw_save_info.application_name` to indicate your application,
+	// as Creator is used for the actual file writer (in most cases, FBX SDK).
+	bool enable_override_creator;
+	ufbxw_string override_creator;
+
+	// Buffer size to use for writing streaming output.
+	size_t buffer_size;
+
+	// Limits for threading
+	size_t threaded_min_deflate_bytes;
+	size_t threaded_min_ascii_floats;
+	size_t threaded_min_ascii_ints;
+
 	uint32_t _end_zero;
 } ufbxw_save_opts;
 
@@ -900,9 +1223,36 @@ ufbxw_abi bool ufbxw_save_file_len(ufbxw_scene *scene, const char *path, size_t 
 
 ufbxw_abi bool ufbxw_save_stream(ufbxw_scene *scene, ufbxw_write_stream *stream, const ufbxw_save_opts *opts, ufbxw_error *error);
 
+// -- Thread pool
+
+typedef enum ufbxw_task_run_result {
+	UFBXW_TASK_RUN_RESULT_NO_TASKS,
+	UFBXW_TASK_RUN_RESULT_COMPLETED,
+	UFBXW_TASK_RUN_RESULT_FAILED,
+	UFBXW_TASK_RUN_RESULT_ALL_FINISHED,
+} ufbxw_task_run_result;
+
+ufbxw_unsafe ufbxw_abi ufbxw_task_run_result ufbxw_thread_pool_try_run_tasks(ufbxw_thread_pool_context ctx, uint32_t thread_id_hint, size_t max_count);
+ufbxw_unsafe ufbxw_abi ufbxw_task_run_result ufbxw_thread_pool_blocking_run_tasks(ufbxw_thread_pool_context ctx, uint32_t thread_id_hint, size_t max_count);
+
+// Get or set an arbitrary user pointer for the thread pool context.
+// `ufbxw_thread_pool_get_user_ptr()` returns `NULL` if unset.
+ufbxw_unsafe ufbxw_abi void ufbxw_thread_pool_set_user_ptr(ufbxw_thread_pool_context ctx, void *user_ptr);
+ufbxw_unsafe ufbxw_abi void *ufbxw_thread_pool_get_user_ptr(ufbxw_thread_pool_context ctx);
+
 // -- Utility
 
+ufbxw_abi ufbxw_matrix ufbxw_transform_to_matrix(const ufbxw_transform *t);
+
+ufbxw_abi ufbxw_vec3 ufbxw_quat_rotate_vec3(ufbxw_quat q, ufbxw_vec3 v);
+ufbxw_abi ufbxw_vec3 ufbxw_quat_to_euler(ufbxw_quat q, ufbxw_rotation_order order);
+ufbxw_abi ufbxw_quat ufbxw_euler_to_quat(ufbxw_vec3 v, ufbxw_rotation_order order);
+
 ufbxw_abi ufbxw_string ufbxw_str(const char *str);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif
 
