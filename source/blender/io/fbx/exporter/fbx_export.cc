@@ -35,9 +35,15 @@
 
 #include "IO_fbx.hh"
 
-#include "ufbx.h"  //@TODO: ufbx_write.h needs ufbx_assert from it currently
+#include <fmt/format.h>
+#include <zlib.h>
+
 extern "C" {
 #include "ufbx_write.h"
+#define UFBXW_FMTLIB_IMPLEMENTATION
+#include "ufbxw_fmtlib.h"
+#define UFBXW_ZLIB_IMPLEMENTATION
+#include "ufbxw_zlib.h"
 }
 
 namespace blender::io::fbx {
@@ -354,8 +360,13 @@ void exporter_main(bContext *C, const FBXExportParams &params)
   ufbxw_validate_scene(fscene);
 
   ufbxw_save_opts save_opts = {};
-  save_opts.ascii = params.ascii_format;
+  save_opts.format = params.ascii_format ? UFBXW_SAVE_FORMAT_ASCII : UFBXW_SAVE_FORMAT_BINARY;
   save_opts.debug_comments = params.ascii_format;
+  ufbxw_zlib_setup(&save_opts.deflate, nullptr);
+  ufbxw_fmtlib_setup(&save_opts.ascii_formatter);
+  save_opts.compression_level = 4;
+  save_opts.ascii_float_format = UFBXW_ASCII_FLOAT_FORMAT_ROUND_TRIP;
+  //@TODO point to thread pool impl
 
   ufbxw_error error;
   ufbxw_save_file(fscene, params.filepath, &save_opts, &error);
