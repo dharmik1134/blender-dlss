@@ -110,7 +110,7 @@ struct wmWindowManager;
 #include <string>
 
 #include "BLI_compiler_attrs.h"
-#include "BLI_utildefines.h"
+#include "BLI_enum_flags.hh"
 #include "BLI_vector.hh"
 
 #include "DNA_listBase.h"
@@ -291,7 +291,7 @@ enum wmEventModifierFlag : uint8_t {
    */
   KM_HYPER = (1 << 4),
 };
-ENUM_OPERATORS(wmEventModifierFlag, KM_HYPER);
+ENUM_OPERATORS(wmEventModifierFlag);
 
 /** The number of modifiers #wmKeyMapItem & #wmEvent can use. */
 #define KM_MOD_NUM 5
@@ -316,7 +316,7 @@ enum {
    * \note The cursor location at the point dragging starts is set to #wmEvent.prev_press_xy
    * some operators such as box selection should use this location instead of #wmEvent.xy.
    */
-  KM_CLICK_DRAG = 5,
+  KM_PRESS_DRAG = 5,
 };
 /**
  * Alternate define for #wmKeyMapItem::shift and other modifiers.
@@ -328,7 +328,7 @@ enum {
 /**
  * #wmKeyMapItem.direction
  *
- * Direction set for #KM_CLICK_DRAG key-map items. #KM_ANY (-1) to ignore direction.
+ * Direction set for #KM_PRESS_DRAG key-map items. #KM_ANY (-1) to ignore direction.
  */
 enum {
   KM_DIRECTION_N = 1,
@@ -696,7 +696,7 @@ enum eWM_EventFlag {
    */
   WM_EVENT_FORCE_DRAG_THRESHOLD = (1 << 3),
 };
-ENUM_OPERATORS(eWM_EventFlag, WM_EVENT_FORCE_DRAG_THRESHOLD);
+ENUM_OPERATORS(eWM_EventFlag);
 
 struct wmTabletData {
   /** 0=EVT_TABLET_NONE, 1=EVT_TABLET_STYLUS, 2=EVT_TABLET_ERASER. */
@@ -736,7 +736,7 @@ struct wmTabletData {
  * ============================
  *
  * Events hold information about the state when the last #KM_PRESS event was added.
- * This is used for generating #KM_CLICK, #KM_DBL_CLICK & #KM_CLICK_DRAG events.
+ * This is used for generating #KM_CLICK, #KM_DBL_CLICK & #KM_PRESS_DRAG events.
  * See #wm_handlers_do for the implementation.
  *
  * - Previous values are only set when a #KM_PRESS event is detected.
@@ -773,7 +773,7 @@ struct wmEvent {
   /** Modifier states: #KM_SHIFT, #KM_CTRL, #KM_ALT, #KM_OSKEY & #KM_HYPER. */
   wmEventModifierFlag modifier;
 
-  /** The direction (for #KM_CLICK_DRAG events only). */
+  /** The direction (for #KM_PRESS_DRAG events only). */
   int8_t direction;
 
   /**
@@ -947,7 +947,7 @@ enum wmTimerFlags {
    * deleted in a safe context. */
   WM_TIMER_TAGGED_FOR_REMOVAL = 1 << 16,
 };
-ENUM_OPERATORS(wmTimerFlags, WM_TIMER_TAGGED_FOR_REMOVAL)
+ENUM_OPERATORS(wmTimerFlags)
 
 struct wmTimer {
   wmTimer *next, *prev;
@@ -1229,7 +1229,7 @@ enum eWM_DragFlags {
   WM_DRAG_NOP = 0,
   WM_DRAG_FREE_DATA = 1,
 };
-ENUM_OPERATORS(eWM_DragFlags, WM_DRAG_FREE_DATA)
+ENUM_OPERATORS(eWM_DragFlags)
 
 /* NOTE: structs need not exported? */
 

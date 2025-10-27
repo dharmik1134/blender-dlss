@@ -9,6 +9,7 @@
 #include "BLI_fileops.h"
 #include "BLI_linklist.h"
 #include "BLI_listbase.h"
+#include "BLI_math_base.h"
 #include "BLI_path_utils.hh"
 #include "BLI_string.h"
 #include "BLI_string_utf8.h"
@@ -1249,7 +1250,6 @@ static wmOperatorStatus bookmark_cleanup_exec(bContext *C, wmOperator *op)
 
   if (changed) {
     fsmenu_write_file_and_refresh_or_report_error(fsmenu, area, op->reports);
-    fsmenu_refresh_bookmarks_status(CTX_wm_manager(C), fsmenu);
   }
 
   return OPERATOR_FINISHED;
@@ -1597,19 +1597,23 @@ void file_sfile_to_operator_ex(
 {
   FileSelectParams *params = ED_fileselect_get_active_params(sfile);
   PropertyRNA *prop;
+  char dir[FILE_MAX];
+
+  BLI_strncpy(dir, params->dir, FILE_MAX);
+  BLI_path_slash_ensure(dir, FILE_MAX);
 
   /* XXX, not real length */
   if (params->file[0]) {
     BLI_path_join(filepath, FILE_MAX, params->dir, params->file);
   }
   else {
-    BLI_strncpy(filepath, params->dir, FILE_MAX);
-    BLI_path_slash_ensure(filepath, FILE_MAX);
+    BLI_strncpy(filepath, dir, FILE_MAX);
   }
 
   if ((prop = RNA_struct_find_property(op->ptr, "relative_path"))) {
     if (RNA_property_boolean_get(op->ptr, prop)) {
       BLI_path_rel(filepath, BKE_main_blendfile_path(bmain));
+      BLI_path_rel(dir, BKE_main_blendfile_path(bmain));
     }
   }
 
@@ -1623,8 +1627,8 @@ void file_sfile_to_operator_ex(
   }
   if ((prop = RNA_struct_find_property(op->ptr, "directory"))) {
     RNA_property_string_get(op->ptr, prop, value);
-    RNA_property_string_set(op->ptr, prop, params->dir);
-    if (RNA_property_update_check(prop) && !STREQ(params->dir, value)) {
+    RNA_property_string_set(op->ptr, prop, dir);
+    if (RNA_property_update_check(prop) && !STREQ(dir, value)) {
       RNA_property_update(C, op->ptr, prop);
     }
   }
@@ -1857,7 +1861,7 @@ static wmOperatorStatus file_external_operation_exec(bContext *C, wmOperator *op
     return OPERATOR_CANCELLED;
   }
 
-  char filepath[FILE_MAX];
+  char filepath[FILE_MAX_LIBEXTRA];
   filelist_file_get_full_path(sfile->files, fileentry, filepath);
 
   WM_cursor_set(CTX_wm_window(C), WM_CURSOR_WAIT);
@@ -1865,6 +1869,17 @@ static wmOperatorStatus file_external_operation_exec(bContext *C, wmOperator *op
 #ifdef WIN32
   const FileExternalOperation operation = (FileExternalOperation)RNA_enum_get(op->ptr,
                                                                               "operation");
+
+  if (!(fileentry->typeflag & FILE_TYPE_DIR) &&
+      ELEM(operation, FILE_EXTERNAL_OPERATION_FOLDER_OPEN, FILE_EXTERNAL_OPERATION_FOLDER_CMD))
+  {
+    /* Not a folder path, so for these operations use the root. */
+    const char *root = filelist_dir(sfile->files);
+    if (BLI_file_external_operation_execute(root, operation)) {
+      WM_cursor_set(CTX_wm_window(C), WM_CURSOR_DEFAULT);
+      return OPERATOR_FINISHED;
+    }
+  }
   if (BLI_file_external_operation_execute(filepath, operation)) {
     WM_cursor_set(CTX_wm_window(C), WM_CURSOR_DEFAULT);
     return OPERATOR_FINISHED;
@@ -2252,9 +2267,6 @@ static wmOperatorStatus file_refresh_exec(bContext *C, wmOperator * /*unused*/)
   /* refresh system directory menu */
   fsmenu_refresh_system_category(fsmenu);
 
-  /* Update bookmarks 'valid' state. */
-  fsmenu_refresh_bookmarks_status(wm, fsmenu);
-
   WM_event_add_notifier(C, NC_SPACE | ND_SPACE_FILE_LIST, nullptr);
 
   return OPERATOR_FINISHED;
@@ -2498,7 +2510,7 @@ static wmOperatorStatus file_smoothscroll_invoke(bContext *C,
                               (min_curr_scroll - min_tot_scroll < 1.0f) &&
                               (middle_offset - min_middle_offset < items_block_size));
   /* OR edited item must be towards the end, and we are scrolled fully to the end.
-   * This one is crucial (unlike the one for the beginning), because without it we won't scroll
+   * This one is crucial (unlike the one for the beginning), because without it scrolling
    * fully to the end, and last column or row will end up only partially drawn. */
   const bool is_full_end = ((sfile->scroll_offset > max_middle_offset) &&
                             (max_tot_scroll - max_curr_scroll < 1.0f) &&

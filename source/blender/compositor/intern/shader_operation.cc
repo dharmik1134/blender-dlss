@@ -60,7 +60,7 @@ void ShaderOperation::execute()
     result.allocate_texture(domain);
   }
 
-  GPUShader *shader = GPU_material_get_shader(material_);
+  gpu::Shader *shader = GPU_material_get_shader(material_);
   GPU_shader_bind(shader);
 
   bind_material_resources(shader);
@@ -76,11 +76,11 @@ void ShaderOperation::execute()
   GPU_debug_group_end();
 }
 
-void ShaderOperation::bind_material_resources(GPUShader *shader)
+void ShaderOperation::bind_material_resources(gpu::Shader *shader)
 {
   /* Bind the uniform buffer of the material if it exists. It may not exist if the GPU material has
    * no uniforms. */
-  GPUUniformBuf *ubo = GPU_material_uniform_buffer_get(material_);
+  gpu::UniformBuf *ubo = GPU_material_uniform_buffer_get(material_);
   if (ubo) {
     GPU_uniformbuf_bind(ubo, GPU_shader_get_ubo_binding(shader, GPU_UBO_BLOCK_NAME));
   }
@@ -95,7 +95,7 @@ void ShaderOperation::bind_material_resources(GPUShader *shader)
   }
 }
 
-void ShaderOperation::bind_inputs(GPUShader *shader)
+void ShaderOperation::bind_inputs(gpu::Shader *shader)
 {
   /* Attributes represents the inputs of the operation and their names match those of the inputs of
    * the operation as well as the corresponding texture samples in the shader. */
@@ -105,7 +105,7 @@ void ShaderOperation::bind_inputs(GPUShader *shader)
   }
 }
 
-void ShaderOperation::bind_outputs(GPUShader *shader)
+void ShaderOperation::bind_outputs(gpu::Shader *shader)
 {
   for (StringRefNull output_identifier : output_sockets_to_output_identifiers_map_.values()) {
     get_result(output_identifier).bind_as_image(shader, output_identifier.c_str());
@@ -182,7 +182,7 @@ void ShaderOperation::link_node_input_unavailable(const DInputSocket input)
   zero_v4(stack.vec);
   GPUNodeLink *link = GPU_constant(stack.vec);
 
-  GPU_link(material_, "set_value", link, &stack.link);
+  GPU_link(material_, "set_float", link, &stack.link);
 }
 
 /* Initializes the vector value of the given GPU node stack from the default value of the given
@@ -213,16 +213,21 @@ static void initialize_input_stack_value(const DInputSocket input, GPUNodeStack 
       break;
     }
     case SOCK_RGBA: {
-      const float4 value = float4(input->default_value_typed<bNodeSocketValueRGBA>()->value);
+      const Color value = Color(input->default_value_typed<bNodeSocketValueRGBA>()->value);
       copy_v4_v4(stack.vec, value);
       break;
     }
     case SOCK_MENU: {
+      /* GPUMaterial doesn't support int, so it is stored as a float. */
+      const int32_t value = input->default_value_typed<bNodeSocketValueMenu>()->value;
+      stack.vec[0] = int(value);
+      break;
+    }
+    case SOCK_STRING:
       /* Single only types do not support GPU code path. */
       BLI_assert(Result::is_single_value_only_type(get_node_socket_result_type(input.bsocket())));
       BLI_assert_unreachable();
       break;
-    }
     default:
       BLI_assert_unreachable();
       break;
@@ -233,26 +238,28 @@ static const char *get_set_function_name(const ResultType type)
 {
   switch (type) {
     case ResultType::Float:
-      return "set_value";
+      return "set_float";
+    case ResultType::Float2:
+      return "set_float2";
+    case ResultType::Float3:
+      return "set_float3";
+    case ResultType::Float4:
+      return "set_float4";
+    case ResultType::Color:
+      return "set_color";
     case ResultType::Int:
       /* GPUMaterial doesn't support int, so it is passed as a float. */
-      return "set_value";
+      return "set_float";
+    case ResultType::Int2:
+      /* GPUMaterial doesn't support int2, so it is passed as a float2. */
+      return "set_float2";
     case ResultType::Bool:
       /* GPUMaterial doesn't support bool, so it is passed as a float. */
-      return "set_value";
-    case ResultType::Float3:
-      return "set_rgb";
-    case ResultType::Color:
-      return "set_rgba";
-    case ResultType::Float4:
-      return "set_rgba";
-    case ResultType::Float2:
-      /* GPUMaterial doesn't support float2, so it is passed as a float3 with z ignored. */
-      return "set_rgb";
-    case ResultType::Int2:
-      /* GPUMaterial doesn't support float2, so it is passed as a float3 with z ignored. */
-      return "set_rgb";
+      return "set_float";
     case ResultType::Menu:
+      /* GPUMaterial doesn't support int, so it is passed as a float. */
+      return "set_float";
+    case ResultType::String:
       /* Single only types do not support GPU code path. */
       BLI_assert(Result::is_single_value_only_type(type));
       BLI_assert_unreachable();
@@ -268,9 +275,12 @@ void ShaderOperation::link_node_input_constant(const DInputSocket input, const D
   ShaderNode &node = *shader_nodes_.lookup(input.node());
   GPUNodeStack &stack = node.get_input(input->identifier);
 
-  /* Create a uniform link that carry the value of the origin. */
+  /* Create a constant or a uniform link that carry the value of the origin. Use a constant for
+   * socket types that rarely change like booleans and menus, while use a uniform for socket type
+   * that might change a lot to avoid excessive shader recompilation. */
   initialize_input_stack_value(origin, stack);
-  GPUNodeLink *link = GPU_uniform(stack.vec);
+  const bool use_as_constant = ELEM(origin->type, SOCK_BOOLEAN, SOCK_MENU);
+  GPUNodeLink *link = use_as_constant ? GPU_constant(stack.vec) : GPU_uniform(stack.vec);
 
   const ResultType type = get_node_socket_result_type(origin.bsocket());
   const char *function_name = get_set_function_name(type);
@@ -449,21 +459,23 @@ static const char *get_store_function_name(ResultType type)
   switch (type) {
     case ResultType::Float:
       return "node_compositor_store_output_float";
-    case ResultType::Int:
-      return "node_compositor_store_output_int";
-    case ResultType::Bool:
-      return "node_compositor_store_output_bool";
-    case ResultType::Float3:
-      return "node_compositor_store_output_float3";
-    case ResultType::Color:
-      return "node_compositor_store_output_color";
-    case ResultType::Float4:
-      return "node_compositor_store_output_float4";
     case ResultType::Float2:
       return "node_compositor_store_output_float2";
+    case ResultType::Float3:
+      return "node_compositor_store_output_float3";
+    case ResultType::Float4:
+      return "node_compositor_store_output_float4";
+    case ResultType::Color:
+      return "node_compositor_store_output_color";
+    case ResultType::Int:
+      return "node_compositor_store_output_int";
     case ResultType::Int2:
       return "node_compositor_store_output_int2";
+    case ResultType::Bool:
+      return "node_compositor_store_output_bool";
     case ResultType::Menu:
+      return "node_compositor_store_output_menu";
+    case ResultType::String:
       /* Single only types do not support GPU code path. */
       BLI_assert(Result::is_single_value_only_type(type));
       BLI_assert_unreachable();
@@ -517,9 +529,8 @@ void ShaderOperation::generate_code(void *thunk,
 
   shader_create_info.local_group_size(16, 16);
 
-  /* Add implementation for implicit conversion operations inserted by the code generator. This
-   * file should include the functions [float|vec3|vec4]_from_[float|vec3|vec4]. */
-  shader_create_info.typedef_source("gpu_shader_compositor_type_conversion.glsl");
+  /* Add implementation for the functions inserted by the code generator.. */
+  shader_create_info.typedef_source("gpu_shader_compositor_code_generation.glsl");
 
   /* The source shader is a compute shader with a main function that calls the dynamically
    * generated evaluate function. The evaluate function includes the serialized GPU material graph
@@ -527,22 +538,22 @@ void ShaderOperation::generate_code(void *thunk,
    * functions that writes the outputs are defined outside the evaluate function. */
   shader_create_info.compute_source("gpu_shader_compositor_main.glsl");
 
-  /* The main function is emitted in the shader before the evaluate function, so the evaluate
-   * function needs to be forward declared here.
-   * NOTE(Metal): Metal does not require forward declarations. */
-  if (GPU_backend_get_type() != GPU_BACKEND_METAL) {
-    shader_create_info.typedef_source_generated += "void evaluate();\n";
-  }
+  std::string store_code = operation->generate_code_for_outputs(shader_create_info);
+  shader_create_info.generated_sources.append(
+      {"gpu_shader_compositor_store.glsl", {}, store_code});
 
-  operation->generate_code_for_outputs(shader_create_info);
+  std::string eval_code;
+  eval_code += "void evaluate()\n{\n";
 
-  shader_create_info.compute_source_generated += "void evaluate()\n{\n";
+  eval_code += operation->generate_code_for_inputs(material, shader_create_info);
 
-  operation->generate_code_for_inputs(material, shader_create_info);
+  eval_code += code_generator_output->composite.serialized;
 
-  shader_create_info.compute_source_generated += code_generator_output->composite;
+  eval_code += "}\n";
 
-  shader_create_info.compute_source_generated += "}\n";
+  shader_create_info.generated_sources.append({"gpu_shader_compositor_eval.glsl",
+                                               code_generator_output->composite.dependencies,
+                                               eval_code});
 }
 
 /* Texture storers in the shader always take a [i]vec4 as an argument, so encode each type in an
@@ -552,29 +563,31 @@ static const char *glsl_store_expression_from_result_type(ResultType type)
   switch (type) {
     case ResultType::Float:
       return "vec4(value)";
+    case ResultType::Float2:
+      return "vec4(value, 0.0f, 0.0f)";
+    case ResultType::Float3:
+      return "vec4(value, 0.0f)";
+    case ResultType::Float4:
+      return "value";
+    case ResultType::Color:
+      return "value";
     case ResultType::Int:
       /* GPUMaterial doesn't support int, so it is passed as a float, and we need to convert it
        * back to int before writing it. */
       return "ivec4(int(value))";
+    case ResultType::Int2:
+      /* GPUMaterial doesn't support int2, so it is passed as a float2, and we need to convert it
+       * back to int2 before writing it. */
+      return "ivec4(ivec2(value), 0, 0)";
     case ResultType::Bool:
       /* GPUMaterial doesn't support bool, so it is passed as a float and stored as an int, and we
        * need to convert it back to bool and then to an int before writing it. */
       return "ivec4(bool(value))";
-    case ResultType::Float3:
-      return "vec4(value, 0.0)";
-    case ResultType::Color:
-      return "value";
-    case ResultType::Float4:
-      return "value";
-    case ResultType::Float2:
-      /* GPUMaterial doesn't support float2, so it is passed as a float3, and we need to convert it
-       * back to float2 before writing it. */
-      return "vec4(value.xy, 0.0, 0.0)";
-    case ResultType::Int2:
-      /* GPUMaterial doesn't support int2, so it is passed as a float3, and we need to convert it
-       * back to int2 before writing it. */
-      return "ivec4(ivec2(value.xy), 0, 0)";
     case ResultType::Menu:
+      /* GPUMaterial doesn't support int, so it is passed as a float, and we need to convert it
+       * back to int before writing it. */
+      return "ivec4(int(value))";
+    case ResultType::String:
       /* Single only types do not support GPU code path. */
       BLI_assert(Result::is_single_value_only_type(type));
       BLI_assert_unreachable();
@@ -597,8 +610,9 @@ static ImageType gpu_image_type_from_result_type(const ResultType type)
     case ResultType::Int:
     case ResultType::Int2:
     case ResultType::Bool:
-      return ImageType::Int2D;
     case ResultType::Menu:
+      return ImageType::Int2D;
+    case ResultType::String:
       /* Single only types do not support GPU code path. */
       BLI_assert(Result::is_single_value_only_type(type));
       BLI_assert_unreachable();
@@ -609,55 +623,44 @@ static ImageType gpu_image_type_from_result_type(const ResultType type)
   return ImageType::Float2D;
 }
 
-void ShaderOperation::generate_code_for_outputs(ShaderCreateInfo &shader_create_info)
+std::string ShaderOperation::generate_code_for_outputs(ShaderCreateInfo &shader_create_info)
 {
   const std::string store_float_function_header = "void store_float(const uint id, float value)";
+  const std::string store_float2_function_header = "void store_float2(const uint id, vec2 value)";
+  const std::string store_float3_function_header = "void store_float3(const uint id, vec3 value)";
+  const std::string store_float4_function_header = "void store_float4(const uint id, vec4 value)";
+  const std::string store_color_function_header = "void store_color(const uint id, vec4 value)";
   /* GPUMaterial doesn't support int, so it is passed as a float. */
   const std::string store_int_function_header = "void store_int(const uint id, float value)";
+  /* GPUMaterial doesn't support int2, so it is passed as a float2. */
+  const std::string store_int2_function_header = "void store_int2(const uint id, vec2 value)";
   /* GPUMaterial doesn't support bool, so it is passed as a float. */
   const std::string store_bool_function_header = "void store_bool(const uint id, float value)";
-  const std::string store_float3_function_header = "void store_float3(const uint id, vec3 value)";
-  const std::string store_color_function_header = "void store_color(const uint id, vec4 value)";
-  const std::string store_float4_function_header = "void store_float4(const uint id, vec4 value)";
-  /* GPUMaterial doesn't support float2, so it is passed as a float3. */
-  const std::string store_float2_function_header = "void store_float2(const uint id, vec3 value)";
-  /* GPUMaterial doesn't support int2, so it is passed as a float3. */
-  const std::string store_int2_function_header = "void store_int2(const uint id, vec3 value)";
-
-  /* The store functions are used by the node_compositor_store_output_[type] functions but are only
-   * defined later as part of the compute source, so they need to be forward declared. NOTE(Metal):
-   * Metal does not require forward declarations. */
-  if (GPU_backend_get_type() != GPU_BACKEND_METAL) {
-    shader_create_info.typedef_source_generated += store_float_function_header + ";\n";
-    shader_create_info.typedef_source_generated += store_int_function_header + ";\n";
-    shader_create_info.typedef_source_generated += store_bool_function_header + ";\n";
-    shader_create_info.typedef_source_generated += store_float3_function_header + ";\n";
-    shader_create_info.typedef_source_generated += store_color_function_header + ";\n";
-    shader_create_info.typedef_source_generated += store_float4_function_header + ";\n";
-    shader_create_info.typedef_source_generated += store_float2_function_header + ";\n";
-    shader_create_info.typedef_source_generated += store_int2_function_header + ";\n";
-  }
+  /* GPUMaterial doesn't support int, so it is passed as a float. */
+  const std::string store_menu_function_header = "void store_menu(const uint id, float value)";
 
   /* Each of the store functions is essentially a single switch case on the given ID, so start by
    * opening the function with a curly bracket followed by opening a switch statement in each of
    * the functions. */
   std::stringstream store_float_function;
-  std::stringstream store_int_function;
-  std::stringstream store_bool_function;
-  std::stringstream store_float3_function;
-  std::stringstream store_color_function;
-  std::stringstream store_float4_function;
   std::stringstream store_float2_function;
+  std::stringstream store_float3_function;
+  std::stringstream store_float4_function;
+  std::stringstream store_color_function;
+  std::stringstream store_int_function;
   std::stringstream store_int2_function;
+  std::stringstream store_bool_function;
+  std::stringstream store_menu_function;
   const std::string store_function_start = "\n{\n  switch (id) {\n";
   store_float_function << store_float_function_header << store_function_start;
-  store_int_function << store_int_function_header << store_function_start;
-  store_bool_function << store_bool_function_header << store_function_start;
-  store_float3_function << store_float3_function_header << store_function_start;
-  store_color_function << store_color_function_header << store_function_start;
-  store_float4_function << store_float4_function_header << store_function_start;
   store_float2_function << store_float2_function_header << store_function_start;
+  store_float3_function << store_float3_function_header << store_function_start;
+  store_float4_function << store_float4_function_header << store_function_start;
+  store_color_function << store_color_function_header << store_function_start;
+  store_int_function << store_int_function_header << store_function_start;
   store_int2_function << store_int2_function_header << store_function_start;
+  store_bool_function << store_bool_function_header << store_function_start;
+  store_menu_function << store_menu_function_header << store_function_start;
 
   int output_index = 0;
   for (StringRefNull output_identifier : output_sockets_to_output_identifiers_map_.values()) {
@@ -685,28 +688,31 @@ void ShaderOperation::generate_code_for_outputs(ShaderCreateInfo &shader_create_
       case ResultType::Float:
         store_float_function << case_code.str();
         break;
-      case ResultType::Int:
-        store_int_function << case_code.str();
-        break;
-      case ResultType::Bool:
-        store_bool_function << case_code.str();
+      case ResultType::Float2:
+        store_float2_function << case_code.str();
         break;
       case ResultType::Float3:
         store_float3_function << case_code.str();
         break;
-      case ResultType::Color:
-        store_color_function << case_code.str();
-        break;
       case ResultType::Float4:
         store_float4_function << case_code.str();
         break;
-      case ResultType::Float2:
-        store_float2_function << case_code.str();
+      case ResultType::Color:
+        store_color_function << case_code.str();
+        break;
+      case ResultType::Int:
+        store_int_function << case_code.str();
         break;
       case ResultType::Int2:
         store_int2_function << case_code.str();
         break;
+      case ResultType::Bool:
+        store_bool_function << case_code.str();
+        break;
       case ResultType::Menu:
+        store_menu_function << case_code.str();
+        break;
+      case ResultType::String:
         /* Single only types do not support GPU code path. */
         BLI_assert(Result::is_single_value_only_type(result.type()));
         BLI_assert_unreachable();
@@ -717,18 +723,18 @@ void ShaderOperation::generate_code_for_outputs(ShaderCreateInfo &shader_create_
   /* Close the previously opened switch statement as well as the function itself. */
   const std::string store_function_end = "  }\n}\n\n";
   store_float_function << store_function_end;
-  store_int_function << store_function_end;
-  store_bool_function << store_function_end;
-  store_float3_function << store_function_end;
-  store_color_function << store_function_end;
-  store_float4_function << store_function_end;
   store_float2_function << store_function_end;
+  store_float3_function << store_function_end;
+  store_float4_function << store_function_end;
+  store_color_function << store_function_end;
+  store_int_function << store_function_end;
   store_int2_function << store_function_end;
+  store_bool_function << store_function_end;
+  store_menu_function << store_function_end;
 
-  shader_create_info.compute_source_generated +=
-      store_float_function.str() + store_int_function.str() + store_bool_function.str() +
-      store_float3_function.str() + store_color_function.str() + store_float4_function.str() +
-      store_float2_function.str() + store_int2_function.str();
+  return store_float_function.str() + store_float2_function.str() + store_float3_function.str() +
+         store_float4_function.str() + store_color_function.str() + store_int_function.str() +
+         store_int2_function.str() + store_bool_function.str() + store_menu_function.str();
 }
 
 static const char *glsl_type_from_result_type(ResultType type)
@@ -736,24 +742,27 @@ static const char *glsl_type_from_result_type(ResultType type)
   switch (type) {
     case ResultType::Float:
       return "float";
+    case ResultType::Float2:
+      return "vec2";
+    case ResultType::Float3:
+      return "vec3";
+    case ResultType::Float4:
+      return "vec4";
+    case ResultType::Color:
+      return "vec4";
     case ResultType::Int:
       /* GPUMaterial doesn't support int, so it is passed as a float. */
       return "float";
+    case ResultType::Int2:
+      /* GPUMaterial doesn't support int2, so it is passed as a float2. */
+      return "vec2";
     case ResultType::Bool:
       /* GPUMaterial doesn't support bool, so it is passed as a float. */
       return "float";
-    case ResultType::Float3:
-      return "vec3";
-    case ResultType::Color:
-    case ResultType::Float4:
-      return "vec4";
-    case ResultType::Float2:
-      /* GPUMaterial doesn't support float2, so it is passed as a float3 with z ignored. */
-      return "vec3";
-    case ResultType::Int2:
-      /* GPUMaterial doesn't support int2, so it is passed as a float3 with z ignored. */
-      return "vec3";
     case ResultType::Menu:
+      /* GPUMaterial doesn't support int, so it is passed as a float. */
+      return "float";
+    case ResultType::String:
       /* Single only types do not support GPU code path. */
       BLI_assert(Result::is_single_value_only_type(type));
       BLI_assert_unreachable();
@@ -770,22 +779,25 @@ static const char *glsl_swizzle_from_result_type(ResultType type)
 {
   switch (type) {
     case ResultType::Float:
-    case ResultType::Int:
-    case ResultType::Bool:
       return "x";
+    case ResultType::Float2:
+      return "xy";
     case ResultType::Float3:
       return "xyz";
-    case ResultType::Color:
-      return "rgba";
     case ResultType::Float4:
       return "xyzw";
-    case ResultType::Float2:
-      /* GPUMaterial doesn't support float2, so it is passed as a float3 with z ignored. */
-      return "xyz";
+    case ResultType::Color:
+      return "rgba";
+    case ResultType::Int:
+      return "x";
     case ResultType::Int2:
-      /* GPUMaterial doesn't support float2, so it is passed as a float3 with z ignored. */
-      return "xyz";
+      /* GPUMaterial doesn't support float2, so it is passed as a float2. */
+      return "xy";
+    case ResultType::Bool:
+      return "x";
     case ResultType::Menu:
+      return "x";
+    case ResultType::String:
       /* Single only types do not support GPU code path. */
       BLI_assert(Result::is_single_value_only_type(type));
       BLI_assert_unreachable();
@@ -796,15 +808,17 @@ static const char *glsl_swizzle_from_result_type(ResultType type)
   return nullptr;
 }
 
-void ShaderOperation::generate_code_for_inputs(GPUMaterial *material,
-                                               ShaderCreateInfo &shader_create_info)
+std::string ShaderOperation::generate_code_for_inputs(GPUMaterial *material,
+                                                      ShaderCreateInfo &shader_create_info)
 {
   /* The attributes of the GPU material represents the inputs of the operation. */
   ListBase attributes = GPU_material_attributes(material);
 
   if (BLI_listbase_is_empty(&attributes)) {
-    return;
+    return "";
   }
+
+  std::string code;
 
   /* Add a texture sampler for each of the inputs with the same name as the attribute, we start
    * counting the sampler slot location from the number of textures in the material, since some
@@ -832,7 +846,7 @@ void ShaderOperation::generate_code_for_inputs(GPUMaterial *material,
   }
   declare_attributes << "} var_attrs;\n\n";
 
-  shader_create_info.compute_source_generated += declare_attributes.str();
+  code += declare_attributes.str();
 
   /* The texture loader utilities are needed to sample the input textures and initialize the
    * attributes. */
@@ -852,7 +866,9 @@ void ShaderOperation::generate_code_for_inputs(GPUMaterial *material,
   }
   initialize_attributes << "\n";
 
-  shader_create_info.compute_source_generated += initialize_attributes.str();
+  code += initialize_attributes.str();
+
+  return code;
 }
 
 }  // namespace blender::compositor

@@ -180,14 +180,14 @@ static bool wm_link_append_item_poll(ReportList *reports,
       if (do_append) {
         BKE_reportf(reports,
                     RPT_ERROR_INVALID_INPUT,
-                    "Can't append data-block '%s' of type '%s'",
+                    "Cannot append data-block '%s' of type '%s'",
                     name,
                     group);
       }
       else {
         BKE_reportf(reports,
                     RPT_ERROR_INVALID_INPUT,
-                    "Can't link data-block '%s' of type '%s'",
+                    "Cannot link data-block '%s' of type '%s'",
                     name,
                     group);
       }
@@ -201,6 +201,7 @@ static bool wm_link_append_item_poll(ReportList *reports,
 static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
+  const char *blendfile_path = BKE_main_blendfile_path(bmain);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   PropertyRNA *prop;
@@ -212,6 +213,9 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
 
   RNA_string_get(op->ptr, "filename", relname);
   RNA_string_get(op->ptr, "directory", root);
+  if (BLI_path_is_rel(root)) {
+    BLI_path_abs(root, blendfile_path);
+  }
 
   BLI_path_join(filepath, sizeof(filepath), root, relname);
 
@@ -219,14 +223,19 @@ static wmOperatorStatus wm_link_append_exec(bContext *C, wmOperator *op)
   const bool is_librarypath_valid = BKE_blendfile_library_path_explode(
       filepath, libname, &group, &name);
 
-  /* NOTE: Need to also check filepath, as typically libname is an empty string here (when trying
-   * to append from current file from the file-browser e.g.). */
-  if (BLI_path_cmp(BKE_main_blendfile_path(bmain), filepath) == 0 ||
-      BLI_path_cmp(BKE_main_blendfile_path(bmain), libname) == 0)
   {
-    BKE_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
-    return OPERATOR_CANCELLED;
+    if (blendfile_path[0] != '\0') {
+      /* NOTE: Need to also check `filepath`, as typically `libname` is an empty string here
+       * (when trying to append from current file from the file-browser e.g.). */
+      if (BLI_path_cmp(blendfile_path, filepath) == 0 ||
+          BLI_path_cmp(blendfile_path, libname) == 0)
+      {
+        BKE_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
+        return OPERATOR_CANCELLED;
+      }
+    }
   }
+
   if (!group) {
     BKE_reportf(op->reports, RPT_ERROR, "'%s': nothing indicated", filepath);
     return OPERATOR_CANCELLED;
@@ -522,6 +531,7 @@ void WM_OT_append(wmOperatorType *ot)
 static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
 {
   Main *bmain = CTX_data_main(C);
+  const char *blendfile_path = BKE_main_blendfile_path(bmain);
   Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   BlendfileLinkAppendContext *lapp_context;
@@ -531,6 +541,9 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
 
   RNA_string_get(op->ptr, "filename", relname);
   RNA_string_get(op->ptr, "directory", root);
+  if (BLI_path_is_rel(root)) {
+    BLI_path_abs(root, blendfile_path);
+  }
 
   BLI_path_join(filepath, sizeof(filepath), root, relname);
 
@@ -538,14 +551,19 @@ static wmOperatorStatus wm_id_linked_relocate_exec(bContext *C, wmOperator *op)
   const bool is_librarypath_valid = BKE_blendfile_library_path_explode(
       filepath, libname, &group, &name);
 
-  /* NOTE: Need to also check filepath, as typically libname is an empty string here (when trying
-   * to append from current file from the file-browser e.g.). */
-  if (BLI_path_cmp(BKE_main_blendfile_path(bmain), filepath) == 0 ||
-      BLI_path_cmp(BKE_main_blendfile_path(bmain), libname) == 0)
   {
-    BKE_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
-    return OPERATOR_CANCELLED;
+    if (blendfile_path[0] != '\0') {
+      /* NOTE: Need to also check `filepath`, as typically `libname` is an empty string here
+       * (when trying to append from current file from the file-browser e.g.). */
+      if (BLI_path_cmp(blendfile_path, filepath) == 0 ||
+          BLI_path_cmp(blendfile_path, libname) == 0)
+      {
+        BKE_reportf(op->reports, RPT_ERROR, "'%s': cannot use current file as library", filepath);
+        return OPERATOR_CANCELLED;
+      }
+    }
   }
+
   if (!is_librarypath_valid) {
     BKE_reportf(op->reports, RPT_ERROR, "'%s': not a library", filepath);
     return OPERATOR_CANCELLED;
@@ -709,6 +727,11 @@ static ID *wm_file_link_append_datablock_ex(Main *bmain,
                                             const char *id_name,
                                             const int flag)
 {
+  BLI_assert_msg(
+      BLI_path_cmp(BKE_main_blendfile_path(bmain), filepath) != 0,
+      "Calling code should ensure it does not attempt to link/append from current blendfile");
+
+  const bool do_pack = (flag & BLO_LIBLINK_PACK) != 0;
   const bool do_append = (flag & FILE_LINK) == 0;
   /* Tag everything so we can make local only the new datablock. */
   BKE_main_id_tag_all(bmain, ID_TAG_PRE_EXISTING, true);
@@ -731,7 +754,10 @@ static ID *wm_file_link_append_datablock_ex(Main *bmain,
   /* Link datablock. */
   BKE_blendfile_link(lapp_context, nullptr);
 
-  if (do_append) {
+  if (do_pack) {
+    BKE_blendfile_link_pack(lapp_context, nullptr);
+  }
+  else if (do_append) {
     BKE_blendfile_append(lapp_context, nullptr);
   }
 
@@ -773,10 +799,8 @@ ID *WM_file_append_datablock(Main *bmain,
                              int flag)
 {
   BLI_assert((flag & FILE_LINK) == 0);
-  ID *id = wm_file_link_append_datablock_ex(
+  return wm_file_link_append_datablock_ex(
       bmain, scene, view_layer, v3d, filepath, id_code, id_name, flag);
-
-  return id;
 }
 
 /** \} */
@@ -865,6 +889,7 @@ void WM_lib_reload(Library *lib, bContext *C, ReportList *reports)
 static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, bool do_reload)
 {
   Main *bmain = CTX_data_main(C);
+  const char *blendfile_path = BKE_main_blendfile_path(bmain);
   char lib_name[MAX_NAME];
 
   RNA_string_get(op->ptr, "library", lib_name);
@@ -891,8 +916,11 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
     return OPERATOR_CANCELLED;
   }
 
-  RNA_string_get(op->ptr, "directory", root);
   RNA_string_get(op->ptr, "filename", libname);
+  RNA_string_get(op->ptr, "directory", root);
+  if (BLI_path_is_rel(root)) {
+    BLI_path_abs(root, blendfile_path);
+  }
 
   if (!BKE_blendfile_extension_check(libname)) {
     BKE_report(op->reports, RPT_ERROR, "Not a library");
@@ -910,13 +938,15 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
     return OPERATOR_CANCELLED;
   }
 
-  if (BLI_path_cmp(BKE_main_blendfile_path(bmain), filepath) == 0) {
-    BKE_reportf(op->reports,
-                RPT_ERROR_INVALID_INPUT,
-                "Cannot relocate library '%s' to current blend file '%s'",
-                lib->id.name,
-                filepath);
-    return OPERATOR_CANCELLED;
+  {
+    if ((blendfile_path[0] != '\0') && (BLI_path_cmp(blendfile_path, filepath) == 0)) {
+      BKE_reportf(op->reports,
+                  RPT_ERROR_INVALID_INPUT,
+                  "Cannot relocate library '%s' to current blend file '%s'",
+                  lib->id.name,
+                  filepath);
+      return OPERATOR_CANCELLED;
+    }
   }
 
   LibraryLink_Params lapp_params;
@@ -963,13 +993,13 @@ static wmOperatorStatus wm_lib_relocate_exec_do(bContext *C, wmOperator *op, boo
           continue;
         }
 
-        CLOG_DEBUG(&LOG, "\tCandidate new lib to reload datablocks from: %s", filepath);
+        CLOG_DEBUG(&LOG, "\tCandidate new lib to reload data-blocks from: %s", filepath);
         BKE_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
       }
       RNA_END;
     }
     else {
-      CLOG_DEBUG(&LOG, "\tCandidate new lib to reload datablocks from: %s", filepath);
+      CLOG_DEBUG(&LOG, "\tCandidate new lib to reload data-blocks from: %s", filepath);
       BKE_blendfile_link_append_context_library_add(lapp_context, filepath, nullptr);
     }
   }

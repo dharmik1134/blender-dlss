@@ -63,11 +63,8 @@ static bool build_depsgraph(ExportJobData *job)
 
     DEG_graph_build_from_collection(job->depsgraph, collection);
   }
-  else if (job->params.visible_objects_only) {
-    DEG_graph_build_from_view_layer(job->depsgraph);
-  }
   else {
-    DEG_graph_build_for_all_objects(job->depsgraph);
+    DEG_graph_build_from_view_layer(job->depsgraph);
   }
 
   return true;
@@ -232,7 +229,7 @@ bool ABC_export(Scene *scene,
     wmJob *wm_job = WM_jobs_get(job->wm,
                                 CTX_wm_window(C),
                                 scene,
-                                "Alembic Export",
+                                "Exporting Alembic...",
                                 WM_JOB_PROGRESS,
                                 WM_JOB_TYPE_ALEMBIC_EXPORT);
 

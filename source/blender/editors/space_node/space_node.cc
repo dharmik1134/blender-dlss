@@ -8,6 +8,7 @@
 
 #include "AS_asset_representation.hh"
 
+#include "BKE_node_socket_value.hh"
 #include "BLI_listbase.h"
 #include "BLI_math_vector.h"
 #include "BLI_stack.hh"
@@ -64,7 +65,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
-#include "NOD_node_in_compute_context.hh"
+#include "NOD_trace_values.hh"
 
 #include "io_utils.hh"
 
@@ -323,7 +324,7 @@ std::optional<nodes::FoundNestedNodeID> find_nested_node_id_in_root(
 
 std::optional<ObjectAndModifier> get_modifier_for_node_editor(const SpaceNode &snode)
 {
-  if (snode.geometry_nodes_type != SNODE_GEOMETRY_MODIFIER) {
+  if (snode.node_tree_sub_type != SNODE_GEOMETRY_MODIFIER) {
     return std::nullopt;
   }
   if (snode.id == nullptr) {
@@ -404,7 +405,7 @@ const ComputeContext *compute_context_for_zone(const bke::bNodeTreeZone &zone,
       return &compute_context_cache.for_foreach_geometry_element_zone(
           parent_compute_context, output_node, storage.inspection_index);
     }
-    case GEO_NODE_CLOSURE_OUTPUT: {
+    case NODE_CLOSURE_OUTPUT: {
       nodes::ClosureSourceLocation source_location{};
       const bNodeTree &tree = output_node.owner_tree();
       source_location.tree = &tree;
@@ -412,6 +413,7 @@ const ComputeContext *compute_context_for_zone(const bke::bNodeTreeZone &zone,
       source_location.compute_context_hash = parent_compute_context ?
                                                  parent_compute_context->hash() :
                                                  ComputeContextHash{};
+      source_location.compute_context = parent_compute_context;
       return compute_context_for_closure_evaluation(parent_compute_context,
                                                     output_node.output_socket(0),
                                                     compute_context_cache,
@@ -421,10 +423,9 @@ const ComputeContext *compute_context_for_zone(const bke::bNodeTreeZone &zone,
   return nullptr;
 }
 
-static const ComputeContext *compute_context_for_zones(
-    const Span<const bke::bNodeTreeZone *> zones,
-    bke::ComputeContextCache &compute_context_cache,
-    const ComputeContext *parent_compute_context)
+const ComputeContext *compute_context_for_zones(const Span<const bke::bNodeTreeZone *> zones,
+                                                bke::ComputeContextCache &compute_context_cache,
+                                                const ComputeContext *parent_compute_context)
 {
   const ComputeContext *current = parent_compute_context;
   for (const bke::bNodeTreeZone *zone : zones) {
@@ -473,501 +474,27 @@ static std::optional<const ComputeContext *> compute_context_for_tree_path(
   return current;
 }
 
-static Vector<nodes::SocketInContext> find_origin_sockets_through_contexts(
-    nodes::SocketInContext start_socket,
-    bke::ComputeContextCache &compute_context_cache,
-    StringRef query_node_idname,
-    bool find_all);
-
-static Vector<nodes::SocketInContext> find_target_sockets_through_contexts(
-    const nodes::SocketInContext start_socket,
-    bke::ComputeContextCache &compute_context_cache,
-    const StringRef query_node_idname,
-    const bool find_all)
-{
-  using BundlePath = Vector<std::string, 0>;
-
-  struct SocketToCheck {
-    nodes::SocketInContext socket;
-    BundlePath bundle_path;
-  };
-
-  Stack<SocketToCheck> sockets_to_check;
-  Set<nodes::SocketInContext> added_sockets;
-
-  auto add_if_new = [&](const nodes::SocketInContext &socket, BundlePath bundle_path) {
-    if (added_sockets.add(socket)) {
-      sockets_to_check.push({socket, std::move(bundle_path)});
-    }
-  };
-
-  add_if_new(start_socket, {});
-
-  VectorSet<nodes::SocketInContext> found_targets;
-
-  while (!sockets_to_check.is_empty()) {
-    const SocketToCheck socket_to_check = sockets_to_check.pop();
-    const nodes::SocketInContext socket = socket_to_check.socket;
-    const BundlePath &bundle_path = socket_to_check.bundle_path;
-    const nodes::NodeInContext &node = socket.owner_node();
-    if (socket->is_input()) {
-      if (node->is_muted()) {
-        for (const bNodeLink &link : node->internal_links()) {
-          if (link.fromsock == socket.socket) {
-            add_if_new({socket.context, link.tosock}, bundle_path);
-          }
-        }
-        continue;
-      }
-      if (bundle_path.is_empty() && node->is_type(query_node_idname)) {
-        found_targets.add(socket);
-        if (!find_all) {
-          break;
-        }
-        continue;
-      }
-      if (node->is_reroute()) {
-        add_if_new(node.output_socket(0), bundle_path);
-        continue;
-      }
-      if (node->is_group()) {
-        if (const bNodeTree *group = reinterpret_cast<const bNodeTree *>(node->id)) {
-          group->ensure_topology_cache();
-          const ComputeContext &group_compute_context = compute_context_cache.for_group_node(
-              socket.context, node->identifier, &node->owner_tree());
-          for (const bNode *input_node : group->group_input_nodes()) {
-            const bNodeSocket &group_input_socket = input_node->output_socket(socket->index());
-            if (group_input_socket.is_directly_linked()) {
-              add_if_new({&group_compute_context, &group_input_socket}, bundle_path);
-            }
-          }
-        }
-        continue;
-      }
-      if (node->is_group_output()) {
-        if (const auto *group_context = dynamic_cast<const bke::GroupNodeComputeContext *>(
-                socket.context))
-        {
-          const bNodeTree *caller_group = group_context->tree();
-          const bNode *caller_group_node = group_context->node();
-          if (caller_group && caller_group_node) {
-            caller_group->ensure_topology_cache();
-            const bNodeSocket &output_socket = caller_group_node->output_socket(socket->index());
-            add_if_new({group_context->parent(), &output_socket}, bundle_path);
-          }
-        }
-        continue;
-      }
-      if (node->is_type("GeometryNodeCombineBundle")) {
-        const auto &storage = *static_cast<const NodeGeometryCombineBundle *>(node->storage);
-        BundlePath new_bundle_path = bundle_path;
-        new_bundle_path.append(storage.items[socket->index()].name);
-        add_if_new(node.output_socket(0), std::move(new_bundle_path));
-        continue;
-      }
-      if (node->is_type("GeometryNodeSeparateBundle")) {
-        if (bundle_path.is_empty()) {
-          continue;
-        }
-        const StringRef last_key = bundle_path.last();
-        const auto &storage = *static_cast<const NodeGeometrySeparateBundle *>(node->storage);
-        for (const int output_i : IndexRange(storage.items_num)) {
-          if (last_key == storage.items[output_i].name) {
-            add_if_new(node.output_socket(output_i), bundle_path.as_span().drop_back(1));
-          }
-        }
-        continue;
-      }
-      if (node->is_type("GeometryNodeClosureOutput")) {
-        const auto &closure_storage = *static_cast<const NodeGeometryClosureOutput *>(
-            node->storage);
-        const StringRef key = closure_storage.output_items.items[socket->index()].name;
-        const Vector<nodes::SocketInContext> target_sockets = find_target_sockets_through_contexts(
-            node.output_socket(0), compute_context_cache, "GeometryNodeEvaluateClosure", true);
-        for (const auto &target_socket : target_sockets) {
-          const nodes::NodeInContext evaluate_node = target_socket.owner_node();
-          const auto &evaluate_storage = *static_cast<const NodeGeometryEvaluateClosure *>(
-              evaluate_node->storage);
-          for (const int i : IndexRange(evaluate_storage.output_items.items_num)) {
-            const NodeGeometryEvaluateClosureOutputItem &item =
-                evaluate_storage.output_items.items[i];
-            if (key == item.name) {
-              add_if_new(evaluate_node.output_socket(i), bundle_path);
-            }
-          }
-        }
-        continue;
-      }
-      if (node->is_type("GeometryNodeEvaluateClosure")) {
-        if (socket->index() == 0) {
-          continue;
-        }
-        const auto &evaluate_storage = *static_cast<const NodeGeometryEvaluateClosure *>(
-            node->storage);
-        const StringRef key = evaluate_storage.input_items.items[socket->index() - 1].name;
-        const Vector<nodes::SocketInContext> origin_sockets = find_origin_sockets_through_contexts(
-            node.input_socket(0), compute_context_cache, "GeometryNodeClosureOutput", true);
-        for (const nodes::SocketInContext origin_socket : origin_sockets) {
-          const bNodeTree &closure_tree = origin_socket->owner_tree();
-          const bke::bNodeTreeZones *closure_tree_zones = closure_tree.zones();
-          if (!closure_tree_zones) {
-            continue;
-          }
-          const auto &closure_output_node = origin_socket.owner_node();
-          const bke::bNodeTreeZone *closure_zone = closure_tree_zones->get_zone_by_node(
-              closure_output_node->identifier);
-          if (!closure_zone) {
-            continue;
-          }
-          const bNode *closure_input_node = closure_zone->input_node();
-          if (!closure_input_node) {
-            continue;
-          }
-          const ComputeContext &closure_context = compute_context_cache.for_evaluate_closure(
-              node.context,
-              node->identifier,
-              &node->owner_tree(),
-              nodes::ClosureSourceLocation{
-                  &closure_tree, closure_output_node->identifier, origin_socket.context_hash()});
-          const auto &closure_output_storage = *static_cast<const NodeGeometryClosureOutput *>(
-              closure_output_node->storage);
-          for (const int i : IndexRange(closure_output_storage.input_items.items_num)) {
-            const NodeGeometryClosureInputItem &item = closure_output_storage.input_items.items[i];
-            if (key == item.name) {
-              add_if_new({&closure_context, &closure_input_node->output_socket(i)}, bundle_path);
-            }
-          }
-        }
-        continue;
-      }
-    }
-    else {
-      const bke::bNodeTreeZones *zones = node->owner_tree().zones();
-      if (!zones) {
-        continue;
-      }
-      const bke::bNodeTreeZone *from_zone = zones->get_zone_by_socket(*socket.socket);
-      for (const bNodeLink *link : socket->directly_linked_links()) {
-        if (!link->is_used()) {
-          continue;
-        }
-        bNodeSocket *to_socket = link->tosock;
-        const bke::bNodeTreeZone *to_zone = zones->get_zone_by_socket(*to_socket);
-        if (!zones->link_between_zones_is_allowed(from_zone, to_zone)) {
-          continue;
-        }
-        const Vector<const bke::bNodeTreeZone *> zones_to_enter = zones->get_zones_to_enter(
-            from_zone, to_zone);
-        const ComputeContext *compute_context = compute_context_for_zones(
-            zones_to_enter, compute_context_cache, socket.context);
-        if (!compute_context) {
-          continue;
-        }
-        add_if_new({compute_context, to_socket}, bundle_path);
-      }
-    }
-  }
-  return found_targets.extract_vector();
-}
-
-[[nodiscard]] const ComputeContext *compute_context_for_closure_evaluation(
-    const ComputeContext *closure_socket_context,
-    const bNodeSocket &closure_socket,
-    bke::ComputeContextCache &compute_context_cache,
-    const std::optional<nodes::ClosureSourceLocation> &source_location)
-{
-  const Vector<nodes::SocketInContext> target_sockets = find_target_sockets_through_contexts(
-      {closure_socket_context, &closure_socket},
-      compute_context_cache,
-      "GeometryNodeEvaluateClosure",
-      false);
-  if (target_sockets.is_empty()) {
-    return nullptr;
-  }
-  const nodes::SocketInContext target_socket = target_sockets[0];
-  const nodes::NodeInContext target_node = target_socket.owner_node();
-  return &compute_context_cache.for_evaluate_closure(target_socket.context,
-                                                     target_node->identifier,
-                                                     &target_socket->owner_tree(),
-                                                     source_location);
-}
-
-static Vector<nodes::SocketInContext> find_origin_sockets_through_contexts(
-    const nodes::SocketInContext start_socket,
-    bke::ComputeContextCache &compute_context_cache,
-    const StringRef query_node_idname,
-    const bool find_all)
-{
-  using BundlePath = Vector<std::string, 0>;
-
-  struct SocketToCheck {
-    nodes::SocketInContext socket;
-    BundlePath bundle_path;
-  };
-
-  Stack<SocketToCheck> sockets_to_check;
-  Set<nodes::SocketInContext> added_sockets;
-
-  auto add_if_new = [&](const nodes::SocketInContext &socket, BundlePath bundle_path) {
-    if (added_sockets.add(socket)) {
-      sockets_to_check.push({socket, std::move(bundle_path)});
-    }
-  };
-
-  add_if_new(start_socket, {});
-
-  VectorSet<nodes::SocketInContext> found_origins;
-
-  while (!sockets_to_check.is_empty()) {
-    const SocketToCheck socket_to_check = sockets_to_check.pop();
-    const nodes::SocketInContext socket = socket_to_check.socket;
-    const BundlePath &bundle_path = socket_to_check.bundle_path;
-    const nodes::NodeInContext &node = socket.owner_node();
-    if (socket->is_input()) {
-      const bke::bNodeTreeZones *zones = node->owner_tree().zones();
-      if (!zones) {
-        continue;
-      }
-      const bke::bNodeTreeZone *to_zone = zones->get_zone_by_socket(*socket.socket);
-      for (const bNodeLink *link : socket->directly_linked_links()) {
-        if (!link->is_used()) {
-          continue;
-        }
-        const bNodeSocket *from_socket = link->fromsock;
-        const bke::bNodeTreeZone *from_zone = zones->get_zone_by_socket(*from_socket);
-        if (!zones->link_between_zones_is_allowed(from_zone, to_zone)) {
-          continue;
-        }
-        const Vector<const bke::bNodeTreeZone *> zones_to_enter = zones->get_zones_to_enter(
-            from_zone, to_zone);
-        const ComputeContext *compute_context = socket.context;
-        for (int i = zones_to_enter.size() - 1; i >= 0; i--) {
-          if (!compute_context) {
-            /* There must be a compute context when we are in a zone. */
-            BLI_assert_unreachable();
-            return found_origins.extract_vector();
-          }
-          /* Each zone corresponds to one compute context level. */
-          compute_context = compute_context->parent();
-        }
-        add_if_new({compute_context, from_socket}, bundle_path);
-      }
-    }
-    else {
-      if (node->is_muted()) {
-        for (const bNodeLink &link : node->internal_links()) {
-          if (link.tosock == socket.socket) {
-            add_if_new({socket.context, link.fromsock}, bundle_path);
-          }
-        }
-        continue;
-      }
-      if (bundle_path.is_empty() && node->is_type(query_node_idname)) {
-        found_origins.add(socket);
-        if (!find_all) {
-          break;
-        }
-        continue;
-      }
-      if (node->is_reroute()) {
-        add_if_new(node.input_socket(0), bundle_path);
-        continue;
-      }
-      if (node->is_group()) {
-        if (const bNodeTree *group = reinterpret_cast<const bNodeTree *>(node->id)) {
-          group->ensure_topology_cache();
-          if (const bNode *group_output_node = group->group_output_node()) {
-            const ComputeContext &group_compute_context = compute_context_cache.for_group_node(
-                socket.context, node->identifier, &node->owner_tree());
-            add_if_new({&group_compute_context, &group_output_node->input_socket(socket->index())},
-                       bundle_path);
-          }
-        }
-        continue;
-      }
-      if (node->is_group_input()) {
-        if (const auto *group_context = dynamic_cast<const bke::GroupNodeComputeContext *>(
-                socket.context))
-        {
-          const bNodeTree *caller_group = group_context->tree();
-          const bNode *caller_group_node = group_context->node();
-          if (caller_group && caller_group_node) {
-            caller_group->ensure_topology_cache();
-            const bNodeSocket &input_socket = caller_group_node->input_socket(socket->index());
-            add_if_new({group_context->parent(), &input_socket}, bundle_path);
-          }
-        }
-        continue;
-      }
-      if (node->is_type("GeometryNodeEvaluateClosure")) {
-        const auto &evaluate_storage = *static_cast<const NodeGeometryEvaluateClosure *>(
-            node->storage);
-        const StringRef key = evaluate_storage.output_items.items[socket->index()].name;
-        const Vector<nodes::SocketInContext> origin_sockets = find_origin_sockets_through_contexts(
-            node.input_socket(0), compute_context_cache, "GeometryNodeClosureOutput", true);
-        for (const nodes::SocketInContext origin_socket : origin_sockets) {
-          const bNodeTree &closure_tree = origin_socket->owner_tree();
-          const nodes::NodeInContext closure_output_node = origin_socket.owner_node();
-          const auto &closure_storage = *static_cast<const NodeGeometryClosureOutput *>(
-              closure_output_node->storage);
-          const ComputeContext &closure_context = compute_context_cache.for_evaluate_closure(
-              node.context,
-              node->identifier,
-              &node->owner_tree(),
-              nodes::ClosureSourceLocation{
-                  &closure_tree, closure_output_node->identifier, origin_socket.context_hash()});
-          for (const int i : IndexRange(closure_storage.output_items.items_num)) {
-            const NodeGeometryClosureOutputItem &item = closure_storage.output_items.items[i];
-            if (key == item.name) {
-              add_if_new({&closure_context, &closure_output_node->input_socket(i)}, bundle_path);
-            }
-          }
-        }
-        continue;
-      }
-      if (node->is_type("GeometryNodeClosureInput")) {
-        const auto &input_storage = *static_cast<const NodeGeometryClosureInput *>(node->storage);
-        const bNode *closure_output_node = node->owner_tree().node_by_id(
-            input_storage.output_node_id);
-        if (!closure_output_node) {
-          continue;
-        }
-        const auto &output_storage = *static_cast<const NodeGeometryClosureOutput *>(
-            closure_output_node->storage);
-        const StringRef key = output_storage.input_items.items[socket->index()].name;
-        const bNodeSocket &closure_output_socket = closure_output_node->output_socket(0);
-        const Vector<nodes::SocketInContext> target_sockets = find_target_sockets_through_contexts(
-            {socket.context, &closure_output_socket},
-            compute_context_cache,
-            "GeometryNodeEvaluateClosure",
-            true);
-        for (const nodes::SocketInContext &target_socket : target_sockets) {
-          const nodes::NodeInContext target_node = target_socket.owner_node();
-          const auto &evaluate_storage = *static_cast<const NodeGeometryEvaluateClosure *>(
-              target_node.node->storage);
-          for (const int i : IndexRange(evaluate_storage.input_items.items_num)) {
-            const NodeGeometryEvaluateClosureInputItem &item =
-                evaluate_storage.input_items.items[i];
-            if (key == item.name) {
-              add_if_new(target_node.input_socket(i + 1), bundle_path);
-            }
-          }
-        }
-        continue;
-      }
-      if (node->is_type("GeometryNodeCombineBundle")) {
-        if (bundle_path.is_empty()) {
-          continue;
-        }
-        const StringRef last_key = bundle_path.last();
-        const auto &storage = *static_cast<const NodeGeometryCombineBundle *>(node->storage);
-        for (const int input_i : IndexRange(storage.items_num)) {
-          if (last_key == storage.items[input_i].name) {
-            add_if_new(node.input_socket(input_i), bundle_path.as_span().drop_back(1));
-          }
-        }
-        continue;
-      }
-      if (node->is_type("GeometryNodeSeparateBundle")) {
-        const auto &storage = *static_cast<const NodeGeometrySeparateBundle *>(node->storage);
-        BundlePath new_bundle_path = bundle_path;
-        new_bundle_path.append(storage.items[socket->index()].name);
-        add_if_new(node.input_socket(0), std::move(new_bundle_path));
-        continue;
-      }
-    }
-  }
-
-  return found_origins.extract_vector();
-}
-
-Vector<nodes::BundleSignature> gather_linked_target_bundle_signatures(
-    const ComputeContext *bundle_socket_context,
-    const bNodeSocket &bundle_socket,
-    bke::ComputeContextCache &compute_context_cache)
-{
-  const Vector<nodes::SocketInContext> target_sockets = find_target_sockets_through_contexts(
-      {bundle_socket_context, &bundle_socket},
-      compute_context_cache,
-      "GeometryNodeSeparateBundle",
-      true);
-  Vector<nodes::BundleSignature> signatures;
-  for (const nodes::SocketInContext &target_socket : target_sockets) {
-    const nodes::NodeInContext &target_node = target_socket.owner_node();
-    signatures.append(nodes::BundleSignature::from_separate_bundle_node(*target_node.node));
-  }
-  return signatures;
-}
-
-Vector<nodes::BundleSignature> gather_linked_origin_bundle_signatures(
-    const ComputeContext *bundle_socket_context,
-    const bNodeSocket &bundle_socket,
-    bke::ComputeContextCache &compute_context_cache)
-{
-  const Vector<nodes::SocketInContext> origin_sockets = find_origin_sockets_through_contexts(
-      {bundle_socket_context, &bundle_socket},
-      compute_context_cache,
-      "GeometryNodeCombineBundle",
-      true);
-  Vector<nodes::BundleSignature> signatures;
-  for (const nodes::SocketInContext &origin_socket : origin_sockets) {
-    const nodes::NodeInContext &origin_node = origin_socket.owner_node();
-    signatures.append(nodes::BundleSignature::from_combine_bundle_node(*origin_node.node));
-  }
-  return signatures;
-}
-
-Vector<nodes::ClosureSignature> gather_linked_target_closure_signatures(
-    const ComputeContext *closure_socket_context,
-    const bNodeSocket &closure_socket,
-    bke::ComputeContextCache &compute_context_cache)
-{
-  const Vector<nodes::SocketInContext> target_sockets = find_target_sockets_through_contexts(
-      {closure_socket_context, &closure_socket},
-      compute_context_cache,
-      "GeometryNodeEvaluateClosure",
-      true);
-  Vector<nodes::ClosureSignature> signatures;
-  for (const nodes::SocketInContext &target_socket : target_sockets) {
-    const nodes::NodeInContext &target_node = target_socket.owner_node();
-    signatures.append(nodes::ClosureSignature::from_evaluate_closure_node(*target_node.node));
-  }
-  return signatures;
-}
-
-Vector<nodes::ClosureSignature> gather_linked_origin_closure_signatures(
-    const ComputeContext *closure_socket_context,
-    const bNodeSocket &closure_socket,
-    bke::ComputeContextCache &compute_context_cache)
-{
-  const Vector<nodes::SocketInContext> origin_sockets = find_origin_sockets_through_contexts(
-      {closure_socket_context, &closure_socket},
-      compute_context_cache,
-      "GeometryNodeClosureOutput",
-      true);
-  Vector<nodes::ClosureSignature> signatures;
-  for (const nodes::SocketInContext &origin_socket : origin_sockets) {
-    const nodes::NodeInContext &origin_node = origin_socket.owner_node();
-    signatures.append(nodes::ClosureSignature::from_closure_output_node(*origin_node.node));
-  }
-  return signatures;
-}
-
 static const ComputeContext *get_node_editor_root_compute_context(
     const SpaceNode &snode, bke::ComputeContextCache &compute_context_cache)
 {
-  switch (SpaceNodeGeometryNodesType(snode.geometry_nodes_type)) {
-    case SNODE_GEOMETRY_MODIFIER: {
-      std::optional<ed::space_node::ObjectAndModifier> object_and_modifier =
-          ed::space_node::get_modifier_for_node_editor(snode);
-      if (!object_and_modifier) {
-        return nullptr;
+  if (snode.nodetree->type == NTREE_GEOMETRY) {
+    switch (SpaceNodeGeometryNodesType(snode.node_tree_sub_type)) {
+      case SNODE_GEOMETRY_MODIFIER: {
+        std::optional<ed::space_node::ObjectAndModifier> object_and_modifier =
+            ed::space_node::get_modifier_for_node_editor(snode);
+        if (!object_and_modifier) {
+          return nullptr;
+        }
+        return &compute_context_cache.for_modifier(nullptr, *object_and_modifier->nmd);
       }
-      return &compute_context_cache.for_modifier(nullptr, *object_and_modifier->nmd);
+      case SNODE_GEOMETRY_TOOL: {
+        return &compute_context_cache.for_operator(nullptr);
+      }
     }
-    case SNODE_GEOMETRY_TOOL: {
-      return &compute_context_cache.for_operator(nullptr);
-    }
+    return nullptr;
+  }
+  if (snode.nodetree->type == NTREE_SHADER) {
+    return &compute_context_cache.for_shader(nullptr, snode.nodetree);
   }
   return nullptr;
 }
@@ -978,7 +505,7 @@ static const ComputeContext *get_node_editor_root_compute_context(
   if (!snode.edittree) {
     return nullptr;
   }
-  if (snode.edittree->type != NTREE_GEOMETRY) {
+  if (!ELEM(snode.edittree->type, NTREE_GEOMETRY, NTREE_SHADER)) {
     return nullptr;
   }
   const ComputeContext *root_context = get_node_editor_root_compute_context(snode,
@@ -1030,6 +557,7 @@ const ComputeContext *compute_context_for_edittree_node(
 static SpaceLink *node_create(const ScrArea * /*area*/, const Scene * /*scene*/)
 {
   SpaceNode *snode = MEM_callocN<SpaceNode>(__func__);
+  snode->runtime = MEM_new<SpaceNode_Runtime>(__func__);
   snode->spacetype = SPACE_NODE;
 
   snode->flag = SNODE_SHOW_GPENCIL | SNODE_USE_ALPHA;
@@ -1120,22 +648,12 @@ static void node_free(SpaceLink *sl)
 }
 
 /* spacetype; init callback */
-static void node_init(wmWindowManager * /*wm*/, ScrArea *area)
-{
-  SpaceNode *snode = static_cast<SpaceNode *>(area->spacedata.first);
-
-  if (snode->runtime == nullptr) {
-    snode->runtime = MEM_new<SpaceNode_Runtime>(__func__);
-  }
-}
+static void node_init(wmWindowManager * /*wm*/, ScrArea * /*area*/) {}
 
 static void node_exit(wmWindowManager *wm, ScrArea *area)
 {
   SpaceNode *snode = static_cast<SpaceNode *>(area->spacedata.first);
-
-  if (snode->runtime) {
-    free_previews(*wm, *snode);
-  }
+  free_previews(*wm, *snode);
 }
 
 static bool any_node_uses_id(const bNodeTree *ntree, const ID *id)
@@ -1233,11 +751,13 @@ static void node_area_listener(const wmSpaceTypeListenerParams *params)
         }
       }
       else if (ED_node_is_geometry(snode)) {
-        /* Rather strict check: only redraw when the reference matches the current editor's ID. */
         if (wmn->data == ND_MODIFIER) {
+          /* Rather strict check: only redraw when the reference matches current editor's ID, */
           if (wmn->reference == snode->id || snode->id == nullptr) {
             node_area_tag_tree_recalc(snode, area);
           }
+          /* Redraw context path or modifier dependent information. */
+          ED_area_tag_redraw(area);
         }
       }
       break;
@@ -1321,13 +841,11 @@ static void node_area_refresh(const bContext *C, ScrArea *area)
 
   snode_set_context(*C);
 
-  if (snode->nodetree) {
-    if (snode->nodetree->type == NTREE_COMPOSIT) {
-      Scene *scene = (Scene *)snode->id;
-      if (snode->runtime->recalc_regular_compositing) {
-        snode->runtime->recalc_regular_compositing = false;
-        ED_node_composite_job(C, snode->nodetree, scene);
-      }
+  Scene *scene = CTX_data_scene(C);
+  if (snode->nodetree && snode->nodetree == scene->compositing_node_group) {
+    if (snode->runtime->recalc_regular_compositing) {
+      snode->runtime->recalc_regular_compositing = false;
+      ED_node_composite_job(C, scene->compositing_node_group, scene);
     }
   }
 }
@@ -1356,7 +874,7 @@ static void node_buttons_region_init(wmWindowManager *wm, ARegion *region)
 
   ED_region_panels_init(wm, region);
 
-  keymap = WM_keymap_ensure(wm->defaultconf, "Node Generic", SPACE_NODE, RGN_TYPE_WINDOW);
+  keymap = WM_keymap_ensure(wm->runtime->defaultconf, "Node Generic", SPACE_NODE, RGN_TYPE_WINDOW);
   WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
 }
 
@@ -1372,7 +890,7 @@ static void node_toolbar_region_init(wmWindowManager *wm, ARegion *region)
 
   ED_region_panels_init(wm, region);
 
-  keymap = WM_keymap_ensure(wm->defaultconf, "Node Generic", SPACE_NODE, RGN_TYPE_WINDOW);
+  keymap = WM_keymap_ensure(wm->runtime->defaultconf, "Node Generic", SPACE_NODE, RGN_TYPE_WINDOW);
   WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
 }
 
@@ -1409,10 +927,10 @@ static void node_main_region_init(wmWindowManager *wm, ARegion *region)
   UI_view2d_region_reinit(&region->v2d, V2D_COMMONVIEW_CUSTOM, region->winx, region->winy);
 
   /* own keymaps */
-  keymap = WM_keymap_ensure(wm->defaultconf, "Node Generic", SPACE_NODE, RGN_TYPE_WINDOW);
+  keymap = WM_keymap_ensure(wm->runtime->defaultconf, "Node Generic", SPACE_NODE, RGN_TYPE_WINDOW);
   WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
 
-  keymap = WM_keymap_ensure(wm->defaultconf, "Node Editor", SPACE_NODE, RGN_TYPE_WINDOW);
+  keymap = WM_keymap_ensure(wm->runtime->defaultconf, "Node Editor", SPACE_NODE, RGN_TYPE_WINDOW);
   WM_event_add_keymap_handler_v2d_mask(&region->runtime->handlers, keymap);
 
   /* add drop boxes */
@@ -1464,7 +982,7 @@ static bool node_group_drop_poll(bContext *C, wmDrag *drag, const wmEvent * /*ev
     }
     const AssetMetaData *metadata = &asset_data->asset->get_metadata();
     const IDProperty *tree_type = BKE_asset_metadata_idprop_find(metadata, "type");
-    if (!tree_type || IDP_Int(tree_type) != snode->edittree->type) {
+    if (!tree_type || IDP_int_get(tree_type) != snode->edittree->type) {
       return false;
     }
   }
@@ -1906,7 +1424,7 @@ static int /*eContextResult*/ node_context(const bContext *C,
         }
       }
     }
-    CTX_data_type_set(result, CTX_DATA_TYPE_COLLECTION);
+    CTX_data_type_set(result, ContextDataType::Collection);
     return CTX_RESULT_OK;
   }
   if (CTX_data_equals(member, "active_node")) {
@@ -1915,7 +1433,7 @@ static int /*eContextResult*/ node_context(const bContext *C,
       CTX_data_pointer_set(result, &snode->edittree->id, &RNA_Node, node);
     }
 
-    CTX_data_type_set(result, CTX_DATA_TYPE_POINTER);
+    CTX_data_type_set(result, ContextDataType::Pointer);
     return CTX_RESULT_OK;
   }
   if (CTX_data_equals(member, "node_previews")) {
@@ -1926,7 +1444,7 @@ static int /*eContextResult*/ node_context(const bContext *C,
                            &snode->nodetree->runtime->previews);
     }
 
-    CTX_data_type_set(result, CTX_DATA_TYPE_POINTER);
+    CTX_data_type_set(result, ContextDataType::Pointer);
     return CTX_RESULT_OK;
   }
   if (CTX_data_equals(member, "material")) {
@@ -1996,9 +1514,9 @@ static void node_id_remap(ID *old_id, ID *new_id, SpaceNode *snode)
   }
   else if (GS(old_id->name) == ID_NT) {
 
-    if (snode->geometry_nodes_tool_tree) {
-      if (&snode->geometry_nodes_tool_tree->id == old_id) {
-        snode->geometry_nodes_tool_tree = reinterpret_cast<bNodeTree *>(new_id);
+    if (snode->selected_node_group) {
+      if (&snode->selected_node_group->id == old_id) {
+        snode->selected_node_group = reinterpret_cast<bNodeTree *>(new_id);
       }
     }
 
@@ -2031,6 +1549,7 @@ static void node_id_remap(ID *old_id, ID *new_id, SpaceNode *snode)
     if (snode->treepath.last) {
       path = (bNodeTreePath *)snode->treepath.last;
       snode->edittree = path->nodetree;
+      ED_node_set_active_viewer_key(snode);
     }
     else {
       snode->edittree = nullptr;
@@ -2099,7 +1618,7 @@ static void node_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data)
   }
 
   BKE_LIB_FOREACHID_PROCESS_IDSUPER(
-      data, snode->geometry_nodes_tool_tree, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
+      data, snode->selected_node_group, IDWALK_CB_USER_ONE | IDWALK_CB_DIRECT_WEAK_LINK);
 
   /* Both `snode->id` and `snode->nodetree` have been remapped now, so their data can be
    * accessed. */
@@ -2218,7 +1737,7 @@ static void node_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
 
   BLO_read_struct_list(reader, bNodeTreePath, &snode->treepath);
   snode->edittree = nullptr;
-  snode->runtime = nullptr;
+  snode->runtime = MEM_new<SpaceNode_Runtime>(__func__);
 }
 
 static void node_space_blend_write(BlendWriter *writer, SpaceLink *sl)
@@ -2235,7 +1754,7 @@ static void node_asset_shelf_region_init(wmWindowManager *wm, ARegion *region)
 {
   using namespace blender::ed;
   wmKeyMap *keymap = WM_keymap_ensure(
-      wm->defaultconf, "Node Generic", SPACE_NODE, RGN_TYPE_WINDOW);
+      wm->runtime->defaultconf, "Node Generic", SPACE_NODE, RGN_TYPE_WINDOW);
   WM_event_add_keymap_handler(&region->runtime->handlers, keymap);
 
   asset::shelf::region_init(wm, region);
@@ -2345,6 +1864,8 @@ void ED_spacetype_node()
   art->draw = node_buttons_region_draw;
   BLI_addhead(&st->regiontypes, art);
 
+  node_tree_interface_panel_register(art);
+
   /* regions: toolbar */
   art = MEM_callocN<ARegionType>("spacetype view3d tools region");
   art->regionid = RGN_TYPE_TOOLS;
@@ -2358,9 +1879,10 @@ void ED_spacetype_node()
   art->draw = node_toolbar_region_draw;
   BLI_addhead(&st->regiontypes, art);
 
-  WM_menutype_add(MEM_dupallocN<MenuType>(__func__, add_catalog_assets_menu_type()));
-  WM_menutype_add(MEM_dupallocN<MenuType>(__func__, add_unassigned_assets_menu_type()));
+  WM_menutype_add(MEM_dupallocN<MenuType>(__func__, catalog_assets_menu_type()));
+  WM_menutype_add(MEM_dupallocN<MenuType>(__func__, unassigned_assets_menu_type()));
   WM_menutype_add(MEM_dupallocN<MenuType>(__func__, add_root_catalogs_menu_type()));
+  WM_menutype_add(MEM_dupallocN<MenuType>(__func__, swap_root_catalogs_menu_type()));
 
   BKE_spacetype_register(std::move(st));
 }
