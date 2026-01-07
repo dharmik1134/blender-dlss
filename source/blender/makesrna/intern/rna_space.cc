@@ -46,6 +46,8 @@
 
 #include "RNA_enum_types.hh"
 
+#include "BKE_screen.hh"
+
 namespace blender {
 
 const EnumPropertyItem rna_enum_geometry_component_type_items[] = {
@@ -4146,6 +4148,138 @@ const EnumPropertyItem *rna_SpaceProject_active_section_itemf(bContext * /*C*/,
 
 namespace blender {
 
+static StructRNA *rna_Space_register(Main *bmain,
+                                     ReportList *reports,
+                                     void *data,
+                                     const char *identifier,
+                                     StructValidateFunc validate,
+                                     StructCallbackFunc call,
+                                     StructFreeFunc free)
+{
+  const char *error_prefix = RPT_("Registering space class:");
+
+  SpaceType *st, dummy_st = {nullptr};
+  Space dummy_space = {nullptr};
+  bool have_function[2];
+  size_t over_alloc = 0; /* Warning, if this becomes a mess, we better do another allocation. */
+  size_t description_size = 0;
+  // char _menu_descr[RNA_DYN_DESCR_MAX];
+
+  /* setup dummy menu & menu type to store static properties in */
+  dummy_space.type = &dummy_st;
+  // _menu_descr[0] = '\0';
+  // dummy_space.type->description = _menu_descr;
+  PointerRNA dummy_space_ptr = RNA_pointer_create_discrete(nullptr, &RNA_Space, &dummy_space);
+
+  // /* We have to set default context! Else we get a void string... */
+  // STRNCPY(dummy_st.translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
+
+  /* validate the python class */
+  if (validate(&dummy_space_ptr, data, have_function) != 0) {
+    return nullptr;
+  }
+
+  if (strlen(identifier) >= sizeof(dummy_st.idname)) {
+    BKE_reportf(reports,
+                RPT_ERROR,
+                "%s '%s' is too long, maximum length is %d",
+                error_prefix,
+                identifier,
+                int(sizeof(dummy_st.idname)));
+    return nullptr;
+  }
+
+  /* check if we have registered this space type before, and remove it */
+  st = WM_spacetype_find(dummy_st.idname, true);
+  if (st) {
+    BKE_reportf(reports,
+                RPT_INFO,
+                "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
+                error_prefix,
+                identifier,
+                dummy_st.idname);
+
+    StructRNA *srna = st->rna_ext.srna;
+    if (!(srna && rna_Space_unregister(bmain, srna))) {
+      BKE_reportf(reports,
+                  RPT_ERROR,
+                  "%s '%s', bl_idname '%s' %s",
+                  error_prefix,
+                  identifier,
+                  dummy_st.idname,
+                  srna ? "is built-in" : "could not be unregistered");
+      return nullptr;
+    }
+  }
+  if (!RNA_struct_available_or_report(reports, dummy_st.idname)) {
+    return nullptr;
+  }
+  if (!RNA_struct_bl_idname_ok_or_report(reports, dummy_st.idname, "_ST_")) {
+    return nullptr;
+  }
+
+  /* create a new menu type */
+  // if (_menu_descr[0]) {
+  //   description_size = strlen(_menu_descr) + 1;
+  //   over_alloc += description_size;
+  // }
+
+  st = static_cast<SpaceType *>(
+      MEM_callocN(sizeof(SpaceType) + over_alloc, "Python buttons menu"));
+  memcpy(st, &dummy_st, sizeof(dummy_st));
+
+  // if (_menu_descr[0]) {
+  //   char *buf = (char *)(st + 1);
+  //   memcpy(buf, _menu_descr, description_size);
+  //   st->description = buf;
+  // }
+  // else {
+  //   st->description = nullptr;
+  // }
+
+  st->rna_ext.srna = RNA_def_struct_ptr(&BLENDER_RNA, st->idname, &RNA_Space);
+  // RNA_def_struct_translation_context(st->rna_ext.srna, st->translation_context);
+  st->rna_ext.data = data;
+  st->rna_ext.call = call;
+  st->rna_ext.free = free;
+  RNA_struct_blender_type_set(st->rna_ext.srna, st);
+  RNA_def_struct_flag(st->rna_ext.srna, STRUCT_NO_IDPROPERTIES);
+
+  st->poll = (have_function[0]) ? menu_poll : nullptr;
+  st->draw = (have_function[1]) ? menu_draw : nullptr;
+
+  {
+    const char *owner_id = RNA_struct_state_owner_get();
+    if (owner_id) {
+      STRNCPY(st->owner_id, owner_id);
+    }
+  }
+
+  WM_spacetype_add(st);
+
+  /* update while blender is running */
+  WM_main_add_notifier(NC_WINDOW, nullptr);
+
+  return st->rna_ext.srna;
+}
+
+static bool rna_Space_unregister(Main *bmain, StructRNA *type)
+{
+  // ARegionType *art;
+  SpaceType *st = static_cast<SpaceType *>(RNA_struct_blender_type_get(type));
+
+  if (!st) {
+    return false;
+  }
+
+  RNA_struct_free_extension(type, &st->rna_ext);
+  RNA_struct_free(&BLENDER_RNA, type);
+
+  /* update while blender is running */
+  WM_main_add_notifier(NC_WINDOW, nullptr);
+  return true;
+}
+
 static const EnumPropertyItem dt_uv_items[] = {
     {SI_UVDT_OUTLINE, "OUTLINE", 0, "Outline", "Display white edges with black outline"},
     {SI_UVDT_DASH, "DASH", 0, "Dash", "Display dashed black-white edges"},
@@ -4269,6 +4403,7 @@ static void rna_def_space(BlenderRNA *brna)
   RNA_def_struct_ui_text(srna, "Space", "Space data for a screen area");
   RNA_def_struct_path_func(srna, "BKE_screen_path_to_space");
   RNA_def_struct_refine_func(srna, "rna_Space_refine");
+  RNA_def_struct_register_funcs(srna, "rna_Space_register", "rna_Space_unregister", nullptr);
 
   prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "spacetype");

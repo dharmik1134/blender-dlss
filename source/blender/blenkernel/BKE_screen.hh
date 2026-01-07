@@ -101,6 +101,8 @@ struct wmSpaceTypeListenerParams {
 struct SpaceType {
   /** For menus. */
   char name[BKE_ST_MAXNAME];
+  /** Identifier name */
+  char idname[BKE_ST_MAXNAME];
   /** Unique space identifier. */
   int spaceid;
   /** Icon lookup for menus. */
@@ -190,6 +192,9 @@ struct SpaceType {
 
   /** Default key-maps to add. */
   int keymapflag;
+
+  /** RNA integration. */
+  ExtensionRNA rna_ext;
 
   ~SpaceType();
 };
