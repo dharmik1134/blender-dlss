@@ -198,9 +198,8 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
   blender::PointerRNA cobject = RNA_pointer_get(&b_ob_rna_ptr, "cycles");
   /* Note base_parent is null for objects from the background scene. */
   const blender::Base *base_parent = BKE_view_layer_base_find(&b_view_layer, b_parent);
-  const bool use_holdout = (base_parent && (base_parent->flag & blender::BASE_HOLDOUT) != 0) ||
-                           ((b_parent->visibility_flag & blender::OB_HOLDOUT) != 0);
-  PathRayVisibility visibility = object_ray_visibility(b_ob);
+  const bool use_holdout = (base_parent->flag & blender::BASE_HOLDOUT) != 0;
+  uint visibility = object_ray_visibility(b_ob) & PATH_RAY_ALL_VISIBILITY;
 
   if (b_parent != &b_ob) {
     visibility &= object_ray_visibility(*b_parent);
@@ -274,8 +273,8 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
 
   object->set_visibility(visibility);
 
-  object->set_is_shadow_catcher((b_ob.visibility_flag & blender::OB_SHADOW_CATCHER) != 0 ||
-                                (b_parent->visibility_flag & blender::OB_SHADOW_CATCHER) != 0);
+  const bool is_shadow_catcher = (base_parent->flag & blender::BASE_SHADOW_CATCHER) != 0;
+  object->set_is_shadow_catcher(is_shadow_catcher);
 
   object->set_shadow_terminator_shading_offset(b_ob.shadow_terminator_shading_offset);
 
