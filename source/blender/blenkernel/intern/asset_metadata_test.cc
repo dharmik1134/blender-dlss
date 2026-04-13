@@ -17,7 +17,7 @@ class AssetMetadataTest : public bke::BlenderGTestBase {};
 
 TEST_F(AssetMetadataTest, set_catalog_id)
 {
-  AssetMetaData meta{};
+  AssetMetaData meta{ID_OB};
   const bUUID uuid = BLI_uuid_generate_random();
 
   /* Test trivial values. */
