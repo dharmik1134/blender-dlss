@@ -16,19 +16,27 @@
 
 namespace blender::gpu::render_graph {
 
-static VkImageLayout to_default_image_layout(VkImageAspectFlags aspect, bool use_local_read)
+static VkImageLayout to_default_image_layout(VkImageAspectFlags aspect,
+                                             bool use_local_read,
+                                             bool use_unified_image_layouts = false)
 {
   if (aspect & VK_IMAGE_ASPECT_DEPTH_BIT) {
     if (aspect & VK_IMAGE_ASPECT_STENCIL_BIT) {
-      return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+      return to_vk_unified_image_layout(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
+                                        use_unified_image_layouts);
     }
-    return VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+    return to_vk_unified_image_layout(VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
+                                      use_unified_image_layouts);
   }
   if (aspect & VK_IMAGE_ASPECT_STENCIL_BIT) {
-    return VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL;
+    return to_vk_unified_image_layout(VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL,
+                                      use_unified_image_layouts);
   }
-  return use_local_read ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR :
-                          VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+  if (use_local_read) {
+    return VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR;
+  }
+  return to_vk_unified_image_layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                                    use_unified_image_layouts);
 }
 
 /* -------------------------------------------------------------------- */
@@ -99,6 +107,7 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
 
   NodeHandle rendering_scope;
   bool rendering_active = false;
+  const bool use_unified_image_layouts = render_graph.resources_.use_unified_image_layouts;
 
   for (const int64_t group_index : group_nodes_.index_range()) {
     /* Extract the pre-barriers of this group. */
@@ -176,7 +185,8 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
               link.resource.handle);
           if (resource.use_subresource_tracking()) {
             VKResourceBarrierState &state = resource.barrier_state;
-            state.image_layout = to_default_image_layout(link.vk_image_aspect, use_local_read);
+            state.image_layout = to_default_image_layout(
+                link.vk_image_aspect, use_local_read, use_unified_image_layouts);
           }
         }
       }
@@ -200,7 +210,8 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
               link.resource.handle);
           if (resource.use_subresource_tracking()) {
             VKResourceBarrierState &state = resource.barrier_state;
-            state.image_layout = to_default_image_layout(link.vk_image_aspect, use_local_read);
+            state.image_layout = to_default_image_layout(
+                link.vk_image_aspect, use_local_read, use_unified_image_layouts);
           }
         }
       }
@@ -260,7 +271,8 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
             link.resource.handle);
         if (resource.use_subresource_tracking()) {
           VKResourceBarrierState &state = resource.barrier_state;
-          state.image_layout = to_default_image_layout(link.vk_image_aspect, use_local_read);
+          state.image_layout = to_default_image_layout(
+              link.vk_image_aspect, use_local_read, use_unified_image_layouts);
         }
       }
 
@@ -286,8 +298,8 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
           VKResourceStateTracker::Resource &resource = render_graph.resources_.get_image_resource(
               link.resource.handle);
           VkImageLayout gpu_layout = resource.barrier_state.image_layout;
-          VkImageLayout optimal_layout = to_default_image_layout(link.vk_image_aspect,
-                                                                 use_local_read);
+          VkImageLayout optimal_layout = to_default_image_layout(
+              link.vk_image_aspect, use_local_read, use_unified_image_layouts);
           if (gpu_layout == optimal_layout) {
             continue;
           }

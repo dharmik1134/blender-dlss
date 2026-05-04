@@ -278,6 +278,7 @@ class VKResourceStateTracker {
   }
 
   bool use_dynamic_rendering_local_read = true;
+  bool use_unified_image_layouts = false;
 
   void debug_print() const;
 
