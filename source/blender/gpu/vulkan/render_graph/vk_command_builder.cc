@@ -20,23 +20,22 @@ static VkImageLayout to_default_image_layout(VkImageAspectFlags aspect,
                                              bool use_local_read,
                                              bool use_unified_image_layouts = false)
 {
+  VkImageLayout vk_image_layout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
   if (aspect & VK_IMAGE_ASPECT_DEPTH_BIT) {
     if (aspect & VK_IMAGE_ASPECT_STENCIL_BIT) {
-      return to_vk_unified_image_layout(VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL,
-                                        use_unified_image_layouts);
+      vk_image_layout = VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
     }
-    return to_vk_unified_image_layout(VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL,
-                                      use_unified_image_layouts);
+    else {
+      vk_image_layout = VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+    }
   }
-  if (aspect & VK_IMAGE_ASPECT_STENCIL_BIT) {
-    return to_vk_unified_image_layout(VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL,
-                                      use_unified_image_layouts);
+  else if (aspect & VK_IMAGE_ASPECT_STENCIL_BIT) {
+    vk_image_layout = VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL;
   }
-  if (use_local_read) {
-    return VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR;
+  else if (use_local_read) {
+    vk_image_layout = VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR;
   }
-  return to_vk_unified_image_layout(VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                                    use_unified_image_layouts);
+  return to_vk_unified_image_layout(vk_image_layout, use_unified_image_layouts);
 }
 
 /* -------------------------------------------------------------------- */
