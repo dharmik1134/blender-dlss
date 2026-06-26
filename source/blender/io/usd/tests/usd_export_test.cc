@@ -104,7 +104,8 @@ class UsdExportTest : public BlendfileLoadingBaseTest {
     ASSERT_TRUE(bool(bsdf_prim));
 
     for (const auto *socket : bsdf_node->input_sockets()) {
-      const pxr::TfToken attribute_token = io::usd::token_for_input(socket->name);
+      const pxr::TfToken attribute_token = io::usd::token_for_input(socket->name,
+                                                                    bsdf_node->type_legacy);
       if (attribute_token.IsEmpty()) {
         /* This socket is not translated between Blender and USD. */
         continue;

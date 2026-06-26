@@ -44,7 +44,7 @@ void create_usd_viewport_material(const USDExporterContext &usd_export_context,
  * Returns a USDPreviewSurface token name for a given Blender shader Socket name,
  * or an empty TfToken if the input name is not found in the map.
  */
-pxr::TfToken token_for_input(const StringRef input_name);
+pxr::TfToken token_for_input(const StringRef input_name, const int type);
 
 void export_texture(bNode *node,
                     const pxr::UsdStageRefPtr stage,

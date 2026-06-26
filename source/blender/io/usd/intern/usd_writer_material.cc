@@ -71,6 +71,7 @@ static const pxr::TfToken primvar_float3("UsdPrimvarReader_float3", pxr::TfToken
 static const pxr::TfToken primvar_vector("UsdPrimvarReader_vector", pxr::TfToken::Immortal);
 static const pxr::TfToken roughness("roughness", pxr::TfToken::Immortal);
 static const pxr::TfToken specular("specular", pxr::TfToken::Immortal);
+static const pxr::TfToken specularColor("specularColor", pxr::TfToken::Immortal);
 static const pxr::TfToken opacity("opacity", pxr::TfToken::Immortal);
 static const pxr::TfToken opacityThreshold("opacityThreshold", pxr::TfToken::Immortal);
 static const pxr::TfToken surface("surface", pxr::TfToken::Immortal);
@@ -143,7 +144,7 @@ static bNode *find_displacement_node(const Material *material);
 static void get_absolute_path(const Image *ima, char *r_path);
 static std::string get_tex_image_asset_filepath(const USDExporterContext &usd_export_context,
                                                 const bNode *node);
-static const InputSpecMap &preview_surface_input_map();
+static const InputSpecMap &preview_surface_input_map(const int type);
 static const bNodeLink *traverse_channel(const bNodeSocket *input, short target_type);
 
 void set_transmission_opacity_range(pxr::UsdShadeShader &usd_shader,
@@ -185,7 +186,7 @@ static void process_inputs(const USDExporterContext &usd_export_context,
                            const std::string &active_uvmap_name,
                            ReportList *reports)
 {
-  const InputSpecMap &input_map = preview_surface_input_map();
+  const InputSpecMap &input_map = preview_surface_input_map(node->type_legacy);
 
   for (bNodeSocket &sock : node->inputs) {
     /* Check if this socket is mapped to a USD preview shader input. */
@@ -501,7 +502,8 @@ static void create_usd_preview_surface_material(const USDExporterContext &usd_ex
       const float scale_value = sock_scale->default_value_typed<bNodeSocketValueFloat>()->value;
       const float height_value = sock_height->default_value_typed<bNodeSocketValueFloat>()->value;
       const float displacement_value = (height_value - mid_value) * scale_value;
-      const InputSpec &spec = preview_surface_input_map().lookup("Height");
+      const InputSpec &spec =
+          preview_surface_input_map(surface_node->type_legacy).lookup("Height");
       preview_surface.CreateInput(spec.input_name, spec.input_type).Set(displacement_value);
     }
   }
@@ -611,9 +613,9 @@ void create_usd_viewport_material(const USDExporterContext &usd_export_context,
 }
 
 /* Return USD Preview Surface input map singleton. */
-static const InputSpecMap &preview_surface_input_map()
+static const InputSpecMap &preview_surface_input_map(const int type)
 {
-  static const InputSpecMap input_map = []() {
+  static const InputSpecMap principled_input_map = []() {
     InputSpecMap map;
     map.add_new("Base Color", {usdtokens::diffuse_color, pxr::SdfValueTypeNames->Color3f, true});
     map.add_new("Emission Color",
@@ -635,7 +637,43 @@ static const InputSpecMap &preview_surface_input_map()
     return map;
   }();
 
-  return input_map;
+  static const InputSpecMap openpbr_input_map = []() {
+    InputSpecMap map;
+    map.add_new("Base Color", {usdtokens::diffuse_color, pxr::SdfValueTypeNames->Color3f, true});
+    map.add_new("Base Metalness", {usdtokens::metallic, pxr::SdfValueTypeNames->Float, true});
+    map.add_new("Emission Color",
+                {usdtokens::emissive_color, pxr::SdfValueTypeNames->Color3f, true});
+
+    map.add_new("Specular Weight", {usdtokens::specular, pxr::SdfValueTypeNames->Float, true});
+    map.add_new("Specular Color",
+                {usdtokens::specularColor, pxr::SdfValueTypeNames->Color3f, true});
+    map.add_new("Specular Roughness", {usdtokens::roughness, pxr::SdfValueTypeNames->Float, true});
+    map.add_new("Specular IOR", {usdtokens::ior, pxr::SdfValueTypeNames->Float, true});
+
+    map.add_new("Transmission Weight", {usdtokens::opacity, pxr::SdfValueTypeNames->Float, true});
+
+    map.add_new("Coat Weight", {usdtokens::clearcoat, pxr::SdfValueTypeNames->Float, true});
+    map.add_new("Coat Roughness",
+                {usdtokens::clearcoatRoughness, pxr::SdfValueTypeNames->Float, true});
+    // map.add_new("Geometry Opacity", {usdtokens::opacity, pxr::SdfValueTypeNames->Float, true});
+    /* Note that for the Normal input set_default_value is false. */
+    map.add_new("Geometry Normal", {usdtokens::normal, pxr::SdfValueTypeNames->Normal3f, false});
+    map.add_new("Height", {usdtokens::displacement, pxr::SdfValueTypeNames->Float, false});
+    return map;
+  }();
+
+  switch (type) {
+    case SH_NODE_BSDF_DIFFUSE:
+    case SH_NODE_BSDF_PRINCIPLED: {
+      return principled_input_map;
+    }
+    case SH_NODE_BSDF_OPEN_PBR: {
+      return openpbr_input_map;
+    }
+    default: {
+      return principled_input_map;
+    }
+  }
 }
 
 /* Find the UVMAP node input to the given texture image node and convert it
@@ -1096,7 +1134,11 @@ static const bNodeLink *traverse_channel(const bNodeSocket *input, const short t
 static bNode *find_bsdf_node(const Material *material)
 {
   for (bNode *node : material->nodetree->all_nodes()) {
-    if (ELEM(node->type_legacy, SH_NODE_BSDF_PRINCIPLED, SH_NODE_BSDF_DIFFUSE)) {
+    if (ELEM(node->type_legacy,
+             SH_NODE_BSDF_PRINCIPLED,
+             SH_NODE_BSDF_DIFFUSE,
+             SH_NODE_BSDF_OPEN_PBR))
+    {
       return node;
     }
   }
@@ -1145,6 +1187,7 @@ static pxr::UsdShadeShader create_usd_preview_shader(const USDExporterContext &u
       break;
     }
     case SH_NODE_BSDF_DIFFUSE:
+    case SH_NODE_BSDF_OPEN_PBR:
     case SH_NODE_BSDF_PRINCIPLED: {
       shader.CreateIdAttr(pxr::VtValue(usdtokens::preview_surface));
       material.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), usdtokens::surface);
@@ -1472,9 +1515,9 @@ void export_texture(bNode *node,
   export_texture(ima, stage, allow_overwrite, reports);
 }
 
-pxr::TfToken token_for_input(const StringRef input_name)
+pxr::TfToken token_for_input(const StringRef input_name, const int type)
 {
-  const InputSpecMap &input_map = preview_surface_input_map();
+  const InputSpecMap &input_map = preview_surface_input_map(type);
   const InputSpec *spec = input_map.lookup_ptr(input_name);
 
   if (spec == nullptr) {
