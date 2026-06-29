@@ -137,6 +137,10 @@ class USDMaterialReader {
                                   bNodeTree *ntree,
                                   const pxr::UsdShadeShader &usd_shader) const;
 
+  void set_open_pbr_node_inputs(bNode *openpbr_node,
+                                bNodeTree *ntree,
+                                const pxr::UsdShadeShader &usd_shader) const;
+
   bool set_displacement_node_inputs(bNodeTree *ntree,
                                     bNode *output,
                                     const pxr::UsdShadeShader &usd_shader) const;

@@ -497,17 +497,31 @@ void USDMaterialReader::import_usd_preview_nodes(Material *mtl,
   bNodeTree *ntree = mtl->nodetree;
   BLI_assert(ntree != nullptr);
 
-  /* Create the Principled BSDF shader node. */
-  bNode *principled = add_node(ntree, SH_NODE_BSDF_PRINCIPLED, {0.0f, 300.0f});
+  bNode *shader_node = nullptr;
+  switch (params_.import_usd_preview_mode) {
+    case USDPreviewImportMode::Principled:
+      shader_node = add_node(ntree, SH_NODE_BSDF_PRINCIPLED, {0.0f, 300.0f});
+      break;
+    case USDPreviewImportMode::OpenPBR:
+      shader_node = add_node(ntree, SH_NODE_BSDF_OPEN_PBR, {0.0f, 300.0f});
+      break;
+  }
 
   /* Create the material output node. */
   bNode *output = add_node(ntree, SH_NODE_OUTPUT_MATERIAL, {300.0f, 300.0f});
 
-  /* Connect the Principled BSDF node to the output node. */
-  link_nodes(ntree, principled, "BSDF", output, "Surface");
+  /* Connect the shader node to the output node. */
+  link_nodes(ntree, shader_node, "BSDF", output, "Surface");
 
   /* Recursively create the principled shader input networks. */
-  set_principled_node_inputs(principled, ntree, usd_shader);
+  switch (params_.import_usd_preview_mode) {
+    case USDPreviewImportMode::Principled:
+      set_principled_node_inputs(shader_node, ntree, usd_shader);
+      break;
+    case USDPreviewImportMode::OpenPBR:
+      set_open_pbr_node_inputs(shader_node, ntree, usd_shader);
+      break;
+  }
 
   /* Process displacement if we have a valid displacement source. */
   if (pxr::UsdShadeShader disp_shader = usd_material.ComputeDisplacementSource()) {
@@ -617,6 +631,98 @@ void USDMaterialReader::set_principled_node_inputs(bNode *principled,
 
   if (pxr::UsdShadeInput normal_input = usd_shader.GetInput(usdtokens::normal)) {
     set_node_input(normal_input, principled, "Normal", ntree, column, context);
+  }
+}
+
+void USDMaterialReader::set_open_pbr_node_inputs(bNode *openpbr,
+                                                 bNodeTree *ntree,
+                                                 const pxr::UsdShadeShader &usd_shader) const
+{
+  /* The context struct keeps track of the locations for adding
+   * input nodes. */
+  NodePlacementContext context(0.0f, 300.0);
+
+  /* The column index (from right to left relative to the principled
+   * node) where we're adding the nodes. */
+  int column = 0;
+
+  /* Recursively set the principled shader inputs. */
+
+  if (pxr::UsdShadeInput diffuse_input = usd_shader.GetInput(usdtokens::diffuseColor)) {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(diffuse_input, openpbr, "Base Color", ntree, column, context, extra);
+  }
+
+  float emission_strength = 0.0f;
+  if (pxr::UsdShadeInput emissive_input = usd_shader.GetInput(usdtokens::emissiveColor)) {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    if (set_node_input(
+            emissive_input, openpbr, "Emission Color", ntree, column, context, extra))
+    {
+      emission_strength = 1.0f;
+    }
+  }
+
+  bNodeSocket *emission_strength_sock = bke::node_find_socket(
+      *openpbr, SOCK_IN, "Emission Luminance"_ustr);
+  emission_strength_sock->default_value_typed<bNodeSocketValueFloat>()->value = emission_strength;
+
+  if (pxr::UsdShadeInput specular_input = usd_shader.GetInput(usdtokens::specularColor)) {
+    set_node_input(specular_input, openpbr, "Specular Color", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput metallic_input = usd_shader.GetInput(usdtokens::metallic)) {
+    set_node_input(metallic_input, openpbr, "Base Metalness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput roughness_input = usd_shader.GetInput(usdtokens::roughness)) {
+    set_node_input(roughness_input, openpbr, "Specular Roughness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput coat_input = usd_shader.GetInput(usdtokens::clearcoat)) {
+    set_node_input(coat_input, openpbr, "Coat Weight", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput coat_roughness_input = usd_shader.GetInput(usdtokens::clearcoatRoughness))
+  {
+    set_node_input(coat_roughness_input, openpbr, "Coat Roughness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput opacity_input = usd_shader.GetInput(usdtokens::opacity)) {
+    ExtraLinkInfo extra;
+
+    bool is_alpha_exception = false;
+    if (opacity_input.HasConnectedSource()) {
+      for (const pxr::UsdShadeConnectionSourceInfo &source_info :
+           opacity_input.GetConnectedSources())
+      {
+        if (source_info.sourceName == usdtokens::a) {
+          is_alpha_exception = true;
+          break;
+        }
+      }
+    }
+
+    const float opacity_threshold = get_opacity_threshold(usd_shader, 0.0f);
+    if (opacity_threshold == 0.0f && !is_alpha_exception) {
+      extra.is_inverted = true;
+      set_node_input(
+          opacity_input, openpbr, "Transmission Weight", ntree, column, context, extra);
+    }
+    else {
+      extra.opacity_threshold = opacity_threshold;
+      set_node_input(opacity_input, openpbr, "Geometry Opacity", ntree, column, context, extra);
+    }
+  }
+
+  if (pxr::UsdShadeInput ior_input = usd_shader.GetInput(usdtokens::ior)) {
+    set_node_input(ior_input, openpbr, "Specular IOR", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput normal_input = usd_shader.GetInput(usdtokens::normal)) {
+    set_node_input(normal_input, openpbr, " Geometry Normal", ntree, column, context);
   }
 }
 
