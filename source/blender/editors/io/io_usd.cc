@@ -942,6 +942,7 @@ static wmOperatorStatus wm_usd_import_exec(bContext *C, wmOperator *op)
   params.import_usd_preview_mode = USDPreviewImportMode(
       RNA_enum_get(op->ptr, "import_usd_preview_mode"));
   params.set_material_blend = RNA_boolean_get(op->ptr, "set_material_blend");
+  params.import_open_pbr = RNA_boolean_get(op->ptr, "import_open_pbr");
   params.mtl_purpose = MtlPurpose(RNA_enum_get(op->ptr, "mtl_purpose"));
   params.mtl_name_collision_mode = MtlNameCollisionMode(
       RNA_enum_get(op->ptr, "mtl_name_collision_mode"));
@@ -1051,6 +1052,7 @@ static void wm_usd_import_draw(bContext *C, wmOperator *op)
     ui::Layout &row = col.row(true);
     row.prop(ptr, "set_material_blend", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     row.enabled_set(RNA_boolean_get(ptr, "import_usd_preview"));
+    col.prop(ptr, "import_open_pbr", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col.prop(ptr, "mtl_name_collision_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 
@@ -1204,6 +1206,12 @@ void WM_OT_usd_import(wmOperatorType *ot)
                "The type of material shader a USDPreviewSurface material should be imported as. "
                "A USDPreviewSurface materials can either be imported as Principled "
                "or OpenPBR material shader");
+
+  RNA_def_boolean(ot->srna,
+                  "import_open_pbr",
+                  true,
+                  "Import OpenPBR",
+                  "Imports MaterialX OpenPBR shader nodes as native OpenPBR material shader");
 
   RNA_def_boolean(ot->srna,
                   "set_material_blend",

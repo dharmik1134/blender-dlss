@@ -226,6 +226,7 @@ struct USDImportParams {
   bool import_render;
   bool import_usd_preview;
   bool set_material_blend;
+  bool import_open_pbr;
 
   bool validate_meshes;
   bool merge_parent_xform;
