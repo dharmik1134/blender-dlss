@@ -36,6 +36,10 @@ enum class MtlNameCollisionMode {
  * 'preview', and 'render', respectively. */
 enum class MtlPurpose { All = 0, Preview = 1, Full = 2 };
 
+/* Enum specifying as which internal material shader the USDPreviewSurface
+ * material is imported. */
+enum class USDPreviewImportMode { Principled = 0, OpenPBR = 1 };
+
 /**
  *  Behavior for importing of custom
  *  attributes / properties outside
@@ -229,6 +233,7 @@ struct USDImportParams {
   MtlPurpose mtl_purpose;
   MtlNameCollisionMode mtl_name_collision_mode;
   TexImportMode import_textures_mode;
+  USDPreviewImportMode import_usd_preview_mode;
 
   std::string prim_path_mask;
   char import_textures_dir[/*FILE_MAXDIR*/ 768];

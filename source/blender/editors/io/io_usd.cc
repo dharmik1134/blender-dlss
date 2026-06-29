@@ -63,6 +63,20 @@ const EnumPropertyItem rna_enum_usd_export_evaluation_mode_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+const EnumPropertyItem rna_enum_usd_import_usd_preview_mode_items[] = {
+    {int(USDPreviewImportMode::Principled),
+     "USD_PREVIEW_IMPORT_PRINCIPLED",
+     0,
+     "Principled",
+     "Import a USDPreviewShader as Principled material"},
+    {int(USDPreviewImportMode::OpenPBR),
+     "USD_PREVIEW_IMPORT_OPENPBR",
+     0,
+     "OpenPBR",
+     "Import a USDPreviewShader as OpenPBR material"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 const EnumPropertyItem rna_enum_usd_mtl_name_collision_mode_items[] = {
     {int(MtlNameCollisionMode::MakeUnique),
      "MAKE_UNIQUE",
@@ -925,6 +939,8 @@ static wmOperatorStatus wm_usd_import_exec(bContext *C, wmOperator *op)
   params.import_render = RNA_boolean_get(op->ptr, "import_render");
 
   params.import_usd_preview = RNA_boolean_get(op->ptr, "import_usd_preview");
+  params.import_usd_preview_mode = USDPreviewImportMode(
+      RNA_enum_get(op->ptr, "import_usd_preview_mode"));
   params.set_material_blend = RNA_boolean_get(op->ptr, "set_material_blend");
   params.mtl_purpose = MtlPurpose(RNA_enum_get(op->ptr, "mtl_purpose"));
   params.mtl_name_collision_mode = MtlNameCollisionMode(
@@ -1028,6 +1044,9 @@ static void wm_usd_import_draw(bContext *C, wmOperator *op)
     col.prop(ptr, "import_all_materials", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col.prop(ptr, "import_usd_preview", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col.enabled_set(RNA_boolean_get(ptr, "import_materials"));
+    ui::Layout &row0 = col.row(true);
+    row0.prop(ptr, "import_usd_preview_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    row0.enabled_set(RNA_boolean_get(ptr, "import_usd_preview"));
 
     ui::Layout &row = col.row(true);
     row.prop(ptr, "set_material_blend", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -1176,6 +1195,15 @@ void WM_OT_usd_import(wmOperatorType *ot)
                   true,
                   "Import USD Preview",
                   "Convert UsdPreviewSurface shaders to Principled BSDF shader networks");
+
+  RNA_def_enum(ot->srna,
+               "import_usd_preview_mode",
+               rna_enum_usd_import_usd_preview_mode_items,
+               int(USDPreviewImportMode::Principled),
+               "Import Mode",
+               "The type of material shader a USDPreviewSurface material should be imported as. "
+               "A USDPreviewSurface materials can either be imported as Principled "
+               "or OpenPBR material shader");
 
   RNA_def_boolean(ot->srna,
                   "set_material_blend",
