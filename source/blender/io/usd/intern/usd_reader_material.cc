@@ -74,6 +74,7 @@ static const pxr::TfToken scale("scale", pxr::TfToken::Immortal);
 static const pxr::TfToken specularColor("specularColor", pxr::TfToken::Immortal);
 static const pxr::TfToken st("st", pxr::TfToken::Immortal);
 static const pxr::TfToken varname("varname", pxr::TfToken::Immortal);
+static const pxr::TfToken mtlx("mtlx", pxr::TfToken::Immortal);
 
 /* Wrap mode names. */
 static const pxr::TfToken black("black", pxr::TfToken::Immortal);
@@ -89,11 +90,68 @@ static const pxr::TfToken translation("translation", pxr::TfToken::Immortal);
 
 /* USD shader names. */
 static const pxr::TfToken UsdPreviewSurface("UsdPreviewSurface", pxr::TfToken::Immortal);
+static const pxr::TfToken mtlxOpenPBR("ND_open_pbr_surface_surfaceshader", pxr::TfToken::Immortal);
 static const pxr::TfToken UsdPrimvarReader_float2("UsdPrimvarReader_float2",
                                                   pxr::TfToken::Immortal);
 static const pxr::TfToken UsdUVTexture("UsdUVTexture", pxr::TfToken::Immortal);
 static const pxr::TfToken UsdTransform2d("UsdTransform2d", pxr::TfToken::Immortal);
 }  // namespace usdtokens
+
+namespace usdOpenPBRtokens {
+static const pxr::TfToken baseWeight("base_weight", pxr::TfToken::Immortal);
+static const pxr::TfToken baseColor("base_color", pxr::TfToken::Immortal);
+static const pxr::TfToken baseMetalness("base_metalness", pxr::TfToken::Immortal);
+static const pxr::TfToken baseRoughness("base_roughness", pxr::TfToken::Immortal);
+
+static const pxr::TfToken specularWeight("specular_weight", pxr::TfToken::Immortal);
+static const pxr::TfToken specularColor("specular_color", pxr::TfToken::Immortal);
+static const pxr::TfToken specularRoughness("specular_roughness", pxr::TfToken::Immortal);
+static const pxr::TfToken specularRoughnessAnisotropy("base_roughness_anisotropy",
+                                                      pxr::TfToken::Immortal);
+static const pxr::TfToken specularIOR("specular_color", pxr::TfToken::Immortal);
+
+static const pxr::TfToken transmissionWeight("transmission_weight", pxr::TfToken::Immortal);
+static const pxr::TfToken transmissionColor("transmission_color", pxr::TfToken::Immortal);
+static const pxr::TfToken transmissionDepth("transmission_depth", pxr::TfToken::Immortal);
+static const pxr::TfToken transmissionScatter("transmission_scatter", pxr::TfToken::Immortal);
+static const pxr::TfToken transmissionScatterAnisotropy("transmission_scatter_anisotropy",
+                                                        pxr::TfToken::Immortal);
+static const pxr::TfToken transmissionDispersionScale("transmission_dispersion_scale",
+                                                      pxr::TfToken::Immortal);
+static const pxr::TfToken transmissionDispersionAbeNumber("transmission_dispersion_abe_number",
+                                                          pxr::TfToken::Immortal);
+
+static const pxr::TfToken subsurfaceWeight("subsurface_weight", pxr::TfToken::Immortal);
+static const pxr::TfToken subsurfaceColor("subsurface_color", pxr::TfToken::Immortal);
+static const pxr::TfToken subsurfaceRadius("subsurface_radius", pxr::TfToken::Immortal);
+static const pxr::TfToken subsurfaceRadiusScale("subsurface_radius_scale", pxr::TfToken::Immortal);
+static const pxr::TfToken subsurfaceScatterAnisotropy("subsurface_scatter_anisotropy",
+                                                      pxr::TfToken::Immortal);
+
+static const pxr::TfToken coatWeight("coat_weight", pxr::TfToken::Immortal);
+static const pxr::TfToken coatColor("coat_color", pxr::TfToken::Immortal);
+static const pxr::TfToken coatRoughness("coat_radius", pxr::TfToken::Immortal);
+static const pxr::TfToken coatRoughnessAnisotropy("coat_weight", pxr::TfToken::Immortal);
+static const pxr::TfToken coatIOR("coat_ior", pxr::TfToken::Immortal);
+static const pxr::TfToken coatDarkening("coat_darkening", pxr::TfToken::Immortal);
+
+static const pxr::TfToken fuzzWeight("fuzz_weight", pxr::TfToken::Immortal);
+static const pxr::TfToken fuzzColor("fuzz_color", pxr::TfToken::Immortal);
+static const pxr::TfToken fuzzRoughness("fuzz_radius", pxr::TfToken::Immortal);
+
+static const pxr::TfToken thinFilmWeight("thin_film_weight", pxr::TfToken::Immortal);
+static const pxr::TfToken thinFilmThickness("thin_film_thickness", pxr::TfToken::Immortal);
+static const pxr::TfToken thinFilmIOR("thin_film_ior", pxr::TfToken::Immortal);
+
+static const pxr::TfToken emissionLuminance("emission_luminance", pxr::TfToken::Immortal);
+static const pxr::TfToken emissionColor("emissionColor", pxr::TfToken::Immortal);
+
+static const pxr::TfToken geometryOpacity("geometry_opacity", pxr::TfToken::Immortal);
+static const pxr::TfToken geometryNormal("geometry_normal", pxr::TfToken::Immortal);
+static const pxr::TfToken geometryTangent("geometry_tangent", pxr::TfToken::Immortal);
+static const pxr::TfToken geometryCoatNormal("geometry_coat_normal", pxr::TfToken::Immortal);
+static const pxr::TfToken geometryCoatTangent("geometry_coat_tangent", pxr::TfToken::Immortal);
+}  // namespace usdOpenPBRtokens
 
 using io::usd::ShaderToNodeMap;
 
@@ -351,6 +409,54 @@ static void set_viewport_material_props(Material *mtl, const pxr::UsdShadeShader
   }
 }
 
+/* Set the Blender material's viewport display color, metallic and roughness
+ * properties from the given USD preview surface shader's inputs. */
+// TODO: solve this via a map
+static void set_viewport_material_props_from_open_pbr(Material *mtl,
+                                                      const pxr::UsdShadeShader &open_pbr)
+{
+  if (!(mtl && open_pbr)) {
+    return;
+  }
+
+  if (pxr::UsdShadeInput diffuse_color_input = open_pbr.GetInput(usdOpenPBRtokens::baseColor)) {
+    const pxr::UsdShadeAttributeVector attrs = diffuse_color_input.GetValueProducingAttributes();
+    if (!attrs.empty()) {
+      pxr::VtValue val;
+      if (attrs[0].Get(&val) && val.IsHolding<pxr::GfVec3f>()) {
+        pxr::GfVec3f color = val.UncheckedGet<pxr::GfVec3f>();
+        io::usd::colorspace_attr_to_scene_linear(attrs[0], color);
+        /* Note: The material is expected to be rendered by the Workbench render engine (Viewport
+         * Display), so no need to define a material node tree. */
+        mtl->r = color[0];
+        mtl->g = color[1];
+        mtl->b = color[2];
+      }
+    }
+  }
+
+  if (pxr::UsdShadeInput metallic_input = open_pbr.GetInput(usdOpenPBRtokens::baseMetalness)) {
+    const pxr::UsdShadeAttributeVector attrs = metallic_input.GetValueProducingAttributes();
+    if (!attrs.empty()) {
+      pxr::VtValue val;
+      if (attrs[0].Get(&val) && val.IsHolding<float>()) {
+        mtl->metallic = val.UncheckedGet<float>();
+      }
+    }
+  }
+
+  if (pxr::UsdShadeInput roughness_input = open_pbr.GetInput(usdOpenPBRtokens::specularRoughness))
+  {
+    const pxr::UsdShadeAttributeVector attrs = roughness_input.GetValueProducingAttributes();
+    if (!attrs.empty()) {
+      pxr::VtValue val;
+      if (attrs[0].Get(&val) && val.IsHolding<float>()) {
+        mtl->roughness = val.UncheckedGet<float>();
+      }
+    }
+  }
+}
+
 static pxr::UsdShadeInput get_input(const pxr::UsdShadeShader &usd_shader,
                                     const pxr::TfToken &input_name)
 {
@@ -445,7 +551,7 @@ ReportList *USDMaterialReader::reports() const
 }
 
 Material *USDMaterialReader::add_material(const pxr::UsdShadeMaterial &usd_material,
-                                          const bool read_usd_preview) const
+                                          const bool read_full_shader) const
 {
   if (!usd_material) {
     return nullptr;
@@ -457,8 +563,26 @@ Material *USDMaterialReader::add_material(const pxr::UsdShadeMaterial &usd_mater
   Material *mtl = BKE_material_add(&bmain_, mtl_name.c_str());
   id_us_min(&mtl->id);
 
-  if (read_usd_preview) {
-    import_usd_preview(mtl, usd_material);
+  pxr::TfToken shader_id;
+  pxr::UsdShadeShader usd_shade_shader;
+
+  pxr::UsdShadeOutput mtlxSurfaceOutPut = usd_material.GetSurfaceOutput(usdtokens::mtlx);
+  if (mtlxSurfaceOutPut) {
+    pxr::UsdShadeAttributeVector valueAttrs = pxr::UsdShadeUtils::GetValueProducingAttributes(
+        mtlxSurfaceOutPut, /*shaderOutputsOnly*/ true);
+    usd_shade_shader = pxr::UsdShadeShader(valueAttrs[0].GetPrim());
+  }
+  else {
+    usd_shade_shader = usd_material.ComputeSurfaceSource(
+        pxr::UsdShadeTokens->universalRenderContext);
+  }
+  if (read_full_shader && usd_shade_shader && usd_shade_shader.GetShaderId(&shader_id)) {
+    if (shader_id == usdtokens::UsdPreviewSurface) {
+      import_usd_preview(mtl, usd_material);
+    }
+    else if (shader_id == usdtokens::mtlxOpenPBR) {
+      import_open_pbr(mtl, usd_material, usd_shade_shader);
+    }
   }
 
   /* Load custom properties directly from the Material's prim. */
@@ -481,6 +605,18 @@ void USDMaterialReader::import_usd_preview(Material *mtl,
     if (params_.import_usd_preview) {
       import_usd_preview_nodes(mtl, usd_material, usd_preview);
     }
+  }
+}
+
+void USDMaterialReader::import_open_pbr(Material *mtl,
+                                        const pxr::UsdShadeMaterial &usd_material,
+                                        const pxr::UsdShadeShader &usd_shader) const
+{
+  set_viewport_material_props_from_open_pbr(mtl, usd_shader);
+
+  /* Optionally, create shader nodes to represent a UsdPreviewSurface. */
+  if (params_.import_open_pbr) {
+    import_open_pbr_nodes(mtl, usd_material, usd_shader);
   }
 }
 
@@ -522,6 +658,50 @@ void USDMaterialReader::import_usd_preview_nodes(Material *mtl,
       set_open_pbr_node_inputs(shader_node, ntree, usd_shader);
       break;
   }
+
+  /* Process displacement if we have a valid displacement source. */
+  if (pxr::UsdShadeShader disp_shader = usd_material.ComputeDisplacementSource()) {
+    if (set_displacement_node_inputs(ntree, output, disp_shader)) {
+      mtl->displacement_method = MA_DISPLACEMENT_BOTH;
+    }
+  }
+
+  bke::node_set_active(*ntree, *output);
+
+  BKE_ntree_update_after_single_tree_change(bmain_, *ntree);
+
+  /* Optionally, set the material blend mode. */
+  if (params_.set_material_blend) {
+    if (needs_blend(usd_shader)) {
+      mtl->surface_render_method = MA_SURFACE_METHOD_FORWARD;
+    }
+  }
+}
+
+void USDMaterialReader::import_open_pbr_nodes(Material *mtl,
+                                              const pxr::UsdShadeMaterial &usd_material,
+                                              const pxr::UsdShadeShader &usd_shader) const
+{
+  if (!(mtl && usd_shader)) {
+    return;
+  }
+
+  /* Create the Material's node tree containing the principled BSDF
+   * and output shaders. */
+  bNodeTree *ntree = mtl->nodetree;
+  BLI_assert(ntree != nullptr);
+
+  bNode *shader_node = nullptr;
+  shader_node = add_node(ntree, SH_NODE_BSDF_OPEN_PBR, {0.0f, 300.0f});
+
+  /* Create the material output node. */
+  bNode *output = add_node(ntree, SH_NODE_OUTPUT_MATERIAL, {300.0f, 300.0f});
+
+  /* Connect the shader node to the output node. */
+  link_nodes(ntree, shader_node, "BSDF", output, "Surface");
+
+  /* Recursively create the principled shader input networks. */
+  set_open_pbr_node_inputs(shader_node, ntree, usd_shader);
 
   /* Process displacement if we have a valid displacement source. */
   if (pxr::UsdShadeShader disp_shader = usd_material.ComputeDisplacementSource()) {
@@ -648,6 +828,305 @@ void USDMaterialReader::set_open_pbr_node_inputs(bNode *openpbr,
 
   /* Recursively set the principled shader inputs. */
 
+  if (pxr::UsdShadeInput base_weight_input = usd_shader.GetInput(usdOpenPBRtokens::baseWeight)) {
+    set_node_input(base_weight_input, openpbr, "Base Weight", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput base_color_input = usd_shader.GetInput(usdOpenPBRtokens::baseColor)) {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(base_color_input, openpbr, "Base Color", ntree, column, context, extra);
+  }
+
+  if (pxr::UsdShadeInput base_metalness_input = usd_shader.GetInput(
+          usdOpenPBRtokens::baseMetalness))
+  {
+    set_node_input(base_metalness_input, openpbr, "Base Metalness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput base_roughness_input = usd_shader.GetInput(
+          usdOpenPBRtokens::baseRoughness))
+  {
+    set_node_input(base_roughness_input, openpbr, "Base Roughness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput specular_weight_input = usd_shader.GetInput(
+          usdOpenPBRtokens::specularWeight))
+  {
+    set_node_input(specular_weight_input, openpbr, "Specular Weight", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput specular_color_input = usd_shader.GetInput(
+          usdOpenPBRtokens::specularColor))
+  {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(specular_color_input, openpbr, "Specular Color", ntree, column, context, extra);
+  }
+
+  if (pxr::UsdShadeInput specular_roughness_input = usd_shader.GetInput(
+          usdOpenPBRtokens::specularRoughness))
+  {
+    set_node_input(
+        specular_roughness_input, openpbr, "Specular Roughness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput specular_roughness_anisotropy_input = usd_shader.GetInput(
+          usdOpenPBRtokens::specularRoughnessAnisotropy))
+  {
+    set_node_input(specular_roughness_anisotropy_input,
+                   openpbr,
+                   "Specular Roughness Anisotropy",
+                   ntree,
+                   column,
+                   context);
+  }
+
+  if (pxr::UsdShadeInput specular_ior_input = usd_shader.GetInput(usdOpenPBRtokens::specularIOR)) {
+    set_node_input(specular_ior_input, openpbr, "Specular IOR", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput transmission_weight_input = usd_shader.GetInput(
+          usdOpenPBRtokens::transmissionWeight))
+  {
+    set_node_input(
+        transmission_weight_input, openpbr, "Transmission Weight", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput transmission_color_input = usd_shader.GetInput(
+          usdOpenPBRtokens::transmissionColor))
+  {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(
+        transmission_color_input, openpbr, "Transmission Color", ntree, column, context, extra);
+  }
+
+  if (pxr::UsdShadeInput transmission_depth_input = usd_shader.GetInput(
+          usdOpenPBRtokens::transmissionDepth))
+  {
+    set_node_input(
+        transmission_depth_input, openpbr, "Transmission Depth", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput transmission_scatter_input = usd_shader.GetInput(
+          usdOpenPBRtokens::transmissionScatter))
+  {
+    set_node_input(
+        transmission_scatter_input, openpbr, "Transmission Scatter", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput transmission_scatter_anisotropy_input = usd_shader.GetInput(
+          usdOpenPBRtokens::transmissionScatterAnisotropy))
+  {
+    set_node_input(transmission_scatter_anisotropy_input,
+                   openpbr,
+                   "Transmission Scatter Anisotorpy",
+                   ntree,
+                   column,
+                   context);
+  }
+
+  if (pxr::UsdShadeInput transmission_dispersion_scale_input = usd_shader.GetInput(
+          usdOpenPBRtokens::transmissionDispersionScale))
+  {
+    set_node_input(transmission_dispersion_scale_input,
+                   openpbr,
+                   "Transmission Dispersion Scale",
+                   ntree,
+                   column,
+                   context);
+  }
+
+  if (pxr::UsdShadeInput transmission_scatter_anisotropy_input = usd_shader.GetInput(
+          usdOpenPBRtokens::transmissionDispersionAbeNumber))
+  {
+    set_node_input(transmission_scatter_anisotropy_input,
+                   openpbr,
+                   "Transmission Dispersion Abe Number",
+                   ntree,
+                   column,
+                   context);
+  }
+
+  if (pxr::UsdShadeInput subsurface_weight_input = usd_shader.GetInput(
+          usdOpenPBRtokens::subsurfaceWeight))
+  {
+    set_node_input(subsurface_weight_input, openpbr, "Subsurface Weight", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput subsurface_color_input = usd_shader.GetInput(
+          usdOpenPBRtokens::subsurfaceColor))
+  {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(
+        subsurface_color_input, openpbr, "Subsurface Color", ntree, column, context, extra);
+  }
+
+  if (pxr::UsdShadeInput subsurface_radius_input = usd_shader.GetInput(
+          usdOpenPBRtokens::subsurfaceRadius))
+  {
+    set_node_input(subsurface_radius_input, openpbr, "Subsurface Radius", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput subsurface_radius_scale_input = usd_shader.GetInput(
+          usdOpenPBRtokens::subsurfaceRadiusScale))
+  {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(subsurface_radius_scale_input,
+                   openpbr,
+                   "Subsurface Radius Scale",
+                   ntree,
+                   column,
+                   context,
+                   extra);
+  }
+
+  if (pxr::UsdShadeInput subsurface_scatter_anisotropy_input = usd_shader.GetInput(
+          usdOpenPBRtokens::subsurfaceScatterAnisotropy))
+  {
+    set_node_input(subsurface_scatter_anisotropy_input,
+                   openpbr,
+                   "Subsurface Scatter Anisotropy",
+                   ntree,
+                   column,
+                   context);
+  }
+
+  if (pxr::UsdShadeInput coat_weight_input = usd_shader.GetInput(usdOpenPBRtokens::coatWeight)) {
+    set_node_input(coat_weight_input, openpbr, "Coat Weight", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput coat_color_input = usd_shader.GetInput(usdOpenPBRtokens::coatColor)) {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(coat_color_input, openpbr, "Coat Color", ntree, column, context, extra);
+  }
+
+  if (pxr::UsdShadeInput coat_roughness_input = usd_shader.GetInput(
+          usdOpenPBRtokens::coatRoughness))
+  {
+    set_node_input(coat_roughness_input, openpbr, "Coat Roughness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput coat_roughness_anisotropy_input = usd_shader.GetInput(
+          usdOpenPBRtokens::coatRoughnessAnisotropy))
+  {
+    set_node_input(coat_roughness_anisotropy_input,
+                   openpbr,
+                   "Coat Roughness Anisotropy",
+                   ntree,
+                   column,
+                   context);
+  }
+
+  if (pxr::UsdShadeInput coat_ior_input = usd_shader.GetInput(usdOpenPBRtokens::coatIOR)) {
+    set_node_input(coat_ior_input, openpbr, "Coat IOR", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput coat_darkening_input = usd_shader.GetInput(
+          usdOpenPBRtokens::coatDarkening))
+  {
+    set_node_input(coat_darkening_input, openpbr, "Coat Darkening", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput fuzz_weight_input = usd_shader.GetInput(usdOpenPBRtokens::fuzzWeight)) {
+    set_node_input(fuzz_weight_input, openpbr, "Fuzz Weight", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput fuzz_color_input = usd_shader.GetInput(usdOpenPBRtokens::fuzzColor)) {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(fuzz_color_input, openpbr, "Fuzz Color", ntree, column, context, extra);
+  }
+
+  if (pxr::UsdShadeInput fuzz_roughness_input = usd_shader.GetInput(
+          usdOpenPBRtokens::fuzzRoughness))
+  {
+    set_node_input(fuzz_roughness_input, openpbr, "Fuzz Roughness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput thin_film_weight_input = usd_shader.GetInput(
+          usdOpenPBRtokens::thinFilmWeight))
+  {
+    set_node_input(thin_film_weight_input, openpbr, "Thin Film Weight", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput thin_film_thickness_input = usd_shader.GetInput(
+          usdOpenPBRtokens::thinFilmThickness))
+  {
+    set_node_input(
+        thin_film_thickness_input, openpbr, "Thin Film Thickness", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput thin_film_ior_input = usd_shader.GetInput(usdOpenPBRtokens::thinFilmIOR))
+  {
+    set_node_input(thin_film_ior_input, openpbr, "Thin Film IOR", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput emission_luminance_input = usd_shader.GetInput(
+          usdOpenPBRtokens::emissionLuminance))
+  {
+    set_node_input(
+        emission_luminance_input, openpbr, "Emission Luminance", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput emission_color_input = usd_shader.GetInput(
+          usdOpenPBRtokens::emissionColor))
+  {
+    ExtraLinkInfo extra;
+    extra.is_color_corrected = true;
+    set_node_input(emission_color_input, openpbr, "Emission Color", ntree, column, context, extra);
+  }
+
+  if (pxr::UsdShadeInput geometry_opacity_input = usd_shader.GetInput(
+          usdOpenPBRtokens::geometryOpacity))
+  {
+    set_node_input(geometry_opacity_input, openpbr, "Geometry Opacity", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput geometry_normal_input = usd_shader.GetInput(
+          usdOpenPBRtokens::geometryNormal))
+  {
+    set_node_input(geometry_normal_input, openpbr, "Geometry Normal", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput geometry_tangent_input = usd_shader.GetInput(
+          usdOpenPBRtokens::geometryTangent))
+  {
+    set_node_input(geometry_tangent_input, openpbr, "Geometry Tangent", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput geometry_coat_normal_input = usd_shader.GetInput(
+          usdOpenPBRtokens::geometryCoatNormal))
+  {
+    set_node_input(
+        geometry_coat_normal_input, openpbr, "Geometry Coat Normal", ntree, column, context);
+  }
+
+  if (pxr::UsdShadeInput geometry_coat_tangent_input = usd_shader.GetInput(
+          usdOpenPBRtokens::geometryCoatTangent))
+  {
+    set_node_input(
+        geometry_coat_tangent_input, openpbr, "Geometry Coat Tangent", ntree, column, context);
+  }
+}
+
+void USDMaterialReader::set_open_pbr_node_inputs_from_usd_preview(
+    bNode *openpbr, bNodeTree *ntree, const pxr::UsdShadeShader &usd_shader) const
+{
+  /* The context struct keeps track of the locations for adding
+   * input nodes. */
+  NodePlacementContext context(0.0f, 300.0);
+
+  /* The column index (from right to left relative to the principled
+   * node) where we're adding the nodes. */
+  int column = 0;
+
+  /* Recursively set the principled shader inputs. */
+
   if (pxr::UsdShadeInput diffuse_input = usd_shader.GetInput(usdtokens::diffuseColor)) {
     ExtraLinkInfo extra;
     extra.is_color_corrected = true;
@@ -658,9 +1137,7 @@ void USDMaterialReader::set_open_pbr_node_inputs(bNode *openpbr,
   if (pxr::UsdShadeInput emissive_input = usd_shader.GetInput(usdtokens::emissiveColor)) {
     ExtraLinkInfo extra;
     extra.is_color_corrected = true;
-    if (set_node_input(
-            emissive_input, openpbr, "Emission Color", ntree, column, context, extra))
-    {
+    if (set_node_input(emissive_input, openpbr, "Emission Color", ntree, column, context, extra)) {
       emission_strength = 1.0f;
     }
   }
@@ -708,8 +1185,7 @@ void USDMaterialReader::set_open_pbr_node_inputs(bNode *openpbr,
     const float opacity_threshold = get_opacity_threshold(usd_shader, 0.0f);
     if (opacity_threshold == 0.0f && !is_alpha_exception) {
       extra.is_inverted = true;
-      set_node_input(
-          opacity_input, openpbr, "Transmission Weight", ntree, column, context, extra);
+      set_node_input(opacity_input, openpbr, "Transmission Weight", ntree, column, context, extra);
     }
     else {
       extra.opacity_threshold = opacity_threshold;

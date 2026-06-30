@@ -120,9 +120,13 @@ class USDMaterialReader {
   USDMaterialReader(const USDImportParams &params, Main &bmain);
 
   Material *add_material(const pxr::UsdShadeMaterial &usd_material,
-                         bool read_usd_preview = true) const;
+                         bool read_full_shader = true) const;
 
   void import_usd_preview(Material *mtl, const pxr::UsdShadeMaterial &usd_material) const;
+
+  void import_open_pbr(Material *mtl,
+                       const pxr::UsdShadeMaterial &usd_material,
+                       const pxr::UsdShadeShader &usd_shader) const;
 
   /** Get the wmJobWorkerStatus-provided `reports` list pointer, to use with the BKE_report API. */
   ReportList *reports() const;
@@ -137,9 +141,17 @@ class USDMaterialReader {
                                   bNodeTree *ntree,
                                   const pxr::UsdShadeShader &usd_shader) const;
 
+  void import_open_pbr_nodes(Material *mtl,
+                             const pxr::UsdShadeMaterial &usd_material,
+                             const pxr::UsdShadeShader &usd_shader) const;
+
   void set_open_pbr_node_inputs(bNode *openpbr_node,
                                 bNodeTree *ntree,
                                 const pxr::UsdShadeShader &usd_shader) const;
+
+  void set_open_pbr_node_inputs_from_usd_preview(bNode *openpbr_node,
+                                                 bNodeTree *ntree,
+                                                 const pxr::UsdShadeShader &usd_shader) const;
 
   bool set_displacement_node_inputs(bNodeTree *ntree,
                                     bNode *output,
