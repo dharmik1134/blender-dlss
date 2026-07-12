@@ -2860,10 +2860,30 @@ void calc_brush_local_mat(const float rotation,
   float motion_normal_screen[2];
   motion_normal_screen[0] = cosf(angle);
   motion_normal_screen[1] = sinf(angle);
-  /* Convert view's brush transverse direction to object-space,
-   * i.e. the normal of the plane described by the motion */
+
   float motion_normal_local[3];
-  calc_local_from_screen(vc, tip_location, motion_normal_screen, motion_normal_local);
+  const StrokeCache *cache = ob.runtime->sculpt_session->cache;
+
+  /* If rotation is not zero, then we are not calculating local matrix for cube tips, but for
+   * texture. */
+  if (rotation != 0) {
+    /* Convert view's brush transverse direction to object-space,
+     * i.e. the normal of the plane described by the motion */
+    calc_local_from_screen(
+        *cache->vc, cache->location_symm, motion_normal_screen, motion_normal_local);
+  }
+  else {
+    copy_v3_v3(motion_normal_local, cache->tip_motion_normal);
+  }
+
+  /* Apply symmetry to avoid recalculation. When not calculating for cube tips, this would always
+   * be skipped because in update_brush_local_mat (the only caller that is not calculating for cube
+   * tips but for texture), this function is only called on first symmetry pass. */
+  if (cache->mirror_symmetry_pass != 0 || cache->radial_symmetry_pass != 0) {
+    copy_v3_v3(motion_normal_local,
+               symmetry_flip(motion_normal_local, cache->mirror_symmetry_pass));
+    mul_m4_v3(cache->symm_rot_mat.ptr(), motion_normal_local);
+  }
 
   /* Calculate the movement direction for the local matrix.
    * Note that there is a deliberate prioritization here: Our calculations are
@@ -5665,6 +5685,12 @@ static void stroke_cache_update(ViewContext &vc,
   }
 
   cache.special_rotation = paint_runtime.brush_rotation;
+
+  float2 motion_normal_screen = float2(cosf(cache.special_rotation), sinf(cache.special_rotation));
+  /* Convert view's brush transverse direction to object-space,
+   * i.e. the normal of the plane described by the motion */
+  calc_local_from_screen(
+      *cache.vc, cache.location_symm, motion_normal_screen, cache.tip_motion_normal);
 
   cache.iteration_count++;
 }
