@@ -67,6 +67,7 @@ set(SRC_OSL
   node_mix_vector.osl
   node_mix_vector_non_uniform.osl
   node_noise_texture.osl
+  node_penny_noise_texture.osl
   node_normal.osl
   node_normal_map.osl
   node_object_info.osl
