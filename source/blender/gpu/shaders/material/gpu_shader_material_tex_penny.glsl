@@ -2059,6 +2059,10 @@ void node_tex_penny(float3 co,
                     out float4 color,
                     out float3 gradient)
 {
+  /* Recenter the default generated coordinate so Scale pivots at the box center
+   * (= object origin for a centered mesh) instead of the corner. */
+  co -= float3(0.5f, 0.5f, 0.5f);
+
   /* Fac/Color use the user Levels. */
   float3 rgb;
   penny_field(co,
