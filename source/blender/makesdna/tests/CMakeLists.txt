@@ -16,7 +16,7 @@ if(WITH_GTESTS)
       ${CMAKE_CURRENT_BINARY_DIR}/test_dna_verify.cc
     COMMAND
       ${CMAKE_COMMAND} -E env ${PLATFORM_ENV_BUILD}
-      "$<TARGET_FILE:makesdna>"
+      "$<TARGET_FILE:host_makesdna>"
       --prefix test_
       --include-file dna_test.h
       ${CMAKE_CURRENT_BINARY_DIR}/test_dna.cc
@@ -26,7 +26,7 @@ if(WITH_GTESTS)
       ${CMAKE_CURRENT_BINARY_DIR}/test_dna_defaults.cc
       ${CMAKE_SOURCE_DIR}/source/blender/makesdna/tests/dna/
     DEPENDS
-      makesdna
+      host_makesdna
       dna/dna_test.h
   )
 
