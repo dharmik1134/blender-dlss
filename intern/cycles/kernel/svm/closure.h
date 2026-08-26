@@ -25,22 +25,24 @@
 CCL_NAMESPACE_BEGIN
 
 /* TODO(OpenPBR): all these helper functions should probably go to a separate header file? */
-/* Analytical approximation of the average directional albedo of the Fresnel factor [d'Eon2021]*/
-/* Avoiding recursion to make it work for some GPU backends (e.g., oneAPI) */
-ccl_device float hemispherical_albedo_(const float eta)
-{
-  const float eta_sqr = sqr(eta);
-  const float nominator = (10893.0f * eta) - 1438.2f;
-  const float denominator = (-774.4f * eta_sqr) + (10212.0f * eta) + 1.0f;
-  return logf(nominator / denominator);
-}
 
-ccl_device float hemispherical_albedo(const float eta)
+/* Analytical approximation of the average directional albedo of the Fresnel factor.
+ * "A Hitchhiker's Guide to Multiple Scattering" by Eugene d'Eon, v0.3.2 Eq (11.15),
+ * https://eugenedeon.com/hitchhikers */
+ccl_device_inline float hemispherical_albedo(const float eta)
 {
-  if (eta > 1.0f) {
-    return hemispherical_albedo_(eta);
+  const float eta_ = (eta < 1.0f) ? 1.0f / eta : eta;
+
+  const float nominator = (10893.0f * eta_) - 1438.2f;
+  const float denominator = (-774.4f * sqr(eta_)) + (10212.0f * eta_) + 1.0f;
+  float albedo = logf(nominator / denominator);
+
+  if (eta < 1.0f) {
+    /* Eq (11.12). */
+    albedo = 1.0f - sqr(eta) * (1.0f - albedo);
   }
-  return 1.0f - sqr(eta) * (1.0f - hemispherical_albedo_(1.0f / eta));
+
+  return albedo;
 }
 
 /* Closure Nodes */
@@ -195,60 +197,86 @@ ccl_device_inline float openpbr_modulate_ior(const float ior, const float weight
   return (ior < 1.0f) ? 1.0f / modulated_ior : modulated_ior;
 }
 
+/* Due to internal reflections in the coat, the base is darkened; this is approximated by applying
+ * the following coat darkening factor.
+ * OpenPBR Surface specification v1.1, Eq. (64-70).  */
 ccl_device_inline float3 openpbr_coat_darkening(const ccl_global SVMNodeOpenPBRBsdfData &data,
                                                 ccl_private float *ccl_restrict stack,
+                                                const float3 N,
+                                                const float3 wi,
                                                 const float3 base_color,
                                                 const float base_metalness,
-                                                const float specular_weight,
-                                                const float3 subsurface_color,
+                                                const float specular_ior,
+                                                const float transmission_weight,
                                                 const float subsurface_weight,
+                                                const float3 subsurface_color,
                                                 const float coat_weight,
                                                 const float coat_ior)
 {
-  // TODO: Need to add darkening
-  const float coat_darkening = saturatef(stack_load(stack, data.coat_darkening));
-  if (coat_darkening == 0.0f) {
-    return one_float3();
-  }
-  /*
-            //// Missing in MaterialX
-            const float Fs; //TODO
-            // metal roughness
-            const float r_m = specular_roughness;
-            // dielectric_base roughness
-            const float r_d = lerp(1.0f, specular_roughness, specular_weight * Fs);
-            // effective base roughness
-            const float r_b = lerp(r_d, r_m, base_metalness);   // Missing in MaterialX
-            ////////////////////
-  */
   if (!(coat_weight > 0.0f)) {
     return one_float3();
   }
 
-  const float relative_coat_ior = coat_ior;
-  const float relative_coat_ior_sqr = relative_coat_ior * relative_coat_ior;
-  // heispherical albedo of the coat layer
-  const float E_F = hemispherical_albedo(relative_coat_ior);
-  // Base albedo at normal-incedent
-  //// According to MaterialX
-  const float3 Edielctric = mix(
-      base_color, subsurface_color, subsurface_weight);  // missing transmissive
-  const float3 Emetal = base_color * specular_weight;
-  const float3 Ebase = mix(Edielctric, Emetal, base_metalness);
-  //////
-  const float3 E_b = Ebase;  // need a better albedo approximation
-  // Internal diffuse reflection coefficient
-  const float K_r = 1.0f - (1.0f - E_F) / relative_coat_ior_sqr;  // check: Spec, Adobbe, MaterialX
-  const float K_s = hemispherical_albedo(
-      relative_coat_ior);  // check: Adobe,  missing in MaterialX
-  const float K = K_r;     // MaterialX
-  // const float K = lerp(K_s, K_r, r_b); // check: Spec and Adobe, missing in MaterialX
+  const float coat_darkening = saturatef(stack_load(stack, data.coat_darkening));
+  if (coat_darkening == 0.0f) {
+    /* Coat darkening may not always be desirable artistically. When set to 0, the base albedo is
+     * "boosted" so that the observed coated color matches the input base color. */
+    return one_float3();
+  }
 
-  const float3 base_darkening_factor = (1.0f - K) /
-                                       (1.0f - E_b * K);  // check: Spec, MaterialX, Adobe
-  return mix(one_float3(),
-             base_darkening_factor,
-             coat_weight * coat_darkening);  // check: Spec,  MaterialX, Adobe
+  /* Normal-incidence albedo of the entire base beneath the coat. */
+  float3 E_b;
+  {
+    const float F0 = F0_from_ior(specular_ior);
+    const float3 specular_color = saturate(stack_load(stack, data.specular_color));
+    const float3 E_glossy = F0 * specular_color;
+    const float3 E_glossy_diffuse = E_glossy + (1.0f - E_glossy) * base_color;
+    const float3 E_opaque = mix(E_glossy_diffuse, subsurface_color, subsurface_weight);
+
+    const float3 transmission_color = saturate(stack_load(stack, data.transmission_color));
+    const float3 E_translucent = E_glossy + (1.0f - F0) * transmission_color;
+    const float3 E_dielectric = mix(E_opaque, E_translucent, transmission_weight);
+
+    const float3 E_metal = base_color;
+    E_b = mix(E_dielectric, E_metal, base_metalness);
+  }
+
+  if (isequal(E_b, one_float3())) {
+    /* As E_b approaches 1, the darkening factor also approaches 1, as required since physically no
+     * energy is lost if the base reflects all incident energy. */
+    return one_float3();
+  }
+
+  /* Internal diffuse reflection coefficient. */
+  float K;
+  {
+    /* Ambient IOR is 1. */
+    const float eta_c = coat_ior;
+
+    /* Internal diffuse reflection coefficient. */
+    const float E_F = hemispherical_albedo(eta_c);
+    const float K_r = 1.0f - (1.0f - E_F) / sqr(eta_c);
+    const float3 coat_normal = safe_normalize_fallback(
+        stack_load_float3_default(stack, data.geometry_coat_normal_offset, N), N);
+    const float cos_i = dot(coat_normal, wi);
+    const float K_s = fresnel_dielectric(cos_i, eta_c, nullptr);
+
+    /* Specular roughness. */
+    const float r = saturatef(stack_load(stack, data.specular_roughness));
+    /* Metal roughness. */
+    const float r_m = r;
+    /* Base dielectric roughness. */
+    const float r_d = mix(1.0f, r, F0_from_ior(specular_ior));
+    /* Effective base roughness. */
+    const float r_b = mix(r_d, r_m, base_metalness);
+
+    K = mix(K_s, K_r, r_b);
+  }
+
+  /* Darkening factor. */
+  const float3 Delta = (1.0f - K) / (1.0f - E_b * K);
+
+  return mix(one_float3(), Delta, coat_weight * coat_darkening);
 }
 
 ccl_device_inline float2 openpbr_specular_roughness(const ccl_global SVMNodeOpenPBRBsdfData &data,
@@ -714,12 +742,16 @@ ccl_device
       const Spectrum specular_color = rgb_to_spectrum(
           saturate(stack_load(stack, data.specular_color)));
 
+      const float transmission_weight = saturatef(stack_load(stack, data.transmission_weight));
+
+      Spectrum subsurface_color = black;
 #ifdef __SUBSURFACE__
       const float subsurface_weight = saturatef(stack_load(stack, data.subsurface_weight));
-      const float3 subsurface_color = saturate(stack_load(stack, data.subsurface_color));
+      if (subsurface_weight > CLOSURE_WEIGHT_CUTOFF) {
+        subsurface_color = saturate(stack_load(stack, data.subsurface_color));
+      }
 #else
-      const float subsurface_weight = 0.f;
-      const float3 subsurface_color = make_float3(0.0f);
+      const float subsurface_weight = 0.0f;
 #endif
 
       const bool is_multiggx = true;
@@ -741,23 +773,26 @@ ccl_device
        * without modification. */
       // coat_ior = backfacing ? 1.0f / coat_ior : coat_ior;
 
+      const float specular_ior = openpbr_specular_ior(
+          data, stack, coat_weight, coat_ior, backfacing);
+      float modulated_specular_ior = openpbr_modulate_ior(specular_ior, specular_weight);
+      modulated_specular_ior = backfacing ? 1.0f / modulated_specular_ior : modulated_specular_ior;
       weight *= openpbr_coat_darkening(data,
                                        stack,
+                                       N,
+                                       sd->wi,
                                        weighted_base_color,
                                        base_metalness,
-                                       specular_weight,
-                                       subsurface_color,
+                                       modulated_specular_ior,
+                                       transmission_weight,
                                        subsurface_weight,
+                                       subsurface_color,
                                        coat_weight,
                                        coat_ior);
 
       float3 geometry_tangent;
       const float2 specular_alpha = openpbr_specular_roughness(
           data, stack, &geometry_tangent, coat_weight, coat_roughness);
-      const float specular_ior = openpbr_specular_ior(
-          data, stack, coat_weight, coat_ior, backfacing);
-      float modulated_specular_ior = openpbr_modulate_ior(specular_ior, specular_weight);
-      modulated_specular_ior = backfacing ? 1.0f / modulated_specular_ior : modulated_specular_ior;
       const float3 valid_reflection_N = maybe_ensure_valid_specular_reflection(sd, N);
 
 #ifdef __CAUSTICS_TRICKS__
@@ -806,7 +841,6 @@ ccl_device
         weight *= (1.0f - base_metalness);
       }
 
-      const float transmission_weight = saturatef(stack_load(stack, data.transmission_weight));
       /* Translucent Component*/
       if (transmission_weight > CLOSURE_WEIGHT_CUTOFF) {
         if (reflective_caustics || refractive_caustics) {
