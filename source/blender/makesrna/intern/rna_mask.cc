@@ -40,16 +40,19 @@
 
 #  include "DEG_depsgraph.hh"
 
+#  include "ED_sequencer.hh"
+
 #  include "RNA_access.hh"
 
 #  include "WM_api.hh"
 
 namespace blender {
 
-static void rna_Mask_update_data(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+static void rna_Mask_update_data(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
 {
   Mask *mask = id_cast<Mask *>(ptr->owner_id);
 
+  ed::vse::mask_cache_update(bmain, mask);
   WM_main_add_notifier(NC_MASK | ND_DATA, mask);
   DEG_id_tag_update(&mask->id, 0);
 }
@@ -1068,20 +1071,19 @@ static void rna_def_mask_layer(BlenderRNA *brna)
   RNA_def_property_float_sdna(prop, nullptr, "alpha");
   RNA_def_property_ui_range(prop, 0.0f, 1.0f, 0.1, 3);
   RNA_def_property_ui_text(prop, "Opacity", "Render Opacity");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  RNA_def_property_update(prop, NC_MASK | NA_EDITED, "rna_Mask_update_data");
 
   /* weight interpolation */
   prop = RNA_def_property(srna, "blend", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "blend");
   RNA_def_property_enum_items(prop, masklay_blend_mode_items);
   RNA_def_property_ui_text(prop, "Blend", "Method of blending mask layers");
-  RNA_def_property_update(prop, 0, "rna_Mask_update_data");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  RNA_def_property_update(prop, NC_MASK | NA_EDITED, "rna_Mask_update_data");
 
   prop = RNA_def_property(srna, "invert", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "blend_flag", MASK_BLENDFLAG_INVERT);
   RNA_def_property_ui_text(prop, "Invert", "Invert the mask black/white");
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  RNA_def_property_update(prop, NC_MASK | NA_EDITED, "rna_Mask_update_data");
 
   prop = RNA_def_property(srna, "falloff", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "falloff");
@@ -1089,7 +1091,7 @@ static void rna_def_mask_layer(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Falloff", "Falloff type of the feather");
   RNA_def_property_translation_context(prop,
                                        BLT_I18NCONTEXT_ID_CURVE_LEGACY); /* Abusing id_curve :/ */
-  RNA_def_property_update(prop, NC_MASK | NA_EDITED, nullptr);
+  RNA_def_property_update(prop, NC_MASK | NA_EDITED, "rna_Mask_update_data");
 
   /* filling options */
   prop = RNA_def_property(srna, "fill_solver", PROP_ENUM, PROP_NONE);

@@ -37,6 +37,7 @@
 #include "ED_image.hh"
 #include "ED_mask.hh"
 #include "ED_select_utils.hh"
+#include "ED_sequencer.hh"
 
 #include "ANIM_keyframing.hh"
 
@@ -68,7 +69,7 @@ Mask *ED_mask_new(bContext *C, const char *name)
         break;
       }
       case SPACE_SEQ: {
-        /* do nothing */
+        ed::vse::mask_set(C, mask);
         break;
       }
       case SPACE_IMAGE: {
@@ -303,6 +304,8 @@ static bool spline_under_mouse_get(const bContext *C,
 {
   const float threshold = 19.0f;
   ScrArea *area = CTX_wm_area(C);
+  Scene *scene = (area && area->spacetype == SPACE_SEQ) ? CTX_data_sequencer_scene(C) :
+                                                          CTX_data_scene(C);
   SpaceClip *sc = CTX_wm_space_clip(C);
   float closest_dist_squared = 0.0f;
   MaskLayer *closest_layer = nullptr;
@@ -315,7 +318,7 @@ static bool spline_under_mouse_get(const bContext *C,
   Mask *mask_eval = DEG_get_evaluated(depsgraph, mask_orig);
 
   int width, height;
-  ED_mask_get_size(area, &width, &height);
+  ED_mask_get_size(area, scene, &width, &height);
   float pixel_co[2];
   pixel_co[0] = co[0] * width;
   pixel_co[1] = co[1] * height;
@@ -471,6 +474,8 @@ static SlidePointData *slide_point_customdata(bContext *C, wmOperator *op, const
 {
   ScrArea *area = CTX_wm_area(C);
   ARegion *region = CTX_wm_region(C);
+  Scene *scene = (area && area->spacetype == SPACE_SEQ) ? CTX_data_sequencer_scene(C) :
+                                                          CTX_data_scene(C);
 
   Mask *mask = CTX_data_edit_mask(C);
   SlidePointData *customdata = nullptr;
@@ -487,8 +492,8 @@ static SlidePointData *slide_point_customdata(bContext *C, wmOperator *op, const
   MaskViewLockState lock_state;
   ED_mask_view_lock_state_store(C, &lock_state);
 
-  ED_mask_mouse_pos(area, region, event->mval, co);
-  ED_mask_get_size(area, &width, &height);
+  ED_mask_mouse_pos(area, region, scene, event->mval, co);
+  ED_mask_get_size(area, scene, &width, &height);
 
   cv_point = ED_mask_point_find_nearest(
       C, mask, co, threshold, &cv_mask_layer, &cv_spline, &which_handle, &cv_score);
@@ -594,10 +599,10 @@ static SlidePointData *slide_point_customdata(bContext *C, wmOperator *op, const
       ED_mask_view_lock_state_restore_no_jump(C, &lock_state);
     }
 
-    ED_mask_mouse_pos(area, region, event->mval, customdata->prev_mouse_coord);
+    ED_mask_mouse_pos(area, region, scene, event->mval, customdata->prev_mouse_coord);
 
     const int zero_mouse[2] = {0, 0};
-    ED_mask_mouse_pos(area, region, zero_mouse, customdata->prev_zero_coord);
+    ED_mask_mouse_pos(area, region, scene, zero_mouse, customdata->prev_zero_coord);
   }
 
   return customdata;
@@ -716,9 +721,11 @@ static wmOperatorStatus slide_point_modal(bContext *C, wmOperator *op, const wmE
     case MOUSEMOVE: {
       ScrArea *area = CTX_wm_area(C);
       ARegion *region = CTX_wm_region(C);
+      Scene *scene = (area && area->spacetype == SPACE_SEQ) ? CTX_data_sequencer_scene(C) :
+                                                              CTX_data_scene(C);
       float2 delta;
 
-      ED_mask_mouse_pos(area, region, event->mval, co);
+      ED_mask_mouse_pos(area, region, scene, event->mval, co);
       sub_v2_v2v2(delta, co, data->prev_mouse_coord);
       copy_v2_v2(data->prev_mouse_coord, co);
 
@@ -727,7 +734,7 @@ static wmOperatorStatus slide_point_modal(bContext *C, wmOperator *op, const wmE
       {
         const int zero_mouse[2] = {0, 0};
         float zero_coord[2];
-        ED_mask_mouse_pos(area, region, zero_mouse, zero_coord);
+        ED_mask_mouse_pos(area, region, scene, zero_mouse, zero_coord);
 
         float zero_delta[2];
         sub_v2_v2v2(zero_delta, zero_coord, data->prev_zero_coord);
@@ -902,6 +909,7 @@ static wmOperatorStatus slide_point_modal(bContext *C, wmOperator *op, const wmE
         }
       }
 
+      ed::vse::mask_cache_update(CTX_data_main(C), data->mask);
       WM_event_add_notifier(C, NC_MASK | NA_EDITED, data->mask);
       DEG_id_tag_update(&data->mask->id, 0);
 
@@ -929,6 +937,7 @@ static wmOperatorStatus slide_point_modal(bContext *C, wmOperator *op, const wmE
           }
         }
 
+        ed::vse::mask_cache_update(CTX_data_main(C), data->mask);
         WM_event_add_notifier(C, NC_MASK | NA_EDITED, data->mask);
         DEG_id_tag_update(&data->mask->id, 0);
 
@@ -946,6 +955,7 @@ static wmOperatorStatus slide_point_modal(bContext *C, wmOperator *op, const wmE
     case EVT_ESCKEY:
       cancel_slide_point(data);
 
+      ed::vse::mask_cache_update(CTX_data_main(C), data->mask);
       WM_event_add_notifier(C, NC_MASK | NA_EDITED, data->mask);
       DEG_id_tag_update(&data->mask->id, 0);
 
@@ -1022,10 +1032,14 @@ static void free_slide_spline_curvature_data(SlideSplineCurvatureData *slide_dat
 static bool slide_spline_curvature_check(bContext *C, const wmEvent *event)
 {
   Mask *mask = CTX_data_edit_mask(C);
+  ScrArea *area = CTX_wm_area(C);
+  ARegion *region = CTX_wm_region(C);
+  Scene *scene = (area && area->spacetype == SPACE_SEQ) ? CTX_data_sequencer_scene(C) :
+                                                          CTX_data_scene(C);
   float co[2];
   const float threshold = 19.0f;
 
-  ED_mask_mouse_pos(CTX_wm_area(C), CTX_wm_region(C), event->mval, co);
+  ED_mask_mouse_pos(area, region, scene, event->mval, co);
 
   if (ED_mask_point_find_nearest(C, mask, co, threshold, nullptr, nullptr, nullptr, nullptr)) {
     return false;
@@ -1046,6 +1060,10 @@ static SlideSplineCurvatureData *slide_spline_curvature_customdata(bContext *C,
   const float threshold = 19.0f;
 
   Mask *mask = CTX_data_edit_mask(C);
+  ScrArea *area = CTX_wm_area(C);
+  ARegion *region = CTX_wm_region(C);
+  Scene *scene = (area && area->spacetype == SPACE_SEQ) ? CTX_data_sequencer_scene(C) :
+                                                          CTX_data_scene(C);
   SlideSplineCurvatureData *slide_data;
   MaskLayer *mask_layer;
   MaskSpline *spline;
@@ -1056,7 +1074,7 @@ static SlideSplineCurvatureData *slide_spline_curvature_customdata(bContext *C,
   MaskViewLockState lock_state;
   ED_mask_view_lock_state_store(C, &lock_state);
 
-  ED_mask_mouse_pos(CTX_wm_area(C), CTX_wm_region(C), event->mval, co);
+  ED_mask_mouse_pos(area, region, scene, event->mval, co);
 
   if (!ED_mask_find_nearest_diff_point(C,
                                        mask,
@@ -1247,10 +1265,14 @@ static wmOperatorStatus slide_spline_curvature_modal(bContext *C,
 
       ATTR_FALLTHROUGH; /* update CV position */
     case MOUSEMOVE: {
+      ScrArea *area = CTX_wm_area(C);
+      ARegion *region = CTX_wm_region(C);
+      Scene *scene = (area && area->spacetype == SPACE_SEQ) ? CTX_data_sequencer_scene(C) :
+                                                              CTX_data_scene(C);
       float B[2], mouse_coord[2], delta[2];
 
       /* Get coordinate spline is expected to go through. */
-      ED_mask_mouse_pos(CTX_wm_area(C), CTX_wm_region(C), event->mval, mouse_coord);
+      ED_mask_mouse_pos(area, region, scene, event->mval, mouse_coord);
       sub_v2_v2v2(delta, mouse_coord, slide_data->prev_mouse_coord);
       if (slide_data->accurate) {
         mul_v2_fl(delta, 0.2f);
@@ -1322,6 +1344,7 @@ static wmOperatorStatus slide_spline_curvature_modal(bContext *C,
         }
       }
 
+      ed::vse::mask_cache_update(CTX_data_main(C), slide_data->mask);
       WM_event_add_notifier(C, NC_MASK | NA_EDITED, slide_data->mask);
       DEG_id_tag_update(&slide_data->mask->id, 0);
 
@@ -1336,6 +1359,7 @@ static wmOperatorStatus slide_spline_curvature_modal(bContext *C,
           ED_mask_layer_shape_auto_key(C, slide_data->mask_layer, scene->r.cfra);
         }
 
+        ed::vse::mask_cache_update(CTX_data_main(C), slide_data->mask);
         WM_event_add_notifier(C, NC_MASK | NA_EDITED, slide_data->mask);
         DEG_id_tag_update(&slide_data->mask->id, 0);
 
@@ -1348,6 +1372,7 @@ static wmOperatorStatus slide_spline_curvature_modal(bContext *C,
     case EVT_ESCKEY:
       cancel_slide_spline_curvature(slide_data);
 
+      ed::vse::mask_cache_update(CTX_data_main(C), slide_data->mask);
       WM_event_add_notifier(C, NC_MASK | NA_EDITED, slide_data->mask);
       DEG_id_tag_update(&slide_data->mask->id, 0);
 
@@ -1395,6 +1420,7 @@ static wmOperatorStatus cyclic_toggle_exec(bContext *C, wmOperator * /*op*/)
     }
   }
 
+  ed::vse::mask_cache_update(CTX_data_main(C), mask);
   DEG_id_tag_update(&mask->id, 0);
   WM_event_add_notifier(C, NC_MASK | NA_EDITED, mask);
 
@@ -1556,6 +1582,8 @@ static wmOperatorStatus delete_exec(bContext *C, wmOperator * /*op*/)
     return OPERATOR_CANCELLED;
   }
 
+  ed::vse::mask_cache_update(CTX_data_main(C), mask);
+
   DEG_id_tag_update(&mask->id, ID_RECALC_GEOMETRY);
 
   WM_event_add_notifier(C, NC_MASK | NA_EDITED, mask);
@@ -1626,6 +1654,7 @@ static wmOperatorStatus mask_switch_direction_exec(bContext *C, wmOperator * /*o
   }
 
   if (changed) {
+    ed::vse::mask_cache_update(CTX_data_main(C), mask);
     DEG_id_tag_update(&mask->id, ID_RECALC_GEOMETRY);
 
     WM_event_add_notifier(C, NC_MASK | ND_SELECT, mask);
@@ -1688,6 +1717,7 @@ static wmOperatorStatus mask_normals_make_consistent_exec(bContext *C, wmOperato
   }
 
   if (changed) {
+    ed::vse::mask_cache_update(CTX_data_main(C), mask);
     DEG_id_tag_update(&mask->id, ID_RECALC_GEOMETRY);
 
     WM_event_add_notifier(C, NC_MASK | ND_SELECT, mask);
@@ -1761,6 +1791,7 @@ static wmOperatorStatus set_handle_type_exec(bContext *C, wmOperator *op)
   }
 
   if (changed) {
+    ed::vse::mask_cache_update(CTX_data_main(C), mask);
     WM_event_add_notifier(C, NC_MASK | ND_DATA, mask);
     DEG_id_tag_update(&mask->id, 0);
 
@@ -1814,6 +1845,7 @@ static wmOperatorStatus mask_hide_view_clear_exec(bContext *C, wmOperator *op)
   }
 
   if (changed) {
+    ed::vse::mask_cache_update(CTX_data_main(C), mask);
     WM_event_add_notifier(C, NC_MASK | ND_DRAW, mask);
     DEG_id_tag_update(&mask->id, 0);
 
@@ -1875,6 +1907,7 @@ static wmOperatorStatus mask_hide_view_set_exec(bContext *C, wmOperator *op)
   }
 
   if (changed) {
+    ed::vse::mask_cache_update(CTX_data_main(C), mask);
     WM_event_add_notifier(C, NC_MASK | ND_DRAW, mask);
     DEG_id_tag_update(&mask->id, 0);
 
@@ -1925,6 +1958,7 @@ static wmOperatorStatus mask_feather_weight_clear_exec(bContext *C, wmOperator *
   }
 
   if (changed) {
+    ed::vse::mask_cache_update(CTX_data_main(C), mask);
     DEG_id_tag_update(&mask->id, ID_RECALC_GEOMETRY);
 
     WM_event_add_notifier(C, NC_MASK | ND_DRAW, mask);
@@ -1998,6 +2032,7 @@ static wmOperatorStatus mask_layer_move_exec(bContext *C, wmOperator *op)
     mask->masklay_act++;
   }
 
+  ed::vse::mask_cache_update(CTX_data_main(C), mask);
   WM_event_add_notifier(C, NC_MASK | NA_EDITED, mask);
   DEG_id_tag_update(&mask->id, ID_RECALC_SYNC_TO_EVAL);
 
@@ -2075,6 +2110,7 @@ static wmOperatorStatus mask_move_to_layer_exec(bContext *C, wmOperator *op)
     }
   }
 
+  ed::vse::mask_cache_update(CTX_data_main(C), mask);
   WM_event_add_notifier(C, NC_MASK | NA_EDITED, mask);
   DEG_id_tag_update(&mask->id, ID_RECALC_SYNC_TO_EVAL);
 
@@ -2263,6 +2299,8 @@ static wmOperatorStatus mask_duplicate_exec(bContext *C, wmOperator * /*op*/)
     }
   }
 
+  ed::vse::mask_cache_update(CTX_data_main(C), mask);
+
   DEG_id_tag_update(&mask->id, ID_RECALC_GEOMETRY);
 
   WM_event_add_notifier(C, NC_MASK | NA_EDITED, mask);
@@ -2338,6 +2376,7 @@ static wmOperatorStatus paste_splines_exec(bContext *C, wmOperator * /*op*/)
 
   BKE_mask_clipboard_paste_to_layer(CTX_data_main(C), mask_layer);
 
+  ed::vse::mask_cache_update(CTX_data_main(C), mask);
   DEG_id_tag_update(&mask->id, ID_RECALC_GEOMETRY);
 
   WM_event_add_notifier(C, NC_MASK | NA_EDITED, mask);
