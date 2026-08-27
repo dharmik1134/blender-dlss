@@ -377,7 +377,7 @@ class BlurAttributeFieldInput final : public bke::GeometryFieldInput {
   {
     const int64_t domain_size = context.attributes()->domain_size(context.domain());
 
-    GArray<> buffer_a(*type_, domain_size);
+    GArray<> buffer_a(this->cpp_type(), domain_size);
 
     FieldEvaluator evaluator(context, domain_size);
 
@@ -395,7 +395,7 @@ class BlurAttributeFieldInput final : public bke::GeometryFieldInput {
     }
 
     VArraySpan<float> neighbor_weights = evaluator.get_evaluated<float>(1);
-    GArray<> buffer_b(*type_, domain_size);
+    GArray<> buffer_b(this->cpp_type(), domain_size);
 
     GSpan result_buffer = buffer_a.as_span();
     switch (context.type()) {

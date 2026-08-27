@@ -15,9 +15,9 @@
 
 #include <variant>
 
+#include "BLI_generic_grouped_array.hh"
 #include "BLI_generic_pointer.hh"
-#include "BLI_generic_vector_array.hh"
-#include "BLI_generic_virtual_vector_array.hh"
+#include "BLI_generic_virtual_array.hh"
 #include "BLI_resource_scope.hh"
 
 #include "FN_multi_function_signature.hh"
@@ -30,8 +30,7 @@ class ParamsBuilder {
   const Signature *signature_;
   const IndexMask &mask_;
   int64_t min_array_size_;
-  Vector<std::variant<GVArray, GMutableSpan, const GVVectorArray *, GVectorArray *>>
-      actual_params_;
+  Vector<std::variant<GVArray, GMutableSpan, GVGroupedArray, GGroupedArray *>> actual_params_;
 
   friend class Params;
 
@@ -51,9 +50,11 @@ class ParamsBuilder {
   void add_readonly_single_input(GPointer value, StringRef expected_name = "");
   void add_readonly_single_input(GVArray varray, StringRef expected_name = "");
 
-  void add_readonly_vector_input(const GVectorArray &vector_array, StringRef expected_name = "");
-  void add_readonly_vector_input(const GSpan single_vector, StringRef expected_name = "");
-  void add_readonly_vector_input(const GVVectorArray &ref, StringRef expected_name = "");
+  void add_readonly_list_input(const GGroupedArray &lists, StringRef expected_name = "");
+  void add_readonly_list_input(const GGroupedSpan lists, StringRef expected_name = "");
+  /** The same list is used for every index. */
+  void add_readonly_list_input(const GSpan single_list, StringRef expected_name = "");
+  void add_readonly_list_input(GVGroupedArray lists, StringRef expected_name = "");
 
   template<typename T>
   void add_uninitialized_single_output(T *value, StringRef expected_name = "");
@@ -61,17 +62,15 @@ class ParamsBuilder {
 
   void add_ignored_single_output(StringRef expected_name = "");
 
-  void add_vector_output(GVectorArray &vector_array, StringRef expected_name = "");
+  void add_list_output(GGroupedArray &lists, StringRef expected_name = "");
+
+  void add_ignored_list_output(StringRef expected_name = "");
 
   void add_single_mutable(GMutableSpan ref, StringRef expected_name = "");
-
-  void add_vector_mutable(GVectorArray &vector_array, StringRef expected_name = "");
 
   int next_param_index() const;
 
   GMutableSpan computed_array(int param_index);
-
-  GVectorArray &computed_vector_array(int param_index);
 
  private:
   void assert_current_param_type(ParamType param_type, StringRef expected_name = "");
@@ -80,6 +79,7 @@ class ParamsBuilder {
   ResourceScope &resource_scope();
 
   void add_unused_output_for_unsupporting_function(const CPPType &type);
+  void add_unused_list_output_for_unsupporting_function(const CPPType &type);
 };
 
 class Params {
@@ -112,20 +112,29 @@ class Params {
   MutableSpan<T> uninitialized_single_output_if_required(int param_index, StringRef name = "");
   GMutableSpan uninitialized_single_output_if_required(int param_index, StringRef name = "");
 
-  template<typename T>
-  const VVectorArray<T> &readonly_vector_input(int param_index, StringRef name = "");
-  const GVVectorArray &readonly_vector_input(int param_index, StringRef name = "");
+  template<typename T> VGroupedArray<T> readonly_list_input(int param_index, StringRef name = "");
+  const GVGroupedArray &readonly_list_input(int param_index, StringRef name = "");
 
-  template<typename T>
-  GVectorArray_TypedMutableRef<T> vector_output(int param_index, StringRef name = "");
-  GVectorArray &vector_output(int param_index, StringRef name = "");
+  /**
+   * \return True when the caller is interested in this output parameter. Same as
+   * #single_output_is_required, but for lists.
+   */
+  bool list_output_is_required(int param_index, StringRef name = "");
+
+  /**
+   * Access the storage for a list output. The called function has to call
+   * #GGroupedArray::initialize_sizes on it exactly once, and then construct the values in the
+   * buffer that returns.
+   */
+  GGroupedArray &list_output(int param_index, StringRef name = "");
+
+  /**
+   * Same as #list_output, but returns null when the output is not required.
+   */
+  GGroupedArray *list_output_if_required(int param_index, StringRef name = "");
 
   template<typename T> MutableSpan<T> single_mutable(int param_index, StringRef name = "");
   GMutableSpan single_mutable(int param_index, StringRef name = "");
-
-  template<typename T>
-  GVectorArray_TypedMutableRef<T> vector_mutable(int param_index, StringRef name = "");
-  GVectorArray &vector_mutable(int param_index, StringRef name = "");
 
  private:
   void assert_correct_param(int param_index, StringRef name, ParamType param_type);
@@ -188,28 +197,29 @@ inline void ParamsBuilder::add_readonly_single_input(GVArray varray, StringRef e
   actual_params_.append_unchecked_as(std::in_place_type<GVArray>, std::move(varray));
 }
 
-inline void ParamsBuilder::add_readonly_vector_input(const GVectorArray &vector_array,
-                                                     StringRef expected_name)
+inline void ParamsBuilder::add_readonly_list_input(const GGroupedArray &lists,
+                                                   StringRef expected_name)
 {
-  this->add_readonly_vector_input(
-      this->resource_scope().construct<GVVectorArray_For_GVectorArray>(vector_array),
-      expected_name);
+  this->add_readonly_list_input(GVGroupedArray(lists.as_span()), expected_name);
 }
 
-inline void ParamsBuilder::add_readonly_vector_input(const GSpan single_vector,
-                                                     StringRef expected_name)
+inline void ParamsBuilder::add_readonly_list_input(const GGroupedSpan lists,
+                                                   StringRef expected_name)
 {
-  this->add_readonly_vector_input(this->resource_scope().construct<GVVectorArray_For_SingleGSpan>(
-                                      single_vector, min_array_size_),
-                                  expected_name);
+  this->add_readonly_list_input(GVGroupedArray(lists), expected_name);
 }
 
-inline void ParamsBuilder::add_readonly_vector_input(const GVVectorArray &ref,
-                                                     StringRef expected_name)
+inline void ParamsBuilder::add_readonly_list_input(const GSpan single_list,
+                                                   StringRef expected_name)
 {
-  this->assert_current_param_type(ParamType::ForVectorInput(ref.type()), expected_name);
-  BLI_assert(ref.size() >= min_array_size_);
-  actual_params_.append_unchecked_as(std::in_place_type<const GVVectorArray *>, &ref);
+  this->add_readonly_list_input(GVGroupedArray(single_list, min_array_size_), expected_name);
+}
+
+inline void ParamsBuilder::add_readonly_list_input(GVGroupedArray lists, StringRef expected_name)
+{
+  this->assert_current_param_type(ParamType::ForListInput(lists.type()), expected_name);
+  BLI_assert(lists.size() >= min_array_size_);
+  actual_params_.append_unchecked_as(std::in_place_type<GVGroupedArray>, std::move(lists));
 }
 
 template<typename T>
@@ -245,11 +255,28 @@ inline void ParamsBuilder::add_ignored_single_output(StringRef expected_name)
   }
 }
 
-inline void ParamsBuilder::add_vector_output(GVectorArray &vector_array, StringRef expected_name)
+inline void ParamsBuilder::add_list_output(GGroupedArray &lists, StringRef expected_name)
 {
-  this->assert_current_param_type(ParamType::ForVectorOutput(vector_array.type()), expected_name);
-  BLI_assert(vector_array.size() >= min_array_size_);
-  actual_params_.append_unchecked_as(std::in_place_type<GVectorArray *>, &vector_array);
+  this->assert_current_param_type(ParamType::ForListOutput(lists.type()), expected_name);
+  BLI_assert(lists.size() >= min_array_size_);
+  actual_params_.append_unchecked_as(std::in_place_type<GGroupedArray *>, &lists);
+}
+
+inline void ParamsBuilder::add_ignored_list_output(StringRef expected_name)
+{
+  this->assert_current_param_name(expected_name);
+  const int param_index = this->next_param_index();
+  const ParamType &param_type = signature_->params[param_index].type;
+  BLI_assert(param_type.category() == ParamCategory::ListOutput);
+  const CPPType &type = param_type.data_type().list_base_type();
+
+  if (flag_is_set(signature_->params[param_index].flag, ParamFlag::SupportsUnusedOutput)) {
+    /* A null pointer indicates that this is ignored. */
+    actual_params_.append_unchecked_as(std::in_place_type<GGroupedArray *>, nullptr);
+  }
+  else {
+    this->add_unused_list_output_for_unsupporting_function(type);
+  }
 }
 
 inline void ParamsBuilder::add_single_mutable(GMutableSpan ref, StringRef expected_name)
@@ -257,13 +284,6 @@ inline void ParamsBuilder::add_single_mutable(GMutableSpan ref, StringRef expect
   this->assert_current_param_type(ParamType::ForMutableSingle(ref.type()), expected_name);
   BLI_assert(ref.size() >= min_array_size_);
   actual_params_.append_unchecked_as(std::in_place_type<GMutableSpan>, ref);
-}
-
-inline void ParamsBuilder::add_vector_mutable(GVectorArray &vector_array, StringRef expected_name)
-{
-  this->assert_current_param_type(ParamType::ForMutableVector(vector_array.type()), expected_name);
-  BLI_assert(vector_array.size() >= min_array_size_);
-  actual_params_.append_unchecked_as(std::in_place_type<GVectorArray *>, &vector_array);
 }
 
 inline int ParamsBuilder::next_param_index() const
@@ -277,14 +297,6 @@ inline GMutableSpan ParamsBuilder::computed_array(int param_index)
                   ParamCategory::SingleOutput,
                   ParamCategory::SingleMutable));
   return std::get<GMutableSpan>(actual_params_[param_index]);
-}
-
-inline GVectorArray &ParamsBuilder::computed_vector_array(int param_index)
-{
-  BLI_assert(ELEM(signature_->params[param_index].type.category(),
-                  ParamCategory::VectorOutput,
-                  ParamCategory::VectorMutable));
-  return *std::get<GVectorArray *>(actual_params_[param_index]);
 }
 
 inline void ParamsBuilder::assert_current_param_type(ParamType param_type, StringRef expected_name)
@@ -382,28 +394,37 @@ inline GMutableSpan Params::uninitialized_single_output_if_required(int param_in
 }
 
 template<typename T>
-inline const VVectorArray<T> &Params::readonly_vector_input(int param_index, StringRef name)
+inline VGroupedArray<T> Params::readonly_list_input(int param_index, StringRef name)
 {
-  const GVVectorArray &vector_array = this->readonly_vector_input(param_index, name);
-  return builder_->resource_scope().construct<VVectorArray_For_GVVectorArray<T>>(vector_array);
+  return VGroupedArray<T>(this->readonly_list_input(param_index, name));
 }
 
-inline const GVVectorArray &Params::readonly_vector_input(int param_index, StringRef name)
+inline const GVGroupedArray &Params::readonly_list_input(int param_index, StringRef name)
 {
-  this->assert_correct_param(param_index, name, ParamCategory::VectorInput);
-  return *std::get<const GVVectorArray *>(builder_->actual_params_[param_index]);
+  this->assert_correct_param(param_index, name, ParamCategory::ListInput);
+  return std::get<GVGroupedArray>(builder_->actual_params_[param_index]);
 }
 
-template<typename T>
-inline GVectorArray_TypedMutableRef<T> Params::vector_output(int param_index, StringRef name)
+inline bool Params::list_output_is_required(int param_index, StringRef name)
 {
-  return {this->vector_output(param_index, name)};
+  this->assert_correct_param(param_index, name, ParamCategory::ListOutput);
+  return std::get<GGroupedArray *>(builder_->actual_params_[param_index]) != nullptr;
 }
 
-inline GVectorArray &Params::vector_output(int param_index, StringRef name)
+inline GGroupedArray &Params::list_output(int param_index, StringRef name)
 {
-  this->assert_correct_param(param_index, name, ParamCategory::VectorOutput);
-  return *std::get<GVectorArray *>(builder_->actual_params_[param_index]);
+  this->assert_correct_param(param_index, name, ParamCategory::ListOutput);
+  BLI_assert(!flag_is_set(builder_->signature_->params[param_index].flag,
+                          ParamFlag::SupportsUnusedOutput));
+  return *std::get<GGroupedArray *>(builder_->actual_params_[param_index]);
+}
+
+inline GGroupedArray *Params::list_output_if_required(int param_index, StringRef name)
+{
+  this->assert_correct_param(param_index, name, ParamCategory::ListOutput);
+  BLI_assert(flag_is_set(builder_->signature_->params[param_index].flag,
+                         ParamFlag::SupportsUnusedOutput));
+  return std::get<GGroupedArray *>(builder_->actual_params_[param_index]);
 }
 
 template<typename T> inline MutableSpan<T> Params::single_mutable(int param_index, StringRef name)
@@ -415,18 +436,6 @@ inline GMutableSpan Params::single_mutable(int param_index, StringRef name)
 {
   this->assert_correct_param(param_index, name, ParamCategory::SingleMutable);
   return std::get<GMutableSpan>(builder_->actual_params_[param_index]);
-}
-
-template<typename T>
-inline GVectorArray_TypedMutableRef<T> Params::vector_mutable(int param_index, StringRef name)
-{
-  return {this->vector_mutable(param_index, name)};
-}
-
-inline GVectorArray &Params::vector_mutable(int param_index, StringRef name)
-{
-  this->assert_correct_param(param_index, name, ParamCategory::VectorMutable);
-  return *std::get<GVectorArray *>(builder_->actual_params_[param_index]);
 }
 
 inline void Params::assert_correct_param(int param_index, StringRef name, ParamType param_type)

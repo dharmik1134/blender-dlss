@@ -61,8 +61,8 @@ bool CustomMF_GenericConstant::equals(const MultiFunction &other) const
 CustomMF_GenericConstantArray::CustomMF_GenericConstantArray(GSpan array) : array_(array)
 {
   const CPPType &type = array.type();
-  SignatureBuilder builder{"Constant Vector", signature_};
-  builder.vector_output("Value", type);
+  SignatureBuilder builder{"Constant List", signature_};
+  builder.list_output("Value", type);
   this->set_signature(&signature_);
 }
 
@@ -70,8 +70,17 @@ void CustomMF_GenericConstantArray::call(const IndexMask &mask,
                                          Params params,
                                          Context /*context*/) const
 {
-  GVectorArray &vectors = params.vector_output(0);
-  mask.foreach_index([&](const int64_t i) { vectors.extend(i, array_); });
+  GGroupedArray &lists = params.list_output(0);
+  const CPPType &type = array_.type();
+
+  Array<int> sizes(lists.size(), 0);
+  mask.foreach_index([&](const int64_t i) { sizes[i] = int(array_.size()); });
+  const GMutableSpan dst = lists.initialize_sizes(sizes);
+
+  const OffsetIndices<int> offsets = lists.offsets();
+  mask.foreach_index([&](const int64_t i) {
+    type.copy_construct_n(array_.data(), dst.slice(offsets[i]).data(), array_.size());
+  });
 }
 
 CustomMF_DefaultOutput::CustomMF_DefaultOutput(Span<DataType> input_types,
@@ -100,6 +109,9 @@ void CustomMF_DefaultOutput::call(const IndexMask &mask, Params params, Context 
       const CPPType &type = span.type();
       type.fill_construct_indices(type.default_value(), span.data(), mask);
     }
+    else {
+      params.list_output(param_index).initialize_empty();
+    }
   }
 }
 
@@ -121,10 +133,20 @@ void CustomMF_GenericCopy::call(const IndexMask &mask, Params params, Context /*
       inputs.materialize_to_uninitialized(mask, outputs.data());
       break;
     }
-    case DataType::Vector: {
-      const GVVectorArray &inputs = params.readonly_vector_input(0, "Input");
-      GVectorArray &outputs = params.vector_output(1, "Output");
-      outputs.extend(mask, inputs);
+    case DataType::List: {
+      const GVGroupedArray &inputs = params.readonly_list_input(0, "Input");
+      GGroupedArray &outputs = params.list_output(1, "Output");
+      const CPPType &type = data_type.list_base_type();
+
+      Array<int> sizes(outputs.size(), 0);
+      mask.foreach_index([&](const int64_t i) { sizes[i] = int(inputs.group_size(i)); });
+      const GMutableSpan dst = outputs.initialize_sizes(sizes);
+
+      const OffsetIndices<int> offsets = outputs.offsets();
+      mask.foreach_index([&](const int64_t i) {
+        const GSpan src = inputs[i];
+        type.copy_construct_n(src.data(), dst.slice(offsets[i]).data(), src.size());
+      });
       break;
     }
   }

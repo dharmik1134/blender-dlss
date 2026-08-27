@@ -26,11 +26,10 @@ namespace blender::fn::multi_function {
 
 enum class ParamCategory {
   SingleInput,
-  VectorInput,
+  ListInput,
   SingleOutput,
-  VectorOutput,
+  ListOutput,
   SingleMutable,
-  VectorMutable,
 };
 
 template<ParamCategory Category, typename T> struct ParamTag {
@@ -54,11 +53,10 @@ class ParamType {
   ParamType(InterfaceType interface_type, DataType data_type);
 
   static ParamType ForSingleInput(const CPPType &type);
-  static ParamType ForVectorInput(const CPPType &base_type);
+  static ParamType ForListInput(const CPPType &base_type);
   static ParamType ForSingleOutput(const CPPType &type);
-  static ParamType ForVectorOutput(const CPPType &base_type);
+  static ParamType ForListOutput(const CPPType &base_type);
   static ParamType ForMutableSingle(const CPPType &type);
-  static ParamType ForMutableVector(const CPPType &base_type);
 
   const DataType &data_type() const;
   InterfaceType interface_type() const;
@@ -85,9 +83,9 @@ inline ParamType ParamType::ForSingleInput(const CPPType &type)
   return ParamType(InterfaceType::Input, DataType::ForSingle(type));
 }
 
-inline ParamType ParamType::ForVectorInput(const CPPType &base_type)
+inline ParamType ParamType::ForListInput(const CPPType &base_type)
 {
-  return ParamType(InterfaceType::Input, DataType::ForVector(base_type));
+  return ParamType(InterfaceType::Input, DataType::ForList(base_type));
 }
 
 inline ParamType ParamType::ForSingleOutput(const CPPType &type)
@@ -95,19 +93,14 @@ inline ParamType ParamType::ForSingleOutput(const CPPType &type)
   return ParamType(InterfaceType::Output, DataType::ForSingle(type));
 }
 
-inline ParamType ParamType::ForVectorOutput(const CPPType &base_type)
+inline ParamType ParamType::ForListOutput(const CPPType &base_type)
 {
-  return ParamType(InterfaceType::Output, DataType::ForVector(base_type));
+  return ParamType(InterfaceType::Output, DataType::ForList(base_type));
 }
 
 inline ParamType ParamType::ForMutableSingle(const CPPType &type)
 {
   return ParamType(InterfaceType::Mutable, DataType::ForSingle(type));
-}
-
-inline ParamType ParamType::ForMutableVector(const CPPType &base_type)
-{
-  return ParamType(InterfaceType::Mutable, DataType::ForVector(base_type));
 }
 
 inline const DataType &ParamType::data_type() const
@@ -134,14 +127,17 @@ inline ParamCategory ParamType::category() const
       }
       break;
     }
-    case DataType::Vector: {
+    case DataType::List: {
       switch (interface_type_) {
         case Input:
-          return ParamCategory::VectorInput;
+          return ParamCategory::ListInput;
         case Output:
-          return ParamCategory::VectorOutput;
+          return ParamCategory::ListOutput;
         case Mutable:
-          return ParamCategory::VectorMutable;
+          /* Lists don't support mutable parameters, because the values of all lists are stored in
+           * a single flat array which can't be resized for an individual list. */
+          BLI_assert_unreachable();
+          break;
       }
       break;
     }

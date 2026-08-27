@@ -271,74 +271,60 @@ TEST_F(MultiFunctionProcedureTest, SimpleLoop)
   EXPECT_EQ(results[4], 1016);
 }
 
-TEST_F(MultiFunctionProcedureTest, Vectors)
+TEST_F(MultiFunctionProcedureTest, Lists)
 {
   /**
-   * procedure(vector<int> v1, vector<int> &v2, vector<int> *v3) {
-   *   v1.extend(v2);
-   *   int constant = 5;
-   *   v2.append(constant);
-   *   v2.extend(v1);
-   *   int len = sum(v2);
-   *   v3 = range(len);
+   * procedure(list<int> l1, list<int> l2, list<int> *out) {
+   *   list<int> l3 = concat(l1, l2);
+   *   int len = sum(l3);
+   *   out = range(len);
    * }
    */
 
   CreateRangeFunction create_range_fn;
-  ConcatVectorsFunction extend_fn;
-  GenericAppendFunction append_fn{CPPType::get<int>()};
-  SumVectorFunction sum_elements_fn;
-  CustomMF_Constant<int> constant_5_fn{5};
+  ConcatListsFunction concat_fn;
+  SumListFunction sum_elements_fn;
 
   Procedure procedure;
   ProcedureBuilder builder{procedure};
 
-  Variable *var_v1 = &builder.add_input_parameter(DataType::ForVector<int>());
-  Variable *var_v2 = &builder.add_parameter(ParamType::ForMutableVector(CPPType::get<int>()));
-  builder.add_call(extend_fn, {var_v1, var_v2});
-  auto [var_constant] = builder.add_call<1>(constant_5_fn);
-  builder.add_call(append_fn, {var_v2, var_constant});
-  builder.add_destruct(*var_constant);
-  builder.add_call(extend_fn, {var_v2, var_v1});
-  auto [var_len] = builder.add_call<1>(sum_elements_fn, {var_v2});
-  auto [var_v3] = builder.add_call<1>(create_range_fn, {var_len});
-  builder.add_destruct({var_v1, var_len});
+  Variable *var_l1 = &builder.add_input_parameter(DataType::ForList<int>());
+  Variable *var_l2 = &builder.add_input_parameter(DataType::ForList<int>());
+  auto [var_l3] = builder.add_call<1>(concat_fn, {var_l1, var_l2});
+  auto [var_len] = builder.add_call<1>(sum_elements_fn, {var_l3});
+  auto [var_out] = builder.add_call<1>(create_range_fn, {var_len});
+  builder.add_destruct({var_l1, var_l2, var_l3, var_len});
   builder.add_return();
-  builder.add_output_parameter(*var_v3);
+  builder.add_output_parameter(*var_out);
 
   EXPECT_TRUE(procedure.validate());
 
   ProcedureExecutor procedure_fn{procedure};
-  IndexMaskMemory memory;
-  const IndexMask mask = IndexMask::from_indices<int>({0, 1, 3, 4}, memory);
+  const IndexMask mask(5);
   ParamsBuilder params{procedure_fn, &mask};
 
-  Array<int> v1 = {5, 2, 3};
-  GVectorArray v2{CPPType::get<int>(), 5};
-  GVectorArray v3{CPPType::get<int>(), 5};
+  /* The same list for every index. */
+  Array<int> l1 = {5, 2, 3};
+  GGroupedArray l2{CPPType::get<int>(), 5};
+  l2.initialize_sizes(Span<int>({1, 0, 2, 0, 1})).typed<int>().copy_from({10, 1, 2, 4});
+  GGroupedArray out{CPPType::get<int>(), 5};
 
-  int value_10 = 10;
-  v2.append(0, &value_10);
-  v2.append(4, &value_10);
-
-  params.add_readonly_vector_input(v1.as_span());
-  params.add_vector_mutable(v2);
-  params.add_vector_output(v3);
+  params.add_readonly_list_input(l1.as_span());
+  params.add_readonly_list_input(l2);
+  params.add_list_output(out);
 
   ContextBuilder context;
   procedure_fn.call(mask, params, context);
 
-  EXPECT_EQ(v2[0].size(), 6);
-  EXPECT_EQ(v2[1].size(), 4);
-  EXPECT_EQ(v2[2].size(), 0);
-  EXPECT_EQ(v2[3].size(), 4);
-  EXPECT_EQ(v2[4].size(), 6);
+  /* Every list is `{5, 2, 3}` concatenated with the corresponding list of `l2`, and the output is
+   * a range with the length of the sum of those values. */
+  EXPECT_EQ(out[0].size(), 20);
+  EXPECT_EQ(out[1].size(), 10);
+  EXPECT_EQ(out[2].size(), 13);
+  EXPECT_EQ(out[3].size(), 10);
+  EXPECT_EQ(out[4].size(), 14);
 
-  EXPECT_EQ(v3[0].size(), 35);
-  EXPECT_EQ(v3[1].size(), 15);
-  EXPECT_EQ(v3[2].size(), 0);
-  EXPECT_EQ(v3[3].size(), 15);
-  EXPECT_EQ(v3[4].size(), 35);
+  EXPECT_EQ(out[1].typed<int>(), Span<int>({0, 1, 2, 3, 4, 5, 6, 7, 8, 9}));
 }
 
 TEST_F(MultiFunctionProcedureTest, BufferReuse)

@@ -328,8 +328,8 @@ bool Procedure::validate_all_params_provided() const
     const MultiFunction &fn = instruction->fn();
     for (const int param_index : fn.param_indices()) {
       const ParamType param_type = fn.param_type(param_index);
-      if (param_type.category() == ParamCategory::SingleOutput) {
-        /* Single outputs are optional. */
+      if (param_type.is_output()) {
+        /* Outputs are optional. */
         continue;
       }
       const Variable *variable = instruction->params_[param_index];

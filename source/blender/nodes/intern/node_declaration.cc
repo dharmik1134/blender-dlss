@@ -559,6 +559,15 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::inferred_structure_t
   return *this;
 }
 
+BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::list_reduced_inputs(
+    const Span<int> input_indices)
+{
+  BLI_assert(this->is_output());
+  BLI_assert(decl_base_->structure_type == StructureType::Dynamic);
+  decl_base_->structure_type_output_dependency.list_reduced_inputs = input_indices;
+  return *this;
+}
+
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::propagate_references()
 {
   BLI_assert(this->is_output());

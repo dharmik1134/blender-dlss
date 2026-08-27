@@ -37,7 +37,7 @@ class CreateRangeFunction : public MultiFunction {
       Signature signature;
       SignatureBuilder builder{"Create Range", signature};
       builder.single_input<int>("Size");
-      builder.vector_output<int>("Range");
+      builder.list_output<int>("Range");
       return signature;
     }();
     this->set_signature(&signature);
@@ -46,97 +46,67 @@ class CreateRangeFunction : public MultiFunction {
   void call(const IndexMask &mask, Params params, Context /*context*/) const override
   {
     const VArray<int> &sizes = params.readonly_single_input<int>(0, "Size");
-    GVectorArray &ranges = params.vector_output(1, "Range");
+    GGroupedArray &ranges = params.list_output(1, "Range");
 
+    Array<int> list_sizes(ranges.size(), 0);
+    mask.foreach_index([&](const int64_t i) { list_sizes[i] = sizes[i]; });
+    MutableSpan<int> dst = ranges.initialize_sizes(list_sizes).typed<int>();
+
+    const OffsetIndices<int> offsets = ranges.offsets();
     mask.foreach_index([&](const int64_t i) {
-      int size = sizes[i];
-      for (int j : IndexRange(size)) {
-        ranges.append(i, &j);
+      MutableSpan<int> range = dst.slice(offsets[i]);
+      for (const int j : range.index_range()) {
+        range[j] = j;
       }
     });
   }
 };
 
-class GenericAppendFunction : public MultiFunction {
- private:
-  Signature signature_;
-
+class ConcatListsFunction : public MultiFunction {
  public:
-  GenericAppendFunction(const CPPType &type)
+  ConcatListsFunction()
   {
-    SignatureBuilder builder{"Append", signature_};
-    builder.vector_mutable("Vector", type);
-    builder.single_input("Value", type);
-    this->set_signature(&signature_);
+    static const Signature signature = []() {
+      Signature signature;
+      SignatureBuilder builder{"Concat Lists", signature};
+      builder.list_input<int>("A");
+      builder.list_input<int>("B");
+      builder.list_output<int>("Result");
+      return signature;
+    }();
+    this->set_signature(&signature);
   }
 
   void call(const IndexMask &mask, Params params, Context /*context*/) const override
   {
-    GVectorArray &vectors = params.vector_mutable(0, "Vector");
-    const GVArray &values = params.readonly_single_input(1, "Value");
+    const GVGroupedArray &a = params.readonly_list_input(0, "A");
+    const GVGroupedArray &b = params.readonly_list_input(1, "B");
+    GGroupedArray &result = params.list_output(2, "Result");
 
+    Array<int> sizes(result.size(), 0);
+    mask.foreach_index(
+        [&](const int64_t i) { sizes[i] = int(a.group_size(i) + b.group_size(i)); });
+    MutableSpan<int> dst = result.initialize_sizes(sizes).typed<int>();
+
+    const OffsetIndices<int> offsets = result.offsets();
     mask.foreach_index([&](const int64_t i) {
-      BUFFER_FOR_CPP_TYPE_VALUE(values.type(), buffer);
-      values.get(i, buffer);
-      vectors.append(i, buffer);
-      values.type().destruct(buffer);
+      const Span<int> a_values = a[i].typed<int>();
+      const Span<int> b_values = b[i].typed<int>();
+      MutableSpan<int> dst_values = dst.slice(offsets[i]);
+      dst_values.take_front(a_values.size()).copy_from(a_values);
+      dst_values.drop_front(a_values.size()).copy_from(b_values);
     });
   }
 };
 
-class ConcatVectorsFunction : public MultiFunction {
+class SumListFunction : public MultiFunction {
  public:
-  ConcatVectorsFunction()
+  SumListFunction()
   {
     static const Signature signature = []() {
       Signature signature;
-      SignatureBuilder builder{"Concat Vectors", signature};
-      builder.vector_mutable<int>("A");
-      builder.vector_input<int>("B");
-      return signature;
-    }();
-    this->set_signature(&signature);
-  }
-
-  void call(const IndexMask &mask, Params params, Context /*context*/) const override
-  {
-    GVectorArray &a = params.vector_mutable(0);
-    const GVVectorArray &b = params.readonly_vector_input(1);
-    a.extend(mask, b);
-  }
-};
-
-class AppendFunction : public MultiFunction {
- public:
-  AppendFunction()
-  {
-    static const Signature signature = []() {
-      Signature signature;
-      SignatureBuilder builder{"Append", signature};
-      builder.vector_mutable<int>("Vector");
-      builder.single_input<int>("Value");
-      return signature;
-    }();
-    this->set_signature(&signature);
-  }
-
-  void call(const IndexMask &mask, Params params, Context /*context*/) const override
-  {
-    GVectorArray_TypedMutableRef<int> vectors = params.vector_mutable<int>(0);
-    const VArray<int> &values = params.readonly_single_input<int>(1);
-
-    mask.foreach_index([&](const int64_t i) { vectors.append(i, values[i]); });
-  }
-};
-
-class SumVectorFunction : public MultiFunction {
- public:
-  SumVectorFunction()
-  {
-    static const Signature signature = []() {
-      Signature signature;
-      SignatureBuilder builder{"Sum Vectors", signature};
-      builder.vector_input<int>("Vector");
+      SignatureBuilder builder{"Sum Lists", signature};
+      builder.list_input<int>("List");
       builder.single_output<int>("Sum");
       return signature;
     }();
@@ -145,13 +115,13 @@ class SumVectorFunction : public MultiFunction {
 
   void call(const IndexMask &mask, Params params, Context /*context*/) const override
   {
-    const VVectorArray<int> &vectors = params.readonly_vector_input<int>(0);
-    MutableSpan<int> sums = params.uninitialized_single_output<int>(1);
+    const VGroupedArray<int> lists = params.readonly_list_input<int>(0, "List");
+    MutableSpan<int> sums = params.uninitialized_single_output<int>(1, "Sum");
 
     mask.foreach_index([&](const int64_t i) {
       int sum = 0;
-      for (int j : IndexRange(vectors.get_vector_size(i))) {
-        sum += vectors.get_vector_element(i, j);
+      for (const int value : lists[i]) {
+        sum += value;
       }
       sums[i] = sum;
     });

@@ -58,8 +58,8 @@ class SignatureBuilder {
 
   template<typename T> void single_input(const char *name);
   void single_input(const char *name, const CPPType &type);
-  template<typename T> void vector_input(const char *name);
-  void vector_input(const char *name, const CPPType &base_type);
+  template<typename T> void list_input(const char *name);
+  void list_input(const char *name, const CPPType &base_type);
   void input(const char *name, DataType data_type);
 
   /* Output Parameter Types */
@@ -69,19 +69,16 @@ class SignatureBuilder {
   void single_output(const char *name,
                      const CPPType &type,
                      const ParamFlag flag = ParamFlag::None);
-  template<typename T>
-  void vector_output(const char *name, const ParamFlag flag = ParamFlag::None);
-  void vector_output(const char *name,
-                     const CPPType &base_type,
-                     const ParamFlag flag = ParamFlag::None);
+  template<typename T> void list_output(const char *name, const ParamFlag flag = ParamFlag::None);
+  void list_output(const char *name,
+                   const CPPType &base_type,
+                   const ParamFlag flag = ParamFlag::None);
   void output(const char *name, DataType data_type, const ParamFlag flag = ParamFlag::None);
 
   /* Mutable Parameter Types */
 
   template<typename T> void single_mutable(const char *name);
   void single_mutable(const char *name, const CPPType &type);
-  template<typename T> void vector_mutable(const char *name);
-  void vector_mutable(const char *name, const CPPType &base_type);
   void mutable_(const char *name, DataType data_type);
 
   template<ParamCategory Category, typename T>
@@ -109,14 +106,14 @@ inline void SignatureBuilder::single_input(const char *name, const CPPType &type
   this->input(name, DataType::ForSingle(type));
 }
 
-template<typename T> inline void SignatureBuilder::vector_input(const char *name)
+template<typename T> inline void SignatureBuilder::list_input(const char *name)
 {
-  this->vector_input(name, CPPType::get<T>());
+  this->list_input(name, CPPType::get<T>());
 }
 
-inline void SignatureBuilder::vector_input(const char *name, const CPPType &base_type)
+inline void SignatureBuilder::list_input(const char *name, const CPPType &base_type)
 {
-  this->input(name, DataType::ForVector(base_type));
+  this->input(name, DataType::ForList(base_type));
 }
 
 inline void SignatureBuilder::input(const char *name, DataType data_type)
@@ -138,16 +135,16 @@ inline void SignatureBuilder::single_output(const char *name,
 }
 
 template<typename T>
-inline void SignatureBuilder::vector_output(const char *name, const ParamFlag flag)
+inline void SignatureBuilder::list_output(const char *name, const ParamFlag flag)
 {
-  this->vector_output(name, CPPType::get<T>(), flag);
+  this->list_output(name, CPPType::get<T>(), flag);
 }
 
-inline void SignatureBuilder::vector_output(const char *name,
-                                            const CPPType &base_type,
-                                            const ParamFlag flag)
+inline void SignatureBuilder::list_output(const char *name,
+                                          const CPPType &base_type,
+                                          const ParamFlag flag)
 {
-  this->output(name, DataType::ForVector(base_type), flag);
+  this->output(name, DataType::ForList(base_type), flag);
 }
 
 inline void SignatureBuilder::output(const char *name, DataType data_type, const ParamFlag flag)
@@ -163,16 +160,6 @@ template<typename T> inline void SignatureBuilder::single_mutable(const char *na
 inline void SignatureBuilder::single_mutable(const char *name, const CPPType &type)
 {
   this->mutable_(name, DataType::ForSingle(type));
-}
-
-template<typename T> inline void SignatureBuilder::vector_mutable(const char *name)
-{
-  this->vector_mutable(name, CPPType::get<T>());
-}
-
-inline void SignatureBuilder::vector_mutable(const char *name, const CPPType &base_type)
-{
-  this->mutable_(name, DataType::ForVector(base_type));
 }
 
 inline void SignatureBuilder::mutable_(const char *name, DataType data_type)
@@ -202,20 +189,17 @@ inline void SignatureBuilder::add(ParamTag<Category, T> /*tag*/, const char *nam
     case ParamCategory::SingleInput:
       this->single_input<T>(name);
       return;
-    case ParamCategory::VectorInput:
-      this->vector_input<T>(name);
+    case ParamCategory::ListInput:
+      this->list_input<T>(name);
       return;
     case ParamCategory::SingleOutput:
       this->single_output<T>(name);
       return;
-    case ParamCategory::VectorOutput:
-      this->vector_output<T>(name);
+    case ParamCategory::ListOutput:
+      this->list_output<T>(name);
       return;
     case ParamCategory::SingleMutable:
       this->single_mutable<T>(name);
-      return;
-    case ParamCategory::VectorMutable:
-      this->vector_mutable<T>(name);
       return;
   }
   BLI_assert_unreachable();

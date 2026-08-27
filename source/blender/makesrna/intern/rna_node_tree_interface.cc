@@ -570,6 +570,9 @@ static void rna_NodeTreeInterfaceSocket_structure_type_set(PointerRNA *ptr, int 
     case NodeSocketInterfaceStructureType::Dynamic:
       is_supported = supports_fields || supports_grids;
       break;
+    case NodeSocketInterfaceStructureType::ListField:
+      /* List fields can only be used within a node tree for now, not on group interfaces. */
+      break;
   }
 
   if (is_supported) {
@@ -625,6 +628,10 @@ const EnumPropertyItem *rna_NodeSocket_structure_type_item_filter(
         if (supports_lists) {
           RNA_enum_item_add(&items, &items_count, item);
         }
+        break;
+      }
+      case NodeSocketInterfaceStructureType::ListField: {
+        /* Not selectable, see #rna_NodeTreeInterfaceSocket_structure_type_set. */
         break;
       }
     }

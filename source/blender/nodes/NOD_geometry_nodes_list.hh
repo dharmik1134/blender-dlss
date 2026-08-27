@@ -4,12 +4,15 @@
 
 #pragma once
 
+#include <optional>
 #include <variant>
 
 #include "BLI_generic_pointer.hh"
 #include "BLI_generic_virtual_array.hh"
 #include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_memory_counter_fwd.hh"
+
+#include "FN_field.hh"
 
 #include "NOD_geometry_nodes_list_fwd.hh"
 
@@ -171,6 +174,30 @@ template<typename T> class ListPtr {
 
 template<typename T> constexpr bool is_ListPtr_v = false;
 template<typename T> constexpr bool is_ListPtr_v<ListPtr<T>> = true;
+
+/**
+ * Create a field that outputs the same list for every element. This is the list counterpart of
+ * #GField::from_constant and allows lists to be used where a list field is expected.
+ *
+ * \return An empty optional if the values of the list can't be stored in a field, e.g. because
+ * they are geometries.
+ */
+std::optional<fn::GField> list_to_constant_field(GListPtr list);
+
+/**
+ * Evaluate a field that outputs a list for every element into a single list. Only works if the
+ * field does not depend on any context input, because there is no context to evaluate it in.
+ *
+ * \return A null pointer if the field is context dependent.
+ */
+GListPtr constant_list_field_to_list(const fn::GField &field);
+
+/**
+ * Wrap a field that outputs a single value in a field that outputs a list containing just that
+ * value for every element. This allows single values and ordinary fields to be used where a list
+ * field is expected.
+ */
+fn::GField single_field_to_list_field(fn::GField field);
 
 template<typename ContainerT> inline GListPtr GList::from_container(ContainerT &&container)
 {

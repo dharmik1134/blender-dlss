@@ -32,13 +32,21 @@ static void node_declare(NodeDeclarationBuilder &b)
   const bool is_auto_structure_type = storage.structure_type ==
                                       NodeSocketInterfaceStructureType::Auto;
 
-  auto &list = b.add_input(type, "List"_ustr).structure_type(StructureType::List).hide_value();
-  b.add_input<decl::Int>("Index"_ustr).min(0).structure_type(StructureType::Dynamic);
-  b.add_output(type, "Value"_ustr)
-      .propagate_all({list.index()})
-      .propagate_references()
-      .structure_type(is_auto_structure_type ? StructureType::Dynamic :
-                                               StructureType(storage.structure_type));
+  auto &list =
+      b.add_input(type, "List"_ustr).structure_type(StructureType::ListField).hide_value();
+  auto &index = b.add_input<decl::Int>("Index"_ustr).min(0).structure_type(StructureType::Dynamic);
+  auto &value = b.add_output(type, "Value"_ustr)
+                    .propagate_all({list.index()})
+                    .propagate_references()
+                    .structure_type(is_auto_structure_type ?
+                                        StructureType::Dynamic :
+                                        StructureType(storage.structure_type));
+  if (is_auto_structure_type) {
+    /* The node outputs one value for every list, so a list input becomes a single value and a
+     * list field input becomes a field. */
+    value.inferred_structure_type({list.index(), index.index()})
+        .list_reduced_inputs({list.index()});
+  }
 }
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -168,10 +176,66 @@ static bke::SocketValueVariant get_socket_value_item(GListPtr &list, const int64
   return {};
 }
 
+/** Samples an index in the list of every element. */
+class SampleListIndexFunction : public mf::MultiFunction {
+ private:
+  mf::Signature signature_;
+
+ public:
+  SampleListIndexFunction(const CPPType &base_type)
+  {
+    mf::SignatureBuilder builder{"Sample List Index", signature_};
+    builder.list_input("List", base_type);
+    builder.single_input<int>("Index");
+    builder.single_output("Value", base_type);
+    this->set_signature(&signature_);
+  }
+
+  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
+  {
+    const GVGroupedArray &lists = params.readonly_list_input(0, "List");
+    const VArray<int> indices = params.readonly_single_input<int>(1, "Index");
+    GMutableSpan dst = params.uninitialized_single_output(2, "Value");
+    const CPPType &type = dst.type();
+
+    mask.foreach_index([&](const int64_t i) {
+      const GSpan values = lists[i];
+      const int index = indices[i];
+      if (IndexRange(values.size()).contains(index)) {
+        type.copy_construct(values[index], dst[i]);
+      }
+      else {
+        type.copy_construct(type.default_value(), dst[i]);
+      }
+    });
+  }
+};
+
 static void node_geo_exec(GeoNodeExecParams params)
 {
   bke::SocketValueVariant index = params.extract_input<bke::SocketValueVariant>("Index"_ustr);
-  GListPtr list = params.extract_input<GListPtr>("List"_ustr);
+  bke::SocketValueVariant list_value = params.extract_input<bke::SocketValueVariant>("List"_ustr);
+  if (list_value.is_list_field()) {
+    fn::GField list_field = list_value.extract_list_field();
+    auto fn = std::make_shared<SampleListIndexFunction>(list_field.cpp_type());
+    bke::SocketValueVariant output_value;
+    std::string error_message;
+    bke::SocketValueVariant list_variant;
+    list_variant.set(std::move(list_field));
+    if (!execute_multi_function_on_value_variant(std::move(fn),
+                                                 {&list_variant, &index},
+                                                 {&output_value},
+                                                 params.user_data(),
+                                                 error_message))
+    {
+      params.set_default_remaining_outputs();
+      params.error_message_add(NodeWarningType::Error, std::move(error_message));
+      return;
+    }
+    params.set_output("Value"_ustr, std::move(output_value));
+    return;
+  }
+  GListPtr list = list_value.extract<GListPtr>();
   if (!list) {
     params.set_default_remaining_outputs();
     return;

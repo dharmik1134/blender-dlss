@@ -33,6 +33,11 @@ static StructureType ensure_supported_structure_type(const eNodeSocketDatatype s
   if (structure_type == StructureType::Grid && !nodes::socket_type_supports_grids(socket_type)) {
     return StructureType::Single;
   }
+  if (structure_type == StructureType::ListField &&
+      !nodes::socket_type_supports_fields(socket_type))
+  {
+    return StructureType::List;
+  }
   return structure_type;
 }
 
@@ -110,6 +115,8 @@ static nodes::StructureTypeInterface calc_node_interface(const bNode &node)
           }
         },
         decl.structure_type_output_dependency.variant);
+    dependency.list_reduced_inputs =
+        decl.structure_type_output_dependency.list_reduced_inputs.as_span();
   }
 
   return node_interface;
@@ -125,7 +132,7 @@ static Array<nodes::StructureTypeInterface> calc_node_interfaces(const bNodeTree
   return interfaces;
 }
 
-enum class DataRequirement : int8_t { None, Field, Single, Grid, List, Invalid };
+enum class DataRequirement : int8_t { None, Field, Single, Grid, List, ListField, Invalid };
 
 static DataRequirement merge(const DataRequirement a, const DataRequirement b)
 {
@@ -144,6 +151,12 @@ static DataRequirement merge(const DataRequirement a, const DataRequirement b)
     /* Single beats field, because fields can accept single values too. */
     return DataRequirement::Single;
   }
+  if ((a == DataRequirement::ListField && b == DataRequirement::List) ||
+      (a == DataRequirement::List && b == DataRequirement::ListField))
+  {
+    /* List beats list-field, because list-fields can accept lists too. */
+    return DataRequirement::List;
+  }
   return DataRequirement::Invalid;
 }
 
@@ -160,6 +173,8 @@ static StructureType data_requirement_to_auto_structure_type(const DataRequireme
       return StructureType::Grid;
     case DataRequirement::List:
       return StructureType::List;
+    case DataRequirement::ListField:
+      return StructureType::ListField;
     case DataRequirement::Invalid:
       return StructureType::Dynamic;
   }
@@ -310,6 +325,10 @@ static void init_input_requirements(const bNodeTree &tree,
         }
         case StructureType::List: {
           requirement = DataRequirement::List;
+          break;
+        }
+        case StructureType::ListField: {
+          requirement = DataRequirement::ListField;
           break;
         }
       }
@@ -534,22 +553,35 @@ static void propagate_right_to_left(const bNodeTree &tree,
             break;
           }
           case DataRequirement::Single: {
-            /* If the output is a single, all inputs must be singles. */
+            /* If the output is a single, all inputs must be singles. Inputs whose list-ness is
+             * removed by the node have to be plain lists instead. */
+            const Span<int> list_reduced_inputs =
+                node_interface.outputs[output].list_reduced_inputs;
             for (const int input : node_interface.outputs[output].linked_inputs) {
               const bNodeSocket &input_socket = *input_sockets[input];
-              input_requirements[input_socket.index_in_all_inputs()] = DataRequirement::Single;
+              input_requirements[input_socket.index_in_all_inputs()] =
+                  list_reduced_inputs.contains(input) ? DataRequirement::List :
+                                                        DataRequirement::Single;
             }
             break;
           }
           case DataRequirement::Field:
           case DataRequirement::Grid:
-          case DataRequirement::List: {
+          case DataRequirement::List:
+          case DataRequirement::ListField: {
             /* When a data requirement could be provided by multiple node inputs (i.e. only a
              * single node input involved in a math operation has to be a volume grid for the
              * output to be a grid), it's better to not propagate the data requirement than
              * incorrectly saying that all of the inputs have it. */
             Vector<int, 8> inputs_with_links;
+            const Span<int> list_reduced_inputs =
+                node_interface.outputs[output].list_reduced_inputs;
             for (const int input : node_interface.outputs[output].linked_inputs) {
+              if (list_reduced_inputs.contains(input)) {
+                /* The node removes the list-ness of this input, so the requirement on the output
+                 * says nothing about it. */
+                continue;
+              }
               const bNodeSocket &input_socket = *input_sockets[input];
               if (input_requirements[input_socket.index_in_all_inputs()] ==
                   DataRequirement::Single)
@@ -586,6 +618,22 @@ static void propagate_right_to_left(const bNodeTree &tree,
   }
 }
 
+/**
+ * Remove the "list-ness" of a structure type, for nodes that output one value for every list
+ * instead of for every list element.
+ */
+static StructureType reduce_list_structure_type(const StructureType type)
+{
+  switch (type) {
+    case StructureType::List:
+      return StructureType::Single;
+    case StructureType::ListField:
+      return StructureType::Field;
+    default:
+      return type;
+  }
+}
+
 static StructureType left_to_right_merge(const StructureType a, const StructureType b)
 {
   if (a == b) {
@@ -618,6 +666,14 @@ static StructureType left_to_right_merge(const StructureType a, const StructureT
       (a == StructureType::List && b == StructureType::Field))
   {
     return StructureType::List;
+  }
+  if (ELEM(StructureType::ListField, a, b)) {
+    /* A single value, a field and a list can all be used where a list-field is expected. */
+    if (ELEM(a, StructureType::Single, StructureType::Field, StructureType::List) ||
+        ELEM(b, StructureType::Single, StructureType::Field, StructureType::List))
+    {
+      return StructureType::ListField;
+    }
   }
   /* Invalid combination. */
   return a;
@@ -833,7 +889,12 @@ static void propagate_left_to_right(const bNodeTree &tree,
           if (!input.is_available()) {
             continue;
           }
-          const StructureType new_type = structure_types[input.index_in_tree()];
+          StructureType new_type = structure_types[input.index_in_tree()];
+          if (node_interface.outputs[output_index].list_reduced_inputs.as_span().contains(
+                  input_index))
+          {
+            new_type = reduce_list_structure_type(new_type);
+          }
           if (output_type) {
             output_type = left_to_right_merge(*output_type, new_type);
           }

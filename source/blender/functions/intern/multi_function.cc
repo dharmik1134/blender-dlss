@@ -35,13 +35,13 @@ static bool supports_threading_by_slicing_params(const MultiFunction &fn)
 {
   for (const int i : fn.param_indices()) {
     const ParamType param_type = fn.param_type(i);
-    if (ELEM(param_type.interface_type(),
-             ParamType::InterfaceType::Mutable,
-             ParamType::InterfaceType::Output))
-    {
-      if (param_type.data_type().is_vector()) {
-        return false;
-      }
+    if (param_type.is_output() && param_type.data_type().is_list()) {
+      /* List outputs can't be sliced, because the sizes of the lists in a slice are not known
+       * before the function is called, so the flat data array can't be allocated up front. Note
+       * that this only affects the outputs of the function that is called here. Lists that are
+       * only used internally, e.g. as intermediate values in a #Procedure, are allocated
+       * separately for every chunk and are therefore still processed in parallel. */
+      return false;
     }
   }
   return true;
@@ -113,9 +113,13 @@ static void add_sliced_parameters(const Signature &signature,
         }
         break;
       }
-      case ParamCategory::VectorInput:
-      case ParamCategory::VectorMutable:
-      case ParamCategory::VectorOutput: {
+      case ParamCategory::ListInput: {
+        const GVGroupedArray &lists = full_params.readonly_list_input(param_index);
+        r_sliced_params.add_readonly_list_input(lists.slice(slice_range));
+        break;
+      }
+      case ParamCategory::ListOutput: {
+        /* Handled by #supports_threading_by_slicing_params above. */
         BLI_assert_unreachable();
         break;
       }

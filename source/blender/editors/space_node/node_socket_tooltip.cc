@@ -1020,6 +1020,9 @@ class SocketTooltipBuilder {
       case nodes::StructureType::List: {
         return TIP_("List");
       }
+      case nodes::StructureType::ListField: {
+        return TIP_("List Field");
+      }
     }
     BLI_assert_unreachable();
     return "Unknown";

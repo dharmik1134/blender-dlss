@@ -51,6 +51,12 @@ struct StructureTypeInterface {
   struct OutputDependency {
     StructureType type;
     Array<int> linked_inputs;
+    /**
+     * Subset of #linked_inputs whose "list-ness" is removed by the node, because it outputs one
+     * value for every list instead of for every list element. A #List input then contributes
+     * #Single and a #ListField input contributes #Field.
+     */
+    Array<int> list_reduced_inputs;
 
     friend bool operator==(const OutputDependency &a, const OutputDependency &b) = default;
   };
@@ -162,6 +168,8 @@ struct OutputStructureTypeDependency {
   struct Partial {
     Array<int, 2> linked_inputs;
   };
+  /** Also see #StructureTypeInterface::OutputDependency::list_reduced_inputs. */
+  Array<int, 2> list_reduced_inputs;
   std::variant<None, All, Partial> variant = None();
 };
 
@@ -447,6 +455,13 @@ class BaseSocketDeclarationBuilder {
   BaseSocketDeclarationBuilder &panel_toggle(bool value = true);
 
   BaseSocketDeclarationBuilder &structure_type(StructureType structure_type);
+
+  /**
+   * Marks inputs whose "list-ness" this node removes, because it outputs one value for every list
+   * instead of for every list element (e.g. "List Length"). Has to be called after
+   * #inferred_structure_type.
+   */
+  BaseSocketDeclarationBuilder &list_reduced_inputs(Span<int> input_indices);
 
   BaseSocketDeclarationBuilder &is_layer_name(bool value = true);
   BaseSocketDeclarationBuilder &is_volume_grid_name(bool value = true);

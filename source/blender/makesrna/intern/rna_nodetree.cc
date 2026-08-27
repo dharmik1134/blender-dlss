@@ -3995,6 +3995,10 @@ static const EnumPropertyItem *rna_GeometryNodeClosureToListItem_structure_type_
         }
         break;
       }
+      case NodeSocketInterfaceStructureType::ListField: {
+        /* List fields are only inferred, never chosen explicitly. */
+        break;
+      }
     }
   }
   RNA_enum_item_end(&items, &items_count);

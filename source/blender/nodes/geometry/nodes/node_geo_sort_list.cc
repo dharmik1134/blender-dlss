@@ -39,10 +39,10 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_default_layout();
 
   const auto type = eNodeSocketDatatype(node->custom1);
-  b.add_input(type, "List"_ustr).structure_type(StructureType::List).hide_value();
+  b.add_input(type, "List"_ustr).structure_type(StructureType::ListField).hide_value();
   b.add_output(type, "List"_ustr)
       .propagate_all({0})
-      .structure_type(StructureType::List)
+      .inferred_structure_type({0})
       .align_with_previous();
 
   b.add_input<decl::Bool>("Selection"_ustr)
@@ -118,9 +118,104 @@ static void get_varray_or_evaluate(const int list_size,
   }
 }
 
+/**
+ * Sorts the values in the list of every element. The selection, group ID and weight are parallel
+ * lists; a shorter list (e.g. a single value) applies cyclically to all values.
+ */
+class SortListFunction : public mf::MultiFunction {
+ private:
+  mf::Signature signature_;
+
+ public:
+  SortListFunction(const CPPType &base_type)
+  {
+    mf::SignatureBuilder builder{"Sort List", signature_};
+    builder.list_input("List", base_type);
+    builder.list_input<bool>("Selection");
+    builder.list_input<int>("Group ID");
+    builder.list_input<float>("Sort Weight");
+    builder.list_output("List", base_type);
+    this->set_signature(&signature_);
+  }
+
+  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
+  {
+    const GVGroupedArray &lists = params.readonly_list_input(0, "List");
+    const VGroupedArray<bool> selections = params.readonly_list_input<bool>(1, "Selection");
+    const VGroupedArray<int> group_ids = params.readonly_list_input<int>(2, "Group ID");
+    const VGroupedArray<float> weights = params.readonly_list_input<float>(3, "Sort Weight");
+    GGroupedArray &result = params.list_output(4, "List");
+    const CPPType &type = result.type();
+
+    Array<int> sizes(result.size(), 0);
+    mask.foreach_index([&](const int64_t i) { sizes[i] = int(lists.group_size(i)); });
+    const GMutableSpan dst = result.initialize_sizes(sizes);
+
+    const OffsetIndices<int> offsets = result.offsets();
+    mask.foreach_index([&](const int64_t i) {
+      const GSpan values = lists[i];
+      const GMutableSpan dst_values = dst.slice(offsets[i]);
+      const int size = int(values.size());
+      if (size == 0) {
+        return;
+      }
+      /* Repeat shorter lists so that a single value applies to every list value. */
+      auto repeated = [&]<typename T>(const Span<T> src, const T &fallback) {
+        return VArray<T>::from_func(size, [src, fallback](const int64_t index) {
+          return src.is_empty() ? fallback : src[index % src.size()];
+        });
+      };
+      IndexMaskMemory memory;
+      const IndexMask selection = IndexMask::from_bools(
+          IndexRange(size), repeated(selections[i], true), memory);
+      const std::optional<Array<int>> sorted = geometry::sort_indices_by_weights(
+          size, selection, repeated(group_ids[i], 0), repeated(weights[i], 0.0f));
+      if (!sorted) {
+        type.copy_construct_n(values.data(), dst_values.data(), size);
+        return;
+      }
+      for (const int64_t dst_i : IndexRange(size)) {
+        type.copy_construct(values[(*sorted)[dst_i]], dst_values[dst_i]);
+      }
+    });
+  }
+};
+
+static void exec_list_field(GeoNodeExecParams &params, fn::GField list_field)
+{
+  bke::SocketValueVariant selection = params.extract_input<bke::SocketValueVariant>(
+      "Selection"_ustr);
+  bke::SocketValueVariant group_id = params.extract_input<bke::SocketValueVariant>(
+      "Group ID"_ustr);
+  bke::SocketValueVariant weight = params.extract_input<bke::SocketValueVariant>(
+      "Sort Weight"_ustr);
+
+  auto fn = std::make_shared<SortListFunction>(list_field.cpp_type());
+  bke::SocketValueVariant list_variant;
+  list_variant.set(std::move(list_field));
+  bke::SocketValueVariant output_value;
+  std::string error_message;
+  if (!execute_multi_function_on_value_variant(std::move(fn),
+                                               {&list_variant, &selection, &group_id, &weight},
+                                               {&output_value},
+                                               params.user_data(),
+                                               error_message))
+  {
+    params.error_message_add(NodeWarningType::Error, std::move(error_message));
+    params.set_default_remaining_outputs();
+    return;
+  }
+  params.set_output("List"_ustr, std::move(output_value));
+}
+
 static void node_geo_exec(GeoNodeExecParams params)
 {
-  GListPtr list = params.extract_input<GListPtr>("List"_ustr);
+  bke::SocketValueVariant list_value = params.extract_input<bke::SocketValueVariant>("List"_ustr);
+  if (list_value.is_list_field()) {
+    exec_list_field(params, list_value.extract_list_field());
+    return;
+  }
+  GListPtr list = list_value.extract<GListPtr>();
   if (!list) {
     params.set_default_remaining_outputs();
     return;

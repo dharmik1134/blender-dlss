@@ -13,8 +13,31 @@
 namespace blender::fn {
 
 FieldInput::FieldInput(const CPPType &type, std::string debug_name)
-    : type_(&type), debug_name_(std::move(debug_name))
+    : FieldInput(mf::DataType::ForSingle(type), std::move(debug_name))
 {
+}
+
+FieldInput::FieldInput(const mf::DataType data_type, std::string debug_name)
+    : data_type_(data_type), debug_name_(std::move(debug_name))
+{
+}
+
+GVArray FieldInput::get_varray_for_context(const FieldContext & /*context*/,
+                                           const IndexMask & /*mask*/,
+                                           ResourceScope & /*scope*/) const
+{
+  /* Has to be implemented by field inputs with a single data type. */
+  BLI_assert_unreachable();
+  return {};
+}
+
+GVGroupedArray FieldInput::get_grouped_for_context(const FieldContext & /*context*/,
+                                                   const IndexMask & /*mask*/,
+                                                   ResourceScope & /*scope*/) const
+{
+  /* Has to be implemented by field inputs with a list data type. */
+  BLI_assert_unreachable();
+  return GVGroupedArray::from_empty(this->cpp_type(), 0);
 }
 
 GField GField::from_constant(const CPPType &type, const void *value)
@@ -481,20 +504,25 @@ FieldOperation::FieldOperation(const mf::MultiFunction &fn, Vector<GField> input
   field_inputs_ = combine_field_inputs(inputs_);
 }
 
-const CPPType &FieldOperation::output_cpp_type(const int output_i) const
+mf::DataType FieldOperation::output_data_type(const int output_i) const
 {
   int count = 0;
   for (const int param_index : fn_->param_indices()) {
     const mf::ParamType param_type = fn_->param_type(param_index);
     if (param_type.is_output()) {
       if (count == output_i) {
-        return param_type.data_type().single_type();
+        return param_type.data_type();
       }
       count++;
     }
   }
   BLI_assert_unreachable();
-  return CPPType::get<float>();
+  return mf::DataType::ForSingle<float>();
+}
+
+const CPPType &FieldOperation::output_cpp_type(const int output_i) const
+{
+  return this->output_data_type(output_i).base_type();
 }
 
 const FieldInputsPtr &GField::field_inputs() const
@@ -525,6 +553,13 @@ GVArray FieldContext::get_varray_for_input(const FieldInput &field_input,
   /* By default ask the field input to create the varray. Another field context might overwrite
    * the context here. */
   return field_input.get_varray_for_context(*this, mask, scope);
+}
+
+GVGroupedArray FieldContext::get_grouped_for_input(const FieldInput &field_input,
+                                                   const IndexMask &mask,
+                                                   ResourceScope &scope) const
+{
+  return field_input.get_grouped_for_context(*this, mask, scope);
 }
 
 IndexFieldInput::IndexFieldInput() : FieldInput(CPPType::get<int>(), "Index") {}

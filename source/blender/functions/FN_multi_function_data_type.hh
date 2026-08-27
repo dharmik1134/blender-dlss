@@ -8,7 +8,7 @@
  * \ingroup fn
  *
  * A DataType describes what type of data a multi-function gets as input, outputs or mutates.
- * Currently, only individual elements or vectors of elements are supported. Adding more data types
+ * Currently, only individual elements or lists of elements are supported. Adding more data types
  * is possible when necessary.
  */
 
@@ -20,7 +20,7 @@ class DataType {
  public:
   enum Category {
     Single,
-    Vector,
+    List,
   };
 
  private:
@@ -33,18 +33,20 @@ class DataType {
   DataType() = default;
 
   static DataType ForSingle(const CPPType &type);
-  static DataType ForVector(const CPPType &type);
+  static DataType ForList(const CPPType &type);
 
   template<typename T> static DataType ForSingle();
-  template<typename T> static DataType ForVector();
+  template<typename T> static DataType ForList();
 
   bool is_single() const;
-  bool is_vector() const;
+  bool is_list() const;
 
   Category category() const;
 
   const CPPType &single_type() const;
-  const CPPType &vector_base_type() const;
+  const CPPType &list_base_type() const;
+  /** The type of an individual element, no matter whether this is a single value or a list. */
+  const CPPType &base_type() const;
 
   friend bool operator==(const DataType &a, const DataType &b) = default;
 
@@ -67,9 +69,9 @@ inline DataType DataType::ForSingle(const CPPType &type)
   return DataType(Single, type);
 }
 
-inline DataType DataType::ForVector(const CPPType &type)
+inline DataType DataType::ForList(const CPPType &type)
 {
-  return DataType(Vector, type);
+  return DataType(List, type);
 }
 
 template<typename T> inline DataType DataType::ForSingle()
@@ -77,9 +79,9 @@ template<typename T> inline DataType DataType::ForSingle()
   return DataType::ForSingle(CPPType::get<T>());
 }
 
-template<typename T> inline DataType DataType::ForVector()
+template<typename T> inline DataType DataType::ForList()
 {
-  return DataType::ForVector(CPPType::get<T>());
+  return DataType::ForList(CPPType::get<T>());
 }
 
 inline bool DataType::is_single() const
@@ -87,9 +89,9 @@ inline bool DataType::is_single() const
   return category_ == Single;
 }
 
-inline bool DataType::is_vector() const
+inline bool DataType::is_list() const
 {
-  return category_ == Vector;
+  return category_ == List;
 }
 
 inline DataType::Category DataType::category() const
@@ -103,9 +105,14 @@ inline const CPPType &DataType::single_type() const
   return *type_;
 }
 
-inline const CPPType &DataType::vector_base_type() const
+inline const CPPType &DataType::list_base_type() const
 {
-  BLI_assert(this->is_vector());
+  BLI_assert(this->is_list());
+  return *type_;
+}
+
+inline const CPPType &DataType::base_type() const
+{
   return *type_;
 }
 
@@ -114,8 +121,8 @@ inline std::string DataType::to_string() const
   switch (category_) {
     case Single:
       return type_->name();
-    case Vector:
-      return type_->name() + " Vector";
+    case List:
+      return type_->name() + " List";
   }
   BLI_assert(false);
   return "";

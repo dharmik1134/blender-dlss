@@ -193,6 +193,14 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
 
 void evaluate_constant_field(const GField &field, void *r_value);
 
+/**
+ * Evaluate a field that outputs a list for every index a single time, resulting in one list.
+ *
+ * Unlike single values, list fields can't be evaluated in a context yet, so this is only valid for
+ * fields that don't depend on any context input. An empty array is returned otherwise.
+ */
+GArray<> evaluate_constant_list_field(const GField &field);
+
 template<typename T> T evaluate_constant_field(const Field<T> &field)
 {
   T value;

@@ -81,7 +81,7 @@ class EditSelectionFieldInput final : public bke::GeometryFieldInput {
                                  const IndexMask & /*mask*/) const override
   {
     const AttrDomain domain = context.domain();
-    const bke::AttrType data_type = bke::cpp_type_to_attribute_type(*type_);
+    const bke::AttrType data_type = bke::cpp_type_to_attribute_type(this->cpp_type());
     const AttributeAccessor attributes = *context.attributes();
     switch (context.type()) {
       case GeometryComponent::Type::Curve:
@@ -109,7 +109,7 @@ class SculptSelectionFieldInput final : public bke::GeometryFieldInput {
                                  const IndexMask &mask) const final
   {
     const AttrDomain domain = context.domain();
-    const bke::AttrType data_type = bke::cpp_type_to_attribute_type(*type_);
+    const bke::AttrType data_type = bke::cpp_type_to_attribute_type(this->cpp_type());
     const AttributeAccessor attributes = *context.attributes();
     switch (context.type()) {
       case GeometryComponent::Type::Curve:
@@ -120,7 +120,8 @@ class SculptSelectionFieldInput final : public bke::GeometryFieldInput {
       case GeometryComponent::Type::Mesh: {
         const VArraySpan<float> attribute = *attributes.lookup<float>(".sculpt_mask", domain);
         if (attribute.is_empty()) {
-          return GVArray::from_single(*type_, mask.min_array_size(), true_value(data_type));
+          return GVArray::from_single(
+              this->cpp_type(), mask.min_array_size(), true_value(data_type));
         }
         switch (data_type) {
           case bke::AttrType::Bool: {

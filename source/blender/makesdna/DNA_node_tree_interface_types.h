@@ -81,6 +81,8 @@ enum class NodeSocketInterfaceStructureType : int8_t {
   Field = 3,
   Grid = 4,
   List = 5,
+  /** A field that outputs a list of values for every element instead of a single value. */
+  ListField = 6,
 };
 
 // TODO: Move out of DNA.
@@ -92,6 +94,7 @@ enum class StructureType : int8_t {
   Field = int8_t(NodeSocketInterfaceStructureType::Field),
   Grid = int8_t(NodeSocketInterfaceStructureType::Grid),
   List = int8_t(NodeSocketInterfaceStructureType::List),
+  ListField = int8_t(NodeSocketInterfaceStructureType::ListField),
 };
 }
 #endif

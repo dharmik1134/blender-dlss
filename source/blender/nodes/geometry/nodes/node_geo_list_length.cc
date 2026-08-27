@@ -22,10 +22,10 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   if (node != nullptr) {
     const eNodeSocketDatatype type = eNodeSocketDatatype(node->custom1);
-    b.add_input(type, "List"_ustr).structure_type(StructureType::List).hide_value();
+    b.add_input(type, "List"_ustr).structure_type(StructureType::ListField).hide_value();
   }
 
-  b.add_output<decl::Int>("Length"_ustr);
+  b.add_output<decl::Int>("Length"_ustr).inferred_structure_type({0}).list_reduced_inputs({0});
 }
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -58,9 +58,41 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
   }
 }
 
+/** Outputs the number of values in the list of every element. */
+class ListLengthFunction : public mf::MultiFunction {
+ private:
+  mf::Signature signature_;
+
+ public:
+  ListLengthFunction(const CPPType &base_type)
+  {
+    mf::SignatureBuilder builder{"List Length", signature_};
+    builder.list_input("List", base_type);
+    builder.single_output<int>("Length");
+    this->set_signature(&signature_);
+  }
+
+  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
+  {
+    const GVGroupedArray &lists = params.readonly_list_input(0, "List");
+    MutableSpan<int> lengths = params.uninitialized_single_output<int>(1, "Length");
+    mask.foreach_index([&](const int64_t i) { lengths[i] = int(lists.group_size(i)); });
+  }
+};
+
 static void node_geo_exec(GeoNodeExecParams params)
 {
-  auto list = params.extract_input<GListPtr>("List"_ustr);
+  bke::SocketValueVariant value = params.extract_input<bke::SocketValueVariant>("List"_ustr);
+  if (value.is_list_field()) {
+    fn::GField list_field = value.extract_list_field();
+    const CPPType &base_type = list_field.cpp_type();
+    auto fn = std::make_shared<ListLengthFunction>(base_type);
+    params.set_output(
+        "Length"_ustr,
+        fn::Field<int>(fn::FieldOperation::from(std::move(fn), {std::move(list_field)}), 0));
+    return;
+  }
+  const GListPtr list = value.extract<GListPtr>();
   if (!list) {
     params.set_default_remaining_outputs();
     return;

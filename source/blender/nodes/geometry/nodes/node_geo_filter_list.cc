@@ -27,7 +27,7 @@ static void node_declare(NodeDeclarationBuilder &b)
     return;
   }
   const auto type = eNodeSocketDatatype(node->custom1);
-  b.add_input(type, "List"_ustr).structure_type(StructureType::List).hide_value();
+  b.add_input(type, "List"_ustr).structure_type(StructureType::ListField).hide_value();
   b.add_input<decl::Bool>("Selection"_ustr)
       .default_value(true)
       .hide_value()
@@ -35,11 +35,11 @@ static void node_declare(NodeDeclarationBuilder &b)
       .structure_type(StructureType::Dynamic);
   b.add_output(type, "Selection"_ustr)
       .propagate_all({0})
-      .structure_type(StructureType::List)
+      .inferred_structure_type({0})
       .align_with_previous();
   b.add_output(type, "Inverted"_ustr)
       .propagate_all({0})
-      .structure_type(StructureType::List)
+      .inferred_structure_type({0})
       .align_with_previous();
 }
 
@@ -131,9 +131,104 @@ static void output_lists(GeoNodeExecParams &params,
   }
 }
 
+/**
+ * Keeps or removes the values of the list of every element based on a parallel list of booleans.
+ * A single boolean applies to all values of a list.
+ */
+class FilterListFunction : public mf::MultiFunction {
+ private:
+  bool invert_;
+  mf::Signature signature_;
+
+ public:
+  FilterListFunction(const CPPType &base_type, const bool invert) : invert_(invert)
+  {
+    mf::SignatureBuilder builder{"Filter List", signature_};
+    builder.list_input("List", base_type);
+    builder.list_input<bool>("Selection");
+    builder.list_output("Result", base_type);
+    this->set_signature(&signature_);
+  }
+
+  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
+  {
+    const GVGroupedArray &lists = params.readonly_list_input(0, "List");
+    const VGroupedArray<bool> selections = params.readonly_list_input<bool>(1, "Selection");
+    GGroupedArray &result = params.list_output(2, "Result");
+    const CPPType &type = result.type();
+
+    /* A selection list that is shorter than the value list applies cyclically, which makes a
+     * single boolean apply to all values. */
+    auto is_selected = [&](const int64_t i, const int64_t value_i) {
+      const Span<bool> selection = selections[i];
+      if (selection.is_empty()) {
+        return !invert_;
+      }
+      return selection[value_i % selection.size()] != invert_;
+    };
+
+    Array<int> sizes(result.size(), 0);
+    mask.foreach_index([&](const int64_t i) {
+      int size = 0;
+      for (const int64_t value_i : IndexRange(lists.group_size(i))) {
+        size += int(is_selected(i, value_i));
+      }
+      sizes[i] = size;
+    });
+    const GMutableSpan dst = result.initialize_sizes(sizes);
+
+    const OffsetIndices<int> offsets = result.offsets();
+    mask.foreach_index([&](const int64_t i) {
+      const GSpan values = lists[i];
+      const GMutableSpan dst_values = dst.slice(offsets[i]);
+      int dst_i = 0;
+      for (const int64_t value_i : IndexRange(values.size())) {
+        if (is_selected(i, value_i)) {
+          type.copy_construct(values[value_i], dst_values[dst_i]);
+          dst_i++;
+        }
+      }
+    });
+  }
+};
+
+static void exec_list_field(GeoNodeExecParams &params, fn::GField list_field)
+{
+  bke::SocketValueVariant selection = params.extract_input<bke::SocketValueVariant>(
+      "Selection"_ustr);
+  const CPPType &base_type = list_field.cpp_type();
+  for (const UString &name : {"Selection"_ustr, "Inverted"_ustr}) {
+    if (!params.output_is_required(name)) {
+      continue;
+    }
+    bke::SocketValueVariant list_variant;
+    list_variant.set(list_field);
+    bke::SocketValueVariant selection_copy = selection;
+    bke::SocketValueVariant output_value;
+    std::string error_message;
+    auto fn = std::make_shared<FilterListFunction>(base_type, name == "Inverted"_ustr);
+    if (!execute_multi_function_on_value_variant(std::move(fn),
+                                                 {&list_variant, &selection_copy},
+                                                 {&output_value},
+                                                 params.user_data(),
+                                                 error_message))
+    {
+      params.error_message_add(NodeWarningType::Error, std::move(error_message));
+      params.set_default_remaining_outputs();
+      return;
+    }
+    params.set_output(name, std::move(output_value));
+  }
+}
+
 static void node_geo_exec(GeoNodeExecParams params)
 {
-  GListPtr list = params.extract_input<GListPtr>("List"_ustr);
+  bke::SocketValueVariant list_value = params.extract_input<bke::SocketValueVariant>("List"_ustr);
+  if (list_value.is_list_field()) {
+    exec_list_field(params, list_value.extract_list_field());
+    return;
+  }
+  GListPtr list = list_value.extract<GListPtr>();
   if (!list) {
     params.set_default_remaining_outputs();
     return;

@@ -254,49 +254,93 @@ const Instances *GeometryFieldContext::instances() const
              nullptr;
 }
 
-GVArray GeometryFieldInput::get_varray_for_context(const fn::FieldContext &context,
-                                                   const IndexMask &mask,
-                                                   ResourceScope & /*scope*/) const
+/**
+ * Find the geometry that a field is evaluated on, no matter which of the more specific field
+ * contexts is used.
+ */
+static std::optional<GeometryFieldContext> try_get_geometry_field_context(
+    const fn::FieldContext &context)
 {
   if (const GeometryFieldContext *geometry_context = dynamic_cast<const GeometryFieldContext *>(
           &context))
   {
-    return this->get_varray_for_context(*geometry_context, mask);
+    return *geometry_context;
   }
   if (const MeshFieldContext *mesh_context = dynamic_cast<const MeshFieldContext *>(&context)) {
-    return this->get_varray_for_context({mesh_context->mesh(), mesh_context->domain()}, mask);
+    return GeometryFieldContext(mesh_context->mesh(), mesh_context->domain());
   }
   if (const CurvesFieldContext *curve_context = dynamic_cast<const CurvesFieldContext *>(&context))
   {
     if (const Curves *curves_id = curve_context->curves_id()) {
-      return this->get_varray_for_context({*curves_id, curve_context->domain()}, mask);
+      return GeometryFieldContext(*curves_id, curve_context->domain());
     }
-    return this->get_varray_for_context({curve_context->curves(), curve_context->domain()}, mask);
+    return GeometryFieldContext(curve_context->curves(), curve_context->domain());
   }
   if (const PointCloudFieldContext *point_context = dynamic_cast<const PointCloudFieldContext *>(
           &context))
   {
-    return this->get_varray_for_context({point_context->pointcloud()}, mask);
+    return GeometryFieldContext(point_context->pointcloud());
   }
   if (const GreasePencilFieldContext *grease_pencil_context =
           dynamic_cast<const GreasePencilFieldContext *>(&context))
   {
-    return this->get_varray_for_context({grease_pencil_context->grease_pencil()}, mask);
+    return GeometryFieldContext(grease_pencil_context->grease_pencil());
   }
   if (const GreasePencilLayerFieldContext *grease_pencil_context =
           dynamic_cast<const GreasePencilLayerFieldContext *>(&context))
   {
-    return this->get_varray_for_context({grease_pencil_context->grease_pencil(),
-                                         grease_pencil_context->domain(),
-                                         grease_pencil_context->layer_index()},
-                                        mask);
+    return GeometryFieldContext(grease_pencil_context->grease_pencil(),
+                                grease_pencil_context->domain(),
+                                grease_pencil_context->layer_index());
   }
   if (const InstancesFieldContext *instances_context = dynamic_cast<const InstancesFieldContext *>(
           &context))
   {
-    return this->get_varray_for_context({instances_context->instances()}, mask);
+    return GeometryFieldContext(instances_context->instances());
+  }
+  return std::nullopt;
+}
+
+GVArray GeometryFieldInput::get_varray_for_context(const fn::FieldContext &context,
+                                                   const IndexMask &mask,
+                                                   ResourceScope & /*scope*/) const
+{
+  if (const std::optional<GeometryFieldContext> geometry_context = try_get_geometry_field_context(
+          context))
+  {
+    return this->get_varray_for_context(*geometry_context, mask);
   }
   return {};
+}
+
+GVGroupedArray GeometryFieldInput::get_grouped_for_context(const fn::FieldContext &context,
+                                                           const IndexMask &mask,
+                                                           ResourceScope &scope) const
+{
+  if (const std::optional<GeometryFieldContext> geometry_context = try_get_geometry_field_context(
+          context))
+  {
+    return this->get_grouped_for_context(*geometry_context, mask, scope);
+  }
+  return GVGroupedArray::from_empty(this->cpp_type(), mask.min_array_size());
+}
+
+GVArray GeometryFieldInput::get_varray_for_context(const GeometryFieldContext & /*context*/,
+                                                   const IndexMask & /*mask*/) const
+{
+  /* Has to be implemented by field inputs with a single data type. */
+  BLI_assert_unreachable();
+  return {};
+}
+
+GVGroupedArray GeometryFieldInput::get_grouped_for_context(
+    const GeometryFieldContext & /*context*/,
+    const IndexMask &mask,
+    ResourceScope & /*scope*/) const
+{
+  /* Has to be implemented by field inputs with a list data type. */
+  BLI_assert_unreachable();
+  return GVGroupedArray::from_empty(this->cpp_type(), mask.min_array_size());
 }
 
 std::optional<AttrDomain> GeometryFieldInput::preferred_domain(
@@ -404,7 +448,7 @@ GVArray InstancesFieldInput::get_varray_for_context(const fn::FieldContext &cont
 GVArray AttributeFieldInput::get_varray_for_context(const GeometryFieldContext &context,
                                                     const IndexMask & /*mask*/) const
 {
-  const bke::AttrType data_type = cpp_type_to_attribute_type(*type_);
+  const bke::AttrType data_type = cpp_type_to_attribute_type(this->cpp_type());
   const AttrDomain domain = context.domain();
   if (const GreasePencil *grease_pencil = context.grease_pencil()) {
     const AttributeAccessor layer_attributes = grease_pencil->attributes();
@@ -487,7 +531,7 @@ void AttributeFieldInput::hash_unique(UniqueHashBytes &hash,
                                       fn::FieldHashDeep & /*deep_hash_cache*/) const
 {
   hash.data.extend(Span(name_.data(), name_.size()).cast<std::byte>());
-  hash.add(type_);
+  hash.add(&this->cpp_type());
 }
 
 std::optional<AttrDomain> AttributeFieldInput::preferred_domain(
@@ -599,7 +643,7 @@ void NamedLayerSelectionFieldInput::hash_unique(UniqueHashBytes &hash,
                                                 fn::FieldHashDeep & /*deep_hash_cache*/) const
 {
   hash.data.extend(Span(layer_name_.data(), layer_name_.size()).cast<std::byte>());
-  hash.add(type_);
+  hash.add(&this->cpp_type());
 }
 
 std::optional<AttrDomain> NamedLayerSelectionFieldInput::preferred_domain(
@@ -651,7 +695,7 @@ void EvaluateAtIndexInput::hash_unique(UniqueHashBytes &hash,
 {
   static constexpr int8_t id = 0;
   hash.add(&id);
-  hash.add(type_);
+  hash.add(&this->cpp_type());
   hash.add(deep_hash_cache.ensure(index_field_));
   hash.add(deep_hash_cache.ensure(value_field_));
   hash.add(value_field_domain_);

@@ -16,6 +16,10 @@
 
 #include "BKE_node_socket_value_fwd.hh"
 
+namespace blender::fn {
+class GField;
+}
+
 namespace blender::bke {
 
 /**
@@ -166,6 +170,22 @@ class SocketValueVariant {
    * The stored value is a list.
    */
   bool is_list() const;
+
+  /**
+   * The stored value is a field that outputs a list of values for every element instead of a
+   * single value. Note that this is also a field, i.e. #is_field returns true as well.
+   */
+  bool is_list_field() const;
+
+  /**
+   * Get the stored value as a field that outputs a list for every element. Values that are not
+   * lists are wrapped in a list containing just that one value, and a stored list becomes a
+   * constant list field.
+   *
+   * This is separate from `extract<fn::GField>` because that always returns a field that outputs
+   * a single value, which is what almost all callers expect.
+   */
+  fn::GField extract_list_field();
 
   /**
    * Convert the stored value into a single value. For simple value access, this is not necessary,

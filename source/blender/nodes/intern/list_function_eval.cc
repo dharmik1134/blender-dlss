@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_array_utils.hh"
+#include "BLI_offset_indices.hh"
 #include "NOD_geometry_exec.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
 #include "NOD_geometry_nodes_list.hh"
@@ -38,6 +39,112 @@ GListPtr evaluate_field_to_list(GField field, const int64_t count)
   evaluator.evaluate();
 
   return GList::from_garray(std::move(array));
+}
+
+MapOverListsFunction::MapOverListsFunction(const MultiFunction &fn,
+                                           std::shared_ptr<MultiFunction> owned_fn)
+    : fn_(fn), owned_fn_(std::move(owned_fn))
+{
+  /* Note that the name of the wrapped function can't be used here, because #Signature only
+   * stores a pointer to the name. */
+  mf::SignatureBuilder builder{"Map Over Lists", signature_};
+  for (const int param_index : fn.param_indices()) {
+    const mf::ParamType param_type = fn.param_type(param_index);
+    const CPPType &base_type = param_type.data_type().base_type();
+    BLI_assert(param_type.data_type().is_single());
+    switch (param_type.interface_type()) {
+      case mf::ParamType::Input:
+        builder.list_input("Input", base_type);
+        break;
+      case mf::ParamType::Output:
+        builder.list_output("Output", base_type);
+        break;
+      case mf::ParamType::Mutable:
+        /* Fields never use mutable parameters. */
+        BLI_assert_unreachable();
+        break;
+    }
+  }
+  this->set_signature(&signature_);
+}
+
+void MapOverListsFunction::call(const IndexMask &mask,
+                                mf::Params params,
+                                mf::Context context) const
+{
+  /* All output lists are allocated by the caller with the same number of lists. */
+  int64_t array_size = -1;
+  for (const int param_index : fn_.param_indices()) {
+    if (fn_.param_type(param_index).is_output()) {
+      BLI_assert(ELEM(array_size, -1, params.list_output(param_index).size()));
+      array_size = params.list_output(param_index).size();
+    }
+  }
+  if (array_size == -1) {
+    /* The function has no outputs, so there is nothing to do. */
+    return;
+  }
+  BLI_assert(array_size >= mask.min_array_size());
+
+  /* Every output list is as long as the longest input list, so that a list with a single value
+   * applies to all values of the other lists. */
+  Array<int> sizes(array_size, 0);
+  for (const int param_index : fn_.param_indices()) {
+    if (fn_.param_type(param_index).is_output()) {
+      continue;
+    }
+    const GVGroupedArray &lists = params.readonly_list_input(param_index);
+    mask.foreach_index(
+        [&](const int64_t i) { sizes[i] = std::max<int>(sizes[i], int(lists.group_size(i))); });
+  }
+
+  Array<int> offsets_data(array_size + 1);
+  offsets_data.as_mutable_span().drop_back(1).copy_from(sizes);
+  const OffsetIndices<int> offsets = offset_indices::accumulate_counts_to_offsets(offsets_data);
+  const int64_t total_size = offsets.total_size();
+
+  /* Flatten the input lists into a single array each, repeating shorter lists cyclically. */
+  Array<GArray<>, 8> flat_inputs(fn_.param_amount());
+  for (const int param_index : fn_.param_indices()) {
+    if (fn_.param_type(param_index).is_output()) {
+      continue;
+    }
+    const CPPType &type = fn_.param_type(param_index).data_type().base_type();
+    const GVGroupedArray &lists = params.readonly_list_input(param_index);
+    GArray<> flat(type, total_size, NoInitialization{});
+    mask.foreach_index([&](const int64_t i) {
+      const IndexRange dst_range = offsets[i];
+      const GSpan src = lists[i];
+      for (const int64_t j : dst_range.index_range()) {
+        const void *value = src.is_empty() ? type.default_value() : src[j % src.size()];
+        type.copy_construct(value, flat[dst_range[j]]);
+      }
+    });
+    flat_inputs[param_index] = std::move(flat);
+  }
+
+  /* Allocate the output lists and call the wrapped function on all values at once. */
+  const IndexMask inner_mask(total_size);
+  mf::ParamsBuilder inner_params{fn_, &inner_mask};
+  for (const int param_index : fn_.param_indices()) {
+    if (fn_.param_type(param_index).is_output()) {
+      GGroupedArray &lists = params.list_output(param_index);
+      inner_params.add_uninitialized_single_output(lists.initialize_sizes(sizes));
+    }
+    else {
+      inner_params.add_readonly_single_input(flat_inputs[param_index].as_span());
+    }
+  }
+  if (total_size > 0) {
+    fn_.call_auto(inner_mask, inner_params, context);
+  }
+}
+
+void MapOverListsFunction::hash_unique(UniqueHashBytes &hash) const
+{
+  static constexpr int8_t id = 0;
+  hash.add(&id);
+  fn_.hash_unique(hash);
 }
 
 SampleIndexFunction::SampleIndexFunction(GListPtr list) : list_(std::move(list))

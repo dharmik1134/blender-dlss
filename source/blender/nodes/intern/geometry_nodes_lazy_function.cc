@@ -474,9 +474,19 @@ static void execute_multi_function_on_value_variant__field(
 {
   /* Convert all inputs into fields, so that they can be used as input in the new field. */
   Vector<GField> input_fields;
-  for (const int i : input_values.index_range()) {
-    input_fields.append(input_values[i]->extract<GField>());
+  int input_i = 0;
+  for (const int param_index : fn.param_indices()) {
+    const mf::ParamType param_type = fn.param_type(param_index);
+    if (!param_type.is_input_or_mutable()) {
+      continue;
+    }
+    /* Single values and ordinary fields become lists with a single value per element. */
+    input_fields.append(param_type.data_type().is_list() ?
+                            input_values[input_i]->extract_list_field() :
+                            input_values[input_i]->extract<GField>());
+    input_i++;
   }
+  BLI_assert(input_i == input_values.size());
 
   /* Construct the new field node. */
   ImplicitSharingPtr<fn::FieldOperation> operation;
@@ -512,9 +522,14 @@ static void execute_multi_function_on_value_variant__field(
   bool any_input_is_field = false;
   bool any_input_is_volume_grid = false;
   bool any_input_is_list = false;
+  bool any_input_is_list_field = false;
   for (const int i : input_values.index_range()) {
     const SocketValueVariant &value = *input_values[i];
-    if (value.is_context_dependent_field()) {
+    if (value.is_list_field()) {
+      any_input_is_field = true;
+      any_input_is_list_field = true;
+    }
+    else if (value.is_context_dependent_field()) {
       any_input_is_field = true;
     }
     else if (value.is_volume_grid()) {
@@ -529,9 +544,28 @@ static void execute_multi_function_on_value_variant__field(
     return execute_multi_function_on_value_variant__volume_grid(
         fn, input_values, output_values, r_error_message);
   }
-  if (any_input_is_list) {
+  if (any_input_is_list && !any_input_is_list_field) {
+    /* When a list field is involved, the function becomes part of the field tree instead. Plain
+     * lists are converted to constant list fields below. */
     return execute_multi_function_on_value_variant__list(
         fn, owned_fn, input_values, output_values, user_data, r_error_message);
+  }
+  if (any_input_is_list_field) {
+    bool fn_supports_lists = false;
+    for (const int param_index : fn.param_indices()) {
+      if (fn.param_type(param_index).data_type().is_list()) {
+        fn_supports_lists = true;
+        break;
+      }
+    }
+    if (!fn_supports_lists) {
+      /* The function works on single values, so apply it to every value of the lists instead.
+       * This mirrors how functions are applied to every value of a plain list. */
+      auto mapped_fn = std::make_shared<MapOverListsFunction>(fn, owned_fn);
+      execute_multi_function_on_value_variant__field(
+          *mapped_fn, mapped_fn, input_values, output_values);
+      return true;
+    }
   }
   if (any_input_is_field) {
     execute_multi_function_on_value_variant__field(fn, owned_fn, input_values, output_values);

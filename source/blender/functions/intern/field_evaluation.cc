@@ -89,19 +89,38 @@ static FieldTreeInfo preprocess_field_tree(Span<GFieldRef> entry_fields)
 }
 
 /**
+ * The data that a #FieldInput provides for one evaluation. This is a virtual array for the common
+ * case of a single value per index, and a grouped array for field inputs that output a list for
+ * every index.
+ */
+using FieldContextInput = std::variant<GVArray, GVGroupedArray>;
+
+static bool field_context_input_is_single(const FieldContextInput &input)
+{
+  if (const GVArray *varray = std::get_if<GVArray>(&input)) {
+    return varray->is_single();
+  }
+  return std::get<GVGroupedArray>(input).is_single_group();
+}
+
+/**
  * Retrieves the data from the context that is passed as input into the field.
  */
-static Vector<GVArray> get_field_context_inputs(ResourceScope &scope,
-                                                const IndexMask &mask,
-                                                const FieldContext &context,
-                                                const Span<GFieldRef> field_inputs)
+static Vector<FieldContextInput> get_field_context_inputs(ResourceScope &scope,
+                                                          const IndexMask &mask,
+                                                          const FieldContext &context,
+                                                          const Span<GFieldRef> field_inputs)
 {
-  Vector<GVArray> field_context_inputs;
+  Vector<FieldContextInput> field_context_inputs;
   for (const GFieldRef &input_field : field_inputs) {
     const FieldInput &field_input = *std::get<GFieldRef::Input>(input_field.variant()).node;
+    const CPPType &type = field_input.cpp_type();
+    if (field_input.data_type().is_list()) {
+      field_context_inputs.append(context.get_grouped_for_input(field_input, mask, scope));
+      continue;
+    }
     GVArray varray = context.get_varray_for_input(field_input, mask, scope);
     if (!varray) {
-      const CPPType &type = field_input.cpp_type();
       varray = GVArray::from_single_default(type, mask.min_array_size());
     }
     field_context_inputs.append(std::move(varray));
@@ -114,7 +133,7 @@ static Vector<GVArray> get_field_context_inputs(ResourceScope &scope,
  * for different indices.
  */
 static Set<UniqueHash> find_varying_fields(const FieldTreeInfo &field_tree_info,
-                                           const Span<GVArray> field_context_inputs)
+                                           const Span<FieldContextInput> field_context_inputs)
 {
   Set<UniqueHash> found_fields;
   Stack<UniqueHash> fields_to_check;
@@ -123,8 +142,7 @@ static Set<UniqueHash> find_varying_fields(const FieldTreeInfo &field_tree_info,
    * start the tree search at the non-constant input fields and traverse through all fields that
    * depend on them. */
   for (const int input_i : field_tree_info.deduplicated_inputs.index_range()) {
-    const GVArray &varray = field_context_inputs[input_i];
-    if (varray.is_single()) {
+    if (field_context_input_is_single(field_context_inputs[input_i])) {
       continue;
     }
     const UniqueHash &field = field_tree_info.deduplicated_input_hashes[input_i];
@@ -162,8 +180,8 @@ static void build_multi_function_procedure_for_fields(mf::Procedure &procedure,
   for (const GFieldRef &input_field : field_tree_info.deduplicated_inputs) {
     const UniqueHash input_hash = field_tree_info.deep_hashes.lookup(input_field);
     const FieldInput &field_input = *std::get<GFieldRef::Input>(input_field.variant()).node;
-    mf::Variable &variable = builder.add_input_parameter(
-        mf::DataType::ForSingle(field_input.cpp_type()), field_input.debug_name());
+    mf::Variable &variable = builder.add_input_parameter(field_input.data_type(),
+                                                         field_input.debug_name());
     variable_by_field.add_new(input_hash, &variable);
   }
 
@@ -293,6 +311,17 @@ static void build_multi_function_procedure_for_fields(mf::Procedure &procedure,
   BLI_assert(procedure.validate());
 }
 
+static void add_field_context_input_to_params(mf::ParamsBuilder &params,
+                                              const FieldContextInput &input)
+{
+  if (const GVArray *varray = std::get_if<GVArray>(&input)) {
+    params.add_readonly_single_input(*varray);
+  }
+  else {
+    params.add_readonly_list_input(std::get<GVGroupedArray>(input));
+  }
+}
+
 Vector<GVArray> evaluate_fields(ResourceScope &scope,
                                 Span<GFieldRef> fields_to_evaluate,
                                 const IndexMask &mask,
@@ -303,6 +332,14 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
   Vector<GVArray> varrays(fields_to_evaluate.size());
   Array<bool> is_output_written_to_dst(fields_to_evaluate.size(), false);
   const int array_size = mask.min_array_size();
+
+#ifndef NDEBUG
+  for (const GFieldRef &field : fields_to_evaluate) {
+    /* Fields that output a list for every element can only be used as intermediate values within
+     * a field tree, because there is no way to store the result yet. */
+    BLI_assert(field.data_type().is_single());
+  }
+#endif
 
   if (mask.is_empty()) {
     for (const int i : fields_to_evaluate.index_range()) {
@@ -329,7 +366,7 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
   FieldTreeInfo field_tree_info = preprocess_field_tree(fields_to_evaluate);
 
   /* Get inputs that will be passed into the field when evaluated. */
-  Vector<GVArray> field_context_inputs = get_field_context_inputs(
+  Vector<FieldContextInput> field_context_inputs = get_field_context_inputs(
       scope, mask, context, field_tree_info.deduplicated_inputs);
 
   Set<UniqueHash> varying_fields = find_varying_fields(field_tree_info, field_context_inputs);
@@ -349,8 +386,7 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
           if constexpr (std::is_same_v<T, GFieldRef::Input>) {
             const UniqueHash hash = field_tree_info.deep_hashes.lookup(field);
             const int input_i = field_tree_info.deduplicated_input_hashes.index_of(hash);
-            const GVArray &varray = field_context_inputs[input_i];
-            varrays[out_index] = varray;
+            varrays[out_index] = std::get<GVArray>(field_context_inputs[input_i]);
           }
           else if constexpr (std::is_same_v<T, GFieldRef::MultiFn>) {
             const UniqueHash hash = field_tree_info.deep_hashes.lookup(field);
@@ -385,8 +421,8 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
     mf::ContextBuilder mf_context;
 
     /* Provide inputs to the procedure executor. */
-    for (const GVArray &varray : field_context_inputs) {
-      mf_params.add_readonly_single_input(varray);
+    for (const FieldContextInput &input : field_context_inputs) {
+      add_field_context_input_to_params(mf_params, input);
     }
 
     for (const int i : varying_fields_to_evaluate.index_range()) {
@@ -437,8 +473,8 @@ Vector<GVArray> evaluate_fields(ResourceScope &scope,
     mf::ContextBuilder mf_context;
 
     /* Provide inputs to the procedure executor. */
-    for (const GVArray &varray : field_context_inputs) {
-      mf_params.add_readonly_single_input(varray);
+    for (const FieldContextInput &input : field_context_inputs) {
+      add_field_context_input_to_params(mf_params, input);
     }
 
     for (const int i : constant_fields_to_evaluate.index_range()) {
@@ -513,6 +549,36 @@ void evaluate_constant_field(const GField &field, void *r_value)
   FieldContext context;
   Vector<GVArray> varrays = evaluate_fields(scope, {field}, IndexRange(1), context);
   varrays[0].get_to_uninitialized(0, r_value);
+}
+
+GArray<> evaluate_constant_list_field(const GField &field)
+{
+  const CPPType &type = field.cpp_type();
+  BLI_assert(field.data_type().is_list());
+  if (field.depends_on_input()) {
+    return GArray<>(type);
+  }
+
+  AlignedBuffer<512, 64> local_buffer;
+  ResourceScope scope(local_buffer);
+  const GFieldRef field_ref{field};
+  const FieldTreeInfo field_tree_info = preprocess_field_tree({field_ref});
+  BLI_assert(field_tree_info.deduplicated_inputs.is_empty());
+
+  mf::Procedure procedure;
+  build_multi_function_procedure_for_fields(procedure, scope, field_tree_info, {field_ref});
+  mf::ProcedureExecutor procedure_executor{procedure};
+
+  const IndexMask mask(1);
+  mf::ParamsBuilder mf_params{procedure_executor, &mask};
+  mf::ContextBuilder mf_context;
+
+  GGroupedArray lists(type, 1);
+  mf_params.add_list_output(lists);
+  procedure_executor.call(mask, mf_params, mf_context);
+
+  /* There is only a single group, so its values are exactly the flat data array. */
+  return lists.extract_data();
 }
 
 GField make_field_constant_if_possible(GField field)

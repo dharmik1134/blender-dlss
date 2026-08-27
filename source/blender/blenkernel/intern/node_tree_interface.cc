@@ -823,6 +823,10 @@ bool bNodeTreeInterfaceSocket::set_socket_type(const StringRef new_socket_type)
         this->structure_type = NodeSocketInterfaceStructureType::Auto;
       }
       break;
+    case NodeSocketInterfaceStructureType::ListField:
+      /* List fields can only be used within a node tree for now, not on group interfaces. */
+      this->structure_type = NodeSocketInterfaceStructureType::Auto;
+      break;
   }
 
   return true;

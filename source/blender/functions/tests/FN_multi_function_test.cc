@@ -97,15 +97,14 @@ TEST_F(MultiFunctionTest, CreateRangeFunction)
 {
   CreateRangeFunction fn;
 
-  GVectorArray ranges(CPPType::get<int>(), 5);
-  GVectorArray_TypedMutableRef<int> ranges_ref{ranges};
+  GGroupedArray ranges(CPPType::get<int>(), 5);
   Array<int> sizes = {3, 0, 6, 1, 4};
 
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_indices<int>({0, 1, 2, 3}, memory);
   ParamsBuilder params(fn, &mask);
   params.add_readonly_single_input(sizes.as_span());
-  params.add_vector_output(ranges);
+  params.add_list_output(ranges);
 
   ContextBuilder context;
 
@@ -115,47 +114,56 @@ TEST_F(MultiFunctionTest, CreateRangeFunction)
   EXPECT_EQ(ranges[1].size(), 0);
   EXPECT_EQ(ranges[2].size(), 6);
   EXPECT_EQ(ranges[3].size(), 1);
+  /* Index 4 is not in the mask, so its list stays empty. */
   EXPECT_EQ(ranges[4].size(), 0);
 
-  EXPECT_EQ(ranges_ref[0][0], 0);
-  EXPECT_EQ(ranges_ref[0][1], 1);
-  EXPECT_EQ(ranges_ref[0][2], 2);
-  EXPECT_EQ(ranges_ref[2][0], 0);
-  EXPECT_EQ(ranges_ref[2][1], 1);
+  EXPECT_EQ(ranges[0].typed<int>(), Span<int>({0, 1, 2}));
+  EXPECT_EQ(ranges[2].typed<int>(), Span<int>({0, 1, 2, 3, 4, 5}));
 }
 
-TEST_F(MultiFunctionTest, GenericAppendFunction)
+TEST_F(MultiFunctionTest, ConcatListsFunction)
 {
-  GenericAppendFunction fn(CPPType::get<int32_t>());
+  ConcatListsFunction fn;
 
-  GVectorArray vectors(CPPType::get<int32_t>(), 4);
-  GVectorArray_TypedMutableRef<int> vectors_ref{vectors};
-  vectors_ref.append(0, 1);
-  vectors_ref.append(0, 2);
-  vectors_ref.append(2, 6);
-  Array<int> values = {5, 7, 3, 1};
+  GGroupedArray a(CPPType::get<int>(), 3);
+  a.initialize_sizes(Span<int>({2, 1, 0})).typed<int>().copy_from({1, 2, 3});
+  GGroupedArray b(CPPType::get<int>(), 3);
+  b.initialize_sizes(Span<int>({1, 0, 2})).typed<int>().copy_from({4, 5, 6});
+  GGroupedArray result(CPPType::get<int>(), 3);
 
-  const IndexMask mask(IndexRange(vectors.size()));
+  const IndexMask mask(3);
   ParamsBuilder params(fn, &mask);
-  params.add_vector_mutable(vectors);
-  params.add_readonly_single_input(values.as_span());
+  params.add_readonly_list_input(a);
+  params.add_readonly_list_input(b);
+  params.add_list_output(result);
 
   ContextBuilder context;
-
   fn.call(mask, params, context);
 
-  EXPECT_EQ(vectors[0].size(), 3);
-  EXPECT_EQ(vectors[1].size(), 1);
-  EXPECT_EQ(vectors[2].size(), 2);
-  EXPECT_EQ(vectors[3].size(), 1);
+  EXPECT_EQ(result[0].typed<int>(), Span<int>({1, 2, 4}));
+  EXPECT_EQ(result[1].typed<int>(), Span<int>({3}));
+  EXPECT_EQ(result[2].typed<int>(), Span<int>({5, 6}));
+}
 
-  EXPECT_EQ(vectors_ref[0][0], 1);
-  EXPECT_EQ(vectors_ref[0][1], 2);
-  EXPECT_EQ(vectors_ref[0][2], 5);
-  EXPECT_EQ(vectors_ref[1][0], 7);
-  EXPECT_EQ(vectors_ref[2][0], 6);
-  EXPECT_EQ(vectors_ref[2][1], 3);
-  EXPECT_EQ(vectors_ref[3][0], 1);
+TEST_F(MultiFunctionTest, SumListFunctionSingleList)
+{
+  SumListFunction fn;
+
+  Array<int> values = {4, 5, 6};
+  Array<int> sums(3, 0);
+
+  const IndexMask mask(3);
+  ParamsBuilder params(fn, &mask);
+  /* The same list is used for every index. */
+  params.add_readonly_list_input(values.as_span());
+  params.add_uninitialized_single_output(sums.as_mutable_span());
+
+  ContextBuilder context;
+  fn.call(mask, params, context);
+
+  EXPECT_EQ(sums[0], 15);
+  EXPECT_EQ(sums[1], 15);
+  EXPECT_EQ(sums[2], 15);
 }
 
 TEST_F(MultiFunctionTest, CustomMF_Constant)
@@ -206,27 +214,20 @@ TEST_F(MultiFunctionTest, CustomMF_GenericConstantArray)
   std::array<int, 4> values = {3, 4, 5, 6};
   CustomMF_GenericConstantArray fn{GSpan(Span(values))};
 
-  GVectorArray vector_array{CPPType::get<int32_t>(), 4};
-  GVectorArray_TypedMutableRef<int> vector_array_ref{vector_array};
+  GGroupedArray lists{CPPType::get<int32_t>(), 4};
 
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_indices<int>({1, 2, 3}, memory);
   ParamsBuilder params(fn, &mask);
-  params.add_vector_output(vector_array);
+  params.add_list_output(lists);
 
   ContextBuilder context;
 
   fn.call(mask, params, context);
 
-  EXPECT_EQ(vector_array[0].size(), 0);
-  EXPECT_EQ(vector_array[1].size(), 4);
-  EXPECT_EQ(vector_array[2].size(), 4);
-  EXPECT_EQ(vector_array[3].size(), 4);
-  for (int i = 1; i < 4; i++) {
-    EXPECT_EQ(vector_array_ref[i][0], 3);
-    EXPECT_EQ(vector_array_ref[i][1], 4);
-    EXPECT_EQ(vector_array_ref[i][2], 5);
-    EXPECT_EQ(vector_array_ref[i][3], 6);
+  EXPECT_EQ(lists[0].size(), 0);
+  for (const int64_t i : IndexRange(1, 3)) {
+    EXPECT_EQ(lists[i].typed<int>(), Span<int>({3, 4, 5, 6}));
   }
 }
 

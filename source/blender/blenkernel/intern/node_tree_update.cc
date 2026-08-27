@@ -1086,6 +1086,8 @@ class NodeTreeMainUpdater {
       case StructureType::Grid:
         return SOCK_DISPLAY_SHAPE_VOLUME_GRID;
       case StructureType::List:
+      case StructureType::ListField:
+        /* TODO: List fields should get their own shape to distinguish them from plain lists. */
         return SOCK_DISPLAY_SHAPE_LIST;
     }
     BLI_assert_unreachable();
@@ -1640,6 +1642,20 @@ class NodeTreeMainUpdater {
         return TIP_("Input expects a volume grid");
       }
       case SOCK_DISPLAY_SHAPE_LIST: {
+        /* Lists and list fields currently share a display shape, so the structure types have to be
+         * compared instead of just the shapes. */
+        const SocketDeclaration *to_decl = link.tosock->runtime->declaration;
+        const bool to_expects_list_field = link.tosock->runtime->inferred_structure_type ==
+                                               StructureType::ListField ||
+                                           (to_decl &&
+                                            to_decl->structure_type == StructureType::ListField);
+        if (to_expects_list_field) {
+          /* Single values, fields and lists can all be used where a list field is expected. */
+          return nullptr;
+        }
+        if (from_inferred_type == StructureType::ListField) {
+          return TIP_("Input expects a list, but the value is a different list for every element");
+        }
         if (from_shape == SOCK_DISPLAY_SHAPE_LIST) {
           return nullptr;
         }

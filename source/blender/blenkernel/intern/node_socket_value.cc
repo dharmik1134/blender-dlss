@@ -176,7 +176,15 @@ template<typename T> T SocketValueVariant::extract()
   if constexpr (std::is_same_v<T, fn::GField>) {
     switch (this->kind()) {
       case Kind::Field: {
-        return std::move(value_.get<fn::GField>());
+        fn::GField field = std::move(value_.get<fn::GField>());
+        if (!field.data_type().is_list()) {
+          return field;
+        }
+        /* A list of values can't be used where a single value is expected, so the default value is
+         * used instead. Callers that do support lists use #extract_list_field. */
+        const CPPType *cpp_type = socket_type_to_geo_nodes_base_cpp_type(this->socket_type());
+        BLI_assert(cpp_type);
+        return fn::GField::from_constant(*cpp_type, cpp_type->default_value());
       }
       case Kind::Single: {
         const GPointer single_value = this->get_single_ptr();
@@ -200,6 +208,14 @@ template<typename T> T SocketValueVariant::extract()
     return this->extract<fn::GField>().typed<base_type>();
   }
   else if constexpr (std::is_same_v<T, nodes::GListPtr>) {
+    if (this->kind() == Kind::Field) {
+      /* A list field that does not depend on a context is the same as a plain list. */
+      const fn::GField &field = value_.get<fn::GField>();
+      if (field.data_type().is_list()) {
+        return nodes::constant_list_field_to_list(field);
+      }
+      return {};
+    }
     if (this->kind() != Kind::List) {
       return {};
     }
@@ -443,6 +459,10 @@ bool SocketValueVariant::is_context_dependent_field() const
     return false;
   }
   const fn::GField &field = value_.get<fn::GField>();
+  if (field.data_type().is_list()) {
+    /* A list of values can't be converted to a single value, even if the field is constant. */
+    return true;
+  }
   return field.depends_on_input();
 }
 
@@ -461,6 +481,44 @@ bool SocketValueVariant::is_single() const
   return this->kind() == Kind::Single;
 }
 
+fn::GField SocketValueVariant::extract_list_field()
+{
+  const CPPType *cpp_type = socket_type_to_geo_nodes_base_cpp_type(this->socket_type());
+  BLI_assert(cpp_type);
+  switch (this->kind()) {
+    case Kind::Field: {
+      fn::GField field = std::move(value_.get<fn::GField>());
+      if (field.data_type().is_list()) {
+        return field;
+      }
+      return nodes::single_field_to_list_field(std::move(field));
+    }
+    case Kind::List: {
+      if (std::optional<fn::GField> field = nodes::list_to_constant_field(
+              std::move(value_.get<nodes::GListPtr>())))
+      {
+        return std::move(*field);
+      }
+      break;
+    }
+    case Kind::Single: {
+      return nodes::single_field_to_list_field(this->extract<fn::GField>());
+    }
+    case Kind::Grid:
+    case Kind::None: {
+      break;
+    }
+  }
+  /* Fall back to a list with a single default value. */
+  return nodes::single_field_to_list_field(
+      fn::GField::from_constant(*cpp_type, cpp_type->default_value()));
+}
+
+bool SocketValueVariant::is_list_field() const
+{
+  return this->is_field() && value_.get<fn::GField>().data_type().is_list();
+}
+
 bool SocketValueVariant::is_list() const
 {
   return this->kind() == Kind::List;
@@ -474,6 +532,12 @@ void SocketValueVariant::convert_to_single()
       break;
     }
     case Kind::Field: {
+      if (this->is_list_field()) {
+        /* Can't convert a list of values to a single value. */
+        const CPPType &cpp_type = *socket_type_to_geo_nodes_base_cpp_type(this->socket_type());
+        this->store_single(this->socket_type(), cpp_type.default_value());
+        break;
+      }
       /* Evaluates the field without inputs to try to get a single value. If the field depends on
        * context, the default value is used instead. */
       fn::GField field = std::move(value_.get<fn::GField>());
