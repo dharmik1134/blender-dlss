@@ -6,16 +6,340 @@
  * \ingroup shdnodes
  */
 
+#include <string>
+#include <vector>
+
+#include "DNA_node_types.h"
+#include "RNA_types.hh"
 #include "node_shader_util.hh"
 
 #include "RNA_access.hh"
 
+#include "MEM_guardedalloc.h"
+
+#include "NOD_script_node.hh"
+
+#include "BKE_main_invariants.hh"
+#include "BKE_node.hh"
+#include "BKE_node_tree_update.hh"
+
+#include "BKE_main.hh"
+#include "BLI_string.hh"
+
+#include "CLG_log.h"
+
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender {
+#ifdef WITH_OSL
+#  include <OSL/oslquery.h>
+#endif
 
+namespace blender {
 namespace nodes::node_shader_script_cc {
+
+static CLG_LogRef LOG = {"node.shader.script"};
+
+namespace {
+
+struct OSLParamMeta {
+  std::string identifier;
+  std::string label;
+  bool is_output = false;
+  bool hide_value = false;
+  int socket_type = SOCK_CUSTOM;
+
+  bool has_default = false;
+  float default_float4[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+  int default_int = 0;
+  bool default_bool = false;
+  std::string default_string;
+};
+
+}  // namespace
+
+#ifdef WITH_OSL
+
+namespace {
+
+int socket_type_from_osl(const OSL::TypeDesc &type, bool is_bool_widget)
+{
+  if (type.vecsemantics == OSL::TypeDesc::COLOR) {
+    return SOCK_RGBA;
+  }
+  if (type.vecsemantics == OSL::TypeDesc::POINT || type.vecsemantics == OSL::TypeDesc::VECTOR ||
+      type.vecsemantics == OSL::TypeDesc::NORMAL)
+  {
+    return SOCK_VECTOR;
+  }
+  if (type.aggregate == OSL::TypeDesc::SCALAR) {
+    if (type.basetype == OSL::TypeDesc::INT) {
+      return is_bool_widget ? SOCK_BOOLEAN : SOCK_INT;
+    }
+    if (type.basetype == OSL::TypeDesc::FLOAT) {
+      return SOCK_FLOAT;
+    }
+    if (type.basetype == OSL::TypeDesc::STRING) {
+      return SOCK_STRING;
+    }
+  }
+  if (type.aggregate == OSL::TypeDesc::MATRIX44) {
+     return SOCK_MATRIX;
+  }
+  return SOCK_CUSTOM;
+}
+
+bool get_osl_metadata(const OSL::OSLQuery::Parameter &param,
+                      const char *name,
+                      std::string &r_value)
+{
+  for (const OSL::OSLQuery::Parameter &meta : param.metadata) {
+    if (meta.name == name && !meta.sdefault.empty()) {
+      r_value = meta.sdefault[0].string();
+      return true;
+    }
+  }
+  return false;
+}
+
+OSLParamMeta osl_param_meta_from_param(const OSL::OSLQuery::Parameter &param)
+{
+  OSLParamMeta pm;
+  pm.identifier = param.name.string();
+  pm.is_output = param.isoutput;
+
+  std::string widget;
+  get_osl_metadata(param, "widget", widget);
+  const bool is_bool = (widget == "boolean" || widget == "checkBox");
+
+  std::string label;
+  get_osl_metadata(param, "label", label);
+  pm.label = label.empty() ? pm.identifier : label;
+
+  pm.hide_value = (widget == "null") || !param.validdefault;
+
+  if (param.isclosure) {
+    pm.socket_type = SOCK_SHADER;
+  }
+  else {
+    pm.socket_type = socket_type_from_osl(param.type, is_bool);
+  }
+
+  switch (pm.socket_type) {
+    case SOCK_FLOAT:
+      if (!param.fdefault.empty()) {
+        pm.has_default = true;
+        pm.default_float4[0] = param.fdefault[0];
+      }
+      break;
+    case SOCK_INT:
+    case SOCK_BOOLEAN:
+      if (!param.idefault.empty()) {
+        pm.has_default = true;
+        pm.default_int = param.idefault[0];
+        pm.default_bool = param.idefault[0] != 0;
+      }
+      break;
+    case SOCK_VECTOR:
+      if (param.fdefault.size() >= 3) {
+        pm.has_default = true;
+        pm.default_float4[0] = param.fdefault[0];
+        pm.default_float4[1] = param.fdefault[1];
+        pm.default_float4[2] = param.fdefault[2];
+      }
+      break;
+    case SOCK_RGBA:
+      if (param.fdefault.size() >= 3) {
+        pm.has_default = true;
+        pm.default_float4[0] = param.fdefault[0];
+        pm.default_float4[1] = param.fdefault[1];
+        pm.default_float4[2] = param.fdefault[2];
+        pm.default_float4[3] = 1.0f;
+      }
+      break;
+    case SOCK_STRING:
+      if (!param.sdefault.empty()) {
+        pm.has_default = true;
+        pm.default_string = param.sdefault[0].string();
+      }
+      break;
+    default:
+      break;
+  }
+
+  return pm;
+}
+
+/* Shared by all query entry points below: pull params out of an
+ * already-opened OSLQuery. */
+void extract_params_from_query(OSL::OSLQuery &query, std::vector<OSLParamMeta> &r_params)
+{
+  r_params.clear();
+  r_params.reserve(query.nparams());
+  for (size_t i = 0; i < query.nparams(); i++) {
+    const OSL::OSLQuery::Parameter *param = query.getparam(i);
+    /* For now, skip params we can't represent as a single typed socket. */
+    if (!param || param->varlenarray || param->type.arraylen > 1 || param->isstruct) {
+      continue;
+    }
+    OSLParamMeta pm = osl_param_meta_from_param(*param);
+    /* Skip types without a matching socket type. */
+    if (pm.socket_type == SOCK_CUSTOM) {
+      continue;
+    }
+    r_params.push_back(std::move(pm));
+  }
+}
+
+bool read_text_file(const std::string &path, std::string &r_content)
+{
+  std::ifstream file(path, std::ios::binary);
+  if (!file.is_open()) {
+    return false;
+  }
+  std::ostringstream buffer_stream;
+  buffer_stream << file.rdbuf();
+  r_content = buffer_stream.str();
+  return !r_content.empty();
+}
+
+bool query_osl_params_from_bytecode(const std::string &bytecode,
+                                    std::vector<OSLParamMeta> &r_params)
+{
+  OSL::OSLQuery query;
+  if (!query.open_bytecode(bytecode)) {
+    return false;
+  }
+  extract_params_from_query(query, r_params);
+  return true;
+}
+
+}  // namespace
+
+#endif /* WITH_OSL */
+
+static void node_shader_script_declare(NodeDeclarationBuilder &b)
+{
+  const bNode *node = b.node_or_null();
+
+  if (!node) {
+    b.add_default_layout();
+    return;
+  }
+
+  /* Declare the sockets from the node's oso bytecode. If there is no bytecode
+   * yet, it fails parsed, or the application was built without OSL, no sockets 
+   * are declared. */
+  std::vector<OSLParamMeta> params;
+#ifdef WITH_OSL
+  const NodeShaderScript *nss = static_cast<const NodeShaderScript *>(node->storage);
+  if (!nss || !nss->bytecode || nss->bytecode[0] == '\0' ||
+      !query_osl_params_from_bytecode(nss->bytecode, params))
+  {
+    b.add_default_layout();
+    return;
+  }
+#else
+  b.add_default_layout();
+  return;
+#endif
+
+  b.use_custom_socket_order();
+
+  auto add_input_for_param = [&](const OSLParamMeta &p) {
+    switch (p.socket_type) {
+      case SOCK_FLOAT: {
+        auto &builder = b.add_input<decl::Float>(UString(p.label), UString(p.identifier));
+        if (p.has_default) {
+          builder.default_value(p.default_float4[0]);
+        }
+        if (p.hide_value) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_INT: {
+        auto &builder = b.add_input<decl::Int>(UString(p.label), UString(p.identifier));
+        if (p.has_default) {
+          builder.default_value(p.default_int);
+        }
+        if (p.hide_value) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_BOOLEAN: {
+        auto &builder = b.add_input<decl::Bool>(UString(p.label), UString(p.identifier));
+        if (p.has_default) {
+          builder.default_value(p.default_bool);
+        }
+        if (p.hide_value) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_VECTOR: {
+        auto &builder = b.add_input<decl::Vector>(UString(p.label), UString(p.identifier));
+        if (p.has_default) {
+          builder.default_value({p.default_float4[0], p.default_float4[1], p.default_float4[2]});
+        }
+        if (p.hide_value) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_RGBA: {
+        auto &builder = b.add_input<decl::Color>(UString(p.label), UString(p.identifier));
+        if (p.has_default) {
+          builder.default_value({p.default_float4[0],
+                                 p.default_float4[1],
+                                 p.default_float4[2],
+                                 p.default_float4[3]});
+        }
+        if (p.hide_value) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_STRING: {
+        auto &builder = b.add_input<decl::String>(UString(p.label), UString(p.identifier));
+        if (p.has_default) {
+          builder.default_value(p.default_string);
+        }
+        if (p.hide_value) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_MATRIX: {
+        b.add_input<decl::Matrix>(UString(p.label), UString(p.identifier));
+        break;
+      }
+      case SOCK_SHADER: {
+        b.add_input<decl::Shader>(UString(p.label), UString(p.identifier));
+        break;
+      }
+      default:
+        break;
+    }
+  };
+
+  /* Outputs */
+  for (const OSLParamMeta &p : params) {
+    if (p.is_output) {
+      b.add_output(eNodeSocketDatatype(p.socket_type), UString(p.label), UString(p.identifier));
+    }
+  }
+
+  b.add_default_layout();
+
+  /* Inputs */
+  for (const OSLParamMeta &p : params) {
+    if (!p.is_output) {
+      add_input_for_param(p);
+    }
+  }
+}
 
 static void node_shader_buts_script(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
@@ -42,12 +366,6 @@ static void node_shader_buts_script_ex(ui::Layout &layout, bContext *C, PointerR
   layout.separator();
 
   node_shader_buts_script(layout, C, ptr);
-
-#if 0 /* not implemented yet */
-  if (RNA_enum_get(ptr, "mode") == NODE_SCRIPT_EXTERNAL) {
-    layout.prop(ptr, "use_auto_update", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
-  }
-#endif
 }
 
 static void init(bNodeTree * /*ntree*/, bNode *node)
@@ -83,6 +401,72 @@ static void node_copy_script(bNodeTree * /*dst_ntree*/, bNode *dest_node, const 
 
 }  // namespace nodes::node_shader_script_cc
 
+namespace nodes {
+
+bool node_shader_script_rebuild_sockets(Main &bmain,
+                                        bNodeTree &ntree,
+                                        bNode &node,
+                                        const char *external_oso_path,
+                                        std::string &r_error)
+{
+#ifndef WITH_OSL
+  UNUSED_VARS(bmain, ntree, node, external_oso_path);
+  r_error = "Blender was compiled without OSL support";
+  return false;
+#else
+  NodeShaderScript *nss = static_cast<NodeShaderScript *>(node.storage);
+
+  if (!nss) {
+    r_error = "Node has no script data";
+    return false;
+  }
+
+  auto update_node = [&]() {
+    BKE_ntree_update_tag_node_property(&ntree, &node);
+    BKE_main_ensure_invariants(bmain, ntree.id);
+  };
+
+  if (nss->mode == NODE_SCRIPT_EXTERNAL) {
+    if (!external_oso_path || external_oso_path[0] == '\0') {
+      r_error = "No OSL shader file available";
+      return false;
+    }
+    std::string bytecode;
+    if (!node_shader_script_cc::read_text_file(external_oso_path, bytecode)) {
+      r_error = "Could not read OSL shader file";
+      return false;
+    }
+    OSL::OSLQuery query;
+    if (!query.open_bytecode(bytecode)) {
+      r_error = std::string("OSL query failed to open ") + external_oso_path;
+      return false;
+    }
+    /* Only replace the stored bytecode once the new file is known to be good. */
+    MEM_delete(nss->bytecode);
+    nss->bytecode = BLI_strdupn(bytecode.c_str(), bytecode.size());
+  }
+  else {
+    if (!nss->bytecode || nss->bytecode[0] == '\0') {
+      r_error = "No OSL bytecode available";
+      return false;
+    }
+    OSL::OSLQuery query;
+    if (!query.open_bytecode(nss->bytecode)) {
+      /* Update anyway so the node falls back to the default layout. */
+      update_node();
+      r_error = "OSL query failed to open the script bytecode";
+      return false;
+    }
+  }
+
+  /* The declaration re-queries the bytecode, which rebuilds the sockets. */
+  update_node();
+  return true;
+#endif
+}
+
+}  // namespace nodes
+
 void register_node_type_sh_script()
 {
   namespace file_ns = nodes::node_shader_script_cc;
@@ -99,6 +483,7 @@ void register_node_type_sh_script()
   ntype.draw_buttons = file_ns::node_shader_buts_script;
   ntype.draw_buttons_ex = file_ns::node_shader_buts_script_ex;
   ntype.initfunc = file_ns::init;
+  ntype.declare = file_ns::node_shader_script_declare;
   bke::node_type_storage(
       ntype, "NodeShaderScript", file_ns::node_free_script, file_ns::node_copy_script);
 

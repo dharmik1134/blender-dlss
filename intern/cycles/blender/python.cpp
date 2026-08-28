@@ -30,6 +30,8 @@
 
 #include "DNA_screen_types.h"
 
+#include "NOD_script_node.hh"
+
 #include "scene/osl.h"
 
 #ifdef WITH_METAL
@@ -506,6 +508,35 @@ static PyObject *available_devices_func(PyObject * /*self*/, PyObject *args)
 
 #ifdef WITH_OSL
 
+/* Returns None on success, or an error message for the caller to report. */
+static PyObject *osl_rebuild_node_sockets_func(PyObject * /*self*/, PyObject *args)
+{
+  PyObject *pyntree, *pynode;
+  const char *oso_path;
+  if (!PyArg_ParseTuple(args, "OOs", &pyntree, &pynode, &oso_path)) {
+    return nullptr;
+  }
+
+  /* The pointers come from `as_pointer()` and are only used within this call. */
+  blender::bNodeTree *ntree = static_cast<blender::bNodeTree *>(PyLong_AsVoidPtr(pyntree));
+  blender::bNode *node = static_cast<blender::bNode *>(PyLong_AsVoidPtr(pynode));
+  if (PyErr_Occurred()) {
+    return nullptr;
+  }
+  if (!ntree || !node) {
+    PyErr_SetString(PyExc_ValueError, "invalid node tree or node pointer");
+    return nullptr;
+  }
+
+  std::string error;
+  if (!blender::nodes::node_shader_script_rebuild_sockets(
+          *blender::G.main, *ntree, *node, oso_path, error))
+  {
+    return PyUnicode_FromString(error.c_str());
+  }
+  Py_RETURN_NONE;
+}
+
 static PyObject *osl_compile_func(PyObject * /*self*/, PyObject *args)
 {
   const char *inputfile = nullptr;
@@ -908,6 +939,7 @@ static PyMethodDef methods[] = {
     {"reset", reset_func, METH_VARARGS, ""},
 #ifdef WITH_OSL
     {"osl_compile", osl_compile_func, METH_VARARGS, ""},
+    {"osl_rebuild_node_sockets", osl_rebuild_node_sockets_func, METH_VARARGS, ""},
 #endif
     {"available_devices", available_devices_func, METH_VARARGS, ""},
     {"system_info", system_info_func, METH_NOARGS, ""},
