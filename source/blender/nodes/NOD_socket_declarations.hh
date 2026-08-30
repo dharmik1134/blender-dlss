@@ -125,6 +125,99 @@ class VectorBuilder : public SocketDeclarationBuilder<Vector> {
   VectorBuilder &try_copy_ui_data(const SocketDeclaration &other_decl) override;
 };
 
+class Vector2Builder;
+
+class Vector2 : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_VECTOR2;
+
+  float2 default_value = {0.0f, 0.0f};
+  float soft_min_value = -FLT_MAX;
+  float soft_max_value = FLT_MAX;
+  PropertySubType subtype = PROP_NONE;
+
+  friend Vector2Builder;
+
+  using Builder = Vector2Builder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bNodeSocket &update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class Vector2Builder : public SocketDeclarationBuilder<Vector2> {
+ public:
+  Vector2Builder &default_value(const float2 value);
+  Vector2Builder &subtype(PropertySubType subtype);
+  Vector2Builder &min(float min);
+  Vector2Builder &max(float max);
+  Vector2Builder &compact();
+  Vector2Builder &try_copy_ui_data(const SocketDeclaration &other_decl) override;
+};
+
+class Vector3Builder;
+
+class Vector3 : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_VECTOR3;
+
+  float3 default_value = {0.0f, 0.0f, 0.0f};
+  float soft_min_value = -FLT_MAX;
+  float soft_max_value = FLT_MAX;
+  PropertySubType subtype = PROP_NONE;
+
+  friend Vector3Builder;
+
+  using Builder = Vector3Builder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bNodeSocket &update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class Vector3Builder : public SocketDeclarationBuilder<Vector3> {
+ public:
+  Vector3Builder &default_value(const float3 value);
+  Vector3Builder &subtype(PropertySubType subtype);
+  Vector3Builder &min(float min);
+  Vector3Builder &max(float max);
+  Vector3Builder &compact();
+  Vector3Builder &try_copy_ui_data(const SocketDeclaration &other_decl) override;
+};
+
+class Vector4Builder;
+
+class Vector4 : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_VECTOR4;
+
+  float4 default_value = {0.0f, 0.0f, 0.0f, 0.0f};
+  float soft_min_value = -FLT_MAX;
+  float soft_max_value = FLT_MAX;
+  PropertySubType subtype = PROP_NONE;
+
+  friend Vector4Builder;
+
+  using Builder = Vector4Builder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bNodeSocket &update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class Vector4Builder : public SocketDeclarationBuilder<Vector4> {
+ public:
+  Vector4Builder &default_value(const float4 value);
+  Vector4Builder &subtype(PropertySubType subtype);
+  Vector4Builder &min(float min);
+  Vector4Builder &max(float max);
+  Vector4Builder &compact();
+  Vector4Builder &try_copy_ui_data(const SocketDeclaration &other_decl) override;
+};
+
 class IntVectorBuilder;
 
 class IntVector : public SocketDeclaration {
@@ -715,6 +808,114 @@ inline VectorBuilder &VectorBuilder::max(const float max)
 }
 
 inline VectorBuilder &VectorBuilder::compact()
+{
+  decl_->compact = true;
+  return *this;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #Vector2Builder Inline Methods
+ * \{ */
+
+inline Vector2Builder &Vector2Builder::default_value(const float2 value)
+{
+  decl_->default_value = value;
+  return *this;
+}
+
+inline Vector2Builder &Vector2Builder::subtype(PropertySubType subtype)
+{
+  decl_->subtype = subtype;
+  return *this;
+}
+
+inline Vector2Builder &Vector2Builder::min(const float min)
+{
+  decl_->soft_min_value = min;
+  return *this;
+}
+
+inline Vector2Builder &Vector2Builder::max(const float max)
+{
+  decl_->soft_max_value = max;
+  return *this;
+}
+
+inline Vector2Builder &Vector2Builder::compact()
+{
+  decl_->compact = true;
+  return *this;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #Vector3Builder Inline Methods
+ * \{ */
+
+inline Vector3Builder &Vector3Builder::default_value(const float3 value)
+{
+  decl_->default_value = value;
+  return *this;
+}
+
+inline Vector3Builder &Vector3Builder::subtype(PropertySubType subtype)
+{
+  decl_->subtype = subtype;
+  return *this;
+}
+
+inline Vector3Builder &Vector3Builder::min(const float min)
+{
+  decl_->soft_min_value = min;
+  return *this;
+}
+
+inline Vector3Builder &Vector3Builder::max(const float max)
+{
+  decl_->soft_max_value = max;
+  return *this;
+}
+
+inline Vector3Builder &Vector3Builder::compact()
+{
+  decl_->compact = true;
+  return *this;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #Vector4Builder Inline Methods
+ * \{ */
+
+inline Vector4Builder &Vector4Builder::default_value(const float4 value)
+{
+  decl_->default_value = value;
+  return *this;
+}
+
+inline Vector4Builder &Vector4Builder::subtype(PropertySubType subtype)
+{
+  decl_->subtype = subtype;
+  return *this;
+}
+
+inline Vector4Builder &Vector4Builder::min(const float min)
+{
+  decl_->soft_min_value = min;
+  return *this;
+}
+
+inline Vector4Builder &Vector4Builder::max(const float max)
+{
+  decl_->soft_max_value = max;
+  return *this;
+}
+
+inline Vector4Builder &Vector4Builder::compact()
 {
   decl_->compact = true;
   return *this;

@@ -1067,6 +1067,9 @@ inline bool socket_data_to_static_type(const eNodeSocketDatatype type, Fn &&fn)
     case SOCK_ROTATION:
       fn.template operator()<bNodeSocketValueRotation>();
       return true;
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_VECTOR:
       fn.template operator()<bNodeSocketValueVector>();
       return true;

@@ -299,6 +299,34 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
                     .max(value.max);
         break;
       }
+      case SOCK_VECTOR2: {
+        const auto &value = node_interface::get_socket_data_as<bNodeSocketValueVector>(io_socket);
+        decl = &b.add_socket<decl::Vector2>(name, identifier, in_out)
+                    .subtype(PropertySubType(value.subtype))
+                    .default_value(float2(value.value[0], value.value[1]))
+                    .min(value.min)
+                    .max(value.max);
+        break;
+      }
+      case SOCK_VECTOR3: {
+        const auto &value = node_interface::get_socket_data_as<bNodeSocketValueVector>(io_socket);
+        decl = &b.add_socket<decl::Vector3>(name, identifier, in_out)
+                    .subtype(PropertySubType(value.subtype))
+                    .default_value(float3(value.value[0], value.value[1], value.value[2]))
+                    .min(value.min)
+                    .max(value.max);
+        break;
+      }
+      case SOCK_VECTOR4: {
+        const auto &value = node_interface::get_socket_data_as<bNodeSocketValueVector>(io_socket);
+        decl = &b.add_socket<decl::Vector4>(name, identifier, in_out)
+                    .subtype(PropertySubType(value.subtype))
+                    .default_value(
+                        float4(value.value[0], value.value[1], value.value[2], value.value[3]))
+                    .min(value.min)
+                    .max(value.max);
+        break;
+      }
       case SOCK_INT_VECTOR: {
         const auto &value = node_interface::get_socket_data_as<bNodeSocketValueIntVector>(
             io_socket);

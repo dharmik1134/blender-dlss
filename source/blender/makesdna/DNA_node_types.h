@@ -115,6 +115,9 @@ enum eNodeSocketDatatype : short {
   SOCK_DYNAMIC = 25,
   /* MaterialX Specific Types */
   SOCK_FILENAME = 26,
+  SOCK_VECTOR2 = 27,
+  SOCK_VECTOR3 = 28,
+  SOCK_VECTOR4 = 29,
 };
 
 /** Socket shape. */

@@ -54,6 +54,9 @@ static Result *get_effect_input(Context &context,
       result->set_single_value(value);
       break;
     }
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_VECTOR: {
       switch (static_cast<bNodeSocketValueVector *>(input_socket.socket_data)->dimensions) {
         case 2: {

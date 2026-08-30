@@ -1053,6 +1053,9 @@ static const float std_node_socket_colors[][4] = {
     {0.36, 0.47, 0.61, 1.0}, /* SOCK_INT_VECTOR */
     {0.2, 0.2, 0.2, 1.0},    /* SOCK_DYNAMIC */
     {0.36, 0.47, 0.61, 1.0}, /* SOCK_FILENAME */
+    {0.52, 0.56, 0.84, 1.0}, /* SOCK_VECTOR2 */
+    {0.46, 0.46, 0.6, 1.0},  /* SOCK_VECTOR3 */
+    {0.3, 0.32, 0.5, 1.0},   /* SOCK_VECTOR4 */
 };
 
 void std_node_socket_colors_get(int socket_type, float *r_color)
@@ -1093,7 +1096,8 @@ static const SocketColorFn std_node_socket_color_funcs[] = {
     std_node_socket_color_fn<SOCK_SCENE>,      std_node_socket_color_fn<SOCK_TEXT_ID>,
     std_node_socket_color_fn<SOCK_MASK>,       std_node_socket_color_fn<SOCK_SOUND>,
     std_node_socket_color_fn<SOCK_INT_VECTOR>, std_node_socket_color_fn<SOCK_DYNAMIC>,
-    std_node_socket_color_fn<SOCK_FILENAME>,
+    std_node_socket_color_fn<SOCK_FILENAME>,   std_node_socket_color_fn<SOCK_VECTOR2>,
+    std_node_socket_color_fn<SOCK_VECTOR3>,    std_node_socket_color_fn<SOCK_VECTOR4>,
 };
 
 /** \} */
@@ -1254,6 +1258,9 @@ static void std_node_socket_draw(
       layout->prop(ptr, "default_value", DEFAULT_FLAGS, label_or_empty, ICON_NONE);
       break;
     case SOCK_VECTOR:
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
       if (socket_decl && socket_decl->compact) {
         template_component_menu(layout, ptr, "default_value", label_or_empty);
       }
@@ -1590,6 +1597,16 @@ static void std_node_socket_interface_draw(ID *id,
       sub->prop(&ptr, "max_value", DEFAULT_FLAGS, IFACE_("Max"), ICON_NONE);
       break;
     }
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4: {
+      col->prop(&ptr, "subtype", DEFAULT_FLAGS, IFACE_("Subtype"), ICON_NONE);
+      col->prop(&ptr, "default_value", ui::ITEM_R_EXPAND, IFACE_("Default"), ICON_NONE);
+      ui::Layout *sub = &col->column(true);
+      sub->prop(&ptr, "min_value", DEFAULT_FLAGS, IFACE_("Min"), ICON_NONE);
+      sub->prop(&ptr, "max_value", DEFAULT_FLAGS, IFACE_("Max"), ICON_NONE);
+      break;
+    }
     case SOCK_INT_VECTOR: {
       col->prop(&ptr, "subtype", DEFAULT_FLAGS, IFACE_("Subtype"), ICON_NONE);
       col->prop(&ptr,
@@ -1652,7 +1669,14 @@ static void std_node_socket_interface_draw(ID *id,
   if (interface_socket->flag & NODE_INTERFACE_SOCKET_INPUT &&
       ELEM(node_tree->type, NTREE_GEOMETRY, NTREE_COMPOSIT))
   {
-    if (ELEM(type, SOCK_INT, SOCK_FLOAT, SOCK_VECTOR, SOCK_MATRIX) ||
+    if (ELEM(type,
+             SOCK_INT,
+             SOCK_FLOAT,
+             SOCK_VECTOR,
+             SOCK_VECTOR2,
+             SOCK_VECTOR3,
+             SOCK_VECTOR4,
+             SOCK_MATRIX) ||
         (node_tree->type == NTREE_GEOMETRY && type == SOCK_OBJECT))
     {
       col->prop(&ptr, "default_input", DEFAULT_FLAGS, std::nullopt, ICON_NONE);

@@ -110,12 +110,35 @@ bNodeSocket *node_add_socket_from_template(bNodeTree *ntree,
       dval->value = int(stemp->val1);
       break;
     }
+    case SOCK_VECTOR2: {
+      bNodeSocketValueVector *dval = static_cast<bNodeSocketValueVector *>(sock->default_value);
+      dval->value[0] = stemp->val1;
+      dval->value[1] = stemp->val2;
+
+      dval->dimensions = 2;
+      dval->min = stemp->min;
+      dval->max = stemp->max;
+      break;
+    }
+    case SOCK_VECTOR3:
     case SOCK_VECTOR: {
       bNodeSocketValueVector *dval = static_cast<bNodeSocketValueVector *>(sock->default_value);
       dval->value[0] = stemp->val1;
       dval->value[1] = stemp->val2;
       dval->value[2] = stemp->val3;
       dval->dimensions = 3;
+      dval->min = stemp->min;
+      dval->max = stemp->max;
+      break;
+    }
+    case SOCK_VECTOR4: {
+      bNodeSocketValueVector *dval = static_cast<bNodeSocketValueVector *>(sock->default_value);
+      dval->value[0] = stemp->val1;
+      dval->value[1] = stemp->val2;
+      dval->value[2] = stemp->val3;
+      dval->value[3] = stemp->val4;
+
+      dval->dimensions = 4;
       dval->min = stemp->min;
       dval->max = stemp->max;
       break;
@@ -665,6 +688,9 @@ bool socket_type_supports_fields(const eNodeSocketDatatype socket_type)
   return ELEM(socket_type,
               SOCK_FLOAT,
               SOCK_VECTOR,
+              SOCK_VECTOR2,
+              SOCK_VECTOR3,
+              SOCK_VECTOR4,
               SOCK_RGBA,
               SOCK_BOOLEAN,
               SOCK_INT,
@@ -679,6 +705,9 @@ bool socket_type_supports_attributes(const eNodeSocketDatatype socket_type)
   return ELEM(socket_type,
               SOCK_FLOAT,
               SOCK_VECTOR,
+              SOCK_VECTOR2,
+              SOCK_VECTOR3,
+              SOCK_VECTOR4,
               SOCK_RGBA,
               SOCK_BOOLEAN,
               SOCK_INT,
@@ -688,7 +717,14 @@ bool socket_type_supports_attributes(const eNodeSocketDatatype socket_type)
 
 bool socket_type_supports_grids(const eNodeSocketDatatype socket_type)
 {
-  return ELEM(socket_type, SOCK_FLOAT, SOCK_VECTOR, SOCK_INT, SOCK_BOOLEAN);
+  return ELEM(socket_type,
+              SOCK_FLOAT,
+              SOCK_VECTOR,
+              SOCK_VECTOR2,
+              SOCK_VECTOR3,
+              SOCK_VECTOR4,
+              SOCK_INT,
+              SOCK_BOOLEAN);
 }
 
 }  // namespace nodes
@@ -1479,6 +1515,142 @@ static bke::bNodeSocketType *make_socket_type_vector(PropertySubType subtype, co
         RNA_def_property_subtype(property, PropertySubType(data->subtype));
         set_scene_compositor_effect_property_common_properties(property);
       };
+  return socktype;
+}
+static bke::bNodeSocketType *make_socket_type_vector_fixed(const eNodeSocketDatatype socket_type,
+                                                           PropertySubType subtype)
+{
+  bke::bNodeSocketType *socktype = make_standard_socket_type(socket_type, subtype);
+
+  switch (socket_type) {
+    case SOCK_VECTOR2:
+      socktype->base_cpp_type = &CPPType::get<float2>();
+      socktype->get_base_cpp_value = [](const void *socket_value, void *r_value) {
+        const auto *vector_value = static_cast<const bNodeSocketValueVector *>(socket_value);
+        *static_cast<float2 *>(r_value) = float2(vector_value->value[0], vector_value->value[1]);
+      };
+      socktype->get_geometry_nodes_cpp_value = [](const void *socket_value) {
+        const auto *vector_value = static_cast<const bNodeSocketValueVector *>(socket_value);
+        return SocketValueVariant(float2(vector_value->value[0], vector_value->value[1]));
+      };
+      static SocketValueVariant default_value_vec2{float2(0.0f, 0.0f)};
+      socktype->geometry_nodes_default_value = &default_value_vec2;
+      break;
+    case SOCK_VECTOR3:
+      socktype->base_cpp_type = &CPPType::get<float3>();
+      socktype->get_base_cpp_value = [](const void *socket_value, void *r_value) {
+        const auto *vector_value = static_cast<const bNodeSocketValueVector *>(socket_value);
+        *static_cast<float3 *>(r_value) = float3(
+            vector_value->value[0], vector_value->value[1], vector_value->value[2]);
+      };
+      socktype->get_geometry_nodes_cpp_value = [](const void *socket_value) {
+        const auto *vector_value = static_cast<const bNodeSocketValueVector *>(socket_value);
+        return SocketValueVariant(
+            float3(vector_value->value[0], vector_value->value[1], vector_value->value[2]));
+      };
+      static SocketValueVariant default_value_vec3{float3(0.0f, 0.0f, 0.0f)};
+      socktype->geometry_nodes_default_value = &default_value_vec3;
+      break;
+    case SOCK_VECTOR4:
+      socktype->base_cpp_type = &CPPType::get<float4>();
+      socktype->get_base_cpp_value = [](const void *socket_value, void *r_value) {
+        const auto *vector_value = static_cast<const bNodeSocketValueVector *>(socket_value);
+        *static_cast<float4 *>(r_value) = float4(vector_value->value[0],
+                                                 vector_value->value[1],
+                                                 vector_value->value[2],
+                                                 vector_value->value[3]);
+      };
+      socktype->get_geometry_nodes_cpp_value = [](const void *socket_value) {
+        const auto *vector_value = static_cast<const bNodeSocketValueVector *>(socket_value);
+        SocketValueVariant value;
+        const float4 vector(vector_value->value[0],
+                            vector_value->value[1],
+                            vector_value->value[2],
+                            vector_value->value[3]);
+        return SocketValueVariant(
+            float4(vector_value->value[0], vector_value->value[1], vector_value->value[2], vector_value->value[3]));
+      };
+      static SocketValueVariant default_value_vec4{float4(0.0f, 0.0f, 0.0f, 0.0f)};
+      socktype->geometry_nodes_default_value = &default_value_vec4;
+      break;
+    default:
+      BLI_assert_unreachable();
+      break;
+  }
+
+  socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
+                                                StructRNA &srna,
+                                                const bNodeTreeInterfaceSocket &socket,
+                                                nodes::GeneratedTreeSrnaData &r_generated) {
+    const int dims = [&]() -> int {
+      if (STREQ(socket.socket_type, "VECTOR2")) {
+        return 2;
+      }
+      if (STREQ(socket.socket_type, "VECTOR3")) {
+        return 3;
+      }
+      if (STREQ(socket.socket_type, "VECTOR4")) {
+        return 4;
+      }
+      BLI_assert_unreachable();
+      return 3;
+    }();
+    PropertyRNA *prop;
+    const auto *data = static_cast<const bNodeSocketValueVector *>(socket.socket_data);
+    prop = RNA_def_float_vector(&srna,
+                                "value",
+                                dims,
+                                data->value,
+                                -FLT_MAX,
+                                FLT_MAX,
+                                socket.name().c_str(),
+                                socket.description().c_str(),
+                                data->min,
+                                data->max);
+    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    make_common_value_and_attribute_props(srna, socket, r_generated);
+  };
+
+  socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
+                                                  StructRNA &srna,
+                                                  const bNodeTreeInterfaceSocket &socket,
+                                                  nodes::GeneratedTreeSrnaData &r_generated) {
+    const int dims = [&]() -> int {
+      if (STREQ(socket.socket_type, "VECTOR2")) {
+        return 2;
+      }
+      if (STREQ(socket.socket_type, "VECTOR3")) {
+        return 3;
+      }
+      if (STREQ(socket.socket_type, "VECTOR4")) {
+        return 4;
+      }
+      BLI_assert_unreachable();
+      return 3;
+    }();
+    PropertyRNA *prop;
+    const auto *data = static_cast<const bNodeSocketValueVector *>(socket.socket_data);
+    prop = RNA_def_float_vector(&srna,
+                                "value",
+                                dims,
+                                data->value,
+                                -FLT_MAX,
+                                FLT_MAX,
+                                socket.name().c_str(),
+                                socket.description().c_str(),
+                                data->min,
+                                data->max);
+    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    set_common_sequencer_update_function(prop);
+    make_common_type_prop(srna,
+                          socket,
+                          nodes::compositor_nodes_input_type_items_value,
+                          nodes::CompositorNodesInputType::Value,
+                          r_generated);
+  };
+
   return socktype;
 }
 
@@ -2387,6 +2559,39 @@ void register_standard_node_socket_types()
   bke::node_register_socket_type(*make_socket_type_virtual());
 
   bke::node_register_socket_type(*make_socket_type_dynamic());
+
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_NONE));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_FACTOR));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_PERCENTAGE));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_TRANSLATION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_DIRECTION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_VELOCITY));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_ACCELERATION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_EULER));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_XYZ));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR2, PROP_PIXEL));
+
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_NONE));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_FACTOR));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_PERCENTAGE));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_TRANSLATION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_DIRECTION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_VELOCITY));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_ACCELERATION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_EULER));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_XYZ));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR3, PROP_PIXEL));
+
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_NONE));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_FACTOR));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_PERCENTAGE));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_TRANSLATION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_DIRECTION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_VELOCITY));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_ACCELERATION));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_EULER));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_XYZ));
+  bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_PIXEL));
 
   bke::node_register_socket_type(*make_socket_type_filename());
 }
