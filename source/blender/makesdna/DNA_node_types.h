@@ -113,6 +113,8 @@ enum eNodeSocketDatatype : short {
   SOCK_SOUND = 23,
   SOCK_INT_VECTOR = 24,
   SOCK_DYNAMIC = 25,
+  /* MaterialX Specific Types */
+  SOCK_FILENAME = 26,
 };
 
 /** Socket shape. */
@@ -2181,6 +2183,11 @@ struct bNodeSocketValueSound {
   struct bSound *value = nullptr;
 };
 
+struct bNodeSocketValueFilename {
+  int subtype = 0;
+  char _pad[4];
+  char value[/* FILE_MAX */ 1024] = "";
+};
 struct bNodeSocketValueMenu {
   /* Default input enum identifier. */
   int value = 0;

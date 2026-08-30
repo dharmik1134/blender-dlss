@@ -1052,6 +1052,7 @@ static const float std_node_socket_colors[][4] = {
     {0.39, 0.34, 0.26, 1},   /* SOCK_SOUND */
     {0.36, 0.47, 0.61, 1.0}, /* SOCK_INT_VECTOR */
     {0.2, 0.2, 0.2, 1.0},    /* SOCK_DYNAMIC */
+    {0.36, 0.47, 0.61, 1.0}, /* SOCK_FILENAME */
 };
 
 void std_node_socket_colors_get(int socket_type, float *r_color)
@@ -1092,6 +1093,7 @@ static const SocketColorFn std_node_socket_color_funcs[] = {
     std_node_socket_color_fn<SOCK_SCENE>,      std_node_socket_color_fn<SOCK_TEXT_ID>,
     std_node_socket_color_fn<SOCK_MASK>,       std_node_socket_color_fn<SOCK_SOUND>,
     std_node_socket_color_fn<SOCK_INT_VECTOR>, std_node_socket_color_fn<SOCK_DYNAMIC>,
+    std_node_socket_color_fn<SOCK_FILENAME>,
 };
 
 /** \} */
@@ -1516,6 +1518,25 @@ static void std_node_socket_draw(
 
       break;
     }
+    case SOCK_FILENAME: {
+      /* PROP_FILEPATH subtype makes this render as a text field + folder button automatically. */
+      if (optional_label) {
+        layout->prop(ptr,
+                     RNA_struct_find_property(ptr, "default_value"),
+                     -1,
+                     0,
+                     UI_ITEM_NONE,
+                     "",
+                     ICON_NONE,
+                     label);
+      }
+      else {
+        ui::Layout *row = &layout->split(0.4f, false);
+        row->label(label, ICON_NONE);
+        row->prop(ptr, "default_value", DEFAULT_FLAGS, "", ICON_NONE);
+      }
+      break;
+    }
     default:
       draw_node_socket_without_value(layout, sock, label_or_empty);
       break;
@@ -1600,6 +1621,10 @@ static void std_node_socket_interface_draw(ID *id,
     case SOCK_TEXT_ID:
     case SOCK_MASK:
     case SOCK_SOUND: {
+      col->prop(&ptr, "default_value", DEFAULT_FLAGS, IFACE_("Default"), ICON_NONE);
+      break;
+    }
+    case SOCK_FILENAME: {
       col->prop(&ptr, "default_value", DEFAULT_FLAGS, IFACE_("Default"), ICON_NONE);
       break;
     }

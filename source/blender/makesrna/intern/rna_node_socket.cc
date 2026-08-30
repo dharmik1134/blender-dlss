@@ -772,7 +772,7 @@ std::optional<std::string> rna_NodeSocketString_filepath_filter(const bContext *
                                                                 PropertyRNA * /*prop*/)
 {
   bNodeSocket *socket = static_cast<bNodeSocket *>(ptr->data);
-  BLI_assert(socket->type == SOCK_STRING);
+  BLI_assert(ELEM(socket->type, SOCK_STRING, SOCK_FILENAME));
   if (const auto *decl = dynamic_cast<const nodes::decl::String *>(socket->runtime->declaration)) {
     return decl->path_filter;
   }
@@ -2305,6 +2305,57 @@ static void rna_def_node_socket_interface_dynamic(BlenderRNA *brna, const char *
   RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
 }
 
+static void rna_def_node_socket_filename(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(
+      srna, "Filename Node Socket", "Asset and system file path container socket");
+  RNA_def_struct_ui_icon(srna, ICON_FILE_FOLDER);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+
+  RNA_def_struct_sdna_from(srna, "bNodeSocketValueFilename", "default_value");
+
+  prop = RNA_def_property(srna, "default_value", PROP_STRING, PROP_FILEPATH);
+  RNA_def_property_string_sdna(prop, nullptr, "value");
+
+  RNA_def_property_string_filepath_filter_func(prop, "rna_NodeSocketString_filepath_filter");
+
+  RNA_def_property_ui_name_func(prop, "rna_NodeSocketStandard_name_func");
+  RNA_def_property_ui_description_func(prop, "rna_NodeSocketStandard_description_func");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeSocketStandard_value_update");
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
+
+  RNA_def_struct_sdna_from(srna, "bNodeSocket", nullptr);
+}
+
+static void rna_def_node_socket_interface_filename(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  /* Register your interface panel logic for asset layouts inside node tree sidebars */
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(
+      srna, "Filename Node Socket Interface", "Asset and system file path template descriptor");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  RNA_def_struct_sdna_from(srna, "bNodeSocketValueFilename", "socket_data");
+
+  prop = RNA_def_property(srna, "default_value", PROP_STRING, PROP_FILEPATH);
+  RNA_def_property_string_sdna(prop, nullptr, "value");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_ui_text(
+      prop, "Default Value", "Fallback path token evaluated for unlinked sockets");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+
+  RNA_def_struct_sdna_from(srna, "bNodeTreeInterfaceSocket", nullptr);
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
 static void rna_def_node_socket_virtual(BlenderRNA *brna, const char *identifier)
 {
   StructRNA *srna;
@@ -2511,7 +2562,7 @@ static const bNodeSocketStaticTypeInfo node_socket_subtypes[] = {
     {"NodeSocketMask", "NodeTreeInterfaceSocketMask", SOCK_MASK, PROP_NONE},
     {"NodeSocketSound", "NodeTreeInterfaceSocketSound", SOCK_SOUND, PROP_NONE},
     {"NodeSocketDynamic", "NodeTreeInterfaceSocketDynamic", SOCK_DYNAMIC, PROP_NONE},
-};
+    {"NodeSocketFilename", "NodeTreeInterfaceSocketFilename", SOCK_FILENAME, PROP_FILEPATH}};
 
 static void rna_def_node_socket_subtypes(BlenderRNA *brna)
 {
@@ -2606,6 +2657,9 @@ static void rna_def_node_socket_subtypes(BlenderRNA *brna)
         break;
       case SOCK_DYNAMIC:
         rna_def_node_socket_dynamic(brna, identifier);
+        break;
+      case SOCK_FILENAME:
+        rna_def_node_socket_filename(brna, identifier);
         break;
 
       case SOCK_CUSTOM:
@@ -2713,6 +2767,9 @@ void rna_def_node_socket_interface_subtypes(BlenderRNA *brna)
         break;
       case SOCK_DYNAMIC:
         rna_def_node_socket_interface_dynamic(brna, identifier);
+        break;
+      case SOCK_FILENAME:
+        rna_def_node_socket_interface_filename(brna, identifier);
         break;
 
       case SOCK_CUSTOM:

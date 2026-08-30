@@ -112,6 +112,11 @@ static Result *get_effect_input(Context &context,
       result->set_single_value(value);
       break;
     }
+    case SOCK_FILENAME: {
+      const std::string value = RNA_string_get(&input_ptr, "value");
+      result->set_single_value(value);
+      break;
+    }
     case SOCK_INT_VECTOR: {
       switch (static_cast<bNodeSocketValueIntVector *>(input_socket.socket_data)->dimensions) {
         case 2: {

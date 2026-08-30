@@ -205,6 +205,12 @@ inline void socket_data_write_impl(BlendWriter *writer, bNodeSocketValueSound &d
 {
   writer->write_struct(&data);
 }
+
+inline void socket_data_write_impl(BlendWriter *writer, bNodeSocketValueFilename &data)
+{
+  writer->write_struct(&data);
+}
+
 inline void socket_data_write_impl(BlendWriter *writer, bNodeSocketValueMenu &data)
 {
   writer->write_struct(&data);
@@ -357,6 +363,11 @@ template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueMask &
 template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueSound & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_SOUND, PROP_NONE);
+}
+template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueFilename & /*value*/)
+{
+  return *bke::node_static_socket_type(SOCK_FILENAME, PROP_NONE);
+  ;
 }
 template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueMenu & /*data*/)
 {
@@ -1403,6 +1414,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_SHADER:
     case SOCK_GEOMETRY:
     case SOCK_TEXTURE:
+    case SOCK_FILENAME:
     case SOCK_MATRIX:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
@@ -1603,6 +1615,7 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_TEXT_ID:
     case SOCK_MASK:
     case SOCK_SOUND:
+    case SOCK_FILENAME:
     case SOCK_ROTATION:
     case SOCK_MENU:
     case SOCK_FONT:

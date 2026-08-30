@@ -351,6 +351,14 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
                     .default_value(value.value);
         break;
       }
+      case SOCK_FILENAME: {
+        const auto &value = node_interface::get_socket_data_as<bNodeSocketValueFilename>(
+            io_socket);
+        decl = &b.add_socket<decl::String>(name, identifier, in_out)
+                    .subtype(PropertySubType(PROP_FILEPATH))
+                    .default_value(value.value);
+        break;
+      }
       case SOCK_MENU: {
         const auto &value = node_interface::get_socket_data_as<bNodeSocketValueMenu>(io_socket);
         decl = &b.add_socket<decl::Menu>(name, identifier, in_out)

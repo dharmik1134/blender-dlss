@@ -537,6 +537,45 @@ class Dynamic : public SocketDeclaration {
 
 class DynamicBuilder : public SocketDeclarationBuilder<Dynamic> {};
 
+class FilenameBuilder;
+
+class Filename : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_FILENAME;
+
+  std::string default_value;
+  PropertySubType subtype = PROP_FILEPATH;  // Sets up fallback file handling
+  std::optional<std::string> path_filter;   // For extensions like .png, .abc
+
+  friend FilenameBuilder;
+  using Builder = FilenameBuilder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bNodeSocket &update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class FilenameBuilder : public SocketDeclarationBuilder<Filename> {
+ public:
+  FilenameBuilder &default_value(const std::string value)
+  {
+    decl_->default_value = std::move(value);
+    return *this;
+  }
+  FilenameBuilder &subtype(PropertySubType subtype)
+  {
+    decl_->subtype = subtype;
+    return *this;
+  }
+  FilenameBuilder &path_filter(std::string filter)
+  {
+    decl_->path_filter = std::move(filter);
+    return *this;
+  }
+  FilenameBuilder &try_copy_ui_data(const SocketDeclaration &other_decl) override;
+};
+
 class CustomTypeBuilder;
 
 class Custom : public SocketDeclaration {

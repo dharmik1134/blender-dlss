@@ -2221,6 +2221,71 @@ static bke::bNodeSocketType *make_socket_type_sound()
   return socktype;
 }
 
+static bke::bNodeSocketType *make_socket_type_filename(/*PropertySubType subtype*/)
+{
+  bke::bNodeSocketType *socktype = make_standard_socket_type(SOCK_FILENAME, PROP_NONE);
+
+  socktype->base_cpp_type = &CPPType::get<std::string>();
+
+  socktype->get_base_cpp_value = [](const void *socket_value, void *r_value) {
+    new (r_value) std::string(
+        (static_cast<bNodeSocketValueFilename *>(const_cast<void *>(socket_value)))->value);
+  };
+
+  socktype->get_geometry_nodes_cpp_value = [](const void *socket_value) {
+    std::string value =
+        (static_cast<bNodeSocketValueFilename *>(const_cast<void *>(socket_value)))->value;
+    return SocketValueVariant(value);
+  };
+
+  static SocketValueVariant default_value{std::string()};
+  socktype->geometry_nodes_default_value = &default_value;
+
+  socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
+                                                StructRNA &srna,
+                                                const bNodeTreeInterfaceSocket &socket,
+                                                nodes::GeneratedTreeSrnaData &r_generated) {
+    PropertyRNA *prop;
+    const auto *data = static_cast<const bNodeSocketValueFilename *>(socket.socket_data);
+    prop = RNA_def_string(&srna,
+                          "value",
+                          data->value[0] ? data->value : nullptr,
+                          0,
+                          socket.name().c_str(),
+                          socket.description().c_str());
+    RNA_def_property_flag(prop, PROP_FORCE_GEOMETRY_EVAL);
+    RNA_def_property_override_flag(prop, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
+
+    /* Enforce the subtype. Even though it's a unique socket, the RNA property
+     * engine needs PROP_FILEPATH to activate the folder-picker widget in the modifier panel! */
+    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    make_common_value_props(srna, socket, r_generated);
+  };
+
+  socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
+                                                  StructRNA &srna,
+                                                  const bNodeTreeInterfaceSocket &socket,
+                                                  nodes::GeneratedTreeSrnaData &r_generated) {
+    PropertyRNA *prop;
+    const auto *data = static_cast<const bNodeSocketValueFilename *>(socket.socket_data);
+    prop = RNA_def_string(&srna,
+                          "value",
+                          data->value[0] ? data->value : nullptr,
+                          0,
+                          socket.name().c_str(),
+                          socket.description().c_str());
+    RNA_def_property_subtype(prop, PropertySubType(data->subtype));
+    set_common_sequencer_update_function(prop);
+    make_common_type_prop(srna,
+                          socket,
+                          nodes::compositor_nodes_input_type_items_value,
+                          nodes::CompositorNodesInputType::Value,
+                          r_generated);
+  };
+
+  return socktype;
+}
+
 void register_standard_node_socket_types()
 {
   /* Draw callbacks are set in `drawnode.cc` to avoid bad-level calls. */
@@ -2322,6 +2387,8 @@ void register_standard_node_socket_types()
   bke::node_register_socket_type(*make_socket_type_virtual());
 
   bke::node_register_socket_type(*make_socket_type_dynamic());
+
+  bke::node_register_socket_type(*make_socket_type_filename());
 }
 
 }  // namespace blender
