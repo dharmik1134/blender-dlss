@@ -346,6 +346,24 @@ class RotationBuilder : public SocketDeclarationBuilder<Rotation> {
   RotationBuilder &try_copy_ui_data(const SocketDeclaration &other_decl) override;
 };
 
+class Matrix3x3Builder;
+
+class Matrix3x3 : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_MATRIX3X3;
+
+  friend Matrix3x3Builder;
+
+  using Builder = Matrix3x3Builder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bNodeSocket &update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class Matrix3x3Builder : public SocketDeclarationBuilder<Matrix3x3> {};
+
 class MatrixBuilder;
 
 class Matrix : public SocketDeclaration {

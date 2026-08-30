@@ -34,6 +34,7 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
     {SOCK_VECTOR3, "VECTOR3", ICON_NODE_SOCKET_VECTOR, "Vector 3D", ""},
     {SOCK_VECTOR4, "VECTOR4", ICON_NODE_SOCKET_VECTOR, "Vector 4D", ""},
     {SOCK_ROTATION, "ROTATION", ICON_NODE_SOCKET_ROTATION, "Rotation", ""},
+    {SOCK_MATRIX3X3, "MATRIX3X3", ICON_NODE_SOCKET_MATRIX, "Matrix3x3", ""},
     {SOCK_MATRIX, "MATRIX", ICON_NODE_SOCKET_MATRIX, "Matrix", ""},
     {SOCK_STRING, "STRING", ICON_NODE_SOCKET_STRING, "String", ""},
     {SOCK_RGBA, "RGBA", ICON_NODE_SOCKET_RGBA, "RGBA", ""},
@@ -2797,6 +2798,7 @@ static const bNodeSocketStaticTypeInfo node_socket_subtypes[] = {
      PROP_PIXEL},
 
     {"NodeSocketRotation", "NodeTreeInterfaceSocketRotation", SOCK_ROTATION, PROP_NONE},
+    {"NodeSocketMatrix3x3", "NodeTreeInterfaceSocketMatrix3x3", SOCK_MATRIX3X3, PROP_NONE},
     {"NodeSocketMatrix", "NodeTreeInterfaceSocketMatrix", SOCK_MATRIX, PROP_NONE},
 
     {"NodeSocketColor", "NodeTreeInterfaceSocketColor", SOCK_RGBA, PROP_NONE},
@@ -2842,6 +2844,7 @@ static void rna_def_node_socket_subtypes(BlenderRNA *brna)
       case SOCK_ROTATION:
         rna_def_node_socket_rotation(brna, identifier);
         break;
+      case SOCK_MATRIX3X3:
       case SOCK_MATRIX:
         rna_def_node_socket_matrix(brna, identifier);
         break;
@@ -2963,6 +2966,9 @@ void rna_def_node_socket_interface_subtypes(BlenderRNA *brna)
         break;
       case SOCK_ROTATION:
         rna_def_node_socket_interface_rotation(brna, identifier);
+        break;
+      case SOCK_MATRIX3X3:
+        rna_def_node_socket_interface_matrix(brna, identifier);
         break;
       case SOCK_MATRIX:
         rna_def_node_socket_interface_matrix(brna, identifier);

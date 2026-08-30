@@ -1057,6 +1057,7 @@ static const float std_node_socket_colors[][4] = {
     {0.46, 0.46, 0.6, 1.0},  /* SOCK_VECTOR3 */
     {0.3, 0.32, 0.5, 1.0},   /* SOCK_VECTOR4 */
     {0.74, 0.84, 0.24, 1.0}, /* SOCK_RGB */
+    {0.8, 0.30, 0.72, 1.0},  /* SOCK_MATRIX3X3 */
 };
 
 void std_node_socket_colors_get(int socket_type, float *r_color)
@@ -1099,7 +1100,7 @@ static const SocketColorFn std_node_socket_color_funcs[] = {
     std_node_socket_color_fn<SOCK_INT_VECTOR>, std_node_socket_color_fn<SOCK_DYNAMIC>,
     std_node_socket_color_fn<SOCK_FILENAME>,   std_node_socket_color_fn<SOCK_VECTOR2>,
     std_node_socket_color_fn<SOCK_VECTOR3>,    std_node_socket_color_fn<SOCK_VECTOR4>,
-    std_node_socket_color_fn<SOCK_RGB>,
+    std_node_socket_color_fn<SOCK_RGB>,        std_node_socket_color_fn<SOCK_MATRIX3X3>,
 };
 
 /** \} */
@@ -1673,6 +1674,7 @@ static void std_node_socket_interface_draw(ID *id,
     }
     case SOCK_SHADER:
     case SOCK_GEOMETRY:
+    case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
@@ -1697,7 +1699,8 @@ static void std_node_socket_interface_draw(ID *id,
              SOCK_VECTOR2,
              SOCK_VECTOR3,
              SOCK_VECTOR4,
-             SOCK_MATRIX) ||
+             SOCK_MATRIX,
+             SOCK_MATRIX3X3) ||
         (node_tree->type == NTREE_GEOMETRY && type == SOCK_OBJECT))
     {
       col->prop(&ptr, "default_input", DEFAULT_FLAGS, std::nullopt, ICON_NONE);

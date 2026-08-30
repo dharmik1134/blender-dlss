@@ -351,6 +351,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
     case SOCK_GEOMETRY:
     case SOCK_MATRIX:
     case SOCK_FILENAME:
+    case SOCK_MATRIX3X3:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
     case SOCK_SHADER:
