@@ -30,6 +30,9 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
     {SOCK_INT, "INT", ICON_NODE_SOCKET_INT, "Integer", ""},
     {SOCK_BOOLEAN, "BOOLEAN", ICON_NODE_SOCKET_BOOLEAN, "Boolean", ""},
     {SOCK_VECTOR, "VECTOR", ICON_NODE_SOCKET_VECTOR, "Vector", ""},
+    {SOCK_VECTOR2, "VECTOR2", ICON_NODE_SOCKET_VECTOR, "Vector 2D", ""},
+    {SOCK_VECTOR3, "VECTOR3", ICON_NODE_SOCKET_VECTOR, "Vector 3D", ""},
+    {SOCK_VECTOR4, "VECTOR4", ICON_NODE_SOCKET_VECTOR, "Vector 4D", ""},
     {SOCK_ROTATION, "ROTATION", ICON_NODE_SOCKET_ROTATION, "Rotation", ""},
     {SOCK_MATRIX, "MATRIX", ICON_NODE_SOCKET_MATRIX, "Matrix", ""},
     {SOCK_STRING, "STRING", ICON_NODE_SOCKET_STRING, "String", ""},
@@ -642,8 +645,39 @@ void rna_NodeSocketStandard_vector_default(PointerRNA *ptr,
     std::fill_n(r_values, dimensions, 0.0f);
     return;
   }
-  auto *decl = static_cast<const nodes::decl::Vector *>(sock->runtime->declaration);
-  std::copy_n(&decl->default_value[0], decl->dimensions, r_values);
+  switch (sock->type) {
+    case SOCK_VECTOR: {
+      auto *decl = static_cast<const nodes::decl::Vector *>(sock->runtime->declaration);
+      std::copy_n(&decl->default_value[0], decl->dimensions, r_values);
+      break;
+    }
+    case SOCK_VECTOR2: {
+      auto *decl = static_cast<const nodes::decl::Vector2 *>(sock->runtime->declaration);
+      r_values[0] = decl->default_value.x;
+      r_values[1] = decl->default_value.y;
+      break;
+    }
+    case SOCK_VECTOR3: {
+      auto *decl = static_cast<const nodes::decl::Vector3 *>(sock->runtime->declaration);
+      r_values[0] = decl->default_value.x;
+      r_values[1] = decl->default_value.y;
+      r_values[2] = decl->default_value.z;
+      break;
+    }
+    case SOCK_VECTOR4: {
+      auto *decl = static_cast<const nodes::decl::Vector4 *>(sock->runtime->declaration);
+      r_values[0] = decl->default_value.x;
+      r_values[1] = decl->default_value.y;
+      r_values[2] = decl->default_value.z;
+      r_values[3] = decl->default_value.w;
+      break;
+    }
+    default: {
+      const int dimensions = sock->default_value_typed<bNodeSocketValueVector>()->dimensions;
+      std::fill_n(r_values, dimensions, 0.0f);
+      break;
+    }
+  }
 }
 
 void rna_NodeSocketStandard_int_vector_default(PointerRNA *ptr,
@@ -1426,8 +1460,16 @@ static void rna_def_node_socket_vector(BlenderRNA *brna,
   StructRNA *srna;
   PropertyRNA *prop;
 
+  const char *vector_description = "3D vector socket of a node";
+  if (dimensions == 2) {
+    vector_description = "2D vector socket of a node";
+  }
+  else if (dimensions == 4) {
+    vector_description = "4D vector socket of a node";
+  }
+
   srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
-  RNA_def_struct_ui_text(srna, "Vector Node Socket", "3D vector socket of a node");
+  RNA_def_struct_ui_text(srna, "Vector Node Socket", vector_description);
   RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_VECTOR);
   RNA_def_struct_sdna(srna, "bNodeSocket");
 
@@ -1454,8 +1496,22 @@ static void rna_def_node_socket_interface_vector(BlenderRNA *brna,
   StructRNA *srna;
   PropertyRNA *prop;
 
+  const char *vector_description;
+  switch (dimensions) {
+    case 2:
+      vector_description = "2D vector socket of a node";
+      break;
+    case 4:
+      vector_description = "4D vector socket of a node";
+      break;
+    case 3:
+    default:
+      vector_description = "3D vector socket of a node";
+      break;
+  }
+
   srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
-  RNA_def_struct_ui_text(srna, "Vector Node Socket Interface", "3D vector socket of a node");
+  RNA_def_struct_ui_text(srna, "Vector Node Socket Interface", vector_description);
   RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
 
   RNA_def_struct_sdna_from(srna, "bNodeSocketValueVector", "socket_data");
@@ -1475,6 +1531,70 @@ static void rna_def_node_socket_interface_vector(BlenderRNA *brna,
   RNA_def_property_range(prop, 2, 4);
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_ui_text(prop, "Dimensions", "Dimensions of the vector socket");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_subtype_update");
+
+  prop = RNA_def_property(srna, "default_value", PROP_FLOAT, subtype);
+  RNA_def_property_float_sdna(prop, nullptr, "value");
+  RNA_def_property_array(prop, dimensions);
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_float_funcs(
+      prop, nullptr, nullptr, "rna_NodeTreeInterfaceSocketVector_default_value_range");
+  RNA_def_property_ui_text(prop, "Default Value", "Input value used for unconnected socket");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+
+  prop = RNA_def_property(srna, "min_value", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "min");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_ui_text(prop, "Minimum Value", "Minimum value");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+
+  prop = RNA_def_property(srna, "max_value", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "max");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_ui_text(prop, "Maximum Value", "Maximum value");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+
+  RNA_def_struct_sdna_from(srna, "bNodeTreeInterfaceSocket", nullptr);
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
+static void rna_def_node_socket_interface_vector_fixed(BlenderRNA *brna,
+                                                       const char *identifier,
+                                                       PropertySubType subtype,
+                                                       int dimensions)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  const char *vector_description;
+  switch (dimensions) {
+    case 2:
+      vector_description = "2D vector socket of a node";
+      break;
+    case 4:
+      vector_description = "4D vector socket of a node";
+      break;
+    case 3:
+    default:
+      vector_description = "3D vector socket of a node";
+      break;
+  }
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(srna, "Vector Node Socket Interface", vector_description);
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  RNA_def_struct_sdna_from(srna, "bNodeSocketValueVector", "socket_data");
+
+  prop = RNA_def_property(srna, "subtype", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, rna_enum_dummy_DEFAULT_items);
+  RNA_def_property_enum_sdna(prop, nullptr, "subtype");
+  RNA_def_property_enum_funcs(
+      prop, nullptr, nullptr, "rna_NodeTreeInterfaceSocketVector_subtype_itemf");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_ui_text(prop, "Subtype", "Subtype of the default value");
+  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UNIT);
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_subtype_update");
 
   prop = RNA_def_property(srna, "default_value", PROP_FLOAT, subtype);
@@ -2478,6 +2598,84 @@ static const bNodeSocketStaticTypeInfo node_socket_subtypes[] = {
     {"NodeSocketVectorXYZ4D", "NodeTreeInterfaceSocketVectorXYZ4D", SOCK_VECTOR, PROP_XYZ},
     {"NodeSocketVectorPixel4D", "NodeTreeInterfaceSocketVectorPixel4D", SOCK_VECTOR, PROP_PIXEL},
 
+    {"NodeSocketVector2", "NodeTreeInterfaceSocketVector2", SOCK_VECTOR2, PROP_NONE},
+    {"NodeSocketVector2Factor", "NodeTreeInterfaceSocketVector2Factor", SOCK_VECTOR2, PROP_FACTOR},
+    {"NodeSocketVector2Percentage",
+     "NodeTreeInterfaceSocketVector2Percentage",
+     SOCK_VECTOR2,
+     PROP_PERCENTAGE},
+    {"NodeSocketVector2Translation",
+     "NodeTreeInterfaceSocketVector2Translation",
+     SOCK_VECTOR2,
+     PROP_TRANSLATION},
+    {"NodeSocketVector2Direction",
+     "NodeTreeInterfaceSocketVector2Direction",
+     SOCK_VECTOR2,
+     PROP_DIRECTION},
+    {"NodeSocketVector2Velocity",
+     "NodeTreeInterfaceSocketVector2Velocity",
+     SOCK_VECTOR2,
+     PROP_VELOCITY},
+    {"NodeSocketVector2Acceleration",
+     "NodeTreeInterfaceSocketVector2Acceleration",
+     SOCK_VECTOR2,
+     PROP_ACCELERATION},
+    {"NodeSocketVector2Euler", "NodeTreeInterfaceSocketVector2Euler", SOCK_VECTOR2, PROP_EULER},
+    {"NodeSocketVector2XYZ", "NodeTreeInterfaceSocketVector2XYZ", SOCK_VECTOR2, PROP_XYZ},
+    {"NodeSocketVector2Pixel", "NodeTreeInterfaceSocketVector2Pixel", SOCK_VECTOR2, PROP_PIXEL},
+
+    {"NodeSocketVector3", "NodeTreeInterfaceSocketVector3", SOCK_VECTOR3, PROP_NONE},
+    {"NodeSocketVector3Factor", "NodeTreeInterfaceSocketVector3Factor", SOCK_VECTOR3, PROP_FACTOR},
+    {"NodeSocketVector3Percentage",
+     "NodeTreeInterfaceSocketVector3Percentage",
+     SOCK_VECTOR3,
+     PROP_PERCENTAGE},
+    {"NodeSocketVector3Translation",
+     "NodeTreeInterfaceSocketVector3Translation",
+     SOCK_VECTOR3,
+     PROP_TRANSLATION},
+    {"NodeSocketVector3Direction",
+     "NodeTreeInterfaceSocketVector3Direction",
+     SOCK_VECTOR3,
+     PROP_DIRECTION},
+    {"NodeSocketVector3Velocity",
+     "NodeTreeInterfaceSocketVector3Velocity",
+     SOCK_VECTOR3,
+     PROP_VELOCITY},
+    {"NodeSocketVector3Acceleration",
+     "NodeTreeInterfaceSocketVector3Acceleration",
+     SOCK_VECTOR3,
+     PROP_ACCELERATION},
+    {"NodeSocketVector3Euler", "NodeTreeInterfaceSocketVector3Euler", SOCK_VECTOR3, PROP_EULER},
+    {"NodeSocketVector3XYZ", "NodeTreeInterfaceSocketVector3XYZ", SOCK_VECTOR3, PROP_XYZ},
+    {"NodeSocketVector3Pixel", "NodeTreeInterfaceSocketVector3Pixel", SOCK_VECTOR3, PROP_PIXEL},
+
+    {"NodeSocketVector4", "NodeTreeInterfaceSocketVector4", SOCK_VECTOR4, PROP_NONE},
+    {"NodeSocketVector4Factor", "NodeTreeInterfaceSocketVector4Factor", SOCK_VECTOR4, PROP_FACTOR},
+    {"NodeSocketVector4Percentage",
+     "NodeTreeInterfaceSocketVector4Percentage",
+     SOCK_VECTOR4,
+     PROP_PERCENTAGE},
+    {"NodeSocketVector4Translation",
+     "NodeTreeInterfaceSocketVector4Translation",
+     SOCK_VECTOR4,
+     PROP_TRANSLATION},
+    {"NodeSocketVector4Direction",
+     "NodeTreeInterfaceSocketVector4Direction",
+     SOCK_VECTOR4,
+     PROP_DIRECTION},
+    {"NodeSocketVector4Velocity",
+     "NodeTreeInterfaceSocketVector4Velocity",
+     SOCK_VECTOR4,
+     PROP_VELOCITY},
+    {"NodeSocketVector4Acceleration",
+     "NodeTreeInterfaceSocketVector4Acceleration",
+     SOCK_VECTOR4,
+     PROP_ACCELERATION},
+    {"NodeSocketVector4Euler", "NodeTreeInterfaceSocketVector4Euler", SOCK_VECTOR4, PROP_EULER},
+    {"NodeSocketVector4XYZ", "NodeTreeInterfaceSocketVector4XYZ", SOCK_VECTOR4, PROP_XYZ},
+    {"NodeSocketVector4Pixel", "NodeTreeInterfaceSocketVector4Pixel", SOCK_VECTOR4, PROP_PIXEL},
+
     /* 2D Integer Vector types. */
     {"NodeSocketIntVector2D", "NodeTreeInterfaceSocketIntVector2D", SOCK_INT_VECTOR, PROP_NONE},
     {"NodeSocketIntVectorUnsigned2D",
@@ -2573,6 +2771,15 @@ static void rna_def_node_socket_subtypes(BlenderRNA *brna)
         else {
           rna_def_node_socket_vector(brna, identifier, info.subtype, 3);
         }
+        break;
+      case SOCK_VECTOR2:
+        rna_def_node_socket_vector(brna, identifier, info.subtype, 2);
+        break;
+      case SOCK_VECTOR3:
+        rna_def_node_socket_vector(brna, identifier, info.subtype, 3);
+        break;
+      case SOCK_VECTOR4:
+        rna_def_node_socket_vector(brna, identifier, info.subtype, 4);
         break;
       case SOCK_INT_VECTOR:
         if (StringRef(identifier).endswith("2D")) {
@@ -2680,6 +2887,15 @@ void rna_def_node_socket_interface_subtypes(BlenderRNA *brna)
         else {
           rna_def_node_socket_interface_vector(brna, identifier, info.subtype, 3);
         }
+        break;
+      case SOCK_VECTOR2:
+        rna_def_node_socket_interface_vector_fixed(brna, identifier, info.subtype, 2);
+        break;
+      case SOCK_VECTOR3:
+        rna_def_node_socket_interface_vector_fixed(brna, identifier, info.subtype, 3);
+        break;
+      case SOCK_VECTOR4:
+        rna_def_node_socket_interface_vector_fixed(brna, identifier, info.subtype, 4);
         break;
       case SOCK_INT_VECTOR:
         if (StringRef(identifier).endswith("2D")) {

@@ -2867,6 +2867,9 @@ static int get_main_socket_priority(const bNodeSocket *socket)
     case SOCK_FLOAT:
       return 4;
     case SOCK_VECTOR:
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
       return 5;
     case SOCK_RGBA:
       return 6;

@@ -68,6 +68,9 @@ static bool basic_types_can_connect(const SocketDeclaration & /*socket_decl*/,
               SOCK_INT,
               SOCK_BOOLEAN,
               SOCK_VECTOR,
+              SOCK_VECTOR2,
+              SOCK_VECTOR3,
+              SOCK_VECTOR4,
               SOCK_RGBA,
               SOCK_INT_VECTOR);
 }
@@ -342,6 +345,276 @@ VectorBuilder &VectorBuilder::try_copy_ui_data(const SocketDeclaration &other_de
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name #Vector2
+ * \{ */
+
+bNodeSocket &Vector2::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_static_socket(ntree,
+                                                     node,
+                                                     this->in_out,
+                                                     SOCK_VECTOR2,
+                                                     this->subtype,
+                                                     this->identifier.ref(),
+                                                     this->name.ref());
+  this->set_common_flags(socket);
+  bNodeSocketValueVector &value = *static_cast<bNodeSocketValueVector *>(socket.default_value);
+  value.value[0] = this->default_value.x;
+  value.value[1] = this->default_value.y;
+  value.value[2] = 0.0f;
+  value.value[3] = 0.0f;
+  value.dimensions = 2;
+  value.min = this->soft_min_value;
+  value.max = this->soft_max_value;
+  return socket;
+}
+
+bool Vector2::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_VECTOR2) {
+    return false;
+  }
+  if (socket.typeinfo->subtype != this->subtype) {
+    return false;
+  }
+  const bNodeSocketValueVector &value = *static_cast<const bNodeSocketValueVector *>(
+      socket.default_value);
+  if (value.dimensions != 2) {
+    return false;
+  }
+  if (value.min != this->soft_min_value) {
+    return false;
+  }
+  if (value.max != this->soft_max_value) {
+    return false;
+  }
+  return true;
+}
+
+bool Vector2::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  return basic_types_can_connect(*this, socket);
+}
+
+bNodeSocket &Vector2::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
+{
+  if (socket.type != SOCK_VECTOR2) {
+    BLI_assert(socket.in_out == this->in_out);
+    return this->build(ntree, node);
+  }
+  if (socket.typeinfo->subtype != this->subtype) {
+    modify_subtype_except_for_storage(socket, this->subtype);
+  }
+  this->set_common_flags(socket);
+  bNodeSocketValueVector &value = *static_cast<bNodeSocketValueVector *>(socket.default_value);
+  value.subtype = this->subtype;
+  value.dimensions = 2;
+  value.min = this->soft_min_value;
+  value.max = this->soft_max_value;
+  return socket;
+}
+
+Vector2Builder &Vector2Builder::try_copy_ui_data(const SocketDeclaration &other_decl)
+{
+  if (const Vector2 *other = dynamic_cast<const Vector2 *>(&other_decl)) {
+    this->decl_->default_value = other->default_value;
+    this->decl_->soft_min_value = other->soft_min_value;
+    this->decl_->soft_max_value = other->soft_max_value;
+    this->decl_->subtype = other->subtype;
+  }
+  return *this;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #Vector3
+ * \{ */
+
+bNodeSocket &Vector3::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_static_socket(ntree,
+                                                     node,
+                                                     this->in_out,
+                                                     SOCK_VECTOR3,
+                                                     this->subtype,
+                                                     this->identifier.ref(),
+                                                     this->name.ref());
+  this->set_common_flags(socket);
+  bNodeSocketValueVector &value = *static_cast<bNodeSocketValueVector *>(socket.default_value);
+  value.value[0] = this->default_value.x;
+  value.value[1] = this->default_value.y;
+  value.value[2] = this->default_value.z;
+  value.value[3] = 0.0f;
+  value.dimensions = 3;
+  value.min = this->soft_min_value;
+  value.max = this->soft_max_value;
+  return socket;
+}
+
+bool Vector3::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_VECTOR3) {
+    return false;
+  }
+  if (socket.typeinfo->subtype != this->subtype) {
+    return false;
+  }
+  const bNodeSocketValueVector &value = *static_cast<const bNodeSocketValueVector *>(
+      socket.default_value);
+  if (value.dimensions != 3) {
+    return false;
+  }
+  if (value.min != this->soft_min_value) {
+    return false;
+  }
+  if (value.max != this->soft_max_value) {
+    return false;
+  }
+  return true;
+}
+
+bool Vector3::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (socket.type == SOCK_ROTATION) {
+    return true;
+  }
+  return basic_types_can_connect(*this, socket);
+}
+
+bNodeSocket &Vector3::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
+{
+  if (socket.type != SOCK_VECTOR3) {
+    BLI_assert(socket.in_out == this->in_out);
+    return this->build(ntree, node);
+  }
+  if (socket.typeinfo->subtype != this->subtype) {
+    modify_subtype_except_for_storage(socket, this->subtype);
+  }
+  this->set_common_flags(socket);
+  bNodeSocketValueVector &value = *static_cast<bNodeSocketValueVector *>(socket.default_value);
+  value.subtype = this->subtype;
+  value.dimensions = 3;
+  value.min = this->soft_min_value;
+  value.max = this->soft_max_value;
+  return socket;
+}
+
+Vector3Builder &Vector3Builder::try_copy_ui_data(const SocketDeclaration &other_decl)
+{
+  if (const Vector3 *other = dynamic_cast<const Vector3 *>(&other_decl)) {
+    this->decl_->default_value = other->default_value;
+    this->decl_->soft_min_value = other->soft_min_value;
+    this->decl_->soft_max_value = other->soft_max_value;
+    this->decl_->subtype = other->subtype;
+  }
+  return *this;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #Vector4
+ * \{ */
+
+bNodeSocket &Vector4::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_static_socket(ntree,
+                                                     node,
+                                                     this->in_out,
+                                                     SOCK_VECTOR4,
+                                                     this->subtype,
+                                                     this->identifier.ref(),
+                                                     this->name.ref());
+  this->set_common_flags(socket);
+  bNodeSocketValueVector &value = *static_cast<bNodeSocketValueVector *>(socket.default_value);
+  value.value[0] = this->default_value.x;
+  value.value[1] = this->default_value.y;
+  value.value[2] = this->default_value.z;
+  value.value[3] = this->default_value.w;
+  value.dimensions = 4;
+  value.min = this->soft_min_value;
+  value.max = this->soft_max_value;
+  return socket;
+}
+
+bool Vector4::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_VECTOR4) {
+    return false;
+  }
+  if (socket.typeinfo->subtype != this->subtype) {
+    return false;
+  }
+  const bNodeSocketValueVector &value = *static_cast<const bNodeSocketValueVector *>(
+      socket.default_value);
+  if (value.dimensions != 4) {
+    return false;
+  }
+  if (value.min != this->soft_min_value) {
+    return false;
+  }
+  if (value.max != this->soft_max_value) {
+    return false;
+  }
+  return true;
+}
+
+bool Vector4::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  return basic_types_can_connect(*this, socket);
+}
+
+bNodeSocket &Vector4::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
+{
+  if (socket.type != SOCK_VECTOR4) {
+    BLI_assert(socket.in_out == this->in_out);
+    return this->build(ntree, node);
+  }
+  if (socket.typeinfo->subtype != this->subtype) {
+    modify_subtype_except_for_storage(socket, this->subtype);
+  }
+  this->set_common_flags(socket);
+  bNodeSocketValueVector &value = *static_cast<bNodeSocketValueVector *>(socket.default_value);
+  value.subtype = this->subtype;
+  value.dimensions = 4;
+  value.min = this->soft_min_value;
+  value.max = this->soft_max_value;
+  return socket;
+}
+
+Vector4Builder &Vector4Builder::try_copy_ui_data(const SocketDeclaration &other_decl)
+{
+  if (const Vector4 *other = dynamic_cast<const Vector4 *>(&other_decl)) {
+    this->decl_->default_value = other->default_value;
+    this->decl_->soft_min_value = other->soft_min_value;
+    this->decl_->soft_max_value = other->soft_max_value;
+    this->decl_->subtype = other->subtype;
+  }
+  return *this;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name #IntVector
  * \{ */
 
@@ -564,9 +837,9 @@ bool Rotation::can_connect(const bNodeSocket &socket) const
     return false;
   }
   if (this->in_out == SOCK_IN) {
-    return ELEM(socket.type, SOCK_ROTATION, SOCK_FLOAT, SOCK_VECTOR, SOCK_MATRIX);
+    return ELEM(socket.type, SOCK_ROTATION, SOCK_FLOAT, SOCK_VECTOR, SOCK_VECTOR3, SOCK_MATRIX);
   }
-  return ELEM(socket.type, SOCK_ROTATION, SOCK_VECTOR, SOCK_MATRIX);
+  return ELEM(socket.type, SOCK_ROTATION, SOCK_VECTOR, SOCK_VECTOR3, SOCK_MATRIX);
 }
 
 bNodeSocket &Rotation::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
@@ -618,9 +891,9 @@ bool Matrix::can_connect(const bNodeSocket &socket) const
     return false;
   }
   if (this->in_out == SOCK_IN) {
-    return ELEM(socket.type, SOCK_MATRIX, SOCK_FLOAT, SOCK_VECTOR, SOCK_MATRIX);
+    return ELEM(socket.type, SOCK_MATRIX, SOCK_FLOAT, SOCK_VECTOR, SOCK_VECTOR3);
   }
-  return ELEM(socket.type, SOCK_MATRIX, SOCK_VECTOR, SOCK_MATRIX);
+  return ELEM(socket.type, SOCK_MATRIX, SOCK_VECTOR, SOCK_VECTOR3);
 }
 
 bNodeSocket &Matrix::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
@@ -1119,8 +1392,16 @@ bool Shader::can_connect(const bNodeSocket &socket) const
   }
   /* Basic types can convert to shaders, but not the other way around. */
   if (this->in_out == SOCK_IN) {
-    return ELEM(
-        socket.type, SOCK_VECTOR, SOCK_RGBA, SOCK_FLOAT, SOCK_INT, SOCK_BOOLEAN, SOCK_SHADER);
+    return ELEM(socket.type,
+                SOCK_VECTOR,
+                SOCK_VECTOR2,
+                SOCK_VECTOR3,
+                SOCK_VECTOR4,
+                SOCK_RGBA,
+                SOCK_FLOAT,
+                SOCK_INT,
+                SOCK_BOOLEAN,
+                SOCK_SHADER);
   }
   return socket.type == SOCK_SHADER;
 }

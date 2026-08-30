@@ -71,6 +71,9 @@ static void set_single_input_from_rna_value(PointerRNA *input_props_ptr,
       result.set_single_value(value);
       break;
     }
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_VECTOR: {
       switch (dimensions.value_or(3)) {
         case 2: {

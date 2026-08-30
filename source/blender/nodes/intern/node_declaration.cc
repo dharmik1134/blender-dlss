@@ -327,6 +327,15 @@ static bool socket_type_to_static_decl_type(const eNodeSocketDatatype socket_typ
     case SOCK_VECTOR:
       fn.template operator()<decl::Vector>();
       return true;
+    case SOCK_VECTOR2:
+      fn.template operator()<decl::Vector2>();
+      return true;
+    case SOCK_VECTOR3:
+      fn.template operator()<decl::Vector3>();
+      return true;
+    case SOCK_VECTOR4:
+      fn.template operator()<decl::Vector4>();
+      return true;
     case SOCK_RGBA:
       fn.template operator()<decl::Color>();
       return true;

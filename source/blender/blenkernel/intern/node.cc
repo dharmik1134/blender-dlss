@@ -385,6 +385,9 @@ static void library_foreach_node_socket(bNodeSocket *sock, LibraryForeachIDData 
     }
     case SOCK_FLOAT:
     case SOCK_VECTOR:
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_RGBA:
     case SOCK_BOOLEAN:
     case SOCK_ROTATION:
@@ -1166,6 +1169,9 @@ static void write_node_socket_default_value(BlendWriter *writer, const bNodeSock
       writer->write_struct_cast<bNodeSocketValueFloat>(sock->default_value);
       break;
     case SOCK_VECTOR:
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
       writer->write_struct_cast<bNodeSocketValueVector>(sock->default_value);
       break;
     case SOCK_RGBA:
@@ -1305,6 +1311,9 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
                SOCK_FLOAT,
                SOCK_INT,
                SOCK_VECTOR,
+               SOCK_VECTOR2,
+               SOCK_VECTOR3,
+               SOCK_VECTOR4,
                SOCK_RGBA,
                SOCK_BOOLEAN,
                SOCK_ROTATION,
@@ -1465,6 +1474,9 @@ static bool is_node_socket_supported(const bNodeSocket *sock)
   switch (sock->type) {
     case SOCK_FLOAT:
     case SOCK_VECTOR:
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_RGBA:
     case SOCK_BOOLEAN:
     case SOCK_INT:
@@ -1645,6 +1657,9 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
         BLO_read_struct(reader, bNodeSocketValueFloat, &sock->default_value);
         break;
       case SOCK_VECTOR:
+      case SOCK_VECTOR2:
+      case SOCK_VECTOR3:
+      case SOCK_VECTOR4:
         BLO_read_struct(reader, bNodeSocketValueVector, &sock->default_value);
         break;
       case SOCK_RGBA:
@@ -1737,6 +1752,9 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
             });
         break;
       case SOCK_VECTOR:
+      case SOCK_VECTOR2:
+      case SOCK_VECTOR3:
+      case SOCK_VECTOR4:
         versioning_internal::direct_link_node_socket_legacy_data_version_do<
             bNodeSocketValueVector,
             versioning_internal::bNodeSocketValueVector_404>(
@@ -2273,10 +2291,13 @@ static std::unique_ptr<IDProperty, idprop::IDPropertyDeleter> create_socket_meta
       }
       break;
     }
-    case SOCK_VECTOR: {
+    case SOCK_VECTOR:
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4: {
       const auto &value = node_interface::get_socket_data_as<bNodeSocketValueVector>(socket);
       IDP_AddToGroup(socket_prop.get(), idprop::create("subtype", value.subtype).release());
-      if (value.dimensions != 3) {
+      if (base_typeinfo->type == SOCK_VECTOR && value.dimensions != 3) {
         IDP_AddToGroup(socket_prop.get(),
                        idprop::create("dimensions", value.dimensions).release());
       }
@@ -3424,6 +3445,9 @@ void node_modify_socket_type(bNodeTree &ntree,
           sock.default_value_typed<bNodeSocketValueFloat>()->subtype = socktype->subtype;
           break;
         }
+        case SOCK_VECTOR2:
+        case SOCK_VECTOR3:
+        case SOCK_VECTOR4:
         case SOCK_VECTOR: {
           sock.default_value_typed<bNodeSocketValueVector>()->subtype = socktype->subtype;
           break;
@@ -3517,7 +3541,9 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
                                                      const int subtype,
                                                      const std::optional<int> dimensions)
 {
-  BLI_assert(!(dimensions.has_value() && !ELEM(type, SOCK_VECTOR, SOCK_INT_VECTOR)));
+  BLI_assert(
+      !(dimensions.has_value() &&
+        !ELEM(type, SOCK_VECTOR, SOCK_VECTOR2, SOCK_VECTOR3, SOCK_VECTOR4, SOCK_INT_VECTOR)));
 
   switch (type) {
     case SOCK_FLOAT:
@@ -3649,6 +3675,78 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
       else {
         BLI_assert_unreachable();
         return "NodeSocketVector";
+      }
+    case SOCK_VECTOR2:
+      switch (PropertySubType(subtype)) {
+        case PROP_FACTOR:
+          return "NodeSocketVector2Factor";
+        case PROP_PERCENTAGE:
+          return "NodeSocketVector2Percentage";
+        case PROP_TRANSLATION:
+          return "NodeSocketVector2Translation";
+        case PROP_DIRECTION:
+          return "NodeSocketVector2Direction";
+        case PROP_VELOCITY:
+          return "NodeSocketVector2Velocity";
+        case PROP_ACCELERATION:
+          return "NodeSocketVector2Acceleration";
+        case PROP_EULER:
+          return "NodeSocketVector2Euler";
+        case PROP_XYZ:
+          return "NodeSocketVector2XYZ";
+        case PROP_PIXEL:
+          return "NodeSocketVector2Pixel";
+        case PROP_NONE:
+        default:
+          return "NodeSocketVector2";
+      }
+    case SOCK_VECTOR3:
+      switch (PropertySubType(subtype)) {
+        case PROP_FACTOR:
+          return "NodeSocketVector3Factor";
+        case PROP_PERCENTAGE:
+          return "NodeSocketVector3Percentage";
+        case PROP_TRANSLATION:
+          return "NodeSocketVector3Translation";
+        case PROP_DIRECTION:
+          return "NodeSocketVector3Direction";
+        case PROP_VELOCITY:
+          return "NodeSocketVector3Velocity";
+        case PROP_ACCELERATION:
+          return "NodeSocketVector3Acceleration";
+        case PROP_EULER:
+          return "NodeSocketVector3Euler";
+        case PROP_XYZ:
+          return "NodeSocketVector3XYZ";
+        case PROP_PIXEL:
+          return "NodeSocketVector3Pixel";
+        case PROP_NONE:
+        default:
+          return "NodeSocketVector3";
+      }
+    case SOCK_VECTOR4:
+      switch (PropertySubType(subtype)) {
+        case PROP_FACTOR:
+          return "NodeSocketVector4Factor";
+        case PROP_PERCENTAGE:
+          return "NodeSocketVector4Percentage";
+        case PROP_TRANSLATION:
+          return "NodeSocketVector4Translation";
+        case PROP_DIRECTION:
+          return "NodeSocketVector4Direction";
+        case PROP_VELOCITY:
+          return "NodeSocketVector4Velocity";
+        case PROP_ACCELERATION:
+          return "NodeSocketVector4Acceleration";
+        case PROP_EULER:
+          return "NodeSocketVector4Euler";
+        case PROP_XYZ:
+          return "NodeSocketVector4XYZ";
+        case PROP_PIXEL:
+          return "NodeSocketVector4Pixel";
+        case PROP_NONE:
+        default:
+          return "NodeSocketVector4";
       }
     case SOCK_INT_VECTOR:
       if (!dimensions.has_value() || dimensions.value() == 3) {
@@ -3866,6 +3964,78 @@ std::optional<StringRefNull> node_static_socket_interface_type_new(
         BLI_assert_unreachable();
         return "NodeTreeInterfaceSocketVector";
       }
+    case SOCK_VECTOR2:
+      switch (PropertySubType(subtype)) {
+        case PROP_FACTOR:
+          return "NodeTreeInterfaceSocketVector2Factor";
+        case PROP_PERCENTAGE:
+          return "NodeTreeInterfaceSocketVector2Percentage";
+        case PROP_TRANSLATION:
+          return "NodeTreeInterfaceSocketVector2Translation";
+        case PROP_DIRECTION:
+          return "NodeTreeInterfaceSocketVector2Direction";
+        case PROP_VELOCITY:
+          return "NodeTreeInterfaceSocketVector2Velocity";
+        case PROP_ACCELERATION:
+          return "NodeTreeInterfaceSocketVector2Acceleration";
+        case PROP_EULER:
+          return "NodeTreeInterfaceSocketVector2Euler";
+        case PROP_XYZ:
+          return "NodeTreeInterfaceSocketVector2XYZ";
+        case PROP_PIXEL:
+          return "NodeTreeInterfaceSocketVector2Pixel";
+        case PROP_NONE:
+        default:
+          return "NodeTreeInterfaceSocketVector2";
+      }
+    case SOCK_VECTOR3:
+      switch (PropertySubType(subtype)) {
+        case PROP_FACTOR:
+          return "NodeTreeInterfaceSocketVector3Factor";
+        case PROP_PERCENTAGE:
+          return "NodeTreeInterfaceSocketVector3Percentage";
+        case PROP_TRANSLATION:
+          return "NodeTreeInterfaceSocketVector3Translation";
+        case PROP_DIRECTION:
+          return "NodeTreeInterfaceSocketVector3Direction";
+        case PROP_VELOCITY:
+          return "NodeTreeInterfaceSocketVector3Velocity";
+        case PROP_ACCELERATION:
+          return "NodeTreeInterfaceSocketVector3Acceleration";
+        case PROP_EULER:
+          return "NodeTreeInterfaceSocketVector3Euler";
+        case PROP_XYZ:
+          return "NodeTreeInterfaceSocketVector3XYZ";
+        case PROP_PIXEL:
+          return "NodeTreeInterfaceSocketVector3Pixel";
+        case PROP_NONE:
+        default:
+          return "NodeTreeInterfaceSocketVector3";
+      }
+    case SOCK_VECTOR4:
+      switch (PropertySubType(subtype)) {
+        case PROP_FACTOR:
+          return "NodeTreeInterfaceSocketVector4Factor";
+        case PROP_PERCENTAGE:
+          return "NodeTreeInterfaceSocketVector4Percentage";
+        case PROP_TRANSLATION:
+          return "NodeTreeInterfaceSocketVector4Translation";
+        case PROP_DIRECTION:
+          return "NodeTreeInterfaceSocketVector4Direction";
+        case PROP_VELOCITY:
+          return "NodeTreeInterfaceSocketVector4Velocity";
+        case PROP_ACCELERATION:
+          return "NodeTreeInterfaceSocketVector4Acceleration";
+        case PROP_EULER:
+          return "NodeTreeInterfaceSocketVector4Euler";
+        case PROP_XYZ:
+          return "NodeTreeInterfaceSocketVector4XYZ";
+        case PROP_PIXEL:
+          return "NodeTreeInterfaceSocketVector4Pixel";
+        case PROP_NONE:
+        default:
+          return "NodeTreeInterfaceSocketVector4";
+      }
     case SOCK_INT_VECTOR:
       if (!dimensions.has_value() || dimensions.value() == 3) {
         switch (PropertySubType(subtype)) {
@@ -3963,6 +4133,12 @@ std::optional<StringRefNull> node_static_socket_label(const int type, const int 
       return "Matrix";
     case SOCK_VECTOR:
       return "Vector";
+    case SOCK_VECTOR2:
+      return "Vector 2D";
+    case SOCK_VECTOR3:
+      return "Vector 3D";
+    case SOCK_VECTOR4:
+      return "Vector 4D";
     case SOCK_RGBA:
       return "Color";
     case SOCK_STRING:
@@ -4529,6 +4705,9 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
     case SOCK_BOOLEAN:
     case SOCK_INT:
     case SOCK_FLOAT:
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_VECTOR:
     case SOCK_RGBA:
     case SOCK_IMAGE:
@@ -5951,8 +6130,13 @@ std::optional<eCustomDataType> socket_type_to_custom_data_type(eNodeSocketDataty
   switch (type) {
     case SOCK_FLOAT:
       return CD_PROP_FLOAT;
+    case SOCK_VECTOR2:
+      return CD_PROP_FLOAT2;
+    case SOCK_VECTOR3:
     case SOCK_VECTOR:
       return CD_PROP_FLOAT3;
+    case SOCK_VECTOR4:
+      return CD_PROP_FLOAT4;
     case SOCK_RGBA:
       return CD_PROP_COLOR;
     case SOCK_BOOLEAN:
@@ -6020,8 +6204,15 @@ const CPPType *socket_type_to_geo_nodes_base_cpp_type(const eNodeSocketDatatype 
     case SOCK_BOOLEAN:
       cpp_type = &CPPType::get<bool>();
       break;
+    case SOCK_VECTOR3:
     case SOCK_VECTOR:
       cpp_type = &CPPType::get<float3>();
+      break;
+    case SOCK_VECTOR2:
+      cpp_type = &CPPType::get<float2>();
+      break;
+    case SOCK_VECTOR4:
+      cpp_type = &CPPType::get<float4>();
       break;
     case SOCK_ROTATION:
       cpp_type = &CPPType::get<math::Quaternion>();

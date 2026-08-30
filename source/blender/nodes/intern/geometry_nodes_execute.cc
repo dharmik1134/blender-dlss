@@ -153,6 +153,9 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
       }
       break;
     }
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_VECTOR: {
       const GeometryNodesInputType type = get_effective_input_type(
           input_props_ptr, ntree, io_socket);

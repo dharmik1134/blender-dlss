@@ -380,6 +380,12 @@ template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueIntVec
 
 static StringRefNull socket_type_from_data(const bNodeTreeInterfaceSocket &socket)
 {
+  const bke::bNodeSocketType *typeinfo = bke::node_socket_type_find(socket.socket_type);
+  if (typeinfo && ELEM(typeinfo->type, SOCK_VECTOR2, SOCK_VECTOR3, SOCK_VECTOR4)) {
+    const bNodeSocketValueVector &data = get_socket_data_as<bNodeSocketValueVector>(socket);
+    return *bke::node_static_socket_type(typeinfo->type, data.subtype);
+  }
+
   StringRefNull socket_type;
   socket_data_to_static_type(socket.socket_type, [&]<typename SocketDataType>() {
     socket_type = socket_type_from_data_impl(get_socket_data_as<SocketDataType>(socket));
@@ -1420,6 +1426,9 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
           {src_property_path, get_socket_property_path(dst_tree, *socket, "default_value")});
       return node;
     }
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_VECTOR: {
       bNode *node = bke::node_add_node(&C, dst_tree, "FunctionNodeInputVector"_ustr);
       auto &node_storage = *static_cast<NodeInputVector *>(node->storage);
@@ -1620,6 +1629,9 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
       }
       return nullptr;
     }
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4:
     case SOCK_VECTOR:
       if (default_input == NODE_DEFAULT_INPUT_NORMAL_FIELD) {
         bNode *node = bke::node_add_node(&C, tree, "GeometryNodeInputNormal"_ustr);
