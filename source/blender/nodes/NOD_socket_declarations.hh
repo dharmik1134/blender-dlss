@@ -298,6 +298,30 @@ class ColorBuilder : public SocketDeclarationBuilder<Color> {
   ColorBuilder &try_copy_ui_data(const SocketDeclaration &other_decl) override;
 };
 
+class Color3Builder;
+
+class Color3 : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_RGB;
+
+  ColorGeometry4f default_value{0.8f, 0.8f, 0.8f, 1.0f};
+
+  friend Color3Builder;
+
+  using Builder = Color3Builder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bNodeSocket &update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class Color3Builder : public SocketDeclarationBuilder<Color3> {
+ public:
+  Color3Builder &default_value(const ColorGeometry4f value);
+  Color3Builder &try_copy_ui_data(const SocketDeclaration &other_decl) override;
+};
+
 class RotationBuilder;
 
 class Rotation : public SocketDeclaration {
@@ -989,6 +1013,18 @@ inline BoolBuilder &BoolBuilder::default_value(const bool value)
  * \{ */
 
 inline ColorBuilder &ColorBuilder::default_value(const ColorGeometry4f value)
+{
+  decl_->default_value = value;
+  return *this;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #Color3Builder Inline Methods
+ * \{ */
+
+inline Color3Builder &Color3Builder::default_value(const ColorGeometry4f value)
 {
   decl_->default_value = value;
   return *this;

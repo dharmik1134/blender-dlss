@@ -388,6 +388,7 @@ static void library_foreach_node_socket(bNodeSocket *sock, LibraryForeachIDData 
     case SOCK_VECTOR2:
     case SOCK_VECTOR3:
     case SOCK_VECTOR4:
+    case SOCK_RGB:
     case SOCK_RGBA:
     case SOCK_BOOLEAN:
     case SOCK_ROTATION:
@@ -1179,6 +1180,9 @@ static void write_node_socket_default_value(BlendWriter *writer, const bNodeSock
     case SOCK_VECTOR4:
       writer->write_struct_cast<bNodeSocketValueVector>(sock->default_value);
       break;
+    case SOCK_RGB:
+      writer->write_struct_cast<bNodeSocketValueRGB>(sock->default_value);
+      break;
     case SOCK_RGBA:
       writer->write_struct_cast<bNodeSocketValueRGBA>(sock->default_value);
       break;
@@ -1323,6 +1327,7 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
                SOCK_VECTOR2,
                SOCK_VECTOR3,
                SOCK_VECTOR4,
+               SOCK_RGB,
                SOCK_RGBA,
                SOCK_BOOLEAN,
                SOCK_ROTATION,
@@ -1490,6 +1495,7 @@ static bool is_node_socket_supported(const bNodeSocket *sock)
     case SOCK_VECTOR2:
     case SOCK_VECTOR3:
     case SOCK_VECTOR4:
+    case SOCK_RGB:
     case SOCK_RGBA:
     case SOCK_BOOLEAN:
     case SOCK_INT:
@@ -1679,6 +1685,9 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_RGBA:
         BLO_read_struct(reader, bNodeSocketValueRGBA, &sock->default_value);
         break;
+      case SOCK_RGB:
+        BLO_read_struct(reader, bNodeSocketValueRGB, &sock->default_value);
+        break;
       case SOCK_BOOLEAN:
         BLO_read_struct(reader, bNodeSocketValueBoolean, &sock->default_value);
         break;
@@ -1791,6 +1800,16 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
             &temp_data,
             [](bNodeSocketValueRGBA &dest, versioning_internal::bNodeSocketValueRGBA_404 &src) {
               copy_v4_v4(dest.value, src.value);
+            });
+        break;
+      case SOCK_RGB:
+        versioning_internal::direct_link_node_socket_legacy_data_version_do<
+            bNodeSocketValueRGB,
+            versioning_internal::bNodeSocketValueRGBA_404>(
+            &sock->default_value,
+            &temp_data,
+            [](bNodeSocketValueRGB &dest, versioning_internal::bNodeSocketValueRGBA_404 &src) {
+              copy_v3_v3(dest.value, src.value);
             });
         break;
       case SOCK_BOOLEAN:
@@ -2347,6 +2366,19 @@ static std::unique_ptr<IDProperty, idprop::IDPropertyDeleter> create_socket_meta
         IDP_AddToGroup(
             socket_prop.get(),
             idprop::create("default_value", Span(value.value, value.dimensions)).release());
+        if (socket.default_attribute_name) {
+          IDP_AddToGroup(
+              socket_prop.get(),
+              idprop::create("default_attribute_name", socket.default_attribute_name).release());
+        }
+      }
+      break;
+    }
+    case SOCK_RGB: {
+      const auto &value = node_interface::get_socket_data_as<bNodeSocketValueRGB>(socket);
+      if (create_default_value_properties) {
+        IDP_AddToGroup(socket_prop.get(),
+                       idprop::create("default_value", Span(value.value, 3)).release());
         if (socket.default_attribute_name) {
           IDP_AddToGroup(
               socket_prop.get(),
@@ -3271,6 +3303,7 @@ template<> void socket_value_init_impl(bNodeSocketValueRGBA &data, const int /*s
   static float default_value[] = {0.0f, 0.0f, 0.0f, 1.0f};
   copy_v4_v4(data.value, default_value);
 }
+
 template<> void socket_value_init_impl(bNodeSocketValueString &data, const int subtype)
 {
   data.subtype = subtype;
@@ -3483,6 +3516,7 @@ void node_modify_socket_type(bNodeTree &ntree,
           sock.default_value_typed<bNodeSocketValueFilename>()->subtype = socktype->subtype;
           break;
         }
+        case SOCK_RGB:
         case SOCK_RGBA:
         case SOCK_SHADER:
         case SOCK_BOOLEAN:
@@ -3803,6 +3837,8 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
         BLI_assert_unreachable();
         return "NodeSocketIntVector3D";
       }
+    case SOCK_RGB:
+      return "NodeSocketColor3";
     case SOCK_RGBA:
       return "NodeSocketColor";
     case SOCK_STRING:
@@ -4093,6 +4129,8 @@ std::optional<StringRefNull> node_static_socket_interface_type_new(
         BLI_assert_unreachable();
         return "NodeTreeInterfaceSocketIntVector3D";
       }
+    case SOCK_RGB:
+      return "NodeTreeInterfaceSocketColor3";
     case SOCK_RGBA:
       return "NodeTreeInterfaceSocketColor";
     case SOCK_STRING:
@@ -4165,6 +4203,8 @@ std::optional<StringRefNull> node_static_socket_label(const int type, const int 
       return "Vector 4D";
     case SOCK_RGBA:
       return "Color";
+    case SOCK_RGB:
+      return "Color 3";
     case SOCK_STRING:
       return "String";
     case SOCK_SHADER:
@@ -4733,6 +4773,7 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
     case SOCK_VECTOR3:
     case SOCK_VECTOR4:
     case SOCK_VECTOR:
+    case SOCK_RGB:
     case SOCK_RGBA:
     case SOCK_IMAGE:
     case SOCK_TEXTURE:
@@ -6158,6 +6199,7 @@ std::optional<eCustomDataType> socket_type_to_custom_data_type(eNodeSocketDataty
       return CD_PROP_FLOAT3;
     case SOCK_VECTOR4:
       return CD_PROP_FLOAT4;
+    case SOCK_RGB:
     case SOCK_RGBA:
       return CD_PROP_COLOR;
     case SOCK_BOOLEAN:
@@ -6219,6 +6261,7 @@ const CPPType *socket_type_to_geo_nodes_base_cpp_type(const eNodeSocketDatatype 
     case SOCK_INT:
       cpp_type = &CPPType::get<int>();
       break;
+    case SOCK_RGB:
     case SOCK_RGBA:
       cpp_type = &CPPType::get<ColorGeometry4f>();
       break;

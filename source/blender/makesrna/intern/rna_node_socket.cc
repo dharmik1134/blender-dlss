@@ -37,6 +37,7 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
     {SOCK_MATRIX, "MATRIX", ICON_NODE_SOCKET_MATRIX, "Matrix", ""},
     {SOCK_STRING, "STRING", ICON_NODE_SOCKET_STRING, "String", ""},
     {SOCK_RGBA, "RGBA", ICON_NODE_SOCKET_RGBA, "RGBA", ""},
+    {SOCK_RGB, "RGB", ICON_NODE_SOCKET_RGBA, "RGB", ""},
     {SOCK_SHADER, "SHADER", ICON_NODE_SOCKET_SHADER, "Shader", ""},
     {SOCK_OBJECT, "OBJECT", ICON_NODE_SOCKET_OBJECT, "Object", ""},
     {SOCK_IMAGE, "IMAGE", ICON_NODE_SOCKET_IMAGE, "Image", ""},
@@ -714,6 +715,19 @@ void rna_NodeSocketStandard_color_default(PointerRNA *ptr, PropertyRNA * /*prop*
 #  if defined(__GNUC__) && !defined(__clang__)
 #    pragma GCC diagnostic pop
 #  endif
+}
+
+void rna_NodeSocketStandard_color3_default(PointerRNA *ptr,
+                                           PropertyRNA * /*prop*/,
+                                           float *r_values)
+{
+  bNodeSocket *sock = static_cast<bNodeSocket *>(ptr->data);
+  if (!sock->runtime->declaration) {
+    std::fill_n(r_values, 3, 0.0f);
+    return;
+  }
+  const auto *decl = static_cast<const nodes::decl::Color *>(sock->runtime->declaration);
+  std::copy_n(&decl->default_value[0], 3, r_values);
 }
 
 std::string rna_NodeSocketStandard_string_default(PointerRNA *ptr, PropertyRNA * /*prop*/)
@@ -1733,6 +1747,30 @@ static void rna_def_node_socket_color(BlenderRNA *brna, const char *identifier)
   RNA_def_struct_sdna_from(srna, "bNodeSocket", nullptr);
 }
 
+static void rna_def_node_socket_color3(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(srna, "Color3 Node Socket", "RGB color socket of a node");
+  RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_RGB);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+
+  RNA_def_struct_sdna_from(srna, "bNodeSocketValueRGB", "default_value");
+
+  prop = RNA_def_property(srna, "default_value", PROP_FLOAT, PROP_COLOR);
+  RNA_def_property_array(prop, 3);
+  RNA_def_property_float_sdna(prop, nullptr, "value");
+  RNA_def_property_ui_name_func(prop, "rna_NodeSocketStandard_name_func");
+  RNA_def_property_ui_description_func(prop, "rna_NodeSocketStandard_description_func");
+  RNA_def_property_float_default_func(prop, "rna_NodeSocketStandard_color3_default");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeSocketStandard_value_update");
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
+
+  RNA_def_struct_sdna_from(srna, "bNodeSocket", nullptr);
+}
+
 static void rna_def_node_socket_interface_color(BlenderRNA *brna, const char *identifier)
 {
   StructRNA *srna;
@@ -1745,6 +1783,29 @@ static void rna_def_node_socket_interface_color(BlenderRNA *brna, const char *id
   RNA_def_struct_sdna_from(srna, "bNodeSocketValueRGBA", "socket_data");
 
   prop = RNA_def_property(srna, "default_value", PROP_FLOAT, PROP_COLOR);
+  RNA_def_property_float_sdna(prop, nullptr, "value");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_ui_text(prop, "Default Value", "Input value used for unconnected socket");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTreeInterfaceItem_update");
+
+  RNA_def_struct_sdna_from(srna, "bNodeTreeInterfaceSocket", nullptr);
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
+static void rna_def_node_socket_interface_color3(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(srna, "Color3 Node Socket Interface", "RGB color socket of a node");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  RNA_def_struct_sdna_from(srna, "bNodeSocketValueRGB", "socket_data");
+
+  prop = RNA_def_property(srna, "default_value", PROP_FLOAT, PROP_COLOR);
+  RNA_def_property_array(prop, 3);
   RNA_def_property_float_sdna(prop, nullptr, "value");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_ui_text(prop, "Default Value", "Input value used for unconnected socket");
@@ -2739,6 +2800,7 @@ static const bNodeSocketStaticTypeInfo node_socket_subtypes[] = {
     {"NodeSocketMatrix", "NodeTreeInterfaceSocketMatrix", SOCK_MATRIX, PROP_NONE},
 
     {"NodeSocketColor", "NodeTreeInterfaceSocketColor", SOCK_RGBA, PROP_NONE},
+    {"NodeSocketColor3", "NodeTreeInterfaceSocketColor3", SOCK_RGB, PROP_NONE},
     {"NodeSocketString", "NodeTreeInterfaceSocketString", SOCK_STRING, PROP_NONE},
     {"NodeSocketStringFilePath",
      "NodeTreeInterfaceSocketStringFilePath",
@@ -2813,6 +2875,9 @@ static void rna_def_node_socket_subtypes(BlenderRNA *brna)
         break;
       case SOCK_RGBA:
         rna_def_node_socket_color(brna, identifier);
+        break;
+      case SOCK_RGB:
+        rna_def_node_socket_color3(brna, identifier);
         break;
       case SOCK_STRING:
         rna_def_node_socket_string(brna, identifier, info.subtype);
@@ -2932,6 +2997,9 @@ void rna_def_node_socket_interface_subtypes(BlenderRNA *brna)
         break;
       case SOCK_RGBA:
         rna_def_node_socket_interface_color(brna, identifier);
+        break;
+      case SOCK_RGB:
+        rna_def_node_socket_interface_color3(brna, identifier);
         break;
       case SOCK_STRING:
         rna_def_node_socket_interface_string(brna, identifier, info.subtype);

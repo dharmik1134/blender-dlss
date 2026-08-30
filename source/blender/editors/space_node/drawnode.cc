@@ -1056,6 +1056,7 @@ static const float std_node_socket_colors[][4] = {
     {0.52, 0.56, 0.84, 1.0}, /* SOCK_VECTOR2 */
     {0.46, 0.46, 0.6, 1.0},  /* SOCK_VECTOR3 */
     {0.3, 0.32, 0.5, 1.0},   /* SOCK_VECTOR4 */
+    {0.74, 0.84, 0.24, 1.0}, /* SOCK_RGB */
 };
 
 void std_node_socket_colors_get(int socket_type, float *r_color)
@@ -1098,6 +1099,7 @@ static const SocketColorFn std_node_socket_color_funcs[] = {
     std_node_socket_color_fn<SOCK_INT_VECTOR>, std_node_socket_color_fn<SOCK_DYNAMIC>,
     std_node_socket_color_fn<SOCK_FILENAME>,   std_node_socket_color_fn<SOCK_VECTOR2>,
     std_node_socket_color_fn<SOCK_VECTOR3>,    std_node_socket_color_fn<SOCK_VECTOR4>,
+    std_node_socket_color_fn<SOCK_RGB>,
 };
 
 /** \} */
@@ -1329,6 +1331,24 @@ static void std_node_socket_draw(
         ui::Layout *color_layout = &row->column(true);
         color_layout->prop(ptr, "default_value", DEFAULT_FLAGS, "", ICON_NONE);
         /* Keep color layout active to avoid darkened color appearance when inactive. */
+        if (sock->is_inactive()) {
+          layout->active_set(true);
+          label_layout->active_set(false);
+          color_layout->active_set(true);
+        }
+      }
+      break;
+    }
+    case SOCK_RGB: {
+      if (optional_label) {
+        layout->prop(ptr, "default_value", DEFAULT_FLAGS, "", ICON_NONE);
+      }
+      else {
+        ui::Layout *row = &layout->split(0.4f, false);
+        ui::Layout *label_layout = &row->column(true);
+        label_layout->label(label, ICON_NONE);
+        ui::Layout *color_layout = &row->column(true);
+        color_layout->prop(ptr, "default_value", DEFAULT_FLAGS, "", ICON_NONE);
         if (sock->is_inactive()) {
           layout->active_set(true);
           label_layout->active_set(false);
@@ -1628,6 +1648,7 @@ static void std_node_socket_interface_draw(ID *id,
     case SOCK_BOOLEAN:
     case SOCK_ROTATION:
     case SOCK_RGBA:
+    case SOCK_RGB:
     case SOCK_OBJECT:
     case SOCK_COLLECTION:
     case SOCK_IMAGE:

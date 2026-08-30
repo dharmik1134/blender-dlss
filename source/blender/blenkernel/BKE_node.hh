@@ -1073,6 +1073,9 @@ inline bool socket_data_to_static_type(const eNodeSocketDatatype type, Fn &&fn)
     case SOCK_VECTOR:
       fn.template operator()<bNodeSocketValueVector>();
       return true;
+    case SOCK_RGB:
+      fn.template operator()<bNodeSocketValueRGB>();
+      return true;
     case SOCK_RGBA:
       fn.template operator()<bNodeSocketValueRGBA>();
       return true;

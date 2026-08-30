@@ -161,6 +161,10 @@ inline void socket_data_write_impl(BlendWriter *writer, bNodeSocketValueRGBA &da
 {
   writer->write_struct(&data);
 }
+inline void socket_data_write_impl(BlendWriter *writer, bNodeSocketValueRGB &data)
+{
+  writer->write_struct(&data);
+}
 inline void socket_data_write_impl(BlendWriter *writer, bNodeSocketValueString &data)
 {
   writer->write_struct(&data);
@@ -319,6 +323,10 @@ template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueVector
 template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueRGBA & /*data*/)
 {
   return *bke::node_static_socket_type(SOCK_RGBA, PROP_NONE);
+}
+template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueRGB & /*data*/)
+{
+  return *bke::node_static_socket_type(SOCK_RGB, PROP_NONE);
 }
 template<> StringRefNull socket_type_from_data_impl(const bNodeSocketValueString &data)
 {
@@ -1429,6 +1437,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_MASK:
     case SOCK_SOUND:
     case SOCK_DYNAMIC:
+    case SOCK_RGB:
       return nullptr;
 
     case SOCK_FLOAT: {
@@ -1608,6 +1617,7 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
 {
   switch (socket_type) {
     case SOCK_CUSTOM:
+    case SOCK_RGB:
     case SOCK_RGBA:
     case SOCK_INT_VECTOR:
     case SOCK_BOOLEAN:

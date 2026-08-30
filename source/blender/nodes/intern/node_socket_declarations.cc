@@ -71,6 +71,7 @@ static bool basic_types_can_connect(const SocketDeclaration & /*socket_decl*/,
               SOCK_VECTOR2,
               SOCK_VECTOR3,
               SOCK_VECTOR4,
+              SOCK_RGB,
               SOCK_RGBA,
               SOCK_INT_VECTOR,
               SOCK_DYNAMIC);
@@ -796,6 +797,58 @@ bNodeSocket &Color::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &
 ColorBuilder &ColorBuilder::try_copy_ui_data(const SocketDeclaration &other_decl)
 {
   if (const Color *other = dynamic_cast<const Color *>(&other_decl)) {
+    this->decl_->default_value = other->default_value;
+  }
+  return *this;
+}
+
+/** \} */
+/* -------------------------------------------------------------------- */
+/** \name #Color3
+ * \{ */
+
+bNodeSocket &Color3::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_static_socket(
+      ntree, node, this->in_out, SOCK_RGB, PROP_NONE, this->identifier.ref(), this->name.ref());
+  this->set_common_flags(socket);
+  bNodeSocketValueRGB &value = *static_cast<bNodeSocketValueRGB *>(socket.default_value);
+  copy_v3_v3(value.value, this->default_value);
+  return socket;
+}
+
+bool Color3::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_RGB) {
+    return false;
+  }
+  return true;
+}
+
+bool Color3::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  return basic_types_can_connect(*this, socket);
+}
+
+bNodeSocket &Color3::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
+{
+  if (socket.type != SOCK_RGB) {
+    BLI_assert(socket.in_out == this->in_out);
+    return this->build(ntree, node);
+  }
+  this->set_common_flags(socket);
+  return socket;
+}
+
+Color3Builder &Color3Builder::try_copy_ui_data(const SocketDeclaration &other_decl)
+{
+  if (const Color3 *other = dynamic_cast<const Color3 *>(&other_decl)) {
     this->decl_->default_value = other->default_value;
   }
   return *this;

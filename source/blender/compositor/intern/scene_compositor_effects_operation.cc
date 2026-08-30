@@ -82,6 +82,12 @@ static Result *get_effect_input(Context &context,
       }
       break;
     }
+    case SOCK_RGB: {
+      ColorGeometry4f value;
+      RNA_float_get_array(&input_ptr, "value", value);
+      result->set_single_value(value);
+      break;
+    }
     case SOCK_RGBA: {
       ColorGeometry4f value;
       RNA_float_get_array(&input_ptr, "value", value);

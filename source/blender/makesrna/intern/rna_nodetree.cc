@@ -43,6 +43,7 @@ const EnumPropertyItem rna_enum_node_socket_data_type_items[] = {
     {SOCK_VECTOR3, "VECTOR3", ICON_NODE_SOCKET_VECTOR, "Vector 3D", ""},
     {SOCK_VECTOR4, "VECTOR4", ICON_NODE_SOCKET_VECTOR, "Vector 4D", ""},
     {SOCK_RGBA, "RGBA", ICON_NODE_SOCKET_RGBA, "Color", ""},
+    {SOCK_RGB, "RGB", ICON_NODE_SOCKET_RGB, "Color3", ""},
     {SOCK_ROTATION, "ROTATION", ICON_NODE_SOCKET_ROTATION, "Rotation", ""},
     {SOCK_MATRIX, "MATRIX", ICON_NODE_SOCKET_MATRIX, "Matrix", ""},
     {SOCK_STRING, "STRING", ICON_NODE_SOCKET_STRING, "String", ""},
