@@ -2886,6 +2886,7 @@ static int get_main_socket_priority(const bNodeSocket *socket)
     case SOCK_TEXT_ID:
     case SOCK_MASK:
     case SOCK_SOUND:
+    case SOCK_FILENAME:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
       return 7;

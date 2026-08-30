@@ -773,6 +773,7 @@ static std::optional<ID_Type> socket_type_to_id_type(const eNodeSocketDatatype s
     case SOCK_MATRIX:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
+    case SOCK_FILENAME:
       return std::nullopt;
     case SOCK_OBJECT:
       return ID_OB;

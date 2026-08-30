@@ -900,6 +900,77 @@ void ClosureBuilder::create_signature(
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name #Filename
+ * \{ */
+
+bNodeSocket &Filename::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_static_socket(ntree,
+                                                     node,
+                                                     this->in_out,
+                                                     SOCK_FILENAME,
+                                                     this->subtype,
+                                                     this->identifier.ref(),
+                                                     this->name.ref());
+
+  bNodeSocketValueFilename *value = static_cast<bNodeSocketValueFilename *>(socket.default_value);
+  BLI_strncpy(value->value, this->default_value.c_str(), sizeof(value->value));
+  value->subtype = this->subtype;
+
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool Filename::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_FILENAME) {
+    return false;
+  }
+  if (socket.typeinfo->subtype != this->subtype) {
+    return false;
+  }
+  return true;
+}
+
+bool Filename::can_connect(const bNodeSocket &socket) const
+{
+  /* Allow connections to other filename sockets natively,
+   * or implicitly serialize into basic string input sockets */
+  return sockets_can_connect(*this, socket) && ELEM(socket.type, SOCK_FILENAME, SOCK_STRING);
+}
+
+bNodeSocket &Filename::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
+{
+  if (socket.type != SOCK_FILENAME) {
+    BLI_assert(socket.in_out == this->in_out);
+    return this->build(ntree, node);
+  }
+  if (socket.typeinfo->subtype != this->subtype) {
+    modify_subtype_except_for_storage(socket, this->subtype);
+  }
+  this->set_common_flags(socket);
+
+  bNodeSocketValueFilename &value = *static_cast<bNodeSocketValueFilename *>(socket.default_value);
+  value.subtype = this->subtype;
+  return socket;
+}
+
+FilenameBuilder &FilenameBuilder::try_copy_ui_data(const SocketDeclaration &other_decl)
+{
+  if (const Filename *other = dynamic_cast<const Filename *>(&other_decl)) {
+    this->decl_->default_value = other->default_value;
+    this->decl_->subtype = other->subtype;
+    this->decl_->path_filter = other->path_filter;
+  }
+  return *this;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name #IDSocketDeclaration
  * \{ */
 

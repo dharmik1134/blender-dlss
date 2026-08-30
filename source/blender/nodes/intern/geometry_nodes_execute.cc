@@ -12,6 +12,7 @@
 #include "BLI_math_euler.hh"
 #include "BLI_string.hh"
 
+#include "DNA_node_types.h"
 #include "PRF_profile.hh"
 
 #include "NOD_geometry.hh"
@@ -343,6 +344,7 @@ static bke::SocketValueVariant init_socket_cpp_value(const GeoNodesCallData *cal
     }
     case SOCK_GEOMETRY:
     case SOCK_MATRIX:
+    case SOCK_FILENAME:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
     case SOCK_SHADER:

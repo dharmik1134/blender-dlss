@@ -118,6 +118,7 @@ static void set_single_input_from_rna_value(PointerRNA *input_props_ptr,
       result.set_single_value(value);
       break;
     }
+    case SOCK_FILENAME:
     case SOCK_STRING: {
       const std::string value = RNA_string_get(input_props_ptr, "value");
       result.set_single_value(value);

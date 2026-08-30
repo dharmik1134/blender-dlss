@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <optional>
 
 /* Allow using deprecated functionality for .blend file I/O. */
@@ -396,6 +397,7 @@ static void library_foreach_node_socket(bNodeSocket *sock, LibraryForeachIDData 
     case SOCK_MENU:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
+    case SOCK_FILENAME:
     case SOCK_INT_VECTOR:
       break;
   }
@@ -1208,6 +1210,9 @@ static void write_node_socket_default_value(BlendWriter *writer, const bNodeSock
     case SOCK_SOUND:
       writer->write_struct_cast<bNodeSocketValueSound>(sock->default_value);
       break;
+    case SOCK_FILENAME:
+      writer->write_struct_cast<bNodeSocketValueFilename>(sock->default_value);
+      break;
     case SOCK_ROTATION:
       writer->write_struct_cast<bNodeSocketValueRotation>(sock->default_value);
       break;
@@ -1477,6 +1482,7 @@ static bool is_node_socket_supported(const bNodeSocket *sock)
     case SOCK_TEXT_ID:
     case SOCK_MASK:
     case SOCK_SOUND:
+    case SOCK_FILENAME:
     case SOCK_ROTATION:
     case SOCK_MENU:
     case SOCK_MATRIX:
@@ -1683,6 +1689,9 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_SOUND:
         BLO_read_struct(reader, bNodeSocketValueSound, &sock->default_value);
         break;
+      case SOCK_FILENAME:
+        BLO_read_struct(reader, bNodeSocketValueFilename, &sock->default_value);
+        break;
       case SOCK_ROTATION:
         BLO_read_struct(reader, bNodeSocketValueRotation, &sock->default_value);
         break;
@@ -1857,6 +1866,21 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
               /* Other members are runtime-only. */
             });
         break;
+      case SOCK_FILENAME:
+        versioning_internal::direct_link_node_socket_legacy_data_version_do<
+            bNodeSocketValueFilename,
+            versioning_internal::bNodeSocketValueString_404>(  // Uses the string layout from older
+                                                               // files
+            &sock->default_value,
+            &temp_data,
+            [](bNodeSocketValueFilename &dest,
+               versioning_internal::bNodeSocketValueString_404 &src) {
+              /* Filename forces PROP_FILEPATH automatically */
+              dest.subtype = PROP_FILEPATH;
+              STRNCPY(dest.value, src.value);
+            });
+        break;
+
       case SOCK_MATRIX:
         /* Matrix sockets had no default value. */
       case SOCK_CUSTOM:
@@ -2349,6 +2373,15 @@ static std::unique_ptr<IDProperty, idprop::IDPropertyDeleter> create_socket_meta
     case SOCK_STRING: {
       const auto &value = node_interface::get_socket_data_as<bNodeSocketValueString>(socket);
       IDP_AddToGroup(socket_prop.get(), idprop::create("subtype", value.subtype).release());
+      if (create_default_value_properties) {
+        IDP_AddToGroup(socket_prop.get(), idprop::create("default_value", value.value).release());
+      }
+      break;
+    }
+    case SOCK_FILENAME: {
+      const auto &value = node_interface::get_socket_data_as<bNodeSocketValueFilename>(socket);
+      IDP_AddToGroup(socket_prop.get(), idprop::create("subtype", value.subtype).release());
+
       if (create_default_value_properties) {
         IDP_AddToGroup(socket_prop.get(), idprop::create("default_value", value.value).release());
       }
@@ -3403,6 +3436,10 @@ void node_modify_socket_type(bNodeTree &ntree,
           sock.default_value_typed<bNodeSocketValueString>()->subtype = socktype->subtype;
           break;
         }
+        case SOCK_FILENAME: {
+          sock.default_value_typed<bNodeSocketValueFilename>()->subtype = socktype->subtype;
+          break;
+        }
         case SOCK_RGBA:
         case SOCK_SHADER:
         case SOCK_BOOLEAN:
@@ -3432,7 +3469,6 @@ void node_modify_socket_type(bNodeTree &ntree,
   idname.copy_utf8_truncated(sock.idname);
   node_socket_set_typeinfo(&ntree, &sock, socktype);
 }
-
 void node_modify_socket_type_static(
     bNodeTree *ntree, bNode *node, bNodeSocket *sock, const int type, const int subtype)
 {
@@ -3682,6 +3718,8 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
       return "NodeSocketMask";
     case SOCK_SOUND:
       return "NodeSocketSound";
+    case SOCK_FILENAME:
+      return "NodeSocketFilename";
     case SOCK_MENU:
       return "NodeSocketMenu";
     case SOCK_BUNDLE:
@@ -3896,6 +3934,8 @@ std::optional<StringRefNull> node_static_socket_interface_type_new(
       return "NodeTreeInterfaceSocketMask";
     case SOCK_SOUND:
       return "NodeTreeInterfaceSocketSound";
+    case SOCK_FILENAME:
+      return "NodeTreeInterfaceSocketFilename";
     case SOCK_MENU:
       return "NodeTreeInterfaceSocketMenu";
     case SOCK_BUNDLE:
@@ -3951,6 +3991,8 @@ std::optional<StringRefNull> node_static_socket_label(const int type, const int 
       return "Mask";
     case SOCK_SOUND:
       return "Sound";
+    case SOCK_FILENAME:
+      return "Filename";
     case SOCK_MENU:
       return "Menu";
     case SOCK_BUNDLE:
@@ -4507,6 +4549,7 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
     case SOCK_MATRIX:
       /* Matrix sockets currently have no default value. */
       return false;
+    case SOCK_FILENAME:
     case SOCK_STRING:
       /* Handled separately for string copies. */
       return false;
@@ -4555,7 +4598,7 @@ void node_socket_move_default_value(Main & /*bmain*/,
   }
 
   /* Special handling for strings because the generic code below can't handle them. */
-  if (src.type == SOCK_STRING && dst.type == SOCK_STRING &&
+  if (ELEM(src.type, SOCK_STRING, SOCK_FILENAME) && dst.type == SOCK_STRING &&
       dst_node.is_type("FunctionNodeInputString"_ustr))
   {
     auto *src_value = static_cast<bNodeSocketValueString *>(src.default_value);
@@ -6068,7 +6111,9 @@ std::optional<eNodeSocketDatatype> geo_nodes_base_cpp_type_to_socket_type(const 
   if (type.is<bSound *>()) {
     return SOCK_SOUND;
   }
-
+  if (type.is<std::filesystem::path *>()) {
+    return SOCK_FILENAME;
+  }
   return std::nullopt;
 }
 
