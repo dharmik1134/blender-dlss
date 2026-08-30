@@ -116,6 +116,7 @@ enum eNodeSocketDatatype : short {
   SOCK_VECTOR3 = 27,
   SOCK_VECTOR4 = 28,
   SOCK_RGB = 29,
+  SOCK_MATRIX3X3 = 30,
 };
 
 /** Socket shape. */

@@ -367,6 +367,10 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
                     .default_value(math::EulerXYZ(float3(value.value_euler)));
         break;
       }
+      case SOCK_MATRIX3X3: {
+        decl = &b.add_socket<decl::Matrix3x3>(name, identifier, in_out);
+        break;
+      }
       case SOCK_MATRIX: {
         decl = &b.add_socket<decl::Matrix>(name, identifier, in_out);
         break;

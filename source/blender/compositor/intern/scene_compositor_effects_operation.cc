@@ -164,6 +164,7 @@ static Result *get_effect_input(Context &context,
     case SOCK_SOUND:
     case SOCK_GEOMETRY:
     case SOCK_MATRIX:
+    case SOCK_MATRIX3X3:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
     case SOCK_SHADER:

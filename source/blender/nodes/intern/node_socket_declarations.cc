@@ -919,6 +919,57 @@ RotationBuilder &RotationBuilder::try_copy_ui_data(const SocketDeclaration &othe
 /** \name #Matrix
  * \{ */
 
+bNodeSocket &Matrix3x3::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_static_socket(ntree,
+                                                     node,
+                                                     this->in_out,
+                                                     SOCK_MATRIX3X3,
+                                                     PROP_NONE,
+                                                     this->identifier.ref(),
+                                                     this->name.ref());
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool Matrix3x3::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_MATRIX3X3) {
+    return false;
+  }
+  return true;
+}
+
+bool Matrix3x3::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (this->in_out == SOCK_IN) {
+    return ELEM(socket.type, SOCK_MATRIX3X3, SOCK_FLOAT, SOCK_VECTOR, SOCK_VECTOR3, SOCK_MATRIX);
+  }
+  return ELEM(socket.type, SOCK_MATRIX3X3, SOCK_VECTOR, SOCK_VECTOR3, SOCK_MATRIX);
+}
+
+bNodeSocket &Matrix3x3::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
+{
+  if (socket.type != SOCK_MATRIX3X3) {
+    BLI_assert(socket.in_out == this->in_out);
+    return this->build(ntree, node);
+  }
+  this->set_common_flags(socket);
+  return socket;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #Matrix
+ * \{ */
+
 bNodeSocket &Matrix::build(bNodeTree &ntree, bNode &node) const
 {
   bNodeSocket &socket = *bke::node_add_static_socket(
@@ -944,14 +995,14 @@ bool Matrix::can_connect(const bNodeSocket &socket) const
     return false;
   }
   if (this->in_out == SOCK_IN) {
-    return ELEM(socket.type, SOCK_MATRIX, SOCK_FLOAT, SOCK_VECTOR, SOCK_VECTOR3);
+    return ELEM(socket.type, SOCK_MATRIX, SOCK_MATRIX3X3, SOCK_FLOAT, SOCK_VECTOR, SOCK_VECTOR3);
   }
-  return ELEM(socket.type, SOCK_MATRIX, SOCK_VECTOR, SOCK_VECTOR3);
+  return ELEM(socket.type, SOCK_MATRIX, SOCK_MATRIX3X3, SOCK_VECTOR, SOCK_VECTOR3);
 }
 
 bNodeSocket &Matrix::update_or_build(bNodeTree &ntree, bNode &node, bNodeSocket &socket) const
 {
-  if (socket.type != SOCK_MATRIX) {
+  if (!ELEM(socket.type, SOCK_MATRIX, SOCK_MATRIX3X3)) {
     BLI_assert(socket.in_out == this->in_out);
     return this->build(ntree, node);
   }

@@ -704,6 +704,7 @@ bool socket_type_supports_fields(const eNodeSocketDatatype socket_type)
               SOCK_INT,
               SOCK_ROTATION,
               SOCK_MENU,
+              SOCK_MATRIX3X3,
               SOCK_MATRIX,
               SOCK_STRING);
 }
@@ -721,6 +722,7 @@ bool socket_type_supports_attributes(const eNodeSocketDatatype socket_type)
               SOCK_BOOLEAN,
               SOCK_INT,
               SOCK_ROTATION,
+              SOCK_MATRIX3X3,
               SOCK_MATRIX);
 }
 
@@ -1178,6 +1180,37 @@ static bke::bNodeSocketType *make_socket_type_rotation()
                                                        FLT_MAX);
         set_scene_compositor_effect_property_common_properties(property);
       };
+  return socktype;
+}
+
+static bke::bNodeSocketType *make_socket_type_matrix3x3()
+{
+  bke::bNodeSocketType *socktype = make_standard_socket_type(SOCK_MATRIX3X3, PROP_NONE);
+  socktype->base_cpp_type = &CPPType::get<float3x3>();
+  socktype->get_base_cpp_value = [](const void * /*socket_value*/, void *r_value) {
+    *static_cast<float3x3 *>(r_value) = float3x3::identity();
+  };
+  socktype->get_geometry_nodes_cpp_value = [](const void * /*socket_value*/) {
+    return SocketValueVariant(float3x3::identity());
+  };
+  static SocketValueVariant default_value{float3x3::identity()};
+  socktype->geometry_nodes_default_value = &default_value;
+  socktype->make_geometry_nodes_input_srna = [](const bNodeTree & /*tree*/,
+                                                StructRNA &srna,
+                                                const bNodeTreeInterfaceSocket &socket,
+                                                nodes::GeneratedTreeSrnaData &r_generated) {
+    make_common_fallback_props(srna, socket, r_generated);
+  };
+  socktype->make_compositor_nodes_input_srna = [](const bNodeTree & /*tree*/,
+                                                  StructRNA &srna,
+                                                  const bNodeTreeInterfaceSocket &socket,
+                                                  nodes::GeneratedTreeSrnaData &r_generated) {
+    make_common_type_prop(srna,
+                          socket,
+                          nodes::compositor_nodes_input_type_items_fallback,
+                          nodes::CompositorNodesInputType::Fallback,
+                          r_generated);
+  };
   return socktype;
 }
 
@@ -2644,6 +2677,7 @@ void register_standard_node_socket_types()
   bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_XYZ));
   bke::node_register_socket_type(*make_socket_type_vector_fixed(SOCK_VECTOR4, PROP_PIXEL));
 
+  bke::node_register_socket_type(*make_socket_type_matrix3x3());
   bke::node_register_socket_type(*make_socket_type_filename());
 }
 

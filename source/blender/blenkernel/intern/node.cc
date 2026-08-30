@@ -392,6 +392,7 @@ static void library_foreach_node_socket(bNodeSocket *sock, LibraryForeachIDData 
     case SOCK_RGBA:
     case SOCK_BOOLEAN:
     case SOCK_ROTATION:
+    case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
     case SOCK_INT:
     case SOCK_STRING:
@@ -1232,6 +1233,7 @@ static void write_node_socket_default_value(BlendWriter *writer, const bNodeSock
     case SOCK_INT_VECTOR:
       writer->write_struct_cast<bNodeSocketValueIntVector>(sock->default_value);
       break;
+    case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
       /* Matrix sockets currently have no default value. */
       break;
@@ -1322,6 +1324,7 @@ static void node_blend_write_storage(BlendWriter *writer, bNodeTree *ntree, bNod
                SOCK_RGBA,
                SOCK_BOOLEAN,
                SOCK_ROTATION,
+               SOCK_MATRIX3X3,
                SOCK_MATRIX))
       {
         storage.data_type_legacy = *socket_type_to_custom_data_type(item.socket_type);
@@ -1504,6 +1507,7 @@ static bool is_node_socket_supported(const bNodeSocket *sock)
     case SOCK_ROTATION:
     case SOCK_MENU:
     case SOCK_MATRIX:
+    case SOCK_MATRIX3X3:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
     case SOCK_INT_VECTOR:
@@ -1725,6 +1729,7 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_INT_VECTOR:
         BLO_read_struct(reader, bNodeSocketValueIntVector, &sock->default_value);
         break;
+      case SOCK_MATRIX3X3:
       case SOCK_MATRIX:
         /* Matrix sockets currently have no default value. */
       case SOCK_CUSTOM:
@@ -1919,6 +1924,7 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
         break;
 
       case SOCK_MATRIX:
+      case SOCK_MATRIX3X3:
         /* Matrix sockets had no default value. */
       case SOCK_CUSTOM:
         /* Custom node sockets where default_value is defined were using custom properties for
@@ -2466,6 +2472,7 @@ static std::unique_ptr<IDProperty, idprop::IDPropertyDeleter> create_socket_meta
       break;
     }
     case SOCK_SHADER:
+    case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
     case SOCK_OBJECT:
     case SOCK_IMAGE:
@@ -3503,6 +3510,7 @@ void node_modify_socket_type(bNodeTree &ntree,
         case SOCK_BOOLEAN:
         case SOCK_ROTATION:
         case SOCK_MATRIX:
+        case SOCK_MATRIX3X3:
         case SOCK_CUSTOM:
         case SOCK_OBJECT:
         case SOCK_IMAGE:
@@ -3628,6 +3636,8 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
       return "NodeSocketBool";
     case SOCK_ROTATION:
       return "NodeSocketRotation";
+    case SOCK_MATRIX3X3:
+      return "NodeSocketMatrix3x3";
     case SOCK_MATRIX:
       return "NodeSocketMatrix";
     case SOCK_VECTOR:
@@ -3918,6 +3928,8 @@ std::optional<StringRefNull> node_static_socket_interface_type_new(
       return "NodeTreeInterfaceSocketBool";
     case SOCK_ROTATION:
       return "NodeTreeInterfaceSocketRotation";
+    case SOCK_MATRIX3X3:
+      return "NodeTreeInterfaceSocketMatrix3x3";
     case SOCK_MATRIX:
       return "NodeTreeInterfaceSocketMatrix";
     case SOCK_VECTOR:
@@ -4167,6 +4179,8 @@ std::optional<StringRefNull> node_static_socket_label(const int type, const int 
       return "Boolean";
     case SOCK_ROTATION:
       return "Rotation";
+    case SOCK_MATRIX3X3:
+      return "Matrix 3x3";
     case SOCK_MATRIX:
       return "Matrix";
     case SOCK_VECTOR:
@@ -4766,6 +4780,7 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
     case SOCK_INT_VECTOR:
       socket.typeinfo->get_base_cpp_value(socket.default_value, buffer);
       return true;
+    case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
       /* Matrix sockets currently have no default value. */
       return false;
@@ -6185,6 +6200,7 @@ std::optional<eCustomDataType> socket_type_to_custom_data_type(eNodeSocketDataty
       return CD_PROP_BOOL;
     case SOCK_ROTATION:
       return CD_PROP_QUATERNION;
+    case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
       return CD_PROP_FLOAT4X4;
     case SOCK_INT:
@@ -6259,6 +6275,9 @@ const CPPType *socket_type_to_geo_nodes_base_cpp_type(const eNodeSocketDatatype 
       break;
     case SOCK_ROTATION:
       cpp_type = &CPPType::get<math::Quaternion>();
+      break;
+    case SOCK_MATRIX3X3:
+      cpp_type = &CPPType::get<float3x3>();
       break;
     case SOCK_MATRIX:
       cpp_type = &CPPType::get<float4x4>();

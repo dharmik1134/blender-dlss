@@ -1129,6 +1129,7 @@ inline bool socket_data_to_static_type(const eNodeSocketDatatype type, Fn &&fn)
     case SOCK_CUSTOM:
     case SOCK_SHADER:
     case SOCK_MATRIX:
+    case SOCK_MATRIX3X3:
     case SOCK_GEOMETRY:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:

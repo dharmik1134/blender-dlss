@@ -351,6 +351,9 @@ static bool socket_type_to_static_decl_type(const eNodeSocketDatatype socket_typ
     case SOCK_ROTATION:
       fn.template operator()<decl::Rotation>();
       return true;
+    case SOCK_MATRIX3X3:
+      fn.template operator()<decl::Matrix3x3>();
+      return true;
     case SOCK_MATRIX:
       fn.template operator()<decl::Matrix>();
       return true;

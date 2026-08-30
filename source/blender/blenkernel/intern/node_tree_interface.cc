@@ -1418,6 +1418,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_TEXTURE:
     case SOCK_FILENAME:
     case SOCK_MATRIX:
+    case SOCK_MATRIX3X3:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
     case SOCK_SCENE:
@@ -1677,6 +1678,7 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
       }
       return nullptr;
 
+    case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
       if (default_input == NODE_DEFAULT_INPUT_INSTANCE_TRANSFORM_FIELD) {
         return bke::node_add_node(&C, tree, "GeometryNodeInstanceTransform"_ustr);

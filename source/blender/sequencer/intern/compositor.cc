@@ -162,6 +162,7 @@ static void set_single_input_from_rna_value(PointerRNA *input_props_ptr,
     case SOCK_MASK:
     case SOCK_SOUND:
     case SOCK_GEOMETRY:
+    case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
