@@ -342,6 +342,27 @@ static bool socket_type_to_static_decl_type(const eNodeSocketDatatype socket_typ
     case SOCK_RGBA:
       fn.template operator()<decl::Color>();
       return true;
+    case SOCK_SURF_SHADER:
+      fn.template operator()<decl::SurfaceShader>();
+      return true;
+    case SOCK_VOL_SHADER:
+      fn.template operator()<decl::VolumeShader>();
+      return true;
+    case SOCK_DISP_SHADER:
+      fn.template operator()<decl::DisplacementShader>();
+      return true;
+    case SOCK_LIGHT_SHADER:
+      fn.template operator()<decl::LightShader>();
+      return true;
+    case SOCK_BSDF:
+      fn.template operator()<decl::BSDF>();
+      return true;
+    case SOCK_EDF:
+      fn.template operator()<decl::EDF>();
+      return true;
+    case SOCK_VDF:
+      fn.template operator()<decl::VDF>();
+      return true;
     case SOCK_SHADER:
       fn.template operator()<decl::Shader>();
       return true;

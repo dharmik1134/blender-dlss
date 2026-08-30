@@ -1414,6 +1414,13 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
   switch (socket_type) {
     case SOCK_CUSTOM:
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_GEOMETRY:
     case SOCK_TEXTURE:
     case SOCK_FILENAME:
@@ -1611,6 +1618,13 @@ bNode *create_proxy_implicit_input_node(const eNodeSocketDatatype socket_type,
     case SOCK_BOOLEAN:
     case SOCK_STRING:
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_GEOMETRY:
     case SOCK_TEXTURE:
     case SOCK_IMAGE:

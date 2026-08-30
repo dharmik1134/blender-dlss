@@ -351,6 +351,34 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
         decl = &b.add_socket<decl::Color>(name, identifier, in_out).default_value(value.value);
         break;
       }
+      case SOCK_SURF_SHADER: {
+        decl = &b.add_socket<decl::SurfaceShader>(name, identifier, in_out);
+        break;
+      }
+      case SOCK_VOL_SHADER: {
+        decl = &b.add_socket<decl::VolumeShader>(name, identifier, in_out);
+        break;
+      }
+      case SOCK_DISP_SHADER: {
+        decl = &b.add_socket<decl::DisplacementShader>(name, identifier, in_out);
+        break;
+      }
+      case SOCK_LIGHT_SHADER: {
+        decl = &b.add_socket<decl::LightShader>(name, identifier, in_out);
+        break;
+      }
+      case SOCK_BSDF: {
+        decl = &b.add_socket<decl::BSDF>(name, identifier, in_out);
+        break;
+      }
+      case SOCK_EDF: {
+        decl = &b.add_socket<decl::EDF>(name, identifier, in_out);
+        break;
+      }
+      case SOCK_VDF: {
+        decl = &b.add_socket<decl::VDF>(name, identifier, in_out);
+        break;
+      }
       case SOCK_SHADER: {
         decl = &b.add_socket<decl::Shader>(name, identifier, in_out);
         break;

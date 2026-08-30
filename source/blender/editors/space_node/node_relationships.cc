@@ -2877,6 +2877,13 @@ static int get_main_socket_priority(const bNodeSocket *socket)
     case SOCK_INT_VECTOR:
     case SOCK_STRING:
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_OBJECT:
     case SOCK_IMAGE:
     case SOCK_ROTATION:

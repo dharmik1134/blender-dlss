@@ -168,6 +168,13 @@ static Result *get_effect_input(Context &context,
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_CUSTOM:
       break;
   }

@@ -1467,6 +1467,274 @@ GeometryBuilder &GeometryBuilder::only_instances(bool value)
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name #SurfaceShader
+ * \{ */
+
+bNodeSocket &SurfaceShader::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_socket(ntree,
+                                              node,
+                                              this->in_out,
+                                              "NodeSocketSurfaceShader",
+                                              this->identifier.ref(),
+                                              this->name.ref());
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool SurfaceShader::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_SURF_SHADER) {
+    return false;
+  }
+  return true;
+}
+
+bool SurfaceShader::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (this->in_out == SOCK_IN) {
+    return ELEM(socket.type, SOCK_SURF_SHADER, SOCK_SHADER);
+  }
+  return socket.type == SOCK_SURF_SHADER;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #VolumeShader
+ * \{ */
+
+bNodeSocket &VolumeShader::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_socket(ntree,
+                                              node,
+                                              this->in_out,
+                                              "NodeSocketVolumeShader",
+                                              this->identifier.ref(),
+                                              this->name.ref());
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool VolumeShader::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_VOL_SHADER) {
+    return false;
+  }
+  return true;
+}
+
+bool VolumeShader::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (this->in_out == SOCK_IN) {
+    return ELEM(socket.type, SOCK_VOL_SHADER, SOCK_SHADER);
+  }
+  return socket.type == SOCK_VOL_SHADER;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #DisplacementShader
+ * \{ */
+
+bNodeSocket &DisplacementShader::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_socket(ntree,
+                                              node,
+                                              this->in_out,
+                                              "NodeSocketDisplacementShader",
+                                              this->identifier.ref(),
+                                              this->name.ref());
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool DisplacementShader::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_DISP_SHADER) {
+    return false;
+  }
+  return true;
+}
+
+bool DisplacementShader::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (this->in_out == SOCK_IN) {
+    return ELEM(socket.type, SOCK_DISP_SHADER);
+  }
+  return socket.type == SOCK_DISP_SHADER;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #LightShader
+ * \{ */
+
+bNodeSocket &LightShader::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_socket(ntree,
+                                              node,
+                                              this->in_out,
+                                              "NodeSocketLightShader",
+                                              this->identifier.ref(),
+                                              this->name.ref());
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool LightShader::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_LIGHT_SHADER) {
+    return false;
+  }
+  return true;
+}
+
+bool LightShader::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (this->in_out == SOCK_IN) {
+    return ELEM(socket.type, SOCK_LIGHT_SHADER);
+  }
+  return socket.type == SOCK_LIGHT_SHADER;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #BSDF
+ * \{ */
+
+bNodeSocket &BSDF::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_socket(
+      ntree, node, this->in_out, "NodeSocketBSDF", this->identifier.ref(), this->name.ref());
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool BSDF::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_BSDF) {
+    return false;
+  }
+  return true;
+}
+
+bool BSDF::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (this->in_out == SOCK_IN) {
+    return ELEM(socket.type, SOCK_SHADER, SOCK_BSDF);
+  }
+  return socket.type == SOCK_BSDF;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #EDF
+ * \{ */
+
+bNodeSocket &EDF::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_socket(
+      ntree, node, this->in_out, "NodeSocketEDF", this->identifier.ref(), this->name.ref());
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool EDF::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_EDF) {
+    return false;
+  }
+  return true;
+}
+
+bool EDF::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (this->in_out == SOCK_IN) {
+    return ELEM(socket.type, SOCK_SHADER, SOCK_EDF);
+  }
+  return socket.type == SOCK_EDF;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name #VDF
+ * \{ */
+
+bNodeSocket &VDF::build(bNodeTree &ntree, bNode &node) const
+{
+  bNodeSocket &socket = *bke::node_add_socket(
+      ntree, node, this->in_out, "NodeSocketVDF", this->identifier.ref(), this->name.ref());
+  this->set_common_flags(socket);
+  return socket;
+}
+
+bool VDF::matches(const bNodeSocket &socket) const
+{
+  if (!this->matches_common_data(socket)) {
+    return false;
+  }
+  if (socket.type != SOCK_VDF) {
+    return false;
+  }
+  return true;
+}
+
+bool VDF::can_connect(const bNodeSocket &socket) const
+{
+  if (!sockets_can_connect(*this, socket)) {
+    return false;
+  }
+  if (this->in_out == SOCK_IN) {
+    return ELEM(socket.type, SOCK_SHADER, SOCK_VDF);
+  }
+  return socket.type == SOCK_VDF;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name #Shader
  * \{ */
 

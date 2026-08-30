@@ -117,6 +117,13 @@ enum eNodeSocketDatatype : short {
   SOCK_VECTOR4 = 28,
   SOCK_RGB = 29,
   SOCK_MATRIX3X3 = 30,
+  SOCK_SURF_SHADER = 31,
+  SOCK_VOL_SHADER = 32,
+  SOCK_DISP_SHADER = 33,
+  SOCK_LIGHT_SHADER = 34,
+  SOCK_BSDF = 35,
+  SOCK_EDF = 36,
+  SOCK_VDF = 37,
 };
 
 /** Socket shape. */
