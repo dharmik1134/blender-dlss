@@ -340,6 +340,12 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
                     .max(value.max);
         break;
       }
+      case SOCK_RGB: {
+        const auto &value = node_interface::get_socket_data_as<bNodeSocketValueRGB>(io_socket);
+        decl = &b.add_socket<decl::Color3>(name, identifier, in_out)
+                    .default_value(ColorGeometry4f(value.value));
+        break;
+      }
       case SOCK_RGBA: {
         const auto &value = node_interface::get_socket_data_as<bNodeSocketValueRGBA>(io_socket);
         decl = &b.add_socket<decl::Color>(name, identifier, in_out).default_value(value.value);

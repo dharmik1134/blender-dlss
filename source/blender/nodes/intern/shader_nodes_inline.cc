@@ -167,6 +167,9 @@ struct SocketValue {
         case SOCK_RGBA:
           return PrimitiveSocketValue{
               ColorGeometry4f(socket.default_value_typed<bNodeSocketValueRGBA>()->value)};
+        case SOCK_RGB:
+          return PrimitiveSocketValue{
+              ColorGeometry4f(socket.default_value_typed<bNodeSocketValueRGB>()->value)};
         case SOCK_MENU:
           return PrimitiveSocketValue{
               MenuValue(socket.default_value_typed<bNodeSocketValueMenu>()->value)};
@@ -186,6 +189,7 @@ struct SocketValue {
         case SOCK_VECTOR4:
         case SOCK_VECTOR:
         case SOCK_RGBA:
+        case SOCK_RGB:
         case SOCK_FLOAT:
         case SOCK_STRING:
         case SOCK_MENU:
@@ -1935,6 +1939,13 @@ class ShaderNodesInliner {
       case SOCK_RGBA: {
         copy_v4_v4(socket.default_value_typed<bNodeSocketValueRGBA>()->value,
                    std::get<ColorGeometry4f>(value.value));
+        break;
+      }
+      case SOCK_RGB: {
+        const ColorGeometry4f &color = std::get<ColorGeometry4f>(value.value);
+        float3 rgb(color.r, color.g, color.b);
+
+        copy_v3_v3(socket.default_value_typed<bNodeSocketValueRGB>()->value, rgb);
         break;
       }
       case SOCK_MENU: {

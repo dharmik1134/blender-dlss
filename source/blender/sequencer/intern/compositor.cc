@@ -93,6 +93,7 @@ static void set_single_input_from_rna_value(PointerRNA *input_props_ptr,
       }
       break;
     }
+    case SOCK_RGB:
     case SOCK_RGBA: {
       ColorGeometry4f value;
       RNA_float_get_array(input_props_ptr, "value", value);

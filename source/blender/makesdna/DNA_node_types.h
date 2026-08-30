@@ -115,6 +115,7 @@ enum eNodeSocketDatatype : short {
   SOCK_VECTOR2 = 26,
   SOCK_VECTOR3 = 27,
   SOCK_VECTOR4 = 28,
+  SOCK_RGB = 29,
 };
 
 /** Socket shape. */
@@ -2128,6 +2129,10 @@ struct bNodeSocketValueIntVector {
 
 struct bNodeSocketValueRotation {
   float value_euler[3] = {};
+};
+
+struct bNodeSocketValueRGB {
+  float value[3] = {};
 };
 
 struct bNodeSocketValueRGBA {

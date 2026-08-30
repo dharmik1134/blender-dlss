@@ -765,6 +765,7 @@ static std::optional<ID_Type> socket_type_to_id_type(const eNodeSocketDatatype s
     case SOCK_VECTOR3:
     case SOCK_VECTOR4:
     case SOCK_INT_VECTOR:
+    case SOCK_RGB:
     case SOCK_RGBA:
     case SOCK_SHADER:
     case SOCK_BOOLEAN:
