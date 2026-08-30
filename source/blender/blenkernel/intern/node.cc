@@ -398,6 +398,13 @@ static void library_foreach_node_socket(bNodeSocket *sock, LibraryForeachIDData 
     case SOCK_STRING:
     case SOCK_CUSTOM:
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_GEOMETRY:
     case SOCK_MENU:
     case SOCK_BUNDLE:
@@ -1246,6 +1253,13 @@ static void write_node_socket_default_value(BlendWriter *writer, const bNodeSock
       /* Custom node sockets where default_value is defined use custom properties for storage. */
       break;
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_GEOMETRY:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
@@ -1505,6 +1519,13 @@ static bool is_node_socket_supported(const bNodeSocket *sock)
     case SOCK_STRING:
     case SOCK_CUSTOM:
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_GEOMETRY:
     case SOCK_OBJECT:
     case SOCK_IMAGE:
@@ -1749,6 +1770,13 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_CUSTOM:
         /* Custom node sockets where default_value is defined use custom properties for storage. */
       case SOCK_SHADER:
+      case SOCK_SURF_SHADER:
+      case SOCK_VOL_SHADER:
+      case SOCK_DISP_SHADER:
+      case SOCK_LIGHT_SHADER:
+      case SOCK_BSDF:
+      case SOCK_EDF:
+      case SOCK_VDF:
       case SOCK_GEOMETRY:
       case SOCK_BUNDLE:
       case SOCK_CLOSURE:
@@ -1951,6 +1979,13 @@ static void direct_link_node_socket_default_value(BlendDataReader *reader, bNode
       case SOCK_SOUND:
       /* Those data-block types did not exist in the older version. */
       case SOCK_SHADER:
+      case SOCK_SURF_SHADER:
+      case SOCK_VOL_SHADER:
+      case SOCK_DISP_SHADER:
+      case SOCK_LIGHT_SHADER:
+      case SOCK_BSDF:
+      case SOCK_EDF:
+      case SOCK_VDF:
       case SOCK_GEOMETRY:
       case SOCK_BUNDLE:
       case SOCK_CLOSURE:
@@ -2491,6 +2526,13 @@ static std::unique_ptr<IDProperty, idprop::IDPropertyDeleter> create_socket_meta
       break;
     }
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_MATRIX3X3:
     case SOCK_MATRIX:
     case SOCK_OBJECT:
@@ -3526,6 +3568,13 @@ void node_modify_socket_type(bNodeTree &ntree,
         case SOCK_RGB:
         case SOCK_RGBA:
         case SOCK_SHADER:
+        case SOCK_SURF_SHADER:
+        case SOCK_VOL_SHADER:
+        case SOCK_DISP_SHADER:
+        case SOCK_LIGHT_SHADER:
+        case SOCK_BSDF:
+        case SOCK_EDF:
+        case SOCK_VDF:
         case SOCK_BOOLEAN:
         case SOCK_ROTATION:
         case SOCK_MATRIX:
@@ -3860,6 +3909,20 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
       }
     case SOCK_SHADER:
       return "NodeSocketShader";
+    case SOCK_SURF_SHADER:
+      return "NodeSocketSurfaceShader";
+    case SOCK_VOL_SHADER:
+      return "NodeSocketVolumeShader";
+    case SOCK_DISP_SHADER:
+      return "NodeSocketDisplacementShader";
+    case SOCK_LIGHT_SHADER:
+      return "NodeSocketLightShader";
+    case SOCK_BSDF:
+      return "NodeSocketBSDF";
+    case SOCK_EDF:
+      return "NodeSocketEDF";
+    case SOCK_VDF:
+      return "NodeSocketVDF";
     case SOCK_OBJECT:
       return "NodeSocketObject";
     case SOCK_IMAGE:
@@ -4152,6 +4215,20 @@ std::optional<StringRefNull> node_static_socket_interface_type_new(
         default:
           return "NodeTreeInterfaceSocketString";
       }
+    case SOCK_SURF_SHADER:
+      return "NodeTreeInterfaceSocketSurfaceShader";
+    case SOCK_VOL_SHADER:
+      return "NodeTreeInterfaceSocketVolumeShader";
+    case SOCK_DISP_SHADER:
+      return "NodeTreeInterfaceSocketDisplacementShader";
+    case SOCK_LIGHT_SHADER:
+      return "NodeTreeInterfaceSocketLightShader";
+    case SOCK_BSDF:
+      return "NodeTreeInterfaceSocketBSDF";
+    case SOCK_EDF:
+      return "NodeTreeInterfaceSocketEDF";
+    case SOCK_VDF:
+      return "NodeTreeInterfaceSocketVDF";
     case SOCK_SHADER:
       return "NodeTreeInterfaceSocketShader";
     case SOCK_OBJECT:
@@ -4221,6 +4298,20 @@ std::optional<StringRefNull> node_static_socket_label(const int type, const int 
       return "Color 3";
     case SOCK_STRING:
       return "String";
+    case SOCK_SURF_SHADER:
+      return "Surface Shader";
+    case SOCK_VOL_SHADER:
+      return "Volume Shader";
+    case SOCK_DISP_SHADER:
+      return "Displacement Shader";
+    case SOCK_LIGHT_SHADER:
+      return "Light Shader";
+    case SOCK_BSDF:
+      return "BSDF";
+    case SOCK_EDF:
+      return "EDF";
+    case SOCK_VDF:
+      return "VDF";
     case SOCK_SHADER:
       return "Shader";
     case SOCK_OBJECT:
@@ -4813,6 +4904,13 @@ bNode *node_copy_with_mapping(bNodeTree *dst_tree,
       /* Handled separately for string copies. */
       return false;
     case SOCK_CUSTOM:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_VDF:
+    case SOCK_EDF:
     case SOCK_SHADER:
     case SOCK_GEOMETRY:
     case SOCK_BUNDLE:

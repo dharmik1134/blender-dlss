@@ -1058,6 +1058,13 @@ static const float std_node_socket_colors[][4] = {
     {0.3, 0.32, 0.5, 1.0},   /* SOCK_VECTOR4 */
     {0.74, 0.84, 0.24, 1.0}, /* SOCK_RGB */
     {0.8, 0.30, 0.72, 1.0},  /* SOCK_MATRIX3X3 */
+    {0.34, 0.78, 0.44, 1.0}, /* SOCK_SURF_SHADER */
+    {0.24, 0.60, 0.66, 1.0}, /* SOCK_VOL_SHADER */
+    {0.64, 0.58, 0.30, 1.0}, /* SOCK_DISP_SHADER */
+    {0.55, 0.55, 0.55, 1.0}, /* SOCK_LIGHT_SHADER */
+    {0.55, 0.80, 0.24, 1.0}, /* SOCK_BSDF */
+    {0.82, 0.70, 0.20, 1.0}, /* SOCK_EDF */
+    {0.64, 0.58, 0.30, 1.0}, /* SOCK_VDF */
 };
 
 void std_node_socket_colors_get(int socket_type, float *r_color)
@@ -1085,22 +1092,26 @@ static void std_node_socket_color_simple_fn(const bke::bNodeSocketType *type, fl
 using SocketColorFn = void (*)(bContext *C, PointerRNA *ptr, PointerRNA *node_ptr, float *r_color);
 /* Callbacks for all built-in socket types. */
 static const SocketColorFn std_node_socket_color_funcs[] = {
-    std_node_socket_color_fn<SOCK_FLOAT>,      std_node_socket_color_fn<SOCK_VECTOR>,
-    std_node_socket_color_fn<SOCK_RGBA>,       std_node_socket_color_fn<SOCK_SHADER>,
-    std_node_socket_color_fn<SOCK_BOOLEAN>,    nullptr /* UNUSED. */,
-    std_node_socket_color_fn<SOCK_INT>,        std_node_socket_color_fn<SOCK_STRING>,
-    std_node_socket_color_fn<SOCK_OBJECT>,     std_node_socket_color_fn<SOCK_IMAGE>,
-    std_node_socket_color_fn<SOCK_GEOMETRY>,   std_node_socket_color_fn<SOCK_COLLECTION>,
-    std_node_socket_color_fn<SOCK_TEXTURE>,    std_node_socket_color_fn<SOCK_MATERIAL>,
-    std_node_socket_color_fn<SOCK_ROTATION>,   std_node_socket_color_fn<SOCK_MENU>,
-    std_node_socket_color_fn<SOCK_MATRIX>,     std_node_socket_color_fn<SOCK_BUNDLE>,
-    std_node_socket_color_fn<SOCK_CLOSURE>,    std_node_socket_color_fn<SOCK_FONT>,
-    std_node_socket_color_fn<SOCK_SCENE>,      std_node_socket_color_fn<SOCK_TEXT_ID>,
-    std_node_socket_color_fn<SOCK_MASK>,       std_node_socket_color_fn<SOCK_SOUND>,
-    std_node_socket_color_fn<SOCK_INT_VECTOR>, std_node_socket_color_fn<SOCK_DYNAMIC>,
-    std_node_socket_color_fn<SOCK_FILENAME>,   std_node_socket_color_fn<SOCK_VECTOR2>,
-    std_node_socket_color_fn<SOCK_VECTOR3>,    std_node_socket_color_fn<SOCK_VECTOR4>,
-    std_node_socket_color_fn<SOCK_RGB>,        std_node_socket_color_fn<SOCK_MATRIX3X3>,
+    std_node_socket_color_fn<SOCK_FLOAT>,       std_node_socket_color_fn<SOCK_VECTOR>,
+    std_node_socket_color_fn<SOCK_RGBA>,        std_node_socket_color_fn<SOCK_SHADER>,
+    std_node_socket_color_fn<SOCK_BOOLEAN>,     nullptr /* UNUSED. */,
+    std_node_socket_color_fn<SOCK_INT>,         std_node_socket_color_fn<SOCK_STRING>,
+    std_node_socket_color_fn<SOCK_OBJECT>,      std_node_socket_color_fn<SOCK_IMAGE>,
+    std_node_socket_color_fn<SOCK_GEOMETRY>,    std_node_socket_color_fn<SOCK_COLLECTION>,
+    std_node_socket_color_fn<SOCK_TEXTURE>,     std_node_socket_color_fn<SOCK_MATERIAL>,
+    std_node_socket_color_fn<SOCK_ROTATION>,    std_node_socket_color_fn<SOCK_MENU>,
+    std_node_socket_color_fn<SOCK_MATRIX>,      std_node_socket_color_fn<SOCK_BUNDLE>,
+    std_node_socket_color_fn<SOCK_CLOSURE>,     std_node_socket_color_fn<SOCK_FONT>,
+    std_node_socket_color_fn<SOCK_SCENE>,       std_node_socket_color_fn<SOCK_TEXT_ID>,
+    std_node_socket_color_fn<SOCK_MASK>,        std_node_socket_color_fn<SOCK_SOUND>,
+    std_node_socket_color_fn<SOCK_INT_VECTOR>,  std_node_socket_color_fn<SOCK_DYNAMIC>,
+    std_node_socket_color_fn<SOCK_FILENAME>,    std_node_socket_color_fn<SOCK_VECTOR2>,
+    std_node_socket_color_fn<SOCK_VECTOR3>,     std_node_socket_color_fn<SOCK_VECTOR4>,
+    std_node_socket_color_fn<SOCK_RGB>,         std_node_socket_color_fn<SOCK_MATRIX3X3>,
+    std_node_socket_color_fn<SOCK_SURF_SHADER>, std_node_socket_color_fn<SOCK_VOL_SHADER>,
+    std_node_socket_color_fn<SOCK_DISP_SHADER>, std_node_socket_color_fn<SOCK_LIGHT_SHADER>,
+    std_node_socket_color_fn<SOCK_BSDF>,        std_node_socket_color_fn<SOCK_EDF>,
+    std_node_socket_color_fn<SOCK_VDF>,
 };
 
 /** \} */
@@ -1673,6 +1684,13 @@ static void std_node_socket_interface_draw(ID *id,
       break;
     }
     case SOCK_SHADER:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_GEOMETRY:
     case SOCK_MATRIX3X3:
     case SOCK_MATRIX:

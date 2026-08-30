@@ -39,6 +39,13 @@ const EnumPropertyItem rna_enum_node_socket_type_items[] = {
     {SOCK_STRING, "STRING", ICON_NODE_SOCKET_STRING, "String", ""},
     {SOCK_RGBA, "RGBA", ICON_NODE_SOCKET_RGBA, "RGBA", ""},
     {SOCK_RGB, "RGB", ICON_NODE_SOCKET_RGBA, "RGB", ""},
+    {SOCK_SURF_SHADER, "SURF_SHADER", ICON_NODE_SOCKET_SHADER, "Surface Shader", ""},
+    {SOCK_VOL_SHADER, "VOL_SHADER", ICON_NODE_SOCKET_SHADER, "Volume Shader", ""},
+    {SOCK_DISP_SHADER, "DISP_SHADER", ICON_NODE_SOCKET_SHADER, "Displacement Shader", ""},
+    {SOCK_LIGHT_SHADER, "LIGHT_SHADER", ICON_NODE_SOCKET_SHADER, "Light Shader", ""},
+    {SOCK_BSDF, "BSDF", ICON_NODE_SOCKET_SHADER, "BSDF", ""},
+    {SOCK_VDF, "VDF", ICON_NODE_SOCKET_SHADER, "VDF", ""},
+    {SOCK_EDF, "EDF", ICON_NODE_SOCKET_SHADER, "EDF", ""},
     {SOCK_SHADER, "SHADER", ICON_NODE_SOCKET_SHADER, "Shader", ""},
     {SOCK_OBJECT, "OBJECT", ICON_NODE_SOCKET_OBJECT, "Object", ""},
     {SOCK_IMAGE, "IMAGE", ICON_NODE_SOCKET_IMAGE, "Image", ""},
@@ -1958,6 +1965,159 @@ static void rna_def_node_socket_interface_shader(BlenderRNA *brna, const char *i
   rna_def_node_tree_interface_socket_builtin(srna);
 }
 
+static void rna_def_node_socket_surf_shader(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(srna, "Surface Shader Node Socket", "Surface shader socket of a node");
+  RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_SHADER);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+}
+
+static void rna_def_node_socket_interface_surf_shader(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(
+      srna, "Surface Shader Node Socket Interface", "Surface shader socket of a node");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
+static void rna_def_node_socket_vol_shader(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(srna, "Volume Shader Node Socket", "Volume shader socket of a node");
+  RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_SHADER);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+}
+
+static void rna_def_node_socket_interface_vol_shader(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(
+      srna, "Volume Shader Node Socket Interface", "Volume shader socket of a node");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
+static void rna_def_node_socket_disp_shader(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(
+      srna, "Displacement Shader Node Socket", "Displacement shader socket of a node");
+  RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_SHADER);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+}
+
+static void rna_def_node_socket_interface_disp_shader(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(
+      srna, "Displacement Shader Node Socket Interface", "Displacement shader socket of a node");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
+static void rna_def_node_socket_light_shader(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(srna, "Light Shader Node Socket", "Light shader socket of a node");
+  RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_SHADER);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+}
+
+static void rna_def_node_socket_interface_light_shader(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(
+      srna, "Light Shader Node Socket Interface", "Light shader socket of a node");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
+static void rna_def_node_socket_bsdf(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(srna, "BSDF Shader Node Socket", "BSDF shader socket of a node");
+  RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_SHADER);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+}
+
+static void rna_def_node_socket_interface_bsdf(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(
+      srna, "BSDF Shader Node Socket Interface", "BSDF shader socket of a node");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
+static void rna_def_node_socket_edf(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(srna, "EDF Shader Node Socket", "EDF shader socket of a node");
+  RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_SHADER);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+}
+
+static void rna_def_node_socket_interface_edf(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(srna, "EDF Shader Node Socket Interface", "EDF shader socket of a node");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
+static void rna_def_node_socket_vdf(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeSocketStandard");
+  RNA_def_struct_ui_text(srna, "VDF Shader Node Socket", "VDF shader socket of a node");
+  RNA_def_struct_ui_icon(srna, ICON_NODE_SOCKET_SHADER);
+  RNA_def_struct_sdna(srna, "bNodeSocket");
+}
+
+static void rna_def_node_socket_interface_vdf(BlenderRNA *brna, const char *identifier)
+{
+  StructRNA *srna;
+
+  srna = RNA_def_struct(brna, identifier, "NodeTreeInterfaceSocket");
+  RNA_def_struct_ui_text(srna, "VDF Shader Node Socket Interface", "VDF shader socket of a node");
+  RNA_def_struct_sdna(srna, "bNodeTreeInterfaceSocket");
+
+  rna_def_node_tree_interface_socket_builtin(srna);
+}
+
 static void rna_def_node_socket_object(BlenderRNA *brna, const char *identifier)
 {
   StructRNA *srna;
@@ -2809,6 +2969,19 @@ static const bNodeSocketStaticTypeInfo node_socket_subtypes[] = {
      SOCK_STRING,
      PROP_FILEPATH},
     {"NodeSocketShader", "NodeTreeInterfaceSocketShader", SOCK_SHADER, PROP_NONE},
+    {"NodeSocketSurfaceShader",
+     "NodeTreeInterfaceSocketSurfaceShader",
+     SOCK_SURF_SHADER,
+     PROP_NONE},
+    {"NodeSocketVolumeShader", "NodeTreeInterfaceSocketVolumeShader", SOCK_VOL_SHADER, PROP_NONE},
+    {"NodeSocketDisplacementShader",
+     "NodeTreeInterfaceSocketDisplacementShader",
+     SOCK_DISP_SHADER,
+     PROP_NONE},
+    {"NodeSocketLightShader", "NodeTreeInterfaceSocketLightShader", SOCK_LIGHT_SHADER, PROP_NONE},
+    {"NodeSocketBSDF", "NodeTreeInterfaceSocketBSDF", SOCK_BSDF, PROP_NONE},
+    {"NodeSocketEDF", "NodeTreeInterfaceSocketEDF", SOCK_EDF, PROP_NONE},
+    {"NodeSocketVDF", "NodeTreeInterfaceSocketVDF", SOCK_VDF, PROP_NONE},
     {"NodeSocketObject", "NodeTreeInterfaceSocketObject", SOCK_OBJECT, PROP_NONE},
     {"NodeSocketImage", "NodeTreeInterfaceSocketImage", SOCK_IMAGE, PROP_NONE},
     {"NodeSocketGeometry", "NodeTreeInterfaceSocketGeometry", SOCK_GEOMETRY, PROP_NONE},
@@ -2887,6 +3060,27 @@ static void rna_def_node_socket_subtypes(BlenderRNA *brna)
         break;
       case SOCK_SHADER:
         rna_def_node_socket_shader(brna, identifier);
+        break;
+      case SOCK_SURF_SHADER:
+        rna_def_node_socket_surf_shader(brna, identifier);
+        break;
+      case SOCK_VOL_SHADER:
+        rna_def_node_socket_vol_shader(brna, identifier);
+        break;
+      case SOCK_DISP_SHADER:
+        rna_def_node_socket_disp_shader(brna, identifier);
+        break;
+      case SOCK_LIGHT_SHADER:
+        rna_def_node_socket_light_shader(brna, identifier);
+        break;
+      case SOCK_BSDF:
+        rna_def_node_socket_bsdf(brna, identifier);
+        break;
+      case SOCK_EDF:
+        rna_def_node_socket_edf(brna, identifier);
+        break;
+      case SOCK_VDF:
+        rna_def_node_socket_vdf(brna, identifier);
         break;
       case SOCK_OBJECT:
         rna_def_node_socket_object(brna, identifier);
@@ -3015,6 +3209,27 @@ void rna_def_node_socket_interface_subtypes(BlenderRNA *brna)
         break;
       case SOCK_SHADER:
         rna_def_node_socket_interface_shader(brna, identifier);
+        break;
+      case SOCK_BSDF:
+        rna_def_node_socket_interface_bsdf(brna, identifier);
+        break;
+      case SOCK_EDF:
+        rna_def_node_socket_interface_edf(brna, identifier);
+        break;
+      case SOCK_VDF:
+        rna_def_node_socket_interface_vdf(brna, identifier);
+        break;
+      case SOCK_SURF_SHADER:
+        rna_def_node_socket_interface_surf_shader(brna, identifier);
+        break;
+      case SOCK_VOL_SHADER:
+        rna_def_node_socket_interface_vol_shader(brna, identifier);
+        break;
+      case SOCK_DISP_SHADER:
+        rna_def_node_socket_interface_disp_shader(brna, identifier);
+        break;
+      case SOCK_LIGHT_SHADER:
+        rna_def_node_socket_interface_light_shader(brna, identifier);
         break;
       case SOCK_OBJECT:
         rna_def_node_socket_interface_object(brna, identifier);

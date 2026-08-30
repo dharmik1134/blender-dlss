@@ -1128,6 +1128,13 @@ inline bool socket_data_to_static_type(const eNodeSocketDatatype type, Fn &&fn)
     case SOCK_MATRIX3X3:
     case SOCK_GEOMETRY:
     case SOCK_BUNDLE:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_CLOSURE:
     case SOCK_DYNAMIC:
       return true;

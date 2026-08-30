@@ -2698,6 +2698,14 @@ void register_standard_node_socket_types()
 
   bke::node_register_socket_type(*make_socket_type_matrix3x3());
   bke::node_register_socket_type(*make_socket_type_filename());
+
+  bke::node_register_socket_type(*make_standard_socket_type(SOCK_SURF_SHADER, PROP_NONE));
+  bke::node_register_socket_type(*make_standard_socket_type(SOCK_VOL_SHADER, PROP_NONE));
+  bke::node_register_socket_type(*make_standard_socket_type(SOCK_DISP_SHADER, PROP_NONE));
+  bke::node_register_socket_type(*make_standard_socket_type(SOCK_LIGHT_SHADER, PROP_NONE));
+  bke::node_register_socket_type(*make_standard_socket_type(SOCK_BSDF, PROP_NONE));
+  bke::node_register_socket_type(*make_standard_socket_type(SOCK_EDF, PROP_NONE));
+  bke::node_register_socket_type(*make_standard_socket_type(SOCK_VDF, PROP_NONE));
 }
 
 }  // namespace blender

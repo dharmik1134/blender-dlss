@@ -634,6 +634,125 @@ class Shader : public SocketDeclaration {
 
 class ShaderBuilder : public SocketDeclarationBuilder<Shader> {};
 
+class SurfaceShaderBuilder;
+
+class SurfaceShader : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_SURF_SHADER;
+
+  friend SurfaceShaderBuilder;
+
+  using Builder = SurfaceShaderBuilder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class SurfaceShaderBuilder : public SocketDeclarationBuilder<SurfaceShader> {};
+
+class VolumeShaderBuilder;
+
+class VolumeShader : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_VOL_SHADER;
+
+  friend VolumeShaderBuilder;
+
+  using Builder = VolumeShaderBuilder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class VolumeShaderBuilder : public SocketDeclarationBuilder<VolumeShader> {};
+
+class DisplacementShaderBuilder;
+
+class DisplacementShader : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_DISP_SHADER;
+
+  friend DisplacementShaderBuilder;
+
+  using Builder = DisplacementShaderBuilder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class DisplacementShaderBuilder : public SocketDeclarationBuilder<DisplacementShader> {};
+
+class LightShaderBuilder;
+
+class LightShader : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_LIGHT_SHADER;
+
+  friend LightShaderBuilder;
+
+  using Builder = LightShaderBuilder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class LightShaderBuilder : public SocketDeclarationBuilder<LightShader> {};
+
+class BSDFBuilder;
+
+class BSDF : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_BSDF;
+
+  friend BSDFBuilder;
+
+  using Builder = BSDFBuilder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class BSDFBuilder : public SocketDeclarationBuilder<BSDF> {};
+
+class EDFBuilder;
+
+class EDF : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_EDF;
+
+  friend EDFBuilder;
+
+  using Builder = EDFBuilder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class EDFBuilder : public SocketDeclarationBuilder<EDF> {};
+
+class VDFBuilder;
+
+class VDF : public SocketDeclaration {
+ public:
+  static constexpr eNodeSocketDatatype static_socket_type = SOCK_VDF;
+
+  friend VDFBuilder;
+
+  using Builder = VDFBuilder;
+
+  bNodeSocket &build(bNodeTree &ntree, bNode &node) const override;
+  bool matches(const bNodeSocket &socket) const override;
+  bool can_connect(const bNodeSocket &socket) const override;
+};
+
+class VDFBuilder : public SocketDeclarationBuilder<VDF> {};
+
 class ExtendBuilder;
 
 class Extend : public SocketDeclaration {

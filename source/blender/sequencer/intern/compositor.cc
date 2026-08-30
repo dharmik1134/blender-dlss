@@ -168,6 +168,13 @@ static void set_single_input_from_rna_value(PointerRNA *input_props_ptr,
     case SOCK_CLOSURE:
     case SOCK_SHADER:
     case SOCK_DYNAMIC:
+    case SOCK_SURF_SHADER:
+    case SOCK_VOL_SHADER:
+    case SOCK_DISP_SHADER:
+    case SOCK_LIGHT_SHADER:
+    case SOCK_BSDF:
+    case SOCK_EDF:
+    case SOCK_VDF:
     case SOCK_CUSTOM:
       break;
   }
