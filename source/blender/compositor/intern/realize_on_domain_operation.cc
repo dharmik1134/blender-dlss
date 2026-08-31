@@ -38,8 +38,8 @@ RealizeOnDomainOperation::RealizeOnDomainOperation(Context &context,
 
 void RealizeOnDomainOperation::execute()
 {
-  const Domain input_domain = this->get_input().domain();
-  const Domain output_domain = target_domain_;
+  const Domain &input_domain = this->get_input().domain();
+  const Domain &output_domain = target_domain_;
 
   /* Create a transformation matrix that transforms the pixels in the data window from the data
    * space to the virtual compositing space. This is done by first adding the data offset to go
@@ -62,21 +62,14 @@ void RealizeOnDomainOperation::execute()
   const float3x3 virtual_to_input_data = math::invert(input_data_to_virtual);
   const float3x3 output_data_to_input_data = virtual_to_input_data * output_data_to_virtual;
 
-  /* Create a transformation matrix from the output integer texel to the input normalized sampler
-   * coordinates. This is done by adding 0.5 to evaluate the output at the center if pixels and
-   * dividing by the input size to get normalized coordinates. */
-  const float3x3 output_texel_to_output_data = math::from_location<float3x3>(float2(0.5f));
-  const float3x3 input_data_to_input_sampler = math::from_scale<float3x3, 2>(
-      1.0f / float2(input_domain.data_size));
-  const float3x3 output_texel_to_input_sampler = input_data_to_input_sampler *
-                                                 output_data_to_input_data *
-                                                 output_texel_to_output_data;
+  get_result().set_precision(get_input().precision());
+  get_result().allocate_texture(output_domain);
 
   if (this->context().use_gpu()) {
-    this->realize_on_domain_gpu(output_texel_to_input_sampler);
+    this->realize_on_domain_gpu(output_data_to_input_data);
   }
   else {
-    this->realize_on_domain_cpu(output_texel_to_input_sampler);
+    this->realize_on_domain_cpu(output_data_to_input_data);
   }
 }
 
@@ -124,29 +117,88 @@ std::optional<float2x2> RealizeOnDomainOperation::compute_jacobian(const float3x
   return jacobian;
 }
 
-void RealizeOnDomainOperation::realize_on_domain_gpu(const float3x3 &transformation)
+void RealizeOnDomainOperation::realize_on_domain_gpu(const float3x3 &itransform)
 {
   Result &input = this->get_input();
-  gpu::Shader *shader = this->context().get_shader(
-      this->get_realization_shader_name(transformation), input.precision());
+  const RealizationOptions &realization_options = input.get_realization_options();
+
+  const float2 wh = math::fast_hypot(float2x2(itransform));
+
+  const char *shader_name;
+  bool use_bilinear = false;
+  bool use_texels = false;
+  if (input.is_interpolated()) {
+    switch (realization_options.interpolation) {
+      case Interpolation::Nearest:
+        shader_name = "compositor_realize_on_domain_float4";
+        break;
+      case Interpolation::Bicubic:
+        shader_name = "compositor_realize_on_domain_bspline_float4";
+        use_bilinear = use_texels = true;
+        break;
+      default: /* Interpolation::Box */
+        use_bilinear = true;
+        if (wh.x < 1.1f && wh.y < 1.1f) {
+          shader_name = "compositor_realize_on_domain_float4";
+        }
+        else {
+          shader_name = "compositor_realize_on_domain_box_float4";
+          use_texels = true;
+        }
+        break;
+    }
+  }
+  else {
+    switch (input.type()) {
+      case ResultType::Int:
+        shader_name = "compositor_realize_on_domain_int";
+        break;
+      case ResultType::Int2:
+        shader_name = "compositor_realize_on_domain_int2";
+        break;
+      case ResultType::Int3:
+        /* Int3 is internally stored in a int4 texture due to GPU module limitations. */
+      case ResultType::Int4:
+        shader_name = "compositor_realize_on_domain_int4";
+        break;
+      case ResultType::Bool:
+      case ResultType::Menu:
+        shader_name = "compositor_realize_on_domain_sint8";
+        break;
+      case ResultType::Float4x4:
+        shader_name = "compositor_realize_on_domain_float4x4";
+        break;
+      default:
+        shader_name = 0; /* fix compiler warning */
+        /* Single only types do not support GPU code path. */
+        BLI_assert(Result::is_single_value_only_type(this->get_input().type()));
+        BLI_assert_unreachable();
+        break;
+    }
+  }
+
+  gpu::Shader *shader = this->context().get_shader(shader_name);
   GPU_shader_bind(shader);
+
+  float3x3 transformation;
+  if (use_texels) {
+    /* Transform to texel centers */
+    transformation = math::from_location<float3x3>(float2(-0.5f)) * itransform;
+  }
+  else {
+    /* Transform to normalized coordinates */
+    transformation = math::from_scale<float3x3>(1.0f / float2(input.domain().data_size)) *
+                     itransform;
+  }
+
+  /* Transform from texel centers rather than corners */
+  transformation = math::translate(transformation, float2(0.5f));
 
   GPU_shader_uniform_mat3_as_mat4(shader, "transformation", transformation.ptr());
 
-  const RealizationOptions realization_options = input.get_realization_options();
+  GPU_shader_uniform_2fv(shader, "wh", wh);
 
-  if (!GPU_texture_has_integer_format(input)) {
-    /* The texture sampler should use bilinear interpolation for both the bilinear and bicubic
-     * cases, as the logic used by the bicubic realization shader expects textures to use bilinear
-     * interpolation. */
-    if (realization_options.interpolation == Interpolation::Anisotropic) {
-      GPU_texture_anisotropic_filter(input, true);
-      GPU_texture_mipmap_mode(input, true, true);
-    }
-    else {
-      GPU_texture_filter_mode(input, realization_options.interpolation != Interpolation::Nearest);
-    }
-  }
+  GPU_texture_filter_mode(input, use_bilinear);
 
   GPU_texture_extend_mode_x(input,
                             map_extension_mode_to_extend_mode(realization_options.extension_x));
@@ -155,10 +207,7 @@ void RealizeOnDomainOperation::realize_on_domain_gpu(const float3x3 &transformat
 
   input.bind_as_texture(shader, "input_tx");
 
-  const Domain domain = this->compute_domain();
   Result &output = this->get_result();
-  output.set_precision(input.precision());
-  output.allocate_texture(domain);
   output.bind_as_image(shader, "domain_img");
 
   compute_dispatch_threads_at_least(shader, output.domain().data_size);
@@ -168,114 +217,13 @@ void RealizeOnDomainOperation::realize_on_domain_gpu(const float3x3 &transformat
   GPU_shader_unbind();
 }
 
-const char *RealizeOnDomainOperation::get_realization_shader_name(const float3x3 &transformation)
-{
-  const Interpolation interpolation = get_input().get_realization_options().interpolation;
-  if (interpolation == Interpolation::Bicubic) {
-    switch (this->get_input().type()) {
-      case ResultType::Float:
-        return "compositor_realize_on_domain_bicubic_float";
-      case ResultType::Float2:
-        return "compositor_realize_on_domain_bicubic_float2";
-      case ResultType::Float3:
-        /* Float3 is internally stored in a float4 texture due to GPU module limitations. */
-        return "compositor_realize_on_domain_bicubic_float4";
-      case ResultType::Float4:
-        return "compositor_realize_on_domain_bicubic_float4";
-      case ResultType::Color:
-        return "compositor_realize_on_domain_bicubic_float4";
-      case ResultType::Int:
-        return "compositor_realize_on_domain_int";
-      case ResultType::Int2:
-        return "compositor_realize_on_domain_int2";
-      case ResultType::Int3:
-        /* Int3 is internally stored in a int4 texture due to GPU module limitations. */
-        return "compositor_realize_on_domain_int4";
-      case ResultType::Int4:
-        return "compositor_realize_on_domain_int4";
-      case ResultType::Bool:
-        return "compositor_realize_on_domain_bool";
-      case ResultType::Float4x4:
-        return "compositor_realize_on_domain_float4x4";
-      case ResultType::Menu:
-        return "compositor_realize_on_domain_menu";
-      case ResultType::Quaternion:
-        return "compositor_realize_on_domain_bicubic_float4";
-      case ResultType::String:
-      case ResultType::Object:
-      case ResultType::Image:
-      case ResultType::Font:
-      case ResultType::Scene:
-      case ResultType::Text:
-      case ResultType::Mask:
-      case ResultType::Bundle:
-      case ResultType::Closure:
-        /* Single only types do not support GPU code path. */
-        BLI_assert(Result::is_single_value_only_type(this->get_input().type()));
-        BLI_assert_unreachable();
-        break;
-    }
-  }
-  else {
-    switch (this->get_input().type()) {
-      case ResultType::Float:
-        return "compositor_realize_on_domain_float";
-      case ResultType::Float2:
-        return "compositor_realize_on_domain_float2";
-      case ResultType::Float3:
-        /* Float3 is internally stored in a float4 texture due to GPU module limitations. */
-        return "compositor_realize_on_domain_float4";
-      case ResultType::Float4:
-      case ResultType::Color: {
-        const std::optional<float2x2> jacobian = this->compute_jacobian(transformation);
-        return interpolation == Interpolation::Anisotropic && jacobian.has_value() ?
-                   "compositor_realize_on_domain_anisotropic_float4" :
-                   "compositor_realize_on_domain_float4";
-      }
-      case ResultType::Int:
-        return "compositor_realize_on_domain_int";
-      case ResultType::Int2:
-        return "compositor_realize_on_domain_int2";
-      case ResultType::Int3:
-        /* Int3 is internally stored in a int4 texture due to GPU module limitations. */
-        return "compositor_realize_on_domain_int4";
-      case ResultType::Int4:
-        return "compositor_realize_on_domain_int4";
-      case ResultType::Bool:
-        return "compositor_realize_on_domain_bool";
-      case ResultType::Float4x4:
-        return "compositor_realize_on_domain_float4x4";
-      case ResultType::Menu:
-        return "compositor_realize_on_domain_menu";
-      case ResultType::Quaternion:
-        return "compositor_realize_on_domain_float4";
-      case ResultType::String:
-      case ResultType::Object:
-      case ResultType::Image:
-      case ResultType::Font:
-      case ResultType::Scene:
-      case ResultType::Text:
-      case ResultType::Mask:
-      case ResultType::Bundle:
-      case ResultType::Closure:
-        /* Single only types do not support GPU code path. */
-        BLI_assert(Result::is_single_value_only_type(this->get_input().type()));
-        BLI_assert_unreachable();
-        break;
-    }
-  }
-
-  BLI_assert_unreachable();
-  return nullptr;
-}
-
 template<typename T>
 static void realize_on_domain(const Result &input,
                               Result &output,
                               const float3x3 &transformation,
                               const std::optional<float2x2> &jacobian)
 {
-  const RealizationOptions realization_options = input.get_realization_options();
+  const RealizationOptions &realization_options = input.get_realization_options();
   parallel_for(output.domain().data_size, [&](const int2 texel) {
     const float2 coordinates = math::transform_point(transformation, float2(texel));
     T sample = input.sample<T>(coordinates,
@@ -287,13 +235,17 @@ static void realize_on_domain(const Result &input,
   });
 }
 
-void RealizeOnDomainOperation::realize_on_domain_cpu(const float3x3 &transformation)
+void RealizeOnDomainOperation::realize_on_domain_cpu(const float3x3 &itransform)
 {
   Result &input = this->get_input();
   Result &output = this->get_result();
 
-  const Domain domain = this->compute_domain();
-  output.allocate_texture(domain);
+  /* Transform to normalized coordinates */
+  float3x3 transformation = math::from_scale<float3x3>(1.0f / float2(input.domain().data_size)) *
+                            itransform;
+
+  /* Transform from texel centers rather than corners */
+  transformation = math::translate(transformation, float2(0.5f));
 
   const std::optional<float2x2> jacobian = this->compute_jacobian(transformation);
 

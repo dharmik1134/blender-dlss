@@ -6,8 +6,6 @@
 
 #include <optional>
 
-#include "BLI_math_vector_types.hh"
-
 #include "COM_context.hh"
 #include "COM_domain.hh"
 #include "COM_input_descriptor.hh"
@@ -50,9 +48,6 @@ class RealizeOnDomainOperation : public SimpleOperation {
   Domain compute_domain() override;
 
  private:
-  /* Get the name of the realization shader of the appropriate type. */
-  const char *get_realization_shader_name(const float3x3 &transformation);
-
   /* Computes the translation that the input should be translated by to fix the artifacts related
    * to interpolation. See the implementation for more information. */
   float2 compute_corrective_translation();
