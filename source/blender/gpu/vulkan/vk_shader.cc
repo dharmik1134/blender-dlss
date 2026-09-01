@@ -884,6 +884,8 @@ std::string VKShader::vertex_interface_declare(const shader::ShaderCreateInfo &i
   if (uses_clip_distances && !extensions.shader_clip_distance) {
     ss << "layout(location=" << location << ") out float vk_ClipDistance[6];\n";
     pre_main += "#define gl_ClipDistance vk_ClipDistance\n";
+    /* Initialize all planes to 1 (passing), for shaders that write fewer than six. */
+    pre_main += "  for (int i = 0; i < 6; i++) { vk_ClipDistance[i] = 1.0; }\n";
     location += 6;
   }
 
