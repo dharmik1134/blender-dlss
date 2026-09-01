@@ -164,6 +164,10 @@ static bool shader_validate_link(eNodeSocketDatatype from, eNodeSocketDatatype t
   {
     return from == to;
   }
+  if (ELEM(to, SOCK_STRING, SOCK_FILENAME) || ELEM(from, SOCK_STRING, SOCK_FILENAME)) {
+    return from == to;
+  }
+
   return true;
 }
 

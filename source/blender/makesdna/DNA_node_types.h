@@ -4069,4 +4069,9 @@ struct NodeComment {
   char _pad[7] = {};
 };
 
+struct NodeShaderMaterialXGroup {
+  char name[64];
+  char active_variant[64];
+};
+
 }  // namespace blender
