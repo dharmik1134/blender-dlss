@@ -402,6 +402,35 @@ int find_variant_index(const MaterialXGroupMeta &meta, const char *suffix)
   return -1;
 }
 
+int node_class_from_nodegroup(const std::string &nodegroup, const std::string &name)
+{
+  if (name == mx::SURFACE_MATERIAL_NODE_STRING || name == mx::VOLUME_MATERIAL_NODE_STRING) {
+    return NODE_CLASS_OUTPUT;
+  }
+
+  /* Map MaterialX nodegroups to Blender NODE_CLASS_* values so the node bars have colors. */
+  if (nodegroup == "pbr" || nodegroup == "shader" || nodegroup == "material" ||
+      nodegroup == "light" || nodegroup == "npr")
+  {
+    return NODE_CLASS_SHADER;
+  }
+  if (nodegroup == "texture2d" || nodegroup == "texture3d" || nodegroup == "procedural" ||
+      nodegroup == "procedural2d" || nodegroup == "procedural3d")
+  {
+    return NODE_CLASS_TEXTURE;
+  }
+  if (nodegroup == "adjustment" || nodegroup == "colortransform" || nodegroup == "compositing") {
+    return NODE_CLASS_OP_COLOR;
+  }
+  if (nodegroup == "geometric" || nodegroup == "application") {
+    return NODE_CLASS_INPUT;
+  }
+  if (nodegroup == "convolution2d") {
+    return NODE_CLASS_OP_FILTER;
+  }
+  return NODE_CLASS_CONVERTER;
+}
+
 std::string get_variant_suffix(const mx::NodeDefPtr &nd)
 {
   const std::string &full = nd->getName();
@@ -424,6 +453,65 @@ std::string get_node_name(const bNode *node)
     return {};
   }
   return storage->name;
+}
+
+void sh_node_materialx_label(const bNodeTree * /*ntree*/, const bNode *node, MutableCStr label)
+{
+  const std::string node_name = get_node_name(node);
+  if (node_name.empty()) {
+    STRNCPY(label, "MaterialX");
+    return;
+  }
+
+  auto it = g_group_meta.find(node_name);
+  if (it == g_group_meta.end()) {
+    STRNCPY(label, node_name.c_str());
+    return;
+  }
+
+  const MaterialXGroupMeta &meta = it->second;
+  if (meta.ui_name.empty()) {
+    STRNCPY(label, node_name.c_str());
+    return;
+  }
+  STRNCPY(label, meta.ui_name.c_str());
+}
+
+int sh_node_materialx_ui_class(const bNode *node)
+{
+  const std::string node_name = get_node_name(node);
+  if (node_name.empty()) {
+    return NODE_CLASS_CONVERTER;
+  }
+  auto it = g_group_meta.find(node_name);
+  if (it == g_group_meta.end()) {
+    return NODE_CLASS_CONVERTER;
+  }
+  const MaterialXGroupMeta &meta = it->second;
+
+  /* Use the active variant's nodegroup when it differs across variants. */
+  const NodeShaderMaterialXGroup *storage = static_cast<const NodeShaderMaterialXGroup *>(
+      node->storage);
+  if (storage && !meta.variants.empty()) {
+    const int active_idx = find_variant_index(meta, storage->active_variant);
+    if (active_idx != -1) {
+      const std::string &variant_ng = meta.variants[active_idx].nodegroup;
+      if (!variant_ng.empty()) {
+        return node_class_from_nodegroup(variant_ng, node_name);
+      }
+    }
+    else if (storage->active_variant[0] != '\0') {
+      CLOG_WARN(&LOG,
+                "Stored variant '%s' on node '%s' no longer matches any variant of nodedef "
+                "'%s'; the MaterialX library may have changed",
+                storage->active_variant,
+                node->name,
+                node_name.c_str());
+    }
+  }
+
+  /* Fall back to the group-level nodegroup. */
+  return node_class_from_nodegroup(meta.nodegroup, node_name);
 }
 
 // Node callbacks
@@ -1210,6 +1298,8 @@ void register_node_type_sh_materialx()
   node_type.ui_description = "MaterialX standard library node";
   node_type.nclass = NODE_CLASS_CONVERTER;
   node_type.poll = materialx_node_poll;
+  node_type.labelfunc = sh_node_materialx_label;
+  node_type.ui_class = sh_node_materialx_ui_class;
   node_type.insert_link = node_insert_link_default;
   node_type.gather_link_search_ops = nodes::search_link_ops_for_basic_node;
   node_type.enum_name_legacy = nullptr;
