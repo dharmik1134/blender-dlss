@@ -2753,12 +2753,12 @@ void OpenPBRBsdfNode::attributes(Shader *shader, AttributeRequestSet *attributes
 void OpenPBRBsdfNode::compile(SVMCompiler &compiler)
 {
   SVMStackOffset geometry_tangent_offset = SVM_STACK_INVALID;
-  if (has_nonzero_weight("Specular Roughness Anisotropy")) {
+  if (is_possibly_nonzero("Specular Roughness Anisotropy")) {
     geometry_tangent_offset = compiler.input_link("Geometry Tangent");
   }
 
   SVMStackOffset geometry_coat_tangent_offset = SVM_STACK_INVALID;
-  if (has_nonzero_weight("Coat Roughness Anisotropy")) {
+  if (is_possibly_nonzero("Coat Roughness Anisotropy")) {
     geometry_coat_tangent_offset = compiler.input_link("Geometry Coat Tangent");
   }
 
@@ -2834,9 +2834,7 @@ void OpenPBRBsdfNode::compile(OSLCompiler &compiler)
 
 bool OpenPBRBsdfNode::has_surface_transparent()
 {
-  if ((input("Geometry Thin Walled")->link || geometry_thin_walled) &&
-      has_nonzero_weight("Transmission Weight"))
-  {
+  if (is_possibly_nonzero("Geometry Thin Walled") && is_possibly_nonzero("Transmission Weight")) {
     /* Smooth thin glass are treated as transparent for non-camera rays.
      * Transmission roughness depends on roughness, IOR and specular weight, so we loosen the
      * constraint here and do not check if the roughness is zero. */
@@ -2846,45 +2844,134 @@ bool OpenPBRBsdfNode::has_surface_transparent()
   return (input("Geometry Opacity")->link || geometry_opacity < (1.0f - CLOSURE_WEIGHT_CUTOFF));
 }
 
+bool OpenPBRBsdfNode::is_thin_wall()
+{
+  return (input("Geometry Thin Walled")->link == nullptr) && geometry_thin_walled;
+}
+
 bool OpenPBRBsdfNode::has_surface_emission()
 {
-  /* TODO(weizhen): should also check color. */
-  return has_nonzero_weight("Emission Luminance");
+  return is_possibly_nonzero("Emission Luminance") && is_possibly_nonzero("Emission Color");
+}
+
+bool OpenPBRBsdfNode::subsurface_has_positive_weight()
+{
+  return is_possibly_nonzero("Subsurface Weight") &&
+         is_possibly_nonzero("Subsurface Radius Scale") &&
+         is_possibly_nonzero("Subsurface Radius");
 }
 
 bool OpenPBRBsdfNode::has_surface_bssrdf()
 {
-  /* TODO(weizhen): should also check scale. */
-  return has_nonzero_weight("Subsurface Weight");
+  if (is_thin_wall()) {
+    /* Subsurface in thin-walled mode is approximated via diffuse lobes, it doesn't contain real
+     * subsurface. */
+    return false;
+  }
+
+  return subsurface_has_positive_weight();
 }
 
 bool OpenPBRBsdfNode::has_medium()
 {
-  /* TODO(weizhen): also check color. */
-  return has_nonzero_weight("Transmission Weight") && has_nonzero_weight("Transmission Depth");
+  return is_possibly_nonzero("Transmission Weight") && is_possibly_nonzero("Transmission Depth");
 }
 
 bool OpenPBRBsdfNode::has_dispersion()
 {
-  return has_nonzero_weight("Transmission Dispersion Scale") &&
-         has_nonzero_weight("Transmission Weight");
+  return is_possibly_nonzero("Transmission Dispersion Scale") &&
+         is_possibly_nonzero("Transmission Weight");
 }
 
-/* TODO(weizhen): share the same function with Principled. */
-bool OpenPBRBsdfNode::has_nonzero_weight(const char *name)
+bool OpenPBRBsdfNode::is_possibly_nonzero(const char *name)
 {
-  ShaderInput *weight_in = input(name);
-  assert(weight_in);
-  if (weight_in->link != nullptr) {
+  ShaderInput *shader_input = input(name);
+  assert(shader_input);
+  if (shader_input->link != nullptr) {
     return true;
   }
-  return (get_float(weight_in->socket_type) >= CLOSURE_WEIGHT_CUTOFF);
+
+  if (shader_input->socket_type.type == SocketType::FLOAT) {
+    return (get_float(shader_input->socket_type) >= CLOSURE_WEIGHT_CUTOFF);
+  }
+  if (SocketType::is_float3(shader_input->socket_type.type)) {
+    return !is_zero(get_float3(shader_input->socket_type));
+  }
+  if (shader_input->socket_type.type == SocketType::BOOLEAN) {
+    return get_bool(shader_input->socket_type);
+  }
+  if (shader_input->socket_type.type == SocketType::INT) {
+    return get_int(shader_input->socket_type);
+  }
+
+  /* TODO: implement? */
+  assert(false);
+  return true;
 }
 
 void OpenPBRBsdfNode::simplify_settings(Scene * /* scene */)
 {
-  /* TODO(weizhen): disconnect unused inputs.
-   * - disconnect dispersion when there is no transmission. */
+  if (!has_surface_emission()) {
+    /* Emission will be zero, so optimize away any connected emission input. */
+    disconnect_unused_input("Emission Luminance");
+    disconnect_unused_input("Emission Color");
+  }
+
+  if (is_thin_wall()) {
+    disconnect_unused_input("Subsurface Radius");
+    disconnect_unused_input("Subsurface Scale");
+    disconnect_unused_input("Subsurface IOR");
+  }
+  else if (!has_surface_bssrdf()) {
+    disconnect_unused_input("Subsurface Weight");
+    disconnect_unused_input("Subsurface Color");
+    disconnect_unused_input("Subsurface Radius");
+    disconnect_unused_input("Subsurface Radius Scale");
+    disconnect_unused_input("Subsurface Scatter Anisotropy");
+  }
+
+  if (!is_possibly_nonzero("Coat Weight")) {
+    disconnect_unused_input("Coat Weight");
+    disconnect_unused_input("Coat Color");
+    disconnect_unused_input("Coat Roughness");
+    disconnect_unused_input("Coat Roughness Anisotropy");
+    disconnect_unused_input("Coat IOR");
+    disconnect_unused_input("Coat Darkening");
+    disconnect_unused_input("Geometry Coat Normal");
+    disconnect_unused_input("Geometry Coat Tangent");
+  }
+
+  if (!is_possibly_nonzero("Coat Roughness Anisotropy")) {
+    disconnect_unused_input("Coat Roughness Anisotropy");
+    disconnect_unused_input("Geometry Coat Tangent");
+  }
+
+  if (!is_possibly_nonzero("Fuzz Weight")) {
+    disconnect_unused_input("Fuzz Weight");
+    disconnect_unused_input("Fuzz Color");
+    disconnect_unused_input("Fuzz Roughness");
+  }
+
+  if (!is_possibly_nonzero("Specular Roughness Anisotropy")) {
+    disconnect_unused_input("Specular Roughness Anisotropy");
+    disconnect_unused_input("Geometry Tangent");
+  }
+
+  if (!is_possibly_nonzero("Thin Film Weight") || !is_possibly_nonzero("Thin Film Thickness")) {
+    disconnect_unused_input("Thin Film Weight");
+    disconnect_unused_input("Thin Film Thickness");
+    disconnect_unused_input("Thin Film IOR");
+  }
+
+  if (!is_possibly_nonzero("Transmission Weight")) {
+    disconnect_unused_input("Transmission Weight");
+    disconnect_unused_input("Transmission Color");
+    disconnect_unused_input("Transmission Depth");
+    disconnect_unused_input("Transmission Scatter");
+    disconnect_unused_input("Transmission Scatter Anisotropy");
+    disconnect_unused_input("Transmission Dispersion Scale");
+    disconnect_unused_input("Transmission Dispersion Abbe Number");
+  }
 }
 
 /* Disney principled BSDF Closure */
