@@ -304,6 +304,14 @@ void sh_node_materialx_declare(nodes::NodeDeclarationBuilder &b)
     if (found_idx >= 0) {
       active_idx = found_idx;
     }
+    else if (storage->active_variant[0] != '\0') {
+      CLOG_WARN(&LOG,
+                "Stored variant '%s' on node '%s' does not match nodedef '%s'; falling back "
+                "to the first variant",
+                storage->active_variant,
+                node->name,
+                node_name.c_str());
+    }
   }
 
   auto sock_display_name = [](const MaterialXSocketMeta &sm) -> std::string {
@@ -340,6 +348,64 @@ void sh_node_materialx_declare(nodes::NodeDeclarationBuilder &b)
   }
 }
 
+void sh_node_materialx_update(bNodeTree *ntree, bNode *node)
+{
+  const std::string node_name = get_node_name(node);
+  if (node_name.empty()) {
+    return;
+  }
+  auto it = g_group_meta.find(node_name);
+  if (it == g_group_meta.end()) {
+    return;
+  }
+  const MaterialXGroupMeta &meta = it->second;
+
+  NodeShaderMaterialXGroup *storage = static_cast<NodeShaderMaterialXGroup *>(node->storage);
+  if (storage && !meta.variants.empty() && find_variant_index(meta, storage->active_variant) < 0) {
+    CLOG_WARN(&LOG,
+              "Node '%s' (nodedef '%s') had an invalid/empty active variant ('%s'); "
+              "resetting to '%s'. This is expected once for files saved before the "
+              "active_variant field became a string.",
+              node->name,
+              node_name.c_str(),
+              storage->active_variant,
+              meta.variants.front().suffix.c_str());
+    STRNCPY(storage->active_variant, meta.variants.front().suffix.c_str());
+  }
+
+  /* Sever links connected to sockets not in the active variant. */
+  bNodeLink *next_link = nullptr;
+  for (bNodeLink *link = static_cast<bNodeLink *>(ntree->links.first()); link; link = next_link) {
+    next_link = link->next;
+    const bool from_unavail = (link->fromnode == node) && (link->fromsock->flag & SOCK_UNAVAIL);
+    const bool to_unavail = (link->tonode == node) && (link->tosock->flag & SOCK_UNAVAIL);
+    if (from_unavail || to_unavail) {
+      bke::node_remove_link(ntree, *link);
+    }
+  }
+}
+
+void sh_node_materialx_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
+{
+  const bNode *node = ptr->data_as<bNode>();
+
+  /* For testing ONLY */
+  // layout.prop(ptr, "materialx_name", UI_ITEM_NONE, "Node", PROP_NONE);
+
+  const std::string node_name = get_node_name(node);
+  if (node_name.empty()) {
+    return;
+  }
+
+  /* Only shown when the nodedef has multiple type variants. */
+  auto it = g_group_meta.find(node_name);
+  if (it == g_group_meta.end() || it->second.variants.size() <= 1) {
+    return;
+  }
+
+  layout.prop(ptr, "active_variant", UI_ITEM_NONE, "Type", PROP_NONE);
+}
+
 bool materialx_node_poll(const bke::bNodeType * /*ntype*/,
                          const bNodeTree *ntree,
                          const char **r_disabled_hint)
@@ -352,7 +418,38 @@ bool materialx_node_poll(const bke::bNodeType * /*ntype*/,
 }
 
 /* RNA get/set/update
+ * active_variant: the nodedef type suffix
  * materialx_name: the nodedef base name stored in storage->name. */
+
+int rna_materialx_active_variant_get(PointerRNA *ptr, PropertyRNA * /*prop*/)
+{
+  const bNode *node = ptr->data_as<bNode>();
+  const NodeShaderMaterialXGroup *storage = static_cast<const NodeShaderMaterialXGroup *>(
+      node->storage);
+  if (!storage) {
+    return 0;
+  }
+  auto it = g_group_meta.find(get_node_name(node));
+  if (it == g_group_meta.end()) {
+    return 0;
+  }
+  const int idx = find_variant_index(it->second, storage->active_variant);
+  return idx >= 0 ? idx : 0;
+}
+
+void rna_materialx_active_variant_set(PointerRNA *ptr, PropertyRNA * /*prop*/, int value)
+{
+  bNode *node = ptr->data_as<bNode>();
+  NodeShaderMaterialXGroup *storage = static_cast<NodeShaderMaterialXGroup *>(node->storage);
+  if (!storage) {
+    return;
+  }
+  auto it = g_group_meta.find(get_node_name(node));
+  if (it == g_group_meta.end() || value < 0 || value >= int(it->second.variants.size())) {
+    return;
+  }
+  STRNCPY(storage->active_variant, it->second.variants[value].suffix.c_str());
+}
 
 std::string rna_materialx_name_get(PointerRNA *ptr, PropertyRNA * /*prop*/)
 {
@@ -400,8 +497,57 @@ void rna_materialx_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
   bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
   bNode *node = ptr->data_as<bNode>();
 
+  sh_node_materialx_update(ntree, node);
+
   BKE_ntree_update_tag_node_property(ntree, node);
   BKE_main_ensure_invariants(*bmain, ntree->id);
+}
+
+/* Returns the variants for whatever nodedef is currently
+ * set on this node. RNA calls this at draw time to populate the dropdown. */
+const EnumPropertyItem *rna_materialx_variant_itemf(bContext * /*C*/,
+                                                    PointerRNA *ptr,
+                                                    PropertyRNA * /*prop*/,
+                                                    bool *r_free)
+{
+  *r_free = false;
+
+  static const EnumPropertyItem fallback[] = {
+      {0, "NONE", 0, "None", ""},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
+  const bNode *node = ptr->data_as<bNode>();
+  const std::string node_name = get_node_name(node);
+  if (node_name.empty()) {
+    return fallback;
+  }
+
+  auto it = g_group_meta.find(node_name);
+  if (it == g_group_meta.end() || it->second.variants.empty()) {
+    return fallback;
+  }
+
+  /* Build a heap-allocated array for this call. RNA will free it because
+   * we set *r_free = true. */
+  const MaterialXGroupMeta &meta = it->second;
+  const int n = int(meta.variants.size());
+
+  EnumPropertyItem *items = static_cast<EnumPropertyItem *>(
+      MEM_new_array_zeroed(n + 1, sizeof(EnumPropertyItem), __func__));
+
+  for (int i = 0; i < n; i++) {
+    items[i].value = i;
+    items[i].identifier = meta.variants[i].suffix.c_str();
+    items[i].icon = 0;
+    items[i].name = meta.variants[i].suffix.c_str();
+    items[i].description = "";
+  }
+  /* Sentinel. */
+  items[n] = {0, nullptr, 0, nullptr, nullptr};
+
+  *r_free = true;
+  return items;
 }
 
 void merge_materialx_socket_meta(MaterialXSocketMeta &dst, const MaterialXSocketMeta &src)
@@ -533,6 +679,22 @@ void register_node_type_sh_materialx()
       &RNA_blender_rna_get(), "ShaderNodeMaterialX", RNA_Node);
   RNA_struct_blender_type_set(node_type.rna_ext.srna, &node_type);
 
+  { /* active_variant: which type suffix is selected */
+    PropertyRNA *prop = RNA_def_enum(node_type.rna_ext.srna,
+                                     "active_variant",
+                                     rna_enum_dummy_DEFAULT_items, /* overridden by itemf */
+                                     0,
+                                     "Type",
+                                     "Active type variant for this MaterialX node");
+    RNA_def_property_enum_funcs_runtime(prop,
+                                        rna_materialx_active_variant_get,
+                                        rna_materialx_active_variant_set,
+                                        rna_materialx_variant_itemf,
+                                        nullptr,
+                                        nullptr);
+    RNA_def_property_update_runtime(prop, rna_materialx_update);
+  }
+
   {
     PropertyRNA *prop = RNA_def_string(node_type.rna_ext.srna,
                                        "materialx_name",
@@ -563,6 +725,8 @@ void register_node_type_sh_materialx()
                          node_copy_standard_storage);
 
   node_type.initfunc = sh_node_materialx_init;
+  node_type.updatefunc = sh_node_materialx_update;
+  node_type.draw_buttons = sh_node_materialx_layout;
   node_type.declare = sh_node_materialx_declare;
 
   bke::node_register_type(node_type);
