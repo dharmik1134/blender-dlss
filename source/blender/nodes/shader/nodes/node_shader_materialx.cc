@@ -197,6 +197,8 @@ MaterialXSocketMeta materialx_socket_meta_from_port(const mx::ValueElement &port
   sm.unittype = get_materialx_attribute(port, "unittype");
   sm.unit = get_materialx_attribute(port, "unit");
   sm.default_geomprop = get_materialx_attribute(port, "defaultgeomprop");
+  sm.enum_items = get_materialx_attribute(port, "enum");
+  sm.enum_values = get_materialx_attribute(port, "enumvalues");
   sm.ui_min = get_materialx_attribute(port, "uimin");
   sm.ui_max = get_materialx_attribute(port, "uimax");
   sm.ui_soft_min = get_materialx_attribute(port, "uisoftmin");
@@ -513,6 +515,11 @@ void sh_node_materialx_declare(nodes::NodeDeclarationBuilder &b)
   b.add_default_layout();
 
   auto add_input_for_socket = [&](auto &owner, const MaterialXSocketMeta &sm, bool in_variant) {
+    Vector<nodes::SocketEnumItem, 0> choices;
+    for (size_t i = 0; i < sm.enum_display_data.enum_display_names.size(); i++) {
+      choices.append(
+          {sm.enum_display_data.enum_typed_values[i], sm.enum_display_data.enum_display_names[i]});
+    }
     const bool has_geomprop_default = !sm.default_geomprop.empty();
     const std::string name = sock_display_name(sm);
     const std::string id = make_sock_id(sm);
@@ -524,7 +531,10 @@ void sh_node_materialx_declare(nodes::NodeDeclarationBuilder &b)
         if (sm.defaults.has_default) {
           builder.default_value(sm.defaults.default_float4[0]);
         }
-        if (sm.socket.subtype == PROP_FACTOR) {
+        if (!choices.is_empty()) {
+          builder.enum_items(choices);
+        }
+        else if (sm.socket.subtype == PROP_FACTOR) {
           float ui_min_float = 0.0f, ui_max_float = 1.0f;
           parse_materialx_float(sm.ui_min, ui_min_float);
           parse_materialx_float(sm.ui_max, ui_max_float);
@@ -628,6 +638,9 @@ void sh_node_materialx_declare(nodes::NodeDeclarationBuilder &b)
         if (sm.defaults.has_default) {
           builder.default_value(sm.defaults.default_string);
         }
+        if (!choices.is_empty()) {
+          builder.enum_items(choices);
+        }
         break;
       }
       case SOCK_FILENAME: {
@@ -636,6 +649,9 @@ void sh_node_materialx_declare(nodes::NodeDeclarationBuilder &b)
         builder.description(sm.doc_string).available(in_variant);
         if (sm.defaults.has_default) {
           builder.default_value(sm.defaults.default_string);
+        }
+        if (!choices.is_empty()) {
+          builder.enum_items(choices);
         }
         break;
       }
@@ -971,6 +987,12 @@ void merge_materialx_socket_meta(MaterialXSocketMeta &dst, const MaterialXSocket
   if (dst.default_geomprop.empty()) {
     dst.default_geomprop = src.default_geomprop;
   }
+  if (dst.enum_items.empty()) {
+    dst.enum_items = src.enum_items;
+  }
+  if (dst.enum_values.empty()) {
+    dst.enum_values = src.enum_values;
+  }
   if (dst.ui_min.empty()) {
     dst.ui_min = src.ui_min;
   }
@@ -1087,6 +1109,44 @@ void build_group_meta(const mx::DocumentPtr &lib)
       }
 
       variant_idx++;
+    }
+
+    /* Build EnumPropertyItem arrays for inputs that have an "enum" attribute. */
+    for (MaterialXSocketMeta &sm : meta.inputs) {
+      if (sm.enum_items.empty()) {
+        continue;
+      }
+      sm.enum_display_data.enum_display_names = split_materialx_list(sm.enum_items);
+      const bool is_string_type = (sm.socket.socket_type == SOCK_STRING ||
+                                   sm.socket.socket_type == SOCK_FILENAME);
+      if (!is_string_type && !sm.enum_values.empty()) {
+        sm.enum_display_data.enum_typed_values = split_materialx_list(sm.enum_values);
+      }
+      else {
+        sm.enum_display_data.enum_typed_values = sm.enum_display_data.enum_display_names;
+      }
+
+      /* Pad typed_values to same length as display_names if necessary. */
+      while (sm.enum_display_data.enum_typed_values.size() <
+             sm.enum_display_data.enum_display_names.size())
+      {
+        sm.enum_display_data.enum_typed_values.push_back(
+            sm.enum_display_data
+                .enum_display_names[sm.enum_display_data.enum_typed_values.size()]);
+      }
+
+      sm.enum_display_data.enum_rna_items.reserve(sm.enum_display_data.enum_display_names.size() +
+                                                  1);
+      for (size_t i = 0; i < sm.enum_display_data.enum_display_names.size(); i++) {
+        EnumPropertyItem item{};
+        item.value = int(i);
+        item.identifier = sm.enum_display_data.enum_typed_values[i].c_str();
+        item.name = sm.enum_display_data.enum_display_names[i].c_str();
+        item.description = "";
+        sm.enum_display_data.enum_rna_items.push_back(item);
+      }
+      /* Null sentinel. */
+      sm.enum_display_data.enum_rna_items.push_back({0, nullptr, 0, nullptr, nullptr});
     }
 
     g_group_meta[base_name] = std::move(meta);
@@ -1227,6 +1287,27 @@ bool parse_materialx_int(const std::string &value, int &r_value)
   }
   r_value = int(parsed);
   return true;
+}
+
+std::vector<std::string> split_materialx_list(const std::string &value)
+{
+  std::vector<std::string> result;
+  size_t start = 0;
+  while (start <= value.size()) {
+    const size_t comma = value.find(',', start);
+    const size_t end = (comma == std::string::npos) ? value.size() : comma;
+    std::string token = value.substr(start, end - start);
+    const size_t first = token.find_first_not_of(" \t");
+    token = (first == std::string::npos) ?
+                "" :
+                token.substr(first, token.find_last_not_of(" \t") - first + 1);
+    result.push_back(std::move(token));
+    if (comma == std::string::npos) {
+      break;
+    }
+    start = comma + 1;
+  }
+  return result;
 }
 
 }  // namespace blender

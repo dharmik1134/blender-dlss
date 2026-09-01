@@ -30,6 +30,12 @@ struct MaterialXSocketMeta {
     bool has_default = false;
   };
 
+  struct MaterialXEnumDisplayData {
+    std::vector<std::string> enum_display_names;
+    std::vector<std::string> enum_typed_values;
+    std::vector<EnumPropertyItem> enum_rna_items;
+  };
+
   struct RNASocketData {
     int socket_type; /* e.g. SOCK_VECTOR */
     int subtype;     /* e.g. PROP_NONE */
@@ -44,6 +50,8 @@ struct MaterialXSocketMeta {
   std::string unittype;
   std::string unit;
   std::string default_geomprop;
+  std::string enum_items;
+  std::string enum_values;
   std::string ui_min;
   std::string ui_max;
   std::string ui_soft_min;
@@ -53,6 +61,7 @@ struct MaterialXSocketMeta {
 
   MaterialXDefault defaults;
   RNASocketData socket;
+  MaterialXEnumDisplayData enum_display_data;
 };
 
 MaterialXSocketMeta materialx_socket_meta_from_port(const mx::ValueElement &port, CLG_LogRef LOG);
@@ -70,5 +79,6 @@ namespace blender {
 
 bool parse_materialx_float(const std::string &value, float &r_value);
 bool parse_materialx_int(const std::string &value, int &r_value);
+std::vector<std::string> split_materialx_list(const std::string &value);
 
 }  // namespace blender
