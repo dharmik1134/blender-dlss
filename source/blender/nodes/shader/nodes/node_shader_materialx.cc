@@ -191,10 +191,183 @@ MaterialXSocketMeta materialx_socket_meta_from_port(const mx::ValueElement &port
   sm.socket.subtype = sub;
 
   sm.ui_name = get_materialx_attribute(port, "uiname");
+  sm.ui_folder = get_materialx_attribute(port, "uifolder");
   sm.doc_string = port.getDocString();
+  sm.colorspace = get_materialx_attribute(port, "colorspace");
+  sm.unittype = get_materialx_attribute(port, "unittype");
+  sm.unit = get_materialx_attribute(port, "unit");
+  sm.default_geomprop = get_materialx_attribute(port, "defaultgeomprop");
+  sm.ui_min = get_materialx_attribute(port, "uimin");
+  sm.ui_max = get_materialx_attribute(port, "uimax");
+  sm.ui_soft_min = get_materialx_attribute(port, "uisoftmin");
+  sm.ui_soft_max = get_materialx_attribute(port, "uisoftmax");
+  sm.ui_step = get_materialx_attribute(port, "uistep");
+  {
+    const std::string uniform = get_materialx_attribute(port, "uniform");
+    sm.uniform = (uniform == "true" || uniform == "1" || uniform == "TRUE" || uniform == "True");
+  }
+
+  if (sm.socket.socket_type == SOCK_FLOAT) {
+    float min_val = 0.0f, max_val = 0.0f;
+    const std::string &min_str = !sm.ui_min.empty() ? sm.ui_min : sm.ui_soft_min;
+    const std::string &max_str = !sm.ui_max.empty() ? sm.ui_max : sm.ui_soft_max;
+    if (parse_materialx_float(min_str, min_val) && parse_materialx_float(max_str, max_val)) {
+      if (min_val == 0.0f && max_val == 1.0f) {
+        sm.socket.subtype = PROP_FACTOR;
+      }
+    }
+  }
+
+  if (const mx::ValuePtr value = port.getValue()) {
+    sm.defaults.has_default = true;
+    switch (sm.socket.socket_type) {
+      case SOCK_FLOAT:
+        sm.defaults.default_float4[0] = value->asA<float>();
+        break;
+      case SOCK_INT:
+        sm.defaults.default_int = value->asA<int>();
+        break;
+      case SOCK_BOOLEAN:
+        sm.defaults.default_bool = value->asA<bool>();
+        break;
+      case SOCK_VECTOR2: {
+        const mx::Vector2 v = value->asA<mx::Vector2>();
+        sm.defaults.default_float4 = {v[0], v[1], 0.0f, 0.0f};
+        break;
+      }
+      case SOCK_VECTOR:
+      case SOCK_VECTOR3: {
+        const mx::Vector3 v = value->asA<mx::Vector3>();
+        sm.defaults.default_float4 = {v[0], v[1], v[2], 0.0f};
+        break;
+      }
+      case SOCK_VECTOR4: {
+        const mx::Vector4 v = value->asA<mx::Vector4>();
+        sm.defaults.default_float4 = {v[0], v[1], v[2], v[3]};
+        break;
+      }
+      case SOCK_RGB: {
+        const mx::Color3 v = value->asA<mx::Color3>();
+        sm.defaults.default_float4 = {v[0], v[1], v[2], 0.0f};
+        break;
+      }
+      case SOCK_RGBA: {
+        const mx::Color4 v = value->asA<mx::Color4>();
+        sm.defaults.default_float4 = {v[0], v[1], v[2], v[3]};
+        break;
+      }
+      case SOCK_STRING:
+      case SOCK_FILENAME:
+        sm.defaults.default_string = value->getValueString();
+        break;
+      default:
+        sm.defaults.has_default = false;
+        break;
+    }
+  }
   return sm;
 }
 
+void apply_materialx_default_value(bNodeSocket &sock, const MaterialXSocketMeta &meta)
+{
+  if (!meta.defaults.has_default) {
+    return;
+  }
+
+  switch (sock.type) {
+    case SOCK_FLOAT: {
+      static_cast<bNodeSocketValueFloat *>(sock.default_value)->value =
+          meta.defaults.default_float4[0];
+      break;
+    }
+    case SOCK_INT: {
+      static_cast<bNodeSocketValueInt *>(sock.default_value)->value = meta.defaults.default_int;
+      break;
+    }
+    case SOCK_BOOLEAN: {
+      static_cast<bNodeSocketValueBoolean *>(sock.default_value)->value =
+          meta.defaults.default_bool;
+      break;
+    }
+    case SOCK_VECTOR:
+    case SOCK_VECTOR2:
+    case SOCK_VECTOR3:
+    case SOCK_VECTOR4: {
+      bNodeSocketValueVector *value = static_cast<bNodeSocketValueVector *>(sock.default_value);
+      const int dimensions = value->dimensions > 0 ? value->dimensions : 4;
+      for (int i = 0; i < dimensions; i++) {
+        value->value[i] = meta.defaults.default_float4[i];
+      }
+      break;
+    }
+    case SOCK_RGB: {
+      bNodeSocketValueRGB *value = static_cast<bNodeSocketValueRGB *>(sock.default_value);
+      value->value[0] = meta.defaults.default_float4[0];
+      value->value[1] = meta.defaults.default_float4[1];
+      value->value[2] = meta.defaults.default_float4[2];
+      break;
+    }
+    case SOCK_RGBA: {
+      bNodeSocketValueRGBA *value = static_cast<bNodeSocketValueRGBA *>(sock.default_value);
+      value->value[0] = meta.defaults.default_float4[0];
+      value->value[1] = meta.defaults.default_float4[1];
+      value->value[2] = meta.defaults.default_float4[2];
+      value->value[3] = meta.defaults.default_float4[3];
+      break;
+    }
+    case SOCK_STRING: {
+      bNodeSocketValueFilename *default_value = static_cast<bNodeSocketValueFilename *>(
+          sock.default_value);
+      STRNCPY(default_value->value, meta.defaults.default_string.c_str());
+      break;
+    }
+    case SOCK_FILENAME: {
+      bNodeSocketValueString *default_value = static_cast<bNodeSocketValueString *>(
+          sock.default_value);
+      STRNCPY(default_value->value, meta.defaults.default_string.c_str());
+      break;
+    }
+    default:
+      break;
+  }
+}
+
+void apply_materialx_socket_metadata(bNodeSocket &sock,
+                                     const MaterialXSocketMeta &meta,
+                                     const bool apply_defaults)
+{
+  /* The declaration already sets the socket name to ui_name (or the
+   * internal name when ui_name is absent), so no label override is needed.
+   * Only copy the description which is not propagated by the declaration. */
+  STRNCPY(sock.description, meta.doc_string.c_str());
+
+  if (sock.type == SOCK_FLOAT) {
+    bNodeSocketValueFloat *value = static_cast<bNodeSocketValueFloat *>(sock.default_value);
+    float min_value = value->min;
+    float max_value = value->max;
+    if (parse_materialx_float(!meta.ui_min.empty() ? meta.ui_min : meta.ui_soft_min, min_value)) {
+      value->min = min_value;
+    }
+    if (parse_materialx_float(!meta.ui_max.empty() ? meta.ui_max : meta.ui_soft_max, max_value)) {
+      value->max = max_value;
+    }
+  }
+  else if (sock.type == SOCK_INT) {
+    bNodeSocketValueInt *value = static_cast<bNodeSocketValueInt *>(sock.default_value);
+    int min_value = value->min;
+    int max_value = value->max;
+    if (parse_materialx_int(!meta.ui_min.empty() ? meta.ui_min : meta.ui_soft_min, min_value)) {
+      value->min = min_value;
+    }
+    if (parse_materialx_int(!meta.ui_max.empty() ? meta.ui_max : meta.ui_soft_max, max_value)) {
+      value->max = max_value;
+    }
+  }
+
+  if (apply_defaults) {
+    apply_materialx_default_value(sock, meta);
+  }
+}
 namespace {
 
 CLG_LogRef LOG = {"node.shader.materialx"};
@@ -318,6 +491,14 @@ void sh_node_materialx_declare(nodes::NodeDeclarationBuilder &b)
     return !sm.ui_name.empty() ? sm.ui_name : sm.name;
   };
 
+  auto sock_panel_name = [](const MaterialXSocketMeta &sm) -> std::string {
+    if (sm.ui_folder.empty()) {
+      return {};
+    }
+    const std::size_t sep = sm.ui_folder.find('/');
+    return sep != std::string::npos ? sm.ui_folder.substr(0, sep) : sm.ui_folder;
+  };
+
   for (const MaterialXSocketMeta &sm : meta.outputs) {
     const bool in_variant = std::ranges::any_of(sm.socket.variant_indices.begin(),
                                                 sm.socket.variant_indices.end(),
@@ -332,19 +513,179 @@ void sh_node_materialx_declare(nodes::NodeDeclarationBuilder &b)
   b.add_default_layout();
 
   auto add_input_for_socket = [&](auto &owner, const MaterialXSocketMeta &sm, bool in_variant) {
+    const bool has_geomprop_default = !sm.default_geomprop.empty();
     const std::string name = sock_display_name(sm);
     const std::string id = make_sock_id(sm);
 
-    auto &builder = owner.add_input(
-        eNodeSocketDatatype(sm.socket.socket_type), UString(name), UString(id));
-    builder.description(sm.doc_string).available(in_variant);
+    switch (sm.socket.socket_type) {
+      case SOCK_FLOAT: {
+        auto &builder = owner.template add_input<nodes::decl::Float>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value(sm.defaults.default_float4[0]);
+        }
+        if (sm.socket.subtype == PROP_FACTOR) {
+          float ui_min_float = 0.0f, ui_max_float = 1.0f;
+          parse_materialx_float(sm.ui_min, ui_min_float);
+          parse_materialx_float(sm.ui_max, ui_max_float);
+          builder.subtype(PROP_FACTOR).min(ui_min_float).max(ui_max_float);
+        }
+        if (has_geomprop_default) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_INT: {
+        auto &builder = owner.template add_input<nodes::decl::Int>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value(sm.defaults.default_int);
+        }
+        if (has_geomprop_default) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_BOOLEAN: {
+        auto &builder = owner.template add_input<nodes::decl::Bool>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value(sm.defaults.default_bool);
+        }
+        break;
+      }
+      case SOCK_VECTOR2: {
+        auto &builder = owner.template add_input<nodes::decl::Vector2>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value(
+              {sm.defaults.default_float4[0], sm.defaults.default_float4[1]});  // x,y
+        }
+        if (has_geomprop_default) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_VECTOR:
+      case SOCK_VECTOR3: {
+        auto &builder = owner.template add_input<nodes::decl::Vector3>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value({sm.defaults.default_float4[0],
+                                 sm.defaults.default_float4[1],
+                                 sm.defaults.default_float4[2]});  // x,y,z
+        }
+        if (has_geomprop_default) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_VECTOR4: {
+        auto &builder = owner.template add_input<nodes::decl::Vector4>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value({sm.defaults.default_float4[0],
+                                 sm.defaults.default_float4[1],
+                                 sm.defaults.default_float4[2],
+                                 sm.defaults.default_float4[3]});  // x,y,z,w
+        }
+        if (has_geomprop_default) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_RGB: {
+        auto &builder = owner.template add_input<nodes::decl::Color3>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value({sm.defaults.default_float4[0],
+                                 sm.defaults.default_float4[1],
+                                 sm.defaults.default_float4[2],
+                                 1.0f});  // r,g,b
+        }
+        if (has_geomprop_default) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_RGBA: {
+        auto &builder = owner.template add_input<nodes::decl::Color>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value({sm.defaults.default_float4[0],
+                                 sm.defaults.default_float4[1],
+                                 sm.defaults.default_float4[2],
+                                 sm.defaults.default_float4[3]});  // r,g,b,a
+        }
+        if (has_geomprop_default) {
+          builder.hide_value();
+        }
+        break;
+      }
+      case SOCK_STRING: {
+        auto &builder = owner.template add_input<nodes::decl::String>(UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value(sm.defaults.default_string);
+        }
+        break;
+      }
+      case SOCK_FILENAME: {
+        auto &builder = owner.template add_input<nodes::decl::Filename>(UString(name),
+                                                                        UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        if (sm.defaults.has_default) {
+          builder.default_value(sm.defaults.default_string);
+        }
+        break;
+      }
+      default: {
+        // Shader/BSDF/EDF/VDF/matrix types have no scalar default to seed.
+        auto &builder = owner.add_input(
+            eNodeSocketDatatype(sm.socket.socket_type), UString(name), UString(id));
+        builder.description(sm.doc_string).available(in_variant);
+        break;
+      }
+    }
   };
 
   for (const MaterialXSocketMeta &sm : meta.inputs) {
+    if (!sock_panel_name(sm).empty()) {
+      continue; /* handled below, inside panels */
+    }
     const bool in_variant = std::ranges::any_of(sm.socket.variant_indices.begin(),
                                                 sm.socket.variant_indices.end(),
                                                 [&](int vi) { return vi == active_idx; });
     add_input_for_socket(b, sm, in_variant);
+  }
+
+  std::vector<std::string> panel_order;
+  {
+    std::set<std::string> seen;
+    for (const MaterialXSocketMeta &sm : meta.inputs) {
+      const std::string panel = sock_panel_name(sm);
+      if (panel.empty()) {
+        continue;
+      }
+      if (seen.insert(panel).second) {
+        panel_order.push_back(panel);
+      }
+    }
+  }
+
+  for (const std::string &panel_name : panel_order) {
+    nodes::PanelDeclarationBuilder &pb = b.add_panel(UString(panel_name)).default_closed(true);
+
+    for (const MaterialXSocketMeta &sm : meta.inputs) {
+      const std::string panel = sock_panel_name(sm);
+      if (panel != panel_name) {
+        continue;
+      }
+      const bool in_variant = std::ranges::any_of(sm.socket.variant_indices.begin(),
+                                                  sm.socket.variant_indices.end(),
+                                                  [&](int vi) { return vi == active_idx; });
+      add_input_for_socket(pb, sm, in_variant);
+    }
   }
 }
 
@@ -381,6 +722,27 @@ void sh_node_materialx_update(bNodeTree *ntree, bNode *node)
     const bool to_unavail = (link->tonode == node) && (link->tosock->flag & SOCK_UNAVAIL);
     if (from_unavail || to_unavail) {
       bke::node_remove_link(ntree, *link);
+    }
+  }
+
+  for (bNodeSocket *sock = static_cast<bNodeSocket *>(node->inputs.first()); sock != nullptr;
+       sock = sock->next)
+  {
+    bool found = false;
+    for (const MaterialXSocketMeta &sm : meta.inputs) {
+      const std::string id = make_sock_id(sm);
+      if (id == sock->identifier) {
+        apply_materialx_socket_metadata(*sock, sm, false);
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      CLOG_WARN(&LOG,
+                "Socket '%s' on node '%s' has no matching input in nodedef '%s'",
+                sock->identifier,
+                node->name,
+                node_name.c_str());
     }
   }
 }
@@ -490,6 +852,27 @@ void rna_materialx_name_set(PointerRNA *ptr, PropertyRNA * /*prop*/, const std::
   else {
     storage->active_variant[0] = '\0';
   }
+
+  for (bNodeSocket *sock = static_cast<bNodeSocket *>(node->inputs.first()); sock != nullptr;
+       sock = sock->next)
+  {
+    bool found = false;
+    for (const MaterialXSocketMeta &sm : it->second.inputs) {
+      const std::string id = make_sock_id(sm);
+      if (id == sock->identifier) {
+        apply_materialx_socket_metadata(*sock, sm, false);
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      CLOG_WARN(&LOG,
+                "Socket '%s' on node '%s' has no matching input in nodedef '%s'",
+                sock->identifier,
+                node->name,
+                storage->name);
+    }
+  }
 }
 
 void rna_materialx_update(Main *bmain, Scene * /*scene*/, PointerRNA *ptr)
@@ -550,14 +933,66 @@ const EnumPropertyItem *rna_materialx_variant_itemf(bContext * /*C*/,
   return items;
 }
 
+void refine_factor_subtype(MaterialXSocketMeta &sm)
+{
+  if (sm.socket.socket_type != SOCK_FLOAT) {
+    return;
+  }
+  float min_val = 0.0f, max_val = 0.0f;
+  const std::string &min_str = !sm.ui_min.empty() ? sm.ui_min : sm.ui_soft_min;
+  const std::string &max_str = !sm.ui_max.empty() ? sm.ui_max : sm.ui_soft_max;
+  if (parse_materialx_float(min_str, min_val) && parse_materialx_float(max_str, max_val)) {
+    if (min_val == 0.0f && max_val == 1.0f) {
+      sm.socket.subtype = PROP_FACTOR;
+    }
+  }
+}
+
 void merge_materialx_socket_meta(MaterialXSocketMeta &dst, const MaterialXSocketMeta &src)
 {
   if (dst.ui_name.empty()) {
     dst.ui_name = src.ui_name;
   }
+  if (dst.ui_folder.empty()) {
+    dst.ui_folder = src.ui_folder;
+  }
   if (dst.doc_string.empty()) {
     dst.doc_string = src.doc_string;
   }
+  if (dst.colorspace.empty()) {
+    dst.colorspace = src.colorspace;
+  }
+  if (dst.unittype.empty()) {
+    dst.unittype = src.unittype;
+  }
+  if (dst.unit.empty()) {
+    dst.unit = src.unit;
+  }
+  if (dst.default_geomprop.empty()) {
+    dst.default_geomprop = src.default_geomprop;
+  }
+  if (dst.ui_min.empty()) {
+    dst.ui_min = src.ui_min;
+  }
+  if (dst.ui_max.empty()) {
+    dst.ui_max = src.ui_max;
+  }
+  if (dst.ui_soft_min.empty()) {
+    dst.ui_soft_min = src.ui_soft_min;
+  }
+  if (dst.ui_soft_max.empty()) {
+    dst.ui_soft_max = src.ui_soft_max;
+  }
+  if (dst.ui_step.empty()) {
+    dst.ui_step = src.ui_step;
+  }
+  if (!dst.uniform) {
+    dst.uniform = src.uniform;
+  }
+  if (src.defaults.has_default) {
+    dst.defaults = src.defaults;
+  }
+  refine_factor_subtype(dst);
 }
 
 void build_group_meta(const mx::DocumentPtr &lib)
@@ -766,4 +1201,32 @@ void register_node_type_sh_materialx()
   bke::node_register_type(node_type);
 }
 #endif
+bool parse_materialx_float(const std::string &value, float &r_value)
+{
+  if (value.empty()) {
+    return false;
+  }
+  char *end = nullptr;
+  const float parsed = std::strtof(value.c_str(), &end);
+  if (end == value.c_str() || (end != nullptr && *end != '\0')) {
+    return false;
+  }
+  r_value = parsed;
+  return true;
+}
+
+bool parse_materialx_int(const std::string &value, int &r_value)
+{
+  if (value.empty()) {
+    return false;
+  }
+  char *end = nullptr;
+  const long parsed = std::strtol(value.c_str(), &end, 10);
+  if (end == value.c_str() || (end != nullptr && *end != '\0')) {
+    return false;
+  }
+  r_value = int(parsed);
+  return true;
+}
+
 }  // namespace blender

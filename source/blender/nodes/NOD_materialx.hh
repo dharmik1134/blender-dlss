@@ -22,6 +22,14 @@ namespace mx = MaterialX;
 void load_materialx_libraries(mx::DocumentPtr &lib, CLG_LogRef LOG);
 
 struct MaterialXSocketMeta {
+  struct MaterialXDefault {
+    std::string default_string;
+    std::array<float, 4> default_float4;
+    int default_int;
+    bool default_bool = false;
+    bool has_default = false;
+  };
+
   struct RNASocketData {
     int socket_type; /* e.g. SOCK_VECTOR */
     int subtype;     /* e.g. PROP_NONE */
@@ -30,12 +38,37 @@ struct MaterialXSocketMeta {
 
   std::string name;
   std::string ui_name;
+  std::string ui_folder;
   std::string doc_string;
+  std::string colorspace;
+  std::string unittype;
+  std::string unit;
+  std::string default_geomprop;
+  std::string ui_min;
+  std::string ui_max;
+  std::string ui_soft_min;
+  std::string ui_soft_max;
+  std::string ui_step;
+  bool uniform = false;
 
+  MaterialXDefault defaults;
   RNASocketData socket;
 };
 
 MaterialXSocketMeta materialx_socket_meta_from_port(const mx::ValueElement &port, CLG_LogRef LOG);
 
+void apply_materialx_default_value(bNodeSocket &sock, const MaterialXSocketMeta &meta);
+
+void apply_materialx_socket_metadata(bNodeSocket &sock,
+                                     const MaterialXSocketMeta &meta,
+                                     const bool apply_defaults);
+
 }  // namespace blender
 #endif
+
+namespace blender {
+
+bool parse_materialx_float(const std::string &value, float &r_value);
+bool parse_materialx_int(const std::string &value, int &r_value);
+
+}  // namespace blender
