@@ -81,4 +81,6 @@ bool parse_materialx_float(const std::string &value, float &r_value);
 bool parse_materialx_int(const std::string &value, int &r_value);
 std::vector<std::string> split_materialx_list(const std::string &value);
 
+bool is_materialx_output_node(const bNode &node);
+
 }  // namespace blender

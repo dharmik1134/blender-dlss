@@ -1400,4 +1400,20 @@ std::vector<std::string> split_materialx_list(const std::string &value)
   return result;
 }
 
+bool is_materialx_output_node(const bNode &node)
+{
+  if (!node.is_type("ShaderNodeMaterialX"_ustr)) {
+    return false;
+  }
+  const NodeShaderMaterialXGroup *storage = static_cast<const NodeShaderMaterialXGroup *>(
+      node.storage);
+  if (!storage) {
+    return false;
+  }
+  bool is_surface = STREQ(storage->name, "surfacematerial");
+  bool is_volume = STREQ(storage->name, "volumematerial");
+
+  return is_surface || is_volume;
+}
+
 }  // namespace blender
