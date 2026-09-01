@@ -164,8 +164,7 @@ if(WITH_MATERIALX)
     materialx/node_parser.h
   )
   list(APPEND LIB
-    MaterialXCore
-    MaterialXFormat
+    bf::dependencies::optional::materialx
   )
 
   if(WITH_USD)
