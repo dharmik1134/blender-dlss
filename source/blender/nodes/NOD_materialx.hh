@@ -72,6 +72,15 @@ void apply_materialx_socket_metadata(bNodeSocket &sock,
                                      const MaterialXSocketMeta &meta,
                                      const bool apply_defaults);
 
+bool node_materialx_variant_for_type(const std::string &node_name,
+                                     const mx::NodePtr &mx_node,
+                                     const mx::DocumentPtr &lib,
+                                     std::string &active_variant);
+
+bool node_materialx_type_for_variant(const std::string &base_name,
+                                     const std::string &active_variant,
+                                     std::string &mtlx_nodedef);
+
 }  // namespace blender
 #endif
 
@@ -79,6 +88,7 @@ namespace blender {
 
 bool parse_materialx_float(const std::string &value, float &r_value);
 bool parse_materialx_int(const std::string &value, int &r_value);
+std::string format_materialx_float(float value);
 std::vector<std::string> split_materialx_list(const std::string &value);
 
 bool is_materialx_output_node(const bNode &node);

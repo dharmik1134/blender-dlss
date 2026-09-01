@@ -1317,6 +1317,91 @@ void register_node_type_sh_materialx()
   bke::node_register_type(node_type);
 }
 
+bool node_materialx_variant_for_type(const std::string &node_name,
+                                     const mx::NodePtr &mx_node,
+                                     const mx::DocumentPtr &lib,
+                                     std::string &active_variant)
+{
+  const mx::NodeDefPtr nd = mx_node->getNodeDef("", true);
+  if (!nd) {
+    CLOG_WARN(&LOG, "MaterialX node '%s' has no nodedef", node_name.c_str());
+    return false;
+  }
+
+  mx::InterfaceElementPtr impl = nd->getImplementation("");
+
+  if (impl && impl->isA<mx::NodeGraph>()) {
+    mx::GraphElementPtr graph_impl_in_lib = lib->getNodeGraph(impl->getName());
+    mx::GraphElementPtr graph_impl_in_doc = mx_node->getDocument()->getNodeGraph(impl->getName());
+    if (!graph_impl_in_lib && graph_impl_in_doc) {
+      return false;
+    }
+  }
+
+  auto it = g_group_meta.find(node_name);
+  if (it == g_group_meta.end()) {
+    CLOG_WARN(&LOG, "No MaterialX nodedef family found for '%s'", node_name.c_str());
+    return false;
+  }
+
+  const std::vector<MaterialXVariantMeta> &variants = it->second.variants;
+  const std::string suffix = get_variant_suffix(nd);
+
+  for (const MaterialXVariantMeta &variant : variants) {
+    if (variant.suffix == suffix) {
+      active_variant = variant.suffix;
+      return true;
+    }
+  }
+
+  CLOG_WARN(&LOG,
+            "No MaterialX variant of '%s' matches type '%s'",
+            node_name.c_str(),
+            nd->getType().c_str());
+  return false;
+}
+
+bool node_materialx_type_for_variant(const std::string &base_name,
+                                     const std::string &active_variant,
+                                     std::string &mtlx_nodedef)
+{
+  auto it = g_group_meta.find(base_name);
+  if (it == g_group_meta.end()) {
+    CLOG_WARN(&LOG, "No MaterialX nodedef family found for '%s'", base_name.c_str());
+    return false;
+  }
+  const std::vector<MaterialXVariantMeta> &variants = it->second.variants;
+
+  for (const MaterialXVariantMeta &variant : variants) {
+    if (variant.suffix == active_variant) {
+      mtlx_nodedef = variant.nodedef_name;
+      return true;
+    }
+  }
+
+  if (variants.empty()) {
+    CLOG_WARN(&LOG, "Nodedef family '%s' has no variants", base_name.c_str());
+    return false;
+  }
+
+  if (!active_variant.empty()) {
+    CLOG_WARN(&LOG,
+              "No MaterialX variant '%s' found for '%s'; defaulting to '%s'",
+              active_variant.c_str(),
+              base_name.c_str(),
+              variants.front().suffix.c_str());
+  }
+  else {
+    CLOG_WARN(&LOG,
+              "Node '%s' has no active variant set; defaulting to '%s'",
+              base_name.c_str(),
+              variants.front().suffix.c_str());
+  }
+
+  mtlx_nodedef = variants.front().nodedef_name;
+  return true;
+}
+
 }  // namespace blender
 #endif
 
@@ -1377,6 +1462,13 @@ bool parse_materialx_int(const std::string &value, int &r_value)
   }
   r_value = int(parsed);
   return true;
+}
+
+std::string format_materialx_float(float value)
+{
+  char buf[64];
+  std::snprintf(buf, sizeof(buf), "%.6g", value);
+  return buf;
 }
 
 std::vector<std::string> split_materialx_list(const std::string &value)
