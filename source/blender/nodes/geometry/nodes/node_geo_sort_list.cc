@@ -140,19 +140,20 @@ class SortListFunction : public mf::MultiFunction {
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    const GVGroupedArray &lists = params.readonly_vector_input(0, "List");
-    const VGroupedArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
-    const VGroupedArray<int> group_ids = params.readonly_vector_input<int>(2, "Group ID");
-    const VGroupedArray<float> weights = params.readonly_vector_input<float>(3, "Sort Weight");
+    const GVVectorArray &lists = params.readonly_vector_input(0, "List");
+    const VVectorArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
+    const VVectorArray<int> group_ids = params.readonly_vector_input<int>(2, "Group ID");
+    const VVectorArray<float> weights = params.readonly_vector_input<float>(3, "Sort Weight");
     GGroupedArray &result = params.vector_output(4, "List");
     const CPPType &type = result.type();
 
     Array<int> sizes(result.size(), 0);
-    lists.materialize_group_sizes(mask, sizes);
+    mf::copy_vector_sizes(lists, mask, sizes);
     const GMutableSpan dst = result.initialize_sizes(sizes);
 
     const OffsetIndices<int> offsets = result.offsets();
-    lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
+    mask.foreach_index([&](const int64_t i) {
+      const GSpan values = lists[i];
       const GMutableSpan dst_values = dst.slice(offsets[i]);
       const int size = int(values.size());
       if (size == 0) {

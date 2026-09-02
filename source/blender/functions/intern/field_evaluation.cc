@@ -93,14 +93,14 @@ static FieldTreeInfo preprocess_field_tree(Span<GFieldRef> entry_fields)
  * case of a single value per index, and a grouped array for field inputs that output a list for
  * every index.
  */
-using FieldContextInput = std::variant<GVArray, GVGroupedArray>;
+using FieldContextInput = std::variant<GVArray, const GVVectorArray *>;
 
 static bool field_context_input_is_single(const FieldContextInput &input)
 {
   if (const GVArray *varray = std::get_if<GVArray>(&input)) {
     return varray->is_single();
   }
-  return std::get<GVGroupedArray>(input).is_single_group();
+  return std::get<const GVVectorArray *>(input)->is_single_vector();
 }
 
 /**
@@ -116,7 +116,12 @@ static Vector<FieldContextInput> get_field_context_inputs(ResourceScope &scope,
     const FieldInput &field_input = *std::get<GFieldRef::Input>(input_field.variant()).node;
     const CPPType &type = field_input.cpp_type();
     if (field_input.data_type().is_vector()) {
-      field_context_inputs.append(context.get_grouped_for_input(field_input, mask, scope));
+      const GVVectorArray *vectors = context.get_vector_for_input(field_input, mask, scope);
+      if (!vectors) {
+        vectors = &scope.construct<GVVectorArray_For_SingleGSpan>(GSpan(type),
+                                                                  mask.min_array_size());
+      }
+      field_context_inputs.append(vectors);
       continue;
     }
     GVArray varray = context.get_varray_for_input(field_input, mask, scope);
@@ -318,7 +323,7 @@ static void add_field_context_input_to_params(mf::ParamsBuilder &params,
     params.add_readonly_single_input(*varray);
   }
   else {
-    params.add_readonly_vector_input(std::get<GVGroupedArray>(input));
+    params.add_readonly_vector_input(*std::get<const GVVectorArray *>(input));
   }
 }
 

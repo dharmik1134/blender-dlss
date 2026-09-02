@@ -114,8 +114,8 @@ static void add_sliced_parameters(const Signature &signature,
         break;
       }
       case ParamCategory::VectorInput: {
-        const GVGroupedArray &vectors = full_params.readonly_vector_input(param_index);
-        r_sliced_params.add_readonly_vector_input(vectors.slice(slice_range));
+        const GVVectorArray &vectors = full_params.readonly_vector_input(param_index);
+        r_sliced_params.add_readonly_vector_input(vectors, slice_range);
         break;
       }
       case ParamCategory::VectorOutput: {

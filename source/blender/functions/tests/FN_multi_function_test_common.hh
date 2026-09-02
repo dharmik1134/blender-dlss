@@ -79,14 +79,15 @@ class ConcatListsFunction : public MultiFunction {
 
   void call(const IndexMask &mask, Params params, Context /*context*/) const override
   {
-    const GVGroupedArray &a = params.readonly_vector_input(0, "A");
-    const GVGroupedArray &b = params.readonly_vector_input(1, "B");
+    const GVVectorArray &a = params.readonly_vector_input(0, "A");
+    const GVVectorArray &b = params.readonly_vector_input(1, "B");
     GGroupedArray &result = params.vector_output(2, "Result");
 
     Array<int> sizes(result.size(), 0);
-    a.materialize_group_sizes(mask, sizes);
-    b.foreach_group(mask,
-                    [&](const int64_t i, const GSpan values) { sizes[i] += int(values.size()); });
+    Array<int> b_sizes(result.size(), 0);
+    mf::copy_vector_sizes(a, mask, sizes);
+    mf::copy_vector_sizes(b, mask, b_sizes);
+    mask.foreach_index([&](const int64_t i) { sizes[i] += b_sizes[i]; });
     MutableSpan<int> dst = result.initialize_sizes(sizes).typed<int>();
 
     const OffsetIndices<int> offsets = result.offsets();
@@ -116,12 +117,12 @@ class SumListFunction : public MultiFunction {
 
   void call(const IndexMask &mask, Params params, Context /*context*/) const override
   {
-    const VGroupedArray<int> lists = params.readonly_vector_input<int>(0, "List");
+    const VVectorArray<int> lists = params.readonly_vector_input<int>(0, "List");
     MutableSpan<int> sums = params.uninitialized_single_output<int>(1, "Sum");
 
-    lists.foreach_group(mask, [&](const int64_t i, const Span<int> values) {
+    mask.foreach_index([&](const int64_t i) {
       int sum = 0;
-      for (const int value : values) {
+      for (const int value : lists[i]) {
         sum += value;
       }
       sums[i] = sum;

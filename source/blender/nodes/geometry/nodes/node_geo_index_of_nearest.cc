@@ -109,14 +109,13 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
   {
   }
 
-  GVGroupedArray get_grouped_for_context(const bke::GeometryFieldContext &context,
-                                         const IndexMask &mask,
-                                         ResourceScope &scope) const final
+  const GVVectorArray *get_vector_for_context(const bke::GeometryFieldContext &context,
+                                              const IndexMask &mask,
+                                              ResourceScope &scope) const final
   {
     const int array_size = mask.min_array_size();
-    const CPPType &type = CPPType::get<int>();
     if (!context.attributes()) {
-      return GVGroupedArray::from_empty(type, array_size);
+      return nullptr;
     }
     const int domain_size = context.attributes()->domain_size(context.domain());
 
@@ -210,7 +209,8 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
         threading::individual_task_sizes(
             [&](const int group) { return elements_by_group[group].size(); }, domain_size));
 
-    return GVGroupedArray(GGroupedSpan(offsets, GSpan(result.as_span())));
+    return &scope.construct<GVVectorArray_For_GGroupedSpan>(
+        GGroupedSpan(offsets, GSpan(result.as_span())));
   }
 
   void foreach_recursive_field(FunctionRef<void(const GField &)> fn) const override

@@ -25,7 +25,7 @@ namespace {
 enum class ValueType {
   GVArray = 0,
   Span = 1,
-  GVGroupedArray = 2,
+  GVVectorArray = 2,
   GGroupedArray = 3,
   OneSingle = 4,
   OneVector = 5,
@@ -66,12 +66,12 @@ struct VariableValue_Span : public VariableValue {
   }
 };
 
-/* This variable is the unmodified grouped array from the caller. */
-struct VariableValue_GVGroupedArray : public VariableValue {
-  static constexpr ValueType static_type = ValueType::GVGroupedArray;
-  const GVGroupedArray &data;
+/* This variable is the unmodified virtual vector array from the caller. */
+struct VariableValue_GVVectorArray : public VariableValue {
+  static constexpr ValueType static_type = ValueType::GVVectorArray;
+  const GVVectorArray &data;
 
-  VariableValue_GVGroupedArray(const GVGroupedArray &data) : VariableValue(static_type), data(data)
+  VariableValue_GVVectorArray(const GVVectorArray &data) : VariableValue(static_type), data(data)
   {
   }
 };
@@ -107,7 +107,7 @@ struct VariableValue_OneVector : public VariableValue {
 
 static_assert(std::is_trivially_destructible_v<VariableValue_GVArray>);
 static_assert(std::is_trivially_destructible_v<VariableValue_Span>);
-static_assert(std::is_trivially_destructible_v<VariableValue_GVGroupedArray>);
+static_assert(std::is_trivially_destructible_v<VariableValue_GVVectorArray>);
 static_assert(std::is_trivially_destructible_v<VariableValue_GGroupedArray>);
 static_assert(std::is_trivially_destructible_v<VariableValue_OneSingle>);
 static_assert(std::is_trivially_destructible_v<VariableValue_OneVector>);
@@ -156,9 +156,9 @@ class ValueAllocator : NonCopyable, NonMovable {
     return this->obtain<VariableValue_GVArray>(varray);
   }
 
-  VariableValue_GVGroupedArray *obtain_GVGroupedArray(const GVGroupedArray &vectors)
+  VariableValue_GVVectorArray *obtain_GVVectorArray(const GVVectorArray &vectors)
   {
-    return this->obtain<VariableValue_GVGroupedArray>(vectors);
+    return this->obtain<VariableValue_GVVectorArray>(vectors);
   }
 
   VariableValue_Span *obtain_Span_not_owned(void *buffer)
@@ -249,7 +249,7 @@ class ValueAllocator : NonCopyable, NonMovable {
         }
         break;
       }
-      case ValueType::GVGroupedArray: {
+      case ValueType::GVVectorArray: {
         break;
       }
       case ValueType::GGroupedArray: {
@@ -329,8 +329,8 @@ class VariableState : NonCopyable, NonMovable {
         return this->value_as<VariableValue_GVArray>()->data.is_single();
       case ValueType::Span:
         return tot_initialized_ == 0;
-      case ValueType::GVGroupedArray:
-        return this->value_as<VariableValue_GVGroupedArray>()->data.is_single_group();
+      case ValueType::GVVectorArray:
+        return this->value_as<VariableValue_GVVectorArray>()->data.is_single_vector();
       case ValueType::GGroupedArray:
         return tot_initialized_ == 0;
       case ValueType::OneSingle:
@@ -370,8 +370,8 @@ class VariableState : NonCopyable, NonMovable {
         params.add_readonly_single_input(span);
         break;
       }
-      case ValueType::GVGroupedArray: {
-        params.add_readonly_vector_input(this->value_as<VariableValue_GVGroupedArray>()->data);
+      case ValueType::GVVectorArray: {
+        params.add_readonly_vector_input(this->value_as<VariableValue_GVVectorArray>()->data);
         break;
       }
       case ValueType::GGroupedArray: {
@@ -479,7 +479,7 @@ class VariableState : NonCopyable, NonMovable {
         break;
       }
       case ValueType::GVArray:
-      case ValueType::GVGroupedArray:
+      case ValueType::GVVectorArray:
       case ValueType::GGroupedArray:
       case ValueType::OneSingle:
       case ValueType::OneVector: {
@@ -514,7 +514,7 @@ class VariableState : NonCopyable, NonMovable {
         break;
       }
       case ValueType::GVArray:
-      case ValueType::GVGroupedArray:
+      case ValueType::GVVectorArray:
       case ValueType::OneSingle:
       case ValueType::OneVector: {
         BLI_assert_unreachable();
@@ -535,8 +535,8 @@ class VariableState : NonCopyable, NonMovable {
         params.add_readonly_single_input(this->value_as<VariableValue_GVArray>()->data);
         break;
       }
-      case ValueType::GVGroupedArray: {
-        params.add_readonly_vector_input(this->value_as<VariableValue_GVGroupedArray>()->data);
+      case ValueType::GVVectorArray: {
+        params.add_readonly_vector_input(this->value_as<VariableValue_GVVectorArray>()->data);
         break;
       }
       case ValueType::OneSingle: {
@@ -591,11 +591,10 @@ class VariableState : NonCopyable, NonMovable {
         const CPPType &type = data_type.vector_base_type();
         VariableValue_OneVector *new_value = value_allocator.obtain_OneVector(type);
         if (value_ != nullptr) {
-          if (value_->type == ValueType::GVGroupedArray) {
-            const GVGroupedArray &old_vectors =
-                this->value_as<VariableValue_GVGroupedArray>()->data;
-            BLI_assert(old_vectors.is_single_group());
-            const GSpan values = old_vectors.get_single_group();
+          if (value_->type == ValueType::GVVectorArray) {
+            const GVVectorArray &old_vectors = this->value_as<VariableValue_GVVectorArray>()->data;
+            BLI_assert(old_vectors.is_single_vector());
+            const GSpan values = old_vectors[0];
             const std::array<int, 1> sizes = {int(values.size())};
             type.copy_construct_n(
                 values.data(), new_value->data.initialize_sizes(sizes).data(), values.size());
@@ -632,7 +631,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::GVArray:
       case ValueType::Span:
-      case ValueType::GVGroupedArray:
+      case ValueType::GVVectorArray:
       case ValueType::GGroupedArray:
       case ValueType::OneVector: {
         BLI_assert_unreachable();
@@ -668,7 +667,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::GVArray:
       case ValueType::Span:
-      case ValueType::GVGroupedArray:
+      case ValueType::GVVectorArray:
       case ValueType::GGroupedArray: {
         BLI_assert_unreachable();
         break;
@@ -711,7 +710,7 @@ class VariableState : NonCopyable, NonMovable {
         type.destruct_indices(this->value_as<VariableValue_Span>()->data, mask);
         break;
       }
-      case ValueType::GVGroupedArray:
+      case ValueType::GVVectorArray:
       case ValueType::GGroupedArray: {
         /* Vectors can only be destructed as a whole, see #ensure_is_mutable. The variable state
          * is released below when all elements are destructed. */
@@ -769,7 +768,7 @@ class VariableState : NonCopyable, NonMovable {
         mask.foreach_index_optimized<int64_t>([&](const int64_t i) { indices.append(i); });
         break;
       }
-      case ValueType::GVGroupedArray:
+      case ValueType::GVVectorArray:
       case ValueType::GGroupedArray:
       case ValueType::OneVector: {
         BLI_assert_unreachable();
@@ -861,8 +860,8 @@ class VariableStates {
           break;
         }
         case ParamCategory::VectorInput: {
-          const GVGroupedArray &data = params.readonly_vector_input(param_index);
-          add_state(value_allocator_.obtain_GVGroupedArray(data), true);
+          const GVVectorArray &data = params.readonly_vector_input(param_index);
+          add_state(value_allocator_.obtain_GVVectorArray(data), true);
           break;
         }
         case ParamCategory::SingleOutput: {

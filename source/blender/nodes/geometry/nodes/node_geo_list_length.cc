@@ -74,9 +74,9 @@ class ListLengthFunction : public mf::MultiFunction {
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    const GVGroupedArray &lists = params.readonly_vector_input(0, "List");
+    const GVVectorArray &lists = params.readonly_vector_input(0, "List");
     MutableSpan<int> lengths = params.uninitialized_single_output<int>(1, "Length");
-    lists.materialize_group_sizes(mask, lengths);
+    mf::copy_vector_sizes(lists, mask, lengths);
   }
 };
 

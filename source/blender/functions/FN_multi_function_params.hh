@@ -18,6 +18,8 @@
 #include "BLI_generic_grouped_array.hh"
 #include "BLI_generic_pointer.hh"
 #include "BLI_generic_virtual_array.hh"
+#include "BLI_generic_virtual_vector_array.hh"
+#include "BLI_index_mask.hh"
 #include "BLI_resource_scope.hh"
 
 #include "FN_multi_function_signature.hh"
@@ -30,7 +32,8 @@ class ParamsBuilder {
   const Signature *signature_;
   const IndexMask &mask_;
   int64_t min_array_size_;
-  Vector<std::variant<GVArray, GMutableSpan, GVGroupedArray, GGroupedArray *>> actual_params_;
+  Vector<std::variant<GVArray, GMutableSpan, const GVVectorArray *, GGroupedArray *>>
+      actual_params_;
 
   friend class Params;
 
@@ -54,7 +57,11 @@ class ParamsBuilder {
   void add_readonly_vector_input(const GGroupedSpan vectors, StringRef expected_name = "");
   /** The same vector is used for every index. */
   void add_readonly_vector_input(const GSpan single_vector, StringRef expected_name = "");
-  void add_readonly_vector_input(GVGroupedArray vectors, StringRef expected_name = "");
+  void add_readonly_vector_input(const GVVectorArray &ref, StringRef expected_name = "");
+  /** Only a sub-range of the indices of the given virtual vector array. */
+  void add_readonly_vector_input(const GVVectorArray &ref,
+                                 IndexRange range,
+                                 StringRef expected_name = "");
 
   template<typename T>
   void add_uninitialized_single_output(T *value, StringRef expected_name = "");
@@ -112,9 +119,8 @@ class Params {
   MutableSpan<T> uninitialized_single_output_if_required(int param_index, StringRef name = "");
   GMutableSpan uninitialized_single_output_if_required(int param_index, StringRef name = "");
 
-  template<typename T>
-  VGroupedArray<T> readonly_vector_input(int param_index, StringRef name = "");
-  const GVGroupedArray &readonly_vector_input(int param_index, StringRef name = "");
+  template<typename T> VVectorArray<T> readonly_vector_input(int param_index, StringRef name = "");
+  const GVVectorArray &readonly_vector_input(int param_index, StringRef name = "");
 
   /**
    * \return True when the caller is interested in this output parameter. Same as
@@ -141,6 +147,34 @@ class Params {
   void assert_correct_param(int param_index, StringRef name, ParamType param_type);
   void assert_correct_param(int param_index, StringRef name, ParamCategory category);
 };
+
+/**
+ * Write the number of values in the vector at every index in the mask to \a r_sizes.
+ *
+ * Prefer this over #GVVectorArray::get_vector_size in a loop: it inspects
+ * #GVVectorArray::common_info once and then takes a code path that avoids the virtual method call
+ * for every index.
+ */
+inline void copy_vector_sizes(const GVVectorArray &vectors,
+                              const IndexMask &mask,
+                              MutableSpan<int> r_sizes)
+{
+  const CommonVVectorArrayInfo info = vectors.common_info();
+  switch (info.type) {
+    case CommonVVectorArrayInfo::Type::GroupedSpan: {
+      offset_indices::copy_group_sizes(info.grouped_span().offsets, mask, r_sizes);
+      return;
+    }
+    case CommonVVectorArrayInfo::Type::Single: {
+      index_mask::masked_fill(r_sizes, int(info.single_vector().size()), mask);
+      return;
+    }
+    case CommonVVectorArrayInfo::Type::Any: {
+      mask.foreach_index([&](const int64_t i) { r_sizes[i] = int(vectors.get_vector_size(i)); });
+      return;
+    }
+  }
+}
 
 /* -------------------------------------------------------------------- */
 /** \name #Paramsbuilder Inline Methods
@@ -201,27 +235,39 @@ inline void ParamsBuilder::add_readonly_single_input(GVArray varray, StringRef e
 inline void ParamsBuilder::add_readonly_vector_input(const GGroupedArray &vectors,
                                                      StringRef expected_name)
 {
-  this->add_readonly_vector_input(GVGroupedArray(vectors.as_span()), expected_name);
+  this->add_readonly_vector_input(vectors.as_span(), expected_name);
 }
 
 inline void ParamsBuilder::add_readonly_vector_input(const GGroupedSpan vectors,
                                                      StringRef expected_name)
 {
-  this->add_readonly_vector_input(GVGroupedArray(vectors), expected_name);
+  this->add_readonly_vector_input(
+      this->resource_scope().construct<GVVectorArray_For_GGroupedSpan>(vectors), expected_name);
 }
 
 inline void ParamsBuilder::add_readonly_vector_input(const GSpan single_vector,
                                                      StringRef expected_name)
 {
-  this->add_readonly_vector_input(GVGroupedArray(single_vector, min_array_size_), expected_name);
+  this->add_readonly_vector_input(this->resource_scope().construct<GVVectorArray_For_SingleGSpan>(
+                                      single_vector, min_array_size_),
+                                  expected_name);
 }
 
-inline void ParamsBuilder::add_readonly_vector_input(GVGroupedArray vectors,
+inline void ParamsBuilder::add_readonly_vector_input(const GVVectorArray &ref,
+                                                     const IndexRange range,
                                                      StringRef expected_name)
 {
-  this->assert_current_param_type(ParamType::ForVectorInput(vectors.type()), expected_name);
-  BLI_assert(vectors.size() >= min_array_size_);
-  actual_params_.append_unchecked_as(std::in_place_type<GVGroupedArray>, std::move(vectors));
+  this->add_readonly_vector_input(
+      this->resource_scope().construct<GVVectorArray_For_SlicedGVVectorArray>(ref, range),
+      expected_name);
+}
+
+inline void ParamsBuilder::add_readonly_vector_input(const GVVectorArray &ref,
+                                                     StringRef expected_name)
+{
+  this->assert_current_param_type(ParamType::ForVectorInput(ref.type()), expected_name);
+  BLI_assert(ref.size() >= min_array_size_);
+  actual_params_.append_unchecked_as(std::in_place_type<const GVVectorArray *>, &ref);
 }
 
 template<typename T>
@@ -396,15 +442,15 @@ inline GMutableSpan Params::uninitialized_single_output_if_required(int param_in
 }
 
 template<typename T>
-inline VGroupedArray<T> Params::readonly_vector_input(int param_index, StringRef name)
+inline VVectorArray<T> Params::readonly_vector_input(int param_index, StringRef name)
 {
-  return VGroupedArray<T>(this->readonly_vector_input(param_index, name));
+  return VVectorArray<T>(this->readonly_vector_input(param_index, name));
 }
 
-inline const GVGroupedArray &Params::readonly_vector_input(int param_index, StringRef name)
+inline const GVVectorArray &Params::readonly_vector_input(int param_index, StringRef name)
 {
   this->assert_correct_param(param_index, name, ParamCategory::VectorInput);
-  return std::get<GVGroupedArray>(builder_->actual_params_[param_index]);
+  return *std::get<const GVVectorArray *>(builder_->actual_params_[param_index]);
 }
 
 inline bool Params::vector_output_is_required(int param_index, StringRef name)

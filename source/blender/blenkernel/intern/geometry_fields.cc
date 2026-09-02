@@ -313,16 +313,16 @@ GVArray GeometryFieldInput::get_varray_for_context(const fn::FieldContext &conte
   return {};
 }
 
-GVGroupedArray GeometryFieldInput::get_grouped_for_context(const fn::FieldContext &context,
-                                                           const IndexMask &mask,
-                                                           ResourceScope &scope) const
+const GVVectorArray *GeometryFieldInput::get_vector_for_context(const fn::FieldContext &context,
+                                                                const IndexMask &mask,
+                                                                ResourceScope &scope) const
 {
   if (const std::optional<GeometryFieldContext> geometry_context = try_get_geometry_field_context(
           context))
   {
-    return this->get_grouped_for_context(*geometry_context, mask, scope);
+    return this->get_vector_for_context(*geometry_context, mask, scope);
   }
-  return GVGroupedArray::from_empty(this->cpp_type(), mask.min_array_size());
+  return nullptr;
 }
 
 GVArray GeometryFieldInput::get_varray_for_context(const GeometryFieldContext & /*context*/,
@@ -333,14 +333,14 @@ GVArray GeometryFieldInput::get_varray_for_context(const GeometryFieldContext & 
   return {};
 }
 
-GVGroupedArray GeometryFieldInput::get_grouped_for_context(
+const GVVectorArray *GeometryFieldInput::get_vector_for_context(
     const GeometryFieldContext & /*context*/,
-    const IndexMask &mask,
+    const IndexMask & /*mask*/,
     ResourceScope & /*scope*/) const
 {
   /* Has to be implemented by field inputs with a list data type. */
   BLI_assert_unreachable();
-  return GVGroupedArray::from_empty(this->cpp_type(), mask.min_array_size());
+  return nullptr;
 }
 
 std::optional<AttrDomain> GeometryFieldInput::preferred_domain(

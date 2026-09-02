@@ -303,10 +303,11 @@ class FieldContext {
 
   /**
    * Same as #get_varray_for_input, but for field inputs that output a list for every index.
+   * The returned pointer is null when the context can't provide a value.
    */
-  virtual GVGroupedArray get_grouped_for_input(const FieldInput &field_input,
-                                               const IndexMask &mask,
-                                               ResourceScope &scope) const;
+  virtual const GVVectorArray *get_vector_for_input(const FieldInput &field_input,
+                                                    const IndexMask &mask,
+                                                    ResourceScope &scope) const;
 };
 
 /**
@@ -396,12 +397,12 @@ class FieldInput : public ImplicitSharingMixin {
 
   /**
    * Output a list of values for every index in the given mask. Only called if #data_type is a list
-   * type. The returned data does not own its memory, so anything that has to be kept alive until
-   * the end of the evaluation has to be added to the given scope.
+   * type. The returned virtual vector array has to be constructed in the given scope, because it
+   * has to stay alive until the end of the evaluation.
    */
-  virtual GVGroupedArray get_grouped_for_context(const FieldContext &context,
-                                                 const IndexMask &mask,
-                                                 ResourceScope &scope) const;
+  virtual const GVVectorArray *get_vector_for_context(const FieldContext &context,
+                                                      const IndexMask &mask,
+                                                      ResourceScope &scope) const;
 
   void delete_self() override;
 };

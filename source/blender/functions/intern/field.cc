@@ -31,13 +31,13 @@ GVArray FieldInput::get_varray_for_context(const FieldContext & /*context*/,
   return {};
 }
 
-GVGroupedArray FieldInput::get_grouped_for_context(const FieldContext & /*context*/,
-                                                   const IndexMask & /*mask*/,
-                                                   ResourceScope & /*scope*/) const
+const GVVectorArray *FieldInput::get_vector_for_context(const FieldContext & /*context*/,
+                                                        const IndexMask & /*mask*/,
+                                                        ResourceScope & /*scope*/) const
 {
   /* Has to be implemented by field inputs with a list data type. */
   BLI_assert_unreachable();
-  return GVGroupedArray::from_empty(this->cpp_type(), 0);
+  return nullptr;
 }
 
 GField GField::from_constant(const CPPType &type, const void *value)
@@ -555,11 +555,11 @@ GVArray FieldContext::get_varray_for_input(const FieldInput &field_input,
   return field_input.get_varray_for_context(*this, mask, scope);
 }
 
-GVGroupedArray FieldContext::get_grouped_for_input(const FieldInput &field_input,
-                                                   const IndexMask &mask,
-                                                   ResourceScope &scope) const
+const GVVectorArray *FieldContext::get_vector_for_input(const FieldInput &field_input,
+                                                        const IndexMask &mask,
+                                                        ResourceScope &scope) const
 {
-  return field_input.get_grouped_for_context(*this, mask, scope);
+  return field_input.get_vector_for_context(*this, mask, scope);
 }
 
 IndexFieldInput::IndexFieldInput() : FieldInput(CPPType::get<int>(), "Index") {}

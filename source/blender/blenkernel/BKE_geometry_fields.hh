@@ -255,16 +255,16 @@ class GeometryFieldInput : public fn::FieldInput {
   GVArray get_varray_for_context(const fn::FieldContext &context,
                                  const IndexMask &mask,
                                  ResourceScope &scope) const override;
-  GVGroupedArray get_grouped_for_context(const fn::FieldContext &context,
-                                         const IndexMask &mask,
-                                         ResourceScope &scope) const override;
+  const GVVectorArray *get_vector_for_context(const fn::FieldContext &context,
+                                              const IndexMask &mask,
+                                              ResourceScope &scope) const override;
   /** Has to be implemented by field inputs with a single data type. */
   virtual GVArray get_varray_for_context(const GeometryFieldContext &context,
                                          const IndexMask &mask) const;
   /** Has to be implemented by field inputs with a list data type. */
-  virtual GVGroupedArray get_grouped_for_context(const GeometryFieldContext &context,
-                                                 const IndexMask &mask,
-                                                 ResourceScope &scope) const;
+  virtual const GVVectorArray *get_vector_for_context(const GeometryFieldContext &context,
+                                                      const IndexMask &mask,
+                                                      ResourceScope &scope) const;
   virtual std::optional<AttrDomain> preferred_domain(const GeometryComponent &component) const;
   virtual NativeFieldDomain native_domain_info(const GeometryComponent &component) const;
 };

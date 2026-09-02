@@ -193,12 +193,13 @@ class SampleListIndexFunction : public mf::MultiFunction {
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    const GVGroupedArray &lists = params.readonly_vector_input(0, "List");
+    const GVVectorArray &lists = params.readonly_vector_input(0, "List");
     const VArray<int> indices = params.readonly_single_input<int>(1, "Index");
     GMutableSpan dst = params.uninitialized_single_output(2, "Value");
     const CPPType &type = dst.type();
 
-    lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
+    mask.foreach_index([&](const int64_t i) {
+      const GSpan values = lists[i];
       const int index = indices[i];
       if (IndexRange(values.size()).contains(index)) {
         type.copy_construct(values[index], dst[i]);

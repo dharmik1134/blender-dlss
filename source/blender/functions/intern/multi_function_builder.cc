@@ -134,16 +134,17 @@ void CustomMF_GenericCopy::call(const IndexMask &mask, Params params, Context /*
       break;
     }
     case DataType::Vector: {
-      const GVGroupedArray &inputs = params.readonly_vector_input(0, "Input");
+      const GVVectorArray &inputs = params.readonly_vector_input(0, "Input");
       GGroupedArray &outputs = params.vector_output(1, "Output");
       const CPPType &type = data_type.vector_base_type();
 
       Array<int> sizes(outputs.size(), 0);
-      inputs.materialize_group_sizes(mask, sizes);
+      copy_vector_sizes(inputs, mask, sizes);
       const GMutableSpan dst = outputs.initialize_sizes(sizes);
 
       const OffsetIndices<int> offsets = outputs.offsets();
-      inputs.foreach_group(mask, [&](const int64_t i, const GSpan src) {
+      mask.foreach_index([&](const int64_t i) {
+        const GSpan src = inputs[i];
         type.copy_construct_n(src.data(), dst.slice(offsets[i]).data(), src.size());
       });
       break;

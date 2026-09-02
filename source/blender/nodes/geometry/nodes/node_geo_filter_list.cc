@@ -152,8 +152,8 @@ class FilterListFunction : public mf::MultiFunction {
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    const GVGroupedArray &lists = params.readonly_vector_input(0, "List");
-    const VGroupedArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
+    const GVVectorArray &lists = params.readonly_vector_input(0, "List");
+    const VVectorArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
     GGroupedArray &result = params.vector_output(2, "Result");
     const CPPType &type = result.type();
 
@@ -168,10 +168,10 @@ class FilterListFunction : public mf::MultiFunction {
     };
 
     Array<int> sizes(result.size(), 0);
-    lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
+    mask.foreach_index([&](const int64_t i) {
       const Span<bool> selection = selections[i];
       int size = 0;
-      for (const int64_t value_i : IndexRange(values.size())) {
+      for (const int64_t value_i : IndexRange(lists.get_vector_size(i))) {
         size += int(is_selected(selection, value_i));
       }
       sizes[i] = size;
@@ -179,7 +179,8 @@ class FilterListFunction : public mf::MultiFunction {
     const GMutableSpan dst = result.initialize_sizes(sizes);
 
     const OffsetIndices<int> offsets = result.offsets();
-    lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
+    mask.foreach_index([&](const int64_t i) {
+      const GSpan values = lists[i];
       const Span<bool> selection = selections[i];
       const GMutableSpan dst_values = dst.slice(offsets[i]);
       int dst_i = 0;

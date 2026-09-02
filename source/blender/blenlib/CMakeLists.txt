@@ -69,6 +69,7 @@ set(SRC
   intern/fnmatch.cc
   intern/generic_grouped_array.cc
   intern/generic_virtual_array.cc
+  intern/generic_virtual_vector_array.cc
   intern/gsqueue.cc
   intern/hash_md5.cc
   intern/hash_mm2a.cc
@@ -243,6 +244,7 @@ set(SRC
   BLI_generic_span.hh
   BLI_generic_value_map.hh
   BLI_generic_virtual_array.hh
+  BLI_generic_virtual_vector_array.hh
   BLI_ghash.hh
   BLI_gsqueue.hh
   BLI_hash.hh
@@ -529,6 +531,7 @@ if(WITH_GTESTS)
     tests/BLI_generic_array_test.cc
     tests/BLI_generic_grouped_array_test.cc
     tests/BLI_generic_span_test.cc
+    tests/BLI_generic_virtual_vector_array_test.cc
     tests/BLI_ghash_test.cc
     tests/BLI_hash_mm2a_test.cc
     tests/BLI_heap_simple_test.cc
