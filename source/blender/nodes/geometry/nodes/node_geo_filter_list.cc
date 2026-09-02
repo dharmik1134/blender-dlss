@@ -144,23 +144,23 @@ class FilterListFunction : public mf::MultiFunction {
   FilterListFunction(const CPPType &base_type, const bool invert) : invert_(invert)
   {
     mf::SignatureBuilder builder{"Filter List", signature_};
-    builder.list_input("List", base_type);
-    builder.list_input<bool>("Selection");
-    builder.list_output("Result", base_type);
+    builder.vector_input("List", base_type);
+    builder.vector_input<bool>("Selection");
+    builder.vector_output("Result", base_type);
     this->set_signature(&signature_);
   }
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    const GVGroupedArray &lists = params.readonly_list_input(0, "List");
-    const VGroupedArray<bool> selections = params.readonly_list_input<bool>(1, "Selection");
-    GGroupedArray &result = params.list_output(2, "Result");
+    const GVGroupedArray &lists = params.readonly_vector_input(0, "List");
+    const VGroupedArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
+    GGroupedArray &result = params.vector_output(2, "Result");
     const CPPType &type = result.type();
 
     /* A selection list that is shorter than the value list applies cyclically, which makes a
-     * single boolean apply to all values. */
-    auto is_selected = [&](const int64_t i, const int64_t value_i) {
-      const Span<bool> selection = selections[i];
+     * single boolean apply to all values. The selection of an element is looked up once instead of
+     * for every value. */
+    auto is_selected = [&](const Span<bool> selection, const int64_t value_i) {
       if (selection.is_empty()) {
         return !invert_;
       }
@@ -168,22 +168,23 @@ class FilterListFunction : public mf::MultiFunction {
     };
 
     Array<int> sizes(result.size(), 0);
-    mask.foreach_index([&](const int64_t i) {
+    lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
+      const Span<bool> selection = selections[i];
       int size = 0;
-      for (const int64_t value_i : IndexRange(lists.group_size(i))) {
-        size += int(is_selected(i, value_i));
+      for (const int64_t value_i : IndexRange(values.size())) {
+        size += int(is_selected(selection, value_i));
       }
       sizes[i] = size;
     });
     const GMutableSpan dst = result.initialize_sizes(sizes);
 
     const OffsetIndices<int> offsets = result.offsets();
-    mask.foreach_index([&](const int64_t i) {
-      const GSpan values = lists[i];
+    lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
+      const Span<bool> selection = selections[i];
       const GMutableSpan dst_values = dst.slice(offsets[i]);
       int dst_i = 0;
       for (const int64_t value_i : IndexRange(values.size())) {
-        if (is_selected(i, value_i)) {
+        if (is_selected(selection, value_i)) {
           type.copy_construct(values[value_i], dst_values[dst_i]);
           dst_i++;
         }

@@ -102,7 +102,7 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
   IndexOfNearestFieldInput(Field<float3> positions_field,
                            Field<int> group_field,
                            Field<int> count_field)
-      : bke::GeometryFieldInput(mf::DataType::ForList<int>(), "Index of Nearest"),
+      : bke::GeometryFieldInput(mf::DataType::ForVector<int>(), "Index of Nearest"),
         positions_field_(std::move(positions_field)),
         group_field_(std::move(group_field)),
         count_field_(std::move(count_field))
@@ -175,7 +175,7 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
     });
     const OffsetIndices<int> offsets = offset_indices::accumulate_counts_to_offsets(offsets_data);
 
-    Array<int> &result = scope.construct<Array<int>>(offsets.total_size());
+    MutableSpan<int> result = scope.construct<Array<int>>(offsets.total_size());
 
     const int groups_num = elements_by_group.size();
     threading::parallel_for(
@@ -200,11 +200,8 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
                       continue;
                     }
                     nearest_buffer.reinitialize(dst_range.size() + 1);
-                    find_nearest_neighbors(*tree,
-                                           positions[i],
-                                           i,
-                                           nearest_buffer,
-                                           result.as_mutable_span().slice(dst_range));
+                    find_nearest_neighbors(
+                        *tree, positions[i], i, nearest_buffer, result.slice(dst_range));
                   }
                 });
             kdtree_free<float3>(tree);

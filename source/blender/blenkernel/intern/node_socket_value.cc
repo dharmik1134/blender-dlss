@@ -177,7 +177,7 @@ template<typename T> T SocketValueVariant::extract()
     switch (this->kind()) {
       case Kind::Field: {
         fn::GField field = std::move(value_.get<fn::GField>());
-        if (!field.data_type().is_list()) {
+        if (!field.data_type().is_vector()) {
           return field;
         }
         /* A list of values can't be used where a single value is expected, so the default value is
@@ -211,7 +211,7 @@ template<typename T> T SocketValueVariant::extract()
     if (this->kind() == Kind::Field) {
       /* A list field that does not depend on a context is the same as a plain list. */
       const fn::GField &field = value_.get<fn::GField>();
-      if (field.data_type().is_list()) {
+      if (field.data_type().is_vector()) {
         return nodes::constant_list_field_to_list(field);
       }
       return {};
@@ -459,7 +459,7 @@ bool SocketValueVariant::is_context_dependent_field() const
     return false;
   }
   const fn::GField &field = value_.get<fn::GField>();
-  if (field.data_type().is_list()) {
+  if (field.data_type().is_vector()) {
     /* A list of values can't be converted to a single value, even if the field is constant. */
     return true;
   }
@@ -488,7 +488,7 @@ fn::GField SocketValueVariant::extract_list_field()
   switch (this->kind()) {
     case Kind::Field: {
       fn::GField field = std::move(value_.get<fn::GField>());
-      if (field.data_type().is_list()) {
+      if (field.data_type().is_vector()) {
         return field;
       }
       return nodes::single_field_to_list_field(std::move(field));
@@ -516,7 +516,7 @@ fn::GField SocketValueVariant::extract_list_field()
 
 bool SocketValueVariant::is_list_field() const
 {
-  return this->is_field() && value_.get<fn::GField>().data_type().is_list();
+  return this->is_field() && value_.get<fn::GField>().data_type().is_vector();
 }
 
 bool SocketValueVariant::is_list() const

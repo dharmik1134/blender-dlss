@@ -185,7 +185,7 @@ class SampleListIndexFunction : public mf::MultiFunction {
   SampleListIndexFunction(const CPPType &base_type)
   {
     mf::SignatureBuilder builder{"Sample List Index", signature_};
-    builder.list_input("List", base_type);
+    builder.vector_input("List", base_type);
     builder.single_input<int>("Index");
     builder.single_output("Value", base_type);
     this->set_signature(&signature_);
@@ -193,13 +193,12 @@ class SampleListIndexFunction : public mf::MultiFunction {
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    const GVGroupedArray &lists = params.readonly_list_input(0, "List");
+    const GVGroupedArray &lists = params.readonly_vector_input(0, "List");
     const VArray<int> indices = params.readonly_single_input<int>(1, "Index");
     GMutableSpan dst = params.uninitialized_single_output(2, "Value");
     const CPPType &type = dst.type();
 
-    mask.foreach_index([&](const int64_t i) {
-      const GSpan values = lists[i];
+    lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
       const int index = indices[i];
       if (IndexRange(values.size()).contains(index)) {
         type.copy_construct(values[index], dst[i]);

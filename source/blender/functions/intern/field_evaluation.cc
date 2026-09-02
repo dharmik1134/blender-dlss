@@ -115,7 +115,7 @@ static Vector<FieldContextInput> get_field_context_inputs(ResourceScope &scope,
   for (const GFieldRef &input_field : field_inputs) {
     const FieldInput &field_input = *std::get<GFieldRef::Input>(input_field.variant()).node;
     const CPPType &type = field_input.cpp_type();
-    if (field_input.data_type().is_list()) {
+    if (field_input.data_type().is_vector()) {
       field_context_inputs.append(context.get_grouped_for_input(field_input, mask, scope));
       continue;
     }
@@ -318,7 +318,7 @@ static void add_field_context_input_to_params(mf::ParamsBuilder &params,
     params.add_readonly_single_input(*varray);
   }
   else {
-    params.add_readonly_list_input(std::get<GVGroupedArray>(input));
+    params.add_readonly_vector_input(std::get<GVGroupedArray>(input));
   }
 }
 
@@ -554,7 +554,7 @@ void evaluate_constant_field(const GField &field, void *r_value)
 GArray<> evaluate_constant_list_field(const GField &field)
 {
   const CPPType &type = field.cpp_type();
-  BLI_assert(field.data_type().is_list());
+  BLI_assert(field.data_type().is_vector());
   if (field.depends_on_input()) {
     return GArray<>(type);
   }
@@ -574,7 +574,7 @@ GArray<> evaluate_constant_list_field(const GField &field)
   mf::ContextBuilder mf_context;
 
   GGroupedArray lists(type, 1);
-  mf_params.add_list_output(lists);
+  mf_params.add_vector_output(lists);
   procedure_executor.call(mask, mf_params, mf_context);
 
   /* There is only a single group, so its values are exactly the flat data array. */

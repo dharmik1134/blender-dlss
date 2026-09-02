@@ -104,7 +104,7 @@ TEST_F(MultiFunctionTest, CreateRangeFunction)
   const IndexMask mask = IndexMask::from_indices<int>({0, 1, 2, 3}, memory);
   ParamsBuilder params(fn, &mask);
   params.add_readonly_single_input(sizes.as_span());
-  params.add_list_output(ranges);
+  params.add_vector_output(ranges);
 
   ContextBuilder context;
 
@@ -133,9 +133,9 @@ TEST_F(MultiFunctionTest, ConcatListsFunction)
 
   const IndexMask mask(3);
   ParamsBuilder params(fn, &mask);
-  params.add_readonly_list_input(a);
-  params.add_readonly_list_input(b);
-  params.add_list_output(result);
+  params.add_readonly_vector_input(a);
+  params.add_readonly_vector_input(b);
+  params.add_vector_output(result);
 
   ContextBuilder context;
   fn.call(mask, params, context);
@@ -155,7 +155,7 @@ TEST_F(MultiFunctionTest, SumListFunctionSingleList)
   const IndexMask mask(3);
   ParamsBuilder params(fn, &mask);
   /* The same list is used for every index. */
-  params.add_readonly_list_input(values.as_span());
+  params.add_readonly_vector_input(values.as_span());
   params.add_uninitialized_single_output(sums.as_mutable_span());
 
   ContextBuilder context;
@@ -219,7 +219,7 @@ TEST_F(MultiFunctionTest, CustomMF_GenericConstantArray)
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_indices<int>({1, 2, 3}, memory);
   ParamsBuilder params(fn, &mask);
-  params.add_list_output(lists);
+  params.add_vector_output(lists);
 
   ContextBuilder context;
 

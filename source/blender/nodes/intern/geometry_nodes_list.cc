@@ -159,13 +159,13 @@ class ConstantListFunction : public mf::MultiFunction {
   ConstantListFunction(GListPtr list) : list_(std::move(list))
   {
     mf::SignatureBuilder builder{"Constant List", signature_};
-    builder.list_output("Value", list_->cpp_type());
+    builder.vector_output("Value", list_->cpp_type());
     this->set_signature(&signature_);
   }
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    GGroupedArray &lists = params.list_output(0, "Value");
+    GGroupedArray &lists = params.vector_output(0, "Value");
     const CPPType &type = list_->cpp_type();
     const int size = int(list_->size());
 
@@ -208,14 +208,14 @@ class SingleValueToListFunction : public mf::MultiFunction {
   {
     mf::SignatureBuilder builder{"Single Value to List", signature_};
     builder.single_input("Value", type);
-    builder.list_output("List", type);
+    builder.vector_output("List", type);
     this->set_signature(&signature_);
   }
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
     const GVArray &values = params.readonly_single_input(0, "Value");
-    GGroupedArray &lists = params.list_output(1, "List");
+    GGroupedArray &lists = params.vector_output(1, "List");
 
     Array<int> sizes(lists.size(), 0);
     mask.foreach_index([&](const int64_t i) { sizes[i] = 1; });
@@ -251,7 +251,7 @@ std::optional<fn::GField> list_to_constant_field(GListPtr list)
 
 GListPtr constant_list_field_to_list(const fn::GField &field)
 {
-  BLI_assert(field.data_type().is_list());
+  BLI_assert(field.data_type().is_vector());
   if (field.depends_on_input()) {
     return {};
   }

@@ -481,7 +481,7 @@ static void execute_multi_function_on_value_variant__field(
       continue;
     }
     /* Single values and ordinary fields become lists with a single value per element. */
-    input_fields.append(param_type.data_type().is_list() ?
+    input_fields.append(param_type.data_type().is_vector() ?
                             input_values[input_i]->extract_list_field() :
                             input_values[input_i]->extract<GField>());
     input_i++;
@@ -553,7 +553,7 @@ static void execute_multi_function_on_value_variant__field(
   if (any_input_is_list_field) {
     bool fn_supports_lists = false;
     for (const int param_index : fn.param_indices()) {
-      if (fn.param_type(param_index).data_type().is_list()) {
+      if (fn.param_type(param_index).data_type().is_vector()) {
         fn_supports_lists = true;
         break;
       }

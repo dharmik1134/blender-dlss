@@ -130,30 +130,29 @@ class SortListFunction : public mf::MultiFunction {
   SortListFunction(const CPPType &base_type)
   {
     mf::SignatureBuilder builder{"Sort List", signature_};
-    builder.list_input("List", base_type);
-    builder.list_input<bool>("Selection");
-    builder.list_input<int>("Group ID");
-    builder.list_input<float>("Sort Weight");
-    builder.list_output("List", base_type);
+    builder.vector_input("List", base_type);
+    builder.vector_input<bool>("Selection");
+    builder.vector_input<int>("Group ID");
+    builder.vector_input<float>("Sort Weight");
+    builder.vector_output("List", base_type);
     this->set_signature(&signature_);
   }
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    const GVGroupedArray &lists = params.readonly_list_input(0, "List");
-    const VGroupedArray<bool> selections = params.readonly_list_input<bool>(1, "Selection");
-    const VGroupedArray<int> group_ids = params.readonly_list_input<int>(2, "Group ID");
-    const VGroupedArray<float> weights = params.readonly_list_input<float>(3, "Sort Weight");
-    GGroupedArray &result = params.list_output(4, "List");
+    const GVGroupedArray &lists = params.readonly_vector_input(0, "List");
+    const VGroupedArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
+    const VGroupedArray<int> group_ids = params.readonly_vector_input<int>(2, "Group ID");
+    const VGroupedArray<float> weights = params.readonly_vector_input<float>(3, "Sort Weight");
+    GGroupedArray &result = params.vector_output(4, "List");
     const CPPType &type = result.type();
 
     Array<int> sizes(result.size(), 0);
-    mask.foreach_index([&](const int64_t i) { sizes[i] = int(lists.group_size(i)); });
+    lists.materialize_group_sizes(mask, sizes);
     const GMutableSpan dst = result.initialize_sizes(sizes);
 
     const OffsetIndices<int> offsets = result.offsets();
-    mask.foreach_index([&](const int64_t i) {
-      const GSpan values = lists[i];
+    lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
       const GMutableSpan dst_values = dst.slice(offsets[i]);
       const int size = int(values.size());
       if (size == 0) {

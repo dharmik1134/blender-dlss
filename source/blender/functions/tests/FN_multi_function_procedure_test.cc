@@ -288,8 +288,8 @@ TEST_F(MultiFunctionProcedureTest, Lists)
   Procedure procedure;
   ProcedureBuilder builder{procedure};
 
-  Variable *var_l1 = &builder.add_input_parameter(DataType::ForList<int>());
-  Variable *var_l2 = &builder.add_input_parameter(DataType::ForList<int>());
+  Variable *var_l1 = &builder.add_input_parameter(DataType::ForVector<int>());
+  Variable *var_l2 = &builder.add_input_parameter(DataType::ForVector<int>());
   auto [var_l3] = builder.add_call<1>(concat_fn, {var_l1, var_l2});
   auto [var_len] = builder.add_call<1>(sum_elements_fn, {var_l3});
   auto [var_out] = builder.add_call<1>(create_range_fn, {var_len});
@@ -309,9 +309,9 @@ TEST_F(MultiFunctionProcedureTest, Lists)
   l2.initialize_sizes(Span<int>({1, 0, 2, 0, 1})).typed<int>().copy_from({10, 1, 2, 4});
   GGroupedArray out{CPPType::get<int>(), 5};
 
-  params.add_readonly_list_input(l1.as_span());
-  params.add_readonly_list_input(l2);
-  params.add_list_output(out);
+  params.add_readonly_vector_input(l1.as_span());
+  params.add_readonly_vector_input(l2);
+  params.add_vector_output(out);
 
   ContextBuilder context;
   procedure_fn.call(mask, params, context);

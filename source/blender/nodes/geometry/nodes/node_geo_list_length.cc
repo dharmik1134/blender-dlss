@@ -67,16 +67,16 @@ class ListLengthFunction : public mf::MultiFunction {
   ListLengthFunction(const CPPType &base_type)
   {
     mf::SignatureBuilder builder{"List Length", signature_};
-    builder.list_input("List", base_type);
+    builder.vector_input("List", base_type);
     builder.single_output<int>("Length");
     this->set_signature(&signature_);
   }
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    const GVGroupedArray &lists = params.readonly_list_input(0, "List");
+    const GVGroupedArray &lists = params.readonly_vector_input(0, "List");
     MutableSpan<int> lengths = params.uninitialized_single_output<int>(1, "Length");
-    mask.foreach_index([&](const int64_t i) { lengths[i] = int(lists.group_size(i)); });
+    lists.materialize_group_sizes(mask, lengths);
   }
 };
 

@@ -50,11 +50,11 @@ class ParamsBuilder {
   void add_readonly_single_input(GPointer value, StringRef expected_name = "");
   void add_readonly_single_input(GVArray varray, StringRef expected_name = "");
 
-  void add_readonly_list_input(const GGroupedArray &lists, StringRef expected_name = "");
-  void add_readonly_list_input(const GGroupedSpan lists, StringRef expected_name = "");
-  /** The same list is used for every index. */
-  void add_readonly_list_input(const GSpan single_list, StringRef expected_name = "");
-  void add_readonly_list_input(GVGroupedArray lists, StringRef expected_name = "");
+  void add_readonly_vector_input(const GGroupedArray &vectors, StringRef expected_name = "");
+  void add_readonly_vector_input(const GGroupedSpan vectors, StringRef expected_name = "");
+  /** The same vector is used for every index. */
+  void add_readonly_vector_input(const GSpan single_vector, StringRef expected_name = "");
+  void add_readonly_vector_input(GVGroupedArray vectors, StringRef expected_name = "");
 
   template<typename T>
   void add_uninitialized_single_output(T *value, StringRef expected_name = "");
@@ -62,9 +62,9 @@ class ParamsBuilder {
 
   void add_ignored_single_output(StringRef expected_name = "");
 
-  void add_list_output(GGroupedArray &lists, StringRef expected_name = "");
+  void add_vector_output(GGroupedArray &vectors, StringRef expected_name = "");
 
-  void add_ignored_list_output(StringRef expected_name = "");
+  void add_ignored_vector_output(StringRef expected_name = "");
 
   void add_single_mutable(GMutableSpan ref, StringRef expected_name = "");
 
@@ -79,7 +79,7 @@ class ParamsBuilder {
   ResourceScope &resource_scope();
 
   void add_unused_output_for_unsupporting_function(const CPPType &type);
-  void add_unused_list_output_for_unsupporting_function(const CPPType &type);
+  void add_unused_vector_output_for_unsupporting_function(const CPPType &type);
 };
 
 class Params {
@@ -112,26 +112,27 @@ class Params {
   MutableSpan<T> uninitialized_single_output_if_required(int param_index, StringRef name = "");
   GMutableSpan uninitialized_single_output_if_required(int param_index, StringRef name = "");
 
-  template<typename T> VGroupedArray<T> readonly_list_input(int param_index, StringRef name = "");
-  const GVGroupedArray &readonly_list_input(int param_index, StringRef name = "");
+  template<typename T>
+  VGroupedArray<T> readonly_vector_input(int param_index, StringRef name = "");
+  const GVGroupedArray &readonly_vector_input(int param_index, StringRef name = "");
 
   /**
    * \return True when the caller is interested in this output parameter. Same as
-   * #single_output_is_required, but for lists.
+   * #single_output_is_required, but for vectors.
    */
-  bool list_output_is_required(int param_index, StringRef name = "");
+  bool vector_output_is_required(int param_index, StringRef name = "");
 
   /**
-   * Access the storage for a list output. The called function has to call
+   * Access the storage for a vector output. The called function has to call
    * #GGroupedArray::initialize_sizes on it exactly once, and then construct the values in the
    * buffer that returns.
    */
-  GGroupedArray &list_output(int param_index, StringRef name = "");
+  GGroupedArray &vector_output(int param_index, StringRef name = "");
 
   /**
-   * Same as #list_output, but returns null when the output is not required.
+   * Same as #vector_output, but returns null when the output is not required.
    */
-  GGroupedArray *list_output_if_required(int param_index, StringRef name = "");
+  GGroupedArray *vector_output_if_required(int param_index, StringRef name = "");
 
   template<typename T> MutableSpan<T> single_mutable(int param_index, StringRef name = "");
   GMutableSpan single_mutable(int param_index, StringRef name = "");
@@ -197,29 +198,30 @@ inline void ParamsBuilder::add_readonly_single_input(GVArray varray, StringRef e
   actual_params_.append_unchecked_as(std::in_place_type<GVArray>, std::move(varray));
 }
 
-inline void ParamsBuilder::add_readonly_list_input(const GGroupedArray &lists,
-                                                   StringRef expected_name)
+inline void ParamsBuilder::add_readonly_vector_input(const GGroupedArray &vectors,
+                                                     StringRef expected_name)
 {
-  this->add_readonly_list_input(GVGroupedArray(lists.as_span()), expected_name);
+  this->add_readonly_vector_input(GVGroupedArray(vectors.as_span()), expected_name);
 }
 
-inline void ParamsBuilder::add_readonly_list_input(const GGroupedSpan lists,
-                                                   StringRef expected_name)
+inline void ParamsBuilder::add_readonly_vector_input(const GGroupedSpan vectors,
+                                                     StringRef expected_name)
 {
-  this->add_readonly_list_input(GVGroupedArray(lists), expected_name);
+  this->add_readonly_vector_input(GVGroupedArray(vectors), expected_name);
 }
 
-inline void ParamsBuilder::add_readonly_list_input(const GSpan single_list,
-                                                   StringRef expected_name)
+inline void ParamsBuilder::add_readonly_vector_input(const GSpan single_vector,
+                                                     StringRef expected_name)
 {
-  this->add_readonly_list_input(GVGroupedArray(single_list, min_array_size_), expected_name);
+  this->add_readonly_vector_input(GVGroupedArray(single_vector, min_array_size_), expected_name);
 }
 
-inline void ParamsBuilder::add_readonly_list_input(GVGroupedArray lists, StringRef expected_name)
+inline void ParamsBuilder::add_readonly_vector_input(GVGroupedArray vectors,
+                                                     StringRef expected_name)
 {
-  this->assert_current_param_type(ParamType::ForListInput(lists.type()), expected_name);
-  BLI_assert(lists.size() >= min_array_size_);
-  actual_params_.append_unchecked_as(std::in_place_type<GVGroupedArray>, std::move(lists));
+  this->assert_current_param_type(ParamType::ForVectorInput(vectors.type()), expected_name);
+  BLI_assert(vectors.size() >= min_array_size_);
+  actual_params_.append_unchecked_as(std::in_place_type<GVGroupedArray>, std::move(vectors));
 }
 
 template<typename T>
@@ -255,27 +257,27 @@ inline void ParamsBuilder::add_ignored_single_output(StringRef expected_name)
   }
 }
 
-inline void ParamsBuilder::add_list_output(GGroupedArray &lists, StringRef expected_name)
+inline void ParamsBuilder::add_vector_output(GGroupedArray &vectors, StringRef expected_name)
 {
-  this->assert_current_param_type(ParamType::ForListOutput(lists.type()), expected_name);
-  BLI_assert(lists.size() >= min_array_size_);
-  actual_params_.append_unchecked_as(std::in_place_type<GGroupedArray *>, &lists);
+  this->assert_current_param_type(ParamType::ForVectorOutput(vectors.type()), expected_name);
+  BLI_assert(vectors.size() >= min_array_size_);
+  actual_params_.append_unchecked_as(std::in_place_type<GGroupedArray *>, &vectors);
 }
 
-inline void ParamsBuilder::add_ignored_list_output(StringRef expected_name)
+inline void ParamsBuilder::add_ignored_vector_output(StringRef expected_name)
 {
   this->assert_current_param_name(expected_name);
   const int param_index = this->next_param_index();
   const ParamType &param_type = signature_->params[param_index].type;
-  BLI_assert(param_type.category() == ParamCategory::ListOutput);
-  const CPPType &type = param_type.data_type().list_base_type();
+  BLI_assert(param_type.category() == ParamCategory::VectorOutput);
+  const CPPType &type = param_type.data_type().vector_base_type();
 
   if (flag_is_set(signature_->params[param_index].flag, ParamFlag::SupportsUnusedOutput)) {
     /* A null pointer indicates that this is ignored. */
     actual_params_.append_unchecked_as(std::in_place_type<GGroupedArray *>, nullptr);
   }
   else {
-    this->add_unused_list_output_for_unsupporting_function(type);
+    this->add_unused_vector_output_for_unsupporting_function(type);
   }
 }
 
@@ -394,34 +396,34 @@ inline GMutableSpan Params::uninitialized_single_output_if_required(int param_in
 }
 
 template<typename T>
-inline VGroupedArray<T> Params::readonly_list_input(int param_index, StringRef name)
+inline VGroupedArray<T> Params::readonly_vector_input(int param_index, StringRef name)
 {
-  return VGroupedArray<T>(this->readonly_list_input(param_index, name));
+  return VGroupedArray<T>(this->readonly_vector_input(param_index, name));
 }
 
-inline const GVGroupedArray &Params::readonly_list_input(int param_index, StringRef name)
+inline const GVGroupedArray &Params::readonly_vector_input(int param_index, StringRef name)
 {
-  this->assert_correct_param(param_index, name, ParamCategory::ListInput);
+  this->assert_correct_param(param_index, name, ParamCategory::VectorInput);
   return std::get<GVGroupedArray>(builder_->actual_params_[param_index]);
 }
 
-inline bool Params::list_output_is_required(int param_index, StringRef name)
+inline bool Params::vector_output_is_required(int param_index, StringRef name)
 {
-  this->assert_correct_param(param_index, name, ParamCategory::ListOutput);
+  this->assert_correct_param(param_index, name, ParamCategory::VectorOutput);
   return std::get<GGroupedArray *>(builder_->actual_params_[param_index]) != nullptr;
 }
 
-inline GGroupedArray &Params::list_output(int param_index, StringRef name)
+inline GGroupedArray &Params::vector_output(int param_index, StringRef name)
 {
-  this->assert_correct_param(param_index, name, ParamCategory::ListOutput);
+  this->assert_correct_param(param_index, name, ParamCategory::VectorOutput);
   BLI_assert(!flag_is_set(builder_->signature_->params[param_index].flag,
                           ParamFlag::SupportsUnusedOutput));
   return *std::get<GGroupedArray *>(builder_->actual_params_[param_index]);
 }
 
-inline GGroupedArray *Params::list_output_if_required(int param_index, StringRef name)
+inline GGroupedArray *Params::vector_output_if_required(int param_index, StringRef name)
 {
-  this->assert_correct_param(param_index, name, ParamCategory::ListOutput);
+  this->assert_correct_param(param_index, name, ParamCategory::VectorOutput);
   BLI_assert(flag_is_set(builder_->signature_->params[param_index].flag,
                          ParamFlag::SupportsUnusedOutput));
   return std::get<GGroupedArray *>(builder_->actual_params_[param_index]);

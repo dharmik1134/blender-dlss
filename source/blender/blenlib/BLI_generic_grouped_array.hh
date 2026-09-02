@@ -22,6 +22,7 @@
 #include "BLI_array.hh"
 #include "BLI_generic_array.hh"
 #include "BLI_generic_span.hh"
+#include "BLI_index_mask.hh"
 #include "BLI_offset_indices.hh"
 
 namespace blender {
@@ -271,6 +272,38 @@ class GVGroupedArray {
   }
 
   /**
+   * Write the number of values in the group at every index in the mask to \a r_sizes. Prefer this
+   * over calling #group_size in a loop, because it only has to check which kind of data is stored
+   * once instead of for every index.
+   */
+  void materialize_group_sizes(const IndexMask &mask, MutableSpan<int> r_sizes) const
+  {
+    if (const auto *grouped = std::get_if<GGroupedSpan>(&data_)) {
+      offset_indices::copy_group_sizes(grouped->offsets, mask, r_sizes);
+      return;
+    }
+    const int size = int(std::get<SingleGroup>(data_).values.size());
+    index_mask::masked_fill(r_sizes, size, mask);
+  }
+
+  /**
+   * Call \a fn with the index and the values of the group at that index, for every index in the
+   * mask. Prefer this over #operator[] in a loop, because it only has to check which kind of data
+   * is stored once instead of for every index.
+   */
+  template<typename Fn> void foreach_group(const IndexMask &mask, Fn &&fn) const
+  {
+    if (const auto *grouped = std::get_if<GGroupedSpan>(&data_)) {
+      const OffsetIndices<int> offsets = grouped->offsets;
+      const GSpan data = grouped->data;
+      mask.foreach_index([&](const int64_t i) { fn(i, data.slice(offsets[i])); });
+      return;
+    }
+    const GSpan values = std::get<SingleGroup>(data_).values;
+    mask.foreach_index([&](const int64_t i) { fn(i, values); });
+  }
+
+  /**
    * Restrict this to a sub-range of the indices. This is cheap, because the flat data array does
    * not have to be sliced.
    */
@@ -320,6 +353,19 @@ template<typename T> class VGroupedArray {
   int64_t group_size(const int64_t index) const
   {
     return data_.group_size(index);
+  }
+
+  /** Same as #GVGroupedArray::materialize_group_sizes. */
+  void materialize_group_sizes(const IndexMask &mask, MutableSpan<int> r_sizes) const
+  {
+    data_.materialize_group_sizes(mask, r_sizes);
+  }
+
+  /** Same as #GVGroupedArray::foreach_group, but with typed values. */
+  template<typename Fn> void foreach_group(const IndexMask &mask, Fn &&fn) const
+  {
+    data_.foreach_group(
+        mask, [&](const int64_t i, const GSpan values) { fn(i, values.template typed<T>()); });
   }
 };
 

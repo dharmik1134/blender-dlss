@@ -54,10 +54,10 @@ MapOverListsFunction::MapOverListsFunction(const MultiFunction &fn,
     BLI_assert(param_type.data_type().is_single());
     switch (param_type.interface_type()) {
       case mf::ParamType::Input:
-        builder.list_input("Input", base_type);
+        builder.vector_input("Input", base_type);
         break;
       case mf::ParamType::Output:
-        builder.list_output("Output", base_type);
+        builder.vector_output("Output", base_type);
         break;
       case mf::ParamType::Mutable:
         /* Fields never use mutable parameters. */
@@ -76,8 +76,8 @@ void MapOverListsFunction::call(const IndexMask &mask,
   int64_t array_size = -1;
   for (const int param_index : fn_.param_indices()) {
     if (fn_.param_type(param_index).is_output()) {
-      BLI_assert(ELEM(array_size, -1, params.list_output(param_index).size()));
-      array_size = params.list_output(param_index).size();
+      BLI_assert(ELEM(array_size, -1, params.vector_output(param_index).size()));
+      array_size = params.vector_output(param_index).size();
     }
   }
   if (array_size == -1) {
@@ -89,13 +89,21 @@ void MapOverListsFunction::call(const IndexMask &mask,
   /* Every output list is as long as the longest input list, so that a list with a single value
    * applies to all values of the other lists. */
   Array<int> sizes(array_size, 0);
+  bool is_first_input = true;
   for (const int param_index : fn_.param_indices()) {
     if (fn_.param_type(param_index).is_output()) {
       continue;
     }
-    const GVGroupedArray &lists = params.readonly_list_input(param_index);
-    mask.foreach_index(
-        [&](const int64_t i) { sizes[i] = std::max<int>(sizes[i], int(lists.group_size(i))); });
+    const GVGroupedArray &lists = params.readonly_vector_input(param_index);
+    if (is_first_input) {
+      lists.materialize_group_sizes(mask, sizes);
+      is_first_input = false;
+    }
+    else {
+      lists.foreach_group(mask, [&](const int64_t i, const GSpan values) {
+        sizes[i] = std::max<int>(sizes[i], int(values.size()));
+      });
+    }
   }
 
   Array<int> offsets_data(array_size + 1);
@@ -110,11 +118,10 @@ void MapOverListsFunction::call(const IndexMask &mask,
       continue;
     }
     const CPPType &type = fn_.param_type(param_index).data_type().base_type();
-    const GVGroupedArray &lists = params.readonly_list_input(param_index);
+    const GVGroupedArray &lists = params.readonly_vector_input(param_index);
     GArray<> flat(type, total_size, NoInitialization{});
-    mask.foreach_index([&](const int64_t i) {
+    lists.foreach_group(mask, [&](const int64_t i, const GSpan src) {
       const IndexRange dst_range = offsets[i];
-      const GSpan src = lists[i];
       for (const int64_t j : dst_range.index_range()) {
         const void *value = src.is_empty() ? type.default_value() : src[j % src.size()];
         type.copy_construct(value, flat[dst_range[j]]);
@@ -128,7 +135,7 @@ void MapOverListsFunction::call(const IndexMask &mask,
   mf::ParamsBuilder inner_params{fn_, &inner_mask};
   for (const int param_index : fn_.param_indices()) {
     if (fn_.param_type(param_index).is_output()) {
-      GGroupedArray &lists = params.list_output(param_index);
+      GGroupedArray &lists = params.vector_output(param_index);
       inner_params.add_uninitialized_single_output(lists.initialize_sizes(sizes));
     }
     else {
