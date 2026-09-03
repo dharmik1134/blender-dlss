@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup bke
+ */
+
 #include "BLI_array_utils.hh"
 
 #include "BKE_attribute.hh"
@@ -254,10 +258,6 @@ const Instances *GeometryFieldContext::instances() const
              nullptr;
 }
 
-/**
- * Find the geometry that a field is evaluated on, no matter which of the more specific field
- * contexts is used.
- */
 static std::optional<GeometryFieldContext> try_get_geometry_field_context(
     const fn::FieldContext &context)
 {
