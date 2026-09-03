@@ -138,6 +138,7 @@ enum SocketDisplayShape : int {
   SOCK_DISPLAY_SHAPE_LINE = 6,
   SOCK_DISPLAY_SHAPE_VOLUME_GRID = 7,
   SOCK_DISPLAY_SHAPE_LIST = 8,
+  SOCK_DISPLAY_SHAPE_DIAMOND_LIST = 9,
 };
 
 /* Calculates a squared distance field of a square. */
@@ -166,6 +167,35 @@ float2 calculate_thresholds(float aa_size, float threshold)
   float inner_threshold = (threshold - 0.5f * aa_size) * abs(threshold - 0.5f * aa_size);
   float outer_threshold = (threshold + 0.5f * aa_size) * abs(threshold + 0.5f * aa_size);
   return float2(inner_threshold, outer_threshold);
+}
+
+float list_bars_sdf(float2 uv,
+                    float2 extrusion,
+                    float outline_thickness,
+                    float square_radius,
+                    float2 &r_half_extent)
+{
+  constexpr float2 rect_side_length = float2(0.5f, 0.25f);
+  const float2 oversize = float2(0.0f, square_radius * 1.4f) / 2.5f;
+  const float2 rect_corner = max(rect_side_length, extrusion / 2.0f + oversize) +
+                             outline_thickness / 4.0f;
+  const float fold_distance = rect_corner.y / 1.5f;
+  const float2 half_size = (rect_corner + outline_thickness / 2.0f) / float2(1.0f, 1.5f);
+  const float2 mirrored_uv = float2(abs(uv.x),
+                                    abs(abs(abs(uv.y) - fold_distance) - fold_distance));
+  /* The folding repeats the box twice more above and twice more below the center. */
+  r_half_extent = float2(half_size.x, half_size.y + 2.0f * fold_distance);
+  return square_sdf(mirrored_uv, half_size);
+}
+
+/**
+ * Signed distance to the boundary of a diamond. Unlike #rotate_45 this supports a different width
+ * and height.
+ */
+float diamond_sdf(float2 absCo, float2 half_extent)
+{
+  const float2 inv_half_extent = float2(1.0f / half_extent.x, 1.0f / half_extent.y);
+  return (dot(absCo, inv_half_extent) - 1.0f) / sqrt(dot(inv_half_extent, inv_half_extent));
 }
 
 [[fragment]] void main_frag([[resource_table]] const Resources &srt,
@@ -236,15 +266,18 @@ float2 calculate_thresholds(float aa_size, float threshold)
       break;
     }
     case SOCK_DISPLAY_SHAPE_LIST: {
-      constexpr float2 rect_side_length = float2(0.5f, 0.25f);
-      const float2 oversize = float2(0.0f, square_radius * 1.4) / 2.5f;
-      const float2 rect_corner = max(rect_side_length, v_out.extrusion / 2.0f + oversize) +
-                                 v_out.final_outline_thickness / 4.0f;
-      const float2 mirrored_uv = float2(
-          abs(v_out.uv.x),
-          abs(abs(abs(v_out.uv.y) - rect_corner.y / 1.5f) - rect_corner.y / 1.5f));
-      distance_squared = square_sdf(
-          mirrored_uv, (rect_corner + v_out.final_outline_thickness / 2.0f) / float2(1.0f, 1.5f));
+      float2 half_extent;
+      distance_squared = list_bars_sdf(
+          v_out.uv, v_out.extrusion, v_out.final_outline_thickness, square_radius, half_extent);
+      break;
+    }
+    case SOCK_DISPLAY_SHAPE_DIAMOND_LIST: {
+      float2 half_extent;
+      const float bars_distance_squared = list_bars_sdf(
+          v_out.uv, v_out.extrusion, v_out.final_outline_thickness, square_radius, half_extent);
+      const float diamond_distance = diamond_sdf(abs(v_out.uv), half_extent);
+      distance_squared = max(bars_distance_squared, diamond_distance * abs(diamond_distance));
+      alpha_threshold = corner_rounding;
       break;
     }
   }

@@ -801,6 +801,7 @@ static void rna_def_node_socket(BlenderRNA *brna)
       {SOCK_DISPLAY_SHAPE_LINE, "LINE", 0, "Line", ""},
       {SOCK_DISPLAY_SHAPE_VOLUME_GRID, "VOLUME_GRID", 0, "Volume Grid", ""},
       {SOCK_DISPLAY_SHAPE_LIST, "LIST", 0, "List", ""},
+      {SOCK_DISPLAY_SHAPE_DIAMOND_LIST, "DIAMOND_LIST", 0, "Diamond with horizontal bars", ""},
       {0, nullptr, 0, nullptr, nullptr}};
 
   static const float default_draw_color[] = {0.0f, 0.0f, 0.0f, 1.0f};

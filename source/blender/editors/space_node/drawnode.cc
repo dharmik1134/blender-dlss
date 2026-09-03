@@ -1233,7 +1233,10 @@ static void std_node_socket_draw(
     return;
   }
   if (tree->type == NTREE_GEOMETRY &&
-      ELEM(sock->display_shape, SOCK_DISPLAY_SHAPE_LIST, SOCK_DISPLAY_SHAPE_VOLUME_GRID))
+      ELEM(sock->display_shape,
+           SOCK_DISPLAY_SHAPE_LIST,
+           SOCK_DISPLAY_SHAPE_DIAMOND_LIST,
+           SOCK_DISPLAY_SHAPE_VOLUME_GRID))
   {
     draw_node_socket_without_value(layout, sock, label);
     return;

@@ -123,6 +123,7 @@ enum eNodeSocketDisplayShape : char {
   SOCK_DISPLAY_SHAPE_LINE = 6,
   SOCK_DISPLAY_SHAPE_VOLUME_GRID = 7,
   SOCK_DISPLAY_SHAPE_LIST = 8,
+  SOCK_DISPLAY_SHAPE_DIAMOND_LIST = 9,
 };
 
 /** Socket side (input/output). */
