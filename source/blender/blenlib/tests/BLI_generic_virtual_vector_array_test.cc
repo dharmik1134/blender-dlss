@@ -12,7 +12,7 @@ TEST(generic_virtual_vector_array, GroupedSpan)
 {
   GGroupedArray grouped(CPPType::get<int>(), 3);
   const std::array<int, 3> sizes = {1, 2, 0};
-  grouped.initialize_sizes(sizes).typed<int>().copy_from({5, 6, 7});
+  grouped.init_sizes(sizes).typed<int>().copy_from({5, 6, 7});
 
   const GVVectorArray_For_GGroupedSpan vectors(grouped.as_span());
   EXPECT_EQ(vectors.size(), 3);
@@ -23,7 +23,7 @@ TEST(generic_virtual_vector_array, GroupedSpan)
 
   const CommonVVectorArrayInfo info = vectors.common_info();
   EXPECT_EQ(info.type, CommonVVectorArrayInfo::Type::GroupedSpan);
-  EXPECT_EQ(info.grouped_span().data.data(), grouped.data().data());
+  EXPECT_EQ(info.grouped_span().data().data(), grouped.data().data());
 }
 
 TEST(generic_virtual_vector_array, SingleGSpan)
@@ -46,7 +46,7 @@ TEST(generic_virtual_vector_array, SliceGroupedSpan)
 {
   GGroupedArray grouped(CPPType::get<int>(), 4);
   const std::array<int, 4> sizes = {2, 0, 3, 1};
-  grouped.initialize_sizes(sizes).typed<int>().copy_from({10, 11, 20, 21, 22, 30});
+  grouped.init_sizes(sizes).typed<int>().copy_from({10, 11, 20, 21, 22, 30});
 
   const GVVectorArray_For_GGroupedSpan vectors(grouped.as_span());
   const GVVectorArray_For_SlicedGVVectorArray sliced(vectors, IndexRange(1, 3));
@@ -59,7 +59,7 @@ TEST(generic_virtual_vector_array, SliceGroupedSpan)
   /* The fast path survives slicing, and the flat data array is not copied. */
   const CommonVVectorArrayInfo info = sliced.common_info();
   EXPECT_EQ(info.type, CommonVVectorArrayInfo::Type::GroupedSpan);
-  EXPECT_EQ(info.grouped_span().data.data(), grouped.data().data());
+  EXPECT_EQ(info.grouped_span().data().data(), grouped.data().data());
   EXPECT_EQ(info.grouped_span().size(), 3);
 }
 
@@ -78,7 +78,7 @@ TEST(generic_virtual_vector_array, Typed)
 {
   GGroupedArray grouped(CPPType::get<int>(), 2);
   const std::array<int, 2> sizes = {1, 2};
-  grouped.initialize_sizes(sizes).typed<int>().copy_from({1, 2, 3});
+  grouped.init_sizes(sizes).typed<int>().copy_from({1, 2, 3});
 
   const GVVectorArray_For_GGroupedSpan generic(grouped.as_span());
   const VVectorArray<int> vectors(generic);

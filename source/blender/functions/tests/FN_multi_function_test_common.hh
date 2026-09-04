@@ -50,11 +50,11 @@ class CreateRangeFunction : public MultiFunction {
 
     Array<int> list_sizes(ranges.size(), 0);
     mask.foreach_index([&](const int64_t i) { list_sizes[i] = sizes[i]; });
-    MutableSpan<int> dst = ranges.initialize_sizes(list_sizes).typed<int>();
+    MutableSpan<int> dst = ranges.init_sizes(list_sizes).typed<int>();
 
-    const OffsetIndices<int> offsets = ranges.offsets();
+    const GGroupedSpan groups = ranges.as_span();
     mask.foreach_index([&](const int64_t i) {
-      MutableSpan<int> range = dst.slice(offsets[i]);
+      MutableSpan<int> range = dst.slice(groups.group_range(i));
       for (const int j : range.index_range()) {
         range[j] = j;
       }
@@ -88,13 +88,13 @@ class ConcatListsFunction : public MultiFunction {
     mf::copy_vector_sizes(a, mask, sizes);
     mf::copy_vector_sizes(b, mask, b_sizes);
     mask.foreach_index([&](const int64_t i) { sizes[i] += b_sizes[i]; });
-    MutableSpan<int> dst = result.initialize_sizes(sizes).typed<int>();
+    MutableSpan<int> dst = result.init_sizes(sizes).typed<int>();
 
-    const OffsetIndices<int> offsets = result.offsets();
+    const GGroupedSpan groups = result.as_span();
     mask.foreach_index([&](const int64_t i) {
       const Span<int> a_values = a[i].typed<int>();
       const Span<int> b_values = b[i].typed<int>();
-      MutableSpan<int> dst_values = dst.slice(offsets[i]);
+      MutableSpan<int> dst_values = dst.slice(groups.group_range(i));
       dst_values.take_front(a_values.size()).copy_from(a_values);
       dst_values.drop_front(a_values.size()).copy_from(b_values);
     });

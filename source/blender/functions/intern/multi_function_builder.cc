@@ -77,13 +77,10 @@ void CustomMF_GenericConstantArray::call(const IndexMask &mask,
   GGroupedArray &vectors = params.vector_output(0);
   const CPPType &type = array_.type();
 
-  Array<int> sizes(vectors.size(), 0);
-  mask.foreach_index([&](const int64_t i) { sizes[i] = int(array_.size()); });
-  const GMutableSpan dst = vectors.initialize_sizes(sizes);
-
-  const OffsetIndices<int> offsets = vectors.offsets();
+  const GMutableSpan dst = vectors.init_constant_size(int(array_.size()), mask);
+  const GGroupedSpan groups = vectors.as_span();
   mask.foreach_index([&](const int64_t i) {
-    type.copy_construct_n(array_.data(), dst.slice(offsets[i]).data(), array_.size());
+    type.copy_construct_n(array_.data(), dst.slice(groups.group_range(i)).data(), array_.size());
   });
 }
 
@@ -114,7 +111,7 @@ void CustomMF_DefaultOutput::call(const IndexMask &mask, Params params, Context 
       type.fill_construct_indices(type.default_value(), span.data(), mask);
     }
     else {
-      params.vector_output(param_index).initialize_empty();
+      params.vector_output(param_index).init_empty();
     }
   }
 }
@@ -144,12 +141,12 @@ void CustomMF_GenericCopy::call(const IndexMask &mask, Params params, Context /*
 
       Array<int> sizes(outputs.size(), 0);
       copy_vector_sizes(inputs, mask, sizes);
-      const GMutableSpan dst = outputs.initialize_sizes(sizes);
+      const GMutableSpan dst = outputs.init_sizes(sizes);
 
-      const OffsetIndices<int> offsets = outputs.offsets();
+      const GGroupedSpan groups = outputs.as_span();
       mask.foreach_index([&](const int64_t i) {
         const GSpan src = inputs[i];
-        type.copy_construct_n(src.data(), dst.slice(offsets[i]).data(), src.size());
+        type.copy_construct_n(src.data(), dst.slice(groups.group_range(i)).data(), src.size());
       });
       break;
     }

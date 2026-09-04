@@ -599,9 +599,10 @@ class VariableState : NonCopyable, NonMovable {
             const GVVectorArray &old_vectors = this->value_as<VariableValue_GVVectorArray>()->data;
             BLI_assert(old_vectors.is_single_vector());
             const GSpan values = old_vectors[0];
-            const std::array<int, 1> sizes = {int(values.size())};
             type.copy_construct_n(
-                values.data(), new_value->data.initialize_sizes(sizes).data(), values.size());
+                values.data(),
+                new_value->data.init_constant_size(int(values.size())).data(),
+                values.size());
           }
           else if (value_->type == ValueType::GGroupedArray) {
             BLI_assert(tot_initialized_ == 0);

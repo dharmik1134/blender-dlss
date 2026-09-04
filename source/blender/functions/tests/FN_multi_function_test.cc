@@ -126,9 +126,9 @@ TEST_F(MultiFunctionTest, ConcatListsFunction)
   ConcatListsFunction fn;
 
   GGroupedArray a(CPPType::get<int>(), 3);
-  a.initialize_sizes(Span<int>({2, 1, 0})).typed<int>().copy_from({1, 2, 3});
+  a.init_sizes(Span<int>({2, 1, 0})).typed<int>().copy_from({1, 2, 3});
   GGroupedArray b(CPPType::get<int>(), 3);
-  b.initialize_sizes(Span<int>({1, 0, 2})).typed<int>().copy_from({4, 5, 6});
+  b.init_sizes(Span<int>({1, 0, 2})).typed<int>().copy_from({4, 5, 6});
   GGroupedArray result(CPPType::get<int>(), 3);
 
   const IndexMask mask(3);

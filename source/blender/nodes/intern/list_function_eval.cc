@@ -141,7 +141,7 @@ void MapOverListsFunction::call(const IndexMask &mask,
   for (const int param_index : fn_.param_indices()) {
     if (fn_.param_type(param_index).is_output()) {
       GGroupedArray &lists = params.vector_output(param_index);
-      inner_params.add_uninitialized_single_output(lists.initialize_sizes(sizes));
+      inner_params.add_uninitialized_single_output(lists.init_sizes(sizes));
     }
     else {
       inner_params.add_readonly_single_input(flat_inputs[param_index].as_span());

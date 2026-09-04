@@ -173,23 +173,21 @@ class ConstantListFunction : public mf::MultiFunction {
     const CPPType &type = list_->cpp_type();
     const int size = int(list_->size());
 
-    Array<int> sizes(lists.size(), 0);
-    mask.foreach_index([&](const int64_t i) { sizes[i] = size; });
-    const GMutableSpan dst = lists.initialize_sizes(sizes);
+    const GMutableSpan dst = lists.init_constant_size(size, mask);
     if (size == 0) {
       return;
     }
 
-    const OffsetIndices<int> offsets = lists.offsets();
+    const GGroupedSpan groups = lists.as_span();
     const std::variant<GSpan, GPointer> values = list_->values();
     if (const auto *span = std::get_if<GSpan>(&values)) {
       mask.foreach_index([&](const int64_t i) {
-        type.copy_construct_n(span->data(), dst.slice(offsets[i]).data(), size);
+        type.copy_construct_n(span->data(), dst.slice(groups.group_range(i)).data(), size);
       });
     }
     else if (const auto *value = std::get_if<GPointer>(&values)) {
       mask.foreach_index([&](const int64_t i) {
-        type.fill_construct_n(value->get(), dst.slice(offsets[i]).data(), size);
+        type.fill_construct_n(value->get(), dst.slice(groups.group_range(i)).data(), size);
       });
     }
   }
@@ -221,13 +219,12 @@ class SingleValueToListFunction : public mf::MultiFunction {
     const GVArray &values = params.readonly_single_input(0, "Value");
     GGroupedArray &lists = params.vector_output(1, "List");
 
-    Array<int> sizes(lists.size(), 0);
-    mask.foreach_index([&](const int64_t i) { sizes[i] = 1; });
-    const GMutableSpan dst = lists.initialize_sizes(sizes);
+    const GMutableSpan dst = lists.init_constant_size(1, mask);
 
-    const OffsetIndices<int> offsets = lists.offsets();
-    mask.foreach_index(
-        [&](const int64_t i) { values.get_to_uninitialized(i, dst[offsets[i].start()]); });
+    const GGroupedSpan groups = lists.as_span();
+    mask.foreach_index([&](const int64_t i) {
+      values.get_to_uninitialized(i, dst[groups.group_range(i).start()]);
+    });
   }
 };
 

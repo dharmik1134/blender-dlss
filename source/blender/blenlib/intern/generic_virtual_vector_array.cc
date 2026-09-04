@@ -12,7 +12,7 @@ namespace blender {
 
 int64_t GVVectorArray_For_GGroupedSpan::get_vector_size_impl(const int64_t index) const
 {
-  return grouped_.offsets[index].size();
+  return grouped_.group_range(index).size();
 }
 
 GSpan GVVectorArray_For_GGroupedSpan::get_vector_impl(const int64_t index) const

@@ -149,12 +149,12 @@ class SortListFunction : public mf::MultiFunction {
 
     Array<int> sizes(result.size(), 0);
     mf::copy_vector_sizes(lists, mask, sizes);
-    const GMutableSpan dst = result.initialize_sizes(sizes);
+    const GMutableSpan dst = result.init_sizes(sizes);
 
-    const OffsetIndices<int> offsets = result.offsets();
+    const GGroupedSpan groups = result.as_span();
     mask.foreach_index([&](const int64_t i) {
       const GSpan values = lists[i];
-      const GMutableSpan dst_values = dst.slice(offsets[i]);
+      const GMutableSpan dst_values = dst.slice(groups.group_range(i));
       const int size = int(values.size());
       if (size == 0) {
         return;

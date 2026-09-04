@@ -130,7 +130,7 @@ class Params {
 
   /**
    * Access the storage for a vector output. The called function has to call
-   * #GGroupedArray::initialize_sizes on it exactly once, and then construct the values in the
+   * #GGroupedArray::init_sizes on it exactly once, and then construct the values in the
    * buffer that returns.
    */
   GGroupedArray &vector_output(int param_index, StringRef name = "");
@@ -162,7 +162,13 @@ inline void copy_vector_sizes(const GVVectorArray &vectors,
   const CommonVVectorArrayInfo info = vectors.common_info();
   switch (info.type) {
     case CommonVVectorArrayInfo::Type::GroupedSpan: {
-      offset_indices::copy_group_sizes(info.grouped_span().offsets, mask, r_sizes);
+      const GGroupedSpan &grouped = info.grouped_span();
+      if (grouped.has_constant_group_size()) {
+        index_mask::masked_fill(r_sizes, grouped.constant_group_size(), mask);
+      }
+      else {
+        offset_indices::copy_group_sizes(grouped.offsets(), mask, r_sizes);
+      }
       return;
     }
     case CommonVVectorArrayInfo::Type::Single: {

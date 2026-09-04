@@ -176,13 +176,13 @@ class FilterListFunction : public mf::MultiFunction {
       }
       sizes[i] = size;
     });
-    const GMutableSpan dst = result.initialize_sizes(sizes);
+    const GMutableSpan dst = result.init_sizes(sizes);
 
-    const OffsetIndices<int> offsets = result.offsets();
+    const GGroupedSpan groups = result.as_span();
     mask.foreach_index([&](const int64_t i) {
       const GSpan values = lists[i];
       const Span<bool> selection = selections[i];
-      const GMutableSpan dst_values = dst.slice(offsets[i]);
+      const GMutableSpan dst_values = dst.slice(groups.group_range(i));
       int dst_i = 0;
       for (const int64_t value_i : IndexRange(values.size())) {
         if (is_selected(selection, value_i)) {
