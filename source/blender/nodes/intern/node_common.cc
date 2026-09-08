@@ -15,15 +15,15 @@
 
 #include "BLI_array.hh"
 #include "BLI_disjoint_set.hh"
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_multi_value_map.hh"
 #include "BLI_set.hh"
 #include "BLI_span.hh"
 #include "BLI_stack.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_string_utf8.h"
+#include "BLI_string_utf8.hh"
 #include "BLI_vector_set.hh"
 
 #include "BLT_translation.hh"
@@ -41,6 +41,7 @@
 #include "NOD_common.hh"
 #include "NOD_composite.hh"
 #include "NOD_geometry_exec.hh"
+#include "NOD_geometry_nodes_closure_signature.hh"
 #include "NOD_node_declaration.hh"
 #include "NOD_node_extra_info.hh"
 #include "NOD_register.hh"
@@ -50,6 +51,7 @@
 
 #include "RNA_access.hh"
 #include "RNA_enum_types.hh"
+#include "RNA_prototypes.hh"
 
 #include "UI_resources.hh"
 
@@ -251,7 +253,7 @@ get_init_socket_fn(const bNodeTreeInterface &tree_interface,
     }
     bNodeTree &ntree = *reinterpret_cast<bNodeTree *>(node.id);
     const bNodeTreeInterfaceItem *io_item = ntree.tree_interface.get_item_at_index(item_index);
-    if (io_item == nullptr || io_item->item_type != NODE_INTERFACE_SOCKET) {
+    if (io_item == nullptr || io_item->item_type != NodeTreeInterfaceItemType::Socket) {
       return;
     }
     const bNodeTreeInterfaceSocket &io_socket =
@@ -273,7 +275,7 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
   bke::bNodeSocketType *base_typeinfo = bke::node_socket_type_find(io_socket.socket_type);
   eNodeSocketDatatype datatype = SOCK_CUSTOM;
 
-  const UString name(io_socket.name);
+  const UString name(io_socket.name());
   const UString identifier(io_socket.identifier);
 
   BaseSocketDeclarationBuilder *decl = nullptr;
@@ -433,7 +435,7 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
                 .idname(io_socket.socket_type)
                 .init_socket_fn(get_init_socket_fn(tree.tree_interface, io_socket));
   }
-  decl->description(io_socket.description ? io_socket.description : "");
+  decl->description(io_socket.description());
   decl->hide_value(io_socket.flag & NODE_INTERFACE_SOCKET_HIDE_VALUE);
   decl->compact(io_socket.flag & NODE_INTERFACE_SOCKET_COMPACT);
   decl->panel_toggle(io_socket.flag & NODE_INTERFACE_SOCKET_PANEL_TOGGLE);
@@ -441,9 +443,6 @@ static BaseSocketDeclarationBuilder &build_interface_socket_declaration(
   decl->default_input_type(NodeDefaultInputType(io_socket.default_input));
   if (structure_type) {
     decl->structure_type(*structure_type);
-  }
-  if (io_socket.default_input != NODE_DEFAULT_INPUT_VALUE) {
-    decl->hide_value();
   }
   return *decl;
 }
@@ -468,8 +467,8 @@ static void node_group_declare_panel_recursive(
   };
 
   for (const bNodeTreeInterfaceItem *item : io_parent_panel.items()) {
-    switch (eNodeTreeInterfaceItemType(item->item_type)) {
-      case NODE_INTERFACE_SOCKET: {
+    switch (item->item_type) {
+      case NodeTreeInterfaceItemType::Socket: {
         const auto &io_socket = node_interface::get_item_as<bNodeTreeInterfaceSocket>(*item);
         const eNodeSocketInOut in_out = (io_socket.flag & NODE_INTERFACE_SOCKET_INPUT) ? SOCK_IN :
                                                                                          SOCK_OUT;
@@ -480,11 +479,11 @@ static void node_group_declare_panel_recursive(
             group, io_socket, structure_type_by_socket.lookup_try(&io_socket), in_out, b);
         break;
       }
-      case NODE_INTERFACE_PANEL: {
+      case NodeTreeInterfaceItemType::Panel: {
         add_layout_if_needed();
         const auto &io_panel = node_interface::get_item_as<bNodeTreeInterfacePanel>(*item);
-        auto &panel_b = b.add_panel(UString(io_panel.name), io_panel.identifier)
-                            .description(StringRef(io_panel.description))
+        auto &panel_b = b.add_panel(UString(io_panel.name()), io_panel.identifier)
+                            .description(io_panel.description())
                             .default_closed(io_panel.flag & NODE_INTERFACE_PANEL_DEFAULT_CLOSED);
         node_group_declare_panel_recursive(
             panel_b, node, group, structure_type_by_socket, io_panel, false);
@@ -548,21 +547,6 @@ void node_group_declare(NodeDeclarationBuilder &b)
 
   node_group_declare_panel_recursive(
       b, *node, *group, structure_type_by_socket, group->tree_interface.root_panel, true);
-
-  if (group->type == NTREE_GEOMETRY) {
-    group->ensure_interface_cache();
-    const Span<const bNodeTreeInterfaceSocket *> inputs = group->interface_inputs();
-    const FieldInferencingInterface &field_interface =
-        *group->runtime->field_inferencing_interface;
-    for (const int i : inputs.index_range()) {
-      SocketDeclaration &decl = *r_declaration.inputs[i];
-      decl.input_field_type = field_interface.inputs[i];
-    }
-
-    for (const int i : r_declaration.outputs.index_range()) {
-      r_declaration.outputs[i]->output_field_dependency = field_interface.outputs[i];
-    }
-  }
 }
 
 }  // namespace nodes
@@ -599,7 +583,9 @@ void register_node_type_frame()
   ntype->initfunc = node_frame_init;
   bke::node_type_storage(
       *ntype, "NodeFrame", node_free_standard_storage, node_copy_standard_storage);
-  bke::node_type_size(*ntype, 150, 100, 0);
+  ntype->default_width = bke::NodeWidth::_160;
+  ntype->minwidth = 100;
+  ntype->maxwidth = FLT_MAX;
   ntype->flag |= NODE_BACKGROUND;
 
   bke::node_register_type(*ntype);
@@ -795,7 +781,10 @@ void ntree_update_reroute_nodes(bNodeTree *ntree)
     }
 
     if (reroute_type == nullptr) {
-      continue;
+      const int root_node_index = reroute_nodes[reroute_root_i];
+      const bNode &root_reroute = *all_nodes[root_node_index];
+      const bNodeSocket *root_socket = root_reroute.inputs.first();
+      reroute_type = root_socket->typeinfo;
     }
 
     const int reroute_index = reroute_nodes[reroute_i];
@@ -859,7 +848,6 @@ static void node_implicit_conversion_declare(nodes::NodeDeclarationBuilder &b)
   b.add_output<nodes::decl::Custom>("Value"_ustr)
       .idname(socket_idname.c_str())
       .structure_type(nodes::StructureType::Dynamic)
-      .reference_pass_all()
       .propagate_all()
       .align_with_previous();
 }
@@ -995,8 +983,8 @@ static void group_input_declare(NodeDeclarationBuilder &b)
     return;
   }
   node_tree->tree_interface.foreach_item([&](const bNodeTreeInterfaceItem &item) {
-    switch (eNodeTreeInterfaceItemType(item.item_type)) {
-      case NODE_INTERFACE_SOCKET: {
+    switch (item.item_type) {
+      case NodeTreeInterfaceItemType::Socket: {
         const bNodeTreeInterfaceSocket &socket =
             node_interface::get_item_as<bNodeTreeInterfaceSocket>(item);
         if (socket.flag & NODE_INTERFACE_SOCKET_INPUT) {
@@ -1005,11 +993,12 @@ static void group_input_declare(NodeDeclarationBuilder &b)
            * declarations. The compromise is to not use the proper structure type in the group
            * input/output declarations and instead use a special case for the choice of socket
            * shapes. */
-          build_interface_socket_declaration(*node_tree, socket, std::nullopt, SOCK_OUT, b);
+          build_interface_socket_declaration(*node_tree, socket, std::nullopt, SOCK_OUT, b)
+              .socket_name_ptr(&node_tree->id, RNA_NodeTreeInterfaceSocket, &socket, "name");
         }
         break;
       }
-      case NODE_INTERFACE_PANEL: {
+      case NodeTreeInterfaceItemType::Panel: {
         break;
       }
     }
@@ -1025,16 +1014,17 @@ static void group_output_declare(NodeDeclarationBuilder &b)
     return;
   }
   node_tree->tree_interface.foreach_item([&](const bNodeTreeInterfaceItem &item) {
-    switch (eNodeTreeInterfaceItemType(item.item_type)) {
-      case NODE_INTERFACE_SOCKET: {
+    switch (item.item_type) {
+      case NodeTreeInterfaceItemType::Socket: {
         const bNodeTreeInterfaceSocket &socket =
             node_interface::get_item_as<bNodeTreeInterfaceSocket>(item);
         if (socket.flag & NODE_INTERFACE_SOCKET_OUTPUT) {
-          build_interface_socket_declaration(*node_tree, socket, std::nullopt, SOCK_IN, b);
+          build_interface_socket_declaration(*node_tree, socket, std::nullopt, SOCK_IN, b)
+              .socket_name_ptr(&node_tree->id, RNA_NodeTreeInterfaceSocket, &socket, "name");
         }
         break;
       }
-      case NODE_INTERFACE_PANEL: {
+      case NodeTreeInterfaceItemType::Panel: {
         break;
       }
     }
@@ -1111,61 +1101,6 @@ static void node_group_output_layout(ui::Layout &layout, bContext *C, PointerRNA
 
 }  // namespace nodes
 
-static void node_group_input_extra_info(nodes::NodeExtraInfoParams &parameters)
-{
-  if (parameters.tree.type != NTREE_COMPOSIT) {
-    return;
-  }
-
-  SpaceNode *space_node = CTX_wm_space_node(&parameters.C);
-  if (space_node->edittree != space_node->nodetree) {
-    return;
-  }
-
-  if (space_node->node_tree_sub_type != SNODE_COMPOSITOR_SEQUENCER) {
-    return;
-  }
-
-  Span<const bNodeSocket *> group_inputs = parameters.node.output_sockets().drop_back(1);
-  int color_count = 0;
-  int float_count = 0;
-  int other_count = 0;
-  for (const bNodeSocket *input : group_inputs) {
-    if (input->type == SOCK_RGBA) {
-      color_count++;
-    }
-    else if (input->type == SOCK_FLOAT) {
-      float_count++;
-    }
-    else {
-      other_count++;
-    }
-  }
-
-  if (color_count > 2) {
-    nodes::NodeExtraInfoRow row;
-    row.text = IFACE_("Unsupported Inputs");
-    row.icon = ICON_WARNING_LARGE;
-    row.tooltip = TIP_("Sequencer supports up to two Image inputs, the rest will return zero");
-    parameters.rows.append(std::move(row));
-  }
-  if (float_count > 1) {
-    nodes::NodeExtraInfoRow row;
-    row.text = IFACE_("Unsupported Inputs");
-    row.icon = ICON_WARNING_LARGE;
-    row.tooltip = TIP_("Sequencer supports one Float input, the rest will return zero");
-    parameters.rows.append(std::move(row));
-  }
-  if (other_count > 0) {
-    nodes::NodeExtraInfoRow row;
-    row.text = IFACE_("Unsupported Inputs");
-    row.icon = ICON_WARNING_LARGE;
-    row.tooltip = TIP_(
-        "Sequencer supports only Color and Float inputs, the rest will return zero");
-    parameters.rows.append(std::move(row));
-  }
-}
-
 void register_node_type_group_input()
 {
   /* used for all tree types, needs dynamic allocation */
@@ -1178,10 +1113,8 @@ void register_node_type_group_input()
       "Expose connected data from inside a node group as inputs to its interface";
   ntype->enum_name_legacy = "GROUP_INPUT";
   ntype->nclass = NODE_CLASS_INTERFACE;
-  bke::node_type_size(*ntype, 140, 80, 400);
   ntype->declare = nodes::group_input_declare;
   ntype->insert_link = nodes::group_input_insert_link;
-  ntype->get_extra_info = node_group_input_extra_info;
   ntype->draw_buttons_ex = nodes::node_group_input_layout;
   ntype->no_muting = true;
 
@@ -1211,18 +1144,13 @@ static void get_compositor_group_output_extra_info(blender::nodes::NodeExtraInfo
 
   blender::Span<const bNodeSocket *> group_outputs = parameters.node.input_sockets().drop_back(1);
   if (group_outputs.is_empty()) {
-    blender::nodes::NodeExtraInfoRow row;
-    row.text = IFACE_("No Output");
-    row.icon = ICON_ERROR;
-    row.tooltip = TIP_("Node group must have a Color output socket");
-    parameters.rows.append(std::move(row));
     return;
   }
 
   if (group_outputs[0]->type != SOCK_RGBA) {
     blender::nodes::NodeExtraInfoRow row;
     row.text = IFACE_("Wrong Output Type");
-    row.icon = ICON_ERROR;
+    row.icon = ICON_STATUS_ERROR;
     row.tooltip = TIP_("Node group's first output must be a color output");
     parameters.rows.append(std::move(row));
     return;
@@ -1231,7 +1159,7 @@ static void get_compositor_group_output_extra_info(blender::nodes::NodeExtraInfo
   if (group_outputs.size() > 1) {
     blender::nodes::NodeExtraInfoRow row;
     row.text = IFACE_("Ignored Outputs");
-    row.icon = ICON_WARNING_LARGE;
+    row.icon = ICON_STATUS_WARNING;
     row.tooltip = TIP_("Only the first output is considered while the rest are ignored");
     parameters.rows.append(std::move(row));
     return;
@@ -1250,7 +1178,7 @@ static void node_group_output_extra_info(nodes::NodeExtraInfoParams &params)
   }
   nodes::NodeExtraInfoRow row;
   row.text = IFACE_("Unused Output");
-  row.icon = ICON_ERROR;
+  row.icon = ICON_STATUS_ERROR;
   row.tooltip = TIP_("There are multiple group output nodes and this one is not active");
   params.rows.append(std::move(row));
 }
@@ -1266,7 +1194,6 @@ void register_node_type_group_output()
   ntype->ui_description = "Output data from inside of a node group";
   ntype->enum_name_legacy = "GROUP_OUTPUT";
   ntype->nclass = NODE_CLASS_INTERFACE;
-  bke::node_type_size(*ntype, 140, 80, 400);
   ntype->declare = nodes::group_output_declare;
   ntype->insert_link = nodes::group_output_insert_link;
   ntype->get_extra_info = node_group_output_extra_info;

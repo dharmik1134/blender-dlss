@@ -6,8 +6,6 @@
 
 #include "draw_view_infos.hh"  // IWYU pragma: export
 
-VERTEX_SHADER_CREATE_INFO(draw_modelmat_with_custom_id)
-
 #include "draw_curves_lib.glsl"
 #include "draw_model.bsl.hh"
 #include "draw_pointcloud_lib.glsl"
@@ -117,8 +115,10 @@ struct MeshIn {
 struct Mesh {
   [[legacy_info]] ShaderCreateInfo drw_clipped;
 
-  /** WORKAROUND: This exact compilation constant is checked in Metal backend to enable clip
-   * distances. */
+  /**
+   * WORKAROUND: This exact compilation constant is checked in Metal backend to enable clip
+   * distances.
+   */
   [[compilation_constant]] const bool use_clipping;
 };
 
@@ -160,8 +160,10 @@ struct Curves {
   [[legacy_info]] ShaderCreateInfo draw_curves_infos;
   [[legacy_info]] ShaderCreateInfo drw_clipped;
 
-  /** WORKAROUND: This exact compilation constant is checked in Metal backend to enable clip
-   * distances. */
+  /**
+   * WORKAROUND: This exact compilation constant is checked in Metal backend to enable clip
+   * distances.
+   */
   [[compilation_constant]] const bool use_clipping;
 
   [[sampler(WB_CURVES_COLOR_SLOT) /*, frequency(batch)*/]] samplerBuffer ac;
@@ -238,8 +240,10 @@ struct PointCloud {
   [[legacy_info]] ShaderCreateInfo draw_pointcloud;
   [[legacy_info]] ShaderCreateInfo drw_clipped;
 
-  /** WORKAROUND: This exact compilation constant is checked in Metal backend to enable clip
-   * distances. */
+  /**
+   * WORKAROUND: This exact compilation constant is checked in Metal backend to enable clip
+   * distances.
+   */
   [[compilation_constant]] const bool use_clipping;
 };
 
@@ -263,7 +267,7 @@ struct PointCloud {
 
   const eObjectInfoFlag ob_flag = buffer_get(draw_object_infos, drw_infos)[res_id].flag;
 
-  const pointcloud::Point ls_pt = pointcloud::point_get(uint(gl_VertexID));
+  const pointcloud::Point ls_pt = pointcloud::point_get(uint(vert_id));
   const pointcloud::Point ws_pt = pointcloud::object_to_world(ls_pt, obj.model);
   const pointcloud::ShapePoint pt = pointcloud::shape_point_get(
       ws_pt, view.world_incident_vector(ws_pt.P), view.up(), ob_flag);

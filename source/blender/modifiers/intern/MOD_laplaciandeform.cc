@@ -6,12 +6,12 @@
  * \ingroup modifiers
  */
 
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
-#include "BLI_math_geom.h"
-#include "BLI_math_vector.h"
-#include "BLI_string.h"
-#include "BLI_utildefines_stack.h"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_string.hh"
+#include "BLI_utildefines_stack.hh"
 
 #include "MEM_guardedalloc.h"
 
@@ -817,7 +817,7 @@ static void panel_register(ARegionType *region_type)
 static void blend_write(BlendWriter *writer, const ID *id_owner, const ModifierData *md)
 {
   LaplacianDeformModifierData lmd = *reinterpret_cast<const LaplacianDeformModifierData *>(md);
-  const bool is_undo = BLO_write_is_undo(writer);
+  const bool is_undo = writer->is_undo();
 
   if (ID_IS_OVERRIDE_LIBRARY(id_owner) && !is_undo) {
     BLI_assert(!ID_IS_LINKED(id_owner));
@@ -832,10 +832,10 @@ static void blend_write(BlendWriter *writer, const ID *id_owner, const ModifierD
   }
 
   if (lmd.vertexco != nullptr) {
-    BLO_write_shared(
-        writer, lmd.vertexco, sizeof(float[3]) * lmd.verts_num, lmd.vertexco_sharing_info, [&]() {
-          writer->write_float3_array(lmd.verts_num, lmd.vertexco);
-        });
+    writer->write_shared(lmd.vertexco,
+                         sizeof(float[3]) * lmd.verts_num,
+                         lmd.vertexco_sharing_info,
+                         [&]() { writer->write_float3_array(lmd.verts_num, lmd.vertexco); });
   }
 
   writer->write_struct_at_address(md, &lmd);
@@ -847,8 +847,8 @@ static void blend_read(BlendDataReader *reader, ModifierData *md)
 
   if (lmd->vertexco) {
     lmd->vertexco_sharing_info = BLO_read_shared(reader, &lmd->vertexco, [&]() {
-      BLO_read_float3_array(reader, lmd->verts_num, &lmd->vertexco);
-      return implicit_sharing::info_for_mem_free(lmd->vertexco);
+      BLO_read_array_and_validate_size(reader, &lmd->vertexco, &lmd->verts_num, 3);
+      return lmd->vertexco ? implicit_sharing::info_for_mem_free(lmd->vertexco) : nullptr;
     });
   }
   lmd->cache_system = nullptr;

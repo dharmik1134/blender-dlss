@@ -11,7 +11,7 @@
 
 #include "BKE_action.hh"
 #include "BKE_anim_data.hh"
-#include "BKE_animsys.h"
+#include "BKE_animsys.hh"
 #include "BKE_asset_edit.hh"
 #include "BKE_attribute_legacy_convert.hh"
 #include "BKE_attribute_storage.hh"
@@ -39,25 +39,26 @@
 #include "BLI_color_types.hh"
 #include "BLI_delaunay_2d.hh"
 #include "BLI_enumerable_thread_specific.hh"
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLI_map.hh"
 #include "BLI_math_euler_types.hh"
-#include "BLI_math_geom.h"
-#include "BLI_math_matrix.h"
+#include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix.hh"
+#include "BLI_math_matrix_c.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector_types.hh"
-#include "BLI_memarena.h"
+#include "BLI_memarena.hh"
 #include "BLI_memory_utils.hh"
-#include "BLI_polyfill_2d.h"
+#include "BLI_polyfill_2d.hh"
 #include "BLI_resource_scope.hh"
 #include "BLI_span.hh"
 #include "BLI_stack.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_string_utf8.h"
+#include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.h"
+#include "BLI_task.hh"
+#include "BLI_utildefines.hh"
 #include "BLI_vector_set.hh"
 #include "BLI_virtual_array.hh"
 
@@ -240,7 +241,7 @@ static void grease_pencil_free_data(ID *id)
   free_drawing_array(*grease_pencil);
   MEM_delete(&grease_pencil->root_group());
 
-  BLI_freelistN(&grease_pencil->vertex_group_names);
+  grease_pencil->vertex_group_names.free_no_destruct();
 
   BKE_grease_pencil_batch_cache_free(grease_pencil);
 
@@ -294,17 +295,19 @@ static void grease_pencil_blend_write(BlendWriter *writer, ID *id, const void *i
   bke::AttributeStorage::BlendWriteData attribute_data{writer, scope};
   attribute_storage_blend_write_prepare(
       grease_pencil->attribute_storage.wrap(),
-      !BLO_write_is_undo(writer),
+      !writer->is_undo(),
       [&](const AttrDomain /*domain*/) { return grease_pencil->layers().size(); },
       attribute_data);
   grease_pencil->attribute_storage.dna_attributes = attribute_data.attributes.data();
   grease_pencil->attribute_storage.dna_attributes_num = attribute_data.attributes.size();
-  BLO_write_generated_pointer_tag(writer, grease_pencil->attribute_storage.dna_attributes);
+  writer->generated_pointer_tag(grease_pencil->attribute_storage.dna_attributes);
 
   CustomData_reset(&grease_pencil->layers_data_legacy);
 
   /* Write LibData */
-  writer->write_id_struct(id_address, grease_pencil);
+  writer->write_id_struct(id_address, grease_pencil, [](BlendStructWriter &struct_writer) {
+    struct_writer.generated_ptr(offsetof(GreasePencil, attribute_storage.dna_attributes));
+  });
   BKE_id_blend_write(writer, &grease_pencil->id);
 
   grease_pencil->attribute_storage.wrap().blend_write(*writer, attribute_data);
@@ -337,9 +340,8 @@ static void grease_pencil_blend_read_data(BlendDataReader *reader, ID *id)
   grease_pencil->attribute_storage.wrap().blend_read(*reader);
 
   /* Read materials. */
-  BLO_read_pointer_array(reader,
-                         grease_pencil->material_array_num,
-                         reinterpret_cast<void **>(&grease_pencil->material_array));
+  BLO_read_pointer_array_and_validate_size(
+      reader, &grease_pencil->material_array, &grease_pencil->material_array_num);
   /* Read vertex group names. */
   BLO_read_struct_list(reader, bDeformGroup, &grease_pencil->vertex_group_names);
 
@@ -386,7 +388,7 @@ constexpr StringRef ATTR_FILL_COLOR = "fill_color";
 Drawing::Drawing()
 {
   this->base.type = GP_DRAWING;
-  this->base.flag = 0;
+  this->base.flag = GreasePencilDrawingBaseFlag{};
 
   new (&this->geometry) bke::CurvesGeometry();
   /* Initialize runtime data. */
@@ -413,7 +415,7 @@ Drawing::Drawing(Drawing &&other)
   this->base.type = GP_DRAWING;
   other.base.type = GP_DRAWING;
   this->base.flag = other.base.flag;
-  other.base.flag = 0;
+  other.base.flag = GreasePencilDrawingBaseFlag{};
 
   new (&this->geometry) bke::CurvesGeometry(std::move(other.geometry.wrap()));
 
@@ -494,122 +496,128 @@ static void update_triangle_and_offsets_cache(const Span<float3> positions,
   threading::EnumerableThreadSpecific<LocalMemArena> all_local_mem_arenas;
   fill_mask.foreach_segment(
       [&](const IndexMaskSegment mask_segment, const int segment_pos) {
-        MemArena *pf_arena = all_local_mem_arenas.local().pf_arena;
-        for (const int index : mask_segment.index_range()) {
-          const int fill_index = mask_segment[index];
-          const int pos = segment_pos + index;
+        threading::isolate_task([&] {
+          MemArena *pf_arena = all_local_mem_arenas.local().pf_arena;
+          for (const int index : mask_segment.index_range()) {
+            const int fill_index = mask_segment[index];
+            const int pos = segment_pos + index;
 
-          IndexMaskMemory memory;
-          const IndexMask base_fill = IndexMask::from_indices(fills[fill_index], memory);
+            IndexMaskMemory memory;
+            const IndexMask base_fill = IndexMask::from_indices(fills[fill_index], memory);
 
-          /* Only get curves that are in the fill and valid. */
-          const IndexMask fill = IndexMask::from_predicate(
-              base_fill, memory, [&](const int64_t curve_i) {
-                const IndexRange points = points_by_curve[curve_i];
-                return points.size() >= 3;
-              });
+            /* Only get curves that are in the fill and valid. */
+            const IndexMask fill = IndexMask::from_predicate(
+                base_fill, memory, [&](const int64_t curve_i) {
+                  const IndexRange points = points_by_curve[curve_i];
+                  return points.size() >= 3;
+                });
 
-          if (fill.is_empty()) {
-            continue;
-          }
-
-          float3x3 axis_mat;
-          axis_dominant_v3_to_m3(axis_mat.ptr(), normals[fill.first()]);
-          const int num_points = offset_indices::sum_group_sizes(points_by_curve, fill);
-
-          float (*projverts)[2] = static_cast<float (*)[2]>(
-              BLI_memarena_alloc(pf_arena, sizeof(*projverts) * size_t(num_points)));
-
-          int *fill_points_by_curve_data = static_cast<int(*)>(BLI_memarena_alloc(
-              pf_arena, sizeof(*fill_points_by_curve_data) * size_t(fill.size() + 1)));
-          const OffsetIndices<int> fill_points_by_curve = offset_indices::gather_selected_offsets(
-              points_by_curve, fill, MutableSpan(fill_points_by_curve_data, fill.size() + 1));
-
-          fill.foreach_index(
-              [&](const int64_t curve_i, const int64_t pos) {
-                const IndexRange fill_points = fill_points_by_curve[pos];
-                const IndexRange points = points_by_curve[curve_i];
-                for (const int i : points.index_range()) {
-                  const int curve_p = points[i];
-                  const int fill_p = fill_points[i];
-                  mul_v2_m3v3(projverts[fill_p], axis_mat.ptr(), positions[curve_p]);
-                }
-              },
-              exec_mode::grain_size(256));
-
-          /* If there is only one stroke then simple poly fill will be used. */
-          if (fill.size() == 1) {
-            triangle_results[pos].resize(num_points - 2);
-            MutableSpan<int3> r_tris = triangle_results[pos];
-
-            BLI_polyfill_calc_arena(projverts,
-                                    num_points,
-                                    0,
-                                    reinterpret_cast<uint32_t (*)[3]>(r_tris.data()),
-                                    pf_arena);
-
-            BLI_memarena_clear(pf_arena);
-            continue;
-          }
-
-          meshintersect::CDT_input<double> input;
-          input.vert.reinitialize(num_points);
-          input.face.reinitialize(fill.size());
-          input.need_ids = true;
-
-          threading::parallel_for(IndexRange(num_points), 512, [&](const IndexRange range) {
-            for (const int i : range) {
-              input.vert[i] = double2(projverts[i]);
+            if (fill.is_empty()) {
+              continue;
             }
-          });
 
-          const Span<float2> projverts_span = Span(reinterpret_cast<float2 *>(projverts),
-                                                   num_points);
+            float3x3 axis_mat;
+            axis_dominant_v3_to_m3(axis_mat.ptr(), normals[fill.first()]);
+            const int num_points = offset_indices::sum_group_sizes(points_by_curve, fill);
 
-          fill.foreach_index(
-              [&](const int64_t curve_i, const int64_t pos) {
-                const IndexRange fill_points = fill_points_by_curve[pos];
-                const IndexRange points = points_by_curve[curve_i];
-                input.face[pos].resize(points.size());
-                MutableSpan<int> face = input.face[pos].as_mutable_span();
+            float (*projverts)[2] = static_cast<float (*)[2]>(
+                BLI_memarena_alloc(pf_arena, sizeof(*projverts) * size_t(num_points)));
+
+            int *fill_points_by_curve_data = static_cast<int(*)>(BLI_memarena_alloc(
+                pf_arena, sizeof(*fill_points_by_curve_data) * size_t(fill.size() + 1)));
+            const OffsetIndices<int> fill_points_by_curve =
+                offset_indices::gather_selected_offsets(
+                    points_by_curve,
+                    fill,
+                    MutableSpan(fill_points_by_curve_data, fill.size() + 1));
+
+            fill.foreach_index(
+                [&](const int64_t curve_i, const int64_t pos) {
+                  const IndexRange fill_points = fill_points_by_curve[pos];
+                  const IndexRange points = points_by_curve[curve_i];
+                  for (const int i : points.index_range()) {
+                    const int curve_p = points[i];
+                    const int fill_p = fill_points[i];
+                    mul_v2_m3v3(projverts[fill_p], axis_mat.ptr(), positions[curve_p]);
+                  }
+                },
+                exec_mode::grain_size(256));
+
+            /* If there is only one stroke then simple poly fill will be used. */
+            if (fill.size() == 1) {
+              triangle_results[pos].resize(num_points - 2);
+              MutableSpan<int3> r_tris = triangle_results[pos];
+
+              BLI_polyfill_calc_arena(projverts,
+                                      num_points,
+                                      0,
+                                      reinterpret_cast<uint32_t (*)[3]>(r_tris.data()),
+                                      pf_arena);
+
+              BLI_memarena_clear(pf_arena);
+              continue;
+            }
+
+            Array<double2, 64> verts(num_points);
+            threading::parallel_for(IndexRange(num_points), 512, [&](const IndexRange range) {
+              for (const int i : range) {
+                verts[i] = double2(projverts[i]);
+              }
+            });
+
+            const Span<float2> projverts_span = Span(reinterpret_cast<float2 *>(projverts),
+                                                     num_points);
+
+            Array<int, 64> face_vert_indices(fill_points_by_curve.total_size());
+            threading::parallel_for(fill.index_range(), 256, [&](const IndexRange range) {
+              for (const int i : range) {
+                const IndexRange fill_points = fill_points_by_curve[i];
+                MutableSpan<int> face = face_vert_indices.as_mutable_span().slice(fill_points);
 
                 array_utils::fill_index_range<int>(face, fill_points.first());
                 const Span<float2> projpoints = projverts_span.slice(fill_points);
 
-                /* Curve have to be in a counterclockwise order, so check if a flip is need.*/
+                /* Curve have to be in a counterclockwise order, so check if a flip is need. */
                 if (cross_poly_v2(reinterpret_cast<const float (*)[2]>(projpoints.data()),
                                   projpoints.size()) < 0.0)
                 {
                   face.reverse();
                 }
-              },
-              exec_mode::grain_size(256));
+              }
+            });
 
-          meshintersect::CDT_result<double> result = delaunay_2d_calc(input,
-                                                                      CDT_INSIDE_WITH_HOLES);
+            meshintersect::CDT_input<double> input;
+            input.vert = verts;
+            input.face_offsets = fill_points_by_curve;
+            input.face_vert_indices = face_vert_indices;
+            input.needed_ids = CDT_ORIG_VERTS | CDT_ONLY_ONE_ORIG;
 
-          auto vert_to_point = [&](const int vert) {
-            /* If the points is a newly added intersection point return invalid. */
-            if (result.vert_orig[vert].is_empty()) {
-              return -1;
+            meshintersect::CDT_result<double> result = delaunay_2d_calc(input,
+                                                                        CDT_INSIDE_WITH_HOLES);
+
+            auto vert_to_point = [&](const int vert) {
+              /* If the points is a newly added intersection point return invalid. */
+              if (result.vert_orig[vert].is_empty()) {
+                return -1;
+              }
+              /* Just get the first point if there are multiple at the same position. */
+              return int(result.vert_orig[vert].first());
+            };
+
+            for (const int i : result.face.index_range()) {
+              BLI_assert(result.face[i].size() == 3);
+              const int3 tri = int3(vert_to_point(result.face[i][0]),
+                                    vert_to_point(result.face[i][1]),
+                                    vert_to_point(result.face[i][2]));
+              /* Don't add the triangle if any of the point are invalid. */
+              if (tri.x != -1 && tri.y != -1 && tri.z != -1) {
+                triangle_results[pos].append(tri);
+              }
             }
-            /* Just get the first point if there are multiple at the same position. */
-            return int(result.vert_orig[vert].first());
-          };
 
-          for (const int i : result.face.index_range()) {
-            BLI_assert(result.face[i].size() == 3);
-            const int3 tri = int3(vert_to_point(result.face[i][0]),
-                                  vert_to_point(result.face[i][1]),
-                                  vert_to_point(result.face[i][2]));
-            /* Don't add the triangle if any of the point are invalid. */
-            if (tri.x != -1 && tri.y != -1 && tri.z != -1) {
-              triangle_results[pos].append(tri);
-            }
+            BLI_memarena_clear(pf_arena);
           }
-
-          BLI_memarena_clear(pf_arena);
-        }
+        });
       },
       exec_mode::grain_size(32));
 
@@ -683,17 +691,24 @@ static void update_curve_plane_normal_cache(const Span<float3> positions,
 
         /* Calculate normal using Newell's method. */
         float3 normal(0.0f);
+        const float3 first_point = positions[points.first()];
         float3 prev_point = positions[points.last()];
+        float max_extent_sq = 0.0f;
         for (const int point_i : points) {
           const float3 curr_point = positions[point_i];
           add_newell_cross_v3_v3v3(normal, prev_point, curr_point);
+          max_extent_sq = math::max(max_extent_sq, math::length_squared(curr_point - first_point));
           prev_point = curr_point;
         }
 
         float length;
         normal = math::normalize_and_get_length(normal, length);
-        /* Check for degenerate case where the points are on a line. */
-        if (math::is_zero(length)) {
+        /* Check for degenerate case where the points are on a line (Newell's method can introduce
+         * a small error that accumulates with many points, scaling with the squared extent of the
+         * stroke, hence the `max_extent_sq` factor). */
+        if (length <
+            std::numeric_limits<float>::epsilon() * math::max(points.size() * max_extent_sq, 1.0f))
+        {
           for (const int point_i : points.drop_back(1)) {
             float3 segment_vec = positions[point_i] - positions[point_i + 1];
             if (math::length_squared(segment_vec) != 0.0f) {
@@ -1243,7 +1258,7 @@ void Drawing::tag_topology_changed(const IndexMask &changed_curves)
 DrawingReference::DrawingReference()
 {
   this->base.type = GP_DRAWING_REFERENCE;
-  this->base.flag = 0;
+  this->base.flag = GreasePencilDrawingBaseFlag{};
 
   this->id_reference = nullptr;
 }
@@ -1289,7 +1304,7 @@ TreeNode::TreeNode()
   this->parent = nullptr;
 
   this->GreasePencilLayerTreeNode::name = nullptr;
-  this->flag = 0;
+  this->flag = GreasePencilLayerTreeNodeFlag{};
   this->color[0] = this->color[1] = this->color[2] = 0;
 }
 
@@ -1372,7 +1387,7 @@ int64_t TreeNode::depth() const
 LayerMask::LayerMask()
 {
   this->layer_name = nullptr;
-  this->flag = 0;
+  this->flag = GreasePencilLayerMaskFlag{};
 }
 
 LayerMask::LayerMask(const StringRef name) : LayerMask()
@@ -1408,7 +1423,7 @@ Layer::Layer()
   this->frames_storage.num = 0;
   this->frames_storage.keys = nullptr;
   this->frames_storage.values = nullptr;
-  this->frames_storage.flag = 0;
+  this->frames_storage.flag = GreasePencilLayerFramesMapStorageFlag{};
 
   this->blend_mode = GP_LAYER_BLEND_NONE;
   this->opacity = 1.0f;
@@ -1423,7 +1438,7 @@ Layer::Layer()
 
   this->viewlayername = nullptr;
 
-  BLI_listbase_clear(&this->masks);
+  this->masks.clear_no_delete();
   this->active_mask_index = 0;
 
   this->runtime = MEM_new<LayerRuntime>(__func__);
@@ -1477,7 +1492,7 @@ Layer::~Layer()
   for (GreasePencilLayerMask &mask : this->masks.items_mutable()) {
     MEM_delete(reinterpret_cast<LayerMask *>(&mask));
   }
-  BLI_listbase_clear(&this->masks);
+  this->masks.clear_no_delete();
 
   MEM_SAFE_DELETE(this->parsubstr);
   MEM_SAFE_DELETE(this->viewlayername);
@@ -1870,7 +1885,7 @@ LayerGroup::LayerGroup()
 {
   new (&this->base) TreeNode(GP_LAYER_TREE_GROUP);
 
-  BLI_listbase_clear(&this->children);
+  this->children.clear_no_delete();
   this->color_tag = LAYERGROUP_COLOR_NONE;
 
   this->runtime = MEM_new<LayerGroupRuntime>(__func__);
@@ -1942,7 +1957,7 @@ LayerGroup &LayerGroup::operator=(const LayerGroup &other)
 
 bool LayerGroup::is_empty() const
 {
-  return BLI_listbase_is_empty(&this->children);
+  return this->children.is_empty();
 }
 
 TreeNode &LayerGroup::add_node(TreeNode &node)
@@ -1980,19 +1995,19 @@ void LayerGroup::move_node_down(TreeNode &node, const int step)
 void LayerGroup::move_node_top(TreeNode &node)
 {
   BLI_remlink(&this->children, &node);
-  BLI_insertlinkafter(&this->children, this->children.last, &node);
+  BLI_insertlinkafter(&this->children, this->children.last(), &node);
   this->tag_nodes_cache_dirty();
 }
 void LayerGroup::move_node_bottom(TreeNode &node)
 {
   BLI_remlink(&this->children, &node);
-  BLI_insertlinkbefore(&this->children, this->children.first, &node);
+  BLI_insertlinkbefore(&this->children, this->children.first(), &node);
   this->tag_nodes_cache_dirty();
 }
 
 int64_t LayerGroup::num_direct_nodes() const
 {
-  return BLI_listbase_count(&this->children);
+  return this->children.count();
 }
 
 int64_t LayerGroup::num_nodes_total() const
@@ -2011,9 +2026,8 @@ bool LayerGroup::unlink_node(TreeNode &link, const bool keep_children)
     /* Take ownership of the children of `link` by replacing the node with the listbase of its
      * children. */
     ListBaseT<GreasePencilLayerTreeNode> link_children = link.as_group().children;
-    GreasePencilLayerTreeNode *first = static_cast<GreasePencilLayerTreeNode *>(
-        link_children.first);
-    GreasePencilLayerTreeNode *last = static_cast<GreasePencilLayerTreeNode *>(link_children.last);
+    GreasePencilLayerTreeNode *first = link_children.first();
+    GreasePencilLayerTreeNode *last = link_children.last();
 
     /* Rewrite the parent pointers. */
     for (GreasePencilLayerTreeNode &child : link_children) {
@@ -2031,11 +2045,11 @@ bool LayerGroup::unlink_node(TreeNode &link, const bool keep_children)
     }
 
     /* Update first and/or last link(s). */
-    if (this->children.last == &link) {
-      this->children.last = last;
+    if (this->children.last() == &link) {
+      this->children.last_ = last;
     }
-    if (this->children.first == &link) {
-      this->children.first = first;
+    if (this->children.first() == &link) {
+      this->children.first_ = first;
     }
 
     /* Listbase has been inserted in `this->children` we can clear the pointers in `link`. */
@@ -2437,10 +2451,10 @@ static void grease_pencil_evaluate_modifiers(Depsgraph *depsgraph,
    * for the current frame, so we run the time offset modifiers before all the other ones. */
   ModifierData *tmd = md;
   for (; tmd; tmd = tmd->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(ModifierType(tmd->type));
+    const ModifierTypeInfo *mti = BKE_modifier_get_info(tmd->type);
 
     if (!BKE_modifier_is_enabled(scene, tmd, required_mode) ||
-        ModifierType(tmd->type) != eModifierType_GreasePencilTime)
+        tmd->type != eModifierType_GreasePencilTime)
     {
       continue;
     }
@@ -2454,10 +2468,10 @@ static void grease_pencil_evaluate_modifiers(Depsgraph *depsgraph,
 
   /* Evaluate drawing modifiers. */
   for (; md; md = md->next) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(ModifierType(md->type));
+    const ModifierTypeInfo *mti = BKE_modifier_get_info(md->type);
 
     if (!BKE_modifier_is_enabled(scene, md, required_mode) ||
-        ModifierType(md->type) == eModifierType_GreasePencilTime)
+        md->type == eModifierType_GreasePencilTime)
     {
       continue;
     }
@@ -3339,9 +3353,7 @@ bool GreasePencil::remove_frames(bke::greasepencil::Layer &layer, Span<int> fram
     return true;
   }
 #ifndef NDEBUG
-  else {
-    this->validate_drawing_user_counts();
-  }
+  this->validate_drawing_user_counts();
 #endif
   return false;
 }
@@ -4360,7 +4372,12 @@ void GreasePencil::rename_node(Main &bmain,
 
   /* Update layer name dependencies. */
   if (node.is_layer()) {
-    BKE_animdata_fix_paths_rename_all(&this->id, "layers", old_name.c_str(), node.name().c_str());
+    BKE_animdata_fix_paths(this->id,
+                           "layers",
+                           RNA_path_name_to_infix(old_name),
+                           RNA_path_name_to_infix(node.name()),
+                           /*verify_paths=*/true,
+                           bmain);
     /* Update names in layer masks. */
     for (bke::greasepencil::Layer *layer : this->layers_for_write()) {
       for (GreasePencilLayerMask &mask : layer->masks) {
@@ -4491,7 +4508,7 @@ void GreasePencil::remove_group(bke::greasepencil::LayerGroup &group, const bool
   if (&group.as_node() == this->get_active_node()) {
     /* If we keep the children and there is at least one child, make it the active node. */
     if (keep_children && !group.is_empty()) {
-      this->set_active_node(reinterpret_cast<TreeNode *>(group.children.last));
+      this->set_active_node(reinterpret_cast<TreeNode *>(group.children.last()));
     }
     else {
       update_active_node_from_node_to_remove(*this, group.as_node());
@@ -4515,7 +4532,7 @@ void GreasePencil::remove_group(bke::greasepencil::LayerGroup &group, const bool
           BLI_assert_unreachable();
       }
     }
-    BLI_assert(BLI_listbase_is_empty(&group.children));
+    BLI_assert(group.children.is_empty());
   }
 
   /* Unlink then delete active group node. */
@@ -4577,9 +4594,8 @@ bke::MutableAttributeAccessor GreasePencil::attributes_for_write()
 
 static void read_drawing_array(GreasePencil &grease_pencil, BlendDataReader *reader)
 {
-  BLO_read_pointer_array(reader,
-                         grease_pencil.drawing_array_num,
-                         reinterpret_cast<void **>(&grease_pencil.drawing_array));
+  BLO_read_pointer_array_and_validate_size(
+      reader, &grease_pencil.drawing_array, &grease_pencil.drawing_array_num);
   for (int i = 0; i < grease_pencil.drawing_array_num; i++) {
     BLO_read_struct(reader, GreasePencilDrawingBase, &grease_pencil.drawing_array[i]);
     GreasePencilDrawingBase *drawing_base = grease_pencil.drawing_array[i];
@@ -4612,10 +4628,14 @@ static void write_drawing_array(GreasePencil &grease_pencil,
         bke::CurvesGeometry &curves = drawing_copy.geometry.wrap();
 
         bke::CurvesGeometry::BlendWriteData write_data(writer, scope);
-        curves.blend_write_prepare(write_data, !BLO_write_is_undo(writer));
+        curves.blend_write_prepare(write_data, !writer->is_undo());
         drawing_copy.runtime = nullptr;
 
-        writer->write_struct_at_address_cast<GreasePencilDrawing>(drawing_base, &drawing_copy);
+        writer->write_struct_at_address_cast<GreasePencilDrawing>(
+            drawing_base, &drawing_copy, [](BlendStructWriter &struct_writer) {
+              struct_writer.generated_ptr(
+                  offsetof(GreasePencilDrawing, geometry.attribute_storage.dna_attributes));
+            });
         curves.blend_write(*writer, grease_pencil.id, write_data);
         break;
       }
@@ -4650,9 +4670,14 @@ static void read_layer(BlendDataReader *reader,
   BLO_read_string(reader, &node->viewlayername);
 
   /* Read frames storage. */
-  BLO_read_int32_array(reader, node->frames_storage.num, &node->frames_storage.keys);
-  BLO_read_struct_array(
-      reader, GreasePencilFrame, node->frames_storage.num, &node->frames_storage.values);
+  {
+    bool ok = true;
+    ok &= BLO_read_array(reader, &node->frames_storage.keys, node->frames_storage.num);
+    ok &= BLO_read_array(reader, &node->frames_storage.values, node->frames_storage.num);
+    if (!ok) {
+      node->frames_storage.num = 0;
+    }
+  }
 
   /* Read layer masks. */
   BLO_read_struct_list(reader, GreasePencilLayerMask, &node->masks);
@@ -4753,5 +4778,7 @@ static void write_layer_tree(GreasePencil &grease_pencil, BlendWriter *writer)
   grease_pencil.root_group_ptr->wrap().prepare_for_dna_write();
   write_layer_tree_group(writer, grease_pencil.root_group_ptr);
 }
+
+/** \} */
 
 }  // namespace blender

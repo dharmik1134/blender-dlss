@@ -76,6 +76,8 @@ Brush *BKE_brush_duplicate(Main *bmain,
  */
 void BKE_brush_init_gpencil_settings(Brush *brush);
 
+void BKE_brush_init_mesh_automasking_settings(Brush *brush);
+
 void BKE_brush_init_curves_sculpt_settings(Brush *brush);
 
 /**
@@ -168,6 +170,10 @@ ImBuf *BKE_brush_gen_radial_control_imbuf(Brush *br, bool secondary, bool displa
 
 /* Unified strength size and color. */
 
+bool BKE_brush_use_unified_size(const Paint *paint, const Brush *brush);
+bool BKE_brush_use_unified_strength(const Paint *paint, const Brush *brush);
+bool BKE_brush_use_unified_color(const Paint *paint, const Brush *brush);
+
 struct BrushColorJitterSettings {
   int flag;
   /** Jitter amounts */
@@ -236,6 +242,10 @@ float normal_weight_get(const Brush &brush, bool invert);
 /* debugging only */
 void BKE_brush_debug_print_state(Brush *br);
 
+namespace bke::brush {
+bool implements_3d_texture_paint(const Brush &brush);
+}
+
 /* -------------------------------------------------------------------- */
 /** \name Brush Capabilities
  * Common boolean checks used during both brush evaluation and in UI drawing
@@ -248,6 +258,7 @@ bool supports_accumulate(const Brush &brush);
 bool supports_topology_rake(const Brush &brush);
 bool supports_auto_smooth(const Brush &brush);
 bool supports_normal_radius(const Brush &brush);
+bool supports_tip_roundness(const Brush &brush);
 bool supports_hardness(const Brush &brush);
 bool supports_height(const Brush &brush);
 bool supports_plane_height(const Brush &brush);

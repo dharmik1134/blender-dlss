@@ -19,8 +19,8 @@
 #include "RNA_define.hh"
 
 #include "ED_grease_pencil.hh"
-#include "ED_image.hh"
 #include "ED_object.hh"
+#include "ED_paint.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -61,7 +61,7 @@ static wmOperatorStatus paintmode_toggle_exec(bContext *C, wmOperator *op)
   Main *bmain = CTX_data_main(C);
   ToolSettings *ts = CTX_data_tool_settings(C);
 
-  short mode;
+  eObjectMode mode;
   Object *ob = CTX_data_active_object(C);
   BLI_assert(ob != nullptr);
 
@@ -100,6 +100,8 @@ static wmOperatorStatus paintmode_toggle_exec(bContext *C, wmOperator *op)
       BKE_brush_init_gpencil_settings(brush);
     }
     BKE_paint_brushes_validate(bmain, &ts->gp_paint->paint);
+
+    ed::greasepencil::ensure_selection_domain(ts, ob);
   }
 
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob->data);
@@ -171,7 +173,7 @@ static wmOperatorStatus sculptmode_toggle_exec(bContext *C, wmOperator *op)
   const bool back = RNA_boolean_get(op->ptr, "back");
 
   wmMsgBus *mbus = CTX_wm_message_bus(C);
-  short mode;
+  eObjectMode mode;
   Object *ob = CTX_data_active_object(C);
   BLI_assert(ob != nullptr);
   const bool is_mode_set = (ob->mode & OB_MODE_SCULPT_GREASE_PENCIL) != 0;
@@ -196,6 +198,8 @@ static wmOperatorStatus sculptmode_toggle_exec(bContext *C, wmOperator *op)
     BKE_paint_ensure(ts, reinterpret_cast<Paint **>(&ts->gp_sculptpaint));
     BKE_paint_brushes_ensure(bmain, &ts->gp_sculptpaint->paint);
     BKE_paint_brushes_validate(bmain, &ts->gp_sculptpaint->paint);
+
+    ed::greasepencil::ensure_selection_domain(ts, ob);
   }
 
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob->data);
@@ -260,7 +264,7 @@ static wmOperatorStatus weightmode_toggle_exec(bContext *C, wmOperator *op)
   const bool back = RNA_boolean_get(op->ptr, "back");
 
   wmMsgBus *mbus = CTX_wm_message_bus(C);
-  short mode;
+  eObjectMode mode;
   Object *ob = CTX_data_active_object(C);
   BLI_assert(ob != nullptr);
   const bool is_mode_set = (ob->mode & OB_MODE_WEIGHT_GREASE_PENCIL) != 0;
@@ -289,6 +293,8 @@ static wmOperatorStatus weightmode_toggle_exec(bContext *C, wmOperator *op)
 
     BKE_paint_init(bmain, scene, PaintMode::WeightGPencil);
     BKE_paint_brushes_validate(bmain, weight_paint);
+
+    ed::greasepencil::ensure_selection_domain(ts, ob);
   }
 
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob->data);
@@ -353,7 +359,7 @@ static wmOperatorStatus vertexmode_toggle_exec(bContext *C, wmOperator *op)
   Scene *scene = CTX_data_scene(C);
   ToolSettings *ts = CTX_data_tool_settings(C);
 
-  short mode;
+  eObjectMode mode;
   Object *ob = CTX_data_active_object(C);
   BLI_assert(ob != nullptr);
   const bool is_mode_set = (ob->mode & OB_MODE_VERTEX_GREASE_PENCIL) != 0;
@@ -386,6 +392,8 @@ static wmOperatorStatus vertexmode_toggle_exec(bContext *C, wmOperator *op)
 
     /* Ensure Palette by default. */
     BKE_gpencil_palette_ensure(bmain, scene);
+
+    ed::greasepencil::ensure_selection_domain(ts, ob);
   }
 
   GreasePencil *grease_pencil = id_cast<GreasePencil *>(ob->data);

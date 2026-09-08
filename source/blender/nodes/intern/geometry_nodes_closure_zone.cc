@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup nodes
+ */
+
 #include <fmt/format.h>
 
 #include "NOD_geometry_nodes_closure_eval.hh"
@@ -21,7 +25,7 @@
 
 #include "FN_lazy_function_execute.hh"
 
-#include "BLI_string_utf8_symbols.h"
+#include "BLI_string_utf8_symbols.hh"
 
 namespace blender::nodes {
 
@@ -273,7 +277,7 @@ class LazyFunctionForClosureZone : public LazyFunction {
                                         std::move(captured_values))};
 
     params.set_output(zone_info_.indices.outputs.main[0],
-                      bke::SocketValueVariant::From(std::move(closure)));
+                      bke::SocketValueVariant::from(std::move(closure)));
   }
 };
 
@@ -317,9 +321,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
           outputs_.append_and_get_index_as(bsocket.name, CPPType::get<bke::SocketValueVariant>()));
       indices_.inputs.output_usages.append(
           inputs_.append_and_get_index_as("Usage", CPPType::get<bool>(), lf::ValueUsage::Maybe));
-      if (bke::node_tree_reference_lifetimes::can_contain_referenced_data(
-              eNodeSocketDatatype(bsocket.type)))
-      {
+      if (bke::node_tree_reference_lifetimes::can_contain_referenced_data(bsocket.type)) {
         const int input_i = inputs_.append_and_get_index_as(
             "Reference Set",
             CPPType::get<bke::GeometryNodesReferenceSet>(),
@@ -362,7 +364,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
       if (eval_storage.closure) {
         if (user_data.is_stack_limit_reached()) {
           this->initialize_pass_through_graph(eval_storage);
-          if (geo_eval_log::GeoTreeLogger *tree_logger = local_user_data.try_get_tree_logger(
+          if (eval_log::NodeTreeLogger *tree_logger = local_user_data.try_get_tree_logger(
                   user_data))
           {
             tree_logger->node_warnings.append(
@@ -438,7 +440,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
     const auto &node_storage = *static_cast<const NodeEvaluateClosure *>(bnode_.storage);
     const auto &user_data = *static_cast<GeoNodesUserData *>(context.user_data);
     const auto &local_user_data = *static_cast<GeoNodesLocalUserData *>(context.local_user_data);
-    geo_eval_log::GeoTreeLogger *tree_logger = local_user_data.try_get_tree_logger(user_data);
+    eval_log::NodeTreeLogger *tree_logger = local_user_data.try_get_tree_logger(user_data);
     if (tree_logger == nullptr) {
       return;
     }
@@ -449,9 +451,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
       const bke::bNodeSocketType *item_type = bke::node_socket_type_find_static(item.socket_type);
       if (const std::optional<int> i = signature.find_input_index(item.name)) {
         const ClosureSignature::Item &closure_item = signature.inputs[*i];
-        if (!btree_.typeinfo->validate_link(eNodeSocketDatatype(item.socket_type),
-                                            eNodeSocketDatatype(closure_item.type->type)))
-        {
+        if (!btree_.typeinfo->validate_link(item.socket_type, closure_item.type->type)) {
           tree_logger->node_warnings.append(
               *tree_logger->allocator,
               {bnode_.identifier,
@@ -494,9 +494,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
       const bke::bNodeSocketType *item_type = bke::node_socket_type_find_static(item.socket_type);
       if (const std::optional<int> i = signature.find_output_index(item.name)) {
         const ClosureSignature::Item &closure_item = signature.outputs[*i];
-        if (!btree_.typeinfo->validate_link(eNodeSocketDatatype(closure_item.type->type),
-                                            eNodeSocketDatatype(item.socket_type)))
-        {
+        if (!btree_.typeinfo->validate_link(closure_item.type->type, item.socket_type)) {
           tree_logger->node_warnings.append(
               *tree_logger->allocator,
               {bnode_.identifier,

@@ -11,7 +11,7 @@ from ...io.exp.user_extensions import export_user_extensions
 from ...io.com import constants as gltf2_io_constants
 from ..com import conversion as gltf2_blender_conversion
 from ..com.gltf2_blender_utils import fast_structured_np_unique
-from .material.materials import get_base_material, get_render_uvmap_index, get_new_material_texture_shared
+from .material.materials import get_base_material, get_new_material_texture_shared
 from .material.texture_info import gather_udim_texture_info
 from . import skins as gltf2_blender_gather_skins
 from . attribute_utils import extract_attribute_data
@@ -63,6 +63,7 @@ class PrimitiveCreator:
 
         self.vc_infos = []
         self.vc_infos_index = 0
+        self.material_idxs_using_vc = {}
 
         self.export_settings = export_settings
 
@@ -417,6 +418,151 @@ class PrimitiveCreator:
             for material_idx in unique_material_idxs:
                 self.prim_indices[material_idx] = loop_indices[loop_material_idxs == material_idx]
 
+    def manage_VC(
+            base_material,
+            material_idx,
+            material_info,
+            data,
+            loop_data,
+            export_settings):
+
+        vc_infos = []
+
+        # There are multiple case to take into account for VC
+        if export_settings['gltf_vertex_color'] == "NONE":
+            # We don't export any Vertex Color
+            return vc_infos, loop_data
+
+        # There is no Vertex Color in node tree
+        if material_info['vc_info']['color_type'] is None and material_info['vc_info']['alpha_type'] is None:
+            # If user wants to force active vertex color, we need to add it
+            if (base_material is not None and export_settings['gltf_vertex_color'] in ["ACTIVE", "NAME"]) or (
+                    base_material is None and export_settings['gltf_active_vertex_color_when_no_material'] is True):
+                # We need to add the active vertex color as COLOR_0
+                vc_color_name = None
+                vc_alpha_name = None
+
+                # Active Vertex Color
+                if (base_material is not None and export_settings['gltf_vertex_color'] == "ACTIVE") or (
+                        base_material is None and export_settings['gltf_active_vertex_color_when_no_material'] is True):
+                    if data.color_attributes.render_color_index != -1:
+                        vc_color_name = data.color_attributes[data.color_attributes.render_color_index].name
+                        vc_alpha_name = data.color_attributes[data.color_attributes.render_color_index].name
+                # Named Vertex Color
+                elif (base_material is not None and export_settings['gltf_vertex_color'] == "NAME"):
+                    vc_color_name = export_settings['gltf_vertex_color_name'] if data.color_attributes.find(
+                        export_settings['gltf_vertex_color_name']) != -1 else None
+                    vc_alpha_name = export_settings['gltf_vertex_color_name'] if data.color_attributes.find(
+                        export_settings['gltf_vertex_color_name']) != -1 else None
+
+                if vc_color_name is not None:
+
+                    vc_key = ""
+                    vc_key += vc_color_name if vc_color_name is not None else ""
+                    vc_key += vc_alpha_name if vc_alpha_name is not None else ""
+
+                    if loop_data.materials_use_vc is not None and loop_data.materials_use_vc != vc_key:
+                        if loop_data.warning_already_displayed is False:
+                            export_settings['log'].warning(
+                                'glTF specification does not allow this case (multiple materials with different Vertex Color)')
+                            loop_data.warning_already_displayed = True
+                        loop_data.materials_use_vc = vc_key
+
+                    elif loop_data.materials_use_vc is None:
+                        loop_data.materials_use_vc = vc_key
+                        # As we are using the active Vertex Color (or named) without checking node
+                        # tree, we need to add alpha
+                        add_alpha = True
+                        vc_infos.append({
+                            'color': vc_color_name,
+                            'alpha': vc_alpha_name,
+                            'add_alpha': add_alpha,
+                            'gltf_name': 'COLOR_' + str(loop_data.vc_infos_index),
+                            'forced': False
+                        })
+                        loop_data.material_idxs_using_vc[material_idx] = 'COLOR_' + str(loop_data.vc_infos_index)
+                        loop_data.vc_infos_index += 1
+                    else:
+                        loop_data.material_idxs_using_vc[material_idx] = 'COLOR_' + str(loop_data.vc_infos_index - 1)
+                        pass  # Using the same Vertex Color
+            elif base_material is not None and export_settings['gltf_vertex_color'] == "MATERIAL":
+                # Check if there is an active Vertex Color in mesh
+                if loop_data.warning_already_displayed_vc_nodetree is False and data.color_attributes.active_color_index != -1:
+                    export_settings['log'].warning(
+                        'The active Vertex Color will not be exported, as it is not used in the node tree of the material')
+                    loop_data.warning_already_displayed_vc_nodetree = True
+
+        # There is only alpha Vertex Color in node tree
+        elif material_info['vc_info']['color_type'] is None and material_info['vc_info']['alpha_type'] is not None:
+            export_settings['log'].warning(
+                'We are not managing this case for now (Vertex Color alpha without color)')
+
+        # There are some Vertex Color in node tree (or there is no material)
+        else:
+            vc_color_name = None
+            vc_alpha_name = None
+
+            if export_settings['gltf_vertex_color'] == "NAME":
+                # Even if we have something in node tree, we need to use the named Vertex Color
+                vc_color_name = export_settings['gltf_vertex_color_name'] if data.color_attributes.find(
+                    export_settings['gltf_vertex_color_name']) != -1 else None
+                vc_alpha_name = export_settings['gltf_vertex_color_name'] if data.color_attributes.find(
+                    export_settings['gltf_vertex_color_name']) != -1 else None
+            elif export_settings['gltf_vertex_color'] == "ACTIVE":
+                # Even if we have something in node tree (or not), we need to use the active Vertex Color
+                # So force the active Vertex Color, whatever we have in node tree
+                if data.color_attributes.render_color_index != -1:
+                    vc_color_name = data.color_attributes[data.color_attributes.render_color_index].name
+                    vc_alpha_name = data.color_attributes[data.color_attributes.render_color_index].name
+            else:
+                if material_info['vc_info']['color_type'] == "name":
+                    vc_color_name = material_info['vc_info']['color']
+                elif material_info['vc_info']['color_type'] == "active":
+                    # Get active (render) Vertex Color
+                    if data.color_attributes.render_color_index != -1:
+                        vc_color_name = data.color_attributes[data.color_attributes.render_color_index].name
+
+                if material_info['vc_info']['alpha_type'] == "name":
+                    vc_alpha_name = material_info['vc_info']['alpha']
+                elif material_info['vc_info']['alpha_type'] == "active":
+                    # Get active (render) Vertex Color
+                    if data.color_attributes.render_color_index != -1:
+                        vc_alpha_name = data.color_attributes[data.color_attributes.render_color_index].name
+
+            if vc_color_name is not None:
+
+                vc_key = ""
+                vc_key += vc_color_name if vc_color_name is not None else ""
+                vc_key += vc_alpha_name if vc_alpha_name is not None else ""
+
+                if loop_data.materials_use_vc is not None and loop_data.materials_use_vc != vc_key:
+                    if loop_data.warning_already_displayed is False:
+                        export_settings['log'].warning(
+                            'glTF specification does not allow this case (multiple materials with different Vertex Color)')
+                        loop_data.warning_already_displayed = True
+                    loop_data.materials_use_vc = vc_key
+
+                elif loop_data.materials_use_vc is None:
+                    loop_data.materials_use_vc = vc_key
+                    add_alpha = vc_alpha_name is not None
+                    if export_settings['gltf_vertex_color'] not in ["NAME", "ACTIVE"]:
+                        add_alpha = add_alpha and material_info['vc_info']['alpha_mode'] != "OPAQUE"
+                    vc_infos.append({
+                        'color': vc_color_name,
+                        'alpha': vc_alpha_name,
+                        'add_alpha': add_alpha,
+                        'gltf_name': 'COLOR_' + str(loop_data.vc_infos_index),
+                        'forced': False
+                    })
+                    loop_data.material_idxs_using_vc[material_idx] = 'COLOR_' + str(loop_data.vc_infos_index)
+                    loop_data.vc_infos_index += 1
+
+                else:
+                    loop_data.material_idxs_using_vc[material_idx] = 'COLOR_' + str(loop_data.vc_infos_index - 1)
+                    pass  # Using the same Vertex Color
+
+        return vc_infos, loop_data
+
     def manage_material_info(self):
         # If user defined UVMap as a custom attribute, we need to add it/them in the dots structure and populate data
         # So we need to get, for each material, what are these custom attribute
@@ -433,6 +579,21 @@ class PrimitiveCreator:
         materials_use_vc = None
         warning_already_displayed = False
         warning_already_displayed_vc_nodetree = False
+
+        class LoopData:
+            def __init__(
+                    self,
+                    vc_infos_index,
+                    materials_use_vc,
+                    warning_already_displayed,
+                    warning_already_displayed_vc_nodetree):
+                self.vc_infos = []
+                self.material_idxs_using_vc = {}
+                self.vc_infos_index = vc_infos_index
+                self.materials_use_vc = materials_use_vc
+                self.warning_already_displayed = warning_already_displayed
+                self.warning_already_displayed_vc_nodetree = warning_already_displayed_vc_nodetree
+
         for material_idx in self.prim_indices.keys():
             base_material, material_info = get_base_material(material_idx, self.materials, self.export_settings)
 
@@ -511,131 +672,21 @@ class PrimitiveCreator:
             if base_material is not None:
                 no_materials = False
 
-            # There are multiple case to take into account for VC
-            if self.export_settings['gltf_vertex_color'] == "NONE":
-                # We don't export any Vertex Color
-                pass
-            else:
-                # There is no Vertex Color in node tree
-                if material_info['vc_info']['color_type'] is None and material_info['vc_info']['alpha_type'] is None:
+            loop_data = LoopData(
+                self.vc_infos_index,
+                materials_use_vc,
+                warning_already_displayed,
+                warning_already_displayed_vc_nodetree
+            )
 
-                    # If user wants to force active vertex color, we need to add it
-                    if (base_material is not None and self.export_settings['gltf_vertex_color'] in ["ACTIVE", "NAME"]) or (
-                            base_material is None and self.export_settings['gltf_active_vertex_color_when_no_material'] is True):
-                        # We need to add the active vertex color as COLOR_0
-                        vc_color_name = None
-                        vc_alpha_name = None
-
-                        # Active Vertex Color
-                        if (base_material is not None and self.export_settings['gltf_vertex_color'] == "ACTIVE") or (
-                                base_material is None and self.export_settings['gltf_active_vertex_color_when_no_material'] is True):
-                            if self.blender_mesh.color_attributes.render_color_index != -1:
-                                vc_color_name = self.blender_mesh.color_attributes[self.blender_mesh.color_attributes.render_color_index].name
-                                vc_alpha_name = self.blender_mesh.color_attributes[self.blender_mesh.color_attributes.render_color_index].name
-                        # Named Vertex Color
-                        elif (base_material is not None and self.export_settings['gltf_vertex_color'] == "NAME"):
-                            vc_color_name = self.export_settings['gltf_vertex_color_name'] if self.blender_mesh.color_attributes.find(
-                                self.export_settings['gltf_vertex_color_name']) != -1 else None
-                            vc_alpha_name = self.export_settings['gltf_vertex_color_name'] if self.blender_mesh.color_attributes.find(
-                                self.export_settings['gltf_vertex_color_name']) != -1 else None
-
-                        if vc_color_name is not None:
-
-                            vc_key = ""
-                            vc_key += vc_color_name if vc_color_name is not None else ""
-                            vc_key += vc_alpha_name if vc_alpha_name is not None else ""
-
-                            if materials_use_vc is not None and materials_use_vc != vc_key:
-                                if warning_already_displayed is False:
-                                    self.export_settings['log'].warning(
-                                        'glTF specification does not allow this case (multiple materials with different Vertex Color)')
-                                    warning_already_displayed = True
-                                materials_use_vc = vc_key
-
-                            elif materials_use_vc is None:
-                                materials_use_vc = vc_key
-                                # As we are using the active Vertex Color (or named) without checking node
-                                # tree, we need to add alpha
-                                add_alpha = True
-                                self.vc_infos.append({
-                                    'color': vc_color_name,
-                                    'alpha': vc_alpha_name,
-                                    'add_alpha': add_alpha,
-                                    'gltf_name': 'COLOR_' + str(self.vc_infos_index),
-                                    'forced': False
-                                })
-                                self.vc_infos_index += 1
-                            else:
-                                pass  # Using the same Vertex Color
-
-                    elif base_material is not None and self.export_settings['gltf_vertex_color'] == "MATERIAL":
-                        # Check if there is an active Vertex Color in mesh
-                        if warning_already_displayed_vc_nodetree is False and self.blender_mesh.color_attributes.active_color_index != -1:
-                            self.export_settings['log'].warning(
-                                'The active Vertex Color will not be exported, as it is not used in the node tree of the material')
-                            warning_already_displayed_vc_nodetree = True
-
-                # There is only alpha Vertex Color in node tree
-                elif material_info['vc_info']['color_type'] is None and material_info['vc_info']['alpha_type'] is not None:
-                    self.export_settings['log'].warning(
-                        'We are not managing this case for now (Vertex Color alpha without color)')
-
-                # There are some Vertex Color in node tree (or there is no material)
-                else:
-                    vc_color_name = None
-                    vc_alpha_name = None
-
-                    if self.export_settings['gltf_vertex_color'] == "NAME":
-                        # Even if we have something in node tree, we need to use the named Vertex Color
-                        vc_color_name = self.export_settings['gltf_vertex_color_name'] if self.blender_mesh.color_attributes.find(
-                            self.export_settings['gltf_vertex_color_name']) != -1 else None
-                        vc_alpha_name = self.export_settings['gltf_vertex_color_name'] if self.blender_mesh.color_attributes.find(
-                            self.export_settings['gltf_vertex_color_name']) != -1 else None
-
-                    else:
-                        if material_info['vc_info']['color_type'] == "name":
-                            vc_color_name = material_info['vc_info']['color']
-                        elif material_info['vc_info']['color_type'] == "active":
-                            # Get active (render) Vertex Color
-                            if self.blender_mesh.color_attributes.render_color_index != -1:
-                                vc_color_name = self.blender_mesh.color_attributes[self.blender_mesh.color_attributes.render_color_index].name
-
-                        if material_info['vc_info']['alpha_type'] == "name":
-                            vc_alpha_name = material_info['vc_info']['alpha']
-                        elif material_info['vc_info']['alpha_type'] == "active":
-                            # Get active (render) Vertex Color
-                            if self.blender_mesh.color_attributes.render_color_index != -1:
-                                vc_alpha_name = self.blender_mesh.color_attributes[self.blender_mesh.color_attributes.render_color_index].name
-
-                    if vc_color_name is not None:
-
-                        vc_key = ""
-                        vc_key += vc_color_name if vc_color_name is not None else ""
-                        vc_key += vc_alpha_name if vc_alpha_name is not None else ""
-
-                        if materials_use_vc is not None and materials_use_vc != vc_key:
-                            if warning_already_displayed is False:
-                                self.export_settings['log'].warning(
-                                    'glTF specification does not allow this case (multiple materials with different Vertex Color)')
-                                warning_already_displayed = True
-                            materials_use_vc = vc_key
-
-                        elif materials_use_vc is None:
-                            materials_use_vc = vc_key
-                            add_alpha = vc_alpha_name is not None
-                            if self.export_settings['gltf_vertex_color'] not in ["NAME", "ACTIVE"]:
-                                add_alpha = add_alpha and material_info['vc_info']['alpha_mode'] != "OPAQUE"
-                            self.vc_infos.append({
-                                'color': vc_color_name,
-                                'alpha': vc_alpha_name,
-                                'add_alpha': add_alpha,
-                                'gltf_name': 'COLOR_' + str(self.vc_infos_index),
-                                'forced': False
-                            })
-                            self.vc_infos_index += 1
-
-                        else:
-                            pass  # Using the same Vertex Color
+            vc_infos, loop_data = PrimitiveCreator.manage_VC(
+                base_material, material_idx, material_info, self.blender_mesh, loop_data, self.export_settings)
+            self.vc_infos.extend(vc_infos)
+            self.material_idxs_using_vc.update(loop_data.material_idxs_using_vc)
+            self.vc_infos_index = loop_data.vc_infos_index
+            materials_use_vc = loop_data.materials_use_vc
+            warning_already_displayed = loop_data.warning_already_displayed
+            warning_already_displayed_vc_nodetree = loop_data.warning_already_displayed_vc_nodetree
 
             ##### UDIM #####
 
@@ -654,13 +705,13 @@ class PrimitiveCreator:
             all_uvmaps = {}
             for tex in material_info['udim_info'].keys():
                 if material_info['uv_info'][tex]['type'] == "Render":
-                    index_uvmap = get_render_uvmap_index(self.blender_mesh)
+                    index_uvmap = self.blender_mesh.uv_layers.active_render_index
                     uvmap_name = "TEXCOORD_" + str(index_uvmap)
                 elif material_info['uv_info'][tex]['type'] == "Fixed":
                     index_uvmap = self.blender_mesh.uv_layers.find(material_info['uv_info'][tex]['value'])
                     if index_uvmap < 0:
                         # Using render index
-                        index_uvmap = get_render_uvmap_index(self.blender_mesh)
+                        index_uvmap = self.blender_mesh.uv_layers.active_render_index
                     uvmap_name = "TEXCOORD_" + str(index_uvmap)
                 else:  # Attribute
                     # This can be a regular UVMap, or a custom attribute
@@ -791,6 +842,10 @@ class PrimitiveCreator:
                             new_material.extensions["KHR_materials_specular"].extension['specularColorTexture'] = new_tex
                         elif tex == "anisotropyTexture":
                             new_material.extensions["KHR_materials_anisotropy"].extension['anisotropyTexture'] = new_tex
+                        elif tex == "iridescenceTexture":
+                            new_material.extensions["KHR_materials_iridescence"].extension['iridescenceTexture'] = new_tex
+                        elif tex == "iridescenceThicknessTexture":
+                            new_material.extensions["KHR_materials_iridescence"].extension['iridescenceThicknessTexture'] = new_tex
                         else:
                             self.export_settings['log'].warning(
                                 'We are not managing this case (UDIM for {})'.format(tex))
@@ -807,6 +862,9 @@ class PrimitiveCreator:
                         'gltf_name': 'COLOR_0',
                         'forced': True
                     })
+                    # This fake Vertex Color will be used by all materials
+                    for material_idx in self.prim_indices.keys():
+                        self.material_idxs_using_vc[material_idx] = 'COLOR_0'
                     self.vc_infos_index += 1
 
             # Now, loop on existing Vertex Color, and add the missing ones
@@ -822,6 +880,9 @@ class PrimitiveCreator:
                             'gltf_name': 'COLOR_' + str(self.vc_infos_index),
                             'forced': False
                         })
+                        # This Vertex Color will be used by all materials
+                        for material_idx in self.prim_indices.keys():
+                            self.material_idxs_using_vc[material_idx] = 'COLOR_' + str(self.vc_infos_index)
                         self.vc_infos_index += 1
 
         # Now, we need to populate Vertex Color data
@@ -1270,6 +1331,25 @@ class PrimitiveCreator:
                         self.dots_edges[vc['gltf_name'] + str(i)] = data_dots_edges[:, i]
                     if self.export_settings['gltf_loose_points'] and attr.domain == "POINT":
                         self.dots_points[vc['gltf_name'] + str(i)] = data_dots_points[:, i]
+
+                # As the Vertex Color can be used only for some materials, and not by other ones,
+                # We need to artificially set data to 1.0 for any dots that are
+                # corresponding to a material not using this Vertex Color
+                for material_idx, prim_info in self.prim_indices.items():
+                    if self.material_idxs_using_vc.get(material_idx) == vc['gltf_name']:
+                        # This material is using this Vertex Color, so keep real values
+                        continue
+
+                    # This material is not using this Vertex Color, so we set it to 1.0 for all corresponding dots
+                    # to avoid having them impact the base color of the material
+                    dot_indices = prim_info
+                    self.dots[vc['gltf_name'] + str(0)][dot_indices] = 1.0
+                    self.dots[vc['gltf_name'] + str(1)][dot_indices] = 1.0
+                    self.dots[vc['gltf_name'] + str(2)][dot_indices] = 1.0
+                    if vc['add_alpha']:
+                        self.dots[vc['gltf_name'] + str(3)][dot_indices] = 1.0
+
+                    # Edges & Points don't have material, so we don't need to manage them for this workaround
 
                 # Add COLOR_x in attribute list
                 attr_color_x = {}

@@ -5,10 +5,10 @@
 /* Typed SVM node parameter structs.
  *
  * Each struct defines the named parameters for one SVM node type, with a memory
- * layout that directly matches the SVM bytecode stream. No encoding or decoding
- * is needed - the struct is read directly from the bytecode via pointer cast.
+ * layout that directly matches the SVM byte-code stream. No encoding or decoding
+ * is needed - the struct is read directly from the byte-code via pointer cast.
  *
- * Structs must be a multiple of sizeof(uint) since the bytecode stream is
+ * Structs must be a multiple of sizeof(uint) since the byte-code stream is
  * stored as an array of uint.
  *
  * - Kernel side: use svm_node_get<T>() to get a reference into the stream.
@@ -373,6 +373,16 @@ struct SVMNodeCombineVector {
 };
 static_assert(alignof(SVMNodeCombineVector) <= alignof(uint));
 static_assert(sizeof(SVMNodeCombineVector) % sizeof(uint) == 0);
+
+/* NODE_GET_VECTOR_COMPONENT / NODE_GET_VECTOR_COMPONENT_DERIVATIVE */
+struct SVMNodeGetVectorComponent {
+  SVMInputFloat3 vector;
+  SVMInputInt index;
+  SVMStackOffset out_offset;
+  uint8_t _pad[3];
+};
+static_assert(alignof(SVMNodeGetVectorComponent) <= alignof(uint));
+static_assert(sizeof(SVMNodeGetVectorComponent) % sizeof(uint) == 0);
 
 /* NODE_SEPARATE_COLOR */
 struct SVMNodeSeparateColor {
@@ -1077,11 +1087,14 @@ static_assert(sizeof(SVMNodeRefractionBsdfData) % sizeof(uint) == 0);
 struct SVMNodeGlassBsdfData {
   SVMInputFloat3 color;
   SVMInputFloat roughness;
+  SVMInputFloat anisotropy;
+  SVMInputFloat rotation;
   SVMInputFloat ior;
   SVMInputFloat thin_film_thickness;
   SVMInputFloat thin_film_ior;
   SVMStackOffset normal_offset;
-  uint8_t _pad[3];
+  SVMStackOffset tangent_offset;
+  uint8_t _pad[2];
 };
 static_assert(alignof(SVMNodeGlassBsdfData) <= alignof(uint));
 static_assert(sizeof(SVMNodeGlassBsdfData) % sizeof(uint) == 0);
@@ -1152,6 +1165,9 @@ struct SVMNodePrincipledBsdfData {
   SVMInputFloat specular_ior_level;
   SVMInputFloat anisotropic;
   SVMInputFloat anisotropic_rotation;
+  /* Transmission. */
+  SVMInputFloat transmission_dispersion_scale;
+  SVMInputFloat transmission_dispersion_abbe_number;
   /* Emission. */
   SVMInputFloat3 emission_color;
   SVMInputFloat emission_strength;
@@ -1171,6 +1187,8 @@ struct SVMNodePrincipledBsdfData {
   /* Thin film. */
   SVMInputFloat thin_film_thickness;
   SVMInputFloat thin_film_ior;
+  /* Thin wall. */
+  SVMInputInt thin_wall;
 };
 static_assert(alignof(SVMNodePrincipledBsdfData) <= alignof(uint));
 static_assert(sizeof(SVMNodePrincipledBsdfData) % sizeof(uint) == 0);
@@ -1233,12 +1251,12 @@ struct SVMNodeRaycast {
   SVMInputFloat distance;
   float bump_filter_width;
   uint8_t only_local;
+  uint16_t num_attributes;
   SVMStackOffset is_hit_offset;
   SVMStackOffset is_self_hit_offset;
   SVMStackOffset hit_distance_offset;
   SVMStackOffset hit_position_offset;
   SVMStackOffset hit_normal_offset;
-  uint8_t _pad[2];
 };
 static_assert(alignof(SVMNodeRaycast) <= alignof(uint));
 static_assert(sizeof(SVMNodeRaycast) % sizeof(uint) == 0);
@@ -1294,5 +1312,14 @@ struct SVMNodeMinMax {
 };
 static_assert(alignof(SVMNodeMinMax) <= alignof(uint));
 static_assert(sizeof(SVMNodeMinMax) % sizeof(uint) == 0);
+
+/* NODE_SCENE_TIME */
+struct SVMNodeSceneTime {
+  SVMStackOffset seconds_out;
+  SVMStackOffset frame_out;
+  uint8_t _pad[2];
+};
+static_assert(alignof(SVMNodeSceneTime) <= alignof(uint));
+static_assert(sizeof(SVMNodeSceneTime) % sizeof(uint) == 0);
 
 CCL_NAMESPACE_END

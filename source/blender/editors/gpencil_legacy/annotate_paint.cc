@@ -14,14 +14,15 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_enum_flags.hh"
-#include "BLI_listbase.h"
-#include "BLI_math_geom.h"
-#include "BLI_math_matrix.h"
-#include "BLI_time.h"
+#include "BLI_listbase.hh"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_time.hh"
 
 #include "BLT_translation.hh"
 
 #include "BKE_callbacks.hh"
+#include "BKE_camera.h"
 #include "BKE_context.hh"
 #include "BKE_gpencil_geom_legacy.h"
 #include "BKE_gpencil_legacy.h"
@@ -127,7 +128,7 @@ struct tGPsdata {
   bGPDframe *gpf;
 
   /** projection-mode flags (toolsettings - eGPencil_Placement_Flags) */
-  char *align_flag;
+  eGPencil_Placement_Flags *align_flag;
 
   /** current status of painting. */
   eGPencil_PaintStatus status;
@@ -166,8 +167,10 @@ struct tGPsdata {
   /** Used when converting to path. */
   double ocurtime;
 
-  /** Inverted transformation matrix applying when converting coords from screen-space
-   * to region space. */
+  /**
+   * Inverted transformation matrix applying when converting coords from screen-space
+   * to region space.
+   */
   float imat[4][4];
   float mat[4][4];
 
@@ -194,12 +197,12 @@ struct tGPsdata {
 
 static bool annotation_stroke_added_check(tGPsdata *p)
 {
-  return (p->gpf && p->gpf->strokes.last && p->flags & GP_PAINTFLAG_STROKEADDED);
+  return (p->gpf && p->gpf->strokes.last() && p->flags & GP_PAINTFLAG_STROKEADDED);
 }
 
 static void annotation_stroke_added_enable(tGPsdata *p)
 {
-  BLI_assert(p->gpf->strokes.last != nullptr);
+  BLI_assert(p->gpf->strokes.last() != nullptr);
   p->flags |= GP_PAINTFLAG_STROKEADDED;
 }
 
@@ -219,9 +222,7 @@ static bool annotation_draw_poll(bContext *C)
     if (ED_annotation_data_get_pointers(C, nullptr) != nullptr) {
       return true;
     }
-    else {
-      CTX_wm_operator_poll_msg_set(C, "Failed to find Annotation data to draw into");
-    }
+    CTX_wm_operator_poll_msg_set(C, "Failed to find Annotation data to draw into");
   }
   else {
     CTX_wm_operator_poll_msg_set(C, "Active region not set");
@@ -627,7 +628,7 @@ static short annotation_stroke_addpoint(tGPsdata *p,
      * during mouse slide, e.g.)
      */
     if (annotation_stroke_added_check(p)) {
-      bGPDstroke *gps = static_cast<bGPDstroke *>(p->gpf->strokes.last);
+      bGPDstroke *gps = p->gpf->strokes.last();
       bGPDspoint *pts;
 
       /* first time point is adding to temporary buffer -- need to allocate new point in stroke */
@@ -645,7 +646,7 @@ static short annotation_stroke_addpoint(tGPsdata *p,
        * so initialize depth buffer before converting coordinates
        */
       if (annotation_project_check(p)) {
-        View3D *v3d = static_cast<View3D *>(p->area->spacedata.first);
+        View3D *v3d = p->area->spacedata.first_as<View3D>();
 
         eV3DDepthOverrideMode mode = V3D_DEPTH_GPENCIL_ONLY;
 
@@ -1209,7 +1210,7 @@ static void annotation_stroke_doeraser(tGPsdata *p)
 
   if (p->area->spacetype == SPACE_VIEW3D) {
     if (p->flags & GP_PAINTFLAG_V3D_ERASER_DEPTH) {
-      View3D *v3d = static_cast<View3D *>(p->area->spacedata.first);
+      View3D *v3d = p->area->spacedata.first_as<View3D>();
       view3d_region_operator_needs_gpu(p->region);
       ED_view3d_depth_override(
           p->depsgraph, p->region, v3d, nullptr, V3D_DEPTH_NO_GPENCIL, false, &p->depths);
@@ -1219,7 +1220,7 @@ static void annotation_stroke_doeraser(tGPsdata *p)
   /* loop over strokes of active layer only (session init already took care of ensuring validity),
    * checking segments for intersections to remove
    */
-  for (gps = static_cast<bGPDstroke *>(gpf->strokes.first); gps; gps = gpn) {
+  for (gps = gpf->strokes.first(); gps; gps = gpn) {
     gpn = gps->next;
     /* Not all strokes in the datablock may be valid in the current editor/context
      * (e.g. 2D space strokes in the 3D view, if the same datablock is shared)
@@ -1242,7 +1243,7 @@ static void annotation_session_validatebuffer(tGPsdata *p)
       gpd->runtime.sbuffer, &gpd->runtime.sbuffer_size, &gpd->runtime.sbuffer_used, true);
 
   /* reset flags */
-  gpd->runtime.sbuffer_sflag = 0;
+  gpd->runtime.sbuffer_sflag = eGPDstroke_Flag{};
 
   /* reset inittime */
   p->inittime = 0.0;
@@ -1303,7 +1304,7 @@ static bool annotation_session_initdata(bContext *C, tGPsdata *p)
       break;
     }
     case SPACE_SEQ: {
-      SpaceSeq *sseq = static_cast<SpaceSeq *>(curarea->spacedata.first);
+      SpaceSeq *sseq = curarea->spacedata.first_as<SpaceSeq>();
 
       /* set current area */
       p->area = curarea;
@@ -1329,7 +1330,7 @@ static bool annotation_session_initdata(bContext *C, tGPsdata *p)
       break;
     }
     case SPACE_CLIP: {
-      SpaceClip *sc = static_cast<SpaceClip *>(curarea->spacedata.first);
+      SpaceClip *sc = curarea->spacedata.first_as<SpaceClip>();
       MovieClip *clip = ED_space_clip_get_clip(sc);
 
       if (clip == nullptr) {
@@ -1408,27 +1409,27 @@ static void annotation_visible_on_space(tGPsdata *p)
   ScrArea *area = p->area;
   switch (area->spacetype) {
     case SPACE_VIEW3D: {
-      View3D *v3d = static_cast<View3D *>(area->spacedata.first);
+      View3D *v3d = area->spacedata.first_as<View3D>();
       v3d->flag2 |= V3D_SHOW_ANNOTATION;
       break;
     }
     case SPACE_SEQ: {
-      SpaceSeq *sseq = static_cast<SpaceSeq *>(area->spacedata.first);
-      sseq->flag |= SEQ_PREVIEW_SHOW_GPENCIL;
+      SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
+      sseq->preview_overlay.flag |= SEQ_PREVIEW_SHOW_GPENCIL;
       break;
     }
     case SPACE_IMAGE: {
-      SpaceImage *sima = static_cast<SpaceImage *>(area->spacedata.first);
+      SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
       sima->flag |= SI_SHOW_GPENCIL;
       break;
     }
     case SPACE_NODE: {
-      SpaceNode *snode = static_cast<SpaceNode *>(area->spacedata.first);
+      SpaceNode *snode = area->spacedata.first_as<SpaceNode>();
       snode->flag |= SNODE_SHOW_GPENCIL;
       break;
     }
     case SPACE_CLIP: {
-      SpaceClip *sclip = static_cast<SpaceClip *>(area->spacedata.first);
+      SpaceClip *sclip = area->spacedata.first_as<SpaceClip>();
       sclip->flag |= SC_SHOW_ANNOTATION;
       break;
     }
@@ -1489,7 +1490,7 @@ static void annotation_session_cleanup(tGPsdata *p)
   /* clear flags */
   gpd->runtime.sbuffer_used = 0;
   gpd->runtime.sbuffer_size = 0;
-  gpd->runtime.sbuffer_sflag = 0;
+  gpd->runtime.sbuffer_sflag = eGPDstroke_Flag{};
   p->inittime = 0.0;
 }
 
@@ -1540,7 +1541,7 @@ static void annotation_paint_initstroke(tGPsdata *p,
 
     if (BKE_gpencil_layer_is_editable(p->gpl)) {
       /* Ensure that there's stuff to erase here (not including selection mask below)... */
-      if (p->gpl->actframe && p->gpl->actframe->strokes.first) {
+      if (p->gpl->actframe && p->gpl->actframe->strokes.first_) {
         has_layer_to_erase = true;
       }
     }
@@ -1605,14 +1606,14 @@ static void annotation_paint_initstroke(tGPsdata *p,
   p->subrect = nullptr;
   if ((*p->align_flag & GP_PROJECT_VIEWSPACE) == 0) {
     if (p->area->spacetype == SPACE_VIEW3D) {
-      View3D *v3d = static_cast<View3D *>(p->area->spacedata.first);
+      View3D *v3d = p->area->spacedata.first_as<View3D>();
       RegionView3D *rv3d = static_cast<RegionView3D *>(p->region->regiondata);
 
       /* for camera view set the subrect */
       if (rv3d->persp == RV3D_CAMOB) {
         /* no shift */
-        ED_view3d_calc_camera_border(
-            p->scene, depsgraph, p->region, v3d, rv3d, true, &p->subrect_data);
+        p->subrect_data = BKE_camera_view_border(
+            p->scene, depsgraph, v3d, rv3d, p->region->winx, p->region->winy, true, false, true);
         p->subrect = &p->subrect_data;
       }
     }
@@ -1658,7 +1659,7 @@ static void annotation_paint_strokeend(tGPsdata *p)
    * the conversions will project the values correctly...
    */
   if (annotation_project_check(p)) {
-    View3D *v3d = static_cast<View3D *>(p->area->spacedata.first);
+    View3D *v3d = p->area->spacedata.first_as<View3D>();
 
     eV3DDepthOverrideMode mode = V3D_DEPTH_GPENCIL_ONLY;
 
@@ -2279,11 +2280,13 @@ static wmOperatorStatus annotation_draw_invoke(bContext *C, wmOperator *op, cons
   else if (p->paintmode == GP_PAINTMODE_DRAW_STRAIGHT) {
     if (RNA_enum_get(op->ptr, "arrowstyle_start") != GP_STROKE_ARROWSTYLE_NONE) {
       p->gpd->runtime.sbuffer_sflag |= GP_STROKE_USE_ARROW_START;
-      p->gpd->runtime.arrow_start_style = RNA_enum_get(op->ptr, "arrowstyle_start");
+      p->gpd->runtime.arrow_start_style = eGPDstroke_Arrowstyle(
+          RNA_enum_get(op->ptr, "arrowstyle_start"));
     }
     if (RNA_enum_get(op->ptr, "arrowstyle_end") != GP_STROKE_ARROWSTYLE_NONE) {
       p->gpd->runtime.sbuffer_sflag |= GP_STROKE_USE_ARROW_END;
-      p->gpd->runtime.arrow_end_style = RNA_enum_get(op->ptr, "arrowstyle_end");
+      p->gpd->runtime.arrow_end_style = eGPDstroke_Arrowstyle(
+          RNA_enum_get(op->ptr, "arrowstyle_end"));
     }
   }
   else if (p->paintmode == GP_PAINTMODE_DRAW) {

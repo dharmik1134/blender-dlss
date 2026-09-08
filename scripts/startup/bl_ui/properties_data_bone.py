@@ -88,9 +88,10 @@ class BONE_PT_transform(BoneButtonsPanel, Panel):
                 row.prop(pchan, "rotation_euler", text="Rotation")
                 row.use_property_decorate = False
                 row.prop(pchan, "lock_rotation", text="", emboss=False, icon='DECORATE_UNLOCKED')
+
             row = layout.row(align=True)
             row.prop(pchan, "rotation_mode", text="Mode")
-            row.label(text="", icon='BLANK1')
+            row.operator_menu_enum("anim.rotation_mode_convert", "mode", icon='DOWNARROW_HLT', text="")
 
             col = layout.column()
             row = col.row(align=True)
@@ -448,7 +449,7 @@ class BONE_PT_inverse_kinematics(BoneButtonsPanel, Panel):
         bone = context.bone
         pchan = ob.pose.bones[bone.name]
 
-        active = pchan.is_in_ik_chain
+        active = pchan.is_in_ik_chain or ob.pose.use_auto_ik
 
         col = layout.column()
         col.prop(pchan, "ik_stretch", slider=True)

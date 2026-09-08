@@ -2,9 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#ifndef GPU_SHADER
-#  pragma once
+/** \file
+ * \ingroup draw_engine
+ */
 
+#pragma once
+
+#ifndef GPU_SHADER
 #  include "GPU_shader_shared_utils.hh"
 
 namespace blender::draw::select {
