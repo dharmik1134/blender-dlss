@@ -198,9 +198,7 @@ float diamond_sdf(float2 absCo, float2 half_extent)
   return (dot(absCo, inv_half_extent) - 1.0f) / sqrt(dot(inv_half_extent, inv_half_extent));
 }
 
-[[fragment]] void main_frag([[resource_table]] const Resources &srt,
-                            [[in]] const VertOut &v_out,
-                            [[out]] FragOut &frag_out)
+[[fragment]] void main_frag([[in]] const VertOut &v_out, [[out]] FragOut &frag_out)
 {
   float2 absUV = abs(v_out.uv);
   float2 co = max(float2(absUV - v_out.extrusion), float2(0.0f));

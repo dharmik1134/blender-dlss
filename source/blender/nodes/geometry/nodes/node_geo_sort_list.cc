@@ -191,8 +191,7 @@ static void exec_list_field(GeoNodeExecParams &params, fn::GField list_field)
       "Sort Weight"_ustr);
 
   auto fn = std::make_shared<SortListFunction>(list_field.cpp_type());
-  bke::SocketValueVariant list_variant;
-  list_variant.set(std::move(list_field));
+  bke::SocketValueVariant list_variant = bke::SocketValueVariant::from(std::move(list_field));
   bke::SocketValueVariant output_value;
   std::string error_message;
   if (!execute_multi_function_on_value_variant(std::move(fn),

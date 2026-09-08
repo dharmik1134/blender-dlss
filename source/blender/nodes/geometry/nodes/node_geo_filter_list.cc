@@ -203,8 +203,7 @@ static void exec_list_field(GeoNodeExecParams &params, fn::GField list_field)
     if (!params.output_is_required(name)) {
       continue;
     }
-    bke::SocketValueVariant list_variant;
-    list_variant.set(list_field);
+    bke::SocketValueVariant list_variant = bke::SocketValueVariant::from(list_field);
     bke::SocketValueVariant selection_copy = selection;
     bke::SocketValueVariant output_value;
     std::string error_message;
@@ -237,7 +236,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
   auto filter_value = params.extract_input<bke::SocketValueVariant>("Selection"_ustr);
   if (filter_value.is_single()) {
-    if (filter_value.get<bool>()) {
+    if (filter_value.ensure_type<bool>()) {
       output_lists(params, list, IndexMask(list->size()));
     }
     else {
@@ -252,7 +251,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     output_lists(params, list, field_evaluator.get_evaluated_as_mask(0));
   }
   else if (filter_value.is_list()) {
-    const GListPtr keep_list = filter_value.get<GListPtr>();
+    const GListPtr keep_list = *filter_value.get_if<GListPtr>();
     const VArray<bool> values = keep_list->varray().typed<bool>();
     if (values.size() < list->size()) {
       params.error_message_add(NodeWarningType::Error, "\"Selection\" list is too small");
