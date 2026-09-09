@@ -1048,6 +1048,9 @@ void socket_value_copy_content(eNodeSocketDatatype type,
                                const void *src,
                                bool do_id_user);
 
+/** Compare equality of two socket values. */
+bool socket_default_value_compare(const bNodeSocket &sock_a, const bNodeSocket &sock_b);
+
 void socket_value_id_user_increment(eNodeSocketDatatype type, void *data);
 void socket_value_id_user_decrement(eNodeSocketDatatype type, void *data);
 
@@ -1154,6 +1157,20 @@ void node_position_relative(bNode &from_node,
                             const bNodeSocket &to_sock);
 
 void node_position_propagate(bNode &node);
+
+/**
+ * Compare the storage of two nodes for equality.
+ *
+ * \return true if the storage contents are considered equal, false otherwise.
+ */
+bool node_storage_compare(const bNode &node_a, const bNode &node_b);
+
+/**
+ * Shallow comparison of two nodes for equality. Inputs and outputs are not compared.
+ *
+ * \return true if the node contents are considered equal, false otherwise.
+ */
+bool node_compare_shallow(const bNode &node_a, const bNode &node_b);
 
 /**
  * \note Recursive.

@@ -6,11 +6,14 @@
  * \ingroup nodes
  */
 
+#include "CLG_log.h"
 #include <fmt/format.h>
+#include <utility>
 #include <variant>
 
 #include "BKE_compute_context_cache.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_node.hh"
 #include "BKE_node_tree_zones.hh"
 #include "BKE_type_conversions.hh"
 
@@ -26,6 +29,8 @@
 #include "NOD_node_in_compute_context.hh"
 #include "NOD_shader_nodes_inline.hh"
 #include "NOD_shader_nodes_multi_function.hh"
+
+static CLG_LogRef LOG = {"nodes.shader_inline"};
 
 namespace blender::nodes {
 namespace {
@@ -343,6 +348,7 @@ class ShaderNodesInliner {
     }
 
     this->restore_zones_in_output_tree();
+    this->deduplicate_nodes();
     this->position_nodes_in_output_tree();
     return true;
   }
@@ -2427,6 +2433,190 @@ class ShaderNodesInliner {
       }
       int &output_id = zone_type->get_corresponding_output_id(*copied_zone.input_node);
       output_id = copied_zone.output_node->identifier;
+    }
+  }
+
+  void deduplicate_nodes()
+  {
+    dst_tree_.ensure_topology_cache();
+
+    /* Nodes that are part of a preserved zone must not be merged, because their identity is
+     * referenced elsewhere (e.g., the zone input node stores the output node identifier). */
+    Set<const bNode *> excluded_nodes;
+    for (const PreservedZone &zone : copied_zone_by_zone_output_node_.values()) {
+      if (zone.input_node) {
+        excluded_nodes.add(zone.input_node);
+      }
+      if (zone.output_node) {
+        excluded_nodes.add(zone.output_node);
+      }
+    }
+
+    /* Maps a merged node to the equivalent node it was merged into. */
+    Map<bNode *, bNode *> replacement;
+    /* Candidate nodes that other nodes may still be merged into, grouped by node type. */
+    Map<const bke::bNodeType *, Vector<bNode *>> candidates_by_type;
+
+    /* Resolves a node to the canonical node it has been merged into (if any).
+     *
+     * With the current strategy the merge target is always a canonical candidate that is never
+     * merged itself, so replacement chains never form and a single lookup would suffice. The loop
+     * keeps `resolve` correct (following A->B->C) should that ever change, e.g., if a candidate
+     * could later be merged into a better match found further along. */
+    auto resolve = [&](const bNode *node) -> const bNode * {
+      bNode *current = const_cast<bNode *>(node);
+      while (bNode **next = replacement.lookup_ptr(current)) {
+        current = *next;
+      }
+      return current;
+    };
+
+    /* Collects the canonical sources (resolved node + output socket index) feeding an input.
+     *
+     * Sources are mapped through `resolve` because links are only rewired at the end of the pass.
+     * An upstream node may already be scheduled for merging but still be the `fromnode` of a link.
+     * Using its canonical representative lets inputs from merged-but-equivalent nodes compare
+     * equal. */
+    auto collect_input_sources = [&](const bNodeSocket &input,
+                                     Vector<std::pair<const bNode *, int>> &r_sources) {
+      for (const bNodeLink *link : input.directly_linked_links()) {
+        if (!link->is_used() || link->fromnode == nullptr) {
+          continue;
+        }
+        r_sources.append({resolve(link->fromnode), link->fromsock->index()});
+      }
+    };
+
+    auto nodes_can_be_merged = [&](const bNode &node_a, const bNode &node_b) -> bool {
+      if (!bke::node_compare_shallow(node_a, node_b)) {
+        return false;
+      }
+
+      /* Compare input sockets. Either both need to be linked to the same source(s), or both need
+       * to be unlinked with the same constant value. */
+      const Span<const bNodeSocket *> a_inputs = node_a.input_sockets();
+      const Span<const bNodeSocket *> b_inputs = node_b.input_sockets();
+      if (a_inputs.size() != b_inputs.size()) {
+        return false;
+      }
+      Vector<std::pair<const bNode *, int>> sources_a;
+      Vector<std::pair<const bNode *, int>> sources_b;
+      for (const int i : a_inputs.index_range()) {
+        const bNodeSocket &sa = *a_inputs[i];
+        const bNodeSocket &sb = *b_inputs[i];
+        sources_a.clear();
+        sources_b.clear();
+        if (sa.is_available() != sb.is_available()) {
+          return false;
+        }
+        if (!sa.is_available()) {
+          continue;
+        }
+        collect_input_sources(sa, sources_a);
+        collect_input_sources(sb, sources_b);
+        if (sources_a.size() != sources_b.size()) {
+          return false;
+        }
+        if (sources_a.is_empty()) {
+          if (!bke::socket_default_value_compare(sa, sb)) {
+            return false;
+          }
+        }
+        else if (sources_a.as_span() != sources_b.as_span()) {
+          return false;
+        }
+      }
+
+      /* Compare output socket values. Some nodes (e.g. Value/RGB input nodes) store their
+       * constant on the output socket rather than an input. */
+      const Span<const bNodeSocket *> a_outputs = node_a.output_sockets();
+      const Span<const bNodeSocket *> b_outputs = node_b.output_sockets();
+      if (a_outputs.size() != b_outputs.size()) {
+        return false;
+      }
+      for (const int i : a_outputs.index_range()) {
+        const bNodeSocket &sa = *a_outputs[i];
+        const bNodeSocket &sb = *b_outputs[i];
+        if (sa.is_available() != sb.is_available()) {
+          return false;
+        }
+        if (!sa.is_available()) {
+          continue;
+        }
+        if (!bke::socket_default_value_compare(sa, sb)) {
+          return false;
+        }
+      }
+      return true;
+    }; /* End of nodes_can_be_merged lambda. */
+
+    for (bNode *node : dst_tree_.toposort_left_to_right()) {
+      if (excluded_nodes.contains(node) || node->is_muted()) {
+        continue;
+      }
+      /* Only deduplicate nodes that are actually used, so that, e.g., multiple output nodes are
+       * not merged together. */
+      bool has_output_links = false;
+      for (const bNodeSocket *output_socket : node->output_sockets()) {
+        if (!output_socket->directly_linked_links().is_empty()) {
+          has_output_links = true;
+          break;
+        }
+      }
+      if (!has_output_links) {
+        continue;
+      }
+
+      Vector<bNode *> &candidates = candidates_by_type.lookup_or_add_default(node->typeinfo);
+      bNode *merge_candidate = nullptr;
+      for (bNode *other : candidates) {
+        if (nodes_can_be_merged(*node, *other)) {
+          merge_candidate = other;
+          break;
+        }
+      }
+      if (merge_candidate) {
+        replacement.add_new(node, merge_candidate);
+      }
+      else {
+        candidates.append(node);
+      }
+    }
+
+    if (replacement.is_empty()) {
+      return;
+    }
+    CLOG_INFO(&LOG, "Deduplicated %d nodes", int(replacement.size()));
+
+    /* Gather the redirections to perform while the topology cache is still valid. Each redirect
+     * moves a link from a merged node's output to the equivalent output of its canonical node. */
+    struct Redirect {
+      bNode *from_node;
+      bNodeSocket *from_socket;
+      bNodeLink *link;
+    };
+    Vector<Redirect> redirects;
+    for (bNodeLink &link : dst_tree_.links) {
+      if (link.fromnode == nullptr || !replacement.contains(link.fromnode)) {
+        continue;
+      }
+      bNode *canonical = const_cast<bNode *>(resolve(link.fromnode));
+      bNodeSocket &canonical_socket = canonical->output_socket(link.fromsock->index());
+      redirects.append({canonical, &canonical_socket, &link});
+    }
+
+    for (const Redirect &redirect : redirects) {
+      bNode &to_node = *redirect.link->tonode;
+      bNodeSocket &to_socket = *redirect.link->tosock;
+      bke::node_remove_link(&dst_tree_, *redirect.link);
+      bke::node_add_link(
+          dst_tree_, *redirect.from_node, *redirect.from_socket, to_node, to_socket);
+    }
+
+    /* Finally remove the merged nodes and their remaining (input) links. */
+    const bool do_id_user = !(dst_tree_.id.tag & ID_TAG_NO_MAIN);
+    for (bNode *merged_node : replacement.keys()) {
+      bke::node_remove_node(nullptr, dst_tree_, *merged_node, do_id_user, false);
     }
   }
 

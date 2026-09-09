@@ -3345,6 +3345,130 @@ void socket_value_copy_content(const eNodeSocketDatatype type,
   }
 }
 
+static bool compare_raw_data(const void *a, const void *b)
+{
+  if (a == nullptr || b == nullptr) {
+    return a == b;
+  }
+  const size_t size_a = MEM_allocN_len(a);
+  const size_t size_b = MEM_allocN_len(b);
+  if (size_a != size_b) {
+    return false;
+  }
+  return std::memcmp(a, b, size_a) == 0;
+}
+
+bool socket_default_value_compare(const bNodeSocket &sock_a, const bNodeSocket &sock_b)
+{
+  if (sock_a.type != sock_b.type) {
+    return false;
+  }
+  const eNodeSocketDatatype type = sock_a.type;
+  const void *sockval_a = sock_a.default_value;
+  const void *sockval_b = sock_b.default_value;
+
+  if (sockval_a == nullptr || sockval_b == nullptr) {
+    return sockval_a == sockval_b;
+  }
+
+  switch (type) {
+    /* TODO(@chrismile): Only value types are currently implemented. Compare the field(s) relevant
+     * for evaluation. UI-only data (subtype, min, max) and runtime data are ignored. */
+    case SOCK_FLOAT:
+      return static_cast<const bNodeSocketValueFloat *>(sockval_a)->value ==
+             static_cast<const bNodeSocketValueFloat *>(sockval_b)->value;
+    case SOCK_INT:
+      return static_cast<const bNodeSocketValueInt *>(sockval_a)->value ==
+             static_cast<const bNodeSocketValueInt *>(sockval_b)->value;
+    case SOCK_BOOLEAN:
+      return static_cast<const bNodeSocketValueBoolean *>(sockval_a)->value ==
+             static_cast<const bNodeSocketValueBoolean *>(sockval_b)->value;
+    case SOCK_RGBA: {
+      const auto &a = *static_cast<const bNodeSocketValueRGBA *>(sockval_a);
+      const auto &b = *static_cast<const bNodeSocketValueRGBA *>(sockval_b);
+      return equals_v4v4(a.value, b.value);
+    }
+    case SOCK_ROTATION: {
+      const auto &a = *static_cast<const bNodeSocketValueRotation *>(sockval_a);
+      const auto &b = *static_cast<const bNodeSocketValueRotation *>(sockval_b);
+      return equals_v3v3(a.value_euler, b.value_euler);
+    }
+    case SOCK_VECTOR: {
+      const auto &a = *static_cast<const bNodeSocketValueVector *>(sockval_a);
+      const auto &b = *static_cast<const bNodeSocketValueVector *>(sockval_b);
+      if (a.dimensions != b.dimensions) {
+        return false;
+      }
+      return Span(a.value, a.dimensions) == Span(b.value, b.dimensions);
+    }
+    case SOCK_INT_VECTOR: {
+      const auto &a = *static_cast<const bNodeSocketValueIntVector *>(sockval_a);
+      const auto &b = *static_cast<const bNodeSocketValueIntVector *>(sockval_b);
+      if (a.dimensions != b.dimensions) {
+        return false;
+      }
+      return Span(a.value, a.dimensions) == Span(b.value, b.dimensions);
+    }
+    case SOCK_STRING:
+      return STREQ(static_cast<const bNodeSocketValueString *>(sockval_a)->value,
+                   static_cast<const bNodeSocketValueString *>(sockval_b)->value);
+    case SOCK_MENU:
+      return static_cast<const bNodeSocketValueMenu *>(sockval_a)->value ==
+             static_cast<const bNodeSocketValueMenu *>(sockval_b)->value;
+    /* ID-reference sockets (object, image, material, ...) hold pointers; a shallow comparison of
+     * the pointer is exactly what deduplication needs (same referenced ID). Any remaining types
+     * fall back to the conservative raw comparison. */
+    default:
+      /* Fallback: Shallow comparison of raw data pointer. */
+      return compare_raw_data(sockval_a, sockval_b);
+  }
+}
+
+bool node_storage_compare(const bNode &node_a, const bNode &node_b)
+{
+  if (node_a.type_legacy != node_b.type_legacy) {
+    return false;
+  }
+  const void *storage_a = node_a.storage;
+  const void *storage_b = node_b.storage;
+
+  switch (node_a.type_legacy) {
+    /* TODO(@chrismile): Only a shallow comparison is currently implemented. This is not sufficient
+     * to compare storage types containing pointers. For the current use case (node deduplication),
+     * it is functionally sufficient to do a conservative comparison and pass on a deduplication
+     * opportunity that would require a deep equality comparison. */
+    default:
+      /* Fallback: Shallow comparison of raw data pointer. */
+      return compare_raw_data(storage_a, storage_b);
+  }
+}
+
+bool node_compare_shallow(const bNode &node_a, const bNode &node_b)
+{
+  if (node_a.typeinfo != node_b.typeinfo) {
+    return false;
+  }
+  if (node_a.custom1 != node_b.custom1 || node_a.custom2 != node_b.custom2 ||
+      node_a.custom3 != node_b.custom3 || node_a.custom4 != node_b.custom4)
+  {
+    return false;
+  }
+  /* Referenced data blocks must be identical. */
+  if (node_a.id != node_b.id) {
+    return false;
+  }
+  if (!node_storage_compare(node_a, node_b)) {
+    return false;
+  }
+  if (!IDP_EqualsProperties(node_a.prop, node_b.prop)) {
+    return false;
+  }
+  if (!IDP_EqualsProperties(node_a.system_properties, node_b.system_properties)) {
+    return false;
+  }
+  return true;
+}
+
 void socket_value_free(const eNodeSocketDatatype type, void *data, const bool do_id_user)
 {
   if (data == nullptr) {
