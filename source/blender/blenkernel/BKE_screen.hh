@@ -107,6 +107,8 @@ struct SpaceType {
   int spaceid;
   /** Icon lookup for menus. */
   int iconid;
+  /** Optional tooltip for menus. */
+  const char *description;
 
   /**
    * Initial allocation, after this WM will call init() too.
@@ -115,6 +117,9 @@ struct SpaceType {
   SpaceLink *(*create)(const ScrArea *area, const Scene *scene);
   /** Not free spacelink itself. */
   void (*free)(SpaceLink *sl);
+
+  /** Draw callback for dynamically registered custom space types. */
+  void (*draw)(const bContext *C, SpaceLink *space);
 
   /** Init is to cope with file load, screen (size) changes, check handlers. */
   void (*init)(wmWindowManager *wm, ScrArea *area);
@@ -893,6 +898,10 @@ ARegionType *BKE_regiontype_from_id(const SpaceType *st, int regionid);
 Span<std::unique_ptr<SpaceType>> BKE_spacetypes_list();
 void BKE_spacetype_register(std::unique_ptr<SpaceType> st);
 bool BKE_spacetype_exists(int spaceid);
+bool BKE_spacetype_custom_add(SpaceType *st);
+void BKE_spacetype_custom_remove(SpaceType *st);
+SpaceType *BKE_spacetype_custom_find(const char *idname);
+Span<SpaceType *> BKE_spacetypes_custom_list();
 /** Only for quitting blender. */
 void BKE_spacetypes_free();
 

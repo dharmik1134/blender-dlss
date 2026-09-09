@@ -1309,6 +1309,25 @@ struct SpreadsheetRowFilter {
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Custom Space
+ * \{ */
+
+struct SpaceCustom {
+  SpaceLink *next = nullptr, *prev = nullptr;
+  /** Storage of regions for inactive spaces. */
+  ListBaseT<ARegion> regionbase = {nullptr, nullptr};
+  char spacetype = 0;
+  eSpace_Link_Flag link_flag = {};
+  char _pad0[6] = {};
+  /* End 'SpaceLink' header. */
+
+  /** Stable identifier of the add-on-defined space type. */
+  char idname[64] = {};
+};
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Blender Project
  * \{ */
 

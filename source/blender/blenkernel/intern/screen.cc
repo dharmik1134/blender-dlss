@@ -316,6 +316,12 @@ static Vector<std::unique_ptr<SpaceType>> &get_space_types()
   return space_types;
 }
 
+static Vector<SpaceType *> &get_custom_space_types()
+{
+  static Vector<SpaceType *> custom_space_types;
+  return custom_space_types;
+}
+
 /* not SpaceType itself */
 SpaceType::~SpaceType()
 {
@@ -348,6 +354,7 @@ SpaceType::~SpaceType()
 
 void BKE_spacetypes_free()
 {
+  get_custom_space_types().clear_and_shrink();
   get_space_types().clear_and_shrink();
 }
 
@@ -391,6 +398,35 @@ void BKE_spacetype_register(std::unique_ptr<SpaceType> st)
 bool BKE_spacetype_exists(int spaceid)
 {
   return BKE_spacetype_from_id(spaceid) != nullptr;
+}
+
+bool BKE_spacetype_custom_add(SpaceType *st)
+{
+  if (BKE_spacetype_custom_find(st->idname)) {
+    return false;
+  }
+  get_custom_space_types().append(st);
+  return true;
+}
+
+void BKE_spacetype_custom_remove(SpaceType *st)
+{
+  get_custom_space_types().remove_first_occurrence_and_reorder(st);
+}
+
+SpaceType *BKE_spacetype_custom_find(const char *idname)
+{
+  for (SpaceType *st : get_custom_space_types()) {
+    if (STREQ(st->idname, idname)) {
+      return st;
+    }
+  }
+  return nullptr;
+}
+
+Span<SpaceType *> BKE_spacetypes_custom_list()
+{
+  return get_custom_space_types();
 }
 
 bool BKE_regiontype_uses_categories(const ARegionType *region_type)

@@ -19,6 +19,7 @@ set(LIB
   PRIVATE bf::asset_system
   PRIVATE bf::blenkernel
   PRIVATE bf::blenlib
+  PRIVATE bf::blenloader
   PRIVATE bf::dna
   bf_editor_geometry
   bf_editor_space_action

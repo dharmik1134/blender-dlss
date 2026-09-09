@@ -10,16 +10,23 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "DNA_space_enums.h"
+#include "DNA_space_types.h"
 #include "DNA_windowmanager_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_string.hh"
 
 #include "BKE_context.hh"
 #include "BKE_screen.hh"
 
+#include "BLO_read_write.hh"
+
 #include "GPU_state.hh"
 
 #include "UI_interface.hh"
+#include "UI_interface_c.hh"
+#include "UI_resources.hh"
 #include "UI_view2d.hh"
 
 #include "ED_anim_api.hh"
@@ -56,9 +63,180 @@
 #include "ED_util.hh"
 #include "ED_uvedit.hh"
 
+#include "RNA_access.hh"
+#include "RNA_define.hh"
+
 #include "io_ops.hh"
 
 namespace blender {
+
+static SpaceType *custom_space_type_from_area(const ScrArea *area)
+{
+  if (!area) {
+    return nullptr;
+  }
+  const SpaceLink *space = static_cast<const SpaceLink *>(area->spacedata.first);
+  if (!(space && space->spacetype == SPACE_CUSTOM)) {
+    return nullptr;
+  }
+  return BKE_spacetype_custom_find(reinterpret_cast<const SpaceCustom *>(space)->idname);
+}
+
+static int custom_space_subtype_get(ScrArea *area)
+{
+  SpaceType *active_type = custom_space_type_from_area(area);
+  const Span<SpaceType *> custom_types = BKE_spacetypes_custom_list();
+  const int index = custom_types.first_index_try(active_type);
+  return index == -1 ? 0 : index + 1;
+}
+
+static void custom_space_subtype_set(ScrArea *area, int value)
+{
+  SpaceCustom *space = static_cast<SpaceCustom *>(area->spacedata.first);
+  const Span<SpaceType *> custom_types = BKE_spacetypes_custom_list();
+  if (value > 0 && value <= custom_types.size()) {
+    STRNCPY(space->idname, custom_types[value - 1]->idname);
+  }
+}
+
+static void custom_space_subtype_item_extend(bContext * /*C*/,
+                                             EnumPropertyItem **items,
+                                             int *items_num)
+{
+  int value = 1;
+  for (const SpaceType *custom_type : BKE_spacetypes_custom_list()) {
+    const EnumPropertyItem item = {value++,
+                                   RNA_struct_identifier(custom_type->rna_ext.srna),
+                                   custom_type->iconid,
+                                   custom_type->name,
+                                   custom_type->description ? custom_type->description :
+                                                              "Add-on-defined editor"};
+    RNA_enum_item_add(items, items_num, &item);
+  }
+}
+
+static StringRefNull custom_space_name_get(const ScrArea *area)
+{
+  const SpaceType *custom_type = custom_space_type_from_area(area);
+  return custom_type ? custom_type->name : "Custom";
+}
+
+static int custom_space_icon_get(const ScrArea *area)
+{
+  const SpaceType *custom_type = custom_space_type_from_area(area);
+  return custom_type ? custom_type->iconid : ICON_PLUGIN;
+}
+
+static SpaceLink *custom_space_create(const ScrArea * /*area*/, const Scene * /*scene*/)
+{
+  SpaceCustom *space = MEM_new<SpaceCustom>("custom space");
+  space->spacetype = SPACE_CUSTOM;
+  if (!BKE_spacetypes_custom_list().is_empty()) {
+    STRNCPY(space->idname, BKE_spacetypes_custom_list().first()->idname);
+  }
+
+  ARegion *header = BKE_area_region_new();
+  BLI_addtail(&space->regionbase, header);
+  header->regiontype = RGN_TYPE_HEADER;
+  header->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
+
+  ARegion *main_region = BKE_area_region_new();
+  BLI_addtail(&space->regionbase, main_region);
+  main_region->regiontype = RGN_TYPE_WINDOW;
+
+  return reinterpret_cast<SpaceLink *>(space);
+}
+
+static void custom_space_free(SpaceLink * /*sl*/) {}
+
+static SpaceLink *custom_space_duplicate(SpaceLink *sl)
+{
+  return reinterpret_cast<SpaceLink *>(MEM_dupalloc(reinterpret_cast<SpaceCustom *>(sl)));
+}
+
+static void custom_space_blend_write(BlendWriter *writer, SpaceLink *sl)
+{
+  writer->write_struct_cast<SpaceCustom>(sl);
+}
+
+static void custom_space_main_region_draw(const bContext *C, ARegion * /*region*/)
+{
+  ui::theme::frame_buffer_clear(TH_BACK);
+
+  SpaceLink *space = CTX_wm_space_data(C);
+  if (!(space && space->spacetype == SPACE_CUSTOM)) {
+    return;
+  }
+
+  SpaceCustom *custom_space = reinterpret_cast<SpaceCustom *>(space);
+  SpaceType *st = BKE_spacetype_custom_find(custom_space->idname);
+  if (st && st->draw) {
+    st->draw(C, space);
+  }
+}
+
+static void custom_space_header_region_init(wmWindowManager * /*wm*/, ARegion *region)
+{
+  ED_region_header_init(region);
+}
+
+static void custom_space_header_region_draw(const bContext *C, ARegion *region)
+{
+  ED_region_header(C, region);
+}
+
+static bool custom_space_fallback_header_poll(const bContext *C, HeaderType * /*header_type*/)
+{
+  return custom_space_type_from_area(CTX_wm_area(C)) == nullptr;
+}
+
+static void custom_space_fallback_header_draw(const bContext *C, Header *header)
+{
+  ui::template_header(header->layout, const_cast<bContext *>(C));
+  header->layout->label("Custom Editor Unavailable", ICON_ERROR);
+}
+
+static void ed_spacetype_custom_register()
+{
+  std::unique_ptr<SpaceType> st = std::make_unique<SpaceType>();
+  st->spaceid = SPACE_CUSTOM;
+  STRNCPY(st->name, "Custom");
+  STRNCPY(st->idname, "CUSTOM");
+  st->create = custom_space_create;
+  st->free = custom_space_free;
+  st->duplicate = custom_space_duplicate;
+  st->space_subtype_get = custom_space_subtype_get;
+  st->space_subtype_set = custom_space_subtype_set;
+  st->space_subtype_item_extend = custom_space_subtype_item_extend;
+  st->space_name_get = custom_space_name_get;
+  st->space_icon_get = custom_space_icon_get;
+  st->blend_write = custom_space_blend_write;
+
+  ARegionType *main_region = MEM_new_zeroed<ARegionType>("custom space window region");
+  main_region->regionid = RGN_TYPE_WINDOW;
+  main_region->draw = custom_space_main_region_draw;
+  main_region->keymapflag = ED_KEYMAP_UI;
+  BLI_addhead(&st->regiontypes, main_region);
+
+  ARegionType *header = MEM_new_zeroed<ARegionType>("custom space header region");
+  header->regionid = RGN_TYPE_HEADER;
+  header->prefsizey = HEADERY;
+  header->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D | ED_KEYMAP_HEADER;
+  header->init = custom_space_header_region_init;
+  header->draw = custom_space_header_region_draw;
+
+  HeaderType *fallback_header = MEM_new_zeroed<HeaderType>("custom space fallback header");
+  STRNCPY(fallback_header->idname, "CUSTOM_HT_fallback");
+  fallback_header->space_type = SPACE_CUSTOM;
+  fallback_header->region_type = RGN_TYPE_HEADER;
+  fallback_header->poll = custom_space_fallback_header_poll;
+  fallback_header->draw = custom_space_fallback_header_draw;
+  BLI_addtail(&header->headertypes, fallback_header);
+
+  BLI_addhead(&st->regiontypes, header);
+
+  BKE_spacetype_register(std::move(st));
+}
 
 void ED_spacetypes_init()
 {
@@ -87,6 +265,7 @@ void ED_spacetypes_init()
   ED_spacetype_statusbar();
   ED_spacetype_topbar();
   spreadsheet::register_spacetype();
+  ed_spacetype_custom_register();
 
   /* Register operator types for screen and all spaces. */
   ED_operatortypes_userpref();

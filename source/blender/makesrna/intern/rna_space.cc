@@ -117,6 +117,7 @@ const EnumPropertyItem rna_enum_space_type_items[] = {
      "Video Sequencer",
      "Non-linear editor for arranging and mixing scenes, video, audio, and effects"},
     {SPACE_CLIP, "CLIP_EDITOR", ICON_TRACKER, "Movie Clip Editor", "Motion tracking tools"},
+    {SPACE_CUSTOM, "CUSTOM", ICON_NONE, "Custom", "Editor defined by an add-on"},
 
     /* Animation. */
     RNA_ENUM_ITEM_HEADING(N_("Animation"), nullptr),
@@ -788,6 +789,12 @@ namespace blender {
 /** \name Private Utilities
  * \{ */
 
+static StructRNA *rna_SpaceCustom_refine(const SpaceCustom *space)
+{
+  SpaceType *st = BKE_spacetype_custom_find(space->idname);
+  return (st && st->rna_ext.srna) ? st->rna_ext.srna : RNA_SpaceCustom;
+}
+
 static StructRNA *rna_Space_refine(PointerRNA *ptr)
 {
   SpaceLink *space = static_cast<SpaceLink *>(ptr->data);
@@ -827,6 +834,8 @@ static StructRNA *rna_Space_refine(PointerRNA *ptr)
       return RNA_SpaceSpreadsheet;
     case SPACE_PROJECT:
       return RNA_SpaceProject;
+    case SPACE_CUSTOM:
+      return rna_SpaceCustom_refine(reinterpret_cast<SpaceCustom *>(space));
 
       /* Currently no type info. */
     case SPACE_SCRIPT:
@@ -4142,13 +4151,143 @@ const EnumPropertyItem *rna_SpaceProject_active_section_itemf(bContext * /*C*/,
   return rna_region_active_panel_category_itemf(main_region, r_free);
 }
 
-}  // namespace blender
+static SpaceType *space_type_registering = nullptr;
+static const SpaceLink *space_registering_dummy = nullptr;
 
-#else
+static SpaceType *rna_Space_registered_type_get(PointerRNA *ptr)
+{
+  if (SpaceType *st = static_cast<SpaceType *>(RNA_struct_blender_type_get(ptr->type))) {
+    return st;
+  }
+  if (ptr->data_as<SpaceLink>() == space_registering_dummy) {
+    return space_type_registering;
+  }
+  return nullptr;
+}
 
-namespace blender {
+static SpaceType *rna_Space_type_get(PointerRNA *ptr)
+{
+  if (SpaceType *st = rna_Space_registered_type_get(ptr)) {
+    return st;
+  }
+  const SpaceLink *space = ptr->data_as<SpaceLink>();
+  return space ? BKE_spacetype_from_id(space->spacetype) : nullptr;
+}
 
-static StructRNA *rna_Space_register(Main *bmain,
+static void rna_Space_bl_idname_get(PointerRNA *ptr, char *value)
+{
+  if (const SpaceType *st = rna_Space_registered_type_get(ptr)) {
+    strcpy(value, st->idname);
+    return;
+  }
+
+  const SpaceLink *space = ptr->data_as<SpaceLink>();
+  strcpy(value,
+         space && space->spacetype == SPACE_CUSTOM ?
+             reinterpret_cast<const SpaceCustom *>(space)->idname :
+             "");
+}
+
+static int rna_Space_bl_idname_length(PointerRNA *ptr)
+{
+  if (const SpaceType *st = rna_Space_registered_type_get(ptr)) {
+    return strlen(st->idname);
+  }
+
+  const SpaceLink *space = ptr->data_as<SpaceLink>();
+  return space && space->spacetype == SPACE_CUSTOM ?
+             strlen(reinterpret_cast<const SpaceCustom *>(space)->idname) :
+             0;
+}
+
+static void rna_Space_bl_idname_set(PointerRNA *ptr, const char *value)
+{
+  if (SpaceType *st = rna_Space_registered_type_get(ptr)) {
+    STRNCPY(st->idname, value);
+    return;
+  }
+
+  SpaceLink *space = ptr->data_as<SpaceLink>();
+  if (space && space->spacetype == SPACE_CUSTOM) {
+    STRNCPY(reinterpret_cast<SpaceCustom *>(space)->idname, value);
+  }
+}
+
+static void rna_Space_bl_label_get(PointerRNA *ptr, char *value)
+{
+  const SpaceType *st = rna_Space_registered_type_get(ptr);
+  strcpy(value, st ? st->name : "");
+}
+
+static int rna_Space_bl_label_length(PointerRNA *ptr)
+{
+  const SpaceType *st = rna_Space_registered_type_get(ptr);
+  return st ? strlen(st->name) : 0;
+}
+
+static void rna_Space_bl_label_set(PointerRNA *ptr, const char *value)
+{
+  if (SpaceType *st = rna_Space_registered_type_get(ptr)) {
+    STRNCPY(st->name, value);
+  }
+}
+
+static int rna_Space_bl_icon_get(PointerRNA *ptr)
+{
+  const SpaceType *st = rna_Space_type_get(ptr);
+  return st ? st->iconid : ICON_NONE;
+}
+
+static void rna_Space_bl_icon_set(PointerRNA *ptr, int value)
+{
+  if (SpaceType *st = rna_Space_registered_type_get(ptr)) {
+    st->iconid = value;
+  }
+}
+
+static void rna_Space_bl_description_get(PointerRNA *ptr, char *value)
+{
+  const SpaceType *st = rna_Space_registered_type_get(ptr);
+  strcpy(value, st && st->description ? st->description : "");
+}
+
+static int rna_Space_bl_description_length(PointerRNA *ptr)
+{
+  const SpaceType *st = rna_Space_registered_type_get(ptr);
+  return st && st->description ? strlen(st->description) : 0;
+}
+
+static void rna_Space_bl_description_set(PointerRNA *ptr, const char *value)
+{
+  SpaceType *st = rna_Space_registered_type_get(ptr);
+  if (st && st->description) {
+    BLI_strncpy(const_cast<char *>(st->description), value, RNA_DYN_DESCR_MAX);
+  }
+}
+
+static void rna_Space_draw(const bContext *C, SpaceLink *space)
+{
+  extern FunctionRNA *rna_Space_draw_func;
+
+  BLI_assert(space->spacetype == SPACE_CUSTOM);
+  SpaceCustom *custom_space = reinterpret_cast<SpaceCustom *>(space);
+  SpaceType *st = BKE_spacetype_custom_find(custom_space->idname);
+  if (!(st && st->rna_ext.srna && st->rna_ext.call)) {
+    return;
+  }
+
+  PointerRNA ptr = RNA_pointer_create_discrete(&CTX_wm_screen(C)->id, st->rna_ext.srna, space);
+
+  ParameterList list;
+  FunctionRNA *func = rna_Space_draw_func;
+
+  RNA_parameter_list_create(&list, &ptr, func);
+  RNA_parameter_set_lookup(&list, "context", &C);
+  st->rna_ext.call(const_cast<bContext *>(C), &ptr, func, &list);
+  RNA_parameter_list_free(&list);
+}
+
+static StructRNA *rna_Space_register(Main * /*bmain*/,
                                      ReportList *reports,
                                      void *data,
                                      const char *identifier,
@@ -4156,129 +4295,86 @@ static StructRNA *rna_Space_register(Main *bmain,
                                      StructCallbackFunc call,
                                      StructFreeFunc free)
 {
-  const char *error_prefix = RPT_("Registering space class:");
-
-  SpaceType *st, dummy_st = {nullptr};
-  Space dummy_space = {nullptr};
-  bool have_function[2];
-  size_t over_alloc = 0; /* Warning, if this becomes a mess, we better do another allocation. */
-  size_t description_size = 0;
-  // char _menu_descr[RNA_DYN_DESCR_MAX];
-
-  /* setup dummy menu & menu type to store static properties in */
-  dummy_space.type = &dummy_st;
-  // _menu_descr[0] = '\0';
-  // dummy_space.type->description = _menu_descr;
-  PointerRNA dummy_space_ptr = RNA_pointer_create_discrete(nullptr, &RNA_Space, &dummy_space);
-
-  // /* We have to set default context! Else we get a void string... */
-  // STRNCPY(dummy_st.translation_context, BLT_I18NCONTEXT_DEFAULT_BPYRNA);
-
-  /* validate the python class */
-  if (validate(&dummy_space_ptr, data, have_function) != 0) {
+  /* The Python class name identifies the dynamic RNA struct. `bl_idname` identifies the custom
+   * editor and is validated separately into the temporary SpaceType below. */
+  if (!RNA_struct_available_or_report(reports, identifier)) {
     return nullptr;
   }
 
-  if (strlen(identifier) >= sizeof(dummy_st.idname)) {
+  SpaceType *st = MEM_new<SpaceType>("Python space type");
+  STRNCPY(st->idname, identifier);
+  st->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), identifier, RNA_Space);
+  RNA_struct_blender_type_set(st->rna_ext.srna, st);
+
+  SpaceLink dummy_space{};
+  bool have_function[1] = {};
+  PointerRNA dummy_space_ptr = RNA_pointer_create_discrete(
+      nullptr, st->rna_ext.srna, &dummy_space);
+  char description[RNA_DYN_DESCR_MAX] = {};
+  st->description = description;
+
+  space_type_registering = st;
+  space_registering_dummy = &dummy_space;
+  const int validation_result = validate(&dummy_space_ptr, data, have_function);
+  space_registering_dummy = nullptr;
+  space_type_registering = nullptr;
+  if (validation_result != 0) {
+    st->description = nullptr;
+    RNA_struct_free(&RNA_blender_rna_get(), st->rna_ext.srna);
+    MEM_delete(st);
+    return nullptr;
+  }
+
+  st->description = description[0] ? BLI_strdup(description) : nullptr;
+
+  if (!BKE_spacetype_custom_add(st)) {
     BKE_reportf(reports,
                 RPT_ERROR,
-                "%s '%s' is too long, maximum length is %d",
-                error_prefix,
-                identifier,
-                int(sizeof(dummy_st.idname)));
-    return nullptr;
-  }
-
-  /* check if we have registered this space type before, and remove it */
-  st = WM_spacetype_find(dummy_st.idname, true);
-  if (st) {
-    BKE_reportf(reports,
-                RPT_INFO,
-                "%s '%s', bl_idname '%s' has been registered before, unregistering previous",
-                error_prefix,
-                identifier,
-                dummy_st.idname);
-
-    StructRNA *srna = st->rna_ext.srna;
-    if (!(srna && rna_Space_unregister(bmain, srna))) {
-      BKE_reportf(reports,
-                  RPT_ERROR,
-                  "%s '%s', bl_idname '%s' %s",
-                  error_prefix,
-                  identifier,
-                  dummy_st.idname,
-                  srna ? "is built-in" : "could not be unregistered");
-      return nullptr;
+                "Registering space class: bl_idname '%s' is already registered",
+                st->idname);
+    RNA_struct_free(&RNA_blender_rna_get(), st->rna_ext.srna);
+    if (st->description) {
+      MEM_delete_void(static_cast<void *>(const_cast<char *>(st->description)));
+      st->description = nullptr;
     }
-  }
-  if (!RNA_struct_available_or_report(reports, dummy_st.idname)) {
-    return nullptr;
-  }
-  if (!RNA_struct_bl_idname_ok_or_report(reports, dummy_st.idname, "_ST_")) {
+    MEM_delete(st);
     return nullptr;
   }
 
-  /* create a new menu type */
-  // if (_menu_descr[0]) {
-  //   description_size = strlen(_menu_descr) + 1;
-  //   over_alloc += description_size;
-  // }
-
-  st = static_cast<SpaceType *>(
-      MEM_callocN(sizeof(SpaceType) + over_alloc, "Python buttons menu"));
-  memcpy(st, &dummy_st, sizeof(dummy_st));
-
-  // if (_menu_descr[0]) {
-  //   char *buf = (char *)(st + 1);
-  //   memcpy(buf, _menu_descr, description_size);
-  //   st->description = buf;
-  // }
-  // else {
-  //   st->description = nullptr;
-  // }
-
-  st->rna_ext.srna = RNA_def_struct_ptr(&BLENDER_RNA, st->idname, &RNA_Space);
-  // RNA_def_struct_translation_context(st->rna_ext.srna, st->translation_context);
   st->rna_ext.data = data;
   st->rna_ext.call = call;
   st->rna_ext.free = free;
-  RNA_struct_blender_type_set(st->rna_ext.srna, st);
   RNA_def_struct_flag(st->rna_ext.srna, STRUCT_NO_IDPROPERTIES);
 
-  st->poll = (have_function[0]) ? menu_poll : nullptr;
-  st->draw = (have_function[1]) ? menu_draw : nullptr;
+  st->draw = have_function[0] ? rna_Space_draw : nullptr;
 
-  {
-    const char *owner_id = RNA_struct_state_owner_get();
-    if (owner_id) {
-      STRNCPY(st->owner_id, owner_id);
-    }
-  }
-
-  WM_spacetype_add(st);
-
-  /* update while blender is running */
   WM_main_add_notifier(NC_WINDOW, nullptr);
-
   return st->rna_ext.srna;
 }
 
-static bool rna_Space_unregister(Main *bmain, StructRNA *type)
+static bool rna_Space_unregister(Main * /*bmain*/, StructRNA *type)
 {
-  // ARegionType *art;
   SpaceType *st = static_cast<SpaceType *>(RNA_struct_blender_type_get(type));
-
   if (!st) {
     return false;
   }
 
+  BKE_spacetype_custom_remove(st);
   RNA_struct_free_extension(type, &st->rna_ext);
-  RNA_struct_free(&BLENDER_RNA, type);
-
-  /* update while blender is running */
+  RNA_struct_free(&RNA_blender_rna_get(), type);
+  if (st->description) {
+    MEM_delete_void(static_cast<void *>(const_cast<char *>(st->description)));
+  }
+  MEM_delete(st);
   WM_main_add_notifier(NC_WINDOW, nullptr);
   return true;
 }
+
+}  // namespace blender
+
+#else
+
+namespace blender {
 
 static const EnumPropertyItem dt_uv_items[] = {
     {SI_UVDT_OUTLINE, "OUTLINE", 0, "Outline", "Display white edges with black outline"},
@@ -4396,6 +4492,8 @@ static void rna_def_space_generic_show_region_toggles(StructRNA *srna, int regio
 static void rna_def_space(BlenderRNA *brna)
 {
   StructRNA *srna;
+  FunctionRNA *func;
+  PropertyRNA *parm;
   PropertyRNA *prop;
 
   srna = RNA_def_struct(brna, "Space", nullptr);
@@ -4404,6 +4502,44 @@ static void rna_def_space(BlenderRNA *brna)
   RNA_def_struct_path_func(srna, "BKE_screen_path_to_space");
   RNA_def_struct_refine_func(srna, "rna_Space_refine");
   RNA_def_struct_register_funcs(srna, "rna_Space_register", "rna_Space_unregister", nullptr);
+  RNA_def_struct_flag(srna, STRUCT_PUBLIC_NAMESPACE_INHERIT);
+
+  /* draw */
+  func = RNA_def_function(srna, "draw", nullptr);
+  RNA_def_function_ui_description(func, "Draw the custom space contents");
+  RNA_def_function_flag(func, FUNC_REGISTER_OPTIONAL);
+  parm = RNA_def_pointer(func, "context", "Context", "", "The context");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
+
+  prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(
+      prop, "rna_Space_bl_idname_get", "rna_Space_bl_idname_length", "rna_Space_bl_idname_set");
+  RNA_def_property_flag(prop, PROP_REGISTER);
+  RNA_def_property_ui_text(prop, "ID Name", "Unique identifier for the custom space type");
+
+  prop = RNA_def_property(srna, "bl_label", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_maxlength(prop, BKE_ST_MAXNAME);
+  RNA_def_property_string_funcs(
+      prop, "rna_Space_bl_label_get", "rna_Space_bl_label_length", "rna_Space_bl_label_set");
+  RNA_def_property_flag(prop, PROP_REGISTER);
+  RNA_def_property_ui_text(
+      prop, "Label", "Name of the custom space type shown in the user interface");
+
+  prop = RNA_def_property(srna, "bl_icon", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, rna_enum_icon_items);
+  RNA_def_property_enum_funcs(prop, "rna_Space_bl_icon_get", "rna_Space_bl_icon_set", nullptr);
+  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  RNA_def_property_ui_text(prop, "Icon", "Icon used to identify the custom space type");
+
+  prop = RNA_def_property(srna, "bl_description", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_maxlength(prop, RNA_DYN_DESCR_MAX);
+  RNA_def_property_string_funcs(prop,
+                                "rna_Space_bl_description_get",
+                                "rna_Space_bl_description_length",
+                                "rna_Space_bl_description_set");
+  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  RNA_def_property_clear_flag(prop, PROP_NEVER_NULL);
+  RNA_def_property_ui_text(prop, "Description", "Tooltip for the custom space type");
 
   prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "spacetype");
@@ -9916,6 +10052,13 @@ static void rna_def_space_spreadsheet(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SPREADSHEET, nullptr);
 }
 
+static void rna_def_space_custom(BlenderRNA *brna)
+{
+  StructRNA *srna = RNA_def_struct(brna, "SpaceCustom", "Space");
+  RNA_def_struct_sdna(srna, "SpaceCustom");
+  RNA_def_struct_ui_text(srna, "Custom Space", "Add-on-defined space data");
+}
+
 static void rna_def_space_project(BlenderRNA *brna)
 {
   StructRNA *srna;
@@ -9965,6 +10108,7 @@ void RNA_def_space(BlenderRNA *brna)
   rna_def_space_node(brna);
   rna_def_space_clip(brna);
   rna_def_space_spreadsheet(brna);
+  rna_def_space_custom(brna);
   rna_def_space_project(brna);
 }
 
