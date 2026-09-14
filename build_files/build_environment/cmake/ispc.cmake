@@ -60,27 +60,21 @@ if(APPLE)
     -DISPC_MACOS_TARGET=OFF
     -DISPC_ANDROID_TARGET=OFF
     -DISPC_PS_TARGET=OFF
-
-    -DISPC_IOS_TARGET=OFF
+    # If building on macOS, pre-emptively build with iOS cross-compilation support for an eventual iOS deps build.
+    -DISPC_IOS_TARGET=ON
     -DISPC_ANDROID_TARGET=OFF
   )
+endif()
 
-  # If building on macOS, pre-emptively build with iOS cross-compilation support for an eventual iOS deps build.
-  if(APPLE)
-    list(APPEND ISPC_EXTRA_ARGS
-      -DISPC_IOS_TARGET=ON
-    )
-  endif()
-
+if(UNIX)
   # Android cross-compilation requires an ANDROID_NDK root to be passed, after which this ISPC can be used for
   # an Android deps build.
-  # TODO: Replace by better heuristics or use an if(DEFINED) and allow passing extra CMake args to make deps
-  set(ISPC_ANDROID_NDK $ENV{HOME}/Library/Android/sdk/ndk/30.0.14904198/)
-  if(EXISTS ${ISPC_ANDROID_NDK})
-    message(NOTICE "ISPC: Building with Android cross-compilation support, NDK: ${ISPC_ANDROID_NDK}")
+  find_android_ndk()
+  if(ANDROID_NDK_ROOT)
+    message(NOTICE "ISPC: Building with Android cross-compilation support, NDK: ${ANDROID_NDK_ROOT}")
     list(APPEND ISPC_EXTRA_ARGS
       -DISPC_ANDROID_TARGET=ON
-      -DISPC_ANDROID_NDK_PATH=${ISPC_ANDROID_NDK}
+      -DISPC_ANDROID_NDK_PATH=${ANDROID_NDK_ROOT}
     )
   else()
     message(WARNING "ISPC: Android NDK not found, ISPC won't be built with Android cross-compilation support")
