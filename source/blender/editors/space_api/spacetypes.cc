@@ -70,7 +70,7 @@
 
 namespace blender {
 
-static SpaceType *custom_space_type_from_area(const ScrArea *area)
+static const SpaceCustom *custom_space_from_area(const ScrArea *area)
 {
   if (!area) {
     return nullptr;
@@ -79,7 +79,13 @@ static SpaceType *custom_space_type_from_area(const ScrArea *area)
   if (!(space && space->spacetype == SPACE_CUSTOM)) {
     return nullptr;
   }
-  return BKE_spacetype_custom_find(reinterpret_cast<const SpaceCustom *>(space)->idname);
+  return reinterpret_cast<const SpaceCustom *>(space);
+}
+
+static SpaceType *custom_space_type_from_area(const ScrArea *area)
+{
+  const SpaceCustom *space = custom_space_from_area(area);
+  return space ? BKE_spacetype_custom_find(space->idname) : nullptr;
 }
 
 static int custom_space_subtype_get(ScrArea *area)
@@ -124,7 +130,7 @@ static StringRefNull custom_space_name_get(const ScrArea *area)
 static int custom_space_icon_get(const ScrArea *area)
 {
   const SpaceType *custom_type = custom_space_type_from_area(area);
-  return custom_type ? custom_type->iconid : ICON_PLUGIN;
+  return custom_type ? custom_type->iconid : ICON_SCRIPT;
 }
 
 static SpaceLink *custom_space_create(const ScrArea * /*area*/, const Scene * /*scene*/)
@@ -185,15 +191,37 @@ static void custom_space_header_region_draw(const bContext *C, ARegion *region)
   ED_region_header(C, region);
 }
 
-static bool custom_space_fallback_header_poll(const bContext *C, HeaderType * /*header_type*/)
+static bool custom_space_fallback_header_poll(const bContext *C, HeaderType *header_type)
 {
-  return custom_space_type_from_area(CTX_wm_area(C)) == nullptr;
+  const ARegion *region = CTX_wm_region(C);
+  if (!(region && region->runtime && region->runtime->type)) {
+    return true;
+  }
+
+  for (HeaderType &other_header_type : region->runtime->type->headertypes) {
+    if (&other_header_type == header_type) {
+      continue;
+    }
+    if (!other_header_type.poll || other_header_type.poll(C, &other_header_type)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 static void custom_space_fallback_header_draw(const bContext *C, Header *header)
 {
   ui::template_header(header->layout, const_cast<bContext *>(C));
-  header->layout->label("Custom Editor Unavailable", ICON_ERROR);
+
+  const SpaceCustom *space = custom_space_from_area(CTX_wm_area(C));
+  if (space && BKE_spacetype_custom_find(space->idname)) {
+    return;
+  }
+
+  const std::string message = space && space->idname[0] != '\0' ?
+                                  fmt::format("Custom editor unavailable: {}", space->idname) :
+                                  "Custom editor unavailable";
+  header->layout->label(message, ICON_ERROR);
 }
 
 static void ed_spacetype_custom_register()

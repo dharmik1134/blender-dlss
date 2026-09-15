@@ -117,7 +117,6 @@ const EnumPropertyItem rna_enum_space_type_items[] = {
      "Video Sequencer",
      "Non-linear editor for arranging and mixing scenes, video, audio, and effects"},
     {SPACE_CLIP, "CLIP_EDITOR", ICON_TRACKER, "Movie Clip Editor", "Motion tracking tools"},
-    {SPACE_CUSTOM, "CUSTOM", ICON_NONE, "Custom", "Editor defined by an add-on"},
 
     /* Animation. */
     RNA_ENUM_ITEM_HEADING(N_("Animation"), nullptr),
@@ -150,6 +149,7 @@ const EnumPropertyItem rna_enum_space_type_items[] = {
      "Interactive programmatic console for "
      "advanced editing and script development"},
     {SPACE_INFO, "INFO", ICON_INFO, "Info", "Log of operations, warnings and error messages"},
+    {SPACE_CUSTOM, "CUSTOM", ICON_NONE, "Custom", "Editor defined by an add-on"},
     /* Special case: Top-bar and Status-bar aren't supposed to be a regular editor for the user. */
     {SPACE_TOPBAR,
      "TOPBAR",
@@ -4301,52 +4301,50 @@ static StructRNA *rna_Space_register(Main * /*bmain*/,
     return nullptr;
   }
 
-  SpaceType *st = MEM_new<SpaceType>("Python space type");
-  STRNCPY(st->idname, identifier);
-  st->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), identifier, RNA_Space);
-  RNA_struct_blender_type_set(st->rna_ext.srna, st);
-
+  SpaceType dummy_st{};
   SpaceLink dummy_space{};
   bool have_function[1] = {};
-  PointerRNA dummy_space_ptr = RNA_pointer_create_discrete(
-      nullptr, st->rna_ext.srna, &dummy_space);
+  PointerRNA dummy_space_ptr = RNA_pointer_create_discrete(nullptr, RNA_Space, &dummy_space);
   char description[RNA_DYN_DESCR_MAX] = {};
-  st->description = description;
+  dummy_st.iconid = ICON_SCRIPT;
+  dummy_st.description = description;
 
-  space_type_registering = st;
+  space_type_registering = &dummy_st;
   space_registering_dummy = &dummy_space;
   const int validation_result = validate(&dummy_space_ptr, data, have_function);
   space_registering_dummy = nullptr;
   space_type_registering = nullptr;
   if (validation_result != 0) {
-    st->description = nullptr;
-    RNA_struct_free(&RNA_blender_rna_get(), st->rna_ext.srna);
-    MEM_delete(st);
     return nullptr;
   }
 
-  st->description = description[0] ? BLI_strdup(description) : nullptr;
+  if (!RNA_struct_bl_idname_ok_or_report(reports, dummy_st.idname, "_ST_")) {
+    return nullptr;
+  }
 
-  if (!BKE_spacetype_custom_add(st)) {
+  if (BKE_spacetype_custom_find(dummy_st.idname)) {
     BKE_reportf(reports,
                 RPT_ERROR,
                 "Registering space class: bl_idname '%s' is already registered",
-                st->idname);
-    RNA_struct_free(&RNA_blender_rna_get(), st->rna_ext.srna);
-    if (st->description) {
-      MEM_delete_void(static_cast<void *>(const_cast<char *>(st->description)));
-      st->description = nullptr;
-    }
-    MEM_delete(st);
+                dummy_st.idname);
     return nullptr;
   }
 
+  SpaceType *st = MEM_new<SpaceType>("Python space type");
+  STRNCPY(st->idname, dummy_st.idname);
+  STRNCPY(st->name, dummy_st.name);
+  st->iconid = dummy_st.iconid;
+  st->description = description[0] ? BLI_strdup(description) : nullptr;
+  st->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), identifier, RNA_Space);
+  RNA_struct_blender_type_set(st->rna_ext.srna, st);
   st->rna_ext.data = data;
   st->rna_ext.call = call;
   st->rna_ext.free = free;
   RNA_def_struct_flag(st->rna_ext.srna, STRUCT_NO_IDPROPERTIES);
 
   st->draw = have_function[0] ? rna_Space_draw : nullptr;
+
+  BKE_spacetype_custom_add(st);
 
   WM_main_add_notifier(NC_WINDOW, nullptr);
   return st->rna_ext.srna;
@@ -4527,6 +4525,7 @@ static void rna_def_space(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "bl_icon", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_items(prop, rna_enum_icon_items);
+  RNA_def_property_enum_default(prop, ICON_SCRIPT);
   RNA_def_property_enum_funcs(prop, "rna_Space_bl_icon_get", "rna_Space_bl_icon_set", nullptr);
   RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
   RNA_def_property_ui_text(prop, "Icon", "Icon used to identify the custom space type");
