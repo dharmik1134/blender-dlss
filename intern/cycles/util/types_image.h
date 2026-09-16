@@ -119,6 +119,13 @@ struct KernelImageUDIM {
   int image_texture_id;
 };
 
+/* Used for OSL texture() call. */
+struct KernelImageOverrides {
+  ExtensionType extension = EXTENSION_NUM_TYPES;
+  InterpolationType interpolation = INTERPOLATION_NUM_TYPES;
+  float4 missing_rgba = IMAGE_MISSING_RGBA;
+};
+
 /* Tile descriptor load status. Values lower than these mean the tile has been
  * successfully loaded, and the value encodes where the tile is stored.
  * - LOAD_NONE: Tile has never been accessed and is not in memory.
