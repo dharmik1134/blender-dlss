@@ -29,7 +29,8 @@ namespace nodes::node_shader_normal_map_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  auto &name = b.add_input<decl::String>("Name"_ustr)
+  auto &uv_map = b.add_input<decl::String>("UV Map"_ustr)
+                   .description("UV Map for tangent space maps")
                    .is_uv_map_name()
                    .optional_label()
                    .make_available([](bNode &node) {
@@ -50,7 +51,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   const bNode *node = b.node_or_null();
   if (node != nullptr) {
     NodeShaderNormalMap *nm = static_cast<NodeShaderNormalMap *>(node->storage);
-    name.available(nm->space == SHD_SPACE_TANGENT);
+    uv_map.available(nm->space == SHD_SPACE_TANGENT);
   }
 }
 

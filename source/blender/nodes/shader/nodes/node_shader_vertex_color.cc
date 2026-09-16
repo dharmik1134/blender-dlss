@@ -26,7 +26,7 @@ namespace nodes::node_shader_vertex_color_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::String>("Name"_ustr).optional_label();
+  b.add_input<decl::String>("Color Attribute"_ustr).optional_label();
   b.add_output<decl::Color>("Color"_ustr);
   b.add_output<decl::Float>("Alpha"_ustr);
 }

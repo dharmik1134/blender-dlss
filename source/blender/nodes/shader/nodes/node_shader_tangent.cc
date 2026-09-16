@@ -26,19 +26,20 @@ namespace nodes::node_shader_tangent_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  auto &name = b.add_input<decl::String>("Name"_ustr)
-                   .is_uv_map_name()
-                   .optional_label()
-                   .make_available([](bNode &node) {
-                     NodeShaderTangent *attr = static_cast<NodeShaderTangent *>(node.storage);
-                     attr->direction_type = SHD_TANGENT_UVMAP;
-                   });
+  auto &uv_map = b.add_input<decl::String>("UV Map"_ustr)
+                     .description("UV Map for tangent generated from UV")
+                     .is_uv_map_name()
+                     .optional_label()
+                     .make_available([](bNode &node) {
+                       NodeShaderTangent *attr = static_cast<NodeShaderTangent *>(node.storage);
+                       attr->direction_type = SHD_TANGENT_UVMAP;
+                     });
   b.add_output<decl::Vector>("Tangent"_ustr);
 
   const bNode *node = b.node_or_null();
   if (node != nullptr) {
     NodeShaderTangent *attr = static_cast<NodeShaderTangent *>(node->storage);
-    name.available(attr->direction_type == SHD_TANGENT_UVMAP);
+    uv_map.available(attr->direction_type == SHD_TANGENT_UVMAP);
   }
 }
 

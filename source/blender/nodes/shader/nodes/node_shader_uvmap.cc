@@ -28,15 +28,16 @@ namespace nodes::node_shader_uvmap_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  auto &name = b.add_input<decl::String>("Name"_ustr)
-                   .is_uv_map_name()
-                   .optional_label()
-                   .make_available([](bNode &node) { node.custom1 = false; });
+  auto &uv_map = b.add_input<decl::String>("UV Map"_ustr)
+                     .description("UV coordinates to be used for mapping")
+                     .is_uv_map_name()
+                     .optional_label()
+                     .make_available([](bNode &node) { node.custom1 = false; });
   b.add_output<decl::Vector>("UV"_ustr);
 
   const bNode *node = b.node_or_null();
   if (node != nullptr) {
-    name.available(node->custom1 == false);
+    uv_map.available(node->custom1 == false);
   }
 }
 
