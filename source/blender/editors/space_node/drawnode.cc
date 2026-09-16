@@ -1156,6 +1156,21 @@ static bool socket_needs_bundle_type_search(const bNode &node, const bNodeSocket
   return false;
 }
 
+static bool socket_needs_uv_map_search(const bNode &node, const bNodeSocket &socket)
+{
+  const nodes::NodeDeclaration *node_decl = node.declaration();
+  if (node_decl == nullptr) {
+    return false;
+  }
+  if (node_decl->skip_updating_sockets) {
+    return false;
+  }
+  if (socket.in_out == SOCK_OUT) {
+    return false;
+  }
+  return socket.runtime->declaration->is_uv_map_name;
+}
+
 static void draw_gizmo_pin_icon(ui::Layout *layout, PointerRNA *socket_ptr)
 {
   layout->prop(socket_ptr, "pin_gizmo", UI_ITEM_NONE, "", ICON_GIZMO);
@@ -1367,6 +1382,16 @@ static void std_node_socket_draw(
           ui::Layout *row = &layout->split(ui::Layout::PROPERTY_SPLIT_FACTOR, false);
           row->label(label, ICON_NONE);
           node_bundle_type_add_string_search_button(*C, *node, *ptr, *row);
+        }
+      }
+      else if (socket_needs_uv_map_search(*node, *sock)) {
+        if (optional_label) {
+          node_geometry_add_uv_map_search_button(*C, *node, *ptr, *layout, label);
+        }
+        else {
+          ui::Layout *row = &layout->split(ui::Layout::PROPERTY_SPLIT_FACTOR, false);
+          row->label(label, ICON_NONE);
+          node_geometry_add_uv_map_search_button(*C, *node, *ptr, *row);
         }
       }
       else {

@@ -1034,6 +1034,12 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::is_volume_grid_name(
   return *this;
 }
 
+BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::is_uv_map_name(const bool value)
+{
+  decl_base_->is_uv_map_name = value;
+  return *this;
+}
+
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::try_copy_ui_data(
     const SocketDeclaration & /*other_decl*/)
 {

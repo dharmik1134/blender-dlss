@@ -204,6 +204,7 @@ class SocketDeclaration : public ItemDeclaration {
   bool is_panel_toggle = false;
   bool is_layer_name = false;
   bool is_volume_grid_name = false;
+  bool is_uv_map_name = false;
   bool is_anonymous_attribute_output = false;
 
   /** Index in the list of inputs or outputs of the node. */
@@ -458,6 +459,7 @@ class BaseSocketDeclarationBuilder {
 
   BaseSocketDeclarationBuilder &is_layer_name(bool value = true);
   BaseSocketDeclarationBuilder &is_volume_grid_name(bool value = true);
+  BaseSocketDeclarationBuilder &is_uv_map_name(bool value = true);
 
   /** Index in the list of inputs or outputs. */
   int index() const;
