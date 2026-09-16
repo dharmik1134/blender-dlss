@@ -29,7 +29,13 @@ namespace nodes::node_shader_normal_map_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::String>("Name"_ustr).optional_label();
+  auto &name = b.add_input<decl::String>("Name"_ustr)
+                   .is_uv_map_name()
+                   .optional_label()
+                   .make_available([](bNode &node) {
+                     NodeShaderNormalMap *nm = static_cast<NodeShaderNormalMap *>(node.storage);
+                     nm->space = SHD_SPACE_TANGENT;
+                   });
   b.add_input<decl::Float>("Strength"_ustr)
       .default_value(1.0f)
       .min(0.0f)
@@ -40,31 +46,18 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value({0.5f, 0.5f, 1.0f, 1.0f})
       .description("Color that encodes the normal map in the specified space");
   b.add_output<decl::Vector>("Normal"_ustr);
+
+  const bNode *node = b.node_or_null();
+  if (node != nullptr) {
+    NodeShaderNormalMap *nm = static_cast<NodeShaderNormalMap *>(node->storage);
+    name.available(nm->space == SHD_SPACE_TANGENT);
+  }
 }
 
 static void node_shader_buts_normal_map(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
   layout.prop(ptr, "space", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
   layout.prop(ptr, "convention", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
-
-  if (RNA_enum_get(ptr, "space") == SHD_SPACE_TANGENT) {
-    layout.prop(ptr, "base", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);
-
-    Object *object = ed::space_node::get_space_editor_object(C);
-
-    if (object && object->type == OB_MESH) {
-      Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-
-      if (depsgraph) {
-        Object *object_eval = DEG_get_evaluated(depsgraph, object);
-        PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
-        /*layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);*/
-        return;
-      }
-    }
-
-    /*layout.prop(ptr, "uv_map", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_NONE);*/
-  }
 }
 
 static void node_shader_init_normal_map(bNodeTree * /*ntree*/, bNode *node)

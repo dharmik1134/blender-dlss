@@ -28,30 +28,21 @@ namespace nodes::node_shader_uvmap_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::String>("Name"_ustr).optional_label();
+  auto &name = b.add_input<decl::String>("Name"_ustr)
+                   .is_uv_map_name()
+                   .optional_label()
+                   .make_available([](bNode &node) { node.custom1 = false; });
   b.add_output<decl::Vector>("UV"_ustr);
+
+  const bNode *node = b.node_or_null();
+  if (node != nullptr) {
+    name.available(node->custom1 == false);
+  }
 }
 
 static void node_shader_buts_uvmap(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
   layout.prop(ptr, "from_instancer", ui::ITEM_R_SPLIT_EMPTY_NAME, std::nullopt, ICON_NONE);
-
-  if (!RNA_boolean_get(ptr, "from_instancer")) {
-    Object *object = ed::space_node::get_space_editor_object(C);
-
-    if (object && object->type == OB_MESH) {
-      Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
-
-      if (depsgraph) {
-        Object *object_eval = DEG_get_evaluated(depsgraph, object);
-        PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
-        /*layout.prop_search(ptr, "uv_map", &dataptr, "uv_layers", "", ICON_GROUP_UVS);*/
-        return;
-      }
-    }
-
-    /*layout.prop(ptr, "uv_map", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_UVS);*/
-  }
 }
 
 static void node_shader_init_uvmap(bNodeTree * /*ntree*/, bNode *node)
