@@ -26,7 +26,7 @@ namespace nodes::node_shader_vertex_color_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::String>("Color Attribute"_ustr).optional_label();
+  b.add_input<decl::String>("Color Attribute"_ustr).is_color_attr_name().optional_label();
   b.add_output<decl::Color>("Color"_ustr);
   b.add_output<decl::Float>("Alpha"_ustr);
 }
@@ -39,14 +39,10 @@ static void node_shader_buts_vertex_color(ui::Layout &layout, bContext *C, Point
     Depsgraph *depsgraph = CTX_data_depsgraph_pointer(C);
 
     if (depsgraph) {
-      Object *object_eval = DEG_get_evaluated(depsgraph, object);
-      PointerRNA dataptr = RNA_id_pointer_create(object_eval->data);
-      /*layout.prop_search(ptr, "layer_name", &dataptr, "color_attributes", "", ICON_GROUP_VCOL);*/
       return;
     }
   }
 
-  /*layout.prop(ptr, "layer_name", ui::ITEM_R_SPLIT_EMPTY_NAME, "", ICON_GROUP_VCOL);*/
   layout.label_multiline(RPT_("No mesh in active object"), ICON_STATUS_ERROR);
 }
 
