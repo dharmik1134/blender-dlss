@@ -47,7 +47,7 @@ set(SRC
   node_sync_sockets.cc
   node_templates.cc
   node_tree_interface_ui.cc
-  node_uv_map_search.cc
+  node_shader_attr_search.cc
   node_view.cc
   space_node.cc
 

@@ -647,7 +647,7 @@ void node_bundle_type_add_string_search_button(const bContext &C,
                                                ui::Layout &layout,
                                                StringRef placeholder = "");
 
-/* `node_uv_map_search.cc` */
+/* `node_shader_attr_search.cc` */
 void node_geometry_add_color_attr_search_button(const bContext &C,
                                                 const bNode &node,
                                                 PointerRNA &socket_ptr,
