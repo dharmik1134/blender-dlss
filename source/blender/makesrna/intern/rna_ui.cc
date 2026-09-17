@@ -799,6 +799,18 @@ static StructRNA *rna_UIList_refine(PointerRNA *ptr)
 
 /* Header */
 
+static bool header_custom_space_poll(const bContext *C, HeaderType *ht)
+{
+  const SpaceLink *space = CTX_wm_space_data(C);
+  if (!(space && space->spacetype == SPACE_CUSTOM)) {
+    return false;
+  }
+
+  const SpaceCustom *custom_space = reinterpret_cast<const SpaceCustom *>(space);
+  return STREQ(custom_space->idname, ht->space_idname) &&
+         BKE_spacetype_custom_find(custom_space->idname);
+}
+
 static void header_draw(const bContext *C, Header *hdr)
 {
   extern FunctionRNA *rna_Header_draw_func;
@@ -878,6 +890,28 @@ static StructRNA *rna_Header_register(Main *bmain,
   if (!(art = region_type_find(reports, dummy_ht.space_type, dummy_ht.region_type))) {
     return nullptr;
   }
+  if (dummy_ht.space_type == SPACE_CUSTOM) {
+    if (dummy_ht.space_idname[0] == '\0') {
+      BKE_report(reports,
+                 RPT_ERROR,
+                 "Registering header class: bl_space_idname is required for custom spaces");
+      return nullptr;
+    }
+    if (!BKE_spacetype_custom_find(dummy_ht.space_idname)) {
+      BKE_reportf(reports,
+                  RPT_ERROR,
+                  "Registering header class: bl_space_idname '%s' is not a registered custom "
+                  "space",
+                  dummy_ht.space_idname);
+      return nullptr;
+    }
+  }
+  else if (dummy_ht.space_idname[0] != '\0') {
+    BKE_report(reports,
+               RPT_ERROR,
+               "Registering header class: bl_space_idname is only supported for custom spaces");
+    return nullptr;
+  }
 
   /* check if we have registered this header type before, and remove it */
   ht = static_cast<HeaderType *>(
@@ -921,6 +955,7 @@ static StructRNA *rna_Header_register(Main *bmain,
   RNA_struct_blender_type_set(ht->rna_ext.srna, ht);
 
   ht->draw = (have_function[0]) ? header_draw : nullptr;
+  ht->poll = ht->space_type == SPACE_CUSTOM ? header_custom_space_poll : nullptr;
 
   BLI_addtail(&art->headertypes, ht);
 
@@ -2265,6 +2300,12 @@ static void rna_def_header(BlenderRNA *brna)
   RNA_def_property_flag(prop, PROP_REGISTER);
   RNA_def_property_ui_text(
       prop, "Space Type", "The space where the header is going to be used in");
+
+  prop = RNA_def_property(srna, "bl_space_idname", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_sdna(prop, nullptr, "type->space_idname");
+  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  RNA_def_property_ui_text(
+      prop, "Space ID Name", "The stable ID name of the custom space where the header is used");
 
   prop = RNA_def_property(srna, "bl_region_type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "type->region_type");

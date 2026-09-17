@@ -758,6 +758,8 @@ struct HeaderType {
   char idname[BKE_ST_MAXNAME];
   int space_type;
   int region_type;
+  /** Stable identifier of the custom space this header belongs to. */
+  char space_idname[BKE_ST_MAXNAME];
 
   bool (*poll)(const bContext *C, HeaderType *ht);
   /** Draw entirely, view changes should be handled here. */

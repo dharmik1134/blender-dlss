@@ -146,6 +146,11 @@ static SpaceLink *custom_space_create(const ScrArea * /*area*/, const Scene * /*
   header->regiontype = RGN_TYPE_HEADER;
   header->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_BOTTOM : RGN_ALIGN_TOP;
 
+  ARegion *footer = BKE_area_region_new();
+  BLI_addtail(&space->regionbase, footer);
+  footer->regiontype = RGN_TYPE_FOOTER;
+  footer->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_TOP : RGN_ALIGN_BOTTOM;
+
   ARegion *main_region = BKE_area_region_new();
   BLI_addtail(&space->regionbase, main_region);
   main_region->regiontype = RGN_TYPE_WINDOW;
@@ -189,6 +194,16 @@ static void custom_space_header_region_init(wmWindowManager * /*wm*/, ARegion *r
 static void custom_space_header_region_draw(const bContext *C, ARegion *region)
 {
   ED_region_header(C, region);
+}
+
+static bool custom_space_footer_region_poll(const RegionPollParams *params)
+{
+  for (HeaderType &header_type : params->region->runtime->type->headertypes) {
+    if (!header_type.poll || header_type.poll(params->context, &header_type)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 static bool custom_space_fallback_header_poll(const bContext *C, HeaderType *header_type)
@@ -262,6 +277,15 @@ static void ed_spacetype_custom_register()
   BLI_addtail(&header->headertypes, fallback_header);
 
   BLI_addhead(&st->regiontypes, header);
+
+  ARegionType *footer = MEM_new_zeroed<ARegionType>("custom space footer region");
+  footer->regionid = RGN_TYPE_FOOTER;
+  footer->prefsizey = HEADERY;
+  footer->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D | ED_KEYMAP_FOOTER;
+  footer->poll = custom_space_footer_region_poll;
+  footer->init = custom_space_header_region_init;
+  footer->draw = custom_space_header_region_draw;
+  BLI_addhead(&st->regiontypes, footer);
 
   BKE_spacetype_register(std::move(st));
 }
