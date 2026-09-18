@@ -199,13 +199,15 @@ struct DensityAddOperationExecutor {
       }
     });
 
-    /* Find new points that are too close to other new points. */
-    const KDTreeNew<float3> new_positions_kdtree(new_positions_cu);
+    /* Find new points that are too close to other new points. Points rejected above are left
+     * out, so they don't cause valid points near them to be removed. */
+    IndexMaskMemory memory;
+    const IndexMask remaining_new = IndexMask::from_bools_inverse(new_curve_skipped.as_span(),
+                                                                  memory);
+    const KDTreeNew<float3> new_positions_kdtree(new_positions_cu, remaining_new);
     Array<int> duplicates(new_positions_cu.size(), -1);
-    kdtree::calc_duplicates(new_positions_kdtree,
-                            brush_settings_->minimum_distance,
-                            IndexMask(new_positions_cu.size()),
-                            duplicates);
+    kdtree::calc_duplicates(
+        new_positions_kdtree, brush_settings_->minimum_distance, remaining_new, duplicates);
     for (const int new_i : new_positions_cu.index_range()) {
       /* A point that other points were merged into uses its own index; only an actual merge
        * target (a different index) means this point should be removed. */
