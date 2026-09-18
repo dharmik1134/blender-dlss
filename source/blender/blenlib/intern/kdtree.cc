@@ -838,6 +838,10 @@ static int calc_duplicates_impl(const KDTreeNew<T> &tree,
                                 const ForeachFn foreach_index)
 {
   using value_type = typename T::base_type;
+  /* A negative range matches nothing, rather than being squared into a positive radius. */
+  if (range < 0) {
+    return 0;
+  }
   const T *points = tree.points();
   int found = 0;
   foreach_index([&](const int index) {
