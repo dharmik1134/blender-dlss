@@ -14,8 +14,8 @@ struct Mesh;
 
 namespace geometry {
 
-Mesh *create_ico_sphere_mesh(const int subdivisions,
-                             const float radius,
+Mesh *create_ico_sphere_mesh(int subdivisions,
+                             float radius,
                              const std::optional<StringRef> &uv_map_id);
 
 }  // namespace geometry

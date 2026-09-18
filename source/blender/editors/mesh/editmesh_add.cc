@@ -59,10 +59,7 @@ static void mesh_select_all(Mesh &mesh)
                                      std::pair(".select_edge", bke::AttrDomain::Edge),
                                      std::pair(".select_poly", bke::AttrDomain::Face)})
   {
-    bke::SpanAttributeWriter<bool> selection = attributes.lookup_or_add_for_write_only_span<bool>(
-        name, domain);
-    selection.span.fill(true);
-    selection.finish();
+    attributes.add_override(name, domain, bke::AttrType::Bool, bke::AttributeInitValue(true));
   }
 }
 
@@ -205,8 +202,8 @@ static std::optional<std::string> add_primitive_uv_map(const bContext *C, const 
     return std::nullopt;
   }
   if (CTX_data_mode_enum(C) == CTX_MODE_SCULPT) {
-    /* Only write into an existing UV map so meshes without one don't gain a UV map
-     * from adding a primitive, matching the behavior before sculpt mode supported UV's. */
+    /* Only write into an existing UV map so meshes without one don't gain a UV map from
+     * adding a primitive. */
     const Mesh &mesh = *id_cast<const Mesh *>(CTX_data_active_object(C)->data);
     const StringRefNull name = mesh_uv_map_name_for_primitive(mesh);
     if (name.is_empty()) {
@@ -250,7 +247,7 @@ static wmOperatorStatus add_primitive_from_mesh(bContext *C,
   else {
     /* Permit adding objects in a variety of modes, even those which are not typically associated
      * with mesh-editing actions (e.g. Vertex & Texture Paint). This has been the case since 2.7x
-     * and as a result, the operators are often used in user created scripts. */
+     * and as a result, the operators are often used in user-created scripts. */
     ob = ed::object::add_type(C, OB_MESH, name, loc, rot, false, local_view_bits);
   }
 
