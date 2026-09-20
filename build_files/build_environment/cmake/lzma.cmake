@@ -28,3 +28,7 @@ ExternalProject_Add(external_lzma
 
   INSTALL_DIR ${LIBDIR}/lzma
 )
+
+if(IOS)
+  harvest(external_lzma lzma/lib lzma/lib "*.a")
+endif()
