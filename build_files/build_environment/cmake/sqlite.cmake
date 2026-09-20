@@ -43,6 +43,12 @@ if(UNIX)
 -DSQLITE_MAX_VARIABLE_NUMBER=250000 \
 -fPIC"
   )
+
+  if(IOS)
+    set(SQLITE_CFLAGS "${SQLITE_CFLAGS} ${PLATFORM_CFLAGS}")
+    set(SQLITE_LDFLAGS ${PLATFORM_LDFLAGS})
+  endif()
+
   set(SQLITE_CONFIGURE_ENV
     ${SQLITE_CONFIGURE_ENV} &&
     export LDFLAGS=${SQLITE_LDFLAGS} &&
@@ -78,4 +84,8 @@ if(UNIX)
 
     INSTALL_DIR ${LIBDIR}/sqlite
   )
+endif()
+
+if(IOS)
+  harvest(external_sqlite sqlite/lib sqlite/lib "*.a")
 endif()
