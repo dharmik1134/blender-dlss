@@ -11,11 +11,13 @@ if(UNIX AND NOT APPLE)
   if(ANDROID)
     set(BZIP2_CFLAGS "${BZIP2_CFLAGS} --target=${CMAKE_C_COMPILER_TARGET}")
   endif()
+elseif(IOS)
+  set(BZIP2_CFLAGS "${PLATFORM_CFLAGS}")
 endif()
 
 set(BZIP2_MAKE_EXTRA_FLAGS "")
 set(BZIP2_MAKE_TARGET "") # Implicit `all`.
-if(ANDROID)
+if(ANDROID OR IOS)
   # Override compiler from Android CMake toolchain file.
   set(BZIP2_MAKE_EXTRA_FLAGS ${BZIP2_MAKE_FLAGS} CC=${CMAKE_C_COMPILER} AR=${CMAKE_AR} RANLIB=${CMAKE_RANLIB})
 
@@ -40,3 +42,7 @@ ExternalProject_Add(external_bzip2
 
   INSTALL_DIR ${LIBDIR}/bzip2
 )
+
+if(IOS)
+  harvest(external_bzip2 bzip2/lib bzip2/lib "*.a")
+endif()
