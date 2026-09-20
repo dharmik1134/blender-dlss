@@ -236,9 +236,9 @@ else()
       set(BLENDER_PLATFORM_ARM ON)
     endif()
 
-    set(PLATFORM_CFLAGS "-isysroot ${CMAKE_OSX_SYSROOT} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET} -arch ${CMAKE_OSX_ARCHITECTURES}")
-    set(PLATFORM_CXXFLAGS "-isysroot ${CMAKE_OSX_SYSROOT} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET} -std=c++20 -stdlib=libc++ -arch ${CMAKE_OSX_ARCHITECTURES}")
-    set(PLATFORM_LDFLAGS "-isysroot ${CMAKE_OSX_SYSROOT} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET} -arch ${CMAKE_OSX_ARCHITECTURES} -headerpad_max_install_names")
+    set(PLATFORM_CFLAGS "-isysroot ${CMAKE_OSX_SYSROOT} ${APPLE_OS_MINVERSION_CFLAG} -arch ${CMAKE_OSX_ARCHITECTURES}")
+    set(PLATFORM_CXXFLAGS "-isysroot ${CMAKE_OSX_SYSROOT} ${APPLE_OS_MINVERSION_CFLAG} -std=c++20 -stdlib=libc++ -arch ${CMAKE_OSX_ARCHITECTURES}")
+    set(PLATFORM_LDFLAGS "-isysroot ${CMAKE_OSX_SYSROOT} ${APPLE_OS_MINVERSION_CFLAG} -arch ${CMAKE_OSX_ARCHITECTURES} -headerpad_max_install_names")
     if("${CMAKE_OSX_ARCHITECTURES}" STREQUAL "x86_64")
       set(PLATFORM_BUILD_TARGET --build=x86_64-apple-darwin19.0.0) # OS X 10.15
     else()
@@ -249,6 +249,22 @@ else()
       -DCMAKE_OSX_DEPLOYMENT_TARGET:STRING=${CMAKE_OSX_DEPLOYMENT_TARGET}
       -DCMAKE_OSX_SYSROOT:PATH=${CMAKE_OSX_SYSROOT}
     )
+
+    if(IOS)
+      set(CMAKE_C_LINK_FLAGS "-Wl,-search_paths_first ${CMAKE_C_LINK_FLAGS}")
+      set(CMAKE_CXX_LINK_FLAGS "-Wl,-search_paths_first ${CMAKE_CXX_LINK_FLAGS}")
+      set(PLATFORM_BUILD_TARGET --host=aarch64-apple-ios)
+      set(PLATFORM_CMAKE_FLAGS
+        ${PLATFORM_CMAKE_FLAGS}
+        -DCMAKE_SYSTEM_NAME=iOS
+        -DCMAKE_SYSTEM_PROCESSOR=arm64
+        -DCMAKE_MACOSX_BUNDLE=OFF
+        -DCMAKE_XCODE_ATTRIBUTE_ONLY_ACTIVE_ARCH=NO
+        -DCMAKE_IPHONEOS_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}
+        -DCMAKE_FIND_ROOT_PATH=${CMAKE_FIND_ROOT_PATH}
+        -DCMAKE_SYSTEM_FRAMEWORK_PATH=${CMAKE_SYSTEM_FRAMEWORK_PATH}
+      )
+    endif()
   else()
     set(SHAREDLIBEXT ".so")
 
@@ -325,11 +341,31 @@ else()
   )
 
   if(APPLE)
-    set(CONFIGURE_ENV
-      ${CONFIGURE_ENV}
-      export MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET} &&
-      export MACOSX_SDK_VERSION=${CMAKE_OSX_DEPLOYMENT_TARGET}
-    )
+    if(IOS)
+      set(CONFIGURE_ENV
+        ${CONFIGURE_ENV}
+        export CC=${CMAKE_C_COMPILER} &&
+        export CXX=${CMAKE_CXX_COMPILER} &&
+        export AS=${CMAKE_C_COMPILER} &&
+        export AR=${CMAKE_AR} &&
+        export LD=${CMAKE_LINKER} &&
+        export RANLIB=${CMAKE_RANLIB} &&
+        export STRIP=${CMAKE_STRIP}
+      )
+      # For Meson projects, a similar cross-compilation environment is defined via a cross-file.
+      configure_file(
+        ${CMAKE_SOURCE_DIR}/cmake/ios_meson_crossfile.txt.in
+        ${BUILD_DIR}/ios_meson_crossfile.txt
+        @ONLY
+      )
+      set(MESON_CROSSFILE_ARG --cross-file ${BUILD_DIR}/ios_meson_crossfile.txt)
+    else()
+      set(CONFIGURE_ENV
+        ${CONFIGURE_ENV}
+        export MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET} &&
+        export MACOSX_SDK_VERSION=${CMAKE_OSX_DEPLOYMENT_TARGET}
+      )
+    endif()
   endif()
 
   if(ANDROID)
