@@ -17,6 +17,14 @@ if(BLENDER_PLATFORM_ARM)
   )
 endif()
 
+if(IOS)
+  set(PNG_EXTRA_ARGS
+    ${PNG_EXTRA_ARGS}
+    -DCMAKE_SYSTEM_PROCESSOR=arm64
+    -DPNG_SHARED=OFF
+  )
+endif()
+
 ExternalProject_Add(external_png
   URL file://${PACKAGE_DIR}/${PNG_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
