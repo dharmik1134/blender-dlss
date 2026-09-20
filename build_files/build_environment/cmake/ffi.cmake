@@ -98,3 +98,7 @@ elseif(WIN32)
     DEPENDEES install
   )
 endif()
+
+if(IOS)
+  harvest(external_ffi ffi/lib ffi/lib "*.a")
+endif()
