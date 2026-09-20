@@ -220,6 +220,26 @@ ifneq "$(findstring android, $(MAKECMDGOALS))" ""
 	endif
 endif
 
+# iOS cross-compilation
+ifneq "$(findstring ios, $(MAKECMDGOALS))" ""
+	TARGET_OS:=iOS
+	TARGET_OS_NCASE:=ios
+	TARGET_CPU:=arm64
+
+	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_SYSTEM_NAME=$(TARGET_OS) \
+									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE)
+endif
+
+# iOS-simulator cross-compilation
+ifneq "$(findstring ios-simulator, $(MAKECMDGOALS))" ""
+	TARGET_OS:=iOS
+	TARGET_OS_NCASE:=ios-simulator
+	TARGET_CPU:=arm64
+
+	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_SYSTEM_NAME=$(TARGET_OS) \
+									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE)
+endif
+
 # Use our OS and CPU architecture naming conventions.
 ifeq ($(HOST_CPU),x86_64)
 	HOST_CPU:=x64
@@ -524,6 +544,11 @@ deps: .FORCE
 android: .FORCE
 	@echo "Building for Android from host $(HOST_OS)."
 
+ios: .FORCE
+	@echo "Building for iOS from host $(HOST_OS)."
+
+ios-simulator: .FORCE
+	@echo "Building for iOS-Simulator from host $(HOST_OS)."
 
 # -----------------------------------------------------------------------------
 # Configuration (save some cd'ing around)
