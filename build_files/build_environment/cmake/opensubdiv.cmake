@@ -25,7 +25,7 @@ set(OPENSUBDIV_EXTRA_ARGS
   -DTBB_DIR=${LIBDIR}/tbb/lib/cmake/tbb
 )
 
-if(ANDROID)
+if(ANDROID OR IOS)
   set(OPENSUBDIV_EXTRA_ARGS
     ${OPENSUBDIV_EXTRA_ARGS}
     -DNO_OPENGL=ON
@@ -92,3 +92,7 @@ add_dependencies(
   external_opensubdiv
   external_tbb
 )
+
+if(IOS)
+  harvest(external_opensubdiv opensubdiv/lib opensubdiv/lib "*.a")
+endif()
