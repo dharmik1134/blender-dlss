@@ -14,8 +14,8 @@ set(THEORA_EXTRA_ARGS
   --disable-examples
 )
 
-if(ANDROID)
-  # Theora doesn't recognize the modern android host triplet, possibly due it using an older autoconf version.
+if(ANDROID OR IOS)
+  # Theora doesn't recognize the modern android/ios host triplet, possibly due it using an older autoconf version.
   # Circumvent this by setting it to a more generic aarch64 (then defaulting to aarch64-unknown-none).
   list(APPEND THEORA_EXTRA_ARGS
     --host=aarch64
