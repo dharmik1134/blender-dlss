@@ -12,6 +12,16 @@ set(EPOXY_EXTRA_OPTIONS
   -Dtests=false
 )
 
+if(IOS)
+  # Epoxy should be disabled for iOS.
+  set(EPOXY_EXTRA_OPTIONS
+    ${EPOXY_EXTRA_OPTIONS}
+    -Degl=no
+    -Dglx=no
+    -Dx11=false
+  )
+endif()
+
 ExternalProject_Add(external_epoxy
   URL file://${PACKAGE_DIR}/${EPOXY_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
