@@ -74,6 +74,12 @@ if(NOT APPLE AND NOT BLENDER_PLATFORM_ARM)
   endif()
 endif()
 
+if(IOS)
+  set(EMBREE_PATCH_FILE ${PATCH_DIR}/embree_ios.diff)
+else()
+  set(EMBREE_PATCH_FILE ${PATCH_DIR}/embree.diff)
+endif()
+
 if(TBB_STATIC_LIBRARY)
   set(EMBREE_EXTRA_ARGS
     ${EMBREE_EXTRA_ARGS}
@@ -91,7 +97,7 @@ ExternalProject_Add(external_embree
   PATCH_COMMAND
     ${PATCH_CMD} -p 1 -d
       ${BUILD_DIR}/embree/src/external_embree <
-      ${PATCH_DIR}/embree.diff
+      ${EMBREE_PATCH_FILE}
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/embree
