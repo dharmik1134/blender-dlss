@@ -16,6 +16,11 @@ set(AOM_EXTRA_ARGS
   -DBUILD_SHARED_LIBS=ON
   ${AOM_EXTRA_ARGS_WIN32}
 )
+if(IOS)
+  # It Fails when building with shared for missing symbols.
+  list(APPEND AOM_EXTRA_ARGS -DBUILD_SHARED_LIBS=OFF)
+endif()
+
 if(WIN32 AND NOT BLENDER_PLATFORM_WINDOWS_ARM)
   set(AOM_EXTRA_ARGS ${AOM_EXTRA_ARGS}-DCMAKE_ASM_NASM_COMPILER=)
 endif()
