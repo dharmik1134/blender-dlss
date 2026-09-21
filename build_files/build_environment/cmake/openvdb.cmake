@@ -45,7 +45,7 @@ set(OPENVDB_EXTRA_ARGS
   # -DLLVM_DIR=${LIBDIR}/llvm/lib/cmake/llvm
 )
 
-if(ANDROID)
+if(ANDROID OR IOS)
   # Similarly to other libraries, disable Python module for now.
   list(APPEND OPENVDB_EXTRA_ARGS
     -DOPENVDB_BUILD_PYTHON_MODULE=OFF
