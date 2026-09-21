@@ -3,6 +3,17 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 set(LAME_EXTRA_ARGS "")
+
+if(IOS)
+  # AC_HEADER_STDC's probe fails under this cross-compile despite headers being present, so
+  # lame falls back to a bcopy() shim that doesn't exist on iOS.
+  # config.sub also predates iOS, so we use the generic arm-apple-darwin host triplet.
+  set(LAME_EXTRA_ARGS
+    --host=arm-apple-darwin
+    ac_cv_header_stdc=yes
+  )
+endif()
+
 if(MSVC)
   if(BLENDER_PLATFORM_ARM)
     set(LAME_ARCH ARM64)
