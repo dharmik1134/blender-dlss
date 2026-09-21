@@ -150,12 +150,20 @@ else()
     OUTPUT_STRIP_TRAILING_WHITESPACE
   )
 
-  if(ANDROID)
+  # Global Cross-Compiling Args,
+  # PLATFORM_BUILD_TARGET from options.cmake holds "--host=*", so it's easier to set from existed var.
+  if(CMAKE_CROSSCOMPILING)
     set(PYTHON_CONFIGURE_EXTRA_ARGS
       ${PYTHON_CONFIGURE_EXTRA_ARGS}
       --build=${BUILD_LLVM_TRIPLE}
-      --host=${ANDROID_LLVM_TRIPLE}
+      ${PLATFORM_BUILD_TARGET}
       --with-build-python=${PYTHON_BINARY}
+    )
+  endif()
+
+  if(ANDROID)
+    set(PYTHON_CONFIGURE_EXTRA_ARGS
+      ${PYTHON_CONFIGURE_EXTRA_ARGS}
       # Build `libpython` as a shared library, for extension modules to properly load as Android doesn't resolve
       # their dangling symbols against a statically linked interpreter (even if RTLD_GLOBAL is used).
       # See the Linkage section of PEP 738 (Android platform support) for more details.
