@@ -54,6 +54,15 @@ if(APPLE)
     # Work around issue where homebrew Imath's can be prioritized over our own dependency during linking if installed.
     -DImath_LIBRARY=${LIBDIR}/imath/lib/libImath${SHAREDLIBEXT}
   )
+  if(IOS)
+    # SystemMonitor.cpp includes SystemMonitor_macos.cpp for any __APPLE__ target,
+    # Restrict it to real macOS via TARGET_OS_OSX.
+    set(OCIO_PATCH
+      ${PATCH_CMD} -p 1 -d
+        ${BUILD_DIR}/opencolorio/src/external_opencolorio <
+        ${PATCH_DIR}/opencolorio_ios.diff
+    )
+  endif()
 endif()
 
 if(BLENDER_PLATFORM_ARM AND NOT WIN32)
