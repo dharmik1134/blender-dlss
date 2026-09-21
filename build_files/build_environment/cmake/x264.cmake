@@ -4,6 +4,9 @@
 
 if(WIN32)
   set(X264_EXTRA_ARGS --enable-win32thread)
+elseif(IOS)
+  # x264's config.sub predates iOS and its configure has no "ios*" arm in.
+  set(X264_EXTRA_ARGS --host=aarch64-apple-darwin)
 endif()
 
 if(UNIX AND NOT BLENDER_PLATFORM_ARM)
@@ -19,6 +22,12 @@ elseif(WIN32)
   else()
     set(X264_CONFIGURE_ENV ${CONFIGURE_ENV_NO_PERL})
   endif()
+elseif(IOS)
+  # x264's configure builds ASFLAGS for the MACOSX case as the host is set for darwin.
+  # So we set it with the platform flags.
+  set(X264_CONFIGURE_ENV ${CONFIGURE_ENV} &&
+    export ASFLAGS=${PLATFORM_CFLAGS}
+  )
 else()
   set(X264_CONFIGURE_ENV ${CONFIGURE_ENV})
 endif()
