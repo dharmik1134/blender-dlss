@@ -216,6 +216,28 @@ ${LIBDIR}/ssl/lib64/pkgconfig:${LIBDIR}/lzma/lib/pkgconfig:${LIBDIR}/zlib/share/
   )
 
   if(APPLE)
+    if(IOS)
+      set(PYTHON_IOS_BIN "${BUILD_DIR}/python/src/external_python/iOS/Resources/bin")
+      set(PYTHON_CONFIGURE_EXTRA_ENV ${PYTHON_CONFIGURE_EXTRA_ENV}
+        export PATH=${PYTHON_IOS_BIN}:$ENV{PATH}
+        # Force Setup.stdlib modules (asyncio, bisect, contextvars, array, csv, ...) to be linked
+        # statically into libpython instead of as loadable bundles.
+        export MODULE_BUILDTYPE=static
+      )
+      if(APPLE_TARGET_DEVICE STREQUAL "ios-simulator")
+        set(PYTHON_CONFIGURE_EXTRA_ENV ${PYTHON_CONFIGURE_EXTRA_ENV}
+          export ac_cv_func_dup3=no
+          export ac_cv_func_pipe2=no
+          export ac_cv_libatomic_needed=no
+        )
+      endif()
+      # Disable packing Python to XCFramework
+      set(PYTHON_PATCH
+        ${PATCH_CMD} -p 1 -d
+        ${BUILD_DIR}/python/src/external_python
+        -i ${PATCH_DIR}/python_ios.diff
+      )
+    endif()
     # Prevent linking against Homebrew's libmpdec if it exists.
     set(PYTHON_CONFIGURE_EXTRA_ARGS
       ${PYTHON_CONFIGURE_EXTRA_ARGS}

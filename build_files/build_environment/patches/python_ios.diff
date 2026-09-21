@@ -1,0 +1,399 @@
+--- a/configure.ac
++++ b/configure.ac
+@@ -544,7 +544,6 @@
+ 	case $enableval in
+ 	no)
+ 		case $ac_sys_system in
+-			iOS) AC_MSG_ERROR([iOS builds must use --enable-framework]) ;;
+ 			*)
+ 				PYTHONFRAMEWORK=
+ 				PYTHONFRAMEWORKDIR=no-framework
+@@ -654,7 +639,6 @@
+ 		esac
+ 	],[
+ 	case $ac_sys_system in
+-		iOS) AC_MSG_ERROR([iOS builds must use --enable-framework]) ;;
+ 		*)
+ 			PYTHONFRAMEWORK=
+ 			PYTHONFRAMEWORKDIR=no-framework
+@@ -696,45 +680,6 @@
+                    [framework name])
+ 
+ dnl quadrigraphs "@<:@" and "@:>@" produce "[" and "]" in the output
+-AC_MSG_CHECKING([for --with-app-store-compliance])
+-AC_ARG_WITH(
+-  [app_store_compliance],
+-  [AS_HELP_STRING(
+-    [--with-app-store-compliance=@<:@PATCH-FILE@:>@],
+-    [Enable any patches required for compiliance with app stores.
+-     Optional PATCH-FILE specifies the custom patch to apply.]
+-  )],[
+-    case "$withval" in
+-    yes)
+-      case $ac_sys_system in
+-        Darwin|iOS)
+-          # iOS is able to share the macOS patch
+-          APP_STORE_COMPLIANCE_PATCH="Mac/Resources/app-store-compliance.patch"
+-          ;;
+-        *) AC_MSG_ERROR([no default app store compliance patch available for $ac_sys_system]) ;;
+-      esac
+-      AC_MSG_RESULT([applying default app store compliance patch])
+-      ;;
+-    *)
+-      APP_STORE_COMPLIANCE_PATCH="${withval}"
+-      AC_MSG_RESULT([applying custom app store compliance patch])
+-      ;;
+-    esac
+-  ],[
+-    case $ac_sys_system in
+-      iOS)
+-        # Always apply the compliance patch on iOS; we can use the macOS patch
+-        APP_STORE_COMPLIANCE_PATCH="Mac/Resources/app-store-compliance.patch"
+-        AC_MSG_RESULT([applying default app store compliance patch])
+-        ;;
+-      *)
+-        # No default app compliance patching on any other platform
+-        APP_STORE_COMPLIANCE_PATCH=
+-        AC_MSG_RESULT([not patching for app store compliance])
+-        ;;
+-    esac
+-])
+-AC_SUBST([APP_STORE_COMPLIANCE_PATCH])
+ 
+ AC_SUBST([_PYTHON_HOST_PLATFORM])
+ if test "$cross_compiling" = yes; then
+@@ -3490,8 +3405,8 @@
+ 		fi
+ 		;;
+ 	iOS/*)
+-		LDSHARED='$(CC) -dynamiclib -F . -framework $(PYTHONFRAMEWORK)'
+-		LDCXXSHARED='$(CXX) -dynamiclib -F . -framework $(PYTHONFRAMEWORK)'
++		LDSHARED='$(CC) -bundle -undefined dynamic_lookup'
++		LDCXXSHARED='$(CXX) -bundle -undefined dynamic_lookup'
+ 		BLDSHARED="$LDSHARED"
+ 		;;
+ 	Emscripten*|WASI*)
+@@ -3638,7 +3553,7 @@
+ 			fi
+ 			LINKFORSHARED="$LINKFORSHARED"
+ 		elif test $ac_sys_system = "iOS"; then
+-			LINKFORSHARED="-Wl,-stack_size,$stack_size $LINKFORSHARED "'$(PYTHONFRAMEWORKDIR)/$(PYTHONFRAMEWORK)'
++			LINKFORSHARED="-Wl,-stack_size,$stack_size $LINKFORSHARED "
+ 		fi
+ 		;;
+ 	OpenUNIX*|UnixWare*) LINKFORSHARED="-Wl,-Bexport";;
+@@ -6325,12 +6240,6 @@
+   LIBPYTHON="\$(BLDLIBRARY)"
+ fi
+ 
+-# On iOS the shared libraries must be linked with the Python framework
+-if test "$ac_sys_system" = "iOS"; then
+-  MODULE_DEPS_SHARED="$MODULE_DEPS_SHARED \$(PYTHONFRAMEWORKDIR)/\$(PYTHONFRAMEWORK)"
+-fi
+-
+-
+ AC_SUBST([BINLIBDEST])
+ BINLIBDEST='$(LIBDIR)/python$(VERSION)$(ABI_THREAD)'
+ 
+@@ -6963,7 +6872,7 @@
+   fi
+ fi
+ 
+-if test $ac_sys_system = Darwin
++if test $ac_sys_system = Darwin || test "$ac_sys_system" = iOS
+ then
+ 	LIBS="$LIBS -framework CoreFoundation"
+ fi
+
+--- a/Makefile.pre.in
++++ b/Makefile.pre.in
+@@ -946,6 +946,7 @@
+ $(BUILDPYTHON)-gdb.py: $(SRC_GDB_HOOKS)
+ 	$(INSTALL_DATA) $(SRC_GDB_HOOKS) $(BUILDPYTHON)-gdb.py
+ 
++ifneq ($(PYTHONFRAMEWORKDIR),no-framework)
+ # This rule is here for OPENSTEP/Rhapsody/MacOSX. It builds a temporary
+ # minimal framework (not including the Lib directory and such) in the current
+ # directory.
+@@ -981,6 +982,7 @@
+ 		-current_version $(VERSION) \
+ 		-framework CoreFoundation $(LIBS);
+ 	$(INSTALL_DATA) $(RESSRCDIR)/Info.plist $(PYTHONFRAMEWORKDIR)/Info.plist
++endif
+ 
+ # This rule builds the Cygwin Python DLL and import library if configured
+ # for a shared core library; otherwise, this rule is a noop.
+
+--- a/configure
++++ b/configure
+@@ -4280,7 +4280,6 @@
+ 	case $enableval in
+ 	no)
+ 		case $ac_sys_system in
+-			iOS) as_fn_error $? "iOS builds must use --enable-framework" "$LINENO" 5 ;;
+ 			*)
+ 				PYTHONFRAMEWORK=
+ 				PYTHONFRAMEWORKDIR=no-framework
+@@ -4397,7 +4396,6 @@
+ else $as_nop
+ 
+ 	case $ac_sys_system in
+-		iOS) as_fn_error $? "iOS builds must use --enable-framework" "$LINENO" 5 ;;
+ 		*)
+ 			PYTHONFRAMEWORK=
+ 			PYTHONFRAMEWORKDIR=no-framework
+@@ -13013,8 +13011,8 @@
+ 		fi
+ 		;;
+ 	iOS/*)
+-		LDSHARED='$(CC) -dynamiclib -F . -framework $(PYTHONFRAMEWORK)'
+-		LDCXXSHARED='$(CXX) -dynamiclib -F . -framework $(PYTHONFRAMEWORK)'
++	    LDSHARED='$(CC) -bundle -undefined dynamic_lookup'
++		LDCXXSHARED='$(CXX) -bundle -undefined dynamic_lookup'
+ 		BLDSHARED="$LDSHARED"
+ 		;;
+ 	Emscripten*|WASI*)
+@@ -13170,7 +13168,7 @@
+ 			fi
+ 			LINKFORSHARED="$LINKFORSHARED"
+ 		elif test $ac_sys_system = "iOS"; then
+-			LINKFORSHARED="-Wl,-stack_size,$stack_size $LINKFORSHARED "'$(PYTHONFRAMEWORKDIR)/$(PYTHONFRAMEWORK)'
++			LINKFORSHARED="-Wl,-stack_size,$stack_size $LINKFORSHARED"
+ 		fi
+ 		;;
+ 	OpenUNIX*|UnixWare*) LINKFORSHARED="-Wl,-Bexport";;
+@@ -24906,10 +24904,6 @@
+   LIBPYTHON="\$(BLDLIBRARY)"
+ fi
+ 
+-# On iOS the shared libraries must be linked with the Python framework
+-if test "$ac_sys_system" = "iOS"; then
+-  MODULE_DEPS_SHARED="$MODULE_DEPS_SHARED \$(PYTHONFRAMEWORKDIR)/\$(PYTHONFRAMEWORK)"
+-fi
+ 
+ 
+ 
+@@ -27630,7 +27624,7 @@
+   fi
+ fi
+ 
+-if test $ac_sys_system = Darwin
++if test $ac_sys_system = Darwin || test $ac_sys_system = iOS
+ then
+ 	LIBS="$LIBS -framework CoreFoundation"
+ fi
+@@ -27989,7 +27983,7 @@
+   WASI) :
+     with_ensurepip=no ;; #(
+   iOS) :
+-    with_ensurepip=no ;; #(
++    with_ensurepip=upgrade ;; #(
+   *) :
+     with_ensurepip=upgrade
+        ;;
+@@ -28784,7 +28778,7 @@
+   sha3) :
+     with_builtin_sha3=yes ;; #(
+   blake2) :
+-    with_builtin_blake2=yes
++    with_builtin_blake2=no
+      ;; #(
+   *) :
+      ;;
+@@ -28865,9 +28859,9 @@
+         { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+ printf "%s\n" "yes" >&6; }
+ 
+-    have_libb2=yes
++    have_libb2=no
+ 
+-printf "%s\n" "#define HAVE_LIBB2 1" >>confdefs.h
++printf "%s\n" "#define HAVE_LIBB2 0" >>confdefs.h
+ 
+ 
+ fi
+
+--- a/Modules/Setup	2023-07-27 15:15:02
++++ b/Modules/Setup	2023-07-27 15:16:13
+@@ -129,78 +129,83 @@
+ #*shared*
+ 
+ # Modules that should always be present (POSIX and Windows):
+-
+-#_asyncio _asynciomodule.c
+-#_bisect _bisectmodule.c
+-#_contextvars _contextvarsmodule.c
+-#_csv _csv.c
+-#_datetime _datetimemodule.c
+-#_decimal _decimal/_decimal.c
+-#_heapq _heapqmodule.c
+-#_interpchannels _interpchannelsmodule.c
+-#_interpqueues _interpqueuesmodule.c
+-#_interpreters _interpretersmodule.c
+-#_json _json.c
+-#_lsprof _lsprof.c rotatingtree.c
+-#_multiprocessing -I$(srcdir)/Modules/_multiprocessing _multiprocessing/multiprocessing.c _multiprocessing/semaphore.c
+-#_opcode _opcode.c
+-#_pickle _pickle.c
+-#_queue _queuemodule.c
+-#_random _randommodule.c
+-#_socket socketmodule.c
+-#_statistics _statisticsmodule.c
+-#_struct _struct.c
+-#_typing _typingmodule.c
+-#_zoneinfo _zoneinfo.c
+-#array arraymodule.c
+-#binascii binascii.c
+-#cmath cmathmodule.c
+-#math mathmodule.c
+-#mmap mmapmodule.c
+-#select selectmodule.c
+-#_sysconfig _sysconfig.c
++*static*
++_asyncio _asynciomodule.c
++_bisect _bisectmodule.c
++_contextvars _contextvarsmodule.c
++_csv _csv.c
++_datetime _datetimemodule.c
++_decimal _decimal/_decimal.c
++_heapq _heapqmodule.c
++_interpchannels _interpchannelsmodule.c
++_interpqueues _interpqueuesmodule.c
++_interpreters _interpretersmodule.c
++_json _json.c
++_lsprof _lsprof.c rotatingtree.c
++_multiprocessing -I$(srcdir)/Modules/_multiprocessing _multiprocessing/multiprocessing.c _multiprocessing/semaphore.c
++_opcode _opcode.c
++_pickle _pickle.c
++_queue _queuemodule.c
++_random _randommodule.c
++_socket socketmodule.c
++_statistics _statisticsmodule.c
++_struct _struct.c
++_typing _typingmodule.c
++_zoneinfo _zoneinfo.c
++array arraymodule.c
++binascii binascii.c
++cmath cmathmodule.c
++math mathmodule.c
++mmap mmapmodule.c
++select selectmodule.c
++_sysconfig _sysconfig.c
+ 
+ # XML
+-#_elementtree _elementtree.c
+-#pyexpat pyexpat.c
++*static*
++_elementtree _elementtree.c
++pyexpat pyexpat.c
+ 
+ # hashing builtins
+-#_blake2 _blake2/blake2module.c _blake2/blake2b_impl.c _blake2/blake2s_impl.c
+-#_md5 md5module.c -I$(srcdir)/Modules/_hacl/include _hacl/Hacl_Hash_MD5.c -D_BSD_SOURCE -D_DEFAULT_SOURCE
+-#_sha1 sha1module.c -I$(srcdir)/Modules/_hacl/include _hacl/Hacl_Hash_SHA1.c -D_BSD_SOURCE -D_DEFAULT_SOURCE
+-#_sha2 sha2module.c -I$(srcdir)/Modules/_hacl/include Modules/_hacl/libHacl_Hash_SHA2.a
+-#_sha3 sha3module.c -I$(srcdir)/Modules/_hacl/include _hacl/Hacl_Hash_SHA3.c -D_BSD_SOURCE -D_DEFAULT_SOURCE
++*static*
++_blake2 _blake2/blake2module.c _blake2/blake2b_impl.c _blake2/blake2s_impl.c
++_md5 md5module.c -I$(srcdir)/Modules/_hacl/include _hacl/Hacl_Hash_MD5.c -D_BSD_SOURCE -D_DEFAULT_SOURCE
++_sha1 sha1module.c -I$(srcdir)/Modules/_hacl/include _hacl/Hacl_Hash_SHA1.c -D_BSD_SOURCE -D_DEFAULT_SOURCE
++_sha2 sha2module.c -I$(srcdir)/Modules/_hacl/include Modules/_hacl/libHacl_Hash_SHA2.a
++_sha3 sha3module.c -I$(srcdir)/Modules/_hacl/include _hacl/Hacl_Hash_SHA3.c -D_BSD_SOURCE -D_DEFAULT_SOURCE
+ 
+ # text encodings and unicode
+-#_codecs_cn cjkcodecs/_codecs_cn.c
+-#_codecs_hk cjkcodecs/_codecs_hk.c
+-#_codecs_iso2022 cjkcodecs/_codecs_iso2022.c
+-#_codecs_jp cjkcodecs/_codecs_jp.c
+-#_codecs_kr cjkcodecs/_codecs_kr.c
+-#_codecs_tw cjkcodecs/_codecs_tw.c
+-#_multibytecodec cjkcodecs/multibytecodec.c
+-#unicodedata unicodedata.c
++*static*
++_codecs_cn cjkcodecs/_codecs_cn.c
++_codecs_hk cjkcodecs/_codecs_hk.c
++_codecs_iso2022 cjkcodecs/_codecs_iso2022.c
++_codecs_jp cjkcodecs/_codecs_jp.c
++_codecs_kr cjkcodecs/_codecs_kr.c
++_codecs_tw cjkcodecs/_codecs_tw.c
++_multibytecodec cjkcodecs/multibytecodec.c
++unicodedata unicodedata.c
+ 
+ # Modules with some UNIX dependencies
+ 
+-#_posixsubprocess _posixsubprocess.c
+-#_posixshmem -I$(srcdir)/Modules/_multiprocessing _multiprocessing/posixshmem.c -lrt
+-#fcntl fcntlmodule.c
+-#grp grpmodule.c
+-#resource resource.c
+-#syslog syslogmodule.c
+-#termios termios.c
++*static*
++_posixsubprocess _posixsubprocess.c
++_posixshmem -I$(srcdir)/Modules/_multiprocessing _multiprocessing/posixshmem.c
++fcntl fcntlmodule.c
++grp grpmodule.c
++resource resource.c
++syslog syslogmodule.c
++termios termios.c
+ 
+ # Modules that require external libraries.
+-
+-#_bz2 _bz2module.c -lbz2
+-#_ctypes _ctypes/_ctypes.c _ctypes/callbacks.c _ctypes/callproc.c _ctypes/stgdict.c _ctypes/cfield.c -ldl -lffi -DHAVE_FFI_PREP_CIF_VAR -DHAVE_FFI_PREP_CLOSURE_LOC -DHAVE_FFI_CLOSURE_ALLOC
++*static*
++_bz2 _bz2module.c -lbz2
++_ctypes _ctypes/_ctypes.c _ctypes/callbacks.c _ctypes/callproc.c _ctypes/stgdict.c _ctypes/cfield.c -ldl -lffi -DHAVE_FFI_PREP_CIF_VAR -DHAVE_FFI_PREP_CLOSURE_LOC -DHAVE_FFI_CLOSURE_ALLOC
+ # The _dbm module supports NDBM, GDBM with compat module, and Berkeley DB.
+ #_dbm _dbmmodule.c -lgdbm_compat -DUSE_GDBM_COMPAT
+ #_gdbm _gdbmmodule.c -lgdbm
+-#_lzma _lzmamodule.c -llzma
+-#_uuid _uuidmodule.c -luuid
+-#zlib  zlibmodule.c -lz
++*static*
++_lzma _lzmamodule.c -llzma
++_uuid _uuidmodule.c -luuid
++zlib  zlibmodule.c -lz
+ 
+ # The readline module also supports libeditline (-leditline).
+ # Some systems may require -ltermcap or -ltermlib.
+@@ -266,10 +277,10 @@
+ # _scproxy _scproxy.c
+ 
+ # Examples
+-
++*static*
+ #xx xxmodule.c
+-#xxlimited xxlimited.c
+-#xxlimited_35 xxlimited_35.c
++xxlimited xxlimited.c
++xxlimited_35 xxlimited_35.c
+ #xxsubtype xxsubtype.c
+ 
+ # Testing
+@@ -292,8 +303,8 @@
+ # Uncommenting the following line tells makesetup that all following modules
+ # are not built (see above for more detail).
+ #
+-#*disabled*
++*static*
+ #
+-# _sqlite3 _tkinter _curses pyexpat
+-# _codecs_jp _codecs_kr _codecs_tw unicodedata
++_sqlite3 _tkinter _curses pyexpat
++_codecs_jp _codecs_kr _codecs_tw unicodedata
+
+--- a/Makefile.pre.in
++++ b/Makefile.pre.in
+@@ -561,7 +561,10 @@
+ LIBRARY_OBJS=	\
+ 		$(LIBRARY_OBJS_OMIT_FROZEN) \
+ 		Modules/getpath.o \
+-		Python/frozen.o
++		Python/frozen.o \
++		$(LIBMPDEC_OBJS) \
++		$(LIBHACL_SHA2_OBJS) \
++		$(LIBEXPAT_OBJS)
+
+ LINK_PYTHON_OBJS=@LINK_PYTHON_OBJS@
+
