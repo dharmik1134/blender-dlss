@@ -18,6 +18,9 @@ if(APPLE)
     ${OIDN_EXTRA_ARGS}
     -DOIDN_DEVICE_METAL=ON
   )
+  if(IOS)
+    list(APPEND OIDN_EXTRA_ARGS -DOIDN_DEVICE_CPU=OFF)
+  endif()
 elseif(ANDROID)
   # Compile ISPC code for Android, using the host ISPC compiler compiled with Android target support.
   execute_process(
