@@ -18,6 +18,13 @@ if(ANDROID)
   )
 endif()
 
+if(IOS)
+  # Same linking issue as Android.
+  set(LIBHEIF_EXTRA_ARGS
+    -DCMAKE_FIND_ROOT_PATH=${CMAKE_OSX_SYSROOT}
+  )
+endif()
+
 set(LIBHEIF_EXTRA_ARGS
   ${LIBHEIF_EXTRA_ARGS}
   -DWITH_AOM_ENCODER=ON
