@@ -58,6 +58,9 @@ ucrt.lib"
   # As we now use MSVC on windows, pkgconfig is not really a viable option for many packages
   # so this patch removes those checks in favour of looking for the libs directly.
   set(FFMPEG_PATCH_FILE ${PATCH_DIR}/ffmpeg_windows.diff)
+elseif(IOS)
+  # Patching FFMPEG to add iOS target.
+  set(FFMPEG_PATCH_FILE ${PATCH_DIR}/ffmpeg_ios.diff)
 else()
   # OpenJpeg is compiled with pthread support on Linux, which is all fine and is what we
   # want for maximum runtime performance, but due to static nature of that library we
@@ -136,11 +139,26 @@ else()
 endif()
 
 if(APPLE)
-  set(FFMPEG_EXTRA_FLAGS
-    ${FFMPEG_EXTRA_FLAGS}
-    --target-os=darwin
-    --x86asmexe=${LIBDIR}/nasm/bin/nasm
-  )
+  if(IOS)
+    set(FFMPEG_CONFIGURE_COMMAND
+      ${FFMPEG_CONFIGURE_COMMAND}
+      export APPLE_OS_MINVERSION_CFLAG=${APPLE_OS_MINVERSION_CFLAG}
+    )
+    set(FFMPEG_EXTRA_FLAGS
+      ${FFMPEG_EXTRA_FLAGS}
+      --enable-cross-compile
+      --target-os=ios
+      --arch=aarch64
+      --sysroot=${CMAKE_OSX_SYSROOT}
+      --pkg-config=/opt/homebrew/bin/pkg-config
+    )
+  else()
+    set(FFMPEG_EXTRA_FLAGS
+      ${FFMPEG_EXTRA_FLAGS}
+      --target-os=darwin
+      --x86asmexe=${LIBDIR}/nasm/bin/nasm
+    )
+  endif()
 elseif(ANDROID)
   set(FFMPEG_EXTRA_FLAGS
     ${FFMPEG_EXTRA_FLAGS}
