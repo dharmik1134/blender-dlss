@@ -14,9 +14,13 @@ else()
   )
 endif()
 
+# MESON_CROSSFILE_ARG (set in options.cmake per-platform) is `--cross-file <path>` for plain
+# meson invocations; pip's meson-python backend instead needs it as a single config-setting.
 set(NUMPY_CROSSFILE_ARG "")
-if(ANDROID)
-  set(NUMPY_CROSSFILE_ARG "-Csetup-args=--cross-file=${BUILD_DIR}/android_meson_crossfile.txt")
+if(MESON_CROSSFILE_ARG)
+  list(GET MESON_CROSSFILE_ARG 1 _numpy_crossfile_path)
+  set(NUMPY_CROSSFILE_ARG "-Csetup-args=--cross-file=${_numpy_crossfile_path}")
+  unset(_numpy_crossfile_path)
 endif()
 
 ExternalProject_Add(external_numpy
