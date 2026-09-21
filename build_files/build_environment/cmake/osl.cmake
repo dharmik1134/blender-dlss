@@ -119,6 +119,18 @@ if(CMAKE_CROSSCOMPILING)
     )
     unset(_android_triple)
   endif()
+  if(IOS)
+    set(OSL_CROSSCOMPILE_PATCH
+      ${OSL_CROSSCOMPILE_PATCH} &&
+      ${PATCH_CMD} -p 1 -d
+        ${BUILD_DIR}/osl/src/external_osl <
+        ${PATCH_DIR}/osl_ios.diff
+    )
+    list(APPEND OSL_EXTRA_ARGS
+      -DLLVM_COMPILE_FLAGS=--target=arm64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET}^^--sysroot=${CMAKE_OSX_SYSROOT}^^-stdlib=libc++
+      -DCMAKE_HOST_OSX_DEPLOYMENT_TARGET=13.0
+    )
+  endif()
 endif()
 
 ExternalProject_Add(external_osl

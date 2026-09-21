@@ -1,0 +1,42 @@
+--- a/src/liboslexec/shadingsys.cpp	2025-04-29 15:37:54.000000000 
++++ b/src/liboslexec/shadingsys.cpp	2025-04-30 16:08:59.000000000 
+@@ -4282,22 +4282,24 @@
+     if (extension == ".tar" || extension == ".tar.gz" || extension == ".tgz") {
+         std::string z   = Strutil::ends_with(extension, "gz") ? "-z" : "";
+         std::string cmd = fmtformat("tar -c {} -C \"{}\" -f \"{}\" {}", z,
+                                     Strutil::escape_chars(tmpdir),
+                                     full_filename, filename_list);
+         // std::cout << "Command =\n" << cmd << "\n";
+-        if (system(cmd.c_str()) != 0) {
++        //if (system(cmd.c_str()) != 0) 
++		 {
+             error("archive_shadergroup: executing tar command failed");
+             ok = false;
+         }
+ 
+     } else if (extension == ".zip") {
+         std::string cmd = fmtformat("zip -q \"{}\" {}", full_filename,
+                                     filename_list);
+         // std::cout << "Command =\n" << cmd << "\n";
+-        if (system(cmd.c_str()) != 0) {
++        //if (system(cmd.c_str()) != 0) 
++		 {
+             error("archive_shadergroup: executing zip command failed");
+             ok = false;
+         }
+     } else {
+         error("archive_shadergroup: no archiving/compressing command");
+         ok = false;
+
+--- a/src/cmake/llvm_macros.cmake
++++ b/src/cmake/llvm_macros.cmake
+@@ -64,7 +64,7 @@
+                 list (APPEND LLVM_COMPILE_FLAGS -isysroot ${CMAKE_OSX_SYSROOT})
+             endif ()
+             if (CMAKE_OSX_DEPLOYMENT_TARGET)
+-                list (APPEND LLVM_COMPILE_FLAGS -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET})
++                list (APPEND LLVM_COMPILE_FLAGS -mmacosx-version-min=${CMAKE_HOST_OSX_DEPLOYMENT_TARGET})
+             endif ()
+             if (CMAKE_OSX_ARCHITECTURES)
+                 list (APPEND LLVM_COMPILE_FLAGS -arch ${CMAKE_OSX_ARCHITECTURES})
+ 
