@@ -73,41 +73,6 @@ if(CMAKE_CROSSCOMPILING)
       ${PATCH_DIR}/osl_crosscompile_llvm.diff
   )
 
-  # Since LLVM and OSL are both built in the same `make deps` invocation, directly using GLOB here to obtain the LLVM static
-  # libs would yield no results, as this expression would be evaluated at configure time, when LLVM hasn't been built yet.
-  # Workaround this issue by using a CMake cache script (passed via -C) to defer the GLOB to the external_osl step.
-  set(OSL_LLVM_GLOB_SCRIPT ${BUILD_DIR}/osl/llvm_libs_glob.cmake)
-  file(CONFIGURE
-    OUTPUT ${OSL_LLVM_GLOB_SCRIPT}
-    CONTENT
-[=[
-file(GLOB _osl_llvm_libs "@LIBDIR@/llvm/lib/*.a")
-set(LLVM_LIBRARIES "${_osl_llvm_libs}" CACHE STRING "" FORCE)
-]=]
-    @ONLY
-  )
-
-  list(APPEND OSL_EXTRA_ARGS
-    -DLLVM_FOUND=YES
-    -DLLVM_VERSION=${LLVM_VERSION}  # Set in versions.cmake
-    -DLLVM_INCLUDES=${LIBDIR}/llvm/include
-    -DLLVM_LIB_DIR=${LIBDIR}/llvm/lib
-    -DLLVM_TARGETS=${LLVM_TARGETS}  # Set in llvm.cmake
-    -C ${OSL_LLVM_GLOB_SCRIPT}
-
-    # Interesting hack: We provide the LIBDIR crosscompiled LLVM static libs, but the HOST_LIBDIR LLVM_DIRECTORY for
-    #                   the clang++ executable. Magically, this works.
-    -DLLVM_DIRECTORY=${HOST_LIBDIR}/llvm
-  )
-  if(ANDROID)
-    # Android specific LLVM build flags.
-    string(REPLACE "-none-" "-" _android_triple ${ANDROID_LLVM_TRIPLE})
-    list(APPEND OSL_EXTRA_ARGS
-      -DLLVM_COMPILE_FLAGS=--target=${_android_triple}^^--sysroot=${CMAKE_SYSROOT}^^-stdlib=libc++
-    )
-    unset(_android_triple)
-  endif()
-
   # 2nd: OSL compiles two executables which it uses at build-time: oslc (external, shipped) and genluts (internal).
   #      As these executables cannot be launched on our host architecture, we instead fetch them from the host deps
   #      build, and patch OSL to use the provided executables accordingly.
@@ -134,6 +99,26 @@ set(LLVM_LIBRARIES "${_osl_llvm_libs}" CACHE STRING "" FORCE)
     -DGENLUTS_EXECUTABLE=${OSL_GENLUTS_PATH}
     -DOSLC_EXECUTABLE=${OSL_OSLC_PATH}
   )
+
+  list(APPEND OSL_EXTRA_ARGS
+    -DLLVM_FOUND=YES
+    -DLLVM_VERSION=${LLVM_VERSION}  # Set in versions.cmake
+    -DLLVM_INCLUDES=${LIBDIR}/llvm/include
+    -DLLVM_LIB_DIR=${LIBDIR}/llvm/lib
+    -DLLVM_TARGETS=${LLVM_TARGETS}  # Set in llvm.cmake
+
+    # Interesting hack: We provide the LIBDIR crosscompiled LLVM static libs, but the HOST_LIBDIR LLVM_DIRECTORY for
+    #                   the clang++ executable. Magically, this works.
+    -DLLVM_DIRECTORY=${HOST_LIBDIR}/llvm
+  )
+  if(ANDROID)
+    # Android specific LLVM build flags.
+    string(REPLACE "-none-" "-" _android_triple ${ANDROID_LLVM_TRIPLE})
+    list(APPEND OSL_EXTRA_ARGS
+      -DLLVM_COMPILE_FLAGS=--target=${_android_triple}^^--sysroot=${CMAKE_SYSROOT}^^-stdlib=libc++
+    )
+    unset(_android_triple)
+  endif()
 endif()
 
 ExternalProject_Add(external_osl
