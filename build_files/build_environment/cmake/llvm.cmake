@@ -57,10 +57,16 @@ if(CMAKE_CROSSCOMPILING)
   )
 endif()
 
+if(IOS)
+  set(LLVM_PATCH_FILE ${PATCH_DIR}/llvm_ios.diff)
+else()
+  set(LLVM_PATCH_FILE ${PATCH_DIR}/llvm.diff)
+endif()
+
 set(LLVM_PATCH
   ${PATCH_CMD} -p 1 -d
     ${BUILD_DIR}/llvm/src/external_llvm <
-    ${PATCH_DIR}/llvm.diff
+    ${LLVM_PATCH_FILE}
 )
 
 if(WIN32)
