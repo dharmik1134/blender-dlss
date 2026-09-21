@@ -15,6 +15,17 @@ if(CMAKE_CROSSCOMPILING)
   # directory.
   set(PYTHON_CROSSENV_ENV "PYTHONPATH:=${LIBDIR}/python/lib/python${PYTHON_SHORT_VERSION}/site-packages")
 
+  set(PYTHON_CROSSENV_EXTRA_ARGS "")
+  if(IOS)
+    # Cross-env sanity-checks the cross compiler by running `<CC> -dumpmachine`. Which reports the host's
+    # own triple (arm64-apple-darwin). So we point it at the iOS clang wrapper instead 
+    # (PYTHON_IOS_BIN, from python.cmake), whose -dumpmachine correctly reports arm64-apple-ios.
+    set(PYTHON_CROSSENV_EXTRA_ARGS
+      --cc ${PYTHON_IOS_BIN}/arm64-apple-${APPLE_TARGET_DEVICE}-clang
+      --cxx ${PYTHON_IOS_BIN}/arm64-apple-${APPLE_TARGET_DEVICE}-clang++
+    )
+  endif()
+
   ExternalProject_Add(external_python_crossenv
     DOWNLOAD_COMMAND ""
     CONFIGURE_COMMAND ""
@@ -23,6 +34,7 @@ if(CMAKE_CROSSCOMPILING)
 
     BUILD_COMMAND ${PYTHON_BINARY} -m crossenv
       --env ${PYTHON_CROSSENV_ENV}
+      ${PYTHON_CROSSENV_EXTRA_ARGS}
       ${LIBDIR}/python/bin/python${PYTHON_SHORT_VERSION}
       ${BUILD_DIR}/python_crossenv
   )
