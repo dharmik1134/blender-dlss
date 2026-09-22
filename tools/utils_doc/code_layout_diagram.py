@@ -284,7 +284,6 @@ SECTIONS = (
             ("lzma", "High quality but slower (de)compression library."),
             ("lzo", "Fast (de)compression library."),
             ("mantaflow", "Fluid simulation."),
-            ("nanosvg", "Salable vector graphics support."),
             ("quadriflow", "Remeshing that rebuilds the geometry with a more uniform topology."),
             ("rangetree", "Efficient range storage."),
             ("renderdoc", "Graphical GPU debugger."),

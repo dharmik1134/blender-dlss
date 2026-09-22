@@ -43,6 +43,7 @@ set(SRC
   intern/rotate.cc
   intern/scaling.cc
   intern/stereoimbuf.cc
+  intern/svg.cc
   intern/thumbs.cc
   intern/thumbs_blend.cc
   intern/thumbs_font.cc
@@ -60,6 +61,7 @@ set(SRC
   IMB_metadata.hh
   IMB_openexr.hh
   IMB_partial_update.hh
+  IMB_svg.hh
   IMB_thumbs.hh
   intern/IMB_colormanagement_intern.hh
   intern/IMB_filetype.hh
@@ -81,7 +83,7 @@ set(LIB
   PRIVATE bf::intern::guardedalloc
   bf_intern_memutil
   PRIVATE bf::imbuf::opencolorio
-  PRIVATE bf::extern::nanosvg
+  PRIVATE bf::dependencies::thorvg
 
   PRIVATE bf::sequencer
   PRIVATE bf::dependencies::zlib
