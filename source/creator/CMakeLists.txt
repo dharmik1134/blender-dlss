@@ -149,6 +149,18 @@ set(SRC
   creator_intern.h
 )
 
+if(APPLE)
+  if(IOS)
+    # iOS App Path.
+    set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/ios/Blender.app)
+    set(OSX_APP_CONTENTSDIR ${OSX_APP_SOURCEDIR})
+  else()
+    # MacOS App Path.
+    set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
+    set(OSX_APP_CONTENTSDIR ${OSX_APP_SOURCEDIR}/Contents)
+  endif()
+endif()
+
 if(CMAKE_GENERATOR MATCHES "^Visual Studio.+")
   # This helps visual studio find the debugger visualizers
   list(APPEND SRC ${CMAKE_SOURCE_DIR}/tools/utils_ide/natvis/Blender.natvis)
@@ -345,6 +357,10 @@ elseif(ANDROID)
   # Creates `libblender.so`, loaded by SDLActivity from the APK, which then calls
   # the Android specific SDL main entry point in creator_android.cc.
   add_library(blender SHARED ${SRC})
+elseif(IOS)
+  # Add Storyboard - required for main window interface.
+  set(storyboards ${OSX_APP_SOURCEDIR}/Main.storyboard)
+  add_executable(blender ${EXETYPE} ${SRC} ${storyboards})
 else()
   add_executable(blender ${EXETYPE} ${SRC})
   if(WITH_CPU_CHECK)
@@ -445,9 +461,15 @@ elseif(APPLE)
       set(TARGETDIR_LIB ${PYTHON_SITE_PACKAGES}/bpy/lib)
     endif()
   else()
-    set(TARGETDIR_VER "Blender.app/Contents/Resources/${BLENDER_VERSION}")
-    set(TARGETDIR_LIB "Blender.app/Contents/Resources/lib")
-    set(TARGETDIR_TEXT "Blender.app/Contents/Resources/text")
+    if(IOS)
+      set(TARGETDIR_VER "./Blender.app/Assets/${BLENDER_VERSION}")
+      set(TARGETDIR_LIB "./Blender.app/Assets/lib")
+      set(TARGETDIR_TEXT "./Blender.app/Assets/text")
+    else()
+      set(TARGETDIR_VER "./Blender.app/Contents/Resources/${BLENDER_VERSION}")
+      set(TARGETDIR_LIB "./Blender.app/Contents/Resources/lib")
+      set(TARGETDIR_TEXT "./Blender.app/Contents/Resources/text")
+    endif()
   endif()
   set(TARGETDIR_SITE_PACKAGES "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}/site-packages")
   # Skip re-linking on CPACK / install.
@@ -823,7 +845,7 @@ if(UNIX AND NOT APPLE)
       )
     endif()
 
-    if(NOT ANDROID)
+    if(NOT (ANDROID OR IOS))
       install(
         FILES
           ${CMAKE_SOURCE_DIR}/release/freedesktop/blender.desktop
@@ -1742,8 +1764,6 @@ elseif(APPLE)
     set_target_properties(blender PROPERTIES OUTPUT_NAME Blender)
   endif()
 
-  set(OSX_APP_SOURCEDIR ${CMAKE_SOURCE_DIR}/release/darwin/Blender.app)
-
   # Setup `Info.plist`.
   execute_process(
     COMMAND date "+%Y-%m-%d"
@@ -1752,7 +1772,7 @@ elseif(APPLE)
   )
 
   set_target_properties(blender PROPERTIES
-    MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_SOURCEDIR}/Contents/Info.plist
+    MACOSX_BUNDLE_INFO_PLIST ${OSX_APP_CONTENTSDIR}/Info.plist
     MACOSX_BUNDLE_SHORT_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH}"
     MACOSX_BUNDLE_LONG_VERSION_STRING "${BLENDER_VERSION}.${BLENDER_VERSION_PATCH} ${BLENDER_DATE}"
   )
@@ -1762,6 +1782,33 @@ elseif(APPLE)
     XCODE_ATTRIBUTE_SKIP_INSTALL "NO"
     XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
   )
+
+  if(IOS)
+    set(allresources ${storyboards})
+    
+    set(ICON_RESOURCE ${CMAKE_SOURCE_DIR}/release/ios/blender_liquid_glass.icon)
+    
+    set_source_files_properties(${ICON_RESOURCE} PROPERTIES
+      MACOSX_PACKAGE_LOCATION "Resources"
+      XCODE_EXPLICIT_FILE_TYPE "folder.iconcomposer.icon"
+    )
+    
+    target_sources(blender PRIVATE ${ICON_RESOURCE})
+
+    set_target_properties(blender PROPERTIES
+      RESOURCE "${allresources}"
+      XCODE_ATTRIBUTE_DEAD_CODE_STRIPPING "NO"
+      XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "blender_liquid_glass"
+      XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS "YES"
+    )
+
+    add_dependencies(blender bf_intern_draco_bridge bf_intern_meshopt_bridge)
+
+    add_custom_command(TARGET blender POST_BUILD
+      COMMAND ${CMAKE_COMMAND} --install ${CMAKE_BINARY_DIR} --config $<CONFIG> --prefix ${CMAKE_INSTALL_PREFIX_WITH_CONFIG}
+      COMMENT "Installing bundled libraries and resources into Blender.app"
+    )
+  endif()
 
   if(WITH_BLENDER_THUMBNAILER)
     set(OSX_THUMBNAILER_SOURCEDIR ${OSX_APP_SOURCEDIR}/Contents/PlugIns/blender-thumbnailer.appex)
@@ -1796,15 +1843,28 @@ elseif(APPLE)
     DESTINATION "."
   )
 
-  install(
-    FILES ${OSX_APP_SOURCEDIR}/Contents/PkgInfo
-    DESTINATION "Blender.app/Contents"
-  )
 
-  install_dir(
-    ${OSX_APP_SOURCEDIR}/Contents/Resources
-    "Blender.app/Contents"
-  )
+  if(IOS)
+    install(
+      FILES ${OSX_APP_SOURCEDIR}/PkgInfo
+      DESTINATION "./Blender.app/"
+    )
+
+    install_dir(
+      ${OSX_APP_SOURCEDIR}/Assets
+     "./Blender.app/"
+    )
+  else()
+    install(
+      FILES ${OSX_APP_SOURCEDIR}/Contents/PkgInfo
+      DESTINATION "Blender.app/Contents"
+    )
+
+    install_dir(
+      ${OSX_APP_SOURCEDIR}/Contents/Resources
+      "Blender.app/Contents"
+    )
+  endif()
 
   if(WITH_BLENDER_THUMBNAILER)
     install(
@@ -1818,6 +1878,43 @@ elseif(APPLE)
       FILES ${PLATFORM_BUNDLED_LIBRARIES}
       DESTINATION ${TARGETDIR_LIB}
     )
+    if(IOS)
+      message(STATUS "IOS_FIXME: PLATFORM_BUNDLED_LIBRARIES=${PLATFORM_BUNDLED_LIBRARIES}")
+      # Ensure dylibs are signed. We extract the codesigning identity from the system and format it correctly for the signing call.
+      set(EXTRACT_CODESIGN_IDENTITY_CMD "
+      execute_process(COMMAND security find-identity -v -p codesigning
+                      COMMAND sed -n 1p
+                      COMMAND sed \"s/\\\"//g\"
+                      COMMAND awk \"{$1=$2=\\\"\\\"; print $0}\"
+                      COMMAND awk \"{$1=$1};1\"
+                      OUTPUT_VARIABLE EXTRACT_CODESIGN_IDENTITY
+                      OUTPUT_STRIP_TRAILING_WHITESPACE)")
+      # Iterate through all of the libraries copied to the bundle and sign
+      install(CODE "
+        ${EXTRACT_CODESIGN_IDENTITY_CMD}
+        file(GLOB _signing_libraries \${CMAKE_INSTALL_PREFIX}/${TARGETDIR_LIB}/*.*)
+        foreach(f \${_signing_libraries})
+          message(\"Signing \${f} with signing identity: '\${EXTRACT_CODESIGN_IDENTITY}'\")
+          execute_process(COMMAND codesign -s \"\${EXTRACT_CODESIGN_IDENTITY}\" --options runtime -f \${f})
+        endforeach()")
+      # Ensure python bin is signed.
+      install(CODE "
+        ${EXTRACT_CODESIGN_IDENTITY_CMD}
+        file(GLOB _signing_libraries \${CMAKE_INSTALL_PREFIX}/${TARGETDIR_VER}/python/bin/*.*)
+        foreach(f \${_signing_libraries})
+          message(\"Signing \${f} with signing identity: '\${EXTRACT_CODESIGN_IDENTITY}'\")
+          execute_process(COMMAND codesign -s \"\${EXTRACT_CODESIGN_IDENTITY}\" --options runtime -f \${f})
+        endforeach()")
+      # Ensure python site-packages is signed. compiled extension modules (numpy, scipy, etc.) are signed;
+      install(CODE "
+        ${EXTRACT_CODESIGN_IDENTITY_CMD}
+        file(GLOB_RECURSE _signing_libraries \${CMAKE_INSTALL_PREFIX}/${TARGETDIR_SITE_PACKAGES}/*.so)
+        foreach(f \${_signing_libraries})
+          message(\"Signing \${f} with signing identity: '\${EXTRACT_CODESIGN_IDENTITY}'\")
+          execute_process(COMMAND codesign -s \"\${EXTRACT_CODESIGN_IDENTITY}\" --options runtime -f \${f})
+        endforeach()
+      ")
+    endif()
   endif()
 
   if(WITH_VULKAN_BACKEND)
@@ -1858,7 +1955,7 @@ elseif(APPLE)
     )
   endif()
 
-  if(NOT WITH_PYTHON_MODULE AND WITH_PYTHON AND WITH_PYTHON_INSTALL)
+  if(NOT WITH_PYTHON_MODULE AND WITH_PYTHON AND WITH_PYTHON_INSTALL AND NOT IOS)
     cmake_path(GET PYTHON_EXECUTABLE FILENAME PYTHON_EXECUTABLE_NAME_ONLY)
     configure_file(
       ${CMAKE_SOURCE_DIR}/release/darwin/scripts/blender-system-info.sh.in

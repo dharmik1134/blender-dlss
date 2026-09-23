@@ -327,11 +327,12 @@ extern "C" int GHOST_HACK_getFirstFile(char buf[]);
  * - run #WM_main() event loop,
  *   or exit immediately when running in background-mode.
  */
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(IOS)
 /* On Android, the creator entry point is defined in creator_android.cc, handled by SDL_main
  * and called by the Android BlenderActivity (subclass of SDLActivity). */
+/* On iOS, the creator entry point (`main`) is defined in `GHOST_SystemIOS.mm`, which calls
+ * back into this `main(..)` once UIKit has set up its application/scene delegates. */
 int creator_main(int argc, const char **argv)
-{
 #else
 int main(int argc,
 #  ifdef USE_WIN32_UNICODE_ARGS
@@ -340,8 +341,8 @@ int main(int argc,
          const char **argv
 #  endif
 )
-{
 #endif
+{
   using namespace blender;
 
   bContext *C;
@@ -678,8 +679,10 @@ int main(int argc,
 
     WM_main(C);
   }
+#  ifndef IOS
   /* Neither #WM_exit, #WM_main return, this quiets CLANG's `unreachable-code-return` warning. */
   BLI_assert_unreachable();
+#  endif
 
 #endif /* !WITH_PYTHON_MODULE */
 
