@@ -501,31 +501,44 @@ struct BooleanResult {
   }
 };
 
-static void find_intersections_between_curves(const Span<float2> points_i,
-                                              const Span<float2> points_j,
+static void find_intersections_between_curves(const Span<float2> positions,
+                                              const OffsetIndices<int> points_by_curve,
                                               const int curve_i,
                                               const int curve_j,
                                               const bool cyclic_i,
                                               const bool cyclic_j,
-                                              const int point_offset_i,
-                                              const int point_offset_j,
                                               Array<Vector<int>> &r_inters_per_curves,
                                               Vector<IntersectionPoint> &r_intersections)
 {
+  const IndexRange points_i = points_by_curve[curve_i];
+  const IndexRange points_j = points_by_curve[curve_j];
+
   for (const int i : points_i.index_range().drop_back(cyclic_i ? 0 : 1)) {
     for (const int j : points_j.index_range().drop_back(cyclic_j ? 0 : 1)) {
+      const int point_i1 = points_i[i];
+      const int point_i2 = points_i[(i + 1) % points_i.size()];
+      const int point_j1 = points_j[j];
+      const int point_j2 = points_j[(j + 1) % points_j.size()];
+
+      /* Avoid checking a segment with it's self for direct neighbor. */
+      if (point_i1 == point_j1 || point_i2 == point_j2 || point_i1 == point_j2 ||
+          point_i2 == point_j1)
+      {
+        continue;
+      }
+
       float alpha_a, alpha_b;
-      const int val = intersect(points_i[i],
-                                points_i[(i + 1) % points_i.size()],
-                                points_j[j],
-                                points_j[(j + 1) % points_j.size()],
+      const int val = intersect(positions[point_i1],
+                                positions[point_i2],
+                                positions[point_j1],
+                                positions[point_j2],
                                 &alpha_a,
                                 &alpha_b);
       if (val == ISECT_LINE_LINE_CROSS || val == ISECT_LINE_LINE_EXACT) {
         r_inters_per_curves[curve_i].append(r_intersections.size());
         r_inters_per_curves[curve_j].append(r_intersections.size());
-        r_intersections.append(create_intersection(
-            i + point_offset_i, j + point_offset_j, alpha_a, alpha_b, curve_i, curve_j));
+        r_intersections.append(
+            create_intersection(point_i1, point_j1, alpha_a, alpha_b, curve_i, curve_j));
       }
     }
   }
@@ -545,8 +558,6 @@ static void find_intersections_between_shapes(const Span<float2> points,
   shape_mask.foreach_index([&](const int shape_i) {
     const Span<int> curves_i = shapes[shape_i];
     for (const int curve_i : curves_i) {
-
-      const IndexRange points_i = points_by_curve[curve_i];
       const bool cyclic_i = cyclic[curve_i];
 
       shape_mask.foreach_index([&](const int shape_j) {
@@ -559,17 +570,14 @@ static void find_intersections_between_shapes(const Span<float2> points,
             return;
           }
 
-          const IndexRange points_j = points_by_curve[curve_j];
           const bool cyclic_j = cyclic[curve_j];
 
-          find_intersections_between_curves(points.slice(points_i),
-                                            points.slice(points_j),
+          find_intersections_between_curves(points,
+                                            points_by_curve,
                                             curve_i,
                                             curve_j,
                                             cyclic_i,
                                             cyclic_j,
-                                            points_i.first(),
-                                            points_j.first(),
                                             r_inters_per_curves,
                                             r_intersections);
         }
