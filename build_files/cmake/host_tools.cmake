@@ -22,12 +22,33 @@ if(CMAKE_CROSSCOMPILING)
   # Forward every WITH_* variables so the host_tools build options match the target build.
   get_cmake_property(_target_build_all_vars VARIABLES)
   set(_host_tools_forwarded_args "")
+  set(_host_tools_build_env "")
   foreach(_v IN LISTS _target_build_all_vars)
     if(_v MATCHES "^WITH_")
       list(APPEND _host_tools_forwarded_args "-D${_v}=${${_v}}")
     endif()
   endforeach()
   unset(_target_build_all_vars)
+
+# TODO: Don't know why blas isn't linked on my mac but will look into it.
+  if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+    list(APPEND _host_tools_forwarded_args
+      "-DBLA_VENDOR=Apple"
+      "-DBLAS_Accelerate_LIBRARY=/System/Library/Frameworks/Accelerate.framework"
+      "-DLAPACK_Accelerate_LIBRARY=/System/Library/Frameworks/Accelerate.framework"
+    )
+  endif()
+
+  if(IOS)
+    # host_tools is itself built with the Xcode generator (multi-config), so its binaries land
+    # under a per-configuration subdirectory (bin/Debug, bin/Release, ...), not bin/ directly.
+    set(HOST_TOOLS_BIN_DIR ${HOST_TOOLS_BIN_DIR}/$<CONFIG>)
+    list(APPEND _host_tools_forwarded_args
+      "-DCMAKE_OSX_SYSROOT=${CMAKE_MACOSX_SYSROOT}"
+    )
+    # iOS SDK stuff leaks into host tools compile, So we unset the env vars that are about iOS.
+    set(_host_tools_build_env ${CMAKE_COMMAND} -E env --unset=SDKROOT --unset=PLATFORM_NAME --unset=IOS --)
+  endif()
 
   set(_host_tools_targets
     --target makesdna
@@ -62,7 +83,7 @@ if(CMAKE_CROSSCOMPILING)
 
     # Ensure the target is always checked for incremental compilation / tool rebuild on file changes.
     BUILD_ALWAYS TRUE
-    BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> ${_host_tools_targets}
+    BUILD_COMMAND ${_host_tools_build_env} ${CMAKE_COMMAND} --build <BINARY_DIR> --config $<CONFIG> ${_host_tools_targets}
     BUILD_BYPRODUCTS ${_host_tools_byproducts}
     INSTALL_COMMAND ""
 
