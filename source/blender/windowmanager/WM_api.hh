@@ -163,7 +163,13 @@ void WM_exit_ex(bContext *C, bool do_python_exit, bool do_user_exit_actions);
  */
 void WM_exit(bContext *C, int exit_code) ATTR_NORETURN;
 
+#ifdef IOS
+/* On iOS, UIKit owns the run loop and drives the main-loop body itself
+ * (see `GHOST_SystemIOS.mm`), so WM_main returns instead of looping forever. */
+void WM_main(bContext *C);
+#else
 void WM_main(bContext *C) ATTR_NORETURN;
+#endif
 
 /**
  * Show the splash screen as needed on startup.
