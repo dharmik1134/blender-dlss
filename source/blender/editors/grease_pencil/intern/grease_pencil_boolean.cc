@@ -856,8 +856,11 @@ static BooleanResult execute_boolean_union(const CurveBooleanOpParameters op_par
   results_all.is_segments_clipping = Array<bool>(results_all.segments.size(), false);
 
   results_all.dst_to_src_curves = Array<int>(dst_segments_by_curve.size());
-  array_utils::copy(results_all.subj_first_curves.as_span(),
-                    results_all.dst_to_src_curves.as_mutable_span());
+  for (const int i : dst_segments_by_curve.index_range()) {
+    const IndexRange segment_range = dst_segments_by_curve[i];
+    const int curve_i = results_all.segments[segment_range.first()].curve;
+    results_all.dst_to_src_curves[i] = curve_i;
+  }
 
   results_all.unchanged_curves = calculate_unchanged_curves(
       results_all.segments, results_all.is_segments_clipping, dst_segments_by_curve);
