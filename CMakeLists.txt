@@ -196,7 +196,7 @@ Build stand-alone \"blender-thumbnailer\" command-line thumbnail extraction util
 intended for use by file-managers to extract PNG images from `.blend` files."
     ON
   )
-elseif(APPLE)
+elseif(APPLE AND NOT IOS)
   option(WITH_BLENDER_THUMBNAILER "\
 Build \"blender-thumbnailer.appex\" extension for Finder/ QuickLook thumbnail \
 support for blend files."
@@ -480,8 +480,8 @@ option(WITH_USD "Enable Universal Scene Description (USD) Support" ON)
 option(WITH_MATERIALX "Enable MaterialX Support" ON)
 
 # Hydra render engine.
-# Not supported on Android due to the lack of USD graphics backend (see build_environment/cmake/usd.cmake).
-if(NOT ANDROID)
+# Not supported on Android/iOS due to the lack of USD graphics backend (see build_environment/cmake/usd.cmake).
+if(NOT (ANDROID OR IOS))
   option(WITH_HYDRA "Enable Hydra render engine" ON)
 else()
   set(WITH_HYDRA OFF)
@@ -591,7 +591,7 @@ else()
   set(WITH_INPUT_IME OFF)
 endif()
 
-if(NOT ANDROID)
+if(NOT (ANDROID OR IOS))
   option(WITH_INPUT_NDOF "Enable NDOF input devices (SpaceNavigator and friends)" ON)
 else()
   set(WITH_INPUT_NDOF OFF)

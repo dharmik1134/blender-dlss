@@ -22,14 +22,31 @@ function(print_found_status
   endif()
 endfunction()
 
+# -------------------------------------------------------------------------------
+# Apple cross-platform device build config
+if(IOS)
+  # Disable modules with no planned/required support on iOS.
+  set(NO_PLATFORM_SUPPORT_MSG "Auto disabled as APPLE_TARGET_DEVICE=ios")
+  set(WITH_PYTHON_MODULE OFF CACHE BOOL ${NO_PLATFORM_SUPPORT_MSG} FORCE)
+  # Disable Audaspace as it had dependencies on CoreAudio components which do not exist on iOS
+  # (like AudioToolbox/CoreAudioClock.h)
+  set(WITH_AUDASPACE OFF CACHE BOOL "Auto disabled due to lack of specific CoreAudio support on iOS" FORCE)
+  set(WITH_CYCLES_OSL OFF CACHE BOOL "Support for build time compilation of OSL Shaders not supported yet on iOS" FORCE)
+  set(WITH_XR_OPENXR OFF CACHE BOOL "Auto disabled due to lack of openxr support" FORCE)
+endif()
+
 # ------------------------------------------------------------------------
 # Find system provided libraries.
 
+# TODO: Shouldn't be like that
 # Find system ZLIB
-set(ZLIB_ROOT /usr)
-find_package(ZLIB REQUIRED)
-find_package(BZip2 REQUIRED)
-list(APPEND ZLIB_LIBRARIES ${BZIP2_LIBRARIES})
+if(NOT IOS)
+  set(ZLIB_ROOT ${CMAKE_OSX_SYSROOT}/usr)
+  find_package(ZLIB REQUIRED)
+  set(BZip2_ROOT ${CMAKE_OSX_SYSROOT}/usr)
+  find_package(BZip2 REQUIRED)
+  list(APPEND ZLIB_LIBRARIES ${BZIP2_LIBRARIES})
+endif()
 
 if(WITH_OPENAL)
   find_package(OpenAL REQUIRED)
@@ -51,12 +68,13 @@ if(NOT DEFINED LIBDIR)
   if("${CMAKE_OSX_ARCHITECTURES}" STREQUAL "x86_64")
     set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/macos_x64)
   else()
-    set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/macos_${CMAKE_OSX_ARCHITECTURES})
+    set(LIBDIR ${CMAKE_SOURCE_DIR}/lib/${APPLE_TARGET_DEVICE}_${CMAKE_OSX_ARCHITECTURES})
   endif()
 endif()
-if(NOT EXISTS "${LIBDIR}/.git")
-  message(FATAL_ERROR "Mac OSX requires pre-compiled libs at: '${LIBDIR}'")
-endif()
+# TODO: Temp disable as there is no pre-compilied libs for iOS.
+# if(NOT EXISTS "${LIBDIR}/.git" AND NOT CMAKE_CROSSCOMPILING)
+#   message(FATAL_ERROR "Mac OSX requires pre-compiled libs at: '${LIBDIR}'")
+# endif()
 if(FIRST_RUN)
   message(STATUS "Using pre-compiled LIBDIR: ${LIBDIR}")
 endif()
@@ -66,14 +84,35 @@ endif()
 set(CMAKE_FIND_FRAMEWORK NEVER)
 
 # Optionally use system Python if PYTHON_ROOT_DIR is specified.
-if(WITH_PYTHON)
-  if(WITH_PYTHON_MODULE AND PYTHON_ROOT_DIR)
-    find_package(PythonLibsUnix REQUIRED)
+if(NOT IOS)
+  if(WITH_PYTHON)
+    if(WITH_PYTHON_MODULE AND PYTHON_ROOT_DIR)
+      find_package(PythonLibsUnix REQUIRED)
+    endif()
+  else()
+    # Python executable is needed as part of the build-process,
+    # note that building without Python is quite unusual.
+    find_program(PYTHON_EXECUTABLE "python3")
   endif()
 else()
-  # Python executable is needed as part of the build-process,
-  # note that building without Python is quite unusual.
-  find_program(PYTHON_EXECUTABLE "python3")
+  # Because options.cmake is defined before version.cmake, we need to set the Python version here.
+  if(NOT PYTHON_VERSION)
+    set(PYTHON_VERSION 3.13)
+  endif()
+
+  set(PYTHON_INCLUDE_DIR "${LIBDIR}/python/include/python${PYTHON_VERSION}")
+  set(PYTHON_LIBPATH "${LIBDIR}/python/lib")
+
+  # libpython statically links its extension modules directly.
+  set(PYTHON_LIBRARIES
+    "${LIBDIR}/python/lib/libpython${PYTHON_VERSION}.a"
+    "${LIBDIR}/ssl/lib/libssl.a"
+    "${LIBDIR}/ssl/lib/libcrypto.a"
+    "${LIBDIR}/ffi/lib/libffi.a"
+    "${LIBDIR}/sqlite/lib/libsqlite3.a"
+    "${LIBDIR}/lzma/lib/liblzma.a"
+    "${LIBDIR}/bzip2/lib/libbz2.a"
+  )
 endif()
 
 # Prefer lib directory paths
@@ -86,6 +125,12 @@ set(CMAKE_PREFIX_PATH ${LIB_SUBDIRS})
 if(EXISTS ${LIBDIR})
   include("${CMAKE_CURRENT_LIST_DIR}/platform_old_libs_update.cmake")
   without_system_libs_begin()
+endif()
+
+if(IOS)
+  set(ZLIB_ROOT ${LIBDIR}/zlib)
+  find_package(ZLIB REQUIRED)
+  add_bundled_libraries(zlib/lib)
 endif()
 
 if(WITH_ALEMBIC)
@@ -128,7 +173,7 @@ if(WITH_CODEC_SNDFILE)
   unset(_sndfile_VORBISENC_LIBRARY)
 endif()
 
-if(WITH_PYTHON)
+if(WITH_PYTHON AND NOT IOS)
   if(NOT (WITH_PYTHON_MODULE AND PYTHON_ROOT_DIR))
     find_package(PythonLibsUnix REQUIRED)
   endif()
@@ -159,11 +204,19 @@ add_bundled_libraries(openexr/lib)
 add_bundled_libraries(imath/lib)
 
 string(APPEND PLATFORM_CFLAGS " -pipe -funsigned-char -fno-strict-aliasing -ffp-contract=off")
-set(PLATFORM_LINKFLAGS "\
--fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework AppKit -framework Cocoa \
--framework Carbon -framework AudioUnit -framework AudioToolbox -framework CoreAudio -framework Metal \
--framework QuartzCore"
-)
+if(IOS)
+  set(PLATFORM_LINKFLAGS "\
+    -fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework UIKit -framework AudioToolbox \
+    -framework CoreAudio -framework Metal -framework MetalKit -framework QuartzCore -framework ImageIO -framework GameController \
+    -framework CoreGraphics"
+  )
+else()
+  set(PLATFORM_LINKFLAGS "\
+    -fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework AppKit -framework Cocoa \
+    -framework Carbon -framework AudioUnit -framework AudioToolbox -framework CoreAudio -framework Metal \
+    -framework QuartzCore"
+  )
+endif()
 
 if(WITH_CODEC_FFMPEG)
   set(FFMPEG_ROOT_DIR ${LIBDIR}/ffmpeg)
@@ -172,8 +225,11 @@ if(WITH_CODEC_FFMPEG)
     mp3lame ogg opus swresample swscale
     theora theoradec theoraenc vorbis vorbisenc
     vorbisfile vpx x264)
-  # Frameworks required by libavfilter, using legacy macOS CGL
-  string(APPEND PLATFORM_LINKFLAGS " -framework CoreImage -framework OpenGL")
+  string(APPEND PLATFORM_LINKFLAGS " -framework CoreImage")
+  if(NOT IOS)
+    # Required by libavfilter, using legacy macOS CGL
+    string(APPEND PLATFORM_LINKFLAGS " -framework OpenGL")
+  endif()
   if(EXISTS ${LIBDIR}/ffmpeg/lib/libaom.a)
     list(APPEND FFMPEG_FIND_COMPONENTS aom)
   endif()
@@ -477,6 +533,8 @@ if(PLATFORM_BUNDLED_LIBRARIES)
   set(CMAKE_SKIP_INSTALL_RPATH FALSE)
   if(WITH_PYTHON_MODULE)
     list(APPEND CMAKE_INSTALL_RPATH "@loader_path/lib")
+  elseif(IOS)
+    list(APPEND CMAKE_INSTALL_RPATH "@loader_path/Assets/lib")
   else()
     list(APPEND CMAKE_INSTALL_RPATH "@loader_path/../Resources/lib")
   endif()
@@ -492,9 +550,23 @@ if(PLATFORM_BUNDLED_LIBRARIES)
   list(JOIN PLATFORM_BUNDLED_LIBRARY_DIRS ":" _library_paths)
   # Intentionally double "$$" which expands into "$" when instantiated.
   set(PLATFORM_ENV_BUILD "DYLD_LIBRARY_PATH=\"${_library_paths}:$$DYLD_LIBRARY_PATH\"")
-  set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/Blender.app/Contents/Resources/lib/:$$DYLD_LIBRARY_PATH")
+  if(IOS)
+    set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/Blender.app/Assets/lib/:$$DYLD_LIBRARY_PATH")
+  else()
+    set(PLATFORM_ENV_INSTALL "DYLD_LIBRARY_PATH=${CMAKE_INSTALL_PREFIX_WITH_CONFIG}/Blender.app/Contents/Resources/lib/:$$DYLD_LIBRARY_PATH")
+  endif()
   unset(_library_paths)
 endif()
 
 # Same as `CFBundleIdentifier` in Info.plist.
 set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.blenderfoundation.blender")
+
+if(IOS)
+  set(CMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
+  set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MACCATALYST NO)
+  set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD NO)
+
+  # Entitlements file reference
+  # `release/ios` is hardcoded since we want to use the same entitlements for both iOS-Simulator and normal iOS builds.
+  set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_SOURCE_DIR}/release/ios/entitlements.plist")
+endif()
