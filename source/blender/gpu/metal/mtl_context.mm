@@ -222,14 +222,18 @@ MTLContext::MTLContext(GHOST_IWindow *ghost_window, GHOST_IContext *ghost_contex
   /* Enable increased concurrent shader compiler limit.
    * NOTE: Disable warning for missing method when building on older OS's, as compiled code will
    * still work correctly when run on a system with the API available. */
+#ifndef IOS
   if (@available(macOS 13.3, *)) {
     [this->device setShouldMaximizeConcurrentCompilation:YES];
   }
+#endif
 #pragma clang diagnostic pop
 
   /* Register present callback. */
   this->ghost_context_->metalRegisterPresentCallback(&present);
+#ifndef IOS
   this->ghost_context_->metalRegisterXrBlitCallback(&xr_blit);
+#endif
 
   /* Create FrameBuffer handles. */
   MTLFrameBuffer *mtl_front_left = new MTLFrameBuffer(this, "front_left");
@@ -560,12 +564,18 @@ id<MTLBuffer> MTLContext::get_null_buffer()
    * buffer. The null buffer needs to at least cover the size of these
    * UBOs to avoid any GPU memory issues. */
   static const int null_buffer_size = 20480;
-  null_buffer_ = [this->device newBufferWithLength:null_buffer_size
-                                           options:MTLResourceStorageModeManaged];
+
+  MTLResourceOptions options = MTLResourceStorageModeShared;
+#ifndef IOS
+  options = MTLResourceStorageModeManaged;
+#endif
+  null_buffer_ = [this->device newBufferWithLength:null_buffer_size options:options];
   [null_buffer_ retain];
   uint32_t *null_data = (uint32_t *)calloc(1, null_buffer_size);
   memcpy([null_buffer_ contents], null_data, null_buffer_size);
+#ifndef IOS
   [null_buffer_ didModifyRange:NSMakeRange(0, null_buffer_size)];
+#endif
   free(null_data);
 
   BLI_assert(null_buffer_ != nil);
@@ -581,13 +591,20 @@ id<MTLBuffer> MTLContext::get_null_attribute_buffer()
   /* Allocate Null buffer if it has not yet been created.
    * Min buffer size is 256 bytes -- though we only need 64 bytes of data. */
   static const int null_buffer_size = 256;
-  null_attribute_buffer_ = [this->device newBufferWithLength:null_buffer_size
-                                                     options:MTLResourceStorageModeManaged];
+#ifndef IOS
+  MTLResourceOptions options = MTLResourceStorageModeManaged;
+#else
+  MTLResourceOptions options = MTLResourceStorageModeShared;
+#endif
+
+  null_attribute_buffer_ = [this->device newBufferWithLength:null_buffer_size options:options];
   BLI_assert(null_attribute_buffer_ != nil);
   [null_attribute_buffer_ retain];
   float data[4] = {0.0f, 0.0f, 0.0f, 1.0f};
   memcpy([null_attribute_buffer_ contents], data, sizeof(float) * 4);
+#ifndef IOS
   [null_attribute_buffer_ didModifyRange:NSMakeRange(0, null_buffer_size)];
+#endif
 
   return null_attribute_buffer_;
 }

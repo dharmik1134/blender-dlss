@@ -175,9 +175,11 @@ void gpu::MTLTexture::bake_mip_swizzle_view()
     MTLPixelFormat texture_view_pixel_format = gpu_texture_format_to_metal(format_);
     if (texture_view_stencil_) {
       switch (texture_view_pixel_format) {
+#ifndef IOS
         case MTLPixelFormatDepth24Unorm_Stencil8:
           texture_view_pixel_format = MTLPixelFormatX24_Stencil8;
           break;
+#endif
         case MTLPixelFormatDepth32Float_Stencil8:
           texture_view_pixel_format = MTLPixelFormatX32_Stencil8;
           break;
@@ -1133,7 +1135,7 @@ void gpu::MTLTexture::update_sub(int mip,
 
       [staging_texture release];
     }
-
+#ifndef IOS
     /* Finalize Blit Encoder. */
     if (can_use_direct_blit) {
       /* Textures which use MTLStorageModeManaged need to have updated contents
@@ -1153,7 +1155,7 @@ void gpu::MTLTexture::update_sub(int mip,
       }
       [blit_encoder optimizeContentsForGPUAccess:texture_];
     }
-
+#endif
     /* Decrement texture reference counts. This ensures temporary texture views are released. */
     [texture_handle release];
 
@@ -1211,10 +1213,11 @@ void MTLTexture::update_sub(int offset[3],
                 destinationSlice:0
                 destinationLevel:0
                destinationOrigin:MTLOriginMake(offset[0], offset[1], 0)];
-
+#ifndef IOS
     if (texture_.storageMode == MTLStorageModeManaged) {
       [blit_encoder synchronizeResource:texture_];
     }
+#endif
     [blit_encoder optimizeContentsForGPUAccess:texture_];
   }
   else {
@@ -1943,7 +1946,7 @@ void gpu::MTLTexture::read_internal(int mip,
     }
 
     if (copy_successful) {
-
+#ifndef IOS
       /* Use Blit encoder to synchronize results back to CPU. */
       if (dest_buf->get_resource_options() == MTLResourceStorageModeManaged) {
         id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
@@ -1952,7 +1955,7 @@ void gpu::MTLTexture::read_internal(int mip,
         }
         [enc synchronizeResource:destination_buffer];
       }
-
+#endif
       /* Ensure GPU copy commands have completed. */
       GPU_finish();
 
@@ -2556,9 +2559,13 @@ void *MTLPixelBuffer::map()
    * in-flight on the GPU. */
   MTLContext *ctx = MTLContext::get();
   BLI_assert(ctx);
+#ifndef IOS
   MTLResourceOptions resource_options = ([ctx->device hasUnifiedMemory]) ?
                                             MTLResourceStorageModeShared :
                                             MTLResourceStorageModeManaged;
+#else
+  MTLResourceOptions resource_options = MTLResourceStorageModeShared;
+#endif
 
   if (buffer_ != nil) {
     id<MTLBuffer> new_buffer = [ctx->device newBufferWithBytes:[buffer_ contents]
@@ -2580,10 +2587,12 @@ void MTLPixelBuffer::unmap()
     return;
   }
 
+#ifndef IOS
   /* Ensure changes are synchronized. */
   if (buffer_.resourceOptions & MTLResourceStorageModeManaged) {
     [buffer_ didModifyRange:NSMakeRange(0, size_)];
   }
+#endif
 }
 
 GPUPixelBufferNativeHandle MTLPixelBuffer::get_native_handle()

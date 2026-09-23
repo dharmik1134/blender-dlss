@@ -474,6 +474,18 @@ class GHOST_ISystem {
    */
   virtual GHOST_TSuccess putClipboardImage(uint *rgba, int width, int height) const = 0;
 
+#ifdef IOS
+  virtual GHOST_TSuccess popupOnScreenKeyboard(
+      GHOST_IWindow *window, const GHOST_KeyboardProperties &keyboard_properties) = 0;
+
+  virtual GHOST_TSuccess hideOnScreenKeyboard(GHOST_IWindow *window) = 0;
+
+  virtual const char *getKeyboardInput(GHOST_IWindow *window) = 0;
+
+  virtual GHOST_TSuccess startSecurityScopedFileAccess(const char *filepath) = 0;
+  virtual GHOST_TSuccess stopSecurityScopedFileAccess(const char *filepath) = 0;
+#endif
+
   /***************************************************************************************
    * Window "Client Side Decorations" (CSD)
    ***************************************************************************************/

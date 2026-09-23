@@ -27,7 +27,11 @@
 #elif defined(WIN32)
 #  include "GHOST_SystemWin32.hh"
 #elif defined(__APPLE__)
-#  include "GHOST_SystemCocoa.hh"
+#  if defined(IOS)
+#    include "GHOST_SystemIOS.hh"
+#  else
+#    include "GHOST_SystemCocoa.hh"
+#  endif
 #endif
 
 #include "CLG_log.h"
@@ -157,9 +161,15 @@ GHOST_TSuccess GHOST_ISystem::createSystem(bool verbose, [[maybe_unused]] bool b
     CLOG_INFO(&LOG, "Create Windows system");
     system_ = new GHOST_SystemWin32();
 #elif defined(__APPLE__)
+#  if defined(IOS)
+    backends_attempted.push_back({"iOS"});
+    CLOG_INFO(&LOG, "Create iOS system");
+    system_ = new GHOST_SystemIOS();
+#  else
     backends_attempted.push_back({"COCOA"});
     CLOG_INFO(&LOG, "Create Cocoa system");
     system_ = new GHOST_SystemCocoa(background);
+#  endif
 #endif
 
     if (system_) {

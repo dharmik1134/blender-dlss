@@ -69,12 +69,14 @@ void MTLIndexBuf::read(uint32_t *data) const
     MTLContext *ctx = MTLContext::get();
     BLI_assert(ctx);
 
+#ifndef IOS
     /* Ensure data is flushed for host caches. */
     id<MTLBuffer> source_buffer = ibo_->get_metal_buffer();
     if (source_buffer.storageMode == MTLStorageModeManaged) {
       id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
       [enc synchronizeResource:source_buffer];
     }
+#endif
 
     /* Ensure GPU has finished operating on commands which may modify data. */
     GPU_finish();
@@ -197,11 +199,13 @@ void MTLIndexBuf::update_sub(uint32_t start, uint32_t len, const void *data)
       destinationOffset:start
                    size:len];
 
+#ifndef IOS
   /* Synchronize changes back to host to ensure CPU-side data is up-to-date for non
    * Shared buffers. */
   if (dest_buffer.storageMode == MTLStorageModeManaged) {
     [enc synchronizeResource:dest_buffer];
   }
+#endif
 
   /* Invalidate patched/optimized buffers. */
   this->free_optimized_buffer();
@@ -255,9 +259,11 @@ void MTLIndexBuf::copy_sub(IndexBuf &source_buf,
       destinationOffset:dst_offset
                    size:copy_size];
 
+#ifndef IOS
   if (dst_buf.storageMode == MTLStorageModeManaged) {
     [enc synchronizeResource:dst_buf];
   }
+#endif
 }
 
 void MTLIndexBuf::flag_can_optimize(bool can_optimize)

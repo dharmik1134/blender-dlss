@@ -2,10 +2,6 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-/** \file
- * \ingroup gpu
- */
-
 #include "BKE_global.hh"
 
 #include "DNA_userdef_types.h"
@@ -30,8 +26,6 @@ constexpr static size_t MEMORY_SIZE_1GB = 1LL * (1024LL * 1024LL * 1024LL);
 constexpr static size_t MEMORY_SIZE_2GB = 2LL * (1024LL * 1024LL * 1024LL);
 
 namespace blender::gpu {
-
-static CLG_LogRef LOG = {"gpu.metal"};
 
 /* -------------------------------------------------------------------- */
 /** \name Memory Management - MTLBufferPool and MTLSafeFreeList implementations
@@ -135,8 +129,12 @@ gpu::MTLBuffer *MTLBufferPool::allocate_aligned(uint64_t size,
   /* Allocate new MTL Buffer */
   MTLResourceOptions options;
   if (cpu_visible) {
+#ifndef IOS
     options = ([device_ hasUnifiedMemory]) ? MTLResourceStorageModeShared :
                                              MTLResourceStorageModeManaged;
+#else
+    options = MTLResourceStorageModeShared;
+#endif
   }
   else {
     options = MTLResourceStorageModePrivate;
@@ -756,8 +754,12 @@ uint64_t gpu::MTLBuffer::get_size_used() const
 
 bool gpu::MTLBuffer::requires_flush()
 {
+#ifndef IOS
   /* We do not need to flush shared memory, as addressable buffer is shared. */
   return options_ & MTLResourceStorageModeManaged;
+#else
+  return false;
+#endif
 }
 
 void gpu::MTLBuffer::set_label(NSString *str)
@@ -777,18 +779,22 @@ void gpu::MTLBuffer::debug_ensure_used()
 void gpu::MTLBuffer::flush()
 {
   this->debug_ensure_used();
+#ifndef IOS
   if (this->requires_flush()) {
     [metal_buffer_ didModifyRange:NSMakeRange(0, size_)];
   }
+#endif
 }
 
 void gpu::MTLBuffer::flush_range(uint64_t offset, uint64_t length)
 {
   this->debug_ensure_used();
+#ifndef IOS
   if (this->requires_flush()) {
     BLI_assert((offset + length) <= size_);
     [metal_buffer_ didModifyRange:NSMakeRange(offset, length)];
   }
+#endif
 }
 
 void gpu::MTLBuffer::flag_in_use(bool used)
@@ -819,12 +825,17 @@ uint64_t gpu::MTLBuffer::get_alignment()
 
 bool MTLBufferRange::requires_flush()
 {
+#ifndef IOS
   /* We do not need to flush shared memory. */
   return this->options & MTLResourceStorageModeManaged;
+#else
+  return false;
+#endif
 }
 
 void MTLBufferRange::flush()
 {
+#ifndef IOS
   if (this->requires_flush()) {
     BLI_assert(this->metal_buffer);
     BLI_assert((this->buffer_offset + this->size) <= [this->metal_buffer length]);
@@ -832,6 +843,7 @@ void MTLBufferRange::flush()
     [this->metal_buffer
         didModifyRange:NSMakeRange(this->buffer_offset, this->size - this->buffer_offset)];
   }
+#endif
 }
 
 /** \} */

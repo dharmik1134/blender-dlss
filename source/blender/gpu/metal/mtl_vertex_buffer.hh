@@ -13,7 +13,13 @@
 
 #include "mtl_context.hh"
 
-#include <Cocoa/Cocoa.h>
+#ifdef IOS
+#  include <Foundation/Foundation.h>
+#  include <sys/sysctl.h>
+#else
+#  include <Cocoa/Cocoa.h>
+#endif
+
 #include <Metal/Metal.h>
 #include <QuartzCore/QuartzCore.h>
 

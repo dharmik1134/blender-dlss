@@ -88,6 +88,34 @@ class GHOST_SystemHeadless : public GHOST_System {
   {
     return nullptr;
   }
+#ifdef IOS
+  GHOST_TSuccess popupOnScreenKeyboard(
+      GHOST_IWindow * /*window*/,
+      const GHOST_KeyboardProperties & /*keyboard_properties*/) override
+  {
+    return GHOST_kSuccess;
+  }
+
+  GHOST_TSuccess hideOnScreenKeyboard(GHOST_IWindow * /*window*/) override
+  {
+    return GHOST_kSuccess;
+  }
+
+  const char *getKeyboardInput(GHOST_IWindow * /*window*/) override
+  {
+    return nullptr;
+  }
+
+  GHOST_TSuccess startSecurityScopedFileAccess(const char * /*filepath*/) override
+  {
+    return GHOST_kSuccess;
+  }
+
+  GHOST_TSuccess stopSecurityScopedFileAccess(const char * /*filepath*/) override
+  {
+    return GHOST_kSuccess;
+  }
+#endif
   void putClipboard(const char * /*buffer*/, bool /*selection*/) const override
   { /* nop */
   }

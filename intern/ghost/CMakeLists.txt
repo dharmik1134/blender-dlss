@@ -48,6 +48,7 @@ set(SRC
   intern/GHOST_EventKey.hh
   intern/GHOST_EventManager.hh
   intern/GHOST_EventString.hh
+  intern/GHOST_EventTouch.hh
   intern/GHOST_EventTrackpad.hh
   intern/GHOST_EventWheel.hh
   intern/GHOST_ModifierKeys.hh
@@ -159,23 +160,32 @@ elseif(WITH_GHOST_SDL)
   list(APPEND LIB
     bf::dependencies::optional::sdl
   )
-elseif(APPLE AND NOT WITH_GHOST_X11)
-  list(APPEND SRC
-    intern/GHOST_SystemCocoa.mm
-    intern/GHOST_WindowCocoa.mm
-
-    intern/GHOST_SystemCocoa.hh
-    intern/GHOST_WindowCocoa.hh
-    intern/GHOST_WindowViewCocoa.hh
-  )
-
-  if(WITH_INPUT_NDOF)
-    list(APPEND SRC
-      intern/GHOST_NDOFManagerCocoa.mm
-
-      intern/GHOST_NDOFManagerCocoa.hh
-    )
-  endif()
+  elseif(APPLE AND NOT WITH_GHOST_X11)
+    if(IOS)
+      list(APPEND SRC
+        intern/GHOST_SystemIOS.hh
+        intern/GHOST_WindowIOS.hh
+  
+        intern/GHOST_SystemIOS.mm
+        intern/GHOST_WindowIOS.mm
+      )
+    else()
+      list(APPEND SRC
+        intern/GHOST_SystemCocoa.mm
+        intern/GHOST_WindowCocoa.mm
+  
+        intern/GHOST_SystemCocoa.hh
+        intern/GHOST_WindowCocoa.hh
+        intern/GHOST_WindowViewCocoa.hh
+      )
+  
+      if(WITH_INPUT_NDOF)
+        list(APPEND SRC
+          intern/GHOST_NDOFManagerCocoa.mm
+          intern/GHOST_NDOFManagerCocoa.hh
+        )
+      endif()
+    endif()
 
 elseif(WITH_GHOST_X11 OR WITH_GHOST_WAYLAND)
   if(WITH_GHOST_X11)
@@ -518,8 +528,14 @@ if(UNIX AND NOT (APPLE OR ANDROID))
   endif()
 endif()
 
-if(APPLE)
-  if(WITH_METAL_BACKEND)
+if(APPLE AND WITH_METAL_BACKEND)
+  if(IOS)
+    list(APPEND SRC
+      intern/GHOST_ContextIOS.mm
+
+      intern/GHOST_ContextIOS.hh
+    )
+  else()
     list(APPEND SRC
       intern/GHOST_ContextMTL.mm
 

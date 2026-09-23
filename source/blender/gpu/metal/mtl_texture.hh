@@ -19,7 +19,12 @@
 #include <string>
 #include <thread>
 
-#include <Cocoa/Cocoa.h>
+#ifdef IOS
+#  include <Foundation/Foundation.h>
+#  include <sys/sysctl.h>
+#else
+#  include <Cocoa/Cocoa.h>
+#endif
 #include <Metal/Metal.h>
 #include <QuartzCore/QuartzCore.h>
 
@@ -596,7 +601,9 @@ inline bool mtl_format_is_writable(MTLPixelFormat format)
     case MTLPixelFormatDepth32Float:
     case MTLPixelFormatDepth32Float_Stencil8:
     case MTLPixelFormatBGR10A2Unorm:
+#ifndef IOS
     case MTLPixelFormatDepth24Unorm_Stencil8:
+#endif
       return false;
     default:
       return true;
@@ -627,10 +634,12 @@ inline MTLPixelFormat mtl_format_get_writeable_view_format(MTLPixelFormat format
       /* No alternative mirror format. This should not be used for
        * manual data upload */
       return MTLPixelFormatInvalid;
+#ifndef IOS
     case MTLPixelFormatDepth24Unorm_Stencil8:
       /* No direct format, but we'll just mirror the bytes -- `Uint`
        * should ensure bytes are not re-normalized or manipulated */
       // return MTLPixelFormatR32Uint;
+#endif
       return MTLPixelFormatInvalid;
     default:
       return format;
@@ -659,7 +668,7 @@ inline MTLTextureUsage mtl_usage_from_gpu(eGPUTextureUsage usage)
     mtl_usage = mtl_usage | MTLTextureUsagePixelFormatView;
   }
 #if defined(MAC_OS_VERSION_14_0)
-  if (@available(macOS 14.0, *)) {
+  if (@available(macOS 14.0, iOS 17.0, *)) {
     if (usage & GPU_TEXTURE_USAGE_ATOMIC) {
       mtl_usage = mtl_usage | MTLTextureUsageShaderAtomic;
     }

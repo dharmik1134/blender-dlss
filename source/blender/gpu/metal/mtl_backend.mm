@@ -32,7 +32,6 @@
 #include "gpu_capabilities_private.hh"
 #include "gpu_platform_private.hh"
 
-#include <Cocoa/Cocoa.h>
 #include <Metal/Metal.h>
 #include <QuartzCore/QuartzCore.h>
 #include <sys/sysctl.h>
@@ -399,6 +398,10 @@ static int get_num_efficiency_cpu_cores(id<MTLDevice> device)
 
 bool MTLBackend::metal_is_supported()
 {
+#ifdef IOS
+  return true;
+#else
+
   /* Device compatibility information using Metal Feature-set tables.
    * See: https://developer.apple.com/metal/Metal-Feature-Set-Tables.pdf */
 
@@ -465,6 +468,7 @@ bool MTLBackend::metal_is_supported()
   }
 
   return result;
+#endif
 }
 
 void MTLBackend::capabilities_init(MTLContext *ctx)

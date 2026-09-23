@@ -100,6 +100,7 @@ void MTLQueryPool::get_occlusion_result(MutableSpan<uint32_t> r_values)
 {
   MTLContext *ctx = MTLContext::get();
 
+#ifndef IOS
   /* Create a blit encoder to synchronize the query buffer results between
    * GPU and CPU when not using shared-memory. */
   if ([ctx->device hasUnifiedMemory] == false) {
@@ -110,6 +111,7 @@ void MTLQueryPool::get_occlusion_result(MutableSpan<uint32_t> r_values)
     }
     BLI_assert(ctx->get_inside_frame());
   }
+#endif
 
   /* Wait for GPU operations to complete and for query buffer contents
    * to be synchronized back to host memory. */

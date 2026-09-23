@@ -219,10 +219,13 @@ static ::MTLCompileOptions *get_compile_options(const bool use_subpass_input,
   options.fastMathEnabled = YES;
   /* TODO(fclem): Only use this on shaders that matters. */
   options.preserveInvariance = YES;
+#ifndef IOS
   /* Raster order groups for tile data in struct require Metal 2.3.
    * Retaining Metal 2.2. for old shaders to maintain backwards
    * compatibility for existing features. */
-  if (use_subpass_input) {
+  if (use_subpass_input)
+#endif
+  {
     options.languageVersion = MTLLanguageVersion2_3;
   }
   /* Inline ray queries requires Metal 3.0. */
@@ -230,7 +233,7 @@ static ::MTLCompileOptions *get_compile_options(const bool use_subpass_input,
     options.languageVersion = MTLLanguageVersion3_0;
   }
 #if defined(MAC_OS_VERSION_14_0)
-  if (@available(macOS 14.0, *)) {
+  if (@available(macOS 14.00, iOS 17.0, *)) {
     /* Texture atomics requires Metal 3.1. */
     if (use_texture_atomic) {
       options.languageVersion = MTLLanguageVersion3_1;

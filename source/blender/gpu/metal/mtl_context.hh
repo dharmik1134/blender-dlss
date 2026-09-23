@@ -19,7 +19,12 @@
 
 #include "GHOST_Types.hh"
 #include "intern/GHOST_Context.hh"
-#include "intern/GHOST_ContextMTL.hh"
+#ifdef IOS
+#  include "intern/GHOST_ContextIOS.hh"
+#  define GHOST_ContextMTL GHOST_ContextIOS
+#else
+#  include "intern/GHOST_ContextMTL.hh"
+#endif
 #include "intern/GHOST_Window.hh"
 
 #include "mtl_backend.hh"
@@ -33,7 +38,6 @@
 #include "mtl_shader_interface.hh"
 #include "mtl_texture.hh"
 
-#include <Cocoa/Cocoa.h>
 #include <Metal/Metal.h>
 #include <QuartzCore/QuartzCore.h>
 #include <chrono>

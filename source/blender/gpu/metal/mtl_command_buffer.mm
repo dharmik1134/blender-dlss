@@ -10,7 +10,11 @@
 
 #include "GPU_debug.hh"
 
-#include "intern/GHOST_ContextMTL.hh"
+#ifdef IOS
+#  include "intern/GHOST_ContextIOS.hh"
+#else
+#  include "intern/GHOST_ContextMTL.hh"
+#endif
 
 #include "mtl_backend.hh"
 #include "mtl_command_buffer.hh"
@@ -686,8 +690,12 @@ bool MTLCommandBufferManager::insert_memory_barrier(GPUBarrier barrier_bits,
   /* Resolve scope. */
   MTLBarrierScope scope = 0;
   if (barrier_bits & GPU_BARRIER_SHADER_IMAGE_ACCESS || barrier_bits & GPU_BARRIER_TEXTURE_FETCH) {
+#ifndef IOS
     bool is_compute = (active_command_encoder_type_ != MTL_RENDER_COMMAND_ENCODER);
     scope |= (is_compute ? 0 : MTLBarrierScopeRenderTargets) | MTLBarrierScopeTextures;
+#else
+    scope |= MTLBarrierScopeTextures;
+#endif
   }
   if (barrier_bits & GPU_BARRIER_SHADER_STORAGE ||
       barrier_bits & GPU_BARRIER_VERTEX_ATTRIB_ARRAY || barrier_bits & GPU_BARRIER_ELEMENT_ARRAY ||

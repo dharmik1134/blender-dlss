@@ -179,11 +179,13 @@ void MTLVertBuf::bind()
           destinationOffset:0
                        size:min_ulul([copy_new_buffer length], [copy_prev_buffer length])];
 
+#ifndef IOS
       /* Flush newly copied data back to host-side buffer, if one exists.
        * Ensures data and cache coherency for managed MTLBuffers. */
       if (copy_new_buffer.storageMode == MTLStorageModeManaged) {
         [enc synchronizeResource:copy_new_buffer];
       }
+#endif
 
       /* For VBOs flagged as static, release host data as it will no longer be needed. */
       if (usage_ == GPU_USAGE_STATIC) {
@@ -223,10 +225,12 @@ void MTLVertBuf::update_sub(uint start, uint len, const void *data)
   MTLTemporaryBuffer scratch_allocation =
       ctx->get_scratch_buffer_manager().scratch_buffer_allocate_range_aligned(len, 256);
   memcpy(scratch_allocation.data, data, len);
+#ifndef IOS
   if ([scratch_allocation.metal_buffer storageMode] == MTLStorageModeManaged) {
     [scratch_allocation.metal_buffer
         didModifyRange:NSMakeRange(scratch_allocation.buffer_offset, len)];
   }
+#endif
   id<MTLBuffer> data_buffer = scratch_allocation.metal_buffer;
   uint64_t data_buffer_offset = scratch_allocation.buffer_offset;
 
@@ -244,10 +248,12 @@ void MTLVertBuf::update_sub(uint start, uint len, const void *data)
       destinationOffset:start
                    size:len];
 
+#ifndef IOS
   /* Flush modified buffer back to host buffer, if one exists. */
   if (dst_buffer.storageMode == MTLStorageModeManaged) {
     [enc synchronizeResource:dst_buffer];
   }
+#endif
 }
 
 void MTLVertBuf::copy_sub(VertBuf &source_buf,
@@ -289,11 +295,13 @@ void MTLVertBuf::copy_sub(VertBuf &source_buf,
       destinationOffset:dst_offset
                    size:copy_size];
 
+#ifndef IOS
   /* Flush copied data back to the host-side buffer, if one exists.
    * Ensures data and cache coherency for managed MTLBuffers. */
   if (dst_buf.storageMode == MTLStorageModeManaged) {
     [enc synchronizeResource:dst_buf];
   }
+#endif
 
   /* Flag as in-use, as contents are in use by the GPU. */
   this->flag_used();
@@ -351,12 +359,14 @@ void MTLVertBuf::read(void *data) const
 
   if (usage_ != GPU_USAGE_DEVICE_ONLY) {
 
+#ifndef IOS
     /* Ensure data is flushed for host caches. */
     id<MTLBuffer> source_buffer = vbo_->get_metal_buffer();
     if (source_buffer.storageMode == MTLStorageModeManaged) {
       id<MTLBlitCommandEncoder> enc = ctx->main_command_buffer.ensure_begin_blit_encoder();
       [enc synchronizeResource:source_buffer];
     }
+#endif
 
     /* Ensure GPU has finished operating on commands which may modify data. */
     GPU_finish();
@@ -383,11 +393,13 @@ void MTLVertBuf::read(void *data) const
         destinationOffset:0
                      size:min_ulul([dest_buffer length], [dest_buffer length])];
 
+#ifndef IOS
     /* Flush newly copied data back to host-side buffer, if one exists.
      * Ensures data and cache coherency for managed MTLBuffers. */
     if (dest_buffer.storageMode == MTLStorageModeManaged) {
       [enc synchronizeResource:dest_buffer];
     }
+#endif
 
     /* wait for GPU. */
     GPU_finish();

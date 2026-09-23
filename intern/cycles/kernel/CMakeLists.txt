@@ -345,6 +345,13 @@ add_executable(zstd_compress ../cmake/zstd_compress.cpp)
 target_link_libraries(zstd_compress PRIVATE bf::dependencies::zstd)
 target_link_libraries(zstd_compress PRIVATE bf::dependencies::pthreads)
 
+if(IOS)
+  set_target_properties(zstd_compress PROPERTIES
+    XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO"
+    XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
+  )
+endif()
+
 if(NOT WITH_BLENDER)
   # For the Cycles standalone put libraries next to the Cycles application.
   set(cycles_kernel_runtime_lib_target_path ${CYCLES_INSTALL_PATH})

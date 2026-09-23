@@ -287,7 +287,7 @@ bool BVHMetal::build_BLAS_mesh(Progress &progress,
     accelDesc.usage |= (MTLAccelerationStructureUsageRefit |
                         MTLAccelerationStructureUsagePreferFastBuild);
   }
-  else if (@available(macos 26.0, *)) {
+  else if (@available(macos 26.0, iOS 26.0, *)) {
     accelDesc.usage |= MTLAccelerationStructureUsagePreferFastIntersection;
   }
 
@@ -381,7 +381,7 @@ bool BVHMetal::build_BLAS_hair(Progress &progress,
                                bool refit)
 {
 #  if defined(MAC_OS_VERSION_14_0)
-  if (@available(macos 14.0, *)) {
+  if (@available(macos 14.0, ios 17.0, *)) {
     /* Build BLAS for hair curves */
     Hair *hair = static_cast<Hair *>(geom);
     if (hair->num_curves() == 0) {
@@ -622,7 +622,7 @@ bool BVHMetal::build_BLAS_hair(Progress &progress,
       accelDesc.usage |= (MTLAccelerationStructureUsageRefit |
                           MTLAccelerationStructureUsagePreferFastBuild);
     }
-    else if (@available(macos 26.0, *)) {
+    else if (@available(macos 26.0, iOS 26.0, *)) {
       accelDesc.usage |= MTLAccelerationStructureUsagePreferFastIntersection;
     }
 
@@ -840,7 +840,7 @@ bool BVHMetal::build_BLAS_pointcloud(Progress &progress,
     accelDesc.usage |= (MTLAccelerationStructureUsageRefit |
                         MTLAccelerationStructureUsagePreferFastBuild);
   }
-  else if (@available(macos 26.0, *)) {
+  else if (@available(macos 26.0, iOS 26.0, *)) {
     accelDesc.usage |= MTLAccelerationStructureUsagePreferFastIntersection;
   }
 
@@ -1292,7 +1292,7 @@ bool BVHMetal::build_TLAS(Progress &progress,
     accelDesc.motionTransformBuffer = motion_transforms_buf;
     accelDesc.motionTransformCount = num_motion_transforms;
 #  if defined(MAC_OS_VERSION_15_0)
-    if (@available(macos 15.0, *)) {
+    if (@available(macos 15.0, iOS 18.0, *)) {
       accelDesc.motionTransformStride = 0;
       accelDesc.motionTransformType = use_pcmi ? MTLTransformTypeComponent :
                                                  MTLTransformTypePackedFloat4x3;
@@ -1307,7 +1307,7 @@ bool BVHMetal::build_TLAS(Progress &progress,
     accelDesc.usage |= (MTLAccelerationStructureUsageRefit |
                         MTLAccelerationStructureUsagePreferFastBuild);
   }
-  else if (@available(macos 26.0, *)) {
+  else if (@available(macos 26.0, iOS 26.0, *)) {
     accelDesc.usage |= MTLAccelerationStructureUsagePreferFastIntersection;
   }
 

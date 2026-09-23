@@ -164,11 +164,28 @@ const char *BKE_appdir_folder_root()
 
 const char *BKE_appdir_folder_default_or_root()
 {
+#ifdef IOS
+  const std::optional<std::string> def_path = BKE_appdir_resource_path_id_with_version(
+      BLENDER_RESOURCE_PATH_LOCAL, true, BLENDER_VERSION);
+  if (def_path.has_value()) {
+    return def_path->c_str();
+  }
+#endif
+
   const char *path = BKE_appdir_folder_default();
   if (path == nullptr) {
     path = BKE_appdir_folder_root();
   }
   return path;
+}
+
+const char *BKE_appdir_folder_home()
+{
+#ifdef IOS
+  return BKE_appdir_folder_default_or_root();
+#else
+  return BLI_dir_home();
+#endif
 }
 
 bool BKE_appdir_folder_documents(char *dir)
@@ -187,7 +204,7 @@ bool BKE_appdir_folder_documents(char *dir)
 
   /* Ghost couldn't give us a documents path, let's try if we can find it ourselves. */
 
-  const char *home_path = BLI_dir_home();
+  const char *home_path = BKE_appdir_folder_home();
   if (!home_path || !BLI_is_dir(home_path)) {
     return false;
   }
@@ -242,7 +259,7 @@ bool BKE_appdir_font_folder_default(char *dir, size_t dir_maxncpy)
     BLI_strncpy_wchar_as_utf8(test_dir, wpath, sizeof(test_dir));
   }
 #elif defined(__APPLE__)
-  if (const char *home_dir = BLI_dir_home()) {
+  if (const char *home_dir = BKE_appdir_folder_home()) {
     BLI_path_join(test_dir, sizeof(test_dir), home_dir, "Library/Fonts");
   }
 #else
@@ -388,11 +405,15 @@ static bool get_path_local_ex(char *targetpath,
   /* Due new code-sign situation in OSX > 10.9.5
    * we must move the blender_version dir with contents to Resources.
    * Add 4 + 9 for the temporary `/../` path & `Resources`. */
-  char osx_resourses[FILE_MAX + 4 + 9];
-  BLI_path_join(osx_resourses, sizeof(osx_resourses), g_app.program_dirname, "..", "Resources");
+  char osx_resources[FILE_MAX + 4 + 9];
+#  if IOS
+  BLI_path_join(osx_resources, sizeof(osx_resources), g_app.program_dirname, "Assets");
+#  else
+  BLI_path_join(osx_resources, sizeof(osx_resources), g_app.program_dirname, "..", "Resources");
+#  endif
   /* Remove the '/../' added above. */
-  BLI_path_normalize_native(osx_resourses);
-  path_base = osx_resourses;
+  BLI_path_normalize_native(osx_resources);
+  path_base = osx_resources;
 #endif
   return test_path(targetpath,
                    targetpath_maxncpy,
@@ -716,6 +737,11 @@ bool BKE_appdir_folder_id_ex(const int folder_id,
       if (get_path_local(path, path_maxncpy, "scripts", subfolder)) {
         break;
       }
+#ifdef IOS
+      if (get_path_user(path, path_maxncpy, "scripts", subfolder)) {
+        break;
+      }
+#endif
       return false;
 
     case BLENDER_USER_EXTENSIONS:
@@ -749,6 +775,11 @@ bool BKE_appdir_folder_id_ex(const int folder_id,
       if (get_path_local(path, path_maxncpy, "python", subfolder)) {
         break;
       }
+#ifdef IOS
+      if (get_path_user(path, path_maxncpy, "python", subfolder)) {
+        break;
+      }
+#endif
       return false;
 
     default:

@@ -622,6 +622,29 @@ void wm_close_and_free(bContext *C, wmWindowManager *wm)
   MEM_delete(wm->runtime);
 }
 
+void WM_main_loop_body(bContext *C)
+{
+  /* Get events from ghost, handle window events, add to window queues. */
+  wm_window_events_process(C);
+
+  /* Per window, all events to the window, screen, area and region handlers. */
+  wm_event_do_handlers(C);
+
+  /* Events have left notes about changes, we handle and cache it. */
+  wm_event_do_notifiers(C);
+
+  /* Execute cached changes draw. */
+  wm_draw_update(C);
+
+  PRF_frame_mark;
+}
+
+#ifdef IOS
+/* Implemented in GHOST_SystemIOS.mm: hands `C` to the one place that needs it to drive
+ * #WM_main_loop_body from the UIKit display link, once UIKit owns the run loop below. */
+void GHOST_iOS_bindContext(bContext *C);
+#endif
+
 void WM_main(bContext *C)
 {
   PRF_scope(ProfileCategory::Core);
@@ -629,22 +652,15 @@ void WM_main(bContext *C)
    * This ensures we don't run operators before the depsgraph has been evaluated. */
   wm_event_do_refresh_wm_and_depsgraph(C);
 
+#ifdef IOS
+  /* UIKit, not Blender, owns the run loop on iOS: looping here would block the main thread
+   * and starve UIKit's display link, so hand off and return instead. */
+  GHOST_iOS_bindContext(C);
+#else
   while (true) {
-
-    /* Get events from ghost, handle window events, add to window queues. */
-    wm_window_events_process(C);
-
-    /* Per window, all events to the window, screen, area and region handlers. */
-    wm_event_do_handlers(C);
-
-    /* Events have left notes about changes, we handle and cache it. */
-    wm_event_do_notifiers(C);
-
-    /* Execute cached changes draw. */
-    wm_draw_update(C);
-
-    PRF_frame_mark;
+    WM_main_loop_body(C);
   }
+#endif
 }
 
 }  // namespace blender

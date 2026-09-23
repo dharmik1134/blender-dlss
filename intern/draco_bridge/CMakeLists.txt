@@ -31,4 +31,10 @@ if(APPLE)
     XCODE_ATTRIBUTE_SKIP_INSTALL "YES"
     XCODE_ATTRIBUTE_INSTALL_PATH ""
   )
+  if(IOS)
+    set_target_properties(bf_intern_draco_bridge PROPERTIES
+      XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "NO"
+      XCODE_ATTRIBUTE_CODE_SIGNING_REQUIRED "NO"
+    )
+  endif()
 endif()

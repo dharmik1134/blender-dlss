@@ -2,10 +2,6 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-/** \file
- * \ingroup gpu
- */
-
 #pragma once
 
 #include "BLI_map.hh"
@@ -20,7 +16,12 @@
 #include <set>
 #include <unordered_map>
 
-#include <Cocoa/Cocoa.h>
+#ifdef IOS
+#  include <Foundation/Foundation.h>
+#else
+#  include <Cocoa/Cocoa.h>
+#endif
+
 #include <Metal/Metal.h>
 #include <QuartzCore/QuartzCore.h>
 
