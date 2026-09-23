@@ -597,6 +597,11 @@ project_qtcreator: .FORCE
 project_eclipse: .FORCE
 	$(CMAKE_COMMAND) -G"Eclipse CDT4 - Unix Makefiles" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)"
 
+project_ios: .FORCE
+	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" -DCMAKE_SYSTEM_NAME=iOS -DAPPLE_TARGET_DEVICE=ios
+
+project_ios-simulator: .FORCE
+	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" -DCMAKE_SYSTEM_NAME=iOS -DAPPLE_TARGET_DEVICE=ios-simulator
 
 # -----------------------------------------------------------------------------
 # Static Checking
