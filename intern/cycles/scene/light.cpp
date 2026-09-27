@@ -1230,7 +1230,9 @@ void LightManager::device_update_background(Device *device,
     kbackground->map_res_x = 0;
     kbackground->map_res_y = 0;
     kbackground->map_dD = FLT_MAX;
-    kbackground->use_mis = (kbackground->portal_weight > 0.0f);
+    /* Nothing samples the background without an enabled background light, so forward hits need
+     * no MIS weight. This holds with portals too, since they enable any background light. */
+    kbackground->use_mis = false;
     return;
   }
 

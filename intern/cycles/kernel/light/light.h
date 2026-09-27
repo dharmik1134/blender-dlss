@@ -67,10 +67,12 @@ ccl_device_inline bool light_link_object_match(KernelGlobals kg,
   }
 
   kernel_assert(emitter != OBJECT_NONE);
-  kernel_assert(receiver != OBJECT_NONE);
 
   const uint64_t set_membership = kernel_data_fetch(objects, emitter).light_set_membership;
-  const uint receiver_set = kernel_data_fetch(objects, receiver).receiver_light_set;
+  /* Without a receiver, such as for camera rays when there is no world, use the default set. */
+  const uint receiver_set = (receiver != OBJECT_NONE) ?
+                                kernel_data_fetch(objects, receiver).receiver_light_set :
+                                0;
   return ((uint64_t(1) << uint64_t(receiver_set)) & set_membership) != 0;
 #else
   return true;
