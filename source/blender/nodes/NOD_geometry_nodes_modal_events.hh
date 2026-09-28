@@ -1,77 +1,64 @@
-/* SPDX-FileCopyrightText: 2025 Blender Authors
+/* SPDX-FileCopyrightText: 2026 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #pragma once
 
+/** \file
+ * \ingroup nodes
+ *
+ * Every geometry node group can define events that modal node tools react to, see
+ * #GeometryNodeToolEvent. A tool reacts to the events of its own node group and of all the groups
+ * nested in it, so that groups that implement some interaction can be reused in different tools.
+ */
+
 #include <string>
 
+#include "BLI_span.hh"
 #include "BLI_vector.hh"
 
 #include "DNA_node_types.h"
 
-namespace blender {
-struct bNodeTree;
-}
-
 namespace blender::nodes {
 
-/** One event defined by one or more Modal Event nodes. */
+/** An event as it is defined by one node group. */
+struct ModalEventDefinition {
+  /** The node group that defines the event. */
+  const bNodeTree *tree = nullptr;
+  const GeometryNodeToolEvent *event = nullptr;
+};
+
+struct ModalEventsInfo {
+  /** Whether the node group or one of its nested groups has a node that reads an event. */
+  bool has_event_nodes = false;
+  /**
+   * Whether the node group or one of its nested groups has a Mouse Position node. The mouse
+   * position acts like a built-in event that doesn't have to be defined by the node group, so that
+   * a modal tool runs again when the mouse moves.
+   */
+  bool uses_mouse_position = false;
+  /**
+   * The events that the node group and its nested groups define. The group's own events come
+   * first. Every group is only included once, even if it is used multiple times.
+   */
+  Vector<ModalEventDefinition> definitions;
+};
+
+ModalEventsInfo gather_modal_events(const bNodeTree &tree);
+
+/** All definitions of an event with the same name combined. */
 struct ModalEvent {
   std::string name;
   std::string description;
-
-  friend bool operator==(const ModalEvent &a, const ModalEvent &b) = default;
+  GeometryNodeToolEventType type = GeometryNodeToolEventType::Button;
+  Vector<GeometryNodeToolEventBinding> bindings;
 };
 
 /**
- * One default key binding for an event, and the node group that defines it. Bindings from nested
- * groups are additive: an event ends up with the union of the bindings that every group in the
- * hierarchy defines for it. Mirrors the relevant fields of #wmKeyMapItem.
+ * Combine the definitions of events with the same name. The first definition determines the type
+ * and the description, and the bindings of all definitions with the same type are added together.
+ * Definitions with a different type are ignored.
  */
-struct ModalBinding {
-  /** Copy of the binding as the defining node group stores it. */
-  GeometryNodeModalKeymapItem item;
-  /**
-   * #ID::session_uid of the node group that defines this binding, which may be a nested group or
-   * the node group itself.
-   */
-  uint32_t group_session_uid = 0;
-
-  friend bool operator==(const ModalBinding &a, const ModalBinding &b);
-};
-
-/**
- * Modal node tools react to a set of named events that is defined by the Modal Event nodes in the
- * node group and all of its nested groups. The set is gathered here so that it can be used before
- * the node group is evaluated, to register a modal keymap for the tool's operator type and to
- * decide which events should be processed at all.
- */
-struct ModalEventsInfo {
-  /**
-   * Deduplicated and sorted by name, so that comparing two sets only depends on their
-   * content and not on the order the node groups happened to be visited in.
-   */
-  Vector<ModalEvent> events;
-  Vector<ModalBinding> bindings;
-
-  /** Add all events and bindings from the other set. */
-  void merge(const ModalEventsInfo &other);
-  /** Restore the invariants described above. Called once after everything has been added. */
-  void deduplicate_and_sort();
-
-  friend bool operator==(const ModalEventsInfo &a, const ModalEventsInfo &b) = default;
-};
-
-/**
- * Gather the events and default bindings of the node group and all of its nested groups. This does
- * not rely on any cached data, so it also works for node groups that are not part of the current
- * file yet.
- */
-ModalEventsInfo gather_modal_events_recursive(const bNodeTree &ntree);
-/**
- * Same as above, but assumes that the data is already cached on the referenced node groups.
- */
-ModalEventsInfo gather_modal_events_with_cache(const bNodeTree &ntree);
+Vector<ModalEvent> merge_modal_event_definitions(Span<ModalEventDefinition> definitions);
 
 }  // namespace blender::nodes

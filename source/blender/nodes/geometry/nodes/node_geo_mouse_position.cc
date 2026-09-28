@@ -17,6 +17,10 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("The total X size of the region in pixels");
   b.add_output<decl::Int>("Region Height"_ustr)
       .description("The total Y size of the region in pixels");
+  b.add_output<decl::Bool>("Changed"_ustr)
+      .description(
+          "Whether the mouse moved since the last execution of a modal tool. A modal tool runs "
+          "again automatically when the mouse moves");
 }
 
 static void node_geo_exec(GeoNodeExecParams params)
@@ -24,12 +28,15 @@ static void node_geo_exec(GeoNodeExecParams params)
   if (!check_tool_context_and_error(params)) {
     return;
   }
-  const int2 mouse = params.user_data()->call_data->operator_data->mouse_position;
-  const int2 size = params.user_data()->call_data->operator_data->region_size;
+  const nodes::GeoNodesOperatorData &operator_data = *params.user_data()->call_data->operator_data;
+  const int2 mouse = operator_data.mouse_position;
+  const int2 size = operator_data.region_size;
   params.set_output("Mouse X"_ustr, mouse.x);
   params.set_output("Mouse Y"_ustr, mouse.y);
   params.set_output("Region Width"_ustr, size.x);
   params.set_output("Region Height"_ustr, size.y);
+  params.set_output("Changed"_ustr,
+                    operator_data.modal && operator_data.modal->prev_mouse_position != mouse);
 }
 
 static void node_register()

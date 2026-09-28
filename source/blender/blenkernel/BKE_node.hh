@@ -974,6 +974,9 @@ void node_tree_update_all_new(Main &main);
 IDProperty *node_create_asset_meta_data_properties(const bNodeTree &node_tree);
 void node_update_asset_metadata(bNodeTree &node_tree);
 
+/** Change the name of a modal node tool event so that it is unique within the node group. */
+void node_tool_event_unique_name(GeometryNodeAssetTraits &traits, GeometryNodeToolEvent &event);
+
 void node_tree_node_flag_set(bNodeTree &ntree, eNode_Flag flag, bool enable);
 
 /**

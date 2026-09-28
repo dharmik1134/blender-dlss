@@ -14,6 +14,7 @@
 #include "BLI_time.hh"
 
 #include "DNA_key_types.h"
+#include "DNA_userdef_types.h"
 #include "ED_curves.hh"
 #include "ED_grease_pencil.hh"
 #include "ED_object.hh"
@@ -83,6 +84,7 @@
 #include "NOD_geometry_nodes_caller_ui.hh"
 #include "NOD_geometry_nodes_execute.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
+#include "NOD_geometry_nodes_modal_events.hh"
 #include "NOD_geometry_nodes_srna.hh"
 
 #include "AS_asset_catalog.hh"
@@ -132,6 +134,65 @@ static RegistrationData &get_registration_data()
 }
 
 /**
+ * Every event of a modal node tool has multiple modal keymap items, so that they can be configured
+ * in the keymap editor independently like other modal keymaps. Button events have a "press" and a
+ * "release" item, value events have an item for every #GeometryNodeToolEventValueMapping.
+ */
+static constexpr int modal_items_per_event = 8;
+
+enum class ButtonModalItem : int8_t {
+  Press = 0,
+  Release = 1,
+};
+
+static int modal_item_value(const int event_index, const int item)
+{
+  return event_index * modal_items_per_event + item;
+}
+
+/**
+ * The Mouse Position node acts like a built-in event that runs the tool again when the mouse
+ * moves. Its modal keymap item comes after the items of all other events.
+ */
+static int mouse_move_item_value(const int events_num)
+{
+  return events_num * modal_items_per_event;
+}
+
+struct ModalItemInfo {
+  const char *identifier;
+  const char *name;
+};
+
+/** Suffixes for the identifiers and names of an event's modal keymap items, by item index. */
+static Span<ModalItemInfo> modal_item_infos(const GeometryNodeToolEventType type)
+{
+  static const ModalItemInfo button_items[] = {
+      {"PRESS", N_("Press")},
+      {"RELEASE", N_("Release")},
+  };
+  /* In the order of #GeometryNodeToolEventValueMapping. */
+  static const ModalItemInfo value_items[] = {
+      {"INCREASE", N_("Increase")},
+      {"DECREASE", N_("Decrease")},
+      {"AXIS_X", N_("X Axis")},
+      {"AXIS_Y", N_("Y Axis")},
+      {"AXIS_Z", N_("Z Axis")},
+      {"ROTATION_X", N_("X Rotation")},
+      {"ROTATION_Y", N_("Y Rotation")},
+      {"ROTATION_Z", N_("Z Rotation")},
+  };
+  static_assert(ARRAY_SIZE(value_items) <= modal_items_per_event);
+  switch (type) {
+    case GeometryNodeToolEventType::Button:
+      return {button_items, ARRAY_SIZE(button_items)};
+    case GeometryNodeToolEventType::Value:
+      return {value_items, ARRAY_SIZE(value_items)};
+  }
+  return {};
+}
+
+/**
  * Abstraction layer over local node groups and assets, so operators can be registered and
  * referenced regardless of that distinction.
  */
@@ -145,9 +206,17 @@ struct OperatorTypeData : public wmOperatorType::TypeData {
   std::unique_ptr<IDProperty, bke::idprop::IDPropertyDeleter> asset_meta_data_properties;
   Vector<StructRNA *> generated_structs;
   Vector<Array<EnumPropertyItem, 0>> enum_item_storage;
+  /** See #GeometryNodeToolEvent. */
+  Vector<nodes::ModalEvent> modal_events;
+  /** See #nodes::ModalEventsInfo::uses_mouse_position. */
+  bool modal_uses_mouse_position = false;
+  /**
+   * Items for every event in #modal_events (see #modal_item_value), and an item for mouse
+   * movement (see #mouse_move_item_value).
+   */
   Array<EnumPropertyItem, 0> modal_keymap_items;
-  /** Owns the identifier strings referenced by #modal_keymap_items. */
-  Array<std::string, 0> modal_keymap_item_identifiers;
+  /** Owns the strings referenced by #modal_keymap_items. */
+  Array<std::string, 0> modal_keymap_item_strings;
 
   struct LocalRef {
     uint32_t session_uid;
@@ -203,6 +272,52 @@ void OperatorTypeData::ensure_hash()
   static_assert(sizeof(this->hash) == sizeof(XXH128_hash_t));
   const XXH128_hash_t xxh3_hash = XXH3_128bits_digest(hash_state);
   this->hash = {xxh3_hash.low64, xxh3_hash.high64};
+}
+
+/** Read the events that #bke::node_create_asset_meta_data_properties stores. */
+static Vector<nodes::ModalEvent> modal_events_from_properties(const IDProperty &properties)
+{
+  const IDProperty *events_props = IDP_GetPropertyTypeFromGroup(
+      &properties, "modal_events", IDP_GROUP);
+  if (!events_props) {
+    return {};
+  }
+  Vector<nodes::ModalEvent> events;
+  for (const IDProperty &event_props : events_props->data.group) {
+    if (event_props.type != IDP_GROUP) {
+      continue;
+    }
+    nodes::ModalEvent event;
+    event.name = IDP_group_lookup_string(event_props, "name").value_or("");
+    if (event.name.empty()) {
+      continue;
+    }
+    event.description = IDP_group_lookup_string(event_props, "description").value_or("");
+    event.type = GeometryNodeToolEventType(IDP_group_lookup_int(event_props, "type").value_or(0));
+    if (const IDProperty *bindings_props = IDP_GetPropertyTypeFromGroup(
+            &event_props, "bindings", IDP_GROUP))
+    {
+      for (const IDProperty &binding_props : bindings_props->data.group) {
+        if (binding_props.type != IDP_GROUP) {
+          continue;
+        }
+        GeometryNodeToolEventBinding binding{};
+        binding.type = wmEventType(IDP_group_lookup_int(binding_props, "type").value_or(0));
+        binding.keymodifier = IDP_group_lookup_int(binding_props, "keymodifier").value_or(0);
+        binding.shift = IDP_group_lookup_int(binding_props, "shift").value_or(0);
+        binding.ctrl = IDP_group_lookup_int(binding_props, "ctrl").value_or(0);
+        binding.alt = IDP_group_lookup_int(binding_props, "alt").value_or(0);
+        binding.oskey = IDP_group_lookup_int(binding_props, "oskey").value_or(0);
+        binding.hyper = IDP_group_lookup_int(binding_props, "hyper").value_or(0);
+        binding.value_mapping = GeometryNodeToolEventValueMapping(
+            IDP_group_lookup_int(binding_props, "value_mapping").value_or(0));
+        binding.repeat = IDP_group_lookup_int(binding_props, "repeat").value_or(0);
+        event.bindings.append(binding);
+      }
+    }
+    events.append(std::move(event));
+  }
+  return events;
 }
 
 static std::optional<std::string> operator_idname_get(const StringRefNull custom_idname,
@@ -286,6 +401,12 @@ std::optional<OperatorTypeData> OperatorTypeData::from_asset(
   }
   type_data.asset_meta_data_properties =
       std::unique_ptr<IDProperty, bke::idprop::IDPropertyDeleter>(IDP_CopyProperty(properties));
+  if (type_data.flag & GEO_NODE_ASSET_MODAL) {
+    type_data.modal_events = modal_events_from_properties(*properties);
+    type_data.modal_uses_mouse_position = IDP_group_lookup_bool(*properties,
+                                                               "modal_uses_mouse_position")
+                                              .value_or(false);
+  }
 
   type_data.ensure_hash();
   return type_data;
@@ -322,6 +443,13 @@ std::optional<OperatorTypeData> OperatorTypeData::from_group(const bNodeTree &gr
   type_data.asset_meta_data_properties =
       std::unique_ptr<IDProperty, bke::idprop::IDPropertyDeleter>(
           bke::node_create_asset_meta_data_properties(group));
+  if (type_data.flag & GEO_NODE_ASSET_MODAL) {
+    type_data.modal_events = modal_events_from_properties(*type_data.asset_meta_data_properties);
+    type_data.modal_uses_mouse_position = IDP_group_lookup_bool(
+                                              *type_data.asset_meta_data_properties,
+                                              "modal_uses_mouse_position")
+                                              .value_or(false);
+  }
 
   type_data.ensure_hash();
   return type_data;
@@ -1022,6 +1150,11 @@ struct NodeOperatorCustomData {
   Array<Map<int, std::unique_ptr<DataPerZone>>> simulation_data_by_zone;
   NodeOperatorBakeDataBlockMap bake_data_block_map;
   wmTimer *timer = nullptr;
+  /** The names of the tool's events, indexed like #OperatorTypeData::modal_events. */
+  Array<std::string> event_names;
+  Map<std::string, nodes::GeoNodesModalEventState> event_states;
+  /** The mouse position at the previous execution, for the Mouse Position node. */
+  int2 prev_mouse_position = int2(0);
   NodeOperatorCustomData(Main &bmain)
       : last_time(BLI_time_now_seconds()), bake_data_block_map(bmain)
   {
@@ -1038,23 +1171,123 @@ static wmEventType original_event_type(const wmEvent &event)
   return event.type == EVT_MODAL_MAP ? event.prev_type : event.type;
 }
 
-/**
- * \return The name of the event that Modal Event nodes use to react to this event, or none if the
- * event isn't part of the tool's modal keymap.
- */
-static std::optional<StringRef> modal_event_name_for_event(const wmOperatorType &ot,
-                                                           const wmEvent &event)
+/** Motion of a continuous input like a trackpad gesture, in "steps" of the mouse wheel. */
+static float2 trackpad_motion(const wmEvent &event)
 {
-  if (event.type != EVT_MODAL_MAP || !ot.modalkeymap || !ot.modalkeymap->modal_items) {
-    return std::nullopt;
+  return float2(WM_event_absolute_delta_x(&event), WM_event_absolute_delta_y(&event)) /
+         float(U.widget_unit);
+}
+
+/** How much the value of a value event changes because of the input event. */
+static float value_event_change(const wmEvent &event,
+                                const GeometryNodeToolEventValueMapping mapping)
+{
+  const wmEventType type = original_event_type(event);
+  switch (mapping) {
+    case GeometryNodeToolEventValueMapping::Increase:
+      return 1.0f;
+    case GeometryNodeToolEventValueMapping::Decrease:
+      return -1.0f;
+    case GeometryNodeToolEventValueMapping::AxisX:
+    case GeometryNodeToolEventValueMapping::AxisY: {
+      const int axis = mapping == GeometryNodeToolEventValueMapping::AxisX ? 0 : 1;
+      if (type == MOUSEPAN) {
+        return trackpad_motion(event)[axis];
+      }
+      if (ISMOUSE_MOTION(type)) {
+        return float(event.xy[axis] - event.prev_xy[axis]) / float(U.widget_unit);
+      }
+      break;
+    }
+    case GeometryNodeToolEventValueMapping::AxisZ:
+      if (type == MOUSEZOOM) {
+        /* The magnification is stored in the X axis. */
+        return trackpad_motion(event).x;
+      }
+      break;
+    case GeometryNodeToolEventValueMapping::RotationZ:
+      if (type == MOUSEROTATE) {
+        /* The rotation is stored in the X axis. */
+        return trackpad_motion(event).x;
+      }
+      break;
+    case GeometryNodeToolEventValueMapping::RotationX:
+    case GeometryNodeToolEventValueMapping::RotationY:
+      break;
   }
-  const auto *items = static_cast<const EnumPropertyItem *>(ot.modalkeymap->modal_items);
-  /* The UI name rather than the identifier, since that's the name the Modal Event nodes store. */
-  const char *name = nullptr;
-  if (!RNA_enum_name(items, event.val, &name)) {
-    return std::nullopt;
+#ifdef WITH_INPUT_NDOF
+  if (type == NDOF_MOTION) {
+    const wmNDOFMotionData &ndof = *static_cast<const wmNDOFMotionData *>(event.customdata);
+    /* NDOF devices report a velocity, so a full deflection changes the value by one per second. */
+    switch (mapping) {
+      case GeometryNodeToolEventValueMapping::AxisX:
+      case GeometryNodeToolEventValueMapping::AxisY:
+      case GeometryNodeToolEventValueMapping::AxisZ:
+        return WM_event_ndof_translation_get(ndof)[int(mapping) -
+                                                   int(GeometryNodeToolEventValueMapping::AxisX)] *
+               ndof.time_delta;
+      case GeometryNodeToolEventValueMapping::RotationX:
+      case GeometryNodeToolEventValueMapping::RotationY:
+      case GeometryNodeToolEventValueMapping::RotationZ:
+        return WM_event_ndof_rotation_get(
+                   ndof)[int(mapping) - int(GeometryNodeToolEventValueMapping::RotationX)] *
+               ndof.time_delta;
+      default:
+        break;
+    }
   }
-  return StringRef(name);
+#endif
+  return 0.0f;
+}
+
+enum class ModalEventResult {
+  /** The event isn't part of the tool's modal keymap. */
+  NotHandled,
+  /** The event belongs to the tool, but didn't change the state of any of its events. */
+  Unchanged,
+  Changed,
+};
+
+/** Update the state of the tool's events for an event that its modal keymap translated. */
+static ModalEventResult apply_modal_event(NodeOperatorCustomData &op_data,
+                                          const wmEvent &event,
+                                          const int2 mouse_position)
+{
+  if (event.type != EVT_MODAL_MAP) {
+    return ModalEventResult::NotHandled;
+  }
+  if (event.val == mouse_move_item_value(op_data.event_names.size())) {
+    /* The mouse position is in region space, so moving the mouse outside of the region or moving
+     * it by less than a pixel doesn't necessarily change it. */
+    return mouse_position == op_data.prev_mouse_position ? ModalEventResult::Unchanged :
+                                                           ModalEventResult::Changed;
+  }
+  const int event_index = event.val / modal_items_per_event;
+  const int item = event.val % modal_items_per_event;
+  if (!op_data.event_names.index_range().contains(event_index)) {
+    return ModalEventResult::NotHandled;
+  }
+  nodes::GeoNodesModalEventState &state = op_data.event_states.lookup(
+      op_data.event_names[event_index]);
+  if (bool *is_pressed = std::get_if<bool>(&state.state)) {
+    const bool new_is_pressed = item == int(ButtonModalItem::Press);
+    if (*is_pressed == new_is_pressed) {
+      if (new_is_pressed && (event.flag & WM_EVENT_IS_REPEAT)) {
+        /* Key repeat only gets here when the binding asks for it, see #KMI_REPEAT_IGNORE. The
+         * state doesn't change, but the tool should run again. */
+        return ModalEventResult::Changed;
+      }
+      return ModalEventResult::Unchanged;
+    }
+    *is_pressed = new_is_pressed;
+    return ModalEventResult::Changed;
+  }
+  const float change = value_event_change(event, GeometryNodeToolEventValueMapping(item));
+  if (change == 0.0f) {
+    return ModalEventResult::Unchanged;
+  }
+  std::get<float>(state.state) += change;
+  return ModalEventResult::Changed;
 }
 
 class NodeOperatorSimulationParams : public nodes::GeoNodesSimulationParams {
@@ -1154,9 +1387,11 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
   }
   NodeOperatorCustomData &op_data = *static_cast<NodeOperatorCustomData *>(op->customdata);
 
+  const auto &type_data = static_cast<const OperatorTypeData &>(*op->type->custom_data);
+  wmWindow *window = CTX_wm_window(C);
   /* The event is null when the operator is redone from the redo panel or called from a script.
    * Then the previously stored properties are reused and the operator can't run modally. */
-  const bool can_run_modal = event != nullptr;
+  const bool use_modal = event && window && (type_data.flag & GEO_NODE_ASSET_MODAL);
   if (event) {
     store_input_node_values_rna_props(*C, *op, *event);
   }
@@ -1184,26 +1419,48 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
     }
   }
 
-  StringRef active_event;
-  if (event) {
+  if (use_modal && !op_data.initialized) {
+    op_data.event_names.reinitialize(type_data.modal_events.size());
+    for (const int i : type_data.modal_events.index_range()) {
+      const nodes::ModalEvent &event = type_data.modal_events[i];
+      op_data.event_names[i] = event.name;
+      nodes::GeoNodesModalEventState state;
+      if (event.type == GeometryNodeToolEventType::Value) {
+        state.state = 0.0f;
+      }
+      state.prev_state = state.state;
+      op_data.event_states.add(event.name, state);
+    }
+    RNA_int_get_array(op->ptr, "mouse_position", op_data.prev_mouse_position);
+  }
+
+  bool is_confirm_event = false;
+  if (use_modal && !is_invoke) {
     const wmEventType type = original_event_type(*event);
     if (type == EVT_ESCKEY) {
       store_geometries(*C, *op, *depsgraph_active, objects, op_data.geometry_orig);
       run_node_group_cancel(C, op);
       return OPERATOR_CANCELLED;
     }
-    if (op_data.timer && ISTIMER(type) && !is_timer_event) {
+    /* Hard-coded "confirm" keys. Unlike "escape", the tool is evaluated once more first. */
+    const short value = event->type == EVT_MODAL_MAP ? event->prev_val : event->val;
+    is_confirm_event = ELEM(type, EVT_PADENTER, EVT_RETKEY) && value == KM_PRESS;
+    if (ISTIMER(type) && !is_timer_event) {
       /* Timers from other parts of Blender should not trigger another execution. */
       return OPERATOR_PASS_THROUGH;
     }
-    if (const std::optional<StringRef> event_name = modal_event_name_for_event(*op->type, *event))
-    {
-      active_event = *event_name;
-    }
-    else if (!is_invoke && !is_timer_event && !ELEM(type, EVT_PADENTER, EVT_RETKEY)) {
-      /* The event is not part of the tool's modal keymap, so no Modal Event node can react to it.
-       * Evaluating the whole node group would just be wasted work. */
-      return OPERATOR_PASS_THROUGH;
+    if (!is_timer_event && !is_confirm_event) {
+      int2 mouse_position;
+      RNA_int_get_array(op->ptr, "mouse_position", mouse_position);
+      switch (apply_modal_event(op_data, *event, mouse_position)) {
+        case ModalEventResult::NotHandled:
+          return OPERATOR_PASS_THROUGH;
+        case ModalEventResult::Unchanged:
+          /* Evaluating the node group again would give the same result. */
+          return OPERATOR_RUNNING_MODAL;
+        case ModalEventResult::Changed:
+          break;
+      }
     }
   }
 
@@ -1270,20 +1527,19 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
   const float delta_time = float(now - op_data.last_time);
   op_data.last_time = now;
 
-  /* The operator keeps running if one of the evaluations has an enabled Modal Timer or Modal Event
-   * node, but the timer is only added when a Modal Timer node asks for it. */
-  std::atomic<bool> modal_requested = false;
-  std::atomic<bool> timer_requested = false;
+  std::atomic<bool> finish_requested = false;
+  nodes::GeoNodesModalData modal_data;
+  modal_data.is_timer_event = is_timer_event;
+  modal_data.events = &op_data.event_states;
+  modal_data.prev_mouse_position = op_data.prev_mouse_position;
+  modal_data.finish_requested = &finish_requested;
 
   Array<bke::GeometrySet> output_geometries(objects.size());
   for (const int object_i : objects.index_range()) {
     Object &object = *objects[object_i];
     nodes::GeoNodesOperatorData operator_eval_data{};
     operator_eval_data.mode = mode;
-    operator_eval_data.is_timer_event = is_timer_event;
-    operator_eval_data.active_event = active_event;
-    operator_eval_data.modal_requested = &modal_requested;
-    operator_eval_data.timer_requested = &timer_requested;
+    operator_eval_data.modal = use_modal ? &modal_data : nullptr;
     operator_eval_data.depsgraphs = &depsgraphs;
     operator_eval_data.self_object_orig = &object;
     operator_eval_data.scene_orig = scene;
@@ -1420,23 +1676,19 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
     }
   }
 
-  wmWindow *window = CTX_wm_window(C);
-  if (!can_run_modal || !modal_requested || !window) {
-    run_node_group_end(*C, *op);
-    return OPERATOR_FINISHED;
-  }
-  if (ELEM(original_event_type(*event), EVT_PADENTER, EVT_RETKEY)) {
-    /* Hard-coded "end" key. Let the evaluation happen first though, unlike "escape." */
+  if (!use_modal || is_confirm_event || finish_requested) {
     run_node_group_end(*C, *op);
     return OPERATOR_FINISHED;
   }
 
-  if (timer_requested && !op_data.timer) {
-    op_data.timer = WM_event_timer_add(CTX_wm_manager(C), window, TIMER, 1.0 / 100.0);
+  /* The "Changed" and "Delta" outputs of the event nodes compare with the previous execution. */
+  for (nodes::GeoNodesModalEventState &state : op_data.event_states.values()) {
+    state.prev_state = state.state;
   }
-  else if (!timer_requested && op_data.timer) {
-    WM_event_timer_remove(CTX_wm_manager(C), op_data.timer->win, op_data.timer);
-    op_data.timer = nullptr;
+  RNA_int_get_array(op->ptr, "mouse_position", op_data.prev_mouse_position);
+
+  if ((type_data.flag & GEO_NODE_ASSET_MODAL_TIMER) && !op_data.timer) {
+    op_data.timer = WM_event_timer_add(CTX_wm_manager(C), window, TIMER, 1.0 / 100.0);
   }
   return OPERATOR_RUNNING_MODAL;
 }
@@ -1804,18 +2056,12 @@ static StructRNA *create_panels_srna(const IDProperty &properties,
   return srna;
 }
 
-/**
- * The events and their default key bindings are read back from the asset meta-data properties,
- * because those are available for both local node groups and assets that aren't loaded. Since the
- * properties are part of #OperatorTypeData::hash, the modal keymap is only rebuilt when the events
- * or their defaults actually changed.
- */
 static std::string identifier_from_event_name(const StringRef name)
 {
   std::string identifier;
   identifier.reserve(name.size());
   for (const char c : name) {
-    identifier.push_back(std::isalnum(uchar(c)) ? c : '_');
+    identifier.push_back(std::isalnum(uchar(c)) ? std::toupper(uchar(c)) : '_');
   }
   if (!identifier.empty() && std::isdigit(uchar(identifier[0]))) {
     identifier.insert(identifier.begin(), '_');
@@ -1823,108 +2069,126 @@ static std::string identifier_from_event_name(const StringRef name)
   return identifier;
 }
 
-/** Build the modal keymap's item array from the events listed in the meta-data properties. */
+/** Build the modal keymap's item array from the node tool's events. */
 static void ensure_modal_keymap_items(OperatorTypeData &type_data)
 {
-  const IDProperty *events = IDP_GetPropertyFromGroup(type_data.asset_meta_data_properties.get(),
-                                                      "modal_events");
-  if (!events || events->type != IDP_GROUP) {
+  const Span<nodes::ModalEvent> events = type_data.modal_events;
+  if (events.is_empty() && !type_data.modal_uses_mouse_position) {
     return;
   }
-  Vector<const IDProperty *> event_props;
-  Vector<std::string> identifiers;
-  for (const IDProperty &event : events->data.group) {
-    if (event.type != IDP_STRING) {
-      continue;
-    }
+  /* The identifier and name of every item. */
+  Vector<std::string> strings;
+  Set<std::string> used_identifiers;
+  for (const int i : events.index_range()) {
+    const nodes::ModalEvent &event = events[i];
     std::string identifier = identifier_from_event_name(event.name);
-    if (identifier.empty()) {
-      continue;
+    /* Names that only differ in characters that aren't part of an identifier would end up with
+     * the same identifier. */
+    if (!used_identifiers.add(identifier)) {
+      identifier += "_" + std::to_string(i);
+      used_identifiers.add(identifier);
     }
-    if (identifiers.contains(identifier)) {
-      /* Two names that only differ in characters that aren't part of an identifier end up with
-       * the same identifier. Only the first of them can be bound to a key. */
-      continue;
+    for (const ModalItemInfo &info : modal_item_infos(event.type)) {
+      strings.append(identifier + "_" + info.identifier);
+      strings.append(event.name + " " + IFACE_(info.name));
     }
-    identifiers.append(std::move(identifier));
-    event_props.append(&event);
   }
-  if (identifiers.is_empty()) {
-    return;
-  }
-
-  type_data.modal_keymap_item_identifiers = Array<std::string, 0>(identifiers.as_span());
+  type_data.modal_keymap_item_strings = Array<std::string, 0>(strings.as_span());
 
   Vector<EnumPropertyItem> items;
-  for (const int i : event_props.index_range()) {
-    items.append({i,
-                  type_data.modal_keymap_item_identifiers[i].c_str(),
+  int string_index = 0;
+  for (const int i : events.index_range()) {
+    const Span<ModalItemInfo> infos = modal_item_infos(events[i].type);
+    for (const int item : infos.index_range()) {
+      items.append({modal_item_value(i, item),
+                    type_data.modal_keymap_item_strings[string_index].c_str(),
+                    0,
+                    type_data.modal_keymap_item_strings[string_index + 1].c_str(),
+                    events[i].description.c_str()});
+      string_index += 2;
+    }
+  }
+  if (type_data.modal_uses_mouse_position) {
+    items.append({mouse_move_item_value(events.size()),
+                  "MOUSE_POSITION",
                   0,
-                  event_props[i]->name,
-                  IDP_string_get(event_props[i])});
+                  IFACE_("Mouse Position"),
+                  TIP_("Run the tool again when the mouse moves")});
   }
   items.append({0, nullptr, 0, nullptr, nullptr});
   type_data.modal_keymap_items = Array<EnumPropertyItem, 0>(items.as_span());
 }
 
-static void add_default_modal_keymap_items(wmKeyMap &keymap,
-                                           const IDProperty &properties,
-                                           const Span<EnumPropertyItem> items)
+static int16_t binding_modifier_flags(const GeometryNodeToolEventBinding &binding)
 {
-  const IDProperty *keymap_props = IDP_GetPropertyFromGroup(&properties, "modal_keymap_default");
-  if (!keymap_props || keymap_props->type != IDP_GROUP) {
-    return;
-  }
-  for (const IDProperty &item_props : keymap_props->data.group) {
-    if (item_props.type != IDP_GROUP) {
-      continue;
-    }
-    const std::optional<StringRefNull> event_name = IDP_group_lookup_string(item_props,
-                                                                            "event_name");
-    if (!event_name) {
-      continue;
-    }
-    /* The default keymap can be out of date when the Modal Event node that defined an event has
-     * been removed or renamed. That's not an error, the binding is just skipped. */
-    const std::string identifier = identifier_from_event_name(*event_name);
-    int propvalue;
-    if (!RNA_enum_value_from_id(items.data(), identifier.c_str(), &propvalue)) {
-      continue;
-    }
-    KeyMapItem_Params params{};
-    params.type = IDP_group_lookup_int(item_props, "type").value_or(0);
-    params.value = IDP_group_lookup_int(item_props, "val").value_or(0);
-    params.direction = IDP_group_lookup_int(item_props, "direction").value_or(0);
-    params.modifier = 0;
-    if (IDP_group_lookup_int(item_props, "shift").value_or(0)) {
-      params.modifier |= KM_SHIFT;
-    }
-    if (IDP_group_lookup_int(item_props, "ctrl").value_or(0)) {
-      params.modifier |= KM_CTRL;
-    }
-    if (IDP_group_lookup_int(item_props, "alt").value_or(0)) {
-      params.modifier |= KM_ALT;
-    }
-    if (IDP_group_lookup_int(item_props, "oskey").value_or(0)) {
-      params.modifier |= KM_OSKEY;
-    }
-    if (IDP_group_lookup_int(item_props, "hyper").value_or(0)) {
-      params.modifier |= KM_HYPER;
-    }
-    params.keymodifier = IDP_group_lookup_int(item_props, "keymodifier").value_or(0);
-    /* Not #WM_modalkeymap_add_item_str: that stores the name for #wm_user_modal_keymap_set_items
-     * to resolve later, but it only does that for keymaps that don't have their items yet. */
-    wmKeyMapItem &kmi = *WM_modalkeymap_add_item(&keymap, &params, propvalue);
-    if (!IDP_group_lookup_int(item_props, "repeat").value_or(0)) {
-      kmi.flag |= KMI_REPEAT_IGNORE;
+  int16_t modifier = 0;
+  SET_FLAG_FROM_TEST(modifier, binding.shift == KM_MOD_HELD, KM_SHIFT);
+  SET_FLAG_FROM_TEST(modifier, binding.ctrl == KM_MOD_HELD, KM_CTRL);
+  SET_FLAG_FROM_TEST(modifier, binding.alt == KM_MOD_HELD, KM_ALT);
+  SET_FLAG_FROM_TEST(modifier, binding.oskey == KM_MOD_HELD, KM_OSKEY);
+  SET_FLAG_FROM_TEST(modifier, binding.hyper == KM_MOD_HELD, KM_HYPER);
+  return modifier;
+}
+
+/**
+ * Convert the node tool's default event bindings to modal keymap items. This is where the events
+ * are made to work with the window manager's key-map items, so that the node group doesn't have
+ * to deal with their details.
+ */
+static void add_default_modal_keymap_items(wmKeyMap &keymap, const Span<nodes::ModalEvent> events)
+{
+  for (const int event_i : events.index_range()) {
+    const nodes::ModalEvent &event = events[event_i];
+    for (const GeometryNodeToolEventBinding &binding : event.bindings) {
+      if (binding.type == EVENT_NONE) {
+        continue;
+      }
+      KeyMapItem_Params params{};
+      params.type = binding.type;
+      params.modifier = binding_modifier_flags(binding);
+      params.keymodifier = binding.keymodifier;
+      params.direction = KM_ANY;
+      switch (event.type) {
+        case GeometryNodeToolEventType::Button: {
+          params.value = KM_PRESS;
+          wmKeyMapItem &press = *WM_modalkeymap_add_item(
+              &keymap, &params, modal_item_value(event_i, int(ButtonModalItem::Press)));
+          if (!binding.repeat) {
+            press.flag |= KMI_REPEAT_IGNORE;
+          }
+
+          /* Releasing the modifier keys first should still release the button, otherwise it
+           * would stay pressed. */
+          params.value = KM_RELEASE;
+          params.modifier = KM_ANY;
+          params.keymodifier = 0;
+          wmKeyMapItem &release = *WM_modalkeymap_add_item(
+              &keymap, &params, modal_item_value(event_i, int(ButtonModalItem::Release)));
+          /* Release events never repeat, this just avoids showing the option as enabled. */
+          release.flag |= KMI_REPEAT_IGNORE;
+          break;
+        }
+        case GeometryNodeToolEventType::Value: {
+          /* Buttons change the value when they are pressed. Other inputs like the mouse wheel and
+           * trackpad gestures don't have a release event. */
+          params.value = ISKEYBOARD_OR_BUTTON(binding.type) ? KM_PRESS : KM_ANY;
+          wmKeyMapItem &kmi = *WM_modalkeymap_add_item(
+              &keymap, &params, modal_item_value(event_i, int(binding.value_mapping)));
+          if (!binding.repeat) {
+            kmi.flag |= KMI_REPEAT_IGNORE;
+          }
+          break;
+        }
+      }
     }
   }
 }
 
 /**
- * Create the modal keymap of a node tool and fill it with the default bindings its node groups
- * define. Called by the window manager whenever the default key configuration is created or
- * re-created, and directly when the node group changed.
+ * Create the modal keymap of a node tool and fill it with the default bindings of its events.
+ * Called by the window manager whenever the default key configuration is created or re-created,
+ * and directly when the tool's operator type is registered again. Since the events are part of
+ * #OperatorTypeData::hash, that only happens when they actually changed.
  */
 static void node_tool_modal_keymap_ensure(wmOperatorType *ot, wmKeyConfig *keyconf)
 {
@@ -1946,8 +2210,16 @@ static void node_tool_modal_keymap_ensure(wmOperatorType *ot, wmKeyConfig *keyco
   /* #WM_modalkeymap_ensure keeps the items of a keymap that already exists, so replace them
    * instead of adding a second copy of every binding. */
   WM_keymap_clear(keymap);
-  add_default_modal_keymap_items(
-      *keymap, *type_data.asset_meta_data_properties, type_data.modal_keymap_items.as_span());
+  add_default_modal_keymap_items(*keymap, type_data.modal_events);
+  if (type_data.modal_uses_mouse_position) {
+    KeyMapItem_Params params{};
+    params.type = MOUSEMOVE;
+    params.value = KM_ANY;
+    params.modifier = KM_ANY;
+    params.direction = KM_ANY;
+    WM_modalkeymap_add_item(
+        keymap, &params, mouse_move_item_value(type_data.modal_events.size()));
+  }
 }
 
 static void register_node_tool(wmOperatorType *ot,

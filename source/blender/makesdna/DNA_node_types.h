@@ -333,6 +333,10 @@ enum GeometryNodeAssetTraitFlag {
   /* Only used by Grease Pencil for now. */
   GEO_NODE_ASSET_PAINT = (1 << 10),
   GEO_NODE_ASSET_HIDE_MODIFIER_MANAGE_PANEL = (1 << 11),
+  /** The node tool keeps running and reacts to events until it is confirmed or cancelled. */
+  GEO_NODE_ASSET_MODAL = (1 << 12),
+  /** A modal node tool also runs repeatedly with a timer. */
+  GEO_NODE_ASSET_MODAL_TIMER = (1 << 13),
 };
 ENUM_OPERATORS(GeometryNodeAssetTraitFlag);
 
@@ -2196,41 +2200,88 @@ struct bNodeSocketValueMenu {
 #endif
 };
 
+enum class GeometryNodeToolEventType : int8_t {
+  /** A button like a keyboard key that is either pressed or released. */
+  Button = 0,
+  /** A value that is increased or decreased by events like the mouse wheel. */
+  Value = 1,
+};
+
+/** How an input changes the value of a value event. */
+enum class GeometryNodeToolEventValueMapping : int8_t {
+  /** Discrete inputs like the mouse wheel or keys change the value by one step. */
+  Increase = 0,
+  Decrease = 1,
+  /**
+   * Continuous inputs like trackpad gestures and NDOF devices change the value by the amount of
+   * motion along or around an axis.
+   */
+  AxisX = 2,
+  AxisY = 3,
+  AxisZ = 4,
+  RotationX = 5,
+  RotationY = 6,
+  RotationZ = 7,
+};
+
 /**
- * One entry of the default modal keymap of a node tool, mirroring the relevant fields of
- * #wmKeyMapItem, which is what it is converted to when the tool's operator type is registered.
+ * Default input binding for an event of a modal node tool. When the tool's operator type is
+ * registered, every binding is converted to the modal keymap items that the window manager needs
+ * to implement the event's behavior. For example, a button event needs a press and a release item.
  * The binding is only a default, the keymap is configured in the keymap editor like any other
  * operator.
  */
-struct GeometryNodeModalKeymapItem {
-  /** Name of the event, matching the name of a Modal Event node. See #nodes::ModalEvent. */
-  char event_name[/*MAX_NAME*/ 64];
+struct GeometryNodeToolEventBinding {
   /** #wmKeyMapItem.type. */
-  wmEventType type;
+  wmEventType type = wmEventType(0);
   /** #wmKeyMapItem.keymodifier. */
-  short keymodifier;
-  /** #wmKeyMapItem.val. */
-  int8_t val;
-  /** #wmKeyMapItem.direction. */
-  int8_t direction;
-  int8_t shift;
-  int8_t ctrl;
-  int8_t alt;
-  int8_t oskey;
-  int8_t hyper;
-  /** Opposite of #KMI_REPEAT_IGNORE: run the tool again for every key-repeat event. */
-  int8_t repeat;
-  char _pad[4];
+  short keymodifier = 0;
+  /** #KM_MOD_HELD or #KM_NOTHING, like #wmKeyMapItem. */
+  int8_t shift = 0;
+  int8_t ctrl = 0;
+  int8_t alt = 0;
+  int8_t oskey = 0;
+  int8_t hyper = 0;
+  /** Only used for value events. */
+  GeometryNodeToolEventValueMapping value_mapping = GeometryNodeToolEventValueMapping::Increase;
+  /**
+   * Opposite of #KMI_REPEAT_IGNORE: run the tool again for every key-repeat event while the key is
+   * held.
+   */
+  int8_t repeat = 0;
+  char _pad[5] = {};
+};
+
+/**
+ * An event that a modal node tool reacts to. Nodes like "Button Event" refer to the event by name,
+ * which is always looked up in the node group that is run as a tool, even for nodes in nested
+ * groups.
+ */
+struct GeometryNodeToolEvent {
+  /** Unique within the node group. */
+  char name[/*MAX_NAME*/ 64] = "";
+  /** UI explanation of what the tool does with the event, shown in the keymap editor. */
+  char *description = nullptr;
+  GeometryNodeToolEventBinding *bindings = nullptr;
+  int bindings_num = 0;
+  int active_binding_index = 0;
+  GeometryNodeToolEventType type = GeometryNodeToolEventType::Button;
+  char _pad[7] = {};
 };
 
 struct GeometryNodeAssetTraits {
   int flag = 0;
-  char _pad[4] = {};
+  /**
+   * Whether the active binding of the active modal event is active in the UI, rather than the
+   * event itself.
+   */
+  int8_t modal_event_binding_is_active = 0;
+  char _pad[3] = {};
   char *node_tool_idname = nullptr;
-  /** Default bindings for events defined by Modal Event nodes. */
-  GeometryNodeModalKeymapItem *modal_keymap_default = nullptr;
-  int modal_keymap_default_num = 0;
-  int modal_keymap_active_index = 0;
+  /** Events that the node tool reacts to when it runs modally. See #GEO_NODE_ASSET_MODAL. */
+  GeometryNodeToolEvent *modal_events = nullptr;
+  int modal_events_num = 0;
+  int active_modal_event_index = 0;
 };
 
 struct CompositorNodeAssetTraits {
@@ -3875,17 +3926,6 @@ struct GeometryNodeClosureToList {
   GeometryNodeClosureToListItem *items = nullptr;
   int items_num = 0;
   int active_index = 0;
-};
-
-struct GeometryNodeModalEvent {
-  DNA_DEFINE_CXX_METHODS(GeometryNodeModalEvent)
-  /**
-   * Identifies the event within the node tool. All modal event nodes with the same name in the
-   * node group and its nested groups define the same event.
-   */
-  char *name = nullptr;
-  /** UI explanation of what the tool does when the event is processed. */
-  char *description = nullptr;
 };
 
 struct NodeGeometryDistributePointsInVolume {

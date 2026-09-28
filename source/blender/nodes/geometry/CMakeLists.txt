@@ -38,6 +38,7 @@ set(SRC
   nodes/node_geo_bone_info.cc
   nodes/node_geo_boolean.cc
   nodes/node_geo_bounding_box.cc
+  nodes/node_geo_button_event.cc
   nodes/node_geo_camera_info.cc
   nodes/node_geo_closure.cc
   nodes/node_geo_closure_to_list.cc
@@ -98,6 +99,7 @@ set(SRC
   nodes/node_geo_field_to_list.cc
   nodes/node_geo_field_variance.cc
   nodes/node_geo_filter_list.cc
+  nodes/node_geo_finish_modal.cc
   nodes/node_geo_flip_faces.cc
   nodes/node_geo_foreach_geometry_element.cc
   nodes/node_geo_geometry_materials.cc
@@ -222,7 +224,6 @@ set(SRC
   nodes/node_geo_mesh_topology_face_of_corner.cc
   nodes/node_geo_mesh_topology_offset_corner_in_face.cc
   nodes/node_geo_mesh_topology_vertex_of_corner.cc
-  nodes/node_geo_modal_event.cc
   nodes/node_geo_modal_timer.cc
   nodes/node_geo_mouse_position.cc
   nodes/node_geo_nurbs_order.cc
@@ -311,6 +312,7 @@ set(SRC
   nodes/node_geo_uv_pack_islands.cc
   nodes/node_geo_uv_tangent.cc
   nodes/node_geo_uv_unwrap.cc
+  nodes/node_geo_value_event.cc
   nodes/node_geo_viewer.cc
   nodes/node_geo_viewport_transform.cc
   nodes/node_geo_volume_cube.cc

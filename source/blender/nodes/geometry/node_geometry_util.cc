@@ -4,6 +4,8 @@
 
 #include <optional>
 
+#include <fmt/format.h>
+
 #include "BLI_string.hh"
 
 #include "node_geometry_util.hh"
@@ -33,6 +35,45 @@ bool check_tool_context_and_error(GeoNodeExecParams &params)
     return false;
   }
   return true;
+}
+
+const GeoNodesModalEventState *get_modal_event_state_or_error(GeoNodeExecParams &params,
+                                                               const GeometryNodeToolEventType type)
+{
+  if (!check_tool_context_and_error(params)) {
+    return nullptr;
+  }
+  const GeoNodesModalData *modal = params.user_data()->call_data->operator_data->modal;
+  if (!modal) {
+    params.error_message_add(NodeWarningType::Info,
+                             TIP_("The tool does not run modally, see the tool's options"));
+    params.set_default_remaining_outputs();
+    return nullptr;
+  }
+  const std::string name = params.extract_input<std::string>("Event"_ustr);
+  if (name.empty()) {
+    params.set_default_remaining_outputs();
+    return nullptr;
+  }
+  const GeoNodesModalEventState *state = modal->events->lookup_ptr(name);
+  if (!state) {
+    params.error_message_add(NodeWarningType::Error,
+                             fmt::format(fmt::runtime(TIP_("The tool has no event \"{}\"")), name));
+    params.set_default_remaining_outputs();
+    return nullptr;
+  }
+  const bool is_button = std::holds_alternative<bool>(state->state);
+  if (is_button != (type == GeometryNodeToolEventType::Button)) {
+    params.error_message_add(NodeWarningType::Error,
+                             type == GeometryNodeToolEventType::Button ?
+                                 fmt::format(fmt::runtime(TIP_("\"{}\" is not a button event")),
+                                             name) :
+                                 fmt::format(fmt::runtime(TIP_("\"{}\" is not a value event")),
+                                             name));
+    params.set_default_remaining_outputs();
+    return nullptr;
+  }
+  return state;
 }
 
 void search_link_ops_for_tool_node(GatherLinkSearchOpParams &params)

@@ -39,7 +39,6 @@ set(SRC
   node_geometry_volume_grid_search.cc
   node_gizmo.cc
   node_group.cc
-  node_modal_keymap_ui.cc
   node_ops.cc
   node_relationships.cc
   node_select.cc
@@ -47,6 +46,7 @@ set(SRC
   node_socket_tooltip.cc
   node_sync_sockets.cc
   node_templates.cc
+  node_tool_events_ui.cc
   node_tree_interface_ui.cc
   node_view.cc
   space_node.cc

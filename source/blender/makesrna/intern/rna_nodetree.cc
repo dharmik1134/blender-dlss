@@ -35,7 +35,6 @@
 #include "RNA_path.hh"
 
 #include "NOD_common.hh"
-#include "NOD_geometry_nodes_modal_events.hh"
 
 #include "rna_internal.hh"
 #include "rna_internal_types.hh"
@@ -1284,48 +1283,59 @@ static void rna_NodeTree_update_asset(Main *bmain, Scene *scene, PointerRNA *ptr
   bke::node_update_asset_metadata(*reinterpret_cast<bNodeTree *>(ptr->owner_id));
 }
 
-static void rna_GeometryNodeModalKeymapItem_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+static int rna_GeometryNodeToolEventBinding_map_type_get(PointerRNA *ptr)
 {
-  bNodeTree *ntree = reinterpret_cast<bNodeTree *>(ptr->owner_id);
-  BKE_ntree_update_tag_modal_keymap(ntree);
-  rna_NodeTree_update_asset(bmain, scene, ptr);
-}
-
-static int rna_GeometryNodeModalKeymapItem_map_type_get(PointerRNA *ptr)
-{
-  const auto &item = *static_cast<const GeometryNodeModalKeymapItem *>(ptr->data);
-  return WM_keymap_map_type_from_event_type(item.type);
+  const auto &binding = *static_cast<const GeometryNodeToolEventBinding *>(ptr->data);
+  return WM_keymap_map_type_from_event_type(binding.type);
 }
 
 /** Mirrors #rna_wmKeyMapItem_map_type_set: the map type is derived from the event type. */
-static void rna_GeometryNodeModalKeymapItem_map_type_set(PointerRNA *ptr, const int value)
+static void rna_GeometryNodeToolEventBinding_map_type_set(PointerRNA *ptr, const int value)
 {
-  auto &item = *static_cast<GeometryNodeModalKeymapItem *>(ptr->data);
-  if (value == WM_keymap_map_type_from_event_type(item.type)) {
+  auto &binding = *static_cast<GeometryNodeToolEventBinding *>(ptr->data);
+  if (value == WM_keymap_map_type_from_event_type(binding.type)) {
     return;
   }
   switch (value) {
     case KMI_TYPE_KEYBOARD:
-      item.type = EVT_AKEY;
-      item.val = KM_PRESS;
+      binding.type = EVT_AKEY;
       break;
     case KMI_TYPE_MOUSE:
-      item.type = LEFTMOUSE;
-      item.val = KM_PRESS;
-      break;
-    case KMI_TYPE_TEXTINPUT:
-      item.type = wmEventType(KM_TEXTINPUT);
-      item.val = KM_NOTHING;
-      break;
-    case KMI_TYPE_TIMER:
-      item.type = TIMER;
-      item.val = KM_NOTHING;
+      binding.type = LEFTMOUSE;
       break;
     case KMI_TYPE_NDOF:
-      item.type = NDOF_MOTION;
-      item.val = KM_NOTHING;
+      binding.type = NDOF_MOTION;
       break;
   }
+}
+
+static void rna_GeometryNodeToolEvent_name_set(PointerRNA *ptr, const char *value)
+{
+  bNodeTree &ntree = *reinterpret_cast<bNodeTree *>(ptr->owner_id);
+  auto &event = *static_cast<GeometryNodeToolEvent *>(ptr->data);
+  STRNCPY_UTF8(event.name, value);
+  bke::node_tool_event_unique_name(*ntree.geometry_node_asset_traits, event);
+}
+
+static void rna_GeometryNodeToolEvent_bindings_begin(CollectionPropertyIterator *iter,
+                                                     PointerRNA *ptr)
+{
+  auto &event = *static_cast<GeometryNodeToolEvent *>(ptr->data);
+  rna_iterator_array_begin(iter,
+                           ptr,
+                           event.bindings,
+                           sizeof(GeometryNodeToolEventBinding),
+                           event.bindings_num,
+                           false,
+                           nullptr);
+}
+
+static void rna_GeometryNodeToolEvent_active_binding_index_range(
+    PointerRNA *ptr, int *min, int *max, int * /*softmin*/, int * /*softmax*/)
+{
+  const auto &event = *static_cast<const GeometryNodeToolEvent *>(ptr->data);
+  *min = 0;
+  *max = std::max(0, event.bindings_num - 1);
 }
 
 static const EnumPropertyItem *rna_NodeTree_color_tag_itemf(bContext * /*C*/,
@@ -2405,34 +2415,52 @@ static void rna_GeometryNodeTree_is_tool_set(PointerRNA *ptr, bool value)
   geometry_node_asset_trait_flag_set(ptr, GEO_NODE_ASSET_TOOL, value);
 }
 
-static void rna_GeometryNodeTree_modal_keymap_default_begin(CollectionPropertyIterator *iter,
-                                                            PointerRNA *ptr)
+static void rna_GeometryNodeTree_modal_events_begin(CollectionPropertyIterator *iter,
+                                                   PointerRNA *ptr)
 {
   const bNodeTree &ntree = *static_cast<const bNodeTree *>(ptr->data);
   const GeometryNodeAssetTraits *traits = ntree.geometry_node_asset_traits;
   rna_iterator_array_begin(iter,
                            ptr,
-                           traits ? traits->modal_keymap_default : nullptr,
-                           sizeof(GeometryNodeModalKeymapItem),
-                           traits ? traits->modal_keymap_default_num : 0,
+                           traits ? traits->modal_events : nullptr,
+                           sizeof(GeometryNodeToolEvent),
+                           traits ? traits->modal_events_num : 0,
                            false,
                            nullptr);
 }
 
-static int rna_GeometryNodeTree_modal_keymap_active_index_get(PointerRNA *ptr)
+static int rna_GeometryNodeTree_active_modal_event_index_get(PointerRNA *ptr)
 {
   const bNodeTree &ntree = *static_cast<const bNodeTree *>(ptr->data);
   const GeometryNodeAssetTraits *traits = ntree.geometry_node_asset_traits;
-  return traits ? traits->modal_keymap_active_index : 0;
+  return traits ? traits->active_modal_event_index : 0;
 }
 
-static void rna_GeometryNodeTree_modal_keymap_active_index_set(PointerRNA *ptr, const int value)
+static void rna_GeometryNodeTree_active_modal_event_index_set(PointerRNA *ptr, const int value)
 {
   bNodeTree &ntree = *static_cast<bNodeTree *>(ptr->data);
   if (GeometryNodeAssetTraits *traits = ntree.geometry_node_asset_traits) {
-    traits->modal_keymap_active_index = std::clamp(
-        value, 0, std::max(traits->modal_keymap_default_num - 1, 0));
+    traits->active_modal_event_index = std::clamp(
+        value, 0, std::max(traits->modal_events_num - 1, 0));
   }
+}
+
+static bool rna_GeometryNodeTree_use_modal_get(PointerRNA *ptr)
+{
+  return geometry_node_asset_trait_flag_get(ptr, GEO_NODE_ASSET_MODAL);
+}
+static void rna_GeometryNodeTree_use_modal_set(PointerRNA *ptr, bool value)
+{
+  geometry_node_asset_trait_flag_set(ptr, GEO_NODE_ASSET_MODAL, value);
+}
+
+static bool rna_GeometryNodeTree_use_timer_get(PointerRNA *ptr)
+{
+  return geometry_node_asset_trait_flag_get(ptr, GEO_NODE_ASSET_MODAL_TIMER);
+}
+static void rna_GeometryNodeTree_use_timer_set(PointerRNA *ptr, bool value)
+{
+  geometry_node_asset_trait_flag_set(ptr, GEO_NODE_ASSET_MODAL_TIMER, value);
 }
 
 static bool rna_GeometryNodeTree_is_modifier_get(PointerRNA *ptr)
@@ -9511,93 +9539,182 @@ static void def_geo_image(BlenderRNA * /*brna*/, StructRNA *srna)
       prop, nullptr, nullptr, nullptr, "rna_Image_no_renderresult_or_viewer_poll");
 }
 
-static void def_geo_modal_event(BlenderRNA * /*brna*/, StructRNA *srna)
+static void rna_def_geometry_node_tool_event_binding(BlenderRNA *brna)
 {
   PropertyRNA *prop;
 
-  RNA_def_struct_sdna_from(srna, "GeometryNodeModalEvent", "storage");
+  static const EnumPropertyItem map_type_items[] = {
+      {KMI_TYPE_KEYBOARD, "KEYBOARD", 0, "Keyboard", ""},
+      {KMI_TYPE_MOUSE, "MOUSE", 0, "Mouse", ""},
+      {KMI_TYPE_NDOF, "NDOF", 0, "NDOF", ""},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
 
-  prop = RNA_def_property(srna, "event_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "name");
-  RNA_def_property_ui_text(
-      prop, "Name", "Name of the event that the node tool reacts to while it keeps running");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
+  static const EnumPropertyItem value_mapping_items[] = {
+      {int(GeometryNodeToolEventValueMapping::Increase),
+       "INCREASE",
+       0,
+       "Increase",
+       "Increase the value by one step, for inputs like keys and the mouse wheel"},
+      {int(GeometryNodeToolEventValueMapping::Decrease),
+       "DECREASE",
+       0,
+       "Decrease",
+       "Decrease the value by one step, for inputs like keys and the mouse wheel"},
+      RNA_ENUM_ITEM_SEPR,
+      {int(GeometryNodeToolEventValueMapping::AxisX),
+       "AXIS_X",
+       0,
+       "X Axis",
+       "Horizontal motion of trackpad scrolling and the mouse, and NDOF motion along the X axis"},
+      {int(GeometryNodeToolEventValueMapping::AxisY),
+       "AXIS_Y",
+       0,
+       "Y Axis",
+       "Vertical motion of trackpad scrolling and the mouse, and NDOF motion along the Y axis"},
+      {int(GeometryNodeToolEventValueMapping::AxisZ),
+       "AXIS_Z",
+       0,
+       "Z Axis",
+       "Trackpad pinch zoom, and NDOF motion along the Z axis"},
+      {int(GeometryNodeToolEventValueMapping::RotationX),
+       "ROTATION_X",
+       0,
+       "X Rotation",
+       "NDOF rotation around the X axis"},
+      {int(GeometryNodeToolEventValueMapping::RotationY),
+       "ROTATION_Y",
+       0,
+       "Y Rotation",
+       "NDOF rotation around the Y axis"},
+      {int(GeometryNodeToolEventValueMapping::RotationZ),
+       "ROTATION_Z",
+       0,
+       "Z Rotation",
+       "Trackpad rotation, and NDOF rotation around the Z axis"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
 
-  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
-  RNA_def_property_ui_text(
-      prop, "Description", "Explanation of what the node tool does when the event is processed");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
-}
-
-static void rna_def_geometry_node_modal_keymap_item(BlenderRNA *brna)
-{
-  PropertyRNA *prop;
-
-  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeModalKeymapItem", nullptr);
-  RNA_def_struct_sdna(srna, "GeometryNodeModalKeymapItem");
-  RNA_def_struct_ui_text(srna,
-                         "Modal Keymap Item",
-                         "Default key binding for one of the events that a node tool reacts to");
-
-  prop = RNA_def_property(srna, "event_name", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "event_name");
-  RNA_def_property_ui_text(
-      prop, "Name", "Name of the event, matching the name of a Modal Event node");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_GeometryNodeModalKeymapItem_update");
+  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeToolEventBinding", nullptr);
+  RNA_def_struct_sdna(srna, "GeometryNodeToolEventBinding");
+  RNA_def_struct_ui_text(
+      srna, "Node Tool Event Binding", "Default input for one of the events of a modal node tool");
 
   prop = RNA_def_property(srna, "map_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_keymap_item_map_type_items);
+  RNA_def_property_enum_items(prop, map_type_items);
   RNA_def_property_enum_funcs(prop,
-                              "rna_GeometryNodeModalKeymapItem_map_type_get",
-                              "rna_GeometryNodeModalKeymapItem_map_type_set",
+                              "rna_GeometryNodeToolEventBinding_map_type_get",
+                              "rna_GeometryNodeToolEventBinding_map_type_set",
                               nullptr);
   RNA_def_property_ui_text(prop, "Map Type", "Type of event mapping");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_GeometryNodeModalKeymapItem_update");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
 
   prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "type");
   RNA_def_property_enum_items(prop, rna_enum_event_type_items);
   RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
-  RNA_def_property_ui_text(prop, "Type", "Type of event that triggers this item by default");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_GeometryNodeModalKeymapItem_update");
-
-  prop = RNA_def_property(srna, "value", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_sdna(prop, nullptr, "val");
-  RNA_def_property_enum_items(prop, rna_enum_event_value_items);
-  RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
-  RNA_def_property_ui_text(prop, "Value", "");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_GeometryNodeModalKeymapItem_update");
+  RNA_def_property_ui_text(prop, "Type", "Input that triggers the event by default");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
 
   prop = RNA_def_property(srna, "key_modifier", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "keymodifier");
   RNA_def_property_enum_items(prop, rna_enum_event_type_items);
   RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
   RNA_def_property_ui_text(prop, "Key Modifier", "Regular key pressed as a modifier");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_GeometryNodeModalKeymapItem_update");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
+
+  struct {
+    const char *identifier;
+    const char *ui_name;
+  } modifiers[] = {
+      {"shift", "Shift"},
+      {"ctrl", "Ctrl"},
+      {"alt", "Alt"},
+      {"oskey", "OS Key"},
+      {"hyper", "Hyper"},
+  };
+  for (const auto &modifier : modifiers) {
+    prop = RNA_def_property(srna, modifier.identifier, PROP_BOOLEAN, PROP_NONE);
+    RNA_def_property_boolean_sdna(prop, nullptr, modifier.identifier, KM_MOD_HELD);
+    RNA_def_property_ui_text(prop, modifier.ui_name, "");
+    RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
+  }
+
+  prop = RNA_def_property(srna, "value_mapping", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, value_mapping_items);
+  RNA_def_property_ui_text(prop, "Mapping", "How the input changes the value of a value event");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
 
   prop = RNA_def_property(srna, "repeat", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "repeat", 1);
   RNA_def_property_ui_text(
       prop, "Repeat", "Run the tool again for every key-repeat event while the key is held");
-  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_GeometryNodeModalKeymapItem_update");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
+}
 
-  struct {
-    const char *identifier;
-    const char *dna_name;
-    const char *ui_name;
-  } modifiers[] = {
-      {"shift", "shift", "Shift"},
-      {"ctrl", "ctrl", "Ctrl"},
-      {"alt", "alt", "Alt"},
-      {"oskey", "oskey", "OS Key"},
-      {"hyper", "hyper", "Hyper"},
+static void rna_def_geometry_node_tool_event(BlenderRNA *brna)
+{
+  PropertyRNA *prop;
+
+  static const EnumPropertyItem type_items[] = {
+      {int(GeometryNodeToolEventType::Button),
+       "BUTTON",
+       0,
+       "Button",
+       "An input like a key or a mouse button that is pressed and released"},
+      {int(GeometryNodeToolEventType::Value),
+       "VALUE",
+       0,
+       "Value",
+       "A number that inputs like the mouse wheel increase and decrease"},
+      {0, nullptr, 0, nullptr, nullptr},
   };
-  for (const auto &modifier : modifiers) {
-    prop = RNA_def_property(srna, modifier.identifier, PROP_BOOLEAN, PROP_NONE);
-    RNA_def_property_boolean_sdna(prop, nullptr, modifier.dna_name, KM_MOD_HELD);
-    RNA_def_property_ui_text(prop, modifier.ui_name, "");
-    RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_GeometryNodeModalKeymapItem_update");
-  }
+
+  rna_def_geometry_node_tool_event_binding(brna);
+
+  StructRNA *srna = RNA_def_struct(brna, "GeometryNodeToolEvent", nullptr);
+  RNA_def_struct_sdna(srna, "GeometryNodeToolEvent");
+  RNA_def_struct_ui_text(srna, "Node Tool Event", "An input that a modal node tool reacts to");
+
+  prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_GeometryNodeToolEvent_name_set");
+  RNA_def_property_ui_text(
+      prop, "Name", "Unique name of the event, which nodes use to refer to it");
+  RNA_def_struct_name_property(srna, prop);
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
+
+  prop = RNA_def_property(srna, "description", PROP_STRING, PROP_NONE);
+  RNA_def_property_ui_text(
+      prop, "Description", "Explanation of what the node tool does with the event");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
+
+  prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, type_items);
+  RNA_def_property_ui_text(prop, "Type", "The kind of state the event keeps track of");
+  RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_NodeTree_update_asset");
+
+  prop = RNA_def_property(srna, "bindings", PROP_COLLECTION, PROP_NONE);
+  RNA_def_property_struct_type(prop, "GeometryNodeToolEventBinding");
+  RNA_def_property_collection_funcs(prop,
+                                    "rna_GeometryNodeToolEvent_bindings_begin",
+                                    "rna_iterator_array_next",
+                                    "rna_iterator_array_end",
+                                    "rna_iterator_array_get",
+                                    nullptr,
+                                    nullptr,
+                                    nullptr,
+                                    nullptr);
+  RNA_def_property_ui_text(prop,
+                           "Bindings",
+                           "Default inputs for the event. The actual inputs are configured in the "
+                           "keymap editor");
+
+  prop = RNA_def_property(srna, "active_binding_index", PROP_INT, PROP_UNSIGNED);
+  RNA_def_property_int_sdna(prop, nullptr, "active_binding_index");
+  RNA_def_property_int_funcs(
+      prop, nullptr, nullptr, "rna_GeometryNodeToolEvent_active_binding_index_range");
+  RNA_def_property_ui_text(prop, "Active Binding Index", "Index of the active binding");
+  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
 }
 
 static void rna_def_geo_menu_switch_item(BlenderRNA *brna)
@@ -10873,13 +10990,31 @@ static void rna_def_geometry_nodetree(BlenderRNA *brna)
                                 "rna_GeometryNodeTree_node_tool_idname_set");
   RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
 
-  rna_def_geometry_node_modal_keymap_item(brna);
-
-  prop = RNA_def_property(srna, "modal_keymap_default", PROP_COLLECTION, PROP_NONE);
+  prop = RNA_def_property(srna, "use_modal", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
-  RNA_def_property_struct_type(prop, "GeometryNodeModalKeymapItem");
+  RNA_def_property_ui_text(prop,
+                           "Modal",
+                           "Keep the tool running and evaluate it again when one of its events "
+                           "happens, until it is confirmed or cancelled");
+  RNA_def_property_boolean_funcs(
+      prop, "rna_GeometryNodeTree_use_modal_get", "rna_GeometryNodeTree_use_modal_set");
+  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+
+  prop = RNA_def_property(srna, "use_timer", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_ui_text(
+      prop, "Timer", "Evaluate a modal tool repeatedly, even when no event happens");
+  RNA_def_property_boolean_funcs(
+      prop, "rna_GeometryNodeTree_use_timer_get", "rna_GeometryNodeTree_use_timer_set");
+  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_NodeTree_update_asset");
+
+  rna_def_geometry_node_tool_event(brna);
+
+  prop = RNA_def_property(srna, "modal_events", PROP_COLLECTION, PROP_NONE);
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_struct_type(prop, "GeometryNodeToolEvent");
   RNA_def_property_collection_funcs(prop,
-                                    "rna_GeometryNodeTree_modal_keymap_default_begin",
+                                    "rna_GeometryNodeTree_modal_events_begin",
                                     "rna_iterator_array_next",
                                     "rna_iterator_array_end",
                                     "rna_iterator_array_get",
@@ -10887,18 +11022,15 @@ static void rna_def_geometry_nodetree(BlenderRNA *brna)
                                     nullptr,
                                     nullptr,
                                     nullptr);
-  RNA_def_property_ui_text(prop,
-                           "Default Modal Keymap",
-                           "Default key bindings for the events that the node tool reacts to. The "
-                           "actual bindings are configured in the keymap editor");
+  RNA_def_property_ui_text(prop, "Modal Events", "Inputs that a modal node tool reacts to");
 
-  prop = RNA_def_property(srna, "modal_keymap_active_index", PROP_INT, PROP_UNSIGNED);
+  prop = RNA_def_property(srna, "active_modal_event_index", PROP_INT, PROP_UNSIGNED);
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_int_funcs(prop,
-                             "rna_GeometryNodeTree_modal_keymap_active_index_get",
-                             "rna_GeometryNodeTree_modal_keymap_active_index_set",
+                             "rna_GeometryNodeTree_active_modal_event_index_get",
+                             "rna_GeometryNodeTree_active_modal_event_index_set",
                              nullptr);
-  RNA_def_property_ui_text(prop, "Active Index", "Index of the active default key binding");
+  RNA_def_property_ui_text(prop, "Active Modal Event Index", "Index of the active modal event");
   RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, nullptr);
 
   prop = RNA_def_property(srna, "is_modifier", PROP_BOOLEAN, PROP_NONE);
@@ -11366,6 +11498,7 @@ static void rna_def_nodes(BlenderRNA *brna)
   define("GeometryNode", "GeometryNodeBlurAttribute");
   define("GeometryNode", "GeometryNodeBoneInfo");
   define("GeometryNode", "GeometryNodeBoundBox");
+  define("GeometryNode", "GeometryNodeButtonEvent");
   define("GeometryNode", "GeometryNodeCameraInfo");
   define("GeometryNode", "GeometryNodeCaptureAttribute", rna_def_geo_capture_attribute);
   define("GeometryNode", "GeometryNodeClosureToList", def_geo_closure_to_list);
@@ -11419,6 +11552,7 @@ static void rna_def_nodes(BlenderRNA *brna)
   define("GeometryNode", "GeometryNodeFillCurve");
   define("GeometryNode", "GeometryNodeFilletCurve");
   define("GeometryNode", "GeometryNodeFilterList");
+  define("GeometryNode", "GeometryNodeFinishModal");
   define("GeometryNode", "GeometryNodeFlipFaces");
   define("GeometryNode", "GeometryNodeForeachGeometryElementInput", def_geo_foreach_geometry_element_input);
   define("GeometryNode", "GeometryNodeForeachGeometryElementOutput", def_geo_foreach_geometry_element_output);
@@ -11532,7 +11666,6 @@ static void rna_def_nodes(BlenderRNA *brna)
   define("GeometryNode", "GeometryNodeMeshToSDFGrid");
   define("GeometryNode", "GeometryNodeMeshToVolume");
   define("GeometryNode", "GeometryNodeMeshUVSphere");
-  define("GeometryNode", "GeometryNodeModalEvent", def_geo_modal_event);
   define("GeometryNode", "GeometryNodeModalTimer");
   define("GeometryNode", "GeometryNodeNURBSOrder");
   define("GeometryNode", "GeometryNodeNURBSWeight");
@@ -11633,6 +11766,7 @@ static void rna_def_nodes(BlenderRNA *brna)
   define("GeometryNode", "GeometryNodeUVPackIslands");
   define("GeometryNode", "GeometryNodeUVTangent");
   define("GeometryNode", "GeometryNodeUVUnwrap");
+  define("GeometryNode", "GeometryNodeValueEvent");
   define("GeometryNode", "GeometryNodeVertexOfCorner");
   define("GeometryNode", "GeometryNodeViewer", rna_def_geo_viewer);
   define("GeometryNode", "GeometryNodeViewportTransform");

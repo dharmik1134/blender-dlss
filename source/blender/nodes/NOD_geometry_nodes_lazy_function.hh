@@ -41,6 +41,8 @@
 #include "BKE_bake_values.hh"
 #include "BKE_node_tree_zones.hh"
 
+#include "DNA_node_types.h"
+
 namespace blender {
 
 struct Depsgraph;
@@ -186,6 +188,31 @@ struct GeoNodesOperatorDepsgraphs {
   const ID *get_evaluated_id(const ID &id_orig) const;
 };
 
+/** State of one of the events of a modal node tool. See #GeometryNodeToolEvent. */
+struct GeoNodesModalEventState {
+  /**
+   * Whether the button is pressed for button events, and the accumulated value for value events.
+   */
+  std::variant<bool, float> state;
+  /** The state at the previous execution. */
+  std::variant<bool, float> prev_state;
+};
+
+struct GeoNodesModalData {
+  /** True if this execution was started by the tool's timer rather than by an event. */
+  bool is_timer_event = false;
+  /** The state of every event the node tool defines, by name. */
+  const Map<std::string, GeoNodesModalEventState> *events = nullptr;
+  /** The mouse position at the previous execution, see #GeoNodesOperatorData::mouse_position. */
+  int2 prev_mouse_position = int2(0);
+  /**
+   * Set to true by Finish Modal nodes to end modal execution after this evaluation. Multiple nodes
+   * may write to this from different threads, and the same flag is shared by the evaluations for
+   * all edited objects.
+   */
+  std::atomic<bool> *finish_requested = nullptr;
+};
+
 struct GeoNodesOperatorData {
   eObjectMode mode;
   /** The object currently effected by the operator. */
@@ -211,29 +238,8 @@ struct GeoNodesOperatorData {
   int active_face_index = -1;
   int active_layer_index = -1;
 
-  /**
-   * True if this execution was started by the timer of a modal node tool instead of by user input.
-   * This is the value of the "Is Timer Event" output of the Modal Timer node.
-   */
-  bool is_timer_event = false;
-  /**
-   * Name of the event that is currently processed by the node tool, or empty if this execution was
-   * not started by an event that a Modal Event node defines. Modal Event nodes compare their own
-   * name with this to find out whether they are active.
-   */
-  StringRef active_event;
-  /**
-   * Set to true by enabled Modal Timer and Modal Event nodes during evaluation. The operator keeps
-   * running modally as long as at least one of the nodes requests it. Multiple nodes may write to
-   * this from different threads, and the same flag is shared by the evaluations for all edited
-   * objects.
-   */
-  std::atomic<bool> *modal_requested = nullptr;
-  /**
-   * Same as #modal_requested, but only set by enabled Modal Timer nodes. A node tool that only
-   * reacts to events does not need a timer running in the background.
-   */
-  std::atomic<bool> *timer_requested = nullptr;
+  /** Only available when the node tool runs modally. */
+  const GeoNodesModalData *modal = nullptr;
 };
 
 struct GeoNodesCallData {
@@ -507,9 +513,7 @@ std::unique_ptr<LazyFunction> get_menu_switch_node_socket_usage_lazy_function(co
 std::unique_ptr<LazyFunction> get_warning_node_lazy_function(const bNode &node);
 std::unique_ptr<LazyFunction> get_enable_output_node_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
-std::unique_ptr<LazyFunction> get_modal_timer_node_lazy_function(
-    const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
-std::unique_ptr<LazyFunction> get_modal_event_node_lazy_function(
+std::unique_ptr<LazyFunction> get_finish_modal_node_lazy_function(
     const bNode &node, GeometryNodesLazyFunctionGraphInfo &own_lf_graph_info);
 
 /**

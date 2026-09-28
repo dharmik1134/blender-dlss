@@ -45,6 +45,12 @@ void geo_cmp_node_type_base(bke::bNodeType *ntype,
 namespace nodes {
 
 bool check_tool_context_and_error(GeoNodeExecParams &params);
+/**
+ * Find the state of the modal tool event that the node's "Event" input refers to. When there is
+ * no such event, a warning is added and the node's outputs are set to their default values.
+ */
+const GeoNodesModalEventState *get_modal_event_state_or_error(GeoNodeExecParams &params,
+                                                               GeometryNodeToolEventType type);
 void search_link_ops_for_tool_node(GatherLinkSearchOpParams &params);
 
 void node_geo_sdf_grid_error_not_levelset(GeoNodeExecParams &params);

@@ -1101,12 +1101,12 @@ static void item_enum_expand_tabs(Layout *layout,
 
 /**
  * The properties that #ITEM_R_FULL_EVENT needs, which #KeyMapItem has but other structs may have
- * as well, like the default modal keymap items that node tools define.
+ * as well, like the default event bindings that modal node tools define. The "value" property is
+ * optional.
  */
 static bool ui_rna_struct_supports_full_event(PointerRNA &ptr)
 {
   for (const UString name : {"type"_ustr,
-                             "value"_ustr,
                              "key_modifier"_ustr,
                              "shift"_ustr,
                              "ctrl"_ustr,
@@ -1302,7 +1302,9 @@ static Button *item_with_label(Layout *layout,
                                     ui_event_modifier_prop_get(*ptr, "oskey"),
                                     ui_event_modifier_prop_get(*ptr, "hyper"),
                                     RNA_enum_get(ptr, "key_modifier"),
-                                    RNA_enum_get(ptr, "value"),
+                                    RNA_struct_find_property(ptr, "value") ?
+                                        RNA_enum_get(ptr, "value") :
+                                        KM_PRESS,
                                     RNA_enum_get(ptr, "type"),
                                     false)
                                     .value_or("");

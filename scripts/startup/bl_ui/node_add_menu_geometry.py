@@ -399,7 +399,7 @@ class NODE_MT_gn_input_scene_base(node_add_menu.NodeMenu):
         self.node_operator(layout, "GeometryNodeImageInfo")
         self.node_operator(layout, "GeometryNodeIsViewport")
         if context.space_data.node_tree_sub_type == 'TOOL':
-            self.node_operator(layout, "GeometryNodeModalEvent")
+            self.node_operator(layout, "GeometryNodeButtonEvent")
             self.node_operator(layout, "GeometryNodeModalTimer")
             self.node_operator_with_outputs(
                 context, layout, "GeometryNodeToolMousePosition",
@@ -413,6 +413,7 @@ class NODE_MT_gn_input_scene_base(node_add_menu.NodeMenu):
                 context, layout, "GeometryNodeViewportTransform",
                 ["Projection", "View", "Is Orthographic"],
             )
+            self.node_operator(layout, "GeometryNodeValueEvent")
 
         self.draw_assets_for_catalog(layout, self.menu_path)
 
@@ -629,6 +630,8 @@ class NODE_MT_gn_output_base(node_add_menu.NodeMenu):
     def draw(self, context):
         layout = self.layout
         self.node_operator(layout, "NodeEnableOutput")
+        if context.space_data.node_tree_sub_type == 'TOOL':
+            self.node_operator(layout, "GeometryNodeFinishModal")
         self.node_operator(layout, "NodeGroupOutput")
         self.node_operator(layout, "GeometryNodeViewer")
         self.node_operator_with_searchable_enum(context, layout, "GeometryNodeWarning", "warning_type")

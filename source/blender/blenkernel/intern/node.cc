@@ -243,8 +243,15 @@ static void ntree_copy_data(Main * /*bmain*/,
     GeometryNodeAssetTraits &traits_dst = *MEM_new<GeometryNodeAssetTraits>(__func__, traits_src);
     ntree_dst->geometry_node_asset_traits = &traits_dst;
     traits_dst.node_tool_idname = BLI_strdup_null(traits_src.node_tool_idname);
-    if (traits_src.modal_keymap_default) {
-      traits_dst.modal_keymap_default = MEM_dupalloc(traits_src.modal_keymap_default);
+    if (traits_src.modal_events) {
+      traits_dst.modal_events = MEM_dupalloc(traits_src.modal_events);
+      for (const int i : IndexRange(traits_src.modal_events_num)) {
+        GeometryNodeToolEvent &event = traits_dst.modal_events[i];
+        event.description = BLI_strdup_null(event.description);
+        if (event.bindings) {
+          event.bindings = MEM_dupalloc(event.bindings);
+        }
+      }
     }
   }
   if (ntree_src->compositor_node_asset_traits) {
@@ -311,7 +318,12 @@ static void ntree_free_data(ID *id)
   if (ntree->geometry_node_asset_traits) {
     GeometryNodeAssetTraits &traits = *ntree->geometry_node_asset_traits;
     MEM_SAFE_DELETE(traits.node_tool_idname);
-    MEM_SAFE_DELETE(traits.modal_keymap_default);
+    for (GeometryNodeToolEvent &event : MutableSpan(traits.modal_events, traits.modal_events_num))
+    {
+      MEM_SAFE_DELETE(event.description);
+      MEM_SAFE_DELETE(event.bindings);
+    }
+    MEM_SAFE_DELETE(traits.modal_events);
     MEM_delete(&traits);
   }
   if (ntree->compositor_node_asset_traits) {
@@ -1435,7 +1447,11 @@ void node_tree_blend_write(BlendWriter *writer, bNodeTree *ntree)
   if (ntree->geometry_node_asset_traits) {
     const GeometryNodeAssetTraits &traits = *ntree->geometry_node_asset_traits;
     writer->write_string(traits.node_tool_idname);
-    writer->write_struct_array(traits.modal_keymap_default_num, traits.modal_keymap_default);
+    writer->write_struct_array(traits.modal_events_num, traits.modal_events);
+    for (const GeometryNodeToolEvent &event : Span(traits.modal_events, traits.modal_events_num)) {
+      writer->write_string(event.description);
+      writer->write_struct_array(event.bindings_num, event.bindings);
+    }
   }
   writer->write_struct(ntree->compositor_node_asset_traits);
 
@@ -2202,8 +2218,12 @@ void node_tree_blend_read_data(BlendDataReader *reader, ID *owner_id, bNodeTree 
   if (ntree->geometry_node_asset_traits) {
     GeometryNodeAssetTraits &traits = *ntree->geometry_node_asset_traits;
     BLO_read_string(reader, &traits.node_tool_idname);
-    BLO_read_array_and_validate_size(
-        reader, &traits.modal_keymap_default, &traits.modal_keymap_default_num);
+    BLO_read_array_and_validate_size(reader, &traits.modal_events, &traits.modal_events_num);
+    for (GeometryNodeToolEvent &event : MutableSpan(traits.modal_events, traits.modal_events_num))
+    {
+      BLO_read_string(reader, &event.description);
+      BLO_read_array_and_validate_size(reader, &event.bindings, &event.bindings_num);
+    }
   }
   BLO_read_struct(reader, CompositorNodeAssetTraits, &ntree->compositor_node_asset_traits);
 
@@ -2468,49 +2488,61 @@ IDProperty *node_create_asset_meta_data_properties(const bNodeTree &node_tree)
   IDP_AddToGroup(properties.get(), output_sockets.release());
 
   if (node_tree.type == NTREE_GEOMETRY) {
-    /* The events a node tool reacts to, so that a modal keymap can be registered for its operator
-     * type without loading the node group. */
+    /* The events a modal node tool reacts to, so that a modal keymap can be registered for its
+     * operator type without loading the node group. Identifiers are indices, since the order of
+     * the events is meaningful. */
+    const nodes::ModalEventsInfo info = nodes::gather_modal_events(node_tree);
+    const Vector<nodes::ModalEvent> events = nodes::merge_modal_event_definitions(
+        info.definitions);
     auto modal_events = idprop::create_group("modal_events");
-    /* This runs whenever node tool operator types are registered, so use the cache that the node
-     * tree update maintains instead of walking all nested groups again. */
-    nodes::ModalEventsInfo events_storage;
-    if (!node_tree.runtime->modal_events) {
-      events_storage = nodes::gather_modal_events_recursive(node_tree);
-    }
-    const nodes::ModalEventsInfo &events = node_tree.runtime->modal_events ?
-                                               *node_tree.runtime->modal_events :
-                                               events_storage;
-    for (const nodes::ModalEvent &event : events.events) {
-      IDP_AddToGroup(modal_events.get(), idprop::create(event.name, event.description).release());
+    for (const int event_i : events.index_range()) {
+      const nodes::ModalEvent &event = events[event_i];
+      auto event_props = idprop::create_group(std::to_string(event_i));
+      IDP_AddToGroup(event_props.get(), idprop::create("name", event.name).release());
+      IDP_AddToGroup(event_props.get(), idprop::create("description", event.description).release());
+      IDP_AddToGroup(event_props.get(), idprop::create("type", int(event.type)).release());
+      auto bindings = idprop::create_group("bindings");
+      for (const int binding_i : event.bindings.index_range()) {
+        const GeometryNodeToolEventBinding &binding = event.bindings[binding_i];
+        auto binding_props = idprop::create_group(std::to_string(binding_i));
+        IDP_AddToGroup(binding_props.get(), idprop::create("type", int(binding.type)).release());
+        IDP_AddToGroup(binding_props.get(),
+                       idprop::create("keymodifier", int(binding.keymodifier)).release());
+        IDP_AddToGroup(binding_props.get(), idprop::create("shift", int(binding.shift)).release());
+        IDP_AddToGroup(binding_props.get(), idprop::create("ctrl", int(binding.ctrl)).release());
+        IDP_AddToGroup(binding_props.get(), idprop::create("alt", int(binding.alt)).release());
+        IDP_AddToGroup(binding_props.get(), idprop::create("oskey", int(binding.oskey)).release());
+        IDP_AddToGroup(binding_props.get(), idprop::create("hyper", int(binding.hyper)).release());
+        IDP_AddToGroup(binding_props.get(),
+                       idprop::create("value_mapping", int(binding.value_mapping)).release());
+        IDP_AddToGroup(binding_props.get(), idprop::create("repeat", int(binding.repeat)).release());
+        IDP_AddToGroup(bindings.get(), binding_props.release());
+      }
+      IDP_AddToGroup(event_props.get(), bindings.release());
+      IDP_AddToGroup(modal_events.get(), event_props.release());
     }
     IDP_AddToGroup(properties.get(), modal_events.release());
-
-    /* The bindings of the nested groups are included because the tool reacts to the union of the
-     * bindings that every group in the hierarchy defines. Properties use the index for an
-     * identifier rather than by event name because several bindings per event are allowed. */
-    auto keymap = idprop::create_group("modal_keymap_default");
-    for (const int i : events.bindings.index_range()) {
-      const nodes::ModalBinding &binding = events.bindings[i];
-      auto item_props = idprop::create_group(std::to_string(i));
-      const GeometryNodeModalKeymapItem &item = binding.item;
-      IDP_AddToGroup(item_props.get(), idprop::create("event_name", item.event_name).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("type", int(item.type)).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("val", int(item.val)).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("direction", int(item.direction)).release());
-      IDP_AddToGroup(item_props.get(),
-                     idprop::create("keymodifier", int(item.keymodifier)).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("shift", int(item.shift)).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("ctrl", int(item.ctrl)).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("alt", int(item.alt)).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("oskey", int(item.oskey)).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("hyper", int(item.hyper)).release());
-      IDP_AddToGroup(item_props.get(), idprop::create("repeat", int(item.repeat)).release());
-      IDP_AddToGroup(keymap.get(), item_props.release());
-    }
-    IDP_AddToGroup(properties.get(), keymap.release());
+    IDP_AddToGroup(
+        properties.get(),
+        idprop::create_bool("modal_uses_mouse_position", info.uses_mouse_position).release());
   }
 
   return properties.release();
+}
+
+void node_tool_event_unique_name(GeometryNodeAssetTraits &traits, GeometryNodeToolEvent &event)
+{
+  const Span<GeometryNodeToolEvent> events(traits.modal_events, traits.modal_events_num);
+  BLI_uniquename_cb(
+      [&](const StringRef name) {
+        return std::ranges::any_of(events, [&](const GeometryNodeToolEvent &other) {
+          return &other != &event && other.name == name;
+        });
+      },
+      DATA_("Event"),
+      '.',
+      event.name,
+      sizeof(event.name));
 }
 
 void node_update_asset_metadata(bNodeTree &node_tree)
