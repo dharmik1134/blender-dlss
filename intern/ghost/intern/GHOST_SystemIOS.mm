@@ -617,51 +617,51 @@ GHOST_TSuccess GHOST_SystemIOS::handleWindowEvent(GHOST_TEventType eventType,
 }
 
 GHOST_TSuccess GHOST_SystemIOS::popupOnScreenKeyboard(
-   GHOST_IWindow *window, const GHOST_KeyboardProperties &keyboard_properties)
+    GHOST_IWindow *window, const GHOST_KeyboardProperties &keyboard_properties)
 {
- if (!validWindow((GHOST_IWindow *)window)) {
-   return GHOST_kFailure;
- }
- GHOST_WindowIOS *windowIOS = (GHOST_WindowIOS *)window;
- return windowIOS->popupOnscreenKeyboard(keyboard_properties);
+  if (!validWindow((GHOST_IWindow *)window)) {
+    return GHOST_kFailure;
+  }
+  GHOST_WindowIOS *windowIOS = (GHOST_WindowIOS *)window;
+  return windowIOS->popupOnscreenKeyboard(keyboard_properties);
 }
 
 GHOST_TSuccess GHOST_SystemIOS::hideOnScreenKeyboard(GHOST_IWindow *window)
 {
- if (!validWindow((GHOST_IWindow *)window)) {
-   return GHOST_kFailure;
- }
+  if (!validWindow((GHOST_IWindow *)window)) {
+    return GHOST_kFailure;
+  }
 
- GHOST_WindowIOS *windowIOS = (GHOST_WindowIOS *)window;
+  GHOST_WindowIOS *windowIOS = (GHOST_WindowIOS *)window;
 
- return windowIOS->hideOnscreenKeyboard();
+  return windowIOS->hideOnscreenKeyboard();
 }
 
 const char *GHOST_SystemIOS::getKeyboardInput(GHOST_IWindow *window)
 {
- if (!validWindow((GHOST_IWindow *)window)) {
-   return nullptr;
- }
+  if (!validWindow((GHOST_IWindow *)window)) {
+    return nullptr;
+  }
 
- GHOST_WindowIOS *windowIOS = (GHOST_WindowIOS *)window;
+  GHOST_WindowIOS *windowIOS = (GHOST_WindowIOS *)window;
 
- return windowIOS->getLastKeyboardString();
+  return windowIOS->getLastKeyboardString();
 }
 
 GHOST_TSuccess GHOST_SystemIOS::startSecurityScopedFileAccess(const char *filepath)
 {
- NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:filepath]];
- BOOL success = [url startAccessingSecurityScopedResource];
+  NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:filepath]];
+  BOOL success = [url startAccessingSecurityScopedResource];
 
- return success ? GHOST_kSuccess : GHOST_kFailure;
+  return success ? GHOST_kSuccess : GHOST_kFailure;
 }
 
 GHOST_TSuccess GHOST_SystemIOS::stopSecurityScopedFileAccess(const char *filepath)
 {
- NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:filepath]];
- [url stopAccessingSecurityScopedResource];
+  NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:filepath]];
+  [url stopAccessingSecurityScopedResource];
 
- return GHOST_kSuccess;
+  return GHOST_kSuccess;
 }
 
 // Note: called from NSWindow subclass

@@ -646,8 +646,8 @@ struct UserInputEvent {
   touch_point.x *= scale;
   touch_point.y *= scale;
 
- system->pushEvent(std::make_unique<GHOST_Event>(
-     system->getMilliSeconds(), GHOST_kEventThreeFingerTap, window));
+  system->pushEvent(std::make_unique<GHOST_Event>(
+      system->getMilliSeconds(), GHOST_kEventThreeFingerTap, window));
 }
 
 - (void)handleTap4F:(GHOSTUITapGestureRecognizer *)sender
@@ -661,8 +661,8 @@ struct UserInputEvent {
   touch_point.x *= scale;
   touch_point.y *= scale;
 
- system->pushEvent(
-     std::make_unique<GHOST_Event>(system->getMilliSeconds(), GHOST_kEventFourFingerTap, window));
+  system->pushEvent(
+      std::make_unique<GHOST_Event>(system->getMilliSeconds(), GHOST_kEventFourFingerTap, window));
 }
 
 - (void)handlePan:(GHOSTUIPanGestureRecognizer *)sender
@@ -744,29 +744,29 @@ struct UserInputEvent {
 
 - (void)handleEdgeSwipe:(UIScreenEdgePanGestureRecognizer *)gesture
 {
- if (gesture.state != UIGestureRecognizerStateEnded) {
-   return;
- }
+  if (gesture.state != UIGestureRecognizerStateEnded) {
+    return;
+  }
 
- UIView *view = window->getView();
- CGPoint location = [gesture locationInView:view];
- CGSize viewSize = view.bounds.size;
+  UIView *view = window->getView();
+  CGPoint location = [gesture locationInView:view];
+  CGSize viewSize = view.bounds.size;
 
- GHOST_TTouchEventSubTypes ghostEventType;
+  GHOST_TTouchEventSubTypes ghostEventType;
 
- if (gesture.edges == UIRectEdgeLeft) {
-   ghostEventType = GHOST_kTouchEventEdgeSwipeInLeft;
- }
- else if (gesture.edges == UIRectEdgeRight) {
-   ghostEventType = GHOST_kTouchEventEdgeSwipeInRight;
- }
- else {
-   /* For now only handle left/right. */
-   return;
- }
+  if (gesture.edges == UIRectEdgeLeft) {
+    ghostEventType = GHOST_kTouchEventEdgeSwipeInLeft;
+  }
+  else if (gesture.edges == UIRectEdgeRight) {
+    ghostEventType = GHOST_kTouchEventEdgeSwipeInRight;
+  }
+  else {
+    /* For now only handle left/right. */
+    return;
+  }
 
- system->pushEvent(std::make_unique<GHOST_EventTouch>(
-     system->getMilliSeconds(), window, ghostEventType, location.x, location.y));
+  system->pushEvent(std::make_unique<GHOST_EventTouch>(
+      system->getMilliSeconds(), window, ghostEventType, location.x, location.y));
 }
 
 - (void)handleHover:(GHOSTUIHoverGestureRecognizer *)sender
