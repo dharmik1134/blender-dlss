@@ -426,7 +426,6 @@ void GHOST_ContextIOS::metalSwapBuffers()
     if (current_drawable != GHOST_ContextIOS::prevDrawable) {
       GHOST_ContextIOS::current_drawable_presented = false;
       GHOST_ContextIOS::prevDrawable = current_drawable;
-      NSLog(@"i got here");
     }
     if (current_drawable_presented) {
       NSLog(@"Double present (MTKView)%p!", metal_view_);
