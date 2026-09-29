@@ -448,12 +448,11 @@ struct UserInputEvent {
   @synchronized(self) {
     for (int i = 0; i < event_info.num_events; i++) {
       UserInputEvent::EventTypes event_type = event_info.event_list[i];
-//      IOS_INPUT_LOG(@"%d-%@ %f,%f",
-//                    i,
-//                    event_info.getEventTypeDesc(event_type),
-//                    event_info.location.x,
-//                    event_info.location.y);
-//
+      IOS_INPUT_LOG(@"%d-%@ %f,%f",
+                    i,
+                    event_info.getEventTypeDesc(event_type),
+                    event_info.location.x,
+                    event_info.location.y);
       switch (event_type) {
         case UserInputEvent::EventTypes::CURSOR_MOVE:
           system->pushEvent(std::make_unique<GHOST_EventCursor>(system->getMilliSeconds(),
@@ -497,26 +496,26 @@ struct UserInputEvent {
                                                                 GHOST_kButtonMaskLeft,
                                                                 tablet_data));
           break;
-       case UserInputEvent::EventTypes::PINCH_GESTURE:
-         system->pushEvent(std::make_unique<GHOST_EventTrackpad>(system->getMilliSeconds(),
-                                                                 window,
-                                                                 GHOST_kTrackpadEventMagnify,
-                                                                 event_info.location.x,
-                                                                 event_info.location.y,
-                                                                 event_info.distance,
-                                                                 0,
-                                                                 false));
-         break;
-       case UserInputEvent::EventTypes::PENCIL_TAP:
-         /* Simulate clicking with the right mouse button. */
-         system->pushEvent(std::make_unique<GHOST_EventButton>(system->getMilliSeconds(),
-                                                               GHOST_kEventButtonDown,
-                                                               window,
-                                                               GHOST_kButtonMaskRight,
-                                                               tablet_data));
-         break;
+        case UserInputEvent::EventTypes::PINCH_GESTURE:
+          system->pushEvent(std::make_unique<GHOST_EventTrackpad>(system->getMilliSeconds(),
+                                                                  window,
+                                                                  GHOST_kTrackpadEventMagnify,
+                                                                  event_info.location.x,
+                                                                  event_info.location.y,
+                                                                  event_info.distance,
+                                                                  0,
+                                                                  false));
+          break;
+        case UserInputEvent::EventTypes::PENCIL_TAP:
+          /* Simulate clicking with the right mouse button. */
+          system->pushEvent(std::make_unique<GHOST_EventButton>(system->getMilliSeconds(),
+                                                                GHOST_kEventButtonDown,
+                                                                window,
+                                                                GHOST_kButtonMaskRight,
+                                                                tablet_data));
+          break;
         default:
-         // GHOST_ASSERT(FALSE, "GHOST_SystemIOS::generateUserInputEvents unsupported event type");
+          GHOST_ASSERT(FALSE, "GHOST_SystemIOS::generateUserInputEvents unsupported event type");
       }
     }
   }
@@ -631,8 +630,8 @@ struct UserInputEvent {
   touch_point.x *= scale;
   touch_point.y *= scale;
 
-//  system->pushEvent(
-//      std::make_unique<GHOST_Event>(system->getMilliSeconds(), GHOST_kEventTwoFingerTap, window));
+  system->pushEvent(
+      std::make_unique<GHOST_Event>(system->getMilliSeconds(), GHOST_kEventTwoFingerTap, window));
 }
 
 - (void)handleTap3F:(GHOSTUITapGestureRecognizer *)sender
