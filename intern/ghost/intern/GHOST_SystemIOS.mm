@@ -11,6 +11,7 @@
 #include "GHOST_EventButton.hh"
 #include "GHOST_EventCursor.hh"
 #include "GHOST_EventDragnDrop.hh"
+#include "GHOST_EventKey.hh"
 #include "GHOST_EventString.hh"
 #include "GHOST_WindowManager.hh"
 
@@ -226,58 +227,336 @@ static GHOST_TButton convertButton(int button)
   }
 }
 
-/**
- * Converts Mac raw-key codes (same for Cocoa & Carbon)
- * into GHOST key codes
- * \param rawCode: The raw physical key code
- * \param recvChar: the character ignoring modifiers (except for shift)
- * \return Ghost key code
- */
-GHOST_TKey convertKey(int rawCode, unichar recvChar, uint16_t /*keyAction*/)
+static GHOST_TKey convertIOSKeyToGHOST(long key_value)
 {
-  switch (rawCode) {
-    default: {
-      /* Alphanumerical or punctuation key that is remappable in int'l keyboards. */
-      if ((recvChar >= 'A') && (recvChar <= 'Z')) {
-        return (GHOST_TKey)(recvChar - 'A' + GHOST_kKeyA);
-      }
-      else if ((recvChar >= 'a') && (recvChar <= 'z')) {
-        return (GHOST_TKey)(recvChar - 'a' + GHOST_kKeyA);
-      }
-      else {
+  UIKeyboardHIDUsage key = static_cast<UIKeyboardHIDUsage>(key_value);
+  switch (key) {
+    /* Alphabetic keys. */
+    case UIKeyboardHIDUsageKeyboardA:
+      return GHOST_kKeyA;
+    case UIKeyboardHIDUsageKeyboardB:
+      return GHOST_kKeyB;
+    case UIKeyboardHIDUsageKeyboardC:
+      return GHOST_kKeyC;
+    case UIKeyboardHIDUsageKeyboardD:
+      return GHOST_kKeyD;
+    case UIKeyboardHIDUsageKeyboardE:
+      return GHOST_kKeyE;
+    case UIKeyboardHIDUsageKeyboardF:
+      return GHOST_kKeyF;
+    case UIKeyboardHIDUsageKeyboardG:
+      return GHOST_kKeyG;
+    case UIKeyboardHIDUsageKeyboardH:
+      return GHOST_kKeyH;
+    case UIKeyboardHIDUsageKeyboardI:
+      return GHOST_kKeyI;
+    case UIKeyboardHIDUsageKeyboardJ:
+      return GHOST_kKeyJ;
+    case UIKeyboardHIDUsageKeyboardK:
+      return GHOST_kKeyK;
+    case UIKeyboardHIDUsageKeyboardL:
+      return GHOST_kKeyL;
+    case UIKeyboardHIDUsageKeyboardM:
+      return GHOST_kKeyM;
+    case UIKeyboardHIDUsageKeyboardN:
+      return GHOST_kKeyN;
+    case UIKeyboardHIDUsageKeyboardO:
+      return GHOST_kKeyO;
+    case UIKeyboardHIDUsageKeyboardP:
+      return GHOST_kKeyP;
+    case UIKeyboardHIDUsageKeyboardQ:
+      return GHOST_kKeyQ;
+    case UIKeyboardHIDUsageKeyboardR:
+      return GHOST_kKeyR;
+    case UIKeyboardHIDUsageKeyboardS:
+      return GHOST_kKeyS;
+    case UIKeyboardHIDUsageKeyboardT:
+      return GHOST_kKeyT;
+    case UIKeyboardHIDUsageKeyboardU:
+      return GHOST_kKeyU;
+    case UIKeyboardHIDUsageKeyboardV:
+      return GHOST_kKeyV;
+    case UIKeyboardHIDUsageKeyboardW:
+      return GHOST_kKeyW;
+    case UIKeyboardHIDUsageKeyboardX:
+      return GHOST_kKeyX;
+    case UIKeyboardHIDUsageKeyboardY:
+      return GHOST_kKeyY;
+    case UIKeyboardHIDUsageKeyboardZ:
+      return GHOST_kKeyZ;
 
-        switch (recvChar) {
-          case '-':
-            return GHOST_kKeyMinus;
-          case '+':
-            return GHOST_kKeyPlus;
-          case '=':
-            return GHOST_kKeyEqual;
-          case ',':
-            return GHOST_kKeyComma;
-          case '.':
-            return GHOST_kKeyPeriod;
-          case '/':
-            return GHOST_kKeySlash;
-          case ';':
-            return GHOST_kKeySemicolon;
-          case '\'':
-            return GHOST_kKeyQuote;
-          case '\\':
-            return GHOST_kKeyBackslash;
-          case '[':
-            return GHOST_kKeyLeftBracket;
-          case ']':
-            return GHOST_kKeyRightBracket;
-          case '`':
-            return GHOST_kKeyAccentGrave;
-          default:
-            return GHOST_kKeyUnknown;
-        }
-      }
-    }
+    /* Numeric keys. */
+    case UIKeyboardHIDUsageKeyboard0:
+      return GHOST_kKey0;
+    case UIKeyboardHIDUsageKeyboard1:
+      return GHOST_kKey1;
+    case UIKeyboardHIDUsageKeyboard2:
+      return GHOST_kKey2;
+    case UIKeyboardHIDUsageKeyboard3:
+      return GHOST_kKey3;
+    case UIKeyboardHIDUsageKeyboard4:
+      return GHOST_kKey4;
+    case UIKeyboardHIDUsageKeyboard5:
+      return GHOST_kKey5;
+    case UIKeyboardHIDUsageKeyboard6:
+      return GHOST_kKey6;
+    case UIKeyboardHIDUsageKeyboard7:
+      return GHOST_kKey7;
+    case UIKeyboardHIDUsageKeyboard8:
+      return GHOST_kKey8;
+    case UIKeyboardHIDUsageKeyboard9:
+      return GHOST_kKey9;
+
+    /* Punctuation / Symbols. */
+    case UIKeyboardHIDUsageKeyboardHyphen:
+      return GHOST_kKeyMinus;
+    case UIKeyboardHIDUsageKeyboardEqualSign:
+      return GHOST_kKeyEqual;
+    case UIKeyboardHIDUsageKeyboardOpenBracket:
+      return GHOST_kKeyLeftBracket;
+    case UIKeyboardHIDUsageKeyboardCloseBracket:
+      return GHOST_kKeyRightBracket;
+    case UIKeyboardHIDUsageKeyboardBackslash:
+      return GHOST_kKeyBackslash;
+    case UIKeyboardHIDUsageKeyboardSemicolon:
+      return GHOST_kKeySemicolon;
+    case UIKeyboardHIDUsageKeyboardQuote:
+      return GHOST_kKeyQuote;
+    case UIKeyboardHIDUsageKeyboardGraveAccentAndTilde:
+      return GHOST_kKeyAccentGrave;
+    case UIKeyboardHIDUsageKeyboardComma:
+      return GHOST_kKeyComma;
+    case UIKeyboardHIDUsageKeyboardPeriod:
+      return GHOST_kKeyPeriod;
+    case UIKeyboardHIDUsageKeyboardSlash:
+      return GHOST_kKeySlash;
+
+    /* Function keys */
+    case UIKeyboardHIDUsageKeyboardF1:
+      return GHOST_kKeyF1;
+    case UIKeyboardHIDUsageKeyboardF2:
+      return GHOST_kKeyF2;
+    case UIKeyboardHIDUsageKeyboardF3:
+      return GHOST_kKeyF3;
+    case UIKeyboardHIDUsageKeyboardF4:
+      return GHOST_kKeyF4;
+    case UIKeyboardHIDUsageKeyboardF5:
+      return GHOST_kKeyF5;
+    case UIKeyboardHIDUsageKeyboardF6:
+      return GHOST_kKeyF6;
+    case UIKeyboardHIDUsageKeyboardF7:
+      return GHOST_kKeyF7;
+    case UIKeyboardHIDUsageKeyboardF8:
+      return GHOST_kKeyF8;
+    case UIKeyboardHIDUsageKeyboardF9:
+      return GHOST_kKeyF9;
+    case UIKeyboardHIDUsageKeyboardF10:
+      return GHOST_kKeyF10;
+    case UIKeyboardHIDUsageKeyboardF11:
+      return GHOST_kKeyF11;
+    case UIKeyboardHIDUsageKeyboardF12:
+      return GHOST_kKeyF12;
+    case UIKeyboardHIDUsageKeyboardF13:
+      return GHOST_kKeyF13;
+    case UIKeyboardHIDUsageKeyboardF14:
+      return GHOST_kKeyF14;
+    case UIKeyboardHIDUsageKeyboardF15:
+      return GHOST_kKeyF15;
+    case UIKeyboardHIDUsageKeyboardF16:
+      return GHOST_kKeyF16;
+    case UIKeyboardHIDUsageKeyboardF17:
+      return GHOST_kKeyF17;
+    case UIKeyboardHIDUsageKeyboardF18:
+      return GHOST_kKeyF18;
+    case UIKeyboardHIDUsageKeyboardF19:
+      return GHOST_kKeyF19;
+    case UIKeyboardHIDUsageKeyboardF20:
+      return GHOST_kKeyF20;
+    case UIKeyboardHIDUsageKeyboardF21:
+      return GHOST_kKeyF21;
+    case UIKeyboardHIDUsageKeyboardF22:
+      return GHOST_kKeyF22;
+    case UIKeyboardHIDUsageKeyboardF23:
+      return GHOST_kKeyF23;
+    case UIKeyboardHIDUsageKeyboardF24:
+      return GHOST_kKeyF24;
+
+    /* Modifier keys. */
+    case UIKeyboardHIDUsageKeyboardLeftControl:
+      return GHOST_kKeyLeftControl;
+    case UIKeyboardHIDUsageKeyboardLeftShift:
+      return GHOST_kKeyLeftShift;
+    case UIKeyboardHIDUsageKeyboardLeftAlt:
+      return GHOST_kKeyLeftAlt;
+    case UIKeyboardHIDUsageKeyboardLeftGUI:
+      return GHOST_kKeyLeftOS;
+    case UIKeyboardHIDUsageKeyboardRightControl:
+      return GHOST_kKeyRightControl;
+    case UIKeyboardHIDUsageKeyboardRightShift:
+      return GHOST_kKeyRightShift;
+    case UIKeyboardHIDUsageKeyboardRightAlt:
+      return GHOST_kKeyRightAlt;
+    case UIKeyboardHIDUsageKeyboardRightGUI:
+      return GHOST_kKeyRightOS;
+
+    /* Arrow keys */
+    case UIKeyboardHIDUsageKeyboardLeftArrow:
+      return GHOST_kKeyLeftArrow;
+    case UIKeyboardHIDUsageKeyboardRightArrow:
+      return GHOST_kKeyRightArrow;
+    case UIKeyboardHIDUsageKeyboardUpArrow:
+      return GHOST_kKeyUpArrow;
+    case UIKeyboardHIDUsageKeyboardDownArrow:
+      return GHOST_kKeyDownArrow;
+
+    /* Control keys. */
+    case UIKeyboardHIDUsageKeyboardEscape:
+      return GHOST_kKeyEsc;
+    case UIKeyboardHIDUsageKeyboardSpacebar:
+      return GHOST_kKeySpace;
+    case UIKeyboardHIDUsageKeyboardDeleteOrBackspace:
+      return GHOST_kKeyBackSpace;
+    case UIKeyboardHIDUsageKeyboardTab:
+      return GHOST_kKeyTab;
+    case UIKeyboardHIDUsageKeyboardCapsLock:
+      return GHOST_kKeyCapsLock;
+
+    case UIKeyboardHIDUsageKeyboardReturnOrEnter:
+    case UIKeyboardHIDUsageKeyboardReturn:
+      return GHOST_kKeyEnter;
+
+    case UIKeyboardHIDUsageKeyboardInsert:
+      return GHOST_kKeyInsert;
+    case UIKeyboardHIDUsageKeyboardDeleteForward:
+      return GHOST_kKeyDelete;
+    case UIKeyboardHIDUsageKeyboardPrintScreen:
+      return GHOST_kKeyPrintScreen;
+    case UIKeyboardHIDUsageKeyboardScrollLock:
+      return GHOST_kKeyScrollLock;
+    case UIKeyboardHIDUsageKeyboardPause:
+      return GHOST_kKeyPause;
+
+    case UIKeyboardHIDUsageKeyboardHome:
+      return GHOST_kKeyHome;
+    case UIKeyboardHIDUsageKeyboardEnd:
+      return GHOST_kKeyEnd;
+    case UIKeyboardHIDUsageKeyboardPageUp:
+      return GHOST_kKeyUpPage;
+    case UIKeyboardHIDUsageKeyboardPageDown:
+      return GHOST_kKeyDownPage;
+
+    case UIKeyboardHIDUsageKeyboardApplication:
+      return GHOST_kKeyApp;
+    case UIKeyboardHIDUsageKeyboardClear:
+      return GHOST_kKeyClear;
+
+    /* Numpad. */
+    case UIKeyboardHIDUsageKeypad0:
+      return GHOST_kKeyNumpad0;
+    case UIKeyboardHIDUsageKeypad1:
+      return GHOST_kKeyNumpad1;
+    case UIKeyboardHIDUsageKeypad2:
+      return GHOST_kKeyNumpad2;
+    case UIKeyboardHIDUsageKeypad3:
+      return GHOST_kKeyNumpad3;
+    case UIKeyboardHIDUsageKeypad4:
+      return GHOST_kKeyNumpad4;
+    case UIKeyboardHIDUsageKeypad5:
+      return GHOST_kKeyNumpad5;
+    case UIKeyboardHIDUsageKeypad6:
+      return GHOST_kKeyNumpad6;
+    case UIKeyboardHIDUsageKeypad7:
+      return GHOST_kKeyNumpad7;
+    case UIKeyboardHIDUsageKeypad8:
+      return GHOST_kKeyNumpad8;
+    case UIKeyboardHIDUsageKeypad9:
+      return GHOST_kKeyNumpad9;
+
+    case UIKeyboardHIDUsageKeypadSlash:
+      return GHOST_kKeyNumpadSlash;
+    case UIKeyboardHIDUsageKeypadAsterisk:
+      return GHOST_kKeyNumpadAsterisk;
+    case UIKeyboardHIDUsageKeypadHyphen:
+      return GHOST_kKeyNumpadMinus;
+    case UIKeyboardHIDUsageKeypadPlus:
+      return GHOST_kKeyNumpadPlus;
+    case UIKeyboardHIDUsageKeypadPeriod:
+      return GHOST_kKeyNumpadPeriod;
+
+    case UIKeyboardHIDUsageKeypadNumLock:
+      return GHOST_kKeyNumLock;
+    case UIKeyboardHIDUsageKeypadEnter:
+      return GHOST_kKeyNumpadEnter;
+
+    /* Additional international keys. */
+    case UIKeyboardHIDUsageKeyboardNonUSPound:
+      /* On Apple ISO keyboard, this is the section key (§/±), no equivalent in our case. */
+      return GHOST_kKeyUnknown;
+    case UIKeyboardHIDUsageKeyboardNonUSBackslash:
+      /* ISO backslash, bottom left of the enter key. */
+      return GHOST_kKeyBackslash;
+    case UIKeyboardHIDUsageKeyboardInternational1:
+      /* From USB specs: Corresponds to Keyboard Non-US (/) / (?) used on Brazilian keyboards with
+       *                 an additional bottom row key, located left of the shorter right-shift key.
+       */
+      return GHOST_kKeySlash;
+
+    /* Unmapped / no-equivalent. */
+    case UIKeyboardHIDUsageKeypadEqualSign:
+    case UIKeyboardHIDUsageKeypadEqualSignAS400:
+    case UIKeyboardHIDUsageKeypadComma:
+    case UIKeyboardHIDUsageKeyboardPower:
+    case UIKeyboardHIDUsageKeyboardExecute:
+    case UIKeyboardHIDUsageKeyboardHelp:
+    case UIKeyboardHIDUsageKeyboardMenu:
+    case UIKeyboardHIDUsageKeyboardSelect:
+    case UIKeyboardHIDUsageKeyboardStop:
+    case UIKeyboardHIDUsageKeyboardAgain:
+    case UIKeyboardHIDUsageKeyboardUndo:
+    case UIKeyboardHIDUsageKeyboardCut:
+    case UIKeyboardHIDUsageKeyboardCopy:
+    case UIKeyboardHIDUsageKeyboardPaste:
+    case UIKeyboardHIDUsageKeyboardFind:
+    case UIKeyboardHIDUsageKeyboardMute:
+    case UIKeyboardHIDUsageKeyboardVolumeUp:
+    case UIKeyboardHIDUsageKeyboardVolumeDown:
+    case UIKeyboardHIDUsageKeyboardLockingCapsLock:
+    case UIKeyboardHIDUsageKeyboardLockingNumLock:
+    case UIKeyboardHIDUsageKeyboardLockingScrollLock:
+    case UIKeyboardHIDUsageKeyboardInternational2:
+    case UIKeyboardHIDUsageKeyboardInternational3:
+    case UIKeyboardHIDUsageKeyboardInternational4:
+    case UIKeyboardHIDUsageKeyboardInternational5:
+    case UIKeyboardHIDUsageKeyboardInternational6:
+    case UIKeyboardHIDUsageKeyboardInternational7:
+    case UIKeyboardHIDUsageKeyboardInternational8:
+    case UIKeyboardHIDUsageKeyboardInternational9:
+    case UIKeyboardHIDUsageKeyboardLANG1:
+    case UIKeyboardHIDUsageKeyboardLANG2:
+    case UIKeyboardHIDUsageKeyboardLANG3:
+    case UIKeyboardHIDUsageKeyboardLANG4:
+    case UIKeyboardHIDUsageKeyboardLANG5:
+    case UIKeyboardHIDUsageKeyboardLANG6:
+    case UIKeyboardHIDUsageKeyboardLANG7:
+    case UIKeyboardHIDUsageKeyboardLANG8:
+    case UIKeyboardHIDUsageKeyboardLANG9:
+    case UIKeyboardHIDUsageKeyboardAlternateErase:
+    case UIKeyboardHIDUsageKeyboardSysReqOrAttention:
+    case UIKeyboardHIDUsageKeyboardCancel:
+    case UIKeyboardHIDUsageKeyboardPrior:
+    case UIKeyboardHIDUsageKeyboardSeparator:
+    case UIKeyboardHIDUsageKeyboardOut:
+    case UIKeyboardHIDUsageKeyboardOper:
+    case UIKeyboardHIDUsageKeyboardClearOrAgain:
+    case UIKeyboardHIDUsageKeyboardCrSelOrProps:
+    case UIKeyboardHIDUsageKeyboardExSel:
+    case UIKeyboardHIDUsageKeyboardErrorRollOver:
+    case UIKeyboardHIDUsageKeyboardPOSTFail:
+    case UIKeyboardHIDUsageKeyboardErrorUndefined:
+    case UIKeyboardHIDUsageKeyboard_Reserved:
+    default:
+      return GHOST_kKeyUnknown;
   }
-  return GHOST_kKeyUnknown;
 }
 
 #pragma mark Utility functions
@@ -496,9 +775,13 @@ GHOST_TSuccess GHOST_SystemIOS::setMouseCursorPosition(int32_t /*x*/, int32_t /*
   return GHOST_kSuccess;
 }
 
-GHOST_TSuccess GHOST_SystemIOS::getModifierKeys(GHOST_ModifierKeys & /*keys*/) const
+GHOST_TSuccess GHOST_SystemIOS::getModifierKeys(GHOST_ModifierKeys &keys) const
 {
-  /* iOS Passthrough. */
+  keys.set(GHOST_kModifierKeyLeftOS, (modifier_mask_ & UIKeyModifierCommand) != 0);
+  keys.set(GHOST_kModifierKeyLeftAlt, (modifier_mask_ & UIKeyModifierAlternate) != 0);
+  keys.set(GHOST_kModifierKeyLeftShift, (modifier_mask_ & UIKeyModifierShift) != 0);
+  keys.set(GHOST_kModifierKeyLeftControl, (modifier_mask_ & UIKeyModifierControl) != 0);
+
   return GHOST_kSuccess;
 }
 
@@ -850,13 +1133,68 @@ GHOST_TSuccess GHOST_SystemIOS::handleMouseEvent(void * /*eventPtr*/)
 #  include <Metal/Metal.h>
 bool frame_capture = false;
 extern id<MTLDevice> extern_device;
-GHOST_TSuccess GHOST_SystemIOS::handleKeyEvent(void * /*eventPtr*/)
-{
-  /* TODO: Handle events (here or elsewhere). */
-  GHOST_ASSERT(FALSE,"GHOST_SystemIOS::handleKeyEvent unsupported on iOS");
-  return GHOST_kSuccess;
-}
 #endif
+
+GHOST_TSuccess GHOST_SystemIOS::handleKeyEvent(void *eventPtr)
+{
+  UIPress *press = static_cast<UIPress *>(eventPtr);
+
+  /* Update modifier mask. */
+  modifier_mask_ = press.key.modifierFlags;
+
+  /* Parse key and UTF-8 character, similar logic as Cocoa. */
+  const GHOST_TKey key_code = convertIOSKeyToGHOST(press.key.keyCode);
+
+  char utf8_buf[128] = {"\0"};
+  NSString *key_characters = press.key.characters;
+  if (key_characters.length > 0) {
+    strcpy(utf8_buf, key_characters.UTF8String);
+  }
+
+  /* Arrow keys should not have UTF-8. */
+  if ((key_code >= GHOST_kKeyLeftArrow) && (key_code <= GHOST_kKeyDownArrow)) {
+    utf8_buf[0] = '\0';
+  }
+
+  /* F-keys should not have UTF-8. */
+  if ((key_code >= GHOST_kKeyF1) && (key_code <= GHOST_kKeyF20)) {
+    utf8_buf[0] = '\0';
+  }
+
+  /* No text with command key pressed. */
+  if (key_code == GHOST_kKeyLeftOS || key_code == GHOST_kKeyRightOS) {
+    utf8_buf[0] = '\0';
+  }
+
+  if (key_code == GHOST_kKeyUnknown) {
+    return GHOST_kFailure;
+  }
+
+  switch (press.phase) {
+    case UIPressPhaseBegan:
+    case UIPressPhaseStationary:
+      /* Key Down. */
+      pushEvent(std::make_unique<GHOST_EventKey>(
+          getMilliSeconds(),
+          GHOST_kEventKeyDown,
+          current_active_window_,
+          key_code,
+          /* NOTE: iOS doesn't currently produce repeated key event. */
+          press.phase == UIPressPhaseStationary,
+          utf8_buf));
+      return GHOST_kSuccess;
+    case UIPressPhaseEnded:
+    case UIPressPhaseCancelled:
+      /* Key Up. */
+      pushEvent(std::make_unique<GHOST_EventKey>(
+          getMilliSeconds(), GHOST_kEventKeyUp, current_active_window_, key_code, false, nullptr));
+      return GHOST_kSuccess;
+    case UIPressPhaseChanged:
+      /* Analog button phase, currently unhandled. */
+    default:
+      return GHOST_kFailure;
+  }
+}
 
 #pragma mark Clipboard get/set
 

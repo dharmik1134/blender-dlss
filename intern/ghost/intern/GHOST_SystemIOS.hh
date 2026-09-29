@@ -297,15 +297,13 @@ class GHOST_SystemIOS : public GHOST_System {
    * \return Indication whether the event was handled.
    */
   GHOST_TSuccess handleMouseEvent(void *eventPtr);
-
+  #endif
   /**
    * Handles a key event.
    * \param eventPtr: An #NSEvent pointer (cast to `void *` to enable compilation in standard C++).
    * \return Indication whether the event was handled.
    */
   GHOST_TSuccess handleKeyEvent(void *eventPtr);
-
-#endif
 
   /* Public global state vars that track the currently valid window from the iOS POV. */
   GHOST_WindowIOS *current_active_window_ = nullptr;

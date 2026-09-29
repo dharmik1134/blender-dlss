@@ -251,7 +251,7 @@ struct UserInputEvent {
   bool last_tap_with_pencil;
 
   /* Keyboard handling. */
-  UITextField *text_field;
+  UITextField *hidden_text_field;
   NSString *original_text;
   bool onscreen_keyboard_active;
   const char *text_field_string;
@@ -262,9 +262,7 @@ struct UserInputEvent {
   bool toolbar_enabled;
   UIToolbar *toolbar;
   UIBarButtonItem *toolbar_tip_item;
-  UIBarButtonItem *toolbar_live_text_item;
-  UIBarButtonItem *toolbar_done_editing_item;
-  UIBarButtonItem *toolbar_cancel_editing_item;
+  UITextField *toolbar_text_field;
 }
 
 - (void)setSystemAndWindowIOS:(GHOST_SystemIOS *)sysCocoa windowIOS:(GHOST_WindowIOS *)winCocoa;
@@ -282,12 +280,18 @@ struct UserInputEvent {
 - (void)handlePan2f:(GHOSTUIPanGestureRecognizer *)sender;
 - (void)handleZoom:(GHOSTUIPinchGestureRecognizer *)sender;
 
+/* Keyboard press event callbacks. */
+- (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event;
+- (void)pressesChanged:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event;
+- (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event;
+- (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event;
+
 /* On screen keyboard handling */
-- (UITextField *)getUITextField;
-- (const GHOST_TabletData)getTabletData;
 - (GHOST_TSuccess)popupOnscreenKeyboard:(const GHOST_KeyboardProperties &)keyboard_properties;
 - (GHOST_TSuccess)hideOnscreenKeyboard;
 - (const char *)getLastKeyboardString;
+
+- (const GHOST_TabletData)getTabletData;
 @end
 
 @implementation GHOSTUIWindow
@@ -295,16 +299,14 @@ struct UserInputEvent {
 {
   system = sys;
   window = win;
-  text_field = nil;
+  hidden_text_field = nil;
   original_text = nil;
   onscreen_keyboard_active = false;
   text_field_string = nullptr;
   current_pencil_touch = nil;
   tablet_data = GHOST_TABLET_DATA_NONE;
-  toolbar_enabled = true;
   toolbar = nil;
   last_tap_with_pencil = false;
-  external_keyboard_connected = [GCKeyboard coalescedKeyboard] != nil;
 
   /* Register for notifications of changes to the onscreen keyboard. */
   [[NSNotificationCenter defaultCenter] addObserver:self
@@ -865,34 +867,66 @@ struct UserInputEvent {
                                                       style:UIBarButtonItemStylePlain
                                                      target:nil
                                                      action:nil];
+  toolbar_tip_item.enabled = NO;
 
-  toolbar_live_text_item = [[UIBarButtonItem alloc] initWithTitle:@""
-                                                            style:UIBarButtonItemStylePlain
-                                                           target:nil
-                                                           action:nil];
+  /* Text field, width assured by parent container view. */
+  CGFloat container_width = MIN(frame_size.width * 0.5, 300);
+  UIView *text_field_container = [[UIView alloc]
+      initWithFrame:CGRectMake(0, 0, container_width, 30)];
+  text_field_container.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin |
+                                          UIViewAutoresizingFlexibleRightMargin;
 
-  toolbar_done_editing_item = [[UIBarButtonItem alloc]
+  toolbar_text_field = [[UITextField alloc]
+      initWithFrame:CGRectInset(text_field_container.bounds, 10, 0)];
+  toolbar_text_field.clearButtonMode = UITextFieldViewModeAlways;
+  toolbar_text_field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+  toolbar_text_field.autocorrectionType = UITextAutocorrectionTypeNo;
+  toolbar_text_field.spellCheckingType = UITextSpellCheckingTypeNo;
+  toolbar_text_field.inputAccessoryView = toolbar;
+
+  if (@available(iOS 26.0, *)) {
+    toolbar_text_field.allowsNumberPadPopover = NO;
+  }
+
+  [toolbar_text_field addTarget:self
+                         action:@selector(handleKeyboardEditChange:)
+               forControlEvents:UIControlEventEditingChanged];
+  [toolbar_text_field addTarget:self
+                         action:@selector(handleKeyboardReturn:)
+               forControlEvents:UIControlEventEditingDidEndOnExit];
+  [toolbar_text_field addTarget:self
+                         action:@selector(handleKeyboardEditBegin:)
+               forControlEvents:UIControlEventEditingDidBegin];
+  [toolbar_text_field addTarget:self
+                         action:@selector(handleKeyboardEditEnd:)
+               forControlEvents:UIControlEventEditingDidEnd];
+
+  [text_field_container addSubview:toolbar_text_field];
+
+  UIBarButtonItem *toolbar_live_text_item = [[UIBarButtonItem alloc]
+      initWithCustomView:text_field_container];
+
+  /* Done / Cancel Buttons. */
+  UIBarButtonItem *toolbar_done_editing_item = [[UIBarButtonItem alloc]
       initWithBarButtonSystemItem:UIBarButtonSystemItemDone
-                           target:nil
+                           target:self
                            action:@selector(handleDoneButton)];
-
-  toolbar_cancel_editing_item = [[UIBarButtonItem alloc]
+  UIBarButtonItem *toolbar_cancel_editing_item = [[UIBarButtonItem alloc]
       initWithBarButtonSystemItem:UIBarButtonSystemItemCancel
-                           target:nil
+                           target:self
                            action:@selector(handleCancelButton)];
 
-  /* Prevents editing of tip and live text fields. */
-  toolbar_tip_item.enabled = NO;
-  toolbar_live_text_item.enabled = NO;
-  toolbar_live_text_item.tintColor = UIColor.blackColor;
-
-  /* Set the live text to a fixed width. */
-  /* IOS_FIXME - should this be set dynamically? Need to move out of init if so. */
-  toolbar_live_text_item.width = 150.0f;
+  /* Flexible space. */
+  UIBarButtonItem *flex_space = [[UIBarButtonItem alloc]
+      initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace
+                           target:nil
+                           action:nil];
 
   toolbar.items = @[
     toolbar_tip_item,
+    flex_space,
     toolbar_live_text_item,
+    flex_space,
     toolbar_done_editing_item,
     toolbar_cancel_editing_item
   ];
@@ -913,7 +947,7 @@ struct UserInputEvent {
         system->getMilliSeconds(), GHOST_kEventKeyDown, window, GHOST_kKeyEnter, false, nullptr));
   }
   else {
-    IOS_INPUT_LOG(@"Ignoring handleKeyboardReturn %@", text_field.text);
+    IOS_INPUT_LOG(@"Ignoring handleKeyboardReturn %@", hidden_text_field.text);
   }
 }
 
@@ -925,13 +959,13 @@ struct UserInputEvent {
   }
 }
 
- - (void)handleKeyboardEditChange:(UITextField *)text_field
- {
+- (void)handleKeyboardEditChange:(UITextField *)text_field
+{
   @synchronized(self) {
 
     /* Update the text in the tool bar as the edits arrive. */
-    if (toolbar_live_text_item) {
-      toolbar_live_text_item.title = text_field.text;
+    if (toolbar_text_field) {
+      toolbar_text_field.text = text_field.text;
       /* Force toolbar to update */
       [toolbar setNeedsLayout];
       [toolbar layoutIfNeeded];
@@ -941,18 +975,21 @@ struct UserInputEvent {
     /* IOS_FIXME - Enabling this will propogate text changes back into the Blender text field
      as they happen. Since pushing back individual key presses appears to be difficult this
      might be the best we can do. However this currently causes a segmentation fault if you delete
-     text as the Blender-side string ends up being NULL in some cases. Disabled until that's
-     fixed; GHOST_kKeyTextEdit doesn't exist in GHOST_TKey and would need to be added. */
+     text as the Blender-side string ends up being NULL in some cases. */
 #if 0
-    system->pushEvent(std::make_unique<GHOST_EventKey>(system->getMilliSeconds(),
-                                                       GHOST_kEventKeyDown,
-                                                       window,
-                                                       GHOST_kKeyTextEdit,
-                                                       false,
-                                                       nullptr));
+    bool push_edits_back_to_blender = false;
+
+    if (push_edits_back_to_blender) {
+      system->pushEvent(std::make_unique<GHOST_EventKey>(system->getMilliSeconds(),
+                                                         GHOST_kEventKeyDown,
+                                                         window,
+                                                         GHOST_kKeyTextEdit,
+                                                         false,
+                                                         nullptr));
+    }
 #endif
   }
- }
+}
 
 - (void)handleKeyboardEditBegin:(UITextField *)text_field
 {
@@ -977,57 +1014,16 @@ struct UserInputEvent {
 
 - (void)handleDoneButton
 {
-  IOS_INPUT_LOG(@"Keyboard Done button press detected %@", text_field.text);
+  IOS_INPUT_LOG(@"Keyboard Done button press detected %@", hidden_text_field.text);
   [self generateKeyboardReturnEvent];
 }
 
 - (void)handleCancelButton
 {
-  IOS_INPUT_LOG(@"Keyboard Cancel button press detected %@", text_field.text);
+  IOS_INPUT_LOG(@"Keyboard Cancel button press detected %@", hidden_text_field.text);
   /* Restore the original text and return */
-  text_field.text = original_text;
+  toolbar_text_field.text = original_text;
   [self generateKeyboardReturnEvent];
-}
-
-/*
- * Add a text field so we can handle input from a popup keyboard and
- * attach it to our root window.
- */
-- (void)initUITextField
-{
-  /* Initialise it if we have not already done so. */
-  if (!text_field) {
-    text_field = [[UITextField alloc] init];
-
-    text_field.contentScaleFactor = window->getWindowScaleFactor();
-
-    if (toolbar_enabled) {
-      [self initToolbar];
-      text_field.inputAccessoryView = toolbar;
-    }
-
-    [window->rootWindow addSubview:text_field];
-
-    /* Add a handler for when 'return' is pressed on keyboard. */
-    [text_field addTarget:self
-                   action:@selector(handleKeyboardReturn:)
-         forControlEvents:UIControlEventEditingDidEndOnExit];
-
-    /* Add a handler for when the text field changes. */
-    [text_field addTarget:self
-                   action:@selector(handleKeyboardEditChange:)
-         forControlEvents:UIControlEventEditingChanged];
-
-    /* Add a handler for when user edits a text field. */
-    [text_field addTarget:self
-                   action:@selector(handleKeyboardEditBegin:)
-         forControlEvents:UIControlEventEditingDidBegin];
-
-    /* Add a handler for when user finishes editing a text field. */
-    [text_field addTarget:self
-                   action:@selector(handleKeyboardEditEnd:)
-         forControlEvents:UIControlEventEditingDidEnd];
-  }
 }
 
 - (void)convertWindowCoordToDisplayCoordWithWindow:(int)windowX
@@ -1047,144 +1043,100 @@ struct UserInputEvent {
   }
 }
 
-- (UITextField *)getUITextField
-{
-  return text_field;
-}
-
 - (void)setupKeyboard:(const GHOST_KeyboardProperties &)keyboard_properties
 {
- /* Initialise it if we have not already done so */
- if (!text_field) {
-   [self initUITextField];
- }
+  /* Initialize toolbar. */
+  [self initToolbar];
 
- /* Save this set of keyboard properties */
- current_keyboard_properties = keyboard_properties;
+  /* Hidden text field, used as a workaround as an element to focus and show the keyboard. */
+  hidden_text_field = [[UITextField alloc] init];
+  hidden_text_field.hidden = YES;
+  hidden_text_field.inputAccessoryView = toolbar;
+  [window->rootWindow addSubview:hidden_text_field];
 
- /* Convert the text box coords to display coords */
- CGRect displayRect;
- [self convertWindowCoordToDisplayCoordWithWindow:keyboard_properties.text_box_origin[0]
-                                          windowY:keyboard_properties.text_box_origin[1]
-                                         displayX:&displayRect.origin.x
-                                         displayY:&displayRect.origin.y
-                                            flipY:true];
+  /* Save this set of keyboard properties */
+  current_keyboard_properties = keyboard_properties;
 
- [self convertWindowCoordToDisplayCoordWithWindow:keyboard_properties.text_box_size[0]
-                                          windowY:keyboard_properties.text_box_size[1]
-                                         displayX:&displayRect.size.width
-                                         displayY:&displayRect.size.height
-                                            flipY:false];
-
- /* Where to display the text on-screen. */
- text_field.frame = displayRect;
-
- /* Initialise text with existing string. */
- text_field.text = keyboard_properties.text_string ?
-                       [NSString stringWithUTF8String:keyboard_properties.text_string] :
-                       @"";
- /* Take a copy of the string so we can restore it if neccessary */
- original_text = keyboard_properties.text_string ?
-                     [NSString stringWithUTF8String:keyboard_properties.text_string] :
-                     @"";
-
- /* Set keyboard type and text alignment.
-  * NOTE - the keyboard type is only honoured if using an Apple
-  * pencil or if the keyboard is floating.
-  * Otherwise it will just be the default full screen type. */
- switch (keyboard_properties.keyboard_type) {
-   case GHOST_KeyboardProperties::ascii_keyboard_type: {
-     text_field.keyboardType = UIKeyboardTypeASCIICapable;
-     text_field.textAlignment = NSTextAlignmentLeft;
-     break;
-   }
-   case GHOST_KeyboardProperties::decimal_numpad_keyboard_type: {
-     text_field.keyboardType = UIKeyboardTypeDecimalPad;
-     text_field.textAlignment = NSTextAlignmentCenter;
-     break;
-   }
-   case GHOST_KeyboardProperties::numpad_keyboard_type: {
-     text_field.keyboardType = UIKeyboardTypeNumberPad;
-     text_field.textAlignment = NSTextAlignmentCenter;
-     break;
-   }
-   default: {
-     /* What's the sensible baviour here? Default? Assert? */
-     text_field.keyboardType = UIKeyboardTypeDefault;
-     text_field.textAlignment = NSTextAlignmentLeft;
-   }
- }
- /* Reset keyboard type to default if not using Apple Pencil
-  * or it's not floating. (Need to add floating detection.) */
- if (!last_tap_with_pencil) {
-   text_field.keyboardType = UIKeyboardTypeDefault;
- }
-
- /* Set light/dark mode or adopt system default. */
- text_field.keyboardAppearance = UIKeyboardAppearanceDefault;
-
- /* This seems sensible given Blender's typical behaviour. */
- text_field.autocorrectionType = UITextAutocorrectionTypeNo;
- text_field.spellCheckingType = UITextSpellCheckingTypeNo;
-
- /* Set font size. */
- float fontSize = keyboard_properties.font_size / window->getWindowScaleFactor();
- text_field.font = [UIFont systemFontOfSize:fontSize];
-
- /* Set font color. */
- text_field.textColor = [UIColor colorWithRed:keyboard_properties.font_color[0]
-                                        green:keyboard_properties.font_color[1]
-                                         blue:keyboard_properties.font_color[2]
-                                        alpha:keyboard_properties.font_color[3]];
-
- /* Initial highlighting and text-cursor position. */
- switch (keyboard_properties.inital_text_state) {
-   case GHOST_KeyboardProperties::select_all_text: {
-     [text_field selectAll:nil];
-     break;
-   }
-   case GHOST_KeyboardProperties::select_text_range: {
-     UITextPosition *startPosition = [text_field
-         positionFromPosition:text_field.beginningOfDocument
-                       offset:keyboard_properties.text_select_range[0]];
-     UITextPosition *endPosition = [text_field
-         positionFromPosition:text_field.beginningOfDocument
-                       offset:keyboard_properties.text_select_range[1]];
-     text_field.selectedTextRange = [text_field textRangeFromPosition:startPosition
-                                                           toPosition:endPosition];
-     break;
-   }
-   case GHOST_KeyboardProperties::move_cursor_to_start: {
-     UITextPosition *beginning = text_field.beginningOfDocument;
-     text_field.selectedTextRange = [text_field textRangeFromPosition:beginning
-                                                           toPosition:beginning];
-     break;
-   }
-   case GHOST_KeyboardProperties::move_cursor_to_end: {
-     UITextPosition *end = text_field.endOfDocument;
-     text_field.selectedTextRange = [text_field textRangeFromPosition:end toPosition:end];
-     break;
-   }
-   default: {
-     GHOST_ASSERT(FALSE, "GHOST_SystemIOS::setupTextField unsupported text select option");
-   }
- }
-
- /* Setup the tool bar if it's enabled. */
- if (toolbar_enabled) {
-   toolbar_live_text_item.title = text_field.text;
-   toolbar_tip_item.title = keyboard_properties.tip_text ?
-                                [NSString stringWithCString:keyboard_properties.tip_text
-                                                   encoding:NSUTF8StringEncoding] :
+  /* Initialise text with existing string. */
+  toolbar_text_field.text = keyboard_properties.text_string ?
+                                [NSString stringWithUTF8String:keyboard_properties.text_string] :
                                 @"";
- }
-}
+  /* Take a copy of the string so we can restore it if neccessary */
+  original_text = keyboard_properties.text_string ?
+                      [NSString stringWithUTF8String:keyboard_properties.text_string] :
+                      @"";
 
-- (void)externalKeyboardChange:(NSNotification *)notification
-{
-  external_keyboard_connected = [GCKeyboard coalescedKeyboard] != nil;
-  IOS_INPUT_LOG(@"External Keyboard %s",
-                external_keyboard_connected ? "Connected" : "Disconnected");
+  /* Set keyboard type and text alignment.
+   * NOTE - the keyboard type is only honoured if using an Apple
+   * pencil or if the keyboard is floating.
+   * Otherwise it will just be the default full screen type. */
+  switch (keyboard_properties.keyboard_type) {
+    case GHOST_KeyboardProperties::ascii_keyboard_type: {
+      toolbar_text_field.keyboardType = UIKeyboardTypeASCIICapable;
+      toolbar_text_field.textAlignment = NSTextAlignmentLeft;
+      break;
+    }
+    case GHOST_KeyboardProperties::decimal_numpad_keyboard_type: {
+      toolbar_text_field.keyboardType = UIKeyboardTypeDecimalPad;
+      toolbar_text_field.textAlignment = NSTextAlignmentCenter;
+      break;
+    }
+    case GHOST_KeyboardProperties::numpad_keyboard_type: {
+      toolbar_text_field.keyboardType = UIKeyboardTypeNumberPad;
+      toolbar_text_field.textAlignment = NSTextAlignmentCenter;
+      break;
+    }
+    default: {
+      /* What's the sensible baviour here? Default? Assert? */
+      toolbar_text_field.keyboardType = UIKeyboardTypeDefault;
+      toolbar_text_field.textAlignment = NSTextAlignmentLeft;
+    }
+  }
+  /* Reset keyboard type to default if not using Apple Pencil
+   * or it's not floating. (Need to add floating detection.) */
+  if (!last_tap_with_pencil) {
+    // text_field.keyboardType = UIKeyboardTypeDefault;
+  }
+
+  /* Initial highlighting and text-cursor position. */
+  switch (keyboard_properties.inital_text_state) {
+    case GHOST_KeyboardProperties::select_all_text: {
+      [toolbar_text_field performSelector:@selector(selectAll:) withObject:nil afterDelay:0.1];
+      break;
+    }
+    case GHOST_KeyboardProperties::select_text_range: {
+      UITextPosition *startPosition = [toolbar_text_field
+          positionFromPosition:toolbar_text_field.beginningOfDocument
+                        offset:keyboard_properties.text_select_range[0]];
+      UITextPosition *endPosition = [toolbar_text_field
+          positionFromPosition:toolbar_text_field.beginningOfDocument
+                        offset:keyboard_properties.text_select_range[1]];
+      toolbar_text_field.selectedTextRange = [toolbar_text_field
+          textRangeFromPosition:startPosition
+                     toPosition:endPosition];
+      break;
+    }
+    case GHOST_KeyboardProperties::move_cursor_to_start: {
+      UITextPosition *beginning = toolbar_text_field.beginningOfDocument;
+      toolbar_text_field.selectedTextRange = [toolbar_text_field textRangeFromPosition:beginning
+                                                                            toPosition:beginning];
+      break;
+    }
+    case GHOST_KeyboardProperties::move_cursor_to_end: {
+      UITextPosition *end = toolbar_text_field.endOfDocument;
+      toolbar_text_field.selectedTextRange = [toolbar_text_field textRangeFromPosition:end
+                                                                            toPosition:end];
+      break;
+    }
+    default: {
+      GHOST_ASSERT(FALSE, "GHOST_SystemIOS::setupTextField unsupported text select option");
+    }
+  }
+
+  toolbar_tip_item.title = keyboard_properties.tip_text ?
+                               [NSString stringWithCString:keyboard_properties.tip_text
+                                                  encoding:NSUTF8StringEncoding] :
+                               @"";
 }
 
 /* IOS_FIXME - Not currently used, could be removed. */
@@ -1197,6 +1149,52 @@ struct UserInputEvent {
   }
 }
 
+- (void)externalKeyboardChange:(NSNotification *)notification
+{
+  external_keyboard_connected = [GCKeyboard coalescedKeyboard] != nil;
+  IOS_INPUT_LOG(@"External Keyboard %s",
+                external_keyboard_connected ? "Connected" : "Disconnected");
+
+  toolbar.hidden = external_keyboard_connected;
+  toolbar.userInteractionEnabled = !external_keyboard_connected;
+}
+
+- (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event
+{
+  for (UIPress *press in presses) {
+    system->handleKeyEvent(press);
+  }
+
+  [super pressesBegan:presses withEvent:event];
+}
+
+- (void)pressesChanged:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event
+{
+  for (UIPress *press in presses) {
+    system->handleKeyEvent(press);
+  }
+
+  [super pressesChanged:presses withEvent:event];
+}
+
+- (void)pressesEnded:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event
+{
+  for (UIPress *press in presses) {
+    system->handleKeyEvent(press);
+  }
+
+  [super pressesEnded:presses withEvent:event];
+}
+
+- (void)pressesCancelled:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event
+{
+  for (UIPress *press in presses) {
+    system->handleKeyEvent(press);
+  }
+
+  [super pressesCancelled:presses withEvent:event];
+}
+
 - (const GHOST_TabletData)getTabletData
 {
   return tablet_data;
@@ -1204,58 +1202,65 @@ struct UserInputEvent {
 
 - (GHOST_TSuccess)popupOnscreenKeyboard:(const GHOST_KeyboardProperties &)keyboard_properties
 {
- @synchronized(self) {
-   IOS_INPUT_LOG(@"Keyboard popup request received %@", text_field.text);
-   [self setupKeyboard:keyboard_properties];
+  @synchronized(self) {
+    IOS_INPUT_LOG(@"Keyboard popup request received %@", hidden_text_field.text);
 
-   if (!onscreen_keyboard_active) {
-     text_field.userInteractionEnabled = YES;
-     if (![text_field becomeFirstResponder]) {
-       GHOST_ASSERT(FALSE, "GHOST_SystemIOS::popupOnScreenKeyboard Failed to display keyboard");
-     }
-     onscreen_keyboard_active = true;
-   }
- }
- return GHOST_kSuccess;
+    /* If external keyboard is connected, do not show toolbar. */
+    if (external_keyboard_connected) {
+      return GHOST_kFailure;
+    }
+
+    [self setupKeyboard:keyboard_properties];
+
+    if (!onscreen_keyboard_active) {
+      /* First popup keyboard by focusing the hidden text field. */
+      if (![hidden_text_field becomeFirstResponder]) {
+        GHOST_ASSERT(FALSE, "GHOST_SystemIOS::popupOnScreenKeyboard Failed to display keyboard");
+        return GHOST_kFailure;
+      }
+
+      /* Once the keyboard is up, focus the actual toolbar text field. */
+      [toolbar_text_field becomeFirstResponder];
+      onscreen_keyboard_active = true;
+    }
+  }
+  return GHOST_kSuccess;
 }
 
 - (GHOST_TSuccess)hideOnscreenKeyboard
 {
   /* Lock access around keyboard handling events. */
   @synchronized(self) {
-    IOS_INPUT_LOG(@"Keyboard hide request received %@", text_field.text);
+    IOS_INPUT_LOG(@"Keyboard hide request received %@", hidden_text_field.text);
 
-    if (onscreen_keyboard_active) {
-      /*
-       This must come first so that any of the keyboard event handlers that get
-       triggered in response to shutting down the keyboard don't do anything
-       (like generating events back to Blender)
-       */
-      onscreen_keyboard_active = false;
-
-      /* Shut down the keyboard. */
-      [text_field resignFirstResponder];
-      /*
-       IOS_FIXME - Note: This may cause the console to display the warning message:
-       "-[UIApplication _touchesEvent] will no longer work as expected. Please stop using it."
-       But since this is being generated by Apple OS code there's nothing obvious to fix it right
-       now.
-       */
-
-      IOS_INPUT_LOG(@"Resigned keyboard responder");
-      /*
-       This is required to disable any subsequent interactions with the text field that could
-       potentially bypass Blender's input handling (since the UITextField is now live
-       on the view)
-       */
-      text_field.userInteractionEnabled = NO;
-
-      /* Save the input to a c-string */
-      text_field_string = [[text_field text] UTF8String];
-
-      /* Delete the text field copy of the string */
-      text_field.text = nil;
+    if (!onscreen_keyboard_active || external_keyboard_connected) {
+      return GHOST_kFailure;
     }
+
+    /*
+     This must come first so that any of the keyboard event handlers that get
+     triggered in response to shutting down the keyboard don't do anything
+     (like generating events back to Blender)
+     */
+    onscreen_keyboard_active = false;
+
+    /* Shut down the keyboard. */
+    [toolbar_text_field resignFirstResponder];
+    [hidden_text_field resignFirstResponder];
+    /*
+     IOS_FIXME - Note: This may cause the console to display the warning message:
+     "-[UIApplication _touchesEvent] will no longer work as expected. Please stop using it."
+     But since this is being generated by Apple OS code there's nothing obvious to fix it right
+     now.
+     */
+
+    IOS_INPUT_LOG(@"Resigned keyboard responder");
+
+    /* Save the input to a c-string */
+    text_field_string = [[toolbar_text_field text] UTF8String];
+
+    /* Delete the text field copy of the string */
+    toolbar_text_field.text = nil;
   }
   IOS_INPUT_LOG(@"Text field value was %s", text_field_string);
   return GHOST_kSuccess;
@@ -1267,9 +1272,9 @@ struct UserInputEvent {
   @synchronized(self) {
 
     /* Update text string if one exists */
-    if (text_field.text && ![text_field.text isEqualToString:@""]) {
+    if (toolbar_text_field.text && ![toolbar_text_field.text isEqualToString:@""]) {
       /* Save the input to a c-string */
-      text_field_string = [[text_field text] UTF8String];
+      text_field_string = [[toolbar_text_field text] UTF8String];
     }
   }
   return text_field_string;
@@ -1828,12 +1833,6 @@ const char *GHOST_WindowIOS::getLastKeyboardString()
 {
   GHOSTUIWindow *ghost_rootWindow = (GHOSTUIWindow *)rootWindow;
   return [ghost_rootWindow getLastKeyboardString];
-}
-
-UITextField *GHOST_WindowIOS::getUITextField()
-{
-  GHOSTUIWindow *ghost_rootWindow = (GHOSTUIWindow *)rootWindow;
-  return [ghost_rootWindow getUITextField];
 }
 
 const GHOST_TabletData GHOST_WindowIOS::getTabletData()
