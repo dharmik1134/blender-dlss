@@ -208,19 +208,19 @@ int main(int argc, const char **argv)
 static GHOST_TButton convertButton(int button)
 {
   switch (button) {
-    case 0:
+    case 1 << 0:
       return GHOST_kButtonMaskLeft;
-    case 1:
+    case 1 << 1:
       return GHOST_kButtonMaskRight;
-    case 2:
+    case 1 << 2:
       return GHOST_kButtonMaskMiddle;
-    case 3:
+    case 1 << 3:
       return GHOST_kButtonMaskButton4;
-    case 4:
+    case 1 << 4:
       return GHOST_kButtonMaskButton5;
-    case 5:
+    case 1 << 5:
       return GHOST_kButtonMaskButton6;
-    case 6:
+    case 1 << 6:
       return GHOST_kButtonMaskButton7;
     default:
       return GHOST_kButtonMaskLeft;
@@ -1122,18 +1122,53 @@ bool GHOST_SystemIOS::handleTabletEvent(void * /*eventPtr*/)
   return true;
 }
 
-GHOST_TSuccess GHOST_SystemIOS::handleMouseEvent(void * /*eventPtr*/)
-{
-  /* TODO: Handle events (here or elsewhere).
-   * NOTE: "Touch" events already handled in other code paths above. */
-  GHOST_ASSERT(FALSE,"GHOST_SystemIOS::handleMouseEvent unsupported on iOS");
-  return GHOST_kSuccess;
-}
-
 #  include <Metal/Metal.h>
 bool frame_capture = false;
 extern id<MTLDevice> extern_device;
 #endif
+
+GHOST_TSuccess GHOST_SystemIOS::handleMouseEvent(void *eventPtr)
+{
+  GHOST_IOSMouseEventData *data = static_cast<GHOST_IOSMouseEventData *>(eventPtr);
+  const GHOST_TButton buttonKey = convertButton(data->buttonMask);
+
+  CGPoint location = [data->touch locationInView:current_active_window_->getView()];
+  CGPoint scaledLocation = current_active_window_->scalePointToWindow(location);
+
+  switch (data->touch.phase) {
+    case UITouchPhaseBegan: {
+      pushEvent(std::make_unique<GHOST_EventButton>(getMilliSeconds(),
+                                                    GHOST_kEventButtonDown,
+                                                    current_active_window_,
+                                                    buttonKey,
+                                                    GHOST_TABLET_DATA_NONE));
+      break;
+    }
+    case UITouchPhaseMoved:
+    case UITouchPhaseStationary: {
+      pushEvent(std::make_unique<GHOST_EventCursor>(getMilliSeconds(),
+                                                    GHOST_kEventCursorMove,
+                                                    current_active_window_,
+                                                    scaledLocation.x,
+                                                    scaledLocation.y,
+                                                    GHOST_TABLET_DATA_NONE));
+      break;
+    }
+    case UITouchPhaseEnded:
+    case UITouchPhaseCancelled: {
+      pushEvent(std::make_unique<GHOST_EventButton>(getMilliSeconds(),
+                                                    GHOST_kEventButtonUp,
+                                                    current_active_window_,
+                                                    buttonKey,
+                                                    GHOST_TABLET_DATA_NONE));
+      break;
+    }
+    default:
+      break;
+  }
+
+  return GHOST_kSuccess;
+}
 
 GHOST_TSuccess GHOST_SystemIOS::handleKeyEvent(void *eventPtr)
 {

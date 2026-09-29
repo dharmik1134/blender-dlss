@@ -24,15 +24,19 @@ class GHOST_WindowIOS;
 
 #ifdef __OBJC__
 #  import <MetalKit/MTKView.h>
+#  import <UIKit/UIKit.h>
 
 @interface GHOST_IOSMetalRenderer : NSObject <MTKViewDelegate>
 
 - (nonnull instancetype)initWithMetalKitView:(nonnull MTKView *)mtkView;
 
 @end
-#endif
 
-GHOST_TKey convertKey(int rawCode, uint16_t recvChar, uint16_t /*keyAction*/);
+struct GHOST_IOSMouseEventData {
+  UITouch *touch;
+  UIEventButtonMask buttonMask;
+};
+#endif
 
 class GHOST_SystemIOS : public GHOST_System {
  public:
@@ -290,14 +294,14 @@ class GHOST_SystemIOS : public GHOST_System {
    */
   GHOST_TSuccess handleTabletEvent(void *eventPtr, short eventType);
   bool handleTabletEvent(void *eventPtr);
-
+#endif
   /**
    * Handles a mouse event.
    * \param eventPtr: An #NSEvent pointer (cast to `void *` to enable compilation in standard C++).
    * \return Indication whether the event was handled.
    */
   GHOST_TSuccess handleMouseEvent(void *eventPtr);
-  #endif
+
   /**
    * Handles a key event.
    * \param eventPtr: An #NSEvent pointer (cast to `void *` to enable compilation in standard C++).

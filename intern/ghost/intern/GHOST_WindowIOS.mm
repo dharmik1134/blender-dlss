@@ -357,6 +357,7 @@ struct UserInputEvent {
   tap2f_gesture_recognizer.cancelsTouchesInView = false;
   tap2f_gesture_recognizer.delaysTouchesBegan = YES;
   tap2f_gesture_recognizer.numberOfTouchesRequired = 2;
+  tap2f_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypePencil), @(UITouchTypeDirect) ];
   [window->getView() addGestureRecognizer:tap2f_gesture_recognizer];
 
   /* Three-finger tap gesture recognizer. */
@@ -367,6 +368,7 @@ struct UserInputEvent {
   tap3f_gesture_recognizer.cancelsTouchesInView = false;
   tap3f_gesture_recognizer.delaysTouchesBegan = YES;
   tap3f_gesture_recognizer.numberOfTouchesRequired = 3;
+  tap3f_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypePencil), @(UITouchTypeDirect) ];
   [window->getView() addGestureRecognizer:tap3f_gesture_recognizer];
 
   /* Four-finger tap gesture recognizer. */
@@ -377,6 +379,7 @@ struct UserInputEvent {
   tap4f_gesture_recognizer.cancelsTouchesInView = false;
   tap4f_gesture_recognizer.delaysTouchesBegan = YES;
   tap4f_gesture_recognizer.numberOfTouchesRequired = 4;
+  tap4f_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypePencil), @(UITouchTypeDirect) ];
   [window->getView() addGestureRecognizer:tap4f_gesture_recognizer];
 
   /* Pan gesture recognizer - static UI. */
@@ -401,6 +404,7 @@ struct UserInputEvent {
   /* Two finger gestures only.  */
   pan2f_gesture_recognizer.minimumNumberOfTouches = 2;
   pan2f_gesture_recognizer.maximumNumberOfTouches = 2;
+  pan2f_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypePencil), @(UITouchTypeDirect) ];
   [window->getView() addGestureRecognizer:pan2f_gesture_recognizer];
 
   /* Pinch/Zoom gesture recognizer. */
@@ -409,6 +413,7 @@ struct UserInputEvent {
               action:@selector(handleZoom:)];
   zoom_gesture_recognizer.delegate = self;
   zoom_gesture_recognizer.cancelsTouchesInView = false;
+  zoom_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypePencil), @(UITouchTypeDirect) ];
   [window->getView() addGestureRecognizer:zoom_gesture_recognizer];
 
   /* Edge swipe. */
@@ -417,6 +422,7 @@ struct UserInputEvent {
               action:@selector(handleEdgeSwipe:)];
   edge_swipe_left.edges = UIRectEdgeLeft;
   edge_swipe_left.delegate = self;
+  edge_swipe_left.allowedTouchTypes = @[ @(UITouchTypePencil), @(UITouchTypeDirect) ];
   [window->getView() addGestureRecognizer:edge_swipe_left];
 
   edge_swipe_right = [[UIScreenEdgePanGestureRecognizer alloc]
@@ -424,6 +430,7 @@ struct UserInputEvent {
               action:@selector(handleEdgeSwipe:)];
   edge_swipe_right.edges = UIRectEdgeRight;
   edge_swipe_right.delegate = self;
+  edge_swipe_right.allowedTouchTypes = @[ @(UITouchTypePencil), @(UITouchTypeDirect) ];
   [window->getView() addGestureRecognizer:edge_swipe_right];
 
   /* Apple Pencil hover recognizer. */
@@ -551,6 +558,11 @@ struct UserInputEvent {
       current_pencil_touch = touch;
       break;
     }
+    if (touch.type == UITouchTypeIndirectPointer) {
+      GHOST_IOSMouseEventData data = {touch, event.buttonMask};
+      system->handleMouseEvent(&data);
+      break;
+    }
   }
 }
 
@@ -559,32 +571,32 @@ struct UserInputEvent {
 {
   [super touchesMoved:touches withEvent:event];
 
-  /* Check if one of the touches was from a pencil. */
-  if (current_pencil_touch) {
-    /* Iterate through all pencil touches. */
-    for (UITouch *touch in touches) {
-      if (touch.type == UITouchTypePencil) {
-        current_pencil_touch = touch;
+  for (UITouch *touch in touches) {
+    if (touch.type == UITouchTypePencil && current_pencil_touch) {
+      current_pencil_touch = touch;
 
-        tablet_data.Active = GHOST_kTabletModeStylus;
+      tablet_data.Active = GHOST_kTabletModeStylus;
 
-        /* Map apple pessure Range to Blender range: 0.0 (not touching) to 1.0 (full pressure). */
-        tablet_data.Pressure = current_pencil_touch.force /
-                               current_pencil_touch.maximumPossibleForce;
+      /* Map apple pessure Range to Blender range: 0.0 (not touching) to 1.0 (full pressure). */
+      tablet_data.Pressure = current_pencil_touch.force /
+                             current_pencil_touch.maximumPossibleForce;
 
-        CGFloat azimuthAngle = [current_pencil_touch azimuthAngleInView:window->getView()];
-        CGFloat altitudeAngle = [current_pencil_touch altitudeAngle];
+      CGFloat azimuthAngle = [current_pencil_touch azimuthAngleInView:window->getView()];
+      CGFloat altitudeAngle = [current_pencil_touch altitudeAngle];
 
-        /* Calculate the maximum possible tilt (1.0) when altitude is 0. */
-        CGFloat maxTilt = cos(0);
+      /* Calculate the maximum possible tilt (1.0) when altitude is 0. */
+      CGFloat maxTilt = cos(0);
 
-        /* Convert to x and y tilt - range -1.0 (left) to +1.0 (right). */
-        tablet_data.Xtilt = sin(azimuthAngle) * cos(altitudeAngle) / maxTilt;
-        tablet_data.Ytilt = -cos(azimuthAngle) * cos(altitudeAngle) / maxTilt;
-        IOS_INPUT_LOG(
-            @"TABLET: X:%f,Y:%f,P:%f", tablet_data.Xtilt, tablet_data.Ytilt, tablet_data.Pressure);
-        break;
-      }
+      /* Convert to x and y tilt - range -1.0 (left) to +1.0 (right). */
+      tablet_data.Xtilt = sin(azimuthAngle) * cos(altitudeAngle) / maxTilt;
+      tablet_data.Ytilt = -cos(azimuthAngle) * cos(altitudeAngle) / maxTilt;
+      IOS_INPUT_LOG(
+          @"TABLET: X:%f,Y:%f,P:%f", tablet_data.Xtilt, tablet_data.Ytilt, tablet_data.Pressure);
+      break;
+    }
+    else if (touch.type == UITouchTypeIndirectPointer) {
+      GHOST_IOSMouseEventData data = {touch, event.buttonMask};
+      system->handleMouseEvent(&data);
     }
   }
 }
@@ -592,6 +604,13 @@ struct UserInputEvent {
 /* Reset tablet data. */
 - (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event
 {
+  for (UITouch *touch in touches) {
+    if (touch.type == UITouchTypeIndirectPointer) {
+      GHOST_IOSMouseEventData data = {touch, event.buttonMask};
+      system->handleMouseEvent(&data);
+    }
+  }
+
   [super touchesEnded:touches withEvent:event];
   current_pencil_touch = nil;
   tablet_data = GHOST_TABLET_DATA_NONE;
@@ -600,6 +619,13 @@ struct UserInputEvent {
 /* Reset tablet data. */
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event
 {
+  for (UITouch *touch in touches) {
+    if (touch.type == UITouchTypeIndirectPointer) {
+      GHOST_IOSMouseEventData data = {touch, event.buttonMask};
+      system->handleMouseEvent(&data);
+    }
+  }
+
   [super touchesCancelled:touches withEvent:event];
   current_pencil_touch = nil;
   tablet_data = GHOST_TABLET_DATA_NONE;
