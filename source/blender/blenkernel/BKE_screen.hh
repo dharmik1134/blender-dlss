@@ -490,6 +490,8 @@ struct PanelType {
   char pin_to_last_property[BKE_ST_MAXNAME];
   short space_type;
   short region_type;
+  /** Stable identifier of the custom space this panel belongs to. */
+  char space_idname[BKE_ST_MAXNAME];
   /** For popovers, 0 for default. */
   int ui_units_x;
   /**

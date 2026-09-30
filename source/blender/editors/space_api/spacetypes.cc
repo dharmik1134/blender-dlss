@@ -151,6 +151,12 @@ static SpaceLink *custom_space_create(const ScrArea * /*area*/, const Scene * /*
   footer->regiontype = RGN_TYPE_FOOTER;
   footer->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_TOP : RGN_ALIGN_BOTTOM;
 
+  ARegion *sidebar = BKE_area_region_new();
+  BLI_addtail(&space->regionbase, sidebar);
+  sidebar->regiontype = RGN_TYPE_UI;
+  sidebar->alignment = RGN_ALIGN_RIGHT;
+  sidebar->flag = RGN_FLAG_HIDDEN;
+
   ARegion *main_region = BKE_area_region_new();
   BLI_addtail(&space->regionbase, main_region);
   main_region->regiontype = RGN_TYPE_WINDOW;
@@ -170,19 +176,29 @@ static void custom_space_blend_write(BlendWriter *writer, SpaceLink *sl)
   writer->write_struct_cast<SpaceCustom>(sl);
 }
 
-static void custom_space_main_region_draw(const bContext *C, ARegion * /*region*/)
+static void custom_space_main_region_init(wmWindowManager *wm, ARegion *region)
 {
-  ui::theme::frame_buffer_clear(TH_BACK);
+  ED_region_panels_init(wm, region);
+}
 
-  SpaceLink *space = CTX_wm_space_data(C);
-  if (!(space && space->spacetype == SPACE_CUSTOM)) {
-    return;
+static void custom_space_main_region_layout(const bContext *C, ARegion *region)
+{
+  const SpaceType *st = custom_space_type_from_area(CTX_wm_area(C));
+  if (!(st && st->draw)) {
+    ED_region_panels_layout(C, region);
   }
+}
 
-  SpaceCustom *custom_space = reinterpret_cast<SpaceCustom *>(space);
-  SpaceType *st = BKE_spacetype_custom_find(custom_space->idname);
+static void custom_space_main_region_draw(const bContext *C, ARegion *region)
+{
+  SpaceLink *space = CTX_wm_space_data(C);
+  SpaceType *st = custom_space_type_from_area(CTX_wm_area(C));
   if (st && st->draw) {
+    ui::theme::frame_buffer_clear(TH_BACK);
     st->draw(C, space);
+  }
+  else {
+    ED_region_panels_draw(C, region);
   }
 }
 
@@ -257,9 +273,21 @@ static void ed_spacetype_custom_register()
 
   ARegionType *main_region = MEM_new_zeroed<ARegionType>("custom space window region");
   main_region->regionid = RGN_TYPE_WINDOW;
+  main_region->init = custom_space_main_region_init;
+  main_region->layout = custom_space_main_region_layout;
   main_region->draw = custom_space_main_region_draw;
   main_region->keymapflag = ED_KEYMAP_UI;
   BLI_addhead(&st->regiontypes, main_region);
+
+  ARegionType *sidebar = MEM_new_zeroed<ARegionType>("custom space sidebar region");
+  sidebar->regionid = RGN_TYPE_UI;
+  sidebar->prefsizex = UI_SIDEBAR_PANEL_WIDTH;
+  sidebar->keymapflag = ED_KEYMAP_UI;
+  sidebar->init = ED_region_panels_init;
+  sidebar->snap_size = ED_region_generic_panel_region_snap_size;
+  sidebar->layout = ED_region_panels_layout;
+  sidebar->draw = ED_region_panels_draw;
+  BLI_addhead(&st->regiontypes, sidebar);
 
   ARegionType *header = MEM_new_zeroed<ARegionType>("custom space header region");
   header->regionid = RGN_TYPE_HEADER;

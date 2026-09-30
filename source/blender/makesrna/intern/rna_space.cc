@@ -2633,8 +2633,8 @@ static void rna_ConsoleLine_body_set(PointerRNA *ptr, const char *value)
   ConsoleLine *ci = static_cast<ConsoleLine *>(ptr->data);
   size_t len = strlen(value);
 
-  if ((len >= size_t(ci->len_alloc)) ||
-      (len * 2 < size_t(ci->len_alloc))) { /* allocate a new string */
+  if ((len >= size_t(ci->len_alloc)) || (len * 2 < size_t(ci->len_alloc)))
+  { /* allocate a new string */
     MEM_delete(ci->line);
     ci->line = MEM_new_array_uninitialized<char>(len + 1, "rna_consoleline");
     ci->len_alloc = int(len + 1);
@@ -4335,7 +4335,7 @@ static StructRNA *rna_Space_register(Main * /*bmain*/,
   STRNCPY(st->name, dummy_st.name);
   st->iconid = dummy_st.iconid;
   st->description = description[0] ? BLI_strdup(description) : nullptr;
-  st->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), identifier, RNA_Space);
+  st->rna_ext.srna = RNA_def_struct_ptr(&RNA_blender_rna_get(), identifier, RNA_SpaceCustom);
   RNA_struct_blender_type_set(st->rna_ext.srna, st);
   st->rna_ext.data = data;
   st->rna_ext.call = call;
@@ -10056,6 +10056,8 @@ static void rna_def_space_custom(BlenderRNA *brna)
   StructRNA *srna = RNA_def_struct(brna, "SpaceCustom", "Space");
   RNA_def_struct_sdna(srna, "SpaceCustom");
   RNA_def_struct_ui_text(srna, "Custom Space", "Add-on-defined space data");
+
+  rna_def_space_generic_show_region_toggles(srna, 1 << RGN_TYPE_UI);
 }
 
 static void rna_def_space_project(BlenderRNA *brna)

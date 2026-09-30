@@ -133,6 +133,23 @@ static bool panel_poll(const bContext *C, PanelType *pt)
   return visible;
 }
 
+static bool panel_custom_space_poll(const bContext *C, PanelType *pt)
+{
+  const SpaceLink *space = CTX_wm_space_data(C);
+  if (!(space && space->spacetype == SPACE_CUSTOM)) {
+    return false;
+  }
+
+  const SpaceCustom *custom_space = reinterpret_cast<const SpaceCustom *>(space);
+  return STREQ(custom_space->idname, pt->space_idname) &&
+         BKE_spacetype_custom_find(custom_space->idname);
+}
+
+static bool panel_custom_space_poll_with_python(const bContext *C, PanelType *pt)
+{
+  return panel_custom_space_poll(C, pt) && panel_poll(C, pt);
+}
+
 static void panel_draw(const bContext *C, Panel *panel)
 {
   extern FunctionRNA *rna_Panel_draw_func;
@@ -296,6 +313,28 @@ static StructRNA *rna_Panel_register(Main *bmain,
   if (!(art = region_type_find(reports, dummy_pt.space_type, dummy_pt.region_type))) {
     return nullptr;
   }
+  if (dummy_pt.space_type == SPACE_CUSTOM) {
+    if (dummy_pt.space_idname[0] == '\0') {
+      BKE_report(reports,
+                 RPT_ERROR,
+                 "Registering panel class: bl_space_idname is required for custom spaces");
+      return nullptr;
+    }
+    if (!BKE_spacetype_custom_find(dummy_pt.space_idname)) {
+      BKE_reportf(reports,
+                  RPT_ERROR,
+                  "Registering panel class: bl_space_idname '%s' is not a registered custom "
+                  "space",
+                  dummy_pt.space_idname);
+      return nullptr;
+    }
+  }
+  else if (dummy_pt.space_idname[0] != '\0') {
+    BKE_report(reports,
+               RPT_ERROR,
+               "Registering panel class: bl_space_idname is only supported for custom spaces");
+    return nullptr;
+  }
 
   if (BKE_regiontype_uses_categories(art)) {
     if (dummy_pt.category[0] == '\0') {
@@ -378,6 +417,16 @@ static StructRNA *rna_Panel_register(Main *bmain,
                 dummy_pt.idname);
     return nullptr;
   }
+  if (parent && dummy_pt.space_type == SPACE_CUSTOM &&
+      !STREQ(parent->space_idname, dummy_pt.space_idname))
+  {
+    BKE_reportf(reports,
+                RPT_ERROR,
+                "%s parent '%s' belongs to a different custom space",
+                error_prefix,
+                dummy_pt.parent_id);
+    return nullptr;
+  }
 
   /* create a new panel type */
   if (_panel_descr[0]) {
@@ -405,7 +454,12 @@ static StructRNA *rna_Panel_register(Main *bmain,
   RNA_struct_blender_type_set(pt->rna_ext.srna, pt);
   RNA_def_struct_flag(pt->rna_ext.srna, STRUCT_NO_IDPROPERTIES);
 
-  pt->poll = (have_function[0]) ? panel_poll : nullptr;
+  if (pt->space_type == SPACE_CUSTOM) {
+    pt->poll = have_function[0] ? panel_custom_space_poll_with_python : panel_custom_space_poll;
+  }
+  else {
+    pt->poll = have_function[0] ? panel_poll : nullptr;
+  }
   pt->draw = (have_function[1]) ? panel_draw : nullptr;
   pt->draw_header = (have_function[2]) ? panel_draw_header : nullptr;
   pt->draw_header_preset = (have_function[3]) ? panel_draw_header_preset : nullptr;
@@ -2025,6 +2079,12 @@ static void rna_def_panel(BlenderRNA *brna)
   RNA_def_property_enum_items(prop, rna_enum_space_type_items);
   RNA_def_property_flag(prop, PROP_REGISTER);
   RNA_def_property_ui_text(prop, "Space Type", "The space where the panel is going to be used in");
+
+  prop = RNA_def_property(srna, "bl_space_idname", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_sdna(prop, nullptr, "type->space_idname");
+  RNA_def_property_flag(prop, PROP_REGISTER_OPTIONAL);
+  RNA_def_property_ui_text(
+      prop, "Space ID Name", "The stable ID name of the custom space where the panel is used");
 
   prop = RNA_def_property(srna, "bl_region_type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "type->region_type");
