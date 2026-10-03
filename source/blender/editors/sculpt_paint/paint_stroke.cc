@@ -376,9 +376,7 @@ bool PaintStroke::update(bContext *C,
   else {
     /* curve strokes do their own rake calculation */
     if (brush.stroke_method != BRUSH_STROKE_CURVE) {
-      if (!BKE_paint_calculate_rake_rotation(
-              *paint, brush, mouse_init, true, !rake_started_))
-      {
+      if (!BKE_paint_calculate_rake_rotation(*paint, brush, mouse_init, true, !rake_started_)) {
         /* Not enough motion to define an angle. */
         if (!rake_started_) {
           is_dry_run = true;

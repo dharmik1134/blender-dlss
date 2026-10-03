@@ -2018,11 +2018,8 @@ static bool paint_rake_rotation_active(const Brush &brush)
          tip_rake_rotation_active(brush);
 }
 
-bool BKE_paint_calculate_rake_rotation(Paint &paint,
-                                       const Brush &brush,
-                                       const float mouse_pos[2],
-                                       bool in_stroke,
-                                       bool is_first_dab)
+bool BKE_paint_calculate_rake_rotation(
+    Paint &paint, const Brush &brush, const float mouse_pos[2], bool in_stroke, bool is_first_dab)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
 
