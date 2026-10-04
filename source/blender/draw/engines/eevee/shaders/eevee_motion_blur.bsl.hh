@@ -76,8 +76,7 @@ template<enum TextureWriteFormat velocity_format> struct Resources {
   [[uniform(0)]] const MotionBlurData &motion_blur_buf;
   [[sampler(0)]] sampler2DDepth depth_tx;
   [[image(0, read_write, velocity_format)]] image2D velocity_img;
-  [[image(1, read_write, velocity_format)]] image2D velocity_local_img;
-  [[image(2, write, SFLOAT_16_16_16_16)]] image2D out_tiles_img;
+  [[image(1, write, SFLOAT_16_16_16_16)]] image2D out_tiles_img;
 
   [[shared]] uint payload_prev;
   [[shared]] uint payload_next;
@@ -122,6 +121,7 @@ void flatten_comp([[resource_table]] Resources<velocity_format> &srt,
                   [[local_invocation_index]] const uint local_index)
 {
   [[resource_table]] const CameraVelocity &cam_vel = srt.camera;
+  const ViewMatrices view = views.get(0);
 
   if (local_index == 0u) {
     srt.payload_prev = 0u;
@@ -139,7 +139,7 @@ void flatten_comp([[resource_table]] Resources<velocity_format> &srt,
   float2 render_size = float2(imageSize(srt.velocity_img).xy);
   float2 uv = (float2(texel) + 0.5f) / render_size;
   float depth = reverse_z::read(texelFetch(srt.depth_tx, texel, 0).r);
-  float4 motion = cam_vel.resolve(views, imageLoad(srt.velocity_img, texel), uv, depth);
+  float4 motion = cam_vel.resolve_local(view, imageLoad(srt.velocity_img, texel), uv, depth);
   if constexpr (velocity_format == SFLOAT_16_16) {
     /* imageLoad does not perform the swizzling like sampler does. Do it manually. */
     motion = motion.xyxy;
@@ -149,52 +149,38 @@ void flatten_comp([[resource_table]] Resources<velocity_format> &srt,
    * Unfortunately, we cannot convert to pixel space here since it is also used by TAA and the
    * motion blur needs to remain optional. */
   imageStore(srt.velocity_img, int2(global_id.xy), velocity::pack(motion));
-
-  /* See `RenderBuffers::vector_local_tx`. */
-  const ViewMatrices view = views.get(0);
-  float4 motion_local = motion;
-  if (is_panoramic(cam_vel.camera_curr.type)) {
-    float4 vector_local = imageLoad(srt.velocity_local_img, texel);
-#ifdef FLATTEN_RG
-    vector_local = vector_local.xyxy;
-#endif
-    motion_local = cam_vel.resolve_local(view, vector_local, uv, depth);
-    imageStore(srt.velocity_local_img, int2(global_id.xy), velocity::pack(motion_local));
-  }
-
   /* Clip velocity to viewport bounds (in NDC space). */
   float2 line_clip;
-  line_clip.x = line_unit_square_intersect_dist_safe(uv * 2.0f - 1.0f, motion_local.xy * 2.0f);
-  line_clip.y = line_unit_square_intersect_dist_safe(uv * 2.0f - 1.0f, -motion_local.zw * 2.0f);
-  motion_local *= min(line_clip, float2(1.0f)).xxyy;
+  line_clip.x = line_unit_square_intersect_dist_safe(uv * 2.0f - 1.0f, motion.xy * 2.0f);
+  line_clip.y = line_unit_square_intersect_dist_safe(uv * 2.0f - 1.0f, -motion.zw * 2.0f);
+  motion *= min(line_clip, float2(1.0f)).xxyy;
   /* Convert to pixel space. Note this is only for velocity tiles. */
-  motion_local *= render_size.xyxy;
+  motion *= render_size.xyxy;
   /* Rescale to shutter relative motion for viewport. */
-  motion_local *= srt.motion_blur_buf.motion_scale.xxyy;
+  motion *= srt.motion_blur_buf.motion_scale.xxyy;
 
-  /* Bound before packing into tiles, same radius as the gather pass's own clamp (see
-   * gather_blur()) - otherwise a large reprojected value here corrupts the uint conversion in
-   * pack_payload() below, well before the gather pass gets a chance to clamp it. */
+  /* Clamp to the same radius as gather_blur()'s clamp because pack_payload()'s uint conversion
+   * runs first and need this bounded. */
   float max_offset = srt.motion_blur_buf.panoramic_max_offset_px;
-  float prev_len = length(motion_local.xy);
+  float prev_len = length(motion.xy);
   if (prev_len > max_offset) {
-    motion_local.xy *= max_offset / prev_len;
+    motion.xy *= max_offset / prev_len;
   }
-  float next_len = length(motion_local.zw);
+  float next_len = length(motion.zw);
   if (next_len > max_offset) {
-    motion_local.zw *= max_offset / next_len;
+    motion.zw *= max_offset / next_len;
   }
 
-  uint sample_payload_prev = pack_payload(motion_local.xy, local_id.xy);
+  uint sample_payload_prev = pack_payload(motion.xy, local_id.xy);
   if (local_payload_prev < sample_payload_prev) {
     local_payload_prev = sample_payload_prev;
-    local_max_motion_prev = motion_local.xy;
+    local_max_motion_prev = motion.xy;
   }
 
-  uint sample_payload_next = pack_payload(motion_local.zw, local_id.xy);
+  uint sample_payload_next = pack_payload(motion.zw, local_id.xy);
   if (local_payload_next < sample_payload_next) {
     local_payload_next = sample_payload_next;
-    local_max_motion_next = motion_local.zw;
+    local_max_motion_next = motion.zw;
   }
 
   /* Compare the local payload with the other threads. */
@@ -359,13 +345,10 @@ struct Accumulator {
 };
 
 struct Resources {
-  [[resource_table]] srt_t<CameraVelocity> camera;
-
   [[uniform(0)]] const MotionBlurData &motion_blur_buf;
   [[sampler(0)]] sampler2DDepth depth_tx;
   [[sampler(1)]] sampler2D velocity_tx;
-  [[sampler(2)]] sampler2D velocity_local_tx;
-  [[sampler(3)]] sampler2D in_color_tx;
+  [[sampler(2)]] sampler2D in_color_tx;
   [[image(0, read, SFLOAT_16_16_16_16)]] const image2D in_tiles_img;
   [[image(1, write, SFLOAT_16_16_16_16)]] image2D out_color_img;
 
@@ -375,13 +358,6 @@ struct Resources {
   {
     /* We can load velocity without velocity_resolve() since we resolved during the flatten pass.
      */
-    [[resource_table]] const CameraVelocity &cam_vel = camera;
-    if (is_panoramic(cam_vel.camera_curr.type)) {
-      /* See `RenderBuffers::vector_local_tx`. */
-      float4 velocity = velocity::unpack(texture(velocity_local_tx, uv));
-      return velocity * float2(textureSize(velocity_local_tx, 0)).xyxy *
-             motion_blur_buf.motion_scale.xxyy;
-    }
     float4 velocity = velocity::unpack(texture(velocity_tx, uv));
     return velocity * float2(textureSize(velocity_tx, 0)).xyxy * motion_blur_buf.motion_scale.xxyy;
   }
