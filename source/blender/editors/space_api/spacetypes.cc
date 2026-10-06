@@ -10,6 +10,8 @@
 
 #include "MEM_guardedalloc.h"
 
+#include <fmt/format.h>
+
 #include "DNA_space_enums.h"
 #include "DNA_space_types.h"
 #include "DNA_windowmanager_types.h"
@@ -75,7 +77,7 @@ static const SpaceCustom *custom_space_from_area(const ScrArea *area)
   if (!area) {
     return nullptr;
   }
-  const SpaceLink *space = static_cast<const SpaceLink *>(area->spacedata.first);
+  const SpaceLink *space = area->spacedata.first_as<SpaceLink>();
   if (!(space && space->spacetype == SPACE_CUSTOM)) {
     return nullptr;
   }
@@ -98,7 +100,7 @@ static int custom_space_subtype_get(ScrArea *area)
 
 static void custom_space_subtype_set(ScrArea *area, int value)
 {
-  SpaceCustom *space = static_cast<SpaceCustom *>(area->spacedata.first);
+  SpaceCustom *space = area->spacedata.first_as<SpaceCustom>();
   const Span<SpaceType *> custom_types = BKE_spacetypes_custom_list();
   if (value > 0 && value <= custom_types.size()) {
     STRNCPY(space->idname, custom_types[value - 1]->idname);
