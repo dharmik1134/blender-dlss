@@ -354,6 +354,15 @@ SpaceType::~SpaceType()
 
 void BKE_spacetypes_free()
 {
+  for (SpaceType *st : get_custom_space_types()) {
+    if (st->rna_ext.free) {
+      st->rna_ext.free(st->rna_ext.data);
+    }
+    if (st->description) {
+      MEM_delete_void(static_cast<void *>(const_cast<char *>(st->description)));
+    }
+    MEM_delete(st);
+  }
   get_custom_space_types().clear_and_shrink();
   get_space_types().clear_and_shrink();
 }
