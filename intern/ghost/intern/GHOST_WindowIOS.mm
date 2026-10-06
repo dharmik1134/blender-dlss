@@ -15,6 +15,7 @@
 #include "GHOST_EventKey.hh"
 #include "GHOST_EventTouch.hh"
 #include "GHOST_EventTrackpad.hh"
+#include "GHOST_EventWheel.hh"
 
 #import <GameController/GameController.h>
 #import <Metal/Metal.h>
@@ -50,6 +51,7 @@ struct UserInputEvent {
     PAN_GESTURE,
     PAN_GESTURE_TWO_FINGERS,
     PINCH_GESTURE,
+    WHEEL,
     LEFT_BUTTON_DOWN,
     LEFT_BUTTON_UP,
     PENCIL_TAP,
@@ -89,6 +91,8 @@ struct UserInputEvent {
         return @"PAN2F";
       case PINCH_GESTURE:
         return @"PINCH";
+      case WHEEL:
+        return @"WHEEL";
       case LEFT_BUTTON_DOWN:
         return @"LB-DOWN";
       case LEFT_BUTTON_UP:
@@ -246,6 +250,10 @@ struct UserInputEvent {
   UIScreenEdgePanGestureRecognizer *edge_swipe_left;
   UIScreenEdgePanGestureRecognizer *edge_swipe_right;
 
+  GHOSTUIPanGestureRecognizer *wheel_gesture_recognizer;
+  GHOSTUIPanGestureRecognizer *trackpad_scroll_gesture_recognizer;
+  GHOSTUIPinchGestureRecognizer *trackpad_zoom_gesture_recognizer;
+
   /* Data from the Apple pencil */
   UITouch *current_pencil_touch;
   GHOST_TabletData tablet_data;
@@ -280,6 +288,9 @@ struct UserInputEvent {
 - (void)handlePan:(GHOSTUIPanGestureRecognizer *)sender;
 - (void)handlePan2f:(GHOSTUIPanGestureRecognizer *)sender;
 - (void)handleZoom:(GHOSTUIPinchGestureRecognizer *)sender;
+- (CGPoint)getCursorPoint;
+- (void)handleIndirectScroll:(GHOSTUIPanGestureRecognizer *)sender;
+- (void)handleTrackpadZoom:(GHOSTUIPinchGestureRecognizer *)sender;
 
 /* Keyboard press event callbacks. */
 - (void)pressesBegan:(NSSet<UIPress *> *)presses withEvent:(UIPressesEvent *)event;
@@ -408,6 +419,34 @@ struct UserInputEvent {
   pan2f_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypePencil), @(UITouchTypeDirect) ];
   [window->getView() addGestureRecognizer:pan2f_gesture_recognizer];
 
+  /* Indirect pointer scrolling, Mouse wheels report discrete scrolls
+   * and trackpads continuous ones, so use one recognizer per type. */
+  wheel_gesture_recognizer = [[GHOSTUIPanGestureRecognizer alloc]
+      initWithTarget:self
+              action:@selector(handleIndirectScroll:)];
+  wheel_gesture_recognizer.delegate = self;
+  wheel_gesture_recognizer.cancelsTouchesInView = false;
+  wheel_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypeIndirectPointer) ];
+  wheel_gesture_recognizer.allowedScrollTypesMask = UIScrollTypeMaskDiscrete;
+  [window->getView() addGestureRecognizer:wheel_gesture_recognizer];
+
+  trackpad_scroll_gesture_recognizer = [[GHOSTUIPanGestureRecognizer alloc]
+      initWithTarget:self
+              action:@selector(handleIndirectScroll:)];
+  trackpad_scroll_gesture_recognizer.delegate = self;
+  trackpad_scroll_gesture_recognizer.cancelsTouchesInView = false;
+  trackpad_scroll_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypeIndirectPointer) ];
+  trackpad_scroll_gesture_recognizer.allowedScrollTypesMask = UIScrollTypeMaskContinuous;
+  [window->getView() addGestureRecognizer:trackpad_scroll_gesture_recognizer];
+
+  trackpad_zoom_gesture_recognizer = [[GHOSTUIPinchGestureRecognizer alloc]
+      initWithTarget:self
+              action:@selector(handleTrackpadZoom:)];
+  trackpad_zoom_gesture_recognizer.delegate = self;
+  trackpad_zoom_gesture_recognizer.cancelsTouchesInView = false;
+  trackpad_zoom_gesture_recognizer.allowedTouchTypes = @[ @(UITouchTypeIndirectPointer) ];
+  [window->getView() addGestureRecognizer:trackpad_zoom_gesture_recognizer];
+
   /* Pinch/Zoom gesture recognizer. */
   zoom_gesture_recognizer = [[GHOSTUIPinchGestureRecognizer alloc]
       initWithTarget:self
@@ -491,6 +530,22 @@ struct UserInputEvent {
                                                                   event_info.translation.x,
                                                                   event_info.translation.y,
                                                                   true));
+          break;
+        case UserInputEvent::EventTypes::WHEEL:
+          if (event_info.translation.y != 0.0f) {
+            system->pushEvent(
+                std::make_unique<GHOST_EventWheel>(system->getMilliSeconds(),
+                                                   window,
+                                                   GHOST_kEventWheelAxisVertical,
+                                                   event_info.translation.y > 0.0f ? 1 : -1));
+          }
+          if (event_info.translation.x != 0.0f) {
+            system->pushEvent(
+                std::make_unique<GHOST_EventWheel>(system->getMilliSeconds(),
+                                                   window,
+                                                   GHOST_kEventWheelAxisHorizontal,
+                                                   event_info.translation.x > 0.0f ? 1 : -1));
+          }
           break;
         case UserInputEvent::EventTypes::LEFT_BUTTON_DOWN:
           system->pushEvent(std::make_unique<GHOST_EventButton>(system->getMilliSeconds(),
@@ -767,6 +822,57 @@ struct UserInputEvent {
   {
     /* Set translation back to zero. */
     [sender setCachedTranslation:CGPointMake(0.0f, 0.0f)];
+  }
+}
+
+/* Current pointer position in window pixels, for scroll/zoom from indirect pointers. */
+- (CGPoint)getCursorPoint
+{
+  return [hover_gesture_recognizer getScaledTouchPoint:window];
+}
+
+/* Scrolling from an indirect pointer (external mouse or trackpad). */
+- (void)handleIndirectScroll:(GHOSTUIPanGestureRecognizer *)sender
+{
+  if (sender.state == UIGestureRecognizerStateBegan ||
+      sender.state == UIGestureRecognizerStateChanged)
+  {
+    CGPoint translation = [sender getScaledTranslation:window];
+    CGPoint relative_translation = [sender getRelativeTranslation:translation];
+    [sender setCachedTranslation:translation];
+
+    if (!CGPointEqualToPoint(relative_translation, CGPointMake(0.0f, 0.0f))) {
+      CGPoint cursor_point = [self getCursorPoint];
+      UserInputEvent event_info(&cursor_point, &relative_translation, nullptr, false);
+      event_info.add_event(sender == wheel_gesture_recognizer ?
+                               UserInputEvent::EventTypes::WHEEL :
+                               UserInputEvent::EventTypes::PAN_GESTURE_TWO_FINGERS);
+      [self generateUserInputEvents:event_info];
+    }
+  }
+  else if (sender.state == UIGestureRecognizerStateEnded ||
+           sender.state == UIGestureRecognizerStateCancelled ||
+           sender.state == UIGestureRecognizerStateFailed)
+  {
+    [sender setCachedTranslation:CGPointMake(0.0f, 0.0f)];
+  }
+}
+
+/* Trackpad pinch has no touches, use the gesture scale instead (as Cocoa magnification). */
+- (void)handleTrackpadZoom:(GHOSTUIPinchGestureRecognizer *)sender
+{
+  if (sender.state == UIGestureRecognizerStateBegan) {
+    [sender setCachedDistance:sender.scale];
+  }
+  else if (sender.state == UIGestureRecognizerStateChanged) {
+    CGFloat relative_dist = (sender.scale - [sender getCachedDistance]) * 125.0;
+    [sender setCachedDistance:sender.scale];
+    if (fabs(relative_dist) > 0.0) {
+      CGPoint cursor_point = [self getCursorPoint];
+      UserInputEvent event_info(&cursor_point, nullptr, &relative_dist, false);
+      event_info.add_event(UserInputEvent::EventTypes::PINCH_GESTURE);
+      [self generateUserInputEvents:event_info];
+    }
   }
 }
 
