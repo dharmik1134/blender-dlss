@@ -774,6 +774,7 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "IMB_imbuf_types.hh"
 
 #  include "UI_interface.hh"
+#  include "UI_interface_c.hh"
 #  include "UI_view2d.hh"
 
 #  include "SEQ_proxy.hh"
@@ -4352,7 +4353,7 @@ static StructRNA *rna_Space_register(Main * /*bmain*/,
   return st->rna_ext.srna;
 }
 
-static bool rna_Space_unregister(Main * /*bmain*/, StructRNA *type)
+static bool rna_Space_unregister(Main *bmain, StructRNA *type)
 {
   SpaceType *st = static_cast<SpaceType *>(RNA_struct_blender_type_get(type));
   if (!st) {
@@ -4360,6 +4361,7 @@ static bool rna_Space_unregister(Main * /*bmain*/, StructRNA *type)
   }
 
   BKE_spacetype_custom_remove(st);
+  ui::refresh_for_srna_unregister(bmain, type);
   RNA_struct_free_extension(type, &st->rna_ext);
   RNA_struct_free(&RNA_blender_rna_get(), type);
   if (st->description) {
