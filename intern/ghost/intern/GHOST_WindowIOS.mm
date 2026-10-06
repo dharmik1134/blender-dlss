@@ -1554,10 +1554,11 @@ GHOST_WindowIOS::~GHOST_WindowIOS()
     parent_window_->requestToActivateWindow();
     parent_window_ = nil;
   }
+
+  requestToDeactivateWindow();
   /* We have no choice but to resign, however this seems like it might cause issues. */
   if (system_ios_->current_active_window_ == this) {
     IOS_WINDOW_LOG(@"~GHOST_WindowIOS(): Warning, deactivating the active window %p?", this);
-    requestToDeactivateWindow();
     resignKeyWindow();
   }
 
