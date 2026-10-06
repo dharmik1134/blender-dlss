@@ -115,6 +115,16 @@ class GHOST_SystemHeadless : public GHOST_System {
   {
     return GHOST_kSuccess;
   }
+
+  GHOST_TSuccess presentFolderPicker(GHOST_IWindow * /*window*/) override
+  {
+    return GHOST_kSuccess;
+  }
+
+  GHOST_TSuccess removeFolderBookmark(const char * /*folderpath*/) override
+  {
+    return GHOST_kSuccess;
+  }
 #endif
   void putClipboard(const char * /*buffer*/, bool /*selection*/) const override
   { /* nop */

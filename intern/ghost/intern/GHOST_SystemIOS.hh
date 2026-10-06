@@ -250,6 +250,10 @@ class GHOST_SystemIOS : public GHOST_System {
   GHOST_TSuccess startSecurityScopedFileAccess(const char *filepath) override;
   GHOST_TSuccess stopSecurityScopedFileAccess(const char *filepath) override;
 
+  GHOST_TSuccess presentFolderPicker(GHOST_IWindow *window) override;
+  GHOST_TSuccess removeFolderBookmark(const char *folderpath) override;
+  GHOST_TSuccess saveFolderBookmark(void *folderURL, const char *identifier);
+
   /**
    * Handles a window event. Called by GHOST_WindowIOS window delegate
    * \param eventType: The type of window event.
@@ -353,4 +357,6 @@ class GHOST_SystemIOS : public GHOST_System {
   /** To prevent multiple warp, we store the time of the last warp event
    * and ignore mouse moved events generated before that. */
   double last_warp_timestamp_;
+  /** Resolves Folder URLs Bookmarks from NSUserDefaults. */
+  GHOST_TSuccess resolvePersistedFolderBookmarks();
 };

@@ -1203,6 +1203,62 @@ void FILE_OT_bookmark_add(wmOperatorType *ot)
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Add External Folder Bookmark Operators (Mobile)
+ * \{ */
+
+static wmOperatorStatus bookmark_add_external_invoke(bContext *C,
+                                                     wmOperator * /*op*/,
+                                                     const wmEvent * /*event*/)
+{
+  WM_window_folder_picker_present(CTX_wm_window(C));
+  return OPERATOR_FINISHED;
+}
+
+void FILE_OT_bookmark_add_external(wmOperatorType *ot)
+{
+  /* identifiers */
+  ot->name = "Add External Folder";
+  ot->description = "Grant access to a folder outside the app sandbox and bookmark it";
+  ot->idname = "FILE_OT_bookmark_add_external";
+
+  /* API callbacks. */
+  ot->invoke = bookmark_add_external_invoke;
+  ot->poll = ED_operator_file_browsing_active;
+}
+
+static wmOperatorStatus bookmark_add_external_finish_exec(bContext *C, wmOperator *op)
+{
+  ScrArea *area = CTX_wm_area(C);
+  FSMenu *fsmenu = ED_fsmenu_get();
+
+  char path[FILE_MAX];
+  RNA_string_get(op->ptr, "path", path);
+
+  fsmenu_insert_entry(
+      fsmenu, FS_CATEGORY_BOOKMARKS, path, nullptr, ICON_FILE_FOLDER, FS_INSERT_SAVE);
+  fsmenu_write_file_and_refresh_or_report_error(fsmenu, area, op->reports);
+
+  return OPERATOR_FINISHED;
+}
+
+void FILE_OT_bookmark_add_external_finish(wmOperatorType *ot)
+{
+  /* identifiers */
+  ot->name = "Folder Access Granted";
+  ot->description = "Internal: registers a newly granted external folder as a bookmark";
+  ot->idname = "FILE_OT_bookmark_add_external_finish";
+
+  /* API callbacks. */
+  ot->exec = bookmark_add_external_finish_exec;
+  ot->flag = OPTYPE_INTERNAL;
+
+  /* properties */
+  RNA_def_string_file_path(ot->srna, "path", nullptr, FILE_MAX, "Path", "");
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Delete Bookmark Operator
  * \{ */
 
@@ -1217,6 +1273,17 @@ static wmOperatorStatus bookmark_delete_exec(bContext *C, wmOperator *op)
   const int index = RNA_property_is_set(op->ptr, prop) ? RNA_property_int_get(op->ptr, prop) :
                                                          sfile->bookmarknr;
   if ((index > -1) && (index < nentries)) {
+#ifdef IOS
+    FSMenuEntry *entry = ED_fsmenu_get_entry(fsmenu, FS_CATEGORY_BOOKMARKS, index);
+    if (entry && entry->path) {
+      /* fsmenu entries always carry a trailing slash; the bookmark was saved keyed by the raw
+       * folder path (no trailing slash) - strip it back off so the lookup actually matches. */
+      char path[FILE_MAX];
+      STRNCPY(path, entry->path);
+      BLI_path_slash_rstrip(path);
+      WM_window_folder_bookmark_remove(path);
+    }
+#endif
     fsmenu_remove_entry(fsmenu, FS_CATEGORY_BOOKMARKS, index);
     fsmenu_write_file_and_refresh_or_report_error(fsmenu, area, op->reports);
   }

@@ -2011,6 +2011,22 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
       }
       break;
     }
+    case GHOST_kEventFolderBookmarkAdded: {
+      const char *path = static_cast<const char *>(data);
+
+      if (path) {
+        wmOperatorType *ot = WM_operatortype_find("FILE_OT_bookmark_add_external_finish", false);
+        CTX_wm_window_set(C, win);
+
+        PointerRNA props_ptr = WM_operator_properties_create_ptr(ot);
+        RNA_string_set(&props_ptr, "path", path);
+        WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &props_ptr, nullptr);
+        WM_operator_properties_free(&props_ptr);
+
+        CTX_wm_window_set(C, nullptr);
+      }
+      break;
+    }
     case GHOST_kEventDraggingDropDone: {
       const GHOST_TEventDragnDropData *ddd = static_cast<const GHOST_TEventDragnDropData *>(data);
 
@@ -3465,6 +3481,31 @@ bool WM_window_is_temp_screen(const wmWindow *win)
 {
   const bScreen *screen = WM_window_get_active_screen(win);
   return (screen && screen->temp != 0);
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Folder Picker API
+ * \{ */
+
+void WM_window_folder_picker_present(wmWindow *win)
+{
+#ifdef IOS
+  GHOST_IWindow *ghost_window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
+  GHOST_ISystem::getSystem()->presentFolderPicker(ghost_window);
+#else
+  UNUSED_VARS(win);
+#endif
+}
+
+void WM_window_folder_bookmark_remove(const char *path)
+{
+#ifdef IOS
+  GHOST_ISystem::getSystem()->removeFolderBookmark(path);
+#else
+  UNUSED_VARS(path);
+#endif
 }
 
 /** \} */

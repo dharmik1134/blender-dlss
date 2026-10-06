@@ -295,6 +295,7 @@ class FILEBROWSER_PT_bookmarks_favorites(FileBrowserPanel, Panel):
     def draw(self, context):
         layout = self.layout
         space = context.space_data
+        import sys
 
         if space.bookmarks:
             row = layout.row()
@@ -307,6 +308,8 @@ class FILEBROWSER_PT_bookmarks_favorites(FileBrowserPanel, Panel):
 
             col = row.column(align=True)
             col.operator("file.bookmark_add", icon='ADD', text="")
+            if sys.platform == "ios":
+                col.operator("file.bookmark_add_external", icon='FILE_FOLDER', text="")
             col.operator("file.bookmark_delete", icon='REMOVE', text="")
 
             col.separator()
@@ -318,6 +321,8 @@ class FILEBROWSER_PT_bookmarks_favorites(FileBrowserPanel, Panel):
                 col.operator("file.bookmark_move", icon='TRIA_DOWN', text="").direction = 'DOWN'
         else:
             layout.operator("file.bookmark_add", icon='ADD')
+            if sys.platform == "ios":
+                layout.operator("file.bookmark_add_external", icon='FILE_FOLDER')
 
 
 class FILEBROWSER_MT_bookmarks_recents_specials_menu(Menu):

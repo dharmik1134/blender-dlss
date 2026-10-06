@@ -484,6 +484,8 @@ class GHOST_ISystem {
 
   virtual GHOST_TSuccess startSecurityScopedFileAccess(const char *filepath) = 0;
   virtual GHOST_TSuccess stopSecurityScopedFileAccess(const char *filepath) = 0;
+  virtual GHOST_TSuccess presentFolderPicker(GHOST_IWindow *window) = 0;
+  virtual GHOST_TSuccess removeFolderBookmark(const char *folderpath) = 0;
 #endif
 
   /***************************************************************************************

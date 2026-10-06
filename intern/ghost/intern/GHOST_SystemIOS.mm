@@ -612,6 +612,7 @@ GHOST_TSuccess GHOST_SystemIOS::init()
 #ifdef WITH_INPUT_NDOF
     m_ndofManager = new GHOST_NDOFManagerCocoa(*this);
 #endif
+    resolvePersistedFolderBookmarks();
   }
   return success;
 }
@@ -943,6 +944,106 @@ GHOST_TSuccess GHOST_SystemIOS::stopSecurityScopedFileAccess(const char *filepat
 {
   NSURL *url = [NSURL fileURLWithPath:[NSString stringWithUTF8String:filepath]];
   [url stopAccessingSecurityScopedResource];
+
+  return GHOST_kSuccess;
+}
+
+#define FOLDER_BOOKMARKS_DEFAULTS_KEY "BlenderFolderBookmarks"
+
+GHOST_TSuccess GHOST_SystemIOS::presentFolderPicker(GHOST_IWindow *window)
+{
+  GHOST_WindowIOS *window_ios = static_cast<GHOST_WindowIOS *>(window);
+  window_ios->presentFolderPicker();
+  return GHOST_kSuccess;
+}
+
+GHOST_TSuccess GHOST_SystemIOS::saveFolderBookmark(void *folderURL, const char *identifier)
+{
+  NSURL *url = (NSURL *)folderURL;
+  NSString *key = [NSString stringWithUTF8String:identifier];
+
+  NSError *error = nil;
+  NSData *bookmark = [url bookmarkDataWithOptions:0
+                   includingResourceValuesForKeys:nil
+                                    relativeToURL:nil
+                                            error:&error];
+  if (!bookmark) {
+    NSLog(@"GHOST_SystemIOS::saveFolderBookmark: bookmark creation failed: %@", error);
+    return GHOST_kFailure;
+  }
+
+  NSString *defaults_key = @FOLDER_BOOKMARKS_DEFAULTS_KEY;
+  NSMutableDictionary *stored =
+      [[[NSUserDefaults standardUserDefaults] dictionaryForKey:defaults_key] mutableCopy] ?:
+          [NSMutableDictionary dictionary];
+  stored[key] = bookmark;
+  [[NSUserDefaults standardUserDefaults] setObject:stored forKey:defaults_key];
+
+  pushEvent(
+      std::make_unique<GHOST_EventString>(getMilliSeconds(),
+                                          GHOST_kEventFolderBookmarkAdded,
+                                          current_active_window_,
+                                          static_cast<GHOST_TEventDataPtr>(strdup(identifier))));
+
+  return GHOST_kSuccess;
+}
+
+GHOST_TSuccess GHOST_SystemIOS::removeFolderBookmark(const char *folderpath)
+{
+  NSString *key = [NSString stringWithUTF8String:folderpath];
+  NSString *defaults_key = @FOLDER_BOOKMARKS_DEFAULTS_KEY;
+
+  NSDictionary<NSString *, NSData *> *stored = [[NSUserDefaults standardUserDefaults]
+      dictionaryForKey:defaults_key];
+  NSData *bookmark = stored[key];
+  if (!bookmark) {
+    /* Not a granted folder bookmark - nothing to do. */
+    return GHOST_kSuccess;
+  }
+
+  BOOL stale = NO;
+  NSError *error = nil;
+  NSURL *url = [NSURL URLByResolvingBookmarkData:bookmark
+                                         options:0
+                                   relativeToURL:nil
+                             bookmarkDataIsStale:&stale
+                                           error:&error];
+  if (url) {
+    [url stopAccessingSecurityScopedResource];
+  }
+
+  NSMutableDictionary *mutable_stored = [stored mutableCopy];
+  [mutable_stored removeObjectForKey:key];
+  [[NSUserDefaults standardUserDefaults] setObject:mutable_stored forKey:defaults_key];
+
+  return GHOST_kSuccess;
+}
+
+GHOST_TSuccess GHOST_SystemIOS::resolvePersistedFolderBookmarks()
+{
+  NSString *defaults_key = @FOLDER_BOOKMARKS_DEFAULTS_KEY;
+  NSDictionary<NSString *, NSData *> *stored = [[NSUserDefaults standardUserDefaults]
+      dictionaryForKey:defaults_key];
+
+  for (NSString *key in stored) {
+    BOOL stale = NO;
+    NSError *error = nil;
+    NSURL *url = [NSURL URLByResolvingBookmarkData:stored[key]
+                                           options:0
+                                     relativeToURL:nil
+                               bookmarkDataIsStale:&stale
+                                             error:&error];
+    if (!url) {
+      NSLog(@"GHOST_SystemIOS::resolvePersistedFolderBookmarks: resolve failed for %@: %@",
+            key,
+            error);
+      continue;
+    }
+    if (![url startAccessingSecurityScopedResource]) {
+      NSLog(@"GHOST_SystemIOS::resolvePersistedFolderBookmarks: failed to start scope for %@",
+            key);
+    }
+  }
 
   return GHOST_kSuccess;
 }

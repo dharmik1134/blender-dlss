@@ -32,6 +32,17 @@ void fsmenu_read_system(struct FSMenu *fsmenu, int read_bookmarks)
   BLI_snprintf(line, sizeof(line), "%s", [[ipad_doc_url path] UTF8String]);
   fsmenu_insert_entry(
       fsmenu, FS_CATEGORY_SYSTEM_BOOKMARKS, line, N_("Documents"), ICON_DOCUMENTS, FS_INSERT_LAST);
+
+  NSDictionary *folder_bookmarks = [[NSUserDefaults standardUserDefaults]
+      dictionaryForKey:@"BlenderFolderBookmarks"];
+  for (NSString *path in folder_bookmarks) {
+    fsmenu_insert_entry(fsmenu,
+                        FS_CATEGORY_SYSTEM_BOOKMARKS,
+                        path.UTF8String,
+                        nullptr,
+                        ICON_FILE_FOLDER,
+                        FS_INSERT_LAST);
+  }
 }
 
 }  // namespace blender

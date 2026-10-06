@@ -208,7 +208,7 @@ if(IOS)
   set(PLATFORM_LINKFLAGS "\
     -fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework UIKit -framework AudioToolbox \
     -framework CoreAudio -framework Metal -framework MetalKit -framework QuartzCore -framework ImageIO -framework GameController \
-    -framework CoreGraphics"
+    -framework CoreGraphics -framework UniformTypeIdentifiers"
   )
 else()
   set(PLATFORM_LINKFLAGS "\

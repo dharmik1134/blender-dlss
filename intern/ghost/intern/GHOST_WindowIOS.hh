@@ -361,6 +361,8 @@ class GHOST_WindowIOS : public GHOST_Window {
   /* This is the size of the window post-scaled */
   CGSize getNativeWindowSize();
   float getWindowScaleFactor();
+
+  void presentFolderPicker();
 };
 
 #ifdef WITH_INPUT_IME

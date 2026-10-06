@@ -5,6 +5,7 @@
 #include "GHOST_WindowIOS.hh"
 
 #include "GHOST_ContextIOS.hh"
+#include "GHOST_ISystem.hh"
 #include "GHOST_SystemIOS.hh"
 
 #include "GHOST_Debug.hh"
@@ -1308,7 +1309,7 @@ struct UserInputEvent {
 
 @end
 
-@interface GHOST_IOSViewController : UIViewController
+@interface GHOST_IOSViewController : UIViewController <UIDocumentPickerDelegate>
 
 - (nonnull instancetype)initWithMetalKitView:(nonnull MTKView *)mtkView;
 
@@ -1365,6 +1366,59 @@ struct UserInputEvent {
 {
   /* Make the Home Indicator (the bottom-center white navigation bar) auto-hide when possible. */
   return YES;
+}
+
+- (void)presentFolderPickerForWindow:(GHOST_WindowIOS *)window
+{
+  _pickerRequestingWindow = window;
+  UIDocumentPickerViewController *picker = [[UIDocumentPickerViewController alloc]
+      initForOpeningContentTypes:@[ UTTypeFolder ]];
+  picker.delegate = self;
+  picker.allowsMultipleSelection = NO; /* one folder per pick. */
+  [self presentViewController:picker animated:YES completion:nil];
+}
+
+- (void)documentPicker:(UIDocumentPickerViewController *)controller
+    didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls
+{
+  NSURL *folderURL = urls.firstObject;
+  if (!folderURL) {
+    _pickerRequestingWindow = nil;
+    [self dismissViewControllerAnimated:YES completion:nil];
+    return;
+  }
+
+  if (![folderURL startAccessingSecurityScopedResource]) {
+    NSLog(@"GHOST_IOSViewController: failed to start security scope on pick");
+    _pickerRequestingWindow = nil;
+    [self dismissViewControllerAnimated:YES completion:nil];
+    return;
+  }
+
+  /* UTTypeFolder restricts the picker's browsing UI, but it isn't reliably enforced by every
+   * file provider (e.g. the Recents tab can bypass it) - verify it's actually a folder. */
+  BOOL is_directory = NO;
+  BOOL exists = [[NSFileManager defaultManager] fileExistsAtPath:folderURL.path
+                                                     isDirectory:&is_directory];
+  if (!exists || !is_directory) {
+    NSLog(@"GHOST_IOSViewController: picked item is not a folder, ignoring");
+    [folderURL stopAccessingSecurityScopedResource];
+    _pickerRequestingWindow = nil;
+    [self dismissViewControllerAnimated:YES completion:nil];
+    return;
+  }
+
+  GHOST_SystemIOS *system = static_cast<GHOST_SystemIOS *>(GHOST_ISystem::getSystem());
+  system->saveFolderBookmark((void *)folderURL, folderURL.path.UTF8String);
+  _pickerRequestingWindow = nil;
+
+  [self dismissViewControllerAnimated:YES completion:nil];
+}
+
+- (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller
+{
+  _pickerRequestingWindow = nil;
+  [self dismissViewControllerAnimated:YES completion:nil];
 }
 
 @end
@@ -1853,6 +1907,11 @@ GHOST_TSuccess GHOST_WindowIOS::hideOnscreenKeyboard()
 {
   GHOSTUIWindow *ghost_rootWindow = (GHOSTUIWindow *)rootWindow;
   return [ghost_rootWindow hideOnscreenKeyboard];
+}
+
+void GHOST_WindowIOS::presentFolderPicker()
+{
+  [(GHOST_IOSViewController *)uiview_controller_ presentFolderPickerForWindow:this];
 }
 
 const char *GHOST_WindowIOS::getLastKeyboardString()

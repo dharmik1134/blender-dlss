@@ -397,6 +397,8 @@ enum GHOST_TEventType {
 
   GHOST_kEventOpenMainFile, /* Needed for Cocoa to open double-clicked .blend file at startup. */
   GHOST_kEventNativeResolutionChange, /* Needed for Cocoa when window moves to other display. */
+  GHOST_kEventFolderBookmarkAdded,    /* Needed for UIKit to grant access to folder via the
+                                         folder picker. */
 
   GHOST_kEventImeCompositionStart,
   GHOST_kEventImeComposition,

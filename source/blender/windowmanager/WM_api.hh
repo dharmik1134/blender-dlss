@@ -471,6 +471,15 @@ void WM_window_ensure_active_view_layer(wmWindow *win) ATTR_NONNULL(1);
 
 bool WM_window_is_temp_screen(const wmWindow *win) ATTR_WARN_UNUSED_RESULT;
 
+/**
+ * Presents a folder picker to grant access to a folder outside the app sandbox (Mobile).
+ */
+void WM_window_folder_picker_present(wmWindow *win);
+/**
+ * Revokes a previously granted folder bookmark (Mobile).
+ */
+void WM_window_folder_bookmark_remove(const char *path);
+
 GHOST_IContext *WM_system_gpu_context_create();
 void WM_system_gpu_context_dispose(GHOST_IContext *context);
 void WM_system_gpu_context_activate(GHOST_IContext *context);

@@ -700,6 +700,8 @@ static void file_operatortypes()
   WM_operatortype_append(FILE_OT_next);
   WM_operatortype_append(FILE_OT_refresh);
   WM_operatortype_append(FILE_OT_bookmark_add);
+  WM_operatortype_append(FILE_OT_bookmark_add_external);
+  WM_operatortype_append(FILE_OT_bookmark_add_external_finish);
   WM_operatortype_append(FILE_OT_bookmark_delete);
   WM_operatortype_append(FILE_OT_bookmark_cleanup);
   WM_operatortype_append(FILE_OT_bookmark_move);

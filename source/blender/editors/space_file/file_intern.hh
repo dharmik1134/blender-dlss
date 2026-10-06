@@ -83,6 +83,8 @@ void FILE_OT_select_all(wmOperatorType *ot);
 void FILE_OT_select_box(wmOperatorType *ot);
 void FILE_OT_select_bookmark(wmOperatorType *ot);
 void FILE_OT_bookmark_add(wmOperatorType *ot);
+void FILE_OT_bookmark_add_external(wmOperatorType *ot);
+void FILE_OT_bookmark_add_external_finish(wmOperatorType *ot);
 void FILE_OT_bookmark_delete(wmOperatorType *ot);
 void FILE_OT_bookmark_cleanup(wmOperatorType *ot);
 void FILE_OT_bookmark_move(wmOperatorType *ot);
