@@ -4176,41 +4176,43 @@ static SpaceType *rna_Space_type_get(PointerRNA *ptr)
 
 static void rna_Space_bl_idname_get(PointerRNA *ptr, char *value)
 {
-  if (const SpaceType *st = rna_Space_registered_type_get(ptr)) {
-    strcpy(value, st->idname);
+  const SpaceLink *space = ptr->data_as<SpaceLink>();
+  if (space && space->spacetype == SPACE_CUSTOM) {
+    strcpy(value, reinterpret_cast<const SpaceCustom *>(space)->idname);
     return;
   }
 
-  const SpaceLink *space = ptr->data_as<SpaceLink>();
-  strcpy(value,
-         space && space->spacetype == SPACE_CUSTOM ?
-             reinterpret_cast<const SpaceCustom *>(space)->idname :
-             "");
+  const SpaceType *st = rna_Space_registered_type_get(ptr);
+  strcpy(value, st ? st->idname : "");
 }
 
 static int rna_Space_bl_idname_length(PointerRNA *ptr)
 {
-  if (const SpaceType *st = rna_Space_registered_type_get(ptr)) {
-    return strlen(st->idname);
+  const SpaceLink *space = ptr->data_as<SpaceLink>();
+  if (space && space->spacetype == SPACE_CUSTOM) {
+    return strlen(reinterpret_cast<const SpaceCustom *>(space)->idname);
   }
 
-  const SpaceLink *space = ptr->data_as<SpaceLink>();
-  return space && space->spacetype == SPACE_CUSTOM ?
-             strlen(reinterpret_cast<const SpaceCustom *>(space)->idname) :
-             0;
+  const SpaceType *st = rna_Space_registered_type_get(ptr);
+  return st ? strlen(st->idname) : 0;
 }
 
 static void rna_Space_bl_idname_set(PointerRNA *ptr, const char *value)
 {
-  if (SpaceType *st = rna_Space_registered_type_get(ptr)) {
-    STRNCPY(st->idname, value);
-    return;
+  if (ptr->data_as<SpaceLink>() == space_registering_dummy && space_type_registering) {
+    STRNCPY(space_type_registering->idname, value);
   }
+}
 
-  SpaceLink *space = ptr->data_as<SpaceLink>();
-  if (space && space->spacetype == SPACE_CUSTOM) {
-    STRNCPY(reinterpret_cast<SpaceCustom *>(space)->idname, value);
+static int rna_Space_bl_idname_editable(const PointerRNA *ptr, const char **r_info)
+{
+  if (ptr->data_as<SpaceLink>() == space_registering_dummy) {
+    return PROP_EDITABLE;
   }
+  if (r_info) {
+    *r_info = "The identifier of a registered custom space cannot be changed";
+  }
+  return 0;
 }
 
 static void rna_Space_bl_label_get(PointerRNA *ptr, char *value)
@@ -4512,6 +4514,7 @@ static void rna_def_space(BlenderRNA *brna)
   prop = RNA_def_property(srna, "bl_idname", PROP_STRING, PROP_NONE);
   RNA_def_property_string_funcs(
       prop, "rna_Space_bl_idname_get", "rna_Space_bl_idname_length", "rna_Space_bl_idname_set");
+  RNA_def_property_editable_func(prop, "rna_Space_bl_idname_editable");
   RNA_def_property_flag(prop, PROP_REGISTER);
   RNA_def_property_ui_text(prop, "ID Name", "Unique identifier for the custom space type");
 
