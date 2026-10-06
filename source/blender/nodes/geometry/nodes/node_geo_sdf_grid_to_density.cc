@@ -32,8 +32,6 @@ static void node_geo_exec(GeoNodeExecParams params)
   openvdb::FloatGrid &vdb_grid = grid.grid_for_write(tree_token);
   vdb_grid.setGridClass(openvdb::GRID_FOG_VOLUME);
 
-  /* Convert the level set to a fog volume. This also sets the background value to zero. Inside the
-   * fog there will be a density of 1. */
   openvdb::tools::sdfToFogVolume(vdb_grid);
 
   params.set_output("Density Grid"_ustr, std::move(grid));
