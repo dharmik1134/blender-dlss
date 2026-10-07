@@ -19,11 +19,11 @@ CCL_NAMESPACE_BEGIN
  * The LocalIntersections is templated so that the compiler can define the function for ray_data
  * address space. */
 #ifdef __BVH_LOCAL__
-template<class LocalIntersections>
+template<class LocalIntersections, class LCGStateType = uint>
 ccl_device_forceinline int local_intersect_get_record_index(
     ccl_private LocalIntersections *local_isects,
     const float isect_t,
-    ccl_private uint *lcg_state,
+    ccl_private LCGStateType *lcg_state,
     const int max_hits)
 {
   if (lcg_state) {
@@ -58,24 +58,6 @@ ccl_device_forceinline int local_intersect_get_record_index(
   local_isects->num_hits = 1;
   return 0;
 }
-
-#  if defined(__KERNEL_METALRT__)
-template<class LocalIntersections>
-ccl_device_forceinline int local_intersect_get_record_index(
-    ccl_private LocalIntersections *local_isects,
-    const float isect_t,
-    ray_data uint *lcg_state,
-    const int max_hits)
-{
-  uint lcg_state_private = lcg_state ? *lcg_state : 0;
-  const int hit_index = local_intersect_get_record_index(
-      local_isects, isect_t, lcg_state ? &lcg_state_private : nullptr, max_hits);
-  if (lcg_state) {
-    *lcg_state = lcg_state_private;
-  }
-  return hit_index;
-}
-#  endif
 
 #endif /* __BVH_LOCAL__ */
 

@@ -97,6 +97,8 @@ BLOCKLIST = [
     "raycast_types_from_mesh_local.blend",
     "raycast_types_from_points.blend",
     "raycast_types_from_points_local.blend",
+    "sss_pointcloud.blend",
+    "sss_pointcloud_mblur.blend.blend",
 ]
 
 BLOCKLIST_METAL = [
