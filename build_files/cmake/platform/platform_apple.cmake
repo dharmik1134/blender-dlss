@@ -101,6 +101,7 @@ else()
   endif()
 
   set(PYTHON_INCLUDE_DIR "${LIBDIR}/python/include/python${PYTHON_VERSION}")
+  set(PYTHON_INCLUDE_DIRS "${PYTHON_INCLUDE_DIR}")
   set(PYTHON_LIBPATH "${LIBDIR}/python/lib")
 
   # libpython statically links its extension modules directly.
