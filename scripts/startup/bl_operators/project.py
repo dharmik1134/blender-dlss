@@ -410,8 +410,13 @@ def find_project_root_from_blend_file_path(blend_path):
     """
 
     for parent in blend_path.parents:
-        if parent.joinpath(PROJECT_DIR).is_dir():
-            return parent
+        try:
+            if parent.joinpath(PROJECT_DIR).is_dir():
+                return parent
+        except PermissionError:
+            # Outside the sandboxed/security-scoped folder (e.g. iOS) - nothing
+            # further up the tree is reachable either.
+            break
     return None
 
 
