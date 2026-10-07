@@ -4263,8 +4263,16 @@ static int rna_Space_bl_description_length(PointerRNA *ptr)
 static void rna_Space_bl_description_set(PointerRNA *ptr, const char *value)
 {
   SpaceType *st = rna_Space_registered_type_get(ptr);
-  if (st && st->description) {
-    BLI_strncpy(const_cast<char *>(st->description), value, RNA_DYN_DESCR_MAX);
+  if (!(st && st->description)) {
+    return;
+  }
+
+  char *description = const_cast<char *>(st->description);
+  if (!description[0]) {
+    BLI_strncpy_utf8(description, value, RNA_DYN_DESCR_MAX);
+  }
+  else {
+    BLI_assert_msg(0, "setting the bl_description on a registered custom space");
   }
 }
 
