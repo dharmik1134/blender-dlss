@@ -200,6 +200,7 @@ class VKCommandBuilder {
   using Barriers = IndexRange;
   using BarrierIndex = int64_t;
 
+  TimelineValue timeline_value_;
   /** Per group store the indices of the nodes. */
   Vector<GroupNodes> group_nodes_;
   /** Barriers that will be recorded just before the commands of a group are recorded. */
@@ -230,7 +231,9 @@ class VKCommandBuilder {
    * Build execution groups and barriers.
    * This method should be performed when the resources are locked.
    */
-  void build_nodes(VKRenderGraph &render_graph, Span<NodeHandle> node_handles);
+  void build_nodes(VKRenderGraph &render_graph,
+                   Span<NodeHandle> node_handles,
+                   TimelineValue batch_timeline);
 
   /**
    * Record commands of the nodes provided by the `node_handles` parameter. The commands are

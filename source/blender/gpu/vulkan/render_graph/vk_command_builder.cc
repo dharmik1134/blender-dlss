@@ -99,8 +99,11 @@ static VkImageLayout to_default_image_layout(VkImageAspectFlags aspect, bool use
 /** \name Build nodes
  * \{ */
 
-void VKCommandBuilder::build_nodes(VKRenderGraph &render_graph, Span<NodeHandle> node_handles)
+void VKCommandBuilder::build_nodes(VKRenderGraph &render_graph,
+                                   Span<NodeHandle> node_handles,
+                                   TimelineValue batch_timeline)
 {
+  timeline_value_ = batch_timeline;
   groups_init(render_graph, node_handles);
   groups_extract_barriers(render_graph, node_handles);
 }
@@ -706,7 +709,21 @@ void VKCommandBuilder::add_buffer_read_barriers(VKRenderGraph &render_graph,
         (resource_state.vk_access & link.vk_access_flags) == link.vk_access_flags &&
         (resource_state.vk_pipeline_stages & node_stages) == node_stages)
     {
+      resource_state.timeline_value = timeline_value_;
       /* Has already been covered in a previous call no need to add this one. */
+      continue;
+    }
+
+    /* The semaphore guarantees a memory dependency. Thus, we check if the resource has been used
+     * in the current batch and update the resource state.
+     *
+     * See
+     * https://docs.vulkan.org/spec/latest/chapters/synchronization.html#synchronization-semaphores-signaling.
+     */
+    if (resource_state.timeline_value < timeline_value_) {
+      resource_state.vk_access = link.vk_access_flags;
+      resource_state.vk_pipeline_stages = node_stages;
+      resource_state.timeline_value = timeline_value_;
       continue;
     }
 
@@ -749,6 +766,14 @@ void VKCommandBuilder::add_buffer_write_barriers(VKRenderGraph &render_graph,
     const VkAccessFlags wait_access = resource_state.vk_access;
     const VkPipelineStageFlags wait_stages = resource_state.vk_pipeline_stages;
 
+    /* The semaphore guarantees a memory dependency. Thus, when the resource was last used in a
+     * previous batch we can skip the barrier and only update the resource state.
+     *
+     * See
+     * https://docs.vulkan.org/spec/latest/chapters/synchronization.html#synchronization-semaphores-signaling.
+     */
+    const bool skip_barrier = resource_state.timeline_value < timeline_value_;
+
     if (!node_write_resources.contains(versioned_resource.handle)) {
       node_write_resources.append(versioned_resource.handle);
       resource_state.vk_access = link.vk_access_flags;
@@ -757,6 +782,11 @@ void VKCommandBuilder::add_buffer_write_barriers(VKRenderGraph &render_graph,
     else {
       resource_state.vk_access |= link.vk_access_flags;
       resource_state.vk_pipeline_stages |= node_stages;
+    }
+    resource_state.timeline_value = timeline_value_;
+
+    if (skip_barrier) {
+      continue;
     }
 
     r_barrier.src_stage_mask |= wait_stages;
@@ -890,6 +920,7 @@ void VKCommandBuilder::add_image_read_barriers(VKRenderGraph &render_graph,
         (resource_state.vk_pipeline_stages & node_stages) == node_stages &&
         resource_state.image_layout == link.vk_image_layout)
     {
+      resource_state.timeline_value = timeline_value_;
       /* Has already been covered in previous barrier no need to add this one. */
       continue;
     }
@@ -927,6 +958,7 @@ void VKCommandBuilder::add_image_read_barriers(VKRenderGraph &render_graph,
         resource_state.vk_access |= link.vk_access_flags;
         resource_state.vk_pipeline_stages |= node_stages;
       }
+      resource_state.timeline_value = timeline_value_;
       if (wait_access != VK_ACCESS_NONE && (wait_access & ~link.vk_access_flags) != 0) {
         /* Only synchronizes accesses, no layout transition. Use the subresource range of the link
          * so the barrier does not claim a layout for layers that the image tracker overrides. */
@@ -942,6 +974,32 @@ void VKCommandBuilder::add_image_read_barriers(VKRenderGraph &render_graph,
       continue;
     }
 
+    /* The semaphore guarantees a memory dependency. Thus, we check if the resource has been used
+     * in the current batch and update the resource state.
+     *
+     * See
+     * https://docs.vulkan.org/spec/latest/chapters/synchronization.html#synchronization-semaphores-signaling.
+     */
+    if (resource_state.timeline_value < timeline_value_) {
+      r_barrier.dst_stage_mask |= node_stages;
+      resource_state.vk_access = link.vk_access_flags;
+      resource_state.vk_pipeline_stages = node_stages;
+      resource_state.timeline_value = timeline_value_;
+      /* If image layouts are the same, skip the barrier. */
+      if (resource_state.image_layout == link.vk_image_layout) {
+        continue;
+      }
+      add_image_barrier(resource.image.vk_image,
+                        r_barrier,
+                        VK_ACCESS_NONE,
+                        link.vk_access_flags,
+                        resource_state.image_layout,
+                        link.vk_image_layout,
+                        link.vk_image_aspect,
+                        {});
+      resource_state.image_layout = link.vk_image_layout;
+      continue;
+    }
     VkAccessFlags wait_access = resource_state.vk_access;
 
     r_barrier.src_stage_mask |= resource_state.vk_pipeline_stages;
@@ -1024,6 +1082,7 @@ void VKCommandBuilder::add_image_write_barriers(VKRenderGraph &render_graph,
       }
       r_barrier.src_stage_mask |= wait_stages;
       r_barrier.dst_stage_mask |= node_stages;
+      resource_state.timeline_value = timeline_value_;
       if (wait_access != VK_ACCESS_NONE && (wait_access & ~link.vk_access_flags) != 0) {
         /* Memory-only barrier; see the comment in #add_image_read_barriers. */
         add_image_barrier(resource.image.vk_image,
@@ -1038,6 +1097,32 @@ void VKCommandBuilder::add_image_write_barriers(VKRenderGraph &render_graph,
       continue;
     }
 
+    /* The semaphore guarantees a memory dependency. Thus, when the resource was last used in a
+     * previous batch, no memory barrier is needed and only the layout transition is required.
+     *
+     * See
+     * https://docs.vulkan.org/spec/latest/chapters/synchronization.html#synchronization-semaphores-signaling.
+     */
+    if (resource_state.timeline_value < timeline_value_) {
+      r_barrier.dst_stage_mask |= node_stages;
+      resource_state.timeline_value = timeline_value_;
+      /* If image layouts are the same, skip the barrier. */
+      if (resource_state.image_layout == link.vk_image_layout) {
+        continue;
+      }
+      add_image_barrier(resource.image.vk_image,
+                        r_barrier,
+                        VK_ACCESS_NONE,
+                        link.vk_access_flags,
+                        resource_state.image_layout,
+                        link.vk_image_layout,
+                        link.vk_image_aspect,
+                        {});
+      resource_state.image_layout = link.vk_image_layout;
+      continue;
+    }
+
+    resource_state.timeline_value = timeline_value_;
     r_barrier.src_stage_mask |= wait_stages;
     r_barrier.dst_stage_mask |= node_stages;
 
