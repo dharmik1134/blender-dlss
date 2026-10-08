@@ -1489,15 +1489,13 @@ struct UserInputEvent {
 {
   NSURL *folderURL = urls.firstObject;
   if (!folderURL) {
-    _pickerRequestingWindow = nil;
-    [self dismissViewControllerAnimated:YES completion:nil];
+    [self dismissPicker];
     return;
   }
 
   if (![folderURL startAccessingSecurityScopedResource]) {
     NSLog(@"GHOST_IOSViewController: failed to start security scope on pick");
-    _pickerRequestingWindow = nil;
-    [self dismissViewControllerAnimated:YES completion:nil];
+    [self dismissPicker];
     return;
   }
 
@@ -1509,19 +1507,21 @@ struct UserInputEvent {
   if (!exists || !is_directory) {
     NSLog(@"GHOST_IOSViewController: picked item is not a folder, ignoring");
     [folderURL stopAccessingSecurityScopedResource];
-    _pickerRequestingWindow = nil;
-    [self dismissViewControllerAnimated:YES completion:nil];
+    [self dismissPicker];
     return;
   }
 
   GHOST_SystemIOS *system = static_cast<GHOST_SystemIOS *>(GHOST_ISystem::getSystem());
   system->saveFolderBookmark((void *)folderURL, folderURL.path.UTF8String);
-  _pickerRequestingWindow = nil;
-
-  [self dismissViewControllerAnimated:YES completion:nil];
+  [self dismissPicker];
 }
 
 - (void)documentPickerWasCancelled:(UIDocumentPickerViewController *)controller
+{
+  [self dismissPicker];
+}
+
+- (void)dismissPicker
 {
   _pickerRequestingWindow = nil;
   [self dismissViewControllerAnimated:YES completion:nil];
