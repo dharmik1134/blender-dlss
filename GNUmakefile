@@ -546,6 +546,31 @@ deps: .FORCE
 android: .FORCE
 	@echo "Building for Android from host $(HOST_OS)."
 
+# Unsigned iOS package, to be signed later.
+ipa: .FORCE
+	@echo Building Blender...
+	@if test -d "$(BUILD_DIR)/Blender.xcodeproj"; then \
+		echo "Using existing Xcode project in $(BUILD_DIR)"; \
+	else \
+		$(CMAKE_CONFIG) -G Xcode; \
+	fi
+
+# iOS needs the Xcode generator (host_tools assumes a multi-config build).
+	$(CMAKE_COMMAND) --build "$(BUILD_DIR)" --config $(BUILD_TYPE) -j $(NPROCS) -- CODE_SIGNING_ALLOWED=NO
+	
+# Packing .ipa
+	@rm -rf "$(BUILD_DIR)/ipa" "$(BUILD_DIR)/Blender.ipa" && \
+		mkdir -p "$(BUILD_DIR)/ipa/Payload" && \
+		cp -R "$(BUILD_DIR)/bin/$(BUILD_TYPE)/Blender.app" "$(BUILD_DIR)/ipa/Payload/" && \
+		(cd "$(BUILD_DIR)/ipa" && zip -qry ../Blender.ipa Payload) && \
+		rm -rf "$(BUILD_DIR)/ipa" && \
+		echo "Built iOS package: $(BUILD_DIR)/Blender.ipa"
+
+# `make ios` builds the .ipa, except for `make deps ios` which only builds dependencies.
+ifeq "$(filter deps, $(MAKECMDGOALS))" ""
+ios: ipa
+endif
+
 ios: .FORCE
 	@echo "Building for iOS from host $(HOST_OS)."
 
