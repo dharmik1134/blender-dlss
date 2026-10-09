@@ -30,7 +30,7 @@ if(IOS)
   set(WITH_PYTHON_MODULE OFF CACHE BOOL ${NO_PLATFORM_SUPPORT_MSG} FORCE)
   # Disable Audaspace as it had dependencies on CoreAudio components which do not exist on iOS
   # (like AudioToolbox/CoreAudioClock.h)
-  set(WITH_AUDASPACE OFF CACHE BOOL "Auto disabled due to lack of specific CoreAudio support on iOS" FORCE)
+  # set(WITH_AUDASPACE OFF CACHE BOOL "Auto disabled due to lack of specific CoreAudio support on iOS" FORCE)
   set(WITH_CYCLES_OSL OFF CACHE BOOL "Support for build time compilation of OSL Shaders not supported yet on iOS" FORCE)
   set(WITH_XR_OPENXR OFF CACHE BOOL "Auto disabled due to lack of openxr support" FORCE)
 endif()
@@ -209,7 +209,7 @@ if(IOS)
   set(PLATFORM_LINKFLAGS "\
     -fexceptions -framework CoreServices -framework Foundation -framework IOKit -framework UIKit -framework AudioToolbox \
     -framework CoreAudio -framework Metal -framework MetalKit -framework QuartzCore -framework ImageIO -framework GameController \
-    -framework CoreGraphics -framework UniformTypeIdentifiers"
+    -framework CoreGraphics -framework UniformTypeIdentifiers -framework AVFoundation"
   )
 else()
   set(PLATFORM_LINKFLAGS "\

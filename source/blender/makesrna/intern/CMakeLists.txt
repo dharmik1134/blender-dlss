@@ -332,6 +332,10 @@ if(WITH_COREAUDIO)
   add_definitions(-DWITH_COREAUDIO)
 endif()
 
+if(WITH_AVFOUNDATION)
+  add_definitions(-DWITH_AVFOUNDATION)
+endif()
+
 if(WITH_JACK)
   add_definitions(-DWITH_JACK)
 endif()

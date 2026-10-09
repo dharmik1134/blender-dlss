@@ -2260,7 +2260,7 @@ static int arg_handle_audio_disable(int /*argc*/, const char ** /*argv*/, void *
 static const char arg_handle_audio_set_doc[] =
     "\n\t"
     "Force sound system to a specific device.\n"
-    "\t'None' 'Default' 'SDL' 'OpenAL' 'CoreAudio' 'JACK' 'PulseAudio' 'WASAPI'.";
+    "\t'None' 'Default' 'SDL' 'OpenAL' 'CoreAudio' 'AVFoundation' 'JACK' 'PulseAudio' 'WASAPI'.";
 static int arg_handle_audio_set(int argc, const char **argv, void * /*data*/)
 {
   if (argc < 1) {

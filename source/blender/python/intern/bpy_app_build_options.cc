@@ -42,6 +42,7 @@ static PyStructSequence_Field app_builtopts_info_fields[] = {
     {"opensubdiv", nullptr},
     {"sdl", nullptr},
     {"coreaudio", nullptr},
+    {"avfoundation", nullptr},
     {"jack", nullptr},
     {"pulseaudio", nullptr},
     {"wasapi", nullptr},
@@ -198,6 +199,12 @@ static PyObject *make_builtopts_info()
 #endif
 
 #ifdef WITH_COREAUDIO
+  SetObjIncref(Py_True);
+#else
+  SetObjIncref(Py_False);
+#endif
+
+#ifdef WITH_AVFOUNDATION
   SetObjIncref(Py_True);
 #else
   SetObjIncref(Py_False);

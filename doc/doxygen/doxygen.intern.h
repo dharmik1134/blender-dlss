@@ -72,6 +72,8 @@
  *  \todo add to doxygen */
 /** \defgroup audcoreaudio Audaspace CoreAudio
  *  \ingroup audaspace */
+ /** \defgroup audavfoundation Audaspace AVFoundation
+  *  \ingroup audaspace */
 /** \defgroup audfx Audaspace FX
  *  \ingroup audaspace */
 /** \defgroup audopenal Audaspace OpenAL

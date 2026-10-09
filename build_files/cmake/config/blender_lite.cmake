@@ -78,6 +78,7 @@ elseif(WIN32)
   set(WITH_WASAPI              OFF CACHE BOOL "" FORCE)
 elseif(APPLE)
   set(WITH_COREAUDIO           OFF CACHE BOOL "" FORCE)
+  set(WITH_AVFOUNDATION        OFF CACHE BOOL "" FORCE)
 endif()
 
 # These should not have any impact but are disabled so they don't

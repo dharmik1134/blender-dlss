@@ -70,6 +70,7 @@ if(WIN32)
   set(WITH_WASAPI              OFF CACHE BOOL "" FORCE)
 endif()
 if(APPLE)
+  set(WITH_AVFOUNDATION        OFF CACHE BOOL "" FORCE)
   set(WITH_COREAUDIO           OFF CACHE BOOL "" FORCE)
 endif()
 

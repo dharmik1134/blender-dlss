@@ -70,7 +70,11 @@ set(WITH_SDL_AUDIO           OFF CACHE BOOL "" FORCE)
 
 # platform dependent options
 if(APPLE)
-  set(WITH_COREAUDIO           ON  CACHE BOOL "" FORCE)
+  if(IOS)
+    set(WITH_AVFOUNDATION        ON  CACHE BOOL "" FORCE)
+  else()
+    set(WITH_COREAUDIO           ON  CACHE BOOL "" FORCE)
+  endif()
   set(WITH_CYCLES_DEVICE_METAL ON  CACHE BOOL "" FORCE)
   set(WITH_BLENDER_THUMBNAILER ON  CACHE BOOL "" FORCE)
 endif()
