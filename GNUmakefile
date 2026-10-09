@@ -227,7 +227,8 @@ ifneq "$(findstring ios, $(MAKECMDGOALS))" ""
 	TARGET_CPU:=arm64
 
 	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_SYSTEM_NAME=$(TARGET_OS) \
-									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE)
+									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE) \
+									-DIOS=TRUE
 endif
 
 # iOS-simulator cross-compilation
@@ -237,7 +238,8 @@ ifneq "$(findstring ios-simulator, $(MAKECMDGOALS))" ""
 	TARGET_CPU:=arm64
 
 	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_SYSTEM_NAME=$(TARGET_OS) \
-									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE)
+									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE) \
+									-DIOS=TRUE
 endif
 
 # Use our OS and CPU architecture naming conventions.

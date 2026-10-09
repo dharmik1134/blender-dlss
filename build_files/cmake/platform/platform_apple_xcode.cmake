@@ -8,7 +8,6 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   message(STATUS "Building for cross-compilation platform target: ${APPLE_TARGET_DEVICE}, CMAKE_SYSTEM_NAME:${CMAKE_SYSTEM_NAME}")
   set(OSX_MIN_DEPLOYMENT_TARGET 16.4)
   set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "" FORCE)
-  add_definitions(-DIOS)
 
   if(APPLE_TARGET_DEVICE STREQUAL "ios")
     set(OSX_SDK_PREFIX "iPhoneOS")
