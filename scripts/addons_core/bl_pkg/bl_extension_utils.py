@@ -286,7 +286,7 @@ def command_output_from_json_0(
         python_args: Sequence[str],
 ) -> Generator[InfoItemSeq, bool, None]:
     # Android cannot spawn the bundled Python executable. Run extension commands in a thread instead.
-    if sys.platform == 'android':
+    if sys.platform == 'android' or sys.platform == 'ios':
         yield from command_output_from_thread(args, use_idle)
         return
 
