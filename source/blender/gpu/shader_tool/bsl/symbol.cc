@@ -582,6 +582,19 @@ struct SymbolParser : NodeErrorHandler {
       return table.err_cls;
     }
 
+    if (IdQualified parent_id = decl.parent_class(); parent_id.is_valid()) {
+      while (parent_id.is_valid()) {
+        SymbolClass *parent_cls = scope.lookup_class(table, parent_id).unwrap(this);
+        if (parent_cls->is_error) {
+          error(parent_id, Diag::UnknownIdentifier);
+        }
+        else {
+          cls->base_classes.emplace_back(parent_cls);
+        }
+        parent_id = parent_id.next();
+      }
+    }
+
     if (cls_template) {
       /* Add the template definition early so it can be queried during instantiation. */
       cls_template->instances.emplace(suffix, cls);

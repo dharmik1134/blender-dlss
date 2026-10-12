@@ -117,6 +117,8 @@ builtin::ClassId unary_suffix_operator_return_type(SymbolClass *lhs, TokenType o
 struct SymbolClass : SymbolScope {
   ResourceTableType srt_type = ResourceTableType::NONE;
 
+  std::vector<SymbolClass *> base_classes;
+
   SymbolClassTemplate *template_data = nullptr;
 
   SymbolFunction *operator_subscript = nullptr;

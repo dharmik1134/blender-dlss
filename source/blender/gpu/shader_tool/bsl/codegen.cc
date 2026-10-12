@@ -1127,6 +1127,9 @@ struct CodegenContext : NodeErrorHandler {
     LocalScope body = decl.body();
 
     {
+      /* TODO(fclem): In case of CRTP, emit the template instantiation. */
+    }
+    {
       /* First emit nested classes. */
       int class_id = 0;
       for (ClassDecl decl : body.children_of_type<ClassDecl>()) {
@@ -1212,6 +1215,10 @@ struct CodegenContext : NodeErrorHandler {
     /* Emit member variables. */
     int member_count = 0;
     int class_id = 0;
+    for (SymbolClass *cls : cls.base_classes) {
+      builder.ss << cls->identifier << " _" << cls->identifier << "; ";
+      member_count++;
+    }
     for (Node node : body.children_range()) {
       switch (node.type()) {
         case NodeType::VarDecl: {
@@ -1382,6 +1389,9 @@ struct CodegenContext : NodeErrorHandler {
     }
     else {
       int class_id = 0;
+      for (SymbolClass *cls : cls.base_classes) {
+        members += "r._" + cls->identifier + "=" + cls->identifier + "_ctor_();";
+      }
       for (Node node : decl.body().children_range()) {
         switch (node.type()) {
           case NodeType::VarDecl: {
