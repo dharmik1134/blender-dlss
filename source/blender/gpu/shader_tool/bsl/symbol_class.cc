@@ -93,8 +93,8 @@ void SymbolClass::ensure_size_and_align(NodeErrorHandler *err_handler, bool chec
   }
   size = 0;
   align = 1;
-  is_std140_compatible = true;
-  is_std430_compatible = true;
+  is_std140_compatible = !this->has_inheritance();
+  is_std430_compatible = !this->has_inheritance();
   for (SymbolVariable *var : non_static_variables_in_declaration_order()) {
     SymbolClass &cls = *var->type;
 

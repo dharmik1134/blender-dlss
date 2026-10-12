@@ -157,6 +157,11 @@ struct SymbolClass : SymbolScope {
 
   void ensure_size_and_align(NodeErrorHandler *err_handler = nullptr, bool check_st430 = false);
 
+  bool has_inheritance() const
+  {
+    return !base_classes.empty();
+  }
+
   bool is_srt() const
   {
     return srt_type != ResourceTableType::NONE;
