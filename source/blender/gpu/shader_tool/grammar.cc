@@ -170,6 +170,7 @@ struct ScopeParser {
         do {
           match_if(Public);
           match_if(Private);
+          match_if(Protected);
           qualified_id();
         } while (match_if(','));
       }
@@ -214,6 +215,7 @@ struct ScopeParser {
           attribute_or_subscript();
           break;
         case Private:
+        case Protected:
         case Public:
           next();
           match(':');

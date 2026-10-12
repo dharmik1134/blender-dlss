@@ -204,7 +204,7 @@ struct BSLParser {
       if (match_if(':')) {
         /* Inheritance. */
         do {
-          match_if(Public, Private);
+          match_if(Public, Private, Protected);
           qualified_id();
         } while (match_if(','));
       }
@@ -225,6 +225,7 @@ struct BSLParser {
         case Hash:
           preprocessor_directive();
           break;
+        case Protected:
         case Private:
         case Public: {
           NODE(AccessSpecifier);

@@ -590,6 +590,7 @@ struct SymbolParser : NodeErrorHandler {
         }
         else {
           cls->base_classes.emplace_back(parent_cls);
+          inherit_members(*cls, *parent_cls);
         }
         parent_id = parent_id.next();
       }
@@ -640,6 +641,21 @@ struct SymbolParser : NodeErrorHandler {
       var->set_offset(parent_class.is_union(), offset);
     }
     return cls;
+  }
+
+  void inherit_members(SymbolClass &cls, const SymbolClass &parent)
+  {
+    for (auto it : parent.variables) {
+      SymbolVariable *var = table.var_arena.alloc(*it.second.second);
+      cls.variable_override(var->original, var);
+      var->identifier = "_" + parent.identifier + "." + var->identifier;
+    }
+    for (auto it : parent.functions) {
+      cls.functions.insert_override(it.first, it.second.second, it.second.first);
+    }
+    for (auto it : parent.classes) {
+      cls.classes.insert_override(it.first, it.second.second, it.second.first);
+    }
   }
 
   void parse_func_forward_decl(SymbolScope &scope, FuncForwardDecl decl)
@@ -1071,10 +1087,18 @@ struct SymbolParser : NodeErrorHandler {
       sym->res_type = attr.res_type;
       sym->is_static |= attr.res_type != ResourceType::NONE;
       if (scope.variable_emplace(sym)) {
-        NOTE(scope.variables.find(sym->identifier)->second.first.tok,
-             Diag::NotePreviousDefinition,
-             sym->identifier);
-        error(sym->loc.tok, Diag::Redefinition, sym->identifier);
+        /* Check if redefinition is simply hiding a base class member. */
+        SymbolVariable *other = scope.variables.find(sym->identifier)->second.second;
+        if (scope.as_class() && scope.as_class() != other->parent_class()) {
+          /* Hide base class member. */
+          scope.variable_override(sym);
+        }
+        else {
+          NOTE(scope.variables.find(sym->identifier)->second.first.tok,
+               Diag::NotePreviousDefinition,
+               sym->identifier);
+          error(sym->loc.tok, Diag::Redefinition, sym->identifier);
+        }
       }
 
       if (is_srt_local_ref && !is_ref) {

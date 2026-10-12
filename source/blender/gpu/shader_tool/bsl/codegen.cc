@@ -362,6 +362,17 @@ struct CodegenContext : NodeErrorHandler {
       std::string params_str;
       if (sym->fn_type == SymbolFunction::MEMBER && list.parent().prev().back() != '.') {
         params_str += "this_";
+
+        const SymbolFunction *method = sym->as_function();
+        const SymbolFunction *scope_fn = scope.parent_function();
+        if (scope_fn && scope_fn->fn_type == SymbolFunction::MEMBER) {
+          const SymbolClass *caller_class = scope_fn->parent_class();
+          const SymbolClass *callee_class = method->parent_class();
+          if (caller_class != callee_class) {
+            /* We need to figure out what inheritance path this function is visible in. */
+            params_str += caller_class->get_path_to_base_class(callee_class);
+          }
+        }
         if (!list.is_empty()) {
           params_str += ", ";
         }

@@ -100,10 +100,19 @@ struct SymbolFunction : SymbolScope {
   {
     return this->parent->as_class();
   }
+  const SymbolClass *parent_class() const
+  {
+    return this->parent->as_class();
+  }
 
   bool is_entry_point() const
   {
     return entry_point_type != SymbolFunction::EntryPointType::NONE;
+  }
+
+  bool is_method() const
+  {
+    return fn_type != GLOBAL;
   }
 
   /* To be called on the first registered overload. */

@@ -180,6 +180,9 @@ struct SymbolClass : SymbolScope {
   };
 
   Result<vector<MemberNode>, TokenException> get_all_members_flat() const;
+  /* Visit all base classes and construct the access path to the first occurrence of \a base.
+   * WARNING: Recursive. */
+  std::string get_path_to_base_class(const SymbolClass *base) const;
 
  private:
   static optional<TokenException> get_flat_members_recursive(const SymbolClass *cls,

@@ -33,6 +33,20 @@ Result<vector<SymbolClass::MemberNode>, TokenException> SymbolClass::get_all_mem
   return {flat_buffer, err};
 }
 
+std::string SymbolClass::get_path_to_base_class(const SymbolClass *base) const
+{
+  for (SymbolClass *cls : base_classes) {
+    if (cls == base) {
+      return "._" + cls->identifier;
+    }
+    std::string path = cls->get_path_to_base_class(base);
+    if (!path.empty()) {
+      return "._" + cls->identifier + path;
+    }
+  }
+  return "";
+}
+
 /* Recursive helper to accumulate path and offsets */
 optional<TokenException> SymbolClass::get_flat_members_recursive(const SymbolClass *cls,
                                                                  const string &current_path,
