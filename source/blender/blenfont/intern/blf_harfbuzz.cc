@@ -248,7 +248,7 @@ ShapingData::ShapingData(FontBLF *font,
     }
     if (!segment_font->hb_font) {
       if (blf_ensure_face(segment_font)) {
-        segment_font->hb_font = hb_ft_font_create_referenced(segment_font->face);
+        segment_font->hb_font = hb_ft_font_create(segment_font->face, nullptr);
         hb_ot_font_set_funcs(segment_font->hb_font);
       }
       else {

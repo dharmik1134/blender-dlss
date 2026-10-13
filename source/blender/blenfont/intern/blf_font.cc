@@ -93,6 +93,12 @@ static void blf_face_finalizer(void *object)
 {
   FT_Face face = static_cast<FT_Face>(object);
   FontBLF *font = static_cast<FontBLF *>(face->generic.data);
+#ifdef WITH_HARFBUZZ
+  if (font->hb_font) {
+    hb_font_destroy(font->hb_font);
+    font->hb_font = nullptr;
+  }
+#endif
   font->face = nullptr;
 }
 
@@ -1817,6 +1823,7 @@ void blf_font_free(FontBLF *font)
 #ifdef WITH_HARFBUZZ
   if (font->hb_font) {
     hb_font_destroy(font->hb_font);
+    font->hb_font = nullptr;
   }
 #endif
 
