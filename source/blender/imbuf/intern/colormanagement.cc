@@ -1781,6 +1781,7 @@ struct DisplayBufferThread {
 struct DisplayBufferInitData {
   ImBuf *ibuf;
   ColormanageProcessor *cm_processor;
+  bool predivide;
   const float *buffer;
   uchar *byte_buffer;
 
@@ -1833,7 +1834,7 @@ static void display_buffer_init_handle(DisplayBufferThread *handle,
   handle->channels = channels;
   handle->dither = dither;
   handle->is_data = is_data;
-  handle->predivide = IMB_alpha_affects_rgb(ibuf);
+  handle->predivide = init_data->predivide;
 
   handle->byte_colorspace = init_data->byte_colorspace;
   handle->float_colorspace = init_data->float_colorspace;
@@ -2014,12 +2015,14 @@ static void display_buffer_apply_threaded(ImBuf *ibuf,
                                           uchar *byte_buffer,
                                           float *display_buffer,
                                           uchar *display_buffer_byte,
-                                          ColormanageProcessor *cm_processor)
+                                          ColormanageProcessor *cm_processor,
+                                          const bool predivide)
 {
   DisplayBufferInitData init_data;
 
   init_data.ibuf = ibuf;
   init_data.cm_processor = cm_processor;
+  init_data.predivide = predivide;
   init_data.buffer = buffer;
   init_data.byte_buffer = byte_buffer;
   init_data.display_buffer = display_buffer;
@@ -2119,7 +2122,8 @@ static void colormanage_display_buffer_process(ImBuf *ibuf,
                                                uchar *display_buffer_byte,
                                                const ColorManagedViewSettings *view_settings,
                                                const ColorManagedDisplaySettings *display_settings,
-                                               const ColorManagedDisplaySpace display_space)
+                                               const ColorManagedDisplaySpace display_space,
+                                               const bool predivide)
 {
   std::optional<ColormanageProcessor> cm_processor;
   if (imb_colormanagement_display_processor_needed(
@@ -2136,7 +2140,8 @@ static void colormanage_display_buffer_process(ImBuf *ibuf,
                                 ibuf->byte_data_for_write(),
                                 display_buffer,
                                 display_buffer_byte,
-                                processor);
+                                processor,
+                                predivide);
 }
 
 /** \} */
@@ -2783,7 +2788,10 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
                                        &image_format->display_settings,
                                        image_format->media_type == MEDIA_TYPE_VIDEO ?
                                            DISPLAY_SPACE_VIDEO_OUTPUT :
-                                           DISPLAY_SPACE_IMAGE_OUTPUT);
+                                           DISPLAY_SPACE_IMAGE_OUTPUT,
+                                       /* RGB output was flattened to opaque above. */
+                                       image_format->color_mode == ImColorMode::RGBA &&
+                                           IMB_alpha_affects_rgb(colormanaged_ibuf));
 
     if (colormanaged_ibuf->float_data()) {
       /* Float buffer isn't linear anymore.
