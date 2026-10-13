@@ -569,7 +569,7 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
     if (err < 0) {
       char error_str[AV_ERROR_MAX_STRING_SIZE];
       av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, err);
-      CLOG_ERROR(&LOG, "ffmpeg: couldn't transfer frame to the encoding device: %s", error_str);
+      CLOG_ERROR(&LOG, "ffmpeg: couldn't prepare frame on the encoding device: %s", error_str);
       if (image != input_ibuf) {
         IMB_freeImBuf(const_cast<ImBuf *>(image));
       }
@@ -1084,8 +1084,18 @@ static AVStream *alloc_video_stream(MovieWriter *context,
 
   /* Set up the codec context */
 
-  if (use_hw_encoding) {
-    codec = find_hardware_encoder(context, codec_id, hw_config);
+  if (use_hw_encoding && ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_H265, AV_CODEC_ID_AV1)) {
+    if (imf->depth != R_IMF_CHAN_DEPTH_8 || rectx % 2 != 0 || recty % 2 != 0) {
+      CLOG_INFO(&LOG,
+                "ffmpeg: hardware encoding requires 8-bit output and even dimensions; "
+                "falling back to software for %dx%d at depth %d",
+                rectx,
+                recty,
+                imf->depth);
+    }
+    else {
+      codec = find_hardware_encoder(context, codec_id, hw_config);
+    }
   }
   if (!codec) {
     if (codec_id == AV_CODEC_ID_AV1) {
@@ -1348,6 +1358,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
       char error_str[AV_ERROR_MAX_STRING_SIZE];
       av_make_error_string(error_str, sizeof(error_str), err);
       CLOG_ERROR(&LOG, "ffmpeg: couldn't set up hardware frames context: %s", error_str);
+      av_dict_free(&opts);
       return nullptr;
     }
   }
