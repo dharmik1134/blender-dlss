@@ -381,6 +381,12 @@ struct GlyphCacheBLF {
   /** The glyphs. */
   Map<GlyphCacheKey, std::unique_ptr<GlyphBLF>> glyphs;
 
+  /**
+   * Font and glyph index found for each character code that was looked up without a glyph index,
+   * so the search through the fallback fonts runs only once per character.
+   */
+  Map<uint, std::pair<FontBLF *, uint>> charcode_glyphs;
+
   /** Texture array, to draw the glyphs. */
   gpu::Texture *texture;
   char *bitmap_result;

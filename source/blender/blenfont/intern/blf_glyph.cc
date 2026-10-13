@@ -1468,7 +1468,16 @@ GlyphBLF *blf_glyph_ensure(FontBLF *font,
   /* Glyph might not come from the initial font. */
   FontBLF *font_with_glyph = (glyph_index && glyph_font) ? glyph_font : font;
   if (!glyph_index && charcode) {
-    glyph_index = blf_glyph_index_from_charcode(&font_with_glyph, charcode);
+    if (const std::pair<FontBLF *, uint> *found = gc->charcode_glyphs.lookup_ptr(charcode)) {
+      font_with_glyph = found->first;
+      glyph_index = found->second;
+    }
+    else {
+      glyph_index = blf_glyph_index_from_charcode(&font_with_glyph, charcode);
+      if (glyph_index) {
+        gc->charcode_glyphs.add_new(charcode, {font_with_glyph, glyph_index});
+      }
+    }
   }
 
   if (!glyph_index) {
