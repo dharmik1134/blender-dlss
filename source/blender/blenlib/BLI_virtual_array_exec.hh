@@ -191,6 +191,9 @@ template<typename ParamTag> struct MaterializeArgInfo {
   const typename ParamTag::base_type *internal_span_data;
 };
 
+template<typename ParamTag>
+constexpr bool use_soa_conversion = supports_soa_conversion<typename ParamTag::base_type>;
+
 template<int64_t MaxChunkSize,
          bool UnrollLoops,
          typename ElementFn,
@@ -203,7 +206,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
                                      const int64_t size,
                                      Args *__restrict... args)
 {
-  std::tuple<std::conditional_t<supports_soa_conversion<typename ParamTags::base_type>,
+  std::tuple<std::conditional_t<use_soa_conversion<ParamTags>,
                                 StaticSoaBuffer<typename ParamTags::base_type, MaxChunkSize>,
                                 intptr_t>...>
       soa_buffers;
@@ -212,8 +215,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
   (
       [&]() {
         using ParamTag = ParamTags;
-        using T = typename ParamTag::base_type;
-        if constexpr (supports_soa_conversion<T> &&
+        if constexpr (use_soa_conversion<ParamTag> &&
                       ELEM(ParamTag::category, ParamCategory::Input, ParamCategory::Mutable))
         {
           std::get<I>(soa_buffers).write_multiple(args, size);
@@ -227,22 +229,20 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
     (
         [&]() {
           using ParamTag = ParamTags;
-          using T = typename ParamTag::base_type;
-          if constexpr (supports_soa_conversion<T> &&
+          if constexpr (use_soa_conversion<ParamTag> &&
                         ELEM(ParamTag::category, ParamCategory::Mutable))
           {
-            new (std::get<I>(written_values).ptr()) T(std::get<I>(soa_buffers).read(i));
+            std::get<I>(written_values).ref() = std::get<I>(soa_buffers).read(i);
           }
         }(),
         ...);
 
     element_fn([&]() -> decltype(auto) {
       using ParamTag = ParamTags;
-      using T = typename ParamTag::base_type;
-      if constexpr (supports_soa_conversion<T> && ParamTag::category == ParamCategory::Input) {
+      if constexpr (use_soa_conversion<ParamTag> && ParamTag::category == ParamCategory::Input) {
         return std::get<I>(soa_buffers).read(i);
       }
-      else if constexpr (supports_soa_conversion<T> &&
+      else if constexpr (use_soa_conversion<ParamTag> &&
                          ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
       {
         return std::get<I>(written_values).ref();
@@ -256,8 +256,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
     (
         [&]() {
           using ParamTag = ParamTags;
-          using T = typename ParamTag::base_type;
-          if constexpr (supports_soa_conversion<T> &&
+          if constexpr (use_soa_conversion<ParamTag> &&
                         ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
           {
             std::get<I>(soa_buffers).write(i, std::get<I>(written_values).ref());
@@ -287,8 +286,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
   (
       [&]() {
         using ParamTag = ParamTags;
-        using T = typename ParamTag::base_type;
-        if constexpr (supports_soa_conversion<T> &&
+        if constexpr (use_soa_conversion<ParamTag> &&
                       ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
         {
           std::get<I>(soa_buffers).read_multiple(args, size);
