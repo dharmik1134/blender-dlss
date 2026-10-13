@@ -1449,7 +1449,7 @@ static void bm_vert_calc_shell_factor_accum(const BMVert *v,
   }
 }
 
-float BM_vert_calc_shell_factor(const BMVert *v)
+static float bm_vert_calc_shell_factor_impl(const BMVert *v, const bool check_coincident_neighbors)
 {
   float accum_shell = 0.0f;
   float accum_angle = 0.0f;
@@ -1459,19 +1459,36 @@ float BM_vert_calc_shell_factor(const BMVert *v)
     return accum_shell / accum_angle;
   }
 
-  BMIter iter;
-  BMEdge *e;
-  BM_ITER_ELEM (e, &iter, const_cast<BMVert *>(v), BM_EDGES_OF_VERT) {
-    const BMVert *v_other = BM_edge_other_vert(e, v);
-    if (equals_v3v3(v->co, v_other->co)) {
-      bm_vert_calc_shell_factor_accum(v_other, v->no, &accum_shell, &accum_angle);
+  if (check_coincident_neighbors) {
+    BMIter iter;
+    BMEdge *e;
+    BM_ITER_ELEM (e, &iter, const_cast<BMVert *>(v), BM_EDGES_OF_VERT) {
+      if (BM_edge_is_wire(e)) {
+        continue;
+      }
+      const BMVert *v_other = BM_edge_other_vert(e, v);
+      if (equals_v3v3(v->co, v_other->co)) {
+        bm_vert_calc_shell_factor_accum(v_other, v->no, &accum_shell, &accum_angle);
+      }
+    }
+    if (accum_angle != 0.0f) {
+      return accum_shell / accum_angle;
     }
   }
-  if (accum_angle != 0.0f) {
-    return accum_shell / accum_angle;
-  }
+
   return 1.0f;
 }
+
+float BM_vert_calc_shell_factor(const BMVert *v)
+{
+  return bm_vert_calc_shell_factor_impl(v, false);
+}
+
+float BM_vert_calc_shell_factor_with_coincident_neighbors(const BMVert *v)
+{
+  return bm_vert_calc_shell_factor_impl(v, true);
+}
+
 float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const char hflag)
 {
   BMIter iter;
@@ -1498,7 +1515,7 @@ float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const cha
   /* other main difference from BM_vert_calc_shell_factor! */
   if (tot != 0 && tot_sel == 0) {
     /* none selected, so use all */
-    return BM_vert_calc_shell_factor(v);
+    return BM_vert_calc_shell_factor_with_coincident_neighbors(v);
   }
   return 1.0f;
 }

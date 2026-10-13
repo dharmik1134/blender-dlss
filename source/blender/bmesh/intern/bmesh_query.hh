@@ -506,6 +506,8 @@ float BM_vert_calc_edge_angle_ex(const BMVert *v, float fallback) ATTR_WARN_UNUS
  * see 'solidify_add_thickness' for a function which runs on an array.
  */
 float BM_vert_calc_shell_factor(const BMVert *v) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
+float BM_vert_calc_shell_factor_with_coincident_neighbors(const BMVert *v) ATTR_WARN_UNUSED_RESULT
+    ATTR_NONNULL();
 /* alternate version of #BM_vert_calc_shell_factor which only
  * uses 'hflag' faces, but falls back to all if none found. */
 float BM_vert_calc_shell_factor_ex(const BMVert *v,
