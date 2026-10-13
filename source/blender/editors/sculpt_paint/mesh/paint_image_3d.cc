@@ -1415,7 +1415,7 @@ static void calc_average_colors(Object &object,
         },
         /* TODO: What's the correct grain size here, probably pretty low since we're working on
            64x64 tiles? */
-        exec_mode::grain_size(8));
+        exec_mode::grain_size(1));
   }
 }
 
