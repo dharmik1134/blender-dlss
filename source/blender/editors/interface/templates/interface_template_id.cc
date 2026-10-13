@@ -1184,6 +1184,8 @@ static void template_ID(const bContext *C,
                         const bool hide_buttons)
 {
   Button *but;
+  const bool use_new_datablock_id_selector = USER_EXPERIMENTAL_TEST(&U,
+                                                                    use_new_datablock_id_selector);
   const bool editable = RNA_property_editable(&template_ui.ptr, template_ui.prop);
   const bool use_previews = template_ui.preview = (flag & UI_ID_PREVIEWS) != 0;
 
@@ -1367,6 +1369,40 @@ static void template_ID(const bContext *C,
       }
     }
 
+    if ((!use_new_datablock_id_selector) && (ID_REAL_USERS(id) > 1) && (hide_buttons == false)) {
+      char numstr[32];
+      short numstr_len;
+
+      numstr_len = SNPRINTF_UTF8_RLEN(numstr, "%d", ID_REAL_USERS(id));
+
+      but = uiDefBut(
+          block,
+          ButtonType::But,
+          numstr,
+          0,
+          0,
+          numstr_len * 0.2f * UI_UNIT_X + UI_UNIT_X,
+          UI_UNIT_Y,
+          nullptr,
+          0,
+          0,
+          TIP_("Display number of users of this data (click to make a single-user copy)"));
+      but->flag |= BUT_UNDO;
+      button_func_set(but, [pprop = pprop](bContext &C) mutable { template_ui_alone(C, pprop); });
+
+      if (!BKE_id_copy_is_allowed(id) || (idfrom && !ID_IS_EDITABLE(idfrom)) || (!editable) ||
+          /* object in editmode - don't change data */
+          (idfrom && GS(idfrom->name) == ID_OB &&
+           ((id_cast<Object *>(idfrom))->mode & OB_MODE_EDIT)))
+      {
+        button_flag_enable(but, BUT_DISABLED);
+      }
+    }
+
+    if (user_alert) {
+      button_flag_enable(but, BUT_REDALERT);
+    }
+
     if (!ID_IS_LINKED(id)) {
       if (ID_IS_ASSET(id)) {
         uiDefIconButO(block,
@@ -1469,10 +1505,62 @@ static void template_ID(const bContext *C,
     }
   }
 
+  /* delete button */
+  /* don't use RNA_property_is_unlink here */
+  if ((!use_new_datablock_id_selector) && id && (flag & UI_ID_DELETE) && (hide_buttons == false)) {
+    /* allow unlink if 'unlinkop' is passed, even when 'PROP_NEVER_UNLINK' is set */
+    but = nullptr;
+
+    if (unlinkop) {
+      but = uiDefIconButO(block,
+                          ButtonType::But,
+                          unlinkop,
+                          wm::OpCallContext::InvokeDefault,
+                          ICON_X,
+                          0,
+                          0,
+                          UI_UNIT_X,
+                          UI_UNIT_Y,
+                          std::nullopt);
+      /* so we can access the template from operators, font unlinking needs this */
+    }
+    else {
+      if ((RNA_property_flag(template_ui.prop) & PROP_NEVER_UNLINK) == 0) {
+        but = uiDefIconBut(
+            block,
+            ButtonType::But,
+            ICON_X,
+            0,
+            0,
+            UI_UNIT_X,
+            UI_UNIT_Y,
+            nullptr,
+            0,
+            0,
+            TIP_("Unlink data-block "
+                 "(Shift + Click to set users to zero, data will then not be saved)"));
+        button_func_set(but, [pprop = pprop](bContext &C) mutable {
+          template_ui_delete(
+              C, pprop, CTX_wm_window(&C)->runtime->eventstate->modifier & KM_SHIFT);
+        });
+
+        if (RNA_property_flag(template_ui.prop) & PROP_NEVER_NULL) {
+          button_flag_enable(but, BUT_DISABLED);
+        }
+      }
+    }
+
+    if (but) {
+      if ((idfrom && !ID_IS_EDITABLE(idfrom)) || !editable) {
+        button_flag_enable(but, BUT_DISABLED);
+      }
+    }
+  }
+
   if (template_ui.idcode == ID_TE) {
     uiTemplateTextureShow(&layout, C, &template_ui.ptr, template_ui.prop);
   }
-  if (!hide_buttons && id) {
+  if (!hide_buttons && id && use_new_datablock_id_selector) {
     layout.menu("UI_MT_template_id", "", ICON_DOWNARROW_HLT);
     Button *button = block->buttons_ptrs.last().get();
     if (button->type == ButtonType::Pulldown) {
