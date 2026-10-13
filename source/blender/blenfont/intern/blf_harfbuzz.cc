@@ -39,7 +39,8 @@ rcti ShapedGlyph::integer_bounds() const
 {
   rcti r;
   r.xmin = ft_pix_to_int_floor(this->bounds.xmin) + ft_pix_to_int_floor(this->g->box_xmin);
-  r.xmax = ft_pix_to_int_floor(this->bounds.xmin) + ft_pix_to_int_ceil(this->g->box_xmax);
+  r.xmax = ft_pix_to_int_floor(this->bounds.xmin) +
+           ft_pix_to_int_ceil(this->bounds.xmax - this->bounds.xmin);
   r.ymin = ft_pix_to_int_floor(this->bounds.ymin + this->g->box_ymin);
   r.ymax = ft_pix_to_int_ceil(this->bounds.ymin + this->g->box_ymax);
   return r;
@@ -288,15 +289,14 @@ ShapingData::ShapingData(FontBLF *font,
         continue;
       }
 
-      if (g->box_xmin == g->box_xmax) {
-        /* Can happen with some spacing characters. */
-        g->box_xmax = g->box_xmin + advance;
-      }
-
       g = blf_glyph_ensure_subpixel(font, gc, g, this->bounds.xmax);
 
+      /* Spacing characters can have an empty box, use the advance of this layout instead. Kept in
+       * the shaped bounds rather than on the glyph, which is shared by all layouts and threads. */
+      const ft_pix box_xmax = (g->box_xmin == g->box_xmax) ? g->box_xmin + advance : g->box_xmax;
+
       const rcti bounds = {this->bounds.xmax + glyph_pos[i].x_offset,
-                           this->bounds.xmax + g->box_xmax + glyph_pos[i].x_offset,
+                           this->bounds.xmax + box_xmax + glyph_pos[i].x_offset,
                            glyph_pos[i].y_offset,
                            g->box_ymax + glyph_pos[i].y_offset};
 
@@ -502,7 +502,7 @@ void ShapingData::boundbox(const FontBLF *font,
 
     box_xmin = std::min({box_xmin, pen_x, pen_x + glyph.g->box_xmin});
     if (!(font->flags & BLF_MONOSPACED)) {
-      box_xmax = std::max(box_xmax, pen_x + glyph.g->box_xmax);
+      box_xmax = std::max(box_xmax, glyph.bounds.xmax);
     }
     box_ymin = std::min(box_ymin, glyph.g->box_ymin + pen_y + offset_y);
     box_ymax = std::max(box_ymax, glyph.g->box_ymax + pen_y + offset_y);

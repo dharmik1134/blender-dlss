@@ -291,7 +291,8 @@ struct ShapedGlyph {
   GlyphBLF *g = nullptr;
   /**
    * String-relative bounds in ft_pix: `xmin`/`ymin` is the glyph origin (pen plus shaping offset),
-   * `xmax`/`ymax` is the origin plus the glyph's `box_xmax`/`box_ymax`.
+   * `xmax`/`ymax` is the origin plus the glyph's `box_xmax`/`box_ymax`. For a glyph with an empty
+   * box (spacing characters) `xmax` uses its advance in this layout instead.
    */
   rcti bounds = {};
   size_t index_utf8 = 0; /* Maps back original UTF-8 string byte offsets. */

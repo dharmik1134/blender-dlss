@@ -5,8 +5,12 @@
 #include "BLF_api.hh"
 
 #include "BLI_path_utils.hh"
+#include "BLI_vector.hh"
 
 #include "BKE_gtest_base.hh"
+
+#include "../intern/blf_internal.hh"
+#include "../intern/blf_internal_types.hh"
 
 #include "testing/testing.h"
 
@@ -207,6 +211,30 @@ TEST_F(BlfDimensionsTest, advance)
   BLF_size(id, 100.0f);
   const float width = BLF_glyph_advance(id, sample);
   EXPECT_NEAR(width, 100.0f, 0.000001f);
+  close_font(id);
+}
+
+class BlfShapingTest : public bke::BlenderGTestBase {};
+
+TEST_F(BlfShapingTest, space_glyph_bounds_span_advance)
+{
+  /* A space has an empty box, its glyph bounds must still reach the next glyph. */
+  const char sample[] = "x x";
+  const int id = open_font("Ahem.ttf");
+  BLF_size(id, 100.0f);
+  Vector<rcti> bounds;
+  BLF_boundbox_foreach_glyph(
+      id,
+      sample,
+      sizeof(sample),
+      [](const char * /*str*/, const size_t /*str_step_ofs*/, const rcti *bounds, void *user_data) {
+        static_cast<Vector<rcti> *>(user_data)->append(*bounds);
+        return true;
+      },
+      &bounds);
+  ASSERT_EQ(bounds.size(), 3);
+  EXPECT_GT(bounds[1].xmax, bounds[1].xmin);
+  EXPECT_EQ(bounds[1].xmax, bounds[2].xmin);
   close_font(id);
 }
 
