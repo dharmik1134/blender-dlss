@@ -177,6 +177,10 @@ struct SpaceType {
   /** After a spacedata copy, an init should result in exact same situation. */
   SpaceLink *(*duplicate)(SpaceLink *sl);
 
+  /** Called after #duplicate(), when the duplicated area ends up in the same screen. For example
+   * when simply splitting an area. */
+  void (*on_duplicate_in_same_screen)(SpaceLink *sl);
+
   /** Register operator types on startup. */
   void (*operatortypes)();
   /** Add default items to WM keymap. */

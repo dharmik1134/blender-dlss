@@ -314,7 +314,6 @@ static SpaceLink *view3d_duplicate(SpaceLink *sl)
 
   v3dn->local_collections_uid = 0;
   v3dn->flag &= ~(V3D_LOCAL_COLLECTIONS | V3D_XR_SESSION_MIRROR);
-  v3dn->flag2 &= ~V3D_SYNC_VIEW_ACCROSS_WORKSPACES;
 
   if (v3dn->shading.type == OB_RENDER) {
     v3dn->shading.type = OB_SOLID;
@@ -329,6 +328,14 @@ static SpaceLink *view3d_duplicate(SpaceLink *sl)
   /* copy or clear inside new stuff */
 
   return reinterpret_cast<SpaceLink *>(v3dn);
+}
+
+static void view3d_on_duplicate_in_same_screen(SpaceLink *sl)
+{
+  View3D *v3d = reinterpret_cast<View3D *>(sl);
+
+  /* 3D View syncing should only be enabled for a single 3D View in a screen. */
+  v3d->flag2 &= ~V3D_SYNC_VIEW_ACCROSS_WORKSPACES;
 }
 
 /* add handlers, stuff you only do once or on area/region changes */
@@ -1686,6 +1693,7 @@ void ED_spacetype_view3d()
   st->listener = space_view3d_listener;
   st->refresh = space_view3d_refresh;
   st->duplicate = view3d_duplicate;
+  st->on_duplicate_in_same_screen = view3d_on_duplicate_in_same_screen;
   st->operatortypes = view3d_operatortypes;
   st->keymap = view3d_keymap;
   st->dropboxes = view3d_dropboxes;

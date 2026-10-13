@@ -187,6 +187,14 @@ ScrArea *area_split(const wmWindow *win,
     ED_area_data_copy(newa, area, true);
   }
 
+  for (SpaceLink &slink : newa->spacedata) {
+    SpaceType *space_type = BKE_spacetype_from_id(slink.spacetype);
+
+    if (space_type && space_type->on_duplicate_in_same_screen) {
+      space_type->on_duplicate_in_same_screen(&slink);
+    }
+  }
+
   BKE_screen_remove_double_scredges(screen);
   BKE_screen_remove_unused_scredges(screen);
 
