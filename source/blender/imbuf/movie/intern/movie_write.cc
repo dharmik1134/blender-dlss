@@ -866,6 +866,7 @@ static void set_quality_rate_options(const MovieWriter *context,
                                      AVDictionary **opts)
 {
   AVCodecContext *c = context->video_codec;
+  const bool is_amf = BLI_str_endswith(c->codec->name, "_amf");
 
   /* Handle constant bit rate (CBR) case. */
   if (!MOV_codec_supports_crf(codec_id) || context->ffmpeg_crf < 0) {
@@ -873,12 +874,30 @@ static void set_quality_rate_options(const MovieWriter *context,
     c->rc_max_rate = ffcodecdata->rc_max_rate * 1000;
     c->rc_min_rate = ffcodecdata->rc_min_rate * 1000;
     c->rc_buffer_size = ffcodecdata->rc_buffer_size * 1024;
+    if (is_amf) {
+      av_dict_set(opts, "rc", "cbr", 0);
+    }
     return;
   }
 
   /* For VP9 bit rate must be set to zero to get CRF mode, just set it to zero for all codecs:
    * https://trac.ffmpeg.org/wiki/Encode/VP9 */
   c->bit_rate = 0;
+
+  if (is_amf) {
+    /* AMF uses constant QP rather than CRF, try to remap to what it expects. */
+    int qp = clamp_i(context->ffmpeg_crf, 0, 51);
+    if (codec_id == AV_CODEC_ID_AV1) {
+      qp = int(float(qp) / 51.0f * 255.0f);
+    }
+    av_dict_set(opts, "rc", "cqp", 0);
+    ffmpeg_dict_set_int(opts, "qp_i", qp);
+    ffmpeg_dict_set_int(opts, "qp_p", qp);
+    if (codec_id == AV_CODEC_ID_H264) {
+      ffmpeg_dict_set_int(opts, "qp_b", qp);
+    }
+    return;
+  }
 
   const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
   const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
@@ -984,6 +1003,9 @@ static constexpr HardwareEncoderDesc hardware_encoders[] = {
     {AV_CODEC_ID_H264, "h264_nvenc", AV_HWDEVICE_TYPE_CUDA},
     {AV_CODEC_ID_H265, "hevc_nvenc", AV_HWDEVICE_TYPE_CUDA},
     {AV_CODEC_ID_AV1, "av1_nvenc", AV_HWDEVICE_TYPE_CUDA},
+    {AV_CODEC_ID_H264, "h264_amf", AV_HWDEVICE_TYPE_AMF},
+    {AV_CODEC_ID_H265, "hevc_amf", AV_HWDEVICE_TYPE_AMF},
+    {AV_CODEC_ID_AV1, "av1_amf", AV_HWDEVICE_TYPE_AMF},
 };
 
 static const AVCodecHWConfig *hardware_encoder_config_get(const AVCodec *codec,
@@ -1024,6 +1046,11 @@ static const AVCodec *find_hardware_encoder(MovieWriter *context,
     }
     const AVCodec *codec = avcodec_find_encoder_by_name(encoder.name);
     if (!codec || !hardware_encoder_supports_format(codec, sw_format)) {
+      continue;
+    }
+    if (BLI_str_endswith(codec->name, "_amf") && context->ffmpeg_crf == FFM_CRF_LOSSLESS) {
+      CLOG_INFO(
+          &LOG, "ffmpeg: lossless encoding is not configured for AMF; skipping %s", codec->name);
       continue;
     }
     const AVCodecHWConfig *config = hardware_encoder_config_get(codec, encoder.device_type);
@@ -1204,6 +1231,21 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
         preset_name = "p1";
       }
     }
+    /* AMF has its own speed presets. */
+    if (preset_name != nullptr && BLI_str_endswith(codec->name, "_amf")) {
+      switch (context->ffmpeg_preset) {
+        case FFM_PRESET_BEST:
+          preset_name = "quality";
+          break;
+        case FFM_PRESET_REALTIME:
+          preset_name = "speed";
+          break;
+        default:
+          preset_name = "balanced";
+          break;
+      }
+      deadline_name = nullptr;
+    }
     /* Software AV1 encoders already set their own preset in #get_av1_encoder. */
     if (preset_name != nullptr && (codec_id != AV_CODEC_ID_AV1 || hw_config)) {
       av_dict_set(&opts, "preset", preset_name, 0);
@@ -1370,21 +1412,16 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
     if (const int err = setup_hardware_frames(c, context->hw_device_ctx, hw_config, hw_sw_format);
         err < 0)
     {
-      /* Resources allocated so far are freed by #end_ffmpeg_impl. */
       char error_str[AV_ERROR_MAX_STRING_SIZE];
       av_make_error_string(error_str, sizeof(error_str), err);
-      if (hw_sw_format == AV_PIX_FMT_P010) {
-        CLOG_INFO(&LOG,
-                  "ffmpeg: couldn't set up P010 hardware frames: %s; falling back to software",
-                  error_str);
-        av_dict_free(&opts);
-        avcodec_free_context(&context->video_codec);
-        av_buffer_unref(&context->hw_device_ctx);
-        return VideoEncoderInitResult::RetrySoftware;
-      }
-      CLOG_ERROR(&LOG, "ffmpeg: couldn't set up hardware frames context: %s", error_str);
+      CLOG_INFO(&LOG,
+                "ffmpeg: couldn't set up hardware frames for %s: %s; falling back to software",
+                codec->name,
+                error_str);
       av_dict_free(&opts);
-      return VideoEncoderInitResult::Failed;
+      avcodec_free_context(&context->video_codec);
+      av_buffer_unref(&context->hw_device_ctx);
+      return VideoEncoderInitResult::RetrySoftware;
     }
   }
 
@@ -1423,9 +1460,9 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
   if (ret < 0) {
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
-    if (hw_config && hw_sw_format == AV_PIX_FMT_P010) {
+    if (hw_config) {
       CLOG_INFO(&LOG,
-                "ffmpeg: couldn't initialize 10-bit hardware encoder %s: %s; "
+                "ffmpeg: couldn't initialize hardware encoder %s: %s; "
                 "falling back to software",
                 codec->name,
                 error_str);
