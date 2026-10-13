@@ -2703,7 +2703,8 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
     colormanaged_ibuf = imbuf_ensure_editable(ibuf, colormanaged_ibuf, allocate_result);
 
     if (!colormanaged_ibuf->byte_data() && byte_output) {
-      IMB_alloc_byte_pixels(colormanaged_ibuf);
+      /* The display conversion below overwrites every byte pixel. */
+      IMB_alloc_byte_pixels(colormanaged_ibuf, false);
     }
 
     colormanage_display_buffer_process(
