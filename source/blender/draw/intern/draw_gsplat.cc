@@ -71,10 +71,10 @@ void compute_pass_setup(PassT &ps, const ObjectRef &ob_ref, const ResourceHandle
 }
 
 template<typename PassT>
-gpu::Batch *draw_subpass_setup(PassT &sub_ps,
-                               const ObjectRef &ob_ref,
-                               const ResourceHandleRange &res_handle,
-                               GPUMaterial *gpu_material)
+Batch *draw_subpass_setup(PassT &sub_ps,
+                          const ObjectRef &ob_ref,
+                          const ResourceHandleRange &res_handle,
+                          GPUMaterial *gpu_material)
 {
   const Object *object = ob_ref.object;
   BLI_assert(ob_ref.object->type == OB_POINTCLOUD);
@@ -209,7 +209,7 @@ void DRW_gsplat_ensure_ellipses_radiance(draw::Manager &manager, draw::View &vie
 
 bool pointcloud_is_gsplat(Object *object)
 {
-  /* GSplats and pointclouds share the base DNA type. We treat them separately
+  /* GSplats and point-clouds share the base DNA type. We treat them separately
    * in draw engines as the implementations are quite different. This check is
    * done often, so it is kept as a helper function for now. */
   if (object->type == OB_POINTCLOUD) {
@@ -219,18 +219,18 @@ bool pointcloud_is_gsplat(Object *object)
   return false;
 }
 
-gpu::Batch *gsplat_sub_pass_setup(PassMain::Sub &sub_ps,
-                                  const ObjectRef &ob_ref,
-                                  const ResourceHandleRange &res_handle,
-                                  GPUMaterial *gpu_material)
+Batch *gsplat_sub_pass_setup(PassMain::Sub &sub_ps,
+                             const ObjectRef &ob_ref,
+                             const ResourceHandleRange &res_handle,
+                             GPUMaterial *gpu_material)
 {
   return detail::draw_subpass_setup(sub_ps, ob_ref, res_handle, gpu_material);
 }
 
-gpu::Batch *gsplat_sub_pass_setup(PassSimple::Sub &sub_ps,
-                                  const ObjectRef &ob_ref,
-                                  const ResourceHandleRange &res_handle,
-                                  GPUMaterial *gpu_material)
+Batch *gsplat_sub_pass_setup(PassSimple::Sub &sub_ps,
+                             const ObjectRef &ob_ref,
+                             const ResourceHandleRange &res_handle,
+                             GPUMaterial *gpu_material)
 {
   return detail::draw_subpass_setup(sub_ps, ob_ref, res_handle, gpu_material);
 }

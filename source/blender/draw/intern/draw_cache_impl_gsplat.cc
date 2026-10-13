@@ -118,20 +118,19 @@ BLI_INLINE uint4 pack_gaussian(const float3 &bounded_mean,
                                float opacity)
 {
   /* Quantize mean to `pu`: 3x22b. */
-  uint3 pu = static_cast<uint3>(bounded_mean * ((1 << 22) - 1u));
+  uint3 pu = static_cast<uint3>(math::round(bounded_mean * ((1 << 22) - 1u)));
   /* Quantize scaling to `su`: 3x9b. */
-  uint3 su = static_cast<uint3>(bounded_log_scale * 511.0f);
+  uint3 su = static_cast<uint3>(math::round(bounded_log_scale * 511.0f));
   /* Quantize opacity to `au`, 1x8b. */
-  uint au = static_cast<uint>(clamp(opacity, 0.0f, 1.0f) * 255.0f);
+  uint au = static_cast<uint>(math::round(clamp(opacity, 0.0f, 1.0f) * 255.0f));
   /* Quantize rotation to `ru`: 3x9b.
-   * Note that we shuffle quaternion `wxyz` to `xyzw` for consistency inside draw module shaders.
-   */
+   * Note that we shuffle quaternion `wxyz` to `xyzw` for consistency inside draw shaders. */
   float4 q = math::normalize(float4(rotation.x, rotation.y, rotation.z, rotation.w));
   if (q.w < 0.0f) {
     q = -q;
   }
   float3 vr = math::clamp((pack_quaternion_4_to_3(q) + 1.0f) * 0.5f, 0.0f, 1.0f);
-  uint3 ru = static_cast<uint3>(vr * 511.0f);
+  uint3 ru = static_cast<uint3>(math::round(vr * 511.0f));
 
   /* Now for the fun part: pack quantized data to 4 words. */
   uint4 w;
@@ -176,7 +175,8 @@ BLI_INLINE RadiancePack pack_radiance(const Array<float3, radiance_coeffs_max> &
   RadiancePack pack;
   for (uint32_t i = 0u; i < radiance_coeffs_max; ++i) {
     /* Quantize float3 coefficients to 3x8b. */
-    uchar3 shu = static_cast<uchar3>(math::clamp(radiance_sh[i] * 255.0f, 0.0f, 255.0f));
+    uchar3 shu = static_cast<uchar3>(
+        math::round(math::clamp(radiance_sh[i] * 255.0f, 0.0f, 255.0f)));
     /* Coefficients are stored in packs with a padding byte every 15 bytes.
      * This simplifies unpacking shader-side, until we find more data to pack in. */
     uchar3 *shu_data = reinterpret_cast<uchar3 *>(pack.radiance_sh + (3 * i));
@@ -344,7 +344,11 @@ void GSplatEvalCache::ensure_attribute(PointCloud &pointcloud, int attrib_i)
 void GSplatEvalCache::ensure_compute_buffers(PointCloud &pointcloud)
 {
   static const GPUVertFormat ellipse_format = gpu::GenericVertexFormat<uint2>::format();
-  static const GPUVertFormat radiance_format = gpu::GenericVertexFormat<float2>::format();
+  static const GPUVertFormat radiance_format = [&]() {
+    GPUVertFormat format{};
+    GPU_vertformat_attr_add(&format, "radiance_comp_tx", gpu::VertAttrType::SFLOAT_16_16_16_16);
+    return format;
+  }();
   static const GPUUsageType buffer_usage_flag = GPU_USAGE_STATIC | GPU_USAGE_DEVICE_ONLY |
                                                 GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY;
 
@@ -356,12 +360,12 @@ void GSplatEvalCache::ensure_compute_buffers(PointCloud &pointcloud)
 
 void GSplatEvalCache::ensure_requested(PointCloud &pointcloud)
 {
-  if (DRW_batch_requested(dots, GPU_PRIM_POINTS)) {
-    DRW_vbo_request(dots, &shape_data_buf);
+  if (dots && DRW_batch_requested(dots->gpu_batch(), GPU_PRIM_POINTS)) {
+    DRW_vbo_request(dots->gpu_batch(), &shape_data_buf);
   }
-  if (DRW_batch_requested(edit_dots, GPU_PRIM_POINTS)) {
-    DRW_ibo_request(edit_dots, &edit_dots_indices);
-    DRW_vbo_request(edit_dots, &shape_data_buf);
+  if (edit_dots && DRW_batch_requested(edit_dots->gpu_batch(), GPU_PRIM_POINTS)) {
+    DRW_ibo_request(edit_dots->gpu_batch(), &edit_dots_indices);
+    DRW_vbo_request(edit_dots->gpu_batch(), &shape_data_buf);
   }
   if (DRW_ibo_requested(edit_dots_indices)) {
     ensure_edit_dots_indices(pointcloud);
@@ -382,9 +386,9 @@ void GSplatEvalCache::ensure_requested(PointCloud &pointcloud)
 
 void GSplatEvalCache::discard_buffers()
 {
-  GPU_BATCH_DISCARD_SAFE(surface);
-  GPU_BATCH_DISCARD_SAFE(dots);
-  GPU_BATCH_DISCARD_SAFE(edit_dots);
+  MEM_SAFE_DELETE(surface);
+  MEM_SAFE_DELETE(dots);
+  MEM_SAFE_DELETE(edit_dots);
 
   GPU_VERTBUF_DISCARD_SAFE(shape_data_buf);
   GPU_VERTBUF_DISCARD_SAFE(radiance_data_buf);
@@ -397,7 +401,7 @@ void GSplatEvalCache::discard_buffers()
 
   if (surface_per_mat) {
     for (int i = 0; i < mat_len; ++i) {
-      GPU_BATCH_DISCARD_SAFE(surface_per_mat[i]);
+      MEM_SAFE_DELETE(surface_per_mat[i]);
     }
   }
   MEM_SAFE_DELETE(surface_per_mat);
@@ -450,21 +454,23 @@ gpu::UniformBuf *GSplatEvalCache::infos_buf_get()
   return infos_buf;
 }
 
-gpu::Batch *GSplatEvalCache::dots_get()
+Batch *GSplatEvalCache::dots_get()
 {
   return DRW_batch_request(&dots);
 }
 
-gpu::Batch *GSplatEvalCache::edit_dots_get()
+Batch *GSplatEvalCache::edit_dots_get()
 {
   return DRW_batch_request(&edit_dots);
 }
 
-gpu::Batch *GSplatEvalCache::surface_get(const PointCloud &pointcloud)
+Batch *GSplatEvalCache::surface_get(const PointCloud &pointcloud)
 {
   if (surface == nullptr) {
-    surface = GPU_batch_create_procedural(GPU_PRIM_TRI_STRIP,
-                                          DRW_GSPLAT_STRIP_TILE_SIZE * pointcloud.totpoint);
+    surface = MEM_new<Batch>(
+        __func__,
+        GPU_batch_create_procedural(GPU_PRIM_TRI_STRIP,
+                                    DRW_GSPLAT_STRIP_TILE_SIZE * pointcloud.totpoint));
 
     DRW_vbo_request(nullptr, &shape_data_buf);
     DRW_vbo_request(nullptr, &radiance_data_buf);
@@ -523,8 +529,8 @@ struct GSplatBatchCache {
     }
 
     ptr->eval_cache.mat_len = BKE_id_material_used_with_fallback_eval(pointcloud.id);
-    ptr->eval_cache.surface_per_mat = MEM_new_array_zeroed<gpu::Batch *>(ptr->eval_cache.mat_len,
-                                                                         __func__);
+    ptr->eval_cache.surface_per_mat = MEM_new_array_zeroed<Batch *>(ptr->eval_cache.mat_len,
+                                                                    __func__);
     ptr->is_dirty = false;
   }
 
@@ -575,14 +581,14 @@ gpu::VertBuf **DRW_gsplat_evaluated_attribute(PointCloud *pointcloud, const Stri
   return nullptr;
 }
 
-gpu::Batch *DRW_gsplat_batch_cache_get_dots(Object *ob)
+Batch *DRW_gsplat_batch_cache_get_dots(Object *ob)
 {
   PointCloud &pointcloud = DRW_object_get_data_for_drawing<PointCloud>(*ob);
   return pointcloud.type == PointCloudType::GSplat ? GSplatEvalCache::get(pointcloud).dots_get() :
                                                      nullptr;
 }
 
-gpu::Batch *DRW_gsplat_batch_cache_get_edit_dots(Object *ob)
+Batch *DRW_gsplat_batch_cache_get_edit_dots(Object *ob)
 {
   PointCloud &pointcloud = DRW_object_get_data_for_drawing<PointCloud>(*ob);
   return pointcloud.type == PointCloudType::GSplat ?
