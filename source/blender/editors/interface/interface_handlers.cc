@@ -10806,6 +10806,13 @@ static int handle_button_event(bContext *C, const wmEvent *event, Button *but)
         if (but_find_mouse_over(region, event) == but) {
           button_activate_init(C, region, but, BUTTON_ACTIVATE_OVER);
         }
+#ifdef IOS
+        else if (event->type == MOUSEMOVE) {
+          /* Activate the button now under the cursor, touch taps send a single move
+           * before the press, so waiting for the next mouse-move would drop the press. */
+          handle_button_over(C, event, region);
+        }
+#endif
       }
     }
   }
