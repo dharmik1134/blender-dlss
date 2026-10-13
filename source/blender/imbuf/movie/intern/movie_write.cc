@@ -866,7 +866,6 @@ static void set_quality_rate_options(const MovieWriter *context,
                                      AVDictionary **opts)
 {
   AVCodecContext *c = context->video_codec;
-  const bool is_amf = BLI_str_endswith(c->codec->name, "_amf");
 
   /* Handle constant bit rate (CBR) case. */
   if (!MOV_codec_supports_crf(codec_id) || context->ffmpeg_crf < 0) {
@@ -874,30 +873,12 @@ static void set_quality_rate_options(const MovieWriter *context,
     c->rc_max_rate = ffcodecdata->rc_max_rate * 1000;
     c->rc_min_rate = ffcodecdata->rc_min_rate * 1000;
     c->rc_buffer_size = ffcodecdata->rc_buffer_size * 1024;
-    if (is_amf) {
-      av_dict_set(opts, "rc", "cbr", 0);
-    }
     return;
   }
 
   /* For VP9 bit rate must be set to zero to get CRF mode, just set it to zero for all codecs:
    * https://trac.ffmpeg.org/wiki/Encode/VP9 */
   c->bit_rate = 0;
-
-  if (is_amf) {
-    /* AMF uses constant QP rather than CRF, try to remap to what it expects. */
-    int qp = clamp_i(context->ffmpeg_crf, 0, 51);
-    if (codec_id == AV_CODEC_ID_AV1) {
-      qp = int(float(qp) / 51.0f * 255.0f);
-    }
-    av_dict_set(opts, "rc", "cqp", 0);
-    ffmpeg_dict_set_int(opts, "qp_i", qp);
-    ffmpeg_dict_set_int(opts, "qp_p", qp);
-    if (codec_id == AV_CODEC_ID_H264) {
-      ffmpeg_dict_set_int(opts, "qp_b", qp);
-    }
-    return;
-  }
 
   const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
   const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
@@ -956,6 +937,103 @@ static void set_quality_rate_options(const MovieWriter *context,
   else {
     ffmpeg_dict_set_int(opts, "crf", crf);
   }
+}
+
+/* Different hardware encoders take different options w.r.t. quality. Try to map
+ * our quality enum / custom CRF to that. The actual mappings could
+ * probably be improved. */
+static bool set_hardware_quality_rate_options(const MovieWriter *context,
+                                              const AVCodecID codec_id,
+                                              const FFMpegCodecData *ffcodecdata,
+                                              const AVPixelFormat sw_format,
+                                              AVDictionary **opts)
+{
+  AVCodecContext *c = context->video_codec;
+  const bool is_nvenc = BLI_str_endswith(c->codec->name, "_nvenc");
+  const bool is_amf = BLI_str_endswith(c->codec->name, "_amf");
+  const bool is_videotoolbox = BLI_str_endswith(c->codec->name, "_videotoolbox");
+
+  if (context->ffmpeg_crf < 0) {
+    /* Bit-rate based path. */
+    if (ffcodecdata->rc_min_rate > 0 && ffcodecdata->rc_min_rate != context->ffmpeg_video_bitrate)
+    {
+      CLOG_INFO(&LOG,
+                "ffmpeg: minimum bitrate is unsupported by %s; falling back to software",
+                c->codec->name);
+      return false;
+    }
+    const bool use_cbr = ffcodecdata->rc_min_rate == context->ffmpeg_video_bitrate;
+    c->bit_rate = int64_t(context->ffmpeg_video_bitrate) * 1000;
+    c->rc_min_rate = int64_t(ffcodecdata->rc_min_rate) * 1000;
+    c->rc_max_rate = int64_t(ffcodecdata->rc_max_rate) * 1000;
+    c->rc_buffer_size = ffcodecdata->rc_buffer_size * 1024;
+    if (is_nvenc) {
+      av_dict_set(opts, "rc", use_cbr ? "cbr" : "vbr", 0);
+    }
+    else if (is_amf) {
+      av_dict_set(opts, "rc", use_cbr ? "cbr" : "vbr_peak", 0);
+    }
+    else if (is_videotoolbox) {
+      /* FFmpeg reports unsupported OS/device configurations during encoder initialization. */
+      ffmpeg_dict_set_int(opts, "constant_bit_rate", use_cbr);
+    }
+    return true;
+  }
+
+  /* Quality & custom CRF use 0..51 input scale (0 implies "lossless"). */
+  constexpr int reference_max = 51;
+  const int quality = math::clamp(context->ffmpeg_crf, 1, reference_max);
+  c->bit_rate = 0;
+  c->rc_min_rate = 0;
+  c->rc_max_rate = 0;
+  c->rc_buffer_size = 0;
+
+  if (is_nvenc) {
+    /* NVENC references:
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc_h264.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc_hevc.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc_av1.c
+     * nvenc_setup_rate_control implements CQ with VBR and discards the average bitrate/VBV:
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc.c */
+    const int cq_max = codec_id == AV_CODEC_ID_AV1 ? 63 : 51;
+    /* Avoid zero CQ (zero means automatic, not highest quality). */
+    const int cq = math::max(1, int(float(quality) * cq_max / reference_max + 0.5f));
+    av_dict_set(opts, "rc", "vbr", 0);
+    ffmpeg_dict_set_int(opts, "cq", cq);
+  }
+  else if (is_amf) {
+    /* AMF references:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_h264.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_hevc.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_av1.c */
+    if (sw_format == AV_PIX_FMT_NV12) {
+      /* Note that QVBR quality is opposite of regular CRF:
+       * https://github.com/GPUOpen-LibrariesAndSDKs/AMF/wiki/Rate-Control-Methods */
+      av_dict_set(opts, "rc", "qvbr", 0);
+      ffmpeg_dict_set_int(opts, "qvbr_quality_level", reference_max + 1 - quality);
+      return true;
+    }
+    /* For P010, use CQP since QVBR is limited to 8 bits:
+     * https://github.com/GPUOpen-LibrariesAndSDKs/AMF/issues/591 */
+    const int qp_max = codec_id == AV_CODEC_ID_AV1 ? 255 : 51;
+    const int qp = math::max(1, int(float(quality) * qp_max / reference_max + 0.5f));
+    av_dict_set(opts, "rc", "cqp", 0);
+    ffmpeg_dict_set_int(opts, "qp_i", qp);
+    ffmpeg_dict_set_int(opts, "qp_p", qp);
+    if (codec_id == AV_CODEC_ID_H264 || codec_id == AV_CODEC_ID_AV1) {
+      ffmpeg_dict_set_int(opts, "qp_b", qp);
+    }
+  }
+  else if (is_videotoolbox) {
+    /* VideoToolbox uses increasing quality in 0..100 range.
+     * QSCALE expresses the native quality scale through global_quality / FF_QP2LAMBDA.
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/videotoolboxenc.c */
+    const int qscale = math::clamp(
+        int(100.0f * (1.0f - float(quality) / reference_max) + 0.5f), 1, 100);
+    c->flags |= AV_CODEC_FLAG_QSCALE;
+    c->global_quality = qscale * FF_QP2LAMBDA;
+  }
+  return true;
 }
 
 static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspace)
@@ -1040,17 +1118,18 @@ static const AVCodec *find_hardware_encoder(MovieWriter *context,
                                             const AVCodecHWConfig *&r_config)
 {
   r_config = nullptr;
+  if (context->ffmpeg_crf == FFM_CRF_LOSSLESS) {
+    /* NV12/P010 always subsample chroma, so we can't do real lossless. */
+    CLOG_INFO(&LOG,
+              "ffmpeg: lossless output is unavailable with NV12/P010; using software encoding");
+    return nullptr;
+  }
   for (const HardwareEncoderDesc &encoder : hardware_encoders) {
     if (encoder.codec_id != codec_id) {
       continue;
     }
     const AVCodec *codec = avcodec_find_encoder_by_name(encoder.name);
     if (!codec || !hardware_encoder_supports_format(codec, sw_format)) {
-      continue;
-    }
-    if (BLI_str_endswith(codec->name, "_amf") && context->ffmpeg_crf == FFM_CRF_LOSSLESS) {
-      CLOG_INFO(
-          &LOG, "ffmpeg: lossless encoding is not configured for AMF; skipping %s", codec->name);
       continue;
     }
     const AVCodecHWConfig *config = hardware_encoder_config_get(codec, encoder.device_type);
@@ -1198,7 +1277,19 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
   c->gop_size = context->ffmpeg_gop_size;
   c->max_b_frames = context->ffmpeg_max_b_frames;
 
-  set_quality_rate_options(context, codec_id, &rd->ffcodecdata, imf, &opts);
+  if (hw_config) {
+    if (!set_hardware_quality_rate_options(
+            context, codec_id, &rd->ffcodecdata, hw_sw_format, &opts))
+    {
+      av_dict_free(&opts);
+      avcodec_free_context(&context->video_codec);
+      av_buffer_unref(&context->hw_device_ctx);
+      return VideoEncoderInitResult::RetrySoftware;
+    }
+  }
+  else {
+    set_quality_rate_options(context, codec_id, &rd->ffcodecdata, imf, &opts);
+  }
 
   if (context->ffmpeg_preset) {
     /* 'preset' is used by h.264, 'deadline' is used by WEBM/VP9. I'm not
@@ -1222,8 +1313,10 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
       default:
         CLOG_WARN(&LOG, "Unknown preset number %i, ignoring.", context->ffmpeg_preset);
     }
-    /* nvenc does not have "superfast" / "slower" presets; use the presets it has. */
+    /* NVENC uses p1/p4/p7 for fast/default/best. */
     if (preset_name != nullptr && BLI_str_endswith(codec->name, "_nvenc")) {
+      preset_name = "p4";
+      deadline_name = nullptr;
       if (context->ffmpeg_preset == FFM_PRESET_BEST) {
         preset_name = "p7";
       }
@@ -1231,7 +1324,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
         preset_name = "p1";
       }
     }
-    /* AMF has its own speed presets. */
+    /* AMF uses speed/balanced/quality. */
     if (preset_name != nullptr && BLI_str_endswith(codec->name, "_amf")) {
       switch (context->ffmpeg_preset) {
         case FFM_PRESET_BEST:
@@ -1244,6 +1337,11 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
           preset_name = "balanced";
           break;
       }
+      deadline_name = nullptr;
+    }
+    if (BLI_str_endswith(codec->name, "_videotoolbox")) {
+      ffmpeg_dict_set_int(&opts, "prio_speed", context->ffmpeg_preset == FFM_PRESET_REALTIME);
+      preset_name = nullptr;
       deadline_name = nullptr;
     }
     /* Software AV1 encoders already set their own preset in #get_av1_encoder. */
@@ -1477,6 +1575,24 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
     avcodec_free_context(&c);
     context->video_codec = nullptr;
     return VideoEncoderInitResult::Failed;
+  }
+  /* avcodec_open2 leaves unrecognized options in the dictionary; a successful open does not
+   * guarantee that the requested options were applied. See its options parameter documentation:
+   * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/avcodec.h */
+  if (hw_config && av_dict_count(opts) != 0) {
+    const AVDictionaryEntry *entry = nullptr;
+    while ((entry = av_dict_get(opts, "", entry, AV_DICT_IGNORE_SUFFIX))) {
+      CLOG_WARN(&LOG,
+                "ffmpeg: hardware encoder %s did not consume option %s=%s; "
+                "falling back to software",
+                codec->name,
+                entry->key,
+                entry->value);
+    }
+    av_dict_free(&opts);
+    avcodec_free_context(&context->video_codec);
+    av_buffer_unref(&context->hw_device_ctx);
+    return VideoEncoderInitResult::RetrySoftware;
   }
   CLOG_INFO(&LOG, "ffmpeg: using video encoder %s", codec->name);
   av_dict_free(&opts);
