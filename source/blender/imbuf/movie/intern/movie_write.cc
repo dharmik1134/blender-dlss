@@ -1594,6 +1594,18 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
     av_buffer_unref(&context->hw_device_ctx);
     return VideoEncoderInitResult::RetrySoftware;
   }
+  if (hw_config) {
+    context->current_hw_frame = alloc_hw_frame(c->hw_frames_ctx);
+    if (!context->current_hw_frame) {
+      CLOG_INFO(&LOG,
+                "ffmpeg: couldn't allocate a hardware surface for %s; falling back to software",
+                codec->name);
+      av_dict_free(&opts);
+      avcodec_free_context(&context->video_codec);
+      av_buffer_unref(&context->hw_device_ctx);
+      return VideoEncoderInitResult::RetrySoftware;
+    }
+  }
   CLOG_INFO(&LOG, "ffmpeg: using video encoder %s", codec->name);
   av_dict_free(&opts);
 
@@ -1634,16 +1646,11 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
   const bool is_16_bpp = imf->depth == R_IMF_CHAN_DEPTH_16;
 
-  /* Allocate frame on the device when hardware encoding is used. */
+  /* Allocate the CPU frame in the format used for encoding or hardware upload. */
   if (c->hw_frames_ctx) {
     const AVHWFramesContext *frames_ctx = reinterpret_cast<const AVHWFramesContext *>(
         c->hw_frames_ctx->data);
     context->current_sw_frame = alloc_sw_frame(frames_ctx->sw_format, c->width, c->height);
-    context->current_hw_frame = alloc_hw_frame(c->hw_frames_ctx);
-    if (!context->current_hw_frame) {
-      CLOG_ERROR(&LOG, "ffmpeg: couldn't allocate frame on the encoding device");
-      return nullptr;
-    }
   }
   else {
     /* FFMPEG expects its data in the output pixel format. */
