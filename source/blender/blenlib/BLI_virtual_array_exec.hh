@@ -23,12 +23,10 @@
  * utilities for specific parameter counts.
  */
 
-#include "BLI_color_types.hh"
 #include "BLI_devirtualize_parameters.hh"
 #include "BLI_generic_virtual_array.hh"
-#include "BLI_math_vector_types.hh"
 #include "BLI_parameter_pack_utils.hh"
-#include "BLI_unroll.hh"
+#include "BLI_structure_of_array.hh"
 
 namespace blender::varray_exec {
 
@@ -193,103 +191,6 @@ template<typename ParamTag> struct MaterializeArgInfo {
   const typename ParamTag::base_type *internal_span_data;
 };
 
-// TOD: Improve naming to show that this is related to AoS/SoA conversion.
-template<typename T> struct TypeSplitInfo {
-  static constexpr bool supports_split = false;
-  template<int64_t MaxChunkSize> using Split = int;
-};
-
-// TODO: Ideally shouldn't have anything special to vector/color types here, extract that.
-template<typename T, int VecSize> struct TypeSplitInfo<VecBase<T, VecSize>> {
-  static constexpr bool supports_split = true;
-  template<int64_t MaxChunkSize> using Split = std::array<std::array<T, MaxChunkSize>, VecSize>;
-
-  template<int64_t MaxChunkSize>
-  static VecBase<T, VecSize> fetch(const Split<MaxChunkSize> &split, const int64_t i)
-  {
-    VecBase<T, VecSize> result;
-    unroll<VecSize>([&](const auto j) { result[j] = split[j][i]; });
-    return result;
-  }
-
-  template<int64_t MaxChunkSize>
-  static void store(Split<MaxChunkSize> &split, const int64_t i, const VecBase<T, VecSize> &v)
-  {
-    unroll<VecSize>([&](const auto j) { split[j][i] = v[j]; });
-  }
-
-  template<int64_t MaxChunkSize>
-  static void split(const int64_t size,
-                    const VecBase<T, VecSize> *values,
-                    Split<MaxChunkSize> &split)
-  {
-    for (const int64_t i : IndexRange(size)) {
-      store<MaxChunkSize>(split, i, values[i]);
-    }
-  }
-
-  template<int64_t MaxChunkSize>
-  static void merge(const int64_t size,
-                    const Split<MaxChunkSize> &split,
-                    VecBase<T, VecSize> *r_values)
-  {
-    for (const int64_t i : IndexRange(size)) {
-      r_values[i] = fetch<MaxChunkSize>(split, i);
-    }
-  }
-};
-
-template<typename ColorT, typename ChannelT> struct TypeSplitInfoColorRGBA {
-  static constexpr bool supports_split = true;
-  static constexpr int channels = 4;
-  template<int64_t MaxChunkSize>
-  using Split = std::array<std::array<ChannelT, MaxChunkSize>, channels>;
-
-  template<int64_t MaxChunkSize>
-  static ColorT fetch(const Split<MaxChunkSize> &split, const int64_t i)
-  {
-    return ColorT(split[0][i], split[1][i], split[2][i], split[3][i]);
-  }
-
-  template<int64_t MaxChunkSize>
-  static void store(Split<MaxChunkSize> &split, const int64_t i, const ColorT &v)
-  {
-    unroll<channels>([&](const auto j) { split[j][i] = v[j]; });
-  }
-
-  template<int64_t MaxChunkSize>
-  static void split(const int64_t size, const ColorT *values, Split<MaxChunkSize> &split)
-  {
-    for (const int64_t i : IndexRange(size)) {
-      store<MaxChunkSize>(split, i, values[i]);
-    }
-  }
-
-  template<int64_t MaxChunkSize>
-  static void merge(const int64_t size, const Split<MaxChunkSize> &split, ColorT *r_values)
-  {
-    for (const int64_t i : IndexRange(size)) {
-      r_values[i] = fetch<MaxChunkSize>(split, i);
-    }
-  }
-};
-
-template<typename ChannelT, eSpace Space, eAlpha Alpha>
-struct TypeSplitInfo<ColorRGBA<ChannelT, Space, Alpha>>
-    : TypeSplitInfoColorRGBA<ColorRGBA<ChannelT, Space, Alpha>, ChannelT> {};
-
-template<eAlpha Alpha>
-struct TypeSplitInfo<ColorSceneLinear4f<Alpha>>
-    : TypeSplitInfoColorRGBA<ColorSceneLinear4f<Alpha>, float> {};
-
-template<eAlpha Alpha>
-struct TypeSplitInfo<ColorSceneLinearByteEncoded4b<Alpha>>
-    : TypeSplitInfoColorRGBA<ColorSceneLinearByteEncoded4b<Alpha>, uint8_t> {};
-
-template<typename ChannelT>
-struct TypeSplitInfo<ColorTheme4<ChannelT>>
-    : TypeSplitInfoColorRGBA<ColorTheme4<ChannelT>, ChannelT> {};
-
 template<int64_t MaxChunkSize,
          bool UnrollLoops,
          typename ElementFn,
@@ -302,20 +203,20 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
                                      const int64_t size,
                                      Args *__restrict... args)
 {
-  std::tuple<
-      typename TypeSplitInfo<typename ParamTags::base_type>::template Split<MaxChunkSize>...>
-      split_buffer;
+  std::tuple<std::conditional_t<supports_soa_conversion<typename ParamTags::base_type>,
+                                StaticSoaBuffer<typename ParamTags::base_type, MaxChunkSize>,
+                                intptr_t>...>
+      soa_buffers;
 
   /* Split incoming buffers. */
   (
       [&]() {
         using ParamTag = ParamTags;
         using T = typename ParamTag::base_type;
-        using SplitInfo = TypeSplitInfo<T>;
-        if constexpr (SplitInfo::supports_split &&
+        if constexpr (supports_soa_conversion<T> &&
                       ELEM(ParamTag::category, ParamCategory::Input, ParamCategory::Mutable))
         {
-          SplitInfo::template split<MaxChunkSize>(size, args, std::get<I>(split_buffer));
+          std::get<I>(soa_buffers).write_multiple(args, size);
         }
       }(),
       ...);
@@ -327,12 +228,10 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
         [&]() {
           using ParamTag = ParamTags;
           using T = typename ParamTag::base_type;
-          using SplitInfo = TypeSplitInfo<T>;
-          if constexpr (ELEM(ParamTag::category, ParamCategory::Mutable) &&
-                        SplitInfo::supports_split)
+          if constexpr (supports_soa_conversion<T> &&
+                        ELEM(ParamTag::category, ParamCategory::Mutable))
           {
-            new (std::get<I>(written_values).ptr())
-                T(SplitInfo::template fetch<MaxChunkSize>(std::get<I>(split_buffer), i));
+            new (std::get<I>(written_values).ptr()) T(std::get<I>(soa_buffers).read(i));
           }
         }(),
         ...);
@@ -340,11 +239,10 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
     element_fn([&]() -> decltype(auto) {
       using ParamTag = ParamTags;
       using T = typename ParamTag::base_type;
-      using SplitInfo = TypeSplitInfo<T>;
-      if constexpr (SplitInfo::supports_split && ParamTag::category == ParamCategory::Input) {
-        return SplitInfo::template fetch<MaxChunkSize>(std::get<I>(split_buffer), i);
+      if constexpr (supports_soa_conversion<T> && ParamTag::category == ParamCategory::Input) {
+        return std::get<I>(soa_buffers).read(i);
       }
-      else if constexpr (SplitInfo::supports_split &&
+      else if constexpr (supports_soa_conversion<T> &&
                          ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
       {
         return std::get<I>(written_values).ref();
@@ -359,12 +257,10 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
         [&]() {
           using ParamTag = ParamTags;
           using T = typename ParamTag::base_type;
-          using SplitInfo = TypeSplitInfo<T>;
-          if constexpr (ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output) &&
-                        SplitInfo::supports_split)
+          if constexpr (supports_soa_conversion<T> &&
+                        ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
           {
-            SplitInfo::template store<MaxChunkSize>(
-                std::get<I>(split_buffer), i, std::get<I>(written_values).ref());
+            std::get<I>(soa_buffers).write(i, std::get<I>(written_values).ref());
           }
         }(),
         ...);
@@ -392,11 +288,10 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
       [&]() {
         using ParamTag = ParamTags;
         using T = typename ParamTag::base_type;
-        using SplitInfo = TypeSplitInfo<T>;
-        if constexpr (ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output) &&
-                      SplitInfo::supports_split)
+        if constexpr (supports_soa_conversion<T> &&
+                      ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
         {
-          SplitInfo::template merge<MaxChunkSize>(size, std::get<I>(split_buffer), args);
+          std::get<I>(soa_buffers).read_multiple(args, size);
         }
       }(),
       ...);

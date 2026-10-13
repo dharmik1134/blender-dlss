@@ -381,6 +381,7 @@ set(SRC
   BLI_string_utf8.hh
   BLI_string_utf8_symbols.hh
   BLI_string_utils.hh
+  BLI_structure_of_array.hh
   BLI_sub_frame.hh
   BLI_subprocess.hh
   BLI_sys_types.hh
@@ -594,6 +595,7 @@ if(WITH_GTESTS)
     tests/BLI_string_test.cc
     tests/BLI_string_utf8_test.cc
     tests/BLI_string_utils_test.cc
+    tests/BLI_structure_of_array_test.cc
     tests/BLI_task_graph_test.cc
     tests/BLI_task_test.cc
     tests/BLI_tempfile_test.cc
