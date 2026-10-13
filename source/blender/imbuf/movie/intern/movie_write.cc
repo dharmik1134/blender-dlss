@@ -999,8 +999,22 @@ static const AVCodecHWConfig *hardware_encoder_config_get(const AVCodec *codec,
   return nullptr;
 }
 
+static bool hardware_encoder_supports_format(const AVCodec *codec, const AVPixelFormat format)
+{
+  const AVPixelFormat *formats = ffmpeg_get_pix_fmts(nullptr, codec);
+  if (formats) {
+    for (; *formats != AV_PIX_FMT_NONE; formats++) {
+      if (*formats == format) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 static const AVCodec *find_hardware_encoder(MovieWriter *context,
                                             const AVCodecID codec_id,
+                                            const AVPixelFormat sw_format,
                                             const AVCodecHWConfig *&r_config)
 {
   r_config = nullptr;
@@ -1009,7 +1023,7 @@ static const AVCodec *find_hardware_encoder(MovieWriter *context,
       continue;
     }
     const AVCodec *codec = avcodec_find_encoder_by_name(encoder.name);
-    if (!codec) {
+    if (!codec || !hardware_encoder_supports_format(codec, sw_format)) {
       continue;
     }
     const AVCodecHWConfig *config = hardware_encoder_config_get(codec, encoder.device_type);
@@ -1034,7 +1048,8 @@ static const AVCodec *find_hardware_encoder(MovieWriter *context,
 
 static int setup_hardware_frames(AVCodecContext *codec_ctx,
                                  AVBufferRef *hw_device_ctx,
-                                 const AVCodecHWConfig *config)
+                                 const AVCodecHWConfig *config,
+                                 const AVPixelFormat sw_format)
 {
   AVBufferRef *hw_frames_ref = av_hwframe_ctx_alloc(hw_device_ctx);
   if (!hw_frames_ref) {
@@ -1042,8 +1057,7 @@ static int setup_hardware_frames(AVCodecContext *codec_ctx,
   }
   AVHWFramesContext *frames_ctx = reinterpret_cast<AVHWFramesContext *>(hw_frames_ref->data);
   frames_ctx->format = config->pix_fmt;
-  /* Keep using 8-bit NV12 until hardware encoding supports the output bit-depth settings. */
-  frames_ctx->sw_format = AV_PIX_FMT_NV12;
+  frames_ctx->sw_format = sw_format;
   frames_ctx->width = codec_ctx->width;
   frames_ctx->height = codec_ctx->height;
   frames_ctx->initial_pool_size = 20;
@@ -1057,44 +1071,44 @@ static int setup_hardware_frames(AVCodecContext *codec_ctx,
   return 0;
 }
 
-static AVStream *alloc_video_stream(MovieWriter *context,
-                                    const Scene &scene,
-                                    const ImageFormatData *imf,
-                                    AVCodecID codec_id,
-                                    AVFormatContext *of,
-                                    int rectx,
-                                    int recty,
-                                    char *error,
-                                    int error_maxncpy)
+enum class VideoEncoderInitResult {
+  Success,
+  Failed,
+  RetrySoftware,
+};
+
+static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
+                                                 const Scene &scene,
+                                                 const ImageFormatData *imf,
+                                                 AVCodecID codec_id,
+                                                 AVFormatContext *of,
+                                                 AVStream *st,
+                                                 int rectx,
+                                                 int recty,
+                                                 const bool use_hw_encoding,
+                                                 char *error,
+                                                 int error_maxncpy)
 {
-  AVStream *st;
   const AVCodec *codec = nullptr;
   const AVCodecHWConfig *hw_config = nullptr;
   AVDictionary *opts = nullptr;
   const RenderData *rd = &scene.r;
-  const bool use_hw_encoding = rd->ffcodecdata.encoder == FFM_ENCODER_HARDWARE;
-
-  error[0] = '\0';
-
-  st = avformat_new_stream(of, nullptr);
-  if (!st) {
-    return nullptr;
-  }
-  st->id = 0;
-
-  /* Set up the codec context */
+  const AVPixelFormat hw_sw_format = imf->depth == R_IMF_CHAN_DEPTH_10 ? AV_PIX_FMT_P010 :
+                                                                         AV_PIX_FMT_NV12;
 
   if (use_hw_encoding && ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_H265, AV_CODEC_ID_AV1)) {
-    if (imf->depth != R_IMF_CHAN_DEPTH_8 || rectx % 2 != 0 || recty % 2 != 0) {
+    if (!ELEM(imf->depth, R_IMF_CHAN_DEPTH_8, R_IMF_CHAN_DEPTH_10) || rectx % 2 != 0 ||
+        recty % 2 != 0)
+    {
       CLOG_INFO(&LOG,
-                "ffmpeg: hardware encoding requires 8-bit output and even dimensions; "
+                "ffmpeg: hardware encoding requires 8-bit or 10-bit output and even dimensions; "
                 "falling back to software for %dx%d at depth %d",
                 rectx,
                 recty,
                 imf->depth);
     }
     else {
-      codec = find_hardware_encoder(context, codec_id, hw_config);
+      codec = find_hardware_encoder(context, codec_id, hw_sw_format, hw_config);
     }
   }
   if (!codec) {
@@ -1112,7 +1126,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   if (!codec) {
     CLOG_ERROR(&LOG, "Couldn't find valid video codec");
     context->video_codec = nullptr;
-    return nullptr;
+    return VideoEncoderInitResult::Failed;
   }
 
   context->video_codec = avcodec_alloc_context3(codec);
@@ -1353,13 +1367,24 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   }
   if (hw_config) {
     /* Override software pixel formats after the bit-depth and lossless handling above. */
-    if (const int err = setup_hardware_frames(c, context->hw_device_ctx, hw_config); err < 0) {
+    if (const int err = setup_hardware_frames(c, context->hw_device_ctx, hw_config, hw_sw_format);
+        err < 0)
+    {
       /* Resources allocated so far are freed by #end_ffmpeg_impl. */
       char error_str[AV_ERROR_MAX_STRING_SIZE];
       av_make_error_string(error_str, sizeof(error_str), err);
+      if (hw_sw_format == AV_PIX_FMT_P010) {
+        CLOG_INFO(&LOG,
+                  "ffmpeg: couldn't set up P010 hardware frames: %s; falling back to software",
+                  error_str);
+        av_dict_free(&opts);
+        avcodec_free_context(&context->video_codec);
+        av_buffer_unref(&context->hw_device_ctx);
+        return VideoEncoderInitResult::RetrySoftware;
+      }
       CLOG_ERROR(&LOG, "ffmpeg: couldn't set up hardware frames context: %s", error_str);
       av_dict_free(&opts);
-      return nullptr;
+      return VideoEncoderInitResult::Failed;
     }
   }
 
@@ -1398,15 +1423,63 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   if (ret < 0) {
     char error_str[AV_ERROR_MAX_STRING_SIZE];
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
+    if (hw_config && hw_sw_format == AV_PIX_FMT_P010) {
+      CLOG_INFO(&LOG,
+                "ffmpeg: couldn't initialize 10-bit hardware encoder %s: %s; "
+                "falling back to software",
+                codec->name,
+                error_str);
+      av_dict_free(&opts);
+      avcodec_free_context(&context->video_codec);
+      av_buffer_unref(&context->hw_device_ctx);
+      return VideoEncoderInitResult::RetrySoftware;
+    }
     CLOG_ERROR(&LOG, "Couldn't initialize video codec: %s\n", error_str);
     BLI_strncpy(error, ffmpeg_last_error(), error_maxncpy);
     av_dict_free(&opts);
     avcodec_free_context(&c);
     context->video_codec = nullptr;
-    return nullptr;
+    return VideoEncoderInitResult::Failed;
   }
   CLOG_INFO(&LOG, "ffmpeg: using video encoder %s", codec->name);
   av_dict_free(&opts);
+
+  return VideoEncoderInitResult::Success;
+}
+
+static AVStream *alloc_video_stream(MovieWriter *context,
+                                    const Scene &scene,
+                                    const ImageFormatData *imf,
+                                    AVCodecID codec_id,
+                                    AVFormatContext *of,
+                                    int rectx,
+                                    int recty,
+                                    char *error,
+                                    int error_maxncpy)
+{
+  error[0] = '\0';
+  AVStream *st = avformat_new_stream(of, nullptr);
+  if (!st) {
+    return nullptr;
+  }
+  st->id = 0;
+
+  const RenderData *rd = &scene.r;
+  const bool use_hw_encoding = rd->ffcodecdata.encoder == FFM_ENCODER_HARDWARE;
+  VideoEncoderInitResult result = init_video_encoder(
+      context, scene, imf, codec_id, of, st, rectx, recty, use_hw_encoding, error, error_maxncpy);
+  if (result == VideoEncoderInitResult::RetrySoftware) {
+    result = init_video_encoder(
+        context, scene, imf, codec_id, of, st, rectx, recty, false, error, error_maxncpy);
+  }
+  if (result != VideoEncoderInitResult::Success) {
+    return nullptr;
+  }
+
+  AVCodecContext *c = context->video_codec;
+  const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
+  const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
+  const bool is_16_bpp = imf->depth == R_IMF_CHAN_DEPTH_16;
 
   /* Allocate frame on the device when hardware encoding is used. */
   if (c->hw_frames_ctx) {
