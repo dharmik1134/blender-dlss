@@ -356,7 +356,7 @@ class TrackPositionOperation : public NodeOperation {
     return id_cast<MovieClip *>(node().id);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

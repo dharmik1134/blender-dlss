@@ -70,7 +70,7 @@ class SwitchViewOperation : public NodeOperation {
     result.share_data(input);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

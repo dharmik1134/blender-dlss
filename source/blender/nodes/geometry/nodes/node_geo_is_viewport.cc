@@ -39,7 +39,7 @@ class IsViewportOperation : public NodeOperation {
     result.set_single_value(is_viewport);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

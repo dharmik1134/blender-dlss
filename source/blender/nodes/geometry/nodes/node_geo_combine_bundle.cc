@@ -198,7 +198,7 @@ class CombineBundleOperation : public NodeOperation {
     output.set_single_value(std::move(bundle_ptr));
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

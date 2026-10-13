@@ -185,7 +185,7 @@ class MaskOperation : public NodeOperation {
     return reinterpret_cast<Mask *>(this->node().id);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

@@ -138,7 +138,7 @@ class StoreBundleItemOperation : public NodeOperation {
     output_bundle.set_single_value(bundle_ptr);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

@@ -48,7 +48,7 @@ class SceneTimeOperation : public NodeOperation {
     result.set_single_value(float(context().get_frame_number()));
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

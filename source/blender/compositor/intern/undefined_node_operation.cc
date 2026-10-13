@@ -24,7 +24,7 @@ class UndefinedNodeOperation : public NodeOperation {
     this->allocate_default_remaining_outputs();
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

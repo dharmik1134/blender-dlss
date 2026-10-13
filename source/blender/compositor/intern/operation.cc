@@ -50,6 +50,11 @@ Result &Operation::get_result(StringRef identifier)
   return results_.lookup(identifier);
 }
 
+const Result &Operation::get_result(StringRef identifier) const
+{
+  return results_.lookup(identifier);
+}
+
 void Operation::map_input_to_result(StringRef identifier, Result *result)
 {
   results_mapped_to_inputs_.add_new(identifier, result);

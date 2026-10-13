@@ -54,7 +54,7 @@ class InputFontOperation : public NodeOperation {
     result.set_single_value(font);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

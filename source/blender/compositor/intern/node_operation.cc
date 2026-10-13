@@ -187,7 +187,7 @@ void NodeOperation::log_data()
   }
 }
 
-bool NodeOperation::uses_asynchronous_execution()
+bool NodeOperation::uses_asynchronous_execution() const
 {
   return this->context().use_gpu();
 }

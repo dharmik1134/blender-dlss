@@ -92,7 +92,7 @@ class WarningOperation : public NodeOperation {
     this->add_warning(NodeWarningType(this->node().custom1), message);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

@@ -265,7 +265,7 @@ class SwitchOperation : public NodeOperation {
     return this->get_input("Switch").get_single_value_default<bool>();
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

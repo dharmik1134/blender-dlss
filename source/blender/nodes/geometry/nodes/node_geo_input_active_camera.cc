@@ -36,7 +36,7 @@ class ActiveCameraOperation : public NodeOperation {
     output.set_single_value(this->context().get_scene().camera);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }

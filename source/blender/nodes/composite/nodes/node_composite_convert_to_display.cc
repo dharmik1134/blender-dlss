@@ -185,7 +185,7 @@ class ConvertToDisplayOperation : public NodeOperation {
     output_image.set_single_value(color);
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     const Result &input_image = this->get_input("Image");
     return !input_image.is_single_value();

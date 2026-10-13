@@ -227,7 +227,7 @@ class GetBundleItemOperation : public NodeOperation {
     }
   }
 
-  bool uses_asynchronous_execution() override
+  bool uses_asynchronous_execution() const override
   {
     return false;
   }
