@@ -1601,21 +1601,20 @@ static const char *txt_find_prev_in_line(const char *line,
                                          int limit_index,
                                          bool match_case)
 {
-  const char *last_match = nullptr;
-  const char *p = line;
-  const size_t findstr_len = strlen(findstr);
-
-  if (findstr_len == 0) {
+  if (findstr[0] == '\0') {
     return nullptr;
   }
+
+  const char *last_match = nullptr;
+  const char *p = line;
 
   while (*p) {
     const char *match = match_case ? strstr(p, findstr) : BLI_strcasestr(p, findstr);
     if (!match) {
       break;
     }
-    const int match_idx = int(match - line);
-    if (limit_index >= 0 && match_idx >= limit_index) {
+    const int index = int(match - line);
+    if (limit_index >= 0 && index >= limit_index) {
       break;
     }
     last_match = match;

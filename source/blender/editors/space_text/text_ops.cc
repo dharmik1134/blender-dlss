@@ -3843,9 +3843,9 @@ static wmOperatorStatus text_find_and_replace(bContext *C,
       else {
         text = st->text = bmain->texts.last();
       }
-      const int last_line_idx = txt_get_span(text->lines.first(), text->lines.last());
-      txt_move_toline(text, last_line_idx, false);
-      txt_move_eol(text, false);
+      /* Move to the end of the document so searching backwards starts from the end.
+       * (Forward search moves to line 0 to start from the beginning). */
+      txt_move_eof(text, false);
     }
     else {
       if (text->id.next) {
