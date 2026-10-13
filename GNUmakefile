@@ -228,7 +228,7 @@ ifneq "$(findstring ios, $(MAKECMDGOALS))" ""
 
 	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_SYSTEM_NAME=$(TARGET_OS) \
 									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE) \
-									-DIOS=TRUE
+									-DIOS=ON
 endif
 
 # iOS-simulator cross-compilation
@@ -239,7 +239,7 @@ ifneq "$(findstring ios-simulator, $(MAKECMDGOALS))" ""
 
 	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_SYSTEM_NAME=$(TARGET_OS) \
 									-DAPPLE_TARGET_DEVICE=$(TARGET_OS_NCASE) \
-									-DIOS=TRUE
+									-DIOS=ON
 endif
 
 # Use our OS and CPU architecture naming conventions.
@@ -625,10 +625,10 @@ project_eclipse: .FORCE
 	$(CMAKE_COMMAND) -G"Eclipse CDT4 - Unix Makefiles" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)"
 
 project_ios: .FORCE
-	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" -DCMAKE_SYSTEM_NAME=iOS -DAPPLE_TARGET_DEVICE=ios
+	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" -DCMAKE_SYSTEM_NAME=iOS -DAPPLE_TARGET_DEVICE=ios -DIOS=ON
 
 project_ios-simulator: .FORCE
-	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" -DCMAKE_SYSTEM_NAME=iOS -DAPPLE_TARGET_DEVICE=ios-simulator
+	$(CMAKE_COMMAND) -G"Xcode" -S"$(BLENDER_DIR)" -B"$(BUILD_DIR)" -DCMAKE_SYSTEM_NAME=iOS -DAPPLE_TARGET_DEVICE=ios-simulator -DIOS=ON
 
 # -----------------------------------------------------------------------------
 # Static Checking
