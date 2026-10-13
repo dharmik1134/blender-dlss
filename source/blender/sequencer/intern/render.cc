@@ -155,6 +155,10 @@ static void ensure_ibuf_is_color_space(ImBuf *ibuf, bool make_float, const char 
     if (ibuf->byte_data() != nullptr) {
       IMB_free_byte_pixels(ibuf);
     }
+    /* Already in the needed colorspace: nothing to do. */
+    if (STREQ(from_colorspace, to_colorspace)) {
+      return;
+    }
     IMB_colormanagement_transform_float(ibuf->float_data_for_write(),
                                         ibuf->x,
                                         ibuf->y,
