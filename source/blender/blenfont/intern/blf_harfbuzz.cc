@@ -246,6 +246,8 @@ ShapingData::ShapingData(FontBLF *font,
       }
       segment_font = blf_font_script_ensure(font, str32[script_char]);
     }
+
+    std::unique_lock hb_font_lock(blf_hb_font_mutex);
     if (!segment_font->hb_font) {
       if (blf_ensure_face(segment_font)) {
         segment_font->hb_font = hb_ft_font_create(segment_font->face, nullptr);
@@ -272,6 +274,7 @@ ShapingData::ShapingData(FontBLF *font,
     hb_buffer_get_segment_properties(hb_buf, &props);
 
     hb_shape(segment_font->hb_font, hb_buf, otf_features.data(), uint(otf_features.size()));
+    hb_font_lock.unlock();
 
     const int cwidth = std::max(gc->fixed_width, 1);
     uint glyph_count;

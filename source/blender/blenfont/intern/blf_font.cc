@@ -74,6 +74,8 @@ static Mutex ft_face_load_mutex;
  * is full! */
 static Mutex ft_cache_size_mutex;
 
+std::recursive_mutex blf_hb_font_mutex;
+
 /* May be set to #widgetbase_draw_cache_flush. */
 static void (*blf_draw_cache_flush)() = nullptr;
 
@@ -94,6 +96,7 @@ static void blf_face_finalizer(void *object)
   FT_Face face = static_cast<FT_Face>(object);
   FontBLF *font = static_cast<FontBLF *>(face->generic.data);
 #ifdef WITH_HARFBUZZ
+  std::scoped_lock lock(blf_hb_font_mutex);
   if (font->hb_font) {
     hb_font_destroy(font->hb_font);
     font->hb_font = nullptr;
@@ -1821,22 +1824,26 @@ void blf_font_free(FontBLF *font)
 {
   blf_glyph_cache_clear(font);
 
-#ifdef WITH_HARFBUZZ
-  if (font->hb_font) {
-    hb_font_destroy(font->hb_font);
-    font->hb_font = nullptr;
-  }
-#endif
-
   if (font->variations) {
     FT_Done_MM_Var(font->ft_lib, font->variations);
   }
 
-  if (font->face) {
-    std::scoped_lock lock(ft_face_load_mutex);
-    FTC_Manager_RemoveFaceID(ftc_manager, font);
-    font->face = nullptr;
+  {
+    std::scoped_lock hb_lock(blf_hb_font_mutex);
+#ifdef WITH_HARFBUZZ
+    if (font->hb_font) {
+      hb_font_destroy(font->hb_font);
+      font->hb_font = nullptr;
+    }
+#endif
+
+    if (font->face) {
+      std::scoped_lock lock(ft_face_load_mutex);
+      FTC_Manager_RemoveFaceID(ftc_manager, font);
+      font->face = nullptr;
+    }
   }
+
   if (font->filepath) {
     MEM_delete(font->filepath);
   }

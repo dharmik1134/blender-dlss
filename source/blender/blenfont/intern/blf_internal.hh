@@ -8,6 +8,8 @@
 
 #pragma once
 
+#include <mutex>
+
 #include "BLI_array.hh"
 #include "BLI_bounds_types.hh"
 #include "BLI_function_ref.hh"
@@ -56,6 +58,13 @@ enum class BLFWrapMode;
 
 /** Font array. */
 extern FontBLF *global_font[BLF_MAX_FONT];
+
+/**
+ * Lock around creating, changing, shaping with and destroying #FontBLF::hb_font. Fallback fonts
+ * are shared by all fonts, and the face cache can destroy them from any thread. Recursive because
+ * a face lookup while creating one can evict another face on the same thread.
+ */
+extern std::recursive_mutex blf_hb_font_mutex;
 
 void blf_batch_draw_begin(FontBLF *font);
 void blf_batch_draw();
