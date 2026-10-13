@@ -38,7 +38,6 @@ void Operation::evaluate()
   this->execute();
   this->log_data();
   this->release_inputs();
-  this->context().evaluate_operation_post();
 }
 
 Result &Operation::get_input(StringRef identifier) const

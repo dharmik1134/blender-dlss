@@ -406,6 +406,17 @@ class RelativeToPixelOperation : public NodeOperation {
   {
     return CMPNodeRelativeToPixelReferenceDimension(this->node().custom2);
   }
+
+  bool uses_asynchronous_execution() override
+  {
+    if (this->get_data_type() == CMP_NODE_RELATIVE_TO_PIXEL_DATA_TYPE_FLOAT) {
+      const Result &input = this->get_input("Float Value");
+      return !input.is_single_value();
+    }
+
+    const Result &input = this->get_input("Vector Value");
+    return !input.is_single_value();
+  }
 };
 
 static NodeOperation *get_compositor_operation(Context &context, const bNode &node)

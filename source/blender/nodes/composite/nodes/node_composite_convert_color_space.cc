@@ -183,6 +183,12 @@ class ConvertColorSpaceOperation : public NodeOperation {
 
     return false;
   }
+
+  bool uses_asynchronous_execution() override
+  {
+    const Result &input_image = this->get_input("Image");
+    return !input_image.is_single_value() || this->is_identity();
+  }
 };
 
 static NodeOperation *get_compositor_operation(Context &context, const bNode &node)

@@ -381,6 +381,11 @@ class ScaleOperation : public NodeOperation {
     return CMPNodeScaleRenderSizeMethod(
         this->get_input("Frame Type").get_single_value_default<MenuValue>().value);
   }
+
+  bool uses_asynchronous_execution() override
+  {
+    return this->is_variable_size();
+  }
 };
 
 static NodeOperation *get_compositor_operation(Context &context, const bNode &node)

@@ -137,6 +137,11 @@ class RotateOperation : public NodeOperation {
 
     return Extension::Clip;
   }
+
+  bool uses_asynchronous_execution() override
+  {
+    return false;
+  }
 };
 
 static NodeOperation *get_compositor_operation(Context &context, const bNode &node)
