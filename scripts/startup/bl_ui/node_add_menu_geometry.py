@@ -1006,6 +1006,7 @@ class NODE_MT_gn_volume_write_base(node_add_menu.NodeMenu):
     def draw(self, context):
         layout = self.layout
         self.node_operator(layout, "GeometryNodeSetGridBackground")
+        self.node_operator(layout, "GeometryNodeSetGridStaggered")
         self.node_operator(layout, "GeometryNodeSetGridTransform")
         self.node_operator(layout, "GeometryNodeStoreNamedGrid")
 
