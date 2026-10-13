@@ -229,8 +229,6 @@ class VKDevice : public NonCopyable {
   VkPhysicalDeviceDriverProperties vk_physical_device_driver_properties_ = {};
   VkPhysicalDeviceIDProperties vk_physical_device_id_properties_ = {};
   VkPhysicalDeviceMemoryProperties vk_physical_device_memory_properties_ = {};
-  /** See #host_visible_device_memory. */
-  bool host_visible_device_memory_ = false;
   VkPhysicalDeviceMaintenance4Properties vk_physical_device_maintenance4_properties_ = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_MAINTENANCE_4_PROPERTIES};
   VkPhysicalDeviceGraphicsPipelineLibraryPropertiesEXT
@@ -291,15 +289,6 @@ class VKDevice : public NonCopyable {
   const VkPhysicalDeviceProperties &physical_device_properties_get() const
   {
     return vk_physical_device_properties_;
-  }
-
-  /**
-   * Whether all device local memory can be mapped and written by the host, e.g. with integrated
-   * GPUs and discrete GPUs with resizable BAR.
-   */
-  bool host_visible_device_memory() const
-  {
-    return host_visible_device_memory_;
   }
 
   inline const VkPhysicalDeviceMaintenance4Properties &

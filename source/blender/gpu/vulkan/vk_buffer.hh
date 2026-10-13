@@ -154,11 +154,10 @@ class VKBuffer : public NonCopyable {
    */
   void invalidate_mapped_memory();
 
-  void unmap();
-
  private:
   /** Check if this buffer is mapped. */
   bool map();
+  void unmap();
 };
 
 inline void *VKBuffer::mapped_memory_get() const

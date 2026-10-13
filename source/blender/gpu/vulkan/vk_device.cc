@@ -228,29 +228,6 @@ void VKDevice::init_physical_device_memory_properties()
 {
   BLI_assert(vk_physical_device_ != VK_NULL_HANDLE);
   vkGetPhysicalDeviceMemoryProperties(vk_physical_device_, &vk_physical_device_memory_properties_);
-
-  /* Detect whether the host can map all device local memory by checking the largest device-local
-   * heap. This is the case for integrated GPUs and discrete GPUs with resizable BAR. Discrete GPUs
-   * without resizable BAR would only have a smaller host-visible window into device memory, in a
-   * separate heap. */
-  const VkPhysicalDeviceMemoryProperties &properties = vk_physical_device_memory_properties_;
-  const Span<VkMemoryHeap> heaps(properties.memoryHeaps, properties.memoryHeapCount);
-
-  VkDeviceSize device_local_size = 0;
-  for (const VkMemoryHeap &heap : heaps) {
-    if (heap.flags & VK_MEMORY_HEAP_DEVICE_LOCAL_BIT) {
-      device_local_size = std::max(device_local_size, heap.size);
-    }
-  }
-  const VkMemoryPropertyFlags host_visible_device_local = VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT |
-                                                          VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT;
-  for (const VkMemoryType &type : Span(properties.memoryTypes, properties.memoryTypeCount)) {
-    if ((type.propertyFlags & host_visible_device_local) == host_visible_device_local &&
-        heaps[type.heapIndex].size == device_local_size)
-    {
-      host_visible_device_memory_ = true;
-    }
-  }
 }
 
 void VKDevice::init_physical_device_features()

@@ -15,6 +15,8 @@
 
 namespace blender::gpu {
 
+class VKStagingBuffer;
+
 class VKVertexBuffer : public VertBuf {
   VKBuffer buffer_;
   /** When a vertex buffer is used as a UNIFORM_TEXEL_BUFFER the buffer requires a buffer view. */
@@ -22,8 +24,11 @@ class VKVertexBuffer : public VertBuf {
 
   bool data_uploaded_ = false;
 
-  /** #data_ points to mapped memory of #buffer_, see #acquire_mapped_data. */
-  bool data_mapped_ = false;
+  /**
+   * For direct writes to #GPU_USAGE_STATIC buffers. #data_ points to the memory of this buffer
+   * until the data is uploaded.
+   */
+  std::unique_ptr<VKStagingBuffer> staging_buffer_;
 
  public:
   ~VKVertexBuffer();
@@ -80,14 +85,13 @@ class VKVertexBuffer : public VertBuf {
   void upload_data() override;
 
  private:
-  void allocate(bool host_write = false);
+  void allocate();
 
-  /**
-   * Point #data_ to the mapped memory of a new device buffer, for direct writes to
-   * #GPU_USAGE_STATIC buffers. Returns false when the device memory can't be mapped.
-   */
-  bool acquire_mapped_data();
-  void release_mapped_data();
+  /** Point #data_ to a mapped staging buffer. Returns false when that isn't possible. */
+  bool acquire_staging_data();
+  /** Copy the written staging buffer to the vertex buffer. */
+  void upload_staging_data(VKContext &context);
+  void release_staging_data();
 
   void upload_data_direct(const VKBuffer &host_buffer);
   void upload_data_via_staging_buffer(VKContext &context);
