@@ -83,6 +83,7 @@ static wmOperatorStatus text_text_search_exec(bContext *C, wmOperator * /*op*/)
         BLI_strncpy_utf8(st->findstr, sel_start, std::min(sel_len + 1, ST_MAX_FIND_STR));
       }
     }
+
     const char *active_category = ui::panel_category_active_get(region, false);
     if (active_category && !STREQ(active_category, "Text")) {
       ui::panel_category_active_set(region, "Text");
