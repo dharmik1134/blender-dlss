@@ -144,8 +144,9 @@ gpu::VertBufPtr draw_subdiv_init_origindex_buffer(int32_t *vert_origindex,
                                                   uint num_loops,
                                                   uint loose_len)
 {
-  gpu::VertBufPtr buffer = gpu::VertBufPtr(
-      GPU_vertbuf_create_with_format_ex(get_origindex_format(), GPU_USAGE_STATIC));
+  /* Host data because callers remap the indices in place. */
+  gpu::VertBufPtr buffer = gpu::VertBufPtr(GPU_vertbuf_create_with_format_ex(
+      get_origindex_format(), GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA));
   GPU_vertbuf_data_alloc(*buffer, num_loops + loose_len);
 
   buffer->data<int32_t>().take_front(num_loops).copy_from({vert_origindex, num_loops});
@@ -159,8 +160,9 @@ gpu::VertBuf *draw_subdiv_build_origindex_buffer(int *vert_origindex, uint num_l
 
 gpu::VertBufPtr draw_subdiv_init_origindex_buffer(Span<int32_t> vert_origindex, uint loose_len)
 {
-  gpu::VertBufPtr buffer = gpu::VertBufPtr(
-      GPU_vertbuf_create_with_format_ex(get_origindex_format(), GPU_USAGE_STATIC));
+  /* Host data because callers remap the indices in place. */
+  gpu::VertBufPtr buffer = gpu::VertBufPtr(GPU_vertbuf_create_with_format_ex(
+      get_origindex_format(), GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA));
   GPU_vertbuf_data_alloc(*buffer, vert_origindex.size() + loose_len);
 
   buffer->data<int32_t>().take_front(vert_origindex.size()).copy_from(vert_origindex);
@@ -716,7 +718,8 @@ static void do_subdiv_traversal(DRWCacheBuildingContext *cache_building_context,
 static gpu::VertBuf *gpu_vertbuf_create_from_format(const GPUVertFormat &format, uint len)
 {
   gpu::VertBuf *verts = GPU_vertbuf_calloc();
-  GPU_vertbuf_init_with_format(*verts, format);
+  /* Host data because the data is read while it is built. */
+  GPU_vertbuf_init_with_format_ex(*verts, format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*verts, len);
   return verts;
 }

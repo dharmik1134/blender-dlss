@@ -567,7 +567,9 @@ gpu::VertBufPtr extract_mesh_analysis(const MeshRenderData &mr, const float4x4 &
   static const GPUVertFormat format = GPU_vertformat_from_attribute("weight",
                                                                     gpu::VertAttrType::SFLOAT_32);
 
-  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(format));
+  /* Host data because the thickness calculation uses the data as temporary storage. */
+  gpu::VertBufPtr vbo = gpu::VertBufPtr(
+      GPU_vertbuf_create_with_format_ex(format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA));
   GPU_vertbuf_data_alloc(*vbo, mr.corners_num);
   MutableSpan<float> vbo_data = vbo->data<float>();
 

@@ -149,9 +149,62 @@ void VKVertexBuffer::acquire_data()
   }
 
   /* Discard previous data if any. */
-  /* TODO: Use mapped memory. */
+  this->release_staging_data();
   MEM_SAFE_DELETE(data_);
+
+  if (direct_write_ && this->acquire_staging_data()) {
+    return;
+  }
   data_ = MEM_new_array_uninitialized<uchar>(this->size_alloc_get(), __func__);
+}
+
+bool VKVertexBuffer::acquire_staging_data()
+{
+  if (this->size_alloc_get() == 0) {
+    return false;
+  }
+  /* The copy from the staging buffer is ordered with existing uses of the buffer by the render
+   * graph, so the buffer only has to be recreated when its size changes. */
+  if (buffer_.is_allocated() && buffer_.size_in_bytes() != this->size_alloc_get()) {
+    if (vk_buffer_view_ != VK_NULL_HANDLE) {
+      VKDiscardPool::discard_pool_get().discard_buffer_view(vk_buffer_view_);
+      vk_buffer_view_ = VK_NULL_HANDLE;
+    }
+    buffer_.free();
+  }
+
+  /* Prefer host memory, since the staging buffer can be large and lives until the vertex buffer is
+   * first used. It shouldn't use up the limited host visible device memory. */
+  staging_buffer_ = std::make_unique<VKStagingBuffer>(buffer_,
+                                                      VKStagingBuffer::Direction::HostToDevice,
+                                                      0,
+                                                      this->size_alloc_get(),
+                                                      VKStagingBuffer::Memory::PreferHost);
+  VKBuffer &host_buffer = staging_buffer_->host_buffer_get();
+  if (!host_buffer.is_mapped()) {
+    staging_buffer_.reset();
+    return false;
+  }
+  data_ = static_cast<uchar *>(host_buffer.mapped_memory_get());
+  return true;
+}
+
+void VKVertexBuffer::upload_staging_data(VKContext &context)
+{
+  BLI_assert(staging_buffer_);
+  staging_buffer_->host_buffer_get().flush_mapped_memory();
+  staging_buffer_->copy_to_device(context);
+  staging_buffer_.reset();
+  data_ = nullptr;
+}
+
+void VKVertexBuffer::release_staging_data()
+{
+  if (!staging_buffer_) {
+    return;
+  }
+  staging_buffer_.reset();
+  data_ = nullptr;
 }
 
 void VKVertexBuffer::resize_data()
@@ -171,6 +224,7 @@ void VKVertexBuffer::release_data()
     vk_buffer_view_ = VK_NULL_HANDLE;
   }
 
+  this->release_staging_data();
   MEM_SAFE_DELETE(data_);
 }
 
@@ -213,7 +267,11 @@ void VKVertexBuffer::upload_data()
   }
 
   if (flag & GPU_VERTBUF_DATA_DIRTY) {
-    if (buffer_.is_mapped() && !data_uploaded_) {
+    if (staging_buffer_) {
+      VKContext &context = *VKContext::get();
+      this->upload_staging_data(context);
+    }
+    else if (buffer_.is_mapped() && !data_uploaded_) {
       upload_data_direct(buffer_);
     }
     else {

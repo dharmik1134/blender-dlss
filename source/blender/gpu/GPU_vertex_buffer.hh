@@ -46,7 +46,13 @@ ENUM_OPERATORS(GPUVertBufStatus)
 enum GPUUsageType {
   /* can be extended to support more types */
   GPU_USAGE_STREAM = 0,
-  GPU_USAGE_STATIC = 1, /* do not keep data in memory */
+  /**
+   * Do not keep data in memory after it is uploaded. The data returned by #VertBuf::data() may
+   * point directly to memory owned by the GPU backend, avoiding a separate CPU allocation and
+   * copy. For performance reasons, data should only be written, preferably sequentially, and never
+   * read. The buffer can't be resized either. Use #GPU_USAGE_FLAG_HOST_DATA otherwise.
+   */
+  GPU_USAGE_STATIC = 1,
   GPU_USAGE_DYNAMIC = 2,
   GPU_USAGE_DEVICE_ONLY = 3, /* Do not do host->device data transfers. */
 
@@ -55,6 +61,11 @@ enum GPUUsageType {
    * format matches the texture exactly. Can be masked with other properties, and is stripped
    * during VertBuf::init. */
   GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY = 1 << 3,
+  /**
+   * Keep the data of a #GPU_USAGE_STATIC buffer in regular CPU memory until it is uploaded, to
+   * support random-read from the buffer without reduced performance.
+   */
+  GPU_USAGE_FLAG_HOST_DATA = 1 << 4,
 };
 
 ENUM_OPERATORS(GPUUsageType);
@@ -112,6 +123,12 @@ class VertBuf {
 
   /** Usage hint for GL optimization. */
   GPUUsageType usage_ = GPU_USAGE_STATIC;
+
+  /**
+   * Whether the backend may give access to GPU memory directly for writing the data. See
+   * #GPU_USAGE_STATIC and #GPU_USAGE_FLAG_HOST_DATA.
+   */
+  bool direct_write_ = false;
 
  private:
   /** This counter will only avoid freeing the #VertBuf, not the data. */

@@ -835,7 +835,8 @@ static void particle_batch_cache_ensure_pos_and_seg(PTCacheEdit *edit,
     }
   }
 
-  hair_cache->pos = GPU_vertbuf_create_with_format(format);
+  hair_cache->pos = GPU_vertbuf_create_with_format_ex(format,
+                                                      GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*hair_cache->pos, hair_cache->point_len);
 
   GPUIndexBufBuilder elb;
@@ -982,7 +983,8 @@ static void particle_batch_cache_ensure_pos(Object *object,
     return format;
   }();
 
-  point_cache->pos = GPU_vertbuf_create_with_format(format);
+  point_cache->pos = GPU_vertbuf_create_with_format_ex(
+      format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*point_cache->pos, psys->totpart);
 
   for (curr_point = 0, i = 0, pa = psys->particles; i < psys->totpart; i++, pa++) {
@@ -1134,7 +1136,8 @@ static void particle_batch_cache_ensure_edit_pos_and_seg(PTCacheEdit *edit,
   uint pos_id, selection_id;
   const GPUVertFormat *edit_point_format = edit_points_vert_format_get(&pos_id, &selection_id);
 
-  hair_cache->pos = GPU_vertbuf_create_with_format(*edit_point_format);
+  hair_cache->pos = GPU_vertbuf_create_with_format_ex(*edit_point_format,
+                                                      GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*hair_cache->pos, hair_cache->point_len);
   GPU_vertbuf_attr_get_raw_data(hair_cache->pos, pos_id, &data_step);
 
@@ -1195,7 +1198,8 @@ static void particle_batch_cache_ensure_edit_inner_pos(PTCacheEdit *edit,
   uint pos_id, selection_id;
   const GPUVertFormat *edit_point_format = edit_points_vert_format_get(&pos_id, &selection_id);
 
-  cache->edit_inner_pos = GPU_vertbuf_create_with_format(*edit_point_format);
+  cache->edit_inner_pos = GPU_vertbuf_create_with_format_ex(
+      *edit_point_format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*cache->edit_inner_pos, cache->edit_inner_point_len);
 
   int global_key_index = 0;
@@ -1253,7 +1257,8 @@ static void particle_batch_cache_ensure_edit_tip_pos(PTCacheEdit *edit, Particle
   uint pos_id, selection_id;
   const GPUVertFormat *edit_point_format = edit_points_vert_format_get(&pos_id, &selection_id);
 
-  cache->edit_tip_pos = GPU_vertbuf_create_with_format(*edit_point_format);
+  cache->edit_tip_pos = GPU_vertbuf_create_with_format_ex(
+      *edit_point_format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*cache->edit_tip_pos, cache->edit_tip_point_len);
 
   int global_point_index = 0;
@@ -1377,9 +1382,9 @@ static gpu::VertBufPtr interpolate_face_corner_attribute_to_curve(ParticleDrawSo
   Mesh &mesh = *psmd->mesh_final;
 
   /* TODO(fclem): Use normalized integer format. */
-  gpu::VertBufPtr vbo = gpu::VertBufPtr(
-      GPU_vertbuf_create_with_format_ex(gpu::GenericVertexFormat<OutputT>::format(),
-                                        GPU_USAGE_STATIC | GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY));
+  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format_ex(
+      gpu::GenericVertexFormat<OutputT>::format(),
+      GPU_USAGE_STATIC | GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY | GPU_USAGE_FLAG_HOST_DATA));
   vbo->allocate(src.curves_num());
   MutableSpan<OutputT> data = vbo->data<OutputT>();
 
@@ -1576,8 +1581,10 @@ void CurvesEvalCache::ensure_positions(CurvesModule &module, ParticleDrawSource 
 
   ensure_common(src);
 
-  gpu::VertBufPtr points_pos_buf = gpu::VertBuf::from_size<float3>(src.points_num());
-  gpu::VertBufPtr points_rad_buf = gpu::VertBuf::from_size<float>(src.points_num());
+  gpu::VertBufPtr points_pos_buf = gpu::VertBuf::from_size<float3>(
+      src.points_num(), GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
+  gpu::VertBufPtr points_rad_buf = gpu::VertBuf::from_size<float>(
+      src.points_num(), GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
 
   MutableSpan<float3> points_pos = points_pos_buf->data<float3>();
   MutableSpan<float> points_rad = points_rad_buf->data<float>();

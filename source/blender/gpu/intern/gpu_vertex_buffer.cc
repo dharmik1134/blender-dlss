@@ -50,7 +50,8 @@ void VertBuf::init(const GPUVertFormat &format, GPUUsageType usage)
   }
 #endif
   /* Strip extended usage flags. */
-  usage_ = usage & ~GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY;
+  usage_ = usage & ~(GPU_USAGE_FLAG_BUFFER_TEXTURE_ONLY | GPU_USAGE_FLAG_HOST_DATA);
+  direct_write_ = usage_ == GPU_USAGE_STATIC && !flag_is_set(usage, GPU_USAGE_FLAG_HOST_DATA);
 #ifndef NDEBUG
   /* Store extended usage. */
   extended_usage_ = usage;
@@ -85,6 +86,8 @@ void VertBuf::resize(uint vert_len)
 {
   /* Catch any unnecessary usage. */
   BLI_assert(vertex_alloc != vert_len);
+  BLI_assert_msg(!direct_write_,
+                 "Static vertex buffers can only be resized with GPU_USAGE_FLAG_HOST_DATA");
   vertex_len = vertex_alloc = vert_len;
 
   this->resize_data();

@@ -468,7 +468,8 @@ static void curve_create_curves_pos(CurveRenderData *rdata, gpu::VertBuf *vbo_cu
   }();
 
   const int vert_len = curve_render_data_wire_verts_len_get(rdata);
-  GPU_vertbuf_init_with_format(*vbo_curves_pos, format);
+  GPU_vertbuf_init_with_format_ex(
+      *vbo_curves_pos, format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*vbo_curves_pos, vert_len);
 
   const bke::CurvesGeometry &curves = rdata->curve_eval->geometry.wrap();
@@ -489,7 +490,7 @@ static void curve_create_attribute(CurveRenderData *rdata, gpu::VertBuf &vbo_att
   }();
 
   const int vert_len = curve_render_data_wire_verts_len_get(rdata);
-  GPU_vertbuf_init_with_format(vbo_attr, format);
+  GPU_vertbuf_init_with_format_ex(vbo_attr, format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(vbo_attr, vert_len);
 
   const bke::CurvesGeometry &curves = rdata->curve_eval->geometry.wrap();
@@ -568,7 +569,8 @@ static void curve_create_edit_curves_nor(CurveRenderData *rdata,
   int verts_len_capacity = curve_render_data_normal_len_get(rdata) * 2;
   int vbo_len_used = 0;
 
-  GPU_vertbuf_init_with_format(vbo_curves_nor, format_ptr);
+  GPU_vertbuf_init_with_format_ex(
+      vbo_curves_nor, format_ptr, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(vbo_curves_nor, verts_len_capacity);
 
   const BevList *bl;
@@ -682,11 +684,13 @@ static void curve_create_edit_data_and_handles(CurveRenderData *rdata,
 #define DRW_TEST_ASSIGN_IBO(v) (v = (DRW_ibo_requested(v) ? (v) : nullptr))
 
   if (DRW_TEST_ASSIGN_VBO(vbo_pos)) {
-    GPU_vertbuf_init_with_format(*vbo_pos, format_pos);
+    GPU_vertbuf_init_with_format_ex(
+        *vbo_pos, format_pos, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
     GPU_vertbuf_data_alloc(*vbo_pos, verts_len_capacity);
   }
   if (DRW_TEST_ASSIGN_VBO(vbo_data)) {
-    GPU_vertbuf_init_with_format(*vbo_data, format_data);
+    GPU_vertbuf_init_with_format_ex(
+        *vbo_data, format_data, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
     GPU_vertbuf_data_alloc(*vbo_data, verts_len_capacity);
   }
 

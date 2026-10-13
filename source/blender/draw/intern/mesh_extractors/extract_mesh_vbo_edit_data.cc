@@ -381,7 +381,9 @@ static void extract_edit_subdiv_data_bm(const MeshRenderData &mr,
 gpu::VertBufPtr extract_edit_data_subdiv(const MeshRenderData &mr,
                                          const DRWSubdivCache &subdiv_cache)
 {
-  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(get_edit_data_format()));
+  /* Host data because flags are combined with the existing values. */
+  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format_ex(
+      get_edit_data_format(), GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA));
   const int size = subdiv_full_vbo_size(mr, subdiv_cache);
   GPU_vertbuf_data_alloc(*vbo, size);
   MutableSpan vbo_data = vbo->data<EditLoopData>();

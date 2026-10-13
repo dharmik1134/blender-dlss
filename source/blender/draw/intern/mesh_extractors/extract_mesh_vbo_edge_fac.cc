@@ -120,7 +120,9 @@ gpu::VertBufPtr extract_edge_factor(const MeshRenderData &mr)
 {
   static const GPUVertFormat format = GPU_vertformat_from_attribute("wd",
                                                                     gpu::VertAttrType::SFLOAT_32);
-  gpu::VertBufPtr vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(format));
+  /* Host data because values for earlier corners are written in a random order. */
+  gpu::VertBufPtr vbo = gpu::VertBufPtr(
+      GPU_vertbuf_create_with_format_ex(format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA));
   GPU_vertbuf_data_alloc(*vbo, mr.corners_num + mr.loose_indices_num);
   MutableSpan vbo_data = vbo->data<float>();
   if (mr.extract_type == MeshExtractType::Mesh) {
@@ -140,7 +142,8 @@ static gpu::VertBuf *build_poly_other_map_vbo(const DRWSubdivCache &subdiv_cache
   static const GPUVertFormat format = GPU_vertformat_from_attribute("poly_other",
                                                                     gpu::VertAttrType::SINT_32);
 
-  GPU_vertbuf_init_with_format(*vbo, format);
+  /* Host data because values for earlier corners are written in a random order. */
+  GPU_vertbuf_init_with_format_ex(*vbo, format, GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*vbo, subdiv_cache.num_subdiv_loops);
   MutableSpan vbo_data = vbo->data<int>();
 

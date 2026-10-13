@@ -231,7 +231,10 @@ gpu::Batch *immBeginBatch(GPUPrimType prim_type, uint vertex_len)
   imm->vertex_idx = 0;
   imm->unassigned_attr_bits = imm->enabled_attr_bits;
 
-  VertBuf *verts = GPU_vertbuf_create_with_format(imm->vertex_format);
+  /* Host data because the buffer is resized when fewer vertices are added, and attributes that
+   * aren't set for a vertex are copied from the previous vertex. */
+  VertBuf *verts = GPU_vertbuf_create_with_format_ex(imm->vertex_format,
+                                                     GPU_USAGE_STATIC | GPU_USAGE_FLAG_HOST_DATA);
   GPU_vertbuf_data_alloc(*verts, vertex_len);
 
   imm->vertex_data = verts->data<uchar>().data();
