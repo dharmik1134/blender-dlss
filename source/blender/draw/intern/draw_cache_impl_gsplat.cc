@@ -236,7 +236,7 @@ void GSplatEvalCache::ensure_builtin_buffers(PointCloud &pointcloud)
                                                    math::log(math::abs(exp_scale[i]));
     }
   });
-  /* Deterrmine scale data boundaries; exclude zero scales as their packed epsilon would stretch
+  /* Determine scale data boundaries; exclude zero scales as their packed epsilon would stretch
    * quantization to an extreme. */
   std::optional<Bounds<float3>> splat_scale_bounds_opt;
   for (const float3 &value : scale) {
