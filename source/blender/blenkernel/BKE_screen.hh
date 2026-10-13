@@ -90,6 +90,47 @@ struct PanelCategoryDyn;
 
 #define BKE_ST_MAXNAME 64
 
+/**
+ * Values that are "synced" between workspaces when switching.
+ *
+ * When changing from one active workspace to another, a 3D View from the old active workspace
+ * has these values copied to a 3D View of the newly active workspace. Both of these 3D Views need
+ * to have #V3D_SYNC_VIEW_ACCROSS_WORKSPACES enabled (and only one 3D View may have the flag per
+ * workspace).
+ *
+ * The values are stored in #Screen_Runtime rather than just applied directly, so that the values
+ * are still carried over when activating a workspace without a synced 3D View present. Next time a
+ * new workspace is activated that _does_ have a 3D view, these values can be restored then.
+ *
+ * See `workspace_3dview_sync.cc` and #V3D_SYNC_VIEW_ACCROSS_WORKSPACES.
+ */
+struct Workspace3DViewpointSyncValues {
+  /** See #RegionView3D.viewquat. */
+  float viewquat[4] = {};
+  /** See #RegionView3D.dist. */
+  float dist = 0;
+  /** See #RegionView3D.ofs. */
+  float ofs[3] = {};
+
+  /** See #RegionView3D.persp. */
+  eRegionView3D_Persp persp = RV3D_ORTHO;
+  /** See #RegionView3D.view. */
+  eRegionView3D_View view = RV3D_VIEW_USER;
+  /** See #RegionView3D.view_axis_roll. */
+  eRegionView3D_ViewAxisRoll view_axis_roll = RV3D_VIEW_AXIS_ROLL_0;
+
+  /** See #View3D.lens. */
+  float lens = 50.0f;
+  /** See #View3D.clip_start. */
+  float clip_start = 0.01f;
+  /** See #View3D.clip_end. */
+  float clip_end = 1000.0f;
+};
+
+struct bScreen_Runtime {
+  std::optional<Workspace3DViewpointSyncValues> viewport_sync;
+};
+
 struct wmSpaceTypeListenerParams {
   wmWindow *window;
   ScrArea *area;

@@ -14,6 +14,8 @@
 #include <optional>
 #include <utility>
 
+#include "BKE_screen.hh"
+
 #include "BLI_listbase.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -24,29 +26,6 @@
 #include "screen_intern.hh"
 
 namespace blender {
-
-struct Workspace3DViewpointSyncValues {
-  /** See #RegionView3D.viewquat. */
-  float viewquat[4] = {};
-  /** See #RegionView3D.dist. */
-  float dist = 0;
-  /** See #RegionView3D.ofs. */
-  float ofs[3] = {};
-
-  /** See #RegionView3D.persp. */
-  eRegionView3D_Persp persp = RV3D_ORTHO;
-  /** See #RegionView3D.view. */
-  eRegionView3D_View view = RV3D_VIEW_USER;
-  /** See #RegionView3D.view_axis_roll. */
-  eRegionView3D_ViewAxisRoll view_axis_roll = RV3D_VIEW_AXIS_ROLL_0;
-
-  /** See #View3D.lens. */
-  float lens = 50.0f;
-  /** See #View3D.clip_start. */
-  float clip_start = 0.01f;
-  /** See #View3D.clip_end. */
-  float clip_end = 1000.0f;
-};
 
 static std::pair<View3D *, RegionView3D *> find_synced_rv3d(const bScreen *screen)
 {
@@ -76,13 +55,14 @@ static std::optional<Workspace3DViewpointSyncValues> workspace_change_viewport_s
 {
   const auto [synced_v3d_old, synced_rv3d_old] = find_synced_rv3d(screen_old);
   if (!synced_rv3d_old) {
-    /* No 3D View to sync from. */
-    return {};
+    /* No 3D View to sync from. The screen might have values to sync from a previous workspace
+     * still, use that (if any). */
+    return screen_old->runtime->viewport_sync;
   }
 
   if (synced_rv3d_old->localvd) {
-    /* Don't do anything in case one of the 3D views is in local view. */
-    return {};
+    /* Don't do anything in case the old or the new 3D view is in local view. */
+    return screen_old->runtime->viewport_sync;
   }
 
   /* When switching from a camera, the "last" value storage should be used (e.g. `lviewquat`
@@ -110,19 +90,24 @@ static std::optional<Workspace3DViewpointSyncValues> workspace_change_viewport_s
 
 void workspace_change_sync_3d_views(const bScreen *screen_old, const bScreen *screen_new)
 {
-  auto [synced_v3d_new, synced_rv3d_new] = find_synced_rv3d(screen_new);
+  const std::optional<Workspace3DViewpointSyncValues> sync_values =
+      workspace_change_viewport_sync_values_get(screen_old);
+  if (!sync_values) {
+    return;
+  }
+
+  const auto [synced_v3d_new, synced_rv3d_new] = find_synced_rv3d(screen_new);
+
+  /* Back up the "last seen" syncing values, so when switching to a workspace without a synced 3D
+   * View, the viewpoint can still be restored for workspaces activated later. */
+  screen_new->runtime->viewport_sync = *sync_values;
+  screen_old->runtime->viewport_sync = std::nullopt;
+
   if (!synced_rv3d_new) {
-    /* No 3D View to sync to. */
     return;
   }
   if (synced_rv3d_new->localvd) {
     /* Don't do anything in case one of the 3D views is in local view. */
-    return;
-  }
-
-  const std::optional<Workspace3DViewpointSyncValues> sync_values =
-      workspace_change_viewport_sync_values_get(screen_old);
-  if (!sync_values) {
     return;
   }
 

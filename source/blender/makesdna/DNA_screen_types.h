@@ -22,6 +22,7 @@ namespace blender {
 
 struct ARegion;
 struct ARegionType;
+struct bScreen_Runtime;
 struct PanelType;
 struct PointerRNA;
 struct Scene;
@@ -156,6 +157,8 @@ struct bScreen {
   struct wmTooltipState *tool_tip = nullptr;
 
   PreviewImage *preview = nullptr;
+
+  bScreen_Runtime *runtime = nullptr;
 };
 
 struct ScrVert {

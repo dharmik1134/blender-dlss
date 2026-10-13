@@ -71,6 +71,8 @@ static void screen_init_data(ID *id)
 {
   bScreen *screen = id_cast<bScreen *>(id);
 
+  screen->runtime = MEM_new<bScreen_Runtime>(__func__);
+
   screen->do_draw = true;
   screen->do_refresh = true;
   screen->redraws_flag = TIME_ALL_3D_WIN | TIME_ALL_ANIM_WIN;
@@ -99,6 +101,8 @@ static void screen_free_data(ID *id)
     MEM_delete_void(static_cast<void *>(screen->tool_tip));
     screen->tool_tip = nullptr;
   }
+
+  MEM_delete(screen->runtime);
 }
 
 static void screen_copy_data(Main * /*bmain*/,
@@ -174,6 +178,8 @@ static void screen_copy_data(Main * /*bmain*/,
   else {
     screen_dst->preview = nullptr;
   }
+
+  screen_dst->runtime = MEM_new<bScreen_Runtime>(__func__, *screen_src->runtime);
 }
 
 void BKE_screen_foreach_id_screen_area(LibraryForeachIDData *data, ScrArea *area)
@@ -253,6 +259,8 @@ bool BKE_screen_blend_read_data(BlendDataReader *reader, bScreen *screen)
     printf("Error reading Screen %s... removing it.\n", screen->id.name + 2);
     success = false;
   }
+
+  screen->runtime = MEM_new<bScreen_Runtime>(__func__);
 
   return success;
 }
