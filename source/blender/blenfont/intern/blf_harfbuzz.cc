@@ -54,7 +54,8 @@ bool ShapedGlyph::is_combining() const
 void ShapingData::legacy_layout(FontBLF *font,
                                 GlyphCacheBLF *gc,
                                 const char *str,
-                                const size_t len)
+                                const size_t len,
+                                const bool use_preferences)
 {
   const size_t char_count = BLI_strnlen_utf8(str, len);
   std::u32string str32(char_count + 1, 0);
@@ -65,7 +66,9 @@ void ShapingData::legacy_layout(FontBLF *font,
     const char32_t codepoint = str32[i];
     GlyphBLF *g = blf_glyph_ensure(font, gc, codepoint);
     if (g) {
-      g = blf_glyph_ensure_subpixel(font, gc, g, this->bounds.xmax);
+      if (use_preferences) {
+        g = blf_glyph_ensure_subpixel(font, gc, g, this->bounds.xmax);
+      }
       const rcti bounds = {this->bounds.xmax, this->bounds.xmax + g->box_xmax, 0, g->box_ymax};
       this->glyphs.append({font, gc, g, bounds, offset});
       this->bounds.xmin = std::min(this->bounds.xmin, bounds.xmin + g->box_xmin);
@@ -145,15 +148,16 @@ ShapingData::ShapingData(FontBLF *font,
                          GlyphCacheBLF *gc,
                          const char *str,
                          const size_t len,
-                         std::optional<FeatureSet> features)
+                         const bool use_preferences)
 {
   if (!str || !str[0] || !len) {
     return;
   }
 
   ShapingCacheKey cache_key = {std::string(str, BLI_strnlen(str, len)),
-                               features.has_value() ? std::move(*features) :
-                                                      blf_font_otf_features_default()};
+                               use_preferences ? blf_font_otf_features_default() :
+                                                 blf_font_otf_features_base(),
+                               use_preferences};
   if (gc && load_from_cache(font, gc, cache_key)) {
     return;
   }
@@ -230,7 +234,17 @@ ShapingData::ShapingData(FontBLF *font,
     /* Is the current font ideal for this script? */
     segment_font = font;
     if (!ELEM(script, HB_SCRIPT_COMMON, HB_SCRIPT_INHERITED, HB_SCRIPT_UNKNOWN, HB_SCRIPT_LATIN)) {
-      segment_font = blf_font_script_ensure(font, str32[segment_start]);
+      size_t script_char = segment_start;
+      for (size_t ci = segment_start; ci < segment_start + segment_len; ci++) {
+        if (!ELEM(hb_unicode_script(hb_unicode_funcs_get_default(), str32[ci]),
+                  HB_SCRIPT_COMMON,
+                  HB_SCRIPT_INHERITED))
+        {
+          script_char = ci;
+          break;
+        }
+      }
+      segment_font = blf_font_script_ensure(font, str32[script_char]);
     }
     if (!segment_font->hb_font) {
       if (blf_ensure_face(segment_font)) {
@@ -289,7 +303,9 @@ ShapingData::ShapingData(FontBLF *font,
         continue;
       }
 
-      g = blf_glyph_ensure_subpixel(font, gc, g, this->bounds.xmax);
+      if (use_preferences) {
+        g = blf_glyph_ensure_subpixel(font, gc, g, this->bounds.xmax);
+      }
 
       /* Spacing characters can have an empty box, use the advance of this layout instead. Kept in
        * the shaped bounds rather than on the glyph, which is shared by all layouts and threads. */
@@ -346,9 +362,9 @@ ShapingData::ShapingData(FontBLF *font,
                          GlyphCacheBLF *gc,
                          const char *str,
                          const size_t len,
-                         std::optional<FeatureSet> /*features*/)
+                         const bool use_preferences)
 {
-  legacy_layout(font, gc, str, len);
+  legacy_layout(font, gc, str, len, use_preferences);
 }
 
 #endif

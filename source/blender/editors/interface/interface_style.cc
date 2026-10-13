@@ -522,6 +522,13 @@ void style_init()
         CLOG_WARN(&LOG, "%s: error, no fonts available", __func__);
       }
     }
+    /* Preferences only apply to UI fonts, not to fonts used to draw into images. */
+    else if (U.text_render & USER_TEXT_RENDER_SUBPIXELAA) {
+      BLF_enable(font.blf_id, BLF_RENDER_SUBPIXELAA);
+    }
+    else {
+      BLF_disable(font.blf_id, BLF_RENDER_SUBPIXELAA);
+    }
   }
 
   if (style == nullptr) {

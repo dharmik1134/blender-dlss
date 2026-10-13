@@ -197,17 +197,18 @@ struct CachedString {
 };
 
 /**
- * Everything that changes the shaping of a string within one glyph cache: the text, and the
- * OpenType features (UI text uses the features from the preferences, text drawn into image
- * buffers uses #blf_font_otf_features_base).
+ * Everything that changes the shaping of a string within one glyph cache: the text, the
+ * OpenType features, and whether the preferences apply (UI text uses the features and sub-pixel
+ * positioning from the preferences, text drawn into image buffers uses neither).
  */
 struct ShapingCacheKey {
   std::string text;
   FeatureSet features;
+  bool use_preferences = true;
 
   uint64_t hash() const
   {
-    uint64_t hash = get_default_hash(this->text);
+    uint64_t hash = get_default_hash(this->text, this->use_preferences);
     for (const OTFFeature &feature : this->features) {
       hash = get_default_hash(hash, feature.tag, feature.value);
     }
@@ -216,7 +217,8 @@ struct ShapingCacheKey {
 
   friend bool operator==(const ShapingCacheKey &a, const ShapingCacheKey &b)
   {
-    return a.text == b.text && a.features.as_span() == b.features.as_span();
+    return a.text == b.text && a.use_preferences == b.use_preferences &&
+           a.features.as_span() == b.features.as_span();
   }
 };
 
@@ -307,9 +309,10 @@ struct ShapingData {
               GlyphCacheBLF *gc,
               const char *str,
               size_t len,
-              std::optional<FeatureSet> features = std::nullopt);
+              bool use_preferences = true);
   bool load_from_cache(FontBLF *font, GlyphCacheBLF *gc, const ShapingCacheKey &key);
-  void legacy_layout(FontBLF *font, GlyphCacheBLF *gc, const char *str, size_t len);
+  void legacy_layout(
+      FontBLF *font, GlyphCacheBLF *gc, const char *str, size_t len, bool use_preferences);
 
   void draw(ft_pix pen_y, ResultBLF *r_info = nullptr) const;
   int draw_mono(const char *str, int tab_columns) const;

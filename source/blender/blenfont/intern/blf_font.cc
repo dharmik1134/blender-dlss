@@ -630,7 +630,7 @@ static void blf_font_draw_buffer_ex(FontBLF *font,
   ft_pix pen_y_basis = ft_pix_from_int(font->pos[1]) + pen_y;
   FontBufInfoBLF *buf_info = &font->buf_info;
 
-  const ShapingData text(font, gc, str, str_len, blf_font_otf_features_base());
+  const ShapingData text(font, gc, str, str_len, false);
   for (const ShapedGlyph &glyph : text.glyphs) {
     blf_glyph_draw_buffer(
         buf_info, glyph.g, pos_x + glyph.bounds.xmin, pen_y_basis + glyph.bounds.ymin);
@@ -989,7 +989,8 @@ static void blf_font_wrap_apply(FontBLF *font,
                                                  const size_t str_len,
                                                  ft_pix pen_y,
                                                  void *userdata),
-                                void *userdata)
+                                void *userdata,
+                                const bool use_preferences = true)
 {
   uint codepoint_prev = 0;
   ft_pix pen_x = 0;
@@ -1008,7 +1009,8 @@ static void blf_font_wrap_apply(FontBLF *font,
   /* Measure with the shaped advances (kerning, ligatures, contextual forms, mark positioning)
    * so the lines fit the same way they are drawn. */
   const Vector<ft_pix> advances =
-      ShapingData(font, gc, str, str_len).advances_by_offset(BLI_strnlen(str, str_len));
+      ShapingData(font, gc, str, str_len, use_preferences)
+          .advances_by_offset(BLI_strnlen(str, str_len));
 
   struct WordWrapVars {
     ft_pix wrap_width;
@@ -1228,7 +1230,8 @@ void blf_font_draw_buffer__wrap(FontBLF *font,
                       font->wrap_mode,
                       r_info,
                       blf_font_draw_buffer__wrap_cb,
-                      nullptr);
+                      nullptr,
+                      false);
 }
 
 /** Wrap a StringRef. */

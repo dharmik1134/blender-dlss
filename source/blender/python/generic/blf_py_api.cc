@@ -375,6 +375,11 @@ static PyObject *py_blf_word_wrap(PyObject * /*self*/, PyObject *args)
   Py_RETURN_NONE;
 }
 
+static FontFlags py_blf_font_flags(const int option)
+{
+  return FontFlags(option) & ~BLF_RENDER_SUBPIXELAA;
+}
+
 PyDoc_STRVAR(
     /* Wrap. */
     py_blf_disable_doc,
@@ -402,7 +407,7 @@ static PyObject *py_blf_disable(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_disable(fontid, FontFlags(option));
+  BLF_disable(fontid, py_blf_font_flags(option));
 
   Py_RETURN_NONE;
 }
@@ -434,7 +439,7 @@ static PyObject *py_blf_enable(PyObject * /*self*/, PyObject *args)
     return nullptr;
   }
 
-  BLF_enable(fontid, FontFlags(option));
+  BLF_enable(fontid, py_blf_font_flags(option));
 
   Py_RETURN_NONE;
 }
