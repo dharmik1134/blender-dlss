@@ -305,11 +305,8 @@ struct ShapedGlyph {
 struct ShapingData {
   Vector<ShapedGlyph> glyphs = {};
   rcti bounds = {};
-  ShapingData(FontBLF *font,
-              GlyphCacheBLF *gc,
-              const char *str,
-              size_t len,
-              bool use_preferences = true);
+  ShapingData(
+      FontBLF *font, GlyphCacheBLF *gc, const char *str, size_t len, bool use_preferences = true);
   bool load_from_cache(FontBLF *font, GlyphCacheBLF *gc, const ShapingCacheKey &key);
   void legacy_layout(
       FontBLF *font, GlyphCacheBLF *gc, const char *str, size_t len, bool use_preferences);

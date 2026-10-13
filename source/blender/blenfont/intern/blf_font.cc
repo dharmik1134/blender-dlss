@@ -673,8 +673,9 @@ size_t blf_font_width_to_strlen(
 
   GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
   const ShapingData text(font, gc, str, str_len);
+  const size_t len = text.width_to_strlen(width, BLI_strnlen(str, str_len), r_width);
   blf_glyph_cache_release(font);
-  return text.width_to_strlen(width, BLI_strnlen(str, str_len), r_width);
+  return len;
 }
 
 size_t blf_font_width_to_rstrlen(
@@ -689,8 +690,9 @@ size_t blf_font_width_to_rstrlen(
 
   GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
   const ShapingData text(font, gc, str, str_len);
+  const size_t len = text.width_to_rstrlen(width, BLI_strnlen(str, str_len), r_width);
   blf_glyph_cache_release(font);
-  return text.width_to_rstrlen(width, BLI_strnlen(str, str_len), r_width);
+  return len;
 }
 
 /** \} */
@@ -868,9 +870,9 @@ size_t blf_str_offset_from_cursor_position(FontBLF *font,
 
   GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
   const ShapingData text(font, gc, str, str_len);
+  size_t r_offset = text.offset_from_cursor_position(location_x);
   blf_glyph_cache_release(font);
 
-  size_t r_offset = text.offset_from_cursor_position(location_x);
   if (r_offset == size_t(-1)) {
     /* We are to the right of the string, so return position of null terminator. */
     r_offset = BLI_strnlen(str, str_len);
@@ -919,7 +921,6 @@ int blf_str_offset_to_cursor(FontBLF *font,
 
   GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
   const ShapingData text(font, gc, str, str_len);
-  blf_glyph_cache_release(font);
 
   /* Find the glyph starting at the offset and the glyph before it, skipping combining marks
    * which sit on their base. */
@@ -940,6 +941,7 @@ int blf_str_offset_to_cursor(FontBLF *font,
       before = &glyph;
     }
   }
+  blf_glyph_cache_release(font);
 
   ft_pix cursor = 0;
   if (at) {
@@ -1014,9 +1016,8 @@ static void blf_font_wrap_apply(FontBLF *font,
 
   /* Measure with the shaped advances (kerning, ligatures, contextual forms, mark positioning)
    * so the lines fit the same way they are drawn. */
-  const Vector<ft_pix> advances =
-      ShapingData(font, gc, str, str_len, use_preferences)
-          .advances_by_offset(BLI_strnlen(str, str_len));
+  const Vector<ft_pix> advances = ShapingData(font, gc, str, str_len, use_preferences)
+                                      .advances_by_offset(BLI_strnlen(str, str_len));
 
   struct WordWrapVars {
     ft_pix wrap_width;
