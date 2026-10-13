@@ -206,60 +206,33 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
                                      const int64_t size,
                                      Args *__restrict... args)
 {
-  std::tuple<std::conditional_t<use_soa_conversion<ParamTags>,
-                                StaticSoaBuffer<typename ParamTags::base_type, MaxChunkSize>,
-                                intptr_t>...>
-      soa_buffers;
-
-  /* Split incoming buffers. */
-  (
-      [&]() {
-        using ParamTag = ParamTags;
-        if constexpr (use_soa_conversion<ParamTag> &&
-                      ELEM(ParamTag::category, ParamCategory::Input, ParamCategory::Mutable))
-        {
-          std::get<I>(soa_buffers).write_multiple(args, size);
-        }
-      }(),
-      ...);
-
   const auto process_index = [&](const int64_t i) {
     std::tuple<TypedBuffer<typename ParamTags::base_type>...> written_values;
 
-    (
-        [&]() {
-          using ParamTag = ParamTags;
-          if constexpr (use_soa_conversion<ParamTag> &&
-                        ELEM(ParamTag::category, ParamCategory::Mutable))
-          {
-            std::get<I>(written_values).ref() = std::get<I>(soa_buffers).read(i);
-          }
-        }(),
-        ...);
-
     element_fn([&]() -> decltype(auto) {
       using ParamTag = ParamTags;
-      if constexpr (use_soa_conversion<ParamTag> && ParamTag::category == ParamCategory::Input) {
-        return std::get<I>(soa_buffers).read(i);
-      }
-      else if constexpr (use_soa_conversion<ParamTag> &&
-                         ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
-      {
-        return std::get<I>(written_values).ref();
+      using T = typename ParamTag::base_type;
+      if constexpr (use_soa_conversion<ParamTag>) {
+        const StaticSoaBuffer<T, MaxChunkSize> &soa_buffer = *args;
+        T &value = std::get<I>(written_values).ref();
+        value = soa_buffer.read(i);
+        return value;
       }
       else {
         Args *arg = args;
         return arg[i];
       }
     }()...);
-    /* Write output to split. */
+    /* Write output to soa buffers. */
     (
-        [&]() {
+        [&] {
           using ParamTag = ParamTags;
+          using T = typename ParamTag::base_type;
           if constexpr (use_soa_conversion<ParamTag> &&
                         ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
           {
-            std::get<I>(soa_buffers).write(i, std::get<I>(written_values).ref());
+            StaticSoaBuffer<T, MaxChunkSize> &soa_buffer = *args;
+            soa_buffer.write(i, std::get<I>(written_values).ref());
           }
         }(),
         ...);
@@ -281,18 +254,6 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
       process_index(i);
     }
   }
-
-  /* Write split to args. */
-  (
-      [&]() {
-        using ParamTag = ParamTags;
-        if constexpr (use_soa_conversion<ParamTag> &&
-                      ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
-        {
-          std::get<I>(soa_buffers).read_multiple(args, size);
-        }
-      }(),
-      ...);
 }
 
 template<ExecPresetC ExecPreset>
@@ -320,6 +281,10 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
 
   /* Local buffers that are used to temporarily store values for processing. */
   std::tuple<TypedBuffer<typename ParamTags::base_type, MaxChunkSize>...> temporary_buffers;
+  std::tuple<std::conditional_t<use_soa_conversion<ParamTags>,
+                                StaticSoaBuffer<typename ParamTags::base_type, MaxChunkSize>,
+                                uintptr_t>...>
+      soa_buffers;
 
   /* Information about every parameter. */
   std::tuple<MaterializeArgInfo<ParamTags>...> args_info;
@@ -338,9 +303,14 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
             /* If an input #VArray is a single value, we have to fill the buffer with that value
              * only once. The same unchanged buffer can then be reused in every chunk. */
             const T &in_single = *static_cast<const T *>(common_info.data);
-            T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
-            uninitialized_fill_n(tmp_buffer, tmp_buffer_size, in_single);
             arg_info.mode = MaterializeArgMode::Single;
+            if constexpr (use_soa_conversion<ParamTag>) {
+              std::get<I>(soa_buffers).fill(in_single, tmp_buffer_size);
+            }
+            else {
+              T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
+              uninitialized_fill_n(tmp_buffer, tmp_buffer_size, in_single);
+            }
           }
           else if (common_info.type == CommonVArrayInfo::Type::Span) {
             /* Remember the span so that it doesn't have to be retrieved in every iteration. */
@@ -365,24 +335,6 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
     const bool sliced_mask_is_range = unique_sorted_indices::non_empty_is_range(
         sliced_mask.base_span());
 
-    /* Move mutable data into temporary array. */
-    if (!sliced_mask_is_range) {
-      (
-          [&] {
-            /* Use `typedef` instead of `using` to work around a compiler bug. */
-            using ParamTag = ParamTags;
-            using T = typename ParamTag::base_type;
-            if constexpr (ParamTag::category == ParamCategory::Mutable) {
-              T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
-              T *param_buffer = std::get<I>(params);
-              for (int64_t i = 0; i < chunk_size; i++) {
-                new (tmp_buffer + i) T(std::move(param_buffer[sliced_mask[i]]));
-              }
-            }
-          }(),
-          ...);
-    }
-
     const IndexMask *current_segment_mask = nullptr;
 
     chunk_fn(chunk_size,
@@ -392,17 +344,30 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                using T = typename ParamTag::base_type;
                [[maybe_unused]] MaterializeArgInfo<ParamTags> &arg_info = std::get<I>(args_info);
                T *tmp_buffer = std::get<I>(temporary_buffers);
+               auto &soa_buffer = std::get<I>(soa_buffers);
                if constexpr (ParamTag::category == ParamCategory::Input) {
                  if (arg_info.mode == MaterializeArgMode::Single) {
                    /* The single value has been filled into a buffer already reused for every
                     * chunk. */
-                   return const_cast<const T *>(tmp_buffer);
+                   if constexpr (use_soa_conversion<ParamTag>) {
+                     return &soa_buffer;
+                   }
+                   else {
+                     return const_cast<const T *>(tmp_buffer);
+                   }
                  }
                  if (sliced_mask_is_range && arg_info.internal_span_data != nullptr) {
                    /* In this case we can just use an existing span instead of "compressing" it
                     * into a new temporary buffer. */
                    arg_info.mode = MaterializeArgMode::Span;
-                   return arg_info.internal_span_data + mask_start;
+                   const T *data_chunk_start = arg_info.internal_span_data + mask_start;
+                   if constexpr (use_soa_conversion<ParamTag>) {
+                     soa_buffer.write_multiple(data_chunk_start, chunk_size);
+                     return &soa_buffer;
+                   }
+                   else {
+                     return data_chunk_start;
+                   }
                  }
                  const auto &varray_impl = *std::get<I>(params);
                  if (current_segment_mask == nullptr) {
@@ -416,64 +381,96 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                  /* Remember that this parameter has been materialized, so that the values are
                   * destructed properly when the chunk is done. */
                  arg_info.mode = MaterializeArgMode::Materialized;
-                 return const_cast<const T *>(tmp_buffer);
-               }
-               else if constexpr (ELEM(ParamTag::category,
-                                       ParamCategory::Output,
-                                       ParamCategory::Mutable)) {
-                 /* For outputs, just pass a pointer. This is important so that `__restrict` works.
-                  */
-                 if (sliced_mask_is_range) {
-                   /* Can write into the caller-provided buffer directly. */
-                   T *param_buffer = std::get<I>(params);
-                   return param_buffer + mask_start;
+                 if constexpr (use_soa_conversion<ParamTag>) {
+                   soa_buffer.write_multiple(tmp_buffer, chunk_size);
+                   return &soa_buffer;
                  }
-                 /* Use the temporary buffer. The values will have to be copied out of that
-                  * buffer into the caller-provided buffer afterwards. */
-                 return tmp_buffer;
+                 else {
+                   return const_cast<const T *>(tmp_buffer);
+                 }
+               }
+               else if constexpr (ParamTag::category == ParamCategory::Mutable) {
+                 T *param_buffer = std::get<I>(params);
+                 if constexpr (use_soa_conversion<ParamTag>) {
+                   if (sliced_mask_is_range) {
+                     soa_buffer.write_multiple(param_buffer + mask_start, chunk_size);
+                   }
+                   else {
+                     for (int64_t i = 0; i < chunk_size; i++) {
+                       soa_buffer.write(i, param_buffer[sliced_mask[i]]);
+                     }
+                   }
+                   return &soa_buffer;
+                 }
+                 else {
+                   if (sliced_mask_is_range) {
+                     return param_buffer + mask_start;
+                   }
+                   for (int64_t i = 0; i < chunk_size; i++) {
+                     new (tmp_buffer + i) T(std::move(param_buffer[sliced_mask[i]]));
+                   }
+                   return tmp_buffer;
+                 }
+               }
+               else if constexpr (ParamTag::category == ParamCategory::Output) {
+                 if constexpr (use_soa_conversion<ParamTag>) {
+                   return &soa_buffer;
+                 }
+                 else {
+                   if (sliced_mask_is_range) {
+                     /* Can write into the caller-provided buffer directly. */
+                     T *param_buffer = std::get<I>(params);
+                     return param_buffer + mask_start;
+                   }
+                   /* Use the temporary buffer. The values will have to be copied out of that
+                    * buffer into the caller-provided buffer afterwards. */
+                   return tmp_buffer;
+                 }
                }
              }()...);
 
-    /* Relocate outputs from temporary buffers to buffers provided by caller. */
-    if (!sliced_mask_is_range) {
-      (
-          [&] {
-            /* Use `typedef` instead of `using` to work around a compiler bug. */
-            using ParamTag = ParamTags;
-            using T = typename ParamTag::base_type;
-            if constexpr (ParamTag::category == ParamCategory::Output) {
-              T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
-              T *param_buffer = std::get<I>(params);
-              for (int64_t i = 0; i < chunk_size; i++) {
-                /* Use placement-new since the buffer is assumed to be uninitialized. */
-                new (param_buffer + sliced_mask[i]) T(std::move(tmp_buffer[i]));
-                std::destroy_at(tmp_buffer + i);
-              }
-            }
-            else if constexpr (ParamTag::category == ParamCategory::Mutable) {
-              T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
-              T *param_buffer = std::get<I>(params);
-              for (int64_t i = 0; i < chunk_size; i++) {
-                /* Move back to the buffer since this is assumed to be initialized already. */
-                param_buffer[sliced_mask[i]] = std::move(tmp_buffer[i]);
-                std::destroy_at(tmp_buffer + i);
-              }
-            }
-          }(),
-          ...);
-    }
-
     (
-        /* Destruct values that have been materialized before. */
         [&] {
-          /* Use `typedef` instead of `using` to work around a compiler bug. */
           using ParamTag = ParamTags;
           using T = typename ParamTag::base_type;
           [[maybe_unused]] MaterializeArgInfo<ParamTags> &arg_info = std::get<I>(args_info);
+          T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
+          auto &soa_buffer = std::get<I>(soa_buffers);
           if constexpr (ParamTag::category == ParamCategory::Input) {
             if (arg_info.mode == MaterializeArgMode::Materialized) {
-              T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
               destruct_n(tmp_buffer, chunk_size);
+            }
+          }
+          else if constexpr (ParamTag::category == ParamCategory::Mutable) {
+            T *param_buffer = std::get<I>(params);
+            if constexpr (use_soa_conversion<ParamTag>) {
+              for (int64_t i = 0; i < chunk_size; i++) {
+                param_buffer[sliced_mask[i]] = soa_buffer.read(i);
+              }
+            }
+            else {
+              if (!sliced_mask_is_range) {
+                for (int64_t i = 0; i < chunk_size; i++) {
+                  param_buffer[sliced_mask[i]] = std::move(tmp_buffer[i]);
+                  std::destroy_at(tmp_buffer + i);
+                }
+              }
+            }
+          }
+          else if constexpr (ParamTag::category == ParamCategory::Output) {
+            T *param_buffer = std::get<I>(params);
+            if constexpr (use_soa_conversion<ParamTag>) {
+              for (int64_t i = 0; i < chunk_size; i++) {
+                param_buffer[sliced_mask[i]] = soa_buffer.read(i);
+              }
+            }
+            else {
+              if (!sliced_mask_is_range) {
+                for (int64_t i = 0; i < chunk_size; i++) {
+                  new (param_buffer + sliced_mask[i]) T(std::move(tmp_buffer[i]));
+                  std::destroy_at(tmp_buffer + i);
+                }
+              }
             }
           }
         }(),
@@ -483,14 +480,15 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
   (
       /* Destruct buffers for single value inputs. */
       [&] {
-        /* Use `typedef` instead of `using` to work around a compiler bug. */
         using ParamTag = ParamTags;
         using T = typename ParamTag::base_type;
         [[maybe_unused]] MaterializeArgInfo<ParamTags> &arg_info = std::get<I>(args_info);
         if constexpr (ParamTag::category == ParamCategory::Input) {
-          if (arg_info.mode == MaterializeArgMode::Single) {
-            T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
-            destruct_n(tmp_buffer, tmp_buffer_size);
+          if constexpr (!use_soa_conversion<ParamTag>) {
+            if (arg_info.mode == MaterializeArgMode::Single) {
+              T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
+              destruct_n(tmp_buffer, tmp_buffer_size);
+            }
           }
         }
       }(),

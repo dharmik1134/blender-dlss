@@ -78,6 +78,19 @@ template<typename T, int64_t MaxSize> struct StaticSoaBuffer {
     return struct_from_soa_components<T>(std::get<I>(arrays_)[i]...);
   }
 
+  template<size_t... I>
+  void fill_impl(std::index_sequence<I...> /*indices*/, const T &value, const int64_t size)
+  {
+    auto soa_components = to_soa_components(value);
+    (
+        [&]() {
+          const auto &component = std::get<I>(soa_components);
+          auto *buffer = std::get<I>(arrays_).data();
+          std::fill_n(buffer, size, component);
+        }(),
+        ...);
+  }
+
  public:
   void write(const int64_t i, const T &value)
   {
@@ -93,12 +106,17 @@ template<typename T, int64_t MaxSize> struct StaticSoaBuffer {
     }
   }
 
-  T read(const int64_t i)
+  void fill(const T &value, const int64_t size)
+  {
+    this->fill_impl(soa_index_sequence, value, size);
+  }
+
+  T read(const int64_t i) const
   {
     return this->read_impl(soa_index_sequence, i);
   }
 
-  void read_multiple(T *r_values, const int64_t size)
+  void read_multiple(T *r_values, const int64_t size) const
   {
     BLI_assert(size <= MaxSize);
     for (int64_t i = 0; i < size; i++) {
