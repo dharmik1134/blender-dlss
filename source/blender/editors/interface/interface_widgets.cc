@@ -936,7 +936,7 @@ static void shape_preset_trias_from_rect_menu(WidgetTrias *tria, const rcti *rec
   tria->center[1] = centy = rect->ymin + 0.52f * BLI_rcti_size_y(rect);
   tria->size = size = 0.4f * height;
 
-  if (width > height * 1.1f) {
+  if (width > height * 1.2f) {
     /* For wider buttons align tighter to the right. */
     tria->center[0] = centx = rect->xmax - 0.32f * height;
   }
