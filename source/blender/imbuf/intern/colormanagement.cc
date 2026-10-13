@@ -1759,11 +1759,8 @@ bool IMB_colormanagement_set_whitepoint(const float whitepoint[3], float &temper
 struct DisplayBufferThread {
   ColormanageProcessor *cm_processor;
 
-  const float *buffer;
+  float *buffer;
   uchar *byte_buffer;
-
-  float *display_buffer;
-  uchar *display_buffer_byte;
 
   int width;
   int start_line;
@@ -1782,11 +1779,8 @@ struct DisplayBufferInitData {
   ImBuf *ibuf;
   ColormanageProcessor *cm_processor;
   bool predivide;
-  const float *buffer;
+  float *buffer;
   uchar *byte_buffer;
-
-  float *display_buffer;
-  uchar *display_buffer_byte;
 
   const char *byte_colorspace;
   const char *float_colorspace;
@@ -1804,7 +1798,7 @@ static void display_buffer_init_handle(DisplayBufferThread *handle,
   bool is_data = ibuf->colorspace_is_data();
 
   size_t offset = size_t(channels) * start_line * ibuf->x;
-  size_t display_buffer_byte_offset = size_t(DISPLAY_BUFFER_CHANNELS) * start_line * ibuf->x;
+  size_t byte_buffer_offset = size_t(DISPLAY_BUFFER_CHANNELS) * start_line * ibuf->x;
 
   memset(handle, 0, sizeof(DisplayBufferThread));
 
@@ -1815,15 +1809,7 @@ static void display_buffer_init_handle(DisplayBufferThread *handle,
   }
 
   if (init_data->byte_buffer) {
-    handle->byte_buffer = init_data->byte_buffer + offset;
-  }
-
-  if (init_data->display_buffer) {
-    handle->display_buffer = init_data->display_buffer + offset;
-  }
-
-  if (init_data->display_buffer_byte) {
-    handle->display_buffer_byte = init_data->display_buffer_byte + display_buffer_byte_offset;
+    handle->byte_buffer = init_data->byte_buffer + byte_buffer_offset;
   }
 
   handle->width = ibuf->x;
@@ -1847,8 +1833,6 @@ static void display_buffer_apply_get_linear_buffer(DisplayBufferThread *handle,
 {
   int channels = handle->channels;
   int width = handle->width;
-
-  size_t buffer_size = size_t(channels) * width * height;
 
   bool is_data = handle->is_data;
   bool is_data_display = handle->cm_processor->is_data_result();
@@ -1898,8 +1882,6 @@ static void display_buffer_apply_get_linear_buffer(DisplayBufferThread *handle,
     const char *from_colorspace = handle->float_colorspace;
     const char *to_colorspace = global_role_scene_linear;
 
-    memcpy(linear_buffer, handle->buffer, buffer_size * sizeof(float));
-
     if (!is_data && !is_data_display) {
       IMB_colormanagement_transform_float(
           linear_buffer, width, height, channels, from_colorspace, to_colorspace, predivide);
@@ -1908,48 +1890,7 @@ static void display_buffer_apply_get_linear_buffer(DisplayBufferThread *handle,
     *is_straight_alpha = false;
   }
   else {
-    /* some processors would want to modify float original buffer
-     * before converting it into display byte buffer, so we need to
-     * make sure original's ImBuf buffers wouldn't be modified by
-     * using duplicated buffer here
-     */
-
-    memcpy(linear_buffer, handle->buffer, buffer_size * sizeof(float));
-
     *is_straight_alpha = false;
-  }
-}
-
-static void do_display_buffer_apply_no_processor(DisplayBufferThread *handle)
-{
-  const int width = handle->width;
-  const int height = handle->tot_line;
-  if (handle->display_buffer_byte && handle->display_buffer_byte != handle->byte_buffer) {
-    if (handle->byte_buffer) {
-      memcpy(handle->display_buffer_byte, handle->byte_buffer, size_t(width) * height * 4);
-    }
-    else if (handle->buffer) {
-      IMB_buffer_byte_from_float(handle->display_buffer_byte,
-                                 handle->buffer,
-                                 handle->channels,
-                                 handle->dither,
-                                 handle->predivide,
-                                 width,
-                                 height,
-                                 width,
-                                 handle->start_line);
-    }
-  }
-
-  if (handle->display_buffer) {
-    if (handle->byte_buffer) {
-      IMB_buffer_float_from_byte(
-          handle->display_buffer, handle->byte_buffer, width, height, width, width);
-    }
-    else if (handle->buffer && handle->display_buffer != handle->buffer) {
-      IMB_buffer_float_rgba_from_float(
-          handle->display_buffer, handle->buffer, handle->channels, width, height);
-    }
   }
 }
 
@@ -1957,17 +1898,22 @@ static void do_display_buffer_apply_thread(DisplayBufferThread *handle)
 {
   ColormanageProcessor *cm_processor = handle->cm_processor;
   if (cm_processor == nullptr) {
-    do_display_buffer_apply_no_processor(handle);
+    /* No conversion is needed. */
     return;
   }
 
-  float *display_buffer = handle->display_buffer;
-  uchar *display_buffer_byte = handle->display_buffer_byte;
+  float *display_buffer = handle->buffer;
+  uchar *display_buffer_byte = handle->byte_buffer;
   int channels = handle->channels;
   int width = handle->width;
   int height = handle->tot_line;
-  float *linear_buffer = MEM_new_array_uninitialized<float>(
-      size_t(channels) * size_t(width) * size_t(height), "color conversion linear buffer");
+  /* Process float images in place. Only byte images need a temporary float buffer. */
+  const bool use_display_buffer = display_buffer != nullptr;
+  float *linear_buffer = use_display_buffer ?
+                             display_buffer :
+                             MEM_new_array_uninitialized<float>(size_t(channels) * size_t(width) *
+                                                                    size_t(height),
+                                                                "color conversion linear buffer");
 
   bool is_straight_alpha;
   display_buffer_apply_get_linear_buffer(handle, height, linear_buffer, &is_straight_alpha);
@@ -1993,28 +1939,14 @@ static void do_display_buffer_apply_thread(DisplayBufferThread *handle)
                                handle->start_line);
   }
 
-  if (display_buffer) {
-    memcpy(display_buffer, linear_buffer, size_t(width) * height * channels * sizeof(float));
-
-    if (is_straight_alpha && channels == 4) {
-      const size_t i_last = size_t(width) * height;
-      size_t i;
-      float *fp;
-
-      for (i = 0, fp = display_buffer; i != i_last; i++, fp += channels) {
-        straight_to_premul_v4(fp);
-      }
-    }
+  if (!use_display_buffer) {
+    MEM_delete(linear_buffer);
   }
-
-  MEM_delete(linear_buffer);
 }
 
 static void display_buffer_apply_threaded(ImBuf *ibuf,
-                                          const float *buffer,
+                                          float *buffer,
                                           uchar *byte_buffer,
-                                          float *display_buffer,
-                                          uchar *display_buffer_byte,
                                           ColormanageProcessor *cm_processor,
                                           const bool predivide)
 {
@@ -2025,8 +1957,6 @@ static void display_buffer_apply_threaded(ImBuf *ibuf,
   init_data.predivide = predivide;
   init_data.buffer = buffer;
   init_data.byte_buffer = byte_buffer;
-  init_data.display_buffer = display_buffer;
-  init_data.display_buffer_byte = display_buffer_byte;
 
   if (ibuf->byte_buffer.colorspace != nullptr) {
     init_data.byte_colorspace = ibuf->byte_buffer.colorspace->name().c_str();
@@ -2118,13 +2048,14 @@ static bool imb_colormanagement_display_processor_needed(
 }
 
 static void colormanage_display_buffer_process(ImBuf *ibuf,
-                                               float *display_buffer,
-                                               uchar *display_buffer_byte,
                                                const ColorManagedViewSettings *view_settings,
                                                const ColorManagedDisplaySettings *display_settings,
                                                const ColorManagedDisplaySpace display_space,
                                                const bool predivide)
 {
+  float *display_buffer = ibuf->float_data_for_write();
+  uchar *display_buffer_byte = ibuf->byte_data_for_write();
+
   std::optional<ColormanageProcessor> cm_processor;
   if (imb_colormanagement_display_processor_needed(
           ibuf, view_settings, display_settings, display_space))
@@ -2135,13 +2066,7 @@ static void colormanage_display_buffer_process(ImBuf *ibuf,
 
   ColormanageProcessor *processor = cm_processor ? &*cm_processor : nullptr;
 
-  display_buffer_apply_threaded(ibuf,
-                                ibuf->float_data(),
-                                ibuf->byte_data_for_write(),
-                                display_buffer,
-                                display_buffer_byte,
-                                processor,
-                                predivide);
+  display_buffer_apply_threaded(ibuf, display_buffer, display_buffer_byte, processor, predivide);
 }
 
 /** \} */
@@ -2781,17 +2706,14 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
       IMB_alloc_byte_pixels(colormanaged_ibuf);
     }
 
-    colormanage_display_buffer_process(colormanaged_ibuf,
-                                       colormanaged_ibuf->float_data_for_write(),
-                                       colormanaged_ibuf->byte_data_for_write(),
-                                       &image_format->view_settings,
-                                       &image_format->display_settings,
-                                       image_format->media_type == MEDIA_TYPE_VIDEO ?
-                                           DISPLAY_SPACE_VIDEO_OUTPUT :
-                                           DISPLAY_SPACE_IMAGE_OUTPUT,
-                                       /* RGB output was flattened to opaque above. */
-                                       image_format->color_mode == ImColorMode::RGBA &&
-                                           IMB_alpha_affects_rgb(colormanaged_ibuf));
+    colormanage_display_buffer_process(
+        colormanaged_ibuf,
+        &image_format->view_settings,
+        &image_format->display_settings,
+        image_format->media_type == MEDIA_TYPE_VIDEO ? DISPLAY_SPACE_VIDEO_OUTPUT :
+                                                       DISPLAY_SPACE_IMAGE_OUTPUT,
+        /* RGB output was flattened to opaque above. */
+        image_format->color_mode == ImColorMode::RGBA && IMB_alpha_affects_rgb(colormanaged_ibuf));
 
     if (colormanaged_ibuf->float_data()) {
       /* Float buffer isn't linear anymore.
