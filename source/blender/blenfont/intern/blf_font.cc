@@ -991,8 +991,7 @@ static void blf_font_wrap_apply(FontBLF *font,
                                                  void *userdata),
                                 void *userdata)
 {
-  GlyphBLF *g = nullptr;
-  const GlyphBLF *g_prev = nullptr;
+  uint codepoint_prev = 0;
   ft_pix pen_x = 0;
   ft_pix pen_y = 0;
   size_t i = 0;
@@ -1005,6 +1004,11 @@ static void blf_font_wrap_apply(FontBLF *font,
   ft_pix line_height = blf_font_height_max_ft_pix(font);
 
   GlyphCacheBLF *gc = blf_glyph_cache_acquire(font);
+
+  /* Measure with the shaped advances (kerning, ligatures, contextual forms, mark positioning)
+   * so the lines fit the same way they are drawn. */
+  const Vector<ft_pix> advances =
+      ShapingData(font, gc, str, str_len).advances_by_offset(BLI_strnlen(str, str_len));
 
   struct WordWrapVars {
     ft_pix wrap_width;
@@ -1019,12 +1023,7 @@ static void blf_font_wrap_apply(FontBLF *font,
     bool do_draw = false;
 
     const uint codepoint = BLI_str_utf8_as_unicode_step_safe(str, str_len, &i);
-    g = blf_glyph_ensure(font, gc, codepoint);
-    if (g) {
-      g = blf_glyph_ensure_subpixel(font, gc, g, pen_x);
-    }
-    const ft_pix advance_x = g ? g->advance_x : 0;
-    const uint codepoint_prev = g_prev ? g_prev->c : 0;
+    const ft_pix advance_x = advances[int64_t(i_curr)];
 
     /**
      * Implementation Detail (UTF8).
@@ -1062,7 +1061,7 @@ static void blf_font_wrap_apply(FontBLF *font,
       do_draw = true;
       clip_bytes = 1;
     }
-    else if (codepoint != ' ' && (g_prev ? g_prev->c == ' ' : false)) [[unlikely]] {
+    else if (codepoint != ' ' && codepoint_prev == ' ') [[unlikely]] {
       wrap.last[0] = i_curr;
       wrap.last[1] = i_curr;
       clip_bytes = 1;
@@ -1126,13 +1125,13 @@ static void blf_font_wrap_apply(FontBLF *font,
       i = wrap.last[1];
       pen_x = 0;
       pen_y -= line_height;
-      g_prev = nullptr;
+      codepoint_prev = 0;
       lines += 1;
       continue;
     }
 
     pen_x = pen_x_next;
-    g_prev = g;
+    codepoint_prev = codepoint;
   }
 
   // printf("done! lines: %d, width, %d\n", lines, pen_x_next);

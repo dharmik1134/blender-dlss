@@ -473,6 +473,17 @@ size_t ShapingData::width_to_rstrlen(const int width, const size_t str_len, int 
   return len;
 }
 
+Vector<ft_pix> ShapingData::advances_by_offset(const size_t str_len) const
+{
+  Vector<ft_pix> advances(int64_t(str_len), 0);
+  for (const LogicalChar &c : logical_chars(*this)) {
+    if (c.offset < str_len) {
+      advances[int64_t(c.offset)] += c.advance;
+    }
+  }
+  return advances;
+}
+
 void ShapingData::boundbox(const FontBLF *font,
                            const ft_pix pen_y,
                            rcti *r_box,

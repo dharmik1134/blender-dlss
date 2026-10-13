@@ -314,6 +314,11 @@ struct ShapingData {
   int draw_mono(const char *str, int tab_columns) const;
   size_t width_to_strlen(int width, size_t str_len, int *r_width = nullptr) const;
   size_t width_to_rstrlen(int width, size_t str_len, int *r_width = nullptr) const;
+  /**
+   * Shaped advance of each character, indexed by the UTF-8 byte offset of its first byte. Other
+   * bytes, combining marks and characters merged into a ligature are zero.
+   */
+  Vector<ft_pix> advances_by_offset(size_t str_len) const;
   void boundbox(const FontBLF *font, ft_pix pen_y, rcti *r_box, ResultBLF *r_info = nullptr) const;
   size_t offset_from_cursor_position(int location_x) const;
   void offset_to_glyph_bounds(size_t str_offset, rcti *r_glyph_bounds) const;
