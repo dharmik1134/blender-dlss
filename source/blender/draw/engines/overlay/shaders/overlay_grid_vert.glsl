@@ -38,7 +38,7 @@ LineData decode_grid_data(uint vertex_id)
   line.P.x = line_index;
   line.P.y = side != 0 ? 1.0f : -1.0f;
   /* Flip X-, Y-components dependent on axis. */
-  line.P.xy = (line.axis != 0) ? line.P.xy : line.P.yx;
+  line.P.xy = (line.axis == 0) ? line.P.xy : line.P.yx;
   return line;
 }
 
@@ -53,7 +53,7 @@ LineData decode_axis_data(uint vertex_id)
   /* For an axis line, the level is fixed, and the direction is simply the vertex index. */
   line.level = OVERLAY_GRID_STEPS_DRAW - 1;
   /* Output a vertex as [-1, 1], [0, 0]. */
-  line.P.x = side != 0 ? 1.0f : -1.0f; 
+  line.P.x = side != 0 ? 1.0f : -1.0f;
   line.P.y = 0.0f;
   return line;
 }
@@ -105,7 +105,7 @@ void main()
   float2 step_offs = grid_buf.offset;
   if (flag_test(grid_flag, SHOW_GRID)) {
     /* Line moves with offset along its axis, but snaps to the rounded offset on the other axis. */
-    if (line.axis == 0) {
+    if (line.axis != 0) {
       step_offs.y = round(step_offs.y / step_size) * step_size;
     }
     else {
