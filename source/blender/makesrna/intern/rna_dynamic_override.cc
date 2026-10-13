@@ -41,7 +41,17 @@
 
 namespace blender {
 
-// static void rna_DynamicOverrideRuleTargetFilterIDSingle_id_type_set(PointerRNA *ptr, int value)
+static void DynamicOverrideRuleProperty_target_id_update(
+    const DynamicOverrideRuleTargetFilter &target_filter)
+{
+  DEG_id_tag_update(target_filter.target_id, ID_RECALC_DYNAMIC_OVERRIDE);
+  /* TODO: Fixme - which ones are needed? */
+  DEG_id_tag_update(target_filter.target_id, ID_RECALC_SYNC_TO_EVAL);
+  DEG_id_tag_update(target_filter.target_id, ID_RECALC_PARAMETERS);
+  DEG_id_tag_update(target_filter.target_id, ID_RECALC_TRANSFORM);
+}
+
+// static void rna_DynamicOverrideRuleTargetFilterIDSingle_id_type__set(PointerRNA *ptr, int value)
 // {
 //   DynamicOverrideRuleTargetFilter *target_filter =
 //   ptr->data_as<DynamicOverrideRuleTargetFilter>();
@@ -56,19 +66,34 @@ namespace blender {
 //   }
 // }
 
-static StructRNA *rna_DynamicOverrideRuleTargetFilterIDSingle_target_id_type(PointerRNA *ptr)
+static void rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__set(
+    PointerRNA *ptr, PointerRNA value, struct ReportList * /*reports*/)
+{
+  DynamicOverrideRuleTargetFilter *target_filter = ptr->data_as<DynamicOverrideRuleTargetFilter>();
+  if (target_filter->target_id) {
+    /* The previous target ID also needs to be tagged for updates.
+     * No need for any other tagging here, the regular update handling after calling this set
+     * function will take care of the rest. */
+    DynamicOverrideRuleProperty_target_id_update(*target_filter);
+  }
+  /* Cannot use `owner_id` here, it does not work with linked data (see note in #button_string_set,
+   * above calls to #RNA_property_pointer_set). */
+  target_filter->target_id = value.data_as<ID>();
+}
+
+static StructRNA *rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__type(PointerRNA *ptr)
 {
   DynamicOverrideRuleTargetFilter *target_filter = ptr->data_as<DynamicOverrideRuleTargetFilter>();
   return ID_code_to_RNA_type(target_filter->id_type);
 }
 
-bool rna_DynamicOverrideRuleTargetFilterIDSingle_target_id_poll(PointerRNA *ptr, PointerRNA value)
+bool rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__poll(PointerRNA *ptr, PointerRNA value)
 {
   DynamicOverrideRuleTargetFilter *target_filter = ptr->data_as<DynamicOverrideRuleTargetFilter>();
   return (GS(value.owner_id->name) == target_filter->id_type);
 }
 
-static StructRNA *rna_DynamicOverrideRuleTargetFilter_refine(PointerRNA *ptr)
+static StructRNA *rna_DynamicOverrideRuleTargetFilter__refine(PointerRNA *ptr)
 {
   DynamicOverrideRuleTargetFilter *filter = ptr->data_as<DynamicOverrideRuleTargetFilter>();
 
@@ -81,13 +106,24 @@ static StructRNA *rna_DynamicOverrideRuleTargetFilter_refine(PointerRNA *ptr)
   return RNA_DynamicOverrideRuleTargetFilter;
 }
 
-static std::optional<std::string> rna_DynamicOverrideRuleTargetFilter_path(
+void rna_DynamicOverrideRuleTargetFilter_relations__update(Main *bmain,
+                                                           Scene * /*scene*/,
+                                                           PointerRNA *ptr)
+{
+  DynamicOverrideRuleTargetFilter *target_filter = ptr->data_as<DynamicOverrideRuleTargetFilter>();
+  if (target_filter->target_id) {
+    DynamicOverrideRuleProperty_target_id_update(*target_filter);
+  }
+  DEG_relations_tag_update(bmain);
+}
+
+static std::optional<std::string> rna_DynamicOverrideRuleTargetFilter__path(
     const PointerRNA * /*ptr*/)
 {
   return "target_filter";
 }
 
-static std::optional<std::string> rna_DynamicOverrideRuleProperty_path(const PointerRNA *ptr)
+static std::optional<std::string> rna_DynamicOverrideRuleProperty__path(const PointerRNA *ptr)
 {
   auto ancestor = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_DynamicOverrideRule);
   if (!ancestor) {
@@ -100,7 +136,9 @@ static std::optional<std::string> rna_DynamicOverrideRuleProperty_path(const Poi
                      BLI_str_escape(rule_prop->rna_path));
 }
 
-void rna_DynamicOverrideRuleProperty_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+static void rna_DynamicOverrideRuleProperty__update(Main * /*bmain*/,
+                                                    Scene * /*scene*/,
+                                                    PointerRNA *ptr)
 {
   auto ancestor = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_DynamicOverrideRule);
   if (!ancestor) {
@@ -110,32 +148,30 @@ void rna_DynamicOverrideRuleProperty_update(Main * /*bmain*/, Scene * /*scene*/,
   DynamicOverride *dynoverride = id_cast<DynamicOverride *>(ptr->owner_id);
 
   DEG_id_tag_update(&dynoverride->id, ID_RECALC_PARAMETERS);
-  DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_DYNAMIC_OVERRIDE);
-  /* TODO: Fixme - which ones are needed? */
-  DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_SYNC_TO_EVAL);
-  DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_PARAMETERS);
-  DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_TRANSFORM);
+  DynamicOverrideRuleProperty_target_id_update(rule->target_filter);
 }
 
-void rna_DynamicOverrideRuleProperty_relations_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+static void rna_DynamicOverrideRuleProperty_relations__update(Main *bmain,
+                                                              Scene *scene,
+                                                              PointerRNA *ptr)
 {
-  rna_DynamicOverrideRuleProperty_update(bmain, scene, ptr);
+  rna_DynamicOverrideRuleProperty__update(bmain, scene, ptr);
   DEG_relations_tag_update(bmain);
 }
 
-static void rna_DynamicOverride_rule_property_rna_path_get(PointerRNA *ptr, char *value)
+static void rna_DynamicOverride_rule_property_rna_path__get(PointerRNA *ptr, char *value)
 {
   DynamicOverrideRuleProperty *rule_prop = ptr->data_as<DynamicOverrideRuleProperty>();
   strcpy(value, (rule_prop->rna_path == nullptr) ? "" : rule_prop->rna_path);
 }
 
-static int rna_DynamicOverride_rule_property_rna_path_length(PointerRNA *ptr)
+static int rna_DynamicOverride_rule_property_rna_path__length(PointerRNA *ptr)
 {
   DynamicOverrideRuleProperty *rule_prop = ptr->data_as<DynamicOverrideRuleProperty>();
   return (rule_prop->rna_path == nullptr) ? 0 : strlen(rule_prop->rna_path);
 }
 
-static void rna_DynamicOverride_rule_property_propidentifier_get(PointerRNA *ptr, char *value)
+static void rna_DynamicOverride_rule_property_propidentifier__get(PointerRNA *ptr, char *value)
 {
   DynamicOverrideRuleProperty *rule_prop = ptr->data_as<DynamicOverrideRuleProperty>();
   std::string safe_property_identifier = bke::dynoverride::rule_property_rna_identifier(
@@ -143,7 +179,7 @@ static void rna_DynamicOverride_rule_property_propidentifier_get(PointerRNA *ptr
   BLI_strncpy(value, safe_property_identifier.c_str(), safe_property_identifier.size() + 1);
 }
 
-static int rna_DynamicOverride_rule_property_propidentifier_length(PointerRNA *ptr)
+static int rna_DynamicOverride_rule_property_propidentifier__length(PointerRNA *ptr)
 {
   DynamicOverrideRuleProperty *rule_prop = ptr->data_as<DynamicOverrideRuleProperty>();
   std::string safe_property_identifier = bke::dynoverride::rule_property_rna_identifier(
@@ -244,21 +280,21 @@ static void rna_DynamicOverride_rule_property_remove(ID *self_id,
   // WM_main_add_notifier(NC_WM | ND_LIB_OVERRIDE_CHANGED, nullptr);
 }
 
-static StructRNA *rna_DynamicOverrideRule_override_values_refine(PointerRNA *ptr)
+static StructRNA *rna_DynamicOverrideRule_override_values__refine(PointerRNA *ptr)
 {
   auto iddata_rule = ptr->data_as<DynamicOverrideRuleIDData>();
   BLI_assert(iddata_rule->base.type == DynamicOverrideRuleType::IDData);
   return bke::dynoverride::rule_get_runtime_override_values_rna_struct(*iddata_rule);
 }
 
-static IDProperty **rna_DynamicOverrideRule_override_values_system_idprops(PointerRNA *ptr)
+static IDProperty **rna_DynamicOverrideRule_override_values__system_idprops(PointerRNA *ptr)
 {
   auto iddata_rule = ptr->data_as<DynamicOverrideRuleIDData>();
   BLI_assert(iddata_rule->base.type == DynamicOverrideRuleType::IDData);
   return &iddata_rule->override_values;
 }
 
-static PointerRNA rna_DynamicOverrideRule_override_values_get(PointerRNA *ptr)
+static PointerRNA rna_DynamicOverrideRule_override_values__get(PointerRNA *ptr)
 {
   auto iddata_rule = ptr->data_as<DynamicOverrideRuleIDData>();
   BLI_assert(iddata_rule->base.type == DynamicOverrideRuleType::IDData);
@@ -266,21 +302,21 @@ static PointerRNA rna_DynamicOverrideRule_override_values_get(PointerRNA *ptr)
       *ptr, RNA_DynamicOverrideRuleIDDataOverrideValues, iddata_rule);
 }
 
-static StructRNA *rna_DynamicOverrideRule_original_values_refine(PointerRNA *ptr)
+static StructRNA *rna_DynamicOverrideRule_original_values__refine(PointerRNA *ptr)
 {
   auto iddata_rule = ptr->data_as<DynamicOverrideRuleIDData>();
   BLI_assert(iddata_rule->base.type == DynamicOverrideRuleType::IDData);
   return bke::dynoverride::rule_get_runtime_original_values_rna_struct(*iddata_rule);
 }
 
-static IDProperty **rna_DynamicOverrideRule_original_values_system_idprops(PointerRNA *ptr)
+static IDProperty **rna_DynamicOverrideRule_original_values__system_idprops(PointerRNA *ptr)
 {
   auto iddata_rule = ptr->data_as<DynamicOverrideRuleIDData>();
   BLI_assert(iddata_rule->base.type == DynamicOverrideRuleType::IDData);
   return &iddata_rule->original_values;
 }
 
-static PointerRNA rna_DynamicOverrideRule_original_values_get(PointerRNA *ptr)
+static PointerRNA rna_DynamicOverrideRule_original_values__get(PointerRNA *ptr)
 {
   auto iddata_rule = ptr->data_as<DynamicOverrideRuleIDData>();
   BLI_assert(iddata_rule->base.type == DynamicOverrideRuleType::IDData);
@@ -288,7 +324,7 @@ static PointerRNA rna_DynamicOverrideRule_original_values_get(PointerRNA *ptr)
       *ptr, RNA_DynamicOverrideRuleIDDataOriginalValues, iddata_rule);
 }
 
-static std::optional<std::string> rna_DynamicOverrideRuleIDData_values_path(const PointerRNA *ptr)
+static std::optional<std::string> rna_DynamicOverrideRuleIDData_values__path(const PointerRNA *ptr)
 {
   auto ancestor = RNA_struct_search_closest_ancestor_by_type(ptr, RNA_DynamicOverrideRule);
   if (!ancestor) {
@@ -304,28 +340,24 @@ static std::optional<std::string> rna_DynamicOverrideRuleIDData_values_path(cons
   return std::nullopt;
 }
 
-void rna_DynamicOverrideRule_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+void rna_DynamicOverrideRule__update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
 {
   DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
 
   DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_DYNAMIC_OVERRIDE);
 }
 
-void rna_DynamicOverrideRule_relations_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+void rna_DynamicOverrideRule_relations__update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
   if (rule->target_filter.target_id) {
-    /* TODO: Not quite sure what's the right combination of tags yet to make muting the entire rule
-     * work properly. */
-    DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_SYNC_TO_EVAL);
-    DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_PARAMETERS);
-    DEG_id_tag_update(rule->target_filter.target_id, ID_RECALC_TRANSFORM);
+    DynamicOverrideRuleProperty_target_id_update(rule->target_filter);
   }
-  rna_DynamicOverrideRule_update(bmain, scene, ptr);
+  rna_DynamicOverrideRule__update(bmain, scene, ptr);
   DEG_relations_tag_update(bmain);
 }
 
-static StructRNA *rna_DynamicOverrideRule_refine(PointerRNA *ptr)
+static StructRNA *rna_DynamicOverrideRule__refine(PointerRNA *ptr)
 {
   DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
 
@@ -338,25 +370,25 @@ static StructRNA *rna_DynamicOverrideRule_refine(PointerRNA *ptr)
   return RNA_DynamicOverrideRule;
 }
 
-static std::optional<std::string> rna_DynamicOverrideRule_path(const PointerRNA *ptr)
+static std::optional<std::string> rna_DynamicOverrideRule__path(const PointerRNA *ptr)
 {
   DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
   return fmt::format("rules['{}']", BLI_str_escape(rule->name));
 }
 
-static void rna_DynamicOverride_rule_name_get(PointerRNA *ptr, char *value)
+static void rna_DynamicOverride_rule_name__get(PointerRNA *ptr, char *value)
 {
   DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
   strcpy(value, (rule->name == nullptr) ? "" : rule->name);
 }
 
-static int rna_DynamicOverride_rule_name_length(PointerRNA *ptr)
+static int rna_DynamicOverride_rule_name__length(PointerRNA *ptr)
 {
   DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
   return (rule->name == nullptr) ? 0 : strlen(rule->name);
 }
 
-static void rna_DynamicOverride_rule_name_set(PointerRNA *ptr, const char *value)
+static void rna_DynamicOverride_rule_name__set(PointerRNA *ptr, const char *value)
 {
   DynamicOverride *dynoverride = id_cast<DynamicOverride *>(ptr->owner_id);
   DynamicOverrideRule *rule = ptr->data_as<DynamicOverrideRule>();
@@ -406,8 +438,8 @@ static void rna_def_dynamic_override_rule_target_filter(BlenderRNA *brna)
   RNA_def_struct_ui_text(
       srna, "Dynamic Override Rule Target Filter", "Define which ID(s) are affected by this rule");
   RNA_def_struct_sdna(srna, "DynamicOverrideRuleTargetFilter");
-  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRuleTargetFilter_refine");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleTargetFilter_path");
+  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRuleTargetFilter__refine");
+  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleTargetFilter__path");
 }
 
 static void rna_def_dynamic_override_rule_target_filter_single_id(BlenderRNA *brna)
@@ -430,18 +462,19 @@ static void rna_def_dynamic_override_rule_target_filter_single_id(BlenderRNA *br
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   // RNA_def_property_enum_default(prop, ID_OB);
   // RNA_def_property_enum_funcs(
-  //     prop, nullptr, "rna_DynamicOverrideRuleTargetFilterIDSingle_id_type_set", nullptr);
-  // RNA_def_property_update(prop, 0, "rna_DynamicOverrideRule_relations_update");
+  //     prop, nullptr, "rna_DynamicOverrideRuleTargetFilterIDSingle_id_type__set", nullptr);
+  // RNA_def_property_update(prop, 0, "rna_DynamicOverrideRuleTargetFilter_relations__update");
 
   prop = RNA_def_pointer(srna, "target_id", "ID", "Target ID", "Data-block affected by this rule");
   RNA_def_property_pointer_funcs(prop,
                                  nullptr,
-                                 nullptr,
-                                 "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id_type",
-                                 "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id_poll");
+                                 "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__set",
+                                 "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__type",
+                                 "rna_DynamicOverrideRuleTargetFilterIDSingle_target_id__poll");
   RNA_def_property_clear_flag(prop, PROP_ID_REFCOUNT);
-  RNA_def_property_flag(prop, PROP_EDITABLE);
-  RNA_def_property_update(prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRule_relations_update");
+  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_NEVER_UNLINK);
+  RNA_def_property_update(
+      prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRuleTargetFilter_relations__update");
 }
 
 static void rna_def_dynamic_override_rule_property(BlenderRNA *brna)
@@ -455,7 +488,7 @@ static void rna_def_dynamic_override_rule_property(BlenderRNA *brna)
       "Dynamic Override Rule Property",
       "Data for the override of an RNA property of the data matching this rule");
   RNA_def_struct_sdna(srna, "DynamicOverrideRuleProperty");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleProperty_path");
+  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleProperty__path");
 
   prop = RNA_def_string(srna,
                         "rna_path",
@@ -464,8 +497,8 @@ static void rna_def_dynamic_override_rule_property(BlenderRNA *brna)
                         "RNA Path",
                         "RNA path to the property of the ID affected by this rule");
   RNA_def_property_string_funcs(prop,
-                                "rna_DynamicOverride_rule_property_rna_path_get",
-                                "rna_DynamicOverride_rule_property_rna_path_length",
+                                "rna_DynamicOverride_rule_property_rna_path__get",
+                                "rna_DynamicOverride_rule_property_rna_path__length",
                                 nullptr);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_struct_name_property(srna, prop);
@@ -475,7 +508,7 @@ static void rna_def_dynamic_override_rule_property(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(
       prop, nullptr, "flag", int64_t(DynamicOverrideRulePropertyFlag::IsMuted));
   RNA_def_property_update(
-      prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRuleProperty_relations_update");
+      prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRuleProperty_relations__update");
 
   RNA_define_verify_sdna(false);
 
@@ -488,8 +521,8 @@ static void rna_def_dynamic_override_rule_property(BlenderRNA *brna)
       "Name of the RNA property dynamically generated to represent this data in the current "
       "Dynamic Override Rule, and store the matching new override values");
   RNA_def_property_string_funcs(prop,
-                                "rna_DynamicOverride_rule_property_propidentifier_get",
-                                "rna_DynamicOverride_rule_property_propidentifier_length",
+                                "rna_DynamicOverride_rule_property_propidentifier__get",
+                                "rna_DynamicOverride_rule_property_propidentifier__length",
                                 nullptr);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
 
@@ -572,10 +605,10 @@ static void rna_def_dynamic_override_rule_iddata_value_storage(BlenderRNA *brna)
       "Dynamic Override IDData Rule Property Override Values",
       "Dynamically-defined struct representing the overridden properties and their value storage");
   RNA_def_struct_sdna(srna, "DynamicOverrideRuleIDData");
-  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule_override_values_refine");
+  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule_override_values__refine");
   RNA_def_struct_system_idprops_func(srna,
-                                     "rna_DynamicOverrideRule_override_values_system_idprops");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleIDData_values_path");
+                                     "rna_DynamicOverrideRule_override_values__system_idprops");
+  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleIDData_values__path");
 
   srna = RNA_def_struct(brna, "DynamicOverrideRuleIDDataOriginalValues", nullptr);
   RNA_def_struct_ui_text(srna,
@@ -583,10 +616,10 @@ static void rna_def_dynamic_override_rule_iddata_value_storage(BlenderRNA *brna)
                          "Dynamically-defined struct representing the overridden properties and "
                          "their original value storage");
   RNA_def_struct_sdna(srna, "DynamicOverrideRuleIDData");
-  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule_original_values_refine");
+  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule_original_values__refine");
   RNA_def_struct_system_idprops_func(srna,
-                                     "rna_DynamicOverrideRule_original_values_system_idprops");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleIDData_values_path");
+                                     "rna_DynamicOverrideRule_original_values__system_idprops");
+  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRuleIDData_values__path");
 }
 
 static void rna_def_dynamic_override_rule_iddata(BlenderRNA *brna)
@@ -609,7 +642,7 @@ static void rna_def_dynamic_override_rule_iddata(BlenderRNA *brna)
       "Override Values",
       "Dynamically generated container for all override values, matching the override properties");
   RNA_def_property_pointer_funcs(
-      prop, "rna_DynamicOverrideRule_override_values_get", nullptr, nullptr, nullptr);
+      prop, "rna_DynamicOverrideRule_override_values__get", nullptr, nullptr, nullptr);
 
   prop = RNA_def_pointer(
       srna,
@@ -619,7 +652,7 @@ static void rna_def_dynamic_override_rule_iddata(BlenderRNA *brna)
       "Dynamically generated container for all original values (values of the target properties "
       "at the time the overrides were created), matching the override properties");
   RNA_def_property_pointer_funcs(
-      prop, "rna_DynamicOverrideRule_original_values_get", nullptr, nullptr, nullptr);
+      prop, "rna_DynamicOverrideRule_original_values__get", nullptr, nullptr, nullptr);
 
   RNA_define_verify_sdna(true);
 
@@ -643,8 +676,8 @@ static void rna_def_dynamic_override_rule(BlenderRNA *brna)
   RNA_def_struct_ui_text(
       srna, "Dynamic Override Rule", "Base type for all types of dynamic override rules");
   RNA_def_struct_sdna(srna, "DynamicOverrideRule");
-  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule_refine");
-  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRule_path");
+  RNA_def_struct_refine_func(srna, "rna_DynamicOverrideRule__refine");
+  RNA_def_struct_path_func(srna, "rna_DynamicOverrideRule__path");
 
   prop = RNA_def_string(srna,
                         "name",
@@ -653,15 +686,15 @@ static void rna_def_dynamic_override_rule(BlenderRNA *brna)
                         "Name",
                         "Name (and unique identifier within its DynamicOverride owner) of a rule");
   RNA_def_property_string_funcs(prop,
-                                "rna_DynamicOverride_rule_name_get",
-                                "rna_DynamicOverride_rule_name_length",
-                                "rna_DynamicOverride_rule_name_set");
+                                "rna_DynamicOverride_rule_name__get",
+                                "rna_DynamicOverride_rule_name__length",
+                                "rna_DynamicOverride_rule_name__set");
   RNA_def_struct_name_property(srna, prop);
 
   prop = RNA_def_boolean(
       srna, "is_muted", false, "Muted", "Whether this override rule is muted or not");
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", int64_t(DynamicOverrideRuleFlag::IsMuted));
-  RNA_def_property_update(prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRule_relations_update");
+  RNA_def_property_update(prop, NC_ID | NA_EDITED, "rna_DynamicOverrideRule_relations__update");
 
   RNA_def_pointer(srna,
                   "target_filter",

@@ -3648,7 +3648,13 @@ bool button_string_set(bContext *C, Button *but, const char *str)
          * we are storing pointers... But keeping str search first for now,
          * to try to break as little as possible existing code. All this is band-aids anyway.
          * Fact remains, using `editstr` as main 'reference' over whole search button thingy
-         * is utterly weak and should be redesigned IMHO, but that's not a simple task. */
+         * is utterly weak and should be redesigned IMHO, but that's not a simple task.
+         *
+         * NOTE: This has unexpected side-effects though. E.g. for an ID selector, _local_ IDs will
+         * take the first branch, as their label in the search menu matches their names. _Linked_
+         * IDs however will go through the second branch, which leads to not-really-valid
+         * PointerRNA passed as value (since the data is an ID, but there is no owner id defined).
+         */
         if (search_but && search_but->rnasearchprop &&
             RNA_property_collection_lookup_string(
                 &search_but->rnasearchpoin, search_but->rnasearchprop, str, &rptr))
