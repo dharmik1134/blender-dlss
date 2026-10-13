@@ -610,14 +610,19 @@ void VolumeDataSource::foreach_default_column_ids(
 #ifdef WITH_OPENVDB
 static StringRef grid_class_name(const bke::VolumeGridData &grid_data)
 {
-  openvdb::GridClass grid_class = grid_data.grid_class();
-  if (grid_class == openvdb::GridClass::GRID_FOG_VOLUME) {
-    return IFACE_("Fog Volume");
+  const openvdb::GridClass grid_class = grid_data.grid_class();
+  switch (grid_class) {
+    case openvdb::GridClass::GRID_FOG_VOLUME:
+      return IFACE_("Fog Volume");
+    case openvdb::GridClass::GRID_LEVEL_SET:
+      return IFACE_("Level Set");
+    case openvdb::GridClass::GRID_STAGGERED:
+      return IFACE_("Staggered");
+    case openvdb::GridClass::GRID_UNKNOWN:
+      return IFACE_("Unknown");
   }
-  if (grid_class == openvdb::GridClass::GRID_LEVEL_SET) {
-    return IFACE_("Level Set");
-  }
-  return IFACE_("Unknown");
+  BLI_assert_unreachable();
+  return "";
 }
 #endif
 
