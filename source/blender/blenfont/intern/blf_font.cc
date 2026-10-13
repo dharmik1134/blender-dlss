@@ -810,8 +810,7 @@ void blf_font_boundbox_foreach_glyph(FontBLF *font,
   const ShapingData text(font, gc, str, str_len);
 
   for (const ShapedGlyph &glyph : text.glyphs) {
-    if (glyph.g->advance_x <= 0) {
-      /* Ignore combining marks. */
+    if (glyph.is_combining()) {
       continue;
     }
     const rcti bounds = glyph.integer_bounds();
