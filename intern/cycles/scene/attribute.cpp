@@ -542,6 +542,8 @@ const char *Attribute::standard_name(AttributeStandard std)
       return "scale";
     case ATTR_STD_GSPLAT_ROTATION:
       return "rotation";
+    case ATTR_STD_GSPLAT_NORMAL:
+      return "normal";
     case ATTR_STD_NOT_FOUND:
     case ATTR_STD_NONE:
     case ATTR_STD_NUM:
@@ -856,6 +858,10 @@ static bool standard_type_element(const Geometry *geometry,
         return true;
       case ATTR_STD_GSPLAT_ROTATION:
         type = TypeQuaternion;
+        element = ATTR_ELEMENT_VERTEX;
+        return true;
+      case ATTR_STD_GSPLAT_NORMAL:
+        type = TypeNormal;
         element = ATTR_ELEMENT_VERTEX;
         return true;
       default:

@@ -70,6 +70,8 @@ struct GSplatEvalCache {
   gpu::VertBuf *shape_data_buf;
   /* Packed opacity and spherical harmonics per unit: 16x32ui. */
   gpu::VertBuf *radiance_data_buf;
+  /* Packed octahedral normal per unit, 0 when absent: 1x32ui. */
+  gpu::VertBuf *normal_data_buf;
   /* Miscellaneous data, mostly for shader-side unpacking. */
   gpu::UniformBuf *infos_buf;
 
@@ -126,6 +128,7 @@ struct GSplatEvalCache {
   /* Request pointers to buffers that may not be filled yet, see `ensure_requested()`. */
   gpu::VertBuf *shape_data_buf_get();
   gpu::VertBuf *radiance_data_buf_get();
+  gpu::VertBuf *normal_data_buf_get();
   gpu::VertBuf **ellipses_comp_buf_get();
   gpu::VertBuf **radiance_comp_buf_get();
   gpu::UniformBuf *infos_buf_get();

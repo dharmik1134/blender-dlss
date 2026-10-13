@@ -838,6 +838,7 @@ enum AttributeStandard : int {
   ATTR_STD_GSPLAT_RADIANCE,
   ATTR_STD_GSPLAT_ROTATION,
   ATTR_STD_GSPLAT_SCALE,
+  ATTR_STD_GSPLAT_NORMAL,
 
   ATTR_STD_NUM,
 
@@ -1498,6 +1499,9 @@ struct KernelObject {
       int radiance_base_offset_and_flag;
 
       int radiance_spherical_harmonics_rest_offset;
+
+      /* Optional per-splat normal, used instead of the shortest ellipsoid axis. */
+      int normal_offset;
     } gsplat;
   };
 

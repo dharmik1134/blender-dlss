@@ -142,6 +142,13 @@ static void export_pointcloud_gsplat_attributes(
       b_attributes.lookup<blender::math::Quaternion>("rotation", blender::bke::AttrDomain::Point),
       num_points);
 
+  /* Optional normal. */
+  sync_attribute_from_blender(
+      pointcloud->attributes,
+      ATTR_STD_GSPLAT_NORMAL,
+      b_attributes.lookup<blender::float3>("normal", blender::bke::AttrDomain::Point),
+      num_points);
+
   /* Spherical harmonics. */
   vector<blender::bke::AttributeReader<blender::float3>> sh_attribute_readers;
   vector<blender::VArraySpan<blender::float3>> sh_attribute_spans;

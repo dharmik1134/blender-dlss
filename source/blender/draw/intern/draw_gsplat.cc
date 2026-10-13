@@ -78,6 +78,7 @@ void compute_pass_setup(PassT &ps, const ObjectRef &ob_ref, const ResourceHandle
   sub_ps.bind_ssbo("radiance_data", cache.radiance_data_buf_get());
   sub_ps.bind_ssbo("ellipses_comp", cache.ellipses_comp_buf_get());
   sub_ps.bind_ssbo("radiance_comp", cache.radiance_comp_buf_get());
+  sub_ps.bind_ssbo("normal_data", cache.normal_data_buf_get());
 
   sub_ps.push_constant("viewport_size", viewport_size);
   sub_ps.push_constant("resource_id", resource_id);
@@ -125,6 +126,7 @@ Batch *draw_subpass_setup(PassT &sub_ps,
                       is_empty ? &module.dummy_vbo : cache.ellipses_comp_buf_get());
   sub_ps.bind_texture("radiance_comp_tx",
                       is_empty ? &module.dummy_vbo : cache.radiance_comp_buf_get());
+  sub_ps.bind_texture("normal_data_tx", is_empty ? module.dummy_vbo : cache.normal_data_buf_get());
 
   float2 viewport_size = DRW_context_get()->viewport_size_get();
   sub_ps.push_constant("viewport_size", viewport_size);

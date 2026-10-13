@@ -8,7 +8,11 @@
 
 #include "ply_import_gsplat.hh"
 
+#include <algorithm>
+
+#include "BLI_math_vector.hh"
 #include "BLI_string_ref.hh"
+#include "BLI_task.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_pointcloud.hh"
@@ -193,6 +197,24 @@ PointCloud *convert_gsplat_ply_to_point_cloud(const PlyData &data, const PLYImpo
    * control for import nodes, so handling coordinate system conversion here is not required. */
 
   accessor.finish();
+
+  /* Per-splat normals replace the shortest ellipsoid axis for shading. Files written by the
+   * original training code store all-zero normals, which carry no information and are skipped. */
+  if (data.vertex_normals.size() == data.vertices.size() &&
+      std::any_of(data.vertex_normals.begin(),
+                  data.vertex_normals.end(),
+                  [](const float3 &normal) { return !math::is_zero(normal); }))
+  {
+    bke::MutableAttributeAccessor attributes = point_cloud->attributes_for_write();
+    bke::SpanAttributeWriter<float3> normals =
+        attributes.lookup_or_add_for_write_only_span<float3>("normal", bke::AttrDomain::Point);
+    threading::parallel_for(normals.span.index_range(), 4096, [&](const IndexRange range) {
+      for (const int i : range) {
+        normals.span[i] = math::normalize(data.vertex_normals[i]);
+      }
+    });
+    normals.finish();
+  }
 
   if (params.import_attributes) {
     bke::MutableAttributeAccessor attributes = point_cloud->attributes_for_write();

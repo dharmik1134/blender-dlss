@@ -12,6 +12,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_math_quaternion.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 
 #include "DNA_windowmanager_types.h"
@@ -43,9 +44,22 @@ class GsplatPlyDataBuilder {
    * consistent files. */
   int num_rest_attributes;
 
+  /* Content of the nx/ny/nz properties, if present. */
+  enum class Normals { None, AllZero, Mixed };
+  Normals normals = Normals::None;
+
   GsplatPlyDataBuilder(const int num_points, const int num_rest_attributes)
       : num_points(num_points), num_rest_attributes(num_rest_attributes)
   {
+  }
+
+  /* Unnormalized normals, with point 1 left at zero to exercise the per-splat fallback. */
+  float3 normal(const int point) const
+  {
+    if (normals == Normals::AllZero || point == 1) {
+      return float3(0.0f);
+    }
+    return float3(1.0f, -2.0f, 2.0f) * float(point + 1);
   }
 
   float3 position(const int point) const
@@ -90,6 +104,9 @@ class GsplatPlyDataBuilder {
     PlyData data;
     for (int point = 0; point < num_points; point++) {
       data.vertices.append(position(point));
+      if (normals != Normals::None) {
+        data.vertex_normals.append(normal(point));
+      }
     }
 
     auto add_attribute = [&](const std::string &name, auto value_for_point) {
@@ -250,6 +267,48 @@ TEST_F(io_ply_import_gsplat, basic_attributes)
     EXPECT_FLOAT_EQ(rotation.y, expected_rotation.y);
     EXPECT_FLOAT_EQ(rotation.z, expected_rotation.z);
   }
+
+  BKE_id_free(nullptr, &point_cloud->id);
+}
+
+TEST_F(io_ply_import_gsplat, normals_absent)
+{
+  const GsplatPlyDataBuilder builder(3, 0);
+  PointCloud *point_cloud = convert_gsplat_ply_to_point_cloud(builder.build(), params_);
+  ASSERT_NE(point_cloud, nullptr);
+  EXPECT_FALSE(point_cloud->attributes().contains("normal"));
+  BKE_id_free(nullptr, &point_cloud->id);
+}
+
+TEST_F(io_ply_import_gsplat, normals_all_zero_are_skipped)
+{
+  GsplatPlyDataBuilder builder(3, 0);
+  builder.normals = GsplatPlyDataBuilder::Normals::AllZero;
+  PointCloud *point_cloud = convert_gsplat_ply_to_point_cloud(builder.build(), params_);
+  ASSERT_NE(point_cloud, nullptr);
+  EXPECT_FALSE(point_cloud->attributes().contains("normal"));
+  BKE_id_free(nullptr, &point_cloud->id);
+}
+
+TEST_F(io_ply_import_gsplat, normals_imported_normalized)
+{
+  GsplatPlyDataBuilder builder(3, 0);
+  builder.normals = GsplatPlyDataBuilder::Normals::Mixed;
+  PointCloud *point_cloud = convert_gsplat_ply_to_point_cloud(builder.build(), params_);
+  ASSERT_NE(point_cloud, nullptr);
+
+  const bke::AttributeReader<float3> normals = point_cloud->attributes().lookup<float3>(
+      "normal", bke::AttrDomain::Point);
+  ASSERT_TRUE(normals);
+  for (int point = 0; point < builder.num_points; point++) {
+    const float3 expected = math::normalize(builder.normal(point));
+    const float3 value = normals.varray[point];
+    for (int axis = 0; axis < 3; axis++) {
+      EXPECT_FLOAT_EQ(value[axis], expected[axis]) << "point " << point << " axis " << axis;
+    }
+  }
+  /* A zero normal stays zero, so renderers fall back to the planar normal for that splat. */
+  EXPECT_FLOAT_EQ(math::length(normals.varray[1]), 0.0f);
 
   BKE_id_free(nullptr, &point_cloud->id);
 }

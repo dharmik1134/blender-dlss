@@ -76,6 +76,7 @@ struct Resources {
   [[storage(1, read)]] const uint4 (&radiance_data)[];
   [[storage(2, write)]] uint2 (&ellipses_comp)[];
   [[storage(3, write)]] uint2 (&radiance_comp)[];
+  [[storage(4, read)]] const uint (&normal_data)[];
 
   [[push_constant]] const float2 viewport_size;
   [[push_constant]] const int resource_id;
@@ -88,6 +89,18 @@ struct Resources {
   {
     const uint4 data = shape_data[gs_id];
     return Gaussian::unpack(gs_id, data, infos.splat_mean_range, infos.splat_scale_range);
+  }
+
+  /** Object-space normal: the stored per-splat normal if any, else the planar normal. */
+  float3 get_normal(Gaussian gs) const
+  {
+    if (infos.use_normal_data) {
+      const uint pack = normal_data[gs.id];
+      if (pack != 0u) {
+        return detail::unpack_gaussian_normal(pack);
+      }
+    }
+    return get_planar_normal(gs.rotation, gs.scale);
   }
 };
 
@@ -154,7 +167,7 @@ SplatData eval_splat(Gaussian gs,
   }
 
   /* Compute and pack normal. Normal is oriented towards view, never back-facing. */
-  float3 lN = get_planar_normal(gs.rotation, gs.scale);
+  float3 lN = srt.get_normal(gs);
   float3 wN = obj.normal_object_to_world(lN);
   float3 wV = view.world_incident_vector(wP);
   if (dot(wN, wV) < 0.0f) {

@@ -45,6 +45,7 @@
 #define DRW_GSPLAT_SHAPE_DATA_TEX_SLOT 17
 #define DRW_GSPLAT_ELLIPSE_COMP_TEX_SLOT 18
 #define DRW_GSPLAT_RADIANCE_COMP_TEX_SLOT 19
+#define DRW_GSPLAT_NORMAL_DATA_TEX_SLOT 20
 
 /**
  * The maximum of indexable views is dictated by:

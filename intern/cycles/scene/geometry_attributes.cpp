@@ -623,6 +623,7 @@ void GeometryManager::device_update_attributes(Device *device,
           case ATTR_STD_GSPLAT_RADIANCE_SPHERICAL_HARMONICS_REST:
           case ATTR_STD_GSPLAT_SCALE:
           case ATTR_STD_GSPLAT_ROTATION:
+          case ATTR_STD_GSPLAT_NORMAL:
             geom_attributes[i].add(attr.std);
             break;
           default:

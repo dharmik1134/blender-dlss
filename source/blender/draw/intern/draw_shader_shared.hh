@@ -587,6 +587,11 @@ struct [[host_shared]] GSplatInfos {
   struct ScalingRange splat_scale_range;
   struct ScalingRange radiance_base_range;
   struct ScalingRange radiance_sh_range;
+  /* Per-splat normals are available in `normal_data_tx`. */
+  bool32_t use_normal_data;
+  int _pad0;
+  int _pad1;
+  int _pad2;
 };
 
 struct [[host_shared]] VolumeInfos {

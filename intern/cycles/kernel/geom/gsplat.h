@@ -93,6 +93,17 @@ ccl_device_inline float3 gsplat_normal(
    * is the column of the matrix R with the same index as the component of the local normal that is
    * set to 1. */
 
+  /* A per-splat normal, when provided (e.g. from PLY `nx, ny, nz`), takes precedence. A zero
+   * normal falls back to the planar normal for that splat.
+   * TODO: Support motion blur for the normal. */
+  const int normal_offset = kernel_data_fetch(objects, object).gsplat.normal_offset;
+  if (normal_offset != ATTR_STD_NOT_FOUND) {
+    const float3 normal = kernel_data_fetch(attributes_float3, normal_offset + prim);
+    if (!is_zero(normal)) {
+      return normalize(normal);
+    }
+  }
+
   /* TODO(sergey): Solve ambiguity when there are two smallest axis. */
   /* The paper mentions this case explicitly and that it is solved using the view direction. */
 

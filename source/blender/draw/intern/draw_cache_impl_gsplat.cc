@@ -23,6 +23,7 @@
  *              https://jorisar.nl/gaussian_point_splatting/
  */
 
+#include <cmath>
 #include <cstring>
 
 #include <fmt/format.h>
@@ -95,6 +96,31 @@ BLI_INLINE float3 pack_quaternion_4_to_3(const float4 &q)
   float k = a * b;
   float s = (2.0f / M_PI) * atan(k / w) * b;
   return s * float3(q);
+}
+
+/**
+ * Octahedral packing of a normal to 2x16b unorm. Zero is reserved for "no normal", so a
+ * zero-length or non-finite normal falls back to the planar normal shader-side.
+ *
+ * \note Keep in sync with `unpack_gaussian_normal` in `draw_gsplat_lib.bsl.hh`.
+ */
+BLI_INLINE uint pack_gaussian_normal(const float3 &normal)
+{
+  const float sum = math::abs(normal.x) + math::abs(normal.y) + math::abs(normal.z);
+  if (!(sum > 1e-8f) || !std::isfinite(sum)) {
+    return 0u;
+  }
+  const float3 n = normal / sum;
+  float2 p = n.xy();
+  if (n.z < 0.0f) {
+    p = float2((1.0f - math::abs(n.y)) * (n.x >= 0.0f ? 1.0f : -1.0f),
+               (1.0f - math::abs(n.x)) * (n.y >= 0.0f ? 1.0f : -1.0f));
+  }
+  p = p * 0.5f + 0.5f;
+  /* Quantize to [1, 65535] so a valid normal never packs to the reserved zero. */
+  const uint x = uint(math::clamp(math::round(p.x * 65535.0f), 1.0f, 65535.0f));
+  const uint y = uint(math::clamp(math::round(p.y * 65535.0f), 1.0f, 65535.0f));
+  return x | (y << 16u);
 }
 
 /**
@@ -223,6 +249,9 @@ void GSplatEvalCache::ensure_builtin_buffers(PointCloud &pointcloud)
   const VArray<float4> radiance_base = *attributes.lookup_or_default<float4>(
       "radiance:base", bke::AttrDomain::Point, float4(0.0f, 0.0f, 0.0f, value_opacity_default));
   const Vector<VArraySpan<float3>> radiance_sh = detail::read_radiance_sh_attributes(attributes);
+  /* Optional per-splat normals, replacing the planar normal for shading. */
+  const bke::AttributeReader<float3> normal = attributes.lookup<float3>("normal",
+                                                                        bke::AttrDomain::Point);
 
   /* An activation function `exp(x)` is typically applied to scaling coefficients before rendering,
    * as the scale data comes directly from the fitting process. We strip this function for packing
@@ -277,7 +306,8 @@ void GSplatEvalCache::ensure_builtin_buffers(PointCloud &pointcloud)
   GSplatInfos ubo_data = {.splat_mean_range = splat_mean_range,
                           .splat_scale_range = splat_scale_range,
                           .radiance_base_range = radiance_base_range,
-                          .radiance_sh_range = radiance_sh_range};
+                          .radiance_sh_range = radiance_sh_range,
+                          .use_normal_data = bool(normal)};
   GPU_uniformbuf_update(infos_buf, &ubo_data);
 
   /* Gaussian shape and radiance data is packed into uint4 and uint4x3 buffers respectively. */
@@ -311,6 +341,25 @@ void GSplatEvalCache::ensure_builtin_buffers(PointCloud &pointcloud)
       radiance_span[i] = detail::pack_radiance(value_radiance);
     }
   });
+
+  /* Pack normals to a uint span. Without a normal attribute, a single texel is bound and never
+   * read, as `use_normal_data` is false. */
+  if (normal_data_buf) {
+    normal_data_buf->init(gpu::GenericVertexFormat<uint>::format(), usage_flag);
+    normal_data_buf->allocate(normal ? mean.size() : 1);
+    MutableSpan normal_span = normal_data_buf->data<uint>();
+    if (normal) {
+      const VArraySpan<float3> normal_values(normal.varray);
+      threading::parallel_for(normal_span.index_range(), 4096, [&](IndexRange range) {
+        for (const int i : range) {
+          normal_span[i] = detail::pack_gaussian_normal(normal_values[i]);
+        }
+      });
+    }
+    else {
+      normal_span.fill(0u);
+    }
+  }
 }
 
 void GSplatEvalCache::ensure_edit_dots_indices(PointCloud &pointcloud)
@@ -382,7 +431,9 @@ void GSplatEvalCache::ensure_requested(PointCloud &pointcloud)
   if (DRW_ibo_requested(edit_dots_indices)) {
     ensure_edit_dots_indices(pointcloud);
   }
-  if (DRW_vbo_requested(shape_data_buf) || DRW_vbo_requested(radiance_data_buf)) {
+  if (DRW_vbo_requested(shape_data_buf) || DRW_vbo_requested(radiance_data_buf) ||
+      DRW_vbo_requested(normal_data_buf))
+  {
     ensure_builtin_buffers(pointcloud);
   }
   if (DRW_vbo_requested(ellipses_comp_buf) || DRW_vbo_requested(radiance_comp_buf)) {
@@ -404,6 +455,7 @@ void GSplatEvalCache::discard_buffers()
 
   GPU_VERTBUF_DISCARD_SAFE(shape_data_buf);
   GPU_VERTBUF_DISCARD_SAFE(radiance_data_buf);
+  GPU_VERTBUF_DISCARD_SAFE(normal_data_buf);
   GPU_VERTBUF_DISCARD_SAFE(ellipses_comp_buf);
   GPU_VERTBUF_DISCARD_SAFE(radiance_comp_buf);
   GPU_VERTBUF_DISCARD_SAFE(attr_viewer);
@@ -446,6 +498,12 @@ gpu::VertBuf *GSplatEvalCache::radiance_data_buf_get()
   return radiance_data_buf;
 }
 
+gpu::VertBuf *GSplatEvalCache::normal_data_buf_get()
+{
+  DRW_vbo_request(nullptr, &normal_data_buf);
+  return normal_data_buf;
+}
+
 gpu::VertBuf **GSplatEvalCache::ellipses_comp_buf_get()
 {
   DRW_vbo_request(nullptr, &ellipses_comp_buf);
@@ -486,6 +544,7 @@ Batch *GSplatEvalCache::surface_get(const PointCloud &pointcloud)
 
     DRW_vbo_request(nullptr, &shape_data_buf);
     DRW_vbo_request(nullptr, &radiance_data_buf);
+    DRW_vbo_request(nullptr, &normal_data_buf);
 
     if (!infos_buf) {
       infos_buf = GPU_uniformbuf_create_ex(sizeof(GSplatInfos), nullptr, "GSplatInfos");

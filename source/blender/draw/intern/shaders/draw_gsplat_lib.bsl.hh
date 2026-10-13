@@ -87,6 +87,16 @@ float3 unpack_normal_octahedral(float2 p)
 }
 
 /**
+ * Unpack a per-splat normal. Zero is reserved for "no normal".
+ *
+ * \note Keep in sync with `pack_gaussian_normal()` in `draw_cache_impl_gsplat.cc`.
+ */
+float3 unpack_gaussian_normal(uint pack)
+{
+  return unpack_normal_octahedral(unpackUnorm2x16(pack));
+}
+
+/**
  * Inverse of expmap packing [quat2017] of quaternion data.
  *
  * \note Keep in sync with `pack_quaternion_4_to_3` in `draw_cache_impl_gsplat.cc`.
@@ -496,6 +506,7 @@ struct ShapeResource {
   [[sampler(DRW_GSPLAT_SHAPE_DATA_TEX_SLOT)]] const usamplerBuffer shape_data_tx;
   [[sampler(DRW_GSPLAT_ELLIPSE_COMP_TEX_SLOT)]] const usamplerBuffer ellipses_comp_tx;
   [[sampler(DRW_GSPLAT_RADIANCE_COMP_TEX_SLOT)]] const samplerBuffer radiance_comp_tx;
+  [[sampler(DRW_GSPLAT_NORMAL_DATA_TEX_SLOT)]] const usamplerBuffer normal_data_tx;
 
   [[push_constant]] const float2 viewport_size;
 
@@ -504,6 +515,18 @@ struct ShapeResource {
   {
     const uint4 data = texelFetch(shape_data_tx, int(gs_id));
     return Gaussian::unpack(gs_id, data, infos.splat_mean_range, infos.splat_scale_range);
+  }
+
+  /** Object-space normal: the stored per-splat normal if any, else the planar normal. */
+  float3 get_normal(Gaussian gs) const
+  {
+    if (infos.use_normal_data) {
+      const uint pack = texelFetch(normal_data_tx, int(gs.id)).x;
+      if (pack != 0u) {
+        return detail::unpack_gaussian_normal(pack);
+      }
+    }
+    return normalize(get_planar_normal(gs.rotation, gs.scale));
   }
 
   SplatShape get_splat_implementation(uint vert_id,
@@ -547,7 +570,7 @@ struct ShapeResource {
 
       /* Compute world normal. Normal is oriented towards view, never back-facing. */
       float3 wP = object.point_object_to_world(gs.mean);
-      float3 lN = normalize(get_planar_normal(gs.rotation, gs.scale));
+      float3 lN = get_normal(gs);
       float3 wN = object.normal_object_to_world(lN);
       if (dot(wN, view.world_incident_vector(wP)) < 0.0f) {
         wN = -wN;
