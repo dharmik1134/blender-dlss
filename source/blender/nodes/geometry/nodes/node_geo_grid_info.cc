@@ -22,6 +22,11 @@
 
 namespace blender::nodes::node_geo_grid_info_cc {
 
+static bool supports_staggered_grid(const eNodeSocketDatatype data_type)
+{
+  return ELEM(data_type, eNodeSocketDatatype::SOCK_VECTOR, eNodeSocketDatatype::SOCK_INT_VECTOR);
+}
+
 static void node_declare(NodeDeclarationBuilder &b)
 {
   const bNode *node = b.node_or_null();
@@ -37,6 +42,10 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("Transform from grid index space to object space");
   b.add_output(data_type, "Background Value"_ustr)
       .description("Default value outside of grid voxels");
+  if (supports_staggered_grid(data_type)) {
+    b.add_output<decl::Bool>("Staggered"_ustr)
+        .description("Vector grid is interpreted as face-centered components");
+  }
 }
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -98,6 +107,13 @@ static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
         params.update_and_connect_available_socket(node, "Background Value"_ustr);
       });
     }
+    if (other_socket.type == SOCK_BOOLEAN && supports_staggered_grid(*data_type)) {
+      params.add_item(IFACE_("Staggered"), [data_type](LinkSearchOpParams &params) {
+        bNode &node = params.add_node("GeometryNodeGridInfo"_ustr);
+        node.custom1 = *data_type;
+        params.update_and_connect_available_socket(node, "Staggered"_ustr);
+      });
+    }
   }
 }
 
@@ -127,6 +143,12 @@ static void node_geo_exec(GeoNodeExecParams params)
               vdb_grid);
           params.set_output("Background Value"_ustr,
                             type_traits::to_blender(vdb_typed_grid->background()));
+
+          if (supports_staggered_grid(data_type)) {
+            params.set_output("Staggered"_ustr,
+                              vdb_typed_grid->getGridClass() ==
+                                  openvdb::GridClass::GRID_STAGGERED);
+          }
         }
       });
 #else
