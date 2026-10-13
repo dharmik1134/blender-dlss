@@ -278,7 +278,6 @@ ShapingData::ShapingData(FontBLF *font,
     const hb_glyph_info_t *hb_glyph_info = hb_buffer_get_glyph_infos(hb_buf, &glyph_count);
     const hb_glyph_position_t *glyph_pos = hb_buffer_get_glyph_positions(hb_buf, nullptr);
 
-    size_t glyph_str8_offset = 0;
     for (i = 0; i < glyph_count; i++) {
       const uint32_t glyph_id = hb_glyph_info[i].codepoint;
       /* Safety clamp; cluster should normally be within range. */
@@ -299,7 +298,6 @@ ShapingData::ShapingData(FontBLF *font,
       if (g == nullptr) [[unlikely]] {
         /* Still advance pen for missing glyphs using HarfBuzz-provided advance. */
         this->bounds.xmax += advance;
-        glyph_str8_offset += BLI_str_utf8_from_unicode_len(codepoint);
         continue;
       }
 
@@ -316,15 +314,7 @@ ShapingData::ShapingData(FontBLF *font,
                            glyph_pos[i].y_offset,
                            g->box_ymax + glyph_pos[i].y_offset};
 
-      if (props.direction == HB_DIRECTION_RTL) {
-        /* Purposely use glyph-ordered offsets to simplify editing for now. */
-        this->glyphs.append({font, gc, g, bounds, glyph_str8_offset});
-        glyph_str8_offset += BLI_str_utf8_from_unicode_len(codepoint);
-      }
-      else {
-        /* Use precomputed UTF-8 byte offset for the glyph's cluster. */
-        this->glyphs.append({font, gc, g, bounds, utf8_offsets[cluster]});
-      }
+      this->glyphs.append({font, gc, g, bounds, utf8_offsets[cluster]});
 
       this->bounds.xmin = std::min(this->bounds.xmin, bounds.xmin + g->box_xmin);
       this->bounds.xmax += advance;
