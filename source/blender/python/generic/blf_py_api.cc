@@ -391,7 +391,7 @@ PyDoc_STRVAR(
     "font use 0.\n"
     "   :type fontid: int\n"
     "   :param option: One of :data:`ROTATION`, :data:`CLIPPING`, "
-    ":data:`SHADOW`, :data:`MONOCHROME` or :data:`WORD_WRAP`.\n"
+    ":data:`SHADOW` or :data:`WORD_WRAP`.\n"
     "   :type option: int\n");
 static PyObject *py_blf_disable(PyObject * /*self*/, PyObject *args)
 {
@@ -423,7 +423,7 @@ PyDoc_STRVAR(
     "font use 0.\n"
     "   :type fontid: int\n"
     "   :param option: One of :data:`ROTATION`, :data:`CLIPPING`, "
-    ":data:`SHADOW`, :data:`MONOCHROME` or :data:`WORD_WRAP`.\n"
+    ":data:`SHADOW` or :data:`WORD_WRAP`.\n"
     "   :type option: int\n");
 static PyObject *py_blf_enable(PyObject * /*self*/, PyObject *args)
 {

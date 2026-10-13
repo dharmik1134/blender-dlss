@@ -361,10 +361,10 @@ ENUM_OPERATORS(eTextEdit_Flags)
  * #UserDef.text_render
  */
 enum eText_Draw_Options : short {
-  USER_TEXT_DISABLE_AA_DEPRECATED = (1 << 0),     /* Deprecated in 5.2. */
-  USER_TEXT_HINTING_NONE_DEPRECATED = (1 << 1),   /* Deprecated in 5.2. */
-  USER_TEXT_HINTING_SLIGHT_DEPRECATED = (1 << 2), /* Deprecated in 5.2. */
-  USER_TEXT_HINTING_FULL_DEPRECATED = (1 << 3),   /* Deprecated in 5.2. */
+  USER_TEXT_DISABLE_AA_DEPRECATED = (1 << 0),     /* Deprecated in 5.4. */
+  USER_TEXT_HINTING_NONE_DEPRECATED = (1 << 1),   /* Deprecated in 5.4. */
+  USER_TEXT_HINTING_SLIGHT_DEPRECATED = (1 << 2), /* Deprecated in 5.4. */
+  USER_TEXT_HINTING_FULL_DEPRECATED = (1 << 3),   /* Deprecated in 5.4. */
 
   USER_TEXT_RENDER_SUBPIXELAA = (1 << 4),
 
