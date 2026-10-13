@@ -32,4 +32,17 @@ TEST(StructureOfArray, Simple)
   EXPECT_EQ(buffer.read(3), float3(0, 1, 10));
 }
 
+TEST(StructureOfArray, DerivedColorType)
+{
+  EXPECT_TRUE(supports_soa_conversion<ColorGeometry4f>);
+
+  StaticSoaBuffer<ColorGeometry4f, 4> buffer;
+  buffer.write(1, ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));
+  EXPECT_EQ(buffer.buffer<0>()[1], 0.1f);
+  EXPECT_EQ(buffer.buffer<1>()[1], 0.2f);
+  EXPECT_EQ(buffer.buffer<2>()[1], 0.3f);
+  EXPECT_EQ(buffer.buffer<3>()[1], 1.0f);
+  EXPECT_EQ(buffer.read(1), ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));
+}
+
 }  // namespace blender::tests

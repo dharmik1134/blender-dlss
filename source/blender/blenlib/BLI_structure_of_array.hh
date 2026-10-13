@@ -10,9 +10,6 @@
 
 namespace blender {
 
-template<typename T> constexpr bool supports_soa_conversion = false;
-
-template<typename T, int Size> constexpr bool supports_soa_conversion<VecBase<T, Size>> = true;
 template<typename T, int Size>
 inline std::array<T, Size> to_soa_components(const VecBase<T, Size> &vec)
 {
@@ -23,13 +20,14 @@ inline std::array<T, Size> to_soa_components(const VecBase<T, Size> &vec)
 }
 
 template<typename ChannelStorageType, eSpace Space, eAlpha Alpha>
-constexpr bool supports_soa_conversion<ColorRGBA<ChannelStorageType, Space, Alpha>> = true;
-template<typename ChannelStorageType, eSpace Space, eAlpha Alpha>
 inline std::array<ChannelStorageType, 4> to_soa_components(
     const ColorRGBA<ChannelStorageType, Space, Alpha> &color)
 {
   return {color.r, color.g, color.b, color.a};
 }
+
+template<typename T>
+constexpr bool supports_soa_conversion = requires(const T &value) { to_soa_components(value); };
 
 template<typename T, typename... Args> inline T struct_from_soa_components(Args &&...args)
 {
