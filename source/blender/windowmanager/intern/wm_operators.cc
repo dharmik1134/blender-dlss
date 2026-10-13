@@ -4563,6 +4563,7 @@ static void gesture_lasso_modal_keymap(wmKeyConfig *keyconf)
   WM_modalkeymap_assign(keymap, "SEQUENCER_OT_select_lasso");
   WM_modalkeymap_assign(keymap, "PAINT_OT_hide_show_lasso_gesture");
   WM_modalkeymap_assign(keymap, "GREASE_PENCIL_OT_erase_lasso");
+  WM_modalkeymap_assign(keymap, "PAINT_OT_vertex_color_lasso");
 }
 
 /* Polyline modal operators */

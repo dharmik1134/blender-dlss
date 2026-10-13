@@ -8509,6 +8509,19 @@ def km_3d_view_tool_sculpt_face_set_edit(params):
 
 
 # ------------------------------------------------------------------------------
+# Tool System (3D View, Vertex Paint)
+
+def km_3d_view_tool_paint_vertex_lasso(params):
+    return (
+        "3D View Tool: Paint Vertex, Lasso",
+        {"space_type": 'VIEW_3D', "region_type": 'WINDOW'},
+        {"items": [
+            ("paint.vertex_color_lasso", params.tool_maybe_tweak_event, None),
+        ]},
+    )
+
+
+# ------------------------------------------------------------------------------
 # Tool System (3D View, Weight Paint)
 
 def km_3d_view_tool_paint_weight_sample_weight(params):
@@ -9323,6 +9336,7 @@ def generate_keymaps(params=None):
         km_3d_view_tool_sculpt_color_filter(params),
         km_3d_view_tool_sculpt_mask_by_color(params),
         km_3d_view_tool_sculpt_face_set_edit(params),
+        km_3d_view_tool_paint_vertex_lasso(params),
         km_3d_view_tool_paint_weight_sample_weight(params),
         km_3d_view_tool_paint_weight_sample_vertex_group(params),
         km_3d_view_tool_paint_weight_gradient(params),

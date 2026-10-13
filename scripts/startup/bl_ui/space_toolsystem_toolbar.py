@@ -2044,6 +2044,30 @@ class _defs_vertex_paint:
         )
 
     @ToolDef.from_fn
+    def lasso():
+        def draw_settings(context, layout, tool):
+            brush = context.tool_settings.vertex_paint.brush
+            if brush is not None:
+                from bl_ui.properties_paint_common import UnifiedPaintPanel
+                row = layout.row(align=True)
+                row.ui_units_x = 4
+                UnifiedPaintPanel.prop_unified_color(row, context, brush, "color", text="")
+                UnifiedPaintPanel.prop_unified_color(row, context, brush, "secondary_color", text="")
+
+            props = tool.operator_properties("paint.vertex_color_lasso")
+            layout.prop(props, "use_front_faces_only")
+
+        return dict(
+            idname="builtin.lasso",
+            label="Lasso",
+            icon="ops.sculpt.lasso_mask",
+            widget=None,
+            cursor='PAINT_CROSS',
+            keymap=(),
+            draw_settings=draw_settings,
+        )
+
+    @ToolDef.from_fn
     def blur():
         return dict(
             idname="builtin_brush.blur",
@@ -4188,6 +4212,7 @@ class VIEW3D_PT_tools_active(ToolSelectPanelHelper, Panel):
         ],
         'PAINT_VERTEX': [
             _brush_tool,
+            _defs_vertex_paint.lasso,
             _defs_vertex_paint.blur,
             _defs_vertex_paint.average,
             _defs_vertex_paint.smear,

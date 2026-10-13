@@ -8,21 +8,28 @@
 
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
+#include "DNA_scene_types.h"
 
 #include "BLI_array.hh"
 #include "BLI_color.hh"
 #include "BLI_function_ref.hh"
+#include "BLI_lasso_2d.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_math_color_c.hh"
+#include "BLI_math_matrix.hh"
+#include "BLI_math_vector.hh"
+#include "BLI_rect.hh"
 #include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
 
 #include "BKE_attribute_math.hh"
+#include "BKE_brush.hh"
 #include "BKE_context.hh"
 #include "BKE_geometry_set.hh"
 #include "BKE_mesh.hh"
+#include "BKE_paint.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -33,6 +40,7 @@
 #include "WM_types.hh"
 
 #include "ED_mesh.hh"
+#include "ED_view3d.hh"
 
 #include "../paint_intern.hh" /* own include */
 #include "sculpt_intern.hh"
@@ -517,4 +525,146 @@ void PAINT_OT_vertex_color_levels(wmOperatorType *ot)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Vertex Paint Lasso Operator
+ * \{ */
+
+static wmOperatorStatus vertex_color_lasso_exec(bContext *C, wmOperator *op)
+{
+  const Array<int2> mcoords = WM_gesture_lasso_path_to_array(C, op);
+  if (mcoords.size() <= 1) {
+    return OPERATOR_CANCELLED;
+  }
+
+  Object *obact = CTX_data_active_object(C);
+  Mesh *mesh = BKE_mesh_from_object(obact);
+  if (!mesh || !ED_mesh_color_ensure(mesh, nullptr)) {
+    return OPERATOR_CANCELLED;
+  }
+
+  ARegion *region = CTX_wm_region(C);
+  RegionView3D *rv3d = CTX_wm_region_view3d(C);
+  if (!region || !rv3d) {
+    return OPERATOR_CANCELLED;
+  }
+
+  const bool use_front_faces_only = RNA_boolean_get(op->ptr, "use_front_faces_only");
+
+  float3 view_normal(0.0f);
+  if (use_front_faces_only) {
+    const float3x3 view_inv(float4x4(rv3d->viewinv));
+    const float3 view_dir = math::transform_direction(view_inv, float3(0.0f, 0.0f, 1.0f));
+    view_normal = math::normalize(
+        math::transform_direction(obact->world_to_object(), view_dir));
+  }
+
+  rcti boundbox;
+  BLI_lasso_boundbox(&boundbox, mcoords);
+
+  const float4x4 projviewobjmat = ED_view3d_ob_project_mat_get(rv3d, obact);
+
+  Scene *scene = CTX_data_scene(C);
+  VPaint *vp = scene->toolsettings->vpaint;
+  const Brush *brush = BKE_paint_brush_for_read(&vp->paint);
+  const float3 brush_color = BKE_brush_color_get(&vp->paint, brush);
+  const ColorGeometry4f fill_color_f(brush_color.x, brush_color.y, brush_color.z, 1.0f);
+  const ColorGeometry4b fill_color_b = color::encode(fill_color_f);
+
+  bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();
+  bke::GAttributeWriter color_attribute = attributes.lookup_for_write(mesh->active_color_attribute);
+  if (!color_attribute) {
+    return OPERATOR_CANCELLED;
+  }
+
+  IndexMaskMemory memory;
+  const IndexMask selection = get_selected_indices(*mesh, color_attribute.domain, memory);
+  const Span<float3> vert_positions = mesh->vert_positions();
+  const Span<float3> vert_normals = mesh->vert_normals();
+  const Span<int> corner_verts = mesh->corner_verts();
+
+  bool any_changed = false;
+
+  selection.foreach_segment(
+      [&](const IndexMaskSegment segment) {
+        color_attribute.varray.type().to_static_type<ColorGeometry4f, ColorGeometry4b>(
+            [&]<typename T>() {
+              for (const int i : segment) {
+                const int vert_idx = (color_attribute.domain == bke::AttrDomain::Point) ?
+                                         i :
+                                         corner_verts[i];
+
+                if (use_front_faces_only) {
+                  if (math::dot(view_normal, vert_normals[vert_idx]) < 0.0f) {
+                    continue;
+                  }
+                }
+
+                const float3 &pos = vert_positions[vert_idx];
+                const float2 scr_co_f = ED_view3d_project_float_v2_m4(
+                    region, pos, projviewobjmat);
+                const int2 screen_coords = {int(scr_co_f[0]), int(scr_co_f[1])};
+
+                if (BLI_rcti_isect_pt_v(&boundbox, screen_coords) &&
+                    BLI_lasso_is_point_inside(
+                        mcoords, screen_coords[0], screen_coords[1], INT_MAX))
+                {
+                  if constexpr (std::is_same_v<T, ColorGeometry4f>) {
+                    color_attribute.varray.set_by_copy(i, &fill_color_f);
+                  }
+                  else if constexpr (std::is_same_v<T, ColorGeometry4b>) {
+                    color_attribute.varray.set_by_copy(i, &fill_color_b);
+                  }
+                  any_changed = true;
+                }
+              }
+            });
+      },
+      exec_mode::grain_size(1024));
+
+  color_attribute.finish();
+
+  if (!any_changed) {
+    return OPERATOR_CANCELLED;
+  }
+
+  Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
+  BKE_sculptsession_update_for_edit(depsgraph, obact, true);
+  if (bke::pbvh::Tree *pbvh = bke::object::pbvh_get(*obact)) {
+    IndexMaskMemory pbvh_memory;
+    const IndexMask node_mask = bke::pbvh::all_leaf_nodes(*pbvh, pbvh_memory);
+    pbvh->tag_attribute_changed(node_mask, mesh->active_color_attribute);
+  }
+
+  tag_object_after_update(*obact);
+  WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, obact);
+
+  return OPERATOR_FINISHED;
+}
+
+void PAINT_OT_vertex_color_lasso(wmOperatorType *ot)
+{
+  ot->name = "Vertex Paint Lasso";
+  ot->idname = "PAINT_OT_vertex_color_lasso";
+  ot->description = "Paint vertices within a lasso region with the active color";
+
+  ot->invoke = WM_gesture_lasso_invoke;
+  ot->modal = WM_gesture_lasso_modal;
+  ot->exec = vertex_color_lasso_exec;
+  ot->poll = vertex_paint_poll_ignore_tool;
+  ot->cancel = WM_gesture_lasso_cancel;
+
+  ot->flag = OPTYPE_UNDO | OPTYPE_DEPENDS_ON_CURSOR;
+
+  WM_operator_properties_gesture_lasso(ot);
+
+  RNA_def_boolean(ot->srna,
+                  "use_front_faces_only",
+                  false,
+                  "Front Faces Only",
+                  "Affect only faces facing towards the view");
+}
+
+/** \} */
+
 }  // namespace blender
+
