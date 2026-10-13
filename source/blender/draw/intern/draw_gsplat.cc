@@ -80,7 +80,6 @@ void compute_pass_setup(PassT &ps, const ObjectRef &ob_ref, const ResourceHandle
   sub_ps.bind_ssbo("radiance_comp", cache.radiance_comp_buf_get());
 
   sub_ps.push_constant("viewport_size", viewport_size);
-  sub_ps.push_constant("num_points", pointcloud.totpoint);
   sub_ps.push_constant("resource_id", resource_id);
 
   batched_dispatch(pointcloud.totpoint, sub_ps);

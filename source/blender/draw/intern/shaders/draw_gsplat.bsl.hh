@@ -79,7 +79,6 @@ struct Resources {
 
   [[push_constant]] const float2 viewport_size;
   [[push_constant]] const int resource_id;
-  [[push_constant]] const int num_points;
   /* [[push_constant]] const uint inst_id; */
   /* [[push_constant]] const uint base_inst; */
   [[push_constant]] int invocs_start;
@@ -254,10 +253,10 @@ template float3 eval_radiance<4>(Gaussian,
     [[resource_table]] const draw::Model &models,
     [[global_invocation_id]] const uint3 global_id)
 {
-  if (global_id.x >= uint(srt.invocs_count)) {
+  int gs_index = int(global_id.x) + srt.invocs_start;
+  if (gs_index >= uint(srt.invocs_count)) {
     return;
   }
-  int gs_index = int(global_id.x) + srt.invocs_start;
 
   /* TODO(not_mark): This does not account for instancing. */
   const ObjectMatrices obj = models.get(srt.resource_id);
