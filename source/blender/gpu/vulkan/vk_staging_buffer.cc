@@ -14,8 +14,7 @@ namespace blender::gpu {
 VKStagingBuffer::VKStagingBuffer(const VKBuffer &device_buffer,
                                  Direction direction,
                                  VkDeviceSize device_buffer_offset,
-                                 VkDeviceSize region_size,
-                                 const Memory memory)
+                                 VkDeviceSize region_size)
     : device_buffer_(device_buffer),
       device_buffer_offset_(device_buffer_offset),
       region_size_(region_size == UINT64_MAX ? device_buffer.size_in_bytes() : region_size)
@@ -31,8 +30,7 @@ VKStagingBuffer::VKStagingBuffer(const VKBuffer &device_buffer,
 
   host_buffer_.create(region_size_,
                       usage,
-                      memory == Memory::PreferHost ? VMA_MEMORY_USAGE_AUTO_PREFER_HOST :
-                                                     VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
+                      VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
                       VMA_ALLOCATION_CREATE_MAPPED_BIT |
                           VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
                       0.4f,

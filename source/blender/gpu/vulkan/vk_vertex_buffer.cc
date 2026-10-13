@@ -149,62 +149,45 @@ void VKVertexBuffer::acquire_data()
   }
 
   /* Discard previous data if any. */
-  this->release_staging_data();
+  this->release_mapped_data();
   MEM_SAFE_DELETE(data_);
 
-  if (direct_write_ && this->acquire_staging_data()) {
+  if (direct_write_ && this->acquire_mapped_data()) {
     return;
   }
   data_ = MEM_new_array_uninitialized<uchar>(this->size_alloc_get(), __func__);
 }
 
-bool VKVertexBuffer::acquire_staging_data()
+bool VKVertexBuffer::acquire_mapped_data()
 {
-  if (this->size_alloc_get() == 0) {
+  const VKDevice &device = VKBackend::get().device;
+  if (!device.host_visible_device_memory() || this->size_alloc_get() == 0) {
     return false;
   }
-  /* The copy from the staging buffer is ordered with existing uses of the buffer by the render
-   * graph, so the buffer only has to be recreated when its size changes. */
-  if (buffer_.is_allocated() && buffer_.size_in_bytes() != this->size_alloc_get()) {
+  /* Always use a new buffer, since the existing buffer might still be in use by the GPU. */
+  if (buffer_.is_allocated()) {
     if (vk_buffer_view_ != VK_NULL_HANDLE) {
       VKDiscardPool::discard_pool_get().discard_buffer_view(vk_buffer_view_);
       vk_buffer_view_ = VK_NULL_HANDLE;
     }
     buffer_.free();
   }
-
-  /* Prefer host memory, since the staging buffer can be large and lives until the vertex buffer is
-   * first used. It shouldn't use up the limited host visible device memory. */
-  staging_buffer_ = std::make_unique<VKStagingBuffer>(buffer_,
-                                                      VKStagingBuffer::Direction::HostToDevice,
-                                                      0,
-                                                      this->size_alloc_get(),
-                                                      VKStagingBuffer::Memory::PreferHost);
-  VKBuffer &host_buffer = staging_buffer_->host_buffer_get();
-  if (!host_buffer.is_mapped()) {
-    staging_buffer_.reset();
+  this->allocate(true);
+  if (!buffer_.is_mapped()) {
     return false;
   }
-  data_ = static_cast<uchar *>(host_buffer.mapped_memory_get());
+  data_ = static_cast<uchar *>(buffer_.mapped_memory_get());
+  data_mapped_ = true;
   return true;
 }
 
-void VKVertexBuffer::upload_staging_data(VKContext &context)
+void VKVertexBuffer::release_mapped_data()
 {
-  BLI_assert(staging_buffer_);
-  staging_buffer_->host_buffer_get().flush_mapped_memory();
-  staging_buffer_->copy_to_device(context);
-  staging_buffer_.reset();
-  data_ = nullptr;
-}
-
-void VKVertexBuffer::release_staging_data()
-{
-  if (!staging_buffer_) {
+  if (!data_mapped_) {
     return;
   }
-  staging_buffer_.reset();
   data_ = nullptr;
+  data_mapped_ = false;
 }
 
 void VKVertexBuffer::resize_data()
@@ -224,7 +207,7 @@ void VKVertexBuffer::release_data()
     vk_buffer_view_ = VK_NULL_HANDLE;
   }
 
-  this->release_staging_data();
+  this->release_mapped_data();
   MEM_SAFE_DELETE(data_);
 }
 
@@ -267,9 +250,11 @@ void VKVertexBuffer::upload_data()
   }
 
   if (flag & GPU_VERTBUF_DATA_DIRTY) {
-    if (staging_buffer_) {
-      VKContext &context = *VKContext::get();
-      this->upload_staging_data(context);
+    if (data_mapped_) {
+      /* Unmap so later updates are ordered with GPU work by the render graph. */
+      buffer_.flush_mapped_memory();
+      buffer_.unmap();
+      this->release_mapped_data();
     }
     else if (buffer_.is_mapped() && !data_uploaded_) {
       upload_data_direct(buffer_);
@@ -288,7 +273,7 @@ void VKVertexBuffer::upload_data()
   }
 }
 
-void VKVertexBuffer::allocate()
+void VKVertexBuffer::allocate(const bool host_write)
 {
   VkBufferUsageFlags vk_buffer_usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT |
                                        VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
@@ -303,7 +288,8 @@ void VKVertexBuffer::allocate()
   buffer_.create(size_alloc_get(),
                  vk_buffer_usage,
                  VMA_MEMORY_USAGE_AUTO,
-                 VmaAllocationCreateFlags(0),
+                 host_write ? VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT :
+                              VmaAllocationCreateFlags(0),
                  0.8f,
                  false,
                  "VertexBuffer");

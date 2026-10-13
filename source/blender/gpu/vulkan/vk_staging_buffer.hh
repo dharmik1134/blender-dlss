@@ -34,21 +34,6 @@ class VKStagingBuffer {
     DeviceToHost,
   };
 
-  /**
-   * Preferred memory for the staging buffer.
-   */
-  enum class Memory {
-    /**
-     * Device memory that is visible to the host when available (resizable BAR or unified memory).
-     */
-    PreferDevice,
-    /**
-     * Host memory. Better for large or longer-lived staging buffers, which shouldn't fill up
-     * limited host visible device memory.
-     */
-    PreferHost,
-  };
-
  private:
   /**
    * Reference to the device buffer.
@@ -67,8 +52,7 @@ class VKStagingBuffer {
   VKStagingBuffer(const VKBuffer &device_buffer,
                   Direction direction,
                   VkDeviceSize device_buffer_offset = 0,
-                  VkDeviceSize region_size = UINT64_MAX,
-                  Memory memory = Memory::PreferDevice);
+                  VkDeviceSize region_size = UINT64_MAX);
 
   /**
    * Copy the content of the host buffer to the device buffer.
