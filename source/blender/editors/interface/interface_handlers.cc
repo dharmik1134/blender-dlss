@@ -3941,38 +3941,13 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
     but_ensure_in_view(C, data->region, but);
   }
 #ifdef IOS
-  /*
-   IOS_FIXME - this seems a long winded way to generate window coords,
-   there must be a better way
-   */
-  rcti button_pixel_rect;
-  ARegion *region = CTX_wm_region(C);
-  button_to_pixelrect(&button_pixel_rect, region, but->block, but);
-  GHOST_Rect text_box(button_pixel_rect.xmin + region->winrct.xmin,
-                      button_pixel_rect.ymin + region->winrct.ymin,
-                      button_pixel_rect.xmax + region->winrct.xmin,
-                      button_pixel_rect.ymax + region->winrct.ymin);
-
-  /* IOS_FIXME - Is this the right place to get the font? */
-  uiFontStyle fstyle = style_get()->widget;
-
   GHOST_KeyboardProperties keyboard_properties;
   keyboard_properties.keyboard_type = is_num_but ?
                                           GHOST_KeyboardProperties::decimal_numpad_keyboard_type :
                                           GHOST_KeyboardProperties::ascii_keyboard_type;
-  keyboard_properties.font_size = fstyle.points;
-  /* IOS_FIXME - get the font colour from some appropriate place.. */
-  keyboard_properties.font_color[0] = 1.0f;
-  keyboard_properties.font_color[1] = 1.0f;
-  keyboard_properties.font_color[2] = 1.0f;
-  keyboard_properties.font_color[3] = 1.0f;
   keyboard_properties.inital_text_state = GHOST_KeyboardProperties::select_all_text;
   keyboard_properties.text_select_range[0] = 0;
   keyboard_properties.text_select_range[1] = 0;
-  keyboard_properties.text_box_origin[0] = text_box.l_;
-  keyboard_properties.text_box_origin[1] = text_box.b_;
-  keyboard_properties.text_box_size[0] = text_box.getWidth();
-  keyboard_properties.text_box_size[1] = text_box.getHeight();
   keyboard_properties.tip_text = but->tip.data();
   keyboard_properties.text_string = text_edit.edit_string;
 

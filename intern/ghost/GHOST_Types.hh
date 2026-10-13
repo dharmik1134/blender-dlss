@@ -1500,15 +1500,6 @@ struct GHOST_KeyboardProperties {
   };
   keyboard_type_desc keyboard_type;
 
-  /* Size is in points. */
-  float font_size;
-  /* Format is RGBA. */
-  float font_color[4];
-
-  /* On-screen location of text box. */
-  float text_box_origin[2];
-  float text_box_size[2];
-
   /* Any tips to display next to keyboard input. */
   const char *tip_text;
 
