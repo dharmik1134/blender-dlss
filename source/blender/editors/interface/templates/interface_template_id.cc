@@ -363,9 +363,7 @@ static void template_id_liboverride_hierarchy_collection_root_find_recursive(
       *r_collection_parent_best = collection;
     }
   }
-  for (CollectionParent *iter =
-           static_cast<CollectionParent *>(collection->runtime->parents.first);
-       iter != nullptr;
+  for (CollectionParent *iter = collection->runtime->parents.first(); iter != nullptr;
        iter = iter->next)
   {
     if (iter->collection->id.lib != collection->id.lib && ID_IS_LINKED(iter->collection)) {
@@ -384,9 +382,7 @@ static void template_id_liboverride_hierarchy_collections_tag_recursive(
   /* Tag all local parents of the root collection, so that usages of the root collection and other
    * linked ones can be replaced by the local overrides in those parents too. */
   if (do_parents) {
-    for (CollectionParent *iter =
-             static_cast<CollectionParent *>(root_collection->runtime->parents.first);
-         iter != nullptr;
+    for (CollectionParent *iter = root_collection->runtime->parents.first(); iter != nullptr;
          iter = iter->next)
     {
       if (ID_IS_LINKED(iter->collection)) {
@@ -396,8 +392,7 @@ static void template_id_liboverride_hierarchy_collections_tag_recursive(
     }
   }
 
-  for (CollectionChild *iter = static_cast<CollectionChild *>(root_collection->children.first);
-       iter != nullptr;
+  for (CollectionChild *iter = root_collection->children.first(); iter != nullptr;
        iter = iter->next)
   {
     if (ID_IS_LINKED(iter->collection) && iter->collection->id.lib != target_id->lib) {
@@ -1234,9 +1229,7 @@ static void template_ID(const bContext *C,
                                     TIP_(template_id_browse_tip(type)),
                                     use_previews,
                                     editable,
-                                    live_icon,
-                                    but_func_argN_free<TemplateID>,
-                                    but_func_argN_copy<TemplateID>);
+                                    live_icon);
   }
 
   /* text button with name */
@@ -1689,9 +1682,7 @@ void template_ID_session_uid(
                                0,
                                width,
                                UI_UNIT_Y,
-                               nullptr,
-                               but_func_argN_free<TemplateID>,
-                               but_func_argN_copy<TemplateID>);
+                               nullptr);
 
   def_but_icon(but, RNA_struct_ui_icon(type), UI_HAS_ICON);
 }

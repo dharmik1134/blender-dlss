@@ -61,6 +61,7 @@
 #include "BKE_main.hh"
 #include "BKE_material.hh"
 #include "BKE_node.hh"
+#include "BKE_node_tree_update.hh"
 #include "BKE_object.hh"
 #include "BKE_pose_backup.h"
 #include "BKE_preview_image.hh"
@@ -128,6 +129,7 @@ struct ShaderPreview {
   Tex *texcopy;
   Light *lampcopy;
   World *worldcopy;
+  World *world_simple;
 
   /** Copy of the active objects #Object.color */
   float color[4];
@@ -237,7 +239,7 @@ static Scene *preview_get_scene(Main *pr_main)
     return nullptr;
   }
 
-  return static_cast<Scene *>(pr_main->scenes.first);
+  return pr_main->scenes.first();
 }
 
 const char *ED_preview_collection_name(const ePreviewType pr_type)
@@ -279,10 +281,10 @@ static bool render_engine_supports_ray_visibility(const Scene *sce)
 static void switch_preview_collection_visibility(ViewLayer *view_layer, const ePreviewType pr_type)
 {
   /* Set appropriate layer as visible. */
-  LayerCollection *lc = static_cast<LayerCollection *>(view_layer->layer_collections.first);
+  LayerCollection *lc = view_layer->layer_collections.first();
   const char *collection_name = ED_preview_collection_name(pr_type);
 
-  for (lc = static_cast<LayerCollection *>(lc->layer_collections.first); lc; lc = lc->next) {
+  for (lc = lc->layer_collections.first(); lc; lc = lc->next) {
     if (STREQ(lc->collection->id.name + 2, collection_name)) {
       lc->collection->flag &= ~COLLECTION_HIDE_RENDER;
     }
@@ -388,7 +390,18 @@ World *ED_preview_prepare_world_simple(Main *bmain)
   node_set_active(*ntree, *output);
 
   world->nodetree = ntree;
+
+  BKE_ntree_update_after_single_tree_change(*bmain, *ntree);
+
   return world;
+}
+
+static World *preview_get_world_simple(ShaderPreview *sp)
+{
+  if (sp->world_simple == nullptr) {
+    sp->world_simple = ED_preview_prepare_world_simple(sp->pr_main);
+  }
+  return sp->world_simple;
 }
 
 void ED_preview_world_simple_set_rgb(World *world, const float color[4])
@@ -475,7 +488,7 @@ static World *preview_get_world(Main *pr_main,
 
   /* No world found return first world. */
   if (result == nullptr) {
-    result = static_cast<World *>(pr_main->worlds.first);
+    result = pr_main->worlds.first();
   }
 
   BLI_assert_msg(result, "Preview file has no world.");
@@ -515,7 +528,7 @@ static Scene *preview_prepare_scene(
 
   sce = preview_get_scene(pr_main);
   if (sce) {
-    ViewLayer *view_layer = static_cast<ViewLayer *>(sce->view_layers.first);
+    ViewLayer *view_layer = sce->view_layers.first();
 
     /* Only enable the combined render-pass. */
     view_layer->passflag = SCE_PASS_COMBINED;
@@ -567,7 +580,7 @@ static Scene *preview_prepare_scene(
         else if (sce->world && sp->pr_method != PR_ICON_RENDER) {
           /* Use a default world color. Using the current
            * scene world can be slow if it has big textures. */
-          sce->world = ED_preview_prepare_world_simple(pr_main);
+          sce->world = preview_get_world_simple(sp);
 
           /* Use brighter world color for grease pencil. */
           if (sp->pr_main == G_pr_main_grease_pencil) {
@@ -633,7 +646,7 @@ static Scene *preview_prepare_scene(
 
       if (sce->world) {
         /* Only use lighting from the light. */
-        sce->world = ED_preview_prepare_world_simple(pr_main);
+        sce->world = preview_get_world_simple(sp);
         const float black[4] = {0.0f, 0.0f, 0.0f, 0.0f};
         ED_preview_world_simple_set_rgb(sce->world, black);
       }
@@ -856,7 +869,7 @@ static Scene *object_preview_scene_create(const ObjectPreviewData *preview_data,
    * viewport displays. */
   scene->r.cfra = preview_data->cfra;
 
-  ViewLayer *view_layer = static_cast<ViewLayer *>(scene->view_layers.first);
+  ViewLayer *view_layer = scene->view_layers.first();
   Depsgraph *depsgraph = DEG_graph_new(
       preview_data->pr_main, scene, view_layer, DAG_EVAL_VIEWPORT);
 
@@ -1007,10 +1020,14 @@ static void action_preview_render_cleanup(IconPreview *preview, PoseBackup *pose
   DEG_id_tag_update(&preview->active_object->id, ID_RECALC_GEOMETRY);
 }
 
-/* Render a pose from the scene camera. It is assumed that the scene camera is
+/**
+ * Render a pose from the scene camera. It is assumed that the scene camera is
  * capturing the pose. The pose is applied temporarily to the current object
- * before rendering. */
-static void action_preview_render(const PreviewImage *prv_img,
+ * before rendering.
+ *
+ * \return whether a preview was actually rendered.
+ */
+static bool action_preview_render(const PreviewImage *prv_img,
                                   IconPreview *preview,
                                   const eIconSizes icon_size)
 {
@@ -1032,7 +1049,7 @@ static void action_preview_render(const PreviewImage *prv_img,
     printf("Scene has no camera, unable to render preview of %s without it.\n",
            preview->id->name + 2);
     action_preview_render_cleanup(preview, pose_backup);
-    return;
+    return false;
   }
 
   /* This renders with the Workbench engine settings stored on the Scene. */
@@ -1056,11 +1073,13 @@ static void action_preview_render(const PreviewImage *prv_img,
   if (err_out[0] != '\0') {
     printf("Error rendering Action %s preview: %s\n", preview->id->name + 2, err_out);
   }
-
-  if (ibuf) {
-    icon_copy_rect(ibuf, prv_img->w[icon_size], prv_img->h[icon_size], prv_img->rect[icon_size]);
-    IMB_freeImBuf(ibuf);
+  if (!ibuf) {
+    return false;
   }
+
+  icon_copy_rect(ibuf, prv_img->w[icon_size], prv_img->h[icon_size], prv_img->rect[icon_size]);
+  IMB_freeImBuf(ibuf);
+  return true;
 }
 
 /** \} */
@@ -1165,7 +1184,7 @@ static void shader_preview_texture(ShaderPreview *sp, Tex *tex, Scene *sce, Rend
 
   /* Create buffer in empty RenderView created in the init step. */
   RenderResult *rr = RE_AcquireResultWrite(re);
-  RenderView *rv = static_cast<RenderView *>(rr->views.first);
+  RenderView *rv = rr->views.first();
   ImBuf *rv_ibuf = RE_RenderViewEnsureImBuf(rr, rv);
   rv_ibuf->assign_float_data(MEM_new_array_zeroed<float>(size_t(4) * width * height, __func__));
   RE_ReleaseResult(re);
@@ -1365,6 +1384,10 @@ static void shader_preview_free(void *customdata)
     BLI_assert(main_id_copy == nullptr);
     main_id_copy = id_cast<ID *>(sp->lampcopy);
     BLI_remlink(&pr_main->lights, sp->lampcopy);
+  }
+  if (sp->world_simple) {
+    BKE_id_free_ex(
+        pr_main, &sp->world_simple->id, LIB_ID_FREE_NO_UI_USER | LIB_ID_FREE_NO_DEG_TAG, false);
   }
   if (sp->own_id_copy) {
     if (sp->id_copy) {
@@ -1636,7 +1659,15 @@ static void icon_preview_startjob_all_sizes(void *customdata, wmJobWorkerStatus 
           rendered = true;
           break;
         case ID_AC:
-          action_preview_render(prv, ip, icon_size);
+          if (!action_preview_render(prv, ip, icon_size)) {
+            /* Free the preview image, as it's already been overwritten in `icon_set_image()` in
+             * interface_icons.cc. */
+            BKE_previewimg_id_free(ip->id);
+            /* Avoid freeing the preview again in icon_preview_endjob(). */
+            ip->owner = nullptr;
+          }
+          /* Always mark as 'rendered' as the call to other_id_types_preview_render() should be
+           * skipped. */
           rendered = true;
           break;
         case ID_SCE:
