@@ -273,6 +273,7 @@ static void do_color_smooth_task(const Depsgraph &depsgraph,
                                  const GroupedSpan<int> vert_to_face_map,
                                  const MeshAttributeData &attribute_data,
                                  const Brush &brush,
+                                 const float4x4 &mat,
                                  const bke::pbvh::MeshNode &node,
                                  ColorPaintLocalData &tls,
                                  bke::GSpanAttributeWriter &color_attribute)
@@ -284,23 +285,32 @@ static void do_color_smooth_task(const Depsgraph &depsgraph,
 
   tls.factors.resize(verts.size());
   const MutableSpan<float> factors = tls.factors;
-  fill_factor_from_hide_and_mask(attribute_data.hide_vert, attribute_data.mask, verts, factors);
-  filter_region_clip_factors(ss, vert_positions, verts, factors);
-  if (brush.flag & BRUSH_FRONTFACE) {
-    calc_front_face(cache.view_normal_symm, vert_normals, verts, factors);
-  }
-
   tls.distances.resize(verts.size());
-  const MutableSpan<float> distances = tls.distances;
-  calc_brush_distances(
-      ss, vert_positions, verts, eBrushFalloffShape(brush.falloff_shape), distances);
-  filter_distances_with_radius(cache.radius, distances, factors);
-  apply_hardness_to_distances(cache, distances);
-  calc_brush_strength_factors(cache, brush, distances, factors);
-
-  auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
-
-  calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, vert_positions, verts, factors);
+  if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt)) {
+    tls.positions.resize(verts.size());
+    calc_cube_tip_factors_common_mesh_indexed(depsgraph,
+                                              brush,
+                                              object,
+                                              mat,
+                                              attribute_data,
+                                              vert_positions,
+                                              vert_normals,
+                                              tls.positions,
+                                              node,
+                                              factors,
+                                              tls.distances);
+  }
+  else {
+    calc_factors_common_mesh_indexed(depsgraph,
+                                     brush,
+                                     object,
+                                     attribute_data,
+                                     vert_positions,
+                                     vert_normals,
+                                     node,
+                                     factors,
+                                     tls.distances);
+  }
   scale_factors(factors, cache.bstrength);
 
   tls.colors.resize(verts.size());
@@ -702,35 +712,44 @@ static void do_smear_brush_task(const Depsgraph &depsgraph,
                                 const GroupedSpan<int> vert_to_face_map,
                                 const MeshAttributeData &attribute_data,
                                 const Brush &brush,
+                                const float4x4 &mat,
                                 bke::pbvh::MeshNode &node,
                                 ColorPaintLocalData &tls,
                                 bke::GSpanAttributeWriter &color_attribute)
 {
   const SculptSession &ss = *object.runtime->sculpt_session;
-  const StrokeCache &cache = *ss.cache;
   const float strength = ss.cache->bstrength;
 
   const Span<int> verts = node.verts();
 
   tls.factors.resize(verts.size());
   const MutableSpan<float> factors = tls.factors;
-  fill_factor_from_hide_and_mask(attribute_data.hide_vert, attribute_data.mask, verts, factors);
-  filter_region_clip_factors(ss, vert_positions, verts, factors);
-  if (brush.flag & BRUSH_FRONTFACE) {
-    calc_front_face(cache.view_normal_symm, vert_normals, verts, factors);
-  }
-
   tls.distances.resize(verts.size());
-  const MutableSpan<float> distances = tls.distances;
-  calc_brush_distances(
-      ss, vert_positions, verts, eBrushFalloffShape(brush.falloff_shape), distances);
-  filter_distances_with_radius(cache.radius, distances, factors);
-  apply_hardness_to_distances(cache, distances);
-  calc_brush_strength_factors(cache, brush, distances, factors);
-
-  auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
-
-  calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, vert_positions, verts, factors);
+  if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt)) {
+    tls.positions.resize(verts.size());
+    calc_cube_tip_factors_common_mesh_indexed(depsgraph,
+                                              brush,
+                                              object,
+                                              mat,
+                                              attribute_data,
+                                              vert_positions,
+                                              vert_normals,
+                                              tls.positions,
+                                              node,
+                                              factors,
+                                              tls.distances);
+  }
+  else {
+    calc_factors_common_mesh_indexed(depsgraph,
+                                     brush,
+                                     object,
+                                     attribute_data,
+                                     vert_positions,
+                                     vert_normals,
+                                     node,
+                                     factors,
+                                     tls.distances);
+  }
   scale_factors(factors, strength);
 
   float3 brush_delta;
@@ -909,6 +928,8 @@ void do_smear_brush(const Depsgraph &depsgraph,
         }
       },
       exec_mode::grain_size(1));
+  const float4x4 mat = cube_tip_init(sd, ob, brush);
+
   threading::EnumerableThreadSpecific<ColorPaintLocalData> all_tls;
   node_mask.foreach_index(
       [&](const int i) {
@@ -922,6 +943,7 @@ void do_smear_brush(const Depsgraph &depsgraph,
                             vert_to_face_map,
                             attribute_data,
                             brush,
+                            mat,
                             nodes[i],
                             tls,
                             color_attribute);
@@ -963,6 +985,8 @@ void do_blur_brush(const Depsgraph &depsgraph,
     return;
   }
 
+  const float4x4 mat = cube_tip_init(sd, ob, brush);
+
   threading::EnumerableThreadSpecific<ColorPaintLocalData> all_tls;
   node_mask.foreach_index(
       [&](const int i) {
@@ -976,6 +1000,7 @@ void do_blur_brush(const Depsgraph &depsgraph,
                              vert_to_face_map,
                              attribute_data,
                              brush,
+                             mat,
                              nodes[i],
                              tls,
                              color_attribute);
