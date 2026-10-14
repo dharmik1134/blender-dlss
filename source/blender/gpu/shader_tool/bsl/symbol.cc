@@ -563,9 +563,13 @@ struct SymbolParser : NodeErrorHandler {
                                 SymbolClassTemplate *cls_template = nullptr)
   {
     SymbolClass *cls = table.cls_arena.alloc(&scope, decl, suffix);
-    if (!scope.classes.emplace(cls).second) {
-      error(decl, Diag::Redefinition, cls->identifier);
-      return table.err_cls;
+    if (auto [cls_ptr, inserted] = scope.classes.emplace(cls); !inserted) {
+      if (cls_ptr->parent == &scope) {
+        error(decl, Diag::Redefinition, cls->identifier);
+        return table.err_cls;
+      }
+      /* Inherited class subclass hiding. */
+      scope.classes.insert_override(cls);
     }
     if (poi) {
       cls->poi = poi;
