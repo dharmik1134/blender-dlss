@@ -778,6 +778,16 @@ bool BKE_object_defgroup_set_name(Main *bmain, bDeformGroup *dg, Object *ob, con
   if (STREQ(old_name, dg->name)) {
     return false;
   }
+  /* Without a name to match against, the rename would rewrite every unset (empty)
+   * reference, which means "no vertex group" rather than "the group being renamed". */
+  if (old_name[0] == '\0') {
+    return false;
+  }
+
+  /* The geometry may reference the group by name without any string reference to
+   * match, for example through bone envelopes in an armature modifier. So it always
+   * needs to be recalculated. */
+  DEG_id_tag_update(ob->data, ID_RECALC_GEOMETRY);
 
   /* Vertex groups are owned by the geometry ID, which may be shared by several objects:
    * update the references of all objects using the same geometry. */

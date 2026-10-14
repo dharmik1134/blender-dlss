@@ -99,8 +99,9 @@ int BKE_object_defgroup_name_index(const Object *ob, StringRef name);
 void BKE_object_defgroup_unique_name(bDeformGroup *dg, Object *ob);
 /**
  * Rename the vertex group, propagating the change to all of its name references
- * used by `ob` and every other object sharing the same geometry. This operation also tags every
- * affected object for geometry recalculation.
+ * used by `ob` and every other object sharing the same geometry. The shared geometry is
+ * always tagged for recalculation, because a modifier may reference the group through a
+ * bone name rather than through a stored reference.
  *
  * The name is made unique against the other vertex groups of the geometry first (see
  * #BKE_object_defgroup_unique_name), so the resulting name may differ from \a new_name and
