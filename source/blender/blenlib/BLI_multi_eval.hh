@@ -55,11 +55,11 @@ struct MultiEvalCompilerAttributes {
 
 namespace detail {
 template<bool UnrollLoop, typename ElementFn, size_t... I, typename... ParamTags, typename... Args>
-inline void evaluate_element_wise_impl(const ElementFn &element_fn,
-                                       TypeSequence<ParamTags...> /*param_tags*/,
-                                       std::index_sequence<I...> /*indices*/,
-                                       const int64_t size,
-                                       Args *__restrict... args)
+BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
+                                           TypeSequence<ParamTags...> /*param_tags*/,
+                                           std::index_sequence<I...> /*indices*/,
+                                           const int64_t size,
+                                           Args *__restrict... args)
 {
   static_assert(sizeof...(I) == sizeof...(ParamTags));
   static_assert(sizeof...(I) == sizeof...(Args));
