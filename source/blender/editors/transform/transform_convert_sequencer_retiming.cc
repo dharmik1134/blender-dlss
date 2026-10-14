@@ -93,10 +93,10 @@ static void freeSeqData(TransInfo *t, TransDataContainer *tc, TransCustomData *c
   dependant.remove_if([&](Strip *strip) { return seq::transform_strip_can_be_translated(strip); });
 
   if (seq_transform_check_overlap(transformed_strips)) {
-    const bool use_sync_markers = ((static_cast<SpaceSeq *>(t->area->spacedata.first))->flag &
+    const bool use_sync_markers = ((t->area->spacedata.first_as<SpaceSeq>())->flag &
                                    SEQ_MARKER_TRANS) != 0;
     seq::transform_handle_overlap(
-        scene, seqbasep, transformed_strips, dependant, use_sync_markers);
+        scene, seqbasep, transformed_strips, use_sync_markers, dependant);
   }
 
   if ((custom_data->data != nullptr) && custom_data->use_free) {
@@ -107,15 +107,19 @@ static void freeSeqData(TransInfo *t, TransDataContainer *tc, TransCustomData *c
   }
 }
 
-static void create_trans_seq_clamp_data(TransInfo *t, const Scene *scene)
+static void create_trans_seq_clamp_data(TransInfo *t,
+                                        const Scene *scene,
+                                        const Map<SeqRetimingKey *, Strip *> &selection)
 {
   TransSeq *ts = static_cast<TransSeq *>(TRANS_DATA_CONTAINER_FIRST_SINGLE(t)->custom.type.data);
   const Editing *ed = seq::editing_get(scene);
 
-  /* Prevent snaps and change in `values` past `offset_clamp` for all selected retiming keys. */
+  /* Prevent snaps and change in `values` past `offset_clamp` for all transformed retiming keys. */
   BLI_rcti_init(&ts->offset_clamp, INT_MIN, INT_MAX, 0, 0);
 
-  Map selection = seq::retiming_selection_get(ed);
+  /* Disable axis constraints, retiming keys can only be moved horizontally. */
+  t->flag |= T_NO_CONSTRAINT;
+
   for (auto item : selection.items()) {
     SeqRetimingKey *key = item.key;
 
@@ -204,7 +208,7 @@ static void createTransSeqRetimingData(bContext * /*C*/, TransInfo *t)
     SeqToTransData(t->scene, item.value, item.key, td++, td2d++, tdseq++);
   }
 
-  create_trans_seq_clamp_data(t, t->scene);
+  create_trans_seq_clamp_data(t, t->scene, selection);
 }
 
 static void recalcData_sequencer_retiming(TransInfo *t)
