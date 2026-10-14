@@ -262,7 +262,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
 
     chunk_fn(chunk_size,
              /* Prepare every parameter for this chunk. */
-             [&] {
+             [&]() -> decltype(auto) {
                using ParamTag = ParamTags;
                using T = typename ParamTag::base_type;
                [[maybe_unused]] MaterializeArgInfo<ParamTags> &arg_info = std::get<I>(args_info);
@@ -273,7 +273,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                    /* The single value has been filled into a buffer already reused for every
                     * chunk. */
                    if constexpr (use_soa_conversion<ParamTag>) {
-                     return &soa_buffer;
+                     return soa_buffer;
                    }
                    else {
                      return const_cast<const T *>(tmp_buffer);
@@ -286,7 +286,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                    const T *data_chunk_start = arg_info.internal_span_data + mask_start;
                    if constexpr (use_soa_conversion<ParamTag>) {
                      soa_buffer.set_multiple(data_chunk_start, chunk_size);
-                     return &soa_buffer;
+                     return soa_buffer;
                    }
                    else {
                      return data_chunk_start;
@@ -306,7 +306,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                  arg_info.mode = MaterializeArgMode::Materialized;
                  if constexpr (use_soa_conversion<ParamTag>) {
                    soa_buffer.set_multiple(tmp_buffer, chunk_size);
-                   return &soa_buffer;
+                   return soa_buffer;
                  }
                  else {
                    return const_cast<const T *>(tmp_buffer);
@@ -323,7 +323,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                        soa_buffer.set(i, param_buffer[sliced_mask[i]]);
                      }
                    }
-                   return &soa_buffer;
+                   return soa_buffer;
                  }
                  else {
                    if (sliced_mask_is_range) {
@@ -337,7 +337,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                }
                else if constexpr (ParamTag::category == ParamCategory::Output) {
                  if constexpr (use_soa_conversion<ParamTag>) {
-                   return &soa_buffer;
+                   return soa_buffer;
                  }
                  else {
                    if (sliced_mask_is_range) {
@@ -547,9 +547,12 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
         execute_chunked<MAX_CHUNK_SIZE>(
             TypeSequence<ParamTags...>(),
             std::index_sequence<I...>(),
-            [&]<typename... Args>(const int64_t size, Args *__restrict... chunk_args) {
+            [&]<typename... Args>(const int64_t size, Args &&...chunk_args) {
               evaluate_element_wise<get_materialize_compiler_attributes<ExecPreset>()>(
-                  element_fn, TypeSequence<ParamTags...>(), size, chunk_args...);
+                  element_fn,
+                  TypeSequence<ParamTags...>(),
+                  size,
+                  std::forward<Args>(chunk_args)...);
             },
             segment,
             loaded_params);

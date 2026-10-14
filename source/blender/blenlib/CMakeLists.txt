@@ -576,6 +576,7 @@ if(WITH_GTESTS)
     tests/BLI_memory_utils_test.cc
     tests/BLI_mesh_boolean_test.cc
     tests/BLI_mesh_intersect_test.cc
+    tests/BLI_multi_eval_test.cc
     tests/BLI_multi_value_map_test.cc
     tests/BLI_normalized_int_test.cc
     tests/BLI_offset_indices_test.cc

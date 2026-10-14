@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <concepts>
+
 #include "BLI_structure_of_array.hh"
 
 namespace blender::multi_eval {
@@ -100,6 +102,31 @@ inline void evaluate_element_wise_impl(const ElementFn &element_fn,
   }
 }
 
+template<typename ParamTag, typename T> inline auto to_eval_pointer_arg(T &&v)
+{
+  using DecayT = std::decay_t<T>;
+  using Base = typename ParamTag::base_type;
+  if constexpr (std::is_pointer_v<DecayT> &&
+                std::is_same_v<std::remove_cv_t<std::remove_pointer_t<DecayT>>, Base>)
+  {
+    return v;
+  }
+  else if constexpr (is_FixedSoaArrays_v<DecayT>) {
+    return &v;
+  }
+  else if constexpr (requires {
+                       { v.size() } -> std::integral;
+                       requires is_same_any_v<decltype(v.data()), Base *, const Base *>;
+                     })
+  {
+    return v.data();
+  }
+  else {
+    BLI_assert_unreachable_static_t(T);
+    return static_cast<Base *>(nullptr);
+  }
+}
+
 /**
  * Wraps the called function in a function which has a flatten attribute. `noinline` is used as
  * well because otherwise the compiler may inline this function first, which looses the flatten
@@ -134,11 +161,12 @@ inline void evaluate_element_wise(const ElementFn &element_fn,
                                   Args &&...args)
 {
   detail::compile_with_function_attributes<Attributes>([&]() {
-    detail::evaluate_element_wise_impl<Attributes.unroll>(element_fn,
-                                                          param_tags,
-                                                          std::index_sequence_for<ParamTags...>(),
-                                                          size,
-                                                          std::forward<Args>(args)...);
+    detail::evaluate_element_wise_impl<Attributes.unroll>(
+        element_fn,
+        param_tags,
+        std::index_sequence_for<ParamTags...>(),
+        size,
+        detail::to_eval_pointer_arg<ParamTags>(args)...);
   });
 }
 
