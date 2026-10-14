@@ -74,6 +74,7 @@ bool sequencer_text_editing_active_poll(bContext *C)
   if (!sequencer_text_editing_poll(C)) {
     return false;
   }
+
   const Scene *scene = CTX_data_sequencer_scene(C);
   const Strip *strip = seq::select_active_get(scene);
 

@@ -614,11 +614,11 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
 
 static bool view3d_main_region_poll_blink_cursor(bContext *C)
 {
-  ViewLayer *view_layer = WM_window_get_active_view_layer(CTX_wm_window(C));
+  const ViewLayer *view_layer = WM_window_get_active_view_layer(CTX_wm_window(C));
   if (!view_layer) {
     return false;
   }
-  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  const Object *ob = BKE_view_layer_active_object_get(view_layer);
   if (!(ob && ob->type == OB_FONT && ob->mode == OB_MODE_EDIT)) {
     return false;
   }

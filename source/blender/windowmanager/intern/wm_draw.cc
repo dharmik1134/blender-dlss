@@ -1078,7 +1078,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
 
   /* Then do actual drawing of regions. */
   for (ARegion &region : area->regionbase) {
-    /* Don't do redraw when its only tagget for text cursor blink. */
+    /* Don't do redraw when it's only tagged for text cursor blink. */
     if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR) {
       continue;
     }
@@ -1094,6 +1094,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
       }
       is_any_region_drawn = true;
     }
+
     CTX_wm_region_set(C, &region);
     bool use_viewport = WM_region_use_viewport(area, &region);
 
@@ -1170,6 +1171,7 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
       wm_draw_area_offscreen(C, win, area, stereo);
     }
   }
+
   /* Draw menus into their own frame-buffer. */
   for (ARegion &region : screen->regionbase) {
     if (!region.runtime->visible) {

@@ -433,7 +433,6 @@ void ED_spacetype_console()
 #ifdef WITH_INPUT_IME
   art->cursor_ime = console_main_region_cursor_ime;
 #endif
-  art->poll_blink_cursor = [](bContext * /*C*/) { return true; };
 
   BLI_addhead(&st->regiontypes, art);
 

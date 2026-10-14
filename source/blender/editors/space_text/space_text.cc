@@ -162,7 +162,7 @@ static std::optional<ARegionIMECursorState> text_main_region_cursor_ime(wmWindow
 
 static bool text_main_region_poll_blink_cursor(bContext *C)
 {
-  SpaceText *st = CTX_wm_space_text(C);
+  const SpaceText *st = CTX_wm_space_text(C);
   return st && st->text;
 }
 
