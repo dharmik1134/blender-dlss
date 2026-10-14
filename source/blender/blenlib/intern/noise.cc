@@ -2594,43 +2594,43 @@ void hash_float_to_float(const IndexMask &mask,
                          const VArray<float> &ks,
                          MutableSpan<float> r_values)
 {
-  varray_exec::execute_1in_1out_uninitialized(
+  multi_eval::execute_1in_1out_uninitialized(
       mask,
       ks,
       r_values,
       [](const float &k) { return hash_float_to_float(k); },
-      varray_exec::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize());
 }
 
 void hash_float_to_float(const IndexMask &mask,
                          const VArray<float3> &ks,
                          MutableSpan<float> r_values)
 {
-  varray_exec::execute_1in_1out_uninitialized(
+  multi_eval::execute_1in_1out_uninitialized(
       mask,
       ks,
       r_values,
       [](const float3 &k) { return hash_float_to_float(k); },
-      varray_exec::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize());
 }
 
 void hash_float2_to_float(const IndexMask &mask,
                           const VArray<float3> &ks,
                           MutableSpan<float> r_values)
 {
-  varray_exec::execute_1in_1out_uninitialized(
+  multi_eval::execute_1in_1out_uninitialized(
       mask,
       ks,
       r_values,
       [](const float3 &k) { return hash_float_to_float(float2(k.x, k.y)); },
-      varray_exec::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize());
 }
 
 void hash_float_to_color(const IndexMask &mask,
                          const VArray<float> &ks,
                          MutableSpan<ColorGeometry4f> r_values)
 {
-  varray_exec::execute_1in_1out_uninitialized(
+  multi_eval::execute_1in_1out_uninitialized(
       mask,
       ks,
       r_values,
@@ -2638,14 +2638,14 @@ void hash_float_to_color(const IndexMask &mask,
         const float3 c = hash_float_to_float3(k);
         return ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      varray_exec::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize());
 }
 
 void hash_float_to_color(const IndexMask &mask,
                          const VArray<float3> &ks,
                          MutableSpan<ColorGeometry4f> r_values)
 {
-  varray_exec::execute_1in_1out_uninitialized(
+  multi_eval::execute_1in_1out_uninitialized(
       mask,
       ks,
       r_values,
@@ -2653,14 +2653,14 @@ void hash_float_to_color(const IndexMask &mask,
         const float3 c = hash_float_to_float3(k);
         return ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      varray_exec::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize());
 }
 
 void hash_float2_to_color(const IndexMask &mask,
                           const VArray<float3> &ks,
                           MutableSpan<ColorGeometry4f> r_values)
 {
-  varray_exec::execute_1in_1out_uninitialized(
+  multi_eval::execute_1in_1out_uninitialized(
       mask,
       ks,
       r_values,
@@ -2668,7 +2668,7 @@ void hash_float2_to_color(const IndexMask &mask,
         const float3 c = hash_float_to_float3(float2(k.x, k.y));
         return ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      varray_exec::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize());
 }
 
 void hash_float4_to_float(const IndexMask &mask,
@@ -2676,7 +2676,7 @@ void hash_float4_to_float(const IndexMask &mask,
                           const VArray<float> &ws,
                           MutableSpan<float> r_values)
 {
-  varray_exec::execute_2in_1out_uninitialized(
+  multi_eval::execute_2in_1out_uninitialized(
       mask,
       vectors,
       ws,
@@ -2684,7 +2684,7 @@ void hash_float4_to_float(const IndexMask &mask,
       [](const float3 &vector, const float w) {
         return hash_float_to_float(float4(vector.x, vector.y, vector.z, w));
       },
-      varray_exec::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize());
 }
 
 void hash_float4_to_color(const IndexMask &mask,
@@ -2692,7 +2692,7 @@ void hash_float4_to_color(const IndexMask &mask,
                           const VArray<float> &ws,
                           MutableSpan<ColorGeometry4f> r_values)
 {
-  varray_exec::execute_2in_1out_uninitialized(
+  multi_eval::execute_2in_1out_uninitialized(
       mask,
       vectors,
       ws,
@@ -2701,7 +2701,7 @@ void hash_float4_to_color(const IndexMask &mask,
         const float3 c = hash_float_to_float3(float4(vector.x, vector.y, vector.z, w));
         return ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      varray_exec::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize());
 }
 
 /** \} */

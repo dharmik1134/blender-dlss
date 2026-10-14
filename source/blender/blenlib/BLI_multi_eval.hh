@@ -1,0 +1,145 @@
+/* SPDX-FileCopyrightText: 2026 Blender Authors
+ *
+ * SPDX-License-Identifier: GPL-2.0-or-later */
+
+#pragma once
+
+#include "BLI_structure_of_array.hh"
+
+namespace blender::multi_eval {
+
+enum class ParamCategory {
+  Input,
+  Output,
+  Mutable,
+};
+
+template<ParamCategory Category, typename T> struct ParamTag {
+  enum class Type {
+    Input,
+    Output,
+    Mutable,
+  };
+
+  static constexpr ParamCategory category = Category;
+  using base_type = T;
+};
+
+/**
+ *  Depending on the use-case, it may be benefitial to explicitly instruct the compiler to flatten
+ * or unroll a loop.
+ */
+struct MultiEvalCompilerAttributes {
+  /**
+   * Indicates the compiler that a function should be flattened as much as possible. This is
+   * important for the compiler to recognize that it can perform auto-vectorization.
+   */
+  bool flatten = false;
+  /**
+   * Explicit loop unrolling can be benefitial in hot loops.
+   */
+  bool unroll = false;
+};
+
+namespace detail {
+template<bool UnrollLoop, typename ElementFn, size_t... I, typename... ParamTags, typename... Args>
+inline void evaluate_element_wise_impl(const ElementFn &element_fn,
+                                       TypeSequence<ParamTags...> /*param_tags*/,
+                                       std::index_sequence<I...> /*indices*/,
+                                       const int64_t size,
+                                       Args *__restrict... args)
+{
+  static_assert(sizeof...(I) == sizeof...(ParamTags));
+  static_assert(sizeof...(I) == sizeof...(Args));
+  const auto process_index = [&](const int64_t i) {
+    std::tuple<TypedBuffer<typename ParamTags::base_type>...> written_values;
+
+    element_fn([&]() -> decltype(auto) {
+      using ParamTag = ParamTags;
+      using T = typename ParamTag::base_type;
+      if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>>) {
+        const auto &soa_buffer = *args;
+        T &value = std::get<I>(written_values).ref();
+        value = soa_buffer.get(i);
+        return value;
+      }
+      else {
+        Args *arg = args;
+        return arg[i];
+      }
+    }()...);
+    /* Write output to soa buffers. */
+    (
+        [&] {
+          using ParamTag = ParamTags;
+          if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>> &&
+                        ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
+          {
+            auto &soa_buffer = *args;
+            soa_buffer.set(i, std::get<I>(written_values).ref());
+          }
+        }(),
+        ...);
+  };
+
+  if constexpr (UnrollLoop) {
+#if defined(__clang__)
+    _Pragma("clang loop unroll_count(4)")
+#elif defined(__GNUC__)
+    _Pragma("GCC unroll 4")
+#endif
+        for (int64_t i = 0; i < size; i++)
+    {
+      process_index(i);
+    }
+  }
+  else {
+    for (int64_t i = 0; i < size; i++) {
+      process_index(i);
+    }
+  }
+}
+
+/**
+ * Wraps the called function in a function which has a flatten attribute. `noinline` is used as
+ * well because otherwise the compiler may inline this function first, which looses the flatten
+ * attribute.
+ */
+template<typename Fn>
+[[gnu::flatten, gnu::noinline]] inline decltype(auto) compile_flattened(Fn &&fn)
+{
+  return std::forward<Fn>(fn)();
+}
+
+template<MultiEvalCompilerAttributes Attributes, typename Fn>
+inline decltype(auto) compile_with_function_attributes(Fn &&fn)
+{
+  if constexpr (Attributes.flatten) {
+    return compile_flattened(std::forward<Fn>(fn));
+  }
+  else {
+    return std::forward<Fn>(fn)();
+  }
+}
+
+}  // namespace detail
+
+template<MultiEvalCompilerAttributes Attributes,
+         typename ElementFn,
+         typename... ParamTags,
+         typename... Args>
+inline void evaluate_element_wise(const ElementFn &element_fn,
+                                  TypeSequence<ParamTags...> param_tags,
+                                  const int64_t size,
+                                  Args &&...args)
+{
+  detail::compile_with_function_attributes<Attributes>([&]() {
+    detail::evaluate_element_wise_impl<Attributes.unroll>(element_fn,
+                                                          param_tags,
+                                                          std::index_sequence_for<ParamTags...>(),
+                                                          size,
+                                                          std::forward<Args>(args)...);
+  });
+}
+
+}  // namespace blender::multi_eval

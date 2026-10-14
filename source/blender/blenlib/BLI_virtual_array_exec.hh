@@ -19,98 +19,17 @@
  * can be used which can offer close to the same performance in most cases without many of the
  * downsides.
  *
- * The main entry point in the API is the #varray_exec::execute function and its corresponding
+ * The main entry point in the API is the #multi_eval::execute function and its corresponding
  * utilities for specific parameter counts.
  */
 
 #include "BLI_devirtualize_parameters.hh"
 #include "BLI_generic_virtual_array.hh"
+#include "BLI_multi_eval.hh"
 #include "BLI_parameter_pack_utils.hh"
 #include "BLI_structure_of_array.hh"
 
-namespace blender::varray_exec {
-
-enum class ParamCategory {
-  Input,
-  Output,
-  Mutable,
-};
-
-template<ParamCategory Category, typename T> struct ParamTag {
-  static constexpr ParamCategory category = Category;
-  using base_type = T;
-};
-
-template<bool UnrollLoop, typename ElementFn, size_t... I, typename... ParamTags, typename... Args>
-inline void execute_element_wise_impl(const ElementFn &element_fn,
-                                      TypeSequence<ParamTags...> /*param_tags*/,
-                                      std::index_sequence<I...> /*indices*/,
-                                      const int64_t size,
-                                      Args *__restrict... args)
-{
-  static_assert(sizeof...(I) == sizeof...(ParamTags));
-  static_assert(sizeof...(I) == sizeof...(Args));
-  const auto process_index = [&](const int64_t i) {
-    std::tuple<TypedBuffer<typename ParamTags::base_type>...> written_values;
-
-    element_fn([&]() -> decltype(auto) {
-      using ParamTag = ParamTags;
-      using T = typename ParamTag::base_type;
-      if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>>) {
-        const auto &soa_buffer = *args;
-        T &value = std::get<I>(written_values).ref();
-        value = soa_buffer.get(i);
-        return value;
-      }
-      else {
-        Args *arg = args;
-        return arg[i];
-      }
-    }()...);
-    /* Write output to soa buffers. */
-    (
-        [&] {
-          using ParamTag = ParamTags;
-          if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>> &&
-                        ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
-          {
-            auto &soa_buffer = *args;
-            soa_buffer.set(i, std::get<I>(written_values).ref());
-          }
-        }(),
-        ...);
-  };
-
-  if constexpr (UnrollLoop) {
-#if defined(__clang__)
-    _Pragma("clang loop unroll_count(4)")
-#elif defined(__GNUC__)
-    _Pragma("GCC unroll 4")
-#endif
-        for (int64_t i = 0; i < size; i++)
-    {
-      process_index(i);
-    }
-  }
-  else {
-    for (int64_t i = 0; i < size; i++) {
-      process_index(i);
-    }
-  }
-}
-
-template<bool UnrollLoop, typename ElementFn, typename... ParamTags, typename... Args>
-inline void execute_element_wise(const ElementFn &element_fn,
-                                 TypeSequence<ParamTags...> param_tags,
-                                 const int64_t size,
-                                 Args &&...args)
-{
-  execute_element_wise_impl<UnrollLoop>(element_fn,
-                                        param_tags,
-                                        std::index_sequence_for<ParamTags...>(),
-                                        size,
-                                        std::forward<Args>(args)...);
-}
+namespace blender::multi_eval {
 
 /** Method to execute a function in case devirtualization was not possible. */
 enum class FallbackMode {
@@ -118,20 +37,6 @@ enum class FallbackMode {
   Simple,
   /** Process elements in chunks to reduce virtual function call overhead. */
   Materialized,
-};
-
-/** Depending on the use-case, it may be benefitial to explicitly instruct the compiler to flatten
- * or unroll a loop. */
-struct MaterializeCompilerAttributes {
-  /**
-   * Indicates the compiler that a function should be flattened as much as possible. This is
-   * important for the compiler to recognize that it can perform auto-vectorization.
-   */
-  bool flatten = false;
-  /**
-   * Explicit loop unrolling can be benefitial in hot loops.
-   */
-  bool unroll = false;
 };
 
 /**
@@ -156,14 +61,14 @@ struct Simple {
  * because inputs are retrieved from the virtual arrays in chunks, reducing virtual method call
  * overhead.
  */
-template<MaterializeCompilerAttributes Attrs = {}> struct MaterializedT {
+template<MultiEvalCompilerAttributes Attrs = {}> struct MaterializedT {
   static constexpr bool use_devirtualization = false;
   static constexpr FallbackMode fallback_mode = FallbackMode::Materialized;
-  static constexpr MaterializeCompilerAttributes materialize_attributes = Attrs;
+  static constexpr MultiEvalCompilerAttributes materialize_attributes = Attrs;
 };
 using Materialized = MaterializedT<>;
 using MaterializeOptimize =
-    MaterializedT<MaterializeCompilerAttributes{.flatten = true, .unroll = true}>;
+    MaterializedT<MultiEvalCompilerAttributes{.flatten = true, .unroll = true}>;
 
 /**
  * The most efficient preset, but also potentially generates a lot of code (exponential in the
@@ -263,7 +168,7 @@ template<typename ParamTag> struct MaterializeArgInfo {
 };
 
 template<ExecPresetC ExecPreset>
-consteval MaterializeCompilerAttributes get_materialize_compiler_attributes()
+consteval MultiEvalCompilerAttributes get_materialize_compiler_attributes()
 {
   if constexpr (requires { ExecPreset::materialize_attributes; }) {
     return ExecPreset::materialize_attributes;
@@ -564,28 +469,6 @@ inline void execute_array(const ElementFn &element_fn,
   }
 }
 
-/**
- * Wraps the called function in a function which has a flatten attribute. `noinline` is used as
- * well because otherwise the compiler may inline this function first, which looses the flatten
- * attribute.
- */
-template<typename Fn, typename... Args>
-[[gnu::flatten, gnu::noinline]] inline decltype(auto) compile_flattened(Fn &&fn, Args &&...args)
-{
-  return std::forward<Fn>(fn)(std::forward<Args>(args)...);
-}
-
-template<MaterializeCompilerAttributes Attrs, typename Fn, typename... Args>
-inline decltype(auto) compile_with_attributes(Fn &&fn, Args &&...args)
-{
-  if constexpr (Attrs.flatten) {
-    return compile_flattened(std::forward<Fn>(fn), std::forward<Args>(args)...);
-  }
-  else {
-    return std::forward<Fn>(fn)(std::forward<Args>(args)...);
-  }
-}
-
 template<typename ElementFn,
          ExecPresetC ExecPreset,
          typename... ParamTags,
@@ -658,21 +541,15 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
   if (!executed_devirtualized) {
     /* The materialized method is most common because it avoids most virtual function overhead but
      * still instantiates the function only once. */
-    if constexpr (ExecPreset::fallback_mode == varray_exec::FallbackMode::Materialized) {
+    if constexpr (ExecPreset::fallback_mode == multi_eval::FallbackMode::Materialized) {
       constexpr int64_t MAX_CHUNK_SIZE = 64;
       mask.foreach_segment([&](const IndexMaskSegment segment) {
         execute_chunked<MAX_CHUNK_SIZE>(
             TypeSequence<ParamTags...>(),
             std::index_sequence<I...>(),
             [&]<typename... Args>(const int64_t size, Args *__restrict... chunk_args) {
-              constexpr MaterializeCompilerAttributes compile_attrs =
-                  get_materialize_compiler_attributes<ExecPreset>();
-              compile_with_attributes<compile_attrs>(
-                  [&](Args *__restrict... inner_chunk_args) {
-                    execute_element_wise<compile_attrs.unroll>(
-                        element_fn, TypeSequence<ParamTags...>(), size, inner_chunk_args...);
-                  },
-                  chunk_args...);
+              evaluate_element_wise<get_materialize_compiler_attributes<ExecPreset>()>(
+                  element_fn, TypeSequence<ParamTags...>(), size, chunk_args...);
             },
             segment,
             loaded_params);
@@ -845,4 +722,4 @@ inline void execute_5in_1out_uninitialized(
       mask, exec_preset, in1, in2, in3, in4, in5, out1, std::forward<ElementFn>(element_fn));
 }
 
-}  // namespace blender::varray_exec
+}  // namespace blender::multi_eval
