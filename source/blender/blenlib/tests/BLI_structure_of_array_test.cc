@@ -10,7 +10,7 @@ namespace blender::tests {
 
 TEST(StructureOfArray, Simple)
 {
-  StaticSoaBuffer<float3, 5> buffer;
+  FixedSoaArrays<float3, 5> buffer;
   float *xs = buffer.buffer<0>();
   float *ys = buffer.buffer<1>();
   float *zs = buffer.buffer<2>();
@@ -36,7 +36,7 @@ TEST(StructureOfArray, DerivedColorType)
 {
   EXPECT_TRUE(supports_soa_conversion<ColorGeometry4f>);
 
-  StaticSoaBuffer<ColorGeometry4f, 4> buffer;
+  FixedSoaArrays<ColorGeometry4f, 4> buffer;
   buffer.set(1, ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));
   EXPECT_EQ(buffer.buffer<0>()[1], 0.1f);
   EXPECT_EQ(buffer.buffer<1>()[1], 0.2f);

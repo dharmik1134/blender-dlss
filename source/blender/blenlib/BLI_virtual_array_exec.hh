@@ -213,7 +213,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
       using ParamTag = ParamTags;
       using T = typename ParamTag::base_type;
       if constexpr (use_soa_conversion<ParamTag>) {
-        const StaticSoaBuffer<T, MaxChunkSize> &soa_buffer = *args;
+        const FixedSoaArrays<T, MaxChunkSize> &soa_buffer = *args;
         T &value = std::get<I>(written_values).ref();
         value = soa_buffer.get(i);
         return value;
@@ -231,7 +231,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
           if constexpr (use_soa_conversion<ParamTag> &&
                         ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
           {
-            StaticSoaBuffer<T, MaxChunkSize> &soa_buffer = *args;
+            FixedSoaArrays<T, MaxChunkSize> &soa_buffer = *args;
             soa_buffer.set(i, std::get<I>(written_values).ref());
           }
         }(),
@@ -282,7 +282,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
   /* Local buffers that are used to temporarily store values for processing. */
   std::tuple<TypedBuffer<typename ParamTags::base_type, MaxChunkSize>...> temporary_buffers;
   std::tuple<std::conditional_t<use_soa_conversion<ParamTags>,
-                                StaticSoaBuffer<typename ParamTags::base_type, MaxChunkSize>,
+                                FixedSoaArrays<typename ParamTags::base_type, MaxChunkSize>,
                                 uintptr_t>...>
       soa_buffers;
 

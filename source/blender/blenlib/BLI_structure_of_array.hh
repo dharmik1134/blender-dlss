@@ -27,7 +27,8 @@ inline std::array<ChannelStorageType, 4> to_soa_components(
 }
 
 template<typename T>
-constexpr bool supports_soa_conversion = requires(const T &value) { to_soa_components(value); };
+constexpr bool supports_soa_conversion = std::is_trivial_v<T> &&
+                                         requires(const T &value) { to_soa_components(value); };
 
 template<typename T, typename... Args> inline T struct_from_soa_components(Args &&...args)
 {
@@ -56,7 +57,7 @@ inline auto to_soa_static_buffer_tuple(TypeSequence<SoaTypes...> /*types*/)
 }
 }  // namespace detail
 
-template<typename T, int64_t MaxSize> struct StaticSoaBuffer {
+template<typename T, int64_t MaxSize> class FixedSoaArrays {
   static_assert(std::is_trivial_v<T>);
   using SoaTypeSequence = to_soa_type_sequence_t<T>;
   using SoaArrayTuple = decltype(detail::to_soa_static_buffer_tuple<MaxSize>(SoaTypeSequence()));
@@ -134,5 +135,7 @@ template<typename T, int64_t MaxSize> struct StaticSoaBuffer {
     return std::get<I>(arrays_).data();
   }
 };
+
+template<typename T> class SoaSpans {};
 
 }  // namespace blender
