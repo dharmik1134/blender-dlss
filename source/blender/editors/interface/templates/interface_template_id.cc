@@ -1098,9 +1098,12 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
     button_func_set(but, [pprop = pprop](bContext &C) mutable { template_ui_alone(C, pprop); });
 
     if (not_copy_editable_allowed || real_users <= 1) {
-      StringRefNull disable_str = not_copy_editable_allowed ? "This property is not editable" :
-                                  real_users == 1 ? "Data-Block already have a single user" :
-                                                    "Data-Block have no users (Reload Required)";
+      StringRefNull disable_str = not_copy_editable_allowed ?
+                                      "This property is not editable" :
+                                  real_users == 1 ?
+                                      "Data-block already has a single user" :
+                                      "Data-block has zero users. Purge unused data or save and "
+                                      "reload the file to remove it completely";
       button_disable(but, disable_str.c_str());
     }
 
@@ -1132,7 +1135,7 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
         button_disable(but, "This property can't be unset");
       }
       else if (real_users < 1) {
-        button_disable(but, "Data-Block have no users");
+        button_disable(but, "Data-block has zero users");
       }
       else if (id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) {
         button_disable(but, "This ID can't be unlinked");
@@ -1153,7 +1156,7 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
                     [pprop = pprop](bContext &C) mutable { template_ui_delete(C, pprop, true); });
     if (not_copy_editable_allowed || id->us < 1) {
       StringRefNull disable_str = not_copy_editable_allowed ? "This property is not editable" :
-                                                              "Data-Block have no users";
+                                                              "Data-block has zero users";
       button_disable(but, disable_str.c_str());
     }
     else if (id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) {
