@@ -239,8 +239,7 @@ def _find_assets(
         if not asset_data:
             continue
         asset_dependencies: set[bpy.types.ID] = _get_asset_dependencies(datablock)
-        files = [blendfile_relpath]
-        asset_deps_filenames: set[str] = set()
+        asset_deps_relpaths: set[str] = set()
 
         def visit_path_fn(owner_id: bpy.types.ID, path: str, meta):
             absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
@@ -253,13 +252,14 @@ def _find_assets(
                 dep = DependencyFile(absolute_path)
             dependencies.add(dep)
 
-            asset_deps_filenames.add(absolute_path.relative_to(asset_library_root).as_posix())
+            asset_deps_relpaths.add(absolute_path.relative_to(asset_library_root).as_posix())
 
         bpy.data.file_path_foreach(visit_path_fn, subset=asset_dependencies, flags={
             'RESOLVE_TOKEN', 'EXPAND_TOKENS', 'EXPAND_SEQUENCES', 'EXPAND_CACHES'})
 
-        asset_deps_filenames.remove(blendfile_relpath)
-        files.extend(asset_deps_filenames)
+        asset_deps_relpaths.remove(blendfile_relpath)
+        files: list[str] = [blendfile_relpath]
+        files.extend(asset_deps_relpaths)
 
         thumbnail_path = _thumbnail_path(datablock, thumbnail_dir)
         if thumbnail_path and should_write_thumbnails:
