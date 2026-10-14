@@ -716,9 +716,9 @@ static wmOperatorStatus workspace_reorder_to_left_right_exec(bContext *C, wmOper
 {
   Main *bmain = CTX_data_main(C);
   WorkSpace *workspace = workspace_context_get(C);
-  ReorderDirection direction = ReorderDirection(RNA_enum_get(op->ptr, "direction"));
+  const ReorderDirection direction = ReorderDirection(RNA_enum_get(op->ptr, "direction"));
 
-  Vector<ID *> ordered_workspaces = BKE_id_ordered_list(&bmain->workspaces.cast<ID>());
+  const Vector<ID *> ordered_workspaces = BKE_id_ordered_list(&bmain->workspaces.cast<ID>());
   const int active_index = ordered_workspaces.first_index_of(&workspace->id);
 
   const int target_index = active_index + (direction == ReorderDirection::LEFT ? -1 : 1);
