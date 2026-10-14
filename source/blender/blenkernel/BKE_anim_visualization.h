@@ -37,6 +37,25 @@ void settings_init(struct bAnimVizSettings *avs);
 
 namespace motionpath {
 
+struct Runtime {
+  /* Stores the location for the object/bone for this motion path on the current frame. This is
+   * used during transforming to give the user a notion of how far away from the motion path they
+   * already transformed.  */
+  float preview_location[3];
+  bool show_preview = false;
+  gpu::Batch *batch_preview = nullptr;
+  gpu::VertBuf *vbo_preview = nullptr;
+};
+
+/* The following functions have to use C-style float3 because the file is still a C header and the
+ * functions are added for fix. Once converted to C++ this can be updated. */
+
+/**
+ * Sets the preview location in world space. This shows up as an indicator for the transform delta.
+ */
+void set_preview_location(bMotionPath &mpath, const float location[3]);
+void clear_preview_location(bMotionPath &mpath);
+
 /**
  * Make a copy of motion-path data, so that viewing with copy on write works.
  */

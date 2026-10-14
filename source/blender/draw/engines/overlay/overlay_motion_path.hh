@@ -10,6 +10,8 @@
 
 #include "BLI_string.hh"
 
+#include "BKE_anim_visualization.h"
+
 #include "DEG_depsgraph_query.hh"
 
 #include "draw_manager_text.hh"
@@ -30,6 +32,7 @@ class MotionPath : Overlay {
 
   PassSimple::Sub *line_ps_ = nullptr;
   PassSimple::Sub *vert_ps_ = nullptr;
+  PassSimple::Sub *preview_ps_ = nullptr;
 
  public:
   void begin_sync(Resources &res, const State &state) final
@@ -56,6 +59,12 @@ class MotionPath : Overlay {
         PassSimple::Sub &sub = pass.sub("Points");
         sub.shader_set(res.shaders->motion_path_vert.get());
         vert_ps_ = &sub;
+      }
+      {
+        PassSimple::Sub &sub = pass.sub("Preview");
+        /* We use the same shader for line drawing here. */
+        sub.shader_set(res.shaders->motion_path_line.get());
+        preview_ps_ = &sub;
       }
     }
   }
@@ -164,6 +173,23 @@ class MotionPath : Overlay {
        * in NDC space, back into world space from the point of view of the current camera. See
        * `anim_motion_paths.cc/motionpaths_calc_bake_target`. */
       camera_matrix = math::invert(window_matrix * camera_eval->world_to_object());
+    }
+
+    if (mpath->runtime->show_preview) {
+      auto &sub = *preview_ps_;
+      const int4 motion_path_settings(-999, 0, 1, 0);
+
+      sub.push_constant("mpath_line_settings", motion_path_settings);
+      sub.push_constant("line_thickness", mpath->line_thickness);
+      sub.push_constant("selected", selected);
+      float3 preview_line_color;
+      ui::theme::get_color_3fv(TH_CFRAME, preview_line_color);
+      sub.push_constant("custom_color_pre", preview_line_color);
+      sub.push_constant("custom_color_post", preview_line_color);
+      sub.push_constant("camera_object_persinv", camera_matrix);
+
+      gpu::Batch *geom = preview_batch_points_get(*mpath, current_frame);
+      sub.draw_expand(geom, GPU_PRIM_TRIS, 2, 1, /* vertex_len= */ 1, /* vertex_first= */ 0);
     }
 
     /* Draw curve-line of path. */
@@ -282,6 +308,36 @@ class MotionPath : Overlay {
       mpath->batch_points = GPU_batch_create(GPU_PRIM_POINTS, mpath_vbo_get(mpath), nullptr);
     }
     return mpath->batch_points;
+  }
+
+  gpu::VertBuf *preview_vbo_get(bMotionPath &mpath, const int current_frame)
+  {
+    if (!mpath.runtime->vbo_preview) {
+      GPUVertFormat format = {0};
+      GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
+      GPU_vertformat_attr_add(&format, "flag", gpu::VertAttrType::SINT_32);
+      mpath.runtime->vbo_preview = GPU_vertbuf_create_with_format(format);
+      GPU_vertbuf_data_alloc(*mpath.runtime->vbo_preview, 2);
+      const int mpath_index = current_frame - mpath.start_frame;
+      /* Only draw the preview if the current frame is within the range of the motion path.
+       * Otherwise there is no good point to draw the line towards.*/
+      if (mpath_index >= 0 && mpath_index < mpath.length) {
+        copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[0].co,
+                   mpath.runtime->preview_location);
+        copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[1].co,
+                   mpath.points[mpath_index].co);
+      }
+    }
+    return mpath.runtime->vbo_preview;
+  }
+
+  gpu::Batch *preview_batch_points_get(bMotionPath &mpath, const int current_frame)
+  {
+    if (!mpath.runtime->batch_preview) {
+      mpath.runtime->batch_preview = GPU_batch_create(
+          GPU_PRIM_POINTS, preview_vbo_get(mpath, current_frame), nullptr);
+    }
+    return mpath.runtime->batch_preview;
   }
 };
 

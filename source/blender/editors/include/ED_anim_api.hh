@@ -1283,6 +1283,7 @@ namespace ed::motionpath {
  */
 void tag_for_recalc(bMotionPath &motion_path);
 }  // namespace ed::motionpath
+
 /**
  * Build a partial depsgraph with only the IDs of the given `targets`.
  */
@@ -1290,6 +1291,13 @@ Depsgraph *animviz_depsgraph_build(Main *bmain,
                                    Scene *scene,
                                    ViewLayer *view_layer,
                                    Span<MPathTarget> targets);
+
+/**
+ * Update the motionpath preview as a result of a transformation.
+ */
+void animviz_update_motionpath_preview(Depsgraph &depsgraph, Span<MPathTarget> targets);
+
+void animviz_clear_motionpath_preview(Span<MPathTarget> targets);
 
 /**
  * Evaluated the given `depsgraph` for all targets.
