@@ -57,8 +57,9 @@ inline auto to_soa_static_buffer_tuple(TypeSequence<SoaTypes...> /*types*/)
 }
 }  // namespace detail
 
-template<typename T, int64_t MaxSize> class FixedSoaArrays {
-  static_assert(std::is_trivial_v<T>);
+template<typename T, int64_t MaxSize>
+  requires supports_soa_conversion<T>
+class FixedSoaArrays {
   using SoaTypeSequence = to_soa_type_sequence_t<T>;
   using SoaArrayTuple = decltype(detail::to_soa_static_buffer_tuple<MaxSize>(SoaTypeSequence()));
   static constexpr size_t ArrayNum = SoaTypeSequence::size();

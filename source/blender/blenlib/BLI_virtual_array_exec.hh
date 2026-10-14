@@ -265,6 +265,15 @@ consteval MaterializeCompilerAttributes get_materialize_compiler_attributes()
   return {};
 }
 
+struct DummySoaArrays {};
+
+template<bool UseSoa, typename T, int64_t MaxSize> struct TempSoaStorage {
+  using type = DummySoaArrays;
+};
+template<typename T, int64_t MaxSize> struct TempSoaStorage<true, T, MaxSize> {
+  using type = FixedSoaArrays<T, MaxSize>;
+};
+
 template<int64_t MaxChunkSize,
          ParamTagC... ParamTags,
          size_t... I,
@@ -281,9 +290,9 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
 
   /* Local buffers that are used to temporarily store values for processing. */
   std::tuple<TypedBuffer<typename ParamTags::base_type, MaxChunkSize>...> temporary_buffers;
-  std::tuple<std::conditional_t<use_soa_conversion<ParamTags>,
-                                FixedSoaArrays<typename ParamTags::base_type, MaxChunkSize>,
-                                uintptr_t>...>
+  std::tuple<typename TempSoaStorage<use_soa_conversion<ParamTags>,
+                                     typename ParamTags::base_type,
+                                     MaxChunkSize>::type...>
       soa_buffers;
 
   /* Information about every parameter. */
