@@ -19,8 +19,7 @@
  * can be used which can offer close to the same performance in most cases without many of the
  * downsides.
  *
- * The main entry point in the API is the #multi_eval::execute function and its corresponding
- * utilities for specific parameter counts.
+ * The main entry point in the API is #evaluate_element_wise_varray.
  */
 
 #include "BLI_devirtualize_parameters.hh"
@@ -590,11 +589,11 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
 }  // namespace detail
 
 template<typename ElementFn, ExecPresetC ExecPreset, typename... ParamTags, typename... Params>
-inline void execute(ElementFn &&element_fn,
-                    const ExecPreset &exec_preset,
-                    const IndexMask &mask,
-                    TypeSequence<ParamTags...> param_tags,
-                    Params &&...params)
+inline void evaluate_element_wise_varray(ElementFn &&element_fn,
+                                         const ExecPreset &exec_preset,
+                                         const IndexMask &mask,
+                                         TypeSequence<ParamTags...> param_tags,
+                                         Params &&...params)
 {
   detail::execute_element_fn_with_params(std::forward<ElementFn>(element_fn),
                                          exec_preset,
@@ -602,126 +601,6 @@ inline void execute(ElementFn &&element_fn,
                                          param_tags,
                                          std::index_sequence_for<ParamTags...>(),
                                          std::forward<Params>(params)...);
-}
-
-template<typename ElementFn, ExecPresetC ExecPreset, typename Out, typename... In>
-inline void execute_multi_in_1out_uninitialized(const IndexMask &mask,
-                                                const ExecPreset &exec_preset,
-                                                const VArray<In> &...in_params,
-                                                MutableSpan<Out> out_param,
-                                                ElementFn &&element_fn)
-{
-  constexpr auto param_tags =
-      TypeSequence<ParamTag<ParamCategory::Input, In>..., ParamTag<ParamCategory::Output, Out>>();
-  execute(
-      [&](const In &...in, Out &out) {
-        if constexpr (std::is_trivially_copy_constructible_v<Out>) {
-          out = element_fn(in...);
-        }
-        else {
-          new (&out) Out(element_fn(in...));
-        }
-      },
-      exec_preset,
-      mask,
-      param_tags,
-      in_params...,
-      out_param);
-}
-
-template<typename In1,
-         typename Out1,
-         typename ElementFn,
-         ExecPresetC ExecPreset = exec_presets::Materialized>
-inline void execute_1in_1out_uninitialized(
-    const IndexMask &mask,
-    const VArray<In1> &in1,
-    MutableSpan<Out1> out1,
-    ElementFn &&element_fn,
-    const ExecPreset &exec_preset = exec_presets::Materialized())
-{
-  execute_multi_in_1out_uninitialized<ElementFn, ExecPreset, Out1, In1>(
-      mask, exec_preset, in1, out1, std::forward<ElementFn>(element_fn));
-}
-
-template<typename In1,
-         typename In2,
-         typename Out1,
-         typename ElementFn,
-         ExecPresetC ExecPreset = exec_presets::Materialized>
-inline void execute_2in_1out_uninitialized(
-    const IndexMask &mask,
-    const VArray<In1> &in1,
-    const VArray<In2> &in2,
-    MutableSpan<Out1> out1,
-    ElementFn &&element_fn,
-    const ExecPreset &exec_preset = exec_presets::Materialized())
-{
-  execute_multi_in_1out_uninitialized<ElementFn, ExecPreset, Out1, In1, In2>(
-      mask, exec_preset, in1, in2, out1, std::forward<ElementFn>(element_fn));
-}
-
-template<typename In1,
-         typename In2,
-         typename In3,
-         typename Out1,
-         typename ElementFn,
-         ExecPresetC ExecPreset = exec_presets::Materialized>
-inline void execute_3in_1out_uninitialized(
-    const IndexMask &mask,
-    const VArray<In1> &in1,
-    const VArray<In2> &in2,
-    const VArray<In3> &in3,
-    MutableSpan<Out1> out1,
-    ElementFn &&element_fn,
-    const ExecPreset &exec_preset = exec_presets::Materialized())
-{
-  execute_multi_in_1out_uninitialized<ElementFn, ExecPreset, Out1, In1, In2, In3>(
-      mask, exec_preset, in1, in2, in3, out1, std::forward<ElementFn>(element_fn));
-}
-
-template<typename In1,
-         typename In2,
-         typename In3,
-         typename In4,
-         typename Out1,
-         typename ElementFn,
-         ExecPresetC ExecPreset = exec_presets::Materialized>
-inline void execute_4in_1out_uninitialized(
-    const IndexMask &mask,
-    const VArray<In1> &in1,
-    const VArray<In2> &in2,
-    const VArray<In3> &in3,
-    const VArray<In4> &in4,
-    MutableSpan<Out1> out1,
-    ElementFn &&element_fn,
-    const ExecPreset &exec_preset = exec_presets::Materialized())
-{
-  execute_multi_in_1out_uninitialized<ElementFn, ExecPreset, Out1, In1, In2, In3, In4>(
-      mask, exec_preset, in1, in2, in3, in4, out1, std::forward<ElementFn>(element_fn));
-}
-
-template<typename In1,
-         typename In2,
-         typename In3,
-         typename In4,
-         typename In5,
-         typename Out1,
-         typename ElementFn,
-         ExecPresetC ExecPreset = exec_presets::Materialized>
-inline void execute_5in_1out_uninitialized(
-    const IndexMask &mask,
-    const VArray<In1> &in1,
-    const VArray<In2> &in2,
-    const VArray<In3> &in3,
-    const VArray<In4> &in4,
-    const VArray<In5> &in5,
-    MutableSpan<Out1> out1,
-    ElementFn &&element_fn,
-    const ExecPreset &exec_preset = exec_presets::Materialized())
-{
-  execute_multi_in_1out_uninitialized<ElementFn, ExecPreset, Out1, In1, In2, In3, In4, In5>(
-      mask, exec_preset, in1, in2, in3, in4, in5, out1, std::forward<ElementFn>(element_fn));
 }
 
 }  // namespace blender::multi_eval

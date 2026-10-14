@@ -2594,81 +2594,90 @@ void hash_float_to_float(const IndexMask &mask,
                          const VArray<float> &ks,
                          MutableSpan<float> r_values)
 {
-  multi_eval::execute_1in_1out_uninitialized(
+  multi_eval::evaluate_element_wise_varray(
+      [](const float &k, float &r_out) { r_out = hash_float_to_float(k); },
+      multi_eval::exec_presets::MaterializeOptimize(),
       mask,
+      TypeSequence<multi_eval::InputParamTag<float>, multi_eval::OutputParamTag<float>>(),
       ks,
-      r_values,
-      [](const float &k) { return hash_float_to_float(k); },
-      multi_eval::exec_presets::MaterializeOptimize());
+      r_values);
 }
 
 void hash_float_to_float(const IndexMask &mask,
                          const VArray<float3> &ks,
                          MutableSpan<float> r_values)
 {
-  multi_eval::execute_1in_1out_uninitialized(
+  multi_eval::evaluate_element_wise_varray(
+      [](const float3 &k, float &r_out) { r_out = hash_float_to_float(k); },
+      multi_eval::exec_presets::MaterializeOptimize(),
       mask,
+      TypeSequence<multi_eval::InputParamTag<float3>, multi_eval::OutputParamTag<float>>(),
       ks,
-      r_values,
-      [](const float3 &k) { return hash_float_to_float(k); },
-      multi_eval::exec_presets::MaterializeOptimize());
+      r_values);
 }
 
 void hash_float2_to_float(const IndexMask &mask,
                           const VArray<float3> &ks,
                           MutableSpan<float> r_values)
 {
-  multi_eval::execute_1in_1out_uninitialized(
+  multi_eval::evaluate_element_wise_varray(
+      [](const float3 &k, float &r_out) { r_out = hash_float_to_float(float2(k.x, k.y)); },
+      multi_eval::exec_presets::MaterializeOptimize(),
       mask,
+      TypeSequence<multi_eval::InputParamTag<float3>, multi_eval::OutputParamTag<float>>(),
       ks,
-      r_values,
-      [](const float3 &k) { return hash_float_to_float(float2(k.x, k.y)); },
-      multi_eval::exec_presets::MaterializeOptimize());
+      r_values);
 }
 
 void hash_float_to_color(const IndexMask &mask,
                          const VArray<float> &ks,
                          MutableSpan<ColorGeometry4f> r_values)
 {
-  multi_eval::execute_1in_1out_uninitialized(
-      mask,
-      ks,
-      r_values,
-      [](const float &k) {
+  multi_eval::evaluate_element_wise_varray(
+      [](const float &k, ColorGeometry4f &r_out) {
         const float3 c = hash_float_to_float3(k);
-        return ColorGeometry4f(c[0], c[1], c[2], 1.0f);
+        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      multi_eval::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize(),
+      mask,
+      TypeSequence<multi_eval::InputParamTag<float>,
+                   multi_eval::OutputParamTag<ColorGeometry4f>>(),
+      ks,
+      r_values);
 }
 
 void hash_float_to_color(const IndexMask &mask,
                          const VArray<float3> &ks,
                          MutableSpan<ColorGeometry4f> r_values)
 {
-  multi_eval::execute_1in_1out_uninitialized(
-      mask,
-      ks,
-      r_values,
-      [](const float3 &k) {
+  multi_eval::evaluate_element_wise_varray(
+      [](const float3 &k, ColorGeometry4f &r_out) {
         const float3 c = hash_float_to_float3(k);
-        return ColorGeometry4f(c[0], c[1], c[2], 1.0f);
+        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      multi_eval::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize(),
+      mask,
+      TypeSequence<multi_eval::InputParamTag<float3>,
+                   multi_eval::OutputParamTag<ColorGeometry4f>>(),
+      ks,
+      r_values);
 }
 
 void hash_float2_to_color(const IndexMask &mask,
                           const VArray<float3> &ks,
                           MutableSpan<ColorGeometry4f> r_values)
 {
-  multi_eval::execute_1in_1out_uninitialized(
-      mask,
-      ks,
-      r_values,
-      [](const float3 &k) {
+  multi_eval::evaluate_element_wise_varray(
+      [](const float3 &k, ColorGeometry4f &r_out) {
         const float3 c = hash_float_to_float3(float2(k.x, k.y));
-        return ColorGeometry4f(c[0], c[1], c[2], 1.0f);
+        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      multi_eval::exec_presets::MaterializeOptimize());
+      multi_eval::exec_presets::MaterializeOptimize(),
+      mask,
+      TypeSequence<multi_eval::InputParamTag<float3>,
+                   multi_eval::OutputParamTag<ColorGeometry4f>>(),
+      ks,
+      r_values);
 }
 
 void hash_float4_to_float(const IndexMask &mask,
@@ -2676,15 +2685,18 @@ void hash_float4_to_float(const IndexMask &mask,
                           const VArray<float> &ws,
                           MutableSpan<float> r_values)
 {
-  multi_eval::execute_2in_1out_uninitialized(
+  multi_eval::evaluate_element_wise_varray(
+      [](const float3 &vector, const float w, float &r_out) {
+        r_out = hash_float_to_float(float4(vector.x, vector.y, vector.z, w));
+      },
+      multi_eval::exec_presets::MaterializeOptimize(),
       mask,
+      TypeSequence<multi_eval::InputParamTag<float3>,
+                   multi_eval::InputParamTag<float>,
+                   multi_eval::OutputParamTag<float>>(),
       vectors,
       ws,
-      r_values,
-      [](const float3 &vector, const float w) {
-        return hash_float_to_float(float4(vector.x, vector.y, vector.z, w));
-      },
-      multi_eval::exec_presets::MaterializeOptimize());
+      r_values);
 }
 
 void hash_float4_to_color(const IndexMask &mask,
@@ -2692,16 +2704,19 @@ void hash_float4_to_color(const IndexMask &mask,
                           const VArray<float> &ws,
                           MutableSpan<ColorGeometry4f> r_values)
 {
-  multi_eval::execute_2in_1out_uninitialized(
+  multi_eval::evaluate_element_wise_varray(
+      [](const float3 &vector, const float w, ColorGeometry4f &r_out) {
+        const float3 c = hash_float_to_float3(float4(vector.x, vector.y, vector.z, w));
+        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
+      },
+      multi_eval::exec_presets::MaterializeOptimize(),
       mask,
+      TypeSequence<multi_eval::InputParamTag<float3>,
+                   multi_eval::InputParamTag<float>,
+                   multi_eval::OutputParamTag<ColorGeometry4f>>(),
       vectors,
       ws,
-      r_values,
-      [](const float3 &vector, const float w) {
-        const float3 c = hash_float_to_float3(float4(vector.x, vector.y, vector.z, w));
-        return ColorGeometry4f(c[0], c[1], c[2], 1.0f);
-      },
-      multi_eval::exec_presets::MaterializeOptimize());
+      r_values);
 }
 
 /** \} */
