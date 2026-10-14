@@ -82,6 +82,18 @@ inline auto to_fixed_soa_array_tuple(TypeSequence<SoaTypes...> /*types*/)
   return std::tuple<std::array<SoaTypes, Size>...>();
 }
 
+template<typename... SoaTypes>
+inline auto to_soa_const_pointer_tuple(TypeSequence<SoaTypes...> /*types*/)
+{
+  return std::tuple<const SoaTypes *...>();
+}
+
+template<typename... SoaTypes>
+inline auto to_soa_pointer_tuple(TypeSequence<SoaTypes...> /*types*/)
+{
+  return std::tuple<SoaTypes *...>();
+}
+
 template<typename Derived, typename ValueT> class SoaReadMixin {
  private:
   using SoaTypeSequence = to_soa_type_sequence_t<ValueT>;
@@ -236,5 +248,165 @@ class FixedSoaArrays : public detail::SoaReadMixin<FixedSoaArrays<T, Capacity>, 
 template<typename T> constexpr bool is_FixedSoaArrays_v = false;
 template<typename T, int64_t Capacity>
 constexpr bool is_FixedSoaArrays_v<FixedSoaArrays<T, Capacity>> = true;
+
+template<typename T>
+  requires supports_soa_conversion<T>
+class MutableSoaSpans;
+
+template<typename T>
+  requires supports_soa_conversion<T>
+class SoaSpans : public detail::SoaReadMixin<SoaSpans<T>, T> {
+ private:
+  using SoaTypeSequence = detail::to_soa_type_sequence_t<T>;
+  using PointerTuple = decltype(detail::to_soa_const_pointer_tuple(SoaTypeSequence()));
+
+  int64_t size_ = 0;
+  PointerTuple pointers_{};
+
+ public:
+  SoaSpans() = default;
+
+  template<typename... Pointers>
+  SoaSpans(const int64_t size, const Pointers *...pointers)
+    requires(sizeof...(Pointers) == SoaTypeSequence::size())
+      : size_(size), pointers_(pointers...)
+  {
+    BLI_assert(size >= 0);
+  }
+
+  template<int64_t Capacity>
+  SoaSpans(const FixedSoaArrays<T, Capacity> &arrays, const int64_t size)
+  {
+    BLI_assert(size >= 0);
+    BLI_assert(size <= Capacity);
+    [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+      size_ = size;
+      pointers_ = PointerTuple{arrays.template data<I>()...};
+    }(std::make_index_sequence<SoaTypeSequence::size()>());
+  }
+
+  template<int64_t Capacity>
+  SoaSpans(const FixedSoaArrays<T, Capacity> &arrays) : SoaSpans(arrays, Capacity)
+  {
+  }
+
+  SoaSpans(const MutableSoaSpans<T> &spans);
+
+  int64_t size() const
+  {
+    return size_;
+  }
+
+  void assert_valid_index(const int64_t i) const
+  {
+    UNUSED_VARS_NDEBUG(i);
+    BLI_assert(i >= 0);
+    BLI_assert(i < size_);
+  }
+
+  void assert_valid_range(const IndexRange range) const
+  {
+    UNUSED_VARS_NDEBUG(range);
+    BLI_assert(range.one_after_last() <= size_);
+  }
+
+  template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
+  {
+    return std::get<I>(pointers_);
+  }
+};
+
+template<typename T>
+  requires supports_soa_conversion<T>
+class MutableSoaSpans : public detail::SoaReadMixin<MutableSoaSpans<T>, T>,
+                        public detail::SoaWriteMixin<MutableSoaSpans<T>, T> {
+ private:
+  using SoaTypeSequence = detail::to_soa_type_sequence_t<T>;
+  using PointerTuple = decltype(detail::to_soa_pointer_tuple(SoaTypeSequence()));
+
+  int64_t size_ = 0;
+  PointerTuple pointers_{};
+
+ public:
+  MutableSoaSpans() = default;
+
+  template<typename... Pointers>
+  MutableSoaSpans(const int64_t size, Pointers *...pointers)
+    requires(sizeof...(Pointers) == SoaTypeSequence::size())
+      : size_(size), pointers_(pointers...)
+  {
+    BLI_assert(size >= 0);
+  }
+
+  template<int64_t Capacity>
+  MutableSoaSpans(FixedSoaArrays<T, Capacity> &arrays, const int64_t size)
+  {
+    BLI_assert(size >= 0);
+    BLI_assert(size <= Capacity);
+    [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+      size_ = size;
+      pointers_ = PointerTuple{arrays.template data<I>()...};
+    }(std::make_index_sequence<SoaTypeSequence::size()>());
+  }
+
+  template<int64_t Capacity>
+  MutableSoaSpans(FixedSoaArrays<T, Capacity> &arrays) : MutableSoaSpans(arrays, Capacity)
+  {
+  }
+
+  int64_t size() const
+  {
+    return size_;
+  }
+
+  void assert_valid_index(const int64_t i) const
+  {
+    UNUSED_VARS_NDEBUG(i);
+    BLI_assert(i >= 0);
+    BLI_assert(i < size_);
+  }
+
+  void assert_valid_range(const IndexRange range) const
+  {
+    UNUSED_VARS_NDEBUG(range);
+    BLI_assert(range.one_after_last() <= size_);
+  }
+
+  template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
+  {
+    return std::get<I>(pointers_);
+  }
+
+  template<int64_t I> SoaTypeSequence::template at_index<I> *data()
+  {
+    return std::get<I>(pointers_);
+  }
+};
+
+template<typename T>
+  requires supports_soa_conversion<T>
+inline SoaSpans<T>::SoaSpans(const MutableSoaSpans<T> &spans)
+{
+  [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+    size_ = spans.size();
+    pointers_ = PointerTuple{spans.template data<I>()...};
+  }(std::make_index_sequence<SoaTypeSequence::size()>());
+}
+
+template<typename T> constexpr bool is_SoaSpans_v = false;
+template<typename T> constexpr bool is_SoaSpans_v<SoaSpans<T>> = true;
+
+template<typename T> constexpr bool is_MutableSoaSpans_v = false;
+template<typename T> constexpr bool is_MutableSoaSpans_v<MutableSoaSpans<T>> = true;
+
+template<typename T, int64_t Capacity>
+SoaSpans(const FixedSoaArrays<T, Capacity> &, int64_t) -> SoaSpans<T>;
+template<typename T, int64_t Capacity>
+SoaSpans(const FixedSoaArrays<T, Capacity> &) -> SoaSpans<T>;
+
+template<typename T, int64_t Capacity>
+MutableSoaSpans(FixedSoaArrays<T, Capacity> &, int64_t) -> MutableSoaSpans<T>;
+template<typename T, int64_t Capacity>
+MutableSoaSpans(FixedSoaArrays<T, Capacity> &) -> MutableSoaSpans<T>;
 
 }  // namespace blender

@@ -69,7 +69,9 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
     element_fn([&]() -> decltype(auto) {
       using ParamTag = ParamTags;
       using T = typename ParamTag::base_type;
-      if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>>) {
+      if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>> ||
+                    is_SoaSpans_v<std::decay_t<Args>> || is_MutableSoaSpans_v<std::decay_t<Args>>)
+      {
         T &value = std::get<I>(written_values).ref();
         if constexpr (ELEM(ParamTag::category, ParamCategory::Input, ParamCategory::Mutable)) {
           const auto &soa_buffer = *args;
@@ -86,7 +88,8 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
     (
         [&] {
           using ParamTag = ParamTags;
-          if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>> &&
+          if constexpr ((is_FixedSoaArrays_v<std::decay_t<Args>> ||
+                         is_MutableSoaSpans_v<std::decay_t<Args>>) &&
                         ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
           {
             auto &soa_buffer = *args;
@@ -123,7 +126,9 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_arg(T &&v)
   {
     return v;
   }
-  else if constexpr (is_FixedSoaArrays_v<DecayT>) {
+  else if constexpr (is_FixedSoaArrays_v<DecayT> || is_SoaSpans_v<DecayT> ||
+                     is_MutableSoaSpans_v<DecayT>)
+  {
     return &v;
   }
   else if constexpr (requires {

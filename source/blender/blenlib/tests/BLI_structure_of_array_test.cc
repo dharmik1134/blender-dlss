@@ -94,4 +94,56 @@ TEST(StructureOfArray, Float4AndColorTransposeRoundtrip)
   }
 }
 
+TEST(StructureOfArray, SoaSpans)
+{
+  float xs[4] = {1, 2, 3, 4};
+  float ys[4] = {5, 6, 7, 8};
+  float zs[4] = {9, 10, 11, 12};
+
+  MutableSoaSpans<float3> mutable_spans(4, xs, ys, zs);
+  EXPECT_EQ(mutable_spans.size(), 4);
+  mutable_spans.set(1, float3(20, 30, 40));
+  EXPECT_EQ(xs[1], 20);
+  EXPECT_EQ(ys[1], 30);
+  EXPECT_EQ(zs[1], 40);
+  EXPECT_EQ(mutable_spans.get(1), float3(20, 30, 40));
+
+  const SoaSpans<float3> spans = mutable_spans;
+  EXPECT_EQ(spans.size(), 4);
+  EXPECT_EQ(spans.get(0), float3(1, 5, 9));
+  EXPECT_EQ(spans.get(1), float3(20, 30, 40));
+
+  float3 values[4];
+  spans.get_multiple(values, 4);
+  EXPECT_EQ(values[2], float3(3, 7, 11));
+
+  float3 src[4] = {float3(1), float3(2), float3(3), float3(4)};
+  mutable_spans.set_multiple(src, 4);
+  EXPECT_EQ(xs[3], 4);
+  EXPECT_EQ(ys[3], 4);
+  EXPECT_EQ(zs[3], 4);
+}
+
+TEST(StructureOfArray, SpansFromFixedSoaArrays)
+{
+  FixedSoaArrays<float3, 8> arrays;
+  arrays.set(0, float3(1, 2, 3));
+  arrays.set(2, float3(4, 5, 6));
+
+  MutableSoaSpans mutable_spans(arrays, 3);
+  EXPECT_EQ(mutable_spans.size(), 3);
+  EXPECT_EQ(mutable_spans.get(0), float3(1, 2, 3));
+  mutable_spans.set(1, float3(7, 8, 9));
+  EXPECT_EQ(arrays.get(1), float3(7, 8, 9));
+
+  SoaSpans spans(arrays, 3);
+  EXPECT_EQ(spans.size(), 3);
+  EXPECT_EQ(spans.get(2), float3(4, 5, 6));
+
+  MutableSoaSpans full_mutable_spans(arrays);
+  EXPECT_EQ(full_mutable_spans.size(), 8);
+  SoaSpans full_spans(arrays);
+  EXPECT_EQ(full_spans.size(), 8);
+}
+
 }  // namespace blender::tests
