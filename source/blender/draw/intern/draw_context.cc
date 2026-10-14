@@ -842,6 +842,17 @@ DrawFilter draw_filter_from_viewport_object_impl(const DRWContext &draw_ctx,
 {
   const View3D &v3d = *draw_ctx.v3d;
 
+  /* When selecting elements (pose-bones, edit-mode bones & meta-ball elements),
+   * check for visibility not select-ability as the elements have their own selection
+   * restriction flags.
+   *
+   * NOTE: this also ignores the object type & outliner select-ability for the object
+   * (also when weight painting an object an armature in pose mode deforms).
+   * What should happen here isn't well defined, keep as-is. */
+  const bool use_element_select = check_select && (((draw_ctx.object_pose != nullptr) &&
+                                                    (ob.mode & OB_MODE_POSE)) ||
+                                                   (ob.mode & OB_MODE_EDIT));
+
   /* Checks on top-level objects, for an instancer these also apply to its duplis.
    * Duplis reach this predicate only to check draw-ability;
    * these checks were already done on their instancer during the top-level iteration. */
@@ -861,7 +872,7 @@ DrawFilter draw_filter_from_viewport_object_impl(const DRWContext &draw_ctx,
     int object_type_exclude = v3d.object_type_exclude_viewport;
 
     /* Selection also honors viewport exclusion so hidden instances can't occlude or be picked. */
-    if (check_select) {
+    if (check_select && !use_element_select) {
       object_type_exclude |= v3d.object_type_exclude_select;
     }
     if ((object_type_exclude & (1 << ob.type)) != 0) {
@@ -882,9 +893,7 @@ DrawFilter draw_filter_from_viewport_object_impl(const DRWContext &draw_ctx,
   }
 
   if (check_select) {
-    /* When selecting pose-bones in pose mode, check for visibility not select-ability
-     * as pose-bones have their own selection restriction flag. */
-    if ((draw_ctx.object_pose != nullptr) && (ob.mode & OB_MODE_POSE)) {
+    if (use_element_select) {
       if ((ob.base_flag & BASE_ENABLED_AND_VISIBLE_IN_DEFAULT_VIEWPORT) == 0) {
         return DrawFilter::Skip;
       }
@@ -1121,6 +1130,11 @@ void DRW_cache_free_old_batches(Main *bmain)
     for (ViewLayer &view_layer : scene->view_layers) {
       Depsgraph *depsgraph = BKE_scene_get_depsgraph(scene, &view_layer);
       if (depsgraph == nullptr) {
+        continue;
+      }
+      /* Skip depsgraphs that may still hold dangling IDs from before their last rebuild
+       * (e.g. an inactive view layer), to avoid dereferencing freed data below. */
+      if (!DEG_is_fully_evaluated(depsgraph)) {
         continue;
       }
 
@@ -1586,48 +1600,50 @@ static void drw_callbacks_post_scene_view3d(DRWContext &draw_ctx)
     GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
   }
 
-  GPU_depth_test(GPU_DEPTH_NONE);
-  /* Apply state for callbacks. */
-  GPU_apply_state();
+  if (draw_ctx.evil_C) {
+    GPU_depth_test(GPU_DEPTH_NONE);
+    /* Apply state for callbacks. */
+    GPU_apply_state();
 
-  ED_region_draw_cb_draw(draw_ctx.evil_C, draw_ctx.region, REGION_DRAW_POST_VIEW);
+    ED_region_draw_cb_draw(draw_ctx.evil_C, draw_ctx.region, REGION_DRAW_POST_VIEW);
 
-  /* View3D XR mirror view. */
+    /* View3D XR mirror view. */
 #ifdef WITH_XR_OPENXR
-  if ((v3d->flag & V3D_XR_SESSION_MIRROR) != 0) {
-    drw_callbacks_xr(draw_ctx, REGION_DRAW_POST_VIEW);
-  }
+    if ((v3d->flag & V3D_XR_SESSION_MIRROR) != 0) {
+      drw_callbacks_xr(draw_ctx, REGION_DRAW_POST_VIEW);
+    }
 #endif
 
-  /* Callback can be nasty and do whatever they want with the state.
-   * Don't trust them! */
-  draw::command::StateSet::set();
+    /* Callback can be nasty and do whatever they want with the state.
+     * Don't trust them! */
+    draw::command::StateSet::set();
 
-  /* Needed so gizmo isn't occluded. */
-  if ((v3d->gizmo_flag & V3D_GIZMO_HIDE) == 0) {
+    /* Needed so gizmo isn't occluded. */
+    if ((v3d->gizmo_flag & V3D_GIZMO_HIDE) == 0) {
+      GPU_depth_test(GPU_DEPTH_NONE);
+      DRW_draw_gizmo_3d(draw_ctx.evil_C, region);
+    }
+
     GPU_depth_test(GPU_DEPTH_NONE);
-    DRW_draw_gizmo_3d(draw_ctx.evil_C, region);
+    DRW_draw_region_info(draw_ctx.evil_C, region);
+
+    /* Annotations - temporary drawing buffer (screen-space). */
+    /* XXX: Or should we use a proper draw/overlay engine for this case? */
+    if (((v3d->flag2 & V3D_HIDE_OVERLAYS) == 0) && (do_annotations)) {
+      GPU_depth_test(GPU_DEPTH_NONE);
+      /* XXX: as `scene->gpd` is not copied for copy-on-eval yet */
+      ED_annotation_draw_view3d(DEG_get_input_scene(depsgraph), depsgraph, v3d, region, false);
+    }
+
+    if ((v3d->gizmo_flag & V3D_GIZMO_HIDE) == 0) {
+      /* Draw 2D after region info so we can draw on top of the camera passepartout overlay.
+       * 'DRW_draw_region_info' sets the projection in pixel-space. */
+      GPU_depth_test(GPU_DEPTH_NONE);
+      DRW_draw_gizmo_2d(draw_ctx.evil_C, region);
+    }
+
+    GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
   }
-
-  GPU_depth_test(GPU_DEPTH_NONE);
-  DRW_draw_region_info(draw_ctx.evil_C, region);
-
-  /* Annotations - temporary drawing buffer (screen-space). */
-  /* XXX: Or should we use a proper draw/overlay engine for this case? */
-  if (((v3d->flag2 & V3D_HIDE_OVERLAYS) == 0) && (do_annotations)) {
-    GPU_depth_test(GPU_DEPTH_NONE);
-    /* XXX: as `scene->gpd` is not copied for copy-on-eval yet */
-    ED_annotation_draw_view3d(DEG_get_input_scene(depsgraph), depsgraph, v3d, region, false);
-  }
-
-  if ((v3d->gizmo_flag & V3D_GIZMO_HIDE) == 0) {
-    /* Draw 2D after region info so we can draw on top of the camera passepartout overlay.
-     * 'DRW_draw_region_info' sets the projection in pixel-space. */
-    GPU_depth_test(GPU_DEPTH_NONE);
-    DRW_draw_gizmo_2d(draw_ctx.evil_C, region);
-  }
-
-  GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
 }
 
 #ifdef WITH_XR_OPENXR
@@ -1671,9 +1687,6 @@ static void drw_callbacks_post_scene_xr_surface(DRWContext &draw_ctx)
 
 static void drw_callbacks_post_scene(DRWContext &draw_ctx)
 {
-  if (draw_ctx.evil_C == nullptr) {
-    return;
-  }
 
   /* State has been reset at the end `draw_ctx.engines_draw_scene()`. */
   DRW_submission_start();
