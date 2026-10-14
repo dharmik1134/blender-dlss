@@ -51,21 +51,21 @@ template<typename T> using to_soa_type_sequence_t = decltype(detail::to_soa_type
 
 namespace detail {
 template<int64_t Size, typename... SoaTypes>
-inline auto to_soa_static_buffer_tuple(TypeSequence<SoaTypes...> /*types*/)
+inline auto to_fixed_soa_array_tuple(TypeSequence<SoaTypes...> /*types*/)
 {
   return std::tuple<std::array<SoaTypes, Size>...>();
 }
+
 }  // namespace detail
 
 template<typename T, int64_t MaxSize>
   requires supports_soa_conversion<T>
 class FixedSoaArrays {
-  using SoaTypeSequence = to_soa_type_sequence_t<T>;
-  using SoaArrayTuple = decltype(detail::to_soa_static_buffer_tuple<MaxSize>(SoaTypeSequence()));
-  static constexpr size_t ArrayNum = SoaTypeSequence::size();
-  static constexpr auto soa_index_sequence = std::make_index_sequence<ArrayNum>();
-
  private:
+  using SoaTypeSequence = to_soa_type_sequence_t<T>;
+  using SoaArrayTuple = decltype(detail::to_fixed_soa_array_tuple<MaxSize>(SoaTypeSequence()));
+  static constexpr auto soa_index_sequence = std::make_index_sequence<SoaTypeSequence::size()>();
+
   SoaArrayTuple arrays_;
 
   template<size_t... I>
@@ -136,7 +136,5 @@ class FixedSoaArrays {
     return std::get<I>(arrays_).data();
   }
 };
-
-template<typename T> class SoaSpans {};
 
 }  // namespace blender
