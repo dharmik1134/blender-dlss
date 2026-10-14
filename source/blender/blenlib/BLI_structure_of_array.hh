@@ -10,21 +10,20 @@
 
 namespace blender {
 
-void soa_transpose_float3_to_3xfloat(
-    const int64_t size, const float3 *src, float *r_x, float *r_y, float *r_z);
+void aos_to_soa_float3(const int64_t size, const float3 *src, float *r_x, float *r_y, float *r_z);
 
-void soa_transpose_3xfloat_to_float3(
+void soa_to_aos_float3(
     const int64_t size, const float *x, const float *y, const float *z, float3 *r_dst);
 
-void soa_transpose_float4_to_4xfloat(
+void aos_to_soa_float4(
     const int64_t size, const float4 *src, float *r_x, float *r_y, float *r_z, float *r_w);
 
-void soa_transpose_4xfloat_to_float4(const int64_t size,
-                                     const float *x,
-                                     const float *y,
-                                     const float *z,
-                                     const float *w,
-                                     float4 *r_dst);
+void soa_to_aos_float4(const int64_t size,
+                       const float *x,
+                       const float *y,
+                       const float *z,
+                       const float *w,
+                       float4 *r_dst);
 
 template<typename T, int Size>
 inline std::array<T, Size> to_soa_components(const VecBase<T, Size> &vec)
@@ -102,19 +101,19 @@ template<typename Derived, typename ValueT> class SoaReadMixin {
     derived.assert_valid_range(IndexRange(size));
     /* TODO: Replace type-specialized transpose dispatch with a generic approach. */
     if constexpr (SoaFloat3Like<ValueT>) {
-      soa_transpose_3xfloat_to_float3(size,
-                                      derived.template data<0>(),
-                                      derived.template data<1>(),
-                                      derived.template data<2>(),
-                                      r_values);
+      soa_to_aos_float3(size,
+                        derived.template data<0>(),
+                        derived.template data<1>(),
+                        derived.template data<2>(),
+                        r_values);
     }
     else if constexpr (SoaFloat4Like<ValueT>) {
-      soa_transpose_4xfloat_to_float4(size,
-                                      derived.template data<0>(),
-                                      derived.template data<1>(),
-                                      derived.template data<2>(),
-                                      derived.template data<3>(),
-                                      reinterpret_cast<float4 *>(r_values));
+      soa_to_aos_float4(size,
+                        derived.template data<0>(),
+                        derived.template data<1>(),
+                        derived.template data<2>(),
+                        derived.template data<3>(),
+                        reinterpret_cast<float4 *>(r_values));
     }
     else {
       for (int64_t i = 0; i < size; i++) {
@@ -164,19 +163,19 @@ template<typename Derived, typename ValueT> class SoaWriteMixin {
     derived.assert_valid_range(IndexRange(size));
     /* TODO: Replace type-specialized transpose dispatch with a generic approach. */
     if constexpr (SoaFloat3Like<ValueT>) {
-      soa_transpose_float3_to_3xfloat(size,
-                                      values,
-                                      derived.template data<0>(),
-                                      derived.template data<1>(),
-                                      derived.template data<2>());
+      aos_to_soa_float3(size,
+                        values,
+                        derived.template data<0>(),
+                        derived.template data<1>(),
+                        derived.template data<2>());
     }
     else if constexpr (SoaFloat4Like<ValueT>) {
-      soa_transpose_float4_to_4xfloat(size,
-                                      reinterpret_cast<const float4 *>(values),
-                                      derived.template data<0>(),
-                                      derived.template data<1>(),
-                                      derived.template data<2>(),
-                                      derived.template data<3>());
+      aos_to_soa_float4(size,
+                        reinterpret_cast<const float4 *>(values),
+                        derived.template data<0>(),
+                        derived.template data<1>(),
+                        derived.template data<2>(),
+                        derived.template data<3>());
     }
     else {
       for (int64_t i = 0; i < size; i++) {

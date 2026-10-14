@@ -7,8 +7,7 @@
 
 namespace blender {
 
-void soa_transpose_float3_to_3xfloat(
-    const int64_t size, const float3 *src, float *r_x, float *r_y, float *r_z)
+void aos_to_soa_float3(const int64_t size, const float3 *src, float *r_x, float *r_y, float *r_z)
 {
   int64_t i = 0;
 #if BLI_HAVE_SSE2
@@ -32,7 +31,7 @@ void soa_transpose_float3_to_3xfloat(
   }
 }
 
-void soa_transpose_3xfloat_to_float3(
+void soa_to_aos_float3(
     const int64_t size, const float *x, const float *y, const float *z, float3 *r_dst)
 {
   int64_t i = 0;
@@ -71,7 +70,7 @@ void soa_transpose_3xfloat_to_float3(
   }
 }
 
-void soa_transpose_float4_to_4xfloat(
+void aos_to_soa_float4(
     const int64_t size, const float4 *src, float *r_x, float *r_y, float *r_z, float *r_w)
 {
   int64_t i = 0;
@@ -97,12 +96,12 @@ void soa_transpose_float4_to_4xfloat(
   }
 }
 
-void soa_transpose_4xfloat_to_float4(const int64_t size,
-                                     const float *x,
-                                     const float *y,
-                                     const float *z,
-                                     const float *w,
-                                     float4 *r_dst)
+void soa_to_aos_float4(const int64_t size,
+                       const float *x,
+                       const float *y,
+                       const float *z,
+                       const float *w,
+                       float4 *r_dst)
 {
   int64_t i = 0;
 #if BLI_HAVE_SSE2
