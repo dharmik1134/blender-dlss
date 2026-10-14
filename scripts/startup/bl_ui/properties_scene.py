@@ -299,8 +299,16 @@ class SCENE_PT_audio(SceneButtonsPanel, Panel):
         layout.operator("sound.bake_animation")
 
 
-class SCENE_PT_physics(SceneButtonsPanel, Panel):
+class SCENE_PT_dynamics(SceneButtonsPanel, Panel):
+    bl_label = "Dynamics"
+
+    def draw(self, _context):
+        pass
+
+
+class SCENE_PT_physics(SCENE_PT_dynamics, Panel):
     bl_label = "Gravity"
+    bl_parent_id = "SCENE_PT_dynamics"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw_header(self, context):
@@ -317,9 +325,13 @@ class SCENE_PT_physics(SceneButtonsPanel, Panel):
         layout.prop(scene, "gravity")
 
 
-class SCENE_PT_simulation(SceneButtonsPanel, Panel):
-    bl_label = "Simulation"
+class SCENE_PT_simulation(SCENE_PT_dynamics, Panel):
+    bl_label = "Override Simulation Range"
+    bl_parent_id = "SCENE_PT_dynamics"
     bl_options = {'DEFAULT_CLOSED'}
+
+    def draw_header(self, context):
+        self.layout.prop(context.scene, "use_custom_simulation_range", text="")
 
     def draw(self, context):
         layout = self.layout
@@ -327,16 +339,16 @@ class SCENE_PT_simulation(SceneButtonsPanel, Panel):
 
         scene = context.scene
 
-        col = layout.column()
-        col.prop(scene, "use_custom_simulation_range", text="Simulation Range")
-        subcol = col.column(align=True)
-        subcol.active = scene.use_custom_simulation_range
-        subcol.prop(scene, "simulation_frame_start", text="Start")
-        subcol.prop(scene, "simulation_frame_end", text="End")
+        layout.active = scene.use_custom_simulation_range
+
+        col = layout.column(align=True)
+        col.prop(scene, "simulation_frame_start", text="Frame Start")
+        col.prop(scene, "simulation_frame_end", text="End")
 
 
-class SCENE_PT_rigid_body_world(SceneButtonsPanel, Panel):
+class SCENE_PT_rigid_body_world(SCENE_PT_dynamics, Panel):
     bl_label = "Rigid Body World"
+    bl_parent_id = "SCENE_PT_dynamics"
     bl_options = {'DEFAULT_CLOSED'}
 
     def draw_header(self, context):
@@ -474,6 +486,7 @@ classes = (
     SCENE_PT_context_scene,
     SCENE_PT_scene,
     SCENE_PT_unit,
+    SCENE_PT_dynamics,
     SCENE_PT_physics,
     SCENE_PT_simulation,
     SCENE_PT_keying_sets,
