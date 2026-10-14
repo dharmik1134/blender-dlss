@@ -32,12 +32,6 @@ ConcurrentStatesParams OneapiDeviceQueue::concurrent_states_params() const
    * Arc Pro B70.  */
   ConcurrentStatesParams params;
   params.baseline = 32768 * oneapi_device_->get_num_multiprocessors();
-  /* Only shrink to fit within available memory, growing did not show clear
-   * benefit compared to the baseline. */
-  params.min = params.baseline / 8;
-  params.max = params.baseline;
-  params.reserve_percent = 2;
-
 #  ifdef __linux__
   /* Intel Arc A770 and older on Linux use i915 drivers that don't accurately
    * report free memory in default configuration, we need to be more careful
@@ -49,6 +43,12 @@ ConcurrentStatesParams OneapiDeviceQueue::concurrent_states_params() const
     params.baseline = 16 * max(8 * max_num_threads, 65536);
   }
 #  endif
+
+  /* Only shrink to fit within available memory, growing did not show clear
+   * benefit compared to the baseline. */
+  params.min = params.baseline / 8;
+  params.max = params.baseline;
+  params.reserve_percent = 2;
 
   return params;
 }
