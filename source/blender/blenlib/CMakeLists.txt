@@ -141,6 +141,7 @@ set(SRC
   intern/string_search.cc
   intern/string_utf8.cc
   intern/string_utils.cc
+  intern/structure_of_array.cc
   intern/system.cc
   intern/task_graph.cc
   intern/task_iterator.cc
