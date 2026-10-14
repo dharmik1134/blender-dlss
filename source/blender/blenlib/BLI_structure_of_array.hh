@@ -67,13 +67,13 @@ template<typename T, int64_t MaxSize> struct StaticSoaBuffer {
   SoaArrayTuple arrays_;
 
   template<size_t... I>
-  void write_impl(std::index_sequence<I...> /*indices*/, const int64_t i, const T &value)
+  void set_impl(std::index_sequence<I...> /*indices*/, const int64_t i, const T &value)
   {
     auto soa_components = to_soa_components(value);
     ((std::get<I>(arrays_)[i] = std::get<I>(soa_components)), ...);
   }
 
-  template<size_t... I> T read_impl(std::index_sequence<I...> /*indices*/, const int64_t i) const
+  template<size_t... I> T get_impl(std::index_sequence<I...> /*indices*/, const int64_t i) const
   {
     return struct_from_soa_components<T>(std::get<I>(arrays_)[i]...);
   }
@@ -92,17 +92,17 @@ template<typename T, int64_t MaxSize> struct StaticSoaBuffer {
   }
 
  public:
-  void write(const int64_t i, const T &value)
+  void set(const int64_t i, const T &value)
   {
-    this->write_impl(soa_index_sequence, i, value);
+    this->set_impl(soa_index_sequence, i, value);
   }
 
-  void write_multiple(const T *values, const int64_t size)
+  void set_multiple(const T *values, const int64_t size)
   {
     BLI_assert(size <= MaxSize);
     for (int64_t i = 0; i < size; i++) {
       const T &value = values[i];
-      this->write_impl(soa_index_sequence, i, value);
+      this->set_impl(soa_index_sequence, i, value);
     }
   }
 
@@ -111,16 +111,16 @@ template<typename T, int64_t MaxSize> struct StaticSoaBuffer {
     this->fill_impl(soa_index_sequence, value, size);
   }
 
-  T read(const int64_t i) const
+  T get(const int64_t i) const
   {
-    return this->read_impl(soa_index_sequence, i);
+    return this->get_impl(soa_index_sequence, i);
   }
 
-  void read_multiple(T *r_values, const int64_t size) const
+  void get_multiple(T *r_values, const int64_t size) const
   {
     BLI_assert(size <= MaxSize);
     for (int64_t i = 0; i < size; i++) {
-      r_values[i] = this->read_impl(soa_index_sequence, i);
+      r_values[i] = this->get_impl(soa_index_sequence, i);
     }
   }
 

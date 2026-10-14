@@ -215,7 +215,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
       if constexpr (use_soa_conversion<ParamTag>) {
         const StaticSoaBuffer<T, MaxChunkSize> &soa_buffer = *args;
         T &value = std::get<I>(written_values).ref();
-        value = soa_buffer.read(i);
+        value = soa_buffer.get(i);
         return value;
       }
       else {
@@ -232,7 +232,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
                         ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
           {
             StaticSoaBuffer<T, MaxChunkSize> &soa_buffer = *args;
-            soa_buffer.write(i, std::get<I>(written_values).ref());
+            soa_buffer.set(i, std::get<I>(written_values).ref());
           }
         }(),
         ...);
@@ -362,7 +362,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                    arg_info.mode = MaterializeArgMode::Span;
                    const T *data_chunk_start = arg_info.internal_span_data + mask_start;
                    if constexpr (use_soa_conversion<ParamTag>) {
-                     soa_buffer.write_multiple(data_chunk_start, chunk_size);
+                     soa_buffer.set_multiple(data_chunk_start, chunk_size);
                      return &soa_buffer;
                    }
                    else {
@@ -382,7 +382,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                   * destructed properly when the chunk is done. */
                  arg_info.mode = MaterializeArgMode::Materialized;
                  if constexpr (use_soa_conversion<ParamTag>) {
-                   soa_buffer.write_multiple(tmp_buffer, chunk_size);
+                   soa_buffer.set_multiple(tmp_buffer, chunk_size);
                    return &soa_buffer;
                  }
                  else {
@@ -393,11 +393,11 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                  T *param_buffer = std::get<I>(params);
                  if constexpr (use_soa_conversion<ParamTag>) {
                    if (sliced_mask_is_range) {
-                     soa_buffer.write_multiple(param_buffer + mask_start, chunk_size);
+                     soa_buffer.set_multiple(param_buffer + mask_start, chunk_size);
                    }
                    else {
                      for (int64_t i = 0; i < chunk_size; i++) {
-                       soa_buffer.write(i, param_buffer[sliced_mask[i]]);
+                       soa_buffer.set(i, param_buffer[sliced_mask[i]]);
                      }
                    }
                    return &soa_buffer;
@@ -445,11 +445,11 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
             T *param_buffer = std::get<I>(params);
             if constexpr (use_soa_conversion<ParamTag>) {
               if (sliced_mask_is_range) {
-                soa_buffer.read_multiple(param_buffer + mask_start, chunk_size);
+                soa_buffer.get_multiple(param_buffer + mask_start, chunk_size);
               }
               else {
                 for (int64_t i = 0; i < chunk_size; i++) {
-                  param_buffer[sliced_mask[i]] = soa_buffer.read(i);
+                  param_buffer[sliced_mask[i]] = soa_buffer.get(i);
                 }
               }
             }
@@ -466,11 +466,11 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
             T *param_buffer = std::get<I>(params);
             if constexpr (use_soa_conversion<ParamTag>) {
               if (sliced_mask_is_range) {
-                soa_buffer.read_multiple(param_buffer + mask_start, chunk_size);
+                soa_buffer.get_multiple(param_buffer + mask_start, chunk_size);
               }
               else {
                 for (int64_t i = 0; i < chunk_size; i++) {
-                  param_buffer[sliced_mask[i]] = soa_buffer.read(i);
+                  param_buffer[sliced_mask[i]] = soa_buffer.get(i);
                 }
               }
             }
