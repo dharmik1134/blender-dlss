@@ -227,7 +227,10 @@ TEST_F(BlfShapingTest, space_glyph_bounds_span_advance)
       id,
       sample,
       sizeof(sample),
-      [](const char * /*str*/, const size_t /*str_step_ofs*/, const rcti *bounds, void *user_data) {
+      [](const char * /*str*/,
+         const size_t /*str_step_ofs*/,
+         const rcti *bounds,
+         void *user_data) {
         static_cast<Vector<rcti> *>(user_data)->append(*bounds);
         return true;
       },
