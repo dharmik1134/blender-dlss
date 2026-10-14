@@ -70,9 +70,11 @@ inline void evaluate_element_wise_impl(const ElementFn &element_fn,
       using ParamTag = ParamTags;
       using T = typename ParamTag::base_type;
       if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>>) {
-        const auto &soa_buffer = *args;
         T &value = std::get<I>(written_values).ref();
-        value = soa_buffer.get(i);
+        if constexpr (ELEM(ParamTag::category, ParamCategory::Input, ParamCategory::Mutable)) {
+          const auto &soa_buffer = *args;
+          value = soa_buffer.get(i);
+        }
         return value;
       }
       else {
