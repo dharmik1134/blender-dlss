@@ -73,11 +73,11 @@ static void soa_to_aos_float4_sse4(
 
 #endif /* BLI_HAVE_SSE2 */
 
-void aos_to_soa_float3(const int64_t size,
-                       const float3 *__restrict src,
-                       float *__restrict r_x,
-                       float *__restrict r_y,
-                       float *__restrict r_z)
+void aos_to_soa(const int64_t size,
+                const float3 *__restrict src,
+                float *__restrict r_x,
+                float *__restrict r_y,
+                float *__restrict r_z)
 {
 #if BLI_HAVE_SSE2
   int64_t i = 0;
@@ -105,11 +105,11 @@ void aos_to_soa_float3(const int64_t size,
 #endif
 }
 
-void soa_to_aos_float3(const int64_t size,
-                       const float *__restrict x,
-                       const float *__restrict y,
-                       const float *__restrict z,
-                       float3 *__restrict r_dst)
+void soa_to_aos(const int64_t size,
+                const float *__restrict x,
+                const float *__restrict y,
+                const float *__restrict z,
+                float3 *__restrict r_dst)
 {
 #if BLI_HAVE_SSE4
   int64_t i = 0;
@@ -131,12 +131,12 @@ void soa_to_aos_float3(const int64_t size,
 #endif
 }
 
-void aos_to_soa_float4(const int64_t size,
-                       const float4 *__restrict src,
-                       float *__restrict r_x,
-                       float *__restrict r_y,
-                       float *__restrict r_z,
-                       float *__restrict r_w)
+void aos_to_soa(const int64_t size,
+                const float4 *__restrict src,
+                float *__restrict r_x,
+                float *__restrict r_y,
+                float *__restrict r_z,
+                float *__restrict r_w)
 {
 #if BLI_HAVE_SSE2
   int64_t i = 0;
@@ -165,12 +165,12 @@ void aos_to_soa_float4(const int64_t size,
 #endif
 }
 
-void soa_to_aos_float4(const int64_t size,
-                       const float *__restrict x,
-                       const float *__restrict y,
-                       const float *__restrict z,
-                       const float *__restrict w,
-                       float4 *__restrict r_dst)
+void soa_to_aos(const int64_t size,
+                const float *__restrict x,
+                const float *__restrict y,
+                const float *__restrict z,
+                const float *__restrict w,
+                float4 *__restrict r_dst)
 {
 #if BLI_HAVE_SSE2
   int64_t i = 0;

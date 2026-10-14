@@ -10,20 +10,33 @@
 
 namespace blender {
 
-void aos_to_soa_float3(const int64_t size, const float3 *src, float *r_x, float *r_y, float *r_z);
+void aos_to_soa(const int64_t size, const float3 *src, float *r_x, float *r_y, float *r_z);
+void soa_to_aos(const int64_t size, const float *x, const float *y, const float *z, float3 *r_dst);
 
-void soa_to_aos_float3(
-    const int64_t size, const float *x, const float *y, const float *z, float3 *r_dst);
-
-void aos_to_soa_float4(
+void aos_to_soa(
     const int64_t size, const float4 *src, float *r_x, float *r_y, float *r_z, float *r_w);
+void soa_to_aos(const int64_t size,
+                const float *x,
+                const float *y,
+                const float *z,
+                const float *w,
+                float4 *r_dst);
 
-void soa_to_aos_float4(const int64_t size,
-                       const float *x,
-                       const float *y,
-                       const float *z,
-                       const float *w,
-                       float4 *r_dst);
+inline void aos_to_soa(
+    const int64_t size, const ColorGeometry4f *src, float *r_r, float *r_g, float *r_b, float *r_a)
+{
+  aos_to_soa(size, reinterpret_cast<const float4 *>(src), r_r, r_g, r_b, r_a);
+}
+
+inline void soa_to_aos(const int64_t size,
+                       const float *r,
+                       const float *g,
+                       const float *b,
+                       const float *a,
+                       ColorGeometry4f *r_dst)
+{
+  soa_to_aos(size, r, g, b, a, reinterpret_cast<float4 *>(r_dst));
+}
 
 template<typename T, int Size>
 inline std::array<T, Size> to_soa_components(const VecBase<T, Size> &vec)
@@ -69,13 +82,6 @@ inline auto to_fixed_soa_array_tuple(TypeSequence<SoaTypes...> /*types*/)
   return std::tuple<std::array<SoaTypes, Size>...>();
 }
 
-template<typename T>
-concept SoaFloat3Like = std::is_same_v<T, float3>;
-
-template<typename T>
-concept SoaFloat4Like =
-    std::is_same_v<decltype(to_soa_components(std::declval<T>())), std::array<float, 4>>;
-
 template<typename Derived, typename ValueT> class SoaReadMixin {
  private:
   using SoaTypeSequence = to_soa_type_sequence_t<ValueT>;
@@ -89,6 +95,28 @@ template<typename Derived, typename ValueT> class SoaReadMixin {
     return struct_from_soa_components<ValueT>(derived.template data<I>()[i]...);
   }
 
+  template<size_t... I>
+  void get_multiple_impl(std::index_sequence<I...> /*indices*/,
+                         ValueT *r_values,
+                         const int64_t size) const
+  {
+    const Derived &derived = static_cast<const Derived &>(*this);
+    derived.assert_valid_range(IndexRange(size));
+    if constexpr (requires(const int64_t size,
+                           ValueT *r_dst,
+                           const SoaTypeSequence::template at_index<I> *...comps) {
+                    soa_to_aos(size, comps..., r_dst);
+                  })
+    {
+      soa_to_aos(size, derived.template data<I>()..., r_values);
+    }
+    else {
+      for (int64_t i = 0; i < size; i++) {
+        r_values[i] = this->get(i);
+      }
+    }
+  }
+
  public:
   ValueT get(const int64_t i) const
   {
@@ -97,28 +125,7 @@ template<typename Derived, typename ValueT> class SoaReadMixin {
 
   void get_multiple(ValueT *r_values, const int64_t size) const
   {
-    const Derived &derived = static_cast<const Derived &>(*this);
-    derived.assert_valid_range(IndexRange(size));
-    if constexpr (SoaFloat3Like<ValueT>) {
-      soa_to_aos_float3(size,
-                        derived.template data<0>(),
-                        derived.template data<1>(),
-                        derived.template data<2>(),
-                        r_values);
-    }
-    else if constexpr (SoaFloat4Like<ValueT>) {
-      soa_to_aos_float4(size,
-                        derived.template data<0>(),
-                        derived.template data<1>(),
-                        derived.template data<2>(),
-                        derived.template data<3>(),
-                        reinterpret_cast<float4 *>(r_values));
-    }
-    else {
-      for (int64_t i = 0; i < size; i++) {
-        r_values[i] = this->get(i);
-      }
-    }
+    this->get_multiple_impl(soa_index_sequence, r_values, size);
   }
 };
 
@@ -150,6 +157,28 @@ template<typename Derived, typename ValueT> class SoaWriteMixin {
         ...);
   }
 
+  template<size_t... I>
+  void set_multiple_impl(std::index_sequence<I...> /*indices*/,
+                         const ValueT *values,
+                         const int64_t size)
+  {
+    Derived &derived = static_cast<Derived &>(*this);
+    derived.assert_valid_range(IndexRange(size));
+    if constexpr (requires(const int64_t size,
+                           const ValueT *src,
+                           SoaTypeSequence::template at_index<I> *...comps) {
+                    aos_to_soa(size, src, comps...);
+                  })
+    {
+      aos_to_soa(size, values, derived.template data<I>()...);
+    }
+    else {
+      for (int64_t i = 0; i < size; i++) {
+        this->set_impl(soa_index_sequence, i, values[i]);
+      }
+    }
+  }
+
  public:
   void set(const int64_t i, const ValueT &value)
   {
@@ -158,29 +187,7 @@ template<typename Derived, typename ValueT> class SoaWriteMixin {
 
   void set_multiple(const ValueT *values, const int64_t size)
   {
-    Derived &derived = static_cast<Derived &>(*this);
-    derived.assert_valid_range(IndexRange(size));
-    /* TODO: Replace type-specialized transpose dispatch with a generic approach. */
-    if constexpr (SoaFloat3Like<ValueT>) {
-      aos_to_soa_float3(size,
-                        values,
-                        derived.template data<0>(),
-                        derived.template data<1>(),
-                        derived.template data<2>());
-    }
-    else if constexpr (SoaFloat4Like<ValueT>) {
-      aos_to_soa_float4(size,
-                        reinterpret_cast<const float4 *>(values),
-                        derived.template data<0>(),
-                        derived.template data<1>(),
-                        derived.template data<2>(),
-                        derived.template data<3>());
-    }
-    else {
-      for (int64_t i = 0; i < size; i++) {
-        this->set_impl(soa_index_sequence, i, values[i]);
-      }
-    }
+    this->set_multiple_impl(soa_index_sequence, values, size);
   }
 
   void fill(const ValueT &value, const int64_t size)
