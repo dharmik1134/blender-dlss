@@ -502,8 +502,8 @@ static void mark_seam_tiles_modified(MutableSpan<uint8_t> mask,
 }
 
 template<typename PixelT>
-static void calc_stencil_mask_factors(const ImagePaintSettings &paint_settings,
-                                      const MutableSpan<PixelT> mask_pixels,
+static void calc_stencil_mask_factors(const MutableSpan<PixelT> mask_pixels,
+                                      const bool invert_stencil_mask,
                                       const int2 mask_size,
                                       const int2 image_size,
                                       const MutableSpan<float> tri_factors,
@@ -512,40 +512,38 @@ static void calc_stencil_mask_factors(const ImagePaintSettings &paint_settings,
                                       const int run_y)
 {
   constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
-  const bool mask_inverted = (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0;
   const float inv_w = 1.0f / image_size[0];
   const float inv_h = 1.0f / image_size[1];
   const float mask_scale_x = mask_size[0] * inv_w;
   const float mask_scale_y = mask_size[1] * inv_h;
+  const int mask_run_y = std::clamp(int(run_y * mask_scale_y), 0, mask_size[1]);
 
   for (int i = 0; i < tri_row_size; i++) {
-    int mask_tri_row_x = std::clamp(int((tri_row_x + i) * mask_scale_x), 0, mask_size[0]);
-    int mask_run_y = std::clamp(int(run_y * mask_scale_y), 0, mask_size[1]);
-    int mask_pixel_index = (mask_run_y * mask_size[0]) + mask_tri_row_x;
-    float mask_strength;
-
-    if (tri_factors[i] != 0.0f) {
-      if constexpr (is_float) {
-        float4 mask_channels = mask_pixels[mask_pixel_index];
-        float mask_intermediary[3] = {mask_channels[0], mask_channels[1], mask_channels[2]};
-        float mask_value = srgb_to_grayscale(mask_intermediary);
-        mask_strength = mask_inverted ? mask_value : 1 - mask_value;
-      }
-      else {
-        uchar4 mask_channels = mask_pixels[mask_pixel_index];
-        uchar mask_intermediary[3] = {mask_channels[0], mask_channels[1], mask_channels[2]};
-        float mask_value = srgb_to_grayscale_byte(mask_intermediary) / 255.0f;
-        mask_strength = mask_inverted ? mask_value : 1 - mask_value;
-      }
-      tri_factors[i] *= mask_strength;
+    if (tri_factors[i] == 0.0f) {
+      continue;
     }
+    int mask_tri_row_x = std::clamp(int((tri_row_x + i) * mask_scale_x), 0, mask_size[0]);
+    int mask_pixel_index = (mask_run_y * mask_size[0]) + mask_tri_row_x;
+    float mask_value;
+
+    if constexpr (is_float) {
+      float4 mask_channels = mask_pixels[mask_pixel_index];
+      float mask_intermediary[3] = {mask_channels[0], mask_channels[1], mask_channels[2]};
+      mask_value = srgb_to_grayscale(mask_intermediary);
+    }
+    else {
+      uchar4 mask_channels = mask_pixels[mask_pixel_index];
+      uchar mask_intermediary[3] = {mask_channels[0], mask_channels[1], mask_channels[2]};
+      mask_value = srgb_to_grayscale_byte(mask_intermediary) / 255.0f;
+    }
+    float mask = invert_stencil_mask ? mask_value : 1 - mask_value;
+    tri_factors[i] *= mask;
   }
 }
 
 static void do_paint_pixels(const PaintBlendSettings &blend_settings,
-                            const ImagePaintSettings &paint_settings,
+                            const eImagePaint_Flag paint_flags,
                             const Brush &brush,
-                            const bool is_mask_brush,
                             Object &object,
                             Span<float3> positions_eval,
                             Span<int> corner_verts,
@@ -602,16 +600,18 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
     BufferType mutable_mask_buffer;
     if (mask_data != nullptr) {
       mask_buffer = mask_data->image_buffers.lookup_default(tile_data.tile_number, nullptr);
-      mutable_mask_buffer = mask_data->data_buffers.lookup_default(tile_data.tile_number,
-                                                                   BufferType{});
-      if (std::holds_alternative<std::monostate>(mutable_mask_buffer)) {
-        BLI_assert_unreachable();
-        continue;
+      if (mask_buffer != nullptr) {
+        mutable_mask_buffer = mask_data->data_buffers.lookup_default(tile_data.tile_number,
+                                                                     BufferType{});
+        if (std::holds_alternative<std::monostate>(mutable_mask_buffer)) {
+          BLI_assert_unreachable();
+          continue;
+        }
       }
     }
-    const bool use_stencil_mask = mask_buffer == nullptr ? false :
-                                                           (paint_settings.flag &
-                                                            IMAGEPAINT_PROJECT_LAYER_STENCIL) != 0;
+    const bool use_stencil_mask = mask_buffer == nullptr ?
+                                      false :
+                                      (paint_flags & IMAGEPAINT_PROJECT_LAYER_STENCIL) != 0;
 
     const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
         tile_data.tile_number);
@@ -684,15 +684,13 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
             calc_brush_texture_factors(
                 PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
             scale_factors(tri_factors, cache.bstrength);
-            if (!is_mask_brush && use_stencil_mask) {
-              int2 image_size = int2(image_buffer->x, image_buffer->y);
-              int2 mask_size = int2(mask_buffer->x, mask_buffer->y);
+            if (brush.image_brush_type != IMAGE_PAINT_BRUSH_TYPE_MASK && use_stencil_mask) {
               if (std::holds_alternative<MutableSpan<float4>>(mutable_mask_buffer)) {
                 calc_stencil_mask_factors<float4>(
-                    paint_settings,
                     std::get<MutableSpan<float4>>(mutable_mask_buffer),
-                    mask_size,
-                    image_size,
+                    (paint_flags & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0,
+                    int2(mask_buffer->x, mask_buffer->y),
+                    int2(image_buffer->x, image_buffer->y),
                     tri_factors,
                     tri_row_size,
                     tri_row_x,
@@ -700,10 +698,10 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
               }
               else {
                 calc_stencil_mask_factors<uchar4>(
-                    paint_settings,
                     std::get<MutableSpan<uchar4>>(mutable_mask_buffer),
-                    mask_size,
-                    image_size,
+                    (paint_flags & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0,
+                    int2(mask_buffer->x, mask_buffer->y),
+                    int2(image_buffer->x, image_buffer->y),
                     tri_factors,
                     tri_row_size,
                     tri_row_x,
@@ -920,9 +918,8 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
   node_mask.foreach_index(
       [&](const int i) {
         do_paint_pixels(blend_settings,
-                        paint_settings,
+                        paint_settings.flag,
                         brush,
-                        is_mask_brush,
                         ob,
                         positions,
                         corner_verts,
