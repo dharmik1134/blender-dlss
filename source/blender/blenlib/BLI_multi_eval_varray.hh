@@ -191,11 +191,11 @@ template<int64_t MaxChunkSize,
          size_t... I,
          typename ChunkFn,
          typename... Params>
-inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
-                            std::index_sequence<I...> /*indices*/,
-                            ChunkFn &&chunk_fn,
-                            const IndexMaskSegment mask,
-                            const std::tuple<Params...> &params)
+inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tags*/,
+                                          std::index_sequence<I...> /*indices*/,
+                                          ChunkFn &&chunk_fn,
+                                          const IndexMaskSegment mask,
+                                          Params &&...params)
 {
   const int64_t mask_size = mask.size();
   const int64_t tmp_buffer_size = std::min(mask_size, MaxChunkSize);
@@ -218,7 +218,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
         using T = typename ParamTag::base_type;
         [[maybe_unused]] MaterializeArgInfo<ParamTags> &arg_info = std::get<I>(args_info);
         if constexpr (ParamTag::category == ParamCategory::Input) {
-          const auto &varray_impl = *std::get<I>(params);
+          const auto &varray_impl = *params;
           const CommonVArrayInfo common_info = varray_impl.common_info();
           if (common_info.type == CommonVArrayInfo::Type::Single) {
             /* If an input #VArray is a single value, we have to fill the buffer with that value
@@ -290,7 +290,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                      return data_chunk_start;
                    }
                  }
-                 const auto &varray_impl = *std::get<I>(params);
+                 const auto &varray_impl = *params;
                  if (current_segment_mask == nullptr) {
                    current_segment_mask = &index_mask_from_segment.update(
                        {segment_offset, sliced_mask.base_span()});
@@ -311,7 +311,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                  }
                }
                else if constexpr (ParamTag::category == ParamCategory::Mutable) {
-                 T *param_buffer = std::get<I>(params);
+                 T *param_buffer = params;
                  if constexpr (use_soa_conversion<ParamTag>) {
                    if (sliced_mask_is_range) {
                      soa_buffer.set_multiple(param_buffer + mask_start, chunk_size);
@@ -340,7 +340,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
                  else {
                    if (sliced_mask_is_range) {
                      /* Can write into the caller-provided buffer directly. */
-                     T *param_buffer = std::get<I>(params);
+                     T *param_buffer = params;
                      return param_buffer + mask_start;
                    }
                    /* Use the temporary buffer. The values will have to be copied out of that
@@ -363,7 +363,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
             }
           }
           else if constexpr (ParamTag::category == ParamCategory::Mutable) {
-            T *param_buffer = std::get<I>(params);
+            T *param_buffer = params;
             if constexpr (use_soa_conversion<ParamTag>) {
               if (sliced_mask_is_range) {
                 soa_buffer.get_multiple(param_buffer + mask_start, chunk_size);
@@ -384,7 +384,7 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
             }
           }
           else if constexpr (ParamTag::category == ParamCategory::Output) {
-            T *param_buffer = std::get<I>(params);
+            T *param_buffer = params;
             if constexpr (use_soa_conversion<ParamTag>) {
               if (sliced_mask_is_range) {
                 soa_buffer.get_multiple(param_buffer + mask_start, chunk_size);
@@ -467,6 +467,38 @@ inline void execute_array(const ElementFn &element_fn,
   }
 }
 
+template<typename ParamTag, typename T> inline auto to_eval_chunked_arg(T &&v)
+{
+  using DecayT = std::decay_t<T>;
+  using Base = typename ParamTag::base_type;
+  if constexpr (ParamTag::category == ParamCategory::Input) {
+    /* Any kind of virtual array is a valid input. */
+    if constexpr (is_VArray_v<DecayT> || is_VMutableArray_v<DecayT> ||
+                  is_same_any_v<DecayT, GVArray, GVArrayImpl>)
+    {
+      assert_value_type<Base>(v);
+      return v.get_implementation();
+    }
+    else {
+      BLI_assert_unreachable_static_t(T);
+    }
+  }
+  else if constexpr (ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output)) {
+    /* Outputs need to be span-like. */
+    if constexpr (requires {
+                    { v.size() } -> std::integral;
+                    { v.data() } -> std::convertible_to<void *>;
+                  })
+    {
+      assert_value_type<Base>(v);
+      return static_cast<Base *>(v.data());
+    }
+    else {
+      BLI_assert_unreachable_static_t(T);
+    }
+  }
+}
+
 template<typename ElementFn,
          ExecPresetC ExecPreset,
          typename... ParamTags,
@@ -479,31 +511,7 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
                                            std::index_sequence<I...> /*indices*/,
                                            Params &&...params)
 {
-  const auto loaded_params = std::make_tuple([&]() {
-    using ParamTag = ParamTags;
-    using T = typename ParamTag::base_type;
-    using Param = std::decay_t<Params>;
-    auto &param = params;
-    constexpr ParamCategory category = ParamTag::category;
-
-    if constexpr (category == ParamCategory::Input) {
-      static_assert(is_VArray_v<Param> || is_VMutableArray_v<Param> ||
-                    is_same_any_v<Param, GVArray, GVMutableArray>);
-      assert_value_type<T>(param);
-      return param.get_implementation();
-    }
-    else if constexpr (category == ParamCategory::Output) {
-      assert_value_type<T>(param);
-      return static_cast<T *>(param.data());
-    }
-    else if constexpr (category == ParamCategory::Mutable) {
-      assert_value_type<T>(param);
-      return static_cast<T *>(param.data());
-    }
-    else {
-      BLI_assert_unreachable_static_t(ParamTag);
-    }
-  }()...);
+  const auto loaded_params = std::make_tuple(to_eval_chunked_arg<ParamTags>(params)...);
 
   bool executed_devirtualized = false;
   if constexpr (ExecPreset::use_devirtualization) {
@@ -542,7 +550,7 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
     if constexpr (ExecPreset::fallback_mode == multi_eval::FallbackMode::Materialized) {
       constexpr int64_t MAX_CHUNK_SIZE = 64;
       mask.foreach_segment([&](const IndexMaskSegment segment) {
-        execute_chunked<MAX_CHUNK_SIZE>(
+        evaluated_chunked_varray_impl<MAX_CHUNK_SIZE>(
             TypeSequence<ParamTags...>(),
             std::index_sequence<I...>(),
             [&]<typename... Args>(const int64_t size, Args &&...chunk_args) {
@@ -553,7 +561,7 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
                   std::forward<Args>(chunk_args)...);
             },
             segment,
-            loaded_params);
+            std::get<I>(loaded_params)...);
       });
     }
     else {
@@ -601,6 +609,22 @@ inline void evaluate_element_wise_varray(ElementFn &&element_fn,
                                          param_tags,
                                          std::index_sequence_for<ParamTags...>(),
                                          std::forward<Params>(params)...);
+}
+
+template<int64_t MaxChunkSize, typename ChunkFn, typename... ParamTags, typename... Params>
+inline void evaluate_chunked_varray(ChunkFn &&chunk_fn,
+                                    const IndexMask &mask,
+                                    TypeSequence<ParamTags...> param_tags,
+                                    Params &&...params)
+{
+  mask.foreach_segment([&](const IndexMaskSegment segment) {
+    detail::evaluated_chunked_varray_impl<MaxChunkSize>(
+        param_tags,
+        std::index_sequence_for<ParamTags...>(),
+        chunk_fn,
+        segment,
+        detail::to_eval_chunked_arg<ParamTags>(params)...);
+  });
 }
 
 }  // namespace blender::multi_eval

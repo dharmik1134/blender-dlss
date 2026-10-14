@@ -44,6 +44,60 @@ TEST_F(VirtualArrayExecTest, ExecuteSimple)
   EXPECT_EQ(out[3], 18);
 }
 
+TEST_F(VirtualArrayExecTest, EvaluateChunkedVArray)
+{
+  VArray<int> in1 = VArray<int>::from_container(Array<int>{3, 6, 4, 8});
+  VArray<int> in2 = VArray<int>::from_single(10, 4);
+  Array<int> out(4);
+
+  evaluate_chunked_varray<64>(
+      [](const int64_t size, const int *a, const int *b, int *r_out) {
+        for (const int64_t i : IndexRange(size)) {
+          r_out[i] = a[i] + b[i];
+        }
+      },
+      IndexMask(4),
+      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
+      in1,
+      in2,
+      out);
+
+  EXPECT_EQ(out[0], 13);
+  EXPECT_EQ(out[1], 16);
+  EXPECT_EQ(out[2], 14);
+  EXPECT_EQ(out[3], 18);
+}
+
+TEST_F(VirtualArrayExecTest, EvaluateChunkedVArraySparseMask)
+{
+  VArray<int> in1 = VArray<int>::from_container(Array<int>{0, 1, 2, 3, 4, 5, 6, 7});
+  VArray<int> in2 = VArray<int>::from_single(100, 8);
+  Array<int> out(8, -1);
+
+  IndexMaskMemory memory;
+  const IndexMask mask = IndexMask::from_indices<int>({1, 3, 6}, memory);
+  evaluate_chunked_varray<64>(
+      [](const int64_t size, const int *a, const int *b, int *r_out) {
+        for (const int64_t i : IndexRange(size)) {
+          r_out[i] = a[i] + b[i];
+        }
+      },
+      mask,
+      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
+      in1,
+      in2,
+      out);
+
+  EXPECT_EQ(out[0], -1);
+  EXPECT_EQ(out[1], 101);
+  EXPECT_EQ(out[2], -1);
+  EXPECT_EQ(out[3], 103);
+  EXPECT_EQ(out[4], -1);
+  EXPECT_EQ(out[5], -1);
+  EXPECT_EQ(out[6], 106);
+  EXPECT_EQ(out[7], -1);
+}
+
 TEST_F(VirtualArrayExecTest, Execute1in1out)
 {
   VArray<float> in = VArray<float>::from_container(Array<float>{1.0f, 2.5f, -3.0f});
