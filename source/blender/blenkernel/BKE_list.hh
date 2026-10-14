@@ -17,6 +17,10 @@
 
 #include "BKE_list_fwd.hh"
 
+namespace blender::gpu {
+class VertBuf;
+}  // namespace blender::gpu
+
 namespace blender::bke {
 
 class GList {
@@ -55,12 +59,28 @@ class GList {
     GMutablePointer value_for_write(const CPPType &type);
   };
 
-  using DataVariant = std::variant<ArrayData, SingleData>;
+  /**
+   * Values stored in a GPU buffer, one vertex per element. The code creating the buffer and the
+   * code using it have to agree on how the vertex format represents the list's type. That can
+   * differ from the CPU layout, so the stride doesn't have to match the type size.
+   *
+   * Copies of the list share the buffer, also when the #GList itself is mutable, so the buffer
+   * must not be modified while #sharing_info has other users.
+   */
+  class GPUData {
+   public:
+    gpu::VertBuf *buffer;
+    /** Owns the buffer. */
+    ImplicitSharingPtr<> sharing_info;
+  };
+
+  using DataVariant = std::variant<ArrayData, SingleData, GPUData>;
 
   /** The kind of data currently stored in #DataVariant. */
   enum class StorageType : int8_t {
     Array,
     Single,
+    GPU,
   };
 
  private:
@@ -125,7 +145,7 @@ template<typename T> class List {
  public:
   using base_type = T;
   using generic_type = GList;
-  using DataVariant = std::variant<GList::ArrayData, GList::SingleData>;
+  using DataVariant = GList::DataVariant;
 
  private:
   /**
@@ -250,6 +270,9 @@ inline GList::StorageType GList::storage_type() const
         }
         else if constexpr (std::is_same_v<T, SingleData>) {
           return StorageType::Single;
+        }
+        else if constexpr (std::is_same_v<T, GPUData>) {
+          return StorageType::GPU;
         }
         else {
           BLI_assert_unreachable_static_t(T);

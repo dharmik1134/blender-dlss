@@ -6,12 +6,18 @@
  * \ingroup bke
  */
 
+#include "CLG_log.h"
+
 #include "BLI_generic_array.hh"
 #include "BLI_memory_counter.hh"
 
 #include "BKE_list.hh"
 
+#include "GPU_vertex_buffer.hh"
+
 namespace blender::bke {
+
+static CLG_LogRef LOG = {"geom.list"};
 
 /** Create array data that owns the array's buffer. */
 static GList::ArrayData array_data_from_garray(GArray<> array)
@@ -73,6 +79,10 @@ GList::SingleData GList::SingleData::ForDefaultValue(const CPPType &type)
 
 void GList::resize(const int64_t new_size)
 {
+  if (std::holds_alternative<GPUData>(data_)) {
+    CLOG_FATAL(&LOG, "Lists stored on the GPU can't be resized");
+    return;
+  }
   if (const auto *array_data = std::get_if<ArrayData>(&data_)) {
     const CPPType &type = *cpp_type_;
     GArray<> new_array(type, new_size, NoInitialization());
@@ -87,6 +97,10 @@ void GList::resize(const int64_t new_size)
 
 void GList::ensure_array_storage()
 {
+  if (std::holds_alternative<GPUData>(data_)) {
+    CLOG_FATAL(&LOG, "Values stored on the GPU can't be accessed on the CPU");
+    return;
+  }
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     data_ = ArrayData::ForValue(GPointer(*cpp_type_, single_data->value), size_);
   }
@@ -100,7 +114,7 @@ GVArray GList::varray() const
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     return GVArray::from_single_ref(*cpp_type_, size_, single_data->value);
   }
-  BLI_assert_unreachable();
+  CLOG_FATAL(&LOG, "Values stored on the GPU can't be accessed on the CPU");
   return {};
 }
 
@@ -160,7 +174,7 @@ std::variant<GSpan, GPointer> GList::values() const
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     return GPointer(*cpp_type_, single_data->value);
   }
-  BLI_assert_unreachable();
+  CLOG_FATAL(&LOG, "Values stored on the GPU can't be accessed on the CPU");
   return {};
 }
 
@@ -172,13 +186,22 @@ std::variant<GMutableSpan, GMutablePointer> GList::values_for_write()
   if (auto *single_data = std::get_if<SingleData>(&data_)) {
     return single_data->value_for_write(*cpp_type_);
   }
-  BLI_assert_unreachable();
+  CLOG_FATAL(&LOG, "Values stored on the GPU can't be accessed on the CPU");
   return {};
 }
 
 GList::GList(const CPPType &type, DataVariant data, const int64_t size)
     : cpp_type_(&type), data_(std::move(data)), size_(size)
 {
+#ifndef NDEBUG
+  if (const auto *gpu_data = std::get_if<GPUData>(&data_)) {
+    BLI_assert(type.is_trivial);
+    BLI_assert(gpu_data->buffer != nullptr);
+    BLI_assert(gpu_data->sharing_info);
+    BLI_assert(size > 0);
+    BLI_assert(GPU_vertbuf_get_vertex_len(gpu_data->buffer) == size);
+  }
+#endif
 }
 
 GList::GList(GList &&other) noexcept

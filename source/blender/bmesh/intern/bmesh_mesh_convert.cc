@@ -239,6 +239,10 @@ static Vector<MeshToBMeshLayerInfo> mesh_to_bm_copy_info_calc(const Mesh &mesh,
           info.mesh_stride = 0;
           break;
         }
+        case bke::GList::StorageType::GPU: {
+          BLI_assert_unreachable();
+          break;
+        }
       }
     }
     else {

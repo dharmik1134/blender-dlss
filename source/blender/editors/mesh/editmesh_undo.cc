@@ -360,6 +360,10 @@ static BArrayCustomData *um_arraystore_cd_create(CustomData *cdata,
         bcd.trivial_arrays.lookup_or_add_default(type).append(nullptr);
         break;
       }
+      case bke::GList::StorageType::GPU: {
+        BLI_assert_unreachable();
+        break;
+      }
     }
   }
 

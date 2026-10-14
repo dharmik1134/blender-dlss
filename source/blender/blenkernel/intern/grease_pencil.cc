@@ -4308,6 +4308,10 @@ static void reorder_attribute_domain(bke::AttributeStorage &data,
       case bke::GList::StorageType::Single: {
         break;
       }
+      case bke::GList::StorageType::GPU: {
+        BLI_assert_unreachable();
+        break;
+      }
     }
   }
 }
@@ -4644,6 +4648,10 @@ static void shrink_attribute_storage(bke::AttributeStorage &storage,
       }
       case bke::GList::StorageType::Single: {
         attr.data().resize(size - 1);
+        break;
+      }
+      case bke::GList::StorageType::GPU: {
+        BLI_assert_unreachable();
         break;
       }
     }

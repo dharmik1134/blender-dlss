@@ -54,7 +54,7 @@ class Attribute {
 
   /**
    * The attribute's values. The list type must be one of the attribute types and its size must
-   * match the size of the domain.
+   * match the size of the domain. Storing the values on the GPU is not supported yet.
    */
   GList data_;
 
@@ -269,17 +269,6 @@ inline const GList &Attribute::data() const
 inline GList &Attribute::data()
 {
   return data_;
-}
-
-inline GList::StorageType Attribute::storage_type() const
-{
-  return data_.storage_type();
-}
-
-inline void Attribute::assign_data(GList &&data)
-{
-  BLI_assert(&data.cpp_type() == &data_.cpp_type());
-  data_ = std::move(data);
 }
 
 inline AttributeStorage::Iterator AttributeStorage::begin() const
