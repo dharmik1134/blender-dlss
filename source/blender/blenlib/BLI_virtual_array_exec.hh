@@ -41,6 +41,77 @@ template<ParamCategory Category, typename T> struct ParamTag {
   using base_type = T;
 };
 
+template<bool UnrollLoop, typename ElementFn, size_t... I, typename... ParamTags, typename... Args>
+inline void execute_element_wise_impl(const ElementFn &element_fn,
+                                      TypeSequence<ParamTags...> /*param_tags*/,
+                                      std::index_sequence<I...> /*indices*/,
+                                      const int64_t size,
+                                      Args *__restrict... args)
+{
+  static_assert(sizeof...(I) == sizeof...(ParamTags));
+  static_assert(sizeof...(I) == sizeof...(Args));
+  const auto process_index = [&](const int64_t i) {
+    std::tuple<TypedBuffer<typename ParamTags::base_type>...> written_values;
+
+    element_fn([&]() -> decltype(auto) {
+      using ParamTag = ParamTags;
+      using T = typename ParamTag::base_type;
+      if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>>) {
+        const auto &soa_buffer = *args;
+        T &value = std::get<I>(written_values).ref();
+        value = soa_buffer.get(i);
+        return value;
+      }
+      else {
+        Args *arg = args;
+        return arg[i];
+      }
+    }()...);
+    /* Write output to soa buffers. */
+    (
+        [&] {
+          using ParamTag = ParamTags;
+          if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>> &&
+                        ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
+          {
+            auto &soa_buffer = *args;
+            soa_buffer.set(i, std::get<I>(written_values).ref());
+          }
+        }(),
+        ...);
+  };
+
+  if constexpr (UnrollLoop) {
+#if defined(__clang__)
+    _Pragma("clang loop unroll_count(4)")
+#elif defined(__GNUC__)
+    _Pragma("GCC unroll 4")
+#endif
+        for (int64_t i = 0; i < size; i++)
+    {
+      process_index(i);
+    }
+  }
+  else {
+    for (int64_t i = 0; i < size; i++) {
+      process_index(i);
+    }
+  }
+}
+
+template<bool UnrollLoop, typename ElementFn, typename... ParamTags, typename... Args>
+inline void execute_element_wise(const ElementFn &element_fn,
+                                 TypeSequence<ParamTags...> param_tags,
+                                 const int64_t size,
+                                 Args &&...args)
+{
+  execute_element_wise_impl<UnrollLoop>(element_fn,
+                                        param_tags,
+                                        std::index_sequence_for<ParamTags...>(),
+                                        size,
+                                        std::forward<Args>(args)...);
+}
+
 /** Method to execute a function in case devirtualization was not possible. */
 enum class FallbackMode {
   /** Access all elements in virtual arrays through virtual function calls. */
@@ -190,68 +261,6 @@ template<typename ParamTag> struct MaterializeArgInfo {
   MaterializeArgMode mode = MaterializeArgMode::Unknown;
   const typename ParamTag::base_type *internal_span_data;
 };
-
-template<int64_t MaxChunkSize,
-         bool UnrollLoops,
-         typename ElementFn,
-         size_t... I,
-         typename... ParamTags,
-         typename... Args>
-inline void execute_chunked_hot_loop(const ElementFn &element_fn,
-                                     TypeSequence<ParamTags...> /*param_tags*/,
-                                     std::index_sequence<I...> /*indices*/,
-                                     const int64_t size,
-                                     Args *__restrict... args)
-{
-  const auto process_index = [&](const int64_t i) {
-    std::tuple<TypedBuffer<typename ParamTags::base_type>...> written_values;
-
-    element_fn([&]() -> decltype(auto) {
-      using ParamTag = ParamTags;
-      using T = typename ParamTag::base_type;
-      if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>>) {
-        const FixedSoaArrays<T, MaxChunkSize> &soa_buffer = *args;
-        T &value = std::get<I>(written_values).ref();
-        value = soa_buffer.get(i);
-        return value;
-      }
-      else {
-        Args *arg = args;
-        return arg[i];
-      }
-    }()...);
-    /* Write output to soa buffers. */
-    (
-        [&] {
-          using ParamTag = ParamTags;
-          using T = typename ParamTag::base_type;
-          if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>> &&
-                        ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
-          {
-            FixedSoaArrays<T, MaxChunkSize> &soa_buffer = *args;
-            soa_buffer.set(i, std::get<I>(written_values).ref());
-          }
-        }(),
-        ...);
-  };
-
-  if constexpr (UnrollLoops) {
-#if defined(__clang__)
-    _Pragma("clang loop unroll_count(4)")
-#elif defined(__GNUC__)
-    _Pragma("GCC unroll 4")
-#endif
-        for (int64_t i = 0; i < size; i++)
-    {
-      process_index(i);
-    }
-  }
-  else {
-    for (int64_t i = 0; i < size; i++) {
-      process_index(i);
-    }
-  }
-}
 
 template<ExecPresetC ExecPreset>
 consteval MaterializeCompilerAttributes get_materialize_compiler_attributes()
@@ -660,12 +669,8 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
                   get_materialize_compiler_attributes<ExecPreset>();
               compile_with_attributes<compile_attrs>(
                   [&](Args *__restrict... inner_chunk_args) {
-                    execute_chunked_hot_loop<MAX_CHUNK_SIZE, compile_attrs.unroll>(
-                        element_fn,
-                        TypeSequence<ParamTags...>(),
-                        std::index_sequence_for<ParamTags...>(),
-                        size,
-                        inner_chunk_args...);
+                    execute_element_wise<compile_attrs.unroll>(
+                        element_fn, TypeSequence<ParamTags...>(), size, inner_chunk_args...);
                   },
                   chunk_args...);
             },
