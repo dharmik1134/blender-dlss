@@ -1501,13 +1501,14 @@ static void recalcData_pose(TransInfo *t)
 
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
     }
-
-    Depsgraph *evaluated_dg = CTX_data_ensure_evaluated_depsgraph(t->context);
-    Vector<MPathTarget> targets;
-    for (Object *ob : motionpath_updates) {
-      animviz_build_motionpath_targets(ob, targets);
+    if (!motionpath_updates.is_empty()) {
+      Depsgraph *evaluated_dg = CTX_data_ensure_evaluated_depsgraph(t->context);
+      Vector<MPathTarget> targets;
+      for (Object *ob : motionpath_updates) {
+        animviz_build_motionpath_targets(ob, targets);
+      }
+      animviz_update_motionpath_preview(*evaluated_dg, targets);
     }
-    animviz_update_motionpath_preview(*evaluated_dg, targets);
   }
 }
 
@@ -1763,11 +1764,6 @@ static void special_aftertrans_update__pose(bContext *C, TransInfo *t)
       if (t->mode != TFM_DUMMY && motionpath_need_update_pose(t->scene, ob)) {
         motionpath_updates.add(ob);
         ob->pose->avs.recalc |= ANIMVIZ_RECALC_PATHS;
-        Vector<MPathTarget> targets;
-        for (Object *ob : motionpath_updates) {
-          animviz_build_motionpath_targets(ob, targets);
-        }
-        animviz_clear_motionpath_preview(targets);
       }
     }
     if (!canceled) {
@@ -1776,6 +1772,12 @@ static void special_aftertrans_update__pose(bContext *C, TransInfo *t)
         ED_pose_recalculate_paths(C, t->scene, ob);
       }
     }
+
+    Vector<MPathTarget> targets;
+    for (Object *ob : motionpath_updates) {
+      animviz_build_motionpath_targets(ob, targets);
+    }
+    animviz_clear_motionpath_preview(targets);
   }
 }
 

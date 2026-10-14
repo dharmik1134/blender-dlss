@@ -891,12 +891,14 @@ static void recalcData_objects(TransInfo *t)
     }
   }
 
-  Depsgraph *evaluated_dg = CTX_data_ensure_evaluated_depsgraph(t->context);
-  for (Object *ob : motionpath_updates) {
-    MPathTarget mpt;
-    mpt.mpath = ob->mpath;
-    mpt.ob = ob;
-    animviz_update_motionpath_preview(*evaluated_dg, {mpt});
+  if (!motionpath_updates.is_empty()) {
+    Depsgraph *evaluated_dg = CTX_data_ensure_evaluated_depsgraph(t->context);
+    for (Object *ob : motionpath_updates) {
+      MPathTarget mpt;
+      mpt.mpath = ob->mpath;
+      mpt.ob = ob;
+      animviz_update_motionpath_preview(*evaluated_dg, {mpt});
+    }
   }
 
   if (t->options & CTX_OBMODE_XFORM_SKIP_CHILDREN) {

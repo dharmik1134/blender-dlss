@@ -318,12 +318,40 @@ static bool any_range_contains(const Span<Bounds<int>> ranges, const int frame)
   return false;
 }
 
+static bMotionPath *get_evaluated_motion_path(Depsgraph &depsgraph, const MPathTarget &mpt)
+{
+  Object *ob_eval = DEG_get_evaluated(&depsgraph, mpt.ob);
+
+  if (!ob_eval) {
+    return nullptr;
+  }
+
+  /* Lookup evaluated pose channel, here because the depsgraph
+   * evaluation can change them so they are not cached in mpt. */
+  bPoseChannel *pchan_eval = nullptr;
+  if (mpt.pchan) {
+    pchan_eval = BKE_pose_channel_find_name(ob_eval->pose, mpt.pchan->name);
+  }
+  if (pchan_eval) {
+    return pchan_eval->mpath;
+  }
+  return ob_eval->mpath;
+}
+
 void animviz_update_motionpath_preview(Depsgraph &depsgraph, Span<MPathTarget> targets)
 {
   for (const MPathTarget &mpt : targets) {
     /* Since this is just a temporary visualization we always want the world space here. */
-    const float3 pt = get_evaluated_point_for_target(mpt, depsgraph, /* camera= */ nullptr);
-    bke::motionpath::set_preview_location(*mpt.mpath, pt);
+    const float3 point = get_evaluated_point_for_target(mpt, depsgraph, /* camera= */ nullptr);
+    bke::motionpath::set_preview_location(*mpt.mpath, point);
+    /* Annoying but we have to write to the evaluated copy, otherwise the drawing would lag 1 frame
+     * behind. Since at the point of calling this function the depsgraph is already evaluated the
+     * motion path has already been copied (for CoW). It would only receive the new value after the
+     * next evaluation. */
+    bMotionPath *eval = get_evaluated_motion_path(depsgraph, mpt);
+    if (eval) {
+      bke::motionpath::set_preview_location(*eval, point);
+    }
   }
 }
 

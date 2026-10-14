@@ -175,7 +175,10 @@ class MotionPath : Overlay {
       camera_matrix = math::invert(window_matrix * camera_eval->world_to_object());
     }
 
-    if (mpath->runtime->show_preview) {
+    /* Show a preview of where the motion path will end up during editing. */
+    if (mpath->runtime->show_preview && current_frame >= mpath->start_frame &&
+        current_frame < mpath->start_frame + mpath->length)
+    {
       auto &sub = *preview_ps_;
       const int4 motion_path_settings(-999, 0, 1, 0);
 
@@ -186,7 +189,7 @@ class MotionPath : Overlay {
       ui::theme::get_color_3fv(TH_CFRAME, preview_line_color);
       sub.push_constant("custom_color_pre", preview_line_color);
       sub.push_constant("custom_color_post", preview_line_color);
-      sub.push_constant("camera_object_persinv", camera_matrix);
+      sub.push_constant("camera_object_persinv", float4x4::identity());
 
       gpu::Batch *geom = preview_batch_points_get(*mpath, current_frame);
       sub.draw_expand(geom, GPU_PRIM_TRIS, 2, 1, /* vertex_len= */ 1, /* vertex_first= */ 0);
@@ -318,6 +321,10 @@ class MotionPath : Overlay {
       GPU_vertformat_attr_add(&format, "flag", gpu::VertAttrType::SINT_32);
       mpath.runtime->vbo_preview = GPU_vertbuf_create_with_format(format);
       GPU_vertbuf_data_alloc(*mpath.runtime->vbo_preview, 2);
+
+      bMotionPathVert zero_vert;
+      mpath.runtime->vbo_preview->data<bMotionPathVert>().fill(zero_vert);
+
       const int mpath_index = current_frame - mpath.start_frame;
       /* Only draw the preview if the current frame is within the range of the motion path.
        * Otherwise there is no good point to draw the line towards.*/

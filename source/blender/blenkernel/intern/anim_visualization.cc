@@ -123,6 +123,8 @@ bMotionPath *copy(const bMotionPath *mpath_src)
   mpath_dst->batch_line = nullptr;
   mpath_dst->batch_points = nullptr;
 
+  /* Runtime is always created. */
+  BLI_assert(mpath_src->runtime != nullptr);
   mpath_dst->runtime = MEM_new<bke::motionpath::Runtime>(__func__);
   mpath_dst->runtime->show_preview = mpath_src->runtime->show_preview;
   copy_v3_v3(mpath_dst->runtime->preview_location, mpath_src->runtime->preview_location);
