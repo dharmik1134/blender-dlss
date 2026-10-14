@@ -896,6 +896,7 @@ ccl_device_inline void film_clear_pass_reservoir(KernelGlobals kg,
 
   /* Set DI reservoir weights to zero. */
   ccl_global float *ptr = buffer + kernel_data.film.pass_restir_reservoir + 6;
+
   film_overwrite_pass_float(ptr, 0.0f);
 
   ptr = buffer + kernel_data.film.pass_restir_previous_reservoir + 6;
@@ -924,7 +925,10 @@ ccl_device_inline void film_clear_pass_reservoir(KernelGlobals kg,
   /* Clear the SSS exit marker. The rest is only valid when is_exit == 1. */
   if (kernel_data.film.pass_restir_sss_exit != PASS_UNUSED) {
     ptr = buffer + kernel_data.film.pass_restir_sss_exit;
+
     film_overwrite_pass_float(ptr, 0.0f);
+    /* Clear the is_volume flag. */
+    film_overwrite_pass_float(ptr + 8, 0.0f);
   }
 }
 

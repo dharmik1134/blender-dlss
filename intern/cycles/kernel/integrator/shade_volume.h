@@ -29,6 +29,8 @@ CCL_NAMESPACE_BEGIN
 
 /* Events for probabilistic scattering. */
 
+#define RESTIR_VOLUME_DI 1
+
 enum VolumeIntegrateEvent {
   VOLUME_PATH_SCATTERED = 0,
   VOLUME_PATH_ATTENUATED = 1,
@@ -1296,6 +1298,36 @@ ccl_device_inline bool volume_russian_roulette_termination(
   return false;
 }
 
+// Similar to radiance_eval(): target function is phase*light*geometry, with no transmittance
+ccl_device float volume_radiance_eval(KernelGlobals kg, IntegratorState state,
+                                      ccl_private ShaderData *sd,
+                                      const ccl_private ShaderVolumePhases *phases,
+                                      ccl_private LightSample *ls, ccl_private BsdfEval *radiance,
+                                      ccl_private const LightSampleReference *ref)
+{
+  if (!(ls->pdf > 0.0f)) {
+    bsdf_eval_init(radiance, zero_spectrum());
+    return 0.0f; 
+  }
+
+  ShaderDataCausticsStorage emission_sd_storage;
+  ccl_private ShaderData *emission_sd = AS_SHADER_DATA(&emission_sd_storage);
+  Spectrum light_eval = zero_spectrum();
+
+  if (light_sample_shader_eval(kg, state, emission_sd, ls, sd->time, light_eval, nullptr, ref,
+                               false) != SHADER_EVAL_OK)
+  {
+    bsdf_eval_init(radiance, zero_spectrum());
+    return 0.0f;
+  }
+
+  const float phase_pdf = volume_shader_phase_eval(kg, state, sd, phases, ls->D, radiance, ls->shader);
+  const float G = (ls->type != LIGHT_SUN) ? ls->jacobian_solid_angle_to_area() : 1.0f;
+
+  bsdf_eval_mul(radiance, light_eval * G);
+  return phase_pdf;
+}
+
 /* -------------------------------------------------------------------- */
 /** \name Null Scattering
  * \{ */
@@ -1820,7 +1852,7 @@ ccl_device_forceinline void volume_integrate_homogeneous(KernelGlobals kg,
  * volume until we reach the end, get absorbed entirely, or run out of
  * iterations. this does probabilistically scatter or get transmitted through
  * for path tracing where we don't want to branch. */
-ccl_device_forceinline void volume_integrate_heterogeneous(
+ccl_device_forceinline void volume_integrate_heterogeneous( 
     KernelGlobals kg,
     const IntegratorState state,
     const ccl_private Ray *ccl_restrict ray,
@@ -2411,72 +2443,29 @@ ccl_device_forceinline void volume_integrate_ray_marching(
 
 /** \} */
 
-/* Path tracing: sample point on light and evaluate light shader, then
- * queue shadow ray to be traced. */
-ccl_device_forceinline void integrate_volume_direct_light(
+ccl_device_inline bool restir_volume_stack_fits(IntegratorState state)
+{
+  for (int i = 0; i < 4; i++) {
+    if (integrator_state_read_volume_stack(state, i).shader == SHADER_NONE) {
+      return true;
+    }
+  }
+  return false; /* four or more entries: not supported */
+}
+
+ccl_device_forceinline void integrate_volume_create_shadow_path(
     KernelGlobals kg,
     IntegratorState state,
-    const ccl_private ShaderData *ccl_restrict sd,
-    const ccl_private RNGState *ccl_restrict rng_state,
+    const ccl_private ShaderData *sd,
     const float3 P,
-    const ccl_private ShaderVolumePhases *ccl_restrict phases,
+    const ccl_private LightSample &ls,
+    const ccl_private BsdfEval &phase_eval,
+    const Spectrum throughput,
+    const bool is_constant_light_shader
 #  if defined(__PATH_GUIDING__)
-    const ccl_private Spectrum unlit_throughput,
+    , const Spectrum unlit_throughput
 #  endif
-    const ccl_private Spectrum throughput,
-    ccl_private LightSample &ccl_restrict ls)
-{
-  PROFILING_INIT(kg, PROFILING_SHADE_VOLUME_DIRECT_LIGHT);
-
-  if (!kernel_data.integrator.use_direct_light || ls.emitter_id == EMITTER_NONE) {
-    return;
-  }
-
-  /* Sample position on the same light again, now from the shading point where we scattered. */
-  {
-    const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
-    const uint bounce = INTEGRATOR_STATE(state, path, bounce);
-    const float3 rand_light = path_state_rng_3D(kg, rng_state, PRNG_LIGHT);
-    const float3 N = zero_float3();
-    const int object_receiver = light_link_receiver_nee(kg, sd);
-    const int shader_flags = SD_BSDF_HAS_TRANSMISSION;
-
-    if (!light_sample<false>(
-            kg, rand_light, sd->time, P, N, object_receiver, shader_flags, bounce, path_flag, &ls))
-    {
-      return;
-    }
-  }
-
-  if (ls.shader & SHADER_EXCLUDE_SCATTER) {
-    return;
-  }
-
-  /* Evaluate constant part of light shader, rest will optionally be done in another kernel. */
-  Spectrum light_shader_eval ccl_optional_struct_init;
-  const bool is_constant_light_shader = light_sample_shader_eval_nee_constant(
-      kg, ls.shader, ls.prim, ls.type != LIGHT_TRIANGLE, light_shader_eval);
-
-  /* Evaluate BSDF. */
-  BsdfEval phase_eval ccl_optional_struct_init;
-  const float phase_pdf = volume_shader_phase_eval(
-      kg, state, sd, phases, ls.D, &phase_eval, ls.shader);
-  const float mis_weight = light_sample_mis_weight_nee(kg, ls.pdf, phase_pdf);
-  bsdf_eval_mul(&phase_eval, light_shader_eval * ls.eval_fac / ls.pdf * mis_weight);
-
-  /* Path termination for constant light shader. */
-  if (is_constant_light_shader && !(kernel_data.kernel_features & KERNEL_FEATURE_LIGHT_TREE)) {
-    const float terminate = path_state_rng_light_termination(kg, rng_state);
-    if (light_sample_terminate(kg, &phase_eval, terminate)) {
-      return;
-    }
-  }
-  /* For non-constant light shader, probabilistic termination happens in
-   * SHADE_LIGHT_NEE when the full contribution is known. */
-  else if (bsdf_eval_is_zero(&phase_eval)) {
-    return;
-  }
-
+  ) {
   /* Create shadow ray. */
   Ray ray ccl_optional_struct_init;
   light_sample_to_volume_shadow_ray(sd, &ls, P, &ray);
@@ -2567,8 +2556,130 @@ ccl_device_forceinline void integrate_volume_direct_light(
   integrator_state_copy_volume_stack_to_shadow(kg, shadow_state, state);
 }
 
+/* Path tracing: sample point on light and evaluate light shader, then
+ * queue shadow ray to be traced. */
+ccl_device_forceinline void integrate_volume_direct_light(
+    KernelGlobals kg,
+    IntegratorState state,
+    const ccl_private ShaderData *ccl_restrict sd,
+    const ccl_private RNGState *ccl_restrict rng_state,
+    const float3 P,
+    const ccl_private ShaderVolumePhases *ccl_restrict phases,
+#  if defined(__PATH_GUIDING__)
+    const ccl_private Spectrum unlit_throughput,
+#  endif
+    const ccl_private Spectrum throughput,
+    ccl_private LightSample &ccl_restrict ls,
+    ccl_global float *ccl_restrict render_buffer)
+{
+  PROFILING_INIT(kg, PROFILING_SHADE_VOLUME_DIRECT_LIGHT);
+
+  if (!kernel_data.integrator.use_direct_light || ls.emitter_id == EMITTER_NONE) {
+    return;
+  }
+
+  /* Sample position on the same light again, now from the shading point where we scattered. */
+  {
+    const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+    const uint bounce = INTEGRATOR_STATE(state, path, bounce);
+    const float3 rand_light = path_state_rng_3D(kg, rng_state, PRNG_LIGHT);
+    const float3 N = zero_float3();
+    const int object_receiver = light_link_receiver_nee(kg, sd);
+    const int shader_flags = SD_BSDF_HAS_TRANSMISSION;
+
+    if (!light_sample<false>(
+            kg, rand_light, sd->time, P, N, object_receiver, shader_flags, bounce, path_flag, &ls))
+    {
+      return;
+    }
+  }
+
+  if (ls.shader & SHADER_EXCLUDE_SCATTER) {
+    return;
+  }
+
+#  if RESTIR_VOLUME_DI
+  if (kernel_data.integrator.use_restir && render_buffer &&
+      INTEGRATOR_STATE(state, path, bounce) == 0 &&
+      !INTEGRATOR_STATE(state, path, restir_di_disabled) &&
+      phases->num_closure == 1 && phases->closure[0].type == CLOSURE_VOLUME_HENYEY_GREENSTEIN_ID &&
+      kernel_data.film.pass_surface_data != PASS_UNUSED &&
+      kernel_data.film.pass_restir_sss_exit != PASS_UNUSED &&
+      (INTEGRATOR_STATE(state, path, flag) & PATH_RAY_TRANSPARENT_BACKGROUND) &&
+      !(INTEGRATOR_STATE(state, path, flag) & PATH_RAY_SHADOW_CATCHER_PASS) &&
+      // integrator_state_read_volume_stack(state, 4).shader == SHADER_NONE) /* depth <= 4 */
+      restir_volume_stack_fits(state))
+  {
+// ccl_debug_printf("integrate_volume_direct_light() within the RESTIR_VOLUME_DI Block\n");
+    LightSampleReference ref = light_reference_empty();
+    BsdfEval radiance;
+
+    if (light_reference_from_sample(kg, &ls, sd->time, &ref)) {
+      const float phase_pdf = volume_radiance_eval(kg, state, (ShaderData *)sd, phases, &ls,
+                                                   &radiance, &ref);
+      Reservoir reservoir;
+      reservoir_init(kg, &reservoir, false); /* 1 light sample + 1 phase sample: legacy MIS */
+      reservoir_add_light_sample(&reservoir, ls, ref, radiance, phase_pdf,
+                                 path_state_rng_1D(kg, rng_state, PRNG_PICK));
+
+      if (!reservoir_is_empty(&reservoir)) {
+        film_write_pass_reservoir(kg, state, &reservoir, render_buffer);
+        film_write_restir_volume_record(kg, state, sd, P, volume_phase_get_g(&phases->closure[0]),
+                                        throughput, render_buffer);
+        INTEGRATOR_STATE_WRITE(state, path, restir_di_disabled) = true;
+
+        ccl_debug_printf("integrate_volume_direct_light(): VOLSLOT px=%u T=(%f,%f,%f) w=%f\n\n",
+            INTEGRATOR_STATE(state, path, render_pixel_index),
+            (double)throughput.x, (double)throughput.y, (double)throughput.z,
+            (double)reservoir.total_weight);
+
+        return;
+      }
+    }
+  }
+#  endif
+
+  /* Evaluate constant part of light shader, rest will optionally be done in another kernel. */
+  Spectrum light_shader_eval ccl_optional_struct_init;
+  const bool is_constant_light_shader = light_sample_shader_eval_nee_constant(
+      kg, ls.shader, ls.prim, ls.type != LIGHT_TRIANGLE, light_shader_eval);
+
+  /* Evaluate BSDF. */
+  BsdfEval phase_eval ccl_optional_struct_init;
+  const float phase_pdf = volume_shader_phase_eval(
+      kg, state, sd, phases, ls.D, &phase_eval, ls.shader);
+  const float mis_weight = light_sample_mis_weight_nee(kg, ls.pdf, phase_pdf);
+  bsdf_eval_mul(&phase_eval, light_shader_eval * ls.eval_fac / ls.pdf * mis_weight);
+
+  /* Path termination for constant light shader. */
+  if (is_constant_light_shader && !(kernel_data.kernel_features & KERNEL_FEATURE_LIGHT_TREE)) {
+    const float terminate = path_state_rng_light_termination(kg, rng_state);
+    if (light_sample_terminate(kg, &phase_eval, terminate)) {
+      return;
+    }
+  }
+  /* For non-constant light shader, probabilistic termination happens in
+   * SHADE_LIGHT_NEE when the full contribution is known. */
+  else if (bsdf_eval_is_zero(&phase_eval)) {
+    return;
+  }
+
+  integrate_volume_create_shadow_path(kg,
+                                      state,
+                                      sd,
+                                      P,
+                                      ls,
+                                      phase_eval,
+                                      throughput,
+                                      is_constant_light_shader
+#  if defined(__PATH_GUIDING__)
+                                      , unlit_throughput
+#  endif
+  ); // NOLINT
+}
+
 /* Path tracing: scatter in new direction using phase function */
-ccl_device_forceinline bool integrate_volume_phase_scatter(
+ccl_device_forceinline bool integrate_volume_phase_scatter( 
     KernelGlobals kg,
     IntegratorState state,
     ccl_private ShaderData *sd,
@@ -2674,7 +2785,6 @@ ccl_device_forceinline bool integrate_volume_phase_scatter(
   }
 #  endif
 
-// !!!: Dimming issue of volumes in ReSTIR still persists
   if (INTEGRATOR_STATE(state, path, bounce) == 0) {
     // ???(Tri): What about bounce 0?
     /* This path's primary vertex is a volume scatter, not a surface, so forward hits at
@@ -2693,7 +2803,8 @@ volume_integrate_event(KernelGlobals kg,
                        ccl_private ShaderData *sd,
                        const ccl_private RNGState *rng_state,
                        ccl_private LightSample &ls,
-                       ccl_private VolumeIntegrateResult &result)
+                       ccl_private VolumeIntegrateResult &result,
+                       ccl_global float *ccl_restrict render_buffer)
 {
 #  if defined(__PATH_GUIDING__) && PATH_GUIDING_LEVEL >= 1
   /* The current path throughput which is used later to calculate per-segment throughput. */
@@ -2764,7 +2875,7 @@ volume_integrate_event(KernelGlobals kg,
 #  endif
 
     result.direct_throughput /= continuation_probability;
-    integrate_volume_direct_light(kg,
+    integrate_volume_direct_light(kg, 
                                   state,
                                   sd,
                                   rng_state,
@@ -2774,7 +2885,8 @@ volume_integrate_event(KernelGlobals kg,
                                   unlit_throughput,
 #  endif
                                   result.direct_throughput,
-                                  ls);
+                                  ls,
+                                  render_buffer);
   }
 
   /* Indirect light.
@@ -2867,7 +2979,7 @@ ccl_device VolumeIntegrateEvent volume_integrate(KernelGlobals kg,
     return VOLUME_PATH_CACHE_MISS;
   }
 
-  return volume_integrate_event(kg, state, ray, &sd, &rng_state, ls, result);
+  return volume_integrate_event(kg, state, ray, &sd, &rng_state, ls, result, render_buffer);
 }
 
 ccl_device VolumeIntegrateEvent
@@ -2908,7 +3020,7 @@ volume_integrate_ray_marching(KernelGlobals kg,
     return VOLUME_PATH_CACHE_MISS;
   }
 
-  return volume_integrate_event(kg, state, ray, &sd, &rng_state, ls, result);
+  return volume_integrate_event(kg, state, ray, &sd, &rng_state, ls, result, render_buffer);
 }
 
 #endif

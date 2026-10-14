@@ -135,7 +135,7 @@ ccl_device_inline float reservoir_power_heuristic(const int num_a,
 /* Confidence-weighted balance heuristic for reservoir-to-reservoir combination
  * (Bitterli et al. 2020, "Spatiotemporal Reservoir Resampling", Algorithm 6).
  * q0/q1: target-function values of the same candidate evaluated at the two
- * shading points being combined. N0/N1: confidence (M) of each side. */
+* shading points being combined. N0/N1: confidence (M) of each side. */
 ccl_device_inline float reservoir_pairwise_mis_weight(float q0, float q1, float N0, float N1)
 {
   return (q1 == 0.0f) ? 0.0f : (N0 * q0) / (q0 * N0 + q1 * N1);
@@ -365,6 +365,7 @@ ccl_device_inline void reservoir_add_reservoir(ccl_private Reservoir *reservoir,
   //   return;
   // }
 
+  /* Uses other.total_weight as the per-sample weight. */
   reservoir_add_sample(
       reservoir, other.light, other.reference, other.radiance, other.total_weight, rand);
 }

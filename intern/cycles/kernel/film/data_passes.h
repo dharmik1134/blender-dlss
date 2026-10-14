@@ -139,7 +139,7 @@ ccl_device_inline bool film_write_restir_sss_exit(KernelGlobals kg,
   film_overwrite_pass_float(ptr++, N.y);
   film_overwrite_pass_float(ptr,   N.z);
 
-ccl_debug_printf("SSS_EXIT WRITTEN px=%u\n", INTEGRATOR_STATE(state, path, render_pixel_index));
+// ccl_debug_printf("SSS_EXIT WRITTEN px=%u\n", INTEGRATOR_STATE(state, path, render_pixel_index));
 
   /* The exit now owns this pixel's DI slot: drop anything the entry may have left. */
   film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_reservoir + 6, 0.0f);
@@ -157,6 +157,66 @@ ccl_debug_printf("SSS_EXIT WRITTEN px=%u\n", INTEGRATOR_STATE(state, path, rende
                               0.0f);
   }
   return true;
+}
+
+ccl_device_inline void film_write_restir_volume_record(KernelGlobals kg,
+                                                       ConstIntegratorState state,
+                                                       const ccl_private ShaderData *sd,
+                                                       const float3 P,
+                                                       const float g,
+                                                       const Spectrum direct_throughput,
+                                                       ccl_global float *ccl_restrict render_buffer)
+{
+  ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
+
+  /* SURFACE_DATA type is the guard that makes the unpack gate accept this pixel. */
+  const uint32_t flag = INTEGRATOR_STATE(state, path, flag) & ((1u << 24) - 1u);
+  ccl_global float *s = buffer + kernel_data.film.pass_surface_data;
+
+  film_overwrite_pass_float(s++, (float)flag);
+  film_overwrite_pass_float(s++, 0.0f);
+  film_overwrite_pass_float(s++, 0.0f);
+  film_overwrite_pass_float(s++, (float)PRIMITIVE_VOLUME);
+  film_overwrite_pass_float(s++, (float)sd->object);
+  film_overwrite_pass_float(s++, (float)PRIM_NONE);
+  film_overwrite_pass_float(s++, (float)sd->lcg_state);
+  film_overwrite_pass_float(s, sd->time);
+
+  if (kernel_data.integrator.use_temporal) { /* no cross-frame reuse for scatter points */
+    film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_reprojection_surface + 6, 0.0f);
+  }
+
+  ccl_global float *r = buffer + kernel_data.film.pass_restir_sss_exit + 8;
+
+  const float3 T = spectrum_to_rgb(direct_throughput);
+  film_overwrite_pass_float(r++, 1.0f);
+  film_overwrite_pass_float(r++, sd->wi.x);
+  film_overwrite_pass_float(r++, sd->wi.y);
+  film_overwrite_pass_float(r++, sd->wi.z);
+  film_overwrite_pass_float(r++, g);
+  film_overwrite_pass_float(r++, P.x);
+  film_overwrite_pass_float(r++, P.y);
+  film_overwrite_pass_float(r++, P.z);
+  film_overwrite_pass_float(r++, T.x);
+  film_overwrite_pass_float(r++, T.y);
+  film_overwrite_pass_float(r++, T.z);
+  for (int i = 0; i < 4; i++) {
+    const VolumeStack e = integrator_state_read_volume_stack(state, i); /* caller ensured depth <= 4 */
+    const uint sh = (uint)e.shader;
+
+    film_overwrite_pass_float(r++, (float)e.object);
+    film_overwrite_pass_float(r++, (float)(sh & 0xFFFFu));
+    film_overwrite_pass_float(r++, (float)(sh >> 16));
+
+    if (e.shader == SHADER_NONE) { /* pad the rest with terminators */
+      for (int j = i + 1; j < 4; j++) {
+        film_overwrite_pass_float(r++, (float)OBJECT_NONE);
+        film_overwrite_pass_float(r++, (float)((uint)SHADER_NONE & 0xFFFFu));
+        film_overwrite_pass_float(r++, (float)((uint)SHADER_NONE >> 16));
+      }
+      break;
+    }
+  }
 }
 
 ccl_device_inline void film_write_data_passes(KernelGlobals kg,
@@ -208,7 +268,11 @@ ccl_device_inline void film_write_data_passes(KernelGlobals kg,
     // !!!: SURFACE_DATA gets overwritten on every sample for a pixel until PATH_RAY_SINGLE_PASS_DONE gets set
     /* Store first-hit receiver data for later ReSTIR surface reconstruction. */
     if (flag & PASSMASK(SURFACE_DATA)) {
-      film_write_restir_surface_data(kg, sd, path_flag, buffer);
+      /* Stop writing SURFACE_DATA when the volume owns the slot. Safe because restir_di_disabled
+       * is only true at a primary surface hit when the volume took the slot. */
+      if (!INTEGRATOR_STATE(state, path, restir_di_disabled)) {
+        film_write_restir_surface_data(kg, sd, path_flag, buffer);
+      }
     }
 
     if (!(sd->flag & (SD_TRANSPARENT | SD_RAY_PORTAL)) ||

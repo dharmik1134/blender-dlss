@@ -417,7 +417,17 @@ PassInfo Pass::get_info(const PassType type,
       pass_info.num_components = 7;
       break;
     case PASS_RESTIR_SSS_EXIT:
-      pass_info.num_components = 8;
+      /*
+       * Demo-ware! Volume would get its own slot!
+        8        is_volume
+        9-11     wi (= -ray.D)
+        12       g
+        13-15    P
+        16-18    direct_throughput.rgb (already divided by continuation_probability)
+        19-30    volume stack, 4 x (object, shader_lo16, shader_hi16)
+        31       spare
+      */
+      pass_info.num_components = 32;
       break;
     case PASS_RESTIR_PT_PREVIOUS_RESERVOIR:
       /* Would be 6 without RGBE compression. */

@@ -207,7 +207,8 @@ ccl_device_forceinline void integrate_surface_emission(KernelGlobals kg,
 
     if (INTEGRATOR_STATE(state, path, bounce) == 1 &&
         !INTEGRATOR_STATE(state, path, restir_di_disabled)) {
-      film_add_reservoir_di(kg, state, L, ls, ref, rng_state, render_buffer); //
+      // !!!(Tri): Ensure Correctness;
+      film_add_reservoir_di(kg, state, L, ls, ref, rng_state, render_buffer);
     }
     else {
       // !!!: Compare against the GI
@@ -804,6 +805,20 @@ ccl_device_forceinline ShaderEvalResult integrate_surface_nee_shade_indirect(
   return SHADER_EVAL_OK;
 }
 
+/* !!!(Tri): DEBUG ONLY; Remove
+ * reason 1: return SHADER_EVAL_EMPTY at the top (use_direct_light / SD_BSDF_HAS_EVAL)
+ * reason 2: will_enter_sss path
+ * reason 3: reservoir_is_empty(&reservoir) before the write
+ * reason 4: right before integrate_surface_nee_write_restir_di
+*/
+ccl_device_inline void restir_dbg_nee(IntegratorState state, const int reason)
+{
+  if (INTEGRATOR_STATE(state, path, bounce) == 0) {
+    ccl_debug_printf("NEE px=%u reason=%d\n",
+                     INTEGRATOR_STATE(state, path, render_pixel_index), reason);
+  }
+}
+
 /*
  * existing MNEE sample:
     retain MNEE evaluation and shadow setup
@@ -849,6 +864,9 @@ ccl_device
 
   /* Test if there is a light or BSDF that needs direct light. */
   if (!(kernel_data.integrator.use_direct_light && (sd->flag & SD_BSDF_HAS_EVAL))) {
+
+restir_dbg_nee(state, 1);
+
     return SHADER_EVAL_EMPTY;
   }
 
@@ -888,9 +906,12 @@ ccl_device
 #endif
 
   const bool use_restir_di = is_direct_light && !will_enter_sss &&
-                             (!is_sss_exit || is_sss_exit_primary);
+                            !INTEGRATOR_STATE(state, path, restir_di_disabled) &&
+                            (!is_sss_exit || is_sss_exit_primary);
 
   if (will_enter_sss) {
+    restir_dbg_nee(state, 2);
+
     /* Invalidate the entry for spatial/temporal reuse. The exit re-validates the pixel. */
     ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
 
@@ -1055,16 +1076,17 @@ ccl_device
   kernel_assert(reservoir.M == 1);
 
   if (reservoir_is_empty(&reservoir)) {
+    restir_dbg_nee(state, 3);
     return SHADER_EVAL_EMPTY;
   }
 
   /* TODO(weizhen): write reconnection vertex. Treat as rough if at least one closure is rough. */
 
-  /*
-   * The selected light and reference remain paired inside Reservoir.
+  restir_dbg_nee(state, 4);
+
+  /* The selected light and reference remain paired inside Reservoir.
    * Persistent ReSTIR DI paths store the reservoir and trace it later;
-   * everything else is ordinary NEE, shaded immediately.
-   */
+   * everything else is ordinary NEE, shaded immediately. */
   if (use_restir_di) {
     return integrate_surface_nee_write_restir_di(kg, state, &reservoir, render_buffer);
   }
