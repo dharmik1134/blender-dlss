@@ -12800,7 +12800,7 @@ static int handle_menus_recursive(bContext *C,
       }
       else if (event->type == LEFTMOUSE || event->val != KM_DBL_CLICK) {
         bool handled = false;
-        Button *active_but = region_find_active_but(menu->region);
+        const Button *active_but = region_find_active_but(menu->region);
         const bool is_actbut_in_modal_state = active_but &&
                                               button_modal_state(active_but->active->state);
         /* Handle uilist events if there not an active button in modal state. */
