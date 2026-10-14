@@ -1048,14 +1048,13 @@ static void blf_font_wrap_apply(FontBLF *font,
     /* Ensure at least one character in the wrapped line.
      * Null glyphs (control characters) contribute no width so cannot cause overflow. */
     pen_x_next = pen_x + advance_x;
-    const bool overflows = pen_x_next >= wrap.wrap_width && pen_x != 0;
+    const int columns = BLI_wcwidth_or_error(char32_t(codepoint));
+    const bool overflows = (columns >= 0) && pen_x_next >= wrap.wrap_width && pen_x != 0;
 
     if (overflows && (wrap.start != wrap.last[0])) [[unlikely]] {
       do_draw = true;
     }
-    else if (bool(mode & BLFWrapMode::HardLimit) && overflows &&
-             (BLI_wcwidth_or_error(char32_t(codepoint)) != 0)) [[unlikely]]
-    {
+    else if (bool(mode & BLFWrapMode::HardLimit) && overflows && (columns != 0)) [[unlikely]] {
       wrap.last[0] = i_curr;
       wrap.last[1] = i_curr;
       do_draw = true;
