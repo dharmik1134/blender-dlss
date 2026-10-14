@@ -247,8 +247,11 @@ def _find_assets(
             if asset_library_root not in absolute_path.parents:
                 log.warning("The asset dependency is located outside the asset library: %s", absolute_path)
                 return
-            bl_version = owner_id.version if isinstance(owner_id, bpy.types.Library) else None
-            dependencies.add(DependencyFile(absolute_path, bl_version))
+            if isinstance(owner_id, bpy.types.Library):
+                dep = DependencyFile(absolute_path, owner_id.version)
+            else:
+                dep = DependencyFile(absolute_path)
+            dependencies.add(dep)
 
             asset_deps_filenames.add(absolute_path.relative_to(asset_library_root).as_posix())
 
