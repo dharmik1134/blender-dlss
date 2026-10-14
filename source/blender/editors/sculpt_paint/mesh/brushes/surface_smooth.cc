@@ -229,45 +229,24 @@ BLI_NOINLINE static void do_surface_smooth_brush_grids(
         const MutableSpan positions = gather_grids_positions(subdiv_ccg, grids, tls.positions);
 
         const MutableSpan<float> factors = all_factors.as_mutable_span().slice(node_offsets[pos]);
-        fill_factor_from_hide_and_mask(subdiv_ccg, grids, factors);
-        filter_region_clip_factors(ss, positions, factors);
-        if (brush.flag & BRUSH_FRONTFACE) {
-          calc_front_face(cache.view_normal_symm, subdiv_ccg, grids, factors);
-        }
-
         tls.distances.resize(positions.size());
-        const MutableSpan<float> distances = tls.distances;
         if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt)) {
           tls.local_positions.resize(positions.size());
           const MutableSpan<float3> local_positions = tls.local_positions;
-          calc_local_positions(positions,
-                               mat,
-                               cache.location_symm,
-                               cache.view_normal_symm,
-                               eBrushFalloffShape(brush.falloff_shape),
-                               local_positions);
-          calc_brush_cube_distances<float3>(brush, local_positions, distances);
-
-          /* The radius is already applied to the local positions, so use a radius of 1.0 here. */
-          filter_distances_with_radius(1.0f, distances, factors);
-          apply_hardness_to_distances(1.0f, cache.hardness, distances);
-          BKE_brush_calc_curve_factors(eBrushCurvePreset(brush.curve_distance_falloff_preset),
-                                       brush.curve_distance_falloff,
-                                       distances,
-                                       1.0f,
-                                       factors);
+          calc_cube_tip_factors_common_grids(depsgraph,
+                                             brush,
+                                             object,
+                                             mat,
+                                             positions,
+                                             local_positions,
+                                             nodes[i],
+                                             factors,
+                                             tls.distances);
         }
         else {
-          calc_brush_distances(ss, positions, eBrushFalloffShape(brush.falloff_shape), distances);
-          filter_distances_with_radius(cache.radius, distances, factors);
-          apply_hardness_to_distances(cache, distances);
-          calc_brush_strength_factors(cache, brush, distances, factors);
+          calc_factors_common_grids(
+              depsgraph, brush, object, positions, nodes[i], factors, tls.distances);
         }
-
-        auto_mask::calc_grids_factors(
-            depsgraph, object, cache.automasking.get(), nodes[i], grids, factors);
-
-        calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
 
         scale_factors(factors, cache.bstrength);
         clamp_factors(factors);
@@ -364,45 +343,24 @@ BLI_NOINLINE static void do_surface_smooth_brush_bmesh(
         const MutableSpan positions = gather_bmesh_positions(verts, tls.positions);
 
         const MutableSpan<float> factors = all_factors.as_mutable_span().slice(node_offsets[pos]);
-        fill_factor_from_hide_and_mask(*ss.bm, verts, factors);
-        filter_region_clip_factors(ss, positions, factors);
-        if (brush.flag & BRUSH_FRONTFACE) {
-          calc_front_face(cache.view_normal_symm, verts, factors);
-        }
-
         tls.distances.resize(positions.size());
-        const MutableSpan<float> distances = tls.distances;
         if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt)) {
           tls.local_positions.resize(positions.size());
           const MutableSpan<float3> local_positions = tls.local_positions;
-          calc_local_positions(positions,
-                               mat,
-                               cache.location_symm,
-                               cache.view_normal_symm,
-                               eBrushFalloffShape(brush.falloff_shape),
-                               local_positions);
-          calc_brush_cube_distances<float3>(brush, local_positions, distances);
-
-          /* The radius is already applied to the local positions, so use a radius of 1.0 here. */
-          filter_distances_with_radius(1.0f, distances, factors);
-          apply_hardness_to_distances(1.0f, cache.hardness, distances);
-          BKE_brush_calc_curve_factors(eBrushCurvePreset(brush.curve_distance_falloff_preset),
-                                       brush.curve_distance_falloff,
-                                       distances,
-                                       1.0f,
-                                       factors);
+          calc_cube_tip_factors_common_bmesh(depsgraph,
+                                             brush,
+                                             object,
+                                             mat,
+                                             positions,
+                                             local_positions,
+                                             nodes[i],
+                                             factors,
+                                             tls.distances);
         }
         else {
-          calc_brush_distances(ss, positions, eBrushFalloffShape(brush.falloff_shape), distances);
-          filter_distances_with_radius(cache.radius, distances, factors);
-          apply_hardness_to_distances(cache, distances);
-          calc_brush_strength_factors(cache, brush, distances, factors);
+          calc_factors_common_bmesh(
+              depsgraph, brush, object, positions, nodes[i], factors, tls.distances);
         }
-
-        auto_mask::calc_vert_factors(
-            depsgraph, object, cache.automasking.get(), nodes[i], verts, factors);
-
-        calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
 
         scale_factors(factors, cache.bstrength);
         clamp_factors(factors);

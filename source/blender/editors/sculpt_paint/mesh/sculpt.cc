@@ -6870,8 +6870,8 @@ void calc_factors_common_grids(const Depsgraph &depsgraph,
                                const Object &object,
                                const Span<float3> positions,
                                const bke::pbvh::GridsNode &node,
-                               Vector<float> &r_factors,
-                               Vector<float> &r_distances)
+                               MutableSpan<float> factors,
+                               MutableSpan<float> distances)
 {
   const SculptSession &ss = *object.runtime->sculpt_session;
   const StrokeCache &cache = *ss.cache;
@@ -6879,20 +6879,83 @@ void calc_factors_common_grids(const Depsgraph &depsgraph,
 
   const Span<int> grids = node.grids();
 
-  r_factors.resize(positions.size());
-  const MutableSpan<float> factors = r_factors;
   fill_factor_from_hide_and_mask(subdiv_ccg, grids, factors);
   filter_region_clip_factors(ss, positions, factors);
   if (brush.flag & BRUSH_FRONTFACE) {
     calc_front_face(cache.view_normal_symm, subdiv_ccg, grids, factors);
   }
 
-  r_distances.resize(positions.size());
-  const MutableSpan<float> distances = r_distances;
   calc_brush_distances(ss, positions, eBrushFalloffShape(brush.falloff_shape), distances);
   filter_distances_with_radius(cache.radius, distances, factors);
   apply_hardness_to_distances(cache, distances);
   calc_brush_strength_factors(cache, brush, distances, factors);
+
+  auto_mask::calc_grids_factors(depsgraph, object, cache.automasking.get(), node, grids, factors);
+
+  calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+}
+
+void calc_factors_common_grids(const Depsgraph &depsgraph,
+                               const Brush &brush,
+                               const Object &object,
+                               const Span<float3> positions,
+                               const bke::pbvh::GridsNode &node,
+                               Vector<float> &r_factors,
+                               Vector<float> &r_distances)
+{
+  r_factors.resize(positions.size());
+  r_distances.resize(positions.size());
+  calc_factors_common_grids(depsgraph,
+                            brush,
+                            object,
+                            positions,
+                            node,
+                            MutableSpan<float>(r_factors),
+                            MutableSpan<float>(r_distances));
+}
+
+void calc_cube_tip_factors_common_grids(const Depsgraph &depsgraph,
+                                        const Brush &brush,
+                                        const Object &object,
+                                        const float4x4 &mat,
+                                        Span<float3> positions,
+                                        const MutableSpan<float3> local_positions,
+                                        const bke::pbvh::GridsNode &node,
+                                        MutableSpan<float> factors,
+                                        MutableSpan<float> distances)
+{
+  const SculptSession &ss = *object.runtime->sculpt_session;
+  const StrokeCache &cache = *ss.cache;
+  const SubdivCCG &subdiv_ccg = *ss.subdiv_ccg;
+
+  const Span<int> grids = node.grids();
+  /* Fill initial factors from hide and mask, and apply front face culling and region clipping.
+   */
+  fill_factor_from_hide_and_mask(subdiv_ccg, grids, factors);
+  filter_region_clip_factors(ss, positions, factors);
+  if (brush.flag & BRUSH_FRONTFACE) {
+    calc_front_face(cache.view_normal_symm, subdiv_ccg, grids, factors);
+  }
+
+  /* Calculate local positions. */
+  calc_local_positions(positions,
+                       mat,
+                       cache.location_symm,
+                       cache.view_normal_symm,
+                       eBrushFalloffShape(brush.falloff_shape),
+                       local_positions);
+
+  /* Find the cube distance. */
+  calc_brush_cube_distances<float3>(brush, local_positions, distances);
+  filter_distances_with_radius(1.0f, distances, factors);
+  apply_hardness_to_distances(1.0f, cache.hardness, distances);
+
+  /* Apply falloff curve. */
+  BKE_brush_calc_curve_factors(eBrushCurvePreset(brush.curve_distance_falloff_preset),
+                               brush.curve_distance_falloff,
+                               distances,
+                               1.0f,
+                               factors);
 
   auto_mask::calc_grids_factors(depsgraph, object, cache.automasking.get(), node, grids, factors);
 
@@ -6909,44 +6972,44 @@ void calc_cube_tip_factors_common_grids(const Depsgraph &depsgraph,
                                         Vector<float> &r_factors,
                                         Vector<float> &r_distances)
 {
+  r_factors.resize(positions.size());
+  r_distances.resize(positions.size());
+  calc_cube_tip_factors_common_grids(depsgraph,
+                                     brush,
+                                     object,
+                                     mat,
+                                     positions,
+                                     local_positions,
+                                     node,
+                                     MutableSpan<float>(r_factors),
+                                     MutableSpan<float>(r_distances));
+}
+
+void calc_factors_common_bmesh(const Depsgraph &depsgraph,
+                               const Brush &brush,
+                               const Object &object,
+                               const Span<float3> positions,
+                               bke::pbvh::BMeshNode &node,
+                               MutableSpan<float> factors,
+                               MutableSpan<float> distances)
+{
   const SculptSession &ss = *object.runtime->sculpt_session;
   const StrokeCache &cache = *ss.cache;
-  const SubdivCCG &subdiv_ccg = *ss.subdiv_ccg;
 
-  const Span<int> grids = node.grids();
-  /* Fill initial factors from hide and mask, and apply front face culling and region clipping.
-   */
-  r_factors.resize(positions.size());
-  const MutableSpan<float> factors = r_factors;
-  fill_factor_from_hide_and_mask(subdiv_ccg, grids, factors);
+  const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
+
+  fill_factor_from_hide_and_mask(*ss.bm, verts, factors);
   filter_region_clip_factors(ss, positions, factors);
   if (brush.flag & BRUSH_FRONTFACE) {
-    calc_front_face(cache.view_normal_symm, subdiv_ccg, grids, factors);
+    calc_front_face(cache.view_normal_symm, verts, factors);
   }
 
-  /* Calculate local positions. */
-  calc_local_positions(positions,
-                       mat,
-                       cache.location_symm,
-                       cache.view_normal_symm,
-                       eBrushFalloffShape(brush.falloff_shape),
-                       local_positions);
+  calc_brush_distances(ss, positions, eBrushFalloffShape(brush.falloff_shape), distances);
+  filter_distances_with_radius(cache.radius, distances, factors);
+  apply_hardness_to_distances(cache, distances);
+  calc_brush_strength_factors(cache, brush, distances, factors);
 
-  /* Find the cube distance. */
-  r_distances.resize(positions.size());
-  const MutableSpan<float> distances = r_distances;
-  calc_brush_cube_distances<float3>(brush, local_positions, distances);
-  filter_distances_with_radius(1.0f, distances, factors);
-  apply_hardness_to_distances(1.0f, cache.hardness, distances);
-
-  /* Apply falloff curve. */
-  BKE_brush_calc_curve_factors(eBrushCurvePreset(brush.curve_distance_falloff_preset),
-                               brush.curve_distance_falloff,
-                               distances,
-                               1.0f,
-                               factors);
-
-  auto_mask::calc_grids_factors(depsgraph, object, cache.automasking.get(), node, grids, factors);
+  auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
 }
@@ -6959,25 +7022,59 @@ void calc_factors_common_bmesh(const Depsgraph &depsgraph,
                                Vector<float> &r_factors,
                                Vector<float> &r_distances)
 {
+  const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
+  r_factors.resize(verts.size());
+  r_distances.resize(verts.size());
+  calc_factors_common_bmesh(depsgraph,
+                            brush,
+                            object,
+                            positions,
+                            node,
+                            MutableSpan<float>(r_factors),
+                            MutableSpan<float>(r_distances));
+}
+
+void calc_cube_tip_factors_common_bmesh(const Depsgraph &depsgraph,
+                                        const Brush &brush,
+                                        const Object &object,
+                                        const float4x4 &mat,
+                                        Span<float3> positions,
+                                        const MutableSpan<float3> local_positions,
+                                        bke::pbvh::BMeshNode &node,
+                                        MutableSpan<float> factors,
+                                        MutableSpan<float> distances)
+{
   const SculptSession &ss = *object.runtime->sculpt_session;
   const StrokeCache &cache = *ss.cache;
 
   const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
-
-  r_factors.resize(verts.size());
-  const MutableSpan<float> factors = r_factors;
+  /* Fill initial factors from hide and mask, and apply front face culling and region clipping.
+   */
   fill_factor_from_hide_and_mask(*ss.bm, verts, factors);
   filter_region_clip_factors(ss, positions, factors);
   if (brush.flag & BRUSH_FRONTFACE) {
     calc_front_face(cache.view_normal_symm, verts, factors);
   }
 
-  r_distances.resize(verts.size());
-  const MutableSpan<float> distances = r_distances;
-  calc_brush_distances(ss, positions, eBrushFalloffShape(brush.falloff_shape), distances);
-  filter_distances_with_radius(cache.radius, distances, factors);
-  apply_hardness_to_distances(cache, distances);
-  calc_brush_strength_factors(cache, brush, distances, factors);
+  /* Calculate local positions. */
+  calc_local_positions(positions,
+                       mat,
+                       cache.location_symm,
+                       cache.view_normal_symm,
+                       eBrushFalloffShape(brush.falloff_shape),
+                       local_positions);
+
+  /* Find the cube distance. */
+  calc_brush_cube_distances<float3>(brush, local_positions, distances);
+  filter_distances_with_radius(1.0f, distances, factors);
+  apply_hardness_to_distances(1.0f, cache.hardness, distances);
+
+  /* Apply falloff curve. */
+  BKE_brush_calc_curve_factors(eBrushCurvePreset(brush.curve_distance_falloff_preset),
+                               brush.curve_distance_falloff,
+                               distances,
+                               1.0f,
+                               factors);
 
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
@@ -6994,45 +7091,18 @@ void calc_cube_tip_factors_common_bmesh(const Depsgraph &depsgraph,
                                         Vector<float> &r_factors,
                                         Vector<float> &r_distances)
 {
-  const SculptSession &ss = *object.runtime->sculpt_session;
-  const StrokeCache &cache = *ss.cache;
-
   const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
-  /* Fill initial factors from hide and mask, and apply front face culling and region clipping.
-   */
   r_factors.resize(verts.size());
-  const MutableSpan<float> factors = r_factors;
-  fill_factor_from_hide_and_mask(*ss.bm, verts, factors);
-  filter_region_clip_factors(ss, positions, factors);
-  if (brush.flag & BRUSH_FRONTFACE) {
-    calc_front_face(cache.view_normal_symm, verts, factors);
-  }
-
-  /* Calculate local positions. */
-  calc_local_positions(positions,
-                       mat,
-                       cache.location_symm,
-                       cache.view_normal_symm,
-                       eBrushFalloffShape(brush.falloff_shape),
-                       local_positions);
-
-  /* Find the cube distance. */
   r_distances.resize(verts.size());
-  const MutableSpan<float> distances = r_distances;
-  calc_brush_cube_distances<float3>(brush, local_positions, distances);
-  filter_distances_with_radius(1.0f, distances, factors);
-  apply_hardness_to_distances(1.0f, cache.hardness, distances);
-
-  /* Apply falloff curve. */
-  BKE_brush_calc_curve_factors(eBrushCurvePreset(brush.curve_distance_falloff_preset),
-                               brush.curve_distance_falloff,
-                               distances,
-                               1.0f,
-                               factors);
-
-  auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
-
-  calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
+  calc_cube_tip_factors_common_bmesh(depsgraph,
+                                     brush,
+                                     object,
+                                     mat,
+                                     positions,
+                                     local_positions,
+                                     node,
+                                     MutableSpan<float>(r_factors),
+                                     MutableSpan<float>(r_distances));
 }
 
 void calc_factors_common_from_orig_data_mesh(const Depsgraph &depsgraph,
