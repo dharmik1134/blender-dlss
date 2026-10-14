@@ -234,25 +234,28 @@ def _find_assets(
 
     assets = []
     dependencies: set[DependencyFile] = set()
+    # Per asset list of dependencies.
+    asset_deps_relpaths: set[str] = set()
+
+    def visit_path_fn(owner_id: bpy.types.ID, path: str, meta):
+        absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
+        if asset_library_root not in absolute_path.parents:
+            log.warning("The asset dependency is located outside the asset library: %s", absolute_path)
+            return
+        if isinstance(owner_id, bpy.types.Library):
+            dep = DependencyFile(absolute_path, owner_id.version)
+        else:
+            dep = DependencyFile(absolute_path)
+        dependencies.add(dep)
+
+        asset_deps_relpaths.add(absolute_path.relative_to(asset_library_root).as_posix())
+
     for datablock in datablocks:
+        asset_deps_relpaths.clear()
         asset_data: bpy.types.AssetData = datablock.asset_data
         if not asset_data:
             continue
         asset_dependencies: set[bpy.types.ID] = _get_asset_dependencies(datablock)
-        asset_deps_relpaths: set[str] = set()
-
-        def visit_path_fn(owner_id: bpy.types.ID, path: str, meta):
-            absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
-            if asset_library_root not in absolute_path.parents:
-                log.warning("The asset dependency is located outside the asset library: %s", absolute_path)
-                return
-            if isinstance(owner_id, bpy.types.Library):
-                dep = DependencyFile(absolute_path, owner_id.version)
-            else:
-                dep = DependencyFile(absolute_path)
-            dependencies.add(dep)
-
-            asset_deps_relpaths.add(absolute_path.relative_to(asset_library_root).as_posix())
 
         bpy.data.file_path_foreach(visit_path_fn, subset=asset_dependencies, flags={
             'RESOLVE_TOKEN', 'EXPAND_TOKENS', 'EXPAND_SEQUENCES', 'EXPAND_CACHES'})
