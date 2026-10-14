@@ -17,10 +17,10 @@
 #include "BLI_math_base_c.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector.hh"
+#include "BLI_multi_eval_varray.hh"
 #include "BLI_noise.hh"
 #include "BLI_noise_varray.hh"
 #include "BLI_utildefines.hh"
-#include "BLI_virtual_array_exec.hh"
 
 /* Some noise functions integer overflow as part of expected operation. */
 #ifdef __SANITIZE_ADDRESS__

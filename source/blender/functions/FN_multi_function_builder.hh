@@ -10,7 +10,7 @@
  * This file contains several utilities to create multi-functions with less redundant code.
  */
 
-#include "BLI_virtual_array_exec.hh"
+#include "BLI_multi_eval_varray.hh"
 
 #include "FN_multi_function.hh"
 
