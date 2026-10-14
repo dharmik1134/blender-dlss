@@ -200,7 +200,8 @@ static bool read_spz(FILE *file,
                      ReportList *reports,
                      gsplat::GsplatMutableAttributeAccessor &accessor)
 {
-  if (stream_infos.size() < 6) {
+  const int min_num_streams = header.sh_degree == 0 ? 5 : 6;
+  if (stream_infos.size() < min_num_streams) {
     return false;
   }
 
@@ -271,8 +272,8 @@ static bool read_spz(FILE *file,
     }
   }
 
-  /* SH. */
-  {
+  /* SH0 has no additional spherical harmonics to read. */
+  if (header.sh_degree != 0) {
     StreamedZstdReader reader(file, stream_infos[5]);
     if (!reader.initialize()) {
       BKE_report(reports, RPT_ERROR, "SPZ Read: Error initializing SH reader");

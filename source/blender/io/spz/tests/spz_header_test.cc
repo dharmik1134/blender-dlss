@@ -235,21 +235,19 @@ TEST(NgspFileHeader, check_for_errors_flags)
 
 TEST(NgspFileHeader, check_for_errors_num_streams)
 {
-  auto make_header_with_num_streams = [](const uint8_t num_streams) {
-    NgspFileHeader header = make_default_valid_header<NgspFileHeader>();
-    header.num_streams = num_streams;
-    return header;
-  };
-
-  for (uint8_t num_streams = 0; num_streams < 6; ++num_streams) {
-    EXPECT_EQ(check_header_for_errors(make_header_with_num_streams(num_streams)),
-              "Unexpected number of Zstd streams")
-        << "Unexpected result for num_streams=" << int(num_streams);
-  }
-
-  for (int num_streams = 6; num_streams <= std::numeric_limits<uint8_t>::max(); ++num_streams) {
-    EXPECT_EQ(check_header_for_errors(make_header_with_num_streams(num_streams)), std::nullopt)
-        << "Unexpected result for num_streams=" << int(num_streams);
+  for (uint8_t sh_degree = 0; sh_degree <= 4; ++sh_degree) {
+    const int min_num_streams = sh_degree == 0 ? 5 : 6;
+    for (int num_streams = 0; num_streams <= std::numeric_limits<uint8_t>::max(); ++num_streams) {
+      NgspFileHeader header = make_default_valid_header<NgspFileHeader>();
+      header.sh_degree = sh_degree;
+      header.num_streams = num_streams;
+      if (num_streams < min_num_streams) {
+        EXPECT_EQ(check_header_for_errors(header), "Unexpected number of Zstd streams");
+      }
+      else {
+        EXPECT_EQ(check_header_for_errors(header), std::nullopt);
+      }
+    }
   }
 }
 

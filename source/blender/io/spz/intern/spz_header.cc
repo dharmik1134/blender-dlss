@@ -51,8 +51,9 @@ std::optional<std::string> check_header_for_errors(const NgspFileHeader &header)
   if (header.toc_byte_offset < sizeof(NgspFileHeader)) {
     return RPT_("TOC byte offset is less than the size of the header");
   }
-  /* Positions, alphas, colors, scales, rotations, and spherical harmonics. */
-  if (header.num_streams < 6) {
+  /* Positions, alphas, colors, scales, and rotations. SH0 has no additional SH stream. */
+  const int min_num_streams = header.sh_degree == 0 ? 5 : 6;
+  if (header.num_streams < min_num_streams) {
     return RPT_("Unexpected number of Zstd streams");
   }
   return std::nullopt;
