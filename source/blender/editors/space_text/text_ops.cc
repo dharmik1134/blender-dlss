@@ -3987,7 +3987,8 @@ static wmOperatorStatus text_find_set_selected_exec(bContext *C, wmOperator *op)
     return OPERATOR_FINISHED;
   }
 
-  return text_find_and_replace(C, op, TEXT_FIND, false);
+  const bool reverse = RNA_boolean_get(op->ptr, "reverse");
+  return text_find_and_replace(C, op, TEXT_FIND, reverse);
 }
 
 void TEXT_OT_find_set_selected(wmOperatorType *ot)
@@ -4000,6 +4001,10 @@ void TEXT_OT_find_set_selected(wmOperatorType *ot)
   /* API callbacks. */
   ot->exec = text_find_set_selected_exec;
   ot->poll = text_space_edit_poll;
+
+  /* Properties. */
+  PropertyRNA *prop = RNA_def_boolean(ot->srna, "reverse", false, "Reverse", "Search backwards");
+  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
 }
 
 /** \} */

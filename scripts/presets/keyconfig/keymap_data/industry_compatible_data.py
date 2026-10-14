@@ -1655,8 +1655,8 @@ def km_text_generic(params):
     items.extend([
         ("text.start_find", {"type": 'F', "value": 'PRESS', "ctrl": True}, None),
         ("text.jump", {"type": 'J', "value": 'PRESS', "ctrl": True}, None),
-        ("text.find", {"type": 'G', "value": 'PRESS', "ctrl": True}, None),
-        ("text.find", {"type": 'G', "value": 'PRESS', "shift": True, "ctrl": True},
+        ("text.find_set_selected", {"type": 'G', "value": 'PRESS', "ctrl": True}, None),
+        ("text.find_set_selected", {"type": 'G', "value": 'PRESS', "shift": True, "ctrl": True},
          {"properties": [("reverse", True)]}),
         ("text.replace", {"type": 'H', "value": 'PRESS', "ctrl": True}, None),
         ("wm.context_toggle", {"type": 'I', "value": 'PRESS', "ctrl": True},

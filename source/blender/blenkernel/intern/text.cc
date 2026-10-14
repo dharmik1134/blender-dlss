@@ -1607,6 +1607,7 @@ static const char *txt_find_prev_in_line(const char *line,
 
   const char *last_match = nullptr;
   const char *p = line;
+  const size_t findstr_len = strlen(findstr);
 
   while (*p) {
     const char *match = match_case ? strstr(p, findstr) : BLI_strcasestr(p, findstr);
@@ -1618,7 +1619,7 @@ static const char *txt_find_prev_in_line(const char *line,
       break;
     }
     last_match = match;
-    p = match + 1;
+    p = match + findstr_len;
   }
 
   return last_match;
