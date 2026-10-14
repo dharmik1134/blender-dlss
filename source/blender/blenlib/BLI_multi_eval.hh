@@ -16,7 +16,7 @@ enum class ParamCategory {
   Mutable,
 };
 
-template<ParamCategory Category, typename T> struct ParamTag {
+template<ParamCategory Category, typename T, bool UseSoa = false> struct ParamTag {
   enum class Type {
     Input,
     Output,
@@ -24,12 +24,18 @@ template<ParamCategory Category, typename T> struct ParamTag {
   };
 
   static constexpr ParamCategory category = Category;
+  static constexpr bool use_soa = UseSoa;
   using base_type = T;
+
+  static_assert(!UseSoa || supports_soa_conversion<T>);
 };
 
-template<typename T> using InputParamTag = ParamTag<ParamCategory::Input, T>;
-template<typename T> using MutableParamTag = ParamTag<ParamCategory::Mutable, T>;
-template<typename T> using OutputParamTag = ParamTag<ParamCategory::Output, T>;
+template<typename T, bool UseSoa = false>
+using InputParamTag = ParamTag<ParamCategory::Input, T, UseSoa>;
+template<typename T, bool UseSoa = false>
+using MutableParamTag = ParamTag<ParamCategory::Mutable, T, UseSoa>;
+template<typename T, bool UseSoa = false>
+using OutputParamTag = ParamTag<ParamCategory::Output, T, UseSoa>;
 
 /**
  *  Depending on the use-case, it may be benefitial to explicitly instruct the compiler to flatten

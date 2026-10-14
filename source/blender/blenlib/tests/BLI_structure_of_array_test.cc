@@ -11,9 +11,9 @@ namespace blender::tests {
 TEST(StructureOfArray, Simple)
 {
   FixedSoaArrays<float3, 5> buffer;
-  float *xs = buffer.buffer<0>();
-  float *ys = buffer.buffer<1>();
-  float *zs = buffer.buffer<2>();
+  float *xs = buffer.data<0>();
+  float *ys = buffer.data<1>();
+  float *zs = buffer.data<2>();
 
   buffer.set(0, float3(5, 3, 1));
   buffer.set(3, float3(0, 1, 2));
@@ -38,10 +38,10 @@ TEST(StructureOfArray, DerivedColorType)
 
   FixedSoaArrays<ColorGeometry4f, 4> buffer;
   buffer.set(1, ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));
-  EXPECT_EQ(buffer.buffer<0>()[1], 0.1f);
-  EXPECT_EQ(buffer.buffer<1>()[1], 0.2f);
-  EXPECT_EQ(buffer.buffer<2>()[1], 0.3f);
-  EXPECT_EQ(buffer.buffer<3>()[1], 1.0f);
+  EXPECT_EQ(buffer.data<0>()[1], 0.1f);
+  EXPECT_EQ(buffer.data<1>()[1], 0.2f);
+  EXPECT_EQ(buffer.data<2>()[1], 0.3f);
+  EXPECT_EQ(buffer.data<3>()[1], 1.0f);
   EXPECT_EQ(buffer.get(1), ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));
 }
 

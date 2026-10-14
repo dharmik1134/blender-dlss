@@ -174,9 +174,6 @@ consteval MultiEvalCompilerAttributes get_materialize_compiler_attributes()
   return {};
 }
 
-template<typename ParamTag>
-constexpr bool use_soa_conversion = supports_soa_conversion<typename ParamTag::base_type>;
-
 struct DummySoaArrays {};
 
 template<bool UseSoa, typename T, int64_t MaxSize> struct TempSoaStorage {
@@ -202,7 +199,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
 
   /* Local buffers that are used to temporarily store values for processing. */
   std::tuple<TypedBuffer<typename ParamTags::base_type, MaxChunkSize>...> temporary_buffers;
-  std::tuple<typename TempSoaStorage<use_soa_conversion<ParamTags>,
+  std::tuple<typename TempSoaStorage<ParamTags::use_soa,
                                      typename ParamTags::base_type,
                                      MaxChunkSize>::type...>
       soa_buffers;
@@ -225,7 +222,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
              * only once. The same unchanged buffer can then be reused in every chunk. */
             const T &in_single = *static_cast<const T *>(common_info.data);
             arg_info.mode = MaterializeArgMode::Single;
-            if constexpr (use_soa_conversion<ParamTag>) {
+            if constexpr (ParamTag::use_soa) {
               std::get<I>(soa_buffers).fill(in_single, tmp_buffer_size);
             }
             else {
@@ -270,7 +267,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
                  if (arg_info.mode == MaterializeArgMode::Single) {
                    /* The single value has been filled into a buffer already reused for every
                     * chunk. */
-                   if constexpr (use_soa_conversion<ParamTag>) {
+                   if constexpr (ParamTag::use_soa) {
                      return soa_buffer;
                    }
                    else {
@@ -282,7 +279,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
                     * into a new temporary buffer. */
                    arg_info.mode = MaterializeArgMode::Span;
                    const T *data_chunk_start = arg_info.internal_span_data + mask_start;
-                   if constexpr (use_soa_conversion<ParamTag>) {
+                   if constexpr (ParamTag::use_soa) {
                      soa_buffer.set_multiple(data_chunk_start, chunk_size);
                      return soa_buffer;
                    }
@@ -302,7 +299,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
                  /* Remember that this parameter has been materialized, so that the values are
                   * destructed properly when the chunk is done. */
                  arg_info.mode = MaterializeArgMode::Materialized;
-                 if constexpr (use_soa_conversion<ParamTag>) {
+                 if constexpr (ParamTag::use_soa) {
                    soa_buffer.set_multiple(tmp_buffer, chunk_size);
                    return soa_buffer;
                  }
@@ -312,7 +309,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
                }
                else if constexpr (ParamTag::category == ParamCategory::Mutable) {
                  T *param_buffer = params;
-                 if constexpr (use_soa_conversion<ParamTag>) {
+                 if constexpr (ParamTag::use_soa) {
                    if (sliced_mask_is_range) {
                      soa_buffer.set_multiple(param_buffer + mask_start, chunk_size);
                    }
@@ -334,7 +331,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
                  }
                }
                else if constexpr (ParamTag::category == ParamCategory::Output) {
-                 if constexpr (use_soa_conversion<ParamTag>) {
+                 if constexpr (ParamTag::use_soa) {
                    return soa_buffer;
                  }
                  else {
@@ -364,7 +361,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
           }
           else if constexpr (ParamTag::category == ParamCategory::Mutable) {
             T *param_buffer = params;
-            if constexpr (use_soa_conversion<ParamTag>) {
+            if constexpr (ParamTag::use_soa) {
               if (sliced_mask_is_range) {
                 soa_buffer.get_multiple(param_buffer + mask_start, chunk_size);
               }
@@ -385,7 +382,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
           }
           else if constexpr (ParamTag::category == ParamCategory::Output) {
             T *param_buffer = params;
-            if constexpr (use_soa_conversion<ParamTag>) {
+            if constexpr (ParamTag::use_soa) {
               if (sliced_mask_is_range) {
                 soa_buffer.get_multiple(param_buffer + mask_start, chunk_size);
               }
@@ -415,7 +412,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
         using T = typename ParamTag::base_type;
         [[maybe_unused]] MaterializeArgInfo<ParamTags> &arg_info = std::get<I>(args_info);
         if constexpr (ParamTag::category == ParamCategory::Input) {
-          if constexpr (!use_soa_conversion<ParamTag>) {
+          if constexpr (!ParamTag::use_soa) {
             if (arg_info.mode == MaterializeArgMode::Single) {
               T *tmp_buffer = std::get<I>(temporary_buffers).ptr();
               destruct_n(tmp_buffer, tmp_buffer_size);

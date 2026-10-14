@@ -107,14 +107,14 @@ TEST_F(VirtualArrayExecTest, EvaluateChunkedVArrayInt3)
   evaluate_chunked_varray<64>(
       [](const int64_t size,
          const FixedSoaArrays<int3, 64> &a,
-         const FixedSoaArrays<int3, 64> &b,
+         const int3 *b,
          FixedSoaArrays<int3, 64> &r_out) {
         for (const int64_t i : IndexRange(size)) {
-          r_out.set(i, a.get(i) * b.get(i));
+          r_out.set(i, a.get(i) * b[i]);
         }
       },
       IndexMask(2),
-      TypeSequence<InputParamTag<int3>, InputParamTag<int3>, OutputParamTag<int3>>(),
+      TypeSequence<InputParamTag<int3, true>, InputParamTag<int3>, OutputParamTag<int3, true>>(),
       in1,
       in2,
       out);
