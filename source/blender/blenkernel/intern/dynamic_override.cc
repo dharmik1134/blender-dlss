@@ -640,11 +640,17 @@ DynamicOverrideRuleProperty *rule_rna_property_add(Main &bmain,
     return nullptr;
   }
 
-  BLI_assert(rule_rna_property_lookup(rule, rna_path) == nullptr);
+  if (rule_rna_property_lookup(rule, rna_path) != nullptr) {
+    /* This RNA path is already overridden by this rule. */
+    return nullptr;
+  }
   DynamicOverrideRuleProperty *rule_property = MEM_new<DynamicOverrideRuleProperty>(__func__);
   rule_property->runtime = MEM_new<RulePropertyRuntime>(__func__);
   if (!rule_property_rna_path_set(rule, *rule_property, rna_path.path)) {
     BLI_assert_unreachable();
+    rule_property_free(*rule_property);
+    MEM_delete(rule_property);
+    return nullptr;
   }
   /* Sub-item data (e.g. collection item names or array indices) are not supported currently for
    * dynamic overrides. */

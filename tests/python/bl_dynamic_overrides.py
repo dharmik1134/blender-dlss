@@ -83,6 +83,10 @@ class TestDynamicOverrides(TestHelper):
         obj_eval = bpy.context.view_layer.depsgraph.id_eval_get(obj)
         self.assertEqual(tuple(obj_eval.location), tuple(obj_dynoverride_rule.override_values.location))
 
+        # Attempt to add another rule property for the same RNA path will return None.
+        obj_dynoverride_prop_duplicate = obj_dynoverride_rule.properties.add_for_rnapath("location")
+        self.assertIsNone(obj_dynoverride_prop_duplicate)
+
         # Mute the rule and/or the property must undo evaluated changes.
         obj_dynoverride_rule.is_muted = True
         bpy.context.view_layer.update()
