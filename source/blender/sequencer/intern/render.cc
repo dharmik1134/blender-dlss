@@ -165,7 +165,7 @@ static void ensure_ibuf_is_color_space(ImBuf *ibuf, bool make_float, const char 
                                         ibuf->channels,
                                         from_colorspace,
                                         to_colorspace,
-                                        true);
+                                        ibuf->can_contain_alpha() && IMB_alpha_affects_rgb(ibuf));
     IMB_colormanagement_assign_float_colorspace(ibuf, to_colorspace);
   }
 }
