@@ -1080,6 +1080,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
   for (ARegion &region : area->regionbase) {
     /* Don't do redraw when it's only tagged for text cursor blink. */
     if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR) {
+      region.runtime->do_draw = 0;
       continue;
     }
     if (!region.runtime->visible || !region.runtime->do_draw) {
@@ -1303,6 +1304,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       }
       if (region.overlap) {
         wm_draw_region_blend(&region, 0, true);
+        wm_region_draw_cursor_overlay(C, region, topmost_active_region == &region);
       }
     }
   }
