@@ -1704,7 +1704,7 @@ static void serialize_list(const nodes::GListPtr &list_ptr,
   }
   const nodes::GList &list = *list_ptr;
   /* GPU lists are removed before baking, see #RuntimeToBakeValue. */
-  BLI_assert(list.storage_type() != nodes::GList::StorageType::GPU);
+  BLI_assert(list.storage_type() != nodes::GList::StorageType::GPUArray);
   const CPPType &type = list.cpp_type();
   std::optional<eCustomDataType> data_type;
   if (type.is<SocketValueVariant>()) {

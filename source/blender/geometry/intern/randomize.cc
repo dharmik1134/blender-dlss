@@ -106,7 +106,7 @@ static void reorder_attribute_domain(bke::AttributeStorage &data,
       case bke::GList::StorageType::Single: {
         break;
       }
-      case bke::GList::StorageType::GPU: {
+      case bke::GList::StorageType::GPUArray: {
         BLI_assert_unreachable();
         break;
       }
@@ -223,7 +223,7 @@ static void reorder_attribute_groups(bke::AttributeStorage &storage,
       case bke::GList::StorageType::Single: {
         break;
       }
-      case bke::GList::StorageType::GPU: {
+      case bke::GList::StorageType::GPUArray: {
         BLI_assert_unreachable();
         break;
       }

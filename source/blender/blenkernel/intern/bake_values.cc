@@ -253,7 +253,7 @@ class RuntimeToBakeValue {
 
   [[nodiscard]] bool runtime_to_bake__List(nodes::GList &list)
   {
-    if (list.storage_type() == nodes::GList::StorageType::GPU) {
+    if (list.storage_type() == nodes::GList::StorageType::GPUArray) {
       return false;
     }
     const CPPType &list_cpp_type = list.cpp_type();

@@ -264,7 +264,7 @@ static void add_list_to_params(mf::ParamsBuilder &params,
     const CPPType &cpp_type = param_type.data_type().single_type();
     if (input_variant.is_list()) {
       if (GListPtr list = *input_variant.get_if<nodes::GListPtr>()) {
-        if (list->storage_type() == GList::StorageType::GPU) {
+        if (list->storage_type() == GList::StorageType::GPUArray) {
           r_error_message = TIP_("Lists stored on the GPU are not supported");
           return false;
         }

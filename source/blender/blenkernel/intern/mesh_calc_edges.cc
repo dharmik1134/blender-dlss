@@ -522,7 +522,7 @@ void mesh_calc_edges(Mesh &mesh,
         attr.assign_data(bke::GList(std::move(dst_data)));
         break;
       }
-      case GList::StorageType::GPU: {
+      case GList::StorageType::GPUArray: {
         BLI_assert_unreachable();
         break;
       }

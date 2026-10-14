@@ -434,7 +434,7 @@ static void remove_invalid_faces(Mesh &mesh, const IndexMask &valid_faces)
           case GList::StorageType::Single:
             attr.data().resize(valid_faces_num);
             break;
-          case GList::StorageType::GPU:
+          case GList::StorageType::GPUArray:
             BLI_assert_unreachable();
             break;
         }
@@ -455,7 +455,7 @@ static void remove_invalid_faces(Mesh &mesh, const IndexMask &valid_faces)
           case GList::StorageType::Single:
             attr.data().resize(new_faces.total_size());
             break;
-          case GList::StorageType::GPU:
+          case GList::StorageType::GPUArray:
             BLI_assert_unreachable();
             break;
         }
@@ -541,7 +541,7 @@ static void remove_invalid_edges(Mesh &mesh, const IndexMask &valid_edges)
       case GList::StorageType::Single:
         attr.data().resize(valid_edges_num);
         break;
-      case GList::StorageType::GPU:
+      case GList::StorageType::GPUArray:
         BLI_assert_unreachable();
         break;
     }

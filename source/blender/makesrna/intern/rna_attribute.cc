@@ -512,7 +512,7 @@ static int rna_Attribute_storage_type_get(PointerRNA *ptr)
       return int(bke::AttrStorageType::Array);
     case bke::GList::StorageType::Single:
       return int(bke::AttrStorageType::Single);
-    case bke::GList::StorageType::GPU:
+    case bke::GList::StorageType::GPUArray:
       break;
   }
   BLI_assert_unreachable();

@@ -69,7 +69,7 @@ class GList {
    */
   class GPUData {
    public:
-    gpu::VertBuf *buffer;
+    const gpu::VertBuf *buffer;
     /** Owns the buffer. */
     ImplicitSharingPtr<> sharing_info;
   };
@@ -80,7 +80,7 @@ class GList {
   enum class StorageType : int8_t {
     Array,
     Single,
-    GPU,
+    GPUArray,
   };
 
  private:
@@ -272,7 +272,7 @@ inline GList::StorageType GList::storage_type() const
           return StorageType::Single;
         }
         else if constexpr (std::is_same_v<T, GPUData>) {
-          return StorageType::GPU;
+          return StorageType::GPUArray;
         }
         else {
           BLI_assert_unreachable_static_t(T);

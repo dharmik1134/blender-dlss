@@ -60,7 +60,7 @@ static GPointer default_value_for_type(const CPPType &type)
  */
 static void check_cpu_storage(const GList &data)
 {
-  if (data.storage_type() == GList::StorageType::GPU) {
+  if (data.storage_type() == GList::StorageType::GPUArray) {
     CLOG_FATAL(&LOG, "Attribute data stored on the GPU is not supported");
   }
 }
