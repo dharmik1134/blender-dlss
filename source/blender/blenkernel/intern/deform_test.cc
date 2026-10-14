@@ -3,9 +3,22 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BKE_deform.hh"
+#include "BKE_global.hh"
 #include "BKE_gtest_base.hh"
+#include "BKE_main.hh"
+#include "BKE_mesh.hh"
+#include "BKE_modifier.hh"
+#include "BKE_object.hh"
+#include "BKE_object_deform.h"
 
+#include "BLI_listbase.hh"
+#include "MEM_guardedalloc.h"
+
+#include "DNA_ID.h"
+#include "DNA_mesh_types.h"
 #include "DNA_meshdata_types.h"
+#include "DNA_modifier_types.h"
+#include "DNA_object_types.h"
 
 #include "testing/testing.h"
 
@@ -225,6 +238,97 @@ TEST_F(DeformWeightsNormalizeTest, FourWeights)
   EXPECT_FLOAT_EQ(0.875 / 3.0, weights[2].weight);
   EXPECT_FLOAT_EQ(0.875 * 2.0 / 3.0, weights[3].weight);
   EXPECT_FLOAT_EQ(0.0f, weights[0].weight);
+}
+
+/** Tests for #BKE_object_defgroup_set_name. */
+class DefgroupRenameTest : public BlenderGTestBase {
+ protected:
+  Main *bmain = nullptr;
+
+  void SetUp() override
+  {
+    bmain = BKE_main_new();
+    /* #DEG_id_tag_update reads the global main. */
+    G.main = bmain;
+  }
+
+  void TearDown() override
+  {
+    G.main = nullptr;
+    BKE_main_free(bmain);
+    bmain = nullptr;
+  }
+
+  Object *create_mesh_object(const char *name)
+  {
+    Mesh *mesh = BKE_mesh_add(bmain, name);
+    Object *ob = BKE_object_add_only_object(bmain, OB_MESH, name);
+    ob->data = id_cast<ID *>(mesh);
+    return ob;
+  }
+};
+
+TEST_F(DefgroupRenameTest, EmptyOldNameDoesNotRewriteUnsetReferences)
+{
+  Object *ob = create_mesh_object("Object");
+  Mesh *mesh = id_cast<Mesh *>(ob->data);
+
+  /* A vertex group with an empty name can only be created directly, RNA always
+   * assigns a name. */
+  bDeformGroup *dg = MEM_new<bDeformGroup>(__func__);
+  ASSERT_EQ('\0', dg->name[0]);
+  BLI_addtail(&mesh->vertex_group_names, dg);
+
+  /* An unset reference, meaning "no vertex group" rather than any named group. */
+  ModifierData *md = BKE_modifier_new(eModifierType_Mask);
+  BLI_addtail(&ob->modifiers, md);
+  MaskModifierData *mmd = reinterpret_cast<MaskModifierData *>(md);
+  ASSERT_EQ('\0', mmd->vgroup[0]);
+
+  mesh->id.recalc = 0;
+  const bool renamed = BKE_object_defgroup_set_name(bmain, dg, ob, "Named");
+
+  /* The name itself is still assigned. */
+  EXPECT_STREQ("Named", dg->name);
+  /* But the unset reference must not have been rewritten, and nothing was renamed. */
+  EXPECT_STREQ("", mmd->vgroup);
+  EXPECT_FALSE(renamed);
+}
+
+TEST_F(DefgroupRenameTest, RenamingAlwaysTagsGeometryForRecalc)
+{
+  Object *ob = create_mesh_object("Object");
+  Mesh *mesh = id_cast<Mesh *>(ob->data);
+
+  bDeformGroup *dg = BKE_object_defgroup_add_name(ob, "Group");
+  ASSERT_NE(dg, nullptr);
+  ASSERT_STREQ("Group", dg->name);
+
+  /* Nothing references the group by name. Still, a modifier may reference it through
+   * a bone name (for example bone envelopes), so the geometry needs recalculating. */
+  mesh->id.recalc = 0;
+  const bool renamed = BKE_object_defgroup_set_name(bmain, dg, ob, "Renamed");
+
+  EXPECT_STREQ("Renamed", dg->name);
+  EXPECT_FALSE(renamed);
+  EXPECT_NE(0u, mesh->id.recalc & ID_RECALC_GEOMETRY);
+}
+
+TEST_F(DefgroupRenameTest, NoOpRenameDoesNotTagGeometryForRecalc)
+{
+  Object *ob = create_mesh_object("Object");
+  Mesh *mesh = id_cast<Mesh *>(ob->data);
+
+  bDeformGroup *dg = BKE_object_defgroup_add_name(ob, "Group");
+  ASSERT_NE(dg, nullptr);
+
+  /* Renaming to the current name is a no-op, so nothing should be tagged. */
+  mesh->id.recalc = 0;
+  const bool renamed = BKE_object_defgroup_set_name(bmain, dg, ob, "Group");
+
+  EXPECT_STREQ("Group", dg->name);
+  EXPECT_FALSE(renamed);
+  EXPECT_EQ(0u, mesh->id.recalc & ID_RECALC_GEOMETRY);
 }
 
 }  // namespace blender::bke::tests

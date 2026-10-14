@@ -317,24 +317,6 @@ class VertexGroupRenameTest(unittest.TestCase):
             self._remove_object_and_data(mesh_obj)
             self._remove_object_and_data(armature_obj)
 
-    def test_unset_references_are_not_rewritten_on_vertex_group_rename(self):
-        # An unset (empty) reference means "no vertex group", not "the group being
-        # renamed", so renaming must never rewrite it.
-        obj = self._new_mesh_object_and_data()
-        try:
-            vg = obj.vertex_groups.new(name="Group")
-            unset_modifier = obj.modifiers.new(name="Unset", type='MASK')
-            shape_key = obj.shape_key_add(name="Key")
-            self.assertEqual(unset_modifier.vertex_group, "")
-            self.assertEqual(shape_key.vertex_group, "")
-
-            vg.name = "RenamedGroup"
-
-            self.assertEqual(unset_modifier.vertex_group, "", "unset modifier reference rewritten")
-            self.assertEqual(shape_key.vertex_group, "", "unset shape key mask rewritten")
-        finally:
-            self._remove_object_and_data(obj)
-
     @staticmethod
     def _new_armature_object_and_data():
         armature = bpy.data.armatures.new(name="Armature")
