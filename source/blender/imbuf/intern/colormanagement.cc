@@ -1758,6 +1758,8 @@ bool IMB_colormanagement_set_whitepoint(const float whitepoint[3], float &temper
 
 struct DisplayBufferThread {
   ColormanageProcessor *cm_processor;
+  const float *source_buffer;
+  bool flatten_alpha;
 
   float *buffer;
   uchar *byte_buffer;
@@ -1779,6 +1781,8 @@ struct DisplayBufferInitData {
   ImBuf *ibuf;
   ColormanageProcessor *cm_processor;
   bool predivide;
+  const float *source_buffer;
+  bool flatten_alpha;
   float *buffer;
   uchar *byte_buffer;
 
@@ -1807,6 +1811,10 @@ static void display_buffer_init_handle(DisplayBufferThread *handle,
   if (init_data->buffer) {
     handle->buffer = init_data->buffer + offset;
   }
+  if (init_data->source_buffer) {
+    handle->source_buffer = init_data->source_buffer + offset;
+  }
+  handle->flatten_alpha = init_data->flatten_alpha;
 
   if (init_data->byte_buffer) {
     handle->byte_buffer = init_data->byte_buffer + byte_buffer_offset;
@@ -1896,6 +1904,23 @@ static void display_buffer_apply_get_linear_buffer(DisplayBufferThread *handle,
 
 static void do_display_buffer_apply_thread(DisplayBufferThread *handle)
 {
+  /* Initialize new output storage and flatten alpha while the pixels are local to this task. */
+  if (handle->flatten_alpha) {
+    /* Same result as IMB_alpha_under_color_float with black: just copy RGB
+     * and set alpha to one. */
+    for (size_t i = 0; i < size_t(handle->width) * handle->tot_line; i++) {
+      float *dst = handle->buffer + i * 4;
+      const float *src = handle->source_buffer + i * 4;
+      copy_v3_v3(dst, src);
+      dst[3] = 1.0f;
+    }
+  }
+  else if (handle->source_buffer != handle->buffer) {
+    memcpy(handle->buffer,
+           handle->source_buffer,
+           size_t(handle->width) * handle->tot_line * handle->channels * sizeof(float));
+  }
+
   ColormanageProcessor *cm_processor = handle->cm_processor;
   if (cm_processor == nullptr) {
     /* No conversion is needed. */
@@ -1945,16 +1970,20 @@ static void do_display_buffer_apply_thread(DisplayBufferThread *handle)
 }
 
 static void display_buffer_apply_threaded(ImBuf *ibuf,
+                                          const float *source_buffer,
                                           float *buffer,
                                           uchar *byte_buffer,
                                           ColormanageProcessor *cm_processor,
-                                          const bool predivide)
+                                          const bool predivide,
+                                          const bool flatten_alpha)
 {
   DisplayBufferInitData init_data;
 
   init_data.ibuf = ibuf;
   init_data.cm_processor = cm_processor;
   init_data.predivide = predivide;
+  init_data.source_buffer = source_buffer;
+  init_data.flatten_alpha = flatten_alpha;
   init_data.buffer = buffer;
   init_data.byte_buffer = byte_buffer;
 
@@ -2051,11 +2080,9 @@ static void colormanage_display_buffer_process(ImBuf *ibuf,
                                                const ColorManagedViewSettings *view_settings,
                                                const ColorManagedDisplaySettings *display_settings,
                                                const ColorManagedDisplaySpace display_space,
-                                               const bool predivide)
+                                               const bool predivide,
+                                               const bool flatten_alpha)
 {
-  float *display_buffer = ibuf->float_data_for_write();
-  uchar *display_buffer_byte = ibuf->byte_data_for_write();
-
   std::optional<ColormanageProcessor> cm_processor;
   if (imb_colormanagement_display_processor_needed(
           ibuf, view_settings, display_settings, display_space))
@@ -2066,7 +2093,27 @@ static void colormanage_display_buffer_process(ImBuf *ibuf,
 
   ColormanageProcessor *processor = cm_processor ? &*cm_processor : nullptr;
 
-  display_buffer_apply_threaded(ibuf, display_buffer, display_buffer_byte, processor, predivide);
+  /* Keep shared source storage alive until we are done with conversion.
+   * Avoids full image copy done by float_data_for_write(). */
+  ImBufFloatBuffer source_buffer;
+  if (ibuf->float_data() && !ibuf->float_buffer.sharing_info->is_mutable() &&
+      (processor || flatten_alpha))
+  {
+    source_buffer = ibuf->float_buffer;
+    float *output = MEM_new_array_uninitialized<float>(size_t(ibuf->x) * ibuf->y * ibuf->channels,
+                                                       __func__);
+    ibuf->assign_float_data(output);
+    ibuf->float_buffer.colorspace = source_buffer.colorspace;
+  }
+  float *display_buffer = ibuf->float_data_for_write();
+  uchar *display_buffer_byte = ibuf->byte_data_for_write();
+  display_buffer_apply_threaded(ibuf,
+                                source_buffer.data ? source_buffer.data : display_buffer,
+                                display_buffer,
+                                display_buffer_byte,
+                                processor,
+                                predivide,
+                                flatten_alpha);
 }
 
 /** \} */
@@ -2660,6 +2707,9 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
    * with color management conversions applied. This may be for either applying the
    * display transform for renders, or a user specified color space for the file. */
   const bool byte_output = BKE_image_format_is_byte(image_format);
+  const bool display_output = save_as_render && !linear_float_output;
+  const bool flatten_float_alpha = display_output && ibuf->float_data() && ibuf->channels == 4 &&
+                                   image_format->color_mode != ImColorMode::RGBA;
 
   /* Create temporary byte image buffer if we are saving byte as float. */
   if (byte_output && ibuf->float_data() && ibuf->byte_data()) {
@@ -2683,7 +2733,9 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
 
     colormanaged_ibuf = imbuf_ensure_editable(ibuf, colormanaged_ibuf, allocate_result);
 
-    if (colormanaged_ibuf->float_data() && colormanaged_ibuf->channels == 4) {
+    if (colormanaged_ibuf->float_data() && colormanaged_ibuf->channels == 4 &&
+        !flatten_float_alpha)
+    {
       IMB_alpha_under_color_float(colormanaged_ibuf->float_data_for_write(),
                                   colormanaged_ibuf->x,
                                   colormanaged_ibuf->y,
@@ -2698,7 +2750,7 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
     }
   }
 
-  if (save_as_render && !linear_float_output) {
+  if (display_output) {
     /* Render output: perform conversion to display space using view transform. */
     colormanaged_ibuf = imbuf_ensure_editable(ibuf, colormanaged_ibuf, allocate_result);
 
@@ -2713,8 +2765,9 @@ ImBuf *IMB_colormanagement_imbuf_for_write(ImBuf *ibuf,
         &image_format->display_settings,
         image_format->media_type == MEDIA_TYPE_VIDEO ? DISPLAY_SPACE_VIDEO_OUTPUT :
                                                        DISPLAY_SPACE_IMAGE_OUTPUT,
-        /* RGB output was flattened to opaque above. */
-        image_format->color_mode == ImColorMode::RGBA && IMB_alpha_affects_rgb(colormanaged_ibuf));
+        /* RGB output is flattened to opaque before conversion. */
+        image_format->color_mode == ImColorMode::RGBA && IMB_alpha_affects_rgb(colormanaged_ibuf),
+        flatten_float_alpha);
 
     if (colormanaged_ibuf->float_data()) {
       /* Float buffer isn't linear anymore.
