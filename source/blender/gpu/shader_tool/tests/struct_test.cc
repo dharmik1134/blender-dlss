@@ -1502,4 +1502,268 @@ T b;
   }
 }
 
+TEST(shader_tool, Inheritance)
+{
+  {
+    string input = R"(
+struct A { int a; };
+struct B : A {};
+struct C : B {};
+void f(C c) {
+  c.a;
+}
+)";
+    string expect = R"(
+struct A { int a; };
+#line 2
+A A_ctor_() {A r;r.a=0;return r;}
+struct B {A _A;
+#line 3
+              };
+#line 3
+B B_ctor_() {B r;r._A=A_ctor_();return r;}
+struct C {B _B;
+#line 4
+              };
+#line 4
+C C_ctor_() {C r;r._B=B_ctor_();return r;}
+void f(C c) {
+  c._B._A.a;
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+struct A {}; struct B {}; struct C {};
+struct D : private A, public B, protected C {};
+)";
+    string expect = R"(
+struct A {int _pad;
+#line 2
+          };
+#line 2
+A A_ctor_() {A r;r._pad=0;return r;}
+#line 2
+             struct B {int _pad;
+#line 2
+                       };
+#line 2
+B B_ctor_() {B r;r._pad=0;return r;}
+#line 2
+                          struct C {int _pad;
+#line 2
+                                    };
+#line 2
+C C_ctor_() {C r;r._pad=0;return r;}
+struct D {A _A; B _B; C _C;                  };
+#line 3
+D D_ctor_() {D r;r._A=A_ctor_();r._B=B_ctor_();r._C=C_ctor_();return r;}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    /* Member inheritance.. */
+    string input = R"(
+struct A {
+  int a;
+  struct U {};
+  void m() {}
+  static void s() {}
+};
+
+struct B : A {};
+
+void f(B b) {
+  b.a;
+  B::U bu;
+  b.m();
+  B::s();
+}
+)";
+    string expect = R"(#line 4
+  struct A_U {int _pad;
+#line 4
+            };
+#line 4
+A_U A_U_ctor_() {A_U r;r._pad=0;return r;}
+#line 2
+struct A {
+  int a;
+#line 7
+};
+#line 2
+A A_ctor_() {A r;r.a=0;return r;}
+
+#ifndef GPU_METAL
+void _m(_ref(A ,this_));
+       void A_s();
+#endif
+#line 5
+  void _m(_ref(A ,this_)) {
+#line 5
+            }
+         void A_s() {
+#line 6
+                   }
+
+
+struct B {A _A;
+#line 9
+              };
+#line 9
+B B_ctor_() {B r;r._A=A_ctor_();return r;}
+
+void f(B b) {
+  b._A.a;
+  A_U bu;
+  _m(b);
+  A_s();
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    /* Member hiding. */
+    string input = R"(
+struct A {
+  int a;
+  struct U {};
+  void m() {}
+  static void s() {}
+};
+
+struct B : A {
+  int a;
+  struct U {};
+  void m() {}
+  static void s() {}
+};
+
+void f(A a, B b) {
+  a.a;
+  b.a;
+  A::U au;
+  B::U bu;
+  a.m();
+  b.m();
+  A::s();
+  B::s();
+}
+)";
+    string expect = R"(#line 4
+  struct A_U {int _pad;
+#line 4
+            };
+#line 4
+A_U A_U_ctor_() {A_U r;r._pad=0;return r;}
+#line 2
+struct A {
+  int a;
+#line 7
+};
+#line 2
+A A_ctor_() {A r;r.a=0;return r;}
+
+#ifndef GPU_METAL
+void _m(_ref(A ,this_));
+       void A_s();
+#endif
+#line 5
+  void _m(_ref(A ,this_)) {
+#line 5
+            }
+         void A_s() {
+#line 6
+                   }
+#line 11
+  struct B_U {int _pad;
+#line 11
+            };
+#line 11
+B_U B_U_ctor_() {B_U r;r._pad=0;return r;}
+#line 9
+struct B {
+  A _A;
+#line 10
+  int a;
+#line 14
+};
+#line 9
+B B_ctor_() {B r;r._A=A_ctor_();r.a=0;return r;}
+
+#ifndef GPU_METAL
+void _m(_ref(B ,this_));
+       void B_s();
+#endif
+#line 12
+  void _m(_ref(B ,this_)) {
+#line 12
+            }
+         void B_s() {
+#line 13
+                   }
+
+
+void f(A a, B b) {
+  a.a;
+  b.a;
+  A_U au;
+  B_U bu;
+  _m(a);
+  _m(b);
+  A_s();
+  B_s();
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    /* Diamond inheritance. */
+    string input = R"(
+struct A {
+  int a;
+};
+struct B : A {};
+struct C : A {};
+struct D : B, C {};
+)";
+    string expect = R"(
+struct A {
+  int a;
+};
+#line 2
+A A_ctor_() {A r;r.a=0;return r;}
+
+
+struct B {A _A;
+#line 5
+              };
+#line 5
+B B_ctor_() {B r;r._A=A_ctor_();return r;}
+struct C {A _A;
+#line 6
+              };
+#line 6
+C C_ctor_() {C r;r._A=A_ctor_();return r;}
+struct D {B _B; C _C;
+#line 7
+                 };
+#line 7
+D D_ctor_() {D r;r._B=B_ctor_();r._C=C_ctor_();return r;}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+}
+
 }  // namespace blender::gpu::tests
