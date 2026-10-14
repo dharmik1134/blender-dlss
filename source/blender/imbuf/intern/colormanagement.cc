@@ -59,7 +59,6 @@
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_legacy_types.hh"
-#include "BKE_path_templates.hh"
 
 #include "GPU_capabilities.hh"
 
@@ -401,22 +400,7 @@ static std::string colormanage_project_config_path_resolve(const StringRef path,
     return path;
   }
 
-  /* Resolve path templates. */
-  char path_expanded[FILE_MAX];
-  path.copy_utf8_truncated(path_expanded);
-
-  bke::path_templates::VariableMap variables;
-  BKE_add_template_variables_for_project(variables, project);
-  if (!BKE_path_apply_template(path_expanded, sizeof(path_expanded), variables).is_empty()) {
-    return "";
-  }
-
-  /* Require absolute path, and no // blend file relative path. */
-  if (BLI_path_is_rel(path_expanded) || !BLI_path_is_abs_from_cwd(path_expanded)) {
-    return "";
-  }
-
-  return path_expanded;
+  return BKE_blender_project_path_resolve(path, project);
 }
 
 static Vector<ColorManagedConfigPath> colormanage_config_candidates_get(const Main *bmain)
@@ -707,6 +691,13 @@ static bool colormanage_use_look(const char *look_name, const char *view_name)
   return (look && look->is_noop == false && colormanage_compatible_look(look, view_name));
 }
 
+static float colormanage_exponent(float gamma)
+{
+  const float exponent = 1.0f / std::max(FLT_EPSILON, gamma);
+  /* OpenColorIO reports an error for exponents bigger than this. */
+  return std::min(exponent, 100.0f);
+}
+
 void IMB_colormanagement_display_settings_from_ctx(
     const bContext *C,
     ColorManagedViewSettings **r_view_settings,
@@ -756,7 +747,7 @@ static std::shared_ptr<const ocio::CPUProcessor> get_display_buffer_processor(
   display_parameters.display = display_settings.display_device;
   display_parameters.look = colormanage_use_look(look, view_transform) ? look : "";
   display_parameters.scale = (exposure == 0.0f) ? 1.0f : powf(2.0f, exposure);
-  display_parameters.exponent = (gamma == 1.0f) ? 1.0f : 1.0f / max_ff(FLT_EPSILON, gamma);
+  display_parameters.exponent = colormanage_exponent(gamma);
   display_parameters.temperature = temperature;
   display_parameters.tint = tint;
   display_parameters.use_white_balance = use_white_balance;
@@ -4245,7 +4236,7 @@ bool IMB_colormanagement_setup_glsl_draw_from_space(
   display_parameters.look = (use_look) ? applied_view_settings->look : "";
   display_parameters.curve_mapping = applied_curve_mapping;
   display_parameters.scale = (exposure == 0.0f) ? 1.0f : powf(2.0f, exposure);
-  display_parameters.exponent = (gamma == 1.0f) ? 1.0f : 1.0f / max_ff(FLT_EPSILON, gamma);
+  display_parameters.exponent = colormanage_exponent(gamma);
   display_parameters.dither = dither;
   display_parameters.temperature = applied_view_settings->temperature;
   display_parameters.tint = applied_view_settings->tint;
