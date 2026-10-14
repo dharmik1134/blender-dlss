@@ -153,6 +153,12 @@ static SpaceLink *custom_space_create(const ScrArea * /*area*/, const Scene * /*
   footer->regiontype = RGN_TYPE_FOOTER;
   footer->alignment = (U.uiflag & USER_HEADER_BOTTOM) ? RGN_ALIGN_TOP : RGN_ALIGN_BOTTOM;
 
+  ARegion *toolbar = BKE_area_region_new();
+  BLI_addtail(&space->regionbase, toolbar);
+  toolbar->regiontype = RGN_TYPE_TOOLS;
+  toolbar->alignment = RGN_ALIGN_LEFT;
+  toolbar->flag = RGN_FLAG_HIDDEN;
+
   ARegion *sidebar = BKE_area_region_new();
   BLI_addtail(&space->regionbase, sidebar);
   sidebar->regiontype = RGN_TYPE_UI;
@@ -280,6 +286,17 @@ static void ed_spacetype_custom_register()
   main_region->draw = custom_space_main_region_draw;
   main_region->keymapflag = ED_KEYMAP_UI;
   BLI_addhead(&st->regiontypes, main_region);
+
+  ARegionType *toolbar = MEM_new_zeroed<ARegionType>("custom space toolbar region");
+  toolbar->regionid = RGN_TYPE_TOOLS;
+  toolbar->flag = ARegionTypeFlag::UsePanelCategoryTabs;
+  toolbar->prefsizex = UI_SIDEBAR_PANEL_WIDTH;
+  toolbar->keymapflag = ED_KEYMAP_UI;
+  toolbar->init = ED_region_panels_init;
+  toolbar->snap_size = ED_region_generic_panel_region_snap_size;
+  toolbar->layout = ED_region_panels_layout;
+  toolbar->draw = ED_region_panels_draw;
+  BLI_addhead(&st->regiontypes, toolbar);
 
   ARegionType *sidebar = MEM_new_zeroed<ARegionType>("custom space sidebar region");
   sidebar->regionid = RGN_TYPE_UI;

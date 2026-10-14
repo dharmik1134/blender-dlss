@@ -10070,7 +10070,7 @@ static void rna_def_space_custom(BlenderRNA *brna)
   RNA_def_struct_sdna(srna, "SpaceCustom");
   RNA_def_struct_ui_text(srna, "Custom Space", "Add-on-defined space data");
 
-  rna_def_space_generic_show_region_toggles(srna, 1 << RGN_TYPE_UI);
+  rna_def_space_generic_show_region_toggles(srna, (1 << RGN_TYPE_UI) | (1 << RGN_TYPE_TOOLS));
 }
 
 static void rna_def_space_project(BlenderRNA *brna)
