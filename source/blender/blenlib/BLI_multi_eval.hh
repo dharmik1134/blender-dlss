@@ -139,26 +139,15 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_arg(T &&v)
   }
 }
 
-/**
- * Wraps the called function in a function which has a flatten attribute. `noinline` is used as
- * well because otherwise the compiler may inline this function first, which looses the flatten
- * attribute.
- */
-template<typename Fn>
-[[gnu::flatten, gnu::noinline]] inline decltype(auto) compile_flattened(Fn &&fn)
+template<bool UnrollLoop, typename ElementFn, typename... ParamTags, typename... Args>
+[[gnu::flatten, gnu::noinline]] inline void evaluate_element_wise_flattened(
+    const ElementFn &element_fn,
+    TypeSequence<ParamTags...> param_tags,
+    const int64_t size,
+    Args *__restrict... args)
 {
-  return std::forward<Fn>(fn)();
-}
-
-template<MultiEvalCompilerAttributes Attributes, typename Fn>
-inline decltype(auto) compile_with_function_attributes(Fn &&fn)
-{
-  if constexpr (Attributes.flatten) {
-    return compile_flattened(std::forward<Fn>(fn));
-  }
-  else {
-    return std::forward<Fn>(fn)();
-  }
+  evaluate_element_wise_impl<UnrollLoop>(
+      element_fn, param_tags, std::index_sequence_for<ParamTags...>(), size, args...);
 }
 
 }  // namespace detail
@@ -172,14 +161,18 @@ inline void evaluate_element_wise(const ElementFn &element_fn,
                                   const int64_t size,
                                   Args &&...args)
 {
-  detail::compile_with_function_attributes<Attributes>([&]() {
+  if constexpr (Attributes.flatten) {
+    detail::evaluate_element_wise_flattened<Attributes.unroll>(
+        element_fn, param_tags, size, detail::to_eval_pointer_arg<ParamTags>(args)...);
+  }
+  else {
     detail::evaluate_element_wise_impl<Attributes.unroll>(
         element_fn,
         param_tags,
         std::index_sequence_for<ParamTags...>(),
         size,
         detail::to_eval_pointer_arg<ParamTags>(args)...);
-  });
+  }
 }
 
 }  // namespace blender::multi_eval
