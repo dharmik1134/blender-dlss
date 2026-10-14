@@ -99,7 +99,6 @@ template<typename Derived, typename ValueT> class SoaReadMixin {
   {
     const Derived &derived = static_cast<const Derived &>(*this);
     derived.assert_valid_range(IndexRange(size));
-    /* TODO: Replace type-specialized transpose dispatch with a generic approach. */
     if constexpr (SoaFloat3Like<ValueT>) {
       soa_to_aos_float3(size,
                         derived.template data<0>(),
