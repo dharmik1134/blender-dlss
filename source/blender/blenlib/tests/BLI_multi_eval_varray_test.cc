@@ -98,6 +98,31 @@ TEST_F(VirtualArrayExecTest, EvaluateChunkedVArraySparseMask)
   EXPECT_EQ(out[7], -1);
 }
 
+TEST_F(VirtualArrayExecTest, EvaluateChunkedVArrayInt3)
+{
+  VArray<int3> in1 = VArray<int3>::from_container(Array<int3>{int3(1, 2, 3), int3(4, 5, 6)});
+  VArray<int3> in2 = VArray<int3>::from_single(int3(2, 3, 4), 2);
+  Array<int3> out(2);
+
+  evaluate_chunked_varray<64>(
+      [](const int64_t size,
+         const FixedSoaArrays<int3, 64> &a,
+         const FixedSoaArrays<int3, 64> &b,
+         FixedSoaArrays<int3, 64> &r_out) {
+        for (const int64_t i : IndexRange(size)) {
+          r_out.set(i, a.get(i) * b.get(i));
+        }
+      },
+      IndexMask(2),
+      TypeSequence<InputParamTag<int3>, InputParamTag<int3>, OutputParamTag<int3>>(),
+      in1,
+      in2,
+      out);
+
+  EXPECT_EQ(out[0], int3(2, 6, 12));
+  EXPECT_EQ(out[1], int3(8, 15, 24));
+}
+
 TEST_F(VirtualArrayExecTest, Execute1in1out)
 {
   VArray<float> in = VArray<float>::from_container(Array<float>{1.0f, 2.5f, -3.0f});
