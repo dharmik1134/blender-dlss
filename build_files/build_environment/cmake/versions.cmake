@@ -644,20 +644,22 @@ Copyright (c) 2019, Kakadu Software Pty Ltd, Australia
 Copyright (c) 2019, The University of New South Wales, Australia
 ]=])
 
-set(FFMPEG_VERSION 8.1)
-set(FFMPEG_URI http://ffmpeg.org/releases/ffmpeg-${FFMPEG_VERSION}.tar.bz2)
-set(FFMPEG_HASH c07039598df7d64d3c8b42c4e25b1959fc908621c6f6c2946881133f3b27eda2)
+# Using a main hash: the 9.1 release (libavcodec 63) hasn't been tagged yet.
+# NOTE: `patches/ffmpeg.diff` and `patches/ffmpeg_windows.diff` are generated against this commit.
+set(FFMPEG_VERSION bed45b6f2f6d8a33673d0835ef03063d7f14b19d) # Latest master on 2026-10-14
+set(FFMPEG_URI https://github.com/FFmpeg/FFmpeg/archive/${FFMPEG_VERSION}.tar.gz)
+set(FFMPEG_HASH 2eaf0e87795b1d1bc522bd768999c5d3f57c1adca072b85f08dfe8ba4750da6c)
 set(FFMPEG_HASH_TYPE SHA256)
-set(FFMPEG_FILE ffmpeg-${FFMPEG_VERSION}.tar.bz2)
-set(FFMPEG_CPE "cpe:2.3:a:ffmpeg:ffmpeg:${FFMPEG_VERSION}:*:*:*:*:*:*:*")
+set(FFMPEG_FILE ffmpeg-${FFMPEG_VERSION}.tar.gz)
+set(FFMPEG_CPE "cpe:2.3:a:ffmpeg:ffmpeg:9.1:*:*:*:*:*:*:*")
 set(FFMPEG_NAME FFmpeg)
 set(FFMPEG_HOMEPAGE https://ffmpeg.org/)
 set(FFMPEG_LICENSE SPDX:LGPL-2.1-or-later)
 set(FFMPEG_COPYRIGHT "Copyright (c) 2000-2017 the FFMPEG developers")
 
-set(FFNVCODEC_VERSION n12.1.14.0)
+set(FFNVCODEC_VERSION n13.1.15.0)
 set(FFNVCODEC_URI https://github.com/FFmpeg/nv-codec-headers/archive/${FFNVCODEC_VERSION}.tar.gz)
-set(FFNVCODEC_HASH 2fefaa227d2a3b4170797796425a59d1dd2ed5fd231db9b4244468ba327acd0b)
+set(FFNVCODEC_HASH 2255bc74d038b95aa4be30f5f66322c2176acbdb90ada1851db6993536fbeaf7)
 set(FFNVCODEC_HASH_TYPE SHA256)
 set(FFNVCODEC_FILE nv-codec-headers-${FFNVCODEC_VERSION}.tar.gz)
 set(FFNVCODEC_NAME ffnvcodec)

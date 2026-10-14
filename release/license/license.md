@@ -1809,7 +1809,7 @@ Public License instead of this License.
 
 | Library | Version | Copyright |
 | ------- | ------- | --------- |
-| [FFmpeg](https://ffmpeg.org/) | 8.1 | `Copyright (c) 2000-2017 the FFMPEG developers` |
+| [FFmpeg](https://ffmpeg.org/) | bed45b6f2f6 | `Copyright (c) 2000-2017 the FFMPEG developers` |
 | [Fribidi](https://github.com/fribidi/fribidi) | v1.0.12 | `Copyright (c) 2004-2012 Behdad Esfahbod, Dov Grobgeld, Roozbeh Pournader` |
 | [LAME](https://lame.sourceforge.io/) | 3.100 | `Copyrights (c) 1999-2011 by The LAME Project. Copyrights (c) 1999,2000,2001 by Mark Taylor. Copyrights (c) 1998 by Michael Cheng. Copyrights (c) 1995,1996,1997 by Michael Hipp: mpglib.` |
 | [libsndfile](http://libsndfile.github.io/libsndfile/) | 1.2.2 | `Copyright (C) 2011-2016 Erik de Castro Lopo <erikd@mega-nerd.com>` |
@@ -2573,7 +2573,7 @@ IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 | [Epoxy](https://github.com/anholt/libepoxy) | 1.5.10 | `Copyright © 2013-2014 Intel Corporation. Copyright © 2013 The Khronos Group Inc.` |
 | [Expat](https://github.com/libexpat/libexpat/) | 2_7_5 | `Copyright (c) 1998-2000 Thai Open Source Software Center Ltd and Clark Cooper. Copyright (c) 2001-2025 Expat maintainers.` |
 | [fast_float](https://github.com/fastfloat/fast_float) | 5.0.0 (f5a3 | `Copyright 2023 The Wuffs Authors; Copyright (c) 2021 The fast_float authors` |
-| [ffnvcodec](https://github.com/FFmpeg/nv-codec-headers) | n12.1.14.0 | `Copyright (c) 2010-2026 NVIDIA Corporation` |
+| [ffnvcodec](https://github.com/FFmpeg/nv-codec-headers) | n13.1.15.0 | `Copyright (c) 2010-2026 NVIDIA Corporation` |
 | [Fmt](https://github.com/fmtlib/fmt) | 12.1.0 | `Copyright (c) 2012 - present, Victor Zverovich and {fmt} contributors` |
 | [Hiprt](https://github.com/GPUOpen-LibrariesAndSDKs/HIPRT) | 606b4886efa | `Copyright (C) 2024 Advanced Micro Devices, Inc. All Rights Reserved. ` |
 | [IGC](https://github.com/intel/intel-graphics-compiler) | 2.30.1 | `Copyright (C) 2019-2026 Intel Corporation` |

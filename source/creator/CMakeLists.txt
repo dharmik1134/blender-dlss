@@ -1606,7 +1606,19 @@ elseif(WIN32)
       ALL
     )
   endif()
-  if(EXISTS "${LIBDIR}/ffmpeg/lib/avcodec-62.dll")
+  if(EXISTS "${LIBDIR}/ffmpeg/lib/avcodec-63.dll")
+    windows_install_shared_manifest(
+      FILES
+        ${LIBDIR}/ffmpeg/lib/avcodec-63.dll
+        ${LIBDIR}/ffmpeg/lib/avformat-63.dll
+        ${LIBDIR}/ffmpeg/lib/avdevice-63.dll
+        ${LIBDIR}/ffmpeg/lib/avutil-61.dll
+        ${LIBDIR}/ffmpeg/lib/swscale-10.dll
+        ${LIBDIR}/ffmpeg/lib/swresample-7.dll
+        ${LIBDIR}/ffmpeg/lib/avfilter-12.dll
+      ALL
+    )
+  elseif(EXISTS "${LIBDIR}/ffmpeg/lib/avcodec-62.dll")
     windows_install_shared_manifest(
       FILES
         ${LIBDIR}/ffmpeg/lib/avcodec-62.dll
