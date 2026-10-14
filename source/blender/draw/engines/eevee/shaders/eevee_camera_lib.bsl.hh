@@ -129,7 +129,7 @@ float3 fisheye_equisolid_to_direction(CameraData cam, float2 uv)
 
 float2 fisheye_lens_polynomial_from_direction(CameraData cam, float3 dir)
 {
-  const float theta = -safe_acos(-dir.z);
+  const float theta = -atan(length(dir.xy), -dir.z);
 
   float r = (theta - cam.fisheye_polynomial_bias) / cam.fisheye_polynomial_coefficients.x;
   const float4 diff_coefficients = float4(1.0f, 2.0f, 3.0f, 4.0f) *
