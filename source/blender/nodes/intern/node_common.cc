@@ -928,6 +928,11 @@ class ImplicitConversionOperation : public compositor::NodeOperation {
     Result &output = this->get_result("Value");
     output.share_data(input);
   }
+
+  bool uses_asynchronous_execution() const override
+  {
+    return false;
+  }
 };
 
 static compositor::NodeOperation *node_implicit_conversion_compositor_operation(
@@ -1233,7 +1238,7 @@ static void node_comment_layout_ex(ui::Layout &layout, bContext * /*C*/, Pointer
 {
   bNode &node = *ptr->data_as<bNode>();
   NodeComment &storage = *static_cast<NodeComment *>(node.storage);
-  layout.textbox_with_state(ptr, "text", &storage.textbox_state_panel);
+  layout.textbox_with_state(ptr, "text", &storage.textbox_state_panel, "");
 }
 
 static void node_comment_blend_write(const bNodeTree & /*ntree*/,

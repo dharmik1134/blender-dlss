@@ -335,7 +335,7 @@ static BArrayCustomData *um_arraystore_cd_create(CustomData *cdata,
     const eCustomDataType type = *bke::attr_type_to_custom_data_type(attribute->data_type());
     switch (attribute->storage_type()) {
       case bke::AttrStorageType::Array: {
-        const auto &data = std::get<bke::Attribute::ArrayData>(attribute->data());
+        const auto &data = std::get<bke::GList::ArrayData>(attribute->data().data());
         store_layer(type,
                     data.data,
                     data.sharing_info.get(),
@@ -344,7 +344,7 @@ static BArrayCustomData *um_arraystore_cd_create(CustomData *cdata,
                     bcd_reference,
                     index_in_type,
                     bcd);
-        attribute->assign_data(bke::Attribute::ArrayData{});
+        attribute->assign_data(bke::GList(attribute->data().cpp_type()));
         break;
       }
       case bke::AttrStorageType::Single: {
@@ -381,9 +381,10 @@ static void um_arraystore_cd_clear(CustomData *cdata)
   }
 }
 
-static void *get_arraystore_data(const BArrayState *state,
-                                 const size_t data_len,
-                                 const eCustomDataType type)
+/** Get a copy of the layer's data as raw bytes. */
+static uint8_t *get_arraystore_data(const BArrayState *state,
+                                    const size_t data_len,
+                                    const eCustomDataType type)
 {
   size_t state_len;
   void *data = BLI_array_store_state_data_get_alloc(state, &state_len);
@@ -411,7 +412,7 @@ static void *get_arraystore_data(const BArrayState *state,
   BLI_assert(stride * data_len == state_len);
   UNUSED_VARS_NDEBUG(stride, data_len);
 
-  return data;
+  return static_cast<uint8_t *>(data);
 }
 
 /**
@@ -457,7 +458,7 @@ static void um_arraystore_cd_expand(const BArrayCustomData *bcd,
       continue;
     }
 
-    void *data = get_arraystore_data(state, data_len, type);
+    uint8_t *data = get_arraystore_data(state, data_len, type);
     layer.data = data;
     layer.sharing_info = implicit_sharing::info_for_mem_free(data);
   }
@@ -472,23 +473,22 @@ static void um_arraystore_cd_expand(const BArrayCustomData *bcd,
       continue;
     }
 
-    bke::Attribute::ArrayData array_data{};
+    bke::GList::ArrayData array_data{};
     if (bcd->non_trivial_arrays.contains(type)) {
       const ImplicitSharingInfoAndData &state = bcd->non_trivial_arrays.lookup(type)[i];
-      array_data.data = const_cast<void *>(state.data);
-      array_data.size = data_len;
+      array_data.data = state.data;
       array_data.sharing_info = ImplicitSharingPtr<>(state.sharing_info);
       array_data.sharing_info->add_user();
     }
     else {
       const BArrayState *state = bcd->trivial_arrays.lookup(type)[i];
-      array_data.data = get_arraystore_data(state, data_len, type);
-      array_data.size = data_len;
-      array_data.sharing_info = ImplicitSharingPtr<>(
-          implicit_sharing::info_for_mem_free(array_data.data));
+      uint8_t *data = get_arraystore_data(state, data_len, type);
+      array_data.data = data;
+      array_data.sharing_info = ImplicitSharingPtr<>(implicit_sharing::info_for_mem_free(data));
     }
 
-    attribute->assign_data(std::move(array_data));
+    attribute->assign_data(
+        bke::GList(attribute->data().cpp_type(), std::move(array_data), data_len));
   }
 }
 
@@ -660,7 +660,7 @@ static void um_arraystore_expand_clear(UndoMesh *um)
     if (attr.storage_type() == bke::AttrStorageType::Single) {
       continue;
     }
-    attr.assign_data(bke::Attribute::ArrayData{});
+    attr.assign_data(bke::GList(attr.data().cpp_type()));
   }
   if (mesh->face_offset_indices) {
     implicit_sharing::free_shared_data(&mesh->face_offset_indices,
