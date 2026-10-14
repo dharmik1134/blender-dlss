@@ -4262,10 +4262,14 @@ void wm_event_do_handlers(bContext *C)
       break;
     }
     /* Update topmost active region if the window gets tagged. */
-    BLI_SCOPED_DEFER([&win]() {
-      if (win.runtime->topmost_active_region_refresh) {
-        win.runtime->topmost_active_region = [](const wmWindow &win) -> const ARegion * {
-          for (wmEventHandler &handler_base : win.runtime->modalhandlers) {
+    BLI_SCOPED_DEFER(([wm, win = &win]() {
+      /* Skip if the window got closed. */
+      if (BLI_findindex(&wm->windows, win) == -1) {
+        return;
+      }
+      if (win->runtime->topmost_active_region_refresh) {
+        win->runtime->topmost_active_region = [](const wmWindow *win) -> const ARegion * {
+          for (wmEventHandler &handler_base : win->runtime->modalhandlers) {
             if (handler_base.type == eWM_EventHandlerType::WM_HANDLER_TYPE_UI) {
               const auto &handler = reinterpret_cast<const wmEventHandler_UI &>(handler_base);
               if (handler.owning_region) {
@@ -4273,11 +4277,11 @@ void wm_event_do_handlers(bContext *C)
               }
             }
           }
-          return WM_window_get_active_screen(&win)->active_region;
+          return WM_window_get_active_screen(win)->active_region;
         }(win);
-        win.runtime->topmost_active_region_refresh = false;
+        win->runtime->topmost_active_region_refresh = false;
       }
-    });
+    }));
 
     bScreen *screen = WM_window_get_active_screen(&win);
 
