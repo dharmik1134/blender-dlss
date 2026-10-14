@@ -1082,28 +1082,27 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
 
     layout.red_alert_set(id->us <= 0);
 
-    layout.prop(&idptr, "use_fake_user", UI_ITEM_NONE, "Fake User", ICON_NONE);
+    layout.prop(&idptr, "use_fake_user", UI_ITEM_NONE, IFACE_("Fake User"), ICON_NONE);
 
     but = uiDefIconTextBut(block,
                            ButtonType::But,
                            ICON_BLANK1,
-                           "Make Single User",
+                           IFACE_("Make Single User"),
                            0,
                            0,
                            UI_UNIT_X,
                            UI_UNIT_Y,
                            nullptr,
-                           "Make a copy of the Data-Block");
+                           TIP_("Make a copy of the Data-block"));
     but->flag |= BUT_UNDO;
     button_func_set(but, [pprop = pprop](bContext &C) mutable { template_ui_alone(C, pprop); });
 
     if (not_copy_editable_allowed || real_users <= 1) {
-      StringRefNull disable_str = not_copy_editable_allowed ?
-                                      "This property is not editable" :
-                                  real_users == 1 ?
-                                      "Data-block already has a single user" :
-                                      "Data-block has zero users. Purge unused data or save and "
-                                      "reload the file to remove it completely";
+      StringRefNull disable_str =
+          not_copy_editable_allowed ? N_("This property is not editable") :
+          real_users == 1 ? N_("Data-block already has a single user") :
+                            N_("Data-block has zero users. Purge unused data or save and "
+                               "reload the file to remove it completely");
       button_disable(but, disable_str.c_str());
     }
 
@@ -1118,7 +1117,7 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
       but = uiDefIconTextBut(block,
                              ButtonType::But,
                              ICON_X,
-                             "Unlink",
+                             IFACE_("Unlink"),
                              0,
                              0,
                              UI_UNIT_X,
@@ -1129,23 +1128,23 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
           but, [pprop = pprop](bContext &C) mutable { template_ui_delete(C, pprop, false); });
 
       if (not_copy_editable_allowed) {
-        button_disable(but, "This property is not editable");
+        button_disable(but, N_("This property is not editable"));
       }
       else if (prop_flag & (PROP_NEVER_NULL | PROP_NEVER_UNLINK)) {
-        button_disable(but, "This property can't be unset");
+        button_disable(but, N_("This property can't be unset"));
       }
       else if (real_users < 1) {
-        button_disable(but, "Data-block has zero users");
+        button_disable(but, N_("Data-block has zero users"));
       }
       else if (id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) {
-        button_disable(but, "This ID can't be unlinked");
+        button_disable(but, N_("This ID can't be unlinked"));
       }
     }
 
     but = uiDefIconTextBut(block,
                            ButtonType::But,
                            ICON_BLANK1,
-                           "Unlink All Users",
+                           IFACE_("Unlink All Users"),
                            0,
                            0,
                            UI_UNIT_X,
@@ -1155,12 +1154,12 @@ static void template_id_menu_draw(const bContext *C, Menu *menu)
     button_func_set(but,
                     [pprop = pprop](bContext &C) mutable { template_ui_delete(C, pprop, true); });
     if (not_copy_editable_allowed || id->us < 1) {
-      StringRefNull disable_str = not_copy_editable_allowed ? "This property is not editable" :
-                                                              "Data-block has zero users";
+      StringRefNull disable_str = not_copy_editable_allowed ? N_("This property is not editable") :
+                                                              N_("Data-block has zero users");
       button_disable(but, disable_str.c_str());
     }
     else if (id_type->flags & IDTYPE_FLAGS_NEVER_UNUSED) {
-      button_disable(but, "This ID can't be unlinked");
+      button_disable(but, N_("This ID can't be unlinked"));
     }
   }
 }
