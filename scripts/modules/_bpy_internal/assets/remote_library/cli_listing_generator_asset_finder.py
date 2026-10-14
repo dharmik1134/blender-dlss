@@ -239,7 +239,9 @@ def _find_assets(
 
     def visit_path_fn(owner_id: bpy.types.ID, path: str, meta):
         absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
-        if asset_library_root not in absolute_path.parents:
+        try:
+            relative_path = absolute_path.relative_to(asset_library_root)
+        except ValueError:
             log.warning("The asset dependency is located outside the asset library: %s", absolute_path)
             return
         if isinstance(owner_id, bpy.types.Library):
@@ -248,7 +250,7 @@ def _find_assets(
             dep = DependencyFile(absolute_path)
         dependencies.add(dep)
 
-        asset_deps_relpaths.add(absolute_path.relative_to(asset_library_root).as_posix())
+        asset_deps_relpaths.add(relative_path.as_posix())
 
     for datablock in datablocks:
         asset_deps_relpaths.clear()
