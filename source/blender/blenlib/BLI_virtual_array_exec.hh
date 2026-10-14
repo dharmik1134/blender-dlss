@@ -444,8 +444,13 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
           else if constexpr (ParamTag::category == ParamCategory::Mutable) {
             T *param_buffer = std::get<I>(params);
             if constexpr (use_soa_conversion<ParamTag>) {
-              for (int64_t i = 0; i < chunk_size; i++) {
-                param_buffer[sliced_mask[i]] = soa_buffer.read(i);
+              if (sliced_mask_is_range) {
+                soa_buffer.read_multiple(param_buffer + mask_start, chunk_size);
+              }
+              else {
+                for (int64_t i = 0; i < chunk_size; i++) {
+                  param_buffer[sliced_mask[i]] = soa_buffer.read(i);
+                }
               }
             }
             else {
@@ -460,8 +465,13 @@ inline void execute_chunked(TypeSequence<ParamTags...> /*param_tags*/,
           else if constexpr (ParamTag::category == ParamCategory::Output) {
             T *param_buffer = std::get<I>(params);
             if constexpr (use_soa_conversion<ParamTag>) {
-              for (int64_t i = 0; i < chunk_size; i++) {
-                param_buffer[sliced_mask[i]] = soa_buffer.read(i);
+              if (sliced_mask_is_range) {
+                soa_buffer.read_multiple(param_buffer + mask_start, chunk_size);
+              }
+              else {
+                for (int64_t i = 0; i < chunk_size; i++) {
+                  param_buffer[sliced_mask[i]] = soa_buffer.read(i);
+                }
               }
             }
             else {
