@@ -144,6 +144,15 @@ bool ShapingData::load_from_cache(FontBLF *font, GlyphCacheBLF *gc, const Shapin
   return true;
 }
 
+static bool blf_hb_font_ensure(FontBLF *font)
+{
+  if (!font->hb_font && blf_ensure_face(font)) {
+    font->hb_font = hb_ft_font_create(font->face, nullptr);
+    hb_ot_font_set_funcs(font->hb_font);
+  }
+  return font->hb_font != nullptr;
+}
+
 ShapingData::ShapingData(FontBLF *font,
                          GlyphCacheBLF *gc,
                          const char *str,
@@ -248,13 +257,10 @@ ShapingData::ShapingData(FontBLF *font,
     }
 
     std::unique_lock hb_font_lock(blf_hb_font_mutex);
-    if (!segment_font->hb_font) {
-      if (blf_ensure_face(segment_font)) {
-        segment_font->hb_font = hb_ft_font_create(segment_font->face, nullptr);
-        hb_ot_font_set_funcs(segment_font->hb_font);
-      }
-      else {
-        segment_font = font;
+    if (!blf_hb_font_ensure(segment_font)) {
+      segment_font = font;
+      if (!blf_hb_font_ensure(segment_font)) {
+        continue;
       }
     }
 
