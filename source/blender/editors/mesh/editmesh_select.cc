@@ -15,15 +15,12 @@
 #include "BLI_function_ref.hh"
 #include "BLI_heap.hh"
 #include "BLI_listbase.hh"
-#include "BLI_map.hh"
 #include "BLI_math_bits.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
-#include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_rand_c.hh"
-#include "BLI_set.hh"
 #include "BLI_utildefines_stack.hh"
 #include "BLI_vector.hh"
 
@@ -6529,343 +6526,146 @@ static int loop_find_regions(BMesh *bm, const bool selbigger)
   return count;
 }
 
-/* Tag the boundary edges of the face selection. Non-manifold edges are skipped. */
-static void tag_boundary_edges(BMesh *bm)
+/* If both faces are unselected, return true. */
+static bool loop_to_region_pair_filter_fn(const BMLoop *l_a,
+                                          const BMLoop *l_b,
+                                          void * /*user_data*/)
 {
-  BM_mesh_elem_hflag_disable_all(bm, BM_EDGE, BM_ELEM_TAG, false);
-  BMIter iter;
-  BMEdge *e;
-  BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
-    if (BM_edge_face_count(e) > 2) {
+  return !BM_elem_flag_test(l_a->f, BM_ELEM_SELECT | BM_ELEM_HIDDEN) &&
+         !BM_elem_flag_test(l_b->f, BM_ELEM_SELECT | BM_ELEM_HIDDEN);
+}
+
+static bool loop_to_region_face_group_touches_selection(BMesh *bm, const Span<int> group)
+{
+  for (const int face_index : group) {
+    BMFace *f = BM_face_at_index(bm, face_index);
+    BMLoop *l;
+    BMIter liter;
+    BM_ITER_ELEM (l, &liter, f, BM_LOOPS_OF_FACE) {
+      BMLoop *l_other;
+      BMIter liter_other;
+      BM_ITER_ELEM (l_other, &liter_other, l->e, BM_LOOPS_OF_EDGE) {
+        if (BM_elem_flag_test(l_other->f, BM_ELEM_SELECT)) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+static bool loop_to_region_face_group_touches_mesh_boundary(BMesh *bm, const Span<int> group)
+{
+  for (const int face_index : group) {
+    BMFace *f = BM_face_at_index(bm, face_index);
+    BMLoop *l;
+    BMIter liter;
+    BM_ITER_ELEM (l, &liter, f, BM_LOOPS_OF_FACE) {
+      if (BM_edge_is_boundary(l->e)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+static bool loop_to_region_faces(BMesh *bm, const bool select_bigger)
+{
+  int (*face_group_index)[2];
+  Array<int> face_groups_array(bm->totface);
+  const int face_group_num = BM_mesh_calc_face_groups(bm,
+                                                      face_groups_array.data(),
+                                                      &face_group_index,
+                                                      nullptr,
+                                                      loop_to_region_pair_filter_fn,
+                                                      nullptr,
+                                                      0,
+                                                      BM_EDGE);
+
+  BM_mesh_elem_table_ensure(bm, BM_FACE);
+
+  /*The unselected faces inside the boundaries of the selected faces. */
+  Vector<Span<int>> enclosed_groups;
+  /* The unselected faces outside the boundaries of the selected faces. */
+  Vector<Span<int>> exterior_groups;
+
+  bool has_mesh_boundary = false;
+  for (const int i : IndexRange(face_group_num)) {
+    const Span<int> group(&face_groups_array[face_group_index[i][0]], face_group_index[i][1]);
+    const BMFace *f_first = BM_face_at_index(bm, group[0]);
+    const bool is_selected = BM_elem_flag_test(f_first, BM_ELEM_SELECT);
+
+    if (BM_elem_flag_test(f_first, BM_ELEM_HIDDEN) ||
+        (!is_selected && !loop_to_region_face_group_touches_selection(bm, group)))
+    {
       continue;
     }
 
-    int totsel = 0;
-    BMIter liter;
-    BMLoop *l;
-    BM_ITER_ELEM (l, &liter, e, BM_LOOPS_OF_EDGE) {
-      if (BM_elem_flag_test(l->f, BM_ELEM_SELECT)) {
-        totsel++;
-      }
-    }
-    if (totsel == 1) {
-      BM_elem_flag_enable(e, BM_ELEM_TAG);
+    const bool touches_mesh_boundary = loop_to_region_face_group_touches_mesh_boundary(bm, group);
+    has_mesh_boundary |= touches_mesh_boundary;
+    if (!is_selected) {
+      (touches_mesh_boundary ? exterior_groups : enclosed_groups).append(group);
     }
   }
+  MEM_delete(face_group_index);
+
+  /* Not all meshes have an open boundary edge(like a sphere, cube etc).
+   * So in that case, we can just find the largest enclosed group,add it
+   * to the exterior groups and remove it from the enclosed groups. */
+  if (!has_mesh_boundary && !enclosed_groups.is_empty()) {
+    const Span<int> *largest_group = std::ranges::max_element(
+        enclosed_groups, {}, [](const Span<int> group) { return group.size(); });
+    exterior_groups.append(*largest_group);
+    enclosed_groups.remove_and_reorder(largest_group - enclosed_groups.begin());
+  }
+
+  if (enclosed_groups.is_empty()) {
+    return false;
+  }
+
+  const bool use_exterior = select_bigger && !exterior_groups.is_empty();
+  if (use_exterior) {
+    EDBM_flag_disable_all(bm, BM_ELEM_SELECT);
+  }
+
+  for (const Span<int> group : use_exterior ? exterior_groups : enclosed_groups) {
+    for (const int face_index : group) {
+      BM_face_select_set(bm, BM_face_at_index(bm, face_index), true);
+    }
+  }
+  return true;
 }
 
-static int64_t create_face_loop_id_map(BMesh *bm, Map<BMFace *, int64_t> &face_loop_id)
+static bool loop_to_region_edges(BMesh *bm, const bool select_bigger)
 {
-  BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_TAG, false);
+  if (bm->totedgesel == 0) {
+    return false;
+  }
+
   BMIter iter;
   BMFace *f;
-  int64_t loop_id = 0;
-  BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
-    if (!BM_elem_flag_test(f, BM_ELEM_SELECT) || BM_elem_flag_test(f, BM_ELEM_TAG)) {
-      continue;
-    }
 
-    Vector<BMFace *> faces;
-    faces.append(f);
-    BM_elem_flag_enable(f, BM_ELEM_TAG);
-    while (!faces.is_empty()) {
-      BMFace *f_cur = faces.pop_last();
-      face_loop_id.add_new(f_cur, loop_id);
-      BMIter liter;
-      BMLoop *l;
-      BM_ITER_ELEM (l, &liter, f_cur, BM_LOOPS_OF_FACE) {
-        BMIter liter2;
-        BMLoop *l2;
-        BM_ITER_ELEM (l2, &liter2, l->e, BM_LOOPS_OF_EDGE) {
-          if (l2 != l && BM_elem_flag_test(l2->f, BM_ELEM_SELECT) &&
-              !BM_elem_flag_test(l2->f, BM_ELEM_TAG))
-          {
-            BM_elem_flag_enable(l2->f, BM_ELEM_TAG);
-            faces.append(l2->f);
-          }
-        }
-      }
-    }
-    loop_id++;
-  }
+  /* Find the set of regions with smallest number of total faces. */
+  BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_TAG, false);
+  const int a = loop_find_regions(bm, select_bigger);
+  const int b = loop_find_regions(bm, !select_bigger);
 
   BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_TAG, false);
-  return loop_id;
-}
+  loop_find_regions(bm, ((a <= b) != select_bigger) ? select_bigger : !select_bigger);
 
-static int64_t edge_face_loop_id_get(const Map<BMFace *, int64_t> &face_loop_id, BMEdge *e)
-{
-  BMIter liter;
-  BMLoop *l;
-  BM_ITER_ELEM (l, &liter, e, BM_LOOPS_OF_EDGE) {
-    if (BM_elem_flag_test(l->f, BM_ELEM_SELECT)) {
-      return face_loop_id.lookup(l->f);
-    }
-  }
-  return -1;
-}
+  /* Unlike most operators, always de-select all. */
+  EDBM_flag_disable_all(bm, BM_ELEM_SELECT);
 
-/**
- * All edge loops (closed walks of tagged edges) found in the current selection.
- *
- * Tagged vertex is either part of simple loop or a junction where multiple loop strands meet.
- * A strand is the run of tagged edges going from one junction to another.
- */
-struct EdgeLoopBundle {
-  struct Strand {
-    Vector<BMEdge *> edges;
-    float length = 0.0f;
-    int64_t j0 = -1;
-    int64_t j1 = -1;
-  };
-
-  Vector<BMVert *> junctions;
-  Vector<Strand> strands;
-  Vector<Vector<int64_t>> strand_junctions;
-};
-
-struct LongestLoops {
-  Vector<Vector<BMEdge *>> loops;
-  Vector<float> lengths;
-
-  explicit LongestLoops(int64_t tot_face_loops)
-  {
-    loops.resize(tot_face_loops);
-    lengths.resize(tot_face_loops, 0.0f);
-  }
-
-  void add(int64_t loop_id, const Vector<BMEdge *> &edges, float length)
-  {
-    if (loop_id == -1 || length <= lengths[loop_id]) {
-      return;
-    }
-    lengths[loop_id] = length;
-    loops[loop_id] = edges;
-  }
-};
-
-static float edge_length_get(BMEdge *e)
-{
-  return math::distance(float3(e->v1->co), float3(e->v2->co));
-}
-
-/**
- * Collect the tagged loops that contain no junction and add them to longest_loops.
- * Edges in collected are skipped, as they belong to strands.
- */
-static void collect_simple_loops(BMesh *bm,
-                                 const Set<BMEdge *> &collected,
-                                 const Map<BMFace *, int64_t> &face_loop_id,
-                                 LongestLoops &longest_loops)
-{
-  Set<BMEdge *> visited;
-  BMIter iter;
-  BMEdge *e;
-  BM_ITER_MESH (e, &iter, bm, BM_EDGES_OF_MESH) {
-    if (!BM_elem_flag_test(e, BM_ELEM_TAG) || collected.contains(e) || visited.contains(e)) {
+  BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
+    if (BM_elem_flag_test(f, BM_ELEM_HIDDEN)) {
       continue;
     }
-    Vector<BMEdge *> cycle;
-    float length = 0.0f;
-    BMEdge *e_cur = e;
-    BMVert *v = e_cur->v1;
-    while (true) {
-      visited.add(e_cur);
-      cycle.append(e_cur);
-      length += edge_length_get(e_cur);
-      BMIter eiter;
-      BMEdge *e2;
-      BMEdge *e_next = nullptr;
-      BM_ITER_ELEM (e2, &eiter, v, BM_EDGES_OF_VERT) {
-        if (e2 != e_cur && BM_elem_flag_test(e2, BM_ELEM_TAG)) {
-          e_next = e2;
-          break;
-        }
-      }
-      if (e_next == nullptr || visited.contains(e_next)) {
-        break;
-      }
-      e_cur = e_next;
-      v = (e_cur->v1 == v) ? e_cur->v2 : e_cur->v1;
-    }
-    if (cycle.size() > 1) {
-      const int64_t loop_id = edge_face_loop_id_get(face_loop_id, cycle.first());
-      longest_loops.add(loop_id, cycle, length);
-    }
-  }
-}
-
-/**
- * Split the tagged edges into junctions and strands. A strand starts at a junction, and ends at a
- * junction, possibly the same one it started from. Tagged edges that belong to a strand are
- * added to collected.
- */
-static void collect_strands_and_junctions(BMesh *bm,
-                                          EdgeLoopBundle &bundle,
-                                          Set<BMEdge *> &collected)
-{
-  Map<BMVert *, int64_t> junctions;
-  {
-    BMIter iter;
-    BMVert *v;
-    BM_ITER_MESH (v, &iter, bm, BM_VERTS_OF_MESH) {
-      BMIter eiter;
-      BMEdge *e;
-      int tagged_count = 0;
-      BM_ITER_ELEM (e, &eiter, v, BM_EDGES_OF_VERT) {
-        if (BM_elem_flag_test(e, BM_ELEM_TAG)) {
-          tagged_count++;
-        }
-      }
-      if (tagged_count != 2) {
-        junctions.add_new(v, bundle.junctions.size());
-        bundle.junctions.append(v);
-      }
+    if (BM_elem_flag_test(f, BM_ELEM_TAG)) {
+      BM_face_select_set(bm, f, true);
     }
   }
 
-  /* Walk a strand from each junction until the next junction is reached. */
-  for (int64_t j = 0; j < bundle.junctions.size(); j++) {
-    BMVert *v0 = bundle.junctions[j];
-    BMIter eiter0;
-    BMEdge *e0;
-    BM_ITER_ELEM (e0, &eiter0, v0, BM_EDGES_OF_VERT) {
-      if (!BM_elem_flag_test(e0, BM_ELEM_TAG) || collected.contains(e0)) {
-        continue;
-      }
-      EdgeLoopBundle::Strand strand;
-      strand.j0 = j;
-      float length = 0.0f;
-      BMEdge *e = e0;
-      BMVert *v = (e->v1 == v0) ? e->v2 : e->v1;
-      while (true) {
-        collected.add(e);
-        strand.edges.append(e);
-        length += edge_length_get(e);
-        const int64_t *j_end = junctions.lookup_ptr(v);
-        if (j_end != nullptr) {
-          strand.j1 = *j_end;
-          break;
-        }
-        /* Exactly one tagged edge continues at a straight vertex. */
-        BMIter eiter;
-        BMEdge *e2;
-        BMEdge *e_next = nullptr;
-        BM_ITER_ELEM (e2, &eiter, v, BM_EDGES_OF_VERT) {
-          if (e2 != e && BM_elem_flag_test(e2, BM_ELEM_TAG)) {
-            e_next = e2;
-            break;
-          }
-        }
-        if (e_next == nullptr) {
-          break; /* Dangling strand, it cannot be part of a loop. */
-        }
-        e = e_next;
-        v = (e->v1 == v) ? e->v2 : e->v1;
-      }
-      strand.length = length;
-      bundle.strands.append(std::move(strand));
-    }
-  }
-
-  /* Collect the strands. */
-  bundle.strand_junctions.resize(bundle.junctions.size());
-  for (int64_t s = 0; s < bundle.strands.size(); s++) {
-    const EdgeLoopBundle::Strand &strand = bundle.strands[s];
-    if (strand.j1 == -1) {
-      continue;
-    }
-    bundle.strand_junctions[strand.j0].append(s);
-    if (strand.j1 != strand.j0) {
-      bundle.strand_junctions[strand.j1].append(s);
-    }
-  }
-}
-
-/**
- * Recursively collect all edge loops of the junctions. A closed walk is added to the longest
- * loops of the face loop it borders.
- */
-static void edge_loops_walk(EdgeLoopBundle &bundle,
-                            const Map<BMFace *, int64_t> &face_loop_id,
-                            int64_t j0,
-                            int64_t j,
-                            Set<int64_t> &strands_used,
-                            Vector<BMEdge *> &edges,
-                            float length,
-                            LongestLoops &longest_loops)
-{
-  for (int64_t s : bundle.strand_junctions[j]) {
-    const EdgeLoopBundle::Strand &strand = bundle.strands[s];
-    if (strands_used.contains(s) || strand.j0 < j0 || strand.j1 < j0) {
-      continue;
-    }
-    strands_used.add(s);
-    edges.extend(strand.edges);
-    if (strand.j1 == j0) {
-      const int64_t loop_id = edge_face_loop_id_get(face_loop_id, edges.first());
-      longest_loops.add(loop_id, edges, length + strand.length);
-    }
-    else {
-      edge_loops_walk(bundle,
-                      face_loop_id,
-                      j0,
-                      strand.j1,
-                      strands_used,
-                      edges,
-                      length + strand.length,
-                      longest_loops);
-    }
-    edges.resize(edges.size() - strand.edges.size());
-    strands_used.remove(s);
-  }
-}
-
-/**
- * Convert face selection to outer boundary edge loops.
- */
-static void face_loop_to_edge_loop(BMesh *bm)
-{
-  if (bm->totfacesel == 0) {
-    return;
-  }
-
-  tag_boundary_edges(bm);
-
-  Map<BMFace *, int64_t> face_loop_id;
-  const int64_t tot_face_loops = create_face_loop_id_map(bm, face_loop_id);
-
-  LongestLoops longest_loops(tot_face_loops);
-  EdgeLoopBundle edge_loops;
-  Set<BMEdge *> collected;
-  collect_strands_and_junctions(bm, edge_loops, collected);
-  collect_simple_loops(bm, collected, face_loop_id, longest_loops);
-
-  Set<int64_t> strands_used;
-  Vector<BMEdge *> edges;
-  for (int64_t junction_index = 0; junction_index < edge_loops.junctions.size(); junction_index++)
-  {
-    edge_loops_walk(edge_loops,
-                    face_loop_id,
-                    junction_index,
-                    junction_index,
-                    strands_used,
-                    edges,
-                    0.0f,
-                    longest_loops);
-  }
-
-  BM_mesh_elem_hflag_disable_all(bm, BM_EDGE, BM_ELEM_TAG, false);
-  BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_SELECT, false);
-  BM_mesh_elem_hflag_disable_all(bm, BM_EDGE, BM_ELEM_SELECT, false);
-
-  /* Select the outer edge loop of each face loop. This is done based on geometric length,
-   * which could be incorrect. */
-  for (const Vector<BMEdge *> &edge_loop : longest_loops.loops) {
-    for (BMEdge *e : edge_loop) {
-      BM_edge_select_set(bm, e, true);
-    }
-  }
+  return true;
 }
 
 static wmOperatorStatus edbm_loop_to_region_exec(bContext *C, wmOperator *op)
@@ -6881,39 +6681,9 @@ static wmOperatorStatus edbm_loop_to_region_exec(bContext *C, wmOperator *op)
     BMEditMesh *em = BKE_editmesh_from_object(obedit);
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
 
-    /* Convert face selection to outer boundary edge loops. */
-    if ((em->selectmode & SCE_SELECT_FACE)) {
-      face_loop_to_edge_loop(bm);
-    }
-
-    if (bm->totedgesel == 0) {
-      continue;
-    }
-
-    BMIter iter;
-    BMFace *f;
-
-    /* Find the set of regions with smallest number of total faces. */
-    BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_TAG, false);
-    const int a = loop_find_regions(bm, select_bigger);
-    const int b = loop_find_regions(bm, !select_bigger);
-
-    BM_mesh_elem_hflag_disable_all(bm, BM_FACE, BM_ELEM_TAG, false);
-    loop_find_regions(bm, ((a <= b) != select_bigger) ? select_bigger : !select_bigger);
-
-    /* Unlike most operators, always de-select all. */
-    bool changed = true;
-    EDBM_flag_disable_all(bm, BM_ELEM_SELECT);
-
-    BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
-      if (BM_elem_flag_test(f, BM_ELEM_HIDDEN)) {
-        continue;
-      }
-      if (BM_elem_flag_test(f, BM_ELEM_TAG)) {
-        BM_face_select_set(bm, f, true);
-      }
-    }
-
+    const bool changed = ((em->selectmode & SCE_SELECT_FACE) && bm->totfacesel) ?
+                             loop_to_region_faces(bm, select_bigger) :
+                             loop_to_region_edges(bm, select_bigger);
     if (changed) {
       EDBM_selectmode_flush(bm, em->selectmode);
       EDBM_uvselect_clear(bm);
