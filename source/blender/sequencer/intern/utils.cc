@@ -411,7 +411,7 @@ void set_scale_to_fit(const Strip *strip,
   }
 }
 
-void ensure_unique_name(Main &bmain, Strip *strip, Scene *scene, const DriverMap &driver_map)
+void ensure_unique_name(Main *bmain, Strip *strip, Scene *scene, const DriverMap &driver_map)
 {
   char name[STRIP_NAME_MAXSTR];
 
@@ -426,15 +426,17 @@ void ensure_unique_name(Main &bmain, Strip *strip, Scene *scene, const DriverMap
                          new_infix,
                          /*verify_paths=*/false,
                          driver_map);
-  bke::dynoverride::fix_rna_paths_rename(bmain,
-                                         scene->id,
-                                         "sequence_editor.strips_all",
-                                         old_infix,
-                                         new_infix,
-                                         0,
-                                         0,
-                                         /*verify_paths=*/false,
-                                         /*infix_is_name=*/false);
+  if (bmain) {
+    bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                           scene->id,
+                                           "sequence_editor.strips_all",
+                                           old_infix,
+                                           new_infix,
+                                           0,
+                                           0,
+                                           /*verify_paths=*/false,
+                                           /*infix_is_name=*/false);
+  }
 
   if (strip->type == STRIP_TYPE_META) {
     for (Strip &strip_child : strip->seqbase) {
