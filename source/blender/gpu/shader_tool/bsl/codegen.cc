@@ -56,6 +56,16 @@ struct CodegenContext : NodeErrorHandler {
         : str(str), type(cls), array_dim(array_dim)
     {
     }
+
+    CodegenResult &cast(const SymbolClass *to)
+    {
+      /* Base class implicit conversions.
+       * Note that builtin conversions are handled at runtime by the final compiler. */
+      if (to && type && !to->is_builtin() && !type->is_builtin() && type != to) {
+        str += "._" + to->identifier;
+      }
+      return *this;
+    }
   };
 
   /**
@@ -380,7 +390,8 @@ struct CodegenContext : NodeErrorHandler {
 
       int param_count = 0;
       for (Expr param : list.children_of_type<Expr>()) {
-        params_str += ctx.expr(param, scope).str;
+        const SymbolClass *arg_type = sym->arg_types[param_count];
+        params_str += ctx.expr(param, scope).cast(arg_type).str;
         params_str += ctx.opt_str(param.back().next(), Comma);
         ++param_count;
       }
@@ -2680,7 +2691,7 @@ struct CodegenContext : NodeErrorHandler {
       return initializer_list(node, scope, cls, array_dim);
     }
     if (node == NodeType::Expr) {
-      return expr(node, scope);
+      return expr(node, scope).cast(cls);
     }
     assert(0);
     return {"", cls};

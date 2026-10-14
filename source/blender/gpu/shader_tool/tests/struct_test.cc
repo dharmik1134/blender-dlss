@@ -1536,6 +1536,76 @@ void f(C c) {
     EXPECT_EQ(error, "");
   }
   {
+    /* Parameter conversion resolution and assignment cast. */
+    string input = R"(
+struct A {
+  int a;
+};
+struct B : A {};
+struct C : B {};
+struct D : C {};
+
+void f(A a) {}
+void f(C c) {}
+
+void foo(D d)
+{
+  A a = d;
+  B b = d;
+  C c = d;
+  f(a);
+  f(b);
+  f(c);
+  f(d);
+}
+)";
+    string expect = R"(
+struct A {
+  int a;
+};
+#line 2
+A A_ctor_() {A r;r.a=0;return r;}
+
+
+struct B {A _A;
+#line 5
+              };
+#line 5
+B B_ctor_() {B r;r._A=A_ctor_();return r;}
+struct C {B _B;
+#line 6
+              };
+#line 6
+C C_ctor_() {C r;r._B=B_ctor_();return r;}
+struct D {C _C;
+#line 7
+              };
+#line 7
+D D_ctor_() {D r;r._C=C_ctor_();return r;}
+
+void f(A a) {
+#line 9
+             }
+void f(C c) {
+#line 10
+             }
+
+void foo(D d)
+{
+  A a = d._A;
+  B b = d._B;
+  C c = d._C;
+  f(a);
+  f(b._A);
+  f(c);
+  f(d._C);
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
     string input = R"(
 struct A {}; struct B {}; struct C {};
 struct D : private A, public B, protected C {};

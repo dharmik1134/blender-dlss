@@ -47,6 +47,21 @@ std::string SymbolClass::get_path_to_base_class(const SymbolClass *base) const
   return "";
 }
 
+int SymbolClass::get_conversion_index(const SymbolClass *base) const
+{
+  int conversion_index = 1;
+  for (SymbolClass *cls : base_classes) {
+    if (cls == base) {
+      return conversion_index;
+    }
+    int base_index = cls->get_conversion_index(base);
+    if (base_index) {
+      return conversion_index + base_index;
+    }
+  }
+  return 0;
+}
+
 /* Recursive helper to accumulate path and offsets */
 optional<TokenException> SymbolClass::get_flat_members_recursive(const SymbolClass *cls,
                                                                  const string &current_path,

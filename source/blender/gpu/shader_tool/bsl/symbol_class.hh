@@ -183,6 +183,12 @@ struct SymbolClass : SymbolScope {
   /* Visit all base classes and construct the access path to the first occurrence of \a base.
    * WARNING: Recursive. */
   std::string get_path_to_base_class(const SymbolClass *base) const;
+  /* Visit all base classes and try to find the first path in the hierarchy DAG to \a base.
+   * Note that this is only fine because ambiguous conversions are detected by
+   * the C++ linting compilation stage.
+   * Returns 0 if \a base is not a base class.
+   * WARNING: Recursive. */
+  int get_conversion_index(const SymbolClass *base) const;
 
  private:
   static optional<TokenException> get_flat_members_recursive(const SymbolClass *cls,
