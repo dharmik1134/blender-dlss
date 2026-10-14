@@ -42,6 +42,7 @@ struct wmGizmoProperty;
 struct wmGizmoPropertyType;
 struct wmGizmoType;
 struct wmKeyConfig;
+struct wmKeyMapItem;
 struct wmMsgSubscribeKey;
 struct wmMsgSubscribeValue;
 struct wmOperatorType;
@@ -106,6 +107,14 @@ PointerRNA *WM_gizmo_variant_operator_set(wmGizmo *gz,
                                           IDProperty *properties);
 
 void WM_gizmo_variant_operators_clear(wmGizmo *gz);
+
+/**
+ * The first active #GIZMOGROUP_OT_gizmo_tweak item in the key-map of  gz that runs  variant
+ * (an #eWM_GizmoOpVariant), null when the variant has no key.
+ */
+const wmKeyMapItem *WM_gizmo_variant_keymap_item_find(const wmWindowManager *wm,
+                                                      const wmGizmo *gz,
+                                                      int variant);
 
 PointerRNA *WM_gizmo_operator_set(wmGizmo *gz,
                                   int part_index,

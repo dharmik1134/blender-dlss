@@ -187,6 +187,38 @@ static bool wm_gizmo_keymap_uses_event_modifier(wmWindowManager *wm,
   return true;
 }
 
+static wmKeyMap *wm_gizmo_keymap_active(const wmWindowManager *wm, const wmGizmo *gz)
+{
+  wmKeyMap *keymap = gz->keymap ? gz->keymap : gz->parent_gzgroup->type->keymap;
+  return keymap ? WM_keymap_active(wm, keymap) : nullptr;
+}
+
+static bool wm_gizmo_keymap_item_is_tweak(const wmKeyMapItem &kmi)
+{
+  return ((kmi.flag & KMI_INACTIVE) == 0) && STREQ(kmi.idname, "GIZMOGROUP_OT_gizmo_tweak");
+}
+
+static int wm_gizmo_keymap_item_variant(const wmKeyMapItem &kmi)
+{
+  return kmi.ptr ? RNA_enum_get(kmi.ptr, "variant") : GIZMO_TWEAK_VARIANT_DEFAULT;
+}
+
+const wmKeyMapItem *WM_gizmo_variant_keymap_item_find(const wmWindowManager *wm,
+                                                      const wmGizmo *gz,
+                                                      const int variant)
+{
+  const wmKeyMap *keymap = wm_gizmo_keymap_active(wm, gz);
+  if (keymap == nullptr) {
+    return nullptr;
+  }
+  for (const wmKeyMapItem &kmi : keymap->items) {
+    if (wm_gizmo_keymap_item_is_tweak(kmi) && (wm_gizmo_keymap_item_variant(kmi) == variant)) {
+      return &kmi;
+    }
+  }
+  return nullptr;
+}
+
 wmGizmo *wm_gizmogroup_find_intersected_gizmo(wmWindowManager *wm,
                                               const wmGizmoGroup *gzgroup,
                                               bContext *C,
@@ -665,6 +697,12 @@ void GIZMOGROUP_OT_gizmo_tweak(wmOperatorType *ot)
        0,
        "Constrain to Plane",
        "Transform on the plane perpendicular to the axis handle, instead of along the axis"},
+      {WM_GIZMO_OP_VARIANT_PRECISION,
+       "PRECISION",
+       0,
+       "Precision",
+       "Start transforming in precision mode, so the key can be held before dragging the gizmo "
+       "instead of only after"},
       {0, nullptr, 0, nullptr, nullptr},
   };
 

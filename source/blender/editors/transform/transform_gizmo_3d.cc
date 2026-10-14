@@ -31,6 +31,7 @@
 #include "BKE_editmesh.hh"
 #include "BKE_global.hh"
 #include "BKE_grease_pencil.hh"
+#include "BKE_idprop.hh"
 #include "BKE_layer.hh"
 #include "BKE_library.hh"
 #include "BKE_object.hh"
@@ -52,6 +53,8 @@
 #include "ED_object.hh"
 #include "ED_particle.hh"
 #include "ED_screen.hh"
+
+#include "BLT_translation.hh"
 
 #include "UI_resources.hh"
 
@@ -1867,6 +1870,9 @@ static void gizmo_variant_plane_operator_set(wmGizmo *axis,
   if (ptr == nullptr) {
     return;
   }
+  wmGizmoOpElem *gzop = WM_gizmo_variant_operator_get(axis, variant);
+  gzop->ui_description = N_("constrain to plane");
+
   PropertyRNA *prop = RNA_struct_find_property(ptr, "constraint_axis");
   if (prop) {
     RNA_property_boolean_set_array(ptr, prop, plane_axis);
@@ -1908,6 +1914,8 @@ struct GizmoModeVariantOps {
    * plain transform (or, for single-axis handles, the plane constraint).
    */
   const char *idnames[GIZMO_HANDLE_TRANSFORM_LEN][GIZMO_VARIANT_TABLE_LEN];
+  /** Description of each column's variant, see #wmGizmoOpElem.ui_description. */
+  const char *ui_descriptions[GIZMO_VARIANT_TABLE_LEN];
 };
 
 static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
@@ -1917,14 +1925,16 @@ static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
          {"OBJECT_OT_duplicate_rotate", "OBJECT_OT_duplicate_rotate_linked"},
          {"OBJECT_OT_duplicate_trackball", "OBJECT_OT_duplicate_trackball_linked"},
          {"OBJECT_OT_duplicate_resize", "OBJECT_OT_duplicate_resize_linked"},
-     }},
+     },
+     {N_("duplicate"), N_("duplicate linked")}},
     {CTX_MODE_EDIT_MESH,
      {
          {"MESH_OT_extrude_context_move", "MESH_OT_duplicate_move"},
          {"MESH_OT_extrude_context_rotate", "MESH_OT_duplicate_rotate"},
          {"MESH_OT_extrude_context_trackball", "MESH_OT_duplicate_trackball"},
          {"MESH_OT_extrude_context_resize", "MESH_OT_duplicate_resize"},
-     }},
+     },
+     {N_("extrude"), N_("duplicate")}},
     /* Extruding a bone creates a zero-length child with only its tip selected, so extrude is
      * only useful with the translate handles: rotating or scaling would act on a single point. */
     {CTX_MODE_EDIT_ARMATURE,
@@ -1933,22 +1943,26 @@ static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
          {nullptr, "ARMATURE_OT_duplicate_rotate"},
          {nullptr, "ARMATURE_OT_duplicate_trackball"},
          {nullptr, "ARMATURE_OT_duplicate_resize"},
-     }},
+     },
+     {N_("extrude"), N_("duplicate")}},
     {CTX_MODE_EDIT_CURVE,
      {
          {"CURVE_OT_extrude_move", "CURVE_OT_duplicate_move"},
          {"CURVE_OT_extrude_rotate", "CURVE_OT_duplicate_rotate"},
          {"CURVE_OT_extrude_trackball", "CURVE_OT_duplicate_trackball"},
          {"CURVE_OT_extrude_resize", "CURVE_OT_duplicate_resize"},
-     }},
+     },
+     {N_("extrude"), N_("duplicate")}},
     {CTX_MODE_EDIT_CURVES,
      {
          {"CURVES_OT_extrude_move", "CURVES_OT_duplicate_move"},
          {"CURVES_OT_extrude_rotate", "CURVES_OT_duplicate_rotate"},
          {"CURVES_OT_extrude_trackball", "CURVES_OT_duplicate_trackball"},
          {"CURVES_OT_extrude_resize", "CURVES_OT_duplicate_resize"},
-     }},
+     },
+     {N_("extrude"), N_("duplicate")}},
 };
+
 
 /** \} */
 
@@ -1964,6 +1978,7 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
 
   /* Resolve this mode's alternative operators once, up front. */
   wmOperatorType *variant_ots[GIZMO_HANDLE_TRANSFORM_LEN][GIZMO_VARIANT_TABLE_LEN] = {{nullptr}};
+  const GizmoModeVariantOps *variant_row = nullptr;
   for (const GizmoModeVariantOps &row : gizmo_mode_variant_ops) {
     if (row.mode != mode) {
       continue;
@@ -1975,6 +1990,7 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
         }
       }
     }
+    variant_row = &row;
     break;
   }
 
@@ -2041,6 +2057,9 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
         PointerRNA *ptr_variant = WM_gizmo_variant_operator_set(
             axis, gizmo_variant_table[s], ot, nullptr);
         gizmo_operator_set_properties(ptr_variant, constraint_axis);
+
+        wmGizmoOpElem *gzop_variant = WM_gizmo_variant_operator_get(axis, gizmo_variant_table[s]);
+        gzop_variant->ui_description = variant_row->ui_descriptions[s];
       }
     }
 
@@ -2081,6 +2100,21 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
       }
 
       RNA_boolean_set(ptr, "release_confirm", true);
+
+      /* The handle's own transform, started in precision mode. Once running, the transform's
+       * modal key-map takes over, so releasing its precision key returns to normal speed. */
+      PointerRNA *ptr_precision = WM_gizmo_variant_operator_set(
+          axis,
+          WM_GIZMO_OP_VARIANT_PRECISION,
+          WM_gizmo_operator_get(axis, 0)->type,
+          IDP_CopyProperty(static_cast<const IDProperty *>(ptr->data)));
+      if (ptr_precision) {
+        RNA_boolean_set(ptr_precision, "use_accurate", true);
+
+        wmGizmoOpElem *gzop_precision = WM_gizmo_variant_operator_get(
+            axis, WM_GIZMO_OP_VARIANT_PRECISION);
+        gzop_precision->ui_description = N_("use precision");
+      }
     }
   }
   MAN_ITER_AXES_END;
@@ -2450,6 +2484,7 @@ static void WIDGETGROUP_gizmo_invoke_prepare(const bContext *C,
         WM_gizmo_variant_operator_get(gz, WM_GIZMO_OP_VARIANT_DUPLICATE),
         WM_gizmo_variant_operator_get(gz, WM_GIZMO_OP_VARIANT_DUPLICATE_LINKED),
         WM_gizmo_variant_operator_get(gz, WM_GIZMO_OP_VARIANT_CONSTRAIN_PLANE),
+        WM_gizmo_variant_operator_get(gz, WM_GIZMO_OP_VARIANT_PRECISION),
     };
     for (wmGizmoOpElem *gzop : gzop_all) {
       if (gzop == nullptr || gzop->type == nullptr) {

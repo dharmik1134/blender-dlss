@@ -228,6 +228,15 @@ struct wmGizmoOpElem {
   PointerRNA ptr = {};
 
   bool is_redo = false;
+
+  /**
+   * Optional description of an operator variant (see #wmGizmo.variant_op_data), completing
+   * "<keys> to ...", e.g. "duplicate". When set, the gizmo's tooltip lists the variant with the
+   * keys that select it in the gizmo's key-map.
+   *
+   * A static string, marked for translation with #N_.
+   */
+  const char *ui_description = nullptr;
 };
 
 /**
@@ -238,6 +247,7 @@ enum eWM_GizmoOpVariant {
   WM_GIZMO_OP_VARIANT_DUPLICATE = 0,
   WM_GIZMO_OP_VARIANT_DUPLICATE_LINKED = 1,
   WM_GIZMO_OP_VARIANT_CONSTRAIN_PLANE = 2,
+  WM_GIZMO_OP_VARIANT_PRECISION = 3,
 
   WM_GIZMO_OP_VARIANT_LEN,
 };

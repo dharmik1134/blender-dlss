@@ -2253,6 +2253,8 @@ bool initTransform(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
     {
       if (RNA_property_boolean_get(op->ptr, prop)) {
         use_accurate = true;
+        /* Match #TFM_MODAL_PRECISION being pressed, so increments and the header follow too. */
+        t->modifiers |= MOD_PRECISION;
       }
     }
 
