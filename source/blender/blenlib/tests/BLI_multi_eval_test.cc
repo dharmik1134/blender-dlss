@@ -20,7 +20,7 @@ TEST(MultiEval, InputOutputSpans)
 
   evaluate_element_wise<MultiEvalCompilerAttributes{}>(
       [](const int a, int &r_out) { r_out = a * 10; },
-      TypeSequence<ParamTag<ParamCategory::Input, int>, ParamTag<ParamCategory::Output, int>>(),
+      TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
       in.size(),
       in,
       out);
@@ -38,7 +38,7 @@ TEST(MultiEval, InputOutputPointers)
 
   evaluate_element_wise<MultiEvalCompilerAttributes{}>(
       [](const int a, int &r_out) { r_out = a + 1; },
-      TypeSequence<ParamTag<ParamCategory::Input, int>, ParamTag<ParamCategory::Output, int>>(),
+      TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
       3,
       static_cast<const int *>(in),
       static_cast<int *>(out));
@@ -55,7 +55,7 @@ TEST(MultiEval, Mutable)
 
   evaluate_element_wise<MultiEvalCompilerAttributes{}>(
       [](const int a, int &value) { value += a; },
-      TypeSequence<ParamTag<ParamCategory::Input, int>, ParamTag<ParamCategory::Mutable, int>>(),
+      TypeSequence<InputParamTag<int>, MutableParamTag<int>>(),
       values.size(),
       add,
       values);
@@ -74,9 +74,7 @@ TEST(MultiEval, TwoInputsOneOutput)
 
   evaluate_element_wise<MultiEvalCompilerAttributes{}>(
       [](const int a, const int b, int &r_out) { r_out = a + b; },
-      TypeSequence<ParamTag<ParamCategory::Input, int>,
-                   ParamTag<ParamCategory::Input, int>,
-                   ParamTag<ParamCategory::Output, int>>(),
+      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
       out.size(),
       in1,
       in2,
@@ -98,8 +96,7 @@ TEST(MultiEval, SoaBuffers)
 
   evaluate_element_wise<MultiEvalCompilerAttributes{}>(
       [](const float3 &a, float3 &r_out) { r_out = a * 2.0f; },
-      TypeSequence<ParamTag<ParamCategory::Input, float3>,
-                   ParamTag<ParamCategory::Output, float3>>(),
+      TypeSequence<InputParamTag<float3>, OutputParamTag<float3>>(),
       4,
       in,
       out);
@@ -115,7 +112,7 @@ TEST(MultiEval, Empty)
   Array<int> out(0);
   evaluate_element_wise<MultiEvalCompilerAttributes{}>(
       [](const int a, int &r_out) { r_out = a; },
-      TypeSequence<ParamTag<ParamCategory::Input, int>, ParamTag<ParamCategory::Output, int>>(),
+      TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
       0,
       Span<int>(),
       out);
@@ -128,7 +125,7 @@ TEST(MultiEval, UnrollAttribute)
 
   evaluate_element_wise<MultiEvalCompilerAttributes{.unroll = true}>(
       [](const int a, int &r_out) { r_out = a * a; },
-      TypeSequence<ParamTag<ParamCategory::Input, int>, ParamTag<ParamCategory::Output, int>>(),
+      TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
       in.size(),
       in,
       out);

@@ -27,6 +27,10 @@ template<ParamCategory Category, typename T> struct ParamTag {
   using base_type = T;
 };
 
+template<typename T> using InputParamTag = ParamTag<ParamCategory::Input, T>;
+template<typename T> using MutableParamTag = ParamTag<ParamCategory::Mutable, T>;
+template<typename T> using OutputParamTag = ParamTag<ParamCategory::Output, T>;
+
 /**
  *  Depending on the use-case, it may be benefitial to explicitly instruct the compiler to flatten
  * or unroll a loop.
