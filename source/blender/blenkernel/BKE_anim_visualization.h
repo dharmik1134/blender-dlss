@@ -38,9 +38,9 @@ void settings_init(struct bAnimVizSettings *avs);
 namespace motionpath {
 
 struct Runtime {
-  /* Stores the location for the object/bone for this motion path on the current frame. This is
-   * used during transforming to give the user a notion of how far away from the motion path they
-   * already transformed.  */
+  /* Stores a world space point. This is used during transforming to give the
+   * user a notion of their transform delta. It is important to keep this on the motionpath because
+   * for pose bones it is also shown when a parent bone is transformed.  */
   float preview_location[3];
   bool show_preview = false;
   gpu::Batch *batch_preview = nullptr;
@@ -51,9 +51,14 @@ struct Runtime {
  * functions are added for fix. Once converted to C++ this can be updated. */
 
 /**
- * Sets the preview location in world space. This shows up as an indicator for the transform delta.
+ * Sets a world space location to which a line will be drawn from the current frames motion path
+ * point. See motionpath::Runtime::preview_location for more info.
  */
 void set_preview_location(bMotionPath &mpath, const float location[3]);
+/**
+ * Remove the edit preview from the motionpath. See motionpath::Runtime::preview_location for more
+ * info.
+ */
 void clear_preview_location(bMotionPath &mpath);
 
 /**

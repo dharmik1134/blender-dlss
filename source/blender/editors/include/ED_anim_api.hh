@@ -1293,10 +1293,14 @@ Depsgraph *animviz_depsgraph_build(Main *bmain,
                                    Span<MPathTarget> targets);
 
 /**
- * Update the motionpath preview as a result of a transformation.
+ * Sets the preview location to be the evaluated world space position on each target.
+ * See motionpath::Runtime::preview_location for more info on the preview location.
  */
 void animviz_update_motionpath_preview(Depsgraph &depsgraph, Span<MPathTarget> targets);
-
+/**
+ * Clears the preview location on all targets.
+ * See motionpath::Runtime::preview_location for more info on the preview location.
+ */
 void animviz_clear_motionpath_preview(Span<MPathTarget> targets);
 
 /**
