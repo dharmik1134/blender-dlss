@@ -1756,219 +1756,6 @@ bool IMB_colormanagement_set_whitepoint(const float whitepoint[3], float &temper
 /** \name Display Buffer Transform Routines
  * \{ */
 
-struct DisplayBufferThread {
-  ColormanageProcessor *cm_processor;
-  const float *source_buffer;
-  bool flatten_alpha;
-
-  float *buffer;
-  uchar *byte_buffer;
-
-  int width;
-  int start_line;
-  int tot_line;
-
-  int channels;
-  float dither;
-  bool is_data;
-  bool predivide;
-
-  const char *byte_colorspace;
-  const char *float_colorspace;
-};
-
-struct DisplayBufferInitData {
-  ImBuf *ibuf;
-  ColormanageProcessor *cm_processor;
-  bool predivide;
-  const float *source_buffer;
-  bool flatten_alpha;
-  float *buffer;
-  uchar *byte_buffer;
-
-  const char *byte_colorspace;
-  const char *float_colorspace;
-};
-
-static void display_buffer_init_handle(DisplayBufferThread *handle,
-                                       int start_line,
-                                       int tot_line,
-                                       DisplayBufferInitData *init_data)
-{
-  ImBuf *ibuf = init_data->ibuf;
-
-  int channels = ibuf->channels;
-  float dither = ibuf->dither;
-  bool is_data = ibuf->colorspace_is_data();
-
-  size_t offset = size_t(channels) * start_line * ibuf->x;
-  size_t byte_buffer_offset = size_t(DISPLAY_BUFFER_CHANNELS) * start_line * ibuf->x;
-
-  memset(handle, 0, sizeof(DisplayBufferThread));
-
-  handle->cm_processor = init_data->cm_processor;
-
-  if (init_data->buffer) {
-    handle->buffer = init_data->buffer + offset;
-  }
-  if (init_data->source_buffer) {
-    handle->source_buffer = init_data->source_buffer + offset;
-  }
-  handle->flatten_alpha = init_data->flatten_alpha;
-
-  if (init_data->byte_buffer) {
-    handle->byte_buffer = init_data->byte_buffer + byte_buffer_offset;
-  }
-
-  handle->width = ibuf->x;
-
-  handle->start_line = start_line;
-  handle->tot_line = tot_line;
-
-  handle->channels = channels;
-  handle->dither = dither;
-  handle->is_data = is_data;
-  handle->predivide = init_data->predivide;
-
-  handle->byte_colorspace = init_data->byte_colorspace;
-  handle->float_colorspace = init_data->float_colorspace;
-}
-
-static void display_buffer_apply_get_linear_buffer(DisplayBufferThread *handle,
-                                                   int height,
-                                                   float *linear_buffer,
-                                                   bool *is_straight_alpha)
-{
-  int channels = handle->channels;
-  int width = handle->width;
-
-  bool is_data = handle->is_data;
-  bool is_data_display = handle->cm_processor->is_data_result();
-  bool predivide = handle->predivide;
-
-  if (!handle->buffer) {
-    uchar *byte_buffer = handle->byte_buffer;
-
-    const char *from_colorspace = handle->byte_colorspace;
-    const char *to_colorspace = global_role_scene_linear;
-
-    float *fp;
-    uchar *cp;
-    const size_t i_last = size_t(width) * height;
-    size_t i;
-
-    /* first convert byte buffer to float, keep in image space */
-    for (i = 0, fp = linear_buffer, cp = byte_buffer; i != i_last;
-         i++, fp += channels, cp += channels)
-    {
-      if (channels == 3) {
-        rgb_uchar_to_float(fp, cp);
-      }
-      else if (channels == 4) {
-        rgba_uchar_to_float(fp, cp);
-      }
-      else {
-        BLI_assert_msg(0, "Buffers of 3 or 4 channels are only supported here");
-      }
-    }
-
-    if (!is_data && !is_data_display) {
-      /* convert float buffer to scene linear space */
-      IMB_colormanagement_transform_float(
-          linear_buffer, width, height, channels, from_colorspace, to_colorspace, false);
-    }
-
-    *is_straight_alpha = true;
-  }
-  else if (handle->float_colorspace) {
-    /* currently float is non-linear only in sequencer, which is working
-     * in its own color space even to handle float buffers.
-     * This color space is the same for byte and float images.
-     * Need to convert float buffer to linear space before applying display transform
-     */
-
-    const char *from_colorspace = handle->float_colorspace;
-    const char *to_colorspace = global_role_scene_linear;
-
-    if (!is_data && !is_data_display) {
-      IMB_colormanagement_transform_float(
-          linear_buffer, width, height, channels, from_colorspace, to_colorspace, predivide);
-    }
-
-    *is_straight_alpha = false;
-  }
-  else {
-    *is_straight_alpha = false;
-  }
-}
-
-static void do_display_buffer_apply_thread(DisplayBufferThread *handle)
-{
-  /* Initialize new output storage and flatten alpha while the pixels are local to this task. */
-  if (handle->flatten_alpha) {
-    /* Same result as IMB_alpha_under_color_float with black: just copy RGB
-     * and set alpha to one. */
-    for (size_t i = 0; i < size_t(handle->width) * handle->tot_line; i++) {
-      float *dst = handle->buffer + i * 4;
-      const float *src = handle->source_buffer + i * 4;
-      copy_v3_v3(dst, src);
-      dst[3] = 1.0f;
-    }
-  }
-  else if (handle->source_buffer != handle->buffer) {
-    memcpy(handle->buffer,
-           handle->source_buffer,
-           size_t(handle->width) * handle->tot_line * handle->channels * sizeof(float));
-  }
-
-  ColormanageProcessor *cm_processor = handle->cm_processor;
-  if (cm_processor == nullptr) {
-    /* No conversion is needed. */
-    return;
-  }
-
-  float *display_buffer = handle->buffer;
-  uchar *display_buffer_byte = handle->byte_buffer;
-  int channels = handle->channels;
-  int width = handle->width;
-  int height = handle->tot_line;
-  /* Process float images in place. Only byte images need a temporary float buffer. */
-  const bool use_display_buffer = display_buffer != nullptr;
-  float *linear_buffer = use_display_buffer ?
-                             display_buffer :
-                             MEM_new_array_uninitialized<float>(size_t(channels) * size_t(width) *
-                                                                    size_t(height),
-                                                                "color conversion linear buffer");
-
-  bool is_straight_alpha;
-  display_buffer_apply_get_linear_buffer(handle, height, linear_buffer, &is_straight_alpha);
-
-  bool predivide = handle->predivide && (is_straight_alpha == false);
-
-  /* Apply processor (note: data buffers never get color space conversions). */
-  if (!handle->is_data) {
-    cm_processor->apply(linear_buffer, width, height, channels, predivide);
-  }
-
-  /* copy result to output buffers */
-  if (display_buffer_byte) {
-    /* do conversion */
-    IMB_buffer_byte_from_float(display_buffer_byte,
-                               linear_buffer,
-                               channels,
-                               handle->dither,
-                               predivide,
-                               width,
-                               height,
-                               width,
-                               handle->start_line);
-  }
-
-  if (!use_display_buffer) {
-    MEM_delete(linear_buffer);
-  }
-}
-
 static void display_buffer_apply_threaded(ImBuf *ibuf,
                                           const float *source_buffer,
                                           float *buffer,
@@ -1977,38 +1764,108 @@ static void display_buffer_apply_threaded(ImBuf *ibuf,
                                           const bool predivide,
                                           const bool flatten_alpha)
 {
-  DisplayBufferInitData init_data;
-
-  init_data.ibuf = ibuf;
-  init_data.cm_processor = cm_processor;
-  init_data.predivide = predivide;
-  init_data.source_buffer = source_buffer;
-  init_data.flatten_alpha = flatten_alpha;
-  init_data.buffer = buffer;
-  init_data.byte_buffer = byte_buffer;
-
-  if (ibuf->byte_buffer.colorspace != nullptr) {
-    init_data.byte_colorspace = ibuf->byte_buffer.colorspace->name().c_str();
-  }
-  else {
-    /* happens for viewer images, which are not so simple to determine where to
-     * set image buffer's color spaces
-     */
-    init_data.byte_colorspace = global_role_default_byte;
-  }
-
-  if (ibuf->float_buffer.colorspace != nullptr) {
-    /* sequencer stores float buffers in non-linear space */
-    init_data.float_colorspace = ibuf->float_buffer.colorspace->name().c_str();
-  }
-  else {
-    init_data.float_colorspace = nullptr;
-  }
+  const int width = ibuf->x;
+  const int channels = ibuf->channels;
+  const float dither = ibuf->dither;
+  const bool is_data = ibuf->colorspace_is_data();
+  const bool is_data_display = cm_processor && cm_processor->is_data_result();
+  /* Viewer images may not have a colorspace assigned. */
+  const char *byte_colorspace = ibuf->byte_buffer.colorspace ?
+                                    ibuf->byte_buffer.colorspace->name().c_str() :
+                                    global_role_default_byte;
+  /* Sequencer float buffers may be in a non-linear colorspace. */
+  const char *float_colorspace = ibuf->float_buffer.colorspace ?
+                                     ibuf->float_buffer.colorspace->name().c_str() :
+                                     nullptr;
 
   threading::parallel_for(IndexRange(ibuf->y), 64, [&](const IndexRange y_range) {
-    DisplayBufferThread handle;
-    display_buffer_init_handle(&handle, y_range.first(), y_range.size(), &init_data);
-    do_display_buffer_apply_thread(&handle);
+    const int height = y_range.size();
+    const size_t pixel_count = size_t(width) * height;
+    const size_t offset = size_t(channels) * y_range.first() * width;
+    const size_t byte_offset = size_t(DISPLAY_BUFFER_CHANNELS) * y_range.first() * width;
+    const float *source = source_buffer ? source_buffer + offset : nullptr;
+    float *display_buffer = buffer ? buffer + offset : nullptr;
+    uchar *display_buffer_byte = byte_buffer ? byte_buffer + byte_offset : nullptr;
+
+    /* Initialize new output storage and flatten alpha while the pixels are local to this task. */
+    if (flatten_alpha) {
+      /* Same result as IMB_alpha_under_color_float with black: just copy RGB
+       * and set alpha to one. */
+      for (size_t i = 0; i < pixel_count; i++) {
+        float *dst = display_buffer + i * 4;
+        const float *src = source + i * 4;
+        copy_v3_v3(dst, src);
+        dst[3] = 1.0f;
+      }
+    }
+    else if (source != display_buffer) {
+      memcpy(display_buffer, source, pixel_count * channels * sizeof(float));
+    }
+
+    if (cm_processor == nullptr) {
+      /* No conversion is needed. */
+      return;
+    }
+
+    /* Process float images in place. Only byte images need a temporary float buffer. */
+    const bool use_display_buffer = display_buffer != nullptr;
+    float *linear_buffer = use_display_buffer ?
+                               display_buffer :
+                               MEM_new_array_uninitialized<float>(
+                                   pixel_count * channels, "color conversion linear buffer");
+
+    if (!use_display_buffer) {
+      /* Convert byte pixels to float while keeping their input colorspace. */
+      for (size_t i = 0; i < pixel_count; i++) {
+        const uchar *src = display_buffer_byte + i * channels;
+        float *dst = linear_buffer + i * channels;
+        if (channels == 3) {
+          rgb_uchar_to_float(dst, src);
+        }
+        else if (channels == 4) {
+          rgba_uchar_to_float(dst, src);
+        }
+        else {
+          BLI_assert_msg(0, "Buffers of 3 or 4 channels are only supported here");
+        }
+      }
+    }
+
+    /* Byte input has straight alpha; float input may need predivision. */
+    const bool output_predivide = predivide && use_display_buffer;
+    const char *from_colorspace = use_display_buffer ? float_colorspace : byte_colorspace;
+    if (from_colorspace && !is_data && !is_data_display) {
+      /* Sequencer float buffers may also need conversion to scene linear. */
+      IMB_colormanagement_transform_float(linear_buffer,
+                                          width,
+                                          height,
+                                          channels,
+                                          from_colorspace,
+                                          global_role_scene_linear,
+                                          output_predivide);
+    }
+
+    /* Apply processor (note: data buffers never get color space conversions). */
+    if (!is_data) {
+      cm_processor->apply(linear_buffer, width, height, channels, output_predivide);
+    }
+
+    /* Convert to output byte buffer if needed. */
+    if (display_buffer_byte) {
+      IMB_buffer_byte_from_float(display_buffer_byte,
+                                 linear_buffer,
+                                 channels,
+                                 dither,
+                                 output_predivide,
+                                 width,
+                                 height,
+                                 width,
+                                 y_range.first());
+    }
+
+    if (!use_display_buffer) {
+      MEM_delete(linear_buffer);
+    }
   });
 }
 
