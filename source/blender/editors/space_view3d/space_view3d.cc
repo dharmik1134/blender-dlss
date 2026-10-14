@@ -612,6 +612,19 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
 
 #endif
 
+static bool view3d_main_region_poll_blink_cursor(bContext *C)
+{
+  ViewLayer *view_layer = WM_window_get_active_view_layer(CTX_wm_window(C));
+  if (!view_layer) {
+    return false;
+  }
+  Object *ob = BKE_view_layer_active_object_get(view_layer);
+  if (!(ob && ob->type == OB_FONT && ob->mode == OB_MODE_EDIT)) {
+    return false;
+  }
+  return true;
+}
+
 static void view3d_main_region_listener(const wmRegionListenerParams *params)
 {
   wmWindow *window = params->window;
@@ -1706,6 +1719,7 @@ void ED_spacetype_view3d()
 #ifdef WITH_INPUT_IME
   art->cursor_ime = view3d_main_region_cursor_ime;
 #endif
+  art->poll_blink_cursor = view3d_main_region_poll_blink_cursor;
   art->listener = view3d_main_region_listener;
   art->message_subscribe = view3d_main_region_message_subscribe;
   art->cursor = view3d_main_region_cursor;

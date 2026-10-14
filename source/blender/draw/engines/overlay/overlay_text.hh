@@ -113,12 +113,15 @@ class Text : Overlay {
   void edit_object_sync(Manager &manager,
                         const ObjectRef &ob_ref,
                         Resources &res,
-                        const State & /*state*/) final
+                        const State &state) final
   {
     if (!enabled_) {
       return;
     }
-
+    if (state.window && !state.region->runtime->text_cursor_overlay) {
+      state.region->runtime->text_cursor_overlay = bke::TextCursorOverlay{};
+      WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_RESTART, state.window);
+    }
     const Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob_ref.object);
     add_select(manager, cu, ob_ref.object->object_to_world());
     add_cursor(manager, cu, ob_ref.object->object_to_world());

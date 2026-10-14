@@ -427,6 +427,10 @@ struct ARegionType {
                                                      const ScrArea *area,
                                                      const ARegion *region,
                                                      ARegionIMECursor *r_cursor);
+  /**
+   * Checks if the active blinking cursor is still valid, it would get removed if not.
+   */
+  bool (*poll_blink_cursor)(bContext *C);
 
   ARegionTypeFlag flag;
 

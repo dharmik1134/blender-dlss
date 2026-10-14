@@ -160,6 +160,12 @@ static std::optional<ARegionIMECursorState> text_main_region_cursor_ime(wmWindow
 
 #endif
 
+static bool text_main_region_poll_blink_cursor(bContext *C)
+{
+  SpaceText *st = CTX_wm_space_text(C);
+  return st && st->text;
+}
+
 static void text_listener(const wmSpaceTypeListenerParams *params)
 {
   ScrArea *area = params->area;
@@ -334,8 +340,8 @@ static void text_main_region_draw(const bContext *C, ARegion *region)
   // view2d_view_ortho(v2d);
 
   /* Data. */
-  ED_region_ensure_blink_cursor_overlay(C, region, st->text);
-  draw_text_main(st, region);
+  if (st->text)
+    draw_text_main(C, st, region);
 
   /* Reset view matrix. */
   // view2d_view_restore(C);
@@ -523,9 +529,12 @@ void ED_spacetype_text()
   art->draw = text_main_region_draw;
   art->cursor = text_cursor;
   art->event_cursor = true;
+
 #ifdef WITH_INPUT_IME
   art->cursor_ime = text_main_region_cursor_ime;
 #endif
+
+  art->poll_blink_cursor = text_main_region_poll_blink_cursor;
 
   BLI_addhead(&st->regiontypes, art);
 

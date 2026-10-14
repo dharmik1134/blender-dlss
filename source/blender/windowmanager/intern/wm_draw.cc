@@ -426,13 +426,24 @@ static void wm_region_draw_cursor_overlay(bContext *C, ARegion &region, bool is_
   if (!region.runtime->text_cursor_overlay.has_value()) {
     return;
   }
+
+  wmWindow *win = CTX_wm_window(C);
+
+  if (region.runtime->type->poll_blink_cursor && !region.runtime->type->poll_blink_cursor(C)) {
+    if (region.runtime->text_cursor_overlay->timer) {
+      WM_event_timer_remove(CTX_wm_manager(C), win, region.runtime->text_cursor_overlay->timer);
+      region.runtime->text_cursor_overlay->timer = nullptr;
+    }
+    region.runtime->text_cursor_overlay = std::nullopt;
+    return;
+  }
+
   if (std::holds_alternative<std::monostate>(region.runtime->text_cursor_overlay->rect)) {
     return;
   }
   if (region.runtime->text_cursor_overlay->is_blink()) {
     return;
   }
-  const wmWindow *win = CTX_wm_window(C);
   GPU_viewport(region.winrct.xmin, region.winrct.ymin, region.winx, region.winy);
   wmOrtho2_region_pixelspace(&region);
   GPU_blend(GPU_BLEND_ALPHA);
@@ -1252,7 +1263,6 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if (!(do_paint_cursor || do_draw_overlay || do_draw_text_cursor || do_draw_ime)) {
         continue;
       }
-
       CTX_wm_area_set(C, area);
       CTX_wm_region_set(C, &region);
       if (do_draw_overlay) {

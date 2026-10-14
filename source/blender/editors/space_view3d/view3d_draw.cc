@@ -1654,7 +1654,6 @@ void view3d_main_region_draw(const bContext *C, ARegion *region)
   Main *bmain = CTX_data_main(C);
   View3D *v3d = CTX_wm_view3d(C);
   const Object *object = CTX_data_edit_object(C);
-  ED_region_ensure_blink_cursor_overlay(C, region, object && object->type == ObjectType::OB_FONT);
   view3d_update_viewer_path(C);
   view3d_draw_view(C, region);
 

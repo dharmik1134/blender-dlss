@@ -145,6 +145,7 @@ DRWContext::DRWContext(Mode mode_,
      * IME composition. */
     this->is_region_topmost_active = win && win->runtime->topmost_active_region == this->region &&
                                      !win->runtime->ime_data_is_composing;
+    this->window = win;
   }
 
   this->space_data = (C) ? CTX_wm_space_data(C) : nullptr;

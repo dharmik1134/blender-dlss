@@ -283,7 +283,7 @@ static void console_main_region_draw(const bContext *C, ARegion *region)
   ui::view2d_view_ortho(v2d);
 
   /* data... */
-  ED_region_ensure_blink_cursor_overlay(C, region, true);
+  ED_region_ensure_blink_cursor_overlay(C, region);
   console_history_verify(C); /* make sure we have some command line */
   console_textview_main(sc, region);
 
@@ -433,6 +433,7 @@ void ED_spacetype_console()
 #ifdef WITH_INPUT_IME
   art->cursor_ime = console_main_region_cursor_ime;
 #endif
+  art->poll_blink_cursor = [](bContext * /*C*/) { return true; };
 
   BLI_addhead(&st->regiontypes, art);
 

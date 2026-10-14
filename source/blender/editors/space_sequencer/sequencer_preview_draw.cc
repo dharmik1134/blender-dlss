@@ -1233,16 +1233,13 @@ static void text_edit_draw(const bContext *C)
 {
   ARegion *region = CTX_wm_region(C);
   if (!sequencer_text_editing_active_poll(const_cast<bContext *>(C))) {
-    ED_region_ensure_blink_cursor_overlay(C, region, false);
     return;
   }
   const Strip *strip = seq::select_active_get(CTX_data_sequencer_scene(C));
   if (!seq::effects_can_render_text(strip)) {
-    ED_region_ensure_blink_cursor_overlay(C, region, false);
     return;
   }
-
-  ED_region_ensure_blink_cursor_overlay(C, region, true);
+  ED_region_ensure_blink_cursor_overlay(C, region);
 
   GPUVertFormat *format = immVertexFormat();
   const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -1414,17 +1411,14 @@ static void preview_draw_all_image_overlays(const bContext *C,
   SpaceSeq *sseq = CTX_wm_space_seq(C);
   const ARegion *region = CTX_wm_region(C);
   if (region->regiontype == RGN_TYPE_PREVIEW && !sequencer_view_preview_only_poll(C)) {
-    ED_region_ensure_blink_cursor_overlay(C, region, false);
     return;
   }
   if (ED_screen_animation_no_scrub(CTX_wm_manager(C))) {
-    ED_region_ensure_blink_cursor_overlay(C, region, false);
     return;
   }
   if ((sseq->flag & SEQ_SHOW_OVERLAY) == 0 ||
       (sseq->preview_overlay.flag & SEQ_PREVIEW_SHOW_OUTLINE_SELECTED) == 0)
   {
-    ED_region_ensure_blink_cursor_overlay(C, region, false);
     return;
   }
   if (ELEM(sseq->mainb,
@@ -1433,7 +1427,6 @@ static void preview_draw_all_image_overlays(const bContext *C,
            SEQ_DRAW_IMG_VECTORSCOPE,
            SEQ_DRAW_IMG_HISTOGRAM))
   {
-    ED_region_ensure_blink_cursor_overlay(C, region, false);
     return;
   }
 
@@ -1798,9 +1791,6 @@ static void sequencer_preview_draw_overlays(const bContext *C,
     if ((space_sequencer.preview_overlay.flag & SEQ_PREVIEW_SHOW_GPENCIL) && space_sequencer.gpd) {
       sequencer_draw_gpencil_overlay(C);
     }
-  }
-  else {
-    ED_region_ensure_blink_cursor_overlay(C, &region, false);
   }
 
   draw_registered_callbacks(C, region);

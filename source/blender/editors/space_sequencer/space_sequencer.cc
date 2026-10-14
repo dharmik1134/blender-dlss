@@ -36,9 +36,11 @@
 #include "WM_message.hh"
 
 #include "SEQ_channels.hh"
+#include "SEQ_effects.hh"
 #include "SEQ_offscreen.hh"
 #include "SEQ_preview_cache.hh"
 #include "SEQ_retiming.hh"
+#include "SEQ_select.hh"
 #include "SEQ_sequencer.hh"
 #include "SEQ_thumbnail_cache.hh"
 #include "SEQ_time.hh"
@@ -933,6 +935,51 @@ static std::optional<ARegionIMECursorState> sequencer_preview_region_cursor_ime(
 }
 #endif
 
+static bool sequencer_preview_region_poll_blink_cursor(bContext *C)
+{
+  const SpaceSeq *space_sequencer = CTX_wm_space_seq(C);
+
+  {
+    const bool show_preview_image = space_sequencer->mainb == SEQ_DRAW_IMG_IMBUF;
+    if (!(show_preview_image && (space_sequencer->flag & SEQ_SHOW_OVERLAY))) {
+      return false;
+    }
+  }
+
+  if ((space_sequencer->flag & SEQ_SHOW_OVERLAY) == 0 ||
+      (space_sequencer->preview_overlay.flag & SEQ_PREVIEW_SHOW_OUTLINE_SELECTED) == 0)
+  {
+    return false;
+  }
+
+  {
+    const ARegion *region = CTX_wm_region(C);
+    if (region->regiontype == RGN_TYPE_PREVIEW && !sequencer_view_preview_only_poll(C)) {
+      return false;
+    }
+  }
+
+  if (ELEM(space_sequencer->mainb,
+           SEQ_DRAW_IMG_WAVEFORM,
+           SEQ_DRAW_IMG_RGBPARADE,
+           SEQ_DRAW_IMG_VECTORSCOPE,
+           SEQ_DRAW_IMG_HISTOGRAM))
+  {
+    return false;
+  }
+  if (!sequencer_text_editing_active_poll(C)) {
+    return false;
+  }
+
+  const Scene *scene = CTX_data_sequencer_scene(C);
+  const Strip *strip = seq::select_active_get(scene);
+  if (!seq::effects_can_render_text(strip)) {
+    return false;
+  }
+
+  return true;
+}
+
 static void sequencer_preview_region_listener(const wmRegionListenerParams *params)
 {
   ARegion *region = params->region;
@@ -1304,6 +1351,7 @@ void ED_spacetype_sequencer()
 #ifdef WITH_INPUT_IME
   art->cursor_ime = sequencer_preview_region_cursor_ime;
 #endif
+  art->poll_blink_cursor = sequencer_preview_region_poll_blink_cursor;
   art->listener = sequencer_preview_region_listener;
   art->keymapflag = ED_KEYMAP_TOOL | ED_KEYMAP_GIZMO | ED_KEYMAP_GPENCIL | ED_CURSOR_UI;
   BLI_addhead(&st->regiontypes, art);

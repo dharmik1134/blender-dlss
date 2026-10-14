@@ -50,6 +50,7 @@ struct TaskGraph;
 struct View3D;
 struct ViewLayer;
 struct DRWContext;
+struct wmWindow;
 struct World;
 struct DRWData;
 struct DRWViewData;
@@ -324,6 +325,8 @@ struct DRWContext {
   /** Can be nullptr depending on context. */
   ARegion *region = nullptr;
   bool is_region_topmost_active = false;
+  /** Can be nullptr depending on context. */
+  wmWindow *window = nullptr;
   /** Can be nullptr depending on context. */
   SpaceLink *space_data = nullptr;
   /** Can be nullptr depending on context. */
