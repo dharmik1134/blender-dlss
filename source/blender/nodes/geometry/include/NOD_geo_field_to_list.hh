@@ -60,6 +60,11 @@ struct FieldToListItemsAccessor : public socket_items::SocketItemsAccessorDefaul
     return item.socket_type;
   }
 
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
+  }
+
   static bool supports_socket_type(const eNodeSocketDatatype socket_type, const int /*ntree_type*/)
   {
     return socket_type_supports_fields(socket_type);

@@ -131,7 +131,7 @@ static void node_free_storage(bNode *node)
   MEM_delete(&data);
 }
 
-static void node_copy_storage(bNodeTree * /*destination_node_tree*/,
+static void node_copy_storage(bNodeTree *destination_node_tree,
                               bNode *destination_node,
                               const bNode *source_node)
 {
@@ -141,7 +141,8 @@ static void node_copy_storage(bNodeTree * /*destination_node_tree*/,
   destination_storage->file_name = BLI_strdup_null(source_storage.file_name);
   BKE_image_format_copy(&destination_storage->format, &source_storage.format);
   destination_node->storage = destination_storage;
-  socket_items::copy_array<FileOutputItemsAccessor>(*source_node, *destination_node);
+  socket_items::copy_array<FileOutputItemsAccessor>(
+      *source_node, *destination_node, *destination_node_tree);
 }
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)

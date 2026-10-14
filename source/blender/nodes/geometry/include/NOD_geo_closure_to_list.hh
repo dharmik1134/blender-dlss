@@ -62,6 +62,11 @@ struct ClosureToListItemsAccessor : public socket_items::SocketItemsAccessorDefa
     return eNodeSocketDatatype(item.socket_type);
   }
 
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
+  }
+
   static bool supports_socket_type(const eNodeSocketDatatype socket_type, const int ntree_type)
   {
     return bke::node_tree_type_supports_socket_type_static(ntree_type, socket_type);

@@ -65,6 +65,11 @@ struct ClosureInputItemsAccessor : public socket_items::SocketItemsAccessorDefau
     return item.socket_type;
   }
 
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
+  }
+
   static char **get_name(ItemT &item)
   {
     return &item.name;
@@ -137,6 +142,11 @@ struct ClosureOutputItemsAccessor : public socket_items::SocketItemsAccessorDefa
   static eNodeSocketDatatype get_socket_type(const ItemT &item)
   {
     return item.socket_type;
+  }
+
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
   }
 
   static char **get_name(ItemT &item)
@@ -213,6 +223,11 @@ struct EvaluateClosureInputItemsAccessor : public socket_items::SocketItemsAcces
     return item.socket_type;
   }
 
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
+  }
+
   static char **get_name(ItemT &item)
   {
     return &item.name;
@@ -286,6 +301,11 @@ struct EvaluateClosureOutputItemsAccessor : public socket_items::SocketItemsAcce
   static eNodeSocketDatatype get_socket_type(const ItemT &item)
   {
     return item.socket_type;
+  }
+
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
   }
 
   static char **get_name(ItemT &item)

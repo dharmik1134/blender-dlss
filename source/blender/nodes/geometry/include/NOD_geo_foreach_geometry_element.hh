@@ -61,6 +61,11 @@ struct ForeachGeometryElementInputItemsAccessor
     return item.socket_type;
   }
 
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
+  }
+
   static char **get_name(ItemT &item)
   {
     return &item.name;
@@ -147,6 +152,11 @@ struct ForeachGeometryElementMainItemsAccessor : public socket_items::SocketItem
     return item.socket_type;
   }
 
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
+  }
+
   static char **get_name(ItemT &item)
   {
     return &item.name;
@@ -231,6 +241,11 @@ struct ForeachGeometryElementGenerationItemsAccessor
   static eNodeSocketDatatype get_socket_type(const ItemT &item)
   {
     return item.socket_type;
+  }
+
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
   }
 
   static char **get_name(ItemT &item)

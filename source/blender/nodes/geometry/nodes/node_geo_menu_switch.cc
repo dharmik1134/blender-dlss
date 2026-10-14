@@ -137,13 +137,13 @@ static void node_free_storage(bNode *node)
   MEM_delete(reinterpret_cast<NodeMenuSwitch *>(node->storage));
 }
 
-static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const bNode *src_node)
+static void node_copy_storage(bNodeTree *dst_tree, bNode *dst_node, const bNode *src_node)
 {
   const NodeMenuSwitch &src_storage = node_storage(*src_node);
   NodeMenuSwitch *dst_storage = MEM_new<NodeMenuSwitch>(__func__, dna::shallow_copy(src_storage));
   dst_node->storage = dst_storage;
 
-  socket_items::copy_array<MenuSwitchItemsAccessor>(*src_node, *dst_node);
+  socket_items::copy_array<MenuSwitchItemsAccessor>(*src_node, *dst_node, *dst_tree);
 }
 
 static void node_gather_link_searches(GatherLinkSearchOpParams &params)

@@ -492,12 +492,12 @@ static void node_free_storage(bNode *node)
   MEM_delete(static_cast<NodeGeometryViewer *>(node->storage));
 }
 
-static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const bNode *src_node)
+static void node_copy_storage(bNodeTree *dst_tree, bNode *dst_node, const bNode *src_node)
 {
   const NodeGeometryViewer &src_storage = node_storage(*src_node);
   dst_node->storage = MEM_new<NodeGeometryViewer>(__func__, dna::shallow_copy(src_storage));
 
-  socket_items::copy_array<GeoViewerItemsAccessor>(*src_node, *dst_node);
+  socket_items::copy_array<GeoViewerItemsAccessor>(*src_node, *dst_node, *dst_tree);
 }
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)

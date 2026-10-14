@@ -60,6 +60,11 @@ struct CaptureAttributeItemsAccessor : public socket_items::SocketItemsAccessorD
     return *bke::custom_data_type_to_socket_type(eCustomDataType(item.data_type));
   }
 
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.data_type = eCustomDataType(*bke::socket_type_to_custom_data_type(socket_type));
+  }
+
   static char **get_name(NodeGeometryAttributeCaptureItem &item)
   {
     return &item.name;

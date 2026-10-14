@@ -227,13 +227,13 @@ static void node_free_storage(bNode *node)
   MEM_delete(reinterpret_cast<NodeGeometryRepeatOutput *>(node->storage));
 }
 
-static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const bNode *src_node)
+static void node_copy_storage(bNodeTree *dst_tree, bNode *dst_node, const bNode *src_node)
 {
   const NodeGeometryRepeatOutput &src_storage = node_storage(*src_node);
   auto *dst_storage = MEM_new<NodeGeometryRepeatOutput>(__func__, dna::shallow_copy(src_storage));
   dst_node->storage = dst_storage;
 
-  socket_items::copy_array<RepeatItemsAccessor>(*src_node, *dst_node);
+  socket_items::copy_array<RepeatItemsAccessor>(*src_node, *dst_node, *dst_tree);
 }
 
 static bool node_insert_link(bke::NodeInsertLinkParams &params)

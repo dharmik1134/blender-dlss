@@ -175,13 +175,13 @@ static void node_free_storage(bNode *node)
   MEM_delete_void(node->storage);
 }
 
-static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const bNode *src_node)
+static void node_copy_storage(bNodeTree *dst_tree, bNode *dst_node, const bNode *src_node)
 {
   const GeometryNodeFieldToList &src_storage = node_storage(*src_node);
   auto *dst_storage = MEM_new<GeometryNodeFieldToList>(__func__, src_storage);
   dst_node->storage = dst_storage;
 
-  socket_items::copy_array<ItemsAccessor>(*src_node, *dst_node);
+  socket_items::copy_array<ItemsAccessor>(*src_node, *dst_node, *dst_tree);
 }
 
 static void node_operators()

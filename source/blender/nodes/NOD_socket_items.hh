@@ -114,9 +114,12 @@ template<typename Accessor> inline void clear(bNode &node)
 }
 
 /**
- * Copy the items from the storage of the source node to the storage of the destination node.
+ * Copy the items from the storage of the source node to the storage of the destination node. If
+ * the items have types that are not supported in the destination tree, the item will fallback to a
+ * float.
  */
-template<typename Accessor> inline void copy_array(const bNode &src_node, bNode &dst_node)
+template<typename Accessor>
+inline void copy_array(const bNode &src_node, bNode &dst_node, bNodeTree &dst_tree)
 {
   using ItemT = typename Accessor::ItemT;
   SocketItemsRef src_ref = Accessor::get_items_from_node(const_cast<bNode &>(src_node));
@@ -124,7 +127,19 @@ template<typename Accessor> inline void copy_array(const bNode &src_node, bNode 
   const int items_num = *src_ref.items_num;
   *dst_ref.items = MEM_new_array<ItemT>(items_num, __func__);
   for (const int i : IndexRange(items_num)) {
-    Accessor::copy_item((*src_ref.items)[i], (*dst_ref.items)[i]);
+    const ItemT &source_item = (*src_ref.items)[i];
+    ItemT &destination_item = (*dst_ref.items)[i];
+    Accessor::copy_item(source_item, destination_item);
+
+    if constexpr (Accessor::has_type) {
+      /* The destination node might be in a node tree with a different type, so fallback to a
+       * float, which is universally supported. */
+      const eNodeSocketDatatype source_socket_type = Accessor::get_socket_type(source_item);
+      if (!Accessor::supports_socket_type(source_socket_type, dst_tree.type)) {
+        BLI_assert(Accessor::supports_socket_type(SOCK_FLOAT, dst_tree.type));
+        Accessor::set_socket_type(destination_item, SOCK_FLOAT);
+      }
+    }
   }
 }
 

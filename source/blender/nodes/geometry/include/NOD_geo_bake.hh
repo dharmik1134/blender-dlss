@@ -74,6 +74,11 @@ struct BakeItemsAccessor : public socket_items::SocketItemsAccessorDefaults {
     return item.socket_type;
   }
 
+  static void set_socket_type(ItemT &item, eNodeSocketDatatype socket_type)
+  {
+    item.socket_type = socket_type;
+  }
+
   static char **get_name(NodeGeometryBakeItem &item)
   {
     return &item.name;
