@@ -567,13 +567,53 @@ void DynamicOverrideTreeView::build_tree()
   }
 }
 
-static void rule_buttons(Layout *layout, DynamicOverride &dynoverride)
+static void tree_view_buttons(Layout &layout, Layout &context_layout, DynamicOverride &dynoverride)
 {
-  Layout &box = layout->box();
   PointerRNA *rule_ptr = const_cast<PointerRNA *>(
-      layout->context_ptr_get("dynamic_override_rule", RNA_DynamicOverrideRule));
+      context_layout.context_ptr_get("dynamic_override_rule", RNA_DynamicOverrideRule));
+  PointerRNA *rule_prop_ptr = const_cast<PointerRNA *>(context_layout.context_ptr_get(
+      "dynamic_override_property", RNA_DynamicOverrideRuleProperty));
+
+  /* FIXME Placeholder for 'add' operations. */
+  layout.label("", ICON_ADD);
+
+  if (!rule_ptr) {
+    BLI_assert(!rule_prop_ptr);
+    return;
+  }
+
+  DynamicOverrideRule &rule = *rule_ptr->data_as<DynamicOverrideRule>();
+  if (rule_prop_ptr) {
+    BLI_assert(rule_ptr);
+
+    DynamicOverrideRuleProperty &property = *rule_prop_ptr->data_as<DynamicOverrideRuleProperty>();
+
+    PointerRNA op_data = layout.op("UI_OT_dynoverride_remove_rule_property", "", ICON_REMOVE);
+    RNA_int_set(&op_data, "session_uid", int(dynoverride.id.session_uid));
+    RNA_string_set(&op_data, "rule_name", rule.name);
+    RNA_string_set(&op_data, "property_rna_path", property.rna_path);
+  }
+  else {
+    PointerRNA op_data = layout.op("UI_OT_dynoverride_remove_rule", "", ICON_REMOVE);
+    if (rule.type == DynamicOverrideRuleType::IDData &&
+        rule.target_filter.type == DynamicOverrideRuleTargetFilterType::IDSingle)
+    {
+      RNA_int_set(&op_data, "session_uid", int(dynoverride.id.session_uid));
+      RNA_string_set(&op_data, "rule_name", rule.name);
+    }
+  }
+
+  /* FIXME Placeholder for 'more operations' menu. */
+  layout.label("", ICON_TRIA_DOWN);
+}
+
+static void rule_buttons(Layout &layout, DynamicOverride &dynoverride)
+{
+  Layout &box = layout.box();
+  PointerRNA *rule_ptr = const_cast<PointerRNA *>(
+      layout.context_ptr_get("dynamic_override_rule", RNA_DynamicOverrideRule));
   PointerRNA *rule_prop_ptr = const_cast<PointerRNA *>(
-      layout->context_ptr_get("dynamic_override_property", RNA_DynamicOverrideRuleProperty));
+      layout.context_ptr_get("dynamic_override_property", RNA_DynamicOverrideRuleProperty));
 
   if (rule_prop_ptr) {
     BLI_assert(rule_ptr);
@@ -590,10 +630,6 @@ static void rule_buttons(Layout *layout, DynamicOverride &dynoverride)
 
     Layout &rule_row = box.row(true);
     rule_row.prop(rule_ptr, "name", {}, {}, ICON_NONE);
-
-    PointerRNA op_data = rule_row.op("UI_OT_dynoverride_remove_rule", "Delete Rule", ICON_X);
-    RNA_int_set(&op_data, "session_uid", int(dynoverride.id.session_uid));
-    RNA_string_set(&op_data, "rule_name", rule.name);
 
     rule_row.prop(rule_ptr,
                   "is_muted",
@@ -623,11 +659,6 @@ static void rule_buttons(Layout *layout, DynamicOverride &dynoverride)
           *rule_ptr, rule_get_runtime_original_values_rna_struct(iddata_rule), &iddata_rule);
 
       prop_name_row.label(property.rna_path, ICON_NONE);
-      PointerRNA op_data = prop_name_row.op(
-          "UI_OT_dynoverride_remove_rule_property", "Delete Property", ICON_X);
-      RNA_int_set(&op_data, "session_uid", int(dynoverride.id.session_uid));
-      RNA_string_set(&op_data, "rule_name", rule.name);
-      RNA_string_set(&op_data, "property_rna_path", property.rna_path);
       prop_name_row.prop(rule_prop_ptr,
                          "is_muted",
                          ITEM_R_ICON_ONLY,
@@ -670,7 +701,7 @@ void template_dynamic_override_tree(Layout *layout, bContext *C, Layout *context
 
   TreeViewBuilder::build_tree_view(*C, *tree_view, *layout);
 
-  dynoverride::rule_buttons(context_layout, *dynoverride);
+  dynoverride::rule_buttons(*context_layout, *dynoverride);
 }
 
 void template_dynamic_override_tree_simple(Layout *layout, bContext *C, Layout *context_layout)
@@ -690,9 +721,13 @@ void template_dynamic_override_tree_simple(Layout *layout, bContext *C, Layout *
   tree_view->set_context_menu_title("Dynamic Override");
   tree_view->set_default_rows(12);
 
-  TreeViewBuilder::build_tree_view(*C, *tree_view, *layout);
+  Layout &tree_row = layout->row(false);
+  Layout &tree_column = tree_row.column(true);
+  TreeViewBuilder::build_tree_view(*C, *tree_view, tree_column);
+  Layout &tree_buttons_column = tree_row.column(true);
+  dynoverride::tree_view_buttons(tree_buttons_column, *context_layout, *dynoverride);
 
-  dynoverride::rule_buttons(context_layout, *dynoverride);
+  dynoverride::rule_buttons(*context_layout, *dynoverride);
 }
 
 }  // namespace blender::ui
