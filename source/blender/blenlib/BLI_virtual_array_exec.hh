@@ -191,9 +191,6 @@ template<typename ParamTag> struct MaterializeArgInfo {
   const typename ParamTag::base_type *internal_span_data;
 };
 
-template<typename ParamTag>
-constexpr bool use_soa_conversion = supports_soa_conversion<typename ParamTag::base_type>;
-
 template<int64_t MaxChunkSize,
          bool UnrollLoops,
          typename ElementFn,
@@ -212,7 +209,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
     element_fn([&]() -> decltype(auto) {
       using ParamTag = ParamTags;
       using T = typename ParamTag::base_type;
-      if constexpr (use_soa_conversion<ParamTag>) {
+      if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>>) {
         const FixedSoaArrays<T, MaxChunkSize> &soa_buffer = *args;
         T &value = std::get<I>(written_values).ref();
         value = soa_buffer.get(i);
@@ -228,7 +225,7 @@ inline void execute_chunked_hot_loop(const ElementFn &element_fn,
         [&] {
           using ParamTag = ParamTags;
           using T = typename ParamTag::base_type;
-          if constexpr (use_soa_conversion<ParamTag> &&
+          if constexpr (is_FixedSoaArrays_v<std::decay_t<Args>> &&
                         ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
           {
             FixedSoaArrays<T, MaxChunkSize> &soa_buffer = *args;
@@ -264,6 +261,9 @@ consteval MaterializeCompilerAttributes get_materialize_compiler_attributes()
   }
   return {};
 }
+
+template<typename ParamTag>
+constexpr bool use_soa_conversion = supports_soa_conversion<typename ParamTag::base_type>;
 
 struct DummySoaArrays {};
 

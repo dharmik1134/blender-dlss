@@ -137,4 +137,8 @@ class FixedSoaArrays {
   }
 };
 
+template<typename T> constexpr bool is_FixedSoaArrays_v = false;
+template<typename T, int64_t MaxSize>
+constexpr bool is_FixedSoaArrays_v<FixedSoaArrays<T, MaxSize>> = true;
+
 }  // namespace blender
