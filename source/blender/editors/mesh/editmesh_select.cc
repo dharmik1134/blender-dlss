@@ -6542,12 +6542,13 @@ static bool loop_to_region_face_group_touches_selection(BMesh *bm, const Span<in
     BMLoop *l;
     BMIter liter;
     BM_ITER_ELEM (l, &liter, f, BM_LOOPS_OF_FACE) {
-      BMLoop *l_other;
-      BMIter liter_other;
-      BM_ITER_ELEM (l_other, &liter_other, l->e, BM_LOOPS_OF_EDGE) {
-        if (BM_elem_flag_test(l_other->f, BM_ELEM_SELECT)) {
-          return true;
-        }
+      if (!BM_edge_is_manifold(l->e)) {
+        return false;
+      }
+      BMLoop *l_other = BM_edge_other_loop(l->e, l);
+
+      if (BM_elem_flag_test(l_other->f, BM_ELEM_SELECT)) {
+        return true;
       }
     }
   }
