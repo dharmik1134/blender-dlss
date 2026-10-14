@@ -911,16 +911,21 @@ bool rule_property_rna_path_set(DynamicOverrideRule &rule,
   std::string new_identifier = rule_property_rna_identifier(rule_property);
 
   auto rename_idproperty = [&old_identifier, &new_identifier](IDProperty *group_container) {
-    BLI_assert(group_container->type == IDP_GROUP);
     if (!group_container) {
       return;
     }
+    BLI_assert(group_container->type == IDP_GROUP);
     if (IDP_GetPropertyFromGroup(group_container, new_identifier.c_str())) {
       /* Do not overwrite another existing property. Should never happen in practice though. */
       BLI_assert_unreachable();
       return;
     }
     IDProperty *id_prop = IDP_GetPropertyFromGroup(group_container, old_identifier.c_str());
+    if (!id_prop) {
+      /* No stored value for this property (e.g. never set, or its identifier does not fit in
+       * #MAX_IDPROP_NAME). */
+      return;
+    }
     IDP_RemoveFromGroup(group_container, id_prop);
     STRNCPY(id_prop->name, new_identifier.c_str());
     const bool success = IDP_AddToGroup(group_container, id_prop);
