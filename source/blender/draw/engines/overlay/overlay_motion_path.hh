@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "BLI_math_matrix.hh"
 #include "BLI_string.hh"
 
 #include "BKE_anim_visualization.h"
@@ -191,7 +192,7 @@ class MotionPath : Overlay {
       sub.push_constant("custom_color_post", preview_line_color);
       sub.push_constant("camera_object_persinv", float4x4::identity());
 
-      gpu::Batch *geom = preview_batch_points_get(*mpath, current_frame);
+      gpu::Batch *geom = preview_batch_points_get(*mpath, current_frame, camera_matrix);
       sub.draw_expand(geom, GPU_PRIM_TRIS, 2, 1, /* vertex_len= */ 1, /* vertex_first= */ 0);
     }
 
@@ -313,7 +314,9 @@ class MotionPath : Overlay {
     return mpath->batch_points;
   }
 
-  gpu::VertBuf *preview_vbo_get(bMotionPath &mpath, const int current_frame)
+  gpu::VertBuf *preview_vbo_get(bMotionPath &mpath,
+                                const int current_frame,
+                                const float4x4 &camera_matrix)
   {
     if (!mpath.runtime->vbo_preview) {
       GPUVertFormat format = {0};
@@ -331,18 +334,23 @@ class MotionPath : Overlay {
       if (mpath_index >= 0 && mpath_index < mpath.length) {
         copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[0].co,
                    mpath.runtime->preview_location);
-        copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[1].co,
-                   mpath.points[mpath_index].co);
+        /* The given matrix is expected to project the point into world space. If the point is
+         * already in world space, the matrix should be an identity matrix. */
+        const float3 mpath_point = float3(mpath.points[mpath_index].co);
+        const float3 projected_point = math::project_point(camera_matrix, mpath_point);
+        copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[1].co, projected_point);
       }
     }
     return mpath.runtime->vbo_preview;
   }
 
-  gpu::Batch *preview_batch_points_get(bMotionPath &mpath, const int current_frame)
+  gpu::Batch *preview_batch_points_get(bMotionPath &mpath,
+                                       const int current_frame,
+                                       const float4x4 &camera_matrix)
   {
     if (!mpath.runtime->batch_preview) {
       mpath.runtime->batch_preview = GPU_batch_create(
-          GPU_PRIM_POINTS, preview_vbo_get(mpath, current_frame), nullptr);
+          GPU_PRIM_POINTS, preview_vbo_get(mpath, current_frame, camera_matrix), nullptr);
     }
     return mpath.runtime->batch_preview;
   }
