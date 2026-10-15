@@ -115,7 +115,7 @@ struct LTCData {
    */
   static LTCData identity(float3 N, float3 V)
   {
-    /* Rotate into orthonormal basis around N. LTC matrix is simply the identity vector. */
+    /* Rotate into orthonormal basis around N. LTC matrix is simply the identity matrix. */
     float3x3 T = from_incident_vector(N, V);
     float3x3 Minv = transpose(T);
 
