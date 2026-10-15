@@ -235,9 +235,9 @@ def _find_assets(
     assets = []
     dependencies: set[DependencyFile] = set()
     # Per asset list of dependencies.
-    asset_deps_relpaths: set[str] = set()
+    asset_deps_relpaths: set[Path] = set()
 
-    def visit_path_fn(owner_id: bpy.types.ID, path: str, meta):
+    def visit_path_fn(owner_id: bpy.types.ID, path: str, meta) -> None:
         absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
         try:
             relative_path = absolute_path.relative_to(asset_library_root)
@@ -250,7 +250,7 @@ def _find_assets(
             dep = DependencyFile(absolute_path)
         dependencies.add(dep)
 
-        asset_deps_relpaths.add(relative_path.as_posix())
+        asset_deps_relpaths.add(relative_path)
 
     for datablock in datablocks:
         asset_deps_relpaths.clear()
@@ -261,10 +261,6 @@ def _find_assets(
 
         bpy.data.file_path_foreach(visit_path_fn, subset=asset_dependencies, flags={
             'RESOLVE_TOKEN', 'EXPAND_TOKENS', 'EXPAND_SEQUENCES', 'EXPAND_CACHES'})
-
-        asset_deps_relpaths.remove(blendfile_relpath)
-        files: list[str] = [blendfile_relpath]
-        files.extend(asset_deps_relpaths)
 
         thumbnail_path = _thumbnail_path(datablock, thumbnail_dir)
         if thumbnail_path and should_write_thumbnails:
@@ -278,7 +274,12 @@ def _find_assets(
             )
         else:
             thumbnail = None
-        assert (files[0] == blendfile_relpath)
+
+        asset_deps_relpaths.remove(Path(blendfile_relpath))
+        # The first entry in the file list must be the file containing the asset
+        files: list[str] = [blendfile_relpath]
+        files.extend((relpath.as_posix() for relpath in asset_deps_relpaths))
+
         asset = api_models.AssetV1(
             name=datablock.name,
             id_type=datablock.id_type,
