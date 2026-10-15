@@ -473,6 +473,17 @@ bool BKE_blender_project_init(StringRef name, StringRef root_path)
 
     project->set_name(name);
     project->set_root_path(root_path);
+
+    bke::ProjectVariable *variable = project->new_variable("project_name", bke::ProjectVariableType::STRING);
+    variable->value_set(project->get_name());
+
+    variable = project->new_variable("project_root", bke::ProjectVariableType::STRING);
+    variable->string_subtype_set(bke::ProjectVariableStringSubtype::FILEPATH);
+    variable->value_set(project->get_root_path());
+
+    const int last_index = project->variables.size() - 1;
+    project->move_variable(last_index, 0);
+    project->move_variable(last_index, 0);
   });
 
   return true;

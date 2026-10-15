@@ -18,6 +18,7 @@
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_blender_project.hh"
 
 #include "readfile.hh"
 
@@ -96,6 +97,21 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
         brush.tip_roundness = 1.0f;
         brush.tip_scale_x = 1.0f;
       }
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
+    if (bke::BlenderProject *project = BKE_blender_project_get(bmain)) {
+      bke::ProjectVariable *variable = project->new_variable("project_name", bke::ProjectVariableType::STRING);
+      variable->value_set(project->get_name());
+
+      variable = project->new_variable("project_root", bke::ProjectVariableType::STRING);
+      variable->string_subtype_set(bke::ProjectVariableStringSubtype::FILEPATH);
+      variable->value_set(project->get_root_path());
+
+      const int last_index = project->variables.size() - 1;
+      project->move_variable(last_index, 0);
+      project->move_variable(last_index, 0);
     }
   }
   /**

@@ -293,10 +293,6 @@ std::optional<VariableMap> BKE_build_template_variables_for_prop(const bContext 
 void BKE_add_template_variables_for_project(VariableMap &variables,
                                             const bke::BlenderProject &project)
 {
-  variables.add_string("project_name", project.get_name());
-
-  variables.add_filepath("project_root", project.get_root_path());
-
   for (const std::unique_ptr<bke::ProjectVariable> &var : project.variables) {
     switch (var->type_get()) {
       case bke::ProjectVariableType::STRING: {
