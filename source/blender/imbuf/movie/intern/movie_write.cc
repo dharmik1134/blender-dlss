@@ -335,8 +335,12 @@ static void add_spherical_mapping_metadata(AVCodecParameters *codecpar, const Sc
 /* Write a frame to the output file */
 static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *reports)
 {
-  int ret, success = 1;
+  bool success = true;
   AVPacket *packet = av_packet_alloc();
+  if (packet == nullptr) {
+    BKE_report(reports, RPT_ERROR, "Could not allocate video packet");
+    return false;
+  }
 
   AVCodecContext *c = context->video_codec;
 
@@ -344,12 +348,12 @@ static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *
   context->video_time++;
 
   char error_str[AV_ERROR_MAX_STRING_SIZE];
-  ret = avcodec_send_frame(c, frame);
+  int ret = avcodec_send_frame(c, frame);
   if (ret < 0) {
     /* Can't send frame to encoder. This shouldn't happen. */
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
     CLOG_ERROR(&LOG, "Can't send video frame: %s", error_str);
-    success = -1;
+    success = false;
   }
 
   while (ret >= 0) {
@@ -362,6 +366,7 @@ static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *
     if (ret < 0) {
       av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
       CLOG_ERROR(&LOG, "Error encoding frame: %s", error_str);
+      success = false;
       break;
     }
 
@@ -371,15 +376,16 @@ static bool write_video_frame(MovieWriter *context, AVFrame *frame, ReportList *
     my_guess_pkt_duration(context->outfile, context->video_stream, packet);
 #  endif
 
-    if (av_interleaved_write_frame(context->outfile, packet) != 0) {
-      success = -1;
+    ret = av_interleaved_write_frame(context->outfile, packet);
+    if (ret < 0) {
+      success = false;
       break;
     }
   }
 
   if (!success) {
-    BKE_report(reports, RPT_ERROR, "Error writing frame");
     av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
+    BKE_reportf(reports, RPT_ERROR, "Error writing video frame: %s", error_str);
     CLOG_INFO(&LOG, "ffmpeg: error writing video frame: %s", error_str);
   }
 
