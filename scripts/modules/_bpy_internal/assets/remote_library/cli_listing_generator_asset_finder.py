@@ -194,7 +194,7 @@ def list_assets(blendfile_version_info: FileVersionInfo,
     thumbnail_timestamper.touch(exist_ok=True)
     os.utime(thumbnail_timestamper, (blend_stat.st_atime, blend_stat.st_mtime))
 
-    file_dependencies = []
+    file_dependencies: list[api_models.FileV1] = []
     for dependency in dependencies:
         dependency_info = _file_info(dependency.absolute_path, asset_library_root)
         dependency_info.blender_version = _version_to_string(dependency.blendlib_version) or None
@@ -204,13 +204,13 @@ def list_assets(blendfile_version_info: FileVersionInfo,
 
 
 def _get_asset_dependencies(datablock: bpy.types.ID, blendfile_path: Path) -> set[bpy.types.ID]:
-    "Return a set of all IDs recursively referenced by the datablock"
+    """Return a set of all IDs recursively referenced by the datablock."""
     dependency_map: dict[bpy.types.ID, set[bpy.types.ID]] = bpy.data.user_map()
     deps_of_datablock: set[bpy.types.ID] = set()
     recursive_path: list[bpy.types.ID] = []
 
     def get_asset_dependencies_recursive(visit_id: bpy.types.ID) -> set[bpy.types.ID]:
-        assert visit_id not in deps_of_datablock, "{}: '{}' data-block constains a circular dependencies `{}`.".format(
+        assert visit_id not in deps_of_datablock, "{}: '{}' data-block constains a circular dependency '{}'.".format(
             blendfile_path, datablock.name, " > ".join((datablock.name for datablock in recursive_path)) + " > " + datablock.name)
         deps_of_datablock.add(visit_id)
         recursive_path.append(visit_id)
@@ -222,7 +222,7 @@ def _get_asset_dependencies(datablock: bpy.types.ID, blendfile_path: Path) -> se
 
     get_asset_dependencies_recursive(datablock)
 
-    # `datablock`` was added when visited recursively, remove it now from the dependencies
+    # `datablock` was added when visited recursively, remove it now from the dependencies.
     deps_of_datablock.remove(datablock)
 
     return deps_of_datablock

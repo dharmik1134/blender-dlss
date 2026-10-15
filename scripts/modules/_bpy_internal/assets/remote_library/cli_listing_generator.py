@@ -53,7 +53,7 @@ class CLIArguments:
 
 
 def _get_unique_files(files: list[api_models.FileV1]) -> list[api_models.FileV1]:
-    """Return a new sub-list of with each unique file entry in the list"""
+    """Return a new sub-list of with each unique file entry in the list."""
     unique_paths: set[str] = set()
     unique_files: list[api_models.FileV1] = []
     for file in files:
@@ -105,7 +105,7 @@ def cli_main(arguments_raw: argparse.Namespace) -> None:
         files.extend(dependencies_in_file)
     _sort_assets(assets)
 
-    # Remove duplicate file entries
+    # Remove duplicate file entries.
     files = _get_unique_files(files)
 
     # Write the listing index and the pages:
