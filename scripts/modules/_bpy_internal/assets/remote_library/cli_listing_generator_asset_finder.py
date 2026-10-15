@@ -264,6 +264,8 @@ def _find_assets(
         if not asset_data:
             continue
         asset_dependencies: set[bpy.types.ID] = _get_asset_dependencies(datablock, blendfile_path)
+        # Include transitive dependency libraries.
+        asset_dependencies.update(set(dep.library for dep in asset_dependencies if dep.library))
 
         bpy.data.file_path_foreach(visit_path_fn, subset=asset_dependencies, flags={
             'RESOLVE_TOKEN', 'EXPAND_TOKENS', 'EXPAND_SEQUENCES', 'EXPAND_CACHES'})
