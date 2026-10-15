@@ -234,7 +234,7 @@ static void rna_DynamicOverride_rule_property_update_from_target(ID *self_id,
   DynamicOverrideRule *rule = static_cast<DynamicOverrideRule *>(ancestor->data);
   DynamicOverrideRuleProperty *rule_prop = self_ptr.data_as<DynamicOverrideRuleProperty>();
 
-  bke::dynoverride::rule_rna_property_apply_to_target(
+  bke::dynoverride::rule_rna_property_update_from_target(
       *id_cast<DynamicOverride *>(self_id), *rule, *rule_prop);
 }
 
