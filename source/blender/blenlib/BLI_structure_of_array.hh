@@ -241,6 +241,8 @@ class FixedSoaArrays : public detail::SoaReadMixin<FixedSoaArrays<T, Capacity>, 
  private:
   using SoaTypeSequence = detail::to_soa_type_sequence_t<T>;
   using SoaArrayTuple = decltype(detail::to_fixed_soa_array_tuple<Capacity>(SoaTypeSequence()));
+  using ConstPointerTuple = decltype(detail::to_soa_const_pointer_tuple(SoaTypeSequence()));
+  using MutablePointerTuple = decltype(detail::to_soa_pointer_tuple(SoaTypeSequence()));
 
   SoaArrayTuple arrays_;
 
@@ -266,6 +268,20 @@ class FixedSoaArrays : public detail::SoaReadMixin<FixedSoaArrays<T, Capacity>, 
   template<int64_t I> SoaTypeSequence::template at_index<I> *data()
   {
     return std::get<I>(arrays_).data();
+  }
+
+  ConstPointerTuple data() const
+  {
+    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+      return ConstPointerTuple(std::get<I>(arrays_).data()...);
+    }(std::make_index_sequence<SoaTypeSequence::size()>());
+  }
+
+  MutablePointerTuple data()
+  {
+    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+      return MutablePointerTuple(std::get<I>(arrays_).data()...);
+    }(std::make_index_sequence<SoaTypeSequence::size()>());
   }
 };
 
@@ -338,6 +354,11 @@ class SoaSpans : public detail::SoaReadMixin<SoaSpans<T>, T> {
   {
     return std::get<I>(pointers_);
   }
+
+  const PointerTuple &data() const
+  {
+    return pointers_;
+  }
 };
 
 template<typename T>
@@ -404,6 +425,11 @@ class MutableSoaSpans : public detail::SoaReadMixin<MutableSoaSpans<T>, T>,
   template<int64_t I> SoaTypeSequence::template at_index<I> *data()
   {
     return std::get<I>(pointers_);
+  }
+
+  const PointerTuple &data() const
+  {
+    return pointers_;
   }
 };
 
