@@ -1148,11 +1148,15 @@ struct CodegenContext : NodeErrorHandler {
 
     LocalScope body = decl.body();
 
-    {
-      /* TODO(fclem): In case of CRTP, emit the template instantiation. */
+    /* Emit CRTP base class implicit instantiation. */
+    for (SymbolClass *base : cls.base_classes) {
+      if (base->is_crtp) {
+        class_decl(decl, cls, 0, base);
+      }
     }
+
     {
-      /* First emit nested classes. */
+      /* Emit nested classes. */
       int class_id = 0;
       for (ClassDecl decl : body.children_of_type<ClassDecl>()) {
         class_decl(decl, cls, class_id);
@@ -1213,21 +1217,53 @@ struct CodegenContext : NodeErrorHandler {
         builder.ss << union_getter(cls, *var) + "\n";
         builder.ss << union_setter(cls, *var) + "\n";
       }
+      return;
     }
-    else {
-      /* Emit function prototypes. */
-      if (body.child_first(NodeType::FuncDecl).is_valid()) {
-        /* Prototypes are not needed with MSL wrapper class. */
-        builder.ss << "\n#ifndef GPU_METAL\n";
-        for (FuncDecl decl : body.children_of_type<FuncDecl>()) {
-          func_forward_decl(decl, cls);
-        }
-        builder.ss << "#endif\n";
+
+    if (cls.is_crtp) {
+      /* Do not emit member functions for CRTP since they could reference the derived type (which
+       * is not yet defined). Instead we let the derived type handle the method instantiations. */
+      return;
+    }
+
+    /* Member functions. */
+
+    for (SymbolClass *base : cls.base_classes) {
+      if (base->is_crtp) {
+        ClassDecl decl = base->template_data->decl.decl();
+        class_functions_prototypes(decl.body(), *base);
       }
-      /* Emit function members. */
+    }
+    class_functions_prototypes(body, cls);
+
+    for (SymbolClass *base : cls.base_classes) {
+      if (base->is_crtp) {
+        ClassDecl decl = base->template_data->decl.decl();
+        class_functions_decl(decl.body(), *base);
+      }
+    }
+    class_functions_decl(body, cls);
+  }
+
+  void class_functions_prototypes(LocalScope body, SymbolClass &cls)
+  {
+    /* Emit function prototypes. */
+    if (body.child_first(NodeType::FuncDecl).is_valid()) {
+      /* Prototypes are not needed with MSL wrapper class. */
+      builder.ss << "\n#ifndef GPU_METAL\n";
       for (FuncDecl decl : body.children_of_type<FuncDecl>()) {
-        func_decl(decl, cls);
+        decl.print_ast();
+        func_forward_decl(decl, cls);
       }
+      builder.ss << "#endif\n";
+    }
+  }
+
+  void class_functions_decl(LocalScope body, SymbolClass &cls)
+  {
+    /* Emit function members. */
+    for (FuncDecl decl : body.children_of_type<FuncDecl>()) {
+      func_decl(decl, cls);
     }
   }
 
@@ -1603,14 +1639,14 @@ struct CodegenContext : NodeErrorHandler {
   {
     string id(decl.identifier().str());
     if (auto it = scope.functions.find(id); it != scope.functions.end()) {
-      SymbolScope &body_scope = *it->second.second;
+      SymbolFunction &fn = *it->second.second;
       // jump_to(decl.front()); /* Adds too many directives. */
       builder.curr = decl.front();
       skip_node(decl.attributes());
       skip_if(Static);
       id_type(decl.return_type(), scope);
       id_func_resolved(decl.identifier(), decl.arguments(), scope, scope);
-      func_arg_list(decl.arguments(), body_scope, false, true);
+      func_arg_list(decl.arguments(), fn, false, true);
       builder << string(";\n");
     }
     else {
@@ -1624,14 +1660,14 @@ struct CodegenContext : NodeErrorHandler {
     builder.ss << "\n#ifndef GPU_METAL\n";
     string id(decl.identifier().str());
     if (auto it = scope.functions.find(id); it != scope.functions.end()) {
-      SymbolScope &body_scope = *it->second.second;
+      SymbolFunction &fn = *it->second.second;
       jump_to(decl.front());
       builder.curr = decl.front();
       skip_node(decl.attributes());
       skip_if(Static);
       id_type(decl.return_type(), scope);
       id_func_resolved(decl.identifier(), decl.arguments(), scope, scope);
-      func_arg_list(decl.arguments(), body_scope, false, true);
+      func_arg_list(decl.arguments(), fn, false, true);
       builder << string(";\n");
     }
     else {
@@ -1996,27 +2032,28 @@ struct CodegenContext : NodeErrorHandler {
   }
 
   void func_arg_list(FuncArgList list,
-                     SymbolScope &scope,
+                     SymbolFunction &fn,
                      bool with_trivia = true,
                      bool no_arg_name = false)
   {
     match_if('(');
 
     FuncDecl decl = list.parent();
-    if (decl.is_method() && !decl.is_static()) {
-      ClassDecl cls = decl.parent_class();
+    if (fn.is_method() && !decl.is_static()) {
       if (decl.is_const()) {
         builder.ss << "const ";
       }
-      SymbolClass *cls_resolved = id_type_resolved(cls.identifier(), scope);
-      if (cls_resolved->is_srt()) {
+
+      builder.ss << fn.parent_class()->identifier;
+
+      if (fn.parent_class()->is_srt()) {
         /* WORKAROUND: Do not pass SRT by reference otherwise we get a compilation error on metal
          * we cannot bind to a temporary when the caller is just calling a constructor as the
          * parameter. */
-        builder.ss << "this_";
+        builder.ss << " this_";
       }
       else {
-        builder.ss << "&this_";
+        builder.ss << " &this_";
       }
 
       if (!list.is_empty()) {
@@ -2029,8 +2066,8 @@ struct CodegenContext : NodeErrorHandler {
       int i = 0;
       for (FuncArg arg : list.children_of_type<FuncArg>()) {
         skip_node(arg.attributes());
-        id_type(arg.type(), scope);
-        declarator(arg.declarator(), scope, true, no_arg_name ? i++ : -1);
+        id_type(arg.type(), fn);
+        declarator(arg.declarator(), fn, true, no_arg_name ? i++ : -1);
         match_if(',');
       }
     }
