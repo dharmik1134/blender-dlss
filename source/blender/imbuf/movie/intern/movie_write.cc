@@ -995,11 +995,30 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
      * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc_av1.c
      * nvenc_setup_rate_control implements CQ with VBR and discards the average bitrate/VBV:
      * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc.c */
-    const int cq_max = codec_id == AV_CODEC_ID_AV1 ? 63 : 51;
+    int cq = quality;
+    if (codec_id == AV_CODEC_ID_H264 && sw_format == AV_PIX_FMT_P010) {
+      cq = remap_crf_to_h264_10bpp_crf(context->ffmpeg_crf);
+    }
+    else if (codec_id == AV_CODEC_ID_H265) {
+      /* Start with the actual software CRF, including the named quality/bit-depth mapping.
+       * CQ=CRF-3 seems to give similar quality to software x265. */
+      const int crf = context->custom_crf ?
+                          context->ffmpeg_crf :
+                          remap_crf_to_h265_crf(context->ffmpeg_crf, sw_format == AV_PIX_FMT_P010);
+      cq = crf - 3;
+    }
+    else if (codec_id == AV_CODEC_ID_AV1) {
+      cq = int(float(quality) * 63 / reference_max + 0.5f);
+    }
     /* Avoid zero CQ (zero means automatic, not highest quality). */
-    const int cq = math::max(1, int(float(quality) * cq_max / reference_max + 0.5f));
+    cq = math::clamp(cq, 1, codec_id == AV_CODEC_ID_AV1 ? 63 : 51);
     av_dict_set(opts, "rc", "vbr", 0);
     ffmpeg_dict_set_int(opts, "cq", cq);
+    /* Zero max bitrate lets NVENC choose an internal cap, which can prevent CQ from reaching
+     * the requested quality. Use a generous explicit ceiling for quality-based encoding.
+     * https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvenc-video-encoder-api-prog-guide/index.html#rate-control
+     */
+    c->rc_max_rate = 500'000'000;
   }
   else if (is_amf) {
     /* AMF references:
@@ -1275,7 +1294,21 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
   st->time_base = c->time_base;
 
   c->gop_size = context->ffmpeg_gop_size;
-  c->max_b_frames = context->ffmpeg_max_b_frames;
+  const bool use_max_b_frames = (rd->ffcodecdata.flags & FFMPEG_USE_MAX_B_FRAMES) != 0;
+  /* Preserve each hardware encoder's defaults unless the user explicitly limits B-frames. */
+  if (!hw_config || use_max_b_frames) {
+    c->max_b_frames = context->ffmpeg_max_b_frames;
+  }
+  if (hw_config && use_max_b_frames && BLI_str_endswith(codec->name, "_amf") &&
+      ELEM(codec_id, AV_CODEC_ID_H264, AV_CODEC_ID_AV1))
+  {
+    /* AMF uses a "bf" option, rather than max_b_frames.
+     * Adaptive mini-GOP takes precedence over this option, so disable it for explicit limits.
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/amfenc_h264.c
+     * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/amfenc_av1.c */
+    ffmpeg_dict_set_int(&opts, "bf", math::min(context->ffmpeg_max_b_frames, 3));
+    ffmpeg_dict_set_int(&opts, "pa_adaptive_mini_gop", 0);
+  }
 
   if (hw_config) {
     if (!set_hardware_quality_rate_options(
