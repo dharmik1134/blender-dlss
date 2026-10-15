@@ -148,6 +148,7 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &tree,
   if (stype->make_compositor_nodes_input_srna) {
     stype->make_compositor_nodes_input_srna(tree, *srna, socket, r_generated);
   }
+  duplicate_property_pointers(*srna);
 
   return srna;
 }
@@ -167,6 +168,7 @@ static StructRNA *create_inputs_srna(const bNodeTree &tree,
     const StringRefNull identifier = r_generated.scope.allocator().copy_string(socket->identifier);
     RNA_def_pointer_runtime(srna, identifier.c_str(), socket_srna, socket->name().c_str(), "");
   }
+  duplicate_property_pointers(*srna);
 
   return srna;
 }

@@ -52,6 +52,7 @@ static StructRNA *get_input_socket_struct_rna(const bNodeTree &node_group,
   if (stype->make_scene_compositor_effect_input_srna) {
     stype->make_scene_compositor_effect_input_srna(node_group, *srna, socket, r_generated);
   }
+  duplicate_property_pointers(*srna);
 
   return srna;
 }
@@ -73,6 +74,7 @@ static StructRNA *create_inputs_srna(const bNodeTree &node_group,
         srna, identifier.c_str(), socket_srna, socket->name().c_str(), "");
     RNA_def_property_override_flag(property, PROPOVERRIDE_OVERRIDABLE_LIBRARY);
   }
+  duplicate_property_pointers(*srna);
 
   return srna;
 }
