@@ -85,6 +85,22 @@ void main()
     return;
   }
 
+  /* The eccentricity controls how much the image anisotropy affects the eccentricity of the
+   * kuwahara sectors, which is controlled by the following factor that gets multiplied to the
+   * radius to get the ellipse width and divides the radius to get the ellipse height:
+   *
+   *   (eccentricity + anisotropy) / eccentricity
+   *
+   * Since the anisotropy is in the [0, 1] range, the factor tends to 1 as the eccentricity
+   * tends to infinity and tends to infinity when the eccentricity tends to zero. The stored
+   * eccentricity is in the range [0, 2], we map that to the range [infinity, 0.5] by taking
+   * the reciprocal, satisfying the aforementioned limits. The upper limit doubles the computed
+   * default eccentricity, which users can use to enhance the directionality of the filter.
+   * Instead of actual infinity, we just use an eccentricity of 1 / 0.01 since the result is
+   * very similar to that of infinity. */
+  const float eccentricity_factor = clamp(texture_load(eccentricity_tx, texel).x, 0.0f, 2.0f);
+  const float eccentricity = 1.0f / max(0.01f, eccentricity_factor);
+
   /* Compute the width and height of an ellipse that is more width-elongated for high anisotropy
    * and more circular for low anisotropy, controlled using the eccentricity factor. Since the
    * anisotropy is in the [0, 1] range, the width factor tends to 1 as the eccentricity tends to

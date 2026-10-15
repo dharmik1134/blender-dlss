@@ -79,6 +79,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .subtype(PROP_FACTOR)
       .min(0.0f)
       .max(2.0f)
+      .structure_type(StructureType::Dynamic)
       .usage_by_single_menu(CMP_NODE_KUWAHARA_ANISOTROPIC)
       .description(
           "Controls how directional the filter is. 0 means the filter is completely "
@@ -365,7 +366,6 @@ class ConvertKuwaharaOperation : public NodeOperation {
     gpu::Shader *shader = context().get_shader(get_anisotropic_shader_name());
     GPU_shader_bind(shader);
 
-    GPU_shader_uniform_1f(shader, "eccentricity", this->compute_eccentricity());
     GPU_shader_uniform_1f(shader, "sharpness", this->compute_sharpness());
 
     Result &input = get_input("Image");
@@ -379,6 +379,10 @@ class ConvertKuwaharaOperation : public NodeOperation {
       size_input.bind_as_texture(shader, "size_tx");
     }
 
+    Result &eccentricity_input = this->get_input("Eccentricity");
+    gpu::Texture *eccentricity_texture = eccentricity_input.bind_as_texture_or_single_value(
+        shader, "eccentricity_tx");
+
     structure_tensor.bind_as_texture(shader, "structure_tensor_tx");
 
     const Domain domain = compute_domain();
@@ -389,6 +393,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
     compute_dispatch_threads_at_least(shader, domain.data_size);
 
     input.unbind_as_texture();
+    eccentricity_input.unbind_as_texture_or_single_value(eccentricity_texture);
     structure_tensor.unbind_as_texture();
     output_image.unbind_as_image();
     GPU_shader_unbind();
@@ -414,11 +419,11 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
   void execute_anisotropic_cpu(const Result &structure_tensor)
   {
-    const float eccentricity = this->compute_eccentricity();
     const float sharpness = this->compute_sharpness();
 
     Result &input = this->get_input("Image");
     Result &size = this->get_input("Size");
+    Result &eccentricity_input = this->get_input("Eccentricity");
 
     const Domain domain = this->compute_domain();
     Result &output = this->get_result("Image");
@@ -477,6 +482,23 @@ class ConvertKuwaharaOperation : public NodeOperation {
         output.store_pixel(texel, input.load_pixel<Color>(texel));
         return;
       }
+
+      /* The eccentricity controls how much the image anisotropy affects the eccentricity of the
+       * kuwahara sectors, which is controlled by the following factor that gets multiplied to the
+       * radius to get the ellipse width and divides the radius to get the ellipse height:
+       *
+       *   (eccentricity + anisotropy) / eccentricity
+       *
+       * Since the anisotropy is in the [0, 1] range, the factor tends to 1 as the eccentricity
+       * tends to infinity and tends to infinity when the eccentricity tends to zero. The stored
+       * eccentricity is in the range [0, 2], we map that to the range [infinity, 0.5] by taking
+       * the reciprocal, satisfying the aforementioned limits. The upper limit doubles the computed
+       * default eccentricity, which users can use to enhance the directionality of the filter.
+       * Instead of actual infinity, we just use an eccentricity of 1 / 0.01 since the result is
+       * very similar to that of infinity. */
+      const float eccentricity_factor = math::clamp(
+          eccentricity_input.load_pixel<float, true>(texel), 0.0f, 2.0f);
+      const float eccentricity = 1.0f / math::max(0.01f, eccentricity_factor);
 
       /* Compute the width and height of an ellipse that is more width-elongated for high
        * anisotropy and more circular for low anisotropy, controlled using the eccentricity factor.
@@ -789,24 +811,6 @@ class ConvertKuwaharaOperation : public NodeOperation {
     return sharpness_factor * sharpness_factor * 16.0f;
   }
 
-  /* The eccentricity controls how much the image anisotropy affects the eccentricity of the
-   * kuwahara sectors, which is controlled by the following factor that gets multiplied to the
-   * radius to get the ellipse width and divides the radius to get the ellipse height:
-   *
-   *   (eccentricity + anisotropy) / eccentricity
-   *
-   * Since the anisotropy is in the [0, 1] range, the factor tends to 1 as the eccentricity tends
-   * to infinity and tends to infinity when the eccentricity tends to zero. The stored
-   * eccentricity is in the range [0, 2], we map that to the range [infinity, 0.5] by taking the
-   * reciprocal, satisfying the aforementioned limits. The upper limit doubles the computed
-   * default eccentricity, which users can use to enhance the directionality of the filter.
-   * Instead of actual infinity, we just use an eccentricity of 1 / 0.01 since the result is very
-   * similar to that of infinity. */
-  float compute_eccentricity()
-  {
-    return 1.0f / math::max(0.01f, this->get_eccentricity());
-  }
-
   int get_high_precision()
   {
     return this->get_input("High Precision").get_single_value_default<bool>();
@@ -820,12 +824,6 @@ class ConvertKuwaharaOperation : public NodeOperation {
   float get_sharpness()
   {
     return math::clamp(this->get_input("Sharpness").get_single_value_default<float>(), 0.0f, 1.0f);
-  }
-
-  float get_eccentricity()
-  {
-    return math::clamp(
-        this->get_input("Eccentricity").get_single_value_default<float>(), 0.0f, 2.0f);
   }
 
   CMPNodeKuwahara get_type()
