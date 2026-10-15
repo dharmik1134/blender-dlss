@@ -15,13 +15,13 @@ using namespace blender::gpu::shader::parser::ast;
 SymbolClass::SymbolClass(SymbolScope *parent, ClassDecl decl, const string &suffix)
     : SymbolScope(parent,
                   decl.front(),
-                  decl.identifier().str().empty() ?
+                  !decl.identifier().is_valid() ?
                       string("a") + std::to_string(parent->classes.size()) :
                       string(decl.identifier().name().str()) + suffix,
                   CLASS)
 
 {
-  this->is_anonymous = decl.identifier().str().empty();
+  this->is_anonymous = !decl.identifier().is_valid();
   this->is_union = decl.front() == Union;
   this->is_enum = decl.front() == Enum;
 }
@@ -41,6 +41,9 @@ optional<TokenException> SymbolClass::get_flat_members_recursive(const SymbolCla
 {
   /* Iterate through variables in their declaration order */
   for (SymbolVariable *var : cls->non_static_variables_in_declaration_order()) {
+    if (var->bit_offset != 0) {
+      continue;
+    }
     /* Construct the full access path. */
     /* If the identifier is empty (e.g., an anonymous union/struct), we skip adding the dot. */
     std::string next_path = current_path;

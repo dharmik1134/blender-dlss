@@ -450,6 +450,7 @@ static WriteData *writedata_new(WriteWrap *ww)
   wd->timestamp_init = BLI_time_now_seconds();
 
   wd->sdna = DNA_sdna_current_get();
+  wd->sdna_structs_to_write = Array<bool>(wd->sdna->structs.size(), false);
   wd->stable_address_ids.sdna_pointers = std::make_unique<dna::pointers::PointersInDNA>(*wd->sdna);
 
   wd->ww = ww;
@@ -815,7 +816,8 @@ static void write_bhead(WriteData *wd, const BHead &bhead)
 
 /**
  * This bit is used to mark address ids that are generated for pointers during undo (when writing
- * undo steps, most addresses are used as-is). */
+ * undo steps, most addresses are used as-is).
+ */
 constexpr uint64_t generated_address_id_on_undo_flag = uint64_t(1) << 63;
 /** Mask to remove bits form the generated hash values used as stable addresses. */
 constexpr uint64_t generated_address_id_mask = generated_address_id_on_undo_flag;
@@ -905,6 +907,8 @@ static void writestruct_at_address_nr(WriteData *wd,
     return;
   }
 
+  wd->sdna_structs_to_write[struct_nr] = true;
+
   const int64_t len_in_bytes = nr * DNA_struct_size(wd->sdna, struct_nr);
   if (!SYSTEM_SUPPORTS_WRITING_FILE_VERSION_1 ||
       USER_DEVELOPER_TOOL_TEST(&U, write_legacy_blend_file_format))
@@ -940,7 +944,7 @@ static void writestruct_at_address_nr(WriteData *wd,
     if (has_custom_fn) {
       for (const int i : IndexRange(nr)) {
         const int offset = i * struct_info.size_in_bytes;
-        BlendStructWriter struct_writer(
+        BlendStructWriterVoid struct_writer(
             *wd,
             struct_nr,
             {static_cast<char *>(POINTER_OFFSET(buffer, offset)), struct_info.size_in_bytes});
@@ -982,20 +986,7 @@ static void writestruct_at_address_nr(WriteData *wd,
   mywrite(wd, data_to_write, size_t(bh.len));
 }
 
-void BlendStructWriter::runtime_ptr(const int64_t offset)
-{
-#ifndef NDEBUG
-  const dna::pointers::StructInfo &struct_info =
-      wd_->stable_address_ids.sdna_pointers->get_for_struct(struct_nr_);
-  BLI_assert(struct_info.has_pointer_at_offset(offset));
-#else
-  UNUSED_VARS_NDEBUG(struct_nr_);
-#endif
-
-  data_.slice(offset, sizeof(void *)).fill(0);
-}
-
-void BlendStructWriter::generated_ptr(const int64_t offset)
+void BlendStructWriterVoid::generated_ptr(const int64_t offset)
 {
   if (!wd_->use_memfile) {
     /* When writing to file, all pointers are remapped to stable pointers. */
@@ -1092,7 +1083,16 @@ static void writedata(
   bh.len = int64_t(len);
 
   if (wd->debug_dst) {
-    write_raw_data_in_debug_file(wd, len, address_id, adr);
+    if (filecode == BLO_CODE_DNA1) {
+      const char *error_message = nullptr;
+      const std::unique_ptr<SDNA> sdna = DNA_sdna_from_data(
+          data, int(len), false, false, &error_message);
+      BLI_assert_msg(sdna, error_message ? error_message : "Failed to parse encoded SDNA");
+      DNA_sdna_print(*sdna, *wd->debug_dst);
+    }
+    else {
+      write_raw_data_in_debug_file(wd, len, address_id, data);
+    }
   }
 
   write_bhead(wd, bh);
@@ -1113,7 +1113,7 @@ static void writelist_nr(WriteData *wd,
                          const ListBase *lb,
                          const BlendStructWriterFn fn)
 {
-  const Link *link = static_cast<Link *>(lb->first);
+  const Link *link = static_cast<Link *>(lb->first_);
 
   while (link) {
     writestruct_nr(wd, filecode, struct_nr, 1, link, fn);
@@ -1170,12 +1170,12 @@ static void current_screen_compat(Main *mainvar,
 
   /* Find a global current screen in the first open window, to have
    * a reasonable default for reading in older versions. */
-  wm = static_cast<wmWindowManager *>(mainvar->wm.first);
+  wm = mainvar->wm.first();
 
   if (wm) {
     if (use_active_win) {
       /* Write the active window into the file, needed for multi-window undo #43424. */
-      for (window = static_cast<wmWindow *>(wm->windows.first); window; window = window->next) {
+      for (window = wm->windows.first(); window; window = window->next) {
         if (window->active) {
           break;
         }
@@ -1183,11 +1183,11 @@ static void current_screen_compat(Main *mainvar,
 
       /* Fallback. */
       if (window == nullptr) {
-        window = static_cast<wmWindow *>(wm->windows.first);
+        window = wm->windows.first();
       }
     }
     else {
-      window = static_cast<wmWindow *>(wm->windows.first);
+      window = wm->windows.first();
     }
   }
 
@@ -1263,8 +1263,8 @@ static void write_userdef(BlendWriter *writer, const UserDef *userdef)
    * #writestruct will write out the pointers in here so make sure they are the same as our
    * filtered list.
    */
-  asset_libraries->first = asset_libraries_filtered.first;
-  asset_libraries->last = asset_libraries_filtered.last;
+  asset_libraries->first_ = asset_libraries_filtered.first();
+  asset_libraries->last_ = asset_libraries_filtered.last();
 
   writestruct(writer->wd, BLO_CODE_USER, UserDef, 1, userdef, nullptr);
 
@@ -1341,8 +1341,8 @@ static void write_userdef(BlendWriter *writer, const UserDef *userdef)
     BKE_preferences_asset_library_write_data(writer, &asset_library_ref);
   }
   BLI_freelistN(&asset_libraries_filtered);
-  asset_libraries->first = asset_libraries_backup.first;
-  asset_libraries->last = asset_libraries_backup.last;
+  asset_libraries->first_ = asset_libraries_backup.first();
+  asset_libraries->last_ = asset_libraries_backup.last();
 
   for (const bUserExtensionRepo &repo_ref : userdef->extension_repos) {
     writer->write_struct(&repo_ref);
@@ -1657,33 +1657,10 @@ BLO_Write_IDBuffer::BLO_Write_IDBuffer(ID &id, const bool is_undo, const bool is
     return;
   }
 
-  /* Regular 'full' ID writing, copy everything, then clear some runtime data irrelevant in the
-   * blendfile. */
+  /* Common ID-header runtime fields are cleared when the ID is written via
+   * #BlendWriter::write_id_struct. The shallow copy here is still necessary because some functions
+   * like #mesh_blend_write still override the data. */
   memcpy(temp_id, &id, id_type->struct_size);
-
-  /* Clear runtime data to reduce false detection of changed data in undo/redo context. */
-  if (is_undo) {
-    temp_id->tag &= ID_TAG_KEEP_ON_UNDO;
-  }
-  else {
-    temp_id->tag = 0;
-  }
-  temp_id->us = 0;
-  temp_id->icon_id = 0;
-  temp_id->runtime = nullptr;
-  /* Those listbase data change every time we add/remove an ID, and also often when
-   * renaming one (due to re-sorting). This avoids generating a lot of false 'is changed'
-   * detections between undo steps. */
-  temp_id->prev = nullptr;
-  temp_id->next = nullptr;
-  /* Those runtime pointers should never be set during writing stage, but just in case clear
-   * them too. */
-  temp_id->orig_id = nullptr;
-  temp_id->newid = nullptr;
-  /* Even though in theory we could be able to preserve this python instance across undo even
-   * when we need to re-read the ID into its original address, this is currently cleared in
-   * #direct_link_id_common in `readfile.cc` anyway. */
-  temp_id->py_instance = nullptr;
 }
 
 BLO_Write_IDBuffer::BLO_Write_IDBuffer(ID &id, BlendWriter *writer)
@@ -1897,11 +1874,19 @@ static bool write_file_handle(Main *mainvar,
     write_userdef(&writer, &U);
   }
 
-  /* Write DNA last, because (to be implemented) test for which structs are written.
+  /* Write SDNA last so that we know which structs are actually used and only write those.
    *
-   * Note that we *borrow* the pointer to 'DNAstr',
-   * so writing each time uses the same address and doesn't cause unnecessary undo overhead. */
-  writedata(wd, BLO_CODE_DNA1, size_t(wd->sdna->data_size), wd->sdna->data);
+   * Writing SDNA last has the downside that when opening the file one has to traverse the entire
+   * file once first to find the SDNA. In the future one could also use a heuristic to decide
+   * whether it's worth writing a partial SDNA to save space. For larger files, one could also just
+   * write the entire SDNA at the start.*/
+  if (wd->use_memfile) {
+    writedata(wd, BLO_CODE_DNA1, size_t(wd->sdna->data_size), wd->sdna->data);
+  }
+  else {
+    const Vector<uint8_t> dna_data = DNA_sdna_encode_subset(*wd->sdna, wd->sdna_structs_to_write);
+    writedata(wd, BLO_CODE_DNA1, dna_data.size(), dna_data.data());
+  }
 
   /* End of file. */
   BHead bhead{};

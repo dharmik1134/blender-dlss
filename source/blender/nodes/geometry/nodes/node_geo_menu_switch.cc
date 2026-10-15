@@ -550,6 +550,11 @@ class MenuSwitchOperation : public NodeOperation {
       value_output.allocate_invalid();
     }
   }
+
+  bool uses_asynchronous_execution() const override
+  {
+    return false;
+  }
 };
 
 static NodeOperation *get_compositor_operation(Context &context, const bNode &node)
@@ -605,7 +610,7 @@ static const bNodeSocket *node_internally_linked_input(const bNodeTree & /*tree*
   if (storage.enum_definition.items_num == 0) {
     return nullptr;
   }
-  if (&output_socket == node.outputs.first) {
+  if (&output_socket == node.outputs.first_) {
     /* Default to the first enum item input. */
     return &node.input_socket(1);
   }
