@@ -6,6 +6,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_multi_eval.hh"
 #include "BLI_span.hh"
+#include "BLI_structure_of_array_fixed.hh"
 
 #include "testing/testing.h"
 

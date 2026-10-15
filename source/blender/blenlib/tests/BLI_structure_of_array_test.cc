@@ -4,7 +4,7 @@
 
 #include "testing/testing.h"
 
-#include "BLI_structure_of_array.hh"
+#include "BLI_structure_of_array_fixed.hh"
 
 namespace blender::tests {
 
@@ -130,19 +130,19 @@ TEST(StructureOfArray, SpansFromFixedSoaArrays)
   arrays.set(0, float3(1, 2, 3));
   arrays.set(2, float3(4, 5, 6));
 
-  MutableSoaSpans mutable_spans(arrays, 3);
+  MutableSoaSpans mutable_spans = arrays.as_mutable_span(3);
   EXPECT_EQ(mutable_spans.size(), 3);
   EXPECT_EQ(mutable_spans.get(0), float3(1, 2, 3));
   mutable_spans.set(1, float3(7, 8, 9));
   EXPECT_EQ(arrays.get(1), float3(7, 8, 9));
 
-  SoaSpans spans(arrays, 3);
+  SoaSpans spans = arrays.as_span(3);
   EXPECT_EQ(spans.size(), 3);
   EXPECT_EQ(spans.get(2), float3(4, 5, 6));
 
-  MutableSoaSpans full_mutable_spans(arrays);
+  MutableSoaSpans full_mutable_spans = arrays;
   EXPECT_EQ(full_mutable_spans.size(), 8);
-  SoaSpans full_spans(arrays);
+  SoaSpans full_spans = arrays;
   EXPECT_EQ(full_spans.size(), 8);
 }
 

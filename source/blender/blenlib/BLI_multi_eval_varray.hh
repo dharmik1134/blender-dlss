@@ -26,6 +26,7 @@
 #include "BLI_generic_virtual_array.hh"
 #include "BLI_multi_eval.hh"
 #include "BLI_parameter_pack_utils.hh"
+#include "BLI_structure_of_array_fixed.hh"
 
 namespace blender::multi_eval {
 

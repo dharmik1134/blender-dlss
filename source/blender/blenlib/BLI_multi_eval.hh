@@ -6,7 +6,7 @@
 
 #include <concepts>
 
-#include "BLI_structure_of_array.hh"
+#include "BLI_structure_of_array_span.hh"
 
 namespace blender::multi_eval {
 
