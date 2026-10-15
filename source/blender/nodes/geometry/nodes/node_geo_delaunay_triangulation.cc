@@ -807,14 +807,16 @@ static GVArray src_attribute_varray_for_domain(const GVArray &src,
     BLI_assert(curves != nullptr);
     curves->ensure_can_interpolate_to_evaluated();
     const int64_t evaluated_size = curves->evaluated_points_by_curve().total_size();
+    GVArray result;
     bke::attribute_math::to_static_type(src.type(), [&]<typename T>() {
       if (src.is_single()) {
-        return VArray<T>::from_single(src.typed<T>().get_internal_single(), evaluated_size);
+        result = std::move(
+            VArray<T>::from_single(src.typed<T>().get_internal_single(), evaluated_size));
       }
       else if (src.is_span()) {
         Array<T> src_evaluated(evaluated_size);
         curves->interpolate_to_evaluated(src.get_internal_span(), src_evaluated.as_mutable_span());
-        return VArray<T>::from_container(src_evaluated);
+        result = std::move(VArray<T>::from_container(src_evaluated));
       }
       else {
         Array<T> src_materialized(src.size());
@@ -822,10 +824,10 @@ static GVArray src_attribute_varray_for_domain(const GVArray &src,
         Array<T> src_evaluated(evaluated_size);
         curves->interpolate_to_evaluated(src_materialized.as_span(),
                                          src_evaluated.as_mutable_span());
-        return VArray<T>::from_container(src_evaluated);
+        result = std::move(VArray<T>::from_container(src_evaluated));
       }
-      BLI_assert_unreachable();
     });
+    return result;
   }
   /* Otherwise just use the attribute directly. */
   return src;
@@ -880,12 +882,11 @@ static void gather_and_mix_attributes_for_result(
     const GroupedSpan<int> intersection_src_component_by_dst,
     const GroupedSpan<int> intersection_src_by_dst,
     const GroupedSpan<float> intersection_src_weight_by_dst,
-    const Span<SourceComponent> domains,
+    const Span<SourceComponent> src_domains,
     const bke::CurvesGeometry *curves,
     MutableSpan<AttributesForTransfer> attributes_for_transfer)
 {
   for (AttributesForTransfer &attributes : attributes_for_transfer) {
-    const SourceComponent domain = domains[attributes.src_component_i];
     const IndexRange dst_range = dst_points_range_by_component[attributes.src_component_i];
     const Span<int> dst_to_src_map = src_point_by_dst_point.slice(dst_range);
 
@@ -916,7 +917,9 @@ static void gather_and_mix_attributes_for_result(
               for (const int i : IndexRange(4)) {
                 const int component_i = src_components[i];
                 const VArray<T> src_attribute = src_attribute_varray_for_domain(
-                                                    *src_attributes[component_i], domain, curves)
+                                                    *src_attributes[component_i],
+                                                    src_domains[component_i],
+                                                    curves)
                                                     .typed<T>();
                 const int src_point = src_indices[i];
                 mixer.mix_in(dst_point, src_attribute[src_point], src_weights[i]);
