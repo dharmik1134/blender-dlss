@@ -2793,9 +2793,9 @@ static void widget_draw_text(const uiFontStyle *fstyle,
 
       int64_t hint_replace_start_ofs = -1;
       int64_t hint_replace_end_ofs = -1;
-      if (edit_hint && edit_hint->replace_start <= edit_hint->replace_end) {
-        hint_replace_start_ofs = edit_hint->replace_start - but->ofs;
-        hint_replace_end_ofs = edit_hint->replace_end - but->ofs;
+      if (edit_hint) {
+        hint_replace_start_ofs = edit_hint->replace_range.start() - but->ofs;
+        hint_replace_end_ofs = edit_hint->replace_range.one_after_last() - but->ofs;
       }
       const bool hint_splits_text = hint_replace_start_ofs >= 0 &&
                                     hint_replace_start_ofs < drawlen;

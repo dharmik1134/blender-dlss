@@ -21,6 +21,7 @@
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
+#include "BLI_string_utils.hh"
 #include "BLI_task.hh"
 #include "BLI_utildefines.hh"
 
@@ -354,41 +355,6 @@ bool searchbox_inside(ARegion *region, const int xy[2])
   return BLI_rcti_isect_pt(&data->bbox, xy[0] - region->winrct.xmin, xy[1] - region->winrct.ymin);
 }
 
-/**
- * Replace `but->editstr[replace_start, replace_end)` with `replacement`, shifting the rest of
- * the string to make room. Leaves the string untouched and returns false if the range is
- * invalid or the result wouldn't fit within `maxstrlen`.
- *
- * On success, `but->pos` is left just after the inserted text.
- */
-static bool button_editstr_splice(Button *but,
-                                  int64_t replace_start,
-                                  int64_t replace_end,
-                                  StringRef replacement,
-                                  int64_t maxstrlen)
-{
-  char *editstr = but->editstr;
-  const int64_t old_len = int64_t(std::strlen(editstr));
-
-  if (replace_start < 0 || replace_end < replace_start || replace_end > old_len) {
-    return false;
-  }
-
-  const int64_t tail_len = old_len - replace_end;
-  const int64_t new_len = replace_start + replacement.size() + tail_len;
-  if (new_len >= maxstrlen) {
-    return false;
-  }
-
-  std::memmove(
-      editstr + replace_start + replacement.size(), editstr + replace_end, size_t(tail_len) + 1);
-  std::memcpy(editstr + replace_start, replacement.data(), replacement.size());
-
-  but->pos = int(replace_start + replacement.size());
-
-  return true;
-}
-
 bool searchbox_apply(Button *but, ARegion *region)
 {
   uiSearchboxData *data = static_cast<uiSearchboxData *>(region->regiondata);
@@ -412,13 +378,14 @@ bool searchbox_apply(Button *but, ARegion *region)
     if (but->hardmax != 0) {
       const SearchItems &items = data->items;
 
-      if (items.replace_start >= 0 && items.replace_end >= items.replace_start) {
-        const int64_t name_len = name_sep ? int64_t(name_sep - name) : int64_t(std::strlen(name));
-        button_editstr_splice(but,
-                              items.replace_start,
-                              items.replace_end,
-                              StringRef(name, name_len),
-                              items.maxstrlen);
+      if (items.replace_start >= 0) {
+        const std::string replacement = name_sep ? std::string(name, name_sep - name) : name;
+        const size_t new_len = BLI_string_replace_range(but->editstr,
+                                                        items.maxstrlen,
+                                                        items.replace_start,
+                                                        items.replace_end,
+                                                        replacement.c_str());
+        but->pos = int(std::min(items.replace_start + replacement.size(), new_len));
       }
       else {
         BLI_strncpy(but->editstr, name, name_sep ? (name_sep - name) + 1 : data->items.maxstrlen);
@@ -488,9 +455,9 @@ bool searchbox_autocomplete_common_prefix(Button *but, ARegion *region)
     return false;
   }
 
-  if (!button_editstr_splice(but, name_start, cursor, common, items.maxstrlen)) {
-    return false;
-  }
+  const size_t new_len = BLI_string_replace_range(
+      but->editstr, items.maxstrlen, int(name_start), int(cursor), common.c_str());
+  but->pos = int(std::min(size_t(name_start) + common.size(), new_len));
   but->selsta = but->selend = but->pos;
 
   return true;

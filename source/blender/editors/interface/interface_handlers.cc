@@ -440,9 +440,7 @@ struct HandleButtonData {
   std::string text_edit_hint;
 
   /* Only used for autocomplete hinting. */
-  int64_t text_edit_hint_replace_start = 0;
-  /* Only used for autocomplete hinting. */
-  int64_t text_edit_hint_replace_end = 0;
+  IndexRange text_edit_hint_replace_range;
 
   wmTimer *text_select_auto_scroll = nullptr;
   double text_select_auto_scroll_last_time = std::numeric_limits<double>::lowest();
@@ -3739,8 +3737,7 @@ std::optional<ButtonEditHint> button_edit_hint_get(const Button &but)
     return std::nullopt;
   }
 #endif
-  return ButtonEditHint{
-      data->text_edit_hint, data->text_edit_hint_replace_start, data->text_edit_hint_replace_end};
+  return ButtonEditHint{data->text_edit_hint, data->text_edit_hint_replace_range};
 }
 
 /* Currently there are property subtypes that are not considered "units", so handle them
@@ -3822,14 +3819,16 @@ static void button_edit_unit_hint_refresh(bContext *C, Button *but, HandleButton
 
   /* Add a space before the short unit name. */
   data->text_edit_hint = " " + name_short;
-  data->text_edit_hint_replace_start = data->text_edit_hint_replace_end = int64_t(
-      strlen(data->text_edit.edit_string));
+  data->text_edit_hint_replace_range = IndexRange(strlen(data->text_edit.edit_string), 0);
 }
 
 std::optional<IndexRange> template_variable_replace_range_at_cursor(StringRef text, int64_t cursor)
 {
   const int64_t open = text.substr(0, cursor).find_last_of("{}");
   if (open == StringRef::not_found || text[open] != '{') {
+    return std::nullopt;
+  }
+  if ((open - text.find_last_not_of('{', open)) % 2 == 0) {
     return std::nullopt;
   }
   const int64_t close = text.find_first_of("{}", cursor);
@@ -3888,8 +3887,7 @@ static void button_edit_template_variable_hint_refresh(Button *but, HandleButton
   if (!has_closing_brace) {
     data->text_edit_hint += "}";
   }
-  data->text_edit_hint_replace_start = cursor;
-  data->text_edit_hint_replace_end = name_end;
+  data->text_edit_hint_replace_range = IndexRange::from_begin_end(cursor, name_end);
 }
 
 static void button_edit_hint_refresh(bContext *C, Button *but, HandleButtonData *data)
@@ -4564,23 +4562,19 @@ static int do_but_textedit(
         }
         break;
 
-      case EVT_TABKEY: {
-        bool handled_by_searchbox = false;
+      case EVT_TABKEY:
         if (data->searchbox && but->type == ButtonType::SearchMenu) {
           const ButtonSearch *but_search = static_cast<const ButtonSearch *>(but);
           if (but_search->results_are_suggestions) {
-            handled_by_searchbox = true;
             if (searchbox_autocomplete_common_prefix(but, data->searchbox)) {
               changed = true;
             }
+            retval = WM_UI_HANDLER_BREAK;
+            break;
           }
         }
-
-        if (handled_by_searchbox) {
-          /* Nothing further to do: `changed` (if set) drives the searchbox refresh below. */
-        }
         /* There is a key conflict here, we can't tab with auto-complete. */
-        else if (but->autocomplete_func || data->searchbox) {
+        if (but->autocomplete_func || data->searchbox) {
           const int autocomplete = textedit_autocomplete(C, but, data);
           changed = autocomplete != AUTOCOMPLETE_NO_MATCH;
 
@@ -4607,7 +4601,6 @@ static int do_but_textedit(
         }
         retval = WM_UI_HANDLER_BREAK;
         break;
-      }
       case EVT_ZKEY: {
         /* Ctrl-Z or Ctrl-Shift-Z: Undo/Redo (allowing for OS-Key on Apple). */
 
@@ -4736,7 +4729,7 @@ static int do_but_textedit(
 #endif
   }
 
-  if (changed || prev_pos != but->pos || (retval == WM_UI_HANDLER_BREAK)) {
+  if (changed || (retval == WM_UI_HANDLER_BREAK)) {
     ED_region_tag_redraw(data->region);
     if (!data->searchbox) {
       /* In case of popup regions, tag for popup refreshing too (contents may have changed). Not

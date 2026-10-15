@@ -76,7 +76,6 @@
 
 #include "buttons/interface_label.hh"
 #include "buttons/interface_label_markdown.hh"
-#include "buttons/interface_region_search.hh"
 #include "interface_intern.hh"
 
 namespace blender::ui {

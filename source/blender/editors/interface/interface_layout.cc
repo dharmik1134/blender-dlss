@@ -50,7 +50,6 @@
 
 #include "buttons/interface_label.hh"
 #include "buttons/interface_label_markdown.hh"
-#include "buttons/interface_region_search.hh"
 #include "buttons/interface_textbox.hh"
 #include "interface_intern.hh"
 
@@ -1126,11 +1125,6 @@ struct TemplateVariableSearchArg {
   PropertyRNA *rnaprop;
 };
 
-static void prop_template_variable_search_arg_free_fn(void *ptr)
-{
-  MEM_delete(static_cast<TemplateVariableSearchArg *>(ptr));
-}
-
 static void prop_variable_search_update_fn(
     const bContext *C, void *arg, const char *str, SearchItems *items, bool /*is_first*/)
 {
@@ -1188,8 +1182,8 @@ static void prop_variable_search_set(Button *but)
                          nullptr,
                          prop_variable_search_update_fn,
                          search_arg,
-                         true,
-                         prop_template_variable_search_arg_free_fn,
+                         but_func_argN_free<TemplateVariableSearchArg>,
+                         nullptr,
                          nullptr,
                          nullptr);
 
