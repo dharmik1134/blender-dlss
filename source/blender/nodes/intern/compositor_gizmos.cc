@@ -14,6 +14,8 @@
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 
+#include "BKE_camera.h"
+#include "BKE_compositor.hh"
 #include "BKE_context.hh"
 #include "BKE_image.hh"
 #include "BKE_node.hh"
@@ -21,8 +23,11 @@
 
 #include "DNA_listBase.h"
 #include "DNA_node_types.h"
+#include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
+#include "DNA_userdef_types.h"
+#include "DNA_view3d_types.h"
 #include "DNA_windowmanager_types.h"
 
 #include "ED_gizmo_library.hh"
@@ -86,6 +91,84 @@ static void node_gizmo_calc_matrix_space(const ARegion *region,
   matrix_space[3][1] = (region->winy / 2) - offset.y - 0.5f * zoom;
 }
 
+/* Bounds of the composited image within the 3D viewport region, in region pixels. In camera view
+ * this is the part of the camera frame that is visible in the region, otherwise the whole region.
+ * The viewport compositor positions its result relative to this data window, so gizmos must use it
+ * rather than the virtual camera region. Returns false if the viewport is unavailable. */
+static bool view3d_compositor_region(const bContext &C, float2 &r_min, float2 &r_size)
+{
+  const View3D *v3d = CTX_wm_view3d(&C);
+  const RegionView3D *rv3d = CTX_wm_region_view3d(&C);
+  const ARegion *region = CTX_wm_region(&C);
+  if (v3d == nullptr || rv3d == nullptr || region == nullptr) {
+    return false;
+  }
+
+  rctf camera_region{};
+  camera_region.xmin = 0.0f;
+  camera_region.ymin = 0.0f;
+  camera_region.xmax = float(region->winx);
+  camera_region.ymax = float(region->winy);
+
+  /* Outside of camera view the viewport compositor covers the whole viewport. */
+  if (rv3d->persp == RV3D_CAMOB && v3d->camera != nullptr) {
+    camera_region = BKE_camera_view_border(CTX_data_scene(&C),
+                                           CTX_data_depsgraph_pointer(&C),
+                                           v3d,
+                                           rv3d,
+                                           region->winx,
+                                           region->winy,
+                                           false,
+                                           false,
+                                           true);
+
+    /* Only the visible part of the camera frame is composited, and it maps one to one onto region
+     * pixels. */
+    camera_region.xmin = math::max(camera_region.xmin, 0.0f);
+    camera_region.ymin = math::max(camera_region.ymin, 0.0f);
+    camera_region.xmax = math::min(camera_region.xmax, float(region->winx));
+    camera_region.ymax = math::min(camera_region.ymax, float(region->winy));
+  }
+
+  r_min = float2(camera_region.xmin, camera_region.ymin);
+  r_size = float2(BLI_rctf_size_x(&camera_region), BLI_rctf_size_y(&camera_region));
+  return !math::is_any_zero(r_size);
+}
+
+/* Node group of the active compositor effect evaluated by the viewport compositor, or nullptr. */
+static bNodeTree *view3d_compositor_tree(const bContext &C)
+{
+  Scene *scene = CTX_data_scene(&C);
+  if (scene == nullptr) {
+    return nullptr;
+  }
+  const SceneCompositorEffect *effect = bke::compositor::get_active_effect(*scene);
+  return effect != nullptr ? effect->node_group : nullptr;
+}
+
+/* Map the image pixel-space of \a image_dims onto the compositor region of the viewport. */
+static void node_gizmo_calc_matrix_space_view3d(const bContext &C,
+                                                const float2 &image_dims,
+                                                float matrix_space[4][4])
+{
+  float2 region_min, region_size;
+  if (math::is_any_zero(image_dims) || !view3d_compositor_region(C, region_min, region_size)) {
+    unit_m4(matrix_space);
+    return;
+  }
+
+  /* The image may be scaled by the viewport zoom relative to the region, so scale the image
+   * pixel-space onto the region and place its origin there. The half pixel offset matches the
+   * image editor gizmos. */
+  const float2 scale = float2(region_size.x / image_dims.x, region_size.y / image_dims.y);
+
+  unit_m4(matrix_space);
+  matrix_space[0][0] = scale.x;
+  matrix_space[1][1] = scale.y;
+  matrix_space[3][0] = region_min.x + 0.5f * region_size.x - 0.5f * scale.x;
+  matrix_space[3][1] = region_min.y + 0.5f * region_size.y - 0.5f * scale.y;
+}
+
 static bool node_gizmo_is_set_visible(const SpaceNode &snode)
 {
   if ((snode.flag & SNODE_BACKDRAW) == 0) {
@@ -145,6 +228,26 @@ static bool should_sync_gizmo_state_from_log(const SpaceNode &snode,
 
   tree_log->ensure_evaluated_gizmo_nodes();
   return tree_log->evaluated_gizmo_nodes.contains(node.identifier);
+}
+
+static bool view3d_gizmo_is_set_visible(const View3D &v3d,
+                                        const RegionView3D &rv3d,
+                                        const Scene &scene)
+{
+  if (v3d.gizmo_flag & V3D_GIZMO_HIDE) {
+    return false;
+  }
+
+  if (!bke::compositor::is_viewport_compositor_enabled(v3d, rv3d)) {
+    return false;
+  }
+
+  const SceneCompositorEffect *effect = bke::compositor::get_active_effect(scene);
+  if (effect == nullptr) {
+    return false;
+  }
+
+  return bke::compositor::is_effect_enabled(*effect, bke::compositor::ExecutionMode::Preview);
 }
 
 static SpaceNode *find_active_node_editor(const bContext *C)
@@ -297,6 +400,58 @@ void bbox_draw_prepare_space_image(const bContext *C, wmGizmoGroup *gzgroup)
   const float2 offset = float2{sima->xof, sima->yof} * sima->zoom;
 
   node_gizmo_calc_matrix_space(region, sima->zoom, offset, gz->matrix_space);
+}
+
+/* Build the split gizmo matrix in the image pixel-space of the given layout. */
+static void split_gizmo_calc_matrix(const bNode &node,
+                                    const float2 &dims,
+                                    const float2 &offset,
+                                    float matrix[4][4])
+{
+  const bNodeSocket *pos_input = bke::node_find_socket(node, SOCK_IN, "Position"_ustr);
+  const float2 pos = pos_input->default_value_typed<bNodeSocketValueVector>()->value;
+
+  const bNodeSocket *rotation_input = bke::node_find_socket(node, SOCK_IN, "Rotation"_ustr);
+  const float rotation = rotation_input->default_value_typed<bNodeSocketValueFloat>()->value;
+
+  const float gizmo_width = 0.1f;
+  float rot[3][3];
+  axis_angle_to_mat3_single(rot, 'Z', rotation);
+  loc_rot_size_to_mat4(
+      matrix,
+      float3{(pos.x - 0.5f) * dims.x + offset.x, (pos.y - 0.5f) * dims.y + offset.y, 0.0f},
+      rot,
+      float3{gizmo_width, std::numeric_limits<float>::epsilon(), 1.0f});
+}
+
+void split_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  NodeBBoxWidgetGroup *split_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
+  wmGizmo *gz = split_group->border;
+
+  float2 region_min, region_size;
+  if (!view3d_compositor_region(*C, region_min, region_size)) {
+    return;
+  }
+
+  /* The compositor region changes while zooming the camera view without triggering a gizmo
+   * refresh, and its aspect changes as the camera frame starts to clip against the viewport.
+   * Re-evaluate the cached layout so the image pixel-space keeps matching the region, otherwise
+   * the gizmo is skewed. */
+  if (!(split_group->state.dims == region_size)) {
+    split_group->state.dims = region_size;
+    split_group->state.offset = float2(0.0f, 0.0f);
+    RNA_float_set_array(gz->ptr, "dimensions", split_group->state.dims);
+
+    bNodeTree *tree = view3d_compositor_tree(*C);
+    bNode *node = tree != nullptr ? bke::node_get_active(*tree) : nullptr;
+    if (node != nullptr) {
+      split_gizmo_calc_matrix(
+          *node, split_group->state.dims, split_group->state.offset, gz->matrix_offset);
+    }
+  }
+
+  node_gizmo_calc_matrix_space_view3d(*C, split_group->state.dims, gz->matrix_space);
 }
 
 static void gizmo_node_box_mask_prop_matrix_get(const wmGizmo *gz,
@@ -1110,30 +1265,14 @@ static void gizmo_node_split_prop_matrix_get(const wmGizmo *gz,
                                              wmGizmoProperty *gz_prop,
                                              void *value_p)
 {
-  float (*matrix)[4] = reinterpret_cast<float (*)[4]>(value_p);
   BLI_assert(gz_prop->type->array_length == 16);
   NodeBBoxWidgetGroup *split_group = static_cast<NodeBBoxWidgetGroup *>(
       gz->parent_gzgroup->customdata);
-  const float2 dims = split_group->state.dims;
-  const float2 offset = split_group->state.offset;
   const bNode *node = static_cast<const bNode *>(gz_prop->custom_func.user_data);
-
-  float loc[3], rot[3][3], size[3];
-  mat4_to_loc_rot_size(loc, rot, size, matrix);
-
-  const bNodeSocket *pos_input = bke::node_find_socket(*node, SOCK_IN, "Position"_ustr);
-  const float2 pos = pos_input->default_value_typed<bNodeSocketValueVector>()->value;
-
-  const bNodeSocket *rotation_input = bke::node_find_socket(*node, SOCK_IN, "Rotation"_ustr);
-  const float rotation = rotation_input->default_value_typed<bNodeSocketValueFloat>()->value;
-
-  const float gizmo_width = 0.1f;
-  axis_angle_to_mat3_single(rot, 'Z', rotation);
-  loc_rot_size_to_mat4(
-      matrix,
-      float3{(pos.x - 0.5f) * dims.x + offset.x, (pos.y - 0.5f) * dims.y + offset.y, 0.0f},
-      rot,
-      float3{gizmo_width, std::numeric_limits<float>::epsilon(), 1.0f});
+  split_gizmo_calc_matrix(*node,
+                          split_group->state.dims,
+                          split_group->state.offset,
+                          reinterpret_cast<float (*)[4]>(value_p));
 }
 
 static void gizmo_node_split_prop_matrix_set(const wmGizmo *gz,
@@ -1169,12 +1308,12 @@ static void gizmo_node_split_prop_matrix_set(const wmGizmo *gz,
   gizmo_node_bbox_update(split_group);
 }
 
-static bool show_split(const SpaceNode &snode)
+static bool show_split(bNodeTree &node_tree)
 {
-  bNode *node = bke::node_get_active(*snode.edittree);
+  bNode *node = bke::node_get_active(node_tree);
 
   if (node && node->is_type("CompositorNodeSplit"_ustr)) {
-    snode.edittree->ensure_topology_cache();
+    node_tree.ensure_topology_cache();
     for (bNodeSocket &input : node->inputs) {
       if (STR_ELEM(input.name, "Position", "Rotation") && input.is_directly_linked()) {
         return false;
@@ -1188,38 +1327,66 @@ static bool show_split(const SpaceNode &snode)
 
 void split_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  Main *bmain = CTX_data_main(C);
   NodeBBoxWidgetGroup *split_group = reinterpret_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
   wmGizmo *gz = split_group->border;
 
-  void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  bNodeTree *tree = nullptr;
+  /* Larger fallback size otherwise the gizmo would be partially hidden. */
+  float2 dims{1000.0f, 1000.0f};
+  float2 offset = float2(0.0f, 0.0f);
 
-  if (ibuf == nullptr) [[unlikely]] {
-    WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+  if (CTX_wm_view3d(C) != nullptr) {
+    /* Viewport compositor: the gizmo is laid out in the image pixel-space of the compositor's data
+     * window, which is mapped onto the region in `split_draw_prepare_space_view3d`. */
+    tree = view3d_compositor_tree(*C);
+
+    float2 region_min, region_size;
+    if (tree == nullptr || !view3d_compositor_region(*C, region_min, region_size)) {
+      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+      return;
+    }
+    dims = region_size;
+  }
+  else {
+    const SpaceNode *snode = find_active_node_editor(C);
+    BLI_assert(snode != nullptr);
+    tree = snode->edittree;
+
+    Main *bmain = CTX_data_main(C);
+    void *lock;
+    Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
+    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+
+    if (ibuf == nullptr) [[unlikely]] {
+      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+      BKE_image_release_ibuf(ima, ibuf, lock);
+      return;
+    }
+
+    dims = node_gizmo_safe_calc_dims(ibuf, dims);
+    offset = flag_is_set(ibuf->flags, ImBufFlags::HasDisplayWindow) ?
+                 float2(ibuf->display_offset) :
+                 float2(0.0f);
+
     BKE_image_release_ibuf(ima, ibuf, lock);
+  }
+
+  bNode *node = tree != nullptr ? bke::node_get_active(*tree) : nullptr;
+  if (node == nullptr) {
+    WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
     return;
   }
 
-  /* Larger fallback size otherwise the gizmo would be partially hidden. */
-  split_group->state.dims = node_gizmo_safe_calc_dims(ibuf, float2{1000.0f, 1000.0f});
-  split_group->state.offset = flag_is_set(ibuf->flags, ImBufFlags::HasDisplayWindow) ?
-                                  float2(ibuf->display_offset) :
-                                  float2(0.0f);
+  split_group->state.dims = dims;
+  split_group->state.offset = offset;
 
   RNA_float_set_array(gz->ptr, "dimensions", split_group->state.dims);
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
-  SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
-
-  bNode *node = bke::node_get_active(*snode->edittree);
-
   split_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Position"_ustr);
   split_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
+      &tree->id, RNA_NodeSocket, source_input);
   split_group->update_data.prop = RNA_struct_find_property(&split_group->update_data.ptr,
                                                            "enabled");
 
@@ -1230,8 +1397,6 @@ void split_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.user_data = node;
   params.foreach_rna_prop_fn = gizmo_node_split_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
-
-  BKE_image_release_ibuf(ima, ibuf, lock);
 }
 
 bool split_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1244,7 +1409,7 @@ bool split_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_split(*snode);
+  return show_split(*snode->edittree);
 }
 
 bool split_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1263,10 +1428,26 @@ bool split_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_split(*snode);
+  return show_split(*snode->edittree);
 }
 
-void split_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
+bool split_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
+{
+  const View3D *v3d = CTX_wm_view3d(C);
+  const RegionView3D *rv3d = CTX_wm_region_view3d(C);
+  if (v3d == nullptr || rv3d == nullptr) {
+    return false;
+  }
+
+  if (!view3d_gizmo_is_set_visible(*v3d, *rv3d, *CTX_data_scene(C))) {
+    return false;
+  }
+
+  bNodeTree *tree = view3d_compositor_tree(*C);
+  return tree != nullptr && show_split(*tree);
+}
+
+void split_setup(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeBBoxWidgetGroup *split_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
   split_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
@@ -1275,6 +1456,13 @@ void split_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_ROTATE);
   RNA_enum_set(split_group->border->ptr, "draw_options", ED_GIZMO_CAGE_DRAW_FLAG_NOP);
+
+  /* The 3D viewport group is screen-space scaled (#WM_GIZMOGROUPTYPE_SCALE), which does not apply
+   * the gizmo size preference that the image and node editors use. Compensate here so the handles
+   * keep the same screen size in every space. */
+  if (CTX_wm_view3d(C) != nullptr) {
+    split_group->border->scale_basis = U.gizmo_size;
+  }
 
   gzgroup->customdata = split_group;
   gzgroup->customdata_free = [](void *customdata) {

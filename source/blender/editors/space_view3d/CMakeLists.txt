@@ -31,6 +31,7 @@ set(SRC
   view3d_gizmo_empty.cc
   view3d_gizmo_forcefield.cc
   view3d_gizmo_geometry_nodes.cc
+  view3d_gizmo_compositor.cc
   view3d_gizmo_light.cc
   view3d_gizmo_navigate.cc
   view3d_gizmo_navigate_type.cc

@@ -69,6 +69,8 @@
 
 #include "RNA_access.hh"
 
+#include "NOD_compositor_gizmos.hh"
+
 #include "UI_interface.hh"
 
 #include "BLO_read_write.hh"
@@ -486,6 +488,7 @@ static void view3d_widgets()
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_camera_view);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_empty_image);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_geometry_nodes);
+  WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_split);
   /* TODO(@ideasman42): Not working well enough, disable for now. */
 #if 0
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_armature_spline);
@@ -701,6 +704,7 @@ static void view3d_main_region_listener(const wmRegionListenerParams *params)
         case ND_COMPO_RESULT:
           if (bke::compositor::is_viewport_compositor_enabled(*v3d, *rv3d)) {
             ED_region_tag_redraw(region);
+            WM_gizmomap_tag_refresh(gzmap);
           }
           break;
       }

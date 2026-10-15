@@ -91,8 +91,10 @@ bool ellipse_mask_poll_space_image(const bContext *C, wmGizmoGroupType *gzgt);
 
 void split_refresh(const bContext *C, wmGizmoGroup *gzgroup);
 void split_setup(const bContext *C, wmGizmoGroup *gzgroup);
+void split_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup);
 bool split_poll_space_node(const bContext *C, wmGizmoGroupType *gzgt);
 bool split_poll_space_image(const bContext *C, wmGizmoGroupType *gzgt);
+bool split_poll_space_view3d(const bContext *C, wmGizmoGroupType *gzgt);
 
 /** \} */
 
