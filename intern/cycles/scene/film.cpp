@@ -286,6 +286,7 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
 
     if (is_restir_bookkeeping_pass(pass->get_type())) {
       /* Offset-only passes. No category flag, so they can't alias masked passes. */
+
     }
     else if (pass->get_type() <= PASS_CATEGORY_LIGHT_END) {
       kfilm->light_pass_flag |= pass_flag;
@@ -297,7 +298,7 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
       kfilm->denoising_pass_flag |= pass_flag;
     }
     else {
-      assert(pass->get_type() <= PASS_CATEGORY_BAKE_END); // !!!: Crashed here
+      assert(pass->get_type() <= PASS_CATEGORY_BAKE_END);
     }
 
     if (!pass->get_lightgroup().empty()) {
@@ -511,6 +512,13 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
     kfilm->pass_stride += pass->get_info().num_components;
   }
 
+// printf("PASSMAP stride=%d diffcol=%d spec=%d surf=%d res=%d prevres=%d pt=%d ptprev=%d temp=%d reproj=%d prevreproj=%d sss=%d\n",
+//   kfilm->pass_stride, kfilm->pass_diffuse_color, kfilm->pass_glossy_color, kfilm->pass_surface_data,
+//   kfilm->pass_restir_reservoir, kfilm->pass_restir_previous_reservoir,
+//   kfilm->pass_restir_pt_reservoir, kfilm->pass_restir_pt_previous_reservoir,
+//   kfilm->pass_restir_temporal_history_reservoir, kfilm->pass_restir_reprojection_surface,
+//   kfilm->pass_restir_previous_reprojection_surface, kfilm->pass_restir_sss_exit);
+
   /* update filter table */
   vector<float> table = filter_table(filter_type, filter_width);
   scene->lookup_tables->remove_table(&filter_table_offset_);
@@ -652,15 +660,15 @@ void Film::update_passes(Scene *scene)
   }
 
   const int use_restir_flags = integrator->get_use_restir();
-  const bool use_restir = use_restir_flags != 0;
+  // const bool use_restir = use_restir_flags != 0;
 
 // ccl_debug_printf("Film::update_passes(), temporal pass, use_restir=%d\n\n", use_restir);
 
 
-  if (use_restir) {
-    add_auto_pass(scene, PASS_SURFACE_DATA);
-    add_auto_pass(scene, PASS_RESTIR_SSS_EXIT);
-  }
+  // if (use_restir) { // !!!(Tri): Error prone?
+  //   add_auto_pass(scene, PASS_SURFACE_DATA);
+  //   add_auto_pass(scene, PASS_RESTIR_SSS_EXIT);
+  // }
 
   /* Create passes for shadow catcher. */
   if (scene->has_shadow_catcher()) {
@@ -692,7 +700,6 @@ void Film::update_passes(Scene *scene)
   }
 
   /* Cross-frame temporal should be independently enabled. */
-  // if (use_restir_flags & (1 << 4)) { // !!!: Doesn't enter!
   if (use_restir_flags && integrator->get_use_temporal()) {
 // ccl_debug_printf("Film::update_passes(), temporal pass, use_restir_flags=%d use_restir=%d\n\n", use_restir_flags, use_restir);
 

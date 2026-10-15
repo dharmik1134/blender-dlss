@@ -753,6 +753,13 @@ ccl_device_forceinline ShaderEvalResult integrate_surface_nee_write_restir_di(
 {
   PROFILING_INIT(kg, PROFILING_RESTIR_RESERVOIR_PASSES);
 
+// const int render_pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+// const bool has_sss_exit = restir_sss_exit_record(kg, render_pixel_index, render_buffer) != nullptr;
+// if (has_sss_exit) {
+// ccl_debug_printf("integrate_surface_nee_write_restir_di() px=%u W=%f L=%f M=%d\n",
+//     render_pixel_index, (double)reservoir->total_weight, (double)reservoir->luminance, reservoir->M);
+// }
+
   // INTEGRATOR_STATE_WRITE(state, path, restir_di_disabled) = true; // TODO(Tri): Clear on exit?
 // !!!: to write the fresh initial-candidates reservoir, unconditionally clobbering whichever slot is "current" for this iteration parity.
 // !!!: Nothing about this write path checks or preserves what was there from the previous sample
@@ -1431,6 +1438,9 @@ ccl_device int integrate_surface(KernelGlobals kg,
 
       // film_write_restir_sss_exit(kg, state, &sd, render_buffer);
       is_sss_exit_primary = film_write_restir_sss_exit(kg, state, &sd, render_buffer);
+
+ccl_debug_printf("integrate_surface() px=%u is_sss_exit_primary=%u\n",
+    INTEGRATOR_STATE(state, path, render_pixel_index), is_sss_exit_primary);
 
       /* When coming from inside subsurface scattering, setup a diffuse
        * closure to perform lighting at the exit point. */

@@ -798,6 +798,17 @@ ccl_debug_printf("streaming_temporal_resample() returned false early on is_valid
                 BsdfEval current_at_history_radiance;
                 radiance_eval(kg, state, &history_sd, &current_at_history_ls,
                              &current_at_history_radiance, nullptr, visibility);
+
+// const bool has_sss_exit = restir_sss_exit_record(kg, render_pixel_index, render_buffer) != nullptr;
+// if (has_sss_exit) {
+//   ccl_debug_printf("streaming_temporal_resample() FOLDFINAL px=%u sss=%d inW=%f inL=%f newL=%f mis=%f pdf=%f\n",
+//       render_pixel_index,
+//       (int)(has_sss_exit),
+//       (double)canonical.total_weight, (double)canonical.luminance,
+//       (double)compute_luminance(kg, canonical.radiance), (double)canonical_mis_weight,
+//       (double)canonical.light.pdf);
+// }
+
                 current_at_history = compute_luminance(kg, current_at_history_radiance);
 
                 canonical_mis_weight += (1.0f - reservoir_pairwise_mis_weight(
@@ -877,13 +888,20 @@ ccl_device bool integrator_restir_temporal(KernelGlobals kg,
     return false;
   }
 
+// // if (SURFACE_DATA.type != 0) {
+// ccl_debug_printf("integrator_restir_temporal() px=%u sss=%d vol=%d off_sss=%d stride=%d\n", render_pixel_index,
+//   (int)(restir_sss_exit_record(kg, render_pixel_index, render_buffer) != nullptr),
+//   (int)(restir_volume_record(kg, render_pixel_index, render_buffer) != nullptr),
+//   kernel_data.film.pass_restir_sss_exit, kernel_data.film.pass_stride);
+// // }
+
   // !!!: Reject volume in temporal for v1
   if (restir_volume_record(kg, render_pixel_index, render_buffer)) { // TODO(Tri): Remove
     integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR_TEMPORAL);
     return false;
   }
 
-  shader_data_setup_from_restir(kg, state, &current, render_buffer);
+  shader_data_setup_from_restir(kg, state, &current, render_buffer); // sss_record
 
   RNGState rng_state;
   path_state_rng_load(state, &rng_state);
@@ -892,6 +910,17 @@ ccl_device bool integrator_restir_temporal(KernelGlobals kg,
 
   // !!!: Sets current->reservoir.M
   current.reservoir = restir_unpack_canonical_reservoir(kg, state, &current, render_buffer, false);
+
+// !!!: DEBUG ONLY
+const bool dbg_sss = restir_sss_exit_record(kg, render_pixel_index, render_buffer) != nullptr;
+if (dbg_sss) {
+  ccl_debug_printf("integrator_restir_temporal() pre px=%u W=%f L=%f M=%d\n", render_pixel_index,
+      (double)current.reservoir.total_weight, (double)current.reservoir.luminance,
+      current.reservoir.M);
+} else {
+  ccl_debug_printf("integrator_restir_temporal() NULLPTR restir_sss_exit_record() px=%u\n",
+      render_pixel_index);
+}
 
   const bool use_temporal = kernel_data.integrator.use_temporal;
 
@@ -903,6 +932,12 @@ ccl_device bool integrator_restir_temporal(KernelGlobals kg,
 
   // !!!(Tri): Necessary here?
   const bool finalize_ok = reservoir_finalize(&current.reservoir);
+
+if (dbg_sss) {
+  ccl_debug_printf("integrator_restir_temporal() post px=%u ok=%d W=%f L=%f M=%d\n", render_pixel_index,
+      (int)finalize_ok, (double)current.reservoir.total_weight,
+      (double)current.reservoir.luminance, current.reservoir.M);
+}
 
 ccl_debug_printf("POST-FINALIZE: ok=%d W=%f L=%f\n",
     (int)finalize_ok, (double)current.reservoir.total_weight, (double)current.reservoir.luminance);
@@ -927,6 +962,11 @@ ccl_debug_printf("integrator_restir_temporal(): use_spatial=(%d) radiance=(%f, %
   return true;
 }
 
+/* !!!(Tri): Final evaluation starts from a fresh path state: 1. the volume stack at the primary
+   surface hit (& the 2. throughput accumulated through volumes) are not restored. Surfaces inside
+   a volume will get no fog attenuation on their DI shadow ray. */
+/* TODO(Tri): Persist up to N volume-stack entries with SURFACE_DATA and restore them before
+   integrate_direct_light_create_shadow_path() below. */
 /* Evaluate ReSTIR DI final samples. */
 ccl_device void integrator_evaluate_final_samples(KernelGlobals kg, // DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION
                                                   IntegratorState state,
@@ -1018,7 +1058,7 @@ ccl_debug_printf("FINAL px=%u thr=(%f,%f,%f) rad=(%f,%f,%f)\n", render_pixel_ind
   RNGState rng_state;
   path_state_rng_load(state, &rng_state);
 
-  integrate_direct_light_create_shadow_path<true>(
+  integrate_direct_light_create_shadow_path<true>( // !!!
       kg, state, &rng_state, &current.sd, &current.reservoir.light, &current.reservoir.radiance, 0);
 
   integrator_path_next(state,

@@ -59,7 +59,15 @@ ccl_device_inline void film_write_restir_reprojection_surface_pass( // !!!: Runs
   
   const float depth = camera_z_depth(kg, sd->P);
 
-  ccl_global float *ptr = buffer + kernel_data.film.pass_restir_reprojection_surface;
+  ccl_global float *ptr = buffer + kernel_data.film.pass_restir_reprojection_surface; // !!!
+
+ccl_debug_printf(
+    "film_write_restir_reprojection_surface_pass()\n" 
+    "SSS offset=%d reprojection offset=%d surface offset=%d stride=%d\n",
+    kernel_data.film.pass_restir_sss_exit,
+    kernel_data.film.pass_restir_reprojection_surface,
+    kernel_data.film.pass_surface_data,
+    kernel_data.film.pass_stride);
 
   film_overwrite_pass_float(ptr++, sd->N.x);
   film_overwrite_pass_float(ptr++, sd->N.y);
@@ -72,6 +80,7 @@ ccl_device_inline void film_write_restir_reprojection_surface_pass( // !!!: Runs
 
 // MARK: - Subsurface Scattering
 
+// !!!(Tri): See visibility bug, explained in integrator_evaluate_final_samples()
 ccl_device_inline void film_write_restir_surface_data(KernelGlobals kg,
                                                       const ccl_private ShaderData *sd,
                                                       const uint32_t path_flag,
@@ -124,13 +133,25 @@ ccl_device_inline bool film_write_restir_sss_exit(KernelGlobals kg,
     N = surface_shader_bssrdf_normal(sd);
   }
 
-  // TODO(Tri): Compress?
+  // TODO(Tri): Compress? 
   const float3 T = spectrum_to_rgb(INTEGRATOR_STATE(state, path, throughput));
 
   ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
   ccl_global float *ptr = buffer + kernel_data.film.pass_restir_sss_exit;
 
-  film_overwrite_pass_float(ptr++, 1.0f);
+ccl_debug_printf("film_write_restir_sss_exit() SSS px=%u base=%p sss_off=%d surface_off=%d stride=%d\n",
+    INTEGRATOR_STATE(state, path, render_pixel_index),
+    (void *)buffer,
+    kernel_data.film.pass_restir_sss_exit,
+    kernel_data.film.pass_surface_data,
+    kernel_data.film.pass_stride);
+
+  film_overwrite_pass_float(ptr++, 1.0f); /* is_exit */
+
+ccl_debug_printf("film_write_restir_sss_exit() SSS WRITE px=%u is_exit wrote=%f readback=%f\n",
+    INTEGRATOR_STATE(state, path, render_pixel_index),
+    1.0, (double)buffer[kernel_data.film.pass_restir_sss_exit]);
+
   film_overwrite_pass_float(ptr++, (sd->flag & SD_BACKFACING) ? 1.0f : 0.0f);
   film_overwrite_pass_float(ptr++, T.x);
   film_overwrite_pass_float(ptr++, T.y);
@@ -149,6 +170,7 @@ ccl_device_inline bool film_write_restir_sss_exit(KernelGlobals kg,
                                               PATH_RAY_SUBSURFACE_DISK |
                                               PATH_RAY_SUBSURFACE_RANDOM_WALK |
                                               PATH_RAY_SUBSURFACE_BACKFACING);
+// !!!: this turns is_valid to 1 when use_temporal
   film_write_restir_surface_data(kg, sd, surface_flag, buffer);
 
   // !!!(Tri): No cross-frame reuse for exit points (they are random per sample).
@@ -156,6 +178,10 @@ ccl_device_inline bool film_write_restir_sss_exit(KernelGlobals kg,
     film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_reprojection_surface + 6,
                               0.0f);
   }
+
+ccl_debug_printf("film_write_restir_sss_exit() px=%u ptr[0]=%f\n",
+    INTEGRATOR_STATE(state, path, render_pixel_index), (double)ptr[0]);
+
   return true;
 }
 
