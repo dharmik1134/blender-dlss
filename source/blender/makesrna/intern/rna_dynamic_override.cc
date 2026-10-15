@@ -728,7 +728,7 @@ static void rna_def_dynamic_override_rules(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_RNAPTR);
   RNA_def_function_return(func, parm);
   parm = RNA_def_pointer(func, "target_id", "ID", "Target ID", "Data-block affected by the rule");
-  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
 
   func = RNA_def_function(srna, "remove", "rna_DynamicOverride_rule_remove");
   RNA_def_function_ui_description(func, "Remove and delete a rule");
