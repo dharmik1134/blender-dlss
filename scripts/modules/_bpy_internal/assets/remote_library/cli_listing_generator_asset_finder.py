@@ -178,6 +178,7 @@ def list_assets(blendfile_version_info: FileVersionInfo,
         datablocks_assets, datablock_dependencies = _find_assets(
             asset_library_root,
             blendfile_info.path,
+            blendfile,
             bl_versions,
             datablocks,
             thumbnail_dir,
@@ -202,18 +203,22 @@ def list_assets(blendfile_version_info: FileVersionInfo,
     return blendfile_info, assets, file_dependencies
 
 
-def _get_asset_dependencies(datablock: bpy.types.ID) -> set[bpy.types.ID]:
+def _get_asset_dependencies(datablock: bpy.types.ID, blendfile_path: Path) -> set[bpy.types.ID]:
     "Return a set of all IDs recursively referenced by the datablock"
     dependency_map: dict[bpy.types.ID, set[bpy.types.ID]] = bpy.data.user_map()
     deps_of_datablock: set[bpy.types.ID] = set()
+    recursive_path: list[bpy.types.ID] = []
 
     def get_asset_dependencies_recursive(visit_id: bpy.types.ID) -> set[bpy.types.ID]:
-        assert visit_id not in deps_of_datablock
+        assert visit_id not in deps_of_datablock, "{}: '{}' data-block constains a circular dependencies `{}`.".format(
+            blendfile_path, datablock.name, " > ".join((datablock.name for datablock in recursive_path)) + " > " + datablock.name)
         deps_of_datablock.add(visit_id)
+        recursive_path.append(visit_id)
         for key, users in dependency_map.items():
             if visit_id not in users:
                 continue
             get_asset_dependencies_recursive(key)
+        recursive_path.pop()
 
     get_asset_dependencies_recursive(datablock)
 
@@ -226,6 +231,7 @@ def _get_asset_dependencies(datablock: bpy.types.ID) -> set[bpy.types.ID]:
 def _find_assets(
     asset_library_root: Path,
     blendfile_relpath: str,
+    blendfile_path: Path,
     bl_versions: api_models.AssetBlenderVersionsV1,
     datablocks: bpy.types.BlendData,
     thumbnail_dir: Path,
@@ -257,7 +263,7 @@ def _find_assets(
         asset_data: bpy.types.AssetData = datablock.asset_data
         if not asset_data:
             continue
-        asset_dependencies: set[bpy.types.ID] = _get_asset_dependencies(datablock)
+        asset_dependencies: set[bpy.types.ID] = _get_asset_dependencies(datablock, blendfile_path)
 
         bpy.data.file_path_foreach(visit_path_fn, subset=asset_dependencies, flags={
             'RESOLVE_TOKEN', 'EXPAND_TOKENS', 'EXPAND_SEQUENCES', 'EXPAND_CACHES'})
