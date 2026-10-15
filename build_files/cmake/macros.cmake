@@ -637,7 +637,7 @@ function(get_compiler_simd_flags
   if(CMAKE_SYSTEM_PROCESSOR MATCHES "(x86_64)|(AMD64)" OR CMAKE_OSX_ARCHITECTURES MATCHES x86_64)
     # message(STATUS "Detecting SIMD support")
     if((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
-      set(${_simd_flags} "-march=x86-64-v2" PARENT_SCOPE)
+      set(${_simd_flags} "-march=x86-64-v3" PARENT_SCOPE)
     elseif(MSVC)
       # MSVC has no specific compile flags for SSE42 (only for AVX).
       set(${_simd_flags} PARENT_SCOPE)
