@@ -98,6 +98,49 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       }
     }
   }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
+    const auto find_v3d_to_sync_fn = [](bScreen &screen,
+                                        const bool allow_camera_view) -> View3D * {
+      for (ScrArea &area : screen.areabase) {
+        /* Intentionally only handle the visible space link here. Otherwise the choice becomes too
+         * arbitrary and unpredictable. */
+
+        if (area.spacetype != SPACE_VIEW3D) {
+          continue;
+        }
+        View3D *v3d = area.spacedata.first_as<View3D>();
+        for (ARegion &region : area.regionbase) {
+          if (region.regiontype != RGN_TYPE_WINDOW) {
+            continue;
+          }
+          RegionView3D *rv3d = static_cast<RegionView3D *>(region.regiondata);
+          if (ELEM(rv3d->persp, RV3D_PERSP, RV3D_ORTHO)) {
+            return v3d;
+          }
+          if (allow_camera_view && rv3d->persp == RV3D_CAMOB) {
+            return v3d;
+          }
+        }
+      }
+      return nullptr;
+    };
+
+    for (bScreen &screen : bmain->screens) {
+      /* Only one 3D View may have syncing enabled at a time. First, try to find a non-camera view
+       * and use that for syncing, so that workspaces with a camera view and a "working" 3D view
+       * have sane behavior. */
+      View3D *v3d_to_sync = find_v3d_to_sync_fn(screen, false);
+      if (!v3d_to_sync) {
+        /* If no non-camera 3D view was found, fallback to one in camera view. */
+        v3d_to_sync = find_v3d_to_sync_fn(screen, true);
+      }
+      if (v3d_to_sync) {
+        v3d_to_sync->flag2 |= V3D_SYNC_VIEW_ACCROSS_WORKSPACES;
+      }
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
