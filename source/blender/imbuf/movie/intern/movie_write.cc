@@ -1044,11 +1044,16 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
     }
   }
   else if (is_videotoolbox) {
-    /* VideoToolbox uses increasing quality in 0..100 range.
+    /* Start with CRF that would be used for software. */
+    const int crf = codec_id == AV_CODEC_ID_H265 && !context->custom_crf ?
+                        remap_crf_to_h265_crf(context->ffmpeg_crf, sw_format == AV_PIX_FMT_P010) :
+                        context->ffmpeg_crf;
+    /* VideoToolbox uses increasing quality in 0..100 range. The formula for remapping
+     * was determined experimentally on several videos; possibly could be improved.
      * QSCALE expresses the native quality scale through global_quality / FF_QP2LAMBDA.
      * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/videotoolboxenc.c */
-    const int qscale = math::clamp(
-        int(100.0f * (1.0f - float(quality) / reference_max) + 0.5f), 1, 100);
+    const float base = codec_id == AV_CODEC_ID_H265 ? 129.0f : 109.0f;
+    const int qscale = math::clamp(int(base - 2.7f * crf + 0.5f), 1, 100);
     c->flags |= AV_CODEC_FLAG_QSCALE;
     c->global_quality = qscale * FF_QP2LAMBDA;
   }
