@@ -519,12 +519,12 @@ static void average_pixels(const int start,
 }
 
 static float4 average_pixel(const int img_i,
-                           const KDTreeNew<float3> &tree,
-                           const Span<float3> pixel_positions,
-                           const Span<int> offsets,
-                           const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
-                           const Map<image::TileNumber, BufferType> &tile_buffers,
-                           const Span<image::TileNumber> tile_index_to_number)
+                            const KDTreeNew<float3> &tree,
+                            const Span<float3> pixel_positions,
+                            const Span<int> offsets,
+                            const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
+                            const Map<image::TileNumber, BufferType> &tile_buffers,
+                            const Span<image::TileNumber> tile_index_to_number)
 {
   Array<KDTreeNew<float3>::Nearest, 9> nearest_pixels(9);
   const int nearest_count = tree.find_nearest_n(pixel_positions[img_i], nearest_pixels);
@@ -1275,7 +1275,7 @@ static void calc_blur_pixel_factors(const Depsgraph &depsgraph,
              scratch_tiles_range(image_buffer->x, img_x_start, img_x_end, img_y))
         {
           PRF_scope(ProfileCategory::Editor)
-          const int tile_start = tile_x_offset + tile_img_y * scratch_tile_size;
+              const int tile_start = tile_x_offset + tile_img_y * scratch_tile_size;
 
           const Span<float> factor_src = factors.slice(run_offset, slice_size);
           const MutableSpan<float> factor_dst =
@@ -1395,23 +1395,25 @@ static void calc_average_colors(Object &object,
                 return scratch_tile_factors[tile_pixel_i] != 0.0f;
               });
 
-          pixels_to_fill.foreach_index([&](const int tile_pixel_i) {
-            const int scratch_tile_x = tile_pixel_i % scratch_tile_size;
-            const int scratch_tile_y = tile_pixel_i / scratch_tile_size;
+          pixels_to_fill.foreach_index(
+              [&](const int tile_pixel_i) {
+                const int scratch_tile_x = tile_pixel_i % scratch_tile_size;
+                const int scratch_tile_y = tile_pixel_i / scratch_tile_size;
 
-            const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
-                              scratch_tile_x;
+                const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
+                                  scratch_tile_x;
 
-            /* TODO: Not sure this matters, could also slice the positions, instead of calculating
-             * the offset? */
-            scratch_tile_colors[tile_pixel_i] = average_pixel(img_i,
-                                                              *pixel_data.tree_data->kd_tree,
-                                                              tile_positions,
-                                                              pixel_data.tree_data->offsets,
-                                                              image_data.processors,
-                                                              image_data.data_buffers,
-                                                              pixel_data.used_tiles);
-          }, exec_mode::grain_size(64));
+                /* TODO: Not sure this matters, could also slice the positions, instead of
+                 * calculating the offset? */
+                scratch_tile_colors[tile_pixel_i] = average_pixel(img_i,
+                                                                  *pixel_data.tree_data->kd_tree,
+                                                                  tile_positions,
+                                                                  pixel_data.tree_data->offsets,
+                                                                  image_data.processors,
+                                                                  image_data.data_buffers,
+                                                                  pixel_data.used_tiles);
+              },
+              exec_mode::grain_size(64));
         },
         /* TODO: What's the correct grain size here, probably pretty low since we're working on
            64x64 tiles? */
@@ -1790,9 +1792,7 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
       exec_mode::grain_size(1));
 
   node_mask.foreach_index(
-      [&](const int i) {
-        calc_average_colors(ob, image_data, nodes[i], pixel_nodes[i]);
-      },
+      [&](const int i) { calc_average_colors(ob, image_data, nodes[i], pixel_nodes[i]); },
       exec_mode::grain_size(1));
 
   node_mask.foreach_index(
