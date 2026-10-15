@@ -175,7 +175,8 @@ void VKResourceStateTracker::deref_resource_impl(ResourceHandle resource_handle)
   Resource &resource = get_resource(resource_handle);
   BLI_assert(resource.ref_count != 0);
   resource.ref_count -= 1;
-  if (resource.ref_count == 0 && !discardable_handles_.contains(resource_handle)) {
+  if (resource.ref_count == 0) {
+    BLI_assert(!discardable_handles_.contains(resource_handle));
     discardable_handles_.append(resource_handle);
   }
 }
@@ -236,8 +237,8 @@ void VKResourceStateTracker::remove_swapchain_image(ResourceHandle image_handle)
 Vector<VKResourceStateTracker::DiscardableResource> VKResourceStateTracker::
     pop_discardable_resources()
 {
-  Vector<DiscardableResource> discardable;
   std::scoped_lock lock(mutex);
+  Vector<DiscardableResource> discardable;
   Vector<ResourceHandle> keep;
   for (ResourceHandle handle : discardable_handles_) {
     Resource &resource = resources_[handle];

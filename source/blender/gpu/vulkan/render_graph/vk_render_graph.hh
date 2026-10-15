@@ -236,6 +236,8 @@ class VKRenderGraph : public NonCopyable {
    */
   void ref_resources(const VKRenderGraphNode &node)
   {
+    BLI_assert_msg(resource_usages_.size() <= resources_.resources_.size(),
+                   "State tracker resources can only grow.");
     resource_usages_.resize(resources_.resources_.size());
     for (const VKRenderGraphBuffer &buffer : links_.buffers.as_span().slice(node.links.buffers)) {
       ResourceHandle handle = buffer.resource.handle;
