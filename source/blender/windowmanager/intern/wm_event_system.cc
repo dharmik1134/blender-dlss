@@ -1784,7 +1784,12 @@ static wmOperatorStatus wm_operator_invoke(bContext *C,
           }
         }
 
-        WM_cursor_grab_enable(CTX_wm_window(C), wrap, wrap_region, false);
+        /* Operators may grab the cursor e.g. to hide it, do not override that here, otherwise
+         * releasing the cursor no longer restores it. */
+        wmWindow *win = CTX_wm_window(C);
+        if (win->grabcursor == GHOST_kGrabDisable) {
+          WM_cursor_grab_enable(win, wrap, wrap_region, false);
+        }
       }
 
       /* Cancel UI handlers, typically tool-tips that can hang around

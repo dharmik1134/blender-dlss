@@ -221,10 +221,8 @@ static void view_pan_cursor_restore(bContext *C, wmOperator *op, const v2dViewPa
     return;
   }
   if (RNA_boolean_get(op->ptr, "hide_cursor")) {
-    wmWindow *win = CTX_wm_window(C);
-    WM_cursor_grab_enable(win, WM_CURSOR_WRAP_NONE, nullptr, true);
     const int ungrab_xy[2] = {vpd->startx, vpd->starty};
-    WM_cursor_grab_disable(win, ungrab_xy);
+    WM_cursor_grab_disable(CTX_wm_window(C), ungrab_xy);
   }
   else {
     WM_cursor_modal_restore(CTX_wm_window(C));
@@ -1160,10 +1158,8 @@ static void view_zoomdrag_exit(bContext *C, wmOperator *op)
 
     if (vzd->own_cursor) {
       if (RNA_boolean_get(op->ptr, "hide_cursor")) {
-        wmWindow *win = CTX_wm_window(C);
-        WM_cursor_grab_enable(win, WM_CURSOR_WRAP_NONE, nullptr, true);
         const int ungrab_xy[2] = {vzd->startx, vzd->starty};
-        WM_cursor_grab_disable(win, ungrab_xy);
+        WM_cursor_grab_disable(CTX_wm_window(C), ungrab_xy);
       }
       else {
         WM_cursor_modal_restore(CTX_wm_window(C));
