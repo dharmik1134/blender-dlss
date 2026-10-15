@@ -1195,6 +1195,10 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
     sce->use_nodes = true;
   }
 
+  /* Forwards compatibility for markers. */
+  sce->markers.first_ = sce->marker_list.data.first_;
+  sce->markers.last_ = sce->marker_list.data.last_;
+
   /* write LibData */
   writer->write_id_struct(id_address, sce);
   BKE_id_blend_write(writer, &sce->id);
@@ -1297,7 +1301,7 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   }
 
   /* writing dynamic list of TimeMarkers to the blend file */
-  BKE_time_markers_blend_write(writer, sce->markers);
+  BKE_time_markers_blend_write(writer, sce->marker_list.data);
 
   /* writing dynamic list of TransformOrientations to the blend file */
   for (TransformOrientation &ts : sce->transform_spaces) {
@@ -1347,6 +1351,8 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   BKE_screen_view3d_shading_blend_write(writer, &sce->display.shading);
 
   bke::compositor::write_effects(*sce, *writer);
+
+  writer->write_struct(&sce->marker_list);
 
   /* Freed on `do_versions()`. */
   BLI_assert(sce->layer_properties == nullptr);
@@ -1591,6 +1597,10 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   IDP_BlendDataRead(reader, &sce->layer_properties);
 
   bke::compositor::read_effects(*sce, *reader);
+
+  BLO_read_struct(reader, TimeMarkerList, &sce->marker_list);
+  sce->marker_list.data.first_ = sce->markers.first_;
+  sce->marker_list.data.last_ = sce->markers.last_;
 }
 
 /* patch for missing scene IDs, can't be in do-versions */
