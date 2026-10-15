@@ -1483,7 +1483,8 @@ static void VertsToTransData(TransInfo *t,
   td->val = nullptr;
   td->extra = eve;
   if (t->mode == TFM_SHRINKFATTEN) {
-    tx->iscale[0] = BM_vert_calc_shell_factor_ex(eve, no, BM_ELEM_SELECT);
+    tx->iscale[0] = BM_vert_calc_shell_factor_ex_with_coincident_neighbors(
+        eve, no, BM_ELEM_SELECT);
   }
 }
 

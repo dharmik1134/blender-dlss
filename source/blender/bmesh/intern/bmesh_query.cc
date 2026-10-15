@@ -1489,7 +1489,10 @@ float BM_vert_calc_shell_factor_with_coincident_neighbors(const BMVert *v)
   return bm_vert_calc_shell_factor_impl(v, true);
 }
 
-float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const char hflag)
+static float bm_vert_calc_shell_factor_ex_impl(const BMVert *v,
+                                               const float no[3],
+                                               const char hflag,
+                                               const bool check_coincident_neighbors)
 {
   BMIter iter;
   const BMLoop *l;
@@ -1515,9 +1518,21 @@ float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const cha
   /* other main difference from BM_vert_calc_shell_factor! */
   if (tot != 0 && tot_sel == 0) {
     /* none selected, so use all */
-    return BM_vert_calc_shell_factor_with_coincident_neighbors(v);
+    return bm_vert_calc_shell_factor_impl(v, check_coincident_neighbors);
   }
   return 1.0f;
+}
+
+float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const char hflag)
+{
+  return bm_vert_calc_shell_factor_ex_impl(v, no, hflag, false);
+}
+
+float BM_vert_calc_shell_factor_ex_with_coincident_neighbors(const BMVert *v,
+                                                             const float no[3],
+                                                             const char hflag)
+{
+  return bm_vert_calc_shell_factor_ex_impl(v, no, hflag, true);
 }
 
 float BM_vert_calc_median_tagged_edge_length(const BMVert *v)

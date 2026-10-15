@@ -513,6 +513,10 @@ float BM_vert_calc_shell_factor_with_coincident_neighbors(const BMVert *v) ATTR_
 float BM_vert_calc_shell_factor_ex(const BMVert *v,
                                    const float no[3],
                                    char hflag) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
+float BM_vert_calc_shell_factor_ex_with_coincident_neighbors(const BMVert *v,
+                                                             const float no[3],
+                                                             char hflag) ATTR_WARN_UNUSED_RESULT
+    ATTR_NONNULL();
 /**
  * \note quite an obscure function.
  * used in bmesh operators that have a relative scale options,
