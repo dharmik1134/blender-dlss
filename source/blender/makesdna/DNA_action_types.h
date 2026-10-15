@@ -1105,7 +1105,7 @@ struct bAction {
    * Deprecated, use marker_list instead.
    * Markers local to the Action.
    */
-  DNA_DEPRECATED ListBaseT<struct TimeMarker> markers = {nullptr, nullptr};
+  DNA_DEPRECATED ListBaseT<struct TimeMarker> markers_legacy = {nullptr, nullptr};
 
   /** Settings for this action. */
   eAction_Flags flag = {};

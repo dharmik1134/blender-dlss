@@ -1196,8 +1196,8 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   }
 
   /* Forwards compatibility for markers. */
-  sce->markers.first_ = sce->marker_list.data.first_;
-  sce->markers.last_ = sce->marker_list.data.last_;
+  sce->markers_legacy.first_ = sce->marker_list.data.first_;
+  sce->markers_legacy.last_ = sce->marker_list.data.last_;
 
   /* write LibData */
   writer->write_id_struct(id_address, sce);
@@ -1525,7 +1525,7 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   /* Runtime */
   sce->r.mode &= ~R_NO_CAMERA_SWITCH;
 
-  BKE_time_markers_blend_read(reader, sce->markers);
+  BKE_time_markers_blend_read(reader, sce->markers_legacy);
 
   BLO_read_struct_list(reader, TransformOrientation, &(sce->transform_spaces));
   BLO_read_struct_list(reader, SceneRenderLayer, &(sce->r.layers));
@@ -1599,8 +1599,8 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   bke::compositor::read_effects(*sce, *reader);
 
   BLO_read_struct(reader, TimeMarkerList, &sce->marker_list);
-  sce->marker_list.data.first_ = sce->markers.first_;
-  sce->marker_list.data.last_ = sce->markers.last_;
+  sce->marker_list.data.first_ = sce->markers_legacy.first_;
+  sce->marker_list.data.last_ = sce->markers_legacy.last_;
 }
 
 /* patch for missing scene IDs, can't be in do-versions */

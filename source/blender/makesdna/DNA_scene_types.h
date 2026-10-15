@@ -2904,7 +2904,7 @@ struct Scene {
   struct AudioData audio;
 
   /** Deprecated, use marker_list instead. */
-  DNA_DEPRECATED ListBaseT<TimeMarker> markers = {nullptr, nullptr};
+  DNA_DEPRECATED ListBaseT<TimeMarker> markers_legacy = {nullptr, nullptr};
 
   /** Markers on the timeline. */
   struct TimeMarkerList marker_list;

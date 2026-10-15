@@ -532,8 +532,8 @@ static void action_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   }
 
   /* Forwards compatibility for markers. */
-  action.markers.first_ = action.marker_list.data.first_;
-  action.markers.last_ = action.marker_list.data.last_;
+  action.markers_legacy.first_ = action.marker_list.data.first_;
+  action.markers_legacy.last_ = action.marker_list.data.last_;
 
   writer->write_id_struct(id_address, static_cast<const bAction *>(&action));
   BKE_id_blend_write(writer, &action.id);
@@ -712,7 +712,7 @@ static void action_blend_read_data(BlendDataReader *reader, ID *id)
     }
   }
 
-  BKE_time_markers_blend_read(reader, action.markers);
+  BKE_time_markers_blend_read(reader, action.markers_legacy);
 
   /* End of reading legacy data. */
 
@@ -720,8 +720,8 @@ static void action_blend_read_data(BlendDataReader *reader, ID *id)
   BKE_previewimg_blend_read(reader, action.preview);
 
   BLO_read_struct(reader, TimeMarkerList, &action.marker_list);
-  action.marker_list.data.first_ = action.markers.first_;
-  action.marker_list.data.last_ = action.markers.last_;
+  action.marker_list.data.first_ = action.markers_legacy.first_;
+  action.marker_list.data.last_ = action.markers_legacy.last_;
 }
 
 static IDProperty *action_asset_type_property(const bAction *action)
