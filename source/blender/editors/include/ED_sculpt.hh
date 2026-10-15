@@ -21,6 +21,7 @@ struct ReportList;
 struct Scene;
 struct UndoType;
 struct UndoStep;
+struct ViewContext;
 struct bContext;
 struct wmKeyConfig;
 struct wmOperator;
@@ -44,7 +45,7 @@ struct ActiveElementIndices {
   int active_face;
 };
 
-ActiveElementIndices get_active_element_indices(const Object& ob);
+ActiveElementIndices get_active_element_indices(ViewContext &vc, const float2 &mval);
 
 /**
  * Checks if the currently active shape key is able to be sculpted on.

@@ -117,23 +117,35 @@ namespace ed::sculpt_paint {
 /** \name Sculpt Brush Utilities
  * \{ */
 
-ActiveElementIndices get_active_element_indices(const Object& object)
+ActiveElementIndices get_active_element_indices(ViewContext &vc, const float2 &mval)
 {
-  const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
-  const SculptSession &ss = *object.runtime->sculpt_session;
+  const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(*vc.obact);
+  const Mesh &mesh = *id_cast<const Mesh *>(vc.obact->data);
+  const SculptSession &ss = *vc.obact->runtime->sculpt_session;
+
+  const bke::pbvh::Type tree_type = pbvh.type();
+  if (tree_type == bke::pbvh::Type::BMesh) {
+    /* BMesh is inherently incompatible with geometry nodes, avoid returning the indices and doing
+     * a raycast as they are misleading. */
+    return {-1, -1};
+  }
+
+  std::optional<ActiveElementInfo> active_element_info = active_element_info_get(vc, mval);
+
+  if (!active_element_info.has_value()) {
+    return {-1, -1};
+  }
+
   switch (pbvh.type()) {
     case bke::pbvh::Type::Mesh:
-      BLI_assert((!ss.active_face_index && ss.active_vert_index() == -1) || (ss.active_face_index && ss.active_vert_index() != -1));
-      return {ss.active_vert_index(), ss.active_face_index.value_or(-1)};
+      return {std::get<int>(active_element_info->vert), active_element_info->active_face_idx};
     case bke::pbvh::Type::Grids:
-      BLI_assert(ss.active_grid_index);
-      if (ss.active_grid_index.has_value()) {
-        return {-1, BKE_subdiv_ccg_grid_to_face_index(*ss.subdiv_ccg, *ss.active_grid_index)};
-      }
-      return {-1, -1};
+      return {
+          mesh.corner_verts()[active_element_info->active_grid_idx],
+          BKE_subdiv_ccg_grid_to_face_index(*ss.subdiv_ccg, active_element_info->active_grid_idx)};
     case bke::pbvh::Type::BMesh:
-      /* BMesh is inherently incompatible with geometry nodes, avoid returning the indices as they
-       * are misleading */
+      /* Handled above. */
+      BLI_assert_unreachable();
       return {-1, -1};
   }
   BLI_assert_unreachable();
