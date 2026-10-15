@@ -542,7 +542,7 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
       if (!MetalDeviceKernels::should_load_kernels(instance, pso_type)) {
         /* We already have a full set of matching pipelines which are cached or queued. Return
          * early to avoid redundant MTLLibrary compilation. */
-        metal_printf("Ignoreing %s compilation request - kernels already requested",
+        metal_printf("Ignoring %s compilation request - kernels already requested",
                      kernel_type_as_string(pso_type));
         return;
       }

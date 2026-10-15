@@ -344,7 +344,7 @@ private:
       denoised_pixel[2] = color_value.z;
       if (params.num_components > 3) {
         /* Convert alpha back to transparency. */
-        denoised_pixel[3] = 1.0f - color_value.w;
+        denoised_pixel[3] = 1.0f - denoised_pixel[3];
       }
 
       if (params.pass_sample_count == PASS_UNUSED || params.upscale_factor == 1.0f) {
