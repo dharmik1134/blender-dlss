@@ -919,7 +919,7 @@ struct UserDef_Experimental {
    */
   char use_remote_asset_libraries = 1;
 
-  char use_new_datablock_id_selector = 1;
+  char use_new_datablock_id_selector = 0;
   char _pad[3] = {};
 };
 
