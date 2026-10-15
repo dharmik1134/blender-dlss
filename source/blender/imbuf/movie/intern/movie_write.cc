@@ -482,9 +482,11 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
     rgb_frame = context->current_frame;
   }
 
-  /* Ensure frame is writable. Some video codecs might have made previous frame
-   * shared (i.e. not writable). */
-  av_frame_make_writable(rgb_frame);
+  /* Ensure frame is writable when filling it. Byte input for swscale is borrowed directly
+   * from the ImBuf below. */
+  if (use_float || context->img_convert_frame == nullptr) {
+    av_frame_make_writable(rgb_frame);
+  }
 
   const size_t linesize_dst = rgb_frame->linesize[0];
   if (use_float) {
@@ -527,7 +529,7 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
       }
     }
   }
-  else {
+  else if (context->img_convert_frame == nullptr) {
     /* Byte image: flip the image vertically. */
     const size_t linesize_src = rgb_frame->width * 4;
     for (int y = 0; y < height; y++) {
@@ -545,7 +547,19 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
     BLI_assert(context->sws_ctx != nullptr);
     /* Ensure the frame we are scaling to is writable as well. */
     av_frame_make_writable(context->current_frame);
+
+    uint8_t *rgb_data = rgb_frame->data[0];
+    const int rgb_linesize = rgb_frame->linesize[0];
+    if (!use_float) {
+      /* Convert directly from the ImBuf, flipping vertically via negative source stride.
+       * The borrowed pixels are only used during this conversion. */
+      const int linesize_src = image->x * 4;
+      rgb_frame->data[0] = const_cast<uint8_t *>(pixels) + size_t(height - 1) * linesize_src;
+      rgb_frame->linesize[0] = -linesize_src;
+    }
     ffmpeg_sws_scale_frame(context->sws_ctx, context->current_frame, rgb_frame);
+    rgb_frame->data[0] = rgb_data;
+    rgb_frame->linesize[0] = rgb_linesize;
   }
 
   if (image != input_ibuf) {
