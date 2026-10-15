@@ -30,7 +30,6 @@
 
 #include <fmt/format.h>
 #include <string>
-#include <string_view>
 
 #include "MEM_CacheLimiterC-Api.h"
 #include "MEM_guardedalloc.h"
@@ -3870,7 +3869,7 @@ static void wm_block_image_save_errors(ui::Layout &layout, ReportList &reports)
 static void wm_block_save_modified_images_list(const bContext *C,
                                                ui::Layout &layout,
                                                const char *idname,
-                                               std::string_view title,
+                                               StringRef title,
                                                const Vector<std::string> &names)
 {
   if (ui::Layout *panel = layout.panel(C, idname, true, title)) {
@@ -3925,7 +3924,6 @@ static ui::Block *block_create_save_modified_images_dialog(bContext *C, ARegion 
             0,
             "");
 
-  /* Modified Images List. */
   if (!modified_images_info.packed_images.is_empty() ||
       !modified_images_info.external_images.is_empty())
   {
@@ -5231,7 +5229,7 @@ static ui::Block *block_create__close_file_dialog(bContext *C, ARegion *region, 
 
   /* Modified Images Checkbox. */
   if (modified_images_count > 0) {
-    std::string message = fmt::format(fmt::runtime(RPT_("Save (Pack) {} modified image(s)")),
+    std::string message = fmt::format(fmt::runtime(RPT_("Save {} modified image(s)")),
                                       modified_images_count);
     /* Only the first checkbox should get extra separation. */
     if (!has_extra_checkboxes) {
