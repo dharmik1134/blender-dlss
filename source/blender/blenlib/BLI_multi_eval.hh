@@ -27,7 +27,7 @@ template<ParamCategory Category, typename T, bool UseSoa = false> struct ParamTa
   static constexpr bool use_soa = UseSoa;
   using base_type = T;
 
-  static_assert(!UseSoa || supports_soa_conversion<T>);
+  static_assert(!UseSoa || SoaType<T>);
 };
 
 template<typename T, bool UseSoa = false>

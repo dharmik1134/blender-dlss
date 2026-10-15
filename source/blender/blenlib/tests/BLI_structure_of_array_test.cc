@@ -34,7 +34,7 @@ TEST(StructureOfArray, Simple)
 
 TEST(StructureOfArray, DerivedColorType)
 {
-  EXPECT_TRUE(supports_soa_conversion<ColorGeometry4f>);
+  EXPECT_TRUE(SoaType<ColorGeometry4f>);
 
   FixedSoaArrays<ColorGeometry4f, 4> buffer;
   buffer.set(1, ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));

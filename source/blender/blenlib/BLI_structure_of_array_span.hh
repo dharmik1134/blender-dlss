@@ -137,13 +137,9 @@ template<typename Derived, typename ValueT> class SoaWriteMixin : public SoaWrit
   }
 };
 
-template<typename T>
-  requires supports_soa_conversion<T>
-class MutableSoaSpans;
+template<SoaType T> class MutableSoaSpans;
 
-template<typename T>
-  requires supports_soa_conversion<T>
-class SoaSpans : public SoaReadMixin<SoaSpans<T>, T> {
+template<SoaType T> class SoaSpans : public SoaReadMixin<SoaSpans<T>, T> {
  private:
   using SoaTypeSequence = detail::to_soa_type_sequence_t<T>;
   using PointerTuple = decltype(to_soa_const_pointer_tuple(SoaTypeSequence()));
@@ -193,8 +189,7 @@ class SoaSpans : public SoaReadMixin<SoaSpans<T>, T> {
   }
 };
 
-template<typename T>
-  requires supports_soa_conversion<T>
+template<SoaType T>
 class MutableSoaSpans : public SoaReadMixin<MutableSoaSpans<T>, T>,
                         public SoaWriteMixin<MutableSoaSpans<T>, T> {
  private:
@@ -249,9 +244,7 @@ class MutableSoaSpans : public SoaReadMixin<MutableSoaSpans<T>, T>,
   }
 };
 
-template<typename T>
-  requires supports_soa_conversion<T>
-inline SoaSpans<T>::SoaSpans(const MutableSoaSpans<T> &spans)
+template<SoaType T> inline SoaSpans<T>::SoaSpans(const MutableSoaSpans<T> &spans)
 {
   [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
     size_ = spans.size();

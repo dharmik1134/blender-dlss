@@ -14,8 +14,7 @@ inline auto to_fixed_soa_array_tuple(TypeSequence<SoaTypes...> /*types*/)
   return std::tuple<std::array<SoaTypes, Size>...>();
 }
 
-template<typename T, int64_t Capacity>
-  requires supports_soa_conversion<T>
+template<SoaType T, int64_t Capacity>
 class FixedSoaArrays : public SoaReadMixin<FixedSoaArrays<T, Capacity>, T>,
                        public SoaWriteMixin<FixedSoaArrays<T, Capacity>, T> {
  private:

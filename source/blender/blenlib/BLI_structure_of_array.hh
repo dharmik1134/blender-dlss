@@ -62,25 +62,37 @@ inline void soa_to_aos(const int64_t size,
   soa_to_aos(size, r, g, b, a, reinterpret_cast<float4 *>(r_dst));
 }
 
-template<typename T, int Size>
-inline std::array<T, Size> to_soa_components(const VecBase<T, Size> &vec)
-{
-  auto to_array = [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
-    return std::array<T, Size>{vec[I]...};
-  };
-  return to_array(std::make_index_sequence<Size>());
-}
+template<typename T> constexpr size_t soa_component_num = 0;
 
-template<typename ChannelStorageType, eSpace Space, eAlpha Alpha>
-inline std::array<ChannelStorageType, 4> to_soa_components(
-    const ColorRGBA<ChannelStorageType, Space, Alpha> &color)
+template<typename T, int Size> constexpr size_t soa_component_num<VecBase<T, Size>> = Size;
+template<size_t I, typename T, int Size>
+constexpr const T &fetch_soa_component(const VecBase<T, Size> &vec)
 {
-  return {color.r, color.g, color.b, color.a};
+  return vec[I];
 }
 
 template<typename T>
-constexpr bool supports_soa_conversion = std::is_trivial_v<T> &&
-                                         requires(const T &value) { to_soa_components(value); };
+  requires(requires(const T &t) {
+    []<typename C, eSpace S, eAlpha A>(const ColorRGBA<C, S, A> &) {}(t);
+  })
+constexpr size_t soa_component_num<T> = 4;
+
+template<size_t I, typename T, eSpace Space, eAlpha Alpha>
+constexpr const T &fetch_soa_component(const ColorRGBA<T, Space, Alpha> &color)
+{
+  return color[I];
+}
+
+template<typename T> inline auto to_soa_components(const T &value)
+{
+  return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+    return std::tuple(fetch_soa_component<I>(value)...);
+  }(std::make_index_sequence<soa_component_num<T>>());
+}
+
+template<typename T>
+concept SoaType = std::is_trivial_v<T> && soa_component_num<T> > 0 &&
+                  requires(const T &value) { fetch_soa_component<0>(value); };
 
 template<typename T, typename... Args> inline T struct_from_soa_components(Args &&...args)
 {
@@ -90,12 +102,9 @@ template<typename T, typename... Args> inline T struct_from_soa_components(Args 
 namespace detail {
 template<typename T> inline auto to_soa_type_sequence()
 {
-  using SoaTupleLike = decltype(to_soa_components(std::declval<T>()));
-  constexpr size_t components_num = std::tuple_size<SoaTupleLike>();
-  auto fn = []<size_t... I>(std::index_sequence<I...> /*indices*/) {
-    return TypeSequence<std::tuple_element_t<I, SoaTupleLike>...>();
-  };
-  return fn(std::make_index_sequence<components_num>());
+  return []<size_t... I>(std::index_sequence<I...> /*indices*/) {
+    return TypeSequence<std::decay_t<decltype(fetch_soa_component<I>(std::declval<T>()))>...>();
+  }(std::make_index_sequence<soa_component_num<T>>());
 }
 
 template<typename T> using to_soa_type_sequence_t = decltype(detail::to_soa_type_sequence<T>());
