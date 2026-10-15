@@ -16,7 +16,7 @@
 
 namespace blender::multi_eval::tests {
 
-class VirtualArrayExecTest : public testing::Test {
+class MultiEvalVArrayTest : public testing::Test {
  public:
   static void SetUpTestSuite()
   {
@@ -24,7 +24,7 @@ class VirtualArrayExecTest : public testing::Test {
   }
 };
 
-TEST_F(VirtualArrayExecTest, ExecuteSimple)
+TEST_F(MultiEvalVArrayTest, ExecuteSimple)
 {
   VArray<int> in1 = VArray<int>::from_container(std::array{3, 6, 4, 8});
   VArray<int> in2 = VArray<int>::from_single(10, in1.size());
@@ -44,7 +44,7 @@ TEST_F(VirtualArrayExecTest, ExecuteSimple)
   EXPECT_EQ(out[3], 18);
 }
 
-TEST_F(VirtualArrayExecTest, EvaluateChunkedVArray)
+TEST_F(MultiEvalVArrayTest, EvaluateChunkedVArray)
 {
   VArray<int> in1 = VArray<int>::from_container(Array<int>{3, 6, 4, 8});
   VArray<int> in2 = VArray<int>::from_single(10, 4);
@@ -68,7 +68,7 @@ TEST_F(VirtualArrayExecTest, EvaluateChunkedVArray)
   EXPECT_EQ(out[3], 18);
 }
 
-TEST_F(VirtualArrayExecTest, EvaluateChunkedVArraySparseMask)
+TEST_F(MultiEvalVArrayTest, EvaluateChunkedVArraySparseMask)
 {
   VArray<int> in1 = VArray<int>::from_container(Array<int>{0, 1, 2, 3, 4, 5, 6, 7});
   VArray<int> in2 = VArray<int>::from_single(100, 8);
@@ -98,7 +98,7 @@ TEST_F(VirtualArrayExecTest, EvaluateChunkedVArraySparseMask)
   EXPECT_EQ(out[7], -1);
 }
 
-TEST_F(VirtualArrayExecTest, EvaluateChunkedVArrayInt3)
+TEST_F(MultiEvalVArrayTest, EvaluateChunkedVArrayInt3)
 {
   VArray<int3> in1 = VArray<int3>::from_container(Array<int3>{int3(1, 2, 3), int3(4, 5, 6)});
   VArray<int3> in2 = VArray<int3>::from_single(int3(2, 3, 4), 2);
@@ -120,7 +120,7 @@ TEST_F(VirtualArrayExecTest, EvaluateChunkedVArrayInt3)
   EXPECT_EQ(out[1], int3(8, 15, 24));
 }
 
-TEST_F(VirtualArrayExecTest, Execute1in1out)
+TEST_F(MultiEvalVArrayTest, Execute1in1out)
 {
   VArray<float> in = VArray<float>::from_container(Array<float>{1.0f, 2.5f, -3.0f});
   Array<float> out(3);
@@ -136,7 +136,7 @@ TEST_F(VirtualArrayExecTest, Execute1in1out)
   EXPECT_EQ(out[2], -6.0f);
 }
 
-TEST_F(VirtualArrayExecTest, Execute3in1out)
+TEST_F(MultiEvalVArrayTest, Execute3in1out)
 {
   VArray<int> in1 = VArray<int>::from_container(Array<int>{1, 2, 3, 4});
   VArray<int> in2 = VArray<int>::from_single(10, 4);
@@ -161,7 +161,7 @@ TEST_F(VirtualArrayExecTest, Execute3in1out)
   EXPECT_EQ(out[3], 17);
 }
 
-TEST_F(VirtualArrayExecTest, Execute5in1out)
+TEST_F(MultiEvalVArrayTest, Execute5in1out)
 {
   VArray<int> in1 = VArray<int>::from_single(1, 3);
   VArray<int> in2 = VArray<int>::from_single(2, 3);
@@ -193,7 +193,7 @@ TEST_F(VirtualArrayExecTest, Execute5in1out)
   EXPECT_EQ(out[2], 40);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteFloat3)
+TEST_F(MultiEvalVArrayTest, ExecuteFloat3)
 {
   VArray<float3> in1 = VArray<float3>::from_container(
       Array<float3>{float3(1.0f, 0.0f, 0.0f), float3(0.0f, 2.0f, 0.0f)});
@@ -212,7 +212,7 @@ TEST_F(VirtualArrayExecTest, ExecuteFloat3)
   EXPECT_EQ(out[1], float3(0.0f, 2.0f, 3.0f));
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteBool)
+TEST_F(MultiEvalVArrayTest, ExecuteBool)
 {
   VArray<bool> in1 = VArray<bool>::from_container(Array<bool>{true, false, true, false});
   VArray<bool> in2 = VArray<bool>::from_single(true, 4);
@@ -232,7 +232,7 @@ TEST_F(VirtualArrayExecTest, ExecuteBool)
   EXPECT_FALSE(out[3]);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteMixedInputTypes)
+TEST_F(MultiEvalVArrayTest, ExecuteMixedInputTypes)
 {
   VArray<int> in_int = VArray<int>::from_container(Array<int>{1, 2, 3});
   VArray<float> in_float = VArray<float>::from_single(0.5f, 3);
@@ -271,27 +271,27 @@ template<typename ExecPreset> static void test_add_with_preset(const ExecPreset 
   EXPECT_EQ(out[3], 34);
 }
 
-TEST_F(VirtualArrayExecTest, ExecutePresetSimple)
+TEST_F(MultiEvalVArrayTest, ExecutePresetSimple)
 {
   test_add_with_preset(exec_presets::Simple());
 }
 
-TEST_F(VirtualArrayExecTest, ExecutePresetMaterialized)
+TEST_F(MultiEvalVArrayTest, ExecutePresetMaterialized)
 {
   test_add_with_preset(exec_presets::Materialized());
 }
 
-TEST_F(VirtualArrayExecTest, ExecutePresetAllSpanOrSingle)
+TEST_F(MultiEvalVArrayTest, ExecutePresetAllSpanOrSingle)
 {
   test_add_with_preset(exec_presets::AllSpanOrSingle());
 }
 
-TEST_F(VirtualArrayExecTest, ExecutePresetSomeSpanOrSingle)
+TEST_F(MultiEvalVArrayTest, ExecutePresetSomeSpanOrSingle)
 {
   test_add_with_preset(exec_presets::SomeSpanOrSingle<0>());
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteMutable)
+TEST_F(MultiEvalVArrayTest, ExecuteMutable)
 {
   VArray<int> add = VArray<int>::from_single(5, 4);
   Array<int> values{1, 2, 3, 4};
@@ -309,7 +309,7 @@ TEST_F(VirtualArrayExecTest, ExecuteMutable)
   EXPECT_EQ(values[3], 9);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteMutableAndOutput)
+TEST_F(MultiEvalVArrayTest, ExecuteMutableAndOutput)
 {
   VArray<int> scale = VArray<int>::from_container(Array<int>{2, 3, 4});
   Array<int> values{10, 20, 30};
@@ -335,7 +335,7 @@ TEST_F(VirtualArrayExecTest, ExecuteMutableAndOutput)
   EXPECT_EQ(doubled[2], 120);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteTwoOutputs)
+TEST_F(MultiEvalVArrayTest, ExecuteTwoOutputs)
 {
   VArray<int> in = VArray<int>::from_container(Array<int>{1, 2, 3, 4});
   Array<int> out_double(4);
@@ -363,7 +363,7 @@ TEST_F(VirtualArrayExecTest, ExecuteTwoOutputs)
   EXPECT_EQ(out_square[3], 16);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteSparseMask)
+TEST_F(MultiEvalVArrayTest, ExecuteSparseMask)
 {
   VArray<int> in1 = VArray<int>::from_container(Array<int>{0, 1, 2, 3, 4, 5, 6, 7});
   VArray<int> in2 = VArray<int>::from_single(100, 8);
@@ -390,7 +390,7 @@ TEST_F(VirtualArrayExecTest, ExecuteSparseMask)
   EXPECT_EQ(out[7], -1);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteSparseMaskMutable)
+TEST_F(MultiEvalVArrayTest, ExecuteSparseMaskMutable)
 {
   Array<int> values{0, 1, 2, 3, 4, 5};
   VArray<int> add = VArray<int>::from_single(10, 6);
@@ -412,7 +412,7 @@ TEST_F(VirtualArrayExecTest, ExecuteSparseMaskMutable)
   EXPECT_EQ(values[5], 15);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteGenericOutput)
+TEST_F(MultiEvalVArrayTest, ExecuteGenericOutput)
 {
   VArray<int> in = VArray<int>::from_container(Array<int>{2, 4, 6});
   Array<int> out(3);
@@ -430,7 +430,7 @@ TEST_F(VirtualArrayExecTest, ExecuteGenericOutput)
   EXPECT_EQ(out[2], 3);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteEmptyMask)
+TEST_F(MultiEvalVArrayTest, ExecuteEmptyMask)
 {
   VArray<int> in = VArray<int>::from_container(Array<int>{1, 2, 3});
   Array<int> out(3, -1);
@@ -447,7 +447,7 @@ TEST_F(VirtualArrayExecTest, ExecuteEmptyMask)
   EXPECT_EQ(out[2], -1);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteLargeForChunking)
+TEST_F(MultiEvalVArrayTest, ExecuteLargeForChunking)
 {
   constexpr int64_t size = 200;
   Array<int> in_data(size);
@@ -472,7 +472,7 @@ TEST_F(VirtualArrayExecTest, ExecuteLargeForChunking)
   }
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteAllSingleInputs)
+TEST_F(MultiEvalVArrayTest, ExecuteAllSingleInputs)
 {
   VArray<int> in1 = VArray<int>::from_single(3, 5);
   VArray<int> in2 = VArray<int>::from_single(7, 5);
@@ -491,7 +491,7 @@ TEST_F(VirtualArrayExecTest, ExecuteAllSingleInputs)
   }
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteGVArrayInput)
+TEST_F(MultiEvalVArrayTest, ExecuteGVArrayInput)
 {
   const GVArray in = VArray<int>::from_container(Array<int>{1, 2, 3, 4});
   Array<int> out(4);
@@ -509,7 +509,7 @@ TEST_F(VirtualArrayExecTest, ExecuteGVArrayInput)
   EXPECT_EQ(out[3], 40);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteGVArrayAndVArrayInputs)
+TEST_F(MultiEvalVArrayTest, ExecuteGVArrayAndVArrayInputs)
 {
   const GVArray in1 = VArray<int>::from_container(Array<int>{1, 2, 3});
   const VArray<int> in2 = VArray<int>::from_single(100, 3);
@@ -529,7 +529,7 @@ TEST_F(VirtualArrayExecTest, ExecuteGVArrayAndVArrayInputs)
   EXPECT_EQ(out[2], 103);
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteGVArraySingle)
+TEST_F(MultiEvalVArrayTest, ExecuteGVArraySingle)
 {
   const int single_value = 7;
   const GVArray in = GVArray::from_single(CPPType::get<int>(), 4, &single_value);
@@ -547,7 +547,7 @@ TEST_F(VirtualArrayExecTest, ExecuteGVArraySingle)
   }
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteNonTrivialString)
+TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialString)
 {
   const VArray<std::string> in1 = VArray<std::string>::from_container(
       Array<std::string>{"a", "bb", "ccc"});
@@ -571,7 +571,7 @@ TEST_F(VirtualArrayExecTest, ExecuteNonTrivialString)
   EXPECT_EQ(out[2], "ccc!");
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteNonTrivialStringFuncInput)
+TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialStringFuncInput)
 {
   const VArray<std::string> in = VArray<std::string>::from_func(
       4, [](const int64_t i) { return std::string(size_t(i + 1), 'x'); });
@@ -591,7 +591,7 @@ TEST_F(VirtualArrayExecTest, ExecuteNonTrivialStringFuncInput)
   EXPECT_EQ(out[3], "xxxxxxxx");
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteNonTrivialStringMutable)
+TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialStringMutable)
 {
   const VArray<std::string> prefix = VArray<std::string>::from_single(">", 3);
   Array<std::string> values{"a", "b", "c"};
@@ -609,7 +609,7 @@ TEST_F(VirtualArrayExecTest, ExecuteNonTrivialStringMutable)
   EXPECT_EQ(values[2], ">c");
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteNonTrivialStringSparseMask)
+TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialStringSparseMask)
 {
   Array<std::string> values{"0", "1", "2", "3", "4", "5"};
   const VArray<std::string> suffix = VArray<std::string>::from_single("*", 6);
@@ -632,7 +632,7 @@ TEST_F(VirtualArrayExecTest, ExecuteNonTrivialStringSparseMask)
   EXPECT_EQ(values[5], "5");
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteGVArrayNonTrivial)
+TEST_F(MultiEvalVArrayTest, ExecuteGVArrayNonTrivial)
 {
   const GVArray in = VArray<std::string>::from_container(
       Array<std::string>{"one", "two", "three"});
@@ -651,7 +651,7 @@ TEST_F(VirtualArrayExecTest, ExecuteGVArrayNonTrivial)
   EXPECT_EQ(out[2], "three!");
 }
 
-TEST_F(VirtualArrayExecTest, ExecuteGVArrayNonTrivialFunc)
+TEST_F(MultiEvalVArrayTest, ExecuteGVArrayNonTrivialFunc)
 {
   const GVArray in = GVArray::from_func(
       CPPType::get<std::string>(), 3, [](const int64_t i, void *r_value) {
