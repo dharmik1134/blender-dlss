@@ -208,37 +208,22 @@ def _get_asset_dependencies(datablock: bpy.types.ID, blendfile_path: Path) -> se
     dependency_map: dict[bpy.types.ID, set[bpy.types.ID]] = bpy.data.user_map()
     deps_of_datablock: set[bpy.types.ID] = set()
 
-    # Trace of dependencies visited recusively.
-    deps_trace: list[bpy.types.ID] = []
-    # Similar to `deps_trace` but for faster lookups.
-    deps_trace_set: set[bpy.types.ID] = set()
-
     def get_asset_dependencies_recursive(visit_id: bpy.types.ID) -> set[bpy.types.ID]:
-        assert visit_id not in deps_trace_set, "{}: '{}' data-block constains a circular dependency '{}'.".format(
-            blendfile_path, datablock.name, " > ".join((datablock.name for datablock in deps_trace)) + " > " + visit_id.name)
 
         # Skip if the data-block was already visited.
         if visit_id in deps_of_datablock:
             return
 
         deps_of_datablock.add(visit_id)
-        # Add recursive trace.
-        deps_trace.append(visit_id)
-        deps_trace_set.add(visit_id)
-
         for key, users in dependency_map.items():
             if visit_id not in users:
                 continue
             get_asset_dependencies_recursive(key)
 
-        # Remove recursive trace.
-        deps_trace.pop()
-        deps_trace_set.remove(visit_id)
-
-    get_asset_dependencies_recursive(datablock)
-
-    # `datablock` was added when visited recursively, remove it now from the dependencies.
-    deps_of_datablock.remove(datablock)
+    for key, users in dependency_map.items():
+        if datablock not in users:
+            continue
+        get_asset_dependencies_recursive(key)
 
     return deps_of_datablock
 
