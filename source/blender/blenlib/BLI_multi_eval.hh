@@ -79,6 +79,24 @@ constexpr std::array<size_t, sizeof...(ParamTags)> param_pointer_offsets()
 }
 
 namespace detail {
+
+template<size_t Offset, typename T, typename ArgsTuple, size_t... ArgI>
+inline T load_soa_from_pointers(const ArgsTuple &args_tuple,
+                                const int64_t i,
+                                std::index_sequence<ArgI...> /*arg_indices*/)
+{
+  return struct_from_soa_components<T>(std::get<Offset + ArgI>(args_tuple)[i]...);
+}
+
+template<size_t Offset, typename ArgsTuple, typename Components, size_t... ArgI>
+inline void store_soa_to_pointers(const ArgsTuple &args_tuple,
+                                  const int64_t i,
+                                  const Components &soa_components,
+                                  std::index_sequence<ArgI...> /*arg_indices*/)
+{
+  ((std::get<Offset + ArgI>(args_tuple)[i] = std::get<ArgI>(soa_components)), ...);
+}
+
 template<bool UnrollLoop,
          typename ElementFn,
          size_t... ParamI,
@@ -104,16 +122,13 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
       if constexpr (ParamTag::use_soa) {
         T &value = std::get<ParamI>(written_values).ref();
         if constexpr (ELEM(ParamTag::category, ParamCategory::Input, ParamCategory::Mutable)) {
-          value = [&]<size_t... ArgI>(std::index_sequence<ArgI...> /*arg_indices*/) {
-            return struct_from_soa_components(
-                std::get<param_offsets[ParamI] + ArgI>(args_tuple)[i]...);
-          }(std::make_index_sequence<param_pointer_num<ParamTag>()>());
+          value = load_soa_from_pointers<param_offsets[ParamI], T>(
+              args_tuple, i, std::make_index_sequence<param_pointer_num<ParamTag>()>());
         }
         return value;
       }
       else {
-        Args *arg = args;
-        return arg[i];
+        return std::get<param_offsets[ParamI]>(args_tuple)[i];
       }
     }()...);
     /* Write output to soa buffers. */
@@ -124,14 +139,11 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
                         ELEM(ParamTag::category, ParamCategory::Mutable, ParamCategory::Output))
           {
             const auto soa_components = to_soa_components(std::get<ParamI>(written_values).ref());
-            [&]<size_t... ArgI>(std::index_sequence<ArgI...> /*arg_indices*/) {
-              (
-                  [&] {
-                    std::get<param_offsets[ParamI] + ArgI>(args_tuple)[i] = std::get<ArgI>(
-                        soa_components);
-                  }(),
-                  ...);
-            }(std::make_index_sequence<param_pointer_num<ParamTag>()>());
+            store_soa_to_pointers<param_offsets[ParamI]>(
+                args_tuple,
+                i,
+                soa_components,
+                std::make_index_sequence<param_pointer_num<ParamTag>()>());
           }
         }(),
         ...);
@@ -159,15 +171,14 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_args(T &&v)
 {
   using DecayT = std::decay_t<T>;
   using Base = typename ParamTag::base_type;
-  if constexpr (std::is_pointer_v<DecayT> &&
-                std::is_same_v<std::remove_cv_t<std::remove_pointer_t<DecayT>>, Base>)
+  if constexpr (ParamTag::use_soa) {
+    static_assert(is_SoaReadible_v<DecayT>);
+    return v.data();
+  }
+  else if constexpr (std::is_pointer_v<DecayT> &&
+                     std::is_same_v<std::remove_cv_t<std::remove_pointer_t<DecayT>>, Base>)
   {
     return std::tuple(v);
-  }
-  else if constexpr (is_FixedSoaArrays_v<DecayT> || is_SoaSpans_v<DecayT> ||
-                     is_MutableSoaSpans_v<DecayT>)
-  {
-    return v.data();
   }
   else if constexpr (requires {
                        { v.size() } -> std::integral;
@@ -204,16 +215,22 @@ inline void evaluate_element_wise(const ElementFn &element_fn,
                                   const int64_t size,
                                   Args &&...args)
 {
+  auto pointers = std::tuple_cat(detail::to_eval_pointer_args<ParamTags>(args)...);
   if constexpr (Attributes.flatten) {
-    std::tuple raw_args = std::tuple_cat(std::tuple(element_fn, param_tags, size),
-                                         detail::to_eval_pointer_args<ParamTags>(args)...);
-    std::apply(detail::evaluate_element_wise_flattened<Attributes.unroll>, raw_args);
+    std::apply(
+        [&](auto *...ptrs) {
+          detail::evaluate_element_wise_flattened<Attributes.unroll>(
+              element_fn, param_tags, size, ptrs...);
+        },
+        pointers);
   }
   else {
-    std::tuple raw_args = std::tuple_cat(
-        std::tuple(element_fn, param_tags, std::index_sequence_for<ParamTags...>(), size),
-        detail::to_eval_pointer_args<ParamTags>(args)...);
-    std::apply(detail::evaluate_element_wise_impl<Attributes.unroll>, raw_args);
+    std::apply(
+        [&](auto *...ptrs) {
+          detail::evaluate_element_wise_impl<Attributes.unroll>(
+              element_fn, param_tags, std::index_sequence_for<ParamTags...>(), size, ptrs...);
+        },
+        pointers);
   }
 }
 

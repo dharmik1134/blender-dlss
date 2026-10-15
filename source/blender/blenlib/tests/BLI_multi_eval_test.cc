@@ -96,7 +96,7 @@ TEST(MultiEval, SoaBuffers)
 
   evaluate_element_wise<MultiEvalCompilerAttributes{}>(
       [](const float3 &a, float3 &r_out) { r_out = a * 2.0f; },
-      TypeSequence<InputParamTag<float3>, OutputParamTag<float3>>(),
+      TypeSequence<InputParamTag<float3, true>, OutputParamTag<float3, true>>(),
       4,
       in,
       out);
