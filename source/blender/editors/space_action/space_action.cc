@@ -235,7 +235,7 @@ static void action_main_region_draw(const bContext *C, ARegion *region)
         &ac, &anim_data, filter, ac.data, eAnimCont_Types(ac.datatype));
     /* The View2D's height needs to be set before calling view2d_view_ortho because the latter
      * uses the View2D's `cur` rect which might be modified when setting the height. */
-    set_v2d_height(v2d, items, !ac.markers->is_empty());
+    set_v2d_height(v2d, items, !ac.markers->data.is_empty());
   }
 
   ui::view2d_view_ortho(v2d);
@@ -271,7 +271,7 @@ static void action_main_region_draw(const bContext *C, ARegion *region)
   /* markers */
   ui::view2d_view_orthoSpecial(region, v2d, true);
 
-  marker_flag = ((ac.markers && (ac.markers != &ac.scene->markers)) ? DRAW_MARKERS_LOCAL : 0) |
+  marker_flag = ((ac.markers && (ac.markers != &ac.scene->marker_list)) ? DRAW_MARKERS_LOCAL : 0) |
                 DRAW_MARKERS_MARGIN;
 
   if (ED_markers_region_visible(CTX_wm_area(C), region)) {
@@ -365,7 +365,7 @@ static void action_channel_region_draw(const bContext *C, ARegion *region)
       &ac, &anim_data, filter, ac.data, eAnimCont_Types(ac.datatype));
   /* The View2D's height needs to be set before calling view2d_view_ortho because the latter
    * uses the View2D's `cur` rect which might be modified when setting the height. */
-  set_v2d_height(v2d, item_count, !ac.markers->is_empty());
+  set_v2d_height(v2d, item_count, !ac.markers->data.is_empty());
 
   ui::view2d_view_ortho(v2d);
   draw_channel_names(const_cast<bContext *>(C), &ac, region, anim_data);

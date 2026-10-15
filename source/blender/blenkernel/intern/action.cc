@@ -134,7 +134,7 @@ static void action_copy_data(Main * /*bmain*/,
 
   /* Duplicate the lists of groups and markers. */
   BLI_duplicatelist(&action_dst.groups, &action_src.groups);
-  BKE_copy_time_markers(action_dst.markers, action_src.markers, flag);
+  BKE_copy_time_markers(action_dst.marker_list, action_src.marker_list, flag);
 
   /* Copy F-Curves, fixing up the links as we go. */
   action_dst.curves.clear_no_delete();
@@ -233,7 +233,7 @@ static void action_free_data(ID *id)
   action.groups.free_no_destruct();
 
   /* Free markers & preview. */
-  action.markers.free_no_destruct();
+  action.marker_list.data.free_no_destruct();
   BKE_previewimg_id_free(&action.id);
 
   BLI_assert(action.is_empty());
@@ -302,7 +302,7 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
    * is only relevant for drivers, but the F-Curves stored in an Action are always just animation
    * data, not drivers. */
 
-  for (TimeMarker &marker : action.markers) {
+  for (TimeMarker &marker : action.marker_list.data) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
   }
 }
@@ -566,7 +566,7 @@ static void action_blend_write(BlendWriter *writer, ID *id, const void *id_addre
     writer->write_struct(&grp);
   }
 
-  BKE_time_markers_blend_write(writer, action.markers);
+  BKE_time_markers_blend_write(writer, action.marker_list);
 
   BKE_previewimg_blend_write(writer, action.preview);
 }
@@ -706,7 +706,7 @@ static void action_blend_read_data(BlendDataReader *reader, ID *id)
     }
   }
 
-  BKE_time_markers_blend_read(reader, action.markers);
+  BKE_time_markers_blend_read(reader, action.marker_list);
 
   /* End of reading legacy data. */
 

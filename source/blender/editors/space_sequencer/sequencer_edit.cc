@@ -2671,9 +2671,9 @@ static wmOperatorStatus sequencer_delete_exec(bContext *C, wmOperator *op)
 static wmOperatorStatus sequencer_delete_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
   Scene *scene = CTX_data_sequencer_scene(C);
-  ListBaseT<TimeMarker> *markers = &scene->markers;
+  TimeMarkerList *markers = &scene->marker_list;
 
-  if (!markers->is_empty()) {
+  if (!markers->data.is_empty()) {
     ARegion *region = CTX_wm_region(C);
     if (region && (region->regiontype == RGN_TYPE_WINDOW)) {
       /* Bounding box of 30 pixels is used for markers shortcuts,
@@ -2931,7 +2931,7 @@ static void ripple_delete_range(Scene *scene,
     };
 
     if (ripple_markers && !scene->toolsettings->lock_markers) {
-      for (TimeMarker &marker : scene->markers) {
+      for (TimeMarker &marker : scene->marker_list.data) {
         ripple_frame(marker.frame);
       }
     }

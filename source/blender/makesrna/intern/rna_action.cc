@@ -1026,7 +1026,7 @@ static TimeMarker *rna_Action_pose_markers_new(bAction *act, const char name[])
   marker->flag = SELECT;
   marker->frame = 1;
   STRNCPY_UTF8(marker->name, name);
-  BLI_addtail(&act->markers, marker);
+  BLI_addtail(&act->marker_list.data, marker);
   return marker;
 }
 
@@ -1035,7 +1035,7 @@ static void rna_Action_pose_markers_remove(bAction *act,
                                            PointerRNA *marker_ptr)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
-  if (!BLI_remlink_safe(&act->markers, marker)) {
+  if (!act->marker_list.remove(marker)) {
     BKE_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in action '%s'",
@@ -1081,7 +1081,7 @@ static void rna_Action_active_pose_marker_index_range(
   bAction *act = static_cast<bAction *>(ptr->data);
 
   *min = 0;
-  *max = max_ii(0, act->markers.count() - 1);
+  *max = max_ii(0, act->marker_list.data.count() - 1);
 }
 
 static bool rna_Action_is_empty_get(PointerRNA *ptr)

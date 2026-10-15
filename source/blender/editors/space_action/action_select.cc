@@ -1243,7 +1243,7 @@ static void columnselect_action_keys(bAnimContext *ac, short mode)
 
   /* free elements */
   ked.cfra_elem_list.free_no_destruct();
-  ked.time_marker_list.free_no_destruct();
+  ked.time_marker_list.data.free_no_destruct();
 
   ANIM_animdata_update(ac, &anim_data);
   ANIM_animdata_freelist(&anim_data);
@@ -1581,7 +1581,7 @@ static void actkeys_select_leftright(bAnimContext *ac,
     SpaceAction *saction = reinterpret_cast<SpaceAction *>(ac->sl);
 
     if (saction && ac->markers && (saction->flag & SACTION_MARKERS_MOVE)) {
-      for (TimeMarker &marker : *ac->markers) {
+      for (TimeMarker &marker : ac->markers->data) {
         if (((leftright == ACTKEYS_LRSEL_LEFT) && (marker.frame < scene->r.cfra)) ||
             ((leftright == ACTKEYS_LRSEL_RIGHT) && (marker.frame >= scene->r.cfra)))
         {
@@ -1847,7 +1847,7 @@ static void actkeys_mselect_column(bAnimContext *ac, eEditKeyframes_Select selec
 
   /* free elements */
   ked.cfra_elem_list.free_no_destruct();
-  ked.time_marker_list.free_no_destruct();
+  ked.time_marker_list.data.free_no_destruct();
 
   ANIM_animdata_update(ac, &anim_data);
   ANIM_animdata_freelist(&anim_data);

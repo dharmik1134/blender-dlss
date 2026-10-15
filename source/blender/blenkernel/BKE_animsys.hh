@@ -38,6 +38,7 @@ struct PathResolvedRNA;
 struct PointerRNA;
 struct PropertyRNA;
 struct TimeMarker;
+struct TimeMarkerList;
 struct bAction;
 struct bActionGroup;
 
@@ -370,8 +371,8 @@ void BKE_animsys_update_driver_array(ID *id);
 
 /* ************************************* */
 
-void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &markers);
-void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> &markers);
+void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkerList &markers);
+void BKE_time_markers_blend_read(BlendDataReader *reader, TimeMarkerList &markers);
 
 /**
  * Copy a list of time markers.
@@ -380,8 +381,8 @@ void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> 
  *
  * \param flag: ID copy flags. Corresponds to the `flag` parameter of `BKE_id_copy_ex()`.
  */
-void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
-                           const ListBaseT<TimeMarker> &markers_src,
+void BKE_copy_time_markers(TimeMarkerList &markers_dst,
+                           const TimeMarkerList &markers_src,
                            int flag);
 
 }  // namespace blender

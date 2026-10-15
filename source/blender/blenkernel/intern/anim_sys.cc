@@ -3930,9 +3930,10 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
   }
 }
 
-void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &markers)
+void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkerList &markers)
 {
-  for (TimeMarker &marker : markers) {
+  /* TODO(redmser): how to handle legacy markers data? */
+  for (TimeMarker &marker : markers.data) {
     writer->write_struct(&marker);
 
     if (marker.prop != nullptr) {
@@ -3941,21 +3942,23 @@ void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &ma
   }
 }
 
-void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> &markers)
+void BKE_time_markers_blend_read(BlendDataReader *reader, TimeMarkerList &markers)
 {
-  BLO_read_struct_list(reader, TimeMarker, &markers);
-  for (TimeMarker &marker : markers) {
+  /* TODO(redmser): how to handle legacy markers data? */
+  BLO_read_struct_list(reader, TimeMarker, &markers.data);
+  for (TimeMarker &marker : markers.data) {
     BLO_read_struct(reader, IDProperty, &marker.prop);
     IDP_BlendDataRead(reader, &marker.prop);
   }
 }
 
-void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
-                           const ListBaseT<TimeMarker> &markers_src,
+void BKE_copy_time_markers(TimeMarkerList &markers_dst,
+                           const TimeMarkerList &markers_src,
                            int flag)
 {
-  BLI_duplicatelist(&markers_dst, &markers_src);
-  for (TimeMarker &marker : markers_dst) {
+  markers_dst.copy_from(markers_src);
+
+  for (TimeMarker &marker : markers_dst.data) {
     if (marker.prop != nullptr) {
       marker.prop = IDP_CopyProperty_ex(marker.prop, flag);
     }
