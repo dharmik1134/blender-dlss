@@ -119,7 +119,7 @@ template<typename Accessor> inline void clear(bNode &node)
  * float.
  */
 template<typename Accessor>
-inline void copy_array(const bNode &src_node, bNode &dst_node, bNodeTree &dst_tree)
+inline void copy_array(const bNode &src_node, bNode &dst_node, const bNodeTree &dst_tree)
 {
   using ItemT = typename Accessor::ItemT;
   SocketItemsRef src_ref = Accessor::get_items_from_node(const_cast<bNode &>(src_node));
