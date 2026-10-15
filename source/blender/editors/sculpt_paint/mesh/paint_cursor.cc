@@ -692,8 +692,12 @@ static void cursor_space_drawing_setup(const PaintCursorContext &pcontext)
     float local_mat[4][4];
     float local_mat_inv[4][4];
 
-    calc_brush_local_mat(0,
-                         pcontext.paint->runtime->brush_rotation,
+    /* TODO: For brushes that does not support rake, we should allow users to set a starting
+     * rotation. Should be implemented after moving Rake and Rotation settings from the texture
+     * datablock. */
+    const float tip_rotation = pcontext.paint->runtime->brush_rotation;
+    calc_brush_local_mat(std::nullopt,
+                         tip_rotation,
                          pcontext.vc,
                          *pcontext.vc.obact,
                          normal,
