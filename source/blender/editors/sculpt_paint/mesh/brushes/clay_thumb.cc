@@ -148,16 +148,7 @@ void do_clay_thumb_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
   const float3 &location = ss.cache->location_symm;
-
-  float3 area_position;
-  float3 sculpt_plane_normal;
-  calc_brush_plane(depsgraph, brush, object, node_mask, area_position, sculpt_plane_normal);
-
-  float3 area_normal = area_position;
-  /* Ignore brush settings and recalculate the area normal. */
-  if (brush.sculpt_plane != SCULPT_DISP_DIR_AREA || (brush.flag & BRUSH_ORIGINAL_NORMAL)) {
-    area_normal = calc_area_normal(depsgraph, brush, object, node_mask).value_or(float3(0));
-  }
+  const float3 plane_normal = ss.cache->plane_normal_symm;
 
   /* Delay the first daub because grab delta is not setup. */
   if (stroke_is_first_brush_step_of_symmetry_pass(*ss.cache)) {
@@ -177,24 +168,11 @@ void do_clay_thumb_brush(const Depsgraph &depsgraph,
     return;
   }
 
-  /* Initialize brush local-space matrix. */
-  float4x4 mat = float4x4::identity();
-  mat.x_axis() = math::cross(area_normal, ss.cache->grab_delta_symm);
-  mat.y_axis() = math::cross(area_normal, mat.x_axis());
-  mat.z_axis() = area_normal;
-  mat.location() = ss.cache->location_symm;
-  /* NOTE: #math::normalize behaves differently for some reason. */
-  normalize_m4(mat.ptr());
-
-  /* Scale brush local space matrix. */
-  float4x4 scale = math::from_scale<float4x4>(float3(ss.cache->radius));
-  const float4x4 tmat = mat * scale;
+  const float4x4 &mat = ss.cache->brush_local_tip_mat;
 
   float3 normal_tilt;
-  rotate_v3_v3v3fl(normal_tilt,
-                   area_position,
-                   tmat.x_axis(),
-                   DEG2RADF(-ss.cache->clay_thumb_brush.front_angle));
+  rotate_v3_v3v3fl(
+      normal_tilt, plane_normal, mat.x_axis(), DEG2RADF(-ss.cache->clay_thumb_brush.front_angle));
 
   /* Tilted plane (front part of the brush). */
   float4 plane_tilt;

@@ -1815,25 +1815,19 @@ ImBuf *BKE_brush_gen_radial_control_imbuf(Brush *br, bool secondary, bool displa
 
 bool BKE_brush_has_cube_tip(const Brush *brush, PaintMode paint_mode)
 {
-  switch (paint_mode) {
-    case PaintMode::Sculpt: {
-      if (brush->sculpt_brush_type == SCULPT_BRUSH_TYPE_MULTIPLANE_SCRAPE) {
-        return true;
-      }
-
-      if (bke::brush::supports_tip_roundness(*brush) &&
-          (brush->tip_roundness < 1.0f || brush->tip_scale_x != 1.0f))
-      {
-        return true;
-      }
-
-      break;
+  if (paint_mode == PaintMode::Sculpt) {
+    if (ELEM(brush->sculpt_brush_type,
+             SCULPT_BRUSH_TYPE_MULTIPLANE_SCRAPE,
+             SCULPT_BRUSH_TYPE_CLAY_STRIPS))
+    {
+      return true;
     }
-    default: {
-      break;
+    if (bke::brush::supports_tip_roundness(*brush) &&
+        (brush->tip_roundness < 1.0f || brush->tip_scale_x != 1.0f))
+    {
+      return true;
     }
   }
-
   return false;
 }
 

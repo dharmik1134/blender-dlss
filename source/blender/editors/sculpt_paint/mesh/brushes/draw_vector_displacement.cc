@@ -20,6 +20,7 @@
 #include "BKE_subdiv_ccg.hh"
 
 #include "BLI_enumerable_thread_specific.hh"
+#include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
 #include "BLI_task_c.hh"
 
@@ -87,6 +88,7 @@ static void calc_brush_texture_colors(const PaintMode paint_mode,
 static void calc_faces(const Depsgraph &depsgraph,
                        const Sculpt &sd,
                        const Brush &brush,
+                       const float4x4 &mat,
                        const Span<float3> vert_normals,
                        const MeshAttributeData &attribute_data,
                        const bke::pbvh::MeshNode &node,
@@ -118,7 +120,7 @@ static void calc_faces(const Depsgraph &depsgraph,
   calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, position_data.eval, verts, translations);
   scale_translations(translations, factors);
   for (const int i : verts.index_range()) {
-    calc_vertex_displacement(ss, brush, translations[i]);
+    calc_vertex_displacement(ss, brush, mat, translations[i]);
   }
 
   clip_and_lock_translations(sd, ss, position_data.eval, verts, translations);
@@ -129,6 +131,7 @@ static void calc_grids(const Depsgraph &depsgraph,
                        const Sculpt &sd,
                        Object &object,
                        const Brush &brush,
+                       const float4x4 &mat,
                        bke::pbvh::GridsNode &node,
                        LocalData &tls)
 {
@@ -161,7 +164,7 @@ static void calc_grids(const Depsgraph &depsgraph,
   calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, positions, translations);
   scale_translations(translations, factors);
   for (const int i : positions.index_range()) {
-    calc_vertex_displacement(ss, brush, translations[i]);
+    calc_vertex_displacement(ss, brush, mat, translations[i]);
   }
 
   clip_and_lock_translations(sd, ss, positions, translations);
@@ -172,6 +175,7 @@ static void calc_bmesh(const Depsgraph &depsgraph,
                        const Sculpt &sd,
                        Object &object,
                        const Brush &brush,
+                       const float4x4 &mat,
                        bke::pbvh::BMeshNode &node,
                        LocalData &tls)
 {
@@ -203,7 +207,7 @@ static void calc_bmesh(const Depsgraph &depsgraph,
   calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, positions, translations);
   scale_translations(translations, factors);
   for (const int i : positions.index_range()) {
-    calc_vertex_displacement(ss, brush, translations[i]);
+    calc_vertex_displacement(ss, brush, mat, translations[i]);
   }
 
   clip_and_lock_translations(sd, ss, positions, translations);
@@ -220,6 +224,8 @@ void do_draw_vector_displacement_brush(const Depsgraph &depsgraph,
   PRF_scope(ProfileCategory::Editor);
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
+  const SculptSession &ss = *object.runtime->sculpt_session;
+  const float4x4 mat = math::invert(ss.cache->brush_local_tip_mat);
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
   switch (pbvh.type()) {
@@ -234,6 +240,7 @@ void do_draw_vector_displacement_brush(const Depsgraph &depsgraph,
             calc_faces(depsgraph,
                        sd,
                        brush,
+                       mat,
                        vert_normals,
                        attribute_data,
                        nodes[i],
@@ -251,7 +258,7 @@ void do_draw_vector_displacement_brush(const Depsgraph &depsgraph,
       node_mask.foreach_index(
           [&](const int i) {
             LocalData &tls = all_tls.local();
-            calc_grids(depsgraph, sd, object, brush, nodes[i], tls);
+            calc_grids(depsgraph, sd, object, brush, mat, nodes[i], tls);
             bke::pbvh::update_node_bounds_grids(subdiv_ccg.grid_area, positions, nodes[i]);
           },
           exec_mode::grain_size(1));
@@ -262,7 +269,7 @@ void do_draw_vector_displacement_brush(const Depsgraph &depsgraph,
       node_mask.foreach_index(
           [&](const int i) {
             LocalData &tls = all_tls.local();
-            calc_bmesh(depsgraph, sd, object, brush, nodes[i], tls);
+            calc_bmesh(depsgraph, sd, object, brush, mat, nodes[i], tls);
             bke::pbvh::update_node_bounds_bmesh(nodes[i]);
           },
           exec_mode::grain_size(1));

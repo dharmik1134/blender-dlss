@@ -3185,7 +3185,7 @@ static void init_boundary_bmesh(Object &object,
   else {
     BMVert *active_vert = std::get<BMVert *>(initial_vert_ref);
     float3 location = symmetry_flip(active_vert->co, symm_area);
-    initial_vert = nearest_vert_calc_bmesh(pbvh, location, ss.cache->radius_squared, false);
+    initial_vert = nearest_vert_calc_bmesh(pbvh, location, ss.cache->radius, false);
   }
 
   if (!initial_vert) {

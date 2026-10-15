@@ -200,9 +200,9 @@ void do_thumb_brush(const Depsgraph &depsgraph,
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
   const float3 &grab_delta = ss.cache->grab_delta_symm;
-  const float3 &normal = ss.cache->sculpt_normal_symm;
+  const float3 &normal = ss.cache->plane_normal_symm;
   const float3 offset = math::cross(math::cross(normal, grab_delta), normal) * ss.cache->bstrength;
-  const float4x4 mat = cube_tip_init(sd, object, brush);
+  const float4x4 &mat = ss.cache->brush_local_tip_mat;
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
   switch (pbvh.type()) {

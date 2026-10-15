@@ -198,18 +198,17 @@ IndexMask brush_affected_nodes_gather(const Object &object,
 
   switch (brush.cloth_simulation_area_type) {
     case BRUSH_CLOTH_SIMULATION_AREA_LOCAL: {
-      const float radius_squared = math::square(ss.cache->initial_radius *
-                                                (1.0 + brush.cloth_sim_limit));
+      const float radius = ss.cache->initial_radius * (1.0 + brush.cloth_sim_limit);
       return bke::pbvh::search_nodes(pbvh, memory, [&](const bke::pbvh::Node &node) {
-        return node_in_sphere(node, ss.cache->initial_location_symm, radius_squared, false);
+        return node_in_sphere(node, ss.cache->initial_location_symm, radius, false);
       });
     }
     case BRUSH_CLOTH_SIMULATION_AREA_GLOBAL:
       return bke::pbvh::all_leaf_nodes(pbvh, memory);
     case BRUSH_CLOTH_SIMULATION_AREA_DYNAMIC: {
-      const float radius_squared = math::square(ss.cache->radius * (1.0 + brush.cloth_sim_limit));
+      const float radius = ss.cache->radius * (1.0 + brush.cloth_sim_limit);
       return bke::pbvh::search_nodes(pbvh, memory, [&](const bke::pbvh::Node &node) {
-        return node_in_sphere(node, ss.cache->location_symm, radius_squared, false);
+        return node_in_sphere(node, ss.cache->location_symm, radius, false);
       });
     }
   }
@@ -1577,33 +1576,22 @@ static void cloth_brush_apply_brush_forces(const Depsgraph &depsgraph,
   StrokeCache &cache = *ss.cache;
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
-  float3 area_no;
-  float3 area_co;
-  float3 offset;
-
   if (math::is_zero(cache.grab_delta_symm)) {
     return;
   }
 
-  float3 grab_delta = math::normalize(cache.grab_delta_symm);
+  float3 offset;
 
   /* Calculate push offset. */
   if (brush.cloth_deform_type == BRUSH_CLOTH_DEFORM_PUSH) {
-    offset = cache.sculpt_normal_symm * cache.radius * cache.scale * 2.0f;
+    offset = cache.plane_normal_symm * cache.radius * cache.scale * 2.0f;
   }
 
   float4x4 mat = float4x4::identity();
   if (brush.cloth_deform_type == BRUSH_CLOTH_DEFORM_PINCH_PERPENDICULAR ||
       brush.cloth_force_falloff_type == BRUSH_CLOTH_FORCE_FALLOFF_PLANE)
   {
-    calc_brush_plane(depsgraph, brush, ob, node_mask, area_no, area_co);
-
-    /* Initialize stroke local space matrix. */
-    mat.x_axis() = math::cross(area_no, cache.grab_delta_symm);
-    mat.y_axis() = math::cross(area_no, mat.x_axis());
-    mat.z_axis() = area_no;
-    mat.location() = cache.location_symm;
-    normalize_m4(mat.ptr());
+    mat = ss.cache->brush_local_tip_mat;
 
     /* Update matrix for the cursor preview. */
     if (cache.mirror_symmetry_pass == 0) {
@@ -1625,11 +1613,13 @@ static void cloth_brush_apply_brush_forces(const Depsgraph &depsgraph,
     gravity += cache.gravity_direction_symm * -sd.gravity_factor;
   }
 
+  const float3 grab_delta = math::normalize(cache.grab_delta_symm);
   std::optional<FalloffPlane> falloff_plane;
   if (brush.cloth_force_falloff_type == BRUSH_CLOTH_FORCE_FALLOFF_PLANE) {
     falloff_plane.emplace();
     falloff_plane->normal = math::normalize(grab_delta);
-    plane_from_point_normal_v3(falloff_plane->plane, area_co, falloff_plane->normal);
+    plane_from_point_normal_v3(
+        falloff_plane->plane, cache.plane_center_symm, falloff_plane->normal);
   }
 
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);

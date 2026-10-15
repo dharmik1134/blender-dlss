@@ -240,10 +240,6 @@ void do_pinch_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
-  float3 area_no;
-  float3 area_co;
-  calc_brush_plane(depsgraph, brush, object, node_mask, area_no, area_co);
-
   /* delay the first daub because grab delta is not setup */
   if (stroke_is_first_brush_step_of_symmetry_pass(*ss.cache)) {
     return;
@@ -253,18 +249,10 @@ void do_pinch_brush(const Depsgraph &depsgraph,
     return;
   }
 
-  /* Initialize `mat`. */
-  float4x4 mat = float4x4::identity();
-  mat.x_axis() = math::cross(area_no, ss.cache->grab_delta_symm);
-  mat.y_axis() = math::cross(area_no, mat.x_axis());
-  mat.z_axis() = area_no;
-  mat.location() = ss.cache->location_symm;
-  mat = math::normalize(mat);
+  const float4x4 &mat = ss.cache->brush_local_tip_mat;
 
   const std::array<float3, 2> stroke_xz{math::normalize(mat.x_axis()),
                                         math::normalize(mat.z_axis())};
-
-  const float4x4 local_mat = cube_tip_init(sd, object, brush);
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
   switch (pbvh.type()) {
@@ -279,7 +267,7 @@ void do_pinch_brush(const Depsgraph &depsgraph,
             calc_faces(depsgraph,
                        sd,
                        brush,
-                       local_mat,
+                       mat,
                        stroke_xz,
                        ss.cache->bstrength,
                        attribute_data,
@@ -299,15 +287,8 @@ void do_pinch_brush(const Depsgraph &depsgraph,
       node_mask.foreach_index(
           [&](const int i) {
             LocalData &tls = all_tls.local();
-            calc_grids(depsgraph,
-                       sd,
-                       object,
-                       brush,
-                       local_mat,
-                       stroke_xz,
-                       ss.cache->bstrength,
-                       nodes[i],
-                       tls);
+            calc_grids(
+                depsgraph, sd, object, brush, mat, stroke_xz, ss.cache->bstrength, nodes[i], tls);
             bke::pbvh::update_node_bounds_grids(subdiv_ccg.grid_area, positions, nodes[i]);
           },
           exec_mode::grain_size(1));
@@ -318,15 +299,8 @@ void do_pinch_brush(const Depsgraph &depsgraph,
       node_mask.foreach_index(
           [&](const int i) {
             LocalData &tls = all_tls.local();
-            calc_bmesh(depsgraph,
-                       sd,
-                       object,
-                       brush,
-                       local_mat,
-                       stroke_xz,
-                       ss.cache->bstrength,
-                       nodes[i],
-                       tls);
+            calc_bmesh(
+                depsgraph, sd, object, brush, mat, stroke_xz, ss.cache->bstrength, nodes[i], tls);
             bke::pbvh::update_node_bounds_bmesh(nodes[i]);
           },
           exec_mode::grain_size(1));

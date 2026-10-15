@@ -354,7 +354,7 @@ static void do_tiled(const Depsgraph &depsgraph,
 
         for (int dim = 0; dim < 3; dim++) {
           cache->location_symm[dim] = cur[dim] * step[dim] + orgLoc[dim];
-          cache->plane_offset[dim] = cur[dim] * step[dim];
+          cache->tile_offset[dim] = cur[dim] * step[dim];
           cache->initial_location_symm[dim] = cur[dim] * step[dim] +
                                               original_initial_location[dim];
         }
@@ -464,14 +464,15 @@ void stroke_cache_common_init(
 /** \name BVH Query Helper
  * \{ */
 
-IndexMask gather_brush_nodes(const Object &ob,
+IndexMask gather_brush_nodes(const bke::pbvh::Tree &pbvh,
                              const Brush &brush,
+                             const float3 &center,
+                             const float3 &view_normal,
+                             const float radius,
+                             const bool use_original,
                              IndexMaskMemory &memory,
                              FunctionRef<bool(const bke::pbvh::Node &)> node_ignore_fn)
 {
-  SculptSession &ss = *ob.runtime->sculpt_session;
-  const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-
   /* Build a list of all nodes that are potentially within the brush's area of influence */
   switch (brush.falloff_shape) {
     case PAINT_FALLOFF_SHAPE_SPHERE:
@@ -479,16 +480,16 @@ IndexMask gather_brush_nodes(const Object &ob,
         if (node_ignore_fn(node)) {
           return false;
         }
-        return node_in_sphere(node, ss.cache->location_symm, ss.cache->radius_squared, true);
+        return node_in_sphere(node, center, radius, use_original);
       });
     case PAINT_FALLOFF_SHAPE_TUBE:
       const DistRayAABB_Precalc ray_dist_precalc = dist_squared_ray_to_aabb_v3_precalc(
-          ss.cache->location_symm, ss.cache->view_normal_symm);
+          center, view_normal);
       return bke::pbvh::search_nodes(pbvh, memory, [&](const bke::pbvh::Node &node) {
         if (node_ignore_fn(node)) {
           return false;
         }
-        return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius_squared, true);
+        return node_in_cylinder(ray_dist_precalc, node, radius, use_original);
       });
   }
   BLI_assert_unreachable();

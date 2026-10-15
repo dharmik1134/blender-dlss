@@ -176,28 +176,27 @@ void init_stroke(const wmOperator &op, Main &main, Paint &paint, Depsgraph &deps
 void update_sculpt_normal(const Depsgraph &depsgraph,
                           const Object &ob,
                           const VPaint &vp,
-                          const Brush &brush,
-                          const IndexMask node_mask)
+                          const Brush &brush)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
 
   const bool use_normal = vwpaint::use_normal(vp);
 
   if (!use_normal) {
-    ss.cache->sculpt_normal_symm = float3(0);
+    ss.cache->plane_normal_symm = float3(0);
     return;
   }
 
   if (brush.falloff_shape == PAINT_FALLOFF_SHAPE_SPHERE) {
     /* TODO: This is inefficient for symmetry */
-    ss.cache->sculpt_normal_symm =
-        calc_area_normal(depsgraph, brush, ob, node_mask).value_or(float3(0));
+    ss.cache->plane_normal_symm =
+        calc_area_normal(depsgraph, brush, ob, ss.cache->radius, false).value_or(float3(0));
     return;
   }
 
   /* TODO: This should be removed after the normal is fixed */
   BLI_assert(brush.falloff_shape == PAINT_FALLOFF_SHAPE_TUBE);
-  ss.cache->sculpt_normal_symm = ss.cache->view_normal_symm;
+  ss.cache->plane_normal_symm = ss.cache->view_normal_symm;
 }
 
 bool mode_toggle_poll_test(bContext *C)
@@ -1714,9 +1713,16 @@ static void vpaint_do_paint(const Depsgraph &depsgraph,
   const VPaint &vp = *scene.toolsettings->vpaint;
   Mesh &mesh = *id_cast<Mesh *>(ob.data);
   IndexMaskMemory memory;
-  const IndexMask node_mask = gather_brush_nodes(
-      ob, brush, memory, BKE_pbvh_node_fully_hidden_get);
-  vwpaint::update_sculpt_normal(depsgraph, ob, vp, brush, node_mask);
+  const StrokeCache &cache = *ob.runtime->sculpt_session->cache;
+  const IndexMask node_mask = gather_brush_nodes(*bke::object::pbvh_get(ob),
+                                                 brush,
+                                                 cache.location_symm,
+                                                 cache.view_normal_symm,
+                                                 cache.radius,
+                                                 true,
+                                                 memory,
+                                                 BKE_pbvh_node_fully_hidden_get);
+  vwpaint::update_sculpt_normal(depsgraph, ob, vp, brush);
 
   if (auto_mask::is_enabled(vp.paint, ob, &brush)) {
     auto_mask::Cache &cache = auto_mask::stroke_cache_ensure(depsgraph, vp.paint, &brush, ob);

@@ -198,7 +198,7 @@ static void offset_positions(const Depsgraph &depsgraph,
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
-  const float4x4 mat = cube_tip_init(sd, object, brush);
+  const float4x4 &mat = object.runtime->sculpt_session->cache->brush_local_tip_mat;
   switch (pbvh.type()) {
     case bke::pbvh::Type::Mesh: {
       const Mesh &mesh = *id_cast<Mesh *>(object.data);
@@ -257,11 +257,7 @@ void do_draw_sharp_brush(const Depsgraph &depsgraph,
 {
   PRF_scope(ProfileCategory::Editor);
   const SculptSession &ss = *object.runtime->sculpt_session;
-  const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
-
-  const float3 effective_normal = tilt_effective_normal_get(ss, brush);
-
-  const float3 offset = effective_normal * ss.cache->radius * ss.cache->scale *
+  const float3 offset = ss.cache->plane_normal_symm * ss.cache->radius * ss.cache->scale *
                         ss.cache->bstrength;
 
   offset_positions(depsgraph, sd, object, offset, node_mask);

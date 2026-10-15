@@ -557,21 +557,6 @@ void do_multiplane_scrape_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
-  const bool flip = (ss.cache->bstrength < 0.0f);
-  const float radius = flip ? -ss.cache->radius : ss.cache->radius;
-  const float offset = brush_plane_offset_get(brush, ss);
-  const float displace = -radius * offset;
-
-  float3 sculpt_plane_normal;
-  float3 area_position;
-  calc_brush_plane(depsgraph, brush, object, node_mask, sculpt_plane_normal, area_position);
-
-  float3 area_normal = sculpt_plane_normal;
-  /* Ignore brush settings and recalculate the area normal. */
-  if (brush.sculpt_plane != SCULPT_DISP_DIR_AREA || (brush.flag & BRUSH_ORIGINAL_NORMAL)) {
-    area_normal = calc_area_normal(depsgraph, brush, object, node_mask).value_or(float3(0));
-  }
-
   /* Delay the first daub because grab delta is not setup. */
   if (stroke_is_first_brush_step_of_symmetry_pass(*ss.cache)) {
     ss.cache->multiplane_scrape_angle = 0.0f;
@@ -582,17 +567,10 @@ void do_multiplane_scrape_brush(const Depsgraph &depsgraph,
     return;
   }
 
-  area_position += area_normal * ss.cache->scale * displace;
-
-  /* Init brush local space matrix. */
-  float4x4 mat = float4x4::identity();
-  mat.x_axis() = math::cross(area_normal, ss.cache->grab_delta_symm);
-  mat.y_axis() = math::cross(area_normal, mat.x_axis());
-  mat.z_axis() = area_normal;
-  mat.location() = ss.cache->location_symm;
-  /* NOTE: #math::normalize behaves differently for some reason. */
-  normalize_m4(mat.ptr());
-  mat = math::invert(mat);
+  const bool flip = ss.cache->initial_direction_flipped;
+  const float3 plane_normal = ss.cache->plane_normal_symm;
+  float3 plane_center = ss.cache->plane_center_symm;
+  const float4x4 &mat = ss.cache->brush_local_tip_mat;
 
   /* Update matrix for the cursor preview. */
   if (ss.cache->mirror_symmetry_pass == 0 && ss.cache->radial_symmetry_pass == 0) {
@@ -623,7 +601,7 @@ void do_multiplane_scrape_brush(const Depsgraph &depsgraph,
         math::normalize(sample->area_nos[1] * 1.0f / float(sample->area_count[1]))};
 
     float sampled_angle = angle_v3v3(sampled_plane_normals[0], sampled_plane_normals[1]);
-    const std::array<float3, 2> sampled_cv{area_normal, ss.cache->location_symm - mid_co};
+    const std::array<float3, 2> sampled_cv{plane_normal, ss.cache->location_symm - mid_co};
 
     sampled_angle += DEG2RADF(brush.multiplane_scrape_angle) * ss.cache->pressure;
 
@@ -638,7 +616,7 @@ void do_multiplane_scrape_brush(const Depsgraph &depsgraph,
       sampled_angle = 0.0f;
     }
     else {
-      area_position = ss.cache->location_symm;
+      plane_center = ss.cache->location_symm;
     }
 
     /* Interpolate between the previous and new sampled angles to avoid artifacts when if angle
@@ -648,7 +626,7 @@ void do_multiplane_scrape_brush(const Depsgraph &depsgraph,
   }
   else {
     /* Standard mode: Scrape with the brush property fixed angle. */
-    area_position = ss.cache->location_symm;
+    plane_center = ss.cache->location_symm;
     ss.cache->multiplane_scrape_angle = brush.multiplane_scrape_angle;
     if (flip) {
       ss.cache->multiplane_scrape_angle *= -1.0f;
@@ -663,19 +641,19 @@ void do_multiplane_scrape_brush(const Depsgraph &depsgraph,
 
   std::array<float4, 2> multiplane_scrape_planes;
 
-  mul_v3_mat3_m4v3(plane_no, mat.ptr(), area_normal);
+  mul_v3_mat3_m4v3(plane_no, mat.ptr(), plane_normal);
   rotate_v3_v3v3fl(
       plane_no_rot, plane_no, y_axis, DEG2RADF(-ss.cache->multiplane_scrape_angle * 0.5f));
   mul_v3_mat3_m4v3(plane_no, mat_inv.ptr(), plane_no_rot);
   normalize_v3(plane_no);
-  plane_from_point_normal_v3(multiplane_scrape_planes[1], area_position, plane_no);
+  plane_from_point_normal_v3(multiplane_scrape_planes[1], plane_center, plane_no);
 
-  mul_v3_mat3_m4v3(plane_no, mat.ptr(), area_normal);
+  mul_v3_mat3_m4v3(plane_no, mat.ptr(), plane_normal);
   rotate_v3_v3v3fl(
       plane_no_rot, plane_no, y_axis, DEG2RADF(ss.cache->multiplane_scrape_angle * 0.5f));
   mul_v3_mat3_m4v3(plane_no, mat_inv.ptr(), plane_no_rot);
   normalize_v3(plane_no);
-  plane_from_point_normal_v3(multiplane_scrape_planes[0], area_position, plane_no);
+  plane_from_point_normal_v3(multiplane_scrape_planes[0], plane_center, plane_no);
 
   const float strength = std::abs(ss.cache->bstrength);
 

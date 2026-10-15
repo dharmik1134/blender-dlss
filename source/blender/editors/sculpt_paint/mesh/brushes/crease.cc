@@ -133,7 +133,7 @@ static void calc_faces(const Depsgraph &depsgraph,
 
   /* The vertices are pinched towards a line instead of a single point. Without this we get a
    * 'flat' surface surrounding the pinch. */
-  project_translations(translations, cache.sculpt_normal_symm);
+  project_translations(translations, cache.plane_normal_symm);
 
   add_offset_to_translations(translations, factors, offset);
 
@@ -187,7 +187,7 @@ static void calc_grids(const Depsgraph &depsgraph,
   scale_translations(translations, tls.factors);
   scale_translations(translations, strength);
 
-  project_translations(translations, cache.sculpt_normal_symm);
+  project_translations(translations, cache.plane_normal_symm);
 
   add_offset_to_translations(translations, tls.factors, offset);
 
@@ -240,7 +240,7 @@ static void calc_bmesh(const Depsgraph &depsgraph,
   scale_translations(translations, tls.factors);
   scale_translations(translations, strength);
 
-  project_translations(translations, cache.sculpt_normal_symm);
+  project_translations(translations, cache.plane_normal_symm);
 
   add_offset_to_translations(translations, tls.factors, offset);
 
@@ -260,7 +260,7 @@ static void do_crease_or_blob_brush(const Depsgraph &depsgraph,
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
   /* Offset with as much as possible factored in already. */
-  const float3 offset = cache.sculpt_normal_symm * cache.scale * cache.radius * cache.bstrength;
+  const float3 offset = cache.plane_normal_symm * cache.scale * cache.radius * cache.bstrength;
 
   /* We divide out the squared alpha and multiply by the squared crease
    * to give us the pinch strength. */
@@ -273,7 +273,7 @@ static void do_crease_or_blob_brush(const Depsgraph &depsgraph,
   /* We always want crease to pinch or blob to relax even when draw is negative. */
   const float strength = std::abs(cache.bstrength) * crease_correction *
                          (invert_strength ? -1.0f : 1.0f);
-  const float4x4 mat = cube_tip_init(sd, object, brush);
+  const float4x4 &mat = cache.brush_local_tip_mat;
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
   switch (pbvh.type()) {

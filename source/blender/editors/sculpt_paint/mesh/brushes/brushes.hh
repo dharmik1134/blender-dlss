@@ -57,20 +57,7 @@ void do_clay_brush(const Depsgraph &depsgraph,
 void do_clay_strips_brush(const Depsgraph &depsgraph,
                           const Sculpt &sd,
                           Object &ob,
-                          const IndexMask &node_mask,
-                          const float3 &plane_normal,
-                          const float3 &plane_center);
-namespace clay_strips {
-float4x4 calc_local_matrix(const Brush &brush,
-                           const StrokeCache &cache,
-                           const float3 &plane_normal,
-                           const float3 &plane_center,
-                           const bool flip);
-CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
-                                  Object &ob,
-                                  const Brush &brush,
-                                  IndexMaskMemory &memory);
-}  // namespace clay_strips
+                          const IndexMask &node_mask);
 void do_clay_thumb_brush(const Depsgraph &depsgraph,
                          const Sculpt &sd,
                          Object &ob,
@@ -127,20 +114,7 @@ void do_enhance_details_brush(const Depsgraph &depsgraph,
 void do_plane_brush(const Depsgraph &depsgraph,
                     const Sculpt &sd,
                     Object &object,
-                    const IndexMask &node_mask,
-                    const float3 &plane_normal,
-                    const float3 &plane_center);
-
-namespace plane {
-/* TODO: This is similar to the generic calc_brush_node_mask, just with the explicit calculation of
- * the brush plane. This could be simplified. */
-CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
-                                  const Paint &paint,
-                                  Object &ob,
-                                  const Brush &brush,
-                                  IndexMaskMemory &memory);
-}  // namespace plane
-
+                    const IndexMask &node_mask);
 void do_grab_brush(const Depsgraph &depsgraph,
                    const Sculpt &sd,
                    Object &ob,

@@ -222,7 +222,6 @@ static void calc_faces(const Depsgraph &depsgraph,
                        const Sculpt &sd,
                        const Brush &brush,
                        const float4x4 &mat,
-                       const float3 &plane_normal,
                        const float strength,
                        const float height,
                        const float depth,
@@ -276,7 +275,8 @@ static void calc_faces(const Depsgraph &depsgraph,
   tls.translations.resize(verts.size());
   const MutableSpan<float3> translations = tls.translations;
   scale_factors_by_height_and_depth(height, depth, local_positions, factors);
-  calc_translations(plane_normal, cache.radius, strength, local_positions, factors, translations);
+  calc_translations(
+      cache.plane_normal_symm, cache.radius, strength, local_positions, factors, translations);
 
   clip_and_lock_translations(sd, ss, position_data.eval, verts, translations);
   position_data.deform(translations, verts);
@@ -287,7 +287,6 @@ static void calc_grids(const Depsgraph &depsgraph,
                        Object &object,
                        const Brush &brush,
                        const float4x4 &mat,
-                       const float3 &plane_normal,
                        const float strength,
                        const float height,
                        const float depth,
@@ -338,7 +337,8 @@ static void calc_grids(const Depsgraph &depsgraph,
   tls.translations.resize(positions.size());
   const MutableSpan<float3> translations = tls.translations;
   scale_factors_by_height_and_depth(height, depth, local_positions, factors);
-  calc_translations(plane_normal, cache.radius, strength, local_positions, factors, translations);
+  calc_translations(
+      cache.plane_normal_symm, cache.radius, strength, local_positions, factors, translations);
 
   clip_and_lock_translations(sd, ss, positions, translations);
   apply_translations(translations, grids, subdiv_ccg);
@@ -349,7 +349,6 @@ static void calc_bmesh(const Depsgraph &depsgraph,
                        Object &object,
                        const Brush &brush,
                        const float4x4 &mat,
-                       const float3 &plane_normal,
                        const float strength,
                        const float height,
                        const float depth,
@@ -398,7 +397,8 @@ static void calc_bmesh(const Depsgraph &depsgraph,
   tls.translations.resize(positions.size());
   const MutableSpan<float3> translations = tls.translations;
   scale_factors_by_height_and_depth(height, depth, local_positions, factors);
-  calc_translations(plane_normal, cache.radius, strength, local_positions, factors, translations);
+  calc_translations(
+      cache.plane_normal_symm, cache.radius, strength, local_positions, factors, translations);
 
   clip_and_lock_translations(sd, ss, positions, translations);
   apply_translations(translations, verts);
@@ -409,9 +409,7 @@ static void calc_bmesh(const Depsgraph &depsgraph,
 void do_plane_brush(const Depsgraph &depsgraph,
                     const Sculpt &sd,
                     Object &object,
-                    const IndexMask &node_mask,
-                    const float3 &plane_normal,
-                    const float3 &plane_center)
+                    const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
   const SculptSession &ss = *object.runtime->sculpt_session;
@@ -422,34 +420,12 @@ void do_plane_brush(const Depsgraph &depsgraph,
     return;
   }
 
-  float3 normal = plane_normal;
-  float3 center = plane_center;
-
-  normal = tilt_apply_to_normal(normal, *ss.cache, brush.tilt_strength_factor);
-
-  const bool flip = ss.cache->initial_direction_flipped;
-  const float offset = brush_plane_offset_get(brush, ss);
-  const float displace = ss.cache->radius * offset * (flip ? -1.0f : 1.0f);
-  center += normal * ss.cache->scale * displace;
-
-  float4x4 mat;
-  float4x4 mat_inv;
-  const float tip_rotation = bke::brush::tip_rotation_get(sd.paint, brush);
-  calc_brush_local_mat(0,
-                       tip_rotation,
-                       *ss.cache->vc,
-                       object,
-                       normal,
-                       center,
-                       ss.cache->radius,
-                       mat.ptr(),
-                       mat_inv.ptr());
-
+  const float4x4 mat = ss.cache->brush_local_tip_mat;
   float strength = ss.cache->bstrength;
   float height = brush.plane_height;
   float depth = brush.plane_depth;
 
-  if (flip) {
+  if (ss.cache->initial_direction_flipped) {
     switch (brush.plane_inversion_mode) {
       case BRUSH_PLANE_INVERT_DISPLACEMENT: {
         strength *= -1.0f;
@@ -477,7 +453,6 @@ void do_plane_brush(const Depsgraph &depsgraph,
                        sd,
                        brush,
                        mat,
-                       normal,
                        strength,
                        height,
                        depth,
@@ -499,8 +474,7 @@ void do_plane_brush(const Depsgraph &depsgraph,
       node_mask.foreach_index(
           [&](const int i) {
             LocalData &tls = all_tls.local();
-            calc_grids(
-                depsgraph, sd, object, brush, mat, normal, strength, height, depth, nodes[i], tls);
+            calc_grids(depsgraph, sd, object, brush, mat, strength, height, depth, nodes[i], tls);
             bke::pbvh::update_node_bounds_grids(subdiv_ccg.grid_area, positions, nodes[i]);
           },
           exec_mode::grain_size(1));
@@ -511,8 +485,7 @@ void do_plane_brush(const Depsgraph &depsgraph,
       node_mask.foreach_index(
           [&](const int i) {
             LocalData &tls = all_tls.local();
-            calc_bmesh(
-                depsgraph, sd, object, brush, mat, normal, strength, height, depth, nodes[i], tls);
+            calc_bmesh(depsgraph, sd, object, brush, mat, strength, height, depth, nodes[i], tls);
             bke::pbvh::update_node_bounds_bmesh(nodes[i]);
           },
           exec_mode::grain_size(1));
@@ -523,73 +496,4 @@ void do_plane_brush(const Depsgraph &depsgraph,
   pbvh.flush_bounds_to_parents();
 }
 
-namespace plane {
-CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
-                                  const Paint &paint,
-                                  Object &ob,
-                                  const Brush &brush,
-                                  IndexMaskMemory &memory)
-{
-  const SculptSession &ss = *ob.runtime->sculpt_session;
-  const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-
-  const bool use_original = !ss.cache->accum;
-  const IndexMask initial_node_mask = gather_nodes(pbvh,
-                                                   eBrushFalloffShape(brush.falloff_shape),
-                                                   use_original,
-                                                   ss.cache->location_symm,
-                                                   ss.cache->radius_squared,
-                                                   ss.cache->view_normal_symm,
-                                                   memory);
-
-  float3 plane_center;
-  float3 plane_normal;
-  calc_brush_plane(depsgraph, brush, ob, initial_node_mask, plane_normal, plane_center);
-
-  if (math::is_zero(ss.cache->grab_delta_symm) || math::is_zero(plane_normal)) {
-    /* The brush local matrix is degenerate: return an empty index mask. */
-    return {IndexMask(), plane_center, plane_normal};
-  }
-
-  /* The tip normal is the plane normal under spherical falloff, but when under projected
-   * falloff, it is the view normal. */
-  const float3 tip_normal = brush.falloff_shape == PAINT_FALLOFF_SHAPE_TUBE ?
-                                ss.cache->view_normal_symm :
-                                plane_normal;
-  const float tip_rotation = bke::brush::tip_rotation_get(paint, brush);
-
-  float4x4 brush_local_mat;
-  float4x4 brush_local_mat_inv;
-  calc_brush_local_mat(0,
-                       tip_rotation,
-                       *ss.cache->vc,
-                       ob,
-                       tip_normal,
-                       plane_center,
-                       ss.cache->radius,
-                       brush_local_mat.ptr(),
-                       brush_local_mat_inv.ptr());
-
-  /* Recompute the node mask using the center of the brush plane as the center.
-   *
-   * The indices of the nodes in `cursor_node_mask` have been calculated based on the cursor
-   * location. However, for the Plane brush, its effective center often deviates from the cursor
-   * location. Calculating the affected nodes using the cursor location as the center can lead to
-   * issues (see, for example, #123768). */
-  const IndexMask plane_mask = bke::pbvh::search_nodes(
-      pbvh, memory, [&](const bke::pbvh::Node &node) {
-        if (node_fully_masked_or_hidden(node)) {
-          return false;
-        }
-        const Bounds<float3> &bounds = use_original ? node.bounds_orig() : node.bounds();
-        if (brush.falloff_shape == PAINT_FALLOFF_SHAPE_TUBE) {
-          return node_in_box(
-              brush_local_mat, bounds, float3(0.0f), float3(1.0f, 1.0f, 1.0f), false);
-        }
-        return node_in_box(brush_local_mat, node.bounds());
-      });
-
-  return {plane_mask, plane_center, plane_normal};
-}
-}  // namespace plane
 }  // namespace blender::ed::sculpt_paint::brushes

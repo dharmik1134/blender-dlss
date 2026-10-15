@@ -76,14 +76,14 @@ BLI_NOINLINE static void calc_translations(const Brush &brush,
     case BRUSH_ELASTIC_DEFORM_SCALE: {
       for (const int i : positions.index_range()) {
         BKE_kelvinlet_scale(
-            translations[i], &kelvinet_params, positions[i], location, cache.sculpt_normal_symm);
+            translations[i], &kelvinet_params, positions[i], location, cache.plane_normal_symm);
       }
       break;
     }
     case BRUSH_ELASTIC_DEFORM_TWIST: {
       for (const int i : positions.index_range()) {
         BKE_kelvinlet_twist(
-            translations[i], &kelvinet_params, positions[i], location, cache.sculpt_normal_symm);
+            translations[i], &kelvinet_params, positions[i], location, cache.plane_normal_symm);
       }
       break;
     }

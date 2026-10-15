@@ -200,7 +200,7 @@ void do_inflate_brush(const Depsgraph &depsgraph,
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
   const float3 scale = ss.cache->scale * ss.cache->radius * ss.cache->bstrength;
-  const float4x4 mat = cube_tip_init(sd, object, brush);
+  const float4x4 &mat = ss.cache->brush_local_tip_mat;
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
   switch (pbvh.type()) {

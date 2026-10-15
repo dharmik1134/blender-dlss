@@ -1749,9 +1749,16 @@ static void wpaint_do_paint(const Depsgraph &depsgraph,
   VPaint &wp = *scene.toolsettings->wpaint;
   Mesh &mesh = *id_cast<Mesh *>(ob.data);
   IndexMaskMemory memory;
-  const IndexMask node_mask = gather_brush_nodes(
-      ob, brush, memory, BKE_pbvh_node_fully_hidden_get);
-  vwpaint::update_sculpt_normal(depsgraph, ob, wp, brush, node_mask);
+  const StrokeCache &cache = *ob.runtime->sculpt_session->cache;
+  const IndexMask node_mask = gather_brush_nodes(*bke::object::pbvh_get(ob),
+                                                 brush,
+                                                 cache.location_symm,
+                                                 cache.view_normal_symm,
+                                                 cache.radius,
+                                                 true,
+                                                 memory,
+                                                 BKE_pbvh_node_fully_hidden_get);
+  vwpaint::update_sculpt_normal(depsgraph, ob, wp, brush);
 
   if (auto_mask::is_enabled(wp.paint, ob, &brush)) {
     auto_mask::Cache &cache = auto_mask::stroke_cache_ensure(depsgraph, wp.paint, &brush, ob);

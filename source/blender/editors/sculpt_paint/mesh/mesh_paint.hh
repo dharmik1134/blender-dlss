@@ -73,11 +73,13 @@ void stroke_cache_common_init(
 
 /**
  * Query the BVH based on the current brush being used.
- *
- * TODO: Merge this implementation with #pbvh_gather_generic
  */
-IndexMask gather_brush_nodes(const Object &ob,
+IndexMask gather_brush_nodes(const bke::pbvh::Tree &pbvh,
                              const Brush &brush,
+                             const float3 &center,
+                             const float3 &view_normal,
+                             float radius,
+                             bool use_original,
                              IndexMaskMemory &memory,
                              FunctionRef<bool(const bke::pbvh::Node &)> node_ignore_fn);
 

@@ -90,7 +90,7 @@ static void calc_faces(const Depsgraph &depsgraph,
 
   Array<float3, bke::pbvh::MESH_LEAF_LIMIT> translations(verts.size());
   calc_translations(
-      orig_data.positions, cache.sculpt_normal_symm, factors, cache.location_symm, translations);
+      orig_data.positions, cache.plane_normal_symm, factors, cache.location_symm, translations);
 
   clip_and_lock_translations(sd, ss, position_data.eval, verts, translations);
   position_data.deform(translations, verts);
@@ -127,7 +127,7 @@ static void calc_grids(const Depsgraph &depsgraph,
   tls.translations.resize(grid_verts_num);
   const MutableSpan<float3> translations = tls.translations;
   calc_translations(orig_data.positions,
-                    cache.sculpt_normal_symm,
+                    cache.plane_normal_symm,
                     tls.factors,
                     cache.location_symm,
                     translations);
@@ -161,7 +161,7 @@ static void calc_bmesh(const Depsgraph &depsgraph,
   tls.translations.resize(verts.size());
   const MutableSpan<float3> translations = tls.translations;
   calc_translations(
-      orig_positions, cache.sculpt_normal_symm, tls.factors, cache.location_symm, translations);
+      orig_positions, cache.plane_normal_symm, tls.factors, cache.location_symm, translations);
 
   clip_and_lock_translations(sd, ss, orig_positions, translations);
   apply_translations(translations, verts);

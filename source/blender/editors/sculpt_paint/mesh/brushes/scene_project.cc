@@ -204,7 +204,7 @@ static float3 calc_normal(const Brush &brush, const StrokeCache &cache)
     case BRUSH_PROJECT_RAY_DIRECTION_VIEW_NORMAL:
       return -cache.view_normal_symm;
     case BRUSH_PROJECT_RAY_DIRECTION_PLANE_NORMAL:
-      return -cache.sculpt_normal_symm;
+      return -cache.plane_normal_symm;
     default:
       BLI_assert_unreachable();
       return float3(0.0f);
@@ -400,7 +400,7 @@ void do_scene_project_brush(const Depsgraph &depsgraph,
 
   const bool bidirectional = brush.flag2 & BRUSH_PROJECT_USE_BIDIRECTIONAL;
   const float3 normal = calc_normal(brush, cache);
-  const float4x4 mat = cube_tip_init(sd, object, brush);
+  const float4x4 &mat = cache.brush_local_tip_mat;
 
   threading::EnumerableThreadSpecific<LocalData> all_tls;
   switch (pbvh.type()) {

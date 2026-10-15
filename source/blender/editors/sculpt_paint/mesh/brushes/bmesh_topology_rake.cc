@@ -104,7 +104,7 @@ void do_bmesh_topology_rake_brush(const Depsgraph &depsgraph,
   float3 direction = ss.cache->grab_delta_symm;
 
   /* TODO: Is this just the same as one of the projection utility functions? */
-  float3 tmp = ss.cache->sculpt_normal_symm * math::dot(ss.cache->sculpt_normal_symm, direction);
+  float3 tmp = ss.cache->plane_normal_symm * math::dot(ss.cache->plane_normal_symm, direction);
   direction -= tmp;
   direction = math::normalize(direction);
 

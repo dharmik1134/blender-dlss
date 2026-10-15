@@ -643,7 +643,15 @@ static void do_brush_action(const Depsgraph &depsgraph,
 
   bke::pbvh::build_pixels(depsgraph, ob, *image, image_user);
 
-  const IndexMask node_mask = gather_brush_nodes(ob, brush, memory, node_fully_masked_or_hidden);
+  const StrokeCache &cache = *ss.cache;
+  const IndexMask node_mask = gather_brush_nodes(*bke::object::pbvh_get(ob),
+                                                 brush,
+                                                 cache.location_symm,
+                                                 cache.view_normal_symm,
+                                                 cache.radius,
+                                                 true,
+                                                 memory,
+                                                 node_fully_masked_or_hidden);
 
   /* Only act if some verts are inside the brush area. */
   if (node_mask.is_empty()) {

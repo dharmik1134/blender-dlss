@@ -302,34 +302,18 @@ struct StrokeCache {
   float3 view_normal = float3(0);
   float3 view_normal_symm = float3(0);
 
-  /**
-   * The primary direction of influence for a brush stroke.
-   *
-   * May be unused for some brushes (e.g. Smooth)
-   * May be only calculated at the beginning of a stroke (e.g. Grab)
-   *
-   * Calculated by either #calc_sculpt_normal or #calc_brush_plane.
-   */
-  float3 sculpt_normal = float3(0);
-  float3 sculpt_normal_symm = float3(0);
+  float3 plane_normal = float3(0);
+  float3 plane_normal_symm = float3(0);
+  float3 plane_center = float3(0);
+  float3 plane_center_symm = float3(0);
 
-  /**
-   * Used for area texture mode, local_mat gets calculated by
-   * calc_brush_local_mat() and used in sculpt_apply_texture().
-   * Transforms from model-space coords to local area coords.
-   */
-  float4x4 brush_local_mat = float4x4::zero();
-  /**
-   * The matrix from local area coords to model-space coords is used to calculate the vector
-   * displacement in area plane mode.
-   */
-  float4x4 brush_local_mat_inv = float4x4::zero();
+  float4x4 brush_local_tip_mat;
+  float4x4 brush_local_texture_mat;
 
   /* used to shift the plane around when doing tiled strokes */
-  float3 plane_offset = float3(0);
+  float3 tile_offset = float3(0);
   int tile_pass = 0;
 
-  float3 last_center = float3(0);
   int radial_symmetry_pass = 0;
   float4x4 symm_rot_mat = float4x4::identity();
   float4x4 symm_rot_mat_inv = float4x4::identity();
@@ -628,58 +612,20 @@ void fake_neighbors_free(Object &ob);
 /** \name Brush Utilities.
  * \{ */
 
-/**
- * Calculates the local matrix of the brush and its inverse, which are used to transform points
- * from object-space to brush-space and vice versa respectively.
- *
- * \param tip_normal: Tip normal is the sculpt normal under spherical falloff, but when under
- * projected falloff, it is the view normal.
- */
-void calc_brush_local_mat(const float texture_rotation,
-                          const float tip_rotation,
-                          const ViewContext &vc,
-                          const Object &ob,
-                          const float3 &tip_normal,
-                          const float3 &tip_location,
-                          const float radius,
-                          float local_mat[4][4],
-                          float local_mat_inv[4][4]);
+/* TODO: rewrite comment */
+float4x4 calc_brush_local_mat(const float angle,
+                              const float3 scale,
+                              const ViewContext &vc,
+                              const float3 &normal,
+                              const float3 &center);
 
 float brush_plane_offset_get(const Brush &brush, const SculptSession &ss);
-
-/**
- * \warning This call is *not* idempotent and changes values inside the StrokeCache.
- *
- * Brushes may behave incorrectly if preserving original plane / normal when this
- * method is not called.
- */
-void calc_brush_plane(const Depsgraph &depsgraph,
-                      const Brush &brush,
-                      Object &ob,
-                      const IndexMask &node_mask,
-                      float3 &r_area_no,
-                      float3 &r_area_co);
 
 std::optional<float3> calc_area_normal(const Depsgraph &depsgraph,
                                        const Brush &brush,
                                        const Object &ob,
-                                       const IndexMask &node_mask);
-
-/**
- * This calculates flatten center and area normal together,
- * amortizing the memory bandwidth and loop overhead to calculate both at the same time.
- */
-void calc_area_normal_and_center(const Depsgraph &depsgraph,
-                                 const Brush &brush,
-                                 const Object &ob,
-                                 const IndexMask &node_mask,
-                                 float r_area_no[3],
-                                 float r_area_co[3]);
-void calc_area_center(const Depsgraph &depsgraph,
-                      const Brush &brush,
-                      const Object &ob,
-                      const IndexMask &node_mask,
-                      float r_area_co[3]);
+                                       const int radius,
+                                       const bool use_normal_radius_factor);
 
 std::optional<int> nearest_vert_calc_mesh(const bke::pbvh::Tree &pbvh,
                                           Span<float3> vert_positions,
@@ -761,11 +707,11 @@ std::array<int, PAINT_SYMM_AREAS> find_all_symm_verts(
 bool node_fully_masked_or_hidden(const bke::pbvh::Node &node);
 bool node_in_sphere(const bke::pbvh::Node &node,
                     const float3 &location,
-                    float radius_sq,
+                    float radius,
                     bool original);
 bool node_in_cylinder(const DistRayAABB_Precalc &ray_dist_precalc,
                       const bke::pbvh::Node &node,
-                      float radius_sq,
+                      float radius,
                       bool original);
 /**
  * Calculates whether the node intersects a local-space volume.
@@ -792,13 +738,12 @@ IndexMask gather_nodes(const bke::pbvh::Tree &pbvh,
                        eBrushFalloffShape falloff_shape,
                        bool use_original,
                        const float3 &location,
-                       float radius_sq,
+                       float radius,
                        const std::optional<float3> &ray_direction,
                        IndexMaskMemory &memory);
 
 const float *brush_frontface_normal_from_falloff_shape(const SculptSession &ss,
                                                        char falloff_shape);
-float4x4 cube_tip_init(const Sculpt &sd, const Object &ob, const Brush &brush);
 
 /** Sample the brush's texture value. */
 void apply_brush_texture(PaintMode paint_mode,
@@ -813,7 +758,10 @@ void apply_brush_texture(PaintMode paint_mode,
  * Calculates the vertex offset for a single vertex depending on the brush setting rgb as vector
  * displacement.
  */
-void calc_vertex_displacement(const SculptSession &ss, const Brush &brush, float translation[3]);
+void calc_vertex_displacement(const SculptSession &ss,
+                              const Brush &brush,
+                              const float4x4 &tip_to_object_mat,
+                              float translation[3]);
 
 /**
  * Tilts a normal by the x and y tilt values using the view axis.
@@ -823,12 +771,6 @@ float3 tilt_apply_to_normal(const Object &object,
                             const float3 &normal,
                             const float2 &tilt,
                             float tilt_strength);
-float3 tilt_apply_to_normal(const float3 &normal, const StrokeCache &cache, float tilt_strength);
-
-/**
- * Get effective surface normal with pen tilt and tilt strength applied to it.
- */
-float3 tilt_effective_normal_get(const SculptSession &ss, const Brush &brush);
 
 /**
  * The brush uses translations calculated at the beginning of the stroke. They can't be calculated

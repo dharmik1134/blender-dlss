@@ -38,8 +38,7 @@ StrokeToggleSettings create_toggle_settings(const wmOperator &op, Main &bmain, P
 void update_sculpt_normal(const Depsgraph &depsgraph,
                           const Object &ob,
                           const VPaint &vp,
-                          const Brush &brush,
-                          IndexMask node_mask);
+                          const Brush &brush);
 
 bool mode_toggle_poll_test(bContext *C);
 

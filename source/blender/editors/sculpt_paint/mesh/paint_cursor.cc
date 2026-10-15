@@ -690,25 +690,15 @@ static void cursor_space_drawing_setup(const PaintCursorContext &pcontext)
                             pcontext.normal;
 
   if (BKE_brush_has_cube_tip(brush, pcontext.mode)) {
-    float local_mat[4][4];
-    float local_mat_inv[4][4];
-
     /* TODO: For brushes that does not support rake, we should allow users to set a starting
      * rotation. Should be implemented after moving Rake and Rotation settings from the texture
      * datablock. */
     const float tip_rotation = bke::brush::tip_rotation_get(*pcontext.paint, *brush);
-    calc_brush_local_mat(0,
-                         tip_rotation,
-                         pcontext.vc,
-                         *pcontext.vc.obact,
-                         normal,
-                         pcontext.location,
-                         1.0f,
-                         local_mat,
-                         local_mat_inv);
+    const float4x4 local_mat_inv = math::invert(
+        calc_brush_local_mat(tip_rotation, float3(1.0f), pcontext.vc, normal, pcontext.location));
 
     GPU_matrix_mul(pcontext.vc.obact->object_to_world().ptr());
-    GPU_matrix_mul(local_mat_inv);
+    GPU_matrix_mul(local_mat_inv.ptr());
     return;
   }
 
