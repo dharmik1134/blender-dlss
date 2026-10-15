@@ -939,6 +939,146 @@ static void set_quality_rate_options(const MovieWriter *context,
   }
 }
 
+/* If we leave max bitrate at default, NVENC chooses some sort of internal cap,
+ * which can limit practically achievable quality (e.g. making hardware encode
+ * be much worse quality than software).
+ *
+ * We could just set a "very high" max bitrate, but that raises the decoding device
+ * "supported level" requirement, and thus might make the video non decodable somewhere.
+ * https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvenc-video-encoder-api-prog-guide/index.html#rate-control
+ *
+ * So, we pick the max bitrate that still fits within the regular level of the resolution / framerate that
+ * we are rendering at. */
+static int64_t nvenc_quality_max_rate(const AVCodecContext *c,
+                                      const AVCodecID codec_id,
+                                      const AVPixelFormat sw_format,
+                                      AVDictionary **opts)
+{
+  struct LevelLimit {
+    int64_t picture_size;
+    int64_t sample_rate;
+    int64_t bit_rate;
+  };
+  const double fps = av_q2d(av_inv_q(c->time_base));
+  if (codec_id == AV_CODEC_ID_H264) {
+    /* H.264 uses 16x16 macroblocks. The table stores High profile's VCL bitrate limits (1250).
+     * Match the profiles selected by ffmpeg, where NV12 defaults to Main (factor 1000),
+     * while P010 forces High 10 (factor 3000). Level limits:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/h264_levels.c */
+    static constexpr LevelLimit limits[] = {
+        /* 1.0 */ {99, 1485, 80'000},
+        /* 1.1 */ {396, 3000, 240'000},
+        /* 1.2 */ {396, 6000, 480'000},
+        /* 1.3 */ {396, 11880, 960'000},
+        /* 2.0 */ {396, 11880, 2'500'000},
+        /* 2.1 */ {792, 19800, 5'000'000},
+        /* 2.2 */ {1620, 20250, 5'000'000},
+        /* 3.0 */ {1620, 40500, 12'500'000},
+        /* 3.1 */ {3600, 108000, 17'500'000},
+        /* 3.2 */ {5120, 216000, 25'000'000},
+        /* 4.0 */ {8192, 245760, 25'000'000},
+        /* 4.1 */ {8192, 245760, 62'500'000},
+        /* 4.2 */ {8704, 522240, 62'500'000},
+        /* 5.0 */ {22080, 589824, 168'750'000},
+        /* 5.1 */ {36864, 983040, 300'000'000},
+        /* 5.2 */ {36864, 2073600, 300'000'000},
+        /* 6.0 */ {139264, 4177920, 300'000'000},
+        /* 6.1 */ {139264, 8355840, 600'000'000},
+        /* 6.2 */ {139264, 16711680, 1'000'000'000},
+    };
+    const int bit_rate_factor = sw_format == AV_PIX_FMT_P010 ? 3000 : 1000;
+    const int64_t width = (int64_t(c->width) + 15) / 16;
+    const int64_t height = (int64_t(c->height) + 15) / 16;
+    const int64_t picture_size = width * height;
+    for (const LevelLimit &limit : limits) {
+      if (picture_size <= limit.picture_size && picture_size * fps <= limit.sample_rate &&
+          width * width <= 8 * limit.picture_size && height * height <= 8 * limit.picture_size)
+      {
+        return limit.bit_rate * bit_rate_factor / 1250;
+      }
+    }
+    return limits[ARRAY_SIZE(limits) - 1].bit_rate * bit_rate_factor / 1250;
+  }
+
+  if (codec_id == AV_CODEC_ID_H265) {
+    /* H.265 uses luma samples and High tier where available (level 4 and above).
+     * Level limits:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/h265_profile_level.c */
+    static constexpr LevelLimit limits[] = {
+        /* 1.0 */ {36864, 552960, 128'000},
+        /* 2.0 */ {122880, 3686400, 1'500'000},
+        /* 2.1 */ {245760, 7372800, 3'000'000},
+        /* 3.0 */ {552960, 16588800, 6'000'000},
+        /* 3.1 */ {983040, 33177600, 10'000'000},
+        /* 4.0 */ {2228224, 66846720, 30'000'000},
+        /* 4.1 */ {2228224, 133693440, 50'000'000},
+        /* 5.0 */ {8912896, 267386880, 100'000'000},
+        /* 5.1 */ {8912896, 534773760, 160'000'000},
+        /* 5.2 */ {8912896, 1069547520, 240'000'000},
+        /* 6.0 */ {35651584, 1069547520, 240'000'000},
+        /* 6.1 */ {35651584, 2139095040, 480'000'000},
+        /* 6.2 */ {35651584, 4278190080LL, 800'000'000},
+    };
+    const int64_t width = c->width;
+    const int64_t height = c->height;
+    const int64_t picture_size = width * height;
+    int64_t max_rate = limits[ARRAY_SIZE(limits) - 1].bit_rate;
+    for (const LevelLimit &limit : limits) {
+      if (picture_size <= limit.picture_size && picture_size * fps <= limit.sample_rate &&
+          width * width <= 8 * limit.picture_size && height * height <= 8 * limit.picture_size)
+      {
+        max_rate = limit.bit_rate;
+        break;
+      }
+    }
+    av_dict_set(opts, "tier", max_rate >= 30'000'000 ? "high" : "main", 0);
+    return max_rate;
+  }
+
+  if (codec_id == AV_CODEC_ID_AV1) {
+    /* AV1 uses luma samples, separate width/height limits, and High tier from level 4.
+     * Level limits:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/av1_levels.c
+     * NVENC's AV1 tier option uses 0/1 rather than main/high:
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/nvenc_av1.c */
+    struct AV1LevelLimit {
+      int64_t picture_size;
+      int max_width;
+      int max_height;
+      int64_t sample_rate;
+      int64_t bit_rate;
+    };
+    static constexpr AV1LevelLimit limits[] = {
+        /* 2.0 */ {147456, 2048, 1152, 4423680, 1'500'000},
+        /* 2.1 */ {278784, 2816, 1584, 8363520, 3'000'000},
+        /* 3.0 */ {665856, 4352, 2448, 19975680, 6'000'000},
+        /* 3.1 */ {1065024, 5504, 3096, 31950720, 10'000'000},
+        /* 4.0 */ {2359296, 6144, 3456, 70778880, 30'000'000},
+        /* 4.1 */ {2359296, 6144, 3456, 141557760, 50'000'000},
+        /* 5.0 */ {8912896, 8192, 4352, 267386880, 100'000'000},
+        /* 5.1 */ {8912896, 8192, 4352, 534773760, 160'000'000},
+        /* 5.2 */ {8912896, 8192, 4352, 1069547520, 240'000'000},
+        /* 6.0 */ {35651584, 16384, 8704, 1069547520, 240'000'000},
+        /* 6.1 */ {35651584, 16384, 8704, 2139095040, 480'000'000},
+        /* 6.2 */ {35651584, 16384, 8704, 4278190080LL, 800'000'000},
+    };
+    const int64_t picture_size = int64_t(c->width) * c->height;
+    int64_t max_rate = limits[ARRAY_SIZE(limits) - 1].bit_rate;
+    for (const AV1LevelLimit &limit : limits) {
+      if (picture_size <= limit.picture_size && c->width <= limit.max_width &&
+          c->height <= limit.max_height && picture_size * fps <= limit.sample_rate)
+      {
+        max_rate = limit.bit_rate;
+        break;
+      }
+    }
+    ffmpeg_dict_set_int(opts, "tier", max_rate >= 30'000'000 ? 1 : 0);
+    return max_rate;
+  }
+
+  return 500'000'000;
+}
+
 /* Different hardware encoders take different options w.r.t. quality. Try to map
  * our quality enum / custom CRF to that. The actual mappings could
  * probably be improved. */
@@ -1014,11 +1154,7 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
     cq = math::clamp(cq, 1, codec_id == AV_CODEC_ID_AV1 ? 63 : 51);
     av_dict_set(opts, "rc", "vbr", 0);
     ffmpeg_dict_set_int(opts, "cq", cq);
-    /* Zero max bitrate lets NVENC choose an internal cap, which can prevent CQ from reaching
-     * the requested quality. Use a generous explicit ceiling for quality-based encoding.
-     * https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvenc-video-encoder-api-prog-guide/index.html#rate-control
-     */
-    c->rc_max_rate = 500'000'000;
+    c->rc_max_rate = nvenc_quality_max_rate(c, codec_id, sw_format, opts);
   }
   else if (is_amf) {
     /* AMF references:
