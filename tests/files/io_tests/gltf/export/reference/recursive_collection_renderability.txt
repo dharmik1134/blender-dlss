@@ -11,26 +11,14 @@ None
     {
       "name": "Scene",
       "nodes": [
-        6,
-        8,
-        9
+        2,
+        3,
+        4
       ]
     }
   ],
   "nodes": [
     {
-      "mesh": 0,
-      "name": "Suzanne",
-      "translation": [
-        0,
-        0,
-        -3
-      ]
-    },
-    {
-      "children": [
-        0
-      ],
       "name": "Collection 1",
       "translation": [
         3,
@@ -39,37 +27,13 @@ None
       ]
     },
     {
-      "mesh": 1,
+      "mesh": 0,
       "name": "Cube"
     },
     {
-      "mesh": 2,
-      "name": "Sphere",
-      "translation": [
-        0,
-        0,
-        2.816
-      ]
-    },
-    {
-      "mesh": 0,
-      "name": "Suzanne",
-      "translation": [
-        0,
-        0,
-        -3
-      ]
-    },
-    {
-      "name": "Collection 1"
-    },
-    {
       "children": [
-        1,
-        2,
-        3,
-        4,
-        5
+        0,
+        1
       ],
       "name": "Collection",
       "translation": [
@@ -79,18 +43,6 @@ None
       ]
     },
     {
-      "mesh": 0,
-      "name": "Suzanne",
-      "translation": [
-        0,
-        0,
-        -3
-      ]
-    },
-    {
-      "children": [
-        7
-      ],
       "name": "Collection 1",
       "translation": [
         3,
@@ -99,7 +51,7 @@ None
       ]
     },
     {
-      "mesh": 1,
+      "mesh": 0,
       "name": "Cube"
     }
   ],
@@ -121,7 +73,7 @@ None
   ],
   "meshes": [
     {
-      "name": "Suzanne",
+      "name": "Cube",
       "primitives": [
         {
           "attributes": {
@@ -129,34 +81,8 @@ None
             "NORMAL": 1,
             "TEXCOORD_0": 2
           },
-          "indices": 3
-        }
-      ]
-    },
-    {
-      "name": "Cube",
-      "primitives": [
-        {
-          "attributes": {
-            "POSITION": 4,
-            "NORMAL": 5,
-            "TEXCOORD_0": 6
-          },
-          "indices": 7,
+          "indices": 3,
           "material": 0
-        }
-      ]
-    },
-    {
-      "name": "Sphere",
-      "primitives": [
-        {
-          "attributes": {
-            "POSITION": 8,
-            "NORMAL": 9,
-            "TEXCOORD_0": 10
-          },
-          "indices": 11
         }
       ]
     }
@@ -164,40 +90,6 @@ None
   "accessors": [
     {
       "bufferView": 0,
-      "componentType": 5126,
-      "count": 1966,
-      "max": [
-        1.367,
-        0.984,
-        0.852
-      ],
-      "min": [
-        -1.367,
-        -0.984,
-        -0.852
-      ],
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 1,
-      "componentType": 5126,
-      "count": 1966,
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 2,
-      "componentType": 5126,
-      "count": 1966,
-      "type": "VEC2"
-    },
-    {
-      "bufferView": 3,
-      "componentType": 5123,
-      "count": 2904,
-      "type": "SCALAR"
-    },
-    {
-      "bufferView": 4,
       "componentType": 5126,
       "count": 24,
       "max": [
@@ -213,167 +105,57 @@ None
       "type": "VEC3"
     },
     {
-      "bufferView": 5,
+      "bufferView": 1,
       "componentType": 5126,
       "count": 24,
       "type": "VEC3"
     },
     {
-      "bufferView": 6,
+      "bufferView": 2,
       "componentType": 5126,
       "count": 24,
       "type": "VEC2"
     },
     {
-      "bufferView": 7,
+      "bufferView": 3,
       "componentType": 5123,
       "count": 36,
-      "type": "SCALAR"
-    },
-    {
-      "bufferView": 8,
-      "componentType": 5126,
-      "count": 1984,
-      "max": [
-        1.0,
-        1,
-        1.0
-      ],
-      "min": [
-        -1.0,
-        -1,
-        -1
-      ],
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 9,
-      "componentType": 5126,
-      "count": 1984,
-      "type": "VEC3"
-    },
-    {
-      "bufferView": 10,
-      "componentType": 5126,
-      "count": 1984,
-      "type": "VEC2"
-    },
-    {
-      "bufferView": 11,
-      "componentType": 5123,
-      "count": 2880,
       "type": "SCALAR"
     }
   ],
   "bufferViews": [
     {
       "buffer": 0,
-      "byteLength": 23592,
+      "byteLength": 288,
       "byteOffset": 0,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteLength": 23592,
-      "byteOffset": 23592,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 15728,
-      "byteOffset": 47184,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 5808,
-      "byteOffset": 62912,
-      "target": 34963
-    },
-    {
-      "buffer": 0,
       "byteLength": 288,
-      "byteOffset": 68720,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 288,
-      "byteOffset": 69008,
+      "byteOffset": 288,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 192,
-      "byteOffset": 69296,
+      "byteOffset": 576,
       "target": 34962
     },
     {
       "buffer": 0,
       "byteLength": 72,
-      "byteOffset": 69488,
-      "target": 34963
-    },
-    {
-      "buffer": 0,
-      "byteLength": 23808,
-      "byteOffset": 69560,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 23808,
-      "byteOffset": 93368,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 15872,
-      "byteOffset": 117176,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteLength": 5760,
-      "byteOffset": 133048,
+      "byteOffset": 768,
       "target": 34963
     }
   ],
   "buffers": [
     {
-      "byteLength": 138808,
+      "byteLength": 840,
       "uri": "recursive_collection_renderability.bin"
     }
   ]
-}[[0.438 0.164 0.766]
- [0.438 0.164 0.766]
- [0.438 0.164 0.766]
- ...
- [-0.859 0.383 -0.383]
- [-0.859 0.383 -0.383]
- [-0.859 0.383 -0.383]]
-[[0.205 -0.821 -0.533]
- [0.360 -0.509 0.782]
- [0.665 -0.201 0.719]
- ...
- [0.538 -0.010 -0.843]
- [0.782 0.623 0.020]
- [-0.543 -0.206 -0.814]]
-[[0.834 0.388]
- [0.834 0.388]
- [0.834 0.388]
- ...
- [0.102 0.405]
- [0.102 0.405]
- [0.102 0.405]]
-[[ 152]
- [   2]
- [  10]
- ...
- [1954]
- [1220]
- [1505]]
-[[1.000 1.000 -1.000]
+}[[1.000 1.000 -1.000]
  [1.000 1.000 -1.000]
  [1.000 1.000 -1.000]
  [1.000 -1.000 -1.000]
@@ -481,31 +263,3 @@ None
  [15]
  [ 0]
  [ 3]]
-[[0.000 1.000 0.000]
- [0.000 1.000 0.000]
- [0.000 1.000 0.000]
- ...
- [0.000 -0.981 -0.195]
- [0.000 -0.981 -0.195]
- [0.000 -0.981 -0.195]]
-[[0.010 0.995 0.098]
- [0.010 0.995 -0.098]
- [0.029 0.995 0.094]
- ...
- [0.029 -0.957 -0.290]
- [-0.010 -0.995 -0.098]
- [-0.029 -0.957 -0.290]]
-[[0.266 0.000]
- [0.734 0.000]
- [0.297 0.000]
- ...
- [0.750 0.938]
- [0.750 0.938]
- [0.750 0.938]]
-[[  53]
- [1964]
- [ 124]
- ...
- [1929]
- [1966]
- [  55]]
