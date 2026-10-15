@@ -1549,6 +1549,8 @@ class VIEW3D_MT_view(Menu):
 
         layout.separator()
 
+        layout.prop(view, "use_sync_view", text="Sync View Across Workspaces")
+
         if context.mode in {'PAINT_TEXTURE', 'PAINT_VERTEX', 'PAINT_WEIGHT', 'SCULPT'}:
             layout.operator("view3d.view_selected", text="Center Last Stroke")
         else:
@@ -1560,10 +1562,6 @@ class VIEW3D_MT_view(Menu):
         layout.operator("view3d.view_persportho", text="Perspective/Orthographic")
         layout.menu("VIEW3D_MT_view_local")
         layout.prop(view, "show_viewer", text="Viewer Node")
-
-        layout.separator()
-
-        layout.prop(view, "use_sync_view")
 
         layout.separator()
 
