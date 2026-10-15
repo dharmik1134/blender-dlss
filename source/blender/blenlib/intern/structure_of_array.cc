@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_simd.hh"
-#include "BLI_structure_of_array.hh"
+#include "BLI_structure_of_array_conversion.hh"
 
 namespace blender {
 

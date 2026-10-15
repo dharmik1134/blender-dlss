@@ -4,7 +4,9 @@
 
 #pragma once
 
-#include "BLI_structure_of_array.hh"
+#include "BLI_index_range.hh"
+#include "BLI_structure_of_array_conversion.hh"
+#include "BLI_utildefines.hh"
 
 namespace blender {
 
@@ -25,7 +27,7 @@ struct SoaWriteMixinBase {};
 
 template<typename Derived, typename ValueT> class SoaReadMixin : public SoaReadMixinBase {
  private:
-  using SoaTypeSequence = detail::to_soa_type_sequence_t<ValueT>;
+  using SoaTypeSequence = soa_type_sequence_t<ValueT>;
   static constexpr auto soa_index_sequence = std::make_index_sequence<SoaTypeSequence::size()>();
 
   template<size_t... I>
@@ -72,7 +74,7 @@ template<typename Derived, typename ValueT> class SoaReadMixin : public SoaReadM
 
 template<typename Derived, typename ValueT> class SoaWriteMixin : public SoaWriteMixinBase {
  private:
-  using SoaTypeSequence = detail::to_soa_type_sequence_t<ValueT>;
+  using SoaTypeSequence = soa_type_sequence_t<ValueT>;
   static constexpr auto soa_index_sequence = std::make_index_sequence<SoaTypeSequence::size()>();
 
   template<size_t... I>
@@ -141,7 +143,7 @@ template<SoaType T> class MutableSoaSpans;
 
 template<SoaType T> class SoaSpans : public SoaReadMixin<SoaSpans<T>, T> {
  private:
-  using SoaTypeSequence = detail::to_soa_type_sequence_t<T>;
+  using SoaTypeSequence = soa_type_sequence_t<T>;
   using PointerTuple = decltype(to_soa_const_pointer_tuple(SoaTypeSequence()));
 
   int64_t size_ = 0;
@@ -193,7 +195,7 @@ template<SoaType T>
 class MutableSoaSpans : public SoaReadMixin<MutableSoaSpans<T>, T>,
                         public SoaWriteMixin<MutableSoaSpans<T>, T> {
  private:
-  using SoaTypeSequence = detail::to_soa_type_sequence_t<T>;
+  using SoaTypeSequence = soa_type_sequence_t<T>;
   using PointerTuple = decltype(to_soa_pointer_tuple(SoaTypeSequence()));
 
   int64_t size_ = 0;

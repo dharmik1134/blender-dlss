@@ -2,8 +2,10 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
+#include "BLI_color_types.hh"
 #include "testing/testing.h"
 
+#include "BLI_math_vector_types.hh"
 #include "BLI_structure_of_array_fixed.hh"
 
 namespace blender::tests {

@@ -385,6 +385,7 @@ set(SRC
   BLI_string_utf8_symbols.hh
   BLI_string_utils.hh
   BLI_structure_of_array.hh
+  BLI_structure_of_array_conversion.hh
   BLI_structure_of_array_fixed.hh
   BLI_structure_of_array_span.hh
   BLI_sub_frame.hh

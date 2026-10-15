@@ -6,6 +6,7 @@
 
 #include <concepts>
 
+#include "BLI_memory_utils.hh"
 #include "BLI_structure_of_array_span.hh"
 
 namespace blender::multi_eval {
@@ -57,7 +58,7 @@ template<typename ParamTag> constexpr size_t param_pointer_num()
 {
   using T = typename ParamTag::base_type;
   if constexpr (ParamTag::use_soa) {
-    return detail::to_soa_type_sequence_t<T>::size();
+    return soa_type_sequence_t<T>::size();
   }
   else {
     return 1;

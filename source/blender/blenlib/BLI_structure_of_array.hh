@@ -4,47 +4,56 @@
 
 #pragma once
 
-#include "BLI_color_types.hh"
-#include "BLI_math_vector_types.hh"
+/**
+ * High performance CPU code often makes use of SIMD instructions to process multiple elements at
+ * once on the same thread. To use SIMD, it's often benefitial when data is layed out as
+ * "Structure-of-Arrays" (SoA) instead of "Array-of-Structures" (AoS):
+ * - SoA: Store each component in a separate array. For example, to store 3D positions, there are
+ *   separate arrays for all the x values, y values and z values.
+ * - AoS: The more common way of storing data like positions. All vector components are stored
+ *   interleaved: xyzxyzxyz. This is the case when just storing Vector<float3>.
+ *
+ * This and related headers provide common tooling to work structure-of-array data more easily. It
+ * provides ways to pass related buffers around and to convert from one format to the other.
+ */
+
 #include "BLI_parameter_pack_utils.hh"
 
 namespace blender {
 
+/**
+ * Number of structure-of-array components for a specific type. This needs to be specialized for
+ * other types. For example, for float3 this is 3.
+ */
 template<typename T> constexpr size_t soa_component_num = 0;
 
-template<typename T, int Size> constexpr size_t soa_component_num<VecBase<T, Size>> = Size;
-template<size_t I, typename T, int Size>
-constexpr const T &fetch_soa_component(const VecBase<T, Size> &vec)
-{
-  return vec[I];
-}
-
+/**
+ * For a type to support structure-of-array processing it:
+ * 1. Needs to be trivial.
+ * 2. Set the soa_component_num to the correct value.
+ * 3. Implement fetch_soa_component.
+ */
 template<typename T>
-  requires(requires(const T &t) {
-            []<typename C, eSpace S, eAlpha A>(const ColorRGBA<C, S, A> &) {}(t);
-          })
-constexpr size_t soa_component_num<T> = 4;
+concept SoaType = std::is_trivial_v<T> && soa_component_num<T> > 0 &&
+                  requires(const T &value) { fetch_soa_component<0>(value); };
 
-template<size_t I, typename T, eSpace Space, eAlpha Alpha>
-constexpr const T &fetch_soa_component(const ColorRGBA<T, Space, Alpha> &color)
+/** Create the struct from its components. */
+template<typename T, typename... Args> inline T struct_from_soa_components(Args &&...args)
 {
-  return color[I];
+  /* This assumes that the components are ordered currently and that this constructor exists which
+   * is always true currently. However, it could be generalized further if necessary. */
+  return T{args...};
 }
 
+/**
+ * Retrieve a tuple where each of the components (e.g. the x, y and z value of a vector) is a
+ * separate item.
+ */
 template<typename T> inline auto to_soa_components(const T &value)
 {
   return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
     return std::tuple(fetch_soa_component<I>(value)...);
   }(std::make_index_sequence<soa_component_num<T>>());
-}
-
-template<typename T>
-concept SoaType = std::is_trivial_v<T> && soa_component_num<T> > 0 &&
-                  requires(const T &value) { fetch_soa_component<0>(value); };
-
-template<typename T, typename... Args> inline T struct_from_soa_components(Args &&...args)
-{
-  return T{args...};
 }
 
 namespace detail {
@@ -54,71 +63,13 @@ template<typename T> inline auto to_soa_type_sequence()
     return TypeSequence<std::decay_t<decltype(fetch_soa_component<I>(std::declval<T>()))>...>();
   }(std::make_index_sequence<soa_component_num<T>>());
 }
-
-template<typename T> using to_soa_type_sequence_t = decltype(detail::to_soa_type_sequence<T>());
-
 }  // namespace detail
 
+/** Creates e.g. a TypeSequence<float, float, float> for float3. */
+template<typename T> using soa_type_sequence_t = decltype(detail::to_soa_type_sequence<T>());
+
+/** Get the type if a specific component. E.g. soa_component_t<float3, 2> == float. */
 template<typename T, size_t I>
-using soa_component_t = detail::to_soa_type_sequence_t<T>::template at_index<I>;
-
-void aos_to_soa_3x4byte(int64_t size, const void *src, void *a, void *b, void *c);
-void soa_to_aos_3x4byte(int64_t size, const void *a, const void *b, const void *c, void *dst);
-
-void aos_to_soa_4x4byte(int64_t size, const void *src, void *a, void *b, void *c, void *d);
-void soa_to_aos_4x4byte(
-    int64_t size, const void *a, const void *b, const void *c, const void *d, void *dst);
-
-template<typename T>
-concept Is3x4Bytes = soa_component_num<T> == 3 && sizeof(T) == 12 &&
-                     sizeof(soa_component_t<T, 0>) == 4 && sizeof(soa_component_t<T, 1>) == 4 &&
-                     sizeof(soa_component_t<T, 2>) == 4;
-
-template<typename T>
-concept Is4x4Bytes = soa_component_num<T> == 4 && sizeof(T) == 16 &&
-                     sizeof(soa_component_t<T, 0>) == 4 && sizeof(soa_component_t<T, 1>) == 4 &&
-                     sizeof(soa_component_t<T, 2>) == 4 && sizeof(soa_component_t<T, 3>) == 4;
-
-template<Is3x4Bytes T>
-inline void aos_to_soa(const int64_t size,
-                       const T *src,
-                       soa_component_t<T, 0> *a,
-                       soa_component_t<T, 1> *b,
-                       soa_component_t<T, 2> *c)
-{
-  aos_to_soa_3x4byte(size, src, a, b, c);
-}
-
-template<Is3x4Bytes T>
-inline void soa_to_aos(const int64_t size,
-                       const soa_component_t<T, 0> *a,
-                       const soa_component_t<T, 1> *b,
-                       const soa_component_t<T, 2> *c,
-                       T *dst)
-{
-  soa_to_aos_3x4byte(size, a, b, c, dst);
-}
-
-template<Is4x4Bytes T>
-inline void aos_to_soa(const int64_t size,
-                       const T *src,
-                       soa_component_t<T, 0> *a,
-                       soa_component_t<T, 1> *b,
-                       soa_component_t<T, 2> *c,
-                       soa_component_t<T, 3> *d)
-{
-  aos_to_soa_4x4byte(size, src, a, b, c, d);
-}
-
-template<Is4x4Bytes T>
-inline void soa_to_aos(const int64_t size,
-                       const soa_component_t<T, 0> *a,
-                       const soa_component_t<T, 1> *b,
-                       const soa_component_t<T, 2> *c,
-                       const soa_component_t<T, 3> *d,
-                       T *dst)
-{
-  soa_to_aos_4x4byte(size, a, b, c, d, dst);
-}
+using soa_component_t = soa_type_sequence_t<T>::template at_index<I>;
 
 }  // namespace blender

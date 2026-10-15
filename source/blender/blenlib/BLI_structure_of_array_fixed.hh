@@ -18,7 +18,7 @@ template<SoaType T, int64_t Capacity>
 class FixedSoaArrays : public SoaReadMixin<FixedSoaArrays<T, Capacity>, T>,
                        public SoaWriteMixin<FixedSoaArrays<T, Capacity>, T> {
  private:
-  using SoaTypeSequence = detail::to_soa_type_sequence_t<T>;
+  using SoaTypeSequence = soa_type_sequence_t<T>;
   using SoaArrayTuple = decltype(to_fixed_soa_array_tuple<Capacity>(SoaTypeSequence()));
   using ConstPointerTuple = decltype(to_soa_const_pointer_tuple(SoaTypeSequence()));
   using MutablePointerTuple = decltype(to_soa_pointer_tuple(SoaTypeSequence()));
