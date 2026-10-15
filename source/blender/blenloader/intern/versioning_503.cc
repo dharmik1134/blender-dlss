@@ -696,7 +696,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 2)) {
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
     const auto find_v3d_to_sync_fn = [](bScreen &screen,
                                         const bool allow_camera_view) -> View3D * {
       for (ScrArea &area : screen.areabase) {
