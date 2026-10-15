@@ -33,6 +33,7 @@
 #  include "BLI_path_utils.hh"
 #  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
+#  include "BLI_task.hh"
 #  include "BLI_utildefines.hh"
 
 #  include "BKE_blender_project.hh"
@@ -446,6 +447,48 @@ static ImBuf *alloc_imbuf_for_colorspace_transform(const ImBuf *input_ibuf)
   return result_ibuf;
 }
 
+/* Convert interleaved RGBA floats to planar GBRA/GBR and flip vertically, since swscale does not
+ * support packed RGBA float input. Only preserve and un-premultiply alpha when needed. */
+static void float_interleaved_to_planar(const ImBuf *image, AVFrame *frame)
+{
+  const bool use_alpha = frame->format == AV_PIX_FMT_GBRAPF32LE;
+  const size_t linesize = frame->linesize[0];
+  BLI_assert(ELEM(frame->format, AV_PIX_FMT_GBRPF32LE, AV_PIX_FMT_GBRAPF32LE));
+  BLI_assert(frame->linesize[1] == linesize && frame->linesize[2] == linesize &&
+             (!use_alpha || frame->linesize[3] == linesize));
+  const float *pixels = image->float_data();
+  threading::parallel_for(IndexRange(frame->height), 64, [&](const IndexRange y_range) {
+    for (const int64_t y : y_range) {
+      const size_t dst_offset = linesize * (frame->height - y - 1);
+      float *dst_g = reinterpret_cast<float *>(frame->data[0] + dst_offset);
+      float *dst_b = reinterpret_cast<float *>(frame->data[1] + dst_offset);
+      float *dst_r = reinterpret_cast<float *>(frame->data[2] + dst_offset);
+      const float *src = pixels + int64_t(image->x) * y * 4;
+
+      if (use_alpha) {
+        float *dst_a = reinterpret_cast<float *>(frame->data[3] + dst_offset);
+        for (int x = 0; x < frame->width; x++) {
+          float tmp[4];
+          premul_to_straight_v4_v4(tmp, src);
+          *dst_r++ = tmp[0];
+          *dst_g++ = tmp[1];
+          *dst_b++ = tmp[2];
+          *dst_a++ = tmp[3];
+          src += 4;
+        }
+      }
+      else {
+        for (int x = 0; x < frame->width; x++) {
+          *dst_r++ = src[0];
+          *dst_g++ = src[1];
+          *dst_b++ = src[2];
+          src += 4;
+        }
+      }
+    }
+  });
+}
+
 /* read and encode a frame of video from the buffer */
 static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ibuf)
 {
@@ -488,49 +531,12 @@ static AVFrame *generate_video_frame(MovieWriter *context, const ImBuf *input_ib
     av_frame_make_writable(rgb_frame);
   }
 
-  const size_t linesize_dst = rgb_frame->linesize[0];
   if (use_float) {
-    /* Float image: need to split up the image into a planar format,
-     * because `libswscale` does not support RGBA->YUV conversions from
-     * packed float formats.
-     * Un-premultiply the image if the output format supports alpha, to
-     * match the format of the byte image. */
-    BLI_assert_msg(rgb_frame->linesize[1] == linesize_dst &&
-                       rgb_frame->linesize[2] == linesize_dst &&
-                       rgb_frame->linesize[3] == linesize_dst,
-                   "ffmpeg frame should be 4 same size planes for a floating point image case");
-    for (int y = 0; y < height; y++) {
-      size_t dst_offset = linesize_dst * (height - y - 1);
-      float *dst_g = reinterpret_cast<float *>(rgb_frame->data[0] + dst_offset);
-      float *dst_b = reinterpret_cast<float *>(rgb_frame->data[1] + dst_offset);
-      float *dst_r = reinterpret_cast<float *>(rgb_frame->data[2] + dst_offset);
-      float *dst_a = reinterpret_cast<float *>(rgb_frame->data[3] + dst_offset);
-      const float *src = pixels_fl + image->x * y * 4;
-
-      if (MOV_codec_supports_alpha(context->ffmpeg_codec, context->ffmpeg_profile)) {
-        for (int x = 0; x < image->x; x++) {
-          float tmp[4];
-          premul_to_straight_v4_v4(tmp, src);
-          *dst_r++ = tmp[0];
-          *dst_g++ = tmp[1];
-          *dst_b++ = tmp[2];
-          *dst_a++ = tmp[3];
-          src += 4;
-        }
-      }
-      else {
-        for (int x = 0; x < image->x; x++) {
-          *dst_r++ = src[0];
-          *dst_g++ = src[1];
-          *dst_b++ = src[2];
-          *dst_a++ = src[3];
-          src += 4;
-        }
-      }
-    }
+    float_interleaved_to_planar(image, rgb_frame);
   }
   else if (context->img_convert_frame == nullptr) {
     /* Byte image: flip the image vertically. */
+    const size_t linesize_dst = rgb_frame->linesize[0];
     const size_t linesize_src = rgb_frame->width * 4;
     for (int y = 0; y < height; y++) {
       uint8_t *target = rgb_frame->data[0] + linesize_dst * (height - y - 1);
@@ -1277,8 +1283,12 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   else {
     /* Output pixel format is different, allocate frame for conversion.
      * Setup RGB->YUV conversion with proper coefficients, depending on range and colorspace. */
-    const AVPixelFormat src_format = is_10_bpp || is_12_bpp || is_16_bpp ? AV_PIX_FMT_GBRAPF32LE :
-                                                                           AV_PIX_FMT_RGBA;
+    AVPixelFormat src_format = AV_PIX_FMT_RGBA;
+    if (is_10_bpp || is_12_bpp || is_16_bpp) {
+      src_format = MOV_codec_supports_alpha(context->ffmpeg_codec, context->ffmpeg_profile) ?
+                       AV_PIX_FMT_GBRAPF32LE :
+                       AV_PIX_FMT_GBRPF32LE;
+    }
     context->img_convert_frame = alloc_frame(src_format, c->width, c->height);
     context->sws_ctx = ffmpeg_sws_get_context(c->width,
                                               c->height,
