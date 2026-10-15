@@ -120,7 +120,7 @@ namespace ed::sculpt_paint {
 ActiveElementIndices get_active_element_indices(const Object& object)
 {
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
-  const SculptSession &ss = *object.sculpt;
+  const SculptSession &ss = *object.runtime->sculpt_session;
   switch (pbvh.type()) {
     case bke::pbvh::Type::Mesh:
       BLI_assert((!ss.active_face_index && ss.active_vert_index() == -1) || (ss.active_face_index && ss.active_vert_index() != -1));
@@ -140,17 +140,12 @@ ActiveElementIndices get_active_element_indices(const Object& object)
   return {-1, -1};
 }
 
-
 /* TODO: This should be moved to either BKE_paint.hh or BKE_brush.hh */
 float object_space_radius_get(const ViewContext &vc,
                               const Paint &paint,
                               const Brush &brush,
                               const float3 &location,
                               const float scale_factor)
-float sculpt_calc_radius(const ViewContext &vc,
-                         const Brush &brush,
-                         const Scene &scene,
-                         const float3 location)
 {
   if (!BKE_brush_use_locked_size(&paint, &brush)) {
     return paint_calc_object_space_radius(
