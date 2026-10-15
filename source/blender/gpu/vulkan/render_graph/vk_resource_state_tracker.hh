@@ -169,7 +169,7 @@ class VKResourceStateTracker {
   Vector<ResourceHandle> unused_handles_;
   Map<VkImage, ResourceHandle> image_resources_;
   /**
-   * \brief Resource handles with a zero ref count, not yet discarded. 
+   * \brief Resource handles with a zero ref count, not yet discarded.
    */
   Vector<ResourceHandle> discardable_handles_;
 
