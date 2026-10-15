@@ -263,11 +263,11 @@ def _find_assets(
         asset_data: bpy.types.AssetData = datablock.asset_data
         if not asset_data:
             continue
-        asset_dependencies: set[bpy.types.ID] = _get_asset_dependencies(datablock, blendfile_path)
+        asset_deps: set[bpy.types.ID] = _get_asset_dependencies(datablock, blendfile_path)
         # Include transitive dependency libraries.
-        asset_dependencies.update(set(dep.library for dep in asset_dependencies if dep.library))
+        asset_deps.update(set(dep.library for dep in asset_deps if dep.library))
 
-        bpy.data.file_path_foreach(visit_path_fn, subset=asset_dependencies, flags={
+        bpy.data.file_path_foreach(visit_path_fn, subset=asset_deps, flags={
             'RESOLVE_TOKEN', 'EXPAND_TOKENS', 'EXPAND_SEQUENCES', 'EXPAND_CACHES'})
 
         thumbnail_path = _thumbnail_path(datablock, thumbnail_dir)
