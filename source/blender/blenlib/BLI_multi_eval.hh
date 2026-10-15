@@ -194,11 +194,10 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_args(T &&v)
 }
 
 template<bool UnrollLoop, typename ElementFn, typename... ParamTags, typename... Args>
-[[gnu::flatten, gnu::noinline]] inline void evaluate_element_wise_flattened(
-    const ElementFn &element_fn,
-    TypeSequence<ParamTags...> param_tags,
-    const int64_t size,
-    Args *__restrict... args)
+[[gnu::flatten]] inline void evaluate_element_wise_flattened(const ElementFn &element_fn,
+                                                             TypeSequence<ParamTags...> param_tags,
+                                                             const int64_t size,
+                                                             Args *__restrict... args)
 {
   evaluate_element_wise_impl<UnrollLoop>(
       element_fn, param_tags, std::index_sequence_for<ParamTags...>(), size, args...);
