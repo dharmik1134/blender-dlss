@@ -1528,7 +1528,7 @@ float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const cha
   return bm_vert_calc_shell_factor_ex_impl(v, no, hflag, false);
 }
 
-float BM_vert_calc_shell_factor_ex_with_coincident_neighbors(const BMVert *v,
+float BM_vert_calc_shell_factor_with_coincident_neighbors_ex(const BMVert *v,
                                                              const float no[3],
                                                              const char hflag)
 {
