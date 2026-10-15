@@ -7,9 +7,7 @@
 #include "eevee_bxdf_types.bsl.hh"
 #include "eevee_utility_tx.bsl.hh"
 #include "gpu_shader_compat.hh"
-#include "gpu_shader_math_matrix_construct_lib.glsl"
-#include "gpu_shader_math_vector_lib.glsl"
-#include "gpu_shader_utildefines_lib.glsl"
+#include "gpu_shader_math_matrix_construct.bsl.hh"
 
 namespace eevee {
 
@@ -41,7 +39,7 @@ float3x3 unpack_isotropic_matrix(float4 v)
 struct LTCData {
   /* Inverse LTC matrix. */
   float3x3 Minv;
-  /* LTC lobe attenuation is scaled by this value. */
+  /* LTC lobe attenuation is scaled by 1 minus value. */
   float attenuation_factor;
   /* Type of form factor computation applied during LTC evaluation . */
   LTCFormFactorType form_factor_type;
@@ -64,8 +62,9 @@ struct LTCData {
     ltc_data.Minv[2].z = v4.y;
 
     /* Unpack associated values from 16 lsb of [4]. */
-    ltc_data.attenuation_factor = float(0xFFu & cl.ltc_data_packed[4]) / 255.0f;
-    ltc_data.form_factor_type = LTCFormFactorType(0xFFu & (cl.ltc_data_packed[4] >> 8u));
+    float4 pack = unpackUnorm4x8(cl.ltc_data_packed[4]);
+    ltc_data.attenuation_factor = pack.x;
+    ltc_data.form_factor_type = LTCFormFactorType(pack.y);
 
     return ltc_data;
   }
@@ -76,8 +75,8 @@ struct LTCData {
   void pack_to(ClosureLight &cl) const
   {
     /* Pack associated values in 16 lsb . */
-    uint values_lsb = (0xFFu & uint(attenuation_factor * 255.0f)) |
-                      ((0xFFu & uint(form_factor_type)) << 8u);
+    uint values_lsb = packUnorm4x8(
+        float4(attenuation_factor, float(form_factor_type), 0.0f, 0.0f));
 
     /* Pack matrix values as 9 x fp16, plus associated values in 16 lsb of [4]. */
     cl.ltc_data_packed[0] = packHalf2x16(Minv[0].xy);
@@ -90,7 +89,7 @@ struct LTCData {
   /**
    * Sample matrix data from the isotropic LTC LUT.
    */
-  static LTCData sample_ltc_lut([[resource_table]] const UtilityTexture &util_tx,
+  static LTCData sample_ltc_lut(const UtilityTexture &util_tx,
                                 float3 /* N */,
                                 float3 /* V */,
                                 float cos_theta,
@@ -112,7 +111,6 @@ struct LTCData {
     ltc_data.Minv = Minv;
     ltc_data.form_factor_type = LTCFormFactorType::OneSidedCosineSphereClipped;
     /* LTC attenuation linearly disappears from roughness 0.15 to 0.375. */
-    /* TODO(not_mark): use attenuation_factor to control ltc bleed. */
     ltc_data.attenuation_factor = saturate((roughness - 0.15f) * 2.5f);
     return ltc_data;
   }
@@ -130,7 +128,7 @@ struct LTCData {
 
     LTCData ltc_data;
     ltc_data.Minv = Minv;
-    ltc_data.attenuation_factor = 0.0;
+    ltc_data.attenuation_factor = 1.0f;
     ltc_data.form_factor_type = LTCFormFactorType::OneSidedCosineSphereClipped;
     return ltc_data;
   }
@@ -139,7 +137,7 @@ struct LTCData {
    * Sample matrix data from the isotropic LTC LUT and store to ClosureLight packing.
    */
   static void pack_ltc_lut(ClosureLight &cl,
-                           [[resource_table]] const UtilityTexture &util_tx,
+                           const UtilityTexture &util_tx,
                            float3 N,
                            float3 V,
                            float cos_theta,
