@@ -1326,7 +1326,8 @@ static int setup_hardware_frames(AVCodecContext *codec_ctx,
   frames_ctx->sw_format = sw_format;
   frames_ctx->width = codec_ctx->width;
   frames_ctx->height = codec_ctx->height;
-  frames_ctx->initial_pool_size = 20;
+  /* Note: for VAAPI setting initial_pool_size to fixed value might be needed. For
+   * backends we have now the pool is dynamically sized on demand. */
   if (const int err = av_hwframe_ctx_init(hw_frames_ref); err < 0) {
     av_buffer_unref(&hw_frames_ref);
     return err;
