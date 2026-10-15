@@ -29,6 +29,8 @@
 #endif
 
 #include <fmt/format.h>
+#include <string>
+#include <string_view>
 
 #include "MEM_CacheLimiterC-Api.h"
 #include "MEM_guardedalloc.h"
@@ -48,6 +50,7 @@
 #include "BLI_time.hh"
 #include "BLI_timer.hh"
 #include "BLI_utildefines.hh"
+#include "BLI_vector.hh"
 #include BLI_SYSTEM_PID_H
 
 #include "BLO_core_blend_header.hh"
@@ -3864,6 +3867,19 @@ static void wm_block_image_save_errors(ui::Layout &layout, ReportList &reports)
   }
 }
 
+static void wm_block_save_modified_images_list(const bContext *C,
+                                               ui::Layout &layout,
+                                               const char *idname,
+                                               std::string_view title,
+                                               const Vector<std::string> &names)
+{
+  if (ui::Layout *panel = layout.panel(C, idname, true, title)) {
+    for (const std::string &name : names) {
+      panel->label(name, ICON_NONE);
+    }
+  }
+}
+
 static const char *save_modified_images_dialog_name = "save_modified_images_popup";
 
 static ui::Block *block_create_save_modified_images_dialog(bContext *C, ARegion *region, void *arg)
@@ -3874,8 +3890,8 @@ static ui::Block *block_create_save_modified_images_dialog(bContext *C, ARegion 
 
   ui::Block *block = block_begin(
       C, region, save_modified_images_dialog_name, ui::EmbossType::Emboss);
-  block_flag_enable(
-      block, ui::BLOCK_KEEP_OPEN | ui::BLOCK_LOOP | ui::BLOCK_NO_WIN_CLIP | ui::BLOCK_NUMSELECT);
+  popup_dummy_panel_set(region, block, save_modified_images_dialog_name);
+  block_flag_enable(block, ui::BLOCK_KEEP_OPEN | ui::BLOCK_LOOP | ui::BLOCK_NUMSELECT);
   block_theme_style_set(block, ui::BLOCK_THEME_STYLE_POPUP);
 
   ui::Layout &layout = *uiItemsAlertBox(
@@ -3888,7 +3904,9 @@ static ui::Block *block_create_save_modified_images_dialog(bContext *C, ARegion 
   /* Image Saving Warnings. */
   ReportList reports;
   BKE_reports_init(&reports, RPT_STORE);
-  uint modified_images_count = ED_image_save_all_modified_info(bmain, &reports);
+  SaveModifiedImagesInfo modified_images_info;
+  uint modified_images_count = ED_image_save_all_modified_info(
+      bmain, &reports, &modified_images_info);
   wm_block_image_save_errors(layout, reports);
 
   /* Modified Images Checkbox. */
@@ -3906,6 +3924,25 @@ static ui::Block *block_create_save_modified_images_dialog(bContext *C, ARegion 
             0,
             0,
             "");
+
+  /* Modified Images List. */
+  if (!modified_images_info.packed_images.is_empty() ||
+      !modified_images_info.external_images.is_empty())
+  {
+    layout.separator();
+    if (!modified_images_info.packed_images.is_empty()) {
+      const std::string title = fmt::format(fmt::runtime(RPT_("{} Packed Images")),
+                                            modified_images_info.packed_images.size());
+      wm_block_save_modified_images_list(
+          C, layout, "save_modified_images_packed", title, modified_images_info.packed_images);
+    }
+    if (!modified_images_info.external_images.is_empty()) {
+      const std::string title = fmt::format(fmt::runtime(RPT_("{} External Images")),
+                                            modified_images_info.external_images.size());
+      wm_block_save_modified_images_list(
+          C, layout, "save_modified_images_external", title, modified_images_info.external_images);
+    }
+  }
 
   BKE_reports_free(&reports);
 

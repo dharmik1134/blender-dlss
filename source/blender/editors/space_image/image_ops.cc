@@ -2487,7 +2487,9 @@ bool ED_image_should_save_modified(const Main *bmain)
   return should_save;
 }
 
-int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
+int ED_image_save_all_modified_info(const Main *bmain,
+                                    ReportList *reports,
+                                    SaveModifiedImagesInfo *r_info)
 {
   Set<std::string> unique_paths;
 
@@ -2500,6 +2502,9 @@ int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
       if (BKE_image_has_packedfile(ima) || image_should_pack_during_save_all(ima)) {
         if (ID_IS_EDITABLE(ima)) {
           num_saveable_images++;
+          if (r_info) {
+            r_info->packed_images.append(ima->id.name + 2);
+          }
         }
         else {
           BKE_reportf(reports,
@@ -2518,6 +2523,9 @@ int ED_image_save_all_modified_info(const Main *bmain, ReportList *reports)
       else {
         if (image_has_valid_path(ima)) {
           num_saveable_images++;
+          if (r_info) {
+            r_info->external_images.append(ima->id.name + 2);
+          }
           if (unique_paths.contains_as(ima->filepath)) {
             BKE_reportf(reports,
                         RPT_WARNING,
