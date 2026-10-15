@@ -483,7 +483,7 @@ static ID *loose_data_instantiate_process_check(LooseDataInstantiateContext *ins
     return nullptr;
   }
 
-  BLI_assert(!ID_IS_LINKED(id));
+  BLI_assert(!ID_IS_LINKED(id) || ID_IS_PACKED(id));
   return id;
 }
 
@@ -1517,7 +1517,7 @@ void BKE_blendfile_append(BlendfileLinkAppendContext *lapp_context, ReportList *
   const bool set_fakeuser = (lapp_context->params->flag & BLO_LIBLINK_APPEND_SET_FAKEUSER) != 0;
 
   const int make_local_common_flags =
-      LIB_ID_MAKELOCAL_FULL_LIBRARY |
+      LIB_ID_MAKELOCAL_FULL_LIBRARY | LIB_ID_MAKELOCAL_LINKEDPACKED_KEEP |
       ((lapp_context->params->flag & BLO_LIBLINK_APPEND_ASSET_DATA_CLEAR) != 0 ?
            LIB_ID_MAKELOCAL_ASSET_DATA_CLEAR :
            0) |
@@ -1602,6 +1602,10 @@ void BKE_blendfile_append(BlendfileLinkAppendContext *lapp_context, ReportList *
 
     ID *id = item.new_id;
     if (id == nullptr) {
+      continue;
+    }
+    if (ID_IS_PACKED(id) && (make_local_common_flags & LIB_ID_MAKELOCAL_LINKEDPACKED_KEEP) != 0) {
+      BLI_assert(ID_IS_LINKED(id));
       continue;
     }
     if (ELEM(item.action, LINK_APPEND_ACT_COPY_LOCAL, LINK_APPEND_ACT_REUSE_LOCAL)) {
