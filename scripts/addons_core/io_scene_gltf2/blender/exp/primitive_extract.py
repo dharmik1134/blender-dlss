@@ -438,7 +438,7 @@ class PrimitiveCreator:
 
             self.material_idxs_using_vc[int(material_idx)] = []
 
-            _, _, base_material, material_info = get_base_material(material_idx, self.materials, self.export_settings)
+            _, base_material, material_info = get_base_material(material_idx, self.materials, self.export_settings)
 
             # UVMaps
             self.uvmap_attribute_list = list(
