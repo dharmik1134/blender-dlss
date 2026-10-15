@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/overlay_edit_mode_info.hh"
+#include "infos/overlay_edit_mode_infos.hh"
 
 VERTEX_SHADER_CREATE_INFO(overlay_mesh_loop_normal)
 #ifdef GLSL_CPP_STUBS
@@ -27,19 +27,20 @@ void main()
   /* Avoid undefined behavior after return. */
   final_color = float4(0.0f);
   gl_Position = float4(0.0f);
+  edge_start = edge_pos = float2(0.0f);
 
 #if defined(FACE_NORMAL) || defined(VERT_NORMAL) || defined(LOOP_NORMAL)
   /* Point primitive. */
   constexpr uint input_primitive_vertex_count = 1u;
   /* Line list primitive. */
-  constexpr uint ouput_primitive_vertex_count = 2u;
-  constexpr uint ouput_primitive_count = 1u;
-  constexpr uint ouput_invocation_count = 1u;
+  constexpr uint output_primitive_vertex_count = 2u;
+  constexpr uint output_primitive_count = 1u;
+  constexpr uint output_invocation_count = 1u;
 
-  constexpr uint output_vertex_count_per_invocation = ouput_primitive_count *
-                                                      ouput_primitive_vertex_count;
+  constexpr uint output_vertex_count_per_invocation = output_primitive_count *
+                                                      output_primitive_vertex_count;
   constexpr uint output_vertex_count_per_input_primitive = output_vertex_count_per_invocation *
-                                                           ouput_invocation_count;
+                                                           output_invocation_count;
 
   uint in_primitive_id = uint(gl_VertexID) / output_vertex_count_per_input_primitive;
   uint in_primitive_first_vertex = in_primitive_id * input_primitive_vertex_count;
@@ -138,6 +139,10 @@ void main()
   }
 
   gl_Position = drw_point_world_to_homogenous(world_pos);
+
+  /* Convert to screen position [0..sizeVp]. */
+  edge_start = edge_pos = ((gl_Position.xy / gl_Position.w) * 0.5f + 0.5f) *
+                          uniform_buf.size_viewport;
 
   final_color.a *= (test_occlusion()) ? alpha : 1.0f;
 

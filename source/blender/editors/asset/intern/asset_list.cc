@@ -20,13 +20,16 @@
 
 #include "BKE_context.hh"
 #include "BKE_main.hh"
+#include "BKE_preferences.h"
 #include "BKE_screen.hh"
 
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLI_map.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 #include "BLI_utility_mixins.hh"
 
+#include "DNA_asset_types.h"
+#include "DNA_space_enums.h"
 #include "DNA_space_types.h"
 
 #include "WM_api.hh"
@@ -35,12 +38,15 @@
 #include "../space_file/file_indexer.hh"
 #include "../space_file/filelist.hh"
 
-#include "ED_asset_handle.hh"
 #include "ED_asset_indexer.hh"
 #include "ED_asset_list.hh"
 #include "ED_fileselect.hh"
 #include "ED_screen.hh"
+
 #include "asset_library_reference.hh"
+
+/* TODO somehow update online asset status after downloaded by subscribing to
+ * #WM_MSG_TYPE_REMOTE_DOWNLOADER messages. */
 
 namespace blender::ed::asset::list {
 
@@ -63,7 +69,8 @@ class FileListWrapper {
 
  public:
   explicit FileListWrapper(eFileSelectType filesel_type)
-      : file_list_(filelist_new(filesel_type), filelist_free_fn)
+      : file_list_(filelist_new(filesel_type, /*is_from_global_asset_list=*/true),
+                   filelist_free_fn)
   {
   }
   FileListWrapper(FileListWrapper &&other) = default;
@@ -81,10 +88,10 @@ class FileListWrapper {
 };
 
 class AssetList : NonCopyable {
+ public:
   FileListWrapper filelist_;
   AssetLibraryReference library_ref_;
 
- public:
   AssetList() = delete;
   AssetList(eFileSelectType filesel_type, const AssetLibraryReference &asset_library_ref);
   AssetList(AssetList &&other) = default;
@@ -92,18 +99,16 @@ class AssetList : NonCopyable {
 
   static bool listen(const wmNotifier &notifier);
 
+  void ensure_updated();
   void setup();
   void fetch(const bContext &C);
   void ensure_blocking(const bContext &C);
   void clear(wmWindowManager *wm);
   void clear_current_file_assets(wmWindowManager *wm);
 
-  AssetHandle asset_get_by_index(int index) const;
-
   bool needs_refetch() const;
   bool is_loaded() const;
   asset_system::AssetLibrary *asset_library() const;
-  void iterate(AssetListIndexIterFn fn) const;
   void iterate(AssetListIterFn fn) const;
   int size() const;
   void tag_main_data_dirty() const;
@@ -124,7 +129,28 @@ void AssetList::setup()
   /* TODO pass options properly. */
   filelist_setrecursion(files, FILE_SELECT_MAX_RECURSIONS);
   filelist_setsorting(files, FILE_SORT_ASSET_CATALOG, false);
+
+  const bool use_asset_indexer = !USER_DEVELOPER_TOOL_TEST(&U, no_asset_indexing);
+  filelist_setindexer(files, use_asset_indexer ? &index::file_indexer_asset : &file_indexer_noop);
+
+  char dirpath[FILE_MAX_LIBEXTRA] = "";
+  if (!asset_lib_path.empty()) {
+    STRNCPY(dirpath, asset_lib_path.c_str());
+  }
+  filelist_setdir(files, dirpath);
+}
+
+void AssetList::ensure_updated()
+{
+  FileList *files = filelist_;
+
   filelist_setlibrary(files, &library_ref_);
+
+  const bool show_online = ELEM(
+      U.asset_access, AssetAccess::OnlineAndOffline, AssetAccess::OnlyOnline);
+  const bool show_offline = ELEM(
+      U.asset_access, AssetAccess::OnlineAndOffline, AssetAccess::OnlyOffline);
+
   filelist_setfilter_options(
       files,
       true,
@@ -133,17 +159,10 @@ void AssetList::setup()
       FILE_TYPE_BLENDERLIB,
       FILTER_ID_ALL,
       true,
-      "",
+      /*filter_assets_hide_online=*/!show_online,
+      /*filter_assets_hide_offline=*/!show_offline,
       "");
-
-  const bool use_asset_indexer = !USER_EXPERIMENTAL_TEST(&U, no_asset_indexing);
-  filelist_setindexer(files, use_asset_indexer ? &index::file_indexer_asset : &file_indexer_noop);
-
-  char dirpath[FILE_MAX_LIBEXTRA] = "";
-  if (!asset_lib_path.empty()) {
-    STRNCPY(dirpath, asset_lib_path.c_str());
-  }
-  filelist_setdir(files, dirpath);
+  filelist_set_asset_include_online(files, show_online);
 }
 
 void AssetList::fetch(const bContext &C)
@@ -195,24 +214,6 @@ asset_system::AssetLibrary *AssetList::asset_library() const
   return reinterpret_cast<asset_system::AssetLibrary *>(filelist_asset_library(filelist_));
 }
 
-void AssetList::iterate(AssetListIndexIterFn fn) const
-{
-  FileList *files = filelist_;
-  int numfiles = filelist_files_ensure(files);
-
-  for (int i = 0; i < numfiles; i++) {
-    asset_system::AssetRepresentation *asset = filelist_entry_get_asset_representation(files, i);
-    if (!asset) {
-      continue;
-    }
-
-    if (!fn(*asset, i)) {
-      /* If the callback returns false, we stop iterating. */
-      break;
-    }
-  }
-}
-
 void AssetList::iterate(AssetListIterFn fn) const
 {
   FileList *files = filelist_;
@@ -257,11 +258,6 @@ void AssetList::clear_current_file_assets(wmWindowManager *wm)
   WM_main_add_notifier(NC_ASSET | ND_ASSET_LIST, nullptr);
 }
 
-AssetHandle AssetList::asset_get_by_index(int index) const
-{
-  return {filelist_file(filelist_, index)};
-}
-
 /**
  * \return True if the asset-list needs a UI redraw.
  */
@@ -278,7 +274,7 @@ bool AssetList::listen(const wmNotifier &notifier)
       if (ELEM(notifier.data, ND_ASSET_LIST, ND_ASSET_LIST_READING, ND_ASSET_LIST_PREVIEW)) {
         return true;
       }
-      if (ELEM(notifier.action, NA_ADDED, NA_REMOVED, NA_EDITED)) {
+      if (ELEM(notifier.action, NA_ADDED, NA_REMOVED, NA_EDITED, NA_DOWNLOAD_FINISHED)) {
         return true;
       }
       break;
@@ -298,7 +294,12 @@ int AssetList::size() const
 void AssetList::tag_main_data_dirty() const
 {
   if (filelist_needs_reset_on_main_changes(filelist_)) {
-    filelist_tag_force_reset_mainfiles(filelist_);
+    if (!filelist_is_ready(filelist_)) {
+      filelist_tag_force_reset(filelist_);
+    }
+    else {
+      filelist_tag_force_reset_mainfiles(filelist_);
+    }
   }
 }
 
@@ -372,8 +373,22 @@ static std::optional<eFileSelectType> asset_library_reference_to_fileselect_type
     case ASSET_LIBRARY_ALL:
       return FILE_ASSET_LIBRARY_ALL;
     case ASSET_LIBRARY_ESSENTIALS:
-    case ASSET_LIBRARY_CUSTOM:
+    case ASSET_LIBRARY_ONLINE_ESSENTIALS:
+      return FILE_ASSET_LIBRARY_ESSENTIALS;
+    case ASSET_LIBRARY_CUSTOM: {
+      const bUserAssetLibrary *user_library = BKE_preferences_asset_library_find_index(
+          &U, library_reference.custom_library_index);
+      if (!user_library) {
+        /* The caller should make sure the passed library reference is valid. */
+        BLI_assert_unreachable();
+        return std::nullopt;
+      }
+
+      if (user_library->flag & ASSET_LIBRARY_USE_REMOTE_URL) {
+        return FILE_ASSET_LIBRARY_REMOTE;
+      }
       return FILE_ASSET_LIBRARY;
+    }
     case ASSET_LIBRARY_LOCAL:
       return FILE_MAIN_ASSET;
   }
@@ -406,6 +421,9 @@ void asset_reading_region_listen_fn(const wmRegionListenerParams *params)
       if (ELEM(wmn->data, ND_ASSET_LIST_READING, ND_ASSET_LIST_PREVIEW)) {
         ED_region_tag_refresh_ui(region);
       }
+      if (ELEM(wmn->action, NA_DOWNLOAD_FINISHED)) {
+        ED_region_tag_refresh_ui(region);
+      }
       break;
   }
 }
@@ -415,7 +433,7 @@ static void on_save_post(Main *main,
                          int /*num_pointers*/,
                          void * /*arg*/)
 {
-  wmWindowManager *wm = static_cast<wmWindowManager *>(main->wm.first);
+  wmWindowManager *wm = main->wm.first();
   const AssetLibraryReference current_file_library =
       asset_system::current_file_library_reference();
   clear(&current_file_library, wm);
@@ -433,6 +451,8 @@ void storage_fetch(const AssetLibraryReference *library_reference, const bContex
   }
 
   auto [list, is_new] = ensure_list_storage(*library_reference, *filesel_type);
+  list.ensure_updated();
+
   if (is_new || list.needs_refetch()) {
     list.setup();
     list.fetch(*C);
@@ -448,6 +468,8 @@ void storage_fetch_blocking(const AssetLibraryReference &library_reference, cons
   }
 
   auto [list, is_new] = ensure_list_storage(library_reference, *filesel_type);
+  list.ensure_updated();
+
   if (is_new || list.needs_refetch()) {
     list.setup();
     list.ensure_blocking(C);
@@ -471,13 +493,13 @@ static void foreach_visible_asset_browser_showing_library(
     const wmWindowManager *wm,
     const FunctionRef<void(SpaceFile &sfile)> fn)
 {
-  LISTBASE_FOREACH (const wmWindow *, win, &wm->windows) {
-    const bScreen *screen = WM_window_get_active_screen(win);
-    LISTBASE_FOREACH (const ScrArea *, area, &screen->areabase) {
+  for (const wmWindow &win : wm->windows) {
+    const bScreen *screen = WM_window_get_active_screen(&win);
+    for (const ScrArea &area : screen->areabase) {
       /* Only needs to cover visible file/asset browsers, since others are already cleared through
        * area exiting. */
-      if (area->spacetype == SPACE_FILE) {
-        SpaceFile *sfile = reinterpret_cast<SpaceFile *>(area->spacedata.first);
+      if (area.spacetype == SPACE_FILE) {
+        SpaceFile *sfile = area.spacedata.first_as<SpaceFile>();
         if (sfile->browse_mode == FILE_BROWSE_MODE_ASSETS) {
           if (sfile->asset_params && sfile->asset_params->asset_library_ref == library_reference) {
             fn(*sfile);
@@ -536,6 +558,33 @@ void clear_all_library(const bContext *C)
   clear(&all_lib_ref, CTX_wm_manager(C));
 }
 
+void on_remote_assets_downloaded(wmWindowManager &wm,
+                                 const StringRef library_url,
+                                 const StringRef downloaded_file_abspath)
+{
+  for (const wmWindow &win : wm.windows) {
+    const bScreen *screen = WM_window_get_active_screen(&win);
+    for (const ScrArea &area : screen->areabase) {
+      /* Only needs to cover visible file/asset browsers, since others are already cleared through
+       * area exiting. */
+      if (area.spacetype == SPACE_FILE) {
+        SpaceFile *sfile = area.spacedata.first_as<SpaceFile>();
+        if (sfile->browse_mode == FILE_BROWSE_MODE_ASSETS) {
+          filelist_remote_asset_library_refresh_online_assets_status(
+              sfile->files, library_url, downloaded_file_abspath);
+        }
+      }
+    }
+  }
+
+  for (AssetList &list : libraries_map().values()) {
+    filelist_remote_asset_library_refresh_online_assets_status(
+        list.filelist_, library_url, downloaded_file_abspath);
+  }
+
+  WM_event_add_notifier_ex(&wm, nullptr, NC_ASSET | NA_DOWNLOAD_FINISHED, nullptr);
+}
+
 bool has_list_storage_for_library(const AssetLibraryReference *library_reference)
 {
   return lookup_list(*library_reference) != nullptr;
@@ -551,14 +600,6 @@ bool has_asset_browser_storage_for_library(const AssetLibraryReference *library_
       });
 
   return has_asset_browser;
-}
-
-void iterate(const AssetLibraryReference &library_reference, AssetListIndexIterFn fn)
-{
-  AssetList *list = lookup_list(library_reference);
-  if (list) {
-    list->iterate(fn);
-  }
 }
 
 void iterate(const AssetLibraryReference &library_reference, AssetListIterFn fn)
@@ -577,20 +618,6 @@ asset_system::AssetLibrary *library_get_once_available(
     return nullptr;
   }
   return list->asset_library();
-}
-
-AssetHandle asset_handle_get_by_index(const AssetLibraryReference *library_reference,
-                                      int asset_index)
-{
-  const AssetList *list = lookup_list(*library_reference);
-  return list->asset_get_by_index(asset_index);
-}
-
-asset_system::AssetRepresentation *asset_get_by_index(
-    const AssetLibraryReference &library_reference, int asset_index)
-{
-  AssetHandle asset_handle = asset_handle_get_by_index(&library_reference, asset_index);
-  return reinterpret_cast<asset_system::AssetRepresentation *>(asset_handle.file_data->asset);
 }
 
 bool listen(const wmNotifier *notifier)

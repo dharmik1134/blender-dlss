@@ -10,16 +10,19 @@
 
 #include "BLI_math_rotation.hh"
 #include "BLI_simd.hh"
+#include "BLI_task.hh"
+
+#include "PRF_profile.hh"
 
 #include <Eigen/Core>
 #include <Eigen/Dense>
 #include <Eigen/Eigenvalues>
 
+namespace blender {
+
 /* -------------------------------------------------------------------- */
 /** \name Matrix multiplication
  * \{ */
-
-namespace blender {
 
 template<> float4x4 operator*(const float4x4 &a, const float4x4 &b)
 {
@@ -117,11 +120,9 @@ template double2x2 operator*(const double2x2 &a, const double2x2 &b);
 template double3x3 operator*(const double3x3 &a, const double3x3 &b);
 template double4x4 operator*(const double4x4 &a, const double4x4 &b);
 
-}  // namespace blender
-
 /** \} */
 
-namespace blender::math {
+namespace math {
 
 /* -------------------------------------------------------------------- */
 /** \name Determinant
@@ -503,6 +504,8 @@ template float3 transform_direction(const float3x3 &mat, const float3 &direction
 template float3 transform_direction(const float4x4 &mat, const float3 &direction);
 template float3 project_point(const float4x4 &mat, const float3 &point);
 template float2 project_point(const float3x3 &mat, const float2 &point);
+template float3 project_point_safe(const float4x4 &mat, const float3 &point);
+template float2 project_point_safe(const float3x3 &mat, const float2 &point);
 
 namespace projection {
 
@@ -517,4 +520,179 @@ template float4x4 perspective_infinite(
 
 /** \} */
 
-}  // namespace blender::math
+/**
+ * Check that each column is orthogonal to the others, and that each column is the same length.
+ * In other words, there is no shear, and any scaling is uniform.
+ */
+template<typename T>
+bool is_similarity_transform(const MatBase<T, 3, 3> &matrix, const T &epsilon = 1e-6)
+{
+  if (math::abs(math::dot(matrix[0], matrix[1])) > epsilon) {
+    return false;
+  }
+  if (math::abs(math::dot(matrix[0], matrix[2])) > epsilon) {
+    return false;
+  }
+  if (math::abs(math::dot(matrix[1], matrix[2])) > epsilon) {
+    return false;
+  }
+  const float length_0 = math::length_squared(matrix[0]);
+  const float length_1 = math::length_squared(matrix[1]);
+  const float length_2 = math::length_squared(matrix[2]);
+  if (math::abs(length_0 - length_1) > epsilon) {
+    return false;
+  }
+  if (math::abs(length_0 - length_2) > epsilon) {
+    return false;
+  }
+  if (math::abs(length_1 - length_2) > epsilon) {
+    return false;
+  }
+  return true;
+}
+
+void transform_normals(const float3x3 &transform, MutableSpan<float3> normals)
+{
+  if (math::is_equal(transform, float3x3::identity(), 1e-6f)) {
+    return;
+  }
+  PRF_scope(ProfileCategory::Default);
+  const float3x3 normal_transform = math::transpose(math::invert(transform));
+  if (is_similarity_transform(normal_transform)) {
+    const float3x3 normalized_transform = math::normalize(normal_transform);
+    threading::parallel_for(normals.index_range(), 1024, [&](const IndexRange range) {
+      /* Make local copies of the values for better code-gen in the hot loop below. */
+      const float3 x_axis = normalized_transform.x_axis();
+      const float3 y_axis = normalized_transform.y_axis();
+      const float3 z_axis = normalized_transform.z_axis();
+      float3 *data = normals.data();
+      for (const int64_t i : range) {
+        const float3 n = data[i];
+        data[i] = n.x * x_axis + n.y * y_axis + n.z * z_axis;
+      }
+    });
+  }
+  else {
+    threading::parallel_for(normals.index_range(), 1024, [&](const IndexRange range) {
+      /* Make local copies of the values for better code-gen in the hot loop below. */
+      const float3 x_axis = normal_transform.x_axis();
+      const float3 y_axis = normal_transform.y_axis();
+      const float3 z_axis = normal_transform.z_axis();
+      float3 *data = normals.data();
+      for (const int64_t i : range) {
+        const float3 n = data[i];
+        data[i] = math::normalize(n.x * x_axis + n.y * y_axis + n.z * z_axis);
+      }
+    });
+  }
+}
+
+void transform_normals(Span<float3> src, const float3x3 &transform, MutableSpan<float3> dst)
+{
+  if (math::is_equal(transform, float3x3::identity(), 1e-6f)) {
+    dst.copy_from(src);
+    return;
+  }
+  PRF_scope(ProfileCategory::Default);
+  const float3x3 normal_transform = math::transpose(math::invert(transform));
+  if (is_similarity_transform(normal_transform)) {
+    const float3x3 normalized_transform = math::normalize(normal_transform);
+    threading::parallel_for(src.index_range(), 1024, [&](const IndexRange range) {
+      /* Make local copies of the values for better code-gen in the hot loop below. */
+      const float3 x_axis = normalized_transform.x_axis();
+      const float3 y_axis = normalized_transform.y_axis();
+      const float3 z_axis = normalized_transform.z_axis();
+      const float3 *src_data = src.data();
+      float3 *dst_data = dst.data();
+      for (const int64_t i : range) {
+        const float3 n = src_data[i];
+        dst_data[i] = n.x * x_axis + n.y * y_axis + n.z * z_axis;
+      }
+    });
+  }
+  else {
+    threading::parallel_for(src.index_range(), 1024, [&](const IndexRange range) {
+      /* Make local copies of the values for better code-gen in the hot loop below. */
+      const float3 x_axis = normal_transform.x_axis();
+      const float3 y_axis = normal_transform.y_axis();
+      const float3 z_axis = normal_transform.z_axis();
+      const float3 *src_data = src.data();
+      float3 *dst_data = dst.data();
+      for (const int64_t i : range) {
+        const float3 n = src_data[i];
+        dst_data[i] = math::normalize(n.x * x_axis + n.y * y_axis + n.z * z_axis);
+      }
+    });
+  }
+}
+
+static bool skip_transform(const float4x4 &transform)
+{
+  return math::is_equal(transform, float4x4::identity(), 1e-6f);
+}
+
+void transform_points(const Span<float3> src,
+                      const float4x4 &transform,
+                      MutableSpan<float3> dst,
+                      const bool use_threading)
+{
+  if (skip_transform(transform)) {
+    dst.copy_from(src);
+    return;
+  }
+
+  const auto transform_range = [&](const IndexRange range) {
+    PRF_scope(ProfileCategory::Default);
+    /* Make local copies of the values for better code-gen in the hot loop below. */
+    const float3 x_axis = transform.x_axis();
+    const float3 y_axis = transform.y_axis();
+    const float3 z_axis = transform.z_axis();
+    const float3 loc = transform.location();
+    const float3 *src_data = src.data();
+    float3 *dst_data = dst.data();
+    for (const int64_t i : range) {
+      const float3 p = src_data[i];
+      dst_data[i] = p.x * x_axis + p.y * y_axis + p.z * z_axis + loc;
+    }
+  };
+
+  if (use_threading) {
+    threading::parallel_for(src.index_range(), 1024, transform_range);
+  }
+  else {
+    transform_range(src.index_range());
+  }
+}
+
+void transform_points(const float4x4 &transform,
+                      MutableSpan<float3> points,
+                      const bool use_threading)
+{
+  if (skip_transform(transform)) {
+    return;
+  }
+
+  const auto transform_range = [&](const IndexRange range) {
+    PRF_scope(ProfileCategory::Default);
+    /* Make local copies of the values for better code-gen in the hot loop below. */
+    const float3 x_axis = transform.x_axis();
+    const float3 y_axis = transform.y_axis();
+    const float3 z_axis = transform.z_axis();
+    const float3 loc = transform.location();
+    float3 *data = points.data();
+    for (const int64_t i : range) {
+      const float3 p = data[i];
+      data[i] = p.x * x_axis + p.y * y_axis + p.z * z_axis + loc;
+    }
+  };
+
+  if (use_threading) {
+    threading::parallel_for(points.index_range(), 1024, transform_range);
+  }
+  else {
+    transform_range(points.index_range());
+  }
+}
+
+}  // namespace math
+}  // namespace blender

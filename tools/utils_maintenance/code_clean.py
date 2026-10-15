@@ -38,7 +38,7 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 SOURCE_DIR = os.path.normpath(os.path.join(BASE_DIR, "..", ".."))
 
-# (id: doc-string) pairs.
+# (id: docstring) pairs.
 VERBOSE_INFO = [
     (
         "compile", (
@@ -92,6 +92,8 @@ BUILT_IN_NUMERIC_TYPES = (
 )
 
 IDENTIFIER_CHARS = set(string.ascii_letters + "_" + string.digits)
+
+RE_IDENTIFIER_CHARS = re.compile(r"[" + "".join(list(IDENTIFIER_CHARS)) + "]+")
 
 
 # -----------------------------------------------------------------------------
@@ -232,6 +234,39 @@ def text_prev_eol_nonblank(data: str, pos: int, limit: int) -> int:
     while pos_next > limit and data[pos_next] in " \t":
         pos_next -= 1
     return pos_next
+
+
+def text_is_symbol_or_symbol_fragment(symbol: str) -> bool:
+    """
+    Return true if this can be a symbol or part of a symbol.
+    """
+    return RE_IDENTIFIER_CHARS.fullmatch(symbol) is not None
+
+
+def text_symbol_begins_at(data: str, beg: int, symbol: str) -> bool:
+    if beg + len(symbol) <= len(data):
+        if (data[beg: beg + len(symbol)] == symbol):
+            if beg + len(symbol) == len(data):
+                return True
+            # If it begins with a delimiter, no need to perform other checks.
+            if not text_is_symbol_or_symbol_fragment(symbol[0]):
+                return True
+            if not text_is_symbol_or_symbol_fragment(data[beg + len(symbol)]):
+                return True
+    return False
+
+
+def text_symbol_ends_at(data: str, end: int, symbol: str) -> bool:
+    if end >= len(symbol):
+        if (data[end - len(symbol): end] == symbol):
+            if end == len(symbol):
+                return True
+            # If it ends with a delimiter, no need to perform other checks.
+            if not text_is_symbol_or_symbol_fragment(symbol[-1]):
+                return True
+            if not text_is_symbol_or_symbol_fragment(data[end - (len(symbol) + 1)]):
+                return True
+    return False
 
 
 # -----------------------------------------------------------------------------
@@ -468,7 +503,7 @@ class edit_generators:
         """
 
         # Not default because there are times when the literal sizes don't represent extra dimensions on an array,
-        # where making this edit would be misleading as it would indicate a matrix (for e.g.) when a vector is intended.
+        # where making this edit would be misleading as it would indicate a matrix e.g. when a vector is intended.
         is_default = False
 
         @staticmethod
@@ -782,16 +817,25 @@ class edit_generators:
 
             for use_brackets in (True, False):
 
+                # An operand may contain blank-space (`c == ' '`) but must not begin or end with it,
+                # otherwise it competes with the surrounding `\s+` separators and long multi-line
+                # expressions can end up hanging (only to be rejected).
+                re_operand = r'[^\s\|\(\)](?:[^\|\(\)]*[^\s\|\(\)])?'
+
                 test_equal = (
-                    r'([^\|\(\)]+)'  # group 1 (no (|))
-                    r'\s+==\s+'
-                    r'([^\|\(\)]+)'  # group 2 (no (|))
+                    # group 1 (no (|), no outer blank-space).
+                    '(' + re_operand + ')' +
+                    r'\s+==\s+' +
+                    # group 2 (no (|), no outer blank-space).
+                    '(' + re_operand + ')'
                 )
 
                 test_not_equal = (
-                    r'([^\|\(\)]+)'  # group 1 (no (|))
-                    r'\s+!=\s+'
-                    r'([^\|\(\)]+)'  # group 2 (no (|))
+                    # group 1 (no (|), no outer blank-space).
+                    '(' + re_operand + ')' +
+                    r'\s+!=\s+' +
+                    # group 2 (no (|), no outer blank-space).
+                    '(' + re_operand + ')'
                 )
 
                 if use_brackets:
@@ -972,7 +1016,7 @@ class edit_generators:
             edits = []
 
             # Keep:
-            # - `strucrt Foo;` (forward declaration).
+            # - `struct Foo;` (forward declaration).
             # - `struct Foo {` (declaration).
             # - `struct {` (declaration).
             # In these cases removing will cause a build error (which is technically "safe")
@@ -1183,6 +1227,11 @@ class edit_generators:
                     ("BLI_snprintf_rlen", "SNPRINTF_RLEN"),
                     ("BLI_vsnprintf", "VSNPRINTF"),
                     ("BLI_vsnprintf_rlen", "VSNPRINTF_RLEN"),
+
+                    ("BLI_snprintf_utf8", "SNPRINTF_UTF8"),
+                    ("BLI_snprintf_utf8_rlen", "SNPRINTF_UTF8_RLEN"),
+                    ("BLI_vsnprintf_utf8", "VSNPRINTF_UTF8"),
+                    ("BLI_vsnprintf_utf8_rlen", "VSNPRINTF_UTF8_RLEN"),
             ):
                 for match in re.finditer(
                         r"\b" + src + r"\(([^,]+),\s+([^,]+),",
@@ -1490,7 +1539,7 @@ class edit_generators:
         def _header_exclude(f_basename: str) -> bool:
             # This header only exists to add additional warnings, removing it doesn't impact generated output.
             # Skip this file.
-            if f_basename == "BLI_strict_flags.h":
+            if f_basename == "BLI_strict_flags.hh":
                 return True
             return False
 
@@ -1598,6 +1647,34 @@ class edit_generators:
 
             any_number_re = "(" + "|".join(BUILT_IN_NUMERIC_TYPES) + ")"
 
+            # These can be safely ignored, but `sizeof` accounts for such a large number
+            # of cases that should be left as-is, that it's best to explicitly ignore them.
+            # Otherwise a lot of time is wasted testing changes that don't make sense.
+            ignore_prefix = (
+                "sizeof",
+                "alignof",
+            )
+            ignore_suffix = (
+                "\\n",
+            )
+
+            ignore_suffix_chars = {
+                # Used in templates.
+                ">",
+                # Used in contexts when not casting.
+                ")",
+                ",",
+                ";",
+                # Ending a string with a quote.
+                "\"",
+                # Typically in code-comments.
+                "`",
+                # Inside a string.
+                " ",
+                "'",
+                ".",
+            }
+
             # Handle both:
             # - Simple case:  `(float)(a + b)` -> `float(a + b)`.
             # - Complex Case: `(float)foo(a + b) + c` -> `float(foo(a + b)) + c`
@@ -1608,16 +1685,16 @@ class edit_generators:
                     data,
             ):
                 beg, end = match.span()
-                # This could be ignored, but `sizeof` accounts for such a large number
-                # of cases that should be left as-is, that it's best to explicitly ignore them.
-                if (
-                    (beg > 6) and
-                    (data[beg - 6: beg] == 'sizeof') and
-                    (not data[beg - 7].isalpha())
-                ):
+
+                if any(text_symbol_begins_at(data, end, text) for text in ignore_suffix):
+                    continue
+                if any(text_symbol_ends_at(data, beg, text) for text in ignore_prefix):
                     continue
 
                 char_after = data[end]
+                if char_after in ignore_suffix_chars:
+                    continue
+
                 if char_after == "(":
                     # Simple case.
                     edits.append(Edit(
@@ -2102,7 +2179,7 @@ def run_edits_on_directory(
 def create_parser(edits_all: Sequence[str], edits_all_default: Sequence[str]) -> argparse.ArgumentParser:
     from textwrap import indent
 
-    # Create doc-string for edits.
+    # Create docstring for edits.
     edits_all_docs = []
     for edit in edits_all:
         # `%` -> `%%` is needed for `--help` not to interpret these as formatting arguments.
@@ -2113,7 +2190,7 @@ def create_parser(edits_all: Sequence[str], edits_all_default: Sequence[str]) ->
             )
         )
 
-    # Create doc-string for verbose.
+    # Create docstring for verbose.
     verbose_all_docs = []
     for verbose_id, verbose_doc in VERBOSE_INFO:
         # `%` -> `%%` is needed for `--help` not to interpret these as formatting arguments.

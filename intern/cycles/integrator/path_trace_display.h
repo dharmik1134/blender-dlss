@@ -28,6 +28,9 @@ class PathTraceDisplay {
   explicit PathTraceDisplay(unique_ptr<DisplayDriver> driver);
   virtual ~PathTraceDisplay() = default;
 
+  /* Reset the display update pending state. Is called from the main thread immediately when
+   * requesting a session reset. */
+  void reset();
   /* Reset the display for the new state of render session. Is called whenever session is reset,
    * which happens on changes like viewport navigation or viewport dimension change.
    *
@@ -116,7 +119,7 @@ class PathTraceDisplay {
   /* Get PathTraceDisplay graphics interoperability information which acts as a destination for the
    * device API. */
   GraphicsInteropDevice graphics_interop_get_device();
-  GraphicsInteropBuffer graphics_interop_get_buffer();
+  GraphicsInteropBuffer &graphics_interop_get_buffer();
 
   /* (De)activate GPU display for graphics interoperability outside of regular display update
    * routines. */
@@ -138,7 +141,7 @@ class PathTraceDisplay {
    *
    * If the GPU display supports graphics interoperability then the zeroing the display is to be
    * delegated to the device via the `GraphicsInterop`. */
-  void clear();
+  void zero();
 
   /* Draw the current state of the texture.
    *

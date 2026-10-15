@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 4.5.0 Alpha (b'a7d2b7850ef2')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'8f7aae950179')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-05-05 08:47+0000\n"
-"PO-Revision-Date: 2025-04-14 08:15+0000\n"
+"POT-Creation-Date: 2026-10-12 07:32+0000\n"
+"PO-Revision-Date: 2025-09-08 15:59+0000\n"
 "Last-Translator: william sélifet <williamselifet@live.be>\n"
 "Language-Team: Esperanto <https://translate.blender.org/projects/blender-ui/ui/eo/>\n"
 "Language: eo\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.10.1"
+"X-Generator: Weblate 5.12.1"
 
 
 msgid "Name"
@@ -27,6 +27,10 @@ msgid "Select"
 msgstr "Elektu"
 
 
+msgid "Intersection only"
+msgstr "Interago"
+
+
 msgid "Add"
 msgstr "Aldonia"
 
@@ -37,6 +41,10 @@ msgstr "Kaŝdosiero"
 
 msgid "Deflectors"
 msgstr "Deflekta"
+
+
+msgid "B-Bone"
+msgstr "B-osto"
 
 
 msgid "Angular"
@@ -53,10 +61,6 @@ msgstr "Redoni"
 
 msgid "Window"
 msgstr "Fenestro"
-
-
-msgid "B-Bone"
-msgstr "B-osto"
 
 
 msgid "Attribute"

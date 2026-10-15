@@ -42,9 +42,9 @@ ccl_device_inline float bsdf_get_specular_roughness_squared(const ccl_private Sh
 
 ccl_device_inline float bsdf_get_roughness_pass_squared(const ccl_private ShaderClosure *sc)
 {
-  if (sc->type == CLOSURE_BSDF_OREN_NAYAR_ID) {
+  if (sc->type == CLOSURE_BSDF_OREN_NAYAR_ID || sc->type == CLOSURE_BSDF_ROUGH_TRANSLUCENT_ID) {
     ccl_private OrenNayarBsdf *bsdf = (ccl_private OrenNayarBsdf *)sc;
-    return sqr(sqr(bsdf->roughness));
+    return sqr(sqr(bsdf->param.roughness));
   }
 
   /* For the Principled BSDF, we want the Roughness pass to return the value that
@@ -57,35 +57,87 @@ ccl_device_inline float bsdf_get_roughness_pass_squared(const ccl_private Shader
   return bsdf_get_specular_roughness_squared(sc);
 }
 
+/* Widen the compact ray differential dD after a non-specular bounce so that
+ * texture mip selection on subsequent hits reflects the BSDF lobe's angular
+ * spread. This significantly save memory, and is needed to make image cache
+ * memory usage scale with render tile size rather than overall resolution.
+ *
+ * This must be done consistently between next event estimation and forward
+ * sampling for both to converge to the same result for MIS. This is not just
+ * a theoretical concern, but can otherwise lead to seams.
+ *
+ * To achieve that, the sampled roughness is computed as a MIS weighted
+ * average. This makes it so directions with high contribution from sharp
+ * BSDFs have a lower roughness, as they will have a high MIS weight.
+ *
+ * The amount of widening is scaled by Filter Glossy, which is the setting
+ * to control how much caustics are blurred out. For accurate caustics
+ * image texture lookups and bump ray differentials must be small enough
+ * to capture detail at secondary bounces. */
+ccl_device_forceinline float bsdf_widen_dD(const KernelGlobals kg,
+                                           const float prev_dD,
+                                           const float avg_roughness_squared)
+{
+  if (!(avg_roughness_squared > 0.0f)) {
+    return prev_dD;
+  }
+
+  const float scale = kernel_data.integrator.differential_widen_scale;
+  return max(prev_dD, scale * sqrtf(avg_roughness_squared));
+}
+
 /* An additional term to smooth illumination on grazing angles when using bump mapping
  * based on "A Microfacet-Based Shadowing Function to Solve the Bump Terminator Problem"
  * by Alejandro Conty Estevez, Pascal Lecocq, and Clifford Stein. It preserves detail
  * close to the shadow terminator, and doesn't "wash out" intermediate bumps using a
  * Cook-Torrance GGX function for shading. */
-ccl_device_inline float bump_shadowing_term(const int shader_flag,
-                                            float3 Ng,
-                                            const float3 N,
-                                            float3 I)
+ccl_device_inline float bump_shadowing_term(const ccl_private ShaderData *sd,
+                                            const ccl_private ShaderClosure *sc,
+                                            const float3 I,
+                                            const bool is_eval)
 {
-  const float cosNgI = dot(Ng, I);
-  const float cosNgN = dot(Ng, N);
-  const float cosNI = dot(N, I);
-
-  /* dot(Ng, I) * dot(Ng, N) tells us if I and N are on the same side of the actual geometry.
-   * If incoming(I) and normal(N) are on the same side we reject refractions, dot(N, I) < 0.
-   * If they are on different sides we reject reflections, dot(N, I) > 0. */
-  if (cosNgI * cosNgN * cosNI < 0.0f) {
-    return 0.0f;
-  }
-
-  /* When bump map correction is not used do skip the smoothing. */
-  if ((shader_flag & SD_USE_BUMP_MAP_CORRECTION) == 0) {
+  if (isequal(sc->N, sd->N)) {
     return 1.0f;
   }
 
-  /* Get absolute incoming and shader normal deviation from geometric normal, then clamp. */
-  const float cos_i = fabsf(cosNgI);
-  const float cos_d = fabsf(cosNgN);
+  /* Smoothing doesn't apply to curve geometry. */
+  if (sd->type & PRIMITIVE_CURVE) {
+    return 1.0f;
+  }
+
+  /* In order to avoid artifacts at the shadow terminator when using smooth normals,
+   * the BSDF evaluation functions allow for light leaking through the actual geometry
+   * and only checks that the directions are in the correct hemisphere w.r.t. the
+   * shading normal.
+   * However, when using bump/normal mapping, this can lead to light leaking not just
+   * "around" the shadow terminator, but to the rear side of supposedly opaque geometry.
+   * In order to detect this case, we can ensure that the direction is also valid w.r.t.
+   * the smoothed (but non-bump-mapped) normal `sd->N` (or `Ns` for short below).
+   *
+   * `dot(Ns, I) * dot(Ns, N)` tells us if I and N are on the same side of the smoothed geometry.
+   * If incoming(I) and normal(N) are on the same side we reject refractions, `dot(N, I) < 0`.
+   * If they are on different sides we reject reflections, `dot(N, I) > 0`. */
+  const float cosNsI = dot(sd->N, I);
+  const float cosNsN = dot(sd->N, sc->N);
+  const float cosNI = dot(sc->N, I);
+  const bool is_diffuse = CLOSURE_IS_BSDF_DIFFUSE(sc->type);
+  if (cosNsI * cosNsN * cosNI < 0.0f && (is_eval || is_diffuse)) {
+    return 0.0f;
+  }
+
+  /* The above test applies to all closures, but the softening only applies to diffuse ones. */
+  if (!is_diffuse) {
+    return 1.0f;
+  }
+
+  /* When bump map correction is not used do skip the smoothing. */
+  if ((sd->shader_flag & SD_USE_BUMP_MAP_CORRECTION) == 0) {
+    return 1.0f;
+  }
+
+  /* Get absolute incoming and shader normal deviation from smoothed normal, then clamp. */
+  const float cos_i = fabsf(cosNsI);
+  const float cos_d = fabsf(cosNsN);
   if (cos_d >= 1.0f || cos_i >= 1.0f) {
     return 1.0f;
   }
@@ -121,7 +173,6 @@ ccl_device_inline bool bsdf_is_transmission(const ccl_private ShaderClosure *sc,
 ccl_device_inline int bsdf_sample(KernelGlobals kg,
                                   ccl_private ShaderData *sd,
                                   const ccl_private ShaderClosure *sc,
-                                  const int path_flag,
                                   const float3 rand,
                                   ccl_private Spectrum *eval,
                                   ccl_private float3 *wo,
@@ -145,9 +196,12 @@ ccl_device_inline int bsdf_sample(KernelGlobals kg,
       break;
 #if defined(__SVM__) || defined(__OSL__)
     case CLOSURE_BSDF_OREN_NAYAR_ID:
-      label = bsdf_oren_nayar_sample(sc, Ng, sd->wi, rand_xy, eval, wo, pdf);
-      *sampled_roughness = one_float2();
-      *eta = 1.0f;
+      label = bsdf_oren_nayar_sample(
+          sc, Ng, sd->wi, rand_xy, eval, wo, pdf, sampled_roughness, eta);
+      break;
+    case CLOSURE_BSDF_ROUGH_TRANSLUCENT_ID:
+      label = bsdf_rough_translucent_sample(
+          sc, Ng, sd->wi, rand_xy, eval, wo, pdf, sampled_roughness, eta);
       break;
 #  ifdef __OSL__
     case CLOSURE_BSDF_BURLEY_ID:
@@ -183,6 +237,10 @@ ccl_device_inline int bsdf_sample(KernelGlobals kg,
     case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
     case CLOSURE_BSDF_MICROFACET_GGX_GLASS_ID:
       label = bsdf_microfacet_ggx_sample(
+          kg, sc, Ng, sd->wi, rand, eval, wo, pdf, sampled_roughness, eta);
+      break;
+    case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
+      label = bsdf_thin_glass_transmission_sample(
           kg, sc, Ng, sd->wi, rand, eval, wo, pdf, sampled_roughness, eta);
       break;
     case CLOSURE_BSDF_MICROFACET_BECKMANN_ID:
@@ -253,7 +311,7 @@ ccl_device_inline int bsdf_sample(KernelGlobals kg,
       }
     }
   }
-  else {
+  else if (label != LABEL_NONE) {
     /* Shadow terminator offset. */
     const float frequency_multiplier =
         kernel_data_fetch(objects, sd->object).shadow_terminator_shading_offset;
@@ -261,11 +319,7 @@ ccl_device_inline int bsdf_sample(KernelGlobals kg,
       const float cosNO = dot(*wo, sc->N);
       *eval *= shift_cos_in(cosNO, frequency_multiplier);
     }
-    if (label & LABEL_DIFFUSE) {
-      if (!isequal(sc->N, sd->N)) {
-        *eval *= bump_shadowing_term(sd->flag, sd->N, sc->N, *wo);
-      }
-    }
+    *eval *= bump_shadowing_term(sd, sc, *wo, false);
   }
 
 #ifdef WITH_CYCLES_DEBUG
@@ -276,8 +330,7 @@ ccl_device_inline int bsdf_sample(KernelGlobals kg,
   return label;
 }
 
-ccl_device_inline void bsdf_roughness_eta(const KernelGlobals kg,
-                                          const ccl_private ShaderClosure *sc,
+ccl_device_inline void bsdf_roughness_eta(const ccl_private ShaderClosure *sc,
                                           const float3 wo,
                                           ccl_private float2 *roughness,
                                           ccl_private float *eta)
@@ -292,6 +345,7 @@ ccl_device_inline void bsdf_roughness_eta(const KernelGlobals kg,
       break;
 #ifdef __SVM__
     case CLOSURE_BSDF_OREN_NAYAR_ID:
+    case CLOSURE_BSDF_ROUGH_TRANSLUCENT_ID:
       *roughness = one_float2();
       *eta = 1.0f;
       break;
@@ -322,6 +376,7 @@ ccl_device_inline void bsdf_roughness_eta(const KernelGlobals kg,
     case CLOSURE_BSDF_MICROFACET_GGX_ID:
     case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
     case CLOSURE_BSDF_MICROFACET_GGX_GLASS_ID:
+    case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
     case CLOSURE_BSDF_MICROFACET_BECKMANN_ID:
     case CLOSURE_BSDF_MICROFACET_BECKMANN_REFRACTION_ID:
     case CLOSURE_BSDF_MICROFACET_BECKMANN_GLASS_ID: {
@@ -396,6 +451,7 @@ ccl_device_inline int bsdf_label(const KernelGlobals kg,
     case CLOSURE_BSSRDF_BURLEY_ID:
     case CLOSURE_BSSRDF_RANDOM_WALK_ID:
     case CLOSURE_BSSRDF_RANDOM_WALK_SKIN_ID:
+    case CLOSURE_BSSRDF_RANDOM_WALK_LEGACY_ID:
       label = LABEL_REFLECT | LABEL_DIFFUSE;
       break;
 #ifdef __SVM__
@@ -414,6 +470,7 @@ ccl_device_inline int bsdf_label(const KernelGlobals kg,
       break;
 #  endif
     case CLOSURE_BSDF_TRANSLUCENT_ID:
+    case CLOSURE_BSDF_ROUGH_TRANSLUCENT_ID:
       label = LABEL_TRANSMIT | LABEL_DIFFUSE;
       break;
     case CLOSURE_BSDF_TRANSPARENT_ID:
@@ -433,6 +490,9 @@ ccl_device_inline int bsdf_label(const KernelGlobals kg,
               ((bsdf_microfacet_eval_flag(bsdf)) ? LABEL_GLOSSY : LABEL_SINGULAR);
       break;
     }
+    case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
+      label = LABEL_TRANSMIT | LABEL_GLOSSY;
+      break;
     case CLOSURE_BSDF_ASHIKHMIN_SHIRLEY_ID:
       label = LABEL_REFLECT | LABEL_GLOSSY;
       break;
@@ -491,15 +551,19 @@ ccl_device
 #else
 ccl_device_inline
 #endif
-    Spectrum
-    bsdf_eval(KernelGlobals kg,
-              ccl_private ShaderData *sd,
-              const ccl_private ShaderClosure *sc,
-              const float3 wo,
-              ccl_private float *pdf)
+    Spectrum bsdf_eval(KernelGlobals kg,
+                       ccl_private ShaderData *sd,
+                       const ccl_private ShaderClosure *sc,
+                       const float3 wo,
+                       ccl_private float *pdf)
 {
   Spectrum eval = zero_spectrum();
   *pdf = 0.f;
+
+  const float bump_shadowing = bump_shadowing_term(sd, sc, wo, true);
+  if (bump_shadowing == 0.0f) {
+    return zero_spectrum();
+  }
 
   switch (sc->type) {
     case CLOSURE_BSDF_DIFFUSE_ID:
@@ -508,6 +572,9 @@ ccl_device_inline
 #if defined(__SVM__) || defined(__OSL__)
     case CLOSURE_BSDF_OREN_NAYAR_ID:
       eval = bsdf_oren_nayar_eval(sc, sd->wi, wo, pdf);
+      break;
+    case CLOSURE_BSDF_ROUGH_TRANSLUCENT_ID:
+      eval = bsdf_rough_translucent_eval(sc, sd->wi, wo, pdf);
       break;
 #  ifdef __OSL__
     case CLOSURE_BSDF_BURLEY_ID:
@@ -532,18 +599,18 @@ ccl_device_inline
     case CLOSURE_BSDF_MICROFACET_GGX_ID:
     case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
     case CLOSURE_BSDF_MICROFACET_GGX_GLASS_ID:
-      /* For consistency with eval() this should be using sd->Ng, but that causes
-       * artifacts (see shadow_terminator_metal test). Needs deeper investigation
-       * for how to solve this. */
-      eval = bsdf_microfacet_ggx_eval(kg, sc, sd->N, sd->wi, wo, pdf);
+      eval = bsdf_microfacet_ggx_eval(kg, sc, sd->wi, wo, pdf);
+      break;
+    case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
+      eval = bsdf_thin_glass_transmission_eval(kg, sc, sd->wi, wo, pdf);
       break;
     case CLOSURE_BSDF_MICROFACET_BECKMANN_ID:
     case CLOSURE_BSDF_MICROFACET_BECKMANN_REFRACTION_ID:
     case CLOSURE_BSDF_MICROFACET_BECKMANN_GLASS_ID:
-      eval = bsdf_microfacet_beckmann_eval(kg, sc, sd->N, sd->wi, wo, pdf);
+      eval = bsdf_microfacet_beckmann_eval(kg, sc, sd->wi, wo, pdf);
       break;
     case CLOSURE_BSDF_ASHIKHMIN_SHIRLEY_ID:
-      eval = bsdf_ashikhmin_shirley_eval(sc, sd->N, sd->wi, wo, pdf);
+      eval = bsdf_ashikhmin_shirley_eval(sc, sd->wi, wo, pdf);
       break;
     case CLOSURE_BSDF_ASHIKHMIN_VELVET_ID:
       eval = bsdf_ashikhmin_velvet_eval(sc, sd->wi, wo, pdf);
@@ -576,11 +643,7 @@ ccl_device_inline
       break;
   }
 
-  if (CLOSURE_IS_BSDF_DIFFUSE(sc->type)) {
-    if (!isequal(sc->N, sd->N)) {
-      eval *= bump_shadowing_term(sd->flag, sd->N, sc->N, wo);
-    }
-  }
+  eval *= bump_shadowing;
 
   /* Shadow terminator offset. */
   const float frequency_multiplier =
@@ -599,7 +662,7 @@ ccl_device_inline
   return eval;
 }
 
-ccl_device void bsdf_blur(KernelGlobals kg, ccl_private ShaderClosure *sc, const float roughness)
+ccl_device void bsdf_blur(ccl_private ShaderClosure *sc, const float roughness)
 {
   /* TODO: do we want to blur volume closures? */
 #if defined(__SVM__) || defined(__OSL__)
@@ -607,6 +670,7 @@ ccl_device void bsdf_blur(KernelGlobals kg, ccl_private ShaderClosure *sc, const
     case CLOSURE_BSDF_MICROFACET_GGX_ID:
     case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
     case CLOSURE_BSDF_MICROFACET_GGX_GLASS_ID:
+    case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
     case CLOSURE_BSDF_MICROFACET_BECKMANN_ID:
     case CLOSURE_BSDF_MICROFACET_BECKMANN_REFRACTION_ID:
     case CLOSURE_BSDF_MICROFACET_BECKMANN_GLASS_ID:
@@ -636,7 +700,7 @@ ccl_device_inline Spectrum bsdf_albedo(KernelGlobals kg,
                                        const bool reflection,
                                        const bool transmission)
 {
-  Spectrum albedo = sc->weight;
+  Spectrum albedo = one_spectrum();
   /* Some closures include additional components such as Fresnel terms that cause their albedo to
    * be below 1. The point of this function is to return a best-effort estimation of their albedo,
    * meaning the amount of reflected/refracted light that would be expected when illuminated by a
@@ -648,21 +712,41 @@ ccl_device_inline Spectrum bsdf_albedo(KernelGlobals kg,
    * extra overhead though. */
 #if defined(__SVM__) || defined(__OSL__)
   if (CLOSURE_IS_BSDF_MICROFACET(sc->type)) {
-    albedo *= bsdf_microfacet_estimate_albedo(
-        kg, sd, (const ccl_private MicrofacetBsdf *)sc, reflection, transmission);
+    albedo = bsdf_microfacet_estimate_albedo(
+        kg, sd->wi, (const ccl_private MicrofacetBsdf *)sc, reflection, transmission);
   }
 #  ifdef __PRINCIPLED_HAIR__
   else if (sc->type == CLOSURE_BSDF_HAIR_CHIANG_ID) {
     /* TODO(lukas): Principled Hair could also be split into a glossy and a transmission component,
      * similar to Glass BSDFs. */
-    albedo *= bsdf_hair_chiang_albedo(sd, sc);
+    albedo = bsdf_hair_chiang_albedo(sd, sc);
   }
   else if (sc->type == CLOSURE_BSDF_HAIR_HUANG_ID) {
-    albedo *= bsdf_hair_huang_albedo(sd, sc);
+    albedo = bsdf_hair_huang_albedo(sd, sc);
   }
 #  endif
 #endif
   return albedo;
+}
+
+ccl_device_inline Spectrum closure_albedo(KernelGlobals kg,
+                                          const ccl_private ShaderData *sd,
+                                          const ccl_private ShaderClosure *sc,
+                                          const bool reflection,
+                                          const bool transmission)
+{
+  return sc->weight * bsdf_albedo(kg, sd, sc, reflection, transmission);
+}
+
+/* Compute albedo used for layering this BSDF on top of another. The albedo is usually the
+ * reflection albedo. */
+ccl_device_inline Spectrum closure_layer_albedo(KernelGlobals kg,
+                                                const ccl_private ShaderData *sd,
+                                                const ccl_private ShaderClosure *sc)
+{
+  /* Use `reduce_max()` to keep compatibility, need to check OSL and OpenPBR spec if we should
+   * remove tint for some closures. */
+  return sc->weight * reduce_max(bsdf_albedo(kg, sd, sc, true, false));
 }
 
 CCL_NAMESPACE_END

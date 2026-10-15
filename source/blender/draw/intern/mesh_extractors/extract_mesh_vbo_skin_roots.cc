@@ -24,19 +24,27 @@ gpu::VertBufPtr extract_skin_roots(const MeshRenderData &mr)
 
   static const GPUVertFormat format = []() {
     GPUVertFormat format{};
-    GPU_vertformat_attr_add(&format, "size", GPU_COMP_F32, 1, GPU_FETCH_FLOAT);
-    GPU_vertformat_attr_add(&format, "local_pos", GPU_COMP_F32, 3, GPU_FETCH_FLOAT);
+    GPU_vertformat_attr_add(&format, "size", gpu::VertAttrType::SFLOAT_32);
+    GPU_vertformat_attr_add(&format, "local_pos", gpu::VertAttrType::SFLOAT_32_32_32);
     return format;
   }();
 
   Vector<SkinRootData> skin_roots;
-  const int offset = CustomData_get_offset(&mr.bm->vdata, CD_MVERT_SKIN);
+  const int radius_offset = CustomData_get_offset_named(
+      &mr.bm->vdata, CD_PROP_FLOAT2, "skin_modifier_radius");
+  const int root_offset = CustomData_get_offset_named(
+      &mr.bm->vdata, CD_PROP_BOOL, "skin_modifier_root");
+  if (radius_offset == -1 || root_offset == -1) {
+    return {};
+  }
+
   BMIter iter;
   BMVert *vert;
   BM_ITER_MESH (vert, &iter, mr.bm, BM_VERTS_OF_MESH) {
-    const MVertSkin *vs = (const MVertSkin *)BM_ELEM_CD_GET_VOID_P(vert, offset);
-    if (vs->flag & MVERT_SKIN_ROOT) {
-      skin_roots.append({(vs->radius[0] + vs->radius[1]) * 0.5f, bm_vert_co_get(mr, vert)});
+    if (BM_ELEM_CD_GET_BOOL(vert, root_offset)) {
+      const float2 *radius = static_cast<const float2 *>(
+          BM_ELEM_CD_GET_VOID_P(vert, radius_offset));
+      skin_roots.append({((*radius)[0] + (*radius)[1]) * 0.5f, bm_vert_co_get(mr, vert)});
     }
   }
 

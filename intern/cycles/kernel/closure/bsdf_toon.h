@@ -27,7 +27,7 @@ ccl_device_inline int bsdf_toon_setup_common(ccl_private ToonBsdf *bsdf)
   bsdf->size = clamp(bsdf->size, 1e-5f, 1.0f) * M_PI_2_F;
   bsdf->smooth = saturatef(bsdf->smooth) * M_PI_2_F;
 
-  return SD_BSDF | SD_BSDF_HAS_EVAL;
+  return SR_BSDF | SR_BSDF_HAS_EVAL;
 }
 
 /* DIFFUSE TOON */
@@ -63,7 +63,7 @@ ccl_device float bsdf_toon_get_sample_angle(const float max_angle, const float s
 }
 
 ccl_device Spectrum bsdf_diffuse_toon_eval(const ccl_private ShaderClosure *sc,
-                                           const float3 wi,
+                                           const float3 /*wi*/,
                                            const float3 wo,
                                            ccl_private float *pdf)
 {
@@ -89,7 +89,7 @@ ccl_device Spectrum bsdf_diffuse_toon_eval(const ccl_private ShaderClosure *sc,
 
 ccl_device int bsdf_diffuse_toon_sample(const ccl_private ShaderClosure *sc,
                                         const float3 Ng,
-                                        const float3 wi,
+                                        const float3 /*wi*/,
                                         const float2 rand,
                                         ccl_private Spectrum *eval,
                                         ccl_private float3 *wo,

@@ -18,6 +18,7 @@
 #include "DNA_scene_types.h"
 
 #include "BKE_mesh.hh"
+#include "BKE_object.hh"
 
 #include "bmesh.hh"
 
@@ -26,13 +27,16 @@
 #include "draw_cache_extract.hh"
 
 struct DRWSubdivCache;
+
+namespace blender {
+
 struct BMVert;
 struct BMEdge;
 struct BMEditMesh;
 struct BMFace;
 struct BMLoop;
 
-namespace blender::draw {
+namespace draw {
 
 /* ---------------------------------------------------------------------- */
 /** \name Mesh Render Data
@@ -113,18 +117,23 @@ struct MeshRenderData {
   VArraySpan<bool> select_poly;
   VArraySpan<bool> sharp_faces;
 
-  Span<int> loose_verts;
-  Span<int> loose_edges;
+  IndexMask loose_verts;
+  IndexMask loose_edges;
 
   const char *active_color_name;
   const char *default_color_name;
 };
 
-const Mesh &editmesh_final_or_this(const Object &object, const Mesh &mesh);
-const CustomData &mesh_cd_vdata_get_from_mesh(const Mesh &mesh);
-const CustomData &mesh_cd_edata_get_from_mesh(const Mesh &mesh);
-const CustomData &mesh_cd_pdata_get_from_mesh(const Mesh &mesh);
-const CustomData &mesh_cd_ldata_get_from_mesh(const Mesh &mesh);
+inline const Mesh &editmesh_final_or_this(const Object &object, const Mesh &mesh)
+{
+  if (mesh.runtime->edit_mesh != nullptr) {
+    if (const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(&object)) {
+      return *editmesh_eval_final;
+    }
+  }
+
+  return mesh;
+}
 
 BLI_INLINE BMFace *bm_original_face_get(const MeshRenderData &mr, int idx)
 {
@@ -185,7 +194,7 @@ BLI_INLINE const float *bm_face_no_get(const MeshRenderData &mr, const BMFace *e
 /* `draw_cache_extract_mesh_render_data.cc` */
 
 /**
- * \param edit_mode_active: When true, use the modifiers from the edit-data,
+ * \param is_editmode: When true, use the modifiers from the edit-data,
  * otherwise don't use modifiers as they are not from this object.
  */
 MeshRenderData mesh_render_data_create(Object &object,
@@ -237,19 +246,61 @@ inline uint2 edge_from_corners(const IndexRange face, const int corner)
 template<typename T>
 void extract_mesh_loose_edge_data(const Span<T> vert_data,
                                   const Span<int2> edges,
-                                  const Span<int> loose_edges,
+                                  const IndexMask &loose_edges,
                                   MutableSpan<T> gpu_data)
 {
-  threading::parallel_for(loose_edges.index_range(), 4096, [&](const IndexRange range) {
-    for (const int i : range) {
-      const int2 edge = edges[loose_edges[i]];
-      gpu_data[i * 2 + 0] = vert_data[edge[0]];
-      gpu_data[i * 2 + 1] = vert_data[edge[1]];
-    }
-  });
+  loose_edges.foreach_index_optimized<int>(
+      [&](const int i, const int pos) {
+        const int2 edge = edges[i];
+        gpu_data[pos * 2 + 0] = vert_data[edge[0]];
+        gpu_data[pos * 2 + 1] = vert_data[edge[1]];
+      },
+      exec_mode::grain_size(4096));
 }
 
-gpu::VertBufPtr extract_positions(const MeshRenderData &mr);
+/* ---------------------------------------------------------------------- */
+/** \name Copy to Face Corners on the GPU
+ *
+ * Vertex, edge, and face data is copied to face corners on the GPU to reduce the size of data
+ * uploads. For example, on a typical quad mesh there are four times as many corners as faces and
+ * vertices. Topology data used for the copy (see #MeshBufferCache::corner_verts, etc.) is only
+ * uploaded once and is shared by all buffers.
+ *
+ * In each function, \a src has a value for every element of the source domain, and \a dst is a
+ * device-only buffer with the same format and a value for every face corner, optionally followed
+ * by values for loose geometry. These GPU tasks can only be submitted from the thread with the GPU
+ * context.
+ * \{ */
+
+void gather_vert_to_corner_gpu(const MeshRenderData &mr,
+                               MeshBufferCache &cache,
+                               gpu::VertBuf &src,
+                               gpu::VertBuf &dst);
+void gather_edge_to_corner_gpu(const MeshRenderData &mr,
+                               MeshBufferCache &cache,
+                               gpu::VertBuf &src,
+                               gpu::VertBuf &dst);
+void scatter_face_to_corner_gpu(const MeshRenderData &mr,
+                                MeshBufferCache &cache,
+                                gpu::VertBuf &src,
+                                gpu::VertBuf &dst);
+
+/** Upload values for loose geometry after the face corner values in \a dst. */
+template<typename T>
+void loose_data_upload(const MeshRenderData &mr, const Span<T> loose_data, gpu::VertBuf &dst)
+{
+  if (loose_data.is_empty()) {
+    return;
+  }
+  BLI_assert(GPU_vertbuf_get_format(&dst)->stride == sizeof(T));
+  GPU_vertbuf_use(&dst);
+  GPU_vertbuf_update_sub(
+      &dst, mr.corners_num * sizeof(T), loose_data.size_in_bytes(), loose_data.data());
+}
+
+/** \} */
+
+gpu::VertBufPtr extract_positions(const MeshRenderData &mr, MeshBufferCache &cache);
 gpu::VertBufPtr extract_positions_subdiv(const DRWSubdivCache &subdiv_cache,
                                          const MeshRenderData &mr,
                                          gpu::VertBufPtr *orco_vbo);
@@ -260,16 +311,16 @@ void extract_face_dots_subdiv(const DRWSubdivCache &subdiv_cache,
                               gpu::VertBufPtr *fdots_nor,
                               gpu::IndexBufPtr &fdots);
 
-gpu::VertBufPtr extract_normals(const MeshRenderData &mr, bool use_hq);
+gpu::VertBufPtr extract_normals(const MeshRenderData &mr, MeshBufferCache &cache, bool use_hq);
 gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
                                        const DRWSubdivCache &subdiv_cache,
-                                       gpu::VertBuf &pos_nor);
-gpu::VertBufPtr extract_vert_normals(const MeshRenderData &mr);
+                                       gpu::VertBuf &pos);
+gpu::VertBufPtr extract_vert_normals(const MeshRenderData &mr, MeshBufferCache &cache);
 gpu::VertBufPtr extract_face_dot_normals(const MeshRenderData &mr, bool use_hq);
 gpu::VertBufPtr extract_edge_factor(const MeshRenderData &mr);
 gpu::VertBufPtr extract_edge_factor_subdiv(const DRWSubdivCache &subdiv_cache,
                                            const MeshRenderData &mr,
-                                           gpu::VertBuf &pos_nor);
+                                           gpu::VertBuf &pos);
 
 gpu::IndexBufPtr extract_tris(const MeshRenderData &mr, const SortedFaceData &face_sorted);
 void create_material_subranges(const SortedFaceData &face_sorted,
@@ -314,10 +365,13 @@ gpu::VertBufPtr extract_edge_index_subdiv(const DRWSubdivCache &subdiv_cache,
 gpu::VertBufPtr extract_face_index_subdiv(const DRWSubdivCache &subdiv_cache,
                                           const MeshRenderData &mr);
 
-gpu::VertBufPtr extract_weights(const MeshRenderData &mr, const MeshBatchCache &cache);
+gpu::VertBufPtr extract_weights(const MeshRenderData &mr,
+                                const MeshBatchCache &batch_cache,
+                                MeshBufferCache &cache);
 gpu::VertBufPtr extract_weights_subdiv(const MeshRenderData &mr,
                                        const DRWSubdivCache &subdiv_cache,
-                                       const MeshBatchCache &cache);
+                                       const MeshBatchCache &batch_cache,
+                                       MeshBufferCache &cache);
 
 gpu::IndexBufPtr extract_face_dots(const MeshRenderData &mr);
 
@@ -349,13 +403,20 @@ gpu::VertBufPtr extract_edituv_stretch_angle_subdiv(const MeshRenderData &mr,
 gpu::VertBufPtr extract_edituv_data(const MeshRenderData &mr);
 gpu::VertBufPtr extract_edituv_data_subdiv(const MeshRenderData &mr,
                                            const DRWSubdivCache &subdiv_cache);
-gpu::IndexBufPtr extract_edituv_tris(const MeshRenderData &mr);
+gpu::IndexBufPtr extract_edituv_tris(const MeshRenderData &mr, bool edit_uvs);
 gpu::IndexBufPtr extract_edituv_tris_subdiv(const MeshRenderData &mr,
                                             const DRWSubdivCache &subdiv_cache);
-gpu::IndexBufPtr extract_edituv_lines(const MeshRenderData &mr, bool edit_uvs);
+
+enum class UvExtractionMode : int8_t {
+  Edit,
+  Selection,
+  All,
+};
+
+gpu::IndexBufPtr extract_edituv_lines(const MeshRenderData &mr, UvExtractionMode mode);
 gpu::IndexBufPtr extract_edituv_lines_subdiv(const MeshRenderData &mr,
                                              const DRWSubdivCache &subdiv_cache,
-                                             bool edit_uvs);
+                                             UvExtractionMode mode);
 gpu::IndexBufPtr extract_edituv_points(const MeshRenderData &mr);
 gpu::IndexBufPtr extract_edituv_points_subdiv(const MeshRenderData &mr,
                                               const DRWSubdivCache &subdiv_cache);
@@ -369,12 +430,20 @@ gpu::VertBufPtr extract_sculpt_data(const MeshRenderData &mr);
 gpu::VertBufPtr extract_sculpt_data_subdiv(const MeshRenderData &mr,
                                            const DRWSubdivCache &subdiv_cache);
 
-gpu::VertBufPtr extract_orco(const MeshRenderData &mr);
+gpu::VertBufPtr extract_orco(const MeshRenderData &mr, MeshBufferCache &cache);
 
-gpu::VertBufPtr extract_attribute(const MeshRenderData &mr, StringRef name);
+gpu::VertBufPtr extract_attribute(const MeshRenderData &mr,
+                                  MeshBufferCache &cache,
+                                  StringRef name);
 gpu::VertBufPtr extract_attribute_subdiv(const MeshRenderData &mr,
+                                         MeshBufferCache &cache,
                                          const DRWSubdivCache &subdiv_cache,
                                          StringRef name);
-gpu::VertBufPtr extract_attr_viewer(const MeshRenderData &mr);
+gpu::VertBufPtr extract_attr_viewer(const MeshRenderData &mr, MeshBufferCache &cache);
 
-}  // namespace blender::draw
+gpu::VertBufPtr extract_paint_overlay_flags(const MeshRenderData &mr);
+gpu::VertBufPtr extract_paint_overlay_flags_subdiv(const MeshRenderData &mr,
+                                                   const DRWSubdivCache &subdiv_cache);
+
+}  // namespace draw
+}  // namespace blender

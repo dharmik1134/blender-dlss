@@ -18,8 +18,6 @@
 #include "overlay_shader_shared.hh"
 
 namespace blender::draw::overlay {
-using namespace blender;
-
 enum eArmatureDrawMode {
   ARM_DRAW_MODE_OBJECT,
   ARM_DRAW_MODE_POSE,
@@ -104,28 +102,28 @@ class Armatures : Overlay {
 
     LinePrimitiveBuf relations_buf = {SelectionType::DISABLED, "relations_buf"};
 
-    Map<gpu::Batch *, std::unique_ptr<BoneInstanceBuf>> custom_shape_fill;
-    Map<gpu::Batch *, std::unique_ptr<BoneInstanceBuf>> custom_shape_outline;
-    Map<gpu::Batch *, std::unique_ptr<BoneInstanceBuf>> custom_shape_wire;
-    Map<gpu::Batch *, std::unique_ptr<BoneInstanceBuf>> custom_shape_wire_strip;
+    Map<Batch *, std::unique_ptr<BoneInstanceBuf>> custom_shape_fill;
+    Map<Batch *, std::unique_ptr<BoneInstanceBuf>> custom_shape_outline;
+    Map<Batch *, std::unique_ptr<BoneInstanceBuf>> custom_shape_wire;
+    Map<Batch *, std::unique_ptr<BoneInstanceBuf>> custom_shape_wire_strip;
 
-    BoneInstanceBuf &custom_shape_fill_get_buffer(gpu::Batch *geom)
+    BoneInstanceBuf &custom_shape_fill_get_buffer(Batch *geom)
     {
       return *custom_shape_fill.lookup_or_add_cb(geom, [this]() {
         return std::make_unique<BoneInstanceBuf>(this->selection_type_, "CustomBoneSolid");
       });
     }
 
-    BoneInstanceBuf &custom_shape_outline_get_buffer(gpu::Batch *geom)
+    BoneInstanceBuf &custom_shape_outline_get_buffer(Batch *geom)
     {
       return *custom_shape_outline.lookup_or_add_cb(geom, [this]() {
         return std::make_unique<BoneInstanceBuf>(this->selection_type_, "CustomBoneOutline");
       });
     }
 
-    BoneInstanceBuf &custom_shape_wire_get_buffer(gpu::Batch *geom)
+    BoneInstanceBuf &custom_shape_wire_get_buffer(Batch *geom)
     {
-      if (geom->prim_type == GPU_PRIM_LINE_STRIP) {
+      if (geom->gpu_batch()->prim_type == GPU_PRIM_LINE_STRIP) {
         return *custom_shape_wire_strip.lookup_or_add_cb(geom, [this]() {
           return std::make_unique<BoneInstanceBuf>(this->selection_type_, "CustomBoneWireStrip");
         });
@@ -135,14 +133,14 @@ class Armatures : Overlay {
       });
     }
 
-    BoneBuffers(const SelectionType selection_type) : selection_type_(selection_type){};
+    BoneBuffers(const SelectionType selection_type) : selection_type_(selection_type) {};
   };
 
   BoneBuffers opaque_ = {selection_type_};
   BoneBuffers transparent_ = {selection_type_};
 
  public:
-  Armatures(const SelectionType selection_type) : selection_type_(selection_type){};
+  Armatures(const SelectionType selection_type) : selection_type_(selection_type) {};
 
   void begin_sync(Resources &res, const State &state) final
   {
@@ -157,11 +155,13 @@ class Armatures : Overlay {
     show_outline = (state.v3d->flag & V3D_SELECT_OUTLINE);
 
     const bool do_smooth_wire = U.gpu_flag & USER_GPU_FLAG_OVERLAY_SMOOTH_WIRE;
-    const float wire_alpha = state.overlay.bone_wire_alpha;
+    const float wire_alpha = state.ctx_mode == CTX_MODE_PAINT_WEIGHT ?
+                                 state.overlay.bone_wire_alpha :
+                                 1.0f;
     /* Draw bone outlines and custom shape wire with a specific alpha. */
     const bool use_wire_alpha = (wire_alpha < 1.0f);
 
-    GPUTexture **depth_tex = (state.xray_enabled) ? &res.depth_tx : &res.dummy_depth_tx;
+    gpu::Texture **depth_tex = (state.xray_enabled) ? &res.depth_tx : &res.dummy_depth_tx;
 
     armature_ps_.init();
     armature_ps_.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
@@ -475,10 +475,11 @@ class Armatures : Overlay {
     /* Current armature object */
     Object *ob = nullptr;
     const ObjectRef *ob_ref = nullptr;
+    bArmature *armature = nullptr;
 
     /* Note: can be mutated inside `draw_armature_pose()`. */
     eArmatureDrawMode draw_mode = ARM_DRAW_MODE_OBJECT;
-    eArmature_Drawtype drawtype = ARM_OCTA;
+    eArmature_Drawtype drawtype = ARM_DRAW_TYPE_OCTA;
 
     Armatures::BoneBuffers *bone_buf = nullptr;
     Resources *res = nullptr;
@@ -513,6 +514,7 @@ class Armatures : Overlay {
     DrawContext ctx;
     ctx.ob = ob_ref.object;
     ctx.ob_ref = &ob_ref;
+    ctx.armature = &arm;
     ctx.res = &res;
     ctx.dt = state.dt;
     ctx.draw_mode = draw_mode;
@@ -602,9 +604,9 @@ class Armatures : Overlay {
 
       bb.relations_buf.end_sync(*bb.relations);
 
-      using CustomShapeBuf = MutableMapItem<gpu::Batch *, std::unique_ptr<BoneInstanceBuf>>;
+      using CustomShapeBuf = MutableMapItem<Batch *, std::unique_ptr<BoneInstanceBuf>>;
 
-      gpu::Batch *arrow_batch = res.shapes.arrows.get();
+      Batch *arrow_batch = res.shapes.arrows.get();
       for (CustomShapeBuf item : bb.custom_shape_fill.items()) {
         item.value->end_sync(*bb.shape_fill, item.key);
       }

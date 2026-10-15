@@ -9,7 +9,8 @@
 #include <cstdlib>
 #include <fmt/format.h>
 
-#include "BLI_math_vector.h"
+#include "BLI_math_vector_c.hh"
+#include "BLI_string_utils.hh"
 #include "BLI_task.hh"
 
 #include "BKE_report.hh"
@@ -20,7 +21,11 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "UI_interface.hh"
+
 #include "BLT_translation.hh"
+
+#include "RNA_access.hh"
 
 #include "transform.hh"
 #include "transform_convert.hh"
@@ -34,15 +39,32 @@ namespace blender::ed::transform {
 /** \name Transform (Shrink-Fatten)
  * \{ */
 
+enum eShrinkFattenMode {
+  EVEN_THICKNESS_OFF = 0,
+  EVEN_THICKNESS_ON = 1,
+};
+
+/**
+ * Custom data, stored in #TransInfo.custom.mode.data
+ */
+struct ShrinkFattenCustomData {
+  const wmKeyMapItem *kmi;
+  eShrinkFattenMode mode;
+  bool use_alt_press_to_disable;
+};
+
 static void transdata_elem_shrink_fatten(const TransInfo *t,
                                          const TransDataContainer * /*tc*/,
                                          TransData *td,
+                                         TransDataExtension *td_ext,
                                          const float distance)
 {
+  ShrinkFattenCustomData *custom_data = static_cast<ShrinkFattenCustomData *>(t->custom.mode.data);
+
   /* Get the final offset. */
   float tdistance = distance * td->factor;
-  if (td->ext && (t->flag & T_ALT_TRANSFORM) != 0) {
-    tdistance *= td->ext->iscale[0]; /* Shell factor. */
+  if (td_ext && custom_data->mode == EVEN_THICKNESS_ON) {
+    tdistance *= td_ext->iscale[0]; /* Shell factor. */
   }
 
   madd_v3_v3v3fl(td->loc, td->iloc, td->axismtx[2], tdistance);
@@ -50,16 +72,22 @@ static void transdata_elem_shrink_fatten(const TransInfo *t,
 
 static eRedrawFlag shrinkfatten_handleEvent(TransInfo *t, const wmEvent *event)
 {
-  if (t->redraw) {
-    /* Event already handled. */
-    return TREDRAW_NOTHING;
-  }
-
   BLI_assert(t->mode == TFM_SHRINKFATTEN);
-  const wmKeyMapItem *kmi = static_cast<const wmKeyMapItem *>(t->custom.mode.data);
+  ShrinkFattenCustomData *custom_data = static_cast<ShrinkFattenCustomData *>(t->custom.mode.data);
+  const wmKeyMapItem *kmi = custom_data->kmi;
+
+  if (ELEM(event->type, EVT_LEFTALTKEY, EVT_RIGHTALTKEY)) {
+    bool use_even_thickness = custom_data->use_alt_press_to_disable != (event->val == KM_PRESS);
+    custom_data->mode = use_even_thickness ? EVEN_THICKNESS_ON : EVEN_THICKNESS_OFF;
+    return TREDRAW_HARD;
+  }
   if (kmi && event->type == kmi->type && event->val == kmi->val) {
     /* Allows the "Even Thickness" effect to be enabled as a toggle. */
-    t->flag ^= T_ALT_TRANSFORM;
+    custom_data->mode = custom_data->mode == EVEN_THICKNESS_ON ? EVEN_THICKNESS_OFF :
+                                                                 EVEN_THICKNESS_ON;
+
+    /* Also toggle the Alt press state. */
+    custom_data->use_alt_press_to_disable = !custom_data->use_alt_press_to_disable;
     return TREDRAW_HARD;
   }
   return TREDRAW_NOTHING;
@@ -90,9 +118,10 @@ static void applyShrinkFatten(TransInfo *t)
     /* Default header print. */
     if (unit.system != USER_UNIT_NONE) {
       char unit_str[64];
+      const int precision = t->modifiers & MOD_PRECISION ? 6 : 4;
       BKE_unit_value_as_string_scaled(
-          unit_str, sizeof(unit_str), distance, 4, B_UNIT_LENGTH, unit, true);
-      fmt::format_to(fmt::appender(str), "{}", unit_str);
+          unit_str, sizeof(unit_str), distance, precision * -1, B_UNIT_LENGTH, unit, true, true);
+      fmt::format_to(fmt::appender(str), "{}", BLI_string_pad_number_sign(unit_str).c_str());
     }
     else {
       fmt::format_to(fmt::appender(str), "{:.4f}", distance);
@@ -102,26 +131,18 @@ static void applyShrinkFatten(TransInfo *t)
   if (t->proptext[0]) {
     fmt::format_to(fmt::appender(str), " {}", t->proptext);
   }
-  fmt::format_to(fmt::appender(str), ", (");
 
-  const wmKeyMapItem *kmi = static_cast<const wmKeyMapItem *>(t->custom.mode.data);
-  if (kmi) {
-    str.append(WM_keymap_item_to_string(kmi, false).value_or(""));
-  }
-
-  fmt::format_to(fmt::appender(str),
-                 fmt::runtime(IFACE_(" or Alt) Even Thickness {}")),
-                 WM_bool_as_string((t->flag & T_ALT_TRANSFORM) != 0));
   /* Done with header string. */
 
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
     threading::parallel_for(IndexRange(tc->data_len), 1024, [&](const IndexRange range) {
       for (const int i : range) {
         TransData *td = &tc->data[i];
+        TransDataExtension *td_ext = tc->data_ext ? &tc->data_ext[i] : nullptr;
         if (td->flag & TD_SKIP) {
           continue;
         }
-        transdata_elem_shrink_fatten(t, tc, td, distance);
+        transdata_elem_shrink_fatten(t, tc, td, td_ext, distance);
       }
     });
   }
@@ -131,7 +152,34 @@ static void applyShrinkFatten(TransInfo *t)
   ED_area_status_text(t->area, fmt::to_string(str).c_str());
 }
 
-static void initShrinkFatten(TransInfo *t, wmOperator * /*op*/)
+static void shrink_fatten_status(TransInfo *t)
+{
+  if (t->keymap == nullptr) {
+    return;
+  }
+  const wmKeyMap &keymap = *t->keymap;
+
+  ShrinkFattenCustomData *custom_data = static_cast<ShrinkFattenCustomData *>(t->custom.mode.data);
+  WorkspaceStatus status(t->context);
+
+  status.modal_keymap(IFACE_("Confirm"), keymap, TFM_MODAL_CONFIRM);
+  status.modal_keymap(IFACE_("Cancel"), keymap, TFM_MODAL_CANCEL);
+  status.modal_keymap(IFACE_("Snap"), keymap, TFM_MODAL_SNAP_TOGGLE, t->modifiers & MOD_SNAP);
+  status.modal_keymap(
+      IFACE_("Snap Invert"), keymap, TFM_MODAL_SNAP_INV_ON, t->modifiers & MOD_SNAP_INVERT);
+  status.modal_keymap(
+      IFACE_("Precision"), keymap, TFM_MODAL_PRECISION, t->modifiers & MOD_PRECISION);
+  status.modal_keymap(
+      IFACE_("Even Thickness"), keymap, TFM_MODAL_RESIZE, custom_data->mode == EVEN_THICKNESS_ON);
+  status.item(IFACE_("Even Thickness Invert"), ICON_EVENT_ALT);
+
+  if (t->proptext[0]) {
+    status.modal_keymap({}, keymap, TFM_MODAL_PROPSIZE_UP);
+    status.modal_keymap(IFACE_("Proportional Size"), keymap, TFM_MODAL_PROPSIZE_DOWN);
+  }
+}
+
+static void initShrinkFatten(TransInfo *t, wmOperator *op)
 {
   if ((t->flag & T_EDIT) == 0 || (t->obedit_type != OB_MESH)) {
     BKE_report(t->reports, RPT_ERROR, "'Shrink/Fatten' meshes is only supported in edit mode");
@@ -144,16 +192,41 @@ static void initShrinkFatten(TransInfo *t, wmOperator * /*op*/)
 
   t->idx_max = 0;
   t->num.idx_max = 0;
-  t->snap[0] = 1.0f;
-  t->snap[1] = t->snap[0] * 0.1f;
+  t->increment[0] = 1.0f;
+  t->increment_precision = 0.1f;
 
-  copy_v3_fl(t->num.val_inc, t->snap[0]);
+  copy_v3_fl(t->num.val_inc, t->increment[0]);
   t->num.unit_sys = t->scene->unit.system;
   t->num.unit_type[0] = B_UNIT_LENGTH;
 
+  ShrinkFattenCustomData *custom_data = MEM_new_zeroed<ShrinkFattenCustomData>(__func__);
+  t->custom.mode.data = custom_data;
+  t->custom.mode.free_cb = [](TransInfo *t, TransDataContainer *, TransCustomData *custom_data) {
+    ShrinkFattenCustomData *data = static_cast<ShrinkFattenCustomData *>(custom_data->data);
+
+    /* WORKAROUND: Use #T_ALT_TRANSFORM to indicate the value of the "use_even_offset" property in
+     * `saveTransform`. */
+    SET_FLAG_FROM_TEST(t->flag, data->mode == EVEN_THICKNESS_ON, T_ALT_TRANSFORM);
+    MEM_delete(data);
+    custom_data->data = nullptr;
+  };
+
   if (t->keymap) {
     /* Workaround to use the same key as the modal keymap. */
-    t->custom.mode.data = (void *)WM_modalkeymap_find_propvalue(t->keymap, TFM_MODAL_RESIZE);
+    custom_data->kmi = WM_modalkeymap_find_propvalue(t->keymap, TFM_MODAL_RESIZE);
+  }
+
+  if (op) {
+    if (PropertyRNA *prop = RNA_struct_find_property(op->ptr, "use_even_offset")) {
+      if (RNA_property_is_set(op->ptr, prop) && RNA_property_boolean_get(op->ptr, prop)) {
+        /* TODO: Check if the Alt button is already pressed. */
+        custom_data->mode = EVEN_THICKNESS_ON;
+        custom_data->use_alt_press_to_disable = true;
+      }
+    }
+    else {
+      BLI_assert(STREQ(op->idname, "TRANSFORM_OT_transform"));
+    }
   }
 }
 
@@ -168,6 +241,7 @@ TransModeInfo TransMode_shrinkfatten = {
     /*snap_distance_fn*/ nullptr,
     /*snap_apply_fn*/ nullptr,
     /*draw_fn*/ nullptr,
+    /*status_fn*/ shrink_fatten_status,
 };
 
 }  // namespace blender::ed::transform

@@ -12,25 +12,33 @@
 
 #include <functional>
 
+#include "BKE_mesh_wrapper.hh"
+#include "BKE_subdiv_modifier.hh"
 #include "BLI_math_vector_types.hh"
 #include "DNA_object_enums.h"
 #include "DNA_object_types.h"
 
+#include "GPU_batch.hh"
 #include "GPU_material.hh"
 
-namespace blender::gpu {
+#include "draw_meshlet.hh"
+
+namespace blender {
+
+namespace gpu {
 class Batch;
-}
+class Shader;
+class Texture;
+class UniformBuf;
+class FrameBuffer;
+}  // namespace gpu
 struct ARegion;
 struct bContext;
-struct Depsgraph;
 struct DefaultFramebufferList;
 struct DefaultTextureList;
+struct Depsgraph;
 struct DupliObject;
 struct GPUMaterial;
-struct GPUShader;
-struct GPUTexture;
-struct GPUUniformBuf;
 struct Mesh;
 struct Object;
 struct ParticleSystem;
@@ -49,15 +57,14 @@ struct World;
 struct DRWData;
 struct DRWViewData;
 struct GPUViewport;
-struct GPUFrameBuffer;
 struct DRWTextStore;
-struct GSet;
 struct GPUViewport;
-namespace blender::draw {
+struct bToolRef;
+namespace draw {
 class TextureFromPool;
-struct ObjectRef;
+class ObjectRef;
 class Manager;
-}  // namespace blender::draw
+}  // namespace draw
 
 /* TODO: Put it somewhere else? */
 struct BoundSphere {
@@ -68,24 +75,29 @@ struct DrawEngine {
   static constexpr int GPU_INFO_SIZE = 512; /* IMA_MAX_RENDER_TEXT_SIZE */
 
   char info[GPU_INFO_SIZE] = {'\0'};
-  DRWTextStore *text_draw_cache = nullptr;
 
   bool used = false;
 
   virtual ~DrawEngine() = default;
 
-  virtual blender::StringRefNull name_get() = 0;
+  virtual StringRefNull name_get() = 0;
+
+  /** True if the render engine takes the render border into account. */
+  virtual bool uses_render_border() const
+  {
+    return false;
+  }
 
   /* Functions called for viewport. */
 
-  /* Init engine. Run first and for every redraw. */
+  /** Init engine. Run first and for every redraw. */
   virtual void init() = 0;
-  /* Scene synchronization. Command buffers building. */
+  /** Scene synchronization. Command buffers building. */
   virtual void begin_sync() = 0;
-  virtual void object_sync(blender::draw::ObjectRef &ob_ref, blender::draw::Manager &manager) = 0;
+  virtual void object_sync(draw::ObjectRef &ob_ref, draw::Manager &manager) = 0;
   virtual void end_sync() = 0;
-  /* Command Submission. */
-  virtual void draw(blender::draw::Manager &manager) = 0;
+  /** Command Submission. */
+  virtual void draw(draw::Manager &manager) = 0;
 
   /* Called when closing blender.
    * Cleanup all lazily initialized static members that have GPU resources.
@@ -123,51 +135,32 @@ struct DrawEngine {
   };
 };
 
-/* Shaders */
-/** IMPORTANT: Modify the currently bound context. */
-void DRW_shader_init();
-void DRW_shader_exit();
-
-GPUMaterial *DRW_shader_from_world(World *wo,
-                                   bNodeTree *ntree,
-                                   eGPUMaterialEngine engine,
-                                   const uint64_t shader_id,
-                                   const bool is_volume_shader,
-                                   bool deferred,
-                                   GPUCodegenCallbackFn callback,
-                                   void *thunk);
-GPUMaterial *DRW_shader_from_material(
-    Material *ma,
-    bNodeTree *ntree,
-    eGPUMaterialEngine engine,
-    const uint64_t shader_id,
-    const bool is_volume_shader,
-    bool deferred,
-    GPUCodegenCallbackFn callback,
-    void *thunk,
-    GPUMaterialPassReplacementCallbackFn pass_replacement_cb = nullptr);
-void DRW_shader_queue_optimize_material(GPUMaterial *mat);
-
 /* Viewport. */
 
-/* Returns a TextureFromPool stored in the given view data for the pass identified by the given
+/**
+ * Returns a TextureFromPool stored in the given view data for the pass identified by the given
  * pass name. Engines should call this function for each of the passes needed by the viewport
  * compositor in every redraw, then it should allocate the texture and write the pass data to it.
- * The texture should cover the entire viewport. */
-blender::draw::TextureFromPool &DRW_viewport_pass_texture_get(const char *pass_name);
+ * The texture should cover the entire viewport.
+ */
+draw::TextureFromPool &DRW_viewport_pass_texture_get(const char *pass_name);
+
+/**
+ * Returns true if the pass with the given name exists.
+ */
+bool DRW_viewport_pass_texture_exists(const char *pass_name);
 
 void DRW_viewport_request_redraw();
 
 void DRW_render_to_image(
     RenderEngine *engine,
     Depsgraph *depsgraph,
-    std::function<void(RenderEngine *, RenderLayer *, const rcti)> render_view_cb,
-    std::function<void(RenderResult *)> store_metadata_cb);
+    ::std::function<void(RenderEngine *, RenderLayer *, const rcti)> render_view_cb,
+    ::std::function<void(RenderResult *)> store_metadata_cb);
 
-void DRW_render_object_iter(
-    RenderEngine *engine,
-    Depsgraph *depsgraph,
-    std::function<void(blender::draw::ObjectRef &, RenderEngine *, Depsgraph *)>);
+void DRW_render_object_iter(RenderEngine *engine,
+                            Depsgraph *depsgraph,
+                            ::std::function<void(draw::ObjectRef &, RenderEngine *, Depsgraph *)>);
 
 void DRW_render_set_time(RenderEngine *engine, Depsgraph *depsgraph, int frame, float subframe);
 
@@ -212,10 +205,30 @@ bool DRW_object_is_visible_psys_in_active_context(const Object *object,
  */
 template<typename T> T &DRW_object_get_data_for_drawing(const Object &object)
 {
-  return *static_cast<T *>(object.data);
+  return *id_cast<T *>(object.data);
 }
 
-template<> Mesh &DRW_object_get_data_for_drawing(const Object &object);
+inline Mesh &DRW_mesh_get_for_drawing(Mesh &mesh)
+{
+  /* For drawing we want either the base mesh if GPU subdivision is enabled, or the
+   * tessellated mesh if GPU subdivision is disabled. */
+  if (BKE_subsurf_modifier_has_gpu_subdiv(&mesh)) {
+    return mesh;
+  }
+  return *BKE_mesh_wrapper_ensure_subdivision(&mesh);
+}
+
+template<> inline Mesh &DRW_object_get_data_for_drawing(const Object &object)
+{
+  BLI_assert(object.type == OB_MESH);
+  return DRW_mesh_get_for_drawing(*id_cast<Mesh *>(object.data));
+}
+
+/**
+ * Same as DRW_object_get_data_for_drawing, but for the editmesh cage,
+ * if it exists.
+ */
+const Mesh *DRW_object_get_editmesh_cage_for_drawing(const Object &object);
 
 /* Draw State. */
 
@@ -227,91 +240,101 @@ struct DRWContext {
  private:
   /** Render State: No persistent data between draw calls. */
   static thread_local DRWContext *g_context;
+  /** Timings recorded for performance overlay. */
+  float last_sync_time_;
+  float last_submission_time_;
 
   /* TODO(fclem): Private? */
  public:
   /* TODO: clean up this struct a bit. */
-  /* Cache generation */
+  /** Cache generation */
   DRWData *data = nullptr;
   /** Active view data structure for one of the 2 stereo view. */
   DRWViewData *view_data_active = nullptr;
 
-  /* Optional associated viewport. Can be nullptr. */
+  /** Optional associated viewport. Can be nullptr. */
   GPUViewport *viewport = nullptr;
-  /* Size of the viewport or the final render frame. */
-  blender::float2 size = {0, 0};
-  blender::float2 inv_size = {0, 0};
+  /** Size of the viewport or the final render frame. */
+  float2 size = {0, 0};
+  float2 inv_size = {0, 0};
 
-  /* Returns the viewport's default framebuffer. */
-  GPUFrameBuffer *default_framebuffer();
-  /* Returns the viewport's default framebuffer list. Not all of them might be available. */
+  /** Returns the viewport's default frame-buffer. */
+  gpu::FrameBuffer *default_framebuffer();
+  /** Returns the viewport's default frame-buffer list. Not all of them might be available. */
   DefaultFramebufferList *viewport_framebuffer_list_get() const;
-  /* Returns the viewport's default texture list. Not all of them might be available. */
+  /** Returns the viewport's default texture list. Not all of them might be available. */
   DefaultTextureList *viewport_texture_list_get() const;
 
   const enum Mode {
-    /* Render for display of 2D or 3D area. Runs on main thread. */
+    /** Render for display of 2D or 3D area. Runs on main thread. */
     VIEWPORT = 0,
 
     /* These viewport modes will render without some overlays (i.e. no text). */
 
-    /* Render for a 3D viewport in XR. Runs on main thread. */
+    /** Render for a 3D viewport in XR. Runs on main thread. */
     VIEWPORT_XR,
-    /* Render for a 3D viewport offscreen render (python). Runs on main thread. */
+    /** Render for a 3D viewport offscreen render (python). Runs on main thread. */
     VIEWPORT_OFFSCREEN,
-    /* Render for a 3D viewport image render (render preview). Runs on main thread. */
+    /**
+     * Render for a 3D viewport image render (Render Viewport Preview, also VSE scene strips).
+     * Runs on main thread.
+     */
     VIEWPORT_RENDER,
 
-    /* Render for object mode selection. Runs on main thread. */
+    /** Render for object mode selection. Runs on main thread. */
     SELECT_OBJECT,
-    /* Render for object material selection. Runs on main thread. */
+    /** Render for object material selection. Runs on main thread. */
     SELECT_OBJECT_MATERIAL,
-    /* Render for edit mesh selection. Runs on main thread. */
+    /** Render for edit mesh selection. Runs on main thread. */
     SELECT_EDIT_MESH,
 
-    /* Render for depth picking (auto-depth). Runs on main thread. */
+    /** Render for depth picking (auto-depth). Runs on main thread. */
     DEPTH,
+    DEPTH_ACTIVE_OBJECT,
 
-    /* Render for F12 final render. Can run in any thread. */
+    /** Render for F12 final render. Can run in any thread. */
     RENDER,
-    /* Used by custom pipeline. Can run in any thread. */
+    /** Used by custom pipeline. Can run in any thread. */
     CUSTOM,
   } mode;
 
   struct {
     bool draw_background = false;
-    bool draw_text = false;
   } options;
 
-  /* Convenience pointer to text_store owned by the viewport */
+  /** Convenience pointer to text_store owned by the viewport */
   DRWTextStore **text_store_p = nullptr;
 
-  /* Contains list of objects that needs to be extracted from other objects. */
-  GSet *delayed_extraction = nullptr;
+  /** Contains list of objects that needs to be extracted from other objects. */
+  Set<Object *> delayed_extraction;
 
   /* TODO(fclem): Public. */
 
-  /* Current rendering context. Avoid too many lookups while drawing. */
+  /** Current rendering context. Avoid too many lookups while drawing. */
 
-  /* Evaluated Depsgraph. */
+  /** Evaluated Depsgraph. */
   Depsgraph *depsgraph = nullptr;
-  /* Evaluated Scene. */
+  /** Evaluated Scene. */
   Scene *scene = nullptr;
-  /* Evaluated ViewLayer. */
+  /** Evaluated ViewLayer. */
   ViewLayer *view_layer = nullptr;
 
-  /** Last resort (some functions take this as an arg so we can't easily avoid).
-   * May be nullptr when used for selection or depth buffer. */
+  /**
+   * Last resort (some functions take this as an arg so we can't easily avoid).
+   * May be nullptr when used for selection or depth buffer.
+   */
   const bContext *evil_C = nullptr;
-  /* Can be nullptr depending on context. */
+  /** Can be nullptr depending on context. */
   ARegion *region = nullptr;
-  /* Can be nullptr depending on context. */
+  /** Can be nullptr depending on context. */
   SpaceLink *space_data = nullptr;
-  /* Can be nullptr depending on context. */
+  /** Can be nullptr depending on context. */
   RegionView3D *rv3d = nullptr;
-  /* Can be nullptr depending on context. */
+  /** Can be nullptr depending on context. */
   View3D *v3d = nullptr;
-  /* Use 'object_edit' for edit-mode */
+  /* Active tool in the current context. Might be nullptr. */
+  bToolRef *active_tool = nullptr;
+  /** Use 'object_edit' for edit-mode */
   Object *obact = nullptr;
   Object *object_pose = nullptr;
   Object *object_edit = nullptr;
@@ -333,7 +356,7 @@ struct DRWContext {
              View3D *v3d = nullptr);
   DRWContext(Mode mode,
              Depsgraph *depsgraph,
-             const blender::int2 size = {1, 1},
+             const int2 size = {1, 1},
              const bContext *C = nullptr,
              ARegion *region = nullptr,
              View3D *v3d = nullptr);
@@ -364,17 +387,17 @@ struct DRWContext {
   void enable_engines(bool gpencil_engine_needed = false,
                       RenderEngineType *render_engine_type = nullptr);
 
-  /* Free unused engine data. */
+  /** Free unused engine data. */
   void engines_data_validate();
 
   using iter_callback_t =
-      std::function<void(struct DupliCacheManager &, struct ExtractionGraph &)>;
+      ::std::function<void(struct DupliCacheManager &, struct ExtractionGraph &)>;
 
-  /* Run the sync phase with data extraction. iter_callback defines which object to sync. */
+  /** Run the sync phase with data extraction. iter_callback defines which object to sync. */
   void sync(iter_callback_t iter_callback);
-  /* Run enabled engine init and sync callbacks. iter_callback defines which object to sync. */
+  /** Run enabled engine init and sync callbacks. iter_callback defines which object to sync. */
   void engines_init_and_sync(iter_callback_t iter_callback);
-  /* Run enabled engine init and draw scene callbacks. */
+  /** Run enabled engine init and draw scene callbacks. */
   void engines_draw_scene();
 
   static DRWContext &get_active()
@@ -382,12 +405,12 @@ struct DRWContext {
     return *g_context;
   }
 
-  blender::float2 viewport_size_get() const
+  float2 viewport_size_get() const
   {
     return size;
   }
 
-  /* Return true if any DRWContext is active on this thread. */
+  /** Return true if any #DRWContext is active on this thread. */
   static bool is_active()
   {
     return g_context != nullptr;
@@ -403,7 +426,7 @@ struct DRWContext {
   }
   bool is_depth() const
   {
-    return ELEM(mode, DEPTH);
+    return ELEM(mode, DEPTH, DEPTH_ACTIVE_OBJECT);
   }
   bool is_image_render() const
   {
@@ -417,6 +440,18 @@ struct DRWContext {
   {
     return ELEM(mode, VIEWPORT_RENDER);
   }
+  bool is_viewport_xr() const
+  {
+    return ELEM(mode, VIEWPORT_XR);
+  }
+  float last_sync_time() const
+  {
+    return last_sync_time_;
+  }
+  float last_submission_time() const
+  {
+    return last_submission_time_;
+  }
 
   /** True if current viewport is drawn during playback. */
   bool is_playback() const;
@@ -427,9 +462,11 @@ struct DRWContext {
   /** True if current viewport is drawn during transforming operator. */
   bool is_transforming() const;
   /** True if viewport compositor is enabled when drawing with this context. */
-  bool is_viewport_compositor_enabled() const;
+  bool is_viewport_compositor_used() const;
 };
 
 /** \} */
 
 const DRWContext *DRW_context_get();
+
+}  // namespace blender

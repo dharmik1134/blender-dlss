@@ -18,14 +18,16 @@
 #include "DNA_scene_types.h"
 #include "DNA_volume_types.h"
 
-#include "BLI_ghash.h"
-#include "BLI_listbase.h"
-#include "BLI_string.h"
-#include "BLI_utildefines.h"
+#include "BLI_ghash.hh"
+#include "BLI_listbase.hh"
+#include "BLI_string.hh"
+#include "BLI_utildefines.hh"
 
+#include "BKE_attribute.hh"
 #include "BKE_context.hh"
 #include "BKE_mesh_wrapper.hh"
 #include "BKE_object.hh"
+#include "BKE_object_types.hh"
 #include "BKE_subdiv_modifier.hh"
 
 #include "DRW_render.hh"
@@ -35,9 +37,8 @@
 
 #include "draw_cache.hh"
 #include "draw_cache_impl.hh"
+#include "draw_common_c.hh"
 #include "draw_context_private.hh"
-
-using blender::Span;
 
 /* -------------------------------------------------------------------- */
 /** \name Internal Defines
@@ -70,16 +71,14 @@ using blender::Span;
 
 namespace blender::draw {
 
-void DRW_vertbuf_create_wiredata(blender::gpu::VertBuf *vbo, const int vert_len)
+void DRW_vertbuf_create_wiredata(gpu::VertBuf *vbo, const int vert_len)
 {
-  static const GPUVertFormat format = GPU_vertformat_from_attribute(
-      "wd", GPU_COMP_F32, 1, GPU_FETCH_FLOAT);
+  static const GPUVertFormat format = GPU_vertformat_from_attribute("wd",
+                                                                    gpu::VertAttrType::SFLOAT_32);
   GPU_vertbuf_init_with_format(*vbo, format);
   GPU_vertbuf_data_alloc(*vbo, vert_len);
   vbo->data<float>().fill(1.0f);
 }
-
-}  // namespace blender::draw
 
 /** \} */
 
@@ -91,7 +90,7 @@ void DRW_vertbuf_create_wiredata(blender::gpu::VertBuf *vbo, const int vert_len)
  * is presented to render engines as a separate object).
  * \{ */
 
-blender::gpu::Batch *DRW_cache_object_all_edges_get(Object *ob)
+Batch *DRW_cache_object_all_edges_get(Object *ob)
 {
   switch (ob->type) {
     case OB_MESH:
@@ -102,7 +101,7 @@ blender::gpu::Batch *DRW_cache_object_all_edges_get(Object *ob)
   }
 }
 
-blender::gpu::Batch *DRW_cache_object_edge_detection_get(Object *ob, bool *r_is_manifold)
+Batch *DRW_cache_object_edge_detection_get(Object *ob, bool *r_is_manifold)
 {
   switch (ob->type) {
     case OB_MESH:
@@ -112,14 +111,14 @@ blender::gpu::Batch *DRW_cache_object_edge_detection_get(Object *ob, bool *r_is_
   }
 }
 
-blender::gpu::Batch *DRW_cache_object_face_wireframe_get(const Scene *scene, Object *ob)
+Batch *DRW_cache_object_face_wireframe_get(const Scene *scene, Object *ob)
 {
-  using namespace blender::draw;
   switch (ob->type) {
     case OB_MESH:
       return DRW_cache_mesh_face_wireframe_get(ob);
     case OB_POINTCLOUD:
-      return DRW_pointcloud_batch_cache_get_dots(ob);
+      return pointcloud_is_gsplat(ob) ? DRW_gsplat_batch_cache_get_dots(ob) :
+                                        DRW_pointcloud_batch_cache_get_dots(ob);
     case OB_VOLUME:
       return DRW_cache_volume_face_wireframe_get(ob);
     case OB_GREASE_PENCIL:
@@ -129,7 +128,7 @@ blender::gpu::Batch *DRW_cache_object_face_wireframe_get(const Scene *scene, Obj
   }
 }
 
-blender::gpu::Batch *DRW_cache_object_loose_edges_get(Object *ob)
+Batch *DRW_cache_object_loose_edges_get(Object *ob)
 {
   switch (ob->type) {
     case OB_MESH:
@@ -139,7 +138,7 @@ blender::gpu::Batch *DRW_cache_object_loose_edges_get(Object *ob)
   }
 }
 
-blender::gpu::Batch *DRW_cache_object_surface_get(Object *ob)
+Batch *DRW_cache_object_surface_get(Object *ob)
 {
   switch (ob->type) {
     case OB_MESH:
@@ -149,8 +148,18 @@ blender::gpu::Batch *DRW_cache_object_surface_get(Object *ob)
   }
 }
 
-Span<blender::gpu::Batch *> DRW_cache_object_surface_material_get(
-    Object *ob, const Span<const GPUMaterial *> materials)
+gpu::BottomLevelAS *DRW_cache_object_surface_blas_get(Object *ob)
+{
+  switch (ob->type) {
+    case OB_MESH:
+      return DRW_cache_mesh_surface_blas_get(ob);
+    default:
+      return nullptr;
+  }
+}
+
+Span<Batch *> DRW_cache_object_surface_material_get(Object *ob,
+                                                    const Span<const GPUMaterial *> materials)
 {
   switch (ob->type) {
     case OB_MESH:
@@ -166,113 +175,119 @@ Span<blender::gpu::Batch *> DRW_cache_object_surface_material_get(
 /** \name Meshes
  * \{ */
 
-blender::gpu::Batch *DRW_cache_mesh_all_verts_get(Object *ob)
+Batch *DRW_cache_mesh_all_verts_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_all_verts(DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_all_edges_get(Object *ob)
+Batch *DRW_cache_mesh_paint_overlay_verts_get(Object *ob)
 {
-  using namespace blender::draw;
+  BLI_assert(ob->type == OB_MESH);
+  return DRW_mesh_batch_cache_get_paint_overlay_verts(DRW_object_get_data_for_drawing<Mesh>(*ob));
+}
+
+Batch *DRW_cache_mesh_all_edges_get(Object *ob)
+{
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_all_edges(DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_loose_edges_get(Object *ob)
+Batch *DRW_cache_mesh_loose_edges_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_loose_edges(DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_edge_detection_get(Object *ob, bool *r_is_manifold)
+Batch *DRW_cache_mesh_edge_detection_get(Object *ob, bool *r_is_manifold)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_edge_detection(DRW_object_get_data_for_drawing<Mesh>(*ob),
                                                  r_is_manifold);
 }
 
-blender::gpu::Batch *DRW_cache_mesh_surface_get(Object *ob)
+Batch *DRW_cache_mesh_surface_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface(DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_surface_edges_get(Object *ob)
+gpu::BottomLevelAS *DRW_cache_mesh_surface_blas_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
-  return DRW_mesh_batch_cache_get_surface_edges(DRW_object_get_data_for_drawing<Mesh>(*ob));
+  /* Ensure the surface VBOs/IBOs are requested, since BLAS relies on them. */
+  DRW_cache_mesh_surface_get(ob);
+  return DRW_mesh_batch_cache_get_surface_blas(DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-Span<blender::gpu::Batch *> DRW_cache_mesh_surface_shaded_get(
-    Object *ob, const blender::Span<const GPUMaterial *> materials)
+Batch *DRW_cache_mesh_paint_overlay_surface_get(Object *ob)
 {
-  using namespace blender::draw;
+  BLI_assert(ob->type == OB_MESH);
+  return DRW_mesh_batch_cache_get_paint_overlay_surface(
+      DRW_object_get_data_for_drawing<Mesh>(*ob));
+}
+
+Batch *DRW_cache_mesh_paint_overlay_edges_get(Object *ob)
+{
+  BLI_assert(ob->type == OB_MESH);
+  return DRW_mesh_batch_cache_get_paint_overlay_edges(DRW_object_get_data_for_drawing<Mesh>(*ob));
+}
+
+Span<Batch *> DRW_cache_mesh_surface_shaded_get(Object *ob,
+                                                const Span<const GPUMaterial *> materials)
+{
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_shaded(
       *ob, DRW_object_get_data_for_drawing<Mesh>(*ob), materials);
 }
 
-Span<blender::gpu::Batch *> DRW_cache_mesh_surface_texpaint_get(Object *ob)
+Span<Batch *> DRW_cache_mesh_surface_texpaint_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_texpaint(*ob,
                                                    DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_surface_texpaint_single_get(Object *ob)
+Batch *DRW_cache_mesh_surface_texpaint_single_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_texpaint_single(
       *ob, DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_surface_vertpaint_get(Object *ob)
+Batch *DRW_cache_mesh_surface_vertpaint_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_vertpaint(*ob,
                                                     DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_surface_sculptcolors_get(Object *ob)
+Batch *DRW_cache_mesh_surface_sculptcolors_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_sculpt(*ob, DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_surface_weights_get(Object *ob)
+Batch *DRW_cache_mesh_surface_weights_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_weights(DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_face_wireframe_get(Object *ob)
+Batch *DRW_cache_mesh_face_wireframe_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_wireframes_face(DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_surface_mesh_analysis_get(Object *ob)
+Batch *DRW_cache_mesh_surface_mesh_analysis_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_edit_mesh_analysis(DRW_object_get_data_for_drawing<Mesh>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_mesh_surface_viewer_attribute_get(Object *ob)
+Batch *DRW_cache_mesh_surface_viewer_attribute_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_MESH);
   return DRW_mesh_batch_cache_get_surface_viewer_attribute(
       DRW_object_get_data_for_drawing<Mesh>(*ob));
@@ -284,42 +299,37 @@ blender::gpu::Batch *DRW_cache_mesh_surface_viewer_attribute_get(Object *ob)
 /** \name Curve
  * \{ */
 
-blender::gpu::Batch *DRW_cache_curve_edge_wire_get(Object *ob)
+Batch *DRW_cache_curve_edge_wire_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_CURVES_LEGACY);
   Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob);
   return DRW_curve_batch_cache_get_wire_edge(&cu);
 }
 
-blender::gpu::Batch *DRW_cache_curve_edge_wire_viewer_attribute_get(Object *ob)
+Batch *DRW_cache_curve_edge_wire_viewer_attribute_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_CURVES_LEGACY);
   Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob);
   return DRW_curve_batch_cache_get_wire_edge_viewer_attribute(&cu);
 }
 
-blender::gpu::Batch *DRW_cache_curve_edge_normal_get(Object *ob)
+Batch *DRW_cache_curve_edge_normal_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_CURVES_LEGACY);
   Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob);
   return DRW_curve_batch_cache_get_normal_edge(&cu);
 }
 
-blender::gpu::Batch *DRW_cache_curve_edge_overlay_get(Object *ob)
+Batch *DRW_cache_curve_edge_overlay_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF));
 
   Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob);
   return DRW_curve_batch_cache_get_edit_edges(&cu);
 }
 
-blender::gpu::Batch *DRW_cache_curve_vert_overlay_get(Object *ob)
+Batch *DRW_cache_curve_vert_overlay_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF));
 
   Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob);
@@ -332,9 +342,8 @@ blender::gpu::Batch *DRW_cache_curve_vert_overlay_get(Object *ob)
 /** \name Font
  * \{ */
 
-blender::gpu::Batch *DRW_cache_text_edge_wire_get(Object *ob)
+Batch *DRW_cache_text_edge_wire_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_FONT);
   Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob);
   return DRW_curve_batch_cache_get_wire_edge(&cu);
@@ -346,9 +355,8 @@ blender::gpu::Batch *DRW_cache_text_edge_wire_get(Object *ob)
 /** \name Surface
  * \{ */
 
-blender::gpu::Batch *DRW_cache_surf_edge_wire_get(Object *ob)
+Batch *DRW_cache_surf_edge_wire_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_SURF);
   Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob);
   return DRW_curve_batch_cache_get_wire_edge(&cu);
@@ -360,35 +368,30 @@ blender::gpu::Batch *DRW_cache_surf_edge_wire_get(Object *ob)
 /** \name Lattice
  * \{ */
 
-blender::gpu::Batch *DRW_cache_lattice_verts_get(Object *ob)
+Batch *DRW_cache_lattice_verts_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_LATTICE);
 
   Lattice &lt = DRW_object_get_data_for_drawing<Lattice>(*ob);
   return DRW_lattice_batch_cache_get_all_verts(&lt);
 }
 
-blender::gpu::Batch *DRW_cache_lattice_wire_get(Object *ob, bool use_weight)
+Batch *DRW_cache_lattice_wire_get(Object *ob, bool use_weight)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_LATTICE);
 
   Lattice &lt = DRW_object_get_data_for_drawing<Lattice>(*ob);
   int actdef = -1;
 
-  if (use_weight && !BLI_listbase_is_empty(&lt.vertex_group_names) && lt.editlatt &&
-      lt.editlatt->latt->dvert)
-  {
+  if (use_weight && !lt.vertex_group_names.is_empty() && lt.editlatt && lt.editlatt->latt->dvert) {
     actdef = lt.vertex_group_active_index - 1;
   }
 
   return DRW_lattice_batch_cache_get_all_edges(&lt, use_weight, actdef);
 }
 
-blender::gpu::Batch *DRW_cache_lattice_vert_overlay_get(Object *ob)
+Batch *DRW_cache_lattice_vert_overlay_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_LATTICE);
 
   Lattice &lt = DRW_object_get_data_for_drawing<Lattice>(*ob);
@@ -401,13 +404,22 @@ blender::gpu::Batch *DRW_cache_lattice_vert_overlay_get(Object *ob)
 /** \name PointCloud
  * \{ */
 
-blender::gpu::Batch *DRW_cache_pointcloud_vert_overlay_get(Object *ob)
+Batch *DRW_cache_pointcloud_vert_overlay_get(Object *ob)
 {
-  using namespace blender::draw;
   BLI_assert(ob->type == OB_POINTCLOUD);
+  return DRW_pointcloud_batch_cache_get_edit_dots(ob);
+}
 
-  PointCloud &pointcloud = DRW_object_get_data_for_drawing<PointCloud>(*ob);
-  return DRW_pointcloud_batch_cache_get_edit_dots(&pointcloud);
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name GSplat
+ * \{ */
+
+Batch *DRW_cache_gsplat_vert_overlay_get(Object *ob)
+{
+  BLI_assert(ob->type == OB_POINTCLOUD);
+  return DRW_gsplat_batch_cache_get_edit_dots(ob);
 }
 
 /** \} */
@@ -416,22 +428,18 @@ blender::gpu::Batch *DRW_cache_pointcloud_vert_overlay_get(Object *ob)
 /** \name Volume
  * \{ */
 
-namespace blender::draw {
-
-blender::gpu::Batch *DRW_cache_volume_face_wireframe_get(Object *ob)
+Batch *DRW_cache_volume_face_wireframe_get(Object *ob)
 {
   BLI_assert(ob->type == OB_VOLUME);
   return DRW_volume_batch_cache_get_wireframes_face(&DRW_object_get_data_for_drawing<Volume>(*ob));
 }
 
-blender::gpu::Batch *DRW_cache_volume_selection_surface_get(Object *ob)
+Batch *DRW_cache_volume_selection_surface_get(Object *ob)
 {
   BLI_assert(ob->type == OB_VOLUME);
   return DRW_volume_batch_cache_get_selection_surface(
       &DRW_object_get_data_for_drawing<Volume>(*ob));
 }
-
-}  // namespace blender::draw
 
 /** \} */
 
@@ -439,42 +447,35 @@ blender::gpu::Batch *DRW_cache_volume_selection_surface_get(Object *ob)
 /** \name Particles
  * \{ */
 
-blender::gpu::Batch *DRW_cache_particles_get_hair(Object *object,
-                                                  ParticleSystem *psys,
-                                                  ModifierData *md)
+Batch *DRW_cache_particles_get_hair(Object *object, ParticleSystem *psys, ModifierData *md)
 {
-  using namespace blender::draw;
   return DRW_particles_batch_cache_get_hair(object, psys, md);
 }
 
-blender::gpu::Batch *DRW_cache_particles_get_dots(Object *object, ParticleSystem *psys)
+Batch *DRW_cache_particles_get_dots(Object *object, ParticleSystem *psys)
 {
-  using namespace blender::draw;
   return DRW_particles_batch_cache_get_dots(object, psys);
 }
 
-blender::gpu::Batch *DRW_cache_particles_get_edit_strands(Object *object,
-                                                          ParticleSystem *psys,
-                                                          PTCacheEdit *edit,
-                                                          bool use_weight)
+Batch *DRW_cache_particles_get_edit_strands(Object *object,
+                                            ParticleSystem *psys,
+                                            PTCacheEdit *edit,
+                                            bool use_weight)
 {
-  using namespace blender::draw;
   return DRW_particles_batch_cache_get_edit_strands(object, psys, edit, use_weight);
 }
 
-blender::gpu::Batch *DRW_cache_particles_get_edit_inner_points(Object *object,
-                                                               ParticleSystem *psys,
-                                                               PTCacheEdit *edit)
+Batch *DRW_cache_particles_get_edit_inner_points(Object *object,
+                                                 ParticleSystem *psys,
+                                                 PTCacheEdit *edit)
 {
-  using namespace blender::draw;
   return DRW_particles_batch_cache_get_edit_inner_points(object, psys, edit);
 }
 
-blender::gpu::Batch *DRW_cache_particles_get_edit_tip_points(Object *object,
-                                                             ParticleSystem *psys,
-                                                             PTCacheEdit *edit)
+Batch *DRW_cache_particles_get_edit_tip_points(Object *object,
+                                               ParticleSystem *psys,
+                                               PTCacheEdit *edit)
 {
-  using namespace blender::draw;
   return DRW_particles_batch_cache_get_edit_tip_points(object, psys, edit);
 }
 
@@ -486,7 +487,6 @@ blender::gpu::Batch *DRW_cache_particles_get_edit_tip_points(Object *object,
 
 void drw_batch_cache_validate(Object *ob)
 {
-  using namespace blender::draw;
   switch (ob->type) {
     case OB_MESH:
       DRW_mesh_batch_cache_validate(DRW_object_get_data_for_drawing<Mesh>(*ob));
@@ -504,6 +504,7 @@ void drw_batch_cache_validate(Object *ob)
       break;
     case OB_POINTCLOUD:
       DRW_pointcloud_batch_cache_validate(&DRW_object_get_data_for_drawing<PointCloud>(*ob));
+      DRW_gsplat_batch_cache_validate(&DRW_object_get_data_for_drawing<PointCloud>(*ob));
       break;
     case OB_VOLUME:
       DRW_volume_batch_cache_validate(&DRW_object_get_data_for_drawing<Volume>(*ob));
@@ -517,7 +518,6 @@ void drw_batch_cache_validate(Object *ob)
 
 void drw_batch_cache_generate_requested(Object *ob, TaskGraph &task_graph)
 {
-  using namespace blender::draw;
   const DRWContext *draw_ctx = DRW_context_get();
   const Scene *scene = draw_ctx->scene;
   const enum eContextObjectMode mode = CTX_data_mode_enum_ex(
@@ -549,6 +549,7 @@ void drw_batch_cache_generate_requested(Object *ob, TaskGraph &task_graph)
       break;
     case OB_POINTCLOUD:
       DRW_pointcloud_batch_cache_create_requested(ob);
+      DRW_gsplat_batch_cache_create_requested(ob);
       break;
     /* TODO: all cases. */
     default:
@@ -558,7 +559,6 @@ void drw_batch_cache_generate_requested(Object *ob, TaskGraph &task_graph)
 
 void drw_batch_cache_generate_requested_evaluated_mesh_or_curve(Object *ob, TaskGraph &task_graph)
 {
-  using namespace blender::draw;
   /* NOTE: Logic here is duplicated from #drw_batch_cache_generate_requested. */
 
   const DRWContext *draw_ctx = DRW_context_get();
@@ -568,18 +568,27 @@ void drw_batch_cache_generate_requested_evaluated_mesh_or_curve(Object *ob, Task
   const bool is_paint_mode = ELEM(
       mode, CTX_MODE_SCULPT, CTX_MODE_PAINT_TEXTURE, CTX_MODE_PAINT_VERTEX, CTX_MODE_PAINT_WEIGHT);
 
-  const bool use_hide = ((ob->type == OB_MESH) &&
-                         ((is_paint_mode && (ob == draw_ctx->obact) &&
-                           DRW_object_use_hide_faces(ob)) ||
-                          ((mode == CTX_MODE_EDIT_MESH) && (ob->mode == OB_MODE_EDIT))));
-
-  Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf_unchecked(ob);
-  /* Try getting the mesh first and if that fails, try getting the curve data.
-   * If the curves are surfaces or have certain modifiers applied to them, the will have mesh data
-   * of the final result.
-   */
-  if (mesh != nullptr) {
-    DRW_mesh_batch_cache_create_requested(task_graph, *ob, *mesh, *scene, is_paint_mode, use_hide);
+  if (ob->type == OB_MESH) {
+    const bool use_hide = ((is_paint_mode && (ob == draw_ctx->obact) &&
+                            DRW_object_use_hide_faces(ob)) ||
+                           ((mode == CTX_MODE_EDIT_MESH) && (ob->mode == OB_MODE_EDIT)));
+    if (Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf_unchecked(ob)) {
+      DRW_mesh_batch_cache_create_requested(
+          task_graph, *ob, DRW_mesh_get_for_drawing(*mesh), *scene, is_paint_mode, use_hide);
+    }
+  }
+  else if (Mesh *mesh = BKE_object_get_evaluated_mesh_no_subsurf_unchecked(ob)) {
+    /* Legacy curve objects can have evaluated mesh data while the original object is still a curve
+     * in edit mode (see #156971). #DRW_mesh_batch_cache_create_requested expects the object to
+     * match the mesh data and to be in object mode for non-edit mesh extraction, so use a shallow
+     * temporary mesh object for drawing. */
+    bke::ObjectRuntime tmp_runtime = *ob->runtime;
+    Object tmp_object = dna::shallow_copy(*ob);
+    tmp_object.runtime = &tmp_runtime;
+    tmp_object.mode = OB_MODE_OBJECT;
+    BKE_object_replace_data_on_shallow_copy(&tmp_object, &mesh->id);
+    DRW_mesh_batch_cache_create_requested(
+        task_graph, tmp_object, DRW_mesh_get_for_drawing(*mesh), *scene, is_paint_mode, false);
   }
   else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_FONT, OB_SURF)) {
     DRW_curve_batch_cache_create_requested(ob, scene);
@@ -589,13 +598,9 @@ void drw_batch_cache_generate_requested_evaluated_mesh_or_curve(Object *ob, Task
 void drw_batch_cache_generate_requested_delayed(Object *ob)
 {
   DRWContext &draw_ctx = drw_get();
-  if (draw_ctx.delayed_extraction == nullptr) {
-    draw_ctx.delayed_extraction = BLI_gset_ptr_new(__func__);
-  }
-  BLI_gset_add(draw_ctx.delayed_extraction, ob);
+  draw_ctx.delayed_extraction.add(ob);
 }
 
-namespace blender::draw {
 void DRW_batch_cache_free_old(Object *ob, int ctime)
 {
   switch (ob->type) {
@@ -608,19 +613,19 @@ void DRW_batch_cache_free_old(Object *ob, int ctime)
     case OB_POINTCLOUD:
       DRW_pointcloud_batch_cache_free_old(&DRW_object_get_data_for_drawing<PointCloud>(*ob),
                                           ctime);
+      DRW_gsplat_batch_cache_free_old(&DRW_object_get_data_for_drawing<PointCloud>(*ob), ctime);
       break;
     default:
       break;
   }
 }
-}  // namespace blender::draw
 
 /** \} */
 
 void DRW_cdlayer_attr_aliases_add(GPUVertFormat *format,
                                   const char *base_name,
-                                  const int data_type,
-                                  const blender::StringRef layer_name,
+                                  const bke::AttrType data_type,
+                                  const StringRef layer_name,
                                   bool is_active_render,
                                   bool is_active_layer)
 {
@@ -637,7 +642,7 @@ void DRW_cdlayer_attr_aliases_add(GPUVertFormat *format,
 
   /* Active render layer name. */
   if (is_active_render) {
-    GPU_vertformat_alias_add(format, data_type == CD_PROP_FLOAT2 ? "a" : base_name);
+    GPU_vertformat_alias_add(format, data_type == bke::AttrType::Float2 ? "a" : base_name);
   }
 
   /* Active display layer name. */
@@ -646,3 +651,5 @@ void DRW_cdlayer_attr_aliases_add(GPUVertFormat *format,
     GPU_vertformat_alias_add(format, attr_name);
   }
 }
+
+}  // namespace blender::draw

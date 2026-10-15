@@ -46,6 +46,7 @@ class Fade : Overlay {
     ps_.state_set(DRW_STATE_WRITE_COLOR | DRW_STATE_DEPTH_LESS_EQUAL | DRW_STATE_BLEND_ALPHA,
                   state.clipping_plane_count);
     ps_.shader_set(res.shaders->uniform_color.get());
+    ps_.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
     {
       PassMain::Sub &sub = ps_.sub("edit_mesh.fade");
       float4 color = res.background_color_get(state);
@@ -97,14 +98,14 @@ class Fade : Overlay {
                                        !state.is_image_render;
 
           if (use_sculpt_pbvh) {
-            ResourceHandle handle = manager.resource_handle_for_sculpt(ob_ref);
+            ResourceHandleRange handle = manager.unique_handle_for_sculpt(ob_ref);
 
             for (SculptBatch &batch : sculpt_batches_get(ob_ref.object, SCULPT_BATCH_DEFAULT)) {
               sub.draw(batch.batch, handle);
             }
           }
           else {
-            blender::gpu::Batch *geom = DRW_cache_object_surface_get((Object *)ob_ref.object);
+            Batch *geom = DRW_cache_object_surface_get(const_cast<Object *>(ob_ref.object));
             if (geom) {
               sub.draw(geom, manager.unique_handle(ob_ref));
             }

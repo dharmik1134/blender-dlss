@@ -10,12 +10,13 @@
 
 #include <cstring>
 
-#include "BLI_math_vector.h"
+#include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
-#include "BLI_rect.h"
+#include "BLI_rect.hh"
 
 #include "BKE_colortools.hh"
 
+#include "DNA_color_types.h"
 #include "IMB_colormanagement.hh"
 
 #include "DNA_vec_types.h"
@@ -32,14 +33,16 @@
 
 #include "MEM_guardedalloc.h"
 
-/* Struct storing a viewport specific blender::gpu::Batch.
+namespace blender {
+
+/* Struct storing a viewport specific gpu::Batch.
  * The end-goal is to have a single batch shared across viewport and use a model matrix to place
  * the batch. Due to OCIO and Image/UV editor we are not able to use an model matrix yet. */
 struct GPUViewportBatch {
-  blender::gpu::Batch *batch;
+  gpu::Batch *batch = nullptr;
   struct {
-    rctf rect_pos;
-    rctf rect_uv;
+    rctf rect_pos = {};
+    rctf rect_uv = {};
   } last_used_parameters;
 };
 
@@ -51,37 +54,40 @@ static struct {
 } g_viewport = {{0}};
 
 struct GPUViewport {
-  blender::int2 size;
-  int flag;
+  int2 size = int2(0);
+  int flag = 0;
 
   /* Set the active view (for stereoscopic viewport rendering). */
-  int active_view;
+  int active_view = 0;
 
   /* Viewport Resources. */
-  DRWData *draw_data;
+  DRWData *draw_data = nullptr;
   /** Color buffers, one for each stereo view. Only one if not stereo viewport. */
-  GPUTexture *color_render_tx[2];
-  GPUTexture *color_overlay_tx[2];
+  gpu::Texture *color_render_tx[2] = {};
+  gpu::Texture *color_overlay_tx[2] = {};
   /** Depth buffer. Can be shared with GPUOffscreen. */
-  GPUTexture *depth_tx;
+  gpu::Texture *depth_tx = nullptr;
   /** Compositing framebuffer for stereo viewport. */
-  GPUFrameBuffer *stereo_comp_fb;
-  /** Color render and overlay frame-buffers for drawing outside of DRW module.
+  gpu::FrameBuffer *stereo_comp_fb = nullptr;
+  /**
+   * Color render and overlay frame-buffers for drawing outside of DRW module.
    * The render framebuffer is expected to be in the linear space and viewport will perform color
    * management on it to bring it to the display space.
    * The overlay frame-buffer is expected to be in the display space and viewport does not do any
-   * color management on it. */
-  GPUFrameBuffer *render_fb;
-  GPUFrameBuffer *overlay_fb;
+   * color management on it.
+   */
+  gpu::FrameBuffer *render_fb = nullptr;
+  gpu::FrameBuffer *overlay_fb = nullptr;
 
   /* Color management. */
   ColorManagedViewSettings view_settings;
   ColorManagedDisplaySettings display_settings;
-  CurveMapping *orig_curve_mapping;
-  float dither;
+  bool use_hdr_display = false;
+  CurveMapping *orig_curve_mapping = nullptr;
+  float dither = 0.0f;
   /* TODO(@fclem): the UV-image display use the viewport but do not set any view transform for the
    * moment. The end goal would be to let the GPUViewport do the color management. */
-  bool do_color_management;
+  bool do_color_management = false;
   GPUViewportBatch batch;
 };
 
@@ -104,7 +110,7 @@ bool GPU_viewport_do_update(GPUViewport *viewport)
 
 GPUViewport *GPU_viewport_create()
 {
-  GPUViewport *viewport = MEM_callocN<GPUViewport>("GPUViewport");
+  GPUViewport *viewport = MEM_new<GPUViewport>("GPUViewport");
   viewport->do_color_management = false;
   viewport->size[0] = viewport->size[1] = -1;
   viewport->active_view = 0;
@@ -136,11 +142,11 @@ static void gpu_viewport_textures_create(GPUViewport *viewport)
     viewport->color_render_tx[0] = GPU_texture_create_2d("dtxl_color",
                                                          UNPACK2(size),
                                                          1,
-                                                         GPU_RGBA16F,
+                                                         gpu::TextureFormat::SFLOAT_16_16_16_16,
                                                          usage | GPU_TEXTURE_USAGE_SHADER_WRITE,
                                                          nullptr);
     viewport->color_overlay_tx[0] = GPU_texture_create_2d(
-        "dtxl_color_overlay", UNPACK2(size), 1, GPU_SRGB8_A8, usage, nullptr);
+        "dtxl_color_overlay", UNPACK2(size), 1, gpu::TextureFormat::SRGBA_8_8_8_8, usage, nullptr);
 
     GPU_texture_clear(viewport->color_render_tx[0], GPU_DATA_FLOAT, empty_pixel);
     GPU_texture_clear(viewport->color_overlay_tx[0], GPU_DATA_FLOAT, empty_pixel);
@@ -150,11 +156,15 @@ static void gpu_viewport_textures_create(GPUViewport *viewport)
     viewport->color_render_tx[1] = GPU_texture_create_2d("dtxl_color_stereo",
                                                          UNPACK2(size),
                                                          1,
-                                                         GPU_RGBA16F,
+                                                         gpu::TextureFormat::SFLOAT_16_16_16_16,
                                                          usage | GPU_TEXTURE_USAGE_SHADER_WRITE,
                                                          nullptr);
-    viewport->color_overlay_tx[1] = GPU_texture_create_2d(
-        "dtxl_color_overlay_stereo", UNPACK2(size), 1, GPU_SRGB8_A8, usage, nullptr);
+    viewport->color_overlay_tx[1] = GPU_texture_create_2d("dtxl_color_overlay_stereo",
+                                                          UNPACK2(size),
+                                                          1,
+                                                          gpu::TextureFormat::SRGBA_8_8_8_8,
+                                                          usage,
+                                                          nullptr);
 
     GPU_texture_clear(viewport->color_render_tx[1], GPU_DATA_FLOAT, empty_pixel);
     GPU_texture_clear(viewport->color_overlay_tx[1], GPU_DATA_FLOAT, empty_pixel);
@@ -167,12 +177,12 @@ static void gpu_viewport_textures_create(GPUViewport *viewport)
     viewport->depth_tx = GPU_texture_create_2d("dtxl_depth",
                                                UNPACK2(size),
                                                1,
-                                               GPU_DEPTH24_STENCIL8,
+                                               gpu::TextureFormat::SFLOAT_32_DEPTH_UINT_8,
                                                usage | GPU_TEXTURE_USAGE_HOST_READ |
                                                    GPU_TEXTURE_USAGE_FORMAT_VIEW,
                                                nullptr);
-    const int depth_clear = 0;
-    GPU_texture_clear(viewport->depth_tx, GPU_DATA_UINT_24_8, &depth_clear);
+    const float depth_clear = 0.0f;
+    GPU_texture_clear(viewport->depth_tx, GPU_DATA_FLOAT, &depth_clear);
   }
 
   if (!viewport->depth_tx || !viewport->color_render_tx[0] || !viewport->color_overlay_tx[0]) {
@@ -196,7 +206,7 @@ static void gpu_viewport_textures_free(GPUViewport *viewport)
 
 void GPU_viewport_bind(GPUViewport *viewport, int view, const rcti *rect)
 {
-  blender::int2 rect_size;
+  int2 rect_size;
   /* add one pixel because of scissor test */
   rect_size[0] = BLI_rcti_size_x(rect) + 1;
   rect_size[1] = BLI_rcti_size_y(rect) + 1;
@@ -214,8 +224,8 @@ void GPU_viewport_bind(GPUViewport *viewport, int view, const rcti *rect)
 
 void GPU_viewport_bind_from_offscreen(GPUViewport *viewport, GPUOffScreen *ofs, bool is_xr_surface)
 {
-  GPUTexture *color, *depth;
-  GPUFrameBuffer *fb;
+  gpu::Texture *color, *depth;
+  gpu::FrameBuffer *fb;
   viewport->size[0] = GPU_offscreen_width(ofs);
   viewport->size[1] = GPU_offscreen_height(ofs);
 
@@ -272,6 +282,8 @@ void GPU_viewport_colorspace_set(GPUViewport *viewport,
   BKE_color_managed_display_settings_copy(&viewport->display_settings, display_settings);
   viewport->dither = dither;
   viewport->do_color_management = true;
+  viewport->use_hdr_display = IMB_colormanagement_display_is_hdr(
+      &viewport->display_settings, viewport->view_settings.view_transform);
 }
 
 void GPU_viewport_stereo_composite(GPUViewport *viewport, Stereo3dFormat *stereo_format)
@@ -293,7 +305,7 @@ void GPU_viewport_stereo_composite(GPUViewport *viewport, Stereo3dFormat *stereo
       });
 
   GPUVertFormat *vert_format = immVertexFormat();
-  uint pos = GPU_vertformat_attr_add(vert_format, "pos", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
+  uint pos = GPU_vertformat_attr_add(vert_format, "pos", gpu::VertAttrType::SFLOAT_32_32);
   GPU_framebuffer_bind(viewport->stereo_comp_fb);
   GPU_matrix_push();
   GPU_matrix_push_projection();
@@ -354,16 +366,16 @@ static const GPUVertFormat &gpu_viewport_batch_format()
   if (g_viewport.format.attr_len == 0) {
     GPUVertFormat *format = &g_viewport.format;
     g_viewport.attr_id.pos = GPU_vertformat_attr_add(
-        format, "pos", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
+        format, "pos", gpu::VertAttrType::SFLOAT_32_32);
     g_viewport.attr_id.tex_coord = GPU_vertformat_attr_add(
-        format, "texCoord", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
+        format, "texCoord", gpu::VertAttrType::SFLOAT_32_32);
   }
   return g_viewport.format;
 }
 
-static blender::gpu::Batch *gpu_viewport_batch_create(const rctf *rect_pos, const rctf *rect_uv)
+static gpu::Batch *gpu_viewport_batch_create(const rctf *rect_pos, const rctf *rect_uv)
 {
-  blender::gpu::VertBuf *vbo = GPU_vertbuf_create_with_format(gpu_viewport_batch_format());
+  gpu::VertBuf *vbo = GPU_vertbuf_create_with_format(gpu_viewport_batch_format());
   const uint vbo_len = 4;
   GPU_vertbuf_data_alloc(*vbo, vbo_len);
 
@@ -391,9 +403,9 @@ static blender::gpu::Batch *gpu_viewport_batch_create(const rctf *rect_pos, cons
   return GPU_batch_create_ex(GPU_PRIM_TRI_STRIP, vbo, nullptr, GPU_BATCH_OWNS_VBO);
 }
 
-static blender::gpu::Batch *gpu_viewport_batch_get(GPUViewport *viewport,
-                                                   const rctf *rect_pos,
-                                                   const rctf *rect_uv)
+static gpu::Batch *gpu_viewport_batch_get(GPUViewport *viewport,
+                                          const rctf *rect_pos,
+                                          const rctf *rect_uv)
 {
   const float compare_limit = 0.0001f;
   const bool parameters_changed =
@@ -431,12 +443,10 @@ static void gpu_viewport_draw_colormanaged(GPUViewport *viewport,
                                            bool display_colorspace,
                                            bool do_overlay_merge)
 {
-  GPUTexture *color = viewport->color_render_tx[view];
-  GPUTexture *color_overlay = viewport->color_overlay_tx[view];
+  gpu::Texture *color = viewport->color_render_tx[view];
+  gpu::Texture *color_overlay = viewport->color_overlay_tx[view];
 
   bool use_ocio = false;
-  bool use_hdr = GPU_hdr_support() &&
-                 ((viewport->view_settings.flag & COLORMANAGE_VIEW_USE_HDR) != 0);
 
   if (viewport->do_color_management && display_colorspace) {
     /* During the binding process the last used VertexFormat is tested and can assert as it is not
@@ -455,7 +465,7 @@ static void gpu_viewport_draw_colormanaged(GPUViewport *viewport,
                                                               do_overlay_merge);
   }
 
-  blender::gpu::Batch *batch = gpu_viewport_batch_get(viewport, rect_pos, rect_uv);
+  gpu::Batch *batch = gpu_viewport_batch_get(viewport, rect_pos, rect_uv);
   if (use_ocio) {
     GPU_batch_program_set_imm_shader(batch);
   }
@@ -463,7 +473,7 @@ static void gpu_viewport_draw_colormanaged(GPUViewport *viewport,
     GPU_batch_program_set_builtin(batch, GPU_SHADER_2D_IMAGE_OVERLAYS_MERGE);
     GPU_batch_uniform_1i(batch, "overlay", do_overlay_merge);
     GPU_batch_uniform_1i(batch, "display_transform", display_colorspace);
-    GPU_batch_uniform_1i(batch, "use_hdr", use_hdr);
+    GPU_batch_uniform_1i(batch, "use_hdr_display", viewport->use_hdr_display);
   }
 
   GPU_texture_bind(color, 0);
@@ -483,7 +493,7 @@ void GPU_viewport_draw_to_screen_ex(GPUViewport *viewport,
                                     bool display_colorspace,
                                     bool do_overlay_merge)
 {
-  GPUTexture *color = viewport->color_render_tx[view];
+  gpu::Texture *color = viewport->color_render_tx[view];
 
   if (color == nullptr) {
     return;
@@ -582,22 +592,22 @@ bool GPU_viewport_is_stereo_get(GPUViewport *viewport)
   return (viewport->flag & GPU_VIEWPORT_STEREO) != 0;
 }
 
-GPUTexture *GPU_viewport_color_texture(GPUViewport *viewport, int view)
+gpu::Texture *GPU_viewport_color_texture(GPUViewport *viewport, int view)
 {
   return viewport->color_render_tx[view];
 }
 
-GPUTexture *GPU_viewport_overlay_texture(GPUViewport *viewport, int view)
+gpu::Texture *GPU_viewport_overlay_texture(GPUViewport *viewport, int view)
 {
   return viewport->color_overlay_tx[view];
 }
 
-GPUTexture *GPU_viewport_depth_texture(GPUViewport *viewport)
+gpu::Texture *GPU_viewport_depth_texture(GPUViewport *viewport)
 {
   return viewport->depth_tx;
 }
 
-GPUFrameBuffer *GPU_viewport_framebuffer_render_get(GPUViewport *viewport)
+gpu::FrameBuffer *GPU_viewport_framebuffer_render_get(GPUViewport *viewport)
 {
   GPU_framebuffer_ensure_config(
       &viewport->render_fb,
@@ -608,7 +618,7 @@ GPUFrameBuffer *GPU_viewport_framebuffer_render_get(GPUViewport *viewport)
   return viewport->render_fb;
 }
 
-GPUFrameBuffer *GPU_viewport_framebuffer_overlay_get(GPUViewport *viewport)
+gpu::FrameBuffer *GPU_viewport_framebuffer_overlay_get(GPUViewport *viewport)
 {
   GPU_framebuffer_ensure_config(
       &viewport->overlay_fb,
@@ -630,5 +640,7 @@ void GPU_viewport_free(GPUViewport *viewport)
   BKE_color_managed_view_settings_free(&viewport->view_settings);
   gpu_viewport_batch_free(viewport);
 
-  MEM_freeN(viewport);
+  MEM_delete(viewport);
 }
+
+}  // namespace blender

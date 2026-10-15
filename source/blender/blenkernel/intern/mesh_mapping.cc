@@ -13,190 +13,37 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "atomic_ops.h"
-
 #include "BLI_array.hh"
-#include "BLI_bitmap.h"
-#include "BLI_buffer.h"
+#include "BLI_bitmap.hh"
 #include "BLI_function_ref.hh"
-#include "BLI_math_geom.h"
-#include "BLI_math_vector.h"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_task.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "BKE_customdata.hh"
 #include "BKE_mesh.hh"
 #include "BKE_mesh_mapping.hh"
-#include "BLI_memarena.h"
+#include "BLI_memarena.hh"
 
-#include "BLI_strict_flags.h" /* IWYU pragma: keep. Keep last. */
+#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+
+namespace blender {
 
 /* -------------------------------------------------------------------- */
 /** \name Mesh Connectivity Mapping
  * \{ */
 
-UvVertMap *BKE_mesh_uv_vert_map_create(const blender::OffsetIndices<int> faces,
-                                       const bool *hide_poly,
-                                       const bool *select_poly,
-                                       const int *corner_verts,
-                                       const float (*mloopuv)[2],
-                                       uint totvert,
-                                       const float limit[2],
-                                       const bool selected,
-                                       const bool use_winding)
-{
-  /* NOTE: N-gon version WIP, based on #BM_uv_vert_map_create. */
-
-  UvVertMap *vmap;
-  UvMapVert *buf;
-  int i, totuv, nverts;
-
-  BLI_buffer_declare_static(blender::float2, tf_uv_buf, BLI_BUFFER_NOP, 32);
-
-  totuv = 0;
-
-  /* generate UvMapVert array */
-  for (const int64_t a : faces.index_range()) {
-    if (!selected || (!(hide_poly && hide_poly[a]) && (select_poly && select_poly[a]))) {
-      totuv += int(faces[a].size());
-    }
-  }
-
-  if (totuv == 0) {
-    return nullptr;
-  }
-
-  vmap = MEM_callocN<UvVertMap>("UvVertMap");
-  buf = vmap->buf = MEM_calloc_arrayN<UvMapVert>(size_t(totuv), "UvMapVert");
-  vmap->vert = MEM_calloc_arrayN<UvMapVert *>(totvert, "UvMapVert*");
-
-  if (!vmap->vert || !vmap->buf) {
-    BKE_mesh_uv_vert_map_free(vmap);
-    return nullptr;
-  }
-
-  bool *winding = nullptr;
-  if (use_winding) {
-    winding = MEM_calloc_arrayN<bool>(size_t(faces.size()), "winding");
-  }
-
-  for (const int64_t a : faces.index_range()) {
-    const blender::IndexRange face = faces[a];
-    if (!selected || (!(hide_poly && hide_poly[a]) && (select_poly && select_poly[a]))) {
-      float(*tf_uv)[2] = nullptr;
-
-      if (use_winding) {
-        tf_uv = (float(*)[2])BLI_buffer_reinit_data(
-            &tf_uv_buf, blender::float2, size_t(face.size()));
-      }
-
-      nverts = int(face.size());
-
-      for (i = 0; i < nverts; i++) {
-        buf->loop_of_face_index = ushort(i);
-        buf->face_index = uint(a);
-        buf->separate = false;
-        buf->next = vmap->vert[corner_verts[face[i]]];
-        vmap->vert[corner_verts[face[i]]] = buf;
-
-        if (use_winding) {
-          copy_v2_v2(tf_uv[i], mloopuv[face[i]]);
-        }
-
-        buf++;
-      }
-
-      if (use_winding) {
-        winding[a] = cross_poly_v2(tf_uv, uint(nverts)) < 0;
-      }
-    }
-  }
-
-  /* sort individual uvs for each vert */
-  for (uint a = 0; a < totvert; a++) {
-    UvMapVert *newvlist = nullptr, *vlist = vmap->vert[a];
-    UvMapVert *iterv, *v, *lastv, *next;
-    const float *uv, *uv2;
-    float uvdiff[2];
-
-    while (vlist) {
-      v = vlist;
-      vlist = vlist->next;
-      v->next = newvlist;
-      newvlist = v;
-
-      uv = mloopuv[faces[v->face_index].start() + v->loop_of_face_index];
-      lastv = nullptr;
-      iterv = vlist;
-
-      while (iterv) {
-        next = iterv->next;
-
-        uv2 = mloopuv[faces[iterv->face_index].start() + iterv->loop_of_face_index];
-        sub_v2_v2v2(uvdiff, uv2, uv);
-
-        if (fabsf(uv[0] - uv2[0]) < limit[0] && fabsf(uv[1] - uv2[1]) < limit[1] &&
-            (!use_winding || winding[iterv->face_index] == winding[v->face_index]))
-        {
-          if (lastv) {
-            lastv->next = next;
-          }
-          else {
-            vlist = next;
-          }
-          iterv->next = newvlist;
-          newvlist = iterv;
-        }
-        else {
-          lastv = iterv;
-        }
-
-        iterv = next;
-      }
-
-      newvlist->separate = true;
-    }
-
-    vmap->vert[a] = newvlist;
-  }
-
-  if (use_winding) {
-    MEM_freeN(winding);
-  }
-
-  BLI_buffer_free(&tf_uv_buf);
-
-  return vmap;
-}
-
-UvMapVert *BKE_mesh_uv_vert_map_get_vert(UvVertMap *vmap, uint v)
-{
-  return vmap->vert[v];
-}
-
-void BKE_mesh_uv_vert_map_free(UvVertMap *vmap)
-{
-  if (vmap) {
-    if (vmap->vert) {
-      MEM_freeN(vmap->vert);
-    }
-    if (vmap->buf) {
-      MEM_freeN(vmap->buf);
-    }
-    MEM_freeN(vmap);
-  }
-}
-
 void BKE_mesh_vert_corner_tri_map_create(MeshElemMap **r_map,
                                          int **r_mem,
                                          const int totvert,
-                                         const blender::int3 *corner_tris,
+                                         const int3 *corner_tris,
                                          const int tris_num,
                                          const int *corner_verts,
                                          const int /*corners_num*/)
 {
-  MeshElemMap *map = MEM_calloc_arrayN<MeshElemMap>(size_t(totvert), __func__);
-  int *indices = MEM_malloc_arrayN<int>(size_t(tris_num) * 3, __func__);
+  MeshElemMap *map = MEM_new_array_zeroed<MeshElemMap>(size_t(totvert), __func__);
+  int *indices = MEM_new_array_uninitialized<int>(size_t(tris_num) * 3, __func__);
   int *index_step;
   int i;
 
@@ -235,8 +82,8 @@ void BKE_mesh_origindex_map_create(MeshElemMap **r_map,
                                    const int *final_origindex,
                                    const int totfinal)
 {
-  MeshElemMap *map = MEM_calloc_arrayN<MeshElemMap>(size_t(totsource), __func__);
-  int *indices = MEM_malloc_arrayN<int>(size_t(totfinal), __func__);
+  MeshElemMap *map = MEM_new_array_zeroed<MeshElemMap>(size_t(totsource), __func__);
+  int *indices = MEM_new_array_uninitialized<int>(size_t(totfinal), __func__);
   int *index_step;
   int i;
 
@@ -272,19 +119,19 @@ void BKE_mesh_origindex_map_create(MeshElemMap **r_map,
 
 void BKE_mesh_origindex_map_create_corner_tri(MeshElemMap **r_map,
                                               int **r_mem,
-                                              const blender::OffsetIndices<int> faces,
+                                              const OffsetIndices<int> faces,
                                               const int *corner_tri_faces,
                                               const int corner_tris_num)
 {
-  MeshElemMap *map = MEM_calloc_arrayN<MeshElemMap>(size_t(faces.size()), __func__);
-  int *indices = MEM_malloc_arrayN<int>(size_t(corner_tris_num), __func__);
+  MeshElemMap *map = MEM_new_array_zeroed<MeshElemMap>(size_t(faces.size()), __func__);
+  int *indices = MEM_new_array_uninitialized<int>(size_t(corner_tris_num), __func__);
   int *index_step;
 
   /* create offsets */
   index_step = indices;
   for (const int64_t i : faces.index_range()) {
     map[i].indices = index_step;
-    index_step += blender::bke::mesh::face_triangles_num(int(faces[i].size()));
+    index_step += bke::mesh::face_triangles_num(int(faces[i].size()));
   }
 
   /* Assign face-tessellation users. */
@@ -297,81 +144,111 @@ void BKE_mesh_origindex_map_create_corner_tri(MeshElemMap **r_map,
   *r_mem = indices;
 }
 
-namespace blender::bke::mesh {
+namespace bke::mesh {
+
+/**
+ * Whether the UVs of each corner's face wind clockwise, stored per corner to avoid corner to face
+ * lookup.
+ */
+static Array<bool> calc_corner_uv_winding(const OffsetIndices<int> faces,
+                                          const Span<float2> uv_map)
+{
+  Array<bool> corner_winding(faces.total_size());
+  threading::parallel_for(faces.index_range(), 1024, [&](const IndexRange range) {
+    for (const int64_t face : range) {
+      const Span<float2> face_uvs = uv_map.slice(faces[face]);
+      const bool winding = cross_poly_v2(reinterpret_cast<const float (*)[2]>(face_uvs.data()),
+                                         uint(face_uvs.size())) < 0.0f;
+      corner_winding.as_mutable_span().slice(faces[face]).fill(winding);
+    }
+  });
+  return corner_winding;
+}
+
+static bool uvs_connected(const float2 &a, const float2 &b)
+{
+  return std::abs(a.x - b.x) < STD_UV_CONNECT_LIMIT && std::abs(a.y - b.y) < STD_UV_CONNECT_LIMIT;
+}
+
+/**
+ * Group the corners of a single vertex into UV vertices, with indices local to the vertex.
+ * \return The number of UV vertices for the vertex.
+ */
+static int group_vert_corners_by_uv(const Span<int> vert_corners,
+                                    const Span<float2> uv_map,
+                                    const Span<bool> corner_winding,
+                                    MutableSpan<int> corner_uv_verts)
+{
+  for (const int corner : vert_corners) {
+    corner_uv_verts[corner] = -1;
+  }
+  int uv_verts_num = 0;
+  for (const int64_t i : vert_corners.index_range()) {
+    const int first = vert_corners[i];
+    if (corner_uv_verts[first] != -1) {
+      continue;
+    }
+    const int uv_vert = uv_verts_num++;
+    corner_uv_verts[first] = uv_vert;
+    for (const int corner : vert_corners.drop_front(i + 1)) {
+      if (corner_uv_verts[corner] != -1) {
+        continue;
+      }
+      if (!uvs_connected(uv_map[first], uv_map[corner])) {
+        continue;
+      }
+      if (!corner_winding.is_empty() && corner_winding[first] != corner_winding[corner]) {
+        continue;
+      }
+      corner_uv_verts[corner] = uv_vert;
+    }
+  }
+  return uv_verts_num;
+}
+
+int calc_uv_verts(const OffsetIndices<int> faces,
+                  const Span<int> corner_verts,
+                  const GroupedSpan<int> vert_to_corner,
+                  const Span<float2> uv_map,
+                  const bool use_winding,
+                  MutableSpan<int> r_corner_uv_verts)
+{
+  BLI_assert(uv_map.size() == corner_verts.size());
+  BLI_assert(r_corner_uv_verts.size() == corner_verts.size());
+  BLI_assert(vert_to_corner.offsets.total_size() == corner_verts.size());
+  const Array<bool> corner_winding = use_winding ? calc_corner_uv_winding(faces, uv_map) :
+                                                   Array<bool>();
+
+  /* Group the corners of each vertex separately. */
+  Array<int> uv_vert_offsets(vert_to_corner.size() + 1);
+  threading::parallel_for(
+      vert_to_corner.index_range(),
+      1024,
+      [&](const IndexRange range) {
+        for (const int64_t vert : range) {
+          uv_vert_offsets[vert] = group_vert_corners_by_uv(
+              vert_to_corner[vert], uv_map, corner_winding, r_corner_uv_verts);
+        }
+      },
+      threading::accumulated_task_sizes(
+          [&](const IndexRange range) { return vert_to_corner.offsets[range].size(); }));
+  const OffsetIndices<int> uv_verts_by_vert = offset_indices::accumulate_counts_to_offsets(
+      uv_vert_offsets);
+
+  /* Turn the indices local to each vertex into indices for the whole mesh. */
+  threading::parallel_for(corner_verts.index_range(), 4096, [&](const IndexRange range) {
+    for (const int64_t corner : range) {
+      r_corner_uv_verts[corner] += int(uv_verts_by_vert[corner_verts[corner]].start());
+    }
+  });
+  return uv_verts_by_vert.total_size();
+}
 
 static Array<int> create_reverse_offsets(const Span<int> indices, const int items_num)
 {
   Array<int> offsets(items_num + 1, 0);
   offset_indices::build_reverse_offsets(indices, offsets);
   return offsets;
-}
-
-static void sort_small_groups(const OffsetIndices<int> groups,
-                              const int grain_size,
-                              MutableSpan<int> indices)
-{
-  threading::parallel_for(groups.index_range(), grain_size, [&](const IndexRange range) {
-    for (const int64_t index : range) {
-      MutableSpan<int> group = indices.slice(groups[index]);
-      std::sort(group.begin(), group.end());
-    }
-  });
-}
-
-static Array<int> reverse_indices_in_groups(const Span<int> group_indices,
-                                            const OffsetIndices<int> offsets)
-{
-  if (group_indices.is_empty()) {
-    return {};
-  }
-  BLI_assert(*std::max_element(group_indices.begin(), group_indices.end()) < offsets.size());
-  BLI_assert(*std::min_element(group_indices.begin(), group_indices.end()) >= 0);
-
-  /* `counts` keeps track of how many elements have been added to each group, and is incremented
-   * atomically by many threads in parallel. `calloc` can be measurably faster than a parallel fill
-   * of zero. Alternatively the offsets could be copied and incremented directly, but the cost of
-   * the copy is slightly higher than the cost of `calloc`. */
-  int *counts = MEM_calloc_arrayN<int>(size_t(offsets.size()), __func__);
-  BLI_SCOPED_DEFER([&]() { MEM_freeN(counts); })
-  Array<int> results(group_indices.size());
-  threading::parallel_for(group_indices.index_range(), 1024, [&](const IndexRange range) {
-    for (const int64_t i : range) {
-      const int group_index = group_indices[i];
-      const int index_in_group = atomic_fetch_and_add_int32(&counts[group_index], 1);
-      results[offsets[group_index][index_in_group]] = int(i);
-    }
-  });
-  sort_small_groups(offsets, 1024, results);
-  return results;
-}
-
-/* A version of #reverse_indices_in_groups that stores face indices instead of corner indices. */
-static void reverse_group_indices_in_groups(const OffsetIndices<int> groups,
-                                            const Span<int> group_to_elem,
-                                            const OffsetIndices<int> offsets,
-                                            MutableSpan<int> results)
-{
-  int *counts = MEM_calloc_arrayN<int>(size_t(offsets.size()), __func__);
-  BLI_SCOPED_DEFER([&]() { MEM_freeN(counts); })
-  threading::parallel_for(groups.index_range(), 1024, [&](const IndexRange range) {
-    for (const int64_t face : range) {
-      for (const int elem : group_to_elem.slice(groups[face])) {
-        const int index_in_group = atomic_fetch_and_add_int32(&counts[elem], 1);
-        results[offsets[elem][index_in_group]] = int(face);
-      }
-    }
-  });
-  sort_small_groups(offsets, 1024, results);
-}
-
-static GroupedSpan<int> gather_groups(const Span<int> group_indices,
-                                      const int groups_num,
-                                      Array<int> &r_offsets,
-                                      Array<int> &r_indices)
-{
-  r_offsets = create_reverse_offsets(group_indices, groups_num);
-  r_indices = reverse_indices_in_groups(group_indices, r_offsets.as_span());
-  return {OffsetIndices<int>(r_offsets), r_indices};
 }
 
 Array<int> build_corner_to_face_map(const OffsetIndices<int> faces)
@@ -386,22 +263,14 @@ GroupedSpan<int> build_vert_to_edge_map(const Span<int2> edges,
                                         Array<int> &r_offsets,
                                         Array<int> &r_indices)
 {
-  r_offsets = create_reverse_offsets(edges.cast<int>(), verts_num);
+  const Span<int> edge_verts = edges.cast<int>();
+  r_offsets = create_reverse_offsets(edge_verts, verts_num);
   const OffsetIndices<int> offsets(r_offsets);
   r_indices.reinitialize(offsets.total_size());
 
-  /* Version of #reverse_indices_in_groups that accounts for storing two indices for each edge. */
-  int *counts = MEM_calloc_arrayN<int>(size_t(offsets.size()), __func__);
-  BLI_SCOPED_DEFER([&]() { MEM_freeN(counts); })
-  threading::parallel_for(edges.index_range(), 1024, [&](const IndexRange range) {
-    for (const int64_t edge : range) {
-      for (const int vert : {edges[edge][0], edges[edge][1]}) {
-        const int index_in_group = atomic_fetch_and_add_int32(&counts[vert], 1);
-        r_indices[offsets[vert][index_in_group]] = int(edge);
-      }
-    }
-  });
-  sort_small_groups(offsets, 1024, r_indices);
+  /* Group edges by vertex. Each edge stores two vertices consecutively, so the edge index for a
+   * position in #edge_verts is that position divided by two. */
+  offset_indices::reverse_indices_in_groups(edge_verts, offsets, r_indices, 2);
   return {offsets, r_indices};
 }
 
@@ -410,7 +279,7 @@ void build_vert_to_face_indices(const OffsetIndices<int> faces,
                                 const OffsetIndices<int> offsets,
                                 MutableSpan<int> face_indices)
 {
-  reverse_group_indices_in_groups(faces, corner_verts, offsets, face_indices);
+  offset_indices::reverse_indices_in_groups(corner_verts, offsets, face_indices, faces);
 }
 
 GroupedSpan<int> build_vert_to_face_map(const OffsetIndices<int> faces,
@@ -428,7 +297,9 @@ GroupedSpan<int> build_vert_to_face_map(const OffsetIndices<int> faces,
 Array<int> build_vert_to_corner_indices(const Span<int> corner_verts,
                                         const OffsetIndices<int> offsets)
 {
-  return reverse_indices_in_groups(corner_verts, offsets);
+  Array<int> results(offsets.total_size());
+  offset_indices::reverse_indices_in_groups(corner_verts, offsets, results);
+  return results;
 }
 
 GroupedSpan<int> build_vert_to_corner_map(const Span<int> corner_verts,
@@ -436,7 +307,7 @@ GroupedSpan<int> build_vert_to_corner_map(const Span<int> corner_verts,
                                           Array<int> &r_offsets,
                                           Array<int> &r_indices)
 {
-  return gather_groups(corner_verts, verts_num, r_offsets, r_indices);
+  return offset_indices::build_groups_from_indices(corner_verts, verts_num, r_offsets, r_indices);
 }
 
 GroupedSpan<int> build_edge_to_corner_map(const Span<int> corner_edges,
@@ -444,7 +315,7 @@ GroupedSpan<int> build_edge_to_corner_map(const Span<int> corner_edges,
                                           Array<int> &r_offsets,
                                           Array<int> &r_indices)
 {
-  return gather_groups(corner_edges, edges_num, r_offsets, r_indices);
+  return offset_indices::build_groups_from_indices(corner_edges, edges_num, r_offsets, r_indices);
 }
 
 GroupedSpan<int> build_edge_to_face_map(const OffsetIndices<int> faces,
@@ -455,11 +326,12 @@ GroupedSpan<int> build_edge_to_face_map(const OffsetIndices<int> faces,
 {
   r_offsets = create_reverse_offsets(corner_edges, edges_num);
   r_indices.reinitialize(r_offsets.last());
-  reverse_group_indices_in_groups(faces, corner_edges, OffsetIndices<int>(r_offsets), r_indices);
+  offset_indices::reverse_indices_in_groups(
+      corner_edges, OffsetIndices<int>(r_offsets), r_indices, faces);
   return {OffsetIndices<int>(r_offsets), r_indices};
 }
 
-}  // namespace blender::bke::mesh
+}  // namespace bke::mesh
 
 /** \} */
 
@@ -471,16 +343,15 @@ GroupedSpan<int> build_edge_to_face_map(const OffsetIndices<int> faces,
 /**
  * Callback deciding whether the given face/loop/edge define an island boundary or not.
  */
-using MeshRemap_CheckIslandBoundary =
-    blender::FunctionRef<bool(int face_index,
-                              int corner,
-                              int edge_index,
-                              int edge_user_count,
-                              const blender::Span<int> edge_face_map_elem)>;
+using MeshRemap_CheckIslandBoundary = FunctionRef<bool(int face_index,
+                                                       int corner,
+                                                       int edge_index,
+                                                       int edge_user_count,
+                                                       const Span<int> edge_face_map_elem)>;
 
 static void face_edge_loop_islands_calc_bitflags_exclude_at_boundary(
     const int *face_groups,
-    const blender::Span<int> faces_from_item,
+    const Span<int> faces_from_item,
     const int face_group_id,
     const int face_group_id_overflowed,
     int &r_bit_face_group_mask)
@@ -514,11 +385,11 @@ static void face_edge_loop_islands_calc_bitflags_exclude_at_boundary(
  */
 static void face_edge_loop_islands_calc(const int totedge,
                                         const int totvert,
-                                        const blender::OffsetIndices<int> faces,
-                                        const blender::Span<int> corner_edges,
-                                        const blender::Span<int> corner_verts,
-                                        blender::GroupedSpan<int> edge_face_map,
-                                        blender::GroupedSpan<int> vert_face_map,
+                                        const OffsetIndices<int> faces,
+                                        const Span<int> corner_edges,
+                                        const Span<int> corner_verts,
+                                        GroupedSpan<int> edge_face_map,
+                                        GroupedSpan<int> vert_face_map,
                                         const bool use_bitflags,
                                         const bool use_boundary_vertices_for_bitflags,
                                         MeshRemap_CheckIslandBoundary edge_boundary_check,
@@ -558,21 +429,21 @@ static void face_edge_loop_islands_calc(const int totedge,
     *r_totedgeboundaries = 0;
   }
 
-  blender::Array<int> edge_to_face_src_offsets;
-  blender::Array<int> edge_to_face_src_indices;
+  Array<int> edge_to_face_src_offsets;
+  Array<int> edge_to_face_src_indices;
   if (edge_face_map.is_empty()) {
-    edge_face_map = blender::bke::mesh::build_edge_to_face_map(
+    edge_face_map = bke::mesh::build_edge_to_face_map(
         faces, corner_edges, totedge, edge_to_face_src_offsets, edge_to_face_src_indices);
   }
-  blender::Array<int> vert_to_face_src_offsets;
-  blender::Array<int> vert_to_face_src_indices;
+  Array<int> vert_to_face_src_offsets;
+  Array<int> vert_to_face_src_indices;
   if (use_bitflags && vert_face_map.is_empty()) {
-    vert_face_map = blender::bke::mesh::build_vert_to_face_map(
+    vert_face_map = bke::mesh::build_vert_to_face_map(
         faces, corner_verts, totvert, vert_to_face_src_offsets, vert_to_face_src_indices);
   }
 
-  face_groups = MEM_calloc_arrayN<int>(size_t(faces.size()), __func__);
-  face_stack = MEM_malloc_arrayN<int>(size_t(faces.size()), __func__);
+  face_groups = MEM_new_array_zeroed<int>(size_t(faces.size()), __func__);
+  face_stack = MEM_new_array_uninitialized<int>(size_t(faces.size()), __func__);
 
   while (true) {
     int face;
@@ -606,7 +477,7 @@ static void face_edge_loop_islands_calc(const int totedge,
       for (const int64_t loop : faces[face]) {
         const int edge = corner_edges[loop];
         /* loop over face users */
-        const blender::Span<int> map_ele = edge_face_map[edge];
+        const Span<int> map_ele = edge_face_map[edge];
         const int *p = map_ele.data();
         int i = int(map_ele.size());
         if (!edge_boundary_check(face, int(loop), edge, i, map_ele)) {
@@ -669,7 +540,7 @@ static void face_edge_loop_islands_calc(const int totedge,
       for (; (face_group_id & bit_face_group_mask) && (gid_bit < 32); gid_bit++) {
         face_group_id <<= 1; /* will 'overflow' on last possible iteration. */
       }
-      if (UNLIKELY(gid_bit > 31)) {
+      if (gid_bit > 31) [[unlikely]] {
         /* All bits used in contiguous smooth groups, not much to do.
          *
          * NOTE: If only considering boundary edges, this is *very* unlikely to happen.
@@ -703,7 +574,7 @@ static void face_edge_loop_islands_calc(const int totedge,
     tot_group++;
   }
 
-  if (UNLIKELY(group_id_overflow)) {
+  if (group_id_overflow) [[unlikely]] {
     int i = int(faces.size()), *gid = face_groups;
     for (; i--; gid++) {
       if (*gid == face_group_id_overflowed) {
@@ -714,7 +585,7 @@ static void face_edge_loop_islands_calc(const int totedge,
     tot_group++;
   }
 
-  MEM_freeN(face_stack);
+  MEM_delete(face_stack);
 
   *r_totgroup = tot_group;
   *r_face_groups = face_groups;
@@ -726,11 +597,11 @@ static void face_edge_loop_islands_calc(const int totedge,
 
 static int *mesh_calc_smoothgroups(const int edges_num,
                                    const int verts_num,
-                                   const blender::OffsetIndices<int> faces,
-                                   const blender::Span<int> corner_edges,
-                                   const blender::Span<int> corner_verts,
-                                   const blender::Span<bool> sharp_edges,
-                                   const blender::Span<bool> sharp_faces,
+                                   const OffsetIndices<int> faces,
+                                   const Span<int> corner_edges,
+                                   const Span<int> corner_verts,
+                                   const Span<bool> sharp_edges,
+                                   const Span<bool> sharp_faces,
                                    int *r_totgroup,
                                    const bool use_bitflags,
                                    const bool use_boundary_vertices_for_bitflags)
@@ -743,7 +614,7 @@ static int *mesh_calc_smoothgroups(const int edges_num,
                                             const int /*corner*/,
                                             const int edge_index,
                                             const int edge_user_count,
-                                            const blender::Span<int> edge_face_map_elem) {
+                                            const Span<int> edge_face_map_elem) {
     /* Edge is sharp if one of its faces is flat, or edge itself is sharp,
      * or edge is not used by exactly two faces. */
     if (face_is_smooth(face_index) && !(!sharp_edges.is_empty() && sharp_edges[edge_index]) &&
@@ -776,10 +647,10 @@ static int *mesh_calc_smoothgroups(const int edges_num,
 }
 
 int *BKE_mesh_calc_smoothgroups(int edges_num,
-                                const blender::OffsetIndices<int> faces,
-                                const blender::Span<int> corner_edges,
-                                const blender::Span<bool> sharp_edges,
-                                const blender::Span<bool> sharp_faces,
+                                const OffsetIndices<int> faces,
+                                const Span<int> corner_edges,
+                                const Span<bool> sharp_edges,
+                                const Span<bool> sharp_faces,
                                 int *r_totgroup)
 {
   return mesh_calc_smoothgroups(
@@ -788,11 +659,11 @@ int *BKE_mesh_calc_smoothgroups(int edges_num,
 
 int *BKE_mesh_calc_smoothgroups_bitflags(int edges_num,
                                          int verts_num,
-                                         const blender::OffsetIndices<int> faces,
-                                         const blender::Span<int> corner_edges,
-                                         const blender::Span<int> corner_verts,
-                                         const blender::Span<bool> sharp_edges,
-                                         const blender::Span<bool> sharp_faces,
+                                         const OffsetIndices<int> faces,
+                                         const Span<int> corner_edges,
+                                         const Span<int> corner_verts,
+                                         const Span<bool> sharp_edges,
+                                         const Span<bool> sharp_faces,
                                          const bool use_boundary_vertices_for_bitflags,
                                          int *r_totgroup)
 {
@@ -891,7 +762,7 @@ void BKE_mesh_loop_islands_add(MeshIslandStore *island_store,
     island_store->items_to_islands[items_indices[i]] = curr_island_idx;
   }
 
-  if (UNLIKELY(curr_num_islands > island_store->islands_num_alloc)) {
+  if (curr_num_islands > island_store->islands_num_alloc) [[unlikely]] {
     MeshElemMap **islds, **innrcuts;
 
     island_store->islands_num_alloc *= 2;
@@ -924,15 +795,11 @@ void BKE_mesh_loop_islands_add(MeshIslandStore *island_store,
 }
 
 static bool mesh_calc_islands_loop_face_uv(const int totedge,
-                                           const bool *uv_seams,
-                                           const blender::OffsetIndices<int> faces,
-                                           const int *corner_verts,
-                                           const int *corner_edges,
-                                           const int corners_num,
-                                           const float (*luvs)[2],
+                                           const Span<bool> uv_seams,
+                                           const OffsetIndices<int> faces,
+                                           const Span<int> corner_edges,
                                            MeshIslandStore *r_island_store)
 {
-  using namespace blender;
   int *face_groups = nullptr;
   int num_face_groups;
 
@@ -952,21 +819,16 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
   int grp_idx;
 
   BKE_mesh_loop_islands_clear(r_island_store);
-  BKE_mesh_loop_islands_init(
-      r_island_store, MISLAND_TYPE_LOOP, corners_num, MISLAND_TYPE_POLY, MISLAND_TYPE_EDGE);
+  BKE_mesh_loop_islands_init(r_island_store,
+                             MISLAND_TYPE_LOOP,
+                             int(corner_edges.size()),
+                             MISLAND_TYPE_POLY,
+                             MISLAND_TYPE_EDGE);
 
   Array<int> edge_to_face_offsets;
   Array<int> edge_to_face_indices;
   const GroupedSpan<int> edge_to_face_map = bke::mesh::build_edge_to_face_map(
-      faces, {corner_edges, corners_num}, totedge, edge_to_face_offsets, edge_to_face_indices);
-
-  Array<int> edge_to_corner_offsets;
-  Array<int> edge_to_corner_indices;
-  GroupedSpan<int> edge_to_corner_map;
-  if (luvs) {
-    edge_to_corner_map = bke::mesh::build_edge_to_corner_map(
-        {corner_edges, corners_num}, totedge, edge_to_corner_offsets, edge_to_corner_indices);
-  }
+      faces, corner_edges, totedge, edge_to_face_offsets, edge_to_face_indices);
 
   /* TODO: I'm not sure edge seam flag is enough to define UV islands?
    *       Maybe we should also consider UV-maps values
@@ -975,48 +837,18 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
    *       and each UVMap would then need its own mesh mapping, not sure we want that at all!
    */
   auto mesh_check_island_boundary_uv = [&](const int /*face_index*/,
-                                           const int corner,
+                                           const int /*corner*/,
                                            const int edge_index,
                                            const int /*edge_user_count*/,
                                            const Span<int> /*edge_face_map_elem*/) -> bool {
-    if (luvs) {
-      const Span<int> edge_to_corners = edge_to_corner_map[corner_edges[corner]];
-
-      BLI_assert(edge_to_corners.size() >= 2 && (edge_to_corners.size() % 2) == 0);
-
-      const int v1 = corner_verts[edge_to_corners[0]];
-      const int v2 = corner_verts[edge_to_corners[1]];
-      const float *uvco_v1 = luvs[edge_to_corners[0]];
-      const float *uvco_v2 = luvs[edge_to_corners[1]];
-      for (int i = 2; i < edge_to_corners.size(); i += 2) {
-        if (corner_verts[edge_to_corners[i]] == v1) {
-          if (!equals_v2v2(uvco_v1, luvs[edge_to_corners[i]]) ||
-              !equals_v2v2(uvco_v2, luvs[edge_to_corners[i + 1]]))
-          {
-            return true;
-          }
-        }
-        else {
-          BLI_assert(corner_verts[edge_to_corners[i]] == v2);
-          UNUSED_VARS_NDEBUG(v2);
-          if (!equals_v2v2(uvco_v2, luvs[edge_to_corners[i]]) ||
-              !equals_v2v2(uvco_v1, luvs[edge_to_corners[i + 1]]))
-          {
-            return true;
-          }
-        }
-      }
-      return false;
-    }
-
     /* Edge is UV boundary if tagged as seam. */
-    return uv_seams && uv_seams[edge_index];
+    return !uv_seams.is_empty() && uv_seams[edge_index];
   };
 
   face_edge_loop_islands_calc(totedge,
                               0,
                               faces,
-                              {corner_edges, corners_num},
+                              corner_edges,
                               {},
                               edge_to_face_map,
                               {},
@@ -1030,18 +862,19 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
 
   if (!num_face_groups) {
     if (num_edge_boundaries) {
-      MEM_freeN(edge_boundaries);
+      MEM_delete(edge_boundaries);
     }
     return false;
   }
 
   if (num_edge_boundaries) {
-    edge_boundary_count = MEM_malloc_arrayN<char>(size_t(totedge), __func__);
-    edge_innercut_indices = MEM_malloc_arrayN<int>(size_t(num_edge_boundaries), __func__);
+    edge_boundary_count = MEM_new_array_uninitialized<char>(size_t(totedge), __func__);
+    edge_innercut_indices = MEM_new_array_uninitialized<int>(size_t(num_edge_boundaries),
+                                                             __func__);
   }
 
-  face_indices = MEM_malloc_arrayN<int>(size_t(faces.size()), __func__);
-  loop_indices = MEM_malloc_arrayN<int>(size_t(corners_num), __func__);
+  face_indices = MEM_new_array_uninitialized<int>(size_t(faces.size()), __func__);
+  loop_indices = MEM_new_array_uninitialized<int>(size_t(corner_edges.size()), __func__);
 
   /* NOTE: here we ignore '0' invalid group - this should *never* happen in this case anyway? */
   for (grp_idx = 1; grp_idx <= num_face_groups; grp_idx++) {
@@ -1079,53 +912,34 @@ static bool mesh_calc_islands_loop_face_uv(const int totedge,
                               edge_innercut_indices);
   }
 
-  MEM_freeN(face_indices);
-  MEM_freeN(loop_indices);
-  MEM_freeN(face_groups);
+  MEM_delete(face_indices);
+  MEM_delete(loop_indices);
+  MEM_delete(face_groups);
 
   if (num_edge_boundaries) {
-    MEM_freeN(edge_boundaries);
+    MEM_delete(edge_boundaries);
   }
 
   if (num_edge_boundaries) {
-    MEM_freeN(edge_boundary_count);
-    MEM_freeN(edge_innercut_indices);
+    MEM_delete(edge_boundary_count);
+    MEM_delete(edge_innercut_indices);
   }
   return true;
 }
 
-bool BKE_mesh_calc_islands_loop_face_edgeseam(const float (*vert_positions)[3],
-                                              const int totvert,
-                                              const blender::int2 *edges,
-                                              const int totedge,
-                                              const bool *uv_seams,
-                                              const blender::OffsetIndices<int> faces,
-                                              const int *corner_verts,
-                                              const int *corner_edges,
-                                              const int corners_num,
+bool BKE_mesh_calc_islands_loop_face_edgeseam(const Span<float3> vert_positions,
+                                              const Span<int2> edges,
+                                              const Span<bool> uv_seams,
+                                              const OffsetIndices<int> faces,
+                                              const Span<int> /*corner_verts*/,
+                                              const Span<int> corner_edges,
                                               MeshIslandStore *r_island_store)
 {
-  UNUSED_VARS(vert_positions, totvert, edges);
+  UNUSED_VARS(vert_positions);
   return mesh_calc_islands_loop_face_uv(
-      totedge, uv_seams, faces, corner_verts, corner_edges, corners_num, nullptr, r_island_store);
-}
-
-bool BKE_mesh_calc_islands_loop_face_uvmap(float (*vert_positions)[3],
-                                           const int totvert,
-                                           blender::int2 *edges,
-                                           const int totedge,
-                                           const bool *uv_seams,
-                                           const blender::OffsetIndices<int> faces,
-                                           const int *corner_verts,
-                                           const int *corner_edges,
-                                           const int corners_num,
-                                           const float (*luvs)[2],
-                                           MeshIslandStore *r_island_store)
-{
-  UNUSED_VARS(vert_positions, totvert, edges);
-  BLI_assert(luvs != nullptr);
-  return mesh_calc_islands_loop_face_uv(
-      totedge, uv_seams, faces, corner_verts, corner_edges, corners_num, luvs, r_island_store);
+      int(edges.size()), uv_seams, faces, corner_edges, r_island_store);
 }
 
 /** \} */
+
+}  // namespace blender

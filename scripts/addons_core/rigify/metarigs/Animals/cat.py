@@ -790,7 +790,7 @@ def create(obj):  # noqa
     bone = arm.edit_bones.new('f_palm.002.L')
     bone.head = 0.0273, -0.1278, 0.0100
     bone.tail = 0.0273, -0.1345, 0.0100
-    bone.roll = 3.1416
+    bone.roll = 0.0004
     bone.use_connect = False
     bone.parent = arm.edit_bones[bones['f_toe.L']]
     bones['f_palm.002.L'] = bone.name
@@ -818,7 +818,7 @@ def create(obj):  # noqa
     bone = arm.edit_bones.new('f_palm.002.R')
     bone.head = -0.0273, -0.1278, 0.0100
     bone.tail = -0.0273, -0.1345, 0.0100
-    bone.roll = -3.1416
+    bone.roll = -0.0004
     bone.use_connect = False
     bone.parent = arm.edit_bones[bones['f_toe.R']]
     bones['f_palm.002.R'] = bone.name
@@ -1340,7 +1340,7 @@ def create(obj):  # noqa
         pbone.rigify_parameters.connect_chain = True
     except AttributeError:
         pass
-    assign_bone_collection_refs(pbone.rigify_parameters, 'tweak', 'Face (Primary)')
+    assign_bone_collection_refs(pbone.rigify_parameters, 'tweak', 'Tail (Tweaks)')
     pbone = obj.pose.bones[bones['spine.001']]
     pbone.rigify_type = ''
     pbone.lock_location = (False, False, False)

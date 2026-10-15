@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup bke
+ */
+
 #pragma once
 
 #include "BKE_compute_context_cache_fwd.hh"
@@ -28,9 +32,14 @@ class ComputeContextCache {
   /** The allocated computed contexts that need to be destructed in the end. */
   Vector<destruct_ptr<ComputeContext>> cache_;
 
-  Map<std::pair<const ComputeContext *, int>, const ModifierComputeContext *>
-      modifier_contexts_cache_;
+  Map<std::pair<const ComputeContext *, uint32_t>, const DataBlockComputeContext *>
+      data_block_contexts_cache_;
+  Map<std::pair<const ComputeContext *, int>, const GeometryNodesModifierComputeContext *>
+      geometry_nodes_modifier_contexts_cache_;
+  Map<std::pair<const ComputeContext *, std::string>, const SceneCompositorEffectComputeContext *>
+      scene_compositor_effect_contexts_cache_;
   Map<const ComputeContext *, const OperatorComputeContext *> operator_contexts_cache_;
+  Map<const ComputeContext *, const ShaderComputeContext *> shader_contexts_cache_;
   Map<std::pair<const ComputeContext *, int32_t>, const GroupNodeComputeContext *>
       group_node_contexts_cache_;
   Map<std::pair<const ComputeContext *, int32_t>, const SimulationZoneComputeContext *>
@@ -44,17 +53,27 @@ class ComputeContextCache {
       evaluate_closure_contexts_cache_;
 
  public:
-  const ModifierComputeContext &for_modifier(const ComputeContext *parent,
-                                             const NodesModifierData &nmd);
-  const ModifierComputeContext &for_modifier(const ComputeContext *parent, int modifier_uid);
+  const DataBlockComputeContext &for_data_block(const ComputeContext *parent,
+                                                const uint32_t orig_session_uid,
+                                                const ID *id = nullptr);
+  const DataBlockComputeContext &for_data_block(const ComputeContext *parent, const ID &id);
+
+  const GeometryNodesModifierComputeContext &for_geometry_nodes_modifier(
+      const ComputeContext *parent, const NodesModifierData &nmd);
+  const GeometryNodesModifierComputeContext &for_geometry_nodes_modifier(
+      const ComputeContext *parent, int modifier_uid);
+
+  const SceneCompositorEffectComputeContext &for_scene_compositor_effect(
+      const ComputeContext *parent, const SceneCompositorEffect &effect);
 
   const OperatorComputeContext &for_operator(const ComputeContext *parent);
   const OperatorComputeContext &for_operator(const ComputeContext *parent, const bNodeTree &tree);
 
-  const GroupNodeComputeContext &for_group_node(const ComputeContext *parent, int32_t node_id);
+  const ShaderComputeContext &for_shader(const ComputeContext *parent, const bNodeTree *tree);
+
   const GroupNodeComputeContext &for_group_node(const ComputeContext *parent,
-                                                const bNode &caller_group_node,
-                                                const bNodeTree &caller_tree);
+                                                int32_t node_id,
+                                                const bNodeTree *tree = nullptr);
 
   const SimulationZoneComputeContext &for_simulation_zone(const ComputeContext *parent,
                                                           int output_node_id);
@@ -73,13 +92,11 @@ class ComputeContextCache {
   const ForeachGeometryElementZoneComputeContext &for_foreach_geometry_element_zone(
       const ComputeContext *parent, const bNode &output_node, int index);
 
-  const EvaluateClosureComputeContext &for_evaluate_closure(const ComputeContext *parent,
-                                                            int32_t node_id);
   const EvaluateClosureComputeContext &for_evaluate_closure(
       const ComputeContext *parent,
-      int32_t evaluate_node_id,
-      const bNode *evaluate_node,
-      const std::optional<nodes::ClosureSourceLocation> &closure_source_location);
+      int32_t node_id,
+      const bNodeTree *tree = nullptr,
+      const std::optional<nodes::ClosureSourceLocation> &closure_source_location = std::nullopt);
 
   /**
    * A fallback that does not use caching and can be used for any compute context.

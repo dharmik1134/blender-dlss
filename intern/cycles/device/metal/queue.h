@@ -15,6 +15,9 @@
 
 #  define MAX_SAMPLE_BUFFER_LENGTH 4096
 
+/* The number of resources to be contiguously encoded into the MetalAncillaries struct. */
+#  define ANCILLARY_SLOT_COUNT 11
+
 CCL_NAMESPACE_BEGIN
 
 class MetalDevice;
@@ -25,12 +28,11 @@ class MetalDeviceQueue : public DeviceQueue {
   MetalDeviceQueue(MetalDevice *device);
   ~MetalDeviceQueue() override;
 
-  int num_concurrent_states(const size_t /*state_size*/) const override;
-  int num_concurrent_busy_states(const size_t /*state_size*/) const override;
-  int num_sort_partition_elements() const override;
+  int num_sort_partitions(int max_num_paths, uint max_scene_shaders) const override;
   bool supports_local_atomic_sort() const override;
 
   void init_execution() override;
+  void load_image_info() override;
 
   bool enqueue(DeviceKernel kernel,
                const int work_size,
@@ -41,6 +43,7 @@ class MetalDeviceQueue : public DeviceQueue {
   void zero_to_device(device_memory &mem) override;
   void copy_to_device(device_memory &mem) override;
   void copy_from_device(device_memory &mem) override;
+  void *copy_from_device_synchronized(device_memory &mem, vector<uint8_t> &storage) override;
 
   void *native_queue() override;
 
@@ -51,13 +54,15 @@ class MetalDeviceQueue : public DeviceQueue {
   void update_capture(DeviceKernel kernel);
   void begin_capture();
   void end_capture();
-  void prepare_resources(DeviceKernel kernel);
+  void prepare_resources();
 
   id<MTLComputeCommandEncoder> get_compute_encoder(DeviceKernel kernel);
   id<MTLBlitCommandEncoder> get_blit_encoder();
 
   MetalDevice *metal_device_;
-  MetalBufferPool temp_buffer_pool_;
+
+  ConcurrentStatesParams concurrent_states_params() const override;
+  void get_memory_info(size_t &total, size_t &free) const override;
 
   API_AVAILABLE(macos(11.0), ios(14.0))
   MTLCommandBufferDescriptor *command_buffer_desc_ = nullptr;

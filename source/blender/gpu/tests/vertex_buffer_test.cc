@@ -21,19 +21,20 @@ namespace blender::gpu::tests {
 
 static constexpr int Size = 2;
 
-template<GPUVertCompType comp_type, GPUVertFetchMode fetch_mode, typename ColorType>
+template<VertAttrType attr_type, typename ColorType>
 static void vertex_buffer_fetch_mode(ColorType color)
 {
   eGPUTextureUsage usage = GPU_TEXTURE_USAGE_ATTACHMENT | GPU_TEXTURE_USAGE_HOST_READ;
-  GPUOffScreen *offscreen = GPU_offscreen_create(Size, Size, false, GPU_RGBA32F, usage, nullptr);
+  GPUOffScreen *offscreen = GPU_offscreen_create(
+      Size, Size, false, TextureFormat::SFLOAT_32_32_32_32, usage, false, nullptr);
   BLI_assert(offscreen != nullptr);
   GPU_offscreen_bind(offscreen, false);
-  GPUTexture *color_texture = GPU_offscreen_color_texture(offscreen);
+  gpu::Texture *color_texture = GPU_offscreen_color_texture(offscreen);
   GPU_texture_clear(color_texture, GPU_DATA_FLOAT, float4(1.0f, 2.0f, 3.0f, 0.0f));
 
   GPUVertFormat format = {0};
-  GPU_vertformat_attr_add(&format, "pos", GPU_COMP_F32, 2, GPU_FETCH_FLOAT);
-  GPU_vertformat_attr_add(&format, "color", comp_type, 4, fetch_mode);
+  GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32);
+  GPU_vertformat_attr_add(&format, "color", attr_type);
 
   struct Vert {
     float2 pos;
@@ -64,34 +65,26 @@ static void vertex_buffer_fetch_mode(ColorType color)
 
   GPU_offscreen_read_color(offscreen, GPU_DATA_FLOAT, read_data.data());
 
-  if constexpr (fetch_mode == GPU_FETCH_INT_TO_FLOAT_UNIT) {
-    switch (comp_type) {
-      case GPU_COMP_I8:
-        read_data[0] = read_data[0] * float(127);
-        break;
-      case GPU_COMP_U8:
-        read_data[0] = read_data[0] * float(255);
-        break;
-      case GPU_COMP_I16:
-        read_data[0] = read_data[0] * float(32767);
-        break;
-      case GPU_COMP_U16:
-        read_data[0] = read_data[0] * float(65535);
-        break;
-      case GPU_COMP_I10:
-        read_data[0] = read_data[0] * float4(511, 511, 511, 1);
-        break;
-      default:
-        BLI_assert_unreachable();
-    }
-  }
+  /* Do integer comparison to avoid floating point inaccuracies from each conversion steps. */
+  if constexpr (std::is_same_v<ColorType, char4_norm> || std::is_same_v<ColorType, short2_norm> ||
+                std::is_same_v<ColorType, short4_norm> ||
+                std::is_same_v<ColorType, int1010102_norm>)
+  {
 
-  if (fetch_mode == GPU_FETCH_FLOAT) {
+    EXPECT_EQ(int4(ColorType(read_data[0])), int4(color));
+  }
+  else if constexpr (std::is_same_v<ColorType, uchar4_norm> ||
+                     std::is_same_v<ColorType, ushort2_norm> ||
+                     std::is_same_v<ColorType, ushort4_norm> ||
+                     std::is_same_v<ColorType, uint1010102_norm>)
+  {
+    EXPECT_EQ(uint4(ColorType(read_data[0])), uint4(color));
+  }
+  else if constexpr (std::is_same_v<ColorType, float4>) {
     EXPECT_EQ(read_data[0], float4(color));
   }
   else {
-    /* Do integer comparison to avoid floating point inaccuracies from each conversion steps. */
-    EXPECT_EQ(int4(read_data[0]), int4(float4(color)));
+    static_assert(false, "Missing implementation");
   }
 
   GPU_batch_discard(batch);
@@ -100,76 +93,103 @@ static void vertex_buffer_fetch_mode(ColorType color)
 
 static void test_vertex_buffer_fetch_mode__GPU_COMP_I8__GPU_FETCH_INT_TO_FLOAT_UNIT()
 {
-  vertex_buffer_fetch_mode<GPU_COMP_I8, GPU_FETCH_INT_TO_FLOAT_UNIT, char4>(
-      char4(100, -127, 127, 0));
+  vertex_buffer_fetch_mode<VertAttrType::SNORM_8_8_8_8, char4_norm>(int4(100, -127, 127, 0));
 }
 GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_I8__GPU_FETCH_INT_TO_FLOAT_UNIT);
 
 static void test_vertex_buffer_fetch_mode__GPU_COMP_U8__GPU_FETCH_INT_TO_FLOAT_UNIT()
 {
-  vertex_buffer_fetch_mode<GPU_COMP_U8, GPU_FETCH_INT_TO_FLOAT_UNIT, uchar4>(
-      uchar4(100, 0, 255, 127));
+  vertex_buffer_fetch_mode<VertAttrType::UNORM_8_8_8_8, uchar4_norm>(uint4(100, 0, 255, 127));
 }
 GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_U8__GPU_FETCH_INT_TO_FLOAT_UNIT);
 
 static void test_vertex_buffer_fetch_mode__GPU_COMP_I16__GPU_FETCH_INT_TO_FLOAT_UNIT()
 {
-  vertex_buffer_fetch_mode<GPU_COMP_I16, GPU_FETCH_INT_TO_FLOAT_UNIT, short4>(
-      short4(12034, -32767, 32767, 0));
+  vertex_buffer_fetch_mode<VertAttrType::SNORM_16_16_16_16, short4_norm>(
+      int4(12034, -32767, 32767, 0));
 }
 GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_I16__GPU_FETCH_INT_TO_FLOAT_UNIT);
 
 static void test_vertex_buffer_fetch_mode__GPU_COMP_U16__GPU_FETCH_INT_TO_FLOAT_UNIT()
 {
-  vertex_buffer_fetch_mode<GPU_COMP_U16, GPU_FETCH_INT_TO_FLOAT_UNIT, ushort4>(
-      ushort4(12034, 0, 65535, 32767));
+  vertex_buffer_fetch_mode<VertAttrType::UNORM_16_16_16_16, ushort4_norm>(
+      uint4(12034, 0, 65535, 32767));
 }
 GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_U16__GPU_FETCH_INT_TO_FLOAT_UNIT);
 
 static void test_vertex_buffer_fetch_mode__GPU_COMP_I10__GPU_FETCH_INT_TO_FLOAT_UNIT()
 {
-  vertex_buffer_fetch_mode<GPU_COMP_I10, GPU_FETCH_INT_TO_FLOAT_UNIT, PackedNormal>(
-      PackedNormal(321, -511, 511, 0));
+  vertex_buffer_fetch_mode<VertAttrType::SNORM_10_10_10_2, int1010102_norm>(
+      int4(321, -511, 511, 0));
 }
 GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_I10__GPU_FETCH_INT_TO_FLOAT_UNIT);
 
-#ifndef __APPLE__ /* Not supported on metal backend. Also could be phased out eventually. */
-static void test_vertex_buffer_fetch_mode__GPU_COMP_I8__GPU_FETCH_INT_TO_FLOAT()
-{
-  vertex_buffer_fetch_mode<GPU_COMP_I8, GPU_FETCH_INT_TO_FLOAT, char4>(char4(4, 5, 6, 1));
-}
-GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_I8__GPU_FETCH_INT_TO_FLOAT);
-
-static void test_vertex_buffer_fetch_mode__GPU_COMP_U8__GPU_FETCH_INT_TO_FLOAT()
-{
-  vertex_buffer_fetch_mode<GPU_COMP_U8, GPU_FETCH_INT_TO_FLOAT, uchar4>(uchar4(4, 5, 6, 1));
-}
-GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_U8__GPU_FETCH_INT_TO_FLOAT);
-
-static void test_vertex_buffer_fetch_mode__GPU_COMP_I16__GPU_FETCH_INT_TO_FLOAT()
-{
-  vertex_buffer_fetch_mode<GPU_COMP_I16, GPU_FETCH_INT_TO_FLOAT, short4>(short4(4, 5, 6, 1));
-}
-GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_I16__GPU_FETCH_INT_TO_FLOAT);
-
-static void test_vertex_buffer_fetch_mode__GPU_COMP_U16__GPU_FETCH_INT_TO_FLOAT()
-{
-  vertex_buffer_fetch_mode<GPU_COMP_U16, GPU_FETCH_INT_TO_FLOAT, ushort4>(ushort4(4, 5, 6, 1));
-}
-GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_U16__GPU_FETCH_INT_TO_FLOAT);
-#endif
-
-/* Legacy format. Uses software workaround. */
-static void test_vertex_buffer_fetch_mode__GPU_COMP_I32__GPU_FETCH_INT_TO_FLOAT()
-{
-  vertex_buffer_fetch_mode<GPU_COMP_I32, GPU_FETCH_INT_TO_FLOAT, int4>(int4(4, 5, 6, 1));
-}
-GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_I32__GPU_FETCH_INT_TO_FLOAT);
-
 static void test_vertex_buffer_fetch_mode__GPU_COMP_F32__GPU_FETCH_FLOAT()
 {
-  vertex_buffer_fetch_mode<GPU_COMP_F32, GPU_FETCH_FLOAT, float4>(float4(4, 5, 6, 1));
+  vertex_buffer_fetch_mode<VertAttrType::SFLOAT_32_32_32_32, float4>(float4(4, 5, 6, 1));
 }
 GPU_TEST(vertex_buffer_fetch_mode__GPU_COMP_F32__GPU_FETCH_FLOAT);
+
+static void test_vertex_buffer_copy_sub()
+{
+  GPUVertFormat format = {0};
+  GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32);
+  GPU_vertformat_attr_add(&format, "color", gpu::VertAttrType::SFLOAT_32_32_32_32);
+
+  struct Vert {
+    float2 pos;
+    float4 color;
+  };
+
+  /* Create source vertex buffer with known data. */
+  VertBuf *src_vbo = GPU_vertbuf_create_with_format(format);
+  GPU_vertbuf_data_alloc(*src_vbo, 4);
+
+  Vert src_data[4] = {
+      {float2(-1.0, -1.0), float4(0.0, 0.0, 0.0, 1.0)},
+      {float2(1.0, -1.0), float4(1.0, 0.0, 0.0, 1.0)},
+      {float2(1.0, 1.0), float4(1.0, 1.0, 0.0, 1.0)},
+      {float2(-1.0, 1.0), float4(0.0, 1.0, 0.0, 1.0)},
+  };
+  for (int i : IndexRange(4)) {
+    GPU_vertbuf_vert_set(src_vbo, i, &src_data[i]);
+  }
+  GPU_vertbuf_use(src_vbo);
+
+  /* Create destination vertex buffer, pre-filled with sentinel data. */
+  VertBuf *dst_vbo = GPU_vertbuf_create_with_format(format);
+  GPU_vertbuf_data_alloc(*dst_vbo, 4);
+
+  Vert dest_data[4] = {
+      {float2(-2.0, -2.0), float4(0.0, 0.0, 0.0, 0.0)},
+      {float2(-1.0, -2.0), float4(0.0, 0.0, 0.0, 0.0)},
+      {float2(0.0, -2.0), float4(0.0, 0.0, 0.0, 0.0)},
+      {float2(1.0, -2.0), float4(0.0, 0.0, 0.0, 0.0)},
+  };
+  for (int i : IndexRange(4)) {
+    GPU_vertbuf_vert_set(dst_vbo, i, &dest_data[i]);
+  }
+  GPU_vertbuf_use(dst_vbo);
+
+  /* Copy vertices [1, 3) from the source buffer to [0, 2) of the destination buffer. */
+  dst_vbo->copy_sub(*src_vbo, 1, 0, 2);
+
+  /* Read back and validate content. */
+  Vert read_data[4];
+  GPU_vertbuf_read(dst_vbo, read_data);
+  for (int i : IndexRange(2)) {
+    EXPECT_EQ(read_data[i].pos, src_data[i + 1].pos);
+    EXPECT_EQ(read_data[i].color, src_data[i + 1].color);
+  }
+  for (int i : IndexRange(2, 2)) {
+    EXPECT_EQ(read_data[i].pos, dest_data[i].pos);
+    EXPECT_EQ(read_data[i].color, dest_data[i].color);
+  }
+
+  GPU_vertbuf_discard(dst_vbo);
+  GPU_vertbuf_discard(src_vbo);
+}
+
+GPU_TEST(vertex_buffer_copy_sub);
 
 }  // namespace blender::gpu::tests

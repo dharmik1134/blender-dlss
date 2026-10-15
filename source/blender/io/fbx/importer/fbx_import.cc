@@ -8,12 +8,14 @@
 
 #include "BKE_camera.h"
 #include "BKE_layer.hh"
+#include "BKE_lib_id.hh"
+#include "BKE_library.hh"
 #include "BKE_light.h"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 
-#include "BLI_fileops.h"
-#include "BLI_math_rotation.h"
+#include "BLI_fileops.hh"
+#include "BLI_math_rotation_c.hh"
 #include "BLI_task.hh"
 
 #include "DEG_depsgraph.hh"
@@ -35,9 +37,12 @@
 #include "fbx_import_util.hh"
 
 #include "CLG_log.h"
+
+namespace blender {
+
 static CLG_LogRef LOG = {"io.fbx"};
 
-namespace blender::io::fbx {
+namespace io::fbx {
 
 struct FbxImportContext {
   Main *bmain;
@@ -98,9 +103,17 @@ void FbxImportContext::import_globals(Scene *scene) const
 void FbxImportContext::import_materials()
 {
   for (const ufbx_material *fmat : this->fbx.materials) {
-    Material *mat = io::fbx::import_material(this->bmain, this->base_dir, *fmat);
-    if (this->params.use_custom_props) {
-      read_custom_properties(fmat->props, mat->id, this->params.props_enum_as_string);
+    Material *mat = nullptr;
+    /* Check if a material with this name already exists in the main database */
+    if (this->params.mtl_name_collision_mode == eFBXMtlNameCollisionMode::ReferenceExisting) {
+      mat = (Material *)BKE_libblock_find_name(this->bmain, ID_MA, fmat->name.data);
+    }
+
+    if (mat == nullptr) {
+      mat = io::fbx::import_material(this->bmain, this->base_dir, *fmat);
+      if (this->params.use_custom_props) {
+        read_custom_properties(fmat->props, mat->id, this->params.props_enum_as_string);
+      }
     }
     this->mapping.mat_to_material.add(fmat, mat);
   }
@@ -111,11 +124,36 @@ void FbxImportContext::import_meshes()
   io::fbx::import_meshes(*this->bmain, this->fbx, this->mapping, this->params);
 }
 
+static bool should_import_camera(const ufbx_scene &fbx, const ufbx_camera *camera)
+{
+  BLI_assert(camera->instances.count > 0);
+  const ufbx_node *node = camera->instances[0];
+  /* Files produced by MotionBuilder have several cameras at the root,
+   * which just map to "viewports" and should not get imported. */
+  if (node->node_depth == 1 && node->children.count == 0 &&
+      STREQ("MotionBuilder", fbx.metadata.original_application.name.data))
+  {
+    if (STREQ(node->name.data, camera->name.data)) {
+      if (STREQ("Producer Perspective", node->name.data) ||
+          STREQ("Producer Front", node->name.data) || STREQ("Producer Back", node->name.data) ||
+          STREQ("Producer Right", node->name.data) || STREQ("Producer Left", node->name.data) ||
+          STREQ("Producer Top", node->name.data) || STREQ("Producer Bottom", node->name.data))
+      {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
 void FbxImportContext::import_cameras()
 {
   for (const ufbx_camera *fcam : this->fbx.cameras) {
     if (fcam->instances.count == 0) {
       continue; /* Ignore if not used by any objects. */
+    }
+    if (!should_import_camera(this->fbx, fcam)) {
+      continue;
     }
     const ufbx_node *node = fcam->instances[0];
 
@@ -146,7 +184,7 @@ void FbxImportContext::import_cameras()
     bcam->clip_end = fcam->far_plane * this->fbx.metadata.root_scale;
 
     Object *obj = BKE_object_add_only_object(this->bmain, OB_CAMERA, get_fbx_name(node->name));
-    obj->data = bcam;
+    obj->data = id_cast<ID *>(bcam);
     if (!node->visible) {
       obj->visibility_flag |= OB_HIDE_VIEWPORT;
     }
@@ -155,6 +193,7 @@ void FbxImportContext::import_cameras()
     }
     node_matrix_to_obj(node, obj, this->mapping);
     this->mapping.el_to_object.add(&node->element, obj);
+    this->mapping.imported_objects.add(obj);
   }
 }
 
@@ -190,13 +229,11 @@ void FbxImportContext::import_lights()
     lamp->g = flight->color.y;
     lamp->b = flight->color.z;
     lamp->energy = flight->intensity;
-    if (flight->cast_shadows) {
-      lamp->mode |= LA_SHADOW;
-    }
-    //@TODO: if hasattr(lamp, "cycles"): lamp.cycles.cast_shadow = lamp.use_shadow
+    lamp->exposure = ufbx_find_real(&flight->props, "Exposure", 0.0);
+    lamp->mode = flight->cast_shadows ? (lamp->mode | LA_SHADOW) : (lamp->mode & ~LA_SHADOW);
 
     Object *obj = BKE_object_add_only_object(this->bmain, OB_LAMP, get_fbx_name(node->name));
-    obj->data = lamp;
+    obj->data = id_cast<ID *>(lamp);
     if (!node->visible) {
       obj->visibility_flag |= OB_HIDE_VIEWPORT;
     }
@@ -206,6 +243,7 @@ void FbxImportContext::import_lights()
     }
     node_matrix_to_obj(node, obj, this->mapping);
     this->mapping.el_to_object.add(&node->element, obj);
+    this->mapping.imported_objects.add(obj);
   }
 }
 
@@ -219,7 +257,16 @@ void FbxImportContext::import_empties()
   /* Create empties for fbx nodes. */
   for (const ufbx_node *node : this->fbx.nodes) {
     /* Ignore root, bones and nodes for which we have created objects already. */
-    if (node->is_root || node->bone || this->mapping.el_to_object.contains(&node->element)) {
+    if (node->is_root || this->mapping.node_is_blender_bone.contains(node) ||
+        this->mapping.el_to_object.contains(&node->element))
+    {
+      continue;
+    }
+    /* Ignore nodes at root for cameras (normally already imported, except for ignored cameras)
+     * and camera switchers. */
+    if (ELEM(node->attrib_type, UFBX_ELEMENT_CAMERA, UFBX_ELEMENT_CAMERA_SWITCHER) &&
+        node->node_depth == 1 && node->children.count == 0)
+    {
       continue;
     }
     Object *obj = BKE_object_add_only_object(this->bmain, OB_EMPTY, get_fbx_name(node->name));
@@ -232,6 +279,7 @@ void FbxImportContext::import_empties()
     }
     node_matrix_to_obj(node, obj, this->mapping);
     this->mapping.el_to_object.add(&node->element, obj);
+    this->mapping.imported_objects.add(obj);
   }
 }
 
@@ -251,11 +299,6 @@ void FbxImportContext::setup_hierarchy()
     }
     const ufbx_node *node = ufbx_as_node(item.key);
     if (node == nullptr) {
-      continue;
-    }
-    if (node->bone != nullptr && !node->bone->is_root) {
-      /* If this node is for a non-root bone, do not try to setup object parenting
-       * for it (the object for bone bones is whole armature). */
       continue;
     }
     if (node->parent) {
@@ -291,7 +334,7 @@ void importer_main(Main *bmain, Scene *scene, ViewLayer *view_layer, const FBXIm
 {
   FILE *file = BLI_fopen(params.filepath, "rb");
   if (!file) {
-    CLOG_ERROR(&LOG, "Failed to open FBX file '%s'\n", params.filepath);
+    CLOG_ERROR(&LOG, "Failed to open FBX file '%s'", params.filepath);
     BKE_reportf(params.reports, RPT_ERROR, "FBX Import: Cannot open file '%s'", params.filepath);
     return;
   }
@@ -305,10 +348,8 @@ void importer_main(Main *bmain, Scene *scene, ViewLayer *view_layer, const FBXIm
   opts.clean_skin_weights = true;
   opts.use_blender_pbr_material = true;
 
-  /* Do geometry modifications for "geometric transforms" cases; when it cannot do that
-   * (e.g. instancing etc.), do not insert helper nodes to account for that. Helper nodes currently
-   * cause armatures/skins to not import correctly, when inserted in the middle of bone chain. */
-  opts.geometry_transform_handling = UFBX_GEOMETRY_TRANSFORM_HANDLING_MODIFY_GEOMETRY_NO_FALLBACK;
+  opts.geometry_transform_handling = UFBX_GEOMETRY_TRANSFORM_HANDLING_MODIFY_GEOMETRY;
+  opts.pivot_handling = UFBX_PIVOT_HANDLING_ADJUST_TO_ROTATION_PIVOT;
 
   opts.space_conversion = UFBX_SPACE_CONVERSION_ADJUST_TRANSFORMS;
   opts.target_axes.right = UFBX_COORDINATE_AXIS_POSITIVE_X;
@@ -344,7 +385,13 @@ void importer_main(Main *bmain, Scene *scene, ViewLayer *view_layer, const FBXIm
     return;
   }
 
-  LayerCollection *lc = BKE_layer_collection_get_active(view_layer);
+  LayerCollection *lc = BKE_layer_collection_get_active_editable(view_layer);
+  if (!ID_IS_EDITABLE(lc->collection)) {
+    BKE_report(params.reports,
+               RPT_WARNING,
+               "Could not find an editable collection in current scene, imported data will not be "
+               "instantiated");
+  }
   //@TODO: do we need to sort objects by name? (faster to create within blender)
 
   FbxImportContext ctx(bmain, fbx, params);
@@ -360,7 +407,7 @@ void importer_main(Main *bmain, Scene *scene, ViewLayer *view_layer, const FBXIm
       }
       nodes.append(node);
     }
-    std::sort(nodes.begin(), nodes.end(), [](const ufbx_node *a, const ufbx_node *b) {
+    std::ranges::sort(nodes, [](const ufbx_node *a, const ufbx_node *b) {
       int ncmp = strcmp(a->name.data, b->name.data);
       if (ncmp != 0) {
         return ncmp < 0;
@@ -384,31 +431,45 @@ void importer_main(Main *bmain, Scene *scene, ViewLayer *view_layer, const FBXIm
   ctx.import_cameras();
   ctx.import_lights();
   ctx.import_empties();
-  ctx.import_animation(FPS);
+  ctx.import_animation(scene->frames_per_second());
   ctx.setup_hierarchy();
 
   ufbx_free_scene(fbx);
 
   /* Add objects to collection. */
-  for (Object *obj : ctx.mapping.el_to_object.values()) {
+  for (Object *obj : ctx.mapping.imported_objects) {
     BKE_collection_object_add(bmain, lc->collection, obj);
   }
 
   /* Select objects, sync layers etc. */
-  BKE_view_layer_base_deselect_all(scene, view_layer);
-  BKE_view_layer_synced_ensure(scene, view_layer);
-  for (Object *obj : ctx.mapping.el_to_object.values()) {
+  BKE_view_layer_base_deselect_all(*bmain, scene, view_layer);
+  BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
+  bool has_instantiated_object = false;
+  bool has_uninstantiated_object = false;
+  for (Object *obj : ctx.mapping.imported_objects) {
     Base *base = BKE_view_layer_base_find(view_layer, obj);
+    if (!base) {
+      /* Object not instantiated in current viewlayer. */
+      has_uninstantiated_object = true;
+      continue;
+    }
+    has_instantiated_object = true;
     BKE_view_layer_base_select_and_set_active(view_layer, base);
 
     int flags = ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY | ID_RECALC_ANIMATION |
                 ID_RECALC_BASE_FLAGS;
     DEG_id_tag_update_ex(bmain, &obj->id, flags);
   }
+
+  if (has_instantiated_object && has_uninstantiated_object) {
+    CLOG_ERROR(&LOG, "Some imported objects were not instantiated, while others were");
+  }
+
   DEG_id_tag_update(&lc->collection->id, ID_RECALC_SYNC_TO_EVAL);
 
   DEG_id_tag_update(&scene->id, ID_RECALC_BASE_FLAGS);
   DEG_relations_tag_update(bmain);
 }
 
-}  // namespace blender::io::fbx
+}  // namespace io::fbx
+}  // namespace blender

@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup nodes
+ */
+
 #include <fmt/format.h>
 
 #include "NOD_geometry_nodes_closure_eval.hh"
@@ -15,10 +19,13 @@
 
 #include "NOD_geo_closure.hh"
 #include "NOD_geometry_nodes_closure.hh"
+#include "NOD_geometry_nodes_values.hh"
 
 #include "DEG_depsgraph_query.hh"
 
 #include "FN_lazy_function_execute.hh"
+
+#include "BLI_string_utf8_symbols.hh"
 
 namespace blender::nodes {
 
@@ -77,17 +84,25 @@ class LazyFunctionForClosureZone : public LazyFunction {
   const ZoneBuildInfo &zone_info_;
   const ZoneBodyFunction &body_fn_;
   std::shared_ptr<ClosureSignature> closure_signature_;
+  /**
+   * This is a weak_ptr because otherwise there is a cyclic dependency between the zone and the
+   * node tree that contains it. The actual reference count is increased when the zone creates a
+   * closure to be evaluated elsewhere.
+   */
+  std::weak_ptr<const GeometryNodesLazyFunctionGraphInfo> lf_graph_info_;
 
  public:
   LazyFunctionForClosureZone(const bNodeTree &btree,
                              const bke::bNodeTreeZone &zone,
                              ZoneBuildInfo &zone_info,
-                             const ZoneBodyFunction &body_fn)
+                             const ZoneBodyFunction &body_fn,
+                             std::shared_ptr<GeometryNodesLazyFunctionGraphInfo> &lf_graph_info)
       : btree_(btree),
         zone_(zone),
-        output_bnode_(*zone.output_node),
+        output_bnode_(*zone.output_node()),
         zone_info_(zone_info),
-        body_fn_(body_fn)
+        body_fn_(body_fn),
+        lf_graph_info_(lf_graph_info)
   {
     debug_name_ = "Closure Zone";
 
@@ -96,10 +111,10 @@ class LazyFunctionForClosureZone : public LazyFunction {
       const ReferenceSetInfo &reference_set =
           btree.runtime->reference_lifetimes_info->reference_sets[item.key];
       if (reference_set.type == ReferenceSetType::ClosureInputReferenceSet) {
-        BLI_assert(&reference_set.socket->owner_node() != zone_.input_node);
+        BLI_assert(&reference_set.socket->owner_node() != zone_.input_node());
       }
       if (reference_set.type == ReferenceSetType::ClosureOutputData) {
-        if (&reference_set.socket->owner_node() == zone_.output_node) {
+        if (&reference_set.socket->owner_node() == zone_.output_node()) {
           /* This reference set comes from the caller of the closure and is not captured at the
            * place where the closure is created. */
           continue;
@@ -116,17 +131,17 @@ class LazyFunctionForClosureZone : public LazyFunction {
       inputs_[zone_info.indices.inputs.border_links[i]].usage = lf::ValueUsage::Used;
     }
 
-    const auto &storage = *static_cast<const NodeGeometryClosureOutput *>(output_bnode_.storage);
+    const auto &storage = *static_cast<const NodeClosureOutput *>(output_bnode_.storage);
 
     closure_signature_ = std::make_shared<ClosureSignature>();
 
     for (const int i : IndexRange(storage.input_items.items_num)) {
-      const bNodeSocket &bsocket = zone_.input_node->output_socket(i);
-      closure_signature_->inputs.append({SocketInterfaceKey(bsocket.name), bsocket.typeinfo});
+      const bNodeSocket &bsocket = zone_.input_node()->output_socket(i);
+      closure_signature_->inputs.add({bsocket.name, bsocket.typeinfo});
     }
     for (const int i : IndexRange(storage.output_items.items_num)) {
-      const bNodeSocket &bsocket = zone_.output_node->input_socket(i);
-      closure_signature_->outputs.append({SocketInterfaceKey(bsocket.name), bsocket.typeinfo});
+      const bNodeSocket &bsocket = zone_.output_node()->input_socket(i);
+      closure_signature_->outputs.add({bsocket.name, bsocket.typeinfo});
     }
   }
 
@@ -138,26 +153,22 @@ class LazyFunctionForClosureZone : public LazyFunction {
     for (const int i : zone_.border_links.index_range()) {
       params.set_output(zone_info_.indices.outputs.border_link_usages[i], true);
     }
-    if (!U.experimental.use_bundle_and_closure_nodes) {
-      params.set_output(zone_info_.indices.outputs.main[0], bke::SocketValueVariant(ClosurePtr()));
-      return;
-    }
 
-    const auto &storage = *static_cast<const NodeGeometryClosureOutput *>(output_bnode_.storage);
+    const auto &storage = *static_cast<const NodeClosureOutput *>(output_bnode_.storage);
 
     std::unique_ptr<ResourceScope> closure_scope = std::make_unique<ResourceScope>();
 
     lf::Graph &lf_graph = closure_scope->construct<lf::Graph>("Closure Graph");
     lf::FunctionNode &lf_body_node = lf_graph.add_function(*body_fn_.function);
     ClosureFunctionIndices closure_indices;
-    Vector<const void *> default_input_values;
+    Vector<bke::SocketValueVariant> default_input_values;
 
     for (const int i : IndexRange(storage.input_items.items_num)) {
-      const NodeGeometryClosureInputItem &item = storage.input_items.items[i];
-      const bNodeSocket &bsocket = zone_.input_node->output_socket(i);
-      const CPPType &cpp_type = *bsocket.typeinfo->geometry_nodes_cpp_type;
+      const NodeClosureInputItem &item = storage.input_items.items[i];
+      const bNodeSocket &bsocket = zone_.input_node()->output_socket(i);
 
-      lf::GraphInputSocket &lf_graph_input = lf_graph.add_input(cpp_type, item.name);
+      lf::GraphInputSocket &lf_graph_input = lf_graph.add_input(
+          CPPType::get<bke::SocketValueVariant>(), item.name);
       lf_graph.add_link(lf_graph_input, lf_body_node.input(body_fn_.indices.inputs.main[i]));
 
       lf::GraphOutputSocket &lf_graph_input_usage = lf_graph.add_output(
@@ -165,9 +176,7 @@ class LazyFunctionForClosureZone : public LazyFunction {
       lf_graph.add_link(lf_body_node.output(body_fn_.indices.outputs.input_usages[i]),
                         lf_graph_input_usage);
 
-      void *default_value = closure_scope->allocate_owned(cpp_type);
-      construct_socket_default_value(*bsocket.typeinfo, default_value);
-      default_input_values.append(default_value);
+      default_input_values.append(*bsocket.typeinfo->geometry_nodes_default_value);
     }
     closure_indices.inputs.main = lf_graph.graph_inputs().index_range().take_back(
         storage.input_items.items_num);
@@ -175,11 +184,10 @@ class LazyFunctionForClosureZone : public LazyFunction {
         storage.input_items.items_num);
 
     for (const int i : IndexRange(storage.output_items.items_num)) {
-      const NodeGeometryClosureOutputItem &item = storage.output_items.items[i];
-      const bNodeSocket &bsocket = zone_.output_node->input_socket(i);
-      const CPPType &cpp_type = *bsocket.typeinfo->geometry_nodes_cpp_type;
+      const NodeClosureOutputItem &item = storage.output_items.items[i];
 
-      lf::GraphOutputSocket &lf_graph_output = lf_graph.add_output(cpp_type, item.name);
+      lf::GraphOutputSocket &lf_graph_output = lf_graph.add_output(
+          CPPType::get<bke::SocketValueVariant>(), item.name);
       lf_graph.add_link(lf_body_node.output(body_fn_.indices.outputs.main[i]), lf_graph_output);
 
       lf::GraphInputSocket &lf_graph_output_usage = lf_graph.add_input(
@@ -192,12 +200,17 @@ class LazyFunctionForClosureZone : public LazyFunction {
     closure_indices.inputs.output_usages = lf_graph.graph_inputs().index_range().take_back(
         storage.output_items.items_num);
 
+    Vector<const bke::SocketValueVariant *> captured_values;
     for (const int i : zone_.border_links.index_range()) {
-      const CPPType &cpp_type = *zone_.border_links[i]->tosock->typeinfo->geometry_nodes_cpp_type;
-      void *input_ptr = params.try_get_input_data_ptr(zone_info_.indices.inputs.border_links[i]);
-      void *stored_ptr = closure_scope->allocate_owned(cpp_type);
-      cpp_type.move_construct(input_ptr, stored_ptr);
-      lf_body_node.input(body_fn_.indices.inputs.border_links[i]).set_default_value(stored_ptr);
+      bke::SocketValueVariant *input_ptr = params.try_get_input_data_ptr<bke::SocketValueVariant>(
+          zone_info_.indices.inputs.border_links[i]);
+      bke::SocketValueVariant &stored_ptr = closure_scope->construct<bke::SocketValueVariant>(
+          std::move(*input_ptr));
+      /* The value is captured here and we need to make sure that it doesn't reference data which
+       * may become dangling. */
+      stored_ptr.ensure_owns_direct_data();
+      captured_values.append(&stored_ptr);
+      lf_body_node.input(body_fn_.indices.inputs.border_links[i]).set_default_value(&stored_ptr);
     }
 
     for (const auto &item : body_fn_.indices.inputs.reference_sets.items()) {
@@ -206,7 +219,7 @@ class LazyFunctionForClosureZone : public LazyFunction {
       if (reference_set.type == ReferenceSetType::ClosureOutputData) {
         const bNodeSocket &socket = *reference_set.socket;
         const bNode &node = socket.owner_node();
-        if (&node == zone_.output_node) {
+        if (&node == zone_.output_node()) {
           /* This reference set is passed in by the code that invokes the closure. */
           lf::GraphInputSocket &lf_graph_input = lf_graph.add_input(
               CPPType::get<bke::GeometryNodesReferenceSet>(),
@@ -237,6 +250,13 @@ class LazyFunctionForClosureZone : public LazyFunction {
 
     lf_graph.update_node_indices();
 
+    /* This is expected to work when the closure is created. */
+    std::shared_ptr<const GeometryNodesLazyFunctionGraphInfo> lf_graph_info =
+        lf_graph_info_.lock();
+    BLI_assert(lf_graph_info);
+    /* The closure has to take ownership of its execution information. */
+    closure_scope->add(std::move(lf_graph_info));
+
     const auto &side_effect_provider =
         closure_scope->construct<ClosureIntermediateGraphSideEffectProvider>(lf_body_node);
     lf::GraphExecutor &lf_graph_executor = closure_scope->construct<lf::GraphExecutor>(
@@ -253,10 +273,11 @@ class LazyFunctionForClosureZone : public LazyFunction {
                                         closure_indices,
                                         std::move(default_input_values),
                                         source_location,
-                                        std::make_shared<ClosureEvalLog>())};
+                                        std::make_shared<ClosureEvalLog>(),
+                                        std::move(captured_values))};
 
     params.set_output(zone_info_.indices.outputs.main[0],
-                      bke::SocketValueVariant(std::move(closure)));
+                      bke::SocketValueVariant::from(std::move(closure)));
   }
 };
 
@@ -288,7 +309,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
     for (const int i : bnode.input_sockets().index_range().drop_back(1)) {
       const bNodeSocket &bsocket = bnode.input_socket(i);
       indices_.inputs.main.append(inputs_.append_and_get_index_as(
-          bsocket.name, *bsocket.typeinfo->geometry_nodes_cpp_type, lf::ValueUsage::Maybe));
+          bsocket.name, CPPType::get<bke::SocketValueVariant>(), lf::ValueUsage::Maybe));
       indices_.outputs.input_usages.append(
           outputs_.append_and_get_index_as("Usage", CPPType::get<bool>()));
     }
@@ -296,13 +317,11 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
     inputs_[indices_.inputs.main[0]].usage = lf::ValueUsage::Used;
     for (const int i : bnode.output_sockets().index_range().drop_back(1)) {
       const bNodeSocket &bsocket = bnode.output_socket(i);
-      indices_.outputs.main.append(outputs_.append_and_get_index_as(
-          bsocket.name, *bsocket.typeinfo->geometry_nodes_cpp_type));
+      indices_.outputs.main.append(
+          outputs_.append_and_get_index_as(bsocket.name, CPPType::get<bke::SocketValueVariant>()));
       indices_.inputs.output_usages.append(
           inputs_.append_and_get_index_as("Usage", CPPType::get<bool>(), lf::ValueUsage::Maybe));
-      if (bke::node_tree_reference_lifetimes::can_contain_referenced_data(
-              eNodeSocketDatatype(bsocket.type)))
-      {
+      if (bke::node_tree_reference_lifetimes::can_contain_referenced_data(bsocket.type)) {
         const int input_i = inputs_.append_and_get_index_as(
             "Reference Set",
             CPPType::get<bke::GeometryNodesReferenceSet>(),
@@ -340,29 +359,30 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
     auto local_user_data = *static_cast<GeoNodesLocalUserData *>(context.local_user_data);
 
     if (!eval_storage.graph_executor) {
-      if (this->is_recursive_call(user_data)) {
-        if (geo_eval_log::GeoTreeLogger *tree_logger = local_user_data.try_get_tree_logger(
-                user_data))
-        {
-          tree_logger->node_warnings.append(
-              *tree_logger->allocator,
-              {bnode_.identifier,
-               {geo_eval_log::NodeWarningType::Error, TIP_("Recursive closure is not allowed")}});
-        }
-        this->set_default_outputs(params);
-        return;
-      }
-
       eval_storage.closure = params.extract_input<bke::SocketValueVariant>(indices_.inputs.main[0])
                                  .extract<ClosurePtr>();
       if (eval_storage.closure) {
-        this->generate_closure_compatibility_warnings(*eval_storage.closure, context);
-        this->initialize_execution_graph(eval_storage);
+        if (user_data.is_stack_limit_reached()) {
+          this->initialize_pass_through_graph(eval_storage);
+          if (eval_log::NodeTreeLogger *tree_logger = local_user_data.try_get_tree_logger(
+                  user_data))
+          {
+            tree_logger->node_warnings.append(
+                *tree_logger->allocator,
+                {bnode_.identifier,
+                 {NodeWarningType::Error,
+                  TIP_("Stack limit reached. Closure becomes pass-through.")}});
+          }
+        }
+        else {
+          this->generate_closure_compatibility_warnings(*eval_storage.closure, context);
+          this->initialize_execution_graph(eval_storage);
 
-        const bNodeTree &btree_orig = *DEG_get_original(&btree_);
-        ClosureEvalLocation eval_location{
-            btree_orig.id.session_uid, bnode_.identifier, user_data.compute_context->hash()};
-        eval_storage.closure->log_evaluation(eval_location);
+          const bNodeTree &btree_orig = *DEG_get_original(&btree_);
+          ClosureEvalLocation eval_location{
+              btree_orig.id.session_uid, bnode_.identifier, user_data.compute_context->hash()};
+          eval_storage.closure->log_evaluation(eval_location);
+        }
       }
       else {
         /* If no closure is provided, the Evaluate Closure node behaves as if it was muted. So some
@@ -375,11 +395,11 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
         eval_storage.closure ? eval_storage.closure->source_location() : std::nullopt;
 
     bke::EvaluateClosureComputeContext closure_compute_context{
-        user_data.compute_context, bnode_.identifier, &bnode_, closure_source_location};
+        user_data.compute_context, bnode_.identifier, &btree_, closure_source_location};
     GeoNodesUserData closure_user_data = user_data;
     closure_user_data.compute_context = &closure_compute_context;
-    closure_user_data.log_socket_values = should_log_socket_values_for_context(
-        user_data, closure_compute_context.hash());
+    closure_user_data.verbose_log = should_log_verbose_in_context(user_data,
+                                                                  closure_compute_context.hash());
     GeoNodesLocalUserData closure_local_user_data{closure_user_data};
 
     lf::Context eval_graph_context{
@@ -395,7 +415,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
       if (const auto *closure_context = dynamic_cast<const bke::EvaluateClosureComputeContext *>(
               context))
       {
-        if (closure_context->evaluate_node() == &bnode_) {
+        if (closure_context->node() == &bnode_) {
           return true;
         }
       }
@@ -417,28 +437,45 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
   void generate_closure_compatibility_warnings(const Closure &closure,
                                                const lf::Context &context) const
   {
-    const auto &node_storage = *static_cast<const NodeGeometryEvaluateClosure *>(bnode_.storage);
+    const auto &node_storage = *static_cast<const NodeEvaluateClosure *>(bnode_.storage);
     const auto &user_data = *static_cast<GeoNodesUserData *>(context.user_data);
     const auto &local_user_data = *static_cast<GeoNodesLocalUserData *>(context.local_user_data);
-    geo_eval_log::GeoTreeLogger *tree_logger = local_user_data.try_get_tree_logger(user_data);
+    eval_log::NodeTreeLogger *tree_logger = local_user_data.try_get_tree_logger(user_data);
     if (tree_logger == nullptr) {
       return;
     }
     const ClosureSignature &signature = closure.signature();
-    for (const NodeGeometryEvaluateClosureInputItem &item :
+    for (const NodeEvaluateClosureInputItem &item :
          Span{node_storage.input_items.items, node_storage.input_items.items_num})
     {
-      if (const std::optional<int> i = signature.find_input_index(SocketInterfaceKey{item.name})) {
+      const bke::bNodeSocketType *item_type = bke::node_socket_type_find_static(item.socket_type);
+      if (const std::optional<int> i = signature.find_input_index(item.name)) {
         const ClosureSignature::Item &closure_item = signature.inputs[*i];
-        if (!btree_.typeinfo->validate_link(eNodeSocketDatatype(item.socket_type),
-                                            eNodeSocketDatatype(closure_item.type->type)))
-        {
+        if (!btree_.typeinfo->validate_link(item.socket_type, closure_item.type->type)) {
           tree_logger->node_warnings.append(
               *tree_logger->allocator,
               {bnode_.identifier,
-               {geo_eval_log::NodeWarningType::Error,
-                fmt::format(fmt::runtime(TIP_("Closure input has incompatible type: \"{}\"")),
-                            item.name)}});
+               {NodeWarningType::Error,
+                fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+                            " {})",
+                            TIP_("Conversion not supported when evaluating closure"),
+                            TIP_("Input"),
+                            item.name,
+                            TIP_(item_type->label),
+                            TIP_(closure_item.type->label))}});
+        }
+        else if (item.socket_type != closure_item.type->type) {
+          tree_logger->node_warnings.append(
+              *tree_logger->allocator,
+              {bnode_.identifier,
+               {NodeWarningType::Info,
+                fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+                            " {})",
+                            TIP_("Implicit type conversion when evaluating closure"),
+                            TIP_("Input"),
+                            item.name,
+                            TIP_(item_type->label),
+                            TIP_(closure_item.type->label))}});
         }
       }
       else {
@@ -446,33 +483,49 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
             *tree_logger->allocator,
             {bnode_.identifier,
              {
-                 geo_eval_log::NodeWarningType::Error,
+                 NodeWarningType::Error,
                  fmt::format(fmt::runtime(TIP_("Closure does not have input: \"{}\"")), item.name),
              }});
       }
     }
-    for (const NodeGeometryEvaluateClosureOutputItem &item :
+    for (const NodeEvaluateClosureOutputItem &item :
          Span{node_storage.output_items.items, node_storage.output_items.items_num})
     {
-      if (const std::optional<int> i = signature.find_output_index(SocketInterfaceKey{item.name}))
-      {
+      const bke::bNodeSocketType *item_type = bke::node_socket_type_find_static(item.socket_type);
+      if (const std::optional<int> i = signature.find_output_index(item.name)) {
         const ClosureSignature::Item &closure_item = signature.outputs[*i];
-        if (!btree_.typeinfo->validate_link(eNodeSocketDatatype(closure_item.type->type),
-                                            eNodeSocketDatatype(item.socket_type)))
-        {
+        if (!btree_.typeinfo->validate_link(closure_item.type->type, item.socket_type)) {
           tree_logger->node_warnings.append(
               *tree_logger->allocator,
               {bnode_.identifier,
-               {geo_eval_log::NodeWarningType::Error,
-                fmt::format(fmt::runtime(TIP_("Closure output has incompatible type: \"{}\"")),
-                            item.name)}});
+               {NodeWarningType::Error,
+                fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+                            " {})",
+                            TIP_("Conversion not supported when evaluating closure"),
+                            TIP_("Output"),
+                            item.name,
+                            TIP_(closure_item.type->label),
+                            TIP_(item_type->label))}});
+        }
+        else if (item.socket_type != closure_item.type->type) {
+          tree_logger->node_warnings.append(
+              *tree_logger->allocator,
+              {bnode_.identifier,
+               {NodeWarningType::Info,
+                fmt::format("{}: {} \"{}\" ({} " BLI_STR_UTF8_BLACK_RIGHT_POINTING_SMALL_TRIANGLE
+                            " {})",
+                            TIP_("Implicit type conversion when evaluating closure"),
+                            TIP_("Output"),
+                            item.name,
+                            TIP_(closure_item.type->label),
+                            TIP_(item_type->label))}});
         }
       }
       else {
         tree_logger->node_warnings.append(
             *tree_logger->allocator,
             {bnode_.identifier,
-             {geo_eval_log::NodeWarningType::Error,
+             {NodeWarningType::Error,
               fmt::format(fmt::runtime(TIP_("Closure does not have output: \"{}\"")),
                           item.name)}});
       }
@@ -481,7 +534,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
 
   void initialize_execution_graph(EvaluateClosureEvalStorage &eval_storage) const
   {
-    const auto &node_storage = *static_cast<const NodeGeometryEvaluateClosure *>(bnode_.storage);
+    const auto &node_storage = *static_cast<const NodeEvaluateClosure *>(bnode_.storage);
 
     lf::Graph &lf_graph = eval_storage.graph;
 
@@ -500,13 +553,12 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
 
     Array<std::optional<int>> inputs_map(node_storage.input_items.items_num);
     for (const int i : inputs_map.index_range()) {
-      inputs_map[i] = closure_signature.find_input_index(
-          SocketInterfaceKey(node_storage.input_items.items[i].name));
+      inputs_map[i] = closure_signature.find_input_index(node_storage.input_items.items[i].name);
     }
     Array<std::optional<int>> outputs_map(node_storage.output_items.items_num);
     for (const int i : outputs_map.index_range()) {
       outputs_map[i] = closure_signature.find_output_index(
-          SocketInterfaceKey(node_storage.output_items.items[i].name));
+          node_storage.output_items.items[i].name);
     }
 
     lf::FunctionNode &lf_closure_node = lf_graph.add_function(closure.function());
@@ -537,9 +589,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
           else {
             /* Use the default value if the provided input value is not compatible with what the
              * closure expects. */
-            const void *default_value = closure.default_input_value(*mapped_i);
-            BLI_assert(default_value);
-            lf_to.set_default_value(default_value);
+            lf_to.set_default_value(&closure.default_input_value(*mapped_i));
             lf_usage_output.set_default_value(&static_false);
             continue;
           }
@@ -552,12 +602,6 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
         lf_usage_output.set_default_value(&static_false);
       }
     }
-
-    auto get_output_default_value = [&](const bke::bNodeSocketType &type) {
-      void *fallback_value = eval_storage.scope.allocate_owned(*type.geometry_nodes_cpp_type);
-      construct_socket_default_value(type, fallback_value);
-      return fallback_value;
-    };
 
     for (const int output_item_i : IndexRange(node_storage.output_items.items_num)) {
       lf::GraphOutputSocket &lf_main_output =
@@ -580,8 +624,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
           }
           else {
             /* The socket types are not compatible, so use the default value. */
-            void *fallback_value = get_output_default_value(main_output_type);
-            lf_main_output.set_default_value(fallback_value);
+            lf_main_output.set_default_value(main_output_type.geometry_nodes_default_value);
             continue;
           }
         }
@@ -591,8 +634,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
                           lf_closure_node.input(closure_indices.inputs.output_usages[*mapped_i]));
       }
       else {
-        void *fallback_value = get_output_default_value(main_output_type);
-        lf_main_output.set_default_value(fallback_value);
+        lf_main_output.set_default_value(main_output_type.geometry_nodes_default_value);
       }
     }
 
@@ -602,8 +644,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
         /* Handled already. */
         continue;
       }
-      const void *default_value = closure.default_input_value(i);
-      lf_closure_input.set_default_value(default_value);
+      lf_closure_input.set_default_value(&closure.default_input_value(i));
     }
 
     static const bke::GeometryNodesReferenceSet static_empty_reference_set;
@@ -656,7 +697,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
 
   void initialize_pass_through_graph(EvaluateClosureEvalStorage &eval_storage) const
   {
-    const auto &node_storage = *static_cast<const NodeGeometryEvaluateClosure *>(bnode_.storage);
+    const auto &node_storage = *static_cast<const NodeEvaluateClosure *>(bnode_.storage);
     lf::Graph &lf_graph = eval_storage.graph;
     for (const lf::Input &input : inputs_) {
       lf_graph.add_input(*input.type, input.debug_name);
@@ -697,10 +738,7 @@ class LazyFunctionForEvaluateClosureNode : public LazyFunction {
           continue;
         }
       }
-      void *default_output_value = eval_storage.scope.allocate_owned(
-          *output_type.geometry_nodes_cpp_type);
-      construct_socket_default_value(output_type, default_output_value);
-      lf_main_output.set_default_value(default_output_value);
+      lf_main_output.set_default_value(output_type.geometry_nodes_default_value);
     }
 
     static constexpr bool static_false = false;
@@ -753,18 +791,18 @@ void evaluate_closure_eagerly(const Closure &closure, ClosureEagerEvalParams &pa
     if (const std::optional<int> mapped_i = inputs_map[input_item_i]) {
       const bke::bNodeSocketType &from_type = *item.type;
       const bke::bNodeSocketType &to_type = *signature.inputs[*mapped_i].type;
-      const CPPType &to_cpp_type = *to_type.geometry_nodes_cpp_type;
-      void *value = allocator.allocate(to_cpp_type);
-      if (&from_type == &to_type) {
-        to_cpp_type.copy_construct(item.value, value);
+      bke::SocketValueVariant input_value;
+      if (std::optional<bke::SocketValueVariant> value = implicitly_convert_socket_value(
+              from_type, item.value, to_type))
+      {
+        input_value = *value;
       }
       else {
-        if (!implicitly_convert_socket_value(from_type, item.value, to_type, value)) {
-          const void *default_value = closure.default_input_value(*mapped_i);
-          to_cpp_type.copy_construct(default_value, value);
-        }
+        input_value = *to_type.geometry_nodes_default_value;
       }
-      lf_input_values[indices.inputs.main[*mapped_i]] = {to_cpp_type, value};
+      lf_input_values[indices.inputs.main[*mapped_i]] = {
+          CPPType::get<bke::SocketValueVariant>(),
+          allocator.construct<bke::SocketValueVariant>(std::move(input_value)).release()};
     }
     else {
       /* Provided input value is ignored. */
@@ -783,12 +821,9 @@ void evaluate_closure_eagerly(const Closure &closure, ClosureEagerEvalParams &pa
   for (const int main_input_i : indices.inputs.main.index_range()) {
     const int lf_input_i = indices.inputs.main[main_input_i];
     if (!lf_input_values[lf_input_i]) {
-      const bke::bNodeSocketType &type = *signature.inputs[main_input_i].type;
-      const CPPType &cpp_type = *type.geometry_nodes_cpp_type;
-      const void *default_value = closure.default_input_value(main_input_i);
-      void *value = allocator.allocate(cpp_type);
-      cpp_type.copy_construct(default_value, value);
-      lf_input_values[lf_input_i] = {cpp_type, value};
+      auto value = allocator.construct<bke::SocketValueVariant>(
+          closure.default_input_value(main_input_i));
+      lf_input_values[lf_input_i] = value.release();
     }
     lf_output_values[indices.outputs.input_usages[main_input_i]] = allocator.allocate<bool>();
   }
@@ -803,15 +838,13 @@ void evaluate_closure_eagerly(const Closure &closure, ClosureEagerEvalParams &pa
   /** Set output data reference sets. */
   for (auto &&[main_output_i, lf_input_i] : indices.inputs.output_data_reference_sets.items()) {
     /* TODO: Propagate all attributes or let the caller decide. */
-    auto *value = &scope.construct<bke::GeometryNodesReferenceSet>();
-    lf_input_values[lf_input_i] = {value};
+    auto value = allocator.construct<bke::GeometryNodesReferenceSet>();
+    lf_input_values[lf_input_i] = {value.release()};
   }
   /** Set main outputs. */
   for (const int main_output_i : indices.outputs.main.index_range()) {
-    const bke::bNodeSocketType &type = *signature.outputs[main_output_i].type;
-    const CPPType &cpp_type = *type.geometry_nodes_cpp_type;
-    lf_output_values[indices.outputs.main[main_output_i]] = {cpp_type,
-                                                             allocator.allocate(cpp_type)};
+    lf_output_values[indices.outputs.main[main_output_i]] =
+        allocator.allocate<bke::SocketValueVariant>();
   }
 
   lf::BasicParams lf_params{
@@ -824,15 +857,15 @@ void evaluate_closure_eagerly(const Closure &closure, ClosureEagerEvalParams &pa
     if (const std::optional<int> mapped_i = outputs_map[output_item_i]) {
       const bke::bNodeSocketType &from_type = *signature.outputs[*mapped_i].type;
       const bke::bNodeSocketType &to_type = *item.type;
-      const CPPType &to_cpp_type = *to_type.geometry_nodes_cpp_type;
-      void *computed_value = lf_output_values[indices.outputs.main[*mapped_i]].get();
-      if (&from_type == &to_type) {
-        to_cpp_type.move_construct(computed_value, item.value);
+      if (std::optional<bke::SocketValueVariant> value = implicitly_convert_socket_value(
+              from_type,
+              *lf_output_values[indices.outputs.main[*mapped_i]].get<bke::SocketValueVariant>(),
+              to_type))
+      {
+        new (item.value) bke::SocketValueVariant(std::move(*value));
       }
       else {
-        if (!implicitly_convert_socket_value(from_type, computed_value, to_type, item.value)) {
-          construct_socket_default_value(to_type, item.value);
-        }
+        new (item.value) bke::SocketValueVariant(*to_type.geometry_nodes_default_value);
       }
     }
     else {
@@ -853,13 +886,16 @@ void evaluate_closure_eagerly(const Closure &closure, ClosureEagerEvalParams &pa
   }
 }
 
-LazyFunction &build_closure_zone_lazy_function(ResourceScope &scope,
-                                               const bNodeTree &btree,
-                                               const bke::bNodeTreeZone &zone,
-                                               ZoneBuildInfo &zone_info,
-                                               const ZoneBodyFunction &body_fn)
+LazyFunction &build_closure_zone_lazy_function(
+    ResourceScope &scope,
+    const bNodeTree &btree,
+    const bke::bNodeTreeZone &zone,
+    ZoneBuildInfo &zone_info,
+    const ZoneBodyFunction &body_fn,
+    std::shared_ptr<GeometryNodesLazyFunctionGraphInfo> &lf_graph_info)
 {
-  return scope.construct<LazyFunctionForClosureZone>(btree, zone, zone_info, body_fn);
+  return scope.construct<LazyFunctionForClosureZone>(
+      btree, zone, zone_info, body_fn, lf_graph_info);
 }
 
 EvaluateClosureFunction build_evaluate_closure_node_lazy_function(ResourceScope &scope,

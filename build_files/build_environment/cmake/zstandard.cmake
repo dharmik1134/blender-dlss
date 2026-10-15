@@ -8,13 +8,13 @@ if(MSVC)
     set(ZSTANDARD_ARCHIVE_POSTFIX d)
     set(ZSTANDARD_BUILD_OPTION --debug)
   else()
-    set(ZSTANDARD_DIR_POSTFIX)
-    set(ZSTANDARD_ARCHIVE_POSTFIX)
-    set(ZSTANDARD_BUILD_OPTION)
+    set(ZSTANDARD_DIR_POSTFIX "")
+    set(ZSTANDARD_ARCHIVE_POSTFIX "")
+    set(ZSTANDARD_BUILD_OPTION "")
   endif()
 endif()
 
-set(ZSTANDARD_POSTFIX)
+set(ZSTANDARD_POSTFIX "")
 
 ExternalProject_Add(external_zstandard
   URL file://${PACKAGE_DIR}/${ZSTANDARD_FILE}
@@ -28,7 +28,10 @@ ExternalProject_Add(external_zstandard
 
   BUILD_COMMAND
     ${PYTHON_BINARY} setup.py
-      build ${ZSTANDARD_BUILD_OPTION} -j${MAKE_THREADS}
+      --system-zstd
+      build_ext ${ZSTANDARD_BUILD_OPTION} -j${PYTHON_MAKE_THREADS}
+      --include-dirs=${LIBDIR}/zstd/include
+      --library-dirs=${LIBDIR}/zstd/lib
       install
       --old-and-unmanageable
 
@@ -38,4 +41,5 @@ ExternalProject_Add(external_zstandard
 add_dependencies(
   external_zstandard
   external_python
+  external_zstd
 )

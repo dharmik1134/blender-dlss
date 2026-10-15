@@ -145,7 +145,7 @@ def git_remote_exist(git_command: str, remote_name: str) -> bool:
 
 
 def git_is_remote_repository(git_command: str, repo: str) -> bool:
-    """Returns true if the given repository is a valid/clonable git repo"""
+    """Returns true if the given repository is a valid/cloneable git repo"""
     exit_code = call((git_command, "ls-remote", repo, "HEAD"), exit_on_error=False, silent=True)
     return exit_code == 0
 
@@ -209,13 +209,18 @@ def is_git_submodule_enabled(git_command: str, submodule_dir: Path) -> bool:
     if not path:
         return False
 
-    # When the "update" strategy is not provided explicitly in the the local configuration
+    # When the "update" strategy is not provided explicitly in the local configuration
     # `git config` returns a non-zero exit code. For those assume the default "checkout"
     # strategy.
     update = check_output(
         (git_command, "config", "--local", _git_submodule_config_key(submodule_dir, "update")),
         exit_on_error=False)
-
+    if update == "":
+        # The repository is not in our local configuration.
+        # Check the default `.gitmodules` setting.
+        update = check_output(
+            (git_command, "config", "--file", str(gitmodules), _git_submodule_config_key(submodule_dir, "update")),
+            exit_on_error=False)
     return update.lower() != "none"
 
 

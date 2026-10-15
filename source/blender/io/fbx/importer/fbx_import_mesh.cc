@@ -6,6 +6,7 @@
  * \ingroup fbx
  */
 
+#include "BKE_attribute.h"
 #include "BKE_attribute.hh"
 #include "BKE_deform.hh"
 #include "BKE_key.hh"
@@ -16,11 +17,13 @@
 #include "BKE_object.hh"
 #include "BKE_object_deform.h"
 
-#include "BLI_color.hh"
-#include "BLI_listbase.h"
-#include "BLI_ordered_edge.hh"
-#include "BLI_string.h"
+#include "BLI_color_types.hh"
+#include "BLI_listbase.hh"
+#include "BLI_math_color_c.hh"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_task.hh"
+#include "BLI_vector_set.hh"
 
 #include "BLT_translation.hh"
 
@@ -29,22 +32,22 @@
 #include "DNA_object_types.h"
 
 #include "IO_fbx.hh"
+#include "IO_validate.hh"
 
 #include "fbx_import_mesh.hh"
 
+#include "CLG_log.h"
+
 namespace blender::io::fbx {
+
+static CLG_LogRef LOG = {"io.fbx"};
 
 static constexpr const char *temp_custom_normals_name = "fbx_temp_custom_normals";
 
-static const ufbx_skin_deformer *get_skin_from_mesh(const ufbx_mesh *mesh)
+static bool is_skin_deformer_usable(const ufbx_mesh *mesh, const ufbx_skin_deformer *skin)
 {
-  if (mesh->skin_deformers.count > 0) {
-    const ufbx_skin_deformer *skin = mesh->skin_deformers[0];
-    if (skin != nullptr && mesh->num_vertices > 0 && skin->vertices.count == mesh->num_vertices) {
-      return skin;
-    }
-  }
-  return nullptr;
+  return mesh != nullptr && skin != nullptr && skin->clusters.count > 0 &&
+         mesh->num_vertices > 0 && skin->vertices.count == mesh->num_vertices;
 }
 
 static void import_vertex_positions(const ufbx_mesh *fmesh, Mesh *mesh)
@@ -55,7 +58,7 @@ static void import_vertex_positions(const ufbx_mesh *fmesh, Mesh *mesh)
     /* For a skinned mesh, transform the vertices into bind pose position, in local space. */
     const ufbx_matrix &geom_to_world = fmesh->instances[0]->geometry_to_world;
     ufbx_matrix world_to_geom = ufbx_matrix_invert(&geom_to_world);
-    for (int i = 0; i < fmesh->vertex_position.values.count; i++) {
+    for (size_t i = 0; i < fmesh->vertex_position.values.count; i++) {
       ufbx_matrix skin_mat = ufbx_get_skin_vertex_matrix(skin, i, &geom_to_world);
       skin_mat = ufbx_matrix_mul(&world_to_geom, &skin_mat);
       ufbx_vec3 val = ufbx_transform_position(&skin_mat, fmesh->vertex_position.values[i]);
@@ -67,7 +70,7 @@ static void import_vertex_positions(const ufbx_mesh *fmesh, Mesh *mesh)
 #endif
 
   BLI_assert(positions.size() == fmesh->vertex_position.values.count);
-  for (int i = 0; i < fmesh->vertex_position.values.count; i++) {
+  for (const int64_t i : positions.index_range()) {
     ufbx_vec3 val = fmesh->vertex_position.values[i];
     positions[i] = float3(val.x, val.y, val.z);
   }
@@ -79,14 +82,13 @@ static void import_faces(const ufbx_mesh *fmesh, Mesh *mesh)
   MutableSpan<int> corner_verts = mesh->corner_verts_for_write();
   BLI_assert((face_offsets.size() == fmesh->num_faces + 1) ||
              (face_offsets.is_empty() && fmesh->num_faces == 0));
-  for (int face_idx = 0; face_idx < fmesh->num_faces; face_idx++) {
+  for (size_t face_idx = 0; face_idx < fmesh->num_faces; face_idx++) {
     //@TODO: skip < 3 vertex faces?
     const ufbx_face &fface = fmesh->faces[face_idx];
     face_offsets[face_idx] = fface.index_begin;
-    for (int i = 0; i < fface.num_indices; i++) {
-      int corner_idx = fface.index_begin + i;
-      int vidx = fmesh->vertex_indices[corner_idx];
-      corner_verts[corner_idx] = vidx;
+    for (uint32_t i = 0; i < fface.num_indices; i++) {
+      const uint32_t corner_idx = fface.index_begin + i;
+      corner_verts[corner_idx] = fmesh->vertex_indices[corner_idx];
     }
   }
 }
@@ -97,7 +99,7 @@ static void import_face_material_indices(const ufbx_mesh *fmesh,
   if (fmesh->face_material.count == fmesh->num_faces) {
     bke::SpanAttributeWriter<int> materials = attributes.lookup_or_add_for_write_only_span<int>(
         "material_index", bke::AttrDomain::Face);
-    for (int i = 0; i < fmesh->face_material.count; i++) {
+    for (const int64_t i : materials.span.index_range()) {
       materials.span[i] = fmesh->face_material[i];
     }
     materials.finish();
@@ -110,7 +112,7 @@ static void import_face_smoothing(const ufbx_mesh *fmesh,
   if (fmesh->face_smoothing.count > 0 && fmesh->face_smoothing.count == fmesh->num_faces) {
     bke::SpanAttributeWriter<bool> smooth = attributes.lookup_or_add_for_write_only_span<bool>(
         "sharp_face", bke::AttrDomain::Face);
-    for (int i = 0; i < fmesh->face_smoothing.count; i++) {
+    for (const int64_t i : smooth.span.index_range()) {
       smooth.span[i] = !fmesh->face_smoothing[i];
     }
     smooth.finish();
@@ -123,79 +125,53 @@ static void import_edges(const ufbx_mesh *fmesh,
 {
   MutableSpan<int2> edges = mesh->edges_for_write();
   BLI_assert(edges.size() == fmesh->num_edges);
-  for (int edge_idx = 0; edge_idx < fmesh->num_edges; edge_idx++) {
-    const ufbx_edge &fedge = fmesh->edges[edge_idx];
-    int va = fmesh->vertex_indices[fedge.a];
-    int vb = fmesh->vertex_indices[fedge.b];
-    edges[edge_idx] = int2(va, vb);
+  for (size_t i = 0; i < fmesh->num_edges; i++) {
+    const ufbx_edge &fedge = fmesh->edges[i];
+    const int va = fmesh->vertex_indices[fedge.a];
+    const int vb = fmesh->vertex_indices[fedge.b];
+    edges[i] = int2(va, vb);
   }
 
-  /* Calculate any remaining edges, and add them to explicitly imported ones.
-   * Note that this clears any per-edge data, so we have to setup edge creases etc.
-   * after that. */
-  bke::mesh_calc_edges(*mesh, true, false);
-
-  const bool has_edge_creases = fmesh->edge_crease.count > 0 &&
-                                fmesh->edge_crease.count == fmesh->num_edges;
-  const bool has_edge_smooth = fmesh->edge_smoothing.count > 0 &&
-                               fmesh->edge_smoothing.count == fmesh->num_edges;
-  if (has_edge_creases || has_edge_smooth) {
-    /* The total number of edges in mesh now might be different from number of explicitly
-     * imported ones; we have to build mapping from vertex pairs to edge index. */
-    Span<int2> edges = mesh->edges();
-    Map<OrderedEdge, int> edge_map;
-    edge_map.reserve(edges.size());
-    for (const int i : edges.index_range()) {
-      edge_map.add(edges[i], i);
+  /* Edge attributes are written here in the same order as the FBX edges. Mesh validation
+   * preserves edge attributes when removing degenerate edges or computing missing ones. */
+  if (fmesh->edge_crease.count > 0 && fmesh->edge_crease.count == fmesh->num_edges) {
+    bke::SpanAttributeWriter<float> creases = attributes.lookup_or_add_for_write_only_span<float>(
+        "crease_edge", bke::AttrDomain::Edge);
+    for (int64_t i = 0; i < fmesh->num_edges; i++) {
+      /* Python fbx importer was squaring the incoming crease values. */
+      creases.span[i] = sqrtf(fmesh->edge_crease[i]);
     }
+    creases.finish();
+  }
 
-    if (has_edge_creases) {
-      bke::SpanAttributeWriter<float> creases =
-          attributes.lookup_or_add_for_write_only_span<float>("crease_edge",
-                                                              bke::AttrDomain::Edge);
-      creases.span.fill(0.0f);
-      for (int i = 0; i < fmesh->num_edges; i++) {
-        const ufbx_edge &fedge = fmesh->edges[i];
-        int va = fmesh->vertex_indices[fedge.a];
-        int vb = fmesh->vertex_indices[fedge.b];
-        int edge_i = edge_map.lookup_default({va, vb}, -1);
-        if (edge_i >= 0) {
-          /* Python fbx importer was squaring the incoming crease values. */
-          creases.span[edge_i] = sqrtf(fmesh->edge_crease[i]);
-        }
-      }
-      creases.finish();
+  if (fmesh->edge_smoothing.count > 0 && fmesh->edge_smoothing.count == fmesh->num_edges) {
+    bke::SpanAttributeWriter<bool> sharp = attributes.lookup_or_add_for_write_only_span<bool>(
+        "sharp_edge", bke::AttrDomain::Edge);
+    for (int64_t i = 0; i < fmesh->num_edges; i++) {
+      sharp.span[i] = !fmesh->edge_smoothing[i];
     }
-
-    if (has_edge_smooth) {
-      bke::SpanAttributeWriter<bool> sharp = attributes.lookup_or_add_for_write_only_span<bool>(
-          "sharp_edge", bke::AttrDomain::Edge);
-      sharp.span.fill(false);
-      for (int i = 0; i < fmesh->num_edges; i++) {
-        const ufbx_edge &fedge = fmesh->edges[i];
-        int va = fmesh->vertex_indices[fedge.a];
-        int vb = fmesh->vertex_indices[fedge.b];
-        int edge_i = edge_map.lookup_default({va, vb}, -1);
-        if (edge_i >= 0) {
-          sharp.span[edge_i] = !fmesh->edge_smoothing[i];
-        }
-      }
-      sharp.finish();
-    }
+    sharp.finish();
   }
 }
 
 static void import_uvs(const ufbx_mesh *fmesh,
+                       Mesh *mesh,
                        bke::MutableAttributeAccessor &attributes,
                        AttributeOwner attr_owner)
 {
+  bool set_active_uv = true;
   for (const ufbx_uv_set &fuv_set : fmesh->uv_sets) {
     std::string attr_name = BKE_attribute_calc_unique_name(attr_owner, fuv_set.name.data);
+    if (set_active_uv) {
+      mesh->uv_maps_active_set(attr_name);
+      mesh->uv_maps_default_set(attr_name);
+      set_active_uv = false;
+    }
     bke::SpanAttributeWriter<float2> uvs = attributes.lookup_or_add_for_write_only_span<float2>(
         attr_name, bke::AttrDomain::Corner);
     BLI_assert(fuv_set.vertex_uv.indices.count == uvs.span.size());
-    for (int i = 0; i < fuv_set.vertex_uv.indices.count; i++) {
-      int val_idx = fuv_set.vertex_uv.indices[i];
+    for (const int64_t i : uvs.span.index_range()) {
+      const int val_idx = fuv_set.vertex_uv.indices[i];
       const ufbx_vec2 &uv = fuv_set.vertex_uv.values[val_idx];
       uvs.span[i] = float2(uv.x, uv.y);
     }
@@ -221,8 +197,8 @@ static void import_colors(const ufbx_mesh *fmesh,
           attributes.lookup_or_add_for_write_only_span<ColorGeometry4b>(attr_name,
                                                                         bke::AttrDomain::Corner);
       BLI_assert(fcol_set.vertex_color.indices.count == cols.span.size());
-      for (int i = 0; i < fcol_set.vertex_color.indices.count; i++) {
-        int val_idx = fcol_set.vertex_color.indices[i];
+      for (const int64_t i : cols.span.index_range()) {
+        const int val_idx = fcol_set.vertex_color.indices[i];
         const ufbx_vec4 &col = fcol_set.vertex_color.values[val_idx];
         /* Note: color values are expected to already be in sRGB space. */
         float4 fcol = float4(col.x, col.y, col.z, col.w);
@@ -238,8 +214,8 @@ static void import_colors(const ufbx_mesh *fmesh,
           attributes.lookup_or_add_for_write_only_span<ColorGeometry4f>(attr_name,
                                                                         bke::AttrDomain::Corner);
       BLI_assert(fcol_set.vertex_color.indices.count == cols.span.size());
-      for (int i = 0; i < fcol_set.vertex_color.indices.count; i++) {
-        int val_idx = fcol_set.vertex_color.indices[i];
+      for (const int64_t i : cols.span.index_range()) {
+        const int val_idx = fcol_set.vertex_color.indices[i];
         const ufbx_vec4 &col = fcol_set.vertex_color.values[val_idx];
         cols.span[i] = ColorGeometry4f(col.x, col.y, col.z, col.w);
       }
@@ -256,7 +232,6 @@ static void import_colors(const ufbx_mesh *fmesh,
 }
 
 static bool import_normals_into_temp_attribute(const ufbx_mesh *fmesh,
-                                               Mesh *mesh,
                                                bke::MutableAttributeAccessor &attributes)
 {
   if (!fmesh->vertex_normal.exists) {
@@ -264,10 +239,9 @@ static bool import_normals_into_temp_attribute(const ufbx_mesh *fmesh,
   }
   bke::SpanAttributeWriter<float3> normals = attributes.lookup_or_add_for_write_only_span<float3>(
       temp_custom_normals_name, bke::AttrDomain::Corner);
-  BLI_assert(fmesh->vertex_normal.indices.count == mesh->corners_num);
   BLI_assert(fmesh->vertex_normal.indices.count == normals.span.size());
-  for (int i = 0; i < mesh->corners_num; i++) {
-    int val_idx = fmesh->vertex_normal.indices[i];
+  for (const int64_t i : normals.span.index_range()) {
+    const int val_idx = fmesh->vertex_normal.indices[i];
     const ufbx_vec3 &normal = fmesh->vertex_normal.values[val_idx];
     normals.span[i] = float3(normal.x, normal.y, normal.z);
   }
@@ -275,34 +249,65 @@ static bool import_normals_into_temp_attribute(const ufbx_mesh *fmesh,
   return true;
 }
 
-static void import_skin_vertex_groups(const ufbx_mesh *fmesh,
-                                      const ufbx_skin_deformer *skin,
+static VectorSet<std::string> get_skin_bone_name_set(const FbxElementMapping &mapping,
+                                                     const ufbx_mesh *fmesh)
+{
+  VectorSet<std::string> name_set;
+  for (const ufbx_skin_deformer *skin : fmesh->skin_deformers) {
+    if (!is_skin_deformer_usable(fmesh, skin)) {
+      continue;
+    }
+
+    for (const ufbx_skin_cluster *cluster : skin->clusters) {
+      if (cluster->num_weights == 0) {
+        continue;
+      }
+
+      std::string bone_name = mapping.node_to_name.lookup_default(cluster->bone_node, "");
+      name_set.add(bone_name);
+    }
+  }
+  return name_set;
+}
+
+static void import_skin_vertex_groups(const FbxElementMapping &mapping,
+                                      const ufbx_mesh *fmesh,
                                       Mesh *mesh)
 {
-  /* We need to build mapping from cluster indices to non-empty
-   * cluster indices. */
-  Vector<int> skin_cluster_to_nonempty_cluster_index(skin->clusters.count, -1);
-  int cluster_counter = 0;
-  for (int i = 0; i < skin->clusters.count; i++) {
-    if (skin->clusters[i]->num_weights != 0) {
-      skin_cluster_to_nonempty_cluster_index[i] = cluster_counter;
-      cluster_counter++;
-    }
+  if (fmesh->skin_deformers.count == 0) {
+    return;
+  }
+
+  /* A single mesh can be skinned by several armatures, so we need to build bone (vertex group)
+   * name set, taking all skin deformers into account. */
+  VectorSet<std::string> bone_set = get_skin_bone_name_set(mapping, fmesh);
+  if (bone_set.is_empty()) {
+    return;
   }
 
   MutableSpan<MDeformVert> dverts = mesh->deform_verts_for_write();
-  for (int i = 0; i < fmesh->num_vertices; i++) {
-    const ufbx_skin_vertex &fvertex = skin->vertices[i];
-    int num_weights = fvertex.num_weights;
-    if (num_weights > 0) {
-      dverts[i].dw = MEM_malloc_arrayN<MDeformWeight>(num_weights, __func__);
-      dverts[i].totweight = num_weights;
-      for (int j = 0; j < num_weights; j++) {
-        const ufbx_skin_weight &fweight = skin->weights[fvertex.weight_begin + j];
-        const int bone_index = skin_cluster_to_nonempty_cluster_index[fweight.cluster_index];
-        const bool valid = bone_index >= 0;
-        dverts[i].dw[j].def_nr = valid ? bone_index : 0;
-        dverts[i].dw[j].weight = valid ? fweight.weight : 0.0f;
+
+  for (const ufbx_skin_deformer *skin : fmesh->skin_deformers) {
+    if (!is_skin_deformer_usable(fmesh, skin)) {
+      continue;
+    }
+
+    for (const ufbx_skin_cluster *cluster : skin->clusters) {
+      if (cluster->num_weights == 0) {
+        continue;
+      }
+      std::string bone_name = mapping.node_to_name.lookup_default(cluster->bone_node, "");
+      const int group_index = bone_set.index_of_try(bone_name);
+      if (group_index < 0) {
+        continue;
+      }
+
+      for (int64_t i = 0; i < cluster->num_weights; i++) {
+        const int vertex = cluster->vertices[i];
+        if (validate::index_in_range(vertex, dverts.size())) {
+          MDeformWeight *dw = BKE_defvert_ensure_index(&dverts[vertex], group_index);
+          dw->weight = cluster->weights[i];
+        }
       }
     }
   }
@@ -334,9 +339,16 @@ static bool import_blend_shapes(Main &bmain,
       KeyBlock *kb = BKE_keyblock_add(mesh_key, fchan->target_shape->name.data);
       kb->curval = fchan->weight;
       BKE_keyblock_convert_from_mesh(mesh, mesh_key, kb);
+      if (!kb->data) {
+        /* Nothing to do. This can happen if the mesh has no vertices. */
+        continue;
+      }
       float3 *kb_data = static_cast<float3 *>(kb->data);
-      for (int i = 0; i < fchan->target_shape->num_offsets; i++) {
-        int idx = fchan->target_shape->offset_vertices[i];
+      for (size_t i = 0; i < fchan->target_shape->num_offsets; i++) {
+        const int idx = fchan->target_shape->offset_vertices[i];
+        if (!validate::index_in_range(idx, mesh->verts_num)) {
+          continue;
+        }
         const ufbx_vec3 &delta = fchan->target_shape->position_offsets[i];
         kb_data[idx] += float3(delta.x, delta.y, delta.z);
       }
@@ -395,16 +407,16 @@ static void import_blend_shape_full_weights(const FbxElementMapping &mapping,
       }
 
       MutableSpan<MDeformVert> dverts = mesh->deform_verts_for_write();
-      for (int i = 0; i < fchan->target_shape->num_offsets; i++) {
+      for (size_t i = 0; i < fchan->target_shape->num_offsets; i++) {
         const int idx = fchan->target_shape->offset_vertices[i];
-        if (idx >= 0 && idx < dverts.size()) {
+        if (validate::index_in_range(idx, dverts.size())) {
           const float w = fchan->target_shape->offset_weights[i];
           MDeformWeight *dw = BKE_defvert_ensure_index(&dverts[idx], group_index);
           dw->weight = w;
         }
       }
 
-      STRNCPY(kb->vgroup, kb->name);
+      STRNCPY_UTF8(kb->vgroup, kb->name);
     }
   }
 }
@@ -423,6 +435,16 @@ void import_meshes(Main &bmain,
       return;
     }
 
+    if (!validate::size_fits_in_int(fmesh->num_vertices) ||
+        !validate::size_fits_in_int(fmesh->num_edges) ||
+        !validate::size_fits_in_int(fmesh->num_faces) ||
+        !validate::size_fits_in_int(fmesh->num_indices))
+    {
+      CLOG_WARN(&LOG, "Mesh '%s' too large to import, exceeds max int size", fmesh->name.data);
+      meshes[index] = nullptr;
+      return;
+    }
+
     /* Create Mesh outside of main. */
     Mesh *mesh = BKE_mesh_new_nomain(
         fmesh->num_vertices, fmesh->num_edges, fmesh->num_faces, fmesh->num_indices);
@@ -434,7 +456,7 @@ void import_meshes(Main &bmain,
     import_face_material_indices(fmesh, attributes);
     import_face_smoothing(fmesh, attributes);
     import_edges(fmesh, mesh, attributes);
-    import_uvs(fmesh, attributes, attr_owner);
+    import_uvs(fmesh, mesh, attributes, attr_owner);
     if (params.vertex_colors != eFBXVertexColorMode::None) {
       import_colors(fmesh, mesh, attributes, attr_owner, params.vertex_colors);
     }
@@ -443,20 +465,31 @@ void import_meshes(Main &bmain,
       /* Mesh validation below can alter the mesh, so we first write custom normals
        * into a temporary custom corner domain attribute, and then re-apply that
        * data as custom normals after the validation. */
-      has_custom_normals = import_normals_into_temp_attribute(fmesh, mesh, attributes);
+      has_custom_normals = import_normals_into_temp_attribute(fmesh, attributes);
     }
-    const ufbx_skin_deformer *skin = get_skin_from_mesh(fmesh);
-    if (skin != nullptr) {
-      import_skin_vertex_groups(fmesh, skin, mesh);
+    import_skin_vertex_groups(mapping, fmesh, mesh);
+
+    /* Add vertex groups to the object. */
+    VectorSet<std::string> bone_set = get_skin_bone_name_set(mapping, fmesh);
+    for (const std::string &name : bone_set) {
+      bDeformGroup *defgroup = MEM_new<bDeformGroup>("bDeformGroup");
+      StringRef(name).copy_utf8_truncated(defgroup->name);
+      BLI_addtail(&mesh->vertex_group_names, defgroup);
     }
 
-    /* Validate if needed. */
+    /* FBX files may not contain all edges, so missing edges must be added here.
+     * Validation will do this, and otherwise calculate them explicitly. */
     if (params.validate_meshes) {
-      bool verbose_validate = false;
+      const bool allow_missing_edges = true;
 #ifndef NDEBUG
-      verbose_validate = true;
+      const bool verbose_validate = true;
+#else
+      const bool verbose_validate = false;
 #endif
-      BKE_mesh_validate(mesh, verbose_validate, false);
+      bke::mesh_validate(*mesh, verbose_validate, allow_missing_edges);
+    }
+    else {
+      bke::mesh_calc_edges(*mesh, true, false);
     }
 
     if (has_custom_normals) {
@@ -481,7 +514,6 @@ void import_meshes(Main &bmain,
     }
     const ufbx_mesh *fmesh = fbx.meshes[index];
     BLI_assert(fmesh != nullptr);
-    const ufbx_skin_deformer *skin = get_skin_from_mesh(fmesh);
 
     Mesh *mesh_main = static_cast<Mesh *>(
         BKE_object_obdata_add_from_type(&bmain, OB_MESH, get_fbx_name(fmesh->name, "Mesh")));
@@ -496,8 +528,16 @@ void import_meshes(Main &bmain,
 
     /* Create objects that use this mesh. */
     for (const ufbx_node *node : fmesh->instances) {
-      Object *obj = BKE_object_add_only_object(&bmain, OB_MESH, get_fbx_name(node->name));
-      obj->data = mesh_main;
+      std::string name;
+      if (node->is_geometry_transform_helper) {
+        /* Name geometry transform adjustment helpers with parent name and _GeomAdjust suffix. */
+        name = get_fbx_name(node->parent->name) + std::string("_GeomAdjust");
+      }
+      else {
+        name = get_fbx_name(node->name);
+      }
+      Object *obj = BKE_object_add_only_object(&bmain, OB_MESH, name.c_str());
+      obj->data = id_cast<ID *>(mesh_main);
       if (!node->visible) {
         obj->visibility_flag |= OB_HIDE_VIEWPORT;
       }
@@ -509,50 +549,55 @@ void import_meshes(Main &bmain,
       bool matrix_already_set = false;
 
       /* Skinned mesh. */
-      if (skin != nullptr && skin->clusters.count > 0) {
-        Object *parent_to_arm = nullptr;
-        /* Add vertex groups to the object. */
-        for (const ufbx_skin_cluster *fcluster : skin->clusters) {
-          if (fcluster->num_weights == 0) { /* Do not add groups for empty clusters. */
+      if (fmesh->skin_deformers.count > 0) {
+        /* Add armature modifiers for each skin deformer. */
+        for (const ufbx_skin_deformer *skin : fmesh->skin_deformers) {
+          if (!is_skin_deformer_usable(fmesh, skin)) {
             continue;
           }
-          if (parent_to_arm == nullptr) {
-            parent_to_arm = mapping.bone_to_armature.lookup_default(fcluster->bone_node, nullptr);
+          Object *arm_obj = nullptr;
+          for (const ufbx_skin_cluster *cluster : skin->clusters) {
+            if (cluster->num_weights == 0) {
+              continue;
+            }
+            arm_obj = mapping.bone_to_armature.lookup_default(cluster->bone_node, nullptr);
+            if (arm_obj != nullptr) {
+              break;
+            }
           }
-          std::string bone_name = mapping.node_to_name.lookup_default(fcluster->bone_node, "");
-          BKE_object_defgroup_add_name(obj, bone_name.c_str());
-        }
+          /* Add armature modifier. */
+          if (arm_obj != nullptr) {
+            ModifierData *md = BKE_modifier_new(eModifierType_Armature);
+            STRNCPY_UTF8(md->name, BKE_id_name(arm_obj->id));
+            BLI_addtail(&obj->modifiers, md);
+            BKE_modifiers_persistent_uid_init(*obj, *md);
+            ArmatureModifierData *ad = reinterpret_cast<ArmatureModifierData *>(md);
+            ad->object = arm_obj;
 
-        /* Add armature modifier. */
-        if (parent_to_arm) {
-          ModifierData *md = BKE_modifier_new(eModifierType_Armature);
-          STRNCPY(md->name, BKE_id_name(parent_to_arm->id));
-          BLI_addtail(&obj->modifiers, md);
-          BKE_modifiers_persistent_uid_init(*obj, *md);
-          ArmatureModifierData *ad = reinterpret_cast<ArmatureModifierData *>(md);
-          ad->object = parent_to_arm;
-          obj->parent = parent_to_arm;
+            if (!matrix_already_set) {
+              matrix_already_set = true;
+              obj->parent = arm_obj;
 
-          /* We are setting mesh parent to the armature, so set the matrix that is
-           * armature-local. Note that the matrix needs to be relative to the FBX
-           * node matrix (not the root bone pose matrix). */
-          ufbx_matrix world_to_arm = mapping.armature_world_to_arm_node_matrix.lookup_default(
-              parent_to_arm, ufbx_identity_matrix);
-          ufbx_matrix world_to_arm_pose = mapping.armature_world_to_arm_pose_matrix.lookup_default(
-              parent_to_arm, ufbx_identity_matrix);
+              /* We are setting mesh parent to the armature, so set the matrix that is
+               * armature-local. Note that the matrix needs to be relative to the FBX
+               * node matrix (not the root bone pose matrix). */
+              ufbx_matrix world_to_arm = mapping.armature_world_to_arm_node_matrix.lookup_default(
+                  arm_obj, ufbx_identity_matrix);
+              ufbx_matrix world_to_arm_pose = mapping.armature_world_to_arm_pose_matrix
+                                                  .lookup_default(arm_obj, ufbx_identity_matrix);
 
-          ufbx_matrix mtx = ufbx_matrix_mul(&world_to_arm, &node->geometry_to_world);
-          ufbx_matrix_to_obj(mtx, obj);
-          matrix_already_set = true;
+              ufbx_matrix mtx = ufbx_matrix_mul(&world_to_arm, &node->geometry_to_world);
+              ufbx_matrix_to_obj(mtx, obj);
 
-          /* Setup parent inverse matrix of the mesh, to account for the mesh possibly being in
-           * different bind pose than what the node is at. */
-          ufbx_matrix mtx_inv = ufbx_matrix_invert(&mtx);
-          ufbx_matrix mtx_world = mapping.bone_to_bind_matrix.lookup_default(
-              node, node->geometry_to_world);
-          ufbx_matrix mtx_parent_inverse = ufbx_matrix_mul(&mtx_world, &mtx_inv);
-          mtx_parent_inverse = ufbx_matrix_mul(&world_to_arm_pose, &mtx_parent_inverse);
-          matrix_to_m44(mtx_parent_inverse, obj->parentinv);
+              /* Setup parent inverse matrix of the mesh, to account for the mesh possibly being in
+               * different bind pose than what the node is at. */
+              ufbx_matrix mtx_inv = ufbx_matrix_invert(&mtx);
+              ufbx_matrix mtx_world = mapping.get_node_bind_matrix(node);
+              ufbx_matrix mtx_parent_inverse = ufbx_matrix_mul(&mtx_world, &mtx_inv);
+              mtx_parent_inverse = ufbx_matrix_mul(&world_to_arm_pose, &mtx_parent_inverse);
+              matrix_to_m44(mtx_parent_inverse, obj->parentinv);
+            }
+          }
         }
       }
 
@@ -563,7 +608,7 @@ void import_meshes(Main &bmain,
       /* Assign materials. */
       if (fmesh->materials.count > 0 && node->materials.count == fmesh->materials.count) {
         int mat_index = 0;
-        for (int mi = 0; mi < fmesh->materials.count; mi++) {
+        for (size_t mi = 0; mi < fmesh->materials.count; mi++) {
           const ufbx_material *mesh_fmat = fmesh->materials[mi];
           const ufbx_material *node_fmat = node->materials[mi];
           Material *mesh_mat = mapping.mat_to_material.lookup_default(mesh_fmat, nullptr);
@@ -610,6 +655,7 @@ void import_meshes(Main &bmain,
         node_matrix_to_obj(node, obj, mapping);
       }
       mapping.el_to_object.add(&node->element, obj);
+      mapping.imported_objects.add(obj);
     }
   }
 }

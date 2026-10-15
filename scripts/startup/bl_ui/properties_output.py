@@ -54,7 +54,7 @@ class RENDER_PT_format(RenderOutputButtonsPanel, Panel):
     bl_label = "Format"
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -136,7 +136,7 @@ class RENDER_PT_frame_range(RenderOutputButtonsPanel, Panel):
     bl_label = "Frame Range"
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -159,7 +159,7 @@ class RENDER_PT_time_stretching(RenderOutputButtonsPanel, Panel):
     bl_options = {'DEFAULT_CLOSED'}
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -180,7 +180,7 @@ class RENDER_PT_post_processing(RenderOutputButtonsPanel, Panel):
     bl_options = {'DEFAULT_CLOSED'}
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -202,7 +202,7 @@ class RENDER_PT_stamp(RenderOutputButtonsPanel, Panel):
     bl_options = {'DEFAULT_CLOSED'}
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -240,7 +240,7 @@ class RENDER_PT_stamp_note(RenderOutputButtonsPanel, Panel):
     bl_options = {'DEFAULT_CLOSED'}
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -255,7 +255,7 @@ class RENDER_PT_stamp_note(RenderOutputButtonsPanel, Panel):
         rd = context.scene.render
 
         layout.active = rd.use_stamp_note
-        layout.prop(rd, "stamp_note_text", text="")
+        layout.textbox(rd, "stamp_note_text", text="")
 
 
 class RENDER_PT_stamp_burn(RenderOutputButtonsPanel, Panel):
@@ -264,7 +264,7 @@ class RENDER_PT_stamp_burn(RenderOutputButtonsPanel, Panel):
     bl_options = {'DEFAULT_CLOSED'}
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -292,9 +292,13 @@ class RENDER_PT_output(RenderOutputButtonsPanel, Panel):
     bl_label = "Output"
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
+
+    def draw_header(self, context):
+        rd = context.scene.render
+        self.layout.prop(rd, "save_output", text="")
 
     def draw(self, context):
         layout = self.layout
@@ -303,6 +307,7 @@ class RENDER_PT_output(RenderOutputButtonsPanel, Panel):
 
         rd = context.scene.render
         image_settings = rd.image_settings
+        layout.active = rd.save_output
 
         layout.prop(rd, "filepath", text="")
 
@@ -325,7 +330,7 @@ class RENDER_PT_output_views(RenderOutputButtonsPanel, Panel):
     bl_parent_id = "RENDER_PT_output"
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -349,17 +354,19 @@ class RENDER_PT_output_color_management(RenderOutputButtonsPanel, Panel):
     bl_parent_id = "RENDER_PT_output"
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
     def draw(self, context):
         scene = context.scene
         image_settings = scene.render.image_settings
+        rd = scene.render
 
         layout = self.layout
         layout.use_property_split = True
         layout.use_property_decorate = False  # No animation.
+        layout.active = rd.save_output
 
         layout.row().prop(image_settings, "color_management", text=" ", expand=True)
 
@@ -375,7 +382,11 @@ class RENDER_PT_output_color_management(RenderOutputButtonsPanel, Panel):
 
         if image_settings.has_linear_colorspace:
             if hasattr(owner, "linear_colorspace_settings"):
-                col.prop(owner.linear_colorspace_settings, "name", text="Color Space")
+                col.prop_with_menu(
+                    owner.linear_colorspace_settings,
+                    "name",
+                    text="Color Space",
+                    menu="UI_MT_color_space_select")
         else:
             col.prop(owner.display_settings, "display_device")
             col.separator()
@@ -390,7 +401,6 @@ class RENDER_PT_output_pixel_density(RenderOutputButtonsPanel, Panel):
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
         'BLENDER_EEVEE',
-        'BLENDER_EEVEE_NEXT',
         'BLENDER_WORKBENCH',
     }
 
@@ -438,8 +448,9 @@ class RENDER_PT_output_pixel_density(RenderOutputButtonsPanel, Panel):
         pixeldensity_label_text, show_pixeldensity = RENDER_PT_output_pixel_density._draw_pixeldensity_label(*args)
 
         layout.prop(rd, "ppm_factor", text="Pixels")
+        layout.active = rd.save_output
 
-        row = layout.split(factor=0.4)
+        row = layout.split(factor=layout.property_split_factor)
         row.alignment = 'RIGHT'
         row.label(text="Unit")
         row.menu("RENDER_MT_pixeldensity_presets", text=pixeldensity_label_text)
@@ -465,7 +476,7 @@ class RENDER_PT_encoding(RenderOutputButtonsPanel, Panel):
     bl_options = {'DEFAULT_CLOSED'}
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -494,7 +505,7 @@ class RENDER_PT_encoding_video(RenderOutputButtonsPanel, Panel):
     bl_parent_id = "RENDER_PT_encoding"
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -529,17 +540,44 @@ class RENDER_PT_encoding_video(RenderOutputButtonsPanel, Panel):
         if needs_codec and ffmpeg.codec == 'NONE':
             return
 
+        image_settings = context.scene.render.image_settings
+
+        if image_settings.color_management == 'OVERRIDE':
+            display_settings = image_settings.display_settings
+            view_settings = image_settings.view_settings
+        else:
+            display_settings = context.scene.display_settings
+            view_settings = context.scene.view_settings
+
+        # HDR compatibility
+        if view_settings.is_hdr and (not needs_codec or ffmpeg.codec not in {'H265', 'AV1'}):
+            layout.label(text="HDR needs H.265 or AV1", icon='STATUS_ERROR')
+
         # Color depth. List of codecs needs to be in sync with
         # `IMB_ffmpeg_valid_bit_depths` in source code.
         use_bpp = needs_codec and ffmpeg.codec in {'H264', 'H265', 'AV1', 'PRORES', 'FFV1'}
         if use_bpp:
-            image_settings = context.scene.render.image_settings
             layout.prop(image_settings, "color_depth", expand=True)
 
-        if ffmpeg.codec == 'DNXHD':
+        # HDR compatibility
+        if view_settings.is_hdr and image_settings.color_depth not in {'10', '12'}:
+            layout.label(text="HDR needs 10 or 12 bits", icon='STATUS_ERROR')
+
+        # Color space
+        split = layout.split(factor=layout.property_split_factor)
+        col = split.column()
+        col.alignment = 'RIGHT'
+        col.label(text="Color Space")
+
+        col = split.column()
+        row = col.row()
+        row.enabled = False
+        row.prop(display_settings, "display_device", text="")
+
+        if needs_codec and ffmpeg.codec == 'DNXHD':
             layout.prop(ffmpeg, "use_lossless_output")
 
-        if ffmpeg.codec == 'PRORES':
+        if needs_codec and ffmpeg.codec == 'PRORES':
             layout.prop(ffmpeg, "ffmpeg_prores_profile")
 
         # Output quality
@@ -552,6 +590,8 @@ class RENDER_PT_encoding_video(RenderOutputButtonsPanel, Panel):
         }
         if use_crf:
             layout.prop(ffmpeg, "constant_rate_factor")
+            if (ffmpeg.constant_rate_factor == 'CUSTOM'):
+                layout.prop(ffmpeg, "custom_constant_rate_factor")
 
         use_encoding_speed = needs_codec and ffmpeg.codec not in {'DNXHD', 'FFV1', 'HUFFYUV', 'PNG', 'PRORES', 'QTRLE'}
         use_bitrate = needs_codec and ffmpeg.codec not in {'FFV1', 'HUFFYUV', 'PNG', 'PRORES', 'QTRLE'}
@@ -595,7 +635,7 @@ class RENDER_PT_encoding_audio(RenderOutputButtonsPanel, Panel):
     bl_parent_id = "RENDER_PT_encoding"
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
 
@@ -618,30 +658,26 @@ class RENDER_PT_encoding_audio(RenderOutputButtonsPanel, Panel):
         if ffmpeg.audio_codec != 'NONE':
             layout.prop(ffmpeg, "audio_channels")
             layout.prop(ffmpeg, "audio_mixrate", text="Sample Rate")
-            layout.prop(ffmpeg, "audio_bitrate")
+            if ffmpeg.audio_codec not in {'FLAC', 'PCM'}:
+                layout.prop(ffmpeg, "audio_bitrate")
             layout.prop(ffmpeg, "audio_volume", slider=True)
 
 
 class RENDER_UL_renderviews(UIList):
     def draw_item(self, _context, layout, _data, item, icon, _active_data, _active_propname, index):
         view = item
-        if self.layout_type in {'DEFAULT', 'COMPACT'}:
-            if view.name in {"left", "right"}:
-                layout.label(text=view.name, icon_value=icon + (not view.use))
-            else:
-                layout.prop(view, "name", text="", index=index, icon_value=icon, emboss=False)
-            layout.prop(view, "use", text="", index=index)
-
-        elif self.layout_type == 'GRID':
-            layout.alignment = 'CENTER'
-            layout.label(text="", icon_value=icon + (not view.use))
+        if view.name in {"left", "right"}:
+            layout.label(text=view.name, icon_value=icon - (not view.use))
+        else:
+            layout.prop(view, "name", text="", index=index, icon_value=icon, emboss=False)
+        layout.prop(view, "use", text="", index=index)
 
 
 class RENDER_PT_stereoscopy(RenderOutputButtonsPanel, Panel):
     bl_label = "Stereoscopy"
     COMPAT_ENGINES = {
         'BLENDER_RENDER',
-        'BLENDER_EEVEE_NEXT',
+        'BLENDER_EEVEE',
         'BLENDER_WORKBENCH',
     }
     bl_options = {'DEFAULT_CLOSED'}

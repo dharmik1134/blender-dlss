@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 4.5.0 Alpha (b'a7d2b7850ef2')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'8f7aae950179')\n"
 "Report-Msgid-Bugs-To: \n"
-"PO-Revision-Date: 2025-04-14 08:08+0000\n"
+"PO-Revision-Date: 2025-07-23 15:29+0000\n"
 "Last-Translator: Anonymous <noreply@weblate.org>\n"
 "Language-Team: Abkhazian <https://translate.blender.org/projects/blender-ui/ui/ab/>\n"
 "Language: ab\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=n != 1;\n"
-"X-Generator: Weblate 5.10.1\n"
+"X-Generator: Weblate 5.12.1\n"
 "\"POT-Creation-Date: 2019-02-25 20:41:30"
 
 
@@ -71,6 +71,10 @@ msgid "Empty"
 msgstr "Аҭацәы"
 
 
+msgid "Texts"
+msgstr "Аҳәоуқәа"
+
+
 msgid "Edge"
 msgstr "Акьыԥшь"
 
@@ -81,10 +85,6 @@ msgstr "Ахаҿы"
 
 msgid "Object"
 msgstr "Амаҭәар"
-
-
-msgid "Texts"
-msgstr "Аҳәоуқәа"
 
 
 msgid "Main Images"
@@ -117,10 +117,6 @@ msgstr "Ашәага"
 
 msgid "Curve"
 msgstr "Архәара"
-
-
-msgid "Difference"
-msgstr "Аиԥшымра"
 
 
 msgid "Armature"
@@ -181,6 +177,10 @@ msgstr "Алгара"
 
 msgid "Start"
 msgstr "Алагара"
+
+
+msgid "Text"
+msgstr "Аҳәоу"
 
 
 msgid "Window"
@@ -266,24 +266,24 @@ msgid "3D Cursor"
 msgstr "3Д Ахырхага"
 
 
-msgid "Metaball"
-msgstr "Метампыл"
+msgid "Difference"
+msgstr "Аиԥшымра"
 
 
 msgid "Light"
 msgstr "Алашара"
 
 
-msgid "Text"
-msgstr "Аҳәоу"
-
-
-msgid "Marker"
-msgstr "Ашьҭа"
+msgid "Metaball"
+msgstr "Метампыл"
 
 
 msgid "Keying"
 msgstr " Аиҭаганҵа"
+
+
+msgid "Marker"
+msgstr "Ашьҭа"
 
 
 msgid "File"
@@ -292,6 +292,11 @@ msgstr "Ашәҟәы"
 
 msgid "Help"
 msgstr "Аилыркаа"
+
+
+msgctxt "Operator"
+msgid "Lattice"
+msgstr "Аҭыџьеихац"
 
 
 msgid "Intersect"
@@ -501,11 +506,6 @@ msgstr "Абжьы Ахыҵхырҭа"
 msgctxt "Operator"
 msgid "Armature"
 msgstr "Абаҩ"
-
-
-msgctxt "Operator"
-msgid "Lattice"
-msgstr "Аҭыџьеихац"
 
 
 msgctxt "Action"

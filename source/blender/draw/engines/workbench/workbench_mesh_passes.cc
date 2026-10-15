@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup draw_engine
+ */
+
 #include "workbench_private.hh"
 
 namespace blender::workbench {
@@ -10,7 +14,7 @@ namespace blender::workbench {
 /** \name MeshPass
  * \{ */
 
-MeshPass::MeshPass(const char *name) : PassMain(name){};
+MeshPass::MeshPass(const char *name) : PassMain(name) {};
 
 bool MeshPass::is_empty() const
 {
@@ -31,9 +35,7 @@ void MeshPass::init_pass(SceneResources &resources, DRWState state, int clip_pla
   bind_texture(WB_TILE_DATA_SLOT, resources.dummy_tile_data_tx);
   bind_ssbo(WB_MATERIAL_SLOT, &resources.material_buf);
   bind_ubo(WB_WORLD_SLOT, resources.world_buf);
-  if (clip_planes > 0) {
-    bind_ubo(DRW_CLIPPING_UBO_SLOT, resources.clip_planes_buf);
-  }
+  bind_ubo(DRW_CLIPPING_UBO_SLOT, resources.clip_planes_buf);
 }
 
 void MeshPass::init_subpasses(ePipelineType pipeline, eLightingType lighting, bool clip)
@@ -95,7 +97,7 @@ PassMain::Sub &MeshPass::get_subpass(eGeometryType geometry_type,
     };
 
     return *texture_subpass_map_.lookup_or_add_cb(
-        TextureSubPassKey(texture->gpu.texture, geometry_type), add_cb);
+        {texture->gpu.texture, texture->sampler_state, geometry_type}, add_cb);
   }
 
   return get_subpass(geometry_type, eShaderType::MATERIAL);
@@ -151,10 +153,12 @@ void OpaquePass::draw(Manager &manager,
   if (is_empty()) {
     return;
   }
-  gbuffer_material_tx.acquire(
-      resolution, GPU_RGBA16F, GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
-  gbuffer_normal_tx.acquire(
-      resolution, GPU_RG16F, GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
+  gbuffer_material_tx.acquire_2d(resolution,
+                                 gpu::TextureFormat::SFLOAT_16_16_16_16,
+                                 GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
+  gbuffer_normal_tx.acquire_2d(resolution,
+                               gpu::TextureFormat::SFLOAT_16_16,
+                               GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
 
   GPUAttachment object_id_attachment = GPU_ATTACHMENT_NONE;
   if (resources.object_id_tx.is_valid()) {
@@ -186,7 +190,7 @@ void OpaquePass::draw(Manager &manager,
   }
 
   if (shadow_pass) {
-    shadow_depth_stencil_tx.ensure_2d(GPU_DEPTH24_STENCIL8,
+    shadow_depth_stencil_tx.ensure_2d(gpu::TextureFormat::SFLOAT_32_DEPTH_UINT_8,
                                       resolution,
                                       GPU_TEXTURE_USAGE_SHADER_READ |
                                           GPU_TEXTURE_USAGE_ATTACHMENT |
@@ -197,8 +201,13 @@ void OpaquePass::draw(Manager &manager,
     clear_fb.bind();
     GPU_framebuffer_clear_stencil(clear_fb, 0);
 
-    shadow_pass->draw(
-        manager, view, resources, **&shadow_depth_stencil_tx, !gbuffer_in_front_ps_.is_empty());
+    shadow_pass->draw(manager,
+                      view,
+                      resources,
+                      *shadow_depth_stencil_tx.gpu_texture(),
+                      *gbuffer_normal_tx.gpu_texture(),
+                      resolution,
+                      !gbuffer_in_front_ps_.is_empty());
     deferred_ps_stencil_tx = shadow_depth_stencil_tx.stencil_view();
   }
   else {
@@ -263,10 +272,12 @@ void TransparentPass::draw(Manager &manager,
   if (is_empty()) {
     return;
   }
-  accumulation_tx.acquire(
-      resolution, GPU_RGBA16F, GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
-  reveal_tx.acquire(
-      resolution, GPU_R16F, GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
+  accumulation_tx.acquire_2d(resolution,
+                             gpu::TextureFormat::SFLOAT_16_16_16_16,
+                             GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
+  reveal_tx.acquire_2d(resolution,
+                       gpu::TextureFormat::SFLOAT_16,
+                       GPU_TEXTURE_USAGE_SHADER_READ | GPU_TEXTURE_USAGE_ATTACHMENT);
 
   resolve_fb.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(resources.color_tx));
 

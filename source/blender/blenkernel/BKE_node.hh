@@ -10,9 +10,10 @@
 
 #include <optional>
 
-#include "BLI_compiler_compat.h"
+#include "BLI_compiler_compat.hh"
 #include "BLI_span.hh"
 
+#include "BKE_node_socket_value_fwd.hh"
 #include "BKE_volume_enums.hh"
 
 /* for FOREACH_NODETREE_BEGIN */
@@ -22,6 +23,8 @@
 
 #include "BLI_map.hh"
 #include "BLI_string_ref.hh"
+
+namespace blender {
 
 /* not very important, but the stack solver likes to know a maximum */
 #define MAX_SOCKET 512
@@ -52,12 +55,10 @@ struct bNodeSocket;
 struct bNodeStack;
 struct bNodeTree;
 struct bNodeTreeExec;
-struct uiLayout;
 
-namespace blender {
 class CPPType;
 namespace nodes {
-class DNode;
+struct GeneratedTreeSrnaData;
 class NodeMultiFunctionBuilder;
 class GeoNodeExecParams;
 class NodeDeclaration;
@@ -77,9 +78,12 @@ namespace compositor {
 class Context;
 class NodeOperation;
 }  // namespace compositor
-}  // namespace blender
 
-namespace blender::bke {
+namespace ui {
+struct Layout;
+}  // namespace ui
+
+namespace bke {
 
 /* -------------------------------------------------------------------- */
 /** \name Node Type Definitions
@@ -97,45 +101,47 @@ namespace blender::bke {
  */
 struct bNodeSocketTemplate {
   int type;
-  char name[64];                /* MAX_NAME */
-  float val1, val2, val3, val4; /* default alloc value for inputs */
+  char name[/*MAX_NAME*/ 64];
+  /** Default alloc value for inputs. */
+  float val1, val2, val3, val4;
   float min, max;
-  int subtype; /* would use PropertySubType but this is a bad level include to use RNA */
-  int flag;
+  /** Would use PropertySubType but this is a bad level include to use RNA. */
+  int subtype;
+  eNodeSocketFlag flag;
 
-  /* after this line is used internal only */
-  bNodeSocket *sock;   /* used to hold verified socket */
-  char identifier[64]; /* generated from name */
+  /* After this line is used internal only. */
+
+  /** Used to hold verified socket. */
+  bNodeSocket *sock;
+  /** Generated from name. */
+  char identifier[/*MAX_NAME*/ 64];
 };
 
 /* Use `void *` for callbacks that require C++. This is rather ugly, but works well for now. This
  * would not be necessary if we would use bNodeSocketType and bNodeType only in C++ code.
  * However, achieving this requires quite a few changes currently. */
-using NodeMultiFunctionBuildFunction = void (*)(blender::nodes::NodeMultiFunctionBuilder &builder);
-using NodeGeometryExecFunction = void (*)(blender::nodes::GeoNodeExecParams params);
-using NodeDeclareFunction = void (*)(blender::nodes::NodeDeclarationBuilder &builder);
+using NodeMultiFunctionBuildFunction = void (*)(nodes::NodeMultiFunctionBuilder &builder);
+using NodeGeometryExecFunction = void (*)(nodes::GeoNodeExecParams params);
+using NodeDeclareFunction = void (*)(nodes::NodeDeclarationBuilder &builder);
 using NodeDeclareDynamicFunction = void (*)(const bNodeTree &tree,
                                             const bNode &node,
-                                            blender::nodes::NodeDeclarationBuilder &builder);
+                                            nodes::NodeDeclarationBuilder &builder);
 using SocketGetCPPValueFunction = void (*)(const void *socket_value, void *r_value);
-using SocketGetGeometryNodesCPPValueFunction = void (*)(const void *socket_value, void *r_value);
+using SocketGetGeometryNodesCPPValueFunction = SocketValueVariant (*)(const void *socket_value);
 
 /* Adds socket link operations that are specific to this node type. */
-using NodeGatherSocketLinkOperationsFunction =
-    void (*)(blender::nodes::GatherLinkSearchOpParams &params);
+using NodeGatherSocketLinkOperationsFunction = void (*)(nodes::GatherLinkSearchOpParams &params);
 
 /* Adds node add menu operations that are specific to this node type. */
-using NodeGatherAddOperationsFunction =
-    void (*)(blender::nodes::GatherAddNodeSearchParams &params);
+using NodeGatherAddOperationsFunction = void (*)(nodes::GatherAddNodeSearchParams &params);
 
 using NodeGetCompositorOperationFunction =
-    blender::compositor::NodeOperation *(*)(blender::compositor::Context &context,
-                                            blender::nodes::DNode node);
-using NodeExtraInfoFunction = void (*)(blender::nodes::NodeExtraInfoParams &params);
-using NodeInverseElemEvalFunction =
-    void (*)(blender::nodes::value_elem::InverseElemEvalParams &params);
-using NodeElemEvalFunction = void (*)(blender::nodes::value_elem::ElemEvalParams &params);
-using NodeInverseEvalFunction = void (*)(blender::nodes::inverse_eval::InverseEvalParams &params);
+    blender::compositor::NodeOperation *(*)(blender::compositor::Context & context,
+                                            const bNode &node);
+using NodeExtraInfoFunction = void (*)(nodes::NodeExtraInfoParams &params);
+using NodeInverseElemEvalFunction = void (*)(nodes::value_elem::InverseElemEvalParams &params);
+using NodeElemEvalFunction = void (*)(nodes::value_elem::ElemEvalParams &params);
+using NodeInverseEvalFunction = void (*)(nodes::inverse_eval::InverseEvalParams &params);
 using NodeInternallyLinkedInputFunction = const bNodeSocket *(*)(const bNodeTree &tree,
                                                                  const bNode &node,
                                                                  const bNodeSocket &output_socket);
@@ -144,6 +150,11 @@ using NodeBlendWriteFunction = void (*)(const bNodeTree &tree,
                                         BlendWriter &writer);
 using NodeBlendDataReadFunction = void (*)(bNodeTree &tree, bNode &node, BlendDataReader &reader);
 
+using SocketMakeNodesInputSrnaFunction = void (*)(const bNodeTree &tree,
+                                                  StructRNA &srna,
+                                                  const bNodeTreeInterfaceSocket &io_socket,
+                                                  nodes::GeneratedTreeSrnaData &r_generated);
+
 /**
  * \brief Defines a socket type.
  *
@@ -151,24 +162,24 @@ using NodeBlendDataReadFunction = void (*)(bNodeTree &tree, bNode &node, BlendDa
  */
 struct bNodeSocketType {
   /** Identifier name. */
-  std::string idname;
+  UString idname;
   /** Type label. */
   std::string label;
   /** Sub-type label. */
   std::string subtype_label;
 
   void (*draw)(bContext *C,
-               uiLayout *layout,
+               ui::Layout *layout,
                PointerRNA *ptr,
                PointerRNA *node_ptr,
-               StringRefNull text) = nullptr;
+               StringRef text) = nullptr;
   void (*draw_color)(bContext *C, PointerRNA *ptr, PointerRNA *node_ptr, float *r_color) = nullptr;
   void (*draw_color_simple)(const bNodeSocketType *socket_type, float *r_color) = nullptr;
 
   void (*interface_draw)(ID *id,
                          bNodeTreeInterfaceSocket *socket,
                          bContext *C,
-                         uiLayout *layout) = nullptr;
+                         ui::Layout *layout) = nullptr;
   void (*interface_init_socket)(ID *id,
                                 const bNodeTreeInterfaceSocket *interface_socket,
                                 bNode *node,
@@ -184,7 +195,8 @@ struct bNodeSocketType {
   ExtensionRNA ext_interface = {};
 
   /* for standard socket types in C */
-  int type = 0, subtype = 0;
+  eNodeSocketDatatype type = eNodeSocketDatatype(0);
+  int subtype = 0;
 
   /* When set, bNodeSocket->limit does not have any effect anymore. */
   bool use_link_limits_of_type = false;
@@ -195,18 +207,20 @@ struct bNodeSocketType {
   void (*free_self)(bNodeSocketType *stype) = nullptr;
 
   /* Return the CPPType of this socket. */
-  const blender::CPPType *base_cpp_type = nullptr;
+  const CPPType *base_cpp_type = nullptr;
   /* Get the value of this socket in a generic way. */
   SocketGetCPPValueFunction get_base_cpp_value = nullptr;
-  /* Get geometry nodes cpp type. */
-  const blender::CPPType *geometry_nodes_cpp_type = nullptr;
   /* Get geometry nodes cpp value. */
   SocketGetGeometryNodesCPPValueFunction get_geometry_nodes_cpp_value = nullptr;
   /* Default value for this socket type. */
-  const void *geometry_nodes_default_cpp_value = nullptr;
+  const SocketValueVariant *geometry_nodes_default_value = nullptr;
+
+  SocketMakeNodesInputSrnaFunction make_geometry_nodes_input_srna = nullptr;
+  SocketMakeNodesInputSrnaFunction make_compositor_nodes_input_srna = nullptr;
+  SocketMakeNodesInputSrnaFunction make_scene_compositor_effect_input_srna = nullptr;
 };
 
-using NodeInitExecFunction = void *(*)(bNodeExecContext *context,
+using NodeInitExecFunction = void *(*)(bNodeExecContext * context,
                                        bNode *node,
                                        bNodeInstanceKey key);
 using NodeFreeExecFunction = void (*)(void *nodedata);
@@ -216,6 +230,32 @@ using NodeGPUExecFunction = int (*)(
     GPUMaterial *mat, bNode *node, bNodeExecData *execdata, GPUNodeStack *in, GPUNodeStack *out);
 using NodeMaterialXFunction = void (*)(void *data, bNode *node, bNodeSocket *out);
 
+struct NodeInsertLinkParams {
+  bNodeTree &ntree;
+  bNode &node;
+  bNodeLink &link;
+  /** Optional context to allow for more advanced link insertion functionality. */
+  bContext *C = nullptr;
+};
+
+/** Common node widths for easy search-ability. */
+struct NodeWidth {
+  /* Generally a multiple of 20 is used because it matches the grid width.
+   * Also see #NODE_GRID_STEP_SIZE. */
+  static constexpr int _140 = 140;
+  static constexpr int _160 = 160;
+  static constexpr int _180 = 180;
+  static constexpr int _200 = 200;
+  static constexpr int _220 = 220;
+  static constexpr int _240 = 240;
+  static constexpr int _320 = 320;
+
+  static constexpr int Default = 140;
+  static constexpr int DefaultMax = 700;
+  static constexpr int DefaultMin = 100;
+  static constexpr int GroupMin = 60;
+};
+
 /**
  * \brief Defines a node type.
  *
@@ -223,7 +263,7 @@ using NodeMaterialXFunction = void (*)(void *data, bNode *node, bNodeSocket *out
  * implementing the node behavior.
  */
 struct bNodeType {
-  std::string idname;
+  UString idname;
   /** See bNode::type_legacy. */
   int type_legacy;
 
@@ -233,9 +273,13 @@ struct bNodeType {
   /** Should usually use the idname instead, but this enum type is still exposed in Python. */
   const char *enum_name_legacy = nullptr;
 
-  float width = 0.0f, minwidth = 0.0f, maxwidth = 0.0f;
+  float default_width = NodeWidth::Default;
+  float minwidth = NodeWidth::DefaultMin;
+  float maxwidth = NodeWidth::DefaultMax;
+
   float height = 0.0f, minheight = 0.0f, maxheight = 0.0f;
-  short nclass = 0, flag = 0;
+  short nclass = 0;
+  eNode_Flag flag = {};
 
   /* templates for static sockets */
   bNodeSocketTemplate *inputs = nullptr, *outputs = nullptr;
@@ -243,9 +287,9 @@ struct bNodeType {
   std::string storagename; /* struct name for DNA */
 
   /* Draw the option buttons on the node */
-  void (*draw_buttons)(uiLayout *, bContext *C, PointerRNA *ptr) = nullptr;
+  void (*draw_buttons)(ui::Layout &, bContext *C, PointerRNA *ptr) = nullptr;
   /* Additional parameters in the side panel */
-  void (*draw_buttons_ex)(uiLayout *, bContext *C, PointerRNA *ptr) = nullptr;
+  void (*draw_buttons_ex)(ui::Layout &, bContext *C, PointerRNA *ptr) = nullptr;
 
   /* Additional drawing on backdrop */
   void (*draw_backdrop)(SpaceNode *snode, ImBuf *backdrop, bNode *node, int x, int y) = nullptr;
@@ -317,7 +361,7 @@ struct bNodeType {
                         const char **r_disabled_hint) = nullptr;
 
   /* Optional handling of link insertion. Returns false if the link shouldn't be created. */
-  bool (*insert_link)(bNodeTree *ntree, bNode *node, bNodeLink *link) = nullptr;
+  bool (*insert_link)(NodeInsertLinkParams &params) = nullptr;
 
   void (*free_self)(bNodeType *ntype) = nullptr;
 
@@ -333,11 +377,6 @@ struct bNodeType {
   /* Get an instance of this node's compositor operation. Freeing the instance is the
    * responsibility of the caller. */
   NodeGetCompositorOperationFunction get_compositor_operation = nullptr;
-
-  /* A message to display in the node header for unsupported compositor nodes. The message
-   * is assumed to be static and thus require no memory handling. This field is to be removed when
-   * all nodes are supported. */
-  const char *compositor_unsupported_message = nullptr;
 
   /* Build a multi-function for this node. */
   NodeMultiFunctionBuildFunction build_multi_function = nullptr;
@@ -360,7 +399,7 @@ struct bNodeType {
    * the node. In this case, the static declaration is mostly just a hint, and does not have to
    * match with the final node.
    */
-  blender::nodes::NodeDeclaration *static_declaration = nullptr;
+  nodes::NodeDeclaration *static_declaration = nullptr;
 
   /**
    * Add to the list of search names and operations gathered by node link drag searching.
@@ -410,8 +449,17 @@ struct bNodeType {
 
   /** True when the node cannot be muted. */
   bool no_muting = false;
+  /** Some nodes should ignore the inferred visibility for improved UX. */
+  bool ignore_inferred_input_socket_visibility = false;
   /** True when the node still works but it's usage is discouraged. */
   const char *deprecation_notice = nullptr;
+
+  /**
+   * In some nodes the set of sockets depends on other data like linked nodes. For example, the
+   * Separate Bundle node can adapt based on what the bundle contains that is linked to it. When
+   * this function returns true, a sync button should be shown for the node that updates the node.
+   */
+  bool (*can_sync_sockets)(const bContext &C, const bNodeTree &tree, const bNode &node) = nullptr;
 
   /* RNA integration */
   ExtensionRNA rna_ext = {};
@@ -423,7 +471,7 @@ struct bNodeType {
    * to catch typos earlier. One can compare with `bNodeType::idname` directly if the idname might
    * not be registered.
    */
-  bool is_type(StringRef query_idname) const;
+  bool is_type(UString query_idname) const;
 };
 
 /** #bNodeType.nclass (for add-menu and themes). */
@@ -475,15 +523,27 @@ enum class NodeColorTag {
 using bNodeClassCallback = void (*)(void *calldata, int nclass, StringRefNull name);
 
 struct bNodeTreeType {
-  int type = 0;       /* type identifier */
-  std::string idname; /* identifier name */
+  eNodeTree_Type type = {}; /* type identifier */
+  UString idname;           /* identifier name */
 
   /* The ID name of group nodes for this type. */
-  std::string group_idname;
+  UString group_idname;
 
   std::string ui_name;
   std::string ui_description;
   int ui_icon = 0;
+
+  /**
+   * When set, menus will ignore this path prefix to determine where assets and catalogs are
+   * placed in the hierarchy. For example, setting this to "My Nodes" means a "My Nodes/Utils"
+   * catalog path will be treated as if it was just "Utils". This way the catalog hierarchy can
+   * still have some high level categorization, without affecting menus.
+   *
+   * Note that multiple path segments can be defined to skip multiple parents, for example
+   * "Nodes/Geometry Nodes" to treat assets and catalogs under "Nodes/Geometry Nodes" as root
+   * level.
+   */
+  std::optional<std::string> asset_catalog_path_prefix;
 
   /* callbacks */
   /* Iteration over all node classes. */
@@ -499,14 +559,11 @@ struct bNodeTreeType {
 
   /* calls allowing threaded composite */
   void (*localize)(bNodeTree *localtree, bNodeTree *ntree) = nullptr;
-  void (*local_merge)(Main *bmain, bNodeTree *localtree, bNodeTree *ntree) = nullptr;
 
   /* Tree update. Overrides `nodetype->updatetreefunc`. */
   void (*update)(bNodeTree *ntree) = nullptr;
 
   bool (*validate_link)(eNodeSocketDatatype from, eNodeSocketDatatype to) = nullptr;
-
-  void (*node_add_init)(bNodeTree *ntree, bNode *bnode) = nullptr;
 
   /* Check if the socket type is valid for this tree type. */
   bool (*valid_socket_type)(bNodeTreeType *ntreetype, bNodeSocketType *socket_type) = nullptr;
@@ -530,11 +587,15 @@ struct bNodeTreeType {
  * \{ */
 
 bNodeTreeType *node_tree_type_find(StringRef idname);
+bNodeTreeType *node_tree_type_find_builtin(const int tree_type);
 void node_tree_type_add(bNodeTreeType &nt);
 void node_tree_type_free_link(const bNodeTreeType &nt);
 bool node_tree_is_registered(const bNodeTree &ntree);
 
 Span<bNodeTreeType *> node_tree_types_get();
+
+bool node_tree_type_supports_socket_type_static(const int ntree_type,
+                                                const eNodeSocketDatatype socket_type);
 
 /**
  * Try to initialize all type-info in a node tree.
@@ -544,7 +605,7 @@ Span<bNodeTreeType *> node_tree_types_get();
  * In that case the update_typeinfo function will set type-info on registration
  * and do necessary updates.
  */
-void node_tree_set_type(const bContext *C, bNodeTree &ntree);
+void node_tree_set_type(bNodeTree &ntree);
 
 bNodeTree *node_tree_add_tree(Main *bmain, StringRef name, StringRef idname);
 
@@ -574,8 +635,6 @@ bNodeTree **node_tree_ptr_from_id(ID *id);
  * Returns the private NodeTree object of the data-block, if it has one.
  */
 bNodeTree *node_tree_from_id(ID *id);
-
-void node_tree_free_local_tree(bNodeTree *ntree);
 
 /**
  * Check recursively if a node tree contains another.
@@ -611,11 +670,19 @@ void node_tree_blend_write(BlendWriter *writer, bNodeTree *ntree);
 /** \name Generic API, Nodes
  * \{ */
 
-bNodeType *node_type_find(StringRef idname);
-StringRefNull node_type_find_alias(StringRefNull alias);
+bNodeType *node_type_find(UString idname);
+UString node_type_find_alias(UString alias);
 void node_register_type(bNodeType &ntype);
 void node_unregister_type(bNodeType &ntype);
-void node_register_alias(bNodeType &nt, StringRef alias);
+void node_register_alias(bNodeType &nt, UString alias);
+
+/**
+ * Set the node type \a idname and \a type_legacy to "undefined" to prevent future access to broken
+ * nodes. This should be used for nodes with missing data that cannot be fixed and should be
+ * permanently disabled.
+ * \warning The node type is not recoverable afterwards!
+ */
+void node_set_undefined_type(bNode &node);
 
 Span<bNodeType *> node_types_get();
 
@@ -626,16 +693,23 @@ void node_unregister_socket_type(bNodeSocketType &stype);
 bool node_socket_is_registered(const bNodeSocket &sock);
 StringRefNull node_socket_type_label(const bNodeSocketType &stype);
 
-std::optional<StringRefNull> node_static_socket_type(int type, int subtype);
-std::optional<StringRefNull> node_static_socket_interface_type_new(int type, int subtype);
+/* The optional dimensions argument can be provided for types that support multiple possible
+ * dimensions like Vector. It is expected to be in the range [2, 4] and if not provided, 3 will be
+ * assumed. */
+std::optional<StringRefNull> node_static_socket_type(int type,
+                                                     int subtype,
+                                                     std::optional<int> dimensions = std::nullopt);
+std::optional<StringRefNull> node_static_socket_interface_type_new(
+    int type, int subtype, std::optional<int> dimensions = std::nullopt);
+
 std::optional<StringRefNull> node_static_socket_label(int type, int subtype);
 
 Span<bNodeSocketType *> node_socket_types_get();
 
-bNodeSocket *node_find_socket(bNode &node, eNodeSocketInOut in_out, StringRef identifier);
+bNodeSocket *node_find_socket(bNode &node, eNodeSocketInOut in_out, UString identifier);
 const bNodeSocket *node_find_socket(const bNode &node,
                                     eNodeSocketInOut in_out,
-                                    StringRef identifier);
+                                    UString identifier);
 bNodeSocket *node_add_socket(bNodeTree &ntree,
                              bNode &node,
                              eNodeSocketInOut in_out,
@@ -654,7 +728,10 @@ void node_remove_socket(bNodeTree &ntree, bNode &node, bNodeSocket &sock);
 void node_modify_socket_type_static(
     bNodeTree *ntree, bNode *node, bNodeSocket *sock, int type, int subtype);
 
-bNode *node_add_node(const bContext *C, bNodeTree &ntree, StringRef idname);
+bNode *node_add_node(const bContext *C,
+                     bNodeTree &ntree,
+                     UString idname,
+                     std::optional<int> unique_identifier = std::nullopt);
 bNode *node_add_static_node(const bContext *C, bNodeTree &ntree, int type);
 
 /**
@@ -670,11 +747,11 @@ void node_unique_id(bNodeTree &ntree, bNode &node);
 /**
  * Delete node, associated animation data and ID user count.
  */
-void node_remove_node(Main *bmain, bNodeTree &ntree, bNode &node, bool do_id_user);
+void node_remove_node(
+    Main *bmain, bNodeTree &ntree, bNode &node, bool do_id_user, bool remove_animation = true);
 
 float2 node_dimensions_get(const bNode &node);
 void node_tag_update_id(bNode &node);
-void node_internal_links(bNode &node, bNodeLink **r_links, int *r_len);
 
 /**
  * Also used via RNA API, so we check for proper input output direction.
@@ -711,6 +788,9 @@ bNode *node_find_node_by_name(bNodeTree &ntree, StringRefNull name);
 /** Try to find an input item with the given identifier in the entire node interface tree. */
 const bNodeTreeInterfaceSocket *node_find_interface_input_by_identifier(const bNodeTree &ntree,
                                                                         StringRef identifier);
+/** Try to find an output item with the given identifier in the entire node interface tree. */
+const bNodeTreeInterfaceSocket *node_find_interface_output_by_identifier(const bNodeTree &ntree,
+                                                                         StringRef identifier);
 
 bool node_is_parent_and_child(const bNode &parent, const bNode &child);
 
@@ -821,8 +901,8 @@ void node_type_storage(bNodeType &ntype,
  *
  * FOREACH_NODETREE_BEGIN(bmain, nodetree, id) {
  *     if (nodetree->idname == "ShaderNodeTree")
- *         printf("This is a shader node tree);
- *     if (GS(id) == ID_MA)
+ *         printf("This is a shader node tree");
+ *     if (GS(id->name) == ID_MA)
  *         printf(" and it's owned by a material");
  * } FOREACH_NODETREE_END;
  * \endcode
@@ -845,12 +925,12 @@ bool node_tree_iterator_step(NodeTreeIterStore *ntreeiter, bNodeTree **r_nodetre
 
 #define FOREACH_NODETREE_BEGIN(bmain, _nodetree, _id) \
   { \
-    blender::bke::NodeTreeIterStore _nstore; \
+    bke::NodeTreeIterStore _nstore; \
     bNodeTree *_nodetree; \
     ID *_id; \
     /* avoid compiler warning about unused variables */ \
-    blender::bke::node_tree_iterator_init(&_nstore, bmain); \
-    while (blender::bke::node_tree_iterator_step(&_nstore, &_nodetree, &_id) == true) { \
+    bke::node_tree_iterator_init(&_nstore, bmain); \
+    while (bke::node_tree_iterator_step(&_nstore, &_nodetree, &_id) == true) { \
       if (_nodetree) {
 
 #define FOREACH_NODETREE_END \
@@ -863,7 +943,7 @@ bool node_tree_iterator_step(NodeTreeIterStore *ntreeiter, bNodeTree **r_nodetre
 
 /* -------------------------------------------------------------------- */
 /** \name Node Tree
- */
+ * \{ */
 
 void node_tree_remove_layer_n(bNodeTree *ntree, Scene *scene, int layer_index);
 
@@ -891,16 +971,10 @@ void node_tree_free_local_node(bNodeTree &ntree, bNode &node);
 void node_tree_update_all_new(Main &main);
 
 /** Update asset meta-data cache of data-block properties. */
+IDProperty *node_create_asset_meta_data_properties(const bNodeTree &node_tree);
 void node_update_asset_metadata(bNodeTree &node_tree);
 
-void node_tree_node_flag_set(bNodeTree &ntree, int flag, bool enable);
-
-/**
- * Merge local tree results back, and free local tree.
- *
- * We have to assume the editor already changed completely.
- */
-void node_tree_local_merge(Main *bmain, bNodeTree *localtree, bNodeTree *ntree);
+void node_tree_node_flag_set(bNodeTree &ntree, eNode_Flag flag, bool enable);
 
 /**
  * \note `ntree` itself has been read!
@@ -923,6 +997,8 @@ void node_modify_socket_type(bNodeTree &ntree,
  */
 void node_unlink_node(bNodeTree &ntree, bNode &node);
 
+void node_unlink_attached(bNodeTree *ntree, const bNode *parent);
+
 /**
  * Rebuild the `node_by_id` runtime vector set. Call after removing a node if not handled
  * separately. This is important instead of just using `nodes_by_id.remove()` since it maintains
@@ -932,17 +1008,18 @@ void node_rebuild_id_vector(bNodeTree &node_tree);
 
 /**
  * \note keeps socket list order identical, for copying links.
- * \param use_unique: If true, make sure the node's identifier and name are unique in the new
- * tree. Must be *true* if the \a dst_tree had nodes that weren't in the source node's tree.
- * Must be *false* when simply copying a node tree, so that identifiers don't change.
+ * \param dst_unique_name: The name of the copied node.
+ * This is expected to be unique in the destination tree if provided. If not provided,
+ * the src name is used and is made unique unless allow_duplicate_names is true.
+ * \param dst_unique_identifier: Same ad dst_name, but for the identifier.
  */
 bNode *node_copy_with_mapping(bNodeTree *dst_tree,
                               const bNode &node_src,
                               int flag,
-                              bool use_unique,
-                              Map<const bNodeSocket *, bNodeSocket *> &new_socket_map);
-
-bNode *node_copy(bNodeTree *dst_tree, const bNode &src_node, int flag, bool use_unique);
+                              std::optional<StringRefNull> dst_unique_name,
+                              std::optional<int> dst_unique_identifier,
+                              Map<const bNodeSocket *, bNodeSocket *> &new_socket_map,
+                              bool allow_duplicate_names = false);
 
 /**
  * Move socket default from \a src (input socket) to locations specified by \a dst (output socket).
@@ -955,6 +1032,100 @@ void node_socket_move_default_value(Main &bmain,
                                     bNodeTree &tree,
                                     bNodeSocket &src,
                                     bNodeSocket &dst);
+
+/** Initialize an already-allocated #bNodeSocketValue*. */
+void socket_value_init(eNodeSocketDatatype type, void *data, int subtype = 0);
+
+/** Create a new socket value. Returns null if the socket type does not have a value. */
+void *socket_value_new(eNodeSocketDatatype type, int subtype = 0);
+
+/** Copy a socket value struct with optional user counting. */
+void *socket_value_copy(eNodeSocketDatatype type, const void *src, bool do_id_user);
+
+/** Free a socket value with optional user counting. */
+void socket_value_free(eNodeSocketDatatype type, void *data, bool do_id_user);
+
+/** Copy a socket value in an existing buffer with optional user counting */
+void socket_value_copy_content(eNodeSocketDatatype type,
+                               void *dst,
+                               const void *src,
+                               bool do_id_user);
+
+void socket_value_id_user_increment(eNodeSocketDatatype type, void *data);
+void socket_value_id_user_decrement(eNodeSocketDatatype type, void *data);
+
+template<typename Fn>
+inline bool socket_data_to_static_type(const eNodeSocketDatatype type, Fn &&fn)
+{
+  switch (type) {
+    case SOCK_FLOAT:
+      fn.template operator()<bNodeSocketValueFloat>();
+      return true;
+    case SOCK_INT:
+      fn.template operator()<bNodeSocketValueInt>();
+      return true;
+    case SOCK_BOOLEAN:
+      fn.template operator()<bNodeSocketValueBoolean>();
+      return true;
+    case SOCK_ROTATION:
+      fn.template operator()<bNodeSocketValueRotation>();
+      return true;
+    case SOCK_VECTOR:
+      fn.template operator()<bNodeSocketValueVector>();
+      return true;
+    case SOCK_RGBA:
+      fn.template operator()<bNodeSocketValueRGBA>();
+      return true;
+    case SOCK_STRING:
+      fn.template operator()<bNodeSocketValueString>();
+      return true;
+    case SOCK_OBJECT:
+      fn.template operator()<bNodeSocketValueObject>();
+      return true;
+    case SOCK_IMAGE:
+      fn.template operator()<bNodeSocketValueImage>();
+      return true;
+    case SOCK_COLLECTION:
+      fn.template operator()<bNodeSocketValueCollection>();
+      return true;
+    case SOCK_TEXTURE:
+      fn.template operator()<bNodeSocketValueTexture>();
+      return true;
+    case SOCK_MATERIAL:
+      fn.template operator()<bNodeSocketValueMaterial>();
+      return true;
+    case SOCK_FONT:
+      fn.template operator()<bNodeSocketValueFont>();
+      return true;
+    case SOCK_SCENE:
+      fn.template operator()<bNodeSocketValueScene>();
+      return true;
+    case SOCK_TEXT_ID:
+      fn.template operator()<bNodeSocketValueText>();
+      return true;
+    case SOCK_MASK:
+      fn.template operator()<bNodeSocketValueMask>();
+      return true;
+    case SOCK_SOUND:
+      fn.template operator()<bNodeSocketValueSound>();
+      return true;
+    case SOCK_MENU:
+      fn.template operator()<bNodeSocketValueMenu>();
+      return true;
+    case SOCK_INT_VECTOR:
+      fn.template operator()<bNodeSocketValueIntVector>();
+      return true;
+
+    case SOCK_CUSTOM:
+    case SOCK_SHADER:
+    case SOCK_MATRIX:
+    case SOCK_GEOMETRY:
+    case SOCK_BUNDLE:
+    case SOCK_CLOSURE:
+      return true;
+  }
+  return false;
+}
 
 /**
  * Free the node itself.
@@ -982,7 +1153,7 @@ void node_internal_relink(bNodeTree &ntree, bNode &node);
 
 void node_position_relative(bNode &from_node,
                             const bNode &to_node,
-                            const bNodeSocket &from_sock,
+                            const bNodeSocket *from_sock,
                             const bNodeSocket &to_sock);
 
 void node_position_propagate(bNode &node);
@@ -1020,7 +1191,7 @@ void node_chain_iterator(const bNodeTree *ntree,
  * \note Recursive
  */
 void node_chain_iterator_backwards(const bNodeTree *ntree,
-                                   const bNode *node_start,
+                                   bNode *node_start,
                                    bool (*callback)(bNode *, bNode *, void *),
                                    void *userdata,
                                    int recursion_lvl);
@@ -1044,7 +1215,7 @@ bNode *node_get_active_paint_canvas(bNodeTree &ntree);
 /**
  * \brief Does the given node supports the sub active flag.
  *
- * \param sub_active: The active flag to check. #NODE_ACTIVE_TEXTURE / #NODE_ACTIVE_PAINT_CANVAS.
+ * \param sub_activity: The active flag to check. #NODE_ACTIVE_TEXTURE / #NODE_ACTIVE_PAINT_CANVAS.
  */
 bool node_supports_active_flag(const bNode &node, int sub_activity);
 
@@ -1068,29 +1239,7 @@ bool node_declaration_ensure_on_outdated_node(bNodeTree &ntree, bNode &node);
  */
 void node_socket_declarations_update(bNode *node);
 
-/* Node Previews */
-bool node_preview_used(const bNode &node);
-
-struct bNodePreview {
-  ImBuf *ibuf = nullptr;
-
-  bNodePreview() = default;
-  bNodePreview(const bNodePreview &other);
-  bNodePreview(bNodePreview &&other);
-  ~bNodePreview();
-};
-
-bNodePreview *node_preview_verify(Map<bNodeInstanceKey, bNodePreview> &previews,
-                                  bNodeInstanceKey key,
-                                  int xsize,
-                                  int ysize,
-                                  bool create);
-
-void node_preview_init_tree(bNodeTree *ntree, int xsize, int ysize);
-
-void node_preview_remove_unused(bNodeTree *ntree);
-
-void node_preview_merge_tree(bNodeTree *to_ntree, bNodeTree *from_ntree, bool remove_old);
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Node Type Access
@@ -1110,26 +1259,24 @@ StringRefNull node_socket_label(const bNodeSocket &sock);
 std::optional<StringRefNull> node_socket_short_label(const bNodeSocket &sock);
 
 /**
+ * Get node socket translation context if it is set.
+ */
+const char *node_socket_translation_context(const bNodeSocket &sock);
+
+NodeColorTag node_color_tag(const bNode &node);
+
+/**
  * Initialize a new node type struct with default values and callbacks.
  */
 void node_type_base(bNodeType &ntype,
-                    std::string idname,
+                    UString idname,
                     std::optional<int16_t> legacy_type = std::nullopt);
 
 void node_type_socket_templates(bNodeType *ntype,
                                 bNodeSocketTemplate *inputs,
                                 bNodeSocketTemplate *outputs);
 
-void node_type_size(bNodeType &ntype, int width, int minwidth, int maxwidth);
-
-enum class eNodeSizePreset : int8_t {
-  Default,
-  Small,
-  Middle,
-  Large,
-};
-
-void node_type_size_preset(bNodeType &ntype, eNodeSizePreset size);
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Node Generic Functions
@@ -1161,8 +1308,8 @@ std::optional<eNodeSocketDatatype> grid_type_to_socket_type(VolumeGridType type)
  */
 class bNodeZoneType {
  public:
-  std::string input_idname;
-  std::string output_idname;
+  UString input_idname;
+  UString output_idname;
   int input_type;
   int output_type;
   int theme_id;
@@ -1192,14 +1339,16 @@ Span<int> all_zone_input_node_types();
 Span<int> all_zone_output_node_types();
 const bNodeZoneType *zone_type_by_node_type(const int node_type);
 
-inline bool bNodeType::is_type(const StringRef query_idname) const
+inline bool bNodeType::is_type(const UString query_idname) const
 {
   /* Ensure that the given idname exists to check for typos. */
   BLI_assert(node_type_find(query_idname) != nullptr);
   return this->idname == query_idname;
 }
 
-}  // namespace blender::bke
+/** \} */
+
+}  // namespace bke
 
 #define NODE_STORAGE_FUNCS(StorageT) \
   [[maybe_unused]] static StorageT &node_storage(bNode &node) \
@@ -1211,7 +1360,4 @@ inline bool bNodeType::is_type(const StringRef query_idname) const
     return *static_cast<const StorageT *>(node.storage); \
   }
 
-constexpr int NODE_DEFAULT_MAX_WIDTH = 700;
-constexpr int GROUP_NODE_DEFAULT_WIDTH = 140;
-constexpr int GROUP_NODE_MAX_WIDTH = NODE_DEFAULT_MAX_WIDTH;
-constexpr int GROUP_NODE_MIN_WIDTH = 40;
+}  // namespace blender

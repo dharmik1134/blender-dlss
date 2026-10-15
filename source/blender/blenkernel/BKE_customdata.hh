@@ -11,17 +11,19 @@
 
 #include <optional>
 
-#include "BLI_implicit_sharing.h"
+#include "BLI_generic_virtual_array.hh"
+#include "BLI_implicit_sharing.hh"
 #include "BLI_memory_counter_fwd.hh"
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_sys_types.h"
+#include "BLI_sys_types.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_attribute_storage.hh"
 #include "BKE_volume_enums.hh"
 
 #include "DNA_customdata_types.h"
+
+namespace blender {
 
 struct BlendDataReader;
 struct BlendWriter;
@@ -32,18 +34,18 @@ struct CustomDataTransferLayerMap;
 struct ID;
 struct MeshPairRemap;
 
-namespace blender::bke {
+namespace bke {
 enum class AttrDomain : int8_t;
 }
 
-/* These names are used as prefixes for UV layer names to find the associated boolean
+/**
+ * These names are used as prefixes for UV layer names to find the associated boolean
  * layers. They should never be longer than 2 chars, as #MAX_CUSTOMDATA_LAYER_NAME
  * has 4 extra bytes above what can be used for the base layer name, and these
  * prefixes are placed between 2 '.'s at the start of the layer name.
  * For example The uv vert selection layer of a layer named `UVMap.001`
- * will be called `.vs.UVMap.001`. */
-#define UV_VERTSEL_NAME "vs"
-#define UV_EDGESEL_NAME "es"
+ * will be called `.pn.UVMap.001`.
+ */
 #define UV_PINNED_NAME "pn"
 
 /**
@@ -53,12 +55,13 @@ enum class AttrDomain : int8_t;
  */
 struct BMUVOffsets {
   int uv;
-  int select_vert;
-  int select_edge;
   int pin;
 };
 
-/* A data type large enough to hold 1 element from any custom-data layer type. */
+/** All values reference none layers. */
+#define BMUVOFFSETS_NONE {-1, -1}
+
+/** A data type large enough to hold 1 element from any custom-data layer type. */
 struct CDBlockBytes {
   unsigned char data[64];
 };
@@ -70,10 +73,10 @@ extern const CustomData_MeshMasks CD_MASK_DERIVEDMESH;
 extern const CustomData_MeshMasks CD_MASK_BMESH;
 extern const CustomData_MeshMasks CD_MASK_EVERYTHING;
 
-/* for ORIGINDEX layer type, indicates no original index for this element */
+/** For ORIGINDEX layer type, indicates no original index for this element. */
 #define ORIGINDEX_NONE -1
 
-/* initializes a CustomData object with the same layer setup as source and
+/* Initializes a CustomData object with the same layer setup as source and
  * memory space for totelem elements. mask must be an array of length
  * CD_NUMTYPES elements, that indicate if a layer can be copied. */
 
@@ -88,12 +91,14 @@ enum eCDAllocType {
   CD_CONSTRUCT = 5,
 };
 
-#define CD_TYPE_AS_MASK(_type) (eCustomDataMask)((eCustomDataMask)1 << (eCustomDataMask)(_type))
+inline eCustomDataMask CD_TYPE_AS_MASK(eCustomDataType type)
+{
+  return eCustomDataMask(1) << eCustomDataMask(type);
+}
 
 void customData_mask_layers__print(const CustomData_MeshMasks *mask);
 
-using cd_interp = void (*)(
-    const void **sources, const float *weights, const float *sub_weights, int count, void *dest);
+using cd_interp = void (*)(const void **sources, const float *weights, int count, void *dest);
 using cd_copy = void (*)(const void *source, void *dest, int count);
 using cd_set_default_value = void (*)(void *data, int count);
 using cd_free = void (*)(void *data, int count);
@@ -128,15 +133,15 @@ bool CustomData_has_interp(const CustomData *data);
 bool CustomData_bmesh_has_free(const CustomData *data);
 
 /**
- * Copies the "value" (e.g. `mloopuv` UV or `mloopcol` colors) from one block to
+ * Copies the "value" (e.g. `uv_map` UV or `mloopcol` colors) from one block to
  * another, while not overwriting anything else (e.g. flags).  probably only
- * implemented for `mloopuv/mloopcol`, for now.
+ * implemented for `uv_map/mloopcol`, for now.
  */
 void CustomData_data_copy_value(eCustomDataType type, const void *source, void *dest);
 void CustomData_data_set_default_value(eCustomDataType type, void *elem);
 
 /**
- * Mixes the "value" (e.g. `mloopuv` UV or `mloopcol` colors) from one block into
+ * Mixes the "value" (e.g. `uv_map` UV or `mloopcol` colors) from one block into
  * another, while not overwriting anything else (e.g. flags).
  */
 void CustomData_data_mix_value(
@@ -178,7 +183,9 @@ void CustomData_init_layout_from(const CustomData *source,
                                  eCDAllocType alloctype,
                                  int totelem);
 
-/* BMESH_TODO, not really a public function but `readfile.cc` needs it. */
+/**
+ * \note Ideally this would not be a public function but versioning needs it.
+ */
 void CustomData_update_typemap(CustomData *data);
 
 /**
@@ -221,14 +228,6 @@ bool CustomData_bmesh_merge_layout(const CustomData *source,
                                    char htype);
 
 /**
- * Remove layers that aren't stored in BMesh or are stored as flags on BMesh.
- * The `layers` array of the returned #CustomData must be freed, but may be null.
- * Used during conversion of #Mesh data to #BMesh storage format.
- */
-CustomData CustomData_shallow_copy_remove_non_bmesh_attributes(const CustomData *src,
-                                                               eCustomDataMask mask);
-
-/**
  * NULL's all members and resets the #CustomData.typemap.
  *
  * \warning Does not free or release any internal resources.
@@ -251,6 +250,14 @@ void *CustomData_add_layer(CustomData *data,
                            int totelem);
 
 /**
+ * Create an #ImplicitSharingInfo that takes ownership of the layer data. This also frees data
+ * owned by the layer's elements, like the displacement arrays of #MDisps.
+ */
+const ImplicitSharingInfo *CustomData_make_layer_sharing_info(eCustomDataType type,
+                                                              const void *data,
+                                                              int totelem);
+
+/**
  * Adds a layer of the given type to the #CustomData object. The new layer takes ownership of the
  * passed in `layer_data`. If a #ImplicitSharingInfo is passed in, its user count is increased.
  */
@@ -258,23 +265,20 @@ const void *CustomData_add_layer_with_data(CustomData *data,
                                            eCustomDataType type,
                                            void *layer_data,
                                            int totelem,
-                                           const blender::ImplicitSharingInfo *sharing_info);
+                                           const ImplicitSharingInfo *sharing_info);
 
 /**
  * Same as #CustomData_add_layer but accepts a name.
  */
-void *CustomData_add_layer_named(CustomData *data,
-                                 eCustomDataType type,
-                                 eCDAllocType alloctype,
-                                 int totelem,
-                                 blender::StringRef name);
+void *CustomData_add_layer_named(
+    CustomData *data, eCustomDataType type, eCDAllocType alloctype, int totelem, StringRef name);
 
 const void *CustomData_add_layer_named_with_data(CustomData *data,
                                                  eCustomDataType type,
                                                  void *layer_data,
                                                  int totelem,
-                                                 blender::StringRef name,
-                                                 const blender::ImplicitSharingInfo *sharing_info);
+                                                 StringRef name,
+                                                 const ImplicitSharingInfo *sharing_info);
 
 /**
  * Frees the active or first data layer with the give type.
@@ -283,7 +287,7 @@ const void *CustomData_add_layer_named_with_data(CustomData *data,
  * In edit-mode, use #EDBM_data_layer_free instead of this function.
  */
 bool CustomData_free_layer(CustomData *data, eCustomDataType type, int index);
-bool CustomData_free_layer_named(CustomData *data, blender::StringRef name);
+bool CustomData_free_layer_named(CustomData *data, StringRef name);
 
 /**
  * Frees the layer index with the give type.
@@ -295,16 +299,15 @@ bool CustomData_free_layer_active(CustomData *data, eCustomDataType type);
 
 /**
  * Same as #CustomData_free_layer_active, but free all layers with type.
+ * \return True if at least one layer was removed.
  */
-void CustomData_free_layers(CustomData *data, eCustomDataType type);
+bool CustomData_free_layers(CustomData *data, eCustomDataType type);
 
 /**
  * Returns true if a layer with the specified type exists.
  */
 bool CustomData_has_layer(const CustomData *data, eCustomDataType type);
-bool CustomData_has_layer_named(const CustomData *data,
-                                eCustomDataType type,
-                                blender::StringRef name);
+bool CustomData_has_layer_named(const CustomData *data, eCustomDataType type, StringRef name);
 
 /**
  * Returns the number of layers with this type.
@@ -327,7 +330,7 @@ void CustomData_set_only_copy(const CustomData *data, eCustomDataMask mask);
  * NOTE: It's expected that the destination layers are mutable
  * (#CustomData_ensure_layers_are_mutable). These copy-functions could ensure that internally, but
  * that would cause additional overhead when copying few elements at a time. It would also be
- * necessary to pass the total size of the destination layers as parameter if to make them mutable
+ * necessary to pass the total size of the destination layers as parameter to make them mutable
  * though. In most cases, these functions are used right after creating a new geometry, in which
  * case there are no shared layers anyway.
  */
@@ -340,11 +343,9 @@ void CustomData_copy_data_layer(const CustomData *source,
                                 int src_index,
                                 int dst_index,
                                 int count);
-void CustomData_copy_data_named(
-    const CustomData *source, CustomData *dest, int source_index, int dest_index, int count);
 void CustomData_copy_elements(eCustomDataType type,
-                              void *src_data_ofs,
-                              void *dst_data_ofs,
+                              const void *src_data,
+                              void *dst_data,
                               int count);
 
 /**
@@ -377,11 +378,11 @@ struct BMCustomDataCopyMap {
     cd_free fn;
     int dst_offset;
   };
-  blender::Vector<TrivialCopy> trivial_copies;
-  blender::Vector<Copy> copies;
-  blender::Vector<TrivialDefault> trivial_defaults;
-  blender::Vector<Default> defaults;
-  blender::Vector<Free> free;
+  Vector<TrivialCopy> trivial_copies;
+  Vector<Copy> copies;
+  Vector<TrivialDefault> trivial_defaults;
+  Vector<Default> defaults;
+  Vector<Free> free;
 };
 
 /** Precalculate a map for more efficient copying between custom data formats. */
@@ -420,8 +421,6 @@ void CustomData_free_elem(CustomData *data, int index, int count);
  * \param src_indices: Indices of every source items to interpolate into the destination one.
  * \param weights: The weight to apply to each source value individually. If NULL, they will be
  * averaged.
- * \param sub_weights: The weights of sub-items, only used to affect each corners of a
- * tessellated face data (should always be and array of four values).
  * \param count: The number of source items to interpolate.
  * \param dest_index: Index of the destination item, in which to put the result of the
  * interpolation.
@@ -430,7 +429,6 @@ void CustomData_interp(const CustomData *source,
                        CustomData *dest,
                        const int *src_indices,
                        const float *weights,
-                       const float *sub_weights,
                        int count,
                        int dest_index);
 /**
@@ -440,16 +438,11 @@ void CustomData_interp(const CustomData *source,
 void CustomData_bmesh_interp_n(CustomData *data,
                                const void **src_blocks,
                                const float *weights,
-                               const float *sub_weights,
                                int count,
                                void *dst_block_ofs,
                                int n);
-void CustomData_bmesh_interp(CustomData *data,
-                             const void **src_blocks,
-                             const float *weights,
-                             const float *sub_weights,
-                             int count,
-                             void *dst_block);
+void CustomData_bmesh_interp(
+    CustomData *data, const void **src_blocks, const float *weights, int count, void *dst_block);
 
 /**
  * Swap data inside each item, for all layers.
@@ -461,7 +454,7 @@ void CustomData_bmesh_interp(CustomData *data,
 void CustomData_swap_corners(CustomData *data, int index, const int *corner_indices);
 
 /**
- * Custom data layers can be shared through implicit sharing (`BLI_implicit_sharing.h`). This
+ * Custom data layers can be shared through implicit sharing (`BLI_implicit_sharing.hh`). This
  * function makes sure that the layer is unshared if it was shared, which makes it mutable.
  */
 void CustomData_ensure_data_is_mutable(CustomDataLayer *layer, int totelem);
@@ -491,10 +484,7 @@ void *CustomData_bmesh_get_n(const CustomData *data, void *block, eCustomDataTyp
  */
 void *CustomData_bmesh_get_layer_n(const CustomData *data, void *block, int n);
 
-bool CustomData_set_layer_name(CustomData *data,
-                               eCustomDataType type,
-                               int n,
-                               blender::StringRef name);
+bool CustomData_set_layer_name(CustomData *data, eCustomDataType type, int n, StringRef name);
 const char *CustomData_get_layer_name(const CustomData *data, eCustomDataType type, int n);
 
 /**
@@ -517,35 +507,25 @@ void *CustomData_get_layer_n_for_write(CustomData *data, eCustomDataType type, i
  */
 const void *CustomData_get_layer_named(const CustomData *data,
                                        eCustomDataType type,
-                                       blender::StringRef name);
+                                       StringRef name);
 void *CustomData_get_layer_named_for_write(CustomData *data,
                                            eCustomDataType type,
-                                           blender::StringRef name,
+                                           StringRef name,
                                            int totelem);
 
 int CustomData_get_offset(const CustomData *data, eCustomDataType type);
-int CustomData_get_offset_named(const CustomData *data,
-                                eCustomDataType type,
-                                blender::StringRef name);
+int CustomData_get_offset_named(const CustomData *data, eCustomDataType type, StringRef name);
 int CustomData_get_n_offset(const CustomData *data, eCustomDataType type, int n);
 
 int CustomData_get_layer_index(const CustomData *data, eCustomDataType type);
 int CustomData_get_layer_index_n(const CustomData *data, eCustomDataType type, int n);
-int CustomData_get_named_layer_index(const CustomData *data,
-                                     eCustomDataType type,
-                                     blender::StringRef name);
-int CustomData_get_named_layer_index_notype(const CustomData *data, blender::StringRef name);
+int CustomData_get_named_layer_index(const CustomData *data, eCustomDataType type, StringRef name);
+int CustomData_get_named_layer_index_notype(const CustomData *data, StringRef name);
 int CustomData_get_active_layer_index(const CustomData *data, eCustomDataType type);
 int CustomData_get_render_layer_index(const CustomData *data, eCustomDataType type);
-int CustomData_get_clone_layer_index(const CustomData *data, eCustomDataType type);
-int CustomData_get_stencil_layer_index(const CustomData *data, eCustomDataType type);
-int CustomData_get_named_layer(const CustomData *data,
-                               eCustomDataType type,
-                               blender::StringRef name);
+int CustomData_get_named_layer(const CustomData *data, eCustomDataType type, StringRef name);
 int CustomData_get_active_layer(const CustomData *data, eCustomDataType type);
 int CustomData_get_render_layer(const CustomData *data, eCustomDataType type);
-int CustomData_get_clone_layer(const CustomData *data, eCustomDataType type);
-int CustomData_get_stencil_layer(const CustomData *data, eCustomDataType type);
 
 /**
  * Returns name of the active layer of the given type or NULL
@@ -559,8 +539,6 @@ const char *CustomData_get_active_layer_name(const CustomData *data, eCustomData
  */
 const char *CustomData_get_render_layer_name(const CustomData *data, eCustomDataType type);
 
-bool CustomData_layer_is_anonymous(const CustomData *data, eCustomDataType type, int n);
-
 void CustomData_bmesh_set_n(
     CustomData *data, void *block, eCustomDataType type, int n, const void *source);
 
@@ -569,8 +547,6 @@ void CustomData_bmesh_set_n(
  */
 void CustomData_set_layer_active(CustomData *data, eCustomDataType type, int n);
 void CustomData_set_layer_render(CustomData *data, eCustomDataType type, int n);
-void CustomData_set_layer_clone(CustomData *data, eCustomDataType type, int n);
-void CustomData_set_layer_stencil(CustomData *data, eCustomDataType type, int n);
 
 /**
  * For using with an index from #CustomData_get_active_layer_index and
@@ -578,12 +554,11 @@ void CustomData_set_layer_stencil(CustomData *data, eCustomDataType type, int n)
  */
 void CustomData_set_layer_active_index(CustomData *data, eCustomDataType type, int n);
 void CustomData_set_layer_render_index(CustomData *data, eCustomDataType type, int n);
-void CustomData_set_layer_clone_index(CustomData *data, eCustomDataType type, int n);
 
 /**
  * Adds flag to the layer flags.
  */
-void CustomData_set_layer_flag(CustomData *data, eCustomDataType type, int flag);
+void CustomData_set_layer_flag(CustomData *data, eCustomDataType type, eCustomDataLayer_Flag flag);
 
 void CustomData_bmesh_set_default(CustomData *data, void **block);
 void CustomData_bmesh_free_block(CustomData *data, void **block);
@@ -616,17 +591,12 @@ bool CustomData_layertype_is_dynamic(eCustomDataType type);
 int CustomData_layertype_layers_max(eCustomDataType type);
 
 /** \return The maximum size in bytes needed for a layer name with the given prefix. */
-int CustomData_name_maxncpy_calc(blender::StringRef name);
+int CustomData_name_maxncpy_calc(StringRef name);
 
 /**
  * Make sure the name of layer at index is unique.
  */
 void CustomData_set_layer_unique_name(CustomData *data, int index);
-
-void CustomData_validate_layer_name(const CustomData *data,
-                                    eCustomDataType type,
-                                    blender::StringRef name,
-                                    char *outname);
 
 /**
  * For file reading compatibility, returns false if the layer was freed,
@@ -638,14 +608,6 @@ bool CustomData_verify_versions(CustomData *data, int index);
 
 void CustomData_bmesh_init_pool(CustomData *data, int totelem, char htype);
 
-/**
- * Validate and fix data of \a layer,
- * if possible (needs relevant callback in layer's type to be defined).
- *
- * \return True if some errors were found.
- */
-bool CustomData_layer_validate(CustomDataLayer *layer, uint totitems, bool do_fixes);
-
 /* External file storage */
 
 void CustomData_external_add(
@@ -654,8 +616,9 @@ void CustomData_external_remove(CustomData *data, ID *id, eCustomDataType type, 
 bool CustomData_external_test(CustomData *data, eCustomDataType type);
 
 void CustomData_external_write(
-    CustomData *data, ID *id, eCustomDataMask mask, int totelem, int free);
-void CustomData_external_read(CustomData *data, ID *id, eCustomDataMask mask, int totelem);
+    CustomData *data, StringRefNull basepath, ID *id, eCustomDataMask mask, int totelem, int free);
+void CustomData_external_read(
+    CustomData *data, StringRefNull basepath, ID *id, eCustomDataMask mask, int totelem);
 void CustomData_external_reload(CustomData *data, ID *id, eCustomDataMask mask, int totelem);
 
 /* Mesh-to-mesh transfer data. */
@@ -674,59 +637,41 @@ enum {
   ME_LOOP = 1 << 3,
 };
 
-/**
- * How to filter out some elements (to leave untouched).
- * Note those options are highly dependent on type of transferred data! */
-enum {
-  CDT_MIX_NOMIX = -1, /* Special case, only used because we abuse 'copy' CD callback. */
-  CDT_MIX_TRANSFER = 0,
-  CDT_MIX_REPLACE_ABOVE_THRESHOLD = 1,
-  CDT_MIX_REPLACE_BELOW_THRESHOLD = 2,
-  CDT_MIX_MIX = 16,
-  CDT_MIX_ADD = 17,
-  CDT_MIX_SUB = 18,
-  CDT_MIX_MUL = 19,
-  /* Etc. */
-};
-
 struct CustomDataTransferLayerMap {
-  CustomDataTransferLayerMap *next, *prev;
-
-  int data_type;
-  int mix_mode;
-  float mix_factor;
+  int data_type = 0;
+  int mix_mode = 0;
+  float mix_factor = 0.0f;
   /** If non-NULL, array of weights, one for each dest item, replaces mix_factor. */
-  const float *mix_weights;
+  const float *mix_weights = nullptr;
 
   /** Data source array (can be regular CD data, vertices/edges/etc., key-blocks...). */
-  const void *data_src;
+  std::variant<const void *, GVArray> data_src;
   /** Data dest array (same type as dat_src). */
-  void *data_dst;
+  std::variant<void *, GMutableVArraySpan> data_dst = nullptr;
+  /** Split from #bke::GSpanAttributeWriter to avoid including BKE_attribute.hh. */
+  std::function<void()> tag_modified_fn;
   /** Index to affect in data_src (used e.g. for vgroups). */
-  int data_src_n;
+  int data_src_n = 0;
   /** Index to affect in data_dst (used e.g. for vgroups). */
-  int data_dst_n;
+  int data_dst_n = 0;
   /** Size of one element of data_src/data_dst. */
-  size_t elem_size;
+  size_t elem_size = 0;
 
   /** Size of actual data we transfer. */
-  size_t data_size;
+  size_t data_size = 0;
   /** Offset of actual data we transfer (in element contained in data_src/dst). */
-  size_t data_offset;
-  /** For bit-flag transfer, flag(s) to affect in transferred data. */
-  uint64_t data_flag;
+  size_t data_offset = 0;
 
   /** Opaque pointer, to be used by specific interp callback (e.g. transform-space for normals). */
-  void *interp_data;
+  void *interp_data = nullptr;
 
-  cd_datatransfer_interp interp;
+  cd_datatransfer_interp interp = nullptr;
 };
 
 /**
  * Those functions assume src_n and dst_n layers of given type exist in resp. src and dst.
  */
-void CustomData_data_transfer(const MeshPairRemap *me_remap,
-                              const CustomDataTransferLayerMap *laymap);
+void CustomData_data_transfer(const MeshPairRemap *me_remap, CustomDataTransferLayerMap *laymap);
 
 /* .blend file I/O */
 
@@ -735,25 +680,20 @@ void CustomData_data_transfer(const MeshPairRemap *me_remap,
  *
  * \param data: The custom-data to tweak for .blend file writing (modified in place).
  * \param layers_to_write: A reduced set of layers to be written to file.
- * \param write_data: #AttributeStorage data to write, to support the option for writing the new
- * format even when it isn't used at runtime.
  *
  * \warning This function invalidates the custom data struct by changing the layer counts and the
  * #layers pointer, and by invalidating the type map. It expects to work on a shallow copy of
  * the struct.
  */
 void CustomData_blend_write_prepare(CustomData &data,
-                                    blender::bke::AttrDomain domain,
-                                    int domain_size,
-                                    blender::Vector<CustomDataLayer, 16> &layers_to_write,
-                                    blender::bke::AttributeStorage::BlendWriteData &write_data);
+                                    Vector<CustomDataLayer, 16> &layers_to_write);
 
 /**
  * \param layers_to_write: Layers created by #CustomData_blend_write_prepare.
  */
 void CustomData_blend_write(BlendWriter *writer,
                             CustomData *data,
-                            blender::Span<CustomDataLayer> layers_to_write,
+                            Span<CustomDataLayer> layers_to_write,
                             int count,
                             eCustomDataMask cddata_mask,
                             ID *id);
@@ -762,7 +702,7 @@ void CustomData_blend_read(BlendDataReader *reader, CustomData *data, int count)
 
 size_t CustomData_get_elem_size(const CustomDataLayer *layer);
 
-void CustomData_count_memory(const CustomData &data, int totelem, blender::MemoryCounter &memory);
+void CustomData_count_memory(const CustomData &data, int totelem, MemoryCounter &memory);
 
 #ifndef NDEBUG
 struct DynStr;
@@ -770,7 +710,8 @@ struct DynStr;
 void CustomData_debug_info_from_layers(const CustomData *data, const char *indent, DynStr *dynstr);
 #endif /* !NDEBUG */
 
-namespace blender::bke {
+namespace bke {
 std::optional<VolumeGridType> custom_data_type_to_volume_grid_type(eCustomDataType type);
 std::optional<eCustomDataType> volume_grid_type_to_custom_data_type(VolumeGridType type);
-}  // namespace blender::bke
+}  // namespace bke
+}  // namespace blender

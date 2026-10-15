@@ -9,32 +9,36 @@
 #pragma once
 
 #include "BLI_array.hh"
+#include "BLI_enum_flags.hh"
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
-#include "BLI_utildefines.h"
 
 #include "DNA_view3d_enums.h"
 
 #include "GPU_index_buffer.hh"
+#include "GPU_ray_tracing.hh"
 #include "GPU_shader.hh"
 #include "GPU_vertex_buffer.hh"
 
 #include "draw_attributes.hh"
 
-namespace blender::gpu {
+namespace blender {
+
+namespace gpu {
 class Batch;
 class IndexBuf;
-}  // namespace blender::gpu
+}  // namespace gpu
 struct Mesh;
 struct Object;
 struct Scene;
 struct TaskGraph;
 struct ToolSettings;
 
-namespace blender::draw {
+namespace draw {
 
 struct MeshRenderData;
 struct DRWSubdivCache;
+struct Batch;
 
 /* Vertex Group Selection and display options */
 struct DRW_MeshWeightState {
@@ -109,6 +113,7 @@ enum class VBOType : int8_t {
   Attr15,
   AttrViewer,
   VertexNormal,
+  PaintOverlayFlag,
 };
 
 /**
@@ -126,6 +131,8 @@ enum class IBOType : int8_t {
   FaceDots,
   LinesPaintMask,
   LinesAdjacency,
+  UVTris,
+  AllUVLines,
   UVLines,
   EditUVTris,
   EditUVLines,
@@ -145,51 +152,53 @@ struct MeshBufferList {
 
 struct MeshBatchList {
   /* Surfaces / Render */
-  gpu::Batch *surface;
-  gpu::Batch *surface_weights;
+  Batch *surface;
+  Batch *surface_weights;
   /* Edit mode */
-  gpu::Batch *edit_triangles;
-  gpu::Batch *edit_vertices;
-  gpu::Batch *edit_edges;
-  gpu::Batch *edit_vnor;
-  gpu::Batch *edit_lnor;
-  gpu::Batch *edit_fdots;
-  gpu::Batch *edit_mesh_analysis;
-  gpu::Batch *edit_skin_roots;
+  Batch *edit_triangles;
+  Batch *edit_vertices;
+  Batch *edit_edges;
+  Batch *edit_vnor;
+  Batch *edit_lnor;
+  Batch *edit_fdots;
+  Batch *edit_mesh_analysis;
+  Batch *edit_skin_roots;
   /* Edit UVs */
-  gpu::Batch *edituv_faces_stretch_area;
-  gpu::Batch *edituv_faces_stretch_angle;
-  gpu::Batch *edituv_faces;
-  gpu::Batch *edituv_edges;
-  gpu::Batch *edituv_verts;
-  gpu::Batch *edituv_fdots;
+  Batch *edituv_faces_stretch_area;
+  Batch *edituv_faces_stretch_angle;
+  Batch *edituv_faces;
+  Batch *edituv_edges;
+  Batch *edituv_verts;
+  Batch *edituv_fdots;
   /* Edit selection */
-  gpu::Batch *edit_selection_verts;
-  gpu::Batch *edit_selection_edges;
-  gpu::Batch *edit_selection_faces;
-  gpu::Batch *edit_selection_fdots;
+  Batch *edit_selection_verts;
+  Batch *edit_selection_edges;
+  Batch *edit_selection_faces;
+  Batch *edit_selection_fdots;
   /* Common display / Other */
-  gpu::Batch *uv_faces;
-  gpu::Batch *all_verts;
-  gpu::Batch *all_edges;
-  gpu::Batch *loose_edges;
-  gpu::Batch *edge_detection;
+  Batch *uv_faces;
+  Batch *all_verts;
+  Batch *all_edges;
+  Batch *loose_edges;
+  Batch *edge_detection;
   /* Individual edges with face normals. */
-  gpu::Batch *wire_edges;
+  Batch *wire_edges;
   /* Loops around faces. no edges between selected faces */
-  gpu::Batch *wire_loops;
-  /* Same as wire_loops but only has uvs. */
-  gpu::Batch *wire_loops_uvs;
-  gpu::Batch *wire_loops_edituvs;
-  gpu::Batch *sculpt_overlays;
-  gpu::Batch *surface_viewer_attribute;
+  Batch *paint_overlay_wire_loops;
+  Batch *wire_loops_all_uvs;
+  Batch *wire_loops_uvs;
+  Batch *wire_loops_edituvs;
+  Batch *sculpt_overlays;
+  Batch *surface_viewer_attribute;
+  Batch *paint_overlay_verts;
+  Batch *paint_overlay_surface;
 };
 
 #define MBC_BATCH_LEN (sizeof(MeshBatchList) / sizeof(void *))
 
 #define MBC_BATCH_INDEX(batch) (offsetof(MeshBatchList, batch) / sizeof(void *))
 
-enum DRWBatchFlag {
+enum DRWBatchFlag : uint64_t {
   MBC_SURFACE = (1u << MBC_BATCH_INDEX(surface)),
   MBC_SURFACE_WEIGHTS = (1u << MBC_BATCH_INDEX(surface_weights)),
   MBC_EDIT_TRIANGLES = (1u << MBC_BATCH_INDEX(edit_triangles)),
@@ -216,22 +225,27 @@ enum DRWBatchFlag {
   MBC_LOOSE_EDGES = (1u << MBC_BATCH_INDEX(loose_edges)),
   MBC_EDGE_DETECTION = (1u << MBC_BATCH_INDEX(edge_detection)),
   MBC_WIRE_EDGES = (1u << MBC_BATCH_INDEX(wire_edges)),
-  MBC_WIRE_LOOPS = (1u << MBC_BATCH_INDEX(wire_loops)),
+  MBC_PAINT_OVERLAY_WIRE_LOOPS = (1u << MBC_BATCH_INDEX(paint_overlay_wire_loops)),
+  MBC_WIRE_LOOPS_ALL_UVS = (1u << MBC_BATCH_INDEX(wire_loops_all_uvs)),
   MBC_WIRE_LOOPS_UVS = (1u << MBC_BATCH_INDEX(wire_loops_uvs)),
   MBC_WIRE_LOOPS_EDITUVS = (1u << MBC_BATCH_INDEX(wire_loops_edituvs)),
   MBC_SCULPT_OVERLAYS = (1u << MBC_BATCH_INDEX(sculpt_overlays)),
   MBC_VIEWER_ATTRIBUTE_OVERLAY = (1u << MBC_BATCH_INDEX(surface_viewer_attribute)),
-  MBC_SURFACE_PER_MAT = (1u << MBC_BATCH_LEN),
+  MBC_PAINT_OVERLAY_VERTS = (uint64_t(1u) << MBC_BATCH_INDEX(paint_overlay_verts)),
+  MBC_PAINT_OVERLAY_SURFACE = (uint64_t(1u) << MBC_BATCH_INDEX(paint_overlay_surface)),
+  MBC_SURFACE_PER_MAT = (uint64_t(1u) << MBC_BATCH_LEN),
 };
-ENUM_OPERATORS(DRWBatchFlag, MBC_SURFACE_PER_MAT);
+ENUM_OPERATORS(DRWBatchFlag);
 
-BLI_STATIC_ASSERT(MBC_BATCH_LEN < 32, "Number of batches exceeded the limit of bit fields");
+BLI_STATIC_ASSERT(MBC_BATCH_LEN < 64, "Number of batches exceeded the limit of bit fields");
 
 struct MeshExtractLooseGeom {
   /** Indices of all vertices not used by edges in the #Mesh or #BMesh. */
-  Array<int> verts;
+  IndexMask verts;
   /** Indices of all edges not used by faces in the #Mesh or #BMesh. */
-  Array<int> edges;
+  IndexMask edges;
+  /** Used for BMesh which does not cache loose geometry index masks. */
+  std::unique_ptr<LinearAllocator<>> allocator;
 };
 
 struct SortedFaceData {
@@ -250,6 +264,7 @@ struct SortedFaceData {
  * Data that are kept around between extractions to reduce rebuilding time.
  *
  * - Loose geometry.
+ * - Topology.
  */
 struct MeshBufferCache {
   MeshBufferList buff;
@@ -257,6 +272,13 @@ struct MeshBufferCache {
   MeshExtractLooseGeom loose_geom;
 
   SortedFaceData face_sorted;
+
+  /** #Mesh::corner_verts(), for gathering vertex data to corners. */
+  gpu::VertBufPtr corner_verts;
+  /** #Mesh::corner_edges(), for gathering edge data to corners. */
+  gpu::VertBufPtr corner_edges;
+  /** #Mesh::faces(), for gathering face data to corners. */
+  gpu::VertBufPtr face_offsets;
 };
 
 #define FOREACH_MESH_BUFFER_CACHE(batch_cache, mbc) \
@@ -273,12 +295,16 @@ struct MeshBatchCache {
 
   /* Index buffer per material. These are sub-ranges of `ibo.tris`. */
   Array<gpu::IndexBufPtr> tris_per_mat;
-  Array<gpu::Batch *> surface_per_mat;
+  Array<Batch *> surface_per_mat;
+  gpu::BottomLevelAS *surface_blas;
 
   DRWSubdivCache *subdiv_cache;
 
   DRWBatchFlag batch_requested;
   DRWBatchFlag batch_ready;
+
+  bool surface_blas_requested;
+  bool surface_blas_ready;
 
   /* Settings to determine if cache is invalid. */
   int edge_len;
@@ -295,28 +321,26 @@ struct MeshBatchCache {
 
   DRW_MeshCDMask cd_used, cd_needed, cd_used_over_time;
 
-  DRW_Attributes attr_used, attr_needed, attr_used_over_time;
+  VectorSet<std::string> attr_used, attr_needed, attr_used_over_time;
 
   int lastmatch;
 
   /* Valid only if edge_detection is up to date. */
   bool is_manifold;
 
+  bool no_loose_wire;
+
   /* Total areas for drawing UV Stretching. Contains the summed area in mesh
    * space (`tot_area`) and the summed area in uv space (`tot_uvarea`).
    *
    * Only valid after `DRW_mesh_batch_cache_create_requested` has been called. */
   float tot_area, tot_uv_area;
-
-  bool no_loose_wire;
-
-  eV3DShadingColorType color_type;
 };
 
 #define MBC_EDITUV \
   (MBC_EDITUV_FACES_STRETCH_AREA | MBC_EDITUV_FACES_STRETCH_ANGLE | MBC_EDITUV_FACES | \
    MBC_EDITUV_EDGES | MBC_EDITUV_VERTS | MBC_EDITUV_FACEDOTS | MBC_UV_FACES | \
-   MBC_WIRE_LOOPS_UVS | MBC_WIRE_LOOPS_EDITUVS)
+   MBC_WIRE_LOOPS_ALL_UVS | MBC_WIRE_LOOPS_UVS | MBC_WIRE_LOOPS_EDITUVS)
 
 void mesh_buffer_cache_create_requested(TaskGraph &task_graph,
                                         const Scene &scene,
@@ -339,4 +363,5 @@ void mesh_buffer_cache_create_requested_subdiv(MeshBatchCache &cache,
                                                DRWSubdivCache &subdiv_cache,
                                                MeshRenderData &mr);
 
-}  // namespace blender::draw
+}  // namespace draw
+}  // namespace blender

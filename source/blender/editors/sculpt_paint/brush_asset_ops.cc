@@ -2,10 +2,14 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_fileops.h"
-#include "BLI_listbase.h"
+/** \file
+ * \ingroup edsculpt
+ */
+
+#include "BLI_fileops.hh"
+#include "BLI_listbase.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
+#include "BLI_string_utf8.hh"
 
 #include "DNA_brush_types.h"
 #include "DNA_scene_types.h"
@@ -18,7 +22,9 @@
 #include "BKE_brush.hh"
 #include "BKE_context.hh"
 #include "BKE_global.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_paint.hh"
+#include "BKE_paint_types.hh"
 #include "BKE_preferences.h"
 #include "BKE_preview_image.hh"
 #include "BKE_report.hh"
@@ -31,7 +37,6 @@
 #include "RNA_define.hh"
 
 #include "ED_asset.hh"
-#include "ED_asset_handle.hh"
 #include "ED_asset_library.hh"
 #include "ED_asset_list.hh"
 #include "ED_asset_mark_clear.hh"
@@ -69,11 +74,35 @@ static wmOperatorStatus brush_asset_activate_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
+  if (asset->get_id_type() != ID_BR) {
+    BKE_reportf(op->reports, RPT_ERROR, "Asset '%s' is not a brush", asset->get_name().c_str());
+    return OPERATOR_CANCELLED;
+  }
+  if (asset->is_online_only()) {
+    BKE_reportf(op->reports,
+                RPT_ERROR,
+                "Brush '%s' needs downloading before it can be used (check context menu)",
+                asset->get_name().c_str());
+    return OPERATOR_CANCELLED;
+  }
+
+  const bool use_toggle = RNA_boolean_get(op->ptr, "use_toggle");
   AssetWeakReference brush_asset_reference = asset->make_weak_reference();
+  Paint *paint = BKE_paint_get_active_from_context(C);
+  std::optional<AssetWeakReference> asset_to_save;
+  if (use_toggle) {
+    BLI_assert(paint->brush_asset_reference);
+    if (brush_asset_reference == *paint->brush_asset_reference) {
+      if (paint->runtime->previous_active_brush_reference != nullptr) {
+        brush_asset_reference = *paint->runtime->previous_active_brush_reference;
+      }
+    }
+    else {
+      asset_to_save = *paint->brush_asset_reference;
+    }
+  }
   Brush *brush = reinterpret_cast<Brush *>(
       bke::asset_edit_id_from_weak_reference(*bmain, ID_BR, brush_asset_reference));
-
-  Paint *paint = BKE_paint_get_active_from_context(C);
 
   /* Activate brush through tool system rather than calling #BKE_paint_brush_set() directly, to let
    * the tool system switch tools if necessary, and update which brush was the last recently used
@@ -82,6 +111,15 @@ static wmOperatorStatus brush_asset_activate_exec(bContext *C, wmOperator *op)
     /* Note brush datablock was still added, so was not a no-op. */
     BKE_report(op->reports, RPT_WARNING, "Unable to activate brush, wrong object mode");
     return OPERATOR_FINISHED;
+  }
+
+  if (asset_to_save) {
+    BKE_paint_previous_asset_reference_set(paint, std::move(*asset_to_save));
+  }
+  else if (!use_toggle) {
+    /* If we aren't toggling, clear the previous reference so that we don't swap back to an
+     * incorrect "previous" asset */
+    BKE_paint_previous_asset_reference_clear(paint);
   }
 
   WM_main_add_notifier(NC_ASSET | NA_ACTIVATED, nullptr);
@@ -99,6 +137,13 @@ void BRUSH_OT_asset_activate(wmOperatorType *ot)
   ot->exec = brush_asset_activate_exec;
 
   asset::operator_asset_reference_props_register(*ot->srna);
+  PropertyRNA *prop;
+  prop = RNA_def_boolean(ot->srna,
+                         "use_toggle",
+                         false,
+                         "Toggle",
+                         "Switch between the current and assigned brushes on consecutive uses.");
+  RNA_def_property_flag(prop, PropertyFlag(PROP_HIDDEN | PROP_SKIP_SAVE));
 }
 
 static bool brush_asset_save_as_poll(bContext *C)
@@ -114,11 +159,6 @@ static bool brush_asset_save_as_poll(bContext *C)
     return false;
   }
 
-  if (BLI_listbase_is_empty(&U.asset_libraries)) {
-    CTX_wm_operator_poll_msg_set(C, "No asset library available to save to");
-    return false;
-  }
-
   return true;
 }
 
@@ -130,25 +170,43 @@ static wmOperatorStatus brush_asset_save_as_exec(bContext *C, wmOperator *op)
 
   /* Determine file path to save to. */
   PropertyRNA *name_prop = RNA_struct_find_property(op->ptr, "name");
+  /* FIXME: MAX_ID_NAME & FILE_MAXFILE
+   *
+   * This `name` should be `MAX_ID_NAME - 2` long.
+   *
+   * This name might also be used as filename for the saved asset, thus hitting the size issue
+   * between ID names and file names (FILE_MAXFILE). */
   char name[MAX_NAME] = "";
   if (RNA_property_is_set(op->ptr, name_prop)) {
     RNA_property_string_get(op->ptr, name_prop, name);
   }
   if (name[0] == '\0') {
-    STRNCPY(name, brush->id.name + 2);
+    STRNCPY_UTF8(name, brush->id.name + 2);
   }
 
-  const bUserAssetLibrary *user_library = asset::get_asset_library_from_opptr(*op->ptr);
-  if (!user_library) {
-    return OPERATOR_CANCELLED;
-  }
+  const eAssetLibraryType enum_value = eAssetLibraryType(
+      RNA_enum_get(op->ptr, "asset_library_reference"));
+  const bool is_local_library = enum_value == ASSET_LIBRARY_LOCAL;
 
-  asset_system::AssetLibrary *library = AS_asset_library_load(
-      bmain, asset::user_library_to_library_ref(*user_library));
+  AssetLibraryReference library_reference;
+  const bUserAssetLibrary *user_library = nullptr;
+  if (is_local_library) {
+    library_reference = asset_system::current_file_library_reference();
+  }
+  else {
+    user_library = asset::get_asset_library_from_opptr(*op->ptr);
+    if (!user_library) {
+      return OPERATOR_CANCELLED;
+    }
+    library_reference = asset::user_library_to_library_ref(*user_library);
+  }
+  asset_system::AssetLibrary *library = AS_asset_library_load(bmain, library_reference);
   if (!library) {
     BKE_report(op->reports, RPT_ERROR, "Failed to load asset library");
     return OPERATOR_CANCELLED;
   }
+
+  BLI_assert(is_local_library || user_library);
 
   /* Turn brush into asset if it isn't yet. */
   if (!ID_IS_ASSET(&brush->id)) {
@@ -157,50 +215,67 @@ static wmOperatorStatus brush_asset_save_as_exec(bContext *C, wmOperator *op)
   }
   BLI_assert(ID_IS_ASSET(&brush->id));
 
+  if (is_local_library) {
+    const Brush *original_brush = brush;
+    brush = BKE_brush_duplicate(
+        bmain, brush, USER_DUP_OBDATA | USER_DUP_LINKED_ID, LIB_ID_DUPLICATE_IS_ROOT_ID);
+
+    BKE_libblock_rename(*bmain, brush->id, name);
+    asset::mark_id(&brush->id);
+    BLI_assert(brush->id.us == 1);
+
+    BKE_asset_metadata_free(&brush->id.asset_data);
+    brush->id.asset_data = BKE_asset_metadata_copy(original_brush->id.asset_data);
+    BLI_assert(brush->id.asset_data != nullptr);
+  }
+
   /* Add asset to catalog. */
+  /* Note: This needs to happen after the local asset is created but BEFORE a non-local library
+   * is saved */
   char catalog_path_c[MAX_NAME];
   RNA_string_get(op->ptr, "catalog_path", catalog_path_c);
 
   AssetMetaData &meta_data = *brush->id.asset_data;
   if (catalog_path_c[0]) {
-    const asset_system::AssetCatalogPath catalog_path(catalog_path_c);
+    const asset_system::AssetCatalogPath catalog_path =
+        asset_system::AssetCatalogPath::from_user_input(catalog_path_c);
     const asset_system::AssetCatalog &catalog = asset::library_ensure_catalogs_in_path(
         *library, catalog_path);
     BKE_asset_metadata_catalog_id_set(&meta_data, catalog.catalog_id, catalog.simple_name.c_str());
   }
 
-  AssetWeakReference brush_asset_reference;
-  const std::optional<std::string> final_full_asset_filepath = bke::asset_edit_id_save_as(
-      *bmain, brush->id, name, *user_library, brush_asset_reference, *op->reports);
-  if (!final_full_asset_filepath) {
-    return OPERATOR_CANCELLED;
+  if (!is_local_library) {
+    AssetWeakReference brush_asset_reference;
+    const std::optional<std::string> final_full_asset_filepath = bke::asset_edit_id_save_as(
+        *bmain, brush->id, name, *user_library, brush_asset_reference, *op->reports);
+    if (!final_full_asset_filepath) {
+      return OPERATOR_CANCELLED;
+    }
+    library->catalog_service().write_to_disk(*final_full_asset_filepath);
+
+    brush = reinterpret_cast<Brush *>(
+        bke::asset_edit_id_from_weak_reference(*bmain, ID_BR, brush_asset_reference));
+    brush->has_unsaved_changes = false;
   }
 
-  library->catalog_service().write_to_disk(*final_full_asset_filepath);
   asset::shelf::show_catalog_in_visible_shelves(*C, catalog_path_c);
-
-  brush = reinterpret_cast<Brush *>(
-      bke::asset_edit_id_from_weak_reference(*bmain, ID_BR, brush_asset_reference));
-  brush->has_unsaved_changes = false;
 
   if (!WM_toolsystem_activate_brush_and_tool(C, paint, brush)) {
     /* Note brush asset was still saved in editable asset library, so was not a no-op. */
     BKE_report(op->reports, RPT_WARNING, "Unable to activate just-saved brush asset");
   }
 
-  asset::refresh_asset_library(C, *user_library);
+  asset::refresh_asset_library(C, library_reference);
   WM_main_add_notifier(NC_ASSET | ND_ASSET_LIST | NA_ADDED, nullptr);
-  WM_main_add_notifier(NC_BRUSH | NA_EDITED, brush);
+  if (is_local_library) {
+    WM_main_add_notifier(NC_BRUSH | NA_ADDED, brush);
+    WM_file_tag_modified();
+  }
+  else {
+    WM_main_add_notifier(NC_BRUSH | NA_EDITED, brush);
+  }
 
   return OPERATOR_FINISHED;
-}
-
-static bool library_is_editable(const AssetLibraryReference &library)
-{
-  if (library.type == ASSET_LIBRARY_ESSENTIALS) {
-    return false;
-  }
-  return true;
 }
 
 static wmOperatorStatus brush_asset_save_as_invoke(bContext *C,
@@ -215,29 +290,22 @@ static wmOperatorStatus brush_asset_save_as_invoke(bContext *C,
     return OPERATOR_CANCELLED;
   }
   const asset_system::AssetLibrary &library = asset->owner_asset_library();
-  const std::optional<AssetLibraryReference> library_ref = library.library_reference();
-  if (!library_ref) {
-    BLI_assert_unreachable();
-    return OPERATOR_CANCELLED;
-  }
 
   RNA_string_set(op->ptr, "name", asset->get_name().c_str());
 
-  /* If the library isn't saved from the operator's last execution, find the current library or the
-   * first library if the current library isn't editable. */
+  /* If the library isn't saved from the operator's last execution, use the asset's owner library
+   * or fall back to the first library if the current library isn't editable. */
   if (!RNA_struct_property_is_set_ex(op->ptr, "asset_library_reference", false)) {
-    if (library_is_editable(*library_ref)) {
-      RNA_enum_set(op->ptr,
-                   "asset_library_reference",
-                   asset::library_reference_to_enum_value(&*library_ref));
+    std::optional<AssetLibraryReference> dest_library_ref =
+        ed::asset::get_user_library_ref_for_save(&library);
+
+    if (!dest_library_ref) {
+      BKE_report(op->reports, RPT_WARNING, "No editable asset library to save into");
+      return OPERATOR_CANCELLED;
     }
-    else {
-      const AssetLibraryReference first_library = asset::user_library_to_library_ref(
-          *static_cast<const bUserAssetLibrary *>(U.asset_libraries.first));
-      RNA_enum_set(op->ptr,
-                   "asset_library_reference",
-                   asset::library_reference_to_enum_value(&first_library));
-    }
+    RNA_enum_set(op->ptr,
+                 "asset_library_reference",
+                 asset::library_reference_to_enum_value(&*dest_library_ref));
   }
 
   /* By default, put the new asset in the same catalog as the existing asset. */
@@ -259,8 +327,9 @@ static const EnumPropertyItem *rna_asset_library_reference_itemf(bContext * /*C*
   const EnumPropertyItem *items = asset::library_reference_to_rna_enum_itemf(
       /* Only get writable libraries. */
       /*include_readonly=*/false,
-      /* Saving brushes to the current file isn't working correctly yet. */
-      /*include_current_file=*/false);
+      /*include_current_file=*/true,
+      /*include_remote_libraries=*/false,
+      /*include_separate_online_essentials=*/false);
   if (!items) {
     *r_free = false;
     return nullptr;
@@ -325,13 +394,14 @@ static wmOperatorStatus brush_asset_edit_metadata_exec(bContext *C, wmOperator *
   RNA_string_get(op->ptr, "catalog_path", catalog_path_c);
 
   AssetMetaData &meta_data = *brush->id.asset_data;
-  MEM_SAFE_FREE(meta_data.author);
+  MEM_SAFE_DELETE(meta_data.author);
   meta_data.author = RNA_string_get_alloc(op->ptr, "author", nullptr, 0, nullptr);
-  MEM_SAFE_FREE(meta_data.description);
+  MEM_SAFE_DELETE(meta_data.description);
   meta_data.description = RNA_string_get_alloc(op->ptr, "description", nullptr, 0, nullptr);
 
   if (catalog_path_c[0]) {
-    const asset_system::AssetCatalogPath catalog_path(catalog_path_c);
+    const asset_system::AssetCatalogPath catalog_path =
+        asset_system::AssetCatalogPath::from_user_input(catalog_path_c);
     const asset_system::AssetCatalog &catalog = asset::library_ensure_catalogs_in_path(
         library, catalog_path);
     BKE_asset_metadata_catalog_id_set(&meta_data, catalog.catalog_id, catalog.simple_name.c_str());
@@ -429,7 +499,7 @@ static bool brush_asset_edit_metadata_poll(bContext *C)
     BLI_assert_unreachable();
     return false;
   }
-  if (!library_is_editable(*library_ref)) {
+  if (asset->owner_asset_library().is_read_only()) {
     CTX_wm_operator_poll_msg_set(C, "Asset library is not editable");
     return false;
   }
@@ -578,7 +648,7 @@ static wmOperatorStatus brush_asset_delete_invoke(bContext *C,
           IFACE_("Permanently delete brush asset blend file. This cannot be undone.") :
           IFACE_("Permanently delete brush. This cannot be undone."),
       IFACE_("Delete"),
-      ALERT_ICON_WARNING,
+      ui::AlertIcon::Warning,
       false);
 }
 
@@ -626,11 +696,10 @@ static bool brush_asset_save_poll(bContext *C)
   const std::optional<AssetLibraryReference> library_ref = get_asset_library_reference(
       *C, *paint, *brush);
   if (!library_ref) {
-    BLI_assert_unreachable();
     return false;
   }
 
-  if ((library_ref->type == ASSET_LIBRARY_LOCAL)) {
+  if (library_ref->type == ASSET_LIBRARY_LOCAL) {
     CTX_wm_operator_poll_msg_set(C, "Assets in the current file cannot be individually saved");
     return false;
   }
@@ -689,10 +758,9 @@ static bool brush_asset_revert_poll(bContext *C)
   const std::optional<AssetLibraryReference> library_ref = get_asset_library_reference(
       *C, *paint, *brush);
   if (!library_ref) {
-    BLI_assert_unreachable();
     return false;
   }
-  if ((library_ref->type == ASSET_LIBRARY_LOCAL)) {
+  if (library_ref->type == ASSET_LIBRARY_LOCAL) {
     CTX_wm_operator_poll_msg_set(C, "Assets in the current file cannot be reverted");
     return false;
   }
@@ -711,7 +779,7 @@ static wmOperatorStatus brush_asset_revert_exec(bContext *C, wmOperator *op)
     BKE_paint_brush_set(paint, reinterpret_cast<Brush *>(reverted_id));
   }
   else {
-    /* bke::asset_edit_id_revert() deleted the brush for sure, even on failure. Fallback to the
+    /* bke::asset_edit_id_revert() deleted the brush for sure, even on failure. Fall back to the
      * default. */
     BKE_paint_brush_set_default(bmain, paint);
   }

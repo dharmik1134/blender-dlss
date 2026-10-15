@@ -60,36 +60,6 @@ TEST(VulkanDataConversion, infinity_upper)
   EXPECT_EQ(f10_inf, f10_inf_expected);
 }
 
-TEST(VulkanDataConversion, vertex_format_i32_as_float)
-{
-  GPUVertFormat source_format;
-  GPU_vertformat_clear(&source_format);
-  GPU_vertformat_attr_add(&source_format, "pos", GPU_COMP_I32, 2, GPU_FETCH_INT_TO_FLOAT);
-  VertexFormat_pack(&source_format);
-
-  union TestData {
-    int2 pos_i;
-    float2 pos_fl;
-  };
-  TestData test_data[4];
-  test_data[0].pos_i = int2(0, 1);
-  test_data[1].pos_i = int2(1, 2);
-  test_data[2].pos_i = int2(2, 3);
-  test_data[3].pos_i = int2(3, 4);
-
-  VertexFormatConverter converter;
-  converter.init(&source_format);
-
-  EXPECT_TRUE(converter.needs_conversion());
-
-  converter.convert(&test_data, &test_data, 4);
-
-  EXPECT_EQ(test_data[0].pos_fl, float2(0.0, 1.0));
-  EXPECT_EQ(test_data[1].pos_fl, float2(1.0, 2.0));
-  EXPECT_EQ(test_data[2].pos_fl, float2(2.0, 3.0));
-  EXPECT_EQ(test_data[3].pos_fl, float2(3.0, 4.0));
-}
-
 TEST(VulkanDataConversion, texture_rgb16f_as_floats_to_rgba16f)
 {
   const size_t num_pixels = 4;
@@ -112,10 +82,20 @@ TEST(VulkanDataConversion, texture_rgb16f_as_floats_to_rgba16f)
   };
 
   uint64_t device[num_pixels];
-  convert_host_to_device(device, input, num_pixels, GPU_DATA_FLOAT, GPU_RGB16F, GPU_RGBA16F);
+  convert_host_to_device(device,
+                         input,
+                         num_pixels,
+                         GPU_DATA_FLOAT,
+                         TextureFormat::SFLOAT_16_16_16,
+                         TextureFormat::SFLOAT_16_16_16_16);
 
   float read_back[num_pixels * 3];
-  convert_device_to_host(read_back, device, num_pixels, GPU_DATA_FLOAT, GPU_RGB16F, GPU_RGBA16F);
+  convert_device_to_host(read_back,
+                         device,
+                         num_pixels,
+                         GPU_DATA_FLOAT,
+                         TextureFormat::SFLOAT_16_16_16,
+                         TextureFormat::SFLOAT_16_16_16_16);
 
   for (int i : IndexRange(num_pixels * 3)) {
     EXPECT_NEAR(input[i], read_back[i], 0.01);
@@ -144,10 +124,20 @@ TEST(VulkanDataConversion, texture_rgb32f_as_floats_to_rgba32f)
   };
 
   float device[num_pixels * 4];
-  convert_host_to_device(device, input, num_pixels, GPU_DATA_FLOAT, GPU_RGB32F, GPU_RGBA32F);
+  convert_host_to_device(device,
+                         input,
+                         num_pixels,
+                         GPU_DATA_FLOAT,
+                         TextureFormat::SFLOAT_32_32_32,
+                         TextureFormat::SFLOAT_32_32_32_32);
 
   float read_back[num_pixels * 3];
-  convert_device_to_host(read_back, device, num_pixels, GPU_DATA_FLOAT, GPU_RGB32F, GPU_RGBA32F);
+  convert_device_to_host(read_back,
+                         device,
+                         num_pixels,
+                         GPU_DATA_FLOAT,
+                         TextureFormat::SFLOAT_32_32_32,
+                         TextureFormat::SFLOAT_32_32_32_32);
 
   for (int i : IndexRange(num_pixels * 3)) {
     EXPECT_NEAR(input[i], read_back[i], 0.01);

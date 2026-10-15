@@ -8,8 +8,10 @@
 
 #pragma once
 
-#include "BKE_vfont.hh"
+#include "BLI_math_color_c.hh"
 #include "BLI_math_matrix.hh"
+
+#include "BKE_vfont.hh"
 
 #include "overlay_base.hh"
 
@@ -32,9 +34,9 @@ class Text : Overlay {
   LinePrimitiveBuf box_line_buf_;
 
   /** A solid quad. */
-  gpu::Batch *quad = nullptr;
+  Batch *quad = nullptr;
   /** A wire quad. */
-  gpu::Batch *quad_wire = nullptr;
+  Batch *quad_wire = nullptr;
 
  public:
   Text(SelectionType selection_type) : box_line_buf_(selection_type, "box_line_buf_") {}
@@ -64,7 +66,7 @@ class Text : Overlay {
         auto &sub = ps_.sub("text_selection");
         sub.state_set(default_state, state.clipping_plane_count);
         sub.shader_set(res.shaders->uniform_color.get());
-        UI_GetThemeColor4fv(TH_WIDGET_TEXT_SELECTION, color);
+        ui::theme::get_color_4fv(TH_WIDGET_TEXT_SELECTION, color);
         srgb_to_linearrgb_v4(color, color);
         sub.push_constant("ucolor", color);
         selection_ps_ = &sub;
@@ -77,7 +79,7 @@ class Text : Overlay {
                           DRW_STATE_DEPTH_GREATER_EQUAL,
                       state.clipping_plane_count);
         sub.shader_set(res.shaders->uniform_color.get());
-        UI_GetThemeColor4fv(TH_WIDGET_TEXT_HIGHLIGHT, color);
+        ui::theme::get_color_4fv(TH_WIDGET_TEXT_HIGHLIGHT, color);
         srgb_to_linearrgb_v4(color, color);
         sub.push_constant("ucolor", color);
         selection_highlight_ps_ = &sub;
@@ -89,7 +91,7 @@ class Text : Overlay {
         sub.state_set(default_state, state.clipping_plane_count);
         sub.shader_set(res.shaders->uniform_color.get());
         sub.state_set(default_state, state.clipping_plane_count);
-        UI_GetThemeColor4fv(TH_WIDGET_TEXT_CURSOR, color);
+        ui::theme::get_color_4fv(TH_WIDGET_TEXT_CURSOR, color);
         srgb_to_linearrgb_v4(color, color);
         sub.push_constant("ucolor", color);
         cursor_ps_ = &sub;
@@ -177,20 +179,20 @@ class Text : Overlay {
       }
       float4x2 box;
       /* NOTE: v2_quad_corners_to_mat4 don't need the 3rd corner. */
-      if (sb->rot == 0.0f) {
+      if (sb->rotate == 0.0f) {
         box[0] = float2(sb->x, sb->y);
         box[1] = float2(sb->x + selboxw, sb->y);
         box[3] = float2(sb->x, sb->y + sb->h);
       }
       else {
-        float2x2 mat = math::from_rotation<float2x2>(sb->rot);
+        float2x2 mat = math::from_rotation<float2x2>(sb->rotate);
         box[0] = float2(sb->x, sb->y);
         box[1] = mat[0] * selboxw + float2(&sb->x);
         box[3] = mat[1] * sb->h + float2(&sb->x);
       }
       float4x4 mat;
       v2_quad_corners_to_mat4(box, mat);
-      ResourceHandle res_handle = manager.resource_handle(ob_to_world * mat);
+      ResourceHandleRange res_handle = manager.resource_handle(ob_to_world * mat);
       selection_ps_->draw(quad, res_handle);
       selection_highlight_ps_->draw(quad, res_handle);
     }
@@ -202,7 +204,7 @@ class Text : Overlay {
     float4x2 cursor = float4x2(&edit_font->textcurs[0][0]);
     float4x4 mat;
     v2_quad_corners_to_mat4(cursor, mat);
-    ResourceHandle res_handle = manager.resource_handle(ob_to_world * mat);
+    ResourceHandleRange res_handle = manager.resource_handle(ob_to_world * mat);
 
     cursor_ps_->draw(quad, res_handle);
 
@@ -213,13 +215,15 @@ class Text : Overlay {
 
   void add_boxes(const Resources &res, const Curve &cu, const float4x4 &ob_to_world)
   {
+    const EditFont *edit_font = cu.editfont;
     for (const int i : IndexRange(cu.totbox)) {
       const TextBox &tb = cu.tb[i];
       const bool is_active = (i == (cu.actbox - 1));
       const float4 &color = is_active ? res.theme.colors.active_object : res.theme.colors.wire;
 
       if ((tb.w != 0.0f) || (tb.h != 0.0f)) {
-        const float3 top_left = float3(cu.xof + tb.x, cu.yof + tb.y + cu.fsize_realtime, 0.001);
+        const float3 top_left = float3(
+            cu.xof + tb.x, cu.yof + tb.y + edit_font->font_size_eval, 0.001);
         const float3 w = float3(tb.w, 0.0f, 0.0f);
         const float3 h = float3(0.0f, tb.h, 0.0f);
         float4x3 vecs = float4x3(top_left, top_left + w, top_left + w - h, top_left - h);

@@ -25,7 +25,7 @@ ccl_device void bsdf_transparent_setup(ccl_private ShaderData *sd,
 
   sd->closure_transparent_extinction += weight;
 
-  if (sd->flag & SD_TRANSPARENT) {
+  if (sd->runtime_flag & SR_TRANSPARENT) {
     /* Add weight to existing transparent BSDF. */
     for (int i = 0; i < sd->num_closure; i++) {
       ccl_private ShaderClosure *sc = &sd->closure[i];
@@ -38,7 +38,7 @@ ccl_device void bsdf_transparent_setup(ccl_private ShaderData *sd,
     }
   }
   else {
-    sd->flag |= SD_BSDF | SD_TRANSPARENT;
+    sd->runtime_flag |= SR_BSDF | SR_TRANSPARENT;
 
     if (path_flag & PATH_RAY_TERMINATE) {
       /* In this case the number of closures is set to zero to disable
@@ -61,17 +61,17 @@ ccl_device void bsdf_transparent_setup(ccl_private ShaderData *sd,
   }
 }
 
-ccl_device Spectrum bsdf_transparent_eval(const ccl_private ShaderClosure *sc,
-                                          const float3 wi,
-                                          const float3 wo,
+ccl_device Spectrum bsdf_transparent_eval(const ccl_private ShaderClosure * /*sc*/,
+                                          const float3 /*wi*/,
+                                          const float3 /*wo*/,
                                           ccl_private float *pdf)
 {
   *pdf = 0.0f;
   return zero_spectrum();
 }
 
-ccl_device int bsdf_transparent_sample(const ccl_private ShaderClosure *sc,
-                                       const float3 Ng,
+ccl_device int bsdf_transparent_sample(const ccl_private ShaderClosure * /*sc*/,
+                                       const float3 /*Ng*/,
                                        const float3 wi,
                                        ccl_private Spectrum *eval,
                                        ccl_private float3 *wo,

@@ -2,120 +2,76 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup bke
+ */
+
 #include "CLG_log.h"
 
-#include "BLI_assert.h"
+#include "BLI_assert.hh"
+#include "BLI_color_types.hh"
+#include "BLI_generic_array.hh"
 #include "BLI_implicit_sharing.hh"
+#include "BLI_memory_counter.hh"
 #include "BLI_resource_scope.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_vector_set.hh"
+
+#include "PRF_profile.hh"
+
+#include "BLT_translation.hh"
 
 #include "BLO_read_write.hh"
 
 #include "DNA_attribute_types.h"
 #include "DNA_meshdata_types.h"
+#include "DNA_userdef_types.h"
 
 #include "BKE_attribute.hh"
 #include "BKE_attribute_legacy_convert.hh"
 #include "BKE_attribute_storage.hh"
 #include "BKE_attribute_storage_blend_write.hh"
+#include "BKE_idtype.hh"
 
-static CLG_LogRef LOG = {"bke.attribute_storage"};
+#include <ranges>
 
-namespace blender::bke {
+namespace blender {
 
-class ArrayDataImplicitSharing : public ImplicitSharingInfo {
- private:
-  void *data_;
-  int64_t size_;
-  const CPPType &type_;
-  /* This struct could also store caches about the array data, like the min and max values. */
+static CLG_LogRef LOG = {"geom.attribute"};
 
- public:
-  ArrayDataImplicitSharing(void *data, const int64_t size, const CPPType &type)
-      : ImplicitSharingInfo(), data_(data), size_(size), type_(type)
-  {
-  }
+namespace bke {
 
- private:
-  void delete_self_with_data() override
-  {
-    if (data_ != nullptr) {
-      type_.destruct_n(data_, size_);
-      MEM_freeN(data_);
-    }
-    MEM_delete(this);
-  }
-
-  void delete_data_only() override
-  {
-    type_.destruct_n(data_, size_);
-    MEM_freeN(data_);
-    data_ = nullptr;
-    size_ = 0;
-  }
-};
-
-void AttributeStorage::foreach(FunctionRef<void(Attribute &)> fn)
+static GPointer default_value_for_type(const CPPType &type)
 {
-  for (const std::unique_ptr<Attribute> &attribute : this->runtime->attributes) {
-    fn(*attribute);
+  if (type.is<ColorGeometry4f>()) {
+    static constexpr ColorGeometry4f default_color(1.0f, 1.0f, 1.0f, 1.0f);
+    return GPointer(type, &default_color);
   }
-}
-void AttributeStorage::foreach(FunctionRef<void(const Attribute &)> fn) const
-{
-  for (const std::unique_ptr<Attribute> &attribute : this->runtime->attributes) {
-    fn(*attribute);
+  if (type.is<ColorGeometry4b>()) {
+    static constexpr ColorGeometry4b default_color(255, 255, 255, 255);
+    return GPointer(type, &default_color);
   }
+  return GPointer(type, type.default_value());
 }
 
-static ImplicitSharingInfo *create_sharing_info_for_array(void *data,
-                                                          const int64_t size,
-                                                          const CPPType &type)
+Attribute::Attribute(std::string name, const AttrDomain domain, GList data)
+    : name_(std::move(name)), domain_(domain), data_(std::move(data))
 {
-  return MEM_new<ArrayDataImplicitSharing>(__func__, data, size, type);
+  BLI_assert(&attribute_type_to_cpp_type(cpp_type_to_attribute_type(data_.cpp_type())) ==
+             &data_.cpp_type());
 }
 
-AttrStorageType Attribute::storage_type() const
+GList Attribute::default_array_data(const CPPType &type, const int64_t domain_size)
 {
-  if (std::get_if<Attribute::ArrayData>(&data_)) {
-    return AttrStorageType::Array;
-  }
-  if (std::get_if<Attribute::SingleData>(&data_)) {
-    return AttrStorageType::Single;
-  }
-  BLI_assert_unreachable();
-  return AttrStorageType::Array;
-}
-
-Attribute::DataVariant &Attribute::data_for_write()
-{
-  if (auto *data = std::get_if<Attribute::ArrayData>(&data_)) {
-    if (data->sharing_info->is_mutable()) {
-      data->sharing_info->tag_ensured_mutable();
-      return data_;
-    }
-
-    const CPPType &cpp_type = attribute_type_to_cpp_type(type_);
-    void *new_data = MEM_malloc_arrayN_aligned(
-        data->size, cpp_type.size, cpp_type.alignment, __func__);
-    cpp_type.copy_construct_n(data->data, new_data, data->size);
-
-    data->data = new_data;
-    data->sharing_info = ImplicitSharingPtr<>(
-        create_sharing_info_for_array(data->data, data->size, cpp_type));
-  }
-  else if (std::get_if<Attribute::SingleData>(&data_)) {
-    /* Not yet implemented because #SingleData isn't used at runtime yet. */
-    BLI_assert_unreachable();
-  }
-  return data_;
+  return GList(
+      type, GList::ArrayData::ForValue(default_value_for_type(type), domain_size), domain_size);
 }
 
 AttributeStorage::AttributeStorage()
 {
   this->dna_attributes = nullptr;
   this->dna_attributes_num = 0;
+  memset(this->_pad, 0, sizeof(this->_pad));
   this->runtime = MEM_new<AttributeStorageRuntime>(__func__);
 }
 
@@ -125,9 +81,9 @@ AttributeStorage::AttributeStorage(const AttributeStorage &other)
   this->dna_attributes_num = 0;
   this->runtime = MEM_new<AttributeStorageRuntime>(__func__);
   this->runtime->attributes.reserve(other.runtime->attributes.size());
-  other.foreach([&](const Attribute &attribute) {
+  for (const Attribute &attribute : other) {
     this->runtime->attributes.add_new(std::make_unique<Attribute>(attribute));
-  });
+  }
 }
 
 AttributeStorage &AttributeStorage::operator=(const AttributeStorage &other)
@@ -162,10 +118,29 @@ AttributeStorage::~AttributeStorage()
   MEM_delete(this->runtime);
 }
 
+int AttributeStorage::count() const
+{
+  return this->runtime->attributes.size();
+}
+
+Attribute &AttributeStorage::at_index(int index)
+{
+  return *this->runtime->attributes[index];
+}
+const Attribute &AttributeStorage::at_index(int index) const
+{
+  return *this->runtime->attributes[index];
+}
+
+int AttributeStorage::index_of(StringRef name) const
+{
+  return this->runtime->attributes.index_of_try_as(name);
+}
+
 const Attribute *AttributeStorage::lookup(const StringRef name) const
 {
-  const std::unique_ptr<blender::bke::Attribute> *attribute =
-      this->runtime->attributes.lookup_key_ptr_as(name);
+  const std::unique_ptr<bke::Attribute> *attribute = this->runtime->attributes.lookup_key_ptr_as(
+      name);
   if (!attribute) {
     return nullptr;
   }
@@ -174,42 +149,130 @@ const Attribute *AttributeStorage::lookup(const StringRef name) const
 
 Attribute *AttributeStorage::lookup(const StringRef name)
 {
-  const std::unique_ptr<blender::bke::Attribute> *attribute =
-      this->runtime->attributes.lookup_key_ptr_as(name);
+  const std::unique_ptr<bke::Attribute> *attribute = this->runtime->attributes.lookup_key_ptr_as(
+      name);
   if (!attribute) {
     return nullptr;
   }
   return attribute->get();
 }
 
-Attribute &AttributeStorage::add(std::string name,
-                                 const AttrDomain domain,
-                                 const AttrType data_type,
-                                 Attribute::DataVariant data)
+Attribute &AttributeStorage::add(std::string name, const AttrDomain domain, GList data)
 {
+  BLI_assert(!name.empty());
   BLI_assert(!this->lookup(name));
-  std::unique_ptr<Attribute> ptr = std::make_unique<Attribute>();
+  std::unique_ptr<Attribute> ptr = std::make_unique<Attribute>(
+      std::move(name), domain, std::move(data));
   Attribute &attribute = *ptr;
-  attribute.name_ = std::move(name);
-  attribute.domain_ = domain;
-  attribute.type_ = data_type;
-  attribute.data_ = std::move(data);
   this->runtime->attributes.add_new(std::move(ptr));
   return attribute;
 }
 
 bool AttributeStorage::remove(const StringRef name)
 {
-  return this->runtime->attributes.remove_as(name);
+  const int index = this->runtime->attributes.index_of_try_as(name);
+  if (index == -1) {
+    return false;
+  }
+  Vector<std::unique_ptr<Attribute>> old_vector = this->runtime->attributes.extract_vector();
+  old_vector.remove(index);
+  this->runtime->attributes.reserve(old_vector.size());
+  for (std::unique_ptr<Attribute> &attribute : old_vector) {
+    this->runtime->attributes.add_new(std::move(attribute));
+  }
+  return true;
 }
 
-std::string AttributeStorage::unique_name_calc(const StringRef name)
+bool AttributeStorage::remove(const Set<StringRef> &names)
 {
-  return BLI_uniquename_cb(
-      [&](const StringRef check_name) { return this->lookup(check_name) != nullptr; }, '.', name);
+  const int removed_num = this->runtime->attributes.remove_if(
+      [&](const std::unique_ptr<Attribute> &attr) { return names.contains(attr->name()); });
+  return removed_num > 0;
 }
 
-static void read_array_data(BlendDataReader &reader,
+bool AttributeStorage::remove(const Set<const Attribute *> &attributes)
+{
+#ifndef NDEBUG
+  for (const Attribute *attr : attributes) {
+    BLI_assert(this->runtime->attributes.lookup_key_as(attr->name()).get() == attr);
+  }
+#endif
+  if (attributes.is_empty()) {
+    return false;
+  }
+  const int removed_num = this->runtime->attributes.remove_if(
+      [&](const std::unique_ptr<Attribute> &attr) { return attributes.contains(attr.get()); });
+  return removed_num > 0;
+}
+
+std::string AttributeStorage::unique_name_calc(const StringRef name) const
+{
+  const StringRef name_final = name.is_empty() ? DATA_("Attribute") : name;
+  return BLI_uniquename_cb(
+      [&](const StringRef check_name) { return this->lookup(check_name) != nullptr; },
+      '.',
+      name_final);
+}
+
+void AttributeStorage::rename(Attribute &attr, std::string new_name)
+{
+  BLI_assert(!new_name.empty());
+  /* The VectorSet must be rebuilt from scratch because the data used to create the hash is
+   * changed. */
+  Vector<std::unique_ptr<Attribute>> old_vector = this->runtime->attributes.extract_vector();
+  attr.name_ = std::move(new_name);
+  this->runtime->attributes.reserve(old_vector.size());
+  for (std::unique_ptr<Attribute> &attribute : old_vector) {
+    if (attribute->name() == attr.name_ && attribute.get() != &attr) {
+      continue;
+    }
+    this->runtime->attributes.add_new(std::move(attribute));
+  }
+}
+
+void AttributeStorage::rename(const StringRef old_name, std::string new_name)
+{
+  BLI_assert(this->lookup(old_name) != nullptr);
+  this->rename(*this->lookup(old_name), std::move(new_name));
+}
+
+void AttributeStorage::rename(const Map<Attribute *, StringRef> &renames)
+{
+  /* All the attributes need to be contained in this #AttributeStorage. */
+  BLI_assert(std::all_of(renames.keys().begin(), renames.keys().end(), [&](const Attribute *attr) {
+    return std::any_of(this->runtime->attributes.begin(),
+                       this->runtime->attributes.end(),
+                       [&](const std::unique_ptr<Attribute> &a) { return a.get() == attr; });
+  }));
+  if (renames.is_empty()) {
+    return;
+  }
+  Vector<std::unique_ptr<Attribute>, 16> renamed;
+  renamed.reserve(this->runtime->attributes.size());
+  while (!this->runtime->attributes.is_empty()) {
+    std::unique_ptr<Attribute> attr = this->runtime->attributes.pop();
+    if (const std::optional<StringRef> name = renames.lookup_try(attr.get())) {
+      attr->name_ = *name;
+    }
+    renamed.append_unchecked(std::move(attr));
+  }
+  for (std::unique_ptr<Attribute> &attribute : renamed | std::views::reverse) {
+    this->runtime->attributes.add_new(std::move(attribute));
+  }
+}
+
+void AttributeStorage::resize(const AttrDomain domain, const int64_t new_size)
+{
+  PRF_scope_with_name("AttributeStorage::resize", ProfileCategory::Default);
+  for (Attribute &attr : *this) {
+    if (attr.domain() != domain) {
+      continue;
+    }
+    attr.data_.resize(new_size);
+  }
+}
+
+static bool read_array_data(BlendDataReader &reader,
                             const int8_t dna_attr_type,
                             const int64_t size,
                             void **data)
@@ -217,48 +280,36 @@ static void read_array_data(BlendDataReader &reader,
   switch (dna_attr_type) {
     case int8_t(AttrType::Bool):
       static_assert(sizeof(bool) == sizeof(int8_t));
-      BLO_read_int8_array(&reader, size, reinterpret_cast<int8_t **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<int8_t **>(data), size);
     case int8_t(AttrType::Int8):
-      BLO_read_int8_array(&reader, size, reinterpret_cast<int8_t **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<int8_t **>(data), size);
     case int8_t(AttrType::Int16_2D):
-      BLO_read_int16_array(&reader, size * 2, reinterpret_cast<int16_t **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<int16_t **>(data), size, 2);
     case int8_t(AttrType::Int32):
-      BLO_read_int32_array(&reader, size, reinterpret_cast<int32_t **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<int32_t **>(data), size);
     case int8_t(AttrType::Int32_2D):
-      BLO_read_int32_array(&reader, size * 2, reinterpret_cast<int32_t **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<int32_t **>(data), size, 2);
     case int8_t(AttrType::Float):
-      BLO_read_float_array(&reader, size, reinterpret_cast<float **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<float **>(data), size);
     case int8_t(AttrType::Float2):
-      BLO_read_float_array(&reader, size * 2, reinterpret_cast<float **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<float **>(data), size, 2);
     case int8_t(AttrType::Float3):
-      BLO_read_float3_array(&reader, size, reinterpret_cast<float **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<float **>(data), size, 3);
     case int8_t(AttrType::Float4x4):
-      BLO_read_float_array(&reader, size * 16, reinterpret_cast<float **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<float **>(data), size, 16);
     case int8_t(AttrType::ColorByte):
-      BLO_read_uint8_array(&reader, size * 4, reinterpret_cast<uint8_t **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<uint8_t **>(data), size, 4);
     case int8_t(AttrType::ColorFloat):
-      BLO_read_float_array(&reader, size * 4, reinterpret_cast<float **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<float **>(data), size, 4);
     case int8_t(AttrType::Quaternion):
-      BLO_read_float_array(&reader, size * 4, reinterpret_cast<float **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<float **>(data), size, 4);
     case int8_t(AttrType::String):
-      BLO_read_struct_array(
-          &reader, MStringProperty, size, reinterpret_cast<MStringProperty **>(data));
-      return;
+      return BLO_read_array(&reader, reinterpret_cast<MStringProperty **>(data), size);
+    case int8_t(AttrType::Float4):
+      return BLO_read_array(&reader, reinterpret_cast<float **>(data), size, 4);
     default:
       *data = nullptr;
-      return;
+      return false;
   }
 }
 
@@ -268,41 +319,94 @@ static void read_shared_array(BlendDataReader &reader,
                               void **data,
                               const ImplicitSharingInfo **sharing_info)
 {
-  const char *func = __func__;
-  *sharing_info = BLO_read_shared(&reader, &data, [&]() -> const ImplicitSharingInfo * {
+  *sharing_info = BLO_read_shared(&reader, data, [&]() -> const ImplicitSharingInfo * {
     read_array_data(reader, dna_attr_type, size, data);
     if (*data == nullptr) {
       return nullptr;
     }
     const CPPType &cpp_type = attribute_type_to_cpp_type(AttrType(dna_attr_type));
-    return MEM_new<ArrayDataImplicitSharing>(func, *data, size, cpp_type);
+    return new ImplicitSharedValue<GArray<>>(cpp_type, *data, size);
   });
 }
 
-static std::optional<Attribute::DataVariant> read_attr_data(BlendDataReader &reader,
-                                                            const int8_t dna_storage_type,
-                                                            const int8_t dna_attr_type,
-                                                            ::Attribute &dna_attr)
+static std::optional<GList> read_attr_data(BlendDataReader &reader,
+                                           const int8_t dna_storage_type,
+                                           const int8_t dna_attr_type,
+                                           const int64_t domain_size,
+                                           blender::Attribute &dna_attr)
 {
+  const CPPType &cpp_type = attribute_type_to_cpp_type(AttrType(dna_attr_type));
   switch (dna_storage_type) {
     case int8_t(AttrStorageType::Array): {
       BLO_read_struct(&reader, AttributeArray, &dna_attr.data);
-      auto &data = *static_cast<::AttributeArray *>(dna_attr.data);
+      auto *dna_data = static_cast<blender::AttributeArray *>(dna_attr.data);
+      dna_attr.data = nullptr;
+      BLI_SCOPED_DEFER([&]() { MEM_delete(dna_data); });
+      auto &data = *dna_data;
       read_shared_array(reader, dna_attr_type, data.size, &data.data, &data.sharing_info);
-      if (!data.data) {
+      if (data.size != 0 && !data.data) {
         return std::nullopt;
       }
-      return Attribute::ArrayData{data.data, data.size, ImplicitSharingPtr<>(data.sharing_info)};
+      GList::ArrayData array_data{data.data, ImplicitSharingPtr<>(data.sharing_info)};
+      if (data.is_single && data.size) {
+        return GList(
+            cpp_type, GList::SingleData::ForValue(GPointer(cpp_type, data.data)), domain_size);
+      }
+      return GList(cpp_type, std::move(array_data), data.size);
     }
     case int8_t(AttrStorageType::Single): {
       BLO_read_struct(&reader, AttributeSingle, &dna_attr.data);
-      auto &data = *static_cast<::AttributeSingle *>(dna_attr.data);
+      auto *dna_data = static_cast<blender::AttributeSingle *>(dna_attr.data);
+      dna_attr.data = nullptr;
+      BLI_SCOPED_DEFER([&]() { MEM_delete(dna_data); });
+      auto &data = *dna_data;
       read_shared_array(reader, dna_attr_type, 1, &data.data, &data.sharing_info);
       if (!data.data) {
         return std::nullopt;
       }
-      return Attribute::SingleData{data.data, ImplicitSharingPtr<>(data.sharing_info)};
+      return GList(cpp_type,
+                   GList::SingleData{data.data, ImplicitSharingPtr<>(data.sharing_info)},
+                   domain_size);
     }
+    default:
+      return std::nullopt;
+  }
+}
+
+void AttributeStorage::count_memory(MemoryCounter &memory) const
+{
+  for (const std::unique_ptr<Attribute> &attr : this->runtime->attributes) {
+    const CPPType &type = attr->data().cpp_type();
+    if (const auto *data = std::get_if<GList::ArrayData>(&attr->data().data())) {
+      memory.add_shared(data->sharing_info.get(), [&](MemoryCounter &shared_memory) {
+        shared_memory.add(attr->data().size() * type.size);
+      });
+    }
+    else if (const auto *data = std::get_if<GList::SingleData>(&attr->data().data())) {
+      memory.add_shared(data->sharing_info.get(),
+                        [&](MemoryCounter &shared_memory) { shared_memory.add(type.size); });
+    }
+  }
+}
+
+static std::optional<AttrType> read_attr_type(const int16_t dna_type)
+{
+  switch (dna_type) {
+    case int16_t(AttrType::Bool):
+    case int16_t(AttrType::Int8):
+    case int16_t(AttrType::Int16_2D):
+    case int16_t(AttrType::Int32):
+    case int16_t(AttrType::Int32_2D):
+    case int16_t(AttrType::Float):
+    case int16_t(AttrType::Float2):
+    case int16_t(AttrType::Float3):
+    case int16_t(AttrType::Float4x4):
+    case int16_t(AttrType::ColorByte):
+    case int16_t(AttrType::ColorFloat):
+    case int16_t(AttrType::Quaternion):
+    case int16_t(AttrType::String):
+    case int16_t(AttrType::Float4):
+      return AttrType(dna_type);
     default:
       return std::nullopt;
   }
@@ -324,43 +428,43 @@ static std::optional<AttrDomain> read_attr_domain(const int8_t dna_domain)
   }
 }
 
-void AttributeStorage::blend_read(BlendDataReader &reader)
+void AttributeStorage::blend_read(BlendDataReader &reader,
+                                  const FunctionRef<int(AttrDomain)> get_domain_size)
 {
   this->runtime = MEM_new<AttributeStorageRuntime>(__func__);
-  this->runtime->attributes.reserve(this->dna_attributes_num);
 
-  BLO_read_struct_array(&reader, ::Attribute, this->dna_attributes_num, &this->dna_attributes);
+  BLO_read_array_and_validate_size(&reader, &this->dna_attributes, &this->dna_attributes_num);
+
+  this->runtime->attributes.reserve(this->dna_attributes_num);
   for (const int i : IndexRange(this->dna_attributes_num)) {
-    ::Attribute &dna_attr = this->dna_attributes[i];
+    blender::Attribute &dna_attr = this->dna_attributes[i];
     BLO_read_string(&reader, &dna_attr.name);
+    BLI_SCOPED_DEFER([&]() { MEM_SAFE_DELETE(dna_attr.name); });
 
     const std::optional<AttrDomain> domain = read_attr_domain(dna_attr.domain);
     if (!domain) {
       continue;
     }
+    if (!read_attr_type(dna_attr.data_type)) {
+      continue;
+    }
 
-    std::optional<Attribute::DataVariant> data = read_attr_data(
-        reader, dna_attr.storage_type, dna_attr.data_type, dna_attr);
+    std::optional<GList> data = read_attr_data(
+        reader, dna_attr.storage_type, dna_attr.data_type, get_domain_size(*domain), dna_attr);
     if (!data) {
       continue;
     }
 
-    std::unique_ptr<Attribute> attribute = std::make_unique<Attribute>();
-    attribute->name_ = dna_attr.name;
-    attribute->domain_ = *domain;
-    attribute->type_ = AttrType(dna_attr.data_type);
-    attribute->data_ = std::move(*data);
+    std::unique_ptr<Attribute> attribute = std::make_unique<Attribute>(
+        dna_attr.name, *domain, std::move(*data));
 
     if (!this->runtime->attributes.add(std::move(attribute))) {
       CLOG_ERROR(&LOG, "Ignoring attribute with duplicate name: \"%s\"", dna_attr.name);
     }
-
-    MEM_SAFE_FREE(dna_attr.name);
-    MEM_SAFE_FREE(dna_attr.data);
   }
 
   /* These fields are not used at runtime. */
-  MEM_SAFE_FREE(this->dna_attributes);
+  MEM_SAFE_DELETE(this->dna_attributes);
   this->dna_attributes_num = 0;
 }
 
@@ -372,99 +476,60 @@ static void write_array_data(BlendWriter &writer,
   switch (data_type) {
     case AttrType::Bool:
       static_assert(sizeof(bool) == sizeof(int8_t));
-      BLO_write_int8_array(&writer, size, static_cast<const int8_t *>(data));
+      writer.write_int8_array(size, static_cast<const int8_t *>(data));
       break;
     case AttrType::Int8:
-      BLO_write_int8_array(&writer, size, static_cast<const int8_t *>(data));
+      writer.write_int8_array(size, static_cast<const int8_t *>(data));
       break;
     case AttrType::Int16_2D:
-      BLO_write_int16_array(&writer, size * 2, static_cast<const int16_t *>(data));
+      writer.write_int16_array(size * 2, static_cast<const int16_t *>(data));
       break;
     case AttrType::Int32:
-      BLO_write_int32_array(&writer, size, static_cast<const int32_t *>(data));
+      writer.write_int32_array(size, static_cast<const int32_t *>(data));
       break;
     case AttrType::Int32_2D:
-      BLO_write_int32_array(&writer, size * 2, static_cast<const int32_t *>(data));
+      writer.write_int32_array(size * 2, static_cast<const int32_t *>(data));
       break;
     case AttrType::Float:
-      BLO_write_float_array(&writer, size, static_cast<const float *>(data));
+      writer.write_float_array(size, static_cast<const float *>(data));
       break;
     case AttrType::Float2:
-      BLO_write_float_array(&writer, size * 2, static_cast<const float *>(data));
+      writer.write_float_array(size * 2, static_cast<const float *>(data));
       break;
     case AttrType::Float3:
-      BLO_write_float3_array(&writer, size, static_cast<const float *>(data));
+      writer.write_float3_array(size, static_cast<const float *>(data));
       break;
     case AttrType::Float4x4:
-      BLO_write_float_array(&writer, size * 16, static_cast<const float *>(data));
+      writer.write_float_array(size * 16, static_cast<const float *>(data));
       break;
     case AttrType::ColorByte:
-      BLO_write_uint8_array(&writer, size * 4, static_cast<const uint8_t *>(data));
+      writer.write_uint8_array(size * 4, static_cast<const uint8_t *>(data));
       break;
     case AttrType::ColorFloat:
-      BLO_write_float_array(&writer, size * 4, static_cast<const float *>(data));
+      writer.write_float_array(size * 4, static_cast<const float *>(data));
       break;
     case AttrType::Quaternion:
-      BLO_write_float_array(&writer, size * 4, static_cast<const float *>(data));
+      writer.write_float_array(size * 4, static_cast<const float *>(data));
       break;
     case AttrType::String:
-      BLO_write_struct_array(
-          &writer, MStringProperty, size, static_cast<const MStringProperty *>(data));
+      writer.write_struct_array_cast<MStringProperty>(size, data);
+      break;
+    case AttrType::Float4:
+      writer.write_float_array(size * 4, static_cast<const float *>(data));
       break;
   }
 }
 
-void attribute_storage_blend_write_prepare(
-    AttributeStorage &data,
-    const Map<AttrDomain, Vector<CustomDataLayer, 16> *> &layers_to_write,
-    AttributeStorage::BlendWriteData &write_data)
+void attribute_storage_blend_write_prepare(AttributeStorage &data,
+                                           const bool use_5_0_compatibility,
+                                           FunctionRef<int(AttrDomain)> get_domain_size,
+                                           AttributeStorage::BlendWriteData &write_data)
 {
-  Set<std::string, 16> all_names_written;
-  for (Vector<CustomDataLayer, 16> *const layers : layers_to_write.values()) {
-    for (const CustomDataLayer &layer : *layers) {
-      all_names_written.add(layer.name);
-    }
-  }
-  data.foreach([&](Attribute &attr) {
-    if (!U.experimental.use_attribute_storage_write) {
-      /* In version 4.5, all attribute data is written in the #CustomData format (at least when the
-       * debug option is not enabled), so the #Attribute needs to be converted to a
-       * #CustomDataLayer in the proper list. This is only relevant when #AttributeStorage is
-       * actually used at runtime.
-       *
-       * When removing this option to always write the new format in 5.0, #BLENDER_FILE_MIN_VERSION
-       * must be increased. */
-      if (const std::optional data_type = attr_type_to_custom_data_type(attr.data_type())) {
-        if (const auto *array_data = std::get_if<Attribute::ArrayData>(&attr.data())) {
-          CustomDataLayer layer{};
-          layer.type = *data_type;
-          layer.data = array_data->data;
-          layer.sharing_info = array_data->sharing_info.get();
-
-          /* Because the #Attribute::name_ `std::string` has no length limit (unlike
-           * #CustomDataLayer::name), we have to manually make the name unique in case it exceeds
-           * the limit. */
-          BLI_uniquename_cb(
-              [&](const StringRefNull name) { return all_names_written.contains(name); },
-              attr.name().c_str(),
-              '.',
-              layer.name,
-              MAX_CUSTOMDATA_LAYER_NAME);
-          all_names_written.add(layer.name);
-
-          layers_to_write.lookup(attr.domain())->append(layer);
-        }
-      }
-      return;
-    }
-
-    /* Names within an AttributeStorage are unique. */
-    all_names_written.add(attr.name());
-    ::Attribute attribute_dna{};
+  for (Attribute &attr : data) {
+    blender::Attribute attribute_dna{};
     attribute_dna.name = attr.name().c_str();
     attribute_dna.data_type = int16_t(attr.data_type());
     attribute_dna.domain = int8_t(attr.domain());
-    attribute_dna.storage_type = int8_t(attr.storage_type());
 
     /* The idea is to use a separate DNA struct for each #AttrStorageType. They each need to have a
      * unique address (while writing a specific ID anyway) in order to be identified when
@@ -472,61 +537,96 @@ void attribute_storage_blend_write_prepare(
      * Using a #ResourceScope is a simple way to get pointer stability when adding every new data
      * struct without the cost of many small allocations or unnecessary overhead of storing a full
      * array for every storage type. */
+    const auto create_dna_array = [&](const GList::ArrayData &array_data,
+                                      const int64_t size) -> AttributeArray & {
+      auto &array_dna = write_data.scope.construct<AttributeArray>();
+      array_dna.data = const_cast<void *>(array_data.data);
+      array_dna.sharing_info = array_data.sharing_info.get();
+      array_dna.size = size;
+      return array_dna;
+    };
 
-    if (const auto *data = std::get_if<Attribute::ArrayData>(&attr.data())) {
-      auto &array_dna = write_data.scope.construct<::AttributeArray>();
-      array_dna.data = data->data;
-      array_dna.sharing_info = data->sharing_info.get();
-      array_dna.size = data->size;
-      attribute_dna.data = &array_dna;
+    if (const auto *data = std::get_if<GList::ArrayData>(&attr.data().data())) {
+      attribute_dna.storage_type = int8_t(AttrStorageType::Array);
+      attribute_dna.data = &create_dna_array(*data, attr.data().size());
     }
-    else if (const auto *data = std::get_if<Attribute::SingleData>(&attr.data())) {
-      auto &single_dna = write_data.scope.construct<::AttributeSingle>();
-      single_dna.data = data->value;
-      single_dna.sharing_info = data->sharing_info.get();
-      attribute_dna.data = &single_dna;
+    else if (const auto *data = std::get_if<GList::SingleData>(&attr.data().data())) {
+      if (use_5_0_compatibility) {
+        attribute_dna.storage_type = int8_t(AttrStorageType::Array);
+        /* Convert single value storage to array storage for forward compatibility.
+         * See #AttributeArray::is_single comment for more details. */
+        const CPPType &cpp_type = attr.data().cpp_type();
+        const GPointer value(cpp_type, data->value);
+        const int domain_size = get_domain_size(attr.domain());
+        auto &array_data = write_data.scope.construct<GList::ArrayData>(
+            GList::ArrayData::ForValue(value, domain_size));
+
+        auto &array_dna = create_dna_array(array_data, domain_size);
+        array_dna.is_single = true;
+        attribute_dna.data = &array_dna;
+      }
+      else {
+        attribute_dna.storage_type = int8_t(AttrStorageType::Single);
+        auto &single_dna = write_data.scope.construct<blender::AttributeSingle>();
+        single_dna.data = const_cast<void *>(data->value);
+        single_dna.sharing_info = data->sharing_info.get();
+        attribute_dna.data = &single_dna;
+      }
     }
 
     write_data.attributes.append(attribute_dna);
-  });
+    write_data.writer->generated_pointer_tag(attribute_dna.data);
+  }
+  data.runtime = nullptr;
 }
 
 static void write_shared_array(BlendWriter &writer,
                                const AttrType data_type,
                                const void *data,
                                const int64_t size,
-                               const ImplicitSharingInfo &sharing_info)
+                               const ImplicitSharingInfo *sharing_info)
 {
   const CPPType &cpp_type = attribute_type_to_cpp_type(data_type);
-  BLO_write_shared(&writer, data, cpp_type.size * size, &sharing_info, [&]() {
+  writer.write_shared(data, cpp_type.size * size, sharing_info, [&]() {
     write_array_data(writer, data_type, data, size);
   });
+}
+
+AttributeStorage::BlendWriteData::BlendWriteData(BlendWriter *writer, ResourceScope &scope)
+    : writer(writer), scope(scope), attributes(scope.construct<Vector<blender::Attribute, 16>>())
+{
 }
 
 void AttributeStorage::blend_write(BlendWriter &writer,
                                    const AttributeStorage::BlendWriteData &write_data)
 {
   /* Use string argument to avoid confusion with the C++ class with the same name. */
-  BLO_write_struct_array_by_name(
-      &writer, "Attribute", write_data.attributes.size(), write_data.attributes.data());
-  for (const ::Attribute &attr_dna : write_data.attributes) {
-    BLO_write_string(&writer, attr_dna.name);
+  writer.write_struct_array_by_name("Attribute",
+                                    write_data.attributes.size(),
+                                    write_data.attributes.data(),
+                                    [](BlendStructWriterVoid &struct_writer) {
+                                      struct_writer.generated_ptr(
+                                          offsetof(blender::Attribute, data));
+                                    });
+  for (const blender::Attribute &attr_dna : write_data.attributes) {
+    writer.write_string(attr_dna.name);
     switch (AttrStorageType(attr_dna.storage_type)) {
       case AttrStorageType::Single: {
-        ::AttributeSingle *single_dna = static_cast<::AttributeSingle *>(attr_dna.data);
-        BLO_write_struct(&writer, AttributeSingle, single_dna);
+        blender::AttributeSingle *single_dna = static_cast<blender::AttributeSingle *>(
+            attr_dna.data);
         write_shared_array(
-            writer, AttrType(attr_dna.data_type), single_dna->data, 1, *single_dna->sharing_info);
+            writer, AttrType(attr_dna.data_type), single_dna->data, 1, single_dna->sharing_info);
+        writer.write_struct(single_dna);
         break;
       }
       case AttrStorageType::Array: {
-        ::AttributeArray *array_dna = static_cast<::AttributeArray *>(attr_dna.data);
-        BLO_write_struct(&writer, AttributeArray, array_dna);
+        blender::AttributeArray *array_dna = static_cast<blender::AttributeArray *>(attr_dna.data);
         write_shared_array(writer,
                            AttrType(attr_dna.data_type),
                            array_dna->data,
                            array_dna->size,
-                           *array_dna->sharing_info);
+                           array_dna->sharing_info);
+        writer.write_struct(array_dna);
         break;
       }
     }
@@ -536,4 +636,26 @@ void AttributeStorage::blend_write(BlendWriter &writer,
   this->dna_attributes_num = 0;
 }
 
-}  // namespace blender::bke
+void AttributeStorage::foreach_working_space_color(const IDTypeForeachColorFunctionCallback &fn)
+{
+  for (const std::unique_ptr<Attribute> &attribute : this->runtime->attributes) {
+    if (attribute->data_type() == bke::AttrType::ColorFloat) {
+      if (auto *data = std::get_if<GList::ArrayData>(&attribute->data_.data())) {
+        fn.implicit_sharing_array(
+            data->sharing_info,
+            reinterpret_cast<ColorGeometry4f *&>(const_cast<void *&>(data->data)),
+            attribute->data_.size());
+      }
+      else if (auto *data = std::get_if<GList::SingleData>(&attribute->data_.data())) {
+        fn.implicit_sharing_array(
+            data->sharing_info,
+            reinterpret_cast<ColorGeometry4f *&>(const_cast<void *&>(data->value)),
+            1);
+      }
+    }
+    /* Byte colors are always Rec.709 sRGB, no conversion needed. */
+  };
+}
+
+}  // namespace bke
+}  // namespace blender
