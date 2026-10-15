@@ -554,13 +554,14 @@ static void draw_marker_line(const uchar *color, int xpos, int ymin, int ymax)
 
 static int marker_get_icon_id(TimeMarker *marker, int flag)
 {
+  const bool is_active = marker->flag & TIME_MARKER_ACTIVE_TEMP;
   if (flag & DRAW_MARKERS_LOCAL) {
-    return (marker->flag & SELECT) ? ICON_PMARKER_SEL : ICON_PMARKER;
+    return is_active ? ICON_PMARKER_SEL : ICON_PMARKER;
   }
   if (marker->camera) {
-    return (marker->flag & SELECT) ? ICON_OUTLINER_OB_CAMERA : ICON_CAMERA_DATA;
+    return is_active ? ICON_OUTLINER_OB_CAMERA : ICON_CAMERA_DATA;
   }
-  return (marker->flag & SELECT) ? ICON_MARKER_HLT : ICON_MARKER;
+  return is_active ? ICON_MARKER_HLT : ICON_MARKER;
 }
 
 static void draw_marker(
@@ -683,14 +684,20 @@ void ED_markers_draw(const bContext *C, int flag)
 
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
 
+  /* Mark the active marker using a temp flag before sorting, since its index can change. */
+  TimeMarker *active_marker = markers->get_active();
+  if (active_marker) {
+    active_marker->flag |= TIME_MARKER_ACTIVE_TEMP;
+  }
+
   /* Markers are not stored by frame order, so we need to sort it here. */
   TimeMarkerList sorted_markers(*markers);
 
   BLI_listbase_sort(&sorted_markers.data, markers_frame_sort);
 
   /**
-   * Set a temporary bit in the marker's flag to indicate that it should be elevated.
-   * This bit will be flipped back at the end of this function.
+   * Set temporary bits in the marker's flag, for easy access in draw_marker.
+   * They will be flipped back at the end of this function.
    */
   for (TimeMarker &marker : sorted_markers.data) {
     const bool is_elevated = (marker.flag & SELECT) ||
@@ -740,9 +747,12 @@ void ED_markers_draw(const bContext *C, int flag)
     marker = next_marker;
   }
 
-  /* Reset the elevated flag. */
-  for (TimeMarker &marker : sorted_markers) {
+  /* Reset the temp flags. */
+  for (TimeMarker &marker : sorted_markers.data) {
     marker.flag &= ~TIME_MARKER_ELEVATED_TEMP;
+  }
+  if (active_marker) {
+    active_marker->flag &= ~TIME_MARKER_ACTIVE_TEMP;
   }
 
   sorted_markers.data.free_no_destruct();
@@ -889,6 +899,7 @@ static wmOperatorStatus ed_marker_add_exec(bContext *C, wmOperator * /*op*/)
   marker->frame = frame;
   SNPRINTF_UTF8(marker->name, "F_%02d", frame);
   BLI_addtail(&markers->data, marker);
+  markers->set_active(marker);
 
   WM_event_add_notifier(C, NC_SCENE | ND_MARKERS, nullptr);
   WM_event_add_notifier(C, NC_ANIMATION | ND_MARKERS, nullptr);
@@ -1449,8 +1460,10 @@ static wmOperatorStatus ed_marker_select(bContext *C,
   const int cfra = ED_markers_find_nearest_marker_time(markers, frame_at_mouse_position);
   const bool found = (nearest_marker != nullptr);
   const bool is_selected = (nearest_marker && nearest_marker->flag & SELECT);
+  const bool is_active = markers->get_active() == nearest_marker;
 
-  eSelectOp sel_op = (extend) ? (is_selected ? SEL_OP_SUB : SEL_OP_ADD) : SEL_OP_SET;
+  eSelectOp sel_op = (extend) ? ((is_selected && is_active) ? SEL_OP_SUB : SEL_OP_ADD) :
+                                SEL_OP_SET;
 
   if ((sel_op == SEL_OP_SET && found) || (!found && deselect_all)) {
     sel_op = SEL_OP_ADD;
@@ -1462,6 +1475,7 @@ static wmOperatorStatus ed_marker_select(bContext *C,
     }
     else {
       ED_markers_select_all(markers, SEL_DESELECT);
+      markers->active_index = -1;
     }
   }
 
@@ -1493,9 +1507,11 @@ static wmOperatorStatus ed_marker_select(bContext *C,
     if (marker_found) {
       if (sel_op == SEL_OP_SUB) {
         marker_found->flag &= ~SELECT;
+        markers->active_index = -1;
       }
       else {
         marker_found->flag |= SELECT;
+        markers->set_active(marker_found);
       }
     }
   }
@@ -2090,6 +2106,7 @@ static wmOperatorStatus ed_marker_camera_bind_exec(bContext *C, wmOperator *op)
 
   /* bind to the nominated camera (as set in operator props) */
   marker->camera = ob;
+  markers->set_active(marker);
 
   /* camera may have changes */
   BKE_scene_camera_switch_update(scene);
