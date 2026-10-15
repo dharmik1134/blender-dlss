@@ -9663,7 +9663,7 @@ void RNA_def_scene(BlenderRNA *brna)
 
   /* Markers */
   prop = RNA_def_property(srna, "timeline_markers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "markers", nullptr);
+  RNA_def_property_collection_sdna(prop, nullptr, "marker_list.data", nullptr);
   RNA_def_property_struct_type(prop, "TimelineMarker");
   RNA_def_property_ui_text(
       prop, "Timeline Markers", "Markers used in all timelines for the current scene");

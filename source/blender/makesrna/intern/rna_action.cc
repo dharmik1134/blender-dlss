@@ -1050,7 +1050,7 @@ static PointerRNA rna_Action_active_pose_marker_get(PointerRNA *ptr)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
   return RNA_pointer_create_with_parent(
-      *ptr, RNA_TimelineMarker, BLI_findlink(&act->markers, act->active_marker - 1));
+      *ptr, RNA_TimelineMarker, BLI_findlink(&act->marker_list.data, act->active_marker - 1));
 }
 
 static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
@@ -1058,7 +1058,7 @@ static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
                                               ReportList * /*reports*/)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
-  act->active_marker = BLI_findindex(&act->markers, value.data) + 1;
+  act->active_marker = BLI_findindex(&act->marker_list.data, value.data) + 1;
 }
 
 static int rna_Action_active_pose_marker_index_get(PointerRNA *ptr)
@@ -2563,7 +2563,7 @@ static void rna_def_action(BlenderRNA *brna)
   rna_def_action_layers(brna, prop);
 
   prop = RNA_def_property(srna, "pose_markers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "markers", nullptr);
+  RNA_def_property_collection_sdna(prop, nullptr, "marker_list.data", nullptr);
   RNA_def_property_struct_type(prop, "TimelineMarker");
   /* Use lib exception so the list isn't grayed out;
    * adding/removing is still banned though, see #45689. */
