@@ -4502,7 +4502,7 @@ static void data_device_handle_drop(void *data, wl_data_device * /*wl_data_devic
     }
   }
 
-  CLOG_DEBUG(LOG, "drop mime_recieve=%s", mime_receive);
+  CLOG_DEBUG(LOG, "drop mime_receive=%s", mime_receive);
 
   auto read_drop_data_fn = [](GWL_Seat *const seat,
                               GWL_DataOffer *data_offer,
