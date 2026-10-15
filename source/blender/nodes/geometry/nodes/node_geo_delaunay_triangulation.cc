@@ -782,9 +782,60 @@ struct AttributesForTransfer {
   Vector<bke::AttrType> data_types;
 };
 
+static AttributeAccessor src_attributes_for_domain(const Mesh *mesh,
+                                                   const bke::CurvesGeometry *curves,
+                                                   const PointCloud *pointcloud,
+                                                   const SourceComponent domain)
+{
+  switch (domain) {
+    case SourceComponent::Mesh:
+      return mesh->attributes();
+    case SourceComponent::Curve:
+      return curves->attributes();
+    case SourceComponent::PointCloud:
+      return pointcloud->attributes();
+  }
+  return mesh->attributes();
+}
+
+static GVArray src_attribute_varray_for_domain(const GVArray &src,
+                                               const SourceComponent domain,
+                                               const bke::CurvesGeometry *curves)
+{
+  if (domain == SourceComponent::Curve) {
+    /* For curves, interpolate the attribute to the evaluated points. */
+    BLI_assert(curves != nullptr);
+    curves->ensure_can_interpolate_to_evaluated();
+    const int64_t evaluated_size = curves->evaluated_points_by_curve().total_size();
+    bke::attribute_math::to_static_type(src.type(), [&]<typename T>() {
+      if (src.is_single()) {
+        return VArray<T>::from_single(src.typed<T>().get_internal_single(), evaluated_size);
+      }
+      else if (src.is_span()) {
+        Array<T> src_evaluated(evaluated_size);
+        curves->interpolate_to_evaluated(src.get_internal_span(), src_evaluated.as_mutable_span());
+        return VArray<T>::from_container(src_evaluated);
+      }
+      else {
+        Array<T> src_materialized(src.size());
+        src.typed<T>().materialize(src_materialized.as_mutable_span());
+        Array<T> src_evaluated(evaluated_size);
+        curves->interpolate_to_evaluated(src_materialized.as_span(),
+                                         src_evaluated.as_mutable_span());
+        return VArray<T>::from_container(src_evaluated);
+      }
+      BLI_assert_unreachable();
+    });
+  }
+  /* Otherwise just use the attribute directly. */
+  return src;
+}
+
 static AttributesForTransfer attributes_for_transfer_for_component(
     const AttributeAccessor src_attributes,
     const int component_i,
+    const SourceComponent domain,
+    const bke::CurvesGeometry *curves,
     const AttributeFilter &attribute_filter,
     MutableAttributeAccessor dst_attributes)
 {
@@ -811,29 +862,13 @@ static AttributesForTransfer attributes_for_transfer_for_component(
     if (!dst) {
       return;
     }
-    attributes.src.append(src);
+    attributes.src.append(src_attribute_varray_for_domain(src, domain, curves));
     attributes.dst.append(std::move(dst));
     attributes.names.append(iter.name);
     attributes.domains.append(iter.domain);
     attributes.data_types.append(iter.data_type);
   });
   return attributes;
-}
-
-static AttributeAccessor src_attributes_for_domain(const Mesh *mesh,
-                                                   const bke::CurvesGeometry *curves,
-                                                   const PointCloud *pointcloud,
-                                                   const SourceComponent domain)
-{
-  switch (domain) {
-    case SourceComponent::Mesh:
-      return mesh->attributes();
-    case SourceComponent::Curve:
-      return curves->attributes();
-    case SourceComponent::PointCloud:
-      return pointcloud->attributes();
-  }
-  return mesh->attributes();
 }
 
 static void gather_and_mix_attributes_for_result(
@@ -845,9 +880,12 @@ static void gather_and_mix_attributes_for_result(
     const GroupedSpan<int> intersection_src_component_by_dst,
     const GroupedSpan<int> intersection_src_by_dst,
     const GroupedSpan<float> intersection_src_weight_by_dst,
+    const Span<SourceComponent> domains,
+    const bke::CurvesGeometry *curves,
     MutableSpan<AttributesForTransfer> attributes_for_transfer)
 {
   for (AttributesForTransfer &attributes : attributes_for_transfer) {
+    const SourceComponent domain = domains[attributes.src_component_i];
     const IndexRange dst_range = dst_points_range_by_component[attributes.src_component_i];
     const Span<int> dst_to_src_map = src_point_by_dst_point.slice(dst_range);
 
@@ -877,9 +915,11 @@ static void gather_and_mix_attributes_for_result(
                          src_weights.size() == 4);
               for (const int i : IndexRange(4)) {
                 const int component_i = src_components[i];
-                const AttributeReader<T> src_attribute = src_attributes[component_i].typed<T>();
+                const VArray<T> src_attribute = src_attribute_varray_for_domain(
+                                                    *src_attributes[component_i], domain, curves)
+                                                    .typed<T>();
                 const int src_point = src_indices[i];
-                mixer.mix_in(dst_point, src_attribute.varray[src_point], src_weights[i]);
+                mixer.mix_in(dst_point, src_attribute[src_point], src_weights[i]);
               }
             }
             mixer.finalize(range);
@@ -986,6 +1026,8 @@ static Mesh *cdts_to_mesh(const Span<TriangulationResult> results,
       AttributesForTransfer attributes = attributes_for_transfer_for_component(
           src_attributes,
           component_i,
+          domain,
+          curves,
           bke::attribute_filter_with_skip_ref(attribute_filter, {"position"}),
           dst_attributes);
       attributes_for_transfer.append(std::move(attributes));
@@ -1024,6 +1066,8 @@ static Mesh *cdts_to_mesh(const Span<TriangulationResult> results,
                                            intersection_src_component_by_dst,
                                            intersection_src_by_dst,
                                            intersection_src_weight_by_dst,
+                                           result.point_source_domains,
+                                           curves,
                                            attributes_for_transfer);
     }
   });
