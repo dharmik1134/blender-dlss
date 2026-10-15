@@ -2829,6 +2829,9 @@ static CustomDataLayer *customData_add_layer__internal(
   if (!name.is_empty()) {
     name.copy_utf8_truncated(new_layer.name);
     CustomData_set_layer_unique_name(data, index);
+    if (STREQ(new_layer.name, "skin_modifier_root")) {
+      new_layer.flag |= CD_FLAG_NOINTERP;
+    }
   }
   else {
     new_layer.name[0] = '\0';
@@ -3946,8 +3949,8 @@ void CustomData_bmesh_interp_n(CustomData *data,
   BLI_assert(count > 0);
 
   CustomDataLayer *layer = &data->layers[n];
-  if (layer->type == CD_PROP_BOOL && STREQ(layer->name, "skin_modifier_root")) {
-    *static_cast<bool *>(dst_block_ofs) = false;
+  if (layer->flag & CD_FLAG_NOINTERP) {
+    CustomData_data_set_default_value(eCustomDataType(layer->type), dst_block_ofs);
     return;
   }
 
