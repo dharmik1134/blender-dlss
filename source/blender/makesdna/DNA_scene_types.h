@@ -21,6 +21,7 @@
 #define USE_SETSCENE_CHECK
 
 #include "DNA_ID.h"
+#include "DNA_anim_marker_types.h"
 #include "DNA_brush_enums.h"
 #include "DNA_color_types.h" /* color management */
 #include "DNA_curve_enums.h"
@@ -2902,7 +2903,12 @@ struct Scene {
   struct RenderData r;
   struct AudioData audio;
 
-  ListBaseT<TimeMarker> markers = {nullptr, nullptr};
+  /** Deprecated, use marker_list instead. */
+  DNA_DEPRECATED ListBaseT<TimeMarker> markers = {nullptr, nullptr};
+
+  /** Markers on the timeline. */
+  struct TimeMarkerList marker_list;
+
   ListBaseT<TransformOrientation> transform_spaces = {nullptr, nullptr};
 
   /** First is the [scene, translate, rotate, scale]. */
