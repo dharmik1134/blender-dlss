@@ -8100,7 +8100,7 @@ static bool numedit_but_COLORBAND(Button *but, HandleButtonData *data, int mx, b
   data->dragcbd = data->coba->data + data->coba->cur; /* because qsort */
 
   if (button_is_cursor_warp(but)) {
-    data->ungrab_mval[0] = data->dragstartx + (mx - data->dragstartx) * mouse_scale_warp_factor(shift);
+    data->ungrab_mval[0] = but->rect.xmin + data->dragcbd->pos * BLI_rctf_size_x(&but->rect);
     data->ungrab_mval[1] = data->dragstarty;
     BLI_rctf_clamp_pt_v(&but->rect, data->ungrab_mval);
   }
