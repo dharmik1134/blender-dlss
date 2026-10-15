@@ -108,33 +108,20 @@ LibOCIOConfig::LibOCIOConfig(const OCIO_NAMESPACE::ConstConfigRcPtr &ocio_config
   OCIO_NAMESPACE::SetCurrentConfig(ocio_config);
   ocio_config_ = OCIO_NAMESPACE::GetCurrentConfig();
 
-  initialize_active_color_spaces();
-  initialize_inactive_color_spaces();
-  initialize_hdr_color_spaces();
+  /* Set to ensure each interop ID is only marked as primary for one color space. */
+  Set<StringRef> primary_interop_ids;
+  initialize_active_color_spaces(primary_interop_ids);
+  initialize_inactive_color_spaces(primary_interop_ids);
+  initialize_hdr_color_spaces(primary_interop_ids);
   initialize_looks();
   initialize_displays();
 }
 
 LibOCIOConfig::~LibOCIOConfig() = default;
 
-void LibOCIOConfig::initialize_active_color_spaces()
+void LibOCIOConfig::initialize_active_color_spaces(Set<StringRef> &primary_interop_ids)
 {
-  OCIO_NAMESPACE::ColorSpaceSetRcPtr ocio_color_spaces;
-
-  try {
-    ocio_color_spaces = ocio_config_->getColorSpaces(nullptr);
-  }
-  catch (OCIO_NAMESPACE::Exception &exception) {
-    report_exception(exception);
-    return;
-  }
-
-  if (!ocio_color_spaces) {
-    report_error("Invalid OpenColorIO configuration: color spaces set is nullptr");
-    return;
-  }
-
-  const int num_color_spaces = ocio_color_spaces->getNumColorSpaces();
+  const int num_color_spaces = ocio_config_->getNumColorSpaces();
   if (num_color_spaces < 0) {
     report_error(fmt::format(
         "Invalid OpenColorIO configuration: invalid number of color spaces {}", num_color_spaces));
@@ -144,9 +131,25 @@ void LibOCIOConfig::initialize_active_color_spaces()
   color_spaces_.reserve(num_color_spaces);
 
   for (const int i : IndexRange(num_color_spaces)) {
-    const OCIO_NAMESPACE::ConstColorSpaceRcPtr ocio_color_space =
-        ocio_color_spaces->getColorSpaceByIndex(i);
-    color_spaces_.append(std::make_unique<LibOCIOColorSpace>(i, ocio_config_, ocio_color_space));
+    const char *colorspace_name = ocio_config_->getColorSpaceNameByIndex(i);
+
+    OCIO_NAMESPACE::ConstColorSpaceRcPtr ocio_color_space;
+    try {
+      ocio_color_space = ocio_config_->getColorSpace(colorspace_name);
+    }
+    catch (OCIO_NAMESPACE::Exception &exception) {
+      report_exception(exception);
+      return;
+    }
+
+    if (!ocio_color_space) {
+      report_error(fmt::format("Invalid OpenColorIO configuration: color space {} not found",
+                               colorspace_name));
+      return;
+    }
+
+    color_spaces_.append(std::make_unique<LibOCIOColorSpace>(
+        i, ocio_config_, ocio_color_space, primary_interop_ids));
   }
 
   initialize_sorted_color_space_index();
@@ -245,7 +248,7 @@ void LibOCIOConfig::reinitialize(LibOCIOConfig &new_config)
   gpu_shader_binder_.clear_caches();
 }
 
-void LibOCIOConfig::initialize_inactive_color_spaces()
+void LibOCIOConfig::initialize_inactive_color_spaces(Set<StringRef> &primary_interop_ids)
 {
   const int num_inactive_color_spaces = ocio_config_->getNumColorSpaces(
       OCIO_NAMESPACE::SEARCH_REFERENCE_SPACE_ALL, OCIO_NAMESPACE::COLORSPACE_INACTIVE);
@@ -264,7 +267,7 @@ void LibOCIOConfig::initialize_inactive_color_spaces()
     try {
       ocio_color_space = ocio_config_->getColorSpace(colorspace_name);
       inactive_color_spaces_.append(std::make_unique<LibOCIOColorSpace>(
-          get_num_all_color_spaces(), ocio_config_, ocio_color_space));
+          get_num_all_color_spaces(), ocio_config_, ocio_color_space, primary_interop_ids));
     }
     catch (OCIO_NAMESPACE::Exception &exception) {
       report_exception(exception);
@@ -497,6 +500,11 @@ const ColorSpace *LibOCIOConfig::get_color_space_by_interop_id(StringRefNull int
   return get_color_space(interop_id);
 }
 
+bool LibOCIOConfig::is_role(const StringRefNull name) const
+{
+  return ocio_config_->hasRole(name.c_str());
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -507,20 +515,20 @@ const ColorSpace *LibOCIOConfig::get_color_space_for_hdr_image(StringRefNull nam
 {
   /* Based on empirical testing, video works with 100 nits diffuse white, while
    * images need 203 nits diffuse whites to show matching results. */
-  const ColorSpace *colorspece = get_color_space(name);
-  if (colorspece == nullptr) {
+  const ColorSpace *colorspace = get_color_space(name);
+  if (colorspace == nullptr) {
     return nullptr;
   }
-  if (colorspece->interop_id() == "pq_rec2020_display") {
+  if (colorspace->interop_id() == "pq_rec2020_display") {
     return get_color_space("blender:pq_rec2020_display_203nits");
   }
-  if (colorspece->interop_id() == "hlg_rec2020_display") {
+  if (colorspace->interop_id() == "hlg_rec2020_display") {
     return get_color_space("blender:hlg_rec2020_display_203nits");
   }
   return nullptr;
 }
 
-void LibOCIOConfig::initialize_hdr_color_spaces()
+void LibOCIOConfig::initialize_hdr_color_spaces(Set<StringRef> &primary_interop_ids)
 {
   for (StringRefNull interop_id : {"pq_rec2020_display", "hlg_rec2020_display"}) {
     const auto *colorspace = static_cast<const LibOCIOColorSpace *>(
@@ -567,7 +575,7 @@ void LibOCIOConfig::initialize_hdr_color_spaces()
     mutable_ocio_config->addColorSpace(hdr_colorspace);
 
     inactive_color_spaces_.append(std::make_unique<LibOCIOColorSpace>(
-        get_num_all_color_spaces(), ocio_config_, hdr_colorspace));
+        get_num_all_color_spaces(), ocio_config_, hdr_colorspace, primary_interop_ids));
   }
 }
 
