@@ -2374,8 +2374,8 @@ static void snap_graph_keys(bAnimContext *ac, short mode)
   memset(&ked, 0, sizeof(KeyframeEditData));
   ked.scene = ac->scene;
   if (mode == GRAPHKEYS_SNAP_NEAREST_MARKER) {
-    ked.time_marker_list.first_ = (ac->markers) ? ac->markers->first_ : nullptr;
-    ked.time_marker_list.last_ = (ac->markers) ? ac->markers->last() : nullptr;
+    ked.time_marker_list.data.first_ = (ac->markers) ? ac->markers->data.first_ : nullptr;
+    ked.time_marker_list.data.last_ = (ac->markers) ? ac->markers->data.last() : nullptr;
   }
   else if (mode == GRAPHKEYS_SNAP_VALUE) {
     cursor_value = (sipo) ? sipo->cursorVal : 0.0f;

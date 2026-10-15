@@ -3950,11 +3950,12 @@ void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> 
   }
 }
 
-void BKE_copy_time_markers(ListBaseT<TimeMarker> &markers_dst,
-                           const ListBaseT<TimeMarker> &markers_src,
+void BKE_copy_time_markers(TimeMarkerList &markers_dst,
+                           const TimeMarkerList &markers_src,
                            int flag)
 {
-  BLI_duplicatelist(&markers_dst, &markers_src);
+  markers_dst.copy_from(markers_src);
+
   for (TimeMarker &marker : markers_dst) {
     if (marker.prop != nullptr) {
       marker.prop = IDP_CopyProperty_ex(marker.prop, flag);

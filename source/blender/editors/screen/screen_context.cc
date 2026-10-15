@@ -1196,7 +1196,7 @@ static eContextResult screen_ctx_markers_ex(const bContext *C,
                                             const bool selected_only)
 {
   Scene *scene = CTX_data_scene(C);
-  ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
+  TimeMarkerList *markers = ED_scene_markers_get(C, scene);
   if (!markers) {
     return CTX_RESULT_NO_DATA;
   }

@@ -4364,7 +4364,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   bool found = false;
 
   /* Find matching marker in the right direction. */
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->marker_list) {
     /* Ignore markers outside of playback_range. */
     if (wrap_timeline_navigation && !playback_range.contains(marker.frame)) {
       continue;
@@ -4388,7 +4388,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   if (!found && wrap_timeline_navigation) {
     if (next) {
       if (const std::optional<int> frame = get_first_marker_in_range(playback_range,
-                                                                     scene->markers))
+                                                                     scene->marker_list.data))
       {
         closest = *frame;
         found = true;
@@ -4396,7 +4396,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
     }
     else {
       if (const std::optional<int> frame = get_first_marker_in_range(
-              playback_range, scene->markers.items_reversed()))
+              playback_range, scene->marker_list.data.items_reversed()))
       {
         closest = *frame;
         found = true;

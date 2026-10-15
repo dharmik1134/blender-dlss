@@ -2522,7 +2522,7 @@ static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
   marker->flag = SELECT;
   marker->frame = frame;
   STRNCPY_UTF8(marker->name, name);
-  BLI_addtail(&scene->markers, marker);
+  BLI_addtail(&scene->marker_list.data, marker);
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);
   WM_main_add_notifier(NC_ANIMATION | ND_MARKERS, nullptr);
@@ -2533,7 +2533,7 @@ static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
 static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *marker_ptr)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
-  if (BLI_remlink_safe(&scene->markers, marker) == false) {
+  if (!scene->marker_list.remove(marker)) {
     BKE_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in scene '%s'",
@@ -2551,7 +2551,7 @@ static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *m
 
 static void rna_TimeLine_clear(Scene *scene)
 {
-  scene->markers.free_no_destruct();
+  scene->marker_list.data.free_no_destruct();
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);
   WM_main_add_notifier(NC_ANIMATION | ND_MARKERS, nullptr);

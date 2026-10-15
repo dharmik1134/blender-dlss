@@ -177,7 +177,7 @@ struct bAnimContext {
   ID *active_action_user;
 
   /** active set of markers */
-  ListBaseT<TimeMarker> *markers;
+  TimeMarkerList *markers;
 
   /** pointer to current reports list */
   ReportList *reports;

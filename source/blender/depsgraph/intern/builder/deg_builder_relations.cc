@@ -2116,7 +2116,7 @@ void DepsgraphRelationBuilder::build_driver_scene_camera_variable(const Operatio
    * excluding scene->camera which was already handled by the caller. */
   bool animated = false;
 
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->marker_list) {
     if (!ELEM(marker.camera, nullptr, scene->camera)) {
       PointerRNA camera_ptr = RNA_id_pointer_create(&marker.camera->id);
       build_driver_id_property(camera_ptr, rna_path);

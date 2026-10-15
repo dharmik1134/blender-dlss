@@ -324,7 +324,7 @@ static void scene_copy_data(Main *bmain,
     BKE_view_layer_copy_data(scene_dst, scene_src, view_layer_dst, view_layer_src, flag_subdata);
   }
 
-  BKE_copy_time_markers(scene_dst->markers, scene_src->markers, flag);
+  BKE_copy_time_markers(scene_dst->marker_list, scene_src->marker_list, flag);
 
   BLI_duplicatelist(&(scene_dst->transform_spaces), &(scene_src->transform_spaces));
   BLI_duplicatelist(&(scene_dst->r.views), &(scene_src->r.views));
@@ -389,7 +389,7 @@ static void scene_copy_data(Main *bmain,
 
 static void scene_free_markers(Scene *scene, bool do_id_user)
 {
-  for (TimeMarker &marker : scene->markers.items_mutable()) {
+  for (TimeMarker &marker : scene->marker_list.data.items_mutable()) {
     if (marker.prop != nullptr) {
       IDP_FreeProperty_ex(marker.prop, do_id_user);
     }
@@ -963,7 +963,7 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
     }
   }
 
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->marker_list) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
@@ -2458,7 +2458,7 @@ Object *BKE_scene_camera_switch_find(const Scene *scene, const int time)
   Object *camera = nullptr;
   Object *first_camera = nullptr;
 
-  for (TimeMarker &m : scene->markers) {
+  for (TimeMarker &m : scene->marker_list) {
     if (m.camera && (m.camera->visibility_flag & OB_HIDE_RENDER) == 0) {
       if ((m.frame <= time) && (m.frame > frame)) {
         camera = m.camera;
@@ -2500,11 +2500,13 @@ bool BKE_scene_camera_switch_update(Scene *scene)
 
 const char *BKE_scene_find_marker_name(const Scene *scene, int frame)
 {
-  const ListBaseT<TimeMarker> *markers = &scene->markers;
+  const TimeMarkerList *markers = &scene->marker_list;
   const TimeMarker *m1, *m2;
 
   /* search through markers for match */
-  for (m1 = markers->first(), m2 = markers->last(); m1 && m2; m1 = m1->next, m2 = m2->prev) {
+  for (m1 = markers->data.first(), m2 = markers->data.last(); m1 && m2;
+       m1 = m1->next, m2 = m2->prev)
+  {
     if (m1->frame == frame) {
       return m1->name;
     }
@@ -2525,7 +2527,7 @@ const char *BKE_scene_find_last_marker_name(const Scene *scene, int frame)
 {
   const TimeMarker *best_marker = nullptr;
   int best_frame = -MAXFRAME * 2;
-  for (const TimeMarker &marker : scene->markers) {
+  for (const TimeMarker &marker : scene->marker_list) {
     if (marker.frame == frame) {
       return marker.name;
     }

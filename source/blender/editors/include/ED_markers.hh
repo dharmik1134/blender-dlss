@@ -49,7 +49,7 @@ void ED_markers_draw(const bContext *C, int flag);
  *
  * \return A #TimeMarker list.
  */
-ListBaseT<TimeMarker> *ED_scene_markers_get(const bContext *C, Scene *scene);
+TimeMarkerList *ED_scene_markers_get(const bContext *C, Scene *scene);
 
 /**
  * Retrieves the ID that owns the markers list in the given context and scene.
@@ -62,12 +62,12 @@ ID *ED_markers_get_owner_id(const bContext *C, Scene *scene);
  *
  * \return A #TimeMarker list.
  */
-ListBaseT<TimeMarker> *ED_context_get_markers(const bContext *C);
-ListBaseT<TimeMarker> *ED_sequencer_context_get_markers(const bContext *C);
-ListBaseT<TimeMarker> *ED_scene_markers_get_from_area(const Main &bmain,
-                                                      Scene *scene,
-                                                      ViewLayer *view_layer,
-                                                      const ScrArea *area);
+TimeMarkerList *ED_context_get_markers(const bContext *C);
+TimeMarkerList *ED_sequencer_context_get_markers(const bContext *C);
+TimeMarkerList *ED_scene_markers_get_from_area(const Main &bmain,
+                                               Scene *scene,
+                                               ViewLayer *view_layer,
+                                               const ScrArea *area);
 
 /**
  * Apply some transformation to markers after the fact
@@ -81,7 +81,7 @@ ListBaseT<TimeMarker> *ED_scene_markers_get_from_area(const Main &bmain,
  * \param side: (B/L/R) for 'extend' functionality, which side of current frame to use
  */
 int ED_markers_post_apply_transform(
-    ListBaseT<TimeMarker> *markers, Scene *scene, int mode, float value, char side);
+    TimeMarkerList *markers, Scene *scene, int mode, float value, char side);
 
 /**
  * \return the marker that is closest to `frame`.
@@ -89,32 +89,29 @@ int ED_markers_post_apply_transform(
  *
  * \note For selecting, the caller is expected to exclude markers beyond a small threshold.
  */
-TimeMarker *ED_markers_find_nearest_marker(ListBaseT<TimeMarker> *markers, float frame);
+TimeMarker *ED_markers_find_nearest_marker(TimeMarkerList *markers, float frame);
 /**
  * Return the time of the marker that occurs on a frame closest to the given time.
  */
-int ED_markers_find_nearest_marker_time(ListBaseT<TimeMarker> *markers, float x);
+int ED_markers_find_nearest_marker_time(TimeMarkerList *markers, float x);
 
-void ED_markers_get_minmax(ListBaseT<TimeMarker> *markers,
-                           short sel,
-                           float *r_first,
-                           float *r_last);
+void ED_markers_get_minmax(TimeMarkerList *markers, short sel, float *r_first, float *r_last);
 
 /**
  * This function makes a list of all the markers. The only_sel
  * argument is used to specify whether only the selected markers
  * are added.
  */
-void ED_markers_make_cfra_list(ListBaseT<TimeMarker> *markers,
+void ED_markers_make_cfra_list(TimeMarkerList *markers,
                                ListBaseT<CfraElem> *lb,
                                bool only_selected);
 
-void ED_markers_select_all(ListBaseT<TimeMarker> *markers, int action);
+void ED_markers_select_all(TimeMarkerList *markers, int action);
 
 /**
  * Get the first selected marker.
  */
-TimeMarker *ED_markers_get_first_selected(ListBaseT<TimeMarker> *markers);
+TimeMarker *ED_markers_get_first_selected(TimeMarkerList *markers);
 
 /**
  * Returns true if the marker region is currently visible in the area.
@@ -139,7 +136,7 @@ void ED_keymap_marker(wmKeyConfig *keyconf);
 /**
  * Debugging only: print debugging prints of list of markers.
  */
-void debug_markers_print_list(ListBaseT<TimeMarker> *markers);
+void debug_markers_print_list(TimeMarkerList *markers);
 
 /** \} */
 
