@@ -31,11 +31,7 @@
 #include "DNA_asset_types.h"
 #include "DNA_userdef_types.h"
 
-#include "toml.hpp"
-
 namespace blender {
-
-constexpr toml::spec version = toml::spec::v(1, 1, 0);
 
 /**
  * Get a reference to the global Blender project.
