@@ -179,6 +179,8 @@ class PaintOperation : public GreasePencilStrokeOperation {
   bke::greasepencil::Drawing *drawing_;
   int frame_number_;
   Vector<ed::greasepencil::MutableDrawingInfo> multi_frame_drawings_;
+  float fill_pressure_sum_ = 0.0f;
+  int fill_pressure_count_ = 0;
 
   /** Screen space coordinates from input samples. */
   Vector<float2> screen_space_coords_orig_;
@@ -708,14 +710,17 @@ struct PaintOperationExecutor {
     const int active_curve = on_back ? curves.curves_range().first() :
                                        curves.curves_range().last();
 
-    //testing
     if(bke::SpanAttributeWriter<float> fill_opacities = attributes.lookup_or_add_for_write_span<float>("fill_opacity", 
                                                                                                         bke::AttrDomain::Curve, 
                                                                                                         bke::AttributeInitValue(1.0f))){
-      fill_opacities.span[active_curve] = extension_sample.pressure;
+      self.fill_pressure_sum_ += extension_sample.pressure;
+      self.fill_pressure_count_++;
+      
+      const float avg_pressure = self.fill_pressure_sum_ / self.fill_pressure_count_;
+      fill_opacities.span[active_curve] = avg_pressure;
+
       fill_opacities.finish();
     }
-    //testing
                                        
     const IndexRange curve_points = points_by_curve[active_curve];
     const int last_active_point = curve_points.last();
