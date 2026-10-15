@@ -466,7 +466,7 @@ static void SCENE_OT_duplicate_compositor_effect_node_group(wmOperatorType *ot)
   ot->name = "Duplicate Scene Effect Node Group";
   ot->idname = "SCENE_OT_duplicate_compositor_effect_node_group";
   ot->description =
-      "Duplicate the active scene effect node group and assign the new node group to the effect";
+      "Duplicate the scene effect node group and assign the new node group to the effect";
 
   ot->exec = duplicate_compositor_effect_node_group_exec;
 
