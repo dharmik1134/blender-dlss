@@ -222,8 +222,8 @@ bUserAssetLibrary *ED_userpref_asset_library_new(const bContext *C,
       }
 
       if (is_project_defined) {
-        /* Not implemented yet for project asset libraries. */
-        BLI_assert_unreachable();
+        new_library = BKE_preferences_project_remote_asset_library_add(
+            &U, final_name, dirpath, auth_token.value_or(nullptr));
       }
       else {
         new_library = BKE_preferences_remote_asset_library_add(
