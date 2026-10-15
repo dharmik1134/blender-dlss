@@ -2480,18 +2480,16 @@ class WM_OT_tool_set_by_brush_type(Operator):
         # Get the current tool.
         tool = ToolSelectPanelHelper.tool_active_from_context(context)
 
-        if tool.idname.startswith("builtin"):
-            # Builtin tool, proceed with default workflow.
-            pass
-        elif tool.use_brushes and tool.brush_type is not None:
-            # Sometimes, if the image editor is visible, but not the active area,
-            # the ui fot it's brush selector panel does not redraw automatically.
-            for area in context.screen.areas:
-                if area.type == 'IMAGE_EDITOR':
-                    area.tag_redraw()
+        if not tool.idname.startswith("builtin"):
+            if tool.use_brushes and tool.brush_type is not None:
+                # Sometimes, if the image editor is visible, but not the active area,
+                # the ui fot it's brush selector panel does not redraw automatically.
+                for area in context.screen.areas:
+                    if area.type == 'IMAGE_EDITOR':
+                        area.tag_redraw()
 
-            if tool.brush_type in {self.brush_type, 'ANY'}:
-                return {'FINISHED'}
+                if tool.brush_type in {self.brush_type, 'ANY'}:
+                    return {'FINISHED'}
 
         tool_helper_cls = ToolSelectPanelHelper._tool_class_from_space_type(space_type)
         # Lookup a tool with a matching brush type (ignoring some specific ones).
@@ -2504,7 +2502,7 @@ class WM_OT_tool_set_by_brush_type(Operator):
 
             # Depending on brush type a custom tool can interfere
             # with the operator's default behavior, so avoid them.
-            if item.idname.startswith("builtin") == False:
+            if not item.idname.startswith("builtin"):
                 continue
 
             # Never automatically activate these tools, they use a brush type that we want to use
