@@ -1105,7 +1105,7 @@ struct bAction {
 
   /** Settings for this action. */
   eAction_Flags flag = {};
-  /** Index of the active marker. Deprecated, stored in TimeMarker.flag instead. */
+  /** Index of the active marker. */
   DNA_DEPRECATED int active_marker = 0;
 
   /**

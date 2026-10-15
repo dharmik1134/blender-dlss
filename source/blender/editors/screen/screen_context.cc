@@ -1224,15 +1224,8 @@ static eContextResult screen_ctx_selected_markers(const bContext *C, bContextDat
 static eContextResult screen_ctx_active_marker(const bContext *C, bContextDataResult *result)
 {
   Scene *scene = CTX_data_scene(C);
-  ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
-  if (!markers) {
-    return CTX_RESULT_NO_DATA;
-  }
 
-  TimeMarker *active_marker = ED_markers_get_active(markers);
-  if (!active_marker) {
-    return CTX_RESULT_NO_DATA;
-  }
+  /* TODO: Get active marker of the scene (based on animcontext) */
 
   ID *owner_id = ED_markers_get_owner_id(C, scene);
   CTX_data_pointer_set(result, owner_id, RNA_TimelineMarker, active_marker);

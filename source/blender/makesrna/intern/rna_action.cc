@@ -1051,8 +1051,8 @@ static void rna_Action_pose_markers_remove(bAction *act,
 static PointerRNA rna_Action_active_pose_marker_get(PointerRNA *ptr)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
-  return RNA_pointer_create_with_parent(
-      *ptr, RNA_TimelineMarker, ED_markers_get_active(&act->markers));
+  // return RNA_pointer_create_with_parent(
+  //     *ptr, RNA_TimelineMarker, ED_markers_get_active(&act->markers));
 }
 
 static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
@@ -1060,19 +1060,19 @@ static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
                                               ReportList * /*reports*/)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
-  ED_markers_set_active(&act->markers, static_cast<TimeMarker *>(value.data));
+  // ED_markers_set_active(&act->markers, static_cast<TimeMarker *>(value.data));
 }
 
 static int rna_Action_active_pose_marker_index_get(PointerRNA *ptr)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
-  return ED_markers_get_active_index(&act->markers);
+  // return ED_markers_get_active_index(&act->markers);
 }
 
 static void rna_Action_active_pose_marker_index_set(PointerRNA *ptr, int value)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
-  ED_markers_set_active_index(&act->markers, value);
+  // ED_markers_set_active_index(&act->markers, value);
 }
 
 static void rna_Action_active_pose_marker_index_range(

@@ -126,7 +126,7 @@ ListBaseT<TimeMarker> *ED_scene_markers_get_from_area(const Main &bmain,
   return &scene->markers;
 }
 
-/* --------------------------------- */
+/* ............. */
 
 ListBaseT<TimeMarker> *ED_context_get_markers(const bContext *C)
 {
@@ -136,44 +136,6 @@ ListBaseT<TimeMarker> *ED_context_get_markers(const bContext *C)
 ListBaseT<TimeMarker> *ED_sequencer_context_get_markers(const bContext *C)
 {
   return ED_scene_markers_get(C, CTX_data_sequencer_scene(C));
-}
-
-TimeMarker *ED_markers_get_active(ListBaseT<TimeMarker> *markers)
-{
-  for (TimeMarker &marker : *markers) {
-    if (marker.flag & TIME_MARKER_ACTIVE) {
-      return &marker;
-    }
-  }
-  return nullptr;
-}
-
-void ED_markers_set_active(ListBaseT<TimeMarker> *markers, TimeMarker *active)
-{
-  for (TimeMarker &marker : *markers) {
-    SET_FLAG_FROM_TEST(marker.flag, &marker == active, TIME_MARKER_ACTIVE);
-  }
-}
-
-int ED_markers_get_active_index(const ListBaseT<TimeMarker> *markers)
-{
-  int i = 0;
-  TimeMarker *marker;
-  for (i = 0, marker = markers->first(); marker; marker = marker->next, i++) {
-    if (marker->flag & TIME_MARKER_ACTIVE) {
-      return i;
-    }
-  }
-  return -1;
-}
-
-void ED_markers_set_active_index(ListBaseT<TimeMarker> *markers, int active)
-{
-  int i = 0;
-  TimeMarker *marker;
-  for (i = 0, marker = markers->first(); marker; marker = marker->next, i++) {
-    SET_FLAG_FROM_TEST(marker->flag, i == active, TIME_MARKER_ACTIVE);
-  }
 }
 
 /* --------------------------------- */
@@ -596,12 +558,12 @@ static void draw_marker_line(const uchar *color, int xpos, int ymin, int ymax)
 static int marker_get_icon_id(TimeMarker *marker, int flag)
 {
   if (flag & DRAW_MARKERS_LOCAL) {
-    return (marker->flag & TIME_MARKER_ACTIVE) ? ICON_PMARKER_SEL : ICON_PMARKER;
+    return (marker->flag & SELECT) ? ICON_PMARKER_SEL : ICON_PMARKER;
   }
   if (marker->camera) {
-    return (marker->flag & TIME_MARKER_ACTIVE) ? ICON_OUTLINER_OB_CAMERA : ICON_CAMERA_DATA;
+    return (marker->flag & SELECT) ? ICON_OUTLINER_OB_CAMERA : ICON_CAMERA_DATA;
   }
-  return (marker->flag & TIME_MARKER_ACTIVE) ? ICON_MARKER_HLT : ICON_MARKER;
+  return (marker->flag & SELECT) ? ICON_MARKER_HLT : ICON_MARKER;
 }
 
 static void draw_marker(
@@ -931,7 +893,6 @@ static wmOperatorStatus ed_marker_add_exec(bContext *C, wmOperator * /*op*/)
   marker->frame = frame;
   SNPRINTF_UTF8(marker->name, "F_%02d", frame);
   BLI_addtail(markers, marker);
-  ED_markers_set_active(markers, marker);
 
   WM_event_add_notifier(C, NC_SCENE | ND_MARKERS, nullptr);
   WM_event_add_notifier(C, NC_ANIMATION | ND_MARKERS, nullptr);
@@ -1492,10 +1453,8 @@ static wmOperatorStatus ed_marker_select(bContext *C,
   const int cfra = ED_markers_find_nearest_marker_time(markers, frame_at_mouse_position);
   const bool found = (nearest_marker != nullptr);
   const bool is_selected = (nearest_marker && nearest_marker->flag & SELECT);
-  const bool is_active = ED_markers_get_active(markers) == nearest_marker;
 
-  eSelectOp sel_op = (extend) ? ((is_selected && is_active) ? SEL_OP_SUB : SEL_OP_ADD) :
-                                SEL_OP_SET;
+  eSelectOp sel_op = (extend) ? (is_selected ? SEL_OP_SUB : SEL_OP_ADD) : SEL_OP_SET;
 
   if ((sel_op == SEL_OP_SET && found) || (!found && deselect_all)) {
     sel_op = SEL_OP_ADD;
@@ -1507,7 +1466,6 @@ static wmOperatorStatus ed_marker_select(bContext *C,
     }
     else {
       ED_markers_select_all(markers, SEL_DESELECT);
-      ED_markers_set_active(markers, nullptr);
     }
   }
 
@@ -1539,11 +1497,9 @@ static wmOperatorStatus ed_marker_select(bContext *C,
     if (marker_found) {
       if (sel_op == SEL_OP_SUB) {
         marker_found->flag &= ~SELECT;
-        ED_markers_set_active(markers, nullptr);
       }
       else {
         marker_found->flag |= SELECT;
-        ED_markers_set_active(markers, marker_found);
       }
     }
   }
@@ -2138,7 +2094,6 @@ static wmOperatorStatus ed_marker_camera_bind_exec(bContext *C, wmOperator *op)
 
   /* bind to the nominated camera (as set in operator props) */
   marker->camera = ob;
-  ED_markers_set_active(markers, marker);
 
   /* camera may have changes */
   BKE_scene_camera_switch_update(scene);

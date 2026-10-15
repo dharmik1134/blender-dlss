@@ -2561,8 +2561,8 @@ static void rna_TimeLine_clear(Scene *scene)
 static PointerRNA rna_TimeLine_active_marker_get(PointerRNA *ptr)
 {
   Scene *scene = static_cast<Scene *>(ptr->data);
-  return RNA_pointer_create_with_parent(
-      *ptr, RNA_TimelineMarker, ED_markers_get_active(&scene->markers));
+  // return RNA_pointer_create_with_parent(
+  //     *ptr, RNA_TimelineMarker, ED_markers_get_active(&scene->markers));
 }
 
 static void rna_TimeLine_active_marker_set(PointerRNA *ptr,
@@ -2570,19 +2570,19 @@ static void rna_TimeLine_active_marker_set(PointerRNA *ptr,
                                            ReportList * /*reports*/)
 {
   Scene *scene = static_cast<Scene *>(ptr->data);
-  ED_markers_set_active(&scene->markers, static_cast<TimeMarker *>(value.data));
+  // ED_markers_set_active(&scene->markers, static_cast<TimeMarker *>(value.data));
 }
 
 static int rna_TimeLine_active_marker_index_get(PointerRNA *ptr)
 {
   Scene *scene = static_cast<Scene *>(ptr->data);
-  return ED_markers_get_active_index(&scene->markers);
+  // return ED_markers_get_active_index(&scene->markers);
 }
 
 static void rna_TimeLine_active_marker_index_set(PointerRNA *ptr, int value)
 {
   Scene *scene = static_cast<Scene *>(ptr->data);
-  ED_markers_set_active_index(&scene->markers, value);
+  // ED_markers_set_active_index(&scene->markers, value);
 }
 
 static void rna_TimeLine_active_marker_index_range(
