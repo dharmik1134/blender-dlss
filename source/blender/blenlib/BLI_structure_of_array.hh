@@ -433,4 +433,10 @@ MutableSoaSpans(FixedSoaArrays<T, Capacity> &, int64_t) -> MutableSoaSpans<T>;
 template<typename T, int64_t Capacity>
 MutableSoaSpans(FixedSoaArrays<T, Capacity> &) -> MutableSoaSpans<T>;
 
+template<typename T>
+constexpr bool is_SoaReadible_v = is_FixedSoaArrays_v<T> || is_SoaSpans_v<T> ||
+                                  is_MutableSoaSpans_v<T>;
+template<typename T>
+constexpr bool is_SoaWritible_v = is_FixedSoaArrays_v<T> || is_MutableSoaSpans_v<T>;
+
 }  // namespace blender
