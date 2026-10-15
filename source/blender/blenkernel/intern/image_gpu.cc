@@ -326,14 +326,19 @@ static void image_gpu_texture_partial_update_changes_available(
                                BLI_rcti_size_y(&clipped_update_region));
   }
 
-  const int eye = 0;
-  if (gpu::Texture *tex = image->runtime->gputexture[TEXTARGET_2D][eye]) {
-    GPU_texture_update_mipmap_chain(tex);
+  if ((image->runtime->gpuflag & IMA_GPU_MIPMAP_UPDATE_DISABLED)) {
+    image->runtime->gpuflag &= ~IMA_GPU_MIPMAP_COMPLETE;
   }
-  if (gpu::Texture *tex = image->runtime->gputexture[TEXTARGET_2D_ARRAY][eye]) {
-    GPU_texture_update_mipmap_chain(tex);
+  else {
+    const int eye = 0;
+    if (gpu::Texture *tex = image->runtime->gputexture[TEXTARGET_2D][eye]) {
+      GPU_texture_update_mipmap_chain(tex);
+    }
+    if (gpu::Texture *tex = image->runtime->gputexture[TEXTARGET_2D_ARRAY][eye]) {
+      GPU_texture_update_mipmap_chain(tex);
+    }
+    image->runtime->gpuflag |= IMA_GPU_MIPMAP_COMPLETE;
   }
-  image->runtime->gpuflag |= IMA_GPU_MIPMAP_COMPLETE;
 }
 
 static void image_gpu_texture_try_partial_update(Image *image, ImageUser *iuser)
