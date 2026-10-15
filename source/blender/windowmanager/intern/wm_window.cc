@@ -2861,10 +2861,10 @@ ImBuf *WM_clipboard_image_get()
   const auto load_fn = [&](GHOST_ImageData image_data) {
     std::visit(
         [&]<typename T>(const T &value) -> void {
-          if constexpr (std::is_same_v<T, GHOST_ImageData::Bitmap>) {
+          if constexpr (std::is_same_v<T, GHOST_ImageData::BitmapOwned>) {
             ibuf = IMB_allocFromBufferOwn(value.buffer, nullptr, value.width, value.height, 4);
           }
-          else if constexpr (std::is_same_v<T, GHOST_ImageData::ConstBitmap>) {
+          else if constexpr (std::is_same_v<T, GHOST_ImageData::BitmapShared>) {
             ibuf = IMB_allocFromBuffer(value.buffer, nullptr, value.width, value.height, 4);
           }
           else if constexpr (std::is_same_v<T, GHOST_ImageData::MemFile>) {
@@ -2901,9 +2901,9 @@ bool WM_clipboard_image_set_byte_buffer(ImBuf *ibuf)
 
   Vector<GHOST_ImageData> images;
 
-  images.append({.data = GHOST_ImageData::ConstBitmap{.width = uint32_t(ibuf->x),
-                                                      .height = uint32_t(ibuf->y),
-                                                      .buffer = ibuf->byte_data()}});
+  images.append({.data = GHOST_ImageData::BitmapShared{.width = uint32_t(ibuf->x),
+                                                       .height = uint32_t(ibuf->y),
+                                                       .buffer = ibuf->byte_data()}});
 
 #if !defined(__APPLE__)
   Vector<uint8_t> encoded = IMB_save_image_to_buffer(ibuf, ImBufFlags::ByteData);

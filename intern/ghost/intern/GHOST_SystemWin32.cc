@@ -2651,7 +2651,7 @@ static void getClipboardImageDibV5(std::function<void(GHOST_ImageData)> load_fn)
 
   GHOST_ImageData image_data = {
       .data =
-          GHOST_ImageData::Bitmap{
+          GHOST_ImageData::BitmapOwned{
               .width = uint32_t(width),
               .height = uint32_t(height),
               .buffer = rbga,
@@ -2713,7 +2713,7 @@ void GHOST_SystemWin32::getClipboardImage(std::function<void(GHOST_ImageData)> l
   CloseClipboard();
 }
 
-static bool putClipboardImageDibV5(const GHOST_ImageData::ConstBitmap &pixel_data)
+static bool putClipboardImageDibV5(const GHOST_ImageData::BitmapShared &pixel_data)
 {
   /* DibV5 only supports up to DWORD size bytes. Skip processing entirely
    * in case of overflow but return true to the caller to allow PNG to be
@@ -2797,7 +2797,7 @@ GHOST_TSuccess GHOST_SystemWin32::putClipboardImage(std::span<GHOST_ImageData> i
   for (const GHOST_ImageData &image : images) {
     std::visit(
         [&]<typename T>(const T &value) -> void {
-          if constexpr (std::is_same_v<T, GHOST_ImageData::ConstBitmap>) {
+          if constexpr (std::is_same_v<T, GHOST_ImageData::BitmapShared>) {
             ok &= putClipboardImageDibV5(value);
           }
           else if constexpr (std::is_same_v<T, GHOST_ImageData::MemFile>) {

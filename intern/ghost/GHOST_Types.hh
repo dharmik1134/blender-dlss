@@ -81,13 +81,13 @@ struct GHOST_CursorGenerator {
 
 /**
  * Container for clipboard image data. The data can be in one of four forms:
- *  - Bitmap: a buffer of raw RGBA pixel data (recipient takes ownership).
- *  - ConstBitmap: a const buffer of raw RGBA pixel data.
+ *  - BitmapOwned: a buffer of raw RGBA pixel data (recipient takes ownership).
+ *  - BitmapShared: a const buffer of raw RGBA pixel data.
  *  - MemFile: a buffer corresponding to an image file.
  *  - FilePath: a path to an image file.
  */
 struct GHOST_ImageData {
-  struct Bitmap {
+  struct BitmapOwned {
     uint32_t width = 0;
     uint32_t height = 0;
 
@@ -95,7 +95,7 @@ struct GHOST_ImageData {
     uint8_t *buffer = nullptr;
   };
 
-  struct ConstBitmap {
+  struct BitmapShared {
     uint32_t width = 0;
     uint32_t height = 0;
     const uint8_t *buffer = nullptr;
@@ -110,7 +110,7 @@ struct GHOST_ImageData {
     const char *filepath = nullptr;
   };
 
-  std::variant<Bitmap, ConstBitmap, MemFile, FilePath> data;
+  std::variant<BitmapOwned, BitmapShared, MemFile, FilePath> data;
 };
 
 class GHOST_IWindow;

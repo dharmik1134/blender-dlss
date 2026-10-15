@@ -79,7 +79,8 @@ class GHOST_EventDragnDrop : public GHOST_Event {
 
     switch (dragn_drop_event_data_.dataType) {
       case GHOST_kDragnDropTypeBitmap: {
-        GHOST_ImageData::Bitmap *bitmap = (GHOST_ImageData::Bitmap *)dragn_drop_event_data_.data;
+        GHOST_ImageData::BitmapOwned *bitmap = (GHOST_ImageData::BitmapOwned *)
+                                                   dragn_drop_event_data_.data;
         MEM_delete(bitmap->buffer);
         MEM_delete(bitmap);
         break;

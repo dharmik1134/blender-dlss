@@ -1274,10 +1274,10 @@ static NSSize getNSImagePixelSize(NSImage *image)
 /**
  * Convert an NSImage to an ImBuf.
  * \param image: NSImage to convert.
- * \param image: GHOST_ImageData::Bitmap to point at converted image buffer.
+ * \param image: GHOST_ImageData::BitmapOwned to point at converted image buffer.
  * \return Boolean indicating success (true).
  */
-static bool NSImageToBitmap(NSImage *image, GHOST_ImageData::Bitmap &bitmap)
+static bool NSImageToBitmap(NSImage *image, GHOST_ImageData::BitmapOwned &bitmap)
 {
   const NSSize imageSize = getNSImagePixelSize(image);
 
@@ -1402,7 +1402,8 @@ GHOST_TSuccess GHOST_SystemCocoa::handleDraggingEvent(GHOST_TEventType eventType
           }
           case GHOST_kDragnDropTypeBitmap: {
             NSImage *droppedImg = static_cast<NSImage *>(data);
-            GHOST_ImageData::Bitmap *bitmap = MEM_new<GHOST_ImageData::Bitmap>("<dragndrop>");
+            GHOST_ImageData::BitmapOwned *bitmap = MEM_new<GHOST_ImageData::BitmapOwned>(
+                "<dragndrop>");
             if (NSImageToBitmap(droppedImg, *bitmap)) {
               eventData = static_cast<GHOST_TDragnDropDataPtr>(bitmap);
             }
@@ -2136,7 +2137,7 @@ void GHOST_SystemCocoa::getClipboardImage(std::function<void(GHOST_ImageData)> l
       return;
     }
 
-    GHOST_ImageData::Bitmap bitmap;
+    GHOST_ImageData::BitmapOwned bitmap;
     if (NSImageToBitmap(clipboardImage, bitmap)) {
       GHOST_ImageData image_data{.data = bitmap};
       load_fn(image_data);
@@ -2151,7 +2152,7 @@ GHOST_TSuccess GHOST_SystemCocoa::putClipboardImage(std::span<GHOST_ImageData> i
     for (const GHOST_ImageData &image : images) {
       std::visit(
           [&]<typename T>(const T &value) -> void {
-            if constexpr (std::is_same_v<T, GHOST_ImageData::ConstBitmap>) {
+            if constexpr (std::is_same_v<T, GHOST_ImageData::BitmapShared>) {
               const uint64_t width = uint64_t(value.width);
               const uint64_t height = uint64_t(value.height);
               const uint64_t rowByteCount = width * 4;
