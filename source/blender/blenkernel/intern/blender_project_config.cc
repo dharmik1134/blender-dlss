@@ -222,11 +222,12 @@ struct TomlAssetLibrary {
   /* Common variables. */
   std::string name;
   int import_method; /* eAssetImportMethod enum */
-  /* Remote asset variables. */
-  bool is_remote_asset = false;
+  /* Remote library variables. */
+  bool is_remote_asset_lib =
+      false; /* Only used to keep track if "url" was defined when parsing. */
   std::string url;
   std::string access_token;
-  /* Local asset variables. */
+  /* Local library variables. */
   std::string path;
   bool use_relative_path;
   std::string uuid;
@@ -251,7 +252,7 @@ struct TomlAssetLibrary {
     }
 
     if (v.contains("url")) {
-      this->is_remote_asset = true;
+      this->is_remote_asset_lib = true;
       this->url = toml::find<std::string>(v, "url");
 
       this->access_token = toml::find_or(v, "access_token", "");
@@ -268,8 +269,7 @@ struct TomlAssetLibrary {
 
 static void project_asset_library_add(TomlAssetLibrary project_asset_library)
 {
-  if (project_asset_library.is_remote_asset) {
-    printf("Adding remote lib with token: %s\n", project_asset_library.access_token.c_str());
+  if (project_asset_library.is_remote_asset_lib) {
     bUserAssetLibrary *new_library = BKE_preferences_project_remote_asset_library_add(
         &U,
         project_asset_library.name.c_str(),
