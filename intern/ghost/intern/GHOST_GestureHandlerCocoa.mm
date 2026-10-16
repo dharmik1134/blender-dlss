@@ -246,7 +246,6 @@
     NSClickGestureRecognizer *click_recognizer = [[NSClickGestureRecognizer alloc]
         initWithTarget:self
                 action:@selector(tapAction:)];
-    click_recognizer.buttonMask = 0;
     click_recognizer.numberOfClicksRequired = 1;
     [self addRecognizer:click_recognizer];
 
@@ -254,7 +253,6 @@
     NSPressGestureRecognizer *press_recognizer = [[NSPressGestureRecognizer alloc]
         initWithTarget:self
                 action:@selector(pressAction:)];
-    press_recognizer.buttonMask = 0;
     /* Recognize a fixed press / hold after a short delay, allowing small finger movements. */
     press_recognizer.minimumPressDuration = 0.075;
     press_recognizer.allowableMovement = 3.0;
@@ -265,7 +263,6 @@
     BlenderPanRecognizer *drag_recognizer = [[BlenderPanRecognizer alloc]
         initWithTarget:self
                 action:@selector(dragAction:)];
-    drag_recognizer.buttonMask = 0;
     drag_recognizer.requiredTouchCount = 1;
     [self addRecognizer:drag_recognizer];
 
@@ -273,7 +270,6 @@
     BlenderPanRecognizer *pan_recognizer = [[BlenderPanRecognizer alloc]
         initWithTarget:self
                 action:@selector(panAction:)];
-    pan_recognizer.buttonMask = 0;
     pan_recognizer.requiredTouchCount = 2;
     [self addRecognizer:pan_recognizer];
 
