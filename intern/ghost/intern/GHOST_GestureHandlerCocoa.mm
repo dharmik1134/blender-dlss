@@ -104,43 +104,76 @@
 
 @end
 
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
-
 /*--------------------------------------------------------------------
- * This custom pan gesture recognizer subclass allows a one-finger drag to turn into a
- * two-finger drag. Without this, a base NSPanGestureRecognizer with a minimumNumberOfTouches
- * set to 2 will directly fail on one-finger drag, preventing it from being triggerred later
- * during the same gesture when second finger comes in contact.
+ * This custom pan gesture recognizer subclass requires a fixed number of fingers without
+ * depending on the min/max touch-count property APIs only available in Xcode/macOS 27+.
  *
- * Workaround this issue by keeping the recognizer in the `Possible` state, deferring its
- * execution until the required amount of contacts is met.
+ * Keep recognition pending until enough fingers arrive, allowing a one-finger drag to turn
+ * into two-finger panning. Extra fingers cancel recognition, and lifting a finger ends the pan.
  */
-
 @interface BlenderPanRecognizer : NSPanGestureRecognizer
+@property(nonatomic) NSUInteger requiredTouchCount;
 @end
 
 @implementation BlenderPanRecognizer
 
+- (NSUInteger)getActiveTouchCount:(NSEvent *)event
+{
+  return [event touchesMatchingPhase:NSTouchPhaseTouching inView:self.view].count;
+}
+
+- (void)touchesBeganWithEvent:(NSEvent *)event
+{
+  if ([self getActiveTouchCount:event] > self.requiredTouchCount) {
+    /* On finger contact, cancel the gesture if we exceed the required touch count. */
+    switch (self.state) {
+      case NSGestureRecognizerStatePossible:
+        self.state = NSGestureRecognizerStateFailed;
+        break;
+      case NSGestureRecognizerStateBegan:
+      case NSGestureRecognizerStateChanged:
+        self.state = NSGestureRecognizerStateCancelled;
+        break;
+      default:
+        break;
+    }
+    return;
+  }
+  [super touchesBeganWithEvent:event];
+}
+
 - (void)touchesMovedWithEvent:(NSEvent *)event
 {
-  if (@available(macOS 27.0, *)) {
-    if (self.state == NSGestureRecognizerStatePossible) {
-      const NSSet<NSTouch *> *touches = [event touchesMatchingPhase:NSTouchPhaseTouching
-                                                             inView:self.view];
-      const NSInteger touch_count = static_cast<NSInteger>(touches.count);
-      if (touch_count < self.minimumNumberOfTouches) {
-        /* Prevent early failure by only forwarding the event when the required number of touches
-         * is met. */
-        return;
-      }
+  if (self.state == NSGestureRecognizerStatePossible) {
+    if ([self getActiveTouchCount:event] < self.requiredTouchCount) {
+      /* Keep tracking contacts without recognizing the gesture before enough fingers arrive. */
+      return;
     }
   }
   [super touchesMovedWithEvent:event];
 }
 
-@end
+- (void)touchesEndedWithEvent:(NSEvent *)event
+{
+  [super touchesEndedWithEvent:event];
 
-#endif
+  if ([self getActiveTouchCount:event] < self.requiredTouchCount) {
+    /* On finger lift, end the gesture if we drop below the required touch count. */
+    switch (self.state) {
+      case NSGestureRecognizerStatePossible:
+        self.state = NSGestureRecognizerStateFailed;
+        break;
+      case NSGestureRecognizerStateBegan:
+      case NSGestureRecognizerStateChanged:
+        self.state = NSGestureRecognizerStateEnded;
+        break;
+      default:
+        break;
+    }
+  }
+}
+
+@end
 
 /*--------------------------------------------------------------------
  * This Gesture Handler class owns and coordinates Gesture Recognizers for a given window, acting
@@ -227,28 +260,22 @@
     press_recognizer.allowableMovement = 3.0;
     [self addRecognizer:press_recognizer];
 
-    /* Panning / dragging recognizers. */
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
-    if (@available(macOS 27.0, *)) {
-      /* One-finger click dragging. */
-      NSPanGestureRecognizer *drag_recognizer = [[NSPanGestureRecognizer alloc]
-          initWithTarget:self
-                  action:@selector(dragAction:)];
-      drag_recognizer.buttonMask = 0;
-      drag_recognizer.minimumNumberOfTouches = 1;
-      drag_recognizer.maximumNumberOfTouches = 0; /* 0 makes the maximum match the minimum. */
-      [self addRecognizer:drag_recognizer];
+    /* Panning / dragging recognizers, using custom pan recognizer subclass. */
+    /* One-finger click dragging. */
+    BlenderPanRecognizer *drag_recognizer = [[BlenderPanRecognizer alloc]
+        initWithTarget:self
+                action:@selector(dragAction:)];
+    drag_recognizer.buttonMask = 0;
+    drag_recognizer.requiredTouchCount = 1;
+    [self addRecognizer:drag_recognizer];
 
-      /* Two-finger viewport pan navigation. */
-      NSPanGestureRecognizer *pan_recognizer = [[BlenderPanRecognizer alloc]
-          initWithTarget:self
-                  action:@selector(panAction:)];
-      pan_recognizer.buttonMask = 0;
-      pan_recognizer.minimumNumberOfTouches = 2;
-      pan_recognizer.maximumNumberOfTouches = 0; /* 0 makes the maximum match the minimum. */
-      [self addRecognizer:pan_recognizer];
-    }
-#endif
+    /* Two-finger viewport pan navigation. */
+    BlenderPanRecognizer *pan_recognizer = [[BlenderPanRecognizer alloc]
+        initWithTarget:self
+                action:@selector(panAction:)];
+    pan_recognizer.buttonMask = 0;
+    pan_recognizer.requiredTouchCount = 2;
+    [self addRecognizer:pan_recognizer];
 
     /* Magnification / Rotation recognizers. */
     [self addRecognizer:[[NSMagnificationGestureRecognizer alloc]
