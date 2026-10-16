@@ -926,9 +926,15 @@ ccl_device_inline void film_clear_pass_reservoir(KernelGlobals kg,
   if (kernel_data.film.pass_restir_sss_exit != PASS_UNUSED) {
     ptr = buffer + kernel_data.film.pass_restir_sss_exit;
 
+// ccl_debug_printf("film_clear_pass_reservoir() CLEAR SSS px=%u marker=%f\n",
+//     INTEGRATOR_STATE(state, path, render_pixel_index),
+//     (double)buffer[kernel_data.film.pass_restir_sss_exit]);
+
     film_overwrite_pass_float(ptr, 0.0f);
     /* Clear the is_volume flag. */
     film_overwrite_pass_float(ptr + 8, 0.0f);
+
+    film_overwrite_pass_float(ptr + 31, 0.0f);
   }
 }
 
@@ -1098,6 +1104,12 @@ for (size_t i = 0; i < 4; ++i) { // !!!: DEBUG ONLY; unsafe
 // !!!(Tri): Only runs when a BSDF-sampled bounce from the exit hits an emitter.
 ccl_debug_printf("film_add_reservoir_di() path_throughput=(%f,%f,%f)\n\n",
   (double)path_throughput.x, (double)path_throughput.y, (double)path_throughput.z);
+    }
+    else if (rec[31] > 0.0f) {
+      /* Unlike BSDF candidates, NEE candidates don’t multiply by the current path throughput,
+       * which includes the volume attenuation. */
+      path_throughput = safe_divide_color(
+          path_throughput, rgb_to_spectrum(make_float3(rec[32], rec[33], rec[34])));
     }
   }
 

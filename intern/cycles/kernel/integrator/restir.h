@@ -51,15 +51,18 @@ struct SpatialResampling {
   }
 };
 
+/* Start of a pixel's floats in the render buffer (all passes). */
 ccl_device_forceinline ccl_global float *pixel_render_buffer(
     KernelGlobals kg, uint32_t render_pixel_index, ccl_global float *ccl_restrict render_buffer)
 {
   const uint64_t render_buffer_offset = (uint64_t)render_pixel_index *
                                         kernel_data.film.pass_stride;
+
   return render_buffer + render_buffer_offset;
 }
 
 // TODO(Tri): Move elsewhere?
+/* Per-pixel SSS exit record (is_exit [0]). */
 ccl_device_inline const ccl_global float *restir_sss_exit_record(
     KernelGlobals kg, const uint32_t px, ccl_global float *ccl_restrict render_buffer)
 {
@@ -73,12 +76,51 @@ ccl_device_inline const ccl_global float *restir_sss_exit_record(
   return (rec[0] > 0.0f) ? rec : nullptr;
 }
 
+/* Per-pixel volume scatter record (is_volume [8]). */
 ccl_device_inline const ccl_global float *restir_volume_record(
     KernelGlobals kg, const uint32_t px, ccl_global float *ccl_restrict rb)
 {
   if (kernel_data.film.pass_restir_sss_exit == PASS_UNUSED) { return nullptr; }
-  const ccl_global float *r = pixel_render_buffer(kg, px, rb) + kernel_data.film.pass_restir_sss_exit + 8;
-  return (r[0] > 0.0f) ? r : nullptr;
+  const ccl_global float *rec = pixel_render_buffer(kg, px, rb) +
+                                kernel_data.film.pass_restir_sss_exit + 8;
+
+  return (rec[0] > 0.0f) ? rec : nullptr;
+}
+
+/* Throughput and volume stack at the primary surface hit (valid flag [31]). */
+ccl_device_inline const ccl_global float *restir_surface_state_record(
+    KernelGlobals kg, const uint32_t px, ccl_global float *ccl_restrict rb)
+{
+  if (kernel_data.film.pass_restir_sss_exit == PASS_UNUSED) {
+    return nullptr;
+  }
+  const ccl_global float *base = pixel_render_buffer(kg, px, rb) +
+                                 kernel_data.film.pass_restir_sss_exit;
+
+  return (base[31] > 0.0f) ? base : nullptr;
+}
+
+/* Restore the primary path throughput and volume stack in the final-evaluation state,
+ * so the shadow-ray sees the same volumetrics as the camera-ray. */
+ccl_device_inline void restir_restore_surface_state(IntegratorState state,
+                                                    const ccl_global float *base)
+{
+  INTEGRATOR_STATE_WRITE(state, path, throughput) = rgb_to_spectrum(
+      make_float3(base[32], base[33], base[34]));
+
+#ifdef __VOLUME__
+  const ccl_global float *e = base + 19;
+  for (int n = 0; n < 4; n++, e += 3) {
+    VolumeStack entry;
+    entry.object = (int)e[0];
+    entry.shader = (int)((uint)e[1] | ((uint)e[2] << 16));
+
+    integrator_state_write_volume_stack(state, n, entry);
+    if (entry.shader == SHADER_NONE) {
+      break;
+    }
+  }
+#endif
 }
 
 ccl_device void integrator_final_volume(KernelGlobals kg, IntegratorState state,
@@ -455,6 +497,10 @@ ccl_device_inline bool restir_unpack_neighbor(KernelGlobals kg,
   if (integrator_restir_unpack_shader(kg, neighbor, pixel_index.z, render_buffer)) {
     integrator_restir_unpack_reservoir(
         kg, &neighbor->reservoir, pixel_index.z, render_buffer, read_prev);
+
+    if (restir_volume_record(kg, pixel_index.z, render_buffer)) {
+      return false;
+    }
 
     return resampling->is_valid_neighbor(&current->sd, &neighbor->sd) &&
            current->is_sss_exit == neighbor->is_sss_exit;
@@ -962,11 +1008,6 @@ ccl_debug_printf("integrator_restir_temporal(): use_spatial=(%d) radiance=(%f, %
   return true;
 }
 
-/* !!!(Tri): Final evaluation starts from a fresh path state: 1. the volume stack at the primary
-   surface hit (& the 2. throughput accumulated through volumes) are not restored. Surfaces inside
-   a volume will get no fog attenuation on their DI shadow ray. */
-/* TODO(Tri): Persist up to N volume-stack entries with SURFACE_DATA and restore them before
-   integrate_direct_light_create_shadow_path() below. */
 /* Evaluate ReSTIR DI final samples. */
 ccl_device void integrator_evaluate_final_samples(KernelGlobals kg, // DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION
                                                   IntegratorState state,
@@ -1038,6 +1079,11 @@ ccl_device void integrator_evaluate_final_samples(KernelGlobals kg, // DEVICE_KE
   reservoir_finalize(&current.reservoir);
 
   bsdf_eval_mul(&current.reservoir.radiance, current.reservoir.total_weight); // !!!: DI Blackout?
+
+  /* Restore attenuation and volume stack of the primary hit before creating the shadow-ray. */
+  if (const ccl_global float *sst = restir_surface_state_record(kg, render_pixel_index, render_buffer)) {
+    restir_restore_surface_state(state, sst);
+  }
 
   /* Restore the exit's throughput and visibility. Restore only runs when a record exists. */
   if (const ccl_global float *rec = restir_sss_exit_record(kg, render_pixel_index, render_buffer)) {

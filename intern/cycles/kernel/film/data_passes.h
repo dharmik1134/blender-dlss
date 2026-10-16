@@ -101,9 +101,69 @@ ccl_device_inline void film_write_restir_surface_data(KernelGlobals kg,
   // !!!(Tri): Ensure Correctness; ReprojectionSurface must describe the SAME hit as SURFACE_DATA.
   if (kernel_data.integrator.use_temporal) {
     film_write_restir_reprojection_surface_pass(kg, sd, buffer);
+
+ccl_debug_printf("film_write_restir_surface_data() AFTER REPROJECTION WRITE sss_marker=%f\n",
+    (double)buffer[kernel_data.film.pass_restir_sss_exit]);
   }
 }
 
+/* Throughput and volume stack at the primary surface hit, for final evaluation. */
+// TODO(Tri): stacks with 4+ entries are not stored (flag stays 0).
+ccl_device_inline void film_write_restir_surface_state(KernelGlobals kg,
+                                                       ConstIntegratorState state,
+                                                       ccl_global float *ccl_restrict buffer)
+{
+  if (kernel_data.film.pass_restir_sss_exit == PASS_UNUSED) {
+    return;
+  }
+
+  VolumeStack stack[4];
+  int n = 0;
+  bool fits = false;
+
+#ifdef __VOLUME__
+  if (kernel_data.kernel_features & KERNEL_FEATURE_VOLUME) {
+    for (; n < 4; n++) {
+      stack[n] = integrator_state_read_volume_stack(state, n);
+
+      if (stack[n].shader == SHADER_NONE) {
+        fits = true;
+        n++;
+        break;
+      }
+    }
+  }
+  else
+#endif
+  {
+    stack[0].object = OBJECT_NONE;
+    stack[0].shader = SHADER_NONE;
+    n = 1;
+    fits = true;
+  }
+  if (!fits) {
+    return;
+  }
+
+  ccl_global float *base = buffer + kernel_data.film.pass_restir_sss_exit;
+  ccl_global float *r = base + 19;
+
+  for (int i = 0; i < 4; i++) {
+    const VolumeStack e = (i < n) ? stack[i] : stack[n - 1];
+    const uint sh = (uint)e.shader;
+    film_overwrite_pass_float(r++, (float)e.object);
+    film_overwrite_pass_float(r++, (float)(sh & 0xFFFFu));
+    film_overwrite_pass_float(r++, (float)(sh >> 16));
+  }
+
+  const float3 T = spectrum_to_rgb(INTEGRATOR_STATE(state, path, throughput));
+  film_overwrite_pass_float(base + 32, T.x);
+  film_overwrite_pass_float(base + 33, T.y);
+  film_overwrite_pass_float(base + 34, T.z);
+  film_overwrite_pass_float(base + 31, 1.0f);
+}
+
+// TODO(Tri): Remove the exessive printts
 /* Persist the SSS exit vertex of a primary-hit path for ReSTIR DI.
  * Layout: (is_exit, backfacing, throughput.rgb, N.xyz).
  * Must be called BEFORE subsurface_shader_data_setup() since it clears the closure flags. */
@@ -173,14 +233,18 @@ ccl_debug_printf("film_write_restir_sss_exit() SSS WRITE px=%u is_exit wrote=%f 
 // !!!: this turns is_valid to 1 when use_temporal
   film_write_restir_surface_data(kg, sd, surface_flag, buffer);
 
+// ccl_debug_printf("film_write_restir_sss_exit() AFTER SURFACE DATA px=%u sss_marker=%f\n",
+//     INTEGRATOR_STATE(state, path, render_pixel_index),
+//     (double)buffer[kernel_data.film.pass_restir_sss_exit]);
+
   // !!!(Tri): No cross-frame reuse for exit points (they are random per sample).
   if (kernel_data.integrator.use_temporal) {
     film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_reprojection_surface + 6,
                               0.0f);
   }
 
-ccl_debug_printf("film_write_restir_sss_exit() px=%u ptr[0]=%f\n",
-    INTEGRATOR_STATE(state, path, render_pixel_index), (double)ptr[0]);
+// ccl_debug_printf("film_write_restir_sss_exit() px=%u is_exit=%f\n\n",
+//     INTEGRATOR_STATE(state, path, render_pixel_index), (double)buffer[kernel_data.film.pass_restir_sss_exit]);
 
   return true;
 }
@@ -297,7 +361,10 @@ ccl_device_inline void film_write_data_passes(KernelGlobals kg,
       /* Stop writing SURFACE_DATA when the volume owns the slot. Safe because restir_di_disabled
        * is only true at a primary surface hit when the volume took the slot. */
       if (!INTEGRATOR_STATE(state, path, restir_di_disabled)) {
+        /* Persist what the surface needs to be shaded later: its geometry... */
         film_write_restir_surface_data(kg, sd, path_flag, buffer);
+        /* ...and the throughput and volume stack that final evaluation can't recompute. */
+        film_write_restir_surface_state(kg, state, buffer);
       }
     }
 
