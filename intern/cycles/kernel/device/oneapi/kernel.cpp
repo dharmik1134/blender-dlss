@@ -167,6 +167,39 @@ bool oneapi_zero_memory_on_device(SyclQueue *queue_, void *device_pointer, const
   }
 }
 
+bool oneapi_set_kernel_params(SyclQueue *queue_,
+                              const char *name,
+                              const void *data,
+                              const size_t size)
+{
+  assert(queue_);
+  sycl::queue *queue = reinterpret_cast<sycl::queue *>(queue_);
+  try {
+#  define KERNEL_DATA_ARRAY(data_type, data_name) \
+    if (strcmp(name, #data_name) == 0) { \
+      assert(size <= sizeof(KernelParamsOneAPI::__##data_name)); \
+      queue->memcpy(kernel_params, data, size, offsetof(KernelParamsOneAPI, __##data_name)) \
+          .wait_and_throw(); \
+      return true; \
+    }
+    KERNEL_DATA_ARRAY(KernelData, data)
+    KERNEL_DATA_ARRAY(IntegratorStateGPU, integrator_state)
+#  include "kernel/data_arrays.h"
+#  undef KERNEL_DATA_ARRAY
+  }
+  catch (const sycl::exception &e) {
+    if (s_error_cb) {
+      s_error_cb(e.what(), s_error_user_ptr);
+    }
+    return false;
+  }
+  if (s_error_cb) {
+    s_error_cb((std::string("Unknown kernel parameter \"") + name + "\"").c_str(),
+               s_error_user_ptr);
+  }
+  return false;
+}
+
 bool oneapi_kernel_is_required_for_features(const std::string &kernel_name,
                                             const uint64_t kernel_features)
 {
@@ -341,7 +374,6 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
 {
   bool success = true;
   ::DeviceKernel device_kernel = (::DeviceKernel)kernel;
-  KernelGlobalsGPU *kg = (KernelGlobalsGPU *)kernel_context->kernel_globals;
   sycl::queue *queue = reinterpret_cast<sycl::queue *>(kernel_context->queue);
   assert(queue);
   if (!queue) {
@@ -382,50 +414,40 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
 #  endif
       switch (device_kernel) {
         case DEVICE_KERNEL_INTEGRATOR_RESET: {
-          oneapi_call(kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_reset);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_integrator_reset);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_INIT_FROM_CAMERA: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_init_from_camera);
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_init_from_camera);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_INIT_FROM_BAKE: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_init_from_bake);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_integrator_init_from_bake);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_INTERSECT_CLOSEST: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_intersect_closest);
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_intersect_closest);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_INTERSECT_SHADOW: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_intersect_shadow);
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_intersect_shadow);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_INTERSECT_SUBSURFACE: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_integrator_intersect_subsurface);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_intersect_subsurface);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_INTERSECT_VOLUME_STACK: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_integrator_intersect_volume_stack);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_intersect_volume_stack);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_INTERSECT_DEDICATED_LIGHT: {
-          oneapi_call(kg,
-                      cgh,
+          oneapi_call(cgh,
                       global_size,
                       local_size,
                       args,
@@ -433,56 +455,43 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_INTERSECT_MNEE: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_intersect_mnee);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_integrator_intersect_mnee);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_BACKGROUND: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_background);
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_background);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_LIGHT_NEE: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_light_nee);
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_light_nee);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_LIGHT_FORWARD: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_integrator_shade_light_forward);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_light_forward);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_SHADOW: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_shadow);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_shadow);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_surface);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_surface);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE_RAYTRACE: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_integrator_shade_surface_raytrace);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_surface_raytrace);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_VOLUME: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_volume);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_volume);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_VOLUME_RAY_MARCHING: {
-          oneapi_call(kg,
-                      cgh,
+          oneapi_call(cgh,
                       global_size,
                       local_size,
                       args,
@@ -490,22 +499,17 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADE_DEDICATED_LIGHT: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_integrator_shade_dedicated_light);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_shade_dedicated_light);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_QUEUED_PATHS_ARRAY: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_queued_paths_array);
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_queued_paths_array);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_QUEUED_SHADOW_PATHS_ARRAY: {
-          oneapi_call(kg,
-                      cgh,
+          oneapi_call(cgh,
                       global_size,
                       local_size,
                       args,
@@ -514,21 +518,16 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
         }
         case DEVICE_KERNEL_INTEGRATOR_ACTIVE_PATHS_ARRAY: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_active_paths_array);
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_active_paths_array);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_TERMINATED_PATHS_ARRAY: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_integrator_terminated_paths_array);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_terminated_paths_array);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_TERMINATED_SHADOW_PATHS_ARRAY: {
-          oneapi_call(kg,
-                      cgh,
+          oneapi_call(cgh,
                       global_size,
                       local_size,
                       args,
@@ -537,13 +536,12 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
         }
         case DEVICE_KERNEL_INTEGRATOR_SORTED_PATHS_ARRAY: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_sorted_paths_array);
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_sorted_paths_array);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SORT_BUCKET_PASS: {
           sycl::local_accessor<int> local_mem(max_shaders, cgh);
-          oneapi_kernel_integrator_sort_bucket_pass(kg,
-                                                    global_size,
+          oneapi_kernel_integrator_sort_bucket_pass(global_size,
                                                     local_size,
                                                     cgh,
                                                     *(int *)(args[0]),
@@ -556,8 +554,7 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
         }
         case DEVICE_KERNEL_INTEGRATOR_SORT_WRITE_PASS: {
           sycl::local_accessor<int> local_mem(max_shaders, cgh);
-          oneapi_kernel_integrator_sort_write_pass(kg,
-                                                   global_size,
+          oneapi_kernel_integrator_sort_write_pass(global_size,
                                                    local_size,
                                                    cgh,
                                                    *(int *)(args[0]),
@@ -569,17 +566,12 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_COMPACT_PATHS_ARRAY: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_integrator_compact_paths_array);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_compact_paths_array);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_COMPACT_SHADOW_PATHS_ARRAY: {
-          oneapi_call(kg,
-                      cgh,
+          oneapi_call(cgh,
                       global_size,
                       local_size,
                       args,
@@ -587,8 +579,7 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
           break;
         }
         case DEVICE_KERNEL_ADAPTIVE_SAMPLING_CONVERGENCE_CHECK: {
-          oneapi_call(kg,
-                      cgh,
+          oneapi_call(cgh,
                       global_size,
                       local_size,
                       args,
@@ -597,26 +588,24 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
         }
         case DEVICE_KERNEL_ADAPTIVE_SAMPLING_CONVERGENCE_FILTER_X: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_adaptive_sampling_filter_x);
+              cgh, global_size, local_size, args, oneapi_kernel_adaptive_sampling_filter_x);
           break;
         }
         case DEVICE_KERNEL_ADAPTIVE_SAMPLING_CONVERGENCE_FILTER_Y: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_adaptive_sampling_filter_y);
+              cgh, global_size, local_size, args, oneapi_kernel_adaptive_sampling_filter_y);
           break;
         }
         case DEVICE_KERNEL_SHADER_EVAL_DISPLACE: {
-          oneapi_call(kg, cgh, global_size, local_size, args, oneapi_kernel_shader_eval_displace);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_shader_eval_displace);
           break;
         }
         case DEVICE_KERNEL_SHADER_EVAL_BACKGROUND: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_shader_eval_background);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_shader_eval_background);
           break;
         }
         case DEVICE_KERNEL_SHADER_EVAL_CURVE_SHADOW_TRANSPARENCY: {
-          oneapi_call(kg,
-                      cgh,
+          oneapi_call(cgh,
                       global_size,
                       local_size,
                       args,
@@ -625,28 +614,26 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
         }
         case DEVICE_KERNEL_SHADER_EVAL_VOLUME_DENSITY: {
           oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_shader_eval_volume_density);
+              cgh, global_size, local_size, args, oneapi_kernel_shader_eval_volume_density);
           break;
         }
         case DEVICE_KERNEL_PREFIX_SUM: {
-          oneapi_call(kg, cgh, global_size, local_size, args, oneapi_kernel_prefix_sum);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_prefix_sum);
           break;
         }
         case DEVICE_KERNEL_VOLUME_GUIDING_FILTER_X: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_volume_guiding_filter_x);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_volume_guiding_filter_x);
           break;
         }
         case DEVICE_KERNEL_VOLUME_GUIDING_FILTER_Y: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_volume_guiding_filter_y);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_volume_guiding_filter_y);
           break;
         }
 
         /* clang-format off */
     #  define DEVICE_KERNEL_FILM_CONVERT_PARTIAL(VARIANT, variant) \
     case DEVICE_KERNEL_FILM_CONVERT_## VARIANT: { \
-      oneapi_call(kg, cgh, \
+      oneapi_call(cgh, \
                             global_size, \
                             local_size, \
                             args, \
@@ -679,55 +666,41 @@ bool oneapi_enqueue_kernel(KernelContext *kernel_context,
           /* clang-format on */
 
         case DEVICE_KERNEL_FILTER_GUIDING_PREPROCESS: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_filter_guiding_preprocess);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_filter_guiding_preprocess);
           break;
         }
         case DEVICE_KERNEL_FILTER_GUIDING_SET_FAKE_ALBEDO: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_filter_guiding_set_fake_albedo);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_filter_guiding_set_fake_albedo);
           break;
         }
         case DEVICE_KERNEL_FILTER_COLOR_PREPROCESS: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_filter_color_preprocess);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_filter_color_preprocess);
           break;
         }
         case DEVICE_KERNEL_FILTER_COLOR_POSTPROCESS: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_filter_color_postprocess);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_filter_color_postprocess);
           break;
         }
         case DEVICE_KERNEL_FILTER_COLOR_FLIP_Y: {
-          oneapi_call(kg, cgh, global_size, local_size, args, oneapi_kernel_filter_color_flip_y);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_filter_color_flip_y);
           break;
         }
         case DEVICE_KERNEL_CRYPTOMATTE_POSTPROCESS: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_cryptomatte_postprocess);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_cryptomatte_postprocess);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_COMPACT_STATES: {
-          oneapi_call(
-              kg, cgh, global_size, local_size, args, oneapi_kernel_integrator_compact_states);
+          oneapi_call(cgh, global_size, local_size, args, oneapi_kernel_integrator_compact_states);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_COMPACT_SHADOW_STATES: {
-          oneapi_call(kg,
-                      cgh,
-                      global_size,
-                      local_size,
-                      args,
-                      oneapi_kernel_integrator_compact_shadow_states);
+          oneapi_call(
+              cgh, global_size, local_size, args, oneapi_kernel_integrator_compact_shadow_states);
           break;
         }
         case DEVICE_KERNEL_INTEGRATOR_SHADOW_CATCHER_COUNT_POSSIBLE_SPLITS: {
-          oneapi_call(kg,
-                      cgh,
+          oneapi_call(cgh,
                       global_size,
                       local_size,
                       args,

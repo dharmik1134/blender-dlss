@@ -34,8 +34,6 @@ typedef void (*OneAPIErrorCallback)(const char *error, void *user_ptr);
 struct KernelContext {
   /* Queue, associated with selected device */
   SyclQueue *queue = nullptr;
-  /* Pointer to USM device memory with all global/constant allocation on this device */
-  void *kernel_globals = nullptr;
   /* We needs this additional data for some kernels. */
   int scene_max_shaders = 0;
 };
@@ -50,6 +48,12 @@ CYCLES_KERNEL_ONEAPI_EXPORT bool oneapi_run_test_kernel(SyclQueue *queue_);
 CYCLES_KERNEL_ONEAPI_EXPORT bool oneapi_zero_memory_on_device(SyclQueue *queue_,
                                                               void *device_pointer,
                                                               size_t num_bytes);
+/* Copy a member of KernelParamsOneAPI (see globals.h) to the device: "data", "integrator_state" or
+ * the pointer to a data array. */
+CYCLES_KERNEL_ONEAPI_EXPORT bool oneapi_set_kernel_params(SyclQueue *queue_,
+                                                          const char *name,
+                                                          const void *data,
+                                                          size_t size);
 CYCLES_KERNEL_ONEAPI_EXPORT void oneapi_set_error_cb(OneAPIErrorCallback cb, void *user_ptr);
 CYCLES_KERNEL_ONEAPI_EXPORT size_t oneapi_suggested_gpu_kernel_size(const DeviceKernel kernel);
 CYCLES_KERNEL_ONEAPI_EXPORT bool oneapi_enqueue_kernel(KernelContext *context,

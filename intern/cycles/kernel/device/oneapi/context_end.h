@@ -5,7 +5,7 @@
 ; /* end of ONEAPIKernelContext class definition */
 
 #undef kernel_data
-#define kernel_data (*(kg->__data))
+#define kernel_data (kg->__data)
 
 #undef kernel_integrator_state
-#define kernel_integrator_state (*(kg->integrator_state))
+#define kernel_integrator_state (kg->__integrator_state)

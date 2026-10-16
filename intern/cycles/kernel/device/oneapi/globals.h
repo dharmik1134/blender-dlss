@@ -16,27 +16,29 @@
 
 CCL_NAMESPACE_BEGIN
 
-/* NOTE(@nsirgien): With SYCL we can't declare __constant__ global variable, which will be
- * accessible from device code, like it has been done for Cycles CUDA backend. So, the backend will
- * allocate this "constant" memory regions and store pointers to them in oneAPI context class */
-
-struct IntegratorStateGPU;
-struct IntegratorQueueCounter;
-
+/* Passed to the functions as kg: the kernel handler of the kernels that read specialization
+ * constants (see context_intersect_begin.h), nullptr for the other kernels. */
 struct KernelGlobalsGPU {
-
-#define KERNEL_DATA_ARRAY(type, name) const type *__##name = nullptr;
-#define KERNEL_DATA_ARRAY_WRITABLE(type, name) type *__##name = nullptr;
-#include "kernel/data_arrays.h"
-  IntegratorStateGPU *integrator_state;
-  const KernelData *__data;
   sycl::kernel_handler kernel_handler;
 };
-
 using KernelGlobals = ccl_global KernelGlobalsGPU *ccl_restrict;
 
-#define kernel_data (*(__data))
-#define kernel_integrator_state (*(integrator_state))
+/* The scene data, as the kernel parameters of CUDA. SYCL has no constant memory: they are in a
+ * device global, set by the host with oneapi_set_kernel_params(). The kernels call the functions
+ * of ONEAPIKernelContext on it, so that the functions read it through `this`, a pointer the
+ * kernels load once. */
+struct KernelParamsOneAPI {
+#define KERNEL_DATA_ARRAY(type, name) const type *__##name;
+#define KERNEL_DATA_ARRAY_WRITABLE(type, name) type *__##name;
+#include "kernel/data_arrays.h"
+  IntegratorStateGPU __integrator_state;
+  KernelData __data;
+};
+
+sycl::ext::oneapi::experimental::device_global<KernelParamsOneAPI> kernel_params;
+
+#define kernel_data (__data)
+#define kernel_integrator_state (__integrator_state)
 
 /* data lookup defines */
 
