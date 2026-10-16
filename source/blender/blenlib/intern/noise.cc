@@ -2735,18 +2735,33 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
   using namespace multi_eval;
   if (type == NOISE_SHD_PERLIN_FBM && details.is_single()) {
     const float detail = details.get_internal_single();
+    const bool use_distortion = details.get_if_single() != 0.0f;
     evaluate_chunked_varray<64>(
-        [detail, normalize, type](const int64_t size,
-                                  const SoaSpans<float3> vectors,
-                                  const float *scales,
-                                  const float *roughnesses,
-                                  const float *lacunarities,
-                                  const float *offsets,
-                                  const float *gains,
-                                  const float *distortions,
-                                  float *r_values) {
+        [detail, normalize, type, use_distortion](const int64_t size,
+                                                  const SoaSpans<float3> vectors,
+                                                  const float *scales,
+                                                  const float *roughnesses,
+                                                  const float *lacunarities,
+                                                  const float *offsets,
+                                                  const float *gains,
+                                                  const float *distortions,
+                                                  float *r_values) {
+          FixedSoaArrays<float3, 64> final_vectors;
+          evaluate_element_wise<{}>([&](const float3 &vector,
+                                        const float scale,
+                                        float3 &r_vector) { r_vector = vector * scale; },
+                                    TypeSequence<InputParamTag<float3, true>,
+                                                 InputParamTag<float>,
+                                                 OutputParamTag<float3, true>>(),
+                                    size,
+                                    vectors,
+                                    scales,
+                                    final_vectors);
+          if (use_distortion) {
+            // evaluate_element_wise([&](){}, TypeSequence<>(), size, )
+          }
           for (const int64_t i : IndexRange(size)) {
-            r_values[i] = perlin_fractal_distorted(vectors.get(i) * scales[i],
+            r_values[i] = perlin_fractal_distorted(final_vectors.get(i),
                                                    detail,
                                                    roughnesses[i],
                                                    lacunarities[i],
