@@ -74,9 +74,6 @@
 #  define USE_XINPUT_HOTPLUG
 #endif
 
-/* see #34039 Fix Alt key glitch on Unity desktop */
-#define USE_UNITY_WORKAROUND
-
 /* Fix 'shortcut' part of keyboard reading code only ever using first defined key-map
  * instead of active one. See #47228 and D1746 */
 #define USE_NON_LATIN_KB_WORKAROUND
@@ -674,60 +671,6 @@ bool GHOST_SystemX11::processEvents(bool waitForEvent)
 
       processEvent(&xevent);
       anyProcessed = true;
-
-#ifdef USE_UNITY_WORKAROUND
-      /* NOTE: processEvent() can't include this code because
-       * KeymapNotify event have no valid window information. */
-
-      /* the X server generates KeymapNotify event immediately after
-       * every EnterNotify and FocusIn event.  we handle this event
-       * to correct modifier states. */
-      if (xevent.type == FocusIn) {
-        /* use previous event's window, because KeymapNotify event
-         * has no window information. */
-        GHOST_WindowX11 *window = findGhostWindow(xevent.xany.window);
-        if (window && XPending(display_) >= 2) {
-          XNextEvent(display_, &xevent);
-
-          if (xevent.type == KeymapNotify) {
-            XEvent xev_next;
-
-            /* check if KeyPress or KeyRelease event was generated
-             * in order to confirm the window is active. */
-            XPeekEvent(display_, &xev_next);
-
-            if (ELEM(xev_next.type, KeyPress, KeyRelease)) {
-              const uint64_t event_ms = ms_from_input_time(xev_next.xkey.time);
-              /* XK_Hyper_L/R currently unused. */
-              const static KeySym modifiers[] = {
-                  XK_Shift_L,
-                  XK_Shift_R,
-                  XK_Control_L,
-                  XK_Control_R,
-                  XK_Alt_L,
-                  XK_Alt_R,
-                  XK_Super_L,
-                  XK_Super_R,
-                  XK_Hyper_L,
-                  XK_Hyper_R,
-              };
-
-              for (int i = 0; i < int(ARRAY_SIZE(modifiers)); i++) {
-                KeyCode kc = XKeysymToKeycode(display_, modifiers[i]);
-                if (kc != 0 && ((xevent.xkeymap.key_vector[kc >> 3] >> (kc & 7)) & 1) != 0) {
-                  pushEvent(std::make_unique<GHOST_EventKey>(event_ms,
-                                                             GHOST_kEventKeyDown,
-                                                             window,
-                                                             ghost_key_from_keysym(modifiers[i]),
-                                                             false,
-                                                             nullptr));
-                }
-              }
-            }
-          }
-        }
-      }
-#endif /* USE_UNITY_WORKAROUND */
     }
 
     if (generateWindowExposeEvents()) {
