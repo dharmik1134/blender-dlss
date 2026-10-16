@@ -2736,7 +2736,7 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
   constexpr int chunk_size = 64;
   if (type == NOISE_SHD_PERLIN_FBM && details.is_single()) {
     const float detail = details.get_internal_single();
-    const bool use_distortion = details.get_if_single() != 0.0f;
+    const bool use_distortion = distortions.get_if_single() != 0.0f;
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize, type, use_distortion](const int64_t size,
                                                   const SoaSpans<float3> vectors,
