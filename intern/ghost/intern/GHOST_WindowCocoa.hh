@@ -310,7 +310,7 @@ class GHOST_WindowCocoa : public GHOST_Window {
   /** The mother SystemCocoa class to send events */
   GHOST_SystemCocoa *system_cocoa_;
 
-  /** Recognizers and input state belonging to this window's content view. */
+  /** Gesture recognizers handler for Sidecar touch support. */
   GHOST_GestureHandlerCocoa *gesture_handler_;
 
   NSCursor *custom_cursor_;
