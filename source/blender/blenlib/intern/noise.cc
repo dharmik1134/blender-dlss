@@ -2831,10 +2831,14 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
             // TODO
           }
           if (normalize) {
-            // TODO
+            for (const int64_t i : IndexRange(size)) {
+              r_values[i] = 0.5f * sum[i] / maxamp[i] + 0.5f;
+            }
           }
-          for (const int64_t i : IndexRange(size)) {
-            r_values[i] = sum[i];
+          else {
+            for (const int64_t i : IndexRange(size)) {
+              r_values[i] = sum[i];
+            }
           }
         },
         mask,
