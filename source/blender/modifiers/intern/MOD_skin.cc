@@ -75,6 +75,7 @@
 
 #include "WM_types.hh" /* For skin mark clear operator UI. */
 
+#include "MOD_skin.hh"
 #include "MOD_ui_common.hh"
 
 #include "bmesh.hh"
@@ -785,15 +786,13 @@ static void build_emats_stack(BLI_Stack *stack,
   }
 }
 
-/**
- * Roots are expected to be isolated, but attribute interpolation (e.g. from subdivision) spreads
- * the root tag to neighboring vertices. Reduce every group of connected root vertices to a single
- * root, keeping the one with the lowest index (usually the original vertex).
- */
-static Array<bool> dissolve_adjacent_roots(const VArray<bool> &is_root,
-                                           const Span<int2> edges,
-                                           const int verts_num)
+Array<bool> skin_modifier_roots_calc(const Mesh &mesh)
 {
+  const VArray<bool> is_root = *mesh.attributes().lookup_or_default<bool>(
+      "skin_modifier_root", bke::AttrDomain::Point, false);
+  const Span<int2> edges = mesh.edges();
+  const int verts_num = mesh.verts_num;
+
   AtomicDisjointSet root_groups(verts_num);
   threading::parallel_for(edges.index_range(), 4096, [&](const IndexRange range) {
     for (const int2 edge : edges.slice(range)) {
@@ -2040,15 +2039,13 @@ static Mesh *base_skin(Mesh *origmesh, SkinModifierData *smd, eSkinErrorFlag *r_
   const bke::AttributeAccessor attributes = origmesh->attributes();
   const VArray<float2> radius = *attributes.lookup_or_default<float2>(
       "skin_modifier_radius", bke::AttrDomain::Point, float2(0.25f));
-  const VArray<bool> is_root_orig = *attributes.lookup_or_default<bool>(
-      "skin_modifier_root", bke::AttrDomain::Point, false);
 
   const Span<float3> vert_positions = origmesh->vert_positions();
   const Span<int2> edges = origmesh->edges();
   const MDeformVert *dvert = origmesh->deform_verts().data();
   const int verts_num = origmesh->verts_num;
 
-  const Array<bool> is_root = dissolve_adjacent_roots(is_root_orig, edges, verts_num);
+  const Array<bool> is_root = skin_modifier_roots_calc(*origmesh);
 
   Array<int> vert_to_edge_offsets;
   Array<int> vert_to_edge_indices;

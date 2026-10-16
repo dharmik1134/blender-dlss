@@ -98,6 +98,8 @@
 
 #include "GEO_merge_layers.hh"
 
+#include "MOD_skin.hh"
+
 #include "UI_interface.hh"
 
 #include "WM_api.hh"
@@ -2821,8 +2823,7 @@ static Object *modifier_skin_armature_create(Depsgraph *depsgraph, Main *bmain, 
   arm->drawtype = ARM_DRAW_TYPE_STICK;
   arm->edbo = MEM_new_zeroed<ListBaseT<EditBone>>("edbo armature");
 
-  const VArray<bool> skin_root = *mesh->attributes().lookup_or_default<bool>(
-      "skin_modifier_root", bke::AttrDomain::Point, false);
+  const Array<bool> skin_root = skin_modifier_roots_calc(*mesh);
 
   Array<int> vert_to_edge_offsets;
   Array<int> vert_to_edge_indices;

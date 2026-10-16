@@ -119,6 +119,7 @@ set(SRC
 
   MOD_modifiertypes.hh
   MOD_nodes.hh
+  MOD_skin.hh
   intern/MOD_grease_pencil_util.hh
   intern/MOD_meshcache_util.hh
   intern/MOD_solidify_util.hh
