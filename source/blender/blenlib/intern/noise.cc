@@ -656,29 +656,30 @@ static float4 precision_correction(const float4 &p)
 
 /* Signed versions of perlin noise in the range [-1, 1]. The scale values were computed
  * experimentally by the OSL developers to remap the noise output to the correct range. */
-constexpr float PERLIN_SCALE_1D = 0.2500f;
-constexpr float PERLIN_SCALE_2D = 0.6616f;
-constexpr float PERLIN_SCALE_3D = 0.9820f;
-constexpr float PERLIN_SCALE_4D = 0.8344f;
+template<int DIM> constexpr float PERLIN_SCALE = 1.0f;
+template<> constexpr float PERLIN_SCALE<1> = 0.2500f;
+template<> constexpr float PERLIN_SCALE<2> = 0.6616f;
+template<> constexpr float PERLIN_SCALE<3> = 0.9820f;
+template<> constexpr float PERLIN_SCALE<4> = 0.8344f;
 
 ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float position)
 {
-  return perlin_noise(precision_correction(position)) * PERLIN_SCALE_1D;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE<1>;
 }
 
 ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float2 position)
 {
-  return perlin_noise(precision_correction(position)) * PERLIN_SCALE_2D;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE<2>;
 }
 
 ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float3 position)
 {
-  return perlin_noise(precision_correction(position)) * PERLIN_SCALE_3D;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE<3>;
 }
 
 ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float4 position)
 {
-  return perlin_noise(precision_correction(position)) * PERLIN_SCALE_4D;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE<3>;
 }
 
 /* Positive versions of perlin noise in the range [0, 1]. */
@@ -2737,6 +2738,50 @@ void hash_float4_to_color(const IndexMask &mask,
       r_values);
 }
 
+template<typename T>
+static void perlin_noise_multi(const int64_t size, const SoaSpans<T> &positions, float *dst)
+{
+  using namespace multi_eval;
+  evaluate_element_wise<{.flatten = true}>(
+      [](const T &position, float &dst) { dst = perlin_noise(position); },
+      TypeSequence<InputParamTag<T, true>, OutputParamTag<float>>(),
+      size,
+      positions,
+      dst);
+}
+
+template<typename T, size_t MaxSize>
+static void perlin_signed_multi(const int64_t size,
+                                const SoaSpans<T> &positions,
+                                const float *fscale,
+                                float *dst)
+{
+  FixedSoaArrays<float3, MaxSize> corrected_pos;
+  for (const int64_t i : IndexRange(size)) {
+    corrected_pos.set(i, precision_correction(fscale[i] * positions.get(i)));
+  }
+  perlin_noise_multi(size, corrected_pos.as_span(size), dst);
+  for (const int64_t i : IndexRange(size)) {
+    dst[i] *= PERLIN_SCALE<T::type_length>;
+  }
+}
+
+template<typename T>
+static void perlin_distortion_multi(const int64_t size,
+                                    MutableSoaSpans<T> positions,
+                                    const float *distortions)
+{
+  using namespace multi_eval;
+  evaluate_element_wise<{.flatten = true}>(
+      [](T &position, const float &distortion) {
+        position += perlin_distortion(position, distortion);
+      },
+      TypeSequence<MutableParamTag<T, true>, InputParamTag<float>>(),
+      size,
+      positions,
+      distortions);
+}
+
 void perlin_float3_fractal_distorted(const IndexMask &mask,
                                      const VArray<float3> &vectors,
                                      const VArray<float> &scales,
@@ -2766,25 +2811,11 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
                                                       const float *distortions,
                                                       float *r_values) {
           FixedSoaArrays<float3, chunk_size> final_vectors;
-          evaluate_element_wise<{}>([&](const float3 &vector,
-                                        const float scale,
-                                        float3 &r_vector) { r_vector = vector * scale; },
-                                    TypeSequence<InputParamTag<float3, true>,
-                                                 InputParamTag<float>,
-                                                 OutputParamTag<float3, true>>(),
-                                    size,
-                                    vectors,
-                                    scales,
-                                    final_vectors);
+          for (const int64_t i : IndexRange(size)) {
+            final_vectors.set(i, vectors.get(i) * scales[i]);
+          }
           if (use_distortion) {
-            evaluate_element_wise<{}>(
-                [&](float3 &vector, const float distortion) {
-                  vector += perlin_distortion(vector, distortion);
-                },
-                TypeSequence<MutableParamTag<float3, true>, InputParamTag<float>>(),
-                size,
-                final_vectors,
-                distortions);
+            perlin_distortion_multi(size, final_vectors.as_mutable_span(size), distortions);
           }
           std::array<float, chunk_size> fscale;
           std::array<float, chunk_size> amp;
@@ -2797,33 +2828,15 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
           std::fill_n(sum.data(), size, 0.0f);
 
           for (int detail_iter = 0; detail_iter <= int(detail); detail_iter++) {
-            FixedSoaArrays<float3, chunk_size> corrected_pos;
+            std::array<float, chunk_size> perlin_result;
+            perlin_signed_multi<float3, chunk_size>(
+                size, final_vectors.as_span(size), fscale.data(), perlin_result.data());
             for (const int64_t i : IndexRange(size)) {
-              corrected_pos.set(i, precision_correction(fscale[i] * final_vectors.get(i)));
               fscale[i] *= lacunarities[i];
+              sum[i] += perlin_result[i];
+              maxamp[i] += amp[i];
+              amp[i] *= roughnesses[i];
             }
-            evaluate_element_wise<{.flatten = true}>(
-                [](const float3 &vector,
-                   const float roughness,
-                   float &amp,
-                   float &maxamp,
-                   float &sum) {
-                  const float t = perlin_noise(vector) * PERLIN_SCALE_3D;
-                  sum += t * amp;
-                  maxamp += amp;
-                  amp *= roughness;
-                },
-                TypeSequence<InputParamTag<float3, true>,
-                             InputParamTag<float>,
-                             MutableParamTag<float>,
-                             MutableParamTag<float>,
-                             MutableParamTag<float>>(),
-                size,
-                corrected_pos,
-                roughnesses,
-                amp,
-                maxamp,
-                sum);
           }
 
           const float rmd = detail - std::floor(detail);
@@ -2839,7 +2852,7 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
                         const float maxamp,
                         const float sum,
                         float &r_out) {
-                    const float t = perlin_noise(vector) * PERLIN_SCALE_3D;
+                    const float t = perlin_noise(vector) * PERLIN_SCALE<3>;
                     const float sum2 = sum + t * amp;
                     r_out = mix(
                         0.5f * sum / maxamp + 0.5f, 0.5f * sum2 / (maxamp + amp) + 0.5f, rmd);
@@ -2859,7 +2872,7 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
             else {
               evaluate_element_wise<{.flatten = true}>(
                   [rmd](const float3 &vector, const float amp, const float sum, float &r_out) {
-                    const float t = perlin_noise(vector) * PERLIN_SCALE_3D;
+                    const float t = perlin_noise(vector) * PERLIN_SCALE<3>;
                     const float sum2 = sum + t * amp;
                     r_out = mix(sum, sum2, rmd);
                   },
