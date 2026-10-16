@@ -35,7 +35,7 @@ Result<vector<SymbolClass::MemberNode>, TokenException> SymbolClass::get_all_mem
 
 std::string SymbolClass::get_path_to_base_class(const SymbolClass *base) const
 {
-  for (SymbolClass *cls : base_classes) {
+  for (auto [_, cls] : base_classes) {
     if (cls == base) {
       return "._" + cls->identifier;
     }
@@ -50,7 +50,7 @@ std::string SymbolClass::get_path_to_base_class(const SymbolClass *base) const
 int SymbolClass::get_conversion_index(const SymbolClass *base) const
 {
   int conversion_index = 1;
-  for (SymbolClass *cls : base_classes) {
+  for (auto [_, cls] : base_classes) {
     if (cls == base) {
       return conversion_index;
     }

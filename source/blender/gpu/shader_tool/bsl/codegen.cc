@@ -1149,8 +1149,10 @@ struct CodegenContext : NodeErrorHandler {
     LocalScope body = decl.body();
 
     /* Emit CRTP base class implicit instantiation. */
-    for (SymbolClass *base : cls.base_classes) {
+    for (auto [id, base] : cls.base_classes) {
       if (base->is_crtp) {
+        ClassDecl decl = base->template_data->decl.decl();
+        NOTE(id, Diag::NoteInstantiationClassTemplateRequested, base->identifier);
         class_decl(decl, cls, 0, base);
       }
     }
@@ -1228,17 +1230,19 @@ struct CodegenContext : NodeErrorHandler {
 
     /* Member functions. */
 
-    for (SymbolClass *base : cls.base_classes) {
+    for (auto [id, base] : cls.base_classes) {
       if (base->is_crtp) {
         ClassDecl decl = base->template_data->decl.decl();
+        NOTE(id, Diag::NoteInstantiationClassTemplateRequested, base->identifier);
         class_functions_prototypes(decl.body(), *base);
       }
     }
     class_functions_prototypes(body, cls);
 
-    for (SymbolClass *base : cls.base_classes) {
+    for (auto [id, base] : cls.base_classes) {
       if (base->is_crtp) {
         ClassDecl decl = base->template_data->decl.decl();
+        NOTE(id, Diag::NoteInstantiationClassTemplateRequested, base->identifier);
         class_functions_decl(decl.body(), *base);
       }
     }
@@ -1272,7 +1276,7 @@ struct CodegenContext : NodeErrorHandler {
     /* Emit member variables. */
     int member_count = 0;
     int class_id = 0;
-    for (SymbolClass *cls : cls.base_classes) {
+    for (auto [_, cls] : cls.base_classes) {
       builder.ss << cls->identifier << " _" << cls->identifier << "; ";
       member_count++;
     }
@@ -1446,7 +1450,7 @@ struct CodegenContext : NodeErrorHandler {
     }
     else {
       int class_id = 0;
-      for (SymbolClass *cls : cls.base_classes) {
+      for (auto [_, cls] : cls.base_classes) {
         members += "r._" + cls->identifier + "=" + cls->identifier + "_ctor_();";
       }
       for (Node node : decl.body().children_range()) {

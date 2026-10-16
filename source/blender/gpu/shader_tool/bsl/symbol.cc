@@ -694,7 +694,7 @@ struct SymbolParser : NodeErrorHandler {
         error(parent_id, Diag::UnknownIdentifier);
       }
       else {
-        cls->base_classes.emplace_back(parent_cls);
+        cls->base_classes.emplace_back(parent_id, parent_cls);
         inherit_members(*cls, *parent_cls);
       }
       parent_id = parent_id.next();
