@@ -9,6 +9,7 @@
  */
 
 #include <algorithm>
+#include <bit>
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
@@ -52,7 +53,7 @@ namespace blender::noise {
 
 BLI_INLINE uint32_t hash_bit_rotate(uint32_t x, uint32_t k)
 {
-  return (x << k) | (x >> (32 - k));
+  return std::rotl(x, k);
 }
 
 BLI_INLINE void hash_bit_mix(uint32_t &a, uint32_t &b, uint32_t &c)
@@ -469,7 +470,9 @@ BLI_INLINE float fade(float t)
 
 BLI_INLINE float negate_if(float value, uint32_t condition)
 {
-  return value * ((condition == 0) * 2.0f - 1.0f);
+  /* Branchless operation for better auto-vectorization. */
+  const uint32_t bits = std::bit_cast<uint32_t>(value);
+  return std::bit_cast<float>(bits ^ (uint32_t(condition != 0u) << 31));
 }
 
 BLI_INLINE float select_float(const bool condition,
@@ -499,7 +502,8 @@ BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z)
 {
   uint32_t h = hash & 15u;
   float u = select_float(h < 8u, x, y);
-  float vt = select_float(ELEM(h, 12u, 14u), x, z);
+  /* ((h & 13u) == 12u) is the same but simpler as ELEM(h, 12, 14). */
+  float vt = select_float((h & 13u) == 12u, x, z);
   float v = select_float(h < 4u, y, vt);
   return negate_if(u, h & 1u) + negate_if(v, h & 2u);
 }
@@ -513,7 +517,7 @@ BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z, float w)
   return negate_if(u, h & 1u) + negate_if(v, h & 2u) + negate_if(s, h & 4u);
 }
 
-BLI_INLINE int floor_to_int(const float x)
+BLI_INLINE int floor_to_int(float x)
 {
   /* Do this instead of using math::floor so that GCC can vectorize it. */
   const int i = int(x);
