@@ -8099,11 +8099,13 @@ static bool numedit_but_COLORBAND(Button *but, HandleButtonData *data, int mx, b
   BKE_colorband_update_sort(data->coba);
   data->dragcbd = data->coba->data + data->coba->cur; /* because qsort */
 
+#ifdef USE_CONT_MOUSE_CORRECT
   if (button_is_cursor_warp(but)) {
     data->ungrab_mval[0] = but->rect.xmin + data->dragcbd->pos * BLI_rctf_size_x(&but->rect);
     data->ungrab_mval[1] = data->dragstarty;
     BLI_rctf_clamp_pt_v(&but->rect, data->ungrab_mval);
   }
+#endif
 
   data->draglastx = mx;
   changed = true;
