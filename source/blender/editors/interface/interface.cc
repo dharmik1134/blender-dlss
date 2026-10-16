@@ -2220,10 +2220,15 @@ void button_swap_rna_data_for_dynoverride(Button &but, const RNAOverrideStatus &
     but.rnaindex = rnaindex;
   }
 
-  button_flag_disable(&but, BUT_DISABLED);
-  const char *info;
-  if (!RNA_property_editable_info(&but.rnapoin, dynoverride_prop, &info)) {
-    button_disable(&but, info);
+  /* Only re-enable disabled buttons if their original data (the dynoverride target) was not
+   * editable. Otherwise, we'd also cancel disabling from other sources (like disabled layouts
+   * e.g.). */
+  if (!RNA_property_editable(&but.dynoverride_target.rnapoin, but.dynoverride_target.rnaprop)) {
+    button_flag_disable(&but, BUT_DISABLED);
+    const char *info;
+    if (!RNA_property_editable_info(&but.rnapoin, dynoverride_prop, &info)) {
+      button_disable(&but, info);
+    }
   }
 
   button_update(&but);
