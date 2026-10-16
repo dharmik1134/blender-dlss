@@ -24,6 +24,7 @@
 #include <type_traits>
 
 #include "BLI_cpp_type.hh"
+#include "BLI_utildefines.hh"
 
 namespace blender::bytes_type {
 
@@ -53,7 +54,7 @@ template<int64_t Size, int64_t Alignment> struct BytesTypeImpl {
   using type = BytesTypeArray<Size, Alignment>;
 };
 template<int64_t Size>
-  requires(Size <= 8)
+  requires(ELEM(Size, 1, 2, 4, 8))
 struct BytesTypeImpl<Size, Size> {
   using type = typename UIntForSize<Size>::type;
 };
@@ -81,6 +82,9 @@ struct Layout {
 /** The bytes type for a trivial type T. */
 template<typename T>
 using BytesType = typename detail::BytesTypeImpl<int64_t(sizeof(T)), int64_t(alignof(T))>::type;
+
+static_assert(std::is_same_v<BytesType<float>, uint32_t>);
+static_assert(std::is_same_v<BytesType<float[3]>, detail::BytesTypeArray<12, 4>>);
 
 /** The bytes type of T if it is trivial, otherwise T itself. */
 template<typename T>
