@@ -903,7 +903,8 @@ static void gather_and_mix_attributes_for_result(
         }
 
         bke::attribute_math::to_static_type(dst.span.type(), [&]<typename T>() {
-          MutableSpan<T> dst_typed = dst.span.slice(intersection_points).typed<T>();
+          MutableSpan<T> dst_typed =
+              dst.span.slice(verts_range).slice(intersection_points).typed<T>();
           bke::attribute_math::DefaultMixer<T> mixer{dst_typed};
           threading::parallel_for(dst_typed.index_range(), 1024, [&](const IndexRange range) {
             for (const int64_t dst_point : range) {
