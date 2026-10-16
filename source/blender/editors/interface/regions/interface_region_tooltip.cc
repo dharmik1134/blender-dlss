@@ -458,6 +458,18 @@ static std::string tooltip_with_period(StringRef tip)
 }
 
 /**
+ * Remove a single terminal period, for when the tip is followed by a colon and a value
+ * (e.g. "Description: Value"). Ellipses are kept.
+ */
+static StringRef tooltip_without_period(StringRef tip)
+{
+  if (tip.endswith(".") && !tip.endswith("..")) {
+    return tip.drop_suffix(1);
+  }
+  return tip;
+}
+
+/**
  * Special tool-system exception.
  */
 static std::unique_ptr<TooltipData> tooltip_data_from_tool(bContext *C,
@@ -1111,8 +1123,11 @@ static std::unique_ptr<TooltipData> tooltip_data_from_button_or_extra_icon(
   /* Tip */
   if (!but_tip.empty()) {
     if (!enum_label.empty() && enum_label == but_label) {
-      tooltip_text_field_add(
-          *data, fmt::format("{}: ", but_tip), enum_label, TIP_STYLE_HEADER, TIP_LC_NORMAL);
+      tooltip_text_field_add(*data,
+                             fmt::format("{}: ", tooltip_without_period(but_tip)),
+                             enum_label,
+                             TIP_STYLE_HEADER,
+                             TIP_LC_NORMAL);
       tooltip_text_field_add(*data, {}, {}, TIP_STYLE_SPACER, TIP_LC_NORMAL);
     }
     else {
