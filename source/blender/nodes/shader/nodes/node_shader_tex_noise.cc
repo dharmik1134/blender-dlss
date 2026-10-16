@@ -385,7 +385,7 @@ class NoiseFunction : public mf::MultiFunction {
           });
         }
         else if (compute_factor) {
-          noise::perlin_float3_fractal_distorted(perlin_params, vector, r_factor);
+          noise::perlin_float_fractal_distorted_varray(perlin_params, vector, r_factor);
         }
         break;
       }

@@ -3054,9 +3054,9 @@ static void perlin_select_multi(const int64_t size,
   }
 }
 
-void perlin_float3_fractal_distorted(const CommonPerlinVArrayParams &params,
-                                     const VArray<float3> &position,
-                                     MutableSpan<float> r_values)
+void perlin_float_fractal_distorted_varray(const CommonPerlinVArrayParams &params,
+                                           const VArray<float3> &position,
+                                           MutableSpan<float> r_values)
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
