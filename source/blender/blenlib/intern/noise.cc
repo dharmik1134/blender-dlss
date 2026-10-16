@@ -2828,17 +2828,70 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
 
           const float rmd = detail - std::floor(detail);
           if (rmd != 0.0f) {
-            // TODO
-          }
-          if (normalize) {
+            FixedSoaArrays<float3, chunk_size> corrected_pos;
             for (const int64_t i : IndexRange(size)) {
-              r_values[i] = 0.5f * sum[i] / maxamp[i] + 0.5f;
+              corrected_pos.set(i, precision_correction(fscale[i] * final_vectors.get(i)));
             }
+            if (normalize) {
+              evaluate_element_wise<{.flatten = true}>(
+                  [rmd](const float3 &vector,
+                        const float amp,
+                        const float maxamp,
+                        const float sum,
+                        float &r_out) {
+                    const float t = perlin_noise(vector) * PERLIN_SCALE_3D;
+                    const float sum2 = sum + t * amp;
+                    r_out = mix(
+                        0.5f * sum / maxamp + 0.5f, 0.5f * sum2 / (maxamp + amp) + 0.5f, rmd);
+                  },
+                  TypeSequence<InputParamTag<float3, true>,
+                               InputParamTag<float>,
+                               InputParamTag<float>,
+                               InputParamTag<float>,
+                               OutputParamTag<float>>(),
+                  size,
+                  corrected_pos,
+                  amp,
+                  maxamp,
+                  sum,
+                  r_values);
+            }
+            else {
+              evaluate_element_wise<{.flatten = true}>(
+                  [rmd](const float3 &vector, const float amp, const float sum, float &r_out) {
+                    const float t = perlin_noise(vector) * PERLIN_SCALE_3D;
+                    const float sum2 = sum + t * amp;
+                    r_out = mix(sum, sum2, rmd);
+                  },
+                  TypeSequence<InputParamTag<float3, true>,
+                               InputParamTag<float>,
+                               InputParamTag<float>,
+                               OutputParamTag<float>>(),
+                  size,
+                  corrected_pos,
+                  amp,
+                  sum,
+                  r_values);
+            }
+          }
+          else if (normalize) {
+            evaluate_element_wise<{.flatten = true}>(
+                [](const float sum, const float maxamp, float &r_out) {
+                  r_out = 0.5f * sum / maxamp + 0.5f;
+                },
+                TypeSequence<InputParamTag<float>, InputParamTag<float>, OutputParamTag<float>>(),
+                size,
+                sum,
+                maxamp,
+                r_values);
           }
           else {
-            for (const int64_t i : IndexRange(size)) {
-              r_values[i] = sum[i];
-            }
+            evaluate_element_wise<{.flatten = true}>(
+                [](const float sum, float &r_out) { r_out = sum; },
+                TypeSequence<InputParamTag<float>, OutputParamTag<float>>(),
+                size,
+                sum,
+                r_values);
           }
         },
         mask,
