@@ -2719,6 +2719,32 @@ void hash_float4_to_color(const IndexMask &mask,
       r_values);
 }
 
+void perlin_float3_fractal_distorted(const IndexMask &mask,
+                                     const VArray<float3> &vectors,
+                                     const VArray<float> &scales,
+                                     const VArray<float> &details,
+                                     const VArray<float> &roughnesses,
+                                     const VArray<float> &lacunarities,
+                                     const VArray<float> &offsets,
+                                     const VArray<float> &gains,
+                                     const VArray<float> &distortions,
+                                     const int type,
+                                     const bool normalize,
+                                     MutableSpan<float> r_values)
+{
+  mask.foreach_index([&](const int64_t i) {
+    r_values[i] = noise::perlin_fractal_distorted(vectors[i] * scales[i],
+                                                  math::clamp(details[i], 0.0f, 15.0f),
+                                                  math::max(roughnesses[i], 0.0f),
+                                                  lacunarities[i],
+                                                  offsets[i],
+                                                  gains[i],
+                                                  distortions[i],
+                                                  type,
+                                                  normalize);
+  });
+}
+
 /** \} */
 
 }  // namespace blender::noise

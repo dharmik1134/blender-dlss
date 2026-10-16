@@ -12,6 +12,7 @@
 #include "BKE_texture.h"
 
 #include "BLI_noise.hh"
+#include "BLI_noise_varray.hh"
 
 #include "NOD_multi_function.hh"
 
@@ -381,18 +382,30 @@ class NoiseFunction : public mf::MultiFunction {
           });
         }
         else if (compute_factor) {
-          mask.foreach_index([&](const int64_t i) {
-            const float3 position = vector[i] * scale[i];
-            r_factor[i] = noise::perlin_fractal_distorted(position,
-                                                          math::clamp(detail[i], 0.0f, 15.0f),
-                                                          math::max(roughness[i], 0.0f),
-                                                          lacunarity[i],
-                                                          offset[i],
-                                                          gain[i],
-                                                          distortion[i],
-                                                          type_,
-                                                          normalize_);
-          });
+          noise::perlin_float3_fractal_distorted(mask,
+                                                 vector,
+                                                 scale,
+                                                 detail,
+                                                 roughness,
+                                                 lacunarity,
+                                                 offset,
+                                                 gain,
+                                                 distortion,
+                                                 type_,
+                                                 normalize_,
+                                                 r_factor);
+          // mask.foreach_index([&](const int64_t i) {
+          //   const float3 position = vector[i] * scale[i];
+          //   r_factor[i] = noise::perlin_fractal_distorted(position,
+          //                                                 math::clamp(detail[i], 0.0f, 15.0f),
+          //                                                 math::max(roughness[i], 0.0f),
+          //                                                 lacunarity[i],
+          //                                                 offset[i],
+          //                                                 gain[i],
+          //                                                 distortion[i],
+          //                                                 type_,
+          //                                                 normalize_);
+          // });
         }
         break;
       }
