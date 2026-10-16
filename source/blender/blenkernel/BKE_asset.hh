@@ -48,6 +48,25 @@ struct AssetTypeInfo {
   DefinePropertiesFn define_properties_fn;
 };
 
+struct AssetMetaData_Runtime {
+  ID_Type id_type = ID_Type(0);
+
+  /** Runtime type, to reference event callbacks. Only valid for local assets. */
+  struct AssetTypeInfo *local_type_info = nullptr;
+
+  struct StructRNA *properties_struct = nullptr;
+  /**
+   * #properties_struct above may be null because it was either not initialized yet, or we tried to
+   * initialize it but there is no properties RNA struct for this asset type defined, so none was
+   * found. In the latter case, this boolean will be set to true, to avoid continuously looking up
+   * the non-existing properties struct.
+   */
+  bool has_no_properties_struct = false;
+  bool properties_synced = false;
+
+  AssetMetaData_Runtime(ID_Type idtype);
+};
+
 AssetMetaData *BKE_asset_metadata_create(ID_Type idtype);
 void BKE_asset_metadata_free(AssetMetaData **asset_data);
 
