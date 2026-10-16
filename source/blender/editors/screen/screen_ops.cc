@@ -4336,16 +4336,37 @@ static void SCREEN_OT_keyframe_jump(wmOperatorType *ot)
 /** \name Jump to Marker Operator
  * \{ */
 
-template<typename MarkerIterator>
-static std::optional<int> get_first_marker_in_range(const ScenePlaybackRange playback_range,
-                                                    MarkerIterator markers)
+static std::optional<int> find_marker_in_direction(const ListBaseT<TimeMarker> &markers,
+                                                   const int from_frame,
+                                                   const bool next,
+                                                   const bool wrap_timeline_navigation,
+                                                   const ScenePlaybackRange playback_range)
 {
+  std::optional<int> closest;
   for (const TimeMarker &marker : markers) {
-    if (playback_range.contains(marker.frame)) {
-      return marker.frame;
+    /* Ignore markers outside of playback_range, when wrapping the timeline. */
+    if (wrap_timeline_navigation && !playback_range.contains(marker.frame)) {
+      continue;
+    }
+
+    /* Ignore frames that are on the wrong side of from_frame. */
+    if ((next && marker.frame <= from_frame) || (!next && marker.frame >= from_frame)) {
+      continue;
+    }
+
+    /* Going forward, keep the smallest frame; going back, the largest. */
+    if (!closest) {
+      closest = marker.frame;
+    }
+    else if (next) {
+      closest = std::min(*closest, marker.frame);
+    }
+    else {
+      closest = std::max(*closest, marker.frame);
     }
   }
-  return std::nullopt;
+
+  return closest;
 }
 
 /* function to be called outside UI context, or for redo */
@@ -4359,59 +4380,31 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   const bool wrap_timeline_navigation = scene->r.flag & SCER_WRAP_TIMELINE_NAVIGATION;
   const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
 
-  int closest = scene->r.cfra;
   const bool next = RNA_boolean_get(op->ptr, "next");
-  bool found = false;
 
   /* Find matching marker in the right direction. */
-  for (TimeMarker &marker : scene->markers) {
-    /* Ignore markers outside of playback_range. */
-    if (wrap_timeline_navigation && !playback_range.contains(marker.frame)) {
-      continue;
-    }
+  std::optional<int> frame_to_jump_to = find_marker_in_direction(
+      scene->markers, scene->r.cfra, next, wrap_timeline_navigation, playback_range);
 
-    if (next) {
-      if ((marker.frame > scene->r.cfra) && (!found || closest > marker.frame)) {
-        closest = marker.frame;
-        found = true;
-      }
-    }
-    else {
-      if ((marker.frame < scene->r.cfra) && (!found || closest < marker.frame)) {
-        closest = marker.frame;
-        found = true;
-      }
-    }
-  }
-
-  /* Wrap around playback range and try to look for markers again. */
-  if (!found && wrap_timeline_navigation) {
-    if (next) {
-      if (const std::optional<int> frame = get_first_marker_in_range(playback_range,
-                                                                     scene->markers))
-      {
-        closest = *frame;
-        found = true;
-      }
-    }
-    else {
-      if (const std::optional<int> frame = get_first_marker_in_range(
-              playback_range, scene->markers.items_reversed()))
-      {
-        closest = *frame;
-        found = true;
-      }
-    }
+  /* Wrap around playback range and try to look for markers again.
+   * Anchor just outside the range, so a marker sitting on the boundary still passes the
+   * strict comparison in the scan. */
+  if (!frame_to_jump_to && wrap_timeline_navigation) {
+    const int from_frame = next ? (playback_range.start_frame - 1) :
+                                  (playback_range.end_frame + 1);
+    frame_to_jump_to = find_marker_in_direction(
+        scene->markers, from_frame, next, wrap_timeline_navigation, playback_range);
   }
 
   /* any success? */
-  if (!found) {
+  if (!frame_to_jump_to) {
     BKE_report(op->reports, RPT_INFO, "No more markers to jump to in this direction");
 
     return OPERATOR_CANCELLED;
   }
 
-  scene->r.cfra = closest;
+  scene->r.cfra = *frame_to_jump_to;
+  scene->r.subframe = 0.0f;
 
   ED_areas_do_frame_follow(C, true);
 
