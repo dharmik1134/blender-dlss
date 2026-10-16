@@ -2738,6 +2738,16 @@ void hash_float4_to_color(const IndexMask &mask,
       r_values);
 }
 
+static float perlin_clamp_detail(const float detail)
+{
+  return math::clamp(detail, 0.0f, 15.0f);
+}
+
+static float perlin_clamp_roughness(const float roughness)
+{
+  return math::max(roughness, 0.0f);
+}
+
 template<typename T>
 static void perlin_noise_multi(const int64_t size, const SoaSpans<T> &positions, float *dst)
 {
@@ -2807,7 +2817,7 @@ static void perlin_fbm_multi(const int64_t size,
       fscale[i] *= lacuranity[i];
       dst[i] += perlin_result[i] * amp[i];
       maxamp[i] += amp[i];
-      amp[i] *= roughness[i];
+      amp[i] *= perlin_clamp_roughness(roughness[i]);
     }
   }
 
@@ -2858,7 +2868,7 @@ static void perlin_multi_fractal_multi(const int64_t size,
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       dst[i] *= pwr[i] * perlin_result[i] + 1.0f;
-      pwr[i] *= roughness[i];
+      pwr[i] *= perlin_clamp_roughness(roughness[i]);
       fscale[i] *= lacunarity[i];
     }
   }
@@ -2904,7 +2914,7 @@ static void perlin_hetero_terrain_multi(const int64_t size,
     for (const int64_t i : IndexRange(size)) {
       const float increment = (perlin_result[i] + offset[i]) * pwr[i] * dst[i];
       dst[i] += increment;
-      pwr[i] *= roughness[i];
+      pwr[i] *= perlin_clamp_roughness(roughness[i]);
       fscale[i] *= lacunarity[i];
     }
   }
@@ -2947,7 +2957,7 @@ static void perlin_hybrid_multi_fractal_multi(const int64_t size,
       }
       weight[i] = std::min(weight[i], 1.0f);
       const float signal = (perlin_result[i] + offset[i]) * pwr[i];
-      pwr[i] *= roughness[i];
+      pwr[i] *= perlin_clamp_roughness(roughness[i]);
       dst[i] += weight[i] * signal;
       weight[i] *= gain[i] * signal;
       fscale[i] *= lacunarity[i];
@@ -3005,7 +3015,7 @@ static void perlin_ridged_multi_fractal_multi(const int64_t size,
       signal[i] *= signal[i];
       signal[i] *= weight;
       dst[i] += signal[i] * pwr[i];
-      pwr[i] *= roughness[i];
+      pwr[i] *= perlin_clamp_roughness(roughness[i]);
       fscale[i] *= lacunarity[i];
     }
   }
@@ -3095,7 +3105,7 @@ void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &pa
   using namespace multi_eval;
   constexpr int chunk_size = 64;
   if (params.detail.is_single()) {
-    const float detail = params.detail.get_internal_single();
+    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
@@ -3145,8 +3155,8 @@ void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &pa
     r_values[i] = noise::perlin_fractal_distorted(
         position[i] * params.scale[i],
         // TODO: These clamps also need to be used in the new code.
-        math::clamp(params.detail[i], 0.0f, 15.0f),
-        math::max(params.roughness[i], 0.0f),
+        perlin_clamp_detail(params.detail[i]),
+        perlin_clamp_roughness(params.roughness[i]),
         params.lacunarity[i],
         params.offset[i],
         params.gain[i],
@@ -3163,7 +3173,7 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
   using namespace multi_eval;
   constexpr int chunk_size = 64;
   if (params.detail.is_single()) {
-    const float detail = params.detail.get_internal_single();
+    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
@@ -3214,8 +3224,8 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
     r_values[i] = noise::perlin_fractal_distorted(
         float2(position[i]) * params.scale[i],
         // TODO: These clamps also need to be used in the new code.
-        math::clamp(params.detail[i], 0.0f, 15.0f),
-        math::max(params.roughness[i], 0.0f),
+        perlin_clamp_detail(params.detail[i]),
+        perlin_clamp_roughness(params.roughness[i]),
         params.lacunarity[i],
         params.offset[i],
         params.gain[i],
@@ -3232,7 +3242,7 @@ void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
   using namespace multi_eval;
   constexpr int chunk_size = 64;
   if (params.detail.is_single()) {
-    const float detail = params.detail.get_internal_single();
+    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
@@ -3282,8 +3292,8 @@ void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
     r_values[i] = noise::perlin_fractal_distorted(
         position[i] * params.scale[i],
         // TODO: These clamps also need to be used in the new code.
-        math::clamp(params.detail[i], 0.0f, 15.0f),
-        math::max(params.roughness[i], 0.0f),
+        perlin_clamp_detail(params.detail[i]),
+        perlin_clamp_roughness(params.roughness[i]),
         params.lacunarity[i],
         params.offset[i],
         params.gain[i],
@@ -3301,7 +3311,7 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
   using namespace multi_eval;
   constexpr int chunk_size = 64;
   if (params.detail.is_single()) {
-    const float detail = params.detail.get_internal_single();
+    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
@@ -3356,17 +3366,16 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
     return;
   }
   params.mask.foreach_index([&](const int64_t i) {
-    r_values[i] = noise::perlin_fractal_distorted(
-        float4(position_3d[i], position_1d[i]) * params.scale[i],
-        // TODO: These clamps also need to be used in the new code.
-        math::clamp(params.detail[i], 0.0f, 15.0f),
-        math::max(params.roughness[i], 0.0f),
-        params.lacunarity[i],
-        params.offset[i],
-        params.gain[i],
-        params.distortion[i],
-        params.type,
-        params.normalize);
+    r_values[i] = noise::perlin_fractal_distorted(float4(position_3d[i], position_1d[i]) *
+                                                      params.scale[i],
+                                                  perlin_clamp_detail(params.detail[i]),
+                                                  perlin_clamp_roughness(params.roughness[i]),
+                                                  params.lacunarity[i],
+                                                  params.offset[i],
+                                                  params.gain[i],
+                                                  params.distortion[i],
+                                                  params.type,
+                                                  params.normalize);
   });
 }
 
