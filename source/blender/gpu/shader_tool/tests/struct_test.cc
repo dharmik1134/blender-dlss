@@ -1796,6 +1796,82 @@ void f(A a, B b) {
     EXPECT_EQ(output, expect);
     EXPECT_EQ(error, "");
   }
+
+  {
+    /* CRTP. */
+    string input = R"(
+struct A {};
+
+template<typename D> struct B {
+  static A samp(D d, float p)
+  {
+    return d.samp(p);
+  }
+};
+
+struct D1 : private B<D1> {
+  A samp(float p)
+  {
+    return A{};
+  }
+};
+
+void f(D1 d)
+{
+  B<D1>::samp(d, 0.0f);
+  d.samp(0.0f);
+}
+)";
+    string expect = R"(
+struct A {int _pad;
+#line 2
+          };
+#line 2
+A A_ctor_() {A r;r._pad=0;return r;}
+
+                     struct BTD1 {
+  int _pad;
+#line 9
+};
+#line 4
+BTD1 BTD1_ctor_() {BTD1 r;r._pad=0;return r;}
+#line 11
+struct D1 {
+  BTD1 _BTD1;
+#line 16
+};
+#line 11
+D1 D1_ctor_() {D1 r;r._BTD1=BTD1_ctor_();return r;}
+
+#ifndef GPU_METAL
+       A BTD1_samp(D1 _0, float _1);
+#endif
+
+#ifndef GPU_METAL
+A _samp(_ref(D1 ,this_), float _0);
+#endif
+#line 5
+         A BTD1_samp(D1 d, float p)
+  {
+    return _samp(d, p);
+  }
+#line 12
+  A _samp(_ref(D1 ,this_), float p)
+  {
+    return A_ctor_();
+  }
+
+
+void f(D1 d)
+{
+  BTD1_samp(d, 0.0f);
+  _samp(d, 0.0f);
+}
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
   {
     /* Diamond inheritance. */
     string input = R"(
