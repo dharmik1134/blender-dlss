@@ -57,6 +57,7 @@ bool Texture::init_1D(int w, int layers, int mip_len, TextureFormat format)
   d_ = 0;
   int mip_len_max = 1 + floorf(log2f(w));
   mipmaps_ = min_ii(mip_len, mip_len_max);
+  mip_max_ = mip_min_ + mipmaps_ - 1;
   format_ = format;
   format_flag_ = to_format_flag(format);
   type_ = (layers > 0) ? GPU_TEXTURE_1D_ARRAY : GPU_TEXTURE_1D;
@@ -73,6 +74,7 @@ bool Texture::init_2D(int w, int h, int layers, int mip_len, TextureFormat forma
   d_ = layers;
   int mip_len_max = 1 + floorf(log2f(max_ii(w, h)));
   mipmaps_ = min_ii(mip_len, mip_len_max);
+  mip_max_ = mip_min_ + mipmaps_ - 1;
   format_ = format;
   format_flag_ = to_format_flag(format);
   type_ = (layers > 0) ? GPU_TEXTURE_2D_ARRAY : GPU_TEXTURE_2D;
@@ -89,6 +91,7 @@ bool Texture::init_3D(int w, int h, int d, int mip_len, TextureFormat format)
   d_ = d;
   int mip_len_max = 1 + floorf(log2f(std::max({w, h, d})));
   mipmaps_ = min_ii(mip_len, mip_len_max);
+  mip_max_ = mip_min_ + mipmaps_ - 1;
   format_ = format;
   format_flag_ = to_format_flag(format);
   type_ = GPU_TEXTURE_3D;
@@ -105,6 +108,7 @@ bool Texture::init_cubemap(int w, int layers, int mip_len, TextureFormat format)
   d_ = max_ii(1, layers) * 6;
   int mip_len_max = 1 + floorf(log2f(w));
   mipmaps_ = min_ii(mip_len, mip_len_max);
+  mip_max_ = mip_min_ + mipmaps_ - 1;
   format_ = format;
   format_flag_ = to_format_flag(format);
   type_ = (layers > 0) ? GPU_TEXTURE_CUBE_ARRAY : GPU_TEXTURE_CUBE;
@@ -156,7 +160,7 @@ bool Texture::init_view(Texture *src,
     view_extent[src->dimensions_count() - 1] = std::min(layer_len,
                                                         (src->layer_count() - view_layer_start_));
   }
-  else {
+  else if (src->type_get() & GPU_TEXTURE_ARRAY) {
     view_extent[src->dimensions_count()] = 0;
   }
 
@@ -536,12 +540,6 @@ void *GPU_texture_read(Texture *texture, eGPUDataFormat data_format, int mip_lev
   BLI_assert(texture);
   size_t size = texture->read_size_get(mip_level, data_format);
 
-  /* AMD Pro OpenGL drivers have a bug that write 8 bytes past buffer size
-   * if the texture is big. Note, this seemingly only affects cube map arrays. (see #66573) */
-  if (texture->type_get() == GPU_TEXTURE_CUBE_ARRAY) {
-    size += 8;
-  }
-
   void *data = MEM_new_uninitialized(size, __func__);
   GPU_texture_read(texture, data_format, mip_level, data);
   return data;
@@ -567,7 +565,15 @@ size_t Texture::read_size_get(int mip, eGPUDataFormat format) const
 
   size_t sample_len = extent[0] * std::max(1, extent[1]) * std::max(1, extent[2]);
   size_t sample_size = to_bytesize(format_, format);
-  return sample_len * sample_size;
+  size_t size = sample_len * sample_size;
+
+  /* AMD Pro OpenGL drivers have a bug that write 8 bytes past buffer size
+   * if the texture is big. Note, this seemingly only affects cube map arrays. (see #66573) */
+  if (type_ == GPU_TEXTURE_CUBE_ARRAY) {
+    size += 8;
+  }
+
+  return size;
 }
 
 size_t GPU_texture_read_size_get(const Texture *texture, eGPUDataFormat data_format, int mip_level)
@@ -596,11 +602,6 @@ void GPU_texture_clear(gpu::Texture *tex, eGPUDataFormat data_format, const void
       }
       break;
     case GPU_DATA_UINT:
-      for (int i : IndexRange(comp_len)) {
-        clear_data[i] = static_cast<const uint *>(data)[i];
-      }
-      break;
-    case GPU_DATA_UBYTE:
       for (int i : IndexRange(comp_len)) {
         clear_data[i] = static_cast<const uint *>(data)[i];
       }
@@ -983,6 +984,11 @@ bool GPU_texture_has_normalized_format(const gpu::Texture *texture)
 bool GPU_texture_has_signed_format(const gpu::Texture *texture)
 {
   return (texture->format_flag_get() & GPU_FORMAT_SIGNED) != 0;
+}
+
+bool GPU_texture_has_compressed_format(const gpu::Texture *texture)
+{
+  return (texture->format_flag_get() & GPU_FORMAT_COMPRESSED) != 0;
 }
 
 bool GPU_texture_is_cube(const gpu::Texture *texture)
