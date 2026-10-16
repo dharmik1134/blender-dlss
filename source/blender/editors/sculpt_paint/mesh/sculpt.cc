@@ -2823,7 +2823,6 @@ static void calc_brush_local_mat(const float texture_rotation,
                                  float local_mat_inv[4][4])
 {
   const StrokeCache *cache = ob.runtime->sculpt_session->cache;
-
   calc_brush_local_mat(texture_rotation,
                        tip_rotation,
                        *cache->vc,
@@ -5681,8 +5680,8 @@ static void stroke_cache_update(ViewContext &vc,
     paint_runtime.anchored_size = paint_runtime.pixel_radius;
   }
 
-  cache.special_rotation = paint_runtime.brush_rotation;
-  cache.tip_rotation = paint_runtime.tip_rotation;
+  cache.special_rotation = paint_runtime.brush_texture_rotation;
+  cache.tip_rotation = paint_runtime.brush_tip_rotation;
 
   cache.iteration_count++;
 }

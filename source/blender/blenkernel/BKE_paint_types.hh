@@ -115,9 +115,9 @@ struct PaintRuntime : NonCopyable, NonMovable {
    * The convention is that the brush's _negative_ Y axis points in the tangent direction (of the
    * mouse curve, Bezier curve, etc.)
    */
-  float brush_rotation = 0.0f;
-  float brush_rotation_sec = 0.0f;
-  float tip_rotation = 0.0f;
+  float brush_texture_rotation = 0.0f;
+  float brush_texture_rotation_sec = 0.0f;
+  float brush_tip_rotation = 0.0f;
 
   /*******************************************************************************
    * All data below are used to communicate with cursor drawing and tex sampling *
