@@ -2758,18 +2758,18 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
                                     scales,
                                     final_vectors);
           if (use_distortion) {
-            // evaluate_element_wise([&](){}, TypeSequence<>(), size, )
+            evaluate_element_wise<{}>(
+                [&](float3 &vector, const float distortion) {
+                  vector += perlin_distortion(vector, distortion);
+                },
+                TypeSequence<MutableParamTag<float3, true>, InputParamTag<float>>(),
+                size,
+                final_vectors,
+                distortions);
           }
           for (const int64_t i : IndexRange(size)) {
-            r_values[i] = perlin_fractal_distorted(final_vectors.get(i),
-                                                   detail,
-                                                   roughnesses[i],
-                                                   lacunarities[i],
-                                                   offsets[i],
-                                                   gains[i],
-                                                   distortions[i],
-                                                   type,
-                                                   normalize);
+            r_values[i] = perlin_fbm<float3>(
+                final_vectors.get(i), detail, roughnesses[i], lacunarities[i], normalize);
           }
         },
         mask,
