@@ -276,7 +276,7 @@ TEST_F(OTIOTest, TimelineSettings)
   TimeMarker *marker = MEM_new<TimeMarker>(__func__);
   marker->frame = 10;
   STRNCPY(marker->name, "Marker");
-  BLI_addtail(&scene->marker_list, marker);
+  BLI_addtail(&scene->marker_list.data, marker);
 
   Scene *imported = round_trip(scene);
   ASSERT_NE(imported, nullptr);
@@ -284,8 +284,8 @@ TEST_F(OTIOTest, TimelineSettings)
   EXPECT_FLOAT_EQ(imported->r.frs_sec_base, 1.001f);
   EXPECT_EQ(imported->r.sfra, 1);
   ASSERT_EQ(imported->marker_list.count(), 1);
-  EXPECT_EQ(imported->marker_list.first()->frame, 10);
-  EXPECT_STREQ(imported->marker_list.first()->name, "Marker");
+  EXPECT_EQ(imported->marker_list.data.first()->frame, 10);
+  EXPECT_STREQ(imported->marker_list.data.first()->name, "Marker");
   EXPECT_TRUE(read_otio()->tracks()->children().empty());
 }
 
