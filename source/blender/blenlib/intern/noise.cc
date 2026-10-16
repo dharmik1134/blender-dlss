@@ -2732,6 +2732,42 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
                                      const bool normalize,
                                      MutableSpan<float> r_values)
 {
+  using namespace multi_eval;
+  if (type == NOISE_SHD_PERLIN_FBM && details.is_single()) {
+    const float detail = details.get_internal_single();
+    evaluate_chunked_varray<64>(
+        [detail, normalize](const int64_t size,
+                            const SoaSpans<float3> vectors,
+                            const float *scales,
+                            const float *roughnesses,
+                            const float *lacunarities,
+                            const float *offsets,
+                            const float *grains,
+                            const float *distortions,
+                            float *r_values) {
+          for (const int64_t i : IndexRange(size)) {
+            r_values[i] = 0;
+          }
+        },
+        mask,
+        TypeSequence<InputParamTag<float3, true>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     OutputParamTag<float>>(),
+        vectors,
+        scales,
+        roughnesses,
+        lacunarities,
+        offsets,
+        gains,
+        distortions,
+        r_values);
+    return;
+  }
   mask.foreach_index([&](const int64_t i) {
     r_values[i] = noise::perlin_fractal_distorted(vectors[i] * scales[i],
                                                   math::clamp(details[i], 0.0f, 15.0f),
