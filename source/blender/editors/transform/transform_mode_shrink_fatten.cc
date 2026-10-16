@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <fmt/format.h>
 
+#include "BLI_array.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_task.hh"
@@ -51,21 +52,23 @@ struct ShrinkFattenCustomData {
   const wmKeyMapItem *kmi;
   eShrinkFattenMode mode;
   bool use_alt_press_to_disable;
+  Array<float> shell_factors;
 };
 
-static void transdata_elem_shrink_fatten(const TransInfo *t,
-                                         const TransDataContainer * /*tc*/,
-                                         TransData *td,
-                                         TransDataExtension *td_ext,
-                                         const float distance)
+static void shrinkfatten_shell_factor_ensure(TransInfo *t, ShrinkFattenCustomData *custom_data)
 {
-  ShrinkFattenCustomData *custom_data = static_cast<ShrinkFattenCustomData *>(t->custom.mode.data);
-
-  /* Get the final offset. */
-  float tdistance = distance * td->factor;
-  if (td_ext && custom_data->mode == EVEN_THICKNESS_ON) {
-    tdistance *= td_ext->iscale[0]; /* Shell factor. */
+  if (!custom_data->shell_factors.is_empty()) {
+    return;
   }
+
+  restoreTransObjects(t);
+  custom_data->shell_factors = transform_convert_mesh_shell_factor_calc(t);
+}
+
+static void transdata_elem_shrink_fatten(TransData *td, const float distance)
+{
+  /* Get the final offset. */
+  const float tdistance = distance * td->factor;
 
   madd_v3_v3v3fl(td->loc, td->iloc, td->axismtx[2], tdistance);
 }
@@ -134,15 +137,29 @@ static void applyShrinkFatten(TransInfo *t)
 
   /* Done with header string. */
 
+  ShrinkFattenCustomData *custom_data = static_cast<ShrinkFattenCustomData *>(t->custom.mode.data);
+  if (custom_data->mode == EVEN_THICKNESS_ON) {
+    shrinkfatten_shell_factor_ensure(t, custom_data);
+  }
+
+  int offset = 0;
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
+    const Span<float> shell_factors = (custom_data->mode == EVEN_THICKNESS_ON) ?
+                                          custom_data->shell_factors.as_span().slice(
+                                              offset, tc->data_len) :
+                                          Span<float>();
+    offset += tc->data_len;
     threading::parallel_for(IndexRange(tc->data_len), 1024, [&](const IndexRange range) {
       for (const int i : range) {
         TransData *td = &tc->data[i];
-        TransDataExtension *td_ext = tc->data_ext ? &tc->data_ext[i] : nullptr;
         if (td->flag & TD_SKIP) {
           continue;
         }
-        transdata_elem_shrink_fatten(t, tc, td, td_ext, distance);
+        float elem_distance = distance;
+        if (!shell_factors.is_empty()) {
+          elem_distance *= shell_factors[i];
+        }
+        transdata_elem_shrink_fatten(td, elem_distance);
       }
     });
   }
@@ -199,7 +216,7 @@ static void initShrinkFatten(TransInfo *t, wmOperator *op)
   t->num.unit_sys = t->scene->unit.system;
   t->num.unit_type[0] = B_UNIT_LENGTH;
 
-  ShrinkFattenCustomData *custom_data = MEM_new_zeroed<ShrinkFattenCustomData>(__func__);
+  ShrinkFattenCustomData *custom_data = MEM_new<ShrinkFattenCustomData>(__func__);
   t->custom.mode.data = custom_data;
   t->custom.mode.free_cb = [](TransInfo *t, TransDataContainer *, TransCustomData *custom_data) {
     ShrinkFattenCustomData *data = static_cast<ShrinkFattenCustomData *>(custom_data->data);
