@@ -1825,7 +1825,7 @@ void DepsgraphRelationBuilder::build_drivers_and_dynamic_overrides(ID *id)
   for (FCurve &fcu : adt->drivers) {
     bool is_overridden = false;
     for (const StringRef overridden_path : overridden_rna_paths) {
-      if (StringRef(fcu.rna_path()).startswith(overridden_path)) {
+      if (fcu.rna_path() == overridden_path) {
         is_overridden = true;
         break;
       }
