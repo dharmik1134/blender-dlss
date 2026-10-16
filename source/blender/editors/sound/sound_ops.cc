@@ -483,6 +483,10 @@ static wmOperatorStatus sound_mixdown_exec(bContext *C, wmOperator *op)
 
     sound_mixdown_startjob(mixdown_job_data, &worker_status);
 
+    if (mixdown_job_data->interface_locked) {
+      WM_locked_interface_set(mixdown_job_data->wm, false);
+    }
+
     /* Report to the operator so scripts can detect the failure. */
     const bool succeeded = mixdown_job_data->succeeded;
     if (!succeeded) {
