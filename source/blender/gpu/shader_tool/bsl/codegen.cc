@@ -1252,7 +1252,6 @@ struct CodegenContext : NodeErrorHandler {
       /* Prototypes are not needed with MSL wrapper class. */
       builder.ss << "\n#ifndef GPU_METAL\n";
       for (FuncDecl decl : body.children_of_type<FuncDecl>()) {
-        decl.print_ast();
         func_forward_decl(decl, cls);
       }
       builder.ss << "#endif\n";
