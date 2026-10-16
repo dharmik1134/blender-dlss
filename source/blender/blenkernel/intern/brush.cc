@@ -597,8 +597,8 @@ static void brush_asset_metadata_define_properties(StructRNA &srna)
     RNA_def_boolean(&srna,
                     prop_name,
                     false,
-                    brush_mode_prop ? RNA_property_ui_name(brush_mode_prop) : "",
-                    brush_mode_prop ? RNA_property_description(brush_mode_prop) : "");
+                    RNA_property_ui_name(brush_mode_prop),
+                    RNA_property_description(brush_mode_prop));
 
     if (STREQ(tool_prop_name, "image_brush_type")) {
       if (has_image_brush_type) {
