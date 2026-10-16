@@ -22,6 +22,7 @@
 #include "DNA_key_types.h"
 #include "DNA_modifier_types.h"
 #include "DNA_object_types.h"
+#include "DNA_scene_types.h"
 
 #include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
@@ -1807,6 +1808,69 @@ IDOverrideLibraryPropertyOperation *RNA_property_override_property_operation_get
       op, operation, nullptr, nullptr, {}, {}, index, index, strict, r_strict, r_created);
 }
 
+static void rna_property_dynoverride_status(Main *bmain,
+                                            Scene *scene,
+                                            PointerRNA *ptr,
+                                            PropertyRNA *prop,
+                                            RNAOverrideStatus &r_override_status)
+{
+  if (RNA_property_dynamic_overridable_get(ptr, prop)) {
+    r_override_status.status |= eRNAOverrideStatus::DynOverridable;
+    if (!scene || !scene->dynamic_override) {
+      return;
+    }
+    std::optional<std::string> rna_path;
+    ID *owner_id = RNA_property_override_property_real_id_owner(bmain, ptr, prop, &rna_path);
+    if (!rna_path) {
+      return;
+    }
+    DynamicOverride *dynoverride = nullptr;
+    DynamicOverrideRuleIDData *rule = bke::dynoverride::rule_iddata_lookup_for_id(
+        *scene, *owner_id, &dynoverride);
+    RNAPath p{*rna_path};
+    if (!rule) {
+      return;
+    }
+    DynamicOverrideRuleProperty *rule_prop = bke::dynoverride::rule_rna_property_lookup(rule->base,
+                                                                                        p);
+    if (!rule_prop) {
+      return;
+    }
+    r_override_status.status |= eRNAOverrideStatus::DynOverridden;
+    r_override_status.dynoverride = dynoverride;
+    r_override_status.dynoverride_rule = rule;
+    r_override_status.dynoverride_rule_property = rule_prop;
+  }
+}
+
+static void rna_property_liboverride_status(Main *bmain,
+                                            PointerRNA *ptr,
+                                            PropertyRNA *prop,
+                                            const int index,
+                                            RNAOverrideStatus &r_override_status)
+{
+  if (!ID_IS_OVERRIDE_LIBRARY(ptr->owner_id)) {
+    return;
+  }
+
+  if (RNA_property_overridable_get(ptr, prop) && RNA_property_editable_flag(ptr, prop)) {
+    r_override_status.status |= eRNAOverrideStatus::LibOverridable;
+  }
+
+  IDOverrideLibraryPropertyOperation *opop = RNA_property_override_property_operation_find(
+      bmain, ptr, prop, index, false, nullptr);
+  if (!opop) {
+    return;
+  }
+  r_override_status.status |= eRNAOverrideStatus::LibOverridden;
+  if (opop->flag & LIBOVERRIDE_OP_FLAG_MANDATORY) {
+    r_override_status.status |= eRNAOverrideStatus::LibOverrideMandatory;
+  }
+  if (opop->flag & LIBOVERRIDE_OP_FLAG_LOCKED) {
+    r_override_status.status |= eRNAOverrideStatus::LibOverrideLocked;
+  }
+}
+
 RNAOverrideStatus RNA_property_override_status(
     Main *bmain, Scene *scene, PointerRNA *ptr, PropertyRNA *prop, const int index)
 {
@@ -1816,51 +1880,9 @@ RNAOverrideStatus RNA_property_override_status(
     return override_status;
   }
 
-  if (RNA_property_dynamic_overridable_get(ptr, prop)) {
-    override_status.status |= eRNAOverrideStatus::DynOverridable;
-    if (!scene) {
-      return override_status;
-    }
-    std::optional<std::string> rna_path;
-    ID *owner_id = RNA_property_override_property_real_id_owner(bmain, ptr, prop, &rna_path);
-    if (!rna_path) {
-      return override_status;
-    }
-    DynamicOverride *dynoverride = nullptr;
-    DynamicOverrideRuleIDData *rule = bke::dynoverride::rule_iddata_lookup_for_id(
-        *scene, *owner_id, &dynoverride);
-    RNAPath p{*rna_path};
-    if (rule) {
-      DynamicOverrideRuleProperty *rule_prop = bke::dynoverride::rule_rna_property_lookup(
-          rule->base, p);
-      if (rule_prop) {
-        override_status.status |= eRNAOverrideStatus::DynOverridden;
-        override_status.dynoverride = dynoverride;
-        override_status.dynoverride_rule = rule;
-        override_status.dynoverride_rule_property = rule_prop;
-      }
-    }
-  }
+  rna_property_dynoverride_status(bmain, scene, ptr, prop, override_status);
 
-  if (!ID_IS_OVERRIDE_LIBRARY(ptr->owner_id)) {
-    return override_status;
-  }
-
-  if (RNA_property_overridable_get(ptr, prop) && RNA_property_editable_flag(ptr, prop)) {
-    override_status.status |= eRNAOverrideStatus::LibOverridable;
-  }
-
-  IDOverrideLibraryPropertyOperation *opop = RNA_property_override_property_operation_find(
-      bmain, ptr, prop, index, false, nullptr);
-  if (opop != nullptr) {
-    override_status.status |= eRNAOverrideStatus::LibOverridden;
-    if (opop->flag & LIBOVERRIDE_OP_FLAG_MANDATORY) {
-      override_status.status |= eRNAOverrideStatus::LibOverrideMandatory;
-    }
-    if (opop->flag & LIBOVERRIDE_OP_FLAG_LOCKED) {
-      override_status.status |= eRNAOverrideStatus::LibOverrideLocked;
-    }
-  }
+  rna_property_liboverride_status(bmain, ptr, prop, index, override_status);
 
   return override_status;
 }
