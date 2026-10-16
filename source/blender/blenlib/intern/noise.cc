@@ -3054,6 +3054,40 @@ static void perlin_select_multi(const int64_t size,
   }
 }
 
+template<typename T, int MaxSize>
+static void perlin_float_fractal_distorted_chunk(const int64_t size,
+                                                 const SoaSpans<T> &position,
+                                                 const float *scale,
+                                                 const float *roughness,
+                                                 const float *lacunarity,
+                                                 const float *offset,
+                                                 const float *gain,
+                                                 const float *distortion,
+                                                 const float detail,
+                                                 const bool use_distortion,
+                                                 const int type,
+                                                 const bool normalize,
+                                                 float *dst)
+{
+  FixedSoaArrays<float3, MaxSize> final_position;
+  for (const int64_t i : IndexRange(size)) {
+    final_position.set(i, position.get(i) * scale[i]);
+  }
+  if (use_distortion) {
+    perlin_distortion_multi(size, final_position.as_mutable_span(size), distortion);
+  }
+  perlin_select_multi<float3, MaxSize>(size,
+                                       final_position.as_span(size),
+                                       detail,
+                                       roughness,
+                                       lacunarity,
+                                       offset,
+                                       gain,
+                                       type,
+                                       normalize,
+                                       dst);
+}
+
 void perlin_float_fractal_distorted_varray(const CommonPerlinVArrayParams &params,
                                            const VArray<float3> &position,
                                            MutableSpan<float> r_values)
@@ -3066,32 +3100,27 @@ void perlin_float_fractal_distorted_varray(const CommonPerlinVArrayParams &param
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size,
-            const SoaSpans<float3> vectors,
-            const float *scales,
+            const SoaSpans<float3> position,
+            const float *scale,
             const float *roughness,
             const float *lacunarity,
-            const float *offsets,
-            const float *gains,
-            const float *distortions,
-            float *r_values) {
-          FixedSoaArrays<float3, chunk_size> final_vectors;
-          for (const int64_t i : IndexRange(size)) {
-            final_vectors.set(i, vectors.get(i) * scales[i]);
-          }
-          if (use_distortion) {
-            perlin_distortion_multi(size, final_vectors.as_mutable_span(size), distortions);
-          }
-          const SoaSpans<float3> position = final_vectors.as_span(size);
-          perlin_select_multi<float3, chunk_size>(size,
-                                                  position,
-                                                  detail,
-                                                  roughness,
-                                                  lacunarity,
-                                                  offsets,
-                                                  gains,
-                                                  type,
-                                                  normalize,
-                                                  r_values);
+            const float *offset,
+            const float *gain,
+            const float *distortion,
+            float *dst) {
+          perlin_float_fractal_distorted_chunk<float3, chunk_size>(size,
+                                                                   position,
+                                                                   scale,
+                                                                   roughness,
+                                                                   lacunarity,
+                                                                   offset,
+                                                                   gain,
+                                                                   distortion,
+                                                                   detail,
+                                                                   use_distortion,
+                                                                   type,
+                                                                   normalize,
+                                                                   dst);
         },
         params.mask,
         TypeSequence<InputParamTag<float3, true>,
