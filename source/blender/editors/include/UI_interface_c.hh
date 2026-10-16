@@ -2451,6 +2451,10 @@ void popup_handlers_add(bContext *C,
                         char flag);
 void popup_handlers_remove(ListBaseT<wmEventHandler> *handlers, PopupBlockHandle *popup);
 void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers);
+/**
+ * Return the region that takes input focus while \a handler_base is active, otherwise null.
+ */
+const ARegion *handler_owning_region(const wmEventHandler &handler_base);
 
 /**
  * Tags for refresh popup/menu handlers referencing a #StructRNA that is being unregistered,

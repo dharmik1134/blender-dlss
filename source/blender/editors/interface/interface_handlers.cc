@@ -2256,8 +2256,7 @@ static bool but_drag_init(bContext *C, Button *but, HandleButtonData *data, cons
                               handler_region_drag_toggle,
                               handler_region_drag_toggle_remove,
                               drag_info,
-                              WM_HANDLER_BLOCKING,
-                              data->region);
+                              WM_HANDLER_BLOCKING);
       WM_window_topmost_active_region_tag_refresh(data->window);
       CTX_wm_region_set(C, region_prev);
 
@@ -9686,8 +9685,7 @@ static void button_activate_state(bContext *C, Button *but, HandleButtonState st
                                 handler_region_menu,
                                 nullptr,
                                 data,
-                                eWM_EventHandlerFlag(0),
-                                data->region);
+                                eWM_EventHandlerFlag(0));
         WM_window_topmost_active_region_tag_refresh(data->window);
       }
     }
@@ -13333,13 +13331,8 @@ void popup_handlers_add(bContext *C,
   }
 #endif
 
-  WM_event_add_ui_handler(C,
-                          handlers,
-                          popup_handler,
-                          popup_handler_remove,
-                          popup,
-                          eWM_EventHandlerFlag(flag),
-                          popup->region);
+  WM_event_add_ui_handler(
+      C, handlers, popup_handler, popup_handler_remove, popup, eWM_EventHandlerFlag(flag));
   if (wmWindow *win = CTX_wm_window(C)) {
     WM_window_topmost_active_region_tag_refresh(win);
   }
@@ -13377,6 +13370,25 @@ void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers)
 {
   WM_event_free_ui_handler_all(C, handlers, popup_handler, popup_handler_remove);
   WM_window_topmost_active_region_tag_refresh(CTX_wm_window(C));
+}
+
+const ARegion *handler_owning_region(const wmEventHandler &handler_base)
+{
+  if (handler_base.type != WM_HANDLER_TYPE_UI || (handler_base.flag & WM_HANDLER_DO_FREE)) {
+    return nullptr;
+  }
+  const auto &handler = reinterpret_cast<const wmEventHandler_UI &>(handler_base);
+  if (handler.handle_fn == popup_handler) {
+    return static_cast<const PopupBlockHandle *>(handler.user_data)->region;
+  }
+  if (handler.handle_fn == handler_region_menu) {
+    return static_cast<const HandleButtonData *>(handler.user_data)->region;
+  }
+  if (handler.handle_fn == handler_region_drag_toggle) {
+    /* The button's region is set in the context when adding this handler. */
+    return handler.context.region;
+  }
+  return nullptr;
 }
 
 /**
