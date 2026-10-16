@@ -332,18 +332,6 @@ template<typename T> void hash_unique_cb(const void *value, UniqueHashBytes &has
 
 inline std::atomic<int> type_index_counter{0};
 
-/**
- * The type used to instantiate callbacks that only deal with memory (construction, destruction,
- * copying, etc.). For trivial types, the same callbacks can be shared by all types with the same
- * #bytes_type::BytesType, which reduces binary size.
- */
-template<typename T, bool IsTrivial = std::is_trivial_v<T>> struct MemoryCallbackType {
-  using type = T;
-};
-template<typename T> struct MemoryCallbackType<T, true> {
-  using type = bytes_type::BytesType<T>;
-};
-
 }  // namespace cpp_type_util
 
 template<typename T, CPPTypeFlags Flags>
@@ -358,7 +346,9 @@ CPPType::CPPType(TypeTag<T> /*type*/,
   this->alignment = int64_t(alignof(T));
   this->is_trivial = std::is_trivial_v<T>;
   this->is_trivially_destructible = std::is_trivially_destructible_v<T>;
-  using MemT = typename MemoryCallbackType<T>::type;
+  /* Callbacks that only deal with memory (construction, destruction, copying, etc.) are shared by
+   * all trivial types with the same #bytes_type::BytesType, which reduces binary size. */
+  using MemT = bytes_type::to_bytes_type_or_self<T>;
   if constexpr (std::is_default_constructible_v<T>) {
     default_construct_ = default_construct_cb<MemT>;
     default_construct_n_ = default_construct_n_cb<MemT>;

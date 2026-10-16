@@ -11,7 +11,7 @@
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_bytes_type.hh"
+#include "BLI_bytes_type_common.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_task.hh"
 

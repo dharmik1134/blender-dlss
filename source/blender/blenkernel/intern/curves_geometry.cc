@@ -12,7 +12,7 @@
 
 #include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
-#include "BLI_bytes_type.hh"
+#include "BLI_bytes_type_common.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_length_parameterize.hh"
 #include "BLI_listbase.hh"

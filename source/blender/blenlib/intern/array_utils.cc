@@ -27,34 +27,84 @@ namespace blender::array_utils {
 
 namespace detail {
 
-/* Instantiations of the implementations for shared bytes types, see #bytes_type. */
+void copy_bytes(const bytes_type::Layout layout,
+                const void *src,
+                const IndexMask &selection,
+                void *dst,
+                const int64_t size,
+                const exec_mode::Mode mode)
+{
+  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
+    copy_impl(Span(static_cast<const T *>(src), size),
+              selection,
+              MutableSpan(static_cast<T *>(dst), size),
+              mode);
+  });
+}
 
-#define BLI_ARRAY_UTILS_TEMPLATE(T) \
-  template void copy_impl(Span<T>, const IndexMask &, MutableSpan<T>, exec_mode::Mode);
-BLI_BYTES_TYPE_FOREACH_SHARED(BLI_ARRAY_UTILS_TEMPLATE)
-#undef BLI_ARRAY_UTILS_TEMPLATE
+void scatter_bytes(const bytes_type::Layout layout,
+                   const void *src,
+                   const Span<int> indices,
+                   void *dst,
+                   const int64_t dst_size,
+                   const exec_mode::Mode mode)
+{
+  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
+    scatter_impl(Span(static_cast<const T *>(src), indices.size()),
+                 indices,
+                 MutableSpan(static_cast<T *>(dst), dst_size),
+                 mode);
+  });
+}
 
-#define BLI_ARRAY_UTILS_TEMPLATE(T) \
-  template void scatter_impl(Span<T>, Span<int>, MutableSpan<T>, exec_mode::Mode);
-BLI_BYTES_TYPE_FOREACH_SHARED(BLI_ARRAY_UTILS_TEMPLATE)
-#undef BLI_ARRAY_UTILS_TEMPLATE
+void scatter_bytes(const bytes_type::Layout layout,
+                   const void *src,
+                   const IndexMask &indices,
+                   void *dst,
+                   const int64_t dst_size,
+                   const exec_mode::Mode mode)
+{
+  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
+    scatter_impl(Span(static_cast<const T *>(src), indices.size()),
+                 indices,
+                 MutableSpan(static_cast<T *>(dst), dst_size),
+                 mode);
+  });
+}
 
-#define BLI_ARRAY_UTILS_TEMPLATE(T) \
-  template void scatter_impl(Span<T>, const IndexMask &, MutableSpan<T>, exec_mode::Mode);
-BLI_BYTES_TYPE_FOREACH_SHARED(BLI_ARRAY_UTILS_TEMPLATE)
-#undef BLI_ARRAY_UTILS_TEMPLATE
+void gather_bytes(const bytes_type::Layout layout,
+                  const void *src,
+                  const int64_t src_size,
+                  const Span<int> indices,
+                  const IndexMask &dst_mask,
+                  void *dst,
+                  const int64_t dst_size,
+                  const exec_mode::Mode mode)
+{
+  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
+    gather_impl(Span(static_cast<const T *>(src), src_size),
+                indices,
+                dst_mask,
+                MutableSpan(static_cast<T *>(dst), dst_size),
+                mode);
+  });
+}
 
-#define BLI_ARRAY_UTILS_TEMPLATE(T) \
-  template void gather_impl( \
-      Span<T>, Span<int>, const IndexMask &, MutableSpan<T>, exec_mode::Mode);
-BLI_BYTES_TYPE_FOREACH_SHARED(BLI_ARRAY_UTILS_TEMPLATE)
-#undef BLI_ARRAY_UTILS_TEMPLATE
-
-#define BLI_ARRAY_UTILS_TEMPLATE(T) \
-  template void gather_to_groups_impl( \
-      OffsetIndices<int>, const IndexMask &, Span<T>, MutableSpan<T>);
-BLI_BYTES_TYPE_FOREACH_SHARED(BLI_ARRAY_UTILS_TEMPLATE)
-#undef BLI_ARRAY_UTILS_TEMPLATE
+void gather_to_groups_bytes(const bytes_type::Layout layout,
+                            const OffsetIndices<int> dst_offsets,
+                            const IndexMask &src_selection,
+                            const void *src,
+                            const int64_t src_size,
+                            void *dst,
+                            const int64_t dst_size)
+{
+  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
+    gather_to_groups_impl(dst_offsets,
+                          src_selection,
+                          Span(static_cast<const T *>(src), src_size),
+                          MutableSpan(static_cast<T *>(dst), dst_size));
+  });
+}
 
 /** Copy \a num values of \a type_size bytes, which must not overlap. */
 static void copy_values(const void *src, void *dst, const int64_t num, const int64_t type_size)
@@ -67,11 +117,11 @@ static void copy_values(const void *src, void *dst, const int64_t num, const int
   std::memcpy(dst, src, size_t(num_bytes));
 }
 
-void copy_trivial(const void *src,
-                  void *dst,
-                  const int64_t size,
-                  const int64_t type_size,
-                  const exec_mode::Mode mode)
+void copy_bytes(const void *src,
+                void *dst,
+                const int64_t size,
+                const int64_t type_size,
+                const exec_mode::Mode mode)
 {
   if (!mode.is_parallel) {
     copy_values(src, dst, size, type_size);
@@ -86,12 +136,12 @@ void copy_trivial(const void *src,
   });
 }
 
-void gather_group_to_group_trivial(const OffsetIndices<int> src_offsets,
-                                   const OffsetIndices<int> dst_offsets,
-                                   const IndexMask &selection,
-                                   const void *src,
-                                   void *dst,
-                                   const int64_t type_size)
+void gather_group_to_group_bytes(const OffsetIndices<int> src_offsets,
+                                 const OffsetIndices<int> dst_offsets,
+                                 const IndexMask &selection,
+                                 const void *src,
+                                 void *dst,
+                                 const int64_t type_size)
 {
   selection.foreach_index(
       [&](const int64_t src_i, const int64_t dst_i) {
@@ -106,12 +156,12 @@ void gather_group_to_group_trivial(const OffsetIndices<int> src_offsets,
       exec_mode::grain_size(512));
 }
 
-void gather_group_to_group_trivial(const OffsetIndices<int> src_offsets,
-                                   const OffsetIndices<int> dst_offsets,
-                                   const Span<int> selection,
-                                   const void *src,
-                                   void *dst,
-                                   const int64_t type_size)
+void gather_group_to_group_bytes(const OffsetIndices<int> src_offsets,
+                                 const OffsetIndices<int> dst_offsets,
+                                 const Span<int> selection,
+                                 const void *src,
+                                 void *dst,
+                                 const int64_t type_size)
 {
   threading::parallel_for(selection.index_range(), 512, [&](const IndexRange range) {
     for (const int dst_i : range) {
@@ -126,12 +176,12 @@ void gather_group_to_group_trivial(const OffsetIndices<int> src_offsets,
   });
 }
 
-void copy_group_to_group_trivial(const OffsetIndices<int> src_offsets,
-                                 const OffsetIndices<int> dst_offsets,
-                                 const IndexMask &selection,
-                                 const void *src,
-                                 void *dst,
-                                 const int64_t type_size)
+void copy_group_to_group_bytes(const OffsetIndices<int> src_offsets,
+                               const OffsetIndices<int> dst_offsets,
+                               const IndexMask &selection,
+                               const void *src,
+                               void *dst,
+                               const int64_t type_size)
 {
   /* Each group might be large, so a threaded copy might make sense here too. */
   selection.foreach_index(
@@ -217,7 +267,7 @@ void gather(const GSpan src, const Span<int> indices, const IndexMask &dst_mask,
   BLI_assert(src.type() == dst.type());
   BLI_assert(indices.size() >= dst_mask.min_array_size());
   const CPPType &type = src.type();
-  const bool handled = bytes_type::to_static_type_try(type, [&]<typename T>() {
+  const bool handled = bytes_type::to_common_bytes_type_try(type, [&]<typename T>() {
     detail::gather_impl(bytes_type::typed<T>(src),
                         indices,
                         dst_mask,
@@ -273,7 +323,7 @@ void gather_group_to_group(const OffsetIndices<int> src_offsets,
   BLI_assert(src.type() == dst.type());
   const CPPType &type = src.type();
   if (type.is_trivial) {
-    detail::gather_group_to_group_trivial(
+    detail::gather_group_to_group_bytes(
         src_offsets, dst_offsets, selection, src.data(), dst.data(), type.size);
     return;
   }
@@ -291,7 +341,7 @@ void gather_to_groups(const OffsetIndices<int> dst_offsets,
 {
   BLI_assert(src.type() == dst.type());
   const CPPType &type = src.type();
-  const bool handled = bytes_type::to_static_type_try(type, [&]<typename T>() {
+  const bool handled = bytes_type::to_common_bytes_type_try(type, [&]<typename T>() {
     detail::gather_to_groups_impl(
         dst_offsets, src_selection, bytes_type::typed<T>(src), bytes_type::typed<T>(dst));
   });
@@ -386,7 +436,7 @@ void copy_group_to_group(const OffsetIndices<int> src_offsets,
   BLI_assert(src.type() == dst.type());
   const CPPType &type = src.type();
   if (type.is_trivial) {
-    detail::copy_group_to_group_trivial(
+    detail::copy_group_to_group_bytes(
         src_offsets, dst_offsets, selection, src.data(), dst.data(), type.size);
     return;
   }

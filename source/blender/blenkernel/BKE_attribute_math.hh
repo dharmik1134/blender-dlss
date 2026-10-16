@@ -9,7 +9,7 @@
 #pragma once
 
 #include "BLI_array.hh"
-#include "BLI_bytes_type.hh"
+#include "BLI_bytes_type_common.hh"
 #include "BLI_color_types.hh"
 #include "BLI_cpp_type.hh"
 #include "BLI_generic_span.hh"
@@ -63,7 +63,7 @@ template<typename Fn> inline void to_static_type(const CPPType &cpp_type, Fn &&f
 template<typename Fn> inline void to_static_bytes_type(const CPPType &cpp_type, Fn &&fn)
 {
   [&]<typename... Types>(TypeSequence<Types...> /*types*/) {
-    bytes_type::to_static_type<Types...>(cpp_type, fn);
+    bytes_type::to_common_bytes_type<Types...>(cpp_type, fn);
   }(AttributeTypes());
 }
 
