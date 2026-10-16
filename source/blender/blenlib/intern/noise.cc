@@ -2736,17 +2736,25 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
   if (type == NOISE_SHD_PERLIN_FBM && details.is_single()) {
     const float detail = details.get_internal_single();
     evaluate_chunked_varray<64>(
-        [detail, normalize](const int64_t size,
-                            const SoaSpans<float3> vectors,
-                            const float *scales,
-                            const float *roughnesses,
-                            const float *lacunarities,
-                            const float *offsets,
-                            const float *grains,
-                            const float *distortions,
-                            float *r_values) {
+        [detail, normalize, type](const int64_t size,
+                                  const SoaSpans<float3> vectors,
+                                  const float *scales,
+                                  const float *roughnesses,
+                                  const float *lacunarities,
+                                  const float *offsets,
+                                  const float *gains,
+                                  const float *distortions,
+                                  float *r_values) {
           for (const int64_t i : IndexRange(size)) {
-            r_values[i] = 0;
+            r_values[i] = perlin_fractal_distorted(vectors.get(i) * scales[i],
+                                                   detail,
+                                                   roughnesses[i],
+                                                   lacunarities[i],
+                                                   offsets[i],
+                                                   gains[i],
+                                                   distortions[i],
+                                                   type,
+                                                   normalize);
           }
         },
         mask,
