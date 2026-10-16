@@ -469,7 +469,7 @@ BLI_INLINE float fade(float t)
 
 BLI_INLINE float negate_if(float value, uint32_t condition)
 {
-  return (condition != 0u) ? -value : value;
+  return value * ((condition == 0) * 2.0f - 1.0f);
 }
 
 BLI_INLINE float noise_grad(uint32_t hash, float x)
