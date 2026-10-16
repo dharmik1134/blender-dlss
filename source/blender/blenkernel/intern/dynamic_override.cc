@@ -1341,10 +1341,11 @@ static void dynamic_override_update_rules_system_idprops(Main &bmain,
     }
 
     DynamicOverrideRuleIDData &iddata_rule = reinterpret_cast<DynamicOverrideRuleIDData &>(rule);
+    const bool do_cleanup = (rule.target_filter.target_id->tag & ID_TAG_MISSING) != 0;
     StructRNA *srna = iddata_rule.runtime->rule_srna_data->override_values_struct;
     if (iddata_rule.override_values) {
       PointerRNA properties_ptr = RNA_pointer_create_discrete(&dynamic_override.id, srna, &rule);
-      RNA_sync_system_properties(bmain, properties_ptr, *iddata_rule.override_values);
+      RNA_sync_system_properties(bmain, properties_ptr, *iddata_rule.override_values, do_cleanup);
     }
 
     DEG_id_tag_update(rule.target_filter.target_id, ID_RECALC_DYNAMIC_OVERRIDE);
