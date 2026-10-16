@@ -2941,7 +2941,7 @@ static void update_brush_texture_local_mat(const Sculpt &sd, Object &ob)
     const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
     const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
     calc_brush_local_mat(mask_tex->rot,
-                         sd.paint.runtime->brush_texture_rotation,
+                         bke::brush::texture_rotation_get(sd.paint),
                          *cache->vc,
                          ob,
                          eBrushFalloffShape(brush->falloff_shape) == PAINT_FALLOFF_SHAPE_SPHERE ?
