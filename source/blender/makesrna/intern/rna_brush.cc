@@ -516,6 +516,12 @@ static bool rna_BrushCapabilitiesSculpt_has_normal_weight_get(PointerRNA *ptr)
   return bke::brush::supports_normal_weight(*br);
 }
 
+static bool rna_BrushCapabilitiesSculpt_supports_rake_get(PointerRNA *ptr)
+{
+  const Brush *br = static_cast<const Brush *>(ptr->data);
+  return bke::brush::supports_rake(*br);
+}
+
 static bool rna_BrushCapabilitiesSculpt_has_rake_factor_get(PointerRNA *ptr)
 {
   const Brush *br = static_cast<const Brush *>(ptr->data);
@@ -752,6 +758,17 @@ static void rna_Brush_secondary_tex_update(bContext *C, PointerRNA *ptr)
   Brush *br = static_cast<Brush *>(ptr->data);
   bke::paint::invalidate_overlay_tex(*scene, br->mask_mtex.tex);
   rna_Brush_update(bmain, scene, ptr);
+}
+
+static void rna_Brush_rake_update(bContext *C, PointerRNA *ptr)
+{
+  Brush *br = static_cast<Brush *>(ptr->data);
+  /* Keep the texture level rake in sync with the brush tip rake. */
+  SET_FLAG_FROM_TEST(
+      br->mtex.brush_angle_mode, br->brush_angle_mode & MTEX_ANGLE_RAKE, MTEX_ANGLE_RAKE);
+  SET_FLAG_FROM_TEST(
+      br->mask_mtex.brush_angle_mode, br->brush_angle_mode & MTEX_ANGLE_RAKE, MTEX_ANGLE_RAKE);
+  rna_Brush_update(CTX_data_main(C), CTX_data_scene(C), ptr);
 }
 
 static void rna_Brush_size_update(Main *bmain, Scene *scene, PointerRNA *ptr)
@@ -1261,6 +1278,7 @@ static void rna_def_sculpt_capabilities(BlenderRNA *brna)
   SCULPT_BRUSH_CAPABILITY(has_plane_height, "Has Plane Height");
   SCULPT_BRUSH_CAPABILITY(has_jitter, "Has Jitter");
   SCULPT_BRUSH_CAPABILITY(has_normal_weight, "Has Crease/Pinch Factor");
+  SCULPT_BRUSH_CAPABILITY(supports_rake, "Supports Rake");
   SCULPT_BRUSH_CAPABILITY(has_rake_factor, "Has Rake Factor");
   SCULPT_BRUSH_CAPABILITY(has_persistence, "Has Persistence");
   SCULPT_BRUSH_CAPABILITY(has_pinch_factor, "Has Pinch Factor");
@@ -4010,7 +4028,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RAKE);
   RNA_def_property_ui_text(prop, "Rake", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_Brush_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_rake_update");
 
   prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RANDOM);

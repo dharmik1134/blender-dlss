@@ -1689,7 +1689,10 @@ def brush_texture_settings(layout, brush, sculpt):
         col = layout.column()
         col.prop(tex_slot, "angle", text="Angle")
         if tex_slot.has_texture_angle_source:
-            col.prop(tex_slot, "use_rake", text="Rake")
+            sub = col.column()
+            # Driven by the brush tip rake when that is enabled.
+            sub.active = not brush.use_rake
+            sub.prop(tex_slot, "use_rake", text="Rake")
 
             if brush.brush_capabilities.has_random_texture_angle and tex_slot.has_random_texture_angle:
                 if sculpt:
@@ -1737,7 +1740,10 @@ def brush_mask_texture_settings(layout, brush):
         col = layout.column()
         col.prop(mask_tex_slot, "angle", text="Angle")
         if mask_tex_slot.has_texture_angle_source:
-            col.prop(mask_tex_slot, "use_rake", text="Rake")
+            sub = col.column()
+            # Driven by the brush tip rake when that is enabled.
+            sub.active = not brush.use_rake
+            sub.prop(mask_tex_slot, "use_rake", text="Rake")
 
             if brush.brush_capabilities.has_random_texture_angle and mask_tex_slot.has_random_texture_angle:
                 col.prop(mask_tex_slot, "use_random", text="Random")
