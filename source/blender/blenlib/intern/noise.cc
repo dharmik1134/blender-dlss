@@ -643,22 +643,22 @@ constexpr float PERLIN_SCALE_2D = 0.6616f;
 constexpr float PERLIN_SCALE_3D = 0.9820f;
 constexpr float PERLIN_SCALE_4D = 0.8344f;
 
-float perlin_signed(float position)
+ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float position)
 {
   return perlin_noise(precision_correction(position)) * PERLIN_SCALE_1D;
 }
 
-float perlin_signed(float2 position)
+ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float2 position)
 {
   return perlin_noise(precision_correction(position)) * PERLIN_SCALE_2D;
 }
 
-float perlin_signed(float3 position)
+ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float3 position)
 {
   return perlin_noise(precision_correction(position)) * PERLIN_SCALE_3D;
 }
 
-float perlin_signed(float4 position)
+ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float4 position)
 {
   return perlin_noise(precision_correction(position)) * PERLIN_SCALE_4D;
 }
@@ -2778,33 +2778,31 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
           std::fill_n(maxamp.data(), size, 0.0f);
           std::fill_n(sum.data(), size, 0.0f);
 
-          for (int i = 0; i <= int(detail); i++) {
+          for (int detail_iter = 0; detail_iter <= int(detail); detail_iter++) {
+            FixedSoaArrays<float3, chunk_size> corrected_pos;
+            for (const int64_t i : IndexRange(size)) {
+              corrected_pos.set(i, precision_correction(fscale[i] * final_vectors.get(i)));
+              fscale[i] *= lacunarities[i];
+            }
             evaluate_element_wise<{.flatten = true}>(
                 [](const float3 &vector,
                    const float roughness,
-                   const float lacunarity,
-                   float &fscale,
                    float &amp,
                    float &maxamp,
                    float &sum) {
-                  const float t = perlin_signed(fscale * vector);
+                  const float t = perlin_noise(vector) * PERLIN_SCALE_3D;
                   sum += t * amp;
                   maxamp += amp;
                   amp *= roughness;
-                  fscale *= lacunarity;
                 },
                 TypeSequence<InputParamTag<float3, true>,
                              InputParamTag<float>,
                              InputParamTag<float>,
                              MutableParamTag<float>,
-                             MutableParamTag<float>,
-                             MutableParamTag<float>,
                              MutableParamTag<float>>(),
                 size,
-                final_vectors,
+                corrected_pos,
                 roughnesses,
-                lacunarities,
-                fscale,
                 amp,
                 maxamp,
                 sum);
