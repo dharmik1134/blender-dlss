@@ -233,7 +233,9 @@ static void action_free_data(ID *id)
   action.groups.free_no_destruct();
 
   /* Free markers & preview. */
+  /* TODO(redmser): proper freeing of pose markers, see !165259 */
   action.marker_list.data.free_no_destruct();
+  action.markers_legacy.free_no_destruct();
   BKE_previewimg_id_free(&action.id);
 
   BLI_assert(action.is_empty());
@@ -242,6 +244,7 @@ static void action_free_data(ID *id)
 static void action_foreach_id(ID *id, LibraryForeachIDData *data)
 {
   animrig::Action &action = reinterpret_cast<bAction *>(id)->wrap();
+  const int flag = BKE_lib_query_foreachid_process_flags_get(data);
 
   /* When this function is called without the IDWALK_READONLY flag, calls to
    * BKE_LIB_FOREACHID_PROCESS_... macros can change ID pointers. ID remapping is the main example
@@ -304,6 +307,20 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
 
   for (TimeMarker &marker : action.marker_list) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
+    BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+        data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
+          BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+        }));
+  }
+
+  if (flag & IDWALK_DO_DEPRECATED_POINTERS) {
+    for (TimeMarker &marker : action.markers_legacy) {
+      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
+      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+          data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
+            BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+          }));
+    }
   }
 }
 

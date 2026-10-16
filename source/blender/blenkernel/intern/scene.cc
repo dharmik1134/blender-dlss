@@ -387,9 +387,17 @@ static void scene_copy_data(Main *bmain,
   scene_dst->runtime = MEM_new<SceneRuntime>(__func__);
 }
 
+/* TODO(redmser): move to BKE util function after !165259 */
 static void scene_free_markers(Scene *scene, bool do_id_user)
 {
   for (TimeMarker &marker : scene->marker_list.data.items_mutable()) {
+    if (marker.prop != nullptr) {
+      IDP_FreeProperty_ex(marker.prop, do_id_user);
+    }
+    MEM_delete(&marker);
+  }
+
+  for (TimeMarker &marker : scene->markers_legacy.items_mutable()) {
     if (marker.prop != nullptr) {
       IDP_FreeProperty_ex(marker.prop, do_id_user);
     }
@@ -969,6 +977,16 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
         data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
           BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
         }));
+  }
+
+  if (flag & IDWALK_DO_DEPRECATED_POINTERS) {
+    for (TimeMarker &marker : scene->markers_legacy) {
+      BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
+      BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
+          data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
+            BKE_lib_query_idpropertiesForeachIDLink_callback(prop, data);
+          }));
+    }
   }
 
   ToolSettings *toolsett = scene->toolsettings;

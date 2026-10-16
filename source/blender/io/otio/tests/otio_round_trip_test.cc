@@ -283,7 +283,7 @@ TEST_F(OTIOTest, TimelineSettings)
   EXPECT_EQ(imported->r.frs_sec, 30);
   EXPECT_FLOAT_EQ(imported->r.frs_sec_base, 1.001f);
   EXPECT_EQ(imported->r.sfra, 1);
-  ASSERT_EQ(BLI_listbase_count(&imported->marker_list), 1);
+  ASSERT_EQ(imported->marker_list.count(), 1);
   EXPECT_EQ(imported->marker_list.first()->frame, 10);
   EXPECT_STREQ(imported->marker_list.first()->name, "Marker");
   EXPECT_TRUE(read_otio()->tracks()->children().empty());
@@ -639,7 +639,7 @@ TEST_F(OTIOTest, MarkerSchemaVersion2)
 
   Scene *imported = import_otio();
   ASSERT_NE(imported, nullptr);
-  ASSERT_EQ(BLI_listbase_count(&imported->marker_list), 1);
+  ASSERT_EQ(imported->marker_list.count(), 1);
   EXPECT_EQ(imported->marker_list.data.first()->frame, 5);
   EXPECT_STREQ(imported->marker_list.data.first()->name, "Old");
 }
