@@ -505,16 +505,16 @@ static void calc_group_triangulation(const Mesh *mesh,
       const int src_point = verts.first();
       if (!src_points_by_component[component_i].contains(src_point)) {
         /* Since merged vertices get discarded, it can happen that an entire component is skipped.
-         * So we loop until the next available component. */
+         * So we loop until the next available component. Skipped components will have an empty
+         * range. */
         while (component_i < group.point_source_domains.size() &&
                !src_points_by_component[component_i].contains(src_point))
         {
           component_i++;
+          component_points_offsets.append(count);
+          count = 0;
         }
         BLI_assert(src_points_by_component[component_i].contains(src_point));
-        BLI_assert(count > 0);
-        component_points_offsets.append(count);
-        count = 0;
       }
       const IndexRange src_range = src_points_by_component[component_i];
       const int local_point = src_point - int(src_range.start());
