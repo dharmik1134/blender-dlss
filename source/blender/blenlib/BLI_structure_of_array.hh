@@ -27,6 +27,17 @@ namespace blender {
  */
 template<typename T> constexpr size_t soa_component_num = 0;
 
+/** Support using structure-of-array types for primitive values. */
+template<typename T>
+  requires std::is_arithmetic_v<T>
+constexpr size_t soa_component_num<T> = 1;
+template<size_t I, typename T>
+  requires std::is_arithmetic_v<T>
+constexpr const T &fetch_soa_component(const T &value)
+{
+  return value;  // NOLINT
+}
+
 /**
  * For a type to support structure-of-array processing it:
  * 1. Needs to be trivial.

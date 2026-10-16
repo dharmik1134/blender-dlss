@@ -62,6 +62,9 @@ struct CommonPerlinVArrayParams {
   const VArray<float> &distortion;
 };
 
+void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float> &position,
+                                              MutableSpan<float> r_values);
 void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &params,
                                               const VArray<float3> &position,
                                               MutableSpan<float> r_values);

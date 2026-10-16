@@ -2762,7 +2762,7 @@ static void perlin_signed_multi(const int64_t size,
   }
   perlin_noise_multi(size, corrected_pos.as_span(size), dst);
   for (const int64_t i : IndexRange(size)) {
-    dst[i] *= PERLIN_SCALE<T::type_length>;
+    dst[i] *= PERLIN_SCALE<soa_component_num<T>>;
   }
 }
 
@@ -3086,6 +3086,74 @@ static void perlin_float_fractal_distorted_chunk(const int64_t size,
                                   type,
                                   normalize,
                                   dst);
+}
+
+void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float> &position,
+                                              MutableSpan<float> r_values)
+{
+  using namespace multi_eval;
+  constexpr int chunk_size = 64;
+  if (params.detail.is_single()) {
+    const float detail = params.detail.get_internal_single();
+    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
+    evaluate_chunked_varray<chunk_size>(
+        [detail, normalize = params.normalize, type = params.type, use_distortion](
+            const int64_t size,
+            const float *position,
+            const float *scale,
+            const float *roughness,
+            const float *lacunarity,
+            const float *offset,
+            const float *gain,
+            const float *distortion,
+            float *dst) {
+          perlin_float_fractal_distorted_chunk<float, chunk_size>(size,
+                                                                  SoaSpans<float>(size, position),
+                                                                  scale,
+                                                                  roughness,
+                                                                  lacunarity,
+                                                                  offset,
+                                                                  gain,
+                                                                  distortion,
+                                                                  detail,
+                                                                  use_distortion,
+                                                                  type,
+                                                                  normalize,
+                                                                  dst);
+        },
+        params.mask,
+        TypeSequence<InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     OutputParamTag<float>>(),
+        position,
+        params.scale,
+        params.roughness,
+        params.lacunarity,
+        params.offset,
+        params.gain,
+        params.distortion,
+        r_values);
+    return;
+  }
+  params.mask.foreach_index([&](const int64_t i) {
+    r_values[i] = noise::perlin_fractal_distorted(
+        position[i] * params.scale[i],
+        // TODO: These clamps also need to be used in the new code.
+        math::clamp(params.detail[i], 0.0f, 15.0f),
+        math::max(params.roughness[i], 0.0f),
+        params.lacunarity[i],
+        params.offset[i],
+        params.gain[i],
+        params.distortion[i],
+        params.type,
+        params.normalize);
+  });
 }
 
 void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &params,
