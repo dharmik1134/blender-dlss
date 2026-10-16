@@ -513,11 +513,17 @@ BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z, float w)
   return negate_if(u, h & 1u) + negate_if(v, h & 2u) + negate_if(s, h & 4u);
 }
 
+BLI_INLINE int floor_to_int(const float x)
+{
+  /* Do this instead of using math::floor so that GCC can vectorize it. */
+  const int i = int(x);
+  return i - int(x < float(i));
+}
+
 BLI_INLINE float floor_fraction(float x, int &i)
 {
-  float x_floor = math::floor(x);
-  i = int(x_floor);
-  return x - x_floor;
+  i = floor_to_int(x);
+  return x - float(i);
 }
 
 BLI_INLINE float perlin_noise(float position)
