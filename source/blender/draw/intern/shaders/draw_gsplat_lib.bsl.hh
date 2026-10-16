@@ -46,10 +46,12 @@
 #include "gpu_shader_math_matrix_transform.bsl.hh"
 #include "gpu_shader_math_quaternion.bsl.hh"
 #include "gpu_shader_math_vector.bsl.hh"
-#include "gpu_shader_math_vector_compare.bsl.hh"
 #include "gpu_shader_math_vector_reduce.bsl.hh"
 
 namespace draw::gsplat {
+
+/* Arbitrary magic number; covariance matrix projection is done relative to this. */
+static constexpr float max_axis_size = 4096.0f;
 
 namespace detail {
 
@@ -245,9 +247,9 @@ struct AxisTuple {
       return 0u;
     }
 
-    constexpr float max_axis_size = 1024.0f;
-    axis_0_len = clamp(axis_0_len / max_axis_size, 0.0f, 1.0f);
-    axis_1_len = clamp(axis_1_len / max_axis_size, 0.0f, 1.0f);
+    constexpr float max_local_axis_size = 1024.0f;
+    axis_0_len = clamp(axis_0_len / max_local_axis_size, 0.0f, 1.0f);
+    axis_1_len = clamp(axis_1_len / max_local_axis_size, 0.0f, 1.0f);
 
     /* NOTE(not_mark): do not reduce packing size further; already causes jittering on zoom. */
     uint data = /* 10 bits */ uint(clamp(axis_0_dir.x, 0.0f, 1.0f) * 1023.0f) |
@@ -263,12 +265,12 @@ struct AxisTuple {
     float axis_0_len = /* 11 bits */ float((data >> 10u) & 0x7FFu) / 2047.0f;
     float axis_1_len = /* 11 bits */ float((data >> 21u) & 0x7FFu) / 2047.0f;
 
-    constexpr float max_axis_size = 1024.0f;
+    constexpr float max_local_axis_size = 1024.0f;
     const float2 axis = normalize(float2(axis_0_dir, cos_from_sin(axis_0_dir)));
 
     AxisTuple tuple;
-    tuple.axis_0 = axis * axis_0_len * max_axis_size;
-    tuple.axis_1 = float2(-axis.y, axis.x) * axis_1_len * max_axis_size;
+    tuple.axis_0 = axis * axis_0_len * max_local_axis_size;
+    tuple.axis_1 = float2(-axis.y, axis.x) * axis_1_len * max_local_axis_size;
     return tuple;
   }
 };
@@ -300,50 +302,46 @@ float3x3 get_covmat(Quaternion rotation, float3 scale)
  *       code of [3dgs2023], and a slightly modified Jacobian for orthographic cameras.
  * \note The 2d covmatrix is of form [[x, y], [y, z]], and returned as [x, y, z].
  */
-float3 project_covmat(float3 lP,
-                      float4x4 viewmat,
-                      float4x4 winmat,
-                      float3x3 covmat_3d,
-                      float2 viewport_size,
-                      bool is_perspective)
+float3 project_covmat(
+    float3 lP, float4x4 viewmat, float4x4 winmat, float3x3 covmat_3d, bool is_perspective)
 {
   /* Compute viewport parameters. */
-  float aspect = winmat[0][0] / winmat[1][1];
-  float focal = viewport_size.x * winmat[0][0] * 0.5f;
-
-  float tan_fov_x = 1.0f / winmat[0][0];
-  float tan_fov_y = 1.0f / (winmat[1][1] * aspect);
-  float lim_x = 1.3f * tan_fov_x;
-  float lim_y = 1.3f * tan_fov_y;
+  const float tan_fov_x = 1.0f / winmat[0][0];
+  const float tan_fov_y = 1.0f / winmat[1][1];
+  const float lim_x = 1.3f * tan_fov_x;
+  const float lim_y = 1.3f * tan_fov_y;
 
   /* Parameter `t` in [ewas2002], effectively projected point. */
   float3 vP = transform_point(viewmat, lP);
   vP.x = clamp(vP.x / vP.z, -lim_x, lim_x) * vP.z;
   vP.y = clamp(vP.y / vP.z, -lim_y, lim_y) * vP.z;
 
+  float focal_x = max_axis_size * winmat[0][0] * 0.5f;
+  float focal_y = max_axis_size * winmat[1][1] * 0.5f;
+
   /* Eq. 29: construct Jacobian matrix. */
   float3x3 J;
   if (is_perspective) {
-    J = float3x3(float3(focal / vP.z, 0.0f, -(focal * vP.x) / (vP.z * vP.z)),
-                 float3(0.0f, focal / vP.z, -(focal * vP.y) / (vP.z * vP.z)),
-                 float3(0.0f, 0.0f, 0.0f));
+    J = float3x3(
+        float3(focal_x / vP.z, 0.0f, -(focal_x * vP.x) / (vP.z * vP.z)),
+        float3(0.0f, focal_y / vP.z, -(focal_y * vP.y) / (vP.z * vP.z)),
+        float3(0.0f) /* Technically ||vP||, but set to 0 in [3dgs2022] implementation. */);
   }
   else {
     /* For orthographic matrices, the Jacobian is slightly different. */
-    J = float3x3(float3(focal, 0.0f, 0.0f), float3(0.0f, focal, 0.0f), float3(0.0f));
+    J = float3x3(float3(focal_x, 0.0f, 0.0f), float3(0.0f, focal_y, 0.0f), float3(0.0f));
   }
 
   /* Eq. 31: construct covariance matrix in screen space. */
   float3x3 V = float3x3(float3(covmat_3d[0][0], covmat_3d[0][1], covmat_3d[0][2]),
                         float3(covmat_3d[0][1], covmat_3d[1][1], covmat_3d[1][2]),
                         float3(covmat_3d[0][2], covmat_3d[1][2], covmat_3d[2][2]));
-  float3x3 W = to_float3x3(viewmat); /* Rotational part of matrix. */
+  float3x3 W = to_float3x3(viewmat); /* Extract rotational part of matrix. */
   float3x3 T = transpose(W) * J;
   float3x3 covmat_2d = transpose(T) * V * T;
 
-  /* Applied in [3dgs2023], either as a low-pass regularization, or to enforce some minimum pixel
-   * size. Reason unclear, but I guess we should match the reference here. */
-  /* NOTE(not_mark): disabled for now, better matches Cycles implementation. */
+  /* Low-pass filter applied in [3dgs2023] as 0.3, though I believe this is 1.0 in [ewas2002]. */
+  /* NOTE(not_mark): disabled for now, better matches Cycles results. */
   // covmat_2d[0][0] += 0.3f;
   // covmat_2d[1][1] += 0.3f;
 
@@ -365,7 +363,6 @@ AxisTuple covmat_to_axes(float3 covmat_2d)
 
   float2 diag = normalize(float2(covmat_2d.y, lambda_1 - covmat_2d.x));
 
-  constexpr float max_axis_size = 1024.0f;
   float2 axis_0 = min(sqrt(2.0f * lambda_1), max_axis_size) * diag;
   float2 axis_1 = min(sqrt(2.0f * lambda_2), max_axis_size) * float2(diag.y, -diag.x);
 
@@ -497,8 +494,6 @@ struct ShapeResource {
   [[sampler(DRW_GSPLAT_ELLIPSE_COMP_TEX_SLOT)]] const usamplerBuffer ellipses_comp_tx;
   [[sampler(DRW_GSPLAT_RADIANCE_COMP_TEX_SLOT)]] const samplerBuffer radiance_comp_tx;
 
-  [[push_constant]] const float2 viewport_size;
-
  private:
   Gaussian get_gaussian(uint gs_id) const
   {
@@ -506,10 +501,7 @@ struct ShapeResource {
     return Gaussian::unpack(gs_id, data, infos.splat_mean_range, infos.splat_scale_range);
   }
 
-  SplatShape get_splat_implementation(uint vert_id,
-                                      ObjectMatrices object,
-                                      ViewMatrices view,
-                                      float2 viewport_size) const
+  SplatShape get_splat_implementation(uint vert_id, ObjectMatrices object, ViewMatrices view) const
   {
     float2 shape_offset = detail::get_shape_offset(vert_id);
     if (any(isnan(shape_offset))) {
@@ -542,7 +534,7 @@ struct ShapeResource {
       float4x4 viewmat = view.viewmat * object.model;
       float3x3 covmat = get_covmat(gs.rotation, gs.scale);
       float3 covmat_proj = project_covmat(
-          gs.mean, viewmat, view.winmat, covmat, viewport_size, view.is_perspective());
+          gs.mean, viewmat, view.winmat, covmat, view.is_perspective());
       axes = covmat_to_axes(covmat_proj);
 
       /* Compute world normal. Normal is oriented towards view, never back-facing. */
@@ -560,7 +552,7 @@ struct ShapeResource {
 
     /* Screen-space offset determined by ellipse axis tuple. */
     float2 ss_delta = (shape.shape_offset.x * axes.axis_0 + shape.shape_offset.y * axes.axis_1) *
-                      2.0f / viewport_size;
+                      2.0f / max_axis_size;
 
     /* Add screen-space offset to homogeneous position. */
     shape.hP = view.point_world_to_homogenous(shape.wP);
@@ -613,19 +605,7 @@ struct ShapeResource {
    */
   SplatShape get_splat(uint vert_id, ObjectMatrices object, ViewMatrices view) const
   {
-    return get_splat_implementation(vert_id, object, view, viewport_size);
-  }
-
-  /**
-   * Recover billboard splat draw data for a specific vertex. Override viewport size
-   * for e.g. probes and shadow pipelines.
-   */
-  SplatShape get_splat(uint vert_id,
-                       ObjectMatrices object,
-                       ViewMatrices view,
-                       float2 viewport_size) const
-  {
-    return get_splat_implementation(vert_id, object, view, viewport_size);
+    return get_splat_implementation(vert_id, object, view);
   }
 };
 

@@ -145,7 +145,7 @@ SplatData eval_splat(Gaussian gs,
 
   /* Project Gaussian to screen-space, recovering 2D axes for a splat billboard. */
   float3 covmat_proj = project_covmat(
-      gs.mean, viewmat, view.winmat, covmat, srt.viewport_size, view.is_perspective());
+      gs.mean, viewmat, view.winmat, covmat, view.is_perspective());
   AxisTuple axes = covmat_to_axes(covmat_proj);
 
   /* Discard splat if it is not partially/entirely inside/enclosing the viewport. */
