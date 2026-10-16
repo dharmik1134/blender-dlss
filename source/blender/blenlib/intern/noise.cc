@@ -554,13 +554,13 @@ BLI_INLINE float perlin_noise(float3 position)
   float w = fade(fz);
 
   float r = mix(noise_grad(hash(X, Y, Z), fx, fy, fz),
-                noise_grad(hash(X + 1, Y, Z), fx - 1, fy, fz),
-                noise_grad(hash(X, Y + 1, Z), fx, fy - 1, fz),
-                noise_grad(hash(X + 1, Y + 1, Z), fx - 1, fy - 1, fz),
-                noise_grad(hash(X, Y, Z + 1), fx, fy, fz - 1),
-                noise_grad(hash(X + 1, Y, Z + 1), fx - 1, fy, fz - 1),
-                noise_grad(hash(X, Y + 1, Z + 1), fx, fy - 1, fz - 1),
-                noise_grad(hash(X + 1, Y + 1, Z + 1), fx - 1, fy - 1, fz - 1),
+                noise_grad(hash(X + 1, Y, Z), fx - 1.0f, fy, fz),
+                noise_grad(hash(X, Y + 1, Z), fx, fy - 1.0f, fz),
+                noise_grad(hash(X + 1, Y + 1, Z), fx - 1.0f, fy - 1.0f, fz),
+                noise_grad(hash(X, Y, Z + 1), fx, fy, fz - 1.0f),
+                noise_grad(hash(X + 1, Y, Z + 1), fx - 1.0f, fy, fz - 1.0f),
+                noise_grad(hash(X, Y + 1, Z + 1), fx, fy - 1.0f, fz - 1.0f),
+                noise_grad(hash(X + 1, Y + 1, Z + 1), fx - 1.0f, fy - 1.0f, fz - 1.0f),
                 u,
                 v,
                 w);
