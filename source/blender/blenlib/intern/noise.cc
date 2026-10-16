@@ -2854,7 +2854,7 @@ void perlin_multi_fractal_multi(const int64_t size,
   std::fill_n(fscale.begin(), size, 1.0f);
   std::fill_n(pwr.begin(), size, 1.0f);
 
-  for ([[maybe_unused]] const int iter : IndexRange(detail + 1)) {
+  for ([[maybe_unused]] const int iter : IndexRange(int(detail) + 1)) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
