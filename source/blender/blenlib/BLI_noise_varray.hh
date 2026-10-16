@@ -49,17 +49,21 @@ void hash_float4_to_color(const IndexMask &mask,
                           const VArray<float> &ws,
                           MutableSpan<ColorGeometry4f> r_values);
 
-void perlin_float3_fractal_distorted(const IndexMask &mask,
-                                     const VArray<float3> &vectors,
-                                     const VArray<float> &scales,
-                                     const VArray<float> &details,
-                                     const VArray<float> &roughnesses,
-                                     const VArray<float> &lacunarities,
-                                     const VArray<float> &offsets,
-                                     const VArray<float> &gains,
-                                     const VArray<float> &distortions,
-                                     int type,
-                                     bool normalize,
+struct CommonPerlinVArrayParams {
+  int type;
+  bool normalize;
+  const IndexMask &mask;
+  const VArray<float> &scale;
+  const VArray<float> &detail;
+  const VArray<float> &roughness;
+  const VArray<float> &lacunarity;
+  const VArray<float> &offset;
+  const VArray<float> &gain;
+  const VArray<float> &distortion;
+};
+
+void perlin_float3_fractal_distorted(const CommonPerlinVArrayParams &params,
+                                     const VArray<float3> &position,
                                      MutableSpan<float> r_values);
 
 }  // namespace blender::noise

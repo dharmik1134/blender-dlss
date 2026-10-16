@@ -285,6 +285,9 @@ class NoiseFunction : public mf::MultiFunction {
     const bool compute_factor = !r_factor.is_empty();
     const bool compute_color = !r_color.is_empty();
 
+    const noise::CommonPerlinVArrayParams perlin_params{
+        type_, normalize_, mask, scale, detail, roughness, lacunarity, offset, gain, distortion};
+
     switch (dimensions_) {
       case 1: {
         const VArray<float> &w = params.readonly_single_input<float>(0, "W");
@@ -382,30 +385,7 @@ class NoiseFunction : public mf::MultiFunction {
           });
         }
         else if (compute_factor) {
-          noise::perlin_float3_fractal_distorted(mask,
-                                                 vector,
-                                                 scale,
-                                                 detail,
-                                                 roughness,
-                                                 lacunarity,
-                                                 offset,
-                                                 gain,
-                                                 distortion,
-                                                 type_,
-                                                 normalize_,
-                                                 r_factor);
-          // mask.foreach_index([&](const int64_t i) {
-          //   const float3 position = vector[i] * scale[i];
-          //   r_factor[i] = noise::perlin_fractal_distorted(position,
-          //                                                 math::clamp(detail[i], 0.0f, 15.0f),
-          //                                                 math::max(roughness[i], 0.0f),
-          //                                                 lacunarity[i],
-          //                                                 offset[i],
-          //                                                 gain[i],
-          //                                                 distortion[i],
-          //                                                 type_,
-          //                                                 normalize_);
-          // });
+          noise::perlin_float3_fractal_distorted(perlin_params, vector, r_factor);
         }
         break;
       }
