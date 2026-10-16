@@ -51,7 +51,7 @@ constexpr auto exec_mode_tag_for_copy(const Mode mode, const int64_t type_size)
 namespace detail {
 
 template<typename T, typename Fn>
-inline void call_with_copy_tag(const exec_mode::Mode mode, Fn &&fn)
+inline void call_with_exec_mode(const exec_mode::Mode mode, Fn &&fn)
 {
   if (mode.is_parallel) {
     fn(exec_mode::grain_size(int(calc_copy_grain_size(mode, int64_t(sizeof(T))))));
@@ -67,7 +67,7 @@ void copy_impl(const Span<T> src,
                MutableSpan<T> dst,
                const exec_mode::Mode mode)
 {
-  call_with_copy_tag<T>(mode, [&](const auto tag) {
+  call_with_exec_mode<T>(mode, [&](const auto tag) {
     selection.foreach_index_optimized<int64_t>([&](const int64_t i) { dst[i] = src[i]; }, tag);
   });
 }
@@ -107,7 +107,7 @@ void scatter_impl(const Span<T> src,
                   MutableSpan<T> dst,
                   const exec_mode::Mode mode)
 {
-  call_with_copy_tag<T>(mode, [&](const auto tag) {
+  call_with_exec_mode<T>(mode, [&](const auto tag) {
     indices.foreach_index_optimized<int64_t>(
         [&](const int64_t index, const int64_t pos) { dst[index] = src[pos]; }, tag);
   });
@@ -126,7 +126,7 @@ void gather_impl(const Span<T> src,
                  const exec_mode::Mode mode)
 {
   PRF_scope(ProfileCategory::Default);
-  call_with_copy_tag<T>(mode, [&](const auto tag) {
+  call_with_exec_mode<T>(mode, [&](const auto tag) {
     dst_mask.foreach_index_optimized<int64_t>([&](const int64_t i) { dst[i] = src[indices[i]]; },
                                               tag);
   });
