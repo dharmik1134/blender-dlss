@@ -684,8 +684,8 @@ bool SVGImporter::read(StringRefNull filepath)
                                   params_.use_scene_unit) ?
                                      context_.scene->unit.scale_length :
                                      1.0f;
-  /* Overall scale for SVG coordinates (pixels to millimeters to meters). */
-  const float svg_scale = 0.001f * svg_px_to_mm * scene_unit_scale * params_.scale;
+  /* Overall scale for SVG coordinates in millimeters. */
+  const float svg_scale = 0.001f / scene_unit_scale * params_.scale;
   /* Grease pencil is rotated 90 degrees in X axis by default. */
   const float4x4 transform = math::scale(
       math::from_rotation<float4x4>(math::EulerXYZ(DEG2RAD(-90), 0, 0)), float3(svg_scale));
