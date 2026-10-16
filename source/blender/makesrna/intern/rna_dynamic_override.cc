@@ -184,7 +184,7 @@ static int rna_DynamicOverride_rule_property_propidentifier__length(PointerRNA *
   DynamicOverrideRuleProperty *rule_prop = ptr->data_as<DynamicOverrideRuleProperty>();
   std::string safe_property_identifier = bke::dynoverride::rule_property_rna_identifier(
       *rule_prop);
-  return safe_property_identifier.size() + 1;
+  return safe_property_identifier.size();
 }
 
 static void rna_DynamicOverride_rule_property_reset(ID *self_id,
