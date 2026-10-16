@@ -71,5 +71,9 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
 void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &params,
                                               const VArray<float3> &position,
                                               MutableSpan<float> r_values);
+void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position_3d,
+                                              const VArray<float> &position_1d,
+                                              MutableSpan<float> r_values);
 
 }  // namespace blender::noise

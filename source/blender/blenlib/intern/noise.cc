@@ -3293,6 +3293,83 @@ void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
   });
 }
 
+void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position_3d,
+                                              const VArray<float> &position_1d,
+                                              MutableSpan<float> r_values)
+{
+  using namespace multi_eval;
+  constexpr int chunk_size = 64;
+  if (params.detail.is_single()) {
+    const float detail = params.detail.get_internal_single();
+    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
+    evaluate_chunked_varray<chunk_size>(
+        [detail, normalize = params.normalize, type = params.type, use_distortion](
+            const int64_t size,
+            const SoaSpans<float3> position_3d,
+            const float *position_1d,
+            const float *scale,
+            const float *roughness,
+            const float *lacunarity,
+            const float *offset,
+            const float *gain,
+            const float *distortion,
+            float *dst) {
+          const SoaSpans<float4> position_4d{size,
+                                             position_3d.data<0>(),
+                                             position_3d.data<1>(),
+                                             position_3d.data<2>(),
+                                             position_1d};
+          perlin_float_fractal_distorted_chunk<float4, chunk_size>(size,
+                                                                   position_4d,
+                                                                   scale,
+                                                                   roughness,
+                                                                   lacunarity,
+                                                                   offset,
+                                                                   gain,
+                                                                   distortion,
+                                                                   detail,
+                                                                   use_distortion,
+                                                                   type,
+                                                                   normalize,
+                                                                   dst);
+        },
+        params.mask,
+        TypeSequence<InputParamTag<float3, true>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     OutputParamTag<float>>(),
+        position_3d,
+        position_1d,
+        params.scale,
+        params.roughness,
+        params.lacunarity,
+        params.offset,
+        params.gain,
+        params.distortion,
+        r_values);
+    return;
+  }
+  params.mask.foreach_index([&](const int64_t i) {
+    r_values[i] = noise::perlin_fractal_distorted(
+        float4(position_3d[i], position_1d[i]) * params.scale[i],
+        // TODO: These clamps also need to be used in the new code.
+        math::clamp(params.detail[i], 0.0f, 15.0f),
+        math::max(params.roughness[i], 0.0f),
+        params.lacunarity[i],
+        params.offset[i],
+        params.gain[i],
+        params.distortion[i],
+        params.type,
+        params.normalize);
+  });
+}
+
 /** \} */
 
 }  // namespace blender::noise
