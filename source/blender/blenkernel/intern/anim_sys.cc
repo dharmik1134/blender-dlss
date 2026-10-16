@@ -3930,9 +3930,9 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
   }
 }
 
-void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &markers)
+void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkerList &marker_list)
 {
-  for (TimeMarker &marker : markers) {
+  for (TimeMarker &marker : marker_list) {
     writer->write_struct(&marker);
 
     if (marker.prop != nullptr) {
@@ -3941,12 +3941,28 @@ void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &ma
   }
 }
 
-void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> &markers)
+void BKE_time_markers_blend_read(BlendDataReader *reader,
+                                 TimeMarkerList &marker_list,
+                                 ListBaseT<TimeMarker> &markers_legacy)
 {
-  BLO_read_struct_list(reader, TimeMarker, &markers);
-  for (TimeMarker &marker : markers) {
-    BLO_read_struct(reader, IDProperty, &marker.prop);
-    IDP_BlendDataRead(reader, &marker.prop);
+  if (!marker_list.data.is_empty()) {
+    BLI_assert(markers_legacy.first_ == marker_list.data.first_ ||
+               markers_legacy.first_ == nullptr);
+    BLI_assert(markers_legacy.last_ == marker_list.data.last_ || markers_legacy.last_ == nullptr);
+    markers_legacy.clear_no_delete();
+
+    BLO_read_struct_list(reader, TimeMarker, &marker_list.data);
+    for (TimeMarker &marker : marker_list) {
+      BLO_read_struct(reader, IDProperty, &marker.prop);
+      IDP_BlendDataRead(reader, &marker.prop);
+    }
+  }
+  else if (!markers_legacy.is_empty()) {
+    BLO_read_struct_list(reader, TimeMarker, &markers_legacy);
+    for (TimeMarker &marker : markers_legacy) {
+      BLO_read_struct(reader, IDProperty, &marker.prop);
+      IDP_BlendDataRead(reader, &marker.prop);
+    }
   }
 }
 

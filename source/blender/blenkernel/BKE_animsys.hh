@@ -371,8 +371,10 @@ void BKE_animsys_update_driver_array(ID *id);
 
 /* ************************************* */
 
-void BKE_time_markers_blend_write(BlendWriter *writer, ListBaseT<TimeMarker> &markers);
-void BKE_time_markers_blend_read(BlendDataReader *reader, ListBaseT<TimeMarker> &markers);
+void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkerList &marker_list);
+void BKE_time_markers_blend_read(BlendDataReader *reader,
+                                 TimeMarkerList &marker_list,
+                                 ListBaseT<TimeMarker> &markers_legacy);
 
 /**
  * Copy a list of time markers.

@@ -570,11 +570,9 @@ static void action_blend_write(BlendWriter *writer, ID *id, const void *id_addre
     writer->write_struct(&grp);
   }
 
-  BKE_time_markers_blend_write(writer, action.marker_list.data);
+  BKE_time_markers_blend_write(writer, action.marker_list);
 
   BKE_previewimg_blend_write(writer, action.preview);
-
-  writer->write_struct(&action.marker_list);
 }
 
 static void read_channelbag(BlendDataReader *reader, animrig::Channelbag &channelbag)
@@ -712,16 +710,12 @@ static void action_blend_read_data(BlendDataReader *reader, ID *id)
     }
   }
 
-  BKE_time_markers_blend_read(reader, action.markers_legacy);
+  BKE_time_markers_blend_read(reader, action.marker_list, action.markers_legacy);
 
   /* End of reading legacy data. */
 
   BLO_read_struct(reader, PreviewImage, &action.preview);
   BKE_previewimg_blend_read(reader, action.preview);
-
-  BLO_read_struct(reader, TimeMarkerList, &action.marker_list);
-  action.marker_list.data.first_ = action.markers_legacy.first_;
-  action.marker_list.data.last_ = action.markers_legacy.last_;
 }
 
 static IDProperty *action_asset_type_property(const bAction *action)
