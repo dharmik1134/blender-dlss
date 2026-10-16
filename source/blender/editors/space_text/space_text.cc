@@ -160,9 +160,12 @@ static std::optional<ARegionIMECursorState> text_main_region_cursor_ime(wmWindow
 
 #endif
 
-static bool text_main_region_poll_blink_cursor(bContext *C)
+static bool text_main_region_poll_blink_cursor(const wmWindow * /*win*/,
+                                               const ScrArea *area,
+                                               const ARegion * /*region*/,
+                                               bContext * /*C*/)
 {
-  const SpaceText *st = CTX_wm_space_text(C);
+  const SpaceText *st = area->spacedata.first_as<SpaceText>();
   return st && st->text;
 }
 

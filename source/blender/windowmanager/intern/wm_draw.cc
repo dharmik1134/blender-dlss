@@ -421,21 +421,38 @@ static void wm_region_draw_overlay(bContext *C, const ScrArea *area, ARegion *re
   wmWindowViewport(win);
 }
 
-static void wm_region_draw_cursor_overlay(bContext *C, ARegion &region, bool is_topmost_active)
+/**
+ * Draws the region cursor overlay if active, it would remove it if is not valid anymore.
+ * \param area: The area that owns the region, nullptr for floating regions.
+ */
+static void wm_region_draw_cursor_overlay(bContext *C,
+                                          wmWindowManager *wm,
+                                          wmWindow *window,
+                                          ScrArea *area,
+                                          ARegion &region,
+                                          bool is_topmost_active)
 {
   if (!region.runtime->text_cursor_overlay.has_value()) {
     return;
   }
 
-  wmWindow *win = CTX_wm_window(C);
-
-  if (region.runtime->type->poll_blink_cursor && !region.runtime->type->poll_blink_cursor(C)) {
-    if (region.runtime->text_cursor_overlay->timer) {
-      WM_event_timer_remove(CTX_wm_manager(C), win, region.runtime->text_cursor_overlay->timer);
-      region.runtime->text_cursor_overlay->timer = nullptr;
+  if (region.runtime->type->poll_blink_cursor) {
+    ScrArea *restore_area = CTX_wm_area(C);
+    ARegion *restore_region = CTX_wm_region(C);
+    BLI_SCOPED_DEFER([&] {
+      CTX_wm_area_set(C, restore_area);
+      CTX_wm_region_set(C, restore_region);
+    });
+    CTX_wm_area_set(C, area);
+    CTX_wm_region_set(C, &region);
+    if (!region.runtime->type->poll_blink_cursor(window, area, &region, C)) {
+      if (region.runtime->text_cursor_overlay->timer) {
+        WM_event_timer_remove(wm, window, region.runtime->text_cursor_overlay->timer);
+        region.runtime->text_cursor_overlay->timer = nullptr;
+      }
+      region.runtime->text_cursor_overlay = std::nullopt;
+      return;
     }
-    region.runtime->text_cursor_overlay = std::nullopt;
-    return;
   }
 
   if (std::holds_alternative<std::monostate>(region.runtime->text_cursor_overlay->rect)) {
@@ -471,7 +488,7 @@ static void wm_region_draw_cursor_overlay(bContext *C, ARegion &region, bool is_
     immEnd();
   }
   immUnbindProgram();
-  wmWindowViewport(win);
+  wmWindowViewport(window);
   GPU_blend(GPU_BLEND_NONE);
 }
 
@@ -1288,7 +1305,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if ((!do_draw_ime || win->runtime->ime_owner == bke::wmIMEOwnerType::Button) &&
           do_draw_text_cursor)
       {
-        wm_region_draw_cursor_overlay(C, region, topmost_active_region == &region);
+        wm_region_draw_cursor_overlay(C, wm, win, area, region, topmost_active_region == &region);
       }
       CTX_wm_region_set(C, nullptr);
       CTX_wm_area_set(C, nullptr);
@@ -1304,7 +1321,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       }
       if (region.overlap) {
         wm_draw_region_blend(&region, 0, true);
-        wm_region_draw_cursor_overlay(C, region, topmost_active_region == &region);
+        wm_region_draw_cursor_overlay(C, wm, win, area, region, topmost_active_region == &region);
       }
     }
   }
@@ -1331,7 +1348,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       continue;
     }
     wm_draw_region_blend(&region, 0, true);
-    wm_region_draw_cursor_overlay(C, region, topmost_active_region == &region);
+    wm_region_draw_cursor_overlay(C, wm, win, nullptr, region, topmost_active_region == &region);
   }
 
   /* Needs pixel coords in screen. */

@@ -950,9 +950,12 @@ static std::optional<ARegionIMECursorState> sequencer_preview_region_cursor_ime(
 }
 #endif
 
-static bool sequencer_preview_region_poll_blink_cursor(bContext *C)
+static bool sequencer_preview_region_poll_blink_cursor(const wmWindow * /*win*/,
+                                                       const ScrArea *area,
+                                                       const ARegion *region,
+                                                       bContext *C)
 {
-  const SpaceSeq *space_sequencer = CTX_wm_space_seq(C);
+  const SpaceSeq *space_sequencer = area->spacedata.first_as<SpaceSeq>();
 
   {
     const bool show_preview_image = space_sequencer->mainb == SEQ_DRAW_IMG_IMBUF;
@@ -966,12 +969,8 @@ static bool sequencer_preview_region_poll_blink_cursor(bContext *C)
   {
     return false;
   }
-
-  {
-    const ARegion *region = CTX_wm_region(C);
-    if (region->regiontype == RGN_TYPE_PREVIEW && !sequencer_view_preview_only_poll(C)) {
-      return false;
-    }
+  if (region->regiontype == RGN_TYPE_PREVIEW && !sequencer_view_preview_only_poll(C)) {
+    return false;
   }
 
   if (ELEM(space_sequencer->mainb,

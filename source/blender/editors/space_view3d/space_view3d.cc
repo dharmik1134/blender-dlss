@@ -612,9 +612,12 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
 
 #endif
 
-static bool view3d_main_region_poll_blink_cursor(bContext *C)
+static bool view3d_main_region_poll_blink_cursor(const wmWindow *win,
+                                                 const ScrArea * /*area*/,
+                                                 const ARegion * /*region*/,
+                                                 bContext * /*C*/)
 {
-  const ViewLayer *view_layer = WM_window_get_active_view_layer(CTX_wm_window(C));
+  const ViewLayer *view_layer = WM_window_get_active_view_layer(win);
   if (!view_layer) {
     return false;
   }
