@@ -692,13 +692,15 @@ DynamicOverrideRuleProperty *rule_rna_property_add(Main &bmain,
   return rule_property;
 }
 
-DynamicOverrideRuleProperty *rule_rna_property_lookup(DynamicOverrideRule &rule, RNAPath &rna_path)
+DynamicOverrideRuleProperty *rule_rna_property_lookup(const DynamicOverrideRule &rule,
+                                                      const RNAPath &rna_path)
 {
   if (rule.type != DynamicOverrideRuleType::IDData) {
     return nullptr;
   }
 
-  DynamicOverrideRuleIDData &rule_iddata = reinterpret_cast<DynamicOverrideRuleIDData &>(rule);
+  const DynamicOverrideRuleIDData &rule_iddata =
+      reinterpret_cast<const DynamicOverrideRuleIDData &>(rule);
 
   DynamicOverrideRuleProperty *rule_property = static_cast<DynamicOverrideRuleProperty *>(
       BLI_findstring_ptr(&rule_iddata.properties,
@@ -709,13 +711,14 @@ DynamicOverrideRuleProperty *rule_rna_property_lookup(DynamicOverrideRule &rule,
 }
 
 Vector<DynamicOverrideRuleProperty *> rule_rna_property_lookup_root_rnapath(
-    DynamicOverrideRule &rule, const ParsedRNAPathRef &rna_path)
+    const DynamicOverrideRule &rule, const ParsedRNAPathRef &rna_path)
 {
   if (rule.type != DynamicOverrideRuleType::IDData) {
     return {};
   }
 
-  DynamicOverrideRuleIDData &rule_iddata = reinterpret_cast<DynamicOverrideRuleIDData &>(rule);
+  const DynamicOverrideRuleIDData &rule_iddata =
+      reinterpret_cast<const DynamicOverrideRuleIDData &>(rule);
   Vector<DynamicOverrideRuleProperty *> rule_properties;
   for (DynamicOverrideRuleProperty &rule_property : rule_iddata.properties) {
     BLI_assert(rule_property.runtime->parsed_rna_path.has_value());

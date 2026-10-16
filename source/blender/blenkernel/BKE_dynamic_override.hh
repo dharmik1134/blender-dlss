@@ -63,10 +63,10 @@ DynamicOverrideRuleProperty *rule_rna_property_add(Main &bmain,
                                                    DynamicOverrideRule &rule,
                                                    RNAPath &rna_path);
 
-DynamicOverrideRuleProperty *rule_rna_property_lookup(DynamicOverrideRule &rule,
-                                                      RNAPath &rna_path);
+DynamicOverrideRuleProperty *rule_rna_property_lookup(const DynamicOverrideRule &rule,
+                                                      const blender::RNAPath &rna_path);
 Vector<DynamicOverrideRuleProperty *> rule_rna_property_lookup_root_rnapath(
-    DynamicOverrideRule &rule, const ParsedRNAPathRef &rna_path);
+    const DynamicOverrideRule &rule, const ParsedRNAPathRef &rna_path);
 
 void rule_property_remove(Main &bmain,
                           DynamicOverride &dynamic_override,
