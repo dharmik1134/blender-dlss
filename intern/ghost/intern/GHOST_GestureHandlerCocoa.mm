@@ -106,7 +106,7 @@
 
 /*--------------------------------------------------------------------
  * This custom pan gesture recognizer subclass requires a fixed number of fingers without
- * depending on the min/max touch-count property APIs only available in Xcode/macOS 27+.
+ * depending on the min/max touch count property APIs only available in Xcode/macOS 27+.
  *
  * Keep recognition pending until enough fingers arrive, allowing a one-finger drag to turn
  * into two-finger panning. Extra fingers cancel recognition, and lifting a finger ends the pan.
@@ -374,6 +374,12 @@
                                                         GHOST_TABLET_DATA_NONE)];
   }
   left_click_pressed_ = true;
+
+  /* Workaround: A press recognizer action can arrive after the contact observer handled the
+   * final finger lift. Ensure the left click is released immediately if no contacts remain. */
+  if (contact_observer_.touchCount == 0) {
+    [self releaseLeftClick];
+  }
 }
 
 - (void)releaseLeftClick
