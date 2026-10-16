@@ -131,6 +131,9 @@ struct RulerInfo {
   ScrArea *area;
   ARegion *region; /* re-assigned every modal update */
 
+  /** The scene the ruler items were loaded from, see #WIDGETGROUP_ruler_refresh. */
+  uint scene_session_uid;
+
   /* Track changes in state. */
   struct {
 #ifndef USE_SNAP_DETECT_FROM_KEYMAP_HACK
@@ -1330,8 +1333,27 @@ static void WIDGETGROUP_ruler_setup(const bContext *C, wmGizmoGroup *gzgroup)
   ruler_info->snap_data.prop_prevpoint = RNA_struct_find_property(gizmo->ptr, "prev_point");
   ruler_info->snap_data.prop_snap_source_type = RNA_struct_find_property(gizmo->ptr,
                                                                          "snap_source_type");
+  ruler_info->scene_session_uid = CTX_data_scene(C)->id.session_uid;
 
   gzgroup->customdata = ruler_info;
+}
+
+static void WIDGETGROUP_ruler_refresh(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  RulerInfo *ruler_info = static_cast<RulerInfo *>(gzgroup->customdata);
+  const Scene *scene = CTX_data_scene(C);
+  if (ruler_info->scene_session_uid == scene->id.session_uid) {
+    return;
+  }
+
+  /* Rulers are stored in the scene's annotations, so reload them when the active scene changes.
+   * Otherwise the rulers of the previous scene would be shown and written into the new scene. */
+  ruler_info->scene_session_uid = scene->id.session_uid;
+  RulerItem *ruler_item;
+  while ((ruler_item = gzgroup_ruler_item_first_get(gzgroup))) {
+    ruler_item_remove(const_cast<bContext *>(C), gzgroup, ruler_item);
+  }
+  view3d_ruler_from_gpencil(C, gzgroup);
 }
 
 void VIEW3D_GGT_ruler(wmGizmoGroupType *gzgt)
@@ -1346,6 +1368,7 @@ void VIEW3D_GGT_ruler(wmGizmoGroupType *gzgt)
 
   gzgt->poll = ED_gizmo_poll_or_unlink_delayed_from_tool;
   gzgt->setup = WIDGETGROUP_ruler_setup;
+  gzgt->refresh = WIDGETGROUP_ruler_refresh;
 }
 
 /** \} */
