@@ -388,6 +388,16 @@ GHOST_IWindow *GHOST_SystemX11::createWindow(const char *title,
      * Focus and Delete atoms. */
 
     if (window->getValid()) {
+#if defined(WITH_X11_XINPUT) && defined(X_HAVE_UTF8_STRING)
+      /* Create the input context with the window instead of on its first FocusIn.
+       * Creating it requires a round-trip to the XIM server, during which key events
+       * the server forwards back are put at the front of the queue,
+       * ahead of events that were already queued. */
+      if (!xim_) {
+        openX11_IM();
+      }
+      window->createX11_XIC();
+#endif
       /* Store the pointer to the window */
       window_manager_->addWindow(window);
       window_manager_->setActiveWindow(window);
@@ -624,7 +634,7 @@ bool GHOST_SystemX11::processEvents(bool waitForEvent)
 
 #if defined(WITH_X11_XINPUT) && defined(X_HAVE_UTF8_STRING)
       /* open connection to XIM server and create input context (XIC)
-       * when receiving the first FocusIn or KeyPress event after startup,
+       * when they couldn't be created with the window,
        * or recover XIM and XIC when the XIM server has been restarted */
       if (ELEM(xevent.type, FocusIn, KeyPress)) {
         if (!xim_ && openX11_IM()) {
