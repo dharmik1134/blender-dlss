@@ -482,9 +482,18 @@ static wmOperatorStatus sound_mixdown_exec(bContext *C, wmOperator *op)
     wmJobWorkerStatus worker_status = {};
 
     sound_mixdown_startjob(mixdown_job_data, &worker_status);
-    sound_mixdown_endjob(mixdown_job_data);
+
+    /* Report to the operator so scripts can detect the failure. */
+    const bool succeeded = mixdown_job_data->succeeded;
+    if (!succeeded) {
+      BKE_report(op->reports, RPT_ERROR, mixdown_job_data->error_message.c_str());
+    }
 
     MEM_delete(mixdown_job_data);
+
+    if (!succeeded) {
+      return OPERATOR_CANCELLED;
+    }
   }
 
 #else  /* WITH_AUDASPACE */
