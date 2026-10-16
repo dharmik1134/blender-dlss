@@ -1012,8 +1012,10 @@ int /*eContextResult*/ buttons_context(const bContext *C,
 
       if (scene->dynamic_override) {
         CTX_data_id_pointer_set(result, &scene->dynamic_override->id);
-        return CTX_RESULT_OK;
       }
+      /* Return OK even without a dynamic override, so that lookup does not fall back to the
+       * window scene's one when the Properties editor shows another (pinned) scene. */
+      return CTX_RESULT_OK;
     }
     return CTX_RESULT_NO_DATA;
   }
