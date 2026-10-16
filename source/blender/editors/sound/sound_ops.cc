@@ -397,17 +397,26 @@ static void sound_mixdown_startjob(void *customdata, wmJobWorkerStatus *worker_s
   mixdown_job_data->error_message = error_message;
 }
 
-static void sound_mixdown_endjob(void *customdata)
+static void sound_mixdown_endjob_ex(SoundMixdownJobData *mixdown_job_data, ReportList *reports)
 {
-  SoundMixdownJobData *mixdown_job_data = static_cast<SoundMixdownJobData *>(customdata);
-
   if (mixdown_job_data->interface_locked) {
     WM_locked_interface_set(mixdown_job_data->wm, false);
   }
 
   if (!mixdown_job_data->succeeded) {
-    WM_global_report(RPT_ERROR, mixdown_job_data->error_message.c_str());
+   if (reports) {
+     BKE_report(reports, RPT_ERROR, mixdown_job_data->error_message.c_str());
+   }
+   else {
+     WM_global_report(RPT_ERROR, mixdown_job_data->error_message.c_str());
+   }
   }
+}
+
+static void sound_mixdown_endjob(void *customdata)
+{
+  SoundMixdownJobData *mixdown_job_data = static_cast<SoundMixdownJobData *>(customdata);
+  sound_mixdown_endjob_ex(mixdown_job_data, nullptr);
 }
 #endif
 
@@ -482,16 +491,8 @@ static wmOperatorStatus sound_mixdown_exec(bContext *C, wmOperator *op)
     wmJobWorkerStatus worker_status = {};
 
     sound_mixdown_startjob(mixdown_job_data, &worker_status);
-
-    if (mixdown_job_data->interface_locked) {
-      WM_locked_interface_set(mixdown_job_data->wm, false);
-    }
-
-    /* Report to the operator so scripts can detect the failure. */
+    sound_mixdown_endjob_ex(mixdown_job_data, op->reports);
     const bool succeeded = mixdown_job_data->succeeded;
-    if (!succeeded) {
-      BKE_report(op->reports, RPT_ERROR, mixdown_job_data->error_message.c_str());
-    }
 
     MEM_delete(mixdown_job_data);
 
