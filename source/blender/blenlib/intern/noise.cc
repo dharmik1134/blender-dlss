@@ -2782,6 +2782,63 @@ static void perlin_distortion_multi(const int64_t size,
       distortions);
 }
 
+template<typename T, size_t MaxSize>
+static void perlin_fbm_multi(const int64_t size,
+                             const SoaSpans<T> &position,
+                             const float detail,
+                             const float *roughness,
+                             const float *lacuranity,
+                             const bool normalize,
+                             float *dst)
+{
+  std::array<float, MaxSize> fscale;
+  std::array<float, MaxSize> amp;
+  std::array<float, MaxSize> maxamp;
+  std::array<float, MaxSize> sum;
+
+  std::fill_n(fscale.data(), size, 1.0f);
+  std::fill_n(amp.data(), size, 1.0f);
+  std::fill_n(maxamp.data(), size, 0.0f);
+  std::fill_n(sum.data(), size, 0.0f);
+
+  for (int detail_iter = 0; detail_iter <= int(detail); detail_iter++) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<float3, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      fscale[i] *= lacuranity[i];
+      sum[i] += perlin_result[i] * amp[i];
+      maxamp[i] += amp[i];
+      amp[i] *= roughness[i];
+    }
+  }
+
+  const float rmd = detail - std::floor(detail);
+  if (rmd != 0.0f) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<float3, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      const float sum2 = sum[i] + perlin_result[i] * amp[i];
+      if (normalize) {
+        dst[i] = mix(
+            0.5f * sum[i] / maxamp[i] + 0.5f, 0.5f * sum2 / (maxamp[i] + amp[i]) + 0.5f, rmd);
+      }
+      else {
+        dst[i] = mix(sum[i], sum2, rmd);
+      }
+    }
+  }
+  else if (normalize) {
+    for (const int64_t i : IndexRange(size)) {
+      dst[i] = 0.5f * sum[i] / maxamp[i] + 0.5f;
+    }
+  }
+  else {
+    for (const int64_t i : IndexRange(size)) {
+      dst[i] = sum[i];
+    }
+  }
+}
+
 void perlin_float3_fractal_distorted(const IndexMask &mask,
                                      const VArray<float3> &vectors,
                                      const VArray<float> &scales,
@@ -2804,8 +2861,8 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
         [detail, normalize, /*type,*/ use_distortion](const int64_t size,
                                                       const SoaSpans<float3> vectors,
                                                       const float *scales,
-                                                      const float *roughnesses,
-                                                      const float *lacunarities,
+                                                      const float *roughness,
+                                                      const float *lacunarity,
                                                       const float * /*offsets*/,
                                                       const float * /*gains*/,
                                                       const float *distortions,
@@ -2817,55 +2874,9 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
           if (use_distortion) {
             perlin_distortion_multi(size, final_vectors.as_mutable_span(size), distortions);
           }
-          std::array<float, chunk_size> fscale;
-          std::array<float, chunk_size> amp;
-          std::array<float, chunk_size> maxamp;
-          std::array<float, chunk_size> sum;
-
-          std::fill_n(fscale.data(), size, 1.0f);
-          std::fill_n(amp.data(), size, 1.0f);
-          std::fill_n(maxamp.data(), size, 0.0f);
-          std::fill_n(sum.data(), size, 0.0f);
-
-          for (int detail_iter = 0; detail_iter <= int(detail); detail_iter++) {
-            std::array<float, chunk_size> perlin_result;
-            perlin_signed_multi<float3, chunk_size>(
-                size, final_vectors.as_span(size), fscale.data(), perlin_result.data());
-            for (const int64_t i : IndexRange(size)) {
-              fscale[i] *= lacunarities[i];
-              sum[i] += perlin_result[i] * amp[i];
-              maxamp[i] += amp[i];
-              amp[i] *= roughnesses[i];
-            }
-          }
-
-          const float rmd = detail - std::floor(detail);
-          if (rmd != 0.0f) {
-            std::array<float, chunk_size> perlin_result;
-            perlin_signed_multi<float3, chunk_size>(
-                size, final_vectors.as_span(size), fscale.data(), perlin_result.data());
-            for (const int64_t i : IndexRange(size)) {
-              const float sum2 = sum[i] + perlin_result[i] * amp[i];
-              if (normalize) {
-                r_values[i] = mix(0.5f * sum[i] / maxamp[i] + 0.5f,
-                                  0.5f * sum2 / (maxamp[i] + amp[i]) + 0.5f,
-                                  rmd);
-              }
-              else {
-                r_values[i] = mix(sum[i], sum2, rmd);
-              }
-            }
-          }
-          else if (normalize) {
-            for (const int64_t i : IndexRange(size)) {
-              r_values[i] = 0.5f * sum[i] / maxamp[i] + 0.5f;
-            }
-          }
-          else {
-            for (const int64_t i : IndexRange(size)) {
-              r_values[i] = sum[i];
-            }
-          }
+          const SoaSpans<float3> position = final_vectors.as_span(size);
+          perlin_fbm_multi<float3, chunk_size>(
+              size, position, detail, roughness, lacunarity, normalize, r_values);
         },
         mask,
         TypeSequence<InputParamTag<float3, true>,
