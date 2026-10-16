@@ -62,8 +62,11 @@ struct CommonPerlinVArrayParams {
   const VArray<float> &distortion;
 };
 
-void perlin_float_fractal_distorted_varray(const CommonPerlinVArrayParams &params,
-                                           const VArray<float3> &position,
-                                           MutableSpan<float> r_values);
+void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position,
+                                              MutableSpan<float> r_values);
+void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position,
+                                              MutableSpan<float> r_values);
 
 }  // namespace blender::noise

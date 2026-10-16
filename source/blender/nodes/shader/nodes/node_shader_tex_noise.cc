@@ -348,18 +348,7 @@ class NoiseFunction : public mf::MultiFunction {
           });
         }
         else if (compute_factor) {
-          mask.foreach_index([&](const int64_t i) {
-            const float2 position = float2(vector[i] * scale[i]);
-            r_factor[i] = noise::perlin_fractal_distorted(position,
-                                                          math::clamp(detail[i], 0.0f, 15.0f),
-                                                          math::max(roughness[i], 0.0f),
-                                                          lacunarity[i],
-                                                          offset[i],
-                                                          gain[i],
-                                                          distortion[i],
-                                                          type_,
-                                                          normalize_);
-          });
+          noise::perlin_float_fractal_distorted_varray_2d(perlin_params, vector, r_factor);
         }
         break;
       }
@@ -385,7 +374,7 @@ class NoiseFunction : public mf::MultiFunction {
           });
         }
         else if (compute_factor) {
-          noise::perlin_float_fractal_distorted_varray(perlin_params, vector, r_factor);
+          noise::perlin_float_fractal_distorted_varray_3d(perlin_params, vector, r_factor);
         }
         break;
       }
