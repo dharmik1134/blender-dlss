@@ -3011,6 +3011,49 @@ static void perlin_ridged_multi_fractal_multi(const int64_t size,
   }
 }
 
+template<typename T, size_t MaxSize>
+static void perlin_select_multi(const int64_t size,
+                                const SoaSpans<T> &position,
+                                const float detail,
+                                const float *roughness,
+                                const float *lacunarity,
+                                const float *offset,
+                                const float *gain,
+                                const int type,
+                                const bool normalize,
+                                float *dst)
+{
+  switch (type) {
+    case NOISE_SHD_PERLIN_MULTIFRACTAL: {
+      perlin_multi_fractal_multi<T, MaxSize>(size, position, detail, roughness, lacunarity, dst);
+      break;
+    }
+    case NOISE_SHD_PERLIN_FBM: {
+      perlin_fbm_multi<T, MaxSize>(size, position, detail, roughness, lacunarity, normalize, dst);
+      break;
+    }
+    case NOISE_SHD_PERLIN_HYBRID_MULTIFRACTAL: {
+      perlin_hybrid_multi_fractal_multi<T, MaxSize>(
+          size, position, detail, roughness, lacunarity, offset, gain, dst);
+      break;
+    }
+    case NOISE_SHD_PERLIN_RIDGED_MULTIFRACTAL: {
+      perlin_ridged_multi_fractal_multi<T, MaxSize>(
+          size, position, detail, roughness, lacunarity, offset, gain, dst);
+      break;
+    }
+    case NOISE_SHD_PERLIN_HETERO_TERRAIN: {
+      perlin_hetero_terrain_multi<T, MaxSize>(
+          size, position, detail, roughness, lacunarity, offset, dst);
+      break;
+    }
+    default: {
+      std::fill_n(dst, size, 0.0f);
+      break;
+    }
+  }
+}
+
 void perlin_float3_fractal_distorted(const IndexMask &mask,
                                      const VArray<float3> &vectors,
                                      const VArray<float> &scales,
@@ -3047,33 +3090,16 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
             perlin_distortion_multi(size, final_vectors.as_mutable_span(size), distortions);
           }
           const SoaSpans<float3> position = final_vectors.as_span(size);
-          switch (type) {
-            case NOISE_SHD_PERLIN_MULTIFRACTAL: {
-              perlin_multi_fractal_multi<float3, chunk_size>(
-                  size, position, detail, roughness, lacunarity, r_values);
-              break;
-            }
-            case NOISE_SHD_PERLIN_FBM: {
-              perlin_fbm_multi<float3, chunk_size>(
-                  size, position, detail, roughness, lacunarity, normalize, r_values);
-              break;
-            }
-            case NOISE_SHD_PERLIN_HYBRID_MULTIFRACTAL: {
-              perlin_hybrid_multi_fractal_multi<float3, chunk_size>(
-                  size, position, detail, roughness, lacunarity, offsets, gains, r_values);
-              break;
-            }
-            case NOISE_SHD_PERLIN_RIDGED_MULTIFRACTAL: {
-              perlin_ridged_multi_fractal_multi<float3, chunk_size>(
-                  size, position, detail, roughness, lacunarity, offsets, gains, r_values);
-              break;
-            }
-            case NOISE_SHD_PERLIN_HETERO_TERRAIN: {
-              perlin_hetero_terrain_multi<float3, chunk_size>(
-                  size, position, detail, roughness, lacunarity, offsets, r_values);
-              break;
-            }
-          }
+          perlin_select_multi<float3, chunk_size>(size,
+                                                  position,
+                                                  detail,
+                                                  roughness,
+                                                  lacunarity,
+                                                  offsets,
+                                                  gains,
+                                                  type,
+                                                  normalize,
+                                                  r_values);
         },
         mask,
         TypeSequence<InputParamTag<float3, true>,
