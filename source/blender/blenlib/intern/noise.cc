@@ -472,6 +472,14 @@ BLI_INLINE float negate_if(float value, uint32_t condition)
   return value * ((condition == 0) * 2.0f - 1.0f);
 }
 
+BLI_INLINE float select_float(const bool condition,
+                              const float true_value,
+                              const float false_value)
+{
+  const float c = float(condition);
+  return c * true_value + (1 - c) * false_value;
+}
+
 BLI_INLINE float noise_grad(uint32_t hash, float x)
 {
   uint32_t h = hash & 15u;
@@ -482,26 +490,26 @@ BLI_INLINE float noise_grad(uint32_t hash, float x)
 BLI_INLINE float noise_grad(uint32_t hash, float x, float y)
 {
   uint32_t h = hash & 7u;
-  float u = h < 4u ? x : y;
-  float v = 2.0f * (h < 4u ? y : x);
+  float u = select_float(h < 4u, x, y);
+  float v = 2.0f * select_float(h < 4u, y, x);
   return negate_if(u, h & 1u) + negate_if(v, h & 2u);
 }
 
 BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z)
 {
   uint32_t h = hash & 15u;
-  float u = h < 8u ? x : y;
-  float vt = ELEM(h, 12u, 14u) ? x : z;
-  float v = h < 4u ? y : vt;
+  float u = select_float(h < 8u, x, y);
+  float vt = select_float(ELEM(h, 12u, 14u), x, z);
+  float v = select_float(h < 4u, y, vt);
   return negate_if(u, h & 1u) + negate_if(v, h & 2u);
 }
 
 BLI_INLINE float noise_grad(uint32_t hash, float x, float y, float z, float w)
 {
   uint32_t h = hash & 31u;
-  float u = h < 24u ? x : y;
-  float v = h < 16u ? y : z;
-  float s = h < 8u ? z : w;
+  float u = select_float(h < 24u, x, y);
+  float v = select_float(h < 16u, y, z);
+  float s = select_float(h < 8u, z, w);
   return negate_if(u, h & 1u) + negate_if(v, h & 2u) + negate_if(s, h & 4u);
 }
 
@@ -2738,15 +2746,15 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
     const float detail = details.get_internal_single();
     const bool use_distortion = distortions.get_if_single() != 0.0f;
     evaluate_chunked_varray<chunk_size>(
-        [detail, normalize, type, use_distortion](const int64_t size,
-                                                  const SoaSpans<float3> vectors,
-                                                  const float *scales,
-                                                  const float *roughnesses,
-                                                  const float *lacunarities,
-                                                  const float * /*offsets*/,
-                                                  const float * /*gains*/,
-                                                  const float *distortions,
-                                                  float *r_values) {
+        [detail, normalize, /*type,*/ use_distortion](const int64_t size,
+                                                      const SoaSpans<float3> vectors,
+                                                      const float *scales,
+                                                      const float *roughnesses,
+                                                      const float *lacunarities,
+                                                      const float * /*offsets*/,
+                                                      const float * /*gains*/,
+                                                      const float *distortions,
+                                                      float *r_values) {
           FixedSoaArrays<float3, chunk_size> final_vectors;
           evaluate_element_wise<{}>([&](const float3 &vector,
                                         const float scale,
