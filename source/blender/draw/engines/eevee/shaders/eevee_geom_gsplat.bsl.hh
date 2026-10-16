@@ -11,6 +11,7 @@
 #include "eevee_nodetree_vert_lib.bsl.hh"
 #include "eevee_pipeline.bsl.hh"
 #include "eevee_reverse_z_lib.bsl.hh"
+#include "eevee_sampling_lib.bsl.hh"
 #include "eevee_surf_common.bsl.hh"
 #include "eevee_velocity.bsl.hh"
 
@@ -118,6 +119,12 @@ namespace eevee {
   }
 
   out_position = reverse_z::transform(gs.hP);
+
+  /* If two splats lie on the same plane and resolve to equal depth, one overrides the
+   * other during the deferred pass. Permute z out to by hashed resource+primitive id to
+   * avoid this overlap.  */
+  const float hash = random::pcg(float(resource_id) + random::pcg(float(gs.id)));
+  out_position.z += mix(-1e-5f, 1e-5f, hash);
 }
 
 }  // namespace eevee
