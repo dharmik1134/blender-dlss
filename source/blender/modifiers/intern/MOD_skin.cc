@@ -43,6 +43,8 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_array_utils.hh"
+#include "BLI_atomic_disjoint_set.hh"
+#include "BLI_bit_vector.hh"
 #include "BLI_bitmap.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_heap_simple.hh"
@@ -732,7 +734,7 @@ static void build_emats_stack(BLI_Stack *stack,
                               EMat *emat,
                               GroupedSpan<int> emap,
                               const Span<int2> edges,
-                              const VArray<bool> &is_root,
+                              const Span<bool> is_root,
                               const Span<float3> vert_positions)
 {
   EdgeStackElem stack_elem;
@@ -783,7 +785,40 @@ static void build_emats_stack(BLI_Stack *stack,
   }
 }
 
-static EMat *build_edge_mats(const VArray<bool> &is_root,
+/**
+ * Roots are expected to be isolated, but attribute interpolation (e.g. from subdivision) spreads
+ * the root tag to neighboring vertices. Reduce every group of connected root vertices to a single
+ * root, keeping the one with the lowest index (usually the original vertex).
+ */
+static Array<bool> dissolve_adjacent_roots(const VArray<bool> &is_root,
+                                           const Span<int2> edges,
+                                           const int verts_num)
+{
+  AtomicDisjointSet root_groups(verts_num);
+  threading::parallel_for(edges.index_range(), 4096, [&](const IndexRange range) {
+    for (const int2 edge : edges.slice(range)) {
+      if (is_root[edge[0]] && is_root[edge[1]]) {
+        root_groups.join(edge[0], edge[1]);
+      }
+    }
+  });
+
+  Array<bool> result(verts_num, false);
+  BitVector<> group_used(verts_num);
+  for (const int vert : IndexRange(verts_num)) {
+    if (!is_root[vert]) {
+      continue;
+    }
+    const int group = root_groups.find_root(vert);
+    if (!group_used[group]) {
+      group_used[group].set();
+      result[vert] = true;
+    }
+  }
+  return result;
+}
+
+static EMat *build_edge_mats(const Span<bool> is_root,
                              const Span<float3> vert_positions,
                              const int verts_num,
                              const Span<int2> edges,
@@ -2005,13 +2040,15 @@ static Mesh *base_skin(Mesh *origmesh, SkinModifierData *smd, eSkinErrorFlag *r_
   const bke::AttributeAccessor attributes = origmesh->attributes();
   const VArray<float2> radius = *attributes.lookup_or_default<float2>(
       "skin_modifier_radius", bke::AttrDomain::Point, float2(0.25f));
-  const VArray<bool> is_root = *attributes.lookup_or_default<bool>(
+  const VArray<bool> is_root_orig = *attributes.lookup_or_default<bool>(
       "skin_modifier_root", bke::AttrDomain::Point, false);
 
   const Span<float3> vert_positions = origmesh->vert_positions();
   const Span<int2> edges = origmesh->edges();
   const MDeformVert *dvert = origmesh->deform_verts().data();
   const int verts_num = origmesh->verts_num;
+
+  const Array<bool> is_root = dissolve_adjacent_roots(is_root_orig, edges, verts_num);
 
   Array<int> vert_to_edge_offsets;
   Array<int> vert_to_edge_indices;
