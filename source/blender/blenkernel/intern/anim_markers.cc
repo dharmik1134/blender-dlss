@@ -12,25 +12,29 @@
 
 namespace blender {
 
-TimeMarkerList::TimeMarkerList(const TimeMarkerList &src) {
-    copy_from(src);
+TimeMarkerList::TimeMarkerList(const TimeMarkerList &src)
+{
+  copy_from(src);
 }
 
-void TimeMarkerList::copy_from(const TimeMarkerList &src) {
-    BLI_duplicatelist(&data, &src.data);
+void TimeMarkerList::copy_from(const TimeMarkerList &src)
+{
+  BLI_duplicatelist(&data, &src.data);
 }
 
-bool TimeMarkerList::remove(const int index) {
-    TimeMarker *marker = static_cast<TimeMarker *>(BLI_findlink(&data, index));
-    if (!marker) {
-        return false;
-    }
-    BLI_remlink(&data, marker);
-    return true;
+bool TimeMarkerList::remove(const int index)
+{
+  TimeMarker *marker = static_cast<TimeMarker *>(BLI_findlink(&data, index));
+  if (!marker) {
+    return false;
+  }
+  BLI_remlink(&data, marker);
+  return true;
 }
 
-bool TimeMarkerList::remove(TimeMarker *marker) {
-    return BLI_remlink_safe(&data, marker);
+bool TimeMarkerList::remove(TimeMarker *marker)
+{
+  return BLI_remlink_safe(&data, marker);
 }
 
 }  // namespace blender
