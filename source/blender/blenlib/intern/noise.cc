@@ -2794,19 +2794,18 @@ static void perlin_fbm_multi(const int64_t size,
   std::array<float, MaxSize> fscale;
   std::array<float, MaxSize> amp;
   std::array<float, MaxSize> maxamp;
-  std::array<float, MaxSize> sum;
 
   std::fill_n(fscale.begin(), size, 1.0f);
   std::fill_n(amp.begin(), size, 1.0f);
   std::fill_n(maxamp.begin(), size, 0.0f);
-  std::fill_n(sum.begin(), size, 0.0f);
+  std::fill_n(dst, size, 0.0f);
 
   for ([[maybe_unused]] const int iter : IndexRange(detail + 1)) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       fscale[i] *= lacuranity[i];
-      sum[i] += perlin_result[i] * amp[i];
+      dst[i] += perlin_result[i] * amp[i];
       maxamp[i] += amp[i];
       amp[i] *= roughness[i];
     }
@@ -2817,24 +2816,24 @@ static void perlin_fbm_multi(const int64_t size,
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
-      const float sum2 = sum[i] + perlin_result[i] * amp[i];
+      const float sum2 = dst[i] + perlin_result[i] * amp[i];
       if (normalize) {
         dst[i] = mix(
-            0.5f * sum[i] / maxamp[i] + 0.5f, 0.5f * sum2 / (maxamp[i] + amp[i]) + 0.5f, rmd);
+            0.5f * dst[i] / maxamp[i] + 0.5f, 0.5f * sum2 / (maxamp[i] + amp[i]) + 0.5f, rmd);
       }
       else {
-        dst[i] = mix(sum[i], sum2, rmd);
+        dst[i] = mix(dst[i], sum2, rmd);
       }
     }
   }
   else if (normalize) {
     for (const int64_t i : IndexRange(size)) {
-      dst[i] = 0.5f * sum[i] / maxamp[i] + 0.5f;
+      dst[i] = 0.5f * dst[i] / maxamp[i] + 0.5f;
     }
   }
   else {
     for (const int64_t i : IndexRange(size)) {
-      dst[i] = sum[i];
+      dst[i] = dst[i];
     }
   }
 }
@@ -2922,12 +2921,15 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
               break;
             }
             case NOISE_SHD_PERLIN_HYBRID_MULTIFRACTAL: {
+              // TODO
               break;
             }
             case NOISE_SHD_PERLIN_RIDGED_MULTIFRACTAL: {
+              // TODO
               break;
             }
             case NOISE_SHD_PERLIN_HETERO_TERRAIN: {
+              // TODO
               break;
             }
           }
