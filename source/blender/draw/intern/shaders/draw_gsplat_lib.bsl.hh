@@ -50,8 +50,10 @@
 
 namespace draw::gsplat {
 
-/* Arbitrary magic number; covariance matrix projection is done relative to this. */
-static constexpr float max_axis_size = 4096.0f;
+/* Arbitrary magic scale; covariance matrix projection is done relative to this. */
+static constexpr float max_axis_size = 1024.0f;
+/* Billboard supports up to this stddev. Smaller is faster, but leads to visible cutoffs. */
+static constexpr float billboard_scale = 2.25f;
 
 namespace detail {
 
@@ -316,16 +318,15 @@ float3 project_covmat(
   vP.x = clamp(vP.x / vP.z, -lim_x, lim_x) * vP.z;
   vP.y = clamp(vP.y / vP.z, -lim_y, lim_y) * vP.z;
 
-  float focal_x = max_axis_size * winmat[0][0] * 0.5f;
-  float focal_y = max_axis_size * winmat[1][1] * 0.5f;
+  const float focal_x = max_axis_size * winmat[0][0] * 0.5f;
+  const float focal_y = max_axis_size * winmat[1][1] * 0.5f;
 
   /* Eq. 29: construct Jacobian matrix. */
   float3x3 J;
   if (is_perspective) {
-    J = float3x3(
-        float3(focal_x / vP.z, 0.0f, -(focal_x * vP.x) / (vP.z * vP.z)),
-        float3(0.0f, focal_y / vP.z, -(focal_y * vP.y) / (vP.z * vP.z)),
-        float3(0.0f) /* Technically ||vP||, but set to 0 in [3dgs2022] implementation. */);
+    J = float3x3(float3(focal_x / vP.z, 0.0f, -(focal_x * vP.x) / (vP.z * vP.z)),
+                 float3(0.0f, focal_y / vP.z, -(focal_y * vP.y) / (vP.z * vP.z)),
+                 float3(0.0f) /* ||vP|| in [ewas2002], but 0 in [3dgs2022] implementation. */);
   }
   else {
     /* For orthographic matrices, the Jacobian is slightly different. */
@@ -362,10 +363,8 @@ AxisTuple covmat_to_axes(float3 covmat_2d)
   float lambda_2 = max(mid - radius, 0.001f);
 
   float2 diag = normalize(float2(covmat_2d.y, lambda_1 - covmat_2d.x));
-
   float2 axis_0 = min(sqrt(2.0f * lambda_1), max_axis_size) * diag;
   float2 axis_1 = min(sqrt(2.0f * lambda_2), max_axis_size) * float2(diag.y, -diag.x);
-
   return AxisTuple::from(axis_0, axis_1);
 }
 
@@ -508,7 +507,8 @@ struct ShapeResource {
       return SplatShape::culled();
     }
 
-    SplatShape shape = {.id = detail::get_shape_id(vert_id), .shape_offset = 2.0f * shape_offset};
+    SplatShape shape = {.id = detail::get_shape_id(vert_id),
+                        .shape_offset = billboard_scale * shape_offset};
     AxisTuple axes;
 
     /* TODO(not_mark): Load of precomputed data is disabled until we can address
