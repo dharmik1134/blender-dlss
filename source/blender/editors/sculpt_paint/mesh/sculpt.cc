@@ -2022,12 +2022,12 @@ static void calc_stabilized_plane(const Brush &brush,
   plane_cache.last_center = r_stabilized_center;
 }
 
-void sample_plane(const Depsgraph &depsgraph,
-                  const Brush &brush,
-                  const Object &ob,
-                  const IndexMask &node_mask,
-                  float3 &r_plane_normal,
-                  float3 &r_plane_center)
+static void sample_plane(const Depsgraph &depsgraph,
+                         const Brush &brush,
+                         const Object &ob,
+                         const IndexMask &node_mask,
+                         float3 &r_plane_normal,
+                         float3 &r_plane_center)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
 
