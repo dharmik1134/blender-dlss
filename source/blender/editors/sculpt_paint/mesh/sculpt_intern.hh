@@ -665,17 +665,6 @@ std::optional<float3> sample_plane_normal(const Depsgraph &depsgraph,
                                           const Brush &brush,
                                           const IndexMask &node_mask);
 
-/**
- * Calculates the brush plane normal and center together,
- * amortizing the memory bandwidth and loop overhead to calculate both at the same time.
- */
-void sample_plane(const Depsgraph &depsgraph,
-                  const Brush &brush,
-                  const Object &ob,
-                  const IndexMask &node_mask,
-                  float3 &r_plane_normal,
-                  float3 &r_plane_center);
-
 std::optional<int> nearest_vert_calc_mesh(const bke::pbvh::Tree &pbvh,
                                           Span<float3> vert_positions,
                                           Span<bool> hide_vert,
