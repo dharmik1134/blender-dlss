@@ -150,7 +150,7 @@ struct Global {
    * - Command line arguments: `--debug`, `--debug-memory` ... etc.
    * - Python API: `bpy.app.debug`, `bpy.app.debug_memory` ... etc.
    */
-  int debug = 0;
+  uint64_t debug = 0;
 
   /**
    * When true, various geometry processing algorithms randomize the order of elements (e.g.
@@ -336,73 +336,73 @@ enum {
 /** #Global.debug */
 enum {
   /** General debug flag, print more info in unexpected cases. */
-  G_DEBUG = (1 << 0),
+  G_DEBUG = (1u << 0),
   /** Extra python info. */
-  G_DEBUG_PYTHON = (1 << 2),
+  G_DEBUG_PYTHON = (1u << 2),
   /** Input/window/screen events. */
-  G_DEBUG_EVENTS = (1 << 3),
+  G_DEBUG_EVENTS = (1u << 3),
   /** Events handling. */
-  G_DEBUG_HANDLERS = (1 << 4),
+  G_DEBUG_HANDLERS = (1u << 4),
   /** Operator, undo. */
-  G_DEBUG_WM = (1 << 5),
+  G_DEBUG_WM = (1u << 5),
   /** Jobs time profiling. */
-  G_DEBUG_JOBS = (1 << 6),
+  G_DEBUG_JOBS = (1u << 6),
   /** Freestyle messages. */
-  G_DEBUG_FREESTYLE = (1 << 7),
+  G_DEBUG_FREESTYLE = (1u << 7),
   /** Depsgraph construction messages. */
-  G_DEBUG_DEPSGRAPH_BUILD = (1 << 8),
+  G_DEBUG_DEPSGRAPH_BUILD = (1u << 8),
   /** Depsgraph evaluation messages. */
-  G_DEBUG_DEPSGRAPH_EVAL = (1 << 9),
+  G_DEBUG_DEPSGRAPH_EVAL = (1u << 9),
   /** Depsgraph tagging messages. */
-  G_DEBUG_DEPSGRAPH_TAG = (1 << 10),
+  G_DEBUG_DEPSGRAPH_TAG = (1u << 10),
   /** Depsgraph timing statistics and messages. */
-  G_DEBUG_DEPSGRAPH_TIME = (1 << 11),
+  G_DEBUG_DEPSGRAPH_TIME = (1u << 11),
   /** Single threaded depsgraph. */
-  G_DEBUG_DEPSGRAPH_NO_THREADS = (1 << 12),
+  G_DEBUG_DEPSGRAPH_NO_THREADS = (1u << 12),
   /** Use pretty colors in depsgraph messages. */
-  G_DEBUG_DEPSGRAPH_PRETTY = (1 << 13),
+  G_DEBUG_DEPSGRAPH_PRETTY = (1u << 13),
   /** Verify validness of session-wide identifiers assigned to ID data-blocks. */
-  G_DEBUG_DEPSGRAPH_UID = (1 << 14),
+  G_DEBUG_DEPSGRAPH_UID = (1u << 14),
   G_DEBUG_DEPSGRAPH = (G_DEBUG_DEPSGRAPH_BUILD | G_DEBUG_DEPSGRAPH_EVAL | G_DEBUG_DEPSGRAPH_TAG |
                        G_DEBUG_DEPSGRAPH_TIME | G_DEBUG_DEPSGRAPH_UID),
   /** Simulation debug data display. */
-  G_DEBUG_SIMDATA = (1 << 15),
+  G_DEBUG_SIMDATA = (1u << 15),
   /** GPU debug. */
-  G_DEBUG_GPU = (1 << 16),
+  G_DEBUG_GPU = (1u << 16),
   /** IO Debugging.. */
-  G_DEBUG_IO = (1 << 17),
+  G_DEBUG_IO = (1u << 17),
   /** Force GPU workarounds bypassing detection. */
-  G_DEBUG_GPU_FORCE_WORKAROUNDS = (1 << 18),
+  G_DEBUG_GPU_FORCE_WORKAROUNDS = (1u << 18),
   /** Force GPU dynamic rendering local read. */
-  G_DEBUG_GPU_FORCE_VULKAN_LOCAL_READ = (1 << 19),
+  G_DEBUG_GPU_FORCE_VULKAN_LOCAL_READ = (1u << 19),
   /** Compile all statically defined shaders. . */
-  G_DEBUG_GPU_COMPILE_SHADERS = (1 << 20),
+  G_DEBUG_GPU_COMPILE_SHADERS = (1u << 20),
   /** Enable RenderDoc integration. */
-  G_DEBUG_GPU_RENDERDOC = (1 << 21),
+  G_DEBUG_GPU_RENDERDOC = (1u << 21),
   /** Enable the generation of shader debug info. */
-  G_DEBUG_GPU_SHADER_DEBUG_INFO = (1 << 22),
+  G_DEBUG_GPU_SHADER_DEBUG_INFO = (1u << 22),
   /** Disable memory aliasing in the texture pool. */
-  G_DEBUG_GPU_NO_TEXTURE_POOL = (1 << 23),
+  G_DEBUG_GPU_NO_TEXTURE_POOL = (1u << 23),
   /** XR/OpenXR messages */
-  G_DEBUG_XR = (1 << 24),
+  G_DEBUG_XR = (1u << 24),
   /** XR/OpenXR timing messages */
-  G_DEBUG_XR_TIME = (1 << 25),
+  G_DEBUG_XR_TIME = (1u << 25),
 
   /** Debug GHOST module. */
-  G_DEBUG_GHOST = (1 << 26),
+  G_DEBUG_GHOST = (1u << 26),
   /** Debug WINTAB. */
-  G_DEBUG_WINTAB = (1 << 27),
+  G_DEBUG_WINTAB = (1u << 27),
 
   /** Disable the preprocessor (implies NO_DCE). */
-  G_DEBUG_GPU_SHADER_NO_PREPROCESSOR = (1 << 28),
+  G_DEBUG_GPU_SHADER_NO_PREPROCESSOR = (1u << 28),
   /** Disable Dead Code Elimination. */
-  G_DEBUG_GPU_SHADER_NO_DCE = (1 << 29),
+  G_DEBUG_GPU_SHADER_NO_DCE = (1u << 29),
   /** Fail when the requested GPU device is invalid. */
-  G_DEBUG_GPU_DEVICE_NO_FALLBACK = (1 << 30),
+  G_DEBUG_GPU_DEVICE_NO_FALLBACK = (1u << 30),
   /** Skip GPU backend support check and fail if the selected backend is not supported. */
-  G_DEBUG_GPU_BACKEND_NO_FALLBACK = (1 << 31),
+  G_DEBUG_GPU_BACKEND_NO_FALLBACK = (1u << 31),
   /** Disable hardware raytracing support at the GHOST level (Vulkan only). */
-  G_DEBUG_GPU_NO_HW_RAYTRACING = (1 << 28),
+  G_DEBUG_GPU_NO_HW_RAYTRACING = (1ull << 32),
 };
 
 #define G_DEBUG_ALL \
