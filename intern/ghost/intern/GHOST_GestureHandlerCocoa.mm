@@ -20,8 +20,8 @@
  * touch contacts, allowing to track them separately of any other gesture-specific recognizer.
  *
  * These contacts are then used for computing the cursor position (providing the average contact
- * point, the midpoint on multi-finger gestures). This observer is also used to track the final
- * finger lift independently of other dragging gesture recognizers for left-click release.
+ * midpoint on multi-finger gestures). This observer is also used to track the final finger lift
+ * independently of other dragging gesture recognizers for left-click release.
  *
  * For more details, see its `contactObserverAction` action in GHOST_GestureHandler.
  */
@@ -104,7 +104,7 @@
 
 @end
 
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_27_0
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
 
 /*--------------------------------------------------------------------
  * This custom pan gesture recognizer subclass allows a one-finger drag to turn into a
@@ -227,8 +227,8 @@
     press_recognizer.allowableMovement = 3.0;
     [self addRecognizer:press_recognizer];
 
-#if __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_27_0
-    /* Touch-count limits require the macOS 27 SDK. */
+    /* Panning / dragging recognizers. */
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= 270000
     if (@available(macOS 27.0, *)) {
       /* One-finger click dragging. */
       NSPanGestureRecognizer *drag_recognizer = [[NSPanGestureRecognizer alloc]
