@@ -2171,7 +2171,7 @@ void button_swap_rna_data_for_dynoverride(Button &but, const RNAOverrideStatus &
     ButtonDecorator &decorator_but = static_cast<ButtonDecorator &>(but);
     rnapoin = &decorator_but.decorated_rnapoin;
     rnaprop = decorator_but.decorated_rnaprop;
-    rnaindex = decorator_but.rnaindex;
+    rnaindex = decorator_but.decorated_rnaindex;
   }
 
   if (!rnapoin->data || !rnaprop) {
