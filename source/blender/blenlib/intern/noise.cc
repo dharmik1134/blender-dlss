@@ -2839,12 +2839,12 @@ static void perlin_fbm_multi(const int64_t size,
 }
 
 template<typename T, size_t MaxSize>
-void perlin_multi_fractal_multi(const int64_t size,
-                                const SoaSpans<T> &position,
-                                const float detail,
-                                const float *roughness,
-                                const float *lacunarity,
-                                float *dst)
+static void perlin_multi_fractal_multi(const int64_t size,
+                                       const SoaSpans<T> &position,
+                                       const float detail,
+                                       const float *roughness,
+                                       const float *lacunarity,
+                                       float *dst)
 {
   std::fill_n(dst, size, 1.0f);
 
@@ -2873,6 +2873,144 @@ void perlin_multi_fractal_multi(const int64_t size,
   }
 }
 
+template<typename T, size_t MaxSize>
+static void perlin_hetero_terrain_multi(const int64_t size,
+                                        const SoaSpans<T> &position,
+                                        const float detail,
+                                        const float *roughness,
+                                        const float *lacunarity,
+                                        const float *offset,
+                                        float *dst)
+{
+  std::array<float, MaxSize> fscale;
+  std::array<float, MaxSize> pwr;
+  std::fill_n(fscale.begin(), size, 1.0f);
+  for (const int64_t i : IndexRange(size)) {
+    pwr[i] = roughness[i];
+  }
+
+  {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      dst[i] = offset[i] + perlin_result[i];
+      fscale[i] *= lacunarity[i];
+    }
+  }
+
+  for ([[maybe_unused]] const int iter : IndexRange(int(detail))) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      const float increment = (perlin_result[i] + offset[i]) * pwr[i] * dst[i];
+      dst[i] += increment;
+      pwr[i] *= roughness[i];
+      fscale[i] *= lacunarity[i];
+    }
+  }
+
+  const float rmd = detail - floorf(detail);
+  if (rmd != 0.0f) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      const float increment = (perlin_result[i] + offset[i]) * pwr[i] * dst[i];
+      dst[i] += rmd * increment;
+    }
+  }
+}
+
+template<typename T, size_t MaxSize>
+static void perlin_hybrid_multi_fractal_multi(const int64_t size,
+                                              const SoaSpans<T> &position,
+                                              const float detail,
+                                              const float *roughness,
+                                              const float *lacunarity,
+                                              const float *offset,
+                                              const float *gain,
+                                              float *dst)
+{
+  std::array<float, MaxSize> fscale;
+  std::array<float, MaxSize> pwr;
+  std::array<float, MaxSize> weight;
+  std::fill_n(fscale.begin(), size, 1.0f);
+  std::fill_n(pwr.begin(), size, 1.0f);
+  std::fill_n(weight.begin(), size, 1.0f);
+  std::fill_n(dst, size, 0.0f);
+
+  for ([[maybe_unused]] const int iter : IndexRange(int(detail) + 1)) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      if (weight[i] <= 0.001f) {
+        continue;
+      }
+      weight[i] = std::min(weight[i], 1.0f);
+      const float signal = (perlin_result[i] + offset[i]) * pwr[i];
+      pwr[i] *= roughness[i];
+      dst[i] += weight[i] * signal;
+      weight[i] *= gain[i] * signal;
+      fscale[i] *= lacunarity[i];
+    }
+  }
+
+  const float rmd = detail - floorf(detail);
+  if (rmd != 0.0f) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      if (weight[i] <= 0.001f) {
+        continue;
+      }
+      weight[i] = std::min(weight[i], 1.0f);
+      const float signal = (perlin_result[i] + offset[i]) * pwr[i];
+      dst[i] += rmd * weight[i] * signal;
+    }
+  }
+}
+
+template<typename T, size_t MaxSize>
+static void perlin_ridged_multi_fractal_multi(const int64_t size,
+                                              const SoaSpans<T> &position,
+                                              const float detail,
+                                              const float *roughness,
+                                              const float *lacunarity,
+                                              const float *offset,
+                                              const float *gain,
+                                              float *dst)
+{
+  std::array<float, MaxSize> fscale;
+  std::array<float, MaxSize> pwr;
+  std::array<float, MaxSize> signal;
+  std::fill_n(fscale.begin(), size, 1.0f);
+
+  {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      pwr[i] = roughness[i];
+      signal[i] = offset[i] - math::abs(perlin_result[i]);
+      signal[i] *= signal[i];
+      dst[i] = signal[i];
+      fscale[i] *= lacunarity[i];
+    }
+  }
+
+  for ([[maybe_unused]] const int iter : IndexRange(1, int(detail))) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      const float weight = std::clamp(signal[i] * gain[i], 0.0f, 1.0f);
+      signal[i] = offset[i] - math::abs(perlin_result[i]);
+      signal[i] *= signal[i];
+      signal[i] *= weight;
+      dst[i] += signal[i] * pwr[i];
+      pwr[i] *= roughness[i];
+      fscale[i] *= lacunarity[i];
+    }
+  }
+}
+
 void perlin_float3_fractal_distorted(const IndexMask &mask,
                                      const VArray<float3> &vectors,
                                      const VArray<float> &scales,
@@ -2897,8 +3035,8 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
                                                   const float *scales,
                                                   const float *roughness,
                                                   const float *lacunarity,
-                                                  const float * /*offsets*/,
-                                                  const float * /*gains*/,
+                                                  const float *offsets,
+                                                  const float *gains,
                                                   const float *distortions,
                                                   float *r_values) {
           FixedSoaArrays<float3, chunk_size> final_vectors;
@@ -2921,15 +3059,18 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
               break;
             }
             case NOISE_SHD_PERLIN_HYBRID_MULTIFRACTAL: {
-              // TODO
+              perlin_hybrid_multi_fractal_multi<float3, chunk_size>(
+                  size, position, detail, roughness, lacunarity, offsets, gains, r_values);
               break;
             }
             case NOISE_SHD_PERLIN_RIDGED_MULTIFRACTAL: {
-              // TODO
+              perlin_ridged_multi_fractal_multi<float3, chunk_size>(
+                  size, position, detail, roughness, lacunarity, offsets, gains, r_values);
               break;
             }
             case NOISE_SHD_PERLIN_HETERO_TERRAIN: {
-              // TODO
+              perlin_hetero_terrain_multi<float3, chunk_size>(
+                  size, position, detail, roughness, lacunarity, offsets, r_values);
               break;
             }
           }
