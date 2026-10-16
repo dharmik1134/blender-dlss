@@ -63,7 +63,7 @@ static float3x3 calc_vertex_displacement_matrix(const StrokeCache &cache, const 
          math::from_scale<float3x3>(scale);
 }
 
-static void calc_vertex_displacements(const float3x3 &mat, const MutableSpan<float3> translations)
+static void transform_directions(const float3x3 &mat, const MutableSpan<float3> translations)
 {
   for (float3 &translation : translations) {
     translation = math::transform_direction(mat, translation);
@@ -148,7 +148,7 @@ static void calc_faces(const Depsgraph &depsgraph,
   Array<float3, bke::pbvh::MESH_LEAF_LIMIT> translations(verts.size());
   calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, position_data.eval, verts, translations);
   scale_translations(translations, factors);
-  calc_vertex_displacements(mat, translations);
+  transform_directions(mat, translations);
 
   clip_and_lock_translations(sd, ss, position_data.eval, verts, translations);
   position_data.deform(translations, verts);
@@ -190,7 +190,7 @@ static void calc_grids(const Depsgraph &depsgraph,
   const MutableSpan<float3> translations = tls.translations;
   calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, positions, translations);
   scale_translations(translations, factors);
-  calc_vertex_displacements(mat, translations);
+  transform_directions(mat, translations);
 
   clip_and_lock_translations(sd, ss, positions, translations);
   apply_translations(translations, grids, subdiv_ccg);
@@ -231,7 +231,7 @@ static void calc_bmesh(const Depsgraph &depsgraph,
   const MutableSpan<float3> translations = tls.translations;
   calc_brush_texture_colors(PaintMode::Sculpt, ss, brush, positions, translations);
   scale_translations(translations, factors);
-  calc_vertex_displacements(mat, translations);
+  transform_directions(mat, translations);
 
   clip_and_lock_translations(sd, ss, positions, translations);
   apply_translations(translations, verts);
