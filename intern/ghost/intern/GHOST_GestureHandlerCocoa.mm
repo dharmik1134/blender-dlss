@@ -104,6 +104,8 @@
 
 @end
 
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_27_0
+
 /*--------------------------------------------------------------------
  * This custom pan gesture recognizer subclass allows a one-finger drag to turn into a
  * two-finger drag. Without this, a base NSPanGestureRecognizer with a minimumNumberOfTouches
@@ -137,6 +139,8 @@
 }
 
 @end
+
+#endif
 
 /*--------------------------------------------------------------------
  * This Gesture Handler class owns and coordinates Gesture Recognizers for a given window, acting
@@ -223,7 +227,8 @@
     press_recognizer.allowableMovement = 3.0;
     [self addRecognizer:press_recognizer];
 
-    /* Panning / dragging recognizers. */
+#if __MAC_OS_X_VERSION_MAX_ALLOWED >= __MAC_27_0
+    /* Touch-count limits require the macOS 27 SDK. */
     if (@available(macOS 27.0, *)) {
       /* One-finger click dragging. */
       NSPanGestureRecognizer *drag_recognizer = [[NSPanGestureRecognizer alloc]
@@ -243,6 +248,7 @@
       pan_recognizer.maximumNumberOfTouches = 0; /* 0 makes the maximum match the minimum. */
       [self addRecognizer:pan_recognizer];
     }
+#endif
 
     /* Magnification / Rotation recognizers. */
     [self addRecognizer:[[NSMagnificationGestureRecognizer alloc]
