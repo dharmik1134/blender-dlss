@@ -2008,12 +2008,13 @@ void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, floa
   bke::PaintRuntime &paint_runtime = *paint.runtime;
   paint_runtime.brush_tip_rotation = tip_rake_rotation_active(brush) ? rotation : 0;
 
-  paint_runtime.brush_texture_rotation = mtex_rake_rotation_active(brush.mtex) ? rotation : paint_runtime.brush_tip_rotation;
+  paint_runtime.brush_texture_rotation = mtex_rake_rotation_active(brush.mtex) ?
+                                             rotation :
+                                             paint_runtime.brush_tip_rotation;
 
   paint_runtime.brush_texture_rotation_sec = mtex_rake_rotation_active(brush.mask_mtex) ?
                                                  rotation :
                                                  paint_runtime.brush_tip_rotation;
-
 }
 
 static bool paint_rake_rotation_active(const Brush &brush)
