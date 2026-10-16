@@ -2796,14 +2796,14 @@ static void perlin_fbm_multi(const int64_t size,
   std::array<float, MaxSize> maxamp;
   std::array<float, MaxSize> sum;
 
-  std::fill_n(fscale.data(), size, 1.0f);
-  std::fill_n(amp.data(), size, 1.0f);
-  std::fill_n(maxamp.data(), size, 0.0f);
-  std::fill_n(sum.data(), size, 0.0f);
+  std::fill_n(fscale.begin(), size, 1.0f);
+  std::fill_n(amp.begin(), size, 1.0f);
+  std::fill_n(maxamp.begin(), size, 0.0f);
+  std::fill_n(sum.begin(), size, 0.0f);
 
-  for (int detail_iter = 0; detail_iter <= int(detail); detail_iter++) {
+  for ([[maybe_unused]] const int iter : IndexRange(detail + 1)) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<float3, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       fscale[i] *= lacuranity[i];
       sum[i] += perlin_result[i] * amp[i];
@@ -2815,7 +2815,7 @@ static void perlin_fbm_multi(const int64_t size,
   const float rmd = detail - std::floor(detail);
   if (rmd != 0.0f) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<float3, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       const float sum2 = sum[i] + perlin_result[i] * amp[i];
       if (normalize) {
@@ -2839,6 +2839,41 @@ static void perlin_fbm_multi(const int64_t size,
   }
 }
 
+template<typename T, size_t MaxSize>
+void perlin_multi_fractal_multi(const int64_t size,
+                                const SoaSpans<T> &position,
+                                const float detail,
+                                const float *roughness,
+                                const float *lacunarity,
+                                float *dst)
+{
+  std::fill_n(dst, size, 1.0f);
+
+  std::array<float, MaxSize> fscale;
+  std::array<float, MaxSize> pwr;
+  std::fill_n(fscale.begin(), size, 1.0f);
+  std::fill_n(pwr.begin(), size, 1.0f);
+
+  for ([[maybe_unused]] const int iter : IndexRange(detail + 1)) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      dst[i] *= pwr[i] * perlin_result[i] + 1.0f;
+      pwr[i] *= roughness[i];
+      fscale[i] *= lacunarity[i];
+    }
+  }
+
+  const float rmd = detail - floorf(detail);
+  if (rmd != 0.0f) {
+    std::array<float, MaxSize> perlin_result;
+    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    for (const int64_t i : IndexRange(size)) {
+      dst[i] *= rmd * pwr[i] * perlin_result[i] + 1.0f;
+    }
+  }
+}
+
 void perlin_float3_fractal_distorted(const IndexMask &mask,
                                      const VArray<float3> &vectors,
                                      const VArray<float> &scales,
@@ -2854,19 +2889,19 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (type == NOISE_SHD_PERLIN_FBM && details.is_single()) {
+  if (details.is_single()) {
     const float detail = details.get_internal_single();
     const bool use_distortion = distortions.get_if_single() != 0.0f;
     evaluate_chunked_varray<chunk_size>(
-        [detail, normalize, /*type,*/ use_distortion](const int64_t size,
-                                                      const SoaSpans<float3> vectors,
-                                                      const float *scales,
-                                                      const float *roughness,
-                                                      const float *lacunarity,
-                                                      const float * /*offsets*/,
-                                                      const float * /*gains*/,
-                                                      const float *distortions,
-                                                      float *r_values) {
+        [detail, normalize, type, use_distortion](const int64_t size,
+                                                  const SoaSpans<float3> vectors,
+                                                  const float *scales,
+                                                  const float *roughness,
+                                                  const float *lacunarity,
+                                                  const float * /*offsets*/,
+                                                  const float * /*gains*/,
+                                                  const float *distortions,
+                                                  float *r_values) {
           FixedSoaArrays<float3, chunk_size> final_vectors;
           for (const int64_t i : IndexRange(size)) {
             final_vectors.set(i, vectors.get(i) * scales[i]);
@@ -2875,8 +2910,27 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
             perlin_distortion_multi(size, final_vectors.as_mutable_span(size), distortions);
           }
           const SoaSpans<float3> position = final_vectors.as_span(size);
-          perlin_fbm_multi<float3, chunk_size>(
-              size, position, detail, roughness, lacunarity, normalize, r_values);
+          switch (type) {
+            case NOISE_SHD_PERLIN_MULTIFRACTAL: {
+              perlin_multi_fractal_multi<float3, chunk_size>(
+                  size, position, detail, roughness, lacunarity, r_values);
+              break;
+            }
+            case NOISE_SHD_PERLIN_FBM: {
+              perlin_fbm_multi<float3, chunk_size>(
+                  size, position, detail, roughness, lacunarity, normalize, r_values);
+              break;
+            }
+            case NOISE_SHD_PERLIN_HYBRID_MULTIFRACTAL: {
+              break;
+            }
+            case NOISE_SHD_PERLIN_RIDGED_MULTIFRACTAL: {
+              break;
+            }
+            case NOISE_SHD_PERLIN_HETERO_TERRAIN: {
+              break;
+            }
+          }
         },
         mask,
         TypeSequence<InputParamTag<float3, true>,
