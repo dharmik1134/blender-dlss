@@ -1014,6 +1014,10 @@ static void but_update_old_active_from_new(Button *oldbut, Button *but)
   oldbut->flag = (oldbut->flag & ~flag_copy) | (but->flag & flag_copy);
   oldbut->drawflag = (oldbut->drawflag & ~drawflag_copy) | (but->drawflag & drawflag_copy);
 
+  /* Override status is computed on the new button in #block_end_ex. */
+  oldbut->override_status = but->override_status;
+  oldbut->dynoverride_target = but->dynoverride_target;
+
   but_extra_icons_update_from_old_but(but, oldbut);
   std::swap(but->extra_op_icons, oldbut->extra_op_icons);
 
