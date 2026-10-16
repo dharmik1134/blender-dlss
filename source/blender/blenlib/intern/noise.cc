@@ -2733,20 +2733,21 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
                                      MutableSpan<float> r_values)
 {
   using namespace multi_eval;
+  constexpr int chunk_size = 64;
   if (type == NOISE_SHD_PERLIN_FBM && details.is_single()) {
     const float detail = details.get_internal_single();
     const bool use_distortion = details.get_if_single() != 0.0f;
-    evaluate_chunked_varray<64>(
+    evaluate_chunked_varray<chunk_size>(
         [detail, normalize, type, use_distortion](const int64_t size,
                                                   const SoaSpans<float3> vectors,
                                                   const float *scales,
                                                   const float *roughnesses,
                                                   const float *lacunarities,
-                                                  const float *offsets,
-                                                  const float *gains,
+                                                  const float * /*offsets*/,
+                                                  const float * /*gains*/,
                                                   const float *distortions,
                                                   float *r_values) {
-          FixedSoaArrays<float3, 64> final_vectors;
+          FixedSoaArrays<float3, chunk_size> final_vectors;
           evaluate_element_wise<{}>([&](const float3 &vector,
                                         const float scale,
                                         float3 &r_vector) { r_vector = vector * scale; },
@@ -2767,9 +2768,57 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
                 final_vectors,
                 distortions);
           }
+          std::array<float, chunk_size> fscale;
+          std::array<float, chunk_size> amp;
+          std::array<float, chunk_size> maxamp;
+          std::array<float, chunk_size> sum;
+
+          std::fill_n(fscale.data(), size, 1.0f);
+          std::fill_n(amp.data(), size, 1.0f);
+          std::fill_n(maxamp.data(), size, 0.0f);
+          std::fill_n(sum.data(), size, 0.0f);
+
+          for (int i = 0; i <= int(detail); i++) {
+            evaluate_element_wise<{}>(
+                [](const float3 &vector,
+                   const float roughness,
+                   const float lacunarity,
+                   float &fscale,
+                   float &amp,
+                   float &maxamp,
+                   float &sum) {
+                  const float t = perlin_signed(fscale * vector);
+                  sum += t * amp;
+                  maxamp += amp;
+                  amp *= roughness;
+                  fscale *= lacunarity;
+                },
+                TypeSequence<InputParamTag<float3, true>,
+                             InputParamTag<float>,
+                             InputParamTag<float>,
+                             MutableParamTag<float>,
+                             MutableParamTag<float>,
+                             MutableParamTag<float>,
+                             MutableParamTag<float>>(),
+                size,
+                final_vectors,
+                roughnesses,
+                lacunarities,
+                fscale,
+                amp,
+                maxamp,
+                sum);
+          }
+
+          const float rmd = detail - std::floor(detail);
+          if (rmd != 0.0f) {
+            // TODO
+          }
+          if (normalize) {
+            // TODO
+          }
           for (const int64_t i : IndexRange(size)) {
-            r_values[i] = perlin_fbm<float3>(
-                final_vectors.get(i), detail, roughnesses[i], lacunarities[i], normalize);
+            r_values[i] = sum[i];
           }
         },
         mask,
