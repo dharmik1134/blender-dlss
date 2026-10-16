@@ -680,7 +680,7 @@ static Array<TriangulationResult> calc_triangulations(const Mesh *mesh,
     point_evaluator->evaluate();
     const VArray<int> groups = point_evaluator->get_evaluated<int>(0);
     point_masks = IndexMask::from_group_ids(groups, memory);
-    for (const IndexMask &mask : curve_masks) {
+    for (const IndexMask &mask : point_masks) {
       mask.foreach_index([&](const int64_t i) { point_ids.add(groups[i]); });
     }
   }
