@@ -18,6 +18,7 @@
 #include "BKE_compositor.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_node.hh"
+#include "BKE_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -102,9 +103,21 @@ class Context : public compositor::Context {
   {
     const DRWContext *draw_ctx = DRW_context_get();
 
-    /* No camera region or is a viewport render, the domain is the entire viewport. */
-    if (draw_ctx->rv3d->persp != RV3D_CAMOB || draw_ctx->is_viewport_image_render()) {
+    /* No camera region, the domain is the entire viewport. */
+    if (draw_ctx->rv3d->persp != RV3D_CAMOB) {
       return compositor::Domain(int2(draw_ctx->viewport_size_get()));
+    }
+
+    /* A viewport render, the domain is the entire viewport, but we adapt the pixel size to to the
+     * render size. */
+    if (draw_ctx->is_viewport_image_render()) {
+      compositor::Domain domain = compositor::Domain(int2(draw_ctx->viewport_size_get()));
+      if (flag_is_set(this->get_render_data().compositor_proxy_flags,
+                      CompositorProxyFlags::AdaptToRenderSize))
+      {
+        domain.pixel_size = float2(this->get_render_data().size / 100.0f);
+      }
+      return domain;
     }
 
     const rctf camera_border = BKE_camera_view_border(draw_ctx->scene,
@@ -126,6 +139,15 @@ class Context : public compositor::Context {
     compositor::Domain domain = compositor::Domain(camera_region.size());
     domain.data_size = border_region.size();
     domain.data_offset = border_region.min - camera_region.min;
+
+    if (flag_is_set(this->get_render_data().compositor_proxy_flags,
+                    CompositorProxyFlags::AdaptToRenderSize))
+    {
+      int2 render_size;
+      BKE_render_resolution(&this->get_render_data(), true, &render_size.x, &render_size.y);
+      domain.pixel_size = float2(domain.display_size) / float2(render_size);
+    }
+
     return domain;
   }
 

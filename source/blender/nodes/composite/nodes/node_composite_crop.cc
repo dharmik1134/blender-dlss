@@ -33,11 +33,13 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   b.add_input<decl::Int>("X"_ustr)
       .default_value(0)
+      .subtype(PROP_PIXEL)
       .min(0)
 
       .description("The X position of the lower left corner of the crop region");
   b.add_input<decl::Int>("Y"_ustr)
       .default_value(0)
+      .subtype(PROP_PIXEL)
       .min(0)
 
       .description("The Y position of the lower left corner of the crop region");
@@ -213,7 +215,9 @@ class CropOperation : public NodeOperation {
 
   Bounds<int2> compute_cropping_bounds()
   {
-    const int2 input_size = this->get_input("Image").domain().data_size;
+    const Result &input = this->get_input("Image");
+    const int2 input_size = input.domain().data_size;
+    const float2 pixel_size = input.domain().pixel_size;
 
     const int x = math::clamp(
         this->get_input("X").get_single_value_default<int>(), 0, input_size.x - 1);
@@ -224,7 +228,8 @@ class CropOperation : public NodeOperation {
 
     const Bounds<int2> input_bounds = Bounds<int2>(int2(0), input_size);
 
-    const Bounds<int2> crop_bounds = Bounds<int2>(int2(x, y), int2(x + width, y + height));
+    const Bounds<int2> crop_bounds = Bounds<int2>(
+        int2(float2(x, y) * pixel_size), int2(float2(x + width, y + height) * pixel_size));
     return *bounds::intersect(crop_bounds, input_bounds);
   }
 
