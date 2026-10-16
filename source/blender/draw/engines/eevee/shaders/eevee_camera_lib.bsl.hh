@@ -25,7 +25,8 @@ namespace eevee::camera {
 
 float2 equirectangular_from_direction(CameraData cam, float3 dir)
 {
-  float phi = atan(-dir.z, dir.x);
+  /* U wraps around behind the camera at the edges, like Cycles. */
+  float phi = atan(-dir.x, -dir.z) + M_PI_2;
   float theta = acos(dir.y / length(dir));
   return (float2(phi, theta) - cam.equirect_bias) * cam.equirect_scale_inv;
 }
@@ -288,6 +289,25 @@ float2 uv_from_world(CameraData cam, float3 P)
 {
   float3 vV = transform_direction(cam.viewmat, normalize(P));
   return uv_from_view(cam, vV);
+}
+
+/**
+ * Panoramic camera space of Cycles (see `blender_camera_matrix`).
+ */
+float4x4 panoramic_camera_from_view(CameraData cam)
+{
+  if (cam.type == CAMERA_PANO_MIRROR) {
+    /* X right, Y backward, Z up. */
+    return float4x4(float4(1.0f, 0.0f, 0.0f, 0.0f),
+                    float4(0.0f, 0.0f, -1.0f, 0.0f),
+                    float4(0.0f, 1.0f, 0.0f, 0.0f),
+                    float4(0.0f, 0.0f, 0.0f, 1.0f));
+  }
+  /* X forward, Y left, Z up. */
+  return float4x4(float4(0.0f, -1.0f, 0.0f, 0.0f),
+                  float4(0.0f, 0.0f, -1.0f, 0.0f),
+                  float4(-1.0f, 0.0f, 0.0f, 0.0f),
+                  float4(0.0f, 0.0f, 0.0f, 1.0f));
 }
 
 /** \} */
