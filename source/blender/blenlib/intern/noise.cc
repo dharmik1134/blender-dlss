@@ -2779,7 +2779,7 @@ void perlin_float3_fractal_distorted(const IndexMask &mask,
           std::fill_n(sum.data(), size, 0.0f);
 
           for (int i = 0; i <= int(detail); i++) {
-            evaluate_element_wise<{}>(
+            evaluate_element_wise<{.flatten = true}>(
                 [](const float3 &vector,
                    const float roughness,
                    const float lacunarity,
