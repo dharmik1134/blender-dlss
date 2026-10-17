@@ -62,6 +62,7 @@ set(LIB
   PRIVATE bf::gpu
   PRIVATE bf::intern::guardedalloc
   PRIVATE bf::intern::clog
+  PRIVATE bf::extern::xxhash
   PRIVATE bf::nodes
   PRIVATE bf::nodes::shader
   PRIVATE bf::render

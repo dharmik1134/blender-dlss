@@ -6,9 +6,14 @@
 
 #include "DNA_image_types.h"
 
+#include "DNA_packedFile_types.h"
+
+#include "IMB_colormanagement.hh"
 #include "IMB_imbuf_types.hh"
 
 #include "BKE_image.hh"
+
+#include "xxhash.h"
 
 #include "blender/image.h"
 #include "blender/session.h"
@@ -19,6 +24,22 @@
 CCL_NAMESPACE_BEGIN
 
 /* Packed Images */
+
+/* The packed file of a plain single-view, non-tiled image that has not been modified in memory,
+ * or null otherwise. Only for such images do the packed bytes fully define the pixels. */
+static const blender::PackedFile *image_single_packed_file(blender::Image *b_image)
+{
+  if (b_image->source != blender::IMA_SRC_FILE || (b_image->flag & blender::IMA_USE_VIEWS) ||
+      !b_image->packedfiles.is_single() || BKE_image_is_dirty(b_image))
+  {
+    return nullptr;
+  }
+  const blender::PackedFile *pf = b_image->packedfiles.first()->packedfile;
+  if (pf == nullptr || pf->data == nullptr || pf->size <= 0) {
+    return nullptr;
+  }
+  return pf;
+}
 
 BlenderImageLoader::BlenderImageLoader(blender::Image *b_image,
                                        blender::ImageUser *b_iuser,
@@ -41,14 +62,142 @@ BlenderImageLoader::BlenderImageLoader(blender::Image *b_image,
     /* Set UDIM tile, each can have different resolution. */
     this->b_iuser.tile = tile_number;
   }
+
+  image_name = b_image->id.name + 2;
+
+#ifdef __APPLE__
+  if (const blender::PackedFile *pf = image_single_packed_file(b_image)) {
+    /* Hashing is fast compared to decoding, and only done for images of synced shaders. */
+    packed_size = uint64_t(pf->size);
+    packed_hash = XXH3_64bits(pf->data, size_t(pf->size));
+  }
+#endif
+}
+
+/* Read width, height and channel layout from a packed PNG or 8-bit JPEG header, matching what
+ * ImBuf will produce when decoding it. This avoids decoding every packed image during shader
+ * compilation just to know its size, which keeps all decoded images in memory at once. */
+static bool packed_header_info(
+    const uchar *data, const size_t size, int &r_width, int &r_height, bool &r_grayscale)
+{
+  auto be32 = [](const uchar *p) {
+    return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) |
+           uint32_t(p[3]);
+  };
+
+  static const uchar png_signature[8] = {0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
+  if (size >= 33 && memcmp(data, png_signature, 8) == 0 && memcmp(data + 12, "IHDR", 4) == 0) {
+    r_width = int(be32(data + 16));
+    r_height = int(be32(data + 20));
+    const int bit_depth = data[24];
+    const int color_type = data[25];
+    /* 16-bit images decode to float buffers, let the regular path handle those. */
+    if (bit_depth > 8 || r_width <= 0 || r_height <= 0) {
+      return false;
+    }
+    /* Grayscale without transparency decodes to a single channel image. Scan the chunks before
+     * the image data for a tRNS chunk, which adds alpha. */
+    r_grayscale = false;
+    if (color_type == 0) {
+      r_grayscale = true;
+      size_t offset = 8;
+      while (offset + 8 <= size) {
+        const uint32_t length = be32(data + offset);
+        const uchar *type = data + offset + 4;
+        if (memcmp(type, "IDAT", 4) == 0 || memcmp(type, "IEND", 4) == 0) {
+          break;
+        }
+        if (memcmp(type, "tRNS", 4) == 0) {
+          r_grayscale = false;
+          break;
+        }
+        offset += size_t(length) + 12;
+      }
+    }
+    return true;
+  }
+
+  if (size >= 4 && data[0] == 0xFF && data[1] == 0xD8) {
+    size_t offset = 2;
+    while (offset + 4 <= size) {
+      if (data[offset] != 0xFF) {
+        return false;
+      }
+      const uchar marker = data[offset + 1];
+      if (marker == 0xFF) {
+        offset++;
+        continue;
+      }
+      if (marker == 0xD8 || marker == 0x01 || (marker >= 0xD0 && marker <= 0xD7)) {
+        offset += 2;
+        continue;
+      }
+      const size_t length = (size_t(data[offset + 2]) << 8) | data[offset + 3];
+      /* Start of frame markers, excluding DHT, JPG and DAC. */
+      if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
+        if (offset + 9 > size || data[offset + 4] != 8) {
+          return false;
+        }
+        r_height = (int(data[offset + 5]) << 8) | data[offset + 6];
+        r_width = (int(data[offset + 7]) << 8) | data[offset + 8];
+        r_grayscale = false;
+        return r_width > 0 && r_height > 0;
+      }
+      if (marker == 0xDA || marker == 0xD9) {
+        return false;
+      }
+      offset += 2 + length;
+    }
+  }
+
+  return false;
+}
+
+bool BlenderImageLoader::load_metadata_from_packed_header(ImageMetaData &metadata)
+{
+  /* Already decoded images are cheap to query directly. */
+  if (packed_size == 0 || BKE_image_has_loaded_ibuf(b_image)) {
+    return false;
+  }
+  const blender::PackedFile *pf = image_single_packed_file(b_image);
+  const char *colorspace = b_image->colorspace_settings.name;
+  if (pf == nullptr || uint64_t(pf->size) != packed_size ||
+      blender::IMB_colormanagement_space_get_named(colorspace) == nullptr)
+  {
+    return false;
+  }
+
+  int width = 0;
+  int height = 0;
+  bool grayscale = false;
+  if (!packed_header_info(
+          static_cast<const uchar *>(pf->data), size_t(pf->size), width, height, grayscale))
+  {
+    return false;
+  }
+
+  metadata.width = width;
+  metadata.height = height;
+  metadata.channels = grayscale ? 1 : 4;
+  metadata.type = grayscale ? IMAGE_DATA_TYPE_BYTE : IMAGE_DATA_TYPE_BYTE4;
+  metadata.is_unassociated_alpha = true;
+  metadata.colorspace = blender::IMB_colormanagement_space_name_is_data(colorspace) ?
+                            u_colorspace_data :
+                            ustring(colorspace);
+  return true;
 }
 
 bool BlenderImageLoader::load_metadata(ImageMetaData &metadata,
                                        const ImageLoaderParams & /*params*/,
                                        Progress & /*progress*/)
 {
+  if (load_metadata_from_packed_header(metadata)) {
+    return true;
+  }
+
   bool is_float = false;
   bool is_data = false;
+  bool is_grayscale = false;
 
   {
     void *lock;
@@ -56,9 +205,12 @@ bool BlenderImageLoader::load_metadata(ImageMetaData &metadata,
     if (ibuf) {
       is_float = ibuf->float_data() != nullptr;
       is_data = ibuf->colorspace_is_data();
+#ifdef __APPLE__
+      is_grayscale = !is_float && ibuf->color_mode == blender::ImColorMode::BW;
+#endif
       metadata.width = ibuf->x;
       metadata.height = ibuf->y;
-      metadata.channels = (is_float) ? ibuf->channels : 4;
+      metadata.channels = (is_float) ? ibuf->channels : (is_grayscale ? 1 : 4);
       metadata.is_unassociated_alpha = !is_float;
     }
     else {
@@ -68,6 +220,15 @@ bool BlenderImageLoader::load_metadata(ImageMetaData &metadata,
     }
     BKE_image_release_ibuf(b_image, ibuf, lock);
   }
+
+  /* Metadata of all images is queried during shader compilation, long before pixels are loaded.
+   * Free the decoded buffer again so that not all images are held in memory at the same time,
+   * it will be decoded again when loading pixels. */
+#ifdef __APPLE__
+  if (free_cache) {
+    BKE_image_free_buffers_ex(b_image, true);
+  }
+#endif
 
   if (is_float) {
     if (metadata.channels == 1) {
@@ -87,7 +248,7 @@ bool BlenderImageLoader::load_metadata(ImageMetaData &metadata,
      * metadata queries in this function, so update the colorspace setting here. */
     metadata.colorspace = (is_data) ? u_colorspace_data :
                                       ustring(b_image->colorspace_settings.name);
-    metadata.type = IMAGE_DATA_TYPE_BYTE4;
+    metadata.type = (is_grayscale) ? IMAGE_DATA_TYPE_BYTE : IMAGE_DATA_TYPE_BYTE4;
   }
 
   return true;
@@ -144,12 +305,13 @@ static void load_half_pixels(const blender::ImBuf *ibuf,
   const uchar *in_pixels = ibuf->byte_data();
 
   if (in_pixels) {
-    /* Convert uchar to half. */
+    /* Convert uchar to half. The byte buffer always has 4 channels, single channel images
+     * take the first. */
     const uchar *in_pixel = in_pixels;
     half *out_pixel = out_pixels;
-    for (size_t i = 0; i < num_pixels; i++) {
-      for (int c = 0; c < out_channels; c++, in_pixel++, out_pixel++) {
-        *out_pixel = float_to_half_image(util_image_cast_to_float(*in_pixel));
+    for (size_t i = 0; i < num_pixels; i++, in_pixel += 4) {
+      for (int c = 0; c < out_channels; c++, out_pixel++) {
+        *out_pixel = float_to_half_image(util_image_cast_to_float(in_pixel[c]));
       }
     }
   }
@@ -175,7 +337,13 @@ static void load_byte_pixels(const blender::ImBuf *ibuf,
   const int in_channels = 4;
   const uchar *in_pixels = ibuf->byte_data();
 
-  if (in_pixels) {
+  if (in_pixels && out_channels == 1) {
+    /* Grayscale image, take the first channel. */
+    for (size_t i = 0; i < num_pixels; i++) {
+      out_pixels[i] = in_pixels[i * in_channels];
+    }
+  }
+  else if (in_pixels) {
     /* Straight copy pixel data. */
     memcpy(out_pixels, in_pixels, num_pixels * in_channels * sizeof(unsigned char));
   }
@@ -228,15 +396,23 @@ bool BlenderImageLoader::load_pixels(const ImageMetaData &metadata, void *out_pi
 
 string BlenderImageLoader::name() const
 {
-  return b_image->id.name + 2;
+  return image_name;
 }
 
 bool BlenderImageLoader::equals(const ImageLoader &other) const
 {
   const BlenderImageLoader &other_loader = (const BlenderImageLoader &)other;
-  return b_image == other_loader.b_image && b_iuser.framenr == other_loader.b_iuser.framenr &&
-         b_iuser.tile == other_loader.b_iuser.tile &&
-         cached_update_count == other_loader.cached_update_count;
+  if (b_iuser.framenr != other_loader.b_iuser.framenr || b_iuser.tile != other_loader.b_iuser.tile)
+  {
+    return false;
+  }
+  if (b_image == other_loader.b_image) {
+    return cached_update_count == other_loader.cached_update_count;
+  }
+  /* Different image datablocks packing identical files share one texture. Only compare the
+   * values stored at construction, the other image datablock may have been freed since. */
+  return packed_size != 0 && packed_size == other_loader.packed_size &&
+         packed_hash == other_loader.packed_hash;
 }
 
 int BlenderImageLoader::get_tile_number() const

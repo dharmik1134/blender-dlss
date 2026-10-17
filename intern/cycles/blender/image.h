@@ -37,6 +37,17 @@ class BlenderImageLoader : public ImageLoader {
   blender::ImageUser b_iuser;
   bool free_cache;
   uint64_t cached_update_count;
+  string image_name;
+
+  /* Identity of the packed file contents, used to share one texture between different image
+   * datablocks that pack the same file (common with duplicated appended assets). Zero when the
+   * image is not a plain, unmodified single packed file, and always on platforms other than
+   * macOS. */
+  uint64_t packed_size = 0;
+  uint64_t packed_hash = 0;
+
+ private:
+  bool load_metadata_from_packed_header(ImageMetaData &metadata);
 };
 
 CCL_NAMESPACE_END
