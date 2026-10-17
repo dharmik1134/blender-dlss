@@ -1558,6 +1558,14 @@ UserDef *BKE_blendfile_userdef_from_defaults()
   userdef->flag &= ~USER_SCRIPT_AUTOEXEC_DISABLE;
 #endif
 
+/* TODO: maybe Android too? or some kind of universal flag... */
+#if defined(IOS)
+  /* Forcing open temporary editors in a maximized area. */
+  userdef->render_display_type = USER_RENDER_DISPLAY_SCREEN;
+  userdef->filebrowser_display_type = USER_TEMP_SPACE_DISPLAY_FULLSCREEN;
+  userdef->preferences_display_type = USER_TEMP_SPACE_DISPLAY_FULLSCREEN;
+#endif
+
   /* System-specific fonts directory.
    * NOTE: when not found, leaves as-is (`//` for the blend-file directory). */
   if (BKE_appdir_font_folder_default(userdef->fontdir, sizeof(userdef->fontdir))) {
