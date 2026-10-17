@@ -16,9 +16,8 @@ CCL_NAMESPACE_BEGIN
  * be stored. If the return value -1, then the intersection is to be ignored (nothing is to be
  * written to the local_isect->hits, and the intersection test function is to return false.
  *
- * The LocalIntersections is a templated type, allowing different types that implement similar data
- * layout to be passed here. This is needed for the MetalRT, where it is not possible to access the
- * pointer to actual LocalIntersections from the git function. */
+ * The LocalIntersections is templated so that the compiler can define the function for ray_data
+ * address space. */
 #ifdef __BVH_LOCAL__
 template<class LocalIntersections>
 ccl_device_forceinline int local_intersect_get_record_index(
