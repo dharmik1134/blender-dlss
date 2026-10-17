@@ -63,7 +63,7 @@ TwoViewDataSet TwoRealisticCameras(bool same_K) {
   return d;
 }
 
-nViewDatasetConfigator::nViewDatasetConfigator(
+nViewDatasetConfigurator::nViewDatasetConfigurator(
     int fx, int fy, int cx, int cy, double distance, double jitter_amount) {
   _fx = fx;
   _fy = fy;
@@ -75,7 +75,7 @@ nViewDatasetConfigator::nViewDatasetConfigator(
 
 NViewDataSet NRealisticCamerasFull(int nviews,
                                    int npoints,
-                                   const nViewDatasetConfigator config) {
+                                   const nViewDatasetConfigurator config) {
   NViewDataSet d;
   d.n = nviews;
   d.K.resize(nviews);
@@ -123,7 +123,7 @@ NViewDataSet NRealisticCamerasSparse(int nviews,
                                      int npoints,
                                      float view_ratio,
                                      unsigned min_projections,
-                                     const nViewDatasetConfigator config) {
+                                     const nViewDatasetConfigurator config) {
   assert(view_ratio <= 1.0);
   assert(view_ratio > 0.0);
   assert(min_projections <= npoints);

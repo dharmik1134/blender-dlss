@@ -72,7 +72,7 @@ struct NViewDataSet {
   // TODO(keir): Add gaussian jitter functions.
 };
 
-struct nViewDatasetConfigator {
+struct nViewDatasetConfigurator {
   /// Internal camera parameters
   int _fx;
   int _fy;
@@ -83,18 +83,18 @@ struct nViewDatasetConfigator {
   double _dist;
   double _jitter_amount;
 
-  nViewDatasetConfigator(int fx = 1000,
-                         int fy = 1000,
-                         int cx = 500,
-                         int cy = 500,
-                         double distance = 1.5,
-                         double jitter_amount = 0.01);
+  nViewDatasetConfigurator(int fx = 1000,
+                           int fy = 1000,
+                           int cx = 500,
+                           int cy = 500,
+                           double distance = 1.5,
+                           double jitter_amount = 0.01);
 };
 
 NViewDataSet NRealisticCamerasFull(
     int nviews,
     int npoints,
-    const nViewDatasetConfigator config = nViewDatasetConfigator());
+    const nViewDatasetConfigurator config = nViewDatasetConfigurator());
 
 // Generates sparse projections (not all points are projected)
 NViewDataSet NRealisticCamerasSparse(
@@ -102,7 +102,7 @@ NViewDataSet NRealisticCamerasSparse(
     int npoints,
     float view_ratio = 0.6,
     unsigned min_projections = 3,
-    const nViewDatasetConfigator config = nViewDatasetConfigator());
+    const nViewDatasetConfigurator config = nViewDatasetConfigurator());
 
 }  // namespace libmv
 
