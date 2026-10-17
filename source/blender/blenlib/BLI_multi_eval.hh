@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include <cassert>
 #include <concepts>
 
 #include "BLI_fixed_string.hh"
@@ -35,47 +34,66 @@ template<typename T, bool UseSoa = false>
 using OutputParamTag = ParamTag<ParamCategory::Output, T, UseSoa>;
 
 namespace detail {
-constexpr ParamCategory char_to_param_category(const char c)
-{
-  switch (c) {
-    case 'i':
-      return ParamCategory::Input;
-    case 'm':
-      return ParamCategory::Mutable;
-    case 'o':
-      return ParamCategory::Output;
-  }
-  assert(false);
-  return ParamCategory::Input;
-}
 
-struct Tag {
-  ParamCategory category;
+struct ParamStrTag {
+  ParamCategory category = ParamCategory::Input;
   bool use_soa = false;
 };
 
-template<FixedString Str, typename... Args>
-constexpr std::array<Tag, sizeof...(Args)> str_and_args_to_tags_array()
+template<size_t ArgsNum> struct ParamStrParseResult {
+  bool ok = false;
+  std::array<ParamStrTag, ArgsNum> tags{};
+};
+
+template<FixedString Str, size_t ArgsNum> constexpr ParamStrParseResult<ArgsNum> parse_param_str()
 {
-  const size_t args_num = sizeof...(Args);
-  std::array<Tag, args_num> tags;
+  ParamStrParseResult<ArgsNum> result;
   size_t arg_i = 0;
   size_t str_i = 0;
-  while (arg_i < args_num) {
-    tags[arg_i].category = char_to_param_category(Str.data[str_i]);
+  constexpr size_t str_size = sizeof(Str.data);
+  while (arg_i < ArgsNum) {
+    if (str_i >= str_size) {
+      return result;
+    }
+    switch (Str.data[str_i]) {
+      case 'i':
+        result.tags[arg_i].category = ParamCategory::Input;
+        break;
+      case 'm':
+        result.tags[arg_i].category = ParamCategory::Mutable;
+        break;
+      case 'o':
+        result.tags[arg_i].category = ParamCategory::Output;
+        break;
+      default:
+        return result;
+    }
     str_i++;
-    if (Str.data[str_i] == '#') {
-      tags[arg_i].use_soa = true;
+    if (str_i < str_size && Str.data[str_i] == '#') {
+      result.tags[arg_i].use_soa = true;
       str_i++;
     }
     arg_i++;
   }
-  return tags;
+  if (str_i >= str_size || Str.data[str_i] != '\0') {
+    return result;
+  }
+  result.ok = true;
+  return result;
+}
+
+template<FixedString Str, typename... Args>
+constexpr std::array<ParamStrTag, sizeof...(Args)> str_and_args_to_tags_array()
+{
+  constexpr ParamStrParseResult parsed = parse_param_str<Str, sizeof...(Args)>();
+  static_assert(parsed.ok);
+  return parsed.tags;
 }
 
 template<FixedString Str, typename... Args> constexpr auto param_tags_from_str_and_args()
 {
-  constexpr std::array<Tag, sizeof...(Args)> tags = str_and_args_to_tags_array<Str, Args...>();
+  constexpr std::array<ParamStrTag, sizeof...(Args)> tags =
+      str_and_args_to_tags_array<Str, Args...>();
   return [&]<size_t... I>(std::index_sequence<I...> /**/) {
     return TypeSequence<ParamTag<tags[I].category,
                                  std::decay_t<decltype(std::declval<std::decay_t<Args>>()[0])>,

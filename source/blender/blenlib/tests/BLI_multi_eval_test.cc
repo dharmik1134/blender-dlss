@@ -26,6 +26,21 @@ static_assert(std::is_same_v<
                            ParamTag<ParamCategory::Output, int, true>,
                            ParamTag<ParamCategory::Input, char>>>);
 
+static_assert(detail::parse_param_str<"", 0>().ok);
+static_assert(detail::parse_param_str<"i", 1>().ok);
+static_assert(detail::parse_param_str<"imo", 3>().ok);
+static_assert(detail::parse_param_str<"i#o#m#", 3>().ok);
+static_assert(detail::parse_param_str<"io#", 2>().ok);
+
+static_assert(!detail::parse_param_str<"", 1>().ok);
+static_assert(!detail::parse_param_str<"i", 0>().ok);
+static_assert(!detail::parse_param_str<"i", 2>().ok);
+static_assert(!detail::parse_param_str<"ioi", 2>().ok);
+static_assert(!detail::parse_param_str<"iox", 3>().ok);
+static_assert(!detail::parse_param_str<"i##o", 2>().ok);
+static_assert(!detail::parse_param_str<"#i", 1>().ok);
+static_assert(!detail::parse_param_str<"i#o#x", 2>().ok);
+
 TEST(MultiEval, InputOutputSpans)
 {
   const Array<int> in{1, 2, 3, 4};
