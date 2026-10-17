@@ -44,6 +44,9 @@ AVFoundationBridge::~AVFoundationBridge()
        [m_impl->engine detachNode:m_impl->sourceNode];
   }
 
+  [m_impl->sourceNode release];
+  [m_impl->engine release];
+
   [[AVAudioSession sharedInstance] setActive:NO error:nil];
 }
 
@@ -141,7 +144,9 @@ void AVFoundationBridge::initialize(const DeviceSpecs &specs, int bufferSize)
    [m_impl->engine connect:m_impl->sourceNode
                         to:m_impl->engine.outputNode
                     format:format];
- 
+
+   [format release];
+
   if (![m_impl->engine startAndReturnError:&error])
     AUD_THROW(DeviceException, "The audio device couldn't be opened with AVFoundation.");
 
