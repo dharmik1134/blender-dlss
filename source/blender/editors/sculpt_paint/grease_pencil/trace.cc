@@ -17,6 +17,7 @@
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_vector.hh"
 
 #include "BLI_task.hh"
 #include "BLT_translation.hh"
@@ -40,6 +41,8 @@
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
+
+#include "GEO_join_geometries.hh"
 
 #include "trace_util.hh"
 
@@ -66,6 +69,13 @@ enum class TargetObjectMode : int8_t {
 enum class TraceMode : int8_t {
   Single = 0,
   Sequence = 1,
+};
+
+enum class ColorMode : int8_t {
+  Threshold = 0,
+  Grayscale = 1,
+  Palette = 2,
+  Extract = 3,
 };
 
 #ifdef WITH_POTRACE
@@ -100,6 +110,9 @@ struct TraceJob {
   /* Custom source frame, allows overriding the default scene frame. */
   int frame_number;
   int material_index;
+  ColorMode color_mode;
+  int color_number;
+  bool draw_under;
 
   bool success;
   bool was_canceled;
@@ -169,41 +182,107 @@ static int ensure_material(Main *bmain, Object *ob, const StringRefNull name)
 
 static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const ImBuf &ibuf)
 {
-  /* Trace the image.
-   * Note: Colors above threshold are interpreted as "background". This works well for images with
-   * black-on-white drawings, but is quite arbitrary. */
-  potrace_bitmap_t *bm = image_trace::image_to_bitmap(ibuf, [&](const ColorGeometry4f &color) {
-    return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
-  });
+  Vector<ColorGeometry4f> palette_colors;
 
-  image_trace::TraceParams params;
-  params.size_threshold = 0;
-  params.turn_policy = trace_job.turnpolicy;
-  image_trace::Trace *trace = image_trace::trace_bitmap(params, *bm);
-  image_trace::free_bitmap(bm);
+  switch (trace_job.color_mode) {
+    case ColorMode::Threshold: {
+      palette_colors.append(ColorGeometry4f(float4(0.0f, 0.0f, 0.0f, 1.0f)));
+      palette_colors.append(ColorGeometry4f(float4(1.0f, 1.0f, 1.0f, 1.0f)));
+      break;
+    }
+    case ColorMode::Grayscale: {
+      for (const int i : IndexRange(trace_job.color_number)) {
+        const float v = i / float(trace_job.color_number - 1);
+        palette_colors.append(ColorGeometry4f(float4(v, v, v, 1.0f)));
+      }
+      break;
+    }
+    case ColorMode::Palette: {
+      for (const int i : IndexRange(trace_job.color_number)) {
+        const float v = i / float(trace_job.color_number - 1);
+        palette_colors.append(ColorGeometry4f(float4(v, v, v, 1.0f)));
+      }
+      break;
+    }
+    case ColorMode::Extract: {
+      for (const int i : IndexRange(trace_job.color_number)) {
+        const float v = i / float(trace_job.color_number - 1);
+        palette_colors.append(ColorGeometry4f(float4(v, v, v, 1.0f)));
+      }
+      break;
+    }
+  }
 
-  /* Transform from bitmap index space to local image object space. */
-  const float4x4 transform = pixel_to_object_transform(*trace_job.ob_active, ibuf);
-  bke::CurvesGeometry trace_curves = image_trace::trace_to_curves(*trace, transform);
-  image_trace::free_trace(trace);
+  Vector<bke::GeometrySet> geometry_sets;
+  for (const int palette_i : palette_colors.index_range()) {
+    const ColorGeometry4f &color_i = palette_colors[palette_i];
 
-  /* Assign different materials to foreground curves and hole curves. */
-  bke::MutableAttributeAccessor attributes = trace_curves.attributes_for_write();
-  BLI_assert_msg(trace_job.material_index >= 0,
-                 "ensure_material must be called on the main thread");
-  bke::SpanAttributeWriter<int> material_indices = attributes.lookup_or_add_for_write_span<int>(
-      "material_index", bke::AttrDomain::Curve);
-  material_indices.span.fill(trace_job.material_index);
-  material_indices.finish();
+    /* Trace the image.
+     * Note: Colors above threshold are interpreted as "background". This works well for images
+     * with black-on-white drawings, but is quite arbitrary. */
+    potrace_bitmap_t *bm = image_trace::image_to_bitmap(ibuf, [&](const ColorGeometry4f &color) {
+      // return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
 
-  /* Combine strokes into a single fill with the same fill ID. */
-  attributes.add<int>("fill_id", bke::AttrDomain::Curve, bke::AttributeInitValue(1));
+      const float distance_squared_i = math::distance_squared(float4(color_i), float4(color));
 
-  /* Only create fills since that is what the trace algorithm is also doing. Users can change the
-   * appearance however they please afterwards. */
-  attributes.add<bool>("hide_stroke", bke::AttrDomain::Curve, bke::AttributeInitValue(true));
+      // linearrgb_to_srgb_v4
 
-  return trace_curves;
+      for (const int palette_j : palette_colors.index_range()) {
+        if (palette_j == palette_i) {
+          continue;
+        }
+
+        if (trace_job.draw_under && palette_j > palette_i) {
+          continue;
+        }
+
+        const ColorGeometry4f &color_j = palette_colors[palette_j];
+
+        if (math::distance_squared(float4(color_j), float4(color)) < distance_squared_i) {
+          return false;
+        }
+      }
+
+      return true;
+    });
+
+    image_trace::TraceParams params;
+    params.size_threshold = 0;
+    params.turn_policy = trace_job.turnpolicy;
+    image_trace::Trace *trace = image_trace::trace_bitmap(params, *bm);
+    image_trace::free_bitmap(bm);
+
+    /* Transform from bitmap index space to local image object space. */
+    const float4x4 transform = pixel_to_object_transform(*trace_job.ob_active, ibuf);
+    bke::CurvesGeometry trace_geometry = image_trace::trace_to_curves(*trace, transform);
+    image_trace::free_trace(trace);
+
+    /* Assign different materials to foreground curves and hole curves. */
+    bke::MutableAttributeAccessor attributes = trace_geometry.attributes_for_write();
+    BLI_assert_msg(trace_job.material_index >= 0,
+                   "ensure_material must be called on the main thread");
+    bke::SpanAttributeWriter<int> material_indices = attributes.lookup_or_add_for_write_span<int>(
+        "material_index", bke::AttrDomain::Curve);
+    material_indices.span.fill(trace_job.material_index);
+    material_indices.finish();
+
+    /* Combine strokes into a single fill with the same fill ID. */
+    attributes.add<int>("fill_id", bke::AttrDomain::Curve, bke::AttributeInitValue(1));
+
+    attributes.add<ColorGeometry4f>(
+        "fill_color", bke::AttrDomain::Curve, bke::AttributeInitValue(color_i));
+
+    /* Only create fills since that is what the trace algorithm is also doing. Users can change the
+     * appearance however they please afterwards. */
+    attributes.add<bool>("hide_stroke", bke::AttrDomain::Curve, bke::AttributeInitValue(true));
+
+    Curves *trace_curves = bke::curves_new_nomain(std::move(trace_geometry));
+    geometry_sets.append(bke::GeometrySet::from_curves(trace_curves));
+  }
+
+  bke::GeometrySet joined = geometry::join_geometries(geometry_sets, {});
+
+  return joined.get_curves_for_write()->geometry.wrap();
 }
 
 static void trace_start_job(void *customdata, wmJobWorkerStatus *worker_status)
@@ -390,6 +469,9 @@ static wmOperatorStatus grease_pencil_trace_image_exec(bContext *C, wmOperator *
   job->turnpolicy = TurnPolicy(RNA_enum_get(op->ptr, "turnpolicy"));
   job->mode = TraceMode(RNA_enum_get(op->ptr, "mode"));
   job->frame_number = RNA_int_get(op->ptr, "frame_number");
+  job->color_mode = ColorMode(RNA_enum_get(op->ptr, "color_mode"));
+  job->color_number = RNA_int_get(op->ptr, "color_number");
+  job->draw_under = RNA_boolean_get(op->ptr, "draw_under");
 
   job->ensure_output_object();
 
@@ -477,6 +559,22 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
+  static const EnumPropertyItem color_modes[] = {
+      {int(ColorMode::Threshold), "THRESHOLD", 0, "Threshold", "TODO"},
+      {int(ColorMode::Grayscale), "GRAYSCALE", 0, "Grayscale", "TODO"},
+      {int(ColorMode::Palette),
+       "PALETTE",
+       0,
+       "Palette",
+       "Create geometry from colors in the palette"},
+      {int(ColorMode::Extract),
+       "EXTRACT",
+       0,
+       "Extract",
+       "Create geometry by extract colors from the image"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   /* identifiers */
   ot->name = "Trace Image to Grease Pencil";
   ot->idname = "GREASE_PENCIL_OT_trace_image";
@@ -536,6 +634,22 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
       0,
       9999);
   RNA_def_property_flag(prop, PROP_SKIP_SAVE);
+  RNA_def_enum(ot->srna,
+               "color_mode",
+               color_modes,
+               int(ColorMode::Threshold),
+               "Mode",
+               "Determines what colors to use");
+  RNA_def_int(ot->srna,
+              "color_number",
+              4,
+              1,
+              256,
+              "Number of Colors",
+              "The maximum number of different color that will be used",
+              1,
+              256);
+  RNA_def_boolean(ot->srna, "draw_under", true, "Draw Under", "Create geometry under each color");
 }
 
 #endif
