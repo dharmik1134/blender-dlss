@@ -3216,17 +3216,15 @@ void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &pa
     return;
   }
   params.mask.foreach_index([&](const int64_t i) {
-    r_values[i] = noise::perlin_fractal_distorted(
-        position[i] * params.scale[i],
-        // TODO: These clamps also need to be used in the new code.
-        perlin_clamp_detail(params.detail[i]),
-        perlin_clamp_roughness(params.roughness[i]),
-        params.lacunarity[i],
-        params.offset[i],
-        params.gain[i],
-        params.distortion[i],
-        params.type,
-        params.normalize);
+    r_values[i] = noise::perlin_fractal_distorted(position[i] * params.scale[i],
+                                                  perlin_clamp_detail(params.detail[i]),
+                                                  perlin_clamp_roughness(params.roughness[i]),
+                                                  params.lacunarity[i],
+                                                  params.offset[i],
+                                                  params.gain[i],
+                                                  params.distortion[i],
+                                                  params.type,
+                                                  params.normalize);
   });
 }
 
@@ -3285,17 +3283,15 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
     return;
   }
   params.mask.foreach_index([&](const int64_t i) {
-    r_values[i] = noise::perlin_fractal_distorted(
-        float2(position[i]) * params.scale[i],
-        // TODO: These clamps also need to be used in the new code.
-        perlin_clamp_detail(params.detail[i]),
-        perlin_clamp_roughness(params.roughness[i]),
-        params.lacunarity[i],
-        params.offset[i],
-        params.gain[i],
-        params.distortion[i],
-        params.type,
-        params.normalize);
+    r_values[i] = noise::perlin_fractal_distorted(float2(position[i]) * params.scale[i],
+                                                  perlin_clamp_detail(params.detail[i]),
+                                                  perlin_clamp_roughness(params.roughness[i]),
+                                                  params.lacunarity[i],
+                                                  params.offset[i],
+                                                  params.gain[i],
+                                                  params.distortion[i],
+                                                  params.type,
+                                                  params.normalize);
   });
 }
 
@@ -3438,6 +3434,143 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
   });
 }
 
+void perlin_color_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float> &position,
+                                              MutableSpan<ColorGeometry4f> r_values)
+{
+  using namespace multi_eval;
+  constexpr int chunk_size = 64;
+  if (params.detail.is_single()) {
+    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
+    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
+    evaluate_chunked_varray<chunk_size>(
+        [detail, normalize = params.normalize, type = params.type, use_distortion](
+            const int64_t size,
+            const float *position,
+            const float *scale,
+            const float *roughness,
+            const float *lacunarity,
+            const float *offset,
+            const float *gain,
+            const float *distortion,
+            MutableSoaPtr<ColorGeometry4f> dst) {
+          perlin_color_fractal_distored_chunk<float, chunk_size>(size,
+                                                                 position,
+                                                                 scale,
+                                                                 roughness,
+                                                                 lacunarity,
+                                                                 offset,
+                                                                 gain,
+                                                                 distortion,
+                                                                 detail,
+                                                                 use_distortion,
+                                                                 type,
+                                                                 normalize,
+                                                                 dst);
+        },
+        params.mask,
+        TypeSequence<InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     OutputParamTag<ColorGeometry4f, true>>(),
+        position,
+        params.scale,
+        params.roughness,
+        params.lacunarity,
+        params.offset,
+        params.gain,
+        params.distortion,
+        r_values);
+    return;
+  }
+  params.mask.foreach_index([&](const int64_t i) {
+    const float3 c = noise::perlin_float3_fractal_distorted(
+        position[i] * params.scale[i],
+        perlin_clamp_detail(params.detail[i]),
+        perlin_clamp_roughness(params.roughness[i]),
+        params.lacunarity[i],
+        params.offset[i],
+        params.gain[i],
+        params.distortion[i],
+        params.type,
+        params.normalize);
+    r_values[i] = ColorGeometry4f(c.x, c.y, c.z, 1.0f);
+  });
+}
+
+void perlin_color_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position,
+                                              MutableSpan<ColorGeometry4f> r_values)
+{
+  using namespace multi_eval;
+  constexpr int chunk_size = 64;
+  if (params.detail.is_single()) {
+    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
+    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
+    evaluate_chunked_varray<chunk_size>(
+        [detail, normalize = params.normalize, type = params.type, use_distortion](
+            const int64_t size,
+            const SoaPtr<float3> position_3d,
+            const float *scale,
+            const float *roughness,
+            const float *lacunarity,
+            const float *offset,
+            const float *gain,
+            const float *distortion,
+            MutableSoaPtr<ColorGeometry4f> dst) {
+          const SoaPtr<float2> position_2d{position_3d.data<0>(), position_3d.data<1>()};
+          perlin_color_fractal_distored_chunk<float2, chunk_size>(size,
+                                                                  position_2d,
+                                                                  scale,
+                                                                  roughness,
+                                                                  lacunarity,
+                                                                  offset,
+                                                                  gain,
+                                                                  distortion,
+                                                                  detail,
+                                                                  use_distortion,
+                                                                  type,
+                                                                  normalize,
+                                                                  dst);
+        },
+        params.mask,
+        TypeSequence<InputParamTag<float3, true>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     OutputParamTag<ColorGeometry4f, true>>(),
+        position,
+        params.scale,
+        params.roughness,
+        params.lacunarity,
+        params.offset,
+        params.gain,
+        params.distortion,
+        r_values);
+    return;
+  }
+  params.mask.foreach_index([&](const int64_t i) {
+    const float3 c = noise::perlin_float3_fractal_distorted(
+        float2(position[i]) * params.scale[i],
+        perlin_clamp_detail(params.detail[i]),
+        perlin_clamp_roughness(params.roughness[i]),
+        params.lacunarity[i],
+        params.offset[i],
+        params.gain[i],
+        params.distortion[i],
+        params.type,
+        params.normalize);
+    r_values[i] = ColorGeometry4f(c.x, c.y, c.z, 1.0f);
+  });
+}
+
 void perlin_color_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &params,
                                               const VArray<float3> &position,
                                               MutableSpan<ColorGeometry4f> r_values)
@@ -3494,7 +3627,80 @@ void perlin_color_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
   params.mask.foreach_index([&](const int64_t i) {
     const float3 c = noise::perlin_float3_fractal_distorted(
         position[i] * params.scale[i],
-        // TODO: These clamps also need to be used in the new code.
+        perlin_clamp_detail(params.detail[i]),
+        perlin_clamp_roughness(params.roughness[i]),
+        params.lacunarity[i],
+        params.offset[i],
+        params.gain[i],
+        params.distortion[i],
+        params.type,
+        params.normalize);
+    r_values[i] = ColorGeometry4f(c.x, c.y, c.z, 1.0f);
+  });
+}
+
+void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position_3d,
+                                              const VArray<float> &position_1d,
+                                              MutableSpan<ColorGeometry4f> r_values)
+{
+  using namespace multi_eval;
+  constexpr int chunk_size = 64;
+  if (params.detail.is_single()) {
+    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
+    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
+    evaluate_chunked_varray<chunk_size>(
+        [detail, normalize = params.normalize, type = params.type, use_distortion](
+            const int64_t size,
+            const SoaPtr<float3> position_3d,
+            const float *position_1d,
+            const float *scale,
+            const float *roughness,
+            const float *lacunarity,
+            const float *offset,
+            const float *gain,
+            const float *distortion,
+            MutableSoaPtr<ColorGeometry4f> dst) {
+          const SoaPtr<float4> position_4d{
+              position_3d.data<0>(), position_3d.data<1>(), position_3d.data<2>(), position_1d};
+          perlin_color_fractal_distored_chunk<float4, chunk_size>(size,
+                                                                  position_4d,
+                                                                  scale,
+                                                                  roughness,
+                                                                  lacunarity,
+                                                                  offset,
+                                                                  gain,
+                                                                  distortion,
+                                                                  detail,
+                                                                  use_distortion,
+                                                                  type,
+                                                                  normalize,
+                                                                  dst);
+        },
+        params.mask,
+        TypeSequence<InputParamTag<float3, true>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     OutputParamTag<ColorGeometry4f, true>>(),
+        position_3d,
+        position_1d,
+        params.scale,
+        params.roughness,
+        params.lacunarity,
+        params.offset,
+        params.gain,
+        params.distortion,
+        r_values);
+    return;
+  }
+  params.mask.foreach_index([&](const int64_t i) {
+    const float3 c = noise::perlin_float3_fractal_distorted(
+        float4(position_3d[i], position_1d[i]) * params.scale[i],
         perlin_clamp_detail(params.detail[i]),
         perlin_clamp_roughness(params.roughness[i]),
         params.lacunarity[i],

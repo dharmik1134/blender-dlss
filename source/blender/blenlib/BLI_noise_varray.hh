@@ -76,8 +76,18 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
                                               const VArray<float> &position_1d,
                                               MutableSpan<float> r_values);
 
+void perlin_color_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float> &position,
+                                              MutableSpan<ColorGeometry4f> r_values);
+void perlin_color_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position,
+                                              MutableSpan<ColorGeometry4f> r_values);
 void perlin_color_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &params,
                                               const VArray<float3> &position,
+                                              MutableSpan<ColorGeometry4f> r_values);
+void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position_3d,
+                                              const VArray<float> &position_1d,
                                               MutableSpan<ColorGeometry4f> r_values);
 
 }  // namespace blender::noise
