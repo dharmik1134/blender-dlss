@@ -2770,7 +2770,7 @@ static void perlin_signed_multi(const int64_t size,
   for (const int64_t i : IndexRange(size)) {
     corrected_pos.set(i, precision_correction(fscale[i] * positions.get(i)));
   }
-  perlin_noise_multi(size, SoaPtr<T>(corrected_pos), dst);
+  perlin_noise_multi<T>(size, corrected_pos.data(), dst);
   for (const int64_t i : IndexRange(size)) {
     dst[i] *= PERLIN_SCALE<soa_component_num<T>>;
   }
