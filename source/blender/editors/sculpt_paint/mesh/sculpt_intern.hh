@@ -636,16 +636,22 @@ void fake_neighbors_free(Object &ob);
  *
  * \param tip_normal: Tip normal is the sculpt normal under spherical falloff, but when under
  * projected falloff, it is the view normal.
+ * \param motion_normal_local: Normal direction of the brush motion. Calculate with
+ * calc_motion_normal_from_angle.
  */
-void calc_brush_local_mat(const std::optional<float> texture_rotation,
-                          const float tip_rotation,
-                          const ViewContext &vc,
-                          const Object &ob,
-                          const float3 &tip_normal,
+void calc_brush_local_mat(const float3 &tip_normal,
+                          const float3 &motion_normal_local,
                           const float3 &tip_location,
                           const float radius,
                           float local_mat[4][4],
                           float local_mat_inv[4][4]);
+
+/**
+ * Converts a screen-space angle into an object-space motion normal.
+ */
+float3 calc_motion_normal_from_angle(const ViewContext &vc,
+                                     const float3 &tip_location,
+                                     const float angle);
 
 float brush_plane_offset_get(const Brush &brush, const SculptSession &ss);
 

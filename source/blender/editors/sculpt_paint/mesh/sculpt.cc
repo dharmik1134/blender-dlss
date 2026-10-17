@@ -2809,31 +2809,26 @@ static void calc_local_from_screen(const ViewContext &vc,
   mul_m4_v3(ob.world_to_object().ptr(), r_local_dir);
 }
 
-static void calc_brush_local_mat(const std::optional<float> texture_rotation,
-                                 const float tip_rotation,
-                                 const Object &ob,
-                                 const float3 &tip_normal,
-                                 float local_mat[4][4],
-                                 float local_mat_inv[4][4])
+float3 calc_motion_normal_from_angle(const ViewContext &vc,
+                                     const float3 &tip_location,
+                                     const float angle)
 {
-  const StrokeCache *cache = ob.runtime->sculpt_session->cache;
+  Object &ob = *vc.obact;
 
-  calc_brush_local_mat(texture_rotation,
-                       tip_rotation,
-                       *cache->vc,
-                       ob,
-                       tip_normal,
-                       cache->location_symm,
-                       cache->radius,
-                       local_mat,
-                       local_mat_inv);
+  /* Ensure `ob.world_to_object` is up to date. */
+  invert_m4_m4(ob.runtime->world_to_object.ptr(), ob.object_to_world().ptr());
+
+  /* By convention, motion direction points down the brush's Y axis, the angle represents the X
+   * axis, normal is a 90 deg CCW rotation of the motion direction. */
+  const float2 motion_normal_screen = {cosf(angle), sinf(angle)};
+  /* Convert view's brush normal direction to object-space. */
+  float3 motion_normal_local;
+  calc_local_from_screen(vc, tip_location, motion_normal_screen, motion_normal_local);
+  return motion_normal_local;
 }
 
-void calc_brush_local_mat(const std::optional<float> texture_rotation,
-                          const float tip_rotation,
-                          const ViewContext &vc,
-                          const Object &ob,
-                          const float3 &tip_normal,
+void calc_brush_local_mat(const float3 &tip_normal,
+                          const float3 &motion_normal_local,
                           const float3 &tip_location,
                           const float radius,
                           float local_mat[4][4],
@@ -2842,39 +2837,13 @@ void calc_brush_local_mat(const std::optional<float> texture_rotation,
   float tmat[4][4];
   float mat[4][4];
   float scale[4][4];
-  float angle, v[3];
-
-  /* Ensure `ob.world_to_object` is up to date. */
-  invert_m4_m4(ob.runtime->world_to_object.ptr(), ob.object_to_world().ptr());
+  float v[3];
 
   /* Initialize last column of matrix. */
   mat[0][3] = 0.0f;
   mat[1][3] = 0.0f;
   mat[2][3] = 0.0f;
   mat[3][3] = 1.0f;
-
-  float motion_normal_local[3];
-
-  /* When a texture rotation is provided, we are calculating the local matrix for a texture and
-   * need to derive the motion normal from it. Otherwise we are calculating it for cube tips, which
-   * uses the motion normal cached for the stroke (already symmetrized for the current pass). When
-   * there is no active stroke, e.g. while drawing the cursor, fall back to deriving it from the
-   * screen so that the matrix is still valid. */
-  const SculptSession *ss = ob.runtime->sculpt_session;
-  const StrokeCache *cache = ss != nullptr ? ss->cache : nullptr;
-  if (!texture_rotation.has_value() && cache != nullptr) {
-    copy_v3_v3(motion_normal_local, cache->tip_motion_normal_symm);
-  }
-  else {
-    angle = texture_rotation.value() + tip_rotation;
-    /* By convention, motion direction points down the brush's Y axis, the angle represents the X
-     * axis, normal is a 90 deg CCW rotation of the motion direction. */
-    float motion_normal_screen[2];
-    motion_normal_screen[0] = cosf(angle);
-    motion_normal_screen[1] = sinf(angle);
-    /* Convert view's brush normal direction to object-space. */
-    calc_local_from_screen(vc, tip_location, motion_normal_screen, motion_normal_local);
-  }
 
   /* Calculate the movement direction for the local matrix.
    * Note that there is a deliberate prioritization here: Our calculations are
@@ -2945,12 +2914,16 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
   if (cache->mirror_symmetry_pass == 0 && cache->radial_symmetry_pass == 0) {
     const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
     const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
-    calc_brush_local_mat(mask_tex->rot,
-                         cache->special_rotation,
-                         ob,
-                         eBrushFalloffShape(brush->falloff_shape) == PAINT_FALLOFF_SHAPE_SPHERE ?
-                             cache->sculpt_normal_symm :
-                             cache->view_normal_symm,
+    const float3 tip_normal = eBrushFalloffShape(brush->falloff_shape) ==
+                                      PAINT_FALLOFF_SHAPE_SPHERE ?
+                                  cache->sculpt_normal_symm :
+                                  cache->view_normal_symm;
+    const float3 motion_normal = calc_motion_normal_from_angle(
+        *cache->vc, cache->location_symm, mask_tex->rot + cache->special_rotation);
+    calc_brush_local_mat(tip_normal,
+                         motion_normal,
+                         cache->location_symm,
+                         cache->radius,
                          cache->brush_local_mat.ptr(),
                          cache->brush_local_mat_inv.ptr());
   }
@@ -3364,16 +3337,12 @@ static brushes::CursorSampleResult calc_brush_node_mask(const Depsgraph &depsgra
 
     tip_normal = tilt_apply_to_normal(tip_normal, *ss.cache, brush.tilt_strength_factor);
 
-    /* TODO: For brushes that does not support rake, we should allow users to set a starting
-     * rotation. Should be implemented after moving Rake and Rotation settings from the texture
-     * datablock. */
-    const float tip_rotation = sd.paint.runtime->brush_rotation;
     float4x4 brush_local_mat;
     float4x4 brush_local_mat_inv;
-    calc_brush_local_mat(std::nullopt,
-                         tip_rotation,
-                         ob,
-                         tip_normal,
+    calc_brush_local_mat(tip_normal,
+                         ss.cache->tip_motion_normal_symm,
+                         ss.cache->location_symm,
+                         ss.cache->radius,
                          brush_local_mat.ptr(),
                          brush_local_mat_inv.ptr());
 
@@ -6487,22 +6456,18 @@ void ensure_cache(Object &object)
 
 }  // namespace islands
 
-float4x4 cube_tip_init(const Sculpt &sd, const Object &ob, const Brush &brush)
+float4x4 cube_tip_init(const Sculpt & /*sd*/, const Object &ob, const Brush &brush)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
   float4x4 unused;
   float4x4 mat;
 
-  /* TODO: For brushes that does not support rake, we should allow users to set a starting
-   * rotation. Should be implemented after moving Rake and Rotation settings from the texture
-   * datablock. */
-  const float tip_rotation = sd.paint.runtime->brush_rotation;
-  calc_brush_local_mat(std::nullopt,
-                       tip_rotation,
-                       ob,
-                       eBrushFalloffShape(brush.falloff_shape) == PAINT_FALLOFF_SHAPE_SPHERE ?
+  calc_brush_local_mat(eBrushFalloffShape(brush.falloff_shape) == PAINT_FALLOFF_SHAPE_SPHERE ?
                            ss.cache->sculpt_normal_symm :
                            ss.cache->view_normal_symm,
+                       ss.cache->tip_motion_normal_symm,
+                       ss.cache->location_symm,
+                       ss.cache->radius,
                        unused.ptr(),
                        mat.ptr());
 
