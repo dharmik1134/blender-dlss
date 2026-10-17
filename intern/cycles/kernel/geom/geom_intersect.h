@@ -16,35 +16,35 @@ CCL_NAMESPACE_BEGIN
  * be stored. If the return value -1, then the intersection is to be ignored (nothing is to be
  * written to the local_isect->hits, and the intersection test function is to return false.
  *
- * The LocalIntersection is a templated type, allowing different types that implement similar data
+ * The LocalIntersections is a templated type, allowing different types that implement similar data
  * layout to be passed here. This is needed for the MetalRT, where it is not possible to access the
- * pointer to actual LocalIntersection from the git function. */
+ * pointer to actual LocalIntersections from the git function. */
 #ifdef __BVH_LOCAL__
-template<class LocalIntersection>
+template<class LocalIntersections>
 ccl_device_forceinline int local_intersect_get_record_index(
-    ccl_private LocalIntersection *local_isect,
+    ccl_private LocalIntersections *local_isects,
     const float isect_t,
     ccl_private uint *lcg_state,
     const int max_hits)
 {
   if (lcg_state) {
     /* Record up to max_hits intersections. */
-    for (int i = min(max_hits, int(local_isect->num_hits)) - 1; i >= 0; --i) {
-      if (local_isect->hits[i].t == isect_t) {
+    for (int i = min(max_hits, int(local_isects->num_hits)) - 1; i >= 0; --i) {
+      if (local_isects->hits[i].t == isect_t) {
         return -1;
       }
     }
 
-    local_isect->num_hits++;
+    local_isects->num_hits++;
 
     int hit;
-    if (local_isect->num_hits <= max_hits) {
-      hit = local_isect->num_hits - 1;
+    if (local_isects->num_hits <= max_hits) {
+      hit = local_isects->num_hits - 1;
     }
     else {
       /* Reservoir sampling: if we are at the maximum number of hits, randomly replace element or
        * skip it. */
-      hit = lcg_step_uint(lcg_state) % local_isect->num_hits;
+      hit = lcg_step_uint(lcg_state) % local_isects->num_hits;
       if (hit >= max_hits) {
         return -1;
       }
@@ -53,24 +53,24 @@ ccl_device_forceinline int local_intersect_get_record_index(
   }
 
   /* Record closest intersection only. */
-  if (local_isect->num_hits && isect_t > local_isect->hits[0].t) {
+  if (local_isects->num_hits && isect_t > local_isects->hits[0].t) {
     return -1;
   }
-  local_isect->num_hits = 1;
+  local_isects->num_hits = 1;
   return 0;
 }
 
 #  if defined(__KERNEL_METALRT__)
-template<class LocalIntersection>
+template<class LocalIntersections>
 ccl_device_forceinline int local_intersect_get_record_index(
-    ccl_private LocalIntersection *local_isect,
+    ccl_private LocalIntersections *local_isects,
     const float isect_t,
     ray_data uint *lcg_state,
     const int max_hits)
 {
   uint lcg_state_private = lcg_state ? *lcg_state : 0;
   const int hit_index = local_intersect_get_record_index(
-      local_isect, isect_t, lcg_state ? &lcg_state_private : nullptr, max_hits);
+      local_isects, isect_t, lcg_state ? &lcg_state_private : nullptr, max_hits);
   if (lcg_state) {
     *lcg_state = lcg_state_private;
   }
