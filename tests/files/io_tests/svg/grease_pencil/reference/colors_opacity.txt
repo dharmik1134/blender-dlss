@@ -1,0 +1,68 @@
+==== Grease Pencil objects: 1
+- Obj 'colors_opacity.svg' GREASEPENCIL data:'colors_opacity.svg'
+  - pos 0.000, 0.000, 0.000
+  - rot 0.000, 0.000, 0.000
+  - scl 1.000, 1.000, 1.000
+  - 1 materials: Both
+  - Layer 'Layer_001' frames:1
+    - Frame 1 strokes:3
+      - stroke 0 points:3 cyclic:True material:0
+      - stroke 1 points:3 cyclic:True material:0
+      - stroke 2 points:3 cyclic:True material:0
+  - attr 'curve_type' INT8 CURVE
+    - 2 2 2 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 1 1 1 
+  - attr 'fill_color' FLOAT_COLOR CURVE
+    - (0.216, 0.216, 0.216, 1.000)
+    - (1.000, 0.000, 0.000, 0.502)
+    - (0.000, 1.000, 0.000, 1.000)
+  - attr 'fill_id' INT CURVE
+    - 1 2 3 
+  - attr 'fill_opacity' FLOAT CURVE
+    - 1.000 0.502 1.000 
+  - attr 'handle_left' FLOAT_VECTOR POINT
+    - (-0.106, 0.000, 0.026)
+    - (-0.053, 0.000, 0.026)
+    - (-0.053, 0.000, -0.026)
+      ...
+    - (0.053, 0.000, 0.026)
+    - (0.106, 0.000, 0.026)
+    - (0.106, 0.000, -0.026)
+  - attr 'handle_right' FLOAT_VECTOR POINT
+    - (-0.106, 0.000, 0.026)
+    - (-0.053, 0.000, 0.026)
+    - (-0.053, 0.000, -0.026)
+      ...
+    - (0.053, 0.000, 0.026)
+    - (0.106, 0.000, 0.026)
+    - (0.106, 0.000, -0.026)
+  - attr 'handle_type_left' INT8 POINT
+    - 0 0 0 0 0 0 0 0 0 
+  - attr 'handle_type_right' INT8 POINT
+    - 0 0 0 0 0 0 0 0 0 
+  - attr 'material_index' INT CURVE
+    - 0 0 0 
+  - attr 'opacity' FLOAT POINT
+    - 1.000 1.000 1.000 0.251 0.251 0.251 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (-0.106, 0.000, 0.026)
+    - (-0.053, 0.000, 0.026)
+    - (-0.053, 0.000, -0.026)
+      ...
+    - (0.053, 0.000, 0.026)
+    - (0.106, 0.000, 0.026)
+    - (0.106, 0.000, -0.026)
+  - attr 'radius' FLOAT POINT
+    - 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 0.001 
+  - attr 'vertex_color' FLOAT_COLOR POINT
+    - (1.000, 0.216, 0.000, 1.000)
+    - (1.000, 0.216, 0.000, 1.000)
+    - (1.000, 0.216, 0.000, 1.000)
+      ...
+    - (0.000, 0.000, 0.000, 1.000)
+    - (0.000, 0.000, 0.000, 1.000)
+    - (0.000, 0.000, 0.000, 1.000)
+
+==== Grease Pencil materials: 1
+- Mat 'Both'

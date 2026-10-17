@@ -1514,7 +1514,7 @@ if(WITH_IO_GREASE_PENCIL AND TEST_SRC_DIR_EXISTS)
     io_grease_pencil_svg_import
     --python ${CMAKE_CURRENT_LIST_DIR}/io_grease_pencil_svg_import_test.py
     --
-    --testdir "${TEST_SRC_DIR}/io_tests/svg"
+    --testdir "${TEST_SRC_DIR}/io_tests/svg/grease_pencil"
     --outdir "${TEST_OUT_DIR}/io_grease_pencil_svg"
   )
 endif()

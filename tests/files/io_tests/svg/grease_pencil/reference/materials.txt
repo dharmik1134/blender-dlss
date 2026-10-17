@@ -1,0 +1,74 @@
+==== Grease Pencil objects: 1
+- Obj 'materials.svg' GREASEPENCIL data:'materials.svg'
+  - pos 0.000, 0.000, 0.000
+  - rot 0.000, 0.000, 0.000
+  - scl 1.000, 1.000, 1.000
+  - 3 materials: Stroke, Fill, Both
+  - Layer 'Layer_001' frames:1
+    - Frame 1 strokes:4
+      - stroke 0 points:3 cyclic:True material:0
+      - stroke 1 points:3 cyclic:True material:1
+      - stroke 2 points:3 cyclic:True material:2
+      - stroke 3 points:3 cyclic:True material:0
+  - attr 'curve_type' INT8 CURVE
+    - 2 2 2 2 
+  - attr 'cyclic' BOOLEAN CURVE
+    - 1 1 1 1 
+  - attr 'fill_color' FLOAT_COLOR CURVE
+    - (0.000, 0.000, 0.000, 1.000)
+    - (1.000, 0.000, 0.000, 1.000)
+    - (1.000, 0.000, 0.000, 1.000)
+    - (0.000, 0.000, 0.000, 1.000)
+  - attr 'fill_id' INT CURVE
+    - 0 2 3 0 
+  - attr 'fill_opacity' FLOAT CURVE
+    - 1.000 1.000 1.000 1.000 
+  - attr 'handle_left' FLOAT_VECTOR POINT
+    - (-0.106, 0.000, 0.079)
+    - (-0.053, 0.000, 0.079)
+    - (-0.053, 0.000, 0.026)
+      ...
+    - (-0.106, 0.000, -0.027)
+    - (-0.053, 0.000, -0.027)
+    - (-0.053, 0.000, -0.080)
+  - attr 'handle_right' FLOAT_VECTOR POINT
+    - (-0.106, 0.000, 0.079)
+    - (-0.053, 0.000, 0.079)
+    - (-0.053, 0.000, 0.026)
+      ...
+    - (-0.106, 0.000, -0.027)
+    - (-0.053, 0.000, -0.027)
+    - (-0.053, 0.000, -0.080)
+  - attr 'handle_type_left' INT8 POINT
+    - 0 0 0 0 0 ... 0 0 0 0 0 
+  - attr 'handle_type_right' INT8 POINT
+    - 0 0 0 0 0 ... 0 0 0 0 0 
+  - attr 'hide_stroke' BOOLEAN CURVE
+    - 0 1 0 1 
+  - attr 'material_index' INT CURVE
+    - 0 1 2 0 
+  - attr 'opacity' FLOAT POINT
+    - 1.000 1.000 1.000 1.000 1.000 ... 1.000 1.000 1.000 1.000 1.000 
+  - attr 'position' FLOAT_VECTOR POINT
+    - (-0.106, 0.000, 0.079)
+    - (-0.053, 0.000, 0.079)
+    - (-0.053, 0.000, 0.026)
+      ...
+    - (-0.106, 0.000, -0.027)
+    - (-0.053, 0.000, -0.027)
+    - (-0.053, 0.000, -0.080)
+  - attr 'radius' FLOAT POINT
+    - 0.001 0.001 0.001 0.000 0.000 ... 0.001 0.001 0.000 0.000 0.000 
+  - attr 'vertex_color' FLOAT_COLOR POINT
+    - (0.000, 0.000, 0.000, 1.000)
+    - (0.000, 0.000, 0.000, 1.000)
+    - (0.000, 0.000, 0.000, 1.000)
+      ...
+    - (0.000, 0.000, 0.000, 1.000)
+    - (0.000, 0.000, 0.000, 1.000)
+    - (0.000, 0.000, 0.000, 1.000)
+
+==== Grease Pencil materials: 3
+- Mat 'Both'
+- Mat 'Fill'
+- Mat 'Stroke'

@@ -1,0 +1,1 @@
+Error during import: Error: Could not open SVG

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <g id="first">
+    <path d="M 0 0 L 10 0" fill="none" stroke="#000000"/>
+    <path d="M 0 10 L 10 10" fill="none" stroke="#000000"/>
+  </g>
+  <g id="second">
+    <g id="inner">
+      <path d="M 20 0 L 30 0" fill="none" stroke="#000000"/>
+    </g>
+    <path d="M 20 10 L 30 10" fill="none" stroke="#000000"/>
+  </g>
+  <path d="M 40 0 L 50 0" fill="none" stroke="#000000"/>
+  <g>
+    <path d="M 40 10 L 50 10" fill="none" stroke="#000000"/>
+  </g>
+</svg>

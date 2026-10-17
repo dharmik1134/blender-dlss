@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+  <path transform="translate(48 24)" d="M 0 0 L 48 0" fill="none" stroke="#000000"/>
+  <g transform="translate(10 0)">
+    <path transform="rotate(90)" d="M 10 0 L 20 0" fill="none" stroke="#000000"/>
+  </g>
+  <path transform="scale(2 0.5)" d="M 10 40 L 20 40" fill="none" stroke="#000000"/>
+  <path transform="matrix(1 0.5 0 1 0 0)" d="M 0 80 L 40 80" fill="none" stroke="#000000"/>
+</svg>

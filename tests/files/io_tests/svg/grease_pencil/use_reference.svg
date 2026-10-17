@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="96" height="96" viewBox="0 0 96 96">
+  <defs>
+    <path id="square" d="M 0 0 L 30 0 L 30 30 L 0 30 Z"/>
+  </defs>
+  <use xlink:href="#square" x="10" y="10" fill="#ff0000"/>
+  <path d="M 56 56 L 86 56 L 86 86 L 56 86 Z" fill="#00ff00"/>
+</svg>
