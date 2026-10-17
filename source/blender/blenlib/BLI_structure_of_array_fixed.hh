@@ -4,7 +4,8 @@
 
 #pragma once
 
-#include "BLI_structure_of_array_span.hh"
+#include "BLI_structure_of_array_pointer.hh"
+#include "BLI_utildefines.hh"
 
 namespace blender {
 
@@ -15,8 +16,8 @@ inline auto to_fixed_soa_array_tuple(TypeSequence<SoaTypes...> /*types*/)
 }
 
 template<SoaType T, int64_t Capacity>
-class FixedSoaArrays : public SoaReadMixin<FixedSoaArrays<T, Capacity>, T>,
-                       public SoaWriteMixin<FixedSoaArrays<T, Capacity>, T> {
+class FixedSoaArray : public SoaReadMixin<FixedSoaArray<T, Capacity>, T>,
+                      public SoaWriteMixin<FixedSoaArray<T, Capacity>, T> {
  private:
   using SoaTypeSequence = soa_type_sequence_t<T>;
   using SoaArrayTuple = decltype(to_fixed_soa_array_tuple<Capacity>(SoaTypeSequence()));
@@ -26,6 +27,40 @@ class FixedSoaArrays : public SoaReadMixin<FixedSoaArrays<T, Capacity>, T>,
   SoaArrayTuple arrays_;
 
  public:
+  template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
+  {
+    return std::get<I>(arrays_).data();
+  }
+
+  template<int64_t I> SoaTypeSequence::template at_index<I> *data()
+  {
+    return std::get<I>(arrays_).data();
+  }
+
+  SoaPtr<T> data() const
+  {
+    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+      return SoaPtr<T>(std::get<I>(arrays_).data()...);
+    }(std::make_index_sequence<SoaTypeSequence::size()>());
+  }
+
+  MutableSoaPtr<T> data()
+  {
+    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+      return MutableSoaPtr<T>(std::get<I>(arrays_).data()...);
+    }(std::make_index_sequence<SoaTypeSequence::size()>());
+  }
+
+  operator SoaPtr<T>() const
+  {
+    return this->data();
+  }
+
+  operator MutableSoaPtr<T>()
+  {
+    return this->data();
+  }
+
   void assert_valid_index(const int64_t i) const
   {
     UNUSED_VARS_NDEBUG(i);
@@ -38,67 +73,10 @@ class FixedSoaArrays : public SoaReadMixin<FixedSoaArrays<T, Capacity>, T>,
     UNUSED_VARS_NDEBUG(range);
     BLI_assert(range.one_after_last() <= Capacity);
   }
-
-  template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
-  {
-    return std::get<I>(arrays_).data();
-  }
-
-  template<int64_t I> SoaTypeSequence::template at_index<I> *data()
-  {
-    return std::get<I>(arrays_).data();
-  }
-
-  ConstPointerTuple data() const
-  {
-    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
-      return ConstPointerTuple(std::get<I>(arrays_).data()...);
-    }(std::make_index_sequence<SoaTypeSequence::size()>());
-  }
-
-  MutablePointerTuple data()
-  {
-    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
-      return MutablePointerTuple(std::get<I>(arrays_).data()...);
-    }(std::make_index_sequence<SoaTypeSequence::size()>());
-  }
-
-  SoaSpans<T> as_span(const int64_t size) const
-  {
-    BLI_assert(size >= 0);
-    BLI_assert(size <= Capacity);
-    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
-      return SoaSpans<T>(size, this->template data<I>()...);
-    }(std::make_index_sequence<SoaTypeSequence::size()>());
-  }
-
-  MutableSoaSpans<T> as_mutable_span(const int64_t size)
-  {
-    BLI_assert(size >= 0);
-    BLI_assert(size <= Capacity);
-    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
-      return MutableSoaSpans<T>(size, this->template data<I>()...);
-    }(std::make_index_sequence<SoaTypeSequence::size()>());
-  }
-
-  operator SoaSpans<T>() const
-  {
-    return this->as_span(Capacity);
-  }
-
-  operator MutableSoaSpans<T>()
-  {
-    return this->as_mutable_span(Capacity);
-  }
 };
 
-template<typename T> constexpr bool is_FixedSoaArrays_v = false;
+template<typename T, int64_t Capacity> SoaPtr(const FixedSoaArray<T, Capacity> &) -> SoaPtr<T>;
 template<typename T, int64_t Capacity>
-constexpr bool is_FixedSoaArrays_v<FixedSoaArrays<T, Capacity>> = true;
-
-template<typename T, int64_t Capacity>
-SoaSpans(const FixedSoaArrays<T, Capacity> &) -> SoaSpans<T>;
-template<typename T, int64_t Capacity>
-MutableSoaSpans(FixedSoaArrays<T, Capacity> &) -> MutableSoaSpans<T>;
+MutableSoaPtr(FixedSoaArray<T, Capacity> &) -> MutableSoaPtr<T>;
 
 }  // namespace blender

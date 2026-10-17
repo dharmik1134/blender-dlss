@@ -385,7 +385,7 @@ set(SRC
   BLI_structure_of_array.hh
   BLI_structure_of_array_conversion.hh
   BLI_structure_of_array_fixed.hh
-  BLI_structure_of_array_span.hh
+  BLI_structure_of_array_pointer.hh
   BLI_sub_frame.hh
   BLI_subprocess.hh
   BLI_sys_types.hh

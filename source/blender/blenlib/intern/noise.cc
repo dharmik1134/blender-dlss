@@ -2749,7 +2749,7 @@ static float perlin_clamp_roughness(const float roughness)
 }
 
 template<typename T>
-static void perlin_noise_multi(const int64_t size, const SoaSpans<T> &positions, float *dst)
+static void perlin_noise_multi(const int64_t size, const SoaPtr<T> &positions, float *dst)
 {
   using namespace multi_eval;
   evaluate_element_wise<{.flatten = true}>(
@@ -2762,15 +2762,15 @@ static void perlin_noise_multi(const int64_t size, const SoaSpans<T> &positions,
 
 template<typename T, size_t MaxSize>
 static void perlin_signed_multi(const int64_t size,
-                                const SoaSpans<T> &positions,
+                                const SoaPtr<T> &positions,
                                 const float *fscale,
                                 float *dst)
 {
-  FixedSoaArrays<T, MaxSize> corrected_pos;
+  FixedSoaArray<T, MaxSize> corrected_pos;
   for (const int64_t i : IndexRange(size)) {
     corrected_pos.set(i, precision_correction(fscale[i] * positions.get(i)));
   }
-  perlin_noise_multi(size, corrected_pos.as_span(size), dst);
+  perlin_noise_multi(size, SoaPtr<T>(corrected_pos), dst);
   for (const int64_t i : IndexRange(size)) {
     dst[i] *= PERLIN_SCALE<soa_component_num<T>>;
   }
@@ -2778,7 +2778,7 @@ static void perlin_signed_multi(const int64_t size,
 
 template<typename T>
 static void perlin_distortion_multi(const int64_t size,
-                                    MutableSoaSpans<T> positions,
+                                    MutableSoaPtr<T> positions,
                                     const float *distortions)
 {
   using namespace multi_eval;
@@ -2794,7 +2794,7 @@ static void perlin_distortion_multi(const int64_t size,
 
 template<typename T, size_t MaxSize>
 static void perlin_fbm_multi(const int64_t size,
-                             const SoaSpans<T> &position,
+                             const SoaPtr<T> &position,
                              const float detail,
                              const float *roughness,
                              const float *lacuranity,
@@ -2850,7 +2850,7 @@ static void perlin_fbm_multi(const int64_t size,
 
 template<typename T, size_t MaxSize>
 static void perlin_multi_fractal_multi(const int64_t size,
-                                       const SoaSpans<T> &position,
+                                       const SoaPtr<T> &position,
                                        const float detail,
                                        const float *roughness,
                                        const float *lacunarity,
@@ -2885,7 +2885,7 @@ static void perlin_multi_fractal_multi(const int64_t size,
 
 template<typename T, size_t MaxSize>
 static void perlin_hetero_terrain_multi(const int64_t size,
-                                        const SoaSpans<T> &position,
+                                        const SoaPtr<T> &position,
                                         const float detail,
                                         const float *roughness,
                                         const float *lacunarity,
@@ -2932,7 +2932,7 @@ static void perlin_hetero_terrain_multi(const int64_t size,
 
 template<typename T, size_t MaxSize>
 static void perlin_hybrid_multi_fractal_multi(const int64_t size,
-                                              const SoaSpans<T> &position,
+                                              const SoaPtr<T> &position,
                                               const float detail,
                                               const float *roughness,
                                               const float *lacunarity,
@@ -2981,7 +2981,7 @@ static void perlin_hybrid_multi_fractal_multi(const int64_t size,
 
 template<typename T, size_t MaxSize>
 static void perlin_ridged_multi_fractal_multi(const int64_t size,
-                                              const SoaSpans<T> &position,
+                                              const SoaPtr<T> &position,
                                               const float detail,
                                               const float *roughness,
                                               const float *lacunarity,
@@ -3023,7 +3023,7 @@ static void perlin_ridged_multi_fractal_multi(const int64_t size,
 
 template<typename T, size_t MaxSize>
 static void perlin_select_multi(const int64_t size,
-                                const SoaSpans<T> &position,
+                                const SoaPtr<T> &position,
                                 const float detail,
                                 const float *roughness,
                                 const float *lacunarity,
@@ -3066,7 +3066,7 @@ static void perlin_select_multi(const int64_t size,
 
 template<typename T, int MaxSize>
 static void perlin_float_fractal_distorted_chunk(const int64_t size,
-                                                 const SoaSpans<T> &position,
+                                                 const SoaPtr<T> &position,
                                                  const float *scale,
                                                  const float *roughness,
                                                  const float *lacunarity,
@@ -3079,15 +3079,15 @@ static void perlin_float_fractal_distorted_chunk(const int64_t size,
                                                  const bool normalize,
                                                  float *dst)
 {
-  FixedSoaArrays<T, MaxSize> final_position;
+  FixedSoaArray<T, MaxSize> final_position;
   for (const int64_t i : IndexRange(size)) {
     final_position.set(i, position.get(i) * scale[i]);
   }
   if (use_distortion) {
-    perlin_distortion_multi(size, final_position.as_mutable_span(size), distortion);
+    perlin_distortion_multi(size, final_position.data(), distortion);
   }
   perlin_select_multi<T, MaxSize>(size,
-                                  final_position.as_span(size),
+                                  final_position.data(),
                                   detail,
                                   roughness,
                                   lacunarity,
@@ -3100,7 +3100,7 @@ static void perlin_float_fractal_distorted_chunk(const int64_t size,
 
 template<typename T, int MaxSize>
 static void perlin_color_fractal_distored_chunk(const int64_t size,
-                                                const SoaSpans<T> &position,
+                                                const SoaPtr<T> &position,
                                                 const float *scale,
                                                 const float *roughness,
                                                 const float *lacunarity,
@@ -3111,14 +3111,14 @@ static void perlin_color_fractal_distored_chunk(const int64_t size,
                                                 const bool use_distortion,
                                                 const int type,
                                                 const bool normalize,
-                                                MutableSoaSpans<ColorGeometry4f> dst)
+                                                MutableSoaPtr<ColorGeometry4f> dst)
 {
-  FixedSoaArrays<T, MaxSize> final_position;
+  FixedSoaArray<T, MaxSize> final_position;
   for (const int64_t i : IndexRange(size)) {
     final_position.set(i, position.get(i) * scale[i]);
   }
   if (use_distortion) {
-    perlin_distortion_multi(size, final_position.as_mutable_span(size), distortion);
+    perlin_distortion_multi(size, final_position.data(), distortion);
   }
   // TODO: These offsets might need to differ based on T for compatibility.
   static std::array<float3, 3> channel_offset = {
@@ -3126,7 +3126,7 @@ static void perlin_color_fractal_distored_chunk(const int64_t size,
   // TODO: Change soa pointers from tuple to array is all types are the same.
   const std::array<float *, 3> r_channels{dst.data<0>(), dst.data<1>(), dst.data<2>()};
   for (const int channel : IndexRange(3)) {
-    FixedSoaArrays<T, MaxSize> offset_position;
+    FixedSoaArray<T, MaxSize> offset_position;
     for (const int64_t i : IndexRange(size)) {
       offset_position.set(i, final_position.get(i) + channel_offset[channel]);
     }
@@ -3168,7 +3168,7 @@ void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &pa
             const float *distortion,
             float *dst) {
           perlin_float_fractal_distorted_chunk<float, chunk_size>(size,
-                                                                  SoaSpans<float>(size, position),
+                                                                  position,
                                                                   scale,
                                                                   roughness,
                                                                   lacunarity,
@@ -3227,7 +3227,7 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size,
-            const SoaSpans<float3> position_3d,
+            const SoaPtr<float3> position_3d,
             const float *scale,
             const float *roughness,
             const float *lacunarity,
@@ -3235,7 +3235,7 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
             const float *gain,
             const float *distortion,
             float *dst) {
-          const SoaSpans<float2> position_2d{size, position_3d.data<0>(), position_3d.data<1>()};
+          const SoaPtr<float2> position_2d{position_3d.data<0>(), position_3d.data<1>()};
           perlin_float_fractal_distorted_chunk<float2, chunk_size>(size,
                                                                    position_2d,
                                                                    scale,
@@ -3296,7 +3296,7 @@ void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size,
-            const SoaSpans<float3> position,
+            const SoaPtr<float3> position,
             const float *scale,
             const float *roughness,
             const float *lacunarity,
@@ -3365,7 +3365,7 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size,
-            const SoaSpans<float3> position_3d,
+            const SoaPtr<float3> position_3d,
             const float *position_1d,
             const float *scale,
             const float *roughness,
@@ -3374,11 +3374,8 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
             const float *gain,
             const float *distortion,
             float *dst) {
-          const SoaSpans<float4> position_4d{size,
-                                             position_3d.data<0>(),
-                                             position_3d.data<1>(),
-                                             position_3d.data<2>(),
-                                             position_1d};
+          const SoaPtr<float4> position_4d{
+              position_3d.data<0>(), position_3d.data<1>(), position_3d.data<2>(), position_1d};
           perlin_float_fractal_distorted_chunk<float4, chunk_size>(size,
                                                                    position_4d,
                                                                    scale,
@@ -3440,14 +3437,14 @@ void perlin_color_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
     evaluate_chunked_varray<chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size,
-            const SoaSpans<float3> position,
+            const SoaPtr<float3> position,
             const float *scale,
             const float *roughness,
             const float *lacunarity,
             const float *offset,
             const float *gain,
             const float *distortion,
-            MutableSoaSpans<ColorGeometry4f> dst) {
+            MutableSoaPtr<ColorGeometry4f> dst) {
           perlin_color_fractal_distored_chunk<float3, chunk_size>(size,
                                                                   position,
                                                                   scale,

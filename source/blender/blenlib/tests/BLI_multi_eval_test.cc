@@ -88,8 +88,8 @@ TEST(MultiEval, TwoInputsOneOutput)
 
 TEST(MultiEval, SoaBuffers)
 {
-  FixedSoaArrays<float3, 4> in;
-  FixedSoaArrays<float3, 4> out;
+  FixedSoaArray<float3, 4> in;
+  FixedSoaArray<float3, 4> out;
   in.set(0, float3(1.0f, 0.0f, 0.0f));
   in.set(1, float3(0.0f, 2.0f, 0.0f));
   in.set(2, float3(0.0f, 0.0f, 3.0f));

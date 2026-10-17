@@ -181,7 +181,7 @@ template<bool UseSoa, typename T, int64_t MaxSize> struct TempSoaStorage {
   using type = DummySoaArrays;
 };
 template<typename T, int64_t MaxSize> struct TempSoaStorage<true, T, MaxSize> {
-  using type = FixedSoaArrays<T, MaxSize>;
+  using type = FixedSoaArray<T, MaxSize>;
 };
 
 template<int64_t MaxChunkSize,

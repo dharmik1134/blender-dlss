@@ -7,7 +7,7 @@
 #include <concepts>
 
 #include "BLI_memory_utils.hh"
-#include "BLI_structure_of_array_span.hh"
+#include "BLI_structure_of_array_pointer.hh"
 
 namespace blender::multi_eval {
 
@@ -174,7 +174,10 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_args(T &&v)
   using Base = typename ParamTag::base_type;
   if constexpr (ParamTag::use_soa) {
     static_assert(is_SoaReadible_v<DecayT>);
-    return v.data();
+    /* Create a tuple of the raw pointers. */
+    return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
+      return std::tuple(v.template data<I>()...);
+    }(std::make_index_sequence<soa_component_num<Base>>());
   }
   else if constexpr (std::is_pointer_v<DecayT> &&
                      std::is_same_v<std::remove_cv_t<std::remove_pointer_t<DecayT>>, Base>)

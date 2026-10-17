@@ -346,9 +346,7 @@ class NoiseFunction : public mf::MultiFunction {
         if (compute_color) {
           perlin_color_fractal_distorted_varray_3d(perlin_params, vector, r_color);
           if (compute_factor) {
-            mask.foreach_index([&](const int64_t i) {
-              r_factor[i] = r_color[i][0];
-            });
+            mask.foreach_index([&](const int64_t i) { r_factor[i] = r_color[i][0]; });
           }
         }
         else if (compute_factor) {

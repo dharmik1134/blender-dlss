@@ -6,7 +6,6 @@
 
 #include "BLI_index_range.hh"
 #include "BLI_structure_of_array_conversion.hh"
-#include "BLI_utildefines.hh"
 
 namespace blender {
 
@@ -139,46 +138,29 @@ template<typename Derived, typename ValueT> class SoaWriteMixin : public SoaWrit
   }
 };
 
-template<SoaType T> class MutableSoaSpans;
+template<typename T> constexpr bool is_SoaReadible_v = std::derived_from<T, SoaReadMixinBase>;
+template<typename T> constexpr bool is_SoaWritible_v = std::derived_from<T, SoaWriteMixinBase>;
 
-template<SoaType T> class SoaSpans : public SoaReadMixin<SoaSpans<T>, T> {
+template<SoaType T> class MutableSoaPtr;
+
+template<SoaType T> class SoaPtr : public SoaReadMixin<SoaPtr<T>, T> {
  private:
   using SoaTypeSequence = soa_type_sequence_t<T>;
   using PointerTuple = decltype(to_soa_const_pointer_tuple(SoaTypeSequence()));
 
-  int64_t size_ = 0;
-  PointerTuple pointers_{};
+  PointerTuple pointers_;
 
  public:
-  SoaSpans() = default;
+  SoaPtr() = default;
 
   template<typename... Pointers>
-  SoaSpans(const int64_t size, const Pointers *...pointers)
+  SoaPtr(const Pointers *...pointers)
     requires(sizeof...(Pointers) == SoaTypeSequence::size())
-      : size_(size), pointers_(pointers...)
+      : pointers_(pointers...)
   {
-    BLI_assert(size >= 0);
   }
 
-  SoaSpans(const MutableSoaSpans<T> &spans);
-
-  int64_t size() const
-  {
-    return size_;
-  }
-
-  void assert_valid_index(const int64_t i) const
-  {
-    UNUSED_VARS_NDEBUG(i);
-    BLI_assert(i >= 0);
-    BLI_assert(i < size_);
-  }
-
-  void assert_valid_range(const IndexRange range) const
-  {
-    UNUSED_VARS_NDEBUG(range);
-    BLI_assert(range.one_after_last() <= size_);
-  }
+  SoaPtr(const MutableSoaPtr<T> &src);
 
   template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
   {
@@ -189,45 +171,28 @@ template<SoaType T> class SoaSpans : public SoaReadMixin<SoaSpans<T>, T> {
   {
     return pointers_;
   }
+
+  void assert_valid_index(const int64_t /*i*/) const {}
+  void assert_valid_range(const IndexRange /*range*/) const {}
 };
 
 template<SoaType T>
-class MutableSoaSpans : public SoaReadMixin<MutableSoaSpans<T>, T>,
-                        public SoaWriteMixin<MutableSoaSpans<T>, T> {
+class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
+                      public SoaWriteMixin<MutableSoaPtr<T>, T> {
  private:
   using SoaTypeSequence = soa_type_sequence_t<T>;
   using PointerTuple = decltype(to_soa_pointer_tuple(SoaTypeSequence()));
 
-  int64_t size_ = 0;
   PointerTuple pointers_{};
 
  public:
-  MutableSoaSpans() = default;
+  MutableSoaPtr() = default;
 
   template<typename... Pointers>
-  MutableSoaSpans(const int64_t size, Pointers *...pointers)
+  MutableSoaPtr(Pointers *...pointers)
     requires(sizeof...(Pointers) == SoaTypeSequence::size())
-      : size_(size), pointers_(pointers...)
+      : pointers_(pointers...)
   {
-    BLI_assert(size >= 0);
-  }
-
-  int64_t size() const
-  {
-    return size_;
-  }
-
-  void assert_valid_index(const int64_t i) const
-  {
-    UNUSED_VARS_NDEBUG(i);
-    BLI_assert(i >= 0);
-    BLI_assert(i < size_);
-  }
-
-  void assert_valid_range(const IndexRange range) const
-  {
-    UNUSED_VARS_NDEBUG(range);
-    BLI_assert(range.one_after_last() <= size_);
   }
 
   template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
@@ -244,23 +209,16 @@ class MutableSoaSpans : public SoaReadMixin<MutableSoaSpans<T>, T>,
   {
     return pointers_;
   }
+
+  void assert_valid_index(const int64_t /*i*/) const {}
+  void assert_valid_range(const IndexRange /*range*/) const {}
 };
 
-template<SoaType T> inline SoaSpans<T>::SoaSpans(const MutableSoaSpans<T> &spans)
+template<SoaType T> inline SoaPtr<T>::SoaPtr(const MutableSoaPtr<T> &src)
 {
   [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
-    size_ = spans.size();
-    pointers_ = PointerTuple{spans.template data<I>()...};
+    pointers_ = PointerTuple{src.template data<I>()...};
   }(std::make_index_sequence<SoaTypeSequence::size()>());
 }
-
-template<typename T> constexpr bool is_SoaSpans_v = false;
-template<typename T> constexpr bool is_SoaSpans_v<SoaSpans<T>> = true;
-
-template<typename T> constexpr bool is_MutableSoaSpans_v = false;
-template<typename T> constexpr bool is_MutableSoaSpans_v<MutableSoaSpans<T>> = true;
-
-template<typename T> constexpr bool is_SoaReadible_v = std::derived_from<T, SoaReadMixinBase>;
-template<typename T> constexpr bool is_SoaWritible_v = std::derived_from<T, SoaWriteMixinBase>;
 
 }  // namespace blender

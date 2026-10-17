@@ -105,7 +105,7 @@ TEST_F(MultiEvalVArrayTest, EvaluateChunkedVArrayInt3)
   Array<int3> out(2);
 
   evaluate_chunked_varray<64>(
-      [](const int64_t size, const SoaSpans<int3> a, const int3 *b, MutableSoaSpans<int3> r_out) {
+      [](const int64_t size, const SoaPtr<int3> a, const int3 *b, MutableSoaPtr<int3> r_out) {
         for (const int64_t i : IndexRange(size)) {
           r_out.set(i, a.get(i) * b[i]);
         }

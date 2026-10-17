@@ -12,7 +12,7 @@ namespace blender::tests {
 
 TEST(StructureOfArray, Simple)
 {
-  FixedSoaArrays<float3, 5> buffer;
+  FixedSoaArray<float3, 5> buffer;
   float *xs = buffer.data<0>();
   float *ys = buffer.data<1>();
   float *zs = buffer.data<2>();
@@ -38,7 +38,7 @@ TEST(StructureOfArray, DerivedColorType)
 {
   EXPECT_TRUE(SoaType<ColorGeometry4f>);
 
-  FixedSoaArrays<ColorGeometry4f, 4> buffer;
+  FixedSoaArray<ColorGeometry4f, 4> buffer;
   buffer.set(1, ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));
   EXPECT_EQ(buffer.data<0>()[1], 0.1f);
   EXPECT_EQ(buffer.data<1>()[1], 0.2f);
@@ -49,7 +49,7 @@ TEST(StructureOfArray, DerivedColorType)
 
 TEST(StructureOfArray, Float3TransposeRoundtrip)
 {
-  FixedSoaArrays<float3, 7> buffer;
+  FixedSoaArray<float3, 7> buffer;
   float3 src[7];
   for (const int64_t i : IndexRange(7)) {
     src[i] = float3(float(i), float(i) + 0.25f, float(i) + 0.5f);
@@ -71,7 +71,7 @@ TEST(StructureOfArray, Float3TransposeRoundtrip)
 
 TEST(StructureOfArray, Float4AndColorTransposeRoundtrip)
 {
-  FixedSoaArrays<float4, 5> fbuffer;
+  FixedSoaArray<float4, 5> fbuffer;
   float4 fsrc[5];
   for (const int64_t i : IndexRange(5)) {
     fsrc[i] = float4(float(i), float(i) + 0.1f, float(i) + 0.2f, float(i) + 0.3f);
@@ -83,7 +83,7 @@ TEST(StructureOfArray, Float4AndColorTransposeRoundtrip)
     EXPECT_EQ(fdst[i], fsrc[i]);
   }
 
-  FixedSoaArrays<ColorGeometry4f, 6> cbuffer;
+  FixedSoaArray<ColorGeometry4f, 6> cbuffer;
   ColorGeometry4f csrc[6];
   for (const int64_t i : IndexRange(6)) {
     csrc[i] = ColorGeometry4f(float(i), float(i) + 0.1f, float(i) + 0.2f, 1.0f);
@@ -96,56 +96,52 @@ TEST(StructureOfArray, Float4AndColorTransposeRoundtrip)
   }
 }
 
-TEST(StructureOfArray, SoaSpans)
+TEST(StructureOfArray, SoaPtr)
 {
   float xs[4] = {1, 2, 3, 4};
   float ys[4] = {5, 6, 7, 8};
   float zs[4] = {9, 10, 11, 12};
 
-  MutableSoaSpans<float3> mutable_spans(4, xs, ys, zs);
-  EXPECT_EQ(mutable_spans.size(), 4);
-  mutable_spans.set(1, float3(20, 30, 40));
+  MutableSoaPtr<float3> mutable_ptr(xs, ys, zs);
+  mutable_ptr.set(1, float3(20, 30, 40));
   EXPECT_EQ(xs[1], 20);
   EXPECT_EQ(ys[1], 30);
   EXPECT_EQ(zs[1], 40);
-  EXPECT_EQ(mutable_spans.get(1), float3(20, 30, 40));
+  EXPECT_EQ(mutable_ptr.get(1), float3(20, 30, 40));
 
-  const SoaSpans<float3> spans = mutable_spans;
-  EXPECT_EQ(spans.size(), 4);
-  EXPECT_EQ(spans.get(0), float3(1, 5, 9));
-  EXPECT_EQ(spans.get(1), float3(20, 30, 40));
+  const SoaPtr<float3> ptr = mutable_ptr;
+  EXPECT_EQ(ptr.get(0), float3(1, 5, 9));
+  EXPECT_EQ(ptr.get(1), float3(20, 30, 40));
 
   float3 values[4];
-  spans.get_multiple(values, 4);
+  ptr.get_multiple(values, 4);
   EXPECT_EQ(values[2], float3(3, 7, 11));
 
   float3 src[4] = {float3(1), float3(2), float3(3), float3(4)};
-  mutable_spans.set_multiple(src, 4);
+  mutable_ptr.set_multiple(src, 4);
   EXPECT_EQ(xs[3], 4);
   EXPECT_EQ(ys[3], 4);
   EXPECT_EQ(zs[3], 4);
 }
 
-TEST(StructureOfArray, SpansFromFixedSoaArrays)
+TEST(StructureOfArray, PtrFromFixedSoaArray)
 {
-  FixedSoaArrays<float3, 8> arrays;
+  FixedSoaArray<float3, 8> arrays;
   arrays.set(0, float3(1, 2, 3));
   arrays.set(2, float3(4, 5, 6));
 
-  MutableSoaSpans mutable_spans = arrays.as_mutable_span(3);
-  EXPECT_EQ(mutable_spans.size(), 3);
-  EXPECT_EQ(mutable_spans.get(0), float3(1, 2, 3));
-  mutable_spans.set(1, float3(7, 8, 9));
+  MutableSoaPtr mutable_ptr = arrays.data();
+  EXPECT_EQ(mutable_ptr.get(0), float3(1, 2, 3));
+  mutable_ptr.set(1, float3(7, 8, 9));
   EXPECT_EQ(arrays.get(1), float3(7, 8, 9));
 
-  SoaSpans spans = arrays.as_span(3);
-  EXPECT_EQ(spans.size(), 3);
-  EXPECT_EQ(spans.get(2), float3(4, 5, 6));
+  SoaPtr ptr = arrays.data();
+  EXPECT_EQ(ptr.get(2), float3(4, 5, 6));
 
-  MutableSoaSpans full_mutable_spans = arrays;
-  EXPECT_EQ(full_mutable_spans.size(), 8);
-  SoaSpans full_spans = arrays;
-  EXPECT_EQ(full_spans.size(), 8);
+  MutableSoaPtr full_mutable_ptr = arrays;
+  EXPECT_EQ(full_mutable_ptr.get(0), float3(1, 2, 3));
+  SoaPtr full_ptr = arrays;
+  EXPECT_EQ(full_ptr.get(2), float3(4, 5, 6));
 }
 
 }  // namespace blender::tests
