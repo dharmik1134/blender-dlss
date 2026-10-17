@@ -38,8 +38,6 @@ MetalDeviceQueue::MetalDeviceQueue(MetalDevice *device)
     event_queue_ = dispatch_queue_create("com.cycles.metal.event_queue", nullptr);
     shared_event_listener_ = [[MTLSharedEventListener alloc] initWithDispatchQueue:event_queue_];
 
-    wait_semaphore_ = dispatch_semaphore_create(0);
-
     if (auto *str = getenv("CYCLES_METAL_PROFILING")) {
       if (atoi(str) && [mtlDevice_ supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary])
       {
@@ -634,16 +632,35 @@ bool MetalDeviceQueue::synchronize()
 
       uint64_t shared_event_id_ = this->shared_event_id_++;
 
-      __block dispatch_semaphore_t block_sema = wait_semaphore_;
+      /* Use a semaphore per synchronization, as it may be signaled twice when the command buffer
+       * fails: once by the error handler and possibly once by the shared event. */
+      dispatch_semaphore_t wait_semaphore = dispatch_semaphore_create(0);
+      /* Captured by value, so each block retains the semaphore. */
+      dispatch_semaphore_t block_sema = wait_semaphore;
+      MetalDevice *device = metal_device_;
       [shared_event_ notifyListener:shared_event_listener_
                             atValue:shared_event_id_
                               block:^(id<MTLSharedEvent> /*sharedEvent*/, uint64_t /*value*/) {
                                 dispatch_semaphore_signal(block_sema);
                               }];
 
+      /* When the command buffer fails (e.g. GPU page fault or timeout), the commands after the
+       * failure are not executed, including the shared event signal. Wake up from the completion
+       * handler in that case, so the error is reported instead of waiting forever. */
+      [mtlCommandBuffer_ addCompletedHandler:^(id<MTLCommandBuffer> command_buffer) {
+        if (command_buffer.status != MTLCommandBufferStatusCompleted) {
+          if (!device->have_error()) {
+            device->set_error(string_printf("Command buffer not completed. status = %d.",
+                                            int(command_buffer.status)));
+          }
+          dispatch_semaphore_signal(block_sema);
+        }
+      }];
+
       [mtlCommandBuffer_ encodeSignalEvent:shared_event_ value:shared_event_id_];
       [mtlCommandBuffer_ commit];
-      dispatch_semaphore_wait(wait_semaphore_, DISPATCH_TIME_FOREVER);
+      dispatch_semaphore_wait(wait_semaphore, DISPATCH_TIME_FOREVER);
+      dispatch_release(wait_semaphore);
 
       [mtlCommandBuffer_ release];
 
@@ -789,7 +806,10 @@ id<MTLComputeCommandEncoder> MetalDeviceQueue::get_compute_encoder(DeviceKernel 
   close_blit_encoder();
 
   if (!mtlCommandBuffer_) {
-    mtlCommandBuffer_ = [mtlCommandQueue_ commandBuffer];
+    /* Detailed encoder execution status has a performance cost, only use it for debugging. */
+    mtlCommandBuffer_ = (verbose_tracing_ || profiling_enabled_) ?
+                            [mtlCommandQueue_ commandBufferWithDescriptor:command_buffer_desc_] :
+                            [mtlCommandQueue_ commandBuffer];
     [mtlCommandBuffer_ retain];
   }
 
@@ -830,7 +850,10 @@ id<MTLBlitCommandEncoder> MetalDeviceQueue::get_blit_encoder()
   close_compute_encoder();
 
   if (!mtlCommandBuffer_) {
-    mtlCommandBuffer_ = [mtlCommandQueue_ commandBuffer];
+    /* Detailed encoder execution status has a performance cost, only use it for debugging. */
+    mtlCommandBuffer_ = (verbose_tracing_ || profiling_enabled_) ?
+                            [mtlCommandQueue_ commandBufferWithDescriptor:command_buffer_desc_] :
+                            [mtlCommandQueue_ commandBuffer];
     [mtlCommandBuffer_ retain];
   }
 

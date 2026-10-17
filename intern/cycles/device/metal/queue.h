@@ -78,7 +78,6 @@ class MetalDeviceQueue : public DeviceQueue {
   MetalDispatchPipeline active_pipelines_[DEVICE_KERNEL_NUM];
 
   dispatch_queue_t event_queue_;
-  dispatch_semaphore_t wait_semaphore_;
 
   uint64_t shared_event_id_;
   uint64_t command_buffers_submitted_ = 0;
