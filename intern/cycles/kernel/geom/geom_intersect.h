@@ -59,6 +59,25 @@ ccl_device_forceinline int local_intersect_get_record_index(
   local_isect->num_hits = 1;
   return 0;
 }
+
+#  if defined(__KERNEL_METALRT__)
+template<class LocalIntersection>
+ccl_device_forceinline int local_intersect_get_record_index(
+    ccl_private LocalIntersection *local_isect,
+    const float isect_t,
+    ray_data uint *lcg_state,
+    const int max_hits)
+{
+  uint lcg_state_private = lcg_state ? *lcg_state : 0;
+  const int hit_index = local_intersect_get_record_index(
+      local_isect, isect_t, lcg_state ? &lcg_state_private : nullptr, max_hits);
+  if (lcg_state) {
+    *lcg_state = lcg_state_private;
+  }
+  return hit_index;
+}
+#  endif
+
 #endif /* __BVH_LOCAL__ */
 
 CCL_NAMESPACE_END
