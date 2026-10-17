@@ -645,6 +645,13 @@ static const char *wm_context_member_from_ptr(const bContext *C,
       }
       case ID_BR: {
         const enum eContextObjectMode mode = CTX_data_mode_enum(C);
+        const SpaceLink *space_data = CTX_wm_space_data(C);
+
+        if (space_data != nullptr && space_data->spacetype == SPACE_IMAGE) {
+          member_id = "tool_settings.image_paint.brush";
+          is_id = true;
+          break;
+        }
 
         switch (mode) {
           case CTX_MODE_PAINT_GREASE_PENCIL:
