@@ -659,7 +659,7 @@ class NodeTreeMainUpdater {
       result.output_changed = true;
     }
 
-    if (this->update_panel_toggle_names(ntree)) {
+    if (this->update_panel_toggle_sockets(ntree)) {
       result.interface_changed = true;
     }
 
@@ -2233,9 +2233,10 @@ class NodeTreeMainUpdater {
   }
 
   /**
-   * Update the panel toggle sockets to use the same name as the panel.
+   * Update the panel toggle sockets to use the same name and description as the panel.
+   * The toggle socket is not shown separately in the UI, so it should not keep its own values.
    */
-  bool update_panel_toggle_names(bNodeTree &ntree)
+  bool update_panel_toggle_sockets(bNodeTree &ntree)
   {
     bool changed = false;
     ntree.ensure_interface_cache();
@@ -2248,6 +2249,11 @@ class NodeTreeMainUpdater {
         if (!STREQ(panel->name_, toggle_socket->name_)) {
           MEM_SAFE_DELETE(toggle_socket->name_);
           toggle_socket->name_ = BLI_strdup_null(panel->name_);
+          changed = true;
+        }
+        if (StringRef(panel->description_) != StringRef(toggle_socket->description_)) {
+          MEM_SAFE_DELETE(toggle_socket->description_);
+          toggle_socket->description_ = BLI_strdup_null(panel->description_);
           changed = true;
         }
       }
