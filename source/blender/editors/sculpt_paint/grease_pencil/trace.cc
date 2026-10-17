@@ -46,6 +46,11 @@
 
 #include "trace_util.hh"
 
+#include "UI_interface_c.hh"
+#include "UI_interface_layout.hh"
+
+#include "UI_resources.hh"
+
 namespace blender {
 
 #ifdef WITH_POTRACE
@@ -514,6 +519,42 @@ static wmOperatorStatus grease_pencil_trace_image_invoke(bContext *C,
   return WM_operator_props_dialog_popup(C, op, 250);
 }
 
+static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
+{
+  ui::Layout &layout = *op->layout;
+
+  layout.use_property_split_set(true);
+  layout.use_property_decorate_set(false);
+  layout.row(true).prop(op->ptr, "color_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+
+  const ColorMode color_mode = ColorMode(RNA_enum_get(op->ptr, "color_mode"));
+  switch (color_mode) {
+    case ColorMode::Threshold: {
+      layout.row(true).prop(op->ptr, "threshold", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+      break;
+    }
+    case ColorMode::Grayscale: {
+      layout.row(true).prop(op->ptr, "color_number", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+      break;
+    }
+    case ColorMode::Palette: {
+      break;
+    }
+    case ColorMode::Extract: {
+      layout.row(true).prop(op->ptr, "color_number", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+      break;
+    }
+  }
+
+  layout.separator();
+
+  layout.row(true).prop(op->ptr, "target", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  layout.row(true).prop(op->ptr, "mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  layout.row(true).prop(op->ptr, "use_current_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  layout.row(true).prop(op->ptr, "frame_number", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  layout.row(true).prop(op->ptr, "turnpolicy", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+}
+
 static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
 {
   PropertyRNA *prop;
@@ -584,6 +625,7 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
   ot->invoke = grease_pencil_trace_image_invoke;
   ot->exec = grease_pencil_trace_image_exec;
   ot->poll = grease_pencil_trace_image_poll;
+  ot->ui = grease_pencil_trace_image_ui;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -638,7 +680,7 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
                "color_mode",
                color_modes,
                int(ColorMode::Threshold),
-               "Mode",
+               "Color Mode",
                "Determines what colors to use");
   RNA_def_int(ot->srna,
               "color_number",
