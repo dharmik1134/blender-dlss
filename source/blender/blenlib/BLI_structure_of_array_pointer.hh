@@ -60,6 +60,11 @@ template<typename Derived, typename ValueT> class SoaReadMixin : public SoaReadM
   }
 
  public:
+  ValueT operator[](const int64_t i) const
+  {
+    return this->get_impl(soa_index_sequence, i);
+  }
+
   ValueT get(const int64_t i) const
   {
     return this->get_impl(soa_index_sequence, i);

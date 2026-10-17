@@ -368,7 +368,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
               }
               else {
                 for (int64_t i = 0; i < chunk_size; i++) {
-                  param_buffer[sliced_mask[i]] = soa_buffer.get(i);
+                  param_buffer[sliced_mask[i]] = soa_buffer[i];
                 }
               }
             }
@@ -389,7 +389,7 @@ inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tag
               }
               else {
                 for (int64_t i = 0; i < chunk_size; i++) {
-                  param_buffer[sliced_mask[i]] = soa_buffer.get(i);
+                  param_buffer[sliced_mask[i]] = soa_buffer[i];
                 }
               }
             }

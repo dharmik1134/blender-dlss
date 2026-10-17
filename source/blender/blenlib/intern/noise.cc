@@ -2768,7 +2768,7 @@ static void perlin_signed_multi(const int64_t size,
 {
   FixedSoaArray<T, MaxSize> corrected_pos;
   for (const int64_t i : IndexRange(size)) {
-    corrected_pos.set(i, precision_correction(fscale[i] * positions.get(i)));
+    corrected_pos.set(i, precision_correction(fscale[i] * positions[i]));
   }
   perlin_noise_multi<T>(size, corrected_pos.data(), dst);
   for (const int64_t i : IndexRange(size)) {
@@ -3081,7 +3081,7 @@ static void perlin_float_fractal_distorted_chunk(const int64_t size,
 {
   FixedSoaArray<T, MaxSize> final_position;
   for (const int64_t i : IndexRange(size)) {
-    final_position.set(i, position.get(i) * scale[i]);
+    final_position.set(i, position[i] * scale[i]);
   }
   if (use_distortion) {
     perlin_distortion_multi(size, final_position.data(), distortion);
@@ -3115,7 +3115,7 @@ static void perlin_color_fractal_distored_chunk(const int64_t size,
 {
   FixedSoaArray<T, MaxSize> final_position;
   for (const int64_t i : IndexRange(size)) {
-    final_position.set(i, position.get(i) * scale[i]);
+    final_position.set(i, position[i] * scale[i]);
   }
   if (use_distortion) {
     perlin_distortion_multi(size, final_position.data(), distortion);
@@ -3128,7 +3128,7 @@ static void perlin_color_fractal_distored_chunk(const int64_t size,
   for (const int channel : IndexRange(3)) {
     FixedSoaArray<T, MaxSize> offset_position;
     for (const int64_t i : IndexRange(size)) {
-      offset_position.set(i, final_position.get(i) + channel_offset[channel]);
+      offset_position.set(i, final_position[i] + channel_offset[channel]);
     }
     perlin_select_multi<T, MaxSize>(size,
                                     offset_position,
