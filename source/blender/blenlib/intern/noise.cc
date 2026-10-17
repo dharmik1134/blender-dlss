@@ -3384,7 +3384,8 @@ Vector<IndexMask> perlin_split_mask(LinearAllocator<> &allocator,
     const float detail = perlin_clamp_detail(detail_varray[i]);
     const float detail_floor = math::floor(detail);
     PerlinSplitKey key;
-    /* TODO: Comment why detail is quantized this way. */
+    /* Quantize this way so that the number of octaves is the same for each element in the same
+     * mask, also taking partial octaves into account. */
     key.detail = detail_floor + 0.5f * (detail != detail_floor);
     key.has_distortion = distortion_varray[i] != 0.0f;
     indices_by_key.add(key, i);
