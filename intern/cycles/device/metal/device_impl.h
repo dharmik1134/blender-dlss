@@ -200,6 +200,7 @@ class MetalDevice : public Device {
 
   void image_alloc(device_image &mem);
   void image_alloc_as_buffer(device_image &mem);
+  void image_info_ensure_capacity(uint image_info_id);
   void image_copy_to(device_image &mem);
   void image_free(device_image &mem);
 
