@@ -661,8 +661,8 @@ void calc_brush_plane(const Depsgraph &depsgraph,
                       float3 &r_area_co);
 
 std::optional<float3> sample_plane_normal(const Depsgraph &depsgraph,
-                                          const Object &ob,
                                           const Brush &brush,
+                                          const Object &ob,
                                           const IndexMask &node_mask);
 
 std::optional<int> nearest_vert_calc_mesh(const bke::pbvh::Tree &pbvh,

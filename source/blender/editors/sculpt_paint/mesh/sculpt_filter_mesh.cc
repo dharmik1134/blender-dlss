@@ -192,7 +192,7 @@ void cache_init(bContext *C,
         });
 
     const std::optional<float3> area_normal = sample_plane_normal(
-        *depsgraph, ob, *brush, node_mask);
+        *depsgraph, *brush, ob, node_mask);
     if (BKE_paint_brush_for_read(&sd.paint) && area_normal) {
       ss.filter_cache->initial_normal = *area_normal;
       ss.last_normal = ss.filter_cache->initial_normal;
