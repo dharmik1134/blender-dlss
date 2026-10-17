@@ -679,7 +679,7 @@ ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float3 position)
 
 ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float4 position)
 {
-  return perlin_noise(precision_correction(position)) * PERLIN_SCALE<3>;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE<4>;
 }
 
 /* Positive versions of perlin noise in the range [0, 1]. */
