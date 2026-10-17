@@ -14,6 +14,18 @@
 
 namespace blender::multi_eval::tests {
 
+static_assert(
+    std::is_same_v<
+        decltype(detail::param_tags_from_str_and_args<"ioi", SoaPtr<float3>, int *, char *>()),
+        TypeSequence<ParamTag<ParamCategory::Input, float3, true>,
+                     ParamTag<ParamCategory::Output, int>,
+                     ParamTag<ParamCategory::Input, char>>>);
+static_assert(std::is_same_v<
+              decltype(detail::param_tags_from_str_and_args<"io#i", float3 *, int *, char *>()),
+              TypeSequence<ParamTag<ParamCategory::Input, float3>,
+                           ParamTag<ParamCategory::Output, int, true>,
+                           ParamTag<ParamCategory::Input, char>>>);
+
 TEST(MultiEval, InputOutputSpans)
 {
   const Array<int> in{1, 2, 3, 4};

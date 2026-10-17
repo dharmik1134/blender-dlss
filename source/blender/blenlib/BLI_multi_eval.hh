@@ -4,8 +4,10 @@
 
 #pragma once
 
+#include <cassert>
 #include <concepts>
 
+#include "BLI_fixed_string.hh"
 #include "BLI_memory_utils.hh"
 #include "BLI_structure_of_array_pointer.hh"
 
@@ -18,12 +20,6 @@ enum class ParamCategory {
 };
 
 template<ParamCategory Category, typename T, bool UseSoa = false> struct ParamTag {
-  enum class Type {
-    Input,
-    Output,
-    Mutable,
-  };
-
   static constexpr ParamCategory category = Category;
   static constexpr bool use_soa = UseSoa;
   using base_type = T;
@@ -31,12 +27,55 @@ template<ParamCategory Category, typename T, bool UseSoa = false> struct ParamTa
   static_assert(!UseSoa || SoaType<T>);
 };
 
-template<typename T, bool UseSoa = false>
-using InputParamTag = ParamTag<ParamCategory::Input, T, UseSoa>;
-template<typename T, bool UseSoa = false>
-using MutableParamTag = ParamTag<ParamCategory::Mutable, T, UseSoa>;
-template<typename T, bool UseSoa = false>
-using OutputParamTag = ParamTag<ParamCategory::Output, T, UseSoa>;
+namespace detail {
+constexpr ParamCategory char_to_param_category(const char c)
+{
+  switch (c) {
+    case 'i':
+      return ParamCategory::Input;
+    case 'm':
+      return ParamCategory::Mutable;
+    case 'o':
+      return ParamCategory::Output;
+  }
+  assert(false);
+  return ParamCategory::Input;
+}
+
+struct Tag {
+  ParamCategory category;
+  bool use_soa = false;
+};
+
+template<FixedString Str, typename... Args>
+constexpr std::array<Tag, sizeof...(Args)> str_and_args_to_tags_array()
+{
+  const size_t args_num = sizeof...(Args);
+  std::array<Tag, args_num> tags;
+  size_t arg_i = 0;
+  size_t str_i = 0;
+  while (arg_i < args_num) {
+    tags[arg_i].category = char_to_param_category(Str.data[str_i]);
+    str_i++;
+    if (Str.data[str_i] == '#') {
+      tags[arg_i].use_soa = true;
+      str_i++;
+    }
+    arg_i++;
+  }
+  return tags;
+}
+
+template<FixedString Str, typename... Args> constexpr auto param_tags_from_str_and_args()
+{
+  constexpr std::array<Tag, sizeof...(Args)> tags = str_and_args_to_tags_array<Str, Args...>();
+  return [&]<size_t... I>(std::index_sequence<I...> /**/) {
+    return TypeSequence<ParamTag<tags[I].category,
+                                 std::decay_t<decltype(std::declval<Args>()[0])>,
+                                 tags[I].use_soa || is_SoaReadible_v<Args>>...>();
+  }(std::index_sequence_for<Args...>());
+}
+}  // namespace detail
 
 /**
  *  Depending on the use-case, it may be benefitial to explicitly instruct the compiler to flatten
