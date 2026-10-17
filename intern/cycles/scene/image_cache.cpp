@@ -398,7 +398,18 @@ device_image &ImageCache::alloc_tile(Device &device,
     img = new_img.get();
     images.replace(image_info_id, std::move(new_img));
 
+#ifdef __APPLE__
+    /* Pack fewer tiles into the image for large tile sizes, to stay within the maximum
+     * texture width. Unused slots are permanently marked as occupied. */
+    const int max_tiles = std::clamp(
+        TILE_IMAGE_MAX_WIDTH / tile_size_padded, 1, TILE_IMAGE_MAX_TILES);
+    img->occupancy_reserved = (max_tiles >= 64) ? 0 : ~((uint64_t(1) << max_tiles) - 1);
+    img->occupancy = img->occupancy_reserved;
+
+    img->alloc(tile_size_padded * max_tiles, tile_size_padded);
+#else
     img->alloc(tile_size_padded * TILE_IMAGE_MAX_TILES, tile_size_padded);
+#endif
     tile_offset = 0;
 
     stats.add_tiled_bytes(img->memory_size());
@@ -468,7 +479,7 @@ void ImageCache::free_tile(const KernelTileDescriptor tile)
     it_first_free->second = std::min(size_t(image_info_id), it_first_free->second);
   }
 
-  if (img->occupancy == 0) {
+  if (img->occupancy == img->occupancy_reserved) {
     /* All tiles free, remove the device image entirely. */
     stats.remove_tiled_bytes(img->memory_size());
     deferred_updates.erase(images[image_info_id]);

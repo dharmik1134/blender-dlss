@@ -93,12 +93,17 @@ class ImageCache {
     using device_image::device_image;
 
     uint64_t occupancy = 0;
+    /* Occupancy bits for slots that don't fit in the image, always set. */
+    uint64_t occupancy_reserved = 0;
 
     DeviceImageKey key() const;
   };
 
   static const int TILE_IMAGE_MAX_TILES = 64;
   static_assert(TILE_IMAGE_MAX_TILES <= sizeof(uint64_t) * 8);
+  /* Maximum width of a tile image. Metal does not support 2D textures wider than 16384 pixels,
+   * which would be exceeded by 64 tiles for tile sizes of 256 and up. */
+  static const int TILE_IMAGE_MAX_WIDTH = 16384;
 
   unique_ptr_vector<DeviceImage> images;
   unordered_map<DeviceImageKey, size_t, DeviceImageKey::Hash> images_first_free;
