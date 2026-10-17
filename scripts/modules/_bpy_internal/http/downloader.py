@@ -656,9 +656,9 @@ class BackgroundDownloader:
         my_side, subprocess_side = _mp_context.Pipe(duplex=True)
         self._connection = my_side
 
-        # Android lacks multiprocessing support and cannot spawn the bundled Python executable. Run the download worker
+        # Android/iOS lacks multiprocessing support and cannot spawn the bundled Python executable. Run the download worker
         # in a thread instead, keeping reports and callbacks on the main thread through the existing pipe.
-        worker_type = threading.Thread if sys.platform == 'android' else _mp_context.Process
+        worker_type = threading.Thread if sys.platform == 'android' or sys.platform == 'ios' else _mp_context.Process
         self._downloader_process = worker_type(
             name="BackgroundDownloader",
             target=_download_queued_items,
