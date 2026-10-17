@@ -3098,6 +3098,25 @@ static void perlin_float_fractal_distorted_chunk(const int64_t size,
                                   dst);
 }
 
+template<typename T> static std::array<T, 3> perlin_color_channel_offsets()
+{
+  /* The specific values are chosen for compatiblity. The first value is 0.0f so color.r matches
+   * the factor output of the noise texture node. */
+  if constexpr (std::is_same_v<T, float>) {
+    return {0.0f, random_float_offset(1.0f), random_float_offset(2.0f)};
+  }
+  else if constexpr (std::is_same_v<T, float2>) {
+    return {float2(0.0f), random_float2_offset(2.0f), random_float2_offset(3.0f)};
+  }
+  else if constexpr (std::is_same_v<T, float3>) {
+    return {float3(0.0f), random_float3_offset(3.0f), random_float3_offset(4.0f)};
+  }
+  else {
+    static_assert(std::is_same_v<T, float4>);
+    return {float4(0.0f), random_float4_offset(4.0f), random_float4_offset(5.0f)};
+  }
+}
+
 template<typename T, int MaxSize>
 static void perlin_color_fractal_distored_chunk(const int64_t size,
                                                 const SoaPtr<T> &position,
@@ -3120,13 +3139,11 @@ static void perlin_color_fractal_distored_chunk(const int64_t size,
   if (use_distortion) {
     perlin_distortion_multi(size, final_position.data(), distortion);
   }
-  // TODO: These offsets might need to differ based on T for compatibility.
-  static std::array<float3, 3> channel_offset = {
-      float3(0.0f, 0.0f, 0.0f), random_float3_offset(3.0f), random_float3_offset(4.0f)};
+  static const std::array<T, 3> channel_offsets = perlin_color_channel_offsets<T>();
   for (const int channel : IndexRange(3)) {
     FixedSoaArray<T, MaxSize> offset_position;
     for (const int64_t i : IndexRange(size)) {
-      offset_position.set(i, final_position[i] + channel_offset[channel]);
+      offset_position.set(i, final_position[i] + channel_offsets[channel]);
     }
     perlin_select_multi<T, MaxSize>(size,
                                     offset_position,
@@ -3336,17 +3353,15 @@ void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
     return;
   }
   params.mask.foreach_index([&](const int64_t i) {
-    r_values[i] = noise::perlin_fractal_distorted(
-        position[i] * params.scale[i],
-        // TODO: These clamps also need to be used in the new code.
-        perlin_clamp_detail(params.detail[i]),
-        perlin_clamp_roughness(params.roughness[i]),
-        params.lacunarity[i],
-        params.offset[i],
-        params.gain[i],
-        params.distortion[i],
-        params.type,
-        params.normalize);
+    r_values[i] = noise::perlin_fractal_distorted(position[i] * params.scale[i],
+                                                  perlin_clamp_detail(params.detail[i]),
+                                                  perlin_clamp_roughness(params.roughness[i]),
+                                                  params.lacunarity[i],
+                                                  params.offset[i],
+                                                  params.gain[i],
+                                                  params.distortion[i],
+                                                  params.type,
+                                                  params.normalize);
   });
 }
 
