@@ -975,7 +975,11 @@ static void WIDGETGROUP_geometry_nodes_refresh(const bContext *C, wmGizmoGroup *
           return;
         }
         if (!nmd_orig.runtime->eval_log) {
-          /* Can't create gizmos without any logged data. */
+          /* Can't create gizmos without any logged data, so rerun modifier to make sure that
+           * logged data exists. */
+          DEG_id_tag_update_for_side_effect_request(
+              depsgraph, const_cast<ID *>(&object_orig.id), ID_RECALC_GEOMETRY);
+          WM_main_add_notifier(NC_GEOM | ND_DATA, nullptr);
           return;
         }
         Object *object_eval = DEG_get_evaluated(depsgraph, const_cast<Object *>(&object_orig));
