@@ -95,12 +95,12 @@ void CheckExpectedFeatures(const vector<Feature>& detected_features,
   }
 
   for (int i = 0; i < expected_features.size(); ++i) {
-    const Feature& extected_feature = expected_features[i];
+    const Feature& expected_feature = expected_features[i];
     bool found = false;
     for (int j = 0; j < detected_features.size(); ++j) {
       const Feature& detected_feature = detected_features[j];
-      if (extected_feature.x == detected_feature.x &&
-          extected_feature.y == detected_feature.y) {
+      if (expected_feature.x == detected_feature.x &&
+          expected_feature.y == detected_feature.y) {
         found = true;
         break;
       }
