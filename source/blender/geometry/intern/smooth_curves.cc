@@ -80,14 +80,6 @@ static void gaussian_blur_1D(const Span<T> src,
   const int64_t total_points = src.size();
   const int64_t last_pt = total_points - 1;
 
-  const int threads_num = BLI_system_thread_count();
-
-  constexpr int64_t min_grain_size = 1024;  // 1 << 10
-  constexpr int64_t max_grain_size = 32768; // 1 << 15
-
-  const int64_t grain_size = std::clamp(
-      last_pt / (threads_num * 4), min_grain_size, max_grain_size);
-
   for (const int64_t step : IndexRange(iterations)) {
     const int offset = iterations - step;
     step_weights[step] = {offset, curr_w - curr_w2};
@@ -95,57 +87,71 @@ static void gaussian_blur_1D(const Span<T> src,
     curr_w2 *= (n_half * 3 + offset) / double(n_half * 3 + 1 - offset);
   }
   const double final_w_diff = curr_w - curr_w2;
+  const int64_t max_offset = iterations;
+  const int64_t safe_begin = std::min(max_offset, total_points);
+  const int64_t safe_end = std::max(safe_begin, total_points - max_offset);
+  const IndexRange safe(safe_begin, safe_end - safe_begin); /* may be empty */
+
+  const int threads_num = BLI_system_thread_count();
+
+  constexpr int64_t min_grain_size = 1024;
+  constexpr int64_t max_grain_size = 32768;
+
+  const int64_t grain_size = std::clamp(
+      (safe.size() -1 )/ (threads_num * 4), min_grain_size, max_grain_size);
 
   /* Compute and apply smoothing weights in a single parallel pass. */
   devirtualize_varray(influence_by_point, [&](const auto influence_by_point) {
-    if (is_cyclic) {
-      threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
-        for (const int64_t index : range) {
-          T accum(0);
-          double total_w = 0.0;
-          const T cval = src[index];
+    threading::parallel_for(safe, grain_size, [&](const IndexRange range) {
+      for (const int64_t index : range) {
+        T accum(0);
+        double total_w = 0.0;
+        const T cval = src[index];
 
-          for (const StepWeight &sw : step_weights) {
-            const int64_t offset = sw.offset % total_points;
-            double w = sw.w_diff;
+        for (const StepWeight &sw : step_weights) {
+          const int64_t offset = sw.offset;
+          double w = sw.w_diff;
 
-            int64_t before = index - offset;
+          int64_t before = index - offset;
+          int64_t after = index + offset;
+          accum += (src[before] - cval) * w;
+          accum += (src[after] - cval) * w;
+          total_w += w * 2;
+        }
+        total_w += final_w_diff;
+        dst[index] = cval + (influence_by_point[index] * accum) / total_w;
+      }
+    });
+
+    const IndexRange edges[2] = {IndexRange(0, safe_begin),
+                                 IndexRange(safe_end, total_points - safe_end)};
+    for (const IndexRange edge : edges) {
+      for (const int64_t index : edge) {
+        if (!smooth_ends && !is_cyclic && ELEM(index, 0, last_pt)) {
+          dst[index] = src[index];
+          continue;
+        }
+
+        T accum(0);
+        double total_w = 0.0;
+        const T cval = src[index];
+
+        for (const StepWeight &sw : step_weights) {
+          const int64_t offset = sw.offset;
+          double w_before = sw.w_diff;
+          double w_after = sw.w_diff;
+
+          int64_t before = index - offset;
+          int64_t after = index + offset;
+
+          if (is_cyclic) {
+            before = before % total_points;
             if (before < 0) {
               before += total_points;
             }
-            int64_t after = index + offset;
-            if(after >= total_points){
-              after -= total_points;
-            }
-
-            accum += (src[before] - cval) * w;
-            accum += (src[after] - cval) * w;
-            total_w += w*2;
+            after = after % total_points;
           }
-          total_w += final_w_diff;
-          dst[index] = cval + (influence_by_point[index] * accum) / total_w;
-        }
-      });
-    }
-    else {
-      threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
-        for (const int64_t index : range) {
-          if (!smooth_ends && ELEM(index, 0, last_pt)) {
-            dst[index] = src[index];
-            continue;
-          }
-          T accum(0);
-          double total_w = 0.0;
-          const T cval = src[index];
-
-          for (const StepWeight &sw : step_weights) {
-            const int offset = sw.offset;
-            double w_before = sw.w_diff;
-            double w_after = sw.w_diff;
-
-            int64_t before = index - offset;
-            int64_t after = index + offset;
-
+          else {
             if (!smooth_ends && (before < 0)) {
               w_before *= -before / float(index);
             }
@@ -155,16 +161,15 @@ static void gaussian_blur_1D(const Span<T> src,
               w_after *= (after - (total_points - 1)) / float(total_points - 1 - index);
             }
             after = math::min(after, last_pt);
-
-            accum += (src[before] - cval) * w_before;
-            accum += (src[after] - cval) * w_after;
-            total_w += w_before + w_after;
           }
 
-          total_w += final_w_diff;
-          dst[index] = cval + (influence_by_point[index] * accum) / total_w;
+          accum += (src[before] - cval) * w_before;
+          accum += (src[after] - cval) * w_after;
+          total_w += w_before + w_after;
         }
-      });
+        total_w += final_w_diff;
+        dst[index] = cval + (influence_by_point[index] * accum) / total_w;
+      }
     }
   });
 }
