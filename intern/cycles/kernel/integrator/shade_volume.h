@@ -1996,6 +1996,15 @@ ccl_device void volume_integrate_null_scattering(KernelGlobals kg,
     volume_integrate_heterogeneous(kg, state, ray, sd, *rng_state, render_buffer, vstate, result);
   }
 
+#  ifdef __KERNEL_METAL__
+  if (sd->runtime_flag & SR_CACHE_MISS) {
+    /* The volume will be integrated again once the missing texture tiles are loaded. Writing
+     * emission, denoising features or optical depth now would add them twice, with values
+     * computed from placeholder texture colors. */
+    return;
+  }
+#  endif
+
   volume_direct_scatter_mis(ray, vstate, equiangular_coeffs, result);
 
   /* Write accumulated emission. */
@@ -2421,6 +2430,13 @@ ccl_device_forceinline void volume_integrate_ray_marching(
       }
     }
   }
+
+#  ifdef __KERNEL_METAL__
+  if (sd->runtime_flag & SR_CACHE_MISS) {
+    /* Integrated again once the missing texture tiles are loaded, don't write anything yet. */
+    return;
+  }
+#  endif
 
   /* Write accumulated emission. */
   if (!is_zero(accum_emission)) {

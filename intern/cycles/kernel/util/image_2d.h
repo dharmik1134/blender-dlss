@@ -146,14 +146,33 @@ kernel_image_tile_map(KernelGlobals kg,
       kernel_data_write(image_texture_tile_descriptors,
                         tex.tile_descriptor_offset + tile_offset,
                         tile_descriptor);
+#  ifndef __KERNEL_METAL__
       /* Set access state that will be read back to host. Using a byte
        * instead of a bitmask avoids the need for atomics. */
       kernel_data_array(
           image_texture_tile_access_state)[access_index] = KERNEL_TILE_ACCESS_REQUESTED;
+#  endif
     }
+#  ifdef __KERNEL_METAL__
+    if (tile_descriptor != KERNEL_TILE_LOAD_FAILED) {
+      /* Set access state that will be read back to host. Using a byte
+       * instead of a bitmask avoids the need for atomics. This is written for every
+       * pending tile and not only on the first request, since the access state may have
+       * been cleared (e.g. by cache eviction after a cancelled render) while the descriptor
+       * still holds a request. Otherwise the tile would never be loaded. */
+      if (kernel_data_array(image_texture_tile_access_state)[access_index] !=
+          KERNEL_TILE_ACCESS_REQUESTED)
+      {
+        kernel_data_array(
+            image_texture_tile_access_state)[access_index] = KERNEL_TILE_ACCESS_REQUESTED;
+      }
+      sd->runtime_flag |= SR_CACHE_MISS;
+    }
+#  else
     if (tile_descriptor == KERNEL_TILE_LOAD_REQUEST) {
       sd->runtime_flag |= SR_CACHE_MISS;
     }
+#  endif
     return tile_descriptor;
 #else
     /* For CPU, load tile immediately. */

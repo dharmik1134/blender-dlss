@@ -115,12 +115,17 @@ struct KernelImageUDIM {
 /* Tile descriptor load status. Values lower than these mean the tile has been
  * successfully loaded, and the value encodes where the tile is stored.
  * - LOAD_NONE: Tile has never been accessed and is not in memory.
- * - LOAD_REQUEST: Kernel requests this tile to be loaded.
+ * - LOAD_REQUEST: Kernel requests this tile to be loaded. On macOS any host loader may claim it,
+ *   as the kernel that requested it may have been cancelled before the request was serviced.
  * - LOAD_FAILED: Tile loading failed, will not try again.
+ * - LOAD_IN_PROGRESS: A host thread claimed the tile and is loading it (macOS only).
  */
 #define KERNEL_TILE_LOAD_NONE 0xFFFFFFFFU
 #define KERNEL_TILE_LOAD_REQUEST (KERNEL_TILE_LOAD_NONE - 1)
 #define KERNEL_TILE_LOAD_FAILED (KERNEL_TILE_LOAD_NONE - 2)
+#if defined(__APPLE__) || defined(__KERNEL_METAL__)
+#  define KERNEL_TILE_LOAD_IN_PROGRESS (KERNEL_TILE_LOAD_NONE - 3)
+#endif
 
 /* Tile access state, written by the kernel and read back by the host.
  * - NONE: Tile has not been accessed since the last clear.
@@ -186,7 +191,11 @@ ccl_device_inline uint kernel_tile_descriptor_offset(const KernelTileDescriptor 
 
 ccl_device_inline bool kernel_tile_descriptor_loaded(const KernelTileDescriptor tile)
 {
+#if defined(__APPLE__) || defined(__KERNEL_METAL__)
+  return tile < KERNEL_TILE_LOAD_IN_PROGRESS;
+#else
   return tile < KERNEL_TILE_LOAD_FAILED;
+#endif
 }
 
 #ifndef __KERNEL_GPU__

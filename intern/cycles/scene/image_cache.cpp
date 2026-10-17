@@ -711,6 +711,22 @@ void ImageCache::load_requested_tiles(Device &device,
       continue;
     }
 
+#ifdef __APPLE__
+    /* Skip if tile is already loaded, failed or being loaded by another thread. */
+    const KernelTileDescriptor existing = descriptors[tile_idx];
+    if (existing != KERNEL_TILE_LOAD_NONE && existing != KERNEL_TILE_LOAD_REQUEST) {
+      continue;
+    }
+
+    /* Atomically claim this tile slot. If another thread or GPU callback wins the race,
+     * skip and let the winner load it. We don't require KERNEL_TILE_LOAD_REQUEST because
+     * the access state might be set without it even if that race condition is unlikely. */
+    if (atomic_cas_uint32(&descriptors[tile_idx], existing, KERNEL_TILE_LOAD_IN_PROGRESS) !=
+        existing)
+    {
+      continue;
+    }
+#else
     /* Skip if tile is already loaded or failed. */
     const KernelTileDescriptor existing = descriptors[tile_idx];
     if (kernel_tile_descriptor_loaded(existing) || existing == KERNEL_TILE_LOAD_FAILED) {
@@ -725,6 +741,7 @@ void ImageCache::load_requested_tiles(Device &device,
     if (old != KERNEL_TILE_LOAD_NONE && old != KERNEL_TILE_LOAD_REQUEST) {
       continue;
     }
+#endif
 
     /* Find miplevel for this tile index, and compute tile pixel coordinates. */
     size_t level_start;
@@ -764,6 +781,51 @@ void ImageCache::load_requested_tile(Device &device,
 {
   /* This is called by the CPU kernel to immediately load a tile. */
 
+#ifdef __APPLE__
+  OIIO::atomic_backoff backoff;
+  while (true) {
+    const KernelTileDescriptor tile_descriptor_old = atomic_load_uint32(&r_tile_descriptor);
+    if (kernel_tile_descriptor_loaded(tile_descriptor_old) ||
+        tile_descriptor_old == KERNEL_TILE_LOAD_FAILED)
+    {
+      return;
+    }
+
+    if (tile_descriptor_old == KERNEL_TILE_LOAD_IN_PROGRESS) {
+      /* Wait for other thread to load the tile. */
+      backoff();
+      continue;
+    }
+
+    /* If we can atomically set KERNEL_TILE_LOAD_IN_PROGRESS, this thread is responsible for
+     * loading the tile. A pending KERNEL_TILE_LOAD_REQUEST from a GPU kernel can be claimed
+     * too, since nobody may be servicing it anymore. */
+    if (atomic_cas_uint32(&r_tile_descriptor, tile_descriptor_old, KERNEL_TILE_LOAD_IN_PROGRESS) ==
+        tile_descriptor_old)
+    {
+      break;
+    }
+  }
+
+  {
+    const InterpolationType interpolation = InterpolationType(tex.interpolation);
+    const ExtensionType extension = ExtensionType(tex.extension);
+    const size_t bit_index = &r_tile_descriptor - dscene.image_texture_tile_descriptors.data();
+
+    KernelTileDescriptor tile_descriptor_new = load_tile(device,
+                                                         dscene,
+                                                         loader,
+                                                         metadata,
+                                                         interpolation,
+                                                         extension,
+                                                         miplevel + miplevel_offset,
+                                                         x,
+                                                         y,
+                                                         true,
+                                                         bit_index);
+    atomic_store_uint32(&r_tile_descriptor, tile_descriptor_new);
+  }
+#else
   /* If we can atomically set KERNEL_TILE_LOAD_REQUEST, this thread is responsible
    * for loading the tile. */
   KernelTileDescriptor tile_descriptor_old = r_tile_descriptor;
@@ -795,6 +857,7 @@ void ImageCache::load_requested_tile(Device &device,
   while (r_tile_descriptor == KERNEL_TILE_LOAD_REQUEST) {
     backoff();
   }
+#endif
 }
 
 /* Statistics. */
