@@ -832,7 +832,11 @@ void MetalKernelPipeline::compile()
                      [[error localizedDescription] UTF8String]);
       }
       else {
-        path_cache_kernel_mark_added_and_clear_old(metalbin_path);
+        /* Keep more old kernels than the default. Kernels are specific to the scene's features
+         * and settings, so with a few scenes the default limit causes frequent recompilation,
+         * which takes minutes for the largest kernels. Binaries are around 10 MB at most. */
+        const size_t max_old_kernels_of_same_type = 23;
+        path_cache_kernel_mark_added_and_clear_old(metalbin_path, max_old_kernels_of_same_type);
       }
     }
   }
@@ -862,8 +866,23 @@ void MetalKernelPipeline::compile()
 bool MetalDeviceKernels::load(MetalDevice *device, MetalPipelineType pso_type)
 {
   auto *shader_cache = get_shader_cache(device->mtlDevice);
+
+  /* Request the shader evaluation kernels first. They are used during scene update (e.g. for
+   * displacement and background importance maps) before rendering can start, and would
+   * otherwise wait in the queue behind the large integrator kernels, which can take minutes. */
+  auto is_shader_eval_kernel = [](const int i) {
+    return i >= DEVICE_KERNEL_SHADER_EVAL_DISPLACE &&
+           i <= DEVICE_KERNEL_SHADER_EVAL_VOLUME_DENSITY;
+  };
   for (int i = 0; i < DEVICE_KERNEL_NUM; i++) {
-    shader_cache->load_kernel((DeviceKernel)i, device, pso_type);
+    if (is_shader_eval_kernel(i)) {
+      shader_cache->load_kernel((DeviceKernel)i, device, pso_type);
+    }
+  }
+  for (int i = 0; i < DEVICE_KERNEL_NUM; i++) {
+    if (!is_shader_eval_kernel(i)) {
+      shader_cache->load_kernel((DeviceKernel)i, device, pso_type);
+    }
   }
   return true;
 }
