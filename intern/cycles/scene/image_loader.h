@@ -5,10 +5,13 @@
 #pragma once
 
 #include <atomic>
+#include <map>
+#include <tuple>
 
 #include "util/param.h"
 #include "util/string.h"
 #include "util/types_image.h"
+#include "util/vector.h"
 
 CCL_NAMESPACE_BEGIN
 
@@ -28,6 +31,13 @@ struct ImageLoaderParams {
   std::atomic<int> &tx_failure_num;
 };
 
+/* Decoded tiles of a single image, keyed by mip level and tile position, used to avoid decoding
+ * the same tile multiple times while loading a batch of tiles. An empty buffer means decoding
+ * failed. Not thread safe. */
+struct ImageTileDecodeCache {
+  std::map<std::tuple<int, int64_t, int64_t>, vector<uint8_t>> tiles;
+};
+
 /* Image loader base class, that can be subclassed to load image data
  * from custom sources (file, memory, procedurally generated, etc). */
 class ImageLoader {
@@ -45,7 +55,10 @@ class ImageLoader {
   virtual bool load_pixels(const ImageMetaData &metadata, void *pixels) = 0;
 
   /* Load pixels for a single tile, if ImageMetaData.tile_size is set.
-   * This is expected to call metadata.conform_pixels(). */
+   * This is expected to call metadata.conform_pixels().
+   *
+   * The optional decode cache can be used to reuse decoded tiles when loading multiple tiles
+   * of the same image, as each tile also needs pixels from adjacent tiles for padding. */
   virtual bool load_pixels_tile(const ImageMetaData & /*metadata*/,
                                 const int /*miplevel*/,
                                 const int64_t /*x*/,
@@ -56,7 +69,8 @@ class ImageLoader {
                                 const int64_t /*y_stride*/,
                                 const int64_t /*padding*/,
                                 const ExtensionType /*extension*/,
-                                uint8_t * /*pixels*/)
+                                uint8_t * /*pixels*/,
+                                ImageTileDecodeCache * /*decode_cache*/ = nullptr)
   {
     return false;
   }

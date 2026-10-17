@@ -34,7 +34,8 @@ class OIIOImageLoader : public ImageLoader {
                         int64_t y_stride,
                         int64_t padding,
                         ExtensionType extension,
-                        uint8_t *pixels) override;
+                        uint8_t *pixels,
+                        ImageTileDecodeCache *decode_cache = nullptr) override;
 
   string name() const override;
 

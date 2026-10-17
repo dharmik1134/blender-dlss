@@ -683,6 +683,16 @@ class device_image : public device_memory {
   uint image_info_id = 0;
   KernelImageInfo info;
 
+  /* Optional hints for copying to the device, used by devices that support it, others always
+   * copy the full image.
+   * - Region: only the columns in this range changed since the last copy. Zero width means the
+   *   full image.
+   * - Allocate only: on first allocation the contents are not needed yet, as they will be fully
+   *   written and copied before use. */
+  size_t copy_region_x = 0;
+  size_t copy_region_width = 0;
+  bool alloc_only = false;
+
  protected:
   size_t size(const size_t width, const size_t height)
   {

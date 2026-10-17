@@ -1189,10 +1189,12 @@ void MetalDevice::image_alloc(device_image &mem)
         return;
       }
 
-      [mtlTexture replaceRegion:MTLRegionMake2D(0, 0, mem.data_width, mem.data_height)
-                    mipmapLevel:0
-                      withBytes:mem.host_pointer
-                    bytesPerRow:src_pitch];
+      if (!mem.alloc_only) {
+        [mtlTexture replaceRegion:MTLRegionMake2D(0, 0, mem.data_width, mem.data_height)
+                      mipmapLevel:0
+                        withBytes:mem.host_pointer
+                      bytesPerRow:src_pitch];
+      }
     }
     else {
       /* 1D image, using linear memory. */
@@ -1252,9 +1254,17 @@ void MetalDevice::image_copy_to(device_image &mem)
         std::lock_guard<std::recursive_mutex> lock(metal_mem_map_mutex);
         mtlTexture = metal_mem_map.at(&mem)->mtlTexture;
       }
-      [mtlTexture replaceRegion:MTLRegionMake2D(0, 0, mem.data_width, mem.data_height)
+      /* Only copy the changed region if specified. */
+      size_t x = 0;
+      size_t width = mem.data_width;
+      if (mem.copy_region_width > 0 && mem.copy_region_x + mem.copy_region_width <= width) {
+        x = mem.copy_region_x;
+        width = mem.copy_region_width;
+      }
+      const size_t pixel_bytes = datatype_size(mem.data_type) * mem.data_elements;
+      [mtlTexture replaceRegion:MTLRegionMake2D(x, 0, width, mem.data_height)
                     mipmapLevel:0
-                      withBytes:mem.host_pointer
+                      withBytes:static_cast<const uint8_t *>(mem.host_pointer) + x * pixel_bytes
                     bytesPerRow:src_pitch];
     }
     else {

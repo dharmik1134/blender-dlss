@@ -416,8 +416,15 @@ device_image &ImageCache::alloc_tile(Device &device,
     /* If we allocated a new image and one of the devices is CPU or Metal
      * that uses unified memory, we need to allocate the image immediately
      * as the tile descriptor will be updated and rendering kernels can start
-     * using the new image immediately. */
+     * using the new image immediately. On macOS the contents are not copied
+     * yet, tile pixels are copied after loading. */
+#ifdef __APPLE__
+    img->alloc_only = true;
+#endif
     img->copy_to_device();
+#ifdef __APPLE__
+    img->alloc_only = false;
+#endif
     deferred_updates.erase(img);
   }
 
@@ -603,7 +610,8 @@ KernelTileDescriptor ImageCache::load_tile(Device &device,
                                            const int x,
                                            const int y,
                                            const bool for_cpu_cache_miss,
-                                           const size_t bit_index)
+                                           const size_t bit_index,
+                                           ImageTileDecodeCache *decode_cache)
 {
   const int width = std::max(int64_t(1), metadata.width >> miplevel);
   const int height = std::max(int64_t(1), metadata.height >> miplevel);
@@ -635,7 +643,8 @@ KernelTileDescriptor ImageCache::load_tile(Device &device,
                                           y_stride,
                                           KERNEL_IMAGE_TEX_PADDING,
                                           extension,
-                                          pixels);
+                                          pixels,
+                                          decode_cache);
 
   dscene.image_texture_tile_descriptors.tag_modified();
 
@@ -652,6 +661,10 @@ KernelTileDescriptor ImageCache::load_tile(Device &device,
     /* Mark image for deferred GPU update, after pixels have been loaded to all devices. */
     if (!device.has_unified_image_memory_all()) {
       const thread_scoped_lock device_lock(device_mutex);
+#ifdef __APPLE__
+      static_cast<DeviceImage &>(mem).dirty_tiles |= uint64_t(1) << kernel_tile_descriptor_offset(
+                                                         tile_descriptor);
+#endif
       if (for_cpu_cache_miss) {
         if (device.info.type == DEVICE_MULTI) {
           deferred_gpu_updates.insert(&mem);
@@ -705,6 +718,18 @@ void ImageCache::load_requested_tiles(Device &device,
   const KernelTileDescriptor *levels = dscene.image_texture_tile_descriptors.data() +
                                        tex.tile_descriptor_offset;
 
+#ifdef __APPLE__
+  /* Tiles decoded while loading this batch. Loading a tile also reads its adjacent tiles for
+   * padding, and requested tiles are often adjacent, so this avoids decoding most tiles
+   * multiple times. */
+  ImageTileDecodeCache decode_cache;
+  static const bool use_decode_cache = getenv("CYCLES_TEXTURE_DECODE_CACHE") == nullptr ||
+                                       atoi(getenv("CYCLES_TEXTURE_DECODE_CACHE")) != 0;
+  ImageTileDecodeCache *decode_cache_ptr = use_decode_cache ? &decode_cache : nullptr;
+#else
+  ImageTileDecodeCache *decode_cache_ptr = nullptr;
+#endif
+
   /* Scan access state for this image's tiles. */
   for (size_t tile_idx = 0; tile_idx < tex.tile_num; tile_idx++) {
     if (!(access_state[base_offset + tile_idx] & KERNEL_TILE_ACCESS_REQUESTED)) {
@@ -747,7 +772,8 @@ void ImageCache::load_requested_tiles(Device &device,
                                       x,
                                       y,
                                       false,
-                                      base_offset + tile_idx);
+                                      base_offset + tile_idx,
+                                      decode_cache_ptr);
   }
 }
 
@@ -999,7 +1025,23 @@ void ImageCache::copy_images_to_device(const bool for_cpu_cache_miss)
     deferred_gpu_updates.clear();
   }
   for (device_image *mem : deferred_updates) {
+#ifdef __APPLE__
+    /* For tile images, only copy the range of tiles that changed. */
+    DeviceImage *img = static_cast<DeviceImage *>(mem);
+    if (img->dirty_tiles && img->data_height > 0) {
+      const size_t tile_width = img->data_height;
+      const size_t first = bitscan(img->dirty_tiles);
+      const size_t last = __bsr(img->dirty_tiles);
+      img->copy_region_x = first * tile_width;
+      img->copy_region_width = (last - first + 1) * tile_width;
+    }
     mem->copy_to_device();
+    img->copy_region_x = 0;
+    img->copy_region_width = 0;
+    img->dirty_tiles = 0;
+#else
+    mem->copy_to_device();
+#endif
   }
   deferred_updates.clear();
 }

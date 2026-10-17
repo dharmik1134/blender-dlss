@@ -19,6 +19,7 @@ class DeviceQueue;
 class DeviceScene;
 class ImageLoader;
 class ImageMetaData;
+struct ImageTileDecodeCache;
 struct ImageTileStats;
 
 /* Eviction statistics tracking for ImageCache. All public methods are
@@ -93,6 +94,8 @@ class ImageCache {
     using device_image::device_image;
 
     uint64_t occupancy = 0;
+    /* Tile slots with pixels that changed since the last copy to the device. */
+    uint64_t dirty_tiles = 0;
 
     DeviceImageKey key() const;
   };
@@ -212,7 +215,8 @@ class ImageCache {
                                  int x,
                                  int y,
                                  const bool for_cpu_cache_miss,
-                                 const size_t bit_index);
+                                 const size_t bit_index,
+                                 ImageTileDecodeCache *decode_cache = nullptr);
 
   ImageCacheStats stats;
 };

@@ -227,6 +227,52 @@ static bool oiio_load_pixels_tile(const unique_ptr<ImageInput> &in,
   return false;
 }
 
+/* Decode a full tile into a buffer with tile_size row stride, reusing a previously decoded tile
+ * from the cache if available. Returns nullptr on failure. */
+static const uint8_t *oiio_decode_tile(const unique_ptr<ImageInput> &in,
+                                       const ImageMetaData &metadata,
+                                       const int64_t height,
+                                       const int miplevel,
+                                       const int64_t x,
+                                       const int64_t y,
+                                       const int64_t w,
+                                       const int64_t h,
+                                       const int64_t x_stride,
+                                       ImageTileDecodeCache *decode_cache,
+                                       vector<uint8_t> &local_buffer)
+{
+  const int64_t tile_size = metadata.tile_size;
+  const size_t buffer_size = tile_size * tile_size * x_stride;
+
+  vector<uint8_t> *buffer = &local_buffer;
+  if (decode_cache) {
+    auto [it, inserted] = decode_cache->tiles.try_emplace({miplevel, x, y});
+    if (!inserted) {
+      return it->second.empty() ? nullptr : it->second.data();
+    }
+    buffer = &it->second;
+  }
+
+  buffer->resize(buffer_size, 0);
+  if (!oiio_load_pixels_tile(in,
+                             metadata,
+                             height,
+                             miplevel,
+                             x,
+                             y,
+                             w,
+                             h,
+                             x_stride,
+                             tile_size * x_stride,
+                             buffer->data()))
+  {
+    /* Remember the failure, so it is not retried. */
+    buffer->clear();
+    return nullptr;
+  }
+  return buffer->data();
+}
+
 static bool oiio_load_pixels_tile_adjacent(const unique_ptr<ImageInput> &in,
                                            const ImageMetaData &metadata,
                                            const int64_t width,
@@ -242,7 +288,8 @@ static bool oiio_load_pixels_tile_adjacent(const unique_ptr<ImageInput> &in,
                                            const int y_adjacent,
                                            const int64_t padding,
                                            const ExtensionType extension,
-                                           uint8_t *pixels)
+                                           uint8_t *pixels,
+                                           ImageTileDecodeCache *decode_cache)
 {
   const int64_t tile_size = metadata.tile_size;
 
@@ -324,26 +371,26 @@ static bool oiio_load_pixels_tile_adjacent(const unique_ptr<ImageInput> &in,
   const int64_t adj_tile_w = std::min(width - x_new, tile_size);
   const int64_t adj_tile_h = std::min(height - y_new, tile_size);
 
-  vector<uint8_t> tile_pixels(tile_size * tile_size * x_stride, 0);
-  if (!oiio_load_pixels_tile(in,
-                             metadata,
-                             height,
-                             miplevel,
-                             x_new,
-                             y_new,
-                             adj_tile_w,
-                             adj_tile_h,
-                             x_stride,
-                             tile_size * x_stride,
-                             tile_pixels.data()))
-  {
+  vector<uint8_t> local_buffer;
+  const uint8_t *tile_pixels = oiio_decode_tile(in,
+                                                metadata,
+                                                height,
+                                                miplevel,
+                                                x_new,
+                                                y_new,
+                                                adj_tile_w,
+                                                adj_tile_h,
+                                                x_stride,
+                                                decode_cache,
+                                                local_buffer);
+  if (!tile_pixels) {
     return false;
   }
   const int64_t tile_x = (x_adjacent < 0) ? adj_tile_w - padding : 0;
   const int64_t tile_y = (y_adjacent < 0) ? adj_tile_h - padding : 0;
 
   for (int64_t j = 0; j < pad_h; j++) {
-    std::copy_n(tile_pixels.data() + tile_x * x_stride + (tile_y + j) * (tile_size * x_stride),
+    std::copy_n(tile_pixels + tile_x * x_stride + (tile_y + j) * (tile_size * x_stride),
                 x_stride * pad_w,
                 pixels + pad_x * x_stride + (pad_y + j) * y_stride);
   }
@@ -361,7 +408,8 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
                                        const int64_t y_stride,
                                        const int64_t padding,
                                        const ExtensionType extension,
-                                       uint8_t *pixels)
+                                       uint8_t *pixels,
+                                       ImageTileDecodeCache *decode_cache)
 {
   assert(metadata.tile_size != 0);
 
@@ -400,17 +448,44 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
   const int64_t height = metadata.height >> miplevel;
 
   /* Load center pixels. */
-  bool ok = oiio_load_pixels_tile(file_handle_user.get(),
-                                  metadata,
-                                  height,
-                                  miplevel,
-                                  x,
-                                  y,
-                                  w,
-                                  h,
-                                  x_stride,
-                                  y_stride,
-                                  pixels + padding * x_stride + padding * y_stride);
+  bool ok;
+  if (decode_cache) {
+    /* Decode through the cache, as this tile may also be needed as an adjacent tile. */
+    vector<uint8_t> local_buffer;
+    const uint8_t *tile_pixels = oiio_decode_tile(file_handle_user.get(),
+                                                  metadata,
+                                                  height,
+                                                  miplevel,
+                                                  x,
+                                                  y,
+                                                  w,
+                                                  h,
+                                                  x_stride,
+                                                  decode_cache,
+                                                  local_buffer);
+    ok = tile_pixels != nullptr;
+    if (ok) {
+      const int64_t tile_y_stride = metadata.tile_size * x_stride;
+      for (int64_t j = 0; j < h; j++) {
+        std::copy_n(tile_pixels + j * tile_y_stride,
+                    w * x_stride,
+                    pixels + padding * x_stride + (padding + j) * y_stride);
+      }
+    }
+  }
+  else {
+    ok = oiio_load_pixels_tile(file_handle_user.get(),
+                               metadata,
+                               height,
+                               miplevel,
+                               x,
+                               y,
+                               w,
+                               h,
+                               x_stride,
+                               y_stride,
+                               pixels + padding * x_stride + padding * y_stride);
+  }
 
   /* Pad tile borders from adjacent tiles. */
   if (padding > 0) {
@@ -434,7 +509,8 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
                                              j,
                                              padding,
                                              extension,
-                                             pixels);
+                                             pixels,
+                                             decode_cache);
       }
     }
   }
