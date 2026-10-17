@@ -39,6 +39,17 @@ struct CurveRuntimeProperties {
 };
 }  // namespace
 
+/**
+ * Points close to each other are merged when the X/Y sliders apply a new value. This must not
+ * happen while dragging the slider, because canceling the drag only restores the slider value and
+ * the merged points would be lost.
+ */
+static bool curvemap_slider_remove_doubles(const bContext &C)
+{
+  const Button *but = context_active_but_get_respect_popup(&C);
+  return !(but && button_is_editing(but));
+}
+
 static bool curvemap_can_zoom_out(CurveMapping *cumap)
 {
   return (cumap->flag & CUMA_DO_CLIP) == 0 ||
@@ -739,7 +750,7 @@ static void curvemap_buttons_layout(Layout *layout,
       if (selected_points.size() == 1) {
         /* Simplified logic */
         button_func_set(bt, [cumap, cb](bContext &C) {
-          BKE_curvemapping_changed(cumap, true);
+          BKE_curvemapping_changed(cumap, curvemap_slider_remove_doubles(C));
           rna_update_cb(C, cb);
         });
       }
@@ -753,7 +764,7 @@ static void curvemap_buttons_layout(Layout *layout,
           float2 offset(0.0f);
           offset[axis] = delta;
           BKE_curvemap_translate_selection(cuma, offset);
-          BKE_curvemapping_changed(cumap, true);
+          BKE_curvemapping_changed(cumap, curvemap_slider_remove_doubles(C));
           rna_update_cb(C, cb);
 
           /* Update the active point if the pointer changed. */
