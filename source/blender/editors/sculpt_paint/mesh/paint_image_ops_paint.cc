@@ -549,6 +549,20 @@ bool ExperimentalTexturePaintStroke::test_start(wmOperator *op, float2 mouse)
     BLI_assert(0);
     return false;
   }
+
+  const Image *canvas_image = texture_paint_data->image_data->image;
+  const Image *stencil_mask = texture_paint_data->mask_data->image;
+  if (this->brush && this->brush->image_brush_type != IMAGE_PAINT_BRUSH_TYPE_MASK &&
+      (settings_->flag & IMAGEPAINT_PROJECT_LAYER_STENCIL) != 0 && stencil_mask &&
+      canvas_image->source == IMA_SRC_TILED &&
+      canvas_image->tiles.count() > stencil_mask->tiles.count())
+  {
+    BKE_report(op->reports,
+               RPT_WARNING,
+               "Canvas image has more tiles than stencil mask. Canvas tiles without a "
+               "corresponding mask tile will ignore masking.");
+  }
+
   mode_data_ = std::move(texture_paint_data);
 
   if (brush_type_is_paint(this->brush->sculpt_brush_type)) {

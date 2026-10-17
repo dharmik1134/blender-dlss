@@ -171,6 +171,9 @@ static void fetch_image_buffers(ImageData &image_data,
                         IMB_get_pixel_count(buffer)));
       }
     }
+    else {
+      image_data.image_buffers.remove(tile.tile_number);
+    }
   }
 }
 
