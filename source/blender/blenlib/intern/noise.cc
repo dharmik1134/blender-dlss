@@ -3123,8 +3123,6 @@ static void perlin_color_fractal_distored_chunk(const int64_t size,
   // TODO: These offsets might need to differ based on T for compatibility.
   static std::array<float3, 3> channel_offset = {
       float3(0.0f, 0.0f, 0.0f), random_float3_offset(3.0f), random_float3_offset(4.0f)};
-  // TODO: Change soa pointers from tuple to array is all types are the same.
-  const std::array<float *, 3> r_channels{dst.data<0>(), dst.data<1>(), dst.data<2>()};
   for (const int channel : IndexRange(3)) {
     FixedSoaArray<T, MaxSize> offset_position;
     for (const int64_t i : IndexRange(size)) {
@@ -3139,7 +3137,7 @@ static void perlin_color_fractal_distored_chunk(const int64_t size,
                                     gain,
                                     type,
                                     normalize,
-                                    r_channels[channel]);
+                                    dst.data(channel));
   }
   float *alpha = dst.data<3>();
   for (const int64_t i : IndexRange(size)) {

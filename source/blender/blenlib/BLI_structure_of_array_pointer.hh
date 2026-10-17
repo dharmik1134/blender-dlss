@@ -4,21 +4,34 @@
 
 #pragma once
 
+#include <array>
+
 #include "BLI_index_range.hh"
 #include "BLI_structure_of_array_conversion.hh"
+#include "BLI_utildefines.hh"
 
 namespace blender {
 
-template<typename... SoaTypes>
-inline auto to_soa_const_pointer_tuple(TypeSequence<SoaTypes...> /*types*/)
+template<typename First, typename... Rest>
+inline auto to_soa_const_pointer_tuple_like(TypeSequence<First, Rest...> /*types*/)
 {
-  return std::tuple<const SoaTypes *...>();
+  if constexpr ((std::is_same_v<First, Rest> && ...)) {
+    return std::array<const First *, 1 + sizeof...(Rest)>();
+  }
+  else {
+    return std::tuple<const First *, const Rest *...>();
+  }
 }
 
-template<typename... SoaTypes>
-inline auto to_soa_pointer_tuple(TypeSequence<SoaTypes...> /*types*/)
+template<typename First, typename... Rest>
+inline auto to_soa_pointer_tuple_like(TypeSequence<First, Rest...> /*types*/)
 {
-  return std::tuple<SoaTypes *...>();
+  if constexpr ((std::is_same_v<First, Rest> && ...)) {
+    return std::array<First *, 1 + sizeof...(Rest)>();
+  }
+  else {
+    return std::tuple<First *, Rest *...>();
+  }
 }
 
 struct SoaReadMixinBase {};
@@ -151,9 +164,9 @@ template<SoaType T> class MutableSoaPtr;
 template<SoaType T> class SoaPtr : public SoaReadMixin<SoaPtr<T>, T> {
  private:
   using SoaTypeSequence = soa_type_sequence_t<T>;
-  using PointerTuple = decltype(to_soa_const_pointer_tuple(SoaTypeSequence()));
+  using PointerTupleLike = decltype(to_soa_const_pointer_tuple_like(SoaTypeSequence()));
 
-  PointerTuple pointers_;
+  PointerTupleLike pointers_;
 
  public:
   SoaPtr() = default;
@@ -161,7 +174,7 @@ template<SoaType T> class SoaPtr : public SoaReadMixin<SoaPtr<T>, T> {
   template<typename... Pointers>
   SoaPtr(const Pointers *...pointers)
     requires(sizeof...(Pointers) == SoaTypeSequence::size())
-      : pointers_(pointers...)
+      : pointers_{pointers...}
   {
   }
 
@@ -172,7 +185,15 @@ template<SoaType T> class SoaPtr : public SoaReadMixin<SoaPtr<T>, T> {
     return std::get<I>(pointers_);
   }
 
-  const PointerTuple &data() const
+  const soa_component_t<T, 0> *data(const int64_t i) const
+    requires soa_is_homogeneous_v<T>
+  {
+    BLI_assert(i >= 0);
+    BLI_assert(i < int64_t(SoaTypeSequence::size()));
+    return pointers_[i];
+  }
+
+  const PointerTupleLike &data() const
   {
     return pointers_;
   }
@@ -186,9 +207,9 @@ class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
                       public SoaWriteMixin<MutableSoaPtr<T>, T> {
  private:
   using SoaTypeSequence = soa_type_sequence_t<T>;
-  using PointerTuple = decltype(to_soa_pointer_tuple(SoaTypeSequence()));
+  using PointerTupleLike = decltype(to_soa_pointer_tuple_like(SoaTypeSequence()));
 
-  PointerTuple pointers_{};
+  PointerTupleLike pointers_{};
 
  public:
   MutableSoaPtr() = default;
@@ -196,7 +217,7 @@ class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
   template<typename... Pointers>
   MutableSoaPtr(Pointers *...pointers)
     requires(sizeof...(Pointers) == SoaTypeSequence::size())
-      : pointers_(pointers...)
+      : pointers_{pointers...}
   {
   }
 
@@ -210,7 +231,15 @@ class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
     return std::get<I>(pointers_);
   }
 
-  const PointerTuple &data() const
+  soa_component_t<T, 0> *data(const int64_t i) const
+    requires soa_is_homogeneous_v<T>
+  {
+    BLI_assert(i >= 0);
+    BLI_assert(i < int64_t(SoaTypeSequence::size()));
+    return pointers_[i];
+  }
+
+  const PointerTupleLike &data() const
   {
     return pointers_;
   }
@@ -222,7 +251,7 @@ class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
 template<SoaType T> inline SoaPtr<T>::SoaPtr(const MutableSoaPtr<T> &src)
 {
   [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
-    pointers_ = PointerTuple{src.template data<I>()...};
+    pointers_ = PointerTupleLike{src.template data<I>()...};
   }(std::make_index_sequence<SoaTypeSequence::size()>());
 }
 

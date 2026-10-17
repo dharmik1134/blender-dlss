@@ -83,4 +83,17 @@ template<typename T> using soa_type_sequence_t = decltype(detail::to_soa_type_se
 template<typename T, size_t I>
 using soa_component_t = soa_type_sequence_t<T>::template at_index<I>;
 
+namespace detail {
+template<typename T, size_t... I>
+constexpr bool soa_is_homogeneous_impl(std::index_sequence<I...> /*indices*/)
+{
+  return (std::is_same_v<soa_component_t<T, 0>, soa_component_t<T, I>> && ...);
+}
+}  // namespace detail
+
+/** True when every SoA component has the same type. */
+template<typename T>
+constexpr bool soa_is_homogeneous_v = detail::soa_is_homogeneous_impl<T>(
+    std::make_index_sequence<soa_component_num<T>>());
+
 }  // namespace blender

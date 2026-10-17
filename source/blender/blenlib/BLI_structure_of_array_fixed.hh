@@ -21,8 +21,6 @@ class FixedSoaArray : public SoaReadMixin<FixedSoaArray<T, Capacity>, T>,
  private:
   using SoaTypeSequence = soa_type_sequence_t<T>;
   using SoaArrayTuple = decltype(to_fixed_soa_array_tuple<Capacity>(SoaTypeSequence()));
-  using ConstPointerTuple = decltype(to_soa_const_pointer_tuple(SoaTypeSequence()));
-  using MutablePointerTuple = decltype(to_soa_pointer_tuple(SoaTypeSequence()));
 
   SoaArrayTuple arrays_;
 

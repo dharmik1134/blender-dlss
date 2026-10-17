@@ -103,6 +103,9 @@ TEST(StructureOfArray, SoaPtr)
   float zs[4] = {9, 10, 11, 12};
 
   MutableSoaPtr<float3> mutable_ptr(xs, ys, zs);
+  EXPECT_EQ(mutable_ptr.data(0), xs);
+  EXPECT_EQ(mutable_ptr.data(1), ys);
+  EXPECT_EQ(mutable_ptr.data(2), zs);
   mutable_ptr.set(1, float3(20, 30, 40));
   EXPECT_EQ(xs[1], 20);
   EXPECT_EQ(ys[1], 30);
@@ -110,6 +113,9 @@ TEST(StructureOfArray, SoaPtr)
   EXPECT_EQ(mutable_ptr.get(1), float3(20, 30, 40));
 
   const SoaPtr<float3> ptr = mutable_ptr;
+  EXPECT_EQ(ptr.data(0), xs);
+  EXPECT_EQ(ptr.data(1), ys);
+  EXPECT_EQ(ptr.data(2), zs);
   EXPECT_EQ(ptr.get(0), float3(1, 5, 9));
   EXPECT_EQ(ptr.get(1), float3(20, 30, 40));
 
