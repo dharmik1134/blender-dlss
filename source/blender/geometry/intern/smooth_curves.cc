@@ -65,9 +65,10 @@ static void gaussian_blur_1D(const Span<T> src,
   }
 
   struct StepWeight {
-    int64_t offset;
-    double w_diff;
-  };
+    int offset;     // 8 bits
+    double w_diff;  // 64 bits
+  };  // space wasted as padding
+  // should try with float
   Vector<StepWeight, 64> step_weights(iterations);
   /* Weight Initialization. */
   const int n_half = keep_shape ? (iterations * iterations) / 8 + iterations :
@@ -80,10 +81,6 @@ static void gaussian_blur_1D(const Span<T> src,
   const int64_t total_points = src.size();
   const int64_t last_pt = total_points - 1;
 
-  auto is_end_and_fixed = [smooth_ends, is_cyclic, last_pt](int index) {
-    return !smooth_ends && !is_cyclic && ELEM(index, 0, last_pt);
-  };
-
   const int threads_num = BLI_system_thread_count();
 
   constexpr int64_t min_grain_size = 1024;
@@ -93,7 +90,7 @@ static void gaussian_blur_1D(const Span<T> src,
       last_pt / (threads_num * 4), min_grain_size, max_grain_size);
 
   for (const int64_t step : IndexRange(iterations)) {
-    const int64_t offset = iterations - step;
+    const int offset = iterations - step;
     step_weights[step] = {offset, curr_w - curr_w2};
     curr_w *= (n_half + offset) / double(n_half + 1 - offset);
     curr_w2 *= (n_half * 3 + offset) / double(n_half * 3 + 1 - offset);
@@ -102,34 +99,51 @@ static void gaussian_blur_1D(const Span<T> src,
 
   /* Compute and apply smoothing weights in a single parallel pass. */
   devirtualize_varray(influence_by_point, [&](const auto influence_by_point) {
-    threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
-      for (const int64_t index : range) {
-        /* Filter out endpoints. */
-        if (is_end_and_fixed(index)) {
-          dst[index] = src[index];
-          continue;
-        }
+    if (is_cyclic) {
+      threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
+        for (const int64_t index : range) {
+          T accum(0);
+          double total_w = 0.0;
+          const T cval = src[index];
 
-        T accum(0);
-        double total_w = 0.0;
-        const T cval = src[index];
+          for (const StepWeight &sw : step_weights) {
+            const int64_t offset = sw.offset;
+            double w = sw.w_diff;
 
-        for (const StepWeight &sw : step_weights) {
-          const int64_t offset = sw.offset;
-          double w_before = sw.w_diff;
-          double w_after = sw.w_diff;
-
-          int64_t before = index - offset;
-          int64_t after = index + offset;
-
-          if (is_cyclic) {
-            before = before % total_points;
+            int64_t before = (index - offset) % total_points;
             if (before < 0) {
               before += total_points;
             }
-            after = after % total_points;
+            int64_t after = (index + offset) % total_points;
+
+            accum += (src[before] - cval) * w;
+            accum += (src[after] - cval) * w;
+            total_w += w*2;
           }
-          else {
+          total_w += final_w_diff;
+          dst[index] = cval + (influence_by_point[index] * accum) / total_w;
+        }
+      });
+    }
+    else {
+      threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
+        for (const int64_t index : range) {
+          if (!smooth_ends && ELEM(index, 0, last_pt)) {
+            dst[index] = src[index];
+            continue;
+          }
+          T accum(0);
+          double total_w = 0.0;
+          const T cval = src[index];
+
+          for (const StepWeight &sw : step_weights) {
+            const int offset = sw.offset;
+            double w_before = sw.w_diff;
+            double w_after = sw.w_diff;
+
+            int64_t before = index - offset;
+            int64_t after = index + offset;
+
             if (!smooth_ends && (before < 0)) {
               w_before *= -before / float(index);
             }
@@ -139,17 +153,17 @@ static void gaussian_blur_1D(const Span<T> src,
               w_after *= (after - (total_points - 1)) / float(total_points - 1 - index);
             }
             after = math::min(after, last_pt);
+
+            accum += (src[before] - cval) * w_before;
+            accum += (src[after] - cval) * w_after;
+            total_w += w_before + w_after;
           }
 
-          accum += (src[before] - cval) * w_before;
-          accum += (src[after] - cval) * w_after;
-          total_w += w_before + w_after;
+          total_w += final_w_diff;
+          dst[index] = cval + (influence_by_point[index] * accum) / total_w;
         }
-
-        total_w += final_w_diff;
-        dst[index] = cval + (influence_by_point[index] * accum) / total_w;
-      }
-    });
+      });
+    }
   });
 }
 
