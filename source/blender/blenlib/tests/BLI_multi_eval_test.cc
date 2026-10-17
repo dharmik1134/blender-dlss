@@ -31,12 +31,7 @@ TEST(MultiEval, InputOutputSpans)
   const Array<int> in{1, 2, 3, 4};
   Array<int> out(4);
 
-  evaluate_element_wise<MultiEvalCompilerAttributes{}>(
-      [](const int a, int &r_out) { r_out = a * 10; },
-      TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
-      in.size(),
-      in,
-      out);
+  evaluate_element_wise<"io">([](const int a, int &r_out) { r_out = a * 10; }, in.size(), in, out);
 
   EXPECT_EQ(out[0], 10);
   EXPECT_EQ(out[1], 20);
@@ -49,12 +44,10 @@ TEST(MultiEval, InputOutputPointers)
   const int in[] = {3, 6, 9};
   int out[3] = {};
 
-  evaluate_element_wise<MultiEvalCompilerAttributes{}>(
-      [](const int a, int &r_out) { r_out = a + 1; },
-      TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
-      3,
-      static_cast<const int *>(in),
-      static_cast<int *>(out));
+  evaluate_element_wise<"io">([](const int a, int &r_out) { r_out = a + 1; },
+                              3,
+                              static_cast<const int *>(in),
+                              static_cast<int *>(out));
 
   EXPECT_EQ(out[0], 4);
   EXPECT_EQ(out[1], 7);
@@ -66,12 +59,8 @@ TEST(MultiEval, Mutable)
   const Array<int> add{5, 5, 5, 5};
   Array<int> values{1, 2, 3, 4};
 
-  evaluate_element_wise<MultiEvalCompilerAttributes{}>(
-      [](const int a, int &value) { value += a; },
-      TypeSequence<InputParamTag<int>, MutableParamTag<int>>(),
-      values.size(),
-      add,
-      values);
+  evaluate_element_wise<"im">(
+      [](const int a, int &value) { value += a; }, values.size(), add, values);
 
   EXPECT_EQ(values[0], 6);
   EXPECT_EQ(values[1], 7);
@@ -85,13 +74,8 @@ TEST(MultiEval, TwoInputsOneOutput)
   const Array<int> in2{10, 20, 30};
   Array<int> out(3);
 
-  evaluate_element_wise<MultiEvalCompilerAttributes{}>(
-      [](const int a, const int b, int &r_out) { r_out = a + b; },
-      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
-      out.size(),
-      in1,
-      in2,
-      out);
+  evaluate_element_wise<"iio">(
+      [](const int a, const int b, int &r_out) { r_out = a + b; }, out.size(), in1, in2, out);
 
   EXPECT_EQ(out[0], 11);
   EXPECT_EQ(out[1], 22);
@@ -107,12 +91,8 @@ TEST(MultiEval, SoaBuffers)
   in.set(2, float3(0.0f, 0.0f, 3.0f));
   in.set(3, float3(1.0f, 1.0f, 1.0f));
 
-  evaluate_element_wise<MultiEvalCompilerAttributes{}>(
-      [](const float3 &a, float3 &r_out) { r_out = a * 2.0f; },
-      TypeSequence<InputParamTag<float3, true>, OutputParamTag<float3, true>>(),
-      4,
-      in,
-      out);
+  evaluate_element_wise<"io">(
+      [](const float3 &a, float3 &r_out) { r_out = a * 2.0f; }, 4, in, out);
 
   EXPECT_EQ(out.get(0), float3(2.0f, 0.0f, 0.0f));
   EXPECT_EQ(out.get(1), float3(0.0f, 4.0f, 0.0f));
@@ -123,12 +103,7 @@ TEST(MultiEval, SoaBuffers)
 TEST(MultiEval, Empty)
 {
   Array<int> out(0);
-  evaluate_element_wise<MultiEvalCompilerAttributes{}>(
-      [](const int a, int &r_out) { r_out = a; },
-      TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
-      0,
-      Span<int>(),
-      out);
+  evaluate_element_wise<"io">([](const int a, int &r_out) { r_out = a; }, 0, Span<int>(), out);
 }
 
 TEST(MultiEval, UnrollAttribute)
@@ -136,12 +111,8 @@ TEST(MultiEval, UnrollAttribute)
   const Array<int> in{1, 2, 3, 4, 5, 6, 7, 8};
   Array<int> out(8);
 
-  evaluate_element_wise<MultiEvalCompilerAttributes{.unroll = true}>(
-      [](const int a, int &r_out) { r_out = a * a; },
-      TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
-      in.size(),
-      in,
-      out);
+  evaluate_element_wise<"io", MultiEvalCompilerAttributes{.unroll = true}>(
+      [](const int a, int &r_out) { r_out = a * a; }, in.size(), in, out);
 
   EXPECT_EQ(out[0], 1);
   EXPECT_EQ(out[1], 4);

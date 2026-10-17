@@ -29,14 +29,12 @@ TEST_F(MultiEvalVArrayTest, ExecuteSimple)
   VArray<int> in1 = VArray<int>::from_container(std::array{3, 6, 4, 8});
   VArray<int> in2 = VArray<int>::from_single(10, in1.size());
   std::array<int, 4> out;
-  evaluate_element_wise_varray(
-      [](const int a, const int b, int &r_out) { r_out = a + b; },
-      exec_presets::Materialized(),
-      IndexMask(4),
-      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
-      in1,
-      in2,
-      MutableSpan(out));
+  evaluate_element_wise_varray<"iio">([](const int a, const int b, int &r_out) { r_out = a + b; },
+                                      exec_presets::Materialized(),
+                                      IndexMask(4),
+                                      in1,
+                                      in2,
+                                      MutableSpan(out));
 
   EXPECT_EQ(out[0], 13);
   EXPECT_EQ(out[1], 16);
@@ -50,14 +48,13 @@ TEST_F(MultiEvalVArrayTest, EvaluateChunkedVArray)
   VArray<int> in2 = VArray<int>::from_single(10, 4);
   Array<int> out(4);
 
-  evaluate_chunked_varray<64>(
+  evaluate_chunked_varray<"iio", 64>(
       [](const int64_t size, const int *a, const int *b, int *r_out) {
         for (const int64_t i : IndexRange(size)) {
           r_out[i] = a[i] + b[i];
         }
       },
       IndexMask(4),
-      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
       in1,
       in2,
       out);
@@ -76,14 +73,13 @@ TEST_F(MultiEvalVArrayTest, EvaluateChunkedVArraySparseMask)
 
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_indices<int>({1, 3, 6}, memory);
-  evaluate_chunked_varray<64>(
+  evaluate_chunked_varray<"iio", 64>(
       [](const int64_t size, const int *a, const int *b, int *r_out) {
         for (const int64_t i : IndexRange(size)) {
           r_out[i] = a[i] + b[i];
         }
       },
       mask,
-      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
       in1,
       in2,
       out);
@@ -104,14 +100,13 @@ TEST_F(MultiEvalVArrayTest, EvaluateChunkedVArrayInt3)
   VArray<int3> in2 = VArray<int3>::from_single(int3(2, 3, 4), 2);
   Array<int3> out(2);
 
-  evaluate_chunked_varray<64>(
+  evaluate_chunked_varray<"i#io#", 64>(
       [](const int64_t size, const SoaPtr<int3> a, const int3 *b, MutableSoaPtr<int3> r_out) {
         for (const int64_t i : IndexRange(size)) {
           r_out.set(i, a.get(i) * b[i]);
         }
       },
       IndexMask(2),
-      TypeSequence<InputParamTag<int3, true>, InputParamTag<int3>, OutputParamTag<int3, true>>(),
       in1,
       in2,
       out);
@@ -124,12 +119,11 @@ TEST_F(MultiEvalVArrayTest, Execute1in1out)
 {
   VArray<float> in = VArray<float>::from_container(Array<float>{1.0f, 2.5f, -3.0f});
   Array<float> out(3);
-  evaluate_element_wise_varray([](const float a, float &r_out) { r_out = a * 2.0f; },
-                               exec_presets::Materialized(),
-                               IndexMask(3),
-                               TypeSequence<InputParamTag<float>, OutputParamTag<float>>(),
-                               in,
-                               out);
+  evaluate_element_wise_varray<"io">([](const float a, float &r_out) { r_out = a * 2.0f; },
+                                     exec_presets::Materialized(),
+                                     IndexMask(3),
+                                     in,
+                                     out);
 
   EXPECT_EQ(out[0], 2.0f);
   EXPECT_EQ(out[1], 5.0f);
@@ -142,14 +136,10 @@ TEST_F(MultiEvalVArrayTest, Execute3in1out)
   VArray<int> in2 = VArray<int>::from_single(10, 4);
   VArray<int> in3 = VArray<int>::from_func(4, [](const int64_t i) { return int(i); });
   Array<int> out(4);
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"iiio">(
       [](const int a, const int b, const int c, int &r_out) { r_out = a + b + c; },
       exec_presets::Materialized(),
       IndexMask(4),
-      TypeSequence<InputParamTag<int>,
-                   InputParamTag<int>,
-                   InputParamTag<int>,
-                   OutputParamTag<int>>(),
       in1,
       in2,
       in3,
@@ -169,18 +159,12 @@ TEST_F(MultiEvalVArrayTest, Execute5in1out)
   VArray<int> in4 = VArray<int>::from_single(4, 3);
   VArray<int> in5 = VArray<int>::from_container(Array<int>{10, 20, 30});
   Array<int> out(3);
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"iiiiio">(
       [](const int a, const int b, const int c, const int d, const int e, int &r_out) {
         r_out = a + b + c + d + e;
       },
       exec_presets::Materialized(),
       IndexMask(3),
-      TypeSequence<InputParamTag<int>,
-                   InputParamTag<int>,
-                   InputParamTag<int>,
-                   InputParamTag<int>,
-                   InputParamTag<int>,
-                   OutputParamTag<int>>(),
       in1,
       in2,
       in3,
@@ -199,11 +183,10 @@ TEST_F(MultiEvalVArrayTest, ExecuteFloat3)
       Array<float3>{float3(1.0f, 0.0f, 0.0f), float3(0.0f, 2.0f, 0.0f)});
   VArray<float3> in2 = VArray<float3>::from_single(float3(0.0f, 0.0f, 3.0f), 2);
   Array<float3> out(2);
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"iio">(
       [](const float3 &a, const float3 &b, float3 &r_out) { r_out = a + b; },
       exec_presets::Materialized(),
       IndexMask(2),
-      TypeSequence<InputParamTag<float3>, InputParamTag<float3>, OutputParamTag<float3>>(),
       in1,
       in2,
       out);
@@ -217,11 +200,10 @@ TEST_F(MultiEvalVArrayTest, ExecuteBool)
   VArray<bool> in1 = VArray<bool>::from_container(Array<bool>{true, false, true, false});
   VArray<bool> in2 = VArray<bool>::from_single(true, 4);
   Array<bool> out(4);
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"iio">(
       [](const bool a, const bool b, bool &r_out) { r_out = a && b; },
       exec_presets::Materialized(),
       IndexMask(4),
-      TypeSequence<InputParamTag<bool>, InputParamTag<bool>, OutputParamTag<bool>>(),
       in1,
       in2,
       out);
@@ -237,11 +219,10 @@ TEST_F(MultiEvalVArrayTest, ExecuteMixedInputTypes)
   VArray<int> in_int = VArray<int>::from_container(Array<int>{1, 2, 3});
   VArray<float> in_float = VArray<float>::from_single(0.5f, 3);
   Array<float> out(3);
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"iio">(
       [](const int a, const float b, float &r_out) { r_out = float(a) + b; },
       exec_presets::Materialized(),
       IndexMask(3),
-      TypeSequence<InputParamTag<int>, InputParamTag<float>, OutputParamTag<float>>(),
       in_int,
       in_float,
       out);
@@ -256,14 +237,12 @@ template<typename ExecPreset> static void test_add_with_preset(const ExecPreset 
   VArray<int> in1 = VArray<int>::from_container(Array<int>{1, 2, 3, 4});
   VArray<int> in2 = VArray<int>::from_func(4, [](const int64_t i) { return int(i * 10); });
   Array<int> out(4);
-  evaluate_element_wise_varray(
-      [](const int a, const int b, int &r_out) { r_out = a + b; },
-      preset,
-      IndexMask(4),
-      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
-      in1,
-      in2,
-      out);
+  evaluate_element_wise_varray<"iio">([](const int a, const int b, int &r_out) { r_out = a + b; },
+                                      preset,
+                                      IndexMask(4),
+                                      in1,
+                                      in2,
+                                      out);
 
   EXPECT_EQ(out[0], 1);
   EXPECT_EQ(out[1], 12);
@@ -296,12 +275,11 @@ TEST_F(MultiEvalVArrayTest, ExecuteMutable)
   VArray<int> add = VArray<int>::from_single(5, 4);
   Array<int> values{1, 2, 3, 4};
 
-  evaluate_element_wise_varray([](const int a, int &value) { value += a; },
-                               exec_presets::Materialized(),
-                               IndexMask(4),
-                               TypeSequence<InputParamTag<int>, MutableParamTag<int>>(),
-                               add,
-                               values);
+  evaluate_element_wise_varray<"im">([](const int a, int &value) { value += a; },
+                                     exec_presets::Materialized(),
+                                     IndexMask(4),
+                                     add,
+                                     values);
 
   EXPECT_EQ(values[0], 6);
   EXPECT_EQ(values[1], 7);
@@ -315,14 +293,13 @@ TEST_F(MultiEvalVArrayTest, ExecuteMutableAndOutput)
   Array<int> values{10, 20, 30};
   Array<int> doubled(3);
 
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"imo">(
       [](const int s, int &value, int &out) {
         value *= s;
         new (&out) int(value);
       },
       exec_presets::AllSpanOrSingle(),
       IndexMask(3),
-      TypeSequence<InputParamTag<int>, MutableParamTag<int>, OutputParamTag<int>>(),
       scale,
       values,
       doubled);
@@ -341,14 +318,13 @@ TEST_F(MultiEvalVArrayTest, ExecuteTwoOutputs)
   Array<int> out_double(4);
   Array<int> out_square(4);
 
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"ioo">(
       [](const int a, int &doubled, int &squared) {
         new (&doubled) int(a * 2);
         new (&squared) int(a * a);
       },
       exec_presets::Materialized(),
       IndexMask(4),
-      TypeSequence<InputParamTag<int>, OutputParamTag<int>, OutputParamTag<int>>(),
       in,
       out_double,
       out_square);
@@ -371,14 +347,12 @@ TEST_F(MultiEvalVArrayTest, ExecuteSparseMask)
 
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_indices<int>({1, 3, 6}, memory);
-  evaluate_element_wise_varray(
-      [](const int a, const int b, int &r_out) { r_out = a + b; },
-      exec_presets::Materialized(),
-      mask,
-      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
-      in1,
-      in2,
-      out);
+  evaluate_element_wise_varray<"iio">([](const int a, const int b, int &r_out) { r_out = a + b; },
+                                      exec_presets::Materialized(),
+                                      mask,
+                                      in1,
+                                      in2,
+                                      out);
 
   EXPECT_EQ(out[0], -1);
   EXPECT_EQ(out[1], 101);
@@ -397,12 +371,11 @@ TEST_F(MultiEvalVArrayTest, ExecuteSparseMaskMutable)
 
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_indices<int>({0, 2, 5}, memory);
-  evaluate_element_wise_varray([](const int a, int &value) { value += a; },
-                               exec_presets::Materialized(),
-                               mask,
-                               TypeSequence<InputParamTag<int>, MutableParamTag<int>>(),
-                               add,
-                               values);
+  evaluate_element_wise_varray<"im">([](const int a, int &value) { value += a; },
+                                     exec_presets::Materialized(),
+                                     mask,
+                                     add,
+                                     values);
 
   EXPECT_EQ(values[0], 10);
   EXPECT_EQ(values[1], 1);
@@ -435,12 +408,11 @@ TEST_F(MultiEvalVArrayTest, ExecuteEmptyMask)
   VArray<int> in = VArray<int>::from_container(Array<int>{1, 2, 3});
   Array<int> out(3, -1);
 
-  evaluate_element_wise_varray([](const int a, int &r_out) { r_out = a * 2; },
-                               exec_presets::Materialized(),
-                               IndexMask(0),
-                               TypeSequence<InputParamTag<int>, OutputParamTag<int>>(),
-                               in,
-                               out);
+  evaluate_element_wise_varray<"io">([](const int a, int &r_out) { r_out = a * 2; },
+                                     exec_presets::Materialized(),
+                                     IndexMask(0),
+                                     in,
+                                     out);
 
   EXPECT_EQ(out[0], -1);
   EXPECT_EQ(out[1], -1);
@@ -458,14 +430,12 @@ TEST_F(MultiEvalVArrayTest, ExecuteLargeForChunking)
   VArray<int> add = VArray<int>::from_func(size, [](const int64_t i) { return int(i % 7); });
   Array<int> out(size);
 
-  evaluate_element_wise_varray(
-      [](const int a, const int b, int &r_out) { r_out = a + b; },
-      exec_presets::Materialized(),
-      IndexMask(size),
-      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
-      in,
-      add,
-      out);
+  evaluate_element_wise_varray<"iio">([](const int a, const int b, int &r_out) { r_out = a + b; },
+                                      exec_presets::Materialized(),
+                                      IndexMask(size),
+                                      in,
+                                      add,
+                                      out);
 
   for (const int64_t i : IndexRange(size)) {
     EXPECT_EQ(out[i], int(i) + int(i % 7));
@@ -477,14 +447,12 @@ TEST_F(MultiEvalVArrayTest, ExecuteAllSingleInputs)
   VArray<int> in1 = VArray<int>::from_single(3, 5);
   VArray<int> in2 = VArray<int>::from_single(7, 5);
   Array<int> out(5);
-  evaluate_element_wise_varray(
-      [](const int a, const int b, int &r_out) { r_out = a * b; },
-      exec_presets::AllSpanOrSingle(),
-      IndexMask(5),
-      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
-      in1,
-      in2,
-      out);
+  evaluate_element_wise_varray<"iio">([](const int a, const int b, int &r_out) { r_out = a * b; },
+                                      exec_presets::AllSpanOrSingle(),
+                                      IndexMask(5),
+                                      in1,
+                                      in2,
+                                      out);
 
   for (const int value : out) {
     EXPECT_EQ(value, 21);
@@ -554,17 +522,14 @@ TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialString)
   const VArray<std::string> in2 = VArray<std::string>::from_single("!", 3);
   Array<std::string> out(3, NoInitialization{});
 
-  evaluate_element_wise_varray([](const std::string &a,
-                                  const std::string &b,
-                                  std::string &r_out) { new (&r_out) std::string(a + b); },
-                               exec_presets::Materialized(),
-                               IndexMask(3),
-                               TypeSequence<InputParamTag<std::string>,
-                                            InputParamTag<std::string>,
-                                            OutputParamTag<std::string>>(),
-                               in1,
-                               in2,
-                               out);
+  evaluate_element_wise_varray<"iio">([](const std::string &a,
+                                         const std::string &b,
+                                         std::string &r_out) { new (&r_out) std::string(a + b); },
+                                      exec_presets::Materialized(),
+                                      IndexMask(3),
+                                      in1,
+                                      in2,
+                                      out);
 
   EXPECT_EQ(out[0], "a!");
   EXPECT_EQ(out[1], "bb!");
@@ -577,11 +542,10 @@ TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialStringFuncInput)
       4, [](const int64_t i) { return std::string(size_t(i + 1), 'x'); });
   Array<std::string> out(4, NoInitialization{});
 
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"io">(
       [](const std::string &s, std::string &r_out) { new (&r_out) std::string(s + s); },
       exec_presets::Simple(),
       IndexMask(4),
-      TypeSequence<InputParamTag<std::string>, OutputParamTag<std::string>>(),
       in,
       out);
 
@@ -596,11 +560,10 @@ TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialStringMutable)
   const VArray<std::string> prefix = VArray<std::string>::from_single(">", 3);
   Array<std::string> values{"a", "b", "c"};
 
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"im">(
       [](const std::string &pre, std::string &value) { value = pre + value; },
       exec_presets::Materialized(),
       IndexMask(3),
-      TypeSequence<InputParamTag<std::string>, MutableParamTag<std::string>>(),
       prefix,
       values);
 
@@ -616,11 +579,10 @@ TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialStringSparseMask)
 
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_indices<int>({1, 4}, memory);
-  evaluate_element_wise_varray(
+  evaluate_element_wise_varray<"im">(
       [](const std::string &suf, std::string &value) { value += suf; },
       exec_presets::Materialized(),
       mask,
-      TypeSequence<InputParamTag<std::string>, MutableParamTag<std::string>>(),
       suffix,
       values);
 

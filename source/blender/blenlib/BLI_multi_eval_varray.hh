@@ -609,6 +609,22 @@ inline void evaluate_element_wise_varray(ElementFn &&element_fn,
                                          std::forward<Params>(params)...);
 }
 
+template<FixedString ParamStr, typename ElementFn, ExecPresetC ExecPreset, typename... Params>
+inline void evaluate_element_wise_varray(ElementFn &&element_fn,
+                                         const ExecPreset &exec_preset,
+                                         const IndexMask &mask,
+                                         Params &&...params)
+{
+  using ParamTagsSeq = decltype(detail::param_tags_from_str_and_args<ParamStr, Params...>());
+  [&]<typename... ParamTags>(TypeSequence<ParamTags...> param_tags) {
+    evaluate_element_wise_varray(std::forward<ElementFn>(element_fn),
+                                 exec_preset,
+                                 mask,
+                                 param_tags,
+                                 std::forward<Params>(params)...);
+  }(ParamTagsSeq());
+}
+
 template<int64_t MaxChunkSize, typename ChunkFn, typename... ParamTags, typename... Params>
 inline void evaluate_chunked_varray(ChunkFn &&chunk_fn,
                                     const IndexMask &mask,
@@ -623,6 +639,16 @@ inline void evaluate_chunked_varray(ChunkFn &&chunk_fn,
         segment,
         detail::to_eval_chunked_arg<ParamTags>(params)...);
   });
+}
+
+template<FixedString ParamStr, int64_t MaxChunkSize, typename ChunkFn, typename... Params>
+inline void evaluate_chunked_varray(ChunkFn &&chunk_fn, const IndexMask &mask, Params &&...params)
+{
+  using ParamTagsSeq = decltype(detail::param_tags_from_str_and_args<ParamStr, Params...>());
+  [&]<typename... ParamTags>(TypeSequence<ParamTags...> param_tags) {
+    evaluate_chunked_varray<MaxChunkSize>(
+        std::forward<ChunkFn>(chunk_fn), mask, param_tags, std::forward<Params>(params)...);
+  }(ParamTagsSeq());
 }
 
 }  // namespace blender::multi_eval

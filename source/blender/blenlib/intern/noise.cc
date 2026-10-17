@@ -2613,11 +2613,10 @@ void hash_float_to_float(const IndexMask &mask,
                          const VArray<float> &ks,
                          MutableSpan<float> r_values)
 {
-  multi_eval::evaluate_element_wise_varray(
+  multi_eval::evaluate_element_wise_varray<"io">(
       [](const float &k, float &r_out) { r_out = hash_float_to_float(k); },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
-      TypeSequence<multi_eval::InputParamTag<float>, multi_eval::OutputParamTag<float>>(),
       ks,
       r_values);
 }
@@ -2626,11 +2625,10 @@ void hash_float_to_float(const IndexMask &mask,
                          const VArray<float3> &ks,
                          MutableSpan<float> r_values)
 {
-  multi_eval::evaluate_element_wise_varray(
+  multi_eval::evaluate_element_wise_varray<"i#o">(
       [](const float3 &k, float &r_out) { r_out = hash_float_to_float(k); },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
-      TypeSequence<multi_eval::InputParamTag<float3, true>, multi_eval::OutputParamTag<float>>(),
       ks,
       r_values);
 }
@@ -2639,11 +2637,10 @@ void hash_float2_to_float(const IndexMask &mask,
                           const VArray<float3> &ks,
                           MutableSpan<float> r_values)
 {
-  multi_eval::evaluate_element_wise_varray(
+  multi_eval::evaluate_element_wise_varray<"i#o">(
       [](const float3 &k, float &r_out) { r_out = hash_float_to_float(float2(k.x, k.y)); },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
-      TypeSequence<multi_eval::InputParamTag<float3, true>, multi_eval::OutputParamTag<float>>(),
       ks,
       r_values);
 }
@@ -2652,15 +2649,13 @@ void hash_float_to_color(const IndexMask &mask,
                          const VArray<float> &ks,
                          MutableSpan<ColorGeometry4f> r_values)
 {
-  multi_eval::evaluate_element_wise_varray(
+  multi_eval::evaluate_element_wise_varray<"io#">(
       [](const float &k, ColorGeometry4f &r_out) {
         const float3 c = hash_float_to_float3(k);
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
-      TypeSequence<multi_eval::InputParamTag<float>,
-                   multi_eval::OutputParamTag<ColorGeometry4f, true>>(),
       ks,
       r_values);
 }
@@ -2669,15 +2664,13 @@ void hash_float_to_color(const IndexMask &mask,
                          const VArray<float3> &ks,
                          MutableSpan<ColorGeometry4f> r_values)
 {
-  multi_eval::evaluate_element_wise_varray(
+  multi_eval::evaluate_element_wise_varray<"i#o#">(
       [](const float3 &k, ColorGeometry4f &r_out) {
         const float3 c = hash_float_to_float3(k);
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
-      TypeSequence<multi_eval::InputParamTag<float3, true>,
-                   multi_eval::OutputParamTag<ColorGeometry4f, true>>(),
       ks,
       r_values);
 }
@@ -2686,15 +2679,13 @@ void hash_float2_to_color(const IndexMask &mask,
                           const VArray<float3> &ks,
                           MutableSpan<ColorGeometry4f> r_values)
 {
-  multi_eval::evaluate_element_wise_varray(
+  multi_eval::evaluate_element_wise_varray<"i#o#">(
       [](const float3 &k, ColorGeometry4f &r_out) {
         const float3 c = hash_float_to_float3(float2(k.x, k.y));
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
-      TypeSequence<multi_eval::InputParamTag<float3, true>,
-                   multi_eval::OutputParamTag<ColorGeometry4f, true>>(),
       ks,
       r_values);
 }
@@ -2704,15 +2695,12 @@ void hash_float4_to_float(const IndexMask &mask,
                           const VArray<float> &ws,
                           MutableSpan<float> r_values)
 {
-  multi_eval::evaluate_element_wise_varray(
+  multi_eval::evaluate_element_wise_varray<"i#io">(
       [](const float3 &vector, const float w, float &r_out) {
         r_out = hash_float_to_float(float4(vector.x, vector.y, vector.z, w));
       },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
-      TypeSequence<multi_eval::InputParamTag<float3, true>,
-                   multi_eval::InputParamTag<float>,
-                   multi_eval::OutputParamTag<float>>(),
       vectors,
       ws,
       r_values);
@@ -2723,16 +2711,13 @@ void hash_float4_to_color(const IndexMask &mask,
                           const VArray<float> &ws,
                           MutableSpan<ColorGeometry4f> r_values)
 {
-  multi_eval::evaluate_element_wise_varray(
+  multi_eval::evaluate_element_wise_varray<"i#io#">(
       [](const float3 &vector, const float w, ColorGeometry4f &r_out) {
         const float3 c = hash_float_to_float3(float4(vector.x, vector.y, vector.z, w));
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
-      TypeSequence<multi_eval::InputParamTag<float3, true>,
-                   multi_eval::InputParamTag<float>,
-                   multi_eval::OutputParamTag<ColorGeometry4f, true>>(),
       vectors,
       ws,
       r_values);
@@ -2752,12 +2737,8 @@ template<typename T>
 static void perlin_noise_multi(const int64_t size, const SoaPtr<T> &positions, float *dst)
 {
   using namespace multi_eval;
-  evaluate_element_wise<{.flatten = true}>(
-      [](const T &position, float &dst) { dst = perlin_noise(position); },
-      TypeSequence<InputParamTag<T, true>, OutputParamTag<float>>(),
-      size,
-      positions,
-      dst);
+  evaluate_element_wise<"io", {.flatten = true}>(
+      [](const T &position, float &dst) { dst = perlin_noise(position); }, size, positions, dst);
 }
 
 template<typename T, size_t MaxSize>
@@ -2782,11 +2763,10 @@ static void perlin_distortion_multi(const int64_t size,
                                     const float *distortions)
 {
   using namespace multi_eval;
-  evaluate_element_wise<{.flatten = true}>(
+  evaluate_element_wise<"mi", {.flatten = true}>(
       [](T &position, const float &distortion) {
         position += perlin_distortion(position, distortion);
       },
-      TypeSequence<MutableParamTag<T, true>, InputParamTag<float>>(),
       size,
       positions,
       distortions);
@@ -3171,21 +3151,13 @@ void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &pa
   if (params.detail.is_single()) {
     const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<chunk_size>(
+    evaluate_chunked_varray<"iiiiiiio", chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size, const float *position, auto &&...args) {
           perlin_float_fractal_distorted_chunk<float, chunk_size>(
               size, detail, use_distortion, type, normalize, position, args...);
         },
         params.mask,
-        TypeSequence<InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     OutputParamTag<float>>(),
         position,
         params.scale,
         params.roughness,
@@ -3218,7 +3190,7 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
   if (params.detail.is_single()) {
     const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<chunk_size>(
+    evaluate_chunked_varray<"i#iiiiiio", chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size, const SoaPtr<float3> position_3d, auto &&...args) {
           const SoaPtr<float2> position_2d{position_3d.data<0>(), position_3d.data<1>()};
@@ -3226,14 +3198,6 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
               size, detail, use_distortion, type, normalize, position_2d, args...);
         },
         params.mask,
-        TypeSequence<InputParamTag<float3, true>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     OutputParamTag<float>>(),
         position,
         params.scale,
         params.roughness,
@@ -3266,21 +3230,13 @@ void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
   if (params.detail.is_single()) {
     const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<chunk_size>(
+    evaluate_chunked_varray<"i#iiiiiio", chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size, const SoaPtr<float3> position, auto &&...args) {
           perlin_float_fractal_distorted_chunk<float3, chunk_size>(
               size, detail, use_distortion, type, normalize, position, args...);
         },
         params.mask,
-        TypeSequence<InputParamTag<float3, true>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     OutputParamTag<float>>(),
         position,
         params.scale,
         params.roughness,
@@ -3314,7 +3270,7 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
   if (params.detail.is_single()) {
     const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<chunk_size>(
+    evaluate_chunked_varray<"i#iiiiiiio", chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size,
             const SoaPtr<float3> position_3d,
@@ -3326,15 +3282,6 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
               size, detail, use_distortion, type, normalize, position_4d, args...);
         },
         params.mask,
-        TypeSequence<InputParamTag<float3, true>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     OutputParamTag<float>>(),
         position_3d,
         position_1d,
         params.scale,
@@ -3369,21 +3316,13 @@ void perlin_color_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &pa
   if (params.detail.is_single()) {
     const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<chunk_size>(
+    evaluate_chunked_varray<"iiiiiiio#", chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size, const float *position, auto &&...args) {
           perlin_color_fractal_distored_chunk<float, chunk_size>(
               size, detail, use_distortion, type, normalize, position, args...);
         },
         params.mask,
-        TypeSequence<InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     OutputParamTag<ColorGeometry4f, true>>(),
         position,
         params.scale,
         params.roughness,
@@ -3418,7 +3357,7 @@ void perlin_color_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
   if (params.detail.is_single()) {
     const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<chunk_size>(
+    evaluate_chunked_varray<"i#iiiiiio#", chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size, const SoaPtr<float3> position_3d, auto &&...args) {
           const SoaPtr<float2> position_2d{position_3d.data<0>(), position_3d.data<1>()};
@@ -3426,14 +3365,6 @@ void perlin_color_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
               size, detail, use_distortion, type, normalize, position_2d, args...);
         },
         params.mask,
-        TypeSequence<InputParamTag<float3, true>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     OutputParamTag<ColorGeometry4f, true>>(),
         position,
         params.scale,
         params.roughness,
@@ -3468,21 +3399,13 @@ void perlin_color_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
   if (params.detail.is_single()) {
     const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<chunk_size>(
+    evaluate_chunked_varray<"i#iiiiiio#", chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size, const SoaPtr<float3> position, auto &&...args) {
           perlin_color_fractal_distored_chunk<float3, chunk_size>(
               size, detail, use_distortion, type, normalize, position, args...);
         },
         params.mask,
-        TypeSequence<InputParamTag<float3, true>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     OutputParamTag<ColorGeometry4f, true>>(),
         position,
         params.scale,
         params.roughness,
@@ -3518,7 +3441,7 @@ void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
   if (params.detail.is_single()) {
     const float detail = perlin_clamp_detail(params.detail.get_internal_single());
     const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<chunk_size>(
+    evaluate_chunked_varray<"i#iiiiiiio#", chunk_size>(
         [detail, normalize = params.normalize, type = params.type, use_distortion](
             const int64_t size,
             const SoaPtr<float3> position_3d,
@@ -3530,15 +3453,6 @@ void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
               size, detail, use_distortion, type, normalize, position_4d, args...);
         },
         params.mask,
-        TypeSequence<InputParamTag<float3, true>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     InputParamTag<float>,
-                     OutputParamTag<ColorGeometry4f, true>>(),
         position_3d,
         position_1d,
         params.scale,

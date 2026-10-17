@@ -27,6 +27,13 @@ template<ParamCategory Category, typename T, bool UseSoa = false> struct ParamTa
   static_assert(!UseSoa || SoaType<T>);
 };
 
+template<typename T, bool UseSoa = false>
+using InputParamTag = ParamTag<ParamCategory::Input, T, UseSoa>;
+template<typename T, bool UseSoa = false>
+using MutableParamTag = ParamTag<ParamCategory::Mutable, T, UseSoa>;
+template<typename T, bool UseSoa = false>
+using OutputParamTag = ParamTag<ParamCategory::Output, T, UseSoa>;
+
 namespace detail {
 constexpr ParamCategory char_to_param_category(const char c)
 {
@@ -71,8 +78,8 @@ template<FixedString Str, typename... Args> constexpr auto param_tags_from_str_a
   constexpr std::array<Tag, sizeof...(Args)> tags = str_and_args_to_tags_array<Str, Args...>();
   return [&]<size_t... I>(std::index_sequence<I...> /**/) {
     return TypeSequence<ParamTag<tags[I].category,
-                                 std::decay_t<decltype(std::declval<Args>()[0])>,
-                                 tags[I].use_soa || is_SoaReadible_v<Args>>...>();
+                                 std::decay_t<decltype(std::declval<std::decay_t<Args>>()[0])>,
+                                 tags[I].use_soa || is_SoaReadible_v<std::decay_t<Args>>>...>();
   }(std::index_sequence_for<Args...>());
 }
 }  // namespace detail
@@ -254,7 +261,7 @@ template<bool UnrollLoop, typename ElementFn, typename... ParamTags, typename...
 
 }  // namespace detail
 
-template<MultiEvalCompilerAttributes Attributes,
+template<MultiEvalCompilerAttributes Attributes = {},
          typename ElementFn,
          typename... ParamTags,
          typename... Args>
@@ -280,6 +287,18 @@ inline void evaluate_element_wise(const ElementFn &element_fn,
         },
         pointers);
   }
+}
+
+template<FixedString ParamStr,
+         MultiEvalCompilerAttributes Attributes = {},
+         typename ElementFn,
+         typename... Args>
+inline void evaluate_element_wise(const ElementFn &element_fn, const int64_t size, Args &&...args)
+{
+  using ParamTagsSeq = decltype(detail::param_tags_from_str_and_args<ParamStr, Args...>());
+  [&]<typename... ParamTags>(TypeSequence<ParamTags...> param_tags) {
+    evaluate_element_wise<Attributes>(element_fn, param_tags, size, std::forward<Args>(args)...);
+  }(ParamTagsSeq());
 }
 
 }  // namespace blender::multi_eval
