@@ -289,12 +289,18 @@ void MetalDeviceQueue::get_memory_info(size_t &total, size_t &free) const
 
 int MetalDeviceQueue::num_sort_partitions(int max_num_paths, uint max_scene_shaders) const
 {
-  int sort_partition_elements = MetalInfo::optimal_sort_partition_elements();
+  id<MTLDevice> mtlDevice = metal_device_->mtlDevice;
+  const int sort_partition_elements = MetalInfo::optimal_sort_partition_elements(mtlDevice);
   /* Sort partitioning becomes less effective when more shaders are in the wavefront. In lieu of
    * a more sophisticated heuristic we simply disable sort partitioning if the shader count is
-   * high.
+   * high. This was not the case on GPUs newer than M3, where partitioning still helped with 450
+   * shaders. An explicitly set partition size also overrides the heuristic, for testing.
    */
-  if (max_scene_shaders < 300 && sort_partition_elements > 0) {
+  const bool use_shader_count_heuristic = MetalInfo::get_apple_gpu_architecture(mtlDevice) <=
+                                              APPLE_M3 &&
+                                          getenv("CYCLES_METAL_SORT_PARTITION_ELEMENTS") ==
+                                              nullptr;
+  if ((max_scene_shaders < 300 || !use_shader_count_heuristic) && sort_partition_elements > 0) {
     return max(max_num_paths / sort_partition_elements, 1);
   }
   else {

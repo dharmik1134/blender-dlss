@@ -53,10 +53,16 @@ AppleGPUArchitecture MetalInfo::get_apple_gpu_architecture(id<MTLDevice> device)
   return APPLE_UNKNOWN;
 }
 
-int MetalInfo::optimal_sort_partition_elements()
+int MetalInfo::optimal_sort_partition_elements(id<MTLDevice> device)
 {
   if (auto *str = getenv("CYCLES_METAL_SORT_PARTITION_ELEMENTS")) {
     return atoi(str);
+  }
+
+  /* On GPUs newer than M3, larger partitions were measured to be faster (about 4% on an M5 Max
+   * with a large production scene and 16M path states). */
+  if (get_apple_gpu_architecture(device) > APPLE_M3) {
+    return 262144;
   }
 
   /* On M1 and M2 GPUs, we see better cache utilization if we partition the active indices before
