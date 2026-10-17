@@ -501,12 +501,22 @@ void ImageCache::load_image_tiled(const ImageMetaData &metadata, KernelImageText
 
   const int tile_size = metadata.tile_size;
   const InterpolationType interpolation = InterpolationType(tex.interpolation);
+#ifdef __APPLE__
+  /* Closest interpolation samples individual pixels, so only the full resolution level is used.
+   * Other interpolation types use the full mip chain. */
+  const int max_miplevels = (interpolation == INTERPOLATION_CLOSEST) ? 1 : INT_MAX;
+#else
   const int max_miplevels = interpolation != INTERPOLATION_CLOSEST ? 1 : INT_MAX;
+#endif
 
   int num_levels = 0;
   int num_tiles = 0;
 
+#ifdef __APPLE__
+  for (int miplevel = 0; miplevel < max_miplevels; miplevel++) {
+#else
   for (int miplevel = 0; max_miplevels; miplevel++) {
+#endif
     const int mip_width = std::max(1, tex.width >> miplevel);
     const int mip_height = std::max(1, tex.height >> miplevel);
 
