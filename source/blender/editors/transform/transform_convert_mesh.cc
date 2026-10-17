@@ -2192,7 +2192,7 @@ Array<float> transform_convert_mesh_shell_factor_calc(const TransInfo *t)
         if (td->flag & TD_SKIP) {
           continue;
         }
-        const BMVert *eve = static_cast<const BMVert *>(td->extra);
+        const BMVert *eve = static_cast<BMVert *>(td->extra);
         const float *no = td->axismtx[2];
         /* Extruded vertices from an edge are connected to faces with zero area
          * at the initial point of extrusion so derive the shell factor from the coincident
