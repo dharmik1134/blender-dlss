@@ -344,23 +344,12 @@ class NoiseFunction : public mf::MultiFunction {
       case 3: {
         const VArray<float3> &vector = params.readonly_single_input<float3>(0, "Vector");
         if (compute_color) {
-          mask.foreach_index([&](const int64_t i) {
-            const float3 position = vector[i] * scale[i];
-            const float3 c = noise::perlin_float3_fractal_distorted(
-                position,
-                math::clamp(detail[i], 0.0f, 15.0f),
-                math::max(roughness[i], 0.0f),
-                lacunarity[i],
-                offset[i],
-                gain[i],
-                distortion[i],
-                type_,
-                normalize_);
-            r_color[i] = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
-            if (compute_factor) {
-              r_factor[i] = c[0];
-            }
-          });
+          perlin_color_fractal_distorted_varray_3d(perlin_params, vector, r_color);
+          if (compute_factor) {
+            mask.foreach_index([&](const int64_t i) {
+              r_factor[i] = r_color[i][0];
+            });
+          }
         }
         else if (compute_factor) {
           noise::perlin_float_fractal_distorted_varray_3d(perlin_params, vector, r_factor);

@@ -3098,6 +3098,55 @@ static void perlin_float_fractal_distorted_chunk(const int64_t size,
                                   dst);
 }
 
+template<typename T, int MaxSize>
+static void perlin_color_fractal_distored_chunk(const int64_t size,
+                                                const SoaSpans<T> &position,
+                                                const float *scale,
+                                                const float *roughness,
+                                                const float *lacunarity,
+                                                const float *offset,
+                                                const float *gain,
+                                                const float *distortion,
+                                                const float detail,
+                                                const bool use_distortion,
+                                                const int type,
+                                                const bool normalize,
+                                                MutableSoaSpans<ColorGeometry4f> dst)
+{
+  FixedSoaArrays<T, MaxSize> final_position;
+  for (const int64_t i : IndexRange(size)) {
+    final_position.set(i, position.get(i) * scale[i]);
+  }
+  if (use_distortion) {
+    perlin_distortion_multi(size, final_position.as_mutable_span(size), distortion);
+  }
+  // TODO: These offsets might need to differ based on T for compatibility.
+  static std::array<float3, 3> channel_offset = {
+      float3(0.0f, 0.0f, 0.0f), random_float3_offset(3.0f), random_float3_offset(4.0f)};
+  // TODO: Change soa pointers from tuple to array is all types are the same.
+  const std::array<float *, 3> r_channels{dst.data<0>(), dst.data<1>(), dst.data<2>()};
+  for (const int channel : IndexRange(3)) {
+    FixedSoaArrays<T, MaxSize> offset_position;
+    for (const int64_t i : IndexRange(size)) {
+      offset_position.set(i, final_position.get(i) + channel_offset[channel]);
+    }
+    perlin_select_multi<T, MaxSize>(size,
+                                    offset_position,
+                                    detail,
+                                    roughness,
+                                    lacunarity,
+                                    offset,
+                                    gain,
+                                    type,
+                                    normalize,
+                                    r_channels[channel]);
+  }
+  float *alpha = dst.data<3>();
+  for (const int64_t i : IndexRange(size)) {
+    alpha[i] = 1.0f;
+  }
+}
+
 void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
                                               const VArray<float> &position,
                                               MutableSpan<float> r_values)
@@ -3376,6 +3425,75 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
                                                   params.distortion[i],
                                                   params.type,
                                                   params.normalize);
+  });
+}
+
+void perlin_color_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &params,
+                                              const VArray<float3> &position,
+                                              MutableSpan<ColorGeometry4f> r_values)
+{
+  using namespace multi_eval;
+  constexpr int chunk_size = 64;
+  if (params.detail.is_single()) {
+    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
+    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
+    evaluate_chunked_varray<chunk_size>(
+        [detail, normalize = params.normalize, type = params.type, use_distortion](
+            const int64_t size,
+            const SoaSpans<float3> position,
+            const float *scale,
+            const float *roughness,
+            const float *lacunarity,
+            const float *offset,
+            const float *gain,
+            const float *distortion,
+            MutableSoaSpans<ColorGeometry4f> dst) {
+          perlin_color_fractal_distored_chunk<float3, chunk_size>(size,
+                                                                  position,
+                                                                  scale,
+                                                                  roughness,
+                                                                  lacunarity,
+                                                                  offset,
+                                                                  gain,
+                                                                  distortion,
+                                                                  detail,
+                                                                  use_distortion,
+                                                                  type,
+                                                                  normalize,
+                                                                  dst);
+        },
+        params.mask,
+        TypeSequence<InputParamTag<float3, true>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     InputParamTag<float>,
+                     OutputParamTag<ColorGeometry4f, true>>(),
+        position,
+        params.scale,
+        params.roughness,
+        params.lacunarity,
+        params.offset,
+        params.gain,
+        params.distortion,
+        r_values);
+    return;
+  }
+  params.mask.foreach_index([&](const int64_t i) {
+    const float3 c = noise::perlin_float3_fractal_distorted(
+        position[i] * params.scale[i],
+        // TODO: These clamps also need to be used in the new code.
+        perlin_clamp_detail(params.detail[i]),
+        perlin_clamp_roughness(params.roughness[i]),
+        params.lacunarity[i],
+        params.offset[i],
+        params.gain[i],
+        params.distortion[i],
+        params.type,
+        params.normalize);
+    r_values[i] = ColorGeometry4f(c.x, c.y, c.z, 1.0f);
   });
 }
 
