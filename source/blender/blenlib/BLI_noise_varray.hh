@@ -62,6 +62,10 @@ struct CommonPerlinVArrayParams {
   const VArray<float> &distortion;
 };
 
+/**
+ * Compute perlin noise function on many elements at once. Note that #perlin_split_mask has to be
+ * used with these functions.
+ */
 void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
                                               const VArray<float> &position,
                                               MutableSpan<float> r_values);
@@ -75,7 +79,6 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
                                               const VArray<float3> &position_3d,
                                               const VArray<float> &position_1d,
                                               MutableSpan<float> r_values);
-
 void perlin_color_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
                                               const VArray<float> &position,
                                               MutableSpan<ColorGeometry4f> r_values);
@@ -90,6 +93,14 @@ void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
                                               const VArray<float> &position_1d,
                                               MutableSpan<ColorGeometry4f> r_values);
 
+/**
+ * The perlin noise functions can optimize better when they know that all elements use the same
+ * code path (e.g. have the same number of octaces). This function splits up a mask such that all
+ * indices in the same mask can be evaluated together.
+ *
+ * Ideally the detail and distortion values are constant, in which case the mask does not have to
+ * be split.
+ */
 Vector<IndexMask> perlin_split_mask(LinearAllocator<> &allocator,
                                     const IndexMask &mask,
                                     const VArray<float> &detail,
