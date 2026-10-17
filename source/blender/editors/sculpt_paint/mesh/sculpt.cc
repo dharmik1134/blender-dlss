@@ -2855,22 +2855,15 @@ void calc_brush_local_mat(const std::optional<float> texture_rotation,
 
   float motion_normal_local[3];
 
-  /* If no texture rotation is provided, we are calculating the local matrix for cube tips rather
-   * than for a texture. Use the motion normal cached for the stroke instead of recalculating it
-   * from the mouse delta, so that each symmetry pass gets the correct direction. */
+  /* When a texture rotation is provided, we are calculating the local matrix for a texture and
+   * need to derive the motion normal from it. Otherwise we are calculating it for cube tips, which
+   * uses the motion normal cached for the stroke (already symmetrized for the current pass). When
+   * there is no active stroke, e.g. while drawing the cursor, fall back to deriving it from the
+   * screen so that the matrix is still valid. */
   const SculptSession *ss = ob.runtime->sculpt_session;
   const StrokeCache *cache = ss != nullptr ? ss->cache : nullptr;
-  if (!texture_rotation.has_value()) {
-    copy_v3_v3(motion_normal_local, cache->tip_motion_normal);
-
-    /* Apply symmetry to avoid recalculation. When not calculating for cube tips, this would always
-     * be skipped because in update_brush_local_mat (the only caller that is not calculating for
-     * cube tips but for texture), this function is only called on first symmetry pass. */
-    if (cache->mirror_symmetry_pass != 0 || cache->radial_symmetry_pass != 0) {
-      copy_v3_v3(motion_normal_local,
-                 symmetry_flip(motion_normal_local, cache->mirror_symmetry_pass));
-      mul_m4_v3(cache->symm_rot_mat.ptr(), motion_normal_local);
-    }
+  if (!texture_rotation.has_value() && cache != nullptr) {
+    copy_v3_v3(motion_normal_local, cache->tip_motion_normal_symm);
   }
   else {
     angle = texture_rotation.value_or(0.0f) + tip_rotation;
@@ -3800,6 +3793,9 @@ void cache_calc_brushdata_symm(StrokeCache &cache,
 
   mul_m4_v3(cache.symm_rot_mat.ptr(), cache.location_symm);
   mul_m4_v3(cache.symm_rot_mat.ptr(), cache.grab_delta_symm);
+
+  cache.tip_motion_normal_symm = symmetry_flip(cache.tip_motion_normal, symm);
+  mul_m4_v3(cache.symm_rot_mat.ptr(), cache.tip_motion_normal_symm);
 
   if (cache.supports_gravity) {
     cache.gravity_direction_symm = symmetry_flip(cache.gravity_direction, symm);
@@ -5696,9 +5692,9 @@ static void stroke_cache_update(ViewContext &vc,
 
   float2 motion_normal_screen = float2(cosf(cache.special_rotation), sinf(cache.special_rotation));
   /* Convert view's brush transverse direction to object-space,
-   * i.e. the normal of the plane described by the motion */
-  calc_local_from_screen(
-      *cache.vc, cache.location_symm, motion_normal_screen, cache.tip_motion_normal);
+   * i.e. the normal of the plane described by the motion. The symmetry passes derive their own
+   * direction from this one in #cache_calc_brushdata_symm. */
+  calc_local_from_screen(*cache.vc, cache.location, motion_normal_screen, cache.tip_motion_normal);
 
   cache.iteration_count++;
 }
