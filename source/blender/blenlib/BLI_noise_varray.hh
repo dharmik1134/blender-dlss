@@ -90,4 +90,9 @@ void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
                                               const VArray<float> &position_1d,
                                               MutableSpan<ColorGeometry4f> r_values);
 
+Vector<IndexMask> perlin_split_mask(LinearAllocator<> &allocator,
+                                    const IndexMask &mask,
+                                    const VArray<float> &detail,
+                                    const VArray<float> &distortion);
+
 }  // namespace blender::noise

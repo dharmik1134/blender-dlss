@@ -19,6 +19,7 @@
 #include "BLI_math_matrix_types.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_multi_eval_varray.hh"
+#include "BLI_multi_value_map.hh"
 #include "BLI_noise.hh"
 #include "BLI_noise_varray.hh"
 #include "BLI_utildefines.hh"
@@ -2775,7 +2776,7 @@ static void perlin_distortion_multi(const int64_t size,
 template<typename T, size_t MaxSize>
 static void perlin_fbm_multi(const int64_t size,
                              const SoaPtr<T> &position,
-                             const float detail,
+                             const float *detail,
                              const float *roughness,
                              const float *lacuranity,
                              const bool normalize,
@@ -2790,7 +2791,8 @@ static void perlin_fbm_multi(const int64_t size,
   std::fill_n(maxamp.begin(), size, 0.0f);
   std::fill_n(dst, size, 0.0f);
 
-  for ([[maybe_unused]] const int iter : IndexRange(detail + 1)) {
+  const float detail_repr = perlin_clamp_detail(detail[0]);
+  for ([[maybe_unused]] const int iter : IndexRange(detail_repr + 1)) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
@@ -2801,11 +2803,13 @@ static void perlin_fbm_multi(const int64_t size,
     }
   }
 
-  const float rmd = detail - std::floor(detail);
-  if (rmd != 0.0f) {
+  const bool has_rmd = detail_repr - std::floor(detail_repr);
+  if (has_rmd) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
+      const float detail_ = perlin_clamp_detail(detail[i]);
+      const float rmd = detail_ - std::floor(detail_);
       const float sum2 = dst[i] + perlin_result[i] * amp[i];
       if (normalize) {
         dst[i] = mix(
@@ -2831,7 +2835,7 @@ static void perlin_fbm_multi(const int64_t size,
 template<typename T, size_t MaxSize>
 static void perlin_multi_fractal_multi(const int64_t size,
                                        const SoaPtr<T> &position,
-                                       const float detail,
+                                       const float *detail,
                                        const float *roughness,
                                        const float *lacunarity,
                                        float *dst)
@@ -2843,7 +2847,8 @@ static void perlin_multi_fractal_multi(const int64_t size,
   std::fill_n(fscale.begin(), size, 1.0f);
   std::fill_n(pwr.begin(), size, 1.0f);
 
-  for ([[maybe_unused]] const int iter : IndexRange(int(detail) + 1)) {
+  const float detail_repr = perlin_clamp_detail(detail[0]);
+  for ([[maybe_unused]] const int iter : IndexRange(int(detail_repr) + 1)) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
@@ -2853,11 +2858,13 @@ static void perlin_multi_fractal_multi(const int64_t size,
     }
   }
 
-  const float rmd = detail - floorf(detail);
-  if (rmd != 0.0f) {
+  const bool has_rmd = detail_repr - std::floor(detail_repr);
+  if (has_rmd) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
+      const float detail_ = perlin_clamp_detail(detail[i]);
+      const float rmd = detail_ - std::floor(detail_);
       dst[i] *= rmd * pwr[i] * perlin_result[i] + 1.0f;
     }
   }
@@ -2866,7 +2873,7 @@ static void perlin_multi_fractal_multi(const int64_t size,
 template<typename T, size_t MaxSize>
 static void perlin_hetero_terrain_multi(const int64_t size,
                                         const SoaPtr<T> &position,
-                                        const float detail,
+                                        const float *detail,
                                         const float *roughness,
                                         const float *lacunarity,
                                         const float *offset,
@@ -2888,7 +2895,8 @@ static void perlin_hetero_terrain_multi(const int64_t size,
     }
   }
 
-  for ([[maybe_unused]] const int iter : IndexRange(int(detail))) {
+  const float detail_repr = perlin_clamp_detail(detail[0]);
+  for ([[maybe_unused]] const int iter : IndexRange(int(detail_repr))) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
@@ -2899,11 +2907,13 @@ static void perlin_hetero_terrain_multi(const int64_t size,
     }
   }
 
-  const float rmd = detail - floorf(detail);
-  if (rmd != 0.0f) {
+  const bool has_rmd = detail_repr - std::floor(detail_repr);
+  if (has_rmd) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
+      const float detail_ = perlin_clamp_detail(detail[i]);
+      const float rmd = detail_ - std::floor(detail_);
       const float increment = (perlin_result[i] + offset[i]) * pwr[i] * dst[i];
       dst[i] += rmd * increment;
     }
@@ -2913,7 +2923,7 @@ static void perlin_hetero_terrain_multi(const int64_t size,
 template<typename T, size_t MaxSize>
 static void perlin_hybrid_multi_fractal_multi(const int64_t size,
                                               const SoaPtr<T> &position,
-                                              const float detail,
+                                              const float *detail,
                                               const float *roughness,
                                               const float *lacunarity,
                                               const float *offset,
@@ -2928,7 +2938,8 @@ static void perlin_hybrid_multi_fractal_multi(const int64_t size,
   std::fill_n(weight.begin(), size, 1.0f);
   std::fill_n(dst, size, 0.0f);
 
-  for ([[maybe_unused]] const int iter : IndexRange(int(detail) + 1)) {
+  const float detail_repr = perlin_clamp_detail(detail[0]);
+  for ([[maybe_unused]] const int iter : IndexRange(int(detail_repr) + 1)) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
@@ -2944,14 +2955,16 @@ static void perlin_hybrid_multi_fractal_multi(const int64_t size,
     }
   }
 
-  const float rmd = detail - floorf(detail);
-  if (rmd != 0.0f) {
+  const bool has_rmd = detail_repr - std::floor(detail_repr);
+  if (has_rmd) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       if (weight[i] <= 0.001f) {
         continue;
       }
+      const float detail_ = perlin_clamp_detail(detail[i]);
+      const float rmd = detail_ - std::floor(detail_);
       weight[i] = std::min(weight[i], 1.0f);
       const float signal = (perlin_result[i] + offset[i]) * pwr[i];
       dst[i] += rmd * weight[i] * signal;
@@ -2962,7 +2975,7 @@ static void perlin_hybrid_multi_fractal_multi(const int64_t size,
 template<typename T, size_t MaxSize>
 static void perlin_ridged_multi_fractal_multi(const int64_t size,
                                               const SoaPtr<T> &position,
-                                              const float detail,
+                                              const float *detail,
                                               const float *roughness,
                                               const float *lacunarity,
                                               const float *offset,
@@ -2986,7 +2999,8 @@ static void perlin_ridged_multi_fractal_multi(const int64_t size,
     }
   }
 
-  for ([[maybe_unused]] const int iter : IndexRange(1, int(detail))) {
+  const float detail_repr = perlin_clamp_detail(detail[0]);
+  for ([[maybe_unused]] const int iter : IndexRange(int(detail_repr))) {
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
@@ -3004,7 +3018,7 @@ static void perlin_ridged_multi_fractal_multi(const int64_t size,
 template<typename T, size_t MaxSize>
 static void perlin_select_multi(const int64_t size,
                                 const SoaPtr<T> &position,
-                                const float detail,
+                                const float *detail,
                                 const float *roughness,
                                 const float *lacunarity,
                                 const float *offset,
@@ -3046,11 +3060,11 @@ static void perlin_select_multi(const int64_t size,
 
 template<typename T, int MaxSize>
 static void perlin_float_fractal_distorted_chunk(const int64_t size,
-                                                 const float detail,
                                                  const bool use_distortion,
                                                  const int type,
                                                  const bool normalize,
                                                  const SoaPtr<T> &position,
+                                                 const float *detail,
                                                  const float *scale,
                                                  const float *roughness,
                                                  const float *lacunarity,
@@ -3099,11 +3113,11 @@ template<typename T> static std::array<T, 3> perlin_color_channel_offsets()
 
 template<typename T, int MaxSize>
 static void perlin_color_fractal_distored_chunk(const int64_t size,
-                                                const float detail,
                                                 const bool use_distortion,
                                                 const int type,
                                                 const bool normalize,
                                                 const SoaPtr<T> &position,
+                                                const float *detail,
                                                 const float *scale,
                                                 const float *roughness,
                                                 const float *lacunarity,
@@ -3142,43 +3156,34 @@ static void perlin_color_fractal_distored_chunk(const int64_t size,
   }
 }
 
+static bool perlin_mask_uses_distortion(const IndexMask &mask, const VArray<float> &distortion)
+{
+  return !mask.is_empty() && distortion[mask.first()] != 0.0f;
+}
+
 void perlin_float_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
                                               const VArray<float> &position,
                                               MutableSpan<float> r_values)
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (params.detail.is_single()) {
-    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
-    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<"iiiiiiio", chunk_size>(
-        [detail, normalize = params.normalize, type = params.type, use_distortion](
-            const int64_t size, const float *position, auto &&...args) {
-          perlin_float_fractal_distorted_chunk<float, chunk_size>(
-              size, detail, use_distortion, type, normalize, position, args...);
-        },
-        params.mask,
-        position,
-        params.scale,
-        params.roughness,
-        params.lacunarity,
-        params.offset,
-        params.gain,
-        params.distortion,
-        r_values);
-    return;
-  }
-  params.mask.foreach_index([&](const int64_t i) {
-    r_values[i] = noise::perlin_fractal_distorted(position[i] * params.scale[i],
-                                                  perlin_clamp_detail(params.detail[i]),
-                                                  perlin_clamp_roughness(params.roughness[i]),
-                                                  params.lacunarity[i],
-                                                  params.offset[i],
-                                                  params.gain[i],
-                                                  params.distortion[i],
-                                                  params.type,
-                                                  params.normalize);
-  });
+  const bool use_distortion = perlin_mask_uses_distortion(params.mask, params.distortion);
+  evaluate_chunked_varray<"iiiiiiiio", chunk_size>(
+      [normalize = params.normalize, type = params.type, use_distortion](
+          const int64_t size, const float *position, auto &&...args) {
+        perlin_float_fractal_distorted_chunk<float, chunk_size>(
+            size, use_distortion, type, normalize, position, args...);
+      },
+      params.mask,
+      position,
+      params.detail,
+      params.scale,
+      params.roughness,
+      params.lacunarity,
+      params.offset,
+      params.gain,
+      params.distortion,
+      r_values);
 }
 
 void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &params,
@@ -3187,38 +3192,24 @@ void perlin_float_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (params.detail.is_single()) {
-    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
-    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<"i#iiiiiio", chunk_size>(
-        [detail, normalize = params.normalize, type = params.type, use_distortion](
-            const int64_t size, const SoaPtr<float3> position_3d, auto &&...args) {
-          const SoaPtr<float2> position_2d{position_3d.data<0>(), position_3d.data<1>()};
-          perlin_float_fractal_distorted_chunk<float2, chunk_size>(
-              size, detail, use_distortion, type, normalize, position_2d, args...);
-        },
-        params.mask,
-        position,
-        params.scale,
-        params.roughness,
-        params.lacunarity,
-        params.offset,
-        params.gain,
-        params.distortion,
-        r_values);
-    return;
-  }
-  params.mask.foreach_index([&](const int64_t i) {
-    r_values[i] = noise::perlin_fractal_distorted(float2(position[i]) * params.scale[i],
-                                                  perlin_clamp_detail(params.detail[i]),
-                                                  perlin_clamp_roughness(params.roughness[i]),
-                                                  params.lacunarity[i],
-                                                  params.offset[i],
-                                                  params.gain[i],
-                                                  params.distortion[i],
-                                                  params.type,
-                                                  params.normalize);
-  });
+  const bool use_distortion = perlin_mask_uses_distortion(params.mask, params.distortion);
+  evaluate_chunked_varray<"i#iiiiiiio", chunk_size>(
+      [normalize = params.normalize, type = params.type, use_distortion](
+          const int64_t size, const SoaPtr<float3> position_3d, auto &&...args) {
+        const SoaPtr<float2> position_2d{position_3d.data<0>(), position_3d.data<1>()};
+        perlin_float_fractal_distorted_chunk<float2, chunk_size>(
+            size, use_distortion, type, normalize, position_2d, args...);
+      },
+      params.mask,
+      position,
+      params.detail,
+      params.scale,
+      params.roughness,
+      params.lacunarity,
+      params.offset,
+      params.gain,
+      params.distortion,
+      r_values);
 }
 
 void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &params,
@@ -3227,37 +3218,23 @@ void perlin_float_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (params.detail.is_single()) {
-    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
-    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<"i#iiiiiio", chunk_size>(
-        [detail, normalize = params.normalize, type = params.type, use_distortion](
-            const int64_t size, const SoaPtr<float3> position, auto &&...args) {
-          perlin_float_fractal_distorted_chunk<float3, chunk_size>(
-              size, detail, use_distortion, type, normalize, position, args...);
-        },
-        params.mask,
-        position,
-        params.scale,
-        params.roughness,
-        params.lacunarity,
-        params.offset,
-        params.gain,
-        params.distortion,
-        r_values);
-    return;
-  }
-  params.mask.foreach_index([&](const int64_t i) {
-    r_values[i] = noise::perlin_fractal_distorted(position[i] * params.scale[i],
-                                                  perlin_clamp_detail(params.detail[i]),
-                                                  perlin_clamp_roughness(params.roughness[i]),
-                                                  params.lacunarity[i],
-                                                  params.offset[i],
-                                                  params.gain[i],
-                                                  params.distortion[i],
-                                                  params.type,
-                                                  params.normalize);
-  });
+  const bool use_distortion = perlin_mask_uses_distortion(params.mask, params.distortion);
+  evaluate_chunked_varray<"i#iiiiiiio", chunk_size>(
+      [normalize = params.normalize, type = params.type, use_distortion](
+          const int64_t size, const SoaPtr<float3> position, auto &&...args) {
+        perlin_float_fractal_distorted_chunk<float3, chunk_size>(
+            size, use_distortion, type, normalize, position, args...);
+      },
+      params.mask,
+      position,
+      params.detail,
+      params.scale,
+      params.roughness,
+      params.lacunarity,
+      params.offset,
+      params.gain,
+      params.distortion,
+      r_values);
 }
 
 void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &params,
@@ -3267,44 +3244,29 @@ void perlin_float_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (params.detail.is_single()) {
-    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
-    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<"i#iiiiiiio", chunk_size>(
-        [detail, normalize = params.normalize, type = params.type, use_distortion](
-            const int64_t size,
-            const SoaPtr<float3> position_3d,
-            const float *position_1d,
-            auto &&...args) {
-          const SoaPtr<float4> position_4d{
-              position_3d.data<0>(), position_3d.data<1>(), position_3d.data<2>(), position_1d};
-          perlin_float_fractal_distorted_chunk<float4, chunk_size>(
-              size, detail, use_distortion, type, normalize, position_4d, args...);
-        },
-        params.mask,
-        position_3d,
-        position_1d,
-        params.scale,
-        params.roughness,
-        params.lacunarity,
-        params.offset,
-        params.gain,
-        params.distortion,
-        r_values);
-    return;
-  }
-  params.mask.foreach_index([&](const int64_t i) {
-    r_values[i] = noise::perlin_fractal_distorted(float4(position_3d[i], position_1d[i]) *
-                                                      params.scale[i],
-                                                  perlin_clamp_detail(params.detail[i]),
-                                                  perlin_clamp_roughness(params.roughness[i]),
-                                                  params.lacunarity[i],
-                                                  params.offset[i],
-                                                  params.gain[i],
-                                                  params.distortion[i],
-                                                  params.type,
-                                                  params.normalize);
-  });
+  const bool use_distortion = perlin_mask_uses_distortion(params.mask, params.distortion);
+  evaluate_chunked_varray<"i#iiiiiiiio", chunk_size>(
+      [normalize = params.normalize, type = params.type, use_distortion](
+          const int64_t size,
+          const SoaPtr<float3> position_3d,
+          const float *position_1d,
+          auto &&...args) {
+        const SoaPtr<float4> position_4d{
+            position_3d.data<0>(), position_3d.data<1>(), position_3d.data<2>(), position_1d};
+        perlin_float_fractal_distorted_chunk<float4, chunk_size>(
+            size, use_distortion, type, normalize, position_4d, args...);
+      },
+      params.mask,
+      position_3d,
+      position_1d,
+      params.detail,
+      params.scale,
+      params.roughness,
+      params.lacunarity,
+      params.offset,
+      params.gain,
+      params.distortion,
+      r_values);
 }
 
 void perlin_color_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &params,
@@ -3313,39 +3275,23 @@ void perlin_color_fractal_distorted_varray_1d(const CommonPerlinVArrayParams &pa
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (params.detail.is_single()) {
-    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
-    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<"iiiiiiio#", chunk_size>(
-        [detail, normalize = params.normalize, type = params.type, use_distortion](
-            const int64_t size, const float *position, auto &&...args) {
-          perlin_color_fractal_distored_chunk<float, chunk_size>(
-              size, detail, use_distortion, type, normalize, position, args...);
-        },
-        params.mask,
-        position,
-        params.scale,
-        params.roughness,
-        params.lacunarity,
-        params.offset,
-        params.gain,
-        params.distortion,
-        r_values);
-    return;
-  }
-  params.mask.foreach_index([&](const int64_t i) {
-    const float3 c = noise::perlin_float3_fractal_distorted(
-        position[i] * params.scale[i],
-        perlin_clamp_detail(params.detail[i]),
-        perlin_clamp_roughness(params.roughness[i]),
-        params.lacunarity[i],
-        params.offset[i],
-        params.gain[i],
-        params.distortion[i],
-        params.type,
-        params.normalize);
-    r_values[i] = ColorGeometry4f(c.x, c.y, c.z, 1.0f);
-  });
+  const bool use_distortion = perlin_mask_uses_distortion(params.mask, params.distortion);
+  evaluate_chunked_varray<"iiiiiiiio#", chunk_size>(
+      [normalize = params.normalize, type = params.type, use_distortion](
+          const int64_t size, const float *position, auto &&...args) {
+        perlin_color_fractal_distored_chunk<float, chunk_size>(
+            size, use_distortion, type, normalize, position, args...);
+      },
+      params.mask,
+      position,
+      params.detail,
+      params.scale,
+      params.roughness,
+      params.lacunarity,
+      params.offset,
+      params.gain,
+      params.distortion,
+      r_values);
 }
 
 void perlin_color_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &params,
@@ -3354,40 +3300,24 @@ void perlin_color_fractal_distorted_varray_2d(const CommonPerlinVArrayParams &pa
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (params.detail.is_single()) {
-    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
-    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<"i#iiiiiio#", chunk_size>(
-        [detail, normalize = params.normalize, type = params.type, use_distortion](
-            const int64_t size, const SoaPtr<float3> position_3d, auto &&...args) {
-          const SoaPtr<float2> position_2d{position_3d.data<0>(), position_3d.data<1>()};
-          perlin_color_fractal_distored_chunk<float2, chunk_size>(
-              size, detail, use_distortion, type, normalize, position_2d, args...);
-        },
-        params.mask,
-        position,
-        params.scale,
-        params.roughness,
-        params.lacunarity,
-        params.offset,
-        params.gain,
-        params.distortion,
-        r_values);
-    return;
-  }
-  params.mask.foreach_index([&](const int64_t i) {
-    const float3 c = noise::perlin_float3_fractal_distorted(
-        float2(position[i]) * params.scale[i],
-        perlin_clamp_detail(params.detail[i]),
-        perlin_clamp_roughness(params.roughness[i]),
-        params.lacunarity[i],
-        params.offset[i],
-        params.gain[i],
-        params.distortion[i],
-        params.type,
-        params.normalize);
-    r_values[i] = ColorGeometry4f(c.x, c.y, c.z, 1.0f);
-  });
+  const bool use_distortion = perlin_mask_uses_distortion(params.mask, params.distortion);
+  evaluate_chunked_varray<"i#iiiiiiio#", chunk_size>(
+      [normalize = params.normalize, type = params.type, use_distortion](
+          const int64_t size, const SoaPtr<float3> position_3d, auto &&...args) {
+        const SoaPtr<float2> position_2d{position_3d.data<0>(), position_3d.data<1>()};
+        perlin_color_fractal_distored_chunk<float2, chunk_size>(
+            size, use_distortion, type, normalize, position_2d, args...);
+      },
+      params.mask,
+      position,
+      params.detail,
+      params.scale,
+      params.roughness,
+      params.lacunarity,
+      params.offset,
+      params.gain,
+      params.distortion,
+      r_values);
 }
 
 void perlin_color_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &params,
@@ -3396,39 +3326,23 @@ void perlin_color_fractal_distorted_varray_3d(const CommonPerlinVArrayParams &pa
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (params.detail.is_single()) {
-    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
-    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<"i#iiiiiio#", chunk_size>(
-        [detail, normalize = params.normalize, type = params.type, use_distortion](
-            const int64_t size, const SoaPtr<float3> position, auto &&...args) {
-          perlin_color_fractal_distored_chunk<float3, chunk_size>(
-              size, detail, use_distortion, type, normalize, position, args...);
-        },
-        params.mask,
-        position,
-        params.scale,
-        params.roughness,
-        params.lacunarity,
-        params.offset,
-        params.gain,
-        params.distortion,
-        r_values);
-    return;
-  }
-  params.mask.foreach_index([&](const int64_t i) {
-    const float3 c = noise::perlin_float3_fractal_distorted(
-        position[i] * params.scale[i],
-        perlin_clamp_detail(params.detail[i]),
-        perlin_clamp_roughness(params.roughness[i]),
-        params.lacunarity[i],
-        params.offset[i],
-        params.gain[i],
-        params.distortion[i],
-        params.type,
-        params.normalize);
-    r_values[i] = ColorGeometry4f(c.x, c.y, c.z, 1.0f);
-  });
+  const bool use_distortion = perlin_mask_uses_distortion(params.mask, params.distortion);
+  evaluate_chunked_varray<"i#iiiiiiio#", chunk_size>(
+      [normalize = params.normalize, type = params.type, use_distortion](
+          const int64_t size, const SoaPtr<float3> position, auto &&...args) {
+        perlin_color_fractal_distored_chunk<float3, chunk_size>(
+            size, use_distortion, type, normalize, position, args...);
+      },
+      params.mask,
+      position,
+      params.detail,
+      params.scale,
+      params.roughness,
+      params.lacunarity,
+      params.offset,
+      params.gain,
+      params.distortion,
+      r_values);
 }
 
 void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &params,
@@ -3438,45 +3352,68 @@ void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
 {
   using namespace multi_eval;
   constexpr int chunk_size = 64;
-  if (params.detail.is_single()) {
-    const float detail = perlin_clamp_detail(params.detail.get_internal_single());
-    const bool use_distortion = params.distortion.get_if_single() != 0.0f;
-    evaluate_chunked_varray<"i#iiiiiiio#", chunk_size>(
-        [detail, normalize = params.normalize, type = params.type, use_distortion](
-            const int64_t size,
-            const SoaPtr<float3> position_3d,
-            const float *position_1d,
-            auto &&...args) {
-          const SoaPtr<float4> position_4d{
-              position_3d.data<0>(), position_3d.data<1>(), position_3d.data<2>(), position_1d};
-          perlin_color_fractal_distored_chunk<float4, chunk_size>(
-              size, detail, use_distortion, type, normalize, position_4d, args...);
-        },
-        params.mask,
-        position_3d,
-        position_1d,
-        params.scale,
-        params.roughness,
-        params.lacunarity,
-        params.offset,
-        params.gain,
-        params.distortion,
-        r_values);
-    return;
+  const bool use_distortion = perlin_mask_uses_distortion(params.mask, params.distortion);
+  evaluate_chunked_varray<"i#iiiiiiiio#", chunk_size>(
+      [normalize = params.normalize, type = params.type, use_distortion](
+          const int64_t size,
+          const SoaPtr<float3> position_3d,
+          const float *position_1d,
+          auto &&...args) {
+        const SoaPtr<float4> position_4d{
+            position_3d.data<0>(), position_3d.data<1>(), position_3d.data<2>(), position_1d};
+        perlin_color_fractal_distored_chunk<float4, chunk_size>(
+            size, use_distortion, type, normalize, position_4d, args...);
+      },
+      params.mask,
+      position_3d,
+      position_1d,
+      params.detail,
+      params.scale,
+      params.roughness,
+      params.lacunarity,
+      params.offset,
+      params.gain,
+      params.distortion,
+      r_values);
+}
+
+struct PerlinSplitKey {
+  float detail = 0;
+  bool has_distortion = false;
+
+  friend bool operator==(const PerlinSplitKey &a, const PerlinSplitKey &b) = default;
+
+  uint64_t hash() const
+  {
+    return get_default_hash(this->detail, this->has_distortion);
   }
-  params.mask.foreach_index([&](const int64_t i) {
-    const float3 c = noise::perlin_float3_fractal_distorted(
-        float4(position_3d[i], position_1d[i]) * params.scale[i],
-        perlin_clamp_detail(params.detail[i]),
-        perlin_clamp_roughness(params.roughness[i]),
-        params.lacunarity[i],
-        params.offset[i],
-        params.gain[i],
-        params.distortion[i],
-        params.type,
-        params.normalize);
-    r_values[i] = ColorGeometry4f(c.x, c.y, c.z, 1.0f);
+};
+
+Vector<IndexMask> perlin_split_mask(LinearAllocator<> &allocator,
+                                    const IndexMask &mask,
+                                    const VArray<float> &detail_varray,
+                                    const VArray<float> &distortion_varray)
+{
+  const std::optional<float> detail_value = detail_varray.get_if_single();
+  const std::optional<float> distortion_value = distortion_varray.get_if_single();
+  if (detail_value.has_value() && distortion_value.has_value()) {
+    return {mask};
+  }
+  MultiValueMap<PerlinSplitKey, int64_t> indices_by_key;
+  mask.foreach_index([&](const int64_t i) {
+    const float detail = perlin_clamp_detail(detail_varray[i]);
+    const float detail_floor = math::floor(detail);
+    PerlinSplitKey key;
+    /* TODO: Comment why detail is quantized this way. */
+    key.detail = detail_floor + 0.5f * (detail != detail_floor);
+    key.has_distortion = distortion_varray[i] != 0.0f;
+    indices_by_key.add(key, i);
   });
+  Vector<IndexMask> masks;
+  for (const Span<int64_t> indices : indices_by_key.values()) {
+    masks.append(IndexMask::from_indices(indices, allocator));
+  }
+  return masks;
 }
 
 /** \} */
