@@ -65,10 +65,9 @@ static void gaussian_blur_1D(const Span<T> src,
   }
 
   struct StepWeight {
-    int offset;     // 8 bits
-    double w_diff;  // 64 bits
-  };  // space wasted as padding
-  // should try with float
+    int64_t offset;  // could be a int but there would be wasted space, so why not?
+    double w_diff;
+  };
   Vector<StepWeight, 64> step_weights(iterations);
   /* Weight Initialization. */
   const int n_half = keep_shape ? (iterations * iterations) / 8 + iterations :
@@ -83,8 +82,8 @@ static void gaussian_blur_1D(const Span<T> src,
 
   const int threads_num = BLI_system_thread_count();
 
-  constexpr int64_t min_grain_size = 1024;
-  constexpr int64_t max_grain_size = 32768;
+  constexpr int64_t min_grain_size = 1024;  // 1 << 10
+  constexpr int64_t max_grain_size = 32768; // 1 << 15
 
   const int64_t grain_size = std::clamp(
       last_pt / (threads_num * 4), min_grain_size, max_grain_size);
@@ -107,14 +106,17 @@ static void gaussian_blur_1D(const Span<T> src,
           const T cval = src[index];
 
           for (const StepWeight &sw : step_weights) {
-            const int64_t offset = sw.offset;
+            const int64_t offset = sw.offset % total_points;
             double w = sw.w_diff;
 
-            int64_t before = (index - offset) % total_points;
+            int64_t before = index - offset;
             if (before < 0) {
               before += total_points;
             }
-            int64_t after = (index + offset) % total_points;
+            int64_t after = index + offset;
+            if(after >= total_points){
+              after -= total_points;
+            }
 
             accum += (src[before] - cval) * w;
             accum += (src[after] - cval) * w;
