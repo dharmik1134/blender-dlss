@@ -123,13 +123,6 @@ ActiveElementIndices get_active_element_indices(ViewContext &vc, const float2 &m
   const Mesh &mesh = *id_cast<const Mesh *>(vc.obact->data);
   const SculptSession &ss = *vc.obact->runtime->sculpt_session;
 
-  const bke::pbvh::Type tree_type = pbvh.type();
-  if (tree_type == bke::pbvh::Type::BMesh) {
-    /* BMesh is inherently incompatible with geometry nodes, avoid returning the indices and doing
-     * a raycast as they are misleading. */
-    return {-1, -1};
-  }
-
   std::optional<ActiveElementInfo> active_element_info = active_element_info_get(vc, mval);
 
   if (!active_element_info.has_value()) {
@@ -144,8 +137,7 @@ ActiveElementIndices get_active_element_indices(ViewContext &vc, const float2 &m
           mesh.corner_verts()[active_element_info->active_grid_idx],
           BKE_subdiv_ccg_grid_to_face_index(*ss.subdiv_ccg, active_element_info->active_grid_idx)};
     case bke::pbvh::Type::BMesh:
-      /* Handled above. */
-      BLI_assert_unreachable();
+      /* TODO: We currently do not calculate this active information for Dyntopo. */
       return {-1, -1};
   }
   BLI_assert_unreachable();

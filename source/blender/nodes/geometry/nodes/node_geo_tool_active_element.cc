@@ -49,7 +49,7 @@ static void node_exec(GeoNodeExecParams params)
     params.set_default_remaining_outputs();
     return;
   }
-  /* Active Point and Face are only supported in Edit and Paint modes */
+  /* Active Point and Face are only supported in Edit and Paint modes. */
   if (ELEM(domain, AttrDomain::Point, AttrDomain::Face) && !ELEM(operator_data->mode,
                                                                  OB_MODE_EDIT,
                                                                  OB_MODE_SCULPT,
