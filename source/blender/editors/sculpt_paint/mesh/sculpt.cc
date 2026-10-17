@@ -2866,7 +2866,7 @@ void calc_brush_local_mat(const std::optional<float> texture_rotation,
     copy_v3_v3(motion_normal_local, cache->tip_motion_normal_symm);
   }
   else {
-    angle = texture_rotation.value_or(0.0f) + tip_rotation;
+    angle = texture_rotation.value() + tip_rotation;
     /* By convention, motion direction points down the brush's Y axis, the angle represents the X
      * axis, normal is a 90 deg CCW rotation of the motion direction. */
     float motion_normal_screen[2];
