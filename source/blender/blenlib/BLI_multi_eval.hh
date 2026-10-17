@@ -79,23 +79,23 @@ template<FixedString Str, typename... Args> constexpr auto param_tags_from_str_a
   return [&]<size_t... I>(std::index_sequence<I...> /**/) {
     return TypeSequence<ParamTag<tags[I].category,
                                  std::decay_t<decltype(std::declval<std::decay_t<Args>>()[0])>,
-                                 tags[I].use_soa || is_SoaReadible_v<std::decay_t<Args>>>...>();
+                                 tags[I].use_soa || is_SoaReadable_v<std::decay_t<Args>>>...>();
   }(std::index_sequence_for<Args...>());
 }
 }  // namespace detail
 
 /**
- *  Depending on the use-case, it may be benefitial to explicitly instruct the compiler to flatten
+ * Depending on the use-case, it may be beneficial to explicitly instruct the compiler to flatten
  * or unroll a loop.
  */
 struct MultiEvalCompilerAttributes {
   /**
-   * Indicates the compiler that a function should be flattened as much as possible. This is
+   * Indicates to the compiler that a function should be flattened as much as possible. This is
    * important for the compiler to recognize that it can perform auto-vectorization.
    */
   bool flatten = false;
   /**
-   * Explicit loop unrolling can be benefitial in hot loops.
+   * Explicit loop unrolling can be beneficial in hot loops.
    */
   bool unroll = false;
 };
@@ -219,7 +219,7 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_args(T &&v)
   using DecayT = std::decay_t<T>;
   using Base = typename ParamTag::base_type;
   if constexpr (ParamTag::use_soa) {
-    static_assert(is_SoaReadible_v<DecayT>);
+    static_assert(is_SoaReadable_v<DecayT>);
     /* Create a tuple of the raw pointers. */
     return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
       return std::tuple(v.template data<I>()...);
@@ -245,7 +245,7 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_args(T &&v)
 
 /**
  * Tells the compiler to inline every call to detect optimization opportunities like
- * auto-vectorization. #noinline help GCC to vectorize because the function contains only one
+ * auto-vectorization. #noinline helps GCC to vectorize because the function contains only one
  * obvious loop instead of being embedded into a much larger parent function.
  */
 template<bool UnrollLoop, typename ElementFn, typename... ParamTags, typename... Args>

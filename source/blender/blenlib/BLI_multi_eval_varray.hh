@@ -189,11 +189,11 @@ template<int64_t MaxChunkSize,
          size_t... I,
          typename ChunkFn,
          typename... Params>
-inline void evaluated_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tags*/,
-                                          std::index_sequence<I...> /*indices*/,
-                                          ChunkFn &&chunk_fn,
-                                          const IndexMaskSegment mask,
-                                          Params &&...params)
+inline void evaluate_chunked_varray_impl(TypeSequence<ParamTags...> /*param_tags*/,
+                                         std::index_sequence<I...> /*indices*/,
+                                         ChunkFn &&chunk_fn,
+                                         const IndexMaskSegment mask,
+                                         Params &&...params)
 {
   const int64_t mask_size = mask.size();
   const int64_t tmp_buffer_size = std::min(mask_size, MaxChunkSize);
@@ -548,7 +548,7 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
     if constexpr (ExecPreset::fallback_mode == multi_eval::FallbackMode::Materialized) {
       constexpr int64_t MAX_CHUNK_SIZE = 64;
       mask.foreach_segment([&](const IndexMaskSegment segment) {
-        evaluated_chunked_varray_impl<MAX_CHUNK_SIZE>(
+        evaluate_chunked_varray_impl<MAX_CHUNK_SIZE>(
             TypeSequence<ParamTags...>(),
             std::index_sequence<I...>(),
             [&]<typename... Args>(const int64_t size, Args &&...chunk_args) {
@@ -632,7 +632,7 @@ inline void evaluate_chunked_varray(ChunkFn &&chunk_fn,
                                     Params &&...params)
 {
   mask.foreach_segment([&](const IndexMaskSegment segment) {
-    detail::evaluated_chunked_varray_impl<MaxChunkSize>(
+    detail::evaluate_chunked_varray_impl<MaxChunkSize>(
         param_tags,
         std::index_sequence_for<ParamTags...>(),
         chunk_fn,

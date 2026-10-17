@@ -6,15 +6,16 @@
 
 /**
  * High performance CPU code often makes use of SIMD instructions to process multiple elements at
- * once on the same thread. To use SIMD, it's often benefitial when data is layed out as
+ * once on the same thread. To use SIMD, it's often beneficial when data is laid out as
  * "Structure-of-Arrays" (SoA) instead of "Array-of-Structures" (AoS):
  * - SoA: Store each component in a separate array. For example, to store 3D positions, there are
  *   separate arrays for all the x values, y values and z values.
  * - AoS: The more common way of storing data like positions. All vector components are stored
  *   interleaved: xyzxyzxyz. This is the case when just storing Vector<float3>.
  *
- * This and related headers provide common tooling to work structure-of-array data more easily. It
- * provides ways to pass related buffers around and to convert from one format to the other.
+ * This and related headers provide common tooling to work with structure-of-array data more
+ * easily. It provides ways to pass related buffers around and to convert from one format to the
+ * other.
  */
 
 #include "BLI_parameter_pack_utils.hh"
@@ -79,7 +80,7 @@ template<typename T> inline auto to_soa_type_sequence()
 /** Creates e.g. a TypeSequence<float, float, float> for float3. */
 template<typename T> using soa_type_sequence_t = decltype(detail::to_soa_type_sequence<T>());
 
-/** Get the type if a specific component. E.g. soa_component_t<float3, 2> == float. */
+/** Get the type of a specific component. E.g. soa_component_t<float3, 2> == float. */
 template<typename T, size_t I>
 using soa_component_t = soa_type_sequence_t<T>::template at_index<I>;
 

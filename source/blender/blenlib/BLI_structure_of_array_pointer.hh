@@ -156,8 +156,8 @@ template<typename Derived, typename ValueT> class SoaWriteMixin : public SoaWrit
   }
 };
 
-template<typename T> constexpr bool is_SoaReadible_v = std::derived_from<T, SoaReadMixinBase>;
-template<typename T> constexpr bool is_SoaWritible_v = std::derived_from<T, SoaWriteMixinBase>;
+template<typename T> constexpr bool is_SoaReadable_v = std::derived_from<T, SoaReadMixinBase>;
+template<typename T> constexpr bool is_SoaWritable_v = std::derived_from<T, SoaWriteMixinBase>;
 
 template<SoaType T> class MutableSoaPtr;
 
@@ -221,12 +221,7 @@ class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
   {
   }
 
-  template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
-  {
-    return std::get<I>(pointers_);
-  }
-
-  template<int64_t I> SoaTypeSequence::template at_index<I> *data()
+  template<int64_t I> SoaTypeSequence::template at_index<I> *data() const
   {
     return std::get<I>(pointers_);
   }

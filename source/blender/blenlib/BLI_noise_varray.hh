@@ -95,7 +95,7 @@ void perlin_color_fractal_distorted_varray_4d(const CommonPerlinVArrayParams &pa
 
 /**
  * The perlin noise functions can optimize better when they know that all elements use the same
- * code path (e.g. have the same number of octaces). This function splits up a mask such that all
+ * code path (e.g. have the same number of octaves). This function splits up a mask such that all
  * indices in the same mask can be evaluated together.
  *
  * Ideally the detail and distortion values are constant, in which case the mask does not have to
