@@ -679,10 +679,6 @@ static const char *wm_context_member_from_ptr(const bContext *C,
             member_id = "tool_settings.image_paint.brush";
             is_id = true;
             break;
-          case CTX_MODE_PARTICLE:
-            member_id = "tool_settings.particle_edit.brush";
-            is_id = true;
-            break;
           case CTX_MODE_SCULPT_CURVES:
             member_id = "tool_settings.curves_sculpt.brush";
             is_id = true;
