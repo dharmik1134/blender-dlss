@@ -129,6 +129,15 @@ class MetalDevice : public Device {
   bool check_peer_access(Device *peer_device) override;
 
   bool use_adaptive_compilation();
+  bool use_size_optimization() const;
+  bool use_noinline(MetalPipelineType pso_type) const;
+
+  /* When a generic kernel fails to compile, typically because the Metal compiler ran out of
+   * memory on the largest kernels, fall back to compiling generic kernels with only the features
+   * used by the scene. This is remembered on disk for the same kernel source. */
+  bool adaptive_compile_fallback = false;
+  string adaptive_compile_fallback_marker_path() const;
+  void enable_adaptive_compile_fallback();
 
   bool use_local_atomic_sort() const;
 
@@ -158,6 +167,12 @@ class MetalDevice : public Device {
   bool set_bvh_limits(size_t instance_count, size_t max_prim_count) override;
 
   void optimize_for_scene(Scene *scene) override;
+  void set_final_render(bool final_render) override;
+
+  /* For final renders, compile generic kernels with only the scene's features. Full feature
+   * kernels can take many minutes to compile, or fail when the Metal compiler runs out of
+   * memory, while feature specific kernels are smaller. */
+  bool final_render = false;
 
   static void compile_and_load(const int device_id, MetalPipelineType pso_type);
 

@@ -29,7 +29,10 @@
 #define ccl_device
 #define ccl_device_inline ccl_device __attribute__((always_inline))
 #define ccl_device_forceinline ccl_device __attribute__((always_inline))
-#if defined(__KERNEL_METAL_APPLE__)
+/* On Apple GPUs everything is inlined, unless __KERNEL_METAL_USE_NOINLINE__ is defined by the
+ * host. Without function calls the largest kernels can need more memory to compile than the
+ * Metal compiler is allowed to use. */
+#if defined(__KERNEL_METAL_APPLE__) && !defined(__KERNEL_METAL_USE_NOINLINE__)
 #  define ccl_device_noinline ccl_device
 #else
 #  define ccl_device_noinline ccl_device __attribute__((noinline))

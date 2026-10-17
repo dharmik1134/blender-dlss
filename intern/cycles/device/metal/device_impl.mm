@@ -330,6 +330,61 @@ bool MetalDevice::use_adaptive_compilation()
   return DebugFlags().metal.adaptive_compile;
 }
 
+string MetalDevice::adaptive_compile_fallback_marker_path() const
+{
+  return path_cache_get(
+      path_join("kernels", "metal_adaptive_fallback_" + kernels_md5[PSO_GENERIC]));
+}
+
+void MetalDevice::enable_adaptive_compile_fallback()
+{
+  /* Remember for the next time the same generic kernels are requested, so we don't spend minutes
+   * on a compilation that is known to fail. */
+  const string marker_path = adaptive_compile_fallback_marker_path();
+  path_create_directories(marker_path);
+  path_write_text(marker_path, "");
+
+  LOG_WARNING << "Metal kernel compilation failed, recompiling with only the features used by "
+                 "the scene";
+
+  {
+    thread_scoped_lock lock(existing_devices_mutex);
+    adaptive_compile_fallback = true;
+    refresh_source_and_kernels_md5(PSO_GENERIC);
+  }
+
+  const int this_device_id = this->device_id;
+  dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^() {
+    compile_and_load(this_device_id, PSO_GENERIC);
+  });
+}
+
+bool MetalDevice::use_noinline(const MetalPipelineType pso_type) const
+{
+  /* Keep function calls for functions marked as noinline, instead of inlining everything.
+   * - With everything inlined, the largest generic kernels need more memory than the Metal
+   *   compiler is allowed to use, and fail to compile.
+   * - On M5 with macOS 27, the fully inlined specialized shade_shadow kernel was observed to
+   *   write garbage to the render buffer, showing up as fireflies after denoising.
+   * Measured render performance is the same, and compilation is much faster. */
+  if (const char *str = getenv("CYCLES_METAL_NOINLINE")) {
+    /* For testing: 0 = inline everything, 1 = generic kernels only, 2 = all kernels. */
+    const int mode = atoi(str);
+    return mode == 2 || (mode == 1 && pso_type == PSO_GENERIC);
+  }
+  return true;
+}
+
+bool MetalDevice::use_size_optimization() const
+{
+  /* Optimizing for code size reduces the memory used by the Metal compiler, which can otherwise
+   * run out of memory on the largest kernels. */
+  if (const char *str = getenv("CYCLES_METAL_OPTIMIZE_SIZE")) {
+    return atoi(str) != 0;
+  }
+  return false;
+}
+
 bool MetalDevice::use_local_atomic_sort() const
 {
   return DebugFlags().metal.use_local_atomic_sort;
@@ -340,7 +395,9 @@ string MetalDevice::preprocess_source(MetalPipelineType pso_type,
                                       string *source)
 {
   string global_defines;
-  if (use_adaptive_compilation()) {
+  if (use_adaptive_compilation() ||
+      ((adaptive_compile_fallback || final_render) && pso_type == PSO_GENERIC))
+  {
     global_defines += "#define __KERNEL_FEATURES__ " + to_string(kernel_features) + "\n";
   }
 
@@ -359,6 +416,14 @@ string MetalDevice::preprocess_source(MetalPipelineType pso_type,
 #  endif
 
   global_defines += "#define __KERNEL_METAL_APPLE__\n";
+  if (use_noinline(pso_type)) {
+    global_defines += "#define __KERNEL_METAL_USE_NOINLINE__\n";
+  }
+  if (use_size_optimization()) {
+    /* Not used by the kernel, but makes the source and kernel cache key differ, so pipelines
+     * compiled with a different optimization level are not mixed up. */
+    global_defines += "#define __KERNEL_METAL_OPTIMIZE_SIZE__\n";
+  }
   if (@available(macos 14.0, *)) {
     /* Use Program Scope Global Built-ins, when available. */
     global_defines += "#define __METAL_GLOBAL_BUILTINS__\n";
@@ -458,6 +523,16 @@ bool MetalDevice::load_kernels(const uint64_t _kernel_features)
 
     /* Only request generic kernels if they aren't cached in memory. */
     refresh_source_and_kernels_md5(PSO_GENERIC);
+
+    /* Use the scene feature set if generic kernels failed to compile before. */
+    if (!adaptive_compile_fallback && !final_render && !use_adaptive_compilation() &&
+        path_exists(adaptive_compile_fallback_marker_path()))
+    {
+      LOG_INFO << "Compiling Metal kernels with only the features used by the scene, as full "
+                  "kernels failed to compile before";
+      adaptive_compile_fallback = true;
+      refresh_source_and_kernels_md5(PSO_GENERIC);
+    }
     if (MetalDeviceKernels::should_load_kernels(this, PSO_GENERIC)) {
       /* If needed, load them asynchronously in order to responsively message progress to the user.
        */
@@ -526,6 +601,7 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
 
     id<MTLDevice> mtlDevice;
     string source;
+    bool optimize_size = false;
 
     /* Safely gather any state required for the MSL->AIR compilation. */
     {
@@ -549,6 +625,7 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
 
       mtlDevice = instance->mtlDevice;
       source = instance->source[pso_type];
+      optimize_size = instance->use_size_optimization();
     }
 
     /* Perform the actual compilation using our cached context. The MetalDevice can safely destruct
@@ -557,6 +634,9 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
     MTLCompileOptions *options = [[MTLCompileOptions alloc] init];
 
     options.fastMathEnabled = YES;
+    if (optimize_size) {
+      options.optimizationLevel = MTLLibraryOptimizationLevelSize;
+    }
     options.languageVersion = MTLLanguageVersion3_0;
 #  if defined(MAC_OS_VERSION_14_0)
     if (@available(macos 14.0, *)) {
@@ -896,6 +976,22 @@ bool MetalDevice::is_ready(string &status) const
 
   int num_loaded = MetalDeviceKernels::get_loaded_kernel_count(this, PSO_GENERIC);
   if (num_loaded < DEVICE_KERNEL_NUM) {
+    /* A generic kernel that failed to compile will never load, report it instead of waiting
+     * forever. set_error() is thread safe and only sets the error state. */
+    string kernel_error;
+    if (MetalDeviceKernels::get_failed_kernel_error(this, PSO_GENERIC, kernel_error)) {
+      MetalDevice *mutable_this = const_cast<MetalDevice *>(this);
+      if (!adaptive_compile_fallback && !final_render && !mutable_this->use_adaptive_compilation())
+      {
+        /* Retry with smaller kernels before giving up. */
+        mutable_this->enable_adaptive_compile_fallback();
+        status = "Recompiling render kernels for this scene (may take a few minutes)";
+        return false;
+      }
+      mutable_this->set_error(kernel_error);
+      return true;
+    }
+
     status = string_printf("%d / %d render kernels loaded (may take a few minutes the first time)",
                            num_loaded,
                            DEVICE_KERNEL_NUM);
@@ -942,6 +1038,11 @@ bool MetalDevice::set_bvh_limits(size_t instance_count, size_t max_prim_count)
 
   /* All BVHs need to be rebuilt if the extended limits state changes. */
   return using_metalrt_extended_limits_before != use_metalrt_extended_limits;
+}
+
+void MetalDevice::set_final_render(const bool final_render_)
+{
+  final_render = final_render_;
 }
 
 void MetalDevice::optimize_for_scene(Scene *scene)

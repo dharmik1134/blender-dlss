@@ -320,6 +320,13 @@ class MultiDevice : public Device {
     return device_ptr(0);
   }
 
+  void set_final_render(const bool final_render) override
+  {
+    for (SubDevice &sub : devices) {
+      sub.device->set_final_render(final_render);
+    }
+  }
+
   void set_image_cache_func(KernelImageLoadRequestedCPU image_load_requested_cpu,
                             KernelImageLoadRequestedGPU image_load_requested_gpu) override
   {

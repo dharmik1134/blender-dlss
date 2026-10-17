@@ -886,7 +886,9 @@ struct VolumeIntegrateState {
 
   /* Extra fields for path guiding and denoising. */
   PackedSpectrum emission;
-#  ifdef __DENOISING_FEATURES__
+  /* On Metal, kernels may be compiled without denoising features, while ray marching still uses
+   * it for channel sampling. */
+#  if defined(__DENOISING_FEATURES__) || defined(__KERNEL_METAL__)
   PackedSpectrum albedo;
 #  endif
 

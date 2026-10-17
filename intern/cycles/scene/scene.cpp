@@ -719,6 +719,7 @@ bool Scene::load_kernels(Progress &progress)
 
   const uint64_t kernel_features = dscene.data.kernel_features;
   log_kernel_features(kernel_features);
+  device->set_final_render(params.background);
   if (!device->load_kernels(kernel_features)) {
     string message = device->error_message();
     if (message.empty()) {

@@ -268,6 +268,11 @@ class Device {
   /* Called after kernel texture setup, and prior to integrator state setup. */
   virtual void optimize_for_scene(Scene * /*scene*/) {}
 
+  /* Called before load_kernels(), to indicate kernels are used for a final render rather than
+   * interactive rendering. Devices may then compile kernels for the scene's features only, as
+   * these will not change during the render. */
+  virtual void set_final_render(bool /*final_render*/) {}
+
   virtual bool is_resident(device_ptr /*key*/, Device *sub_device)
   {
     /* Memory is always resident if this is not a multi device, regardless of whether the pointer

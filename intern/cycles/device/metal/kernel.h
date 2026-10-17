@@ -76,6 +76,9 @@ class MetalKernelPipeline {
 
   DeviceKernel device_kernel;
   bool loaded = false;
+  /* Set when compilation failed, e.g. when the Metal compiler service ran out of memory and
+   * crashed. */
+  bool failed = false;
   id<MTLDevice> mtlDevice = nil;
   id<MTLFunction> function = nil;
   id<MTLComputePipelineState> pipeline = nil;
@@ -118,9 +121,13 @@ namespace MetalDeviceKernels {
 
 int num_incomplete_specialization_requests();
 int get_loaded_kernel_count(const MetalDevice *device, MetalPipelineType pso_type);
+/* Return true if a kernel required by the device failed to compile, with the error message. */
+bool get_failed_kernel_error(const MetalDevice *device,
+                             MetalPipelineType pso_type,
+                             string &r_error);
 bool should_load_kernels(const MetalDevice *device, MetalPipelineType pso_type);
 bool load(MetalDevice *device, MetalPipelineType pso_type);
-const MetalKernelPipeline *get_best_pipeline(const MetalDevice *device, DeviceKernel kernel);
+const MetalKernelPipeline *get_best_pipeline(MetalDevice *device, DeviceKernel kernel);
 void wait_for_all();
 bool is_benchmark_warmup();
 

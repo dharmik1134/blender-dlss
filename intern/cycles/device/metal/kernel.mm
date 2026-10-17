@@ -9,6 +9,8 @@
 #  include <chrono>
 #  include <deque>
 #  include <thread>
+
+#  include <mach/mach.h>
 #  include <vector>
 
 #  include "device/metal/device_impl.h"
@@ -17,6 +19,7 @@
 #  include "kernel/device/metal/function_constants.h"
 
 #  include "util/debug.h"
+#  include "util/log.h"
 #  include "util/md5.h"
 #  include "util/path.h"
 #  include "util/tbb.h"
@@ -100,7 +103,7 @@ struct ShaderCache {
   ~ShaderCache();
 
   /* Get the fastest available pipeline for the specified kernel. */
-  MetalKernelPipeline *get_best_pipeline(DeviceKernel kernel, const MetalDevice *device);
+  MetalKernelPipeline *get_best_pipeline(DeviceKernel kernel, MetalDevice *device);
 
   /* Non-blocking request for a kernel, optionally specialized to the scene being rendered by
    * device. */
@@ -111,6 +114,10 @@ struct ShaderCache {
                           MetalPipelineType pso_type);
 
   void wait_for_all();
+
+  bool get_failed_kernel_error(const MetalDevice *device,
+                               MetalPipelineType pso_type,
+                               string &r_error);
 
   friend ShaderCache *get_shader_cache(id<MTLDevice> mtlDevice);
 
@@ -142,6 +149,71 @@ const int MAX_POSSIBLE_GPUS_ON_SYSTEM = 8;
 using DeviceShaderCache = std::pair<id<MTLDevice>, unique_ptr<ShaderCache>>;
 int g_shaderCacheCount = 0;
 DeviceShaderCache g_shaderCache[MAX_POSSIBLE_GPUS_ON_SYSTEM];
+
+/* The largest kernels can take more than 10 GB of memory each to compile, and the Metal compiler
+ * service crashes when it runs out of memory. Only compile multiple of them at the same time
+ * when there is enough free memory. Small kernels are not limited. */
+static bool is_large_kernel(const DeviceKernel kernel)
+{
+  switch (kernel) {
+    case DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE:
+    case DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE_RAYTRACE:
+    case DEVICE_KERNEL_INTEGRATOR_INTERSECT_MNEE:
+    case DEVICE_KERNEL_INTEGRATOR_SHADE_VOLUME:
+    case DEVICE_KERNEL_INTEGRATOR_SHADE_SHADOW:
+      return true;
+    default:
+      return false;
+  }
+}
+
+/* Memory that can be made available without swapping: free, inactive, purgeable and
+ * speculative pages. */
+static uint64_t system_available_memory()
+{
+  vm_statistics64_data_t vm_stats;
+  mach_msg_type_number_t count = HOST_VM_INFO64_COUNT;
+  if (host_statistics64(mach_host_self(), HOST_VM_INFO64, (host_info64_t)&vm_stats, &count) !=
+      KERN_SUCCESS)
+  {
+    return 0;
+  }
+  const uint64_t pages = uint64_t(vm_stats.free_count) + vm_stats.inactive_count +
+                         vm_stats.purgeable_count + vm_stats.speculative_count;
+  return pages * vm_page_size;
+}
+
+class LargeKernelCompileGate {
+ public:
+  /* Wait until a large kernel can be compiled: when no other large kernel is compiling, or when
+   * there is enough free memory for another one. */
+  void acquire()
+  {
+    const uint64_t min_available_memory = uint64_t(16) * 1024 * 1024 * 1024;
+    std::unique_lock<std::mutex> lock(mutex_);
+    while (num_active_ > 0 && system_available_memory() < min_available_memory) {
+      /* Memory may become available without a compilation finishing, so poll as well. */
+      cond_.wait_for(lock, std::chrono::seconds(1));
+    }
+    num_active_++;
+  }
+
+  void release()
+  {
+    {
+      std::unique_lock<std::mutex> lock(mutex_);
+      num_active_--;
+    }
+    cond_.notify_all();
+  }
+
+ private:
+  std::mutex mutex_;
+  std::condition_variable cond_;
+  int num_active_ = 0;
+};
+
+static LargeKernelCompileGate g_large_kernel_compile_gate;
 
 /* Next UID for associating a MetalDispatchPipeline with an originating MetalKernelPipeline. */
 static std::atomic_int g_next_pipeline_id = 0;
@@ -213,8 +285,22 @@ void ShaderCache::compile_thread_func()
                    kernel_type_as_string(pso_type));
     }
     else {
-      /* Do the actual compilation. */
+      /* Do the actual compilation. Note that Metal already retries internally when the compiler
+       * service crashes (e.g. when running out of memory), so retrying here would only multiply
+       * the time until a failure is reported. */
       pipeline->compile();
+
+      const bool cancelled = !running ||
+                             MetalDevice::is_device_cancelled(pipeline->originating_device_id);
+      if (!pipeline->loaded) {
+        /* Mark as failed so get_best_pipeline() can report an error instead of waiting
+         * forever for a kernel that will never arrive. */
+        pipeline->failed = true;
+      }
+      if (!pipeline->loaded && !cancelled) {
+        LOG_ERROR << "Failed to compile Metal kernel " << device_kernel_as_string(device_kernel)
+                  << " (" << kernel_type_as_string(pso_type) << "): " << pipeline->error_str;
+      }
 
       thread_scoped_lock lock(cache_mutex);
       auto &collection = pipelines[device_kernel];
@@ -222,7 +308,7 @@ void ShaderCache::compile_thread_func()
       /* Cache up to 3 kernel variants with the same pso_type in memory, purging oldest first. */
       int max_entries_of_same_pso_type = 3;
       for (int i = (int)collection.size() - 1; i >= 0; i--) {
-        if (collection[i]->pso_type == pso_type) {
+        if (collection[i]->pso_type == pso_type && !collection[i]->failed) {
           max_entries_of_same_pso_type -= 1;
           if (max_entries_of_same_pso_type == 0) {
             metal_printf("Purging oldest %s:%s kernel from ShaderCache",
@@ -240,6 +326,26 @@ void ShaderCache::compile_thread_func()
       incomplete_specialization_requests--;
     }
   }
+}
+
+bool ShaderCache::get_failed_kernel_error(const MetalDevice *device,
+                                          MetalPipelineType pso_type,
+                                          string &r_error)
+{
+  thread_scoped_lock lock(cache_mutex);
+  for (int i = 0; i < DEVICE_KERNEL_NUM; i++) {
+    for (auto &pipeline : pipelines[i]) {
+      if (pipeline->failed && pipeline->pso_type == pso_type &&
+          pipeline->kernels_md5 == device->kernels_md5[pso_type])
+      {
+        r_error = string_printf("Failed to compile Metal kernel %s: %s",
+                                device_kernel_as_string(DeviceKernel(i)),
+                                pipeline->error_str.c_str());
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 bool ShaderCache::should_load_kernel(DeviceKernel device_kernel,
@@ -289,7 +395,8 @@ bool ShaderCache::should_load_kernel(DeviceKernel device_kernel,
     /* check whether the kernel has already been requested / cached */
     thread_scoped_lock lock(cache_mutex);
     for (auto &pipeline : pipelines[device_kernel]) {
-      if (pipeline->kernels_md5 == device->kernels_md5[pso_type]) {
+      /* Failed pipelines are requested again, as the failure may have been transient. */
+      if (pipeline->kernels_md5 == device->kernels_md5[pso_type] && !pipeline->failed) {
         return false;
       }
     }
@@ -318,6 +425,19 @@ void ShaderCache::load_kernel(DeviceKernel device_kernel,
       }
 #  endif
 
+      /* Each MTLCompilerService instance can use many GB of memory when compiling the large
+       * shading kernels, and the service crashes when it runs out. Limit the number of
+       * concurrent compilations based on physical memory, assuming up to ~12 GB per instance. */
+      const uint64_t memory_per_compile = uint64_t(12) * 1024 * 1024 * 1024;
+      const int max_threads_for_memory = max(
+          1, int([[NSProcessInfo processInfo] physicalMemory] / memory_per_compile));
+      max_mtlcompiler_threads = min(max_mtlcompiler_threads, max_threads_for_memory);
+
+      /* Allow overriding the number of concurrent compilations for testing. */
+      if (const char *env = getenv("CYCLES_METAL_MAX_COMPILE_THREADS")) {
+        max_mtlcompiler_threads = max(1, atoi(env));
+      }
+
       metal_printf("Spawning %d Cycles kernel compilation threads", max_mtlcompiler_threads);
       for (int i = 0; i < max_mtlcompiler_threads; i++) {
         compile_threads.emplace_back([this] { this->compile_thread_func(); });
@@ -327,6 +447,22 @@ void ShaderCache::load_kernel(DeviceKernel device_kernel,
 
   if (!should_load_kernel(device_kernel, device, pso_type)) {
     return;
+  }
+
+  {
+    /* Remove previously failed attempts for this kernel, so get_best_pipeline() waits for the
+     * new request instead of reporting the old failure. */
+    thread_scoped_lock lock(cache_mutex);
+    auto &collection = pipelines[device_kernel];
+    collection.erase(std::remove_if(collection.begin(),
+                                    collection.end(),
+                                    [&](const unique_ptr<MetalKernelPipeline> &candidate) {
+                                      return candidate->failed &&
+                                             candidate->pso_type == pso_type &&
+                                             candidate->kernels_md5 ==
+                                                 device->kernels_md5[pso_type];
+                                    }),
+                     collection.end());
   }
 
   incomplete_requests++;
@@ -364,14 +500,20 @@ void ShaderCache::load_kernel(DeviceKernel device_kernel,
   cond_var.notify_one();
 }
 
-MetalKernelPipeline *ShaderCache::get_best_pipeline(DeviceKernel kernel, const MetalDevice *device)
+MetalKernelPipeline *ShaderCache::get_best_pipeline(DeviceKernel kernel, MetalDevice *device)
 {
   while (running && !device->has_error) {
     /* Search all loaded pipelines with matching kernels_md5 checksums. */
     MetalKernelPipeline *best_match = nullptr;
+    const MetalKernelPipeline *failed_generic = nullptr;
     {
       thread_scoped_lock lock(cache_mutex);
       for (auto &candidate : pipelines[kernel]) {
+        if (candidate->failed && candidate->pso_type == PSO_GENERIC &&
+            candidate->kernels_md5 == device->kernels_md5[PSO_GENERIC])
+        {
+          failed_generic = candidate.get();
+        }
         if (candidate->loaded &&
             candidate->kernels_md5 == device->kernels_md5[candidate->pso_type])
         {
@@ -391,6 +533,15 @@ MetalKernelPipeline *ShaderCache::get_best_pipeline(DeviceKernel kernel, const M
       }
       best_match->usage_count += 1;
       return best_match;
+    }
+
+    if (failed_generic) {
+      /* The generic kernel is the fallback for every specialization, so without it there is
+       * nothing to wait for. */
+      device->set_error(string_printf("Failed to compile Metal kernel %s: %s",
+                                      device_kernel_as_string(kernel),
+                                      failed_generic->error_str.c_str()));
+      return nullptr;
     }
 
     /* Spin until a matching kernel is loaded, or we're shutting down. */
@@ -590,6 +741,7 @@ void MetalKernelPipeline::compile()
     NSString *err = [error localizedDescription];
     string errors = [err UTF8String];
     metal_printf("Error getting function \"%s\": %s", function_name.c_str(), errors.c_str());
+    this->error_str = errors;
     return;
   }
 
@@ -781,6 +933,7 @@ void MetalKernelPipeline::compile()
     }
 
     if (!pipeline) {
+      this->error_str = error_str;
       metal_printf(
           "newComputePipelineStateWithDescriptor failed for \"%s\"%s. "
           "Error:\n%s\n",
@@ -794,6 +947,15 @@ void MetalKernelPipeline::compile()
 
   double starttime = time_dt();
 
+  /* Limit concurrent compilation of large kernels, unless loading from an existing archive which
+   * is fast and uses little memory. */
+  const bool use_compile_gate = is_large_kernel(device_kernel);
+  bool compile_gate_acquired = false;
+  if (use_compile_gate && !loading_existing_archive) {
+    g_large_kernel_compile_gate.acquire();
+    compile_gate_acquired = true;
+  }
+
   do_compilation();
 
   /* An archive might have a corrupt entry and fail to materialize the pipeline. This shouldn't
@@ -803,7 +965,15 @@ void MetalKernelPipeline::compile()
     pipelineOptions = MTLPipelineOptionNone;
     path_remove(metalbin_path);
 
+    if (use_compile_gate && !compile_gate_acquired) {
+      g_large_kernel_compile_gate.acquire();
+      compile_gate_acquired = true;
+    }
     do_compilation();
+  }
+
+  if (compile_gate_acquired) {
+    g_large_kernel_compile_gate.release();
   }
 
   double duration = time_dt() - starttime;
@@ -899,12 +1069,19 @@ int MetalDeviceKernels::get_loaded_kernel_count(const MetalDevice *device,
   return loaded_count;
 }
 
+bool MetalDeviceKernels::get_failed_kernel_error(const MetalDevice *device,
+                                                 MetalPipelineType pso_type,
+                                                 string &r_error)
+{
+  return get_shader_cache(device->mtlDevice)->get_failed_kernel_error(device, pso_type, r_error);
+}
+
 bool MetalDeviceKernels::should_load_kernels(const MetalDevice *device, MetalPipelineType pso_type)
 {
   return get_loaded_kernel_count(device, pso_type) != DEVICE_KERNEL_NUM;
 }
 
-const MetalKernelPipeline *MetalDeviceKernels::get_best_pipeline(const MetalDevice *device,
+const MetalKernelPipeline *MetalDeviceKernels::get_best_pipeline(MetalDevice *device,
                                                                  DeviceKernel kernel)
 {
   return get_shader_cache(device->mtlDevice)->get_best_pipeline(kernel, device);
