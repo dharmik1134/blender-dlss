@@ -364,7 +364,7 @@ void Detect(const FloatImage& image,
   } else if (options.type == DetectOptions::HARRIS) {
     DetectHarris(grayscale_image, options, detected_features);
   } else {
-    LOG(FATAL) << "Unknown detector has been passed to featur detection";
+    LOG(FATAL) << "Unknown detector has been passed to feature detection";
   }
 }
 
