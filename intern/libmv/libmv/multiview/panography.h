@@ -53,7 +53,7 @@ namespace libmv {
 //   K = [0 f 0]
 //       [0 0 1]
 //
-void F_FromCorrespondance_2points(const Mat& x1,
+void F_FromCorrespondence_2points(const Mat& x1,
                                   const Mat& x2,
                                   vector<double>* fs);
 

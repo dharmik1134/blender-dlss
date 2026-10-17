@@ -28,7 +28,7 @@ namespace kernel {
 void TwoPointSolver::Solve(const Mat& x1, const Mat& x2, vector<Mat3>* Hs) {
   // Solve for the focal lengths.
   vector<double> fs;
-  F_FromCorrespondance_2points(x1, x2, &fs);
+  F_FromCorrespondence_2points(x1, x2, &fs);
 
   // Then solve for the rotations and homographies.
   Mat x1h, x2h;

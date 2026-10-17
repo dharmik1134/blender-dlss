@@ -42,7 +42,7 @@ TEST(Panography, PrintSomeSharedFocalEstimationValues) {
   x2 += Mat2::Constant(0.5);
 
   vector<double> fs;
-  F_FromCorrespondance_2points(x1, x2, &fs);
+  F_FromCorrespondence_2points(x1, x2, &fs);
 
   // Assert we found a valid solution.
   EXPECT_EQ(1, fs.size());

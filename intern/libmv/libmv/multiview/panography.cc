@@ -70,7 +70,7 @@ static bool Build_Minimal2Point_PolynomialFactor(
 //
 //   [1] M. Brown and R. Hartley and D. Nister. Minimal Solutions for Panoramic
 //       Stitching. CVPR07.
-void F_FromCorrespondance_2points(const Mat& x1,
+void F_FromCorrespondence_2points(const Mat& x1,
                                   const Mat& x2,
                                   vector<double>* fs) {
   // Build Polynomial factor to get squared focal value.
