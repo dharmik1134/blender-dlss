@@ -14,6 +14,7 @@ set(AOM_EXTRA_ARGS
   -DENABLE_TESTDATA=OFF
   -DENABLE_TESTS=OFF
   -DENABLE_TOOLS=OFF
+  -DENABLE_APPS=OFF
   -DENABLE_EXAMPLES=OFF
   -DBUILD_SHARED_LIBS=ON
   ${AOM_EXTRA_ARGS_WIN32}
@@ -33,10 +34,6 @@ if(WIN32)
     DOWNLOAD_DIR ${DOWNLOAD_DIR}
     URL_HASH ${AOM_HASH_TYPE}=${AOM_HASH}
     PREFIX ${BUILD_DIR}/aom
-
-    PATCH_COMMAND ${PATCH_CMD} --verbose -p 1 -N -d
-      ${BUILD_DIR}/aom/src/external_aom <
-      ${PATCH_DIR}/aom_6d2b7f71b98bfa28e372b1f2d85f137280bdb3de.diff
 
     CONFIGURE_COMMAND ${CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/aom/src/external_aom-build/ &&
@@ -58,10 +55,6 @@ else()
     URL_HASH ${AOM_HASH_TYPE}=${AOM_HASH}
     CMAKE_GENERATOR ${PLATFORM_ALT_GENERATOR}
     PREFIX ${BUILD_DIR}/aom
-
-    PATCH_COMMAND ${PATCH_CMD} --verbose -p 1 -N -d
-      ${BUILD_DIR}/aom/src/external_aom <
-      ${PATCH_DIR}/aom_6d2b7f71b98bfa28e372b1f2d85f137280bdb3de.diff
 
     CMAKE_ARGS
       -DCMAKE_INSTALL_PREFIX=${LIBDIR}/aom
