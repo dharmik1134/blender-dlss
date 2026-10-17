@@ -804,7 +804,7 @@ bool RE_bake_engine(Render *re,
     re->engine = engine;
   }
 
-  engine->flag |= RE_ENGINE_RENDERING;
+  engine->flag |= RE_ENGINE_RENDERING | RE_ENGINE_BAKING;
 
   /* TODO: actually link to a parent which shouldn't happen */
   engine->re = re;
@@ -845,7 +845,7 @@ bool RE_bake_engine(Render *re,
     engine->depsgraph = nullptr;
   }
 
-  engine->flag &= ~RE_ENGINE_RENDERING;
+  engine->flag &= ~(RE_ENGINE_RENDERING | RE_ENGINE_BAKING);
 
   engine_depsgraph_free(engine);
 

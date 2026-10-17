@@ -149,6 +149,15 @@ def show_device_active(context):
     return use_gpu(context)
 
 
+def show_force_final_render_device_active(context):
+    rd = context.scene.render
+    if not rd.use_force_final_render_device:
+        return False
+    if rd.force_final_render_device == 'CPU':
+        return True
+    return get_device_type(context) != 'NONE' and backend_has_active_gpu(context)
+
+
 def show_preview_denoise_active(context):
     cscene = context.scene.cycles
     if not cscene.use_preview_denoising:
@@ -2556,6 +2565,13 @@ def draw_device(self, context):
                 engine.osl_version()[1] >= 13 or engine.osl_version()[0] > 1))):
             osl_col = layout.column()
             osl_col.prop(cscene, "shading_system")
+
+        rd = scene.render
+        col = layout.column()
+        col.prop(rd, "use_force_final_render_device")
+        sub = col.column()
+        sub.active = show_force_final_render_device_active(context)
+        sub.prop(rd, "force_final_render_device")
 
 
 def get_panels():

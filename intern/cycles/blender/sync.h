@@ -116,6 +116,7 @@ class BlenderSync {
   static DenoiseParams get_denoise_params(blender::Scene &b_scene,
                                           blender::ViewLayer *b_view_layer,
                                           bool background,
+                                          bool use_force_final_device,
                                           const DeviceInfo &denoise_device);
 
  private:

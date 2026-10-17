@@ -1755,7 +1755,7 @@ static int check_valid_camera(const Main &bmain,
 static bool is_compositing_possible_on_gpu(Scene *scene, ReportList *reports)
 {
   /* CPU compositor can always run. */
-  if (scene->r.compositor_device != SCE_COMPOSITOR_DEVICE_GPU) {
+  if (!BKE_render_final_compositor_use_gpu(&scene->r)) {
     return true;
   }
 
@@ -1949,6 +1949,8 @@ static bool render_init_from_main(Render *re,
   if (!re->ok) { /* if an error was printed, abort */
     return false;
   }
+
+  BKE_render_data_apply_force_final_device(&re->r);
 
   return true;
 }

@@ -7,6 +7,8 @@
 #include "blender/util.h"
 
 #include "BKE_scene.hh"
+#include "DNA_scene_types.h"
+#include "RE_engine.h"
 #include "RNA_prototypes.hh"
 
 CCL_NAMESPACE_BEGIN
@@ -31,6 +33,15 @@ int blender_device_threads(blender::Scene &b_scene)
   }
 
   return 0;
+}
+
+bool blender_use_force_final_device(const blender::RenderEngine &b_engine,
+                                    const blender::Scene &b_scene,
+                                    const bool background)
+{
+  return background &&
+         (b_engine.flag & (blender::RE_ENGINE_PREVIEW | blender::RE_ENGINE_BAKING)) == 0 &&
+         b_scene.r.use_force_final_render_device;
 }
 
 static void adjust_device_info_from_preferences(DeviceInfo &info, blender::PointerRNA cpreferences)
@@ -85,6 +96,7 @@ DeviceInfo blender_device_info(blender::UserDef &b_preferences,
                                blender::Scene &b_scene,
                                bool background,
                                bool preview,
+                               bool use_force_final_device,
                                DeviceInfo &preferences_device)
 {
   blender::PointerRNA scene_rna_ptr = RNA_id_pointer_create(&b_scene.id);
@@ -189,13 +201,15 @@ DeviceInfo blender_device_info(blender::UserDef &b_preferences,
     adjust_device_info(device, cpreferences, preview);
   }
   else {
-    /* 1 is a "GPU compute" in properties.py for Scene settings. */
-    if (get_enum(cscene, "device") == 1) {
-      device = preferences_device;
+    bool use_gpu;
+    if (use_force_final_device) {
+      use_gpu = b_scene.r.force_final_render_device == blender::SCE_FORCE_FINAL_RENDER_DEVICE_GPU;
     }
     else {
-      device = cpu_device;
+      /* 1 is a "GPU compute" in properties.py for Scene settings. */
+      use_gpu = get_enum(cscene, "device") == 1;
     }
+    device = use_gpu ? preferences_device : cpu_device;
   }
 
   return device;

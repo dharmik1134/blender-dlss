@@ -691,6 +691,12 @@ enum eCompositorDenoiseQuality : int {
   SCE_COMPOSITOR_DENOISE_FAST = 2,
 };
 
+/** #RenderData::force_final_render_device */
+enum eForceFinalRenderDevice : int8_t {
+  SCE_FORCE_FINAL_RENDER_DEVICE_CPU = 0,
+  SCE_FORCE_FINAL_RENDER_DEVICE_GPU = 1,
+};
+
 /** #RenderData::save_mode */
 enum eRenderOutputMode : int {
   R_SAVE_MODE_DEFAULT = 0,
@@ -1061,6 +1067,11 @@ struct RenderData {
   /** Global configuration for denoise compositor nodes. */
   eCompositorDenoiseQuality compositor_denoise_preview_quality = SCE_COMPOSITOR_DENOISE_BALANCED;
   eCompositorDenoiseQuality compositor_denoise_final_quality = SCE_COMPOSITOR_DENOISE_HIGH;
+
+  /** Force a specific device (CPU/GPU) for final renders only (still/animation). */
+  char use_force_final_render_device = 0;
+  eForceFinalRenderDevice force_final_render_device = SCE_FORCE_FINAL_RENDER_DEVICE_CPU;
+  char _pad11[6] = {};
 
   /** Frames to jump manually. */
   float time_jump_delta = 1.0;

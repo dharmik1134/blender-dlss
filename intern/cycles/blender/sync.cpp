@@ -530,7 +530,11 @@ void BlenderSync::sync_integrator(blender::ViewLayer &b_view_layer,
   }
 
   DenoiseParams denoise_params = get_denoise_params(
-      *b_scene, &b_view_layer, background, denoise_device_info);
+      *b_scene,
+      &b_view_layer,
+      background,
+      blender_use_force_final_device(*b_engine, *b_scene, background),
+      denoise_device_info);
 
   /* No denoising support for vertex color baking, vertices packed into image
    * buffer have no relation to neighbors. */
@@ -1060,11 +1064,13 @@ SessionParams BlenderSync::get_session_params(blender::RenderEngine &b_engine,
 
   /* Device */
   params.threads = blender_device_threads(b_scene);
-  params.device = blender_device_info(b_preferences,
-                                      b_scene,
-                                      params.background,
-                                      (b_engine.flag & blender::RE_ENGINE_PREVIEW) != 0,
-                                      params.denoise_device);
+  params.device = blender_device_info(
+      b_preferences,
+      b_scene,
+      params.background,
+      (b_engine.flag & blender::RE_ENGINE_PREVIEW) != 0,
+      blender_use_force_final_device(b_engine, b_scene, params.background),
+      params.denoise_device);
 
   /* samples */
   const int samples = get_int(cscene, "samples");
@@ -1145,6 +1151,7 @@ SessionParams BlenderSync::get_session_params(blender::RenderEngine &b_engine,
 DenoiseParams BlenderSync::get_denoise_params(blender::Scene &b_scene,
                                               blender::ViewLayer *b_view_layer,
                                               bool background,
+                                              bool use_force_final_device,
                                               const DeviceInfo &denoise_device_info)
 {
   enum DenoiserInput {
@@ -1183,6 +1190,15 @@ DenoiseParams BlenderSync::get_denoise_params(blender::Scene &b_scene,
 
     input_passes = (DenoiserInput)get_enum(
         cscene, "denoising_input_passes", DENOISER_INPUT_NUM, DENOISER_INPUT_RGB_ALBEDO_NORMAL);
+
+    if (use_force_final_device) {
+      denoising.use_gpu = b_scene.r.force_final_render_device ==
+                          blender::SCE_FORCE_FINAL_RENDER_DEVICE_GPU;
+      /* OptiX only runs on the GPU. */
+      if (!denoising.use_gpu && denoising.type == DENOISER_OPTIX) {
+        denoising.type = DENOISER_OPENIMAGEDENOISE;
+      }
+    }
 
     if (b_view_layer) {
       blender::PointerRNA view_layer_rna_ptr = RNA_pointer_create_id_subdata(

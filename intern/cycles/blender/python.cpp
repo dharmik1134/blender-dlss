@@ -629,14 +629,14 @@ static PyObject *denoise_func(PyObject * /*self*/, PyObject *args, PyObject *key
 
   DeviceInfo preferences_device;
   const DeviceInfo pathtrace_device = blender_device_info(
-      *b_preferences, *b_scene, true, true, preferences_device);
+      *b_preferences, *b_scene, true, true, false, preferences_device);
 
   /* Get denoising parameters from view layer. */
   blender::ViewLayer *b_view_layer = static_cast<blender::ViewLayer *>(
       PyLong_AsVoidPtr(pyviewlayer));
 
   DenoiseParams params = BlenderSync::get_denoise_params(
-      *b_scene, b_view_layer, true, preferences_device);
+      *b_scene, b_view_layer, true, false, preferences_device);
   params.use = true;
 
   /* Parse file paths list. */

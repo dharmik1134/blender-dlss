@@ -9,6 +9,7 @@
 #pragma once
 
 #include "BKE_compute_context_cache_fwd.hh"
+#include "BKE_scene.hh"
 
 #include "COM_context.hh"
 #include "COM_node_group_operation.hh"
@@ -37,6 +38,11 @@ class CompositorContext : public compositor::Context {
   /* True if GPU compute is supported and can be used, if false, we fallback to CPU. */
   bool gpu_supported_ = true;
 
+  /* Shallow copy of the scene render data with "Force Final Render Device" applied, only used
+   * for final renders. Pointers inside are aliased from the scene and must not be freed. */
+  bool use_final_render_data_ = false;
+  blender::RenderData final_render_data_;
+
  public:
   CompositorContext(compositor::StaticCacheManager &cache_manager,
                     bke::ComputeContextCache &compute_context_cache,
@@ -46,6 +52,11 @@ class CompositorContext : public compositor::Context {
         render_data_(render_data),
         strip_(&strip)
   {
+    if (render_data_.render && BKE_render_force_final_device_active(&render_data_.scene->r)) {
+      use_final_render_data_ = true;
+      final_render_data_ = dna::shallow_copy(render_data_.scene->r);
+      BKE_render_data_apply_force_final_device(&final_render_data_);
+    }
   }
   const Main &get_main() const override
   {
@@ -60,6 +71,14 @@ class CompositorContext : public compositor::Context {
     return strip_;
   }
 
+  const blender::RenderData &get_render_data() const override
+  {
+    if (use_final_render_data_) {
+      return final_render_data_;
+    }
+    return this->get_scene().r;
+  }
+
   void set_gpu_supported(const bool supported)
   {
     gpu_supported_ = supported;
@@ -68,7 +87,7 @@ class CompositorContext : public compositor::Context {
   bool use_gpu() const override
   {
     return gpu_supported_ &&
-           this->render_data_.scene->r.compositor_device == SCE_COMPOSITOR_DEVICE_GPU;
+           this->get_render_data().compositor_device == SCE_COMPOSITOR_DEVICE_GPU;
   }
 
   compositor::SideEffectOutputTypes needed_side_effect_output_types() const override

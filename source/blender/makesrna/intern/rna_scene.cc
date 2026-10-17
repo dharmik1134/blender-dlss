@@ -7333,6 +7333,17 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
+  static const EnumPropertyItem force_final_render_device_items[] = {
+      {SCE_FORCE_FINAL_RENDER_DEVICE_CPU, "CPU", 0, "CPU", "Use CPU for final rendering"},
+      {SCE_FORCE_FINAL_RENDER_DEVICE_GPU,
+       "GPU",
+       0,
+       "GPU Compute",
+       "Use GPU compute for final rendering, configured in the system tab in the user "
+       "preferences"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   rna_def_scene_ffmpeg_settings(brna);
 
   srna = RNA_def_struct(brna, "RenderSettings", nullptr);
@@ -8097,6 +8108,22 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
                            "The quality used by denoise nodes during the compositing of final "
                            "renders if the nodes' quality option is set to Follow Scene");
   RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_Scene_compositor_update");
+
+  /* Force Final Render Device. */
+  prop = RNA_def_property(srna, "use_force_final_render_device", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "use_force_final_render_device", 0);
+  RNA_def_property_ui_text(
+      prop,
+      "Force Device for rendering",
+      "Force a specific device for final rendering, denoising, compositing and compositor "
+      "denoise nodes");
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
+
+  prop = RNA_def_property(srna, "force_final_render_device", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "force_final_render_device");
+  RNA_def_property_enum_items(prop, force_final_render_device_items);
+  RNA_def_property_ui_text(prop, "Forced Device", "Device to use for final rendering");
+  RNA_def_property_update(prop, NC_SCENE | ND_RENDER_OPTIONS, nullptr);
 
   /* Nestled Data. */
   /* *** Non-Animated *** */

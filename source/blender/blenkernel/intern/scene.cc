@@ -3170,6 +3170,30 @@ int BKE_render_num_threads(const RenderData *rd)
   return max_ii(threads, 1);
 }
 
+bool BKE_render_force_final_device_active(const RenderData *rd)
+{
+  return rd->use_force_final_render_device && STREQ(rd->engine, RE_engine_id_CYCLES);
+}
+
+bool BKE_render_final_compositor_use_gpu(const RenderData *rd)
+{
+  if (BKE_render_force_final_device_active(rd)) {
+    return rd->force_final_render_device == SCE_FORCE_FINAL_RENDER_DEVICE_GPU;
+  }
+  return rd->compositor_device == SCE_COMPOSITOR_DEVICE_GPU;
+}
+
+void BKE_render_data_apply_force_final_device(RenderData *rd)
+{
+  if (!BKE_render_force_final_device_active(rd)) {
+    return;
+  }
+  const bool use_gpu = BKE_render_final_compositor_use_gpu(rd);
+  rd->compositor_device = use_gpu ? SCE_COMPOSITOR_DEVICE_GPU : SCE_COMPOSITOR_DEVICE_CPU;
+  rd->compositor_denoise_device = use_gpu ? SCE_COMPOSITOR_DENOISE_DEVICE_GPU :
+                                            SCE_COMPOSITOR_DENOISE_DEVICE_CPU;
+}
+
 int BKE_scene_num_threads(const Scene *scene)
 {
   return BKE_render_num_threads(&scene->r);

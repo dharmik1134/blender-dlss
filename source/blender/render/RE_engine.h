@@ -73,6 +73,8 @@ enum RenderEngineFlag {
   RE_ENGINE_VIEW_PAUSED_AUTO = (1 << 8),
   /** Pause state the engine was last notified about. */
   RE_ENGINE_VIEW_PAUSED_NOTIFIED = (1 << 9),
+  /** Engine is used for baking rather than a final render. */
+  RE_ENGINE_BAKING = (1 << 10),
 };
 
 extern ListBaseT<RenderEngineType> R_engines;

@@ -280,6 +280,16 @@ bool BKE_scene_check_rigidbody_active(const Scene *scene);
 int BKE_scene_num_threads(const Scene *scene);
 int BKE_render_num_threads(const RenderData *r);
 
+/** Whether "Force Device for rendering" is enabled and the scene uses Cycles. */
+bool BKE_render_force_final_device_active(const RenderData *r);
+/** Compositor device used by a final render, taking "Force Device for rendering" into account. */
+bool BKE_render_final_compositor_use_gpu(const RenderData *r);
+/**
+ * Override the compositor and denoise node devices with "Force Device for rendering".
+ * Only call on a copy of the render data used for a final render, never on #Scene.r.
+ */
+void BKE_render_data_apply_force_final_device(RenderData *r);
+
 void BKE_render_resolution(const RenderData *r, const bool use_crop, int *r_width, int *r_height);
 int BKE_render_preview_pixel_size(const RenderData *r);
 
