@@ -51,6 +51,9 @@ struct [[host_shared]] CameraData {
   float4x4 viewinv;
   float4x4 winmat;
   float4x4 wininv;
+  /** Same as `viewmat` and `viewinv` with panoramic camera axes of Cycles. */
+  float4x4 panoramic_viewmat;
+  float4x4 panoramic_viewinv;
   /** Camera UV scale and bias. */
   float2 uv_scale;
   float2 uv_bias;

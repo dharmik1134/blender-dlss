@@ -211,12 +211,10 @@ struct KernelGlobals {
   ViewMatrices camera_matrices_get(const ShadingData &sd)
   {
     ViewMatrices matrices = view_matrices_get(sd);
-    const CameraData cam = uniforms.uniform_buf.camera;
-    if (is_panoramic(cam.type)) {
+    if (is_panoramic(uniforms.uniform_buf.camera.type)) {
       /* The view is only one cube face. */
-      const float4x4 camera_from_view = eevee::camera::panoramic_camera_from_view(cam);
-      matrices.viewmat = camera_from_view * cam.viewmat;
-      matrices.viewinv = cam.viewinv * transpose(camera_from_view);
+      matrices.viewmat = uniforms.uniform_buf.camera.panoramic_viewmat;
+      matrices.viewinv = uniforms.uniform_buf.camera.panoramic_viewinv;
     }
     return matrices;
   }
