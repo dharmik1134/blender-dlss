@@ -1677,9 +1677,9 @@ class CyclesPreferences(bpy.types.AddonPreferences):
     @staticmethod
     def default_device():
         import platform
-        # Default to selecting the Metal compute device on Apple Silicon GPUs
-        # (drivers are tightly integrated with macOS so pose no stability risk)
-        if (platform.system() == 'Darwin') and (platform.machine() == 'arm64'):
+        # Default to selecting the Metal compute device on Apple Silicon GPUs/iOS Devices
+        # (drivers are tightly integrated with macOS/iOS so pose no stability risk)
+        if ((platform.system() == 'Darwin') and (platform.machine() == 'arm64')) or (platform.system() in {'iOS', 'iPadOS'}):
             return 5
         return 0
 
