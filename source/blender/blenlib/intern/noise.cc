@@ -2896,7 +2896,7 @@ static void perlin_hetero_terrain_multi(const int64_t size,
   std::array<float, MaxSize> pwr;
   std::fill_n(fscale.begin(), size, 1.0f);
   for (const int64_t i : IndexRange(size)) {
-    pwr[i] = roughness[i];
+    pwr[i] = perlin_clamp_roughness(roughness[i]);
   }
 
   {
@@ -2998,7 +2998,7 @@ static void perlin_ridged_multi_fractal_multi(const int64_t size,
     std::array<float, MaxSize> perlin_result;
     perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
-      pwr[i] = roughness[i];
+      pwr[i] = perlin_clamp_roughness(roughness[i]);
       signal[i] = offset[i] - math::abs(perlin_result[i]);
       signal[i] *= signal[i];
       dst[i] = signal[i];
