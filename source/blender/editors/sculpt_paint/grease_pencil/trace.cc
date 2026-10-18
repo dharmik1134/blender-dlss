@@ -123,6 +123,8 @@ struct TraceJob {
   int color_number;
   bool draw_under;
   Palette *palette;
+  bool use_alpha_limit;
+  float alpha_limit;
 
   bool success;
   bool was_canceled;
@@ -196,8 +198,8 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
 
   switch (trace_job.color_mode) {
     case ColorMode::Threshold: {
+      /* TODO.*/
       palette_colors.append(ColorGeometry4f(float4(0.0f, 0.0f, 0.0f, 1.0f)));
-      palette_colors.append(ColorGeometry4f(float4(1.0f, 1.0f, 1.0f, 1.0f)));
       break;
     }
     case ColorMode::Grayscale: {
@@ -236,7 +238,13 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
      * Note: Colors above threshold are interpreted as "background". This works well for images
      * with black-on-white drawings, but is quite arbitrary. */
     potrace_bitmap_t *bm = image_trace::image_to_bitmap(ibuf, [&](const ColorGeometry4f &color) {
-      // return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
+      if (trace_job.use_alpha_limit && color.a <= trace_job.alpha_limit) {
+        return false;
+      }
+
+      if (trace_job.color_mode == ColorMode::Threshold) {
+        return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
+      }
 
       const float distance_squared_i = math::distance_squared(float4(color_i), float4(color));
 
@@ -485,6 +493,8 @@ static wmOperatorStatus grease_pencil_trace_image_exec(bContext *C, wmOperator *
   job->color_mode = ColorMode(RNA_enum_get(op->ptr, "color_mode"));
   job->color_number = RNA_int_get(op->ptr, "color_number");
   job->draw_under = RNA_boolean_get(op->ptr, "draw_under");
+  job->use_alpha_limit = RNA_boolean_get(op->ptr, "use_alpha_limit");
+  job->alpha_limit = RNA_float_get(op->ptr, "alpha_limit");
 
   if (job->color_mode == ColorMode::Palette) {
     const int palette_index = RNA_enum_get(op->ptr, "palette");
@@ -567,6 +577,12 @@ static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
       break;
     }
   }
+
+  layout.separator();
+
+  layout.row(true).prop(op->ptr, "draw_under", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  layout.row(true).prop(op->ptr, "use_alpha_limit", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  layout.row(true).prop(op->ptr, "alpha_limit", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   layout.separator();
 
@@ -738,6 +754,10 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
   RNA_def_boolean(ot->srna, "draw_under", true, "Draw Under", "Create geometry under each color");
   prop = RNA_def_enum(ot->srna, "palette", rna_enum_dummy_DEFAULT_items, 0, "Palette", "TODO");
   RNA_def_enum_funcs(prop, rna_palette_enum_itemf);
+
+  RNA_def_boolean(ot->srna, "use_alpha_limit", true, "Use Transparent Threshold", "TODO");
+  RNA_def_float_factor(
+      ot->srna, "alpha_limit", 0.5f, 0.0f, 1.0f, "Transparent Threshold", "TODO", 0.0f, 1.0f);
 }
 
 #endif
