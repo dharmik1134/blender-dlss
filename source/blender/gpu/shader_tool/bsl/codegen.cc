@@ -390,8 +390,19 @@ struct CodegenContext : NodeErrorHandler {
 
       int param_count = 0;
       for (Expr param : list.children_of_type<Expr>()) {
-        const SymbolClass *arg_type = sym->arg_types[param_count];
-        params_str += ctx.expr(param, scope).cast(arg_type).str;
+        /* Builtin type constructors can have less parameter declared than allowed (e.g. overloads
+         * are implicit). In this case we cannot cast. */
+        if (!sym->is_builtin_ctor()) {
+          if (sym->arg_types.size() <= param_count) {
+            ctx.error(list, Diag::CompilerErrorInvalidFunctionLookup);
+            break;
+          }
+          const SymbolClass *arg_type = sym->arg_types[param_count];
+          params_str += ctx.expr(param, scope).cast(arg_type).str;
+        }
+        else {
+          params_str += ctx.expr(param, scope).str;
+        }
         params_str += ctx.opt_str(param.back().next(), Comma);
         ++param_count;
       }

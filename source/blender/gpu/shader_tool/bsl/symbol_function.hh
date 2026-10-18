@@ -162,6 +162,11 @@ struct SymbolFunction : SymbolScope {
     return fn_type != GLOBAL;
   }
 
+  bool is_builtin_ctor() const
+  {
+    return is_builtin && allow_vector_promotion;
+  }
+
   /* To be called on the first registered overload. */
   Result<SymbolFunction *> lookup_overload(ast::IdQualified id,
                                            const SymbolTable &table,
