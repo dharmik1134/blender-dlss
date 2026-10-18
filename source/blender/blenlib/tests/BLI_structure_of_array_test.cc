@@ -5,6 +5,7 @@
 #include "BLI_color_types.hh"
 #include "testing/testing.h"
 
+#include "BLI_math_rotation_types.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_structure_of_array_fixed.hh"
 
@@ -148,6 +149,17 @@ TEST(StructureOfArray, PtrFromFixedSoaArray)
   EXPECT_EQ(full_mutable_ptr.get(0), float3(1, 2, 3));
   SoaPtr full_ptr = arrays;
   EXPECT_EQ(full_ptr.get(2), float3(4, 5, 6));
+}
+
+TEST(StructureOfArray, RotationTypes)
+{
+  FixedSoaArray<math::Quaternion, 3> quats;
+  quats.set(1, math::Quaternion(0.1f, 0.2f, 0.3f, 0.4f));
+  EXPECT_EQ(quats.data<0>()[1], 0.1f);
+  EXPECT_EQ(quats.data<1>()[1], 0.2f);
+  EXPECT_EQ(quats.data<2>()[1], 0.3f);
+  EXPECT_EQ(quats.data<3>()[1], 0.4f);
+  EXPECT_EQ(quats.get(1), math::Quaternion(0.1f, 0.2f, 0.3f, 0.4f));
 }
 
 }  // namespace blender::tests
