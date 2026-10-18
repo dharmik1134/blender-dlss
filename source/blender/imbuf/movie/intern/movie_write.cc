@@ -617,31 +617,29 @@ static AVRational calc_time_base(uint den, double num, AVCodecID codec_id)
   return time_base;
 }
 
-static const AVCodec *get_av1_encoder(
-    MovieWriter *context, const RenderData *rd, AVDictionary **opts, int rectx, int recty)
+static const AVCodec *get_av1_encoder(MovieWriter *context,
+                                      const RenderData *rd,
+                                      const ImageFormatData *imf,
+                                      AVDictionary **opts,
+                                      int rectx,
+                                      int recty)
 {
   /* We bundle two AV1 encoders:
    * - `libaom-av1`: fully featured, produces smaller files, much slower.
-   * - `libsvtav1`: much faster to encode, can't do 4:4:4 lossless or 12 bit. */
-  const AVCodec *codec = nullptr;
-  switch (context->ffmpeg_preset) {
-    case FFM_PRESET_BEST:
-      /* TODO: check this again
-       * `libaom-av1` may produce better VMAF-scoring videos in several cases, but there are cases
-       * where using a different encoder is desirable, such as in #103849. */
-      codec = avcodec_find_encoder_by_name("libaom-av1");
-      break;
-    case FFM_PRESET_REALTIME:
-      codec = avcodec_find_encoder_by_name("libsvtav1");
-      break;
-    case FFM_PRESET_GOOD:
-    default:
-      codec = avcodec_find_encoder_by_name("libaom-av1");
-      break;
-  }
+   * - `libsvtav1`: much faster to encode, can't do 4:4:4 or 12 bit.
+   *
+   * We prefer `libsvtav1`, since `libaom-av1` is just very slow, and
+   * also has "keyframes are worse quality" issues like #103849 on some content.
+   */
+  /* Lossless output uses 4:4:4, which requires libaom just like 12-bit output. */
+  const bool requires_libaom = imf->depth == R_IMF_CHAN_DEPTH_12 ||
+                               context->ffmpeg_crf == FFM_CRF_LOSSLESS;
+  const char *encoder_name = requires_libaom ? "libaom-av1" : "libsvtav1";
+  const AVCodec *codec = avcodec_find_encoder_by_name(encoder_name);
 
-  /* Use the default AV1 encoder if the specified encoder wasn't found. */
-  if (!codec) {
+  /* Custom/system FFmpeg builds may omit SVT. Keep the generic fallback for ordinary output,
+   * but do not fallback to encoder that lacks 12-bit or 4:4:4 support. */
+  if (!codec && !requires_libaom) {
     codec = avcodec_find_encoder(AV_CODEC_ID_AV1);
   }
 
@@ -954,7 +952,7 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   if (codec_id == AV_CODEC_ID_AV1) {
     /* Use get_av1_encoder() to get the ideal (hopefully) encoder for AV1 based
      * on given parameters, and also set up opts. */
-    codec = get_av1_encoder(context, rd, &opts, rectx, recty);
+    codec = get_av1_encoder(context, rd, imf, &opts, rectx, recty);
   }
   else if (codec_id == AV_CODEC_ID_PRORES) {
     codec = get_prores_encoder(imf, rectx, recty);
