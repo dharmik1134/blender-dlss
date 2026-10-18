@@ -578,7 +578,9 @@ static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
   layout.separator();
   ui::Layout &col = layout.column(true);
 
-  col.prop(op->ptr, "draw_under", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  if (color_mode != ColorMode::Threshold) {
+    col.prop(op->ptr, "draw_under", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
   ui::Layout &row = col.row(false, "Alpha Threshold");
 
   row.prop(op->ptr, "use_alpha_limit", ui::ITEM_R_TEXT_RIGHT, "", ICON_NONE);
