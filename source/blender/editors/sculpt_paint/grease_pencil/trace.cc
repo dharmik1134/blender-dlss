@@ -120,7 +120,7 @@ struct TraceJob {
   int material_index;
   ColorMode color_mode;
   int color_number;
-  bool draw_under;
+  bool draw_over;
   Palette *palette;
   bool use_alpha_limit;
   float alpha_limit;
@@ -251,7 +251,7 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
           continue;
         }
 
-        if (trace_job.draw_under && palette_j > palette_i) {
+        if (trace_job.draw_over && palette_j > palette_i) {
           continue;
         }
 
@@ -490,7 +490,7 @@ static wmOperatorStatus grease_pencil_trace_image_exec(bContext *C, wmOperator *
   job->frame_number = RNA_int_get(op->ptr, "frame_number");
   job->color_mode = ColorMode(RNA_enum_get(op->ptr, "color_mode"));
   job->color_number = RNA_int_get(op->ptr, "color_number");
-  job->draw_under = RNA_boolean_get(op->ptr, "draw_under");
+  job->draw_over = RNA_boolean_get(op->ptr, "draw_over");
   job->use_alpha_limit = RNA_boolean_get(op->ptr, "use_alpha_limit");
   job->alpha_limit = RNA_float_get(op->ptr, "alpha_limit");
 
@@ -579,7 +579,7 @@ static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
   ui::Layout &col = layout.column(true);
 
   if (color_mode != ColorMode::Threshold) {
-    col.prop(op->ptr, "draw_under", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    col.prop(op->ptr, "draw_over", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
   ui::Layout &row = col.row(false, "Alpha Threshold");
 
@@ -750,7 +750,8 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
               "The maximum number of different color that will be used",
               1,
               256);
-  RNA_def_boolean(ot->srna, "draw_under", false, "Draw Under", "Create geometry under each color");
+  RNA_def_boolean(
+      ot->srna, "draw_over", false, "Draw Over", "Create geometry over previous colors");
   prop = RNA_def_enum(ot->srna, "palette", rna_enum_dummy_DEFAULT_items, 0, "Palette", "TODO");
   RNA_def_enum_funcs(prop, rna_palette_enum_itemf);
 
