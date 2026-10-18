@@ -12,6 +12,36 @@
 
 namespace blender::tests {
 
+struct HeterogeneousSoaValue {
+  float a;
+  uint8_t b;
+  double c;
+
+  friend bool operator==(const HeterogeneousSoaValue &, const HeterogeneousSoaValue &) = default;
+};
+
+template<size_t I> constexpr decltype(auto) fetch_soa_component(const HeterogeneousSoaValue &value)
+{
+  if constexpr (I == 0) {
+    return value.a;
+  }
+  else if constexpr (I == 1) {
+    return value.b;
+  }
+  else {
+    static_assert(I == 2);
+    return value.c;
+  }
+}
+
+}  // namespace blender::tests
+
+namespace blender {
+template<> constexpr size_t soa_component_num<tests::HeterogeneousSoaValue> = 3;
+}
+
+namespace blender::tests {
+
 TEST(StructureOfArray, Simple)
 {
   FixedSoaArray<float3, 5> buffer;
@@ -179,6 +209,23 @@ TEST(StructureOfArray, MatBase)
   EXPECT_EQ(mats.data<4>()[0], 5.0f);
   EXPECT_EQ(mats.data<15>()[0], 16.0f);
   EXPECT_EQ(mats.get(0), mat);
+}
+
+TEST(StructureOfArray, Heterogeneous)
+{
+  EXPECT_TRUE(SoaType<HeterogeneousSoaValue>);
+  EXPECT_FALSE(soa_is_homogeneous_v<HeterogeneousSoaValue>);
+  EXPECT_TRUE((std::is_same_v<soa_component_t<HeterogeneousSoaValue, 0>, float>));
+  EXPECT_TRUE((std::is_same_v<soa_component_t<HeterogeneousSoaValue, 1>, uint8_t>));
+  EXPECT_TRUE((std::is_same_v<soa_component_t<HeterogeneousSoaValue, 2>, double>));
+
+  FixedSoaArray<HeterogeneousSoaValue, 3> buffer;
+  const HeterogeneousSoaValue value{1.5f, 7, 9.25};
+  buffer.set(1, value);
+  EXPECT_EQ(buffer.data<0>()[1], 1.5f);
+  EXPECT_EQ(buffer.data<1>()[1], 7);
+  EXPECT_EQ(buffer.data<2>()[1], 9.25);
+  EXPECT_EQ(buffer.get(1), value);
 }
 
 }  // namespace blender::tests
