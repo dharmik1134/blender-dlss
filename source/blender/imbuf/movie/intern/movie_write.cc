@@ -768,29 +768,6 @@ static const AVCodec *get_av1_encoder(
   return codec;
 }
 
-/* Remap H.264 CRF to H.265 CRF: 17..32 range (23 default) to 20..37 range (28 default).
- * https://trac.ffmpeg.org/wiki/Encode/H.265 */
-static int remap_crf_to_h265_crf(int crf, bool is_10_or_12_bpp)
-{
-  /* 10/12 bit videos seem to need slightly lower CRF value for similar quality. */
-  const int bias = is_10_or_12_bpp ? -3 : 0;
-  switch (crf) {
-    case FFM_CRF_PERC_LOSSLESS:
-      return 20 + bias;
-    case FFM_CRF_HIGH:
-      return 24 + bias;
-    case FFM_CRF_MEDIUM:
-      return 28 + bias;
-    case FFM_CRF_LOW:
-      return 31 + bias;
-    case FFM_CRF_VERYLOW:
-      return 34 + bias;
-    case FFM_CRF_LOWEST:
-      return 37 + bias;
-  }
-  return crf;
-}
-
 static const AVCodec *get_prores_encoder(const ImageFormatData *imf, int rectx, int recty)
 {
   /* The prores_aw encoder currently (April 2025) has issues when encoding alpha with high
@@ -826,7 +803,6 @@ static void set_quality_rate_options(const MovieWriter *context,
   c->bit_rate = 0;
 
   const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
-  const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
   const bool av1_libsvtav1 = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "libsvtav1");
 
   /* Handle "lossless" case. */
@@ -855,17 +831,12 @@ static void set_quality_rate_options(const MovieWriter *context,
   }
 
   /* Handle CRF setting cases. */
-  int crf = context->ffmpeg_crf;
-
   if (codec_id == AV_CODEC_ID_H265) {
-    if (!context->custom_crf) {
-      crf = remap_crf_to_h265_crf(crf, is_10_bpp || is_12_bpp);
-    }
     /* Make H.265 much less verbose. */
     av_dict_set(opts, "x265-params", "log-level=1", 0);
   }
 
-  ffmpeg_dict_set_int(opts, "crf", crf);
+  ffmpeg_dict_set_int(opts, "crf", context->ffmpeg_crf);
 }
 
 static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspace)
