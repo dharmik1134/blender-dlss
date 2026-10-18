@@ -629,7 +629,7 @@ inline void evaluate_element_wise_varray(ElementFn &&element_fn,
 }
 
 /** Same as above, but often more convenient with the string template argument. */
-template<FixedString ParamStr, typename ElementFn, ExecPresetC ExecPreset, typename... Params>
+template<FixedParamString ParamStr, typename ElementFn, ExecPresetC ExecPreset, typename... Params>
 inline void evaluate_element_wise_varray(ElementFn &&element_fn,
                                          const ExecPreset &exec_preset,
                                          const IndexMask &mask,
@@ -667,7 +667,7 @@ inline void evaluate_chunked_varray(ChunkFn &&chunk_fn,
 }
 
 /** Same as above but often more convenient with the template parameter string. */
-template<FixedString ParamStr, int64_t MaxChunkSize, typename ChunkFn, typename... Params>
+template<FixedParamString ParamStr, int64_t MaxChunkSize, typename ChunkFn, typename... Params>
 inline void evaluate_chunked_varray(ChunkFn &&chunk_fn, const IndexMask &mask, Params &&...params)
 {
   using ParamTagsSeq = decltype(detail::param_tags_from_str_and_args<ParamStr, Params...>());

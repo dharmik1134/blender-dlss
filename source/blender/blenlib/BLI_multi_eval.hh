@@ -33,6 +33,22 @@ using MutableParamTag = ParamTag<ParamCategory::Mutable, T, UseSoa>;
 template<typename T, bool UseSoa = false>
 using OutputParamTag = ParamTag<ParamCategory::Output, T, UseSoa>;
 
+/**
+ * This provides a more convenient way to build a TypeSequence<ParamTags...> using simple strings.
+ * For example, instead of passing TypeSequence<InputParamTag<float>, OutputParamTag<int>>, one can
+ * just pass <"io"> as template parameter. The type (float/int) is derived from the passed in
+ * arguments.
+ *
+ * Full string rules:
+ * - "i": Add input parameter.
+ * - "o": Add output parameter.
+ * - "m": Add mutable parameter (it's an input and output).
+ * - "#": Enable structure-of-array handling for the previous argument.
+ */
+template<size_t N> struct FixedParamString : public FixedString<N> {
+  constexpr FixedParamString(const char (&str)[N]) : FixedString<N>(str) {}
+};
+
 namespace detail {
 
 struct ParamStrTag {
@@ -45,7 +61,8 @@ template<size_t ArgsNum> struct ParamStrParseResult {
   std::array<ParamStrTag, ArgsNum> tags{};
 };
 
-template<FixedString Str, size_t ArgsNum> constexpr ParamStrParseResult<ArgsNum> parse_param_str()
+template<FixedParamString Str, size_t ArgsNum>
+constexpr ParamStrParseResult<ArgsNum> parse_param_str()
 {
   ParamStrParseResult<ArgsNum> result;
   size_t arg_i = 0;
@@ -82,7 +99,7 @@ template<FixedString Str, size_t ArgsNum> constexpr ParamStrParseResult<ArgsNum>
   return result;
 }
 
-template<FixedString Str, typename... Args>
+template<FixedParamString Str, typename... Args>
 constexpr std::array<ParamStrTag, sizeof...(Args)> str_and_args_to_tags_array()
 {
   constexpr ParamStrParseResult parsed = parse_param_str<Str, sizeof...(Args)>();
@@ -90,7 +107,7 @@ constexpr std::array<ParamStrTag, sizeof...(Args)> str_and_args_to_tags_array()
   return parsed.tags;
 }
 
-template<FixedString Str, typename... Args> constexpr auto param_tags_from_str_and_args()
+template<FixedParamString Str, typename... Args> constexpr auto param_tags_from_str_and_args()
 {
   constexpr std::array<ParamStrTag, sizeof...(Args)> tags =
       str_and_args_to_tags_array<Str, Args...>();
@@ -330,7 +347,7 @@ inline void evaluate_element_wise(const ElementFn &element_fn,
   }
 }
 
-template<FixedString ParamStr,
+template<FixedParamString ParamStr,
          MultiEvalCompilerAttributes Attributes = {},
          typename ElementFn,
          typename... Args>
