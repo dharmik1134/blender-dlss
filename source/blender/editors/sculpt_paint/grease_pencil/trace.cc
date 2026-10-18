@@ -576,9 +576,10 @@ static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
   }
 
   layout.separator();
+  ui::Layout &col = layout.column(true);
 
-  layout.row(true).prop(op->ptr, "draw_under", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  ui::Layout &row = layout.row(false, "Transparent Threshold");
+  col.prop(op->ptr, "draw_under", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  ui::Layout &row = col.row(false, "Alpha Threshold");
 
   row.prop(op->ptr, "use_alpha_limit", ui::ITEM_R_TEXT_RIGHT, "", ICON_NONE);
   ui::Layout &row2 = row.row(true);
@@ -751,9 +752,9 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
   prop = RNA_def_enum(ot->srna, "palette", rna_enum_dummy_DEFAULT_items, 0, "Palette", "TODO");
   RNA_def_enum_funcs(prop, rna_palette_enum_itemf);
 
-  RNA_def_boolean(ot->srna, "use_alpha_limit", true, "Use Transparent Threshold", "TODO");
+  RNA_def_boolean(ot->srna, "use_alpha_limit", true, "Use Alpha Threshold", "TODO");
   RNA_def_float_factor(
-      ot->srna, "alpha_limit", 0.2f, 0.0f, 1.0f, "Transparent Threshold", "TODO", 0.0f, 1.0f);
+      ot->srna, "alpha_limit", 0.2f, 0.0f, 1.0f, "Alpha Threshold", "TODO", 0.0f, 1.0f);
 }
 
 #endif
