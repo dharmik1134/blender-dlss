@@ -26,7 +26,10 @@ GAttributeReader attribute_to_reader(const Attribute &attribute,
   BLI_assert(data.size() == domain_size);
   UNUSED_VARS_NDEBUG(domain_size);
   const ImplicitSharingInfo *sharing_info = std::visit(
-      [](const auto &storage) { return storage.sharing_info.get(); }, data.data());
+      [](const auto &storage) -> const ImplicitSharingInfo * {
+        return storage.sharing_info.get();
+      },
+      data.data());
   return GAttributeReader{data.varray(), domain, sharing_info};
 }
 

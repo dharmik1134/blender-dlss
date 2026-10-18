@@ -77,6 +77,47 @@ GList::SingleData GList::SingleData::ForDefaultValue(const CPPType &type)
   return ForValue(GPointer(type, type.default_value()));
 }
 
+GList::GPUArrayOwner::GPUArrayOwner(std::unique_ptr<gpu::VertBuf, gpu::VertBufDeleter> buffer,
+                                    const CPPType &type)
+    : buffer_(buffer.release()), cpp_type_(&type)
+{
+#ifndef NDEBUG
+  BLI_assert(buffer_ != nullptr);
+  BLI_assert(type.is_trivial);
+  const GPUVertFormat &format = *GPU_vertbuf_get_format(buffer_);
+  BLI_assert(format.packed && !format.deinterleaved);
+  BLI_assert(format.stride == type.size);
+  int64_t attributes_size = 0;
+  for (const int i : IndexRange(format.attr_len)) {
+    attributes_size += format.attrs[i].type.size();
+  }
+  BLI_assert(attributes_size == format.stride);
+  BLI_assert(GPU_vertbuf_get_vertex_len(buffer_) > 0);
+  BLI_assert(GPU_vertbuf_get_vertex_alloc(buffer_) == GPU_vertbuf_get_vertex_len(buffer_));
+#endif
+}
+
+GList::GPUArrayOwner::~GPUArrayOwner()
+{
+  GPU_vertbuf_discard(buffer_);
+}
+
+void GList::GPUArrayOwner::delete_self()
+{
+  MEM_delete(this);
+}
+
+const GList::ArrayData &GList::GPUArrayOwner::ensure_cpu_array(
+    const FunctionRef<void(GMutableSpan values)> read_values) const
+{
+  cpu_array_mutex_.ensure([&]() {
+    GArray<> values(*cpp_type_, GPU_vertbuf_get_vertex_len(buffer_), NoInitialization());
+    read_values(values);
+    cpu_array_ = array_data_from_garray(std::move(values));
+  });
+  return cpu_array_;
+}
+
 void GList::resize(const int64_t new_size)
 {
   if (std::holds_alternative<GPUData>(data_)) {
@@ -195,10 +236,9 @@ GList::GList(const CPPType &type, DataVariant data, const int64_t size)
 {
 #ifndef NDEBUG
   if (const auto *gpu_data = std::get_if<GPUData>(&data_)) {
-    BLI_assert(type.is_trivial);
-    BLI_assert(gpu_data->buffer != nullptr);
     BLI_assert(gpu_data->sharing_info);
-    BLI_assert(size > 0);
+    BLI_assert(gpu_data->buffer == &gpu_data->sharing_info->buffer());
+    BLI_assert(&gpu_data->sharing_info->cpp_type() == &type);
     BLI_assert(GPU_vertbuf_get_vertex_len(gpu_data->buffer) == size);
   }
 #endif

@@ -8,8 +8,10 @@
 
 #pragma once
 
+#include <memory>
 #include <variant>
 
+#include "BLI_cache_mutex.hh"
 #include "BLI_generic_pointer.hh"
 #include "BLI_generic_virtual_array.hh"
 #include "BLI_implicit_sharing_ptr.hh"
@@ -19,6 +21,7 @@
 
 namespace blender::gpu {
 class VertBuf;
+class VertBufDeleter;
 }  // namespace blender::gpu
 
 namespace blender::bke {
@@ -60,18 +63,52 @@ class GList {
   };
 
   /**
-   * Values stored in a GPU buffer, one vertex per element. The code creating the buffer and the
-   * code using it have to agree on how the vertex format represents the list's type. That can
-   * differ from the CPU layout, so the stride doesn't have to match the type size.
+   * Owns the buffer of #GPUData and caches its values when they are accessed on the CPU. Lists
+   * sharing the buffer also share the cached values.
    *
-   * Copies of the list share the buffer, also when the #GList itself is mutable, so the buffer
-   * must not be modified while #sharing_info has other users.
+   * The buffer stores the values with the same bytes as on the CPU, so they can be copied without
+   * a conversion: there is one vertex per element, and the vertex format is interleaved, its
+   * stride is the type size and its attributes cover the whole vertex. The attribute types must
+   * represent the values like the CPU type, e.g. `SFLOAT_32_32_32_32` for #ColorGeometry4f.
+   *
+   * The buffer must not be changed after creating the owner, because the cached values are not
+   * updated.
+   */
+  class GPUArrayOwner : public ImplicitSharingMixin {
+   private:
+    gpu::VertBuf *buffer_;
+    const CPPType *cpp_type_;
+    mutable CacheMutex cpu_array_mutex_;
+    /** Has its own sharing info, so the values can be used without keeping the buffer alive. */
+    mutable ArrayData cpu_array_ = {};
+
+   public:
+    GPUArrayOwner(std::unique_ptr<gpu::VertBuf, gpu::VertBufDeleter> buffer, const CPPType &type);
+    ~GPUArrayOwner() override;
+
+    const gpu::VertBuf &buffer() const;
+    const CPPType &cpp_type() const;
+
+    /**
+     * Get the cached values, filling them with \a read_values on first access. This is
+     * thread-safe, \a read_values is only called once.
+     */
+    const ArrayData &ensure_cpu_array(FunctionRef<void(GMutableSpan values)> read_values) const;
+
+   private:
+    void delete_self() override;
+  };
+
+  /**
+   * Values stored in a GPU buffer, see #GPUArrayOwner for how they are stored.
+   *
+   * Copies of the list share the buffer, also when the #GList itself is mutable.
    */
   class GPUData {
    public:
     const gpu::VertBuf *buffer;
     /** Owns the buffer. */
-    ImplicitSharingPtr<> sharing_info;
+    ImplicitSharingPtr<GPUArrayOwner> sharing_info;
   };
 
   using DataVariant = std::variant<ArrayData, SingleData, GPUData>;
@@ -239,6 +276,16 @@ template<typename ContainerT>
 inline ListPtr<T> List<T>::from_container(ContainerT &&container)
 {
   return GList::from_container(std::forward<ContainerT>(container)).template typed<T>();
+}
+
+inline const gpu::VertBuf &GList::GPUArrayOwner::buffer() const
+{
+  return *buffer_;
+}
+
+inline const CPPType &GList::GPUArrayOwner::cpp_type() const
+{
+  return *cpp_type_;
 }
 
 inline GList::DataVariant &GList::data()
