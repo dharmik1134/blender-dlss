@@ -58,8 +58,8 @@ void push_nodes(const Depsgraph &depsgraph,
                 undo::Type type);
 
 /**
- * Pushes an undo step using the operator name. This is necessary for
- * redo panels to work; operators that do not support that may use
+ * Pushes an undo step using the operator name (or the macro name when the operator is part of a
+ * macro). This is necessary for redo panels to work; operators that do not support that may use
  * #push_begin_ex instead if so desired.
  */
 void push_begin(const Scene &scene, Object &ob, const wmOperator *op);

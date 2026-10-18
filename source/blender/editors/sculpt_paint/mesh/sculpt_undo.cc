@@ -2030,9 +2030,18 @@ void push_begin_ex(const Scene & /*scene*/, Object &ob, const char *name)
   }
 }
 
+/**
+ * The name of the undo step pushed by an operator. When the operator is part of a macro, the
+ * macro name is used, since the redo panel looks up the undo step by the name of the macro.
+ */
+static const char *operator_undo_name(const wmOperator &op)
+{
+  return op.opm ? op.opm->type->name : op.type->name;
+}
+
 void push_begin(const Scene &scene, Object &ob, const wmOperator *op)
 {
-  push_begin_ex(scene, ob, op->type->name);
+  push_begin_ex(scene, ob, operator_undo_name(*op));
 }
 
 void push_enter_sculpt_mode(const Scene & /*scene*/, Object &ob, const wmOperator *op)
@@ -2047,8 +2056,8 @@ void push_enter_sculpt_mode(const Scene & /*scene*/, Object &ob, const wmOperato
   /* Special case, we never read from this. */
   bContext *C = nullptr;
 
-  SculptUndoStep *us = reinterpret_cast<SculptUndoStep *>(
-      BKE_undosys_step_push_init_with_type(ustack, C, op->type->name, BKE_UNDOSYS_TYPE_SCULPT));
+  SculptUndoStep *us = reinterpret_cast<SculptUndoStep *>(BKE_undosys_step_push_init_with_type(
+      ustack, C, operator_undo_name(*op), BKE_UNDOSYS_TYPE_SCULPT));
   save_common_data(ob, us);
 }
 
