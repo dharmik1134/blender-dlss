@@ -444,6 +444,9 @@ template<typename Arg> inline decltype(auto) execute_array_fetch(Arg &&arg, cons
 template<typename MaskT, typename... Args, typename ElementFn>
 /* Perform additional optimizations on this loop because it is a very hot loop. For example, the
  * math node in geometry nodes is processed here. */
+#if (defined(__GNUC__) && !defined(__clang__))
+[[gnu::optimize("-funroll-loops")]]
+#endif
 inline void execute_array(const ElementFn &element_fn,
                           MaskT mask,
                           /* Use restrict to tell the compiler that pointer inputs do not alias
