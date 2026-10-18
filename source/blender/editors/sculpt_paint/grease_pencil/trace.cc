@@ -203,7 +203,9 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
     case ColorMode::Grayscale: {
       for (const int i : IndexRange(trace_job.color_number)) {
         const float v = i / float(trace_job.color_number - 1);
-        palette_colors.append(ColorGeometry4f(float4(v, v, v, 1.0f)));
+        ColorGeometry4f color = ColorGeometry4f(float4(v, v, v, 1.0f));
+        IMB_colormanagement_srgb_to_scene_linear_v3(color, color);
+        palette_colors.append(color);
       }
       break;
     }
@@ -237,8 +239,6 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
       // return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
 
       const float distance_squared_i = math::distance_squared(float4(color_i), float4(color));
-
-      // linearrgb_to_srgb_v4
 
       for (const int palette_j : palette_colors.index_range()) {
         if (palette_j == palette_i) {

@@ -11,6 +11,7 @@
 #include "BLI_string_ref.hh"
 #include "BLI_task.hh"
 
+#include "IMB_colormanagement.hh"
 #include "IMB_imbuf_types.hh"
 
 #ifdef WITH_POTRACE
@@ -168,8 +169,12 @@ template<typename ThresholdFn> Bitmap *image_to_bitmap(const ImBuf &ibuf, Thresh
         const ColorGeometry4b bcolor = scanline_colors[x];
         bool is_foreground;
         if constexpr (is_float_color_fn) {
-          is_foreground = fn(ColorGeometry4f(
-              bcolor.r / 255.0f, bcolor.r / 255.0f, bcolor.r / 255.0f, bcolor.r / 255.0f));
+          ColorGeometry4f fcolor = ColorGeometry4f(
+              bcolor.r / 255.0f, bcolor.g / 255.0f, bcolor.b / 255.0f, bcolor.a / 255.0f);
+          if (!ibuf.colorspace_is_data()) {
+            IMB_colormanagement_colorspace_to_scene_linear_v3(fcolor, ibuf.byte_buffer.colorspace);
+          }
+          is_foreground = fn(fcolor);
         }
         else {
           is_foreground = fn(bcolor);
