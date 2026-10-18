@@ -375,21 +375,20 @@ bool searchbox_apply(Button *but, ARegion *region)
 
     /* Search button with dynamic string properties may have their own method of applying
      * the search results, so only copy the result if there is a proper space for it. */
-    if (but->hardmax != 0) {
-      const SearchItems &items = data->items;
+    const SearchItems &items = data->items;
 
-      if (items.replace_start >= 0) {
-        const std::string replacement = name_sep ? std::string(name, name_sep - name) : name;
-        const size_t new_len = BLI_string_replace_range(but->editstr,
-                                                        items.maxstrlen,
-                                                        items.replace_start,
-                                                        items.replace_end,
-                                                        replacement.c_str());
-        but->pos = int(std::min(items.replace_start + replacement.size(), new_len));
-      }
-      else {
-        BLI_strncpy(but->editstr, name, name_sep ? (name_sep - name) + 1 : data->items.maxstrlen);
-      }
+    if (items.replace_start >= 0) {
+      const std::string replacement = name_sep ? std::string(name, name_sep - name) : name;
+      button_textedit_insert_buf(
+          but,
+          replacement,
+          IndexRange::from_begin_end_inclusive(items.replace_start, items.replace_end));
+    }
+    else {
+      std::string text_set = StringRef(name).substr(0,
+                                                    name_sep ? (name_sep - name) + 1 : INT64_MAX);
+      button_textedit_insert_buf(
+          but, text_set, IndexRange::from_begin_end_inclusive(0, strlen(but->editstr)));
     }
 
     search_but->item_active = data->items.pointers[data->active];
@@ -401,26 +400,29 @@ bool searchbox_apply(Button *but, ARegion *region)
   return false;
 }
 
-bool searchbox_has_active_item(ARegion *region)
+bool searchbox_has_active_item(const ARegion *region)
 {
   const uiSearchboxData *data = static_cast<const uiSearchboxData *>(region->regiondata);
   return data->active != -1;
 }
 
-const char *searchbox_active_item_name(ARegion *region)
+std::optional<StringRef> searchbox_active_item_name(const ARegion *region)
 {
   const uiSearchboxData *data = static_cast<const uiSearchboxData *>(region->regiondata);
-  return (data->active != -1) ? data->items.names[data->active] : nullptr;
+  if (data->active == -1) {
+    return std::nullopt;
+  }
+  return StringRef(data->items.names[data->active]);
 }
 
-void searchbox_hide(ARegion *region)
+void searchbox_hide(const ARegion *region)
 {
   uiSearchboxData *data = static_cast<uiSearchboxData *>(region->regiondata);
   data->items.totitem = 0;
   data->active = -1;
 }
 
-bool searchbox_autocomplete_common_prefix(Button *but, ARegion *region)
+bool searchbox_autocomplete_common_prefix(Button *but, const ARegion *region)
 {
   const uiSearchboxData *data = static_cast<const uiSearchboxData *>(region->regiondata);
   const SearchItems &items = data->items;
@@ -455,10 +457,8 @@ bool searchbox_autocomplete_common_prefix(Button *but, ARegion *region)
     return false;
   }
 
-  const size_t new_len = BLI_string_replace_range(
-      but->editstr, items.maxstrlen, int(name_start), int(cursor), common.c_str());
-  but->pos = int(std::min(size_t(name_start) + common.size(), new_len));
-  but->selsta = but->selend = but->pos;
+  button_textedit_insert_buf(
+      but, common, IndexRange::from_begin_end_inclusive(name_start, cursor));
 
   return true;
 }

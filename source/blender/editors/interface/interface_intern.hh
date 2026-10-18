@@ -1043,6 +1043,8 @@ int button_is_pushed(Button *but) ATTR_WARN_UNUSED_RESULT;
 
 void button_override_flag(Main *bmain, Button *but);
 
+bool button_textedit_insert_buf(Button *but, StringRefNull str, IndexRange replace_range);
+
 void block_bounds_calc(Block *block);
 
 const ColorManagedDisplay *block_cm_display_get(Block *block);

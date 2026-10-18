@@ -3464,6 +3464,19 @@ static bool textedit_insert_buf(Button *but, TextEdit &text_edit, const char *bu
   return changed;
 }
 
+bool button_textedit_insert_buf(Button *but, StringRefNull str, IndexRange replace_range)
+{
+  BLI_assert(but->active && but->active->state == BUTTON_STATE_TEXT_EDITING);
+
+  const int editstr_len = strlen(but->active->text_edit.edit_string);
+
+  BLI_assert(IndexRange(editstr_len + 1).contains(replace_range));
+  but->selsta = replace_range.first();
+  but->pos = replace_range.last();
+  but->selend = replace_range.last();
+  return textedit_insert_buf(but, but->active->text_edit, str.c_str(), str.size());
+}
+
 #ifdef WITH_INPUT_IME
 static bool textedit_insert_ascii(Button *but, HandleButtonData *data, const char ascii)
 {
@@ -3864,19 +3877,19 @@ static void button_edit_template_variable_hint_refresh(Button *but, HandleButton
   }
 
   /* Mirror whatever is currently highlighted in the popup. */
-  const char *active_item = searchbox_active_item_name(data->searchbox);
-  if (active_item == nullptr) {
+  const std::optional<StringRef> active_item = searchbox_active_item_name(data->searchbox);
+  if (!active_item.has_value()) {
     return;
   }
 
-  const std::optional<StringRef> name_opt = template_variable_item_name(active_item);
+  const std::optional<StringRef> name_opt = template_variable_item_name(*active_item);
   if (!name_opt.has_value()) {
     return;
   }
   const StringRef name = *name_opt;
 
   const StringRef typed = text.substr(span->start(), cursor - span->start());
-  if (name.size() <= typed.size() || !name.startswith(typed)) {
+  if (name.size() < typed.size() || !name.startswith(typed)) {
     return;
   }
 
@@ -4229,7 +4242,7 @@ static bool searchbox_try_apply_and_continue(bContext *C, Button *but, HandleBut
   if (!data->searchbox || but->type != ButtonType::SearchMenu) {
     return false;
   }
-  const ButtonSearch *search_but = static_cast<const ButtonSearch *>(but);
+  const auto *search_but = static_cast<const ButtonSearch *>(but);
   if (!search_but->keep_editing_after_apply || !searchbox_has_active_item(data->searchbox)) {
     return false;
   }
@@ -4369,7 +4382,7 @@ static int do_but_textedit(
            * suggestions while editing (e.g. path-template variables). Then the typed text is
            * committed as-is, without applying the highlighted suggestion. */
           if (data->searchbox) {
-            const ButtonSearch *but_search = static_cast<const ButtonSearch *>(but);
+            const auto *but_search = static_cast<const ButtonSearch *>(but);
             if (but_search->keep_editing_after_apply) {
               searchbox_hide(data->searchbox);
             }
@@ -4564,7 +4577,7 @@ static int do_but_textedit(
 
       case EVT_TABKEY:
         if (data->searchbox && but->type == ButtonType::SearchMenu) {
-          const ButtonSearch *but_search = static_cast<const ButtonSearch *>(but);
+          const auto *but_search = static_cast<const ButtonSearch *>(but);
           if (but_search->results_are_suggestions) {
             if (searchbox_autocomplete_common_prefix(but, data->searchbox)) {
               changed = true;

@@ -1173,7 +1173,7 @@ static void prop_variable_search_update_fn(
 
 static void prop_variable_search_set(Button *but)
 {
-  TemplateVariableSearchArg *search_arg = MEM_new<TemplateVariableSearchArg>(__func__);
+  auto *search_arg = MEM_new<TemplateVariableSearchArg>(__func__);
   search_arg->rnapoin = but->rnapoin;
   search_arg->rnaprop = but->rnaprop;
 
