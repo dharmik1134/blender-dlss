@@ -478,7 +478,9 @@ static bool view3d_ruler_item_mousemove(const bContext *C,
  */
 static bool gizmo_ruler_check_for_operator(const wmGizmoGroup *gzgroup)
 {
-  return gzgroup->customdata != nullptr;
+  /* The group may not exist yet, for example when the tool was just activated by a script and
+   * the gizmo map has not been updated. */
+  return gzgroup && gzgroup->customdata != nullptr;
 }
 
 /** \} */

@@ -486,6 +486,16 @@ static wmOperatorStatus gizmo_tweak_modal(bContext *C, wmOperator *op, const wmE
     return (OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH);
   }
 
+  /* The gizmo may have been freed while tweaking, for example when its gizmo group is removed
+   * because the active tool or mode changed. Freeing the group clears the modal gizmo of the
+   * gizmo map. Checking whether the group and gizmo are still in their lists isn't enough, since
+   * a new group can be allocated at the same address. */
+  if (mtweak->gzmap->gzmap_context.modal != gz) {
+    MEM_delete(mtweak);
+    op->customdata = nullptr;
+    return (OPERATOR_CANCELLED | OPERATOR_PASS_THROUGH);
+  }
+
   if (retval == OPERATOR_FINISHED) {
     /* Pass. */
   }
