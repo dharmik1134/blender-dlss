@@ -20,6 +20,13 @@ inline auto to_fixed_soa_array_tuple_like(TypeSequence<First, Rest...> /*types*/
   }
 }
 
+/**
+ * #FixedSoaArray is the counterpart to std::array for structure-of-array types (similar to how
+ * SoaPtr is the counterpart to a raw pointer).
+ *
+ * For example, while std::array<float3, 4> stores XYZXYZXYZXYZ, FixedSoaArray<float3, 4> stores
+ * XXXXYYYYZZZZ while still providing easy access to the members as float3.
+ */
 template<SoaType T, int64_t Capacity>
 class FixedSoaArray : public SoaReadMixin<FixedSoaArray<T, Capacity>, T>,
                       public SoaWriteMixin<FixedSoaArray<T, Capacity>, T> {
@@ -30,12 +37,12 @@ class FixedSoaArray : public SoaReadMixin<FixedSoaArray<T, Capacity>, T>,
   SoaArrayTupleLike arrays_;
 
  public:
-  template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
+  template<int64_t I> const soa_component_t<T, I> *data() const
   {
     return std::get<I>(arrays_).data();
   }
 
-  template<int64_t I> SoaTypeSequence::template at_index<I> *data()
+  template<int64_t I> soa_component_t<T, I> *data()
   {
     return std::get<I>(arrays_).data();
   }

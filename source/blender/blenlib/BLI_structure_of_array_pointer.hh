@@ -8,7 +8,6 @@
 
 #include "BLI_index_range.hh"
 #include "BLI_structure_of_array_conversion.hh"
-#include "BLI_utildefines.hh"
 
 namespace blender {
 
@@ -37,6 +36,7 @@ inline auto to_soa_pointer_tuple_like(TypeSequence<First, Rest...> /*types*/)
 struct SoaReadMixinBase {};
 struct SoaWriteMixinBase {};
 
+/** Utility class to read from SoA data conveniently. */
 template<typename Derived, typename ValueT> class SoaReadMixin : public SoaReadMixinBase {
  private:
   using SoaTypeSequence = soa_type_sequence_t<ValueT>;
@@ -51,7 +51,7 @@ template<typename Derived, typename ValueT> class SoaReadMixin : public SoaReadM
   }
 
   template<size_t... I>
-  void get_multiple_impl(std::index_sequence<I...> /*indices*/,
+  void get_multiple_impl(std::index_sequence<I...> indices,
                          ValueT *r_values,
                          const int64_t size) const
   {
@@ -67,28 +67,29 @@ template<typename Derived, typename ValueT> class SoaReadMixin : public SoaReadM
     }
     else {
       for (int64_t i = 0; i < size; i++) {
-        r_values[i] = this->get(i);
+        r_values[i] = this->get_impl(indices, i);
       }
     }
   }
 
  public:
+  /** Access a single item as a struct. */
   ValueT operator[](const int64_t i) const
   {
     return this->get_impl(soa_index_sequence, i);
   }
 
-  ValueT get(const int64_t i) const
-  {
-    return this->get_impl(soa_index_sequence, i);
-  }
-
+  /**
+   * Read multiple values at once. This may use optimized functions like #soa_to_aos_3x4byte if
+   * possible.
+   */
   void get_multiple(ValueT *r_values, const int64_t size) const
   {
     this->get_multiple_impl(soa_index_sequence, r_values, size);
   }
 };
 
+/** Utility class to write to SoA data conveniently. */
 template<typename Derived, typename ValueT> class SoaWriteMixin : public SoaWriteMixinBase {
  private:
   using SoaTypeSequence = soa_type_sequence_t<ValueT>;
@@ -140,16 +141,26 @@ template<typename Derived, typename ValueT> class SoaWriteMixin : public SoaWrit
   }
 
  public:
+  /**
+   * Store a value at the specific index. Note that operator[] does not work easily here since
+   * it's not possible to return a reference to the data because it's stored in separate arrays. It
+   * may be possible to implement something like #BitRef in the future though.
+   */
   void set(const int64_t i, const ValueT &value)
   {
     this->set_impl(soa_index_sequence, i, value);
   }
 
+  /**
+   * Write multiple values into the storage at once. This may use optimized functions like
+   * #aos_to_soa_3x4byte if possible.
+   */
   void set_multiple(const ValueT *values, const int64_t size)
   {
     this->set_multiple_impl(soa_index_sequence, values, size);
   }
 
+  /** Write the same value multiple times. */
   void fill(const ValueT &value, const int64_t size)
   {
     this->fill_impl(soa_index_sequence, value, size);
@@ -161,6 +172,11 @@ template<typename T> constexpr bool is_SoaWritable_v = std::derived_from<T, SoaW
 
 template<SoaType T> class MutableSoaPtr;
 
+/**
+ * Contains all the structure-of-array pointers for a higher level struct. E.g. SoaPtr<float3> is
+ * mostly the same as std::array<const float *, 3>. It has some useful utilities like reading the
+ * data as structure on top.
+ */
 template<SoaType T> class SoaPtr : public SoaReadMixin<SoaPtr<T>, T> {
  private:
   using SoaTypeSequence = soa_type_sequence_t<T>;
@@ -180,11 +196,16 @@ template<SoaType T> class SoaPtr : public SoaReadMixin<SoaPtr<T>, T> {
 
   SoaPtr(const MutableSoaPtr<T> &src);
 
-  template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
+  /** Get the raw data pointer for one component. */
+  template<int64_t I> const soa_component_t<T, I> *data() const
   {
     return std::get<I>(pointers_);
   }
 
+  /**
+   * Same as above, but the component index can be specified at run-time. This only works when the
+   * pointers all have the same type (e.g. for SoaPtr<float3>).
+   */
   const soa_component_t<T, 0> *data(const int64_t i) const
     requires soa_is_homogeneous_v<T>
   {
@@ -193,15 +214,18 @@ template<SoaType T> class SoaPtr : public SoaReadMixin<SoaPtr<T>, T> {
     return pointers_[i];
   }
 
+  /** Get all raw data pointers. */
   const PointerTupleLike &data() const
   {
     return pointers_;
   }
 
+  /** Used by #SoaReadMixin but the index can't be asserted since the size is not known here. */
   void assert_valid_index(const int64_t /*i*/) const {}
   void assert_valid_range(const IndexRange /*range*/) const {}
 };
 
+/** Same as SoaPtr but allows modifying the values. */
 template<SoaType T>
 class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
                       public SoaWriteMixin<MutableSoaPtr<T>, T> {
@@ -221,11 +245,16 @@ class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
   {
   }
 
+  /** Get the raw data pointer for one component. */
   template<int64_t I> SoaTypeSequence::template at_index<I> *data() const
   {
     return std::get<I>(pointers_);
   }
 
+  /**
+   * Same as above, but the component index can be specified at run-time. This only works when the
+   * pointers all have the same type (e.g. for SoaPtr<float3>).
+   */
   soa_component_t<T, 0> *data(const int64_t i) const
     requires soa_is_homogeneous_v<T>
   {
@@ -234,11 +263,14 @@ class MutableSoaPtr : public SoaReadMixin<MutableSoaPtr<T>, T>,
     return pointers_[i];
   }
 
+  /** Get all raw data pointers. */
   const PointerTupleLike &data() const
   {
     return pointers_;
   }
 
+  /* Used by #SoaReadMixin and #SoaWriteMixin but the index can't be asserted since the size is
+   * not known here. */
   void assert_valid_index(const int64_t /*i*/) const {}
   void assert_valid_range(const IndexRange /*range*/) const {}
 };
