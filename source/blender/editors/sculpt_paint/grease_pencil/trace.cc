@@ -10,10 +10,12 @@
 #include "BKE_image.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_main.hh"
 #include "BKE_material.hh"
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 
+#include "BLI_listbase.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
@@ -25,6 +27,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_build.hh"
 
+#include "DNA_brush_types.h"
 #include "DNA_curves_types.h"
 #include "DNA_grease_pencil_types.h"
 #include "DNA_material_types.h"
@@ -41,6 +44,7 @@
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
+#include "RNA_enum_types.hh"
 
 #include "GEO_join_geometries.hh"
 
@@ -118,6 +122,7 @@ struct TraceJob {
   ColorMode color_mode;
   int color_number;
   bool draw_under;
+  Palette *palette;
 
   bool success;
   bool was_canceled;
@@ -203,9 +208,12 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
       break;
     }
     case ColorMode::Palette: {
-      for (const int i : IndexRange(trace_job.color_number)) {
-        const float v = i / float(trace_job.color_number - 1);
-        palette_colors.append(ColorGeometry4f(float4(v, v, v, 1.0f)));
+      if (trace_job.palette == nullptr) {
+        return {};
+      }
+
+      for (const PaletteColor &color : trace_job.palette->colors) {
+        palette_colors.append(ColorGeometry4f(float4(float3(color.color), 1.0f)));
       }
       break;
     }
@@ -478,6 +486,19 @@ static wmOperatorStatus grease_pencil_trace_image_exec(bContext *C, wmOperator *
   job->color_number = RNA_int_get(op->ptr, "color_number");
   job->draw_under = RNA_boolean_get(op->ptr, "draw_under");
 
+  if (job->color_mode == ColorMode::Palette) {
+    const int palette_index = RNA_enum_get(op->ptr, "palette");
+    ListBaseT<Palette> palettes = job->bmain->palettes;
+    job->palette = static_cast<Palette *>(BLI_findlink(&palettes, palette_index));
+
+    if (job->palette == nullptr) {
+      BKE_report(op->reports, RPT_ERROR, TIP_("No Palette could be found"));
+      trace_free_job(job);
+
+      return OPERATOR_CANCELLED;
+    }
+  }
+
   job->ensure_output_object();
 
   /* Back to active base. */
@@ -538,6 +559,7 @@ static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
       break;
     }
     case ColorMode::Palette: {
+      layout.row(true).prop(op->ptr, "palette", UI_ITEM_NONE, std::nullopt, ICON_NONE);
       break;
     }
     case ColorMode::Extract: {
@@ -553,6 +575,28 @@ static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
   layout.row(true).prop(op->ptr, "use_current_frame", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.row(true).prop(op->ptr, "frame_number", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.row(true).prop(op->ptr, "turnpolicy", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+}
+
+static const EnumPropertyItem *rna_palette_enum_itemf(bContext *C,
+                                                      PointerRNA * /*ptr*/,
+                                                      PropertyRNA * /*prop*/,
+                                                      bool *r_free)
+{
+  Main *bmain = CTX_data_main(C);
+  ListBaseT<Palette> palettes = bmain->palettes;
+  EnumPropertyItem *item = nullptr, item_tmp = {0};
+  int totitem = 0;
+
+  for (const auto [i, palette] : palettes.enumerate()) {
+    item_tmp.identifier = palette.id.name + 2;
+    item_tmp.name = palette.id.name + 2;
+    item_tmp.value = i;
+    RNA_enum_item_add(&item, &totitem, &item_tmp);
+  }
+  RNA_enum_item_end(&item, &totitem);
+  *r_free = true;
+
+  return item;
 }
 
 static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
@@ -692,6 +736,8 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
               1,
               256);
   RNA_def_boolean(ot->srna, "draw_under", true, "Draw Under", "Create geometry under each color");
+  prop = RNA_def_enum(ot->srna, "palette", rna_enum_dummy_DEFAULT_items, 0, "Palette", "TODO");
+  RNA_def_enum_funcs(prop, rna_palette_enum_itemf);
 }
 
 #endif
