@@ -388,8 +388,11 @@ static void rna_def_lattice(BlenderRNA *brna)
   prop = RNA_def_property(srna, "use_outside", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", LT_OUTSIDE);
   RNA_def_property_boolean_funcs(prop, nullptr, "rna_Lattice_use_outside_set");
-  RNA_def_property_ui_text(
-      prop, "Outside", "Only display and take into account the outer vertices");
+  RNA_def_property_ui_text(prop,
+                           "Outside",
+                           "Only display the outer vertices, and set the inner vertices by "
+                           "interpolating between the outer ones. Modifiers still deform all "
+                           "vertices.");
   RNA_def_property_update(prop, 0, "rna_Lattice_update_data_editlatt");
 
   prop = RNA_def_property(srna, "vertex_group", PROP_STRING, PROP_NONE);
