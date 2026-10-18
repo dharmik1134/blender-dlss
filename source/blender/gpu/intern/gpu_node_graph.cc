@@ -442,7 +442,16 @@ static GPUNodeLink *gpu_uniformbuffer_link(GPUMaterial *mat,
     return nullptr;
   }
 
-  GPUNodeLink *link = GPU_uniform(*stack);
+  /* Pad 2D vectors to 3 dimensions, since "set_rgb" reads float3. */
+  float3 padded_vec2(0.0f);
+  GPUNodeLink *link;
+  if (stack->type == GPU_VEC2) {
+    padded_vec2 = float3(std::get<float2>(stack->value), 0.0f);
+    link = GPU_uniform(padded_vec2);
+  }
+  else {
+    link = GPU_uniform(*stack);
+  }
 
   if (in_out == SOCK_IN) {
     GPU_link(mat, gpu_uniform_set_function_from_type(socket->type), link, &stack->link);
