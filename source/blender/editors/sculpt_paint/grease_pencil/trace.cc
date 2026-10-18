@@ -234,20 +234,23 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
   for (const int palette_i : palette_colors.index_range()) {
     const ColorGeometry4f &color_i = palette_colors[palette_i];
 
-    /* Trace the image.
-     * Note: Colors above threshold are interpreted as "background". This works well for images
-     * with black-on-white drawings, but is quite arbitrary. */
+    /* Trace the image. */
     potrace_bitmap_t *bm = image_trace::image_to_bitmap(ibuf, [&](const ColorGeometry4f &color) {
-      if (trace_job.use_alpha_limit && color.a <= trace_job.alpha_limit) {
+      if (trace_job.use_alpha_limit && color.a <= trace_job.alpha_limit &&
+          trace_job.alpha_limit != 1.0f)
+      {
         return false;
       }
 
       if (trace_job.color_mode == ColorMode::Threshold) {
+        /* Colors above threshold are interpreted as "background". This works well for images
+         * with black-on-white drawings, but is quite arbitrary. */
         return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
       }
 
       const float distance_squared_i = math::distance_squared(float4(color_i), float4(color));
 
+      /* Loop thru all other palette colors. */
       for (const int palette_j : palette_colors.index_range()) {
         if (palette_j == palette_i) {
           continue;
@@ -496,6 +499,9 @@ static wmOperatorStatus grease_pencil_trace_image_exec(bContext *C, wmOperator *
   job->use_alpha_limit = RNA_boolean_get(op->ptr, "use_alpha_limit");
   job->alpha_limit = RNA_float_get(op->ptr, "alpha_limit");
 
+  /* Convert the threshold value to linear space. */
+  job->threshold = srgb_to_linearrgb(job->threshold);
+
   if (job->color_mode == ColorMode::Palette) {
     const int palette_index = RNA_enum_get(op->ptr, "palette");
     ListBaseT<Palette> palettes = job->bmain->palettes;
@@ -581,8 +587,12 @@ static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
   layout.separator();
 
   layout.row(true).prop(op->ptr, "draw_under", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  layout.row(true).prop(op->ptr, "use_alpha_limit", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  layout.row(true).prop(op->ptr, "alpha_limit", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  ui::Layout &row = layout.row(false, "Transparent Threshold");
+
+  row.prop(op->ptr, "use_alpha_limit", ui::ITEM_R_TEXT_RIGHT, "", ICON_NONE);
+  ui::Layout &row2 = row.row(true);
+  row2.enabled_set(RNA_boolean_get(op->ptr, "use_alpha_limit"));
+  row2.prop(op->ptr, "alpha_limit", UI_ITEM_NONE, "", ICON_NONE);
 
   layout.separator();
 
@@ -751,13 +761,13 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
               "The maximum number of different color that will be used",
               1,
               256);
-  RNA_def_boolean(ot->srna, "draw_under", true, "Draw Under", "Create geometry under each color");
+  RNA_def_boolean(ot->srna, "draw_under", false, "Draw Under", "Create geometry under each color");
   prop = RNA_def_enum(ot->srna, "palette", rna_enum_dummy_DEFAULT_items, 0, "Palette", "TODO");
   RNA_def_enum_funcs(prop, rna_palette_enum_itemf);
 
   RNA_def_boolean(ot->srna, "use_alpha_limit", true, "Use Transparent Threshold", "TODO");
   RNA_def_float_factor(
-      ot->srna, "alpha_limit", 0.5f, 0.0f, 1.0f, "Transparent Threshold", "TODO", 0.0f, 1.0f);
+      ot->srna, "alpha_limit", 0.2f, 0.0f, 1.0f, "Transparent Threshold", "TODO", 0.0f, 1.0f);
 }
 
 #endif
