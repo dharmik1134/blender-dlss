@@ -175,11 +175,11 @@ void AbcNurbsReader::readObjectData(Main *bmain, const Alembic::Abc::ISampleSele
 
     ICompoundProperty user_props = schema.getUserProperties();
 
-    if (has_property(user_props, "enpoint_u")) {
+    if (has_property(user_props, "endpoint_u")) {
       nu->flagu |= CU_NURB_ENDPOINT;
     }
 
-    if (has_property(user_props, "enpoint_v")) {
+    if (has_property(user_props, "endpoint_v")) {
       nu->flagv |= CU_NURB_ENDPOINT;
     }
 
