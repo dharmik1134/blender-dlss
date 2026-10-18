@@ -456,6 +456,11 @@ inline void execute_array(const ElementFn &element_fn,
   }
 }
 
+/**
+ * This unifies various different types of arguments passed to #evaluate_element_wise_varray such
+ * that #evaluate_chunked_varray_impl only has to deal with simpler types: VArrayImpl, GVArrayImpl
+ * and raw pointers.
+ */
 template<typename ParamTag, typename T> inline auto to_eval_chunked_arg(T &&v)
 {
   using DecayT = std::decay_t<T>;
@@ -488,20 +493,39 @@ template<typename ParamTag, typename T> inline auto to_eval_chunked_arg(T &&v)
   }
 }
 
+/**
+ * Evaluates the given function for each element using one of multiple possible strategies. The
+ * strategy is chosen based on the #ExecPreset. In order of performance:
+
+ * If supported and enabled, it attempts to run a fully devirtualized optimized code path. For
+ * example, for simple float addition, there are optimized code paths for adding two varying
+ * floats, or a float and a single value.
+ *
+ * If the inputs don't match any fully devirtualized code path, a generic code path is used.
+ * That can be either the materialized/chunked evaluation where the input data is extracted from
+ * the virtual arrays in chunks, which reduces virtual method call overhead significantly and the
+ * inner loop can still be optimized well by the compiler.
+ *
+ * Alternatively, a very basic fallback loop is used that does virtual method calls for each input
+ * for each index. This is slower but produces the least amount of code. It's mainly used for
+ testing
+ * currently.
+ */
 template<typename ElementFn,
          ExecPresetC ExecPreset,
          typename... ParamTags,
          size_t... I,
          typename... Params>
-inline void execute_element_fn_with_params(ElementFn &&element_fn,
-                                           const ExecPreset &exec_preset,
-                                           const IndexMask &mask,
-                                           TypeSequence<ParamTags...> /*param_tags*/,
-                                           std::index_sequence<I...> /*indices*/,
-                                           Params &&...params)
+inline void evaluate_element_fn_with_params(ElementFn &&element_fn,
+                                            const ExecPreset &exec_preset,
+                                            const IndexMask &mask,
+                                            TypeSequence<ParamTags...> /*param_tags*/,
+                                            std::index_sequence<I...> /*indices*/,
+                                            Params &&...params)
 {
   const auto loaded_params = std::make_tuple(to_eval_chunked_arg<ParamTags>(params)...);
 
+  /* Attempt the fully devirtualized code path. */
   bool executed_devirtualized = false;
   if constexpr (ExecPreset::use_devirtualization) {
     /* Get segments before devirtualization to avoid generating this code multiple times. */
@@ -585,6 +609,10 @@ inline void execute_element_fn_with_params(ElementFn &&element_fn,
 
 }  // namespace detail
 
+/**
+ * Evaluate the given function for each index in the mask. It automatically handles efficiently
+ * retrieving the data from multiple virtual arrays without a lot of virtual method call overhead.
+ */
 template<typename ElementFn, ExecPresetC ExecPreset, typename... ParamTags, typename... Params>
 inline void evaluate_element_wise_varray(ElementFn &&element_fn,
                                          const ExecPreset &exec_preset,
@@ -592,14 +620,15 @@ inline void evaluate_element_wise_varray(ElementFn &&element_fn,
                                          TypeSequence<ParamTags...> param_tags,
                                          Params &&...params)
 {
-  detail::execute_element_fn_with_params(std::forward<ElementFn>(element_fn),
-                                         exec_preset,
-                                         mask,
-                                         param_tags,
-                                         std::index_sequence_for<ParamTags...>(),
-                                         std::forward<Params>(params)...);
+  detail::evaluate_element_fn_with_params(std::forward<ElementFn>(element_fn),
+                                          exec_preset,
+                                          mask,
+                                          param_tags,
+                                          std::index_sequence_for<ParamTags...>(),
+                                          std::forward<Params>(params)...);
 }
 
+/** Same as above, but often more convenient with the string template argument. */
 template<FixedString ParamStr, typename ElementFn, ExecPresetC ExecPreset, typename... Params>
 inline void evaluate_element_wise_varray(ElementFn &&element_fn,
                                          const ExecPreset &exec_preset,
@@ -616,6 +645,11 @@ inline void evaluate_element_wise_varray(ElementFn &&element_fn,
   }(ParamTagsSeq());
 }
 
+/**
+ * Utility to process all the indices in the mask in chunks. It takes an arbitrary number of
+ * heterogeneous virtual arrays as input and calls the given function multiple times for each
+ * chunk.
+ */
 template<int64_t MaxChunkSize, typename ChunkFn, typename... ParamTags, typename... Params>
 inline void evaluate_chunked_varray(ChunkFn &&chunk_fn,
                                     const IndexMask &mask,
@@ -632,6 +666,7 @@ inline void evaluate_chunked_varray(ChunkFn &&chunk_fn,
   });
 }
 
+/** Same as above but often more convenient with the template parameter string. */
 template<FixedString ParamStr, int64_t MaxChunkSize, typename ChunkFn, typename... Params>
 inline void evaluate_chunked_varray(ChunkFn &&chunk_fn, const IndexMask &mask, Params &&...params)
 {

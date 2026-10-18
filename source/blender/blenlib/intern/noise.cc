@@ -2736,6 +2736,9 @@ static float perlin_clamp_roughness(const float roughness)
   return math::max(roughness, 0.0f);
 }
 
+/**
+ * This is the code of the perlin noise algorithm. This is written such that GCC and Clang are
+ * able to auto-vectorize it. */
 template<typename T>
 static void perlin_noise_multi(const int64_t size, const SoaPtr<T> &positions, float *dst)
 {

@@ -49,6 +49,10 @@ TEST(StructureOfArray, Simple)
   float *ys = buffer.data<1>();
   float *zs = buffer.data<2>();
 
+  EXPECT_EQ(buffer.data<0>(), buffer.data(0));
+  EXPECT_EQ(buffer.data<1>(), buffer.data(1));
+  EXPECT_EQ(buffer.data<2>(), buffer.data(2));
+
   buffer.set(0, float3(5, 3, 1));
   buffer.set(3, float3(0, 1, 2));
 

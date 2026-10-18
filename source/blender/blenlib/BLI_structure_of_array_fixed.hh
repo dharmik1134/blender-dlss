@@ -9,10 +9,15 @@
 
 namespace blender {
 
-template<int64_t Size, typename... SoaTypes>
-inline auto to_fixed_soa_array_tuple(TypeSequence<SoaTypes...> /*types*/)
+template<int64_t Size, typename First, typename... Rest>
+inline auto to_fixed_soa_array_tuple_like(TypeSequence<First, Rest...> /*types*/)
 {
-  return std::tuple<std::array<SoaTypes, Size>...>();
+  if constexpr ((std::is_same_v<First, Rest> && ...)) {
+    return std::array<std::array<First, Size>, 1 + sizeof...(Rest)>();
+  }
+  else {
+    return std::tuple<std::array<First, Size>, std::array<Rest, Size>...>();
+  }
 }
 
 template<SoaType T, int64_t Capacity>
@@ -20,9 +25,9 @@ class FixedSoaArray : public SoaReadMixin<FixedSoaArray<T, Capacity>, T>,
                       public SoaWriteMixin<FixedSoaArray<T, Capacity>, T> {
  private:
   using SoaTypeSequence = soa_type_sequence_t<T>;
-  using SoaArrayTuple = decltype(to_fixed_soa_array_tuple<Capacity>(SoaTypeSequence()));
+  using SoaArrayTupleLike = decltype(to_fixed_soa_array_tuple_like<Capacity>(SoaTypeSequence()));
 
-  SoaArrayTuple arrays_;
+  SoaArrayTupleLike arrays_;
 
  public:
   template<int64_t I> const SoaTypeSequence::template at_index<I> *data() const
@@ -33,6 +38,21 @@ class FixedSoaArray : public SoaReadMixin<FixedSoaArray<T, Capacity>, T>,
   template<int64_t I> SoaTypeSequence::template at_index<I> *data()
   {
     return std::get<I>(arrays_).data();
+  }
+
+  const soa_component_t<T, 0> *data(const int64_t i) const
+    requires soa_is_homogeneous_v<T>
+  {
+    BLI_assert(i >= 0);
+    BLI_assert(i < int64_t(SoaTypeSequence::size()));
+    return arrays_[i].data();
+  }
+
+  soa_component_t<T, 0> *data(const int64_t i)
+  {
+    BLI_assert(i >= 0);
+    BLI_assert(i < int64_t(SoaTypeSequence::size()));
+    return arrays_[i].data();
   }
 
   SoaPtr<T> data() const

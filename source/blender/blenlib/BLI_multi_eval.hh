@@ -118,6 +118,8 @@ struct MultiEvalCompilerAttributes {
   bool unroll = false;
 };
 
+namespace detail {
+
 template<typename ParamTag> constexpr size_t param_pointer_num()
 {
   using T = typename ParamTag::base_type;
@@ -142,8 +144,6 @@ constexpr std::array<size_t, sizeof...(ParamTags)> param_pointer_offsets()
   }
   return offsets;
 }
-
-namespace detail {
 
 template<typename Arg> inline decltype(auto) array_fetch(Arg &&arg, const int64_t i)
 {
@@ -190,7 +190,10 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
   static_assert(sizeof...(ParamI) == sizeof...(ParamTags));
   static_assert(sizeof...(ParamI) <= sizeof...(Args));
   constexpr std::array<size_t, param_num> param_offsets = param_pointer_offsets<ParamTags...>();
+
   const auto process_index = [&](const int64_t i) {
+    /* Temporary values used when data is stored as structure-of-array but passed to the element_fn
+     * as normal struct. */
     std::tuple<TypedBuffer<typename ParamTags::base_type>...> written_values;
 
     element_fn([&]() -> decltype(auto) {
@@ -244,6 +247,14 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
   }
 }
 
+/**
+ * Unifies various different kinds of arguments such that #evaluate_element_wise can deal with many
+ * kinds of inputs while #evaluate_element_wise_impl does not need to support them all.
+ *
+ * Also, this splits the inputs into separate pointers (e.g. a SoaPtr is split into a pointer for
+ * each component). This is important such that __restrict can apply to each pointer individually.
+ * Just putting __restrict on a SoaPtr does not work.
+ */
 template<typename ParamTag, typename T> inline auto to_eval_pointer_args(T &&v)
 {
   using DecayT = std::decay_t<T>;
