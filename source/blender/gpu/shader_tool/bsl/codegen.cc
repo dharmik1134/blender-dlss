@@ -2068,13 +2068,15 @@ struct CodegenContext : NodeErrorHandler {
 
     FuncDecl decl = list.parent();
     if (fn.is_method() && !decl.is_static()) {
+      SymbolClass *cls = fn.parent_class();
+
       if (decl.is_const()) {
         builder.ss << "const ";
       }
 
-      builder.ss << fn.parent_class()->identifier;
+      builder.ss << cls->identifier;
 
-      if (fn.parent_class()->size == 0) {
+      if (cls->size == 0 || cls->is_srt()) {
         /* WORKAROUND: Do not pass empty structure by reference otherwise we get a compilation
          * error on metal we cannot bind to a temporary when the caller is just calling a
          * constructor as the parameter. */
@@ -2675,7 +2677,7 @@ struct CodegenContext : NodeErrorHandler {
     /* Lookup the type from the declaration as var might be ERROR_SYMBOL for forward declared
      * functions (because of name mismatch). */
     SymbolClass *type = scope.lookup_class(table, decl.type().identifier()).unwrap(this);
-    if (type->size == 0) {
+    if (type->size == 0 || type->is_srt()) {
       /* WORKAROUND: Do not pass empty struct by reference because it causes issue on metal when
        * the caller is just calling the constructor in place. */
       skip_if('&');
