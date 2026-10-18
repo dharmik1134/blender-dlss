@@ -49,12 +49,21 @@ template<typename T>
 concept SoaType = std::is_trivial_v<T> && soa_component_num<T> > 0 &&
                   requires(const T &value) { fetch_soa_component<0>(value); };
 
+/**
+ * Construct a struct from its structure-of-array components. By default, it just does
+ * brace-initialization but this can be overridden.
+ */
+template<typename T> struct StructFromSoaComponents {
+  template<typename... Args> static T from(Args &&...args)
+  {
+    return T{args...};
+  }
+};
+
 /** Create the struct from its components. */
 template<typename T, typename... Args> inline T struct_from_soa_components(Args &&...args)
 {
-  /* This assumes that the components are ordered currently and that this constructor exists which
-   * is always true currently. However, it could be generalized further if necessary. */
-  return T{args...};
+  return StructFromSoaComponents<T>::from(args...);
 }
 
 /**
