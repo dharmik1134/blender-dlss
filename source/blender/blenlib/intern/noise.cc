@@ -22,7 +22,6 @@
 #include "BLI_multi_value_map.hh"
 #include "BLI_noise.hh"
 #include "BLI_noise_varray.hh"
-#include "BLI_utildefines.hh"
 
 /* Some noise functions integer overflow as part of expected operation. */
 #ifdef __SANITIZE_ADDRESS__
@@ -37,12 +36,9 @@
 #  define ATTR_NO_SIGNED_INT_OVERFLOW
 #endif
 
-/* This is required so that clang fully flattens noise code so that it can vectorize it. */
-#if defined(__clang__)
-#  define ATTR_ALWAYS_INLINE_EMIT [[gnu::always_inline]]
-#else
-#  define ATTR_ALWAYS_INLINE_EMIT
-#endif
+/* This is required so that clang fully flattens noise code so that it can vectorize it.
+ * #BLI_INLINE can't be used in these cases because it adds `static inline`. */
+#define ATTR_ALWAYS_INLINE [[gnu::always_inline]]
 
 namespace blender::noise {
 
@@ -97,7 +93,7 @@ BLI_INLINE void hash_bit_final(uint32_t &a, uint32_t &b, uint32_t &c)
   c -= hash_bit_rotate(b, 24);
 }
 
-ATTR_ALWAYS_INLINE_EMIT uint32_t hash(uint32_t kx)
+ATTR_ALWAYS_INLINE uint32_t hash(uint32_t kx)
 {
   uint32_t a, b, c;
   a = b = c = 0xdeadbeef + (1 << 2) + 13;
@@ -108,7 +104,7 @@ ATTR_ALWAYS_INLINE_EMIT uint32_t hash(uint32_t kx)
   return c;
 }
 
-ATTR_ALWAYS_INLINE_EMIT uint32_t hash(uint32_t kx, uint32_t ky)
+ATTR_ALWAYS_INLINE uint32_t hash(uint32_t kx, uint32_t ky)
 {
   uint32_t a, b, c;
   a = b = c = 0xdeadbeef + (2 << 2) + 13;
@@ -120,7 +116,7 @@ ATTR_ALWAYS_INLINE_EMIT uint32_t hash(uint32_t kx, uint32_t ky)
   return c;
 }
 
-ATTR_ALWAYS_INLINE_EMIT uint32_t hash(uint32_t kx, uint32_t ky, uint32_t kz)
+ATTR_ALWAYS_INLINE uint32_t hash(uint32_t kx, uint32_t ky, uint32_t kz)
 {
   uint32_t a, b, c;
   a = b = c = 0xdeadbeef + (3 << 2) + 13;
@@ -133,7 +129,7 @@ ATTR_ALWAYS_INLINE_EMIT uint32_t hash(uint32_t kx, uint32_t ky, uint32_t kz)
   return c;
 }
 
-ATTR_ALWAYS_INLINE_EMIT uint32_t hash(uint32_t kx, uint32_t ky, uint32_t kz, uint32_t kw)
+ATTR_ALWAYS_INLINE uint32_t hash(uint32_t kx, uint32_t ky, uint32_t kz, uint32_t kw)
 {
   uint32_t a, b, c;
   a = b = c = 0xdeadbeef + (4 << 2) + 13;
@@ -203,27 +199,27 @@ static inline int4 hash_pcg4d_i(int4 v)
   return v;
 }
 
-ATTR_ALWAYS_INLINE_EMIT uint32_t hash_float(float kx)
+ATTR_ALWAYS_INLINE uint32_t hash_float(float kx)
 {
   return hash(float_as_uint(kx));
 }
 
-ATTR_ALWAYS_INLINE_EMIT uint32_t hash_float(float2 k)
+ATTR_ALWAYS_INLINE uint32_t hash_float(float2 k)
 {
   return hash(float_as_uint(k.x), float_as_uint(k.y));
 }
 
-ATTR_ALWAYS_INLINE_EMIT uint32_t hash_float(float3 k)
+ATTR_ALWAYS_INLINE uint32_t hash_float(float3 k)
 {
   return hash(float_as_uint(k.x), float_as_uint(k.y), float_as_uint(k.z));
 }
 
-ATTR_ALWAYS_INLINE_EMIT uint32_t hash_float(float4 k)
+ATTR_ALWAYS_INLINE uint32_t hash_float(float4 k)
 {
   return hash(float_as_uint(k.x), float_as_uint(k.y), float_as_uint(k.z), float_as_uint(k.w));
 }
 
-uint32_t hash_float(const float4x4 &k)
+ATTR_ALWAYS_INLINE uint32_t hash_float(const float4x4 &k)
 {
   return hash(hash_float(k.x), hash_float(k.y), hash_float(k.z), hash_float(k.w));
 }
@@ -235,87 +231,87 @@ BLI_INLINE float uint_to_float_01(uint32_t k)
   return float(k) / float(0xFFFFFFFFu);
 }
 
-float hash_to_float(uint32_t kx)
+ATTR_ALWAYS_INLINE float hash_to_float(uint32_t kx)
 {
   return uint_to_float_01(hash(kx));
 }
 
-float hash_to_float(uint32_t kx, uint32_t ky)
+ATTR_ALWAYS_INLINE float hash_to_float(uint32_t kx, uint32_t ky)
 {
   return uint_to_float_01(hash(kx, ky));
 }
 
-float hash_to_float(uint32_t kx, uint32_t ky, uint32_t kz)
+ATTR_ALWAYS_INLINE float hash_to_float(uint32_t kx, uint32_t ky, uint32_t kz)
 {
   return uint_to_float_01(hash(kx, ky, kz));
 }
 
-float hash_to_float(uint32_t kx, uint32_t ky, uint32_t kz, uint32_t kw)
+ATTR_ALWAYS_INLINE float hash_to_float(uint32_t kx, uint32_t ky, uint32_t kz, uint32_t kw)
 {
   return uint_to_float_01(hash(kx, ky, kz, kw));
 }
 
 /* Hashing a number of floats into a float in the range [0, 1]. */
 
-ATTR_ALWAYS_INLINE_EMIT float hash_float_to_float(float k)
+ATTR_ALWAYS_INLINE float hash_float_to_float(float k)
 {
   return uint_to_float_01(hash_float(k));
 }
 
-ATTR_ALWAYS_INLINE_EMIT float hash_float_to_float(float2 k)
+ATTR_ALWAYS_INLINE float hash_float_to_float(float2 k)
 {
   return uint_to_float_01(hash_float(k));
 }
 
-ATTR_ALWAYS_INLINE_EMIT float hash_float_to_float(float3 k)
+ATTR_ALWAYS_INLINE float hash_float_to_float(float3 k)
 {
   return uint_to_float_01(hash_float(k));
 }
 
-ATTR_ALWAYS_INLINE_EMIT float hash_float_to_float(float4 k)
+ATTR_ALWAYS_INLINE float hash_float_to_float(float4 k)
 {
   return uint_to_float_01(hash_float(k));
 }
 
-float2 hash_float_to_float2(float2 k)
+ATTR_ALWAYS_INLINE float2 hash_float_to_float2(float2 k)
 {
   return float2(hash_float_to_float(k), hash_float_to_float(float3(k.x, k.y, 1.0f)));
 }
 
-float2 hash_float_to_float2(float3 k)
+ATTR_ALWAYS_INLINE float2 hash_float_to_float2(float3 k)
 {
   return float2(hash_float_to_float(float3(k.x, k.y, k.z)),
                 hash_float_to_float(float3(k.z, k.x, k.y)));
 }
 
-float2 hash_float_to_float2(float4 k)
+ATTR_ALWAYS_INLINE float2 hash_float_to_float2(float4 k)
 {
   return float2(hash_float_to_float(float4(k.x, k.y, k.z, k.w)),
                 hash_float_to_float(float4(k.z, k.x, k.w, k.y)));
 }
 
-ATTR_ALWAYS_INLINE_EMIT float3 hash_float_to_float3(float k)
+ATTR_ALWAYS_INLINE float3 hash_float_to_float3(float k)
 {
   return float3(hash_float_to_float(k),
                 hash_float_to_float(float2(k, 1.0f)),
                 hash_float_to_float(float2(k, 2.0f)));
 }
 
-ATTR_ALWAYS_INLINE_EMIT float3 hash_float_to_float3(float2 k)
+ATTR_ALWAYS_INLINE float3 hash_float_to_float3(float2 k)
 {
   return float3(hash_float_to_float(k),
                 hash_float_to_float(float3(k.x, k.y, 1.0f)),
                 hash_float_to_float(float3(k.x, k.y, 2.0f)));
 }
 
-ATTR_ALWAYS_INLINE_EMIT float3 hash_float_to_float3(float3 k)
+ATTR_ALWAYS_INLINE float3 hash_float_to_float3(float3 k)
 {
   return float3(hash_float_to_float(k),
                 hash_float_to_float(float4(k.x, k.y, k.z, 1.0f)),
                 hash_float_to_float(float4(k.x, k.y, k.z, 2.0f)));
 }
 
-ATTR_ALWAYS_INLINE_EMIT float3 hash_float_to_float3(float4 k)
+ATTR_ALWAYS_INLINE float3 hash_float_to_float3(float4 k)
 {
   return float3(hash_float_to_float(k),
                 hash_float_to_float(float4(k.z, k.x, k.w, k.y)),
@@ -663,22 +659,22 @@ template<> constexpr float PERLIN_SCALE<2> = 0.6616f;
 template<> constexpr float PERLIN_SCALE<3> = 0.9820f;
 template<> constexpr float PERLIN_SCALE<4> = 0.8344f;
 
-ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float position)
+ATTR_ALWAYS_INLINE float perlin_signed(float position)
 {
   return perlin_noise(precision_correction(position)) * PERLIN_SCALE<1>;
 }
 
-ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float2 position)
+ATTR_ALWAYS_INLINE float perlin_signed(float2 position)
 {
   return perlin_noise(precision_correction(position)) * PERLIN_SCALE<2>;
 }
 
-ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float3 position)
+ATTR_ALWAYS_INLINE float perlin_signed(float3 position)
 {
   return perlin_noise(precision_correction(position)) * PERLIN_SCALE<3>;
 }
 
-ATTR_ALWAYS_INLINE_EMIT float perlin_signed(float4 position)
+ATTR_ALWAYS_INLINE float perlin_signed(float4 position)
 {
   return perlin_noise(precision_correction(position)) * PERLIN_SCALE<4>;
 }
