@@ -2685,7 +2685,7 @@ void white_noise_color_2d(const IndexMask &mask,
 {
   multi_eval::evaluate_element_wise_varray<"i#o#">(
       [](const float3 &k, ColorGeometry4f &r_out) {
-        const float3 c = hash_float_to_float3(k);
+        const float3 c = hash_float_to_float3(float2(k.x, k.y));
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
       multi_eval::exec_presets::MaterializeOptimize(),
@@ -2700,7 +2700,7 @@ void white_noise_color_3d(const IndexMask &mask,
 {
   multi_eval::evaluate_element_wise_varray<"i#o#">(
       [](const float3 &k, ColorGeometry4f &r_out) {
-        const float3 c = hash_float_to_float3(float2(k.x, k.y));
+        const float3 c = hash_float_to_float3(k);
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
       multi_eval::exec_presets::MaterializeOptimize(),
