@@ -152,6 +152,8 @@ static bool is_restir_bookkeeping_pass(const PassType type)
     case PASS_RESTIR_PREVIOUS_REPROJECTION_SURFACE:
     case PASS_RESTIR_PREVIOUS_RESERVOIR:
     case PASS_RESTIR_RESERVOIR:
+    case PASS_RESTIR_VOLUME_RECORD:
+    case PASS_RESTIR_VOLUME_RESERVOIR:
       return true;
     default:
       return false;
@@ -241,6 +243,9 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
   kfilm->pass_restir_pt_previous_reservoir = PASS_UNUSED;
   kfilm->pass_restir_pt_reservoir = PASS_UNUSED;
   kfilm->pass_surface_data = PASS_UNUSED;
+
+  kfilm->pass_restir_volume_record = PASS_UNUSED;
+  kfilm->pass_restir_volume_reservoir = PASS_UNUSED;
 
   kfilm->pass_guiding_color = PASS_UNUSED;
   kfilm->pass_guiding_probability = PASS_UNUSED;
@@ -504,6 +509,12 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
       case PASS_SURFACE_DATA:
         kfilm->pass_surface_data = kfilm->pass_stride;
         break;
+      case PASS_RESTIR_VOLUME_RECORD:
+        kfilm->pass_restir_volume_record = kfilm->pass_stride;
+        break;
+      case PASS_RESTIR_VOLUME_RESERVOIR:
+        kfilm->pass_restir_volume_reservoir = kfilm->pass_stride;
+        break;
       default:
         assert(false);
         break;
@@ -697,6 +708,11 @@ void Film::update_passes(Scene *scene)
     add_auto_pass(scene, PASS_RESTIR_RESERVOIR);
     add_auto_pass(scene, PASS_SURFACE_DATA);
     add_auto_pass(scene, PASS_RESTIR_SSS_EXIT);
+
+    if (scene->has_volume()) {
+      add_auto_pass(scene, PASS_RESTIR_VOLUME_RECORD);
+      add_auto_pass(scene, PASS_RESTIR_VOLUME_RESERVOIR);
+    }
   }
 
   /* Cross-frame temporal should be independently enabled. */

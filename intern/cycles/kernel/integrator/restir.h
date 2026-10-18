@@ -80,9 +80,12 @@ ccl_device_inline const ccl_global float *restir_sss_exit_record(
 ccl_device_inline const ccl_global float *restir_volume_record(
     KernelGlobals kg, const uint32_t px, ccl_global float *ccl_restrict rb)
 {
-  if (kernel_data.film.pass_restir_sss_exit == PASS_UNUSED) { return nullptr; }
+  if (kernel_data.film.pass_restir_volume_record == PASS_UNUSED) {
+    return nullptr;
+  }
+
   const ccl_global float *rec = pixel_render_buffer(kg, px, rb) +
-                                kernel_data.film.pass_restir_sss_exit + 8;
+                                kernel_data.film.pass_restir_volume_record;
 
   return (rec[0] > 0.0f) ? rec : nullptr;
 }
@@ -123,23 +126,36 @@ ccl_device_inline void restir_restore_surface_state(IntegratorState state,
 #endif
 }
 
-ccl_device void integrator_final_volume(KernelGlobals kg, IntegratorState state,
+/* TODO(Tri): Talbot MIS (Fast Volume Rendering, Lin et al. 2021) is not ported; only the
+   pairwise variant is used. */
+/* TODO(Tri): Reuse is limited to homogeneous, distance-sampled volumes. Equiangular/MIS &
+   heterogeneous volumes use the legacy path... */
+ccl_device bool integrator_final_volume(KernelGlobals kg, IntegratorState state,
                                         ccl_global float *ccl_restrict render_buffer,
-                                        ccl_private SpatialReservoir *current,
-                                        ccl_private Reservoir *reservoir,
                                         const ccl_global float *r)
 {
+  const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index);
+
+ccl_debug_printf("VOLFINAL px=%u start\n", px);
+
+  Reservoir stored;
+  reservoir_init(kg, &stored);
+  if (!restir_unpack_reservoir(kg, &stored,
+        pixel_render_buffer(kg, px, render_buffer) + kernel_data.film.pass_restir_volume_reservoir))
+  {
+    ccl_debug_printf("VOLFINAL px=%u fail=unpack\n", px);
+    return false;
+  }
+
   const float3 wi = make_float3(r[1], r[2], r[3]);
   const float3 P = make_float3(r[5], r[6], r[7]);
   const Spectrum direct_T = rgb_to_spectrum(make_float3(r[8], r[9], r[10]));
-  const Spectrum unlit_throughput = zero_spectrum();
+  const int object = (int)r[23];
+  const float time = r[24];
+  const uint32_t path_flag = (uint32_t)r[25];
 
-// ccl_debug_printf("integrator_final_volume(): VOLFINAL px=%u T=(%f,%f,%f) g=%f\n",
-//     INTEGRATOR_STATE(state, path, render_pixel_index),
-//     (double)r[8], (double)r[9], (double)r[10], (double)r[4]);
-
-  /* Restore the volume stack, so the shadow ray sees the same volumes. */
-  for (int i = 0; i < 4; i++) {
+  /* Restore the volume stack for the shadow ray to see the same volumes. */
+  for (int i = 0; i < 4 && i < (int)kernel_data.volume_stack_size; i++) {
     VolumeStack e;
     e.object = (int)r[11 + 3 * i];
     e.shader = (int)((uint)r[12 + 3 * i] | ((uint)r[13 + 3 * i] << 16));
@@ -148,53 +164,70 @@ ccl_device void integrator_final_volume(KernelGlobals kg, IntegratorState state,
     if (e.shader == SHADER_NONE) {
       break;
     }
-    // if (i == 3) {
-    if (i == 3 && kernel_data.volume_stack_size > 4) { /* depth-4 stack: terminate at index 4 */
-      VolumeStack end; end.object = OBJECT_NONE; end.shader = SHADER_NONE;
-      integrator_state_write_volume_stack(state, 4, end);
-    }
   }
+  INTEGRATOR_STATE_WRITE(state, path, visibility) = PATH_RAY_VISIBILITY_CAMERA;
 
   ShaderData sd = {};
   Ray ray = {};
-  ray.P = P; ray.D = -wi; ray.tmin = 0.0f; ray.tmax = FLT_MAX; ray.time = current->sd.time;
-  shader_setup_from_volume(&sd, &ray, current->sd.object);
+  ray.P = P; ray.D = -wi; ray.tmin = 0.0f; ray.tmax = FLT_MAX; ray.time = time;
+  shader_setup_from_volume(&sd, &ray, object);
 
   ShaderVolumePhases phases;
   phases.num_closure = 1;
   phases.closure[0].weight = one_spectrum();
   phases.closure[0].type = CLOSURE_VOLUME_HENYEY_GREENSTEIN_ID;
   phases.closure[0].sample_weight = 1.0f;
-  phases.closure[0].param[0] = r[4]; /* g */
+  phases.closure[0].param[0] = r[4];
   phases.closure[0].param[1] = phases.closure[0].param[2] = 0.0f;
 
-  light_sample_from_reference(kg, &reservoir->reference, P, zero_float3(), sd.time,
-                              SD_BSDF_HAS_TRANSMISSION, current->path_flag, &reservoir->light);
-  volume_radiance_eval(kg, state, &sd, &phases, &reservoir->light, &reservoir->radiance,
-                       &reservoir->reference);
+  const Spectrum sigma_t = rgb_to_spectrum(make_float3(r[29], r[30], r[31]));
+  const Spectrum sigma_s = rgb_to_spectrum(make_float3(r[32], r[33], r[34]));
+  const Spectrum prefix = direct_T;
 
-  reservoir_add_reservoir(&current->reservoir, *reservoir, 0.0f);
-  reservoir_finalize(&current->reservoir);
-  bsdf_eval_mul(&current->reservoir.radiance, current->reservoir.total_weight);
+  if (!light_sample_from_reference(kg, &stored.reference, P, zero_float3(), time,
+                                   SD_BSDF_HAS_TRANSMISSION, path_flag, &stored.light))
+  {
+    ccl_debug_printf("VOLFINAL px=%u fail=lightref\n", px);
+    return false;
+  }
 
-// ccl_debug_printf("integrator_final_volume(): VOLFINAL rad=(%f,%f,%f) w=%f\n",
-//     (double)current->reservoir.radiance.sum.x, (double)current->reservoir.radiance.sum.y,
-//     (double)current->reservoir.radiance.sum.z, (double)current->reservoir.total_weight);
+  volume_radiance_eval(kg, state, &sd, &phases, &stored.light, &stored.radiance, &stored.reference);
+  /* Target = sigma_s * T(dt) * phase * L * G. The distance pdf is already in the stored W. */
+  bsdf_eval_mul(&stored.radiance, sigma_s * volume_color_transmittance(sigma_t, r[27]));
 
-  integrate_volume_create_shadow_path(kg,
-                                      state,
-                                      &sd,
-                                      P,
-                                      current->reservoir.light,
-                                      current->reservoir.radiance,
-                                      direct_T,
-                                      true
+  Reservoir out;
+  reservoir_init(kg, &out);
+  reservoir_add_reservoir(&out, stored, 0.0f); /* weight = stored W */
+  if (!reservoir_finalize(&out)) {
+    ccl_debug_printf("VOLFINAL px=%u fail=finalize\n", px);
+    return false;
+  }
+
+  bsdf_eval_mul(&out.radiance, out.total_weight);
+
+  integrate_volume_create_shadow_path(kg, state, &sd, P, out.light, out.radiance, direct_T, true
 #  if defined(__PATH_GUIDING__)
-                                      , unlit_throughput
+                                      , zero_spectrum()
 #  endif
-                                    );
-  integrator_path_next(state, DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION,
-                       DEVICE_KERNEL_INTEGRATOR_RESTIR_PT_EVALUATION);
+  );
+
+ccl_debug_printf("VOLFINAL px=%u succeeded!\n\n", px);
+  return true;
+}
+
+ccl_device_inline void restir_final_next(IntegratorState state, const bool has_volume)
+{
+  if (has_volume) {
+    INTEGRATOR_STATE_WRITE(state, path, restir_final_stage) = 1;
+    integrator_path_next(state, DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION,
+                         DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION);
+  }
+  else {
+/* TODO(Tri): On GPU this decrements & increments the same queue counter;
+   fine but the wavefront scheduler must requeue the same kernel.*/
+    integrator_path_next(state, DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION,
+                         DEVICE_KERNEL_INTEGRATOR_RESTIR_PT_EVALUATION);
+  }
 }
 
 // MARK: - 
@@ -498,10 +531,6 @@ ccl_device_inline bool restir_unpack_neighbor(KernelGlobals kg,
     integrator_restir_unpack_reservoir(
         kg, &neighbor->reservoir, pixel_index.z, render_buffer, read_prev);
 
-    if (restir_volume_record(kg, pixel_index.z, render_buffer)) {
-      return false;
-    }
-
     return resampling->is_valid_neighbor(&current->sd, &neighbor->sd) &&
            current->is_sss_exit == neighbor->is_sss_exit;
   }
@@ -531,11 +560,6 @@ ccl_device_inline bool restir_unpack_neighbor(KernelGlobals kg, // !!!: GI
 
   if (integrator_restir_unpack_shader(kg, &neighbor->sd, pixel_index.z, render_buffer)) {
     integrator_restir_unpack_reservoir(kg, neighbor, pixel_index.z, render_buffer, read_prev);
-
-    // !!!: Reject volume neighbors for v1; move to streaming_di_samples()?
-    if (restir_volume_record(kg, pixel_index.z, render_buffer)) { // TODO(Tri): Remove
-      return false;
-    }
 
     // TODO(Tri): is_sss_exit in GI as well?
     return resampling->is_valid_neighbor(&current->sd, &neighbor->sd);
@@ -941,12 +965,6 @@ ccl_device bool integrator_restir_temporal(KernelGlobals kg,
 //   kernel_data.film.pass_restir_sss_exit, kernel_data.film.pass_stride);
 // // }
 
-  // !!!: Reject volume in temporal for v1
-  if (restir_volume_record(kg, render_pixel_index, render_buffer)) { // TODO(Tri): Remove
-    integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR_TEMPORAL);
-    return false;
-  }
-
   shader_data_setup_from_restir(kg, state, &current, render_buffer); // sss_record
 
   RNGState rng_state;
@@ -1019,43 +1037,56 @@ ccl_device void integrator_evaluate_final_samples(KernelGlobals kg, // DEVICE_KE
   Reservoir reservoir;
   reservoir_init(kg, &reservoir);
 
-  const uint32_t render_pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+  const uint32_t pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
 
-// if (render_pixel_index >= 2792 && render_pixel_index <= 2795) { // !!!: DEBUG ONLY; 24% 360
-//   const ccl_global float *p = pixel_render_buffer(kg, render_pixel_index, render_buffer) +
+  if (INTEGRATOR_STATE(state, path, restir_final_stage) == 1) { // TODO(Tri): Move below `if (!reservoir_ok || !shader_ok) {`?
+ccl_debug_printf("integrator_evaluate_final_samples() FINAL stage=1 px=%u\n", pixel_index);
+
+    if (const ccl_global float *vrec = restir_volume_record(kg, pixel_index, render_buffer)) {
+      integrator_final_volume(kg, state, render_buffer, vrec); // bool
+    }
+    integrator_path_next(state, DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION,
+                         DEVICE_KERNEL_INTEGRATOR_RESTIR_PT_EVALUATION);
+    return;
+  }
+
+  const bool has_volume = restir_volume_record(kg, pixel_index, render_buffer) != nullptr;
+
+// if (has_volume) {
+//   ccl_debug_printf("FINAL stage=0 px=%u has_volume=1 reservoir_ok=%d\n", pixel_index, (int)0);
+// }
+
+// if (pixel_index >= 2792 && pixel_index <= 2795) { // !!!: DEBUG ONLY; 24% 360
+//   const ccl_global float *p = pixel_render_buffer(kg, pixel_index, render_buffer) +
 //                               kernel_data.film.pass_restir_sss_exit;
 
 //   ccl_debug_printf("FINALEVAL px=%u offset=%d stride=%d is_exit=%f sd_type=%f\n",
-//       render_pixel_index, kernel_data.film.pass_restir_sss_exit, kernel_data.film.pass_stride,
+//       pixel_index, kernel_data.film.pass_restir_sss_exit, kernel_data.film.pass_stride,
 //       (double)p[0],
-//       (double)(pixel_render_buffer(kg, render_pixel_index, render_buffer) +
+//       (double)(pixel_render_buffer(kg, pixel_index, render_buffer) +
 //                 kernel_data.film.pass_surface_data)[3]);
 // }
 
   const bool read_prev = INTEGRATOR_STATE(state, path, spatial_iteration) % 2;
 
   const bool reservoir_ok = integrator_restir_unpack_reservoir(
-      kg, &reservoir, render_pixel_index, render_buffer, read_prev);
+      kg, &reservoir, pixel_index, render_buffer, read_prev);
   const bool shader_ok = integrator_restir_unpack_shader(
-      kg, &current, render_pixel_index, render_buffer);
+      kg, &current, pixel_index, render_buffer);
+
+if (has_volume) {
+  ccl_debug_printf("integrator_evaluate_final_samples() FINAL stage=0 px=%u reservoir_ok=%d shader_ok=%d\n",
+                   pixel_index, (int)reservoir_ok, (int)shader_ok);
+}
 
 
-// if (render_pixel_index >= 2792 && render_pixel_index <= 2795) { // !!!: DEBUG ONLY
+// if (pixel_index >= 2792 && pixel_index <= 2795) { // !!!: DEBUG ONLY
 //   ccl_debug_printf("FINALEVAL px=%u reservoir_ok=%d shader_ok=%d\n",
-//                     render_pixel_index, (int)reservoir_ok, (int)shader_ok);
+//                     pixel_index, (int)reservoir_ok, (int)shader_ok);
 // }
 
-
   if (!reservoir_ok || !shader_ok) {
-    integrator_path_next(state,
-                         DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION,
-                         DEVICE_KERNEL_INTEGRATOR_RESTIR_PT_EVALUATION); // !!!
-    return;
-  }
-
-  const ccl_global float *vrec = restir_volume_record(kg, render_pixel_index, render_buffer);
-  if (vrec) {
-    integrator_final_volume(kg, state, render_buffer, &current, &reservoir, vrec);
+    restir_final_next(state, has_volume);
     return;
   }
 
@@ -1081,12 +1112,12 @@ ccl_device void integrator_evaluate_final_samples(KernelGlobals kg, // DEVICE_KE
   bsdf_eval_mul(&current.reservoir.radiance, current.reservoir.total_weight); // !!!: DI Blackout?
 
   /* Restore attenuation and volume stack of the primary hit before creating the shadow-ray. */
-  if (const ccl_global float *sst = restir_surface_state_record(kg, render_pixel_index, render_buffer)) {
+  if (const ccl_global float *sst = restir_surface_state_record(kg, pixel_index, render_buffer)) {
     restir_restore_surface_state(state, sst);
   }
 
   /* Restore the exit's throughput and visibility. Restore only runs when a record exists. */
-  if (const ccl_global float *rec = restir_sss_exit_record(kg, render_pixel_index, render_buffer)) {
+  if (const ccl_global float *rec = restir_sss_exit_record(kg, pixel_index, render_buffer)) {
     INTEGRATOR_STATE_WRITE(state, path, throughput) = rgb_to_spectrum(
         make_float3(rec[2], rec[3], rec[4]));
 
@@ -1096,7 +1127,7 @@ ccl_device void integrator_evaluate_final_samples(KernelGlobals kg, // DEVICE_KE
     INTEGRATOR_STATE_WRITE(state, path, visibility) = vis;
   }
 
-ccl_debug_printf("FINAL px=%u thr=(%f,%f,%f) rad=(%f,%f,%f)\n", render_pixel_index,
+ccl_debug_printf("FINAL px=%u thr=(%f,%f,%f) rad=(%f,%f,%f)\n", pixel_index,
   (double)INTEGRATOR_STATE(state, path, throughput).x, (double)INTEGRATOR_STATE(state, path, throughput).y, (double)INTEGRATOR_STATE(state, path, throughput).z,
   (double)current.reservoir.radiance.sum.x, (double)current.reservoir.radiance.sum.y, (double)current.reservoir.radiance.sum.z);
 
@@ -1107,9 +1138,7 @@ ccl_debug_printf("FINAL px=%u thr=(%f,%f,%f) rad=(%f,%f,%f)\n", render_pixel_ind
   integrate_direct_light_create_shadow_path<true>( // !!!
       kg, state, &rng_state, &current.sd, &current.reservoir.light, &current.reservoir.radiance, 0);
 
-  integrator_path_next(state,
-                       DEVICE_KERNEL_INTEGRATOR_FINAL_EVALUATION,
-                       DEVICE_KERNEL_INTEGRATOR_RESTIR_PT_EVALUATION);
+  restir_final_next(state, has_volume);
 }
 
 // !!!: still compares only object/type, so exit and non-exit pixels can mix
@@ -1289,26 +1318,6 @@ ccl_device bool integrator_restir(KernelGlobals kg,
   if (!integrator_restir_unpack_shader(kg, &current, render_pixel_index, render_buffer)) { // !!!: Returns type... So, LIGHT_SUN==false?
     integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR);
     ccl_debug_printf("--- integrator_restir(), early Returned!!! can't unpack! ---\n\n\n");
-    return false;
-  }
-
-  if (restir_volume_record(kg, render_pixel_index, render_buffer)) {
-    /* Volume scatter pixel has no reuse in v1. Carry the reservoir over to the slot the
-     * next iteration / final evaluation reads, so the ping-pong stays consistent. */
-    const bool write_prev_v = (INTEGRATOR_STATE(state, path, spatial_iteration) + 1) % 2;
-    const bool read_prev_v = INTEGRATOR_STATE(state, path, spatial_iteration) % 2;
-    ccl_global float *pb = pixel_render_buffer(kg, render_pixel_index, render_buffer);
-
-    const ccl_global float *src = pb + (read_prev_v ? kernel_data.film.pass_restir_previous_reservoir :
-                                                      kernel_data.film.pass_restir_reservoir);
-    ccl_global float *dst = pb + (write_prev_v ? kernel_data.film.pass_restir_previous_reservoir :
-                                                 kernel_data.film.pass_restir_reservoir);
-
-    for (int k = 0; k < RESTIR_RESERVOIR_STRIDE; k++) {
-      dst[k] = src[k];
-    }
-    integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR);
-
     return false;
   }
 

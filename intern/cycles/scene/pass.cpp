@@ -113,6 +113,9 @@ const NodeEnum *Pass::get_type_enum()
     pass_type_enum.insert("restir_reservoir", PASS_RESTIR_RESERVOIR);
     pass_type_enum.insert("surface_data", PASS_SURFACE_DATA);
 
+    pass_type_enum.insert("restir_volume_record", PASS_RESTIR_VOLUME_RECORD);
+    pass_type_enum.insert("restir_volume_reservoir", PASS_RESTIR_VOLUME_RESERVOIR);
+
     pass_type_enum.insert("bake_primitive", PASS_BAKE_PRIMITIVE);
     pass_type_enum.insert("bake_seed", PASS_BAKE_SEED);
     pass_type_enum.insert("bake_differential", PASS_BAKE_DIFFERENTIAL);
@@ -418,7 +421,7 @@ PassInfo Pass::get_info(const PassType type,
       break;
     case PASS_RESTIR_SSS_EXIT:
       /*
-        1        is_exit
+        1        is_exit 
         2-4      throughput
         5-7      subsurface normal
         8        is_volume
@@ -430,6 +433,7 @@ PassInfo Pass::get_info(const PassType type,
         31       flag
         32-34    throughput.rgb  
       */
+      // !!!: 8-18 are unused for now!
       pass_info.num_components = 36;
       break;
     case PASS_RESTIR_PT_PREVIOUS_RESERVOIR:
@@ -442,6 +446,28 @@ PassInfo Pass::get_info(const PassType type,
       break;
 	  case PASS_SURFACE_DATA:
       pass_info.num_components = 8;
+      break;
+    case PASS_RESTIR_VOLUME_RECORD:
+      /* 0 valid
+       * 1-3 wi
+       * 4 g
+       * 5-7 P
+       * 8-10 refix_throughput (path throughput / continuation prob)
+       * 11-22 volume stack
+       * (4 x object, shader_lo16, shader_hi16)
+       * 23 object
+       * 24 time
+       * 25 path_flag
+       * 26 reusable
+       * 27 dt
+       * 28 t_abs
+       * 29-31 sigma_t
+       * 32-34 sigma_s
+       * 35 spare. */
+      pass_info.num_components = 36;
+      break;
+    case PASS_RESTIR_VOLUME_RESERVOIR:
+      pass_info.num_components = 9;
       break;
 
     default:

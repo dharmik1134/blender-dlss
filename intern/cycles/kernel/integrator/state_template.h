@@ -80,6 +80,8 @@ KERNEL_STRUCT_MEMBER(path, bool, setup_restir, KERNEL_FEATURE_PATH_TRACING)
 KERNEL_STRUCT_MEMBER(path, bool, setup_temporal, KERNEL_FEATURE_PATH_TRACING)
 KERNEL_STRUCT_MEMBER(path, bool, final_evaluation, KERNEL_FEATURE_PATH_TRACING)
 
+KERNEL_STRUCT_MEMBER(path, uint8_t, restir_final_stage, KERNEL_FEATURE_PATH_TRACING)
+
 KERNEL_STRUCT_END(path)
 
 /************************************** Ray ***********************************/

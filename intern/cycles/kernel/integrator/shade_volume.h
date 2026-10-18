@@ -55,6 +55,13 @@ struct VolumeIntegrateResult {
   Spectrum indirect_throughput;
   float indirect_t;
   ShaderVolumePhases indirect_phases;
+
+  /* ReSTIR reusable direct scatter (homogeneous, distance sampled with no MIS). */
+  bool direct_reusable;
+  float direct_distance_pdf;
+  float direct_dt;
+  Spectrum direct_sigma_t;
+  Spectrum direct_sigma_s;
 };
 
 /* We use both volume octree and volume stack, sometimes they disagree on whether a point is inside
@@ -1831,10 +1838,17 @@ ccl_device_forceinline void volume_integrate_homogeneous(KernelGlobals kg,
     const float sigma = volume_channel_get(coeff.sigma_t, channel);
     const float dt = sample_exponential_distribution(vstate.rscatter, sigma, t_range);
     result.direct_t = ray->tmin + dt;
+
     const Spectrum distance_pdf = pdf_exponential_distribution(dt, coeff.sigma_t, t_range);
     vstate.distance_pdf = dot(distance_pdf, channel_pdf);
     const Spectrum transmittance = volume_color_transmittance(coeff.sigma_t, dt);
     result.direct_throughput *= safe_divide(coeff.sigma_s * transmittance, vstate.distance_pdf);
+
+    result.direct_reusable = !vstate.use_mis && vstate.distance_pdf > 0.0f;
+    result.direct_distance_pdf = vstate.distance_pdf;
+    result.direct_dt = dt;
+    result.direct_sigma_t = coeff.sigma_t;
+    result.direct_sigma_s = coeff.sigma_s;
   }
   else {
     kernel_assert(vstate.direct_sample_method == VOLUME_SAMPLE_EQUIANGULAR);
@@ -2570,6 +2584,8 @@ ccl_device_forceinline void integrate_volume_direct_light(
 #  endif
     const ccl_private Spectrum throughput,
     ccl_private LightSample &ccl_restrict ls,
+    const ccl_private VolumeIntegrateResult &result,
+    const Spectrum prefix_throughput,
     ccl_global float *ccl_restrict render_buffer)
 {
   PROFILING_INIT(kg, PROFILING_SHADE_VOLUME_DIRECT_LIGHT);
@@ -2601,38 +2617,42 @@ ccl_device_forceinline void integrate_volume_direct_light(
 #  if RESTIR_VOLUME_DI
   if (kernel_data.integrator.use_restir && render_buffer &&
       INTEGRATOR_STATE(state, path, bounce) == 0 &&
-      !INTEGRATOR_STATE(state, path, restir_di_disabled) &&
       phases->num_closure == 1 && phases->closure[0].type == CLOSURE_VOLUME_HENYEY_GREENSTEIN_ID &&
-      kernel_data.film.pass_surface_data != PASS_UNUSED &&
-      kernel_data.film.pass_restir_sss_exit != PASS_UNUSED &&
+      kernel_data.film.pass_restir_volume_record != PASS_UNUSED &&
+      kernel_data.film.pass_restir_volume_reservoir != PASS_UNUSED &&
       (INTEGRATOR_STATE(state, path, flag) & PATH_RAY_TRANSPARENT_BACKGROUND) &&
       !(INTEGRATOR_STATE(state, path, flag) & PATH_RAY_SHADOW_CATCHER_PASS) &&
-      // integrator_state_read_volume_stack(state, 4).shader == SHADER_NONE) /* depth <= 4 */
-      restir_volume_stack_fits(state))
+      restir_volume_stack_fits(state) &&
+      /* One scatter point per pixel and sample: a second volume segment falls back to legacy. */
+      film_pass_pixel_render_buffer(kg, state, render_buffer)
+               [kernel_data.film.pass_restir_volume_record] == 0.0f && 
+      result.direct_reusable)
   {
-// ccl_debug_printf("integrate_volume_direct_light() within the RESTIR_VOLUME_DI Block\n");
     LightSampleReference ref = light_reference_empty();
     BsdfEval radiance;
 
     if (light_reference_from_sample(kg, &ls, sd->time, &ref)) {
-      const float phase_pdf = volume_radiance_eval(kg, state, (ShaderData *)sd, phases, &ls,
-                                                   &radiance, &ref);
+      const float phase_pdf = volume_radiance_eval(
+          kg, state, (ShaderData *)sd, phases, &ls, &radiance, &ref);
+      /* Target includes sigma_s * T and the distance pdf goes into the unbiased weight. */
+      bsdf_eval_mul(&radiance, result.direct_sigma_s *
+                               volume_color_transmittance(result.direct_sigma_t, result.direct_dt));
+
       Reservoir reservoir;
       reservoir_init(kg, &reservoir, false); /* 1 light sample + 1 phase sample: legacy MIS */
       reservoir_add_light_sample(&reservoir, ls, ref, radiance, phase_pdf,
-                                 path_state_rng_1D(kg, rng_state, PRNG_PICK));
+                                 path_state_rng_1D(kg, rng_state, PRNG_PICK),
+                                 1.0f / result.direct_distance_pdf);
 
-      if (!reservoir_is_empty(&reservoir)) {
-        film_write_pass_reservoir(kg, state, &reservoir, render_buffer);
+      if (reservoir_finalize(&reservoir)) {
+        film_write_pass_reservoir_volume(kg, state, &reservoir, render_buffer);
         film_write_restir_volume_record(kg, state, sd, P, volume_phase_get_g(&phases->closure[0]),
-                                        throughput, render_buffer);
-        INTEGRATOR_STATE_WRITE(state, path, restir_di_disabled) = true;
+                                        prefix_throughput, result.direct_dt,
+                                        result.direct_t, result.direct_sigma_t,
+                                        result.direct_sigma_s, render_buffer);
 
-        ccl_debug_printf("integrate_volume_direct_light(): VOLSLOT px=%u T=(%f,%f,%f) w=%f\n\n",
-            INTEGRATOR_STATE(state, path, render_pixel_index),
-            (double)throughput.x, (double)throughput.y, (double)throughput.z,
-            (double)reservoir.total_weight);
-
+ccl_debug_printf("integrate_volume_direct_light() VOLSLOT px=%u\n", 
+    INTEGRATOR_STATE(state, path, render_pixel_index));
         return;
       }
     }
@@ -2875,6 +2895,8 @@ volume_integrate_event(KernelGlobals kg,
 #  endif
 
     result.direct_throughput /= continuation_probability;
+    const Spectrum prefix = INTEGRATOR_STATE(state, path, throughput) / continuation_probability;
+
     integrate_volume_direct_light(kg, 
                                   state,
                                   sd,
@@ -2886,6 +2908,8 @@ volume_integrate_event(KernelGlobals kg,
 #  endif
                                   result.direct_throughput,
                                   ls,
+                                  result,
+                                  prefix,
                                   render_buffer);
   }
 

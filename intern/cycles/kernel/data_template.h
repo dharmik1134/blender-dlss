@@ -80,7 +80,7 @@ KERNEL_STRUCT_MEMBER(film, int, pass_flag)
 KERNEL_STRUCT_MEMBER(film, int, denoising_pass_flag)
 KERNEL_STRUCT_MEMBER(film, int, light_pass_flag)
 /* Pass offsets. */
-KERNEL_STRUCT_MEMBER(film, int, pass_stride) 
+KERNEL_STRUCT_MEMBER(film, int, pass_stride)
 KERNEL_STRUCT_MEMBER(film, int, pass_combined)
 KERNEL_STRUCT_MEMBER(film, int, pass_depth)
 KERNEL_STRUCT_MEMBER(film, int, pass_position)
@@ -129,6 +129,9 @@ KERNEL_STRUCT_MEMBER(film, int, pass_restir_previous_reprojection_surface)
 KERNEL_STRUCT_MEMBER(film, int, pass_restir_pt_previous_reservoir)
 KERNEL_STRUCT_MEMBER(film, int, pass_restir_pt_reservoir)
 KERNEL_STRUCT_MEMBER(film, int, pass_surface_data)
+/* ReSTIR Volume. */
+KERNEL_STRUCT_MEMBER(film, int, pass_restir_volume_record)
+KERNEL_STRUCT_MEMBER(film, int, pass_restir_volume_reservoir)
 
 KERNEL_STRUCT_MEMBER(film, int, pass_render_time)
 /* Cryptomatte. */

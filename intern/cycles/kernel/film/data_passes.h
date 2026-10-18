@@ -254,59 +254,62 @@ ccl_device_inline void film_write_restir_volume_record(KernelGlobals kg,
                                                        const ccl_private ShaderData *sd,
                                                        const float3 P,
                                                        const float g,
-                                                       const Spectrum direct_throughput,
+                                                       const Spectrum prefix_throughput,
+                                                       const float dt,
+                                                       const float t_abs,
+                                                       const Spectrum sigma_t,
+                                                       const Spectrum sigma_s,
+                                                       const float seg_tmin,
+                                                       const float seg_tmax,
                                                        ccl_global float *ccl_restrict render_buffer)
 {
-  ccl_global float *buffer = film_pass_pixel_render_buffer(kg, state, render_buffer);
+  ccl_global float *r = film_pass_pixel_render_buffer(kg, state, render_buffer) +
+                        kernel_data.film.pass_restir_volume_record;
+  const float3 T = spectrum_to_rgb(prefix_throughput);
 
-  /* SURFACE_DATA type is the guard that makes the unpack gate accept this pixel. */
-  const uint32_t flag = INTEGRATOR_STATE(state, path, flag) & ((1u << 24) - 1u);
-  ccl_global float *s = buffer + kernel_data.film.pass_surface_data;
-
-  film_overwrite_pass_float(s++, (float)flag);
-  film_overwrite_pass_float(s++, 0.0f);
-  film_overwrite_pass_float(s++, 0.0f);
-  film_overwrite_pass_float(s++, (float)PRIMITIVE_VOLUME);
-  film_overwrite_pass_float(s++, (float)sd->object);
-  film_overwrite_pass_float(s++, (float)PRIM_NONE);
-  film_overwrite_pass_float(s++, (float)sd->lcg_state);
-  film_overwrite_pass_float(s, sd->time);
-
-  if (kernel_data.integrator.use_temporal) { /* no cross-frame reuse for scatter points */
-    film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_reprojection_surface + 6, 0.0f);
-  }
-
-  ccl_global float *r = buffer + kernel_data.film.pass_restir_sss_exit + 8;
-
-  const float3 T = spectrum_to_rgb(direct_throughput);
   film_overwrite_pass_float(r++, 1.0f);
   film_overwrite_pass_float(r++, sd->wi.x);
   film_overwrite_pass_float(r++, sd->wi.y);
   film_overwrite_pass_float(r++, sd->wi.z);
   film_overwrite_pass_float(r++, g);
+
   film_overwrite_pass_float(r++, P.x);
   film_overwrite_pass_float(r++, P.y);
   film_overwrite_pass_float(r++, P.z);
+
   film_overwrite_pass_float(r++, T.x);
   film_overwrite_pass_float(r++, T.y);
   film_overwrite_pass_float(r++, T.z);
+
   for (int i = 0; i < 4; i++) {
-    const VolumeStack e = integrator_state_read_volume_stack(state, i); /* caller ensured depth <= 4 */
+    /* Caller guaranteed restir_volume_stack_fits(). Entries after the terminator are padded. */
+    VolumeStack e = {OBJECT_NONE, SHADER_NONE};
+    if (i == 0 || integrator_state_read_volume_stack(state, i - 1).shader != SHADER_NONE) {
+      e = integrator_state_read_volume_stack(state, i);
+    }
+
     const uint sh = (uint)e.shader;
 
     film_overwrite_pass_float(r++, (float)e.object);
     film_overwrite_pass_float(r++, (float)(sh & 0xFFFFu));
     film_overwrite_pass_float(r++, (float)(sh >> 16));
-
-    if (e.shader == SHADER_NONE) { /* pad the rest with terminators */
-      for (int j = i + 1; j < 4; j++) {
-        film_overwrite_pass_float(r++, (float)OBJECT_NONE);
-        film_overwrite_pass_float(r++, (float)((uint)SHADER_NONE & 0xFFFFu));
-        film_overwrite_pass_float(r++, (float)((uint)SHADER_NONE >> 16));
-      }
-      break;
-    }
   }
+
+  film_overwrite_pass_float(r++, (float)sd->object);
+  film_overwrite_pass_float(r++, sd->time);
+  film_overwrite_pass_float(r++, (float)(INTEGRATOR_STATE(state, path, flag) & ((1u << 24) - 1u)));
+
+  film_overwrite_pass_float(r++, 1.0f);   /* 26: reusable */
+  film_overwrite_pass_float(r++, dt);     /* 27 */
+  film_overwrite_pass_float(r++, t_abs);  /* 28: distance from camera-ray origin */
+  const float3 st = spectrum_to_rgb(sigma_t), ss = spectrum_to_rgb(sigma_s);
+  film_overwrite_pass_float(r++, st.x);
+  film_overwrite_pass_float(r++, st.y);
+  film_overwrite_pass_float(r++, st.z);
+
+  film_overwrite_pass_float(r++, ss.x);
+  film_overwrite_pass_float(r++, ss.y);
+  film_overwrite_pass_float(r++, ss.z);
 }
 
 ccl_device_inline void film_write_data_passes(KernelGlobals kg,
@@ -358,8 +361,9 @@ ccl_device_inline void film_write_data_passes(KernelGlobals kg,
     // !!!: SURFACE_DATA gets overwritten on every sample for a pixel until PATH_RAY_SINGLE_PASS_DONE gets set
     /* Store first-hit receiver data for later ReSTIR surface reconstruction. */
     if (flag & PASSMASK(SURFACE_DATA)) {
-      /* Stop writing SURFACE_DATA when the volume owns the slot. Safe because restir_di_disabled
-       * is only true at a primary surface hit when the volume took the slot. */
+      /* restir_di_disabled is set after an indirect volume scatter or an SSS exit,
+       * (Only set in integrate_volume_phase_scatter() (bounce 0) and for non-primary SSS exits)
+       * so this hit is not the pixel's primary surface and must not overwrite its data. */
       if (!INTEGRATOR_STATE(state, path, restir_di_disabled)) {
         /* Persist what the surface needs to be shaded later: its geometry... */
         film_write_restir_surface_data(kg, sd, path_flag, buffer);

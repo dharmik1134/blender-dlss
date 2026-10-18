@@ -881,6 +881,16 @@ ccl_device_inline void film_write_pass_reservoir_temporal(
   film_write_pass_reservoir_at(reservoir, ptr);
 }
 
+ccl_device_inline void film_write_pass_reservoir_volume(KernelGlobals kg,
+                                                        ConstIntegratorState state,
+                                                        ccl_private const Reservoir *reservoir,
+                                                        ccl_global float *ccl_restrict render_buffer)
+{
+  film_write_pass_reservoir_at(reservoir,
+                               film_pass_pixel_render_buffer(kg, state, render_buffer) +
+                                  kernel_data.film.pass_restir_volume_reservoir);
+}
+
 // !!!: Called in init_from_camera; Don't we need a `film_clear_pass_reservoir_pt()` as well?
 // !!!: It does not clear object prim, u, v, luminance
 /* TODO(weizhen): clear data properly. */
@@ -931,10 +941,13 @@ ccl_device_inline void film_clear_pass_reservoir(KernelGlobals kg,
 //     (double)buffer[kernel_data.film.pass_restir_sss_exit]);
 
     film_overwrite_pass_float(ptr, 0.0f);
-    /* Clear the is_volume flag. */
-    film_overwrite_pass_float(ptr + 8, 0.0f);
-
+    /* Clears the surface-state flag. */
     film_overwrite_pass_float(ptr + 31, 0.0f);
+  }
+  /* Clear the volume record & reservoir. */
+  if (kernel_data.film.pass_restir_volume_record != PASS_UNUSED) {
+    film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_volume_record, 0.0f);
+    film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_volume_reservoir + 6, 0.0f);
   }
 }
 

@@ -249,19 +249,13 @@ ccl_device_inline void reservoir_add_light_sample(
     const ccl_private LightSampleReference &candidate_reference,
     const ccl_private BsdfEval &candidate_radiance,
     const float bsdf_pdf,
-    const float rand)
+    const float rand,
+    const float inv_source_pdf = 1.0f)
 {
   // if (!(isfinite(ls.pdf) && ls.pdf > 0.0f)) { // !!!: zero-radius; suspicious
   //   return;
   // }
 
-/*
-The RIS path weights samples via reservoir_mis_weight_nee() inside reservoir_add_light_sample(), 
-normalized through reservoir_finalize()'s unbiased-contribution-weight division. 
-The legacy path uses light_sample_mis_weight_nee() directly against ls.eval_fac. 
-These are different estimators of the same underlying integral — 
-patching the reference alone would still shade every non-ReSTIR bounce through the wrong one.
-*/
   const float mis_weight = reservoir_mis_weight_nee(reservoir, ls.pdf, bsdf_pdf);
 
   float light_pdf_in_area = ls.pdf;
@@ -310,7 +304,7 @@ patching the reference alone would still shade every non-ReSTIR bounce through t
                        ls,
                        candidate_reference,
                        candidate_radiance,
-                       mis_weight / light_pdf_in_area,
+                       (mis_weight / light_pdf_in_area) * inv_source_pdf,
                        rand);
 }
 
