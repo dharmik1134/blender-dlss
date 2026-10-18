@@ -37,8 +37,14 @@
 #endif
 
 /* This is required so that clang fully flattens noise code so that it can vectorize it.
- * #BLI_INLINE can't be used in these cases because it adds `static inline`. */
-#define ATTR_ALWAYS_INLINE [[gnu::always_inline]]
+ * #BLI_INLINE can't be used in these cases because it adds `static inline`.
+ * Only clang needs this. GCC issues a warning with this and has a recursive flatten feature which
+ * works as a good alternative. */
+#if defined(__clang__)
+#  define ATTR_ALWAYS_INLINE [[gnu::always_inline]]
+#else
+#  define ATTR_ALWAYS_INLINE
+#endif
 
 namespace blender::noise {
 
