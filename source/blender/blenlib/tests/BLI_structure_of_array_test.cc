@@ -66,8 +66,8 @@ TEST(StructureOfArray, Simple)
 
   zs[3] = 10;
 
-  EXPECT_EQ(buffer.get(0), float3(5, 3, 1));
-  EXPECT_EQ(buffer.get(3), float3(0, 1, 10));
+  EXPECT_EQ(buffer[0], float3(5, 3, 1));
+  EXPECT_EQ(buffer[3], float3(0, 1, 10));
 }
 
 TEST(StructureOfArray, DerivedColorType)
@@ -80,7 +80,7 @@ TEST(StructureOfArray, DerivedColorType)
   EXPECT_EQ(buffer.data<1>()[1], 0.2f);
   EXPECT_EQ(buffer.data<2>()[1], 0.3f);
   EXPECT_EQ(buffer.data<3>()[1], 1.0f);
-  EXPECT_EQ(buffer.get(1), ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));
+  EXPECT_EQ(buffer[1], ColorGeometry4f(0.1f, 0.2f, 0.3f, 1.0f));
 }
 
 TEST(StructureOfArray, Float3TransposeRoundtrip)
@@ -146,14 +146,14 @@ TEST(StructureOfArray, SoaPtr)
   EXPECT_EQ(xs[1], 20);
   EXPECT_EQ(ys[1], 30);
   EXPECT_EQ(zs[1], 40);
-  EXPECT_EQ(mutable_ptr.get(1), float3(20, 30, 40));
+  EXPECT_EQ(mutable_ptr[1], float3(20, 30, 40));
 
   const SoaPtr<float3> ptr = mutable_ptr;
   EXPECT_EQ(ptr.data(0), xs);
   EXPECT_EQ(ptr.data(1), ys);
   EXPECT_EQ(ptr.data(2), zs);
-  EXPECT_EQ(ptr.get(0), float3(1, 5, 9));
-  EXPECT_EQ(ptr.get(1), float3(20, 30, 40));
+  EXPECT_EQ(ptr[0], float3(1, 5, 9));
+  EXPECT_EQ(ptr[1], float3(20, 30, 40));
 
   float3 values[4];
   ptr.get_multiple(values, 4);
@@ -173,17 +173,17 @@ TEST(StructureOfArray, PtrFromFixedSoaArray)
   arrays.set(2, float3(4, 5, 6));
 
   MutableSoaPtr mutable_ptr = arrays.data();
-  EXPECT_EQ(mutable_ptr.get(0), float3(1, 2, 3));
+  EXPECT_EQ(mutable_ptr[0], float3(1, 2, 3));
   mutable_ptr.set(1, float3(7, 8, 9));
-  EXPECT_EQ(arrays.get(1), float3(7, 8, 9));
+  EXPECT_EQ(arrays[1], float3(7, 8, 9));
 
   SoaPtr ptr = arrays.data();
-  EXPECT_EQ(ptr.get(2), float3(4, 5, 6));
+  EXPECT_EQ(ptr[2], float3(4, 5, 6));
 
   MutableSoaPtr full_mutable_ptr = arrays;
-  EXPECT_EQ(full_mutable_ptr.get(0), float3(1, 2, 3));
+  EXPECT_EQ(full_mutable_ptr[0], float3(1, 2, 3));
   SoaPtr full_ptr = arrays;
-  EXPECT_EQ(full_ptr.get(2), float3(4, 5, 6));
+  EXPECT_EQ(full_ptr[2], float3(4, 5, 6));
 }
 
 TEST(StructureOfArray, RotationTypes)
@@ -194,7 +194,7 @@ TEST(StructureOfArray, RotationTypes)
   EXPECT_EQ(quats.data<1>()[1], 0.2f);
   EXPECT_EQ(quats.data<2>()[1], 0.3f);
   EXPECT_EQ(quats.data<3>()[1], 0.4f);
-  EXPECT_EQ(quats.get(1), math::Quaternion(0.1f, 0.2f, 0.3f, 0.4f));
+  EXPECT_EQ(quats[1], math::Quaternion(0.1f, 0.2f, 0.3f, 0.4f));
 }
 
 TEST(StructureOfArray, MatBase)
@@ -212,7 +212,7 @@ TEST(StructureOfArray, MatBase)
   EXPECT_EQ(mats.data<1>()[0], 2.0f);
   EXPECT_EQ(mats.data<4>()[0], 5.0f);
   EXPECT_EQ(mats.data<15>()[0], 16.0f);
-  EXPECT_EQ(mats.get(0), mat);
+  EXPECT_EQ(mats[0], mat);
 }
 
 TEST(StructureOfArray, Heterogeneous)
@@ -229,7 +229,7 @@ TEST(StructureOfArray, Heterogeneous)
   EXPECT_EQ(buffer.data<0>()[1], 1.5f);
   EXPECT_EQ(buffer.data<1>()[1], 7);
   EXPECT_EQ(buffer.data<2>()[1], 9.25);
-  EXPECT_EQ(buffer.get(1), value);
+  EXPECT_EQ(buffer[1], value);
 }
 
 }  // namespace blender::tests

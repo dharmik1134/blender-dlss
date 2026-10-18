@@ -130,30 +130,30 @@ class WhiteNoiseFunction : public mf::MultiFunction {
       case 1: {
         const VArray<float> &w = params.readonly_single_input<float>(0, "W");
         if (compute_color) {
-          noise::hash_float_to_color(mask, w, r_color);
+          noise::white_noise_color_1d(mask, w, r_color);
         }
         if (compute_value) {
-          noise::hash_float_to_float(mask, w, r_value);
+          noise::white_noise_float_1d(mask, w, r_value);
         }
         break;
       }
       case 2: {
         const VArray<float3> &vector = params.readonly_single_input<float3>(0, "Vector");
         if (compute_color) {
-          noise::hash_float2_to_color(mask, vector, r_color);
+          noise::white_noise_color_2d(mask, vector, r_color);
         }
         if (compute_value) {
-          noise::hash_float2_to_float(mask, vector, r_value);
+          noise::white_noise_float_2d(mask, vector, r_value);
         }
         break;
       }
       case 3: {
         const VArray<float3> &vector = params.readonly_single_input<float3>(0, "Vector");
         if (compute_color) {
-          noise::hash_float_to_color(mask, vector, r_color);
+          noise::white_noise_color_3d(mask, vector, r_color);
         }
         if (compute_value) {
-          noise::hash_float_to_float(mask, vector, r_value);
+          noise::white_noise_float_3d(mask, vector, r_value);
         }
         break;
       }
@@ -161,10 +161,10 @@ class WhiteNoiseFunction : public mf::MultiFunction {
         const VArray<float3> &vector = params.readonly_single_input<float3>(0, "Vector");
         const VArray<float> &w = params.readonly_single_input<float>(1, "W");
         if (compute_color) {
-          noise::hash_float4_to_color(mask, vector, w, r_color);
+          noise::white_noise_color_4d(mask, vector, w, r_color);
         }
         if (compute_value) {
-          noise::hash_float4_to_float(mask, vector, w, r_value);
+          noise::white_noise_float_4d(mask, vector, w, r_value);
         }
         break;
       }

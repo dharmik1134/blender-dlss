@@ -2612,9 +2612,9 @@ void gabor(const float3 coordinates,
 /** \name VArray wrappers for noise functions.
  */
 
-void hash_float_to_float(const IndexMask &mask,
-                         const VArray<float> &ks,
-                         MutableSpan<float> r_values)
+void white_noise_float_1d(const IndexMask &mask,
+                          const VArray<float> &ks,
+                          MutableSpan<float> r_values)
 {
   multi_eval::evaluate_element_wise_varray<"io">(
       [](const float &k, float &r_out) { r_out = hash_float_to_float(k); },
@@ -2624,19 +2624,7 @@ void hash_float_to_float(const IndexMask &mask,
       r_values);
 }
 
-void hash_float_to_float(const IndexMask &mask,
-                         const VArray<float3> &ks,
-                         MutableSpan<float> r_values)
-{
-  multi_eval::evaluate_element_wise_varray<"i#o">(
-      [](const float3 &k, float &r_out) { r_out = hash_float_to_float(k); },
-      multi_eval::exec_presets::MaterializeOptimize(),
-      mask,
-      ks,
-      r_values);
-}
-
-void hash_float2_to_float(const IndexMask &mask,
+void white_noise_float_2d(const IndexMask &mask,
                           const VArray<float3> &ks,
                           MutableSpan<float> r_values)
 {
@@ -2648,52 +2636,19 @@ void hash_float2_to_float(const IndexMask &mask,
       r_values);
 }
 
-void hash_float_to_color(const IndexMask &mask,
-                         const VArray<float> &ks,
-                         MutableSpan<ColorGeometry4f> r_values)
-{
-  multi_eval::evaluate_element_wise_varray<"io#">(
-      [](const float &k, ColorGeometry4f &r_out) {
-        const float3 c = hash_float_to_float3(k);
-        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
-      },
-      multi_eval::exec_presets::MaterializeOptimize(),
-      mask,
-      ks,
-      r_values);
-}
-
-void hash_float_to_color(const IndexMask &mask,
-                         const VArray<float3> &ks,
-                         MutableSpan<ColorGeometry4f> r_values)
-{
-  multi_eval::evaluate_element_wise_varray<"i#o#">(
-      [](const float3 &k, ColorGeometry4f &r_out) {
-        const float3 c = hash_float_to_float3(k);
-        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
-      },
-      multi_eval::exec_presets::MaterializeOptimize(),
-      mask,
-      ks,
-      r_values);
-}
-
-void hash_float2_to_color(const IndexMask &mask,
+void white_noise_float_3d(const IndexMask &mask,
                           const VArray<float3> &ks,
-                          MutableSpan<ColorGeometry4f> r_values)
+                          MutableSpan<float> r_values)
 {
-  multi_eval::evaluate_element_wise_varray<"i#o#">(
-      [](const float3 &k, ColorGeometry4f &r_out) {
-        const float3 c = hash_float_to_float3(float2(k.x, k.y));
-        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
-      },
+  multi_eval::evaluate_element_wise_varray<"i#o">(
+      [](const float3 &k, float &r_out) { r_out = hash_float_to_float(k); },
       multi_eval::exec_presets::MaterializeOptimize(),
       mask,
       ks,
       r_values);
 }
 
-void hash_float4_to_float(const IndexMask &mask,
+void white_noise_float_4d(const IndexMask &mask,
                           const VArray<float3> &vectors,
                           const VArray<float> &ws,
                           MutableSpan<float> r_values)
@@ -2709,7 +2664,52 @@ void hash_float4_to_float(const IndexMask &mask,
       r_values);
 }
 
-void hash_float4_to_color(const IndexMask &mask,
+void white_noise_color_1d(const IndexMask &mask,
+                          const VArray<float> &ks,
+                          MutableSpan<ColorGeometry4f> r_values)
+{
+  multi_eval::evaluate_element_wise_varray<"io#">(
+      [](const float &k, ColorGeometry4f &r_out) {
+        const float3 c = hash_float_to_float3(k);
+        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
+      },
+      multi_eval::exec_presets::MaterializeOptimize(),
+      mask,
+      ks,
+      r_values);
+}
+
+void white_noise_color_2d(const IndexMask &mask,
+                          const VArray<float3> &ks,
+                          MutableSpan<ColorGeometry4f> r_values)
+{
+  multi_eval::evaluate_element_wise_varray<"i#o#">(
+      [](const float3 &k, ColorGeometry4f &r_out) {
+        const float3 c = hash_float_to_float3(k);
+        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
+      },
+      multi_eval::exec_presets::MaterializeOptimize(),
+      mask,
+      ks,
+      r_values);
+}
+
+void white_noise_color_3d(const IndexMask &mask,
+                          const VArray<float3> &ks,
+                          MutableSpan<ColorGeometry4f> r_values)
+{
+  multi_eval::evaluate_element_wise_varray<"i#o#">(
+      [](const float3 &k, ColorGeometry4f &r_out) {
+        const float3 c = hash_float_to_float3(float2(k.x, k.y));
+        r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
+      },
+      multi_eval::exec_presets::MaterializeOptimize(),
+      mask,
+      ks,
+      r_values);
+}
+
+void white_noise_color_4d(const IndexMask &mask,
                           const VArray<float3> &vectors,
                           const VArray<float> &ws,
                           MutableSpan<ColorGeometry4f> r_values)

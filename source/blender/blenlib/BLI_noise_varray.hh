@@ -14,37 +14,30 @@
 
 namespace blender::noise {
 
-void hash_float_to_float(const IndexMask &mask,
-                         const VArray<float> &ks,
-                         MutableSpan<float> r_values);
-void hash_float_to_float(const IndexMask &mask,
-                         const VArray<float3> &ks,
-                         MutableSpan<float> r_values);
-void hash_float_to_color(const IndexMask &mask,
-                         const VArray<float> &ks,
-                         MutableSpan<ColorGeometry4f> r_values);
-void hash_float_to_color(const IndexMask &mask,
-                         const VArray<float3> &ks,
-                         MutableSpan<ColorGeometry4f> r_values);
-
-/**
- * NOTE: Currently the float2 are passed in as float3, but only the x and y components are used.
- */
-void hash_float2_to_float(const IndexMask &mask,
+void white_noise_float_1d(const IndexMask &mask,
+                          const VArray<float> &ks,
+                          MutableSpan<float> r_values);
+void white_noise_float_2d(const IndexMask &mask,
                           const VArray<float3> &ks,
                           MutableSpan<float> r_values);
-void hash_float2_to_color(const IndexMask &mask,
+void white_noise_float_3d(const IndexMask &mask,
                           const VArray<float3> &ks,
-                          MutableSpan<ColorGeometry4f> r_values);
-
-/**
- * NOTE: Currently the float4 is passed in as float3 + float.
- */
-void hash_float4_to_float(const IndexMask &mask,
+                          MutableSpan<float> r_values);
+void white_noise_float_4d(const IndexMask &mask,
                           const VArray<float3> &vectors,
                           const VArray<float> &ws,
                           MutableSpan<float> r_values);
-void hash_float4_to_color(const IndexMask &mask,
+
+void white_noise_color_1d(const IndexMask &mask,
+                          const VArray<float> &ks,
+                          MutableSpan<ColorGeometry4f> r_values);
+void white_noise_color_2d(const IndexMask &mask,
+                          const VArray<float3> &ks,
+                          MutableSpan<ColorGeometry4f> r_values);
+void white_noise_color_3d(const IndexMask &mask,
+                          const VArray<float3> &ks,
+                          MutableSpan<ColorGeometry4f> r_values);
+void white_noise_color_4d(const IndexMask &mask,
                           const VArray<float3> &vectors,
                           const VArray<float> &ws,
                           MutableSpan<ColorGeometry4f> r_values);

@@ -109,10 +109,10 @@ TEST(MultiEval, SoaBuffers)
   evaluate_element_wise<"io">(
       [](const float3 &a, float3 &r_out) { r_out = a * 2.0f; }, 4, in, out);
 
-  EXPECT_EQ(out.get(0), float3(2.0f, 0.0f, 0.0f));
-  EXPECT_EQ(out.get(1), float3(0.0f, 4.0f, 0.0f));
-  EXPECT_EQ(out.get(2), float3(0.0f, 0.0f, 6.0f));
-  EXPECT_EQ(out.get(3), float3(2.0f, 2.0f, 2.0f));
+  EXPECT_EQ(out[0], float3(2.0f, 0.0f, 0.0f));
+  EXPECT_EQ(out[1], float3(0.0f, 4.0f, 0.0f));
+  EXPECT_EQ(out[2], float3(0.0f, 0.0f, 6.0f));
+  EXPECT_EQ(out[3], float3(2.0f, 2.0f, 2.0f));
 }
 
 TEST(MultiEval, Empty)
