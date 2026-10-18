@@ -17,8 +17,6 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.use_custom_socket_order();
   b.allow_any_socket_order();
 
-  b.add_output<decl::Bool>("Is Grease Pencil Material"_ustr);
-  
   {
     auto &p = b.add_panel("Stroke"_ustr).default_closed(false);
     p.add_output<decl::Color>("Stroke Base Color"_ustr);
@@ -39,10 +37,10 @@ static void node_geo_exec(GeoNodeExecParams params)
 {
   Material *material = params.extract_input<Material *>("Material"_ustr);
   const MaterialGPencilStyle *gp_style = material ? material->gp_style : nullptr;
-  
-  params.set_output("Is Grease Pencil Material"_ustr, gp_style != nullptr);
 
   if (gp_style == nullptr){
+    params.error_message_add(NodeWarningType::Error,
+                             TIP_("Material is not a Grease Pencil material"));
     params.set_default_remaining_outputs();
     return;
   }
