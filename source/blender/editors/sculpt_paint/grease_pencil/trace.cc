@@ -548,7 +548,7 @@ static wmOperatorStatus grease_pencil_trace_image_invoke(bContext *C,
 {
   /* Show popup dialog to allow editing. */
   /* FIXME: hard-coded dimensions here are just arbitrary. */
-  return WM_operator_props_dialog_popup(C, op, 250);
+  return WM_operator_props_dialog_popup(C, op, 300);
 }
 
 static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
