@@ -648,6 +648,8 @@ static const AVCodec *get_av1_encoder(
   /* Apply AV1 encoder specific settings. */
   if (codec) {
     if (STREQ(codec->name, "libsvtav1")) {
+      /* Tune for perceptual visual quality instead of PSNR. */
+      av_dict_set(opts, "svtav1-params", "tune=0", 0);
       /* Set preset value based on ffmpeg_preset.
        * Must check `context->ffmpeg_preset` again in case this encoder was selected due to the
        * absence of another. */
@@ -665,6 +667,8 @@ static const AVCodec *get_av1_encoder(
       }
     }
     else if (STREQ(codec->name, "libaom-av1")) {
+      /* Use structural similarity tuning for general visual quality. */
+      av_dict_set(opts, "tune", "ssim", 0);
       /* Speed up libaom-av1 encoding by enabling multi-threading and setting tiles. */
       ffmpeg_dict_set_int(opts, "row-mt", 1);
       const char *tiles_string = nullptr;
@@ -768,6 +772,47 @@ static const AVCodec *get_av1_encoder(
   return codec;
 }
 
+/* Match the H.264 quality presets so they produce approximately the same PSNR/VMAF quality. */
+static int remap_crf_to_libaom_crf(int crf)
+{
+  switch (crf) {
+    case FFM_CRF_PERC_LOSSLESS:
+      return 15;
+    case FFM_CRF_HIGH:
+      return 21;
+    case FFM_CRF_MEDIUM:
+      return 27;
+    case FFM_CRF_LOW:
+      return 33;
+    case FFM_CRF_VERYLOW:
+      return 38;
+    case FFM_CRF_LOWEST:
+      return 44;
+    default:
+      return crf;
+  }
+}
+
+static int remap_crf_to_svt_crf(int crf)
+{
+  switch (crf) {
+    case FFM_CRF_PERC_LOSSLESS:
+      return 17;
+    case FFM_CRF_HIGH:
+      return 25;
+    case FFM_CRF_MEDIUM:
+      return 31;
+    case FFM_CRF_LOW:
+      return 36;
+    case FFM_CRF_VERYLOW:
+      return 42;
+    case FFM_CRF_LOWEST:
+      return 49;
+    default:
+      return crf;
+  }
+}
+
 static const AVCodec *get_prores_encoder(const ImageFormatData *imf, int rectx, int recty)
 {
   /* The prores_aw encoder currently (April 2025) has issues when encoding alpha with high
@@ -804,6 +849,7 @@ static void set_quality_rate_options(const MovieWriter *context,
 
   const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
   const bool av1_libsvtav1 = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "libsvtav1");
+  const bool av1_libaom = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "libaom-av1");
 
   /* Handle "lossless" case. */
   if (context->ffmpeg_crf == FFM_CRF_LOSSLESS) {
@@ -819,7 +865,7 @@ static void set_quality_rate_options(const MovieWriter *context,
       /* H.265 needs "lossless" in private params; also make it much less verbose. */
       av_dict_set(opts, "x265-params", "log-level=1:lossless=1", 0);
     }
-    else if (codec_id == AV_CODEC_ID_AV1 && av1_libsvtav1) {
+    else if (av1_libsvtav1) {
       /* AV1 in some encoders needs qp=0 for lossless. */
       ffmpeg_dict_set_int(opts, "qp", 0);
     }
@@ -831,12 +877,22 @@ static void set_quality_rate_options(const MovieWriter *context,
   }
 
   /* Handle CRF setting cases. */
+  int crf = context->ffmpeg_crf;
+  if (!context->custom_crf) {
+    if (av1_libaom) {
+      crf = remap_crf_to_libaom_crf(crf);
+    }
+    else if (av1_libsvtav1) {
+      crf = remap_crf_to_svt_crf(crf);
+    }
+  }
+
   if (codec_id == AV_CODEC_ID_H265) {
     /* Make H.265 much less verbose. */
     av_dict_set(opts, "x265-params", "log-level=1", 0);
   }
 
-  ffmpeg_dict_set_int(opts, "crf", context->ffmpeg_crf);
+  ffmpeg_dict_set_int(opts, "crf", crf);
 }
 
 static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspace)
