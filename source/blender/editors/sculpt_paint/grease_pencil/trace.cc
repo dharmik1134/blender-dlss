@@ -248,7 +248,10 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
         return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
       }
 
-      const float distance_squared_i = math::distance_squared(float4(color_i), float4(color));
+      /* Convert to Premultiplied. */
+      const float3 color_premult = float3(color.r, color.g, color.b) * color.a;
+
+      const float distance_squared_i = math::distance_squared(float3(color_i), color_premult);
 
       /* Loop thru all other palette colors. */
       for (const int palette_j : palette_colors.index_range()) {
@@ -262,7 +265,7 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
 
         const ColorGeometry4f &color_j = palette_colors[palette_j];
 
-        if (math::distance_squared(float4(color_j), float4(color)) < distance_squared_i) {
+        if (math::distance_squared(float3(color_j), color_premult) < distance_squared_i) {
           return false;
         }
       }
