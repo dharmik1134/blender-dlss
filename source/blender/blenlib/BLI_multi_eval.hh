@@ -145,6 +145,18 @@ constexpr std::array<size_t, sizeof...(ParamTags)> param_pointer_offsets()
 
 namespace detail {
 
+template<typename Arg> inline decltype(auto) array_fetch(Arg &&arg, const int64_t i)
+{
+  using A = std::decay_t<Arg>;
+  if constexpr (std::is_same_v<A, Span<bool>>) {
+    /* Casting bools to chars for loading allows GCC to auto-vectorize. */
+    return bool(reinterpret_cast<const char *>(arg.data())[i]);
+  }
+  else {
+    return std::forward<Arg>(arg)[i];
+  }
+}
+
 template<size_t Offset, typename T, typename ArgsTuple, size_t... ArgI>
 inline T load_soa_from_pointers(const ArgsTuple &args_tuple,
                                 const int64_t i,
@@ -193,7 +205,7 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
         return value;
       }
       else {
-        return std::get<param_offsets[ParamI]>(args_tuple)[i];
+        return array_fetch(std::get<param_offsets[ParamI]>(args_tuple), i);
       }
     }()...);
     /* Write output to soa buffers. */
