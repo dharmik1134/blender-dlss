@@ -804,15 +804,6 @@ static const AVCodec *get_prores_encoder(const ImageFormatData *imf, int rectx, 
   return avcodec_find_encoder_by_name("prores_aw");
 }
 
-/* 10bpp H264: remap 0..51 range to -12..51 range
- * https://trac.ffmpeg.org/wiki/Encode/H.264#a1.ChooseaCRFvalue */
-static int remap_crf_to_h264_10bpp_crf(int crf)
-{
-  crf = int(-12.0f + (crf / 51.0f) * 63.0f);
-  crf = max_ii(crf, 0);
-  return crf;
-}
-
 static void set_quality_rate_options(const MovieWriter *context,
                                      const AVCodecID codec_id,
                                      const FFMpegCodecData *ffcodecdata,
@@ -866,10 +857,7 @@ static void set_quality_rate_options(const MovieWriter *context,
   /* Handle CRF setting cases. */
   int crf = context->ffmpeg_crf;
 
-  if (codec_id == AV_CODEC_ID_H264 && is_10_bpp) {
-    crf = remap_crf_to_h264_10bpp_crf(crf);
-  }
-  else if (codec_id == AV_CODEC_ID_H265) {
+  if (codec_id == AV_CODEC_ID_H265) {
     if (!context->custom_crf) {
       crf = remap_crf_to_h265_crf(crf, is_10_bpp || is_12_bpp);
     }
