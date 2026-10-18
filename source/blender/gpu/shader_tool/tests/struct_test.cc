@@ -1607,27 +1607,19 @@ void foo(D d)
   }
   {
     string input = R"(
-struct A {}; struct B {}; struct C {};
+struct A { int a; }; struct B { int b; }; struct C { int c; };
 struct D : private A, public B, protected C {};
 )";
     string expect = R"(
-struct A {int _pad;
+struct A { int a; };
 #line 2
-          };
+A A_ctor_() {A r;r.a=0;return r;}
 #line 2
-A A_ctor_() {A r;r._pad=0;return r;}
+                     struct B { int b; };
 #line 2
-             struct B {int _pad;
+B B_ctor_() {B r;r.b=0;return r;}         struct C { int c; };
 #line 2
-                       };
-#line 2
-B B_ctor_() {B r;r._pad=0;return r;}
-#line 2
-                          struct C {int _pad;
-#line 2
-                                    };
-#line 2
-C C_ctor_() {C r;r._pad=0;return r;}
+C C_ctor_() {C r;r.c=0;return r;}
 struct D {A _A; B _B; C _C;                  };
 #line 3
 D D_ctor_() {D r;r._A=A_ctor_();r._B=B_ctor_();r._C=C_ctor_();return r;}
@@ -1837,11 +1829,11 @@ A A_ctor_() {A r;r._pad=0;return r;}
 BTD1 BTD1_ctor_() {BTD1 r;r._pad=0;return r;}
 #line 11
 struct D1 {
-  BTD1 _BTD1;
+  int _pad;
 #line 16
 };
 #line 11
-D1 D1_ctor_() {D1 r;r._BTD1=BTD1_ctor_();return r;}
+D1 D1_ctor_() {D1 r;r._pad=0;return r;}
 
 #ifndef GPU_METAL
        A BTD1_samp(D1 _0, float _1);

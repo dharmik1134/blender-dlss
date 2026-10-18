@@ -62,7 +62,13 @@ struct CodegenContext : NodeErrorHandler {
       /* Base class implicit conversions.
        * Note that builtin conversions are handled at runtime by the final compiler. */
       if (to && type && !to->is_builtin() && !type->is_builtin() && type != to) {
-        str += "._" + to->identifier;
+        if (to->size > 0) {
+          str += "._" + to->identifier;
+        }
+        else {
+          /* Call constructor directly for empty types. */
+          str = to->identifier + "_ctor_()";
+        }
       }
       return *this;
     }
@@ -378,7 +384,11 @@ struct CodegenContext : NodeErrorHandler {
         if (scope_fn && scope_fn->fn_type == SymbolFunction::MEMBER) {
           const SymbolClass *caller_class = scope_fn->parent_class();
           const SymbolClass *callee_class = method->parent_class();
-          if (caller_class != callee_class) {
+          if (callee_class->size == 0) {
+            /* Call constructor for empty classes. */
+            params_str += caller_class->identifier + "_ctor_";
+          }
+          else if (caller_class != callee_class) {
             /* We need to figure out what inheritance path this function is visible in. */
             params_str += caller_class->get_path_to_base_class(callee_class);
           }
@@ -1288,8 +1298,10 @@ struct CodegenContext : NodeErrorHandler {
     int member_count = 0;
     int class_id = 0;
     for (auto [_, cls] : cls.base_classes) {
-      builder.ss << cls->identifier << " _" << cls->identifier << "; ";
-      member_count++;
+      if (cls->size > 0) {
+        builder.ss << cls->identifier << " _" << cls->identifier << "; ";
+        member_count++;
+      }
     }
     for (Node node : body.children_range()) {
       switch (node.type()) {
@@ -1462,7 +1474,9 @@ struct CodegenContext : NodeErrorHandler {
     else {
       int class_id = 0;
       for (auto [_, cls] : cls.base_classes) {
-        members += "r._" + cls->identifier + "=" + cls->identifier + "_ctor_();";
+        if (cls->size > 0) {
+          members += "r._" + cls->identifier + "=" + cls->identifier + "_ctor_();";
+        }
       }
       for (Node node : decl.body().children_range()) {
         switch (node.type()) {
@@ -2060,10 +2074,10 @@ struct CodegenContext : NodeErrorHandler {
 
       builder.ss << fn.parent_class()->identifier;
 
-      if (fn.parent_class()->is_srt()) {
-        /* WORKAROUND: Do not pass SRT by reference otherwise we get a compilation error on metal
-         * we cannot bind to a temporary when the caller is just calling a constructor as the
-         * parameter. */
+      if (fn.parent_class()->size == 0) {
+        /* WORKAROUND: Do not pass empty structure by reference otherwise we get a compilation
+         * error on metal we cannot bind to a temporary when the caller is just calling a
+         * constructor as the parameter. */
         builder.ss << " this_";
       }
       else {
@@ -2661,9 +2675,9 @@ struct CodegenContext : NodeErrorHandler {
     /* Lookup the type from the declaration as var might be ERROR_SYMBOL for forward declared
      * functions (because of name mismatch). */
     SymbolClass *type = scope.lookup_class(table, decl.type().identifier()).unwrap(this);
-    if (type->is_srt()) {
-      /* WORKAROUND: Do not pass SRT by reference because it causes issue on metal when the caller
-       * is just calling the constructor in place. */
+    if (type->size == 0) {
+      /* WORKAROUND: Do not pass empty struct by reference because it causes issue on metal when
+       * the caller is just calling the constructor in place. */
       skip_if('&');
     }
     else {
