@@ -101,7 +101,7 @@
       };
     }
 
-    /* Normalize a dataset so the first non-null point in range is 100%. */
+    /* Normalize a time-series dataset so the first non-null point in range is 100%. */
     function normalize_dataset_data(data) {
       let baseline = null;
       for (const point of data) {
@@ -115,6 +115,34 @@
         return data;
       }
       return data.map(point => scale_point_to_percent(point, baseline));
+    }
+
+    /* Normalize comparison datasets so each label (test case) is independently scaled to 100%.
+     * The average across revisions is used as the baseline, since revision order is arbitrary. */
+    function normalize_comparison_datasets(datasets_data) {
+      if (datasets_data.length === 0) {
+        return datasets_data;
+      }
+      const label_count = datasets_data[0].length;
+      const baselines = [];
+      for (let label_index = 0; label_index < label_count; label_index++) {
+        let sum = 0;
+        let count = 0;
+        for (const data of datasets_data) {
+          const y = get_point_y(data[label_index]);
+          if (y !== null && y !== 0) {
+            sum += y;
+            count += 1;
+          }
+        }
+        baselines.push(count > 0 ? sum / count : null);
+      }
+      return datasets_data.map(data =>
+        data.map((point, label_index) => {
+          const baseline = baselines[label_index];
+          return baseline === null ? point : scale_point_to_percent(point, baseline);
+        })
+      );
     }
 
     /* Rebuild chart data from the stored full series, applying time filter and scale mode. */
@@ -133,13 +161,22 @@
       }
 
       chart.data.labels = valid_indices.map(i => full_data.labels[i]);
-      chart.data.datasets.forEach((ds, ds_index) => {
+
+      let datasets_data = chart.data.datasets.map((_, ds_index) => {
         const full_ds_data = full_data.datasets[ds_index].data;
-        let data = valid_indices.map(i => full_ds_data[i]);
-        if (current_scale_mode === 'normalized') {
-          data = normalize_dataset_data(data);
+        return valid_indices.map(i => full_ds_data[i]);
+      });
+
+      if (current_scale_mode === 'normalized') {
+        if (chart.config._is_time_series) {
+          datasets_data = datasets_data.map(normalize_dataset_data);
+        } else {
+          datasets_data = normalize_comparison_datasets(datasets_data);
         }
-        ds.data = data;
+      }
+
+      chart.data.datasets.forEach((ds, ds_index) => {
+        ds.data = datasets_data[ds_index];
       });
 
       /* Hide the entire section if there's no data in this range. */
@@ -558,9 +595,7 @@
 
         rebuild_chart_data(chart);
         update_chart_bounds(chart);
-        if (is_time_series) {
-          chart.update('none');
-        }
+        chart.update('none');
 
         chart_instances.push(chart);
       }
