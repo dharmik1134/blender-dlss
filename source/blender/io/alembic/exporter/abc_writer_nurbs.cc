@@ -168,12 +168,12 @@ void ABCNurbsWriter::do_write(HierarchyContext &context)
     }
 
     if ((nu->flagu & CU_NURB_CYCLIC) != 0) {
-      OBoolProperty prop(user_props, "cyclic_u");
+      OBoolProperty prop(user_props, ABC_NURBS_CYCLIC_U_PROPNAME);
       prop.set(true);
     }
 
     if ((nu->flagv & CU_NURB_CYCLIC) != 0) {
-      OBoolProperty prop(user_props, "cyclic_v");
+      OBoolProperty prop(user_props, ABC_NURBS_CYCLIC_V_PROPNAME);
       prop.set(true);
     }
 

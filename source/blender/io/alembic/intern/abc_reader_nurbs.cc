@@ -183,11 +183,11 @@ void AbcNurbsReader::readObjectData(Main *bmain, const Alembic::Abc::ISampleSele
       nu->flagv |= CU_NURB_ENDPOINT;
     }
 
-    if (has_property(user_props, "cyclic_u")) {
+    if (has_property(user_props, ABC_NURBS_CYCLIC_U_PROPNAME)) {
       nu->flagu |= CU_NURB_CYCLIC;
     }
 
-    if (has_property(user_props, "cyclic_v")) {
+    if (has_property(user_props, ABC_NURBS_CYCLIC_V_PROPNAME)) {
       nu->flagv |= CU_NURB_CYCLIC;
     }
 
