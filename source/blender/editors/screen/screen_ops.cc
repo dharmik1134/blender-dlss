@@ -264,6 +264,11 @@ bool ED_operator_objectmode(bContext *C)
 
 bool ED_operator_objectmode_poll_msg(bContext *C)
 {
+  const Scene *scene = CTX_data_scene(C);
+  if (scene && !ID_IS_EDITABLE(scene)) {
+    CTX_wm_operator_poll_msg_set(C, "Scene is not editable");
+    return false;
+  }
   if (!ED_operator_objectmode(C)) {
     CTX_wm_operator_poll_msg_set(C, "Only supported in object mode");
     return false;
