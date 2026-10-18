@@ -981,7 +981,9 @@ static AVStream *alloc_video_stream(MovieWriter *context,
   st->time_base = c->time_base;
 
   c->gop_size = context->ffmpeg_gop_size;
-  c->max_b_frames = context->ffmpeg_max_b_frames;
+  if ((rd->ffcodecdata.flags & FFMPEG_USE_MAX_B_FRAMES) != 0) {
+    c->max_b_frames = context->ffmpeg_max_b_frames;
+  }
 
   set_quality_rate_options(context, codec_id, &rd->ffcodecdata, imf, &opts);
 
