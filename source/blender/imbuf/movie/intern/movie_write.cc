@@ -620,20 +620,16 @@ static AVRational calc_time_base(uint den, double num, AVCodecID codec_id)
 static const AVCodec *get_av1_encoder(
     MovieWriter *context, const RenderData *rd, AVDictionary **opts, int rectx, int recty)
 {
-  /* There are three possible encoders for AV1: `libaom-av1`, librav1e, and `libsvtav1`. librav1e
-   * tends to give the best compression quality while `libsvtav1` tends to be the fastest encoder.
-   * One of each will be picked based on the preset setting, and if a particular encoder is not
-   * available, then use the default returned by FFMpeg. */
+  /* We bundle two AV1 encoders:
+   * - `libaom-av1`: fully featured, produces smaller files, much slower.
+   * - `libsvtav1`: much faster to encode, can't do 4:4:4 lossless or 12 bit. */
   const AVCodec *codec = nullptr;
   switch (context->ffmpeg_preset) {
     case FFM_PRESET_BEST:
-      /* `libaom-av1` may produce better VMAF-scoring videos in several cases, but there are cases
+      /* TODO: check this again
+       * `libaom-av1` may produce better VMAF-scoring videos in several cases, but there are cases
        * where using a different encoder is desirable, such as in #103849. */
-      codec = avcodec_find_encoder_by_name("librav1e");
-      if (!codec) {
-        /* Fall back to `libaom-av1` if librav1e is not found. */
-        codec = avcodec_find_encoder_by_name("libaom-av1");
-      }
+      codec = avcodec_find_encoder_by_name("libaom-av1");
       break;
     case FFM_PRESET_REALTIME:
       codec = avcodec_find_encoder_by_name("libsvtav1");
@@ -651,36 +647,7 @@ static const AVCodec *get_av1_encoder(
 
   /* Apply AV1 encoder specific settings. */
   if (codec) {
-    if (STREQ(codec->name, "librav1e")) {
-      /* Set "tiles" to 8 to enable multi-threaded encoding. */
-      if (rd->threads > 8) {
-        ffmpeg_dict_set_int(opts, "tiles", rd->threads);
-      }
-      else {
-        ffmpeg_dict_set_int(opts, "tiles", 8);
-      }
-
-      /* Use a reasonable speed setting based on preset. Speed ranges from 0-10.
-       * Must check context->ffmpeg_preset again in case this encoder was selected due to the
-       * absence of another. */
-      switch (context->ffmpeg_preset) {
-        case FFM_PRESET_BEST:
-          ffmpeg_dict_set_int(opts, "speed", 4);
-          break;
-        case FFM_PRESET_REALTIME:
-          ffmpeg_dict_set_int(opts, "speed", 10);
-          break;
-        case FFM_PRESET_GOOD:
-        default:
-          ffmpeg_dict_set_int(opts, "speed", 6);
-          break;
-      }
-      /* Set gop_size as rav1e's "--keyint". */
-      char buffer[64];
-      SNPRINTF_UTF8(buffer, "keyint=%d", context->ffmpeg_gop_size);
-      av_dict_set(opts, "rav1e-params", buffer, 0);
-    }
-    else if (STREQ(codec->name, "libsvtav1")) {
+    if (STREQ(codec->name, "libsvtav1")) {
       /* Set preset value based on ffmpeg_preset.
        * Must check `context->ffmpeg_preset` again in case this encoder was selected due to the
        * absence of another. */
@@ -869,7 +836,6 @@ static void set_quality_rate_options(const MovieWriter *context,
 
   const bool is_10_bpp = imf->depth == R_IMF_CHAN_DEPTH_10;
   const bool is_12_bpp = imf->depth == R_IMF_CHAN_DEPTH_12;
-  const bool av1_librav1e = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "librav1e");
   const bool av1_libsvtav1 = codec_id == AV_CODEC_ID_AV1 && STREQ(c->codec->name, "libsvtav1");
 
   /* Handle "lossless" case. */
@@ -886,7 +852,7 @@ static void set_quality_rate_options(const MovieWriter *context,
       /* H.265 needs "lossless" in private params; also make it much less verbose. */
       av_dict_set(opts, "x265-params", "log-level=1:lossless=1", 0);
     }
-    else if (codec_id == AV_CODEC_ID_AV1 && (av1_librav1e || av1_libsvtav1)) {
+    else if (codec_id == AV_CODEC_ID_AV1 && av1_libsvtav1) {
       /* AV1 in some encoders needs qp=0 for lossless. */
       ffmpeg_dict_set_int(opts, "qp", 0);
     }
@@ -911,19 +877,7 @@ static void set_quality_rate_options(const MovieWriter *context,
     av_dict_set(opts, "x265-params", "log-level=1", 0);
   }
 
-  if (av1_librav1e) {
-    /* Remap crf 0..51 to qp 0..255 for AV1 librav1e. */
-    int qp = int(float(crf) / 51.0f * 255.0f);
-    qp = clamp_i(qp, 0, 255);
-    ffmpeg_dict_set_int(opts, "qp", qp);
-  }
-  else if (av1_libsvtav1) {
-    /* libsvtav1 used to take CRF as "qp" parameter, do that. */
-    ffmpeg_dict_set_int(opts, "qp", crf);
-  }
-  else {
-    ffmpeg_dict_set_int(opts, "crf", crf);
-  }
+  ffmpeg_dict_set_int(opts, "crf", crf);
 }
 
 static void set_colorspace_options(AVCodecContext *c, const ColorSpace *colorspace)
