@@ -84,7 +84,6 @@ enum class ColorMode : int8_t {
   Threshold = 0,
   Grayscale = 1,
   Palette = 2,
-  Extract = 3,
 };
 
 #ifdef WITH_POTRACE
@@ -218,13 +217,6 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
 
       for (const PaletteColor &color : trace_job.palette->colors) {
         palette_colors.append(ColorGeometry4f(float4(float3(color.color), 1.0f)));
-      }
-      break;
-    }
-    case ColorMode::Extract: {
-      for (const int i : IndexRange(trace_job.color_number)) {
-        const float v = i / float(trace_job.color_number - 1);
-        palette_colors.append(ColorGeometry4f(float4(v, v, v, 1.0f)));
       }
       break;
     }
@@ -581,10 +573,6 @@ static void grease_pencil_trace_image_ui(bContext * /*C*/, wmOperator *op)
       layout.row(true).prop(op->ptr, "palette", UI_ITEM_NONE, std::nullopt, ICON_NONE);
       break;
     }
-    case ColorMode::Extract: {
-      layout.row(true).prop(op->ptr, "color_number", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-      break;
-    }
   }
 
   layout.separator();
@@ -681,11 +669,6 @@ static void GREASE_PENCIL_OT_trace_image(wmOperatorType *ot)
        0,
        "Palette",
        "Create geometry from colors in the palette"},
-      {int(ColorMode::Extract),
-       "EXTRACT",
-       0,
-       "Extract",
-       "Create geometry by extract colors from the image"},
       {0, nullptr, 0, nullptr, nullptr},
   };
 
