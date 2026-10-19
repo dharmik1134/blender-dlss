@@ -30,6 +30,7 @@
 #include "SEQ_time.hh"
 
 #include "UI_interface.hh"
+#include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 #include "UI_view2d.hh"
 
@@ -176,6 +177,117 @@ static float draw_channel_widget_lock(const SeqChannelDrawContext *context,
   return width;
 }
 
+static ui::Block *channel_color_popup(bContext *C, ARegion *region, void *arg)
+{
+  Scene *scene = CTX_data_sequencer_scene(C);
+  SeqTimelineChannel *channel = seq::channel_get_by_index(
+      seq::channels_displayed_get(seq::editing_get(scene)), POINTER_AS_INT(arg));
+  if (channel == nullptr) {
+    return nullptr;
+  }
+  PointerRNA ptr = RNA_pointer_create_discrete(&scene->id, RNA_SequenceTimelineChannel, channel);
+
+  ui::Block *block = block_begin(C, region, __func__, ui::EmbossType::Emboss);
+  ui::block_theme_style_set(block, ui::BLOCK_THEME_STYLE_POPUP);
+  ui::block_flag_enable(block, ui::BLOCK_KEEP_OPEN | ui::BLOCK_MOVEMOUSE_QUIT);
+  ui::Layout &layout = ui::block_layout(block,
+                                        ui::LayoutDirection::Horizontal,
+                                        ui::LayoutType::Panel,
+                                        0,
+                                        0,
+                                        0,
+                                        UI_UNIT_Y,
+                                        0,
+                                        ui::style_get_dpi());
+  ui::Layout &row = layout.row(false);
+
+  /* Enlarged buttons leave room for the highlight around the enlarged swatches. */
+  constexpr float swatch_scale = 1.25f;
+  const int size = int(UI_UNIT_X * swatch_scale);
+
+  /* Buttons are drawn like menu items: highlighted on hover, with the current tag selected. */
+  row.emboss_set(ui::EmbossType::Pulldown);
+  auto add_tag_button = [&](const StripColorTag tag, const int icon, const int width) {
+    block_emboss_set(
+        block, channel->color_tag == tag ? ui::EmbossType::Emboss : ui::EmbossType::Pulldown);
+    ui::Button *but = uiDefIconButR(block,
+                                    ui::ButtonType::Row,
+                                    icon,
+                                    0,
+                                    0,
+                                    width,
+                                    size,
+                                    &ptr,
+                                    "color_tag",
+                                    -1,
+                                    0,
+                                    tag,
+                                    std::nullopt);
+    button_drawflag_disable(but, ui::BUT_ICON_LEFT);
+    return but;
+  };
+
+  add_tag_button(STRIP_COLOR_NONE, ICON_X, size);
+  for (int i = 0; i < STRIP_COLOR_TOT; i++) {
+    ui::Button *but = add_tag_button(
+        StripColorTag(STRIP_COLOR_01 + i), ICON_STRIP_COLOR_01 + i, size);
+    button_icon_scale_set(but, swatch_scale);
+  }
+
+  block_bounds_set_popup(block, 6 * UI_SCALE_FAC, nullptr);
+  return block;
+}
+
+static float draw_channel_widget_color(const SeqChannelDrawContext *context,
+                                       ui::Block *block,
+                                       const int channel_index,
+                                       const float offset)
+{
+  float y = channel_index_y_min(context, channel_index) + widget_y_offset(context);
+  const float width = icon_width_get(context);
+
+  SeqTimelineChannel *channel = seq::channel_get_by_index(context->channels, channel_index);
+
+  int icon = ICON_COLOR;
+  if (channel->color_tag >= 0 && channel->color_tag < STRIP_COLOR_TOT) {
+    icon = ICON_STRIP_COLOR_01 + int(channel->color_tag);
+  }
+
+  PointerRNA ptr = RNA_pointer_create_discrete(
+      &context->scene->id, RNA_SequenceTimelineChannel, channel);
+
+  /* RNA backed so the context menu and reset to default work, clicking opens the popup. */
+  ui::Button *but = uiDefIconButR(block,
+                                  ui::ButtonType::But,
+                                  icon,
+                                  context->v2d->cur.xmax / context->scale - offset,
+                                  y,
+                                  width,
+                                  width,
+                                  &ptr,
+                                  "color_tag",
+                                  -1,
+                                  0,
+                                  0,
+                                  std::nullopt);
+  button_func_set(but, [channel_index](bContext &C) {
+    ui::popup_block_invoke_ex(
+        &C, channel_color_popup, POINTER_FROM_INT(channel_index), nullptr, true, nullptr);
+  });
+
+  if (channel->color_tag == STRIP_COLOR_NONE) {
+    button_flag_enable(but, ui::BUT_INACTIVE);
+  }
+
+  button_func_tooltip_set(
+      but,
+      draw_channel_widget_tooltip,
+      MEM_new<std::string>(__func__,
+                           fmt::format("Background color of channel {}", channel_index)));
+
+  return width;
+}
+
 static bool channel_is_being_renamed(const SpaceSeq *sseq, const int channel_index)
 {
   return sseq->runtime->rename_channel_index == channel_index;
@@ -281,12 +393,14 @@ static void draw_channel_headers(const SeqChannelDrawContext *context)
   const float icon_width = icon_width_get(context);
   const float offset_lock = icon_width * 1.5f;
   const float offset_mute = icon_width * 2.5f;
-  const float offset_width = icon_width * 3.5f;
+  const float offset_color = icon_width * 3.5f;
+  const float offset_width = icon_width * 4.5f;
   /* Draw widgets separately from text labels so they are batched together,
    * instead of alternating between two fonts (regular and SVG/icons). */
   for (int channel = channel_range[0]; channel <= channel_range[1]; channel++) {
     draw_channel_widget_lock(context, block, channel, offset_lock);
     draw_channel_widget_mute(context, block, channel, offset_mute);
+    draw_channel_widget_color(context, block, channel, offset_color);
   }
   for (int channel = channel_range[0]; channel <= channel_range[1]; channel++) {
     draw_channel_labels(context, block, channel, offset_width);

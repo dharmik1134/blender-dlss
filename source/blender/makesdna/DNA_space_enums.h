@@ -431,6 +431,8 @@ enum eSpaceSeq_SequencerTimelineOverlay_Flag : int {
   SEQ_TIMELINE_MIDDLE_THUMBNAILS = (1 << 20),
   /** Draw thumbnails on strips. */
   SEQ_TIMELINE_SHOW_THUMBNAILS = (1 << 21),
+  /** Draw channel color tags, see #SeqTimelineChannel::color_tag. */
+  SEQ_TIMELINE_SHOW_CHANNEL_COLOR_TAG = (1 << 22),
 };
 ENUM_OPERATORS(eSpaceSeq_SequencerTimelineOverlay_Flag)
 

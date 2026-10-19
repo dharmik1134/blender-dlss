@@ -291,6 +291,7 @@ class SEQUENCER_PT_sequencer_overlay_strips(Panel):
 
         col = split.column()
         col.prop(overlay_settings, "show_strip_tag_color", text="Color Tags")
+        col.prop(overlay_settings, "show_channel_tag_color", text="Channel Colors")
         col.prop(overlay_settings, "show_strip_offset", text="Offsets")
         col.prop(overlay_settings, "show_strip_retiming", text="Retiming")
 

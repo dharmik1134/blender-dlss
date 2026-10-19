@@ -11,13 +11,20 @@
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_scene_types.h"
+#include "DNA_screen_types.h"
+#include "DNA_sequence_types.h"
+#include "DNA_space_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_listbase_iterator.hh"
 #include "BLI_sys_types.hh"
 
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
+
+#include "SEQ_iterator.hh"
 
 #include "readfile.hh"
 
@@ -28,6 +35,39 @@
 namespace blender {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
+
+/* Enable channel tints in existing editors. Older channels read back zeroed (#STRIP_COLOR_01). */
+static void version_seq_channel_colors(Main *bmain)
+{
+  for (bScreen &screen : bmain->screens) {
+    for (ScrArea &area : screen.areabase) {
+      for (SpaceLink &space : area.spacedata) {
+        if (space.spacetype == SPACE_SEQ) {
+          reinterpret_cast<SpaceSeq &>(space).timeline_overlay.flag |=
+              SEQ_TIMELINE_SHOW_CHANNEL_COLOR_TAG;
+        }
+      }
+    }
+  }
+
+  auto reset_channels = [](ListBaseT<SeqTimelineChannel> &channels) {
+    for (SeqTimelineChannel &channel : channels) {
+      channel.color_tag = STRIP_COLOR_NONE;
+    }
+  };
+
+  for (Scene &scene : bmain->scenes) {
+    Editing *ed = scene.ed;
+    if (ed == nullptr) {
+      continue;
+    }
+    reset_channels(ed->channels);
+    seq::foreach_strip(&ed->seqbase, [&](Strip *strip) -> bool {
+      reset_channels(strip->channels);
+      return true;
+    });
+  }
+}
 
 void do_versions_after_linking_504(FileData * /*fd*/, Main * /*bmain*/)
 {
@@ -98,6 +138,11 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       }
     }
   }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
+    version_seq_channel_colors(bmain);
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
