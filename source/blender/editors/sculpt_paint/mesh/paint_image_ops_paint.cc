@@ -551,17 +551,16 @@ bool ExperimentalTexturePaintStroke::test_start(wmOperator *op, float2 mouse)
   }
 
   const Image *canvas_image = texture_paint_data->image_data->image;
-  const Image *stencil_mask = texture_paint_data->mask_data ?
-                                  texture_paint_data->mask_data->image :
-                                  nullptr;
+  const Image *mask_image = texture_paint_data->mask_data ? texture_paint_data->mask_data->image :
+                                                            nullptr;
   if (this->brush && this->brush->image_brush_type != IMAGE_PAINT_BRUSH_TYPE_MASK &&
-      (settings_->flag & IMAGEPAINT_PROJECT_LAYER_STENCIL) != 0 && stencil_mask &&
+      (settings_->flag & IMAGEPAINT_PROJECT_LAYER_STENCIL) != 0 && mask_image &&
       canvas_image->source == IMA_SRC_TILED &&
-      canvas_image->tiles.count() > stencil_mask->tiles.count())
+      canvas_image->tiles.count() > mask_image->tiles.count())
   {
     BKE_report(op->reports,
                RPT_WARNING,
-               "Canvas image has more tiles than stencil mask. Canvas tiles without a "
+               "Canvas image has more tiles than the stencil mask image. Canvas tiles without a "
                "corresponding mask tile will ignore the stencil mask.");
   }
 
@@ -653,9 +652,12 @@ static void do_brush_action(const Depsgraph &depsgraph,
   IndexMaskMemory memory;
 
   const bool is_mask_brush = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_MASK;
+  const bool use_stencil_mask = (image_paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL) !=
+                                0;
   Image *image = is_mask_brush ? mode_data->mask_data->image : mode_data->image_data->image;
   ImageUser image_user = is_mask_brush ? mode_data->mask_data->image_user_get() :
                                          mode_data->image_data->image_user_get();
+  ImageData *mask_data = !is_mask_brush && use_stencil_mask ? mode_data->mask_data.get() : nullptr;
 
   bke::pbvh::build_pixels(depsgraph, ob, *image, image_user);
 
@@ -688,7 +690,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
                               brush,
                               ob,
                               *mode_data->image_data,
-                              mode_data->mask_data.get(),
+                              mask_data,
                               node_mask);
       break;
     case IMAGE_PAINT_BRUSH_TYPE_MASK:
