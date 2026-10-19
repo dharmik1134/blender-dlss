@@ -438,7 +438,8 @@ static Color vpaint_blend(const VPaint &vp,
 
   /* If no accumulate, clip color adding with `color_orig` & `color_test`. */
   if (!vwpaint::brush_use_accumulate(vp)) {
-    const Color color_test = BLI_mix_colors<Color, Traits>(blend, color_orig, color_paint, brush_alpha_value);
+    const Color color_test = BLI_mix_colors<Color, Traits>(
+        blend, color_orig, color_paint, brush_alpha_value);
 
     Value *cp = (Value *)&color_blend;
     const Value *ct = (const Value *)&color_test;
