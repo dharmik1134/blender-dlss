@@ -23,7 +23,6 @@
 #include <cstdint>
 #include <type_traits>
 
-#include "BLI_cpp_type.hh"
 #include "BLI_utildefines.hh"
 
 namespace blender::bytes_type {
@@ -71,23 +70,23 @@ struct Layout {
     return {int64_t(sizeof(T)), int64_t(alignof(T))};
   }
 
-  static Layout of(const CPPType &type)
-  {
-    return {type.size, type.alignment};
-  }
-
   friend constexpr bool operator==(const Layout &a, const Layout &b) = default;
 };
 
-/** The bytes type for a trivial type T. */
+/** The bytes type for a trivially copyable type T. */
 template<typename T>
 using BytesType = typename detail::BytesTypeImpl<int64_t(sizeof(T)), int64_t(alignof(T))>::type;
 
 static_assert(std::is_same_v<BytesType<float>, uint32_t>);
 static_assert(std::is_same_v<BytesType<float[3]>, detail::BytesTypeArray<12, 4>>);
 
-/** The bytes type of T if it is trivial, otherwise T itself. */
+/**
+ * The type used to copy values of T: its bytes type if it is trivially copyable, otherwise T
+ * itself. Code that default constructs values also has to check
+ * #std::is_trivially_default_constructible, because the default constructor of T may still do
+ * something.
+ */
 template<typename T>
-using to_bytes_type_or_self = std::conditional_t<std::is_trivial_v<T>, BytesType<T>, T>;
+using to_copy_type = std::conditional_t<std::is_trivially_copyable_v<T>, BytesType<T>, T>;
 
 }  // namespace blender::bytes_type

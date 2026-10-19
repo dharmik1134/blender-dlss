@@ -347,15 +347,17 @@ CPPType::CPPType(TypeTag<T> /*type*/,
   this->is_trivial = std::is_trivial_v<T>;
   this->is_trivially_destructible = std::is_trivially_destructible_v<T>;
   /* Callbacks that only deal with memory (construction, destruction, copying, etc.) are shared by
-   * all trivial types with the same #bytes_type::BytesType, which reduces binary size. */
-  using MemT = bytes_type::to_bytes_type_or_self<T>;
+   * all types with the same #bytes_type::BytesType, which reduces binary size. */
+  using MemT = bytes_type::to_copy_type<T>;
+  /* Default construction can only be shared if the default constructor is trivial too. */
+  using ConstructT = std::conditional_t<std::is_trivially_default_constructible_v<T>, MemT, T>;
   if constexpr (std::is_default_constructible_v<T>) {
-    default_construct_ = default_construct_cb<MemT>;
-    default_construct_n_ = default_construct_n_cb<MemT>;
-    default_construct_indices_ = default_construct_indices_cb<MemT>;
-    value_initialize_ = value_initialize_cb<MemT>;
-    value_initialize_n_ = value_initialize_n_cb<MemT>;
-    value_initialize_indices_ = value_initialize_indices_cb<MemT>;
+    default_construct_ = default_construct_cb<ConstructT>;
+    default_construct_n_ = default_construct_n_cb<ConstructT>;
+    default_construct_indices_ = default_construct_indices_cb<ConstructT>;
+    value_initialize_ = value_initialize_cb<ConstructT>;
+    value_initialize_n_ = value_initialize_n_cb<ConstructT>;
+    value_initialize_indices_ = value_initialize_indices_cb<ConstructT>;
     if constexpr (bool(Flags & CPPTypeFlags::IdentityDefaultValue)) {
       static const T default_value = T::identity();
       default_value_ = &default_value;

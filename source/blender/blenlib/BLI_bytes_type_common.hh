@@ -34,6 +34,12 @@ constexpr Layout common_layouts[] = {
     {64, 16}, /* float4x4 */
 };
 
+/** Same as #Layout::of for a type known at runtime. */
+inline Layout layout_of(const CPPType &type)
+{
+  return {type.size, type.alignment};
+}
+
 constexpr bool is_common(const Layout layout)
 {
   for (const Layout &common_layout : common_layouts) {
@@ -83,7 +89,7 @@ template<typename Fn> inline void to_common_bytes_type(const Layout layout, Fn &
 template<typename... Types, typename Fn>
 inline bool to_common_bytes_type_try(const CPPType &type, Fn &&fn)
 {
-  if (type.is_trivial && to_common_bytes_type_try(Layout::of(type), fn)) {
+  if (type.is_trivial && to_common_bytes_type_try(layout_of(type), fn)) {
     return true;
   }
   [[maybe_unused]] const auto try_type = [&]<typename T>() {
@@ -115,7 +121,7 @@ inline void to_common_bytes_type(const CPPType &type, Fn &&fn)
 template<typename T> inline bool is_common_bytes_type_for(const CPPType &type)
 {
   if constexpr (is_common_v<T>) {
-    return type.is_trivial && Layout::of(type) == Layout::of<T>();
+    return type.is_trivial && layout_of(type) == Layout::of<T>();
   }
   else {
     return type.is<T>();
