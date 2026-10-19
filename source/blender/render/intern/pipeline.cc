@@ -2025,8 +2025,6 @@ void RE_RenderFrame(Render *re,
   scene->r.cfra = frame;
   scene->r.subframe = subframe;
 
-  bool is_break = G.is_break;
-
   if (render_init_from_main(
           re, &scene->r, bmain, scene, single_layer, camera_override, false, false))
   {
@@ -2043,7 +2041,7 @@ void RE_RenderFrame(Render *re,
     do_render_full_pipeline(re);
 
     const bool should_write = write_still && !(re->flag & R_SKIP_WRITE);
-    is_break = G.is_break;
+    bool is_break = G.is_break;
     if (should_write && !is_break) {
       if (BKE_imtype_is_movie(rd.im_format.imtype)) {
         /* operator checks this but in case its called from elsewhere */
@@ -2070,8 +2068,8 @@ void RE_RenderFrame(Render *re,
             nullptr);
 
         if (errors.is_empty()) {
-          if (do_write_image_or_movie(re, bmain, scene, 0, filepath_override, write_still)) {
-            render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
+          if (!do_write_image_or_movie(re, bmain, scene, 0, filepath_override, write_still)) {
+            is_break = true;
           }
         }
         else {
@@ -2080,12 +2078,22 @@ void RE_RenderFrame(Render *re,
       }
     }
 
-    /* keep after file save */
-    render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
+    if (!is_break) {
+      /* Keep after file save. */
+      render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
+      if (should_write) {
+        render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
+      }
+    }
+    else {
+      G.is_break = true;
+    }
   }
 
-  render_callback_exec_id(
-      re, re->main, &scene->id, is_break ? BKE_CB_EVT_RENDER_CANCEL : BKE_CB_EVT_RENDER_COMPLETE);
+  render_callback_exec_id(re,
+                          re->main,
+                          &scene->id,
+                          G.is_break ? BKE_CB_EVT_RENDER_CANCEL : BKE_CB_EVT_RENDER_COMPLETE);
 
   render_pipeline_free(re);
 
@@ -2645,9 +2653,6 @@ void RE_RenderAnim(Render *re,
         if (!do_write_image_or_movie(re, bmain, scene, totvideos, nullptr, write_anim)) {
           is_break = true;
         }
-        else {
-          render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
-        }
       }
     }
     else {
@@ -2655,8 +2660,11 @@ void RE_RenderAnim(Render *re,
     }
 
     if (!is_break) {
-      /* keep after file save */
+      /* Keep after file save. */
       render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
+      if (should_write) {
+        render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
+      }
     }
 
     if (is_break) {
