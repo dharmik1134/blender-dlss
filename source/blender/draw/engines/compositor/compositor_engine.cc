@@ -143,9 +143,9 @@ class Context : public compositor::Context {
     if (flag_is_set(this->get_render_data().compositor_proxy_flags,
                     CompositorProxyFlags::AdaptToRenderSize))
     {
-      int2 render_size;
-      BKE_render_resolution(&this->get_render_data(), true, &render_size.x, &render_size.y);
-      domain.pixel_size = float2(domain.display_size) / float2(render_size);
+      const int2 full_render_size = int2(this->get_render_data().xsch,
+                                         this->get_render_data().ysch);
+      domain.pixel_size = float2(domain.display_size) / float2(full_render_size);
     }
 
     return domain;

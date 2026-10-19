@@ -700,7 +700,7 @@ void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
                                  float2(0.0f);
   if (should_sync_gizmo_state_from_log(*snode, *node, *gz)) {
     const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(*snode, *node);
-    crop_group->state.pixel_size = image_log->pixel_size;
+    crop_group->state.pixel_size = image_log ? image_log->pixel_size : float2(1.0f);
   }
 
   RNA_float_set_array(gz->ptr, "dimensions", crop_group->state.dims);
@@ -1551,7 +1551,7 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   if (should_sync_gizmo_state_from_log(*snode, *node, *gz)) {
     translate_group->state.offset = translate_gizmo_input_offset(*snode, *node);
     const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(*snode, *node);
-    translate_group->state.pixel_size = image_log->pixel_size;
+    translate_group->state.pixel_size = image_log ? image_log->pixel_size : float2(1.0f);
   }
   translate_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "X"_ustr);
@@ -1866,7 +1866,7 @@ void transform_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     const float2 fallback = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
     transform_group->state.dims = gizmo_input_dims_from_log(*snode, *node, fallback);
     const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(*snode, *node);
-    transform_group->state.pixel_size = image_log->pixel_size;
+    transform_group->state.pixel_size = image_log ? image_log->pixel_size : float2(1.0f);
   }
   RNA_float_set_array(gz->ptr, "dimensions", transform_group->state.dims);
 
