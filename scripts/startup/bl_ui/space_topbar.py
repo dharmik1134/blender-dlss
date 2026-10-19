@@ -483,18 +483,10 @@ class TOPBAR_MT_file_export(Menu):
         if bpy.app.build_options.io_gpencil:
             # PUGIXML library dependency.
             if bpy.app.build_options.pugixml:
-                self.layout.operator(
-                    "wm.grease_pencil_export_svg",
-                    text="Grease Pencil as SVG",
-                    translate=False,
-                )
+                self.layout.operator("wm.grease_pencil_export_svg", text="Grease Pencil as SVG")
             # HARU library dependency.
             if bpy.app.build_options.haru:
-                self.layout.operator(
-                    "wm.grease_pencil_export_pdf",
-                    text="Grease Pencil as PDF",
-                    translate=False,
-                )
+                self.layout.operator("wm.grease_pencil_export_pdf", text="Grease Pencil as PDF")
 
         if bpy.app.build_options.io_wavefront_obj:
             self.layout.operator(
