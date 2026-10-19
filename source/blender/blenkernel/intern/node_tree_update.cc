@@ -223,42 +223,6 @@ static bool is_tree_changed(const bNodeTree &tree)
          tree.tree_interface.requires_dependent_tree_updates();
 }
 
-/* Generated RNA can only be shared between trees with the same interface items. */
-static bool interface_items_match(const bNodeTree &a, const bNodeTree &b)
-{
-  a.ensure_interface_cache();
-  b.ensure_interface_cache();
-  const Span<const bNodeTreeInterfaceItem *> items_a = a.interface_items();
-  const Span<const bNodeTreeInterfaceItem *> items_b = b.interface_items();
-  if (items_a.size() != items_b.size()) {
-    return false;
-  }
-  for (const int i : items_a.index_range()) {
-    if (items_a[i]->item_type != items_b[i]->item_type) {
-      return false;
-    }
-    if (items_a[i]->item_type == NodeTreeInterfaceItemType::Socket) {
-      const auto &socket_a = node_interface::get_item_as<bNodeTreeInterfaceSocket>(*items_a[i]);
-      const auto &socket_b = node_interface::get_item_as<bNodeTreeInterfaceSocket>(*items_b[i]);
-      const int in_out_flags = NODE_INTERFACE_SOCKET_INPUT | NODE_INTERFACE_SOCKET_OUTPUT;
-      if (!STREQ(socket_a.identifier, socket_b.identifier) ||
-          !STREQ(socket_a.socket_type, socket_b.socket_type) ||
-          (socket_a.flag & in_out_flags) != (socket_b.flag & in_out_flags))
-      {
-        return false;
-      }
-    }
-    else {
-      const auto &panel_a = node_interface::get_item_as<bNodeTreeInterfacePanel>(*items_a[i]);
-      const auto &panel_b = node_interface::get_item_as<bNodeTreeInterfacePanel>(*items_b[i]);
-      if (panel_a.identifier != panel_b.identifier) {
-        return false;
-      }
-    }
-  }
-  return true;
-}
-
 using TreeNodePair = std::pair<bNodeTree *, bNode *>;
 using ObjectModifierPair = std::pair<Object *, ModifierData *>;
 using NodeSocketPair = std::pair<bNode *, bNodeSocket *>;
@@ -530,8 +494,6 @@ class NodeTreeMainUpdater {
       }
     }
 
-    this->share_generated_rna_with_override_references();
-
     for (const auto item : update_result_by_tree_.items()) {
       bNodeTree *ntree = item.key;
       const TreeUpdateResult &result = item.value;
@@ -601,47 +563,6 @@ class NodeTreeMainUpdater {
   }
 
  private:
-  /**
-   * Library override diffing (e.g. of modifier inputs) requires overrides to share the generated
-   * RNA with their reference. Copying a tree shares it, but updating a tree generates new RNA.
-   */
-  void share_generated_rna_with_override_references()
-  {
-    if (bmain_ == nullptr) {
-      return;
-    }
-    bool any_interface_changed = false;
-    for (const TreeUpdateResult &result : update_result_by_tree_.values()) {
-      any_interface_changed |= result.interface_changed;
-    }
-    if (!any_interface_changed) {
-      return;
-    }
-    for (bNodeTree &ntree : bmain_->nodetrees) {
-      /* Use the deepest matching reference, so that nested overrides share the same RNA
-       * independent of the order in which they are processed. */
-      const bNodeTree *reference = &ntree;
-      while (ID_IS_OVERRIDE_LIBRARY_REAL(&reference->id)) {
-        const bNodeTree *next = id_cast<const bNodeTree *>(
-            reference->id.override_library->reference);
-        /* Missing references are empty placeholders. */
-        if (ID_MISSING(next) || !interface_items_match(*reference, *next)) {
-          break;
-        }
-        reference = next;
-      }
-      if (reference == &ntree) {
-        continue;
-      }
-      ntree.runtime->geometry_nodes_srna_data = reference->runtime->geometry_nodes_srna_data;
-      ntree.runtime->compositor_nodes_srna_data = reference->runtime->compositor_nodes_srna_data;
-      ntree.runtime->compositor_effect_nodes_srna_data =
-          reference->runtime->compositor_effect_nodes_srna_data;
-      ntree.runtime->scene_compositor_effect_srna_data =
-          reference->runtime->scene_compositor_effect_srna_data;
-    }
-  }
-
   enum class ToposortMark {
     None,
     Temporary,

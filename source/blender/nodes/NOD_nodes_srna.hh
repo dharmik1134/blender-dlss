@@ -8,10 +8,8 @@
 
 #pragma once
 
-#include "BLI_listbase_iterator.hh"
 #include "BLI_resource_scope.hh"
 
-#include "RNA_access.hh"
 #include "RNA_define.hh"
 
 namespace blender {
@@ -38,20 +36,6 @@ struct GeneratedTreeSrnaData {
     RNA_free(generated_rna);
   }
 };
-
-/**
- * Generated properties may point to data owned by the node tree, like socket names, default
- * values and menu items. Make the properties of the struct own that data instead, because the
- * generated RNA can outlive the node tree when it is shared, e.g. with library overrides.
- *
- * Has to be called once, after all properties of the struct have been defined.
- */
-inline void duplicate_property_pointers(StructRNA &srna)
-{
-  for (PropertyRNA &prop : *RNA_struct_type_properties(&srna)) {
-    RNA_def_property_duplicate_pointers(&srna, &prop);
-  }
-}
 
 }  // namespace nodes
 }  // namespace blender
