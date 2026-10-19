@@ -154,6 +154,9 @@ class GField {
   GField &operator=(GField &&other) noexcept;
   ~GField();
 
+  /** What the field outputs for each element. */
+  mf::DataType data_type() const;
+
   /** The value type the field outputs for each element, e.g. float. */
   const CPPType &cpp_type() const;
 
@@ -282,6 +285,7 @@ class GFieldRef {
   const Variant &variant() const;
 
   /** These are the same as the corresponding #GField methods. */
+  mf::DataType data_type() const;
   const CPPType &cpp_type() const;
   const FieldInputsPtr &field_inputs() const;
   uint64_t hash() const;
@@ -343,7 +347,7 @@ class FieldInputs : public ImplicitSharingMixin {
  */
 class FieldInput : public ImplicitSharingMixin {
  protected:
-  const CPPType *type_;
+  mf::DataType data_type_;
   std::string debug_name_;
 
   /**
@@ -360,6 +364,7 @@ class FieldInput : public ImplicitSharingMixin {
   StringRefNull debug_name() const;
   virtual std::string socket_inspection_name() const;
 
+  mf::DataType data_type() const;
   const CPPType &cpp_type() const;
 
   const FieldInputsPtr &field_inputs() const;
@@ -411,6 +416,7 @@ class FieldOperation : public ImplicitSharingMixin {
   static FieldOperationPtr from(const mf::MultiFunction &fn, Vector<GField> inputs);
 
   /** Get the type of a specific output. */
+  mf::DataType output_data_type(int output_i) const;
   const CPPType &output_cpp_type(int output_i) const;
 
   const mf::MultiFunction &multi_function() const;
@@ -522,19 +528,24 @@ template<typename T> inline bool Field<T>::depends_on_input() const
 
 inline const CPPType &GField::cpp_type() const
 {
+  return this->data_type().base_type();
+}
+
+inline mf::DataType GField::data_type() const
+{
   return std::visit(
-      []<typename T>(const T &v) -> const CPPType & {
+      []<typename T>(const T &v) -> mf::DataType {
         if constexpr (std::is_same_v<T, Input>) {
-          return v.node->cpp_type();
+          return v.node->data_type();
         }
         else if constexpr (std::is_same_v<T, MultiFn>) {
-          return v.node->output_cpp_type(v.output_i);
+          return v.node->output_data_type(v.output_i);
         }
         else if constexpr (std::is_same_v<T, FieldRef>) {
-          return v.field_ref->cpp_type();
+          return v.field_ref->data_type();
         }
         else if constexpr (is_same_any_v<T, ConstantRef, TrivialInlineConstant, OwnedConstant>) {
-          return *v.type;
+          return mf::DataType::ForSingle(*v.type);
         }
         else {
           BLI_assert_unreachable_static_t(T);
@@ -561,9 +572,14 @@ template<typename T> inline uint64_t Field<T>::hash() const
   return field_.hash();
 }
 
+inline mf::DataType FieldInput::data_type() const
+{
+  return this->data_type_;
+}
+
 inline const CPPType &FieldInput::cpp_type() const
 {
-  return *this->type_;
+  return this->data_type_.base_type();
 }
 
 inline const FieldInputsPtr &FieldOperation::field_inputs() const
@@ -703,16 +719,21 @@ inline const GFieldRef::Variant &GFieldRef::variant() const
 
 inline const CPPType &GFieldRef::cpp_type() const
 {
+  return this->data_type().base_type();
+}
+
+inline mf::DataType GFieldRef::data_type() const
+{
   return std::visit(
-      []<typename T>(const T &v) -> const CPPType & {
+      []<typename T>(const T &v) -> mf::DataType {
         if constexpr (std::is_same_v<T, Value>) {
-          return *v.type;
+          return mf::DataType::ForSingle(*v.type);
         }
         else if constexpr (std::is_same_v<T, Input>) {
-          return v.node->cpp_type();
+          return v.node->data_type();
         }
         else if constexpr (std::is_same_v<T, MultiFn>) {
-          return v.node->output_cpp_type(v.output_i);
+          return v.node->output_data_type(v.output_i);
         }
         else {
           BLI_assert_unreachable_static_t(T);

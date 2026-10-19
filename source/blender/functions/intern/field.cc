@@ -17,7 +17,7 @@
 namespace blender::fn {
 
 FieldInput::FieldInput(const CPPType &type, std::string debug_name)
-    : type_(&type), debug_name_(std::move(debug_name))
+    : data_type_(mf::DataType::ForSingle(type)), debug_name_(std::move(debug_name))
 {
 }
 
@@ -485,20 +485,25 @@ FieldOperation::FieldOperation(const mf::MultiFunction &fn, Vector<GField> input
   field_inputs_ = combine_field_inputs(inputs_);
 }
 
-const CPPType &FieldOperation::output_cpp_type(const int output_i) const
+mf::DataType FieldOperation::output_data_type(const int output_i) const
 {
   int count = 0;
   for (const int param_index : fn_->param_indices()) {
     const mf::ParamType param_type = fn_->param_type(param_index);
     if (param_type.is_output()) {
       if (count == output_i) {
-        return param_type.data_type().single_type();
+        return param_type.data_type();
       }
       count++;
     }
   }
   BLI_assert_unreachable();
-  return CPPType::get<float>();
+  return mf::DataType::ForSingle<float>();
+}
+
+const CPPType &FieldOperation::output_cpp_type(const int output_i) const
+{
+  return this->output_data_type(output_i).base_type();
 }
 
 const FieldInputsPtr &GField::field_inputs() const

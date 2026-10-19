@@ -45,6 +45,9 @@ class DataType {
 
   const CPPType &single_type() const;
   const CPPType &vector_base_type() const;
+  /** The type of an individual element, no matter whether this is a single value or a
+   * vector. */
+  const CPPType &base_type() const;
 
   friend bool operator==(const DataType &a, const DataType &b) = default;
 
@@ -106,6 +109,11 @@ inline const CPPType &DataType::single_type() const
 inline const CPPType &DataType::vector_base_type() const
 {
   BLI_assert(this->is_vector());
+  return *type_;
+}
+
+inline const CPPType &DataType::base_type() const
+{
   return *type_;
 }
 

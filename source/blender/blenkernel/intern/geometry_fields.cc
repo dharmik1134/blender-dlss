@@ -420,7 +420,7 @@ GVArray InstancesFieldInput::get_varray_for_context(const fn::FieldContext &cont
 GVArray AttributeFieldInput::get_varray_for_context(const GeometryFieldContext &context,
                                                     const IndexMask & /*mask*/) const
 {
-  const bke::AttrType data_type = cpp_type_to_attribute_type(*type_);
+  const bke::AttrType data_type = cpp_type_to_attribute_type(this->cpp_type());
   const AttrDomain domain = context.domain();
   if (const GreasePencil *grease_pencil = context.grease_pencil()) {
     const AttributeAccessor layer_attributes = grease_pencil->attributes();
@@ -503,7 +503,7 @@ void AttributeFieldInput::hash_unique(UniqueHashBytes &hash,
                                       fn::FieldHashDeep & /*deep_hash_cache*/) const
 {
   hash.data.extend(Span(name_.data(), name_.size()).cast<std::byte>());
-  hash.add(type_);
+  hash.add(&this->cpp_type());
 }
 
 std::optional<AttrDomain> AttributeFieldInput::preferred_domain(
@@ -615,7 +615,7 @@ void NamedLayerSelectionFieldInput::hash_unique(UniqueHashBytes &hash,
                                                 fn::FieldHashDeep & /*deep_hash_cache*/) const
 {
   hash.data.extend(Span(layer_name_.data(), layer_name_.size()).cast<std::byte>());
-  hash.add(type_);
+  hash.add(&this->cpp_type());
 }
 
 std::optional<AttrDomain> NamedLayerSelectionFieldInput::preferred_domain(
@@ -667,7 +667,7 @@ void EvaluateAtIndexInput::hash_unique(UniqueHashBytes &hash,
 {
   static constexpr int8_t id = 0;
   hash.add(&id);
-  hash.add(type_);
+  hash.add(&this->cpp_type());
   hash.add(deep_hash_cache.ensure(index_field_));
   hash.add(deep_hash_cache.ensure(value_field_));
   hash.add(value_field_domain_);
