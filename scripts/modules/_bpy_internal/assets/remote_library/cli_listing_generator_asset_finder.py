@@ -178,7 +178,6 @@ def list_assets(blendfile_version_info: FileVersionInfo,
         datablocks_assets, datablock_dependencies = _find_assets(
             asset_library_root,
             blendfile_info.path,
-            blendfile,
             bl_versions,
             datablocks,
             thumbnail_dir,
@@ -231,7 +230,6 @@ def _get_asset_dependencies(datablock: bpy.types.ID) -> set[bpy.types.ID]:
 def _find_assets(
     asset_library_root: Path,
     blendfile_relpath: str,
-    blendfile_path: Path,
     bl_versions: api_models.AssetBlenderVersionsV1,
     datablocks: bpy.types.BlendData,
     thumbnail_dir: Path,
