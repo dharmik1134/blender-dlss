@@ -14,6 +14,7 @@ namespace blender::nodes::node_geo_join_bundle {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
+  const bool is_geometry = b.tree_or_null() ? b.tree_or_null()->type == NTREE_GEOMETRY : true;
   b.use_custom_socket_order();
   b.allow_any_socket_order();
   b.add_input<decl::Bundle>("Bundle"_ustr)
@@ -26,7 +27,8 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description(
           "When the same key refers to a bundle in multiple inputs, merge their contents "
           "recursively instead of only using the first one. Duplicate keys within them "
-          "still use the first occurrence");
+          "still use the first occurrence")
+      .available(is_geometry);
 }
 
 static void node_geo_exec(GeoNodeExecParams params)
