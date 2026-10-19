@@ -11,6 +11,7 @@
 #include "BLI_mutex.hh"
 #include "BLI_stack.hh"
 #include "BLI_threads.hh"
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
 #include "GHOST_IContext.hh"
@@ -37,7 +38,12 @@ struct ThreadContexts {
 static Mutex mutex;
 /** Guarded by #mutex. */
 static ThreadContexts *thread_contexts = nullptr;
-/** Incremented when the contexts are freed, so that threads don't use their old context. */
+/**
+ * Incremented when the contexts are freed. Threads keep their #assigned_context after #GPU_exit,
+ * and the GPU module can be initialized again in the same process (by the GPU tests for every test
+ * suite, and by the animation player when files are dropped onto it). Old contexts must then
+ * neither be used nor given back.
+ */
 static std::atomic<int> contexts_generation = 0;
 /** Number of scopes that activated the context assigned to their thread. */
 static std::atomic<int> active_scopes = 0;
@@ -65,6 +71,10 @@ void GPU_thread_contexts_ensure(const int count)
 {
   BLI_assert(BLI_thread_is_main());
   BLI_assert(GPU_is_init());
+  /* OpenGL already has a context for every window, and allocating many more can fail. */
+  if (!ELEM(GPU_backend_get_type(), GPU_BACKEND_METAL, GPU_BACKEND_VULKAN)) {
+    return;
+  }
   if (thread_contexts == nullptr) {
     std::scoped_lock lock(mutex);
     thread_contexts = MEM_new<ThreadContexts>(__func__);
