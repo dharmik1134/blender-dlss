@@ -469,31 +469,57 @@ class TOPBAR_MT_file_export(Menu):
 
         if bpy.app.build_options.alembic:
             self.layout.operator(
-                "wm.alembic_export", text=FileHandler.label_with_extensions("IO_FH_alembic"))
+                "wm.alembic_export",
+                text=FileHandler.label_with_extensions("IO_FH_alembic"),
+                translate=False,
+            )
         if bpy.app.build_options.usd:
             self.layout.operator(
-                "wm.usd_export", text=FileHandler.label_with_extensions("IO_FH_usd"))
+                "wm.usd_export",
+                text=FileHandler.label_with_extensions("IO_FH_usd"),
+                translate=False,
+            )
 
         if bpy.app.build_options.io_gpencil:
             # PUGIXML library dependency.
             if bpy.app.build_options.pugixml:
-                self.layout.operator("wm.grease_pencil_export_svg", text="Grease Pencil as SVG")
+                self.layout.operator(
+                    "wm.grease_pencil_export_svg",
+                    text="Grease Pencil as SVG",
+                    translate=False,
+                )
             # HARU library dependency.
             if bpy.app.build_options.haru:
-                self.layout.operator("wm.grease_pencil_export_pdf", text="Grease Pencil as PDF")
+                self.layout.operator(
+                    "wm.grease_pencil_export_pdf",
+                    text="Grease Pencil as PDF",
+                    translate=False,
+                )
 
         if bpy.app.build_options.io_wavefront_obj:
             self.layout.operator(
-                "wm.obj_export", text=FileHandler.label_with_extensions("IO_FH_obj"))
+                "wm.obj_export",
+                text=FileHandler.label_with_extensions("IO_FH_obj"),
+                translate=False,
+            )
         if bpy.app.build_options.io_ply:
             self.layout.operator(
-                "wm.ply_export", text=FileHandler.label_with_extensions("IO_FH_ply"))
+                "wm.ply_export",
+                text=FileHandler.label_with_extensions("IO_FH_ply"),
+                translate=False,
+            )
         if bpy.app.build_options.io_stl:
             self.layout.operator(
-                "wm.stl_export", text=FileHandler.label_with_extensions("IO_FH_stl"))
+                "wm.stl_export",
+                text=FileHandler.label_with_extensions("IO_FH_stl"),
+                translate=False,
+            )
         if bpy.app.build_options.opentimelineio:
             self.layout.operator(
-                "wm.otio_export", text=FileHandler.label_with_extensions("IO_FH_otio"))
+                "wm.otio_export",
+                text=FileHandler.label_with_extensions("IO_FH_otio"),
+                translate=False,
+            )
 
 
 class TOPBAR_MT_file_external_data(Menu):
