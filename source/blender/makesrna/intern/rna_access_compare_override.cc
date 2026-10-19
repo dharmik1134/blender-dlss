@@ -637,6 +637,23 @@ static bool rna_property_override_operation_apply(Main *bmain,
   return success;
 }
 
+bool rna_struct_override_type_matches(const StructRNA *type_a, const StructRNA *type_b)
+{
+  if (type_a == type_b) {
+    return true;
+  }
+  if (ELEM(nullptr, type_a, type_b)) {
+    return false;
+  }
+  /* Public types have unique definitions. Private runtime types, e.g. generated node group
+   * interfaces, can be defined independently for the override and its reference. */
+  return (type_a->flag & STRUCT_RUNTIME) && (type_b->flag & STRUCT_RUNTIME) &&
+         !(type_a->flag & (STRUCT_PUBLIC_NAMESPACE | STRUCT_ID)) &&
+         !(type_b->flag & (STRUCT_PUBLIC_NAMESPACE | STRUCT_ID)) &&
+         !type_a->identifier.is_empty() && type_a->identifier == type_b->identifier &&
+         type_a->base == type_b->base;
+}
+
 bool RNA_struct_override_matches(Main *bmain,
                                  PointerRNA *ptr_local,
                                  PointerRNA *ptr_reference,
@@ -650,7 +667,7 @@ bool RNA_struct_override_matches(Main *bmain,
   PropertyRNA *iterprop;
   bool matching = true;
 
-  BLI_assert(ptr_local->type == ptr_reference->type);
+  BLI_assert(rna_struct_override_type_matches(ptr_local->type, ptr_reference->type));
   BLI_assert(ptr_local->owner_id && ptr_reference->owner_id);
 
   const bool ignore_non_overridable = (flags & RNA_OVERRIDE_COMPARE_IGNORE_NON_OVERRIDABLE) != 0;
@@ -703,16 +720,39 @@ bool RNA_struct_override_matches(Main *bmain,
        RNA_property_collection_next(&iter))
   {
     PropertyRNA *rawprop = static_cast<PropertyRNA *>(iter.ptr.data);
+    PropertyRNA *rawprop_reference = rawprop;
+    if (ptr_local->type != ptr_reference->type && rawprop->magic == RNA_MAGIC) {
+      /* Use each type's own definition, including its defaults and access callbacks. */
+      rawprop_reference = RNA_struct_find_property(ptr_reference, rawprop->identifier);
+      if (!rawprop_reference) {
+        continue;
+      }
+    }
 
     PropertyRNAOrID prop_local;
     PropertyRNAOrID prop_reference;
 
     rna_property_rna_or_id_get(rawprop, ptr_local, &prop_local);
-    rna_property_rna_or_id_get(rawprop, ptr_reference, &prop_reference);
+    rna_property_rna_or_id_get(rawprop_reference, ptr_reference, &prop_reference);
 
     BLI_assert(prop_local.rnaprop != nullptr);
-    BLI_assert(prop_local.rnaprop == prop_reference.rnaprop);
     BLI_assert(prop_local.is_idprop == prop_reference.is_idprop);
+
+    if (prop_local.rnaprop != prop_reference.rnaprop) {
+      const PropertyRNA &a = *prop_local.rnaprop;
+      const PropertyRNA &b = *prop_reference.rnaprop;
+      /* Interfaces may have changed. Matching identifiers alone do not guarantee compatible
+       * values, storage, ownership, or override callbacks. UI metadata and defaults may differ. */
+      if (a.type != b.type || a.flag != b.flag || a.flag_override != b.flag_override ||
+          a.override_diff != b.override_diff || a.override_store != b.override_store ||
+          a.override_apply != b.override_apply || a.arraydimension != b.arraydimension ||
+          memcmp(a.arraylength, b.arraylength, sizeof(a.arraylength[0]) * a.arraydimension) != 0 ||
+          prop_local.is_array != prop_reference.is_array ||
+          prop_local.array_len != prop_reference.array_len)
+      {
+        continue;
+      }
+    }
 
     if ((prop_local.is_idprop && prop_local.idprop == nullptr) ||
         (prop_reference.is_idprop && prop_reference.idprop == nullptr))
@@ -874,7 +914,7 @@ bool RNA_struct_override_matches(Main *bmain,
               rnaapply_ctx.ptr_dst = *ptr_local;
               rnaapply_ctx.ptr_src = *ptr_reference;
               rnaapply_ctx.prop_dst = rawprop;
-              rnaapply_ctx.prop_src = rawprop;
+              rnaapply_ctx.prop_src = rawprop_reference;
               rnaapply_ctx.liboverride_operation = &opop_tmp;
 
               const bool is_restored = rna_property_override_operation_apply(bmain, rnaapply_ctx);
@@ -1018,8 +1058,8 @@ bool RNA_struct_override_store(Main *bmain,
                                                 &data_local,
                                                 &data_reference,
                                                 &data_storage,
-                                                prop_reference,
                                                 prop_local,
+                                                prop_reference,
                                                 prop_storage,
                                                 &op))
       {
