@@ -22,6 +22,63 @@
 
 namespace blender::geometry {
 
+namespace {
+
+struct PodFloat2 {
+  float x, y;
+
+  PodFloat2() = default;
+  explicit PodFloat2(const float value) : x(value), y(value) {}
+  constexpr PodFloat2(const float x, const float y) : x(x), y(y) {}
+
+  PodFloat2 operator+(const PodFloat2 &other) const
+  {
+    return {x + other.x, y + other.y};
+  }
+  PodFloat2 operator-(const PodFloat2 &other) const
+  {
+    return {x - other.x, y - other.y};
+  }
+  PodFloat2 operator*(const float value) const
+  {
+    return {x * value, y * value};
+  }
+};
+
+struct PodFloat3 {
+  float x, y, z;
+
+  PodFloat3() = default;
+  explicit PodFloat3(const float value) : x(value), y(value), z(value) {}
+  constexpr PodFloat3(const float x, const float y, const float z) : x(x), y(y), z(z) {}
+
+  PodFloat3 operator+(const PodFloat3 &other) const
+  {
+    return {x + other.x, y + other.y, z + other.z};
+  }
+  PodFloat3 operator-(const PodFloat3 &other) const
+  {
+    return {x - other.x, y - other.y, z - other.z};
+  }
+  PodFloat3 operator*(const float value) const
+  {
+    return {x * value, y * value, z * value};
+  }
+};
+
+template<typename T> struct PodTypeOf;
+template<> struct PodTypeOf<float> {
+  using type = float;
+};
+template<> struct PodTypeOf<float2> {
+  using type = PodFloat2;
+};
+template<> struct PodTypeOf<float3> {
+  using type = PodFloat3;
+};
+
+}  // namespace
+
 template<typename T>
 static void gaussian_blur_1D(const Span<T> src,
                              const int iterations,
@@ -96,6 +153,7 @@ static void gaussian_blur_1D(const Span<T> src,
   const int64_t max_offset = iterations;
   const int64_t safe_begin = std::min(max_offset, total_points);
   const int64_t safe_end = std::max(safe_begin, total_points - max_offset);
+  const IndexRange safe(safe_begin, safe_end - safe_begin);
 
   const int threads_num = BLI_system_thread_count();
   constexpr int64_t min_grain_size = 1024;
@@ -103,11 +161,17 @@ static void gaussian_blur_1D(const Span<T> src,
 
   const int64_t grain_size = std::clamp(
       (total_points - 1) / (threads_num * 4), min_grain_size, max_grain_size);
+
+  const IndexRange edges[2] = {IndexRange(0, safe_begin),
+                               IndexRange(safe_end, total_points - safe_end)};
+
   devirtualize_varray(influence_by_point, [&](const auto influence_by_point) {
-    threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
-      for (const int64_t index : range) {
-        if (index < safe_begin || index >= safe_end) {
-            if (!smooth_ends && !is_cyclic && ELEM(index, 0, last_pt)) {
+    // threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
+    for (const IndexRange edge : edges) {
+      threading::parallel_for(edge, grain_size, [&](const IndexRange range) {
+        for (const int64_t index : range) {
+          if (index < safe_begin || index >= safe_end) {
+            if (ELEM(index, 0, last_pt) && !smooth_ends && !is_cyclic) {
               dst[index] = src[index];
               continue;
             }
@@ -149,22 +213,21 @@ static void gaussian_blur_1D(const Span<T> src,
             }
             total_w += final_w_diff;
             dst[index] = cval + (influence_by_point[index] * accum) / total_w;
+          }
         }
-        else {
-            T accum(0);
-            const T cval = src[index];
-
-            for (const StepWeight &sw : step_weights) {
-              const int64_t offset = sw.offset;
-              double w = sw.w_diff;
-
-              int64_t before = index - offset;
-              int64_t after = index + offset;
-              accum += (src[before] - cval) * w;
-              accum += (src[after] - cval) * w;
-            }
-            dst[index] = cval + (influence_by_point[index] * accum * inv_total_w);
+      });
+    }
+    threading::parallel_for(safe, grain_size, [&](const IndexRange range) {
+      for (const int64_t index : range) {
+        T accum(0);
+        const T cval = src[index];
+        for (const StepWeight &sw : step_weights) {
+          const int64_t offset = sw.offset;
+          const float w = sw.w_diff;
+          accum += (src[index - offset] - cval) * w;
+          accum += (src[index + offset] - cval) * w;
         }
+        dst[index] = cval + accum * (float(influence_by_point[index]) * inv_total_w);
       }
     });
   });
