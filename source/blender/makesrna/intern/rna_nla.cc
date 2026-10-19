@@ -607,14 +607,14 @@ static FCurve *rna_NlaStrip_fcurve_find(NlaStrip *strip,
   return BKE_fcurve_find(&strip->fcurves, data_path, index);
 }
 
-static NlaStrip *generic_NlaStrip_new(ID *id,
-                                      NlaStrip *strip,
-                                      NlaTrack *track,
-                                      Main *bmain,
-                                      bContext *C,
-                                      ReportList *reports,
-                                      const char *name,
-                                      int start)
+static NlaStrip *generic_NlaStrip_new_post(ID *id,
+                                           NlaTrack *track,
+                                           NlaStrip *strip,
+                                           Main *bmain,
+                                           bContext *C,
+                                           ReportList *reports,
+                                           const char *name,
+                                           const int start)
 {
   if (strip == nullptr) {
     BKE_report(reports, RPT_ERROR, "Unable to create new strip");
@@ -676,14 +676,12 @@ static NlaStrip *rna_NlaStrip_new_clip(ID *id,
                                        bContext *C,
                                        ReportList *reports,
                                        const char *name,
-                                       int start,
+                                       const int start,
                                        bAction *action)
 {
   BLI_assert(id);
-
   NlaStrip *strip = BKE_nlastrip_new(action, *id);
-
-  return generic_NlaStrip_new(id, strip, track, bmain, C, reports, name, start);
+  return generic_NlaStrip_new_post(id, track, strip, bmain, C, reports, name, start);
 }
 
 static NlaStrip *rna_NlaStrip_new_sound(ID *id,
@@ -692,7 +690,7 @@ static NlaStrip *rna_NlaStrip_new_sound(ID *id,
                                         bContext *C,
                                         ReportList *reports,
                                         const char *name,
-                                        int start)
+                                        const int start)
 {
   BLI_assert(id);
 
@@ -705,7 +703,7 @@ static NlaStrip *rna_NlaStrip_new_sound(ID *id,
 
   NlaStrip *strip = BKE_nla_add_soundstrip(bmain, CTX_data_scene(C), blender::id_cast<Speaker*>(ob->data));
 
-  return generic_NlaStrip_new(id, strip, track, bmain, C, reports, name, start);
+  return generic_NlaStrip_new_post(id, track, strip, bmain, C, reports, name, start);
 }
 
 static void rna_NlaStrip_remove(
