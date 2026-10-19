@@ -8,6 +8,8 @@
 
 #include <toml.hpp>
 
+#include "AS_asset_library.hh"
+
 #include "CLG_log.h"
 
 #include "BLI_fileops.hh"
@@ -273,7 +275,7 @@ static void project_asset_library_add(TomlAssetLibrary project_asset_library)
      * notify the user about this in the UI.
      */
     new_library->flag |= ASSET_LIBRARY_DISABLED;
-    new_library->invalid_uuid = BLI_strdup(project_asset_library.uuid.c_str());
+    new_library->runtime->invalid_uuid = project_asset_library.uuid.c_str();
   }
 
   if (project_asset_library.use_relative_path) {
@@ -401,7 +403,7 @@ static toml::ordered_array project_asset_libraries_to_toml()
   toml::ordered_array toml_array;
   for (auto &user_library : U.asset_libraries.items_mutable()) {
     if ((user_library.flag & ASSET_LIBRARY_PROJECT_DEFINED)) {
-      UUID uuid = UUID(user_library.uuid);
+      UUID uuid = UUID(user_library.runtime->uuid);
 
       const char *import_method;
       if (RNA_enum_id_from_value(rna_enum_asset_import_method_items,

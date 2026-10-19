@@ -529,8 +529,8 @@ static void rna_userdef_asset_library_remote_url_update(bContext *C, PointerRNA 
 static void rna_userdef_asset_library_uuid_get(PointerRNA *ptr, char *value)
 {
   const bUserAssetLibrary *library = (bUserAssetLibrary *)ptr->data;
-  if (!library->invalid_uuid) {
-    BLI_uuid_format(value, library->uuid);
+  if (library->runtime->invalid_uuid.empty()) {
+    BLI_uuid_format(value, library->runtime->uuid);
   }
   else {
     value[0] = '\0';
@@ -541,7 +541,24 @@ static int rna_userdef_asset_library_uuid_length(PointerRNA *ptr)
 {
   const bUserAssetLibrary *library = (bUserAssetLibrary *)ptr->data;
   /* UUID_STRING_SIZE - 1 as we exclude the null terminator. */
-  return (!library->invalid_uuid) ? UUID_STRING_SIZE - 1 : 0;
+  return (library->runtime->invalid_uuid.empty()) ? UUID_STRING_SIZE - 1 : 0;
+}
+
+static void rna_userdef_asset_library_invalid_uuid_get(PointerRNA *ptr, char *value)
+{
+  const bUserAssetLibrary *library = ptr->data_as<bUserAssetLibrary>();
+  if (!library->runtime->invalid_uuid.empty()) {
+    strcpy(value, library->runtime->invalid_uuid.c_str());
+  }
+  else {
+    value[0] = '\0';
+  }
+}
+
+static int rna_userdef_asset_library_invalid_uuid_length(PointerRNA *ptr)
+{
+  const bUserAssetLibrary *library = ptr->data_as<bUserAssetLibrary>();
+  return library->runtime->invalid_uuid.length();
 }
 
 static void rna_userdef_asset_libraries_use_online_essentials_update(bContext *C, PointerRNA *ptr)
@@ -7185,6 +7202,29 @@ static void rna_def_userdef_keymap(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Key Config", "The name of the active key configuration");
 }
 
+static void rna_def_userdef_asset_library_uuid_common(StructRNA *srna)
+{
+  PropertyRNA *prop;
+  prop = RNA_def_property(srna, "uuid", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(prop,
+                                "rna_userdef_asset_library_uuid_get",
+                                "rna_userdef_asset_library_uuid_length",
+                                nullptr);
+  RNA_def_property_ui_text(prop, "UUID", "The unique identifier for the asset library");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
+  prop = RNA_def_property(srna, "invalid_uuid", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(prop,
+                                "rna_userdef_asset_library_invalid_uuid_get",
+                                "rna_userdef_asset_library_invalid_uuid_length",
+                                nullptr);
+  RNA_def_property_ui_text(
+      prop,
+      "Invalid UUID",
+      "If the UUID is invalid for the asset, the invalid string will be available here.");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+}
+
 static void rna_def_userdef_filepaths_asset_library(BlenderRNA *brna)
 {
   StructRNA *srna;
@@ -7272,22 +7312,7 @@ static void rna_def_userdef_filepaths_asset_library(BlenderRNA *brna)
       "Identifier of the extension defining this asset library (repository module and package "
       "ID), empty for user defined libraries");
   RNA_def_property_update(prop, 0, "rna_userdef_asset_libraries_update");
-
-  prop = RNA_def_property(srna, "uuid", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_userdef_asset_library_uuid_get",
-                                "rna_userdef_asset_library_uuid_length",
-                                nullptr);
-  RNA_def_property_ui_text(prop, "UUID", "The unique identifier for the asset library");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-
-  prop = RNA_def_property(srna, "invalid_uuid", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_sdna(prop, nullptr, "invalid_uuid");
-  RNA_def_property_ui_text(
-      prop,
-      "Invalid UUID",
-      "If the UUID is invalid for the asset, the invalid string will be available here.");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  rna_def_userdef_asset_library_uuid_common(srna);
 
   func = RNA_def_function(srna, "is_available", "rna_userdef_asset_library_is_available");
   RNA_def_function_ui_description(func,
@@ -7318,6 +7343,8 @@ static void rna_def_userdef_preferences_asset_library(BlenderRNA *brna)
   RNA_def_property_editable_func(prop, "rna_userdef_asset_library_path_editable");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_userdef_asset_libraries_refresh");
+
+  rna_def_userdef_asset_library_uuid_common(srna);
 }
 
 static void rna_def_project_asset_library(BlenderRNA *brna)
