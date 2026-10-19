@@ -49,70 +49,6 @@ ePanoramicFace panoramic_face_index(float3 direction)
   return (direction.z >= 0.0f) ? PANORAMIC_FACE_POS_Z : PANORAMIC_FACE_NEG_Z;
 }
 
-float2 panoramic_face_uv_from_direction(float3 direction, ePanoramicFace face_id)
-{
-  float2 uv;
-  switch (face_id) {
-    default:
-    case PANORAMIC_FACE_POS_X:
-      uv = float2(-direction.z, -direction.y) * safe_rcp(direction.x);
-      break;
-    case PANORAMIC_FACE_NEG_X:
-      uv = float2(-direction.z, direction.y) * safe_rcp(direction.x);
-      break;
-    case PANORAMIC_FACE_POS_Y:
-      uv = float2(direction.x, direction.z) * safe_rcp(direction.y);
-      break;
-    case PANORAMIC_FACE_NEG_Y:
-      uv = float2(-direction.x, direction.z) * safe_rcp(direction.y);
-      break;
-    case PANORAMIC_FACE_POS_Z:
-      uv = float2(direction.x, -direction.y) * safe_rcp(direction.z);
-      break;
-    case PANORAMIC_FACE_NEG_Z:
-      uv = float2(direction.x, direction.y) * safe_rcp(direction.z);
-      break;
-  }
-  return uv * 0.5f + 0.5f;
-}
-
-float panoramic_face_depth_from_direction(float3 direction, ePanoramicFace face_id)
-{
-  switch (face_id) {
-    default:
-    case PANORAMIC_FACE_POS_X:
-      return direction.x;
-    case PANORAMIC_FACE_NEG_X:
-      return -direction.x;
-    case PANORAMIC_FACE_POS_Y:
-      return direction.y;
-    case PANORAMIC_FACE_NEG_Y:
-      return -direction.y;
-    case PANORAMIC_FACE_POS_Z:
-      return direction.z;
-    case PANORAMIC_FACE_NEG_Z:
-      return -direction.z;
-  }
-}
-
-/**
- * Allows filtering the render samples by their distance on the film.
- */
-struct PanoramicFootprint {
-  ePanoramicFace view_id;
-  float2 film_co;
-  float2 render_co;
-  /* Symmetric matrix (xx, xy, yy) spacing the gathered samples in render pixels. */
-  float3 spacing;
-  /* Rows of the render to film pixel offset matrix. */
-  float2 film_from_render_x;
-  float2 film_from_render_y;
-  /* False where the mapping is degenerate, then use nearest sample. */
-  bool is_valid;
-  /* Part of the pixel filter that is inside the lens. */
-  float lens_coverage;
-};
-
 float display_depth_amend(float depth)
 {
   /* This effectively offsets the depth of the whole 2x2 region to the lowest value of the region
@@ -247,7 +183,7 @@ struct Film {
   /** \name Filter
    * \{ */
 
-  /* Returns a null vector outside the lens. */
+  /* Returns a null vector outside the projection. */
   float3 panoramic_direction_get(float2 film_co)
   {
     const CameraData cam = uniforms.uniform_buf.camera;
@@ -260,242 +196,12 @@ struct Film {
     return panoramic_direction_get(float2(texel_film) + 0.5f);
   }
 
-  int panoramic_texel_owner_view_id(float3 camera_direction)
+  bool panoramic_texel_is_owned_by_view(float3 camera_direction, ePanoramicFace view_id)
   {
-    if (length_squared(camera_direction) == 0.0f) {
-      return -1;
-    }
-    return int(panoramic_face_index(camera_direction));
-  }
-
-  bool panoramic_texel_is_owned_by_view(float3 camera_direction, int view_id)
-  {
-    return panoramic_texel_owner_view_id(camera_direction) == view_id;
-  }
-
-  /* Returns false if `film_co` cannot be projected onto the subview. */
-  bool panoramic_render_co_get(float2 film_co, ePanoramicFace view_id, float2 &render_co)
-  {
-    const CameraData cam = uniforms.uniform_buf.camera;
-    const float3 camera_direction = panoramic_direction_get(film_co);
-    /* Outside the lens or behind the subview. */
-    if (panoramic_face_depth_from_direction(camera_direction, view_id) <= 1e-6f) {
-      render_co = float2(0.0f);
+    if (is_zero(camera_direction)) {
       return false;
     }
-    const float2 face_uv = panoramic_face_uv_from_direction(camera_direction, view_id);
-    float overscan = max(cam.panoramic_view_overscan, 1.0f);
-    if (view_id == PANORAMIC_FACE_NEG_Z) {
-      overscan *= cam.panoramic_front_face_extent;
-    }
-    const float2 render_uv = (face_uv - 0.5f) / overscan + 0.5f;
-    render_co = render_uv * float2(textureSize(depth_tx, 0).xy);
-    return true;
-  }
-
-  /* NOTE: Film offsets are in film pixels and render offsets are in render pixels of the subview.
-   * Samples are gathered in render pixels and weighted by the pixel filter in film pixels. */
-  float2 panoramic_render_offset_get(float2 film_co,
-                                     float2 render_co,
-                                     float2 film_offset,
-                                     ePanoramicFace view_id)
-  {
-    float2 neighbor_co;
-    if (panoramic_render_co_get(film_co + film_offset, view_id, neighbor_co)) {
-      return neighbor_co - render_co;
-    }
-    if (panoramic_render_co_get(film_co - film_offset, view_id, neighbor_co)) {
-      return render_co - neighbor_co;
-    }
-    /* No neighbor can be projected onto the subview. Fallback to identity. */
-    return film_offset;
-  }
-
-  /* Returns false if the lens border is further than the filter radius. */
-  bool panoramic_find_closest_lens_border(float2 film_co, float2 &border_co)
-  {
-    const bool is_outside = is_zero(panoramic_direction_get(film_co));
-    const float radius = uniforms.uniform_buf.film.filter_radius;
-    /* Inverse of the distance to the border along each film axis. */
-    float2 intercept_inv = float2(0.0f);
-    for (int i = 0; i < 4; i++) {
-      const float angle = float(i) * M_PI_2;
-      const float2 direction = float2(cos(angle), sin(angle));
-      float distance_min = 0.0f;
-      /* Far enough to cross any border closer than the filter radius. */
-      float distance_max = radius * M_SQRT2;
-      if (is_zero(panoramic_direction_get(film_co + direction * distance_max)) != is_outside) {
-        for (int j = 0; j < 8; j++) {
-          const float middle = 0.5f * (distance_min + distance_max);
-          if (is_zero(panoramic_direction_get(film_co + direction * middle)) == is_outside) {
-            distance_min = middle;
-          }
-          else {
-            distance_max = middle;
-          }
-        }
-        intercept_inv += direction * 2.0f / (distance_min + distance_max);
-      }
-    }
-    if (is_zero(intercept_inv)) {
-      return false;
-    }
-    /* Closest point on the line going through both intersections with the border. */
-    const float2 border_offset = intercept_inv / length_squared(intercept_inv);
-    border_co = film_co + border_offset;
-    return length_squared(border_offset) < square(radius);
-  }
-
-  /* Returns the part of the pixel filter that is inside the lens.
-   * `border_distance` is signed distance to the lens border, positive if inside the lens. */
-  float panoramic_lens_coverage(float border_distance)
-  {
-    /* Standard deviation of the filter (see `film_filter_weight`). */
-    const float sigma = 0.284f * uniforms.uniform_buf.film.filter_radius;
-    /* Approximation of the normal cumulative distribution function. */
-    const float falloff = exp(-2.0f * M_1_PI * square(border_distance / sigma));
-    return 0.5f + 0.5f * sign(border_distance) * sqrt(1.0f - falloff);
-  }
-
-  /* `lens_co` is where the projection is evaluated. It is the pixel center unless the pixel is
-   * outside the lens (see `panoramic_find_closest_lens_border`). It must be owned by `view_id`. */
-  PanoramicFootprint panoramic_footprint_get(int2 texel_film,
-                                             float2 lens_co,
-                                             bool is_outside_lens,
-                                             ePanoramicFace view_id)
-  {
-    PanoramicFootprint footprint;
-    footprint.view_id = view_id;
-    footprint.film_co = float2(texel_film) + 0.5f;
-    footprint.render_co = float2(0.0f);
-    footprint.spacing = float3(1.0f, 0.0f, 1.0f);
-    footprint.film_from_render_x = float2(1.0f, 0.0f);
-    footprint.film_from_render_y = float2(0.0f, 1.0f);
-    footprint.is_valid = false;
-    footprint.lens_coverage = 1.0f;
-
-    float2 border_co;
-    if (panoramic_find_closest_lens_border(footprint.film_co, border_co)) {
-      const float border_distance = distance(footprint.film_co, border_co);
-      footprint.lens_coverage = panoramic_lens_coverage(is_outside_lens ? -border_distance :
-                                                                          border_distance);
-    }
-
-    panoramic_render_co_get(lens_co, view_id, footprint.render_co);
-
-    /* Columns of the film to render pixel offset matrix. */
-    const float2 dx = panoramic_render_offset_get(
-        lens_co, footprint.render_co, float2(1.0f, 0.0f), view_id);
-    const float2 dy = panoramic_render_offset_get(
-        lens_co, footprint.render_co, float2(0.0f, 1.0f), view_id);
-    const float determinant = dx.x * dy.y - dy.x * dx.y;
-    /* The footprint of a film pixel on the subview is an ellipse.
-     * Its squared axis lengths are the eigenvalues of this matrix times its transpose
-     * `(xx, xy, yy)`. */
-    const float xx = dx.x * dx.x + dy.x * dy.x;
-    const float xy = dx.x * dx.y + dy.x * dy.y;
-    const float yy = dx.y * dx.y + dy.y * dy.y;
-    const float mean = 0.5f * (xx + yy);
-    const float deviation = sqrt(square(0.5f * (xx - yy)) + square(xy));
-    const float size_max_sqr = mean + deviation;
-    const float size_min_sqr = square(determinant) / size_max_sqr;
-    if (!(size_min_sqr > square(0.02f))) {
-      return footprint;
-    }
-    footprint.is_valid = true;
-    /* Extrapolate to the pixel center. */
-    const float2 lens_offset = footprint.film_co - lens_co;
-    footprint.render_co += dx * lens_offset.x + dy * lens_offset.y;
-    footprint.film_from_render_x = float2(dy.y, -dy.x) / determinant;
-    footprint.film_from_render_y = float2(-dx.y, dx.x) / determinant;
-    /* Direction of the longest footprint axis. */
-    float2 axis = (xx > yy) ? float2(1.0f, 0.0f) : float2(0.0f, 1.0f);
-    if (abs(xy) > 1e-6f * mean) {
-      axis = normalize(float2(xy, size_max_sqr - xx));
-    }
-    /* Samples spacing along the footprint axes.
-     * Clamp because the footprint is only valid close to the pixel center. */
-    const float spacing_max = clamp(sqrt(size_max_sqr), 1.0f, 32.0f);
-    const float spacing_min = clamp(sqrt(size_min_sqr), 1.0f, 32.0f);
-    const float delta = spacing_max - spacing_min;
-    footprint.spacing = float3(spacing_min + delta * axis.x * axis.x,
-                               delta * axis.x * axis.y,
-                               spacing_min + delta * axis.y * axis.y);
-    return footprint;
-  }
-
-  float panoramic_filter_weight(float2 film_offset)
-  {
-    const float distance_sqr = length_squared(film_offset);
-    /* Ensure a minimum weight to avoid missing data when no sample is inside the filter radius.
-     * Decrease it with distance to bias towards the closest samples. */
-    const float weight_min = 1e-8f / square(square(1.0f + distance_sqr));
-    return max(weight_min,
-               film_filter_weight(uniforms.uniform_buf.film.filter_radius, distance_sqr));
-  }
-
-  float2 panoramic_film_offset_get(PanoramicFootprint footprint, float2 render_offset)
-  {
-    return float2(dot(footprint.film_from_render_x, render_offset),
-                  dot(footprint.film_from_render_y, render_offset));
-  }
-
-  FilmSample panoramic_sample_get(int sample_n, PanoramicFootprint footprint)
-  {
-    FilmSample film_sample;
-    film_sample.texel = int2(0);
-    film_sample.weight = 0.0f;
-    film_sample.weight_sum_inv = 0.0f;
-
-    const FilmSample cpu_sample = uniforms.uniform_buf.film.samples[sample_n];
-    if (cpu_sample.weight == 0.0f) {
-      /* Padding. */
-      return film_sample;
-    }
-    const float2 subpixel_offset = uniforms.uniform_buf.film.subpixel_offset;
-    const int2 render_extent = textureSize(depth_tx, 0).xy;
-    if (!footprint.is_valid) {
-      if (sample_n == 0) {
-        film_sample.texel = clamp(int2(floor(footprint.render_co)), int2(0), render_extent - 1);
-        film_sample.weight = 1.0f;
-      }
-      return film_sample;
-    }
-    /* Stretch the sampling pattern over the footprint. Randomize to visit the skipped pixels. */
-    const float2 random_offset = sampling.rng_2D_get(SAMPLING_LENS_U) - 0.5f;
-    const float2 tap = float2(cpu_sample.texel) + random_offset;
-    const float3 spacing = footprint.spacing;
-    const float2 sample_co = footprint.render_co - random_offset +
-                             float2(dot(spacing.xy, tap), dot(spacing.yz, tap));
-    /* Render pixel with the closest sample. */
-    film_sample.texel = int2(floor(sample_co + subpixel_offset));
-    if (any(lessThan(film_sample.texel, int2(0))) ||
-        any(greaterThanEqual(film_sample.texel, render_extent)))
-    {
-      film_sample.texel = clamp(film_sample.texel, int2(0), render_extent - 1);
-    }
-    else {
-      const float2 render_co = float2(film_sample.texel) + 0.5f - subpixel_offset;
-      /* Linear approximation of the sample position on the film. */
-      float2 film_offset = panoramic_film_offset_get(footprint, render_co - footprint.render_co);
-      float2 estimate_render_co;
-      if (panoramic_render_co_get(
-              footprint.film_co + film_offset, footprint.view_id, estimate_render_co))
-      {
-        /* Project the approximation back to refine it. Discard the sample if it's too far off. */
-        const float2 correction = panoramic_film_offset_get(footprint,
-                                                            render_co - estimate_render_co);
-        if (length_squared(correction) < square(1.5f)) {
-          film_offset += correction;
-          film_sample.weight = panoramic_filter_weight(film_offset);
-        }
-      }
-    }
-    if (sample_n == 0) {
-      /* Avoid a null total weight when all samples are discarded. */
-      film_sample.weight = max(film_sample.weight, 1e-20f);
-    }
-    return film_sample;
+    return panoramic_face_index(camera_direction) == view_id;
   }
 
   ePanoramicFace panoramic_view_id_get()
@@ -506,6 +212,70 @@ struct Film {
     const float3 direction = normalize(transpose(to_float3x3(face_mat)) *
                                        float3(0.0f, 0.0f, -1.0f));
     return panoramic_face_index(direction);
+  }
+
+  /**
+   * Project a jittered film sample to the current face, then back to the film for its weight.
+   * Null if sample belongs to another face.
+   */
+  FilmSample panoramic_sample_get(int sample_n, int2 texel_film, float &outside_weight)
+  {
+    const CameraData cam = uniforms.uniform_buf.camera;
+    const float filter_radius = uniforms.uniform_buf.film.filter_radius;
+    const ePanoramicFace view_id = panoramic_view_id_get();
+
+    FilmSample film_sample = {.texel = int2(0), .weight = 0.0f, .weight_sum_inv = 0.0f};
+    outside_weight = 0.0f;
+
+    /* Per pixel jitter. */
+    float2 rand = random::interleaved_gradient_2d(
+        float2(texel_film), float2(0.0f, 1.0f), sampling.rng_2D_get(SAMPLING_PANORAMIC_U));
+    /* R2 sequence. */
+    rand = fract(rand + float(sample_n) * float2(0.7548776662f, 0.5698402910f));
+    /* Wider than the filter to bound the weights where render pixels are larger than film
+     * pixels. */
+    const float sigma = 1.5f * 0.284f * filter_radius;
+    /* Sample a gaussian inside the filter radius. */
+    const float cdf_max = 1.0f - exp(-square(filter_radius) / (2.0f * square(sigma)));
+    const float2 jitter = sample_circle(rand.y) * sigma *
+                          sqrt(-2.0f * log(1.0f - rand.x * cdf_max));
+    const float jitter_pdf_inv = exp(length_squared(jitter) / (2.0f * square(sigma)));
+
+    const float3 camera_direction = panoramic_direction_get(float2(texel_film) + 0.5f + jitter);
+    if (is_zero(camera_direction)) {
+      /* Only accumulate once in the first rendered face. */
+      if (int(view_id) == findLSB(cam.panoramic_view_mask)) {
+        outside_weight = film_filter_weight(filter_radius, length_squared(jitter)) *
+                         jitter_pdf_inv;
+      }
+      return film_sample;
+    }
+    if (!panoramic_texel_is_owned_by_view(camera_direction, view_id)) {
+      return film_sample;
+    }
+
+    /* The face projection contains the render jitter. */
+    const ViewMatrices view = views.get(0);
+    const float3x3 face_from_camera = to_float3x3(view.viewmat) * to_float3x3(cam.viewinv);
+    const int2 render_extent = textureSize(depth_tx, 0).xy;
+
+    const float3 ndc = project_point(view.winmat, face_from_camera * camera_direction);
+    const float2 render_co = (ndc.xy * 0.5f + 0.5f) * float2(render_extent);
+    film_sample.texel = clamp(int2(floor(render_co)), int2(0), render_extent - 1);
+
+    const float2 render_uv = (float2(film_sample.texel) + 0.5f) / float2(render_extent);
+    const float3 sample_direction = transpose(face_from_camera) *
+                                    eevee::camera::view_from_uv(view.wininv, render_uv);
+    /* Relative to the sample position to avoid the seam of periodic projections. */
+    const float2 film_offset = (eevee::camera::uv_from_view(cam, normalize(sample_direction)) -
+                                eevee::camera::uv_from_view(cam, normalize(camera_direction))) *
+                               float2(uniforms.uniform_buf.film.extent);
+
+    const float distance_sqr = length_squared(jitter + film_offset);
+    /* Ensure a minimum weight to avoid missing data when the render pixel is far away. */
+    film_sample.weight = max(film_filter_weight(filter_radius, distance_sqr) * jitter_pdf_inv,
+                             1e-8f);
+    return film_sample;
   }
 
   FilmSample sample_get(int sample_n, int2 texel_film)
@@ -543,10 +313,12 @@ struct Film {
     return film_sample;
   }
 
-  FilmSample sample_get(int sample_n, int2 texel_film, PanoramicFootprint panoramic_footprint)
+  FilmSample sample_get(int sample_n,
+                        int2 texel_film,
+                        const FilmSample (&panoramic_samples)[FILM_PANORAMIC_SAMPLE_LEN])
   {
     if (constants.use_panoramic) [[static_branch]] {
-      return panoramic_sample_get(sample_n, panoramic_footprint);
+      return panoramic_samples[sample_n];
     }
     else {
       return sample_get(sample_n, texel_film);
@@ -565,18 +337,6 @@ struct Film {
       return weight;
     }
     return uniforms.uniform_buf.film.samples_weight_total;
-  }
-
-  /* Returns the combined weights of all samples affecting this film pixel.
-   * `outside_weight` is the weight of the filter part outside the lens. */
-  float weight_accumulation(PanoramicFootprint panoramic_footprint, float &outside_weight)
-  {
-    float weight = 0.0f;
-    for (int i = 0; i < samples_len; i++) {
-      weight += panoramic_sample_get(i, panoramic_footprint).weight;
-    }
-    outside_weight = weight * (1.0f / panoramic_footprint.lens_coverage - 1.0f);
-    return weight + outside_weight;
   }
 
   void sample_accum(FilmSample samp, int pass_id, int layer, sampler2DArray tex, float4 &accum)
@@ -651,12 +411,13 @@ struct Film {
     }
   }
 
-  void cryptomatte_layer_accum_and_store(FilmSample dst,
-                                         int2 texel_film,
-                                         PanoramicFootprint panoramic_footprint,
-                                         int pass_id,
-                                         int layer_component,
-                                         float4 &out_color)
+  void cryptomatte_layer_accum_and_store(
+      FilmSample dst,
+      int2 texel_film,
+      const FilmSample (&panoramic_samples)[FILM_PANORAMIC_SAMPLE_LEN],
+      int pass_id,
+      int layer_component,
+      float4 &out_color)
   {
     if (pass_id == -1) {
       return;
@@ -665,7 +426,7 @@ struct Film {
     /* x = hash, y = accumulated weight. Only keep track of 4 highest weighted samples. */
     float2 crypto_samples[4] = {float2(0.0f), float2(0.0f), float2(0.0f), float2(0.0f)};
     for (int i = 0; i < samples_len; i++) {
-      FilmSample src = sample_get(i, texel_film, panoramic_footprint);
+      FilmSample src = sample_get(i, texel_film, panoramic_samples);
       sample_cryptomatte_accum(src, layer_component, cryptomatte_tx, crypto_samples);
     }
     float4 display_color = float4(0.0f);
@@ -742,28 +503,6 @@ struct Film {
 
     out_color = display_color_load(texel_film);
     out_depth = imageLoadFast(depth_img, texel_film).r;
-  }
-
-  /* Same as `copy_history()` but resets to background instead of copying. Used for
-   * panoramic texels that no sub-view owns at all (e.g. outside the fisheye lens), so that they
-   * do not keep displaying stale data. */
-  void clear_history(int2 texel_film, float4 &out_color, float &out_depth)
-  {
-
-    imageStoreFast(out_weight_img, int3(texel_film, FILM_WEIGHT_LAYER_ACCUMULATION), float4(0.0f));
-    imageStoreFast(out_weight_img, int3(texel_film, FILM_WEIGHT_LAYER_DISTANCE), float4(0.0f));
-
-    if (combined_id != -1) {
-      imageStoreFast(out_combined_img, texel_film, float4(0.0f, 0.0f, 0.0f, 1.0f));
-    }
-
-    if (uniforms.uniform_buf.film.depth_id != -1) {
-      /* Match clear value in render_layer_allocate_pass / store_depth. */
-      imageStoreFast(depth_img, texel_film, float4(1e10f));
-    }
-
-    out_color = float4(0.0f, 0.0f, 0.0f, 1.0f);
-    out_depth = 1e10f;
   }
 
   /* Returns motion in pixel space to retrieve the pixel history. */
@@ -1241,29 +980,27 @@ struct Film {
     out_color = float4(0.0f);
     out_depth = 0.0f;
 
-    ePanoramicFace panoramic_view_id = PANORAMIC_FACE_NEG_Z;
-
-    float2 panoramic_lens_co = float2(texel_film) + 0.5f;
-    bool panoramic_is_outside_lens = false;
+    FilmSample panoramic_samples[FILM_PANORAMIC_SAMPLE_LEN];
+    float panoramic_weight = 0.0f;
+    float panoramic_outside_weight = 0.0f;
+    float panoramic_outside_weight_max = 0.0f;
 
     if (constants.use_panoramic) [[static_branch]] {
-      panoramic_view_id = panoramic_view_id_get();
-      float3 camera_direction = panoramic_direction_get(texel_film);
-      if (is_zero(camera_direction)) {
-        panoramic_is_outside_lens = true;
-        float2 border_co;
-        if (!panoramic_find_closest_lens_border(panoramic_lens_co, border_co)) {
-          /* No subview owns this texel under the current projection at all (e.g. outside the
-           * fisheye lens). Clear it instead of copying stale data. */
-          clear_history(texel_film, out_color, out_depth);
-          return;
+      /* Each sample is accumulated by the face it projects to. */
+      for (int i = 0; i < samples_len; i++) {
+        float outside_weight;
+        panoramic_samples[i] = panoramic_sample_get(i, texel_film, outside_weight);
+        panoramic_weight += panoramic_samples[i].weight;
+        panoramic_outside_weight += outside_weight;
+        panoramic_outside_weight_max = max(panoramic_outside_weight_max, outside_weight);
+        if (panoramic_samples[i].weight > panoramic_samples[0].weight) {
+          /* Use the first sample as the closest one. */
+          const FilmSample closest = panoramic_samples[i];
+          panoramic_samples[i] = panoramic_samples[0];
+          panoramic_samples[0] = closest;
         }
-        /* Use the subview that owns the closest lens position. Step inside the lens as
-         * projection is undefined on the border. */
-        panoramic_lens_co = border_co + normalize(border_co - panoramic_lens_co) * 0.05f;
-        camera_direction = panoramic_direction_get(panoramic_lens_co);
       }
-      if (!panoramic_texel_is_owned_by_view(camera_direction, int(panoramic_view_id))) {
+      if (panoramic_weight == 0.0f && panoramic_outside_weight == 0.0f) {
         /* TODO: Have a stencil mask of each sub-view to avoid computing weights for the whole
          * screen for each. Using a mesh to draw the region is not recommended due to quad
          * over-shading and the amount of tessellation needed. Using a mesh to mark the stencil
@@ -1273,13 +1010,9 @@ struct Film {
       }
     }
 
-    PanoramicFootprint panoramic_footprint;
-    float panoramic_outside_weight = 0.0f;
     float weight_accum;
     if (constants.use_panoramic) [[static_branch]] {
-      panoramic_footprint = panoramic_footprint_get(
-          texel_film, panoramic_lens_co, panoramic_is_outside_lens, panoramic_view_id);
-      weight_accum = weight_accumulation(panoramic_footprint, panoramic_outside_weight);
+      weight_accum = panoramic_weight + panoramic_outside_weight;
     }
     else {
       weight_accum = weight_accumulation(texel_film);
@@ -1303,11 +1036,11 @@ struct Film {
 
       FilmSample src;
       for (int i = samples_len - 1; i >= 0; i--) {
-        src = sample_get(i, texel_film, panoramic_footprint);
+        src = sample_get(i, texel_film, panoramic_samples);
         sample_accum_combined(src, combined_accum, weight_accum);
       }
       if (constants.use_panoramic) [[static_branch]] {
-        /* Samples outside the lens are opaque black. */
+        /* Samples outside the projection are opaque black. */
         const float weight = luma_weight(uniforms, 0.0f) * panoramic_outside_weight;
         combined_accum.a += weight;
         weight_accum += weight;
@@ -1316,18 +1049,11 @@ struct Film {
       store_combined(dst, src.texel, combined_accum, weight_accum, out_color);
     }
 
-    if (panoramic_is_outside_lens) {
-      /* No data outside the lens. */
-      if (uni.film.depth_id != -1) {
-        imageStoreFast(depth_img, texel_film, float4(1e10f));
-      }
-      out_depth = 1e10f;
-    }
-    else if (flag_test(enabled_categories, PASS_CATEGORY_DATA)) {
+    if (flag_test(enabled_categories, PASS_CATEGORY_DATA)) {
       float film_distance = distance_load(texel_film);
 
       /* Get sample closest to target texel. It is always sample 0. */
-      FilmSample film_sample = sample_get(0, texel_film, panoramic_footprint);
+      FilmSample film_sample = sample_get(0, texel_film, panoramic_samples);
 
       /* Using film weight as distance to the pixel. So the check is inverted. */
       if (film_sample.weight > film_distance) {
@@ -1350,6 +1076,14 @@ struct Film {
         store_data(texel_film, uni.film.vector_id, vector, out_color);
         store_distance(texel_film, film_sample.weight);
       }
+      else if (panoramic_outside_weight_max > film_distance) {
+        /* No data outside the projection. */
+        if (uni.film.depth_id != -1) {
+          imageStoreFast(depth_img, texel_film, float4(1e10f));
+        }
+        out_depth = 1e10f;
+        store_distance(texel_film, panoramic_outside_weight_max);
+      }
       else {
         out_depth = imageLoadFast(depth_img, texel_film).r;
         if (display_id == -1) {
@@ -1371,7 +1105,7 @@ struct Film {
       float4 specular_light_accum = float4(0.0f);
 
       for (int i = 0; i < samples_len; i++) {
-        FilmSample src = sample_get(i, texel_film, panoramic_footprint);
+        FilmSample src = sample_get(i, texel_film, panoramic_samples);
         sample_accum(src,
                      uni.film.diffuse_color_id,
                      uni.render_pass.diffuse_color_id,
@@ -1417,7 +1151,7 @@ struct Film {
       float ao_accum = 0.0f;
 
       for (int i = 0; i < samples_len; i++) {
-        FilmSample src = sample_get(i, texel_film, panoramic_footprint);
+        FilmSample src = sample_get(i, texel_film, panoramic_samples);
         sample_accum(src,
                      uni.film.volume_light_id,
                      uni.render_pass.volume_light_id,
@@ -1455,7 +1189,7 @@ struct Film {
       float4 transparent_accum = float4(0.0f);
 
       for (int i = 0; i < samples_len; i++) {
-        FilmSample src = sample_get(i, texel_film, panoramic_footprint);
+        FilmSample src = sample_get(i, texel_film, panoramic_samples);
         sample_accum(src,
                      uni.film.transparent_id,
                      uni.render_pass.transparent_id,
@@ -1476,7 +1210,7 @@ struct Film {
       float4 denoising_specular_albedo_accum = float4(0.0f);
 
       for (int i = 0; i < samples_len; i++) {
-        FilmSample src = sample_get(i, texel_film);
+        FilmSample src = sample_get(i, texel_film, panoramic_samples);
         if (uni.film.denoising_depth_id >= 0) {
           float depth = reverse_z::read(texelFetch(depth_tx, src.texel, 0).x);
           if (depth == 1.0f) {
@@ -1526,7 +1260,7 @@ struct Film {
         float4 aov_accum = float4(0.0f);
 
         for (int i = 0; i < samples_len; i++) {
-          FilmSample src = sample_get(i, texel_film, panoramic_footprint);
+          FilmSample src = sample_get(i, texel_film, panoramic_samples);
           sample_accum(src, 0, uni.render_pass.color_len + aov, rp_color_tx, aov_accum);
         }
         store_color(dst, uni.film.aov_color_id + aov, aov_accum, out_color, false);
@@ -1536,7 +1270,7 @@ struct Film {
         float aov_accum = 0.0f;
 
         for (int i = 0; i < samples_len; i++) {
-          FilmSample src = sample_get(i, texel_film, panoramic_footprint);
+          FilmSample src = sample_get(i, texel_film, panoramic_samples);
           sample_accum(src, 0, uni.render_pass.value_len + aov, rp_value_tx, aov_accum);
         }
         store_value(dst, uni.film.aov_value_id + aov, aov_accum, out_color);
@@ -1552,11 +1286,11 @@ struct Film {
         }
 
         cryptomatte_layer_accum_and_store(
-            dst, texel_film, panoramic_footprint, uni.film.cryptomatte_object_id, 0, out_color);
+            dst, texel_film, panoramic_samples, uni.film.cryptomatte_object_id, 0, out_color);
         cryptomatte_layer_accum_and_store(
-            dst, texel_film, panoramic_footprint, uni.film.cryptomatte_asset_id, 1, out_color);
+            dst, texel_film, panoramic_samples, uni.film.cryptomatte_asset_id, 1, out_color);
         cryptomatte_layer_accum_and_store(
-            dst, texel_film, panoramic_footprint, uni.film.cryptomatte_material_id, 2, out_color);
+            dst, texel_film, panoramic_samples, uni.film.cryptomatte_material_id, 2, out_color);
       }
     }
   }
