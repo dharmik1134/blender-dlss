@@ -203,7 +203,7 @@ def list_assets(blendfile_version_info: FileVersionInfo,
     return blendfile_info, assets, file_dependencies
 
 
-def _get_asset_dependencies(datablock: bpy.types.ID, blendfile_path: Path) -> set[bpy.types.ID]:
+def _get_asset_dependencies(datablock: bpy.types.ID) -> set[bpy.types.ID]:
     """Return a set of all IDs recursively referenced by the datablock."""
     dependency_map: dict[bpy.types.ID, set[bpy.types.ID]] = bpy.data.user_map()
     deps_of_datablock: set[bpy.types.ID] = set()
@@ -263,7 +263,7 @@ def _find_assets(
         asset_data: bpy.types.AssetData = datablock.asset_data
         if not asset_data:
             continue
-        asset_deps: set[bpy.types.ID] = _get_asset_dependencies(datablock, blendfile_path)
+        asset_deps: set[bpy.types.ID] = _get_asset_dependencies(datablock)
         # Include transitive dependency libraries.
         asset_deps.update(set(dep.library for dep in asset_deps if dep.library))
 
