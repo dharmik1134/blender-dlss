@@ -1840,7 +1840,7 @@ D1 D1_ctor_() {D1 r;r._pad=0;return r;}
 #endif
 
 #ifndef GPU_METAL
-A _samp(_ref(D1 ,this_), float _0);
+A _samp(D1 this_, float _0);
 #endif
 #line 5
          A BTD1_samp(D1 d, float p)
@@ -1848,7 +1848,7 @@ A _samp(_ref(D1 ,this_), float _0);
     return _samp(d, p);
   }
 #line 12
-  A _samp(_ref(D1 ,this_), float p)
+  A _samp(D1 this_, float p)
   {
     return A_ctor_();
   }
