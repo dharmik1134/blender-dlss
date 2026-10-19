@@ -15,13 +15,14 @@
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 
+#include "BLI_kdtree_new.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_c.hh"
+#include "BLI_task.hh"
 #include "BLI_vector.hh"
 
-#include "BLI_task.hh"
 #include "BLT_translation.hh"
 
 #include "DEG_depsgraph.hh"
@@ -193,20 +194,20 @@ static int ensure_material(Main *bmain, Object *ob, const StringRefNull name)
 
 static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const ImBuf &ibuf)
 {
-  Vector<ColorGeometry4f> palette_colors;
+  /* These are stored in sRGB. */
+  Vector<float3> palette_colors;
 
   switch (trace_job.color_mode) {
     case ColorMode::Threshold: {
       /* TODO.*/
-      palette_colors.append(ColorGeometry4f(float4(0.0f, 0.0f, 0.0f, 1.0f)));
+      palette_colors.append(float3(0.0f));
       break;
     }
     case ColorMode::Grayscale: {
       for (const int i : IndexRange(trace_job.color_number)) {
         const float v = i / float(trace_job.color_number - 1);
         ColorGeometry4f color = ColorGeometry4f(float4(v, v, v, 1.0f));
-        IMB_colormanagement_srgb_to_scene_linear_v3(color, color);
-        palette_colors.append(color);
+        palette_colors.append(float3(color));
       }
       break;
     }
@@ -216,15 +217,19 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
       }
 
       for (const PaletteColor &color : trace_job.palette->colors) {
-        palette_colors.append(ColorGeometry4f(float4(float3(color.color), 1.0f)));
+        float3 srgb_color;
+        IMB_colormanagement_scene_linear_to_srgb_v3(srgb_color, color.color);
+        palette_colors.append(srgb_color);
       }
       break;
     }
   }
 
+  const KDTree<float3> tree(palette_colors);
+
   Vector<bke::GeometrySet> geometry_sets;
   for (const int palette_i : palette_colors.index_range()) {
-    const ColorGeometry4f &color_i = palette_colors[palette_i];
+    const float3 &color_srgb_i = palette_colors[palette_i];
 
     /* Trace the image. */
     potrace_bitmap_t *bm = image_trace::image_to_bitmap(ibuf, [&](const ColorGeometry4f &color) {
@@ -236,11 +241,8 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
 
       /* Convert to Premultiplied. */
       float3 color_premult = float3(color.r, color.g, color.b) * color.a;
-      IMB_colormanagement_scene_linear_to_srgb_v3(color_premult, color_premult);
-
       /* Convert to sRGB. */
-      float3 srgb_i;
-      IMB_colormanagement_scene_linear_to_srgb_v3(srgb_i, color_i);
+      IMB_colormanagement_scene_linear_to_srgb_v3(color_premult, color_premult);
 
       if (trace_job.color_mode == ColorMode::Threshold) {
         /* Colors above threshold are interpreted as "background". This works well for images
@@ -248,27 +250,15 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
         return math::average(color_premult) <= trace_job.threshold;
       }
 
-      const float distance_squared_i = math::distance_squared(srgb_i, color_premult);
-
-      /* Loop thru all other palette colors. */
-      for (const int palette_j : palette_colors.index_range()) {
-        if (palette_j == palette_i) {
-          continue;
-        }
-
+      const int nearest_j = tree.find_nearest_filtered(color_premult, [&](const int palette_j) {
         if (trace_job.draw_over && palette_j > palette_i) {
-          continue;
-        }
-
-        const ColorGeometry4f &color_j = palette_colors[palette_j];
-
-        /* Convert to sRGB. */
-        float3 srgb_j;
-        IMB_colormanagement_scene_linear_to_srgb_v3(srgb_j, color_j);
-
-        if (math::distance_squared(srgb_j, color_premult) < distance_squared_i) {
           return false;
         }
+        return true;
+      });
+
+      if (nearest_j != palette_i) {
+        return false;
       }
 
       return true;
@@ -297,8 +287,14 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
     /* Combine strokes into a single fill with the same fill ID. */
     attributes.add<int>("fill_id", bke::AttrDomain::Curve, bke::AttributeInitValue(1));
 
+    float3 color_i;
+    /* Convert from sRGB. */
+    IMB_colormanagement_srgb_to_scene_linear_v3(color_i, color_srgb_i);
+
     attributes.add<ColorGeometry4f>(
-        "fill_color", bke::AttrDomain::Curve, bke::AttributeInitValue(color_i));
+        "fill_color",
+        bke::AttrDomain::Curve,
+        bke::AttributeInitValue(ColorGeometry4f(float4(color_i, 1.0f))));
 
     /* Only create fills since that is what the trace algorithm is also doing. Users can change the
      * appearance however they please afterwards. */
