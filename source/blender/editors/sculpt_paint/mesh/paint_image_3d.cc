@@ -601,9 +601,9 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
 
     ImBuf *mask_buffer = nullptr;
     BufferType mutable_mask_buffer;
-    if (mask_data != nullptr) {
+    if (mask_data) {
       mask_buffer = mask_data->image_buffers.lookup_default(tile_data.tile_number, nullptr);
-      if (mask_buffer != nullptr) {
+      if (mask_buffer) {
         mutable_mask_buffer = mask_data->data_buffers.lookup_default(tile_data.tile_number,
                                                                      BufferType{});
         if (std::holds_alternative<std::monostate>(mutable_mask_buffer)) {
@@ -612,7 +612,7 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
         }
       }
     }
-    const bool use_stencil_mask = mask_buffer == nullptr ?
+    const bool use_stencil_mask = !mask_buffer ?
                                       false :
                                       (paint_flags & IMAGEPAINT_PROJECT_LAYER_STENCIL) != 0;
 
@@ -897,7 +897,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
   node_mask.foreach_index([&](const int i) {
     fetch_image_buffers(image_data, nodes[i], pixel_nodes[i], is_mask_brush);
   });
-  if (mask_data != nullptr) {
+  if (mask_data) {
     node_mask.foreach_index([&](const int i) {
       fetch_image_buffers(*mask_data, nodes[i], pixel_nodes[i], is_mask_brush);
     });
