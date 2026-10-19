@@ -463,11 +463,6 @@ int apply_keyingset(bContext *C,
         C, &keyingset_path, keyingset, kflag, mode, cfra);
   }
 
-  if (keyed_channels == 0) {
-    BKE_reportf(
-        reports, RPT_ERROR, "Failed to insert any keys with keyingset '%s'", keyingset->name);
-  }
-
   return keyed_channels;
 }
 
