@@ -558,7 +558,6 @@ class TestBlendLibAppendCollectionInstances(TestBlendLibLinkHelper):
 class TestBlendLibPackedLinkedID(TestBlendLibLinkHelper):
     LIBMESH_PACKEDDATA_NAME = "LibMeshPackedOb"
 
-
     def __init__(self, args):
         super().__init__(args)
 
