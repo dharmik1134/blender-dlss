@@ -18,7 +18,6 @@
 #include "BKE_compositor.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_node.hh"
-#include "BKE_scene.hh"
 
 #include "DEG_depsgraph_query.hh"
 

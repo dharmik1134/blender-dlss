@@ -26,7 +26,13 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_output<decl::IntVector>("Resolution"_ustr)
       .dimensions(2)
       .description("The original resolution of the image in pixels before any transformations");
-  b.add_output<decl::Vector>("Pixel Size"_ustr).dimensions(2);
+  b.add_output<decl::Vector>("Pixel Size"_ustr)
+      .dimensions(2)
+      .description(
+          "The size of the pixel relative to its original full size. For instance, an image might "
+          "be a downsampled proxy version of an original full image, so for a 50% proxy, the "
+          "pixel size would be 0.5 along both axes. Furthermore, anamorphic images can also be "
+          "represented using different pixel sizes along each direction");
   b.add_output<decl::Vector>("Location"_ustr).dimensions(2);
   b.add_output<decl::Float>("Rotation"_ustr);
   b.add_output<decl::Vector>("Scale"_ustr).dimensions(2);

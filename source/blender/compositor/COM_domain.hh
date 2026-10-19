@@ -96,10 +96,10 @@ struct RealizationOptions {
  *
  * Images additionally have a pixel_size property, which is the ratio between the data size of the
  * image relative to its original source. For instance, an image might be a downsampled proxy
- * version of an original image, so for a 50% proxy, the pixel size would be 0.5 along both axis.
+ * version of an original image, so for a 50% proxy, the pixel size would be 0.5 along both axes.
  * Furthermore, anamorphic images can also be represented using different pixel sizes along each
- * direction. Operations will typically multiply pixel-sized inputs by the pixel size to retain the
- * effect of the operation regardless of its derived size.
+ * direction. Operations will typically multiply inputs whose unit is in pixels by the pixel size
+ * to retain the effect of the operation regardless of its derived size.
  *
  * By default, results have domains of identity transformations, that is, they are centered in
  * space, but a transformation operation like the rotate, translate, or transform operations will

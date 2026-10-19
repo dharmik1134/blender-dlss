@@ -141,6 +141,7 @@ class StringToImageOperation : public NodeOperation {
 
     Result &output = this->get_result("Image");
     output.share_data(string_image);
+    output.domain().pixel_size = float2(pixel_size);
   }
 
   HorizontalAlignment get_horizontal_alignment()
