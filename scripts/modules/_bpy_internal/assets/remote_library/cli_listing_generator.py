@@ -52,6 +52,18 @@ class CLIArguments:
     page_size: int
 
 
+def _get_unique_files(files: list[api_models.FileV1]) -> list[api_models.FileV1]:
+    """Return a new sub-list of with each unique file entry in the list."""
+    unique_paths: set[str] = set()
+    unique_files: list[api_models.FileV1] = []
+    for file in files:
+        if file.path in unique_paths:
+            continue
+        unique_paths.add(file.path)
+        unique_files.append(file)
+    return unique_files
+
+
 def cli_main(arguments_raw: argparse.Namespace) -> None:
     """Generate the index for the passed-on-the-CLI asset library path."""
 
@@ -83,14 +95,18 @@ def cli_main(arguments_raw: argparse.Namespace) -> None:
         filepath = file_version_info.path
         logger.info(f"* {i + 1}/{limit}: {filepath.relative_to(arguments.repository)}")
 
-        bfile_info, assets_in_file = asset_finder.list_assets(file_version_info, arguments.repository)
+        bfile_info, assets_in_file, dependencies_in_file = asset_finder.list_assets(
+            file_version_info, arguments.repository)
         if not assets_in_file:
             continue
 
         assets.extend(assets_in_file)
         files.append(bfile_info)
-
+        files.extend(dependencies_in_file)
     _sort_assets(assets)
+
+    # Remove duplicate file entries.
+    files = _get_unique_files(files)
 
     # Write the listing index and the pages:
     asset_index_pages = pagination.paginate_asset_list(assets, files, arguments.page_size)

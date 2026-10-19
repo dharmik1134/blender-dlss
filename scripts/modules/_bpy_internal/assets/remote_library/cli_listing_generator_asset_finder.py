@@ -49,6 +49,12 @@ class FileVersionInfo:
     path: Path
 
 
+@dataclasses.dataclass(frozen=True)
+class DependencyFile:
+    absolute_path: Path
+    blendlib_version: BlenderVersion | None = None  # None means the file is not at blend file.
+
+
 # Match numbers after `@b`, but do not allow leading zeroes. This prevents having different markers (and thus different
 # filenames) for the same version. Case-sensitive file-systems can still have two files (lower & upper case `b`) so this
 # still has to be taken into account.
@@ -115,13 +121,13 @@ def filenames_group_by_version_metadata(paths: Iterable[Path]) -> list[FileVersi
 
 def list_assets(blendfile_version_info: FileVersionInfo,
                 asset_library_root: Path) -> tuple[api_models.FileV1,
-                                                   list[api_models.AssetV1]]:
+                                                   list[api_models.AssetV1],
+                                                   list[api_models.FileV1]]:
     blendfile = blendfile_version_info.path
-
     # Start by erasing everything from memory.
     bpy.ops.wm.read_homefile(use_factory_startup=True, use_empty=True, load_ui=False)
 
-    blendfile_info = _blendfile_info(blendfile, asset_library_root)
+    blendfile_info = _file_info(blendfile, asset_library_root)
 
     # Load asset datablocks from the blend file, and check the version of Blender used to write it.
     with bpy.data.libraries.load(str(blendfile), assets_only=True) as (
@@ -164,19 +170,22 @@ def list_assets(blendfile_version_info: FileVersionInfo,
 
     # Collect the asset data.
     assets: list[api_models.AssetV1] = []
+    dependencies: set[DependencyFile] = set()
     for attr in dir(data_to):
         if attr == 'version':
             continue
         datablocks = getattr(data_from, attr)
-        datablocks_assets = _find_assets(
+        datablocks_assets, datablock_dependencies = _find_assets(
             asset_library_root,
             blendfile_info.path,
+            blendfile,
             bl_versions,
             datablocks,
             thumbnail_dir,
             should_write_thumbnails,
         )
         assets.extend(datablocks_assets)
+        dependencies.update(datablock_dependencies)
 
     # After processing is done, set the thumbnail dir mtime to that of the
     # blendfile. By tracking the mtime of the directory itself, not every
@@ -185,23 +194,81 @@ def list_assets(blendfile_version_info: FileVersionInfo,
     thumbnail_timestamper.touch(exist_ok=True)
     os.utime(thumbnail_timestamper, (blend_stat.st_atime, blend_stat.st_mtime))
 
-    return blendfile_info, assets
+    file_dependencies: list[api_models.FileV1] = []
+    for dependency in dependencies:
+        dependency_info = _file_info(dependency.absolute_path, asset_library_root)
+        dependency_info.blender_version = _version_to_string(dependency.blendlib_version) or None
+        file_dependencies.append(dependency_info)
+
+    return blendfile_info, assets, file_dependencies
+
+
+def _get_asset_dependencies(datablock: bpy.types.ID) -> set[bpy.types.ID]:
+    """Return a set of all IDs recursively referenced by the datablock."""
+    dependency_map: dict[bpy.types.ID, set[bpy.types.ID]] = bpy.data.user_map()
+    deps_of_datablock: set[bpy.types.ID] = set()
+
+    def get_asset_dependencies_recursive(visit_id: bpy.types.ID) -> set[bpy.types.ID]:
+
+        # Skip if the data-block was already visited.
+        if visit_id in deps_of_datablock:
+            return
+
+        deps_of_datablock.add(visit_id)
+        for key, users in dependency_map.items():
+            if visit_id not in users:
+                continue
+            get_asset_dependencies_recursive(key)
+
+    for key, users in dependency_map.items():
+        if datablock not in users:
+            continue
+        get_asset_dependencies_recursive(key)
+
+    return deps_of_datablock
 
 
 def _find_assets(
     asset_library_root: Path,
     blendfile_relpath: str,
+    blendfile_path: Path,
     bl_versions: api_models.AssetBlenderVersionsV1,
     datablocks: bpy.types.BlendData,
     thumbnail_dir: Path,
     should_write_thumbnails: bool,
-) -> list[api_models.AssetV1]:
+) -> tuple[list[api_models.AssetV1], set[DependencyFile]]:
 
     assets = []
+    dependencies: set[DependencyFile] = set()
+    # Per asset list of dependencies.
+    asset_deps_relpaths: set[Path] = set()
+
+    def visit_path_fn(owner_id: bpy.types.ID, path: str, meta) -> None:
+        absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
+        try:
+            relative_path = absolute_path.relative_to(asset_library_root)
+        except ValueError:
+            log.warning("The asset dependency is located outside the asset library: %s", absolute_path)
+            return
+        if isinstance(owner_id, bpy.types.Library):
+            dep = DependencyFile(absolute_path, owner_id.version)
+        else:
+            dep = DependencyFile(absolute_path)
+        dependencies.add(dep)
+
+        asset_deps_relpaths.add(relative_path)
+
     for datablock in datablocks:
+        asset_deps_relpaths.clear()
         asset_data: bpy.types.AssetData = datablock.asset_data
         if not asset_data:
             continue
+        asset_deps: set[bpy.types.ID] = _get_asset_dependencies(datablock)
+        # Include transitive dependency libraries.
+        asset_deps.update(set(dep.library for dep in asset_deps if dep.library))
+
+        bpy.data.file_path_foreach(visit_path_fn, subset=asset_deps, flags={
+            'RESOLVE_TOKEN', 'EXPAND_TOKENS', 'EXPAND_SEQUENCES', 'EXPAND_CACHES'})
 
         thumbnail_path = _thumbnail_path(datablock, thumbnail_dir)
         if thumbnail_path and should_write_thumbnails:
@@ -216,17 +283,22 @@ def _find_assets(
         else:
             thumbnail = None
 
+        asset_deps_relpaths.discard(Path(blendfile_relpath))
+        # The first entry in the file list must be the file containing the asset
+        files: list[str] = [blendfile_relpath]
+        files.extend((relpath.as_posix() for relpath in asset_deps_relpaths))
+
         asset = api_models.AssetV1(
             name=datablock.name,
             id_type=datablock.id_type,
-            files=[blendfile_relpath],
+            files=files,
             thumbnail=thumbnail,
             bl_versions=bl_versions,
             meta=_get_asset_meta(asset_data),
         )
 
         assets.append(asset)
-    return assets
+    return assets, dependencies
 
 
 def _get_asset_meta(asset_data: bpy.types.AssetData) -> api_models.AssetMetadataV1 | None:
@@ -351,7 +423,7 @@ def _name_to_filename(value: str) -> str:
     return _re_safe_filename_dashspace.sub('-', value).strip('-_')
 
 
-def _blendfile_info(filepath: Path, asset_library_root: Path) -> api_models.FileV1:
+def _file_info(filepath: Path, asset_library_root: Path) -> api_models.FileV1:
     stat = filepath.stat()
 
     relative_posix = filepath.relative_to(asset_library_root).as_posix()
@@ -367,12 +439,14 @@ def _blendfile_info(filepath: Path, asset_library_root: Path) -> api_models.File
         url=file_url,
         hash=hashing.hash_file(filepath),
         size_in_bytes=stat.st_size,
-        blender_version="",  # Determined later when the file is opened to find assets.
+        blender_version=None,  # Determined later if this file is a blend file.
     )
 
 
-def _version_to_string(version: Iterable[int]) -> str:
+def _version_to_string(version: Iterable[int] | None) -> str:
     """(6, 40) -> '6.40'."""
+    if version is None:
+        return ""
     return ".".join(map(str, version))
 
 
