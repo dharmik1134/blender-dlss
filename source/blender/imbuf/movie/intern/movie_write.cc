@@ -1174,7 +1174,8 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
       cq = crf - 3;
     }
     else if (codec_id == AV_CODEC_ID_AV1) {
-      cq = int(float(quality) * 63 / reference_max + 0.5f);
+      /* Empirical mapping to approximately match software AV1 quality at both bit depths. */
+      cq = quality - 5;
     }
     /* Avoid zero CQ (zero means automatic, not highest quality). */
     cq = math::clamp(cq, 1, codec_id == AV_CODEC_ID_AV1 ? 63 : 51);
@@ -1186,18 +1187,22 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
     /* AMF references:
      * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_h264.c
      * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_hevc.c
-     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_av1.c */
-    if (sw_format == AV_PIX_FMT_NV12) {
-      /* Note that QVBR quality is opposite of regular CRF:
-       * https://github.com/GPUOpen-LibrariesAndSDKs/AMF/wiki/Rate-Control-Methods */
-      av_dict_set(opts, "rc", "qvbr", 0);
-      ffmpeg_dict_set_int(opts, "qvbr_quality_level", reference_max + 1 - quality);
-      return true;
+     * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/amfenc_av1.c
+     *
+     * Empirical mappings to approximately match software quality. Use CQP since QVBR
+     * seems to not be able to reach high enough quality. */
+    int qp = quality + 4;
+    if (codec_id == AV_CODEC_ID_H265) {
+      const int crf = context->custom_crf ?
+                          context->ffmpeg_crf :
+                          remap_crf_to_h265_crf(context->ffmpeg_crf, sw_format == AV_PIX_FMT_P010);
+      qp = crf + 1;
     }
-    /* For P010, use CQP since QVBR is limited to 8 bits:
-     * https://github.com/GPUOpen-LibrariesAndSDKs/AMF/issues/591 */
+    else if (codec_id == AV_CODEC_ID_AV1) {
+      qp = 4 * quality - 40;
+    }
     const int qp_max = codec_id == AV_CODEC_ID_AV1 ? 255 : 51;
-    const int qp = math::max(1, int(float(quality) * qp_max / reference_max + 0.5f));
+    qp = math::clamp(qp, 1, qp_max);
     av_dict_set(opts, "rc", "cqp", 0);
     ffmpeg_dict_set_int(opts, "qp_i", qp);
     ffmpeg_dict_set_int(opts, "qp_p", qp);
