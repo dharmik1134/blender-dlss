@@ -848,14 +848,14 @@ Batch *DRW_mesh_batch_cache_get_surface_viewer_attribute(Mesh &mesh)
   return cache.batch.surface_viewer_attribute;
 }
 
-gpu::Batch *DRW_mesh_batch_cache_get_viewer_color_surface(Mesh &mesh)
+Batch *DRW_mesh_batch_cache_get_viewer_color_surface(Mesh &mesh)
 {
   MeshBatchCache &cache = *mesh_batch_cache_get(mesh);
   cache.batch_requested |= MBC_VIEWER_COLOR_SURFACE;
   return DRW_batch_request(&cache.batch.viewer_color_surface);
 }
 
-gpu::Batch *DRW_mesh_batch_cache_get_viewer_color_loose_edges(Mesh &mesh)
+Batch *DRW_mesh_batch_cache_get_viewer_color_loose_edges(Mesh &mesh)
 {
   MeshBatchCache &cache = *mesh_batch_cache_get(mesh);
   if (cache.no_loose_wire) {

@@ -82,7 +82,7 @@ class ViewerFlatGeometry : Overlay {
         mesh_sub_->draw(DRW_mesh_batch_cache_get_viewer_color_surface(mesh), res_handle);
         const float edge_width = edge_width_get(ob_ref);
         if (edge_width > 0.0f) {
-          if (gpu::Batch *batch = DRW_mesh_batch_cache_get_viewer_color_loose_edges(mesh)) {
+          if (Batch *batch = DRW_mesh_batch_cache_get_viewer_color_loose_edges(mesh)) {
             edges_ps_.push_constant("edge_width", edge_width);
             edges_ps_.draw_expand(batch, GPU_PRIM_TRIS, 2, 1, res_handle);
           }
@@ -99,8 +99,7 @@ class ViewerFlatGeometry : Overlay {
         const StringRef color_name = GeometryOverlayBundle::color_attribute_name;
         /* The color attribute is added when logging the geometry if it doesn't exist. */
         if (gpu::VertBuf **colors = DRW_pointcloud_evaluated_attribute(&pointcloud, color_name)) {
-          gpu::Batch *batch = pointcloud_sub_pass_setup(
-              *pointcloud_sub_, ob_ref, res_handle, nullptr);
+          Batch *batch = pointcloud_sub_pass_setup(*pointcloud_sub_, ob_ref, res_handle, nullptr);
           pointcloud_sub_->bind_texture("attribute_tx", colors);
           pointcloud_sub_->draw(batch, res_handle);
         }
