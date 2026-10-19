@@ -386,7 +386,7 @@ struct CodegenContext : NodeErrorHandler {
           const SymbolClass *callee_class = method->parent_class();
           if (callee_class->size == 0) {
             /* Call constructor for empty classes. */
-            params_str += caller_class->identifier + "_ctor_";
+            params_str = caller_class->identifier + "_ctor_()";
           }
           else if (caller_class != callee_class) {
             /* We need to figure out what inheritance path this function is visible in. */
