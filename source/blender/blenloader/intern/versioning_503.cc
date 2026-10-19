@@ -11,9 +11,12 @@
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
 #include "DNA_camera_types.h"
+#include "DNA_collection_types.h"
 #include "DNA_curves_types.h"
 #include "DNA_grease_pencil_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_modifier_types.h"
+#include "DNA_node_tree_interface_types.h"
 #include "DNA_object_types.h"
 #include "DNA_pointcloud_types.h"
 #include "DNA_scene_types.h"
@@ -23,14 +26,16 @@
 #include "DNA_windowmanager_types.h"
 
 #include "BLI_listbase_iterator.hh"
-#include "BLI_math_base.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 
 #include "BKE_attribute.h"
 #include "BKE_attribute.hh"
 #include "BKE_camera.h"
+#include "BKE_colorband.hh"
 #include "BKE_compositor.hh"
+#include "BKE_idprop.hh"
 #include "BKE_main.hh"
 #include "BKE_mesh_legacy_convert.hh"
 #include "BKE_node.hh"
@@ -38,6 +43,8 @@
 #include "BKE_paint.hh"
 #include "BKE_paint_types.hh"
 #include "BKE_screen.hh"
+
+#include "NOD_geometry_nodes_srna.hh"
 
 #include "SEQ_iterator.hh"
 #include "SEQ_sequencer.hh"
@@ -93,7 +100,7 @@ static void compositing_node_group_to_effect(Main &main, Scene &scene)
     return;
   }
 
-  SceneCompositorEffect &effect = bke::compositor::new_effect(scene, "Effect");
+  SceneCompositorEffect &effect = bke::compositor::new_effect(scene, "Scene Effect");
   effect.node_group = node_group;
   if (!node_group->compositor_node_asset_traits) {
     node_group->compositor_node_asset_traits = MEM_new<CompositorNodeAssetTraits>(__func__);
@@ -101,120 +108,6 @@ static void compositing_node_group_to_effect(Main &main, Scene &scene)
   node_group->compositor_node_asset_traits->flag |= COMPOSIT_NODE_ASSET_SCENE_EFFECT;
   bke::node_update_asset_metadata(*node_group);
   scene.compositing_node_group = nullptr;
-}
-
-static bool version_socket_is_linked(const bNodeTree &ntree, const bNodeSocket &socket)
-{
-  for (const bNodeLink &link : ntree.links) {
-    if (link.fromsock == &socket) {
-      return true;
-    }
-  }
-  return false;
-}
-
-/**
- * Insert a "Get List Item" node after the "Index" output of an "Index of Nearest" node, which
- * became a list of the nearest indices instead of a single index.
- */
-static bool version_index_of_nearest_index_output(bNodeTree &ntree,
-                                                  bNode &node,
-                                                  bNodeSocket &index_output)
-{
-  if (!version_socket_is_linked(ntree, index_output)) {
-    return false;
-  }
-
-  bNode &get_item = version_node_add_empty(ntree, "GeometryNodeListGetItem");
-  get_item.parent = node.parent;
-  get_item.location[0] = node.location[0] + 10.0f;
-  get_item.location[1] = node.location[1];
-  NodeGeometryListGetItem *storage = MEM_new<NodeGeometryListGetItem>(__func__);
-  storage->socket_type = SOCK_INT;
-  storage->structure_type = NodeSocketInterfaceStructureType::Auto;
-  get_item.storage = storage;
-
-  bNodeSocket &list_input = version_node_add_socket(
-      ntree, get_item, SOCK_IN, "NodeSocketInt", "List");
-  bNodeSocket &index_input = version_node_add_socket(
-      ntree, get_item, SOCK_IN, "NodeSocketInt", "Index");
-  bNodeSocket &value_output = version_node_add_socket(
-      ntree, get_item, SOCK_OUT, "NodeSocketInt", "Value");
-  index_input.default_value_typed<bNodeSocketValueInt>()->value = 0;
-
-  for (bNodeLink &link : ntree.links.items_reversed_mutable()) {
-    if (link.fromsock == &index_output && link.tonode != &get_item) {
-      version_node_add_link(ntree, get_item, value_output, *link.tonode, *link.tosock);
-      bke::node_remove_link(&ntree, link);
-    }
-  }
-  version_node_add_link(ntree, node, index_output, get_item, list_input);
-  return true;
-}
-
-/**
- * The "Has Neighbor" output of the "Index of Nearest" node was removed, because it is the same as
- * checking whether the list of nearest indices is empty. Insert the nodes that do that check.
- */
-static bool version_index_of_nearest_has_neighbor_output(bNodeTree &ntree,
-                                                         bNode &node,
-                                                         bNodeSocket &index_output)
-{
-  bNodeSocket *has_neighbor_output = bke::node_find_socket(node, SOCK_OUT, "Has Neighbor"_ustr);
-  if (!has_neighbor_output) {
-    return false;
-  }
-  if (!version_socket_is_linked(ntree, *has_neighbor_output)) {
-    return false;
-  }
-
-  bNode &length = version_node_add_empty(ntree, "GeometryNodeListLength");
-  length.parent = node.parent;
-  length.location[0] = node.location[0] + 20.0f;
-  length.location[1] = node.location[1];
-  length.custom1 = SOCK_INT;
-  bNodeSocket &length_input = version_node_add_socket(
-      ntree, length, SOCK_IN, "NodeSocketInt", "List");
-  bNodeSocket &length_output = version_node_add_socket(
-      ntree, length, SOCK_OUT, "NodeSocketInt", "Length");
-
-  bNode &compare = version_node_add_empty(ntree, "FunctionNodeCompare");
-  compare.parent = node.parent;
-  compare.location[0] = node.location[0] + 30.0f;
-  compare.location[1] = node.location[1];
-  NodeFunctionCompare *storage = MEM_new<NodeFunctionCompare>(__func__);
-  storage->operation = NODE_COMPARE_GREATER_THAN;
-  storage->mode = NODE_COMPARE_MODE_ELEMENT;
-  storage->data_type = SOCK_INT;
-  compare.storage = storage;
-  bNodeSocket &compare_a = version_node_add_socket(ntree, compare, SOCK_IN, "NodeSocketInt", "A");
-  bNodeSocket &compare_b = version_node_add_socket(ntree, compare, SOCK_IN, "NodeSocketInt", "B");
-  bNodeSocket &compare_output = version_node_add_socket(
-      ntree, compare, SOCK_OUT, "NodeSocketBool", "Result");
-  compare_b.default_value_typed<bNodeSocketValueInt>()->value = 0;
-
-  for (bNodeLink &link : ntree.links.items_reversed_mutable()) {
-    if (link.fromsock == has_neighbor_output) {
-      version_node_add_link(ntree, compare, compare_output, *link.tonode, *link.tosock);
-      bke::node_remove_link(&ntree, link);
-    }
-  }
-  version_node_add_link(ntree, node, index_output, length, length_input);
-  version_node_add_link(ntree, length, length_output, compare, compare_a);
-  return true;
-}
-
-static bool version_index_of_nearest_list_output(bNodeTree &ntree, bNode &node)
-{
-  bNodeSocket *index_output = bke::node_find_socket(node, SOCK_OUT, "Index"_ustr);
-  if (!index_output) {
-    return false;
-  }
-  /* The "Index" output has to be handled first, because the nodes added for "Has Neighbor" are
-   * linked to it and must not be rewired again. */
-  bool changed = version_index_of_nearest_index_output(ntree, node, *index_output);
-  changed |= version_index_of_nearest_has_neighbor_output(ntree, node, *index_output);
-  return changed;
 }
 
 static float version_503_camera_view_viewfac(const int sensor_fit,
@@ -315,6 +208,50 @@ static void do_versioning_camera_view_zoom(Main *bmain)
   }
 }
 
+static void clear_deprecated_brush_flags(Brush &brush)
+{
+  if (brush.gpencil_settings) {
+    brush.gpencil_settings->flag &= ~GP_BRUSH_UNUSED_1;
+    brush.gpencil_settings->flag2 &= ~(GP_BRUSH_UNUSED_2 | GP_BRUSH_UNUSED_3 | GP_BRUSH_UNUSED_4 |
+                                       GP_BRUSH_UNUSED_5 | GP_BRUSH_UNUSED_6 | GP_BRUSH_UNUSED_7);
+  }
+  brush.paint_flags &= ~BRUSH_PAINT_UNUSED_2;
+  brush.flag &= ~(BRUSH_UNUSED_7 | BRUSH_UNUSED_8);
+}
+
+/**
+ * Modifier inputs created for Layer Selection sockets used to get the Value type, even though the
+ * modifier only displayed the layer name.
+ */
+static void version_layer_selection_modifier_inputs(NodesModifierData &nmd)
+{
+  if (!nmd.node_group || !nmd.modifier.system_properties) {
+    return;
+  }
+  IDProperty *inputs = IDP_GetPropertyTypeFromGroup(
+      nmd.modifier.system_properties, "inputs", IDP_GROUP);
+  if (!inputs) {
+    return;
+  }
+  const bNodeTree &ntree = *nmd.node_group;
+  ntree.ensure_interface_cache();
+  for (const bNodeTreeInterfaceSocket *input : ntree.interface_inputs()) {
+    if (!(input->flag & NODE_INTERFACE_SOCKET_LAYER_SELECTION) ||
+        !STREQ(input->socket_type, "NodeSocketBool"))
+    {
+      continue;
+    }
+    IDProperty *group = IDP_GetPropertyTypeFromGroup(inputs, input->identifier, IDP_GROUP);
+    if (!group) {
+      continue;
+    }
+    IDProperty *type = IDP_GetPropertyTypeFromGroup(group, "type", IDP_INT);
+    if (type && IDP_int_get(type) == int(nodes::GeometryNodesInputType::Value)) {
+      IDP_int_set(type, int(nodes::GeometryNodesInputType::Layer));
+    }
+  }
+}
+
 void do_versions_after_linking_503(FileData * /*fd*/, Main *bmain)
 {
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 8)) {
@@ -353,6 +290,73 @@ void do_versions_after_linking_503(FileData * /*fd*/, Main *bmain)
     /* Shift animation data to accommodate the new anisotropic inputs. */
     version_node_socket_index_animdata(bmain, NTREE_SHADER, "ShaderNodeBsdfGlass", 5, 3, 7);
     version_node_socket_index_animdata(bmain, NTREE_SHADER, "ShaderNodeBsdfGlass", 2, 2, 4);
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 23)) {
+    bool has_skip_alphabet_sort_method = false;
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &space : area.spacedata) {
+          if (space.spacetype == SPACE_OUTLINER) {
+            SpaceOutliner *space_outliner = reinterpret_cast<SpaceOutliner *>(&space);
+            if (space_outliner->flag & SO_FLAG_UNUSED_4) {
+              has_skip_alphabet_sort_method = true;
+            }
+          }
+        }
+      }
+    }
+    auto version_collection_fn = [&](Collection &collection) {
+      Map<Object *, int> parent_child_indices;
+      int index = 0;
+      for (CollectionChild &child : collection.children) {
+        child.sort_index = index++;
+      }
+      for (CollectionObject &cob : collection.gobject) {
+        cob.sort_index = (has_skip_alphabet_sort_method) ? index++ : -1;
+        if (has_skip_alphabet_sort_method && cob.ob != nullptr && cob.ob->parent != nullptr) {
+          int &child_index = parent_child_indices.lookup_or_add(cob.ob->parent, 0);
+          cob.parented_sort_index = child_index++;
+        }
+        else {
+          cob.parented_sort_index = -1;
+        }
+      }
+    };
+    for (Collection &collection : bmain->collections) {
+      version_collection_fn(collection);
+    }
+    for (Scene &scene : bmain->scenes) {
+      if (scene.master_collection != nullptr) {
+        version_collection_fn(*scene.master_collection);
+      }
+    }
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &space : area.spacedata) {
+          if (space.spacetype == SPACE_OUTLINER) {
+            SpaceOutliner *space_outliner = reinterpret_cast<SpaceOutliner *>(&space);
+            if (has_skip_alphabet_sort_method && !(space_outliner->flag & SO_FLAG_UNUSED_4)) {
+              space_outliner->sort_method = SO_SORT_ALPHA;
+            }
+            else {
+              space_outliner->sort_method = SO_SORT_CUSTOM;
+            }
+            space_outliner->flag &= ~SO_FLAG_UNUSED_4;
+          }
+        }
+      }
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 30)) {
+    for (Object &object : bmain->objects) {
+      for (ModifierData &md : object.modifiers) {
+        if (md.type == eModifierType_Nodes) {
+          version_layer_selection_modifier_inputs(reinterpret_cast<NodesModifierData &>(md));
+        }
+      }
+    }
   }
 
   /**
@@ -474,7 +478,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 9)) {
     for (Brush &brush : bmain->brushes) {
       if (brush.curve_hardness == nullptr) {
-        brush.curve_hardness = brush.paint_flags & BRUSH_PAINT_HARDNESS_PRESSURE_INVERT ?
+        brush.curve_hardness = brush.paint_flags & BRUSH_PAINT_UNUSED_2 ?
                                    BKE_paint_default_curve_inverted() :
                                    BKE_paint_default_curve();
       }
@@ -524,8 +528,7 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 12)) {
     for (Brush &brush : bmain->brushes) {
       if (brush.ob_mode & OB_MODE_WEIGHT_PAINT || brush.ob_mode & OB_MODE_VERTEX_PAINT) {
-        if (brush.flag & BRUSH_FRONTFACE_FALLOFF_DEPRECATED && brush.falloff_angle_legacy != 0.0f)
-        {
+        if (brush.flag & BRUSH_UNUSED_7 && brush.falloff_angle_legacy != 0.0f) {
           switch (brush.falloff_shape) {
             case PAINT_FALLOFF_SHAPE_SPHERE:
               brush.mesh_automasking_settings->flags |= BRUSH_AUTOMASKING_BRUSH_NORMAL;
@@ -658,24 +661,87 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
-  /* This has to run before lib-linking, because that removes the sockets which no longer exist in
-   * the node declaration, together with their links. */
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 22)) {
-    /* The "Index" output of the "Index of Nearest" node outputs a list of the "Count" nearest
-     * elements now instead of just the single nearest one, and the "Has Neighbor" output was
-     * removed because it is the same as that list not being empty. Insert the nodes that keep the
-     * old behavior. */
-    FOREACH_NODETREE_BEGIN (bmain, node_tree, id) {
-      if (node_tree->type != NTREE_GEOMETRY) {
-        continue;
+    for (Brush &brush : bmain->brushes) {
+      if (brush.paint_flags & BRUSH_PAINT_UNUSED_1) {
+        brush.paint_flags &= ~BRUSH_PAINT_UNUSED_1;
+        brush.flag |= BRUSH_HARDNESS_PRESSURE;
       }
-      for (bNode *node : Vector<bNode *>(node_tree->all_nodes())) {
-        if (STREQ(node->idname, "GeometryNodeIndexOfNearest")) {
-          version_index_of_nearest_list_output(*node_tree, *node);
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 23)) {
+    for (Brush &brush : bmain->brushes) {
+      clear_deprecated_brush_flags(brush);
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 24)) {
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &space : area.spacedata) {
+          if (space.spacetype == SPACE_OUTLINER) {
+            SpaceOutliner *space_outliner = reinterpret_cast<SpaceOutliner *>(&space);
+            space_outliner->flag &= ~SO_EXPAND_ON_FOCUS;
+          }
         }
       }
     }
-    FOREACH_NODETREE_END;
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 25)) {
+    for (Material &materials : bmain->materials) {
+      if (materials.gp_style == nullptr) {
+        continue;
+      }
+
+      if (materials.gp_style->fill_style != GP_MATERIAL_FILL_STYLE_GRADIENT) {
+        continue;
+      }
+
+      materials.gp_style->gradient = BKE_colorband_add(true);
+
+      if (materials.gp_style->flag & GP_MATERIAL_FLIP_FILL) {
+        copy_v4_v4(&materials.gp_style->gradient->data[0].r, materials.gp_style->mix_rgba);
+        copy_v4_v4(&materials.gp_style->gradient->data[1].r, materials.gp_style->fill_rgba);
+      }
+      else {
+        copy_v4_v4(&materials.gp_style->gradient->data[0].r, materials.gp_style->fill_rgba);
+        copy_v4_v4(&materials.gp_style->gradient->data[1].r, materials.gp_style->mix_rgba);
+      }
+
+      /* This flag is now deprecated. */
+      materials.gp_style->flag &= ~GP_MATERIAL_FLIP_FILL;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 26)) {
+    for (Scene &scene : bmain->scenes) {
+      SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
+      sequencer_tool_settings->ripple_flag = SEQ_RIPPLE_ALL_CHANNELS | SEQ_RIPPLE_MARKERS |
+                                             SEQ_RIPPLE_CLEAR_RANGES;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 28)) {
+    /* Some old files have node editors without a sidebar region. */
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &space : area.spacedata) {
+          if (space.spacetype != SPACE_NODE) {
+            continue;
+          }
+          ListBaseT<ARegion> *regionbase = (&space == area.spacedata.first_) ? &area.regionbase :
+                                                                               &space.regionbase;
+          if (ARegion *new_sidebar = do_versions_add_region_if_not_found(
+                  regionbase, RGN_TYPE_UI, "node editor sidebar", RGN_TYPE_HEADER))
+          {
+            new_sidebar->alignment = RGN_ALIGN_RIGHT;
+            new_sidebar->flag |= RGN_FLAG_HIDDEN;
+          }
+        }
+      }
+    }
   }
 
   /**

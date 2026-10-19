@@ -4,7 +4,8 @@
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_kdtree.hh"
+#include "BLI_kdtree_new.hh"
+#include "BLI_linear_allocator.hh"
 #include "BLI_offset_indices.hh"
 #include "BLI_resource_scope.hh"
 #include "BLI_task.hh"
@@ -33,31 +34,26 @@ static void node_declare(NodeDeclarationBuilder &b)
           "shorter than \"Count\" if the group does not have enough other elements");
 }
 
-static KDTree<float3> *build_kdtree(const Span<float3> positions, const Span<int> indices)
-{
-  KDTree<float3> *tree = kdtree_new<float3>(indices.size());
-  for (const int index : indices) {
-    kdtree_insert<float3>(tree, index, positions[index]);
-  }
-  kdtree_balance<float3>(tree);
-  return tree;
-}
-
 /**
  * Find the elements closest to \a index, not including \a index itself. The results are sorted by
  * distance, closest first.
  *
- * \note One more neighbor than necessary is looked up, because the element itself is always among
- * the closest ones and has to be skipped.
+ * \note One more neighbor than necessary is looked up, because the element itself is usually
+ * among the closest ones and has to be skipped.
  */
-static void find_nearest_neighbors(const KDTree<float3> &tree,
-                                   const float3 &position,
-                                   const int index,
-                                   MutableSpan<KDTreeNearest<float3>> buffer,
-                                   MutableSpan<int> r_indices)
+static void find_nearest_non_self_n(const KDTree<float3> &tree,
+                                    const float3 &position,
+                                    const int index,
+                                    Vector<KDTree<float3>::Nearest, 16> &buffer,
+                                    MutableSpan<int> r_indices)
 {
-  const int found = kdtree_find_nearest_n<float3>(
-      &tree, position, buffer.data(), uint(buffer.size()));
+  if (r_indices.size() == 1) {
+    r_indices.first() = tree.find_nearest_filtered(
+        position, [index](const int other) { return other != index; });
+    return;
+  }
+  buffer.resize(r_indices.size() + 1);
+  const int found = tree.find_nearest_n(position, buffer);
   int dst_i = 0;
   for (const int i : IndexRange(found)) {
     const int other = buffer[i].index;
@@ -74,22 +70,40 @@ static void find_nearest_neighbors(const KDTree<float3> &tree,
   r_indices.drop_front(dst_i).fill(0);
 }
 
-/**
- * Map every element to the index of the group it is in, and group all elements by that index.
- */
-static GroupedSpan<int> group_elements(const Span<int> group_ids,
-                                       const VectorSet<int> &group_indexing,
-                                       MutableSpan<int> r_group_index_by_element,
-                                       Array<int> &r_offset_data,
-                                       Array<int> &r_index_data)
+static void find_neighbors(const KDTree<float3> &tree,
+                           const Span<float3> positions,
+                           const IndexMask &mask,
+                           const OffsetIndices<int> offsets,
+                           MutableSpan<int> r_indices)
 {
-  threading::parallel_for(group_ids.index_range(), 2048, [&](const IndexRange range) {
-    for (const int i : range) {
-      r_group_index_by_element[i] = group_indexing.index_of(group_ids[i]);
+  threading::parallel_for(mask.index_range(), 1024, [&](const IndexRange range) {
+    Vector<KDTree<float3>::Nearest, 16> buffer;
+    mask.slice(range).foreach_index([&](const int index) {
+      const IndexRange dst_range = offsets[index];
+      if (!dst_range.is_empty()) {
+        find_nearest_non_self_n(
+            tree, positions[index], index, buffer, r_indices.slice(dst_range));
+      }
+    });
+  });
+}
+
+static void find_neighbors(const KDTree<float3> &tree,
+                           const Span<float3> positions,
+                           const Span<int> indices,
+                           const OffsetIndices<int> offsets,
+                           MutableSpan<int> r_indices)
+{
+  threading::parallel_for(indices.index_range(), 1024, [&](const IndexRange range) {
+    Vector<KDTree<float3>::Nearest, 16> buffer;
+    for (const int index : indices.slice(range)) {
+      const IndexRange dst_range = offsets[index];
+      if (!dst_range.is_empty()) {
+        find_nearest_non_self_n(
+            tree, positions[index], index, buffer, r_indices.slice(dst_range));
+      }
     }
   });
-  return offset_indices::build_groups_from_indices(
-      r_group_index_by_element, group_indexing.size(), r_offset_data, r_index_data);
 }
 
 class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
@@ -113,7 +127,6 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
                                               const IndexMask &mask,
                                               ResourceScope &scope) const final
   {
-    const int array_size = mask.min_array_size();
     if (!context.attributes()) {
       return nullptr;
     }
@@ -128,89 +141,93 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
     const VArray<int> group_ids = evaluator.get_evaluated<int>(1);
     const VArray<int> counts = evaluator.get_evaluated<int>(2);
 
-    /* Group all elements by their group ID, and find the elements to look up in every group. */
-    Array<int> group_index_by_element(domain_size, 0);
-    Array<int> offset_data;
-    Array<int> index_data;
+    /* The size of each output list is limited by the number of other elements in the group. */
+    Array<int> &offset_data = scope.construct<Array<int>>(mask.min_array_size() + 1, 0);
+    const auto build_offsets = [&](const auto &get_group_size) {
+      mask.foreach_index([&](const int i) {
+        offset_data[i] = std::clamp(counts[i], 0, get_group_size(i) - 1);
+      });
+      return offset_indices::accumulate_counts_to_offsets(offset_data);
+    };
+    const auto build_result = [&](const OffsetIndices<int> offsets, const Span<int> indices) {
+      return &scope.construct<GVVectorArray_For_GGroupedSpan>(
+          GGroupedSpan(offsets, GSpan(indices)));
+    };
+
+    /* With a full mask, we can run query's in the tree's internal index order, which can be much
+     * faster because neighboring indices will be spatially contiguous and therefore make better
+     * use of caches during traversal. Even with scattered writes from multiple threads, lookup
+     * cost dominates and this is a significant performance improvement. */
+    const bool query_all = mask.size() == domain_size;
+
+    if (group_ids.is_single()) {
+      const OffsetIndices<int> offsets = build_offsets([&](const int /*i*/) {
+        return domain_size;
+      });
+      MutableSpan<int> result = scope.construct<Array<int>>(offsets.total_size());
+      if (result.is_empty()) {
+        return build_result(offsets, result);
+      }
+      const KDTree<float3> tree(positions);
+      if (query_all) {
+        find_neighbors(tree, positions, tree.tree_indices(), offsets, result);
+      }
+      else {
+        find_neighbors(tree, positions, mask, offsets, result);
+      }
+      return build_result(offsets, result);
+    }
+    const VArraySpan<int> group_ids_span(group_ids);
+
+    Array<int> group_indices(domain_size);
+    const int groups_num = array_utils::group_ids_to_indices(
+        group_ids_span, IndexMask(domain_size), group_indices);
+
+    Array<int> tree_offset_data;
+    Array<int> tree_index_data;
+    const GroupedSpan<int> tree_indices_by_group = offset_indices::build_groups_from_indices(
+        group_indices, groups_num, tree_offset_data, tree_index_data);
+
+    const OffsetIndices<int> offsets = build_offsets([&](const int i) {
+      return int(tree_indices_by_group[group_indices[i]].size());
+    });
+    MutableSpan<int> result = scope.construct<Array<int>>(offsets.total_size());
+    if (result.is_empty()) {
+      return build_result(offsets, result);
+    }
+
+    /* When only some elements are looked up, they are grouped separately. */
+    GroupedSpan<int> lookup_indices_by_group;
     Array<int> lookup_offset_data;
     Array<int> lookup_index_data;
-    GroupedSpan<int> elements_by_group;
-    GroupedSpan<int> lookups_by_group;
-    if (group_ids.is_single()) {
-      offset_data = {0, domain_size};
-      index_data.reinitialize(domain_size);
-      array_utils::fill_index_range(index_data.as_mutable_span());
-      elements_by_group = GroupedSpan<int>(OffsetIndices<int>(offset_data.as_span()), index_data);
-
-      lookup_offset_data = {0, int(mask.size())};
-      lookup_index_data.reinitialize(mask.size());
-      mask.to_indices<int>(lookup_index_data);
-      lookups_by_group = GroupedSpan<int>(OffsetIndices<int>(lookup_offset_data.as_span()),
-                                          lookup_index_data);
-    }
-    else {
-      const VArraySpan<int> group_ids_span(group_ids);
-      const VectorSet<int> group_indexing(group_ids_span);
-      elements_by_group = group_elements(
-          group_ids_span, group_indexing, group_index_by_element, offset_data, index_data);
-
+    if (!query_all) {
       Array<int> lookup_group_indices(mask.size());
-      mask.foreach_index_optimized<int>([&](const int i, const int pos) {
-        lookup_group_indices[pos] = group_index_by_element[i];
-      });
-      lookups_by_group = offset_indices::build_groups_from_indices(lookup_group_indices,
-                                                                   group_indexing.size(),
-                                                                   lookup_offset_data,
-                                                                   lookup_index_data,
-                                                                   mask);
+      array_utils::gather(group_indices.as_span(), mask, lookup_group_indices.as_mutable_span());
+      lookup_indices_by_group = offset_indices::build_groups_from_indices(
+          lookup_group_indices, groups_num, lookup_offset_data, lookup_index_data, mask);
     }
 
-    /* The size of each output list is limited by the number of other elements in the group. */
-    Array<int> &offsets_data = scope.construct<Array<int>>(array_size + 1, 0);
-    mask.foreach_index([&](const int64_t i) {
-      const int group = group_index_by_element[i];
-      const int others_num = int(elements_by_group[group].size()) - 1;
-      offsets_data[i] = std::clamp(counts[i], 0, others_num);
+    /* The grain size should be larger as each tree gets smaller. */
+    const int avg_tree_size = domain_size / groups_num;
+    const int grain_size = std::max(8192 / avg_tree_size, 1);
+    threading::parallel_for(IndexRange(groups_num), grain_size, [&](const IndexRange range) {
+      AlignedBuffer<4096, 8> tree_buffer;
+      for (const int group_index : range) {
+        if (!query_all && lookup_indices_by_group[group_index].is_empty()) {
+          continue;
+        }
+        LinearAllocator<> tree_memory;
+        tree_memory.provide_buffer(tree_buffer);
+        const KDTree<float3> tree(positions, tree_indices_by_group[group_index], tree_memory);
+        find_neighbors(tree,
+                       positions,
+                       query_all ? tree.tree_indices() : lookup_indices_by_group[group_index],
+                       offsets,
+                       result);
+      }
     });
-    const OffsetIndices<int> offsets = offset_indices::accumulate_counts_to_offsets(offsets_data);
 
-    MutableSpan<int> result = scope.construct<Array<int>>(offsets.total_size());
-
-    const int groups_num = elements_by_group.size();
-    threading::parallel_for(
-        IndexRange(groups_num),
-        512,
-        [&](const IndexRange range) {
-          for (const int group : range) {
-            const Span<int> lookups = lookups_by_group[group];
-            if (lookups.is_empty()) {
-              continue;
-            }
-            const Span<int> elements = elements_by_group[group];
-            KDTree<float3> *tree = build_kdtree(positions, elements);
-            /* The lookups within a group are processed in parallel as well, because there is
-             * often just a single large group. */
-            threading::parallel_for(
-                lookups.index_range(), 1024, [&](const IndexRange lookups_range) {
-                  Vector<KDTreeNearest<float3>> nearest_buffer;
-                  for (const int i : lookups.slice(lookups_range)) {
-                    const IndexRange dst_range = offsets[i];
-                    if (dst_range.is_empty()) {
-                      continue;
-                    }
-                    nearest_buffer.reinitialize(dst_range.size() + 1);
-                    find_nearest_neighbors(
-                        *tree, positions[i], i, nearest_buffer, result.slice(dst_range));
-                  }
-                });
-            kdtree_free<float3>(tree);
-          }
-        },
-        threading::individual_task_sizes(
-            [&](const int group) { return elements_by_group[group].size(); }, domain_size));
-
-    return &scope.construct<GVVectorArray_For_GGroupedSpan>(
-        GGroupedSpan(offsets, GSpan(result.as_span())));
+    return build_result(offsets, result);
   }
 
   void foreach_recursive_field(FunctionRef<void(const GField &)> fn) const override
