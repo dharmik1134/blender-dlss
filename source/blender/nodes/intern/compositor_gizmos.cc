@@ -527,9 +527,11 @@ static void node_input_from_rect(bNode *node,
       nullptr, RNA_NodeSocket, const_cast<bNodeSocket *>(height_input));
 
   const float xmin = (rect->xmin * dims.x - offset.x) / pixel_size.x;
-  const float width = (rect->xmax * dims.x - offset.x - xmin) / pixel_size.x;
+  const float xmax = (rect->xmax * dims.x - offset.x) / pixel_size.x;
+  const float width = xmax - xmin;
   const float ymin = (rect->ymin * dims.y - offset.y) / pixel_size.y;
-  const float height = (rect->ymax * dims.y - offset.y - ymin) / pixel_size.y;
+  const float ymax = (rect->ymax * dims.y - offset.y) / pixel_size.y;
+  const float height = ymax - ymin;
 
   RNA_int_set(&x_input_rna_pointer, "default_value", math::round(xmin));
   RNA_int_set(&y_input_rna_pointer, "default_value", math::round(ymin));
@@ -1456,8 +1458,8 @@ static void gizmo_node_translate_prop_offset_get(const wmGizmo *gz,
   const bNodeSocket *y_input = bke::node_find_socket(*node, SOCK_IN, "Y"_ustr);
   const float y = y_input->default_value_typed<bNodeSocketValueFloat>()->value;
 
-  gz_offset[0] = (x + offset.x) * pixel_size.x;
-  gz_offset[1] = (y + offset.y) * pixel_size.y;
+  gz_offset[0] = x * pixel_size.x + offset.x;
+  gz_offset[1] = y * pixel_size.y + offset.y;
   gz_offset[2] = 0.0f;
 }
 
@@ -1490,7 +1492,7 @@ void translate_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
   translate_group->state.dims = GIZMO_NODE_DEFAULT_DIMS;
   translate_group->state.offset = float2(0.0f);
-  translate_group->state.offset = float2(1.0f);
+  translate_group->state.pixel_size = float2(1.0f);
 
   translate_group->border = WM_gizmo_new("GIZMO_GT_move_3d", gzgroup, nullptr);
 

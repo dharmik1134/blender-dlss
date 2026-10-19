@@ -108,7 +108,7 @@ class Context : public compositor::Context {
       return compositor::Domain(int2(draw_ctx->viewport_size_get()));
     }
 
-    /* A viewport render, the domain is the entire viewport, but we adapt the pixel size to to the
+    /* A viewport render, the domain is the entire viewport, but we adapt the pixel size to the
      * render size. */
     if (draw_ctx->is_viewport_image_render()) {
       compositor::Domain domain = compositor::Domain(int2(draw_ctx->viewport_size_get()));

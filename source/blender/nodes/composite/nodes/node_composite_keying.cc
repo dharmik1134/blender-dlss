@@ -699,7 +699,7 @@ class KeyingOperation : public NodeOperation {
   {
     const float pixel_size = math::average(this->get_input("Image").domain().pixel_size);
     const int size = this->get_input("Postprocess Dilate Size").get_single_value_default<int>();
-    return math::max(0, int(size * pixel_size));
+    return int(size * pixel_size);
   }
 
   Result compute_feathered_matte(Result &input_matte)

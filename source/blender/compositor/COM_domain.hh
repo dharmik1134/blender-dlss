@@ -94,8 +94,8 @@ struct RealizationOptions {
  * deviation from EXR is that we store the offset of the display window as the translation of the
  * transformation, which works better in practice.
  *
- * The image additionally have a pixel_size property, which is the ratio between the data size of
- * the image relative to its original source. For instance, an image might be a downsampled proxy
+ * Images additionally have a pixel_size property, which is the ratio between the data size of the
+ * image relative to its original source. For instance, an image might be a downsampled proxy
  * version of an original image, so for a 50% proxy, the pixel size would be 0.5 along both axis.
  * Furthermore, anamorphic images can also be represented using different pixel sizes along each
  * direction. Operations will typically multiply pixel-sized inputs by the pixel size to retain the

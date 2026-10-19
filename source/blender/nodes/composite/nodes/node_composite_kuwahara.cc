@@ -160,8 +160,7 @@ class ConvertKuwaharaOperation : public NodeOperation {
 
     Result &size_input = get_input("Size");
     if (size_input.is_single_value()) {
-      const int size = int(size_input.get_single_value<float>() * pixel_size);
-      GPU_shader_uniform_1i(shader, "size", size);
+      GPU_shader_uniform_1i(shader, "size", int(size_input.get_single_value<float>()));
     }
     else {
       size_input.bind_as_texture(shader, "size_tx");
