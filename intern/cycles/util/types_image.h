@@ -103,9 +103,11 @@ struct KernelImageInfo {
   uint64_t data = 0;
   /* Data Type */
   uint data_type = IMAGE_DATA_NUM_TYPES;
-  /* Interpolation and extension type. */
+  /* Interpolation and extension type, `extension` is for the S (horizontal) axis
+   * and `extension_t` for the T (vertical) axis. */
   uint interpolation = INTERPOLATION_NONE;
   uint extension = EXTENSION_REPEAT;
+  uint extension_t = EXTENSION_REPEAT;
   /* Dimensions. */
   uint width = 0;
   uint height = 0;
@@ -161,9 +163,11 @@ struct KernelImageTexture {
   /* Image dimensions */
   int width = 0;
   int height = 0;
-  /* Interpolation and extension type. */
+  /* Interpolation and extension type, `extension` is for the S (horizontal) axis
+   * and `extension_t` for the T (vertical) axis. */
   uint interpolation = INTERPOLATION_NONE;
   uint extension = EXTENSION_REPEAT;
+  uint extension_t = EXTENSION_REPEAT;
   /* Transform for 3D textures. */
   uint use_transform_3d = false;
   Transform transform_3d = transform_zero();
