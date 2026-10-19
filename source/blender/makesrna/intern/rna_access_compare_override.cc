@@ -727,9 +727,13 @@ bool RNA_struct_override_matches(Main *bmain,
   {
     PropertyRNA *rawprop = static_cast<PropertyRNA *>(iter.ptr.data);
     PropertyRNA *rawprop_reference = rawprop;
-    if (ptr_local->type != ptr_reference->type && rawprop->magic == RNA_MAGIC) {
-      /* Use each type's own definition, including its defaults and access callbacks. */
-      rawprop_reference = RNA_struct_find_property(ptr_reference, rawprop->identifier);
+    if (ptr_local->type != ptr_reference->type) {
+      /* Use each side's own definition, including defaults, access callbacks, and custom
+       * property array element types. */
+      rawprop_reference = rawprop->magic == RNA_MAGIC ?
+                              RNA_struct_find_property(ptr_reference, rawprop->identifier) :
+                              reinterpret_cast<PropertyRNA *>(rna_idproperty_find(
+                                  ptr_reference, reinterpret_cast<IDProperty *>(rawprop)->name));
       if (!rawprop_reference) {
         continue;
       }
@@ -755,6 +759,13 @@ bool RNA_struct_override_matches(Main *bmain,
           memcmp(a.arraylength, b.arraylength, sizeof(a.arraylength[0]) * a.arraydimension) != 0 ||
           prop_local.is_array != prop_reference.is_array ||
           prop_local.array_len != prop_reference.array_len)
+      {
+        continue;
+      }
+      if (ELEM(a.type, PROP_POINTER, PROP_COLLECTION) &&
+          !rna_struct_override_type_matches(
+              RNA_property_pointer_type(ptr_local, rawprop),
+              RNA_property_pointer_type(ptr_reference, rawprop_reference)))
       {
         continue;
       }
