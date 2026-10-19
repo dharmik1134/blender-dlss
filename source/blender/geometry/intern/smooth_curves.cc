@@ -6,6 +6,8 @@
  * \ingroup geo
  */
 
+#include <type_traits>
+
 #include "BKE_attribute_math.hh"
 #include "BKE_curves.hh"
 #include "BKE_curves_utils.hh"
@@ -24,6 +26,10 @@ namespace blender::geometry {
 
 namespace {
 
+/* Plain-old-data mirrors of the small float vector types. Their memory layout matches the
+ * corresponding #VecBase types, but their simple layout of consecutive floats lets the compiler
+ * auto-vectorize the smoothing loop below. The union-based #VecBase layout (with its swizzle
+ * members) otherwise prevents that. */
 struct PodFloat2 {
   float x, y;
 
@@ -76,6 +82,33 @@ template<> struct PodTypeOf<float2> {
 template<> struct PodTypeOf<float3> {
   using type = PodFloat3;
 };
+
+template<typename T> static typename PodTypeOf<T>::type to_pod(const T &value)
+{
+  using Point = typename PodTypeOf<T>::type;
+  if constexpr (std::is_same_v<T, float>) {
+    return value;
+  }
+  else if constexpr (std::is_same_v<T, float2>) {
+    return Point(value.x, value.y);
+  }
+  else {
+    return Point(value.x, value.y, value.z);
+  }
+}
+
+template<typename T> static T from_pod(const typename PodTypeOf<T>::type &value)
+{
+  if constexpr (std::is_same_v<T, float>) {
+    return value;
+  }
+  else if constexpr (std::is_same_v<T, float2>) {
+    return T(value.x, value.y);
+  }
+  else {
+    return T(value.x, value.y, value.z);
+  }
+}
 
 }  // namespace
 
@@ -166,59 +199,91 @@ static void gaussian_blur_1D(const Span<T> src,
                                IndexRange(safe_end, total_points - safe_end)};
 
   devirtualize_varray(influence_by_point, [&](const auto influence_by_point) {
-    // threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
     for (const IndexRange edge : edges) {
       threading::parallel_for(edge, grain_size, [&](const IndexRange range) {
         for (const int64_t index : range) {
-          if (index < safe_begin || index >= safe_end) {
-            if (ELEM(index, 0, last_pt) && !smooth_ends && !is_cyclic) {
-              dst[index] = src[index];
-              continue;
-            }
-
-            T accum(0);
-            double total_w = 0.0;
-            const T cval = src[index];
-
-            for (const StepWeight &sw : step_weights) {
-              const int64_t offset = sw.offset;
-              double w_before = sw.w_diff;
-              double w_after = sw.w_diff;
-
-              int64_t before = index - offset;
-              int64_t after = index + offset;
-
-              if (is_cyclic) {
-                before = before % total_points;
-                if (before < 0) {
-                  before += total_points;
-                }
-                after = after % total_points;
-              }
-              else {
-                if (!smooth_ends && (before < 0)) {
-                  w_before *= -before / float(index);
-                }
-                before = math::max(before, int64_t(0));
-
-                if (!smooth_ends && (after > last_pt)) {
-                  w_after *= (after - (total_points - 1)) / float(total_points - 1 - index);
-                }
-                after = math::min(after, last_pt);
-              }
-
-              accum += (src[before] - cval) * w_before;
-              accum += (src[after] - cval) * w_after;
-              total_w += w_before + w_after;
-            }
-            total_w += final_w_diff;
-            dst[index] = cval + (influence_by_point[index] * accum) / total_w;
+          if (ELEM(index, 0, last_pt) && !smooth_ends && !is_cyclic) {
+            dst[index] = src[index];
+            continue;
           }
+
+          T accum(0);
+          double total_w = 0.0;
+          const T cval = src[index];
+
+          for (const StepWeight &sw : step_weights) {
+            const int64_t offset = sw.offset;
+            double w_before = sw.w_diff;
+            double w_after = sw.w_diff;
+
+            int64_t before = index - offset;
+            int64_t after = index + offset;
+
+            if (is_cyclic) {
+              before = before % total_points;
+              if (before < 0) {
+                before += total_points;
+              }
+              after = after % total_points;
+            }
+            else {
+              if (!smooth_ends && (before < 0)) {
+                w_before *= -before / float(index);
+              }
+              before = math::max(before, int64_t(0));
+
+              if (!smooth_ends && (after > last_pt)) {
+                w_after *= (after - (total_points - 1)) / float(total_points - 1 - index);
+              }
+              after = math::min(after, last_pt);
+            }
+
+            accum += (src[before] - cval) * w_before;
+            accum += (src[after] - cval) * w_after;
+            total_w += w_before + w_after;
+          }
+          total_w += final_w_diff;
+          dst[index] = cval + (influence_by_point[index] * accum) / total_w;
         }
       });
     }
     threading::parallel_for(safe, grain_size, [&](const IndexRange range) {
-      for (const int64_t index : range) {
+      using Point = typename PodTypeOf<T>::type;
+      const T *const src_data = src.data();
+      T *const dst_data = dst.data();
+
+      constexpr int64_t lanes = 4;
+      int64_t index = range.start();
+      for (; index + lanes <= range.one_after_last(); index += lanes) {
+        Point center[lanes];
+        Point accum[lanes];
+        for (const int64_t lane : IndexRange(lanes)) {
+          center[lane] = to_pod(src_data[index + lane]);
+          accum[lane] = Point(0);
+        }
+        for (const StepWeight &sw : step_weights) {
+          const int64_t offset = sw.offset;
+          const float w = sw.w_diff;
+/* -O3 completely unrolls this loop and then fails to SLP-vectorize the lane math
+ * (measured ~3x slower); force it to stay rolled. */
+#if defined(__GNUC__) && !defined(__clang__)
+#  pragma GCC unroll 1
+#endif
+          for (const int64_t lane : IndexRange(lanes)) {
+            const Point before = to_pod(src_data[index - offset + lane]);
+            const Point after = to_pod(src_data[index + offset + lane]);
+            accum[lane] = accum[lane] + (before - center[lane]) * w;
+            accum[lane] = accum[lane] + (after - center[lane]) * w;
+          }
+        }
+        for (const int64_t lane : IndexRange(lanes)) {
+          const Point result = center[lane] +
+                               accum[lane] *
+                                   (float(influence_by_point[index + lane]) * inv_total_w);
+          dst_data[index + lane] = from_pod<T>(result);
+        }
+      }
+      for (; index < range.one_after_last(); ++index) {
         T accum(0);
         const T cval = src[index];
         for (const StepWeight &sw : step_weights) {
