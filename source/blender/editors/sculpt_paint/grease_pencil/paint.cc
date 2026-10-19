@@ -179,8 +179,8 @@ class PaintOperation : public GreasePencilStrokeOperation {
   bke::greasepencil::Drawing *drawing_;
   int frame_number_;
   Vector<ed::greasepencil::MutableDrawingInfo> multi_frame_drawings_;
-  float fill_pressure_sum_ = 0.0f;
-  int fill_pressure_count_ = 0;
+  float fill_opacity_sum_ = 0.0f;
+  int fill_opacity_count_ = 0;
 
   /** Screen space coordinates from input samples. */
   Vector<float2> screen_space_coords_orig_;
@@ -713,11 +713,11 @@ struct PaintOperationExecutor {
     if(bke::SpanAttributeWriter<float> fill_opacities = attributes.lookup_or_add_for_write_span<float>("fill_opacity", 
                                                                                                         bke::AttrDomain::Curve, 
                                                                                                         bke::AttributeInitValue(1.0f))){
-      self.fill_pressure_sum_ += extension_sample.pressure;
-      self.fill_pressure_count_++;
+      self.fill_opacity_sum_ += opacity;
+      self.fill_opacity_count_++;
       
-      const float avg_pressure = self.fill_pressure_sum_ / self.fill_pressure_count_;
-      fill_opacities.span[active_curve] = avg_pressure;
+      const float avg_opacity = self.fill_opacity_sum_ / self.fill_opacity_count_;
+      fill_opacities.span[active_curve] = avg_opacity;
 
       fill_opacities.finish();
     }
@@ -1727,7 +1727,9 @@ void PaintOperation::on_stroke_done(const bContext &C)
     bke::SpanAttributeWriter<float> fill_opacities = attributes.lookup_for_write_span<float>(
         "fill_opacity");
     BLI_assert(fill_opacities);
-    fill_opacities.span[active_curve] = start_opacity_;
+    //testing
+    fill_opacities.span[active_curve] = fill_opacity_count_ > 0 ? fill_opacity_sum_ / fill_opacity_count_ : 1.0f;
+    //testing
     fill_opacities.finish();
   }
 
