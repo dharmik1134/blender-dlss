@@ -261,6 +261,41 @@ void Bundle::merge_override(const Bundle &other)
   }
 }
 
+static void merge_nested_recursive(Bundle &dst,
+                                   const Bundle &src,
+                                   Vector<BundleKey> &path,
+                                   const FunctionRef<void(Span<BundleKey> path)> on_collision)
+{
+  for (const auto &item : src.items()) {
+    if (dst.add(item.key, item.value)) {
+      continue;
+    }
+    path.append(item.key);
+    BundlePtr *dst_child = dst.lookup(item.key)->as_pointer<BundlePtr>();
+    const BundlePtr *src_child = item.value.as_pointer<BundlePtr>();
+    if (dst_child && src_child) {
+      if (!*dst_child) {
+        *dst_child = *src_child;
+      }
+      else if (*src_child) {
+        merge_nested_recursive(
+            dst_child->ensure_mutable_inplace(), **src_child, path, on_collision);
+      }
+    }
+    else if (on_collision) {
+      on_collision(path);
+    }
+    path.pop_last();
+  }
+}
+
+void Bundle::merge_nested(const Bundle &other,
+                          const FunctionRef<void(Span<BundleKey> path)> on_collision)
+{
+  Vector<BundleKey> path;
+  merge_nested_recursive(*this, other, path, on_collision);
+}
+
 void Bundle::ensure_owns_direct_data()
 {
   for (const auto &item : items_.items()) {

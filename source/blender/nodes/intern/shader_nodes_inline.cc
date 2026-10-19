@@ -1186,12 +1186,33 @@ class ShaderNodesInliner {
       return;
     }
 
+    const SocketInContext merge_socket = node.input_socket(1);
+    const SocketValue *merge_value = value_by_socket_.lookup_ptr(merge_socket);
+    if (!merge_value) {
+      /* The merge option is not known yet, so schedule it for now. */
+      this->schedule_socket(merge_socket);
+      return;
+    }
+    const std::optional<PrimitiveSocketValue> merge_primitive = merge_value->to_primitive(
+        *merge_socket->typeinfo);
+    if (!merge_primitive) {
+      this->report_required_constant_input_or_backtrack(
+          node, TIP_("Merge input has to be a constant value"));
+      this->store_socket_value_fallback(socket);
+      return;
+    }
+    const bool merge = std::get<bool>(merge_primitive->value);
+
     Set<StringRef> existing_keys;
     auto joined_bundle = std::make_shared<BundleSocketValue>();
     for (const SocketValue &value : multi_input_value.values) {
       const auto *bundle_value = std::get_if<BundleSocketValuePtr>(&value.value);
       if (!bundle_value || !*bundle_value) {
         /* Ignore invalid values. */
+        continue;
+      }
+      if (merge) {
+        merge_bundle_nested(*joined_bundle, **bundle_value);
         continue;
       }
       for (const BundleSocketValue::Item &item : (*bundle_value)->items) {
@@ -1201,6 +1222,41 @@ class ShaderNodesInliner {
       }
     }
     this->store_socket_value(socket, {BundleSocketValuePtr{joined_bundle}});
+  }
+
+  /**
+   * Add items from #src that don't exist in #dst yet. When both have a bundle under the same key,
+   * their contents are merged recursively. Other collisions keep the existing item. Same as
+   * #Bundle::merge_nested.
+   */
+  static void merge_bundle_nested(BundleSocketValue &dst, const BundleSocketValue &src)
+  {
+    for (const BundleSocketValue::Item &src_item : src.items) {
+      BundleSocketValue::Item *dst_item = nullptr;
+      for (BundleSocketValue::Item &item : dst.items) {
+        if (item.key == src_item.key) {
+          dst_item = &item;
+          break;
+        }
+      }
+      if (!dst_item) {
+        dst.items.append(src_item);
+        continue;
+      }
+      auto *dst_child = std::get_if<BundleSocketValuePtr>(&dst_item->value.value);
+      const auto *src_child = std::get_if<BundleSocketValuePtr>(&src_item.value.value);
+      if (!dst_child || !src_child || !*src_child) {
+        continue;
+      }
+      if (!*dst_child) {
+        *dst_child = *src_child;
+        continue;
+      }
+      /* The child bundle may be shared with an input, so merge into a copy. */
+      auto merged_child = std::make_shared<BundleSocketValue>(**dst_child);
+      merge_bundle_nested(*merged_child, **src_child);
+      *dst_child = std::move(merged_child);
+    }
   }
 
   void handle_output_socket__menu_switch(const SocketInContext &socket)

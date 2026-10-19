@@ -20,15 +20,20 @@ static void node_declare(NodeDeclarationBuilder &b)
       .multi_input()
       .description(
           "Bundles to join together on the top level for each bundle. When there are duplicates, "
-          "only "
-          "the first occurrence is used");
+          "only the first occurrence is used");
   b.add_output<decl::Bundle>("Bundle"_ustr).align_with_previous().propagate_all();
+  b.add_input<decl::Bool>("Merge"_ustr)
+      .description(
+          "When the same key refers to a bundle in multiple inputs, merge their contents "
+          "recursively instead of only using the first one. Duplicate keys within them "
+          "still use the first occurrence");
 }
 
 static void node_geo_exec(GeoNodeExecParams params)
 {
   GeoNodesMultiInput<BundlePtr> bundles = params.extract_input<GeoNodesMultiInput<BundlePtr>>(
       "Bundle"_ustr);
+  const bool merge = params.extract_input<bool>("Merge"_ustr);
 
   if (bundles.values.is_empty()) {
     params.set_default_remaining_outputs();
@@ -50,15 +55,22 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
   Bundle &mutable_output_bundle = output_bundle.ensure_mutable_inplace();
 
-  VectorSet<BundleKey> overridden_keys;
+  VectorSet<std::string> overridden_keys;
   for (; bundle_i < bundles.values.size(); bundle_i++) {
     BundlePtr &bundle = bundles.values[bundle_i];
     if (!bundle) {
       continue;
     }
-    for (const auto &item : bundle->items()) {
-      if (!mutable_output_bundle.add(item.key, item.value)) {
-        overridden_keys.add(item.key);
+    if (merge) {
+      mutable_output_bundle.merge_nested(*bundle, [&](const Span<BundleKey> path) {
+        overridden_keys.add(Bundle::combine_path(path));
+      });
+    }
+    else {
+      for (const auto &item : bundle->items()) {
+        if (!mutable_output_bundle.add(item.key, item.value)) {
+          overridden_keys.add(item.key.ustr().ref());
+        }
       }
     }
   }

@@ -154,6 +154,12 @@ class Bundle : public ImplicitSharingMixin {
 
   void merge(const Bundle &other);
   void merge_override(const Bundle &other);
+  /**
+   * Add items from #other that don't exist yet. When both bundles have a bundle under the same
+   * key, their contents are merged recursively. Other collisions keep the existing item.
+   */
+  void merge_nested(const Bundle &other,
+                    FunctionRef<void(Span<BundleKey> path)> on_collision = {});
 
   bool is_empty() const;
   int64_t size() const;
