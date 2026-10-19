@@ -46,6 +46,8 @@ void GPU_init()
 
 void GPU_exit()
 {
+  gpu_thread_contexts_free();
+
   gpu_batch_exit();
 
   GPU_pass_cache_free();
