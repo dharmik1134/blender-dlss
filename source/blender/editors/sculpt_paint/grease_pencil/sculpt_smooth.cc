@@ -123,14 +123,14 @@ void SmoothOperation::on_stroke_extended(const bContext &C, const InputSample &e
         const VArray<bool> cyclic = curves.cyclic();
         const int iterations = 2;
 
-        const VArray<float> influences = VArray<float>::from_func(
-            view_positions.size(), [&](const int64_t point_) {
-              return brush_point_influence(paint,
-                                           brush,
-                                           view_positions[point_],
-                                           extension_sample,
-                                           params.multi_frame_falloff);
-            });
+        Array<float> influence_array(view_positions.size());
+        threading::parallel_for(view_positions.index_range(), 4096, [&](const IndexRange range) {
+          for (const int64_t point : range) {
+            influence_array[point] = brush_point_influence(
+                paint, brush, view_positions[point], extension_sample, params.multi_frame_falloff);
+          }
+        });
+        const VArray<float> influences = VArray<float>::from_span(influence_array);
         Array<bool> selection_array(curves.points_num());
         point_mask.to_bools(selection_array);
         const VArray<bool> selection_varray = VArray<bool>::from_span(selection_array);
