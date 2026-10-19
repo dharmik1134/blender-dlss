@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup geo
+ */
+
 #include "BLI_array_utils.hh"
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_index_mask.hh"
@@ -627,7 +631,7 @@ std::optional<Mesh *> mesh_triangulate(const Mesh &src_mesh,
     if (!ELEM(attr.domain(), bke::AttrDomain::Point, bke::AttrDomain::Edge)) {
       continue;
     }
-    mesh->attribute_storage.wrap().add(attr.name(), attr.domain(), attr.data_type(), attr.data());
+    mesh->attribute_storage.wrap().add(attr.name(), attr.domain(), attr.data());
   }
 
   bke::MutableAttributeAccessor attributes = mesh->attributes_for_write();

@@ -31,6 +31,13 @@ class MotionPath : Overlay {
   PassSimple::Sub *line_ps_ = nullptr;
   PassSimple::Sub *vert_ps_ = nullptr;
 
+  /**
+   * Non-owning #Batch wrappers around the motion path batches.
+   *
+   * The motion path batches are owned by the motion path data.
+   */
+  Vector<BatchPtr> motion_path_batches_;
+
  public:
   void begin_sync(Resources &res, const State &state) final
   {
@@ -93,6 +100,7 @@ class MotionPath : Overlay {
     }
     GPU_framebuffer_bind(framebuffer);
     manager.submit(motion_path_ps_, view);
+    motion_path_batches_.clear();
   }
 
  private:
@@ -103,7 +111,7 @@ class MotionPath : Overlay {
                         bMotionPath *mpath)
   {
     /* Avoid 0 size allocations. Current code to calculate motion paths should
-     * sanitize this already [see animviz_verify_motionpaths()], we might however
+     * sanitize this already [see animviz_ensure_motionpath()], we might however
      * encounter an older file where this was still possible. */
     if (mpath->length == 0) {
       return;
@@ -162,7 +170,7 @@ class MotionPath : Overlay {
       BKE_camera_multiview_window_matrix(&scene->r, camera_eval, nullptr, window_matrix.ptr());
       /* Storing the inverse perspective matrix of the current camera to convert the verts stored
        * in NDC space, back into world space from the point of view of the current camera. See
-       * `anim_motion_paths.cc/motionpaths_calc_bake_targets`. */
+       * `anim_motion_paths.cc/motionpaths_calc_bake_target`. */
       camera_matrix = math::invert(window_matrix * camera_eval->world_to_object());
     }
 
@@ -179,9 +187,14 @@ class MotionPath : Overlay {
       sub.push_constant("custom_color_post", color_post);
       sub.push_constant("camera_object_persinv", camera_matrix);
 
-      gpu::Batch *geom = mpath_batch_points_get(mpath);
+      motion_path_batches_.append(make_batch_borrowed(mpath_batch_points_get(mpath)));
       /* Only draw the required range. */
-      sub.draw_expand(geom, GPU_PRIM_TRIS, 2, 1, frame_range.size() - 1, start_index);
+      sub.draw_expand(motion_path_batches_.last().get(),
+                      GPU_PRIM_TRIS,
+                      2,
+                      1,
+                      frame_range.size() - 1,
+                      start_index);
     }
 
     /* Draw points. */
@@ -196,9 +209,9 @@ class MotionPath : Overlay {
       sub.push_constant("custom_color_post", color_post);
       sub.push_constant("camera_object_persinv", camera_matrix);
 
-      gpu::Batch *geom = mpath_batch_points_get(mpath);
+      motion_path_batches_.append(make_batch_borrowed(mpath_batch_points_get(mpath)));
       /* Only draw the required range. */
-      sub.draw(geom, 1, frame_range.size(), start_index);
+      sub.draw(motion_path_batches_.last().get(), 1, frame_range.size(), start_index);
     }
 
     /* Draw frame numbers at each frame-step value. */

@@ -221,6 +221,7 @@ static void node_register()
                      "GeometryNodeForeachGeometryElementInput"_ustr,
                      GEO_NODE_FOREACH_GEOMETRY_ELEMENT_INPUT);
   ntype.ui_name = "For Each Geometry Element Input";
+  ntype.ui_description = "Input data for the for each geometry element zone";
   ntype.enum_name_legacy = "FOREACH_GEOMETRY_ELEMENT_INPUT";
   ntype.nclass = NODE_CLASS_INTERFACE;
   ntype.initfunc = node_init;
@@ -388,7 +389,7 @@ static void node_extra_info(NodeExtraInfoParams &params)
       NodeExtraInfoRow row;
       row.text = RPT_("Missing Geometry");
       row.tooltip = TIP_("Each output field has to correspond to a geometry that is above it");
-      row.icon = ICON_ERROR;
+      row.icon = ICON_STATUS_ERROR;
       params.rows.append(std::move(row));
     }
   }
@@ -464,6 +465,7 @@ static void node_register()
                      "GeometryNodeForeachGeometryElementOutput"_ustr,
                      GEO_NODE_FOREACH_GEOMETRY_ELEMENT_OUTPUT);
   ntype.ui_name = "For Each Geometry Element Output";
+  ntype.ui_description = "Output data from the for each geometry element zone";
   ntype.enum_name_legacy = "FOREACH_GEOMETRY_ELEMENT_OUTPUT";
   ntype.nclass = NODE_CLASS_INTERFACE;
   ntype.initfunc = node_init;

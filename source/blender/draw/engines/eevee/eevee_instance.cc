@@ -10,6 +10,7 @@
 
 #include "CLG_log.h"
 
+#include "BKE_camera.h"
 #include "BKE_global.hh"
 #include "BKE_object.hh"
 #include "BKE_scene.hh"
@@ -22,6 +23,7 @@
 
 #include "DEG_depsgraph_query.hh"
 
+#include "DNA_camera_types.h"
 #include "DNA_lightprobe_types.h"
 #include "DNA_modifier_types.h"
 
@@ -29,6 +31,7 @@
 #include "ED_view3d.hh"
 #include "GPU_context.hh"
 #include "GPU_pass.hh"
+#include "GPU_work_in_flight.hh"
 #include "IMB_imbuf_types.hh"
 
 #include "RE_pipeline.h"
@@ -85,39 +88,43 @@ void Instance::init()
     if (rv3d && (rv3d->persp == RV3D_CAMOB)) {
       camera = v3d->camera;
     }
+    /* Panoramic camera need the full film, none of the border resize below apply.
+     * TODO: passepartout crop is unsupported for panoramic camera.
+     * Could reuse the uv_scale/uv_bias remap already used for camera shift (see Camera::sync). */
+    const bool is_panoramic_camera =
+        camera && camera->type == OB_CAMERA &&
+        reinterpret_cast<const blender::Camera *>(camera->data)->type == CAM_PANO;
 
-    if (camera) {
-      if (scene->r.mode & R_BORDER) {
-        if (draw_ctx->is_viewport_image_render() || draw_ctx->is_viewport_xr()) {
+    if (draw_ctx->is_viewport_image_render() || draw_ctx->is_viewport_xr()) {
+      if (camera) {
+        if (!is_panoramic_camera && (scene->r.mode & R_BORDER)) {
           rect.xmin = scene->r.border.xmin * size[0];
           rect.ymin = scene->r.border.ymin * size[1];
           rect.xmax = scene->r.border.xmax * size[0];
           rect.ymax = scene->r.border.ymax * size[1];
         }
-        else {
-          rctf viewborder;
-          /* TODO(fclem) Might be better to get it from DRW. */
-          ED_view3d_calc_camera_border(scene, depsgraph, region, v3d, rv3d, false, &viewborder);
-          float viewborder_sizex = BLI_rctf_size_x(&viewborder);
-          float viewborder_sizey = BLI_rctf_size_y(&viewborder);
-          rect.xmin = floorf(viewborder.xmin + (scene->r.border.xmin * viewborder_sizex));
-          rect.ymin = floorf(viewborder.ymin + (scene->r.border.ymin * viewborder_sizey));
-          rect.xmax = floorf(viewborder.xmin + (scene->r.border.xmax * viewborder_sizex));
-          rect.ymax = floorf(viewborder.ymin + (scene->r.border.ymax * viewborder_sizey));
-          /* Clamp it to the viewport area. */
-          rect.xmin = max(rect.xmin, 0);
-          rect.ymin = max(rect.ymin, 0);
-          rect.xmax = min(rect.xmax, size.x);
-          rect.ymax = min(rect.ymax, size.y);
-        }
+      }
+      else if (v3d->flag2 & V3D_RENDER_BORDER) {
+        rect.xmin = v3d->render_border.xmin * size[0];
+        rect.ymin = v3d->render_border.ymin * size[1];
+        rect.xmax = v3d->render_border.xmax * size[0];
+        rect.ymax = v3d->render_border.ymax * size[1];
       }
     }
-    else if (v3d->flag2 & V3D_RENDER_BORDER) {
-      rect.xmin = v3d->render_border.xmin * size[0];
-      rect.ymin = v3d->render_border.ymin * size[1];
-      rect.xmax = v3d->render_border.xmax * size[0];
-      rect.ymax = v3d->render_border.ymax * size[1];
+    else {
+      rctf border;
+      if (rv3d && !is_panoramic_camera &&
+          BKE_camera_view_render_border(
+              scene, depsgraph, v3d, rv3d, size[0], size[1], &border, nullptr))
+      {
+        BLI_rcti_rctf_copy_floor(&rect, &border);
+      }
     }
+    /* Clamp it to the viewport area. */
+    rect.xmin = max(rect.xmin, 0);
+    rect.ymin = max(rect.ymin, 0);
+    rect.xmax = min(rect.xmax, size.x);
+    rect.ymax = min(rect.ymax, size.y);
 
     if (draw_ctx->is_viewport_image_render() || draw_ctx->is_viewport_xr()) {
       const float2 vp_size = draw_ctx->viewport_size_get();
@@ -171,8 +178,7 @@ void Instance::init(const int2 &output_res,
     if (depsgraph_last_update_ != DEG_get_update_count(depsgraph)) {
       sampling.reset();
     }
-    if (assign_if_different(is_viewport_compositor_enabled,
-                            draw_ctx->is_viewport_compositor_enabled()))
+    if (assign_if_different(is_viewport_compositor_used, draw_ctx->is_viewport_compositor_used()))
     {
       sampling.reset();
     }
@@ -210,10 +216,16 @@ void Instance::init(const int2 &output_res,
   if (is_viewport() && v3d && rv3d && rv3d->persp == RV3D_CAMOB && v3d->camera &&
       !draw_ctx->is_viewport_image_render() && !draw_ctx->is_viewport_xr())
   {
-    rctf camera_border;
     /* Anchor reference spheres to camera border. */
-    ED_view3d_calc_camera_border(
-        scene, depsgraph, draw_ctx->region, v3d, rv3d, false, &camera_border);
+    const rctf camera_border = BKE_camera_view_border(scene,
+                                                      depsgraph,
+                                                      v3d,
+                                                      rv3d,
+                                                      draw_ctx->region->winx,
+                                                      draw_ctx->region->winy,
+                                                      false,
+                                                      false,
+                                                      false);
     BLI_rcti_rctf_copy(&lookdev_rect, &camera_border);
   }
 
@@ -280,8 +292,13 @@ void Instance::init(const int2 &output_res,
   skip_render_ = !is_loaded(needed_shaders) || !film.is_valid_render_extent();
 
   if (!samples_in_flight) {
-    /** Allow up to 16 samples in flight on the GPU. */
+#ifdef USE_TIME_BASED_WORK_IN_FLIGHT
+    /** Allow up to 16 samples in flight on the GPU and start off with 1 sample. */
     samples_in_flight = new WorkInFlight(16, 1);
+#else
+    /** Allow up to 3 samples in flight on the GPU. */
+    samples_in_flight = gpu::WorkInFlight::create(3);
+#endif
   }
 }
 
@@ -703,6 +720,7 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
 
     samples_in_flight->end_work();
     GPU_render_step();
+    sampling.update_time();
 
 #if 0
     /* TODO(fclem) print progression. */
@@ -726,6 +744,7 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
   this->render_read_result(render_layer, view_name);
 
   if (!is_viewport()) {
+<<<<<<< HEAD
     char time_string[32];
     double current_time = BLI_time_now_seconds();
     BLI_timecode_string_from_time_simple(
@@ -733,6 +752,12 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
     std::string message = fmt::format(
         "Rendered {} samples in {} seconds", sampling.sample_index(), time_string);
     CLOG_INFO(&Instance::log, message.c_str());
+=======
+    double time_elapsed = BLI_time_now_seconds() - start_time;
+    std::string message = fmt::format(
+        "Rendered {} samples in {:.6f} seconds", sampling.sample_index(), time_elapsed);
+    CLOG_INFO(&Instance::log, "%s", message.c_str());
+>>>>>>> origin/main
   }
 
   if (!info_.empty()) {
@@ -765,7 +790,7 @@ void Instance::draw_viewport()
   render_sample();
   velocity.step_swap();
 
-  if (is_viewport_compositor_enabled) {
+  if (is_viewport_compositor_used) {
     this->film.write_viewport_compositor_passes();
   }
 
@@ -811,10 +836,14 @@ void Instance::draw_viewport_image_render()
     samples_in_flight->begin_work();
     this->render_sample();
     samples_in_flight->end_work();
+<<<<<<< HEAD
+=======
+    sampling.update_time();
+>>>>>>> origin/main
   } while (!sampling.finished_viewport());
   velocity.step_swap();
 
-  if (is_viewport_compositor_enabled) {
+  if (is_viewport_compositor_used) {
     this->film.write_viewport_compositor_passes();
   }
 }
@@ -856,6 +885,12 @@ void Instance::update_passes(RenderEngine *engine, Scene *scene, ViewLayer *view
         engine, scene, view_layer, RE_PASSNAME_##name, channels, chanid, type); \
   } \
   ((void)0)
+#define CHECK_PASS_DENOISING(name, type, channels, chanid) \
+  if (view_layer->eevee.denoising_pass_flags & (EEVEE_DENOISING_PASS_STORE)) { \
+    RE_engine_register_pass( \
+        engine, scene, view_layer, RE_PASSNAME_##name, channels, chanid, type); \
+  } \
+  ((void)0)
 
   CHECK_PASS_LEGACY(DEPTH, SOCK_FLOAT, 1, "Z");
   CHECK_PASS_LEGACY(MIST, SOCK_FLOAT, 1, "Z");
@@ -872,6 +907,11 @@ void Instance::update_passes(RenderEngine *engine, Scene *scene, ViewLayer *view
   CHECK_PASS_LEGACY(SHADOW, SOCK_RGBA, 3, "RGB");
   CHECK_PASS_LEGACY(AO, SOCK_RGBA, 3, "RGB");
   CHECK_PASS_EEVEE(TRANSPARENT, SOCK_RGBA, 4, "RGBA");
+  CHECK_PASS_DENOISING(DENOISING_DEPTH, SOCK_FLOAT, 1, "X");
+  CHECK_PASS_DENOISING(DENOISING_NORMAL, SOCK_VECTOR, 3, "XYZ");
+  CHECK_PASS_DENOISING(DENOISING_ROUGHNESS, SOCK_FLOAT, 1, "X");
+  CHECK_PASS_DENOISING(DENOISING_DIFFUSE_ALBEDO, SOCK_RGBA, 3, "RGB");
+  CHECK_PASS_DENOISING(DENOISING_SPECULAR_ALBEDO, SOCK_RGBA, 3, "RGB");
 
   for (ViewLayerAOV &aov : view_layer->aovs) {
     if ((aov.flag & AOV_CONFLICT) != 0) {

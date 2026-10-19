@@ -10,6 +10,7 @@
 
 #include "GPU_capabilities.hh"
 #include "GPU_platform.hh"
+#include "GPU_work_in_flight.hh"
 
 #include "gpu_backend.hh"
 
@@ -178,6 +179,19 @@ class GLBackend : public GPUBackend {
   {
     return new GLVertBuf();
   };
+
+  TopLevelAS *tlas_alloc(const char * /*name*/) override
+  {
+    /* OpenGL doesn't support Ray Queries. */
+    BLI_assert_unreachable();
+    return nullptr;
+  }
+  BottomLevelAS *blas_alloc(const char * /*name*/) override
+  {
+    /* OpenGL doesn't support Ray Queries. */
+    BLI_assert_unreachable();
+    return nullptr;
+  }
 
   GLSharedOrphanLists &shared_orphan_list_get()
   {

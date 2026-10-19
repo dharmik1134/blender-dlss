@@ -26,6 +26,8 @@
 
 #include "DRW_render.hh"
 
+#include "GPU_work_in_flight.hh"
+
 #include "eevee_ambient_occlusion.hh"
 #include "eevee_camera.hh"
 #include "eevee_cryptomatte.hh"
@@ -53,6 +55,13 @@
 #include "eevee_view.hh"
 #include "eevee_volume.hh"
 #include "eevee_world.hh"
+
+/* TODO, just for testing purposes to switch between semaphore and timer-based implementations. */
+#define USE_TIME_BASED_WORK_IN_FLIGHT
+
+namespace blender::gpu {
+class WorkInFlight;
+}  // namespace blender::gpu
 
 namespace blender::eevee {
 
@@ -170,8 +179,8 @@ class Instance : public DrawEngine {
   bool is_painting = false;
   /** True if current viewport is drawn during transforming operator. */
   bool is_transforming = false;
-  /** True if viewport compositor is enabled when drawing with this instance. */
-  bool is_viewport_compositor_enabled = false;
+  /** True if viewport compositor is used when drawing with this instance. */
+  bool is_viewport_compositor_used = false;
   /** True if overlays need to be displayed (only for viewport). */
   bool draw_overlays = false;
 
@@ -186,7 +195,11 @@ class Instance : public DrawEngine {
   GPUSamplerFiltering anisotropic_filtering = GPU_SAMPLER_FILTERING_DEFAULT;
 
   /** For limiting number of submitted samples in flight on the GPU. */
+#ifdef USE_TIME_BASED_WORK_IN_FLIGHT
   WorkInFlight *samples_in_flight = nullptr;
+#else
+  gpu::WorkInFlightPtr samples_in_flight;
+#endif
 
   /** Debug mode from debug value. */
   eDebugMode debug_mode = eDebugMode::DEBUG_NONE;
@@ -226,6 +239,11 @@ class Instance : public DrawEngine {
   StringRefNull name_get() final
   {
     return "EEVEE";
+  }
+
+  bool uses_render_border() const final
+  {
+    return true;
   }
 
   /* Render & Viewport. */

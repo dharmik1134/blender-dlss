@@ -83,7 +83,7 @@ void Sampling::init(const Scene *scene)
   /* Only multiply after to have full the full DoF web pattern for each time steps. */
   sample_count_ *= motion_blur_steps_;
 
-  auto clamp_value_load = [](float value) { return (value > 0.0) ? value : 1e20; };
+  auto clamp_value_load = [](float value) { return (value > 0.0) ? value : unclamped_max; };
 
   clamp_data_.sun_threshold = clamp_value_load(inst_.world.sun_threshold());
   clamp_data_.surface_direct = clamp_value_load(scene->eevee.clamp_surface_direct);
@@ -160,11 +160,17 @@ void Sampling::end_sync()
   }
 }
 
+void Sampling::update_time()
+{
+  if (time_limit_ > 0.0f) {
+    current_time_ = BLI_time_now_seconds();
+  }
+}
+
 bool Sampling::check_time_limit_reached() const
 {
   if (time_limit_ > 0.0f && sample_ > 0 && viewport_sample_ > 0) {
-    double current_time = BLI_time_now_seconds();
-    if (current_time - start_render_time_ >= time_limit_) {
+    if (current_time_ - start_render_time_ >= time_limit_) {
       return true;
     }
   }
@@ -280,6 +286,16 @@ void Sampling::step()
     data_.dimensions[SAMPLING_GBUFFER_U] = r[0];
     data_.dimensions[SAMPLING_GBUFFER_V] = r[1];
     data_.dimensions[SAMPLING_GBUFFER_W] = r[2];
+  }
+  {
+    /* Separate sequence for film accumulation buffer quantization dithering (see #129533).
+     * Only `SAMPLING_FILM_U` is used, but the array must stay a multiple of 4, so pad the
+     * remaining slots with the same value. */
+    double x, offset = 0;
+    BLI_halton_1d(19, offset, sample_ + 1, &x);
+    for (int i = 0; i < 4; i++) {
+      data_.dimensions[SAMPLING_FILM_U + i] = float(x);
+    }
   }
 
   for (int i : IndexRange(SAMPLING_DIMENSION_COUNT)) {
