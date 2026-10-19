@@ -169,10 +169,8 @@ bool VKVertexBuffer::acquire_staging_data()
   /* The copy from the staging buffer is ordered with existing uses of the buffer by the render
    * graph, so the buffer only has to be recreated when its size changes. */
   if (buffer_.is_allocated() && buffer_.size_in_bytes() != this->size_alloc_get()) {
-    if (vk_buffer_view_ != VK_NULL_HANDLE) {
-      VKDiscardPool::discard_pool_get().discard_buffer_view(vk_buffer_view_);
-      vk_buffer_view_ = VK_NULL_HANDLE;
-    }
+    /* The buffer view is destroyed together with the buffer. */
+    vk_buffer_view_ = VK_NULL_HANDLE;
     buffer_.free();
   }
 
