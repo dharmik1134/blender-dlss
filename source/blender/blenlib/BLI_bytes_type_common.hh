@@ -23,7 +23,7 @@
 
 namespace blender::bytes_type {
 
-inline constexpr Layout common_layouts[] = {
+constexpr Layout common_layouts[] = {
     {1, 1},   /* bool, int8_t */
     {4, 1},   /* ColorGeometry4b */
     {4, 2},   /* short2 */
@@ -46,7 +46,7 @@ constexpr bool is_common(const Layout layout)
 
 /** True if T is trivial and its layout is one of the #common_layouts. */
 template<typename T>
-inline constexpr bool is_common_v = std::is_trivial_v<T> && is_common(Layout::of<T>());
+constexpr bool is_common_v = std::is_trivial_v<T> && is_common(Layout::of<T>());
 
 /**
  * Call the templated function with the bytes type that has the given layout.
