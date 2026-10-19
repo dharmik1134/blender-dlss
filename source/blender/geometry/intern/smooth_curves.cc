@@ -66,7 +66,7 @@ static void gaussian_blur_1D(const Span<T> src,
 
   struct StepWeight {
     int64_t offset;  // could be a int but there would be wasted space, so why not?
-    double w_diff;
+    float w_diff;
   };
   Vector<StepWeight, 64> step_weights(iterations);
   /* Weight Initialization. */
@@ -83,7 +83,7 @@ static void gaussian_blur_1D(const Span<T> src,
   double safe_total_w = 0.0;
   for (const int64_t step : IndexRange(iterations)) {
     const int offset = iterations - step;
-    step_weights[step] = {offset, curr_w - curr_w2};
+    step_weights[step] = {offset, float(curr_w - curr_w2)};
     safe_total_w += 2.0 * step_weights[step].w_diff;
     curr_w *= (n_half + offset) / double(n_half + 1 - offset);
     curr_w2 *= (n_half * 3 + offset) / double(n_half * 3 + 1 - offset);
@@ -96,85 +96,77 @@ static void gaussian_blur_1D(const Span<T> src,
   const int64_t max_offset = iterations;
   const int64_t safe_begin = std::min(max_offset, total_points);
   const int64_t safe_end = std::max(safe_begin, total_points - max_offset);
-  const IndexRange safe(safe_begin, safe_end - safe_begin); /* may be empty */
 
   const int threads_num = BLI_system_thread_count();
   constexpr int64_t min_grain_size = 1024;
   constexpr int64_t max_grain_size = 32768;
 
   const int64_t grain_size = std::clamp(
-      (safe.size() - 1) / (threads_num * 4), min_grain_size, max_grain_size);
-
-  /* Compute and apply smoothing weights in a single parallel pass. */
+      (total_points - 1) / (threads_num * 4), min_grain_size, max_grain_size);
   devirtualize_varray(influence_by_point, [&](const auto influence_by_point) {
-    threading::parallel_for(safe, grain_size, [&](const IndexRange range) {
+    threading::parallel_for(dst.index_range(), grain_size, [&](const IndexRange range) {
       for (const int64_t index : range) {
-        T accum(0);
-        const T cval = src[index];
+        if (index < safe_begin || index >= safe_end) {
+            if (!smooth_ends && !is_cyclic && ELEM(index, 0, last_pt)) {
+              dst[index] = src[index];
+              continue;
+            }
 
-        for (const StepWeight &sw : step_weights) {
-          const int64_t offset = sw.offset;
-          double w = sw.w_diff;
+            T accum(0);
+            double total_w = 0.0;
+            const T cval = src[index];
 
-          int64_t before = index - offset;
-          int64_t after = index + offset;
-          accum += (src[before] - cval) * w;
-          accum += (src[after] - cval) * w;
+            for (const StepWeight &sw : step_weights) {
+              const int64_t offset = sw.offset;
+              double w_before = sw.w_diff;
+              double w_after = sw.w_diff;
+
+              int64_t before = index - offset;
+              int64_t after = index + offset;
+
+              if (is_cyclic) {
+                before = before % total_points;
+                if (before < 0) {
+                  before += total_points;
+                }
+                after = after % total_points;
+              }
+              else {
+                if (!smooth_ends && (before < 0)) {
+                  w_before *= -before / float(index);
+                }
+                before = math::max(before, int64_t(0));
+
+                if (!smooth_ends && (after > last_pt)) {
+                  w_after *= (after - (total_points - 1)) / float(total_points - 1 - index);
+                }
+                after = math::min(after, last_pt);
+              }
+
+              accum += (src[before] - cval) * w_before;
+              accum += (src[after] - cval) * w_after;
+              total_w += w_before + w_after;
+            }
+            total_w += final_w_diff;
+            dst[index] = cval + (influence_by_point[index] * accum) / total_w;
         }
-        dst[index] = cval + (influence_by_point[index] * accum * inv_total_w);
+        else {
+            T accum(0);
+            const T cval = src[index];
+
+            for (const StepWeight &sw : step_weights) {
+              const int64_t offset = sw.offset;
+              double w = sw.w_diff;
+
+              int64_t before = index - offset;
+              int64_t after = index + offset;
+              accum += (src[before] - cval) * w;
+              accum += (src[after] - cval) * w;
+            }
+            dst[index] = cval + (influence_by_point[index] * accum * inv_total_w);
+        }
       }
     });
-
-    const IndexRange edges[2] = {IndexRange(0, safe_begin),
-                                 IndexRange(safe_end, total_points - safe_end)};
-    for (const IndexRange edge : edges) {
-      threading::parallel_for(edge, 1024, [&](const IndexRange range) {
-        for (const int64_t index : range) {
-          if (!smooth_ends && !is_cyclic && ELEM(index, 0, last_pt)) {
-            dst[index] = src[index];
-            continue;
-          }
-
-          T accum(0);
-          double total_w = 0.0;
-          const T cval = src[index];
-
-          for (const StepWeight &sw : step_weights) {
-            const int64_t offset = sw.offset;
-            double w_before = sw.w_diff;
-            double w_after = sw.w_diff;
-
-            int64_t before = index - offset;
-            int64_t after = index + offset;
-
-            if (is_cyclic) {
-              before = before % total_points;
-              if (before < 0) {
-                before += total_points;
-              }
-              after = after % total_points;
-            }
-            else {
-              if (!smooth_ends && (before < 0)) {
-                w_before *= -before / float(index);
-              }
-              before = math::max(before, int64_t(0));
-
-              if (!smooth_ends && (after > last_pt)) {
-                w_after *= (after - (total_points - 1)) / float(total_points - 1 - index);
-              }
-              after = math::min(after, last_pt);
-            }
-
-            accum += (src[before] - cval) * w_before;
-            accum += (src[after] - cval) * w_after;
-            total_w += w_before + w_after;
-          }
-          total_w += final_w_diff;
-          dst[index] = cval + (influence_by_point[index] * accum) / total_w;
-        }
-      });
-    }
   });
 }
 
