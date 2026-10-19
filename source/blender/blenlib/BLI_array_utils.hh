@@ -10,7 +10,7 @@
 
 #include <numeric>
 
-#include "BLI_bytes_type_common.hh"
+#include "BLI_bytes_type.hh"
 #include "BLI_execution_mode.hh"
 #include "BLI_generic_span.hh"
 #include "BLI_generic_virtual_array.hh"
@@ -61,11 +61,17 @@ inline void call_with_exec_mode(const exec_mode::Mode mode, Fn &&fn)
   }
 }
 
+/**
+ * Implementations of the functions below, which are called with the bytes type of trivial types
+ * (see #bytes_type::to_bytes_type_or_self). They are not inlined, so that each instantiation is
+ * shared by all types with the same bytes type in the whole binary.
+ */
+
 template<typename T>
-void copy_impl(const Span<T> src,
-               const IndexMask &selection,
-               MutableSpan<T> dst,
-               const exec_mode::Mode mode)
+BLI_NOINLINE_NOCLONE void copy_impl(const Span<T> src,
+                                    const IndexMask &selection,
+                                    MutableSpan<T> dst,
+                                    const exec_mode::Mode mode)
 {
   call_with_exec_mode<T>(mode, [&](const auto tag) {
     selection.foreach_index_optimized<int64_t>([&](const int64_t i) { dst[i] = src[i]; }, tag);
@@ -73,10 +79,10 @@ void copy_impl(const Span<T> src,
 }
 
 template<typename T, typename IndexT>
-void scatter_impl(const Span<T> src,
-                  const Span<IndexT> indices,
-                  MutableSpan<T> dst,
-                  const exec_mode::Mode mode)
+BLI_NOINLINE_NOCLONE void scatter_impl(const Span<T> src,
+                                       const Span<IndexT> indices,
+                                       MutableSpan<T> dst,
+                                       const exec_mode::Mode mode)
 {
   const auto scatter_range = [&](const IndexRange range) {
     for (const int64_t i : range) {
@@ -92,10 +98,10 @@ void scatter_impl(const Span<T> src,
 }
 
 template<typename T>
-void scatter_impl(const Span<T> src,
-                  const IndexMask &indices,
-                  MutableSpan<T> dst,
-                  const exec_mode::Mode mode)
+BLI_NOINLINE_NOCLONE void scatter_impl(const Span<T> src,
+                                       const IndexMask &indices,
+                                       MutableSpan<T> dst,
+                                       const exec_mode::Mode mode)
 {
   call_with_exec_mode<T>(mode, [&](const auto tag) {
     indices.foreach_index_optimized<int64_t>(
@@ -104,11 +110,11 @@ void scatter_impl(const Span<T> src,
 }
 
 template<typename T, typename IndexT>
-void gather_impl(const Span<T> src,
-                 const Span<IndexT> indices,
-                 const IndexMask &dst_mask,
-                 MutableSpan<T> dst,
-                 const exec_mode::Mode mode)
+BLI_NOINLINE_NOCLONE void gather_impl(const Span<T> src,
+                                      const Span<IndexT> indices,
+                                      const IndexMask &dst_mask,
+                                      MutableSpan<T> dst,
+                                      const exec_mode::Mode mode)
 {
   PRF_scope(ProfileCategory::Default);
   call_with_exec_mode<T>(mode, [&](const auto tag) {
@@ -118,55 +124,16 @@ void gather_impl(const Span<T> src,
 }
 
 template<typename T>
-void gather_to_groups_impl(const OffsetIndices<int> dst_offsets,
-                           const IndexMask &src_selection,
-                           const Span<T> src,
-                           MutableSpan<T> dst)
+BLI_NOINLINE_NOCLONE void gather_to_groups_impl(const OffsetIndices<int> dst_offsets,
+                                                const IndexMask &src_selection,
+                                                const Span<T> src,
+                                                MutableSpan<T> dst)
 {
   PRF_scope(ProfileCategory::Default);
   src_selection.foreach_index(
       [&](const int src_i, const int dst_i) { dst.slice(dst_offsets[dst_i]).fill(src[src_i]); },
       exec_mode::grain_size(1024));
 }
-
-/**
- * Versions of the templates above for trivial types whose layout is one of the
- * #bytes_type::common_layouts. They are compiled once per layout in `array_utils.cc`.
- */
-
-void copy_bytes(bytes_type::Layout layout,
-                const void *src,
-                const IndexMask &selection,
-                void *dst,
-                int64_t size,
-                exec_mode::Mode mode);
-void scatter_bytes(bytes_type::Layout layout,
-                   const void *src,
-                   Span<int> indices,
-                   void *dst,
-                   int64_t dst_size,
-                   exec_mode::Mode mode);
-void scatter_bytes(bytes_type::Layout layout,
-                   const void *src,
-                   const IndexMask &indices,
-                   void *dst,
-                   int64_t dst_size,
-                   exec_mode::Mode mode);
-void gather_bytes(bytes_type::Layout layout,
-                  const void *src,
-                  int64_t src_size,
-                  Span<int> indices,
-                  const IndexMask &dst_mask,
-                  void *dst,
-                  int64_t dst_size,
-                  exec_mode::Mode mode);
-void gather_to_groups_bytes(bytes_type::Layout layout,
-                            OffsetIndices<int> dst_offsets,
-                            const IndexMask &src_selection,
-                            const void *src,
-                            int64_t src_size,
-                            void *dst,
-                            int64_t dst_size);
 
 /**
  * The trivial versions of functions that copy contiguous ranges of values can be even simpler by
@@ -253,14 +220,8 @@ inline void copy(const Span<T> src,
                  const Mode mode = {})
 {
   BLI_assert(src.size() == dst.size());
-  if constexpr (bytes_type::is_common_v<T>) {
-    detail::copy_bytes(
-        bytes_type::Layout::of<T>(), src.data(), selection, dst.data(), src.size(), mode);
-  }
-  else {
-    using U = bytes_type::to_bytes_type_or_self<T>;
-    detail::copy_impl(src.template cast<U>(), selection, dst.template cast<U>(), mode);
-  }
+  using U = bytes_type::to_bytes_type_or_self<T>;
+  detail::copy_impl(src.template cast<U>(), selection, dst.template cast<U>(), mode);
 }
 
 /** Copy integers from a between two spans while adding an offset. */
@@ -302,14 +263,8 @@ inline void scatter(const Span<T> src,
                     const Mode mode = {})
 {
   BLI_assert(indices.size() == src.size());
-  if constexpr (bytes_type::is_common_v<T> && std::is_same_v<IndexT, int>) {
-    detail::scatter_bytes(
-        bytes_type::Layout::of<T>(), src.data(), indices, dst.data(), dst.size(), mode);
-  }
-  else {
-    using U = bytes_type::to_bytes_type_or_self<T>;
-    detail::scatter_impl(src.template cast<U>(), indices, dst.template cast<U>(), mode);
-  }
+  using U = bytes_type::to_bytes_type_or_self<T>;
+  detail::scatter_impl(src.template cast<U>(), indices, dst.template cast<U>(), mode);
 }
 
 template<typename T, exec_mode::Tag Mode = exec_mode::Parallel>
@@ -320,14 +275,8 @@ inline void scatter(const Span<T> src,
 {
   BLI_assert(indices.size() == src.size());
   BLI_assert(indices.min_array_size() <= dst.size());
-  if constexpr (bytes_type::is_common_v<T>) {
-    detail::scatter_bytes(
-        bytes_type::Layout::of<T>(), src.data(), indices, dst.data(), dst.size(), mode);
-  }
-  else {
-    using U = bytes_type::to_bytes_type_or_self<T>;
-    detail::scatter_impl(src.template cast<U>(), indices, dst.template cast<U>(), mode);
-  }
+  using U = bytes_type::to_bytes_type_or_self<T>;
+  detail::scatter_impl(src.template cast<U>(), indices, dst.template cast<U>(), mode);
 }
 
 /**
@@ -379,20 +328,8 @@ inline void gather(const Span<T> src,
                    const Mode mode = {})
 {
   BLI_assert(indices.size() >= dst.size());
-  if constexpr (bytes_type::is_common_v<T> && std::is_same_v<IndexT, int>) {
-    detail::gather_bytes(bytes_type::Layout::of<T>(),
-                         src.data(),
-                         src.size(),
-                         indices,
-                         dst_mask,
-                         dst.data(),
-                         dst.size(),
-                         mode);
-  }
-  else {
-    using U = bytes_type::to_bytes_type_or_self<T>;
-    detail::gather_impl(src.template cast<U>(), indices, dst_mask, dst.template cast<U>(), mode);
-  }
+  using U = bytes_type::to_bytes_type_or_self<T>;
+  detail::gather_impl(src.template cast<U>(), indices, dst_mask, dst.template cast<U>(), mode);
 }
 
 /**
@@ -510,20 +447,9 @@ inline void gather_to_groups(const OffsetIndices<int> dst_offsets,
                              const Span<T> src,
                              MutableSpan<T> dst)
 {
-  if constexpr (bytes_type::is_common_v<T>) {
-    detail::gather_to_groups_bytes(bytes_type::Layout::of<T>(),
-                                   dst_offsets,
-                                   src_selection,
-                                   src.data(),
-                                   src.size(),
-                                   dst.data(),
-                                   dst.size());
-  }
-  else {
-    using U = bytes_type::to_bytes_type_or_self<T>;
-    detail::gather_to_groups_impl(
-        dst_offsets, src_selection, src.template cast<U>(), dst.template cast<U>());
-  }
+  using U = bytes_type::to_bytes_type_or_self<T>;
+  detail::gather_to_groups_impl(
+      dst_offsets, src_selection, src.template cast<U>(), dst.template cast<U>());
 }
 
 void gather(GSpan src, Span<int> indices, const IndexMask &dst_mask, GMutableSpan dst);

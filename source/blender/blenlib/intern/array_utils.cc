@@ -15,6 +15,7 @@
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
+#include "BLI_bytes_type_common.hh"
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_threads.hh"
 #include "BLI_vector_set.hh"
@@ -26,85 +27,6 @@
 namespace blender::array_utils {
 
 namespace detail {
-
-void copy_bytes(const bytes_type::Layout layout,
-                const void *src,
-                const IndexMask &selection,
-                void *dst,
-                const int64_t size,
-                const exec_mode::Mode mode)
-{
-  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
-    copy_impl(Span(static_cast<const T *>(src), size),
-              selection,
-              MutableSpan(static_cast<T *>(dst), size),
-              mode);
-  });
-}
-
-void scatter_bytes(const bytes_type::Layout layout,
-                   const void *src,
-                   const Span<int> indices,
-                   void *dst,
-                   const int64_t dst_size,
-                   const exec_mode::Mode mode)
-{
-  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
-    scatter_impl(Span(static_cast<const T *>(src), indices.size()),
-                 indices,
-                 MutableSpan(static_cast<T *>(dst), dst_size),
-                 mode);
-  });
-}
-
-void scatter_bytes(const bytes_type::Layout layout,
-                   const void *src,
-                   const IndexMask &indices,
-                   void *dst,
-                   const int64_t dst_size,
-                   const exec_mode::Mode mode)
-{
-  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
-    scatter_impl(Span(static_cast<const T *>(src), indices.size()),
-                 indices,
-                 MutableSpan(static_cast<T *>(dst), dst_size),
-                 mode);
-  });
-}
-
-void gather_bytes(const bytes_type::Layout layout,
-                  const void *src,
-                  const int64_t src_size,
-                  const Span<int> indices,
-                  const IndexMask &dst_mask,
-                  void *dst,
-                  const int64_t dst_size,
-                  const exec_mode::Mode mode)
-{
-  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
-    gather_impl(Span(static_cast<const T *>(src), src_size),
-                indices,
-                dst_mask,
-                MutableSpan(static_cast<T *>(dst), dst_size),
-                mode);
-  });
-}
-
-void gather_to_groups_bytes(const bytes_type::Layout layout,
-                            const OffsetIndices<int> dst_offsets,
-                            const IndexMask &src_selection,
-                            const void *src,
-                            const int64_t src_size,
-                            void *dst,
-                            const int64_t dst_size)
-{
-  bytes_type::to_common_bytes_type(layout, [&]<typename T>() {
-    gather_to_groups_impl(dst_offsets,
-                          src_selection,
-                          Span(static_cast<const T *>(src), src_size),
-                          MutableSpan(static_cast<T *>(dst), dst_size));
-  });
-}
 
 /** Copy \a num values of \a type_size bytes, which must not overlap. */
 static void copy_values(const void *src, void *dst, const int64_t num, const int64_t type_size)
