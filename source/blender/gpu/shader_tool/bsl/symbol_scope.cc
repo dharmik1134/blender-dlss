@@ -57,7 +57,10 @@ Result<SymbolFunction *> SymbolScope::lookup_function(const SymbolTable &table,
     /* Try to resolve type constructors (only for builtins for now). */
     if (auto [cls, err_cls] = lookup_class(table, id); !cls->is_error && cls && cls->is_builtin())
     {
-      return {table.root->lookup_function(cls->identifier), {}};
+      /* Some builtin types have no constructor (e.g. `bool32_t`). */
+      if (SymbolFunction *ctor = table.root->lookup_function(cls->identifier)) {
+        return {ctor, {}};
+      }
     }
     return {func, err ? err : AstNodeException{id, Diag::UnknownFunction, string(id.str())}};
   }
@@ -366,22 +369,29 @@ T *SymbolScope::lookup_generic_nested(const SymbolTable &table,
 
 SymbolClass *SymbolScope::lookup_class(string id) const
 {
-  return classes.find(id)->second.second;
+  auto it = classes.find(id);
+  return it != classes.end() ? it->second.second : nullptr;
 }
 
 SymbolFunction *SymbolScope::lookup_function(string id) const
 {
-  return functions.find(id)->second.second;
+  auto it = functions.find(id);
+  return it != functions.end() ? it->second.second : nullptr;
 }
 
 SymbolVariable *SymbolScope::lookup_variable(string id) const
 {
-  return variables.find(id)->second.second;
+  auto it = variables.find(id);
+  return it != variables.end() ? it->second.second : nullptr;
 }
 
 SymbolClass *SymbolScope::as_class()
 {
   return type == CLASS ? static_cast<SymbolClass *>(this) : nullptr;
+}
+const SymbolClass *SymbolScope::as_class() const
+{
+  return type == CLASS ? static_cast<const SymbolClass *>(this) : nullptr;
 }
 
 SymbolFunction *SymbolScope::as_function()
@@ -421,6 +431,10 @@ bool SymbolScope::function_emplace(SymbolFunction *fn, bool builtin)
       functions.erase(functions.find(fn->identifier));
       functions.emplace(fn);
     }
+    /* Check if redefinition is simply hiding a base class method. */
+    else if (it.first->is_method() && this->as_class() != it.first->parent_class()) {
+      functions.insert_override(fn);
+    }
     else {
       it.first->add_overload(fn);
       if (!builtin) {
@@ -451,6 +465,16 @@ bool SymbolScope::variable_emplace(string id, SymbolVariable *var)
 bool SymbolScope::variable_emplace(SymbolVariable *var)
 {
   return !variables.emplace(var->identifier, var).second;
+}
+
+bool SymbolScope::variable_override(string id, SymbolVariable *var)
+{
+  return !variables.insert_override(id, var).second;
+}
+
+bool SymbolScope::variable_override(SymbolVariable *var)
+{
+  return !variables.insert_override(var->identifier, var).second;
 }
 
 vector<SymbolVariable *> SymbolScope::non_static_variables_in_declaration_order() const
