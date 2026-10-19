@@ -175,6 +175,7 @@ class ImageCache {
                            const ImageDataType type,
                            const InterpolationType interpolation,
                            const ExtensionType extension,
+                           const ExtensionType extension_t,
                            const int64_t width,
                            const int64_t height,
                            uint &image_info_id);
@@ -186,6 +187,7 @@ class ImageCache {
                           const ImageMetaData &metadata,
                           const InterpolationType interpolation,
                           const ExtensionType extension,
+                          const ExtensionType extension_t,
                           const float texture_resolution,
                           uint &image_info_id);
 
@@ -206,6 +208,7 @@ class ImageCache {
                  const ImageMetaData &metadata,
                  InterpolationType interpolation,
                  ExtensionType extension,
+                 ExtensionType extension_t,
                  int miplevel,
                  int x,
                  int y,

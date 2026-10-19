@@ -379,6 +379,7 @@ bool OIIOImageLoader::load_pixels_tile(const ImageMetaData &metadata,
                                        const int64_t y_stride,
                                        const int64_t padding,
                                        const ExtensionType extension,
+                                       const ExtensionType extension_t,
                                        uint8_t *pixels)
 {
   assert(metadata.tile_size != 0);

@@ -59,6 +59,7 @@ class ImageLoader {
                                 const int64_t /*y_stride*/,
                                 const int64_t /*padding*/,
                                 const ExtensionType /*extension*/,
+                                const ExtensionType /*extension_t*/,
                                 uint8_t * /*pixels*/)
   {
     return false;

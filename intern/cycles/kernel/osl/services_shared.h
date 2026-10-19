@@ -790,14 +790,6 @@ ccl_device bool osl_shared_texture(KernelGlobals kg,
   switch (type) {
     case OSLTextureHandleType::IMAGE: {
       const dual2 uv({s, t}, {dsdx, dtdx}, {dsdy, dtdy});
-<<<<<<< HEAD
-=======
-      KernelImageOverrides overrides;
-      overrides.extension = osl_texture_wrap_to_extension(int(opt->swrap));
-      overrides.extension_t = osl_texture_wrap_to_extension(int(opt->twrap));
-      overrides.interpolation = osl_texture_interp_to_interpolation(int(opt->interpmode));
-      overrides.missing_rgba = get_missingcolor(opt->missingcolor, nchannels);
->>>>>>> 8c9c5e0eab8 (Cycles: Support separate S and T extension modes in image kernels)
       const float4 rgba = kernel_image_interp_with_udim(
           kg, sd, image_texture_or_udim_id, uv, get_missingcolor(opt->missingcolor, nchannels));
 

@@ -315,6 +315,7 @@ ImageParams ImageTextureNode::image_params() const
   params.animated = animated;
   params.interpolation = interpolation;
   params.extension = extension;
+  params.extension_t = extension;
   params.alpha_type = alpha_type;
   params.colorspace = colorspace;
   return params;
@@ -600,6 +601,7 @@ ImageParams EnvironmentTextureNode::image_params() const
   params.animated = animated;
   params.interpolation = interpolation;
   params.extension = EXTENSION_REPEAT;
+  params.extension_t = EXTENSION_REPEAT;
   params.alpha_type = alpha_type;
   params.colorspace = colorspace;
   return params;
@@ -1014,6 +1016,7 @@ void SkyTextureNode::compile(SVMCompiler &compiler)
     ImageParams impar;
     impar.interpolation = INTERPOLATION_LINEAR;
     impar.extension = EXTENSION_EXTEND;
+    impar.extension_t = EXTENSION_EXTEND;
 
     /* Precompute sky texture */
     if (handle.empty()) {
@@ -1097,6 +1100,7 @@ void SkyTextureNode::compile(OSLCompiler &compiler)
     ImageParams impar;
     impar.interpolation = INTERPOLATION_LINEAR;
     impar.extension = EXTENSION_EXTEND;
+    impar.extension_t = EXTENSION_EXTEND;
 
     /* Precompute sky texture */
     {
