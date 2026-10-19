@@ -473,7 +473,13 @@ static bool rna_property_override_operation_store(Main *bmain,
   int len_local, len_reference, len_storage = 0;
   bool changed = false;
 
-  if (ptr_storage == nullptr) {
+  if (ptr_storage == nullptr || !*ptr_storage || prop_storage == nullptr) {
+    return changed;
+  }
+
+  /* Runtime definitions may have changed since the operation was created. */
+  const PropertyType type = RNA_property_type(prop_local);
+  if (type != RNA_property_type(prop_reference) || type != RNA_property_type(prop_storage)) {
     return changed;
   }
 
