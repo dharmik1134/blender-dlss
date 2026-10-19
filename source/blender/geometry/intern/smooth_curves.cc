@@ -193,14 +193,14 @@ static void gaussian_blur_1D(const Span<T> src,
   constexpr int64_t max_grain_size = 32768;
 
   const int64_t grain_size = std::clamp(
-      (total_points - 1) / (threads_num * 4), min_grain_size, max_grain_size);
+      (safe.size() - 1) / (threads_num * 4), min_grain_size, max_grain_size);
 
   const IndexRange edges[2] = {IndexRange(0, safe_begin),
                                IndexRange(safe_end, total_points - safe_end)};
 
   devirtualize_varray(influence_by_point, [&](const auto influence_by_point) {
     for (const IndexRange edge : edges) {
-      threading::parallel_for(edge, grain_size, [&](const IndexRange range) {
+      threading::parallel_for(edge, 1024, [&](const IndexRange range) {
         for (const int64_t index : range) {
           if (ELEM(index, 0, last_pt) && !smooth_ends && !is_cyclic) {
             dst[index] = src[index];
@@ -279,7 +279,7 @@ static void gaussian_blur_1D(const Span<T> src,
         for (const int64_t lane : IndexRange(lanes)) {
           const Point result = center[lane] +
                                accum[lane] *
-                                   (float(influence_by_point[index + lane]) * inv_total_w);
+                                   (influence_by_point[index + lane] * inv_total_w);
           dst_data[index + lane] = from_pod<T>(result);
         }
       }
