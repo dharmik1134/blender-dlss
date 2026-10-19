@@ -212,25 +212,40 @@ class TestConfig:
             # E.g. CPU+OPTIX for CPU+GPU Cycles rendering.
             device_filter_parts = [d.strip() for d in device_filter.split("+")]
 
-            filtered_device_list = []
-
+            # Track explicit and wild card devices separately so they can be combined later.
+            explicit_device_combo = []
+            wild_card_devices = []
             for device in machine.devices:
                 for device_part in device_filter_parts:
                     if fnmatch.fnmatch(device.id, device_part) or fnmatch.fnmatch(
                             normalize_device_id(device.id), normalize_device_id(device_part)):
-                        filtered_device_list.append(device)
+                        if '*' in device_part:
+                            wild_card_devices.append(device)
+                        else:
+                            explicit_device_combo.append(device)
                         break
 
-            if len(filtered_device_list) == 0:
-                # No devices were found
-                continue
-
-            if len(filtered_device_list) == 1:
-                new_device = filtered_device_list[0]
+            # Combine wildcard devices.
+            # Each device picked up from the wildcard test should becomes it's own test device.
+            # E.g. OPTIX_* on a dual GPU system should produce a separate OPTIX_0 and OPTIX_1 device.
+            # CPU+OPTIX_* should produce separate CPU+OPTIX_0 and CPU+OPTIX_1 device combos.
+            full_device_combo_list = []
+            if wild_card_devices:
+                for wild_card_device in wild_card_devices:
+                    full_device_combo_list.append(explicit_device_combo + [wild_card_device])
             else:
-                new_device = combine_devices(filtered_device_list)
+                full_device_combo_list.append(explicit_device_combo)
 
-            self.devices.append(new_device)
+            for device_combo in full_device_combo_list:
+                if len(device_combo) == 0:
+                    continue
+
+                if len(device_combo) == 1:
+                    self.devices.append(device_combo[0])
+                    continue
+
+                new_device = combine_devices(device_combo)
+                self.devices.append(new_device)
 
     def _update_queue(self, env) -> None:
         # Update queue to match configuration, adding and removing entries
