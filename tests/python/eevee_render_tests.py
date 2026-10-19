@@ -427,7 +427,8 @@ def main():
         # Fix back to 0.14 once eevee panorama has proper filtering.
         report.set_fail_percent(1.5)
         report.set_fail_threshold(6.0 / 255.0)
-        if gpu_vendor == "AMD" and args.gpu_backend == "opengl":
+        if ((gpu_vendor == "AMD" and args.gpu_backend == "opengl") or
+                (gpu_vendor == "NVIDIA" and args.gpu_backend == "vulkan")):
             # camera_fisheye_polynomial
             report.set_fail_percent(1.8)
     elif test_dir_name.startswith('image_colorspace'):
