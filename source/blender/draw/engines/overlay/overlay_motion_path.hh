@@ -181,7 +181,9 @@ class MotionPath : Overlay {
         current_frame < mpath->start_frame + mpath->length)
     {
       auto &sub = *preview_ps_;
-      const int4 motion_path_settings(-999, 0, 1, 0);
+      /* The current frame has to be out of range for the custom colors to be used correctly. */
+      const int4 motion_path_settings(
+          /* current frame= */ -1, /* range start= */ 0, /* range end */ 1, /* start frame */ 0);
 
       sub.push_constant("mpath_line_settings", motion_path_settings);
       sub.push_constant("line_thickness", mpath->line_thickness);
@@ -318,28 +320,29 @@ class MotionPath : Overlay {
                                 const int current_frame,
                                 const float4x4 &camera_matrix)
   {
-    if (!mpath.runtime->vbo_preview) {
-      GPUVertFormat format = {0};
-      GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
-      GPU_vertformat_attr_add(&format, "flag", gpu::VertAttrType::SINT_32);
-      mpath.runtime->vbo_preview = GPU_vertbuf_create_with_format(format);
-      GPU_vertbuf_data_alloc(*mpath.runtime->vbo_preview, 2);
+    if (mpath.runtime->vbo_preview) {
+      return mpath.runtime->vbo_preview;
+    }
+    GPUVertFormat format = {0};
+    GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
+    GPU_vertformat_attr_add(&format, "flag", gpu::VertAttrType::SINT_32);
+    mpath.runtime->vbo_preview = GPU_vertbuf_create_with_format(format);
+    GPU_vertbuf_data_alloc(*mpath.runtime->vbo_preview, 2);
 
-      bMotionPathVert zero_vert;
-      mpath.runtime->vbo_preview->data<bMotionPathVert>().fill(zero_vert);
+    bMotionPathVert zero_vert;
+    mpath.runtime->vbo_preview->data<bMotionPathVert>().fill(zero_vert);
 
-      const int mpath_index = current_frame - mpath.start_frame;
-      /* Only draw the preview if the current frame is within the range of the motion path.
-       * Otherwise there is no good point to draw the line towards.*/
-      if (mpath_index >= 0 && mpath_index < mpath.length) {
-        copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[0].co,
-                   mpath.runtime->preview_location);
-        /* The given matrix is expected to project the point into world space. If the point is
-         * already in world space, the matrix should be an identity matrix. */
-        const float3 mpath_point = float3(mpath.points[mpath_index].co);
-        const float3 projected_point = math::project_point(camera_matrix, mpath_point);
-        copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[1].co, projected_point);
-      }
+    const int mpath_index = current_frame - mpath.start_frame;
+    /* Only draw the preview if the current frame is within the range of the motion path.
+     * Otherwise there is no good point to draw the line towards.*/
+    if (mpath_index >= 0 && mpath_index < mpath.length) {
+      copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[0].co,
+                 mpath.runtime->preview_location);
+      /* The given matrix is expected to project the point into world space. If the point is
+       * already in world space, the matrix should be an identity matrix. */
+      const float3 mpath_point = float3(mpath.points[mpath_index].co);
+      const float3 projected_point = math::project_point(camera_matrix, mpath_point);
+      copy_v3_v3(mpath.runtime->vbo_preview->data<bMotionPathVert>()[1].co, projected_point);
     }
     return mpath.runtime->vbo_preview;
   }

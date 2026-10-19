@@ -146,7 +146,9 @@ static float3 transform_mpath_point_to_camera(Depsgraph &depsgraph,
   return co_ndc_space;
 }
 
-/* Returns the point for the motion path of the given evaluated depsgraph. */
+/**
+ * \returns the point for the motion path of the given evaluated depsgraph.
+ */
 static float3 get_evaluated_point_for_target(const MPathTarget &mpt,
                                              Depsgraph &depsgraph,
                                              Object *camera)

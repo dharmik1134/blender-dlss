@@ -245,13 +245,10 @@ void blend_write(BlendWriter *writer, bMotionPath *mpath)
     return;
   }
 
-  bke::motionpath::Runtime *backup = mpath->runtime;
-  mpath->runtime = nullptr;
-
-  writer->write_struct(mpath);
+  writer->write_struct(mpath, [](BlendStructWriter<bMotionPath> &struct_writer) {
+    struct_writer.shallow_data.runtime = {};
+  });
   writer->write_struct_array(mpath->length, mpath->points);
-
-  mpath->runtime = backup;
 }
 
 void blend_read_data(BlendDataReader *reader, bMotionPath *mpath)
