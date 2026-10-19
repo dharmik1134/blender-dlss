@@ -234,16 +234,21 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
         return false;
       }
 
+      /* Convert to Premultiplied. */
+      float3 color_premult = float3(color.r, color.g, color.b) * color.a;
+      IMB_colormanagement_scene_linear_to_srgb_v3(color_premult, color_premult);
+
+      /* Convert to sRGB. */
+      float3 srgb_i;
+      IMB_colormanagement_scene_linear_to_srgb_v3(srgb_i, color_i);
+
       if (trace_job.color_mode == ColorMode::Threshold) {
         /* Colors above threshold are interpreted as "background". This works well for images
          * with black-on-white drawings, but is quite arbitrary. */
-        return math::average(float3(color.r, color.g, color.b)) * color.a <= trace_job.threshold;
+        return math::average(color_premult) <= trace_job.threshold;
       }
 
-      /* Convert to Premultiplied. */
-      const float3 color_premult = float3(color.r, color.g, color.b) * color.a;
-
-      const float distance_squared_i = math::distance_squared(float3(color_i), color_premult);
+      const float distance_squared_i = math::distance_squared(srgb_i, color_premult);
 
       /* Loop thru all other palette colors. */
       for (const int palette_j : palette_colors.index_range()) {
@@ -257,7 +262,11 @@ static bke::CurvesGeometry grease_pencil_trace_image(TraceJob &trace_job, const 
 
         const ColorGeometry4f &color_j = palette_colors[palette_j];
 
-        if (math::distance_squared(float3(color_j), color_premult) < distance_squared_i) {
+        /* Convert to sRGB. */
+        float3 srgb_j;
+        IMB_colormanagement_scene_linear_to_srgb_v3(srgb_j, color_j);
+
+        if (math::distance_squared(srgb_j, color_premult) < distance_squared_i) {
           return false;
         }
       }
@@ -493,9 +502,6 @@ static wmOperatorStatus grease_pencil_trace_image_exec(bContext *C, wmOperator *
   job->draw_over = RNA_boolean_get(op->ptr, "draw_over");
   job->use_alpha_limit = RNA_boolean_get(op->ptr, "use_alpha_limit");
   job->alpha_limit = RNA_float_get(op->ptr, "alpha_limit");
-
-  /* Convert the threshold value to linear space. */
-  job->threshold = srgb_to_linearrgb(job->threshold);
 
   if (job->color_mode == ColorMode::Palette) {
     const int palette_index = RNA_enum_get(op->ptr, "palette");
