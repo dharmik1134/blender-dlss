@@ -264,6 +264,7 @@
         initWithTarget:self
                 action:@selector(dragAction:)];
     drag_recognizer.requiredTouchCount = 1;
+    drag_recognizer.numberOfTouchesRequired = 1;
     [self addRecognizer:drag_recognizer];
 
     /* Two-finger viewport pan navigation. */
@@ -271,6 +272,7 @@
         initWithTarget:self
                 action:@selector(panAction:)];
     pan_recognizer.requiredTouchCount = 2;
+    pan_recognizer.numberOfTouchesRequired = 2;
     [self addRecognizer:pan_recognizer];
 
     /* Magnification / Rotation recognizers. */
