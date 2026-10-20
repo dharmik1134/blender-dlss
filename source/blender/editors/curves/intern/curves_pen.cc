@@ -705,6 +705,7 @@ static void insert_point_to_curve(const PenToolOperation &ptd, bke::CurvesGeomet
 {
   const bke::AttributeAccessor src_attributes = src.attributes();
   const OffsetIndices<int> points_by_curve = src.points_by_curve();
+  const VArray<int8_t> src_curve_types = src.curve_types();
   const int old_points_num = src.points_num();
   const int src_point_index = ptd.closest_element.point_index;
   const int dst_point_index = src_point_index + 1;
@@ -760,7 +761,7 @@ static void insert_point_to_curve(const PenToolOperation &ptd, bke::CurvesGeomet
   const Span<float3> src_positions = src.positions();
   MutableSpan<float3> dst_positions = dst.positions_for_write();
 
-  if (src.curve_types()[curve_index] == CURVE_TYPE_BEZIER) {
+  if (src_curve_types[curve_index] == CURVE_TYPE_BEZIER) {
     MutableSpan<int8_t> handle_types_left = dst.handle_types_left_for_write();
     MutableSpan<int8_t> handle_types_right = dst.handle_types_right_for_write();
     const Span<float3> src_handles_left = *src.handle_positions_left();
