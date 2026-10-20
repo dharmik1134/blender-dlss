@@ -1437,7 +1437,7 @@ static ui::Block *wm_block_create_redo(bContext *C, ARegion *region, void *arg_o
                         ui::BLOCK_POPUP);
 
   /* If register is not enabled, the operator gets freed on #OPERATOR_FINISHED
-   * ui_apply_but_funcs_after calls #ED_undo_operator_repeate_cb and crashes. */
+   * ui_apply_but_funcs_after calls #ED_undo_operator_repeat_cb and crashes. */
   BLI_assert(op->type->flag & OPTYPE_REGISTER);
 
   block_func_handle_set(block, wm_block_redo_cb, arg_op);
@@ -4369,6 +4369,7 @@ void wm_operatortypes_register()
   WM_operatortype_append(WM_OT_save_as_mainfile);
   WM_operatortype_append(WM_OT_save_mainfile);
   WM_operatortype_append(WM_OT_clear_recent_files);
+  WM_operatortype_append(WM_OT_clear_recent_projects);
   WM_operatortype_append(WM_OT_redraw_timer);
   WM_operatortype_append(WM_OT_memory_statistics);
   WM_operatortype_append(WM_OT_debug_menu);

@@ -563,4 +563,79 @@ TEST(shader_tool, ArrayAggregate)
   }
 }
 
+TEST(shader_tool, AttributeCapacity)
+{
+  {
+    string input = "[[capacity(my_const)]] int a[4];\n";
+    string expect = "                       int a[SRT_CONSTANT_my_const];\n";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = "struct A { [[capacity(my_const)]] int a[4]; };\n";
+    string expect =
+        "struct A {                        int a[SRT_CONSTANT_my_const];\n"
+        "#line 1\n"
+        "                                            };\n"
+        "#line 1\n"
+        "A A_ctor_() {A r;for(int a =0;a < SRT_CONSTANT_my_const;++a) {r.a[a]=0;}return r;}\n";
+    auto [output, _, error] = process_test_string(input, shader::Language::BSL);
+    EXPECT_EQ(output, expect);
+    EXPECT_EQ(error, "");
+  }
+}
+
+TEST(shader_tool, PointerDereference)
+{
+  {
+    string input = R"(
+struct A {
+  int a;
+  int f(A a){
+    this->a;
+  }
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+struct A {
+  int a;
+  int f(A a){
+    return *this;
+  }
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "");
+  }
+  {
+    string input = R"(
+struct A {
+  int a;
+  int f(A a){
+    return (*this)->a;
+  }
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Member reference type 'A' is not a pointer; did you mean to use '.'?");
+  }
+  {
+    string input = R"(
+struct A {
+  int a;
+  int f(A a){
+    return *(*this);
+  }
+};
+)";
+    auto [output, _, error] = process_test_string(input, Language::BSL);
+    EXPECT_EQ(error, "Indirection requires pointer operand ('A' invalid)");
+  }
+}
+
 }  // namespace blender::gpu::tests
