@@ -179,9 +179,7 @@ static void gpu_node_input_link(GPUNode *node, GPUNodeLink *link, const GPUType 
     name = outnode->name;
     input = outnode->inputs.first();
 
-    if (STR_ELEM(name, "set_value", "set_vec2", "set_rgb", "set_rgba") &&
-        (input->type == type))
-    {
+    if (STR_ELEM(name, "set_value", "set_vec2", "set_rgb", "set_rgba") && (input->type == type)) {
       input = MEM_dupalloc(outnode->inputs.first());
 
       switch (input->source) {
@@ -414,7 +412,7 @@ static const char *gpu_uniform_set_function_from_type(GPUType type)
       break;
   }
 
-  BLI_assert_unreachable();
+  BLI_assert_msg(0, "No gpu function for non-supported GPUType");
   return nullptr;
 }
 
