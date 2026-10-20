@@ -432,17 +432,21 @@ static Scene *get_sequencer_scene_for_time_sync(const bContext &C)
   return nullptr;
 }
 
-bool get_scene_strip_frame_range(const bContext &C, float *r_start, float *r_end)
+std::optional<ScenePlaybackRange> get_scene_strip_frame_range(const bContext &C)
 {
   const WorkSpace *workspace = CTX_wm_workspace(&C);
   if (workspace == nullptr) {
-    return false;
+    return std::nullopt;
   }
   const Scene *sequencer_scene = workspace->sequencer_scene;
   if (!sequencer_scene) {
-    return false;
+    return std::nullopt;
   }
-  return seq::scene_strip_frame_range_get(sequencer_scene, r_start, r_end);
+  float start_frame, end_frame;
+  if (!seq::scene_strip_frame_range_get(sequencer_scene, &start_frame, &end_frame)) {
+    return std::nullopt;
+  }
+  return ScenePlaybackRange{int(start_frame), int(end_frame)};
 }
 
 void sync_sequencer_scene_strip_range(Main *bmain, WorkSpace *workspace)

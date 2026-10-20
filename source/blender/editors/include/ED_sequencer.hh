@@ -8,6 +8,9 @@
 
 #pragma once
 
+#include <optional>
+
+#include "BKE_scene.hh"
 #include "BLI_vector_set.hh"
 
 namespace blender {
@@ -97,7 +100,11 @@ bool is_scene_time_sync_needed(const bContext &C);
  */
 bool is_scene_frame_range_from_strip_needed(const bContext &C);
 
-bool get_scene_strip_frame_range(const bContext &C, float *r_start, float *r_end);
+/**
+ * Return the frame range of the workspace's sequencer scene strip, or `std::nullopt` if no range
+ * is available.
+ */
+std::optional<ScenePlaybackRange> get_scene_strip_frame_range(const bContext &C);
 void sync_active_scene_and_time_with_scene_strip(bContext &C);
 /**
  * Update scene runtime flags to match whether the workspace uses scene-strip ranges for playback.

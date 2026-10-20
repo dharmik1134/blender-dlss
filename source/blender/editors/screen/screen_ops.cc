@@ -6666,7 +6666,10 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
     /* Note: We cannot use #ED_scene_get_effective_playback_range here as it checks whether strip
      * range playback applies in the current context, which in turn may change during playback,
      * e.g. mouse hovers over a different editor).  */
-    ed::vse::get_scene_strip_frame_range(*C, &start_frame, &end_frame);
+    if (const std::optional<ScenePlaybackRange> range = ed::vse::get_scene_strip_frame_range(*C)) {
+      start_frame = range->start_frame;
+      end_frame = range->end_frame;
+    }
   }
 
   /* Handle reaching the extreme frames. */

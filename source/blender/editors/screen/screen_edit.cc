@@ -1981,7 +1981,6 @@ void ED_screen_animation_timer(
     sad->use_seq_scenestrip_range = ed::vse::is_scene_frame_range_from_strip_needed(*C);
 
     sad->sfra = scene->r.cfra;
-    /* Make sure that were are inside the scene or preview frame range. */
     ED_scene_frame_clamp_for_playback(*C, scene, enable > 0);
     if (scene->r.cfra != sad->sfra) {
       sad->flag |= ANIMPLAY_FLAG_JUMPED;

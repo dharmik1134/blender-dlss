@@ -125,8 +125,8 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
   if ((workspace->flags & WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK) == 0) {
     return;
   }
-  float start_frame, end_frame;
-  if (!ed::vse::get_scene_strip_frame_range(*C, &start_frame, &end_frame)) {
+  const std::optional<ScenePlaybackRange> range = ed::vse::get_scene_strip_frame_range(*C);
+  if (!range) {
     return;
   }
   GPU_blend(GPU_BLEND_ALPHA);
@@ -137,8 +137,8 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   immUniformThemeColorShadeAlpha(TH_ANIM_SCENE_STRIP_RANGE, -25, -30);
 
-  immRectf(pos, v2d->cur.xmin, v2d->cur.ymin, start_frame, v2d->cur.ymax);
-  immRectf(pos, end_frame, v2d->cur.ymin, v2d->cur.xmax, v2d->cur.ymax);
+  immRectf(pos, v2d->cur.xmin, v2d->cur.ymin, range->start_frame, v2d->cur.ymax);
+  immRectf(pos, range->end_frame, v2d->cur.ymin, v2d->cur.xmax, v2d->cur.ymax);
 
   immUnbindProgram();
 

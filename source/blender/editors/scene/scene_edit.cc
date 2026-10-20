@@ -619,9 +619,8 @@ ScenePlaybackRange ED_scene_get_effective_playback_range(const bContext &C, cons
   }
 
   if (ed::vse::is_scene_frame_range_from_strip_needed(C)) {
-    float start_frame, end_frame;
-    if (ed::vse::get_scene_strip_frame_range(C, &start_frame, &end_frame)) {
-      return {int(start_frame), int(end_frame)};
+    if (const std::optional<ScenePlaybackRange> range = ed::vse::get_scene_strip_frame_range(C)) {
+      return *range;
     }
   }
   return BKE_scene_get_playback_range(scene);
