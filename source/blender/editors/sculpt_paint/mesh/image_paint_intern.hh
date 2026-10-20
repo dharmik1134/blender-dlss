@@ -53,6 +53,17 @@ struct ImageData : NonCopyable {
 
     return std::get<ImageUser>(image_user);
   }
+  /** Returns the number of non-null image buffers. */
+  const int image_buffer_count()
+  {
+    int count = 0;
+    for (ImBuf *buffer : image_buffers.values()) {
+      if (buffer) {
+        count++;
+      }
+    }
+    return count;
+  }
 };
 
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,

@@ -62,7 +62,7 @@ ImageData::~ImageData()
     return;
   }
 
-  BLI_assert(image_buffers.size() <= image->tiles.count());
+  BLI_assert(this->image_buffer_count() <= image->tiles.count());
   for (ImBuf *buffer : image_buffers.values()) {
     BKE_image_release_ibuf(image, buffer, nullptr);
   }
@@ -170,9 +170,6 @@ static void fetch_image_buffers(ImageData &image_data,
             MutableSpan(reinterpret_cast<uchar4 *>(buffer->byte_data_for_write()),
                         IMB_get_pixel_count(buffer)));
       }
-    }
-    else {
-      image_data.image_buffers.remove(tile.tile_number);
     }
   }
 }
