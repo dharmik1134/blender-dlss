@@ -388,6 +388,7 @@ void BKE_time_markers_blend_read(BlendDataReader *reader,
  */
 void BKE_copy_time_markers(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag);
 
+void BKE_free_time_marker(TimeMarker &marker, bool do_id_user);
 void BKE_free_time_markers(TimeMarkers &markers, bool do_id_user);
 
 }  // namespace blender

@@ -21,6 +21,7 @@
 
 #include "BLT_translation.hh"
 
+#include "BKE_animsys.hh"
 #include "BKE_context.hh"
 #include "BKE_idprop.hh"
 #include "BKE_layer.hh"
@@ -1840,20 +1841,16 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
   TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
                                         ED_context_get_markers(C);
-  TimeMarker *marker, *nmarker;
   bool changed = false;
 
   if (markers == nullptr) {
     return OPERATOR_CANCELLED;
   }
 
-  for (marker = markers->list.first(); marker; marker = nmarker) {
-    nmarker = marker->next;
-    if (marker->flag & TIME_MARKER_SELECTED) {
-      if (marker->prop != nullptr) {
-        IDP_FreeProperty(marker->prop);
-      }
-      markers->remove(marker);
+  for (TimeMarker &marker : markers->list.items_mutable()) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      markers->remove(&marker);
+      BKE_free_time_marker(marker, true);
       changed = true;
     }
   }

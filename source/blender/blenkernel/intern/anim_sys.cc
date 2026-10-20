@@ -3976,13 +3976,18 @@ void BKE_copy_time_markers(TimeMarkers &markers_dst, const TimeMarkers &markers_
   }
 }
 
+void BKE_free_time_marker(TimeMarker &marker, bool do_id_user)
+{
+  if (marker.prop != nullptr) {
+    IDP_FreeProperty_ex(marker.prop, do_id_user);
+  }
+  MEM_delete(&marker);
+}
+
 void BKE_free_time_markers(TimeMarkers &markers, bool do_id_user)
 {
   for (TimeMarker &marker : markers.list.items_mutable()) {
-    if (marker.prop != nullptr) {
-      IDP_FreeProperty_ex(marker.prop, do_id_user);
-    }
-    MEM_delete(&marker);
+    BKE_free_time_marker(marker, do_id_user);
   }
   markers.list.clear_no_delete();
 }
