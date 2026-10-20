@@ -1262,8 +1262,7 @@ struct UserDef {
 
   /** Options for text rendering. */
   eText_Draw_Options text_render = USER_TEXT_RENDER_SUBPIXELAA | USER_TEXT_DISAMBIGUATION_INTER |
-                                   USER_TEXT_OPEN_DIGITS_INTER |
-                                   USER_TEXT_DISCRETIONARY_LIGATURES_UI;
+                                   USER_TEXT_OPEN_DIGITS_INTER;
   char _pad19[1] = {};
 
   eViewNavigation_Method navigation_mode = VIEW_NAVIGATION_WALK;
