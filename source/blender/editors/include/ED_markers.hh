@@ -84,13 +84,6 @@ int ED_markers_post_apply_transform(
     TimeMarkers *markers, Scene *scene, int mode, float value, char side);
 
 /**
- * \return the marker that is closest to `frame`.
- * Non-empty `markers` is guaranteed to return a marker.
- *
- * \note For selecting, the caller is expected to exclude markers beyond a small threshold.
- */
-TimeMarker *ED_markers_find_nearest_marker(TimeMarkers *markers, float frame);
-/**
  * Return the time of the marker that occurs on a frame closest to the given time.
  */
 int ED_markers_find_nearest_marker_time(TimeMarkers *markers, float x);

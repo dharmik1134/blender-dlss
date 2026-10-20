@@ -2503,20 +2503,6 @@ bool BKE_scene_camera_switch_update(Scene *scene)
   return false;
 }
 
-const char *BKE_scene_find_marker_name(const Scene *scene, int frame)
-{
-  const TimeMarkers *markers = &scene->markers;
-  const TimeMarker *marker = markers->get_at_frame(frame);
-  return marker ? marker->name : nullptr;
-}
-
-const char *BKE_scene_find_last_marker_name(const Scene *scene, int frame)
-{
-  const TimeMarkers *markers = &scene->markers;
-  const TimeMarker *best_marker = markers->find_latest(frame);
-  return best_marker ? best_marker->name : nullptr;
-}
-
 float BKE_scene_frame_snap_by_seconds(const Scene *scene,
                                       const double interval_in_seconds,
                                       const float frame)

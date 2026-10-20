@@ -182,17 +182,12 @@ int ED_markers_post_apply_transform(
 
 /* --------------------------------- */
 
-TimeMarker *ED_markers_find_nearest_marker(TimeMarkers *markers, const float frame)
-{
-  if (markers == nullptr) {
-    return nullptr;
-  }
-  return markers->find_nearest(frame);
-}
-
 int ED_markers_find_nearest_marker_time(TimeMarkers *markers, float x)
 {
-  TimeMarker *nearest = ED_markers_find_nearest_marker(markers, x);
+  TimeMarker *nearest = nullptr;
+  if (markers) {
+    nearest = markers->find_nearest(x);
+  }
   return (nearest) ? (nearest->frame) : round_fl_to_int(x);
 }
 
@@ -281,7 +276,7 @@ static TimeMarker *region_position_is_over_marker(const View2D *v2d,
   }
 
   float frame_at_position = ui::view2d_region_to_view_x(v2d, region_x);
-  TimeMarker *nearest_marker = ED_markers_find_nearest_marker(markers, frame_at_position);
+  TimeMarker *nearest_marker = markers->find_nearest(frame_at_position);
   float pixel_distance = ui::view2d_scale_get_x(v2d) *
                          fabsf(nearest_marker->frame - frame_at_position);
 
@@ -1490,7 +1485,7 @@ static wmOperatorStatus ed_marker_select_exec(bContext *C, wmOperator *op)
 
   const float marker_frame = ui::view2d_region_to_view_x(v2d, mval[0]);
   TimeMarkers *markers = ED_context_get_markers(C);
-  const TimeMarker *marker = ED_markers_find_nearest_marker(markers, marker_frame);
+  const TimeMarker *marker = markers->find_nearest(marker_frame);
   const bool is_over_marker = region_position_is_over_marker(v2d, markers, mval[0]);
 
   const bool camera = RNA_boolean_get(op->ptr, "camera");
@@ -2030,12 +2025,12 @@ static wmOperatorStatus ed_marker_camera_bind_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  /* add new marker, unless we already have one on this frame, in which case, replace it */
   if (markers == nullptr) {
     return OPERATOR_CANCELLED;
   }
 
-  marker = ED_markers_find_nearest_marker(markers, scene->r.cfra);
+  /* Add new marker, unless we already have one on this frame, in which case, replace it. */
+  marker = markers->find_nearest(scene->r.cfra);
   if ((marker == nullptr) || (marker->frame != scene->r.cfra)) {
     /* Deselect other markers, so that the user can move the camera marker more easily. */
     ED_markers_select_all(markers, SEL_DESELECT);

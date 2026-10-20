@@ -161,13 +161,6 @@ Scene *BKE_scene_find_from_collection(const Main *bmain, const Collection *colle
 Object *BKE_scene_camera_switch_find(const Scene *scene, const int time);
 bool BKE_scene_camera_switch_update(Scene *scene);
 
-const char *BKE_scene_find_marker_name(const Scene *scene, int frame);
-/**
- * Return the current marker for this frame,
- * we can have more than 1 marker per frame, this just returns the first (unfortunately).
- */
-const char *BKE_scene_find_last_marker_name(const Scene *scene, int frame);
-
 float BKE_scene_frame_snap_by_seconds(const Scene *scene, double interval_in_seconds, float frame);
 
 /**
