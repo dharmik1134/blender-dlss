@@ -27,7 +27,7 @@ class FrsMaterial {
    *      A 4 element float-array containing the line color.
    *    \param iDiffuse:
    *      A 4 element float-array containing the diffuse color.
-   *    \param iAmbiant:
+   *    \param iAmbient:
    *      A 4 element float-array containing the ambient color.
    *    \param iSpecular:
    *      A 4 element float-array containing the specular color.
@@ -40,7 +40,7 @@ class FrsMaterial {
    */
   inline FrsMaterial(const float *iLine,
                      const float *iDiffuse,
-                     const float *iAmbiant,
+                     const float *iAmbient,
                      const float *iSpecular,
                      const float *iEmission,
                      float iShininess,
@@ -327,7 +327,7 @@ FrsMaterial::FrsMaterial()
 
 FrsMaterial::FrsMaterial(const float *iLine,
                          const float *iDiffuse,
-                         const float *iAmbiant,
+                         const float *iAmbient,
                          const float *iSpecular,
                          const float *iEmission,
                          const float iShininess,
@@ -337,7 +337,7 @@ FrsMaterial::FrsMaterial(const float *iLine,
     Line[i] = iLine[i];
     Diffuse[i] = iDiffuse[i];
     Specular[i] = iSpecular[i];
-    Ambient[i] = iAmbiant[i];
+    Ambient[i] = iAmbient[i];
     Emission[i] = iEmission[i];
   }
 
