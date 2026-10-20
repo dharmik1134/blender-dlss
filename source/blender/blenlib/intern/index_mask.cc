@@ -703,8 +703,8 @@ IndexMask IndexMask::from_grouped_indices(const GroupedSpan<T> indices,
                                           LinearAllocator<> &memory)
 {
   Vector<IndexMaskSegment, 16> segments;
-  mask.foreach_index([&](const int64_t i) { segments_from_indices(indices[i], memory, segments); },
-                     exec_mode::grain_size(1024));
+  mask.foreach_index(
+      [&](const int64_t i) { segments_from_indices(indices[i], memory, segments); });
   return IndexMask::from_segments(segments, memory);
 }
 
@@ -1276,6 +1276,12 @@ template IndexMask IndexMask::from_ranges(OffsetIndices<int32_t>,
 template IndexMask IndexMask::from_ranges(OffsetIndices<int64_t>,
                                           const IndexMask &,
                                           LinearAllocator<> &);
+template IndexMask IndexMask::from_grouped_indices(GroupedSpan<int32_t>,
+                                                   const IndexMask &,
+                                                   LinearAllocator<> &);
+template IndexMask IndexMask::from_grouped_indices(GroupedSpan<int64_t>,
+                                                   const IndexMask &,
+                                                   LinearAllocator<> &);
 
 IndexMask random_mask(const IndexMask &mask,
                       const int64_t universe_size,

@@ -1295,14 +1295,13 @@ TEST(index_mask, FromGroupedIndices)
     EXPECT_TRUE(mask.is_empty());
   }
   {
-    /* Entire grouped span should be the same as `IndexMask::from_indices` */
+    /* Entire grouped span should be the same as `IndexMask::from_indices`. */
     const IndexMask mask = IndexMask::from_grouped_indices(indices, indices.index_range(), memory);
     EXPECT_EQ(mask.first(), 5);
     EXPECT_EQ(mask.last(), 101000);
     EXPECT_EQ(mask.min_array_size(), 101001);
     EXPECT_EQ(mask.bounds(), IndexRange::from_begin_end_inclusive(5, 101000));
   }
-
   {
     const IndexMask mask = IndexMask::from_grouped_indices(
         indices, IndexRange::from_single(0), memory);
@@ -1313,7 +1312,7 @@ TEST(index_mask, FromGroupedIndices)
   {
     const IndexMask mask = IndexMask::from_grouped_indices(
         indices, IndexRange::from_single(1), memory);
-    EXPECT_EQ(*mask.to_range(), IndexRange::from_begin_end(16383, 16385));
+    EXPECT_EQ(*mask.to_range(), IndexRange::from_begin_end_inclusive(16383, 16385));
   }
   {
     const IndexMask mask = IndexMask::from_grouped_indices(
