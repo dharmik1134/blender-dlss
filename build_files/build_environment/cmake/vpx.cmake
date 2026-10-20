@@ -27,7 +27,6 @@ if(WIN32)
     # libvpx's Windows I8MM detection is fixed, and keep SVE/SVE2 explicitly off.
     set(VPX_EXTRA_FLAGS
       --target=arm64-win64-${VPX_COMPILER_STRING}
-      --as=nasm
       --disable-neon_i8mm
       --disable-sve
       --disable-sve2
