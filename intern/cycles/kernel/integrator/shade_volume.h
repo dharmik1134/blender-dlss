@@ -2573,6 +2573,8 @@ ccl_device_forceinline void integrate_volume_create_shadow_path(
   integrator_state_copy_volume_stack_to_shadow(kg, shadow_state, state);
 }
 
+// TODO(Tri): Maybe disolve this file into smaller chunks?
+
 /* Path tracing: sample point on light and evaluate light shader, then
  * queue shadow ray to be traced. */
 ccl_device_forceinline void integrate_volume_direct_light(
@@ -2618,9 +2620,10 @@ ccl_device_forceinline void integrate_volume_direct_light(
   }
 
 #  if RESTIR_VOLUME_DI
+// TODO(Tri): shorten this mess...
   if (kernel_data.integrator.use_restir && render_buffer &&
-      INTEGRATOR_STATE(state, path, bounce) == 0 &&
-      phases->num_closure == 1 && phases->closure[0].type == CLOSURE_VOLUME_HENYEY_GREENSTEIN_ID &&
+      INTEGRATOR_STATE(state, path, bounce) == 0 && phases->num_closure == 1 &&
+      phases->closure[0].type == CLOSURE_VOLUME_HENYEY_GREENSTEIN_ID &&
       kernel_data.film.pass_restir_volume_record != PASS_UNUSED &&
       kernel_data.film.pass_restir_volume_reservoir != PASS_UNUSED &&
       (INTEGRATOR_STATE(state, path, flag) & PATH_RAY_TRANSPARENT_BACKGROUND) &&
@@ -2628,38 +2631,123 @@ ccl_device_forceinline void integrate_volume_direct_light(
       restir_volume_stack_fits(state) &&
       /* One scatter point per pixel and sample: a second volume segment falls back to legacy. */
       film_pass_pixel_render_buffer(kg, state, render_buffer)
-               [kernel_data.film.pass_restir_volume_record] == 0.0f && 
+              [kernel_data.film.pass_restir_volume_record] == 0.0f &&
       result.direct_reusable)
   {
-    LightSampleReference ref = light_reference_empty();
-    BsdfEval radiance;
+    const int num_candidates = max(kernel_data.integrator.restir_light_samples, 1);
+    const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+    const uint bounce = INTEGRATOR_STATE(state, path, bounce);
+    const int object_receiver = light_link_receiver_nee(kg, sd);
+    const Spectrum sigma_st = result.direct_sigma_s * volume_color_transmittance(
+                                                          result.direct_sigma_t, result.direct_dt);
 
-    if (light_reference_from_sample(kg, &ls, sd->time, &ref)) {
-      const float phase_pdf = volume_radiance_eval(
-          kg, state, (ShaderData *)sd, phases, &ls, &radiance, &ref);
-      /* Target includes sigma_s * T and the distance pdf goes into the unbiased weight. */
-      bsdf_eval_mul(&radiance, result.direct_sigma_s *
-                               volume_color_transmittance(result.direct_sigma_t, result.direct_dt));
+    /* 1-sample heuristic to match the legacy forward MIS.
+     * 1/N is applied through inv_source_pdf in reservoir_add_light_sample(). */
+    Reservoir reservoir;
+    reservoir_init(kg, &reservoir, false); /* 1 light sample + 1 phase sample: legacy MIS */
 
-      Reservoir reservoir;
-      reservoir_init(kg, &reservoir, false); /* 1 light sample + 1 phase sample: legacy MIS */
-      reservoir_add_light_sample(&reservoir, ls, ref, radiance, phase_pdf,
-                                 path_state_rng_1D(kg, rng_state, PRNG_PICK),
-                                 1.0f / result.direct_distance_pdf);
+const int pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+const bool debug = (pixel_index % 61) == 0;
+int num_ok = 0;
 
-      if (reservoir_finalize(&reservoir)) {
-        film_write_pass_reservoir_volume(kg, state, &reservoir, result.direct_t, render_buffer);
-        film_write_restir_volume_record(kg, state, sd, P, volume_phase_get_g(&phases->closure[0]),
-                                        prefix_throughput, result.direct_dt,
-                                        result.direct_t, result.direct_sigma_t,
-                                        result.direct_sigma_s, result.seg_tmin,
-                                        result.seg_tmax, render_buffer);
+    for (int i = 0; i < num_candidates; i++) {
+      const float3 rand_light = path_branched_rng_3D(
+          kg, rng_state, i, num_candidates, PRNG_LIGHT);
+      const float rand_pick = path_branched_rng_1D(kg, rng_state, i, num_candidates, PRNG_PICK); // !!!
+      // const float rand_pick = hash_uint2_to_float(
+      //     rng_state->rng_pixel ^ (uint)(i * 0x9e3779b9u), (uint)rng_state->sample * 64u + (uint)i);
 
-ccl_debug_printf("integrate_volume_direct_light() VOLSLOT px=%u\n", 
-    INTEGRATOR_STATE(state, path, render_pixel_index));
-        return;
+      LightSample cand ccl_optional_struct_init;
+      if (!light_sample_from_position(kg,
+                                      rand_light,
+                                      sd->time,
+                                      P,
+                                      zero_float3(),
+                                      object_receiver,
+                                      SD_BSDF_HAS_TRANSMISSION,
+                                      bounce,
+                                      path_flag,
+                                      &cand))
+      {
+        // VolumeInitial
+        if (debug) {
+          ccl_debug_printf("integrate_volume_direct_light() VI i=%d REJECT sample\n", i);
+        }
+
+        continue;
       }
+
+      if (cand.shader & SHADER_EXCLUDE_SCATTER) {
+        continue;
+      }
+
+      LightSampleReference cand_ref = light_reference_empty();
+      if (!light_reference_from_sample(kg, &cand, sd->time, &cand_ref)) {
+        continue;
+      }
+
+      BsdfEval cand_radiance;
+      const float cand_phase_pdf = volume_radiance_eval(
+          kg, state, (ShaderData *)sd, phases, &cand, &cand_radiance, &cand_ref);
+      bsdf_eval_mul(&cand_radiance, sigma_st);
+
+      reservoir_add_light_sample(&reservoir,
+                                 cand,
+                                 cand_ref,
+                                 cand_radiance,
+                                 cand_phase_pdf,
+                                 rand_pick,
+                                 1.0f / (float(num_candidates) * result.direct_distance_pdf));
+
+      // >>> DEBUG ONLY
+      num_ok++;
+      if (debug) {
+        ccl_debug_printf("integrate_volume_direct_light() VI i=%d lum=%f phase_pdf=%f ls.pdf=%f total_w=%f sel_L=%f\n",
+                         i, (double)compute_luminance(kg, cand_radiance),
+                         (double)cand_phase_pdf,
+                         (double)cand.pdf,
+                         (double)reservoir.total_weight,
+                         (double)reservoir.luminance);
+      }
+      // <<<
     }
+
+    if (debug) {
+      ccl_debug_printf("integrate_volume_direct_light() VI px=%u N=%d ok=%d d_pdf=%f sum_w=%f sel_L=%f\n",
+                       pixel_index,
+                       num_candidates,
+                       num_ok,
+                       (double)result.direct_distance_pdf,
+                       (double)reservoir.total_weight,
+                       (double)reservoir.luminance);
+    }
+
+    if (reservoir_finalize(&reservoir)) {
+      film_write_pass_reservoir_volume(kg, state, &reservoir, result.direct_t, render_buffer);
+      film_write_restir_volume_record(kg,
+                                      state,
+                                      sd,
+                                      P,
+                                      volume_phase_get_g(&phases->closure[0]),
+                                      prefix_throughput,
+                                      result.direct_dt,
+                                      result.direct_t,
+                                      result.direct_sigma_t,
+                                      result.direct_sigma_s,
+                                      result.seg_tmin,
+                                      result.seg_tmax,
+                                      render_buffer);
+
+    if (debug) {
+      ccl_debug_printf("integrate_volume_direct_light() VI Finalized px=%u sum_w=%f sel_L=%f\n",
+                       pixel_index,
+                       (double)reservoir.total_weight, // Stored W
+                       (double)reservoir.luminance);
+      }                               
+    }
+
+    /* Eligible pixels never use the legacy sample, even when no candidate survived. */
+    return;
   }
 #  endif
 

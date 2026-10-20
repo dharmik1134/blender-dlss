@@ -368,7 +368,8 @@ ccl_device_inline void reservoir_add_light_sample(
                        ls,
                        candidate_reference,
                        candidate_radiance,
-                       (mis_weight / light_pdf_in_area) * inv_source_pdf,
+                       /* Paper accurate per-candidate weight: lum_i * mis / pdf_area * 1/(N*d) */
+                       mis_weight / light_pdf_in_area * inv_source_pdf,
                        rand);
 }
 
