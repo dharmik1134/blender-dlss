@@ -197,6 +197,7 @@ static CLG_LogRef LOG_UNDO = {"undo"};
 
 /* local prototypes */
 static void read_libraries(FileData *basefd);
+static void read_libraries_free_placeholders(FileData *basefd);
 static void *read_struct(FileData *fd,
                          BHead *bh,
                          const char *blockname,
@@ -4420,6 +4421,12 @@ BlendFileData *blo_read_file_internal(FileData *fd, const char *filepath)
     blo_split_main(bfd->main);
     STRNCPY(bfd->main->filepath, filepath);
   }
+
+  BLI_SCOPED_DEFER([&]() {
+    if (bfd->main->is_read_invalid && bfd->main->split_mains) {
+      read_libraries_free_placeholders(fd);
+    }
+  });
 
   if (G.background) {
     /* We only read & store .blend thumbnail in background mode
