@@ -705,6 +705,8 @@ IndexMask IndexMask::from_grouped_indices(const GroupedSpan<T> indices,
   Vector<IndexMaskSegment, 16> segments;
   mask.foreach_index(
       [&](const int64_t i) { segments_from_indices(indices[i], memory, segments); });
+  const int64_t consolidated_segments_num = consolidate_index_mask_segments(segments, memory);
+  segments.resize(consolidated_segments_num);
   return IndexMask::from_segments(segments, memory);
 }
 
