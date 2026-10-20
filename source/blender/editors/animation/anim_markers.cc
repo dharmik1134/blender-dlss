@@ -688,10 +688,7 @@ void ED_markers_draw(const bContext *C, int flag)
 
   BLI_listbase_sort(&sorted_markers.list, markers_frame_sort);
 
-  /**
-   * Set a temporary bit in the marker's flag to indicate that it should be elevated.
-   * This bit will be flipped back at the end of this function.
-   */
+  /* Set a temporary bit in the marker's flag to indicate that it should be elevated. */
   for (TimeMarker &marker : sorted_markers) {
     const bool is_elevated = (marker.flag & TIME_MARKER_SELECTED) ||
                              (cfra >= marker.frame &&
@@ -738,11 +735,6 @@ void ED_markers_draw(const bContext *C, int flag)
     draw_marker(fstyle, marker, marker->frame * xscale, xmax * xscale, flag, region->winy);
 
     marker = next_marker;
-  }
-
-  /* Reset the elevated flag. */
-  for (TimeMarker &marker : sorted_markers) {
-    marker.flag &= ~TIME_MARKER_ELEVATED_TEMP;
   }
 
   sorted_markers.list.free_no_destruct();
