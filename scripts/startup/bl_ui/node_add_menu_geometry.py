@@ -724,7 +724,7 @@ class NODE_MT_gn_texture_base(node_add_menu.NodeMenu):
         self.node_operator(layout, "ShaderNodeTexGabor")
         self.node_operator(layout, "ShaderNodeTexGradient")
         self.node_operator(layout, "GeometryNodeImageTexture")
-        self.node_operator(layout, "GeometryNodeSampleImage")
+        self.node_operator(layout, "FunctionNodeSampleImage")
         self.node_operator(layout, "ShaderNodeTexMagic")
         self.node_operator(layout, "ShaderNodeTexNoise")
         self.node_operator(layout, "ShaderNodeTexVoronoi")

@@ -2,7 +2,9 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "node_geometry_util.hh"
+#include "geometry/node_geometry_util.hh"
+#include "node_function_util.hh"
+#include "node_shader_util.hh"
 
 #include "BKE_image.hh"
 
@@ -16,7 +18,7 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
-namespace blender::nodes::node_geo_sample_image_cc {
+namespace blender::nodes::node_fn_sample_image_cc {
 /*
 NODE_STORAGE_FUNCS(NodeGeometrySampleImage)
 
@@ -479,7 +481,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  geo_node_type_base(&ntype, "GeometryNodeSampleImage"_ustr);
+  common_node_type_base(&ntype, "FunctionNodeSampleImage"_ustr);
   ntype.ui_name = "Sample Image";
   ntype.ui_description = "Sample values from an image texture";
   ntype.nclass = NODE_CLASS_TEXTURE;
@@ -491,4 +493,4 @@ static void node_register()
 }
 NOD_REGISTER_NODE(node_register)
 
-}  // namespace blender::nodes::node_geo_sample_image_cc
+}  // namespace blender::nodes::node_fn_sample_image_cc
