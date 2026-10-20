@@ -859,8 +859,8 @@ static void set_quality_rate_options(const MovieWriter *context,
  * "supported level" requirement, and thus might make the video non decodable somewhere.
  * https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvenc-video-encoder-api-prog-guide/index.html#rate-control
  *
- * So, we pick the max bitrate that still fits within the regular level of the resolution / framerate that
- * we are rendering at. */
+ * So, we pick the max bitrate that still fits within the regular level of the resolution /
+ * framerate that we are rendering at. */
 static int64_t nvenc_quality_max_rate(const AVCodecContext *c,
                                       const AVCodecID codec_id,
                                       const AVPixelFormat sw_format,
@@ -1077,7 +1077,7 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
      * QSCALE expresses the native quality scale through global_quality / FF_QP2LAMBDA.
      * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/videotoolboxenc.c */
     const float mapped_quality = codec_id == AV_CODEC_ID_H264 ? 100.0f - 2.0f * quality :
-                                                              114.0f - 2.35f * quality;
+                                                                114.0f - 2.35f * quality;
     const int qscale = math::clamp(int(mapped_quality + 0.5f), 1, 100);
     c->flags |= AV_CODEC_FLAG_QSCALE;
     c->global_quality = qscale * FF_QP2LAMBDA;
