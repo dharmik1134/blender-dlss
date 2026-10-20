@@ -276,7 +276,7 @@ TEST_F(OTIOTest, TimelineSettings)
   TimeMarker *marker = MEM_new<TimeMarker>(__func__);
   marker->frame = 10;
   STRNCPY(marker->name, "Marker");
-  BLI_addtail(&scene->markers.list, marker);
+  scene->markers.add(marker);
 
   Scene *imported = round_trip(scene);
   ASSERT_NE(imported, nullptr);

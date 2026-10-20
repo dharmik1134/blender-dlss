@@ -1025,7 +1025,7 @@ static TimeMarker *rna_Action_pose_markers_new(bAction *act, const char name[])
   marker->flag = TIME_MARKER_SELECTED;
   marker->frame = 1;
   STRNCPY_UTF8(marker->name, name);
-  BLI_addtail(&act->markers.list, marker);
+  act->markers.add(marker);
   return marker;
 }
 

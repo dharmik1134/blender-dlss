@@ -2522,7 +2522,7 @@ static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
   marker->flag = TIME_MARKER_SELECTED;
   marker->frame = frame;
   STRNCPY_UTF8(marker->name, name);
-  BLI_addtail(&scene->markers.list, marker);
+  scene->markers.add(marker);
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);
   WM_main_add_notifier(NC_ANIMATION | ND_MARKERS, nullptr);

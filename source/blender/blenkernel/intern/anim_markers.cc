@@ -22,6 +22,11 @@ void TimeMarkers::copy_from(const TimeMarkers &src)
   BLI_duplicatelist(&list, &src.list);
 }
 
+void TimeMarkers::add(TimeMarker *marker)
+{
+  BLI_addtail(&list, marker);
+}
+
 bool TimeMarkers::remove(const int index)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(BLI_findlink(&list, index));

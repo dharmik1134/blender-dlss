@@ -78,6 +78,7 @@ struct TimeMarkers {
     return list.is_empty();
   }
 
+  void add(TimeMarker *marker);
   /* Removes a marker from the list without deallocating it. See BKE_free_time_marker. */
   bool remove(int index);
   /* Removes a marker from the list without deallocating it. See BKE_free_time_marker. */

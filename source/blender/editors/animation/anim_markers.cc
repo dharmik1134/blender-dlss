@@ -881,7 +881,7 @@ static wmOperatorStatus ed_marker_add_exec(bContext *C, wmOperator * /*op*/)
   marker->flag = TIME_MARKER_SELECTED;
   marker->frame = frame;
   SNPRINTF_UTF8(marker->name, "F_%02d", frame);
-  BLI_addtail(&markers->list, marker);
+  markers->add(marker);
 
   WM_event_add_notifier(C, NC_SCENE | ND_MARKERS, nullptr);
   WM_event_add_notifier(C, NC_ANIMATION | ND_MARKERS, nullptr);
@@ -2074,7 +2074,7 @@ static wmOperatorStatus ed_marker_camera_bind_exec(bContext *C, wmOperator *op)
     SNPRINTF_UTF8(marker->name, "F_%02d", scene->r.cfra);
     marker->flag = TIME_MARKER_SELECTED;
     marker->frame = scene->r.cfra;
-    BLI_addtail(&markers->list, marker);
+    markers->add(marker);
   }
 
   /* bind to the nominated camera (as set in operator props) */
