@@ -19,7 +19,9 @@ endif()
 
 if(WIN32)
   if(BLENDER_PLATFORM_ARM)
-    set(OIIO_SIMD_FLAGS -DUSE_SIMD=0)
+    # OIIO's USE_SIMD option only knows x86 feature names. Leave it unset so
+    # simd.h selects its NEON implementation from _M_ARM64.
+    set(OIIO_SIMD_FLAGS "")
   else()
     set(OIIO_SIMD_FLAGS -DUSE_SIMD=sse4.2)
   endif()

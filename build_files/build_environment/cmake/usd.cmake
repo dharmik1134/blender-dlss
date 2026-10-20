@@ -162,7 +162,12 @@ ExternalProject_Add(external_usd
       ${PATCH_DIR}/usd_storm_vulkan.diff &&
     ${PATCH_CMD} -p 1 -d
       ${BUILD_DIR}/usd/src/external_usd <
-      ${PATCH_DIR}/usd_vulkan_headless_3931.diff 
+      ${PATCH_DIR}/usd_vulkan_headless_3931.diff &&
+    # Enable NanoColor and OpenEXR ZIP NEON paths with MSVC, which defines
+    # _M_ARM64 rather than __ARM_NEON/__aarch64__.
+    ${PATCH_CMD} -p 1 -d
+      ${BUILD_DIR}/usd/src/external_usd <
+      ${PATCH_DIR}/usd_windows_arm64_neon.diff
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/usd

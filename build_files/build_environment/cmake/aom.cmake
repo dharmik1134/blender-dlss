@@ -3,7 +3,14 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 if(BLENDER_PLATFORM_WINDOWS_ARM)
-  set(AOM_EXTRA_ARGS_WIN32 ${DEFAULT_CMAKE_FLAGS} -DAOM_TARGET_CPU=generic)
+  # Build AOM's NEON, DotProd and I8MM paths with runtime CPU detection.
+  # Keep SVE/SVE2 off so future toolchains don't silently enable them.
+  set(AOM_EXTRA_ARGS_WIN32
+    ${DEFAULT_CMAKE_FLAGS}
+    -DAOM_TARGET_CPU=arm64
+    -DENABLE_SVE=OFF
+    -DENABLE_SVE2=OFF
+  )
 else()
   set(AOM_CMAKE_FLAGS ${DEFAULT_CMAKE_FLAGS})
 endif()
