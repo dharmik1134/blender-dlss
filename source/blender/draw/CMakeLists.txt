@@ -516,6 +516,7 @@ set(SHADER_SRC_EEVEE
   engines/eevee/shaders/eevee_volume.bsl.hh
   engines/eevee/shaders/eevee_volume_lib.bsl.hh
 
+  engines/eevee/eevee_acceleration_structure_shared.hh
   engines/eevee/eevee_camera_shared.hh
   engines/eevee/eevee_debug_shared.hh
   engines/eevee/eevee_defines.hh

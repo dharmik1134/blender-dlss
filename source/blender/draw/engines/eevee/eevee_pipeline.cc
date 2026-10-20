@@ -212,6 +212,7 @@ void ShadowPipeline::sync()
     pass.bind_ssbo(SHADOW_PAGE_INFO_SLOT, &inst_.shadows.pages_infos_data_);
     pass.bind_resources(inst_.uniform_data);
     pass.bind_resources(inst_.sampling);
+    pass.bind_resources(inst_.acceleration_structure);
     surface_double_sided_ps_ = &pass.sub("Shadow.Surface.Double-Sided");
     surface_single_sided_ps_ = &pass.sub("Shadow.Surface.Single-Sided");
     surface_single_sided_ps_->state_set(state | DRW_STATE_CULL_BACK);
@@ -258,6 +259,7 @@ void Prepass::init(DRWState extra_state,
   pass_.bind_resources(inst_.uniform_data);
   pass_.bind_resources(inst_.velocity);
   pass_.bind_resources(inst_.sampling);
+  pass_.bind_resources(inst_.acceleration_structure);
   if (pass_setup_cb) {
     pass_setup_cb(pass_);
   }
@@ -429,6 +431,7 @@ void ForwardPipeline::sync()
       opaque_ps_.bind_resources(inst_.volume_probes);
       opaque_ps_.bind_resources(inst_.sphere_probes);
       opaque_ps_.bind_resources(inst_.planar_probes);
+      opaque_ps_.bind_resources(inst_.acceleration_structure);
     }
 
     const DRWState state = DRW_STATE_WRITE_COLOR | DRW_STATE_CLIP_CONTROL_UNIT_RANGE |
@@ -471,6 +474,7 @@ void ForwardPipeline::sync()
     sub.bind_resources(inst_.volume_probes);
     sub.bind_resources(inst_.sphere_probes);
     sub.bind_resources(inst_.planar_probes);
+    sub.bind_resources(inst_.acceleration_structure);
   }
   {
     gpu::Shader *sh = inst_.shaders.static_shader_get(TRANSPARENCY_RESOLVE);
@@ -734,6 +738,7 @@ void DeferredLayerBase::gbuffer_pass_sync(Instance &inst)
   gbuffer_ps_.bind_resources(inst.sampling);
   gbuffer_ps_.bind_resources(inst.hiz_buffer.front);
   gbuffer_ps_.bind_resources(inst.cryptomatte);
+  gbuffer_ps_.bind_resources(inst.acceleration_structure);
 
   DRWState state = DRW_STATE_WRITE_COLOR | DRW_STATE_DEPTH_EQUAL | DRW_STATE_WRITE_STENCIL |
                    DRW_STATE_CLIP_CONTROL_UNIT_RANGE | DRW_STATE_STENCIL_ALWAYS;

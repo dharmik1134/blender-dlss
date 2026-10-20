@@ -10,6 +10,7 @@
 #include "draw_view.bsl.hh"
 #include "draw_viewlayer.bsl.hh"
 #include "draw_volume.bsl.hh"
+#include "eevee_acceleration_structure_shared.hh"
 #include "eevee_bxdf_lut_lib.bsl.hh"
 #include "eevee_camera_lib.bsl.hh"
 #include "eevee_fast_gi.bsl.hh"
@@ -636,7 +637,22 @@ void raycast_eval(KernelGlobals &kg,
   }
 
   if (kg.pipe.use_raycast && kg.pipe.use_hw_raytracing) [[static_branch]] {
-    // TODO
+    rayQuery query;
+    rayQueryInitialize(query,
+                       kg.scene_as,
+                       gpu_RayFlagsNone,
+                       RAY_QUERY_VISIBILITY_RAYCAST,
+                       position,
+                       1e-3f,  // TODO
+                       direction,
+                       max_distance);
+    rayQueryProceed(query);
+    if (rayQueryGetIntersectionType(query, true) != gpu_RayQueryCommittedIntersectionNone) {
+      is_hit = true;
+      hit_distance = rayQueryGetIntersectionT(query, true);
+      hit_position = position + direction * hit_distance;
+      // TODO: hit_normal and self_hit
+    }
   }
 }
 

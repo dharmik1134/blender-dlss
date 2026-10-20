@@ -705,6 +705,7 @@ static SlotAllocator add_pipeline_create_info(gpu::shader::ShaderCreateInfo &inf
                                               const bool use_lighting_nodes,
                                               const bool use_ao_node,
                                               const bool use_raycast,
+                                              const bool use_hw_raytracing,
                                               const bool use_additional_data)
 {
   using namespace blender::gpu::shader;
@@ -735,6 +736,7 @@ static SlotAllocator add_pipeline_create_info(gpu::shader::ShaderCreateInfo &inf
                             (pipeline_type == MAT_PIPE_FORWARD) ||
                                 ((pipeline_type == MAT_PIPE_DEFERRED) && use_shader_to_rgba));
   info.compilation_constant(Type::bool_t, "use_raycast", use_raycast);
+  info.compilation_constant(Type::bool_t, "use_hw_raytracing", use_hw_raytracing);
   info.compilation_constant(Type::bool_t, "use_additional_data", use_additional_data);
 
   StringRefNull pipeline_info_name;
@@ -976,6 +978,10 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
                                  transparent_shadows,
                                  use_hw_raytracing);
 
+  const bool use_raycast = (GPU_material_flag_get(gpumat, GPU_MATFLAG_RAYCAST) &&
+                            ELEM(pipeline_type, MAT_PIPE_DEFERRED, MAT_PIPE_FORWARD));
+  use_hw_raytracing = use_hw_raytracing && use_raycast;
+
   GPUCodegenOutput &codegen = *codegen_;
   ShaderCreateInfo &info = *reinterpret_cast<ShaderCreateInfo *>(codegen.create_info);
 
@@ -1024,9 +1030,6 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
   }
   info.compilation_constant(gpu::shader::Type::bool_t, "use_transparency", use_transparency);
 
-  const bool use_raycast = (GPU_material_flag_get(gpumat, GPU_MATFLAG_RAYCAST) &&
-                            ELEM(pipeline_type, MAT_PIPE_DEFERRED, MAT_PIPE_FORWARD));
-
   const bool use_additional_data = GPU_material_flag_get(gpumat, GPU_MATFLAG_REFRACT) ||
                                    GPU_material_flag_get(gpumat, GPU_MATFLAG_SUBSURFACE) ||
                                    GPU_material_flag_get(gpumat, GPU_MATFLAG_TRANSLUCENT);
@@ -1055,6 +1058,7 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
                                                  use_lighting_nodes,
                                                  use_ao_node,
                                                  use_raycast,
+                                                 use_hw_raytracing,
                                                  use_additional_data);
 
   using gpuType = gpu::shader::Type;

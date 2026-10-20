@@ -55,8 +55,9 @@ class AccelerationStructureModule {
 
   template<typename PassType> void bind_resources(PassType &pass)
   {
-    BLI_assert(enabled_);
-    pass.bind_tlas(SCENE_TLAS_SLOT, tlas_.get());
+    if (enabled_) {
+      pass.bind_tlas(SCENE_TLAS_SLOT, tlas_.get());
+    }
   }
 };
 
