@@ -86,7 +86,7 @@ void SEQ_get_timeline_region_padding(const bContext *C, float *r_pad_top, float 
     *r_pad_top += UI_TIME_CACHE_MARGIN_Y;
   }
 
-  *r_pad_bottom = BLI_listbase_is_empty(&ED_sequencer_context_get_markers(C)->data) ?
+  *r_pad_bottom = BLI_listbase_is_empty(&ED_sequencer_context_get_markers(C)->list) ?
                       V2D_SCROLL_HANDLE_HEIGHT :
                       UI_MARKER_MARGIN_Y;
 }

@@ -368,7 +368,7 @@ static wmOperatorStatus graphkeys_viewall(bContext *C,
   /* Take regions into account, that could block the view.
    * Marker region is supposed to be larger than the scroll-bar, so prioritize it. */
   float pad_top = UI_TIME_SCRUB_MARGIN_Y;
-  float pad_bottom = BLI_listbase_is_empty(&ED_context_get_markers(C)->data) ?
+  float pad_bottom = BLI_listbase_is_empty(&ED_context_get_markers(C)->list) ?
                          V2D_SCROLL_HANDLE_HEIGHT :
                          UI_MARKER_MARGIN_Y;
   BLI_rctf_pad_y(&cur_new, ac.region->winy, pad_bottom, pad_top);

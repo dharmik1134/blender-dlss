@@ -222,7 +222,7 @@ static void add_region_padding(bContext *C, ARegion *region, rctf *bounds)
   BLI_rctf_scale(bounds, 1.1f);
 
   const float pad_top = UI_TIME_SCRUB_MARGIN_Y;
-  const float pad_bottom = BLI_listbase_is_empty(&ED_context_get_markers(C)->data) ?
+  const float pad_bottom = BLI_listbase_is_empty(&ED_context_get_markers(C)->list) ?
                                V2D_SCROLL_HANDLE_HEIGHT :
                                UI_MARKER_MARGIN_Y;
   BLI_rctf_pad_y(bounds, region->winy, pad_bottom, pad_top);

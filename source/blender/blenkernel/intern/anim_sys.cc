@@ -3930,9 +3930,9 @@ void BKE_animsys_eval_driver(Depsgraph *depsgraph, ID *id, int driver_index, FCu
   }
 }
 
-void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkerList &marker_list)
+void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkers &markers)
 {
-  for (TimeMarker &marker : marker_list) {
+  for (TimeMarker &marker : markers) {
     writer->write_struct(&marker);
 
     if (marker.prop != nullptr) {
@@ -3942,17 +3942,16 @@ void BKE_time_markers_blend_write(BlendWriter *writer, TimeMarkerList &marker_li
 }
 
 void BKE_time_markers_blend_read(BlendDataReader *reader,
-                                 TimeMarkerList &marker_list,
+                                 TimeMarkers &markers,
                                  ListBaseT<TimeMarker> &markers_legacy)
 {
-  if (!marker_list.data.is_empty()) {
-    BLI_assert(markers_legacy.first_ == marker_list.data.first_ ||
-               markers_legacy.first_ == nullptr);
-    BLI_assert(markers_legacy.last_ == marker_list.data.last_ || markers_legacy.last_ == nullptr);
+  if (!markers.list.is_empty()) {
+    BLI_assert(markers_legacy.first_ == markers.list.first_ || markers_legacy.first_ == nullptr);
+    BLI_assert(markers_legacy.last_ == markers.list.last_ || markers_legacy.last_ == nullptr);
     markers_legacy.clear_no_delete();
 
-    BLO_read_struct_list(reader, TimeMarker, &marker_list.data);
-    for (TimeMarker &marker : marker_list) {
+    BLO_read_struct_list(reader, TimeMarker, &markers.list);
+    for (TimeMarker &marker : markers) {
       BLO_read_struct(reader, IDProperty, &marker.prop);
       IDP_BlendDataRead(reader, &marker.prop);
     }
@@ -3966,9 +3965,7 @@ void BKE_time_markers_blend_read(BlendDataReader *reader,
   }
 }
 
-void BKE_copy_time_markers(TimeMarkerList &markers_dst,
-                           const TimeMarkerList &markers_src,
-                           int flag)
+void BKE_copy_time_markers(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag)
 {
   markers_dst.copy_from(markers_src);
 
@@ -3979,9 +3976,9 @@ void BKE_copy_time_markers(TimeMarkerList &markers_dst,
   }
 }
 
-void BKE_free_time_markers(TimeMarkerList &markers, bool do_id_user)
+void BKE_free_time_markers(TimeMarkers &markers, bool do_id_user)
 {
-  for (TimeMarker &marker : markers.data.items_mutable()) {
+  for (TimeMarker &marker : markers.list.items_mutable()) {
     if (marker.prop != nullptr) {
       IDP_FreeProperty_ex(marker.prop, do_id_user);
     }

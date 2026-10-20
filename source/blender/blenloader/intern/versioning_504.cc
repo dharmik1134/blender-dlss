@@ -101,13 +101,13 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
     for (Scene &scene : bmain->scenes) {
-      BLI_assert(scene.marker_list.is_empty());
-      BLI_movelisttolist(&scene.marker_list.data, &scene.markers_legacy);
+      BLI_assert(scene.markers.is_empty());
+      BLI_movelisttolist(&scene.markers.list, &scene.markers_legacy);
     }
 
     for (bAction &action : bmain->actions) {
-      BLI_assert(action.marker_list.is_empty());
-      BLI_movelisttolist(&action.marker_list.data, &action.markers_legacy);
+      BLI_assert(action.markers.is_empty());
+      BLI_movelisttolist(&action.markers.list, &action.markers_legacy);
     }
   }
 

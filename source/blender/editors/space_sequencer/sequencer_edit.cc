@@ -2671,7 +2671,7 @@ static wmOperatorStatus sequencer_delete_exec(bContext *C, wmOperator *op)
 static wmOperatorStatus sequencer_delete_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
   Scene *scene = CTX_data_sequencer_scene(C);
-  TimeMarkerList *markers = &scene->marker_list;
+  TimeMarkers *markers = &scene->markers;
 
   if (!markers->is_empty()) {
     ARegion *region = CTX_wm_region(C);
@@ -2931,7 +2931,7 @@ static void ripple_delete_range(Scene *scene,
     };
 
     if (ripple_markers && !scene->toolsettings->lock_markers) {
-      for (TimeMarker &marker : scene->marker_list) {
+      for (TimeMarker &marker : scene->markers) {
         ripple_frame(marker.frame);
       }
     }

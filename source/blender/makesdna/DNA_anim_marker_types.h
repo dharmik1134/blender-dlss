@@ -31,34 +31,34 @@ typedef enum TimeMarkerFlag : unsigned int {
   TIME_MARKER_ELEVATED_TEMP = (1 << 1),
 } TimeMarkerFlag;
 
-struct TimeMarkerList {
+struct TimeMarkers {
 
   /** List of markers. */
-  ListBaseT<struct TimeMarker> data = {nullptr, nullptr};
+  ListBaseT<struct TimeMarker> list = {nullptr, nullptr};
 
 #ifdef __cplusplus
-  TimeMarkerList() = default;
+  TimeMarkers() = default;
   /** Creates a shallow copy of the list. */
-  TimeMarkerList(const TimeMarkerList &src);
+  TimeMarkers(const TimeMarkers &src);
   /** Performs a shallow copy of the list. */
-  void copy_from(const TimeMarkerList &src);
+  void copy_from(const TimeMarkers &src);
 
   ListBaseTIterator<TimeMarker> begin() const
   {
-    return data.begin();
+    return list.begin();
   }
   ListBaseTIterator<TimeMarker> end() const
   {
-    return data.end();
+    return list.end();
   }
 
   int count() const
   {
-    return data.count();
+    return list.count();
   }
   bool is_empty() const
   {
-    return data.is_empty();
+    return list.is_empty();
   }
 
   bool remove(const int index);

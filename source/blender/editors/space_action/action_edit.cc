@@ -107,7 +107,7 @@ static bool act_markers_make_local_poll(bContext *C)
 
 static wmOperatorStatus act_markers_make_local_exec(bContext *C, wmOperator * /*op*/)
 {
-  TimeMarkerList *markers = ED_context_get_markers(C);
+  TimeMarkers *markers = ED_context_get_markers(C);
   const Main *bmain = CTX_data_main(C);
   bAction *act = ANIM_active_action_from_area(
       *bmain, CTX_data_scene(C), CTX_data_view_layer(C), CTX_wm_area(C));
@@ -120,13 +120,13 @@ static wmOperatorStatus act_markers_make_local_exec(bContext *C, wmOperator * /*
   }
 
   /* migrate markers */
-  for (marker = markers->data.first(); marker; marker = markern) {
+  for (marker = markers->list.first(); marker; marker = markern) {
     markern = marker->next;
 
     /* move if marker is selected */
     if (marker->flag & SELECT) {
       markers->remove(marker);
-      BLI_addtail(&act->marker_list.data, marker);
+      BLI_addtail(&act->markers.list, marker);
     }
   }
 
@@ -1991,8 +1991,8 @@ static void snap_action_keys(bAnimContext *ac, short mode)
 
   ked.scene = ac->scene;
   if (mode == ACTKEYS_SNAP_NEAREST_MARKER) {
-    ked.time_marker_list.data.first_ = (ac->markers) ? ac->markers->data.first_ : nullptr;
-    ked.time_marker_list.data.last_ = (ac->markers) ? ac->markers->data.last() : nullptr;
+    ked.time_marker_list.list.first_ = (ac->markers) ? ac->markers->list.first_ : nullptr;
+    ked.time_marker_list.list.last_ = (ac->markers) ? ac->markers->list.last() : nullptr;
   }
 
   /* snap keyframes */

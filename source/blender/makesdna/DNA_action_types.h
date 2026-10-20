@@ -1106,7 +1106,7 @@ struct bAction {
   ListBaseT<bActionGroup> groups = {nullptr, nullptr};
 
   /**
-   * Deprecated, use marker_list instead.
+   * Deprecated, use markers instead.
    * Markers local to the Action.
    */
   DNA_DEPRECATED ListBaseT<struct TimeMarker> markers_legacy = {nullptr, nullptr};
@@ -1117,7 +1117,7 @@ struct bAction {
   int active_marker = 0;
 
   /** Markers local to the Action. */
-  struct TimeMarkerList marker_list;
+  struct TimeMarkers markers;
 
   /**
    * Type of ID-blocks that action can be assigned to

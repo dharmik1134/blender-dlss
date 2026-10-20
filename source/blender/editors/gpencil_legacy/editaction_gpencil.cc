@@ -524,7 +524,7 @@ static bool gpencil_frame_snap_cframe(bGPDframe *gpf, Scene *scene)
 static bool gpencil_frame_snap_nearmarker(bGPDframe *gpf, Scene *scene)
 {
   if (gpf->flag & GP_FRAME_SELECT) {
-    gpf->framenum = ED_markers_find_nearest_marker_time(&scene->marker_list, float(gpf->framenum));
+    gpf->framenum = ED_markers_find_nearest_marker_time(&scene->markers, float(gpf->framenum));
   }
   return false;
 }
@@ -619,7 +619,7 @@ static bool gpencil_frame_mirror_marker(bGPDframe *gpf, Scene *scene)
     }
     else {
       /* try to find a marker */
-      marker = ED_markers_get_first_selected(&scene->marker_list);
+      marker = ED_markers_get_first_selected(&scene->markers);
       if (marker) {
         initialized = 1;
       }
