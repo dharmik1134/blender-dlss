@@ -4456,7 +4456,6 @@ void ED_region_ensure_blink_cursor_overlay(const bContext *C, const ARegion *reg
     }
   }
   else if (region->runtime->text_cursor_overlay->timer) {
-    printf("ED_region_ensure_blink_cursor_overlay\n");
     /* Remove timer if this region is not the topmost active region. */
     WM_event_timer_remove(wm, win, region->runtime->text_cursor_overlay->timer);
     region->runtime->text_cursor_overlay->timer = nullptr;

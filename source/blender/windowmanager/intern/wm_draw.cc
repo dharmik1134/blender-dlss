@@ -443,8 +443,16 @@ static void wm_region_draw_cursor_overlay(bContext *C,
       CTX_wm_area_set(C, restore_area);
       CTX_wm_region_set(C, restore_region);
     });
-    CTX_wm_area_set(C, area);
-    CTX_wm_region_set(C, &region);
+    if (area) {
+      BLI_assert(region.regiontype != RGN_TYPE_TEMPORARY);
+      CTX_wm_area_set(C, area);
+      CTX_wm_region_set(C, &region);
+    }
+    else {
+      BLI_assert(region.regiontype == RGN_TYPE_TEMPORARY);
+      CTX_wm_area_set(C, nullptr);
+      CTX_wm_region_popup_set(C, &region);
+    }
     if (!region.runtime->type->poll_blink_cursor(window, area, &region, C)) {
       if (region.runtime->text_cursor_overlay->timer) {
         WM_event_timer_remove(wm, window, region.runtime->text_cursor_overlay->timer);
