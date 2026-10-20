@@ -1,11 +1,11 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Alpha (b'09417042a1fa')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-24 07:38+0000\n"
-"PO-Revision-Date: 2026-08-11 22:16+0000\n"
-"Last-Translator: Raimund Klink <raimund.klink97@yahoo.de>\n"
+"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"PO-Revision-Date: 2026-08-25 20:13+0000\n"
+"Last-Translator: \"Mattis V.\" <mattis@users.noreply.translate.blender.org>\n"
 "Language-Team: German <https://translate.blender.org/projects/blender-ui/ui/de/>\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
@@ -1443,6 +1443,10 @@ msgstr "Aktuelle Datei"
 
 msgid "Custom"
 msgstr "Benutzerdefiniert"
+
+
+msgid "User Library"
+msgstr "Benutzer-Bibliothek"
 
 
 msgid "Asset Data"
@@ -3053,6 +3057,14 @@ msgid "Collection of worlds"
 msgstr "Sammlung von Welten"
 
 
+msgid "Project"
+msgstr "Projekt"
+
+
+msgid "Blender"
+msgstr "Blender"
+
+
 msgid "Options for this blendfile import operation"
 msgstr "Optionen für diese blendfile Import-Operation"
 
@@ -3210,10 +3222,6 @@ msgid "Collection of source libraries, i.e. blendfile paths"
 msgstr "Sammlung von Quellbibliotheken, d.h. Blenddateien-Pfade"
 
 
-msgid "Blendfile Import Context Library"
-msgstr "Blenddatei Import Kontext Bibliothek"
-
-
 msgid "Dirty"
 msgstr "Schmutz"
 
@@ -3224,6 +3232,10 @@ msgstr "Ob das Projekt ungespeicherte Änderungen hat"
 
 msgid "The project's name"
 msgstr "Der Projektname"
+
+
+msgid "Path"
+msgstr "Pfad"
 
 
 msgid "The path to the root folder of the project"
@@ -4695,6 +4707,10 @@ msgstr "Faktor der Vereinfachung mit adaptivem Algorithmus"
 
 msgid "Active Layer"
 msgstr "Aktive Ebene"
+
+
+msgid "Cyclic"
+msgstr "Zylindrisch"
 
 
 msgid "Affect Position"
@@ -6850,10 +6866,6 @@ msgid "Target Object (Curves only)"
 msgstr "Zielobjekte"
 
 
-msgid "Cyclic"
-msgstr "Zylindrisch"
-
-
 msgid "Copy Location Constraint"
 msgstr "Positionsbeschränkung kopieren"
 
@@ -7597,10 +7609,6 @@ msgstr "Nächster Oberflächenpunkt"
 
 msgid "Shrink the location to the nearest target surface"
 msgstr "Zwischen ausgewählten Markierungen"
-
-
-msgid "Project"
-msgstr "Projekt"
 
 
 msgid "Nearest Vertex"
@@ -11110,7 +11118,7 @@ msgstr "Durchschnitt"
 
 
 msgid "Subframes"
-msgstr "Unterrahmen"
+msgstr "Teilbild"
 
 
 msgid "Is Planar"
@@ -13107,10 +13115,6 @@ msgid "Map Taper"
 msgstr "Map-Typ"
 
 
-msgid "Path"
-msgstr "Pfad"
-
-
 msgid "Enable the curve to become a translation path"
 msgstr "Der Kurve ermöglichen, ein Translationspfad zu werden"
 
@@ -13993,10 +13997,6 @@ msgstr "V"
 
 msgid "W"
 msgstr "W"
-
-
-msgid "Path to the library .blend file"
-msgstr "In .blend-Datei verpacken"
 
 
 msgid "Version of Blender the library .blend was saved with"
@@ -16734,6 +16734,10 @@ msgid "Add-ons"
 msgstr "Add-Ons"
 
 
+msgid "Asset Libraries"
+msgstr "Asset-Bibliotheken"
+
+
 msgid "Themes"
 msgstr "Themen"
 
@@ -18407,22 +18411,6 @@ msgid "Type of event"
 msgstr "Ereignistyp"
 
 
-msgid "Press"
-msgstr "Drücken"
-
-
-msgid "Release"
-msgstr "Loslassen"
-
-
-msgid "Click"
-msgstr "Klick"
-
-
-msgid "Double Click"
-msgstr "Doppelklick"
-
-
 msgctxt "Action"
 msgid "Back"
 msgstr "Zurück"
@@ -18697,6 +18685,10 @@ msgstr "Aktives Objekt von dieser Ebene"
 
 msgid "Selected Objects"
 msgstr "Ausgewählte Objekts"
+
+
+msgid "Path to the library .blend file"
+msgstr "In .blend-Datei verpacken"
 
 
 msgid "ID name"
@@ -19300,6 +19292,34 @@ msgid "Material slot name"
 msgstr "Materialsteckplatzname"
 
 
+msgid "Show/Hide"
+msgstr "Zeigen/Verbergen"
+
+
+msgid "Clean Up"
+msgstr "Aufräumen"
+
+
+msgid "Special Characters"
+msgstr "Sonderzeichen"
+
+
+msgid "Kerning"
+msgstr "Kerning"
+
+
+msgid "Metaball"
+msgstr "Metaball"
+
+
+msgid "Names"
+msgstr "Namen"
+
+
+msgid "Pivot Point"
+msgstr "Drehpunkt"
+
+
 msgid "Snap"
 msgstr "Einrasten"
 
@@ -19308,16 +19328,28 @@ msgid "Proportional Editing Falloff"
 msgstr "Proportionaler Bearbeitungsabfall"
 
 
-msgid "Read"
-msgstr "Lesen"
-
-
 msgid "Mask Edit"
 msgstr "Maskenbearbeitung"
 
 
+msgid "Vertex Group Locks"
+msgstr "Punktgruppen sperren"
+
+
+msgid "Math"
+msgstr "Mathe"
+
+
+msgid "Read"
+msgstr "Lesen"
+
+
 msgid "Sample"
 msgstr "Beispiel"
+
+
+msgid "Mirror"
+msgstr "Spiegeln"
 
 
 msgid "Write"
@@ -19326,22 +19358,6 @@ msgstr "Schreiben"
 
 msgid "Primitives"
 msgstr "Grundkörper"
-
-
-msgid "Vertex Group Locks"
-msgstr "Punktgruppen sperren"
-
-
-msgid "Instances"
-msgstr "Instanzen"
-
-
-msgid "Import"
-msgstr "Importieren"
-
-
-msgid "Mirror"
-msgstr "Spiegeln"
 
 
 msgid "Local View"
@@ -19372,20 +19388,16 @@ msgid "Select More/Less"
 msgstr "Mehr/weniger anzeigen"
 
 
-msgid "Math"
-msgstr "Mathematisch"
-
-
-msgid "UV"
-msgstr "UV"
-
-
 msgid "Select Similar"
 msgstr "Ähnliche auswählen"
 
 
 msgid "Select All by Trait"
 msgstr "Alles nach Merkmal auswählen"
+
+
+msgid "Instances"
+msgstr "Instanzen"
 
 
 msgid "Select Linked"
@@ -19396,12 +19408,16 @@ msgid "Select Loops"
 msgstr "Schleifen auswählen"
 
 
+msgid "Import"
+msgstr "Importieren"
+
+
 msgid "Assign Material"
 msgstr "Material zuweisen"
 
 
-msgid "Metaball"
-msgstr "Metaball"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Light"
@@ -19436,22 +19452,6 @@ msgid "Quick Effects"
 msgstr "Schnelle Effekte"
 
 
-msgid "Show/Hide"
-msgstr "Zeigen/Verbergen"
-
-
-msgid "Linked"
-msgstr "Verknüpft"
-
-
-msgid "Clean Up"
-msgstr "Aufräumen"
-
-
-msgid "Layout"
-msgstr "Layout"
-
-
 msgid "Asset"
 msgstr "Asset"
 
@@ -19472,24 +19472,20 @@ msgid "Random Mask"
 msgstr "Zufällige Maske"
 
 
-msgid "Keying"
-msgstr "Schlüsselbilder"
-
-
-msgid "Tracking"
-msgstr "Verfolgen"
-
-
 msgid "Clear Transform"
 msgstr "Transformation löschen"
+
+
+msgid "Linked"
+msgstr "Verknüpft"
 
 
 msgid "In-Betweens"
 msgstr "Dazwischen"
 
 
-msgid "Names"
-msgstr "Namen"
+msgid "Layout"
+msgstr "Layout"
 
 
 msgid "Toggle Bone Options"
@@ -19512,20 +19508,16 @@ msgid "Face Data"
 msgstr "Flächendaten"
 
 
+msgid "Keying"
+msgstr "Schlüsselbilder"
+
+
+msgid "Tracking"
+msgstr "Verfolgen"
+
+
 msgid "Merge"
 msgstr "Zusammenführen"
-
-
-msgid "Special Characters"
-msgstr "Sonderzeichen"
-
-
-msgid "Kerning"
-msgstr "Kerning"
-
-
-msgid "Pivot Point"
-msgstr "Drehpunkt"
 
 
 msgid "Assets"
@@ -19725,10 +19717,6 @@ msgstr "Open Shading Language (OSL)"
 
 msgid "Python"
 msgstr "Python"
-
-
-msgid "Blender"
-msgstr "Blender"
 
 
 msgid "System"
@@ -20262,7 +20250,7 @@ msgstr "Punkt Strich"
 
 
 msgid "Dynamic Paint"
-msgstr "Dynamisch Malen"
+msgstr "Dynamische Farbe"
 
 
 msgid "Explode"
@@ -20846,7 +20834,7 @@ msgstr "Texturkoordinaten Objekt"
 
 
 msgid "Dynamic Paint Modifier"
-msgstr "Dynamisch Malen Modifikator"
+msgstr "Dynamische Farbe Modifikator"
 
 
 msgid "EdgeSplit Modifier"
@@ -23130,14 +23118,6 @@ msgid "Limit speed of tracking to make visual feedback easier (this does not aff
 msgstr "Beschränken Sie die Geschwindigkeit der Nachverfolgung, um visuelles Feedback zu vereinfachen (dies hat keinen Einfluss auf die Tracking-Qualität)"
 
 
-msgid "Fastest"
-msgstr "Schnellstes"
-
-
-msgid "Double"
-msgstr "Verdoppeln"
-
-
 msgid "Track with double speed"
 msgstr "Verfolge mit doppelter Geschwindigkeit"
 
@@ -23148,10 +23128,6 @@ msgstr "Verfolge mit Echtzeit-Geschwindigkeit"
 
 msgid "Track with half of realtime speed"
 msgstr "Verfolge mit halber Echtzeit-Geschwindigkeit"
-
-
-msgid "Quarter"
-msgstr "Viertel"
 
 
 msgid "Track with quarter of realtime speed"
@@ -24200,10 +24176,6 @@ msgid "3D integer vector"
 msgstr "3D Ganzzahl Vektor"
 
 
-msgid "Unknown"
-msgstr "Unbekannt"
-
-
 msgid "Unsupported data type"
 msgstr "Nicht unterstützter Datentyp"
 
@@ -24242,6 +24214,10 @@ msgstr "UV Auspacken"
 
 msgid "Warning"
 msgstr "Warnung"
+
+
+msgid "Comment"
+msgstr "Kommentieren"
 
 
 msgctxt "NodeTree"
@@ -24878,6 +24854,10 @@ msgstr "UV-Koordinaten zur Kartierung"
 
 msgid "Vector Curves"
 msgstr "Vektorkurve"
+
+
+msgid "Vector Math"
+msgstr "Vektormathe"
 
 
 msgid "A cross B"
@@ -25742,6 +25722,11 @@ msgstr "Studiolicht deinstallieren"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Thema installieren..."
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Hinzufügen der Asset-Bibliothek"
 
 
 msgid "Add an Integrator Preset"
@@ -27203,8 +27188,8 @@ msgstr "Kontextmenü"
 
 
 msgctxt "Operator"
-msgid "Accept"
-msgstr "Akzeptieren"
+msgid "Select Directory"
+msgstr "Verzeichnis auswählen"
 
 
 msgid "Open a directory browser, hold Shift to open the file, Alt to browse containing directory"
@@ -28420,10 +28405,6 @@ msgid "Time Extend"
 msgstr "Zeit erweitern"
 
 
-msgid "Bake Time"
-msgstr "Backzeit"
-
-
 msgid "Edge Slide"
 msgstr "Kante schieben"
 
@@ -28635,7 +28616,7 @@ msgstr "Ausgabedateipfad"
 
 msgctxt "Operator"
 msgid "Dynamic Paint Bake"
-msgstr "Dynamisch-Malen backen"
+msgstr "Dynamische Farbe backen"
 
 
 msgctxt "Operator"
@@ -28965,6 +28946,10 @@ msgid "Visible Objects"
 msgstr "Sichtbare Objekte"
 
 
+msgid "Center of Mass"
+msgstr "Zentrum der Masse"
+
+
 msgid "Export cameras"
 msgstr "Kamera exportieren"
 
@@ -29222,11 +29207,6 @@ msgid "Select or deselect all files"
 msgstr "Alle Dateien aus-/abwählen"
 
 
-msgctxt "Operator"
-msgid "Select Directory"
-msgstr "Verzeichnis auswählen"
-
-
 msgid "Walk Direction"
 msgstr "Laufrichtung"
 
@@ -29286,7 +29266,7 @@ msgstr "Gesamte Flüssigkeitssimulation backen"
 
 msgctxt "Operator"
 msgid "Bake Data"
-msgstr "Backdaten"
+msgstr "Daten backen"
 
 
 msgid "Bake Fluid Data"
@@ -29315,7 +29295,7 @@ msgstr "Partikel backen"
 
 msgctxt "Operator"
 msgid "Free All"
-msgstr "Alles frei"
+msgstr "Alles freigeben"
 
 
 msgctxt "Operator"
@@ -32534,6 +32514,10 @@ msgid "Clear Viewer Region"
 msgstr "Ansichtsregion löschen"
 
 
+msgid "Use Active"
+msgstr "Verwende aktives"
+
+
 msgctxt "Operator"
 msgid "Delete with Reconnect"
 msgstr "Löschen und Verbinden"
@@ -34531,10 +34515,6 @@ msgid "Rename"
 msgstr "Umbenennen"
 
 
-msgid "Use Active"
-msgstr "Verwende aktives"
-
-
 msgctxt "Operator"
 msgid "Outliner Library Operation"
 msgstr "Outliner-Bibliotheksvorgang"
@@ -35307,11 +35287,6 @@ msgstr "Entfernen vorhandener Vorlage mit derselben ID"
 
 
 msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Hinzufügen der Asset-Bibliothek"
-
-
-msgctxt "Operator"
 msgid "Remove Asset Library"
 msgstr "Asset Library entfernen"
 
@@ -35900,6 +35875,10 @@ msgid "Add a new screen"
 msgstr "Neues Layout hinzufügen"
 
 
+msgid "Active Section"
+msgstr "Aktive Auswahl"
+
+
 msgctxt "Operator"
 msgid "Redo Last"
 msgstr "Letztes wiederholen"
@@ -35998,10 +35977,6 @@ msgstr "Einstellungen öffnen..."
 
 msgid "Editing"
 msgstr "Bearbeitung"
-
-
-msgid "Asset Libraries"
-msgstr "Asset-Bibliotheken"
 
 
 msgid "Keymap"
@@ -36702,6 +36677,11 @@ msgid "Copy to Selected Strips"
 msgstr "Kopieren zu ausgewählte Streifen"
 
 
+msgctxt "Sequence"
+msgid "Double"
+msgstr "Doppelt"
+
+
 msgctxt "Operator"
 msgid "Move Strip Modifier"
 msgstr "Modifikator entfernen"
@@ -36746,6 +36726,10 @@ msgstr "Eingänge vertauschen"
 msgctxt "Operator"
 msgid "Deselect All"
 msgstr "Alles abwählen"
+
+
+msgid "Add a text strip to the sequencer"
+msgstr "Textstreifen zum Sequenzer hinzufügen"
 
 
 msgctxt "Operator"
@@ -37004,10 +36988,6 @@ msgstr "Texturslot Einstellungen einfügen"
 msgctxt "Operator"
 msgid "Text Auto Complete"
 msgstr "Auto. Vervollständigen"
-
-
-msgid "Comment"
-msgstr "Kommentieren"
 
 
 msgid "Un-Comment"
@@ -38482,6 +38462,14 @@ msgid "View Online Manual"
 msgstr "Online-Handbuch anzeigen"
 
 
+msgid "Trusted Source"
+msgstr "Vertrauenswürdige Quelle"
+
+
+msgid "Allow .blend file to execute scripts automatically, default available from system preferences"
+msgstr "Automatische Ausführung von Skripten in .blend-Datei erlauben, Standard verfügbar in Systemeinstellungen"
+
+
 msgctxt "Operator"
 msgid "Export to PDF"
 msgstr "Export zu PDF"
@@ -38600,14 +38588,6 @@ msgstr "Benutzeroberflächeneinstellungen in .blend-Datei laden"
 
 msgid "State"
 msgstr "Zustand"
-
-
-msgid "Trusted Source"
-msgstr "Vertrauenswürdige Quelle"
-
-
-msgid "Allow .blend file to execute scripts automatically, default available from system preferences"
-msgstr "Automatische Ausführung von Skripten in .blend-Datei erlauben, Standard verfügbar in Systemeinstellungen"
 
 
 msgctxt "Operator"
@@ -39903,6 +39883,10 @@ msgid "Helpers"
 msgstr "Helfer"
 
 
+msgid "Splash Screen"
+msgstr "Begrüßungsbildschirm"
+
+
 msgid "Denoising"
 msgstr "Rauschreduzierung"
 
@@ -40044,10 +40028,6 @@ msgid "Save Preferences"
 msgstr "Einstellungen speichern"
 
 
-msgid "Auto Run Python Scripts"
-msgstr "Python-Skripte automatisch ausführen"
-
-
 msgid "Blend Files"
 msgstr "Blend Dateien"
 
@@ -40130,10 +40110,6 @@ msgstr "Benutzeroberfläche"
 
 msgid "Gradient Colors"
 msgstr "Malfarbe"
-
-
-msgid "Global Transform"
-msgstr "Globales transformieren"
 
 
 msgid "Brush Presets"
@@ -40331,7 +40307,7 @@ msgstr "Aktionskarten"
 
 
 msgid "Passepartout"
-msgstr "Hauptschlüssel"
+msgstr "Passepartout"
 
 
 msgid "VR Session"
@@ -41026,10 +41002,6 @@ msgid "Global preferences"
 msgstr "GlobaleEinstellungen"
 
 
-msgid "Active Section"
-msgstr "Aktive Auswahl"
-
-
 msgid "Apps"
 msgstr "Apps"
 
@@ -41461,6 +41433,10 @@ msgstr "Dateikompression erlauben, wenn .blend-Dateien gespeichert werden"
 
 msgid "Load user interface setup when loading .blend files"
 msgstr "Benutzeroberfläche-Einstellungen laden, wenn eine .blend-Datei geladen wird"
+
+
+msgid "Auto Run Python Scripts"
+msgstr "Python-Skripte automatisch ausführen"
 
 
 msgid "Allow any .blend file to run scripts automatically (unsafe with blend files from an untrusted source)"
@@ -41989,6 +41965,10 @@ msgstr "Betrachte das Resultat des Studiolicht-Editors im Ansichtsfenster"
 
 msgid "VBO Collection Rate"
 msgstr "VBO Sammelrate"
+
+
+msgid "CUDA"
+msgstr "CUDA"
 
 
 msgid "Viewport Anti-Aliasing"
@@ -42551,10 +42531,6 @@ msgid "CPU"
 msgstr "CPU"
 
 
-msgid "CUDA"
-msgstr "CUDA"
-
-
 msgid "OptiX"
 msgstr "OptiX"
 
@@ -42965,6 +42941,10 @@ msgstr "Viereckaufteilung"
 
 msgid "Region height"
 msgstr "Regionhöhe"
+
+
+msgid "Live search filtering string"
+msgstr "Suchfilter-Zeichenkette"
 
 
 msgid "View2D"
@@ -43468,7 +43448,7 @@ msgstr "Existierende Dateien beim Rendern überschreiben"
 
 
 msgid "Persistent Data"
-msgstr "Elternteil setzen"
+msgstr "Bleibende Daten"
 
 
 msgid "Placeholders"
@@ -44683,10 +44663,6 @@ msgid "Error Limit"
 msgstr "Fehlergrenze"
 
 
-msgid "Center of Mass"
-msgstr "Zentrum der Masse"
-
-
 msgid "Permanent deform"
 msgstr "Dauerhafte Deformation"
 
@@ -44973,7 +44949,7 @@ msgstr "Gewebe-Punkt-Puffer der aktiven Objekte anzeigen"
 
 
 msgid "Show the active object's Dynamic Paint cache"
-msgstr "'Dynamisch Malen' Cache der aktiven Objekte anzeigen"
+msgstr "Cache der dynamischen Farbe des aktiven Objekts anzeigen"
 
 
 msgid "Show the active object's particle point cache"
@@ -45325,10 +45301,6 @@ msgid "Show only selectable objects"
 msgstr "Nur selektierbare Objekte anzeigen"
 
 
-msgid "Live search filtering string"
-msgstr "Suchfilter-Zeichenkette"
-
-
 msgid "Hierarchies"
 msgstr "Hierarchieen"
 
@@ -45441,10 +45413,6 @@ msgid "Show All View Layers"
 msgstr "Alle Anzeige Ebenen anzeigen"
 
 
-msgid "Sort Alphabetically"
-msgstr "Alphabetisch sortieren"
-
-
 msgid "Sync Outliner Selection"
 msgstr "Outliner-Auswahl Synchronisieren"
 
@@ -45477,16 +45445,16 @@ msgid "Active Tool and Workspace settings"
 msgstr "Aktive Werkzeug- und Arbeitsbereichseinstellungen"
 
 
-msgid "Scene Properties"
-msgstr "Szeneneigenschaften"
-
-
 msgid "Render Properties"
 msgstr "Rendereigenschaften"
 
 
 msgid "Output Properties"
 msgstr "Ausgabeeigenschaften"
+
+
+msgid "Scene Properties"
+msgstr "Szeneneigenschaften"
 
 
 msgid "View Layer Properties"
@@ -46072,11 +46040,6 @@ msgstr "Übergangstyp"
 msgctxt "Sequence"
 msgid "Single"
 msgstr "Einzeln"
-
-
-msgctxt "Sequence"
-msgid "Double"
-msgstr "Doppelt"
 
 
 msgctxt "Sequence"
@@ -47204,6 +47167,10 @@ msgid "Bone Solid"
 msgstr "Solider Knochen"
 
 
+msgid "Camera Passepartout"
+msgstr "Kamera-Passepartout"
+
+
 msgid "Camera Path"
 msgstr "Kamerapfad"
 
@@ -47685,6 +47652,10 @@ msgid "Display units in pairs (e.g. 1m 0cm)"
 msgstr "Einheiten in Paaren darstellen, z.B. 1m 0cm"
 
 
+msgid "UUID"
+msgstr "UUID"
+
+
 msgid "Group of vertices, used for armature deform and other purposes"
 msgstr "Gruppe von Knoten, benützt zur Skelettdeformation und für andere Zwecke"
 
@@ -47787,6 +47758,10 @@ msgstr "Z Achsenlinie anzeigen"
 
 msgid "Show Bones"
 msgstr "Knochen anzeigen"
+
+
+msgid "Show camera passepartout"
+msgstr "Kamera-Passepartout anzeigen"
 
 
 msgid "Show 3D Cursor"
@@ -48217,6 +48192,14 @@ msgid "Haptic Duration"
 msgstr "Haptische Dauer"
 
 
+msgid "Press"
+msgstr "Drücken"
+
+
+msgid "Release"
+msgstr "Loslassen"
+
+
 msgid "Operator Mode"
 msgstr "Operator-Modus"
 
@@ -48438,46 +48421,6 @@ msgstr "3D Ansichtswerkzeug: Transformieren"
 msgctxt "WindowManager"
 msgid "3D View Tool: Transform (fallback)"
 msgstr "3D Ansichtswerkzeug: Transformieren (Plan B)"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate"
-msgstr "Allgemeines Werkzeug: Kommentar"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate (fallback)"
-msgstr "Allgemeines Werkzeug: Kommentar (Plan B)"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate Line"
-msgstr "Allgemeines Werkzeug: Linienkommentar"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate Line (fallback)"
-msgstr "Allgemeines Werkzeug: Linienkommentar (Plan B)"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate Polygon"
-msgstr "Allgemeines Werkzeug: Polygonkommentar"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate Polygon (fallback)"
-msgstr "Allgemeines Werkzeug: Polygonkommentar (Plan B)"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate Eraser"
-msgstr "Allgemeines Werkzeug: Radiergummikommentar"
-
-
-msgctxt "WindowManager"
-msgid "Generic Tool: Annotate Eraser (fallback)"
-msgstr "Allgemeines Werkzeug: Radiergummikommentar (Plan B)"
 
 
 msgctxt "WindowManager"
@@ -48880,6 +48823,26 @@ msgid "Z Plane"
 msgstr "Z Ebene"
 
 
+msgctxt "WindowManager"
+msgid "Generic Tool: Annotate"
+msgstr "Allgemeines Werkzeug: Kommentar"
+
+
+msgctxt "WindowManager"
+msgid "Generic Tool: Annotate Line"
+msgstr "Allgemeines Werkzeug: Linienkommentar"
+
+
+msgctxt "WindowManager"
+msgid "Generic Tool: Annotate Polygon"
+msgstr "Allgemeines Werkzeug: Polygonkommentar"
+
+
+msgctxt "WindowManager"
+msgid "Generic Tool: Annotate Eraser"
+msgstr "Allgemeines Werkzeug: Radiergummikommentar"
+
+
 msgctxt "Operator"
 msgid "All"
 msgstr "Alle"
@@ -48892,11 +48855,6 @@ msgstr "Nichts"
 
 msgid ":"
 msgstr ":"
-
-
-msgctxt "Operator"
-msgid "Report a Bug"
-msgstr "Fehler melden"
 
 
 msgid "Object Index"
@@ -49008,6 +48966,10 @@ msgid "AO Factor"
 msgstr "AO Faktor"
 
 
+msgid "Motion"
+msgstr "Bewegung"
+
+
 msgid "Portal"
 msgstr "Portal"
 
@@ -49078,6 +49040,11 @@ msgstr "Warnung:"
 msgctxt "Operator"
 msgid "Documentation"
 msgstr "Dokumentation"
+
+
+msgctxt "Operator"
+msgid "Report a Bug"
+msgstr "Fehler melden"
 
 
 msgid "File:"
@@ -49388,6 +49355,11 @@ msgid "Cannot remove properties from override data"
 msgstr "Eigenschaften können nicht von überschriebenen Daten entfernt werden"
 
 
+msgctxt "Operator"
+msgid "Close"
+msgstr "Schließen"
+
+
 msgid "Getting Started"
 msgstr "Leg los"
 
@@ -49410,6 +49382,10 @@ msgstr "Blender Store"
 msgctxt "Operator"
 msgid "Blender Website"
 msgstr "Blender Website"
+
+
+msgid "Trusted Source [Untrusted Path]"
+msgstr "Vertrauenswürdige Quelle [Nichtvertrauenswürdiger Pfad]"
 
 
 msgctxt "Operator"
@@ -49473,6 +49449,10 @@ msgstr "Position"
 msgctxt "Operator"
 msgid "Rotation"
 msgstr "Rotation"
+
+
+msgid "Unknown"
+msgstr "Unbekannt"
 
 
 msgid "Frame Range Start"
@@ -50009,10 +49989,6 @@ msgstr "Sperre unbenutztes"
 msgctxt "Operator"
 msgid "Copy All Materials to Selected"
 msgstr "Alle Materialien nach Ausgewählt kopieren"
-
-
-msgid "Flip Colors"
-msgstr "Farben umdrehen"
 
 
 msgid "Clip Image"
@@ -51250,10 +51226,6 @@ msgid "Asset Catalog:"
 msgstr "Asset Katalog:"
 
 
-msgid "UUID"
-msgstr "UUID"
-
-
 msgid "Simple Name"
 msgstr "Einfacher Name"
 
@@ -51615,12 +51587,12 @@ msgid "All View Layers"
 msgstr "Alle Ebenen anzeigen"
 
 
-msgid "Object Contents"
-msgstr "Objektinhalt"
-
-
 msgid "Object Children"
 msgstr "Objekt Kinder"
+
+
+msgid "Object Contents"
+msgstr "Objektinhalt"
 
 
 msgctxt "Operator"
@@ -51718,6 +51690,11 @@ msgstr "Springe zum nächsten Streifen (Zentrum)"
 
 
 msgctxt "Operator"
+msgid "Text"
+msgstr "Text"
+
+
+msgctxt "Operator"
 msgid "Fade"
 msgstr "Fading"
 
@@ -51810,23 +51787,8 @@ msgstr "Griff"
 
 
 msgctxt "Operator"
-msgid "Clip..."
-msgstr "Clip..."
-
-
-msgctxt "Operator"
-msgid "Mask..."
-msgstr "Maske..."
-
-
-msgctxt "Operator"
 msgid "Color"
 msgstr "Farbe"
-
-
-msgctxt "Operator"
-msgid "Text"
-msgstr "Text"
 
 
 msgctxt "Operator"
@@ -51881,11 +51843,6 @@ msgstr "Ausblendung löschen"
 
 msgid "Resolutions"
 msgstr "Auflösung"
-
-
-msgctxt "Operator"
-msgid "Clip"
-msgstr "Clip"
 
 
 msgctxt "Operator"
@@ -52156,16 +52113,6 @@ msgstr "Mehr..."
 
 
 msgctxt "Operator"
-msgid "Alembic (.abc)"
-msgstr "Alembic (.abc)"
-
-
-msgctxt "Operator"
-msgid "SVG as Grease Pencil"
-msgstr "SVG als Wachsstift"
-
-
-msgctxt "Operator"
 msgid "Render Image"
 msgstr "Bild rendern"
 
@@ -52220,10 +52167,6 @@ msgstr "Einstellungen automatisch speichern"
 msgctxt "Operator"
 msgid "Revert to Saved Preferences"
 msgstr "Zurückkehren zu gespeicherten Einstellungen"
-
-
-msgid "Splash Screen"
-msgstr "Begrüßungsbildschirm"
 
 
 msgid "User Tooltips"
@@ -52608,6 +52551,10 @@ msgstr "Scharfe Kanten"
 msgctxt "Operator"
 msgid "Side of Active"
 msgstr "Seite des Aktiven"
+
+
+msgid "Scale Thickness"
+msgstr "Dicke skalieren"
 
 
 msgctxt "Operator"
@@ -53167,10 +53114,6 @@ msgid "Arrange"
 msgstr "Anordnen"
 
 
-msgid "Scale Thickness"
-msgstr "Dicke skalieren"
-
-
 msgctxt "Operator"
 msgid "View Selected"
 msgstr "Ausgewählte zeigen"
@@ -53493,11 +53436,6 @@ msgid "Hide Inactive Layers"
 msgstr "Inaktive Ebenen verbergen"
 
 
-msgctxt "Operator"
-msgid "Close"
-msgstr "Schließen"
-
-
 msgid "To 3D Cursor"
 msgstr "Zum 3D-Cursor"
 
@@ -53714,11 +53652,6 @@ msgstr "Mehrfach malen"
 
 
 msgctxt "Operator"
-msgid "Quick Edit"
-msgstr "Schnell bearbeiten"
-
-
-msgctxt "Operator"
 msgid "Apply"
 msgstr "Anwenden"
 
@@ -53761,8 +53694,8 @@ msgid "Add UVs"
 msgstr "UVs hinzufügen"
 
 
-msgid "User Library"
-msgstr "Benutzer-Bibliothek"
+msgid "GP_Layer"
+msgstr "WS-Ebene"
 
 
 msgid "Documents"
@@ -53912,10 +53845,6 @@ msgstr "ID / Index"
 
 msgid "True Normal"
 msgstr "Echte Normale"
-
-
-msgid "GP_Layer"
-msgstr "WS-Ebene"
 
 
 msgid "Could not write image: %s"
@@ -54802,14 +54731,6 @@ msgid "Reset Curve"
 msgstr "Kurve zurücksetzen"
 
 
-msgid "H"
-msgstr "H"
-
-
-msgid "S"
-msgstr "S"
-
-
 msgid "Zoom in"
 msgstr "Hereinzoomen"
 
@@ -55090,10 +55011,6 @@ msgstr "Neu"
 
 msgid "No Properties"
 msgstr "Keine Eigenschaften"
-
-
-msgid "File Not Found"
-msgstr "Datei nicht gefunden"
 
 
 msgid "Today"
@@ -55690,7 +55607,7 @@ msgstr "Keine Einzelbilder zum Backen"
 
 
 msgid "Bake failed: no Dynamic Paint modifier found"
-msgstr "Backen fehlgeschlagen: kein Dynamisch Malen-Modifikator gefunden"
+msgstr "Backen fehlgeschlagen: kein Dynamische Farbe-Modifikator gefunden"
 
 
 msgid "Bake failed: invalid canvas"
@@ -56598,10 +56515,6 @@ msgid "Add a color strip to the sequencer"
 msgstr "Farbstreifeneffekt zum Sequenzer hinzufügen"
 
 
-msgid "Add a text strip to the sequencer"
-msgstr "Textstreifen zum Sequenzer hinzufügen"
-
-
 msgid "Add a color mix effect strip to the sequencer"
 msgstr "Farbmixeffekt zum Sequenzer hinzufügen"
 
@@ -56682,6 +56595,10 @@ msgid "W:"
 msgstr "W:"
 
 
+msgid "Dimensions:"
+msgstr "Dimensionen:"
+
+
 msgid "Vertex Data:"
 msgstr "Knoten-Daten:"
 
@@ -56744,10 +56661,6 @@ msgstr "Wichtung:"
 
 msgid "Mean Weight:"
 msgstr "Durchschnitts-Gewichtungen:"
-
-
-msgid "Dimensions:"
-msgstr "Dimensionen:"
 
 
 msgid "4L"
@@ -57036,22 +56949,6 @@ msgstr "Skalieren X: %s   Y: %s%s %s"
 
 msgid "Scale X: %s   Y: %s  Z: %s%s %s"
 msgstr "Skalieren X: %s   Y: %s  Z: %s%s %s"
-
-
-msgid "Time: +%s %s"
-msgstr "Zeil: +%s %s"
-
-
-msgid "Time: %s %s"
-msgstr "Zeit: %s %s"
-
-
-msgid "Time: +%.3f %s"
-msgstr "Zeit: +%.3f %s"
-
-
-msgid "Time: %.3f %s"
-msgstr "Zeit: %.3f %s"
 
 
 msgid "Edge Slide: "
@@ -57565,10 +57462,6 @@ msgid "Axis U"
 msgstr "Achse U"
 
 
-msgid "Motion"
-msgstr "Bewegung"
-
-
 msgid "Along Normals"
 msgstr "Entlang der Normalen"
 
@@ -57695,6 +57588,10 @@ msgstr "Wert"
 
 msgid "Line Break"
 msgstr "Zeilenumbruch"
+
+
+msgid "S"
+msgstr "S"
 
 
 msgid "Rotate By"
@@ -57945,12 +57842,12 @@ msgid "BSDF"
 msgstr "BSDF"
 
 
-msgid "IOR"
-msgstr "Brechungsindex"
-
-
 msgid "Anisotropy"
 msgstr "Anisotropisch"
+
+
+msgid "IOR"
+msgstr "Brechungsindex"
 
 
 msgid "RoughnessU"
@@ -58225,6 +58122,10 @@ msgid "iScale"
 msgstr "iSkalieren"
 
 
+msgid "H"
+msgstr "H"
+
+
 msgid ""
 "%s: %.*s\n"
 "Location: %s:%d"
@@ -58301,10 +58202,6 @@ msgid "Missing 'window' in context"
 msgstr "Fehlendes 'Fenster' im Kontext"
 
 
-msgid "Trusted Source [Untrusted Path]"
-msgstr "Vertrauenswürdige Quelle [Nichtvertrauenswürdiger Pfad]"
-
-
 msgid "Allow Execution"
 msgstr "Ausführung erlauben"
 
@@ -58313,16 +58210,16 @@ msgid "Don't Save"
 msgstr "Nicht speichern"
 
 
+msgid "File Not Found"
+msgstr "Datei nicht gefunden"
+
+
 msgid "Modified"
 msgstr "Modifizieren"
 
 
 msgid "Reload file with execution of Python scripts enabled"
 msgstr "Datei neu laden mit aktiver Ausführung von Python Skripten"
-
-
-msgid "Enable scripts"
-msgstr "Skripte aktivieren"
 
 
 msgid "Continue using file without Python scripts"
@@ -58335,14 +58232,6 @@ msgstr "Datei kann nicht geöffnet werden"
 
 msgid "For security reasons, automatic execution of Python scripts in this file was disabled:"
 msgstr "Zur Sicherheit wird die automatische Ausführung der Python Skripte in dieser Datei deaktiviert:"
-
-
-msgid "This may lead to unexpected behavior"
-msgstr "Dies kann zu unerwartetem Verhalten führen"
-
-
-msgid "Permanently allow execution of scripts"
-msgstr "Skripte ausführen immer erlauben"
 
 
 msgid "Save changes before closing?"

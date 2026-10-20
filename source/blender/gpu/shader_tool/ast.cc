@@ -153,8 +153,8 @@ IdQualified ClassDecl::identifier() const
 
 IdQualified ClassDecl::parent_class() const
 {
-  Node node = body().prev();
-  return IdQualified(node.front().prev() == Colon ? node : Node{});
+  Node node = child_first(NodeType::IdQualified);
+  return IdQualified(node.front().prev() == Colon ? node : node.next());
 }
 
 bool UsingStmt::is_namespace() const
@@ -317,6 +317,8 @@ static std::string to_string(ast::NodeType type)
       return "BreakStmt";
     case ast::NodeType::UsingStmt:
       return "UsingStmt";
+    case ast::NodeType::BitField:
+      return "BitField";
     case ast::NodeType::FuncForwardDecl:
       return "FuncForwardDecl";
     case ast::NodeType::LocalStmt:
@@ -449,6 +451,8 @@ static bool display_type(ast::NodeType type)
     case ast::NodeType::BreakStmt:
       return false;
     case ast::NodeType::UsingStmt:
+      return false;
+    case ast::NodeType::BitField:
       return false;
     case ast::NodeType::FuncForwardDecl:
       return false;

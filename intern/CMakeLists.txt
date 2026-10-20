@@ -70,6 +70,9 @@ if(UNIX AND NOT APPLE)
   if(WITH_GHOST_WAYLAND AND WITH_GHOST_WAYLAND_DYNLOAD)
     add_subdirectory(wayland_dynload)
   endif()
+  if(WITH_GHOST_DBUS AND WITH_GHOST_DBUS_DYNLOAD)
+    add_subdirectory(dbus_dynload)
+  endif()
 endif()
 
 if(WITH_DRACO)
@@ -78,4 +81,8 @@ endif()
 
 if(WITH_MESHOPTIMIZER)
   add_subdirectory(meshoptimizer_bridge)
+endif()
+
+if(WITH_KTX)
+  add_subdirectory(ktx_bridge)
 endif()
