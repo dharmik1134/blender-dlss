@@ -58,7 +58,7 @@ class Controller {
   void ComputeViewMap();
   void ComputeSteerableViewMap();
   void saveSteerableViewMapImages();
-  void toggleEdgeTesselationNature(Nature::EdgeNature iNature);
+  void toggleEdgeTessellationNature(Nature::EdgeNature iNature);
   int DrawStrokes();
   void ResetRenderCount();
   blender::Render *RenderStrokes(blender::Render *re, bool render);
@@ -216,8 +216,8 @@ class Controller {
   // Progress Bar
   ProgressBar *_ProgressBar;
 
-  // edges tesselation nature
-  int _edgeTesselationNature;
+  // edges tessellation nature
+  int _edgeTessellationNature;
 
   FastGrid _Grid;
   // HashGrid _Grid;

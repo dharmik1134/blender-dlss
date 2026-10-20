@@ -86,7 +86,7 @@ Controller::Controller()
   _pView = nullptr;
   _pRenderMonitor = nullptr;
 
-  _edgeTesselationNature = (Nature::SILHOUETTE | Nature::BORDER | Nature::CREASE);
+  _edgeTessellationNature = (Nature::SILHOUETTE | Nature::BORDER | Nature::CREASE);
 
   _ProgressBar = new ProgressBar;
   _SceneNumFaces = 0;
@@ -574,8 +574,8 @@ void Controller::ComputeViewMap()
   //---------------------------------------------------------------
   ViewMapTesselator3D sTesselator3d;
   ViewMapTesselator2D sTesselator2d;
-  sTesselator2d.setNature(_edgeTesselationNature);
-  sTesselator3d.setNature(_edgeTesselationNature);
+  sTesselator2d.setNature(_edgeTessellationNature);
+  sTesselator3d.setNature(_edgeTessellationNature);
 #endif
 
   if (blender::G.debug & blender::G_DEBUG_FREESTYLE) {
@@ -1012,9 +1012,9 @@ NodeGroup *Controller::BuildRep(vector<ViewEdge *>::iterator vedges_begin,
   return tesselator2D.Tessellate(vedges_begin, vedges_end);
 }
 
-void Controller::toggleEdgeTesselationNature(Nature::EdgeNature iNature)
+void Controller::toggleEdgeTessellationNature(Nature::EdgeNature iNature)
 {
-  _edgeTesselationNature ^= (iNature);
+  _edgeTessellationNature ^= (iNature);
   ComputeViewMap();
 }
 
