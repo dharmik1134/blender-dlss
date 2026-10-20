@@ -112,9 +112,9 @@ struct SvgSubPath {
 };
 
 struct SvgShape {
-  Vector<SvgSubPath, 0> paths;
-  ColorGeometry4f fill_color = ColorGeometry4f(0, 0, 0, 1);
-  ColorGeometry4f stroke_color = ColorGeometry4f(0, 0, 0, 1);
+  Vector<SvgSubPath> paths;
+  ColorGeometry4f fill_color = ColorGeometry4f(0.0f, 0.0f, 0.0f, 1.0f);
+  ColorGeometry4f stroke_color = ColorGeometry4f(0.0f, 0.0f, 0.0f, 1.0f);
   bool use_fill = false;
   bool use_stroke = false;
   bool has_gradient = false;
@@ -134,23 +134,8 @@ static float3x3 tvg_matrix_to_blender(const tvg::Matrix &m)
 {
   /* ThorVG matrices are row-major (`x' = e11 * x + e12 * y + e13`), Blender's are column-major,
    * so each ThorVG row becomes a Blender row, i.e. `mat[column][row]`. */
-  float3x3 mat;
-  mat[0][0] = m.e11;
-  mat[0][1] = m.e21;
-  mat[0][2] = m.e31;
-  mat[1][0] = m.e12;
-  mat[1][1] = m.e22;
-  mat[1][2] = m.e32;
-  mat[2][0] = m.e13;
-  mat[2][1] = m.e23;
-  mat[2][2] = m.e33;
-  return mat;
-}
-
-static float2 matrix_apply(const float3x3 &m, const float2 &p)
-{
-  const float3 v = m * float3(p.x, p.y, 1.0f);
-  return float2(v.x, v.y);
+  return float3x3(
+      float3(m.e11, m.e21, m.e31), float3(m.e12, m.e22, m.e32), float3(m.e13, m.e23, m.e33));
 }
 
 /* Same definition as nanosvg's `nsvg__getAverageScale`, so stroke widths stay identical. */
@@ -187,10 +172,10 @@ static ColorGeometry4f average_gradient_color(const tvg::Fill &gradient)
   const tvg::Fill::ColorStop *stops = nullptr;
   const uint32_t stops_num = gradient.colorStops(&stops);
   if (stops == nullptr || stops_num == 0) {
-    return ColorGeometry4f(0, 0, 0, 0);
+    return ColorGeometry4f(0.0f);
   }
 
-  float4 avg_color = float4(0, 0, 0, 0);
+  float4 avg_color = float4(0.0f);
   for (const uint32_t i : IndexRange(stops_num)) {
     avg_color += float4(color_from_rgba8(stops[i].r, stops[i].g, stops[i].b, stops[i].a));
   }
@@ -205,7 +190,7 @@ static ColorGeometry4f average_gradient_color(const tvg::Fill &gradient)
  * \{ */
 
 /* Close to nanosvg's behavior: a "no paint" color is opaque black. */
-static const ColorGeometry4f no_paint_color = ColorGeometry4f(0, 0, 0, 1);
+static const ColorGeometry4f no_paint_color = ColorGeometry4f(0.0f, 0.0f, 0.0f, 1.0f);
 
 /* TODO Gradients are not yet supported (approximated by their average color).
  * This is because gradients for fill materials in particular can only be defined by materials.
@@ -273,9 +258,9 @@ static void read_shape_paths(const tvg::Shape &tvg_shape, const float3x3 &world,
     if (has_current && current.knots.size() >= 2) {
       /* Apply world transform to positions and handles. */
       for (SvgKnot &knot : current.knots) {
-        knot.pos = matrix_apply(world, knot.pos);
-        knot.handle_left = matrix_apply(world, knot.handle_left);
-        knot.handle_right = matrix_apply(world, knot.handle_right);
+        knot.pos = math::transform_point(world, knot.pos);
+        knot.handle_left = math::transform_point(world, knot.handle_left);
+        knot.handle_right = math::transform_point(world, knot.handle_right);
       }
 
       /* Extra points can be at the end of the path that coincide with the start point.

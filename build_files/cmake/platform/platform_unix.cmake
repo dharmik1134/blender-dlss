@@ -216,7 +216,6 @@ if(NOT WITH_SYSTEM_FREETYPE)
   check_freetype_for_brotli()
 endif()
 
-
 if(WITH_THORVG)
   find_package(ThorVG)
 endif()

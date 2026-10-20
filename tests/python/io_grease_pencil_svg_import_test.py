@@ -1,6 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Blender Authors
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
+
 import math
 import pathlib
 import sys
@@ -164,5 +165,5 @@ def main():
     unittest.main(argv=remaining)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()
