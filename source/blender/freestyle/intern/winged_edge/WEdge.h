@@ -927,7 +927,7 @@ class WFace {
   }
 
   /** designed to build a specialized WEdge for use in MakeEdge */
-  virtual WEdge *instanciateEdge() const
+  virtual WEdge *instantiateEdge() const
   {
     return new WEdge;
   }
@@ -1141,7 +1141,7 @@ class WShape {
   }
 
   /** designed to build a specialized WFace for use in MakeFace */
-  virtual WFace *instanciateFace() const
+  virtual WFace *instantiateFace() const
   {
     return new WFace;
   }

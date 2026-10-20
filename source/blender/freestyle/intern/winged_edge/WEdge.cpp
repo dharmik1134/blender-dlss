@@ -348,7 +348,7 @@ WOEdge *WFace::MakeEdge(WVertex *v1, WVertex *v2)
   else {  // The invert edge does not exist yet
     // we must create a new edge
     // edge = new WEdge;
-    edge = instanciateEdge();
+    edge = instantiateEdge();
 
     // updates the a,b vertex edges list:
     v1->AddEdge(edge);
@@ -592,7 +592,7 @@ WFace *WShape::MakeFace(vector<WVertex *> &iVertexList,
                         uint iMaterial)
 {
   // allocate the new face
-  WFace *face = instanciateFace();
+  WFace *face = instantiateFace();
 
   WFace *result = MakeFace(iVertexList, iFaceEdgeMarksList, iMaterial, face);
   if (!result) {
