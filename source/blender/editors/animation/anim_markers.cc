@@ -200,9 +200,7 @@ void ED_markers_get_minmax(TimeMarkers *markers, short sel, float *r_first, floa
 {
   float min, max;
 
-  /* sanity check */
-  // printf("markers = %p -  %p, %p\n", markers, markers->list.first_, markers->list.last_);
-  if (ELEM(nullptr, markers, markers->list.first(), markers->list.last())) {
+  if (!markers || markers->is_empty()) {
     *r_first = 0.0f;
     *r_last = 0.0f;
     return;
@@ -798,8 +796,8 @@ static bool ed_markers_poll_markers_exist(bContext *C)
     return false;
   }
 
-  /* list of markers must exist, as well as some markers in it! */
-  return (markers && markers->list.first());
+  /* List of markers must exist, as well as have some markers in it. */
+  return (markers && !markers->is_empty());
 }
 
 static bool ed_markers_poll_markers_exist_visible(bContext *C)

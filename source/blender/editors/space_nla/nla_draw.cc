@@ -170,7 +170,7 @@ static void nla_actionclip_draw_markers(
 {
   const bAction *act = strip->act;
 
-  if (ELEM(nullptr, act, act->markers.list.first_)) {
+  if (!act || act->markers.is_empty()) {
     return;
   }
 
