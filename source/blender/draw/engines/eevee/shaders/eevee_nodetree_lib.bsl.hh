@@ -208,15 +208,12 @@ struct KernelGlobals {
     return view.get(view_id_get(sd));
   }
 
-  ViewMatrices camera_matrices_get(const ShadingData &sd)
+  ViewMatrices camera_matrices_get(const ShadingData & /*sd*/)
   {
-    ViewMatrices matrices = view_matrices_get(sd);
-    if (is_panoramic(uniforms.uniform_buf.camera.type)) {
-      /* The view is only one cube face. */
-      matrices.viewmat = uniforms.uniform_buf.camera.panoramic_viewmat;
-      matrices.viewinv = uniforms.uniform_buf.camera.panoramic_viewinv;
-    }
-    return matrices;
+    return {.viewmat = uniforms.uniform_buf.camera.shading_viewmat,
+            .viewinv = uniforms.uniform_buf.camera.shading_viewinv,
+            .winmat = uniforms.uniform_buf.camera.winmat,
+            .wininv = uniforms.uniform_buf.camera.wininv};
   }
 
   ObjectMatrices light_matrices_get(int light_index)

@@ -325,8 +325,8 @@ void Camera::sync()
 
   const float4x4 camera_from_view = this->is_panoramic() ? panoramic_camera_from_view(data.type) :
                                                            float4x4::identity();
-  data.panoramic_viewmat = camera_from_view * data.viewmat;
-  data.panoramic_viewinv = data.viewinv * math::transpose(camera_from_view);
+  data.shading_viewmat = camera_from_view * data.viewmat;
+  data.shading_viewinv = data.viewinv * math::transpose(camera_from_view);
 
   is_camera_object_ = false;
   if (camera_eval && camera_eval->type == OB_CAMERA) {
