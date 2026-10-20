@@ -134,6 +134,15 @@ if(ANDROID)
   )
 endif()
 
+if(IOS)
+  # iOS apps may only contain code in frameworks, load the device modules from frameworks.
+  set(OIDN_PATCH_COMMAND ${OIDN_PATCH_COMMAND} &&
+    ${PATCH_CMD} -p 1 -d
+      ${BUILD_DIR}/openimagedenoise/src/external_openimagedenoise <
+      ${PATCH_DIR}/oidn_ios.diff
+  )
+endif()
+
 ExternalProject_Add(external_openimagedenoise
   URL file://${PACKAGE_DIR}/${OIDN_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}

@@ -18,6 +18,9 @@ def dll_path(lib_name, lib_display_name) -> Path | None:
         library_name = '{}.dll'.format(lib_name)
     elif sys.platform == 'darwin':
         library_name = 'lib{}.dylib'.format(lib_name)
+    elif sys.platform == 'ios':
+        # iOS apps may only contain code in frameworks (see PEP 730).
+        library_name = os.path.join('{}.framework'.format(lib_name), lib_name)
     else:
         # Linux, BSD & other UNIX-like systems.
         library_name = 'lib{}.so'.format(lib_name)
@@ -29,7 +32,10 @@ def dll_path(lib_name, lib_display_name) -> Path | None:
         # Bundled beside the shared libraries it depends on,
         # the directory names match `scripts/site/sitecustomize.py`.
         base = os.path.dirname(local)
-        if sys.platform != 'win32':
+        if sys.platform == 'ios':
+            # `Blender.app/Assets` -> `Blender.app/Frameworks`.
+            base = os.path.join(os.path.dirname(base), 'Frameworks')
+        elif sys.platform != 'win32':
             base = os.path.join(base, 'lib')
         elif os.path.isdir(base_shared := os.path.join(base, 'blender.shared')):
             # Absent when built as a Python module, which keeps its libraries in the root directory.

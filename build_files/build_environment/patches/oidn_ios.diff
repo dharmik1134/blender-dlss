@@ -1,0 +1,26 @@
+diff --git a/core/module.cpp b/core/module.cpp
+--- a/core/module.cpp
++++ b/core/module.cpp
+@@ -46,8 +46,21 @@
+   #endif
+   #endif
+ 
+-    const Path path = modulePathPrefix + Path(filename.begin(), filename.end());
++    Path path = modulePathPrefix + Path(filename.begin(), filename.end());
+ 
++  #if defined(__APPLE__)
++    // BLENDER: iOS apps may only contain code in frameworks, so when this library is a framework
++    // binary (`<name>.framework/<name>`) the modules are frameworks next to it.
++    const Path frameworkSuffix = ".framework/";
++    if (modulePathPrefix.size() > frameworkSuffix.size() &&
++        modulePathPrefix.compare(modulePathPrefix.size() - frameworkSuffix.size(),
++                                 frameworkSuffix.size(), frameworkSuffix) == 0)
++    {
++      const Path frameworkName = OIDN_LIBRARY_NAME "_" + name + SHARED_POSTFIX;
++      path = modulePathPrefix + "../" + frameworkName + frameworkSuffix + frameworkName;
++    }
++  #endif
++
+     // Load the module
+   #if defined(_WIN32)
+     // Prevent the system from displaying a message box when the module fails to load
