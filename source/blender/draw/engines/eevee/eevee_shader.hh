@@ -284,6 +284,7 @@ class ShaderModule {
                                    bNodeTree *nodetree,
                                    eMaterialPipeline pipeline_type,
                                    eMaterialGeometry geometry_type,
+                                   bool use_hw_raytracing,
                                    bool deferred_compilation,
                                    blender::Material *default_mat);
   GPUMaterial *world_shader_get(blender::World *blender_world,

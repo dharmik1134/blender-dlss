@@ -89,7 +89,8 @@ static inline uint64_t shader_uuid_from_material_type(
     eMaterialGeometry geometry_type,
     eMaterialDisplacement displacement_type = MAT_DISPLACEMENT_BUMP,
     eMaterialThickness thickness_type = MAT_THICKNESS_SPHERE,
-    char blend_flags = 0)
+    char blend_flags = 0,
+    bool use_hw_raytracing = false)
 {
   uint64_t uuid = 0;
   auto push_bits = [&](uint32_t value, uint32_t bit_width) {
@@ -102,6 +103,7 @@ static inline uint64_t shader_uuid_from_material_type(
   push_bits(displacement_type, 1);
   push_bits(thickness_type, 1);
   push_bits(blend_flags & MA_BL_TRANSPARENT_SHADOW ? 1 : 0, 1);
+  push_bits((use_hw_raytracing ? 1 : 0), 1);
 
   return uuid;
 }
@@ -111,7 +113,8 @@ static inline void material_type_from_shader_uuid(uint64_t shader_uuid,
                                                   eMaterialGeometry &geometry_type,
                                                   eMaterialDisplacement &displacement_type,
                                                   eMaterialThickness &thickness_type,
-                                                  bool &transparent_shadows)
+                                                  bool &transparent_shadows,
+                                                  bool &use_hw_raytracing)
 {
   auto pop_bits = [&](uint32_t bit_width) {
     uint32_t result = ((1u << bit_width) - 1) & shader_uuid;
@@ -119,6 +122,7 @@ static inline void material_type_from_shader_uuid(uint64_t shader_uuid,
     return result;
   };
 
+  use_hw_raytracing = pop_bits(1);
   transparent_shadows = pop_bits(1);
   thickness_type = static_cast<eMaterialThickness>(pop_bits(1));
   displacement_type = static_cast<eMaterialDisplacement>(pop_bits(1));
@@ -249,14 +253,17 @@ struct MaterialKey {
   MaterialKey(blender::Material *mat_,
               eMaterialGeometry geometry,
               eMaterialPipeline pipeline,
-              short visibility_flags)
+              short visibility_flags,
+              bool use_hw_raytracing)  // TODO: Find a better solution, this causes many unnecesary
+                                       // compilations.
       : mat(mat_)
   {
     options = shader_uuid_from_material_type(pipeline,
                                              geometry,
                                              to_displacement_type(mat_->displacement_method),
                                              to_thickness_type(mat_->thickness_mode),
-                                             mat_->blend_flag);
+                                             mat_->blend_flag,
+                                             use_hw_raytracing);
     options = (options << 1) | (visibility_flags & OB_HIDE_CAMERA ? 0 : 1);
     options = (options << 1) | (visibility_flags & OB_HIDE_SHADOW ? 0 : 1);
     options = (options << 1) | (visibility_flags & OB_HIDE_PROBE_CUBEMAP ? 0 : 1);

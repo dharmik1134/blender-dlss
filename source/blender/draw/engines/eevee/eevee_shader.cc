@@ -967,12 +967,14 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
   eMaterialDisplacement displacement_type;
   eMaterialThickness thickness_type;
   bool transparent_shadows;
+  bool use_hw_raytracing;
   material_type_from_shader_uuid(shader_uuid,
                                  pipeline_type,
                                  geometry_type,
                                  displacement_type,
                                  thickness_type,
-                                 transparent_shadows);
+                                 transparent_shadows,
+                                 use_hw_raytracing);
 
   GPUCodegenOutput &codegen = *codegen_;
   ShaderCreateInfo &info = *reinterpret_cast<ShaderCreateInfo *>(codegen.create_info);
@@ -1494,12 +1496,14 @@ static GPUPass *pass_replacement_cb(void *void_thunk, GPUMaterial *mat)
   eMaterialDisplacement displacement_type;
   eMaterialThickness thickness_type;
   bool transparent_shadows;
+  bool use_hw_raytracing;
   material_type_from_shader_uuid(shader_uuid,
                                  pipeline_type,
                                  geometry_type,
                                  displacement_type,
                                  thickness_type,
-                                 transparent_shadows);
+                                 transparent_shadows,
+                                 use_hw_raytracing);
 
   bool is_shadow_pass = pipeline_type == eMaterialPipeline::MAT_PIPE_SHADOW;
   bool is_prepass = ELEM(pipeline_type,
@@ -1527,6 +1531,7 @@ static GPUPass *pass_replacement_cb(void *void_thunk, GPUMaterial *mat)
                                                                  thunk->default_mat->nodetree,
                                                                  pipeline_type,
                                                                  geometry_type,
+                                                                 false,
                                                                  false,
                                                                  nullptr);
     return GPU_material_get_pass(mat);
@@ -1558,14 +1563,19 @@ GPUMaterial *ShaderModule::material_shader_get(blender::Material *blender_mat,
                                                bNodeTree *nodetree,
                                                eMaterialPipeline pipeline_type,
                                                eMaterialGeometry geometry_type,
+                                               bool use_hw_raytracing,
                                                bool deferred_compilation,
                                                blender::Material *default_mat)
 {
   eMaterialDisplacement displacement_type = to_displacement_type(blender_mat->displacement_method);
   eMaterialThickness thickness_type = to_thickness_type(blender_mat->thickness_mode);
 
-  uint64_t shader_uuid = shader_uuid_from_material_type(
-      pipeline_type, geometry_type, displacement_type, thickness_type, blender_mat->blend_flag);
+  uint64_t shader_uuid = shader_uuid_from_material_type(pipeline_type,
+                                                        geometry_type,
+                                                        displacement_type,
+                                                        thickness_type,
+                                                        blender_mat->blend_flag,
+                                                        use_hw_raytracing);
 
   /* GSplats require transparency independent of the material type; default material must
    * be replaced for e.g. transmittance to be present. */

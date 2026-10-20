@@ -153,8 +153,13 @@ MaterialPass MaterialModule::material_pass_get(Object *ob,
   blender::Material *default_mat = is_volume ? default_volume : default_surface;
 
   MaterialPass matpass = MaterialPass();
-  matpass.gpumat = inst_.shaders.material_shader_get(
-      blender_mat, ntree, pipeline_type, geometry_type, use_deferred_compilation, default_mat);
+  matpass.gpumat = inst_.shaders.material_shader_get(blender_mat,
+                                                     ntree,
+                                                     pipeline_type,
+                                                     geometry_type,
+                                                     inst_.acceleration_structure.enabled(),
+                                                     use_deferred_compilation,
+                                                     default_mat);
 
   const bool is_forward = ELEM(pipeline_type,
                                MAT_PIPE_FORWARD,
@@ -174,12 +179,12 @@ MaterialPass MaterialModule::material_pass_get(Object *ob,
     case GPU_MAT_QUEUED:
       queued_shaders_count++;
       matpass.gpumat = inst_.shaders.material_shader_get(
-          default_mat, default_mat->nodetree, pipeline_type, geometry_type, false, nullptr);
+          default_mat, default_mat->nodetree, pipeline_type, geometry_type, false, false, nullptr);
       break;
     case GPU_MAT_FAILED:
     default:
       matpass.gpumat = inst_.shaders.material_shader_get(
-          error_mat_, error_mat_->nodetree, pipeline_type, geometry_type, false, nullptr);
+          error_mat_, error_mat_->nodetree, pipeline_type, geometry_type, false, false, nullptr);
       break;
   }
   /* Returned material should be ready to be drawn. */
@@ -245,8 +250,11 @@ Material &MaterialModule::material_sync(const ObjectHandle &ob_handle,
   bool hide_on_camera = ob->visibility_flag & OB_HIDE_CAMERA;
 
   if (geometry_type == MAT_GEOM_VOLUME) {
-    MaterialKey material_key(
-        blender_mat, geometry_type, MAT_PIPE_VOLUME_MATERIAL, ob->visibility_flag);
+    MaterialKey material_key(blender_mat,
+                             geometry_type,
+                             MAT_PIPE_VOLUME_MATERIAL,
+                             ob->visibility_flag,
+                             inst_.acceleration_structure.enabled());
     Material &mat = material_map_.lookup_or_add_cb(material_key, [&]() {
       Material mat = {};
       mat.volume_occupancy = material_pass_get(
@@ -279,7 +287,11 @@ Material &MaterialModule::material_sync(const ObjectHandle &ob_handle,
    *
    * TODO: Find a cleaner solution.
    */
-  MaterialKey material_key(blender_mat, geometry_type, prepass_pipe, ob->visibility_flag);
+  MaterialKey material_key(blender_mat,
+                           geometry_type,
+                           prepass_pipe,
+                           ob->visibility_flag,
+                           inst_.acceleration_structure.enabled());
 
   Material &mat = material_map_.lookup_or_add_cb(material_key, [&]() {
     Material mat;
@@ -405,7 +417,7 @@ ShaderGroups MaterialModule::default_materials_load(bool block_until_ready)
   auto request_shader =
       [&](blender::Material *mat, eMaterialPipeline pipeline, eMaterialGeometry geom) {
         GPUMaterial *gpu_mat = inst_.shaders.material_shader_get(
-            mat, mat->nodetree, pipeline, geom, !block_until_ready, nullptr);
+            mat, mat->nodetree, pipeline, geom, false, !block_until_ready, nullptr);
         shaders_are_ready = shaders_are_ready && GPU_material_status(gpu_mat) == GPU_MAT_SUCCESS;
       };
 
