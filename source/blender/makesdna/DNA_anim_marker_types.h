@@ -84,17 +84,19 @@ struct TimeMarkers {
   /* Removes a marker from the list without deallocating it. See BKE_free_time_marker. */
   bool remove(TimeMarker *marker);
 
-  /* Returns the marker with the given index. */
+  /* \return the marker with the given index. */
   TimeMarker *get_at_index(int index);
-  /* Returns the marker with the given index. */
+  /* \return the marker with the given index. */
   const TimeMarker *get_at_index(const int index) const
   {
     return const_cast<TimeMarkers *>(this)->get_at_index(index);
   }
 
-  /* Returns the marker at the given frame. */
+  /* \return the marker at the given frame. Although we can have more than 1 marker per frame, this
+   * only returns the first found in the list. */
   TimeMarker *get_at_frame(int frame);
-  /* Returns the marker at the given frame. */
+  /* \return the marker at the given frame. Although we can have more than 1 marker per frame, this
+   * only returns the first found in the list. */
   const TimeMarker *get_at_frame(const int frame) const
   {
     return const_cast<TimeMarkers *>(this)->get_at_frame(frame);
@@ -103,19 +105,21 @@ struct TimeMarkers {
   /* Find the given marker and return its index, or -1 if not found. */
   int find_index(const TimeMarker *marker) const;
 
-  /* Returns the marker at the given frame. If the frame has no marker, traverses the timeline
+  /* \return the marker at the given frame. If the frame has no marker, traverses the timeline
    * backwards to find the first marker before the given frame. */
   TimeMarker *find_latest(int frame);
-  /* Returns the marker at the given frame. If the frame has no marker, traverses the timeline
+  /* \return the marker at the given frame. If the frame has no marker, traverses the timeline
    * backwards to find the first marker before the given frame. */
   const TimeMarker *find_latest(const int frame) const
   {
     return const_cast<TimeMarkers *>(this)->find_latest(frame);
   }
 
-  /* Returns the marker closest to the given frame. */
+  /* \return the marker closest to the given frame. Guaranteed to return a value if the list is not
+   * empty. */
   TimeMarker *find_nearest(float frame);
-  /* Returns the marker closest to the given frame. */
+  /* \return the marker closest to the given frame. Guaranteed to return a value if the list is not
+   * empty. */
   const TimeMarker *find_nearest(const float frame) const
   {
     return const_cast<TimeMarkers *>(this)->find_nearest(frame);
