@@ -5115,8 +5115,7 @@ static wmOperatorStatus grease_pencil_set_stroke_type_exec(bContext *C, wmOperat
           attributes.lookup_or_add_for_write_span<float>("fill_opacity", bke::AttrDomain::Curve);
 
       /* Each non fill selected stroke becomes a new fill. */
-      selected_non_fill_strokes.foreach_index(
-          [&](const int64_t i) { fill_opacities.span[i] = 1.0f; });
+      index_mask::masked_fill(fill_opacities.span, 1.0f, selected_non_fill_strokes);
       fill_opacities.finish();
     }
 
