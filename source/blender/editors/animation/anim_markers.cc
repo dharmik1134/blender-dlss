@@ -1999,10 +1999,8 @@ static wmOperatorStatus ed_marker_make_links_scene_exec(bContext *C, wmOperator 
   /* copy markers */
   for (TimeMarker &marker : *markers) {
     if (marker.flag & TIME_MARKER_SELECTED) {
-      marker_new = MEM_dupalloc(&marker);
-      marker_new->prev = marker_new->next = nullptr;
-
-      BLI_addtail(&scene_to->markers.list, marker_new);
+      marker_new = BKE_copy_time_marker(marker, 0);
+      scene_to->markers.add(marker_new);
     }
   }
 

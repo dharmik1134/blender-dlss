@@ -386,6 +386,18 @@ void BKE_time_markers_blend_read(BlendDataReader *reader,
  *
  * \param flag: ID copy flags. Corresponds to the `flag` parameter of `BKE_id_copy_ex()`.
  */
+TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, int flag);
+
+/**
+ * Copy the given TimeMarkers.
+ *
+ * In addition to the struct's own members being duplicated, the memory of each TimeMarker in the
+ * list is duplicated, as well as its system properties.
+ *
+ * Note: this is meant to be called in the context of duplicating an ID.
+ *
+ * \param flag: ID copy flags. Corresponds to the `flag` parameter of `BKE_id_copy_ex()`.
+ */
 void BKE_copy_time_markers(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag);
 
 void BKE_free_time_marker(TimeMarker &marker, bool do_id_user);

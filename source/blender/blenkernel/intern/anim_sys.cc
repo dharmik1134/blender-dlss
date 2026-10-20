@@ -3965,6 +3965,15 @@ void BKE_time_markers_blend_read(BlendDataReader *reader,
   }
 }
 
+TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, int flag)
+{
+  TimeMarker *marker_dst = MEM_dupalloc(&marker_src);
+  if (marker_dst->prop != nullptr) {
+    marker_dst->prop = IDP_CopyProperty_ex(marker_dst->prop, flag);
+  }
+  return marker_dst;
+}
+
 void BKE_copy_time_markers(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag)
 {
   markers_dst.copy_from(markers_src);
