@@ -96,6 +96,7 @@ set(SRC
   engines/image/image_drawing_mode_screen_space.cc
   engines/image/image_engine.cc
   engines/image/image_shader.cc
+  engines/eevee/eevee_acceleration_structure.cc
   engines/eevee/eevee_ambient_occlusion.cc
   engines/eevee/eevee_camera.cc
   engines/eevee/eevee_cryptomatte.cc
@@ -195,6 +196,7 @@ set(SRC
   intern/draw_view_data.hh
   intern/mesh_extractors/extract_mesh.hh
   engines/compositor/compositor_engine.h
+  engines/eevee/eevee_acceleration_structure.hh
   engines/eevee/eevee_ambient_occlusion.hh
   engines/eevee/eevee_camera.hh
   engines/eevee/eevee_cryptomatte.hh

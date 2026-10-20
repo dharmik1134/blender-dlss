@@ -268,6 +268,9 @@
 /* Only during shadow rendering. */
 #define SHADOW_ATLAS_IMG_SLOT 4
 
+/* Acceleration Structures. */
+#define SCENE_TLAS_SLOT 0
+
 /* Uniform Buffers. */
 /* Slot 0 is GPU_NODE_TREE_UBO_SLOT. */
 #define UNIFORM_BUF_SLOT 1

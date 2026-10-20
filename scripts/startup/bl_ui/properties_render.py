@@ -839,6 +839,7 @@ class RENDER_PT_eevee_performance(RenderButtonsPanel, Panel):
         return (context.engine in cls.COMPAT_ENGINES)
 
     def draw(self, context):
+        import gpu
         layout = self.layout
         scene = context.scene
         rd = scene.render
@@ -848,6 +849,10 @@ class RENDER_PT_eevee_performance(RenderButtonsPanel, Panel):
 
         layout.prop(rd, "use_high_quality_normals")
         layout.prop(rd, "anisotropic_filter")
+
+        col = layout.column()
+        col.active = gpu.capabilities.ray_query_support_get()
+        col.prop(scene.eevee, "use_hardware_raytracing")
 
 
 class CompositorPerformanceButtonsPanel:

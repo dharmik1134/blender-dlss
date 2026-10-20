@@ -237,6 +237,7 @@ void Instance::init(const int2 &output_res,
   ambient_occlusion.init();
   velocity.init();
   raytracing.init();
+  acceleration_structure.init();
   depth_of_field.init();
   shadows.init();
   motion_blur.init();
@@ -321,6 +322,7 @@ void Instance::init_light_bake(Depsgraph *depsgraph, draw::Manager *manager)
   ambient_occlusion.init();
   velocity.init();
   raytracing.init();
+  acceleration_structure.init();
   depth_of_field.init();
   shadows.init();
   motion_blur.init();
@@ -378,6 +380,7 @@ void Instance::begin_sync()
   velocity.begin_sync(); /* NOTE: Also syncs camera. */
   lights.begin_sync();
   shadows.begin_sync();
+  acceleration_structure.begin_sync();
   volume.begin_sync();
   pipelines.begin_sync();
   cryptomatte.begin_sync();
@@ -448,6 +451,7 @@ void Instance::object_sync(ObjectRef &ob_ref, Manager & /*manager*/)
         if (!sync.sync_sculpt(ob_ref)) {
           sync.sync_mesh(ob_ref);
         }
+        acceleration_structure.sync_object(ob_ref);
         break;
       case OB_POINTCLOUD:
         sync.sync_pointcloud(ob_ref);
@@ -494,6 +498,7 @@ void Instance::end_sync()
   }
 
   velocity.end_sync();
+  acceleration_structure.end_sync();
   volume.end_sync();  /* Needs to be before shadows. */
   shadows.end_sync(); /* Needs to be before lights. */
   lights.end_sync();

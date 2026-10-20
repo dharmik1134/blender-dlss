@@ -28,6 +28,7 @@
 
 #include "GPU_work_in_flight.hh"
 
+#include "eevee_acceleration_structure.hh"
 #include "eevee_ambient_occlusion.hh"
 #include "eevee_camera.hh"
 #include "eevee_cryptomatte.hh"
@@ -119,6 +120,7 @@ class Instance : public DrawEngine {
   LightModule lights;
   AmbientOcclusion ambient_occlusion;
   RayTraceModule raytracing;
+  AccelerationStructureModule acceleration_structure;
   VelocityModule velocity;
   MotionBlurModule motion_blur;
   DepthOfField depth_of_field;
@@ -207,6 +209,7 @@ class Instance : public DrawEngine {
         lights(*this),
         ambient_occlusion(*this, uniform_data.data.ao),
         raytracing(*this, uniform_data.raytrace),
+        acceleration_structure(*this),
         velocity(*this),
         motion_blur(*this),
         depth_of_field(*this),
@@ -369,6 +372,11 @@ class Instance : public DrawEngine {
   {
     return (v3d) &&
            ((v3d->shading.type == OB_MATERIAL) && (v3d->overlay.flag & V3D_OVERLAY_LOOK_DEV));
+  }
+
+  bool is_depsgraph_updated() const
+  {
+    return depsgraph_last_update_ != DEG_get_update_count(depsgraph);
   }
 
   uint get_recalc_flags(const ObjectRef &ob_ref)
