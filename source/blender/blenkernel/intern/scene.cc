@@ -2506,43 +2506,14 @@ bool BKE_scene_camera_switch_update(Scene *scene)
 const char *BKE_scene_find_marker_name(const Scene *scene, int frame)
 {
   const TimeMarkers *markers = &scene->markers;
-  const TimeMarker *m1, *m2;
-
-  /* search through markers for match */
-  for (m1 = markers->list.first(), m2 = markers->list.last(); m1 && m2;
-       m1 = m1->next, m2 = m2->prev)
-  {
-    if (m1->frame == frame) {
-      return m1->name;
-    }
-
-    if (m1 == m2) {
-      break;
-    }
-
-    if (m2->frame == frame) {
-      return m2->name;
-    }
-  }
-
-  return nullptr;
+  const TimeMarker *marker = markers->get_at_frame(frame);
+  return marker ? marker->name : nullptr;
 }
 
 const char *BKE_scene_find_last_marker_name(const Scene *scene, int frame)
 {
-  const TimeMarker *best_marker = nullptr;
-  int best_frame = -MAXFRAME * 2;
-  for (const TimeMarker &marker : scene->markers) {
-    if (marker.frame == frame) {
-      return marker.name;
-    }
-
-    if (marker.frame > best_frame && marker.frame < frame) {
-      best_marker = &marker;
-      best_frame = marker.frame;
-    }
-  }
-
+  const TimeMarkers *markers = &scene->markers;
+  const TimeMarker *best_marker = markers->find_latest(frame);
   return best_marker ? best_marker->name : nullptr;
 }
 

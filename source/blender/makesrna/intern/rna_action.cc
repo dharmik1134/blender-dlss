@@ -1051,7 +1051,7 @@ static PointerRNA rna_Action_active_pose_marker_get(PointerRNA *ptr)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
   return RNA_pointer_create_with_parent(
-      *ptr, RNA_TimelineMarker, BLI_findlink(&act->markers.list, act->active_marker - 1));
+      *ptr, RNA_TimelineMarker, act->markers.get_at_index(act->active_marker - 1));
 }
 
 static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
@@ -1059,7 +1059,7 @@ static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
                                               ReportList * /*reports*/)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
-  act->active_marker = BLI_findindex(&act->markers.list, value.data) + 1;
+  act->active_marker = act->markers.find_index(static_cast<TimeMarker *>(value.data)) + 1;
 }
 
 static int rna_Action_active_pose_marker_index_get(PointerRNA *ptr)

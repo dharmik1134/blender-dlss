@@ -7,6 +7,7 @@
  */
 
 #include "DNA_anim_marker_types.h"
+#include "DNA_scene_types.h"
 
 #include "BLI_listbase.hh"
 
@@ -40,6 +41,77 @@ bool TimeMarkers::remove(const int index)
 bool TimeMarkers::remove(TimeMarker *marker)
 {
   return BLI_remlink_safe(&list, marker);
+}
+
+TimeMarker *TimeMarkers::get_at_index(const int index)
+{
+  return static_cast<TimeMarker *>(BLI_findlink(&list, index));
+}
+
+TimeMarker *TimeMarkers::get_at_frame(const int frame)
+{
+  TimeMarker *m1, *m2;
+
+  for (m1 = list.first(), m2 = list.last(); m1 && m2; m1 = m1->next, m2 = m2->prev) {
+    if (m1->frame == frame) {
+      return m1;
+    }
+
+    if (m1 == m2) {
+      break;
+    }
+
+    if (m2->frame == frame) {
+      return m2;
+    }
+  }
+
+  return nullptr;
+}
+
+int TimeMarkers::find_index(const TimeMarker *marker) const
+{
+  return BLI_findindex(&list, marker);
+}
+
+TimeMarker *TimeMarkers::find_latest(const int frame)
+{
+  TimeMarker *best_marker = nullptr;
+  int best_frame = -MAXFRAME * 2;
+  for (TimeMarker &marker : list) {
+    if (marker.frame == frame) {
+      return &marker;
+    }
+
+    if (marker.frame > best_frame && marker.frame < frame) {
+      best_marker = &marker;
+      best_frame = marker.frame;
+    }
+  }
+
+  return best_marker;
+}
+
+TimeMarker *TimeMarkers::find_nearest(const float frame)
+{
+  if (list.is_empty()) {
+    return nullptr;
+  }
+
+  /* Always initialize the first so it's guaranteed to return a marker
+   * even if `frame` is NAN or the deltas are not finite. see: #136059. */
+  TimeMarker *marker = list.first();
+  TimeMarker *nearest = marker;
+  float min_dist = fabsf(float(marker->frame) - frame);
+  for (marker = marker->next; marker; marker = marker->next) {
+    const float dist = fabsf(float(marker->frame) - frame);
+    if (dist < min_dist) {
+      min_dist = dist;
+      nearest = marker;
+    }
+  }
+
+  return nearest;
 }
 
 }  // namespace blender

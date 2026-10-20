@@ -184,24 +184,10 @@ int ED_markers_post_apply_transform(
 
 TimeMarker *ED_markers_find_nearest_marker(TimeMarkers *markers, const float frame)
 {
-  if (markers == nullptr || markers->is_empty()) {
+  if (markers == nullptr) {
     return nullptr;
   }
-
-  /* Always initialize the first so it's guaranteed to return a marker
-   * even if `frame` is NAN or the deltas are not finite. see: #136059. */
-  TimeMarker *marker = markers->list.first();
-  TimeMarker *nearest = marker;
-  float min_dist = fabsf(float(marker->frame) - frame);
-  for (marker = marker->next; marker; marker = marker->next) {
-    const float dist = fabsf(float(marker->frame) - frame);
-    if (dist < min_dist) {
-      min_dist = dist;
-      nearest = marker;
-    }
-  }
-
-  return nearest;
+  return markers->find_nearest(frame);
 }
 
 int ED_markers_find_nearest_marker_time(TimeMarkers *markers, float x)

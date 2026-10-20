@@ -83,6 +83,20 @@ struct TimeMarkers {
   bool remove(int index);
   /* Removes a marker from the list without deallocating it. See BKE_free_time_marker. */
   bool remove(TimeMarker *marker);
+
+  /* Returns the marker with the given index. */
+  TimeMarker *get_at_index(int index);
+  /* Returns the marker at the given frame. */
+  TimeMarker *get_at_frame(int frame);
+
+  /* Find the given marker and return its index, or -1 if not found. */
+  int find_index(const TimeMarker *marker) const;
+
+  /* Returns the marker at the given frame. If the frame has no marker, traverses the timeline
+   * backwards to find the first marker before the given frame. */
+  TimeMarker *find_latest(int frame);
+  /* Returns the marker closest to the given frame. */
+  TimeMarker *find_nearest(float frame);
 #endif  // __cplusplus
 };
 
