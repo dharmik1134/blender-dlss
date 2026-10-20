@@ -233,9 +233,8 @@ static void action_free_data(ID *id)
   action.groups.free_no_destruct();
 
   /* Free markers & preview. */
-  /* TODO(redmser): proper freeing of pose markers, see !165259 */
-  action.marker_list.data.free_no_destruct();
   action.markers_legacy.free_no_destruct();
+  BKE_free_time_markers(action.marker_list, false);
   BKE_previewimg_id_free(&action.id);
 
   BLI_assert(action.is_empty());
@@ -301,10 +300,6 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
 #endif
   }
 
-  /* Note that, even though `BKE_fcurve_foreach_id()` exists, it is not called here. That function
-   * is only relevant for drivers, but the F-Curves stored in an Action are always just animation
-   * data, not drivers. */
-
   for (TimeMarker &marker : action.marker_list) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
@@ -322,6 +317,10 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
           }));
     }
   }
+
+  /* Note that, even though `BKE_fcurve_foreach_id()` exists, it is not called here. That function
+   * is only relevant for drivers, but the F-Curves stored in an Action are always just animation
+   * data, not drivers. */
 }
 
 static void write_channelbag(BlendWriter *writer, animrig::Channelbag &channelbag)

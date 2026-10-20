@@ -387,4 +387,6 @@ void BKE_copy_time_markers(TimeMarkerList &markers_dst,
                            const TimeMarkerList &markers_src,
                            int flag);
 
+void BKE_free_time_markers(TimeMarkerList &markers, bool do_id_user);
+
 }  // namespace blender
