@@ -1456,10 +1456,13 @@ static const char arg_handle_debug_mode_generic_set_doc_gpu_backend_no_fallback[
     "\n\t"
     "Fail instead of falling back to another GPU backend when the selected one is not supported. "
     "Skips the GPU backend support check.";
+static const char arg_handle_debug_mode_generic_set_doc_gpu_no_hw_raytracing_set_doc[] =
+    "\n\t"
+    "Force disable hardware raytracing support (Vulkan only).";
 
 static int arg_handle_debug_mode_generic_set(int /*argc*/, const char ** /*argv*/, void *data)
 {
-  G.debug |= POINTER_AS_INT(data);
+  G.debug |= reinterpret_cast<uint64_t>(data);
   return 0;
 }
 
@@ -1643,17 +1646,6 @@ static int arg_handle_debug_gpu_renderdoc_set(int /*argc*/,
 #  else
   BLI_assert_unreachable();
 #  endif
-  return 0;
-}
-
-static const char arg_handle_debug_gpu_no_hw_raytracing_set_doc[] =
-    "\n"
-    "\tForce disable hardware raytracing support (Vulkan only).";
-static int arg_handle_debug_gpu_no_hw_raytracing_set(int /*argc*/,
-                                                     const char ** /*argv*/,
-                                                     void * /*data*/)
-{
-  G.debug |= G_DEBUG_GPU_NO_HW_RAYTRACING;
   return 0;
 }
 
@@ -3319,11 +3311,6 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
                nullptr);
   BLI_args_add(
       ba, nullptr, "--debug-gpu-shader-no-dce", CB(arg_handle_debug_gpu_shader_no_dce), nullptr);
-  BLI_args_add(ba,
-               nullptr,
-               "--debug-gpu-no-hw-raytracing",
-               CB(arg_handle_debug_gpu_no_hw_raytracing_set),
-               nullptr);
   if (defs.with_renderdoc) {
     BLI_args_add(
         ba, nullptr, "--debug-gpu-renderdoc", CB(arg_handle_debug_gpu_renderdoc_set), nullptr);
@@ -3387,6 +3374,11 @@ void main_args_setup(bContext *C, bArgs *ba, bool all)
                  CB_EX(arg_handle_debug_mode_generic_set, gpu_force_vulkan_local_read),
                  reinterpret_cast<void *>(G_DEBUG_GPU_FORCE_VULKAN_LOCAL_READ));
   }
+  BLI_args_add(ba,
+               nullptr,
+               "--debug-gpu-no-hw-raytracing",
+               CB_EX(arg_handle_debug_mode_generic_set, gpu_no_hw_raytracing_set_doc),
+               reinterpret_cast<void *>(G_DEBUG_GPU_NO_HW_RAYTRACING));
   BLI_args_add(ba, nullptr, "--debug-exit-on-error", CB(arg_handle_debug_exit_on_error), nullptr);
 
   BLI_args_add(ba, nullptr, "--verbose", CB(arg_handle_verbosity_set), nullptr);
