@@ -249,7 +249,9 @@ static wmOperatorStatus gizmo_move_modal(bContext *C,
   ARegion *region = CTX_wm_region(C);
 
   float prop_delta[3];
-  if (CTX_wm_area(C)->spacetype == SPACE_VIEW3D) {
+  /* Only gizmos that work in 3D space translate relative to the view, screen-space gizmos are
+   * projected onto their own matrix instead, see #gizmo_window_project_2d. */
+  if (gz->parent_gzgroup->type->flag & WM_GIZMOGROUPTYPE_3D) {
     move3d_get_translate(gz, event, region, prop_delta);
   }
   else {

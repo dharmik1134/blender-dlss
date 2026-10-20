@@ -488,6 +488,11 @@ static void view3d_widgets()
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_camera_view);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_empty_image);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_geometry_nodes);
+  WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_box_mask);
+  WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_crop);
+  WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_glare);
+  WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_corner_pin);
+  WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_ellipse_mask);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_split);
   /* TODO(@ideasman42): Not working well enough, disable for now. */
 #if 0

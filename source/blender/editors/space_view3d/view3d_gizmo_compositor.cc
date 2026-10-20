@@ -18,6 +18,111 @@
 namespace blender {
 
 /* -------------------------------------------------------------------- */
+/** \name Box Mask
+ * \{ */
+
+void VIEW3D_GGT_compositor_box_mask(wmGizmoGroupType *gzgt)
+{
+  gzgt->name = "Box Mask Node Widget";
+  gzgt->idname = "VIEW3D_GGT_compositor_box_mask";
+
+  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
+                WM_GIZMOGROUPTYPE_SCALE;
+
+  gzgt->poll = nodes::gizmos::box_mask_poll_space_view3d;
+  gzgt->setup = nodes::gizmos::box_mask_setup;
+  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
+  gzgt->draw_prepare = nodes::gizmos::mask_draw_prepare_space_view3d;
+  gzgt->refresh = nodes::gizmos::box_mask_refresh;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Crop
+ * \{ */
+
+void VIEW3D_GGT_compositor_crop(wmGizmoGroupType *gzgt)
+{
+  gzgt->name = "Crop Node Widget";
+  gzgt->idname = "VIEW3D_GGT_compositor_crop";
+
+  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
+                WM_GIZMOGROUPTYPE_SCALE;
+
+  gzgt->poll = nodes::gizmos::crop_poll_space_view3d;
+  gzgt->setup = nodes::gizmos::crop_setup;
+  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
+  gzgt->draw_prepare = nodes::gizmos::bbox_draw_prepare_space_view3d;
+  gzgt->refresh = nodes::gizmos::crop_refresh;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Glare
+ * \{ */
+
+void VIEW3D_GGT_compositor_glare(wmGizmoGroupType *gzgt)
+{
+  gzgt->name = "Glare Node Widget";
+  gzgt->idname = "VIEW3D_GGT_compositor_glare";
+
+  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
+                WM_GIZMOGROUPTYPE_SCALE;
+
+  gzgt->poll = nodes::gizmos::glare_poll_space_view3d;
+  gzgt->setup = nodes::gizmos::glare_setup;
+  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
+  gzgt->draw_prepare = nodes::gizmos::glare_draw_prepare_space_view3d;
+  gzgt->refresh = nodes::gizmos::glare_refresh;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Corner Pin
+ * \{ */
+
+void VIEW3D_GGT_compositor_corner_pin(wmGizmoGroupType *gzgt)
+{
+  gzgt->name = "Corner Pin Node Widget";
+  gzgt->idname = "VIEW3D_GGT_compositor_corner_pin";
+
+  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
+                WM_GIZMOGROUPTYPE_SCALE;
+
+  gzgt->poll = nodes::gizmos::corner_pin_poll_space_view3d;
+  gzgt->setup = nodes::gizmos::corner_pin_setup;
+  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
+  gzgt->draw_prepare = nodes::gizmos::corner_pin_draw_prepare_space_view3d;
+  gzgt->refresh = nodes::gizmos::corner_pin_refresh;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Ellipse Mask
+ * \{ */
+
+void VIEW3D_GGT_compositor_ellipse_mask(wmGizmoGroupType *gzgt)
+{
+  gzgt->name = "Ellipse Mask Node Widget";
+  gzgt->idname = "VIEW3D_GGT_compositor_ellipse_mask";
+
+  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
+                WM_GIZMOGROUPTYPE_SCALE;
+
+  gzgt->poll = nodes::gizmos::ellipse_mask_poll_space_view3d;
+  gzgt->setup = nodes::gizmos::ellipse_mask_setup;
+  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
+  gzgt->draw_prepare = nodes::gizmos::mask_draw_prepare_space_view3d;
+  gzgt->refresh = nodes::gizmos::box_mask_refresh;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Split
  * \{ */
 
@@ -34,7 +139,7 @@ void VIEW3D_GGT_compositor_split(wmGizmoGroupType *gzgt)
   gzgt->poll = nodes::gizmos::split_poll_space_view3d;
   gzgt->setup = nodes::gizmos::split_setup;
   gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
-  gzgt->draw_prepare = nodes::gizmos::split_draw_prepare_space_view3d;
+  gzgt->draw_prepare = nodes::gizmos::bbox_draw_prepare_space_view3d;
   gzgt->refresh = nodes::gizmos::split_refresh;
 }
 

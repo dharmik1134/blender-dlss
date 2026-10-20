@@ -91,11 +91,22 @@ static void node_gizmo_calc_matrix_space(const ARegion *region,
   matrix_space[3][1] = (region->winy / 2) - offset.y - 0.5f * zoom;
 }
 
-/* Bounds of the composited image within the 3D viewport region, in region pixels. In camera view
- * this is the part of the camera frame that is visible in the region, otherwise the whole region.
- * The viewport compositor positions its result relative to this data window, so gizmos must use it
- * rather than the virtual camera region. Returns false if the viewport is unavailable. */
-static bool view3d_compositor_region(const bContext &C, float2 &r_min, float2 &r_size)
+/* Bounds of the composited image of the viewport compositor, in region pixels. The display window
+ * is the whole composited image, which is the virtual camera region in camera view, while only the
+ * data window, the intersection of the display window with the region, is visible. It is mapped
+ * one to one onto region pixels. */
+struct ViewportCompositorBounds {
+  /* Bounds of the whole composited image. */
+  float2 display_min = {0.0f, 0.0f};
+  float2 display_size = {0.0f, 0.0f};
+  /* Bounds of the visible part of the composited image. */
+  float2 data_min = {0.0f, 0.0f};
+  float2 data_size = {0.0f, 0.0f};
+  /* Offset of the visible part within the whole image, matching #ImBuf::display_offset. */
+  float2 data_offset = {0.0f, 0.0f};
+};
+
+static bool view3d_compositor_bounds(const bContext &C, ViewportCompositorBounds &r_bounds)
 {
   const View3D *v3d = CTX_wm_view3d(&C);
   const RegionView3D *rv3d = CTX_wm_region_view3d(&C);
@@ -104,35 +115,96 @@ static bool view3d_compositor_region(const bContext &C, float2 &r_min, float2 &r
     return false;
   }
 
-  rctf camera_region{};
-  camera_region.xmin = 0.0f;
-  camera_region.ymin = 0.0f;
-  camera_region.xmax = float(region->winx);
-  camera_region.ymax = float(region->winy);
-
   /* Outside of camera view the viewport compositor covers the whole viewport. */
-  if (rv3d->persp == RV3D_CAMOB && v3d->camera != nullptr) {
-    camera_region = BKE_camera_view_border(CTX_data_scene(&C),
-                                           CTX_data_depsgraph_pointer(&C),
-                                           v3d,
-                                           rv3d,
-                                           region->winx,
-                                           region->winy,
-                                           false,
-                                           false,
-                                           true);
+  r_bounds.display_min = float2(0.0f);
+  r_bounds.display_size = float2(region->winx, region->winy);
 
-    /* Only the visible part of the camera frame is composited, and it maps one to one onto region
-     * pixels. */
-    camera_region.xmin = math::max(camera_region.xmin, 0.0f);
-    camera_region.ymin = math::max(camera_region.ymin, 0.0f);
-    camera_region.xmax = math::min(camera_region.xmax, float(region->winx));
-    camera_region.ymax = math::min(camera_region.ymax, float(region->winy));
+  if (rv3d->persp == RV3D_CAMOB && v3d->camera != nullptr) {
+    const rctf camera_region = BKE_camera_view_border(CTX_data_scene(&C),
+                                                      CTX_data_depsgraph_pointer(&C),
+                                                      v3d,
+                                                      rv3d,
+                                                      region->winx,
+                                                      region->winy,
+                                                      false,
+                                                      false,
+                                                      true);
+    r_bounds.display_min = float2(camera_region.xmin, camera_region.ymin);
+    r_bounds.display_size = float2(BLI_rctf_size_x(&camera_region),
+                                   BLI_rctf_size_y(&camera_region));
   }
 
-  r_min = float2(camera_region.xmin, camera_region.ymin);
-  r_size = float2(BLI_rctf_size_x(&camera_region), BLI_rctf_size_y(&camera_region));
-  return !math::is_any_zero(r_size);
+  // todo(habib): fix offset when zoomed in. Check if proxy resolution solves it
+  r_bounds.data_min = float2(math::max(r_bounds.display_min.x, 0.0f),
+                             math::max(r_bounds.display_min.y, 0.0f));
+  const float2 data_max = float2(
+      math::min(r_bounds.display_min.x + r_bounds.display_size.x, float(region->winx)),
+      math::min(r_bounds.display_min.y + r_bounds.display_size.y, float(region->winy)));
+  r_bounds.data_size = data_max - r_bounds.data_min;
+  r_bounds.data_offset = r_bounds.data_min - r_bounds.display_min;
+
+  return !math::is_any_zero(r_bounds.data_size) && !math::is_any_zero(r_bounds.display_size);
+}
+
+// todo(habib): doc
+enum class ViewportGizmoSpace {
+  Data,
+  Display,
+  // todo(habib): solve with proxy resolution
+  DataNormalized,
+};
+
+struct ViewportGizmoMapping {
+  float2 dims = {0.0f, 0.0f};
+  float2 offset = {0.0f, 0.0f};
+  float2 origin = {0.0f, 0.0f};
+  float2 scale = {1.0f, 1.0f};
+};
+
+static bool view3d_gizmo_mapping(const bContext &C,
+                                 const ViewportGizmoSpace space,
+                                 ViewportGizmoMapping &r_mapping)
+{
+  ViewportCompositorBounds compositor_bounds;
+  if (!view3d_compositor_bounds(C, compositor_bounds)) {
+    return false;
+  }
+
+  switch (space) {
+    case ViewportGizmoSpace::Data:
+      /* The visible part of the image maps one to one onto the region, and the gizmo coordinates
+       * are relative to the center of that image. */
+      r_mapping.dims = compositor_bounds.data_size;
+      r_mapping.origin = compositor_bounds.data_min + 0.5f * compositor_bounds.data_size;
+      break;
+    case ViewportGizmoSpace::Display:
+      /* The gizmo coordinates are relative to the whole image, whose center is offset by the data
+       * window offset because the gizmos add that offset to their coordinates. */
+      r_mapping.dims = compositor_bounds.display_size;
+      r_mapping.offset = compositor_bounds.data_offset;
+      r_mapping.origin = compositor_bounds.display_min + 0.5f * compositor_bounds.display_size -
+                         compositor_bounds.data_offset;
+      break;
+    case ViewportGizmoSpace::DataNormalized:
+      r_mapping.dims = compositor_bounds.data_size;
+      r_mapping.origin = compositor_bounds.data_min;
+      r_mapping.scale = compositor_bounds.data_size;
+      break;
+  }
+
+  return true;
+}
+
+/* Map the image space of a gizmo onto the region. */
+static void node_gizmo_calc_matrix_space_view3d(const ViewportGizmoMapping &mapping,
+                                                float matrix_space[4][4])
+{
+  unit_m4(matrix_space);
+  matrix_space[0][0] = mapping.scale.x;
+  matrix_space[1][1] = mapping.scale.y;
+  /* Half pixel offset, matches the image editor gizmos. */
+  matrix_space[3][0] = mapping.origin.x - 0.5f;
+  matrix_space[3][1] = mapping.origin.y - 0.5f;
 }
 
 /* Node group of the active compositor effect evaluated by the viewport compositor, or nullptr. */
@@ -146,27 +218,9 @@ static bNodeTree *view3d_compositor_tree(const bContext &C)
   return effect != nullptr ? effect->node_group : nullptr;
 }
 
-/* Map the image pixel-space of \a image_dims onto the compositor region of the viewport. */
-static void node_gizmo_calc_matrix_space_view3d(const bContext &C,
-                                                const float2 &image_dims,
-                                                float matrix_space[4][4])
+static void node_gizmo_set_space_scale_basis(const bContext &C, wmGizmo &gz, const float factor)
 {
-  float2 region_min, region_size;
-  if (math::is_any_zero(image_dims) || !view3d_compositor_region(C, region_min, region_size)) {
-    unit_m4(matrix_space);
-    return;
-  }
-
-  /* The image may be scaled by the viewport zoom relative to the region, so scale the image
-   * pixel-space onto the region and place its origin there. The half pixel offset matches the
-   * image editor gizmos. */
-  const float2 scale = float2(region_size.x / image_dims.x, region_size.y / image_dims.y);
-
-  unit_m4(matrix_space);
-  matrix_space[0][0] = scale.x;
-  matrix_space[1][1] = scale.y;
-  matrix_space[3][0] = region_min.x + 0.5f * region_size.x - 0.5f * scale.x;
-  matrix_space[3][1] = region_min.y + 0.5f * region_size.y - 0.5f * scale.y;
+  gz.scale_basis = CTX_wm_view3d(&C) != nullptr ? factor * U.gizmo_size : factor;
 }
 
 static bool node_gizmo_is_set_visible(const SpaceNode &snode)
@@ -250,6 +304,21 @@ static bool view3d_gizmo_is_set_visible(const View3D &v3d,
   return bke::compositor::is_effect_enabled(*effect, bke::compositor::ExecutionMode::Preview);
 }
 
+static bNodeTree *view3d_gizmo_active_tree(const bContext &C)
+{
+  const View3D *v3d = CTX_wm_view3d(&C);
+  const RegionView3D *rv3d = CTX_wm_region_view3d(&C);
+  if (v3d == nullptr || rv3d == nullptr) {
+    return nullptr;
+  }
+
+  if (!view3d_gizmo_is_set_visible(*v3d, *rv3d, *CTX_data_scene(&C))) {
+    return nullptr;
+  }
+
+  return view3d_compositor_tree(C);
+}
+
 static SpaceNode *find_active_node_editor(const bContext *C)
 {
   wmWindowManager *window_manager = CTX_wm_manager(C);
@@ -272,6 +341,74 @@ static SpaceNode *find_active_node_editor(const bContext *C)
   }
 
   return nullptr;
+}
+
+static bNodeTree *gizmo_active_tree(const bContext &C)
+{
+  if (SpaceNode *snode = CTX_wm_space_node(&C)) {
+    if (snode->edittree != nullptr && snode->edittree->type == NTREE_COMPOSIT) {
+      return snode->edittree;
+    }
+    return nullptr;
+  }
+
+  if (CTX_wm_space_image(&C) != nullptr) {
+    const SpaceNode *snode = find_active_node_editor(&C);
+    return snode != nullptr ? snode->edittree : nullptr;
+  }
+
+  if (CTX_wm_view3d(&C) != nullptr) {
+    return view3d_gizmo_active_tree(C);
+  }
+
+  return nullptr;
+}
+
+static std::pair<bNodeTree *, bNode *> gizmo_active_node(const bContext &C)
+{
+  bNodeTree *tree = gizmo_active_tree(C);
+  bNode *node = tree != nullptr ? bke::node_get_active(*tree) : nullptr;
+  return {tree, node};
+}
+
+struct CompositorGizmoSpace {
+  float2 dims = {0.0f, 0.0f};
+  float2 offset = {0.0f, 0.0f};
+};
+
+/* Fill in the image space of the space of the given context. Returns false if it is unavailable,
+ * in which case the gizmo should be hidden. */
+static bool gizmo_image_space(const bContext &C,
+                              const ViewportGizmoSpace space,
+                              const float2 &fallback_dims,
+                              CompositorGizmoSpace &r_space)
+{
+  if (CTX_wm_view3d(&C)) {
+    ViewportGizmoMapping mapping;
+    if (!view3d_gizmo_mapping(C, space, mapping)) {
+      return false;
+    }
+    r_space.dims = mapping.dims;
+    r_space.offset = mapping.offset;
+    return true;
+  }
+
+  Image *image = BKE_image_ensure_viewer(CTX_data_main(&C), IMA_TYPE_COMPOSITE, "Viewer Node");
+  void *lock;
+  ImBuf *ibuf = BKE_image_acquire_ibuf(image, nullptr, &lock);
+
+  if (ibuf == nullptr) [[unlikely]] {
+    BKE_image_release_ibuf(image, ibuf, lock);
+    return false;
+  }
+
+  r_space.dims = node_gizmo_safe_calc_dims(ibuf, fallback_dims);
+  r_space.offset = flag_is_set(ibuf->flags, ImBufFlags::HasDisplayWindow) ?
+                       float2(ibuf->display_offset) :
+                       float2(0.0f);
+
+  BKE_image_release_ibuf(image, ibuf, lock);
+  return true;
 }
 
 static void apply_socket_callback(
@@ -304,18 +441,15 @@ struct NodeBBoxWidgetGroup {
   } update_data;
 };
 
-static bool show_box_mask_gizmo(const SpaceNode &snode)
+static bool show_box_mask_gizmo(bNodeTree &node_tree)
 {
-  bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree);
-
-  bNode *node = bke::node_get_active(*node_tree);
+  bNode *node = bke::node_get_active(node_tree);
   if (node == nullptr) {
     return false;
   }
 
-  if (node && node->is_type("CompositorNodeBoxMask"_ustr)) {
-    node_tree->ensure_topology_cache();
+  if (node->is_type("CompositorNodeBoxMask"_ustr)) {
+    node_tree.ensure_topology_cache();
     for (bNodeSocket &input : node->inputs) {
       if (STR_ELEM(input.name, "Position", "Size", "Rotation") && input.is_directly_linked()) {
         return false;
@@ -337,7 +471,7 @@ bool box_mask_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_box_mask_gizmo(*snode);
+  return show_box_mask_gizmo(*snode->edittree);
 }
 
 bool box_mask_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -351,18 +485,22 @@ bool box_mask_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
-
-  return show_box_mask_gizmo(*snode);
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_box_mask_gizmo(*tree);
 }
 
-void box_mask_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
+bool box_mask_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
+{
+  bNodeTree *tree = view3d_gizmo_active_tree(*C);
+  return tree != nullptr && show_box_mask_gizmo(*tree);
+}
+
+void box_mask_setup(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeBBoxWidgetGroup *mask_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
   mask_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
+
+  node_gizmo_set_space_scale_basis(*C, *mask_group->border, 1.0f);
 
   RNA_enum_set(mask_group->border->ptr,
                "transform",
@@ -402,7 +540,7 @@ void bbox_draw_prepare_space_image(const bContext *C, wmGizmoGroup *gzgroup)
   node_gizmo_calc_matrix_space(region, sima->zoom, offset, gz->matrix_space);
 }
 
-/* Build the split gizmo matrix in the image pixel-space of the given layout. */
+/* Build the split gizmo matrix in the image pixel-space of the given dims and offset. */
 static void split_gizmo_calc_matrix(const bNode &node,
                                     const float2 &dims,
                                     const float2 &offset,
@@ -422,36 +560,6 @@ static void split_gizmo_calc_matrix(const bNode &node,
       float3{(pos.x - 0.5f) * dims.x + offset.x, (pos.y - 0.5f) * dims.y + offset.y, 0.0f},
       rot,
       float3{gizmo_width, std::numeric_limits<float>::epsilon(), 1.0f});
-}
-
-void split_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
-{
-  NodeBBoxWidgetGroup *split_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
-  wmGizmo *gz = split_group->border;
-
-  float2 region_min, region_size;
-  if (!view3d_compositor_region(*C, region_min, region_size)) {
-    return;
-  }
-
-  /* The compositor region changes while zooming the camera view without triggering a gizmo
-   * refresh, and its aspect changes as the camera frame starts to clip against the viewport.
-   * Re-evaluate the cached layout so the image pixel-space keeps matching the region, otherwise
-   * the gizmo is skewed. */
-  if (!(split_group->state.dims == region_size)) {
-    split_group->state.dims = region_size;
-    split_group->state.offset = float2(0.0f, 0.0f);
-    RNA_float_set_array(gz->ptr, "dimensions", split_group->state.dims);
-
-    bNodeTree *tree = view3d_compositor_tree(*C);
-    bNode *node = tree != nullptr ? bke::node_get_active(*tree) : nullptr;
-    if (node != nullptr) {
-      split_gizmo_calc_matrix(
-          *node, split_group->state.dims, split_group->state.offset, gz->matrix_offset);
-    }
-  }
-
-  node_gizmo_calc_matrix_space_view3d(*C, split_group->state.dims, gz->matrix_space);
 }
 
 static void gizmo_node_box_mask_prop_matrix_get(const wmGizmo *gz,
@@ -560,37 +668,29 @@ static void gizmo_node_box_mask_foreach_rna_prop(
 
 void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  Main *bmain = CTX_data_main(C);
   NodeBBoxWidgetGroup *mask_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
   wmGizmo *gz = mask_group->border;
 
-  void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  auto [tree, node] = gizmo_active_node(*C);
 
-  if (ibuf == nullptr) [[unlikely]] {
+  CompositorGizmoSpace space;
+  if (node == nullptr ||
+      !gizmo_image_space(*C, ViewportGizmoSpace::Display, GIZMO_NODE_DEFAULT_DIMS, space))
+  {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
-  mask_group->state.dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
-  mask_group->state.offset = flag_is_set(ibuf->flags, ImBufFlags::HasDisplayWindow) ?
-                                 float2(ibuf->display_offset) :
-                                 float2(0.0f);
+  mask_group->state.dims = space.dims;
+  mask_group->state.offset = space.offset;
 
   RNA_float_set_array(gz->ptr, "dimensions", mask_group->state.dims);
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
-
-  bNode *node = bke::node_get_active(*snode->edittree);
-
   mask_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Mask"_ustr);
   mask_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
+      &tree->id, RNA_NodeSocket, source_input);
   mask_group->update_data.prop = RNA_struct_find_property(&mask_group->update_data.ptr, "enabled");
   BLI_assert(mask_group->update_data.prop != nullptr);
 
@@ -601,8 +701,6 @@ void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.user_data = node;
   params.foreach_rna_prop_fn = gizmo_node_box_mask_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
-
-  BKE_image_release_ibuf(ima, ibuf, lock);
 }
 
 static void node_input_to_rect(const bNode *node,
@@ -716,18 +814,15 @@ static void gizmo_node_crop_prop_matrix_set(const wmGizmo *gz,
   gizmo_node_bbox_update(crop_group);
 }
 
-static bool show_crop_gizmo(const SpaceNode &snode)
+static bool show_crop_gizmo(bNodeTree &node_tree)
 {
-  bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree);
-
-  bNode *node = bke::node_get_active(*node_tree);
+  bNode *node = bke::node_get_active(node_tree);
 
   if (!node || !node->is_type("CompositorNodeCrop"_ustr)) {
     return false;
   }
 
-  node_tree->ensure_topology_cache();
+  node_tree.ensure_topology_cache();
   for (bNodeSocket &input : node->inputs) {
     if (!STREQ(input.name, "Image") && input.is_directly_linked()) {
       /* Note: the Image input could be connected to a single value input, in which case the
@@ -757,7 +852,7 @@ bool crop_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_crop_gizmo(*snode);
+  return show_crop_gizmo(*snode->edittree);
 }
 
 bool crop_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -771,12 +866,14 @@ bool crop_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_crop_gizmo(*tree);
+}
 
-  return show_crop_gizmo(*snode);
+bool crop_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
+{
+  bNodeTree *tree = view3d_gizmo_active_tree(*C);
+  return tree != nullptr && show_crop_gizmo(*tree);
 }
 
 void crop_draw_prepare_space_node(const bContext *C, wmGizmoGroup *gzgroup)
@@ -803,37 +900,29 @@ static void gizmo_node_crop_foreach_rna_prop(
 
 void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  Main *bmain = CTX_data_main(C);
-  const SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
-
   NodeBBoxWidgetGroup *crop_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
   wmGizmo *gz = crop_group->border;
 
-  void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  auto [tree, node] = gizmo_active_node(*C);
 
-  if (ibuf == nullptr) [[unlikely]] {
+  CompositorGizmoSpace space;
+  if (node == nullptr ||
+      !gizmo_image_space(*C, ViewportGizmoSpace::Data, GIZMO_NODE_DEFAULT_DIMS, space))
+  {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
-  crop_group->state.dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
-  crop_group->state.offset = flag_is_set(ibuf->flags, ImBufFlags::HasDisplayWindow) ?
-                                 float2(ibuf->display_offset) :
-                                 float2(0.0f);
+  crop_group->state.dims = space.dims;
+  crop_group->state.offset = space.offset;
 
   RNA_float_set_array(gz->ptr, "dimensions", crop_group->state.dims);
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
-  bNode *node = bke::node_get_active(*snode->edittree);
-
   crop_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Alpha Crop"_ustr);
   crop_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
+      &tree->id, RNA_NodeSocket, source_input);
   crop_group->update_data.prop = RNA_struct_find_property(&crop_group->update_data.ptr, "enabled");
   BLI_assert(crop_group->update_data.prop != nullptr);
 
@@ -844,14 +933,14 @@ void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.user_data = node;
   params.foreach_rna_prop_fn = gizmo_node_crop_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
-
-  BKE_image_release_ibuf(ima, ibuf, lock);
 }
 
-void crop_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
+void crop_setup(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeBBoxWidgetGroup *crop_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
   crop_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
+
+  node_gizmo_set_space_scale_basis(*C, *crop_group->border, 1.0f);
 
   RNA_enum_set(crop_group->border->ptr,
                "transform",
@@ -876,19 +965,16 @@ struct NodeGlareWidgetGroup {
   } state;
 };
 
-static bool show_glare_gizmo(const SpaceNode &snode)
+static bool show_glare_gizmo(bNodeTree &node_tree)
 {
-  bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree != nullptr);
-
-  bNode *node = bke::node_get_active(*node_tree);
+  bNode *node = bke::node_get_active(node_tree);
 
   if (!node || !node->is_type("CompositorNodeGlare"_ustr)) {
     return false;
   }
 
   bNodeSocket &type_socket = *bke::node_find_socket(*node, SOCK_IN, "Type"_ustr);
-  node_tree->ensure_topology_cache();
+  node_tree.ensure_topology_cache();
   if (type_socket.is_directly_linked()) {
     return false;
   }
@@ -915,7 +1001,7 @@ bool glare_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_glare_gizmo(*snode);
+  return show_glare_gizmo(*snode->edittree);
 }
 
 void glare_draw_prepare_space_image(const bContext *C, wmGizmoGroup *gzgroup)
@@ -947,12 +1033,14 @@ bool glare_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_glare_gizmo(*tree);
+}
 
-  return show_glare_gizmo(*snode);
+bool glare_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
+{
+  bNodeTree *tree = view3d_gizmo_active_tree(*C);
+  return tree != nullptr && show_glare_gizmo(*tree);
 }
 
 void glare_draw_prepare_space_node(const bContext *C, wmGizmoGroup *gzgroup)
@@ -972,7 +1060,7 @@ void glare_draw_prepare_space_node(const bContext *C, wmGizmoGroup *gzgroup)
                                                gz->matrix_space);
 }
 
-void glare_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
+void glare_setup(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeGlareWidgetGroup *glare_group = MEM_new_uninitialized<NodeGlareWidgetGroup>(__func__);
 
@@ -981,46 +1069,36 @@ void glare_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
   RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
 
-  gz->scale_basis = 0.05f / 75.0f;
+  node_gizmo_set_space_scale_basis(*C, *gz, 0.05f / 75.0f);
 
   gzgroup->customdata = glare_group;
 }
 
 void glare_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  Main *bmain = CTX_data_main(C);
   NodeGlareWidgetGroup *glare_group = static_cast<NodeGlareWidgetGroup *>(gzgroup->customdata);
   wmGizmo *gz = glare_group->gizmo;
 
-  void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  auto [tree, node] = gizmo_active_node(*C);
 
-  if (ibuf == nullptr) [[unlikely]] {
+  /* The sun position is relative to the data window. */
+  CompositorGizmoSpace space;
+  if (node == nullptr ||
+      !gizmo_image_space(*C, ViewportGizmoSpace::DataNormalized, GIZMO_NODE_DEFAULT_DIMS, space))
+  {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
-  glare_group->state.dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
-  glare_group->state.offset = flag_is_set(ibuf->flags, ImBufFlags::HasDisplayWindow) ?
-                                  float2(ibuf->display_offset) :
-                                  float2(0.0f);
-
-  SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
-
-  bNode *node = bke::node_get_active(*snode->edittree);
+  glare_group->state.dims = space.dims;
+  glare_group->state.offset = space.offset;
 
   /* Need to set property here for undo. TODO: would prefer to do this in _init. */
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Sun Position"_ustr);
-  PointerRNA socket_pointer = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
+  PointerRNA socket_pointer = RNA_pointer_create_discrete(&tree->id, RNA_NodeSocket, source_input);
   WM_gizmo_target_property_def_rna(gz, "offset", &socket_pointer, "default_value", -1);
 
   WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_MODAL, true);
-
-  BKE_image_release_ibuf(ima, ibuf, lock);
 }
 
 struct NodeCornerPinWidgetGroup {
@@ -1032,9 +1110,9 @@ struct NodeCornerPinWidgetGroup {
   } state;
 };
 
-static bool show_corner_pin(const SpaceNode &snode)
+static bool show_corner_pin(bNodeTree &node_tree)
 {
-  bNode *node = bke::node_get_active(*snode.edittree);
+  bNode *node = bke::node_get_active(node_tree);
 
   if (node && node->is_type("CompositorNodeCornerPin"_ustr)) {
     return true;
@@ -1053,7 +1131,7 @@ bool corner_pin_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_corner_pin(*snode);
+  return show_corner_pin(*snode->edittree);
 }
 
 bool corner_pin_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1067,12 +1145,14 @@ bool corner_pin_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_corner_pin(*tree);
+}
 
-  return show_corner_pin(*snode);
+bool corner_pin_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
+{
+  bNodeTree *tree = view3d_gizmo_active_tree(*C);
+  return tree != nullptr && show_corner_pin(*tree);
 }
 
 void corner_pin_draw_prepare_space_node(const bContext *C, wmGizmoGroup *gzgroup)
@@ -1118,7 +1198,7 @@ void corner_pin_draw_prepare_space_image(const bContext *C, wmGizmoGroup *gzgrou
   }
 }
 
-void corner_pin_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
+void corner_pin_setup(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeCornerPinWidgetGroup *cpin_group = MEM_new_uninitialized<NodeCornerPinWidgetGroup>(__func__);
   const wmGizmoType *gzt_move_3d = WM_gizmotype_find("GIZMO_GT_move_3d", false);
@@ -1129,7 +1209,7 @@ void corner_pin_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
     RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
 
-    gz->scale_basis = 0.05f / 75.0;
+    node_gizmo_set_space_scale_basis(*C, *gz, 0.05f / 75.0f);
   }
 
   gzgroup->customdata = cpin_group;
@@ -1137,32 +1217,24 @@ void corner_pin_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
 
 void corner_pin_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  Main *bmain = CTX_data_main(C);
   NodeCornerPinWidgetGroup *cpin_group = static_cast<NodeCornerPinWidgetGroup *>(
       gzgroup->customdata);
 
-  void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+  auto [tree, node] = gizmo_active_node(*C);
 
-  if (ibuf == nullptr) [[unlikely]] {
+  /* The corner positions are relative to the data window. */
+  CompositorGizmoSpace space;
+  if (node == nullptr ||
+      !gizmo_image_space(*C, ViewportGizmoSpace::DataNormalized, GIZMO_NODE_DEFAULT_DIMS, space))
+  {
     for (int i = 0; i < 4; i++) {
-      wmGizmo *gz = cpin_group->gizmos[i];
-      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+      WM_gizmo_set_flag(cpin_group->gizmos[i], WM_GIZMO_HIDDEN, true);
     }
-    BKE_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
-  cpin_group->state.dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
-  cpin_group->state.offset = flag_is_set(ibuf->flags, ImBufFlags::HasDisplayWindow) ?
-                                 float2(ibuf->display_offset) :
-                                 float2(0.0f);
-
-  SpaceNode *snode = find_active_node_editor(C);
-  BLI_assert(snode != nullptr);
-
-  bNode *node = bke::node_get_active(*snode->edittree);
+  cpin_group->state.dims = space.dims;
+  cpin_group->state.offset = space.offset;
 
   /* need to set property here for undo. TODO: would prefer to do this in _init. */
   int i = 0;
@@ -1170,23 +1242,107 @@ void corner_pin_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     if (sock->type == SOCK_VECTOR) {
       wmGizmo *gz = cpin_group->gizmos[i++];
 
-      PointerRNA sockptr = RNA_pointer_create_discrete(
-          id_cast<ID *>(snode->edittree), RNA_NodeSocket, sock);
+      PointerRNA sockptr = RNA_pointer_create_discrete(&tree->id, RNA_NodeSocket, sock);
       WM_gizmo_target_property_def_rna(gz, "offset", &sockptr, "default_value", -1);
 
       WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_MODAL, true);
     }
   }
-
-  BKE_image_release_ibuf(ima, ibuf, lock);
 }
 
-static bool show_ellipse_mask_gizmo(const SpaceNode &snode)
+static void view3d_gizmo_space_sync(const bContext &C, wmGizmoGroup &gzgroup, const float2 &dims)
 {
-  bNode *node = bke::node_get_active(*snode.edittree);
+  bNode *node = gizmo_active_node(C).second;
+  if (node == nullptr) {
+    return;
+  }
+
+  for (wmGizmo &gz : gzgroup.gizmos) {
+    if (PropertyRNA *dimensions = RNA_struct_find_property(gz.ptr, "dimensions")) {
+      RNA_float_set_array(gz.ptr, "dimensions", dims);
+    }
+    /* Gizmo types cache the values of the target properties, so those have to be re-evaluated. */
+    for (wmGizmoProperty &gz_prop : gz.target_properties) {
+      if (gz_prop.custom_func.user_data == node && gz_prop.type != nullptr &&
+          gz.type->property_update != nullptr)
+      {
+        gz.type->property_update(&gz, &gz_prop);
+      }
+    }
+  }
+}
+
+/* Draw preparation for the compositor gizmo groups of the 3D viewport. Unlike the image and node
+ * editors, the compositor region changes while zooming the camera view without triggering a gizmo
+ * refresh. */
+static void view3d_gizmo_draw_prepare(const bContext &C,
+                                      wmGizmoGroup &gzgroup,
+                                      float2 &r_dims,
+                                      float2 &r_offset,
+                                      const ViewportGizmoSpace space)
+{
+  ViewportGizmoMapping mapping;
+  if (!view3d_gizmo_mapping(C, space, mapping)) {
+    return;
+  }
+
+  /* The cached geometry is only valid for the mapping it was computed with, so re-evaluate it once
+   * the region no longer matches. */
+  if (!(r_dims == mapping.dims) || !(r_offset == mapping.offset)) {
+    r_dims = mapping.dims;
+    r_offset = mapping.offset;
+    view3d_gizmo_space_sync(C, gzgroup, r_dims);
+  }
+
+  float matrix_space[4][4];
+  node_gizmo_calc_matrix_space_view3d(mapping, matrix_space);
+
+  for (wmGizmo &gz : gzgroup.gizmos) {
+    copy_m4_m4(gz.matrix_space, matrix_space);
+  }
+}
+
+void bbox_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  NodeBBoxWidgetGroup *bbox_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
+  view3d_gizmo_draw_prepare(
+      *C, *gzgroup, bbox_group->state.dims, bbox_group->state.offset, ViewportGizmoSpace::Data);
+}
+
+void mask_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  NodeBBoxWidgetGroup *bbox_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
+  view3d_gizmo_draw_prepare(
+      *C, *gzgroup, bbox_group->state.dims, bbox_group->state.offset, ViewportGizmoSpace::Display);
+}
+
+void glare_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  NodeGlareWidgetGroup *glare_group = static_cast<NodeGlareWidgetGroup *>(gzgroup->customdata);
+  view3d_gizmo_draw_prepare(*C,
+                            *gzgroup,
+                            glare_group->state.dims,
+                            glare_group->state.offset,
+                            ViewportGizmoSpace::DataNormalized);
+}
+
+void corner_pin_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  NodeCornerPinWidgetGroup *cpin_group = static_cast<NodeCornerPinWidgetGroup *>(
+      gzgroup->customdata);
+  view3d_gizmo_draw_prepare(*C,
+                            *gzgroup,
+                            cpin_group->state.dims,
+                            cpin_group->state.offset,
+                            ViewportGizmoSpace::DataNormalized);
+}
+
+static bool show_ellipse_mask_gizmo(bNodeTree &node_tree)
+{
+  bNode *node = bke::node_get_active(node_tree);
 
   if (node && node->is_type("CompositorNodeEllipseMask"_ustr)) {
-    snode.edittree->ensure_topology_cache();
+    node_tree.ensure_topology_cache();
     for (bNodeSocket &input : node->inputs) {
       if (STR_ELEM(input.name, "Position", "Size", "Rotation") && input.is_directly_linked()) {
         return false;
@@ -1208,7 +1364,7 @@ bool ellipse_mask_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/
     return false;
   }
 
-  return show_ellipse_mask_gizmo(*snode);
+  return show_ellipse_mask_gizmo(*snode->edittree);
 }
 
 bool ellipse_mask_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1222,18 +1378,22 @@ bool ellipse_mask_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
-
-  return show_ellipse_mask_gizmo(*snode);
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_ellipse_mask_gizmo(*tree);
 }
 
-void ellipse_mask_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
+bool ellipse_mask_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
+{
+  bNodeTree *tree = view3d_gizmo_active_tree(*C);
+  return tree != nullptr && show_ellipse_mask_gizmo(*tree);
+}
+
+void ellipse_mask_setup(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeBBoxWidgetGroup *mask_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
   mask_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
+
+  node_gizmo_set_space_scale_basis(*C, *mask_group->border, 1.0f);
 
   RNA_enum_set(mask_group->border->ptr,
                "transform",
@@ -1330,55 +1490,19 @@ void split_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   NodeBBoxWidgetGroup *split_group = reinterpret_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
   wmGizmo *gz = split_group->border;
 
-  bNodeTree *tree = nullptr;
+  auto [tree, node] = gizmo_active_node(*C);
+
   /* Larger fallback size otherwise the gizmo would be partially hidden. */
-  float2 dims{1000.0f, 1000.0f};
-  float2 offset = float2(0.0f, 0.0f);
-
-  if (CTX_wm_view3d(C) != nullptr) {
-    /* Viewport compositor: the gizmo is laid out in the image pixel-space of the compositor's data
-     * window, which is mapped onto the region in `split_draw_prepare_space_view3d`. */
-    tree = view3d_compositor_tree(*C);
-
-    float2 region_min, region_size;
-    if (tree == nullptr || !view3d_compositor_region(*C, region_min, region_size)) {
-      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-      return;
-    }
-    dims = region_size;
-  }
-  else {
-    const SpaceNode *snode = find_active_node_editor(C);
-    BLI_assert(snode != nullptr);
-    tree = snode->edittree;
-
-    Main *bmain = CTX_data_main(C);
-    void *lock;
-    Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
-    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
-
-    if (ibuf == nullptr) [[unlikely]] {
-      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-      BKE_image_release_ibuf(ima, ibuf, lock);
-      return;
-    }
-
-    dims = node_gizmo_safe_calc_dims(ibuf, dims);
-    offset = flag_is_set(ibuf->flags, ImBufFlags::HasDisplayWindow) ?
-                 float2(ibuf->display_offset) :
-                 float2(0.0f);
-
-    BKE_image_release_ibuf(ima, ibuf, lock);
-  }
-
-  bNode *node = tree != nullptr ? bke::node_get_active(*tree) : nullptr;
-  if (node == nullptr) {
+  CompositorGizmoSpace space;
+  if (node == nullptr ||
+      !gizmo_image_space(*C, ViewportGizmoSpace::Data, float2{1000.0f, 1000.0f}, space))
+  {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
     return;
   }
 
-  split_group->state.dims = dims;
-  split_group->state.offset = offset;
+  split_group->state.dims = space.dims;
+  split_group->state.offset = space.offset;
 
   RNA_float_set_array(gz->ptr, "dimensions", split_group->state.dims);
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
@@ -1423,27 +1547,13 @@ bool split_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
-
-  return show_split(*snode->edittree);
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_split(*tree);
 }
 
 bool split_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
 {
-  const View3D *v3d = CTX_wm_view3d(C);
-  const RegionView3D *rv3d = CTX_wm_region_view3d(C);
-  if (v3d == nullptr || rv3d == nullptr) {
-    return false;
-  }
-
-  if (!view3d_gizmo_is_set_visible(*v3d, *rv3d, *CTX_data_scene(C))) {
-    return false;
-  }
-
-  bNodeTree *tree = view3d_compositor_tree(*C);
+  bNodeTree *tree = view3d_gizmo_active_tree(*C);
   return tree != nullptr && show_split(*tree);
 }
 
@@ -1742,18 +1852,15 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   BKE_image_release_ibuf(ima, ibuf, lock);
 }
 
-static bool show_translate_gizmo(const SpaceNode &snode)
+static bool show_translate_gizmo(bNodeTree &node_tree)
 {
-  bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree != nullptr);
-
-  bNode *node = bke::node_get_active(*node_tree);
+  bNode *node = bke::node_get_active(node_tree);
 
   if (!node || !node->is_type("CompositorNodeTranslate"_ustr)) {
     return false;
   }
 
-  node_tree->ensure_topology_cache();
+  node_tree.ensure_topology_cache();
   for (bNodeSocket &input : node->inputs) {
     if (STR_ELEM(input.name, "X", "Y") && input.is_directly_linked()) {
       return false;
@@ -1772,7 +1879,7 @@ bool translate_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_translate_gizmo(*snode);
+  return show_translate_gizmo(*snode->edittree);
 }
 
 bool translate_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1786,26 +1893,19 @@ bool translate_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
-
-  return show_translate_gizmo(*snode);
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_translate_gizmo(*tree);
 }
 
-static bool show_transform_gizmo(const SpaceNode &snode)
+static bool show_transform_gizmo(bNodeTree &node_tree)
 {
-  bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree != nullptr);
-
-  bNode *node = bke::node_get_active(*node_tree);
+  bNode *node = bke::node_get_active(node_tree);
 
   if (!node || !node->is_type("CompositorNodeTransform"_ustr)) {
     return false;
   }
 
-  node_tree->ensure_topology_cache();
+  node_tree.ensure_topology_cache();
   for (bNodeSocket &input : node->inputs) {
     if (STR_ELEM(input.identifier, "X", "Y", "Angle", "Scale") && input.is_directly_linked()) {
       return false;
@@ -1825,12 +1925,8 @@ bool transform_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
-
-  return show_transform_gizmo(*snode);
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_transform_gizmo(*tree);
 }
 
 bool transform_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1843,7 +1939,7 @@ bool transform_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_transform_gizmo(*snode);
+  return show_transform_gizmo(*snode->edittree);
 }
 
 void transform_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
@@ -2194,18 +2290,15 @@ void scale_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
   };
 }
 
-static bool show_scale_gizmo(const SpaceNode &snode)
+static bool show_scale_gizmo(bNodeTree &node_tree)
 {
-  bNodeTree *node_tree = snode.edittree;
-  BLI_assert(node_tree != nullptr);
-
-  bNode *node = bke::node_get_active(*node_tree);
+  bNode *node = bke::node_get_active(node_tree);
 
   if (!node || !node->is_type("CompositorNodeScale"_ustr)) {
     return false;
   }
 
-  node_tree->ensure_topology_cache();
+  node_tree.ensure_topology_cache();
   for (bNodeSocket &input : node->inputs) {
     if (STR_ELEM(input.identifier, "X", "Y", "Type") && input.is_directly_linked()) {
       return false;
@@ -2224,7 +2317,7 @@ bool scale_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  return show_scale_gizmo(*snode);
+  return show_scale_gizmo(*snode->edittree);
 }
 
 bool scale_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -2238,12 +2331,8 @@ bool scale_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  const SpaceNode *snode = find_active_node_editor(C);
-  if (snode == nullptr || snode->edittree == nullptr) {
-    return false;
-  }
-
-  return show_scale_gizmo(*snode);
+  bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_scale_gizmo(*tree);
 }
 
 /* -------------------------------------------------------------------- */
