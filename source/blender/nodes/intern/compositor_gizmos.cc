@@ -288,7 +288,7 @@ static bool view3d_gizmo_is_set_visible(const View3D &v3d,
                                         const RegionView3D &rv3d,
                                         const Scene &scene)
 {
-  if (v3d.gizmo_flag & V3D_GIZMO_HIDE) {
+  if (v3d.gizmo_flag & (V3D_GIZMO_HIDE | V3D_GIZMO_HIDE_SCENE_EFFECT)) {
     return false;
   }
 

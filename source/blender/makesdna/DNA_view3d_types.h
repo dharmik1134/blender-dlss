@@ -405,6 +405,7 @@ enum eView3D_GizmoFlag : char {
   V3D_GIZMO_HIDE_CONTEXT = (1 << 2),
   V3D_GIZMO_HIDE_TOOL = (1 << 3),
   V3D_GIZMO_HIDE_MODIFIER = (1 << 4),
+  V3D_GIZMO_HIDE_SCENE_EFFECT = (1 << 5),
 };
 ENUM_OPERATORS(eView3D_GizmoFlag)
 
