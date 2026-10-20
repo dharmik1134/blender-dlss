@@ -11,6 +11,7 @@
 #include "draw_cache.hh"
 
 #include "eevee_acceleration_structure.hh"
+#include "eevee_acceleration_structure_shared.hh"
 #include "eevee_instance.hh"
 
 namespace blender::eevee {
@@ -48,9 +49,17 @@ void AccelerationStructureModule::sync_object(const ObjectRef &ob_ref)
   }
 
   Object *ob = ob_ref.object;
+
+  RayQueryVisibilityMask mask = RAY_QUERY_VISIBILITY_NONE;
+  SET_FLAG_FROM_TEST(mask, !(ob->visibility_flag & OB_HIDE_RAYCAST), RAY_QUERY_VISIBILITY_RAYCAST);
+
+  if (mask == RAY_QUERY_VISIBILITY_NONE) {
+    return;
+  }
+
   if (gpu::BottomLevelAS *blas = DRW_cache_object_surface_blas_get(ob)) {
     for (int i : IndexRange(ob_ref.instances_count())) {
-      tlas_->add_instance(*blas, ob_ref.object_to_world(i));
+      tlas_->add_instance(*blas, ob_ref.object_to_world(i), mask);
     }
   }
 }
