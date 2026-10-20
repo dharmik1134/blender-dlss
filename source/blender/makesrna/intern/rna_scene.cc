@@ -8098,13 +8098,14 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
                            "renders if the nodes' quality option is set to Follow Scene");
   RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_Scene_compositor_update");
 
-  prop = RNA_def_property(srna, "compositor_adapt_to_render_size", PROP_BOOLEAN, PROP_NONE);
+  prop = RNA_def_property(srna, "compositor_proxy_use_render_scale", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(
-      prop, nullptr, "compositor_proxy_flags", int(CompositorProxyFlags::AdaptToRenderSize));
-  RNA_def_property_ui_text(prop,
-                           "Compositor Adapt To Render Size",
-                           "Adapt the size of inputs and operations of the compositor to the "
-                           "resolution scale or viewport zoom level");
+      prop, nullptr, "compositor_proxy_flags", int(CompositorProxyFlags::UseRenderScale));
+  RNA_def_property_ui_text(
+      prop,
+      "Compositor Proxy Use Render Scale",
+      "Scale input media and pixel-unit values by the render resolution scale or viewport zoom, "
+      "such that results match across resolution scales and viewport zoom levels");
   RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_Scene_compositor_update");
 
   /* Nestled Data. */

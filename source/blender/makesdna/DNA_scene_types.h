@@ -673,9 +673,9 @@ ENUM_OPERATORS(eCompositorCacheFlags);
 /** #RenderData::compositor_proxy_flags */
 enum class CompositorProxyFlags : uint8_t {
   None = 0,
-  /* Adapt the size of inputs and operations of the compositor to the resolution scale or viewport
-   * zoom level. */
-  AdaptToRenderSize = (1 << 0),
+  /* Scale input media and pixel-unit values by the render resolution scale or viewport zoom, such
+   * that results match across resolution scales and viewport zoom levels. */
+  UseRenderScale = (1 << 0),
 };
 ENUM_OPERATORS(CompositorProxyFlags);
 
