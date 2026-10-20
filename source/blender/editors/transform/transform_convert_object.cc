@@ -894,6 +894,11 @@ static void recalcData_objects(TransInfo *t)
     }
   }
 
+  if (motionpath_update) {
+    /* Update motion paths once for all transformed objects. */
+    object::motion_paths_recalc_selected(t->context, t->scene, ANIMVIZ_CALC_RANGE_CURRENT_FRAME);
+  }
+
   if (t->options & CTX_OBMODE_XFORM_SKIP_CHILDREN) {
     trans_obchild_in_obmode_update_all(t);
   }
@@ -971,9 +976,11 @@ static void special_aftertrans_update__object(bContext *C, TransInfo *t)
     }
   }
 
-  if (!canceled && motionpath_update) {
+  if (motionpath_update) {
     /* Update motion paths once for all transformed objects. */
-    object::motion_paths_recalc_selected(C, t->scene, ANIMVIZ_CALC_RANGE_CHANGED);
+    const eAnimvizCalcRange range = canceled ? ANIMVIZ_CALC_RANGE_CURRENT_FRAME :
+                                               ANIMVIZ_CALC_RANGE_CHANGED;
+    object::motion_paths_recalc_selected(C, t->scene, range);
   }
 
   clear_trans_object_base_flags(t);
