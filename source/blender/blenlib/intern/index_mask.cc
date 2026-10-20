@@ -703,8 +703,28 @@ IndexMask IndexMask::from_grouped_indices(const GroupedSpan<T> indices,
                                           LinearAllocator<> &memory)
 {
   Vector<IndexMaskSegment, 16> segments;
-  mask.foreach_index(
-      [&](const int64_t i) { segments_from_indices(indices[i], memory, segments); });
+  constexpr int64_t min_grain_size = 4096;
+  constexpr int64_t max_grain_size = max_segment_size;
+  if (indices.size() <= min_grain_size) {
+    mask.foreach_index(
+        [&](const int64_t i) { segments_from_indices(indices[i], memory, segments); });
+  }
+  else {
+    const int64_t threads_num = BLI_system_thread_count();
+    /* Can be faster with a larger grain size, but only when there are enough indices. */
+    const int64_t grain_size = std::clamp(
+        indices.size() / (threads_num * 4), min_grain_size, max_grain_size);
+
+    ParallelSegmentsCollector segments_collector;
+    mask.foreach_index(
+        [&](const int64_t i) {
+          ParallelSegmentsCollector::LocalData &local_data =
+              segments_collector.data_by_thread.local();
+          segments_from_indices(indices[i], local_data.allocator, local_data.segments);
+        },
+        exec_mode::grain_size(grain_size));
+    segments_collector.reduce(memory, segments);
+  }
   const int64_t consolidated_segments_num = consolidate_index_mask_segments(segments, memory);
   segments.resize(consolidated_segments_num);
   return IndexMask::from_segments(segments, memory);
