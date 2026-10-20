@@ -278,9 +278,14 @@ static void draw_current_frame(const Scene *scene,
     const float bound_left = scrub_region_rect->xmin + dimensions.text_width / 2.0f;
     const float bound_right = scrub_region_rect->xmax - dimensions.text_width / 2.0f;
 
-    /* Note: do not use std::clamp since left can become larger than right. */
-    region_x = std::min(region_x, bound_right);
-    region_x = std::max(region_x, bound_left);
+    if (bound_left > bound_right) {
+      /* When the available space is smaller than the width of the playhead,
+       * align the label so its right edge sits flush with the region's edge. */
+      region_x = bound_right;
+    }
+    else {
+      region_x = math::clamp(region_x, bound_left, bound_right);
+    }
 
     dimensions = get_playhead_dimensions(
         scene, scrub_region_rect, current_frame, display_seconds, region_x);
