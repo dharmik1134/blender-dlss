@@ -243,6 +243,9 @@ def _find_assets(
 
     def visit_path_fn(owner_id: bpy.types.ID, path: str, meta) -> None:
         absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
+        if not absolute_path.exists():
+            log.warning("The asset dependency does not exists: %s", absolute_path)
+            return
         try:
             relative_path = absolute_path.relative_to(asset_library_root)
         except ValueError:
