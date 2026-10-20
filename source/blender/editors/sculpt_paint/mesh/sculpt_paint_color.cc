@@ -495,7 +495,7 @@ static void do_paint_brush_task(const Depsgraph &depsgraph,
     daub_color = daub_color * flow_factors[i] * ss.cache->paint_brush.flow;
     blend_color_mix_float(color_buffer[i], color_buffer[i], daub_color);
 
-    /* The max (or min) value of the stroke, dependent on the brush alpha. */
+    /* The max (or min) value of the stroke, dependent on the brush opacity. */
     const float4 buffer_color = color_buffer[i] * alpha;
     float4 color_test;
     IMB_blend_color_float(color_test, orig_colors[i], buffer_color, IMB_BlendMode(brush.blend));
@@ -504,35 +504,13 @@ static void do_paint_brush_task(const Depsgraph &depsgraph,
     const float4 paint_color = color_buffer[i] * opacity_factors[i];
     IMB_blend_color_float(new_colors[i], orig_colors[i], paint_color, IMB_BlendMode(brush.blend));
 
-    /* TODO: Figure out why this isn't equal to the minmax call below */
-#if 1
-    for (int channel = 0; channel < 4; channel++) {
-      if (color_test[channel] < orig_colors[i][channel]) {
-        if (new_colors[i][channel] < color_test[channel]) {
-          new_colors[i][channel] = color_test[channel];
-        }
-        else if (new_colors[i][channel] > orig_colors[i][channel]) {
-          new_colors[i][channel] = orig_colors[i][channel];
-        }
-      }
-      else {
-        if (new_colors[i][channel] < orig_colors[i][channel]) {
-          new_colors[i][channel] = orig_colors[i][channel];
-        }
-        else if (new_colors[i][channel] > color_test[channel]) {
-          new_colors[i][channel] = color_test[channel];
-        }
-      }
-    }
-#else
-    float4 min;
-    float4 max;
+    float4 min(std::numeric_limits<float>::max());
+    float4 max(std::numeric_limits<float>::lowest());
     math::min_max(color_test, min, max);
     math::min_max(orig_colors[i], min, max);
 
-    /* The final color is clamped by the original color and max value of the brush opacity. */
+    /* The final color is clamped by the original color and max value of the brush opacity */
     new_colors[i] = math::clamp(new_colors[i], min, max);
-#endif
   }
 
   scatter_data_mesh(color_buffer.as_span(), verts, mix_colors);
