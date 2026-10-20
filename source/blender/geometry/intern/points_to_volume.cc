@@ -10,6 +10,7 @@
 #include "BLI_math_base.hh"
 #include "BLI_math_rotation.hh"
 #include "BLI_string_utils.hh"
+#include "BLI_task.hh"
 #include "BLI_vector_set.hh"
 
 #include "BKE_attribute_math.hh"
@@ -244,9 +245,10 @@ template<typename T> class PointAttributeSpan {
   }
 };
 
-MappedPointDataGrid points_to_point_data_grid(const Span<float3> positions,
-                                              const Span<PointDataGridAttributeInfo> attributes,
-                                              const float4x4 &transform)
+static MappedPointDataGrid points_to_point_data_grid_impl(
+    const Span<float3> positions,
+    const Span<PointDataGridAttributeInfo> attributes,
+    const float4x4 &transform)
 {
 #  ifdef DEBUG_TIME
   SCOPED_TIMER(__func__);
@@ -307,6 +309,17 @@ MappedPointDataGrid points_to_point_data_grid(const Span<float3> positions,
   }
 
   return {bke::GVolumeGrid(std::move(point_data_grid)), std::move(attribute_map)};
+}
+
+MappedPointDataGrid points_to_point_data_grid(const Span<float3> positions,
+                                              const Span<PointDataGridAttributeInfo> attributes,
+                                              const float4x4 &transform)
+{
+  /* OpenVDB holds a global attribute registry lock while running parallel tasks in
+   * #createPointDataGrid and #appendAttribute. Isolate to prevent a waiting thread from executing
+   * another point conversion that tries to acquire the same non-recursive lock. */
+  return threading::isolate_task(
+      [&]() { return points_to_point_data_grid_impl(positions, attributes, transform); });
 }
 
 MappedPointDataGrid points_to_point_data_grid(const VArray<float3> positions,
