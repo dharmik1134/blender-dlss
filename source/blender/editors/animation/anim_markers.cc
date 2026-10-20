@@ -624,14 +624,6 @@ static void get_marker_clip_frame_range(View2D *v2d, float xscale, int r_range[2
   r_range[1] = v2d->cur.xmax + font_width_max;
 }
 
-static int markers_frame_sort(const void *a, const void *b)
-{
-  const TimeMarker *marker_a = static_cast<const TimeMarker *>(a);
-  const TimeMarker *marker_b = static_cast<const TimeMarker *>(b);
-
-  return marker_a->frame > marker_b->frame;
-}
-
 void ED_markers_draw(const bContext *C, int flag)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
@@ -663,10 +655,8 @@ void ED_markers_draw(const bContext *C, int flag)
 
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
 
-  /* Markers are not stored by frame order, so we need to sort it here. */
-  TimeMarkers sorted_markers(*markers);
-
-  BLI_listbase_sort(&sorted_markers.list, markers_frame_sort);
+  /* Markers are not stored by frame order, so create a sorted copy of the list. */
+  TimeMarkers sorted_markers = markers->sorted();
 
   /* Set a temporary bit in the marker's flag to indicate that it should be elevated. */
   for (TimeMarker &marker : sorted_markers) {
@@ -717,7 +707,7 @@ void ED_markers_draw(const bContext *C, int flag)
     marker = next_marker;
   }
 
-  sorted_markers.list.free_no_destruct();
+  sorted_markers.free_no_destruct();
 
   GPU_matrix_pop();
 }
@@ -1816,7 +1806,7 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
     return OPERATOR_CANCELLED;
   }
 
-  for (TimeMarker &marker : markers->list.items_mutable()) {
+  for (TimeMarker &marker : markers->items_mutable()) {
     if (marker.flag & TIME_MARKER_SELECTED) {
       markers->remove(&marker);
       BKE_free_time_marker(marker, true);

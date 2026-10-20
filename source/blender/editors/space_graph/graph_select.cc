@@ -1288,7 +1288,7 @@ static void columnselect_graph_keys(bAnimContext *ac, short mode)
 
   /* free elements */
   ked.cfra_elem_list.free_no_destruct();
-  ked.time_marker_list.list.free_no_destruct();
+  ked.time_marker_list.free_no_destruct();
   ANIM_animdata_freelist(&anim_data);
 }
 
@@ -1943,7 +1943,7 @@ static wmOperatorStatus graphkeys_mselect_column(bAnimContext *ac,
   /* free elements */
   MEM_delete(nvi);
   ked.cfra_elem_list.free_no_destruct();
-  ked.time_marker_list.list.free_no_destruct();
+  ked.time_marker_list.free_no_destruct();
   ANIM_animdata_freelist(&anim_data);
 
   return run_modal ? OPERATOR_RUNNING_MODAL : OPERATOR_FINISHED;

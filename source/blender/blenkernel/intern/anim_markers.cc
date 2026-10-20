@@ -13,14 +13,36 @@
 
 namespace blender {
 
-TimeMarkers::TimeMarkers(const TimeMarkers &src)
-{
-  copy_from(src);
-}
-
 void TimeMarkers::copy_from(const TimeMarkers &src)
 {
   BLI_duplicatelist(&list, &src.list);
+}
+
+void TimeMarkers::alias_from(const TimeMarkers &src)
+{
+  list.first_ = src.list.first_;
+  list.last_ = src.list.last_;
+}
+
+void TimeMarkers::move_from(TimeMarkers &src)
+{
+  BLI_assert(is_empty());
+  BLI_movelisttolist(&list, &src.list);
+}
+
+static int markers_frame_sort(const void *a, const void *b)
+{
+  const TimeMarker *marker_a = static_cast<const TimeMarker *>(a);
+  const TimeMarker *marker_b = static_cast<const TimeMarker *>(b);
+
+  return marker_a->frame > marker_b->frame;
+}
+
+TimeMarkers TimeMarkers::sorted() const
+{
+  TimeMarkers copy(*this);
+  BLI_listbase_sort(&copy.list, markers_frame_sort);
+  return copy;
 }
 
 void TimeMarkers::add(TimeMarker *marker)

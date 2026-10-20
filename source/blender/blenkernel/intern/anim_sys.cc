@@ -3995,10 +3995,10 @@ void BKE_free_time_marker(TimeMarker &marker, bool do_id_user)
 
 void BKE_free_time_markers(TimeMarkers &markers, bool do_id_user)
 {
-  for (TimeMarker &marker : markers.list.items_mutable()) {
+  for (TimeMarker &marker : markers.items_mutable()) {
     BKE_free_time_marker(marker, do_id_user);
   }
-  markers.list.clear_no_delete();
+  markers.clear_no_delete();
 }
 
 }  // namespace blender

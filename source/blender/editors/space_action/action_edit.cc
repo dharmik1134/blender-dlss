@@ -117,7 +117,7 @@ static wmOperatorStatus act_markers_make_local_exec(bContext *C, wmOperator * /*
   }
 
   /* Migrate selected markers. */
-  for (TimeMarker &marker : markers->list.items_mutable()) {
+  for (TimeMarker &marker : markers->items_mutable()) {
     if (marker.flag & TIME_MARKER_SELECTED) {
       markers->remove(&marker);
       act->markers.add(&marker);
@@ -1985,8 +1985,12 @@ static void snap_action_keys(bAnimContext *ac, short mode)
 
   ked.scene = ac->scene;
   if (mode == ACTKEYS_SNAP_NEAREST_MARKER) {
-    ked.time_marker_list.list.first_ = (ac->markers) ? ac->markers->list.first() : nullptr;
-    ked.time_marker_list.list.last_ = (ac->markers) ? ac->markers->list.last() : nullptr;
+    if (ac->markers) {
+      ked.time_marker_list.alias_from(*ac->markers);
+    }
+    else {
+      ked.time_marker_list.clear_no_delete();
+    }
   }
 
   /* snap keyframes */

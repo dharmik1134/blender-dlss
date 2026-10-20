@@ -31,6 +31,12 @@ typedef enum TimeMarkerFlag : unsigned int {
   TIME_MARKER_ELEVATED_TEMP = (1 << 1),
 } TimeMarkerFlag;
 
+/**
+ * A collection of TimeMarker.
+ *
+ * Iteration order over this list is not well defined (it roughly follows insertion order, but this
+ * is not a guarantee). Use `sorted()` to return a copy of the list sorted by frame number.
+ */
 struct TimeMarkers {
   /** List of markers. */
   ListBaseT<struct TimeMarker> list = {nullptr, nullptr};
@@ -45,9 +51,14 @@ struct TimeMarkers {
    * parallel to the original, since some references (such as system properties) end up being
    * shared. Its main purpose is to allow creating a sorted or filtered copy of the list.
    *
+   * Free the copy with `free_no_destruct()`.
+   *
    * See BKE_copy_time_markers for a version that allows independent use.
    */
-  TimeMarkers(const TimeMarkers &src);
+  TimeMarkers(const TimeMarkers &src)
+  {
+    copy_from(src);
+  }
   /**
    * Performs a shallow copy of the given TimeMarkers.
    *
@@ -56,9 +67,27 @@ struct TimeMarkers {
    * parallel to the original, since some references (such as system properties) end up being
    * shared. Its main purpose is to allow creating a sorted or filtered copy of the list.
    *
+   * Free the copy with `free_no_destruct()`.
+   *
    * See BKE_copy_time_markers for a version that allows independent use.
    */
   void copy_from(const TimeMarkers &src);
+  /**
+   * Performs a shallow copy of the given TimeMarkers, pointing to the same list data.
+   *
+   * All of the struct's members are duplicated, meaning that this list points to the same data
+   * as the source list. This should be used as a cheap alternative to copying the entire list,
+   * as long as you can ensure its data is never modified.
+   */
+  void alias_from(const TimeMarkers &src);
+  /**
+   * Moves the data of the given TimeMarkers here.
+   * This includes both the struct's own members, as well as the list of markers.
+   *
+   * Asserts that this marker list is empty, so you must decide how to free the existing data, if
+   * any.
+   */
+  void move_from(TimeMarkers &src);
 
   ListBaseTIterator<TimeMarker> begin() const
   {
@@ -68,7 +97,23 @@ struct TimeMarkers {
   {
     return list.end();
   }
+  /* Iterator that supports removing the item we're looping over. */
+  ListBaseMutableWrapper<TimeMarker> items_mutable()
+  {
+    return list.items_mutable();
+  }
 
+  /**
+   * Returns a shallow copy of this TimeMarkers, sorted by frame number.
+   *
+   * Note that some references, such as system properties, are shared in this copy and can NOT be
+   * used independently of the source list.
+   *
+   * Free the copy with `free_no_destruct()`.
+   */
+  TimeMarkers sorted() const;
+
+  /* Number of items in the list. Note that this requires iterating over the whole list. */
   int count() const
   {
     return list.count();
@@ -76,6 +121,17 @@ struct TimeMarkers {
   bool is_empty() const
   {
     return list.is_empty();
+  }
+
+  /* Frees the memory allocated by the marker list. See BKE_free_time_markers. */
+  void free_no_destruct()
+  {
+    list.free_no_destruct();
+  }
+  /* Forgets the data that was in this list, by setting the first and last pointers to null. */
+  void clear_no_delete()
+  {
+    list.clear_no_delete();
   }
 
   void add(TimeMarker *marker);
