@@ -256,10 +256,13 @@ void smooth_curve_positions(bke::CurvesGeometry &curves,
                             const bool smooth_ends,
                             const bool keep_shape)
 {
-  bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
+  if (curves_to_smooth.is_empty()) {
+    return;
+  }
   const OffsetIndices points_by_curve = curves.points_by_curve();
   const VArray<bool> cyclic = curves.cyclic();
   if (!curves.has_curve_with_type(CURVE_TYPE_BEZIER)) {
+    bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
     bke::GSpanAttributeWriter positions = attributes.lookup_for_write_span("position");
     smooth_curve_attribute(curves_to_smooth,
                            points_by_curve,
@@ -347,6 +350,7 @@ void smooth_curve_positions(bke::CurvesGeometry &curves,
     const IndexMask other_curves_to_smooth = bezier_curves_to_smooth.complement(
         curves.curves_range(), memory);
     if (!other_curves_to_smooth.is_empty()) {
+      bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
       bke::GSpanAttributeWriter positions = attributes.lookup_for_write_span("position");
       smooth_curve_attribute(other_curves_to_smooth,
                              points_by_curve,
