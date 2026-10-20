@@ -3984,6 +3984,7 @@ void BKE_free_time_markers(TimeMarkers &markers, bool do_id_user)
     }
     MEM_delete(&marker);
   }
+  markers.list.clear_no_delete();
 }
 
 }  // namespace blender
