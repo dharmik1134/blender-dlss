@@ -570,7 +570,7 @@ void Strip::computeTexCoordWithTips(const vector<StrokeVertex *> &iStrokeVertice
   fact = (float(tiles) + 0.5) / l;
 
 #if 0
-  cerr << "l=" << l << "  tiles=" << tiles << "    _averageThicnkess=" << _averageThickness
+  cerr << "l=" << l << "  tiles=" << tiles << "    _averageThickness=" << _averageThickness
        << "    strokeLength=" << (*v)->strokeLength() << endl;
 #endif
 
