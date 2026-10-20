@@ -253,8 +253,10 @@ class IndexMask : private IndexMaskData {
   static IndexMask from_ranges(OffsetIndices<T> offsets,
                                const IndexMask &mask,
                                LinearAllocator<> &memory);
-  /** Construct a mask from grouped unique indices. The index groups must be sorted. The #group_mask is a
-   * mask of the groups rather than the indices. */
+  /**
+   * Construct a mask from grouped unique indices. The index groups must be sorted. The #group_mask is a
+   * mask of the groups rather than the indices.
+   */
   template<typename T>
   static IndexMask from_grouped_indices(GroupedSpan<T> indices,
                                         const IndexMask &group_mask,
