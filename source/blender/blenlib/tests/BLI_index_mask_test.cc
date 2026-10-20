@@ -1283,9 +1283,12 @@ TEST(index_mask, FromGroupedIndices)
   IndexMaskMemory memory;
   Array<int> offsets = {0, 2, 5, 12};
   Vector<int> data;
-  data.extend({5, 100});                                            /* 1. group. */
-  data.extend({16383, 16384, 16385});                               /* 2. group. */
-  data.extend({20000, 20001, 50000, 50001, 50002, 100000, 101000}); /* 3. group. */
+  /* 1. group. */
+  data.extend({5, 100});
+  /* 2. group. */
+  data.extend({16383, 16384, 16385});
+  /* 3. group. */
+  data.extend({20000, 20001, 50000, 50001, 50002, 100000, 101000});
   const GroupedSpan<int> indices(OffsetIndices<int>(offsets), data);
 
   {
