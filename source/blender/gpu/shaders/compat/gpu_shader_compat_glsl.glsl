@@ -260,6 +260,19 @@ float4 texelFetchExtend(sampler2D samp, int2 texel, int lvl)
 #  define gpu_fwidth(x) x
 #endif
 
+uint packSnorm3x10_1x2(float4 v)
+{
+  v = round(saturate(v * 0.5f + 0.5f) * float4(0x3FFu, 0x3FFu, 0x3FFu, 0x3u));
+  uint4 vi = uint4(v) << uint4(0u, 10u, 20u, 30u);
+  return vi.x | vi.y | vi.z | vi.w;
+}
+
+float4 unpackSnorm3x10_1x2(uint data)
+{
+  uint4 v = (uint4(data) >> uint4(0u, 10u, 20u, 30u)) & uint4(0x3FFu, 0x3FFu, 0x3FFu, 0x3u);
+  return (float4(v) / float4(0x3FFu, 0x3FFu, 0x3FFu, 0x3u)) * 2.0f - 1.0f;
+}
+
 #define FLT_MAX uintBitsToFloat(0x7F7FFFFFu)
 #define FLT_MIN uintBitsToFloat(0x00800000u)
 #define FLT_EPSILON 1.192092896e-07F
