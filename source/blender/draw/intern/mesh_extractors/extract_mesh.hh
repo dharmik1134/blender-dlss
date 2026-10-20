@@ -300,6 +300,14 @@ void loose_data_upload(const MeshRenderData &mr, const Span<T> loose_data, gpu::
 
 /** \} */
 
+/* ---------------------------------------------------------------------- */
+/** \name GPU side attribute compression
+ * \{ */
+
+void mesh_compress_normals(gpu::VertBuf &src, gpu::VertBuf &dst);
+
+/** \} */
+
 gpu::VertBufPtr extract_positions(const MeshRenderData &mr, MeshBufferCache &cache);
 gpu::VertBufPtr extract_positions_subdiv(const DRWSubdivCache &subdiv_cache,
                                          const MeshRenderData &mr,

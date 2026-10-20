@@ -256,13 +256,13 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
 
   if (subdiv_cache.use_custom_loop_normals) {
     const Mesh *coarse_mesh = subdiv_cache.mesh;
-    static GPUVertFormat src_normals_format = GPU_vertformat_from_attribute(
-        "vnor",
-        use_hq ? gpu::VertAttrType::SNORM_16_16_16_16 : gpu::VertAttrType::SNORM_10_10_10_2);
-    gpu::VertBufPtr src = gpu::VertBufPtr(GPU_vertbuf_create_with_format(src_normals_format));
-    GPU_vertbuf_data_alloc(*src, coarse_mesh->corners_num);
-    src->data<float3>().copy_from(coarse_mesh->corner_normals());
-    draw_subdiv_interp_corner_normals(subdiv_cache, *src, *lnor);
+    const uint corner_count = coarse_mesh->corner_normals().size();
+    gpu::VertBufPtr src = gpu::VertBuf::from_span(coarse_mesh->corner_normals());
+    gpu::VertBufPtr src_compressed = (use_hq) ?
+                                         gpu::VertBuf::device_only<short4_norm>(corner_count) :
+                                         gpu::VertBuf::device_only<int1010102_norm>(corner_count);
+    mesh_compress_normals(*src, *src_compressed);
+    draw_subdiv_interp_corner_normals(subdiv_cache, *src_compressed, *lnor);
 
     update_loose_normals(mr, subdiv_cache, *lnor);
     return lnor;

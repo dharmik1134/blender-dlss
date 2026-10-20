@@ -1141,7 +1141,8 @@ void draw_subdiv_interp_corner_normals(const DRWSubdivCache &cache,
     return;
   }
 
-  gpu::Shader *shader = DRW_shader_subdiv_interp_corner_normals_get();
+  bool use_hq = (dst_data.format.stride == 8);
+  gpu::Shader *shader = DRW_shader_subdiv_interp_corner_normals_get(use_hq);
   GPU_shader_bind(shader);
 
   /* subdiv_face_offset is always at binding point 0 for each shader using it. */

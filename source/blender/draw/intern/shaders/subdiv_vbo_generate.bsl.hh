@@ -350,13 +350,14 @@ void loop_normals_main([[resource_table]] const SubdivResources &srt,
   {
     /* Face is smooth, use vertex normals. */
     for (uint i = 0; i < 4u; i++) [[unroll]] {
-      const uint vert_index = lnors.vert_loop_map[start_loop_index + i];
+      const uint dst_index = start_loop_index + i;
+      const uint src_index = lnors.vert_loop_map[dst_index];
       if (lnors.use_hq) {
-        lnors.output_lnor[(start_loop_index + i) * 2 + 0] = lnors.vert_normals[vert_index * 2 + 0];
-        lnors.output_lnor[(start_loop_index + i) * 2 + 1] = lnors.vert_normals[vert_index * 2 + 1];
+        lnors.output_lnor[dst_index * 2 + 0] = lnors.vert_normals[src_index * 2 + 0];
+        lnors.output_lnor[dst_index * 2 + 1] = lnors.vert_normals[src_index * 2 + 1];
       }
       else {
-        lnors.output_lnor[(start_loop_index + i)] = lnors.vert_normals[vert_index];
+        lnors.output_lnor[dst_index] = lnors.vert_normals[src_index];
       }
     }
   }
