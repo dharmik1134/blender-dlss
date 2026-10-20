@@ -790,11 +790,7 @@ def _update_scene_duration(
     else:
         bvh_last_frame = frame_start + bvh_frame_count
 
-
-    # Fix off by one error. The animation starts on `start_frame` and ends on `frame_start + frame_count - 1`.
-    # For example with frame_start = 1 and bvh_frame_count = 2, you get:
-    # Frame 1: Keyframe at start of animation.
-    # Frame 2: Keyframe at end of animation.
+    # Account for scene's last frame being inclusive.
     bvh_last_frame -= 1
 
     # Only extend the scene, never shorten it.
