@@ -105,72 +105,29 @@
 @end
 
 /*--------------------------------------------------------------------
- * This custom pan gesture recognizer subclass requires a fixed number of fingers without
- * depending on the min/max touch count property APIs only available in Xcode/macOS 27+.
+ * This custom pan gesture recognizer subclass keeps recognition pending until enough fingers
+ * arrive. This prevents the recognizer from failing early if movement starts before the required
+ * number of touches is reached. Allowing the two-fingers panning recognizer to co-exist with the
+ * one-finger dragging recognizer, and permitting a one-finger drag to turn into a two-finger pan.
  *
- * Keep recognition pending until enough fingers arrive, allowing a one-finger drag to turn
- * into two-finger panning. Extra fingers cancel recognition, and lifting a finger ends the pan.
- */
+ * Use the now deprecated numberOfTouchesRequired property instead of the newer macOS 27
+ * minimum/maximumNumberOfTouches ones for Xcode <= 26 support. */
 @interface BlenderPanRecognizer : NSPanGestureRecognizer
-@property(nonatomic) NSUInteger requiredTouchCount;
 @end
 
 @implementation BlenderPanRecognizer
 
-- (NSUInteger)getActiveTouchCount:(NSEvent *)event
-{
-  return [event touchesMatchingPhase:NSTouchPhaseTouching inView:self.view].count;
-}
-
-- (void)touchesBeganWithEvent:(NSEvent *)event
-{
-  if ([self getActiveTouchCount:event] > self.requiredTouchCount) {
-    /* On finger contact, cancel the gesture if we exceed the required touch count. */
-    switch (self.state) {
-      case NSGestureRecognizerStatePossible:
-        self.state = NSGestureRecognizerStateFailed;
-        break;
-      case NSGestureRecognizerStateBegan:
-      case NSGestureRecognizerStateChanged:
-        self.state = NSGestureRecognizerStateCancelled;
-        break;
-      default:
-        break;
-    }
-    return;
-  }
-  [super touchesBeganWithEvent:event];
-}
-
 - (void)touchesMovedWithEvent:(NSEvent *)event
 {
   if (self.state == NSGestureRecognizerStatePossible) {
-    if ([self getActiveTouchCount:event] < self.requiredTouchCount) {
+    const NSInteger touch_count =
+        [event touchesMatchingPhase:NSTouchPhaseTouching inView:self.view].count;
+    if (touch_count < self.numberOfTouchesRequired) {
       /* Keep tracking contacts without recognizing the gesture before enough fingers arrive. */
       return;
     }
   }
   [super touchesMovedWithEvent:event];
-}
-
-- (void)touchesEndedWithEvent:(NSEvent *)event
-{
-  [super touchesEndedWithEvent:event];
-
-  if ([self getActiveTouchCount:event] < self.requiredTouchCount) {
-    /* On finger lift, end the gesture if we drop below the required touch count. */
-    switch (self.state) {
-      case NSGestureRecognizerStatePossible:
-        self.state = NSGestureRecognizerStateFailed;
-        break;
-      case NSGestureRecognizerStateBegan:
-      case NSGestureRecognizerStateChanged:
-        self.state = NSGestureRecognizerStateEnded;
-        break;
-      default:
-        break;
-    }
-  }
 }
 
 @end
@@ -258,12 +215,11 @@
     press_recognizer.allowableMovement = 3.0;
     [self addRecognizer:press_recognizer];
 
-    /* Panning / dragging recognizers, using custom pan recognizer subclass. */
+    /* Panning / dragging recognizers. */
     /* One-finger click dragging. */
     BlenderPanRecognizer *drag_recognizer = [[BlenderPanRecognizer alloc]
         initWithTarget:self
                 action:@selector(dragAction:)];
-    drag_recognizer.requiredTouchCount = 1;
     drag_recognizer.numberOfTouchesRequired = 1;
     [self addRecognizer:drag_recognizer];
 
@@ -271,7 +227,6 @@
     BlenderPanRecognizer *pan_recognizer = [[BlenderPanRecognizer alloc]
         initWithTarget:self
                 action:@selector(panAction:)];
-    pan_recognizer.requiredTouchCount = 2;
     pan_recognizer.numberOfTouchesRequired = 2;
     [self addRecognizer:pan_recognizer];
 
