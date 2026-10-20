@@ -58,7 +58,7 @@ constexpr bool is_common_v = std::is_trivial_v<T> && is_common(Layout::of<T>());
  * Call the templated function with the bytes type that has the given layout.
  * \return False if the layout is not one of the #common_layouts.
  */
-template<typename Fn> inline bool to_common_bytes_type_try(const Layout layout, Fn &&fn)
+template<typename Fn> inline bool layout_to_common_bytes_type_try(const Layout layout, Fn &&fn)
 {
   return [&]<size_t... I>(std::index_sequence<I...> /*indices*/) {
     return ((layout == common_layouts[I] &&
@@ -68,14 +68,6 @@ template<typename Fn> inline bool to_common_bytes_type_try(const Layout layout, 
               true)) ||
             ...);
   }(std::make_index_sequence<std::size(common_layouts)>());
-}
-
-/** Same as #to_common_bytes_type_try, but asserts if the layout is not common. */
-template<typename Fn> inline void to_common_bytes_type(const Layout layout, Fn &&fn)
-{
-  if (!to_common_bytes_type_try(layout, fn)) {
-    BLI_assert_unreachable();
-  }
 }
 
 /**
@@ -89,7 +81,7 @@ template<typename Fn> inline void to_common_bytes_type(const Layout layout, Fn &
 template<typename... Types, typename Fn>
 inline bool to_common_bytes_type_try(const CPPType &type, Fn &&fn)
 {
-  if (type.is_trivial && to_common_bytes_type_try(layout_of(type), fn)) {
+  if (type.is_trivial && layout_to_common_bytes_type_try(layout_of(type), fn)) {
     return true;
   }
   [[maybe_unused]] const auto try_type = [&]<typename T>() {
