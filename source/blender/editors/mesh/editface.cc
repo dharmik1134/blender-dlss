@@ -64,9 +64,9 @@ void paintface_flush_flags(Depsgraph &depsgraph,
   }
 
   bke::AttributeAccessor attributes_me = mesh->attributes();
-  /* TODO: Conceptually this access and the block starting on line 76 do not make sense, as
-   * `attributes_me` and `attributes_orig` should both be the same data, this should be verified
-   * and reevaluated or further explained. */
+  /* TODO: Conceptually this access and the sync to the `mesh_orig` attributes do not make sense,
+   * as `mesh` and `mesh_orig` should both be the same data. This should be verified and
+   * reevaluated or further explained. */
   Mesh *mesh_orig = id_cast<Mesh *>(ob_eval->runtime->data_orig);
   bke::MutableAttributeAccessor attributes_orig = mesh_orig->attributes_for_write();
 
