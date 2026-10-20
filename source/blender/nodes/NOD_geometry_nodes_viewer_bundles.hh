@@ -18,7 +18,7 @@ namespace blender::nodes::viewer_bundles {
  */
 class GeometryOverlayBundle {
  public:
-  static constexpr StringRefNull name = "Blender.GeometryOverlay";
+  static constexpr StringRefNull name = "Blender.Overlay.View3D.Geometry";
   static constexpr StringRefNull color_attribute_name = "viewer_color";
   static constexpr ColorGeometry4f default_color = ColorGeometry4f(1.0f, 1.0f, 1.0f, 1.0f);
   static constexpr float default_edge_width = 1.0f;
