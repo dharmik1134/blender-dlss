@@ -564,8 +564,16 @@ struct FontBLF {
   char *mem_name;
 
 #ifdef WITH_HARFBUZZ
-  /** HarfBuzz font, created on demand for text shaping. */
-  hb_font_t *hb_font;
+  /**
+   * HarfBuzz face for text shaping, created when the FreeType face is first set up. 
+   */
+  hb_face_t *hb_face;
+  /**
+   * The font decompressed from WOFF2 (or WOFF), which HarfBuzz can't read. Used by #hb_face, and
+   * by FreeType from when it first loads the face, so the font is in memory once and is not
+   * decompressed every time the face is loaded again.
+   */
+  hb_blob_t *sfnt_blob;
 #endif
 
   /**

@@ -74,7 +74,10 @@ static Mutex ft_face_load_mutex;
  * is full! */
 static Mutex ft_cache_size_mutex;
 
-std::recursive_mutex blf_hb_font_mutex;
+#ifdef WITH_HARFBUZZ
+/* Lock around creating and destroying #FontBLF::hb_face, and creating fonts from it. */
+static Mutex hb_face_mutex;
+#endif
 
 /* May be set to #widgetbase_draw_cache_flush. */
 static void (*blf_draw_cache_flush)() = nullptr;
@@ -87,6 +90,9 @@ static ft_pix blf_font_width_max_ft_pix(FontBLF *font);
  * \{ */
 
 static bool blf_setup_face(FontBLF *font);
+#ifdef WITH_HARFBUZZ
+static void blf_hb_face_create(FontBLF *font, FT_Library lib, FT_Face *face);
+#endif
 
 /**
  * Called when a face is removed by the cache. FreeType will call #FT_Done_Face.
@@ -95,13 +101,6 @@ static void blf_face_finalizer(void *object)
 {
   FT_Face face = static_cast<FT_Face>(object);
   FontBLF *font = static_cast<FontBLF *>(face->generic.data);
-#ifdef WITH_HARFBUZZ
-  std::scoped_lock lock(blf_hb_font_mutex);
-  if (font->hb_font) {
-    hb_font_destroy(font->hb_font);
-    font->hb_font = nullptr;
-  }
-#endif
   font->face = nullptr;
 }
 
@@ -119,15 +118,30 @@ static FT_Error blf_cache_face_requester(FTC_FaceID faceID,
   int err = FT_Err_Cannot_Open_Resource;
 
   std::scoped_lock lock(ft_face_load_mutex);
-  if (font->filepath) {
-    err = FT_New_Face(lib, font->filepath, 0, face);
+  const void *mem = font->mem;
+  size_t mem_size = font->mem_size;
+#ifdef WITH_HARFBUZZ
+  {
+    std::scoped_lock hb_lock(hb_face_mutex);
+    if (font->sfnt_blob) {
+      uint length = 0;
+      mem = hb_blob_get_data(font->sfnt_blob, &length);
+      mem_size = length;
+    }
   }
-  else if (font->mem) {
-    err = FT_New_Memory_Face(
-        lib, static_cast<const FT_Byte *>(font->mem), FT_Long(font->mem_size), 0, face);
+#endif
+  if (mem) {
+    err = FT_New_Memory_Face(lib, static_cast<const FT_Byte *>(mem), FT_Long(mem_size), 0, face);
+  }
+  else if (font->filepath) {
+    err = FT_New_Face(lib, font->filepath, 0, face);
   }
 
   if (err == FT_Err_Ok) {
+#ifdef WITH_HARFBUZZ
+    /* Before the face is used, it can be replaced by one opened from #FontBLF::sfnt_blob. */
+    blf_hb_face_create(font, lib, face);
+#endif
     font->face = *face;
     font->face->generic.data = font;
     font->face->generic.finalizer = blf_face_finalizer;
@@ -1418,7 +1432,8 @@ static void blf_font_fill(FontBLF *font)
   font->char_spacing = 0.0f;
 
 #ifdef WITH_HARFBUZZ
-  font->hb_font = nullptr;
+  font->hb_face = nullptr;
+  font->sfnt_blob = nullptr;
 #endif
   font->tex_size_max = -1;
 
@@ -1602,6 +1617,98 @@ static void blf_font_metrics(FT_Face face, FontMetrics *metrics)
 
   metrics->valid = true;
 }
+
+#ifdef WITH_HARFBUZZ
+static void blf_hb_blob_data_free(void *data)
+{
+  MEM_delete_void(data);
+}
+
+/**
+ * HarfBuzz face from the font's file or memory, null when HarfBuzz can't read it.
+ */
+static hb_face_t *blf_hb_face_from_source(const FontBLF *font)
+{
+  hb_blob_t *blob = nullptr;
+  if (font->mem) {
+    blob = hb_blob_create(static_cast<const char *>(font->mem),
+                          uint(font->mem_size),
+                          HB_MEMORY_MODE_READONLY,
+                          nullptr,
+                          nullptr);
+  }
+  else if (font->filepath) {
+    blob = hb_blob_create_from_file_or_fail(font->filepath);
+  }
+  hb_face_t *hb_face = blob ? hb_face_create(blob, 0) : nullptr;
+  hb_blob_destroy(blob);
+
+  if (hb_face && hb_face_get_glyph_count(hb_face) == 0) {
+    hb_face_destroy(hb_face);
+    hb_face = nullptr;
+  }
+  return hb_face;
+}
+
+/**
+ * Create #FontBLF::hb_face once, when FreeType first opens \a face.
+ *
+ * HarfBuzz can't read WOFF2 (or WOFF), FreeType decompresses those into memory of its own. Keep
+ * the decompressed font as #FontBLF::sfnt_blob and replace \a face with one opened from it, so
+ * the font is in memory once, used by both, and is not decompressed again when the FreeType
+ * cache re-opens the face.
+ */
+static void blf_hb_face_create(FontBLF *font, FT_Library lib, FT_Face *face)
+{
+  std::scoped_lock lock(hb_face_mutex);
+  if (font->hb_face) {
+    return;
+  }
+
+  font->hb_face = blf_hb_face_from_source(font);
+  if (font->hb_face || !FT_IS_SFNT(*face)) {
+    return;
+  }
+
+  FT_ULong length = 0;
+  if (FT_Load_Sfnt_Table(*face, 0, 0, nullptr, &length) != FT_Err_Ok || length == 0) {
+    return;
+  }
+  FT_Byte *data = MEM_new_array_uninitialized<FT_Byte>(length, __func__);
+  FT_Face sfnt_face = nullptr;
+  if (FT_Load_Sfnt_Table(*face, 0, 0, data, &length) != FT_Err_Ok ||
+      FT_New_Memory_Face(lib, data, FT_Long(length), 0, &sfnt_face) != FT_Err_Ok)
+  {
+    MEM_delete_void(data);
+    return;
+  }
+  FT_Done_Face(*face);
+  *face = sfnt_face;
+
+  font->sfnt_blob = hb_blob_create(reinterpret_cast<const char *>(data),
+                                   uint(length),
+                                   HB_MEMORY_MODE_READONLY,
+                                   data,
+                                   blf_hb_blob_data_free);
+  font->hb_face = hb_face_create(font->sfnt_blob, 0);
+}
+
+hb_font_t *blf_hb_font_create(FontBLF *font)
+{
+  {
+    std::scoped_lock lock(hb_face_mutex);
+    if (font->hb_face) {
+      return hb_font_create(font->hb_face);
+    }
+  }
+
+  if (!blf_ensure_face(font)) {
+    return nullptr;
+  }
+  std::scoped_lock lock(hb_face_mutex);
+  return font->hb_face ? hb_font_create(font->hb_face) : nullptr;
+}
+#endif
 
 /**
  * Extra FontBLF setup needed after it gets a Face. Called from
@@ -1828,21 +1935,25 @@ void blf_font_free(FontBLF *font)
     FT_Done_MM_Var(font->ft_lib, font->variations);
   }
 
-  {
-    std::scoped_lock hb_lock(blf_hb_font_mutex);
-#ifdef WITH_HARFBUZZ
-    if (font->hb_font) {
-      hb_font_destroy(font->hb_font);
-      font->hb_font = nullptr;
-    }
-#endif
+  if (font->face) {
+    std::scoped_lock lock(ft_face_load_mutex);
+    FTC_Manager_RemoveFaceID(ftc_manager, font);
+    font->face = nullptr;
+  }
 
-    if (font->face) {
-      std::scoped_lock lock(ft_face_load_mutex);
-      FTC_Manager_RemoveFaceID(ftc_manager, font);
-      font->face = nullptr;
+#ifdef WITH_HARFBUZZ
+  {
+    std::scoped_lock lock(hb_face_mutex);
+    if (font->hb_face) {
+      hb_face_destroy(font->hb_face);
+      font->hb_face = nullptr;
+    }
+    if (font->sfnt_blob) {
+      hb_blob_destroy(font->sfnt_blob);
+      font->sfnt_blob = nullptr;
     }
   }
+#endif
 
   if (font->filepath) {
     MEM_delete(font->filepath);

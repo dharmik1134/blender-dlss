@@ -9,8 +9,6 @@
  */
 
 #ifdef WITH_HARFBUZZ
-#  include <harfbuzz/hb-ft.h>
-#  include <harfbuzz/hb-ot.h>
 #  include <harfbuzz/hb.h>
 #endif
 
@@ -144,13 +142,15 @@ bool ShapingData::load_from_cache(FontBLF *font, GlyphCacheBLF *gc, const Shapin
   return true;
 }
 
-static bool blf_hb_font_ensure(FontBLF *font)
+static void blf_hb_font_style_set(hb_font_t *hb_font,
+                                  const FontBLF *font,
+                                  const FontBLF *segment_font)
 {
-  if (!font->hb_font && blf_ensure_face(font)) {
-    font->hb_font = hb_ft_font_create(font->face, nullptr);
-    hb_ot_font_set_funcs(font->hb_font);
-  }
-  return font->hb_font != nullptr;
+  hb_font_set_scale(hb_font, ft_pix_from_float(font->size), ft_pix_from_float(font->size));
+
+  float var_coords[BLF_VARIATIONS_MAX];
+  const int var_coords_num = blf_glyph_variation_coords(font, segment_font, var_coords);
+  hb_font_set_var_coords_design(hb_font, var_coords, uint(var_coords_num));
 }
 
 ShapingData::ShapingData(FontBLF *font,
@@ -171,6 +171,13 @@ ShapingData::ShapingData(FontBLF *font,
     return;
   }
 
+  hb_font_t *main_hb_font = blf_hb_font_create(font);
+  if (!main_hb_font) {
+    legacy_layout(font, gc, str, len, use_preferences);
+    return;
+  }
+  blf_hb_font_style_set(main_hb_font, font, font);
+
   Vector<hb_feature_t> otf_features;
   for (const OTFFeature &feature : cache_key.features) {
     blf_font_otf_feature_set(otf_features, feature.tag, feature.value);
@@ -185,6 +192,7 @@ ShapingData::ShapingData(FontBLF *font,
   this->bounds.xmin = INT_MAX;
 
   if (!hb_buf) {
+    hb_font_destroy(main_hb_font);
     return; /* Out of memory. */
   }
 
@@ -256,31 +264,27 @@ ShapingData::ShapingData(FontBLF *font,
       segment_font = blf_font_script_ensure(font, str32[script_char]);
     }
 
-    std::unique_lock hb_font_lock(blf_hb_font_mutex);
-    if (!blf_hb_font_ensure(segment_font)) {
-      segment_font = font;
-      if (!blf_hb_font_ensure(segment_font)) {
-        continue;
+    hb_font_t *hb_font = main_hb_font;
+    if (segment_font != font) {
+      hb_font = blf_hb_font_create(segment_font);
+      if (hb_font) {
+        blf_hb_font_style_set(hb_font, font, segment_font);
+      }
+      else {
+        segment_font = font;
+        hb_font = main_hb_font;
       }
     }
 
-    hb_font_set_scale(
-        segment_font->hb_font, ft_pix_from_float(font->size), ft_pix_from_float(font->size));
-
     hb_buffer_set_cluster_level(hb_buf, HB_BUFFER_CLUSTER_LEVEL_MONOTONE_CHARACTERS);
-
-    /* Variable font axes, the same as used to render the glyphs of this segment, so the advances
-     * match the glyphs (bold and italic, width factor, slant direction, optical size). The glyphs
-     * of all segments take their style from the main font. */
-    float var_coords[BLF_VARIATIONS_MAX];
-    const int var_coords_num = blf_glyph_variation_coords(font, segment_font, var_coords);
-    hb_font_set_var_coords_design(segment_font->hb_font, var_coords, uint(var_coords_num));
 
     hb_segment_properties_t props;
     hb_buffer_get_segment_properties(hb_buf, &props);
 
-    hb_shape(segment_font->hb_font, hb_buf, otf_features.data(), uint(otf_features.size()));
-    hb_font_lock.unlock();
+    hb_shape(hb_font, hb_buf, otf_features.data(), uint(otf_features.size()));
+    if (hb_font != main_hb_font) {
+      hb_font_destroy(hb_font);
+    }
 
     const int cwidth = std::max(gc->fixed_width, 1);
     uint glyph_count;
@@ -334,6 +338,7 @@ ShapingData::ShapingData(FontBLF *font,
   if (hb_buf) {
     hb_buffer_destroy(hb_buf);
   }
+  hb_font_destroy(main_hb_font);
 
   const size_t glyph_count = this->glyphs.size();
   if (gc && glyph_count > 0 && glyph_count < 128 && !gc->shaping_cache.contains(cache_key)) {
