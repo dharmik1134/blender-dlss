@@ -1679,7 +1679,7 @@ static void blf_hb_face_create(FontBLF *font, FT_Library lib, FT_Face *face)
   if (FT_Load_Sfnt_Table(*face, 0, 0, data, &length) != FT_Err_Ok ||
       FT_New_Memory_Face(lib, data, FT_Long(length), 0, &sfnt_face) != FT_Err_Ok)
   {
-    MEM_delete_void(data);
+    MEM_delete_void(static_cast<void *>(data));
     return;
   }
   FT_Done_Face(*face);
