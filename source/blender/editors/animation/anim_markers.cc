@@ -945,17 +945,17 @@ static void ed_marker_move_update_header(bContext *C, wmOperator *op)
 {
   Scene *scene = bke::scene_or_sequencer_scene_from_context(*C);
   MarkerMove *mm = static_cast<MarkerMove *>(op->customdata);
-  TimeMarker *marker, *selmarker = nullptr;
+  TimeMarker *selmarker = nullptr;
   const int ofs = RNA_int_get(op->ptr, "frames");
   char str[UI_MAX_DRAW_STR];
   char str_ofs[NUM_STR_REP_LEN];
-  int totmark;
   const bool use_time = ed_marker_move_use_time(mm);
 
-  for (totmark = 0, marker = mm->markers->list.first(); marker; marker = marker->next) {
-    if (marker->flag & TIME_MARKER_SELECTED) {
-      selmarker = marker;
-      totmark++;
+  int selected_marker_count = 0;
+  for (TimeMarker &marker : *mm->markers) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      selmarker = &marker;
+      selected_marker_count++;
     }
   }
 
@@ -969,7 +969,7 @@ static void ed_marker_move_update_header(bContext *C, wmOperator *op)
     SNPRINTF_UTF8(str_ofs, "%d", ofs);
   }
 
-  if (totmark == 1 && selmarker) {
+  if (selected_marker_count == 1 && selmarker) {
     /* we print current marker value */
     if (use_time) {
       SNPRINTF_UTF8(str, IFACE_("Marker %.2f offset %s"), FRA2TIME(selmarker->frame), str_ofs);
@@ -994,27 +994,26 @@ static bool ed_marker_move_init(bContext *C, wmOperator *op)
   TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
                                         ED_context_get_markers(C);
   MarkerMove *mm;
-  TimeMarker *marker;
-  int a, totmark;
 
   if (markers == nullptr) {
     return false;
   }
 
-  for (totmark = 0, marker = markers->list.first(); marker; marker = marker->next) {
-    if (marker->flag & TIME_MARKER_SELECTED) {
-      totmark++;
+  int selected_marker_count = 0;
+  for (TimeMarker &marker : *markers) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      selected_marker_count++;
     }
   }
 
-  if (totmark == 0) {
+  if (selected_marker_count == 0) {
     return false;
   }
 
   op->customdata = mm = MEM_new_zeroed<MarkerMove>("Markermove");
   mm->slink = CTX_wm_space_data(C);
   mm->markers = markers;
-  mm->oldframe = MEM_new_array_zeroed<int>(totmark, "MarkerMove oldframe");
+  mm->oldframe = MEM_new_array_zeroed<int>(selected_marker_count, "MarkerMove oldframe");
 
   initNumInput(&mm->num);
   mm->num.idx_max = 0; /* one axis */
@@ -1023,10 +1022,11 @@ static bool ed_marker_move_init(bContext *C, wmOperator *op)
   /* No time unit supporting frames currently... */
   mm->num.unit_type[0] = ed_marker_move_use_time(mm) ? B_UNIT_TIME : B_UNIT_NONE;
 
-  for (a = 0, marker = markers->list.first(); marker; marker = marker->next) {
-    if (marker->flag & TIME_MARKER_SELECTED) {
-      mm->oldframe[a] = marker->frame;
-      a++;
+  int index = 0;
+  for (TimeMarker &marker : *markers) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      mm->oldframe[index] = marker.frame;
+      index++;
     }
   }
 
@@ -1092,14 +1092,13 @@ static void ed_marker_move_apply(bContext *C, wmOperator *op)
   Scene *scene = bke::scene_or_sequencer_scene_from_context(*C);
   Object *camera = scene->camera;
   MarkerMove *mm = static_cast<MarkerMove *>(op->customdata);
-  TimeMarker *marker;
-  int a, ofs;
 
-  ofs = RNA_int_get(op->ptr, "frames");
-  for (a = 0, marker = mm->markers->list.first(); marker; marker = marker->next) {
-    if (marker->flag & TIME_MARKER_SELECTED) {
-      marker->frame = mm->oldframe[a] + ofs;
-      a++;
+  int index = 0;
+  int ofs = RNA_int_get(op->ptr, "frames");
+  for (TimeMarker &marker : *mm->markers) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
+      marker.frame = mm->oldframe[index] + ofs;
+      index++;
     }
   }
 
@@ -1284,27 +1283,18 @@ static void ed_marker_duplicate_apply(bContext *C)
     return;
   }
 
-  /* go through the list of markers, duplicate selected markers and add duplicated copies
-   * to the beginning of the list (unselect original markers)
+  /* Go through the list of markers, duplicate selected markers and add duplicated copies
+   * to the beginning of the list (deselect original markers).
    */
   for (TimeMarker &marker : *markers) {
     if (marker.flag & TIME_MARKER_SELECTED) {
-      /* unselect selected marker */
+      /* Create and set up new marker. */
+      TimeMarker *newmarker = BKE_copy_time_marker(marker, 0);
+
+      /* Deselect old marker. */
       marker.flag &= ~TIME_MARKER_SELECTED;
 
-      /* create and set up new marker */
-      TimeMarker *newmarker = MEM_new<TimeMarker>("TimeMarker");
-      newmarker->flag = TIME_MARKER_SELECTED;
-      newmarker->frame = marker.frame;
-      STRNCPY_UTF8(newmarker->name, marker.name);
-      newmarker->camera = marker.camera;
-
-      if (marker.prop != nullptr) {
-        newmarker->prop = IDP_CopyProperty(marker.prop);
-      }
-
-      /* new marker is added to the beginning of list */
-      /* FIXME: bad ordering! */
+      /* Add new marker to the beginning of list, so it won't get duplicated by this loop again. */
       BLI_addhead(&markers->list, newmarker);
     }
   }
