@@ -559,9 +559,6 @@ if(PLATFORM_BUNDLED_LIBRARIES)
   unset(_library_paths)
 endif()
 
-# Same as `CFBundleIdentifier` in Info.plist.
-set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.blenderfoundation.blender")
-
 if(IOS)
   set(CMAKE_XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2")
   set(CMAKE_XCODE_ATTRIBUTE_SUPPORTS_MACCATALYST NO)
@@ -570,4 +567,21 @@ if(IOS)
   # Entitlements file reference
   # `release/ios` is hardcoded since we want to use the same entitlements for both iOS-Simulator and normal iOS builds.
   set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_ENTITLEMENTS "${CMAKE_SOURCE_DIR}/release/ios/entitlements.plist")
+
+  # Signing settings, stored in the cache so they survive the Xcode project being regenerated.
+  set(IOS_BUNDLE_IDENTIFIER "org.blenderfoundation.blender" CACHE STRING
+    "Bundle identifier of the app, must be registrable by the development team signing it"
+  )
+  set(IOS_DEVELOPMENT_TEAM "" CACHE STRING
+    "Development team ID to sign the app with (using automatic signing), when empty the team must be set in Xcode"
+  )
+  # `CFBundleIdentifier` in Info.plist is set from this.
+  set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "${IOS_BUNDLE_IDENTIFIER}")
+  if(IOS_DEVELOPMENT_TEAM)
+    set(CMAKE_XCODE_ATTRIBUTE_DEVELOPMENT_TEAM "${IOS_DEVELOPMENT_TEAM}")
+    set(CMAKE_XCODE_ATTRIBUTE_CODE_SIGN_STYLE "Automatic")
+  endif()
+else()
+  # Same as `CFBundleIdentifier` in Info.plist.
+  set(CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "org.blenderfoundation.blender")
 endif()
