@@ -190,7 +190,6 @@ struct TomlProjectVariable {
 static void project_variable_add(BlenderProject *project, TomlProjectVariable project_variable)
 {
   ProjectVariable *new_var = project->new_variable(project_variable.name, project_variable.type);
-
   toml::value value = project_variable.value;
 
   switch (project_variable.type) {

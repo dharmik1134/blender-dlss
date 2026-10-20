@@ -35,6 +35,12 @@
 
 namespace blender {
 
+static bool has_vaild_project_poll(bContext *C)
+{
+  Main *bmain = CTX_data_main(C);
+  return BKE_blender_project_get(bmain) != nullptr;
+}
+
 /** Save changes to the active project before replacing or closing it, if enabled. */
 static void project_auto_save(Main *bmain)
 {
@@ -270,12 +276,6 @@ static wmOperatorStatus project_close_invoke(bContext *C,
   return project_close_exec(C, op);
 }
 
-static bool project_close_poll(bContext *C)
-{
-  Main *bmain = CTX_data_main(C);
-  return BKE_blender_project_get(bmain) != nullptr;
-}
-
 void PROJECT_OT_close(wmOperatorType *ot)
 {
   ot->name = "Close Project";
@@ -284,7 +284,7 @@ void PROJECT_OT_close(wmOperatorType *ot)
 
   ot->invoke = project_close_invoke;
   ot->exec = project_close_exec;
-  ot->poll = project_close_poll;
+  ot->poll = has_vaild_project_poll;
 
   PropertyRNA *prop = RNA_def_boolean(ot->srna,
                                       "skip_save_check",
@@ -295,6 +295,25 @@ void PROJECT_OT_close(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_HIDDEN);
 }
 
+static wmOperatorStatus project_save_config_exec(bContext *C, wmOperator * /*op*/)
+{
+  Main *bmain = CTX_data_main(C);
+  if (BKE_blender_project_config_file_write(bmain)) {
+    return OPERATOR_FINISHED;
+  }
+
+  return OPERATOR_CANCELLED;
+}
+
+void PROJECT_OT_save_config(wmOperatorType *ot)
+{
+  ot->name = "Save Project Config";
+  ot->idname = "PROJECT_OT_save_config";
+  ot->description = "Save the current project config to disk";
+
+  ot->exec = project_save_config_exec;
+  ot->poll = has_vaild_project_poll;
+}
 /* -------------------------------------------------------------------- */
 /** \name Add Asset Library Operator
  * \{ */
@@ -512,6 +531,173 @@ void PROJECT_OT_asset_library_remove(wmOperatorType *ot)
   ot->flag = OPTYPE_INTERNAL;
 
   RNA_def_int(ot->srna, "index", 0, 0, INT_MAX, "Index", "", 0, 1000);
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Add Project Variable Operator
+ * \{ */
+
+enum VariableType {
+  STRING = 0,
+  FILEPATH = 1,
+  INTEGER = 2,
+  FLOAT = 3,
+};
+
+static constexpr EnumPropertyItem project_variable_type_items[] = {
+    {VariableType::STRING, "STRING", 0, "String Variable", ""},
+    {VariableType::FILEPATH, "FILEPATH", 0, "Filepath Variable", ""},
+    {VariableType::INTEGER, "INTEGER", 0, "Integer Variable", ""},
+    {VariableType::FLOAT, "FLOAT", 0, "Float Variable", ""},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+static wmOperatorStatus project_variable_add_exec(bContext *C, wmOperator *op)
+{
+  const VariableType variable_type = VariableType(RNA_enum_get(op->ptr, "variable_type"));
+  Main *bmain = CTX_data_main(C);
+  BKE_blender_project_write_callback(bmain, [variable_type](bke::BlenderProject *project) {
+    std::string variable_name;
+    bke::ProjectVariableType proj_var_type;
+    switch (variable_type) {
+      case VariableType::STRING:
+        variable_name = "string_variable";
+        proj_var_type = bke::ProjectVariableType::STRING;
+        break;
+      case VariableType::FILEPATH:
+        variable_name = "filepath_variable";
+        proj_var_type = bke::ProjectVariableType::STRING;
+        break;
+      case VariableType::INTEGER:
+        variable_name = "integer_variable";
+        proj_var_type = bke::ProjectVariableType::INT;
+        break;
+      case VariableType::FLOAT:
+        variable_name = "float_variable";
+        proj_var_type = bke::ProjectVariableType::FLOAT;
+        break;
+      default:
+        BLI_assert_unreachable();
+        break;
+    }
+    bke::ProjectVariable *new_var = project->new_variable(variable_name, proj_var_type);
+    if (variable_type == VariableType::FILEPATH) {
+      new_var->string_subtype_set(bke::ProjectVariableStringSubtype::FILEPATH);
+    }
+    project->active_variable_index = project->variables.size() - 1;
+  });
+
+  return OPERATOR_FINISHED;
+}
+
+void PROJECT_OT_variable_add(wmOperatorType *ot)
+{
+  ot->name = "Add Variable";
+  ot->idname = "PROJECT_OT_variable_add";
+  ot->description = "Add a new variable to the current project";
+
+  ot->exec = project_variable_add_exec;
+  ot->poll = has_vaild_project_poll;
+
+  ot->flag = OPTYPE_INTERNAL;
+
+  ot->prop = RNA_def_enum(ot->srna,
+                          "variable_type",
+                          project_variable_type_items,
+                          int(bke::ProjectVariableType::STRING),
+                          "Variable Type",
+                          "The kind of variable type to add");
+  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE | PROP_HIDDEN);
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Remove Project Variable Operator
+ * \{ */
+static bool project_variable_remove_poll(bContext *C)
+{
+  Main *bmain = CTX_data_main(C);
+  return BKE_blender_project_read_callback(bmain, [](const bke::BlenderProject *project) {
+    return project != nullptr && project->active_variable_index >= 0 &&
+           project->active_variable_index < project->variables.size();
+  });
+}
+
+static wmOperatorStatus project_variable_remove_exec(bContext *C, wmOperator * /*op*/)
+{
+  Main *bmain = CTX_data_main(C);
+  BKE_blender_project_write_callback(bmain, [](bke::BlenderProject *project) {
+    project->remove_variable(project->variables[project->active_variable_index].get());
+  });
+  return OPERATOR_FINISHED;
+}
+
+void PROJECT_OT_variable_remove(wmOperatorType *ot)
+{
+  ot->name = "Remove Variable";
+  ot->idname = "PROJECT_OT_variable_remove";
+  ot->description = "Remove the active variable from the current project";
+
+  ot->exec = project_variable_remove_exec;
+  ot->poll = project_variable_remove_poll;
+
+  ot->flag = OPTYPE_INTERNAL;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Move Project Variable Operator
+ * \{ */
+enum DirectionType {
+  UP = 0,
+  DOWN = 1,
+};
+
+static constexpr EnumPropertyItem project_variable_move_items[] = {
+    {DirectionType::UP, "UP", 0, "Move Up", ""},
+    {DirectionType::DOWN, "DOWN", 0, "Move Down", ""},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+static wmOperatorStatus project_variable_move_exec(bContext *C, wmOperator *op)
+{
+  const DirectionType direction = DirectionType(RNA_enum_get(op->ptr, "direction"));
+  Main *bmain = CTX_data_main(C);
+  BKE_blender_project_write_callback(bmain, [direction](bke::BlenderProject *project) {
+    int index = project->active_variable_index;
+    if (direction == UP && index > 0) {
+      project->move_variable(index, index - 1);
+      project->active_variable_index -= 1;
+    }
+    else if (direction == DOWN && (index + 1) < project->variables.size()) {
+      project->move_variable(index, index + 1);
+      project->active_variable_index += 1;
+    }
+  });
+  return OPERATOR_FINISHED;
+}
+
+void PROJECT_OT_variable_move(wmOperatorType *ot)
+{
+  ot->name = "Move Variable";
+  ot->idname = "PROJECT_OT_variable_move";
+  ot->description = "Move the active variable up or down in the list of variables";
+
+  ot->exec = project_variable_move_exec;
+  ot->poll = project_variable_remove_poll;
+
+  ot->flag = OPTYPE_INTERNAL;
+
+  ot->prop = RNA_def_enum(ot->srna,
+                          "direction",
+                          project_variable_move_items,
+                          0,
+                          "Move Direction",
+                          "Which direction to move the variable");
+  RNA_def_property_flag(ot->prop, PROP_SKIP_SAVE | PROP_HIDDEN);
 }
 
 /** \} */
