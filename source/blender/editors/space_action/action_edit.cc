@@ -124,7 +124,7 @@ static wmOperatorStatus act_markers_make_local_exec(bContext *C, wmOperator * /*
     markern = marker->next;
 
     /* move if marker is selected */
-    if (marker->flag & SELECT) {
+    if (marker->flag & TIME_MARKER_SELECTED) {
       markers->remove(marker);
       BLI_addtail(&act->markers.list, marker);
     }

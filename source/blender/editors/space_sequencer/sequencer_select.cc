@@ -454,10 +454,10 @@ static void sequencer_select_side_of_frame(const bContext *C,
         if (((x < scene->r.cfra) && (tmarker.frame <= scene->r.cfra)) ||
             ((x >= scene->r.cfra) && (tmarker.frame >= scene->r.cfra)))
         {
-          tmarker.flag |= SELECT;
+          tmarker.flag |= TIME_MARKER_SELECTED;
         }
         else {
-          tmarker.flag &= ~SELECT;
+          tmarker.flag &= ~TIME_MARKER_SELECTED;
         }
       }
     }

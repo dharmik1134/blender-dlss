@@ -25,7 +25,7 @@ struct TimeMarker {
 };
 
 typedef enum TimeMarkerFlag : unsigned int {
-  /* SELECT = 1 */
+  TIME_MARKER_SELECTED = (1 << 0),
 
   /* Temporarily tag markers as elevated within draw functions. Flag is cleared afterwards. */
   TIME_MARKER_ELEVATED_TEMP = (1 << 1),

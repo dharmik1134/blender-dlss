@@ -2519,7 +2519,7 @@ static std::optional<std::string> rna_View3DCursor_path(const PointerRNA * /*ptr
 static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
 {
   TimeMarker *marker = MEM_new<TimeMarker>("TimeMarker");
-  marker->flag = SELECT;
+  marker->flag = TIME_MARKER_SELECTED;
   marker->frame = frame;
   STRNCPY_UTF8(marker->name, name);
   BLI_addtail(&scene->markers.list, marker);

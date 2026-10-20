@@ -153,7 +153,7 @@ int ED_markers_post_apply_transform(
 
   /* affect selected markers - it's unlikely that we will want to affect all in this way? */
   for (TimeMarker &marker : *markers) {
-    if (marker.flag & SELECT) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
       switch (mode) {
         case ed::transform::TFM_TIME_TRANSLATE:
         case ed::transform::TFM_TIME_EXTEND: {
@@ -224,7 +224,7 @@ void ED_markers_get_minmax(TimeMarkers *markers, short sel, float *r_first, floa
   min = FLT_MAX;
   max = -FLT_MAX;
   for (TimeMarker &marker : *markers) {
-    if (!sel || (marker.flag & SELECT)) {
+    if (!sel || (marker.flag & TIME_MARKER_SELECTED)) {
       if (marker.frame < min) {
         min = float(marker.frame);
       }
@@ -316,7 +316,7 @@ static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
   CfraElem *ce, *cen;
 
   /* should this one only be considered if it is selected? */
-  if (only_selected && ((marker->flag & SELECT) == 0)) {
+  if (only_selected && ((marker->flag & TIME_MARKER_SELECTED) == 0)) {
     return;
   }
 
@@ -324,7 +324,7 @@ static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
   for (ce = lb->first(); ce; ce = ce->next) {
     if (ce->cfra == marker->frame) {
       /* do because of double keys */
-      if (marker->flag & SELECT) {
+      if (marker->flag & TIME_MARKER_SELECTED) {
         ce->sel = marker->flag;
       }
       return;
@@ -343,7 +343,7 @@ static void add_marker_to_cfra_elem(ListBaseT<CfraElem> *lb,
   }
 
   cen->cfra = marker->frame;
-  cen->sel = marker->flag;
+  cen->sel = marker->flag; /* TODO(redmser): only TIME_MARKER_SELECTED? */
 }
 
 void ED_markers_make_cfra_list(TimeMarkers *markers,
@@ -378,13 +378,13 @@ void ED_markers_select_all(TimeMarkers *markers, int action)
 
   for (TimeMarker &marker : *markers) {
     if (action == SEL_SELECT) {
-      marker.flag |= SELECT;
+      marker.flag |= TIME_MARKER_SELECTED;
     }
     else if (action == SEL_DESELECT) {
-      marker.flag &= ~SELECT;
+      marker.flag &= ~TIME_MARKER_SELECTED;
     }
     else if (action == SEL_INVERT) {
-      marker.flag ^= SELECT;
+      marker.flag ^= TIME_MARKER_SELECTED;
     }
     else {
       BLI_assert(0);
@@ -398,7 +398,7 @@ TimeMarker *ED_markers_get_first_selected(TimeMarkers *markers)
 {
   if (markers) {
     for (TimeMarker &marker : *markers) {
-      if (marker.flag & SELECT) {
+      if (marker.flag & TIME_MARKER_SELECTED) {
         return &marker;
       }
     }
@@ -486,7 +486,7 @@ void debug_markers_print_list(TimeMarkers *markers)
 
 static void marker_color_get(const TimeMarker *marker, uchar *r_color)
 {
-  if (marker->flag & SELECT) {
+  if (marker->flag & TIME_MARKER_SELECTED) {
     ui::theme::get_color_4ubv(TH_TIME_MARKER_LINE_SELECTED, r_color);
   }
   else {
@@ -555,12 +555,12 @@ static void draw_marker_line(const uchar *color, int xpos, int ymin, int ymax)
 static int marker_get_icon_id(TimeMarker *marker, int flag)
 {
   if (flag & DRAW_MARKERS_LOCAL) {
-    return (marker->flag & SELECT) ? ICON_PMARKER_SEL : ICON_PMARKER;
+    return (marker->flag & TIME_MARKER_SELECTED) ? ICON_PMARKER_SEL : ICON_PMARKER;
   }
   if (marker->camera) {
-    return (marker->flag & SELECT) ? ICON_OUTLINER_OB_CAMERA : ICON_CAMERA_DATA;
+    return (marker->flag & TIME_MARKER_SELECTED) ? ICON_OUTLINER_OB_CAMERA : ICON_CAMERA_DATA;
   }
-  return (marker->flag & SELECT) ? ICON_MARKER_HLT : ICON_MARKER;
+  return (marker->flag & TIME_MARKER_SELECTED) ? ICON_MARKER_HLT : ICON_MARKER;
 }
 
 static void draw_marker(
@@ -693,7 +693,7 @@ void ED_markers_draw(const bContext *C, int flag)
    * This bit will be flipped back at the end of this function.
    */
   for (TimeMarker &marker : sorted_markers) {
-    const bool is_elevated = (marker.flag & SELECT) ||
+    const bool is_elevated = (marker.flag & TIME_MARKER_SELECTED) ||
                              (cfra >= marker.frame &&
                               (marker.next == nullptr || cfra < marker.next->frame));
     SET_FLAG_FROM_TEST(marker.flag, is_elevated, TIME_MARKER_ELEVATED_TEMP);
@@ -885,7 +885,7 @@ static wmOperatorStatus ed_marker_add_exec(bContext *C, wmOperator * /*op*/)
   ED_markers_select_all(markers, SEL_DESELECT);
 
   TimeMarker *marker = MEM_new<TimeMarker>("TimeMarker");
-  marker->flag = SELECT;
+  marker->flag = TIME_MARKER_SELECTED;
   marker->frame = frame;
   SNPRINTF_UTF8(marker->name, "F_%02d", frame);
   BLI_addtail(&markers->list, marker);
@@ -976,7 +976,7 @@ static void ed_marker_move_update_header(bContext *C, wmOperator *op)
   const bool use_time = ed_marker_move_use_time(mm);
 
   for (totmark = 0, marker = mm->markers->list.first(); marker; marker = marker->next) {
-    if (marker->flag & SELECT) {
+    if (marker->flag & TIME_MARKER_SELECTED) {
       selmarker = marker;
       totmark++;
     }
@@ -1025,7 +1025,7 @@ static bool ed_marker_move_init(bContext *C, wmOperator *op)
   }
 
   for (totmark = 0, marker = markers->list.first(); marker; marker = marker->next) {
-    if (marker->flag & SELECT) {
+    if (marker->flag & TIME_MARKER_SELECTED) {
       totmark++;
     }
   }
@@ -1047,7 +1047,7 @@ static bool ed_marker_move_init(bContext *C, wmOperator *op)
   mm->num.unit_type[0] = ed_marker_move_use_time(mm) ? B_UNIT_TIME : B_UNIT_NONE;
 
   for (a = 0, marker = markers->list.first(); marker; marker = marker->next) {
-    if (marker->flag & SELECT) {
+    if (marker->flag & TIME_MARKER_SELECTED) {
       mm->oldframe[a] = marker->frame;
       a++;
     }
@@ -1120,7 +1120,7 @@ static void ed_marker_move_apply(bContext *C, wmOperator *op)
 
   ofs = RNA_int_get(op->ptr, "frames");
   for (a = 0, marker = mm->markers->list.first(); marker; marker = marker->next) {
-    if (marker->flag & SELECT) {
+    if (marker->flag & TIME_MARKER_SELECTED) {
       marker->frame = mm->oldframe[a] + ofs;
       a++;
     }
@@ -1311,13 +1311,13 @@ static void ed_marker_duplicate_apply(bContext *C)
    * to the beginning of the list (unselect original markers)
    */
   for (TimeMarker &marker : *markers) {
-    if (marker.flag & SELECT) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
       /* unselect selected marker */
-      marker.flag &= ~SELECT;
+      marker.flag &= ~TIME_MARKER_SELECTED;
 
       /* create and set up new marker */
       TimeMarker *newmarker = MEM_new<TimeMarker>("TimeMarker");
-      newmarker->flag = SELECT;
+      newmarker->flag = TIME_MARKER_SELECTED;
       newmarker->frame = marker.frame;
       STRNCPY_UTF8(newmarker->name, marker.name);
       newmarker->camera = marker.camera;
@@ -1397,7 +1397,7 @@ static void select_marker_camera_switch(
 
     for (TimeMarker &marker : *markers) {
       if (marker.frame == cfra && marker.camera) {
-        sel = (marker.flag & SELECT);
+        sel = (marker.flag & TIME_MARKER_SELECTED);
         break;
       }
     }
@@ -1448,7 +1448,7 @@ static wmOperatorStatus ed_marker_select(bContext *C,
   const float frame_at_mouse_position = ui::view2d_region_to_view_x(v2d, mval[0]);
   const int cfra = ED_markers_find_nearest_marker_time(markers, frame_at_mouse_position);
   const bool found = (nearest_marker != nullptr);
-  const bool is_selected = (nearest_marker && nearest_marker->flag & SELECT);
+  const bool is_selected = (nearest_marker && nearest_marker->flag & TIME_MARKER_SELECTED);
 
   eSelectOp sel_op = (extend) ? (is_selected ? SEL_OP_SUB : SEL_OP_ADD) : SEL_OP_SET;
 
@@ -1472,7 +1472,7 @@ static wmOperatorStatus ed_marker_select(bContext *C,
     /* Support for selection cycling. */
     for (TimeMarker &marker : *markers) {
       if (marker.frame == cfra) {
-        if (marker.flag & SELECT) {
+        if (marker.flag & TIME_MARKER_SELECTED) {
           marker_cycle_selected = static_cast<TimeMarker *>(marker.next ? marker.next :
                                                                           markers->list.first());
           break;
@@ -1492,10 +1492,10 @@ static wmOperatorStatus ed_marker_select(bContext *C,
 
     if (marker_found) {
       if (sel_op == SEL_OP_SUB) {
-        marker_found->flag &= ~SELECT;
+        marker_found->flag &= ~TIME_MARKER_SELECTED;
       }
       else {
-        marker_found->flag |= SELECT;
+        marker_found->flag |= TIME_MARKER_SELECTED;
       }
     }
   }
@@ -1644,7 +1644,7 @@ static wmOperatorStatus ed_marker_box_select_exec(bContext *C, wmOperator *op)
 
   for (TimeMarker &marker : *markers) {
     if (BLI_rctf_isect_x(&rect, marker.frame)) {
-      SET_FLAG_FROM_TEST(marker.flag, select, SELECT);
+      SET_FLAG_FROM_TEST(marker.flag, select, TIME_MARKER_SELECTED);
     }
   }
 
@@ -1765,7 +1765,7 @@ static wmOperatorStatus ed_marker_select_leftright_exec(bContext *C, wmOperator 
     if ((mode == MARKERS_LRSEL_LEFT && marker.frame <= cfra) ||
         (mode == MARKERS_LRSEL_RIGHT && marker.frame >= cfra))
     {
-      marker.flag |= SELECT;
+      marker.flag |= TIME_MARKER_SELECTED;
     }
   }
 
@@ -1857,7 +1857,7 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
 
   for (marker = markers->list.first(); marker; marker = nmarker) {
     nmarker = marker->next;
-    if (marker->flag & SELECT) {
+    if (marker->flag & TIME_MARKER_SELECTED) {
       if (marker->prop != nullptr) {
         IDP_FreeProperty(marker->prop);
       }
@@ -2009,7 +2009,7 @@ static wmOperatorStatus ed_marker_make_links_scene_exec(bContext *C, wmOperator 
 
   /* copy markers */
   for (TimeMarker &marker : *markers) {
-    if (marker.flag & SELECT) {
+    if (marker.flag & TIME_MARKER_SELECTED) {
       marker_new = MEM_dupalloc(&marker);
       marker_new->prev = marker_new->next = nullptr;
 
@@ -2083,7 +2083,7 @@ static wmOperatorStatus ed_marker_camera_bind_exec(bContext *C, wmOperator *op)
     /* This marker's name is only displayed in the viewport statistics, animation editors use the
      * camera's name when bound to a marker. */
     SNPRINTF_UTF8(marker->name, "F_%02d", scene->r.cfra);
-    marker->flag = SELECT;
+    marker->flag = TIME_MARKER_SELECTED;
     marker->frame = scene->r.cfra;
     BLI_addtail(&markers->list, marker);
   }

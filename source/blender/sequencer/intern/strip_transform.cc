@@ -181,7 +181,7 @@ static void transform_shuffle_horizontal(Scene *scene,
   if (use_sync_markers && !scene->toolsettings->lock_markers) {
     /* affect selected markers - it's unlikely that we will want to affect all in this way? */
     for (TimeMarker &marker : scene->markers) {
-      if (marker.flag & SELECT) {
+      if (marker.flag & TIME_MARKER_SELECTED) {
         marker.frame += offset;
       }
     }
