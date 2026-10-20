@@ -86,8 +86,19 @@ struct TimeMarkers {
 
   /* Returns the marker with the given index. */
   TimeMarker *get_at_index(int index);
+  /* Returns the marker with the given index. */
+  const TimeMarker *get_at_index(const int index) const
+  {
+    return const_cast<TimeMarkers *>(this)->get_at_index(index);
+  }
+
   /* Returns the marker at the given frame. */
   TimeMarker *get_at_frame(int frame);
+  /* Returns the marker at the given frame. */
+  const TimeMarker *get_at_frame(const int frame) const
+  {
+    return const_cast<TimeMarkers *>(this)->get_at_frame(frame);
+  }
 
   /* Find the given marker and return its index, or -1 if not found. */
   int find_index(const TimeMarker *marker) const;
@@ -95,8 +106,20 @@ struct TimeMarkers {
   /* Returns the marker at the given frame. If the frame has no marker, traverses the timeline
    * backwards to find the first marker before the given frame. */
   TimeMarker *find_latest(int frame);
+  /* Returns the marker at the given frame. If the frame has no marker, traverses the timeline
+   * backwards to find the first marker before the given frame. */
+  const TimeMarker *find_latest(const int frame) const
+  {
+    return const_cast<TimeMarkers *>(this)->find_latest(frame);
+  }
+
   /* Returns the marker closest to the given frame. */
   TimeMarker *find_nearest(float frame);
+  /* Returns the marker closest to the given frame. */
+  const TimeMarker *find_nearest(const float frame) const
+  {
+    return const_cast<TimeMarkers *>(this)->find_nearest(frame);
+  }
 #endif  // __cplusplus
 };
 
