@@ -32,15 +32,32 @@ typedef enum TimeMarkerFlag : unsigned int {
 } TimeMarkerFlag;
 
 struct TimeMarkers {
-
   /** List of markers. */
   ListBaseT<struct TimeMarker> list = {nullptr, nullptr};
 
 #ifdef __cplusplus
   TimeMarkers() = default;
-  /** Creates a shallow copy of the list. */
+  /**
+   * Creates a shallow copy of another TimeMarkers.
+   *
+   * In addition to the struct's own members being duplicated, the memory of each TimeMarker in the
+   * list is duplicated. Note that this does NOT mean that the resulting list can be used in
+   * parallel to the original, since some references (such as system properties) end up being
+   * shared. Its main purpose is to allow creating a sorted or filtered copy of the list.
+   *
+   * See BKE_copy_time_markers for a version that allows independent use.
+   */
   TimeMarkers(const TimeMarkers &src);
-  /** Performs a shallow copy of the list. */
+  /**
+   * Performs a shallow copy of the given TimeMarkers.
+   *
+   * In addition to the struct's own members being duplicated, the memory of each TimeMarker in the
+   * list is duplicated. Note that this does NOT mean that the resulting list can be used in
+   * parallel to the original, since some references (such as system properties) end up being
+   * shared. Its main purpose is to allow creating a sorted or filtered copy of the list.
+   *
+   * See BKE_copy_time_markers for a version that allows independent use.
+   */
   void copy_from(const TimeMarkers &src);
 
   ListBaseTIterator<TimeMarker> begin() const
@@ -61,7 +78,9 @@ struct TimeMarkers {
     return list.is_empty();
   }
 
-  bool remove(const int index);
+  /* Removes a marker from the list without deallocating it. See BKE_free_time_marker. */
+  bool remove(int index);
+  /* Removes a marker from the list without deallocating it. See BKE_free_time_marker. */
   bool remove(TimeMarker *marker);
 #endif  // __cplusplus
 };
