@@ -204,16 +204,20 @@ gpu::VertBufPtr extract_normals(const MeshRenderData &mr,
   return extract_normals<int1010102_norm>(mr, cache, format);
 }
 
-static const GPUVertFormat &get_normals_format()
+static const GPUVertFormat &get_normals_format(bool use_hq)
 {
-  static const GPUVertFormat format = []() {
+  auto init_format = [](bool use_hq) {
     GPUVertFormat format{};
-    GPU_vertformat_attr_add(&format, "nor", gpu::VertAttrType::SFLOAT_32_32_32);
+    GPU_vertformat_attr_add(&format,
+                            "nor",
+                            use_hq ? gpu::VertAttrType::SNORM_16_16_16_16 :
+                                     gpu::VertAttrType::SNORM_10_10_10_2);
     GPU_vertformat_alias_add(&format, "lnor");
     GPU_vertformat_alias_add(&format, "vnor");
     return format;
-  }();
-  return format;
+  };
+  static const GPUVertFormat format[2] = {init_format(false), init_format(true)};
+  return format[use_hq];
 }
 
 static void update_loose_normals(const MeshRenderData &mr,
@@ -228,22 +232,23 @@ static void update_loose_normals(const MeshRenderData &mr,
 
   /* Default to zeroed attribute. The overlay shader should expect this and render engines should
    * never draw loose geometry. */
-  const float3 default_normal(0.0f, 0.0f, 0.0f);
+  const uint2 default_normal(0);
   for (const int i : IndexRange::from_begin_end(loose_geom_start, vbo_size)) {
     /* TODO(fclem): This has HORRENDOUS performance. Prefer clearing the buffer on device with
      * something like glClearBufferSubData. */
-    GPU_vertbuf_update_sub(&lnor, i * sizeof(float3), sizeof(float3), &default_normal);
+    GPU_vertbuf_update_sub(&lnor, i * lnor.format.stride, lnor.format.stride, &default_normal);
   }
 }
 
 gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
                                        const DRWSubdivCache &subdiv_cache,
-                                       gpu::VertBuf &pos)
+                                       gpu::VertBuf &pos,
+                                       bool use_hq)
 {
   const int vbo_size = subdiv_full_vbo_size(mr, subdiv_cache);
 
   gpu::VertBufPtr lnor = gpu::VertBufPtr(
-      GPU_vertbuf_create_on_device(get_normals_format(), vbo_size));
+      GPU_vertbuf_create_on_device(get_normals_format(use_hq), vbo_size));
   if (subdiv_cache.num_subdiv_loops == 0) {
     update_loose_normals(mr, subdiv_cache, *lnor);
     return lnor;
@@ -252,7 +257,8 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
   if (subdiv_cache.use_custom_loop_normals) {
     const Mesh *coarse_mesh = subdiv_cache.mesh;
     static GPUVertFormat src_normals_format = GPU_vertformat_from_attribute(
-        "vnor", gpu::VertAttrType::SFLOAT_32_32_32);
+        "vnor",
+        use_hq ? gpu::VertAttrType::SNORM_16_16_16_16 : gpu::VertAttrType::SNORM_10_10_10_2);
     gpu::VertBufPtr src = gpu::VertBufPtr(GPU_vertbuf_create_with_format(src_normals_format));
     GPU_vertbuf_data_alloc(*src, coarse_mesh->corners_num);
     src->data<float3>().copy_from(coarse_mesh->corner_normals());
@@ -268,7 +274,7 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
   /* Calculate vertex normals (stored here per subdivided vertex rather than per subdivided face
    * corner). The values are used for smooth shaded faces later. */
   static GPUVertFormat vert_normals_format = GPU_vertformat_from_attribute(
-      "vnor", gpu::VertAttrType::SFLOAT_32_32_32);
+      "vnor", use_hq ? gpu::VertAttrType::SNORM_16_16_16_16 : gpu::VertAttrType::SNORM_10_10_10_2);
   gpu::VertBufPtr vert_normals = gpu::VertBufPtr(
       GPU_vertbuf_create_on_device(vert_normals_format, subdiv_cache.num_subdiv_verts));
   draw_subdiv_accumulate_normals(subdiv_cache,

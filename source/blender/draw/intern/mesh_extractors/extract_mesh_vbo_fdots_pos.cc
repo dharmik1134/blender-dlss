@@ -21,11 +21,13 @@ static const GPUVertFormat &get_fdots_pos_format()
   return format;
 }
 
-static const GPUVertFormat &get_fdots_nor_format_subdiv()
+static const GPUVertFormat &get_fdots_nor_format_subdiv(bool use_hq)
 {
   static const GPUVertFormat format = GPU_vertformat_from_attribute(
       "norAndFlag", gpu::VertAttrType::SFLOAT_32_32_32_32);
-  return format;
+  static const GPUVertFormat format_hq = GPU_vertformat_from_attribute(
+      "norAndFlag", gpu::VertAttrType::SFLOAT_32_32_32_32);
+  return use_hq ? format_hq : format;
 }
 
 static void extract_face_dot_positions_mesh(const MeshRenderData &mr, MutableSpan<float3> vbo_data)
@@ -95,12 +97,13 @@ gpu::VertBufPtr extract_face_dots_position(const MeshRenderData &mr)
 void extract_face_dots_subdiv(const DRWSubdivCache &subdiv_cache,
                               gpu::VertBufPtr &fdots_pos,
                               gpu::VertBufPtr *fdots_nor,
-                              gpu::IndexBufPtr &fdots)
+                              gpu::IndexBufPtr &fdots,
+                              bool use_hq)
 {
   /* We "extract" positions, normals, and indices at once. */
   /* The normals may not be requested. */
   if (fdots_nor) {
-    *fdots_nor = gpu::VertBufPtr(GPU_vertbuf_create_on_device(get_fdots_nor_format_subdiv(),
+    *fdots_nor = gpu::VertBufPtr(GPU_vertbuf_create_on_device(get_fdots_nor_format_subdiv(use_hq),
                                                               subdiv_cache.num_coarse_faces));
   }
   fdots_pos = gpu::VertBufPtr(

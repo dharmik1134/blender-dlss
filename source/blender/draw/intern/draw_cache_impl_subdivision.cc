@@ -1396,6 +1396,7 @@ void draw_subdiv_build_lnor_buffer(const DRWSubdivCache &cache,
 
   /* Outputs */
   GPU_vertbuf_bind_as_ssbo(lnor, LOOP_NORMALS_OUTPUT_LNOR_BUF_SLOT);
+  GPU_shader_uniform_1b(shader, "use_hq", lnor->format.stride == 8);
 
   drw_subdiv_compute_dispatch(cache, shader, 0, 0, cache.num_subdiv_quads);
 
@@ -1595,6 +1596,7 @@ static Mutex g_subdiv_eval_mutex;
 
 static bool draw_subdiv_create_requested_buffers(Object &ob,
                                                  Mesh &mesh,
+                                                 const Scene &scene,
                                                  MeshBatchCache &batch_cache,
                                                  MeshBufferCache &mbc,
                                                  const Span<IBOType> ibo_requests,
@@ -1704,7 +1706,7 @@ static bool draw_subdiv_create_requested_buffers(Object &ob,
   draw_subdiv_cache_update_extra_coarse_face_data(draw_cache, mesh_eval, mr);
 
   mesh_buffer_cache_create_requested_subdiv(
-      batch_cache, mbc, ibo_requests, vbo_requests, draw_cache, mr);
+      batch_cache, mbc, scene, ibo_requests, vbo_requests, draw_cache, mr);
 
   maybe_increment_cache_ref(subdiv);
   return true;
@@ -1765,6 +1767,7 @@ static Mutex gpu_subdiv_queue_mutex;
 
 void DRW_create_subdivision(Object &ob,
                             Mesh &mesh,
+                            const Scene &scene,
                             MeshBatchCache &batch_cache,
                             MeshBufferCache &mbc,
                             const Span<IBOType> ibo_requests,
@@ -1786,6 +1789,7 @@ void DRW_create_subdivision(Object &ob,
 
   if (!draw_subdiv_create_requested_buffers(ob,
                                             mesh,
+                                            scene,
                                             batch_cache,
                                             mbc,
                                             ibo_requests,

@@ -309,12 +309,14 @@ gpu::VertBufPtr extract_face_dots_position(const MeshRenderData &mr);
 void extract_face_dots_subdiv(const DRWSubdivCache &subdiv_cache,
                               gpu::VertBufPtr &fdots_pos,
                               gpu::VertBufPtr *fdots_nor,
-                              gpu::IndexBufPtr &fdots);
+                              gpu::IndexBufPtr &fdots,
+                              bool use_hq);
 
 gpu::VertBufPtr extract_normals(const MeshRenderData &mr, MeshBufferCache &cache, bool use_hq);
 gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
                                        const DRWSubdivCache &subdiv_cache,
-                                       gpu::VertBuf &pos);
+                                       gpu::VertBuf &pos,
+                                       bool use_hq);
 gpu::VertBufPtr extract_vert_normals(const MeshRenderData &mr, MeshBufferCache &cache);
 gpu::VertBufPtr extract_face_dot_normals(const MeshRenderData &mr, bool use_hq);
 gpu::VertBufPtr extract_edge_factor(const MeshRenderData &mr);
@@ -351,7 +353,8 @@ gpu::VertBufPtr extract_tangents(const MeshRenderData &mr,
                                  bool use_hq);
 gpu::VertBufPtr extract_tangents_subdiv(const MeshRenderData &mr,
                                         const DRWSubdivCache &subdiv_cache,
-                                        const MeshBatchCache &cache);
+                                        const MeshBatchCache &cache,
+                                        bool use_hq);
 
 gpu::VertBufPtr extract_vert_index(const MeshRenderData &mr);
 gpu::VertBufPtr extract_edge_index(const MeshRenderData &mr);

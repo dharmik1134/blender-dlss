@@ -21,6 +21,23 @@ using namespace metal;
 #define unpackUnorm2x16 unpack_unorm2x16_to_float
 #define unpackSnorm2x16 unpack_snorm2x16_to_float
 
+#if __METAL_VERSION__ >= 400
+#  define packSnorm3x10_1x2 pack_float_to_snorm10a2
+#  define unpackSnorm3x10_1x2 unpack_snorm10a2_to_float
+#else
+uint packSnorm3x10_1x2(float4 v)
+{
+  v = round(saturate(v * 0.5f + 0.5f) * float4(0x3FFu, 0x3FFu, 0x3FFu, 0x3u));
+  uint4 vi = uint4(v) << uint4(0u, 10u, 20u, 30u);
+  return vi.x | vi.y | vi.z | vi.w;
+}
+float4 unpackSnorm3x10_1x2(uint data)
+{
+  uint4 v = (uint4(data) >> uint4(0u, 10u, 20u, 30u)) & uint4(0x3FFu, 0x3FFu, 0x3FFu, 0x3u);
+  return (float4(v) / float4(0x3FFu, 0x3FFu, 0x3FFu, 0x3u)) * 2.0f - 1.0f;
+}
+#endif
+
 #define barrier() \
   threadgroup_barrier(mem_flags::mem_threadgroup | mem_flags::mem_device | mem_flags::mem_texture)
 

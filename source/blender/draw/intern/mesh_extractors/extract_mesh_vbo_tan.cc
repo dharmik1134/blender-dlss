@@ -200,9 +200,11 @@ static const GPUVertFormat &get_coarse_tan_format()
 
 gpu::VertBufPtr extract_tangents_subdiv(const MeshRenderData &mr,
                                         const DRWSubdivCache &subdiv_cache,
-                                        const MeshBatchCache &cache)
+                                        const MeshBatchCache &cache,
+                                        bool use_hq)
 {
-  gpu::VertAttrType gpu_attr_type = gpu::VertAttrType::SFLOAT_32_32_32_32;
+  gpu::VertAttrType gpu_attr_type = use_hq ? gpu::VertAttrType::SNORM_16_16_16_16 :
+                                             gpu::VertAttrType::SNORM_10_10_10_2;
   GPUVertFormat format = {0};
   const Array<Array<float4>> tangents = extract_tan_init_common(mr, cache, &format, gpu_attr_type);
 
