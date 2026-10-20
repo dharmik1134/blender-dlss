@@ -565,7 +565,7 @@ struct FontBLF {
 
 #ifdef WITH_HARFBUZZ
   /**
-   * HarfBuzz face for text shaping, created when the FreeType face is first set up. 
+   * HarfBuzz face for text shaping, created when the FreeType face is first set up.
    */
   hb_face_t *hb_face;
   /**
