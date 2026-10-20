@@ -991,38 +991,7 @@ static int64_t nvenc_quality_max_rate(const AVCodecContext *c,
   return 500'000'000;
 }
 
-/* Different hardware encoders take different options w.r.t. quality. Try to map
- * our quality enum / custom CRF to that. The actual mappings could
- * probably be improved. */
-/* Preserve the existing hardware quality mappings independently of software CRF changes. */
-static int remap_crf_to_h265_hw_crf(int crf, bool is_10_or_12_bpp)
-{
-  /* 10/12 bit videos seem to need slightly lower CRF value for similar quality. */
-  const int bias = is_10_or_12_bpp ? -3 : 0;
-  switch (crf) {
-    case FFM_CRF_PERC_LOSSLESS:
-      return 20 + bias;
-    case FFM_CRF_HIGH:
-      return 24 + bias;
-    case FFM_CRF_MEDIUM:
-      return 28 + bias;
-    case FFM_CRF_LOW:
-      return 31 + bias;
-    case FFM_CRF_VERYLOW:
-      return 34 + bias;
-    case FFM_CRF_LOWEST:
-      return 37 + bias;
-  }
-  return crf;
-}
-
-static int remap_crf_to_h264_10bpp_hw_crf(int crf)
-{
-  crf = int(-12.0f + (crf / 51.0f) * 63.0f);
-  crf = max_ii(crf, 0);
-  return crf;
-}
-
+/* Map the quality enum / custom CRF to encoder-specific quality controls. */
 static bool set_hardware_quality_rate_options(const MovieWriter *context,
                                               const AVCodecID codec_id,
                                               const FFMpegCodecData *ffcodecdata,
@@ -1076,21 +1045,8 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
      * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc_av1.c
      * nvenc_setup_rate_control implements CQ with VBR and discards the average bitrate/VBV:
      * https://github.com/FFmpeg/FFmpeg/blob/n8.1/libavcodec/nvenc.c */
-    int cq = quality;
-    if (codec_id == AV_CODEC_ID_H264 && sw_format == AV_PIX_FMT_P010) {
-      cq = remap_crf_to_h264_10bpp_hw_crf(context->ffmpeg_crf);
-    }
-    else if (codec_id == AV_CODEC_ID_H265) {
-      /* Retain the existing named quality/bit-depth mapping for hardware HEVC. */
-      const int crf = context->custom_crf ?
-                          context->ffmpeg_crf :
-                          remap_crf_to_h265_hw_crf(context->ffmpeg_crf, sw_format == AV_PIX_FMT_P010);
-      cq = crf - 3;
-    }
-    else if (codec_id == AV_CODEC_ID_AV1) {
-      /* Empirical mapping to approximately match software AV1 quality at both bit depths. */
-      cq = quality - 5;
-    }
+    /* Empirical mappings to approximately match software quality. */
+    int cq = codec_id == AV_CODEC_ID_AV1 ? int(1.4f * quality - 0.5f) : quality + 2;
     /* Avoid zero CQ (zero means automatic, not highest quality). */
     cq = math::clamp(cq, 1, codec_id == AV_CODEC_ID_AV1 ? 63 : 51);
     av_dict_set(opts, "rc", "vbr", 0);
@@ -1105,16 +1061,7 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
      *
      * Empirical mappings to approximately match software quality. Use CQP since QVBR
      * seems to not be able to reach high enough quality. */
-    int qp = quality + 4;
-    if (codec_id == AV_CODEC_ID_H265) {
-      const int crf = context->custom_crf ?
-                          context->ffmpeg_crf :
-                          remap_crf_to_h265_hw_crf(context->ffmpeg_crf, sw_format == AV_PIX_FMT_P010);
-      qp = crf + 1;
-    }
-    else if (codec_id == AV_CODEC_ID_AV1) {
-      qp = 4 * quality - 40;
-    }
+    int qp = codec_id == AV_CODEC_ID_AV1 ? 6 * quality - 28 : quality + 5;
     const int qp_max = codec_id == AV_CODEC_ID_AV1 ? 255 : 51;
     qp = math::clamp(qp, 1, qp_max);
     av_dict_set(opts, "rc", "cqp", 0);
@@ -1125,16 +1072,13 @@ static bool set_hardware_quality_rate_options(const MovieWriter *context,
     }
   }
   else if (is_videotoolbox) {
-    /* Retain the existing hardware HEVC quality/bit-depth mapping. */
-    const int crf = codec_id == AV_CODEC_ID_H265 && !context->custom_crf ?
-                        remap_crf_to_h265_hw_crf(context->ffmpeg_crf, sw_format == AV_PIX_FMT_P010) :
-                        context->ffmpeg_crf;
     /* VideoToolbox uses increasing quality in 0..100 range. The formula for remapping
-     * was determined experimentally on several videos; possibly could be improved.
+     * was determined empirically.
      * QSCALE expresses the native quality scale through global_quality / FF_QP2LAMBDA.
      * https://github.com/FFmpeg/FFmpeg/blob/n9.0.2/libavcodec/videotoolboxenc.c */
-    const float base = codec_id == AV_CODEC_ID_H265 ? 129.0f : 109.0f;
-    const int qscale = math::clamp(int(base - 2.7f * crf + 0.5f), 1, 100);
+    const float mapped_quality = codec_id == AV_CODEC_ID_H264 ? 100.0f - 2.0f * quality :
+                                                              114.0f - 2.35f * quality;
+    const int qscale = math::clamp(int(mapped_quality + 0.5f), 1, 100);
     c->flags |= AV_CODEC_FLAG_QSCALE;
     c->global_quality = qscale * FF_QP2LAMBDA;
   }
