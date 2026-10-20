@@ -137,7 +137,12 @@ ExternalProject_Add(external_openimageio
       ${PATCH_DIR}/openimageio.diff &&
     ${PATCH_CMD} -p 1 -N -d
       ${BUILD_DIR}/openimageio/src/external_openimageio/ <
-      ${PATCH_DIR}/openimageio_dds_3d_5133.diff
+      ${PATCH_DIR}/openimageio_dds_3d_5133.diff &&
+    # Use simd.h's AArch64-only NEON paths with MSVC, which defines _M_ARM64
+    # rather than __aarch64__.
+    ${PATCH_CMD} -p 1 -N -d
+      ${BUILD_DIR}/openimageio/src/external_openimageio/ <
+      ${PATCH_DIR}/openimageio_msvc_arm64_neon.diff
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/openimageio
     ${DEFAULT_CMAKE_FLAGS}

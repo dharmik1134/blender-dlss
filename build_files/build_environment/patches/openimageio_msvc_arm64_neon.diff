@@ -1,0 +1,245 @@
+diff --git a/src/include/OpenImageIO/simd.h b/src/include/OpenImageIO/simd.h
+index b8f8ecad..5da6c685 100644
+--- a/src/include/OpenImageIO/simd.h
++++ b/src/include/OpenImageIO/simd.h
+@@ -247,6 +247,15 @@
+ #  define OIIO_SIMD_NEON 0
+ #endif
+ 
++// AArch64-only NEON instructions. MSVC defines _M_ARM64/_M_ARM64EC rather than
++// __aarch64__, so check for both.
++#if OIIO_SIMD_NEON && (defined(__aarch64__) || defined(__aarch64) \
++                       || defined(_M_ARM64) || defined(_M_ARM64EC))
++#  define OIIO_SIMD_NEON_AARCH64 1
++#else
++#  define OIIO_SIMD_NEON_AARCH64 0
++#endif
++
+ #ifndef OIIO_SIMD
+    // No SIMD available
+ #  define OIIO_SIMD 0
+@@ -3275,7 +3284,7 @@ OIIO_FORCEINLINE vbool4::vbool4 (const bool *a) {
+ OIIO_FORCEINLINE int vbool4::bitmask () const {
+ #if OIIO_SIMD_SSE
+     return _mm_movemask_ps(m_simd);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     const int shifts[4] { 0, 1, 2, 3 };
+     const int32x4_t shift = vld1q_s32(shifts);
+     uint32x4_t t = vshrq_n_u32(m_simd, 31);
+@@ -3531,7 +3540,7 @@ OIIO_FORCEINLINE bool reduce_and (const vbool4& v) {
+     return _mm_testc_ps (v, vbool4(true)) != 0;
+ #elif OIIO_SIMD_SSE
+     return _mm_movemask_ps(v.simd()) == 0xf;
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     uint32x4_t t = vshrq_n_u32(v.simd(), 31);
+     return vaddvq_u32(t) == 4;
+ #else
+@@ -3544,7 +3553,7 @@ OIIO_FORCEINLINE bool reduce_or (const vbool4& v) {
+     return ! _mm_testz_ps (v, v);
+ #elif OIIO_SIMD_SSE
+     return _mm_movemask_ps(v) != 0;
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     uint32x4_t t = vshrq_n_u32(v.simd(), 31);
+     return vaddvq_u32(t) != 0;
+ #else
+@@ -4862,7 +4871,7 @@ OIIO_FORCEINLINE vint4 vreduce_add (const vint4& v) {
+     // cd_cd_ab_ab = (c+d,c+d,a+b,a+b)
+     vint4 abcd = ab_ab_cd_cd + cd_cd_ab_ab;   // a+b+c+d in all components
+     return abcd;
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vint4(vaddvq_s32(v));
+ #else
+     return vint4(reduce_add(v));
+@@ -4873,7 +4882,7 @@ OIIO_FORCEINLINE vint4 vreduce_add (const vint4& v) {
+ OIIO_FORCEINLINE int reduce_add (const vint4& v) {
+ #if OIIO_SIMD_SSE
+     return extract<0> (vreduce_add(v));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vaddvq_s32(v);
+ #else
+     SIMD_RETURN_REDUCE (int, 0, r += v[i]);
+@@ -7179,7 +7188,7 @@ OIIO_FORCEINLINE const vfloat4 & vfloat4::operator*= (float val) {
+ OIIO_FORCEINLINE vfloat4 operator/ (const vfloat4& a, const vfloat4& b) {
+ #if OIIO_SIMD_SSE
+     return _mm_div_ps (a.m_simd, b.m_simd);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vdivq_f32 (a.m_simd, b.m_simd);
+ #else
+     SIMD_RETURN (vfloat4, a[i] / b[i]);
+@@ -7189,7 +7198,7 @@ OIIO_FORCEINLINE vfloat4 operator/ (const vfloat4& a, const vfloat4& b) {
+ OIIO_FORCEINLINE const vfloat4 & vfloat4::operator/= (const vfloat4& a) {
+ #if OIIO_SIMD_SSE
+     m_simd = _mm_div_ps (m_simd, a.m_simd);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     m_simd = vdivq_f32 (m_simd, a.m_simd);
+ #else
+     SIMD_DO (m_val[i] /= a[i]);
+@@ -7200,7 +7209,7 @@ OIIO_FORCEINLINE const vfloat4 & vfloat4::operator/= (const vfloat4& a) {
+ OIIO_FORCEINLINE const vfloat4 & vfloat4::operator/= (float val) {
+ #if OIIO_SIMD_SSE
+     m_simd = _mm_div_ps (m_simd, _mm_set1_ps(val));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     m_simd = vdivq_f32 (m_simd, vfloat4(val));
+ #else
+     SIMD_DO (m_val[i] /= val);
+@@ -7462,7 +7471,7 @@ OIIO_FORCEINLINE vfloat4 vreduce_add (const vfloat4& v) {
+     // now y = (c+d,c+d,a+b,a+b)
+     vfloat4 abcd = ab_ab_cd_cd + cd_cd_ab_ab;   // a+b+c+d in all components
+     return abcd;
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vfloat4(vaddvq_f32(v));
+ #else
+     return vfloat4 (v[0] + v[1] + v[2] + v[3]);
+@@ -7473,7 +7482,7 @@ OIIO_FORCEINLINE vfloat4 vreduce_add (const vfloat4& v) {
+ OIIO_FORCEINLINE float reduce_add (const vfloat4& v) {
+ #if OIIO_SIMD_SSE
+     return _mm_cvtss_f32(vreduce_add (v));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vaddvq_f32(v);
+ #else
+     return v[0] + v[1] + v[2] + v[3];
+@@ -7617,7 +7626,7 @@ OIIO_FORCEINLINE vfloat4 ceil (const vfloat4& a)
+ {
+ #if OIIO_SIMD_SSE >= 4  /* SSE >= 4.1 */
+     return _mm_ceil_ps (a);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vrndpq_f32 (a);
+ #else
+     SIMD_RETURN (vfloat4, ceilf(a[i]));
+@@ -7628,7 +7637,7 @@ OIIO_FORCEINLINE vfloat4 floor (const vfloat4& a)
+ {
+ #if OIIO_SIMD_SSE >= 4  /* SSE >= 4.1 */
+     return _mm_floor_ps (a);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vrndmq_f32 (a);
+ #else
+     SIMD_RETURN (vfloat4, floorf(a[i]));
+@@ -7639,7 +7648,7 @@ OIIO_FORCEINLINE vfloat4 round (const vfloat4& a)
+ {
+ #if OIIO_SIMD_SSE >= 4  /* SSE >= 4.1 */
+     return _mm_round_ps (a, (_MM_FROUND_TO_NEAREST_INT |_MM_FROUND_NO_EXC));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vrndnq_f32(a);
+ #else
+     SIMD_RETURN (vfloat4, roundf(a[i]));
+@@ -7651,7 +7660,7 @@ OIIO_FORCEINLINE vint4 ifloor (const vfloat4& a)
+     // FIXME: look into this, versus the method of quick_floor in texturesys.cpp
+ #if OIIO_SIMD_SSE >= 4  /* SSE >= 4.1 */
+     return vint4(floor(a));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vcvtmq_s32_f32 (a);   // floor and convert, in one instruction
+ #elif OIIO_SIMD_NEON
+     return vint4(floor(a));
+@@ -7702,7 +7711,7 @@ OIIO_FORCEINLINE vfloat4 rsqrt (const vfloat4 &a)
+ {
+ #if OIIO_SIMD_SSE
+     return _mm_div_ps (_mm_set1_ps(1.0f), _mm_sqrt_ps (a.simd()));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vdivq_f32(vdupq_n_f32(1.0f), vsqrtq_f32(a));
+ #else
+     SIMD_RETURN (vfloat4, 1.0f/sqrtf(a[i]));
+@@ -7766,7 +7775,7 @@ OIIO_FORCEINLINE vfloat4 madd (const simd::vfloat4& a, const simd::vfloat4& b,
+ #if OIIO_SIMD_SSE && OIIO_FMA_ENABLED
+     // If we are sure _mm_fmadd_ps intrinsic is available, use it.
+     return _mm_fmadd_ps (a, b, c);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vfmaq_f32(c.simd(), a.simd(), b.simd());   // c + a*b
+ #elif OIIO_SIMD_NEON
+     return vmlaq_f32(c.simd(), a.simd(), b.simd());   // c + a*b (unfused)
+@@ -7788,7 +7797,7 @@ OIIO_FORCEINLINE vfloat4 msub (const simd::vfloat4& a, const simd::vfloat4& b,
+ #if OIIO_SIMD_SSE && OIIO_FMA_ENABLED
+     // If we are sure _mm_fmsub_ps intrinsic is available, use it.
+     return _mm_fmsub_ps (a, b, c);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vfmaq_f32(vnegq_f32(c.simd()), a.simd(), b.simd());   // -c + a*b
+ #elif OIIO_SIMD_NEON
+     return vmlaq_f32(vnegq_f32(c.simd()), a.simd(), b.simd());   // -c + a*b (unfused)
+@@ -7811,7 +7820,7 @@ OIIO_FORCEINLINE vfloat4 nmadd (const simd::vfloat4& a, const simd::vfloat4& b,
+ #if OIIO_SIMD_SSE && OIIO_FMA_ENABLED
+     // If we are sure _mm_fnmadd_ps intrinsic is available, use it.
+     return _mm_fnmadd_ps (a, b, c);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vfmsq_f32(c.simd(), a.simd(), b.simd());   // c - a*b
+ #elif OIIO_SIMD_NEON
+     return vmlsq_f32(c.simd(), a.simd(), b.simd());   // c - a*b (unfused)
+@@ -7834,7 +7843,7 @@ OIIO_FORCEINLINE vfloat4 nmsub (const simd::vfloat4& a, const simd::vfloat4& b,
+ #if OIIO_SIMD_SSE && OIIO_FMA_ENABLED
+     // If we are sure _mm_fnmsub_ps intrinsic is available, use it.
+     return _mm_fnmsub_ps (a, b, c);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vnegq_f32(vfmaq_f32(c.simd(), a.simd(), b.simd()));   // -(c + a*b)
+ #elif OIIO_SIMD_NEON
+     return vnegq_f32(vmlaq_f32(c.simd(), a.simd(), b.simd()));   // -(c + a*b) (unfused)
+@@ -8083,7 +8092,7 @@ OIIO_FORCEINLINE vfloat4 AxBxCxDx (const vfloat4& a, const vfloat4& b,
+     vfloat4 l02 = _mm_unpacklo_ps (a, c);
+     vfloat4 l13 = _mm_unpacklo_ps (b, d);
+     return _mm_unpacklo_ps (l02, l13);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     float32x2_t ab = vtrn1_f32 (vget_low_f32(a), vget_low_f32(b)); // a0 b0
+     float32x2_t cd = vtrn1_f32 (vget_low_f32(c), vget_low_f32(d)); // c0 d0
+     return vcombine_f32 (ab, cd);
+@@ -8104,7 +8113,7 @@ OIIO_FORCEINLINE vint4 AxBxCxDx (const vint4& a, const vint4& b,
+     vint4 l02 = _mm_unpacklo_epi32 (a, c);
+     vint4 l13 = _mm_unpacklo_epi32 (b, d);
+     return _mm_unpacklo_epi32 (l02, l13);
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     int32x2_t ab = vtrn1_s32 (vget_low_s32(a), vget_low_s32(b)); // a0 b0
+     int32x2_t cd = vtrn1_s32 (vget_low_s32(c), vget_low_s32(d)); // c0 d0
+     return vcombine_s32 (ab, cd);
+@@ -8269,7 +8278,7 @@ OIIO_FORCEINLINE vfloat3 ceil (const vfloat3& a)
+ {
+ #if OIIO_SIMD_SSE >= 4  /* SSE >= 4.1 */
+     return vfloat3(_mm_ceil_ps (a));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vfloat3(vrndpq_f32 (a));
+ #else
+     SIMD_RETURN (vfloat3, ceilf(a[i]));
+@@ -8280,7 +8289,7 @@ OIIO_FORCEINLINE vfloat3 floor (const vfloat3& a)
+ {
+ #if OIIO_SIMD_SSE >= 4  /* SSE >= 4.1 */
+     return vfloat3(_mm_floor_ps (a));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vfloat3(vrndmq_f32 (a));
+ #else
+     SIMD_RETURN (vfloat3, floorf(a[i]));
+@@ -8291,7 +8300,7 @@ OIIO_FORCEINLINE vfloat3 round (const vfloat3& a)
+ {
+ #if OIIO_SIMD_SSE >= 4  /* SSE >= 4.1 */
+     return vfloat3(_mm_round_ps (a, (_MM_FROUND_TO_NEAREST_INT |_MM_FROUND_NO_EXC)));
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     return vfloat3(vrndnq_f32 (a));
+ #else
+     SIMD_RETURN (vfloat3, roundf(a[i]));
+@@ -8482,7 +8491,7 @@ OIIO_FORCEINLINE vfloat4 operator* (const matrix44& M, const vfloat4 &V)
+        //   M20*Vx + M21*Vy + M22*Vz + M23*Vw,
+        //   M30*Vx + M31*Vy + M32*Vz + M33*Vw ]
+     return result;
+-#elif OIIO_SIMD_NEON && defined(__aarch64__)
++#elif OIIO_SIMD_NEON_AARCH64
+     // Same idea as the SSE3 case above -- vpaddq_f32 is the NEON equivalent
+     // of _mm_hadd_ps.
+     float32x4_t m0v = vfloat4(M[0] * V);
