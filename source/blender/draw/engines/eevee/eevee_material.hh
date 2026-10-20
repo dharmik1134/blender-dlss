@@ -84,24 +84,6 @@ enum eMaterialProbe {
   MAT_PROBE_PLANAR,
 };
 
-static inline void material_type_from_shader_uuid(uint64_t shader_uuid,
-                                                  eMaterialPipeline &pipeline_type,
-                                                  eMaterialGeometry &geometry_type,
-                                                  eMaterialDisplacement &displacement_type,
-                                                  eMaterialThickness &thickness_type,
-                                                  bool &transparent_shadows)
-{
-  const uint64_t geometry_mask = ((1u << 4u) - 1u);
-  const uint64_t pipeline_mask = ((1u << 4u) - 1u);
-  const uint64_t thickness_mask = ((1u << 1u) - 1u);
-  const uint64_t displacement_mask = ((1u << 1u) - 1u);
-  geometry_type = static_cast<eMaterialGeometry>(shader_uuid & geometry_mask);
-  pipeline_type = static_cast<eMaterialPipeline>((shader_uuid >> 4u) & pipeline_mask);
-  displacement_type = static_cast<eMaterialDisplacement>((shader_uuid >> 8u) & displacement_mask);
-  thickness_type = static_cast<eMaterialThickness>((shader_uuid >> 9u) & thickness_mask);
-  transparent_shadows = (shader_uuid >> 10u) & 1u;
-}
-
 static inline uint64_t shader_uuid_from_material_type(
     eMaterialPipeline pipeline_type,
     eMaterialGeometry geometry_type,
@@ -109,19 +91,39 @@ static inline uint64_t shader_uuid_from_material_type(
     eMaterialThickness thickness_type = MAT_THICKNESS_SPHERE,
     char blend_flags = 0)
 {
-  BLI_assert(int64_t(displacement_type) < (1 << 1));
-  BLI_assert(int64_t(thickness_type) < (1 << 1));
-  BLI_assert(int64_t(geometry_type) < (1 << 4));
-  BLI_assert(int64_t(pipeline_type) < (1 << 4));
-  uint64_t transparent_shadows = blend_flags & MA_BL_TRANSPARENT_SHADOW ? 1 : 0;
+  uint64_t uuid = 0;
+  auto push_bits = [&](uint32_t value, uint32_t bit_width) {
+    BLI_assert(value < (1 << bit_width));
+    uuid = (uuid << bit_width) | value;
+  };
 
-  uint64_t uuid;
-  uuid = geometry_type;
-  uuid |= pipeline_type << 4;
-  uuid |= displacement_type << 8;
-  uuid |= thickness_type << 9;
-  uuid |= transparent_shadows << 10;
+  push_bits(geometry_type, 4);
+  push_bits(pipeline_type, 4);
+  push_bits(displacement_type, 1);
+  push_bits(thickness_type, 1);
+  push_bits(blend_flags & MA_BL_TRANSPARENT_SHADOW ? 1 : 0, 1);
+
   return uuid;
+}
+
+static inline void material_type_from_shader_uuid(uint64_t shader_uuid,
+                                                  eMaterialPipeline &pipeline_type,
+                                                  eMaterialGeometry &geometry_type,
+                                                  eMaterialDisplacement &displacement_type,
+                                                  eMaterialThickness &thickness_type,
+                                                  bool &transparent_shadows)
+{
+  auto pop_bits = [&](uint32_t bit_width) {
+    uint32_t result = ((1u << bit_width) - 1) & shader_uuid;
+    shader_uuid = shader_uuid >> bit_width;
+    return result;
+  };
+
+  transparent_shadows = pop_bits(1);
+  thickness_type = static_cast<eMaterialThickness>(pop_bits(1));
+  displacement_type = static_cast<eMaterialDisplacement>(pop_bits(1));
+  pipeline_type = static_cast<eMaterialPipeline>(pop_bits(4));
+  geometry_type = static_cast<eMaterialGeometry>(pop_bits(4));
 }
 
 enum eClosureBits : uint32_t {
