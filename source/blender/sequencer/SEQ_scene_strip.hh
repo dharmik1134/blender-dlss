@@ -28,8 +28,9 @@ const Strip *scene_strip_for_time_sync_get(const Scene *sequencer_scene);
 bool scene_strip_frame_range_get(const Scene *sequencer_scene, float *r_start, float *r_end);
 
 /**
- * Return the playback range for the given sequencer scene. Falls back to
- * #BKE_scene_get_playback_range if the scene is not instantiated as a strip in a sequencer editor.
+ * Return the playback range for the given sequencer scene. The preview range takes precedence over
+ * the scene strip range. Falls back to #BKE_scene_get_playback_range if the scene is not used in a
+ * sequencer editor.
  */
 ScenePlaybackRange scene_playback_range_get(const Scene *sequencer_scene);
 

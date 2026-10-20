@@ -6662,8 +6662,7 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
   float start_frame = scene->playback_start();
   float end_frame = scene->playback_end();
 
-  /* Preview range overrides all other playbacks. */
-  if (sad->use_scene_strip_range && (scene->r.flag & SCER_PRV_RANGE) == 0) {
+  if (sad->use_scene_strip_range) {
     ed::vse::get_scene_strip_frame_range(*C, &start_frame, &end_frame);
   }
 

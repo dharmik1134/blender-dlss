@@ -614,6 +614,10 @@ void ED_operatortypes_scene()
 
 ScenePlaybackRange ED_scene_get_effective_playback_range(const bContext &C, const Scene *scene)
 {
+  if (scene->r.flag & SCER_PRV_RANGE) {
+    return {scene->r.psfra, scene->r.pefra};
+  }
+
   if (ed::vse::is_scene_frame_range_from_strip_needed(C)) {
     float start_frame, end_frame;
     if (ed::vse::get_scene_strip_frame_range(C, &start_frame, &end_frame)) {

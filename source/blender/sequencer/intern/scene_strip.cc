@@ -84,10 +84,8 @@ bool scene_strip_frame_range_get(const Scene *sequencer_scene, float *r_start, f
 
 ScenePlaybackRange scene_playback_range_get(const Scene *sequencer_scene)
 {
-  const ScenePlaybackRange fallback = BKE_scene_get_playback_range(sequencer_scene);
-
-  if (sequencer_scene->ed && sequencer_scene->ed->runtime &&
-      sequencer_scene->ed->runtime->use_scene_strip_range)
+  if ((sequencer_scene->r.flag & SCER_PRV_RANGE) == 0 && sequencer_scene->ed &&
+      sequencer_scene->ed->runtime && sequencer_scene->ed->runtime->use_scene_strip_range)
   {
     float start_frame, end_frame;
     if (scene_strip_frame_range_get(sequencer_scene, &start_frame, &end_frame)) {
@@ -95,7 +93,7 @@ ScenePlaybackRange scene_playback_range_get(const Scene *sequencer_scene)
     }
   }
 
-  /* Fallback to scene range if no strip is available. */
+  /* Fall back to the scene playback range when strip-range playback does not apply. */
   return BKE_scene_get_playback_range(sequencer_scene);
 }
 
