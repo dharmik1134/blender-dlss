@@ -57,8 +57,9 @@ template<typename Fn> inline void to_static_type(const CPPType &cpp_type, Fn &&f
 
 /**
  * Similar to #to_static_type, but for moving values around without interpreting them. The function
- * is called with the type's #bytes_type::BytesType where possible, so that its code is shared
- * between types with the same layout. Use #bytes_type::typed to retrieve spans.
+ * is called with the type's #bytes_type::BytesType if it exists so that its code is shared
+ * between types with the same layout. If the bytes type doesn't exist, the type itself is used
+ * instead. Use #bytes_type::typed to retrieve spans.
  */
 template<typename Fn> inline void to_static_bytes_type(const CPPType &cpp_type, Fn &&fn)
 {
