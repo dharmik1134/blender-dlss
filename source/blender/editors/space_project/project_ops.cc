@@ -41,19 +41,6 @@ static bool has_vaild_project_poll(bContext *C)
   return BKE_blender_project_get(bmain) != nullptr;
 }
 
-/** Save changes to the active project before replacing or closing it, if enabled. */
-static void project_auto_save(Main *bmain)
-{
-  if (!(U.pref_flag & USER_PREF_FLAG_PROJECT_SAVE)) {
-    return;
-  }
-  const bool is_dirty = BKE_blender_project_read_callback(
-      bmain, [](const bke::BlenderProject *project) { return project && project->is_dirty; });
-  if (is_dirty) {
-    BKE_blender_project_config_file_write(bmain);
-  }
-}
-
 static void project_mark_dirty(Main *bmain)
 {
   BKE_blender_project_write_callback(bmain, [](bke::BlenderProject *project) {
@@ -94,7 +81,7 @@ static wmOperatorStatus project_new_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  project_auto_save(bmain);
+  BKE_blender_project_config_autosave(bmain);
 
   BKE_blender_project_init(name, root_path);
   if (!BKE_blender_project_config_file_write(bmain)) {
@@ -162,7 +149,7 @@ static wmOperatorStatus project_open_exec(bContext *C, wmOperator *op)
   }
 
   /* Initialize project before blend file, so it is taken into account. */
-  project_auto_save(CTX_data_main(C));
+  BKE_blender_project_config_autosave(CTX_data_main(C));
   BKE_blender_project_clear();
   const bool success = BKE_blender_project_init_from_root_path(CTX_data_main(C),
                                                                project_root_path);
@@ -242,7 +229,7 @@ void PROJECT_OT_open(wmOperatorType *ot)
 
 static wmOperatorStatus project_close_exec(bContext *C, wmOperator *op)
 {
-  project_auto_save(CTX_data_main(C));
+  BKE_blender_project_config_autosave(CTX_data_main(C));
   BKE_blender_project_clear();
   WM_operator_name_call(
       C, "WM_OT_read_homefile", wm::OpCallContext::ExecDefault, nullptr, nullptr);
@@ -295,7 +282,7 @@ void PROJECT_OT_close(wmOperatorType *ot)
   RNA_def_property_flag(prop, PROP_HIDDEN);
 }
 
-static wmOperatorStatus project_save_config_exec(bContext *C, wmOperator * /*op*/)
+static wmOperatorStatus project_config_save_exec(bContext *C, wmOperator * /*op*/)
 {
   Main *bmain = CTX_data_main(C);
   if (BKE_blender_project_config_file_write(bmain)) {
@@ -305,13 +292,13 @@ static wmOperatorStatus project_save_config_exec(bContext *C, wmOperator * /*op*
   return OPERATOR_CANCELLED;
 }
 
-void PROJECT_OT_save_config(wmOperatorType *ot)
+void PROJECT_OT_config_save(wmOperatorType *ot)
 {
   ot->name = "Save Project Config";
-  ot->idname = "PROJECT_OT_save_config";
+  ot->idname = "PROJECT_OT_config_save";
   ot->description = "Save the current project config to disk";
 
-  ot->exec = project_save_config_exec;
+  ot->exec = project_config_save_exec;
   ot->poll = has_vaild_project_poll;
 }
 /* -------------------------------------------------------------------- */

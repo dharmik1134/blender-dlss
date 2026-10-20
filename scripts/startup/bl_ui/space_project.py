@@ -69,7 +69,7 @@ class PROJECT_MT_save_load(Menu):
         prefs = context.preferences
 
         layout.prop(prefs, "use_project_auto_save", text="Auto-Save Project")
-        layout.operator("project.save_config", text="Save Project")
+        layout.operator("project.config_save", text="Save Project")
 
 
 class PROJECT_MT_variable_add(Menu):
@@ -108,7 +108,7 @@ class PROJECT_PT_save_project(Panel):
             # It is shown to the left so that it is visible when the sidebar is narrow,
             # and for consistency with unsaved files in the title bar.
             layout.operator(
-                "project.save_config",
+                "project.config_save",
                 text=("* " if bpy.data.project.is_dirty else "") + iface_("Save Project"),
                 icon='FILE_TICK',
                 translate=False,

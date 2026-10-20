@@ -29,7 +29,7 @@ void PROJECT_OT_new(wmOperatorType *ot);
 void PROJECT_OT_open(wmOperatorType *ot);
 void PROJECT_OT_close(wmOperatorType *ot);
 
-void PROJECT_OT_save_config(wmOperatorType *ot);
+void PROJECT_OT_config_save(wmOperatorType *ot);
 
 void PROJECT_OT_asset_library_add(wmOperatorType *ot);
 void PROJECT_OT_asset_library_remove(wmOperatorType *ot);
