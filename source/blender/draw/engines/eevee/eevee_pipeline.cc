@@ -248,7 +248,9 @@ void Prepass::init(DRWState extra_state,
   common_state_ = DRW_STATE_WRITE_DEPTH | DRW_STATE_CLIP_CONTROL_UNIT_RANGE |
                   inst_.film.depth.test_state | extra_state;
   supports_motion_vectors_ = supports_motion_vectors;
-  supports_raycast_visibility_ = supports_raycast_visibility;
+  /* When acceleration structures are enabled, raycast are handled through ray queries. */
+  supports_raycast_visibility_ = supports_raycast_visibility &&
+                                 !inst_.acceleration_structure.enabled();
 
   pass_.init();
   /* Common resources. */
@@ -308,8 +310,10 @@ PassMain::Sub *Prepass::add(blender::Material *blender_mat,
                             bool has_motion,
                             bool hide_from_raycast)
 {
+  hide_from_raycast = hide_from_raycast || !supports_raycast_visibility_;
   const bool double_sided = !(blender_mat->blend_flag & MA_BL_CULL_BACKFACE);
-  const bool has_raycast = GPU_material_flag_get(gpumat, GPU_MATFLAG_RAYCAST);
+  const bool has_raycast = GPU_material_flag_get(gpumat, GPU_MATFLAG_RAYCAST) &&
+                           supports_raycast_visibility_;
   const bool write_id = has_raycast && !hide_from_raycast;
 
   PassMain::Sub &sub = subs_[hide_from_raycast][double_sided][has_motion][write_id]->sub(

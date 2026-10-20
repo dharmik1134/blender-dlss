@@ -230,6 +230,7 @@ void Instance::init(const int2 &output_res,
 
   anisotropic_filtering = GPU_anisotropic_filtering_flags(scene->r.anisotropic_filter);
 
+  acceleration_structure.init();
   sampling.init(scene);
   camera.init();
   film.init(output_res, output_rect);
@@ -237,7 +238,6 @@ void Instance::init(const int2 &output_res,
   ambient_occlusion.init();
   velocity.init();
   raytracing.init();
-  acceleration_structure.init();
   depth_of_field.init();
   shadows.init();
   motion_blur.init();
@@ -313,6 +313,7 @@ void Instance::init_light_bake(Depsgraph *depsgraph, draw::Manager *manager)
   debug_mode = eDebugMode(G.debug_value);
   info_ = "";
 
+  acceleration_structure.init();
   sampling.init(scene);
   camera.init();
   /* Film isn't used but init to avoid side effects in other module. */
@@ -322,7 +323,6 @@ void Instance::init_light_bake(Depsgraph *depsgraph, draw::Manager *manager)
   ambient_occlusion.init();
   velocity.init();
   raytracing.init();
-  acceleration_structure.init();
   depth_of_field.init();
   shadows.init();
   motion_blur.init();
@@ -376,11 +376,11 @@ void Instance::begin_sync()
     return;
   }
 
+  acceleration_structure.begin_sync();
   materials.begin_sync();
   velocity.begin_sync(); /* NOTE: Also syncs camera. */
   lights.begin_sync();
   shadows.begin_sync();
-  acceleration_structure.begin_sync();
   volume.begin_sync();
   pipelines.begin_sync();
   cryptomatte.begin_sync();
@@ -497,8 +497,8 @@ void Instance::end_sync()
     sampling.reset();
   }
 
-  velocity.end_sync();
   acceleration_structure.end_sync();
+  velocity.end_sync();
   volume.end_sync();  /* Needs to be before shadows. */
   shadows.end_sync(); /* Needs to be before lights. */
   lights.end_sync();

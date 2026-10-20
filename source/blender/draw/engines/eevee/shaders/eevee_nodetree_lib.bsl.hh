@@ -159,8 +159,13 @@ struct KernelGlobals {
 
   [[resource_table]] [[condition(use_aov_output)]] eevee::RenderPassOutput renderpass_out;
 
-  [[resource_table]] [[condition(use_raycast)]] eevee::Raycast raycast;
-  [[resource_table]] [[condition(use_raycast)]] draw::ViewCulling view_culling;
+  [[resource_table]] [[condition(use_raycast && !use_hw_raytracing)]]
+  eevee::Raycast raycast;
+  [[resource_table]] [[condition(use_raycast && !use_hw_raytracing)]]
+  draw::ViewCulling view_culling;
+
+  [[acceleration_structure(SCENE_TLAS_SLOT)]] [[condition(use_raycast && use_hw_raytracing)]]
+  const accelerationStructure scene_as;
 
   [[resource_table]] [[condition(use_forward_lighting)]] eevee::LightEvalIterator light_eval;
   [[resource_table]] [[condition(use_forward_lighting)]] eevee::LightprobeRenderData lightprobes;
@@ -570,7 +575,7 @@ void raycast_eval(KernelGlobals &kg,
 
   direction = normalize(direction);
 
-  if (kg.pipe.use_raycast) [[static_branch]] {
+  if (kg.pipe.use_raycast && !kg.pipe.use_hw_raytracing) [[static_branch]] {
     if (!kg.uniforms.pipeline_buf.can_raycast) {
       /* We can't ray-cast on pre-pass for ray-cast visible objects.
        * We use a UBO property to avoid compiling more shader variants. */
@@ -628,6 +633,10 @@ void raycast_eval(KernelGlobals &kg,
         self_hit = self_only || (hit_id == self_id);
       }
     }
+  }
+
+  if (kg.pipe.use_raycast && kg.pipe.use_hw_raytracing) [[static_branch]] {
+    // TODO
   }
 }
 
