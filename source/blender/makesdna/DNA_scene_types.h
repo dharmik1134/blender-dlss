@@ -1060,7 +1060,7 @@ struct RenderData {
   eCompositorCacheFlags compositor_cache_flags = SCE_COMPOSITOR_CACHE_FRAMES;
 
   /** Proxy options for the interactive and viewport compositors. */
-  CompositorProxyFlags compositor_proxy_flags = CompositorProxyFlags::None;
+  CompositorProxyFlags compositor_proxy_flags = CompositorProxyFlags::UseRenderScale;
 
   char _pad10[2] = {};
 
