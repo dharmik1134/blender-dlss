@@ -132,6 +132,7 @@ KERNEL_STRUCT_MEMBER(film, int, pass_surface_data)
 /* ReSTIR Volume. */
 KERNEL_STRUCT_MEMBER(film, int, pass_restir_volume_record)
 KERNEL_STRUCT_MEMBER(film, int, pass_restir_volume_reservoir)
+KERNEL_STRUCT_MEMBER(film, int, pass_restir_volume_previous_reservoir)
 
 KERNEL_STRUCT_MEMBER(film, int, pass_render_time)
 /* Cryptomatte. */

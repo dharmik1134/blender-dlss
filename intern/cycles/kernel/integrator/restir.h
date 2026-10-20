@@ -6,60 +6,10 @@
 
 #include "kernel/integrator/reservoir.h"
 #include "kernel/integrator/state.h"
+#include "kernel/integrator/restir_volume.h"
 #include "kernel/integrator/shade_volume.h"
 
 CCL_NAMESPACE_BEGIN
-
-struct SpatialResampling {
-  ccl_global const KernelWorkTile *tile;
-  int radius;
-
-  SpatialResampling(ccl_global const KernelWorkTile *ccl_restrict tile, const int radius)
-  {
-    this->tile = tile;
-    this->radius = radius;
-  }
-
-  uint get_render_pixel_index(const int x, const int y) const
-  {
-    return (uint)tile->offset + x + y * tile->stride;
-  }
-
-  /* Get neighbors in a square. */
-  uint3 get_neighbor(const float2 rand) const
-  {
-    const float2 offset = floor(rand * radius + 0.5f);
-
-    const int x = tile->x + (int)offset.x;
-    const int y = tile->y + (int)offset.y;
-
-    if (x < tile->min_x || x > tile->max_x || y < tile->min_y || y > tile->max_y) {
-      /* TODO(weizhen): this is wasting samples, but can we do better? For example overscan? */
-      /* Out of bound. */
-      return make_uint3(x, y, -1);
-    }
-
-    return make_uint3(x, y, get_render_pixel_index(x, y)); // !!!
-  }
-
-  static bool is_valid_neighbor(const ccl_private ShaderData *sd,
-                                const ccl_private ShaderData *neighbor_sd)
-  {
-    /* TODO(weizhen): find a good criterion, for example the distance to the normal plane of sd.
-     * Also check condition in `SpatialReuse.cs.slang`. */
-    return (sd->object == neighbor_sd->object) && (sd->type == neighbor_sd->type);
-  }
-};
-
-/* Start of a pixel's floats in the render buffer (all passes). */
-ccl_device_forceinline ccl_global float *pixel_render_buffer(
-    KernelGlobals kg, uint32_t render_pixel_index, ccl_global float *ccl_restrict render_buffer)
-{
-  const uint64_t render_buffer_offset = (uint64_t)render_pixel_index *
-                                        kernel_data.film.pass_stride;
-
-  return render_buffer + render_buffer_offset;
-}
 
 // TODO(Tri): Move elsewhere?
 /* Per-pixel SSS exit record (is_exit [0]). */
@@ -72,20 +22,6 @@ ccl_device_inline const ccl_global float *restir_sss_exit_record(
 
   const ccl_global float *rec = pixel_render_buffer(kg, px, render_buffer) +
                                 kernel_data.film.pass_restir_sss_exit;
-
-  return (rec[0] > 0.0f) ? rec : nullptr;
-}
-
-/* Per-pixel volume scatter record (is_volume [8]). */
-ccl_device_inline const ccl_global float *restir_volume_record(
-    KernelGlobals kg, const uint32_t px, ccl_global float *ccl_restrict rb)
-{
-  if (kernel_data.film.pass_restir_volume_record == PASS_UNUSED) {
-    return nullptr;
-  }
-
-  const ccl_global float *rec = pixel_render_buffer(kg, px, rb) +
-                                kernel_data.film.pass_restir_volume_record;
 
   return (rec[0] > 0.0f) ? rec : nullptr;
 }
@@ -135,24 +71,38 @@ ccl_device bool integrator_final_volume(KernelGlobals kg, IntegratorState state,
                                         const ccl_global float *r)
 {
   const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index);
+  const bool read_prev = INTEGRATOR_STATE(state, path, spatial_iteration) % 2;
 
 ccl_debug_printf("VOLFINAL px=%u start\n", px);
 
   Reservoir stored;
   reservoir_init(kg, &stored);
-  if (!restir_unpack_reservoir(kg, &stored,
-        pixel_render_buffer(kg, px, render_buffer) + kernel_data.film.pass_restir_volume_reservoir))
-  {
+  float t_sel = 0.0f;
+  if (!restir_volume_unpack(kg, &stored, &t_sel, px, render_buffer, read_prev)) {
     ccl_debug_printf("VOLFINAL px=%u fail=unpack\n", px);
     return false;
   }
 
+// VolumeFinal
+if ((px % 61) == 0) {
+  ccl_debug_printf("integrator_final_volume() VF px=%u read_prev=%d t_sel=%f t_rec=%f seg=[%f,%f]\n",
+      px, (int)read_prev, (double)t_sel, (double)r[28], (double)r[35], (double)r[36]);
+}
+
+  /* The selected sample may come from a neighbour: it must lie in this pixel's segment. */
+  if (t_sel < r[35] || t_sel > r[36]) {
+    return false;
+  }
+
   const float3 wi = make_float3(r[1], r[2], r[3]);
-  const float3 P = make_float3(r[5], r[6], r[7]);
+  /* Record P is at t_abs along the camera ray; move it to the selected distance. */
+  const float3 P = make_float3(r[5], r[6], r[7]) + wi * r[28] - wi * t_sel;
   const Spectrum direct_T = rgb_to_spectrum(make_float3(r[8], r[9], r[10]));
   const int object = (int)r[23];
   const float time = r[24];
   const uint32_t path_flag = (uint32_t)r[25];
+  const Spectrum sigma_t = rgb_to_spectrum(make_float3(r[29], r[30], r[31]));
+  const Spectrum sigma_s = rgb_to_spectrum(make_float3(r[32], r[33], r[34]));
 
   /* Restore the volume stack for the shadow ray to see the same volumes. */
   for (int i = 0; i < 4 && i < (int)kernel_data.volume_stack_size; i++) {
@@ -169,7 +119,11 @@ ccl_debug_printf("VOLFINAL px=%u start\n", px);
 
   ShaderData sd = {};
   Ray ray = {};
-  ray.P = P; ray.D = -wi; ray.tmin = 0.0f; ray.tmax = FLT_MAX; ray.time = time;
+  ray.P = P;
+  ray.D = -wi;
+  ray.tmin = 0.0f;
+  ray.tmax = FLT_MAX;
+  ray.time = time;
   shader_setup_from_volume(&sd, &ray, object);
 
   ShaderVolumePhases phases;
@@ -180,10 +134,6 @@ ccl_debug_printf("VOLFINAL px=%u start\n", px);
   phases.closure[0].param[0] = r[4];
   phases.closure[0].param[1] = phases.closure[0].param[2] = 0.0f;
 
-  const Spectrum sigma_t = rgb_to_spectrum(make_float3(r[29], r[30], r[31]));
-  const Spectrum sigma_s = rgb_to_spectrum(make_float3(r[32], r[33], r[34]));
-  const Spectrum prefix = direct_T;
-
   if (!light_sample_from_reference(kg, &stored.reference, P, zero_float3(), time,
                                    SD_BSDF_HAS_TRANSMISSION, path_flag, &stored.light))
   {
@@ -192,8 +142,8 @@ ccl_debug_printf("VOLFINAL px=%u start\n", px);
   }
 
   volume_radiance_eval(kg, state, &sd, &phases, &stored.light, &stored.radiance, &stored.reference);
-  /* Target = sigma_s * T(dt) * phase * L * G. The distance pdf is already in the stored W. */
-  bsdf_eval_mul(&stored.radiance, sigma_s * volume_color_transmittance(sigma_t, r[27]));
+  /* Target = sigma_s * T(t_sel - tmin) * phase * L * G. The distance pdf is in the stored W. */
+  bsdf_eval_mul(&stored.radiance, sigma_s * volume_color_transmittance(sigma_t, t_sel - r[35]));
 
   Reservoir out;
   reservoir_init(kg, &out);
@@ -566,12 +516,6 @@ ccl_device_inline bool restir_unpack_neighbor(KernelGlobals kg, // !!!: GI
   }
 
   return false;
-}
-
-/* TODO(Tri): move this function to a more appropriate place. */
-float compute_luminance(KernelGlobals kg, const ccl_private BsdfEval &radiance)
-{
-  return dot(spectrum_to_rgb(radiance.sum), float4_to_float3(kernel_data.film.rgb_to_y));
 }
 
 /* Unpack the canonical (this-pixel, non-neighbor) DI reservoir. Shared by
@@ -1314,8 +1258,25 @@ ccl_device bool integrator_restir(KernelGlobals kg,
   SpatialReservoir current;
   spatial_reservoir_init(kg, &current);
 
-  const uint32_t render_pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
-  if (!integrator_restir_unpack_shader(kg, &current, render_pixel_index, render_buffer)) { // !!!: Returns type... So, LIGHT_SUN==false?
+  const uint32_t pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+
+  if (restir_volume_record(kg, pixel_index, render_buffer)) {
+    if ((pixel_index % 61) == 0) {
+      ccl_debug_printf("integrator_restir() VS HOOK px=%u iter=%d radius=%d neighbors=%d iters=%d\n", pixel_index,
+          (int)INTEGRATOR_STATE(state, path, spatial_iteration),
+          kernel_data.integrator.restir_spatial_radius,
+          kernel_data.integrator.restir_spatial_neighbors,
+          kernel_data.integrator.restir_spatial_iterations);
+    }
+
+    RNGState rng_v;
+    path_state_rng_load(state, &rng_v);
+    const SpatialResampling sr_v(tile, kernel_data.integrator.restir_spatial_radius);
+    streaming_volume_samples(kg, state, &sr_v, &rng_v, // err
+                             kernel_data.integrator.restir_spatial_neighbors + 1, render_buffer);
+  }
+
+  if (!integrator_restir_unpack_shader(kg, &current, pixel_index, render_buffer)) { // !!!: Returns type... So, LIGHT_SUN==false?
     integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR);
     ccl_debug_printf("--- integrator_restir(), early Returned!!! can't unpack! ---\n\n\n");
     return false;

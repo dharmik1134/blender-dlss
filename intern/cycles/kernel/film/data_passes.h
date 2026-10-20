@@ -310,6 +310,9 @@ ccl_device_inline void film_write_restir_volume_record(KernelGlobals kg,
   film_overwrite_pass_float(r++, ss.x);
   film_overwrite_pass_float(r++, ss.y);
   film_overwrite_pass_float(r++, ss.z);
+
+  film_overwrite_pass_float(r++, seg_tmin);
+  film_overwrite_pass_float(r++, seg_tmax); /* 36 */
 }
 
 ccl_device_inline void film_write_data_passes(KernelGlobals kg,

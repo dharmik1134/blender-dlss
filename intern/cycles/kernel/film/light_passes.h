@@ -884,11 +884,14 @@ ccl_device_inline void film_write_pass_reservoir_temporal(
 ccl_device_inline void film_write_pass_reservoir_volume(KernelGlobals kg,
                                                         ConstIntegratorState state,
                                                         ccl_private const Reservoir *reservoir,
+                                                        const float t_sample,
                                                         ccl_global float *ccl_restrict render_buffer)
 {
-  film_write_pass_reservoir_at(reservoir,
-                               film_pass_pixel_render_buffer(kg, state, render_buffer) +
-                                  kernel_data.film.pass_restir_volume_reservoir);
+  ccl_global float *p = film_pass_pixel_render_buffer(kg, state, render_buffer) +
+                        kernel_data.film.pass_restir_volume_reservoir;
+
+  film_write_pass_reservoir_at(reservoir, p);
+  film_overwrite_pass_float(p + 9, t_sample);
 }
 
 // !!!: Called in init_from_camera; Don't we need a `film_clear_pass_reservoir_pt()` as well?
@@ -948,6 +951,7 @@ ccl_device_inline void film_clear_pass_reservoir(KernelGlobals kg,
   if (kernel_data.film.pass_restir_volume_record != PASS_UNUSED) {
     film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_volume_record, 0.0f);
     film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_volume_reservoir + 6, 0.0f);
+    film_overwrite_pass_float(buffer + kernel_data.film.pass_restir_volume_previous_reservoir + 6, 0.0f);
   }
 }
 

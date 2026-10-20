@@ -62,6 +62,9 @@ struct VolumeIntegrateResult {
   float direct_dt;
   Spectrum direct_sigma_t;
   Spectrum direct_sigma_s;
+
+  float seg_tmin; 
+  float seg_tmax;
 };
 
 /* We use both volume octree and volume stack, sometimes they disagree on whether a point is inside
@@ -2645,11 +2648,12 @@ ccl_device_forceinline void integrate_volume_direct_light(
                                  1.0f / result.direct_distance_pdf);
 
       if (reservoir_finalize(&reservoir)) {
-        film_write_pass_reservoir_volume(kg, state, &reservoir, render_buffer);
+        film_write_pass_reservoir_volume(kg, state, &reservoir, result.direct_t, render_buffer);
         film_write_restir_volume_record(kg, state, sd, P, volume_phase_get_g(&phases->closure[0]),
                                         prefix_throughput, result.direct_dt,
                                         result.direct_t, result.direct_sigma_t,
-                                        result.direct_sigma_s, render_buffer);
+                                        result.direct_sigma_s, result.seg_tmin,
+                                        result.seg_tmax, render_buffer);
 
 ccl_debug_printf("integrate_volume_direct_light() VOLSLOT px=%u\n", 
     INTEGRATOR_STATE(state, path, render_pixel_index));
@@ -2895,6 +2899,8 @@ volume_integrate_event(KernelGlobals kg,
 #  endif
 
     result.direct_throughput /= continuation_probability;
+    result.seg_tmin = ray->tmin;
+    result.seg_tmax = ray->tmax;
     const Spectrum prefix = INTEGRATOR_STATE(state, path, throughput) / continuation_probability;
 
     integrate_volume_direct_light(kg, 

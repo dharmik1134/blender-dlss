@@ -11,6 +11,67 @@ CCL_NAMESPACE_BEGIN
 
 // TODO(Tri): Clean up mess of commit ReSTIR: Fix zero-radius spot lights in ReSTIR DI
 
+struct SpatialResampling {
+  ccl_global const KernelWorkTile *tile;
+  int radius;
+
+  SpatialResampling(ccl_global const KernelWorkTile *ccl_restrict tile, const int radius)
+  {
+    this->tile = tile;
+    this->radius = radius;
+  }
+
+  uint get_render_pixel_index(const int x, const int y) const
+  {
+    return (uint)tile->offset + x + y * tile->stride;
+  }
+
+  /* Get neighbors in a square. */
+  uint3 get_neighbor(const float2 rand) const
+  {
+    const float2 offset = floor(rand * radius + 0.5f);
+
+    const int x = tile->x + (int)offset.x;
+    const int y = tile->y + (int)offset.y;
+
+    if (x < tile->min_x || x > tile->max_x || y < tile->min_y || y > tile->max_y) {
+      /* TODO(weizhen): this is wasting samples, but can we do better? For example overscan? */
+      /* Out of bound. */
+      return make_uint3(x, y, -1);
+    }
+
+    return make_uint3(x, y, get_render_pixel_index(x, y)); // !!!
+  }
+
+  static bool is_valid_neighbor(const ccl_private ShaderData *sd,
+                                const ccl_private ShaderData *neighbor_sd)
+  {
+    /* TODO(weizhen): find a good criterion, for example the distance to the normal plane of sd.
+     * Also check condition in `SpatialReuse.cs.slang`. */
+    return (sd->object == neighbor_sd->object) && (sd->type == neighbor_sd->type);
+  }
+};
+
+// MARK: - Common helpers
+
+/* Start of a pixel's floats in the render buffer (all passes). */
+ccl_device_forceinline ccl_global float *pixel_render_buffer(
+    KernelGlobals kg, uint32_t render_pixel_index, ccl_global float *ccl_restrict render_buffer)
+{
+  const uint64_t render_buffer_offset = (uint64_t)render_pixel_index *
+                                        kernel_data.film.pass_stride;
+
+  return render_buffer + render_buffer_offset;
+}
+
+/* TODO(Tri): move this function to a more appropriate place. */
+ccl_device_inline float compute_luminance(KernelGlobals kg, const ccl_private BsdfEval &radiance)
+{
+  return dot(spectrum_to_rgb(radiance.sum), float4_to_float3(kernel_data.film.rgb_to_y));
+}
+
+// MARK: - Reservoir
+
 struct Reservoir {
   LightSample light;
   LightSampleReference reference;
@@ -176,7 +237,7 @@ ccl_device_inline float reservoir_mis_weight_forward(ccl_private const Reservoir
       reservoir->num_bsdf_samples, bsdf_pdf, reservoir->num_light_samples, light_pdf);
 }
 
-ccl_device_inline void reservoir_add_sample( // !!!
+ccl_device_inline bool reservoir_add_sample(
     ccl_private Reservoir *reservoir,
     const ccl_private LightSample &ls,
     const ccl_private LightSampleReference &candidate_reference,
@@ -221,8 +282,8 @@ ccl_device_inline void reservoir_add_sample( // !!!
     //     (double)candidate_luminance,
     //     (double)weight);
     /* Should be theoretically captured by the following condition, but we can not trust floating
-      * point precision. */
-    return;
+     * point precision. */
+    return false;
   }
 
   reservoir->total_weight += weight;
@@ -232,7 +293,7 @@ ccl_device_inline void reservoir_add_sample( // !!!
   //   return;
   // }
 
-  // Reservoir replacement
+  /* Reservoir replacement. */
   if (rand * reservoir->total_weight <= weight) {
     reservoir->light = ls;
     reservoir->reference = candidate_reference;
@@ -240,7 +301,10 @@ ccl_device_inline void reservoir_add_sample( // !!!
     reservoir->luminance = candidate_luminance;
 
     // ccl_debug_printf("\nreservoir_add_sample() res replacement! total_weight=%f\n", (double)reservoir->total_weight);
+    return true;
   }
+
+  return false;
 }
 
 ccl_device_inline void reservoir_add_light_sample(
@@ -343,24 +407,22 @@ ccl_device_inline void reservoir_add_bsdf_sample(
                        rand);
 }
 
-/**
-* The selected light sample and radiance must be reconstructed and
-* reevaluated for the current target before combining reservoirs. 
-*/
-ccl_device_inline void reservoir_add_reservoir(ccl_private Reservoir *reservoir,
+/* The selected light sample and radiance must be reconstructed and
+ * re-evaluated for the current target before combining reservoirs. */
+ccl_device_inline bool reservoir_add_reservoir(ccl_private Reservoir *reservoir,
                                                const ccl_private Reservoir &other,
                                                const float rand)
 {
   // !!!: DI only
   if (reservoir_is_empty(&other) || !reservoir_has_valid_reference(&other)) { // !!!: Suspicious
-    return;
+    return false;
   }
   // if (reservoir_is_empty(&other)) {
   //   return;
   // }
 
   /* Uses other.total_weight as the per-sample weight. */
-  reservoir_add_sample(
+  return reservoir_add_sample(
       reservoir, other.light, other.reference, other.radiance, other.total_weight, rand);
 }
 

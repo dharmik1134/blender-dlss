@@ -463,11 +463,18 @@ PassInfo Pass::get_info(const PassType type,
        * 28 t_abs
        * 29-31 sigma_t
        * 32-34 sigma_s
-       * 35 spare. */
-      pass_info.num_components = 36;
+       * 35 segment tmin
+       * 36 segment tmax
+       * 37 spare */
+      pass_info.num_components = 38;
       break;
     case PASS_RESTIR_VOLUME_RESERVOIR:
-      pass_info.num_components = 9;
+      /* Same layout as the DI reservoir (9 floats) + 9. Selected distance t along the cam-ray. */
+      pass_info.num_components = 10;
+      break;
+    case PASS_RESTIR_VOLUME_PREVIOUS_RESERVOIR:
+      /* Ping-pong partner of PASS_RESTIR_VOLUME_RESERVOIR (spatial). */
+      pass_info.num_components = 10;
       break;
 
     default:
