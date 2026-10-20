@@ -442,11 +442,7 @@ std::optional<ScenePlaybackRange> get_scene_strip_frame_range(const bContext &C)
   if (!sequencer_scene) {
     return std::nullopt;
   }
-  float start_frame, end_frame;
-  if (!seq::scene_strip_frame_range_get(sequencer_scene, &start_frame, &end_frame)) {
-    return std::nullopt;
-  }
-  return ScenePlaybackRange{int(start_frame), int(end_frame)};
+  return seq::scene_strip_frame_range_get(sequencer_scene);
 }
 
 void sync_sequencer_scene_strip_range(Main *bmain, WorkSpace *workspace)

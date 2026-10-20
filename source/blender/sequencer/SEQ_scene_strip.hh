@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include "BKE_scene.hh"
 
 /** \file
@@ -25,7 +27,7 @@ const Strip *scene_strip_for_time_sync_get(const Scene *sequencer_scene);
 /**
  * Get the frame range of the active scene strip for the given sequencer scene.
  */
-bool scene_strip_frame_range_get(const Scene *sequencer_scene, float *r_start, float *r_end);
+std::optional<ScenePlaybackRange> scene_strip_frame_range_get(const Scene *sequencer_scene);
 
 /**
  * Return the playback range for the given sequencer scene. The preview range takes precedence over

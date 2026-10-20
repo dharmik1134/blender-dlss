@@ -55,11 +55,11 @@ const Strip *scene_strip_for_time_sync_get(const Scene *sequencer_scene)
   return nullptr;
 }
 
-bool scene_strip_frame_range_get(const Scene *sequencer_scene, float *r_start, float *r_end)
+std::optional<ScenePlaybackRange> scene_strip_frame_range_get(const Scene *sequencer_scene)
 {
   const Strip *scene_strip = scene_strip_for_time_sync_get(sequencer_scene);
   if (!scene_strip || !scene_strip->scene) {
-    return false;
+    return std::nullopt;
   }
 
   /* ..._handle are frames in "sequencer logic", meaning that on the right_handle point in time,
@@ -77,9 +77,7 @@ bool scene_strip_frame_range_get(const Scene *sequencer_scene, float *r_start, f
     std::swap(start_frame, end_frame);
   }
 
-  *r_start = start_frame;
-  *r_end = end_frame;
-  return true;
+  return ScenePlaybackRange{int(start_frame), int(end_frame)};
 }
 
 ScenePlaybackRange scene_playback_range_get(const Scene *sequencer_scene)
@@ -87,9 +85,10 @@ ScenePlaybackRange scene_playback_range_get(const Scene *sequencer_scene)
   if ((sequencer_scene->r.flag & SCER_PRV_RANGE) == 0 && sequencer_scene->ed &&
       sequencer_scene->ed->runtime && sequencer_scene->ed->runtime->use_scene_strip_range)
   {
-    float start_frame, end_frame;
-    if (scene_strip_frame_range_get(sequencer_scene, &start_frame, &end_frame)) {
-      return {int(start_frame), int(end_frame)};
+    if (const std::optional<ScenePlaybackRange> range =
+            scene_strip_frame_range_get(sequencer_scene))
+    {
+      return *range;
     }
   }
 
