@@ -6662,7 +6662,7 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
   float start_frame = scene->playback_start();
   float end_frame = scene->playback_end();
 
-  if (sad->use_scene_strip_range) {
+  if (sad->use_seq_scenestrip_range) {
     /* Note: We cannot use #ED_scene_get_effective_playback_range here as it checks whether strip
      * range playback applies in the current context, which in turn may change during playback,
      * e.g. mouse hovers over a different editor).  */
