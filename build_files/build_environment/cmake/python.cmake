@@ -231,6 +231,11 @@ ${LIBDIR}/ssl/lib64/pkgconfig:${LIBDIR}/lzma/lib/pkgconfig:${LIBDIR}/zlib/share/
           export ac_cv_libatomic_needed=no
         )
       endif()
+
+      # The target Python's `EXT_SUFFIX`, for build systems that would otherwise query the host
+      # Python when cross-compiling and get the macOS suffix instead.
+      set(PYTHON_EXT_SUFFIX ".cpython-${PYTHON_SHORT_VERSION_NO_DOTS}-${OSX_SDK_PREFIX_LOWER}.so")
+
       # Disable packing Python to XCFramework
       set(PYTHON_PATCH
         ${PATCH_CMD} -p 1 -d

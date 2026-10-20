@@ -371,7 +371,7 @@
  #xxsubtype xxsubtype.c
  
  # Testing
-@@ -292,8 +303,8 @@
+@@ -292,7 +303,7 @@
  # Uncommenting the following line tells makesetup that all following modules
  # are not built (see above for more detail).
  #
@@ -382,7 +382,6 @@
 -# _codecs_jp _codecs_kr _codecs_tw unicodedata
 +_sqlite3 _tkinter _curses pyexpat
 +_codecs_jp _codecs_kr _codecs_tw unicodedata
-
 --- a/Makefile.pre.in
 +++ b/Makefile.pre.in
 @@ -561,7 +561,10 @@

@@ -23,6 +23,9 @@ else:
     if is_python:
         # Python executable bundled with Blender.
         shared_lib_dir = os.path.abspath(os.path.join(exe_dir, "..", "..", "..", shared_lib_dirname))
+    elif sys.platform == "ios":
+        # Blender executable at the root of the app bundle.
+        shared_lib_dir = os.path.abspath(os.path.join(exe_dir, "Assets", shared_lib_dirname))
     else:
         # Blender executable.
         shared_lib_dir = os.path.abspath(os.path.join(exe_dir, shared_lib_dirname))

@@ -1878,43 +1878,6 @@ elseif(APPLE)
       FILES ${PLATFORM_BUNDLED_LIBRARIES}
       DESTINATION ${TARGETDIR_LIB}
     )
-    if(IOS)
-      message(STATUS "IOS_FIXME: PLATFORM_BUNDLED_LIBRARIES=${PLATFORM_BUNDLED_LIBRARIES}")
-      # Ensure dylibs are signed. We extract the codesigning identity from the system and format it correctly for the signing call.
-      set(EXTRACT_CODESIGN_IDENTITY_CMD "
-      execute_process(COMMAND security find-identity -v -p codesigning
-                      COMMAND sed -n 1p
-                      COMMAND sed \"s/\\\"//g\"
-                      COMMAND awk \"{$1=$2=\\\"\\\"; print $0}\"
-                      COMMAND awk \"{$1=$1};1\"
-                      OUTPUT_VARIABLE EXTRACT_CODESIGN_IDENTITY
-                      OUTPUT_STRIP_TRAILING_WHITESPACE)")
-      # Iterate through all of the libraries copied to the bundle and sign
-      install(CODE "
-        ${EXTRACT_CODESIGN_IDENTITY_CMD}
-        file(GLOB _signing_libraries \${CMAKE_INSTALL_PREFIX}/${TARGETDIR_LIB}/*.*)
-        foreach(f \${_signing_libraries})
-          message(\"Signing \${f} with signing identity: '\${EXTRACT_CODESIGN_IDENTITY}'\")
-          execute_process(COMMAND codesign -s \"\${EXTRACT_CODESIGN_IDENTITY}\" --options runtime -f \${f})
-        endforeach()")
-      # Ensure python bin is signed.
-      install(CODE "
-        ${EXTRACT_CODESIGN_IDENTITY_CMD}
-        file(GLOB _signing_libraries \${CMAKE_INSTALL_PREFIX}/${TARGETDIR_VER}/python/bin/*.*)
-        foreach(f \${_signing_libraries})
-          message(\"Signing \${f} with signing identity: '\${EXTRACT_CODESIGN_IDENTITY}'\")
-          execute_process(COMMAND codesign -s \"\${EXTRACT_CODESIGN_IDENTITY}\" --options runtime -f \${f})
-        endforeach()")
-      # Ensure python site-packages is signed. compiled extension modules (numpy, scipy, etc.) are signed;
-      install(CODE "
-        ${EXTRACT_CODESIGN_IDENTITY_CMD}
-        file(GLOB_RECURSE _signing_libraries \${CMAKE_INSTALL_PREFIX}/${TARGETDIR_SITE_PACKAGES}/*.so)
-        foreach(f \${_signing_libraries})
-          message(\"Signing \${f} with signing identity: '\${EXTRACT_CODESIGN_IDENTITY}'\")
-          execute_process(COMMAND codesign -s \"\${EXTRACT_CODESIGN_IDENTITY}\" --options runtime -f \${f})
-        endforeach()
-      ")
-    endif()
   endif()
 
   if(WITH_VULKAN_BACKEND)
@@ -1933,10 +1896,13 @@ elseif(APPLE)
     )
 
     # Install Python executable.
-    install(
-      PROGRAMS ${PYTHON_EXECUTABLE}
-      DESTINATION ${TARGETDIR_VER}/python/bin
-    )
+    # iOS can't launch sub-processes, and `PYTHON_EXECUTABLE` is the host Python used for building.
+    if(NOT IOS)
+      install(
+        PROGRAMS ${PYTHON_EXECUTABLE}
+        DESTINATION ${TARGETDIR_VER}/python/bin
+      )
+    endif()
 
     # Needed for `distutils/pip`.
     # Get the last part of the include dir, will be `python{version}{abiflag}`.
@@ -2321,4 +2287,34 @@ endif()
 
 if(POSTINSTALL_SCRIPT)
   install(SCRIPT ${POSTINSTALL_SCRIPT})
+endif()
+
+# -----------------------------------------------------------------------------
+# iOS App Bundle
+
+if(IOS)
+  # Package Python extension modules and the bundled libraries as frameworks and sign them,
+  # this must be the last install rule so everything is in the bundle already.
+
+  # Path relative to the bundle.
+  string(REGEX REPLACE "^\\./Blender\\.app/" "" _ios_python_dir
+    "${TARGETDIR_VER}/python/lib/python${PYTHON_VERSION}"
+  )
+
+  # Python's `EXT_SUFFIX`, e.g. `.cpython-313-iphoneos.so`.
+  string(REPLACE "." "" _ios_python_version_no_dots "${PYTHON_VERSION}")
+  string(TOLOWER "${OSX_SDK_PREFIX}" OSX_SDK_PREFIX_LOWER)
+
+  install(CODE "
+    set(IOS_BUNDLE_DIR \"\${CMAKE_INSTALL_PREFIX}/Blender.app\")
+    set(IOS_PYTHON_DIR \"${_ios_python_dir}\")
+    set(IOS_PYTHON_EXT_SUFFIX \".cpython-${_ios_python_version_no_dots}-${OSX_SDK_PREFIX_LOWER}.so\")
+    set(IOS_BUNDLE_IDENTIFIER \"${CMAKE_XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER}\")
+    set(OSX_SDK_PREFIX \"${OSX_SDK_PREFIX}\")
+    set(CMAKE_OSX_DEPLOYMENT_TARGET \"${CMAKE_OSX_DEPLOYMENT_TARGET}\")
+    include(\"${CMAKE_SOURCE_DIR}/build_files/cmake/platform/platform_apple_ios_install.cmake\")
+  ")
+
+  unset(_ios_python_dir)
+  unset(_ios_python_version_no_dots)
 endif()

@@ -131,6 +131,11 @@ if(CMAKE_CROSSCOMPILING)
     list(APPEND OSL_EXTRA_ARGS
       -DLLVM_COMPILE_FLAGS=--target=arm64-apple-ios${CMAKE_OSX_DEPLOYMENT_TARGET}^^--sysroot=${CMAKE_OSX_SYSROOT}^^-stdlib=libc++
       -DCMAKE_HOST_OSX_DEPLOYMENT_TARGET=13.0
+      # pybind11 queries the extension suffix from the host Python (`.cpython-313-darwin.so`),
+      # which iOS Python never imports. Use the target suffix instead, setting
+      # PYBIND11_PYTHON_EXECUTABLE_LAST so pybind11 keeps it.
+      -DPYBIND11_PYTHON_EXECUTABLE_LAST=${PYTHON_BINARY}
+      -DPYTHON_MODULE_EXTENSION=${PYTHON_EXT_SUFFIX}
     )
   endif()
 endif()

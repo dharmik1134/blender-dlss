@@ -520,6 +520,17 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
       pystatus_exit_on_error(status);
     }
 
+#  ifdef IOS
+    /* iOS can't launch sub-processes so no Python binary is bundled. As specified by PEP 730,
+     * `sys.executable` is the app binary, which Python uses to locate the app bundle when
+     * loading extension modules packaged as frameworks (see `AppleFrameworkLoader`). */
+    {
+      const char *program_path = BKE_appdir_program_path();
+      status = PyConfig_SetBytesString(&config, &config.executable, program_path);
+      pystatus_exit_on_error(status);
+      has_python_executable = true;
+    }
+#  else
     /* Setting the program name is important so the 'multiprocessing' module
      * can launch new Python instances. */
     {
@@ -538,6 +549,7 @@ void BPY_python_start(bContext *C, int argc, const char **argv)
                 "the multiprocessing module may not be functional!\n");
       }
     }
+#  endif
 
     /* Allow to use our own included Python. `py_path_bundle` may be nullptr. */
     {

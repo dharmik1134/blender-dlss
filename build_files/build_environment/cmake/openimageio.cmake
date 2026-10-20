@@ -116,6 +116,16 @@ if(ANDROID)
   )
 endif()
 
+if(IOS)
+  # pybind11 queries the extension suffix from the host Python (`.cpython-313-darwin.so`),
+  # which iOS Python never imports. Use the target suffix instead, setting
+  # PYBIND11_PYTHON_EXECUTABLE_LAST so pybind11 keeps it (see the WIN32 case below).
+  list(APPEND OPENIMAGEIO_EXTRA_ARGS
+    -DPYBIND11_PYTHON_EXECUTABLE_LAST=${PYTHON_BINARY}
+    -DPYTHON_MODULE_EXTENSION=${PYTHON_EXT_SUFFIX}
+  )
+endif()
+
 if(WIN32)
   # We don't want the SOABI tags in the final filename since it gets the debug
   # tags wrong and the final .pyd won't be found by python, pybind11 will try to
