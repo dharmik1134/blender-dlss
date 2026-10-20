@@ -3655,7 +3655,9 @@ void blo_do_versions_280(FileData *fd, Library * /*lib*/, Main *bmain)
         }
         mat.metallic = mat.ray_mirror;
       }
+    }
 
+    if (!MAIN_VERSION_FILE_ATLEAST(bmain, 280, 0)) {
       for (bScreen &screen : bmain->screens) {
         for (ScrArea &area : screen.areabase) {
           for (SpaceLink &sl : area.spacedata) {
