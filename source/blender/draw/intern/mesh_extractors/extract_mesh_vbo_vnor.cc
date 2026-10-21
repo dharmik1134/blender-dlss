@@ -67,10 +67,16 @@ static void extract_vert_normals_bm(const MeshRenderData &mr,
       exec_mode::grain_size(2048));
 }
 
+static const GPUVertFormat &get_vert_normals_format()
+{
+  static const GPUVertFormat format = GPU_vertformat_from_attribute(
+      "vnor", gpu::VertAttrType::SNORM_10_10_10_2);
+  return format;
+}
+
 gpu::VertBufPtr extract_vert_normals(const MeshRenderData &mr, MeshBufferCache &cache)
 {
-  static GPUVertFormat format = GPU_vertformat_from_attribute("vnor",
-                                                              gpu::VertAttrType::SNORM_10_10_10_2);
+  const GPUVertFormat &format = get_vert_normals_format();
 
   gpu::VertBufPtr vert_vbo = gpu::VertBufPtr(GPU_vertbuf_create_with_format(format));
   GPU_vertbuf_data_alloc(*vert_vbo, mr.verts_num);
@@ -92,8 +98,7 @@ gpu::VertBufPtr extract_vert_normals(const MeshRenderData &mr, MeshBufferCache &
 gpu::VertBufPtr extract_vert_normals_subdiv(const MeshRenderData &mr,
                                             const DRWSubdivCache &subdiv_cache)
 {
-  static GPUVertFormat format = GPU_vertformat_from_attribute("vnor",
-                                                              gpu::VertAttrType::SNORM_10_10_10_2);
+  const GPUVertFormat &format = get_vert_normals_format();
 
   const int vbo_size = subdiv_full_vbo_size(mr, subdiv_cache);
 
