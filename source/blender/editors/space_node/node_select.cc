@@ -52,6 +52,8 @@
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 
+#include "NOD_geo_viewer.hh"
+
 #include "WM_api.hh"
 #include "WM_types.hh"
 
@@ -783,6 +785,20 @@ static wmOperatorStatus node_select_exec(bContext *C, wmOperator *op)
   /* Get settings from RNA properties for operator. */
   int2 mval;
   RNA_int_get_array(op->ptr, "location", mval);
+
+  if (RNA_boolean_get(op->ptr, "socket_select") && RNA_boolean_get(op->ptr, "clear_viewer")) {
+    /* The link-viewer shortcut selects its source before linking it. Consume clicks on Exposed
+     * Viewers so they cannot fall through to ordinary selection and implicitly activate them. */
+    SpaceNode &snode = *CTX_wm_space_node(C);
+    ARegion &region = *CTX_wm_region(C);
+    float2 cursor;
+    ui::view2d_region_to_view(&region.v2d, mval.x, mval.y, &cursor.x, &cursor.y);
+    const bNodeSocket *input = node_find_indicated_socket(snode, region, cursor, SOCK_IN);
+    const bNode *source = input ? &input->owner_node() : node_under_mouse_get(snode, cursor);
+    if (source && nodes::geo_viewer_is_exposed(*source)) {
+      return OPERATOR_CANCELLED;
+    }
+  }
 
   const SelectPick_Params params = ED_select_pick_params_from_operator(op->ptr);
 

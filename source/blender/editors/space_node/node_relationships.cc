@@ -581,16 +581,7 @@ static bool is_viewer_node(const bNode &node)
 
 static bool is_viewer_node_reusable(const bNode &node)
 {
-  if (!is_viewer_node(node)) {
-    return false;
-  }
-  if (node.type_legacy == GEO_NODE_VIEWER) {
-    const auto &storage = *static_cast<const NodeGeometryViewer *>(node.storage);
-    if (storage.flag & NODE_GEO_VIEWER_FLAG_DEBUG_VIEW) {
-      return false;
-    }
-  }
-  return true;
+  return is_viewer_node(node) && !nodes::geo_viewer_is_exposed(node);
 }
 
 static bool is_viewer_socket_in_viewer(const bNodeSocket &socket)
@@ -605,7 +596,7 @@ static bool is_viewer_socket_in_viewer(const bNodeSocket &socket)
 
 static bool is_viewer_socket(const bNodeSocket &socket)
 {
-  if (is_viewer_node(socket.owner_node())) {
+  if (is_viewer_node_reusable(socket.owner_node())) {
     return is_viewer_socket_in_viewer(socket);
   }
   return false;
@@ -896,9 +887,7 @@ static int view_socket(const bContext &C,
   for (bNodeLink *link : bsocket_to_view.directly_linked_links()) {
     bNodeSocket &target_socket = *link->tosock;
     bNode &target_node = *link->tonode;
-    if (is_viewer_socket(target_socket) && is_viewer_node_reusable(target_node) &&
-        ELEM(viewer_node, nullptr, &target_node))
-    {
+    if (is_viewer_socket(target_socket) && ELEM(viewer_node, nullptr, &target_node)) {
       finalize_viewer_link(C, snode, target_node, *link);
       position_viewer_node(C, btree, target_node, bnode_to_view);
       return OPERATOR_FINISHED;

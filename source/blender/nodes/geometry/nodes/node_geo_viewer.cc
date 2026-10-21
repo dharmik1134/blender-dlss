@@ -598,6 +598,13 @@ NOD_REGISTER_NODE(node_register)
 
 namespace nodes {
 
+bool geo_viewer_is_exposed(const bNode &node)
+{
+  return node.type_legacy == GEO_NODE_VIEWER &&
+         (static_cast<const NodeGeometryViewer *>(node.storage)->flag &
+          NODE_GEO_VIEWER_FLAG_DEBUG_VIEW);
+}
+
 StructRNA **GeoViewerItemsAccessor::item_srna = &RNA_NodeGeometryViewerItem;
 
 void GeoViewerItemsAccessor::blend_write_item(BlendWriter *writer,

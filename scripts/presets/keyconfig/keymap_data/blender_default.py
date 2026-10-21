@@ -4985,6 +4985,9 @@ def _template_node_select(*, type, value, select_passthrough):
         ("node.select", {"type": type, "value": value, "ctrl": True, "alt": True}, None),
         ("node.select", {"type": type, "value": value, "shift": True},
          {"properties": [("toggle", True)]}),
+        # Handle Viewer shortcuts before selection, including in tool keymaps.
+        *([("node.select_link_viewer", {"type": type, "value": value, "shift": True, "ctrl": True}, None)]
+          if (type == 'LEFTMOUSE' and value == 'PRESS') else []),
         ("node.select", {"type": type, "value": value, "shift": True, "ctrl": True},
          {"properties": [("toggle", True)]}),
         ("node.select", {"type": type, "value": value, "shift": True, "alt": True},

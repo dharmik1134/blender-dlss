@@ -1461,6 +1461,12 @@ class NODE_OT_interface_item_unlink_panel_toggle(NodeInterfaceOperator, Operator
         return {'FINISHED'}
 
 
+def _is_viewer_for_shortcut(node):
+    return node.type == 'VIEWER' and (
+        node.bl_idname != 'GeometryNodeViewer' or node.viewer_type == 'TEMPORARY'
+    )
+
+
 class NODE_OT_viewer_shortcut_set(Operator):
     """Create a viewer shortcut for the selected node by pressing ctrl+1,2,..9"""
     bl_idname = "node.viewer_shortcut_set"
@@ -1475,7 +1481,7 @@ class NODE_OT_viewer_shortcut_set(Operator):
         for out in node.outputs:
             for link in out.links:
                 nv = link.to_node
-                if nv.type == 'VIEWER':
+                if _is_viewer_for_shortcut(nv):
                     return nv
         return None
 
@@ -1502,6 +1508,9 @@ class NODE_OT_viewer_shortcut_set(Operator):
         # Only viewer nodes can be set to favorites. However, the user can
         # create a new favorite viewer by selecting any node and pressing Control+1.
         if fav_node.type == 'VIEWER':
+            if not _is_viewer_for_shortcut(fav_node):
+                self.report({'INFO'}, "Viewer shortcuts are not supported for Exposed Viewers")
+                return {'CANCELLED'}
             viewer_node = fav_node
         else:
             viewer_node = self.get_connected_viewer(fav_node)
@@ -1556,7 +1565,7 @@ class NODE_OT_viewer_shortcut_get(Operator):
         # Get viewer node with existing shortcut.
         viewer_node = None
         for n in nodes:
-            if n.type == 'VIEWER' and n.ui_shortcut == self.viewer_index:
+            if _is_viewer_for_shortcut(n) and n.ui_shortcut == self.viewer_index:
                 viewer_node = n
 
         if not viewer_node:

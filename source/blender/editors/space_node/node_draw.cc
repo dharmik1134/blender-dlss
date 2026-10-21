@@ -95,6 +95,7 @@
 #include "RNA_prototypes.hh"
 
 #include "NOD_eval_log.hh"
+#include "NOD_geo_viewer.hh"
 #include "NOD_geometry_nodes_gizmos.hh"
 #include "NOD_node_declaration.hh"
 #include "NOD_node_extra_info.hh"
@@ -2736,6 +2737,9 @@ static void node_draw_extra_info_panel(const bContext &C,
 static short get_viewer_shortcut_icon(const bNode &node)
 {
   BLI_assert(node.is_type("CompositorNodeViewer"_ustr) || node.is_type("GeometryNodeViewer"_ustr));
+  if (nodes::geo_viewer_is_exposed(node)) {
+    return node.typeinfo->ui_icon;
+  }
   switch (node.custom1) {
     case NODE_VIEWER_SHORTCUT_NONE:
       /* No change by default. */

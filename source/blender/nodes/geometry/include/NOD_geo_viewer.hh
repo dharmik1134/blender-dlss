@@ -11,6 +11,9 @@
 
 namespace blender::nodes {
 
+/** Whether the node is a Geometry Nodes Viewer exposed for persistent viewing. */
+bool geo_viewer_is_exposed(const bNode &node);
+
 /**
  * Makes it possible to use various functions (e.g. the ones in `NOD_socket_items.hh`) for viewer
  * node items.
