@@ -1716,7 +1716,7 @@ void ED_spacetype_view3d()
   /* regions: main window */
   art = MEM_new_zeroed<ARegionType>("spacetype view3d main region");
   art->regionid = RGN_TYPE_WINDOW;
-  art->keymapflag = ED_KEYMAP_GIZMO | ED_KEYMAP_TOOL | ED_KEYMAP_GPENCIL | ED_CURSOR_UI;
+  art->keymapflag = ED_KEYMAP_GIZMO | ED_KEYMAP_TOOL | ED_KEYMAP_GPENCIL;
   art->draw = view3d_main_region_draw;
   art->init = view3d_main_region_init;
   art->exit = view3d_main_region_exit;
@@ -1726,6 +1726,7 @@ void ED_spacetype_view3d()
   art->cursor_ime = view3d_main_region_cursor_ime;
 #endif
   art->poll_blink_cursor = view3d_main_region_poll_blink_cursor;
+  art->flag = ARegionTypeFlag::DrawTextCursor;
   art->listener = view3d_main_region_listener;
   art->message_subscribe = view3d_main_region_message_subscribe;
   art->cursor = view3d_main_region_cursor;

@@ -152,10 +152,12 @@ void ED_region_header(const bContext *C, ARegion *region);
 void ED_region_header_layout(const bContext *C, ARegion *region);
 void ED_region_header_draw(const bContext *C, ARegion *region);
 /**
- * Ensures ARegion::ARegionRuntime::blink_cursor_overlay is enabled when the region is handling
- * text editing.
+ * Create #bke::ARegionRuntime::text_cursor_overlay when missing, for regions that handle
+ * text editing, and start blinking when the region has focus.
  */
-void ED_region_ensure_blink_cursor_overlay(const bContext *C, const ARegion *region);
+void ED_region_text_cursor_overlay_ensure(wmWindow *win, const ARegion *region);
+/** Clear the overlay, a blink timer on this region stops itself on its next tick. */
+void ED_region_text_cursor_overlay_clear(const ARegion *region);
 
 /** Version of #ED_region_header() that draws with button sections. */
 void ED_region_header_with_button_sections(const bContext *C,
@@ -865,7 +867,6 @@ enum {
   ED_KEYMAP_GPENCIL = (1 << 10),
   ED_KEYMAP_NAVBAR = (1 << 11),
   ED_KEYMAP_ASSET_SHELF = (1 << 12),
-  ED_CURSOR_UI = (1 << 22),
 };
 
 /** #SCREEN_OT_space_context_cycle direction. */

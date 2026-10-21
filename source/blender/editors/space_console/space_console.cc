@@ -283,7 +283,7 @@ static void console_main_region_draw(const bContext *C, ARegion *region)
   ui::view2d_view_ortho(v2d);
 
   /* data... */
-  ED_region_ensure_blink_cursor_overlay(C, region);
+  ED_region_text_cursor_overlay_ensure(CTX_wm_window(C), region);
   console_history_verify(C); /* make sure we have some command line */
   console_textview_main(sc, region);
 
@@ -424,7 +424,7 @@ void ED_spacetype_console()
   /* regions: main window */
   art = MEM_new_zeroed<ARegionType>("spacetype console region");
   art->regionid = RGN_TYPE_WINDOW;
-  art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D | ED_CURSOR_UI;
+  art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D;
 
   art->init = console_main_region_init;
   art->draw = console_main_region_draw;

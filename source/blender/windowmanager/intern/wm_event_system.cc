@@ -779,7 +779,6 @@ void wm_event_do_notifiers(bContext *C)
 
         for (ARegion &region : screen->regionbase) {
           wmRegionListenerParams region_params{};
-          region_params.wm = wm;
           region_params.window = &win;
           region_params.area = nullptr;
           region_params.region = &region;
@@ -806,7 +805,6 @@ void wm_event_do_notifiers(bContext *C)
           ED_area_do_listen(&area_params);
           for (ARegion &region : area->regionbase) {
             wmRegionListenerParams region_params{};
-            region_params.wm = wm;
             region_params.window = &win;
             region_params.area = area;
             region_params.region = &region;
@@ -2065,7 +2063,6 @@ static void ui_handler_wait_for_input_remove(bContext *C, void *userdata)
   else {
     ED_workspace_status_text(C, nullptr);
   }
-  WM_window_topmost_active_region_tag_refresh(CTX_wm_window(C));
   MEM_delete(opwait);
 }
 
@@ -3694,7 +3691,6 @@ static eHandlerActionFlag wm_handlers_do_intern(bContext *C,
       /* Modal UI handler can be tagged to be freed. */
       if (handler_base->flag & WM_HANDLER_DO_FREE) {
         BLI_remlink(handlers, handler_base);
-        WM_window_topmost_active_region_tag_refresh(win);
         wm_event_free_handler(handler_base);
       }
     }
@@ -4261,24 +4257,6 @@ void wm_event_do_handlers(bContext *C)
     if (wm->runtime->break_events_handling) {
       break;
     }
-    /* Update topmost active region if the window gets tagged. */
-    BLI_SCOPED_DEFER(([wm, win = &win]() {
-      /* Skip if the window got closed. */
-      if (BLI_findindex(&wm->windows, win) == -1) {
-        return;
-      }
-      if (win->runtime->topmost_active_region_refresh) {
-        win->runtime->topmost_active_region = [](const wmWindow *win) -> const ARegion * {
-          for (const wmEventHandler &handler : win->runtime->modalhandlers) {
-            if (const ARegion *region = ui::handler_owning_region(handler)) {
-              return region;
-            }
-          }
-          return WM_window_get_active_screen(win)->active_region;
-        }(win);
-        win->runtime->topmost_active_region_refresh = false;
-      }
-    }));
 
     bScreen *screen = WM_window_get_active_screen(&win);
 
@@ -5299,8 +5277,9 @@ void WM_event_free_ui_handler_all(bContext *C,
     if (handler_base.type == WM_HANDLER_TYPE_UI) {
       wmEventHandler_UI *handler = reinterpret_cast<wmEventHandler_UI *>(&handler_base);
       if ((handler->handle_fn == handle_fn) && (handler->remove_fn == remove_fn)) {
-        remove_fn(C, handler->user_data);
+        /* Unlink first, the callback frees `user_data` which a handler lookup would read. */
         BLI_remlink(handlers, handler);
+        remove_fn(C, handler->user_data);
         wm_event_free_handler(&handler->head);
       }
     }

@@ -197,6 +197,7 @@ enum ModSide {
 
 static void wm_window_set_drawable(wmWindowManager *wm, wmWindow *win, bool activate);
 static bool wm_window_timers_process(const bContext *C, int *sleep_us_p);
+static void wm_window_text_cursor_timer_step(wmWindow *win);
 static uint8_t wm_ghost_modifier_query(const enum ModSide side);
 
 bool wm_get_screensize(int r_size[2])
@@ -1841,7 +1842,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
 
   switch (type) {
     case GHOST_kEventWindowDeactivate: {
-      WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_PAUSE, win);
+      WM_window_text_cursor_blink_stop(win);
       wm_window_update_eventstate_modifiers_clear(wm, win, event_time_ms);
 
       wm_event_add_ghostevent(wm, win, type, data, event_time_ms);
@@ -1850,7 +1851,6 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
       break;
     }
     case GHOST_kEventWindowActivate: {
-      WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_RESTART, win);
       /* Ensure the event state matches modifiers (window was inactive). */
       wm_window_update_eventstate_modifiers(wm, win, event_time_ms);
 
@@ -1860,6 +1860,7 @@ static bool ghost_event_proc(const GHOST_IEvent *ghost_event, GHOST_TUserDataPtr
       /* No context change! `C->wm->runtime->windrawable` is drawable, or for area queues. */
       wm->runtime->winactive = win;
       win->active = 1;
+      WM_window_text_cursor_blink_restart(win);
       wm_window_csd_title_redraw_tag(wm, win);
 
       /* Zero the `keymodifier`, it hangs on hotkeys that open windows otherwise. */
@@ -2193,6 +2194,10 @@ static bool wm_window_timers_process(const bContext *C, int *sleep_us_p)
     }
     else if (wt.event_type == TIMERNOTIFIER) {
       WM_main_add_notifier(POINTER_AS_UINT(wt.customdata), nullptr);
+    }
+    else if (wt.event_type == TIMERTEXTCURSOR) {
+      BLI_assert(wt.win->runtime->text_cursor_timer == &wt);
+      wm_window_text_cursor_timer_step(wt.win);
     }
     else if (wmWindow *win = wt.win) {
       wmEvent event;
@@ -2557,6 +2562,15 @@ void WM_event_timer_sleep(wmWindowManager *wm, wmWindow * /*win*/, wmTimer *time
   timer->sleep = do_sleep;
 }
 
+/** Start the timer's cycle from now, keeping its step. */
+static void wm_window_timer_reset(wmTimer *wt)
+{
+  wt->time_last = BLI_time_now_seconds();
+  wt->time_next = wt->time_last + wt->time_step;
+  wt->time_start = wt->time_last;
+  wt->time_duration = 0.0;
+}
+
 wmTimer *WM_event_timer_add(wmWindowManager *wm,
                             wmWindow *win,
                             const wmEventType event_type,
@@ -2568,10 +2582,8 @@ wmTimer *WM_event_timer_add(wmWindowManager *wm,
   BLI_assert(time_step >= 0.0f);
 
   wt->event_type = event_type;
-  wt->time_last = BLI_time_now_seconds();
-  wt->time_next = wt->time_last + time_step;
-  wt->time_start = wt->time_last;
   wt->time_step = time_step;
+  wm_window_timer_reset(wt);
   wt->win = win;
 
   BLI_addtail(&wm->runtime->timers, wt);
@@ -2588,10 +2600,8 @@ wmTimer *WM_event_timer_add_notifier(wmWindowManager *wm,
   BLI_assert(time_step >= 0.0f);
 
   wt->event_type = TIMERNOTIFIER;
-  wt->time_last = BLI_time_now_seconds();
-  wt->time_next = wt->time_last + time_step;
-  wt->time_start = wt->time_last;
   wt->time_step = time_step;
+  wm_window_timer_reset(wt);
   wt->win = win;
   wt->customdata = POINTER_FROM_UINT(type);
   wt->flags |= WM_TIMER_NO_FREE_CUSTOM_DATA;
@@ -3663,10 +3673,123 @@ std::optional<IndexRange> WM_window_IME_composite_select_range(const wmIMEData *
 }
 #endif /* WITH_INPUT_IME */
 
-void WM_window_topmost_active_region_tag_refresh(const wmWindow *win)
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Focus Region
+ * \{ */
+
+ARegion *WM_window_focus_region_get(const wmWindow *win)
 {
-  win->runtime->topmost_active_region_refresh = true;
-  win->runtime->topmost_active_region = nullptr;
+  for (const wmEventHandler &handler : win->runtime->modalhandlers) {
+    if (ARegion *region = ui::handler_owning_region(handler)) {
+      return region;
+    }
+  }
+  const bScreen *screen = WM_window_get_active_screen(win);
+  return screen ? screen->active_region : nullptr;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Text Cursor Blink Timer
+ * \{ */
+
+/** Half a blink cycle in seconds. */
+static constexpr double TEXT_CURSOR_BLINK_INTERVAL = 0.6;
+/** Stop blinking after this long without a restart, in seconds. */
+static constexpr double TEXT_CURSOR_BLINK_TIMEOUT = 30.0;
+
+/** Tag \a region to draw its cursor in the current blink phase. */
+static void wm_window_text_cursor_region_tag(ARegion *region)
+{
+  BLI_assert(region->runtime->text_cursor_overlay.has_value());
+  if (bool(region->runtime->type->flag & ARegionTypeFlag::DrawTextCursor)) {
+    ED_region_tag_redraw_editor_overlays(region);
+  }
+  else if (!std::holds_alternative<std::monostate>(region->runtime->text_cursor_overlay->rect)) {
+    region->runtime->do_draw |= RGN_DRAW_TEXT_CURSOR;
+  }
+}
+
+/** Tag every region with a cursor overlay, any of them may have been drawn in the off phase. */
+static void wm_window_text_cursor_region_tag_all(wmWindow *win)
+{
+  bScreen *screen = WM_window_get_active_screen(win);
+  if (screen == nullptr) {
+    return;
+  }
+  ED_screen_areas_iter (win, screen, area) {
+    for (ARegion &region : area->regionbase) {
+      if (region.runtime->text_cursor_overlay) {
+        wm_window_text_cursor_region_tag(&region);
+      }
+    }
+  }
+  for (ARegion &region : screen->regionbase) {
+    if (region.runtime->text_cursor_overlay) {
+      wm_window_text_cursor_region_tag(&region);
+    }
+  }
+}
+
+static void wm_window_text_cursor_timer_step(wmWindow *win)
+{
+  ARegion *region = WM_window_focus_region_get(win);
+  if (region == nullptr || !region->runtime->text_cursor_overlay ||
+      (win->runtime->text_cursor_timer->time_duration >= TEXT_CURSOR_BLINK_TIMEOUT))
+  {
+    WM_window_text_cursor_blink_stop(win);
+    return;
+  }
+  wm_window_text_cursor_region_tag(region);
+}
+
+void WM_window_text_cursor_blink_restart(wmWindow *win)
+{
+  if (win == nullptr || !win->active || (U.uiflag & USER_REDUCE_MOTION)) {
+    return;
+  }
+  const ARegion *region = WM_window_focus_region_get(win);
+  if (region == nullptr || !region->runtime->text_cursor_overlay) {
+    return;
+  }
+  if (wmTimer *timer = win->runtime->text_cursor_timer) {
+    /* Reset the phase in place, this runs on every key press. */
+    wm_window_timer_reset(timer);
+    /* The focus may have moved, the previous region only redraws when tagged. */
+    wm_window_text_cursor_region_tag_all(win);
+    return;
+  }
+  wmWindowManager *wm = G_MAIN->wm.first();
+  if (wm == nullptr) {
+    return;
+  }
+  win->runtime->text_cursor_timer = WM_event_timer_add(
+      wm, win, TIMERTEXTCURSOR, TEXT_CURSOR_BLINK_INTERVAL);
+}
+
+void WM_window_text_cursor_blink_stop(wmWindow *win)
+{
+  wmTimer *timer = win->runtime->text_cursor_timer;
+  if (timer == nullptr) {
+    return;
+  }
+  if (wmWindowManager *wm = G_MAIN->wm.first()) {
+    WM_event_timer_remove(wm, win, timer);
+  }
+  win->runtime->text_cursor_timer = nullptr;
+  wm_window_text_cursor_region_tag_all(win);
+}
+
+bool WM_window_text_cursor_is_visible(const wmWindow *win)
+{
+  const wmTimer *timer = win->runtime->text_cursor_timer;
+  if (timer == nullptr) {
+    return true;
+  }
+  return (int(timer->time_duration / TEXT_CURSOR_BLINK_INTERVAL) % 2) == 0;
 }
 
 /** \} */

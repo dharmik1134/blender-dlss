@@ -1201,7 +1201,7 @@ static void text_edit_draw(const bContext *C)
   if (!seq::effects_can_render_text(strip)) {
     return;
   }
-  ED_region_ensure_blink_cursor_overlay(C, region);
+  ED_region_text_cursor_overlay_ensure(CTX_wm_window(C), region);
 
   GPUVertFormat *format = immVertexFormat();
   const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);

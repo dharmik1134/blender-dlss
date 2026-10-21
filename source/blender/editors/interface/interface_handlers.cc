@@ -525,11 +525,6 @@ void text_button_update_cursor_pos(Button *button, const rctf &rect)
   handle->region->runtime->text_cursor_overlay->rect = rect;
 }
 
-static void text_button_reset_cursor_timer(HandleButtonData *data)
-{
-  WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_RESTART, data->window);
-}
-
 struct AfterFunc {
   AfterFunc *next, *prev;
 
@@ -2257,7 +2252,6 @@ static bool but_drag_init(bContext *C, Button *but, HandleButtonData *data, cons
                               handler_region_drag_toggle_remove,
                               drag_info,
                               WM_HANDLER_BLOCKING);
-      WM_window_topmost_active_region_tag_refresh(data->window);
       CTX_wm_region_set(C, region_prev);
 
       /* Initialize alignment for single row/column regions,
@@ -3323,7 +3317,7 @@ static bool textedit_delete_selection(Button *but, TextEdit &text_edit)
  */
 static void textedit_set_cursor_pos(Button *but, const ARegion *region, const float2 xy)
 {
-  text_button_reset_cursor_timer(but->active);
+  WM_window_text_cursor_blink_restart(but->active->window);
   if (but->type == ButtonType::TextBox) {
     textbox_textedit_set_cursor_pos(static_cast<ButtonTextBox *>(but), region, xy);
     return;
@@ -3486,7 +3480,7 @@ static void textedit_move(Button *but,
                           eStrCursorJumpType jump,
                           bool jump_all_multiline = false)
 {
-  text_button_reset_cursor_timer(but->active);
+  WM_window_text_cursor_blink_restart(but->active->window);
   Vector<StringRef> lines = {text_edit.edit_string};
   if (but->type == ButtonType::TextBox && jump == STRCUR_JUMP_ALL && !jump_all_multiline) {
     lines = textbox_wrap_lines(static_cast<ButtonTextBox *>(but));
@@ -3825,14 +3819,6 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
   TextEdit &text_edit = data->text_edit;
   wmWindow *win = data->window;
 
-  WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_PAUSE, win);
-  WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_RESTART, win);
-
-  if (data->region->runtime->type->regionid != RGN_TYPE_TEMPORARY) {
-    /* Ensure active region is updated when activating button with operators. */
-    WM_window_topmost_active_region_tag_refresh(win);
-  }
-
   const bool is_num_but = ELEM(but->type, ButtonType::Num, ButtonType::NumSlider);
   const bool is_textbox = ELEM(but->type, ButtonType::TextBox);
 
@@ -3984,8 +3970,6 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
   }
 #endif
   data->region->runtime->text_cursor_overlay = bke::TextCursorOverlay{};
-  WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_PAUSE, CTX_wm_window(C));
-  WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_RESTART, CTX_wm_window(C));
   theme::get_color_4fv(TH_WIDGET_TEXT_CURSOR, data->region->runtime->text_cursor_overlay->color);
 }
 
@@ -4057,9 +4041,7 @@ static void textedit_end(bContext *C, Button *but, HandleButtonData *data)
 #ifdef WITH_INPUT_IME
   textedit_ime_end(win, but);
 #endif
-  WM_event_timer_remove(data->wm, win, data->region->runtime->text_cursor_overlay->timer);
-  data->region->runtime->text_cursor_overlay = std::nullopt;
-  WM_window_topmost_active_region_tag_refresh(win);
+  ED_region_text_cursor_overlay_clear(data->region);
 }
 
 static void textedit_next_but(Block *block, Button *actbut, HandleButtonData *data)
@@ -4571,7 +4553,7 @@ static int do_but_textedit(
     textbox_scroll_to_cursor(textbox);
   }
   if (changed) {
-    text_button_reset_cursor_timer(data);
+    WM_window_text_cursor_blink_restart(data->window);
     /* The undo stack may be nullptr if an event exits editing. */
     if ((skip_undo_push == false) && (text_edit.undo_stack_text != nullptr)) {
       textedit_undo_push(text_edit.undo_stack_text, text_edit.edit_string, but->pos);
@@ -9076,24 +9058,6 @@ static int do_but_TRACKPREVIEW(
   return WM_UI_HANDLER_CONTINUE;
 }
 
-static int region_cursor_handler(bContext *C, ARegion *region, const wmEvent *event)
-{
-  if (event->type == TIMER && region->runtime->text_cursor_overlay &&
-      region->runtime->text_cursor_overlay->timer == event->customdata)
-  {
-    region->runtime->do_draw |= RGN_DRAW_TEXT_CURSOR;
-    /* Stop blink timer after 30 seconds. */
-    if (region->runtime->text_cursor_overlay->timer->time_duration >= 30.0) {
-      region->runtime->text_cursor_overlay->inactive = true;
-      WM_event_timer_remove(
-          CTX_wm_manager(C), CTX_wm_window(C), region->runtime->text_cursor_overlay->timer);
-      region->runtime->text_cursor_overlay->timer = nullptr;
-    }
-    return WM_UI_HANDLER_BREAK;
-  }
-  return WM_UI_HANDLER_CONTINUE;
-}
-
 static int do_button(bContext *C, Block *block, Button *but, const wmEvent *event)
 {
   HandleButtonData *data = but->active;
@@ -9199,9 +9163,6 @@ static int do_button(bContext *C, Block *block, Button *but, const wmEvent *even
     {
       return WM_UI_HANDLER_BREAK;
     }
-  }
-  if (region_cursor_handler(C, data->region, event) == WM_UI_HANDLER_BREAK) {
-    return WM_UI_HANDLER_BREAK;
   }
   if (but->flag & BUT_DISABLED) {
     /* It's important to continue here instead of breaking since breaking causes the event to be
@@ -9694,7 +9655,6 @@ static void button_activate_state(bContext *C, Button *but, HandleButtonState st
                                 nullptr,
                                 data,
                                 eWM_EventHandlerFlag(0));
-        WM_window_topmost_active_region_tag_refresh(data->window);
       }
     }
     else {
@@ -9702,7 +9662,6 @@ static void button_activate_state(bContext *C, Button *but, HandleButtonState st
         /* true = postpone free */
         WM_event_remove_ui_handler(
             &data->window->runtime->modalhandlers, handler_region_menu, nullptr, data, true);
-        WM_window_topmost_active_region_tag_refresh(data->window);
       }
     }
   }
@@ -9714,6 +9673,8 @@ static void button_activate_state(bContext *C, Button *but, HandleButtonState st
 
   if (state == BUTTON_STATE_TEXT_EDITING) {
     block_interaction_begin_ensure(C, but->block, data, true);
+    /* Must run after the handler is added above, so the focus lookup finds this button. */
+    WM_window_text_cursor_blink_restart(data->window);
   }
   else if (state == BUTTON_STATE_EXIT) {
     if (data->state == BUTTON_STATE_NUM_EDITING) {
@@ -13222,8 +13183,10 @@ static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
       reset_pie = true;
     }
 
-    popup_block_free(C, menu);
+    /* Remove the handler before freeing the block, otherwise restarting
+     * the cursor blink finds this popup as the focus region. */
     popup_handlers_remove(&win->runtime->modalhandlers, menu);
+    popup_block_free(C, menu);
     CTX_wm_region_popup_set(C, nullptr);
 
 #ifdef USE_DRAG_TOGGLE
@@ -13298,33 +13261,6 @@ void region_handlers_add(ListBaseT<wmEventHandler> *handlers)
       nullptr, handlers, region_handler, region_handler_remove, nullptr, eWM_EventHandlerFlag(0));
 }
 
-static int region_cursor_handler(bContext *C, const wmEvent *event, void *)
-{
-  ARegion *region = CTX_wm_region(C);
-  if (region_cursor_handler(C, region, event) == WM_UI_HANDLER_BREAK) {
-    /* View3d do its own cursor drawing, tag to redraw overlays. */
-    if (region->regiontype == RGN_TYPE_WINDOW && CTX_wm_view3d(C)) {
-      ED_region_tag_redraw_editor_overlays(region);
-    }
-    return WM_UI_HANDLER_BREAK;
-  }
-  return WM_UI_HANDLER_CONTINUE;
-}
-
-static void region_cursor_handler_remove(bContext * /*C*/, void *) {}
-
-void region_cursor_timers_add(ListBaseT<wmEventHandler> *handlers)
-{
-  WM_event_remove_ui_handler(
-      handlers, region_cursor_handler, region_cursor_handler_remove, nullptr, false);
-  WM_event_add_ui_handler(nullptr,
-                          handlers,
-                          region_cursor_handler,
-                          region_cursor_handler_remove,
-                          nullptr,
-                          eWM_EventHandlerFlag(0));
-}
-
 void popup_handlers_add(bContext *C,
                         ListBaseT<wmEventHandler> *handlers,
                         PopupBlockHandle *popup,
@@ -13343,9 +13279,6 @@ void popup_handlers_add(bContext *C,
 
   WM_event_add_ui_handler(
       C, handlers, popup_handler, popup_handler_remove, popup, eWM_EventHandlerFlag(flag));
-  if (wmWindow *win = CTX_wm_window(C)) {
-    WM_window_topmost_active_region_tag_refresh(win);
-  }
 }
 
 void popup_handlers_remove(ListBaseT<wmEventHandler> *handlers, PopupBlockHandle *popup)
@@ -13379,10 +13312,9 @@ void popup_handlers_remove(ListBaseT<wmEventHandler> *handlers, PopupBlockHandle
 void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers)
 {
   WM_event_free_ui_handler_all(C, handlers, popup_handler, popup_handler_remove);
-  WM_window_topmost_active_region_tag_refresh(CTX_wm_window(C));
 }
 
-const ARegion *handler_owning_region(const wmEventHandler &handler_base)
+ARegion *handler_owning_region(const wmEventHandler &handler_base)
 {
   if (handler_base.type != WM_HANDLER_TYPE_UI || (handler_base.flag & WM_HANDLER_DO_FREE)) {
     return nullptr;
@@ -13393,10 +13325,6 @@ const ARegion *handler_owning_region(const wmEventHandler &handler_base)
   }
   if (handler.handle_fn == handler_region_menu) {
     return static_cast<const HandleButtonData *>(handler.user_data)->region;
-  }
-  if (handler.handle_fn == handler_region_drag_toggle) {
-    /* The button's region is set in the context when adding this handler. */
-    return handler.context.region;
   }
   return nullptr;
 }

@@ -343,8 +343,10 @@ static void text_main_region_draw(const bContext *C, ARegion *region)
   // view2d_view_ortho(v2d);
 
   /* Data. */
-  if (st->text)
-    draw_text_main(C, st, region);
+  if (st->text) {
+    ED_region_text_cursor_overlay_ensure(CTX_wm_window(C), region);
+    draw_text_main(st, region);
+  }
 
   /* Reset view matrix. */
   // view2d_view_restore(C);
@@ -533,7 +535,6 @@ void ED_spacetype_text()
   /* Regions: main window. */
   art = MEM_new_zeroed<ARegionType>("spacetype text region");
   art->regionid = RGN_TYPE_WINDOW;
-  art->keymapflag = ED_CURSOR_UI;
   art->init = text_main_region_init;
   art->draw = text_main_region_draw;
   art->cursor = text_cursor;

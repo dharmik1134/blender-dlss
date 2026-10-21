@@ -201,7 +201,6 @@ struct SpaceType {
 /* Region types are also defined using spacetypes_init, via a callback. */
 
 struct wmRegionListenerParams {
-  wmWindowManager *wm;
   wmWindow *window;
   /** Can be NULL when the region is not part of an area. */
   ScrArea *area;
@@ -251,6 +250,11 @@ enum class ARegionTypeFlag {
    * searching.
    */
   UsePanelCategoriesSearch = (1 << 3),
+  /**
+   * The region draws its own text cursor, leaving #TextCursorOverlay::rect unset,
+   * so a blink redraws its editor overlays instead of the window's cursor overlay.
+   */
+  DrawTextCursor = (1 << 4),
 };
 ENUM_OPERATORS(ARegionTypeFlag)
 
@@ -430,7 +434,8 @@ struct ARegionType {
                                                      const ARegion *region,
                                                      ARegionIMECursor *r_cursor);
   /**
-   * Checks if the active blinking cursor is still valid, it would get removed if not.
+   * Return false to remove the region's text cursor overlay, checked before it draws.
+   * The region's own draw creates the overlay, see #ED_region_text_cursor_overlay_ensure.
    */
   bool (*poll_blink_cursor)(const wmWindow *win,
                             const ScrArea *area,
@@ -637,24 +642,13 @@ enum ARegionRuntimeFlag : uint8_t {
 };
 ENUM_OPERATORS(ARegionRuntimeFlag)
 
-static constexpr double TEXT_EDIT_CURSOR_BLINK_INTERVAL = 0.6f;
-
 /**
  * Region text-edit cursor overlay.
  */
 struct TextCursorOverlay {
-  /**
-   * Text cursor rectangle relative to the region, this can be unset if the cursor is not visible
-   * or if the region draws its own overlay.
-   */
+  /** Text cursor rectangle relative to the region, unset while the cursor is not visible. */
   std::variant<std::monostate, rctf, std::array<float2, 4>> rect = {};
-  wmTimer *timer = nullptr;
   float color[4];
-
-  /** */
-  bool inactive = false;
-
-  bool is_blink() const;
 };
 
 struct ARegionRuntime {

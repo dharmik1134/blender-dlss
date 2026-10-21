@@ -1369,7 +1369,7 @@ void ED_spacetype_sequencer()
 #endif
   art->poll_blink_cursor = sequencer_preview_region_poll_blink_cursor;
   art->listener = sequencer_preview_region_listener;
-  art->keymapflag = ED_KEYMAP_TOOL | ED_KEYMAP_GIZMO | ED_KEYMAP_GPENCIL | ED_CURSOR_UI;
+  art->keymapflag = ED_KEYMAP_TOOL | ED_KEYMAP_GIZMO | ED_KEYMAP_GPENCIL;
   BLI_addhead(&st->regiontypes, art);
 
   /* List-view/buttons. */

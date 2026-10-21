@@ -28,6 +28,7 @@ struct wmGesture;
 struct wmJob;
 struct wmDrag;
 struct wmPaintCursor;
+struct wmTimer;
 struct WindowDrawCB;
 
 namespace bke {
@@ -241,10 +242,8 @@ struct WindowRuntime {
   /** Private runtime info to show text in the status bar. */
   void *cursor_keymap_status = nullptr;
 
-  /** Topmost active region in the screen that is most likely to consume key events, this includes
-   * popup regions.*/
-  const ARegion *topmost_active_region = nullptr;
-  bool topmost_active_region_refresh = false;
+  /** Text cursor blink timer, null while nothing blinks. */
+  wmTimer *text_cursor_timer = nullptr;
 
   WindowRuntime() = default;
   ~WindowRuntime();

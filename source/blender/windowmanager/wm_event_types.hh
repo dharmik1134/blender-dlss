@@ -343,15 +343,16 @@ enum wmEventType : int16_t {
   // INPUTCHANGE = 0x0103,   /* Input connected or disconnected, (259). */ /* UNUSED. */
   WINDEACTIVATE = 0x0104, /* Window is deactivated, focus lost, (260). */
   /* Timer: 0x011x. */
-  TIMER = 0x0110,         /* Timer event, passed on to all queues (272). */
-  TIMER0 = 0x0111,        /* Timer event, slot for internal use (273). */
-  TIMER1 = 0x0112,        /* Timer event, slot for internal use (274). */
-  TIMER2 = 0x0113,        /* Timer event, slot for internal use (275). */
-  TIMERJOBS = 0x0114,     /* Timer event, jobs system (276). */
-  TIMERAUTOSAVE = 0x0115, /* Timer event, autosave (277). */
-  TIMERREPORT = 0x0116,   /* Timer event, reports (278). */
-  TIMERREGION = 0x0117,   /* Timer event, region slide in/out (279). */
-  TIMERNOTIFIER = 0x0118, /* Timer event, notifier sender (280). */
+  TIMER = 0x0110,           /* Timer event, passed on to all queues (272). */
+  TIMER0 = 0x0111,          /* Timer event, slot for internal use (273). */
+  TIMER1 = 0x0112,          /* Timer event, slot for internal use (274). */
+  TIMER2 = 0x0113,          /* Timer event, slot for internal use (275). */
+  TIMERJOBS = 0x0114,       /* Timer event, jobs system (276). */
+  TIMERAUTOSAVE = 0x0115,   /* Timer event, autosave (277). */
+  TIMERREPORT = 0x0116,     /* Timer event, reports (278). */
+  TIMERREGION = 0x0117,     /* Timer event, region slide in/out (279). */
+  TIMERNOTIFIER = 0x0118,   /* Timer event, notifier sender (280). */
+  TIMERTEXTCURSOR = 0x0119, /* Timer event, text cursor blink (281). */
 /* Timer max (287). */
 #define _TIMER_MAX 0x011F
 

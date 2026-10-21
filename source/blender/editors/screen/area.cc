@@ -21,7 +21,6 @@
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
-#include "BLI_time.hh"
 #include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
@@ -120,48 +119,6 @@ void ED_region_do_listen(wmRegionListenerParams *params)
         case ND_UI_FONT: {
           ui::invalidate_text_wrap_cache(*region);
           ED_region_tag_redraw(region);
-          break;
-        }
-        case ND_UI_TEXT_BLINK_TIMER_PAUSE: {
-          if (params->window != notifier->reference) {
-            break;
-          }
-          if (region->runtime->text_cursor_overlay && region->runtime->text_cursor_overlay->timer)
-          {
-            WM_event_timer_remove(
-                params->wm, params->window, region->runtime->text_cursor_overlay->timer);
-            region->runtime->text_cursor_overlay->timer = nullptr;
-            region->runtime->do_draw |= RGN_DRAW_TEXT_CURSOR;
-            if (region->regiontype == RGN_TYPE_WINDOW && params->area->spacetype == SPACE_VIEW3D) {
-              region->runtime->do_draw |= RGN_DRAW_EDITOR_OVERLAYS;
-            }
-          }
-          break;
-        }
-        case ND_UI_TEXT_BLINK_TIMER_RESTART: {
-          if (params->window != notifier->reference) {
-            break;
-          }
-          if (!region->runtime->text_cursor_overlay) {
-            break;
-          }
-          if (params->window->runtime->topmost_active_region != region) {
-            BLI_assert(!region->runtime->text_cursor_overlay->timer);
-            break;
-          }
-          if (region->runtime->text_cursor_overlay->timer) {
-            WM_event_timer_remove(
-                params->wm, params->window, region->runtime->text_cursor_overlay->timer);
-          }
-          if (region->regiontype == RGN_TYPE_WINDOW && params->area->spacetype == SPACE_VIEW3D) {
-            region->runtime->do_draw |= RGN_DRAW_EDITOR_OVERLAYS;
-          }
-          region->runtime->text_cursor_overlay->inactive = false;
-          if (!(U.uiflag & USER_REDUCE_MOTION)) {
-            region->runtime->text_cursor_overlay->timer = WM_event_timer_add(
-                params->wm, params->window, TIMER, bke::TEXT_EDIT_CURSOR_BLINK_INTERVAL);
-          }
-          region->runtime->do_draw |= RGN_DRAW_TEXT_CURSOR;
           break;
         }
         default:
@@ -2210,9 +2167,6 @@ static void ed_default_handlers(wmWindowManager *wm,
   /* NOTE: add-handler checks if it already exists. */
 
   /* XXX: it would be good to have bound-box checks for some of these. */
-  if (region && flag & ED_CURSOR_UI) {
-    ui::region_cursor_timers_add(handlers);
-  }
   if (flag & ED_KEYMAP_UI) {
     wmKeyMap *keymap = WM_keymap_ensure(
         wm->runtime->defaultconf, "User Interface", SPACE_EMPTY, RGN_TYPE_WINDOW);
@@ -2940,7 +2894,6 @@ void ED_area_swapspace(bContext *C, ScrArea *sa1, ScrArea *sa2)
   for (wmWindow &win : wm->windows) {
     if (bScreen *screen = WM_window_get_active_screen(&win)) {
       screen->active_region = nullptr;
-      WM_window_topmost_active_region_tag_refresh(&win);
     }
   }
 
@@ -4436,30 +4389,18 @@ void ED_region_header_init(ARegion *region)
   region->flag |= RGN_FLAG_INDICATE_OVERFLOW;
 }
 
-void ED_region_ensure_blink_cursor_overlay(const bContext *C, const ARegion *region)
+void ED_region_text_cursor_overlay_ensure(wmWindow *win, const ARegion *region)
 {
-  wmWindow *win = CTX_wm_window(C);
-  wmWindowManager *wm = CTX_wm_manager(C);
+  if (region->runtime->text_cursor_overlay) {
+    return;
+  }
+  region->runtime->text_cursor_overlay = bke::TextCursorOverlay{};
+  WM_window_text_cursor_blink_restart(win);
+}
 
-  if (!region->runtime->text_cursor_overlay) {
-    region->runtime->text_cursor_overlay = bke::TextCursorOverlay{};
-  }
-  /* Ensure timer is set when this region is the topmost active region. */
-  if (region == win->runtime->topmost_active_region && win->active) {
-    if (!region->runtime->text_cursor_overlay->timer &&
-        !region->runtime->text_cursor_overlay->inactive)
-    {
-      if (!(U.uiflag & USER_REDUCE_MOTION)) {
-        region->runtime->text_cursor_overlay->timer = WM_event_timer_add(
-            CTX_wm_manager(C), win, TIMER, bke::TEXT_EDIT_CURSOR_BLINK_INTERVAL);
-      }
-    }
-  }
-  else if (region->runtime->text_cursor_overlay->timer) {
-    /* Remove timer if this region is not the topmost active region. */
-    WM_event_timer_remove(wm, win, region->runtime->text_cursor_overlay->timer);
-    region->runtime->text_cursor_overlay->timer = nullptr;
-  }
+void ED_region_text_cursor_overlay_clear(const ARegion *region)
+{
+  region->runtime->text_cursor_overlay = std::nullopt;
 }
 
 /** \} */

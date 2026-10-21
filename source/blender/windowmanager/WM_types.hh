@@ -600,10 +600,8 @@ struct wmNotifier {
 
 /* Changes in theme preferences that affects UI text drawing. */
 #define ND_UI_FONT (1 << 16)
-#define ND_UI_LANG (2 << 16)
 
-#define ND_UI_TEXT_BLINK_TIMER_RESTART (3 << 16)
-#define ND_UI_TEXT_BLINK_TIMER_PAUSE (4 << 16)
+#define ND_UI_LANG (2 << 16)
 
 /* Subtype, 256 entries too. */
 #define NOTE_SUBTYPE 0x0000FF00

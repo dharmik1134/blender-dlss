@@ -422,19 +422,15 @@ static void wm_region_draw_overlay(bContext *C, const ScrArea *area, ARegion *re
 }
 
 /**
- * Draws the region cursor overlay if active, it would remove it if is not valid anymore.
+ * Draw the region's text cursor overlay,
+ * clearing it when #ARegionType::poll_blink_cursor fails.
  * \param area: The area that owns the region, nullptr for floating regions.
+ * \param is_focus: The region receives key events, see #WM_window_focus_region_get.
  */
-static void wm_region_draw_cursor_overlay(bContext *C,
-                                          wmWindowManager *wm,
-                                          wmWindow *window,
-                                          ScrArea *area,
-                                          ARegion &region,
-                                          bool is_topmost_active)
+static void wm_region_draw_cursor_overlay(
+    bContext *C, wmWindow *window, ScrArea *area, ARegion &region, const bool is_focus)
 {
-  if (!region.runtime->text_cursor_overlay.has_value()) {
-    return;
-  }
+  BLI_assert(region.runtime->text_cursor_overlay.has_value());
 
   if (region.runtime->type->poll_blink_cursor) {
     ScrArea *restore_area = CTX_wm_area(C);
@@ -454,11 +450,7 @@ static void wm_region_draw_cursor_overlay(bContext *C,
       CTX_wm_region_popup_set(C, &region);
     }
     if (!region.runtime->type->poll_blink_cursor(window, area, &region, C)) {
-      if (region.runtime->text_cursor_overlay->timer) {
-        WM_event_timer_remove(wm, window, region.runtime->text_cursor_overlay->timer);
-        region.runtime->text_cursor_overlay->timer = nullptr;
-      }
-      region.runtime->text_cursor_overlay = std::nullopt;
+      ED_region_text_cursor_overlay_clear(&region);
       return;
     }
   }
@@ -466,7 +458,7 @@ static void wm_region_draw_cursor_overlay(bContext *C,
   if (std::holds_alternative<std::monostate>(region.runtime->text_cursor_overlay->rect)) {
     return;
   }
-  if (region.runtime->text_cursor_overlay->is_blink()) {
+  if (is_focus && !WM_window_text_cursor_is_visible(window)) {
     return;
   }
   GPU_viewport(region.winrct.xmin, region.winrct.ymin, region.winx, region.winy);
@@ -477,7 +469,7 @@ static void wm_region_draw_cursor_overlay(bContext *C,
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   float4 color = region.runtime->text_cursor_overlay->color;
 
-  if (!is_topmost_active) {
+  if (!is_focus) {
     color[3] *= 0.5f;
   }
   immUniformColor4fv(color);
@@ -1203,6 +1195,11 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
     if (!region.runtime->visible) {
       continue;
     }
+    /* Don't do redraw when it's only tagged for text cursor blink. */
+    if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR) {
+      region.runtime->do_draw = 0;
+      continue;
+    }
     CTX_wm_region_popup_set(C, &region);
 
     GPU_debug_group_begin("Menu");
@@ -1254,7 +1251,13 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 #if 0
   GPU_clear_color(0, 0, 0, 0);
 #endif
-  const ARegion *topmost_active_region = win->runtime->topmost_active_region;
+
+  const ARegion *focus_region = WM_window_focus_region_get(win);
+  auto draw_cursor_overlay_fn = [&](ScrArea *area, ARegion &region) {
+    if (region.runtime->text_cursor_overlay.has_value()) {
+      wm_region_draw_cursor_overlay(C, win, area, region, focus_region == &region);
+    }
+  };
 
   /* Blit non-overlapping area regions. */
   ED_screen_areas_iter (win, screen, area) {
@@ -1281,10 +1284,10 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       const bool do_draw_overlay = (region.runtime->type && region.runtime->type->draw_overlay);
       const bool do_draw_text_cursor = region.runtime->text_cursor_overlay.has_value();
 #ifdef WITH_INPUT_IME
-      /* Only try to draw IME composition if the region is the topmost active. */
-      const bool do_draw_ime = (topmost_active_region == &region) &&
-                               win->runtime->ime_data_is_composing &&
-                               win->runtime->ime_owner == bke::wmIMEOwnerType::Region;
+      /* Only try to draw IME composition if the region has focus. */
+      const bool do_draw_ime = win->runtime->ime_data_is_composing &&
+                               (win->runtime->ime_owner == bke::wmIMEOwnerType::Region) &&
+                               (focus_region == &region);
 #else
       constexpr bool do_draw_ime = false;
 #endif
@@ -1310,10 +1313,10 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
         wmWindowViewport(win);
       }
 #endif
-      if ((!do_draw_ime || win->runtime->ime_owner == bke::wmIMEOwnerType::Button) &&
-          do_draw_text_cursor)
-      {
-        wm_region_draw_cursor_overlay(C, wm, win, area, region, topmost_active_region == &region);
+      /* The composite replaces the cursor,
+       * the 3D viewport dims its own instead, see #overlay::Text. */
+      if (!do_draw_ime || win->runtime->ime_owner == bke::wmIMEOwnerType::Button) {
+        draw_cursor_overlay_fn(area, region);
       }
       CTX_wm_region_set(C, nullptr);
       CTX_wm_area_set(C, nullptr);
@@ -1329,7 +1332,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       }
       if (region.overlap) {
         wm_draw_region_blend(&region, 0, true);
-        wm_region_draw_cursor_overlay(C, wm, win, area, region, topmost_active_region == &region);
+        draw_cursor_overlay_fn(area, region);
       }
     }
   }
@@ -1356,7 +1359,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       continue;
     }
     wm_draw_region_blend(&region, 0, true);
-    wm_region_draw_cursor_overlay(C, wm, win, nullptr, region, topmost_active_region == &region);
+    draw_cursor_overlay_fn(nullptr, region);
   }
 
   /* Needs pixel coords in screen. */

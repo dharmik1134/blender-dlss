@@ -1549,7 +1549,7 @@ static void draw_brackets(const SpaceText *st, const TextDrawContext *tdc, ARegi
 /** \name Main Region Drawing
  * \{ */
 
-void draw_text_main(const bContext *C, SpaceText *st, ARegion *region)
+void draw_text_main(SpaceText *st, ARegion *region)
 {
   TextDrawContext tdc = {0};
   Text *text = st->text;
@@ -1565,7 +1565,6 @@ void draw_text_main(const bContext *C, SpaceText *st, ARegion *region)
   if (!text) {
     return;
   }
-  ED_region_ensure_blink_cursor_overlay(C, region);
 
   /* DPI controlled line height and font size. */
   st->runtime->line_height_px = (U.widget_unit * st->line_height) / 20;

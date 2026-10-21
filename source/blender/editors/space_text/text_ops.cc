@@ -67,11 +67,6 @@
 
 namespace blender {
 
-static void text_reset_cursor_timer(const bContext &C)
-{
-  WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_RESTART, CTX_wm_window(&C));
-}
-
 static void space_text_screen_clamp(SpaceText *st, const ARegion *region);
 
 /* -------------------------------------------------------------------- */
@@ -356,7 +351,7 @@ void text_update_edited(Text *text)
 
 static wmOperatorStatus text_new_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Main *bmain = CTX_data_main(C);
   Text *text;
@@ -423,7 +418,7 @@ static void text_open_cancel(bContext * /*C*/, wmOperator *op)
 
 static wmOperatorStatus text_open_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Main *bmain = CTX_data_main(C);
   Text *text;
@@ -536,7 +531,7 @@ void TEXT_OT_open(wmOperatorType *ot)
 
 static wmOperatorStatus text_reload_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   ARegion *region = CTX_wm_region(C);
@@ -618,7 +613,7 @@ static bool text_unlink_poll(bContext *C)
 
 static wmOperatorStatus text_unlink_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Main *bmain = CTX_data_main(C);
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
@@ -977,7 +972,7 @@ void TEXT_OT_run_script(wmOperatorType *ot)
 
 static wmOperatorStatus text_paste_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
 
@@ -1052,7 +1047,7 @@ void TEXT_OT_paste(wmOperatorType *ot)
 
 static wmOperatorStatus text_duplicate_line_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Text *text = CTX_data_edit_text(C);
 
   ED_text_undo_push_init(C);
@@ -1135,7 +1130,7 @@ void TEXT_OT_copy(wmOperatorType *ot)
 
 static wmOperatorStatus text_cut_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
 
@@ -1180,7 +1175,7 @@ void TEXT_OT_cut(wmOperatorType *ot)
 
 static wmOperatorStatus text_indent_or_autocomplete_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Text *text = CTX_data_edit_text(C);
   TextLine *line = text->curl;
   bool text_before_cursor = text->curc != 0 && !ELEM(line->line[text->curc - 1], ' ', '\t');
@@ -1217,7 +1212,7 @@ void TEXT_OT_indent_or_autocomplete(wmOperatorType *ot)
 
 static wmOperatorStatus text_indent_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
 
@@ -1264,7 +1259,7 @@ void TEXT_OT_indent(wmOperatorType *ot)
 
 static wmOperatorStatus text_unindent_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
 
@@ -1306,7 +1301,7 @@ void TEXT_OT_unindent(wmOperatorType *ot)
 
 static wmOperatorStatus text_line_break_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   int a, curts;
@@ -1364,7 +1359,7 @@ void TEXT_OT_line_break(wmOperatorType *ot)
 
 static wmOperatorStatus text_comment_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   int type = RNA_enum_get(op->ptr, "type");
@@ -1441,7 +1436,7 @@ static const EnumPropertyItem whitespace_type_items[] = {
 
 static wmOperatorStatus text_convert_whitespace_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   FlattenString fs;
@@ -1605,7 +1600,7 @@ void TEXT_OT_convert_whitespace(wmOperatorType *ot)
 
 static wmOperatorStatus text_select_all_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Text *text = CTX_data_edit_text(C);
 
   txt_sel_all(text);
@@ -1638,7 +1633,7 @@ void TEXT_OT_select_all(wmOperatorType *ot)
 
 static wmOperatorStatus text_select_line_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Text *text = CTX_data_edit_text(C);
 
   txt_sel_line(text);
@@ -1671,7 +1666,7 @@ void TEXT_OT_select_line(wmOperatorType *ot)
 
 static wmOperatorStatus text_select_word_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Text *text = CTX_data_edit_text(C);
 
   BLI_str_cursor_step_bounds_utf8(
@@ -1705,7 +1700,7 @@ void TEXT_OT_select_word(wmOperatorType *ot)
 
 static wmOperatorStatus move_lines_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Text *text = CTX_data_edit_text(C);
   const int direction = RNA_enum_get(op->ptr, "direction");
 
@@ -2388,7 +2383,7 @@ static wmOperatorStatus text_move_cursor(bContext *C, int type, bool select)
 
 static wmOperatorStatus text_move_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   int type = RNA_enum_get(op->ptr, "type");
 
   return text_move_cursor(C, type, false);
@@ -2417,7 +2412,7 @@ void TEXT_OT_move(wmOperatorType *ot)
 
 static wmOperatorStatus text_move_select_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   int type = RNA_enum_get(op->ptr, "type");
 
   return text_move_cursor(C, type, true);
@@ -2451,7 +2446,7 @@ void TEXT_OT_move_select(wmOperatorType *ot)
 
 static wmOperatorStatus text_jump_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Text *text = CTX_data_edit_text(C);
   int line = RNA_int_get(op->ptr, "line");
   short nlines = txt_get_span(text->lines.first(), text->lines.last()) + 1;
@@ -2511,7 +2506,7 @@ static const EnumPropertyItem delete_type_items[] = {
 
 static wmOperatorStatus text_delete_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
 #ifdef WITH_INPUT_IME
   if (const std::optional<wmOperatorStatus> status = WM_operator_IME_edit_maybe(C)) {
     return *status;
@@ -2639,7 +2634,7 @@ void TEXT_OT_delete(wmOperatorType *ot)
 
 static wmOperatorStatus text_toggle_overwrite_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
 
   st->overwrite = !st->overwrite;
@@ -3395,7 +3390,7 @@ static void text_cursor_set_apply(bContext *C, wmOperator *op, const wmEvent *ev
   if (event->type != TIMER || selc != text->selc || sell != text->sell || curc != text->curc ||
       curl != text->curl)
   {
-    text_reset_cursor_timer(*C);
+    WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   }
 }
 
@@ -3487,7 +3482,7 @@ void TEXT_OT_selection_set(wmOperatorType *ot)
 
 static wmOperatorStatus text_cursor_set_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   ARegion *region = CTX_wm_region(C);
   int x = RNA_int_get(op->ptr, "x");
@@ -3503,7 +3498,7 @@ static wmOperatorStatus text_cursor_set_exec(bContext *C, wmOperator *op)
 
 static wmOperatorStatus text_cursor_set_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
 
   if (event->mval[0] >= st->runtime->scroll_region_handle.xmin) {
@@ -3543,7 +3538,7 @@ static wmOperatorStatus text_line_number_invoke(bContext *C,
                                                 wmOperator * /*op*/,
                                                 const wmEvent *event)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   ARegion *region = CTX_wm_region(C);
@@ -3607,7 +3602,7 @@ void TEXT_OT_line_number(wmOperatorType *ot)
 
 static wmOperatorStatus text_insert_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   char *str;
@@ -3824,7 +3819,7 @@ enum {
 
 static wmOperatorStatus text_find_and_replace(bContext *C, wmOperator *op, short mode)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Main *bmain = CTX_data_main(C);
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = st->text;
@@ -3919,7 +3914,7 @@ void TEXT_OT_find(wmOperatorType *ot)
 
 static wmOperatorStatus text_replace_all(bContext *C)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = st->text;
   const int flags = st->flags;
@@ -3997,7 +3992,7 @@ void TEXT_OT_replace(wmOperatorType *ot)
 
 static wmOperatorStatus text_find_set_selected_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   char *tmp;
@@ -4033,7 +4028,7 @@ void TEXT_OT_find_set_selected(wmOperatorType *ot)
 
 static wmOperatorStatus text_replace_set_selected_exec(bContext *C, wmOperator * /*op*/)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   char *tmp;
@@ -4164,7 +4159,7 @@ static bool text_jump_to_file_at_point_internal(bContext *C,
 
 static wmOperatorStatus text_jump_to_file_at_point_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Main *bmain = CTX_data_main(C);
   PropertyRNA *prop_filepath = RNA_struct_find_property(op->ptr, "filepath");
   PropertyRNA *prop_line = RNA_struct_find_property(op->ptr, "line");
@@ -4269,7 +4264,7 @@ static bool text_resolve_conflict_poll(bContext *C)
 
 static wmOperatorStatus text_resolve_conflict_exec(bContext *C, wmOperator *op)
 {
-  text_reset_cursor_timer(*C);
+  WM_window_text_cursor_blink_restart(CTX_wm_window(C));
   Text *text = CTX_data_edit_text(C);
   int resolution = RNA_enum_get(op->ptr, "resolution");
 

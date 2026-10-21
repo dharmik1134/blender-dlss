@@ -44,7 +44,6 @@
 #include "BKE_lib_query.hh"
 #include "BKE_preview_image.hh"
 #include "BKE_screen.hh"
-#include "wm_event_system.hh"
 
 #include "BLO_read_write.hh"
 
@@ -1838,16 +1837,5 @@ void BKE_screen_area_blend_read_after_liblink(BlendLibReader *reader, ID *parent
 }
 
 /** \} */
-
-namespace bke {
-
-bool TextCursorOverlay::is_blink() const
-{
-  return this->timer && bool(int(std::round(float(this->timer->time_duration * 10.0)) /
-                                 int(TEXT_EDIT_CURSOR_BLINK_INTERVAL * 10)) %
-                             2);
-}
-
-}  // namespace bke
 
 }  // namespace blender

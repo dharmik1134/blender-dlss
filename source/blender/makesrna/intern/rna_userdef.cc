@@ -358,6 +358,18 @@ static void rna_userdef_update_compact_tabs(Main *bmain, Scene *scene, PointerRN
   }
 }
 
+static void rna_userdef_update_reduce_motion(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  rna_userdef_update(bmain, scene, ptr);
+  /* Apply to a cursor that is blinking, or one that should start now the option is off. */
+  if (wmWindowManager *wm = bmain->wm.first()) {
+    for (wmWindow &win : wm->windows) {
+      WM_window_text_cursor_blink_stop(&win);
+      WM_window_text_cursor_blink_restart(&win);
+    }
+  }
+}
+
 static void rna_userdef_theme_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   /* Recreate gizmos when changing themes. */
@@ -5797,7 +5809,7 @@ static void rna_def_userdef_view(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "uiflag", USER_REDUCE_MOTION);
   RNA_def_property_ui_text(
       prop, "Reduce Motion", "Avoid animations and other motion effects in the interface");
-  RNA_def_property_update(prop, 0, "rna_userdef_update");
+  RNA_def_property_update(prop, 0, "rna_userdef_update_reduce_motion");
 }
 
 static void rna_def_userdef_edit(BlenderRNA *brna)

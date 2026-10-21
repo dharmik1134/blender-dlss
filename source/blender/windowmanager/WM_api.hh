@@ -430,7 +430,29 @@ const wmIMEData *WM_window_IME_data_get(const wmWindow *win, const ARegion *regi
 std::optional<IndexRange> WM_window_IME_composite_select_range(const wmIMEData *ime_data);
 #endif
 
-void WM_window_topmost_active_region_tag_refresh(const wmWindow *win);
+/**
+ * Return the region that receives key events in \a win: popups and modal buttons first,
+ * otherwise the region under the mouse.
+ */
+ARegion *WM_window_focus_region_get(const wmWindow *win);
+
+/**
+ * Start the text cursor blink timer, or restart its phase.
+ * The focus region is looked up at call time, so change handlers or the active region first.
+ * Does nothing when the focus region has no cursor overlay, under #USER_REDUCE_MOTION
+ * or when the window is inactive.
+ * \param win: May be null, operators run without a window in background mode.
+ */
+void WM_window_text_cursor_blink_restart(wmWindow *win);
+/**
+ * Remove the timer and tag every region with a cursor overlay, so none stays in the off phase.
+ * \param win: Must not be null, unlike #WM_window_text_cursor_blink_restart.
+ */
+void WM_window_text_cursor_blink_stop(wmWindow *win);
+/**
+ * True while the blink cycle shows the cursor, always true when there is no timer.
+ */
+bool WM_window_text_cursor_is_visible(const wmWindow *win);
 
 /**
  * Support for wide gamut and HDR colors.

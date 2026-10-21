@@ -28,7 +28,7 @@ struct wmOperatorType;
 
 /* `text_draw.cc` */
 
-void draw_text_main(const bContext *C, SpaceText *st, ARegion *region);
+void draw_text_main(SpaceText *st, ARegion *region);
 
 /**
  * Return the region-relative pixel position of the text cursor:

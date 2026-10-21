@@ -2444,7 +2444,6 @@ bool panel_list_matches_data(ARegion *region,
  * as screen/ if ED_KEYMAP_UI is set, or internally in popup functions. */
 
 void region_handlers_add(ListBaseT<wmEventHandler> *handlers);
-void region_cursor_timers_add(ListBaseT<wmEventHandler> *handlers);
 void popup_handlers_add(bContext *C,
                         ListBaseT<wmEventHandler> *handlers,
                         PopupBlockHandle *popup,
@@ -2453,8 +2452,9 @@ void popup_handlers_remove(ListBaseT<wmEventHandler> *handlers, PopupBlockHandle
 void popup_handlers_remove_all(bContext *C, ListBaseT<wmEventHandler> *handlers);
 /**
  * Return the region that takes input focus while \a handler_base is active, otherwise null.
+ * Includes popups & modal buttons, not toggle-drag which takes no text input.
  */
-const ARegion *handler_owning_region(const wmEventHandler &handler_base);
+ARegion *handler_owning_region(const wmEventHandler &handler_base);
 
 /**
  * Tags for refresh popup/menu handlers referencing a #StructRNA that is being unregistered,

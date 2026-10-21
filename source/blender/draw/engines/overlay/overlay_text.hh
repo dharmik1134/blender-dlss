@@ -13,6 +13,11 @@
 
 #include "BKE_screen.hh"
 #include "BKE_vfont.hh"
+#include "BKE_wm_runtime.hh"
+
+#include "ED_screen.hh"
+
+#include "WM_api.hh"
 
 #include "overlay_base.hh"
 
@@ -93,15 +98,15 @@ class Text : Overlay {
         sub.shader_set(res.shaders->uniform_color.get());
         sub.state_set(default_state, state.clipping_plane_count);
         ui::theme::get_color_4fv(TH_WIDGET_TEXT_CURSOR, color);
-        if (state.is_region_topmost_active) {
-          if (state.region->runtime->text_cursor_overlay &&
-              state.region->runtime->text_cursor_overlay->is_blink())
-          {
-            color[3] = 0.0f;
-          }
-        }
-        else {
+        const bool is_focus = state.window &&
+                              (WM_window_focus_region_get(state.window) == state.region);
+        /* Dim during an IME composition too, the composition shows the edit.
+         * Other regions skip the cursor instead, see #wm_draw_window_onscreen. */
+        if (!is_focus || state.window->runtime->ime_data_is_composing) {
           color[3] *= 0.5f;
+        }
+        else if (!WM_window_text_cursor_is_visible(state.window)) {
+          color[3] = 0.0f;
         }
         srgb_to_linearrgb_v4(color, color);
         sub.push_constant("ucolor", color);
@@ -118,9 +123,8 @@ class Text : Overlay {
     if (!enabled_) {
       return;
     }
-    if (state.window && !state.region->runtime->text_cursor_overlay) {
-      state.region->runtime->text_cursor_overlay = bke::TextCursorOverlay{};
-      WM_main_add_notifier(NC_UI | ND_UI_TEXT_BLINK_TIMER_RESTART, state.window);
+    if (state.window) {
+      ED_region_text_cursor_overlay_ensure(state.window, state.region);
     }
     const Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob_ref.object);
     add_select(manager, cu, ob_ref.object->object_to_world());
