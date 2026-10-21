@@ -295,7 +295,8 @@ uint32_t VKDevice::glsl_patch_version_get(bool use_ray_query) const
 }
 
 shader::GeneratedSource VKDevice::extensions_define(StringRefNull stage_define,
-                                                    bool use_ray_query) const
+                                                    bool use_ray_query,
+                                                    bool use_buffer_reference) const
 {
   std::stringstream ss;
 
@@ -324,6 +325,10 @@ shader::GeneratedSource VKDevice::extensions_define(StringRefNull stage_define,
     ss << "#extension GL_EXT_ray_query : enable\n";
     ss << "#define GPU_EXT_RAY_QUERY\n";
   }
+  if (use_buffer_reference) {
+    ss << "#extension GL_EXT_buffer_reference : require\n";
+    ss << "#extension GL_EXT_scalar_block_layout : require\n";
+  }
   if (!extensions_.provoking_vertex) {
     ss << "#define GPU_PROVOKING_VERTEX_LAST\n";
   }
@@ -332,33 +337,34 @@ shader::GeneratedSource VKDevice::extensions_define(StringRefNull stage_define,
   return shader::GeneratedSource{"gpu_shader_glsl_extension.glsl", {}, ss.str()};
 }
 
-std::string VKDevice::glsl_vertex_patch_get(bool use_ray_query) const
+std::string VKDevice::glsl_vertex_patch_get(bool use_ray_query, bool use_buffer_reference) const
 {
   shader::GeneratedSourceList sources{
-      extensions_define("#define GPU_VERTEX_SHADER\n", use_ray_query)};
+      extensions_define("#define GPU_VERTEX_SHADER\n", use_ray_query, use_buffer_reference)};
   return fmt::to_string(fmt::join(
       gpu_shader_dependency_get_resolved_source("gpu_shader_compat_glsl.glsl", sources), ""));
 }
 
 std::string VKDevice::glsl_geometry_patch_get() const
 {
-  shader::GeneratedSourceList sources{extensions_define("#define GPU_GEOMETRY_SHADER\n", false)};
+  shader::GeneratedSourceList sources{
+      extensions_define("#define GPU_GEOMETRY_SHADER\n", false, false)};
   return fmt::to_string(fmt::join(
       gpu_shader_dependency_get_resolved_source("gpu_shader_compat_glsl.glsl", sources), ""));
 }
 
-std::string VKDevice::glsl_fragment_patch_get(bool use_ray_query) const
+std::string VKDevice::glsl_fragment_patch_get(bool use_ray_query, bool use_buffer_reference) const
 {
   shader::GeneratedSourceList sources{
-      extensions_define("#define GPU_FRAGMENT_SHADER\n", use_ray_query)};
+      extensions_define("#define GPU_FRAGMENT_SHADER\n", use_ray_query, use_buffer_reference)};
   return fmt::to_string(fmt::join(
       gpu_shader_dependency_get_resolved_source("gpu_shader_compat_glsl.glsl", sources), ""));
 }
 
-std::string VKDevice::glsl_compute_patch_get(bool use_ray_query) const
+std::string VKDevice::glsl_compute_patch_get(bool use_ray_query, bool use_buffer_reference) const
 {
   shader::GeneratedSourceList sources{
-      extensions_define("#define GPU_COMPUTE_SHADER\n", use_ray_query)};
+      extensions_define("#define GPU_COMPUTE_SHADER\n", use_ray_query, use_buffer_reference)};
   return fmt::to_string(fmt::join(
       gpu_shader_dependency_get_resolved_source("gpu_shader_compat_glsl.glsl", sources), ""));
 }

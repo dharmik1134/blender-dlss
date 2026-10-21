@@ -356,6 +356,15 @@ static void print_resource(std::ostream &os,
                            const ShaderCreateInfo::Resource &res,
                            const ShaderCreateInfo & /*info*/)
 {
+  if (res.bind_type == ShaderCreateInfo::Resource::BindType::BUFFER_DESCRIPTOR_ARRAY) {
+    /* Declare the reference type.
+     * Declared as name_ref_t instead of type_ref_t to avoid redefinitions. */
+    os << "layout(buffer_reference, scalar) ";
+    print_qualifier(os, res.buffer_descriptor_array.qualifiers);
+    os << "buffer " << res.buffer_descriptor_array.name << "_ref_t { "
+       << res.buffer_descriptor_array.type_name << " at[]; }; ";
+  }
+
   os << "layout(binding = " << uint32_t(location);
   if (res.bind_type == ShaderCreateInfo::Resource::BindType::IMAGE) {
     os << ", " << to_string(res.image.format);
@@ -363,7 +372,10 @@ static void print_resource(std::ostream &os,
   else if (res.bind_type == ShaderCreateInfo::Resource::BindType::UNIFORM_BUFFER) {
     os << ", std140";
   }
-  else if (res.bind_type == ShaderCreateInfo::Resource::BindType::STORAGE_BUFFER) {
+  else if (ELEM(res.bind_type,
+                ShaderCreateInfo::Resource::BindType::STORAGE_BUFFER,
+                ShaderCreateInfo::Resource::BindType::BUFFER_DESCRIPTOR_ARRAY))
+  {
     os << ", std430";
   }
   os << ") ";
@@ -391,6 +403,11 @@ static void print_resource(std::ostream &os,
       break;
     case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
       os << "uniform accelerationStructureEXT " << res.acceleration_structure.name << ";";
+      break;
+    case ShaderCreateInfo::Resource::BindType::BUFFER_DESCRIPTOR_ARRAY:
+      os << "restrict readonly buffer _" << res.buffer_descriptor_array.name << " { "
+         << res.buffer_descriptor_array.name << "_ref_t " << res.buffer_descriptor_array.name
+         << "[]; };";
       break;
   }
 }
@@ -519,6 +536,7 @@ void VKShader::init(const shader::ShaderCreateInfo &info, bool /*is_codegen_only
     max_input_attachment_index_ = max_uu(max_input_attachment_index_, uint32_t(input.index));
   }
   use_ray_query_ = bool(info.builtins_combined() & BuiltinBits::RAY_QUERY);
+  use_buffer_reference_ = bool(info.builtins_combined() & BuiltinBits::DESCRIPTOR_ARRAY);
 }
 
 VKShader::~VKShader()
@@ -545,16 +563,16 @@ void VKShader::build_shader_module(MutableSpan<StringRefNull> sources,
 
   switch (stage) {
     case shaderc_vertex_shader:
-      source_patch = device.glsl_vertex_patch_get(use_ray_query_);
+      source_patch = device.glsl_vertex_patch_get(use_ray_query_, use_buffer_reference_);
       break;
     case shaderc_geometry_shader:
       source_patch = device.glsl_geometry_patch_get();
       break;
     case shaderc_fragment_shader:
-      source_patch = device.glsl_fragment_patch_get(use_ray_query_);
+      source_patch = device.glsl_fragment_patch_get(use_ray_query_, use_buffer_reference_);
       break;
     case shaderc_compute_shader:
-      source_patch = device.glsl_compute_patch_get(use_ray_query_);
+      source_patch = device.glsl_compute_patch_get(use_ray_query_, use_buffer_reference_);
       break;
     default:
       BLI_assert_msg(0, "Only forced ShaderC shader kinds are supported.");

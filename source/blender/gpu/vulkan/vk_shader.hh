@@ -52,6 +52,7 @@ class VKShader : public Shader {
    */
   bool has_precompiled_pipelines_ = false;
   bool use_ray_query_ = false;
+  bool use_buffer_reference_ = false;
 
   /**
    * Maximum input attachment index used by this shader's subpass inputs.

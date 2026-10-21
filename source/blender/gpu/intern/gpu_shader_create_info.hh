@@ -284,7 +284,7 @@ namespace blender {
 
 #  define BUFFER_DESCRIPTOR_ARRAY(slot, qualifiers, type_name, name) \
     struct name##_ref_t { \
-      _##qualifiers type_name *data; \
+      _##qualifiers type_name *at; \
     }; \
     extern const name##_ref_t name[];
 #  define BUFFER_DESCRIPTOR_ARRAY_FREQ(slot, qualifiers, type_name, name, freq) \
@@ -525,6 +525,9 @@ enum class BuiltinBits {
 
   /* Selective enablement of ray queries. */
   RAY_QUERY = (1 << 21),
+
+  /* Selective enablement of descriptor arrays. */
+  DESCRIPTOR_ARRAY = (1 << 22),
 
   /* Disable our own GPU shader preprocessor optimizer in case we can't ensure the
    * input is within spec. */
@@ -1475,6 +1478,7 @@ struct ShaderCreateInfo {
     res.buffer_descriptor_array.name = name;
     resources_get_(freq).append(res);
     interface_names_size_ += name.size() + 1;
+    builtins(BuiltinBits::DESCRIPTOR_ARRAY);
     return *static_cast<Self *>(this);
   }
 
