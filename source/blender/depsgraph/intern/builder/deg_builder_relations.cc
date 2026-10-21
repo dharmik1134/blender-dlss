@@ -1797,6 +1797,11 @@ void DepsgraphRelationBuilder::build_animdata_drivers(ID *id)
       add_relation(driver_unshare_key, driver_key, "Un-share shared data before drivers");
     }
   }
+
+  /* Un-sharing writes to the driven properties, which can also be written by the animation. */
+  if ((adt->action || adt->nla_tracks.first_) && has_node(driver_unshare_key)) {
+    add_relation(adt_key, driver_unshare_key, "AnimData Before Un-share");
+  }
 }
 
 void DepsgraphRelationBuilder::build_animation_images(ID *id)
