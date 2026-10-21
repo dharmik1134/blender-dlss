@@ -178,7 +178,7 @@
   /* Contact observer recognizer providing conitnuous position of all touch contacts. */
   BlenderContactObserver *contact_observer_;
 
-  /* Left button state shared by press and drag gestures, prevents duplicated down events. */
+  /* Left button state shared by press and drag gestures. */
   bool left_click_pressed_;
 
   /* Recognizer values from previous action, used to calculate incremental delta changes. */
