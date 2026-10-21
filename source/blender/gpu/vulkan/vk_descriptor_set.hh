@@ -105,6 +105,8 @@ class VKDescriptorSetUpdator {
                                     const VKResourceBinding &resource_binding);
   void bind_uniform_buffer_resource(const VKStateManager &state_manager,
                                     const VKResourceBinding &resource_binding);
+  void bind_buffer_descriptor_array_resource(const VKStateManager &state_manager,
+                                             const VKResourceBinding &resource_binding);
   void bind_acceleration_structure_resource(const VKStateManager &state_manager,
                                             const VKResourceBinding &resource_binding);
   void bind_input_attachment_resource(const VKDevice &device,

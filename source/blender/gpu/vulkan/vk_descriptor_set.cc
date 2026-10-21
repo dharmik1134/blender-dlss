@@ -507,6 +507,19 @@ void VKDescriptorSetUpdator::bind_storage_buffer_resource(
               resource_binding.location);
 }
 
+void VKDescriptorSetUpdator::bind_buffer_descriptor_array_resource(
+    const VKStateManager &state_manager, const VKResourceBinding &resource_binding)
+{
+  const VKBufferDescriptorArray &buffer_descriptor_array =
+      *state_manager.buffer_descriptor_arrays_.get(resource_binding.binding);
+  VKStorageBuffer &storage_buffer = *unwrap(buffer_descriptor_array.storage_buffer);
+  bind_buffer(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,
+              storage_buffer.vk_handle(),
+              0,
+              storage_buffer.usage_size_get(),
+              resource_binding.location);
+}
+
 void VKDescriptorSetUpdator::bind_acceleration_structure_resource(
     const VKStateManager &state_manager, const VKResourceBinding &resource_binding)
 {
@@ -559,6 +572,10 @@ void VKDescriptorSetUpdator::bind_shader_resources(const VKDevice &device,
 
       case VKBindType::STORAGE_BUFFER:
         bind_storage_buffer_resource(state_manager, resource_binding);
+        break;
+
+      case VKBindType::BUFFER_DESCRIPTOR_ARRAY:
+        bind_buffer_descriptor_array_resource(state_manager, resource_binding);
         break;
 
       case VKBindType::SAMPLER:
