@@ -284,6 +284,23 @@ const ImFileType IMB_FILE_TYPES[] = {
         /*default_save_role*/ COLOR_ROLE_DEFAULT_BYTE,
     },
     {
+        /*init*/ nullptr,
+        /*exit*/ nullptr,
+        /*is_a*/ imb_is_a_jxl,
+        /*load*/ imb_load_jxl,
+        /*load_filepath*/ nullptr,
+        /*load_filepath_thumbnail*/ nullptr,
+        /*save*/ imb_save_jxl,
+        /*save_buffer*/ imb_save_buffer_jxl,
+        /*flag*/ IM_FTYPE_FLOAT,
+        /*capability_read*/ (eImFileTypeCapability::File | eImFileTypeCapability::Memory),
+        /*capability_write*/ (eImFileTypeCapability::File | eImFileTypeCapability::Memory),
+        /*filetype*/ IMB_FTYPE_JXL,
+        /*filetype_id*/ "JXL",
+        /*file_extensions*/ imb_file_extensions_jxl,
+        /*default_save_role*/ COLOR_ROLE_DEFAULT_BYTE,
+    },
+    {
         /* Only implementing thumbnailing for SVG file type to support specialized importers.
          * General file loading, if wanted, would require a better library and would have to
          * support features like user-specified resolution. */

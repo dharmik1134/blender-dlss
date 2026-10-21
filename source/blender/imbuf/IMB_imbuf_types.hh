@@ -94,6 +94,11 @@ using ColorSpace = ocio::ColorSpace;
 #define DDS_COMPRESSED_DXT3 (1 << 9)
 #define DDS_COMPRESSED_DXT5 (1 << 10)
 
+#define JXL_10BIT (1 << 1)
+#define JXL_12BIT (1 << 2)
+#define JXL_16BIT (1 << 3)
+#define JXL_32BIT (1 << 4)
+
 struct ImbFormatOptions {
   short flag = 0;
   /** Quality for JPEG, WebP, AVIF. */

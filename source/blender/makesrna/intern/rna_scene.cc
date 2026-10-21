@@ -299,6 +299,8 @@ static const EnumPropertyItem rna_enum_media_type_image_items[] = {
 #define R_IMF_ENUM_PNG {R_IMF_IMTYPE_PNG, "PNG", 0, "PNG (.png)", "Output image in PNG format"},
 #define R_IMF_ENUM_JPEG \
   {R_IMF_IMTYPE_JPEG90, "JPEG", 0, "JPEG (.jpg)", "Output image in JPEG format"},
+#define R_IMF_ENUM_JXL \
+  {R_IMF_IMTYPE_JXL, "JXL", 0, "JPEG XL (.jxl)", "Output image in JPEG XL format"},
 #define R_IMF_ENUM_TAGA \
   {R_IMF_IMTYPE_TARGA, "TARGA", 0, "Targa (.tga)", "Output image in Targa format"},
 #define R_IMF_ENUM_TAGA_RAW \
@@ -364,6 +366,7 @@ static const EnumPropertyItem rna_enum_media_type_image_items[] = {
   /* DDS save not supported yet R_IMF_ENUM_DDS */ \
   R_IMF_ENUM_AVIF \
   R_IMF_ENUM_JPEG \
+  R_IMF_ENUM_JXL \
   R_IMF_ENUM_EXR \
   R_IMF_ENUM_PNG \
   R_IMF_ENUM_WEBP \

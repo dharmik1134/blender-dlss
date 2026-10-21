@@ -364,6 +364,22 @@ Vector<uint8_t> imb_save_buffer_avif(ImBuf *ibuf, ImBufFlags flags);
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Format: JPEG XL (#IMB_FTYPE_JXL)
+ * \{ */
+
+extern const char *imb_file_extensions_jxl[];
+
+bool imb_is_a_jxl(const unsigned char *mem, size_t size);
+ImBuf *imb_load_jxl(const unsigned char *mem,
+                    size_t size,
+                    ImBufFlags flags,
+                    ImFileColorSpace &r_colorspace);
+bool imb_save_jxl(ImBuf *ibuf, const char *filepath, ImBufFlags flags);
+Vector<uint8_t> imb_save_buffer_jxl(ImBuf *ibuf, ImBufFlags flags);
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Format: SVG - Only for thumbnails.
  * \{ */
 

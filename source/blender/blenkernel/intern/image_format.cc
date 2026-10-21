@@ -231,9 +231,14 @@ eImbFileType BKE_imtype_to_ftype(const char imtype, ImbFormatOptions *r_options)
     return IMB_FTYPE_WEBP;
   }
 #endif
+
   if (imtype == R_IMF_IMTYPE_AVIF) {
     r_options->quality = 90;
     return IMB_FTYPE_AVIF;
+  }
+
+  if (imtype == R_IMF_IMTYPE_JXL) {
+    return IMB_FTYPE_JXL;
   }
 
   return IMB_FTYPE_JPG;
@@ -293,6 +298,9 @@ char BKE_ftype_to_imtype(const eImbFileType ftype, const ImbFormatOptions *optio
   if (ftype == IMB_FTYPE_AVIF) {
     return R_IMF_IMTYPE_AVIF;
   }
+  if (ftype == IMB_FTYPE_JXL) {
+    return R_IMF_IMTYPE_JXL;
+  }
 
   return R_IMF_IMTYPE_JPEG90;
 }
@@ -328,6 +336,7 @@ bool BKE_imtype_supports_quality(const char imtype)
     case R_IMF_IMTYPE_JP2:
     case R_IMF_IMTYPE_WEBP:
     case R_IMF_IMTYPE_AVIF:
+    case R_IMF_IMTYPE_JXL:
       return true;
   }
   return false;
@@ -365,6 +374,7 @@ char BKE_imtype_valid_channels(const char imtype)
     case R_IMF_IMTYPE_DPX:
     case R_IMF_IMTYPE_WEBP:
     case R_IMF_IMTYPE_AVIF:
+    case R_IMF_IMTYPE_JXL:
       chan_flag |= IMA_CHAN_FLAG_RGBA;
       break;
   }
@@ -381,6 +391,7 @@ char BKE_imtype_valid_channels(const char imtype)
     case R_IMF_IMTYPE_OPENEXR:
     case R_IMF_IMTYPE_JP2:
     case R_IMF_IMTYPE_AVIF:
+    case R_IMF_IMTYPE_JXL:
       chan_flag |= IMA_CHAN_FLAG_BW;
       break;
   }
@@ -410,6 +421,9 @@ eImageFormatDepth BKE_imtype_valid_depths(const char imtype)
       return R_IMF_CHAN_DEPTH_8 | R_IMF_CHAN_DEPTH_16;
     case R_IMF_IMTYPE_AVIF:
       return R_IMF_CHAN_DEPTH_8 | R_IMF_CHAN_DEPTH_10 | R_IMF_CHAN_DEPTH_12;
+    case R_IMF_IMTYPE_JXL:
+      return R_IMF_CHAN_DEPTH_8 | R_IMF_CHAN_DEPTH_10 | R_IMF_CHAN_DEPTH_12 | R_IMF_CHAN_DEPTH_16 |
+             R_IMF_CHAN_DEPTH_32;
     /* Most formats are 8bit only. */
     default:
       return R_IMF_CHAN_DEPTH_8;
@@ -461,6 +475,9 @@ char BKE_imtype_from_arg(const char *imtype_arg)
   }
   if (STREQ(imtype_arg, "JPEG")) {
     return R_IMF_IMTYPE_JPEG90;
+  }
+  if (STREQ(imtype_arg, "JXL")) {
+    return R_IMF_IMTYPE_JXL;
   }
   if (STREQ(imtype_arg, "RAWTGA")) {
     return R_IMF_IMTYPE_RAWTGA;
@@ -592,6 +609,9 @@ static int image_path_ext_from_imformat_impl(const char imtype,
 #endif
   else if (imtype == R_IMF_IMTYPE_AVIF) {
     r_ext[ext_num++] = ".avif";
+  }
+  else if (imtype == R_IMF_IMTYPE_JXL) {
+    r_ext[ext_num++] = ".jxl";
   }
   else {
     /* Handles: #R_IMF_IMTYPE_JPEG90 etc. */
@@ -901,6 +921,23 @@ void BKE_image_format_to_imbuf(ImBuf *ibuf, const ImageFormatData *imf)
       ibuf->foptions.flag |= AVIF_12BIT;
     }
   }
+  else if (imtype == R_IMF_IMTYPE_JXL) {
+    ibuf->ftype = IMB_FTYPE_JXL;
+    ibuf->foptions.quality = quality;
+
+    if (imf->depth == R_IMF_CHAN_DEPTH_10) {
+      ibuf->foptions.flag |= JXL_10BIT;
+    }
+    else if (imf->depth == R_IMF_CHAN_DEPTH_12) {
+      ibuf->foptions.flag |= JXL_12BIT;
+    }
+    else if (imf->depth == R_IMF_CHAN_DEPTH_16) {
+      ibuf->foptions.flag |= JXL_16BIT;
+    }
+    else if (imf->depth == R_IMF_CHAN_DEPTH_32) {
+      ibuf->foptions.flag |= JXL_32BIT;
+    }
+  }
   else {
     /* #R_IMF_IMTYPE_JPEG90, etc. default to JPEG. */
     if (quality < 10) {
@@ -1075,7 +1112,6 @@ void BKE_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
     im_format->quality = quality;
   }
 #endif
-
   else if (ftype == IMB_FTYPE_AVIF) {
     im_format->imtype = R_IMF_IMTYPE_AVIF;
     im_format->quality = quality;
@@ -1086,6 +1122,27 @@ void BKE_image_format_from_imbuf(ImageFormatData *im_format, const ImBuf *imbuf)
     }
     else if (custom_flags & AVIF_12BIT) {
       im_format->depth = R_IMF_CHAN_DEPTH_12;
+      is_depth_set = true;
+    }
+  }
+  else if (ftype == IMB_FTYPE_JXL) {
+    im_format->imtype = R_IMF_IMTYPE_JXL;
+    im_format->quality = quality;
+
+    if (custom_flags & JXL_10BIT) {
+      im_format->depth = R_IMF_CHAN_DEPTH_10;
+      is_depth_set = true;
+    }
+    else if (custom_flags & JXL_12BIT) {
+      im_format->depth = R_IMF_CHAN_DEPTH_12;
+      is_depth_set = true;
+    }
+    else if (custom_flags & JXL_16BIT) {
+      im_format->depth = R_IMF_CHAN_DEPTH_16;
+      is_depth_set = true;
+    }
+    else if (custom_flags & JXL_32BIT) {
+      im_format->depth = R_IMF_CHAN_DEPTH_32;
       is_depth_set = true;
     }
   }

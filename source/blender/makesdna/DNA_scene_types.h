@@ -367,6 +367,7 @@ enum eMediaType_Legacy : char {
   R_IMF_IMTYPE_WEBP = 35,
   /* R_IMF_IMTYPE_AV1 = 36, DEPRECATED */
   R_IMF_IMTYPE_AVIF = 37,
+  R_IMF_IMTYPE_JXL = 38,
 
   R_IMF_IMTYPE_INVALID = (char)255,
 };
