@@ -73,21 +73,21 @@ ccl_device bool integrator_final_volume(KernelGlobals kg, IntegratorState state,
   const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index);
   const bool read_prev = INTEGRATOR_STATE(state, path, spatial_iteration) % 2;
 
-ccl_debug_printf("VOLFINAL px=%u start\n", px);
+// ccl_debug_printf("VOLFINAL px=%u start\n", px);
 
   Reservoir stored;
   reservoir_init(kg, &stored);
   float t_sel = 0.0f;
   if (!restir_volume_unpack(kg, &stored, &t_sel, px, render_buffer, read_prev)) {
-    ccl_debug_printf("VOLFINAL px=%u fail=unpack\n", px);
+    // ccl_debug_printf("VOLFINAL px=%u fail=unpack\n", px);
     return false;
   }
 
 // VolumeFinal
-if ((px % 61) == 0) {
-  ccl_debug_printf("integrator_final_volume() VF px=%u read_prev=%d t_sel=%f t_rec=%f seg=[%f,%f]\n",
-      px, (int)read_prev, (double)t_sel, (double)r[28], (double)r[35], (double)r[36]);
-}
+// if ((px % 61) == 0) {
+//   ccl_debug_printf("integrator_final_volume() VF px=%u read_prev=%d t_sel=%f t_rec=%f seg=[%f,%f]\n",
+//       px, (int)read_prev, (double)t_sel, (double)r[28], (double)r[35], (double)r[36]);
+// }
 
   /* The selected sample may come from a neighbour: it must lie in this pixel's segment. */
   if (t_sel < r[35] || t_sel > r[36]) {
@@ -137,7 +137,7 @@ if ((px % 61) == 0) {
   if (!light_sample_from_reference(kg, &stored.reference, P, zero_float3(), time,
                                    SD_BSDF_HAS_TRANSMISSION, path_flag, &stored.light))
   {
-    ccl_debug_printf("VOLFINAL px=%u fail=lightref\n", px);
+    // ccl_debug_printf("VOLFINAL px=%u fail=lightref\n", px);
     return false;
   }
 
@@ -149,7 +149,7 @@ if ((px % 61) == 0) {
   reservoir_init(kg, &out);
   reservoir_add_reservoir(&out, stored, 0.0f); /* weight = stored W */
   if (!reservoir_finalize(&out)) {
-    ccl_debug_printf("VOLFINAL px=%u fail=finalize\n", px);
+    // ccl_debug_printf("VOLFINAL px=%u fail=finalize\n", px);
     return false;
   }
 
@@ -161,7 +161,7 @@ if ((px % 61) == 0) {
 #  endif
   );
 
-ccl_debug_printf("VOLFINAL px=%u succeeded!\n\n", px);
+// ccl_debug_printf("VOLFINAL px=%u succeeded!\n\n", px);
   return true;
 }
 

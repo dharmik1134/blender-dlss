@@ -1961,6 +1961,50 @@ ccl_device_forceinline bool integrate_volume_sample_direct_light(
   return volume_valid_direct_ray_segment(kg, ray->P, ray->D, &equiangular_coeffs->t_range, ls);
 }
 
+// TODO(Tri): Move elsewhere?
+ccl_device_inline bool restir_volume_stack_fits(IntegratorState state)
+{
+  for (int i = 0; i < 4; i++) {
+    if (integrator_state_read_volume_stack(state, i).shader == SHADER_NONE) {
+      return true;
+    }
+  }
+
+  return false; /* 4+ entries are not supported. */
+}
+
+/* Pixels that can take the ReSTIR volume slot. Phase closures are only known after shader
+ * evaluation, so that check stays in integrate_volume_direct_light(). */
+ccl_device_inline bool restir_volume_slot_available(KernelGlobals kg,
+                                                    const IntegratorState state,
+                                                    ccl_global float *ccl_restrict render_buffer)
+{
+#  if RESTIR_VOLUME_DI
+  if (!kernel_data.integrator.use_restir || !render_buffer ||
+      kernel_data.integrator.volume_ray_marching ||
+      INTEGRATOR_STATE(state, path, bounce) != 0 ||
+      kernel_data.film.pass_restir_volume_record == PASS_UNUSED ||
+      kernel_data.film.pass_restir_volume_reservoir == PASS_UNUSED)
+  {
+    return false;
+  }
+
+  const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
+  if (!(path_flag & PATH_RAY_TRANSPARENT_BACKGROUND) || (path_flag & PATH_RAY_SHADOW_CATCHER_PASS) ||
+      (path_flag & PATH_RAY_TERMINATE) || !volume_is_homogeneous<false>(kg, state) ||
+      !restir_volume_stack_fits(state))
+  {
+    return false;
+  }
+
+  /* One scatter point per pixel and sample. A second volume segment falls back to legacy. */
+  return film_pass_pixel_render_buffer(kg, state, render_buffer)
+             [kernel_data.film.pass_restir_volume_record] == 0.0f;
+#  else
+  return false;
+#  endif
+}
+
 /* Determine the method to sample direct light, based on the volume property and settings. */
 ccl_device_forceinline VolumeSampleMethod
 volume_direct_sample_method(KernelGlobals kg,
@@ -1969,10 +2013,20 @@ volume_direct_sample_method(KernelGlobals kg,
                             const ccl_private ShaderData *ccl_restrict sd,
                             const ccl_private RNGState *ccl_restrict rng_state,
                             ccl_private EquiangularCoefficients *coeffs,
-                            ccl_private LightSample *ccl_restrict ls)
+                            ccl_private LightSample *ccl_restrict ls,
+                            ccl_global float *ccl_restrict render_buffer)
 {
   if (INTEGRATOR_STATE(state, path, flag) & PATH_RAY_TERMINATE) {
     return VOLUME_SAMPLE_NONE;
+  }
+
+  /* ReSTIR candidates are drawn at the scatter point, so no segment-level light is sampled and
+   * the scatter distance covers the full segment (coeffs->t_range is already the full ray). */
+  if (kernel_data.integrator.use_direct_light &&
+      restir_volume_slot_available(kg, state, render_buffer))
+  {
+    ls->emitter_id = EMITTER_NONE;
+    return VOLUME_SAMPLE_DISTANCE;
   }
 
   if (!integrate_volume_sample_direct_light(kg, state, ray, sd, rng_state, coeffs, ls)) {
@@ -1998,7 +2052,7 @@ ccl_device void volume_integrate_null_scattering(KernelGlobals kg,
 
   EquiangularCoefficients equiangular_coeffs = {zero_float3(), {ray->tmin, ray->tmax}};
   const VolumeSampleMethod direct_sample_method = volume_direct_sample_method(
-      kg, state, ray, sd, rng_state, &equiangular_coeffs, ls);
+      kg, state, ray, sd, rng_state, &equiangular_coeffs, ls, render_buffer);
 
   /* Initialize volume integration state. */
   VolumeIntegrateState vstate ccl_optional_struct_init;
@@ -2360,7 +2414,7 @@ ccl_device_forceinline void volume_integrate_ray_marching(
 
   EquiangularCoefficients equiangular_coeffs = {zero_float3(), {ray->tmin, ray->tmax}};
   const VolumeSampleMethod direct_sample_method = volume_direct_sample_method(
-      kg, state, ray, sd, rng_state, &equiangular_coeffs, ls);
+      kg, state, ray, sd, rng_state, &equiangular_coeffs, ls, nullptr);
 
   /* Prepare for stepping. */
   VolumeStep vstep;
@@ -2459,16 +2513,6 @@ ccl_device_forceinline void volume_integrate_ray_marching(
 }
 
 /** \} */
-
-ccl_device_inline bool restir_volume_stack_fits(IntegratorState state)
-{
-  for (int i = 0; i < 4; i++) {
-    if (integrator_state_read_volume_stack(state, i).shader == SHADER_NONE) {
-      return true;
-    }
-  }
-  return false; /* four or more entries: not supported */
-}
 
 ccl_device_forceinline void integrate_volume_create_shadow_path(
     KernelGlobals kg,
@@ -2575,6 +2619,15 @@ ccl_device_forceinline void integrate_volume_create_shadow_path(
 
 // TODO(Tri): Maybe disolve this file into smaller chunks?
 
+// !!!: Equiangular:
+/* TODO(Tri): ReSTIR volume pixels use distance sampling only. Equiangular sampling would need
+   the scatter position to depend on one of the candidates, which breaks reuse.
+   The paper has the same limitation... */
+// !!!: Spot-Light:
+/* TODO(Tri): Spot lights lose the cone-limited distance sampling of the legacy path, so fewer
+   scatter samples land inside the cone. Sample the distance from a mixture over the per-light
+   valid ranges to recover it. */
+
 /* Path tracing: sample point on light and evaluate light shader, then
  * queue shadow ray to be traced. */
 ccl_device_forceinline void integrate_volume_direct_light(
@@ -2595,12 +2648,19 @@ ccl_device_forceinline void integrate_volume_direct_light(
 {
   PROFILING_INIT(kg, PROFILING_SHADE_VOLUME_DIRECT_LIGHT);
 
-  if (!kernel_data.integrator.use_direct_light || ls.emitter_id == EMITTER_NONE) {
+  if (!kernel_data.integrator.use_direct_light) {
     return;
   }
 
-  /* Sample position on the same light again, now from the shading point where we scattered. */
-  {
+  /* True when volume_direct_sample_method() skipped segment-level light sampling. */
+  const bool forced_distance = restir_volume_slot_available(kg, state, render_buffer);
+
+  if (!forced_distance && ls.emitter_id == EMITTER_NONE) {
+    return;
+  }
+
+  if (!forced_distance) {
+    /* Sample position on the same light again, now from the shading point where we scattered. */
     const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
     const uint bounce = INTEGRATOR_STATE(state, path, bounce);
     const float3 rand_light = path_state_rng_3D(kg, rng_state, PRNG_LIGHT);
@@ -2613,28 +2673,18 @@ ccl_device_forceinline void integrate_volume_direct_light(
     {
       return;
     }
-  }
 
-  if (ls.shader & SHADER_EXCLUDE_SCATTER) {
-    return;
+    if (ls.shader & SHADER_EXCLUDE_SCATTER) {
+      return;
+    }
   }
 
 #  if RESTIR_VOLUME_DI
-// TODO(Tri): shorten this mess...
-  if (kernel_data.integrator.use_restir && render_buffer &&
-      INTEGRATOR_STATE(state, path, bounce) == 0 && phases->num_closure == 1 &&
-      phases->closure[0].type == CLOSURE_VOLUME_HENYEY_GREENSTEIN_ID &&
-      kernel_data.film.pass_restir_volume_record != PASS_UNUSED &&
-      kernel_data.film.pass_restir_volume_reservoir != PASS_UNUSED &&
-      (INTEGRATOR_STATE(state, path, flag) & PATH_RAY_TRANSPARENT_BACKGROUND) &&
-      !(INTEGRATOR_STATE(state, path, flag) & PATH_RAY_SHADOW_CATCHER_PASS) &&
-      restir_volume_stack_fits(state) &&
-      /* One scatter point per pixel and sample: a second volume segment falls back to legacy. */
-      film_pass_pixel_render_buffer(kg, state, render_buffer)
-              [kernel_data.film.pass_restir_volume_record] == 0.0f &&
-      result.direct_reusable)
+  if (forced_distance && phases->num_closure == 1 &&
+      phases->closure[0].type == CLOSURE_VOLUME_HENYEY_GREENSTEIN_ID && result.direct_reusable)
   {
-    const int num_candidates = max(kernel_data.integrator.restir_light_samples, 1);
+    const int num_candidates = kernel_data.integrator.use_initial_resampling ?
+                                   max(kernel_data.integrator.restir_light_samples, 1) : 1;
     const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
     const uint bounce = INTEGRATOR_STATE(state, path, bounce);
     const int object_receiver = light_link_receiver_nee(kg, sd);
@@ -2647,8 +2697,8 @@ ccl_device_forceinline void integrate_volume_direct_light(
     reservoir_init(kg, &reservoir, false); /* 1 light sample + 1 phase sample: legacy MIS */
 
 const int pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
-const bool debug = (pixel_index % 61) == 0;
-int num_ok = 0;
+// const bool debug = (pixel_index % 61) == 0;
+// int num_ok = 0;
 
     for (int i = 0; i < num_candidates; i++) {
       const float3 rand_light = path_branched_rng_3D(
@@ -2669,10 +2719,10 @@ int num_ok = 0;
                                       path_flag,
                                       &cand))
       {
-        // VolumeInitial
-        if (debug) {
-          ccl_debug_printf("integrate_volume_direct_light() VI i=%d REJECT sample\n", i);
-        }
+        // // VolumeInitial
+        // if (debug) {
+        //   ccl_debug_printf("integrate_volume_direct_light() VI i=%d REJECT sample\n", i);
+        // }
 
         continue;
       }
@@ -2700,27 +2750,27 @@ int num_ok = 0;
                                  1.0f / (float(num_candidates) * result.direct_distance_pdf));
 
       // >>> DEBUG ONLY
-      num_ok++;
-      if (debug) {
-        ccl_debug_printf("integrate_volume_direct_light() VI i=%d lum=%f phase_pdf=%f ls.pdf=%f total_w=%f sel_L=%f\n",
-                         i, (double)compute_luminance(kg, cand_radiance),
-                         (double)cand_phase_pdf,
-                         (double)cand.pdf,
-                         (double)reservoir.total_weight,
-                         (double)reservoir.luminance);
-      }
+      // num_ok++;
+      // if (debug) {
+      //   ccl_debug_printf("integrate_volume_direct_light() VI i=%d lum=%f phase_pdf=%f ls.pdf=%f total_w=%f sel_L=%f\n",
+      //                    i, (double)compute_luminance(kg, cand_radiance),
+      //                    (double)cand_phase_pdf,
+      //                    (double)cand.pdf,
+      //                    (double)reservoir.total_weight,
+      //                    (double)reservoir.luminance);
+      // }
       // <<<
     }
 
-    if (debug) {
-      ccl_debug_printf("integrate_volume_direct_light() VI px=%u N=%d ok=%d d_pdf=%f sum_w=%f sel_L=%f\n",
-                       pixel_index,
-                       num_candidates,
-                       num_ok,
-                       (double)result.direct_distance_pdf,
-                       (double)reservoir.total_weight,
-                       (double)reservoir.luminance);
-    }
+    // if (debug) {
+    //   ccl_debug_printf("integrate_volume_direct_light() VI px=%u N=%d ok=%d d_pdf=%f sum_w=%f sel_L=%f\n",
+    //                    pixel_index,
+    //                    num_candidates,
+    //                    num_ok,
+    //                    (double)result.direct_distance_pdf,
+    //                    (double)reservoir.total_weight,
+    //                    (double)reservoir.luminance);
+    // }
 
     if (reservoir_finalize(&reservoir)) {
       film_write_pass_reservoir_volume(kg, state, &reservoir, result.direct_t, render_buffer);
@@ -2738,18 +2788,38 @@ int num_ok = 0;
                                       result.seg_tmax,
                                       render_buffer);
 
-    if (debug) {
-      ccl_debug_printf("integrate_volume_direct_light() VI Finalized px=%u sum_w=%f sel_L=%f\n",
-                       pixel_index,
-                       (double)reservoir.total_weight, // Stored W
-                       (double)reservoir.luminance);
-      }                               
+    // if (debug) {
+    //   ccl_debug_printf("integrate_volume_direct_light() VI Finalized px=%u sum_w=%f sel_L=%f\n",
+    //                    pixel_index,
+    //                    (double)reservoir.total_weight, // Stored W
+    //                    (double)reservoir.luminance);
+    //   }                               
     }
 
     /* Eligible pixels never use the legacy sample, even when no candidate survived. */
     return;
   }
 #  endif
+
+  if (forced_distance) {
+    /* Distance sampling covered the full segment, so any light sampled at the scatter point is
+     * valid. This is the legacy estimator with a point-based light selection. */
+    const float3 rand_light = path_state_rng_3D(kg, rng_state, PRNG_LIGHT);
+    if (!light_sample_from_position(kg,
+                                    rand_light,
+                                    sd->time,
+                                    P,
+                                    zero_float3(),
+                                    light_link_receiver_nee(kg, sd),
+                                    SD_BSDF_HAS_TRANSMISSION,
+                                    INTEGRATOR_STATE(state, path, bounce),
+                                    INTEGRATOR_STATE(state, path, flag),
+                                    &ls) ||
+        (ls.shader & SHADER_EXCLUDE_SCATTER))
+    {
+      return;
+    }
+  }
 
   /* Evaluate constant part of light shader, rest will optionally be done in another kernel. */
   Spectrum light_shader_eval ccl_optional_struct_init;
