@@ -982,11 +982,6 @@ int main(int argc, char **argv)
     includefiles = Span<const char *>(cli_include_files.data(), cli_include_files.size());
   }
 
-  /* The main SDNA emits weak `DNAstr`/`DNAlen` so the makesdna unit test (which links this data
-   * yet supplies its own strong definitions generated from test structs) can override them without
-   * duplicate symbol link errors. The test is the only invocation that passes `--include-file`. */
-  [[maybe_unused]] const bool use_weak_symbols = cli_include_files.is_empty();
-
   /* Check the number of non-optional positional arguments. */
   const int num_arguments = argc - arg_index;
   if (!ELEM(num_arguments, 5, 6)) {
@@ -1033,29 +1028,15 @@ int main(int argc, char **argv)
 
     /* NOTE: #init_structDNA() in dna_genfile.cc expects `sdna->data` is 4-bytes aligned.
      * `DNAstr[]` buffer written by `makesdna` is used for this data, so make `DNAstr` forcefully
-     * 4-bytes aligned.
-     *
-     * The main (non-test) SDNA additionally emits `DNAstr`/`DNAlen` with weak linkage on
-     * GCC/Clang. The makesdna unit test links `bf_dna` (which contains these production symbols)
-     * while also compiling its own strong `DNAstr`/`DNAlen` from test-only structs. Weak linkage
-     * lets the test's strong definitions take precedence and avoids a duplicate symbol error with
-     * `lld-link` (Clang on Windows). MSVC's linker already discards the unused library member. */
+     * 4-bytes aligned. */
 #ifdef __GNUC__
-#  define FORCE_ALIGN_4 " __attribute__((aligned(4)))"
+#  define FORCE_ALIGN_4 " __attribute__((aligned(4))) "
 #else
-#  define FORCE_ALIGN_4 ""
+#  define FORCE_ALIGN_4 " "
 #endif
-#if defined(__GNUC__) || defined(__clang__)
-#  define DNA_WEAK_ATTR " __attribute__((weak))"
-#else
-#  define DNA_WEAK_ATTR ""
-#endif
-    /* Weak linkage only for the main SDNA, selected at runtime (empty for the test build). */
-    const char *weak_attr = use_weak_symbols ? DNA_WEAK_ATTR : "";
     fprintf(file_dna, "extern const unsigned char DNAstr[];\n");
-    fprintf(file_dna, "const unsigned char" FORCE_ALIGN_4 "%s DNAstr[] = {\n", weak_attr);
+    fprintf(file_dna, "const unsigned char" FORCE_ALIGN_4 "DNAstr[] = {\n");
 #undef FORCE_ALIGN_4
-#undef DNA_WEAK_ATTR
 
     if (!make_structDNA(base_directory,
                         file_dna,
@@ -1073,7 +1054,7 @@ int main(int argc, char **argv)
     else {
       fprintf(file_dna, "};\n");
       fprintf(file_dna, "extern const int DNAlen;\n");
-      fprintf(file_dna, "const int%s DNAlen = sizeof(DNAstr);\n", weak_attr);
+      fprintf(file_dna, "const int DNAlen = sizeof(DNAstr);\n");
     }
   }
 
