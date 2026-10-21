@@ -437,10 +437,7 @@ struct ARegionType {
    * Return false to remove the region's text cursor overlay, checked before it draws.
    * The region's own draw creates the overlay, see #ED_region_text_cursor_overlay_ensure.
    */
-  bool (*poll_blink_cursor)(const wmWindow *win,
-                            const ScrArea *area,
-                            const ARegion *region,
-                            bContext *C);
+  bool (*poll_blink_cursor)(const wmWindow *win, const ScrArea *area, const ARegion *region);
 
   ARegionTypeFlag flag;
 

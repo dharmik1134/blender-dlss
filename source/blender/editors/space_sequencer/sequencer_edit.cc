@@ -284,9 +284,10 @@ bool sequencer_view_has_preview_poll(bContext *C)
   return true;
 }
 
-bool sequencer_view_preview_only_poll(const bContext *C)
+bool sequencer_view_preview_only_poll(const Scene *scene,
+                                      const SpaceSeq *sseq,
+                                      const ARegion *region)
 {
-  Scene *scene = CTX_data_sequencer_scene(C);
   if (!scene) {
     return false;
   }
@@ -294,19 +295,22 @@ bool sequencer_view_preview_only_poll(const bContext *C)
   if (!ed) {
     return false;
   }
-  SpaceSeq *sseq = CTX_wm_space_seq(C);
   if (sseq == nullptr) {
     return false;
   }
   if (!(ELEM(sseq->view, SEQ_VIEW_PREVIEW) && (sseq->mainb == SEQ_DRAW_IMG_IMBUF))) {
     return false;
   }
-  ARegion *region = CTX_wm_region(C);
   if (!(region && region->regiontype == RGN_TYPE_PREVIEW)) {
     return false;
   }
-
   return true;
+}
+
+bool sequencer_view_preview_only_poll(const bContext *C)
+{
+  return sequencer_view_preview_only_poll(
+      CTX_data_sequencer_scene(C), CTX_wm_space_seq(C), CTX_wm_region(C));
 }
 
 bool sequencer_view_strips_poll(bContext *C)

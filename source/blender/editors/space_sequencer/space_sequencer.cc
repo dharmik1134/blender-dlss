@@ -24,6 +24,7 @@
 #include "BKE_lib_query.hh"
 #include "BKE_lib_remap.hh"
 #include "BKE_main.hh"
+#include "BKE_scene.hh"
 #include "BKE_screen.hh"
 
 #include "ED_screen.hh"
@@ -950,10 +951,9 @@ static std::optional<ARegionIMECursorState> sequencer_preview_region_cursor_ime(
 }
 #endif
 
-static bool sequencer_preview_region_poll_blink_cursor(const wmWindow * /*win*/,
+static bool sequencer_preview_region_poll_blink_cursor(const wmWindow *win,
                                                        const ScrArea *area,
-                                                       const ARegion *region,
-                                                       bContext *C)
+                                                       const ARegion *region)
 {
   const SpaceSeq *space_sequencer = area->spacedata.first_as<SpaceSeq>();
 
@@ -969,7 +969,11 @@ static bool sequencer_preview_region_poll_blink_cursor(const wmWindow * /*win*/,
   {
     return false;
   }
-  if (region->regiontype == RGN_TYPE_PREVIEW && !sequencer_view_preview_only_poll(C)) {
+  const WorkSpace *workspace = WM_window_get_active_workspace(win);
+  const Scene *scene = workspace->sequencer_scene;
+  if (region->regiontype == RGN_TYPE_PREVIEW &&
+      !sequencer_view_preview_only_poll(scene, space_sequencer, region))
+  {
     return false;
   }
 
@@ -981,17 +985,27 @@ static bool sequencer_preview_region_poll_blink_cursor(const wmWindow * /*win*/,
   {
     return false;
   }
-  if (!sequencer_text_editing_active_poll(C)) {
+  if (!seq::editing_get(scene)) {
     return false;
   }
 
-  const Scene *scene = CTX_data_sequencer_scene(C);
   const Strip *strip = seq::select_active_get(scene);
-  if (!seq::effects_can_render_text(strip)) {
+  if (strip == nullptr || strip->type != STRIP_TYPE_TEXT ||
+      !strip->intersects_frame(scene, BKE_scene_frame_get(scene)))
+  {
     return false;
   }
 
-  return true;
+  const TextVars *data = static_cast<TextVars *>(strip->effectdata);
+  if (data == nullptr || data->runtime == nullptr || !seq::effects_can_render_text(strip)) {
+    return false;
+  }
+
+  if (wmWindowManager *wm = G_MAIN->wm.first(); !wm || ED_screen_animation_no_scrub(wm)) {
+    return false;
+  }
+
+  return (strip->flag & SEQ_FLAG_TEXT_EDITING_ACTIVE) != 0;
 }
 
 static void sequencer_preview_region_listener(const wmRegionListenerParams *params)

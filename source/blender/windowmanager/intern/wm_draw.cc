@@ -427,29 +427,15 @@ static void wm_region_draw_overlay(bContext *C, const ScrArea *area, ARegion *re
  * \param area: The area that owns the region, nullptr for floating regions.
  * \param is_focus: The region receives key events, see #WM_window_focus_region_get.
  */
-static void wm_region_draw_cursor_overlay(
-    bContext *C, wmWindow *window, ScrArea *area, ARegion &region, const bool is_focus)
+static void wm_region_draw_cursor_overlay(wmWindow *window,
+                                          ScrArea *area,
+                                          ARegion &region,
+                                          const bool is_focus)
 {
   BLI_assert(region.runtime->text_cursor_overlay.has_value());
 
   if (region.runtime->type->poll_blink_cursor) {
-    ScrArea *restore_area = CTX_wm_area(C);
-    ARegion *restore_region = CTX_wm_region(C);
-    BLI_SCOPED_DEFER([&] {
-      CTX_wm_area_set(C, restore_area);
-      CTX_wm_region_set(C, restore_region);
-    });
-    if (area) {
-      BLI_assert(region.regiontype != RGN_TYPE_TEMPORARY);
-      CTX_wm_area_set(C, area);
-      CTX_wm_region_set(C, &region);
-    }
-    else {
-      BLI_assert(region.regiontype == RGN_TYPE_TEMPORARY);
-      CTX_wm_area_set(C, nullptr);
-      CTX_wm_region_popup_set(C, &region);
-    }
-    if (!region.runtime->type->poll_blink_cursor(window, area, &region, C)) {
+    if (!region.runtime->type->poll_blink_cursor(window, area, &region)) {
       ED_region_text_cursor_overlay_clear(&region);
       return;
     }
@@ -1255,7 +1241,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   const ARegion *focus_region = WM_window_focus_region_get(win);
   auto draw_cursor_overlay_fn = [&](ScrArea *area, ARegion &region) {
     if (region.runtime->text_cursor_overlay.has_value()) {
-      wm_region_draw_cursor_overlay(C, win, area, region, focus_region == &region);
+      wm_region_draw_cursor_overlay(win, area, region, focus_region == &region);
     }
   };
 

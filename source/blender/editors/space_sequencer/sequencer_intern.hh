@@ -203,6 +203,9 @@ bool sequencer_strip_editable_poll(bContext *C);
 bool sequencer_strip_editable_and_selected_poll(bContext *C);
 bool sequencer_strip_has_path_poll(bContext *C);
 bool sequencer_view_has_preview_poll(bContext *C);
+bool sequencer_view_preview_only_poll(const Scene *scene,
+                                      const SpaceSeq *sseq,
+                                      const ARegion *region);
 bool sequencer_view_preview_only_poll(const bContext *C);
 bool sequencer_view_strips_poll(bContext *C);
 

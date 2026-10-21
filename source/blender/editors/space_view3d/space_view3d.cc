@@ -614,8 +614,7 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
 
 static bool view3d_main_region_poll_blink_cursor(const wmWindow *win,
                                                  const ScrArea * /*area*/,
-                                                 const ARegion * /*region*/,
-                                                 bContext * /*C*/)
+                                                 const ARegion * /*region*/)
 {
   const ViewLayer *view_layer = WM_window_get_active_view_layer(win);
   if (!view_layer) {
