@@ -675,7 +675,7 @@ enum class CompositorProxyFlags : uint8_t {
   None = 0,
   /* Scale input media and pixel-unit values by the render resolution scale or viewport zoom, such
    * that results match across resolution scales and viewport zoom levels. */
-  AdaptToRenderScale = (1 << 0),
+  AdaptToRenderScale = (1 << 1),
 };
 ENUM_OPERATORS(CompositorProxyFlags);
 
