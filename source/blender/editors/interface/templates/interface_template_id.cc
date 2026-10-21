@@ -17,8 +17,8 @@
 #include "BKE_main.hh"
 #include "BKE_main_invariants.hh"
 #include "BKE_packedFile.hh"
-#include "BKE_workspace.hh"
 #include "BKE_screen.hh"
+#include "BKE_workspace.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_search.hh"
@@ -1443,7 +1443,10 @@ ID *context_active_but_get_tab_ID(bContext *C)
   return nullptr;
 }
 
-ID *context_mouse_over_but_get_tab_ID(bContext *C, const wmEvent *event, rcti *r_rect, rctf *r_block_rect)
+ID *context_mouse_over_but_get_tab_ID(bContext *C,
+                                      const wmEvent *event,
+                                      rcti *r_rect,
+                                      rctf *r_block_rect)
 {
   ARegion *region = CTX_wm_region(C);
   Button *but = but_find_mouse_over(region, event);
