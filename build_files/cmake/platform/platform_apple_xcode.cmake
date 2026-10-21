@@ -11,9 +11,9 @@ if(CMAKE_SYSTEM_NAME STREQUAL "iOS")
   add_definitions(-DIOS)
 
   if(APPLE_TARGET_DEVICE STREQUAL "ios")
-    set(OSX_SDK_PREFIX "iPhoneOS")
+    set(OSX_SDK_PREFIX "iPhoneOS" CACHE STRING "" FORCE)
   elseif(APPLE_TARGET_DEVICE STREQUAL "ios-simulator")
-    set(OSX_SDK_PREFIX "iPhoneSimulator")
+    set(OSX_SDK_PREFIX "iPhoneSimulator" CACHE STRING "" FORCE)
   endif()
 else()
   # Minimum macOS deployment target.
