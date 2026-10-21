@@ -81,21 +81,7 @@ const EnumPropertyItem rna_enum_strip_sound_modifier_type_items[] = {
 };
 
 const EnumPropertyItem rna_enum_strip_color_items[] = {
-    {STRIP_COLOR_NONE, "NONE", ICON_X, "None", "Assign no color tag to the collection"},
-    {STRIP_COLOR_01, "COLOR_01", ICON_STRIP_COLOR_01, "Color 01", ""},
-    {STRIP_COLOR_02, "COLOR_02", ICON_STRIP_COLOR_02, "Color 02", ""},
-    {STRIP_COLOR_03, "COLOR_03", ICON_STRIP_COLOR_03, "Color 03", ""},
-    {STRIP_COLOR_04, "COLOR_04", ICON_STRIP_COLOR_04, "Color 04", ""},
-    {STRIP_COLOR_05, "COLOR_05", ICON_STRIP_COLOR_05, "Color 05", ""},
-    {STRIP_COLOR_06, "COLOR_06", ICON_STRIP_COLOR_06, "Color 06", ""},
-    {STRIP_COLOR_07, "COLOR_07", ICON_STRIP_COLOR_07, "Color 07", ""},
-    {STRIP_COLOR_08, "COLOR_08", ICON_STRIP_COLOR_08, "Color 08", ""},
-    {STRIP_COLOR_09, "COLOR_09", ICON_STRIP_COLOR_09, "Color 09", ""},
-    {0, nullptr, 0, nullptr, nullptr},
-};
-
-static const EnumPropertyItem rna_enum_channel_color_items[] = {
-    {STRIP_COLOR_NONE, "NONE", ICON_X, "None", "Use the default channel background"},
+    {STRIP_COLOR_NONE, "NONE", ICON_X, "None", "No color tag"},
     {STRIP_COLOR_01, "COLOR_01", ICON_STRIP_COLOR_01, "Color 01", ""},
     {STRIP_COLOR_02, "COLOR_02", ICON_STRIP_COLOR_02, "Color 02", ""},
     {STRIP_COLOR_03, "COLOR_03", ICON_STRIP_COLOR_03, "Color 03", ""},
@@ -1947,16 +1933,6 @@ static void rna_SequenceTimelineChannel_name_set(PointerRNA *ptr, const char *va
                  sizeof(channel->name));
 }
 
-static int rna_SequenceTimelineChannel_color_tag_get(PointerRNA *ptr)
-{
-  return static_cast<SeqTimelineChannel *>(ptr->data)->color_tag;
-}
-
-static void rna_SequenceTimelineChannel_color_tag_set(PointerRNA *ptr, int value)
-{
-  static_cast<SeqTimelineChannel *>(ptr->data)->color_tag = StripColorTag(value);
-}
-
 static void rna_SequenceTimelineChannel_mute_update(bContext *C, PointerRNA *ptr)
 {
   Main *bmain = CTX_data_main(C);
@@ -3008,11 +2984,7 @@ static void rna_def_channel(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "color_tag", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "color_tag");
-  RNA_def_property_enum_funcs(prop,
-                              "rna_SequenceTimelineChannel_color_tag_get",
-                              "rna_SequenceTimelineChannel_color_tag_set",
-                              nullptr);
-  RNA_def_property_enum_items(prop, rna_enum_channel_color_items);
+  RNA_def_property_enum_items(prop, rna_enum_strip_color_items);
   RNA_def_property_enum_default(prop, STRIP_COLOR_NONE);
   RNA_def_property_ui_text(prop, "Color Tag", "Background color of this channel in the timeline");
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, nullptr);

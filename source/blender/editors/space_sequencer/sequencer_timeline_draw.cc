@@ -1299,20 +1299,16 @@ static void seq_prefetch_wm_notify(const bContext *C, Scene *scene)
 }
 
 /* Get the channel tag color, kept subtle and alternating in strength to keep the row pattern. */
-static bool channel_color_get(const SeqTimelineChannel *channel,
-                              const bool is_odd_row,
-                              uchar4 &r_color)
+static uchar4 channel_color_get(const SeqTimelineChannel &channel, const bool is_odd_row)
 {
-  if (channel->color_tag < 0 || channel->color_tag >= STRIP_COLOR_TOT) {
-    return false;
-  }
   /* Roughly 30% and 20% opacity. */
   constexpr uchar alpha_odd_row = 77;
   constexpr uchar alpha_even_row = 51;
   const bTheme *btheme = ui::theme::theme_get();
-  copy_v3_v3_uchar(r_color, btheme->strip_color[channel->color_tag].color);
-  r_color[3] = is_odd_row ? alpha_odd_row : alpha_even_row;
-  return true;
+  uchar4 color;
+  copy_v3_v3_uchar(color, btheme->strip_color[channel.color_tag].color);
+  color[3] = is_odd_row ? alpha_odd_row : alpha_even_row;
+  return color;
 }
 
 static void draw_seq_timeline_channels(const TimelineDrawContext &ctx)
@@ -1323,21 +1319,25 @@ static void draw_seq_timeline_channels(const TimelineDrawContext &ctx)
   uchar4 color;
   ui::theme::get_color_4ubv(TH_ROW_ALTERNATE, color);
 
-  const bool show_channel_colors = (ctx.sseq->timeline_overlay.flag &
+  const bool show_channel_colors = (ctx.sseq->flag & SEQ_SHOW_OVERLAY) != 0 &&
+                                   (ctx.sseq->timeline_overlay.flag &
                                     SEQ_TIMELINE_SHOW_CHANNEL_COLOR_TAG) != 0;
 
   /* Alternating horizontal stripes and channel color tags. */
   int i = max_ii(1, int(v2d->cur.ymin) - 1);
+  const SeqTimelineChannel *channel = (show_channel_colors && ctx.channels) ?
+                                          seq::channel_get_by_index(ctx.channels, i) :
+                                          nullptr;
   while (i < v2d->cur.ymax) {
-    const SeqTimelineChannel *channel = (show_channel_colors && ctx.channels) ?
-                                            seq::channel_get_by_index(ctx.channels, i) :
-                                            nullptr;
-    uchar4 channel_color;
-    if (channel != nullptr && channel_color_get(channel, (i & 1) != 0, channel_color)) {
-      ctx.quads->add_quad(v2d->cur.xmin, i, v2d->cur.xmax, i + 1, channel_color);
+    if (channel != nullptr && channel->color_tag >= 0 && channel->color_tag < STRIP_COLOR_TOT) {
+      ctx.quads->add_quad(
+          v2d->cur.xmin, i, v2d->cur.xmax, i + 1, channel_color_get(*channel, (i & 1) != 0));
     }
     else if (i & 1) {
       ctx.quads->add_quad(v2d->cur.xmin, i, v2d->cur.xmax, i + 1, color);
+    }
+    if (channel != nullptr) {
+      channel = channel->next;
     }
     i++;
   }

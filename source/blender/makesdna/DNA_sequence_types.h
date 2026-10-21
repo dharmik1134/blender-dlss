@@ -589,7 +589,6 @@ struct SeqTimelineChannel {
   char name[64] = "";
   int index = 0;
   eSeqChannelFlag flag = SEQ_CHANNEL_NONE;
-  /** Background tint, using one of the theme strip colors. */
   StripColorTag color_tag = STRIP_COLOR_NONE;
   char _pad[7] = {};
 
