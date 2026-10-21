@@ -14,7 +14,6 @@
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
 
-#include "BLI_time.hh"
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 #include "DNA_userdef_types.h"

@@ -302,8 +302,10 @@ class USERPREF_PT_interface_accessibility(InterfacePanel, CenterAlignMixIn, Pane
         view = prefs.view
 
         flow = layout.grid_flow(row_major=False, columns=0, even_columns=True, even_rows=False, align=False)
-
-        flow.prop(view, "use_reduce_motion")
+        col = flow.column()
+        col.prop(view, "use_reduce_motion")
+        col.active = not view.use_reduce_motion
+        col.prop(view, "cursor_blinking")
 
 
 class USERPREF_PT_interface_editors(InterfacePanel, CenterAlignMixIn, Panel):

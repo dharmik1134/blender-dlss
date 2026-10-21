@@ -455,7 +455,6 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
   if (!USER_VERSION_ATLEAST(503, 27)) {
     FROM_DEFAULT_V4_UCHAR(tui.wcol_state.error);
   }
-
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a USER_VERSION_ATLEAST check.
@@ -1824,6 +1823,10 @@ void blo_do_versions_userdef(UserDef *userdef)
     if (userdef->sequencer_default_strip_length == 0.0f) {
       userdef->sequencer_default_strip_length = 1.0f;
     }
+  }
+
+  if (!USER_VERSION_ATLEAST(504, 4)) {
+    userdef->uiflag2 = userdef->uiflag2 | USER_UIFLAG2_CURSOR_BLINKING;
   }
 
   /**

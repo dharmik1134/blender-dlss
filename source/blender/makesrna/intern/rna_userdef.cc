@@ -358,7 +358,7 @@ static void rna_userdef_update_compact_tabs(Main *bmain, Scene *scene, PointerRN
   }
 }
 
-static void rna_userdef_update_reduce_motion(Main *bmain, Scene *scene, PointerRNA *ptr)
+static void rna_userdef_update_cursor_blink(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   rna_userdef_update(bmain, scene, ptr);
   /* Apply to a cursor that is blinking, or one that should start now the option is off. */
@@ -5809,7 +5809,13 @@ static void rna_def_userdef_view(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "uiflag", USER_REDUCE_MOTION);
   RNA_def_property_ui_text(
       prop, "Reduce Motion", "Avoid animations and other motion effects in the interface");
-  RNA_def_property_update(prop, 0, "rna_userdef_update_reduce_motion");
+  RNA_def_property_update(prop, 0, "rna_userdef_update_cursor_blink");
+
+  prop = RNA_def_property(srna, "cursor_blinking", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "uiflag2", USER_UIFLAG2_CURSOR_BLINKING);
+  RNA_def_property_ui_text(
+      prop, "Cursor Blinking", "Shows a blinking cursor in active text fields");
+  RNA_def_property_update(prop, 0, "rna_userdef_update_cursor_blink");
 }
 
 static void rna_def_userdef_edit(BlenderRNA *brna)

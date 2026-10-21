@@ -192,6 +192,7 @@ enum eUserpref_UI_Flag2 : char {
   USER_UIFLAG2_UNUSED_3 = (1 << 3), /* dirty */
   USER_UIFLAG2_UNUSED_4 = (1 << 4), /* Not cleared! */
   USER_UIFLAG2_PANEL_TABS_COMPACT = (1 << 5),
+  USER_UIFLAG2_CURSOR_BLINKING = (1 << 6),
 };
 ENUM_OPERATORS(eUserpref_UI_Flag2)
 
@@ -1019,7 +1020,7 @@ struct UserDef {
                              USER_NODE_AUTO_OFFSET | USER_GLOBALUNDO | USER_SHOW_GIZMO_NAVIGATE |
                              USER_SHOW_VIEWPORTNAME | USER_SHOW_FPS | USER_CONTINUOUS_MOUSE |
                              USER_SAVE_PROMPT;
-  eUserpref_UI_Flag2 uiflag2 = USER_REGION_OVERLAP;
+  eUserpref_UI_Flag2 uiflag2 = USER_REGION_OVERLAP | USER_UIFLAG2_CURSOR_BLINKING;
   eUserpref_GPU_Flag gpu_flag = USER_GPU_FLAG_OVERLAY_SMOOTH_WIRE |
                                 USER_GPU_FLAG_SUBDIVISION_EVALUATION;
 

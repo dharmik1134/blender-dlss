@@ -3751,6 +3751,9 @@ void WM_window_text_cursor_blink_restart(wmWindow *win)
   if (win == nullptr || !win->active || (U.uiflag & USER_REDUCE_MOTION)) {
     return;
   }
+  if ((U.uiflag2 & USER_UIFLAG2_CURSOR_BLINKING) == 0) {
+    return;
+  }
   const ARegion *region = WM_window_focus_region_get(win);
   if (region == nullptr || !region->runtime->text_cursor_overlay) {
     return;

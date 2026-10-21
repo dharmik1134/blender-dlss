@@ -439,7 +439,7 @@ ARegion *WM_window_focus_region_get(const wmWindow *win);
 /**
  * Start the text cursor blink timer, or restart its phase.
  * The focus region is looked up at call time, so change handlers or the active region first.
- * Does nothing when the focus region has no cursor overlay, under #USER_REDUCE_MOTION
+ * Does nothing when the focus region has no cursor overlay, under #USER_UIFLAG2_CURSOR_BLINKING
  * or when the window is inactive.
  * \param win: May be null, operators run without a window in background mode.
  */
