@@ -144,29 +144,43 @@ static void node_build_multi_function(NodeMultiFunctionBuilder &builder)
   builder.set_matching_fn(fn);
 }
 
+static const EnumPropertyItem *data_type_items_callback(bContext * /*C*/,
+                                                        PointerRNA *ptr,
+                                                        PropertyRNA * /*prop*/,
+                                                        bool *r_free)
+{
+  *r_free = true;
+  const bNodeTree &ntree = *reinterpret_cast<bNodeTree *>(ptr->owner_id);
+  if (ntree.type == NTREE_COMPOSIT) {
+    return enum_items_filter(rna_enum_node_socket_data_type_items,
+                             [](const EnumPropertyItem &item) -> bool {
+                               return ELEM(item.value, SOCK_OBJECT, SOCK_IMAGE);
+                             });
+  }
+  else {
+    return enum_items_filter(rna_enum_node_socket_data_type_items,
+                             [](const EnumPropertyItem &item) -> bool {
+                               return ELEM(item.value,
+                                           SOCK_OBJECT,
+                                           SOCK_IMAGE,
+                                           SOCK_COLLECTION,
+                                           SOCK_MATERIAL,
+                                           SOCK_FONT,
+                                           SOCK_SOUND);
+                             });
+  };
+}
+
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
-      srna,
-      "data_type",
-      "Data Type",
-      "",
-      rna_enum_node_socket_data_type_items,
-      NOD_inline_enum_accessors(custom1),
-      SOCK_OBJECT,
-      [](bContext * /*C*/, PointerRNA * /*ptr*/, PropertyRNA * /*prop*/, bool *r_free) {
-        *r_free = true;
-        return enum_items_filter(rna_enum_node_socket_data_type_items,
-                                 [](const EnumPropertyItem &item) -> bool {
-                                   return ELEM(item.value,
-                                               SOCK_OBJECT,
-                                               SOCK_IMAGE,
-                                               SOCK_COLLECTION,
-                                               SOCK_MATERIAL,
-                                               SOCK_FONT,
-                                               SOCK_SOUND);
-                                 });
-      });
+  RNA_def_node_enum(srna,
+                    "data_type",
+                    "Data Type",
+                    "",
+                    rna_enum_node_socket_data_type_items,
+                    NOD_inline_enum_accessors(custom1),
+                    SOCK_OBJECT,
+                    data_type_items_callback);
 }
 
 static void node_register()
