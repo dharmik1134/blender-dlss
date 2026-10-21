@@ -4365,9 +4365,11 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   bool found = false;
 
   ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
+  /* Markers are not stored by frame order, so we need to sort it here. */
+  ListBaseT<TimeMarker> sorted_markers = ED_markers_sorted(markers);
 
   /* Find matching marker in the right direction. */
-  for (TimeMarker &marker : *markers) {
+  for (TimeMarker &marker : sorted_markers) {
     /* Ignore markers outside of playback_range. */
     if (wrap_timeline_navigation && !playback_range.contains(marker.frame)) {
       continue;
@@ -4390,14 +4392,16 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   /* Wrap around playback range and try to look for markers again. */
   if (!found && wrap_timeline_navigation) {
     if (next) {
-      if (const std::optional<int> frame = get_first_marker_in_range(playback_range, *markers)) {
+      if (const std::optional<int> frame = get_first_marker_in_range(playback_range,
+                                                                     sorted_markers))
+      {
         closest = *frame;
         found = true;
       }
     }
     else {
-      if (const std::optional<int> frame = get_first_marker_in_range(playback_range,
-                                                                     markers->items_reversed()))
+      if (const std::optional<int> frame = get_first_marker_in_range(
+              playback_range, sorted_markers.items_reversed()))
       {
         closest = *frame;
         found = true;
