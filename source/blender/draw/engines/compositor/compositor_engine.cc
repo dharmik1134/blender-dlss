@@ -112,7 +112,7 @@ class Context : public compositor::Context {
     if (draw_ctx->is_viewport_image_render()) {
       compositor::Domain domain = compositor::Domain(int2(draw_ctx->viewport_size_get()));
       if (flag_is_set(this->get_render_data().compositor_proxy_flags,
-                      CompositorProxyFlags::UseRenderScale))
+                      CompositorProxyFlags::AdaptToRenderScale))
       {
         domain.pixel_size = float2(this->get_render_data().size / 100.0f);
       }
@@ -140,7 +140,7 @@ class Context : public compositor::Context {
     domain.data_offset = border_region.min - camera_region.min;
 
     if (flag_is_set(this->get_render_data().compositor_proxy_flags,
-                    CompositorProxyFlags::UseRenderScale))
+                    CompositorProxyFlags::AdaptToRenderScale))
     {
       const int2 full_render_size = int2(this->get_render_data().xsch,
                                          this->get_render_data().ysch);

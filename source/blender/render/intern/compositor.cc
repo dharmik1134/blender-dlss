@@ -162,7 +162,7 @@ class Context : public compositor::Context {
   {
     compositor::Domain domain = compositor::Domain(this->get_render_size());
     if (flag_is_set(this->get_render_data().compositor_proxy_flags,
-                    CompositorProxyFlags::UseRenderScale))
+                    CompositorProxyFlags::AdaptToRenderScale))
     {
       domain.pixel_size = float2(this->get_render_data().size / 100.0f);
     }

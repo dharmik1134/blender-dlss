@@ -986,7 +986,7 @@ class NODE_PT_quality(Panel):
             col.prop(rd, "use_compositor_frames_cache", text="Frames")
 
             col = layout.column(heading="Proxy", align=True)
-            col.prop(rd, "compositor_proxy_use_render_scale", text="Render Scale")
+            col.prop(rd, "compositor_proxy_adapt_to_render_scale", text="Adapt To Render Scale")
 
 
 class NODE_PT_overlay(Panel):
