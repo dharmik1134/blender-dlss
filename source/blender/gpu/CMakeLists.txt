@@ -75,6 +75,7 @@ set(SRC
   intern/gpu_compute.cc
   intern/gpu_context.cc
   intern/gpu_debug.cc
+  intern/gpu_descriptor_array.cc
   intern/gpu_framebuffer.cc
   intern/gpu_immediate.cc
   intern/gpu_immediate_util.cc
@@ -154,6 +155,7 @@ set(SRC
   GPU_compute.hh
   GPU_context.hh
   GPU_debug.hh
+  GPU_descriptor_array.hh
   GPU_format.hh
   GPU_framebuffer.hh
   GPU_immediate.hh
@@ -187,6 +189,7 @@ set(SRC
   intern/gpu_codegen.hh
   intern/gpu_context_private.hh
   intern/gpu_debug_private.hh
+  intern/gpu_descriptor_array_private.hh
   intern/gpu_framebuffer_private.hh
   intern/gpu_immediate_private.hh
   intern/gpu_material_library.hh
@@ -286,6 +289,7 @@ set(VULKAN_SRC
   vulkan/vk_context.cc
   vulkan/vk_data_conversion.cc
   vulkan/vk_debug.cc
+  vulkan/vk_descriptor_array.cc
   vulkan/vk_descriptor_pools.cc
   vulkan/vk_descriptor_set.cc
   vulkan/vk_descriptor_set_layouts.cc
@@ -340,6 +344,7 @@ set(VULKAN_SRC
   vulkan/vk_context.hh
   vulkan/vk_data_conversion.hh
   vulkan/vk_debug.hh
+  vulkan/vk_descriptor_array.hh
   vulkan/vk_descriptor_pools.hh
   vulkan/vk_descriptor_set.hh
   vulkan/vk_descriptor_set_layouts.hh

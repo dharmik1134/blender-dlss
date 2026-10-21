@@ -23,6 +23,7 @@
 
 #include "vk_batch.hh"
 #include "vk_context.hh"
+#include "vk_descriptor_array.hh"
 #include "vk_fence.hh"
 #include "vk_framebuffer.hh"
 #include "vk_ghost_api.hh"
@@ -803,6 +804,11 @@ UniformBuf *VKBackend::uniformbuf_alloc(size_t size, const char *name)
 StorageBuf *VKBackend::storagebuf_alloc(size_t size, GPUUsageType usage, const char *name)
 {
   return new VKStorageBuffer(size, usage, name);
+}
+
+BufferDescriptorArray *VKBackend::buffer_descriptor_array_alloc(size_t size, const char *name)
+{
+  return new VKBufferDescriptorArray(size, name);
 }
 
 VertBuf *VKBackend::vertbuf_alloc()
