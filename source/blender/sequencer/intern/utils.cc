@@ -289,22 +289,18 @@ ListBaseT<Strip> *get_seqbase_by_strip(const Scene *scene, Strip *strip)
 
 Strip *strip_from_strip_elem(ListBaseT<Strip> *seqbase, StripElem *se)
 {
-  Strip *istrip;
-
-  for (istrip = seqbase->first(); istrip; istrip = istrip->next) {
-    Strip *strip_found;
-    if ((istrip->data && istrip->data->stripdata) &&
-        ARRAY_HAS_ITEM(se, istrip->data->stripdata, istrip->content_length()))
+  for (Strip &istrip : *seqbase) {
+    if ((istrip.data && istrip.data->stripdata) &&
+        ARRAY_HAS_ITEM(se, istrip.data->stripdata, istrip.content_length()))
     {
-      break;
+      return &istrip;
     }
-    if ((strip_found = strip_from_strip_elem(&istrip->seqbase, se))) {
-      istrip = strip_found;
-      break;
+    if (Strip *strip_found = strip_from_strip_elem(&istrip.seqbase, se)) {
+      return strip_found;
     }
   }
 
-  return istrip;
+  return nullptr;
 }
 
 Strip *get_strip_by_name(ListBaseT<Strip> *seqbase, const char *name, bool recursive)
