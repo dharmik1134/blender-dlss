@@ -87,6 +87,9 @@ static void createTransParticleVerts(bContext * /*C*/, TransInfo *t)
 
     tc->data_len = count;
     td = tc->data = MEM_new_array_zeroed<TransData>(tc->data_len, "TransObData(Particle Mode)");
+    if (is_prop_edit) {
+      tc->data_dist = MEM_new_array_zeroed<TransDataPropDist>(tc->data_len, __func__);
+    }
 
     unit_m4(mat);
 
@@ -126,9 +129,6 @@ static void createTransParticleVerts(bContext * /*C*/, TransInfo *t)
           td->flag |= TD_SKIP;
         }
 
-        unit_m3(td->mtx);
-        unit_m3(td->smtx);
-
         /* Don't allow moving roots. */
         if (k == 0 && pset->flag & PE_LOCK_FIRST && (!psys || !(psys->flag & PSYS_GLOBAL_HAIR))) {
           td->protectflag |= OB_LOCK_LOC;
@@ -138,7 +138,7 @@ static void createTransParticleVerts(bContext * /*C*/, TransInfo *t)
         tail++;
       }
       if (is_prop_edit && head != tail) {
-        calc_distanceCurveVerts(head, tail - 1, false);
+        calc_distanceCurveVerts(head, tail - 1, &tc->data_dist[head - tc->data], tc->mat3, false);
       }
     }
   }

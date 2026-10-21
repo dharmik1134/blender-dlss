@@ -108,6 +108,7 @@ static void make_sorted_index_map(TransDataContainer *tc, FunctionRef<bool(int, 
 static void sort_trans_data_dist_container(const TransInfo *t, TransDataContainer *tc)
 {
   const bool use_dist = (t->flag & T_PROP_CONNECTED);
+  const TransDataPropDist *data_dist = tc->data_dist;
   const auto compare = [&](const int a, const int b) {
     /* If both selected, then they are equivalent. To keep memory access sequential (and thus more
      * predictable for pre-caching) when iterating the arrays, keep them sorted by array index. */
@@ -127,9 +128,9 @@ static void sort_trans_data_dist_container(const TransInfo *t, TransDataContaine
 
     /* If both are unselected, only then the distance matters. */
     if (use_dist) {
-      return tc->data[a].dist < tc->data[b].dist;
+      return data_dist[a].dist < data_dist[b].dist;
     }
-    return tc->data[a].rdist < tc->data[b].rdist;
+    return data_dist[a].rdist < data_dist[b].rdist;
   };
 
   /* The "sort by distance" is often preceded by "calculate distance", which is
@@ -178,27 +179,19 @@ static void sort_trans_data_selected_first(TransInfo *t)
 }
 
 static float3 prop_dist_loc_get(const TransDataContainer *tc,
-                                const TransData *td,
+                                const int i,
                                 const bool use_island,
                                 const float proj_vec[3])
 {
+  const TransData *td = &tc->data[i];
+  const float *co = use_island ? td->iloc : td->center;
   float3 vec;
 
-  if (use_island) {
-    if (tc->use_local_mat) {
-      mul_v3_m4v3(vec, tc->mat, td->iloc);
-    }
-    else {
-      mul_v3_m3v3(vec, td->mtx, td->iloc);
-    }
+  if (tc->use_local_mat) {
+    mul_v3_m4v3(vec, tc->mat, co);
   }
   else {
-    if (tc->use_local_mat) {
-      mul_v3_m4v3(vec, tc->mat, td->center);
-    }
-    else {
-      mul_v3_m3v3(vec, td->mtx, td->center);
-    }
+    mul_v3_m3v3(vec, tc->data_mtx ? tc->data_mtx[i].mtx : tc->mat3, co);
   }
 
   if (proj_vec) {
@@ -238,24 +231,29 @@ static void set_prop_dist(TransInfo *t, const bool with_dist)
     tc->foreach_index_selected([&](const int /*i*/) { td_table_len++; });
   }
 
-  /* Pointers to selected's #TransData.
-   * Used to find #TransData from the index returned by #blender::kdtree_find_nearest. */
-  TransData **td_table = MEM_new_array_uninitialized<TransData *>(td_table_len, __func__);
+  struct SelectedTDRef {
+    const TransDataContainer *tc;
+    int index;
+  };
+  SelectedTDRef *td_table = MEM_new_array_uninitialized<SelectedTDRef>(td_table_len, __func__);
 
   /* Create and fill KD-tree of selected's positions - in global or proj_vec space. */
   KDTree<float3> *td_tree = kdtree_new<float3>(td_table_len);
 
   int td_table_index = 0;
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
+    if (tc->data_dist == nullptr) {
+      tc->data_dist = MEM_new_array_zeroed<TransDataPropDist>(tc->data_len, __func__);
+    }
+    TransDataPropDist *data_dist = tc->data_dist;
     tc->foreach_index_selected([&](const int i) {
-      TransData *td = &tc->data[i];
       /* Initialize, it was malloced. */
-      td->rdist = 0.0f;
+      data_dist[i].rdist = 0.0f;
 
-      const float3 vec = prop_dist_loc_get(tc, td, use_island, proj_vec);
+      const float3 vec = prop_dist_loc_get(tc, i, use_island, proj_vec);
 
       kdtree_insert<float3>(td_tree, td_table_index, vec);
-      td_table[td_table_index++] = td;
+      td_table[td_table_index++] = {tc, i};
     });
   }
   BLI_assert(td_table_index == td_table_len);
@@ -264,29 +262,33 @@ static void set_prop_dist(TransInfo *t, const bool with_dist)
 
   /* For each non-selected vertex, find distance to the nearest selected vertex. */
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
+    TransDataPropDist *data_dist = tc->data_dist;
     tc->foreach_index([&](const int i) {
       TransData *td = &tc->data[i];
       if (td->flag & TD_SELECTED) {
         return true;
       }
 
-      const float3 vec = prop_dist_loc_get(tc, td, use_island, proj_vec);
+      const float3 vec = prop_dist_loc_get(tc, i, use_island, proj_vec);
 
       KDTreeNearest<float3> nearest;
       const int td_index = kdtree_find_nearest<float3>(td_tree, vec, &nearest);
 
-      td->rdist = -1.0f;
+      data_dist[i].rdist = -1.0f;
       if (td_index != -1) {
-        td->rdist = nearest.dist;
+        data_dist[i].rdist = nearest.dist;
         if (use_island) {
           /* Use center and axismtx of closest point found. */
-          copy_v3_v3(td->center, td_table[td_index]->center);
-          copy_m3_m3(td->axismtx, td_table[td_index]->axismtx);
+          const SelectedTDRef &src = td_table[td_index];
+          copy_v3_v3(td->center, src.tc->data[src.index].center);
+          if (tc->data_axismtx && src.tc->data_axismtx) {
+            copy_m3_m3(tc->data_axismtx[i], src.tc->data_axismtx[src.index]);
+          }
         }
       }
 
       if (with_dist) {
-        td->dist = td->rdist;
+        data_dist[i].dist = data_dist[i].rdist;
       }
       return true;
     });
@@ -389,22 +391,28 @@ void transform_autoik_update(TransInfo *t, short mode)
 /** \name Curve Surface
  * \{ */
 
-void calc_distanceCurveVerts(TransData *head, TransData *tail, bool cyclic)
+void calc_distanceCurveVerts(TransData *head,
+                             TransData *tail,
+                             TransDataPropDist *dist_head,
+                             const float mtx[3][3],
+                             bool cyclic)
 {
   TransData *td;
   BLI_LINKSTACK_DECLARE(queue, TransData *);
   BLI_LINKSTACK_INIT(queue);
   for (td = head; td <= tail; td++) {
+    const int index = td - head;
     if (td->flag & TD_SELECTED) {
-      td->dist = 0.0f;
+      dist_head[index].dist = 0.0f;
       BLI_LINKSTACK_PUSH(queue, td);
     }
     else {
-      td->dist = FLT_MAX;
+      dist_head[index].dist = FLT_MAX;
     }
   }
 
   while ((td = BLI_LINKSTACK_POP(queue))) {
+    const int td_index = td - head;
     float dist;
     float vec[3];
 
@@ -418,12 +426,13 @@ void calc_distanceCurveVerts(TransData *head, TransData *tail, bool cyclic)
     }
 
     if (next_td != nullptr) {
+      const int next_index = next_td - head;
       sub_v3_v3v3(vec, next_td->center, td->center);
-      mul_m3_v3(head->mtx, vec);
-      dist = len_v3(vec) + td->dist;
+      mul_m3_v3(mtx, vec);
+      dist = len_v3(vec) + dist_head[td_index].dist;
 
-      if (dist < next_td->dist) {
-        next_td->dist = dist;
+      if (dist < dist_head[next_index].dist) {
+        dist_head[next_index].dist = dist;
         BLI_LINKSTACK_PUSH(queue, next_td);
       }
     }
@@ -438,12 +447,13 @@ void calc_distanceCurveVerts(TransData *head, TransData *tail, bool cyclic)
     }
 
     if (next_td != nullptr) {
+      const int next_index = next_td - head;
       sub_v3_v3v3(vec, next_td->center, td->center);
-      mul_m3_v3(head->mtx, vec);
-      dist = len_v3(vec) + td->dist;
+      mul_m3_v3(mtx, vec);
+      dist = len_v3(vec) + dist_head[td_index].dist;
 
-      if (dist < next_td->dist) {
-        next_td->dist = dist;
+      if (dist < dist_head[next_index].dist) {
+        dist_head[next_index].dist = dist;
         BLI_LINKSTACK_PUSH(queue, next_td);
       }
     }
@@ -451,11 +461,16 @@ void calc_distanceCurveVerts(TransData *head, TransData *tail, bool cyclic)
   BLI_LINKSTACK_FREE(queue);
 }
 
-TransDataCurveHandleFlags *initTransDataCurveHandles(TransData *td, BezTriple *bezt)
+TransDataCurveHandleFlags *initTransDataCurveHandles(TransDataContainer *tc,
+                                                     TransData *td,
+                                                     BezTriple *bezt)
 {
-  TransDataCurveHandleFlags *hdata;
+  if (tc->data_hdata == nullptr) {
+    tc->data_hdata = MEM_new_array_zeroed<TransDataCurveHandleFlags>(tc->data_len,
+                                                                     "CuHandle Data");
+  }
   td->flag |= TD_BEZTRIPLE;
-  hdata = td->hdata = MEM_new_uninitialized<TransDataCurveHandleFlags>("CuHandle Data");
+  TransDataCurveHandleFlags *hdata = &tc->data_hdata[td - tc->data];
   hdata->ih1 = bezt->h1;
   hdata->h1 = &bezt->h1;
   hdata->ih2 = bezt->h2; /* In case the second is not selected. */
@@ -892,10 +907,13 @@ static void init_TransDataContainers(TransInfo *t, Object *obact, Span<Object *>
         /* For non-invertible scale matrices, #invert_m4_m4_fallback()
          * can still provide a valid pivot. */
         invert_m4_m4_fallback(tc->imat, tc->mat);
-        invert_m3_m3(tc->imat3, tc->mat3);
+        pseudoinverse_m3_m3(tc->imat3, tc->mat3, PSEUDOINVERSE_EPSILON);
         normalize_m3_m3(tc->mat3_unit, tc->mat3);
       }
-      /* Otherwise leave as zero. */
+      else {
+        unit_m3(tc->mat3);
+        unit_m3(tc->imat3);
+      }
     }
   }
 }

@@ -49,7 +49,7 @@ static void transdata_elem_push_pull(const TransInfo *t,
     copy_v3_v3(axis, axis_global);
     t->con.applyRot(t, tc, td, axis);
 
-    mul_m3_v3(td->smtx, axis);
+    mul_m3_v3(tc->data_mtx ? tc->data_mtx[td - tc->data].smtx : tc->imat3, axis);
     if (is_lock_constraint) {
       float dvec[3];
       project_v3_v3v3(dvec, vec, axis);
@@ -61,7 +61,7 @@ static void transdata_elem_push_pull(const TransInfo *t,
   }
   normalize_v3_length(vec, distance * td->factor);
   if (is_data_space) {
-    mul_m3_v3(td->smtx, vec);
+    mul_m3_v3(tc->data_mtx ? tc->data_mtx[td - tc->data].smtx : tc->imat3, vec);
   }
 
   add_v3_v3v3(td->loc, td->iloc, vec);

@@ -252,7 +252,12 @@ void protectedScaleBits(short protectflag, float scale[3])
 
 void constraintTransLim(const TransInfo *t, const TransDataContainer *tc, TransData *td)
 {
-  if (td->con) {
+  if (!tc->data_ext) {
+    return;
+  }
+  const int td_index = td - tc->data;
+  TransDataExtension *td_ext = &tc->data_ext[td_index];
+  if (td_ext->con) {
     const bConstraintTypeInfo *ctiLoc = BKE_constraint_typeinfo_from_type(
         CONSTRAINT_TYPE_LOCLIMIT);
     const bConstraintTypeInfo *ctiDist = BKE_constraint_typeinfo_from_type(
@@ -270,7 +275,7 @@ void constraintTransLim(const TransInfo *t, const TransDataContainer *tc, TransD
     copy_v3_v3(cob.matrix[3], td->loc);
 
     /* Evaluate valid constraints. */
-    for (con = td->con; con; con = con->next) {
+    for (con = td_ext->con; con; con = con->next) {
       if (!BKE_constraint_has_influence(con)) {
         continue;
       }
@@ -299,14 +304,14 @@ void constraintTransLim(const TransInfo *t, const TransDataContainer *tc, TransD
       if (cti) {
         /* Do space conversions. */
         if (con->ownspace == CONSTRAINT_SPACE_WORLD) {
-          mul_m3_v3(td->mtx, cob.matrix[3]);
+          mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3, cob.matrix[3]);
           if (tc->use_local_mat) {
             add_v3_v3(cob.matrix[3], tc->mat[3]);
           }
         }
         else if (con->ownspace == CONSTRAINT_SPACE_POSE) {
           /* Bone space without considering object transformations. */
-          mul_m3_v3(td->mtx, cob.matrix[3]);
+          mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3, cob.matrix[3]);
           mul_m3_v3(tc->imat3, cob.matrix[3]);
         }
         else if (con->ownspace != CONSTRAINT_SPACE_LOCAL) {
@@ -328,11 +333,11 @@ void constraintTransLim(const TransInfo *t, const TransDataContainer *tc, TransD
           if (tc->use_local_mat) {
             sub_v3_v3(cob.matrix[3], tc->mat[3]);
           }
-          mul_m3_v3(td->smtx, cob.matrix[3]);
+          mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, cob.matrix[3]);
         }
         else if (con->ownspace == CONSTRAINT_SPACE_POSE) {
           mul_m3_v3(tc->mat3, cob.matrix[3]);
-          mul_m3_v3(td->smtx, cob.matrix[3]);
+          mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, cob.matrix[3]);
         }
 
         /* Free targets list. */
@@ -374,16 +379,21 @@ static void constraintob_from_transdata(bConstraintOb *cob, TransDataExtension *
   }
 }
 
-static void constraintRotLim(const TransInfo * /*t*/, TransData *td, TransDataExtension *td_ext)
+static void constraintRotLim(const TransInfo * /*t*/,
+                             const TransDataContainer *tc,
+                             TransData *td,
+                             TransDataExtension *td_ext)
 {
-  if (td->con) {
+  if (td_ext && td_ext->con) {
     const bConstraintTypeInfo *cti = BKE_constraint_typeinfo_from_type(CONSTRAINT_TYPE_ROTLIMIT);
     bConstraintOb cob;
     bConstraint *con;
     bool do_limit = false;
 
+    const int td_index = td - tc->data;
+
     /* Evaluate valid constraints. */
-    for (con = td->con; con; con = con->next) {
+    for (con = td_ext->con; con; con = con->next) {
       if (!BKE_constraint_has_influence(con)) {
         continue;
       }
@@ -411,7 +421,8 @@ static void constraintRotLim(const TransInfo * /*t*/, TransData *td, TransDataEx
         /* Do space conversions. */
         if (con->ownspace == CONSTRAINT_SPACE_WORLD) {
           /* Just multiply by `td->mtx` (this should be ok). */
-          mul_m4_m3m4(cob.matrix, td->mtx, cob.matrix);
+          mul_m4_m3m4(
+              cob.matrix, tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3, cob.matrix);
         }
 
         /* Do constraint. */
@@ -420,7 +431,8 @@ static void constraintRotLim(const TransInfo * /*t*/, TransData *td, TransDataEx
         /* Convert spaces again. */
         if (con->ownspace == CONSTRAINT_SPACE_WORLD) {
           /* Just multiply by `td->smtx` (this should be ok). */
-          mul_m4_m3m4(cob.matrix, td->smtx, cob.matrix);
+          mul_m4_m3m4(
+              cob.matrix, tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, cob.matrix);
         }
       }
     }
@@ -450,7 +462,8 @@ void constraintScaleLim(const TransInfo *t, const TransDataContainer *tc, int td
   }
 
   TransData *td = &tc->data[td_index];
-  if (!td->con) {
+  TransDataExtension *td_ext = &tc->data_ext[td_index];
+  if (!td_ext->con) {
     return;
   }
 
@@ -474,8 +487,6 @@ void constraintScaleLim(const TransInfo *t, const TransDataContainer *tc, int td
   float scale_sign[3], scale_abs[3];
   int i;
 
-  TransDataExtension *td_ext = &tc->data_ext[td_index];
-
   /* Separate out sign to apply back later. */
   for (i = 0; i < 3; i++) {
     scale_sign[i] = signf(td_ext->scale[i]);
@@ -485,7 +496,7 @@ void constraintScaleLim(const TransInfo *t, const TransDataContainer *tc, int td
   size_to_mat4(cob.matrix, scale_abs);
 
   /* Evaluate valid constraints. */
-  for (con = td->con; con; con = con->next) {
+  for (con = td_ext->con; con; con = con->next) {
     if (!BKE_constraint_has_influence(con)) {
       continue;
     }
@@ -502,11 +513,11 @@ void constraintScaleLim(const TransInfo *t, const TransDataContainer *tc, int td
       /* Do space conversions. */
       if (con->ownspace == CONSTRAINT_SPACE_WORLD) {
         /* Just multiply by `td->mtx` (this should be ok). */
-        mul_m4_m3m4(cob.matrix, td->mtx, cob.matrix);
+        mul_m4_m3m4(cob.matrix, tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3, cob.matrix);
       }
       else if (con->ownspace == CONSTRAINT_SPACE_POSE) {
         /* Bone space without considering object transformations. */
-        mul_m4_m3m4(cob.matrix, td->mtx, cob.matrix);
+        mul_m4_m3m4(cob.matrix, tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3, cob.matrix);
         mul_m4_m3m4(cob.matrix, tc->imat3, cob.matrix);
       }
       else if (con->ownspace != CONSTRAINT_SPACE_LOCAL) {
@@ -520,11 +531,13 @@ void constraintScaleLim(const TransInfo *t, const TransDataContainer *tc, int td
       /* Convert spaces again. */
       if (con->ownspace == CONSTRAINT_SPACE_WORLD) {
         /* Just multiply by `td->smtx` (this should be ok). */
-        mul_m4_m3m4(cob.matrix, td->smtx, cob.matrix);
+        mul_m4_m3m4(
+            cob.matrix, tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, cob.matrix);
       }
       else if (con->ownspace == CONSTRAINT_SPACE_POSE) {
         mul_m4_m3m4(cob.matrix, tc->mat3, cob.matrix);
-        mul_m4_m3m4(cob.matrix, td->smtx, cob.matrix);
+        mul_m4_m3m4(
+            cob.matrix, tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, cob.matrix);
       }
     }
   }
@@ -592,9 +605,14 @@ void ElementRotation_ex(const TransInfo *t,
   float vec[3], totmat[3][3], smat[3][3];
   float eul[3], fmat[3][3], quat[4];
 
+  const int td_index = td - tc->data;
+  const TransDataMatrix *td_mtx = tc->data_mtx ? &tc->data_mtx[td_index] : nullptr;
+  const auto *mtx = td_mtx ? td_mtx->mtx : tc->mat3;
+  const auto *smtx = td_mtx ? td_mtx->smtx : tc->imat3;
+
   if (t->flag & T_POINTS) {
-    mul_m3_m3m3(totmat, mat, td->mtx);
-    mul_m3_m3m3(smat, td->smtx, totmat);
+    mul_m3_m3m3(totmat, mat, mtx);
+    mul_m3_m3m3(smat, smtx, totmat);
 
     /* Apply gpencil falloff. */
     if (t->options & CTX_GPENCIL_STROKES) {
@@ -618,7 +636,7 @@ void ElementRotation_ex(const TransInfo *t,
     add_v3_v3v3(td->loc, td->iloc, vec);
 
     if (td->flag & TD_USEQUAT) {
-      mul_m3_series(fmat, td->smtx, mat, td->mtx);
+      mul_m3_series(fmat, smtx, mat, mtx);
       mat3_to_quat(quat, fmat); /* Actual transform. */
 
       if (td_ext->quat) {
@@ -667,7 +685,7 @@ void ElementRotation_ex(const TransInfo *t,
       }
       else {
         mul_m3_v3(tc->mat3, vec); /* To Global space. */
-        mul_m3_v3(td->smtx, vec); /* To Pose space. */
+        mul_m3_v3(smtx, vec);     /* To Pose space. */
       }
 
       protectedTransBits(td->protectflag, vec);
@@ -732,7 +750,7 @@ void ElementRotation_ex(const TransInfo *t,
         copy_v3_v3(td_ext->rot, eul);
       }
 
-      constraintRotLim(t, td, td_ext);
+      constraintRotLim(t, tc, td, td_ext);
     }
   }
   else {
@@ -743,7 +761,7 @@ void ElementRotation_ex(const TransInfo *t,
       add_v3_v3(vec, center);
       /* `vec` now is the location where the object has to be. */
       sub_v3_v3(vec, td->center);
-      mul_m3_v3(td->smtx, vec);
+      mul_m3_v3(smtx, vec);
 
       protectedTransBits(td->protectflag, vec);
 
@@ -758,7 +776,7 @@ void ElementRotation_ex(const TransInfo *t,
       if ((td_ext->rotOrder == ROT_MODE_QUAT) || (td->flag & TD_USEQUAT)) {
         /* Can be called for texture space translate for example, then opt out. */
         if (td_ext->quat) {
-          mul_m3_series(fmat, td->smtx, mat, td->mtx);
+          mul_m3_series(fmat, smtx, mat, mtx);
 
           if (!is_zero_v3(td_ext->dquat)) {
             /* Correct for delta quat. */
@@ -788,7 +806,7 @@ void ElementRotation_ex(const TransInfo *t,
 
         axis_angle_to_quat(iquat, td_ext->irotAxis, td_ext->irotAngle);
 
-        mul_m3_series(fmat, td->smtx, mat, td->mtx);
+        mul_m3_series(fmat, smtx, mat, mtx);
         mat3_to_quat(quat, fmat); /* Actual transform. */
         mul_qt_qtqt(tquat, quat, iquat);
 
@@ -805,8 +823,8 @@ void ElementRotation_ex(const TransInfo *t,
         /* Calculate the total rotation in eulers. */
         float obmat[3][3];
 
-        mul_m3_m3m3(totmat, mat, td->mtx);
-        mul_m3_m3m3(smat, td->smtx, totmat);
+        mul_m3_m3m3(totmat, mat, mtx);
+        mul_m3_m3m3(smat, smtx, totmat);
 
         if (!is_zero_v3(td_ext->drot)) {
           /* Correct for delta rot. */
@@ -830,7 +848,7 @@ void ElementRotation_ex(const TransInfo *t,
         copy_v3_v3(td_ext->rot, eul);
       }
 
-      constraintRotLim(t, td, td_ext);
+      constraintRotLim(t, tc, td, td_ext);
     }
   }
 }
@@ -967,8 +985,8 @@ void ElementResize(const TransInfo *t,
   float vec[3];
 
   if (t->flag & T_EDIT) {
-    mul_m3_m3m3(smat, mat, td->mtx);
-    mul_m3_m3m3(tmat, td->smtx, smat);
+    mul_m3_m3m3(smat, mat, tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3);
+    mul_m3_m3m3(tmat, tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, smat);
   }
   else {
     copy_m3_m3(tmat, mat);
@@ -1009,9 +1027,9 @@ void ElementResize(const TransInfo *t,
       {
         float ob_scale_mat[3][3];
         /* Reorient the size mat to fit the oriented object. */
-        mul_m3_m3m3(ob_scale_mat, tmat, td->axismtx);
+        mul_m3_m3m3(ob_scale_mat, tmat, tc->data_axismtx[td_index]);
         // print_m3("ob_scale_mat", ob_scale_mat);
-        TransMat3ToSize(ob_scale_mat, td->axismtx, fscale);
+        TransMat3ToSize(ob_scale_mat, tc->data_axismtx[td_index], fscale);
         // print_v3("fscale", fscale);
       }
       else {
@@ -1103,7 +1121,7 @@ void ElementResize(const TransInfo *t,
        * especially noticeable scaling root or disconnected bones around the cursor, see #92515. */
       mul_mat3_m4_v3(tc->poseobj->object_to_world().ptr(), vec);
     }
-    mul_m3_v3(td->smtx, vec);
+    mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, vec);
   }
 
   protectedTransBits(td->protectflag, vec);

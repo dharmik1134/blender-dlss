@@ -41,7 +41,11 @@ static void transdata_elem_shear(const TransInfo *t,
   float tmat[3][3];
   const float *center;
   if (t->flag & T_EDIT) {
-    mul_m3_series(tmat, td->smtx, mat_final, td->mtx);
+    const int td_index = td - tc->data;
+    mul_m3_series(tmat,
+                  tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3,
+                  mat_final,
+                  tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3);
   }
   else {
     copy_m3_m3(tmat, mat_final);

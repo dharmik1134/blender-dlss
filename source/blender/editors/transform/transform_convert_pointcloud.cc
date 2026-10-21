@@ -91,10 +91,6 @@ static void createTransPointCloudVerts(bContext * /*C*/, TransInfo *t)
           pointcloud.radius(), transform_data.selection, transform_data.radii.as_mutable_span());
     }
 
-    const float4x4 &transform = tc.obedit->object_to_world();
-    const float3x3 mtx_base = transform.view<3, 3>();
-    const float3x3 smtx_base = math::pseudo_invert(mtx_base);
-
     threading::parallel_for(tc_data.index_range(), 1024, [&](const IndexRange range) {
       for (const int64_t i : range) {
         TransData &td = tc_data[i];
@@ -118,9 +114,6 @@ static void createTransPointCloudVerts(bContext * /*C*/, TransInfo *t)
           td.val = value;
           td.ival = *value;
         }
-
-        copy_m3_m3(td.smtx, smtx_base.ptr());
-        copy_m3_m3(td.mtx, mtx_base.ptr());
       }
     });
   }

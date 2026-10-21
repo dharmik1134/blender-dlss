@@ -67,14 +67,14 @@ static void ElementMirror(TransInfo *t, TransDataContainer *tc, int td_index, in
     float rmat[3][3];
     if (axis >= 0) {
       float imat[3][3];
-      mul_m3_m3m3(rmat, t->spacemtx_inv, td->axismtx);
+      mul_m3_m3m3(rmat, t->spacemtx_inv, tc->data_axismtx[td_index]);
       rmat[axis][0] = -rmat[axis][0];
       rmat[axis][1] = -rmat[axis][1];
       rmat[axis][2] = -rmat[axis][2];
       rmat[0][axis] = -rmat[0][axis];
       rmat[1][axis] = -rmat[1][axis];
       rmat[2][axis] = -rmat[2][axis];
-      invert_m3_m3(imat, td->axismtx);
+      invert_m3_m3(imat, tc->data_axismtx[td_index]);
       mul_m3_m3m3(rmat, rmat, imat);
       mul_m3_m3m3(rmat, t->spacemtx, rmat);
 
@@ -124,11 +124,11 @@ static void ElementMirror(TransInfo *t, TransDataContainer *tc, int td_index, in
     if (axis >= 0) {
       /* Always do the mirror in global space. */
       if (t->flag & T_EDIT) {
-        mul_m3_v3(td->mtx, vec);
+        mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3, vec);
       }
       reflect_v3_v3v3(vec, vec, t->spacemtx[axis]);
       if (t->flag & T_EDIT) {
-        mul_m3_v3(td->smtx, vec);
+        mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, vec);
       }
     }
     if (flip) {
@@ -144,7 +144,7 @@ static void ElementMirror(TransInfo *t, TransDataContainer *tc, int td_index, in
     }
 
     if (t->options & (CTX_OBJECT | CTX_POSE_BONE)) {
-      mul_m3_v3(td->smtx, vec);
+      mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, vec);
     }
 
     protectedTransBits(td->protectflag, vec);

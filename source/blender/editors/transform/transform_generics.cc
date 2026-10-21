@@ -174,6 +174,8 @@ void initTransInfo(bContext *C, TransInfo *t, wmOperator *op, const wmEvent *eve
   if (t->data_container == nullptr) {
     t->data_container = MEM_new_zeroed<TransDataContainer>(__func__);
     t->data_container_len = 1;
+    unit_m3(t->data_container->mat3);
+    unit_m3(t->data_container->imat3);
   }
 
   t->redraw = TREDRAW_HARD; /* Redraw first time. */
@@ -788,20 +790,15 @@ void postTrans(bContext *C, TransInfo *t)
   /* #postTrans can be called when nothing is selected, so data is nullptr already. */
   if (t->data_len_all != 0) {
     FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-      /* Free data malloced per trans-data. */
-      if (ELEM(t->obedit_type, OB_CURVES_LEGACY, OB_SURF) || (t->spacetype == SPACE_GRAPH)) {
-        TransData *td = tc->data;
-        for (int a = 0; a < tc->data_len; a++, td++) {
-          if (td->flag & TD_BEZTRIPLE) {
-            MEM_delete(td->hdata);
-          }
-        }
-      }
       MEM_delete(tc->data);
 
       MEM_SAFE_DELETE(tc->data_mirror);
       MEM_SAFE_DELETE(tc->data_ext);
       MEM_SAFE_DELETE(tc->data_2d);
+      MEM_SAFE_DELETE(tc->data_mtx);
+      MEM_SAFE_DELETE(tc->data_axismtx);
+      MEM_SAFE_DELETE(tc->data_dist);
+      MEM_SAFE_DELETE(tc->data_hdata);
       MEM_SAFE_DELETE(tc->sorted_index_map);
     }
   }
@@ -843,22 +840,24 @@ static void transdata_restore_basic(TransDataBasic *td_basic)
   if (td_basic->loc) {
     copy_v3_v3(td_basic->loc, td_basic->iloc);
   }
+}
+
+static void restoreElement(const TransDataContainer *tc, const int i)
+{
+  TransData *td = &tc->data[i];
+  transdata_restore_basic(static_cast<TransDataBasic *>(td));
 
   /* TODO(mano-wii): Only use 3D or larger vectors in `td->loc`.
    * If `loc` and `val` point to the same address, it may indicate that `loc` is not 3D which is
    * not safe for `copy_v3_v3`. */
-  if (td_basic->val && td_basic->val != td_basic->loc) {
-    *td_basic->val = td_basic->ival;
+  if (td->val && td->val != td->loc) {
+    *td->val = td->ival;
   }
-}
 
-static void restoreElement(TransData *td)
-{
-  transdata_restore_basic(static_cast<TransDataBasic *>(td));
-
-  if (td->flag & TD_BEZTRIPLE) {
-    *(td->hdata->h1) = td->hdata->ih1;
-    *(td->hdata->h2) = td->hdata->ih2;
+  if ((td->flag & TD_BEZTRIPLE)) {
+    TransDataCurveHandleFlags *hdata = &tc->data_hdata[i];
+    *(hdata->h1) = hdata->ih1;
+    *(hdata->h2) = hdata->ih2;
   }
 }
 
@@ -866,12 +865,11 @@ void restoreTransObjects(TransInfo *t)
 {
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
 
-    TransData *td;
     TransData2D *td2d;
     TransDataMirror *tdm;
 
-    for (td = tc->data; td < tc->data + tc->data_len; td++) {
-      restoreElement(td);
+    for (int i = 0; i < tc->data_len; i++) {
+      restoreElement(tc, i);
     }
 
     for (tdm = tc->data_mirror; tdm < tc->data_mirror + tc->data_mirror_len; tdm++) {
@@ -1299,22 +1297,19 @@ void calculatePropRatio(TransInfo *t)
     const char *pet_id = nullptr;
     FOREACH_TRANS_DATA_CONTAINER (t, tc) {
       TransData *td = tc->data;
+      const TransDataPropDist *td_dist = tc->data_dist;
       for (i = 0; i < tc->data_len; i++, td++) {
+        const float elem_dist = connected ? td_dist[i].dist : td_dist[i].rdist;
         if (td->flag & TD_SELECTED) {
           td->factor = 1.0f;
         }
-        else if ((connected ? td->dist : td->rdist) > t->prop_size) {
+        else if (elem_dist > t->prop_size) {
           td->factor = 0.0f;
-          restoreElement(td);
+          restoreElement(tc, i);
         }
         else {
           /* Use `rdist` for falloff calculations, it is the real distance. */
-          if (connected) {
-            dist = (t->prop_size - td->dist) / t->prop_size;
-          }
-          else {
-            dist = (t->prop_size - td->rdist) / t->prop_size;
-          }
+          dist = (t->prop_size - elem_dist) / t->prop_size;
 
           /*
            * Clamp to positive numbers.
@@ -1408,7 +1403,8 @@ void calculatePropRatio(TransInfo *t)
   }
 }
 
-void transform_data_ext_rotate(TransData *td,
+void transform_data_ext_rotate(const TransDataContainer *tc,
+                               TransData *td,
                                TransDataExtension *td_ext,
                                float mat[3][3],
                                bool use_drot)
@@ -1420,7 +1416,7 @@ void transform_data_ext_rotate(TransData *td,
   float dmat[3][3]; /* Delta rotation. */
   float dmat_inv[3][3];
 
-  mul_m3_m3m3(smat, td->smtx, mat);
+  mul_m3_m3m3(smat, tc->data_mtx ? tc->data_mtx[td - tc->data].smtx : tc->imat3, mat);
 
   /* Logic from #BKE_object_rot_to_mat3. */
   if (use_drot) {

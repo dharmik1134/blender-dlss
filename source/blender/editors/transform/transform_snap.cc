@@ -455,10 +455,11 @@ static bool applyFaceProject(TransInfo *t,
     return false;
   }
 
+  const int td_index = td - tc->data;
   float tvec[3];
   sub_v3_v3v3(tvec, loc, iloc);
 
-  mul_m3_v3(td->smtx, tvec);
+  mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, tvec);
 
   add_v3_v3(td->loc, tvec);
 
@@ -468,11 +469,11 @@ static bool applyFaceProject(TransInfo *t,
     float mat[3][3];
 
     /* In pose mode, we want to align normals with Y axis of bones. */
-    original_normal = td->axismtx[2];
+    original_normal = tc->data_axismtx[td_index][2];
 
     rotation_between_vecs_to_mat3(mat, original_normal, no);
 
-    transform_data_ext_rotate(td, td_ext, mat, true);
+    transform_data_ext_rotate(tc, td, td_ext, mat, true);
 
     /* TODO: support constraints for rotation too? see #ElementRotation. */
   }
@@ -524,7 +525,7 @@ static void applyFaceNearest(TransInfo *t, TransDataContainer *tc, TransData *td
 
   float tvec[3];
   sub_v3_v3v3(tvec, snap_loc, prev_loc);
-  mul_m3_v3(td->smtx, tvec);
+  mul_m3_v3(tc->data_mtx ? tc->data_mtx[td - tc->data].smtx : tc->imat3, tvec);
   add_v3_v3(td->loc, tvec);
 
   /* TODO: support snap alignment similar to #SCE_SNAP_INDIVIDUAL_PROJECT? */

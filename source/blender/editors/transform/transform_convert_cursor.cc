@@ -54,10 +54,6 @@ static void createTransCursor_2D_impl(TransInfo *t, float cursor_location[2])
 
   copy_v3_v3(td->center, td2d->loc);
 
-  unit_m3(td->mtx);
-  unit_m3(td->axismtx);
-  pseudoinverse_m3_m3(td->smtx, td->mtx, PSEUDOINVERSE_EPSILON);
-
   td->loc = td2d->loc;
   copy_v3_v3(td->iloc, td2d->loc);
 }
@@ -133,9 +129,9 @@ static void createTransCursor_view3d(bContext * /*C*/, TransInfo *t)
   }
 
   View3DCursor *cursor = &scene->cursor;
+  TransDataContainer *tc = t->data_container;
   {
     BLI_assert(t->data_container_len == 1);
-    TransDataContainer *tc = t->data_container;
     tc->data_len = 1;
     td = tc->data = MEM_new_zeroed<TransData>("TransTexspace");
     td_ext = tc->data_ext = MEM_new_zeroed<TransDataExtension>("TransTexspace");
@@ -144,10 +140,9 @@ static void createTransCursor_view3d(bContext * /*C*/, TransInfo *t)
   td->flag = TD_SELECTED;
   copy_v3_v3(td->center, cursor->location);
 
-  unit_m3(td->mtx);
-  copy_m3_m3(td->axismtx, cursor->matrix<float3x3>().ptr());
-  normalize_m3(td->axismtx);
-  pseudoinverse_m3_m3(td->smtx, td->mtx, PSEUDOINVERSE_EPSILON);
+  tc->data_axismtx = MEM_new_zeroed<float[3][3]>(__func__);
+  copy_m3_m3(tc->data_axismtx[0], cursor->matrix<float3x3>().ptr());
+  normalize_m3(tc->data_axismtx[0]);
 
   td->loc = cursor->location;
   copy_v3_v3(td->iloc, cursor->location);

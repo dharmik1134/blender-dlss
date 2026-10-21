@@ -842,7 +842,8 @@ static void createTransActionData(bContext *C, TransInfo *t)
 
   /* Calculate distances for proportional editing. */
   if (is_prop_edit) {
-    td = tc->data;
+    tc->data_dist = MEM_new_array_zeroed<TransDataPropDist>(tc->data_len, __func__);
+    TransDataPropDist *data_dist = tc->data_dist;
 
     for (bAnimListElem &ale : anim_data) {
       /* F-Curve may not have any keyframes. */
@@ -858,7 +859,7 @@ static void createTransActionData(bContext *C, TransInfo *t)
 
         for (bGPDframe &gpf : gpl->frames) {
           if (gpf.flag & GP_FRAME_SELECT) {
-            td->dist = td->rdist = 0.0f;
+            data_dist->dist = data_dist->rdist = 0.0f;
           }
           else {
             int min = INT_MAX;
@@ -870,9 +871,9 @@ static void createTransActionData(bContext *C, TransInfo *t)
                 }
               }
             }
-            td->dist = td->rdist = min;
+            data_dist->dist = data_dist->rdist = min;
           }
-          td++;
+          data_dist++;
         }
       }
       else if (ale.type == ANIMTYPE_GREASE_PENCIL_LAYER) {
@@ -882,8 +883,8 @@ static void createTransActionData(bContext *C, TransInfo *t)
         const auto grease_pencil_closest_selected_frame = [&](const int frame_number,
                                                               const bool frame_selected) {
           if (frame_selected) {
-            td->dist = td->rdist = 0.0f;
-            ++td;
+            data_dist->dist = data_dist->rdist = 0.0f;
+            ++data_dist;
             return;
           }
 
@@ -898,8 +899,8 @@ static void createTransActionData(bContext *C, TransInfo *t)
             closest_selected = std::min(closest_selected, distance);
           }
 
-          td->dist = td->rdist = closest_selected;
-          ++td;
+          data_dist->dist = data_dist->rdist = closest_selected;
+          ++data_dist;
         };
 
         for (const auto [frame_number, frame] : layer->frames().items()) {
@@ -921,7 +922,7 @@ static void createTransActionData(bContext *C, TransInfo *t)
         for (MaskLayerShape &masklay_shape : masklay->splines_shapes) {
           if (FrameOnMouseSide(t->frame_side, float(masklay_shape.frame), cfra)) {
             if (masklay_shape.flag & MASK_SHAPE_SELECT) {
-              td->dist = td->rdist = 0.0f;
+              data_dist->dist = data_dist->rdist = 0.0f;
             }
             else {
               int min = INT_MAX;
@@ -933,9 +934,9 @@ static void createTransActionData(bContext *C, TransInfo *t)
                   }
                 }
               }
-              td->dist = td->rdist = min;
+              data_dist->dist = data_dist->rdist = min;
             }
-            td++;
+            data_dist++;
           }
         }
       }
@@ -947,7 +948,7 @@ static void createTransActionData(bContext *C, TransInfo *t)
         for (i = 0, bezt = fcu->bezt; i < fcu->totvert; i++, bezt++) {
           if (FrameOnMouseSide(t->frame_side, bezt->vec[1][0], cfra)) {
             if (bezt->f2 & SELECT) {
-              td->dist = td->rdist = 0.0f;
+              data_dist->dist = data_dist->rdist = 0.0f;
             }
             else {
               BezTriple *bezt_iter;
@@ -961,9 +962,9 @@ static void createTransActionData(bContext *C, TransInfo *t)
                   }
                 }
               }
-              td->dist = td->rdist = min;
+              data_dist->dist = data_dist->rdist = min;
             }
-            td++;
+            data_dist++;
           }
         }
       }

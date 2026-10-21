@@ -399,8 +399,13 @@ static void pose_mirror_info_init(PoseInitData_Mirror *pid,
 /** \name Convert Armature
  * \{ */
 
-static void add_pose_transdata(
-    TransInfo *t, bPoseChannel *pchan, Object *ob, TransData *td, TransDataExtension *td_ext)
+static void add_pose_transdata(TransInfo *t,
+                               bPoseChannel *pchan,
+                               Object *ob,
+                               TransData *td,
+                               TransDataExtension *td_ext,
+                               TransDataMatrix *td_mtx,
+                               float (*r_axismtx)[3][3])
 {
   Bone *bone = pchan->bone_get(*ob);
   float pmat[3][3], omat[3][3];
@@ -487,17 +492,17 @@ static void add_pose_transdata(
     if (constraints_list_needinv(t, &pchan->constraints)) {
       copy_m3_m4(tmat, pchan->constinv);
       invert_m3_m3(cmat, tmat);
-      mul_m3_series(td->mtx, cmat, omat, pmat);
+      mul_m3_series(td_mtx->mtx, cmat, omat, pmat);
       mul_m3_series(td_ext->r_mtx, cmat, omat, rpmat);
     }
     else {
-      mul_m3_series(td->mtx, omat, pmat);
+      mul_m3_series(td_mtx->mtx, omat, pmat);
       mul_m3_series(td_ext->r_mtx, omat, rpmat);
     }
     invert_m3_m3(td_ext->r_smtx, td_ext->r_mtx);
   }
 
-  pseudoinverse_m3_m3(td->smtx, td->mtx, PSEUDOINVERSE_EPSILON);
+  pseudoinverse_m3_m3(td_mtx->smtx, td_mtx->mtx, PSEUDOINVERSE_EPSILON);
 
   /* Exceptional case: rotate the pose bone which also applies transformation
    * when a parentless bone has #BONE_NO_LOCAL_LOCATION []. */
@@ -507,7 +512,7 @@ static void add_pose_transdata(
     if (pchan->parent) {
       /* Same as `td->smtx` but without `pchan->bone_get(*ob)->bone_mat`. */
       td->flag |= TD_PBONE_LOCAL_MTX_C;
-      mul_m3_m3m3(td_ext->l_smtx, pchan->bone_get(*ob)->bone_mat, td->smtx);
+      mul_m3_m3m3(td_ext->l_smtx, pchan->bone_get(*ob)->bone_mat, td_mtx->smtx);
     }
     else {
       td->flag |= TD_PBONE_LOCAL_MTX_P;
@@ -516,12 +521,12 @@ static void add_pose_transdata(
 
   /* For `axismtx` we use the bone's own transform. */
   BKE_pose_channel_transform_orientation(arm, pchan, pmat);
-  mul_m3_m3m3(td->axismtx, omat, pmat);
-  normalize_m3(td->axismtx);
+  mul_m3_m3m3(*r_axismtx, omat, pmat);
+  normalize_m3(*r_axismtx);
 
   if (t->orient_type_mask & (1 << V3D_ORIENT_GIMBAL)) {
     if (!gimbal_axis_pose(ob, pchan, td_ext->axismtx_gimbal)) {
-      copy_m3_m3(td_ext->axismtx_gimbal, td->axismtx);
+      copy_m3_m3(td_ext->axismtx_gimbal, *r_axismtx);
     }
   }
 
@@ -564,13 +569,13 @@ static void add_pose_transdata(
       }
 
       /* Only object matrix correction. */
-      copy_m3_m3(td->mtx, omat);
-      pseudoinverse_m3_m3(td->smtx, td->mtx, PSEUDOINVERSE_EPSILON);
+      copy_m3_m3(td_mtx->mtx, omat);
+      pseudoinverse_m3_m3(td_mtx->smtx, td_mtx->mtx, PSEUDOINVERSE_EPSILON);
     }
   }
 
   /* Store reference to first constraint. */
-  td->con = pchan->constraints.first();
+  td_ext->con = pchan->constraints.first();
 }
 
 static void free_pose_transdata(TransInfo *t, TransDataContainer *tc, TransCustomData *custom_data)
@@ -749,12 +754,17 @@ static void createTransPose(bContext * /*C*/, TransInfo *t)
     /* Use pose channels to fill trans data. */
     td = tc->data;
     tdx = tc->data_ext;
+    tc->data_mtx = MEM_new_array_zeroed<TransDataMatrix>(tc->data_len, "TransObMatrix");
+    TransDataMatrix *td_mtx = tc->data_mtx;
+    tc->data_axismtx = MEM_new_array_zeroed<float[3][3]>(tc->data_len, __func__);
+    auto *td_axismtx = tc->data_axismtx;
+
     tdx->center_no_override[0] = 0;
     tdx->center_no_override[1] = 0;
     tdx->center_no_override[2] = 0;
     for (bPoseChannel &pchan : ob->pose->chanbase) {
       if (pchan.runtime.flag & POSE_RUNTIME_TRANSFORM) {
-        add_pose_transdata(t, &pchan, ob, td++, tdx++);
+        add_pose_transdata(t, &pchan, ob, td++, tdx++, td_mtx++, td_axismtx++);
       }
     }
     tc->custom.type.free_cb = free_pose_transdata;
@@ -858,14 +868,18 @@ static void createTransArmatureVerts(bContext * /*C*/, TransInfo *t)
     bArmature *arm = id_cast<bArmature *>(tc->obedit->data);
     ListBaseT<EditBone> *edbo = arm->edbo;
     TransData *td, *td_old;
-    float mtx[3][3], smtx[3][3], bonemat[3][3];
+    float bonemat[3][3];
     bool mirror = ((arm->flag & ARM_MIRROR_EDIT) != 0);
     auto &bid = *static_cast<Vector<BoneInitData> *>(tc->custom.type.data);
 
-    copy_m3_m4(mtx, tc->obedit->object_to_world().ptr());
-    pseudoinverse_m3_m3(smtx, mtx, PSEUDOINVERSE_EPSILON);
-
     td = tc->data = MEM_new_array_zeroed<TransData>(tc->data_len, "TransEditBone");
+    TransDataMatrix *data_mtx = ELEM(t->mode, TFM_BONESIZE, TFM_BONE_ENVELOPE_DIST) ?
+                                    MEM_new_array_zeroed<TransDataMatrix>(tc->data_len, __func__) :
+                                    nullptr;
+    auto *data_axismtx = MEM_new_array_zeroed<float[3][3]>(tc->data_len, __func__);
+
+    tc->data_mtx = data_mtx;
+    tc->data_axismtx = data_axismtx;
 
     for (EditBone &ebo : *edbo) {
       td_old = td;
@@ -882,9 +896,6 @@ static void createTransArmatureVerts(bContext * /*C*/, TransInfo *t)
             copy_v3_v3(td->center, ebo.head);
             td->flag = TD_SELECTED;
 
-            copy_m3_m3(td->smtx, smtx);
-            copy_m3_m3(td->mtx, mtx);
-
             td->loc = nullptr;
 
             td++;
@@ -894,9 +905,6 @@ static void createTransArmatureVerts(bContext * /*C*/, TransInfo *t)
             td->ival = *td->val;
             copy_v3_v3(td->center, ebo.tail);
             td->flag = TD_SELECTED;
-
-            copy_m3_m3(td->smtx, smtx);
-            copy_m3_m3(td->mtx, mtx);
 
             td->loc = nullptr;
 
@@ -920,12 +928,13 @@ static void createTransArmatureVerts(bContext * /*C*/, TransInfo *t)
             td->flag = TD_SELECTED;
 
             /* Use local bone matrix. */
+            const int td_index = td - tc->data;
             ED_armature_ebone_to_mat3(&ebo, bonemat);
-            mul_m3_m3m3(td->mtx, mtx, bonemat);
-            invert_m3_m3(td->smtx, td->mtx);
+            mul_m3_m3m3(data_mtx[td_index].mtx, tc->mat3, bonemat);
+            invert_m3_m3(data_mtx[td_index].smtx, data_mtx[td_index].mtx);
 
-            copy_m3_m3(td->axismtx, td->mtx);
-            normalize_m3(td->axismtx);
+            copy_m3_m3(data_axismtx[td_index], data_mtx[td_index].mtx);
+            normalize_m3(data_axismtx[td_index]);
 
             td++;
           }
@@ -965,10 +974,7 @@ static void createTransArmatureVerts(bContext * /*C*/, TransInfo *t)
               td->protectflag = OB_LOCK_LOC | OB_LOCK_ROT | OB_LOCK_SCALE;
             }
 
-            copy_m3_m3(td->smtx, smtx);
-            copy_m3_m3(td->mtx, mtx);
-
-            ED_armature_ebone_to_mat3(&ebo, td->axismtx);
+            ED_armature_ebone_to_mat3(&ebo, data_axismtx[td - tc->data]);
 
             if ((ebo.flag & BONE_ROOTSEL) == 0) {
               td->extra = &ebo;
@@ -988,10 +994,7 @@ static void createTransArmatureVerts(bContext * /*C*/, TransInfo *t)
               td->protectflag = OB_LOCK_LOC | OB_LOCK_ROT | OB_LOCK_SCALE;
             }
 
-            copy_m3_m3(td->smtx, smtx);
-            copy_m3_m3(td->mtx, mtx);
-
-            ED_armature_ebone_to_mat3(&ebo, td->axismtx);
+            ED_armature_ebone_to_mat3(&ebo, data_axismtx[td - tc->data]);
 
             td->extra = &ebo; /* To fix roll. */
             td->ival = ebo.roll;
@@ -1145,11 +1148,11 @@ static void recalcData_edit_armature(TransInfo *t)
             ebo->roll = td->ival;
           }
           else {
-            copy_v3_v3(up_axis, td->axismtx[2]);
+            copy_v3_v3(up_axis, tc->data_axismtx[i][2]);
 
             sub_v3_v3v3(vec, ebo->tail, ebo->head);
             normalize_v3(vec);
-            rotation_between_vecs_to_quat(qrot, td->axismtx[1], vec);
+            rotation_between_vecs_to_quat(qrot, tc->data_axismtx[i][1], vec);
             mul_qt_v3(qrot, up_axis);
 
             /* Roll has a tendency to flip in certain orientations - #34283, #33974. */

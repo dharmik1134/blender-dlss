@@ -134,7 +134,12 @@ static void trans_obchild_in_obmode_update_all(TransInfo *t)
 /**
  * Transcribe given object into TransData for Transforming.
  */
-static void ObjectToTransData(TransInfo *t, TransData *td, TransDataExtension *td_ext, Object *ob)
+static void ObjectToTransData(TransInfo *t,
+                              TransData *td,
+                              TransDataExtension *td_ext,
+                              TransDataMatrix *td_mtx,
+                              Object *ob,
+                              float r_axismtx[3][3])
 {
   Scene *scene = t->scene;
   bool constinv;
@@ -169,14 +174,14 @@ static void ObjectToTransData(TransInfo *t, TransData *td, TransDataExtension *t
   }
 
   /* `axismtx` has the real orientation. */
-  transform_orientations_create_from_axis(td->axismtx, UNPACK3(ob->object_to_world().ptr()));
+  transform_orientations_create_from_axis(r_axismtx, UNPACK3(ob->object_to_world().ptr()));
   if (t->orient_type_mask & (1 << V3D_ORIENT_GIMBAL)) {
     if (!gimbal_axis_object(ob, td_ext->axismtx_gimbal)) {
-      copy_m3_m3(td_ext->axismtx_gimbal, td->axismtx);
+      copy_m3_m3(td_ext->axismtx_gimbal, r_axismtx);
     }
   }
 
-  td->con = ob->constraints.first();
+  td_ext->con = ob->constraints.first();
 
   /* HACK: temporarily disable tracking and/or constraints when getting
    * object matrix, if tracking is on, or if constraints don't need
@@ -283,13 +288,13 @@ static void ObjectToTransData(TransInfo *t, TransData *td, TransDataExtension *t
     /* Use safe invert even though the input matrices have had zero axes set to unit length,
      * in the unlikely case of failure (float precision for eg) this uses unit matrix fallback. */
     invert_m3_m3_safe_ortho(obinv, totmat);
-    mul_m3_m3m3(td->smtx, obmtx, obinv);
-    invert_m3_m3_safe_ortho(td->mtx, td->smtx);
+    mul_m3_m3m3(td_mtx->smtx, obmtx, obinv);
+    invert_m3_m3_safe_ortho(td_mtx->mtx, td_mtx->smtx);
   }
   else {
     /* No conversion to/from data-space. */
-    unit_m3(td->smtx);
-    unit_m3(td->mtx);
+    unit_m3(td_mtx->smtx);
+    unit_m3(td_mtx->mtx);
   }
 }
 
@@ -541,6 +546,11 @@ static void createTransObject(bContext *C, TransInfo *t)
 
   td = tc->data = MEM_new_array_zeroed<TransData>(tc->data_len, "TransOb");
   tx = tc->data_ext = MEM_new_array_zeroed<TransDataExtension>(tc->data_len, "TransObExtension");
+  tc->data_mtx = MEM_new_array_zeroed<TransDataMatrix>(tc->data_len, "TransObMatrix");
+  tc->data_axismtx = MEM_new_array_zeroed<float[3][3]>(tc->data_len, "TransObAxisMtx");
+
+  auto *td_mtx = tc->data_mtx;
+  auto *td_axismtx = tc->data_axismtx;
 
   TransDataObject *tdo = MEM_new_zeroed<TransDataObject>(__func__);
   t->custom.type.data = tdo;
@@ -585,10 +595,12 @@ static void createTransObject(bContext *C, TransInfo *t)
       }
     }
 
-    ObjectToTransData(t, td, tx, ob);
+    ObjectToTransData(t, td, tx, td_mtx, ob, *td_axismtx);
     td->val = nullptr;
     td++;
     tx++;
+    td_mtx++;
+    td_axismtx++;
   }
   CTX_DATA_END;
 
@@ -610,10 +622,12 @@ static void createTransObject(bContext *C, TransInfo *t)
         td->protectflag = ob->protectflag;
         tx->rotOrder = ob->rotmode;
 
-        ObjectToTransData(t, td, tx, ob);
+        ObjectToTransData(t, td, tx, td_mtx, ob, *td_axismtx);
         td->val = nullptr;
         td++;
         tx++;
+        td_mtx++;
+        td_axismtx++;
       }
     }
   }

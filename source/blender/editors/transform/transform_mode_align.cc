@@ -32,6 +32,10 @@ static void applyAlign(TransInfo *t)
   int i;
 
   FOREACH_TRANS_DATA_CONTAINER (t, tc) {
+    if (tc->data_axismtx == nullptr) {
+      continue;
+    }
+
     /* Saving original center. */
     copy_v3_v3(center, tc->center_local);
     TransData *td = tc->data;
@@ -52,7 +56,7 @@ static void applyAlign(TransInfo *t)
         }
       }
 
-      invert_m3_m3(invmat, td->axismtx);
+      invert_m3_m3(invmat, tc->data_axismtx[i]);
 
       mul_m3_m3m3(mat, t->spacemtx, invmat);
 

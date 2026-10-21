@@ -85,8 +85,12 @@ static void store_transform_properties(const Scene *scene,
   td->extra = static_cast<void *>(tdseq);
 }
 
-static TransData *SeqToTransData(
-    const Scene *scene, Strip *strip, TransData *td, TransData2D *td2d, int vert_index)
+static TransData *SeqToTransData(const Scene *scene,
+                                 Strip *strip,
+                                 TransData *td,
+                                 TransData2D *td2d,
+                                 int vert_index,
+                                 float (*r_axismtx)[3][3])
 {
   const StripTransform *transform = strip->data->transform;
   const float2 origin = seq::image_transform_origin_preview_offset_get(scene, strip);
@@ -113,11 +117,8 @@ static TransData *SeqToTransData(
   td->center[0] = origin[0];
   td->center[1] = origin[1];
 
-  unit_m3(td->mtx);
-  unit_m3(td->smtx);
-
-  axis_angle_to_mat3_single(td->axismtx, 'Z', transform->rotation * mirror[0] * mirror[1]);
-  normalize_m3(td->axismtx);
+  axis_angle_to_mat3_single(*r_axismtx, 'Z', transform->rotation * mirror[0] * mirror[1]);
+  normalize_m3(*r_axismtx);
 
   /* Store properties only once per vertex "triad". */
   if (vert_index == 0) {
@@ -125,7 +126,6 @@ static TransData *SeqToTransData(
   }
 
   td->flag |= TD_SELECTED;
-  td->dist = 0.0;
 
   return td;
 }
@@ -175,13 +175,16 @@ static void createTransSeqImageData(bContext *C, TransInfo *t)
   TransData2D *td2d = tc->data_2d = MEM_new_array_zeroed<TransData2D>(tc->data_len,
                                                                       "TransSeq TransData2D");
 
+  tc->data_axismtx = MEM_new_array_zeroed<float[3][3]>(tc->data_len, __func__);
+  auto *td_axismtx = tc->data_axismtx;
+
   for (Strip *strip : strips) {
     /* One `Strip` needs 3 `TransData` entries - center point placed at the image origin, then 2
      * points offset by 1 in X and Y direction respectively, so rotation and scale can be
      * calculated from these points. */
-    SeqToTransData(scene, strip, td++, td2d++, 0);
-    SeqToTransData(scene, strip, td++, td2d++, 1);
-    SeqToTransData(scene, strip, td++, td2d++, 2);
+    SeqToTransData(scene, strip, td++, td2d++, 0, td_axismtx++);
+    SeqToTransData(scene, strip, td++, td2d++, 1, td_axismtx++);
+    SeqToTransData(scene, strip, td++, td2d++, 2, td_axismtx++);
   }
 }
 

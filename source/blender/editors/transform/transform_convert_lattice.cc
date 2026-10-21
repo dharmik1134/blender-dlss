@@ -37,7 +37,6 @@ static void createTransLatticeVerts(bContext * /*C*/, TransInfo *t)
     Lattice *latt = (id_cast<Lattice *>(tc->obedit->data))->editlatt->latt;
     TransData *td = nullptr;
     BPoint *bp;
-    float mtx[3][3], smtx[3][3];
     int a;
     int count = 0, countsel = 0;
     const bool is_prop_edit = (t->flag & T_PROP_EDIT) != 0;
@@ -77,9 +76,6 @@ static void createTransLatticeVerts(bContext * /*C*/, TransInfo *t)
     }
     tc->data = MEM_new_array_zeroed<TransData>(tc->data_len, "TransObData(Lattice EditMode)");
 
-    copy_m3_m4(mtx, tc->obedit->object_to_world().ptr());
-    pseudoinverse_m3_m3(smtx, mtx, PSEUDOINVERSE_EPSILON);
-
     td = tc->data;
     bp = latt->def;
     a = latt->pntsu * latt->pntsv * latt->pntsw;
@@ -95,8 +91,6 @@ static void createTransLatticeVerts(bContext * /*C*/, TransInfo *t)
           else {
             td->flag = 0;
           }
-          copy_m3_m3(td->smtx, smtx);
-          copy_m3_m3(td->mtx, mtx);
 
           td->val = nullptr;
 

@@ -54,7 +54,7 @@ struct ShrinkFattenCustomData {
 };
 
 static void transdata_elem_shrink_fatten(const TransInfo *t,
-                                         const TransDataContainer * /*tc*/,
+                                         const TransDataContainer *tc,
                                          TransData *td,
                                          TransDataExtension *td_ext,
                                          const float distance)
@@ -67,7 +67,7 @@ static void transdata_elem_shrink_fatten(const TransInfo *t,
     tdistance *= td_ext->iscale[0]; /* Shell factor. */
   }
 
-  madd_v3_v3v3fl(td->loc, td->iloc, td->axismtx[2], tdistance);
+  madd_v3_v3v3fl(td->loc, td->iloc, tc->data_axismtx[td - tc->data][2], tdistance);
 }
 
 static eRedrawFlag shrinkfatten_handleEvent(TransInfo *t, const wmEvent *event)

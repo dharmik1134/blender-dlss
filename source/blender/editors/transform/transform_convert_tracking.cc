@@ -143,16 +143,9 @@ static void markerToTransDataInit(TransformInitContext *init_context,
   td->center[0] = marker->pos[0] * aspect[0];
   td->center[1] = marker->pos[1] * aspect[1];
 
-  memset(td->axismtx, 0, sizeof(td->axismtx));
-  td->axismtx[2][2] = 1.0f;
-
   td->val = nullptr;
 
   td->flag |= TD_SELECTED;
-  td->dist = 0.0;
-
-  unit_m3(td->mtx);
-  unit_m3(td->smtx);
 
   init_context->current.td++;
   init_context->current.td2d++;
@@ -265,16 +258,9 @@ static void planeMarkerToTransDataInit(TransformInitContext *init_context,
   copy_v3_v3(td->iloc, td->loc);
   copy_v3_v3(td->center, td->loc);
 
-  memset(td->axismtx, 0, sizeof(td->axismtx));
-  td->axismtx[2][2] = 1.0f;
-
   td->val = nullptr;
 
   td->flag |= TD_SELECTED;
-  td->dist = 0.0;
-
-  unit_m3(td->mtx);
-  unit_m3(td->smtx);
 
   init_context->current.td++;
   init_context->current.td2d++;

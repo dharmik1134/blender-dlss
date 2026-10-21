@@ -41,7 +41,8 @@ static void UVsToTransData(const float aspect[2],
                            const bool selected,
                            BMLoop *l,
                            TransData *r_td,
-                           TransData2D *r_td2d)
+                           TransData2D *r_td2d,
+                           TransDataPropDist *r_td_dist)
 {
   /* UV coords are scaled by aspects. this is needed for rotations and
    * proportional editing to be consistent with the stretched UV coords
@@ -58,20 +59,15 @@ static void UVsToTransData(const float aspect[2],
   r_td->center[2] = 0.0f;
   copy_v3_v3(r_td->iloc, r_td->loc);
 
-  memset(r_td->axismtx, 0, sizeof(r_td->axismtx));
-  r_td->axismtx[2][2] = 1.0f;
-
   r_td->val = nullptr;
 
   if (selected) {
     r_td->flag |= TD_SELECTED;
-    r_td->dist = 0.0;
   }
-  else {
-    r_td->dist = calc_dist;
+
+  if (r_td_dist) {
+    r_td_dist->dist = selected ? 0.0f : calc_dist;
   }
-  unit_m3(r_td->mtx);
-  unit_m3(r_td->smtx);
   r_td->extra = l;
 }
 
@@ -257,6 +253,7 @@ static void createTransUVs(bContext *C, TransInfo *t)
 
     TransData *td = nullptr;
     TransData2D *td2d = nullptr;
+    TransDataPropDist *td_dist = nullptr;
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(tc->obedit);
     BMFace *efa;
     BMIter iter, liter;
@@ -344,6 +341,10 @@ static void createTransUVs(bContext *C, TransInfo *t)
 
     td = tc->data;
     td2d = tc->data_2d;
+    if (is_prop_edit) {
+      tc->data_dist = MEM_new_array_zeroed<TransDataPropDist>(tc->data_len, __func__);
+      td_dist = tc->data_dist;
+    }
 
     if (is_prop_connected) {
       prop_dists = MEM_new_array_zeroed<float>(bm->totloop, "TransObPropDists(UV Editing)");
@@ -381,7 +382,15 @@ static void createTransUVs(bContext *C, TransInfo *t)
         }
 
         luv = reinterpret_cast<float (*)[2]> BM_ELEM_CD_GET_FLOAT_P(l, offsets.uv);
-        UVsToTransData(t->aspect, *luv, center, prop_distance, selected, l, td++, td2d++);
+        UVsToTransData(t->aspect,
+                       *luv,
+                       center,
+                       prop_distance,
+                       selected,
+                       l,
+                       td++,
+                       td2d++,
+                       td_dist ? td_dist++ : nullptr);
       }
     }
 

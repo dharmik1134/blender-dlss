@@ -366,14 +366,14 @@ static const float (*transform_object_axismtx_get(const TransInfo *t,
                                                   const TransDataContainer *tc,
                                                   const TransData *td))[3]
 {
+  const int td_index = td - tc->data;
   if (transform_orientation_or_default(t) == V3D_ORIENT_GIMBAL) {
     BLI_assert(t->orient_type_mask & (1 << V3D_ORIENT_GIMBAL));
     if (t->options & (CTX_POSE_BONE | CTX_OBJECT)) {
-      TransDataExtension *td_ext = &tc->data_ext[td - tc->data];
-      return td_ext->axismtx_gimbal;
+      return tc->data_ext[td_index].axismtx_gimbal;
     }
   }
-  return td->axismtx;
+  return tc->data_axismtx[td_index];
 }
 
 void transform_constraint_get_nearest(const TransInfo *t, const float3 &vec, float r_vec[3])
@@ -621,7 +621,7 @@ static void applyObjectConstraintRot(const TransInfo *t,
     }
 
     if (t->flag & T_EDIT) {
-      mul_m3_m3m3(tmp_axismtx, tc->mat3_unit, td->axismtx);
+      mul_m3_m3m3(tmp_axismtx, tc->mat3_unit, tc->data_axismtx[td - tc->data]);
       axismtx = tmp_axismtx;
     }
     else {
@@ -992,7 +992,7 @@ static void drawObjectConstraint(TransInfo *t)
       if (t->flag & T_EDIT) {
         mul_v3_m4v3(co, tc->mat, td->center);
 
-        mul_m3_m3m3(tmp_axismtx, tc->mat3_unit, td->axismtx);
+        mul_m3_m3m3(tmp_axismtx, tc->mat3_unit, tc->data_axismtx[i]);
         axismtx = tmp_axismtx;
       }
       else {

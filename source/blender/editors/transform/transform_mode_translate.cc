@@ -78,6 +78,8 @@ static void transdata_elem_translate(const TransInfo *t,
   float rotate_offset[3] = {0};
   bool use_rotate_offset = false;
 
+  const int td_index = td - tc->data;
+
   /* Handle snapping rotation before doing the translation. */
   if (rotate_mode != TRANSLATE_ROTATE_OFF) {
     float mat[3][3];
@@ -91,17 +93,17 @@ static void transdata_elem_translate(const TransInfo *t,
       float3 original_normal;
 
       /* In pose mode, we want to align normals with Y axis of bones. */
-      if (t->options & CTX_POSE_BONE) {
-        original_normal = td->axismtx[1];
-      }
-      else {
-        original_normal = td->axismtx[2];
+      float3 original_normal(0.0f);
+      if (tc->data_axismtx) {
+        original_normal = (t->options & CTX_POSE_BONE) ? tc->data_axismtx[td_index][1] :
+                                                         tc->data_axismtx[td_index][2];
       }
 
       if (t->flag & T_POINTS) {
         /* Convert to Global Space since #ElementRotation_ex operates with the matrix in global
          * space. */
-        original_normal = math::transform_direction(float3x3(td->mtx), original_normal);
+        original_normal = math::transform_direction(
+            float3x3(tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3), original_normal);
       }
 
       rotation_between_vecs_to_mat3(mat, original_normal, t->tsnap.snapNormal);
@@ -124,7 +126,7 @@ static void transdata_elem_translate(const TransInfo *t,
     copy_v3_v3(tvec, vec);
   }
 
-  mul_m3_v3(td->smtx, tvec);
+  mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, tvec);
 
   if (use_rotate_offset) {
     add_v3_v3(tvec, rotate_offset);

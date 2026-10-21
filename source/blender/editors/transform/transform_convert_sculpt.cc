@@ -50,9 +50,9 @@ static void createTransSculpt(bContext *C, TransInfo *t)
     return;
   }
 
+  TransDataContainer *tc = t->data_container;
   {
     BLI_assert(t->data_container_len == 1);
-    TransDataContainer *tc = t->data_container;
     tc->data_len = 1;
     tc->is_active = true;
     td = tc->data = MEM_new_zeroed<TransData>(__func__);
@@ -89,10 +89,11 @@ static void createTransSculpt(bContext *C, TransInfo *t)
   copy_v3_v3(ss.init_pivot_scale, ss.pivot_scale);
   copy_v3_v3(td_ext->iscale, ss.init_pivot_scale);
 
-  copy_m3_m3(td->smtx, obmat_inv);
-  copy_m3_m4(td->mtx, ob.object_to_world().ptr());
-  copy_m3_m4(td->axismtx, ob.object_to_world().ptr());
-  normalize_m3(td->axismtx);
+  copy_m3_m3(tc->imat3, obmat_inv);
+  copy_m3_m4(tc->mat3, ob.object_to_world().ptr());
+  tc->data_axismtx = MEM_new_zeroed<float[3][3]>(__func__);
+  copy_m3_m4(tc->data_axismtx[0], ob.object_to_world().ptr());
+  normalize_m3(tc->data_axismtx[0]);
 
   BLI_assert(!(t->options & CTX_PAINT_CURVE));
   sculpt_paint::init_transform(C, ob, t->mval, t->undo_name);

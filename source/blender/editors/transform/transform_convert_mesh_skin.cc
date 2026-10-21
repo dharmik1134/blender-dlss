@@ -73,7 +73,6 @@ static void createTransMeshSkin(bContext * /*C*/, TransInfo *t)
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
     BMVert *eve;
     BMIter iter;
-    float mtx[3][3], smtx[3][3];
     int a;
     const int prop_mode = (t->flag & T_PROP_EDIT) ? (t->flag & T_PROP_EDIT_ALL) : 0;
 
@@ -131,11 +130,6 @@ static void createTransMeshSkin(bContext * /*C*/, TransInfo *t)
           em, bm, calc_single_islands, calc_island_center, calc_island_axismtx, &island_data);
     }
 
-    copy_m3_m4(mtx, tc->obedit->object_to_world().ptr());
-    /* We use a pseudo-inverse so that when one of the axes is scaled to 0,
-     * matrix inversion still works and we can still moving along the other. */
-    pseudoinverse_m3_m3(smtx, mtx, PSEUDOINVERSE_EPSILON);
-
     /* Original index of our connected vertex when connected distances are calculated.
      * Optional, allocate if needed. */
     int *dists_index = nullptr;
@@ -145,7 +139,7 @@ static void createTransMeshSkin(bContext * /*C*/, TransInfo *t)
       if (is_island_center) {
         dists_index = MEM_new_array_uninitialized<int>(bm->totvert, __func__);
       }
-      transform_convert_mesh_connectivity_distance(bm, mtx, dists, dists_index);
+      transform_convert_mesh_connectivity_distance(bm, tc->mat3, dists, dists_index);
     }
 
     /* Create TransDataMirror. */
@@ -180,6 +174,21 @@ static void createTransMeshSkin(bContext * /*C*/, TransInfo *t)
     tc->data_len = data_len;
     tc->data = MEM_new_array_zeroed<TransData>(data_len, "TransObData(Mesh EditMode)");
 
+    if (t->around == V3D_AROUND_LOCAL_ORIGINS) {
+      tc->data_axismtx = MEM_new_array_zeroed<float[3][3]>(tc->data_len, __func__);
+    }
+    if (prop_mode) {
+      tc->data_dist = MEM_new_array_zeroed<TransDataPropDist>(tc->data_len, __func__);
+    }
+    const bool has_crazyspace = !crazyspace_data.defmats.is_empty() ||
+                                (crazyspace_data.quats != nullptr);
+    if (has_crazyspace) {
+      tc->data_mtx = MEM_new_array_zeroed<TransDataMatrix>(tc->data_len, __func__);
+    }
+    auto *data_axismtx = tc->data_axismtx;
+    auto *data_dist = tc->data_dist;
+    auto *data_mtx = tc->data_mtx;
+
     TransData *td = tc->data;
     TransDataMirror *td_mirror = tc->data_mirror;
     BM_ITER_MESH_INDEX (eve, &iter, bm, BM_VERTS_OF_MESH, a) {
@@ -210,6 +219,7 @@ static void createTransMeshSkin(bContext * /*C*/, TransInfo *t)
         td_mirror++;
       }
       else if (prop_mode || BM_elem_flag_test(eve, BM_ELEM_SELECT)) {
+        const int td_index = td - tc->data;
         mesh_skin_transdata_create(static_cast<TransDataBasic *>(td),
                                    eve,
                                    &island_data,
@@ -217,33 +227,29 @@ static void createTransMeshSkin(bContext * /*C*/, TransInfo *t)
                                    cd_skin_radius_offset);
 
         if (t->around == V3D_AROUND_LOCAL_ORIGINS) {
-          createSpaceNormal(td->axismtx, eve->no);
-        }
-        else {
-          /* Setting normals. */
-          copy_v3_v3(td->axismtx[2], eve->no);
-          td->axismtx[0][0] = td->axismtx[0][1] = td->axismtx[0][2] = td->axismtx[1][0] =
-              td->axismtx[1][1] = td->axismtx[1][2] = 0.0f;
+          createSpaceNormal(data_axismtx[td_index], eve->no);
         }
 
         if (prop_mode) {
           if (prop_mode & T_PROP_CONNECTED) {
-            td->dist = dists[a];
+            data_dist[td_index].dist = dists[a];
           }
           else {
-            td->dist = FLT_MAX;
+            data_dist[td_index].dist = FLT_MAX;
           }
         }
 
         /* CrazySpace. */
-        transform_convert_mesh_crazyspace_transdata_set(
-            mtx,
-            smtx,
-            !crazyspace_data.defmats.is_empty() ? crazyspace_data.defmats[a].ptr() : nullptr,
-            crazyspace_data.quats && BM_elem_flag_test(eve, BM_ELEM_TAG) ?
-                crazyspace_data.quats[a] :
-                nullptr,
-            td);
+        if (data_mtx) {
+          transform_convert_mesh_crazyspace_transdata_set(
+              tc->mat3,
+              tc->imat3,
+              !crazyspace_data.defmats.is_empty() ? crazyspace_data.defmats[a].ptr() : nullptr,
+              crazyspace_data.quats && BM_elem_flag_test(eve, BM_ELEM_TAG) ?
+                  crazyspace_data.quats[a] :
+                  nullptr,
+              &data_mtx[td_index]);
+        }
 
         td++;
       }

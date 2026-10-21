@@ -55,10 +55,6 @@ static TransData *SeqToTransData(const Scene *scene,
   td->loc = td2d->loc;
   copy_v3_v3(td->iloc, td->loc);
   copy_v3_v3(td->center, td->loc);
-  memset(td->axismtx, 0, sizeof(td->axismtx));
-  td->axismtx[2][2] = 1.0f;
-  unit_m3(td->mtx);
-  unit_m3(td->smtx);
 
   tdseq->strip = strip;
   tdseq->orig_timeline_frame = seq::retiming_key_frame_get(scene, strip, key);
@@ -66,7 +62,6 @@ static TransData *SeqToTransData(const Scene *scene,
 
   td->extra = static_cast<void *>(tdseq);
   td->flag |= TD_SELECTED;
-  td->dist = 0.0;
 
   return td;
 }

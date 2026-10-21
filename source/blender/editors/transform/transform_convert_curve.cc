@@ -173,10 +173,16 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
 
     bool use_around_origins_for_handles_test = ((t->around == V3D_AROUND_LOCAL_ORIGINS) &&
                                                 transform_mode_use_local_origins(t));
-    float mtx[3][3], smtx[3][3];
 
-    copy_m3_m4(mtx, tc->obedit->object_to_world().ptr());
-    pseudoinverse_m3_m3(smtx, mtx, PSEUDOINVERSE_EPSILON);
+    if (t->around == V3D_AROUND_LOCAL_ORIGINS) {
+      tc->data_axismtx = MEM_new_array_zeroed<float[3][3]>(tc->data_len, __func__);
+    }
+    if (is_prop_edit) {
+      tc->data_dist = MEM_new_array_zeroed<TransDataPropDist>(tc->data_len, __func__);
+    }
+
+    auto *data_axismtx = tc->data_axismtx;
+    auto *data_dist = tc->data_dist;
 
     TransData *td = tc->data;
     ListBaseT<Nurb> *nurbs = BKE_curve_editNurbs_get(cu);
@@ -229,12 +235,10 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
               }
               td->val = nullptr;
 
-              hdata = initTransDataCurveHandles(td, bezt);
+              hdata = initTransDataCurveHandles(tc, td, bezt);
 
-              copy_m3_m3(td->smtx, smtx);
-              copy_m3_m3(td->mtx, mtx);
               if (t->around == V3D_AROUND_LOCAL_ORIGINS) {
-                copy_m3_m3(td->axismtx, axismtx);
+                copy_m3_m3(data_axismtx[td - tc->data], axismtx);
               }
 
               td++;
@@ -266,17 +270,15 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
                 td->val = nullptr;
               }
 
-              copy_m3_m3(td->smtx, smtx);
-              copy_m3_m3(td->mtx, mtx);
               if (t->around == V3D_AROUND_LOCAL_ORIGINS) {
-                copy_m3_m3(td->axismtx, axismtx);
+                copy_m3_m3(data_axismtx[td - tc->data], axismtx);
               }
 
               if ((bezt_tx & SEL_F1) == 0 && (bezt_tx & SEL_F3) == 0) {
                 /* If the middle is selected but the sides aren't, this is needed. */
                 if (hdata == nullptr) {
                   /* If the handle was not saved by the previous handle. */
-                  hdata = initTransDataCurveHandles(td, bezt);
+                  hdata = initTransDataCurveHandles(tc, td, bezt);
                 }
               }
 
@@ -311,13 +313,11 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
 
               if (hdata == nullptr) {
                 /* If the handle was not saved by the previous handle. */
-                hdata = initTransDataCurveHandles(td, bezt);
+                hdata = initTransDataCurveHandles(tc, td, bezt);
               }
 
-              copy_m3_m3(td->smtx, smtx);
-              copy_m3_m3(td->mtx, mtx);
               if (t->around == V3D_AROUND_LOCAL_ORIGINS) {
-                copy_m3_m3(td->axismtx, axismtx);
+                copy_m3_m3(data_axismtx[td - tc->data], axismtx);
               }
 
               td++;
@@ -352,9 +352,6 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
                 td->ival = bp->tilt;
               }
 
-              copy_m3_m3(td->smtx, smtx);
-              copy_m3_m3(td->mtx, mtx);
-
               if (t->around == V3D_AROUND_LOCAL_ORIGINS) {
                 if (nu.pntsv == 1) {
                   float normal[3], plane[3];
@@ -362,7 +359,7 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
                   BKE_nurb_bpoint_calc_normal(&nu, bp, normal);
                   BKE_nurb_bpoint_calc_plane(&nu, bp, plane);
 
-                  createSpaceNormalTangent_or_fallback(td->axismtx, normal, plane);
+                  createSpaceNormalTangent_or_fallback(data_axismtx[td - tc->data], normal, plane);
                 }
               }
 
@@ -376,11 +373,11 @@ static void createTransCurveVerts(bContext * /*C*/, TransInfo *t)
         tail -= 1;
         if (is_prop_connected && has_any_selected) {
           bool cyclic = (nu.flagu & CU_NURB_CYCLIC) != 0;
-          calc_distanceCurveVerts(head, tail, cyclic);
+          calc_distanceCurveVerts(head, tail, &data_dist[head - tc->data], tc->mat3, cyclic);
         }
         else {
           for (td = head; td <= tail; td++) {
-            td->dist = FLT_MAX;
+            data_dist[td - tc->data].dist = FLT_MAX;
           }
         }
       }

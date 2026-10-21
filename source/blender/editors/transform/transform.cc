@@ -1489,9 +1489,11 @@ wmOperatorStatus transformEvent(TransInfo *t, wmOperator *op, const wmEvent *eve
         if (event->modifier & KM_ALT) {
           if (!(t->options & CTX_NO_PET)) {
             t->flag ^= T_PROP_CONNECTED;
-            sort_trans_data_dist(t);
-            calculatePropRatio(t);
-            t->redraw = TREDRAW_HARD;
+            if (t->flag & T_PROP_EDIT) {
+              sort_trans_data_dist(t);
+              calculatePropRatio(t);
+              t->redraw = TREDRAW_HARD;
+            }
           }
         }
         break;

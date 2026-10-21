@@ -82,8 +82,9 @@ static void ElementBoneSize(TransInfo *t,
   float tmat[3][3], smat[3][3], oldy;
   float sizemat[3][3];
 
-  mul_m3_m3m3(smat, mat, td->mtx);
-  mul_m3_m3m3(tmat, td->smtx, smat);
+  const int td_index = td - tc->data;
+  mul_m3_m3m3(smat, mat, tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3);
+  mul_m3_m3m3(tmat, tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, smat);
 
   if (t->con.applySize) {
     t->con.applySize(t, tc, td, tmat);

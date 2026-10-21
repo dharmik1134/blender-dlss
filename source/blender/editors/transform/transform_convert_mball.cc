@@ -34,7 +34,6 @@ static void createTransMBallVerts(bContext * /*C*/, TransInfo *t)
     MetaBall *mb = id_cast<MetaBall *>(tc->obedit->data);
     TransData *td;
     TransDataExtension *tx;
-    float mtx[3][3], smtx[3][3];
     int count = 0, countsel = 0;
     const bool is_prop_edit = (t->flag & T_PROP_EDIT) != 0;
     const bool is_prop_connected = (t->flag & T_PROP_CONNECTED) != 0;
@@ -66,9 +65,7 @@ static void createTransMBallVerts(bContext * /*C*/, TransInfo *t)
     td = tc->data = MEM_new_array_zeroed<TransData>(tc->data_len, "TransObData(MBall EditMode)");
     tx = tc->data_ext = MEM_new_array_zeroed<TransDataExtension>(tc->data_len,
                                                                  "MetaElement_TransExtension");
-
-    copy_m3_m4(mtx, tc->obedit->object_to_world().ptr());
-    pseudoinverse_m3_m3(smtx, mtx, PSEUDOINVERSE_EPSILON);
+    tc->data_axismtx = MEM_new_array_zeroed<float[3][3]>(tc->data_len, __func__);
 
     for (MetaElem &ml : *mb->editelems) {
       if (is_prop_edit || (ml.flag & SELECT)) {
@@ -76,7 +73,7 @@ static void createTransMBallVerts(bContext * /*C*/, TransInfo *t)
         copy_v3_v3(td->iloc, td->loc);
         copy_v3_v3(td->center, td->loc);
 
-        quat_to_mat3(td->axismtx, ml.quat);
+        quat_to_mat3(tc->data_axismtx[td - tc->data], ml.quat);
 
         if (ml.flag & SELECT) {
           td->flag = TD_SELECTED | TD_USEQUAT | TD_SINGLE_SCALE;
@@ -84,9 +81,6 @@ static void createTransMBallVerts(bContext * /*C*/, TransInfo *t)
         else {
           td->flag = TD_USEQUAT;
         }
-
-        copy_m3_m3(td->smtx, smtx);
-        copy_m3_m3(td->mtx, mtx);
 
         /* Radius of MetaElem (mass of MetaElem influence). */
         if (ml.flag & MB_SCALE_RAD) {

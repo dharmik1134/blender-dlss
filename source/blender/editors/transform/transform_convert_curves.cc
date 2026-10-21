@@ -588,6 +588,13 @@ void curve_populate_trans_data_structs(const TransInfo &t,
   const float3x3 mtx_base = transform.view<3, 3>();
   const float3x3 smtx_base = math::pseudo_invert(mtx_base);
 
+  const bool need_per_elem_mtx = !deformation.deform_mats.is_empty() ||
+                                 (t.options & CTX_GPENCIL_STROKES);
+  if (need_per_elem_mtx && tc.data_mtx == nullptr) {
+    tc.data_mtx = MEM_new_array_zeroed<TransDataMatrix>(tc.data_len, __func__);
+  }
+  TransDataMatrix *data_mtx = tc.data_mtx;
+
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   Array<float3> mean_center_point_per_curve(curves.curves_num(), float3(0));
   if (use_individual_origin) {
@@ -618,6 +625,9 @@ void curve_populate_trans_data_structs(const TransInfo &t,
       continue;
     }
     MutableSpan<TransData> tc_data = all_tc_data.slice(position_offsets_in_td[selection_i]);
+    MutableSpan<TransDataMatrix> tc_mtx =
+        data_mtx ? MutableSpan(data_mtx, tc.data_len).slice(position_offsets_in_td[selection_i]) :
+                   MutableSpan<TransDataMatrix>();
     MutableSpan<float3> positions = positions_per_selection_attr[selection_i];
     const IndexMask points_to_transform = points_to_transform_per_attr[selection_i];
     const VArray<bool> selection = selection_attrs[selection_i];
@@ -664,15 +674,18 @@ void curve_populate_trans_data_structs(const TransInfo &t,
             td.val = nullptr;
           }
 
-          if (deformation.deform_mats.is_empty()) {
-            copy_m3_m3(td.smtx, smtx_base.ptr());
-            copy_m3_m3(td.mtx, mtx_base.ptr());
-          }
-          else {
-            const float3x3 mtx = deformation.deform_mats[domain_i] * mtx_base;
-            const float3x3 smtx = math::pseudo_invert(mtx);
-            copy_m3_m3(td.smtx, smtx.ptr());
-            copy_m3_m3(td.mtx, mtx.ptr());
+          if (!tc_mtx.is_empty()) {
+            TransDataMatrix &td_mtx = tc_mtx[transform_i];
+            if (deformation.deform_mats.is_empty()) {
+              copy_m3_m3(td_mtx.smtx, smtx_base.ptr());
+              copy_m3_m3(td_mtx.mtx, mtx_base.ptr());
+            }
+            else {
+              const float3x3 mtx = deformation.deform_mats[domain_i] * mtx_base;
+              const float3x3 smtx = math::pseudo_invert(mtx);
+              copy_m3_m3(td_mtx.smtx, smtx.ptr());
+              copy_m3_m3(td_mtx.mtx, mtx.ptr());
+            }
           }
         },
         exec_mode::grain_size(1024));
@@ -695,6 +708,10 @@ void curve_populate_trans_data_structs(const TransInfo &t,
   }
 
   if (use_connected_only) {
+    if (tc.data_dist == nullptr) {
+      tc.data_dist = MEM_new_array_zeroed<TransDataPropDist>(tc.data_len, __func__);
+    }
+    TransDataPropDist *data_dist = tc.data_dist;
     Array<int> curves_offsets_in_td_buffer(curves.curves_num() + 1, 0);
     affected_curves.foreach_index(
         [&](const int64_t curve) {
@@ -763,8 +780,7 @@ void curve_populate_trans_data_structs(const TransInfo &t,
             }
 
             for (const int i : closest_distances.index_range()) {
-              TransData &td = all_tc_data[map[i]];
-              td.dist = closest_distances[i];
+              data_dist[map[i]].dist = closest_distances[i];
             }
           }
         },

@@ -45,15 +45,8 @@ static void PaintCurveConvertHandle(
   copy_v3_v3(td->center, bezt->vec[1]);
   copy_v3_v3(td->iloc, td->loc);
 
-  memset(td->axismtx, 0, sizeof(td->axismtx));
-  td->axismtx[2][2] = 1.0f;
-
   td->val = nullptr;
   td->flag |= TD_SELECTED;
-  td->dist = 0.0;
-
-  unit_m3(td->mtx);
-  unit_m3(td->smtx);
 
   tdpc->id = id;
   tdpc->pcp = pcp;
@@ -78,15 +71,8 @@ static void PaintCurvePointToTransData(PaintCurvePoint *pcp,
       copy_v3_v3(td->center, bezt->vec[1]);
       copy_v3_v3(td->iloc, td->loc);
 
-      memset(td->axismtx, 0, sizeof(td->axismtx));
-      td->axismtx[2][2] = 1.0f;
-
       td->val = nullptr;
       td->flag |= TD_SELECTED;
-      td->dist = 0.0;
-
-      unit_m3(td->mtx);
-      unit_m3(td->smtx);
 
       tdpc->id = i;
       tdpc->pcp = pcp;

@@ -71,16 +71,9 @@ static void create_transform_data_for_node(TransData &td,
   td.center[1] = td2d.loc[1];
   td.center[2] = 0.0f;
 
-  memset(td.axismtx, 0, sizeof(td.axismtx));
-  td.axismtx[2][2] = 1.0f;
-
   td.val = nullptr;
 
   td.flag = TD_SELECTED;
-  td.dist = 0.0f;
-
-  unit_m3(td.mtx);
-  unit_m3(td.smtx);
 
   td.extra = &node;
 }

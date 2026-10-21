@@ -199,16 +199,9 @@ static TransData *SeqToTransData(Scene *scene,
   copy_v3_v3(td->center, td->loc);
   copy_v3_v3(td->iloc, td->loc);
 
-  memset(td->axismtx, 0, sizeof(td->axismtx));
-  td->axismtx[2][2] = 1.0f;
-
   td->val = nullptr;
 
   td->flag |= TD_SELECTED;
-  td->dist = 0.0;
-
-  unit_m3(td->mtx);
-  unit_m3(td->smtx);
 
   /* Time Transform (extend). */
   td->val = td2d->loc;

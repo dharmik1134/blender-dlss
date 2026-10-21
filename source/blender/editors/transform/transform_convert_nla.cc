@@ -588,10 +588,7 @@ static void createTransNlaData(bContext *C, TransInfo *t)
           if (ELEM(t->mode, TFM_TRANSLATION, TFM_TIME_EXTEND)) {
             /* Store all the other gunk that is required by transform. */
             copy_v3_v3(td->center, center);
-            td->axismtx[2][2] = 1.0f;
             td->flag |= TD_SELECTED;
-            unit_m3(td->mtx);
-            unit_m3(td->smtx);
           }
 
           td->extra = tdn;
@@ -609,10 +606,7 @@ static void createTransNlaData(bContext *C, TransInfo *t)
           if (ELEM(t->mode, TFM_TRANSLATION, TFM_TIME_EXTEND)) {
             /* Store all the other gunk that is required by transform. */
             copy_v3_v3(td->center, center);
-            td->axismtx[2][2] = 1.0f;
             td->flag |= TD_SELECTED;
-            unit_m3(td->mtx);
-            unit_m3(td->smtx);
           }
 
           td->extra = tdn;

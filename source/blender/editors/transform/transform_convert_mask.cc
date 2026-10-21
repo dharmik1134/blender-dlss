@@ -88,19 +88,11 @@ static void MaskHandleToTransData(MaskSplinePoint *point,
   td->center[1] *= asp[1];
   copy_v3_v3(td->iloc, td->loc);
 
-  memset(td->axismtx, 0, sizeof(td->axismtx));
-  td->axismtx[2][2] = 1.0f;
-
   td->val = nullptr;
 
   if (is_sel_any) {
     td->flag |= TD_SELECTED;
   }
-
-  td->dist = 0.0;
-
-  unit_m3(td->mtx);
-  unit_m3(td->smtx);
 
   if (which_handle == MASK_WHICH_HANDLE_LEFT) {
     tdm->orig_handle_type = bezt->h1;
@@ -153,9 +145,6 @@ static void MaskPointToTransData(Scene *scene,
       td->center[1] *= asp[1];
       copy_v3_v3(td->iloc, td->loc);
 
-      memset(td->axismtx, 0, sizeof(td->axismtx));
-      td->axismtx[2][2] = 1.0f;
-
       if (i == 1) {
         /* Scaling weights. */
         td->val = &bezt->weight;
@@ -168,10 +157,6 @@ static void MaskPointToTransData(Scene *scene,
       if (is_sel_any) {
         td->flag |= TD_SELECTED;
       }
-      td->dist = 0.0;
-
-      unit_m3(td->mtx);
-      unit_m3(td->smtx);
 
       if (i == 0) {
         tdm->orig_handle_type = bezt->h1;
@@ -374,14 +359,18 @@ static void createTransMaskingData(bContext *C, TransInfo *t)
       }
 
       if (is_prop_edit && head != tail) {
+        if (tc->data_dist == nullptr) {
+          tc->data_dist = MEM_new_array_zeroed<TransDataPropDist>(tc->data_len, __func__);
+        }
+        TransDataPropDist *data_dist = tc->data_dist;
         tail -= 1;
         if (is_prop_connected) {
           const bool cyclic = (spline.flag & MASK_SPLINE_CYCLIC) != 0;
-          calc_distanceCurveVerts(head, tail, cyclic);
+          calc_distanceCurveVerts(head, tail, &data_dist[head - tc->data], tc->mat3, cyclic);
         }
         else {
           for (td = head; td <= tail; td++) {
-            td->dist = FLT_MAX;
+            data_dist[td - tc->data].dist = FLT_MAX;
           }
         }
       }

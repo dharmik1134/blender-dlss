@@ -59,9 +59,9 @@ static void createTransTexspace(bContext * /*C*/, TransInfo *t)
     return;
   }
 
+  TransDataContainer *tc = t->data_container;
   {
     BLI_assert(t->data_container_len == 1);
-    TransDataContainer *tc = t->data_container;
     tc->data_len = 1;
     td = tc->data = MEM_new_zeroed<TransData>("TransTexspace");
     td_ext = tc->data_ext = MEM_new_zeroed<TransDataExtension>("TransTexspace");
@@ -70,10 +70,11 @@ static void createTransTexspace(bContext * /*C*/, TransInfo *t)
   td->flag = TD_SELECTED;
   td->extra = ob;
 
-  copy_m3_m4(td->mtx, ob->object_to_world().ptr());
-  copy_m3_m4(td->axismtx, ob->object_to_world().ptr());
-  normalize_m3(td->axismtx);
-  pseudoinverse_m3_m3(td->smtx, td->mtx, PSEUDOINVERSE_EPSILON);
+  copy_m3_m4(tc->mat3, ob->object_to_world().ptr());
+  tc->data_axismtx = MEM_new_zeroed<float[3][3]>(__func__);
+  copy_m3_m4(tc->data_axismtx[0], ob->object_to_world().ptr());
+  normalize_m3(tc->data_axismtx[0]);
+  pseudoinverse_m3_m3(tc->imat3, tc->mat3, PSEUDOINVERSE_EPSILON);
 
   if (BKE_object_obdata_texspace_get(ob, &texspace_flag, &td->loc, &td_ext->scale)) {
     ob->dtx |= OB_TEXSPACE;

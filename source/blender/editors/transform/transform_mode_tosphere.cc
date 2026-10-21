@@ -129,7 +129,7 @@ static void transdata_elem_to_sphere(const TransInfo * /*t*/,
 
   if (is_data_space) {
     sub_v3_v3(vec, td->center);
-    mul_m3_v3(td->smtx, vec);
+    mul_m3_v3(tc->data_mtx ? tc->data_mtx[td - tc->data].smtx : tc->imat3, vec);
     add_v3_v3(vec, td->iloc);
   }
 

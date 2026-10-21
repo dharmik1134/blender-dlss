@@ -421,12 +421,10 @@ struct TransDataBasic {
   float iloc[3];
   /** Individual data center. */
   float center[3];
-  /** Value pointer for special transforms. */
-  float *val;
-  /** Old value. */
-  float ival;
   /** Various flags. */
   int flag;
+  /** If set, copy of Object or #bPoseChannel protection. */
+  short protectflag;
 };
 
 struct TransDataMirror : public TransDataBasic {
@@ -496,6 +494,8 @@ struct TransDataExtension {
    * for internal calculations.
    */
   float center_no_override[3];
+  /** For objects/bones, the first constraint in its constraint stack. */
+  bConstraint *con;
 };
 
 struct TransData2D {
@@ -520,25 +520,27 @@ struct TransDataCurveHandleFlags {
   eBezTriple_Handle *h1, *h2;
 };
 
-struct TransData : public TransDataBasic {
+struct TransDataPropDist {
   /** Distance needed to affect element (for Proportional Editing). */
   float dist;
   /** Distance to the nearest element (for Proportional Editing). */
   float rdist;
-  /** Factor of the transformation (for Proportional Editing). */
-  float factor;
+};
+
+struct TransDataMatrix {
   /** Transformation matrix from data space to global space. */
   float mtx[3][3];
   /** Transformation matrix from global space to data space. */
   float smtx[3][3];
-  /** Axis orientation matrix of the data. */
-  float axismtx[3][3];
-  /** For objects/bones, the first constraint in its constraint stack. */
-  bConstraint *con;
-  /** For curves, stores handle flags for modification/cancel. */
-  TransDataCurveHandleFlags *hdata;
-  /** If set, copy of Object or #bPoseChannel protection. */
-  short protectflag;
+};
+
+struct TransData : public TransDataBasic {
+  /** Value pointer for special transforms. */
+  float *val;
+  /** Old value. */
+  float ival;
+  /** Factor of the transformation (for Proportional Editing). */
+  float factor;
 };
 
 /** \} */
@@ -696,6 +698,14 @@ struct TransDataContainer {
   TransData2D *data_2d;
   /** Transformed data for mirror elements (array). */
   TransDataMirror *data_mirror;
+  /** Transformed data matrix (array). */
+  TransDataMatrix *data_mtx;
+  /** Axis orientation matrix of the data (array). */
+  float (*data_axismtx)[3][3];
+  /** Transformed data proportional distance (array). */
+  TransDataPropDist *data_dist;
+  /** For curves, stores handle flags for modification/cancel (array). */
+  TransDataCurveHandleFlags *data_hdata;
 
   /** Total number of transformed data, data_ext, data_2d. */
   int data_len;
@@ -1157,7 +1167,8 @@ void calculatePropRatio(TransInfo *t);
  * (use for objects or pose-bones)
  * Similar to #ElementRotation.
  */
-void transform_data_ext_rotate(TransData *td,
+void transform_data_ext_rotate(const TransDataContainer *tc,
+                               TransData *td,
                                TransDataExtension *td_ext,
                                float mat[3][3],
                                bool use_drot);

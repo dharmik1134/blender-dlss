@@ -31,7 +31,6 @@ static void createTransEdge(bContext * /*C*/, TransInfo *t)
     TransData *td = nullptr;
     BMEdge *eed;
     BMIter iter;
-    float mtx[3][3], smtx[3][3];
     int count = 0, countsel = 0;
     const bool is_prop_edit = (t->flag & T_PROP_EDIT) != 0;
     const bool is_prop_connected = (t->flag & T_PROP_CONNECTED) != 0;
@@ -61,9 +60,6 @@ static void createTransEdge(bContext * /*C*/, TransInfo *t)
     }
 
     td = tc->data = MEM_new_array_zeroed<TransData>(tc->data_len, "TransCrease");
-
-    copy_m3_m4(mtx, tc->obedit->object_to_world().ptr());
-    pseudoinverse_m3_m3(smtx, mtx, PSEUDOINVERSE_EPSILON);
 
     /* Create data we need. */
     if (t->mode == TFM_BWEIGHT) {
@@ -98,9 +94,6 @@ static void createTransEdge(bContext * /*C*/, TransInfo *t)
         else {
           td->flag = 0;
         }
-
-        copy_m3_m3(td->smtx, smtx);
-        copy_m3_m3(td->mtx, mtx);
 
         fl_ptr = static_cast<float *>(BM_ELEM_CD_GET_VOID_P(eed, cd_edge_float_offset));
         td->val = fl_ptr;

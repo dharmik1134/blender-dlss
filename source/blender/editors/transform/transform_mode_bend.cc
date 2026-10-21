@@ -84,8 +84,9 @@ static void transdata_elem_bend(const TransInfo *t,
   float delta[3];
   float fac, fac_scaled;
 
+  const int td_index = td - tc->data;
   copy_v3_v3(vec, td->iloc);
-  mul_m3_v3(td->mtx, vec);
+  mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].mtx : tc->mat3, vec);
 
   fac = line_point_factor_v3(vec, warp_sta_local, warp_end_radius_local);
   if (is_clamp) {
@@ -117,7 +118,7 @@ static void transdata_elem_bend(const TransInfo *t,
   mul_m3_v3(mat, vec);
   add_v3_v3(vec, pivot_local);
 
-  mul_m3_v3(td->smtx, vec);
+  mul_m3_v3(tc->data_mtx ? tc->data_mtx[td_index].smtx : tc->imat3, vec);
 
   /* Rotation. */
   if ((t->flag & T_POINTS) == 0) {
