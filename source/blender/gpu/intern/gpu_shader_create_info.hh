@@ -166,6 +166,12 @@ namespace blender {
 #  define STORAGE_BUF_FREQ(slot, qualifiers, type_name, name, freq) \
     .storage_buf(slot, Qualifier::qualifiers, STRINGIFY(type_name), #name, Frequency::freq)
 
+#  define BUFFER_DESCRIPTOR_ARRAY(slot, qualifiers, type_name, name) \
+    .buffer_descriptor_array(slot, Qualifier::qualifiers, STRINGIFY(type_name), #name)
+#  define BUFFER_DESCRIPTOR_ARRAY_FREQ(slot, qualifiers, type_name, name, freq) \
+    .buffer_descriptor_array( \
+        slot, Qualifier::qualifiers, STRINGIFY(type_name), #name, Frequency::freq)
+
 #  define ACCELERATION_STRUCTURE(slot, name) .acceleration_structure(slot, #name)
 #  define ACCELERATION_STRUCTURE_FREQ(slot, name, freq) \
     .acceleration_structure(slot, #name, Frequency::freq)
@@ -275,6 +281,14 @@ namespace blender {
 #  define STORAGE_BUF(slot, qualifiers, type_name, name) extern _##qualifiers type_name name;
 #  define STORAGE_BUF_FREQ(slot, qualifiers, type_name, name, freq) \
     extern _##qualifiers type_name name;
+
+#  define BUFFER_DESCRIPTOR_ARRAY(slot, qualifiers, type_name, name) \
+    struct name##_ref_t { \
+      _##qualifiers type_name *data; \
+    }; \
+    extern const name##_ref_t name[];
+#  define BUFFER_DESCRIPTOR_ARRAY_FREQ(slot, qualifiers, type_name, name, freq) \
+    BUFFER_DESCRIPTOR_ARRAY(slot, qualifiers, type_name, name)
 
 #  define ACCELERATION_STRUCTURE(slot, name) accelerationStructure name;
 #  define ACCELERATION_STRUCTURE_FREQ(slot, name, freq) accelerationStructure name;
@@ -1011,6 +1025,13 @@ struct ShaderCreateInfo {
     ResourceString name;
   };
 
+  /** Array of storage buffers, each one containing an unsized array of `type_name`. */
+  struct BufferDescriptorArray {
+    Qualifier qualifiers;
+    StringRefNull type_name;
+    StringRefNull name;
+  };
+
   struct AccelerationStructure {
     StringRefNull name;
   };
@@ -1022,6 +1043,7 @@ struct ShaderCreateInfo {
       SAMPLER,
       IMAGE,
       ACCELERATION_STRUCTURE,
+      BUFFER_DESCRIPTOR_ARRAY,
     };
 
     /* Name of the create info that declared this resource. */
@@ -1035,6 +1057,7 @@ struct ShaderCreateInfo {
       UniformBuf uniformbuf;
       StorageBuf storagebuf;
       AccelerationStructure acceleration_structure;
+      BufferDescriptorArray buffer_descriptor_array;
     };
 
     Resource(const ShaderCreateInfo &info, BindType type, int _slot, ConditionFn cond)
@@ -1069,6 +1092,11 @@ struct ShaderCreateInfo {
           break;
         case ACCELERATION_STRUCTURE:
           TEST_EQUAL(*this, b, acceleration_structure.name);
+          break;
+        case BUFFER_DESCRIPTOR_ARRAY:
+          TEST_EQUAL(*this, b, buffer_descriptor_array.qualifiers);
+          TEST_EQUAL(*this, b, buffer_descriptor_array.type_name);
+          TEST_EQUAL(*this, b, buffer_descriptor_array.name);
           break;
       }
       return true;
@@ -1434,6 +1462,22 @@ struct ShaderCreateInfo {
     return *static_cast<Self *>(this);
   }
 
+  Self &buffer_descriptor_array(int slot,
+                                Qualifier qualifiers,
+                                StringRefNull type_name,
+                                StringRefNull name,
+                                Frequency freq = Frequency::PASS,
+                                ConditionFn cond = nullptr)
+  {
+    Resource res(*this, Resource::BindType::BUFFER_DESCRIPTOR_ARRAY, slot, cond);
+    res.buffer_descriptor_array.qualifiers = qualifiers;
+    res.buffer_descriptor_array.type_name = type_name;
+    res.buffer_descriptor_array.name = name;
+    resources_get_(freq).append(res);
+    interface_names_size_ += name.size() + 1;
+    return *static_cast<Self *>(this);
+  }
+
   Self &acceleration_structure(int slot,
                                StringRefNull name,
                                Frequency freq = Frequency::PASS,
@@ -1686,7 +1730,8 @@ struct ShaderCreateInfo {
                          int &samplers,
                          int &ubos,
                          int &ssbos,
-                         int &acceleration_structures) const;
+                         int &acceleration_structures,
+                         int &buffer_descriptor_arrays) const;
   std::string check_error() const;
   bool is_vulkan_compatible() const;
 
@@ -1755,6 +1800,10 @@ struct ShaderCreateInfo {
         case Resource::BindType::ACCELERATION_STRUCTURE:
           stream << "ACCELERATION_STRUCTURE(" << res.slot << ", "
                  << res.acceleration_structure.name << ")" << std::endl;
+          break;
+        case Resource::BindType::BUFFER_DESCRIPTOR_ARRAY:
+          stream << "BUFFER_DESCRIPTOR_ARRAY(" << res.slot << ", "
+                 << res.buffer_descriptor_array.name << ")" << std::endl;
           break;
       }
     };
