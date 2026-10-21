@@ -44,9 +44,6 @@ struct PreviewJobAudio {
   PreviewJobAudio *next, *prev;
   Main *bmain;
   bSound *sound;
-  int lr; /* Sample left or right. */
-  int startframe;
-  bool waveform; /* Reload sound or waveform. */
 };
 
 struct ReadSoundWaveformTask {
