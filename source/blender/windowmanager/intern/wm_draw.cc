@@ -1279,7 +1279,9 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
           return std::nullopt;
         }
         ARegionIMECursor ime_cursor;
-        if (WM_window_IME_region_refresh(win, area, &region, true, &ime_cursor)) {
+        if (WM_window_IME_region_refresh(win, area, &region, true, &ime_cursor) &&
+            win->runtime->ime_data_is_composing)
+        {
           return ime_cursor;
         }
         return std::nullopt;
