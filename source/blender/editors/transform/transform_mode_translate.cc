@@ -90,8 +90,6 @@ static void transdata_elem_translate(const TransInfo *t,
     else {
       BLI_assert(rotate_mode == TRANSLATE_ROTATE_ON);
 
-      float3 original_normal;
-
       /* In pose mode, we want to align normals with Y axis of bones. */
       float3 original_normal(0.0f);
       if (tc->data_axismtx) {
