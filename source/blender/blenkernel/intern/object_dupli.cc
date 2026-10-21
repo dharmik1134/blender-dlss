@@ -1848,27 +1848,23 @@ void object_duplilist_preview(Depsgraph *depsgraph,
                dupli_gen_type_stack,
                r_duplilist);
 
-  Object *ob_orig = DEG_get_original(ob_eval);
-
-  for (ModifierData &md_orig : ob_orig->modifiers) {
-    if (md_orig.type != eModifierType_Nodes) {
-      continue;
-    }
-    NodesModifierData *nmd_orig = reinterpret_cast<NodesModifierData *>(&md_orig);
-    if (!nmd_orig->runtime->eval_log) {
-      continue;
-    }
-    if (const nodes::eval_log::ViewerNodeLog *viewer_log =
-            nodes::eval_log::NodesEvalLog::find_viewer_node_log_for_path(*viewer_path))
-    {
-      if (const bke::GeometrySet *viewer_geometry = viewer_log->main_geometry()) {
-        ctx.preview_base_geometry = &*viewer_geometry;
-        make_duplis_geometry_set_impl(&ctx,
-                                      *viewer_geometry,
-                                      ob_eval->object_to_world().ptr(),
-                                      true,
-                                      ob_eval->type == OB_CURVES);
+  if (const nodes::eval_log::ViewerNodeLog *viewer_log =
+          nodes::eval_log::NodesEvalLog::find_viewer_node_log_for_path(*viewer_path))
+  {
+    if (const bke::GeometrySet *viewer_geometry = viewer_log->main_geometry()) {
+      /* The cached geometry belongs to this exact Viewer log, including its object, modifier,
+       * and compute context. Keep its persistent preview, if already generated, and its IDs. */
+      for (const DupliObject &dupli : r_duplilist) {
+        if (dupli.preview_base_geometry == viewer_geometry) {
+          return;
+        }
       }
+      ctx.preview_base_geometry = viewer_geometry;
+      make_duplis_geometry_set_impl(&ctx,
+                                    *viewer_geometry,
+                                    ob_eval->object_to_world().ptr(),
+                                    true,
+                                    ob_eval->type == OB_CURVES);
     }
   }
 }

@@ -230,15 +230,16 @@ bool deg_iterator_objects_step(DEGObjectIterData *data)
 
     bool replace_object_with_preview = false;
     const bool use_viewer_path_preview = object_orig == data->object_orig_with_preview;
-    if (use_viewer_path_preview) {
-      object_duplilist_preview(data->graph, object, data->settings->viewer_path, data->dupli_list);
-      replace_object_with_preview = true;
-    }
     const DEGDebugViewRequest *debug_view_request = data->settings->debug_view_request;
     if (debug_view_request && debug_view_request->object == object_orig &&
         object_duplilist_debug_view(
             data->graph, object, debug_view_request->modifier_persistent_uid, data->dupli_list))
     {
+      replace_object_with_preview = true;
+    }
+    if (use_viewer_path_preview) {
+      /* Keep persistent preview identities when the ordinary Viewer uses the same source. */
+      object_duplilist_preview(data->graph, object, data->settings->viewer_path, data->dupli_list);
       replace_object_with_preview = true;
     }
     if (replace_object_with_preview) {
