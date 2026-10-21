@@ -8,8 +8,13 @@ import unittest
 import bpy
 
 
-class VertexGroupRenameTest(unittest.TestCase):
-    """Regression test for vertex group renames updating modifier references."""
+class ObjectVertexGroupsTest(unittest.TestCase):
+    """Tests for vertex groups on objects.
+
+    Currently focused on renaming a vertex group, which has to update the
+    stored references to it: on the same object, on other objects using the
+    same geometry, and on the geometry data-block itself.
+    """
 
     def setUp(self) -> None:
         bpy.ops.wm.read_homefile(use_factory_startup=True)

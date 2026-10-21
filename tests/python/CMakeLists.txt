@@ -738,8 +738,8 @@ if(TEST_SRC_DIR_EXISTS)
 endif()
 
 add_blender_test(
-  bl_vertex_group_rename
-  --python ${CMAKE_CURRENT_LIST_DIR}/bl_vertex_group_rename.py
+  bl_object_vertex_groups
+  --python ${CMAKE_CURRENT_LIST_DIR}/bl_object_vertex_groups.py
 )
 
 # ------------------------------------------------------------------------------
