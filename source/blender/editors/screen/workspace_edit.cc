@@ -20,6 +20,7 @@
 
 #include "BKE_appdir.hh"
 #include "BKE_blendfile.hh"
+#include "BKE_compositor.hh"
 #include "BKE_context.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
@@ -45,6 +46,8 @@
 #include "UI_resources.hh"
 
 #include "BLT_translation.hh"
+
+#include "DEG_depsgraph.hh"
 
 #include "WM_api.hh"
 #include "WM_types.hh"
@@ -233,6 +236,22 @@ bool ED_workspace_change(WorkSpace *workspace_new, bContext *C, wmWindowManager 
     if (object) {
       ed::object::mode_set(C, eObjectMode(workspace_new->object_mode));
     }
+  }
+
+  auto is_compositor_viewer_visible = [](const bScreen &screen) {
+    for (ScrArea &area : screen.areabase) {
+      if (bke::compositor::is_compositor_viewer_visible(area)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  /* If the compositor viewer was not visible in the old screen and is now visible, we tag the
+   * compositor to execute to update the viewer image. */
+  if (!is_compositor_viewer_visible(*screen_old) && is_compositor_viewer_visible(*screen_new)) {
+    Scene *scene = CTX_data_scene(C);
+    DEG_id_tag_update(&scene->id, ID_RECALC_COMPOSITOR);
   }
 
   return true;
