@@ -480,20 +480,20 @@ static Color vpaint_blend(const VPaint &vp,
 }
 
 /**
- * If in accumulate mode, blend brush mark directly onto mesh, else blend into temporary
+ * If in accumulate mode, blend brush daub directly onto mesh, else blend into temporary
  * stroke_buffer and blend the stroke onto the mesh.
  *
- * \param brush_mark_alpha: Modulated strength on a per-vertex basis
- * \param brush_strength: Primary mix strength, brush and optional automasking factor
+ * \param brush_daub_alpha: Modulated strength on a per-daub basis
+ * \param stroke_alpha: Primary mix strength
  */
 template<typename Color, typename Traits>
 static Color vpaint_blend_stroke(const VPaint &vp,
                                  MutableSpan<Color> prev_vertex_colors,
                                  MutableSpan<Color> vertex_colors,
                                  MutableSpan<Color> stroke_buffer,
-                                 Color brush_mark_color,
-                                 float brush_mark_alpha,
-                                 float brush_strength,
+                                 Color brush_daub_color,
+                                 float brush_daub_alpha,
+                                 float stroke_alpha,
                                  int index)
 {
   Color result;
@@ -513,7 +513,7 @@ static Color vpaint_blend_stroke(const VPaint &vp,
     }
 
     stroke_buffer[index] = BLI_mix_colors<Color, Traits>(IMB_BlendMode::IMB_BLEND_MIX,
-                                                         brush_mark_color,
+                                                         brush_daub_color,
                                                          stroke_buffer[index],
                                                          stroke_buffer[index].a);
 
@@ -521,16 +521,16 @@ static Color vpaint_blend_stroke(const VPaint &vp,
                                          vertex_colors[index],
                                          prev_vertex_colors[index],
                                          stroke_buffer[index],
-                                         brush_mark_alpha,
-                                         Traits::range * brush_strength);
+                                         brush_daub_alpha,
+                                         Traits::range * stroke_alpha);
   }
   else {
     result = vpaint_blend<Color, Traits>(vp,
                                          vertex_colors[index],
                                          Color() /* unused in accumulate mode */,
-                                         brush_mark_color,
-                                         brush_mark_alpha,
-                                         Traits::range * brush_strength);
+                                         brush_daub_color,
+                                         brush_daub_alpha,
+                                         Traits::range * stroke_alpha);
   }
   return result;
 }
@@ -1546,31 +1546,30 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
   node_mask.foreach_index(
       [&](const int i) {
         const Span<int> verts = nodes[i].verts();
-        Array<float, bke::pbvh::MESH_LEAF_LIMIT> factors(verts.size());
-        fill_factor_from_hide(hide_vert, verts, factors);
-        filter_region_clip_factors(ss, vert_positions, verts, factors);
+        Array<float, bke::pbvh::MESH_LEAF_LIMIT> opacity_factors(verts.size());
+
+        fill_factor_from_hide(hide_vert, verts, opacity_factors);
+        filter_region_clip_factors(ss, vert_positions, verts, opacity_factors);
         if (!select_vert.is_empty()) {
-          filter_factors_with_selection(select_vert, verts, factors);
+          filter_factors_with_selection(select_vert, verts, opacity_factors);
         }
 
+        Array<float, bke::pbvh::MESH_LEAF_LIMIT> flow_factors(verts.size());
+        flow_factors.fill(1.0f);
         Array<float, bke::pbvh::MESH_LEAF_LIMIT> distances(verts.size());
         calc_brush_distances(
             ss, vert_positions, verts, eBrushFalloffShape(brush.falloff_shape), distances);
-        filter_distances_with_radius(cache.radius, distances, factors);
-        calc_brush_strength_factors(cache, brush, distances, factors);
+        filter_distances_with_radius(cache.radius, distances, flow_factors);
+        calc_brush_strength_factors(cache, brush, distances, flow_factors);
 
-        Array<float, bke::pbvh::MESH_LEAF_LIMIT> automask_factors;
         if (cache.automasking) {
-          automask_factors.reinitialize(verts.size());
-          automask_factors.fill(1.0f);
           auto_mask::calc_vert_factors(
-              depsgraph, ob, *cache.automasking, nodes[i], verts, automask_factors);
-          scale_factors(factors, automask_factors);
+              depsgraph, ob, *cache.automasking, nodes[i], verts, opacity_factors);
         }
 
         for (const int i : verts.index_range()) {
           const int vert = verts[i];
-          if (factors[i] == 0.0f) {
+          if (opacity_factors[i] == 0.0f) {
             continue;
           }
 
@@ -1583,7 +1582,6 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
           if (!vwpaint::test_brush_angle_falloff(brush, angle_cos)) {
             continue;
           }
-          const float brush_fade = factors[i];
 
           to_static_color_type(vpd.type, [&](auto dummy) {
             using T = decltype(dummy);
@@ -1617,12 +1615,12 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
               tex_alpha = paint_and_tex_color_alpha<Color>(vp, vpd, symm_point, &color_final);
             }
 
-            /* Use the automasking factor again when calculating the final brush strength to avoid
-             * washing out non-binary values. Note that this only has an effect for non-accumulate
-             * brushes. */
-            const float automask_factor = automask_factors.is_empty() ? 1.0f : automask_factors[i];
-            const float final_alpha = Traits::frange * brush_fade * brush_strength * tex_alpha *
-                                      brush_alpha_pressure;
+            /* TODO: When `flow` is properly supported, this should be replaced with tbe brush
+             * value */
+            const float flow = 1.0;
+            const float daub_alpha = Traits::frange * flow_factors[i] * flow * tex_alpha;
+            const float stroke_alpha = Traits::frange * brush_strength * brush_alpha_pressure *
+                                       opacity_factors[i];
 
             if (vpd.domain == AttrDomain::Point) {
               colors[vert] = vpaint_blend_stroke<Color, Traits>(vp,
@@ -1630,8 +1628,8 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
                                                                 colors,
                                                                 stroke_buffer,
                                                                 color_final,
-                                                                final_alpha,
-                                                                brush_strength * automask_factor,
+                                                                daub_alpha,
+                                                                stroke_alpha,
                                                                 vert);
             }
             else {
@@ -1647,9 +1645,8 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
                                                                     colors,
                                                                     stroke_buffer,
                                                                     color_final,
-                                                                    final_alpha,
-                                                                    brush_strength *
-                                                                        automask_factor,
+                                                                    daub_alpha,
+                                                                    stroke_alpha,
                                                                     corner);
               }
             }
