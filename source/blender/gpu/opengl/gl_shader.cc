@@ -532,6 +532,7 @@ static void print_resource(std::ostream &os,
       os << res.storagebuf.type_name << " " << res.storagebuf.name << "; };";
       break;
     case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
+    case ShaderCreateInfo::Resource::BindType::BUFFER_DESCRIPTOR_ARRAY:
       BLI_assert_unreachable();
       break;
   }

@@ -782,6 +782,10 @@ static void generate_resource(GeneratedStreams &generated,
       generate_acceleration_structure(
           generated, res.acceleration_structure.name, MTL_ACCELERATION_STRUCTURE_SLOT + res.slot);
       break;
+    case ShaderCreateInfo::Resource::BindType::BUFFER_DESCRIPTOR_ARRAY:
+      /* TODO: Not supported yet. */
+      BLI_assert_unreachable();
+      break;
   }
 }
 
@@ -1512,6 +1516,9 @@ uint32_t available_buffer_slots(const ShaderCreateInfo &info)
       case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
         free_slots &= ~(1u << (MTL_ACCELERATION_STRUCTURE_SLOT + res.slot));
         break;
+      case ShaderCreateInfo::Resource::BindType::BUFFER_DESCRIPTOR_ARRAY:
+        BLI_assert_unreachable();
+        break;
     };
   };
 
@@ -1575,6 +1582,7 @@ void patch_create_info_atomic_workaround(std::unique_ptr<PatchedShaderCreateInfo
       case ShaderCreateInfo::Resource::BindType::UNIFORM_BUFFER:
       case ShaderCreateInfo::Resource::BindType::STORAGE_BUFFER:
       case ShaderCreateInfo::Resource::BindType::ACCELERATION_STRUCTURE:
+      case ShaderCreateInfo::Resource::BindType::BUFFER_DESCRIPTOR_ARRAY:
         break;
     }
   };
