@@ -7981,6 +7981,16 @@ static void rna_def_geo_viewer_items(BlenderRNA *brna)
 
 static void rna_def_geo_viewer(BlenderRNA *brna, StructRNA *srna)
 {
+  static const EnumPropertyItem viewer_type_items[] = {
+      {0, "TEMPORARY", 0, "Temporary", "Use the viewer for temporary inspection"},
+      {NODE_GEO_VIEWER_FLAG_DEBUG_VIEW,
+       "EXPOSED",
+       0,
+       "Exposed",
+       "Expose the viewer as a persistent modifier view"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   PropertyRNA *prop;
 
   rna_def_geo_viewer_item(brna);
@@ -7996,10 +8006,11 @@ static void rna_def_geo_viewer(BlenderRNA *brna, StructRNA *srna)
 
   RNA_def_struct_sdna_from(srna, "NodeGeometryViewer", "storage");
 
-  prop = RNA_def_property(srna, "is_debug_view", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", NODE_GEO_VIEWER_FLAG_DEBUG_VIEW);
-  RNA_def_property_ui_text(
-      prop, "Debug View", "Keep the viewer available as a persistent modifier debug view");
+  prop = RNA_def_property(srna, "viewer_type", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
+  RNA_def_property_enum_items(prop, viewer_type_items);
+  RNA_def_property_enum_default(prop, 0);
+  RNA_def_property_ui_text(prop, "Viewer Type", "How the viewer is used for inspection");
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_socket_update");
 

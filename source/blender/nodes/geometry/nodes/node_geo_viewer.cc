@@ -269,6 +269,10 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   const NodeGeometryViewer &storage = node_storage(*node);
 
+  b.add_layout([](ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr) {
+    layout.prop(ptr, "viewer_type", UI_ITEM_NONE, "", ICON_NONE);
+  });
+
   bool has_geometry_input = false;
   bool has_potential_attribute_input = false;
   const bool is_debug_view = storage.flag & NODE_GEO_VIEWER_FLAG_DEBUG_VIEW;
@@ -276,7 +280,7 @@ static void node_declare(NodeDeclarationBuilder &b)
     b.add_input<decl::Bool>("Show"_ustr)
         .default_value(true)
         .available(is_debug_view)
-        .description("Include this viewer in persistent Debug Views")
+        .description("Include this viewer in exposed views")
         .custom_draw([](CustomSocketDrawParams &params) {
           const SpaceNode *snode = CTX_wm_space_node(&params.C);
           /* A pinned editor can refer to several modifiers using the same group. */
