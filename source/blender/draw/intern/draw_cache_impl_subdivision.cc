@@ -1291,6 +1291,7 @@ void draw_subdiv_build_fdots_buffers(const DRWSubdivCache &cache,
   /* F-dots normals may not be requested, still reserve the binding point. */
   if (fdots_nor) {
     GPU_vertbuf_bind_as_ssbo(fdots_nor, PATCH_EVALUATION_OUTPUT_NORMALS_BUF_SLOT);
+    GPU_shader_uniform_1b(shader, "use_hq", fdots_nor->format.stride == 8);
   }
   GPU_indexbuf_bind_as_ssbo(fdots_indices, PATCH_EVALUATION_OUTPUT_INDICES_BUF_SLOT);
   GPU_vertbuf_bind_as_ssbo(cache.extra_coarse_face_data,

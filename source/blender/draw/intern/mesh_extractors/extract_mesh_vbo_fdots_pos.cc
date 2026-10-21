@@ -24,9 +24,9 @@ static const GPUVertFormat &get_fdots_pos_format()
 static const GPUVertFormat &get_fdots_nor_format_subdiv(bool use_hq)
 {
   static const GPUVertFormat format = GPU_vertformat_from_attribute(
-      "norAndFlag", gpu::VertAttrType::SFLOAT_32_32_32_32);
+      "norAndFlag", gpu::VertAttrType::SNORM_10_10_10_2);
   static const GPUVertFormat format_hq = GPU_vertformat_from_attribute(
-      "norAndFlag", gpu::VertAttrType::SFLOAT_32_32_32_32);
+      "norAndFlag", gpu::VertAttrType::SNORM_16_16_16_16);
   return use_hq ? format_hq : format;
 }
 
