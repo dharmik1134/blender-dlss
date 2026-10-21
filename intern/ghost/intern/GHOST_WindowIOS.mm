@@ -260,7 +260,6 @@ struct UserInputEvent {
   bool last_tap_with_pencil;
 
   /* Keyboard handling. */
-  UITextField *hidden_text_field;
   NSString *original_text;
   bool onscreen_keyboard_active;
   const char *text_field_string;
@@ -306,12 +305,25 @@ struct UserInputEvent {
 - (const GHOST_TabletData)getTabletData;
 @end
 
+/* Hide the iPad shortcut/prediction bar (#SystemInputAssistantView) above the keyboard,
+ * it conflicts with the toolbar's layout constraints.
+ */
+static void text_field_disable_input_assistant(UITextField *text_field)
+{
+  text_field.inputAssistantItem.leadingBarButtonGroups = @[];
+  text_field.inputAssistantItem.trailingBarButtonGroups = @[];
+  text_field.autocorrectionType = UITextAutocorrectionTypeNo;
+  text_field.spellCheckingType = UITextSpellCheckingTypeNo;
+  if (@available(iOS 17.0, *)) {
+    text_field.inlinePredictionType = UITextInlinePredictionTypeNo;
+  }
+}
+
 @implementation GHOSTUIWindow
 - (void)setSystemAndWindowIOS:(GHOST_SystemIOS *)sys windowIOS:(GHOST_WindowIOS *)win
 {
   system = sys;
   window = win;
-  hidden_text_field = nil;
   original_text = nil;
   onscreen_keyboard_active = false;
   text_field_string = nullptr;
@@ -1013,8 +1025,7 @@ struct UserInputEvent {
       initWithFrame:CGRectInset(text_field_container.bounds, 10, 0)];
   toolbar_text_field.clearButtonMode = UITextFieldViewModeAlways;
   toolbar_text_field.autocapitalizationType = UITextAutocapitalizationTypeNone;
-  toolbar_text_field.autocorrectionType = UITextAutocorrectionTypeNo;
-  toolbar_text_field.spellCheckingType = UITextSpellCheckingTypeNo;
+  text_field_disable_input_assistant(toolbar_text_field);
   toolbar_text_field.inputAccessoryView = toolbar;
 
   if (@available(iOS 26.0, *)) {
@@ -1080,7 +1091,7 @@ struct UserInputEvent {
         system->getMilliSeconds(), GHOST_kEventKeyDown, window, GHOST_kKeyEnter, false, nullptr));
   }
   else {
-    IOS_INPUT_LOG(@"Ignoring handleKeyboardReturn %@", hidden_text_field.text);
+    IOS_INPUT_LOG(@"Ignoring handleKeyboardReturn %@", toolbar_text_field.text);
   }
 }
 
@@ -1147,13 +1158,13 @@ struct UserInputEvent {
 
 - (void)handleDoneButton
 {
-  IOS_INPUT_LOG(@"Keyboard Done button press detected %@", hidden_text_field.text);
+  IOS_INPUT_LOG(@"Keyboard Done button press detected %@", toolbar_text_field.text);
   [self generateKeyboardReturnEvent];
 }
 
 - (void)handleCancelButton
 {
-  IOS_INPUT_LOG(@"Keyboard Cancel button press detected %@", hidden_text_field.text);
+  IOS_INPUT_LOG(@"Keyboard Cancel button press detected %@", toolbar_text_field.text);
   /* Restore the original text and return */
   toolbar_text_field.text = original_text;
   [self generateKeyboardReturnEvent];
@@ -1180,12 +1191,6 @@ struct UserInputEvent {
 {
   /* Initialize toolbar. */
   [self initToolbar];
-
-  /* Hidden text field, used as a workaround as an element to focus and show the keyboard. */
-  hidden_text_field = [[UITextField alloc] init];
-  hidden_text_field.hidden = YES;
-  hidden_text_field.inputAccessoryView = toolbar;
-  [window->rootWindow addSubview:hidden_text_field];
 
   /* Save this set of keyboard properties */
   current_keyboard_properties = keyboard_properties;
@@ -1336,7 +1341,7 @@ struct UserInputEvent {
 - (GHOST_TSuccess)popupOnscreenKeyboard:(const GHOST_KeyboardProperties &)keyboard_properties
 {
   @synchronized(self) {
-    IOS_INPUT_LOG(@"Keyboard popup request received %@", hidden_text_field.text);
+    IOS_INPUT_LOG(@"Keyboard popup request received %@", toolbar_text_field.text);
 
     /* If external keyboard is connected, do not show toolbar. */
     if (external_keyboard_connected) {
@@ -1346,14 +1351,27 @@ struct UserInputEvent {
     [self setupKeyboard:keyboard_properties];
 
     if (!onscreen_keyboard_active) {
-      /* First popup keyboard by focusing the hidden text field. */
+      /* Hidden text field, used as a workaround as an element to focus and show the keyboard,
+       * since the toolbar text field isn't in the view hierarchy until the toolbar is shown. */
+      UITextField *hidden_text_field = [[UITextField alloc] init];
+      hidden_text_field.hidden = YES;
+      text_field_disable_input_assistant(hidden_text_field);
+      hidden_text_field.inputAccessoryView = toolbar;
+      [window->rootWindow addSubview:hidden_text_field];
+
       if (![hidden_text_field becomeFirstResponder]) {
         GHOST_ASSERT(FALSE, "GHOST_SystemIOS::popupOnScreenKeyboard Failed to display keyboard");
+        [hidden_text_field removeFromSuperview];
+        [hidden_text_field release];
         return GHOST_kFailure;
       }
 
       /* Once the keyboard is up, focus the actual toolbar text field. */
       [toolbar_text_field becomeFirstResponder];
+      /* Drop the hidden field so it doesn't keep sharing the toolbar as its accessory view,
+       * which causes UIKit constraint warnings. */
+      [hidden_text_field removeFromSuperview];
+      [hidden_text_field release];
       onscreen_keyboard_active = true;
     }
   }
@@ -1364,7 +1382,7 @@ struct UserInputEvent {
 {
   /* Lock access around keyboard handling events. */
   @synchronized(self) {
-    IOS_INPUT_LOG(@"Keyboard hide request received %@", hidden_text_field.text);
+    IOS_INPUT_LOG(@"Keyboard hide request received %@", toolbar_text_field.text);
 
     if (!onscreen_keyboard_active || external_keyboard_connected) {
       return GHOST_kFailure;
@@ -1379,7 +1397,6 @@ struct UserInputEvent {
 
     /* Shut down the keyboard. */
     [toolbar_text_field resignFirstResponder];
-    [hidden_text_field resignFirstResponder];
     /*
      IOS_FIXME - Note: This may cause the console to display the warning message:
      "-[UIApplication _touchesEvent] will no longer work as expected. Please stop using it."
