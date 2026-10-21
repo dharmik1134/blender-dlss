@@ -3630,15 +3630,13 @@ static const EnumPropertyItem prop_side_lr_types[] = {
 
 static void swap_strips(Scene *scene, Strip *strip_a, Strip *strip_b)
 {
-  int gap = strip_b->left_handle() - strip_a->right_handle(scene);
-  int strip_a_start;
-  int strip_b_start;
-
-  strip_b_start = (strip_b->start - strip_b->left_handle()) + strip_a->left_handle();
+  const int gap = strip_b->left_handle() - strip_a->right_handle(scene);
+  const int strip_b_start = (strip_b->start - strip_b->left_handle()) + strip_a->left_handle();
   seq::transform_translate_strip(scene, strip_b, strip_b_start - strip_b->start);
   seq::relations_invalidate_cache(scene, strip_b);
 
-  strip_a_start = (strip_a->start - strip_a->left_handle()) + strip_b->right_handle(scene) + gap;
+  const int strip_a_start = (strip_a->start - strip_a->left_handle()) +
+                            strip_b->right_handle(scene) + gap;
   seq::transform_translate_strip(scene, strip_a, strip_a_start - strip_a->start);
   seq::relations_invalidate_cache(scene, strip_a);
 }
@@ -3649,8 +3647,7 @@ static Strip *find_next_prev_strip(Scene *scene, Strip *test, seq::Side lr, int 
   Strip *best_strip = nullptr;
   Editing *ed = seq::editing_get(scene);
 
-  int dist, best_dist;
-  best_dist = MAXFRAME * 2;
+  int best_dist = MAXFRAME * 2;
 
   if (ed == nullptr) {
     return nullptr;
@@ -3660,7 +3657,7 @@ static Strip *find_next_prev_strip(Scene *scene, Strip *test, seq::Side lr, int 
     if ((&strip != test) && (test->channel == strip.channel) &&
         ((sel == -1) || (sel == (strip.flag & SEQ_SELECT))))
     {
-      dist = MAXFRAME * 2;
+      int dist = MAXFRAME * 2;
 
       switch (lr) {
         case seq::Side::Left:
