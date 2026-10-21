@@ -337,8 +337,8 @@ static string path_xdg_cache_get()
     home = getpwuid(getuid())->pw_dir;
   }
 #ifdef IOS
-  /* App container root isn't writable on iOS. */
-  return path_join(string(home), "Documents");
+  /* App container root isn't writable on iOS, use the app's caches directory. */
+  return path_join(path_join(string(home), "Library"), "Caches");
 #else
   return path_join(string(home), ".cache");
 #endif
