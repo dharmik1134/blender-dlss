@@ -1342,6 +1342,7 @@ static void text_field_disable_input_assistant(UITextField *text_field)
 {
   @synchronized(self) {
     IOS_INPUT_LOG(@"Keyboard popup request received %@", toolbar_text_field.text);
+    text_field_string = nullptr;
 
     /* If external keyboard is connected, do not show toolbar. */
     if (external_keyboard_connected) {
