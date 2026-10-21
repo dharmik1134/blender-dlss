@@ -13,18 +13,50 @@ namespace blender::gpu {
 VKBufferDescriptorArray::VKBufferDescriptorArray(size_t size, const char *name)
     : BufferDescriptorArray(size, name)
 {
+  storage_buffer = GPU_storagebuf_create_ex(
+      size * sizeof(uint64_t), nullptr, GPU_USAGE_DYNAMIC, name);
 }
 
-VKBufferDescriptorArray::~VKBufferDescriptorArray() = default;
-
-void VKBufferDescriptorArray::bind(int /*slot*/)
+VKBufferDescriptorArray::~VKBufferDescriptorArray()
 {
-  /* TODO: Bind to the state manager. */
+  GPU_storagebuf_free(storage_buffer);
+}
+
+void VKBufferDescriptorArray::bind(int slot)
+{
+  if (needs_update_) {
+    if (bdas.size() != buffers.size()) {
+      bdas.resize(buffers.size());
+    }
+
+    for (int64_t i : buffers.index_range()) {
+      if (buffers[i]) {
+        unwrap(buffers[i])->ensure_allocated();
+        /** WARNING: Only vertex and index buffers request
+         * VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, and only if ray queries are supported. */
+        bdas[i] = unwrap(buffers[i])->device_address_get();
+      }
+    }
+
+    if (GPU_storagebuf_usage_size_get(storage_buffer) != bdas.size()) {
+      GPU_storagebuf_free(storage_buffer);
+      storage_buffer = GPU_storagebuf_create_ex(
+          bdas.size() * sizeof(uint64_t), bdas.data(), GPU_USAGE_DYNAMIC, debug_name);
+    }
+    else {
+      GPU_storagebuf_update(storage_buffer, bdas.data());
+    }
+
+    needs_update_ = false;
+  }
+
+  storage_buffer->bind(slot);
+
 }
 
 void VKBufferDescriptorArray::unbind()
 {
-  /* TODO: Unbind from the state manager. */
+  storage_buffer->unbind();
 }
 
 }  // namespace blender::gpu

@@ -29,17 +29,23 @@ BufferDescriptorArray::~BufferDescriptorArray() = default;
 void BufferDescriptorArray::resize(size_t new_size)
 {
   buffers.resize(new_size, nullptr);
+
+  needs_update_ = true;
 }
 
 void BufferDescriptorArray::set(size_t index, gpu::StorageBuf *storage_buffer)
 {
   BLI_assert(index < size_t(buffers.size()));
   buffers[index] = storage_buffer;
+
+  needs_update_ = true;
 }
 
 void BufferDescriptorArray::clear()
 {
   buffers.fill(nullptr);
+
+  needs_update_ = true;
 }
 
 }  // namespace gpu

@@ -23,6 +23,7 @@ class BufferDescriptorArray {
  public:
   Vector<StorageBuf *> buffers;
   const char *debug_name;
+  bool needs_update_ = false;
 
   BufferDescriptorArray(size_t size, const char *name);
   virtual ~BufferDescriptorArray();
