@@ -223,7 +223,6 @@ void VIEW3D_GGT_tool_generic_handle_normal(wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_tool_generic_handle_free(wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_geometry_nodes(struct wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_compositor_box_mask(wmGizmoGroupType *gzgt);
-void VIEW3D_GGT_compositor_crop(wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_compositor_glare(wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_compositor_corner_pin(wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_compositor_ellipse_mask(wmGizmoGroupType *gzgt);

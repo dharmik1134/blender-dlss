@@ -902,12 +902,6 @@ bool crop_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
   return tree != nullptr && show_crop_gizmo(*tree);
 }
 
-bool crop_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
-{
-  bNodeTree *tree = view3d_gizmo_active_tree(*C);
-  return tree != nullptr && show_crop_gizmo(*tree);
-}
-
 void crop_draw_prepare_space_node(const bContext *C, wmGizmoGroup *gzgroup)
 {
   ARegion *region = CTX_wm_region(C);

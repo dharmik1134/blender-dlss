@@ -49,7 +49,6 @@ void crop_setup(const bContext *C, wmGizmoGroup *gzgroup);
 bool crop_poll_space_node(const bContext *C, wmGizmoGroupType *gzgt);
 void crop_draw_prepare_space_node(const bContext *C, wmGizmoGroup *gzgroup);
 bool crop_poll_space_image(const bContext *C, wmGizmoGroupType *gzgt);
-bool crop_poll_space_view3d(const bContext *C, wmGizmoGroupType *gzgt);
 
 /** \} */
 

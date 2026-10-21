@@ -39,27 +39,6 @@ void VIEW3D_GGT_compositor_box_mask(wmGizmoGroupType *gzgt)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Crop
- * \{ */
-
-void VIEW3D_GGT_compositor_crop(wmGizmoGroupType *gzgt)
-{
-  gzgt->name = "Crop Node Widget";
-  gzgt->idname = "VIEW3D_GGT_compositor_crop";
-
-  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
-                WM_GIZMOGROUPTYPE_SCALE;
-
-  gzgt->poll = nodes::gizmos::crop_poll_space_view3d;
-  gzgt->setup = nodes::gizmos::crop_setup;
-  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
-  gzgt->draw_prepare = nodes::gizmos::bbox_draw_prepare_space_view3d;
-  gzgt->refresh = nodes::gizmos::crop_refresh;
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Glare
  * \{ */
 
