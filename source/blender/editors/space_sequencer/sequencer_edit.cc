@@ -3161,32 +3161,29 @@ static wmOperatorStatus sequencer_offset_clear_exec(bContext *C, wmOperator * /*
 {
   Scene *scene = CTX_data_sequencer_scene(C);
   Editing *ed = seq::editing_get(scene);
-  Strip *strip;
   const ListBaseT<SeqTimelineChannel> *channels = seq::channels_displayed_get(
       seq::editing_get(scene));
 
   /* For effects, try to find a replacement input. */
-  for (strip = ed->current_strips()->first(); strip; strip = static_cast<Strip *>(strip->next)) {
-    if (seq::transform_is_locked(channels, strip)) {
+  for (Strip &strip : *ed->current_strips()) {
+    if (seq::transform_is_locked(channels, &strip)) {
       continue;
     }
 
-    if (!strip->is_effect() && (strip->flag & SEQ_SELECT)) {
-      strip->handles_set(scene, strip->content_start(), strip->content_end(scene));
+    if (!strip.is_effect() && (strip.flag & SEQ_SELECT)) {
+      strip.handles_set(scene, strip.content_start(), strip.content_end(scene));
     }
   }
 
   /* Update lengths, etc. */
-  strip = ed->current_strips()->first();
-  while (strip) {
-    seq::relations_invalidate_cache(scene, strip);
-    strip = strip->next;
+  for (Strip &strip : *ed->current_strips()) {
+    seq::relations_invalidate_cache(scene, &strip);
   }
 
   VectorSet<Strip *> cleared_strips;
-  for (strip = ed->current_strips()->first(); strip; strip = static_cast<Strip *>(strip->next)) {
-    if (!strip->is_effect() && (strip->flag & SEQ_SELECT)) {
-      cleared_strips.add(strip);
+  for (Strip &strip : *ed->current_strips()) {
+    if (!strip.is_effect() && (strip.flag & SEQ_SELECT)) {
+      cleared_strips.add(&strip);
     }
   }
   seq::transform_handle_overlap(scene, ed->current_strips(), cleared_strips, false);
@@ -3649,7 +3646,7 @@ static void swap_strips(Scene *scene, Strip *strip_a, Strip *strip_b)
 static Strip *find_next_prev_strip(Scene *scene, Strip *test, seq::Side lr, int sel)
 {
   /* sel: 0==unselected, 1==selected, -1==don't care. */
-  Strip *strip, *best_strip = nullptr;
+  Strip *best_strip = nullptr;
   Editing *ed = seq::editing_get(scene);
 
   int dist, best_dist;
@@ -3659,22 +3656,21 @@ static Strip *find_next_prev_strip(Scene *scene, Strip *test, seq::Side lr, int 
     return nullptr;
   }
 
-  strip = ed->current_strips()->first();
-  while (strip) {
-    if ((strip != test) && (test->channel == strip->channel) &&
-        ((sel == -1) || (sel == (strip->flag & SEQ_SELECT))))
+  for (Strip &strip : *ed->current_strips()) {
+    if ((&strip != test) && (test->channel == strip.channel) &&
+        ((sel == -1) || (sel == (strip.flag & SEQ_SELECT))))
     {
       dist = MAXFRAME * 2;
 
       switch (lr) {
         case seq::Side::Left:
-          if (strip->right_handle(scene) <= test->left_handle()) {
-            dist = test->right_handle(scene) - strip->left_handle();
+          if (strip.right_handle(scene) <= test->left_handle()) {
+            dist = test->right_handle(scene) - strip.left_handle();
           }
           break;
         case seq::Side::Right:
-          if (strip->left_handle() >= test->right_handle(scene)) {
-            dist = strip->left_handle() - test->right_handle(scene);
+          if (strip.left_handle() >= test->right_handle(scene)) {
+            dist = strip.left_handle() - test->right_handle(scene);
           }
           break;
         default:
@@ -3682,15 +3678,14 @@ static Strip *find_next_prev_strip(Scene *scene, Strip *test, seq::Side lr, int 
       }
 
       if (dist == 0) {
-        best_strip = strip;
+        best_strip = &strip;
         break;
       }
       if (dist < best_dist) {
         best_dist = dist;
-        best_strip = strip;
+        best_strip = &strip;
       }
     }
-    strip = static_cast<Strip *>(strip->next);
   }
   return best_strip; /* Can be nullptr. */
 }
