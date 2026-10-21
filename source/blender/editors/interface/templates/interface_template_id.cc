@@ -17,6 +17,8 @@
 #include "BKE_main.hh"
 #include "BKE_main_invariants.hh"
 #include "BKE_packedFile.hh"
+#include "BKE_workspace.hh"
+#include "BKE_screen.hh"
 
 #include "BLI_listbase.hh"
 #include "BLI_string_search.hh"
@@ -1441,20 +1443,29 @@ ID *context_active_but_get_tab_ID(bContext *C)
   return nullptr;
 }
 
-ID *context_mouse_over_but_get_tab_ID(bContext *C, const wmEvent *event, rcti &rect)
+ID *context_mouse_over_but_get_tab_ID(bContext *C, const wmEvent *event, rcti *r_rect, rctf *r_block_rect)
 {
   ARegion *region = CTX_wm_region(C);
   Button *but = but_find_mouse_over(region, event);
   if (but && but->type == ButtonType::Tab) {
-    rect.xmin = but->rect.xmin;
-    rect.xmax = but->rect.xmax;
-    rect.ymin = but->rect.ymin;
-    rect.ymax = but->rect.ymax;
-    ui::block_to_window(region, but->block, &rect.xmin, &rect.ymin);
-    ui::block_to_window(region, but->block, &rect.xmax, &rect.ymax);
+    BLI_rcti_rctf_copy(r_rect, &but->rect);
+    ui::block_to_window(region, but->block, &r_rect->xmin, &r_rect->ymin);
+    ui::block_to_window(region, but->block, &r_rect->xmax, &r_rect->ymax);
+    if (r_block_rect) {
+      *r_block_rect = but->rect;
+    }
     return static_cast<ID *>(but->custom_data);
   }
   return nullptr;
+}
+
+bool workspace_is_dragging(ID *id)
+{
+  if (GS(id->name) != ID_WS) {
+    return false;
+  }
+  WorkSpace *workspace = reinterpret_cast<WorkSpace *>(id);
+  return workspace && workspace->runtime->is_dragging;
 }
 
 static void template_ID_tabs(const bContext *C,
@@ -1465,7 +1476,7 @@ static void template_ID_tabs(const bContext *C,
                              const char *newop,
                              const char *menu)
 {
-  const ARegion *region = CTX_wm_region(C);
+  ARegion *region = CTX_wm_region(C);
   const PointerRNA active_ptr = RNA_property_pointer_get(&template_id.ptr, template_id.prop);
   MenuType *mt = menu ? WM_menutype_find(menu, false) : nullptr;
 
@@ -1480,7 +1491,9 @@ static void template_ID_tabs(const bContext *C,
   Block *block = layout.block();
   const uiStyle *style = style_get_dpi();
 
-  for (ID *id : BKE_id_ordered_list(template_id.idlb)) {
+  ID *drag_id = nullptr;
+
+  auto draw_fn = [&](ID *id) -> ButtonTab * {
     const int name_width = fontstyle_string_width(&style->widget, id->name + 2);
     const int but_width = name_width + UI_UNIT_X;
 
@@ -1497,6 +1510,7 @@ static void template_ID_tabs(const bContext *C,
                                                              0.0f,
                                                              sizeof(id->name) - 2,
                                                              ""));
+
     button_func_set(tab, [id = id, template_ui = template_id](bContext &C) mutable {
       template_ID_set_property_exec_fn(&C, &template_ui, id);
     });
@@ -1505,8 +1519,30 @@ static void template_ID_tabs(const bContext *C,
     tab->menu = mt;
 
     button_drawflag_enable(tab, but_align);
+    return tab;
+  };
+
+  for (ID *id : BKE_id_ordered_list(template_id.idlb)) {
+    if (workspace_is_dragging(id)) {
+      drag_id = id;
+      continue;
+    }
+    draw_fn(id);
   }
 
+  if (drag_id && workspace_is_dragging(drag_id)) {
+    ButtonTab *drag_tab = draw_fn(drag_id);
+    WorkSpace *drag_workspace = reinterpret_cast<WorkSpace *>(drag_id);
+    const float start_xmin = drag_workspace->runtime->init_x;
+    const float offset_x = drag_workspace->runtime->offset_x;
+
+    region->runtime->post_block_layout_fns.append(
+        [drag_tab, start_xmin, offset_x](const bContext & /*C*/, ui::Block & /*block*/) {
+          const float width = BLI_rctf_size_x(&drag_tab->rect);
+          drag_tab->rect.xmin = start_xmin + offset_x;
+          drag_tab->rect.xmax = drag_tab->rect.xmin + width;
+        });
+  }
   if (flag & UI_ID_ADD_NEW) {
     const bool editable = RNA_property_editable(&template_id.ptr, template_id.prop);
     Button *but;
