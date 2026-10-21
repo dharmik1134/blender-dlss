@@ -115,14 +115,9 @@ void ED_region_do_listen(wmRegionListenerParams *params)
       ED_region_tag_redraw(region);
       break;
     case NC_UI:
-      switch (notifier->data) {
-        case ND_UI_FONT: {
-          ui::invalidate_text_wrap_cache(*region);
-          ED_region_tag_redraw(region);
-          break;
-        }
-        default:
-          break;
+      if (notifier->data == ND_UI_FONT) {
+        ui::invalidate_text_wrap_cache(*region);
+        ED_region_tag_redraw(region);
       }
       break;
   }

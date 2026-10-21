@@ -892,6 +892,7 @@ void popup_block_close(bContext *C, wmWindow *win, Block *block)
       }
     }
   }
+
   ED_workspace_status_text(C, nullptr);
 }
 

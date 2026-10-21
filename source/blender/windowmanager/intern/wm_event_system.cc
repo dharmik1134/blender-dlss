@@ -2063,6 +2063,7 @@ static void ui_handler_wait_for_input_remove(bContext *C, void *userdata)
   else {
     ED_workspace_status_text(C, nullptr);
   }
+
   MEM_delete(opwait);
 }
 

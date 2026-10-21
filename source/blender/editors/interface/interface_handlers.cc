@@ -2252,6 +2252,7 @@ static bool but_drag_init(bContext *C, Button *but, HandleButtonData *data, cons
                               handler_region_drag_toggle_remove,
                               drag_info,
                               WM_HANDLER_BLOCKING);
+
       CTX_wm_region_set(C, region_prev);
 
       /* Initialize alignment for single row/column regions,
@@ -3818,7 +3819,6 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
 {
   TextEdit &text_edit = data->text_edit;
   wmWindow *win = data->window;
-
   const bool is_num_but = ELEM(but->type, ButtonType::Num, ButtonType::NumSlider);
   const bool is_textbox = ELEM(but->type, ButtonType::TextBox);
 
@@ -9164,6 +9164,7 @@ static int do_button(bContext *C, Block *block, Button *but, const wmEvent *even
       return WM_UI_HANDLER_BREAK;
     }
   }
+
   if (but->flag & BUT_DISABLED) {
     /* It's important to continue here instead of breaking since breaking causes the event to be
      * considered "handled", preventing further click/drag events from being generated.
@@ -12883,9 +12884,7 @@ static int region_handler(bContext *C, const wmEvent *event, void * /*userdata*/
   /* either handle events for already activated button or try to activate */
   Button *but = region_find_active_but(region);
   Button *listbox = listbox_find_mouse_over(region, event);
-  if (retval == WM_UI_HANDLER_CONTINUE) {
-    retval = handler_panel_region(C, event, region, listbox ? listbox : but);
-  }
+  retval = handler_panel_region(C, event, region, listbox ? listbox : but);
 
   if (retval == WM_UI_HANDLER_CONTINUE && listbox) {
     retval = handle_uilist_event(C, event, region, listbox);
@@ -13168,6 +13167,7 @@ static int popup_handler(bContext *C, const wmEvent *event, void *userdata)
 
     retval = WM_UI_HANDLER_CONTINUE;
   }
+
   handle_menus_recursive(C, event, menu, 0, false, false, true);
 
   /* free if done, does not free handle itself */

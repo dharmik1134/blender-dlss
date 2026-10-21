@@ -538,7 +538,6 @@ void ED_spacetype_text()
   art->draw = text_main_region_draw;
   art->cursor = text_cursor;
   art->event_cursor = true;
-
 #ifdef WITH_INPUT_IME
   art->cursor_ime = text_main_region_cursor_ime;
 #endif
