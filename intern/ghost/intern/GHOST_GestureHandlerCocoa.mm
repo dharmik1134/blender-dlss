@@ -442,6 +442,7 @@
       return;
 
     case NSGestureRecognizerStateChanged:
+      /* Execute the action. */
       break;
 
     default:
@@ -482,6 +483,7 @@
 
     case NSGestureRecognizerStateChanged:
     case NSGestureRecognizerStateEnded:
+      /* Execute the action. */
       break;
 
     case NSGestureRecognizerStateCancelled:
@@ -525,6 +527,7 @@
 
     case NSGestureRecognizerStateChanged:
     case NSGestureRecognizerStateEnded:
+      /* Execute the action. */
       break;
 
     case NSGestureRecognizerStateCancelled:
