@@ -224,6 +224,8 @@ class GHOST_DeviceVK {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_TIMELINE_SEMAPHORE_FEATURES};
   VkPhysicalDeviceBufferDeviceAddressFeatures features_buffer_device_address = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES};
+  VkPhysicalDeviceScalarBlockLayoutFeatures features_scalar_block_layout = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES};
   VkPhysicalDeviceRobustness2FeaturesEXT features_robustness2 = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT};
   VkPhysicalDeviceAccelerationStructureFeaturesKHR features_acceleration_structure = {
@@ -250,7 +252,8 @@ class GHOST_DeviceVK {
     features.pNext = &features_11;
     features_11.pNext = &features_timeline_semaphore;
     features_timeline_semaphore.pNext = &features_buffer_device_address;
-    features_buffer_device_address.pNext = &features_robustness2;
+    features_buffer_device_address.pNext = &features_scalar_block_layout;
+    features_scalar_block_layout.pNext = &features_robustness2;
     features_robustness2.pNext = &features_acceleration_structure;
 
     volk::vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
@@ -452,7 +455,8 @@ struct GHOST_InstanceVK {
 #endif
           !device_vk.features.features.fragmentStoresAndAtomics ||
           !device_vk.features.features.imageCubeArray ||
-          !device_vk.features.features.dualSrcBlend || !device_vk.features.features.imageCubeArray)
+          !device_vk.features.features.dualSrcBlend ||
+          !device_vk.features_scalar_block_layout.scalarBlockLayout)
       {
         continue;
       }
@@ -658,6 +662,13 @@ struct GHOST_InstanceVK {
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_BUFFER_DEVICE_ADDRESS_FEATURES;
     buffer_device_address_features.bufferDeviceAddress = VK_TRUE;
     feature_struct_ptr.push_back(&buffer_device_address_features);
+
+    /* Enable scalar block layout. */
+    VkPhysicalDeviceScalarBlockLayoutFeatures scalar_block_layout_features = {};
+    scalar_block_layout_features.sType =
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SCALAR_BLOCK_LAYOUT_FEATURES;
+    scalar_block_layout_features.scalarBlockLayout = VK_TRUE;
+    feature_struct_ptr.push_back(&scalar_block_layout_features);
 
     /* Enable provoking vertex if available. */
     VkPhysicalDeviceProvokingVertexFeaturesEXT provoking_vertex_features = {};
