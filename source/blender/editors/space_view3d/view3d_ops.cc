@@ -183,7 +183,7 @@ static void VIEW3D_OT_pastebuffer(wmOperatorType *ot)
                   "Put pasted objects in the active collection");
 }
 
-void view3d_debug_view_inspection_redraw(bContext *C, View3D &v3d)
+static void debug_view_context_redraw(bContext *C, View3D &v3d)
 {
   if (ScrArea *area = CTX_wm_area(C)) {
     for (ARegion &region : area->regionbase) {
@@ -220,8 +220,7 @@ static wmOperatorStatus debug_view_pin_exec(bContext *C, wmOperator * /*op*/)
     v3d->debug_view_pin_modifier_uid = request.modifier_persistent_uid;
   }
 
-  view3d_debug_view_set_all(*v3d);
-  view3d_debug_view_inspection_redraw(C, *v3d);
+  debug_view_context_redraw(C, *v3d);
   return OPERATOR_FINISHED;
 }
 
@@ -238,8 +237,8 @@ static bool debug_view_pin_poll(bContext *C)
 
 static void VIEW3D_OT_debug_view_pin(wmOperatorType *ot)
 {
-  ot->name = "Pin Debug View Context";
-  ot->description = "Pin or unpin the object and Geometry Nodes modifier used for Debug Views";
+  ot->name = "Pin Exposed Views Context";
+  ot->description = "Pin or unpin the object and Geometry Nodes modifier used for Exposed Views";
   ot->idname = "VIEW3D_OT_debug_view_pin";
 
   ot->exec = debug_view_pin_exec;
@@ -307,7 +306,6 @@ void view3d_operatortypes()
   WM_operatortype_append(VIEW3D_OT_copybuffer);
   WM_operatortype_append(VIEW3D_OT_pastebuffer);
   WM_operatortype_append(VIEW3D_OT_debug_view_pin);
-  WM_operatortype_append(VIEW3D_OT_debug_view_select);
 
   WM_operatortype_append(VIEW3D_OT_object_mode_pie_or_toggle);
 

@@ -7351,15 +7351,7 @@ class VIEW3D_PT_overlay_viewer_node(Panel):
         display_all = overlay.show_overlays
 
         row = layout.row(align=True)
-        row.label(text="Debug View")
-        label = view.debug_view_label
-        selector = row.row(align=True)
-        selector.enabled = bool(label)
-        selector.menu(
-            "VIEW3D_MT_debug_views",
-            text=label or iface_("All"),
-            translate=False,
-        )
+        row.label(text="Exposed Views")
         row.operator(
             "view3d.debug_view_pin",
             text="",

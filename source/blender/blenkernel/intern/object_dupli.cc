@@ -1876,7 +1876,6 @@ void object_duplilist_preview(Depsgraph *depsgraph,
 bool object_duplilist_debug_view(Depsgraph *depsgraph,
                                  Object *ob_eval,
                                  const int modifier_persistent_uid,
-                                 const DEGDebugViewSource *source,
                                  DupliList &r_duplilist)
 {
   Object *ob_orig = DEG_get_original(ob_eval);
@@ -1915,15 +1914,7 @@ bool object_duplilist_debug_view(Depsgraph *depsgraph,
   /* One generated component ID, one source namespace, and one INT_MAX terminator must fit. */
   static_assert(MAX_DUPLI_RECUR >= 3);
   BLI_assert(ctx.level == 0);
-  bool source_found = source == nullptr;
   for (const nodes::debug_view::Candidate &candidate : candidates) {
-    if (source && (candidate.compute_context_hash.v1 != source->compute_context_hash.v1 ||
-                   candidate.compute_context_hash.v2 != source->compute_context_hash.v2 ||
-                   candidate.viewer_node_id != source->viewer_node_id))
-    {
-      continue;
-    }
-    source_found = true;
     const bke::GeometrySet &viewer_geometry = *candidate.viewer_log->main_geometry();
 
     /* Add one parent persistent-ID level to namespace otherwise corresponding components and
@@ -1942,7 +1933,7 @@ bool object_duplilist_debug_view(Depsgraph *depsgraph,
                                   true,
                                   ob_eval->type == OB_CURVES);
   }
-  return source_found;
+  return true;
 }
 
 bke::Instances object_duplilist_legacy_instances(Depsgraph &depsgraph, Object &ob)

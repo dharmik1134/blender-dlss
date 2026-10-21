@@ -12,8 +12,6 @@
 #include <array>
 #include <cstring>
 
-#include <fmt/format.h>
-
 #include "DNA_collection_types.h"
 #include "DNA_curve_types.h"
 #include "DNA_gpencil_legacy_types.h"
@@ -73,12 +71,10 @@
 #include "WM_types.hh"
 
 #include "RNA_access.hh"
-#include "RNA_define.hh"
 
 #include "BLT_translation.hh"
 
 #include "UI_interface.hh"
-#include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
 #include "BLO_read_write.hh"
@@ -91,9 +87,7 @@
 #include "DEG_depsgraph_build.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "NOD_eval_log.hh"
-
-#include "MOD_nodes.hh"
+#include "NOD_geometry_nodes_debug_view.hh"
 
 #include "view3d_intern.hh" /* own include */
 #include "view3d_navigate.hh"
@@ -209,116 +203,6 @@ void ED_view3d_shade_update(Main *bmain, View3D *v3d, ScrArea *area)
   }
 }
 
-void view3d_debug_view_set_all(View3D &v3d)
-{
-  View3D_DebugViewRuntime &debug_view = v3d.runtime.debug_view;
-  debug_view.mode = V3D_DEBUG_VIEW_ALL;
-  debug_view.selected_source_hash_v1[0] = 0;
-  debug_view.selected_source_hash_v1[1] = 0;
-  debug_view.selected_source_hash_v2[0] = 0;
-  debug_view.selected_source_hash_v2[1] = 0;
-  debug_view.selected_source_viewer_node_id = 0;
-}
-
-static uint64_t debug_view_hash_from_runtime(const uint32_t hash[2])
-{
-  return uint64_t(hash[0]) | (uint64_t(hash[1]) << 32);
-}
-
-static void debug_view_hash_to_runtime(const uint64_t hash, uint32_t r_hash[2])
-{
-  r_hash[0] = uint32_t(hash);
-  r_hash[1] = uint32_t(hash >> 32);
-}
-
-static bool debug_view_candidate_matches(const nodes::debug_view::Candidate &candidate,
-                                         const DEGDebugViewSource &source)
-{
-  return candidate.compute_context_hash.v1 == source.compute_context_hash.v1 &&
-         candidate.compute_context_hash.v2 == source.compute_context_hash.v2 &&
-         candidate.viewer_node_id == source.viewer_node_id;
-}
-
-static nodes::eval_log::NodesEvalLog *debug_view_eval_log_for_request(
-    const DEGDebugViewRequest &request)
-{
-  if (!request.object || request.modifier_persistent_uid <= 0) {
-    return nullptr;
-  }
-
-  ModifierData *modifier = BKE_modifiers_findby_persistent_uid(request.object,
-                                                               request.modifier_persistent_uid);
-  if (!modifier || modifier->type != eModifierType_Nodes) {
-    return nullptr;
-  }
-
-  NodesModifierData &nmd = reinterpret_cast<NodesModifierData &>(*modifier);
-  const int required_mode = eModifierMode_Realtime |
-                            (BKE_object_is_in_editmode(request.object) ? eModifierMode_Editmode :
-                                                                         0);
-  if (!nmd.runtime || !nmd.node_group ||
-      !BKE_modifier_is_enabled(nullptr, &nmd.modifier, required_mode) ||
-      !(nmd.flag & NODES_MODIFIER_SHOW_DEBUG_VIEWS))
-  {
-    return nullptr;
-  }
-  return nmd.runtime->eval_log.get();
-}
-
-static DEGDebugViewSource debug_view_source_from_runtime(const View3D &v3d)
-{
-  const View3D_DebugViewRuntime &debug_view = v3d.runtime.debug_view;
-  DEGDebugViewSource source{};
-  source.compute_context_hash.v1 = debug_view_hash_from_runtime(
-      debug_view.selected_source_hash_v1);
-  source.compute_context_hash.v2 = debug_view_hash_from_runtime(
-      debug_view.selected_source_hash_v2);
-  source.viewer_node_id = debug_view.selected_source_viewer_node_id;
-  return source;
-}
-
-static bool debug_view_source_is_present(const View3D &v3d, const DEGDebugViewRequest &request)
-{
-  nodes::eval_log::NodesEvalLog *eval_log = debug_view_eval_log_for_request(request);
-  if (!eval_log) {
-    return false;
-  }
-
-  const DEGDebugViewSource source = debug_view_source_from_runtime(v3d);
-  for (const nodes::debug_view::Candidate &candidate : eval_log->debug_view_candidates()) {
-    if (debug_view_candidate_matches(candidate, source)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-static void debug_view_context_set(View3D &v3d,
-                                   const Object *object,
-                                   const int modifier_persistent_uid)
-{
-  View3D_DebugViewRuntime &debug_view = v3d.runtime.debug_view;
-  if (debug_view.context_object != object ||
-      debug_view.context_modifier_uid != modifier_persistent_uid)
-  {
-    view3d_debug_view_set_all(v3d);
-  }
-
-  debug_view.context_object = const_cast<Object *>(object);
-  debug_view.context_modifier_uid = modifier_persistent_uid;
-}
-
-static void debug_view_select_source(View3D &v3d, const nodes::debug_view::Candidate &candidate)
-{
-  View3D_DebugViewRuntime &debug_view = v3d.runtime.debug_view;
-  debug_view.mode = V3D_DEBUG_VIEW_SINGLE;
-  debug_view_hash_to_runtime(candidate.compute_context_hash.v1,
-                             debug_view.selected_source_hash_v1);
-  debug_view_hash_to_runtime(candidate.compute_context_hash.v2,
-                             debug_view.selected_source_hash_v2);
-  debug_view.selected_source_viewer_node_id = candidate.viewer_node_id;
-}
-
 bool ED_view3d_debug_view_request(View3D &v3d,
                                   const Object *active_object,
                                   DEGDebugViewRequest &r_request)
@@ -357,7 +241,6 @@ bool ED_view3d_debug_view_request(View3D &v3d,
     }
   }
 
-  debug_view_context_set(v3d, resolved_object, resolved_modifier_persistent_uid);
   if (!resolved_object) {
     return false;
   }
@@ -373,220 +256,7 @@ bool ED_view3d_debug_view_request(View3D &v3d,
   r_request.object = resolved_object;
   r_request.modifier_persistent_uid = resolved_modifier_persistent_uid;
 
-  View3D_DebugViewRuntime &debug_view = v3d.runtime.debug_view;
-  if (debug_view.mode == V3D_DEBUG_VIEW_SINGLE) {
-    if (!debug_view_source_is_present(v3d, r_request)) {
-      view3d_debug_view_set_all(v3d);
-    }
-    else {
-      r_request.source = debug_view_source_from_runtime(v3d);
-    }
-  }
   return true;
-}
-
-struct DebugViewLabel {
-  std::string name;
-  std::string instance;
-};
-
-static DebugViewLabel debug_view_candidate_label(const bNodeTree &root_tree,
-                                                 const nodes::debug_view::Candidate &candidate)
-{
-  DebugViewLabel label;
-  const bNodeTree *tree = &root_tree;
-  Span<int32_t> remaining_path = candidate.group_node_path;
-  while (true) {
-    tree->ensure_topology_cache();
-    const auto *propagation = tree->runtime->debug_view_propagation.get();
-    if (label.name.empty() && propagation) {
-      tree->ensure_interface_cache();
-      /* The outermost explicitly exposed Boolean is the public name of this view. */
-      for (const int input : tree->interface_inputs().index_range()) {
-        for (const nodes::debug_view::PropagatedViewer &viewer :
-             propagation->viewers_by_group_input.lookup(input))
-        {
-          if (viewer.viewer_node_id == candidate.viewer_node_id &&
-              viewer.group_node_path.as_span() == remaining_path)
-          {
-            label.name = tree->interface_inputs()[input]->name();
-            break;
-          }
-        }
-        if (!label.name.empty()) {
-          break;
-        }
-      }
-    }
-    if (remaining_path.is_empty()) {
-      break;
-    }
-    const bNode *group = tree->node_by_id(remaining_path.first());
-    if (!group || !group->is_group() || !group->id) {
-      return {IFACE_("Debug View"), {}};
-    }
-    if (label.instance.empty()) {
-      label.instance = group->name;
-    }
-    tree = reinterpret_cast<const bNodeTree *>(group->id);
-    remaining_path = remaining_path.drop_front(1);
-  }
-  const bNode *viewer = tree->node_by_id(candidate.viewer_node_id);
-  if (!viewer || tree->id.session_uid != candidate.tree_session_uid) {
-    return {IFACE_("Debug View"), {}};
-  }
-  if (label.name.empty()) {
-    label.name = viewer->label[0] ? viewer->label : viewer->name;
-  }
-  if (label.instance.empty()) {
-    label.instance = viewer->name;
-  }
-  return label;
-}
-
-std::string ED_view3d_debug_view_label(View3D &v3d)
-{
-  if (!(v3d.flag2 & V3D_SHOW_VIEWER)) {
-    return {};
-  }
-  DEGDebugViewRequest request{};
-  if (!ED_view3d_debug_view_request(v3d, v3d.runtime.debug_view.context_object, request)) {
-    return {};
-  }
-  nodes::eval_log::NodesEvalLog *eval_log = debug_view_eval_log_for_request(request);
-  if (!eval_log) {
-    return {};
-  }
-  const auto candidates = eval_log->debug_view_candidates();
-  if (candidates.is_empty()) {
-    return {};
-  }
-  if (!request.source) {
-    return IFACE_("All");
-  }
-  const auto &nmd = *reinterpret_cast<const NodesModifierData *>(
-      BKE_modifiers_findby_persistent_uid(request.object, request.modifier_persistent_uid));
-  for (const nodes::debug_view::Candidate &candidate : candidates) {
-    if (debug_view_candidate_matches(candidate, *request.source)) {
-      return debug_view_candidate_label(*nmd.node_group, candidate).name;
-    }
-  }
-  return {};
-}
-
-static bool view3d_debug_view_select_poll(bContext *C)
-{
-  View3D *v3d = CTX_wm_view3d(C);
-  DEGDebugViewRequest request{};
-  if (!v3d || !(v3d->flag2 & V3D_SHOW_VIEWER) ||
-      !ED_view3d_debug_view_request(*v3d, CTX_data_active_object(C), request))
-  {
-    return false;
-  }
-  nodes::eval_log::NodesEvalLog *eval_log = debug_view_eval_log_for_request(request);
-  return eval_log && !eval_log->debug_view_candidates().is_empty();
-}
-
-static std::string debug_view_source_identifier(const nodes::debug_view::Candidate &candidate)
-{
-  return fmt::format("{}:{}:{}",
-                     candidate.compute_context_hash.v1,
-                     candidate.compute_context_hash.v2,
-                     candidate.viewer_node_id);
-}
-
-static wmOperatorStatus view3d_debug_view_select_exec(bContext *C, wmOperator *op)
-{
-  View3D &v3d = *CTX_wm_view3d(C);
-  DEGDebugViewRequest request{};
-  if (!ED_view3d_debug_view_request(v3d, CTX_data_active_object(C), request)) {
-    return OPERATOR_CANCELLED;
-  }
-  const std::string identifier = RNA_string_get(op->ptr, "source");
-  if (identifier.empty()) {
-    view3d_debug_view_set_all(v3d);
-  }
-  else {
-    nodes::eval_log::NodesEvalLog *eval_log = debug_view_eval_log_for_request(request);
-    if (!eval_log) {
-      return OPERATOR_CANCELLED;
-    }
-    /* Resolve the identity captured when the menu opened. A changed candidate list must never
-     * silently select a different source at the same list index. */
-    const auto candidates = eval_log->debug_view_candidates();
-    const auto *candidate = std::ranges::find_if(candidates, [&](const auto &candidate) {
-      return debug_view_source_identifier(candidate) == identifier;
-    });
-    if (candidate == candidates.end()) {
-      return OPERATOR_CANCELLED;
-    }
-    debug_view_select_source(v3d, *candidate);
-  }
-  view3d_debug_view_inspection_redraw(C, v3d);
-  return OPERATOR_FINISHED;
-}
-
-void VIEW3D_OT_debug_view_select(wmOperatorType *ot)
-{
-  ot->name = "Inspect Debug View";
-  ot->description = "Display all participating persistent Debug Views or inspect one source";
-  ot->idname = "VIEW3D_OT_debug_view_select";
-  ot->exec = view3d_debug_view_select_exec;
-  ot->poll = view3d_debug_view_select_poll;
-
-  PropertyRNA *prop = RNA_def_string(
-      ot->srna, "source", nullptr, 0, "Source", "Runtime source identity");
-  RNA_def_property_flag(prop, PROP_HIDDEN | PROP_SKIP_SAVE);
-}
-
-static void debug_view_menu_draw(const bContext *C, Menu *menu)
-{
-  View3D &v3d = *CTX_wm_view3d(C);
-  DEGDebugViewRequest request{};
-  if (!ED_view3d_debug_view_request(v3d, CTX_data_active_object(C), request)) {
-    return;
-  }
-  nodes::eval_log::NodesEvalLog *eval_log = debug_view_eval_log_for_request(request);
-  if (!eval_log) {
-    return;
-  }
-  ui::Layout &layout = *menu->layout;
-  PointerRNA all = layout.op(
-      "VIEW3D_OT_debug_view_select", IFACE_("All"), request.source ? ICON_NONE : ICON_CHECKMARK);
-  RNA_string_set(&all, "source", "");
-  layout.separator();
-
-  const auto &nmd = *reinterpret_cast<const NodesModifierData *>(
-      BKE_modifiers_findby_persistent_uid(request.object, request.modifier_persistent_uid));
-  const auto candidates = eval_log->debug_view_candidates();
-  Vector<DebugViewLabel> labels;
-  Map<std::string, int> name_counts;
-  for (const auto &candidate : candidates) {
-    labels.append(debug_view_candidate_label(*nmd.node_group, candidate));
-    name_counts.lookup_or_add_default(labels.last().name)++;
-  }
-  for (const int i : candidates.index_range()) {
-    const auto &candidate = candidates[i];
-    const DebugViewLabel &label = labels[i];
-    const std::string name = name_counts.lookup(label.name) > 1 ?
-                                 fmt::format("{} ({})", label.name, label.instance) :
-                                 label.name;
-    const bool selected = request.source &&
-                          debug_view_candidate_matches(candidate, *request.source);
-    PointerRNA ptr = layout.op(
-        "VIEW3D_OT_debug_view_select", name, selected ? ICON_CHECKMARK : ICON_NONE);
-    RNA_string_set(&ptr, "source", debug_view_source_identifier(candidate).c_str());
-  }
-}
-
-static void debug_view_menu_register()
-{
-  MenuType *mt = MEM_new<MenuType>(__func__);
-  STRNCPY_UTF8(mt->idname, "VIEW3D_MT_debug_views");
-  STRNCPY_UTF8(mt->label, N_("Debug View"));
-  mt->poll = [](const bContext *C, MenuType * /*mt*/) { return CTX_wm_view3d(C) != nullptr; };
-  mt->draw = debug_view_menu_draw;
-  WM_menutype_add(mt);
 }
 
 /* ******************** default callbacks for view3d space ***************** */
@@ -1978,13 +1648,6 @@ static void view3d_id_remap_v3d(ScrArea *area,
     }
   }
 
-  /* The label getter can run before the next viewport context update. */
-  if (mappings.apply(reinterpret_cast<ID **>(&v3d->runtime.debug_view.context_object),
-                     ID_REMAP_APPLY_DEFAULT) == ID_REMAP_RESULT_SOURCE_UNASSIGNED)
-  {
-    v3d->runtime.debug_view = {};
-  }
-
   if (mappings.apply(reinterpret_cast<ID **>(&v3d->debug_view_pin_object),
                      ID_REMAP_APPLY_DEFAULT) == ID_REMAP_RESULT_SOURCE_UNASSIGNED)
   {
@@ -2213,7 +1876,6 @@ void ED_spacetype_view3d()
   art->regionid = RGN_TYPE_XR;
   BLI_addhead(&st->regiontypes, art);
 
-  debug_view_menu_register();
   WM_menutype_add(MEM_new<MenuType>(__func__, ed::geometry::node_group_operator_assets_menu()));
   WM_menutype_add(
       MEM_new<MenuType>(__func__, ed::geometry::node_group_operator_assets_menu_unassigned()));

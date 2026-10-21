@@ -16,7 +16,6 @@
 namespace blender {
 
 struct Depsgraph;
-struct DEGDebugViewSource;
 struct ID;
 struct Object;
 struct ParticleSystem;
@@ -92,7 +91,6 @@ void object_duplilist_preview(Depsgraph *depsgraph,
 bool object_duplilist_debug_view(Depsgraph *depsgraph,
                                  Object *ob_eval,
                                  int modifier_persistent_uid,
-                                 const DEGDebugViewSource *source,
                                  DupliList &r_duplilist);
 
 /**

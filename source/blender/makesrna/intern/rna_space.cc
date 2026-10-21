@@ -1957,17 +1957,6 @@ static int rna_SpaceView3D_icon_from_show_object_viewport_get(PointerRNA *ptr)
                                                     &v3d->object_type_exclude_select);
 }
 
-static void rna_SpaceView3D_debug_view_label_get(PointerRNA *ptr, char *value)
-{
-  const std::string label = ED_view3d_debug_view_label(*ptr->data_as<View3D>());
-  memcpy(value, label.c_str(), label.size() + 1);
-}
-
-static int rna_SpaceView3D_debug_view_label_length(PointerRNA *ptr)
-{
-  return ED_view3d_debug_view_label(*ptr->data_as<View3D>()).size();
-}
-
 static std::optional<std::string> rna_View3DShading_path(const PointerRNA *ptr)
 {
   if (GS(ptr->owner_id->name) == ID_SCE) {
@@ -6178,16 +6167,8 @@ static void rna_def_space_view3d(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "debug_view_pin", 1);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE | PROP_ANIMATABLE);
   RNA_def_property_ui_text(prop,
-                           "Debug View Context Pinned",
+                           "Exposed Views Context Pinned",
                            "Keep using the pinned object and Geometry Nodes modifier");
-
-  prop = RNA_def_property(srna, "debug_view_label", PROP_STRING, PROP_NONE);
-  RNA_def_property_string_funcs(prop,
-                                "rna_SpaceView3D_debug_view_label_get",
-                                "rna_SpaceView3D_debug_view_label_length",
-                                nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE | PROP_ANIMATABLE);
-  RNA_def_property_ui_text(prop, "Debug View", "Currently inspected persistent Debug View");
 
   /* Nested Structs */
   prop = RNA_def_property(srna, "shading", PROP_POINTER, PROP_NONE);

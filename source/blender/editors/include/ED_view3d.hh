@@ -1128,9 +1128,6 @@ bool ED_view3d_debug_view_request(View3D &v3d,
                                   const Object *active_object,
                                   DEGDebugViewRequest &r_request);
 
-/** Current persistent inspection label, or empty when no source can be displayed. */
-std::string ED_view3d_debug_view_label(View3D &v3d);
-
 bool ED_view3d_context_activate(bContext *C);
 /**
  * Set the correct matrices

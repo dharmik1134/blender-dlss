@@ -880,7 +880,6 @@ NodeTreeLogger &NodesEvalLog::get_local_tree_logger(const ComputeContext &comput
   }
   if (const auto *context = dynamic_cast<const bke::GroupNodeComputeContext *>(&compute_context)) {
     tree_logger.parent_node_id.emplace(context->node_id());
-    tree_logger.context_type = NodeTreeLogger::ContextType::Group;
     if (const bNode *caller_node = context->node()) {
       tree_logger.tree_orig_session_uid = get_original_session_uid(caller_node->id);
     }
@@ -889,7 +888,6 @@ NodeTreeLogger &NodesEvalLog::get_local_tree_logger(const ComputeContext &comput
                &compute_context))
   {
     tree_logger.parent_node_id.emplace(context->output_node_id());
-    tree_logger.context_type = NodeTreeLogger::ContextType::Zone;
     tree_logger.tree_orig_session_uid = parent_tree_session_uid;
   }
   else if (const auto *context =
@@ -897,21 +895,18 @@ NodeTreeLogger &NodesEvalLog::get_local_tree_logger(const ComputeContext &comput
                    &compute_context))
   {
     tree_logger.parent_node_id.emplace(context->output_node_id());
-    tree_logger.context_type = NodeTreeLogger::ContextType::Zone;
     tree_logger.tree_orig_session_uid = parent_tree_session_uid;
   }
   else if (const auto *context = dynamic_cast<const bke::SimulationZoneComputeContext *>(
                &compute_context))
   {
     tree_logger.parent_node_id.emplace(context->output_node_id());
-    tree_logger.context_type = NodeTreeLogger::ContextType::SimulationZone;
     tree_logger.tree_orig_session_uid = parent_tree_session_uid;
   }
   else if (const auto *context = dynamic_cast<const bke::EvaluateClosureComputeContext *>(
                &compute_context))
   {
     tree_logger.parent_node_id.emplace(context->node_id());
-    tree_logger.context_type = NodeTreeLogger::ContextType::Zone;
     const std::optional<nodes::ClosureSourceLocation> &location =
         context->closure_source_location();
     if (location.has_value()) {
@@ -1120,73 +1115,12 @@ Span<debug_view::Candidate> NodesEvalLog::debug_view_candidates()
   debug_view_candidates_cache_mutex_.ensure([&]() {
     Vector<debug_view::Candidate> &candidates = debug_view_candidates_cache_;
 
-    /* Parent and nested contexts may have been evaluated on different threads. Any logger for a
-     * context hash can describe the path because duplicate loggers have identical metadata. */
-    Map<ComputeContextHash, const NodeTreeLogger *> tree_logger_by_context;
-    for (const LocalData &local_data : data_per_thread_) {
-      for (const auto item : local_data.tree_logger_by_context.items()) {
-        tree_logger_by_context.add_overwrite(item.key, item.value.get());
-      }
-    }
-
     for (const LocalData &local_data : data_per_thread_) {
       for (const auto item : local_data.tree_logger_by_context.items()) {
         const ComputeContextHash &context_hash = item.key;
         const NodeTreeLogger &tree_logger = *item.value;
 
-        bool supported_context = true;
-        Vector<int32_t> group_node_path;
-        const NodeTreeLogger *context_logger = &tree_logger;
-        while (context_logger) {
-          if (context_logger->context_type == NodeTreeLogger::ContextType::Zone) {
-            /* Repeat, foreach, and closure contexts cannot be represented by one stable Debug
-             * View candidate. */
-            supported_context = false;
-            break;
-          }
-          if (context_logger->context_type == NodeTreeLogger::ContextType::SimulationZone) {
-            /* A simulation zone is part of its parent tree. Its stable output-node identity is
-             * already part of the compute context hash. */
-            if (!context_logger->parent_node_id) {
-              supported_context = false;
-              break;
-            }
-          }
-          else {
-            if (!context_logger->tree_orig_session_uid) {
-              supported_context = false;
-              break;
-            }
-            if (context_logger->context_type == NodeTreeLogger::ContextType::Group) {
-              if (!context_logger->parent_node_id) {
-                supported_context = false;
-                break;
-              }
-              group_node_path.prepend(*context_logger->parent_node_id);
-            }
-            else {
-              /* The first non-group tree logger is the root tree. Its parent is the
-               * object/data-block compute context, which intentionally has no node-tree identity.
-               */
-              break;
-            }
-          }
-          if (!context_logger->parent_hash) {
-            supported_context = false;
-            break;
-          }
-          const NodeTreeLogger *const *parent_logger = tree_logger_by_context.lookup_ptr(
-              *context_logger->parent_hash);
-          if (!parent_logger) {
-            supported_context = false;
-            break;
-          }
-          context_logger = *parent_logger;
-        }
-        if (!supported_context) {
-          continue;
-        }
-
+        /* Persistent requests already validate supported group and Simulation contexts. */
         for (const NodeTreeLogger::ViewerNodeLogWithNode &viewer_log :
              tree_logger.viewer_node_logs)
         {
@@ -1199,11 +1133,7 @@ Span<debug_view::Candidate> NodesEvalLog::debug_view_candidates()
                        candidate.viewer_node_id == viewer_log.node_id;
               });
           if (!is_duplicate) {
-            candidates.append({context_hash,
-                               viewer_log.node_id,
-                               viewer_log.viewer_log.get(),
-                               group_node_path,
-                               tree_logger.tree_orig_session_uid.value_or(0)});
+            candidates.append({context_hash, viewer_log.node_id, viewer_log.viewer_log.get()});
           }
         }
       }

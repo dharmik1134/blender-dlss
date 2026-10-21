@@ -302,16 +302,8 @@ using TimePoint = Clock::time_point;
  */
 class NodeTreeLogger {
  public:
-  enum class ContextType {
-    Other,
-    Group,
-    SimulationZone,
-    Zone,
-  };
-
   std::optional<ComputeContextHash> parent_hash;
   std::optional<int32_t> parent_node_id;
-  ContextType context_type = ContextType::Other;
   Vector<ComputeContextHash> children_hashes;
   /**
    * The #ID.session_uid of the tree that this logger is for. It's an optional value because under

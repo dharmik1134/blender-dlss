@@ -236,12 +236,8 @@ bool deg_iterator_objects_step(DEGObjectIterData *data)
     }
     const DEGDebugViewRequest *debug_view_request = data->settings->debug_view_request;
     if (debug_view_request && debug_view_request->object == object_orig &&
-        object_duplilist_debug_view(data->graph,
-                                    object,
-                                    debug_view_request->modifier_persistent_uid,
-                                    debug_view_request->source ? &*debug_view_request->source :
-                                                                 nullptr,
-                                    data->dupli_list))
+        object_duplilist_debug_view(
+            data->graph, object, debug_view_request->modifier_persistent_uid, data->dupli_list))
     {
       replace_object_with_preview = true;
     }
