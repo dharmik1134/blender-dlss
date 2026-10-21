@@ -162,7 +162,7 @@
  * as the recognizers' target and delegate, translating Sidecar touch gestures into GHOST events.
  *
  * The different gesture recognizers are allowed to run simulatenously. For continuous gestures,
- * the recognizers actions are only in charge of pressing the left-click down. The mouse pointer
+ * the recognizers actions are only in charge of pressing the left-click down. The mouse cursor
  * location and final left click release being handled by the contact observer recognizer.
  */
 @implementation GHOST_GestureHandlerCocoa
@@ -337,7 +337,7 @@
   return [window convertPointToScreen:point_in_window];
 }
 
-- (void)movePointerToContact
+- (void)moveCursorToContact
 {
   const NSPoint position = [self screenPositionFromContact];
   [self pushEvent:std::make_unique<GHOST_EventCursor>(system_cocoa_->getMilliSeconds(),
@@ -399,8 +399,8 @@
         [self releaseLeftClick];
       }
 
-      /* Position the mouse pointer, using the average contact center for multi-finger touches. */
-      [self movePointerToContact];
+      /* Position the mouse cursor, using the average contact center for multi-finger touches. */
+      [self moveCursorToContact];
 
       return;
 
