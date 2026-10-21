@@ -10,7 +10,6 @@
 
 #include "BKE_image_wrappers.hh"
 #include "BKE_paint.hh"
-#include "BLI_kdtree_types.hh"
 
 #include "IMB_colormanagement.hh"
 
@@ -119,7 +118,7 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
                             const Brush &brush,
                             Object &ob,
                             ImageData &image_data,
-                            const KDTreeNew<float3> &tree,
+                            const KDTree<float3> &tree,
                             const IndexMask &node_mask);
 /** \} */
 }  // namespace blender::ed::sculpt_paint::image

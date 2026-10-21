@@ -657,7 +657,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
         pixel_memory,
         pixel_data.tree_data->pixel_positions,
         pixel_data.tree_data->offsets);
-    pixel_data.tree_data->kd_tree = std::make_unique<KDTreeNew<float3>>(
+    pixel_data.tree_data->kd_tree = std::make_unique<KDTree<float3>>(
         pixel_data.tree_data->pixel_positions, original_tri_pixels);
   }
 

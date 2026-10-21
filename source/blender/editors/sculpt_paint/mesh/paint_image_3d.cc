@@ -41,7 +41,6 @@
 #include "BKE_object_types.hh"
 #include "BKE_paint_bvh.hh"
 #include "BKE_paint_bvh_pixels.hh"
-#include "BLI_kdtree.hh"
 
 #include "image_paint_intern.hh"
 #include "mesh_brush_common.hh"
@@ -484,7 +483,7 @@ inline static float4 scene_linear_pixel_get(
  * the row proessing here. */
 static void average_pixels(const int start,
                            const int size,
-                           const KDTreeNew<float3> &tree,
+                           const KDTree<float3> &tree,
                            const Span<float3> pixel_positions,
                            const Span<int> offsets,
                            const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
@@ -495,7 +494,7 @@ static void average_pixels(const int start,
   PRF_scope(ProfileCategory::Editor);
 
   for (int i = 0; i < size; i++) {
-    Array<KDTreeNew<float3>::Nearest, 9> nearest_pixels(9);
+    Array<KDTree<float3>::Nearest, 9> nearest_pixels(9);
     const int nearest_count = tree.find_nearest_n(pixel_positions[start + i], nearest_pixels);
 
     int num = 0;
@@ -519,14 +518,14 @@ static void average_pixels(const int start,
 }
 
 static float4 average_pixel(const int img_i,
-                            const KDTreeNew<float3> &tree,
+                            const KDTree<float3> &tree,
                             const Span<float3> pixel_positions,
                             const Span<int> offsets,
                             const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
                             const Map<image::TileNumber, BufferType> &tile_buffers,
                             const Span<image::TileNumber> tile_index_to_number)
 {
-  Array<KDTreeNew<float3>::Nearest, 9> nearest_pixels(9);
+  Array<KDTree<float3>::Nearest, 9> nearest_pixels(9);
   const int nearest_count = tree.find_nearest_n(pixel_positions[img_i], nearest_pixels);
 
   int num = 0;
@@ -1082,7 +1081,7 @@ static void calc_blur_pixel_factors(const Depsgraph &depsgraph,
                                     const Span<TileNumber> tile_index_to_number,
                                     ImageData &image_data,
                                     const KDTreeData &tree_data,
-                                    const KDTreeNew<float3> &tree,
+                                    const KDTree<float3> &tree,
                                     bke::pbvh::Node & /*node*/,
                                     PixelNode &pixel_node)
 {
@@ -1732,7 +1731,7 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
                             const Brush &brush,
                             Object &ob,
                             ImageData &image_data,
-                            const KDTreeNew<float3> &tree,
+                            const KDTree<float3> &tree,
                             const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
