@@ -17,13 +17,11 @@
 
 /* --------------------------------------------------------------------
  * This BlenderContactObserver NSGestureRecognizer subclass provides position tracking for direct
- * touch contacts, allowing to track them separately of any other gesture-specific recognizer.
+ * touch contacts, allowing them to be tracked separately of any other gesture-specific recognizer.
  *
- * These contacts are then used for computing the cursor position (providing the average contact
- * midpoint on multi-finger gestures). This observer is also used to track the final finger lift
- * independently of other dragging gesture recognizers for left-click release.
- *
- * For more details, see its `contactObserverAction` action in GHOST_GestureHandler.
+ * These contacts are then used for positioning the mouse cursor, providing the average contact
+ * midpoint on multi-finger gestures. For more details, see its `contactObserverAction` action
+ * in GHOST_GestureHandlerCocoa.
  */
 @interface BlenderContactObserver : NSGestureRecognizer
 @property(nonatomic, readonly) NSUInteger touchCount;
@@ -110,9 +108,9 @@
 
 /*--------------------------------------------------------------------
  * This custom pan gesture recognizer subclass keeps recognition pending until enough fingers
- * arrive. This prevents the recognizer from failing early if movement starts before the required
- * number of touches is reached. Allowing the two-fingers panning recognizer to co-exist with the
- * one-finger dragging recognizer, and permitting a one-finger drag to turn into a two-finger pan.
+ * arrive, preventing the recognizer from failing early if movement starts before the required
+ * number of touches is reached. In addition to this, adding extra touches cancels the active
+ * gesture, allowing a one-finger drag to turn into a two-finger pan.
  *
  * Use the now deprecated numberOfTouchesRequired property instead of the newer macOS 27
  * minimum/maximumNumberOfTouches ones for Xcode <= 26 support. */
@@ -121,12 +119,35 @@
 
 @implementation BlenderPanRecognizer
 
+- (NSInteger)getActiveTouchCount:(NSEvent *)event
+{
+  return [event touchesMatchingPhase:NSTouchPhaseTouching inView:self.view].count;
+}
+
+- (void)touchesBeganWithEvent:(NSEvent *)event
+{
+  if ([self getActiveTouchCount:event] > self.numberOfTouchesRequired) {
+    /* On finger contact, cancel the gesture if we exceed the required touch count. */
+    switch (self.state) {
+      case NSGestureRecognizerStatePossible:
+        self.state = NSGestureRecognizerStateFailed;
+        break;
+      case NSGestureRecognizerStateBegan:
+      case NSGestureRecognizerStateChanged:
+        self.state = NSGestureRecognizerStateCancelled;
+        break;
+      default:
+        break;
+    }
+    return;
+  }
+  [super touchesBeganWithEvent:event];
+}
+
 - (void)touchesMovedWithEvent:(NSEvent *)event
 {
   if (self.state == NSGestureRecognizerStatePossible) {
-    const NSInteger touch_count =
-        [event touchesMatchingPhase:NSTouchPhaseTouching inView:self.view].count;
-    if (touch_count < self.numberOfTouchesRequired) {
+    if ([self getActiveTouchCount:event] < self.numberOfTouchesRequired) {
       /* Keep tracking contacts without recognizing the gesture before enough fingers arrive. */
       return;
     }
@@ -157,7 +178,7 @@
   /* Contact observer recognizer providing conitnuous position of all touch contacts. */
   BlenderContactObserver *contact_observer_;
 
-  /* Left button state shared by press and drag gestures, released by the contact observer. */
+  /* Left button state shared by press and drag gestures, prevents duplicated down events. */
   bool left_click_pressed_;
 
   /* Recognizer values from previous action, used to calculate incremental delta changes. */
@@ -337,12 +358,6 @@
                                                         GHOST_TABLET_DATA_NONE)];
   }
   left_click_pressed_ = true;
-
-  /* Workaround: A press recognizer action can arrive after the contact observer handled the
-   * final finger lift. Ensure the left click is released immediately if no contacts remain. */
-  if (contact_observer_.touchCount == 0) {
-    [self releaseLeftClick];
-  }
 }
 
 - (void)releaseLeftClick
@@ -371,21 +386,22 @@
   switch (recognizer.state) {
     case NSGestureRecognizerStateBegan:
     case NSGestureRecognizerStateChanged:
-      if (recognizer.touchCount != 0) {
-        if (recognizer.touchCount > 1) {
-          /* When switching from one-finger dragging to two-finger panning, release the left-click
-           * to end any drag before moving the cursor to the mid-point between the two contacts. */
-          [self releaseLeftClick];
-        }
-        /* Place the mouse pointer at the average contact center. */
-        [self movePointerToContact];
+      if (recognizer.touchCount == 0) {
+        return;
       }
-      return;
 
-    case NSGestureRecognizerStateEnded:
-    case NSGestureRecognizerStateCancelled:
-      /* Release the left-click when all contact tracking end, marking drag gesture completion. */
-      [self releaseLeftClick];
+      if (recognizer.touchCount > 1) {
+        /* When switching from one-finger dragging to two-finger panning, ensure the left-click
+         * is released before moving the cursor to the mid-point between the two contacts.
+         *
+         * This is required as the contactObserverAction may run before the dragAction cancel
+         * while transitioning between the two gestures. */
+        [self releaseLeftClick];
+      }
+
+      /* Position the mouse pointer, using the average contact center for multi-finger touches. */
+      [self movePointerToContact];
+
       return;
 
     default:
@@ -395,7 +411,6 @@
 
 - (void)tapAction:(NSClickGestureRecognizer *)recognizer
 {
-  [self movePointerToContact];
   [self pressLeftClick];
   [self releaseLeftClick];
 }
@@ -404,8 +419,12 @@
 {
   switch (recognizer.state) {
     case NSGestureRecognizerStateBegan:
-      [self movePointerToContact];
       [self pressLeftClick];
+      return;
+
+    case NSGestureRecognizerStateEnded:
+    case NSGestureRecognizerStateCancelled:
+      [self releaseLeftClick];
       return;
 
     default:
@@ -417,12 +436,12 @@
 {
   switch (recognizer.state) {
     case NSGestureRecognizerStateBegan:
-      [self movePointerToContact];
       [self pressLeftClick];
       return;
 
-    case NSGestureRecognizerStateChanged:
-      [self movePointerToContact];
+    case NSGestureRecognizerStateEnded:
+    case NSGestureRecognizerStateCancelled:
+      [self releaseLeftClick];
       return;
 
     default:
@@ -436,7 +455,6 @@
     case NSGestureRecognizerStateBegan:
       pan_rem_[0] = 0.0;
       pan_rem_[1] = 0.0;
-
       return;
 
     case NSGestureRecognizerStateChanged:
