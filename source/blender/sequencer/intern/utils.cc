@@ -70,14 +70,6 @@ static void seqbase_unique_name(ListBaseT<Strip> *seqbasep, StripUniqueInfo *sui
   }
 }
 
-static bool seqbase_unique_name_recursive_fn(Strip *strip, void *arg_pt)
-{
-  if (strip->seqbase.first_) {
-    seqbase_unique_name(&strip->seqbase, static_cast<StripUniqueInfo *>(arg_pt));
-  }
-  return true;
-}
-
 void strip_unique_name_set(Scene *scene, ListBaseT<Strip> *seqbasep, Strip *strip)
 {
   StripUniqueInfo sui;
@@ -100,7 +92,12 @@ void strip_unique_name_set(Scene *scene, ListBaseT<Strip> *seqbasep, Strip *stri
   while (sui.match) {
     sui.match = 0;
     seqbase_unique_name(seqbasep, &sui);
-    foreach_strip(seqbasep, seqbase_unique_name_recursive_fn, &sui);
+    foreach_strip(seqbasep, [&](Strip *strip) {
+      if (!strip->seqbase.is_empty()) {
+        seqbase_unique_name(&strip->seqbase, &sui);
+      }
+      return true;
+    });
   }
 
   edit_strip_name_set(scene, strip, sui.name_dest);
