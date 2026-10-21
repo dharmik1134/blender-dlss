@@ -206,7 +206,7 @@ struct CameraVelocity {
     return resolve_local(view, vector, uv, depth);
   }
 
-  /** Converts local NDC motion (see `resolve_local()`) to panorama UV. */
+  /** Converts local NDC motion (see `resolve_local()`) to panoramic UV. */
   float4 local_to_panoramic(const ViewMatrices &view, float4 local_motion, float2 uv, float depth) const
   {
     if (!is_panoramic(camera_curr.type)) {
@@ -215,25 +215,26 @@ struct CameraVelocity {
     /* Reconstruct world position from depth and reproject through each camera directly.
      * This cubeface's frustum only reaches 90 degrees. */
     float3 P = view.point_screen_to_world(float3(uv, depth));
+
+    float4 camera_only_motion = surface_velocity_local(view, P, P, P);
+    float4 object_motion_delta = (local_motion - camera_only_motion) * 2.0f;
+    float2 curr_ndc = uv * 2.0f - 1.0f;
+    float3 P_prv = view.point_screen_to_world(
+        float3((curr_ndc + object_motion_delta.xy) * 0.5f + 0.5f, depth));
+    float3 P_nxt = view.point_screen_to_world(
+        float3((curr_ndc - object_motion_delta.zw) * 0.5f + 0.5f, depth));
+
     float3 curr_dir = normalize(transform_point(camera_curr.viewmat, P));
-    float3 prev_dir = normalize(transform_point(camera_prev.viewmat, P));
-    float3 next_dir = normalize(transform_point(camera_next.viewmat, P));
+    float3 prev_dir = normalize(transform_point(camera_prev.viewmat, P_prv));
+    float3 next_dir = normalize(transform_point(camera_next.viewmat, P_nxt));
     float2 curr_uv = eevee::camera::uv_from_view(camera_curr, curr_dir);
     float2 prev_uv = eevee::camera::uv_from_view(camera_prev, prev_dir);
     float2 next_uv = eevee::camera::uv_from_view(camera_next, next_dir);
 
-    const float max_valid_uv = 5.0f;
-    if (any(isnan(curr_uv)) || any(isnan(prev_uv)) || any(isnan(next_uv)) ||
-        any(greaterThan(abs(curr_uv), float2(max_valid_uv))) ||
-        any(greaterThan(abs(prev_uv), float2(max_valid_uv))) ||
-        any(greaterThan(abs(next_uv), float2(max_valid_uv))) ||
-        !panoramic_uv_is_valid(camera_curr, curr_dir, curr_uv) ||
-        !panoramic_uv_is_valid(camera_prev, prev_dir, prev_uv) ||
-        !panoramic_uv_is_valid(camera_next, next_dir, next_uv))
-    {
+    if (!panoramic_validate_uvs(curr_dir, curr_uv, prev_dir, prev_uv, next_dir, next_uv)) {
       return float4(0.0f);
     }
-    return float4(prev_uv - curr_uv, curr_uv - next_uv);
+    return equirect_motion_wrap(float4(prev_uv - curr_uv, curr_uv - next_uv));
   }
 
   /**
@@ -244,10 +245,35 @@ struct CameraVelocity {
     if (cam.type != CAMERA_PANO_FISHEYE_LENS_POLYNOMIAL) {
       return true;
     }
+    /* Fisheye polynomial fits a wiggly curve that can't be solved directly, so we can only
+     * approximate it with Newton's method. In certain cases, the numbers are way off, so need
+     * to check if uv actually maps back to dir. */
     return dot(eevee::camera::view_from_uv(cam, uv), dir) > 0.99999f;
   }
 
-  /** Panorama UV variant of `resolve_local()`. */
+  /** Shared by `local_to_panoramic()` and `resolve()`'s background case to whether the 3
+   * reprojected uvs are in range and `panoramic_uv_is_valid()` for their camera. */
+  bool panoramic_validate_uvs(float3 curr_dir,
+                              float2 curr_uv,
+                              float3 prev_dir,
+                              float2 prev_uv,
+                              float3 next_dir,
+                              float2 next_uv) const
+  {
+    const float max_valid_uv = 5.0f;
+    if (any(isnan(curr_uv)) || any(greaterThan(abs(curr_uv), float2(max_valid_uv))) ||
+        any(isnan(prev_uv)) || any(greaterThan(abs(prev_uv), float2(max_valid_uv))) ||
+        any(isnan(next_uv)) || any(greaterThan(abs(next_uv), float2(max_valid_uv))) ||
+        !panoramic_uv_is_valid(camera_curr, curr_dir, curr_uv) ||
+        !panoramic_uv_is_valid(camera_prev, prev_dir, prev_uv) ||
+        !panoramic_uv_is_valid(camera_next, next_dir, next_uv))
+    {
+      return false;
+    }
+    return true;
+  }
+
+  /** Panoramic UV variant of `resolve_local()`. */
   float4 resolve_panoramic(const draw::View &views,
                            sampler2D vector_tx,
                            int2 texel,
@@ -256,8 +282,8 @@ struct CameraVelocity {
     const ViewMatrices view = views.get(0);
     float2 uv = (float2(texel) + 0.5f) / float2(textureSize(vector_tx, 0).xy);
     float4 vector = texelFetch(vector_tx, texel, 0);
-    if (is_panoramic(camera_curr.type) && vector.x == VELOCITY_INVALID && depth == 1.0f) {
-      /* Resolve background directly in panorama space. */
+    if (vector.x == VELOCITY_INVALID && depth == 1.0f) {
+      /* Resolve background directly in panoramic space. */
       float3 V = background_world_direction(view, uv);
       float3 prev_dir = transform_direction(camera_prev.viewmat, V);
       float3 curr_dir = transform_direction(camera_curr.viewmat, V);
@@ -265,17 +291,10 @@ struct CameraVelocity {
       float2 prev_uv = eevee::camera::uv_from_view(camera_prev, prev_dir);
       float2 curr_uv = eevee::camera::uv_from_view(camera_curr, curr_dir);
       float2 next_uv = eevee::camera::uv_from_view(camera_next, next_dir);
-      const float max_valid_uv = 5.0f;
-      if (any(isnan(curr_uv)) || any(greaterThan(abs(curr_uv), float2(max_valid_uv))) ||
-          any(isnan(prev_uv)) || any(greaterThan(abs(prev_uv), float2(max_valid_uv))) ||
-          any(isnan(next_uv)) || any(greaterThan(abs(next_uv), float2(max_valid_uv))) ||
-          !panoramic_uv_is_valid(camera_curr, curr_dir, curr_uv) ||
-          !panoramic_uv_is_valid(camera_prev, prev_dir, prev_uv) ||
-          !panoramic_uv_is_valid(camera_next, next_dir, next_uv))
-      {
+      if (!panoramic_validate_uvs(curr_dir, curr_uv, prev_dir, prev_uv, next_dir, next_uv)) {
         return float4(0.0f);
       }
-      return float4(prev_uv - curr_uv, curr_uv - next_uv);
+      return equirect_motion_wrap(float4(prev_uv - curr_uv, curr_uv - next_uv));
     }
     float4 local_motion = resolve_local(view, vector, uv, depth);
     return local_to_panoramic(view, local_motion, uv, depth);

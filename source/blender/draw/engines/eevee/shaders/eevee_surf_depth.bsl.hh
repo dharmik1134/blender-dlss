@@ -113,12 +113,11 @@ void surf_depth([[resource_table]] KernelGlobals &kg,
 
   if constexpr (with_velocity) {
     if (pipe.use_velocity) [[static_branch]] {
-      [[resource_table]] const CameraVelocity &cam_vel = geo_vel.camera;
       float3 P_prv = interp.P + motion.prev;
       float3 P_nxt = interp.P + motion.next;
       const ViewMatrices view = views.get(0);
       frag_out.velocity = velocity::pack(
-          cam_vel.surface_velocity_local(view, P_prv, interp.P, P_nxt));
+          geo_vel.camera.surface_velocity_local(view, P_prv, interp.P, P_nxt));
     }
   }
 
