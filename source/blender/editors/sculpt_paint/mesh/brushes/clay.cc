@@ -234,11 +234,11 @@ void do_clay_brush(const Depsgraph &depsgraph,
   }
 
   const float3 plane_normal = ss.cache->sculpt_normal_symm;
-  const float3 modified_area_co = ss.cache->location_symm +
-                                  (plane_normal * ss.cache->scale * displace);
+  const float3 modified_plane_center = ss.cache->location_symm +
+                                       (plane_normal * ss.cache->scale * displace);
 
   float4 test_plane;
-  plane_from_point_normal_v3(test_plane, modified_area_co, plane_normal);
+  plane_from_point_normal_v3(test_plane, modified_plane_center, plane_normal);
   BLI_ASSERT_UNIT_V3(test_plane);
 
   const float bstrength = fabsf(ss.cache->bstrength);
