@@ -128,8 +128,12 @@ static int get_index(const PlyElement &element, StringRef property)
 /* Parse float or double, with 0 as fallback for invalid values. */
 template<typename T> static const char *parse_ascii_value(const char *p, const char *end, T &dst)
 {
-  p = drop_plus(drop_whitespace(p, end), end);
-  const fast_float::from_chars_result res = fast_float::from_chars(p, end, dst);
+  const fast_float::from_chars_result res = fast_float::from_chars(
+      p,
+      end,
+      dst,
+      fast_float::chars_format::general | fast_float::chars_format::skip_white_space |
+          fast_float::chars_format::allow_leading_plus);
   if (res.ec != std::errc()) {
     dst = T(0);
   }
