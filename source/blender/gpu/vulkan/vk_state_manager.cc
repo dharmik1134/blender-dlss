@@ -143,6 +143,7 @@ void VKStateManager::storage_buffer_unbind(void *resource)
 void VKStateManager::storage_buffer_unbind_all()
 {
   storage_buffers_.unbind_all();
+  buffer_descriptor_arrays_.unbind_all();
   is_dirty = true;
 }
 
@@ -155,6 +156,19 @@ void VKStateManager::toplevelas_bind(VKTopLevelAS &tlas, int slot)
 void VKStateManager::toplevelas_unbind(void *resource)
 {
   acceleration_structures_.unbind(resource);
+  is_dirty = true;
+}
+
+void VKStateManager::buffer_descriptor_array_bind(VKBufferDescriptorArray &buffer_descriptor_array,
+                                                  int slot)
+{
+  buffer_descriptor_arrays_.bind(&buffer_descriptor_array, slot);
+  is_dirty = true;
+}
+
+void VKStateManager::buffer_descriptor_array_unbind(void *resource)
+{
+  buffer_descriptor_arrays_.unbind(resource);
   is_dirty = true;
 }
 

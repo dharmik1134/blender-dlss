@@ -8,6 +8,11 @@
 
 #include "vk_descriptor_array.hh"
 
+#include "GPU_storage_buffer.hh"
+#include "vk_context.hh"
+#include "vk_state_manager.hh"
+#include "vk_storage_buffer.hh"
+
 namespace blender::gpu {
 
 VKBufferDescriptorArray::VKBufferDescriptorArray(size_t size, const char *name)
@@ -50,13 +55,16 @@ void VKBufferDescriptorArray::bind(int slot)
     needs_update_ = false;
   }
 
-  storage_buffer->bind(slot);
-
+  VKContext &context = *VKContext::get();
+  context.state_manager_get().buffer_descriptor_array_bind(*this, slot);
 }
 
 void VKBufferDescriptorArray::unbind()
 {
-  storage_buffer->unbind();
+  VKContext *context = VKContext::get();
+  if (context) {
+    context->state_manager_get().buffer_descriptor_array_unbind(this);
+  }
 }
 
 }  // namespace blender::gpu
