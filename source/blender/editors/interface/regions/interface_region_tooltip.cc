@@ -1409,7 +1409,7 @@ static std::string tooltip_gizmo_variants_text(bContext *C, wmGizmo *gz)
       continue;
     }
     text += "\n \u2022 ";
-    text += fmt::format(fmt::runtime(TIP_("{} to {}")), *keys, TIP_(gzop->ui_description));
+    text += fmt::format(fmt::runtime(TIP_(gzop->ui_description)), *keys);
   }
   return text;
 }

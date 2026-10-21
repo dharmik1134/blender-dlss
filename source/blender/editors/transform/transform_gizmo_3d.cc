@@ -1871,7 +1871,7 @@ static void gizmo_variant_plane_operator_set(wmGizmo *axis,
     return;
   }
   wmGizmoOpElem *gzop = WM_gizmo_variant_operator_get(axis, variant);
-  gzop->ui_description = N_("constrain to plane");
+  gzop->ui_description = N_("{} to constrain to plane");
 
   PropertyRNA *prop = RNA_struct_find_property(ptr, "constraint_axis");
   if (prop) {
@@ -1926,7 +1926,7 @@ static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
          {"OBJECT_OT_duplicate_trackball", "OBJECT_OT_duplicate_trackball_linked"},
          {"OBJECT_OT_duplicate_resize", "OBJECT_OT_duplicate_resize_linked"},
      },
-     {N_("duplicate"), N_("duplicate linked")}},
+     {N_("{} to duplicate"), N_("{} to duplicate linked")}},
     {CTX_MODE_EDIT_MESH,
      {
          {"MESH_OT_extrude_context_move", "MESH_OT_duplicate_move"},
@@ -1934,7 +1934,7 @@ static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
          {"MESH_OT_extrude_context_trackball", "MESH_OT_duplicate_trackball"},
          {"MESH_OT_extrude_context_resize", "MESH_OT_duplicate_resize"},
      },
-     {N_("extrude"), N_("duplicate")}},
+     {N_("{} to extrude"), N_("{} to duplicate")}},
     /* Extruding a bone creates a zero-length child with only its tip selected, so extrude is
      * only useful with the translate handles: rotating or scaling would act on a single point. */
     {CTX_MODE_EDIT_ARMATURE,
@@ -1944,7 +1944,7 @@ static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
          {nullptr, "ARMATURE_OT_duplicate_trackball"},
          {nullptr, "ARMATURE_OT_duplicate_resize"},
      },
-     {N_("extrude"), N_("duplicate")}},
+     {N_("{} to extrude"), N_("{} to duplicate")}},
     {CTX_MODE_EDIT_CURVE,
      {
          {"CURVE_OT_extrude_move", "CURVE_OT_duplicate_move"},
@@ -1952,7 +1952,7 @@ static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
          {"CURVE_OT_extrude_trackball", "CURVE_OT_duplicate_trackball"},
          {"CURVE_OT_extrude_resize", "CURVE_OT_duplicate_resize"},
      },
-     {N_("extrude"), N_("duplicate")}},
+     {N_("{} to extrude"), N_("{} to duplicate")}},
     {CTX_MODE_EDIT_CURVES,
      {
          {"CURVES_OT_extrude_move", "CURVES_OT_duplicate_move"},
@@ -1960,7 +1960,7 @@ static const GizmoModeVariantOps gizmo_mode_variant_ops[] = {
          {"CURVES_OT_extrude_trackball", "CURVES_OT_duplicate_trackball"},
          {"CURVES_OT_extrude_resize", "CURVES_OT_duplicate_resize"},
      },
-     {N_("extrude"), N_("duplicate")}},
+     {N_("{} to extrude"), N_("{} to duplicate")}},
 };
 
 
@@ -2113,7 +2113,7 @@ static void gizmogroup_init_properties_from_twtype(const bContext *C, wmGizmoGro
 
         wmGizmoOpElem *gzop_precision = WM_gizmo_variant_operator_get(
             axis, WM_GIZMO_OP_VARIANT_PRECISION);
-        gzop_precision->ui_description = N_("use precision");
+        gzop_precision->ui_description = N_("{} to use precision");
       }
     }
   }

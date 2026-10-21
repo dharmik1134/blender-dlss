@@ -230,11 +230,12 @@ struct wmGizmoOpElem {
   bool is_redo = false;
 
   /**
-   * Optional description of an operator variant (see #wmGizmo.variant_op_data), completing
-   * "<keys> to ...", e.g. "duplicate". When set, the gizmo's tooltip lists the variant with the
-   * keys that select it in the gizmo's key-map.
+   * Optional description of an operator variant (see #wmGizmo.variant_op_data), a sentence
+   * whose "{}" is replaced by the keys, e.g. "{} to duplicate". When set, the gizmo's tooltip
+   * lists the variant with the keys that select it in the gizmo's key-map.
    *
-   * A static string, marked for translation with #N_.
+   * A static string, marked for translation with #N_. It's a whole sentence so translators can
+   * phrase it and place the keys as their language needs.
    */
   const char *ui_description = nullptr;
 };
