@@ -78,7 +78,7 @@ VolumeGridData::VolumeGridData(std::function<LazyLoadedGrid()> lazy_load_grid,
 VolumeGridData::~VolumeGridData()
 {
   /* When destructed the grid data should not have any active access tokens. */
-  BLI_assert(tree_access_token_.unique());
+  BLI_assert(tree_access_token_.use_count() == 1);
 }
 
 void VolumeGridData::delete_self()
