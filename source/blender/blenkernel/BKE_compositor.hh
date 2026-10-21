@@ -210,6 +210,8 @@ struct ViewportCompositingRegion {
   int2 data_size = int2(0);
   /* Offset of the data window within the display window. */
   int2 data_offset = int2(0);
+  /* Size of a pixel relative to the render resolution, for proxy or anamorphic images. */
+  float2 pixel_size = float2(1.0f);
 };
 
 /**

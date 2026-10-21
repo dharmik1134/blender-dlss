@@ -107,6 +107,7 @@ class Context : public compositor::Context {
       return compositor::Domain(viewport_size);
     }
 
+    const bool is_viewport_image_render = draw_ctx->is_viewport_image_render();
     const std::optional<bke::compositor::ViewportCompositingRegion> region =
         bke::compositor::get_viewport_compositing_region(
             *draw_ctx->scene,
@@ -115,7 +116,7 @@ class Context : public compositor::Context {
             *draw_ctx->rv3d,
             int2(draw_ctx->region->winx, draw_ctx->region->winy),
             viewport_size,
-            !draw_ctx->is_viewport_image_render());
+            !is_viewport_image_render);
 
     if (!region) {
       /* No camera region, the domain covers the entire viewport. */
@@ -125,6 +126,7 @@ class Context : public compositor::Context {
     compositor::Domain domain = compositor::Domain(region->display_size);
     domain.data_size = region->data_size;
     domain.data_offset = region->data_offset;
+    domain.pixel_size = region->pixel_size;
     return domain;
   }
 
