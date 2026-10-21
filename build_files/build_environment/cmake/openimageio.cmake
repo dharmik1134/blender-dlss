@@ -20,10 +20,20 @@ endif()
 if(WIN32)
   if(BLENDER_PLATFORM_ARM)
     # OIIO's USE_SIMD option only knows x86 feature names. Leave it unset so
-    # simd.h selects its NEON implementation from _M_ARM64.
+    # simd.h selects its NEON implementation.
     set(OIIO_SIMD_FLAGS "")
+    # Build with clang-cl: MSVC does not define __aarch64__, so simd.h would skip
+    # its AArch64-only NEON paths, and clang vectorizes and fuses multiply-adds
+    # that MSVC leaves scalar.
+    set(OIIO_COMPILER_FLAGS
+      -DCMAKE_C_COMPILER=${LIBDIR}/llvm/bin/clang-cl.exe
+      -DCMAKE_CXX_COMPILER=${LIBDIR}/llvm/bin/clang-cl.exe
+      -DCMAKE_C_FLAGS_INIT=--target=arm64-pc-windows-msvc
+      -DCMAKE_CXX_FLAGS_INIT=--target=arm64-pc-windows-msvc
+    )
   else()
     set(OIIO_SIMD_FLAGS -DUSE_SIMD=sse4.2)
+    set(OIIO_COMPILER_FLAGS "")
   endif()
   set(OPENJPEG_POSTFIX _msvc)
   if(BUILD_MODE STREQUAL Debug)
@@ -37,6 +47,7 @@ if(WIN32)
 else()
   set(PNG_LIBNAME libpng${LIBEXT})
   set(OIIO_SIMD_FLAGS "")
+  set(OIIO_COMPILER_FLAGS "")
   set(TIFF_POSTFIX "")
 endif()
 
@@ -97,6 +108,7 @@ set(OPENIMAGEIO_EXTRA_ARGS
   -DRobinmap_ROOT=${LIBDIR}/robinmap
   -DWebP_ROOT=${LIBDIR}/webp
   ${OIIO_SIMD_FLAGS}
+  ${OIIO_COMPILER_FLAGS}
   -DOpenEXR_ROOT=${LIBDIR}/openexr
   -DImath_ROOT=${LIBDIR}/imath
   -Dpybind11_ROOT=${LIBDIR}/pybind11
@@ -170,6 +182,13 @@ add_dependencies(
   external_tbb
   external_libheif
 )
+
+if(BLENDER_PLATFORM_WINDOWS_ARM)
+  add_dependencies(
+    external_openimageio
+    external_llvm
+  )
+endif()
 
 if(WIN32)
   if(BUILD_MODE STREQUAL Release)
