@@ -479,8 +479,9 @@ static Color vpaint_blend(const VPaint &vp,
  * If in accumulate mode, blend brush daub directly onto mesh, else blend into temporary
  * stroke_buffer and blend the stroke onto the mesh.
  *
- * \param brush_daub_alpha: Modulated strength on a per-daub basis
- * \param stroke_alpha: Primary mix strength
+ * \param brush_daub_alpha: Modulated strength on a per-daub basis (distance falloff, etc)
+ * \param stroke_alpha: Per-vertex final stroke strength, dependent on mesh factors (masking, etc)
+ * \param brush_alpha: Raw brush alpha value, used for non-accumulative painting
  */
 template<typename Color, typename Traits>
 static Color vpaint_blend_stroke(const VPaint &vp,
@@ -490,6 +491,7 @@ static Color vpaint_blend_stroke(const VPaint &vp,
                                  Color brush_daub_color,
                                  float brush_daub_alpha,
                                  float stroke_alpha,
+                                 float brush_alpha,
                                  int index)
 {
   Color result;
@@ -511,22 +513,22 @@ static Color vpaint_blend_stroke(const VPaint &vp,
     stroke_buffer[index] = BLI_mix_colors<Color, Traits>(IMB_BlendMode::IMB_BLEND_MIX,
                                                          brush_daub_color,
                                                          stroke_buffer[index],
-                                                         stroke_buffer[index].a);
+                                                         brush_daub_alpha * Traits::range);
 
     result = vpaint_blend<Color, Traits>(vp,
                                          vertex_colors[index],
                                          prev_vertex_colors[index],
                                          stroke_buffer[index],
-                                         brush_daub_alpha,
-                                         Traits::range * stroke_alpha);
+                                         Traits::range * stroke_alpha,
+                                         Traits::range * brush_alpha);
   }
   else {
     result = vpaint_blend<Color, Traits>(vp,
                                          vertex_colors[index],
                                          Color() /* unused in accumulate mode */,
                                          brush_daub_color,
-                                         brush_daub_alpha,
-                                         Traits::range * stroke_alpha);
+                                         Traits::range * brush_daub_alpha * stroke_alpha,
+                                         0 /* unused in accumulate mode */);
   }
   return result;
 }
@@ -1614,9 +1616,8 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
             /* TODO: When `flow` is properly supported, this should be replaced with tbe brush
              * value */
             const float flow = 1.0;
-            const float daub_alpha = Traits::frange * flow_factors[i] * flow * tex_alpha;
-            const float stroke_alpha = Traits::frange * brush_strength * brush_alpha_pressure *
-                                       opacity_factors[i];
+            const float daub_alpha = flow_factors[i] * flow * tex_alpha;
+            const float stroke_alpha = brush_strength * brush_alpha_pressure * opacity_factors[i];
 
             if (vpd.domain == AttrDomain::Point) {
               colors[vert] = vpaint_blend_stroke<Color, Traits>(vp,
@@ -1626,6 +1627,7 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
                                                                 color_final,
                                                                 daub_alpha,
                                                                 stroke_alpha,
+                                                                brush_alpha_value,
                                                                 vert);
             }
             else {
@@ -1643,6 +1645,7 @@ static void vpaint_do_draw(const Depsgraph &depsgraph,
                                                                     color_final,
                                                                     daub_alpha,
                                                                     stroke_alpha,
+                                                                    brush_alpha_value,
                                                                     corner);
               }
             }
