@@ -699,15 +699,35 @@ static void find_side_effect_nodes_for_viewer_path(
   try_add_side_effect_node(ctx, *current, parsed_path->viewer_node_id, nmd, r_side_effect_nodes);
 }
 
-static void find_side_effect_nodes_for_persistent_debug_views_in_tree(
-    const ModifierEvalContext &ctx,
-    const NodesModifierData &nmd,
+/* Only Simulation zones have stable contexts supported by persistent views. Reconstruct the
+ * owning zones from the current tree, keeping the exposure path itself limited to group nodes. */
+static const ComputeContext *persistent_debug_view_node_context(
     const bNodeTree &tree,
-    const ComputeContext &compute_context,
-    bke::ComputeContextCache &compute_context_cache,
-    nodes::GeoNodesSideEffectNodes &r_side_effect_nodes,
-    bool inside_simulation_zone,
-    bool allow_local_debug_views);
+    const bNode &node,
+    const ComputeContext &tree_compute_context,
+    bke::ComputeContextCache &compute_context_cache)
+{
+  const bke::bNodeTreeZones *tree_zones = tree.zones();
+  if (!tree_zones) {
+    return nullptr;
+  }
+  Vector<const bNode *> simulation_outputs;
+  for (const bke::bNodeTreeZone *zone = tree_zones->get_zone_by_node(node.identifier); zone;
+       zone = zone->parent_zone)
+  {
+    const bNode *output = zone->output_node();
+    if (!output || output->type_legacy != GEO_NODE_SIMULATION_OUTPUT) {
+      return nullptr;
+    }
+    simulation_outputs.append(output);
+  }
+  std::reverse(simulation_outputs.begin(), simulation_outputs.end());
+  const ComputeContext *compute_context = &tree_compute_context;
+  for (const bNode *output : simulation_outputs) {
+    compute_context = &compute_context_cache.for_simulation_zone(compute_context, *output);
+  }
+  return compute_context;
+}
 
 static bool is_persistent_debug_viewer(const bNode &node)
 {
@@ -762,6 +782,12 @@ static void add_propagated_debug_views_for_group_node(
           valid_path = false;
           break;
         }
+        current_compute_context = persistent_debug_view_node_context(
+            *current_tree, *nested_group_node, *current_compute_context, compute_context_cache);
+        if (!current_compute_context) {
+          valid_path = false;
+          break;
+        }
         current_compute_context = &compute_context_cache.for_group_node(
             current_compute_context, nested_group_node->identifier, current_tree);
         current_tree = reinterpret_cast<const bNodeTree *>(nested_group_node->id);
@@ -774,70 +800,16 @@ static void add_propagated_debug_views_for_group_node(
       if (viewer_node == nullptr || !is_persistent_debug_viewer(*viewer_node)) {
         continue;
       }
-      try_add_side_effect_node(
-          ctx, *current_compute_context, viewer_node->identifier, nmd, r_side_effect_nodes, true);
-    }
-  }
-}
-
-/* Persistent viewers inside a simulation zone are not local side effects of the zone body,
- * because the body can be skipped when a cached state is used. Register the complete static path
- * through the existing side-effect mechanism so the zone is solved when debug views are enabled.
- */
-static void find_side_effect_nodes_for_persistent_debug_views_in_zone(
-    const ModifierEvalContext &ctx,
-    const NodesModifierData &nmd,
-    const bNodeTree &tree,
-    const bke::bNodeTreeZone &zone,
-    const ComputeContext &parent_compute_context,
-    bke::ComputeContextCache &compute_context_cache,
-    nodes::GeoNodesSideEffectNodes &r_side_effect_nodes)
-{
-  const bNode *output_node = zone.output_node();
-  if (output_node == nullptr || output_node->type_legacy != GEO_NODE_SIMULATION_OUTPUT) {
-    /* Repeat, foreach and closure zones do not have a stable context for this purpose. */
-    return;
-  }
-
-  const bke::SimulationZoneComputeContext &simulation_compute_context =
-      compute_context_cache.for_simulation_zone(&parent_compute_context, *output_node);
-
-  /* A group node inside a simulation zone has a stable path from the simulation context. If that
-   * group contains another supported simulation zone, visit it as well. */
-  for (const bNode *node : zone.child_nodes()) {
-    if (node == nullptr) {
-      continue;
-    }
-    if (is_persistent_debug_viewer(*node)) {
-      try_add_side_effect_node(
-          ctx, simulation_compute_context, node->identifier, nmd, r_side_effect_nodes, true);
-      continue;
-    }
-    if (!node->is_group() || node->id == nullptr) {
-      continue;
-    }
-    const bNodeTree *group_tree = reinterpret_cast<const bNodeTree *>(node->id);
-    const bke::GroupNodeComputeContext &group_compute_context =
-        compute_context_cache.for_group_node(&simulation_compute_context, node->identifier, &tree);
-    find_side_effect_nodes_for_persistent_debug_views_in_tree(ctx,
-                                                              nmd,
-                                                              *group_tree,
-                                                              group_compute_context,
-                                                              compute_context_cache,
-                                                              r_side_effect_nodes,
-                                                              true,
-                                                              false);
-  }
-
-  for (const bke::bNodeTreeZone *child_zone : zone.child_zones) {
-    if (child_zone != nullptr) {
-      find_side_effect_nodes_for_persistent_debug_views_in_zone(ctx,
-                                                                nmd,
-                                                                tree,
-                                                                *child_zone,
-                                                                simulation_compute_context,
-                                                                compute_context_cache,
-                                                                r_side_effect_nodes);
+      current_compute_context = persistent_debug_view_node_context(
+          *current_tree, *viewer_node, *current_compute_context, compute_context_cache);
+      if (current_compute_context) {
+        try_add_side_effect_node(ctx,
+                                 *current_compute_context,
+                                 viewer_node->identifier,
+                                 nmd,
+                                 r_side_effect_nodes,
+                                 true);
+      }
     }
   }
 }
@@ -848,49 +820,32 @@ static void find_side_effect_nodes_for_persistent_debug_views_in_tree(
     const bNodeTree &tree,
     const ComputeContext &compute_context,
     bke::ComputeContextCache &compute_context_cache,
-    nodes::GeoNodesSideEffectNodes &r_side_effect_nodes,
-    const bool inside_simulation_zone,
-    const bool allow_local_debug_views)
+    nodes::GeoNodesSideEffectNodes &r_side_effect_nodes)
 {
-  const bke::bNodeTreeZones *tree_zones = tree.zones();
-  if (tree_zones == nullptr) {
-    return;
-  }
-
-  for (const bke::bNodeTreeZone *zone : tree_zones->root_zones) {
-    if (zone != nullptr) {
-      find_side_effect_nodes_for_persistent_debug_views_in_zone(
-          ctx, nmd, tree, *zone, compute_context, compute_context_cache, r_side_effect_nodes);
-    }
-  }
-
-  for (const bNode *node : tree_zones->nodes_outside_zones()) {
-    if (node == nullptr) {
+  for (const bNode *node : tree.all_nodes()) {
+    if (node->is_muted() || (!is_persistent_debug_viewer(*node) && !node->is_group())) {
       continue;
     }
-    if ((inside_simulation_zone || allow_local_debug_views) && is_persistent_debug_viewer(*node)) {
+    const ComputeContext *node_compute_context = persistent_debug_view_node_context(
+        tree, *node, compute_context, compute_context_cache);
+    if (!node_compute_context) {
+      continue;
+    }
+    if (is_persistent_debug_viewer(*node)) {
       try_add_side_effect_node(
-          ctx, compute_context, node->identifier, nmd, r_side_effect_nodes, true);
-      continue;
+          ctx, *node_compute_context, node->identifier, nmd, r_side_effect_nodes, true);
     }
-    if (!node->is_group() || node->id == nullptr) {
-      continue;
+    else {
+      /* Every group boundary must be represented in the explicit Boolean exposure map, including
+       * groups called from a Simulation zone and groups containing Simulation zones. */
+      add_propagated_debug_views_for_group_node(ctx,
+                                                nmd,
+                                                tree,
+                                                *node,
+                                                *node_compute_context,
+                                                compute_context_cache,
+                                                r_side_effect_nodes);
     }
-    const bNodeTree *group_tree = reinterpret_cast<const bNodeTree *>(node->id);
-    const bke::GroupNodeComputeContext &group_compute_context =
-        compute_context_cache.for_group_node(&compute_context, node->identifier, &tree);
-    if (allow_local_debug_views && !inside_simulation_zone) {
-      add_propagated_debug_views_for_group_node(
-          ctx, nmd, tree, *node, compute_context, compute_context_cache, r_side_effect_nodes);
-    }
-    find_side_effect_nodes_for_persistent_debug_views_in_tree(ctx,
-                                                              nmd,
-                                                              *group_tree,
-                                                              group_compute_context,
-                                                              compute_context_cache,
-                                                              r_side_effect_nodes,
-                                                              inside_simulation_zone,
-                                                              false);
   }
 }
 
@@ -1009,14 +964,8 @@ static void find_side_effect_nodes(const NodesModifierData &nmd,
                                                                                  ctx.object->id);
     const ComputeContext *modifier_context = &compute_context_cache.for_geometry_nodes_modifier(
         object_context, nmd);
-    find_side_effect_nodes_for_persistent_debug_views_in_tree(ctx,
-                                                              nmd,
-                                                              *nmd.node_group,
-                                                              *modifier_context,
-                                                              compute_context_cache,
-                                                              r_side_effect_nodes,
-                                                              false,
-                                                              true);
+    find_side_effect_nodes_for_persistent_debug_views_in_tree(
+        ctx, nmd, *nmd.node_group, *modifier_context, compute_context_cache, r_side_effect_nodes);
   }
 
   Main *bmain = DEG_get_bmain(ctx.depsgraph);
