@@ -434,8 +434,6 @@
 {
   switch (recognizer.state) {
     case NSGestureRecognizerStateBegan:
-    case NSGestureRecognizerStateEnded:
-    case NSGestureRecognizerStateCancelled:
       pan_rem_[0] = 0.0;
       pan_rem_[1] = 0.0;
 
@@ -486,10 +484,6 @@
       /* Execute the action. */
       break;
 
-    case NSGestureRecognizerStateCancelled:
-      magnify_rem_ = 0.0;
-      return;
-
     default:
       return;
   }
@@ -529,10 +523,6 @@
     case NSGestureRecognizerStateEnded:
       /* Execute the action. */
       break;
-
-    case NSGestureRecognizerStateCancelled:
-      rotate_rem_ = 0.0;
-      return;
 
     default:
       return;
