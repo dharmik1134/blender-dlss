@@ -18,6 +18,7 @@
 #include "BLI_task.hh"
 
 #include "GPU_capabilities.hh"
+#include "GPU_context.hh"
 #include "GPU_debug.hh"
 
 #include "draw_cache_extract.hh"
@@ -362,6 +363,9 @@ void mesh_buffer_cache_create_requested_subdiv(MeshBatchCache &cache,
   }
   MeshBufferList &buffers = mbc.buff;
 
+  /* Allow printf. */
+  GPU_render_begin();
+
   mesh_render_data_update_corner_normals(mr);
   mesh_render_data_update_loose_geom(mr, mbc);
   DRW_subdivide_loose_geom(subdiv_cache, mbc);
@@ -381,6 +385,7 @@ void mesh_buffer_cache_create_requested_subdiv(MeshBatchCache &cache,
   }
 
   if (ibos_to_create.is_empty() && vbos_to_create.is_empty()) {
+    GPU_render_end();
     return;
   }
 
@@ -541,6 +546,7 @@ void mesh_buffer_cache_create_requested_subdiv(MeshBatchCache &cache,
                            extract_attribute_subdiv(mr, mbc, subdiv_cache, cache.attr_used[i]));
     }
   }
+  GPU_render_end();
 }
 
 /** \} */

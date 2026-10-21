@@ -99,7 +99,7 @@ gpu::VertBufPtr extract_vert_normals_subdiv(const MeshRenderData &mr,
 
   gpu::VertBufPtr vnor = gpu::VertBufPtr(GPU_vertbuf_create_on_device(format, vbo_size));
   if (subdiv_cache.num_subdiv_loops == 0) {
-    // update_loose_normals(mr, subdiv_cache, *vnor);
+    update_loose_normals(mr, subdiv_cache, *vnor);
     return vnor;
   }
 
@@ -107,10 +107,10 @@ gpu::VertBufPtr extract_vert_normals_subdiv(const MeshRenderData &mr,
   const uint corner_count = coarse_mesh->corner_normals().size();
   gpu::VertBufPtr src = gpu::VertBuf::from_span(coarse_mesh->corner_normals());
   gpu::VertBufPtr src_compressed = gpu::VertBuf::device_only<int1010102_norm>(corner_count);
-  // mesh_compress_normals(*src, *src_compressed);
-  // draw_subdiv_interp_corner_normals(subdiv_cache, *src_compressed, *vnor);
+  mesh_compress_normals(*src, *src_compressed);
+  draw_subdiv_interp_corner_normals(subdiv_cache, *src_compressed, *vnor);
 
-  // update_loose_normals(mr, subdiv_cache, *vnor);
+  update_loose_normals(mr, subdiv_cache, *vnor);
   return vnor;
 }
 

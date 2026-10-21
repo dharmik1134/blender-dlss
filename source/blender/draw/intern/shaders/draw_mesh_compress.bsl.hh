@@ -22,7 +22,7 @@ namespace draw::mesh {
 
 template<typename In, typename Out> struct CompressResources {
   [[storage(0, read)]] const In (&src)[];
-  [[storage(2, write)]] Out (&dst)[];
+  [[storage(1, write)]] Out (&dst)[];
 
   [[push_constant]] const int start;
   [[push_constant]] const int count;

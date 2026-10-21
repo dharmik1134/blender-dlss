@@ -123,7 +123,7 @@ template<typename T, int Dim, enum ComponentType Comp>
 void write(AttribInterp &res, uint dst_offset, uint index, const T value)
 {
   if constexpr (Comp == I10) {
-    const uint base_index = dst_offset + index * 2;
+    const uint base_index = dst_offset + index;
     res.dst_data[base_index] = packSnorm3x10_1x2(value);
 #ifdef GLSL_CPP_STUBS
     /* Other cases unsupported for now. */
@@ -263,7 +263,7 @@ template<typename T, int Dim, enum ComponentType Comp, bool Normalize>
     T result = mix(e, f, uv.y);
 
     if constexpr (Normalize) {
-      result = normalize(result);
+      result.xyz = normalize(result.xyz);
     }
 
     write<T, Dim, Comp>(res, srt.shader_data.dst_offset, loop_index, result);

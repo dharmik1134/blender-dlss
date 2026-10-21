@@ -180,30 +180,6 @@ static gpu::VertBufPtr extract_normals(const MeshRenderData &mr,
   return {};
 }
 
-gpu::VertBufPtr extract_normals(const MeshRenderData &mr,
-                                MeshBufferCache &cache,
-                                const bool use_hq)
-{
-  if (use_hq) {
-    static const GPUVertFormat format = []() {
-      GPUVertFormat format{};
-      GPU_vertformat_attr_add(&format, "nor", gpu::VertAttrType::SNORM_16_16_16_16);
-      GPU_vertformat_alias_add(&format, "lnor");
-      GPU_vertformat_alias_add(&format, "vnor");
-      return format;
-    }();
-    return extract_normals<short4>(mr, cache, format);
-  }
-  static const GPUVertFormat format = []() {
-    GPUVertFormat format{};
-    GPU_vertformat_attr_add(&format, "nor", gpu::VertAttrType::SNORM_10_10_10_2);
-    GPU_vertformat_alias_add(&format, "lnor");
-    GPU_vertformat_alias_add(&format, "vnor");
-    return format;
-  }();
-  return extract_normals<int1010102_norm>(mr, cache, format);
-}
-
 static const GPUVertFormat &get_normals_format(bool use_hq)
 {
   auto init_format = [](bool use_hq) {
@@ -220,9 +196,19 @@ static const GPUVertFormat &get_normals_format(bool use_hq)
   return format[use_hq];
 }
 
-static void update_loose_normals(const MeshRenderData &mr,
-                                 const DRWSubdivCache &subdiv_cache,
-                                 gpu::VertBuf &lnor)
+gpu::VertBufPtr extract_normals(const MeshRenderData &mr,
+                                MeshBufferCache &cache,
+                                const bool use_hq)
+{
+  if (use_hq) {
+    return extract_normals<short4>(mr, cache, get_normals_format(true));
+  }
+  return extract_normals<int1010102_norm>(mr, cache, get_normals_format(false));
+}
+
+void update_loose_normals(const MeshRenderData &mr,
+                          const DRWSubdivCache &subdiv_cache,
+                          gpu::VertBuf &lnor)
 {
   const int vbo_size = subdiv_full_vbo_size(mr, subdiv_cache);
   const int loose_geom_start = subdiv_cache.num_subdiv_loops;
@@ -273,10 +259,8 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
 
   /* Calculate vertex normals (stored here per subdivided vertex rather than per subdivided face
    * corner). The values are used for smooth shaded faces later. */
-  static GPUVertFormat vert_normals_format = GPU_vertformat_from_attribute(
-      "vnor", use_hq ? gpu::VertAttrType::SNORM_16_16_16_16 : gpu::VertAttrType::SNORM_10_10_10_2);
   gpu::VertBufPtr vert_normals = gpu::VertBufPtr(
-      GPU_vertbuf_create_on_device(vert_normals_format, subdiv_cache.num_subdiv_verts));
+      GPU_vertbuf_create_on_device(get_normals_format(use_hq), subdiv_cache.num_subdiv_verts));
   draw_subdiv_accumulate_normals(subdiv_cache,
                                  &pos,
                                  subdiv_cache.subdiv_vert_face_adjacency_offsets,

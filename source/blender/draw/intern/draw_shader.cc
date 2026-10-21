@@ -255,8 +255,8 @@ gpu::Shader *DRW_shader_mesh_scatter_faces_get(const int element_size)
 
 gpu::Shader *DRW_shader_mesh_compress_normals_get(bool use_hq)
 {
-  return use_hq ? ShaderCache::get().mesh_compress_normals_lq_sh.get() :
-                  ShaderCache::get().mesh_compress_normals_hq_sh.get();
+  return use_hq ? ShaderCache::get().mesh_compress_normals_hq_sh.get() :
+                  ShaderCache::get().mesh_compress_normals_lq_sh.get();
 }
 
 gpu::Shader *DRW_shader_subdiv_get(SubdivShaderType shader_type)
@@ -278,8 +278,8 @@ gpu::Shader *DRW_shader_subdiv_custom_data_get(GPUVertCompType comp_type, int di
 
 gpu::Shader *DRW_shader_subdiv_interp_corner_normals_get(bool use_hq)
 {
-  return use_hq ? ShaderCache::get().subdiv_interp_corner_normals_lq_sh.get() :
-                  ShaderCache::get().subdiv_interp_corner_normals_hq_sh.get();
+  return use_hq ? ShaderCache::get().subdiv_interp_corner_normals_hq_sh.get() :
+                  ShaderCache::get().subdiv_interp_corner_normals_lq_sh.get();
 }
 
 void DRW_shaders_free()

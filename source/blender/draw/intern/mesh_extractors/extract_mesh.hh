@@ -320,6 +320,9 @@ void extract_face_dots_subdiv(const DRWSubdivCache &subdiv_cache,
                               gpu::IndexBufPtr &fdots,
                               bool use_hq);
 
+void update_loose_normals(const MeshRenderData &mr,
+                          const DRWSubdivCache &subdiv_cache,
+                          gpu::VertBuf &lnor);
 gpu::VertBufPtr extract_normals(const MeshRenderData &mr, MeshBufferCache &cache, bool use_hq);
 gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
                                        const DRWSubdivCache &subdiv_cache,
