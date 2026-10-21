@@ -40,7 +40,8 @@ static int markers_frame_sort(const void *a, const void *b)
 
 TimeMarkers TimeMarkers::sorted() const
 {
-  TimeMarkers copy(*this);
+  TimeMarkers copy;
+  copy.copy_from(*this);
   BLI_listbase_sort(&copy.list, markers_frame_sort);
   return copy;
 }

@@ -42,23 +42,6 @@ struct TimeMarkers {
   ListBaseT<struct TimeMarker> list = {nullptr, nullptr};
 
 #ifdef __cplusplus
-  TimeMarkers() = default;
-  /**
-   * Creates a shallow copy of another TimeMarkers.
-   *
-   * In addition to the struct's own members being duplicated, the memory of each TimeMarker in the
-   * list is duplicated. Note that this does NOT mean that the resulting list can be used in
-   * parallel to the original, since some references (such as system properties) end up being
-   * shared. Its main purpose is to allow creating a sorted or filtered copy of the list.
-   *
-   * Free the copy with `free_no_destruct()`.
-   *
-   * See BKE_copy_time_markers for a version that allows independent use.
-   */
-  TimeMarkers(const TimeMarkers &src)
-  {
-    copy_from(src);
-  }
   /**
    * Performs a shallow copy of the given TimeMarkers.
    *
