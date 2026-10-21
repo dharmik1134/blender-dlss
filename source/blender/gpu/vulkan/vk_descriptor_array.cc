@@ -43,7 +43,7 @@ void VKBufferDescriptorArray::bind(int slot)
       }
     }
 
-    if (GPU_storagebuf_usage_size_get(storage_buffer) != bdas.size()) {
+    if (GPU_storagebuf_usage_size_get(storage_buffer) != bdas.as_span().size_in_bytes()) {
       GPU_storagebuf_free(storage_buffer);
       storage_buffer = GPU_storagebuf_create_ex(
           bdas.size() * sizeof(uint64_t), bdas.data(), GPU_USAGE_DYNAMIC, debug_name);
