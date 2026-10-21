@@ -386,7 +386,7 @@ void BKE_time_markers_blend_read(BlendDataReader *reader,
  *
  * \param flag: ID copy flags. Corresponds to the `flag` parameter of `BKE_id_copy_ex()`.
  */
-TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, int flag);
+TimeMarker *BKE_time_marker_copy(const TimeMarker &marker_src, int flag);
 
 /**
  * Copy the given TimeMarkers.
@@ -398,9 +398,9 @@ TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, int flag);
  *
  * \param flag: ID copy flags. Corresponds to the `flag` parameter of `BKE_id_copy_ex()`.
  */
-void BKE_copy_time_markers(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag);
+void BKE_time_markers_copy(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag);
 
-void BKE_free_time_marker(TimeMarker &marker, bool do_id_user);
-void BKE_free_time_markers(TimeMarkers &markers, bool do_id_user);
+void BKE_time_marker_free(TimeMarker &marker, bool do_id_user);
+void BKE_time_markers_free(TimeMarkers &markers, bool do_id_user);
 
 }  // namespace blender

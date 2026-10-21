@@ -324,7 +324,7 @@ static void scene_copy_data(Main *bmain,
     BKE_view_layer_copy_data(scene_dst, scene_src, view_layer_dst, view_layer_src, flag_subdata);
   }
 
-  BKE_copy_time_markers(scene_dst->time_markers, scene_src->time_markers, flag);
+  BKE_time_markers_copy(scene_dst->time_markers, scene_src->time_markers, flag);
 
   BLI_duplicatelist(&(scene_dst->transform_spaces), &(scene_src->transform_spaces));
   BLI_duplicatelist(&(scene_dst->r.views), &(scene_src->r.views));
@@ -409,7 +409,7 @@ static void scene_free_data(ID *id)
   }
 
   scene->markers_legacy.free_no_destruct();
-  BKE_free_time_markers(scene->time_markers, do_id_user);
+  BKE_time_markers_free(scene->time_markers, do_id_user);
   scene->transform_spaces.free_no_destruct();
   scene->r.views.free_no_destruct();
 

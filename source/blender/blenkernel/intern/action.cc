@@ -134,7 +134,7 @@ static void action_copy_data(Main * /*bmain*/,
 
   /* Duplicate the lists of groups and markers. */
   BLI_duplicatelist(&action_dst.groups, &action_src.groups);
-  BKE_copy_time_markers(action_dst.time_markers, action_src.time_markers, flag);
+  BKE_time_markers_copy(action_dst.time_markers, action_src.time_markers, flag);
 
   /* Copy F-Curves, fixing up the links as we go. */
   action_dst.curves.clear_no_delete();
@@ -234,7 +234,7 @@ static void action_free_data(ID *id)
 
   /* Free markers & preview. */
   action.markers_legacy.free_no_destruct();
-  BKE_free_time_markers(action.time_markers, false);
+  BKE_time_markers_free(action.time_markers, false);
   BKE_previewimg_id_free(&action.id);
 
   BLI_assert(action.is_empty());

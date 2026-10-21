@@ -1043,7 +1043,7 @@ static void rna_Action_pose_markers_remove(bAction *act,
     return;
   }
 
-  BKE_free_time_marker(*marker, true);
+  BKE_time_marker_free(*marker, true);
   marker_ptr->invalidate();
 }
 

@@ -1274,7 +1274,7 @@ static void ed_marker_duplicate_apply(bContext *C)
   for (TimeMarker &marker : *markers) {
     if (marker.flag & TIME_MARKER_SELECTED) {
       /* Create and set up new marker. */
-      TimeMarker *newmarker = BKE_copy_time_marker(marker, 0);
+      TimeMarker *newmarker = BKE_time_marker_copy(marker, 0);
 
       /* Deselect old marker. */
       marker.flag &= ~TIME_MARKER_SELECTED;
@@ -1809,7 +1809,7 @@ static wmOperatorStatus ed_marker_delete_exec(bContext *C, wmOperator * /*op*/)
   for (TimeMarker &marker : markers->items_mutable()) {
     if (marker.flag & TIME_MARKER_SELECTED) {
       markers->remove(&marker);
-      BKE_free_time_marker(marker, true);
+      BKE_time_marker_free(marker, true);
       changed = true;
     }
   }
@@ -1958,7 +1958,7 @@ static wmOperatorStatus ed_marker_make_links_scene_exec(bContext *C, wmOperator 
   /* copy markers */
   for (TimeMarker &marker : *markers) {
     if (marker.flag & TIME_MARKER_SELECTED) {
-      marker_new = BKE_copy_time_marker(marker, 0);
+      marker_new = BKE_time_marker_copy(marker, 0);
       scene_to->time_markers.add(marker_new);
     }
   }

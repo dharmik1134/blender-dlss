@@ -52,7 +52,7 @@ struct TimeMarkers {
    *
    * Free the copy with `free_no_destruct()`.
    *
-   * See BKE_copy_time_markers for a version that allows independent use.
+   * See BKE_time_markers_copy for a version that allows independent use.
    */
   void copy_from(const TimeMarkers &src);
   /**
@@ -106,7 +106,7 @@ struct TimeMarkers {
     return list.is_empty();
   }
 
-  /* Frees the memory allocated by the marker list. See BKE_free_time_markers. */
+  /* Frees the memory allocated by the marker list. See BKE_time_markers_free. */
   void free_no_destruct()
   {
     list.free_no_destruct();
@@ -118,9 +118,9 @@ struct TimeMarkers {
   }
 
   void add(TimeMarker *marker);
-  /* Removes a marker from the list without deallocating it. See BKE_free_time_marker. */
+  /* Removes a marker from the list without deallocating it. See BKE_time_marker_free. */
   bool remove(int index);
-  /* Removes a marker from the list without deallocating it. See BKE_free_time_marker. */
+  /* Removes a marker from the list without deallocating it. See BKE_time_marker_free. */
   bool remove(TimeMarker *marker);
 
   /* \return the marker with the given index. */

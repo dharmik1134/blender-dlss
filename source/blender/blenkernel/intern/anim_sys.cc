@@ -3965,7 +3965,7 @@ void BKE_time_markers_blend_read(BlendDataReader *reader,
   }
 }
 
-TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, int flag)
+TimeMarker *BKE_time_marker_copy(const TimeMarker &marker_src, int flag)
 {
   TimeMarker *marker_dst = MEM_dupalloc(&marker_src);
   if (marker_dst->prop != nullptr) {
@@ -3974,7 +3974,7 @@ TimeMarker *BKE_copy_time_marker(const TimeMarker &marker_src, int flag)
   return marker_dst;
 }
 
-void BKE_copy_time_markers(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag)
+void BKE_time_markers_copy(TimeMarkers &markers_dst, const TimeMarkers &markers_src, int flag)
 {
   markers_dst.copy_from(markers_src);
 
@@ -3985,7 +3985,7 @@ void BKE_copy_time_markers(TimeMarkers &markers_dst, const TimeMarkers &markers_
   }
 }
 
-void BKE_free_time_marker(TimeMarker &marker, bool do_id_user)
+void BKE_time_marker_free(TimeMarker &marker, bool do_id_user)
 {
   if (marker.prop != nullptr) {
     IDP_FreeProperty_ex(marker.prop, do_id_user);
@@ -3993,10 +3993,10 @@ void BKE_free_time_marker(TimeMarker &marker, bool do_id_user)
   MEM_delete(&marker);
 }
 
-void BKE_free_time_markers(TimeMarkers &markers, bool do_id_user)
+void BKE_time_markers_free(TimeMarkers &markers, bool do_id_user)
 {
   for (TimeMarker &marker : markers.items_mutable()) {
-    BKE_free_time_marker(marker, do_id_user);
+    BKE_time_marker_free(marker, do_id_user);
   }
   markers.clear_no_delete();
 }
