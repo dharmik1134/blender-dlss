@@ -62,6 +62,7 @@
 {
   [super touchesBeganWithEvent:event];
   [self updateTouches:event];
+
   self.state = (self.state == NSGestureRecognizerStatePossible) ? NSGestureRecognizerStateBegan :
                                                                   NSGestureRecognizerStateChanged;
 }
@@ -70,6 +71,7 @@
 {
   [super touchesMovedWithEvent:event];
   [self updateTouches:event];
+
   self.state = NSGestureRecognizerStateChanged;
 }
 
@@ -77,6 +79,7 @@
 {
   [super touchesEndedWithEvent:event];
   [self updateTouches:event];
+
   self.state = (touch_count_ == 0) ? NSGestureRecognizerStateEnded :
                                      NSGestureRecognizerStateChanged;
 }
@@ -85,6 +88,7 @@
 {
   [super touchesCancelledWithEvent:event];
   [self updateTouches:event];
+
   self.state = NSGestureRecognizerStateCancelled;
 }
 
@@ -186,6 +190,7 @@
                                view:(NSView *)view
 {
   self = [super init];
+
   if (self) {
     system_cocoa_ = system;
     window_cocoa_ = window;
@@ -238,6 +243,7 @@
                             initWithTarget:self
                                     action:@selector(rotateAction:)]];
   }
+
   return self;
 }
 
