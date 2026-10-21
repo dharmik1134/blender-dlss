@@ -6,6 +6,8 @@
  * \ingroup nodes
  */
 
+#include <optional>
+
 #include "BLI_listbase_iterator.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_rotation_c.hh"
@@ -14,7 +16,6 @@
 #include "BLI_rect.hh"
 #include "BLI_string.hh"
 
-#include "BKE_camera.h"
 #include "BKE_compositor.hh"
 #include "BKE_context.hh"
 #include "BKE_image.hh"
@@ -102,7 +103,7 @@ struct ViewportCompositorBounds {
   /* Bounds of the visible part of the composited image. */
   float2 data_min = {0.0f, 0.0f};
   float2 data_size = {0.0f, 0.0f};
-  /* Offset of the visible part within the whole image, matching #ImBuf::display_offset. */
+  /* Offset of the data window within the display window. */
   float2 data_offset = {0.0f, 0.0f};
 };
 
@@ -111,46 +112,42 @@ static bool view3d_compositor_bounds(const bContext &C, ViewportCompositorBounds
   const View3D *v3d = CTX_wm_view3d(&C);
   const RegionView3D *rv3d = CTX_wm_region_view3d(&C);
   const ARegion *region = CTX_wm_region(&C);
-  if (v3d == nullptr || rv3d == nullptr || region == nullptr) {
+  const Scene *scene = CTX_data_scene(&C);
+  const Depsgraph *depsgraph = CTX_data_depsgraph_pointer(&C);
+  if (v3d == nullptr || rv3d == nullptr || region == nullptr || scene == nullptr ||
+      depsgraph == nullptr)
+  {
     return false;
   }
 
-  /* Outside of camera view the viewport compositor covers the whole viewport. */
-  r_bounds.display_min = float2(0.0f);
-  r_bounds.display_size = float2(region->winx, region->winy);
-
-  if (rv3d->persp == RV3D_CAMOB && v3d->camera != nullptr) {
-    const rctf camera_region = BKE_camera_view_border(CTX_data_scene(&C),
-                                                      CTX_data_depsgraph_pointer(&C),
-                                                      v3d,
-                                                      rv3d,
-                                                      region->winx,
-                                                      region->winy,
-                                                      false,
-                                                      false,
-                                                      true);
-    r_bounds.display_min = float2(camera_region.xmin, camera_region.ymin);
-    r_bounds.display_size = float2(BLI_rctf_size_x(&camera_region),
-                                   BLI_rctf_size_y(&camera_region));
+  const int2 region_size(region->winx, region->winy);
+  const std::optional<bke::compositor::ViewportCompositingRegion> compositor_region =
+      bke::compositor::get_viewport_compositing_region(*scene,
+                                                       *depsgraph,
+                                                       *v3d,
+                                                       *rv3d,
+                                                       region_size,
+                                                       region_size,
+                                                       true);
+  if (!compositor_region) {
+    return false;
   }
 
-  // todo(habib): fix offset when zoomed in. Check if proxy resolution solves it
-  r_bounds.data_min = float2(math::max(r_bounds.display_min.x, 0.0f),
-                             math::max(r_bounds.display_min.y, 0.0f));
-  const float2 data_max = float2(
-      math::min(r_bounds.display_min.x + r_bounds.display_size.x, float(region->winx)),
-      math::min(r_bounds.display_min.y + r_bounds.display_size.y, float(region->winy)));
-  r_bounds.data_size = data_max - r_bounds.data_min;
-  r_bounds.data_offset = r_bounds.data_min - r_bounds.display_min;
-
-  return !math::is_any_zero(r_bounds.data_size) && !math::is_any_zero(r_bounds.display_size);
+  r_bounds.display_min = float2(compositor_region->display_min);
+  r_bounds.display_size = float2(compositor_region->display_size);
+  r_bounds.data_min = float2(compositor_region->data_min);
+  r_bounds.data_size = float2(compositor_region->data_size);
+  r_bounds.data_offset = float2(compositor_region->data_offset);
+  return true;
 }
 
-// todo(habib): doc
+/** The coordinate space in which a compositor gizmo is defined. */
 enum class ViewportGizmoSpace {
+  /** Image pixel coordinates relative to the center of the visible (data) window. */
   Data,
+  /** Image coordinates relative to the center of the whole (display) window. */
   Display,
-  // todo(habib): solve with proxy resolution
+  /** Normalized coordinates relative to the data window. */
   DataNormalized,
 };
 

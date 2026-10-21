@@ -12,6 +12,7 @@
 #include <string>
 
 #include "BLI_map.hh"
+#include "BLI_math_vector_types.hh"
 #include "BLI_mutex.hh"
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
@@ -24,6 +25,7 @@ namespace blender {
 struct Scene;
 struct View3D;
 struct RegionView3D;
+struct Depsgraph;
 struct BlendWriter;
 struct BlendDataReader;
 struct Main;
@@ -195,6 +197,32 @@ bool is_viewport_compositor_enabled(const View3D &view_3d, const RegionView3D &r
 
 /* Checks if the viewport compositor is currently being used in any 3D viewport. */
 bool is_viewport_compositor_used(const bContext &context);
+
+/**
+ * The region of the viewport covered by the compositor image, in viewport pixels.
+ */
+struct ViewportCompositingRegion {
+  /* Bounds of the whole composited image. */
+  int2 display_min = int2(0);
+  int2 display_size = int2(0);
+  /* Bounds of the visible part of the composited image. */
+  int2 data_min = int2(0);
+  int2 data_size = int2(0);
+  /* Offset of the data window within the display window. */
+  int2 data_offset = int2(0);
+};
+
+/**
+ * Computes the viewport-space region of the image composited by the viewport compositor.
+ */
+std::optional<ViewportCompositingRegion> get_viewport_compositing_region(
+    const Scene &scene,
+    const Depsgraph &depsgraph,
+    const View3D &view_3d,
+    const RegionView3D &region_view_3d,
+    int2 region_size,
+    int2 viewport_size,
+    bool use_camera_region);
 
 /* --------------------------------------------------------------------
  * Depsgraph.

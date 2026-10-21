@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include <optional>
+
 #include "BLI_bounds.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_types.hh"
@@ -11,10 +13,8 @@
 #include "DNA_layer_types.h"
 #include "DNA_node_types.h"
 #include "DNA_scene_types.h"
-#include "DNA_vec_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_camera.h"
 #include "BKE_compositor.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_node.hh"
@@ -101,31 +101,30 @@ class Context : public compositor::Context {
   compositor::Domain get_compositing_domain() const override
   {
     const DRWContext *draw_ctx = DRW_context_get();
+    const int2 viewport_size = int2(draw_ctx->viewport_size_get());
 
-    /* No camera region or is a viewport render, the domain is the entire viewport. */
-    if (draw_ctx->rv3d->persp != RV3D_CAMOB || draw_ctx->is_viewport_image_render()) {
-      return compositor::Domain(int2(draw_ctx->viewport_size_get()));
+    if (draw_ctx->v3d == nullptr || draw_ctx->rv3d == nullptr || draw_ctx->region == nullptr) {
+      return compositor::Domain(viewport_size);
     }
 
-    const rctf camera_border = BKE_camera_view_border(draw_ctx->scene,
-                                                      draw_ctx->depsgraph,
-                                                      draw_ctx->v3d,
-                                                      draw_ctx->rv3d,
-                                                      draw_ctx->region->winx,
-                                                      draw_ctx->region->winy,
-                                                      false,
-                                                      false,
-                                                      true);
-    const Bounds<int2> camera_region = Bounds<int2>(
-        int2(int(camera_border.xmin), int(camera_border.ymin)),
-        int2(int(camera_border.xmax), int(camera_border.ymax)));
+    const std::optional<bke::compositor::ViewportCompositingRegion> region =
+        bke::compositor::get_viewport_compositing_region(
+            *draw_ctx->scene,
+            *draw_ctx->depsgraph,
+            *draw_ctx->v3d,
+            *draw_ctx->rv3d,
+            int2(draw_ctx->region->winx, draw_ctx->region->winy),
+            viewport_size,
+            !draw_ctx->is_viewport_image_render());
 
-    const Bounds<int2> render_region = Bounds<int2>(int2(0), int2(draw_ctx->viewport_size_get()));
-    const Bounds<int2> border_region = bounds::intersect(render_region, camera_region).value();
+    if (!region) {
+      /* No camera region, the domain covers the entire viewport. */
+      return compositor::Domain(viewport_size);
+    }
 
-    compositor::Domain domain = compositor::Domain(camera_region.size());
-    domain.data_size = border_region.size();
-    domain.data_offset = border_region.min - camera_region.min;
+    compositor::Domain domain = compositor::Domain(region->display_size);
+    domain.data_size = region->data_size;
+    domain.data_offset = region->data_offset;
     return domain;
   }
 
@@ -135,27 +134,25 @@ class Context : public compositor::Context {
   {
     const DRWContext *draw_ctx = DRW_context_get();
     const int2 viewport_size = int2(draw_ctx->viewport_size_get());
-    const Bounds<int2> render_region = Bounds<int2>(int2(0), viewport_size);
 
-    /* No camera region or is a viewport render, the domain is the entire viewport. */
-    if (draw_ctx->rv3d->persp != RV3D_CAMOB || draw_ctx->is_viewport_image_render()) {
-      return render_region;
+    if (draw_ctx->v3d == nullptr || draw_ctx->rv3d == nullptr || draw_ctx->region == nullptr) {
+      return Bounds<int2>(int2(0), viewport_size);
     }
 
-    const rctf camera_border = BKE_camera_view_border(draw_ctx->scene,
-                                                      draw_ctx->depsgraph,
-                                                      draw_ctx->v3d,
-                                                      draw_ctx->rv3d,
-                                                      draw_ctx->region->winx,
-                                                      draw_ctx->region->winy,
-                                                      false,
-                                                      false,
-                                                      true);
-    const Bounds<int2> camera_region = Bounds<int2>(
-        int2(int(camera_border.xmin), int(camera_border.ymin)),
-        int2(int(camera_border.xmax), int(camera_border.ymax)));
+    const std::optional<bke::compositor::ViewportCompositingRegion> region =
+        bke::compositor::get_viewport_compositing_region(
+            *draw_ctx->scene,
+            *draw_ctx->depsgraph,
+            *draw_ctx->v3d,
+            *draw_ctx->rv3d,
+            int2(draw_ctx->region->winx, draw_ctx->region->winy),
+            viewport_size,
+            !draw_ctx->is_viewport_image_render());
 
-    return bounds::intersect(render_region, camera_region).value_or(Bounds<int2>(int2(0)));
+    if (!region) {
+      return Bounds<int2>(int2(0));
+    }
+    return Bounds<int2>(region->data_min, region->data_min + region->data_size);
   }
 
   void write_output(const compositor::Result &result)

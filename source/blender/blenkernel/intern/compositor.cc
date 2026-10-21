@@ -11,10 +11,12 @@
 
 #include <fmt/format.h>
 
+#include "BLI_bounds.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_index_range.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_base.hh"
+#include "BLI_math_vector_types.hh"
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_string_utf8.hh"
@@ -38,6 +40,7 @@
 
 #include "BKE_anim_data.hh"
 #include "BKE_animsys.hh"
+#include "BKE_camera.h"
 #include "BKE_compositor.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_compute_contexts.hh"
@@ -635,6 +638,49 @@ bool is_viewport_compositor_used(const bContext &context)
   }
 
   return false;
+}
+
+std::optional<ViewportCompositingRegion> get_viewport_compositing_region(
+    const Scene &scene,
+    const Depsgraph &depsgraph,
+    const View3D &view_3d,
+    const RegionView3D &region_view_3d,
+    const int2 region_size,
+    const int2 viewport_size,
+    const bool use_camera_region)
+{
+  ViewportCompositingRegion region;
+  region.display_size = viewport_size;
+  region.data_size = viewport_size;
+
+  if (!use_camera_region || region_view_3d.persp != RV3D_CAMOB || view_3d.camera == nullptr) {
+    return region;
+  }
+
+  const rctf camera_border = BKE_camera_view_border(&scene,
+                                                    &depsgraph,
+                                                    &view_3d,
+                                                    &region_view_3d,
+                                                    region_size.x,
+                                                    region_size.y,
+                                                    false,
+                                                    false,
+                                                    true);
+  const Bounds<int2> camera_region(int2(int(camera_border.xmin), int(camera_border.ymin)),
+                                   int2(int(camera_border.xmax), int(camera_border.ymax)));
+  const Bounds<int2> viewport_region(int2(0), viewport_size);
+  const std::optional<Bounds<int2>> data_region = bounds::intersect(viewport_region,
+                                                                    camera_region);
+  if (!data_region) {
+    return std::nullopt;
+  }
+
+  region.display_min = camera_region.min;
+  region.display_size = camera_region.size();
+  region.data_min = data_region->min;
+  region.data_size = data_region->size();
+  region.data_offset = data_region->min - camera_region.min;
+  return region;
 }
 
 /* --------------------------------------------------------------------
