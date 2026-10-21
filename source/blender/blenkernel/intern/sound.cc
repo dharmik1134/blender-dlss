@@ -694,10 +694,13 @@ static void sound_evaluate_scene_audio_animation(Depsgraph *depsgraph,
                                                  const float ctime,
                                                  const Set<ParsedRNAPathRef> &rna_paths)
 {
+  if (scene_eval->adt == nullptr) {
+    return;
+  }
   const AnimationEvalContext anim_eval_context = BKE_animsys_eval_context_construct(depsgraph,
                                                                                     ctime);
   BKE_animsys_evaluate_action_nla(
-      &scene_eval->id, scene_eval->adt, &anim_eval_context, false, &rna_paths);
+      {scene_eval->id, *scene_eval->adt}, anim_eval_context, false, &rna_paths);
 }
 
 static void sound_sync_scene_audio_current_frame(Depsgraph *depsgraph, Scene *scene_eval)

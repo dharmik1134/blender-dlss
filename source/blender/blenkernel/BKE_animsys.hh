@@ -35,6 +35,7 @@ struct KeyingSet;
 struct LibraryForeachIDData;
 struct Main;
 struct NlaKeyframingContext;
+struct OwnedAnimData;
 struct PathResolvedRNA;
 struct PointerRNA;
 struct PropertyRNA;
@@ -329,9 +330,8 @@ bool BKE_animsys_write_to_rna_path(PathResolvedRNA *anim_rna,
  * \param rna_path_filter: when given, only properties with these RNA paths are evaluated and
  * written. Other properties are left untouched.
  */
-void BKE_animsys_evaluate_action_nla(ID *id,
-                                     AnimData *adt,
-                                     const AnimationEvalContext *anim_eval_context,
+void BKE_animsys_evaluate_action_nla(OwnedAnimData owned_adt,
+                                     const AnimationEvalContext &anim_eval_context,
                                      bool flush_to_original,
                                      const Set<ParsedRNAPathRef> *rna_path_filter = nullptr);
 

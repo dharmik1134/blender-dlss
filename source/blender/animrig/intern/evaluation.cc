@@ -151,6 +151,25 @@ static void animsys_write_orig_anim_rna(PointerRNA *ptr,
   }
 }
 
+/**
+ * The F-Curves to evaluate: all of \a fcurves without \a rna_path_filter, otherwise the ones
+ * animating the filtered RNA paths, stored in \a r_filtered_fcurves.
+ */
+static Span<FCurve *> fcurves_to_evaluate(const Span<FCurve *> fcurves,
+                                          const Set<ParsedRNAPathRef> *rna_path_filter,
+                                          Vector<FCurve *> &r_filtered_fcurves)
+{
+  if (!rna_path_filter) {
+    return fcurves;
+  }
+  for (FCurve *fcu : fcurves) {
+    if (rna_path_filter->contains(fcu->rna_path_parsed())) {
+      r_filtered_fcurves.append(fcu);
+    }
+  }
+  return r_filtered_fcurves;
+}
+
 static EvaluationResult evaluate_keyframe_data(PointerRNA &animated_id_ptr,
                                                StripKeyframeData &strip_data,
                                                const slot_handle_t slot_handle,
@@ -162,19 +181,12 @@ static EvaluationResult evaluate_keyframe_data(PointerRNA &animated_id_ptr,
     return {};
   }
 
-  Span<FCurve *> fcurves = channelbag_for_slot->fcurves();
   /* Select filtered F-Curves up front, so that threads are only used for the evaluated ones.
    * Skipping F-Curves doesn't affect the other properties as long as Actions are limited to a
    * single layer and strip. */
   Vector<FCurve *> filtered_fcurves;
-  if (rna_path_filter) {
-    for (FCurve *fcu : fcurves) {
-      if (rna_path_filter->contains(fcu->rna_path_parsed())) {
-        filtered_fcurves.append(fcu);
-      }
-    }
-    fcurves = filtered_fcurves;
-  }
+  const Span<FCurve *> fcurves = fcurves_to_evaluate(
+      channelbag_for_slot->fcurves(), rna_path_filter, filtered_fcurves);
   /* Stores true for FCurves with successfully resolved RNA paths. */
   Array<bool> valid(fcurves.size(), false);
   Array<float> results(fcurves.size());
