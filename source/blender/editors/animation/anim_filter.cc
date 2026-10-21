@@ -195,7 +195,7 @@ static bool actedit_get_context(bAnimContext *ac, SpaceAction *saction)
       ac->data = ac->active_action;
 
       if (ac->active_action && (saction->flag & SACTION_POSEMARKERS_SHOW)) {
-        ac->markers = &ac->active_action->markers;
+        ac->markers = &ac->active_action->time_markers;
       }
 
       return true;
@@ -205,7 +205,7 @@ static bool actedit_get_context(bAnimContext *ac, SpaceAction *saction)
       ac->data = actedit_get_shapekeys(ac);
 
       if (ac->active_action && (saction->flag & SACTION_POSEMARKERS_SHOW)) {
-        ac->markers = &ac->active_action->markers;
+        ac->markers = &ac->active_action->time_markers;
       }
 
       return true;
@@ -427,7 +427,7 @@ bool ANIM_animdata_get_context(const bContext *C, bAnimContext *ac)
   ac->view_layer = CTX_data_view_layer(C);
   if (scene) {
     /* This may be overwritten by actedit_get_context() when pose markers should be shown. */
-    ac->markers = &scene->markers;
+    ac->markers = &scene->time_markers;
   }
   if (scene && ac->view_layer) {
     BKE_view_layer_synced_ensure(*bmain, scene, ac->view_layer);

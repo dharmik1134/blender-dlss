@@ -538,7 +538,7 @@ static wmOperatorStatus sequencer_retiming_key_delete_invoke(bContext *C,
                                                              const wmEvent *event)
 {
   Scene *scene = CTX_data_sequencer_scene(C);
-  TimeMarkers *markers = &scene->markers;
+  TimeMarkers *markers = &scene->time_markers;
 
   if (!markers->is_empty()) {
     ARegion *region = CTX_wm_region(C);

@@ -120,7 +120,7 @@ static wmOperatorStatus act_markers_make_local_exec(bContext *C, wmOperator * /*
   for (TimeMarker &marker : markers->items_mutable()) {
     if (marker.flag & TIME_MARKER_SELECTED) {
       markers->remove(&marker);
-      act->markers.add(&marker);
+      act->time_markers.add(&marker);
     }
   }
 

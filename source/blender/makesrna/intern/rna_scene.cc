@@ -2522,7 +2522,7 @@ static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
   marker->flag = TIME_MARKER_SELECTED;
   marker->frame = frame;
   STRNCPY_UTF8(marker->name, name);
-  scene->markers.add(marker);
+  scene->time_markers.add(marker);
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);
   WM_main_add_notifier(NC_ANIMATION | ND_MARKERS, nullptr);
@@ -2533,7 +2533,7 @@ static TimeMarker *rna_TimeLine_add(Scene *scene, const char name[], int frame)
 static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *marker_ptr)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
-  if (!scene->markers.remove(marker)) {
+  if (!scene->time_markers.remove(marker)) {
     BKE_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in scene '%s'",
@@ -2551,7 +2551,7 @@ static void rna_TimeLine_remove(Scene *scene, ReportList *reports, PointerRNA *m
 
 static void rna_TimeLine_clear(Scene *scene)
 {
-  BKE_free_time_markers(scene->markers, true);
+  BKE_free_time_markers(scene->time_markers, true);
 
   WM_main_add_notifier(NC_SCENE | ND_MARKERS, nullptr);
   WM_main_add_notifier(NC_ANIMATION | ND_MARKERS, nullptr);
@@ -9663,7 +9663,7 @@ void RNA_def_scene(BlenderRNA *brna)
 
   /* Markers */
   prop = RNA_def_property(srna, "timeline_markers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "markers.list", nullptr);
+  RNA_def_property_collection_sdna(prop, nullptr, "time_markers.list", nullptr);
   RNA_def_property_struct_type(prop, "TimelineMarker");
   RNA_def_property_ui_text(
       prop, "Timeline Markers", "Markers used in all timelines for the current scene");

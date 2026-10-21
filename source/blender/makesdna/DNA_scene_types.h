@@ -2903,11 +2903,11 @@ struct Scene {
   struct RenderData r;
   struct AudioData audio;
 
-  /** Deprecated, use markers instead. */
+  /** Deprecated, use time_markers instead. */
   DNA_DEPRECATED ListBaseT<TimeMarker> markers_legacy = {nullptr, nullptr};
 
   /** Markers on the timeline. */
-  struct TimeMarkers markers;
+  struct TimeMarkers time_markers;
 
   ListBaseT<TransformOrientation> transform_spaces = {nullptr, nullptr};
 

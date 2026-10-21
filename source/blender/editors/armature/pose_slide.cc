@@ -1589,7 +1589,7 @@ static float find_last_key(const ListBaseT<SlideSubject> *slide_subjects)
 static void get_selected_marker_positions(Scene *scene, ListBaseT<FrameLink> *target_frames)
 {
   ListBaseT<CfraElem> selected_markers = {nullptr, nullptr};
-  ED_markers_make_cfra_list(&scene->markers, &selected_markers, true);
+  ED_markers_make_cfra_list(&scene->time_markers, &selected_markers, true);
   for (const CfraElem &marker : selected_markers) {
     FrameLink *link = MEM_new_zeroed<FrameLink>("Marker Key Link");
     link->frame = marker.cfra;

@@ -449,8 +449,8 @@ struct BLO_Write_IDBuffer {
  * writer->write_struct(clmd->sim_parms);
  * BLO_read_struct(reader, ClothSimSettings, &clmd->sim_parms);
  *
- * writer->write_struct_list(&action->markers);
- * BLO_read_struct_list(reader, TimeMarker, &action->markers);
+ * writer->write_struct_list(&action->time_markers);
+ * BLO_read_struct_list(reader, TimeMarker, &action->time_markers);
  *
  * writer->write_int32_array(hmd->totindex, hmd->indexar);
  * if (!BLO_read_array(reader, &hmd->indexar, hmd->totindex)) {

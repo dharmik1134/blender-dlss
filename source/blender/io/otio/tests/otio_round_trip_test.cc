@@ -276,16 +276,16 @@ TEST_F(OTIOTest, TimelineSettings)
   TimeMarker *marker = MEM_new<TimeMarker>(__func__);
   marker->frame = 10;
   STRNCPY(marker->name, "Marker");
-  scene->markers.add(marker);
+  scene->time_markers.add(marker);
 
   Scene *imported = round_trip(scene);
   ASSERT_NE(imported, nullptr);
   EXPECT_EQ(imported->r.frs_sec, 30);
   EXPECT_FLOAT_EQ(imported->r.frs_sec_base, 1.001f);
   EXPECT_EQ(imported->r.sfra, 1);
-  ASSERT_EQ(imported->markers.count(), 1);
-  EXPECT_EQ(imported->markers.get_at_index(0)->frame, 10);
-  EXPECT_STREQ(imported->markers.get_at_index(0)->name, "Marker");
+  ASSERT_EQ(imported->time_markers.count(), 1);
+  EXPECT_EQ(imported->time_markers.get_at_index(0)->frame, 10);
+  EXPECT_STREQ(imported->time_markers.get_at_index(0)->name, "Marker");
   EXPECT_TRUE(read_otio()->tracks()->children().empty());
 }
 
@@ -639,9 +639,9 @@ TEST_F(OTIOTest, MarkerSchemaVersion2)
 
   Scene *imported = import_otio();
   ASSERT_NE(imported, nullptr);
-  ASSERT_EQ(imported->markers.count(), 1);
-  EXPECT_EQ(imported->markers.get_at_index(0)->frame, 5);
-  EXPECT_STREQ(imported->markers.get_at_index(0)->name, "Old");
+  ASSERT_EQ(imported->time_markers.count(), 1);
+  EXPECT_EQ(imported->time_markers.get_at_index(0)->frame, 5);
+  EXPECT_STREQ(imported->time_markers.get_at_index(0)->name, "Old");
 }
 
 TEST_F(OTIOTest, ResolveMetadata)

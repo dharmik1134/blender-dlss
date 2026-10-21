@@ -1025,7 +1025,7 @@ static TimeMarker *rna_Action_pose_markers_new(bAction *act, const char name[])
   marker->flag = TIME_MARKER_SELECTED;
   marker->frame = 1;
   STRNCPY_UTF8(marker->name, name);
-  act->markers.add(marker);
+  act->time_markers.add(marker);
   return marker;
 }
 
@@ -1034,7 +1034,7 @@ static void rna_Action_pose_markers_remove(bAction *act,
                                            PointerRNA *marker_ptr)
 {
   TimeMarker *marker = static_cast<TimeMarker *>(marker_ptr->data);
-  if (!act->markers.remove(marker)) {
+  if (!act->time_markers.remove(marker)) {
     BKE_reportf(reports,
                 RPT_ERROR,
                 "Timeline marker '%s' not found in action '%s'",
@@ -1051,7 +1051,7 @@ static PointerRNA rna_Action_active_pose_marker_get(PointerRNA *ptr)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
   return RNA_pointer_create_with_parent(
-      *ptr, RNA_TimelineMarker, act->markers.get_at_index(act->active_marker - 1));
+      *ptr, RNA_TimelineMarker, act->time_markers.get_at_index(act->active_marker - 1));
 }
 
 static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
@@ -1059,7 +1059,7 @@ static void rna_Action_active_pose_marker_set(PointerRNA *ptr,
                                               ReportList * /*reports*/)
 {
   bAction *act = static_cast<bAction *>(ptr->data);
-  act->active_marker = act->markers.find_index(static_cast<TimeMarker *>(value.data)) + 1;
+  act->active_marker = act->time_markers.find_index(static_cast<TimeMarker *>(value.data)) + 1;
 }
 
 static int rna_Action_active_pose_marker_index_get(PointerRNA *ptr)
@@ -1080,7 +1080,7 @@ static void rna_Action_active_pose_marker_index_range(
   bAction *act = static_cast<bAction *>(ptr->data);
 
   *min = 0;
-  *max = max_ii(0, act->markers.count() - 1);
+  *max = max_ii(0, act->time_markers.count() - 1);
 }
 
 static bool rna_Action_is_empty_get(PointerRNA *ptr)
@@ -2564,7 +2564,7 @@ static void rna_def_action(BlenderRNA *brna)
   rna_def_action_layers(brna, prop);
 
   prop = RNA_def_property(srna, "pose_markers", PROP_COLLECTION, PROP_NONE);
-  RNA_def_property_collection_sdna(prop, nullptr, "markers.list", nullptr);
+  RNA_def_property_collection_sdna(prop, nullptr, "time_markers.list", nullptr);
   RNA_def_property_struct_type(prop, "TimelineMarker");
   /* Use lib exception so the list isn't grayed out;
    * adding/removing is still banned though, see #45689. */

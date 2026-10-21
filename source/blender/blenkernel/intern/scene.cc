@@ -324,7 +324,7 @@ static void scene_copy_data(Main *bmain,
     BKE_view_layer_copy_data(scene_dst, scene_src, view_layer_dst, view_layer_src, flag_subdata);
   }
 
-  BKE_copy_time_markers(scene_dst->markers, scene_src->markers, flag);
+  BKE_copy_time_markers(scene_dst->time_markers, scene_src->time_markers, flag);
 
   BLI_duplicatelist(&(scene_dst->transform_spaces), &(scene_src->transform_spaces));
   BLI_duplicatelist(&(scene_dst->r.views), &(scene_src->r.views));
@@ -409,7 +409,7 @@ static void scene_free_data(ID *id)
   }
 
   scene->markers_legacy.free_no_destruct();
-  BKE_free_time_markers(scene->markers, do_id_user);
+  BKE_free_time_markers(scene->time_markers, do_id_user);
   scene->transform_spaces.free_no_destruct();
   scene->r.views.free_no_destruct();
 
@@ -954,7 +954,7 @@ static void scene_foreach_id(ID *id, LibraryForeachIDData *data)
     }
   }
 
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->time_markers) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
@@ -1197,8 +1197,8 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   }
 
   /* Forwards compatibility for markers. */
-  sce->markers_legacy.first_ = sce->markers.list.first_;
-  sce->markers_legacy.last_ = sce->markers.list.last_;
+  sce->markers_legacy.first_ = sce->time_markers.list.first_;
+  sce->markers_legacy.last_ = sce->time_markers.list.last_;
 
   /* write LibData */
   writer->write_id_struct(id_address, sce);
@@ -1302,7 +1302,7 @@ static void scene_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   }
 
   /* writing dynamic list of time-markers to the blend file */
-  BKE_time_markers_blend_write(writer, sce->markers);
+  BKE_time_markers_blend_write(writer, sce->time_markers);
 
   /* writing dynamic list of TransformOrientations to the blend file */
   for (TransformOrientation &ts : sce->transform_spaces) {
@@ -1524,7 +1524,7 @@ static void scene_blend_read_data(BlendDataReader *reader, ID *id)
   /* Runtime */
   sce->r.mode &= ~R_NO_CAMERA_SWITCH;
 
-  BKE_time_markers_blend_read(reader, sce->markers, sce->markers_legacy);
+  BKE_time_markers_blend_read(reader, sce->time_markers, sce->markers_legacy);
 
   BLO_read_struct_list(reader, TransformOrientation, &(sce->transform_spaces));
   BLO_read_struct_list(reader, SceneRenderLayer, &(sce->r.layers));
@@ -2463,7 +2463,7 @@ Object *BKE_scene_camera_switch_find(const Scene *scene, const int time)
   Object *camera = nullptr;
   Object *first_camera = nullptr;
 
-  for (TimeMarker &m : scene->markers) {
+  for (TimeMarker &m : scene->time_markers) {
     if (m.camera && (m.camera->visibility_flag & OB_HIDE_RENDER) == 0) {
       if ((m.frame <= time) && (m.frame > frame)) {
         camera = m.camera;

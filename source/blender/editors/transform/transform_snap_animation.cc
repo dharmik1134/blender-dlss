@@ -62,7 +62,7 @@ void snapFrameTransform(TransInfo *t,
       /* Snap to nearest marker. */
       /* TODO: need some more careful checks for where data comes from. */
       const float nearest_marker_time = float(
-          ED_markers_find_nearest_marker_time(&t->scene->markers, val_final));
+          ED_markers_find_nearest_marker_time(&t->scene->time_markers, val_final));
       *r_val_final = nearest_marker_time;
       break;
     }

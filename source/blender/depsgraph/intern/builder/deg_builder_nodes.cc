@@ -1327,7 +1327,7 @@ void DepsgraphNodeBuilder::build_action(bAction *action)
   build_idproperties(action->id.properties);
   build_idproperties(action->id.system_properties);
 
-  for (TimeMarker &marker : action->markers) {
+  for (TimeMarker &marker : action->time_markers) {
     build_idproperties(marker.prop);
   }
 
@@ -1423,7 +1423,7 @@ void DepsgraphNodeBuilder::build_driver_scene_camera_variable(Scene *scene,
                                                               const char *camera_path)
 {
   /* This skips scene->camera, which was already handled by the caller. */
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->time_markers) {
     if (!ELEM(marker.camera, nullptr, scene->camera)) {
       PointerRNA camera_ptr = RNA_id_pointer_create(&marker.camera->id);
       build_driver_id_property(camera_ptr, camera_path);

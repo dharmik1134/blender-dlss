@@ -1428,7 +1428,7 @@ static void draw_frame_info(Scene *scene, int xoffset, int *yoffset)
   }
   else {
     /* Draw marker name on current frame, if any. */
-    const TimeMarker *marker = scene->markers.get_at_frame(cfra);
+    const TimeMarker *marker = scene->time_markers.get_at_frame(cfra);
 
     if (marker) {
       info += msg_sep;

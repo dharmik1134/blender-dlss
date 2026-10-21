@@ -891,12 +891,12 @@ static void special_aftertrans_update__sequencer(bContext *C, TransInfo *t)
     if (t->mode == TFM_SEQ_SLIDE) {
       if (t->frame_side == 'B') {
         ED_markers_post_apply_transform(
-            &scene->markers, scene, TFM_TIME_TRANSLATE, t->values_final[0], t->frame_side);
+            &scene->time_markers, scene, TFM_TIME_TRANSLATE, t->values_final[0], t->frame_side);
       }
     }
     else if (ELEM(t->frame_side, 'L', 'R')) {
       ED_markers_post_apply_transform(
-          &scene->markers, scene, TFM_TIME_EXTEND, t->values_final[0], t->frame_side);
+          &scene->time_markers, scene, TFM_TIME_EXTEND, t->values_final[0], t->frame_side);
     }
   }
 

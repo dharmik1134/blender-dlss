@@ -42,7 +42,7 @@ void DepsgraphNodeBuilder::build_scene_camera(Scene *scene)
   if (scene->camera != nullptr) {
     build_object(-1, scene->camera, DEG_ID_LINKED_INDIRECTLY, true);
   }
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->time_markers) {
     if (!ELEM(marker.camera, nullptr, scene->camera)) {
       build_object(-1, marker.camera, DEG_ID_LINKED_INDIRECTLY, true);
     }
@@ -60,7 +60,7 @@ void DepsgraphNodeBuilder::build_scene_parameters(Scene *scene)
 
   add_operation_node(&scene->id, NodeType::SCENE, OperationCode::SCENE_EVAL);
 
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->time_markers) {
     build_idproperties(marker.prop);
   }
 }

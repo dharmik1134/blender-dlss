@@ -2034,7 +2034,7 @@ static void stampdata(
   }
 
   if (use_dynamic && scene->r.stamp & R_STAMP_MARKER) {
-    const TimeMarker *latest_marker = scene->markers.find_latest(scene->r.cfra);
+    const TimeMarker *latest_marker = scene->time_markers.find_latest(scene->r.cfra);
 
     if (latest_marker) {
       STRNCPY_UTF8(text, latest_marker->name);

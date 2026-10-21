@@ -75,7 +75,7 @@ TimeMarkers *ED_scene_markers_get(const bContext *C, Scene *scene)
 
   bAnimContext ac;
   if (!ANIM_animdata_get_context(C, &ac)) {
-    return &scene->markers;
+    return &scene->time_markers;
   }
   return ac.markers;
 }
@@ -116,15 +116,15 @@ TimeMarkers *ED_scene_markers_get_from_area(const Main &bmain,
   if (area->spacetype == SPACE_ACTION) {
     const SpaceAction *saction = area->spacedata.first_as<SpaceAction>();
     if (!(saction->flag & SACTION_POSEMARKERS_SHOW)) {
-      return &scene->markers;
+      return &scene->time_markers;
     }
   }
 
   bAction *active_action = ANIM_active_action_from_area(bmain, scene, view_layer, area);
   if (active_action) {
-    return &active_action->markers;
+    return &active_action->time_markers;
   }
-  return &scene->markers;
+  return &scene->time_markers;
 }
 
 /* ............. */
@@ -1959,7 +1959,7 @@ static wmOperatorStatus ed_marker_make_links_scene_exec(bContext *C, wmOperator 
   for (TimeMarker &marker : *markers) {
     if (marker.flag & TIME_MARKER_SELECTED) {
       marker_new = BKE_copy_time_marker(marker, 0);
-      scene_to->markers.add(marker_new);
+      scene_to->time_markers.add(marker_new);
     }
   }
 

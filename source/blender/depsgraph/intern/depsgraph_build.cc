@@ -109,7 +109,7 @@ void DEG_add_scene_camera_relation(DepsNodeHandle *node_handle,
 
   /* Like DepsgraphNodeBuilder::build_scene_camera(), we also need to account for other cameras
    * referenced by markers. */
-  for (TimeMarker &marker : scene->markers) {
+  for (TimeMarker &marker : scene->time_markers) {
     if (!ELEM(marker.camera, nullptr, scene->camera)) {
       DEG_add_object_relation(node_handle, marker.camera, component, description);
       if (marker.camera->type == OB_CAMERA) {

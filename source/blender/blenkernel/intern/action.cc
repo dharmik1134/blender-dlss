@@ -134,7 +134,7 @@ static void action_copy_data(Main * /*bmain*/,
 
   /* Duplicate the lists of groups and markers. */
   BLI_duplicatelist(&action_dst.groups, &action_src.groups);
-  BKE_copy_time_markers(action_dst.markers, action_src.markers, flag);
+  BKE_copy_time_markers(action_dst.time_markers, action_src.time_markers, flag);
 
   /* Copy F-Curves, fixing up the links as we go. */
   action_dst.curves.clear_no_delete();
@@ -234,7 +234,7 @@ static void action_free_data(ID *id)
 
   /* Free markers & preview. */
   action.markers_legacy.free_no_destruct();
-  BKE_free_time_markers(action.markers, false);
+  BKE_free_time_markers(action.time_markers, false);
   BKE_previewimg_id_free(&action.id);
 
   BLI_assert(action.is_empty());
@@ -300,7 +300,7 @@ static void action_foreach_id(ID *id, LibraryForeachIDData *data)
 #endif
   }
 
-  for (TimeMarker &marker : action.markers) {
+  for (TimeMarker &marker : action.time_markers) {
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, marker.camera, IDWALK_CB_NOP);
     BKE_LIB_FOREACHID_PROCESS_FUNCTION_CALL(
         data, IDP_foreach_property(marker.prop, IDP_TYPE_FILTER_ID, [&](IDProperty *prop) {
@@ -548,8 +548,8 @@ static void action_blend_write(BlendWriter *writer, ID *id, const void *id_addre
   }
 
   /* Forwards compatibility for markers. */
-  action.markers_legacy.first_ = action.markers.list.first_;
-  action.markers_legacy.last_ = action.markers.list.last_;
+  action.markers_legacy.first_ = action.time_markers.list.first_;
+  action.markers_legacy.last_ = action.time_markers.list.last_;
 
   writer->write_id_struct(id_address, static_cast<const bAction *>(&action));
   BKE_id_blend_write(writer, &action.id);
@@ -586,7 +586,7 @@ static void action_blend_write(BlendWriter *writer, ID *id, const void *id_addre
     writer->write_struct(&grp);
   }
 
-  BKE_time_markers_blend_write(writer, action.markers);
+  BKE_time_markers_blend_write(writer, action.time_markers);
 
   BKE_previewimg_blend_write(writer, action.preview);
 }
@@ -726,7 +726,7 @@ static void action_blend_read_data(BlendDataReader *reader, ID *id)
     }
   }
 
-  BKE_time_markers_blend_read(reader, action.markers, action.markers_legacy);
+  BKE_time_markers_blend_read(reader, action.time_markers, action.markers_legacy);
 
   /* End of reading legacy data. */
 
