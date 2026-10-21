@@ -232,9 +232,13 @@ static void set_prop_dist(TransInfo *t, const bool with_dist)
     tc->foreach_index_selected([&](const int /*i*/) { td_table_len++; });
   }
 
-  /* Pointers to selected's #TransData.
+  struct SelectedTDRef {
+    const TransDataContainer *tc;
+    int index;
+  };
+  /* References to selected's #TransData.
    * Used to find #TransData from the index returned by #KDTree::find_nearest. */
-  TransData **td_table = MEM_new_array_uninitialized<TransData *>(td_table_len, __func__);
+  SelectedTDRef *td_table = MEM_new_array_uninitialized<SelectedTDRef>(td_table_len, __func__);
 
   /* Selected's positions - in global or proj_vec space. */
   Array<float3> td_positions(td_table_len);
@@ -252,7 +256,7 @@ static void set_prop_dist(TransInfo *t, const bool with_dist)
       const float3 vec = prop_dist_loc_get(tc, i, use_island, proj_vec);
 
       td_positions[td_table_index] = vec;
-      td_table[td_table_index++] = td;
+      td_table[td_table_index++] = {tc, i};
     });
   }
   BLI_assert(td_table_index == td_table_len);
@@ -275,7 +279,7 @@ static void set_prop_dist(TransInfo *t, const bool with_dist)
 
       data_dist[i].rdist = -1.0f;
       if (td_index != -1) {
-        td->rdist = std::sqrt(distance_sq);
+        data_dist[i].rdist = std::sqrt(distance_sq);
         if (use_island) {
           /* Use center and axismtx of closest point found. */
           const SelectedTDRef &src = td_table[td_index];
