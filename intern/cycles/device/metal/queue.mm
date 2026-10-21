@@ -862,6 +862,35 @@ void *MetalDeviceQueue::native_queue()
   return mtlCommandQueue_;
 }
 
+void *MetalDeviceQueue::native_compute_encoder()
+{
+  close_compute_encoder();
+  close_blit_encoder();
+
+  if (!mtlCommandBuffer_) {
+    mtlCommandBuffer_ = [mtlCommandQueue_ commandBuffer];
+    [mtlCommandBuffer_ retain];
+  }
+  
+  mtlComputeEncoder_ = [mtlCommandBuffer_ computeCommandEncoder];
+  [mtlComputeEncoder_ retain];
+
+  return mtlComputeEncoder_;
+}
+
+void *MetalDeviceQueue::native_command_buffer()
+{
+  close_compute_encoder();
+  close_blit_encoder();
+  
+  if (!mtlCommandBuffer_) {
+    mtlCommandBuffer_ = [mtlCommandQueue_ commandBuffer];
+    [mtlCommandBuffer_ retain];
+  }
+  
+  return mtlCommandBuffer_;
+}
+
 unique_ptr<DeviceGraphicsInterop> MetalDeviceQueue::graphics_interop_create()
 {
   return make_unique<MetalDeviceGraphicsInterop>(this);

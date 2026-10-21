@@ -173,9 +173,14 @@ bool MetalFXDenoiser::denoise_filter_color_preprocess(const DenoiseContext &cont
     return true;
   }
   
-  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
-  id<MTLCommandBuffer> cmd = [queue commandBuffer];
-  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
+//  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
+//  id<MTLCommandBuffer> cmd = [queue commandBuffer];
+//  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
+  
+  MetalDeviceQueue *queue = static_cast<MetalDeviceQueue *>(denoiser_queue_.get());
+  id<MTLComputeCommandEncoder> encoder = (id<MTLComputeCommandEncoder>) queue->native_compute_encoder();
+  
+  encoder.label = @"MetalFX Color Preprocess";
   
   [encoder setComputePipelineState: (id<MTLComputePipelineState>) color_pre_pso];
   
@@ -204,19 +209,26 @@ bool MetalFXDenoiser::denoise_filter_color_preprocess(const DenoiseContext &cont
   MTLSize threadSize = MTLSizeMake(pso.threadExecutionWidth, pso.maxTotalThreadsPerThreadgroup / pso.threadExecutionWidth, 1);
   
   [encoder dispatchThreads: gridSize threadsPerThreadgroup: threadSize];
-  [encoder endEncoding];
+  queue->close_compute_encoder();
   
-  [cmd commit];
-  [cmd waitUntilCompleted];
+//  [encoder endEncoding];
+//  
+//  [cmd commit];
+//  [cmd waitUntilCompleted];
   
   return true;
 }
 
 bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
 {
-  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
-  id<MTLCommandBuffer> cmd = [queue commandBuffer];
-  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
+//  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
+//  id<MTLCommandBuffer> cmd = [queue commandBuffer];
+//  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
+  
+  MetalDeviceQueue *queue = static_cast<MetalDeviceQueue *>(denoiser_queue_.get());
+  id<MTLComputeCommandEncoder> encoder = (id<MTLComputeCommandEncoder>) queue->native_compute_encoder();
+  
+  encoder.label = @"MetalFX Guiding Preprocess";
   
   [encoder setComputePipelineState: (id<MTLComputePipelineState>) guiding_pre_pso];
   
@@ -258,10 +270,12 @@ bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
   MTLSize threadSize = MTLSizeMake(pso.threadExecutionWidth, pso.maxTotalThreadsPerThreadgroup / pso.threadExecutionWidth, 1);
   
   [encoder dispatchThreads: gridSize threadsPerThreadgroup: threadSize];
-  [encoder endEncoding];
+  queue->close_compute_encoder();
   
-  [cmd commit];
-  [cmd waitUntilCompleted];
+//  [encoder endEncoding];
+//  
+//  [cmd commit];
+//  [cmd waitUntilCompleted];
   
   return true;
 }
@@ -272,9 +286,14 @@ bool MetalFXDenoiser::denoise_filter_color_postprocess(const DenoiseContext &con
     return true;
   }
   
-  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
-  id<MTLCommandBuffer> cmd = [queue commandBuffer];
-  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
+//  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
+//  id<MTLCommandBuffer> cmd = [queue commandBuffer];
+//  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
+  
+  MetalDeviceQueue *queue = static_cast<MetalDeviceQueue *>(denoiser_queue_.get());
+  id<MTLComputeCommandEncoder> encoder = (id<MTLComputeCommandEncoder>) queue->native_compute_encoder();
+  
+  encoder.label = @"MetalFX Color Postprocess";
   
   [encoder setComputePipelineState: (id<MTLComputePipelineState>) color_post_pso];
   
@@ -307,10 +326,12 @@ bool MetalFXDenoiser::denoise_filter_color_postprocess(const DenoiseContext &con
   MTLSize threadSize = MTLSizeMake(pso.threadExecutionWidth, pso.maxTotalThreadsPerThreadgroup / pso.threadExecutionWidth, 1);
   
   [encoder dispatchThreads: gridSize threadsPerThreadgroup: threadSize];
-  [encoder endEncoding];
+  queue->close_compute_encoder();
   
-  [cmd commit];
-  [cmd waitUntilCompleted];
+//  [encoder endEncoding];
+//  
+//  [cmd commit];
+//  [cmd waitUntilCompleted];
   
   return true;
 }
@@ -322,8 +343,11 @@ bool MetalFXDenoiser::denoise_run(const DenoiseContext &context, const DenoisePa
   }
   
   id<MTLFXTemporalDenoisedScaler> denoiser = (id<MTLFXTemporalDenoisedScaler>) mtlfx_denoiser;
-  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
-  id<MTLCommandBuffer> command_buffer = [queue commandBuffer];
+//  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
+//  id<MTLCommandBuffer> command_buffer = [queue commandBuffer];
+  
+  MetalDeviceQueue *queue = static_cast<MetalDeviceQueue *>(denoiser_queue_.get());
+  id<MTLCommandBuffer> command_buffer = (id<MTLCommandBuffer>) queue->native_command_buffer();
 
   denoiser.colorTexture               = (id<MTLTexture>) color_texture;
   denoiser.depthTexture               = (id<MTLTexture>) depth_texture;
@@ -339,10 +363,12 @@ bool MetalFXDenoiser::denoise_run(const DenoiseContext &context, const DenoisePa
   denoiser.motionVectorScaleX         = 1.0;
   denoiser.motionVectorScaleY         = 1.0;
   
+  command_buffer.label = @"MetalFX Command Buffer";
+  
   [denoiser encodeToCommandBuffer: command_buffer];
   
-  [command_buffer commit];
-  [command_buffer waitUntilCompleted];
+//  [cmd commit];
+//  [cmd waitUntilCompleted];
 
   return true;
 }

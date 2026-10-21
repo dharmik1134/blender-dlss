@@ -46,7 +46,13 @@ class MetalDeviceQueue : public DeviceQueue {
   void *copy_from_device_synchronized(device_memory &mem, vector<uint8_t> &storage) override;
 
   void *native_queue() override;
-
+  
+  void close_compute_encoder();
+  
+  // For MetalFX denoising
+  void *native_compute_encoder();
+  void *native_command_buffer();
+  
   unique_ptr<DeviceGraphicsInterop> graphics_interop_create() override;
 
  protected:
@@ -85,7 +91,6 @@ class MetalDeviceQueue : public DeviceQueue {
   uint64_t command_buffers_completed_ = 0;
   Stats &stats_;
 
-  void close_compute_encoder();
   void close_blit_encoder();
 
   bool verbose_tracing_ = false;
