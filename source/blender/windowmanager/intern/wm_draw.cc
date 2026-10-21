@@ -1270,10 +1270,21 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       const bool do_draw_overlay = (region.runtime->type && region.runtime->type->draw_overlay);
       const bool do_draw_text_cursor = region.runtime->text_cursor_overlay.has_value();
 #ifdef WITH_INPUT_IME
-      /* Only try to draw IME composition if the region has focus. */
-      const bool do_draw_ime = win->runtime->ime_data_is_composing &&
-                               (win->runtime->ime_owner == bke::wmIMEOwnerType::Region) &&
-                               (focus_region == &region);
+      const auto ime_cursor = [&]() -> std::optional<ARegionIMECursor> {
+        /* Only try to draw IME composition if the region has focus. */
+        if (focus_region != &region) {
+          return std::nullopt;
+        }
+        if (!(region.runtime->type->cursor_ime && region.runtime->do_ime)) {
+          return std::nullopt;
+        }
+        ARegionIMECursor ime_cursor;
+        if (WM_window_IME_region_refresh(win, area, &region, true, &ime_cursor)) {
+          return ime_cursor;
+        }
+        return std::nullopt;
+      }();
+      const bool do_draw_ime = ime_cursor.has_value();
 #else
       constexpr bool do_draw_ime = false;
 #endif
@@ -1291,11 +1302,9 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 #ifdef WITH_INPUT_IME
       if (do_draw_ime) {
         ui::theme::theme_set(area ? area->spacetype : 0, region.runtime->type->regionid);
-        ARegionIMECursor ime_cursor;
-        WM_window_IME_region_refresh(win, area, &region, true, &ime_cursor);
         GPU_viewport(region.winrct.xmin, region.winrct.ymin, region.winx, region.winy);
         wmOrtho2_region_pixelspace(&region);
-        ed::ime::region_overlay_draw(win, &region, U.pixelsize, ime_cursor);
+        ed::ime::region_overlay_draw(win, &region, U.pixelsize, *ime_cursor);
         wmWindowViewport(win);
       }
 #endif
