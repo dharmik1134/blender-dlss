@@ -570,9 +570,7 @@ static bool object_transfer_mode_to_base(bContext *C,
           ob_arm = amd->object;
         }
         if (ob_arm && ob_arm->pose) {
-          /* Mirror BKE_modifiers_is_deformed_by_armature logic:
-           * prefer the same armature as ob_src if found, then keep
-           * updating wpaint_arm_dst so we fall back to the last one. */
+          /* TODO: Maybe using BKE_modifiers_is_deformed_by_armature later instead. */
           wpaint_arm_dst = ob_arm;
           if (ob_arm == wpaint_arm_src) {
             break;
