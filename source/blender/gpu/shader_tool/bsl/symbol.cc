@@ -372,6 +372,7 @@ struct SymbolParser : NodeErrorHandler {
           SymbolVariable *var = table.var_arena.alloc(
               &scope, fn->parent_class(), arg_list.front(), "this");
           var->is_ptr = true;
+          var->is_this = true;
           scope.variable_emplace(var);
           /* Mangle the emitted token to avoid conflict with MSL. */
           var->identifier = "this_";
@@ -1202,6 +1203,16 @@ struct SymbolParser : NodeErrorHandler {
                sym->identifier);
           error(sym->loc.tok, Diag::Redefinition, sym->identifier);
         }
+      }
+
+      if (sym->is_ptr && decl.pointer().str().size() != 1) {
+        error(decl.pointer(), Diag::PointerMultiIndirection);
+      }
+
+      if (sym->is_ptr && (decl.prev().type() == NodeType::Declarator ||
+                          decl.next().type() == NodeType::Declarator))
+      {
+        error(decl.pointer(), Diag::PointerMultiDeclarator);
       }
 
       if (is_srt_local_ref && !is_ref) {

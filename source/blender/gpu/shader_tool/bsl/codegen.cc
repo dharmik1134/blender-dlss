@@ -87,13 +87,16 @@ struct CodegenContext : NodeErrorHandler {
     int8_t array_dim = 0;
     bool is_bitfield = false;
     bool is_ptr = false;
+    /* True if the value is just the this pointer. */
+    bool is_this = false;
 
     CodegenResult(SymbolVariable *var, const string &trivia)
         : str((var->is_constexpr ? var->value_str() : var->identifier) + trivia),
           type(var->type),
           array_dim(var->array_dimensions),
           is_bitfield(var->is_bitfield),
-          is_ptr(var->is_ptr)
+          is_ptr(var->is_ptr),
+          is_this(var->is_this)
     {
     }
 
@@ -111,10 +114,13 @@ struct CodegenContext : NodeErrorHandler {
     {
     }
 
-    CodegenResult &cast(const SymbolClass *to, ast::Node node, NodeErrorHandler &err)
+    CodegenResult &cast(bool to_ptr, const SymbolClass *to, ast::Node node, NodeErrorHandler &err)
     {
-      if (is_ptr && type && to) {
-        err.error(node, Diag::InvalidPointerCast, type->original, to->original);
+      if (is_ptr != to_ptr && type && to) {
+        err.error(node,
+                  Diag::InvalidPointerCast,
+                  type->original + (is_ptr ? " *" : ""),
+                  to->original + (to_ptr ? " *" : ""));
       }
 
       /* Base class implicit conversions.
@@ -254,6 +260,19 @@ struct CodegenContext : NodeErrorHandler {
           left.array_dim -= 1;
           return left;
         }
+
+        if (left.is_ptr) {
+          if (left.is_this) {
+            /* Special case for 'this': Dereference operator on 'this' is a noop since it is
+             * converted to a reference in codegen. */
+            left.is_ptr = false;
+            return left;
+          }
+          left.str += string(front) + param.str + string(back);
+          left.is_ptr = false;
+          return left;
+        }
+
         /* Call subscript operator */
         if (left.type->operator_subscript) {
 #if 0 /* Future operator overloading */
@@ -284,13 +303,25 @@ struct CodegenContext : NodeErrorHandler {
 
       if (op_type == '*') {
         if (!rhs.is_ptr) {
-          /* Dereference operator is only used/allowed on this.
-           * Make it a noop since `this` is converted to a reference in codegen. */
           ctx.error(t, Diag::OperatorInvalidIndirection, rhs.type->original);
         }
+        if (rhs.is_this) {
+          /* Special case for 'this': Dereference operator on 'this' is a noop since it is
+           * converted to a reference in codegen. */
+          rhs.is_ptr = false;
+          return rhs;
+        }
+        /* Convert to `[0]` syntax for BDA. */
+        rhs.str += "[0]";
         rhs.is_ptr = false;
         return rhs;
       }
+
+      if (rhs.is_ptr) {
+        ctx.error(t, Diag::PointerArithmetic);
+        return rhs;
+      }
+
       if (rhs.is_bitfield) {
         if (op_type == Increment || op_type == Decrement) {
           ctx.error(t, Diag::OperatorBitfieldInvalid);
@@ -304,6 +335,11 @@ struct CodegenContext : NodeErrorHandler {
     {
       using namespace builtin;
       TokenType op_type = t.front().type();
+
+      if (lhs.is_ptr) {
+        ctx.error(t, Diag::PointerArithmetic);
+        return lhs;
+      }
 
       ClassId type = unary_suffix_operator_return_type(lhs.type, op_type);
 
@@ -328,6 +364,11 @@ struct CodegenContext : NodeErrorHandler {
       TokenType op_type = t.front().type();
 
       CodegenResult rhs = expr(p);
+
+      if (lhs.is_ptr || rhs.is_ptr) {
+        ctx.error(t, Diag::PointerArithmetic);
+        return rhs;
+      }
 
       ClassId type = binary_operator_return_type(lhs.type, op_type, rhs.type);
 
@@ -519,7 +560,9 @@ struct CodegenContext : NodeErrorHandler {
             break;
           }
           const SymbolClass *arg_type = sym->arg_types[param_count];
-          params_str += ctx.expr(param, scope).cast(arg_type, param, ctx).str;
+          /* TODO(fclem): Parameters cannot be pointers (not yet) because of pointers typed to
+           * their buffer declaration. */
+          params_str += ctx.expr(param, scope).cast(false, arg_type, param, ctx).str;
         }
         else {
           params_str += ctx.expr(param, scope).str;
@@ -2870,6 +2913,9 @@ struct CodegenContext : NodeErrorHandler {
           << "=" + initializer_list(decl.initializer_list(), scope, type, array.dimensions()).str;
       builder.curr = decl.back().next();
     }
+    else if (var->is_ptr) {
+      error(decl, Diag::PointerNeedsInitialization);
+    }
   }
 
   void assignment(AssignStmt stmt, SymbolScope &scope, SymbolVariable *var)
@@ -2893,21 +2939,22 @@ struct CodegenContext : NodeErrorHandler {
 
     match_if('=');
     builder.ss << init_expression_or_initializer_list(
-                      stmt.child_first(), scope, var->type, var->array_dimensions)
+                      stmt.child_first(), scope, var->is_ptr, var->type, var->array_dimensions)
                       .str;
     builder.curr = stmt.back().next();
   }
 
-  CodegenResult init_expression_or_initializer_list(Node node,
-                                                    const SymbolScope &scope,
-                                                    SymbolClass *cls,
-                                                    int array_dim = 0)
+  CodegenResult init_expression_or_initializer_list(
+      Node node, const SymbolScope &scope, const bool is_ptr, SymbolClass *cls, int array_dim = 0)
   {
     if (node == NodeType::InitializerList) {
+      if (is_ptr) {
+        error(node, Diag::PointerDeclIsInitializerList);
+      }
       return initializer_list(node, scope, cls, array_dim);
     }
     if (node == NodeType::Expr) {
-      return expr(node, scope).cast(cls, node, *this);
+      return expr(node, scope).cast(is_ptr, cls, node, *this);
     }
     assert(0);
     return {"", cls};
@@ -2968,7 +3015,8 @@ struct CodegenContext : NodeErrorHandler {
       for (SymbolVariable *var : cls->non_static_variables_in_declaration_order()) {
         if (designated.is_valid() && var->identifier == designated.identifier().str()) {
           AssignStmt stmt = designated.assign();
-          content += init_expression_or_initializer_list(stmt.child_first(), scope, var->type).str;
+          content +=
+              init_expression_or_initializer_list(stmt.child_first(), scope, false, var->type).str;
           string_view comma = opt_str(designated.back().next(), Comma);
           content += comma.empty() ? "," : comma;
           designated = designated.next();
@@ -2998,6 +3046,7 @@ struct CodegenContext : NodeErrorHandler {
       for (Node child : list.children_range()) {
         content += init_expression_or_initializer_list(child.child_last(),
                                                        scope,
+                                                       false,
                                                        array_dim > 0 ? cls : nullptr /* TODO */,
                                                        array_dim - 1)
                        .str;

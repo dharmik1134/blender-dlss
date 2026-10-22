@@ -222,6 +222,10 @@ enum class Diag {
 
   PointerMultiIndirection,
   PointerArgument,
+  PointerArithmetic,
+  PointerDeclIsInitializerList,
+  PointerNeedsInitialization,
+  PointerMultiDeclarator,
 
   InliningRecursive,
 
@@ -449,7 +453,7 @@ static inline std::string_view diagnostic_message_get(Diag diag)
     case Diag::InvalidUnaryArgumentType:
       return "Invalid argument type '{0}' to unary expression ({0}'{1}')";
     case Diag::InvalidPointerCast:
-      return "Cannot cast '{} *' into '{}'";
+      return "Cannot cast '{}' into '{}'";
     case Diag::MissingParameterForCall:
       return "Missing parameter for call to '{}'";
     case Diag::ConditionAttributeDeclaredHere:
@@ -506,6 +510,14 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Pointer arguments are not supported";
     case Diag::PointerMultiIndirection:
       return "Multi-indirection pointers are not supported";
+    case Diag::PointerArithmetic:
+      return "Pointer arithmetic is not supported";
+    case Diag::PointerDeclIsInitializerList:
+      return "Pointer initialized using initializer list";
+    case Diag::PointerNeedsInitialization:
+      return "Pointer needs to be initialized";
+    case Diag::PointerMultiDeclarator:
+      return "Pointer needs to be declared with a single declarator";
     case Diag::Redefinition:
       return "Redefinition of '{}'";
     case Diag::RedefinitionOfEntryPointFunction:
