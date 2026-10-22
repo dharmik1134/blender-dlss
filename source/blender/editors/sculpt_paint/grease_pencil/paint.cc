@@ -719,13 +719,10 @@ struct PaintOperationExecutor {
       self.fill_opacity_sum_ += opacity;
       self.fill_opacity_count_++;
       if (!hide_fill_while_drawing) {
-        bke::SpanAttributeWriter<float> fill_opacities =
-            attributes.lookup_or_add_for_write_span<float>(
-                "fill_opacity", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f));
-        if (fill_opacities) {
-          fill_opacities.span[active_curve] = self.fill_opacity_sum_ / self.fill_opacity_count_;
-          fill_opacities.finish();
-        }
+        bke::SpanAttributeWriter<float> fill_opacities = attributes.ensure_for_write_span<float>(
+            "fill_opacity", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f));
+        fill_opacities.span[active_curve] = self.fill_opacity_sum_ / self.fill_opacity_count_;
+        fill_opacities.finish();
       }
     }
 

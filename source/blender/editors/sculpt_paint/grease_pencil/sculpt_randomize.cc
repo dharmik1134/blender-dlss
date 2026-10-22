@@ -167,8 +167,8 @@ void RandomizeOperation::on_stroke_extended(const bContext &C, const InputSample
           changed = true;
         }
         if (sculpt_mode_flag & GP_SCULPT_FLAGMODE_APPLY_UV) {
-          bke::SpanAttributeWriter<float> rotations =
-              attributes.lookup_or_add_for_write_span<float>("rotation", bke::AttrDomain::Point);
+          bke::SpanAttributeWriter<float> rotations = attributes.ensure_for_write_span<float>(
+              "rotation", bke::AttrDomain::Point);
           point_mask.foreach_index(
               [&](const int64_t point_i) {
                 const float2 &co = view_positions[point_i];
