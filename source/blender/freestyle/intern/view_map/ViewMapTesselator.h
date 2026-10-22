@@ -29,16 +29,16 @@ class NodeGroup;
 class SShape;
 class WShape;
 
-class ViewMapTesselator {
+class ViewMapTessellator {
  public:
-  inline ViewMapTesselator()
+  inline ViewMapTessellator()
   {
     _nature = Nature::SILHOUETTE | Nature::BORDER | Nature::CREASE;
     _FrsMaterial.setDiffuse(0, 0, 0, 1);
     _overloadFrsMaterial = false;
   }
 
-  virtual ~ViewMapTesselator() {}
+  virtual ~ViewMapTessellator() {}
 
   /** Builds a set of lines rep contained under a NodeShape, itself contained under a NodeGroup
    * from a ViewMap */
@@ -82,14 +82,14 @@ class ViewMapTesselator {
   FrsMaterial _FrsMaterial;
   bool _overloadFrsMaterial;
 
-  MEM_CXX_CLASS_ALLOC_FUNCS("Freestyle:ViewMapTesselator")
+  MEM_CXX_CLASS_ALLOC_FUNCS("Freestyle:ViewMapTessellator")
 };
 
 /** Class to tessellate the 2D projected silhouette */
-class ViewMapTesselator2D : public ViewMapTesselator {
+class ViewMapTessellator2D : public ViewMapTessellator {
  public:
-  inline ViewMapTesselator2D() : ViewMapTesselator() {}
-  virtual ~ViewMapTesselator2D() {}
+  inline ViewMapTessellator2D() : ViewMapTessellator() {}
+  virtual ~ViewMapTessellator2D() {}
 
  protected:
   virtual void AddVertexToLine(LineRep *iLine, SVertex *v)
@@ -97,14 +97,14 @@ class ViewMapTesselator2D : public ViewMapTesselator {
     iLine->AddVertex(v->point2D());
   }
 
-  MEM_CXX_CLASS_ALLOC_FUNCS("Freestyle:ViewMapTesselator2D")
+  MEM_CXX_CLASS_ALLOC_FUNCS("Freestyle:ViewMapTessellator2D")
 };
 
 /** Class to tessellate the 3D silhouette */
-class ViewMapTesselator3D : public ViewMapTesselator {
+class ViewMapTessellator3D : public ViewMapTessellator {
  public:
-  inline ViewMapTesselator3D() : ViewMapTesselator() {}
-  virtual ~ViewMapTesselator3D() {}
+  inline ViewMapTessellator3D() : ViewMapTessellator() {}
+  virtual ~ViewMapTessellator3D() {}
 
  protected:
   virtual void AddVertexToLine(LineRep *iLine, SVertex *v)
@@ -112,7 +112,7 @@ class ViewMapTesselator3D : public ViewMapTesselator {
     iLine->AddVertex(v->point3D());
   }
 
-  MEM_CXX_CLASS_ALLOC_FUNCS("Freestyle:ViewMapTesselator3D")
+  MEM_CXX_CLASS_ALLOC_FUNCS("Freestyle:ViewMapTessellator3D")
 };
 
 //
@@ -121,7 +121,7 @@ class ViewMapTesselator3D : public ViewMapTesselator {
 ///////////////////////////////////////////////
 
 template<class ViewEdgesIterator>
-NodeGroup *ViewMapTesselator::Tessellate(ViewEdgesIterator begin, ViewEdgesIterator end)
+NodeGroup *ViewMapTessellator::Tessellate(ViewEdgesIterator begin, ViewEdgesIterator end)
 {
   NodeGroup *group = new NodeGroup;
   NodeShape *tshape = new NodeShape;

@@ -572,10 +572,10 @@ void Controller::ComputeViewMap()
 #if 0
   // Builds a tessellated form of the silhouette for display purpose:
   //---------------------------------------------------------------
-  ViewMapTesselator3D sTesselator3d;
-  ViewMapTesselator2D sTesselator2d;
-  sTesselator2d.setNature(_edgeTessellationNature);
-  sTesselator3d.setNature(_edgeTessellationNature);
+  ViewMapTessellator3D sTessellator3d;
+  ViewMapTessellator2D sTessellator2d;
+  sTessellator2d.setNature(_edgeTessellationNature);
+  sTessellator3d.setNature(_edgeTessellationNature);
 #endif
 
   if (blender::G.debug & blender::G_DEBUG_FREESTYLE) {
@@ -593,11 +593,11 @@ void Controller::ComputeViewMap()
 
 #if 0
   // Tessellate the 3D edges:
-  _SilhouetteNode = sTesselator3d.Tessellate(_ViewMap);
+  _SilhouetteNode = sTessellator3d.Tessellate(_ViewMap);
   _SilhouetteNode->addRef();
 
   // Tessellate 2D edges
-  _ProjectedSilhouette = sTesselator2d.Tessellate(_ViewMap);
+  _ProjectedSilhouette = sTessellator2d.Tessellate(_ViewMap);
   _ProjectedSilhouette->addRef();
 #endif
 
@@ -1004,12 +1004,12 @@ void Controller::resetModified(bool iMod)
 NodeGroup *Controller::BuildRep(vector<ViewEdge *>::iterator vedges_begin,
                                 vector<ViewEdge *>::iterator vedges_end)
 {
-  ViewMapTesselator2D tesselator2D;
+  ViewMapTessellator2D tessellator2D;
   FrsMaterial mat;
   mat.setDiffuse(1, 1, 0.3, 1);
-  tesselator2D.setFrsMaterial(mat);
+  tessellator2D.setFrsMaterial(mat);
 
-  return tesselator2D.Tessellate(vedges_begin, vedges_end);
+  return tessellator2D.Tessellate(vedges_begin, vedges_end);
 }
 
 void Controller::toggleEdgeTessellationNature(Nature::EdgeNature iNature)

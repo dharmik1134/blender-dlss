@@ -17,15 +17,15 @@
 
 namespace Freestyle {
 
-class StrokeTesselator {
+class StrokeTessellator {
  public:
-  inline StrokeTesselator()
+  inline StrokeTessellator()
   {
     _FrsMaterial.setDiffuse(0, 0, 0, 1);
     _overloadFrsMaterial = false;
   }
 
-  virtual ~StrokeTesselator() {}
+  virtual ~StrokeTessellator() {}
 
   /** Builds a line rep contained from a Stroke */
   LineRep *Tessellate(Stroke *iStroke);
@@ -50,7 +50,7 @@ class StrokeTesselator {
   FrsMaterial _FrsMaterial;
   bool _overloadFrsMaterial;
 
-  MEM_CXX_CLASS_ALLOC_FUNCS("Freestyle:StrokeTesselator")
+  MEM_CXX_CLASS_ALLOC_FUNCS("Freestyle:StrokeTessellator")
 };
 
 } /* namespace Freestyle */
