@@ -164,6 +164,72 @@ class PROJECT_PT_main(Panel, CenterAlignMixIn):
         col.prop(project, "root_path")
 
 
+class PROJECT_PT_splash_screen(Panel, CenterAlignMixIn):
+    bl_label = "Splash Screen"
+    bl_space_type = 'PROJECT'
+    bl_region_type = 'WINDOW'
+    bl_category = MAIN_SECTION_NAME
+    bl_parent_id = "PROJECT_PT_main"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    def draw_centered(self, context, layout):
+        split = layout.split(factor=layout.property_split_factor)
+        row = split.row()
+        row.alignment = 'RIGHT'
+        row.label(text="Artwork")
+        col = split.column()
+        col.template_project_splash()
+
+
+class PROJECT_PT_color_management(Panel, CenterAlignMixIn):
+    bl_label = "Color Management"
+    bl_space_type = 'PROJECT'
+    bl_region_type = 'WINDOW'
+    bl_category = MAIN_SECTION_NAME
+
+    @classmethod
+    def poll(cls, context):
+        return bpy.data.project is not None
+
+    def draw_centered(self, context, layout):
+        project = bpy.data.project
+        colorspace = bpy.data.colorspace
+
+        config_source = colorspace.ocio_config_source
+        overridden = config_source in {'BLENDER_OCIO', 'OCIO'}
+
+        if colorspace.ocio_config_source == 'PROJECT':
+            needs_reload = colorspace.ocio_config_path != project.ocio_config_path
+        else:
+            needs_reload = not overridden and (project.ocio_config_path or colorspace.is_failed_opencolorio_config)
+
+        col = layout.column()
+        col.active = not overridden
+        col.prop(project, "ocio_config")
+        if project.ocio_config == 'PATH':
+            row = col.row()
+            row.alert = colorspace.is_failed_opencolorio_config
+            row.prop(project, "ocio_config_path", text="Path")
+
+        if overridden:
+            row = layout.split(factor=0.4)
+            row.label()
+            row.label(
+                text="Overridden by the {:s} environment variable".format(config_source),
+                icon='STATUS_INFO',
+            )
+
+        if needs_reload:
+            split = layout.split(factor=layout.property_split_factor)
+            split.label()
+            row = split.split()
+            row.label()
+            if not bpy.data.is_dirty:
+                # Skip prompt on unmodified blend file
+                row.operator_context = 'EXEC_DEFAULT'
+            row.operator("wm.revert_mainfile", text="Reload to Apply Changes", icon='FILE_REFRESH')
+
+
 class PROJECT_PT_main_unset(Panel, CenterAlignMixIn):
     bl_label = "No Project"
     bl_space_type = 'PROJECT'
@@ -202,7 +268,7 @@ class PROJECT_PT_main_unset(Panel, CenterAlignMixIn):
             row = col.row()
             row.alignment = 'CENTER'
             row.operator("wm.save_as_mainfile", text="Save File...", icon='FILE_TICK')
-            row.operator("project.open_blend_in_project", icon='FILE_FOLDER')
+            row.operator("project.open", icon='FILE_FOLDER')
         else:
             row = col.row()
             row.alignment = 'CENTER'
@@ -224,8 +290,8 @@ class PROJECT_PT_main_unset(Panel, CenterAlignMixIn):
             col.separator()
             row = col.row()
             row.alignment = 'CENTER'
-            row.operator("project.new_project", text="New Project...", icon='ADD')
-            row.operator("project.open_blend_in_project", icon='FILE_FOLDER')
+            row.operator("project.new", text="New Project...", icon='ADD')
+            row.operator("project.open", icon='FILE_FOLDER')
 
 
 class PROJECT_UL_variables(bpy.types.UIList):
@@ -274,13 +340,14 @@ class PROJECT_PT_variables(Panel):
         col.operator("project.move_variable", text="", icon='TRIA_UP').direction = 'UP'
         col.operator("project.move_variable", text="", icon='TRIA_DOWN').direction = 'DOWN'
 
-        col = layout.column()
-        col.use_property_split = True
-        col.alignment = 'LEFT'
-        col.separator(factor=1)
-
         if project.active_variable_index >= 0 and project.active_variable_index < len(project.variables):
             var = project.variables[project.active_variable_index]
+
+            col = layout.column()
+            col.use_property_split = True
+            col.alignment = 'LEFT'
+            col.separator()
+
             col.prop(var, "type")
             if var.type == 'STRING':
                 col.prop(var, "subtype")
@@ -302,6 +369,8 @@ classes = (
     PROJECT_PT_save_project,
     PROJECT_PT_main_unset,
     PROJECT_PT_main,
+    PROJECT_PT_splash_screen,
+    PROJECT_PT_color_management,
     PROJECT_PT_variables,
     PROJECT_UL_variables,
 )

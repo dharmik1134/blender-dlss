@@ -65,6 +65,16 @@ struct CameraVelocity {
   [[uniform(VELOCITY_CAMERA_PREV_BUF)]] const CameraData &camera_prev;
   [[uniform(VELOCITY_CAMERA_CURR_BUF)]] const CameraData &camera_curr;
   [[uniform(VELOCITY_CAMERA_NEXT_BUF)]] const CameraData &camera_next;
+  /* U is periodic. */
+  float4 equirect_motion_wrap(float4 motion) const
+  {
+    if (camera_curr.type == CAMERA_PANO_EQUIRECT) {
+      const float period = abs(M_TAU * camera_curr.equirect_scale_inv.x);
+      motion.xz -= period * round(motion.xz / period);
+    }
+    return motion;
+  }
+
   /**
    * Given a triple of position, compute the previous and next motion vectors.
    * Returns uv space motion vectors in pairs (motion_prev.xy, motion_next.xy).
@@ -103,6 +113,9 @@ struct CameraVelocity {
       /* Convert NDC velocity to UV velocity. `uv_from_view` above already returns UV space
        * directly for the panoramic case. */
       motion *= 0.5f;
+    }
+    else {
+      motion = equirect_motion_wrap(motion);
     }
 
     return motion;
@@ -143,14 +156,14 @@ struct CameraVelocity {
        * directly for the panoramic case. */
       motion *= 0.5f;
     }
+    else {
+      motion = equirect_motion_wrap(motion);
+    }
 
     return motion;
   }
 
-  float4 resolve([[resource_table]] const draw::View &views,
-                 float4 vector,
-                 float2 uv,
-                 float depth) const
+  float4 resolve(const draw::View &views, float4 vector, float2 uv, float depth) const
   {
     const ViewMatrices view = views.get(0);
     if (vector.x == VELOCITY_INVALID) {
@@ -172,10 +185,7 @@ struct CameraVelocity {
    * motion data for performance reasons.
    * Returns motion vector in render UV space.
    */
-  float4 resolve([[resource_table]] const draw::View &views,
-                 sampler2D vector_tx,
-                 int2 texel,
-                 float depth) const
+  float4 resolve(const draw::View &views, sampler2D vector_tx, int2 texel, float depth) const
   {
     float2 uv = (float2(texel) + 0.5f) / float2(textureSize(vector_tx, 0).xy);
     float4 vector = texelFetch(vector_tx, texel, 0);
@@ -183,10 +193,22 @@ struct CameraVelocity {
   }
 };
 
-struct GeometryVelocity {
-  [[legacy_info]] ShaderCreateInfo eevee_velocity_iface_info;
+/* -------------------------------------------------------------------- */
 
-  [[resource_table]] srt_t<CameraVelocity> camera;
+/* Pass world space deltas to the fragment shader.
+ * This is to make sure that the resulting motion vectors are valid even with displacement.
+ * WARNING: The next value is invalid when rendering the viewport. */
+struct VertOutVelocity {
+  [[smooth]] float3 prev;
+  [[smooth]] float3 next;
+};
+
+/* Surface Velocity
+ *
+ * Combined with the depth pre-pass shader.
+ * Outputs the view motion vectors for animated objects. */
+struct GeometryVelocity {
+  [[resource_table]] CameraVelocity camera;
 
   [[storage(VELOCITY_OBJ_PREV_BUF_SLOT, read)]] const float4x4 (&velocity_obj_prev_buf)[];
   [[storage(VELOCITY_OBJ_NEXT_BUF_SLOT, read)]] const float4x4 (&velocity_obj_next_buf)[];
