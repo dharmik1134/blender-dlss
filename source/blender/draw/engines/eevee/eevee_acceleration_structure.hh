@@ -8,9 +8,14 @@
 
 #pragma once
 
+#include "BLI_map.hh"
+
 #include "GPU_descriptor_array.hh"
 #include "GPU_ray_tracing.hh"
 
+#include "DRW_gpu_wrapper.hh"
+
+#include "eevee_acceleration_structure_shared.hh"
 #include "eevee_defines.hh"
 
 namespace blender::eevee {
@@ -29,8 +34,10 @@ class AccelerationStructureModule {
   bool needs_update_ = false;
 
   gpu::TopLevelASPtr tlas_;
-  gpu::BufferDescriptorArray *normals = nullptr;
-  uint32_t next_custom_index = 0;
+  Map<struct Mesh *, uint32_t> mesh_to_custom_index_;
+  gpu::BufferDescriptorArray *normals_ = nullptr;
+  gpu::BufferDescriptorArray *indices_ = nullptr;
+  draw::StorageArrayBuffer<RayQueryMeshInfo, 16> mesh_infos_ = {"EEVEE.RayQueryMeshInfos"};
 
  public:
   AccelerationStructureModule(Instance &inst) : inst_(inst) {};
@@ -56,7 +63,9 @@ class AccelerationStructureModule {
   {
     if (enabled_) {
       pass.bind_tlas(SCENE_TLAS_SLOT, tlas_.get());
-      pass.bind_descriptor_array(NORMALS_BUFFERS_SLOT, normals);
+      pass.bind_descriptor_array(NORMALS_BUFFERS_SLOT, normals_);
+      pass.bind_descriptor_array(INDEX_BUFFERS_SLOT, indices_);
+      pass.bind_ssbo(RAY_QUERY_MESH_INFO_BUF_SLOT, &mesh_infos_);
     }
   }
 };

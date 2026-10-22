@@ -304,6 +304,9 @@
 #define SHADOW_RENDER_MAP_BUF_SLOT 3
 #define SHADOW_PAGE_INFO_SLOT 4
 #define SHADOW_RENDER_VIEW_BUF_SLOT 5
+/* We don't have more engine slots (0-7) and the Draw module uses (8-11).
+ * Slot limits only affects OpenGL, where ray queries are not available, so we should be fine. */
+#define RAY_QUERY_MESH_INFO_BUF_SLOT 12
 
 /* Only during pre-pass. */
 #define VELOCITY_OBJ_PREV_BUF_SLOT 0
@@ -317,6 +320,7 @@
 
 /* Storage Descriptor Arrays. */
 #define NORMALS_BUFFERS_SLOT 0
+#define INDEX_BUFFERS_SLOT 1
 
 #define CLOSURE_WEIGHT_CUTOFF 1e-5f
 /* Treat closure as singular if the roughness is below this threshold. */

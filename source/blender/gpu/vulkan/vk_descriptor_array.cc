@@ -63,8 +63,6 @@ VKBufferDescriptorArray::BufferInfo VKBufferDescriptorArray::buffer_info_get(con
   if (StorageBuf *const *storage_buf = std::get_if<StorageBuf *>(&buffer);
       storage_buf && *storage_buf)
   {
-    // TODO
-    BLI_assert_unreachable();
     VKStorageBuffer &storage_buffer = *unwrap(*storage_buf);
     storage_buffer.ensure_allocated();
     return {storage_buffer.resource(), storage_buffer.device_address_get()};

@@ -24,6 +24,21 @@ enum [[host_shared]] RayQueryVisibilityMask : uint32_t {
 ENUM_OPERATORS(RayQueryVisibilityMask)
 #endif
 
+enum [[host_shared]] NormalFormat : uint32_t {
+  NORMAL_FORMAT_NONE = 0u,
+  NORMAL_FORMAT_SNORM_10_10_10_2 = 1u,
+  NORMAL_FORMAT_SNORM_16_16_16_16 = 2u,
+  NORMAL_FORMAT_SFLOAT_32_32_32 = 3u,
+};
+
+/** Per mesh info, indexed by the instance custom index. */
+struct [[host_shared]] RayQueryMeshInfo {
+  enum NormalFormat normal_format;
+  bool32_t index_is_32bit;
+  uint index_base;
+  uint _pad0;
+};
+
 #ifndef GPU_SHADER
 }  // namespace blender::eevee
 #endif

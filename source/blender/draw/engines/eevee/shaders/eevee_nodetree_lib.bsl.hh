@@ -169,7 +169,11 @@ struct KernelGlobals {
   const accelerationStructure scene_as;
 
   [[storage_array(NORMALS_BUFFERS_SLOT, read)]] [[condition(
-      use_raycast && use_hw_raytracing)]] const float3 (&normals_buffers)[][];
+      use_raycast && use_hw_raytracing)]] const uint (&normals_buffers)[][];
+  [[storage_array(INDEX_BUFFERS_SLOT, read)]] [[condition(
+      use_raycast && use_hw_raytracing)]] const uint (&indices_buffers)[][];
+  [[storage(RAY_QUERY_MESH_INFO_BUF_SLOT, read)]] [[condition(
+      use_raycast && use_hw_raytracing)]] const RayQueryMeshInfo (&ray_query_mesh_infos)[];
 
   [[resource_table]] [[condition(use_forward_lighting)]] eevee::LightEvalIterator light_eval;
   [[resource_table]] [[condition(use_forward_lighting)]] eevee::LightprobeRenderData lightprobes;
