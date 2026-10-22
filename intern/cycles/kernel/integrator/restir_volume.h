@@ -25,8 +25,7 @@ ccl_device_inline const ccl_global float *restir_volume_record(
 }
 
 /* Project a world point with the previous frame's camera. Raster coordinates are in the
- * same space as the motion vectors used by surface temporal reuse. Perspective and
- * orthographic cameras only: other types have no motion_pass_perspective_pre. */
+ * same space as the motion vectors used by surface temporal reuse. */
 ccl_device_inline bool restir_volume_project_prev(
     KernelGlobals kg, const float3 P, ccl_private float2 *raster)
 {
@@ -44,6 +43,7 @@ ccl_device_inline bool restir_volume_project_prev(
   const float3 r = transform_perspective(&projection, P);
   *raster = make_float2(r.x, r.y);
 
+ccl_debug_printf("restir_volume_project_prev() returned %d\n", isfinite(r.x) && isfinite(r.y));
   return isfinite(r.x) && isfinite(r.y);
 }
 
@@ -54,14 +54,18 @@ ccl_device_inline bool restir_volume_compatible(const ccl_global float *a, const
   if (b[26] < 0.5f || fabsf(a[4] - b[4]) > 1e-4f) {
     return false;
   }
+
   for (int k = 11; k < 23; k++) {
     if (a[k] != b[k]) {
       return false;
     }
   }
   for (int k = 29; k < 35; k++) {
-    if (fabsf(a[k] - b[k]) > 1e-4f * fmaxf(fabsf(a[k]), 1.0f)) { return false; }
+    if (fabsf(a[k] - b[k]) > 1e-4f * fmaxf(fabsf(a[k]), 1.0f)) {
+      return false;
+    }
   }
+
   return true;
 }
 
@@ -237,6 +241,163 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
 //       (double)out.luminance, (int)((iter + 1) % 2));
 // }
 
+  film_write_pass_reservoir_at(&out, w);
+  film_overwrite_pass_float(w + 9, t_sel);
+}
+
+/* TODO(Tri): static volumes only. velocity grids need the paper's `p - v` step... */
+/* Temporal reuse of the volume scatter reservoir. The history is the previous frame's last
+ * sample, found by reprojecting the canonical scatter point with the previous camera. */
+ccl_device void streaming_volume_temporal(KernelGlobals kg,
+                                          IntegratorState state,
+                                          const ccl_private TemporalReprojection *reprojection,
+                                          const ccl_private RNGState *rng_state,
+                                          ccl_global float *ccl_restrict render_buffer)
+{
+  const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index); // Move down...
+  const bool debug = (px % 61) == 0; // DEBUG ONLY
+
+  if (kg->restir_prev_volume_record == nullptr || kg->restir_prev_volume_reservoir == nullptr ||
+      kernel_data.integrator.restir_temporal_frame_count <= 0)
+  {
+    if (debug) { ccl_debug_printf("streaming_volume_temporal() early returned\n"); }
+    return;
+  }
+
+  // const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index);
+  const ccl_global float *rc = restir_volume_record(kg, px, render_buffer);
+  if (rc == nullptr) {
+    return;
+  }
+
+  Reservoir canonical;
+  reservoir_init(kg, &canonical);
+  float t_c = 0.0f;
+  const bool canonical_ok = restir_volume_unpack(kg, &canonical, &t_c, px, render_buffer, false);
+
+  const float3 wi = make_float3(rc[1], rc[2], rc[3]);
+  const float3 origin = make_float3(rc[5], rc[6], rc[7]) + wi * rc[28];
+  const float3 P_c = origin - wi * t_c;
+
+  /* Find the history pixel. */
+  float2 raster;
+  if (!restir_volume_project_prev(kg, P_c, &raster)) {
+    return;
+  }
+
+  const int hx = (int)floorf(raster.x);
+  const int hy = (int)floorf(raster.y);
+  if (!reprojection->is_valid_pixel(hx, hy)) {
+    if (debug) { ccl_debug_printf("streaming_volume_temporal() Reprojection is NOT valid\n"); }
+    return;
+  }
+
+  const uint32_t hist_px = reprojection->get_render_pixel_index(hx, hy);
+  const ccl_global float *pr = kg->restir_prev_volume_record +
+                               hist_px * RESTIR_VOLUME_RECORD_STRIDE;
+  if (!(pr[0] > 0.0f) || !restir_volume_compatible(rc, pr)) {
+    if (debug) { 
+    ccl_debug_printf("streaming_volume_temporal() pr[0]=%f !restir_volume_compatible(rc, pr)=%d\n",
+        (double)pr[0], !restir_volume_compatible(rc, pr));
+    }
+
+    return;
+  }
+
+  Reservoir history;
+  reservoir_init(kg, &history);
+  const ccl_global float *pv = kg->restir_prev_volume_reservoir +
+                               hist_px * RESTIR_VOLUME_RESERVOIR_STRIDE;
+  const float t_h = pv[9];
+  if (!restir_unpack_reservoir(kg, &history, pv)) {
+    if (debug) { ccl_debug_printf("streaming_volume_temporal() restir_unpack_reservoir() failed\n"); }
+    return;
+  }
+
+  /* Distances of each sample along the OTHER pixel's ray. */
+  const float3 prev_wi = make_float3(pr[1], pr[2], pr[3]);
+  const float3 prev_origin = make_float3(pr[5], pr[6], pr[7]) + prev_wi * pr[28];
+  const float3 P_h = prev_origin - prev_wi * t_h;
+  /* The history sample’s distance measured along the current pixel’s ray. */
+  const float t_hist_on_cur_ray = len(P_h - origin); // t_conv
+  const float t_canonical_on_hist_ray = len(P_c - prev_origin);
+
+  history.M = min(history.M,
+                  (int)((float)canonical.M * (float)kernel_data.integrator.restir_temporal_frame_count));
+
+  /* History sample as seen from its own pixel, then from the current one. */
+  LightSample scratch_ls;
+  BsdfEval scratch_rad;
+  restir_volume_eval_at(kg, state, pr, &history.reference, t_h, &history.light, &history.radiance);
+  const bool copy_direction = sample_copy_direction(kg, history);
+  if (copy_direction) {
+    history.total_weight *= history.light.jacobian_area_to_solid_angle();
+  }
+  const float history_at_current = restir_volume_eval_at(
+      kg, state, rc, &history.reference, t_hist_on_cur_ray, &history.light, &history.radiance);
+  if (copy_direction) {
+    history.total_weight *= history.light.jacobian_solid_angle_to_area();
+  }
+
+  Reservoir out;
+  reservoir_init(kg, &out);
+  out.M = 0;
+  float t_sel = t_c;
+  float canonical_mis_weight = 1.0f;
+
+  if (canonical_ok) {
+    const float canonical_at_history = restir_volume_eval_at(
+        kg, state, pr, &canonical.reference, t_canonical_on_hist_ray, &scratch_ls, &scratch_rad);
+    canonical_mis_weight += 1.0f - reservoir_pairwise_mis_weight(canonical_at_history,
+                                                                 canonical.luminance,
+                                                                 (float)history.M,
+                                                                 (float)canonical.M);
+  }
+
+  history.total_weight *= reservoir_pairwise_mis_weight(
+      history.luminance, history_at_current, (float)history.M, (float)canonical.M);
+
+  /* Use two branch indices (0 and 1 of 2), so the history & canonical
+   * selections don’t share one random number. */
+  const float rng_0 = path_branched_rng_1D(kg, rng_state, 0, 2, PRNG_TEMPORAL_RESAMPLING);
+  const float rng_1 = path_branched_rng_1D(kg, rng_state, 1, 2, PRNG_TEMPORAL_RESAMPLING);
+  /* TODO(Tri): The surface temporal reuses one value for both. */
+
+  if (reservoir_add_reservoir(&out, history, rng_0))
+  {
+    t_sel = t_hist_on_cur_ray;
+  }
+  out.M += history.M;
+
+  if (canonical_ok) {
+    restir_volume_eval_at(
+        kg, state, rc, &canonical.reference, t_c, &canonical.light, &canonical.radiance);
+    canonical.total_weight *= canonical_mis_weight;
+    if (reservoir_add_reservoir(&out, canonical, rng_1))
+    {
+      t_sel = t_c;
+    }
+    out.M += canonical.M;
+  }
+
+  const bool ok = reservoir_finalize(&out);
+
+  if (debug) {
+    // For a moving camera, hist=(hx,hy) pixels shift consistently & t_h_cur differs from t_c
+    ccl_debug_printf(
+        "streaming_volume_temporal() TV merge px=%u hist=(%d,%d) t_c=%f t_h_cur=%f histM=%d canM=%d h_at_c=%f canon_mis=%f "
+        "ok=%d outW=%f outL=%f outM=%d t_sel=%f from=%s\n",
+        px, hx, hy, (double)t_c, (double)t_hist_on_cur_ray, history.M, canonical.M,
+        (double)history_at_current, (double)canonical_mis_weight, (int)ok, (double)out.total_weight,
+        (double)out.luminance, out.M, (double)t_sel, t_sel == t_c ? "canonical" : "history");
+  }
+
+  if (!ok) {
+    return; /* Leave the initial reservoir untouched. */
+  }
+
+  ccl_global float *w = pixel_render_buffer(kg, px, render_buffer) +
+                        kernel_data.film.pass_restir_volume_reservoir;
   film_write_pass_reservoir_at(&out, w);
   film_overwrite_pass_float(w + 9, t_sel);
 }
