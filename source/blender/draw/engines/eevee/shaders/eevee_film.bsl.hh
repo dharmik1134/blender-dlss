@@ -8,7 +8,7 @@
  * Film accumulation utils functions.
  */
 
-#include "draw_math_geom_lib.glsl"
+#include "draw_math_geom.bsl.hh"
 #include "eevee_camera_lib.bsl.hh"
 #include "eevee_colorspace_lib.bsl.hh"
 #include "eevee_cryptomatte.bsl.hh"
@@ -21,6 +21,7 @@
 #include "gpu_shader_math_vector.bsl.hh"
 #include "gpu_shader_math_vector_compare.bsl.hh"
 #include "gpu_shader_math_vector_safe.bsl.hh"
+#include "gpu_shader_utildefines.bsl.hh"
 
 namespace eevee::film {
 
@@ -251,7 +252,10 @@ struct Film {
                                  float2(0.0f),
                                  float2(0.999999f));
 
-    const float overscan = max(uniforms.uniform_buf.camera.panoramic_view_overscan, 1.0f);
+    float overscan = max(uniforms.uniform_buf.camera.panoramic_view_overscan, 1.0f);
+    if (view_id == PANORAMIC_FACE_NEG_Z) {
+      overscan *= uniforms.uniform_buf.camera.panoramic_front_face_extent;
+    }
     const float2 render_uv = (face_uv - 0.5f) / overscan + 0.5f;
     return render_uv;
   }
@@ -1397,7 +1401,7 @@ void display_frag([[resource_table]] Film &film,
 {
   [[resource_table]] Cryptomatte &cryptomatte = film.cryptomatte;
 
-  int2 texel = int2(frag_co.xy);
+  int2 texel = int2(frag_co.xy) - uni.uniform_buf.film.offset;
 
   if (film.display_id == -1) {
     frag_out.color = texelFetch(film.in_combined_tx, texel, 0);
