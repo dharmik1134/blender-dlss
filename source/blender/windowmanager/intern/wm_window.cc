@@ -3748,7 +3748,7 @@ static void wm_window_text_cursor_timer_step(wmWindow *win)
 
 void WM_window_text_cursor_blink_restart(wmWindow *win)
 {
-  if (win == nullptr || !win->active || (U.uiflag & USER_REDUCE_MOTION)) {
+  if (win == nullptr || !win->active) {
     return;
   }
   if ((U.uiflag2 & USER_UIFLAG2_CURSOR_BLINKING) == 0) {
