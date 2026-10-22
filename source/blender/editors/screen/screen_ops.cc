@@ -4345,7 +4345,7 @@ static std::optional<int> find_marker_in_direction(
     const ListBaseT<TimeMarker> &markers,
     const int from_frame,
     const SearchDirection direction,
-    const std::optional<ScenePlaybackRange> &playback_range)
+    const std::optional<ScenePlaybackRange> playback_range)
 {
   std::optional<int> closest;
   for (const TimeMarker &marker : markers) {
@@ -4389,8 +4389,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   }
 
   const bool next = RNA_boolean_get(op->ptr, "next");
-  const SearchDirection direction = next ? SearchDirection::FORWARDS :
-                                                 SearchDirection::BACKWARDS;
+  const SearchDirection direction = next ? SearchDirection::FORWARDS : SearchDirection::BACKWARDS;
 
   /* Find matching marker in the right direction. */
   std::optional<int> frame_to_jump_to = find_marker_in_direction(
