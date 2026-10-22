@@ -132,6 +132,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   p.add_output<decl::Float>("Debug Boundary Factor"_ustr)
       .structure_type(StructureType::Grid)
       .usage_by_menu("Boundary"_ustr, int(Boundary::Mixed));
+  p.add_output<decl::Float>("Debug Residual"_ustr).structure_type(StructureType::Grid);
 }
 
 #ifdef WITH_OPENVDB
@@ -245,6 +246,68 @@ static bool all_values_finite(const openvdb::FloatTree &tree)
       all_finite_tls.begin(), all_finite_tls.end(), [](const bool value) { return value; });
 }
 
+template<typename TreeType, typename BoundaryOp>
+typename TreeType::Ptr compute_residual_tree(const TreeType &inTree,
+                                             const BoundaryOp &boundaryOp,
+                                             bool staggered)
+{
+  using DomainTreeType = TreeType;
+  using VIndex = openvdb::Int32;
+  using LaplacianMatrix = openvdb::math::pcg::SparseStencilMatrix<double, 7>;
+  using TreeValueT = typename TreeType::ValueType;
+  using VecValueT = LaplacianMatrix::ValueType;
+  using VectorT = typename openvdb::math::pcg::Vector<VecValueT>;
+  using VIdxTreeT = typename TreeType::template ValueConverter<VIndex>::Type;
+  using MaskTreeT = typename TreeType::template ValueConverter<bool>::Type;
+  using SizeType = openvdb::Index32;
+
+  const DomainTreeType &domainMask = inTree;
+
+  // 1. Create a mapping from active voxels of the input tree to elements of a vector.
+  typename VIdxTreeT::ConstPtr idxTree = openvdb::tools::poisson::createIndexTree(domainMask);
+
+  // 2. Populate a vector with values from the input tree.
+  typename VectorT::Ptr b = openvdb::tools::poisson::createVectorFromTree<VecValueT>(inTree,
+                                                                                     *idxTree);
+
+  // 3. Create a mask of the interior voxels of the input tree (from the densified index tree).
+  /// @todo Is this really needed?
+  typename MaskTreeT::Ptr interiorMask(
+      new MaskTreeT(*idxTree, /*background=*/false, openvdb::TopologyCopy()));
+  openvdb::tools::erodeActiveValues(
+      *interiorMask, /*iterations=*/1, openvdb::tools::NN_FACE, openvdb::tools::IGNORE_TILES);
+
+  // 4. Create the Laplacian matrix.
+  LaplacianMatrix::Ptr laplacian =
+      openvdb::tools::poisson::createISLaplacianWithBoundaryConditions(
+          *idxTree, *interiorMask, boundaryOp, *b, staggered);
+
+  // 5. Solve the Poisson equation.
+  laplacian->scale(-1.0);  // matrix is negative-definite; solve -M x = -b
+  b->scale(-1.0);
+  typename VectorT::Ptr x(new VectorT(b->size(), openvdb::zeroVal<VecValueT>()));
+
+  const SizeType size = laplacian->numRows();
+  VectorT rVec(size);  // vector of residuals
+  openvdb::math::pcg::internal::computeResidual(*laplacian, *x, *b, rVec);
+
+  return openvdb::tools::poisson::createTreeFromVector<TreeValueT>(
+      rVec, *idxTree, /*background=*/openvdb::zeroVal<TreeValueT>());
+}
+
+template<typename BoundaryOp>
+bke::VolumeGrid<float> compute_residual(const openvdb::FloatTree &tree,
+                                        const BoundaryOp &boundary_op,
+                                        const bool staggered,
+                                        const openvdb::math::Transform &transform)
+{
+  openvdb::FloatTree::Ptr vdb_residual_tree = compute_residual_tree(tree, boundary_op, staggered);
+  openvdb::FloatGrid::Ptr vdb_residual_grid = openvdb::FloatGrid::create(
+      std::move(vdb_residual_tree));
+  vdb_residual_grid->setTransform(transform.copy());
+  return bke::VolumeGrid<float>(std::move(vdb_residual_grid));
+}
+
 #endif
 
 static void node_geo_exec(GeoNodeExecParams params)
@@ -313,6 +376,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   SocketValueVariant debug_boundary_value = SocketValueVariant::from(0.0f);
   SocketValueVariant debug_boundary_gradient = SocketValueVariant::from(float3(0.0f));
   SocketValueVariant debug_boundary_factor = SocketValueVariant::from(0.0f);
+  bke::VolumeGrid<float> debug_residual_grid;
   switch (boundary) {
     case Boundary::Fixed: {
       const Field<float> boundary_value_field = params.extract_input<Field<float>>(
@@ -338,6 +402,11 @@ static void node_geo_exec(GeoNodeExecParams params)
           source_vdb_grid.tree(), boundary_op, solver_state, interrupter, staggered);
 
       debug_boundary_value = SocketValueVariant::from(grids[0]);
+      if (params.output_is_required("Debug Residual"_ustr)) {
+        debug_residual_grid = compute_residual(
+            *solution_tree, boundary_op, staggered, source_vdb_grid.constTransform());
+      }
+
       break;
     }
 
@@ -366,6 +435,10 @@ static void node_geo_exec(GeoNodeExecParams params)
           source_vdb_grid.tree(), boundary_op, solver_state, interrupter, staggered);
 
       debug_boundary_gradient = SocketValueVariant::from(grids[0]);
+      if (params.output_is_required("Debug Residual"_ustr)) {
+        debug_residual_grid = compute_residual(
+            *solution_tree, boundary_op, staggered, source_vdb_grid.constTransform());
+      }
       break;
     }
 
@@ -416,6 +489,10 @@ static void node_geo_exec(GeoNodeExecParams params)
       debug_boundary_value = SocketValueVariant::from(grids[0]);
       debug_boundary_gradient = SocketValueVariant::from(grids[1]);
       debug_boundary_factor = SocketValueVariant::from(grids[2]);
+      if (params.output_is_required("Debug Residual"_ustr)) {
+        debug_residual_grid = compute_residual(
+            *solution_tree, boundary_op, staggered, source_vdb_grid.constTransform());
+      }
       break;
     }
 
@@ -459,6 +536,18 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
   if (params.output_is_required("Debug Boundary Factor"_ustr)) {
     params.set_output("Debug Boundary Factor"_ustr, std::move(debug_boundary_factor));
+  }
+  if (params.output_is_required("Debug Residual"_ustr)) {
+    /* Scale residuals to match the absolute error value based on voxel scale. */
+    bke::VolumeTreeAccessToken residual_tree_token;
+    openvdb::FloatGrid &vdb_residual_grid = debug_residual_grid.grid_for_write(
+        residual_tree_token);
+    openvdb::tools::foreach(vdb_residual_grid.beginValueOn(),
+                            [&](const typename openvdb::FloatTree::ValueOnIter &iter) {
+                              iter.setValue(iter.getValue() * solution_scale);
+                            });
+    residual_tree_token.reset();
+    params.set_output("Debug Residual"_ustr, std::move(debug_residual_grid));
   }
 
   if (!solver_state.success) {
