@@ -17,6 +17,8 @@
 #include "BLI_bounds.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix_c.hh"
+#include "BLI_math_vector.hh"
+#include "BLI_rand.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
 
@@ -174,6 +176,77 @@ static wmOperatorStatus voxel_remesh_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
+/**
+ * Estimates the number of vertices in the mesh after remeshing with the given voxel size.
+ * For a mesh where all the face normals are axis-aligned (e.g., a cube), a very good estimate is:
+ *
+ * `vertex_count = total_area / voxel_size^2`
+ *
+ * To account for non-axis-aligned faces, each face's area is scaled by an axis-alignment factor,
+ * calculated as `face_alignment_factor = |nx| + |ny| + |nz|`, where `(nx, ny, nz)` is the face
+ * normal. This factor ranges from 1 (axis-aligned) to sqrt(3) (equally angled to all axes).
+ *
+ * To ensure the estimation has no impact on performance, it is calculated using a random subset of
+ * the faces.
+ */
+static int calc_estimated_remesh_vert_count(const Mesh &mesh, const double voxel_size)
+{
+  const Span<float3> positions = mesh.vert_positions();
+  const Span<int> corner_verts = mesh.corner_verts();
+  const Span<float3> face_normals = mesh.face_normals();
+  const OffsetIndices faces = mesh.faces();
+
+  if (faces.is_empty()) {
+    return 0;
+  }
+
+  constexpr int samples = 10000;
+  double total_sampled_area = 0.0;
+  const int seed = faces.size();
+  RandomNumberGenerator rng(seed);
+
+  for ([[maybe_unused]] const int i : IndexRange(samples)) {
+    const int face = rng.get_int32(faces.size());
+    const double face_area = bke::mesh::face_area_calc(positions, corner_verts.slice(faces[face]));
+    const double face_axis_alignment_factor = math::reduce_add(math::abs(face_normals[face]));
+
+    total_sampled_area += face_area * face_axis_alignment_factor;
+  }
+
+  const double avg_face_area = total_sampled_area / samples;
+  const double estimated_total_area = avg_face_area * faces.size();
+  const double estimated_count = estimated_total_area / (voxel_size * voxel_size);
+
+  /* A very small voxel size may result in an estimated count that overflows int. */
+  if (estimated_count >= double(std::numeric_limits<int>::max())) {
+    return std::numeric_limits<int>::max();
+  }
+
+  return int(estimated_count);
+}
+
+static wmOperatorStatus voxel_remesh_invoke(bContext *C, wmOperator *op, const wmEvent * /*event*/)
+{
+  const Object &active_object = *CTX_data_active_object(C);
+  const Mesh &mesh = *id_cast<const Mesh *>(active_object.data);
+
+  const int remesh_vertex_count_threshold = math::max(10'000'000, mesh.verts_num);
+  const int estimated_count = calc_estimated_remesh_vert_count(mesh, mesh.remesh_voxel_size);
+
+  if (estimated_count > remesh_vertex_count_threshold) {
+    return WM_operator_confirm_ex(C,
+                                  op,
+                                  IFACE_("Voxel Remesh"),
+                                  IFACE_("The remesher is estimated to generate a very high "
+                                         "number of vertices (> 10 million)."),
+                                  IFACE_("Remesh"),
+                                  ui::AlertIcon::Warning,
+                                  false);
+  }
+
+  return voxel_remesh_exec(C, op);
+}
+
 void OBJECT_OT_voxel_remesh(wmOperatorType *ot)
 {
   /* identifiers */
@@ -185,6 +258,7 @@ void OBJECT_OT_voxel_remesh(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->poll = object_remesh_poll;
+  ot->invoke = voxel_remesh_invoke;
   ot->exec = voxel_remesh_exec;
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
