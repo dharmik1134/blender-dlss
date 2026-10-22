@@ -39,7 +39,7 @@ class AccelerationStructureModule {
   void init();
 
   void begin_sync();
-  void sync_object(const class ObjectHandle &ob_handle);
+  void sync_object(const struct ObjectHandle &ob_handle);
   void end_sync();
 
   bool enabled() const
