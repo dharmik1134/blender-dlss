@@ -655,17 +655,6 @@ static int markers_frame_sort(const void *a, const void *b)
   return marker_a->frame > marker_b->frame;
 }
 
-ListBaseT<TimeMarker> ED_markers_sorted(ListBaseT<TimeMarker> *markers)
-{
-  /* Markers are not stored by frame order, so we need to sort it here. */
-  ListBaseT<TimeMarker> sorted_markers;
-
-  BLI_duplicatelist(&sorted_markers, markers);
-  BLI_listbase_sort(&sorted_markers, markers_frame_sort);
-
-  return sorted_markers;
-}
-
 void ED_markers_draw(const bContext *C, int flag)
 {
   const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
@@ -698,7 +687,10 @@ void ED_markers_draw(const bContext *C, int flag)
   const uiFontStyle *fstyle = UI_FSTYLE_WIDGET;
 
   /* Markers are not stored by frame order, so we need to sort it here. */
-  ListBaseT<TimeMarker> sorted_markers = ED_markers_sorted(markers);
+  ListBaseT<TimeMarker> sorted_markers;
+
+  BLI_duplicatelist(&sorted_markers, markers);
+  BLI_listbase_sort(&sorted_markers, markers_frame_sort);
 
   /**
    * Set a temporary bit in the marker's flag to indicate that it should be elevated.

@@ -84,12 +84,6 @@ int ED_markers_post_apply_transform(
     ListBaseT<TimeMarker> *markers, Scene *scene, int mode, float value, char side);
 
 /**
- * Markers are not stored by frame order by default, use this to get a sorted list
- *
- * \return the sorted (by frame) list.
- */
-ListBaseT<TimeMarker> ED_markers_sorted(ListBaseT<TimeMarker> *markers);
-/**
  * \return the marker that is closest to `frame`.
  * Non-empty `markers` is guaranteed to return a marker.
  *
