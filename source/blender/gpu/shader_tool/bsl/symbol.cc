@@ -205,9 +205,6 @@ struct SymbolParser : NodeErrorHandler {
             arg.type().identifier(), Diag::UnknownTypeNameWithArg, arg.type().identifier().str());
       }
       Declarator decl = arg.declarator();
-      if (decl.is_pointer()) {
-        error(decl.pointer(), Diag::PointerArgument);
-      }
       SymbolVariable *var = table.var_arena.alloc(&scope, type, decl, table);
       if (scope.variable_emplace(var)) {
         error(var->loc.tok, Diag::Redefinition, var->identifier);

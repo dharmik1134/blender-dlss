@@ -222,7 +222,6 @@ enum class Diag {
   ParserTrailingInput,
 
   PointerMultiIndirection,
-  PointerArgument,
   PointerArithmetic,
   PointerDeclIsInitializerList,
   PointerNeedsInitialization,
@@ -510,8 +509,6 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "No matching function for call to '{}' for parameters {} with candidates: {}";
     case Diag::ParserTrailingInput:
       return "Trailing input";
-    case Diag::PointerArgument:
-      return "Pointer arguments are not supported";
     case Diag::PointerMultiIndirection:
       return "Multi-indirection pointers are not supported";
     case Diag::PointerArithmetic:
