@@ -2571,7 +2571,7 @@ static wmOperatorStatus sequencer_add_duplicate_exec(bContext *C, wmOperator *op
     strip->runtime->flag |= seq::StripRuntimeFlag::IgnoreChannelLock;
 
     seq::animation_duplicate_backup_to_scene(scene, strip, &animation_backup);
-    seq::ensure_unique_name(bmain, strip, scene, {});
+    seq::ensure_unique_name(bmain, strip, scene, true, {});
   }
 
   /* Special case for duplicating strips in preview: handle overlap, because strips won't be
@@ -4020,7 +4020,7 @@ static wmOperatorStatus sequencer_change_effect_type_exec(bContext *C, wmOperato
   if (STREQ(name_base, seq::get_default_stripname_by_type(old_type))) {
     seq::edit_strip_name_set(scene, strip, seq::strip_give_name(strip));
     seq::ensure_unique_name(
-        bmain, strip, scene, BKE_animdata_build_driver_target_map(*CTX_data_main(C)));
+        bmain, strip, scene, false, BKE_animdata_build_driver_target_map(*CTX_data_main(C)));
   }
 
   /* Init new effect. */

@@ -411,7 +411,8 @@ void set_scale_to_fit(const Strip *strip,
   }
 }
 
-void ensure_unique_name(Main *bmain, Strip *strip, Scene *scene, const DriverMap &driver_map)
+void ensure_unique_name(
+    Main *bmain, Strip *strip, Scene *scene, const bool is_copy, const DriverMap &driver_map)
 {
   char name[STRIP_NAME_MAXSTR];
 
@@ -426,7 +427,9 @@ void ensure_unique_name(Main *bmain, Strip *strip, Scene *scene, const DriverMap
                          new_infix,
                          /*verify_paths=*/false,
                          driver_map);
-  if (bmain) {
+  /* Currently dynoverrides are not duplicated when the overridden data is duplicated, so no need
+   * for the complex handling used for animation data. */
+  if (bmain && !is_copy) {
     bke::dynoverride::fix_rna_paths_rename(*bmain,
                                            scene->id,
                                            "sequence_editor.strips_all",
@@ -440,7 +443,7 @@ void ensure_unique_name(Main *bmain, Strip *strip, Scene *scene, const DriverMap
 
   if (strip->type == STRIP_TYPE_META) {
     for (Strip &strip_child : strip->seqbase) {
-      ensure_unique_name(bmain, &strip_child, scene, driver_map);
+      ensure_unique_name(bmain, &strip_child, scene, is_copy, driver_map);
     }
   }
 }
