@@ -27,14 +27,13 @@ float openpbr_specular_ior(const Specular specular, const Coat coat)
 float3 openpbr_eval_translucent(KernelGlobals &kg,
                                 ShadingData &sd,
                                 float3 weight,
-                                [[maybe_unused]] const Specular specular,
-                                [[maybe_unused]] const Transmission transmission,
-                                [[maybe_unused]] const float3 N,
-                                [[maybe_unused]] const float NV,
-                                [[maybe_unused]] const bool thin_walled,
-                                [[maybe_unused]] ClosureReflection &reflection_data)
+                                const Specular specular,
+                                const Transmission transmission,
+                                const float3 N,
+                                const float NV,
+                                const bool thin_walled,
+                                ClosureReflection &reflection_data)
 {
-#if defined(MAT_REFRACTION) || defined(GLSL_CPP_STUBS)
   if (transmission.weight == 0.0f) {
     return weight;
   }
@@ -59,7 +58,6 @@ float3 openpbr_eval_translucent(KernelGlobals &kg,
 
   weight = openpbr_eval_translucent(
       kg, sd, weight, transmission.weight, R, T, N, specular, thin_walled, reflection_data);
-#endif
 
   return weight;
 }
