@@ -526,6 +526,8 @@ void WM_jobs_start(wmWindowManager *wm, wmJob *wm_job)
         TaskPool *task_pool = wm->runtime->job_task_pools.lookup_or_add_cb(wm_job->job_type, []() {
           return BLI_task_pool_create_background_serial(nullptr, TASK_PRIORITY_HIGH);
         });
+        wm->runtime->job_task_pools_last_used_times.add_overwrite(wm_job->job_type,
+                                                                  BLI_time_now_seconds_i());
         BLI_task_pool_push(task_pool, task_pool_run, wm_job, false, nullptr);
       }
 
@@ -592,6 +594,8 @@ static void wm_jobs_kill_job(wmWindowManager *wm, wmJob *wm_job)
 
     WM_job_main_thread_lock_release(wm_job);
     TaskPool *task_pool = wm->runtime->job_task_pools.lookup(wm_job->job_type);
+    wm->runtime->job_task_pools_last_used_times.add_overwrite(wm_job->job_type,
+                                                              BLI_time_now_seconds_i());
     BLI_task_pool_work_and_wait(task_pool);
     WM_job_main_thread_lock_acquire(wm_job);
     wm_job_end(wm, wm_job);
@@ -745,6 +749,32 @@ void wm_jobs_timer(wmWindowManager *wm, wmTimer *wt)
   wm_jobs_update_progress_bars(wm);
 }
 
+/* Free job task pools that haven't be used for over a minute. */
+static void wm_jobs_free_unused_task_pools(const wmWindowManager &window_manager)
+{
+  window_manager.runtime->job_task_pools.remove_if([&](const auto &item) {
+    const eWM_JobType job_type = item.key;
+    TaskPool *task_pool = item.value;
+
+    /* Pool is still in use. */
+    if (WM_jobs_has_running(&window_manager, nullptr, job_type)) {
+      return false;
+    }
+
+    /* Pool was still recently in use. */
+    const int64_t last_used_time = window_manager.runtime->job_task_pools_last_used_times.lookup(
+        job_type);
+    if (BLI_time_now_seconds_i() - last_used_time < 60) {
+      return false;
+    }
+
+    window_manager.runtime->job_task_pools_last_used_times.remove(job_type);
+    BLI_task_pool_work_and_wait(task_pool);
+    BLI_task_pool_free(task_pool);
+    return true;
+  });
+}
+
 void wm_jobs_handle_finished(const bContext *C)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
@@ -778,6 +808,8 @@ void wm_jobs_handle_finished(const bContext *C)
 
     WM_job_main_thread_lock_release(&job);
     TaskPool *task_pool = wm->runtime->job_task_pools.lookup(job.job_type);
+    wm->runtime->job_task_pools_last_used_times.add_overwrite(job.job_type,
+                                                              BLI_time_now_seconds_i());
     BLI_task_pool_work_and_wait(task_pool);
     WM_job_main_thread_lock_acquire(&job);
 
@@ -803,6 +835,8 @@ void wm_jobs_handle_finished(const bContext *C)
 
   /* Update progress bars in windows. */
   wm_jobs_update_progress_bars(wm);
+
+  wm_jobs_free_unused_task_pools(*wm);
 }
 
 bool WM_jobs_has_running(const wmWindowManager *window_manager,

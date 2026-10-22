@@ -113,6 +113,8 @@ struct WindowManagerRuntime {
 
   /** Task pools for each job type. */
   Map<eWM_JobType, TaskPool *> job_task_pools;
+  /** The time in seconds when each job task pool was last used. */
+  Map<eWM_JobType, int64_t> job_task_pools_last_used_times;
 
   /** Active dragged items. */
   ListBaseT<wmDrag> drags = {nullptr, nullptr};
