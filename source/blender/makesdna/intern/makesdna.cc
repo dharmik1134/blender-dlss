@@ -47,6 +47,7 @@
 #include "dna_parse.h"
 #include "dna_utils.h"
 
+/* The naming prefix for generated, exported DNA symbols. Used to avoid naming collisions. */
 const char *dna_prefix = "";
 
 namespace blender {
