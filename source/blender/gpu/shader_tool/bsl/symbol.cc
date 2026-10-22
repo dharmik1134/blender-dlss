@@ -1179,8 +1179,15 @@ struct SymbolParser : NodeErrorHandler {
       named_parent = prefix.non_anonymous_parent;
     }
 
+    const bool is_ptr = var.is_pointer();
     const bool is_ref = var.is_reference();
     for (Declarator decl : var.children_of_type<Declarator>()) {
+      /* Since we bake the pointer in the type we require that all declarators must be pointers or
+       * none of them. */
+      if (is_ptr != decl.is_pointer()) {
+        error(decl, Diag::PointerMixedVarDecl);
+        continue;
+      }
       if (is_ref != decl.is_reference()) {
         error(decl, Diag::ReferenceMixedVarDecl);
         continue;
@@ -1205,14 +1212,20 @@ struct SymbolParser : NodeErrorHandler {
         }
       }
 
-      if (sym->is_ptr && decl.pointer().str().size() != 1) {
-        error(decl.pointer(), Diag::PointerMultiIndirection);
-      }
-
-      if (sym->is_ptr && (decl.prev().type() == NodeType::Declarator ||
-                          decl.next().type() == NodeType::Declarator))
-      {
-        error(decl.pointer(), Diag::PointerMultiDeclarator);
+      if (sym->is_ptr) {
+        /* We only support single indirection pointers. */
+        if (decl.pointer().str().size() != 1) {
+          error(decl.pointer(), Diag::PointerMultiIndirection);
+        }
+        /* When declared inside a class, pointers are only allowed to be declared in resource
+         * declarations. */
+        if (cls && (attr.res_type != ResourceType::PUSH_CONST &&
+                    attr.res_type != ResourceType::UNIFORM_BUF &&
+                    attr.res_type != ResourceType::STORAGE_BUF &&
+                    attr.res_type != ResourceType::STORAGE_ARRAY_BUF))
+        {
+          error(decl.pointer(), Diag::PointerNotResource);
+        }
       }
 
       if (is_srt_local_ref && !is_ref) {

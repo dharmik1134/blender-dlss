@@ -197,6 +197,7 @@ enum class Diag {
 
   MissingParameterForCall,
 
+  OperatorAddressOfUnsupported,
   OperatorCalledIsNotFunction,
   OperatorTokenInvalid,
   OperatorInvalidIndirection,
@@ -225,7 +226,8 @@ enum class Diag {
   PointerArithmetic,
   PointerDeclIsInitializerList,
   PointerNeedsInitialization,
-  PointerMultiDeclarator,
+  PointerMixedVarDecl,
+  PointerNotResource,
 
   InliningRecursive,
 
@@ -488,6 +490,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "In instantiation of function template specialization '{}' requested here";
     case Diag::NotePreviousDefinition:
       return "Previous definition of '{}' is here";
+    case Diag::OperatorAddressOfUnsupported:
+      return "Unary operator address-of '&' is not supported";
     case Diag::OperatorCalledIsNotFunction:
       return "Called object type '{}' is not a function";
     case Diag::OperatorInvalidIndirection:
@@ -516,8 +520,11 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Pointer initialized using initializer list";
     case Diag::PointerNeedsInitialization:
       return "Pointer needs to be initialized";
-    case Diag::PointerMultiDeclarator:
-      return "Pointer needs to be declared with a single declarator";
+    case Diag::PointerMixedVarDecl:
+      return "Variable declaration must declare either no pointer or only pointer";
+    case Diag::PointerNotResource:
+      return "Pointer types are only allowed on 'storage', 'uniform' and 'push_constant' "
+             "resource declaration";
     case Diag::Redefinition:
       return "Redefinition of '{}'";
     case Diag::RedefinitionOfEntryPointFunction:

@@ -301,6 +301,11 @@ struct CodegenContext : NodeErrorHandler {
       TokenType op_type = t.front().type();
       CodegenResult rhs = expr(p);
 
+      if (op_type == '&') {
+        ctx.error(t, Diag::OperatorAddressOfUnsupported);
+        return {t, ctx.table.err_cls};
+      }
+
       if (op_type == '*') {
         if (!rhs.is_ptr) {
           ctx.error(t, Diag::OperatorInvalidIndirection, rhs.type->original);
@@ -309,6 +314,12 @@ struct CodegenContext : NodeErrorHandler {
           /* Special case for 'this': Dereference operator on 'this' is a noop since it is
            * converted to a reference in codegen. */
           rhs.is_ptr = false;
+          return rhs;
+        }
+        if (rhs.array_dim > 0) {
+          /* Convert to `[0]` syntax for BDA. */
+          rhs.str += "[0]";
+          rhs.array_dim--;
           return rhs;
         }
         /* Convert to `[0]` syntax for BDA. */
