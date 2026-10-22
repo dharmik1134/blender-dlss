@@ -18,6 +18,8 @@
 #include "DNA_material_types.h"
 #include "DNA_node_types.h"
 
+#include "IMB_colormanagement.hh"
+
 #include "NOD_shader.h"
 
 #include "obj_export_mtl.hh"
@@ -373,6 +375,19 @@ static void add_image_textures(Main *bmain,
     Image *image = load_texture_image(bmain, value, relative_paths);
     if (image == nullptr) {
       continue;
+    }
+
+    /* Set "Non-Color" color space for all data textures. Alpha maps are
+     * excluded: they use the image Alpha output and can share the base
+     * color image. */
+    if (!ELEM(key,
+              int(MTLTexMapType::Color),
+              int(MTLTexMapType::Emission),
+              int(MTLTexMapType::Alpha)))
+    {
+      IMB_colormanagement_colorspace_settings_set(
+          &image->colorspace_settings,
+          IMB_colormanagement_role_colorspace_name_get(COLOR_ROLE_DATA));
     }
 
     bNode *image_node = add_node(ntree, SH_NODE_TEX_IMAGE, node_locx_image, node_locy);
