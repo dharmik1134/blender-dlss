@@ -13,6 +13,8 @@
 
 #include "BKE_list.hh"
 
+#include "GPU_context.hh"
+#include "GPU_thread_context.hh"
 #include "GPU_vertex_buffer.hh"
 
 namespace blender::bke {
@@ -77,24 +79,37 @@ GList::SingleData GList::SingleData::ForDefaultValue(const CPPType &type)
   return ForValue(GPointer(type, type.default_value()));
 }
 
-GList::GPUArrayOwner::GPUArrayOwner(std::unique_ptr<gpu::VertBuf, gpu::VertBufDeleter> buffer,
-                                    const CPPType &type)
-    : buffer_(buffer.release()), cpp_type_(&type)
+/**
+ * Check the requirements of #GList::GPUArrayOwner for the buffer that can be checked. How the
+ * attribute types represent the values can't be checked generically.
+ */
+static bool gpu_buffer_matches_type(const gpu::VertBuf &buffer, const CPPType &type)
 {
-#ifndef NDEBUG
-  BLI_assert(buffer_ != nullptr);
-  BLI_assert(type.is_trivial);
-  const GPUVertFormat &format = *GPU_vertbuf_get_format(buffer_);
-  BLI_assert(format.packed && !format.deinterleaved);
-  BLI_assert(format.stride == type.size);
+  if (buffer.get_usage_type() != GPU_USAGE_DEVICE_ONLY || !type.is_trivial) {
+    return false;
+  }
+  const GPUVertFormat &format = *GPU_vertbuf_get_format(&buffer);
+  if (!format.packed || format.deinterleaved || format.stride != type.size) {
+    return false;
+  }
   int64_t attributes_size = 0;
   for (const int i : IndexRange(format.attr_len)) {
     attributes_size += format.attrs[i].type.size();
   }
-  BLI_assert(attributes_size == format.stride);
-  BLI_assert(GPU_vertbuf_get_vertex_len(buffer_) > 0);
-  BLI_assert(GPU_vertbuf_get_vertex_alloc(buffer_) == GPU_vertbuf_get_vertex_len(buffer_));
-#endif
+  if (attributes_size != format.stride) {
+    return false;
+  }
+  const uint vertex_len = GPU_vertbuf_get_vertex_len(&buffer);
+  return vertex_len > 0 && GPU_vertbuf_get_vertex_alloc(&buffer) == vertex_len;
+}
+
+GList::GPUArrayOwner::GPUArrayOwner(std::unique_ptr<gpu::VertBuf, gpu::VertBufDeleter> buffer,
+                                    const CPPType &type)
+    : buffer_(buffer.release()), cpp_type_(&type)
+{
+  if (buffer_ == nullptr || !gpu_buffer_matches_type(*buffer_, type)) {
+    CLOG_FATAL(&LOG, "GPU buffer can't store the values of the list type");
+  }
 }
 
 GList::GPUArrayOwner::~GPUArrayOwner()
@@ -118,12 +133,52 @@ const GList::ArrayData &GList::GPUArrayOwner::ensure_cpu_array(
   return cpu_array_;
 }
 
-void GList::resize(const int64_t new_size)
+/** Read the values of a buffer that is stored as described by #GList::GPUArrayOwner. */
+static void read_gpu_values(const gpu::VertBuf &buffer, const GMutableSpan r_values)
 {
-  if (std::holds_alternative<GPUData>(data_)) {
-    CLOG_FATAL(&LOG, "Lists stored on the GPU can't be resized");
+  /* Only Metal reads the buffer reliably. The OpenGL read maps the bound array buffer instead of
+   * this one, and the Vulkan read doesn't report when the values it writes are incomplete or
+   * invalid. This is checked before anything else uses the back-end. */
+  if (GPU_backend_get_type() != GPU_BACKEND_METAL) {
+    CLOG_FATAL(&LOG,
+               "Reading list values from the GPU is not supported by the %s backend",
+               GPU_backend_get_name());
     return;
   }
+  /* The whole allocation is copied, so it must not be larger than the values. */
+  if (!gpu_buffer_matches_type(buffer, r_values.type()) ||
+      GPU_vertbuf_get_vertex_len(&buffer) != r_values.size())
+  {
+    CLOG_FATAL(&LOG, "GPU buffer layout doesn't match the list values");
+    return;
+  }
+  gpu::ThreadContextScope context_scope;
+  if (!context_scope.is_active()) {
+    CLOG_FATAL(&LOG, "No GPU context available to read list values from the GPU");
+    return;
+  }
+  GPU_vertbuf_read(&buffer, r_values.data());
+}
+
+static const GList::ArrayData &cpu_array_from_gpu(const GList::GPUData &gpu_data)
+{
+  return gpu_data.sharing_info->ensure_cpu_array(
+      [&](const GMutableSpan values) { read_gpu_values(*gpu_data.buffer, values); });
+}
+
+/** Replace GPU storage with array storage that shares the values read from the GPU. */
+static void ensure_cpu_storage(GList::DataVariant &data)
+{
+  if (const auto *gpu_data = std::get_if<GList::GPUData>(&data)) {
+    /* Copy the array data first, because replacing the GPU data can free the owner. */
+    GList::ArrayData array_data = cpu_array_from_gpu(*gpu_data);
+    data = std::move(array_data);
+  }
+}
+
+void GList::resize(const int64_t new_size)
+{
+  ensure_cpu_storage(data_);
   if (const auto *array_data = std::get_if<ArrayData>(&data_)) {
     const CPPType &type = *cpp_type_;
     GArray<> new_array(type, new_size, NoInitialization());
@@ -138,10 +193,7 @@ void GList::resize(const int64_t new_size)
 
 void GList::ensure_array_storage()
 {
-  if (std::holds_alternative<GPUData>(data_)) {
-    CLOG_FATAL(&LOG, "Values stored on the GPU can't be accessed on the CPU");
-    return;
-  }
+  ensure_cpu_storage(data_);
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     data_ = ArrayData::ForValue(GPointer(*cpp_type_, single_data->value), size_);
   }
@@ -155,7 +207,10 @@ GVArray GList::varray() const
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     return GVArray::from_single_ref(*cpp_type_, size_, single_data->value);
   }
-  CLOG_FATAL(&LOG, "Values stored on the GPU can't be accessed on the CPU");
+  if (const auto *gpu_data = std::get_if<GPUData>(&data_)) {
+    return GVArray::from_span(GSpan(*cpp_type_, cpu_array_from_gpu(*gpu_data).data, size_));
+  }
+  BLI_assert_unreachable();
   return {};
 }
 
@@ -215,33 +270,38 @@ std::variant<GSpan, GPointer> GList::values() const
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     return GPointer(*cpp_type_, single_data->value);
   }
-  CLOG_FATAL(&LOG, "Values stored on the GPU can't be accessed on the CPU");
+  if (const auto *gpu_data = std::get_if<GPUData>(&data_)) {
+    return GSpan(*cpp_type_, cpu_array_from_gpu(*gpu_data).data, size_);
+  }
+  BLI_assert_unreachable();
   return {};
 }
 
 std::variant<GMutableSpan, GMutablePointer> GList::values_for_write()
 {
+  ensure_cpu_storage(data_);
   if (auto *array_data = std::get_if<ArrayData>(&data_)) {
     return array_data->span_for_write(*cpp_type_, size_);
   }
   if (auto *single_data = std::get_if<SingleData>(&data_)) {
     return single_data->value_for_write(*cpp_type_);
   }
-  CLOG_FATAL(&LOG, "Values stored on the GPU can't be accessed on the CPU");
+  BLI_assert_unreachable();
   return {};
 }
 
 GList::GList(const CPPType &type, DataVariant data, const int64_t size)
     : cpp_type_(&type), data_(std::move(data)), size_(size)
 {
-#ifndef NDEBUG
   if (const auto *gpu_data = std::get_if<GPUData>(&data_)) {
-    BLI_assert(gpu_data->sharing_info);
-    BLI_assert(gpu_data->buffer == &gpu_data->sharing_info->buffer());
-    BLI_assert(&gpu_data->sharing_info->cpp_type() == &type);
-    BLI_assert(GPU_vertbuf_get_vertex_len(gpu_data->buffer) == size);
+    /* The values are accessed with the size of the list. */
+    if (!gpu_data->sharing_info || gpu_data->buffer != &gpu_data->sharing_info->buffer() ||
+        &gpu_data->sharing_info->cpp_type() != &type ||
+        GPU_vertbuf_get_vertex_len(gpu_data->buffer) != size)
+    {
+      CLOG_FATAL(&LOG, "GPU data doesn't match the list");
+    }
   }
-#endif
 }
 
 GList::GList(GList &&other) noexcept

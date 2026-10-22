@@ -71,8 +71,15 @@ class GList {
    * stride is the type size and its attributes cover the whole vertex. The attribute types must
    * represent the values like the CPU type, e.g. `SFLOAT_32_32_32_32` for #ColorGeometry4f.
    *
-   * The buffer must not be changed after creating the owner, because the cached values are not
-   * updated.
+   * The buffer must be device-only (#GPU_USAGE_DEVICE_ONLY), so reading it is a GPU copy that is
+   * ordered after the commands of other contexts that wrote it. Those commands must be handed to
+   * the back-end before the values are read in another context, see #gpu::ThreadContextScope.
+   *
+   * The buffer must be allocated once with its final size (e.g. #GPU_vertbuf_create_on_device),
+   * because back-ends may keep the first allocation when it is resized. All of its elements must
+   * be written by GPU commands. It must not be changed after creating the owner, because the
+   * cached values are not updated. The owner checks the layout and usage when it is created, but
+   * not how the attribute types represent the values.
    */
   class GPUArrayOwner : public ImplicitSharingMixin {
    private:
@@ -91,7 +98,8 @@ class GList {
 
     /**
      * Get the cached values, filling them with \a read_values on first access. This is
-     * thread-safe, \a read_values is only called once.
+     * thread-safe, \a read_values is only called once. It must write all values when it returns,
+     * because they are used by all lists sharing the buffer afterwards.
      */
     const ArrayData &ensure_cpu_array(FunctionRef<void(GMutableSpan values)> read_values) const;
 
@@ -103,6 +111,13 @@ class GList {
    * Values stored in a GPU buffer, see #GPUArrayOwner for how they are stored.
    *
    * Copies of the list share the buffer, also when the #GList itself is mutable.
+   *
+   * Accessing the values on the CPU reads them from the buffer the first time, which waits for the
+   * GPU. That needs a GPU context on the current thread, which is taken from
+   * #gpu::ThreadContextScope. When the thread doesn't have one and can't get one, it's a fatal
+   * error. Reading is only supported by the Metal back-end for now, with other back-ends it's a
+   * fatal error too. Changing the values, resizing the list or ensuring array storage replaces the
+   * GPU storage of this list with array storage, other lists keep sharing the buffer.
    */
   class GPUData {
    public:
@@ -165,7 +180,10 @@ class GList {
    */
   void resize(int64_t new_size);
 
-  /** Replace single value storage with an array that contains the value for every element. */
+  /**
+   * Replace single value storage with an array that contains the value for every element, and GPU
+   * storage with an array that contains the values read from the GPU.
+   */
   void ensure_array_storage();
 
   void count_memory(MemoryCounter &memory) const;
