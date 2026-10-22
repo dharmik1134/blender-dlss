@@ -10,8 +10,10 @@
 
 #include "GPU_storage_buffer.hh"
 #include "vk_context.hh"
+#include "vk_index_buffer.hh"
 #include "vk_state_manager.hh"
 #include "vk_storage_buffer.hh"
+#include "vk_vertex_buffer.hh"
 
 namespace blender::gpu {
 
@@ -35,12 +37,7 @@ void VKBufferDescriptorArray::bind(int slot)
     }
 
     for (int64_t i : buffers.index_range()) {
-      if (buffers[i]) {
-        unwrap(buffers[i])->ensure_allocated();
-        /** WARNING: Only vertex and index buffers request
-         * VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, and only if ray queries are supported. */
-        bdas[i] = unwrap(buffers[i])->device_address_get();
-      }
+      bdas[i] = buffer_info_get(buffers[i]).device_address;
     }
 
     if (GPU_storagebuf_usage_size_get(storage_buffer) != bdas.as_span().size_in_bytes()) {
@@ -57,6 +54,34 @@ void VKBufferDescriptorArray::bind(int slot)
 
   VKContext &context = *VKContext::get();
   context.state_manager_get().buffer_descriptor_array_bind(*this, slot);
+}
+
+VKBufferDescriptorArray::BufferInfo VKBufferDescriptorArray::buffer_info_get(const Buffer &buffer)
+{
+  /** WARNING: Only vertex and index buffers request
+   * VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT, and only if ray queries are supported. */
+  if (StorageBuf *const *storage_buf = std::get_if<StorageBuf *>(&buffer);
+      storage_buf && *storage_buf)
+  {
+    // TODO
+    BLI_assert_unreachable();
+    VKStorageBuffer &storage_buffer = *unwrap(*storage_buf);
+    storage_buffer.ensure_allocated();
+    return {storage_buffer.resource(), storage_buffer.device_address_get()};
+  }
+  if (VertBuf *const *vert_buf = std::get_if<VertBuf *>(&buffer); vert_buf && *vert_buf) {
+    VKVertexBuffer &vertex_buffer = *unwrap(*vert_buf);
+    vertex_buffer.ensure_updated();
+    return {vertex_buffer.resource(), vertex_buffer.device_address_get()};
+  }
+  if (IndexBuf *const *index_buf = std::get_if<IndexBuf *>(&buffer); index_buf && *index_buf) {
+    VKIndexBuffer &index_buffer = *unwrap(*index_buf);
+    index_buffer.ensure_updated();
+    const size_t index_size = index_buffer.is_32bit() ? sizeof(uint32_t) : sizeof(uint16_t);
+    return {index_buffer.resource(),
+            index_buffer.device_address_get() + index_buffer.index_start_get() * index_size};
+  }
+  return {};
 }
 
 void VKBufferDescriptorArray::unbind()

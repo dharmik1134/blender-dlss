@@ -134,19 +134,17 @@ void VKDescriptorSetTracker::update_resource_access_info_binding_buffer_descript
     return;
   }
 
-  auto track_buffer = [&](VKStorageBuffer *buffer) {
-    if (buffer) {
-      buffer->ensure_allocated();
-      VKResourceWithHandle<VkBuffer> resource = buffer->resource();
-      if (resource.vk_handle != VK_NULL_HANDLE) {
-        access_info.buffers.append({resource.resource_handle, resource_binding.access_mask});
-      }
+  auto track_buffer = [&](const BufferDescriptorArray::Buffer &buffer) {
+    VKResourceWithHandle<VkBuffer> resource =
+        VKBufferDescriptorArray::buffer_info_get(buffer).resource;
+    if (resource.vk_handle != VK_NULL_HANDLE) {
+      access_info.buffers.append({resource.resource_handle, resource_binding.access_mask});
     }
   };
 
-  track_buffer(unwrap(buffer_descriptor_array->storage_buffer));
-  for (StorageBuf *buffer : buffer_descriptor_array->buffers) {
-    track_buffer(unwrap(buffer));
+  track_buffer(buffer_descriptor_array->storage_buffer);
+  for (const BufferDescriptorArray::Buffer &buffer : buffer_descriptor_array->buffers) {
+    track_buffer(buffer);
   }
 }
 

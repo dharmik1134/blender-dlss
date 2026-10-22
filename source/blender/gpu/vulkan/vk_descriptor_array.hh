@@ -10,6 +10,8 @@
 
 #include "gpu_descriptor_array_private.hh"
 
+#include "vk_common.hh"
+
 namespace blender::gpu {
 
 class VKBufferDescriptorArray : public BufferDescriptorArray {
@@ -22,6 +24,12 @@ class VKBufferDescriptorArray : public BufferDescriptorArray {
 
   void bind(int slot) override;
   void unbind() override;
+
+  struct BufferInfo {
+    VKResourceWithHandle<VkBuffer> resource;
+    VkDeviceAddress device_address = 0;
+  };
+  static BufferInfo buffer_info_get(const Buffer &buffer);
 };
 
 }  // namespace blender::gpu
