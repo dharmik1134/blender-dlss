@@ -512,25 +512,11 @@ static bool object_transfer_mode_to_base(bContext *C,
   /* Store the armature that is also selected with ob_src in weight paint pose mode. */
   Object *wpaint_arm_src = nullptr;
   if (ELEM(mode_dst, OB_MODE_WEIGHT_PAINT, OB_MODE_WEIGHT_GREASE_PENCIL)) {
-    VirtualModifierData virtual_modifier_data;
-    ModifierData *md = BKE_modifiers_get_virtual_modifierlist(ob_src, &virtual_modifier_data);
-    for (; md; md = md->next) {
-      Object *ob_arm = nullptr;
-      if (md->type == eModifierType_Armature) {
-        ArmatureModifierData *amd = reinterpret_cast<ArmatureModifierData *>(md);
-        ob_arm = amd->object;
-      }
-      else if (md->type == eModifierType_GreasePencilArmature) {
-        GreasePencilArmatureModifierData *amd =
-            reinterpret_cast<GreasePencilArmatureModifierData *>(md);
-        ob_arm = amd->object;
-      }
-      if (ob_arm && ob_arm->pose) {
-        Base *arm_base = BKE_view_layer_base_find(view_layer, ob_arm);
-        if (arm_base && (arm_base->flag & BASE_SELECTED)) {
-          wpaint_arm_src = ob_arm;
-          break;
-        }
+    Object *ob_arm = BKE_object_pose_armature_get_with_wpaint_check(ob_src);
+    if (ob_arm && ob_arm->pose) {
+      Base *arm_base = BKE_view_layer_base_find(view_layer, ob_arm);
+      if (arm_base && (arm_base->flag & BASE_SELECTED)) {
+        wpaint_arm_src = ob_arm;
       }
     }
   }
@@ -588,6 +574,14 @@ static bool object_transfer_mode_to_base(bContext *C,
       else {
         /* If ob_dst uses a different armature than ob_src, exit pose mode on ob_src armature. */
         ED_object_posemode_exit_ex(bmain, wpaint_arm_src);
+
+        if (wpaint_arm_dst) {
+          Base *arm_base_dst = BKE_view_layer_base_find(view_layer, wpaint_arm_dst);
+          if (arm_base_dst) {
+            arm_base_dst->flag |= BASE_SELECTED;
+          }
+          posemode_set_for_weight_paint(C, bmain, ob_dst, false);
+        }
       }
     }
 
