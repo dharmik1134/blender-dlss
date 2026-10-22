@@ -12,6 +12,7 @@
 #    undef WIN32_LEAN_AND_MEAN
 #  endif
 #  include <conio.h>
+#  include <shlobj_core.h> /* For #SHChangeNotify. */
 #  include <shlwapi.h>
 #  include <stdio.h>
 #  include <stdlib.h>
@@ -81,9 +82,15 @@ static bool open_registry_hive(bool all_users, HKEY *r_root)
   return true;
 }
 
+/**
+ * \param type_name: Shown by the shell as the file type, e.g. in the "Type" column.
+ * \param icon_index: Index of the icon resource in the executable, see `winblender.rc`.
+ */
 static bool register_blender_prog_id(const char *prog_id,
                                      const char *executable,
                                      const char *friendly_name,
+                                     const char *type_name,
+                                     const int icon_index,
                                      bool all_users)
 {
   LONG lresult;
@@ -108,11 +115,15 @@ static bool register_blender_prog_id(const char *prog_id,
 
   if (lresult == ERROR_SUCCESS) {
     lresult = RegSetValueEx(
-        hkey_progid, nullptr, 0, REG_SZ, (BYTE *)friendly_name, strlen(friendly_name) + 1);
+        hkey_progid, nullptr, 0, REG_SZ, (BYTE *)type_name, strlen(type_name) + 1);
   }
   if (lresult == ERROR_SUCCESS) {
-    lresult = RegSetValueEx(
-        hkey_progid, "AppUserModelId", 0, REG_SZ, (BYTE *)prog_id, strlen(prog_id) + 1);
+    lresult = RegSetValueEx(hkey_progid,
+                            "AppUserModelId",
+                            0,
+                            REG_SZ,
+                            (BYTE *)BLENDER_WIN_APPID,
+                            strlen(BLENDER_WIN_APPID) + 1);
   }
   if (lresult != ERROR_SUCCESS) {
     registry_error(root, "Unable to register Blender App Id");
@@ -167,7 +178,7 @@ static bool register_blender_prog_id(const char *prog_id,
                            &dwd);
 
   if (lresult == ERROR_SUCCESS) {
-    const size_t buffer_len = SNPRINTF_RLEN(buffer, "\"%s\", 1", executable);
+    const size_t buffer_len = SNPRINTF_RLEN(buffer, "\"%s\", %d", executable, icon_index);
     lresult = RegSetValueEx(hkey_progid, nullptr, 0, REG_SZ, (BYTE *)buffer, buffer_len + 1);
     RegCloseKey(hkey_progid);
   }
@@ -177,6 +188,70 @@ static bool register_blender_prog_id(const char *prog_id,
   }
   return true;
 }
+
+/** Make `prog_id` the default handler for `extension` and add it to "Open with". */
+static bool register_file_extension(HKEY root, const char *extension, const char *prog_id)
+{
+  HKEY hkey = 0;
+  DWORD dwd = 0;
+  char buffer[256];
+
+  LONG lresult = RegCreateKeyEx(
+      root, extension, 0, nullptr, REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, nullptr, &hkey, &dwd);
+  if (lresult != ERROR_SUCCESS) {
+    return false;
+  }
+  /* Set this instance the default. */
+  lresult = RegSetValueEx(hkey, nullptr, 0, REG_SZ, (BYTE *)prog_id, strlen(prog_id) + 1);
+  RegCloseKey(hkey);
+  if (lresult != ERROR_SUCCESS) {
+    return false;
+  }
+
+  SNPRINTF(buffer, "%s\\OpenWithProgids", extension);
+  lresult = RegCreateKeyEx(
+      root, buffer, 0, nullptr, REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, nullptr, &hkey, &dwd);
+  if (lresult != ERROR_SUCCESS) {
+    return false;
+  }
+  lresult = RegSetValueEx(hkey, prog_id, 0, REG_NONE, nullptr, 0);
+  RegCloseKey(hkey);
+  return lresult == ERROR_SUCCESS;
+}
+
+/** Undo #register_file_extension, leaving other handlers of `extension` untouched. */
+static void unregister_file_extension(HKEY root, const char *extension, const char *prog_id)
+{
+  HKEY hkey = 0;
+  if (RegOpenKeyEx(root, extension, 0, KEY_ALL_ACCESS, &hkey) != ERROR_SUCCESS) {
+    return;
+  }
+  char buffer[256] = {0};
+  DWORD size = sizeof(buffer);
+  LONG lresult = RegGetValueA(hkey, nullptr, nullptr, RRF_RT_REG_SZ, nullptr, &buffer, &size);
+  if (lresult == ERROR_SUCCESS && STREQ(buffer, prog_id)) {
+    RegSetValueEx(hkey, nullptr, 0, REG_SZ, 0, 0);
+  }
+
+  HKEY hkey_open_with = 0;
+  if (RegOpenKeyEx(hkey, "OpenWithProgids", 0, KEY_ALL_ACCESS, &hkey_open_with) == ERROR_SUCCESS) {
+    RegDeleteValue(hkey_open_with, prog_id);
+    RegCloseKey(hkey_open_with);
+  }
+  RegCloseKey(hkey);
+}
+
+/**
+ * Backups made by the "Save Versions" preference: `.blend1` up to its maximum of 32.
+ * They get their own file type and icon so they can't be mistaken for the `.blend` file.
+ */
+#  define BLENDER_WIN_BACKUP_PROG_ID BLENDER_WIN_APPID ".backup"
+#  define BLENDER_WIN_BACKUP_TYPE_NAME BLENDER_WIN_APPID_FRIENDLY_NAME " Backup"
+#  define BLENDER_WIN_BACKUP_VERSIONS_MAX 32
+
+/* Position of the icons in `winblender.rc`, as used by `DefaultIcon`. */
+#  define BLENDERFILE_ICON 1
+#  define BLENDERBACKUPFILE_ICON 2
 
 bool BLI_windows_register_blend_extension(const bool all_users)
 {
@@ -188,9 +263,6 @@ bool BLI_windows_register_blend_extension(const bool all_users)
   HKEY root = 0;
   char blender_path[MAX_PATH];
   char *blender_app;
-  HKEY hkey = 0;
-  LONG lresult;
-  DWORD dwd = 0;
   const char *prog_id = BLENDER_WIN_APPID;
   const char *friendly_name = BLENDER_WIN_APPID_FRIENDLY_NAME;
 
@@ -212,46 +284,31 @@ bool BLI_windows_register_blend_extension(const bool all_users)
     return false;
   }
 
-  if (!register_blender_prog_id(prog_id, blender_path, friendly_name, all_users)) {
+  if (!register_blender_prog_id(
+          prog_id, blender_path, friendly_name, friendly_name, BLENDERFILE_ICON, all_users) ||
+      !register_file_extension(root, ".blend", prog_id))
+  {
     registry_error(root, "Unable to register Blender file type");
     return false;
   }
 
-  lresult = RegCreateKeyEx(
-      root, ".blend", 0, nullptr, REG_OPTION_NON_VOLATILE, KEY_ALL_ACCESS, nullptr, &hkey, &dwd);
-  if (lresult == ERROR_SUCCESS) {
-    /* Set this instance the default. */
-    lresult = RegSetValueEx(hkey, nullptr, 0, REG_SZ, (BYTE *)prog_id, strlen(prog_id) + 1);
-
-    if (lresult != ERROR_SUCCESS) {
-      registry_error(root, "Unable to register Blender file type");
-      RegCloseKey(hkey);
-      return false;
-    }
-    RegCloseKey(hkey);
-
-    lresult = RegCreateKeyEx(root,
-                             ".blend\\OpenWithProgids",
-                             0,
-                             nullptr,
-                             REG_OPTION_NON_VOLATILE,
-                             KEY_ALL_ACCESS,
-                             nullptr,
-                             &hkey,
-                             &dwd);
-
-    if (lresult != ERROR_SUCCESS) {
-      registry_error(root, "Unable to register Blender file type");
-      RegCloseKey(hkey);
-      return false;
-    }
-    lresult = RegSetValueEx(hkey, prog_id, 0, REG_NONE, nullptr, 0);
-    RegCloseKey(hkey);
-  }
-
-  if (lresult != ERROR_SUCCESS) {
-    registry_error(root, "Unable to register Blender file type");
+  if (!register_blender_prog_id(BLENDER_WIN_BACKUP_PROG_ID,
+                                blender_path,
+                                friendly_name,
+                                BLENDER_WIN_BACKUP_TYPE_NAME,
+                                BLENDERBACKUPFILE_ICON,
+                                all_users))
+  {
+    registry_error(root, "Unable to register Blender backup file type");
     return false;
+  }
+  for (int version = 1; version <= BLENDER_WIN_BACKUP_VERSIONS_MAX; version++) {
+    char extension[16];
+    SNPRINTF(extension, ".blend%d", version);
+    if (!register_file_extension(root, extension, BLENDER_WIN_BACKUP_PROG_ID)) {
+      registry_error(root, "Unable to register Blender backup file type");
+      return false;
+    }
   }
 
   if (!BLI_windows_update_pinned_launcher(blender_path)) {
@@ -272,6 +329,9 @@ bool BLI_windows_register_blend_extension(const bool all_users)
   }
 #  endif
 
+  /* Let Explorer pick up the new icons without a restart. */
+  SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
+
   RegCloseKey(root);
   char message[256];
   SNPRINTF(message,
@@ -290,8 +350,6 @@ bool BLI_windows_unregister_blend_extension(const bool all_users)
   }
 
   HKEY root = 0;
-  HKEY hkey = 0;
-  LONG lresult;
 
   if (!open_registry_hive(all_users, &root)) {
     return false;
@@ -300,15 +358,13 @@ bool BLI_windows_unregister_blend_extension(const bool all_users)
   /* Don't stop on failure. We want to allow unregister after unregister. */
 
   RegDeleteTree(root, BLENDER_WIN_APPID);
+  unregister_file_extension(root, ".blend", BLENDER_WIN_APPID);
 
-  lresult = RegOpenKeyEx(root, ".blend", 0, KEY_ALL_ACCESS, &hkey);
-  if (lresult == ERROR_SUCCESS) {
-    char buffer[256] = {0};
-    DWORD size = sizeof(buffer);
-    lresult = RegGetValueA(hkey, nullptr, nullptr, RRF_RT_REG_SZ, nullptr, &buffer, &size);
-    if (lresult == ERROR_SUCCESS && STREQ(buffer, BLENDER_WIN_APPID)) {
-      RegSetValueEx(hkey, nullptr, 0, REG_SZ, 0, 0);
-    }
+  RegDeleteTree(root, BLENDER_WIN_BACKUP_PROG_ID);
+  for (int version = 1; version <= BLENDER_WIN_BACKUP_VERSIONS_MAX; version++) {
+    char extension[16];
+    SNPRINTF(extension, ".blend%d", version);
+    unregister_file_extension(root, extension, BLENDER_WIN_BACKUP_PROG_ID);
   }
 
 #  ifdef WITH_BLENDER_THUMBNAILER
@@ -324,10 +380,8 @@ bool BLI_windows_unregister_blend_extension(const bool all_users)
   }
 #  endif
 
-  lresult = RegOpenKeyEx(hkey, "OpenWithProgids", 0, KEY_ALL_ACCESS, &hkey);
-  if (lresult == ERROR_SUCCESS) {
-    RegDeleteValue(hkey, BLENDER_WIN_APPID);
-  }
+  /* Let Explorer pick up the new icons without a restart. */
+  SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
 
   RegCloseKey(root);
   char message[256];
