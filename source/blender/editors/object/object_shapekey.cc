@@ -323,7 +323,16 @@ static bool shape_key_mode_poll(bContext *C)
 {
   Object *ob = context_object(C);
 
-  return (shape_key_poll(C) && ob->mode != OB_MODE_EDIT);
+  if (!shape_key_poll(C)) {
+    return false;
+  }
+
+  /* Shape Keys for Grease Pencil can be modifier when in edit mode. */
+  if (ob->type == OB_GREASE_PENCIL) {
+    return true;
+  }
+
+  return ob->mode != OB_MODE_EDIT;
 }
 
 static bool shape_key_mode_exists_poll(bContext *C)

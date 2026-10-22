@@ -281,6 +281,7 @@ def draw_shape_key_properties(context, layout):
 
     if ob.type == 'GREASEPENCIL':
         enable_edit_value = True
+        enable_edit = True
 
     layout.use_property_split = True
     if key.use_relative:
@@ -342,6 +343,7 @@ class DATA_PT_shape_keys(MeshButtonsPanel, Panel):
 
         if ob.type == 'GREASEPENCIL':
             enable_pin = True
+            enable_edit = True
 
         row = layout.row()
 
