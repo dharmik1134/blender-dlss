@@ -409,7 +409,40 @@ static void recalcData_grease_pencil(TransInfo *t)
         curves.tag_positions_changed();
         curves.calculate_bezier_auto_handles();
         info.drawing.tag_positions_changed();
-        curves::calculate_single_aligned_handles(tc.custom.type, curves, i);
+        if (key && actkb && tc.obedit->shapenr != 1) {
+          if (ed::curves::get_curves_selection_attribute_names(curves).size() == 1) {
+            continue;
+          }
+          const CurvesTransformData &transform_data = *static_cast<const CurvesTransformData *>(
+              tc.custom.type.data);
+
+          Array<float3> positions(curves.positions());
+          Array<float3> handle_left(curves.points_num());
+          Array<float3> handle_right(curves.points_num());
+          array_utils::copy(*curves.handle_positions_left(), handle_left.as_mutable_span());
+          array_utils::copy(*curves.handle_positions_right(), handle_right.as_mutable_span());
+
+          bke::greasepencil::shapekey_add_applied_position(key, attributes, positions);
+          bke::greasepencil::shapekey_add_applied_handle_left(key, attributes, handle_left);
+          bke::greasepencil::shapekey_add_applied_handle_right(key, attributes, handle_right);
+
+          bke::curves::bezier::calculate_single_aligned_handles(
+              transform_data.aligned_with_left[i], positions, handle_left, handle_right);
+          bke::curves::bezier::calculate_single_aligned_handles(
+              transform_data.aligned_with_right[i], positions, handle_right, handle_left);
+
+          IndexMaskMemory memory;
+          const IndexMask &affected_handles = IndexMask::from_union(
+              transform_data.aligned_with_left[i], transform_data.aligned_with_right[i], memory);
+
+          bke::greasepencil::shapekey_set_applied_handle_left(
+              key, actkb, affected_handles, handle_left, attributes);
+          bke::greasepencil::shapekey_set_applied_handle_right(
+              key, actkb, affected_handles, handle_right, attributes);
+        }
+        else {
+          curves::calculate_single_aligned_handles(tc.custom.type, curves, i);
+        }
       }
     }
 
