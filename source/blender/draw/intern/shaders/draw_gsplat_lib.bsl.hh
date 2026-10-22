@@ -248,9 +248,8 @@ struct AxisTuple {
       return 0u;
     }
 
-    constexpr float max_local_axis_size = 1024.0f;
-    axis_0_len = clamp(axis_0_len / max_local_axis_size, 0.0f, 1.0f);
-    axis_1_len = clamp(axis_1_len / max_local_axis_size, 0.0f, 1.0f);
+    axis_0_len = clamp(axis_0_len, 0.0f, 1.0f);
+    axis_1_len = clamp(axis_1_len, 0.0f, 1.0f);
 
     /* NOTE(not_mark): do not reduce packing size further; already causes jittering on zoom. */
     uint data = /* 10 bits */ uint(clamp(axis_0_dir.x, 0.0f, 1.0f) * 1023.0f) |
@@ -266,12 +265,11 @@ struct AxisTuple {
     float axis_0_len = /* 11 bits */ float((data >> 10u) & 0x7FFu) / 2047.0f;
     float axis_1_len = /* 11 bits */ float((data >> 21u) & 0x7FFu) / 2047.0f;
 
-    constexpr float max_local_axis_size = 1024.0f;
     const float2 axis = normalize(float2(axis_0_dir, cos_from_sin(axis_0_dir)));
 
     AxisTuple tuple;
-    tuple.axis_0 = axis * axis_0_len * max_local_axis_size;
-    tuple.axis_1 = float2(-axis.y, axis.x) * axis_1_len * max_local_axis_size;
+    tuple.axis_0 = axis * axis_0_len;
+    tuple.axis_1 = float2(-axis.y, axis.x) * axis_1_len;
     return tuple;
   }
 };
