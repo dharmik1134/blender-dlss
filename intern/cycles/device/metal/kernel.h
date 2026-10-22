@@ -119,6 +119,8 @@ namespace MetalDeviceKernels {
 int num_incomplete_specialization_requests();
 int get_loaded_kernel_count(const MetalDevice *device, MetalPipelineType pso_type);
 bool should_load_kernels(const MetalDevice *device, MetalPipelineType pso_type);
+/* Forget kernels that failed to compile, so loading the kernels compiles them again. */
+void remove_failed_kernels(const MetalDevice *device, MetalPipelineType pso_type);
 bool load(MetalDevice *device, MetalPipelineType pso_type);
 const MetalKernelPipeline *get_best_pipeline(const MetalDevice *device, DeviceKernel kernel);
 void wait_for_all();

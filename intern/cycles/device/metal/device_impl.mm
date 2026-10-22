@@ -461,6 +461,11 @@ bool MetalDevice::load_kernels(const uint64_t _kernel_features)
 
     /* Only request generic kernels if they aren't cached in memory. */
     refresh_source_and_kernels_md5(PSO_GENERIC);
+
+    /* Kernels that failed to compile before are compiled again, as the failure may have been
+     * temporary (for example the Metal compiler service being terminated). */
+    MetalDeviceKernels::remove_failed_kernels(this, PSO_GENERIC);
+
     if (MetalDeviceKernels::should_load_kernels(this, PSO_GENERIC)) {
       /* If needed, load them asynchronously in order to responsively message progress to the user.
        */

@@ -197,12 +197,18 @@ void MetalDeviceQueue::end_capture()
 MetalDeviceQueue::~MetalDeviceQueue()
 {
   /* Tidying up here isn't really practical - we should expect and require the work
-   * queue to be empty here. */
-  assert(mtlCommandBuffer_ == nil);
+   * queue to be empty here, unless a device error stopped it from being submitted. */
+  assert(mtlCommandBuffer_ == nil || metal_device_->have_error());
   assert(command_buffers_submitted_ == command_buffers_completed_);
 
   close_compute_encoder();
   close_blit_encoder();
+
+  if (mtlCommandBuffer_) {
+    /* Discard the work that #synchronize didn't submit because of the error. */
+    [mtlCommandBuffer_ release];
+    mtlCommandBuffer_ = nil;
+  }
 
   [shared_event_listener_ release];
   [shared_event_ release];

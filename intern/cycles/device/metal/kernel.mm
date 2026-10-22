@@ -110,6 +110,8 @@ struct ShaderCache {
                           const MetalDevice *device,
                           MetalPipelineType pso_type);
 
+  void remove_failed_kernels(const MetalDevice *device, MetalPipelineType pso_type);
+
   void wait_for_all();
 
   friend ShaderCache *get_shader_cache(id<MTLDevice> mtlDevice);
@@ -298,6 +300,16 @@ bool ShaderCache::should_load_kernel(DeviceKernel device_kernel,
   return true;
 }
 
+void ShaderCache::remove_failed_kernels(const MetalDevice *device, MetalPipelineType pso_type)
+{
+  thread_scoped_lock lock(cache_mutex);
+  for (PipelineCollection &collection : pipelines) {
+    std::erase_if(collection, [&](const unique_ptr<MetalKernelPipeline> &pipeline) {
+      return !pipeline->loaded && pipeline->kernels_md5 == device->kernels_md5[pso_type];
+    });
+  }
+}
+
 void ShaderCache::load_kernel(DeviceKernel device_kernel,
                               MetalDevice *device,
                               MetalPipelineType pso_type)
@@ -369,16 +381,23 @@ MetalKernelPipeline *ShaderCache::get_best_pipeline(DeviceKernel kernel, const M
   while (running && !device->has_error) {
     /* Search all loaded pipelines with matching kernels_md5 checksums. */
     MetalKernelPipeline *best_match = nullptr;
+    bool generic_failed = false;
     {
       thread_scoped_lock lock(cache_mutex);
       for (auto &candidate : pipelines[kernel]) {
-        if (candidate->loaded &&
-            candidate->kernels_md5 == device->kernels_md5[candidate->pso_type])
-        {
-          /* Replace existing match if candidate is more specialized. */
-          if (!best_match || candidate->pso_type > best_match->pso_type) {
-            best_match = candidate.get();
-          }
+        if (candidate->kernels_md5 != device->kernels_md5[candidate->pso_type]) {
+          continue;
+        }
+
+        /* Pipelines are only added once compiled, so one that isn't loaded failed to compile. */
+        if (!candidate->loaded) {
+          generic_failed |= (candidate->pso_type == PSO_GENERIC);
+          continue;
+        }
+
+        /* Replace existing match if candidate is more specialized. */
+        if (!best_match || candidate->pso_type > best_match->pso_type) {
+          best_match = candidate.get();
         }
       }
     }
@@ -391,6 +410,12 @@ MetalKernelPipeline *ShaderCache::get_best_pipeline(DeviceKernel kernel, const M
       }
       best_match->usage_count += 1;
       return best_match;
+    }
+
+    if (generic_failed) {
+      /* Specialized kernels are optional, but without the generic kernel it can't be used. It's
+       * compiled again the next time the kernels are loaded, see #remove_failed_kernels. */
+      return nullptr;
     }
 
     /* Spin until a matching kernel is loaded, or we're shutting down. */
@@ -789,6 +814,9 @@ void MetalKernelPipeline::compile()
                                            "recreation.." :
                                            "",
           error_str.c_str());
+
+      /* Keep the error of the last attempt, to report it if the compilation failed. */
+      this->error_str = error_str;
     }
   };
 
@@ -814,6 +842,8 @@ void MetalKernelPipeline::compile()
                  device_kernel,
                  device_kernel_as_string(device_kernel),
                  duration);
+    LOG_WARNING << "Failed to compile Metal kernel " << device_kernel_as_string(device_kernel)
+                << " (" << kernel_type_as_string(pso_type) << "): " << error_str;
     return;
   }
 
@@ -902,6 +932,12 @@ int MetalDeviceKernels::get_loaded_kernel_count(const MetalDevice *device,
 bool MetalDeviceKernels::should_load_kernels(const MetalDevice *device, MetalPipelineType pso_type)
 {
   return get_loaded_kernel_count(device, pso_type) != DEVICE_KERNEL_NUM;
+}
+
+void MetalDeviceKernels::remove_failed_kernels(const MetalDevice *device,
+                                               MetalPipelineType pso_type)
+{
+  get_shader_cache(device->mtlDevice)->remove_failed_kernels(device, pso_type);
 }
 
 const MetalKernelPipeline *MetalDeviceKernels::get_best_pipeline(const MetalDevice *device,
