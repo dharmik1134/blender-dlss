@@ -539,7 +539,7 @@ static ListBaseT<bAnimListElem> initialize_box_select_anim_data(const int filter
 }
 
 static void initialize_box_select_key_editing_data(const bool incl_handles,
-                                                   const short mode,
+                                                   const eEditKeyframes_Validate mode,
                                                    bAnimContext *ac,
                                                    void *data,
                                                    rctf *scaled_rectf,
@@ -598,9 +598,9 @@ static void initialize_box_select_key_editing_data(const bool incl_handles,
  */
 static bool box_select_graphkeys(bAnimContext *ac,
                                  const rctf *rectf_view,
-                                 short mode,
-                                 eEditKeyframes_Select selectmode,
-                                 bool incl_handles,
+                                 const eEditKeyframes_Validate mode,
+                                 const eEditKeyframes_Select selectmode,
+                                 const bool incl_handles,
                                  void *data)
 {
   const rctf rectf = initialize_box_select_coords(ac, rectf_view);
@@ -757,7 +757,7 @@ static bool rectf_curve_intersection(const float offset,
  */
 static void box_select_graphcurves(bAnimContext *ac,
                                    const rctf *rectf_view,
-                                   const short mode,
+                                   const eEditKeyframes_Validate mode,
                                    const eEditKeyframes_Select selectmode,
                                    const bool incl_handles,
                                    void *data)
@@ -854,7 +854,7 @@ static wmOperatorStatus graphkeys_box_select_exec(bContext *C, wmOperator *op)
   bAnimContext ac;
   rcti rect;
   rctf rect_fl;
-  short mode = 0;
+  eEditKeyframes_Validate mode = BEZT_NOT_OK;
 
   /* get editor data */
   if (ANIM_animdata_get_context(C, &ac) == 0) {

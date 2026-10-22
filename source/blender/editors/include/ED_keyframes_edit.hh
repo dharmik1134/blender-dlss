@@ -64,14 +64,19 @@ enum eEditKeyframes_Validate {
 /* select modes */
 enum eEditKeyframes_Select {
   /* SELECT_SUBTRACT for all, followed by SELECT_ADD for some */
-  SELECT_REPLACE = (1 << 0),
+  SELECT_REPLACE = 0,
   /* add ok keyframes to selection */
-  SELECT_ADD = (1 << 1),
+  SELECT_ADD,
   /* remove ok keyframes from selection */
-  SELECT_SUBTRACT = (1 << 2),
+  SELECT_SUBTRACT,
   /* flip ok status of keyframes based on key status */
-  SELECT_INVERT = (1 << 3),
-  SELECT_EXTEND_RANGE = (1 << 4),
+  SELECT_INVERT,
+  SELECT_EXTEND_RANGE,
+  /*
+   * Special case for ActionGroups only, which selects all of the channels underneath it only.
+   * TODO: Should this feature be extended to work with other channel types too?
+   */
+  SELECT_CHILDREN,
 };
 
 /* "selection map" building modes. */
@@ -351,7 +356,7 @@ void ANIM_editkeyframes_refresh(bAnimContext *ac);
  * \{ */
 
 /* accessories */
-KeyframeEditFunc ANIM_editkeyframes_ok(short mode);
+KeyframeEditFunc ANIM_editkeyframes_ok(eEditKeyframes_Validate mode);
 
 /* edit */
 KeyframeEditFunc ANIM_editkeyframes_snap(short mode);
