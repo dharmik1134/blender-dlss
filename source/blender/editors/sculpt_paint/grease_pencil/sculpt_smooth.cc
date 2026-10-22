@@ -150,10 +150,14 @@ void SmoothOperation::on_stroke_extended(const bContext &C, const InputSample &e
 
               bke::greasepencil::shapekey_add_applied_position(
                   key, attributes, curves_copy.positions_for_write());
-              bke::greasepencil::shapekey_add_applied_handle_left(
-                  key, attributes, curves_copy.handle_positions_left_for_write());
-              bke::greasepencil::shapekey_add_applied_handle_right(
-                  key, attributes, curves_copy.handle_positions_right_for_write());
+              if (curves_copy.handle_positions_left()) {
+                bke::greasepencil::shapekey_add_applied_handle_left(
+                    key, attributes, curves_copy.handle_positions_left_for_write());
+              }
+              if (curves_copy.handle_positions_right()) {
+                bke::greasepencil::shapekey_add_applied_handle_right(
+                    key, attributes, curves_copy.handle_positions_right_for_write());
+              }
 
               geometry::smooth_curve_positions(curves_copy,
                                                curves_copy.curves_range(),
@@ -165,10 +169,18 @@ void SmoothOperation::on_stroke_extended(const bContext &C, const InputSample &e
 
               bke::greasepencil::shapekey_set_applied_position(
                   key, actkb, point_mask, curves_copy.positions(), attributes);
-              bke::greasepencil::shapekey_set_applied_handle_left(
-                  key, actkb, point_mask, *curves_copy.handle_positions_left(), attributes);
-              bke::greasepencil::shapekey_set_applied_handle_right(
-                  key, actkb, point_mask, *curves_copy.handle_positions_right(), attributes);
+              if (const std::optional<Span<float3>> handle_left =
+                      curves_copy.handle_positions_left())
+              {
+                bke::greasepencil::shapekey_set_applied_handle_left(
+                    key, actkb, point_mask, *handle_left, attributes);
+              }
+              if (const std::optional<Span<float3>> handle_right =
+                      curves_copy.handle_positions_right())
+              {
+                bke::greasepencil::shapekey_set_applied_handle_right(
+                    key, actkb, point_mask, *handle_right, attributes);
+              }
             }
           }
           else {
