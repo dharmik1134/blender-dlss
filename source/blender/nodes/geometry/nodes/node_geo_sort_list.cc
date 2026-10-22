@@ -125,12 +125,6 @@ static void node_geo_exec(GeoNodeExecParams params)
     params.set_default_remaining_outputs();
     return;
   }
-  if (list->storage_type() == GList::StorageType::GPUArray) {
-    params.error_message_add(NodeWarningType::Error,
-                             TIP_("Lists stored on the GPU are not supported"));
-    params.set_default_remaining_outputs();
-    return;
-  }
 
   const int list_size = list->size();
   if (list_size <= 1) {
@@ -177,16 +171,15 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   const CPPType &type = list->cpp_type();
-  const GList::DataVariant &list_data = list->data();
+  const std::variant<GSpan, GPointer> list_values = list->values();
 
-  if (std::get_if<GList::SingleData>(&list_data)) {
+  if (std::holds_alternative<GPointer>(list_values)) {
     params.set_output("List"_ustr, std::move(list));
     return;
   }
 
-  if (const auto *array_data = std::get_if<GList::ArrayData>(&list_data)) {
+  if (const auto *src_span = std::get_if<GSpan>(&list_values)) {
     GList::ArrayData sorted_array_data = GList::ArrayData::ForConstructed(type, list_size);
-    const GSpan src_span(type, array_data->data, list_size);
     GMutableSpan dst_span = sorted_array_data.span_for_write(type, list_size);
     type.to_static_type<float,
                         float2,
@@ -213,7 +206,7 @@ static void node_geo_exec(GeoNodeExecParams params)
                         VFont *,
                         Scene *,
                         bSound *>([&]<typename T>() {
-      array_utils::gather(src_span.typed<T>(), sorted->as_span(), dst_span.typed<T>());
+      array_utils::gather(src_span->typed<T>(), sorted->as_span(), dst_span.typed<T>());
     });
 
     GListPtr sorted_list = GList::create(type, std::move(sorted_array_data), list_size);

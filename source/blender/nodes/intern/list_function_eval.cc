@@ -7,7 +7,6 @@
  */
 
 #include "BLI_array_utils.hh"
-#include "BLT_translation.hh"
 #include "NOD_geometry_exec.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
 #include "NOD_geometry_nodes_list.hh"
@@ -92,18 +91,19 @@ static GListPtr create_repeated_list(GListPtr list, const int64_t dst_size)
   if (list->size() >= dst_size) {
     return list;
   }
-  if (const auto *data = std::get_if<nodes::GList::ArrayData>(&list->data())) {
+  const std::variant<GSpan, GPointer> values = list->values();
+  if (const auto *span = std::get_if<GSpan>(&values)) {
     const int64_t size = list->size();
     BLI_assert(size > 0);
     const CPPType &cpp_type = list->cpp_type();
     GArray new_data(cpp_type, dst_size, NoInitialization{});
     const int64_t chunks = dst_size / size;
     for (const int64_t i : IndexRange(chunks)) {
-      cpp_type.copy_construct_n(data->data, new_data[i * size], size);
+      cpp_type.copy_construct_n(span->data(), new_data[i * size], size);
     }
     const int64_t last_chunk_size = dst_size % size;
     if (last_chunk_size > 0) {
-      cpp_type.copy_construct_n(data->data, new_data[chunks * size], last_chunk_size);
+      cpp_type.copy_construct_n(span->data(), new_data[chunks * size], last_chunk_size);
     }
 
     return GList::from_garray(std::move(new_data));
@@ -122,11 +122,12 @@ static void add_list_to_params(mf::ParamsBuilder &params,
 {
   const CPPType &cpp_type = param_type.data_type().single_type();
   BLI_assert(cpp_type == list.cpp_type());
-  if (const auto *array_data = std::get_if<nodes::GList::ArrayData>(&list.data())) {
-    params.add_readonly_single_input(GSpan(cpp_type, array_data->data, list.size()));
+  const std::variant<GSpan, GPointer> values = list.values();
+  if (const auto *span = std::get_if<GSpan>(&values)) {
+    params.add_readonly_single_input(*span);
   }
-  else if (const auto *single_data = std::get_if<nodes::GList::SingleData>(&list.data())) {
-    params.add_readonly_single_input(GPointer(cpp_type, single_data->value));
+  else if (const auto *value = std::get_if<GPointer>(&values)) {
+    params.add_readonly_single_input(*value);
   }
 }
 
@@ -264,10 +265,6 @@ static void add_list_to_params(mf::ParamsBuilder &params,
     const CPPType &cpp_type = param_type.data_type().single_type();
     if (input_variant.is_list()) {
       if (GListPtr list = *input_variant.get_if<nodes::GListPtr>()) {
-        if (list->storage_type() == GList::StorageType::GPUArray) {
-          r_error_message = TIP_("Lists stored on the GPU are not supported");
-          return false;
-        }
         max_size = std::max(max_size, list->size());
         if (list->cpp_type() != cpp_type) {
           evaluate_individual = true;

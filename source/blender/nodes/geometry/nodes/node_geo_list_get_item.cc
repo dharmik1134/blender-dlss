@@ -143,6 +143,11 @@ static bke::SocketValueVariant get_single_item(GListPtr &list,
     list->cpp_type().copy_construct(data->value, value_ptr);
     return value;
   }
+  if (std::holds_alternative<GList::GPUData>(list->data())) {
+    const GSpan data_span = std::get<GSpan>(list->values());
+    list->cpp_type().copy_construct(data_span[index], value_ptr);
+    return value;
+  }
   BLI_assert_unreachable();
   return {};
 }
@@ -174,12 +179,6 @@ static void node_geo_exec(GeoNodeExecParams params)
   bke::SocketValueVariant index = params.extract_input<bke::SocketValueVariant>("Index"_ustr);
   GListPtr list = params.extract_input<GListPtr>("List"_ustr);
   if (!list) {
-    params.set_default_remaining_outputs();
-    return;
-  }
-  if (list->storage_type() == GList::StorageType::GPUArray) {
-    params.error_message_add(NodeWarningType::Error,
-                             TIP_("Lists stored on the GPU are not supported"));
     params.set_default_remaining_outputs();
     return;
   }

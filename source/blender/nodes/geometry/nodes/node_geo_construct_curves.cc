@@ -128,7 +128,10 @@ static Curves *create_curves_from_topology_info(const List<float3> &positions_li
         "position", bke::AttrDomain::Point, bke::AttributeInitVArray(positions_list.varray()));
   }
 
-  const auto *curve_offset_data = std::get_if<nodes::GList::ArrayData>(&curve_offsets_list.data());
+  /* GPU storage is replaced by the values read from the GPU, which can be shared too. */
+  nodes::GList curve_offsets = curve_offsets_list;
+  curve_offsets.ensure_array_storage();
+  const auto *curve_offset_data = std::get_if<nodes::GList::ArrayData>(&curve_offsets.data());
   BLI_assert(curve_offset_data != nullptr);
 
   const int curves_num = curve_offsets_list.size() - 1;

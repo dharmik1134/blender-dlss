@@ -1702,9 +1702,11 @@ static void serialize_list(const nodes::GListPtr &list_ptr,
   if (!list_ptr) {
     return;
   }
-  const nodes::GList &list = *list_ptr;
-  /* GPU lists are removed before baking, see #RuntimeToBakeValue. */
-  BLI_assert(list.storage_type() != nodes::GList::StorageType::GPUArray);
+  nodes::GList list = *list_ptr;
+  if (list.storage_type() == nodes::GList::StorageType::GPUArray) {
+    /* Write the values read from the GPU like array values. */
+    list.ensure_array_storage();
+  }
   const CPPType &type = list.cpp_type();
   std::optional<eCustomDataType> data_type;
   if (type.is<SocketValueVariant>()) {
