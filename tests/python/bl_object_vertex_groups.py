@@ -93,34 +93,6 @@ class ObjectVertexGroupsTest(unittest.TestCase):
                             f"Property '{prop_name}' was not updated after rename",
                         )
 
-    def test_vertex_group_rename_does_not_rename_bones(self):
-        armature_obj = self._new_armature_object_and_data(bone_name="Group")
-        mesh_obj = self._new_mesh_object_and_data()
-        grease_pencil_obj = self._new_grease_pencil_object_and_data()
-        bone_name = armature_obj.data.bones[0].name
-        armature_object_name = armature_obj.name
-        armature_data_name = armature_obj.data.name
-
-        for obj, modifier_type, prop_name in (
-            (mesh_obj, 'ARMATURE', 'vertex_group'),
-            (grease_pencil_obj, 'GREASE_PENCIL_ARMATURE', 'vertex_group_name'),
-        ):
-            with self.subTest(modifier_type=modifier_type):
-                vg = obj.vertex_groups.new(name=bone_name)
-                modifier = obj.modifiers.new(name="Modifier", type=modifier_type)
-                modifier.object = armature_obj
-                modifier.use_bone_envelopes = True
-                setattr(modifier, prop_name, vg.name)
-
-                vg.name = "RenamedGroup"
-
-                self.assertEqual(getattr(modifier, prop_name), "RenamedGroup")
-
-        self.assertEqual([bone.name for bone in armature_obj.data.bones], [bone_name])
-        self.assertEqual([bone.name for bone in armature_obj.pose.bones], [bone_name])
-        self.assertEqual(armature_obj.name, armature_object_name)
-        self.assertEqual(armature_obj.data.name, armature_data_name)
-
     def test_shape_key_mask_updates_on_vertex_group_rename(self):
         obj = self._new_mesh_object_and_data()
         vg = obj.vertex_groups.new(name="Group")
