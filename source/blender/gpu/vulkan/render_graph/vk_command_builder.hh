@@ -29,8 +29,7 @@ struct LayeredImageBinding {
  * Determines which image links are processed when extracting barriers for a node.
  *
  * With dynamic rendering local read the synchronization between two sub-passes has to be recorded
- * from within the rendering scope; a barrier recorded before `vkCmdBeginRendering` cannot order
- * against writes performed inside the scope.
+ * from within the rendering scope, see `VKCommandBuilder::within_rendering_barrier_list_`.
  */
 enum class ImageLinkFilter {
   /** Process all image links. Used when no rendering scope is active. */
@@ -122,14 +121,14 @@ class VKCommandBuilder {
      * Needs to be called before the barriers of the VKNodeType::BEGIN_RENDERING node are
      * extracted, as those change the layout of the attachments.
      *
-     * node_handle should be a handle that points to a VKNodeType::BEGIN_RENDERING.
+     * `node_handle` must be a VKNodeType::BEGIN_RENDERING node.
      */
     void prepare(const VKRenderGraph &render_graph, NodeHandle node_handle);
 
     /**
      * Start tracking the layout changes of the rendering scope.
      *
-     * node_handle should be a handle that points to a VKNodeType::BEGIN_RENDERING.
+     * `node_handle` must be a VKNodeType::BEGIN_RENDERING node.
      */
     void begin(const VKRenderGraph &render_graph, NodeHandle node_handle);
 

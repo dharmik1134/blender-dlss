@@ -193,8 +193,6 @@ void VKCommandBuilder::groups_extract_barriers(VKRenderGraph &render_graph,
         barrier_list_.append(barrier);
       }
       if (!within_rendering_barrier.is_empty()) {
-        /* The barrier must be recorded from within the rendering scope, immediately before the
-         * commands of this node. */
         const int64_t barrier_index = within_rendering_barrier_list_.size();
         within_rendering_barrier_list_.append(within_rendering_barrier);
         node_pre_barriers_[group_node_index] = IndexRange::from_begin_end(
@@ -814,7 +812,7 @@ void VKCommandBuilder::add_image_barriers(VKRenderGraph &render_graph,
     return;
   }
 
-  /* Links to the color attachments of the rendering scope. Staged after the outside barriers so
+  /* Links to the color attachments of the rendering scope. Appended after the outside barriers so
    * both barriers reference a contiguous range of image barriers. */
   r_within_rendering_barrier.image_memory_barriers = IndexRange(vk_image_memory_barriers_.size(),
                                                                 0);

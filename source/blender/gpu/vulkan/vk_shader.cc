@@ -919,7 +919,7 @@ std::string VKShader::vertex_interface_declare(const shader::ShaderCreateInfo &i
   return ss.str();
 }
 
-/* Returns the component type of a type. eg `int2` -> `int`. */
+/* Returns the component type of a type. e.g. `int2` -> `int`. */
 static Type to_component_type(const Type &type)
 {
   switch (type) {

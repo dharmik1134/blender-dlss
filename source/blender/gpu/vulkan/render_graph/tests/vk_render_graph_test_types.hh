@@ -540,7 +540,7 @@ class VKRenderGraphTest : public ::testing::Test {
    * Build the render graph as if the device supports local read: attachments stay in
    * `RENDERING_LOCAL_READ` and are read back instead of restarting the scope.
    */
-  bool use_dynamic_rendering_local_read = false;
+  bool use_dynamic_rendering_local_read = true;
 };
 
 /**

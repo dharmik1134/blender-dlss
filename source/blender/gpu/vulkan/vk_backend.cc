@@ -920,8 +920,6 @@ void VKBackend::capabilities_init(VKDevice &device)
 
   detect_workarounds(device);
 
-  /* Cache the local read support on the resource tracker: the tracked image layouts depend on it,
-   * and render graph nodes can be built without an initialized device (unit tests). */
   device.resources.use_dynamic_rendering_local_read =
       device.extensions_get().dynamic_rendering_local_read;
 }
