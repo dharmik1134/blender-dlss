@@ -11,13 +11,9 @@
 #include "GPU_descriptor_array.hh"
 #include "GPU_ray_tracing.hh"
 
-#include "draw_pass.hh"
-
 #include "eevee_defines.hh"
 
 namespace blender::eevee {
-
-using namespace draw;
 
 class Instance;
 
@@ -34,6 +30,7 @@ class AccelerationStructureModule {
 
   gpu::TopLevelASPtr tlas_;
   gpu::BufferDescriptorArray *normals = nullptr;
+  uint32_t next_custom_index = 0;
 
  public:
   AccelerationStructureModule(Instance &inst) : inst_(inst) {};
@@ -42,7 +39,7 @@ class AccelerationStructureModule {
   void init();
 
   void begin_sync();
-  void sync_object(const ObjectRef &ob_ref);
+  void sync_object(const class ObjectHandle &ob_handle);
   void end_sync();
 
   bool enabled() const

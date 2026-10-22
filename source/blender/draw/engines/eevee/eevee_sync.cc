@@ -272,6 +272,7 @@ void SyncModule::sync_mesh(const ObjectRef &ob_ref)
   }
 
   sync_common(ob_handle, synced_materials.as_span(), material_array.gpu_materials);
+  inst_.acceleration_structure.sync_object(ob_handle);
 }
 
 bool SyncModule::sync_sculpt(const ObjectRef &ob_ref)
@@ -332,6 +333,7 @@ bool SyncModule::sync_sculpt(const ObjectRef &ob_ref)
   }
 
   sync_common(ob_handle, synced_materials.as_span(), material_array.gpu_materials);
+  inst_.acceleration_structure.sync_object(ob_handle);
 
   return true;
 }

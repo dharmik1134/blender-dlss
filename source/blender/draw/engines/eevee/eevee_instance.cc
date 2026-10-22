@@ -451,7 +451,6 @@ void Instance::object_sync(ObjectRef &ob_ref, Manager & /*manager*/)
         if (!sync.sync_sculpt(ob_ref)) {
           sync.sync_mesh(ob_ref);
         }
-        acceleration_structure.sync_object(ob_ref);
         break;
       case OB_POINTCLOUD:
         sync.sync_pointcloud(ob_ref);
