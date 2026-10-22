@@ -71,7 +71,7 @@ void AccelerationStructureModule::sync_object(const ObjectRef &ob_ref)
 
   if (gpu::BottomLevelAS *blas = DRW_cache_object_surface_blas_get(ob)) {
     for (int i : IndexRange(ob_ref.instances_count())) {
-      tlas_->add_instance(*blas, ob_ref.object_to_world(i), mask);
+      tlas_->add_instance(*blas, ob_ref.object_to_world(i), 0, mask);
     }
   }
 }
