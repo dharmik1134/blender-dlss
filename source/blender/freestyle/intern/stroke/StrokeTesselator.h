@@ -28,12 +28,12 @@ class StrokeTesselator {
   virtual ~StrokeTesselator() {}
 
   /** Builds a line rep contained from a Stroke */
-  LineRep *Tesselate(Stroke *iStroke);
+  LineRep *Tessellate(Stroke *iStroke);
 
   /** Builds a set of lines rep contained under a NodeShape, itself contained under a NodeGroup
    *  from a set of strokes.
    */
-  template<class StrokeIterator> NodeGroup *Tesselate(StrokeIterator begin, StrokeIterator end);
+  template<class StrokeIterator> NodeGroup *Tessellate(StrokeIterator begin, StrokeIterator end);
 
   inline void setFrsMaterial(const FrsMaterial &iMaterial)
   {

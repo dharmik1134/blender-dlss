@@ -42,16 +42,16 @@ class ViewMapTesselator {
 
   /** Builds a set of lines rep contained under a NodeShape, itself contained under a NodeGroup
    * from a ViewMap */
-  NodeGroup *Tesselate(ViewMap *iViewMap);
+  NodeGroup *Tessellate(ViewMap *iViewMap);
 
   /** Builds a set of lines rep contained under a NodeShape, itself contained under a NodeGroup
    * from a set of view edges
    */
   template<class ViewEdgesIterator>
-  NodeGroup *Tesselate(ViewEdgesIterator begin, ViewEdgesIterator end);
+  NodeGroup *Tessellate(ViewEdgesIterator begin, ViewEdgesIterator end);
 
   /** Builds a set of lines rep contained among a NodeShape, from a WShape */
-  NodeGroup *Tesselate(WShape *iWShape);
+  NodeGroup *Tessellate(WShape *iWShape);
 
   inline void setNature(Nature::EdgeNature iNature)
   {
@@ -121,7 +121,7 @@ class ViewMapTesselator3D : public ViewMapTesselator {
 ///////////////////////////////////////////////
 
 template<class ViewEdgesIterator>
-NodeGroup *ViewMapTesselator::Tesselate(ViewEdgesIterator begin, ViewEdgesIterator end)
+NodeGroup *ViewMapTesselator::Tessellate(ViewEdgesIterator begin, ViewEdgesIterator end)
 {
   NodeGroup *group = new NodeGroup;
   NodeShape *tshape = new NodeShape;

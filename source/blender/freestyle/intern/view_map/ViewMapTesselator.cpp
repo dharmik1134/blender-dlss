@@ -11,17 +11,17 @@
 
 namespace Freestyle {
 
-NodeGroup *ViewMapTesselator::Tesselate(ViewMap *iViewMap)
+NodeGroup *ViewMapTesselator::Tessellate(ViewMap *iViewMap)
 {
   if (iViewMap->ViewEdges().empty()) {
     return nullptr;
   }
 
   const vector<ViewEdge *> &viewedges = iViewMap->ViewEdges();
-  return Tesselate(viewedges.begin(), viewedges.end());
+  return Tessellate(viewedges.begin(), viewedges.end());
 }
 
-NodeGroup *ViewMapTesselator::Tesselate(WShape * /*iWShape*/)
+NodeGroup *ViewMapTesselator::Tessellate(WShape * /*iWShape*/)
 {
   return nullptr;
 }

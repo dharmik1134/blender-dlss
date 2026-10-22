@@ -592,12 +592,12 @@ void Controller::ComputeViewMap()
   }
 
 #if 0
-  // Tesselate the 3D edges:
-  _SilhouetteNode = sTesselator3d.Tesselate(_ViewMap);
+  // Tessellate the 3D edges:
+  _SilhouetteNode = sTesselator3d.Tessellate(_ViewMap);
   _SilhouetteNode->addRef();
 
-  // Tesselate 2D edges
-  _ProjectedSilhouette = sTesselator2d.Tesselate(_ViewMap);
+  // Tessellate 2D edges
+  _ProjectedSilhouette = sTesselator2d.Tessellate(_ViewMap);
   _ProjectedSilhouette->addRef();
 #endif
 
@@ -1009,7 +1009,7 @@ NodeGroup *Controller::BuildRep(vector<ViewEdge *>::iterator vedges_begin,
   mat.setDiffuse(1, 1, 0.3, 1);
   tesselator2D.setFrsMaterial(mat);
 
-  return tesselator2D.Tesselate(vedges_begin, vedges_end);
+  return tesselator2D.Tessellate(vedges_begin, vedges_end);
 }
 
 void Controller::toggleEdgeTesselationNature(Nature::EdgeNature iNature)

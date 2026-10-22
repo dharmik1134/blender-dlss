@@ -16,7 +16,7 @@
 
 namespace Freestyle {
 
-LineRep *StrokeTesselator::Tesselate(Stroke *iStroke)
+LineRep *StrokeTesselator::Tessellate(Stroke *iStroke)
 {
   if (nullptr == iStroke) {
     return nullptr;
@@ -57,7 +57,7 @@ LineRep *StrokeTesselator::Tesselate(Stroke *iStroke)
 }
 
 template<class StrokeVertexIterator>
-NodeGroup *StrokeTesselator::Tesselate(StrokeVertexIterator begin, StrokeVertexIterator end)
+NodeGroup *StrokeTesselator::Tessellate(StrokeVertexIterator begin, StrokeVertexIterator end)
 {
   NodeGroup *group = new NodeGroup;
   NodeShape *tshape = new NodeShape;
@@ -66,7 +66,7 @@ NodeGroup *StrokeTesselator::Tesselate(StrokeVertexIterator begin, StrokeVertexI
   tshape->setFrsMaterial(_FrsMaterial);
 
   for (StrokeVertexIterator c = begin, cend = end; c != cend; c++) {
-    tshape->AddRep(Tesselate(*c));
+    tshape->AddRep(Tessellate(*c));
   }
 
   return group;
