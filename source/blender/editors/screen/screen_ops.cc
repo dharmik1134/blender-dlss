@@ -4336,33 +4336,39 @@ static void SCREEN_OT_keyframe_jump(wmOperatorType *ot)
 /** \name Jump to Marker Operator
  * \{ */
 
-static std::optional<int> find_marker_in_direction(const ListBaseT<TimeMarker> &markers,
-                                                   const int from_frame,
-                                                   const bool next,
-                                                   const bool wrap_timeline_navigation,
-                                                   const ScenePlaybackRange playback_range)
+enum class SearchDirection {
+  BACKWARDS,
+  FORWARDS,
+};
+
+static std::optional<int> find_marker_in_direction(
+    const ListBaseT<TimeMarker> &markers,
+    const int from_frame,
+    const SearchDirection direction,
+    const std::optional<ScenePlaybackRange> &playback_range)
 {
   std::optional<int> closest;
   for (const TimeMarker &marker : markers) {
-    /* Ignore markers outside of playback_range, when wrapping the timeline. */
-    if (wrap_timeline_navigation && !playback_range.contains(marker.frame)) {
+    /* Ignore markers outside the playback range, when one is provided. */
+    if (playback_range && !playback_range->contains(marker.frame)) {
       continue;
     }
 
-    /* Ignore frames that are on the wrong side of from_frame. */
-    if ((next && marker.frame <= from_frame) || (!next && marker.frame >= from_frame)) {
-      continue;
-    }
-
-    /* Going forward, keep the smallest frame; going back, the largest. */
-    if (!closest) {
-      closest = marker.frame;
-    }
-    else if (next) {
-      closest = std::min(*closest, marker.frame);
+    if (direction == SearchDirection::FORWARDS) {
+      /* Ignore frames at or before from_frame. */
+      if (marker.frame <= from_frame) {
+        continue;
+      }
+      /* Keep the earliest marker's frame. */
+      closest = std::min(closest.value_or(marker.frame), marker.frame);
     }
     else {
-      closest = std::max(*closest, marker.frame);
+      /* Ignore frames at or after from_frame. */
+      if (marker.frame >= from_frame) {
+        continue;
+      }
+      /* Keep the latest marker's frame. */
+      closest = std::max(closest.value_or(marker.frame), marker.frame);
     }
   }
 
@@ -4377,23 +4383,28 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
-  const bool wrap_timeline_navigation = scene->r.flag & SCER_WRAP_TIMELINE_NAVIGATION;
-  const ScenePlaybackRange playback_range = BKE_scene_get_playback_range(scene);
+  std::optional<ScenePlaybackRange> playback_range;
+  if (scene->r.flag & SCER_WRAP_TIMELINE_NAVIGATION) {
+    playback_range = BKE_scene_get_playback_range(scene);
+  }
 
   const bool next = RNA_boolean_get(op->ptr, "next");
+  const SearchDirection direction = next ? SearchDirection::FORWARDS :
+                                                 SearchDirection::BACKWARDS;
 
   /* Find matching marker in the right direction. */
   std::optional<int> frame_to_jump_to = find_marker_in_direction(
-      scene->markers, scene->r.cfra, next, wrap_timeline_navigation, playback_range);
+      scene->markers, scene->r.cfra, direction, playback_range);
 
   /* Wrap around playback range and try to look for markers again.
    * Anchor just outside the range, so a marker sitting on the boundary still passes the
    * strict comparison in the scan. */
-  if (!frame_to_jump_to && wrap_timeline_navigation) {
-    const int from_frame = next ? (playback_range.start_frame - 1) :
-                                  (playback_range.end_frame + 1);
+  if (!frame_to_jump_to && playback_range) {
+    const int from_frame = direction == SearchDirection::FORWARDS ?
+                               (playback_range->start_frame - 1) :
+                               (playback_range->end_frame + 1);
     frame_to_jump_to = find_marker_in_direction(
-        scene->markers, from_frame, next, wrap_timeline_navigation, playback_range);
+        scene->markers, from_frame, direction, playback_range);
   }
 
   /* any success? */
