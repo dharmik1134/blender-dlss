@@ -34,6 +34,7 @@ enum class NodeType : char {
   IdQualified,
   IdType,
   Const,
+  Pointer,
   Reference,
   AssignStmt,
   PipelineDecl,
@@ -616,6 +617,10 @@ struct Const : Node {
 
 struct Reference : Node {
   NODE_COMMON(Reference);
+};
+
+struct Pointer : Node {
+  NODE_COMMON(Pointer);
 };
 
 struct Expr : Node {
