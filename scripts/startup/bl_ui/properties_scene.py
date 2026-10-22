@@ -64,6 +64,10 @@ class SCENE_PT_scene(SceneButtonsPanel, Panel):
 class SCENE_PT_scene_dynamic_override(SceneButtonsPanel, Panel):
     bl_label = "Scene Dynamic Overrides"
 
+    @classmethod
+    def poll(cls, context):
+        return context.preferences.experimental.use_dynamic_overrides
+
     def draw(self, context):
         layout = self.layout
         layout.use_property_split = True

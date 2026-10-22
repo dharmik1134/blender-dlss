@@ -1405,6 +1405,14 @@ StructRNA *rule_get_runtime_original_values_rna_struct(DynamicOverrideRuleIDData
 
 void DepsgraphCtx::gather_dynamic_overrides(const bool force_reset)
 {
+  const bool is_disabled = !USER_EXPERIMENTAL_TEST(&U, use_dynamic_overrides);
+
+  if (is_disabled) {
+    dynamic_overrides_.clear();
+    dynamic_overrides_are_gathered_ = true;
+    return;
+  }
+
   if (force_reset) {
     dynamic_overrides_.clear();
     dynamic_overrides_are_gathered_ = false;
@@ -1421,11 +1429,19 @@ void DepsgraphCtx::gather_dynamic_overrides(const bool force_reset)
 
 void DepsgraphCtx::gather_id_targets(const bool force_reset)
 {
+  const bool is_disabled = !USER_EXPERIMENTAL_TEST(&U, use_dynamic_overrides);
+
+  if (is_disabled) {
+    id_targets_.clear();
+    id_targets_are_gathered_ = true;
+    gather_dynamic_overrides(force_reset);
+    return;
+  }
+
   if (force_reset) {
     id_targets_.clear();
     id_targets_are_gathered_ = false;
   }
-
   if (id_targets_are_gathered_) {
     return;
   }

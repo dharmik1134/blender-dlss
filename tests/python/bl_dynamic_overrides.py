@@ -19,6 +19,7 @@ class TestDynamicOverrides(TestHelper):
 
     def __init__(self, args):
         super().__init__(args)
+        bpy.context.preferences.experimental.use_dynamic_overrides = True
 
         output_dir = pathlib.Path(self.args.output_dir)
         self.ensure_path(str(output_dir))

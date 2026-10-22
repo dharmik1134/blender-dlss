@@ -1814,6 +1814,10 @@ static void rna_property_dynoverride_status(Main *bmain,
                                             PropertyRNA *prop,
                                             RNAOverrideStatus &r_override_status)
 {
+  if (!USER_EXPERIMENTAL_TEST(&U, use_dynamic_overrides)) {
+    return;
+  }
+
   if (RNA_property_dynamic_overridable_get(ptr, prop)) {
     r_override_status.status |= eRNAOverrideStatus::DynOverridable;
     if (!scene || !scene->dynamic_override) {
