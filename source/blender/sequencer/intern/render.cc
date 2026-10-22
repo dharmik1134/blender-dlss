@@ -104,16 +104,14 @@ DrawViewFn view3d_fn = nullptr; /* nullptr in background mode */
 /** \name Color-space utility functions
  * \{ */
 
-void seq_imbuf_assign_spaces(const Scene *scene, ImBuf *ibuf)
+void seq_imbuf_assign_sequencer_space(const Scene *scene, ImBuf *ibuf)
 {
-#if 0
-  /* Byte buffer is supposed to be in sequencer working space already. */
-  if (ibuf->rect != nullptr) {
-    IMB_colormanagement_assign_byte_colorspace(ibuf, scene->sequencer_colorspace_settings.name);
-  }
-#endif
+  const char *name = scene->sequencer_colorspace_settings.name;
   if (ibuf->float_data() != nullptr) {
-    IMB_colormanagement_assign_float_colorspace(ibuf, scene->sequencer_colorspace_settings.name);
+    IMB_colormanagement_assign_float_colorspace(ibuf, name);
+  }
+  if (ibuf->byte_data() != nullptr) {
+    IMB_colormanagement_assign_byte_colorspace(ibuf, name);
   }
 }
 
@@ -157,13 +155,17 @@ static void ensure_ibuf_is_color_space(ImBuf *ibuf, bool make_float, const char 
     if (ibuf->byte_data() != nullptr) {
       IMB_free_byte_pixels(ibuf);
     }
+    /* Already in the needed colorspace: nothing to do. */
+    if (STREQ(from_colorspace, to_colorspace)) {
+      return;
+    }
     IMB_colormanagement_transform_float(ibuf->float_data_for_write(),
                                         ibuf->x,
                                         ibuf->y,
                                         ibuf->channels,
                                         from_colorspace,
                                         to_colorspace,
-                                        true);
+                                        ibuf->can_contain_alpha() && IMB_alpha_affects_rgb(ibuf));
     IMB_colormanagement_assign_float_colorspace(ibuf, to_colorspace);
   }
 }
@@ -209,8 +211,6 @@ void render_new_render_data(Main *bmain,
   r_context->preview_render_size = preview_render_size;
   r_context->ignore_missing_media = false;
   r_context->render = render;
-  r_context->motion_blur_samples = 0;
-  r_context->motion_blur_shutter = 0;
   r_context->skip_cache = false;
   r_context->view_id = 0;
   r_context->gpu_offscreen = nullptr;
@@ -373,7 +373,7 @@ static bool seq_input_have_to_preprocess(const Strip *strip)
     return true;
   }
 
-  if (strip->modifiers.first) {
+  if (strip->modifiers.first_) {
     return true;
   }
 
@@ -666,7 +666,7 @@ static SeqResult input_preprocess(const RenderData *context,
   const bool do_scale_to_render_size = seq_need_scale_to_render_size(strip, is_proxy_image);
   const float image_scale_factor = do_scale_to_render_size ? preview_scale_factor : 1.0f;
 
-  if (strip->modifiers.first) {
+  if (strip->modifiers.first_) {
     result.image = IMB_makeSingleUser(result.image);
     float3x3 matrix = calc_strip_transform_matrix(scene,
                                                   strip,
@@ -886,7 +886,7 @@ static ImBuf *seq_render_image_strip_view(
   }
 
   if (prefix[0] == '\0') {
-    ibuf = IMB_load_image_from_filepath(filepath, flag, strip->data->colorspace_settings.name);
+    ibuf = IMB_load_image_from_filepath(filepath, flag, &strip->data->colorspace_settings);
   }
   else {
     char filepath_view[FILE_MAX];
@@ -895,8 +895,7 @@ static ImBuf *seq_render_image_strip_view(
     {
       return nullptr;
     }
-    ibuf = IMB_load_image_from_filepath(
-        filepath_view, flag, strip->data->colorspace_settings.name);
+    ibuf = IMB_load_image_from_filepath(filepath_view, flag, &strip->data->colorspace_settings);
   }
 
   if (ibuf == nullptr) {
@@ -1039,7 +1038,7 @@ static ImBuf *seq_render_movie_strip_custom_file_proxy(const RenderData *context
       /* Sequencer takes care of colorspace conversion of the result. The input is the best to be
        * kept unchanged for the performance reasons. */
       proxy->anim = openanim(
-          filepath, ImBufFlags::Zero, 0, true, strip->data->colorspace_settings.name);
+          filepath, ImBufFlags::Zero, 0, true, &strip->data->colorspace_settings);
     }
     if (proxy->anim == nullptr) {
       return nullptr;
@@ -1523,9 +1522,6 @@ static ImBuf *seq_render_scene_strip_ex(const RenderData *context,
     camera = scene->camera;
   }
 
-#if 0 /* UNUSED */
-  bool have_seq = (scene->r.scemode & R_DOSEQ) && scene->ed && scene->ed->seqbase.first;
-#endif
   const bool is_viewport_render = view3d_fn && is_preview && camera;
   const bke::compositor::ExecutionMode execution_mode =
       is_viewport_render ? bke::compositor::ExecutionMode::Preview :
@@ -2048,7 +2044,7 @@ static SeqResult seq_render_strip_stack(const RenderData *context,
           ibuf1.image = IMB_allocImBuf(context->rectx,
                                        context->recty,
                                        use_float ? ImBufFlags::FloatData : ImBufFlags::ByteData);
-          seq_imbuf_assign_spaces(context->scene, ibuf1.image);
+          seq_imbuf_assign_sequencer_space(context->scene, ibuf1.image);
 
           out = seq_render_strip_stack_apply_effect(
               context, state, strip, timeline_frame, ibuf1, ibuf2);

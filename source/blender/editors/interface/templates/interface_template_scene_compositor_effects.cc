@@ -8,6 +8,8 @@
  * Template for building the panel layout for the scene compositor effects.
  */
 
+#include <fmt/format.h>
+
 #include "BLI_listbase.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
@@ -186,7 +188,7 @@ static void draw_property_for_socket(
     return;
   }
 
-  std::string name = socket.name ? IFACE_(socket.name) : "";
+  std::string name = socket.name();
 
   switch (type) {
     case SOCK_OBJECT: {
@@ -379,8 +381,7 @@ static void draw_warnings(const bContext *C, ui::Layout &layout, PointerRNA &eff
         [](bContext * /*C*/, void *argN, StringRef /*tip*/) -> std::string {
           return *static_cast<std::string *>(argN);
         },
-        MEM_new<std::string>(__func__, message),
-        [](void *arg) { MEM_delete(static_cast<std::string *>(arg)); });
+        MEM_new<std::string>(__func__, message));
   }
 }
 
@@ -462,7 +463,7 @@ void template_scene_compositor_effects(Layout * /*layout*/, bContext *C)
   }
   else {
     /* Assuming there's only one group of instanced panels, update the custom data pointers. */
-    Panel *panel = static_cast<Panel *>(region->panels.first);
+    Panel *panel = region->panels.first();
     for (SceneCompositorEffect &effect : *effects) {
       /* Move to the next instanced panel corresponding to the next effect. */
       while ((panel->type == nullptr) || !(panel->type->flag & PANEL_TYPE_INSTANCED)) {

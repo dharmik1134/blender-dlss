@@ -194,7 +194,7 @@ void template_running_jobs(Layout *layout, bContext *C)
         if (area.spacetype != SPACE_FILE) {
           continue;
         }
-        const SpaceFile *sfile = static_cast<SpaceFile *>(area.spacedata.first);
+        const SpaceFile *sfile = area.spacedata.first_as<SpaceFile>();
 
         if (WM_jobs_progress_test(wm, sfile->files, WM_JOB_TYPE_FILESEL_READDIR)) {
           icon = ICON_FILEBROWSER;
@@ -298,7 +298,7 @@ void template_running_jobs(Layout *layout, bContext *C)
                            nullptr));
 
       but_progress->progress_factor = progress;
-      button_func_tooltip_set(but_progress, progress_tooltip_func, tip_arg, MEM_delete_void);
+      button_func_tooltip_set(but_progress, progress_tooltip_func, tip_arg);
     }
 
     if (cancel_fn && !wm->runtime->is_interface_locked) {

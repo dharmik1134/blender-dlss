@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Alpha (b'09417042a1fa')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-24 07:38+0000\n"
+"POT-Creation-Date: 2026-10-19 07:32+0000\n"
 "PO-Revision-Date: 2026-03-19 19:12+0000\n"
 "Last-Translator: Tamás Máté <royalpython132@gmail.com>\n"
 "Language-Team: Hungarian <https://translate.blender.org/projects/blender-ui/ui/hu/>\n"
@@ -1124,6 +1124,14 @@ msgid "Collection of window managers"
 msgstr "Ablakkezelők gyűjteménye"
 
 
+msgid "Project"
+msgstr "Vetítés"
+
+
+msgid "Path"
+msgstr "Útvonal"
+
+
 msgid "Speed"
 msgstr "Sebesség"
 
@@ -1273,6 +1281,10 @@ msgstr "Telítettség"
 
 msgid "Active Layer"
 msgstr "Aktív réteg"
+
+
+msgid "Cyclic"
+msgstr "Ciklikus"
 
 
 msgid "Keep material assigned to brush"
@@ -1942,10 +1954,6 @@ msgstr "Y"
 
 msgid "Target Object (Curves only)"
 msgstr "Célobjektum (csak görbék)"
-
-
-msgid "Cyclic"
-msgstr "Ciklikus"
 
 
 msgid "Treat curve as cyclic curve (no clamping to curve bounding box)"
@@ -2626,10 +2634,6 @@ msgstr "A legközelebbi felületi pont"
 
 msgid "Shrink the location to the nearest target surface"
 msgstr "A helyzet simítása a legközelebbi célfelülethez"
-
-
-msgid "Project"
-msgstr "Vetítés"
 
 
 msgid "Shrink the location to the nearest target surface along a given axis"
@@ -4280,10 +4284,6 @@ msgid "Map Taper"
 msgstr "Hozzárendelés típusa"
 
 
-msgid "Path"
-msgstr "Útvonal"
-
-
 msgid "Text Selected"
 msgstr "Kijelölt szöveg"
 
@@ -5825,22 +5825,6 @@ msgid "Type of event"
 msgstr "Esemény típusa"
 
 
-msgid "Press"
-msgstr "Lenyomás"
-
-
-msgid "Release"
-msgstr "Felengedés"
-
-
-msgid "Click"
-msgstr "Kattintás"
-
-
-msgid "Double Click"
-msgstr "Dupla Kattintás"
-
-
 msgid "Left Handle"
 msgstr "Bal fogantyú"
 
@@ -6602,8 +6586,16 @@ msgid "Use Material Mask"
 msgstr "Anyagmaszk használata"
 
 
-msgid "Import"
-msgstr "Importálás"
+msgid "Show/Hide"
+msgstr "Mutat/Rejt"
+
+
+msgid "Clean Up"
+msgstr "Tisztítás"
+
+
+msgid "Metaball"
+msgstr "Meta test"
 
 
 msgid "Mirror"
@@ -6622,12 +6614,12 @@ msgid "Align View"
 msgstr "Nézet igazítása"
 
 
+msgid "Import"
+msgstr "Importálás"
+
+
 msgid "UV"
 msgstr "UV"
-
-
-msgid "Metaball"
-msgstr "Meta test"
 
 
 msgid "Light"
@@ -6648,14 +6640,6 @@ msgstr "Elfogadás"
 
 msgid "Track"
 msgstr "Nyom"
-
-
-msgid "Show/Hide"
-msgstr "Mutat/Rejt"
-
-
-msgid "Clean Up"
-msgstr "Tisztítás"
 
 
 msgid "Keying"
@@ -9771,11 +9755,6 @@ msgid "Reset Transform"
 msgstr "Átalakítást alaphelyzetbe"
 
 
-msgctxt "Operator"
-msgid "Accept"
-msgstr "Elfogadás"
-
-
 msgid "Select the file relative to the blend file"
 msgstr "A fájl kiválasztása a blend fájlhoz viszonyítva"
 
@@ -12095,6 +12074,10 @@ msgid "Deselect All"
 msgstr "Összes elem kijelölése (megszüntetése)"
 
 
+msgid "Add a text strip to the sequencer"
+msgstr "Egy textsáv hozzűáadása a szekvenszerhez"
+
+
 msgid "View all the strips in the sequencer"
 msgstr "Mutassa az összes sávot"
 
@@ -12574,6 +12557,14 @@ msgid "Debug Menu"
 msgstr "Hibamegoldó menü"
 
 
+msgid "Trusted Source"
+msgstr "Megbízható forrás"
+
+
+msgid "Allow .blend file to execute scripts automatically, default available from system preferences"
+msgstr "Szkriptek automatikus futtatásának engedélyezése a .blend fájlnak, az alapértelmezés elérhető a rendszerbeállításokból"
+
+
 msgid "Include selected frames"
 msgstr "Kijelölt képkockák bevonása"
 
@@ -12596,14 +12587,6 @@ msgstr "Felhasználói felület beállítások betöltése .blend fájlokban"
 
 msgid "State"
 msgstr "Állapot"
-
-
-msgid "Trusted Source"
-msgstr "Megbízható forrás"
-
-
-msgid "Allow .blend file to execute scripts automatically, default available from system preferences"
-msgstr "Szkriptek automatikus futtatásának engedélyezése a .blend fájlnak, az alapértelmezés elérhető a rendszerbeállításokból"
 
 
 msgid "Set the active operator to its default values"
@@ -12878,10 +12861,6 @@ msgstr "Fejlesztés"
 
 msgid "Menus"
 msgstr "Menük"
-
-
-msgid "Auto Run Python Scripts"
-msgstr "Python szkriptek automatikus futtatása"
 
 
 msgid "Bone Color Sets"
@@ -13225,6 +13204,10 @@ msgstr "Fájltömörítés engedélyezése .blend fájlok mentésekor"
 
 msgid "Load user interface setup when loading .blend files"
 msgstr "Felhasználói felület beállítások betöltése .blend fájlok betöltésekor"
+
+
+msgid "Auto Run Python Scripts"
+msgstr "Python szkriptek automatikus futtatása"
 
 
 msgid "Allow any .blend file to run scripts automatically (unsafe with blend files from an untrusted source)"
@@ -14859,6 +14842,14 @@ msgid "Occlude objects with the environment color as they are further away"
 msgstr "Objektumok elnyelése a környezeti szín által, minnél távolabb vannak"
 
 
+msgid "Press"
+msgstr "Lenyomás"
+
+
+msgid "Release"
+msgstr "Felengedés"
+
+
 msgid "XR Data for Window Manager Event"
 msgstr "XR adat ablakkezelő eseményhez"
 
@@ -15061,11 +15052,6 @@ msgid "All"
 msgstr "Mind"
 
 
-msgctxt "Operator"
-msgid "Report a Bug"
-msgstr "Hiba bejelentése"
-
-
 msgid "Object Index"
 msgstr "Objektum index"
 
@@ -15073,6 +15059,10 @@ msgstr "Objektum index"
 msgctxt "Operator"
 msgid "Clear"
 msgstr "Törlés"
+
+
+msgid "Motion"
+msgstr "Mozgás"
 
 
 msgctxt "Operator"
@@ -15113,6 +15103,11 @@ msgstr "Figyelmeztetés:"
 msgctxt "Operator"
 msgid "Documentation"
 msgstr "Dokumentáció"
+
+
+msgctxt "Operator"
+msgid "Report a Bug"
+msgstr "Hiba bejelentése"
 
 
 msgid "File:"
@@ -15561,6 +15556,11 @@ msgstr "Minden kijelölése típus alapján"
 
 
 msgctxt "Operator"
+msgid "Text"
+msgstr "Szöveg"
+
+
+msgctxt "Operator"
 msgid "Delete Keyframes..."
 msgstr "Kulcs-képkockák törlése..."
 
@@ -15583,11 +15583,6 @@ msgstr "Jobb"
 msgctxt "Operator"
 msgid "Color"
 msgstr "Szín"
-
-
-msgctxt "Operator"
-msgid "Text"
-msgstr "Szöveg"
 
 
 msgctxt "Operator"
@@ -15992,6 +15987,10 @@ msgid "KeyingSet"
 msgstr "Kulcskészlet"
 
 
+msgid "GP_Layer"
+msgstr "GP_Réteg"
+
+
 msgid "Const"
 msgstr "kényszer"
 
@@ -16003,10 +16002,6 @@ msgstr "Szín"
 msgctxt "Brush"
 msgid "Surface"
 msgstr "Felület"
-
-
-msgid "GP_Layer"
-msgstr "GP_Réteg"
 
 
 msgid "Basis"
@@ -16664,10 +16659,6 @@ msgid " Named Attributes"
 msgstr " Elnevezett tulajdonságok"
 
 
-msgid "Add a text strip to the sequencer"
-msgstr "Egy textsáv hozzűáadása a szekvenszerhez"
-
-
 msgid "Add a color mix effect strip to the sequencer"
 msgstr "Egy színkeverő effektsáv hozzáadása a szekvenszerhez"
 
@@ -16692,6 +16683,10 @@ msgid "Z:"
 msgstr "Z:"
 
 
+msgid "Dimensions:"
+msgstr "Dimenziók:"
+
+
 msgid "Crease:"
 msgstr "Domborítás:"
 
@@ -16702,10 +16697,6 @@ msgstr "Sugár:"
 
 msgid "Weight:"
 msgstr "Súly:"
-
-
-msgid "Dimensions:"
-msgstr "Dimenziók:"
 
 
 msgid "Size:"
@@ -16790,10 +16781,6 @@ msgstr "Kiterjedés"
 
 msgid "Create Along Paths"
 msgstr "Létrehozás útvonal mentén"
-
-
-msgid "Motion"
-msgstr "Mozgás"
 
 
 msgid "Global Influence:"
