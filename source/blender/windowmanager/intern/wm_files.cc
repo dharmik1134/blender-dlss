@@ -543,6 +543,7 @@ static void wm_init_userdef(Main *bmain)
   const int64_t cache_limit = int64_t(U.memcachelimit) * 1024 * 1024;
   MEM_CacheLimiter_set_maximum(cache_limit);
   memory_cache::set_approximate_size_limit(cache_limit);
+  IMB_pixel_pool_set_limit(size_t(cache_limit / 4));
 
   BKE_sound_init(bmain);
 

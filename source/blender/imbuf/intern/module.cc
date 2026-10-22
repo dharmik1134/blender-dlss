@@ -8,6 +8,10 @@
 
 #include <cstddef>
 
+#include "DNA_userdef_types.h"
+
+#include "BKE_global.hh"
+
 #include "BLI_assert.hh"
 #include "BLI_mutex.hh"
 #include "BLI_threads.hh"
@@ -25,12 +29,16 @@ static Mutex g_gpu_context_mutex;
 
 void IMB_init()
 {
+  IMB_pixel_pool_set_limit(size_t(U.memcachelimit) * 1024 * 1024 / 4);
   imb_filetypes_init();
   colormanagement_init();
 }
 
 void IMB_exit()
 {
+  /* Free unused pooled storage; make buffers still in use not return themselves to the pool
+   * anymore. */
+  IMB_pixel_pool_set_limit(0);
   imb_filetypes_exit();
   colormanagement_exit();
 

@@ -23,6 +23,8 @@
 
 #include "DEG_depsgraph.hh"
 
+#include "IMB_imbuf.hh"
+
 #include "SEQ_iterator.hh"
 #include "SEQ_prefetch.hh"
 #include "SEQ_preview_cache.hh"
@@ -60,6 +62,9 @@ void cache_cleanup(Scene *scene, CacheCleanup mode)
   if (flag_is_set(mode, CacheCleanup::IntraFrame)) {
     intra_frame_cache_invalidate(scene);
     preview_cache_invalidate(scene);
+  }
+  if (mode == CacheCleanup::All) {
+    IMB_pixel_pool_clear();
   }
 }
 
