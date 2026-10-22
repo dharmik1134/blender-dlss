@@ -37,9 +37,6 @@ struct WorkSpaceStatusItem {
 
 struct WorkSpaceRuntime {
   Vector<WorkSpaceStatusItem> status;
-  bool is_dragging = false;
-  int offset_x = 0.0f;
-  int init_x;
 };
 
 }  // namespace bke

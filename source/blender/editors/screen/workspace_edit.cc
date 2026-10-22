@@ -805,14 +805,12 @@ struct DragWorkspaceData {
   WorkSpace *drag_workspace;
   WorkSpace *drop_workspace;
   rcti rect;
-  int mval_init_x;
 };
 
 static wmOperatorStatus workspace_dragdrop_modal(bContext *C, wmOperator *op, const wmEvent *event)
 {
   DragWorkspaceData *data = static_cast<DragWorkspaceData *>(op->customdata);
   Main *bmain = CTX_data_main(C);
-  rctf block_rect;
   switch (event->type) {
     case LEFTMOUSE: {
       if (ELEM(event->val, KM_RELEASE, KM_CLICK)) {
@@ -822,7 +820,6 @@ static wmOperatorStatus workspace_dragdrop_modal(bContext *C, wmOperator *op, co
                        &data->drop_workspace->id,
                        after);
         op->customdata = nullptr;
-        data->drag_workspace->runtime->is_dragging = false;
         WM_event_add_notifier(C, NC_WINDOW, nullptr);
         return OPERATOR_FINISHED;
       }
@@ -830,11 +827,7 @@ static wmOperatorStatus workspace_dragdrop_modal(bContext *C, wmOperator *op, co
     }
     case MOUSEMOVE: {
       data->drop_workspace = id_cast<WorkSpace *>(
-          ui::context_mouse_over_but_get_tab_ID(C, event, &data->rect, &block_rect));
-      data->drag_workspace->runtime->offset_x = event->xy[0] - data->mval_init_x;
-      if (ARegion *region = CTX_wm_region(C)) {
-        ED_region_tag_redraw(region);
-      }
+          ui::context_mouse_over_but_get_tab_ID(C, event, data->rect));
       break;
     }
     default:
@@ -855,14 +848,7 @@ static wmOperatorStatus workspace_dragdrop_invoke(bContext *C,
   DragWorkspaceData *data = MEM_new<DragWorkspaceData>("");
   WorkSpace *workspace = workspace_context_get(C);
 
-  workspace->runtime->is_dragging = true;
   data->drag_workspace = workspace;
-  data->mval_init_x = event->xy[0];
-
-  rctf block_rect;
-  if (ui::context_mouse_over_but_get_tab_ID(C, event, &data->rect, &block_rect)) {
-    workspace->runtime->init_x = block_rect.xmin;
-  }
   op->customdata = data;
   WM_event_add_modal_handler(C, op);
   return OPERATOR_RUNNING_MODAL;
