@@ -319,7 +319,13 @@ static wmOperatorStatus project_asset_library_add_exec(bContext *C, wmOperator *
   switch (library_type) {
     case bUserAssetLibraryAddType::Local: {
       char *dirpath = RNA_string_get_alloc(op->ptr, "directory", nullptr, 0, nullptr);
-      ED_userpref_asset_library_new(C, name, dirpath, library_type, true, {}, {});
+      /* Store directories inside the project relative to the project root. */
+      const std::string dirpath_str = BKE_blender_project_read_callback(
+          CTX_data_main(C), [&](const bke::BlenderProject *project) {
+            return project ? BKE_blender_project_path_make_relative(dirpath, false, *project) :
+                             std::string(dirpath);
+          });
+      ED_userpref_asset_library_new(C, name, dirpath_str.c_str(), library_type, true, {}, {});
       MEM_delete(dirpath);
       break;
     }
@@ -403,6 +409,7 @@ void PROJECT_OT_asset_library_add(wmOperatorType *ot)
   ot->exec = project_asset_library_add_exec;
   ot->invoke = project_asset_library_add_invoke;
   ot->ui = project_asset_library_add_ui;
+  ot->poll = has_vaild_project_poll;
 
   ot->flag = OPTYPE_INTERNAL | OPTYPE_REGISTER;
 
@@ -481,7 +488,6 @@ static wmOperatorStatus project_asset_library_remove_exec(bContext *C, wmOperato
     if (library.flag & ASSET_LIBRARY_PROJECT_DEFINED) {
       if (num_assets == index) {
         library_ptr = &library;
-        break;
       }
       num_assets++;
     }
@@ -498,9 +504,19 @@ static wmOperatorStatus project_asset_library_remove_exec(bContext *C, wmOperato
   }
 
   ED_userpref_asset_library_remove(C, library_ptr);
-  U.runtime.is_dirty = true;
+
   Main *bmain = CTX_data_main(C);
+  BKE_blender_project_write_callback(bmain, [num_assets](bke::BlenderProject *project) {
+    /* num_assets - 2 because we removed one item (-1) and then adjust from size to last possible
+     * index.
+     */
+    CLAMP(project->active_asset_library_index, 0, num_assets - 2);
+  });
+
+  U.runtime.is_dirty = true;
   project_mark_dirty(bmain);
+
+  WM_event_add_notifier(C, NC_WINDOW, nullptr);
 
   return OPERATOR_FINISHED;
 }
@@ -575,6 +591,7 @@ static wmOperatorStatus project_variable_add_exec(bContext *C, wmOperator *op)
     }
     project->active_variable_index = project->variables.size() - 1;
   });
+  WM_event_add_notifier(C, NC_WINDOW, nullptr);
 
   return OPERATOR_FINISHED;
 }
@@ -619,6 +636,7 @@ static wmOperatorStatus project_variable_remove_exec(bContext *C, wmOperator * /
   BKE_blender_project_write_callback(bmain, [](bke::BlenderProject *project) {
     project->remove_variable(project->variables[project->active_variable_index].get());
   });
+  WM_event_add_notifier(C, NC_WINDOW, nullptr);
   return OPERATOR_FINISHED;
 }
 
@@ -664,6 +682,7 @@ static wmOperatorStatus project_variable_move_exec(bContext *C, wmOperator *op)
       project->active_variable_index += 1;
     }
   });
+  WM_event_add_notifier(C, NC_WINDOW, nullptr);
   return OPERATOR_FINISHED;
 }
 
