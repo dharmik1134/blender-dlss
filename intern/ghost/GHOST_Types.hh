@@ -185,6 +185,12 @@ enum GHOST_TCapabilityFlag {
    * Otherwise client-side-decorations should be used, see: `WITH_GHOST_CSD`.
    */
   GHOST_kCapabilityWindowDecorationServerSide = (1 << 14),
+  /**
+   * Support for showing multiple windows.
+   * Otherwise only one window can be seen at a time and editors that would open in a window of
+   * their own should open in the existing window instead.
+   */
+  GHOST_kCapabilityMultipleWindows = (1 << 15),
 };
 
 /**
@@ -198,7 +204,8 @@ enum GHOST_TCapabilityFlag {
    GHOST_kCapabilityTrackpadPhysicalDirection | GHOST_kCapabilityWindowDecorationStyles | \
    GHOST_kCapabilityKeyboardHyperKey | GHOST_kCapabilityCursorRGBA | \
    GHOST_kCapabilityCursorGenerator | GHOST_kCapabilityMultiMonitorPlacement | \
-   GHOST_kCapabilityWindowPath | GHOST_kCapabilityWindowDecorationServerSide)
+   GHOST_kCapabilityWindowPath | GHOST_kCapabilityWindowDecorationServerSide | \
+   GHOST_kCapabilityMultipleWindows)
 
 /* Xtilt and Ytilt represent how much the pen is tilted away from
  * vertically upright in either the X or Y direction, with X and Y the

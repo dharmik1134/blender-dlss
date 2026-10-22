@@ -2450,6 +2450,26 @@ static bool wm_operator_winactive_not_full(bContext *C)
   return true;
 }
 
+static bool wm_operator_multiple_windows(bContext *C)
+{
+  if (!(WM_capabilities_flag() & WM_CAPABILITY_MULTIPLE_WINDOWS)) {
+    CTX_wm_operator_poll_msg_set(C, "Multiple windows are not supported on this platform");
+    return false;
+  }
+
+  return true;
+}
+
+static bool wm_window_new_poll(bContext *C)
+{
+  return wm_operator_multiple_windows(C) && wm_operator_winactive_not_full(C);
+}
+
+static bool wm_window_new_main_poll(bContext *C)
+{
+  return wm_operator_multiple_windows(C) && wm_operator_winactive_normal(C);
+}
+
 /* Included for script-access. */
 static void WM_OT_window_close(wmOperatorType *ot)
 {
@@ -2468,7 +2488,7 @@ static void WM_OT_window_new(wmOperatorType *ot)
   ot->description = "Create a new window";
 
   ot->exec = wm_window_new_exec;
-  ot->poll = wm_operator_winactive_not_full;
+  ot->poll = wm_window_new_poll;
 }
 
 static void WM_OT_window_new_main(wmOperatorType *ot)
@@ -2478,7 +2498,7 @@ static void WM_OT_window_new_main(wmOperatorType *ot)
   ot->description = "Create a new main window with its own workspace and scene selection";
 
   ot->exec = wm_window_new_main_exec;
-  ot->poll = wm_operator_winactive_normal;
+  ot->poll = wm_window_new_main_poll;
 }
 
 static void WM_OT_window_fullscreen_toggle(wmOperatorType *ot)

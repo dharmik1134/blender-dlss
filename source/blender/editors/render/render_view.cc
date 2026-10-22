@@ -142,6 +142,13 @@ ScrArea *render_view_open(bContext *C, int mx, int my, ReportList *reports)
     return nullptr;
   }
 
+  if (U.render_display_type == USER_RENDER_DISPLAY_WINDOW &&
+      !(WM_capabilities_flag() & WM_CAPABILITY_MULTIPLE_WINDOWS))
+  {
+    /* Only one window can be seen at a time, show the render maximized in the current one. */
+    U.render_display_type = USER_RENDER_DISPLAY_SCREEN;
+  }
+
   if (U.render_display_type == USER_RENDER_DISPLAY_WINDOW) {
     int sizex, sizey;
     BKE_render_resolution(&scene->r, false, &sizex, &sizey);

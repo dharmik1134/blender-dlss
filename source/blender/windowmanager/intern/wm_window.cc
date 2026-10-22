@@ -1451,6 +1451,19 @@ wmWindow *WM_window_open(bContext *C,
 
 wmWindow *WM_window_open_temp(bContext *C, const char *title, int space_type, bool dialog)
 {
+  if (!(WM_capabilities_flag() & WM_CAPABILITY_MULTIPLE_WINDOWS)) {
+    /* Only one window can be seen at a time, show the editor maximized in the current one. */
+    ScrArea *area = ED_screen_temp_space_open(
+        C, title, eSpace_Type(space_type), USER_TEMP_SPACE_DISPLAY_FULLSCREEN, dialog);
+    if (area == nullptr) {
+      return nullptr;
+    }
+
+    /* Callers expect the context to be set to the new editor, as when opening a window. */
+    CTX_wm_area_set(C, area);
+    return CTX_wm_window(C);
+  }
+
   rcti rect;
   WM_window_dpi_set_userdef(CTX_wm_window(C));
   eWindowAlignment align;
@@ -2534,6 +2547,9 @@ eWM_CapabilitiesFlag WM_capabilities_flag()
   }
   if (ghost_flag & GHOST_kCapabilityWindowDecorationServerSide) {
     flag |= WM_CAPABILITY_WINDOW_DECORATION_SERVER_SIDE;
+  }
+  if (ghost_flag & GHOST_kCapabilityMultipleWindows) {
+    flag |= WM_CAPABILITY_MULTIPLE_WINDOWS;
   }
   return flag;
 }

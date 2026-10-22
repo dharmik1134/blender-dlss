@@ -1765,6 +1765,11 @@ static wmOperatorStatus area_dupli_invoke(bContext *C, wmOperator *op, const wmE
 
 static bool area_dupli_poll(bContext *C)
 {
+  if (!(WM_capabilities_flag() & WM_CAPABILITY_MULTIPLE_WINDOWS)) {
+    CTX_wm_operator_poll_msg_set(C, "Multiple windows are not supported on this platform");
+    return false;
+  }
+
   if (!ED_operator_areaactive(C)) {
     return false;
   }

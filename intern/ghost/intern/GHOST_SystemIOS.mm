@@ -793,6 +793,8 @@ GHOST_TSuccess GHOST_SystemIOS::getButtons(GHOST_Buttons & /*buttons*/) const
 }
 GHOST_TCapabilityFlag GHOST_SystemIOS::getCapabilities() const
 {
+  /* NOTE: #GHOST_kCapabilityMultipleWindows isn't supported, a window covers the whole screen and
+   * there is no way to switch back to the window below it. */
   return GHOST_TCapabilityFlag(GHOST_kCapabilityGPUReadFrontBuffer);
 }
 
