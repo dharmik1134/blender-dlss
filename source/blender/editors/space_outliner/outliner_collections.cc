@@ -1775,9 +1775,9 @@ static wmOperatorStatus outliner_group_objects_collection_exec(bContext *C, wmOp
 void OUTLINER_OT_group_objects_collection(wmOperatorType *ot)
 {
   /* identifiers */
-  ot->name = "Group objects";
+  ot->name = "Group Objects";
   ot->idname = "OUTLINER_OT_group_objects_collection";
-  ot->description = "Group selected objects into a collection";
+  ot->description = "Move selected objects into a new collection";
 
   ot->exec = outliner_group_objects_collection_exec;
   ot->poll = collection_new_poll;
