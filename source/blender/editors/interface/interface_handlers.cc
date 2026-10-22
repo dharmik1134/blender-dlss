@@ -9558,12 +9558,14 @@ static void button_activate_state(bContext *C, Button *but, HandleButtonState st
       }
       WorkspaceStatus status(C);
       status.item(IFACE_("Cancel"), ICON_EVENT_ESC);
+      if (but->type != ButtonType::ColorBand) {
 #if defined(__APPLE__)
-      status.item(IFACE_("Snap"), ICON_KEY_COMMAND);
+        status.item(IFACE_("Snap"), ICON_KEY_COMMAND);
 #else
-      status.item(IFACE_("Snap"), ICON_EVENT_CTRL);
+        status.item(IFACE_("Snap"), ICON_EVENT_CTRL);
 #endif
-      if (button_is_float(but)) {
+      }
+      if (button_is_float(but) || but->type == ButtonType::ColorBand) {
         status.item(IFACE_("Precision"), ICON_EVENT_SHIFT);
       }
     }
