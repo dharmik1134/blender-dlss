@@ -3089,7 +3089,13 @@ struct CodegenContext : NodeErrorHandler {
   {
     auto *cls_resolved = id_type_lookup_resolved(id, scope);
     builder.curr = id.back();
-    builder << cls_resolved->identifier + trivia(id);
+    if (id.back().next() == '*') {
+      /* Pointer type: Append suffix. Backend code will generate the pointer type declaration. */
+      builder << cls_resolved->identifier + "_ptr_" + trivia(id);
+    }
+    else {
+      builder << cls_resolved->identifier + trivia(id);
+    }
     return cls_resolved;
   }
 
