@@ -145,7 +145,11 @@ float3 unpack_gaussian_scale(uint4 pack, ScalingRange data_range)
          /* 6b */ ((pack.w & 0x00003Fu) << 3);
   su.y = /* 9b */ (pack.w >> 6) & 0x0001FFu;
   su.z = /* 9b */ (pack.w >> 15) & 0x0001FFu;
-  float3 s = float3(su) / 511.0f;
+  if (all(equal(su, uint3(0u)))) {
+    /* Value 0 is reserved for zero scale, and not the quantized minimum. */
+    return float3(0.0f);
+  }
+  float3 s = (float3(su) - 1.0f) / 510.0f;
   return exp(data_range.scale_from_unit(s));
 }
 
