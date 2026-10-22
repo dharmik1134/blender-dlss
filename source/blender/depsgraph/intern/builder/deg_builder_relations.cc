@@ -1799,8 +1799,9 @@ void DepsgraphRelationBuilder::build_animdata_drivers(ID *id)
   }
 
   /* Un-sharing writes to the driven properties, which can also be written by the animation. */
-  if ((adt->action || adt->nla_tracks.first_) && has_node(driver_unshare_key)) {
-    add_relation(adt_key, driver_unshare_key, "AnimData Before Un-share");
+  OperationKey animation_exit_key(id, NodeType::ANIMATION, OperationCode::ANIMATION_EXIT);
+  if (has_node(animation_exit_key) && has_node(driver_unshare_key)) {
+    add_relation(animation_exit_key, driver_unshare_key, "AnimData Before Un-share");
   }
 }
 
