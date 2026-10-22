@@ -749,8 +749,8 @@ void wm_jobs_timer(wmWindowManager *wm, wmTimer *wt)
   wm_jobs_update_progress_bars(wm);
 }
 
-/* Free job task pools that haven't be used for over a minute. */
-static void wm_jobs_free_unused_task_pools(const wmWindowManager &window_manager)
+/* Free job task pools that haven't been used for over a minute. */
+static void wm_jobs_free_unused_task_pools(wmWindowManager &window_manager)
 {
   window_manager.runtime->job_task_pools.remove_if([&](const auto &item) {
     const eWM_JobType job_type = item.key;
