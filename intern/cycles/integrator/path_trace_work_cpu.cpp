@@ -245,47 +245,47 @@ void PathTraceWorkCPU::render_samples(RenderStatistics &statistics,
     }
   }
 
-{ // !!!: DEBUG ONLY
-  const KernelFilm &f = device_scene_->data.film;
-  if (f.pass_volume_direct != PASS_UNUSED) {
-    const float *rb = buffers_->buffer.data();
-    const size_t n = size_t(image_width) * image_height;
-    double sum = 0.0;
-    for (size_t i = 0; i < n; i++) {
-      const float *p = rb + i * f.pass_stride + f.pass_volume_direct;
-      sum += double(p[0]) + double(p[1]) + double(p[2]);
-    }
-    printf("render_samples(): VOLDIRECT mean_per_pixel=%f sample_start=%d\n", 
-        sum / double(n), start_sample);
-  }
+// { // !!!: DEBUG ONLY
+//   const KernelFilm &f = device_scene_->data.film;
+//   if (f.pass_volume_direct != PASS_UNUSED) {
+//     const float *rb = buffers_->buffer.data();
+//     const size_t n = size_t(image_width) * image_height;
+//     double sum = 0.0;
+//     for (size_t i = 0; i < n; i++) {
+//       const float *p = rb + i * f.pass_stride + f.pass_volume_direct;
+//       sum += double(p[0]) + double(p[1]) + double(p[2]);
+//     }
+//     printf("render_samples(): VOLDIRECT mean_per_pixel=%f sample_start=%d\n", 
+//         sum / double(n), start_sample);
+//   }
 
-  // const size_t px = 250; // Check a proper pixel on a flat colored diffuse surface
-  // const float *p = buffers_->buffer.data() + px * f.pass_stride;
-  // printf("CHK start_sample=%d samples_num=%d count_pass=%f diffcolor_r=%f\n",
-  //        start_sample, samples_num,
-  //        (f.pass_sample_count != PASS_UNUSED) ? p[f.pass_sample_count] : -1.0f,
-  //        (f.pass_diffuse_color != PASS_UNUSED) ? p[f.pass_diffuse_color] : -1.0f);
-}
-{
-  const KernelFilm &f = device_scene_->data.film;
-  const float *rb = buffers_->buffer.data();
-  const size_t n = size_t(image_width) * image_height;
-  double color = 0.0, count = 0.0;
-  size_t hit = 0;
-  for (size_t i = 0; i < n; i++) {
-    const float *p = rb + i * f.pass_stride;
-    if (f.pass_diffuse_color != PASS_UNUSED && p[f.pass_diffuse_color] > 0.0f) {
-      color += p[f.pass_diffuse_color];
-      hit++;
-    }
-    if (f.pass_sample_count != PASS_UNUSED) {
-      count += double(reinterpret_cast<const uint32_t *>(p)[f.pass_sample_count]);
-    }
-  }
-  printf("CHK start=%d hit=%zu mean_diffR=%f mean_count=%f stride=%d off_diffcol=%d off_count=%d\n",
-         start_sample, hit, hit ? color / hit : 0.0, count / double(n), f.pass_stride,
-         f.pass_diffuse_color, f.pass_sample_count);
-}
+//   // const size_t px = 250; // Check a proper pixel on a flat colored diffuse surface
+//   // const float *p = buffers_->buffer.data() + px * f.pass_stride;
+//   // printf("CHK start_sample=%d samples_num=%d count_pass=%f diffcolor_r=%f\n",
+//   //        start_sample, samples_num,
+//   //        (f.pass_sample_count != PASS_UNUSED) ? p[f.pass_sample_count] : -1.0f,
+//   //        (f.pass_diffuse_color != PASS_UNUSED) ? p[f.pass_diffuse_color] : -1.0f);
+// }
+// {
+//   const KernelFilm &f = device_scene_->data.film;
+//   const float *rb = buffers_->buffer.data();
+//   const size_t n = size_t(image_width) * image_height;
+//   double color = 0.0, count = 0.0;
+//   size_t hit = 0;
+//   for (size_t i = 0; i < n; i++) {
+//     const float *p = rb + i * f.pass_stride;
+//     if (f.pass_diffuse_color != PASS_UNUSED && p[f.pass_diffuse_color] > 0.0f) {
+//       color += p[f.pass_diffuse_color];
+//       hit++;
+//     }
+//     if (f.pass_sample_count != PASS_UNUSED) {
+//       count += double(reinterpret_cast<const uint32_t *>(p)[f.pass_sample_count]);
+//     }
+//   }
+//   printf("CHK start=%d hit=%zu mean_diffR=%f mean_count=%f stride=%d off_diffcol=%d off_count=%d\n",
+//          start_sample, hit, hit ? color / hit : 0.0, count / double(n), f.pass_stride,
+//          f.pass_diffuse_color, f.pass_sample_count);
+// }
 
   statistics.occupancy = 1.0f;
 }
@@ -554,15 +554,43 @@ void PathTraceWorkCPU::save_restir_temporal_history()
 // }
 
   }
+
+  if (restir_prev_volume_record_ != nullptr && restir_prev_volume_reservoir_ != nullptr) {
+    const KernelFilm &film = device_scene_->data.film;
+    size_t valid = 0;
+
+    if (film.pass_restir_volume_record != PASS_UNUSED &&
+        film.pass_restir_volume_history != PASS_UNUSED)
+    {
+      for (size_t i = 0; i < num_pixels; i++) {
+        const float *pixel = render_buffer + i * pass_stride;
+
+        memcpy(&restir_prev_volume_record_[i * RESTIR_VOLUME_RECORD_STRIDE],
+               pixel + film.pass_restir_volume_record,
+               RESTIR_VOLUME_RECORD_STRIDE * sizeof(float));
+        memcpy(&restir_prev_volume_reservoir_[i * RESTIR_VOLUME_RESERVOIR_STRIDE],
+               pixel + film.pass_restir_volume_history,
+               RESTIR_VOLUME_RESERVOIR_STRIDE * sizeof(float));
+
+        valid += (restir_prev_volume_record_[i * RESTIR_VOLUME_RECORD_STRIDE] > 0.0f);
+      }
+    }
+
+    printf("TV save: %zu of %zu pixels have a volume record\n", valid, num_pixels);
+  }
 }
 
 void PathTraceWorkCPU::set_restir_temporal_history_storage(float *reprojection_surface,
                                                            float *temporal_reservoir,
-                                                           float *surface_data)
+                                                           float *surface_data,
+                                                           float *volume_record,
+                                                           float *volume_reservoir)
 {
   restir_prev_reprojection_surface_ = reprojection_surface;
-  restir_prev_temporal_reservoir_ = temporal_reservoir;
-  restir_prev_surface_data_ = surface_data;
+  restir_prev_temporal_reservoir_   = temporal_reservoir;
+  restir_prev_surface_data_         = surface_data;
+  restir_prev_volume_record_        = volume_record;
+  restir_prev_volume_reservoir_     = volume_reservoir;
 }
 
 void PathTraceWorkCPU::copy_to_display(PathTraceDisplay *display,
@@ -788,6 +816,8 @@ void PathTraceWorkCPU::restir_init_kernel_globals()
     kg.restir_prev_reprojection_surface = restir_prev_reprojection_surface_;
     kg.restir_prev_temporal_reservoir = restir_prev_temporal_reservoir_;
     kg.restir_prev_surface_data = restir_prev_surface_data_;
+    kg.restir_prev_volume_record = restir_prev_volume_record_;
+    kg.restir_prev_volume_reservoir = restir_prev_volume_reservoir_;
   }
 }
 

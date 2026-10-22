@@ -66,6 +66,9 @@ CCL_NAMESPACE_BEGIN
 #define RESTIR_RESERVOIR_STRIDE 9
 #define RESTIR_PREV_SURFACE_DATA_STRIDE 8
 
+#define RESTIR_VOLUME_RECORD_STRIDE 38
+#define RESTIR_VOLUME_RESERVOIR_STRIDE 10
+
 /* Reconnection only happens if the ray length from the reconnection vertex to the previous vertex
  * is longer than this threshold. */
 /* TODO(weizhen): this can be adaptive to scene size or spatial reuse radius. */
@@ -476,6 +479,7 @@ enum PassType {
   PASS_RESTIR_VOLUME_RECORD,
   PASS_RESTIR_VOLUME_RESERVOIR,
   PASS_RESTIR_VOLUME_PREVIOUS_RESERVOIR,
+  PASS_RESTIR_VOLUME_HISTORY,
 
   PASS_DENOISING_PREVIOUS,
 

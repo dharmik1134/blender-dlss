@@ -30,7 +30,14 @@ struct OSLGlobals;
 template<typename T> struct kernel_array {
   const ccl_always_inline T &fetch(const int index) const
   {
-    kernel_assert(index >= 0 && index < width);
+    if (index < 0 || index >= width) {
+      printf(
+          "kernel_array::fetch(): invalid index=%d, width=%d, element_size=%zu, data=%p\n",
+          index, width, sizeof(T), (void *)data);
+
+      kernel_assert(index >= 0 && index < width);
+    }
+
     return data[index];
   }
 
@@ -78,6 +85,9 @@ struct ThreadKernelGlobalsCPU : public KernelGlobalsCPU {
   ccl_global const float *restir_prev_reprojection_surface = nullptr;
   ccl_global const float *restir_prev_temporal_reservoir = nullptr;
   ccl_global const float *restir_prev_surface_data = nullptr;
+
+  ccl_global const float *restir_prev_volume_record = nullptr;
+  ccl_global const float *restir_prev_volume_reservoir = nullptr;
 
   void start_profiling();
   void stop_profiling();

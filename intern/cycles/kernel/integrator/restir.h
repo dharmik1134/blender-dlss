@@ -897,6 +897,27 @@ ccl_device bool integrator_restir_temporal(KernelGlobals kg,
   spatial_reservoir_init(kg, &current);
 
   const uint32_t render_pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+
+// !!!: DEBUG ONLY; TemporalVolume
+  if ((render_pixel_index % 61) == 0) {
+    const ccl_global float *vrec = restir_volume_record(kg, render_pixel_index, render_buffer);
+    const bool has_hist = kg->restir_prev_volume_record != nullptr;
+
+    ccl_debug_printf("TV hook px=%u cur_rec=%d hist_bound=%d", render_pixel_index, (int)(vrec != nullptr), (int)has_hist);
+
+    if (has_hist) {
+      const float *pr = kg->restir_prev_volume_record + render_pixel_index * RESTIR_VOLUME_RECORD_STRIDE;
+      const float *pv = kg->restir_prev_volume_reservoir + render_pixel_index * RESTIR_VOLUME_RESERVOIR_STRIDE;
+
+      // pv[6] as the reservoir weight, matching film_clear_pass_reservoir()
+      ccl_debug_printf(" prev_valid=%f prev_W=%f prev_t=%f prev_seg=[%f,%f]\n",
+                       (double)pr[0], (double)pv[6], (double)pv[9], (double)pr[35], (double)pr[36]);
+    }
+    else {
+      ccl_debug_printf("\n");
+    }
+  }
+
   if (!integrator_restir_unpack_shader(kg, &current, render_pixel_index, render_buffer)) {
     integrator_path_terminate(kg, state, render_buffer, DEVICE_KERNEL_INTEGRATOR_RESTIR_TEMPORAL);
     return false;

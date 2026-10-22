@@ -155,6 +155,7 @@ static bool is_restir_bookkeeping_pass(const PassType type)
     case PASS_RESTIR_VOLUME_RECORD:
     case PASS_RESTIR_VOLUME_RESERVOIR:
     case PASS_RESTIR_VOLUME_PREVIOUS_RESERVOIR:
+    case PASS_RESTIR_VOLUME_HISTORY:
       return true;
     default:
       return false;
@@ -247,6 +248,7 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
 
   kfilm->pass_restir_volume_record = PASS_UNUSED;
   kfilm->pass_restir_volume_reservoir = PASS_UNUSED;
+  kfilm->pass_restir_volume_history = PASS_UNUSED;
 
   kfilm->pass_guiding_color = PASS_UNUSED;
   kfilm->pass_guiding_probability = PASS_UNUSED;
@@ -519,6 +521,9 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
       case PASS_RESTIR_VOLUME_PREVIOUS_RESERVOIR:
         kfilm->pass_restir_volume_previous_reservoir = kfilm->pass_stride;
         break;
+      case PASS_RESTIR_VOLUME_HISTORY:
+        kfilm->pass_restir_volume_history = kfilm->pass_stride;
+        break;
       default:
         assert(false);
         break;
@@ -717,6 +722,9 @@ void Film::update_passes(Scene *scene)
       add_auto_pass(scene, PASS_RESTIR_VOLUME_RECORD);
       add_auto_pass(scene, PASS_RESTIR_VOLUME_RESERVOIR);
       add_auto_pass(scene, PASS_RESTIR_VOLUME_PREVIOUS_RESERVOIR);
+      if (integrator->get_use_temporal()) {
+        add_auto_pass(scene, PASS_RESTIR_VOLUME_HISTORY);
+      }
     }
   }
 

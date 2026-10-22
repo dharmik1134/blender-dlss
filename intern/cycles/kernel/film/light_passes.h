@@ -965,7 +965,7 @@ ccl_device_inline void integrator_finalize_reservoir(KernelGlobals kg, // !!!: D
 {
   const bool use_restir = kernel_data.integrator.use_restir;
 
-ccl_debug_printf("integrator_finalize_reservoir() FIN px=%u\n", INTEGRATOR_STATE(state, path, render_pixel_index));
+// ccl_debug_printf("integrator_finalize_reservoir() FIN px=%u\n", INTEGRATOR_STATE(state, path, render_pixel_index));
 
   if (!use_restir) {
     return;

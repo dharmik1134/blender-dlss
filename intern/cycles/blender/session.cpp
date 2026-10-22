@@ -1147,7 +1147,9 @@ void BlenderSession::update_restir_temporal_storage()
     restir_prev_reprojection_surface_.clear();
     restir_prev_temporal_reservoir_.clear();
     restir_prev_surface_data_.clear();
-    session->bind_restir_temporal_history(nullptr, nullptr, nullptr);
+    restir_prev_volume_record_.clear();
+    restir_prev_volume_reservoir_.clear();
+    session->bind_restir_temporal_history(nullptr, nullptr, nullptr, nullptr, nullptr);
     return;
   }
 
@@ -1158,11 +1160,11 @@ void BlenderSession::update_restir_temporal_storage()
      * describes THIS frame's previous output, not a genuine previous frame.
      * using it would reproject onto itself and compound every re-render. */
     std::fill(restir_prev_reprojection_surface_.begin(),
-             restir_prev_reprojection_surface_.end(), 0.0f);
-    std::fill(restir_prev_temporal_reservoir_.begin(),
-             restir_prev_temporal_reservoir_.end(), 0.0f);
-    std::fill(restir_prev_surface_data_.begin(),
-             restir_prev_surface_data_.end(), 0.0f);
+              restir_prev_reprojection_surface_.end(), 0.0f);
+    std::fill(restir_prev_temporal_reservoir_.begin(), restir_prev_temporal_reservoir_.end(), 0.0f);
+    std::fill(restir_prev_surface_data_.begin(), restir_prev_surface_data_.end(), 0.0f);
+    std::fill(restir_prev_volume_record_.begin(), restir_prev_volume_record_.end(), 0.0f);
+    std::fill(restir_prev_volume_reservoir_.begin(), restir_prev_volume_reservoir_.end(), 0.0f);
   }
 
 // TODO(Tri): It's a single-device assumption; handle tiles!
@@ -1182,16 +1184,38 @@ void BlenderSession::update_restir_temporal_storage()
     restir_prev_surface_data_.assign(num_pixels * RESTIR_PREV_SURFACE_DATA_STRIDE, 0.0f);
   }
 
+  if (scene->has_volume()) {
+    if (restir_prev_volume_record_.size() != num_pixels * RESTIR_VOLUME_RECORD_STRIDE) {
+      restir_prev_volume_record_.assign(num_pixels * RESTIR_VOLUME_RECORD_STRIDE, 0.0f);
+    }
+    if (restir_prev_volume_reservoir_.size() != num_pixels * RESTIR_VOLUME_RESERVOIR_STRIDE) {
+      restir_prev_volume_reservoir_.assign(num_pixels * RESTIR_VOLUME_RESERVOIR_STRIDE, 0.0f);
+    }
+  }
+  else {
+    restir_prev_volume_record_.clear();
+    restir_prev_volume_reservoir_.clear();
+  }
+
 // ccl_debug_printf("--- BlenderSession::update_restir_temporal_storage(): ---\n"
 //                  "restir_prev_reprojection_surface_.size=%zu\n"
 //                  "restir_prev_temporal_reservoir_.size=%zu"
 //                  "restir_prev_surface_data_.size=%zu",
 //     restir_prev_reprojection_surface_.size(), restir_prev_temporal_reservoir_.size(),
 //     restir_prev_surface_data_.size());
+  ccl_debug_printf("TV storage: record=%zu reservoir=%zu\n",
+                   restir_prev_volume_record_.size(),
+                   restir_prev_volume_reservoir_.size());
 
   session->bind_restir_temporal_history(restir_prev_reprojection_surface_.data(),
-                                        restir_prev_temporal_reservoir_.data(), 
-                                        restir_prev_surface_data_.data());
+                                        restir_prev_temporal_reservoir_.data(),
+                                        restir_prev_surface_data_.data(),
+                                        restir_prev_volume_record_.empty() ?
+                                            nullptr :
+                                            restir_prev_volume_record_.data(),
+                                        restir_prev_volume_reservoir_.empty() ?
+                                            nullptr :
+                                            restir_prev_volume_reservoir_.data());
 }
 
 CCL_NAMESPACE_END

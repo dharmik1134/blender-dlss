@@ -171,6 +171,13 @@ class BlenderSession {
    * point, needed for the symmetric canonical-vs-history MIS reweighting. */
   vector<float> restir_prev_surface_data_;
 
+  /* Volume scatter record of the previous frame (RESTIR_VOLUME_RECORD_STRIDE floats per pixel).
+   * Needed to rebuild the history pixel's camera ray, segment and phase parameters. */
+  vector<float> restir_prev_volume_record_;
+  /* Final selected volume reservoir of the previous frame. Selected distance along the
+   * camera ray is stored at [9]. Only valid where the matching record's valid flag is set. */
+  vector<float> restir_prev_volume_reservoir_;
+
   // TODO(Tri): Ask Brecht if it's the optimal way...
   /* Current-frame number as of the last completed render(), used to detect
    * a re-render of the SAME frame versus a genuine animation-frame advance. */

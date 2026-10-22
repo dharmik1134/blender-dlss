@@ -124,12 +124,12 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
   const bool canonical_ok = restir_volume_unpack(kg, &canonical, &t_c, px, render_buffer, read_prev);
 
 // VolumeSpatial
-if (debug) {
-  ccl_debug_printf("streaming_volume_samples() VS px=%u iter=%d read_prev=%d samples=%d canon_ok=%d t_c=%f W=%f L=%f seg=[%f,%f]\n",
-      px, iter, (int)read_prev, samples, (int)canonical_ok, (double)t_c,
-      (double)canonical.total_weight, (double)canonical.luminance,
-      (double)rc[35], (double)rc[36]);
-}
+// if (debug) {
+//   ccl_debug_printf("streaming_volume_samples() VS px=%u iter=%d read_prev=%d samples=%d canon_ok=%d t_c=%f W=%f L=%f seg=[%f,%f]\n",
+//       px, iter, (int)read_prev, samples, (int)canonical_ok, (double)t_c,
+//       (double)canonical.total_weight, (double)canonical.luminance,
+//       (double)rc[35], (double)rc[36]);
+// }
   
   Reservoir out;
   reservoir_init(kg, &out);
@@ -143,13 +143,13 @@ if (debug) {
         kernel_data.integrator.restir_spatial_iterations * samples, PRNG_SPATIAL_RESAMPLING);
     const uint3 npx = resampling->get_neighbor(float2(rand.x, rand.y) * 2.0f - 1.0f);
     if (npx.z == (uint)-1) {
-      if (debug) ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d REJECT oob\n", px, i);
+      // if (debug) ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d REJECT oob\n", px, i);
       continue;
     }
 
     const ccl_global float *rn = restir_volume_record(kg, npx.z, render_buffer);
     if (!rn || !restir_volume_compatible(rc, rn)) {
-      if (debug) ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d REJECT norecord npx=%u\n", px, i, npx.z);
+      // if (debug) ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d REJECT norecord npx=%u\n", px, i, npx.z);
       continue;
     }
 
@@ -177,16 +177,16 @@ if (debug) {
     nb.total_weight *= reservoir_pairwise_mis_weight(
         nb.luminance, n_at_c, (float)nb.M * neighbors, (float)canonical.M);
 
-    if (debug) {
-      ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d t_n=%f nb_ok=%d nbW=%f nbL=%f n_at_c=%f\n",
-          px, i, (double)t_n, (int)nb_ok, (double)nb.total_weight, (double)nb.luminance, (double)n_at_c);
-    }
+    // if (debug) {
+    //   ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d t_n=%f nb_ok=%d nbW=%f nbL=%f n_at_c=%f\n",
+    //       px, i, (double)t_n, (int)nb_ok, (double)nb.total_weight, (double)nb.luminance, (double)n_at_c);
+    // }
 
     const bool picked = reservoir_add_reservoir(&out, nb, rand.z);
     if (picked) {
       t_sel = t_n;
     }
-    if (debug) ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d picked=%d\n", px, i, (int)picked);
+    // if (debug) ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d picked=%d\n", px, i, (int)picked);
   }
 
   if (canonical_ok) {
@@ -208,11 +208,11 @@ if (debug) {
       (write_prev ? kernel_data.film.pass_restir_volume_previous_reservoir :
                     kernel_data.film.pass_restir_volume_reservoir);
 
-if (debug) {
-  ccl_debug_printf("streaming_volume_samples() VS px=%u END valid_nb=%d t_sel=%f t_c=%f outW=%f outL=%f write_prev=%d\n",
-      px, valid_neighbors, (double)t_sel, (double)t_c, (double)out.total_weight,
-      (double)out.luminance, (int)((iter + 1) % 2));
-}
+// if (debug) {
+//   ccl_debug_printf("streaming_volume_samples() VS px=%u END valid_nb=%d t_sel=%f t_c=%f outW=%f outL=%f write_prev=%d\n",
+//       px, valid_neighbors, (double)t_sel, (double)t_c, (double)out.total_weight,
+//       (double)out.luminance, (int)((iter + 1) % 2));
+// }
 
   film_write_pass_reservoir_at(&out, w);
   film_overwrite_pass_float(w + 9, t_sel);

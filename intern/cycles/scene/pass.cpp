@@ -115,6 +115,7 @@ const NodeEnum *Pass::get_type_enum()
 
     pass_type_enum.insert("restir_volume_record", PASS_RESTIR_VOLUME_RECORD);
     pass_type_enum.insert("restir_volume_reservoir", PASS_RESTIR_VOLUME_RESERVOIR);
+    pass_type_enum.insert("restir_volume_history", PASS_RESTIR_VOLUME_HISTORY);
 
     pass_type_enum.insert("bake_primitive", PASS_BAKE_PRIMITIVE);
     pass_type_enum.insert("bake_seed", PASS_BAKE_SEED);
@@ -474,6 +475,11 @@ PassInfo Pass::get_info(const PassType type,
       break;
     case PASS_RESTIR_VOLUME_PREVIOUS_RESERVOIR:
       /* Ping-pong partner of PASS_RESTIR_VOLUME_RESERVOIR (spatial). */
+      pass_info.num_components = 10;
+      break;
+    case PASS_RESTIR_VOLUME_HISTORY:
+      /* Final selected volume reservoir of the last sample, copied to the host at frame end.
+      * Same layout as PASS_RESTIR_VOLUME_RESERVOIR. */
       pass_info.num_components = 10;
       break;
 
