@@ -223,21 +223,17 @@ static void shape_attributes_to_curves(bke::CurvesGeometry &curves,
   const bool use_fill = bool(shape.fill.type);
   /* Ensure stroke/fill attributes exist if non-zero values need to be written. */
   if (!use_stroke) {
-    attributes.add<bool>("hide_stroke", bke::AttrDomain::Curve, bke::AttributeInitDefaultValue());
+    bke::SpanAttributeWriter<bool> hide_stroke = attributes.ensure_for_write_span<bool>(
+        "hide_stroke", bke::AttrDomain::Curve);
+    hide_stroke.span.slice(curves_range).fill(!use_stroke);
+    hide_stroke.finish();
   }
   if (use_fill) {
-    attributes.add<int>("fill_id", bke::AttrDomain::Curve, bke::AttributeInitDefaultValue());
+    bke::SpanAttributeWriter<int> fill_ids = attributes.ensure_for_write_span<int>(
+        "fill_id", bke::AttrDomain::Curve);
+    fill_ids.span.slice(curves_range).fill(use_fill ? shape_index + 1 : 0);
+    fill_ids.finish();
   }
-
-  bke::SpanAttributeWriter<bool> hide_stroke = attributes.lookup_for_write_span<bool>(
-      "hide_stroke");
-  bke::SpanAttributeWriter<int> fill_ids = attributes.lookup_for_write_span<int>("fill_id");
-
-  hide_stroke.span.slice(curves_range).fill(!use_stroke);
-  hide_stroke.finish();
-
-  fill_ids.span.slice(curves_range).fill(use_fill ? shape_index + 1 : 0);
-  fill_ids.finish();
 
   int curve_index = curves_range.start();
   for (NSVGpath *path = shape.paths; path; path = path->next) {
