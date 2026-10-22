@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "GPU_descriptor_array.hh"
 #include "GPU_ray_tracing.hh"
 
 #include "draw_pass.hh"
@@ -32,10 +33,11 @@ class AccelerationStructureModule {
   bool needs_update_ = false;
 
   gpu::TopLevelASPtr tlas_;
+  gpu::BufferDescriptorArray *normals = nullptr;
 
  public:
   AccelerationStructureModule(Instance &inst) : inst_(inst) {};
-  ~AccelerationStructureModule() {};
+  ~AccelerationStructureModule();
 
   void init();
 
@@ -57,6 +59,7 @@ class AccelerationStructureModule {
   {
     if (enabled_) {
       pass.bind_tlas(SCENE_TLAS_SLOT, tlas_.get());
+      pass.bind_descriptor_array(NORMALS_BUFFERS_SLOT, normals);
     }
   }
 };

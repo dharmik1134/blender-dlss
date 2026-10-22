@@ -35,7 +35,9 @@ void BufferDescriptorArray::resize(size_t new_size)
 
 void BufferDescriptorArray::set(size_t index, gpu::StorageBuf *storage_buffer)
 {
-  BLI_assert(index < size_t(buffers.size()));
+  if (index < buffers.size()) {
+    buffers.resize(buffers.size() * 2);
+  }
   buffers[index] = storage_buffer;
 
   needs_update_ = true;
@@ -92,9 +94,12 @@ void GPU_buffer_descriptor_array_clear(gpu::BufferDescriptorArray *buffer_descri
   buffer_descriptor_array->clear();
 }
 
-void GPU_buffer_descriptor_array_free(gpu::BufferDescriptorArray *buffer_descriptor_array)
+void GPU_buffer_descriptor_array_free(gpu::BufferDescriptorArray *&buffer_descriptor_array)
 {
-  delete buffer_descriptor_array;
+  if (buffer_descriptor_array) {
+    delete buffer_descriptor_array;
+    buffer_descriptor_array = nullptr;
+  }
 }
 
 /** \} */

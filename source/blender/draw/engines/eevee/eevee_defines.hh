@@ -268,9 +268,6 @@
 /* Only during shadow rendering. */
 #define SHADOW_ATLAS_IMG_SLOT 4
 
-/* Acceleration Structures. */
-#define SCENE_TLAS_SLOT 0
-
 /* Uniform Buffers. */
 /* Slot 0 is GPU_NODE_TREE_UBO_SLOT. */
 #define UNIFORM_BUF_SLOT 1
@@ -314,6 +311,12 @@
 #define VELOCITY_GEO_PREV_BUF_SLOT 2
 #define VELOCITY_GEO_NEXT_BUF_SLOT 3
 #define VELOCITY_INDIRECTION_BUF_SLOT 4
+
+/* Acceleration Structures. */
+#define SCENE_TLAS_SLOT 0
+
+/* Storage Descriptor Arrays. */
+#define NORMALS_BUFFERS_SLOT 0
 
 #define CLOSURE_WEIGHT_CUTOFF 1e-5f
 /* Treat closure as singular if the roughness is below this threshold. */

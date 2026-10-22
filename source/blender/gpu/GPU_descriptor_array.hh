@@ -36,6 +36,6 @@ void GPU_buffer_descriptor_array_unbind(gpu::BufferDescriptorArray *buffer_descr
 
 void GPU_buffer_descriptor_array_clear(gpu::BufferDescriptorArray *buffer_descriptor_array);
 
-void GPU_buffer_descriptor_array_free(gpu::BufferDescriptorArray *buffer_descriptor_array);
+void GPU_buffer_descriptor_array_free(gpu::BufferDescriptorArray *&buffer_descriptor_array);
 
 }  // namespace blender

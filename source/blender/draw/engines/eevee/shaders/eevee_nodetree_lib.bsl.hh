@@ -168,6 +168,9 @@ struct KernelGlobals {
   [[acceleration_structure(SCENE_TLAS_SLOT)]] [[condition(use_raycast && use_hw_raytracing)]]
   const accelerationStructure scene_as;
 
+  [[storage_array(NORMALS_BUFFERS_SLOT, read)]] [[condition(
+      use_raycast && use_hw_raytracing)]] const float3 (&normals_buffers)[][];
+
   [[resource_table]] [[condition(use_forward_lighting)]] eevee::LightEvalIterator light_eval;
   [[resource_table]] [[condition(use_forward_lighting)]] eevee::LightprobeRenderData lightprobes;
   [[resource_table]] [[condition(use_forward_lighting)]]

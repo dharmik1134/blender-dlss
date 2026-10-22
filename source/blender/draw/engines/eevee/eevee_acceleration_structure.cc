@@ -20,6 +20,11 @@ namespace blender::eevee {
 /** \name AccelerationStructureModule
  * \{ */
 
+AccelerationStructureModule::~AccelerationStructureModule()
+{
+  GPU_buffer_descriptor_array_free(normals);
+}
+
 void AccelerationStructureModule::init()
 {
   enabled_ = (inst_.scene->eevee.flag & SCE_EEVEE_HARDWARE_RAYTRACING) &&
@@ -27,6 +32,7 @@ void AccelerationStructureModule::init()
 
   if (!enabled_) {
     tlas_ = nullptr;
+    GPU_buffer_descriptor_array_free(normals);
   }
 }
 
@@ -39,6 +45,12 @@ void AccelerationStructureModule::begin_sync()
   if (inst_.is_depsgraph_updated() || inst_.is_image_render) {
     needs_update_ = true;
     tlas_ = gpu::TopLevelASPtr(GPU_ray_tracing_tlas_alloc("EEVEE.SceneTLAS"));
+    if (!normals) {
+      normals = GPU_buffer_descriptor_array_create("EEVEE.NormalsDescriptorArray", 1024);
+    }
+    else {
+      GPU_buffer_descriptor_array_clear(normals);
+    }
   }
 }
 
