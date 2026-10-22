@@ -46,7 +46,7 @@ BLOCKLIST = [
     "ray_offset.blend",
     # Blocked due to difference in border texel handling between platforms (to be fixed).
     "render_passes_thinfilm_color.blend",
-    # Blocked due to a significant amount of transparency that have a different nosie pattern between devices.
+    # Blocked due to a significant amount of transparency that have a different noise pattern between devices.
     "light_path_is_shadow_ray.blend",
     # Blocked as the test seems to alternate between two different states
     "light_path_is_diffuse_ray.blend",
@@ -423,13 +423,10 @@ def main():
         # AMD PRO W7600
         report.set_fail_percent(0.09)
     elif test_dir_name.startswith('camera'):
-        # camera_stereo_panoramic have some platform specific small differences
+        # camera_stereo_panoramic and camera_fisheye_polynomial have some platform specific differences
         # Fix back to 0.14 once eevee panorama has proper filtering.
-        report.set_fail_percent(1.5)
+        report.set_fail_percent(1.8)
         report.set_fail_threshold(6.0 / 255.0)
-        if gpu_vendor == "AMD" and args.gpu_backend == "opengl":
-            # camera_fisheye_polynomial
-            report.set_fail_percent(1.8)
     elif test_dir_name.startswith('image_colorspace'):
         # image_log has hot pixels that result in platform differences.
         report.set_fail_percent(0.15)
