@@ -453,7 +453,7 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
     FROM_DEFAULT_V4_UCHAR(tui.wcol_state.error);
   }
 
-  if (!USER_VERSION_ATLEAST(503, 30)) {
+  if (!USER_VERSION_ATLEAST(503, 31)) {
     FROM_DEFAULT_V4_UCHAR(tui.wcol_list_item.item);
   }
   /**
