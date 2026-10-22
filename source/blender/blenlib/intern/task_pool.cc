@@ -22,6 +22,7 @@
 
 #include "BLI_assert.hh"
 #include "BLI_mempool.hh"
+#include "BLI_simd.hh"
 #include "BLI_task_c.hh"
 #include "BLI_threads.hh"
 #include "BLI_vector.hh"
@@ -397,6 +398,9 @@ void TaskPool::background_task_pool_work_and_wait()
 
 void TaskPool::background_task_run()
 {
+  /* Match the denormal handling of the task scheduler threads, see #BLI_task_scheduler_init. */
+  SIMD_SET_FLUSH_TO_ZERO;
+
   while (Task *task = static_cast<Task *>(BLI_thread_queue_pop(this->background_queue))) {
     (*task)();
     MEM_delete(task);
