@@ -463,7 +463,9 @@ void BlenderSession::render(blender::Depsgraph &b_depsgraph_)
     }
   }
 
-  /* Save after the completed frame. */
+  /* Save after the completed frame (session->wait()).
+   * The record pass holds the last sample’s history avoiding film_clear_pass_reservoir()
+   * which resets at start of every sample. */
   session->save_restir_temporal_history();
   last_rendered_frame_ = b_scene->r.cfra;
 

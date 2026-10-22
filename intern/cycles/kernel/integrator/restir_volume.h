@@ -24,6 +24,29 @@ ccl_device_inline const ccl_global float *restir_volume_record(
   return (rec[0] > 0.0f) ? rec : nullptr;
 }
 
+/* Project a world point with the previous frame's camera. Raster coordinates are in the
+ * same space as the motion vectors used by surface temporal reuse. Perspective and
+ * orthographic cameras only: other types have no motion_pass_perspective_pre. */
+ccl_device_inline bool restir_volume_project_prev(
+    KernelGlobals kg, const float3 P, ccl_private float2 *raster)
+{
+  if (kernel_data.cam.type == CAMERA_PANORAMA || kernel_data.cam.type == CAMERA_CUSTOM) {
+    return false;
+  }
+
+  /* Behind the previous camera: no valid projection. */
+  const Transform to_prev_camera = kernel_data.cam.motion_pass_pre;
+  if (transform_point(&to_prev_camera, P).z <= 0.0f) {
+    return false;
+  }
+
+  const ProjectionTransform projection = kernel_data.cam.motion_pass_perspective_pre;
+  const float3 r = transform_perspective(&projection, P);
+  *raster = make_float2(r.x, r.y);
+
+  return isfinite(r.x) && isfinite(r.y);
+}
+
 // MARK: - 
 
 ccl_device_inline bool restir_volume_compatible(const ccl_global float *a, const ccl_global float *b)

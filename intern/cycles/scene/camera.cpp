@@ -364,7 +364,7 @@ void Camera::update(Scene *scene) //
   /* TODO(Tri): kcam->motion_pass_pre/post is currently only consumed by classic
    * Vector-pass output. ReSTIR temporal-frame reuse (restir.h) doesn't yet read
    * it for camera-motion reprojection — object motion only, for now. */
-  if (scene->need_motion_pass()) {   // was: need_motion == MOTION_PASS || MOTION_PASS_INTERACTIVE
+  if (scene->need_motion_pass()) {
     if (have_motion) {
       kcam->motion_pass_pre = transform_inverse(motion[0]);
       kcam->motion_pass_post = transform_inverse(motion[motion.size() - 1]);
@@ -421,6 +421,8 @@ void Camera::update(Scene *scene) //
       kcam->have_perspective_motion = 1;
     }
   }
+
+  ccl_debug_printf("Camera::update(): have_motion=%d\n", have_motion);
 
   /* depth of field */
   kcam->aperturesize = aperturesize;

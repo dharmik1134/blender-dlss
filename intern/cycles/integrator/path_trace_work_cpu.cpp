@@ -576,7 +576,7 @@ void PathTraceWorkCPU::save_restir_temporal_history()
       }
     }
 
-    printf("TV save: %zu of %zu pixels have a volume record\n", valid, num_pixels);
+    printf("save_restir_temporal_history() TV save: %zu of %zu pixels have a volume record\n", valid, num_pixels);
   }
 }
 

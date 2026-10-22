@@ -89,15 +89,31 @@ ccl_device bool integrator_final_volume(KernelGlobals kg, IntegratorState state,
 //       px, (int)read_prev, (double)t_sel, (double)r[28], (double)r[35], (double)r[36]);
 // }
 
-  /* The selected sample may come from a neighbour: it must lie in this pixel's segment. */
+  /* Persist the final selected reservoir. */
+  if (kernel_data.film.pass_restir_volume_history != PASS_UNUSED) {
+    const ccl_global float *src = pixel_render_buffer(kg, px, render_buffer) +
+                                  (read_prev ? kernel_data.film.pass_restir_volume_previous_reservoir :
+                                               kernel_data.film.pass_restir_volume_reservoir);
+    ccl_global float *dst = pixel_render_buffer(kg, px, render_buffer) +
+                            kernel_data.film.pass_restir_volume_history;
+
+    for (int k = 0; k < RESTIR_VOLUME_RESERVOIR_STRIDE; k++) {
+      // !!!: Not clearing the pass in film_clear_pass_reservoir() for it to survive across samples
+      film_overwrite_pass_float(dst + k, src[k]);
+    }
+  }
+
+// !!!(Tri):
+  /* The selected sample may come from a neighbour. it must lie in this pixel's segment. */
   if (t_sel < r[35] || t_sel > r[36]) {
     return false;
   }
 
   const float3 wi = make_float3(r[1], r[2], r[3]);
-  /* Record P is at t_abs along the camera ray; move it to the selected distance. */
+  /* Record P is at t_abs along the camera ray. move it to the selected distance. */
   const float3 P = make_float3(r[5], r[6], r[7]) + wi * r[28] - wi * t_sel;
   const Spectrum direct_T = rgb_to_spectrum(make_float3(r[8], r[9], r[10]));
+
   const int object = (int)r[23];
   const float time = r[24];
   const uint32_t path_flag = (uint32_t)r[25];
@@ -881,6 +897,87 @@ ccl_debug_printf("POST-FOLD current->reservoir: W=%f L=%f M=%d\n",
   return added_neighbors > 0;
 }
 
+// !!!: DEBUG ONLY
+/* Verification only! reproject the canonical scatter point into last frame to report what
+ * history is found there. Does not change any reservoir. */
+ccl_device_inline void restir_volume_temporal_probe(KernelGlobals kg,
+                                                    IntegratorState state,
+                                                    const ccl_private TemporalReprojection *reprojection,
+                                                    const int x,
+                                                    const int y,
+                                                    ccl_global float *ccl_restrict render_buffer)
+{
+  const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index);
+  const ccl_global float *rc = restir_volume_record(kg, px, render_buffer);
+
+  if (rc == nullptr || kg->restir_prev_volume_record == nullptr) {
+    return;
+  }
+
+  const float3 wi = make_float3(rc[1], rc[2], rc[3]);
+  const float3 origin = make_float3(rc[5], rc[6], rc[7]) + wi * rc[28];
+  const float t_c = rc[28];
+  const float3 P_c = origin - wi * t_c;
+
+  float2 raster;
+  if (!restir_volume_project_prev(kg, P_c, &raster)) {
+    ccl_debug_printf("restir_volume_temporal_probe() TV probe px=%u (%d,%d) projection failed\n", px, x, y);
+    return;
+  }
+
+  const int ix = (int)floorf(raster.x);
+  const int iy = (int)floorf(raster.y);
+
+  if (!reprojection->is_valid_pixel(ix, iy)) {
+    ccl_debug_printf("restir_volume_temporal_probe() TV probe px=%u (%d,%d) raster=(%f,%f) off-screen\n",
+                     px, x, y, (double)raster.x, (double)raster.y);
+    return;
+  }
+
+  const uint32_t hist_px = reprojection->get_render_pixel_index(ix, iy);
+  const float *pr = kg->restir_prev_volume_record + hist_px * RESTIR_VOLUME_RECORD_STRIDE;
+  const float *pv = kg->restir_prev_volume_reservoir + hist_px * RESTIR_VOLUME_RESERVOIR_STRIDE;
+
+  // if (!(pr[0] > 0.0f)) { // TODO(Tri): Uncomment
+  //   ccl_debug_printf("TV probe px=%u (%d,%d) -> (%d,%d) no history record\n", px, x, y, ix, iy);
+  //   return;
+  // }
+// >>> DEBUG ONLY
+  if (!(pr[0] > 0.0f)) {
+    int nvalid = 0;
+    for (int dy = -2; dy <= 2; dy++) {
+      for (int dx = -2; dx <= 2; dx++) {
+        if (reprojection->is_valid_pixel(ix + dx, iy + dy)) {
+          const uint32_t q = reprojection->get_render_pixel_index(ix + dx, iy + dy);
+          nvalid += (kg->restir_prev_volume_record[q * RESTIR_VOLUME_RECORD_STRIDE] > 0.0f);
+        }
+      }
+    }
+    ccl_debug_printf("TV probe px=%u (%d,%d) -> (%d,%d) no history record; hist_px=%u "
+                     "valid_in_5x5=%d prev_W=%f cur_valid=%d\n",
+                     px, x, y, ix, iy, hist_px, nvalid, (double)pv[6], (int)(rc[0] > 0.0f));
+
+    return;
+  }
+// <<<
+
+  /* The history sample's world point, and its distance along the CURRENT ray. */
+  const float3 prev_wi = make_float3(pr[1], pr[2], pr[3]);
+  const float3 prev_origin = make_float3(pr[5], pr[6], pr[7]) + prev_wi * pr[28];
+  const float3 P_h = prev_origin - prev_wi * pv[9];
+  /* The history sample’s distance measured along the current pixel’s ray. */
+  const float t_hist_on_cur_ray = len(P_h - origin); // t_conv
+
+  ccl_debug_printf("TV probe px=%u (%d,%d) -> (%d,%d) raster=(%f,%f) same_px=%d "
+                   "t_c=%f t_hist=%f t_hist_on_cur_ray=%f in_seg=%d compat=%d prev_W=%f\n",
+                   px, x, y, ix, iy, (double)raster.x, (double)raster.y,
+                   (int)(ix == x && iy == y), (double)t_c, (double)pv[9], (double)t_hist_on_cur_ray,
+                   (int)(t_hist_on_cur_ray >= rc[35] && t_hist_on_cur_ray <= rc[36]),
+                   (int)restir_volume_compatible(rc, pr), (double)pv[6]);
+}
+
+// ---
+
 /* Standalone temporal-resampling pass, dispatched once per sample before
  * spatial resampling begins. */
 ccl_device bool integrator_restir_temporal(KernelGlobals kg,
@@ -898,24 +995,23 @@ ccl_device bool integrator_restir_temporal(KernelGlobals kg,
 
   const uint32_t render_pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
 
+// !!!: DEBUG ONLY
+  if (render_pixel_index == 0 && kg->restir_prev_volume_record != nullptr) {
+    const int w = tile->max_x - tile->min_x + 1;
+    const int h = tile->max_y - tile->min_y + 1;
+    int valid = 0;
+
+    for (int i = 0; i < w * h; i++) {
+      valid += (kg->restir_prev_volume_record[i * RESTIR_VOLUME_RECORD_STRIDE] > 0.0f);
+    }
+ccl_debug_printf("integrator_restir_temporal() TV history at frame start: %d of %d pixels valid\n",
+    valid, w * h); // Matches the save_restir_temporal_history()'s TV save count
+  }
+
 // !!!: DEBUG ONLY; TemporalVolume
   if ((render_pixel_index % 61) == 0) {
-    const ccl_global float *vrec = restir_volume_record(kg, render_pixel_index, render_buffer);
-    const bool has_hist = kg->restir_prev_volume_record != nullptr;
-
-    ccl_debug_printf("TV hook px=%u cur_rec=%d hist_bound=%d", render_pixel_index, (int)(vrec != nullptr), (int)has_hist);
-
-    if (has_hist) {
-      const float *pr = kg->restir_prev_volume_record + render_pixel_index * RESTIR_VOLUME_RECORD_STRIDE;
-      const float *pv = kg->restir_prev_volume_reservoir + render_pixel_index * RESTIR_VOLUME_RESERVOIR_STRIDE;
-
-      // pv[6] as the reservoir weight, matching film_clear_pass_reservoir()
-      ccl_debug_printf(" prev_valid=%f prev_W=%f prev_t=%f prev_seg=[%f,%f]\n",
-                       (double)pr[0], (double)pv[6], (double)pv[9], (double)pr[35], (double)pr[36]);
-    }
-    else {
-      ccl_debug_printf("\n");
-    }
+    TemporalReprojection probe_reprojection(tile);
+    restir_volume_temporal_probe(kg, state, &probe_reprojection, x, y, render_buffer);
   }
 
   if (!integrator_restir_unpack_shader(kg, &current, render_pixel_index, render_buffer)) {
