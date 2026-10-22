@@ -87,13 +87,15 @@ struct CodegenContext : NodeErrorHandler {
     int8_t array_dim = 0;
     bool is_bitfield = false;
     bool is_ptr = false;
+    bool is_descriptor_array = false;
 
     CodegenResult(SymbolVariable *var, const string &trivia)
         : str((var->is_constexpr ? var->value_str() : var->identifier) + trivia),
           type(var->type),
           array_dim(var->array_dimensions),
           is_bitfield(var->is_bitfield),
-          is_ptr(var->is_ptr)
+          is_ptr(var->is_ptr),
+          is_descriptor_array(var->res_type == ResourceType::STORAGE_ARRAY)
     {
     }
 
@@ -106,8 +108,14 @@ struct CodegenContext : NodeErrorHandler {
                   SymbolClass *cls,
                   int8_t array_dim = 0,
                   bool is_bitfield = false,
-                  bool is_ptr = false)
-        : str(str), type(cls), array_dim(array_dim), is_bitfield(is_bitfield), is_ptr(is_ptr)
+                  bool is_ptr = false,
+                  bool is_descriptor_array = false)
+        : str(str),
+          type(cls),
+          array_dim(array_dim),
+          is_bitfield(is_bitfield),
+          is_ptr(is_ptr),
+          is_descriptor_array(is_descriptor_array)
     {
     }
 
@@ -230,7 +238,8 @@ struct CodegenContext : NodeErrorHandler {
                     rhs.type,
                     rhs.array_dim,
                     rhs.is_bitfield,
-                    rhs.is_ptr};
+                    rhs.is_ptr,
+                    rhs.is_descriptor_array};
           }
           return {
               left.str + op_str + rhs.str, rhs.type, rhs.array_dim, rhs.is_bitfield, rhs.is_ptr};
@@ -252,6 +261,10 @@ struct CodegenContext : NodeErrorHandler {
         if (left.array_dim > 0) {
           left.str += string(front) + param.str + string(back);
           left.array_dim -= 1;
+          if (left.is_descriptor_array) {
+            left.str += ".at";
+            left.is_descriptor_array = false;
+          }
           return left;
         }
         /* Call subscript operator */
@@ -2181,6 +2194,7 @@ struct CodegenContext : NodeErrorHandler {
         case ResourceType::IMAGE:
         case ResourceType::UNIFORM_BUF:
         case ResourceType::STORAGE_BUF:
+        case ResourceType::STORAGE_ARRAY:
         case ResourceType::ACCELERATION_STRUCTURE:
         case ResourceType::SHARED:
         case ResourceType::VERT_ATTR_IN:
@@ -3312,6 +3326,15 @@ struct CodegenContext : NodeErrorHandler {
                 .var_type = type,
                 .var_name = name,
                 .var_array = array_size_to_string(array, cls),
+                .res_type = string(attr.attr.identifier().str()),
+                .res_slot = string(attr.param1.str()),
+                .res_qualifier = string(attr.param2.str()),
+                .res_condition = parse_condition(cls, attr.condition),
+                .res_frequency = parse_frequency(attr.frequency)};
+      case ResourceType::STORAGE_ARRAY:
+        return {.line = 0,
+                .var_type = type,
+                .var_name = name,
                 .res_type = string(attr.attr.identifier().str()),
                 .res_slot = string(attr.param1.str()),
                 .res_qualifier = string(attr.param2.str()),

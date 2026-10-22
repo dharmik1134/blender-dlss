@@ -117,6 +117,7 @@
 #  define uniform(slot) maybe_unused
 /* Declare a storage buffer at the given slot. */
 #  define storage(slot, qualifiers) maybe_unused
+#  define storage_array(slot, qualifiers) maybe_unused
 /* Declare a storage buffer at the given slot. */
 #  define image(slot, qualifiers, format) maybe_unused
 /* Declare an acceleration structure at the given slot. */

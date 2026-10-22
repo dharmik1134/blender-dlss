@@ -243,6 +243,7 @@ void SourceProcessor::lint_attributes_ast(Parser &parser)
       {"acceleration_structure", ArgCount(1, 1)},
       /* 2 arguments. */
       {"storage", ArgCount(2, 1)},
+      {"storage_array", ArgCount(2, 1)},
       {"subpass_input", ArgCount(2, 1)},
       /* 3 arguments. */
       {"image", ArgCount(3, 1)},

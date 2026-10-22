@@ -67,6 +67,14 @@ std::string ParsedResource::serialize() const
     ss << ", Frequency::" << res_frequency;
     ss << res_condition_lambda << ")";
   }
+  else if (res_type == "storage_array") {
+    ss << ".buffer_descriptor_array(" << res_slot;
+    ss << ", Qualifier::" << res_qualifier;
+    ss << ", \"" << var_type << "\"";
+    ss << ", \"" << var_name << "\"";
+    ss << ", Frequency::" << res_frequency;
+    ss << res_condition_lambda << ")";
+  }
   else if (res_type == "acceleration_structure") {
     ss << ".acceleration_structure(" << res_slot;
     ss << ", \"" << var_name << "\"";
