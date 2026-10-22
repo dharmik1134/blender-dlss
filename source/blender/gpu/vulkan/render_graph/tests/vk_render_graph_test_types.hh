@@ -523,7 +523,7 @@ class VKRenderGraphTest : public ::testing::Test {
  protected:
   VkImageLayout color_attachment_layout() const
   {
-    return use_dynamic_rendering_local_read ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ :
+    return use_dynamic_rendering_local_read ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR :
                                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
   }
   std::string color_attachment_layout_str() const

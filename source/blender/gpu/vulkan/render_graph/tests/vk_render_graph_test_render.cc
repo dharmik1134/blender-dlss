@@ -549,10 +549,10 @@ TEST_P(VKRenderGraphTestRender, begin_draw_begin_draw_end__layered_input_attachm
  * Regression test for `VUID-VkImageMemoryBarrier-oldLayout-01197`: a layered image is a color
  * attachment while a shader writes another layer of it in the same rendering scope.
  *
- * Only layer 0 is attached and stays in `VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ`. The image tracker
- * switches layer 1 to `VK_IMAGE_LAYOUT_GENERAL` and back at the end of the scope. Access-only
- * barriers have to be limited to their subresources, otherwise they claim a layout for layer 1 and
- * the revert barrier becomes invalid.
+ * Only layer 0 is attached and stays in `VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR`. The image
+ * tracker switches layer 1 to `VK_IMAGE_LAYOUT_GENERAL` and back at the end of the scope.
+ * Access-only barriers have to be limited to their subresources, otherwise they claim a layout for
+ * layer 1 and the revert barrier becomes invalid.
  */
 TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__layered_attachment_layer_write)
 {

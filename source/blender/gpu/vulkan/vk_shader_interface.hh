@@ -104,6 +104,7 @@ class VKShaderInterface : public ShaderInterface {
     ShaderInput *input_ptr = nullptr;
     uint32_t name_buffer_offset = 0;
     VKPushConstants::StorageType push_constants_storage_type;
+    bool supports_local_read = false;
   };
 
   /**

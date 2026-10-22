@@ -52,12 +52,12 @@ static VkPipelineStageFlags expand_pipeline_stages(VkPipelineStageFlags stages)
 /**
  * Is the image link an attachment of the rendering scope (dynamic rendering local read)?
  *
- * Attachments stay in `VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ` for the whole scope, so accesses to
- * them have to be synchronized from within the scope.
+ * Attachments stay in `VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR` for the whole scope, so accesses
+ * to them have to be synchronized from within the scope.
  */
 static bool image_link_within_rendering(const VKRenderGraphImage &link)
 {
-  return link.vk_image_layout == VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ;
+  return link.vk_image_layout == VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR;
 }
 
 static bool image_link_filter_matches(const VKRenderGraphImage &link, ImageLinkFilter filter)
@@ -77,9 +77,9 @@ static bool image_link_filter_matches(const VKRenderGraphImage &link, ImageLinkF
 /**
  * The default image layout of a resource when it is no longer used as an attachment.
  *
- * `supports_local_read` is `VKResourceStateTracker::use_dynamic_rendering_local_read`.
+ * `use_local_read` is `VKResourceStateTracker::use_dynamic_rendering_local_read`.
  */
-static VkImageLayout to_default_image_layout(VkImageAspectFlags aspect, bool supports_local_read)
+static VkImageLayout to_default_image_layout(VkImageAspectFlags aspect, bool use_local_read)
 {
   if (aspect & VK_IMAGE_ASPECT_DEPTH_BIT) {
     if (aspect & VK_IMAGE_ASPECT_STENCIL_BIT) {
@@ -91,8 +91,8 @@ static VkImageLayout to_default_image_layout(VkImageAspectFlags aspect, bool sup
     return VK_IMAGE_LAYOUT_STENCIL_ATTACHMENT_OPTIMAL;
   }
   /* With local read, color attachments stay in this layout, also outside a rendering scope. */
-  return supports_local_read ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ :
-                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+  return use_local_read ? VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR :
+                          VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 }
 
 /* -------------------------------------------------------------------- */
@@ -1125,19 +1125,18 @@ void VKCommandBuilder::ImageTracker::begin(const VKRenderGraph &render_graph,
     VKResourceStateTracker::Resource &resource = render_graph.resources_.get_image_resource(
         link.resource.handle);
     if (resource.use_subresource_tracking()) {
-      tracked_attachments.append({resource.image.vk_image,
-                                   link.vk_image_layout,
-                                   link.vk_image_aspect,
-                                   link.subimage});
+      tracked_attachments.append(
+          {resource.image.vk_image, link.vk_image_layout, link.vk_image_aspect, link.subimage});
     }
   }
 }
 
-VkImageLayout VKCommandBuilder::ImageTracker::current_layout(
-    VkImage vk_image, const VKSubImageRange &subimage) const
+VkImageLayout VKCommandBuilder::ImageTracker::current_layout(VkImage vk_image,
+                                                             const VKSubImageRange &subimage) const
 {
   for (const TrackedAttachment &attachment : tracked_attachments) {
-    if (attachment.vk_image == vk_image && subimage_ranges_overlap(attachment.subimage, subimage)) {
+    if (attachment.vk_image == vk_image && subimage_ranges_overlap(attachment.subimage, subimage))
+    {
       return attachment.vk_image_layout;
     }
   }

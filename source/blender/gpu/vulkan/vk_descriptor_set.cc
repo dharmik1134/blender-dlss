@@ -218,8 +218,9 @@ void VKDescriptorSetTracker::update_resource_access_info_binding_input_attachmen
     const VKResourceBinding &resource_binding,
     render_graph::VKResourceAccessInfo &access_info)
 {
+  const VKDevice &device = VKBackend::get().device;
   VKTexture *texture = nullptr;
-  if (VKBackend::get().device.extensions_get().dynamic_rendering_local_read) {
+  if (device.extensions_get().dynamic_rendering_local_read) {
     /* Bound by `VKFrameBuffer::subpass_transition_impl`, so it is in `images_`. */
     texture = state_manager.images_.get(resource_binding.binding);
   }
@@ -388,7 +389,8 @@ void VKDescriptorSetUpdator::bind_input_attachment_resource(
     const VKStateManager &state_manager,
     const VKResourceBinding &resource_binding)
 {
-  if (device.extensions_get().dynamic_rendering_local_read) {
+  const bool supports_local_read = device.extensions_get().dynamic_rendering_local_read;
+  if (supports_local_read) {
     /* Bound by `VKFrameBuffer::subpass_transition_impl`. */
     VKTexture *texture = state_manager.images_.get(resource_binding.binding);
     BLI_assert(texture);
@@ -396,28 +398,29 @@ void VKDescriptorSetUpdator::bind_input_attachment_resource(
                VK_NULL_HANDLE,
                texture->image_view_get(resource_binding.arrayed, VKImageViewFlags::NO_SWIZZLING)
                    .vk_handle(),
-               VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ,
+               VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR,
                resource_binding.location);
-    return;
   }
-
-  const BindSpaceTextures::Elem *elem_ptr = state_manager.textures_.get(resource_binding.binding);
-  if (!elem_ptr) {
-    /* Unbound resource. */
-    BLI_assert_unreachable();
-    return;
+  else {
+    const BindSpaceTextures::Elem *elem_ptr = state_manager.textures_.get(
+        resource_binding.binding);
+    if (!elem_ptr) {
+      /* Unbound resource. */
+      BLI_assert_unreachable();
+      return;
+    }
+    const BindSpaceTextures::Elem &elem = *elem_ptr;
+    VKTexture *texture = static_cast<VKTexture *>(elem.resource);
+    BLI_assert(texture);
+    BLI_assert(elem.resource_type == BindSpaceTextures::Type::Texture);
+    const VKSampler &sampler = device.samplers().get(elem.sampler);
+    bind_image(
+        VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+        sampler.vk_handle(),
+        texture->image_view_get(resource_binding.arrayed, VKImageViewFlags::DEFAULT).vk_handle(),
+        VK_IMAGE_LAYOUT_GENERAL,
+        resource_binding.location);
   }
-  const BindSpaceTextures::Elem &elem = *elem_ptr;
-  VKTexture *texture = static_cast<VKTexture *>(elem.resource);
-  BLI_assert(texture);
-  BLI_assert(elem.resource_type == BindSpaceTextures::Type::Texture);
-  const VKSampler &sampler = device.samplers().get(elem.sampler);
-  bind_image(
-      VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
-      sampler.vk_handle(),
-      texture->image_view_get(resource_binding.arrayed, VKImageViewFlags::DEFAULT).vk_handle(),
-      VK_IMAGE_LAYOUT_GENERAL,
-      resource_binding.location);
 }
 
 void VKDescriptorSetUpdator::bind_storage_buffer_resource(

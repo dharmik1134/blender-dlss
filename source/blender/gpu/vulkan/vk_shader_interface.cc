@@ -67,6 +67,7 @@ void VKShaderInterface::compute_resource_counts(InitContext &ctx)
   }
 
   const VKDevice &device = VKBackend::get().device;
+  ctx.supports_local_read = device.extensions_get().dynamic_rendering_local_read;
   uniform_len_ += info.subpass_inputs_.size();
 
   /* Reserve 1 uniform buffer for push constants fallback. */
@@ -240,8 +241,10 @@ void VKShaderInterface::populate_resource_bindings(InitContext &ctx)
 
   uint32_t descriptor_set_location = 0;
   for (const ShaderCreateInfo::SubpassIn &subpass_in : info.subpass_inputs_) {
-    const ShaderInput *input = shader_input_get(ShaderCreateInfo::Resource::BindType::SAMPLER,
-                                                subpass_in.index);
+    const ShaderInput *input = ctx.supports_local_read ?
+                                   texture_get(subpass_in.index) :
+                                   shader_input_get(ShaderCreateInfo::Resource::BindType::SAMPLER,
+                                                    subpass_in.index);
     BLI_assert(input);
     BLI_assert(STREQ(input_name_get(input), "gpu_subpass_img_0"));
     descriptor_set_location_update(input,
@@ -343,6 +346,9 @@ void VKShaderInterface::descriptor_set_location_update(
   BLI_assert_msg(!resource.has_value() || to_bind_type(resource->bind_type) == bind_type,
                  "Incorrect parameter, bind types do not match.");
 
+  const VKDevice &device = VKBackend::get().device;
+  const bool supports_local_read = device.extensions_get().dynamic_rendering_local_read;
+
   int32_t index = shader_input_index(inputs_, shader_input);
   BLI_assert(resource_bindings_[index].binding == -1);
 
@@ -386,9 +392,8 @@ void VKShaderInterface::descriptor_set_location_update(
   else if (bind_type == VKBindType::INPUT_ATTACHMENT) {
     /* With local read it is a real input attachment, otherwise it is emulated by sampling the
      * attachment after ending the rendering scope. */
-    vk_access_flags |= VKBackend::get().device.extensions_get().dynamic_rendering_local_read ?
-                           VK_ACCESS_INPUT_ATTACHMENT_READ_BIT :
-                           VK_ACCESS_SHADER_READ_BIT;
+    vk_access_flags |= supports_local_read ? VK_ACCESS_INPUT_ATTACHMENT_READ_BIT :
+                                             VK_ACCESS_SHADER_READ_BIT;
   }
 
   VKResourceBinding &resource_binding = resource_bindings_[index];
@@ -463,13 +468,14 @@ void VKShaderInterface::init_descriptor_set_layout_info(
     VKPushConstants::StorageType push_constants_storage)
 {
   BLI_assert(descriptor_set_layout_info_.bindings.is_empty());
-
   const VKExtensions &extensions = VKBackend::get().device.extensions_get();
+  const bool supports_local_read = extensions.dynamic_rendering_local_read;
+
   descriptor_set_layout_info_.bindings.reserve(resources_len);
   if (!(info.compute_source_.is_empty() && info.compute_source_generated.empty())) {
     descriptor_set_layout_info_.vk_shader_stage_flags = VK_SHADER_STAGE_COMPUTE_BIT;
   }
-  else if (extensions.dynamic_rendering_local_read && !info.subpass_inputs_.is_empty()) {
+  else if (supports_local_read && !info.subpass_inputs_.is_empty()) {
     /* Input attachments can only be used in the fragment shader stage. */
     descriptor_set_layout_info_.vk_shader_stage_flags = VK_SHADER_STAGE_FRAGMENT_BIT;
   }
@@ -479,8 +485,8 @@ void VKShaderInterface::init_descriptor_set_layout_info(
   /* Subpass inputs are the first bindings of the descriptor set layout. The binding index is
    * therefore the position within `info.subpass_inputs_`. */
   descriptor_set_layout_info_.bindings.append_n_times(
-      extensions.dynamic_rendering_local_read ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT :
-                                                VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+      supports_local_read ? VK_DESCRIPTOR_TYPE_INPUT_ATTACHMENT :
+                            VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
       info.subpass_inputs_.size());
   for (const shader::ShaderCreateInfo::Resource &res : all_resources) {
     descriptor_set_layout_info_.bindings.append(to_vk_descriptor_type(res));

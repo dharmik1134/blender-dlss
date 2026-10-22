@@ -119,8 +119,8 @@ class VKCommandBuilder {
     /**
      * Record the layouts of the images that the rendering scope is about to attach.
      *
-     * Needs to be called before the barriers of the VKNodeType::BEGIN_RENDERING node are extracted,
-     * as those change the layout of the attachments.
+     * Needs to be called before the barriers of the VKNodeType::BEGIN_RENDERING node are
+     * extracted, as those change the layout of the attachments.
      *
      * node_handle should be a handle that points to a VKNodeType::BEGIN_RENDERING.
      */

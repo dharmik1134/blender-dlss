@@ -1018,8 +1018,7 @@ std::string VKShader::fragment_interface_declare(const shader::ShaderCreateInfo 
 
   /* Sub-pass Inputs. */
   const VKShaderInterface &interface = interface_get();
-  const bool use_local_read =
-      VKBackend::get().device.extensions_get().dynamic_rendering_local_read;
+  const bool use_local_read = extensions.dynamic_rendering_local_read;
 
   if (use_local_read) {
     /* Bindings are allocated first in the descriptor set layout, so the binding index is the
@@ -1033,16 +1032,16 @@ std::string VKShader::fragment_interface_declare(const shader::ShaderCreateInfo 
       ss << to_string(input.type) << " " << input.name << ";\n";
 
       Type component_type = to_component_type(input.type);
-      char type_prefix;
+      char typePrefix;
       switch (component_type) {
         case Type::int_t:
-          type_prefix = 'i';
+          typePrefix = 'i';
           break;
         case Type::uint_t:
-          type_prefix = 'u';
+          typePrefix = 'u';
           break;
         default:
-          type_prefix = ' ';
+          typePrefix = ' ';
           break;
       }
       /* NOTE: A non arrayed `subpassInput` is used, even when the source declares a 2D array
@@ -1054,15 +1053,15 @@ std::string VKShader::fragment_interface_declare(const shader::ShaderCreateInfo 
        * `VkRenderingInputAttachmentIndexInfo` is not set. The binding is the position within
        * `info.subpass_inputs_`. */
       ss << "layout(input_attachment_index = " << (input.index)
-         << ", binding = " << (subpass_input_binding_index++) << ") uniform " << type_prefix
-         << "subpassInput " << input_attachment_name << ";\n";
+         << ", binding = " << (subpass_input_binding_index++) << ") uniform " << typePrefix
+         << "subpassInput " << input_attachment_name << "; \n";
 
       std::stringstream ss_pre;
       static const std::string swizzle = "xyzw";
       /* Populate the global before main using subpassLoad. */
       ss_pre << "  " << input.name << " = " << input.type << "( subpassLoad("
              << input_attachment_name << ")." << swizzle.substr(0, to_component_count(input.type))
-             << " );\n";
+             << " ); \n";
 
       pre_main += ss_pre.str();
     }

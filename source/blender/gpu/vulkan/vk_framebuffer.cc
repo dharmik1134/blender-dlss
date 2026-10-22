@@ -719,7 +719,7 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
     /* Local read keeps the attachments in this layout for the whole scope, so they can be read
      * back as an input attachment. */
     attachment_info.imageLayout = extensions.dynamic_rendering_local_read ?
-                                      VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ :
+                                      VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR :
                                       VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
     eGPUDataFormat data_format = to_texture_data_format(color_texture.format_get());
