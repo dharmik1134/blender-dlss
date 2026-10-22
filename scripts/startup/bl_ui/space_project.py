@@ -36,6 +36,15 @@ class PROJECT_MT_editor_menus(Menu):
 
     def draw(self, context):
         layout = self.layout
+        project = bpy.data.project
+
+        if project:
+            row = layout.row()
+            row.label(text=project.name, translate=False)
+            row.active = False
+
+            layout.separator(type='LINE')
+
         layout.menu("PROJECT_MT_view")
         layout.menu("PROJECT_MT_save_load", text="Project", text_ctxt=i18n_contexts.editor_preferences)
 
