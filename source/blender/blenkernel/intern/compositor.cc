@@ -655,7 +655,7 @@ std::optional<ViewportCompositingRegion> get_viewport_compositing_region(
 
   if (!use_camera_region) {
     if (region_view_3d.persp == RV3D_CAMOB &&
-        flag_is_set(scene.r.compositor_proxy_flags, CompositorProxyFlags::UseRenderScale))
+        flag_is_set(scene.r.compositor_proxy_flags, CompositorProxyFlags::AdaptToRenderScale))
     {
       region.pixel_size = float2(scene.r.size / 100.0f);
     }
@@ -690,7 +690,7 @@ std::optional<ViewportCompositingRegion> get_viewport_compositing_region(
   region.data_size = data_region->size();
   region.data_offset = data_region->min - camera_region.min;
 
-  if (flag_is_set(scene.r.compositor_proxy_flags, CompositorProxyFlags::UseRenderScale)) {
+  if (flag_is_set(scene.r.compositor_proxy_flags, CompositorProxyFlags::AdaptToRenderScale)) {
     region.pixel_size = float2(region.display_size) /
                         float2(int2(scene.r.xsch, scene.r.ysch));
   }

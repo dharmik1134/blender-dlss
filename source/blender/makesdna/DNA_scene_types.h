@@ -675,7 +675,7 @@ enum class CompositorProxyFlags : uint8_t {
   None = 0,
   /* Scale input media and pixel-unit values by the render resolution scale or viewport zoom, such
    * that results match across resolution scales and viewport zoom levels. */
-  UseRenderScale = (1 << 0),
+  AdaptToRenderScale = (1 << 1),
 };
 ENUM_OPERATORS(CompositorProxyFlags);
 
@@ -1060,7 +1060,7 @@ struct RenderData {
   eCompositorCacheFlags compositor_cache_flags = SCE_COMPOSITOR_CACHE_FRAMES;
 
   /** Proxy options for the interactive and viewport compositors. */
-  CompositorProxyFlags compositor_proxy_flags = CompositorProxyFlags::UseRenderScale;
+  CompositorProxyFlags compositor_proxy_flags = CompositorProxyFlags::AdaptToRenderScale;
 
   char _pad10[2] = {};
 
