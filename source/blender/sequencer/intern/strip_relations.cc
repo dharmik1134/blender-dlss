@@ -257,17 +257,25 @@ void relations_invalidate_compositor_users(const Main *bmain, const bNodeTree *n
   }
 }
 
+void relations_invalidate_generator_strips(Scene *scene)
+{
+  for (Strip *strip : query_all_strips_recursive(&editing_get(scene)->seqbase)) {
+    if (strip->is_effect() && !strip->is_effect_with_inputs()) {
+      source_image_cache_invalidate_strip(scene, strip);
+    }
+  }
+}
+
 static void invalidate_movieclip_strips(Scene *scene,
                                         MovieClip *clip_target,
                                         ListBaseT<Strip> *seqbase)
 {
-  for (Strip *strip = static_cast<Strip *>(seqbase->first); strip != nullptr; strip = strip->next)
-  {
+  for (Strip *strip = seqbase->first(); strip != nullptr; strip = strip->next) {
     if (strip->clip == clip_target) {
       relations_invalidate_cache_raw(scene, strip);
     }
 
-    if (strip->seqbase.first != nullptr) {
+    if (strip->seqbase.first_ != nullptr) {
       invalidate_movieclip_strips(scene, clip_target, &strip->seqbase);
     }
   }
@@ -275,7 +283,7 @@ static void invalidate_movieclip_strips(Scene *scene,
 
 void relations_invalidate_movieclip_strips(Main *bmain, MovieClip *clip_target)
 {
-  for (Scene *scene = static_cast<Scene *>(bmain->scenes.first); scene != nullptr;
+  for (Scene *scene = bmain->scenes.first(); scene != nullptr;
        scene = static_cast<Scene *>(scene->id.next))
   {
     if (scene->ed != nullptr) {

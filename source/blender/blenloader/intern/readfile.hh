@@ -96,13 +96,15 @@ struct FileData {
    */
   int undo_direction = 0;
 
-  /** Used for relative paths handling.
+  /**
+   * Used for relative paths handling.
    *
    * Typically the actual filepath of the read blend-file, except when recovering
    * save-on-exit/autosave files. In the latter case, it will be the path of the file that
    * generated the auto-saved one being recovered.
    *
-   * NOTE: Currently expected to be the same path as #BlendFileData.filepath. */
+   * NOTE: Currently expected to be the same path as #BlendFileData.filepath.
+   */
   char relabase[FILE_MAX] = {};
 
   /** General reading variables. */
@@ -188,7 +190,8 @@ struct FileData {
 
   /**
    * IDMap using UID's as keys of all the old IDs in the old bmain. Used during undo to find a
-   * matching old data when reading a new ID. */
+   * matching old data when reading a new ID.
+   */
   IDNameLib_Map *old_idmap_uid = nullptr;
   /**
    * IDMap using uids as keys of the IDs read (or moved) in the new main(s).
@@ -198,7 +201,8 @@ struct FileData {
    * step, so they could point e.g. to an ID that does not exist in the newly read undo step).
    *
    * Also used to find current valid pointers (or none) of these 'no undo' IDs existing in
-   * read memfile. */
+   * read memfile.
+   */
   IDNameLib_Map *new_idmap_uid = nullptr;
 
   BlendFileReadReport *reports = nullptr;
@@ -265,7 +269,8 @@ BHead *blo_bhead_prev(FileData *fd, BHead *thisblock) ATTR_NONNULL(1, 2);
  * Warning! Caller's responsibility to ensure given bhead **is** an ID one!
  *
  * Will return `nullptr` if the name is not valid (e.g. because it has no null-char terminator, if
- * it was saved in a version of Blender with higher MAX_ID_NAME value).
+ * it was saved in a version of Blender with higher MAX_ID_NAME value, or if the data block is too
+ * small to contain it).
  */
 const char *blo_bhead_id_name(FileData *fd, const BHead *bhead);
 /**
@@ -281,7 +286,8 @@ short blo_bhead_id_flag(const FileData *fd, const BHead *bhead);
 AssetMetaData *blo_bhead_id_asset_data_address(const FileData *fd, const BHead *bhead);
 
 /**
- * Return the stored filepath (may be relative) of a library ID.
+ * Return the stored filepath (may be relative) of a library ID, or `nullptr` if the data block
+ * does not contain a valid one.
  *
  * Warning! Caller's responsibility to ensure that the given bhead **is** a Library ID one!
  */
@@ -344,6 +350,7 @@ void blo_do_versions_500(FileData *fd, Library *lib, Main *bmain);
 void blo_do_versions_501(FileData *fd, Library *lib, Main *bmain);
 void blo_do_versions_502(FileData *fd, Library *lib, Main *bmain);
 void blo_do_versions_503(FileData *fd, Library *lib, Main *bmain);
+void blo_do_versions_504(FileData *fd, Library *lib, Main *bmain);
 
 void do_versions_after_linking_250(Main *bmain);
 void do_versions_after_linking_260(Main *bmain);
@@ -361,6 +368,7 @@ void do_versions_after_linking_500(FileData *fd, Main *bmain);
 void do_versions_after_linking_501(FileData *fd, Main *bmain);
 void do_versions_after_linking_502(FileData *fd, Main *bmain);
 void do_versions_after_linking_503(FileData *fd, Main *bmain);
+void do_versions_after_linking_504(FileData *fd, Main *bmain);
 
 void do_versions_after_setup(Main *new_bmain,
                              BlendfileLinkAppendContext *lapp_context,

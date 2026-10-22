@@ -342,18 +342,6 @@ void object_sculpt_mode_enter(Main &bmain,
     BKE_report(reports, RPT_WARNING, "Object has negative scale, sculpting may be unpredictable");
   }
 
-  if (USER_EXPERIMENTAL_TEST(&U, use_sculpt_texture_paint)) {
-    BKE_texpaint_slots_refresh_object(&scene, &ob);
-
-    PaintModeSettings *paint_settings = &scene.toolsettings->paint_mode;
-    Image *image;
-    ImageUser *image_user;
-
-    if (BKE_paint_canvas_image_get(paint_settings, &ob, &image, &image_user)) {
-      ED_space_image_sync(&bmain, image, false);
-    }
-  }
-
   ed::sculpt_paint::mode_enter_generic(bmain, depsgraph, scene, ob, OB_MODE_SCULPT);
 
   if (mesh->attributes().contains(".sculpt_face_set")) {
@@ -403,7 +391,7 @@ void object_sculpt_mode_enter(Main &bmain,
 
     if ((message_unsupported == nullptr) || force_dyntopo) {
       /* Needed because we may be entering this mode before the undo system loads. */
-      wmWindowManager *wm = static_cast<wmWindowManager *>(bmain.wm.first);
+      wmWindowManager *wm = bmain.wm.first();
       const bool has_undo = wm->runtime->undo_stack != nullptr;
       /* Undo push is needed to prevent memory leak. */
       if (has_undo) {
@@ -455,7 +443,7 @@ void object_sculpt_mode_exit(Main &bmain, Depsgraph &depsgraph, Scene &scene, Ob
   }
 
   DEG_id_tag_update(&ob.id, ID_RECALC_GEOMETRY);
-  ed::sculpt_paint::mode_exit_generic(ob, OB_MODE_SCULPT);
+  ed::sculpt_paint::mode_exit_generic(scene, ob, OB_MODE_SCULPT);
 }
 
 void object_sculpt_mode_exit(bContext *C, Depsgraph &depsgraph)
@@ -1089,7 +1077,7 @@ static wmOperatorStatus mask_from_cavity_exec(bContext *C, wmOperator *op)
                                                        BRUSH_AUTOMASKING_CAVITY_USE_CURVE;
       }
       else {
-        scene_copy.mesh_automasking_settings->flags = 0;
+        scene_copy.mesh_automasking_settings->flags = eAutomasking_flag(0);
         BKE_report(op->reports, RPT_WARNING, "No active brush");
 
         return OPERATOR_CANCELLED;
@@ -1097,6 +1085,13 @@ static wmOperatorStatus mask_from_cavity_exec(bContext *C, wmOperator *op)
 
       break;
     case MaskSettingsSource::Scene:
+      scene_copy.mesh_automasking_settings->flags = sd.paint.mesh_automasking_settings->flags;
+      scene_copy.mesh_automasking_settings->cavity_factor =
+          sd.paint.mesh_automasking_settings->cavity_factor;
+      scene_copy.mesh_automasking_settings->cavity_curve =
+          sd.paint.mesh_automasking_settings->cavity_curve;
+      scene_copy.mesh_automasking_settings->cavity_blur_steps =
+          sd.paint.mesh_automasking_settings->cavity_blur_steps;
       /* Ensure only cavity masking is enabled. */
       scene_copy.mesh_automasking_settings->flags &= BRUSH_AUTOMASKING_CAVITY_ALL |
                                                      BRUSH_AUTOMASKING_CAVITY_USE_CURVE;
@@ -1111,7 +1106,7 @@ static wmOperatorStatus mask_from_cavity_exec(bContext *C, wmOperator *op)
   /* Create copy of brush with cleared automasking settings. */
   Brush brush_copy = dna::shallow_copy(*brush);
   MeshAutomaskingSettings brush_settings;
-  brush_settings.flags = 0;
+  brush_settings.flags = eAutomasking_flag(0);
   brush_settings.boundary_edges_propagation_steps = 1;
   brush_settings.cavity_curve = scene_copy.mesh_automasking_settings->cavity_curve;
 
@@ -1295,7 +1290,7 @@ static wmOperatorStatus mask_from_boundary_exec(bContext *C, wmOperator *op)
                                                        BRUSH_AUTOMASKING_BOUNDARY_FACE_SETS;
       }
       else {
-        scene_copy.mesh_automasking_settings->flags = 0;
+        scene_copy.mesh_automasking_settings->flags = eAutomasking_flag(0);
         BKE_report(op->reports, RPT_WARNING, "No active brush");
 
         return OPERATOR_CANCELLED;
@@ -1303,6 +1298,10 @@ static wmOperatorStatus mask_from_boundary_exec(bContext *C, wmOperator *op)
 
       break;
     case MaskSettingsSource::Scene:
+      scene_copy.mesh_automasking_settings->flags = sd.paint.mesh_automasking_settings->flags;
+      scene_copy.mesh_automasking_settings->boundary_edges_propagation_steps =
+          sd.paint.mesh_automasking_settings->boundary_edges_propagation_steps;
+
       scene_copy.mesh_automasking_settings->flags &= BRUSH_AUTOMASKING_BOUNDARY_EDGES |
                                                      BRUSH_AUTOMASKING_BOUNDARY_FACE_SETS;
       break;
@@ -1311,7 +1310,7 @@ static wmOperatorStatus mask_from_boundary_exec(bContext *C, wmOperator *op)
   /* Create copy of brush with cleared automasking settings. */
   Brush brush_copy = dna::shallow_copy(*brush);
   MeshAutomaskingSettings brush_settings;
-  brush_settings.flags = 0;
+  brush_settings.flags = eAutomasking_flag(0);
   brush_settings.boundary_edges_propagation_steps = 1;
   /* Set a brush type that doesn't change topology so automasking isn't "disabled". */
   brush_copy.mesh_automasking_settings = &brush_settings;
