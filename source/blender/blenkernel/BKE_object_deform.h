@@ -32,12 +32,10 @@ struct bDeformGroup;
  */
 void BKE_object_defgroup_remap_update_users(struct Object *ob, const int *map);
 /**
- * Run `callback` on every known name reference associated with the object. This includes
- * references owned by the object's geometry, including Grease Pencil drawings, and object-owned
- * references such as modifiers and soft-body settings. Arbitrary strings and node name
- * references are not discovered by this iterator. A visited name is a stored string that refers
- * to a named Blender entity. The callback may modify names in place; traversal order is
- * unspecified.
+ * Run `callback` on every name reference associated with `ob`: references owned by the
+ * object-data and object-owned references such as modifier properties and soft-body
+ * settings. Arbitrary strings and node name references are not visited. The callback may
+ * modify names in place; traversal order is unspecified.
  */
 void BKE_object_foreach_name_reference(Object *ob,
                                        ModifierNameReferenceCallback callback,

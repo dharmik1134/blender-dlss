@@ -98,16 +98,9 @@ int BKE_object_defgroup_flip_index(const Object *ob, int index, bool use_default
 int BKE_object_defgroup_name_index(const Object *ob, StringRef name);
 void BKE_object_defgroup_unique_name(bDeformGroup *dg, Object *ob);
 /**
- * Rename the vertex group, propagating the change to all of its name references
- * used by `ob` and every other object sharing the same geometry. The shared geometry is
- * always tagged for recalculation, because a modifier may reference the group through a
- * bone name rather than through a stored reference.
- *
- * The name is made unique against the other vertex groups of the geometry first (see
- * #BKE_object_defgroup_unique_name), so the resulting name may differ from \a new_name and
- * references are updated to the resulting name. Note that vertex group names are only unique
- * within their own namespace: renaming to a name that is already used by another kind of named
- * entity (a UV layer, a bone, ...) is allowed and does not affect that entity.
+ * Rename the vertex group, updating its name references used by `ob` and every other object
+ * sharing the same object-data. The name is made unique against the other vertex groups of
+ * the data first, so \a new_name may be adjusted and references follow the resulting name.
  *
  * \return True if any reference was updated.
  */
