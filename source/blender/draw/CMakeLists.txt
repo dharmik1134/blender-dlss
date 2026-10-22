@@ -384,6 +384,7 @@ set(SHADER_SRC_DRAW
 )
 
 set(SHADER_SRC_EEVEE
+  engines/eevee/shaders/eevee_acceleration_structure_lib.bsl.hh
   engines/eevee/shaders/eevee_attributes_curves_lib.bsl.hh
   engines/eevee/shaders/eevee_attributes_mesh_lib.bsl.hh
   engines/eevee/shaders/eevee_attributes_pointcloud_lib.bsl.hh
