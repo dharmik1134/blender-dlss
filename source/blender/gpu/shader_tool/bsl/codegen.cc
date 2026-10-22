@@ -2181,6 +2181,7 @@ struct CodegenContext : NodeErrorHandler {
         case ResourceType::IMAGE:
         case ResourceType::UNIFORM_BUF:
         case ResourceType::STORAGE_BUF:
+        case ResourceType::STORAGE_ARRAY_BUF:
         case ResourceType::ACCELERATION_STRUCTURE:
         case ResourceType::SHARED:
         case ResourceType::VERT_ATTR_IN:
@@ -3307,6 +3308,7 @@ struct CodegenContext : NodeErrorHandler {
                 .res_slot = string(attr.param1.str()),
                 .res_condition = parse_condition(cls, attr.condition),
                 .res_frequency = parse_frequency(attr.frequency)};
+      case ResourceType::STORAGE_ARRAY_BUF:
       case ResourceType::STORAGE_BUF:
         return {.line = 0,
                 .var_type = type,

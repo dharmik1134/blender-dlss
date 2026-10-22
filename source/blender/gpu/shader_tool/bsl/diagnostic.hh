@@ -220,6 +220,9 @@ enum class Diag {
 
   ParserTrailingInput,
 
+  PointerMultiIndirection,
+  PointerArgument,
+
   InliningRecursive,
 
   Redefinition,
@@ -238,6 +241,7 @@ enum class Diag {
   ResourceTableMustBeReference,
   ResourcesNotAllowedInAnonymousStruct,
   ResourceOutOfClassDeclaration,
+  ResourceStorageArrayNotPointer,
 
   ReturnOutsideFunction,
 
@@ -498,6 +502,10 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "No matching function for call to '{}' for parameters {} with candidates: {}";
     case Diag::ParserTrailingInput:
       return "Trailing input";
+    case Diag::PointerArgument:
+      return "Pointer arguments are not supported";
+    case Diag::PointerMultiIndirection:
+      return "Multi-indirection pointers are not supported";
     case Diag::Redefinition:
       return "Redefinition of '{}'";
     case Diag::RedefinitionOfEntryPointFunction:
@@ -529,6 +537,9 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Resource table must be declared as reference";
     case Diag::ResourcesNotAllowedInAnonymousStruct:
       return "Resources cannot be declared in an anonymous struct";
+    case Diag::ResourceStorageArrayNotPointer:
+      return "Arrays of Storage Buffers need to be declared as reference to array of pointers "
+             "'{} *(&)[]'";
     case Diag::ReturnOutsideFunction:
       return "Return statement outside of a function";
     case Diag::StaticBranchConstexprIfNotAllowed:
