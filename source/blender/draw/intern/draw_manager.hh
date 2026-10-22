@@ -61,7 +61,7 @@ class Manager {
   using ObjectAttributeBuf = StorageArrayBuffer<ObjectAttribute, 128>;
   using LayerAttributeBuf = UniformArrayBuffer<LayerAttribute, 512>;
   using MeshletBuf = StorageArrayBuffer<DrawMeshlet, 128>;
-  using MeshletObjectBuf = StorageArrayBuffer<MeshletObject, 128>;
+  using MeshletInstanceBuf = StorageArrayBuffer<MeshletInstance, 128>;
 
  public:
   struct SubmitDebugOutput {
@@ -82,8 +82,8 @@ class Manager {
     Span<ObjectInfos> infos;
     /** Indexed by `MeshletID`. */
     Span<DrawMeshlet> meshlets;
-    /** Indexed by resource id. */
-    Span<MeshletObject> meshlet_objects;
+    /** One entry per (resource, meshlet). */
+    Span<MeshletInstance> meshlet_instances;
   };
 
   struct DeferredTexture {
@@ -106,14 +106,17 @@ class Manager {
   SwapChain<ObjectInfosBuf, 2> infos_buf;
 
   /**
-   * All meshlets of the frame, indexed by `MeshletID`. Append-only and dense: every distinct
-   * meshlet of every drawn mesh, copied once per frame regardless of how many resources draw it.
+   * All meshlets, indexed by `MeshletID`. Append-only and dense: every distinct meshlet of
+   * every drawn mesh, copied once regardless of how many resources draw it.
    */
   SwapChain<MeshletBuf, 2> meshlet_buf;
   /**
-   * Per-resource meshlet range, indexed by resource id, sized like #bounds_buf.
+   * One `MeshletInstance` per (resource, meshlet). Append-only and dense:
+   * each registration copies its meshlets into #meshlet_buf and appends one instance per meshlet,
+   * so a multi-material object (one resource, several batches) gets a distinct, non-overlapping
+   * range per batch instead of colliding in a per-resource slot.
    */
-  SwapChain<MeshletObjectBuf, 2> meshlet_object_buf;
+  SwapChain<MeshletInstanceBuf, 2> meshlet_instance_buf;
 
   /**
    * Object Attributes are reference by indirection data inside ObjectInfos.
@@ -157,8 +160,11 @@ class Manager {
   uint attribute_len_ = 0;
   /** Number of meshlet recorded. */
   uint meshlet_len_ = 0;
-  /** Max meshlet count of any registered resource this frame; the visibility pass's bit stride. */
+  /** Max meshlet count of any registered batch; the command-gen's per-group slot
+   * stride. */
   uint meshlet_count_max_ = 0;
+  /** Number of `MeshletInstance` registered; the visibility pass's instance grid. */
+  uint meshlet_instance_len_ = 0;
 
   Object *object_active = nullptr;
 
@@ -371,14 +377,14 @@ class Manager {
   }
 
   /**
-   * Register the meshlets of \a mesh for this frame and bind them to \a resource_id.
+   * Register the meshlets of \a mesh and bind them to \a resource_id.
    *
-   * The meshlets are copied into #meshlet_buf once per mesh per frame, deduplicated by mesh
+   * The meshlets are copied into #meshlet_buf once per mesh, deduplicated by mesh
    * identity: a mesh drawn by many resources (or many passes) stores its meshlets a single time,
    * and every resource drawing it gets a range pointing at that copy. The range is also stored
    * on the mesh so later calls reuse it without re-reading the span.
    *
-   * Called at submit time (after the frame's sync), once \a resource_id exists.
+   * Called at submit time (after sync), once \a resource_id exists.
    *
    * \return The first `MeshletID` of the registered range.
    */
@@ -395,7 +401,7 @@ class Manager {
 
  private:
   void sync_layer_attributes();
-  /** Register every (mesh, resource) draw pair recorded in \a pass for this frame, and upload
+  /** Register every (mesh, resource) draw pair recorded in \a pass, and upload
    *  the meshlet buffers if anything was registered. */
   void meshlets_register_pass(PassSimple &pass);
   void meshlets_register_pass(PassMain &pass);
@@ -442,7 +448,6 @@ inline ResourceHandleRange Manager::resource_handle(const ObjectRef &ref, float 
       const float4x4 dupli_mat(dupli->mat);
       matrix_buf.current().get_or_resize(resource_len_).sync(dupli_mat);
       bounds_buf.current().get_or_resize(resource_len_) = proto_bounds;
-      meshlet_object_buf.current().get_or_resize(resource_len_).meshlet_count = 0;
 
       ObjectInfos &info = infos_buf.current().get_or_resize(resource_len_);
       info = proto_info;
@@ -459,7 +464,6 @@ inline ResourceHandleRange Manager::resource_handle(const ObjectRef &ref, float 
   else {
     matrix_buf.current().get_or_resize(resource_len_).sync(*ref.object);
     bounds_buf.current().get_or_resize(resource_len_).sync(*ref.object, inflate_bounds);
-    meshlet_object_buf.current().get_or_resize(resource_len_).meshlet_count = 0;
     infos_buf.current()
         .get_or_resize(resource_len_)
         .sync(ref, is_active_object, is_active_edit_mode);
@@ -493,7 +497,6 @@ inline ResourceHandleRange Manager::resource_handle(const ObjectRef &ref,
   infos_buf.current()
       .get_or_resize(resource_len_)
       .sync(ref, is_active_object, is_active_edit_mode);
-  meshlet_object_buf.current().get_or_resize(resource_len_).meshlet_count = 0;
   return ResourceHandle(resource_len_++, (ref.object->transflag & OB_NEG_SCALE) != 0);
 }
 
@@ -501,7 +504,6 @@ inline ResourceHandle Manager::resource_handle(const float4x4 &model_matrix)
 {
   matrix_buf.current().get_or_resize(resource_len_).sync(model_matrix);
   bounds_buf.current().get_or_resize(resource_len_).sync();
-  meshlet_object_buf.current().get_or_resize(resource_len_).meshlet_count = 0;
   infos_buf.current().get_or_resize(resource_len_).sync();
   return ResourceHandle(resource_len_++, false);
 }
@@ -512,7 +514,6 @@ inline ResourceHandle Manager::resource_handle(const float4x4 &model_matrix,
 {
   matrix_buf.current().get_or_resize(resource_len_).sync(model_matrix);
   bounds_buf.current().get_or_resize(resource_len_).sync(bounds_center, bounds_half_extent);
-  meshlet_object_buf.current().get_or_resize(resource_len_).meshlet_count = 0;
   infos_buf.current().get_or_resize(resource_len_).sync();
   return ResourceHandle(resource_len_++, false);
 }
@@ -528,7 +529,6 @@ inline ResourceHandle Manager::resource_handle_for_psys(const ObjectRef &ref,
                              ref.object->mode == object_active->mode;
   matrix_buf.current().get_or_resize(resource_len_).sync(model_matrix);
   bounds_buf.current().get_or_resize(resource_len_).sync();
-  meshlet_object_buf.current().get_or_resize(resource_len_).meshlet_count = 0;
   infos_buf.current()
       .get_or_resize(resource_len_)
       .sync(ref, is_active_object, is_active_edit_mode);

@@ -50,18 +50,13 @@ void Manager::begin_sync(Object *object_active)
   bounds_buf.swap();
   infos_buf.swap();
   meshlet_buf.swap();
-  meshlet_object_buf.swap();
+  meshlet_instance_buf.swap();
 
   matrix_buf.current().trim_to_next_power_of_2(resource_len_);
   bounds_buf.current().trim_to_next_power_of_2(resource_len_);
   infos_buf.current().trim_to_next_power_of_2(resource_len_);
   meshlet_buf.current().trim_to_next_power_of_2(meshlet_len_);
-  meshlet_object_buf.current().trim_to_next_power_of_2(resource_len_);
-  /* Reset meshlet counts; only resources drawn with a mesh (`meshlet_register`) set a non-zero
-   * count. Left zero for every other resource so the per-meshlet pass never loops over them. */
-  for (uint i = 0; i < meshlet_object_buf.current().size(); i++) {
-    meshlet_object_buf.current().data()[i].meshlet_count = 0;
-  }
+  meshlet_instance_buf.current().trim_to_next_power_of_2(meshlet_instance_len_);
   attributes_buf.trim_to_next_power_of_2(attribute_len_);
 
   /* TODO: This means the reference is kept until further redraw or manager tear-down. Instead,
@@ -91,14 +86,15 @@ void Manager::begin_sync(Object *object_active)
   memset(meshlet_buf.current().data(),
          0xF0,
          meshlet_buf.current().size() * sizeof(*meshlet_buf.current().data()));
-  memset(meshlet_object_buf.current().data(),
+  memset(meshlet_instance_buf.current().data(),
          0xF0,
-         meshlet_object_buf.current().size() * sizeof(*meshlet_object_buf.current().data()));
+         meshlet_instance_buf.current().size() * sizeof(*meshlet_instance_buf.current().data()));
 #endif
   resource_len_ = 0;
   attribute_len_ = 0;
   meshlet_len_ = 0;
   meshlet_count_max_ = 0;
+  meshlet_instance_len_ = 0;
   /* TODO(fclem): Resize buffers if too big, but with an hysteresis threshold. */
 
   this->object_active = object_active;
@@ -186,10 +182,10 @@ void Manager::end_sync()
   matrix_buf.current().push_update();
   bounds_buf.current().push_update();
   infos_buf.current().push_update();
-  /* The visibility pass reads every resource's `MeshletObject` (for the per-meshlet bit stride),
-   * so the GPU copy must be valid even when no meshlet is registered this frame: every resource
-   * was initialized with `meshlet_count == 0` above, which keeps the per-meshlet stage out. */
-  meshlet_object_buf.current().push_update();
+  /* The instance buffer is filled by `meshlet_register` at submit time; pushing the trimmed buffer
+   * here keeps the GPU copy valid for the `instance_len == 0` (no meshlets) case, where
+   * the visibility pass reads none of it. */
+  meshlet_instance_buf.current().push_update();
   attributes_buf.push_update();
   layer_attributes_buf.push_update();
 
@@ -244,11 +240,12 @@ uint64_t Manager::fingerprint_get()
    *
    * Exact bit-packing (no hash): 16 bits for the sync cycle, 24 bits per count (16.7M — beyond
    * any scene or sculpt workload). The counter is `+2` per sync (init 1), so its low bit is
-   * constant; the field stores the dense event index `(sync_counter_ - 1) / 2`. The counter
-   * only needs to differ between two checks of the same view, a few sync events apart;
-   * aliasing (65536 sync events with unchanged counts) costs one stale frame, corrected by
-   * the next check. */
-  return uint64_t(((sync_counter_ - 1u) / 2u) & 0xFFFFu) |
+   * constant; the field stores the dense event index `(sync_counter_ + 1) / 2` (off-by-one so a
+   * fresh, unsynced manager still yields a non-zero fingerprint the pass can distinguish from its
+   * zeroed one). The counter only needs to differ between two checks of the same view, a few sync
+   * events apart; aliasing (65536 sync events with unchanged counts) costs one stale frame,
+   * corrected by the next check. */
+  return uint64_t(((sync_counter_ + 1u) / 2u) & 0xFFFFu) |
          (uint64_t(resource_len_ & 0xFFFFFFu) << 16) |
          (uint64_t(meshlet_count_max_ & 0xFFFFFFu) << 40);
 }
@@ -285,8 +282,8 @@ void Manager::compute_visibility(View &view)
                           freeze_culling,
                           matrix_buf.current(),
                           meshlet_buf.current(),
-                          meshlet_object_buf.current(),
-                          max_uu(1, meshlet_count_max_));
+                          meshlet_instance_buf.current(),
+                          meshlet_instance_len_);
 }
 
 void Manager::ensure_visibility(View &view)
@@ -319,6 +316,7 @@ void Manager::generate_commands(PassMain &pass, View &view)
                                             view.view_len_,
                                             pass.use_custom_ids,
                                             meshlet_buf.current(),
+                                            meshlet_instance_buf.current(),
                                             view.get_meshlet_visibility_buffer(),
                                             max_uu(1, meshlet_count_max_));
 }
@@ -369,13 +367,6 @@ void Manager::submit_only(PassMain &pass, View &view)
   if (pass.is_empty()) {
     return;
   }
-  /* Register the meshes drawn by this pass before any visibility computation reads the meshlet
-   * buffers. Idempotent for passes already registered this frame. */
-  meshlets_register_pass(pass);
-
-  BLI_assert_msg(view.manager_fingerprint_ != 0, "compute_visibility was not called on this view");
-  BLI_assert_msg(view.manager_fingerprint_ == this->fingerprint_get(),
-                 "Resources changed since last compute_visibility");
   BLI_assert_msg(pass.manager_fingerprint_ != 0, "generate_command was not called on this pass");
   BLI_assert_msg(pass.manager_fingerprint_ == this->fingerprint_get(),
                  "Resources changed since last generate_command");
@@ -497,7 +488,6 @@ Manager::SubmitDebugOutput Manager::submit_debug(PassMain &pass, View &view)
   pass.draw_commands_buf_.resource_id_buf_.read();
   view.get_visibility_buffer().read();
   pass.draw_commands_buf_.command_buf_.read();
-
   Manager::SubmitDebugOutput output;
   output.resource_id = {pass.draw_commands_buf_.resource_id_buf_.data(),
                         pass.draw_commands_buf_.resource_id_entry_count_};
@@ -515,14 +505,14 @@ Manager::DataDebugOutput Manager::data_debug()
   bounds_buf.current().read();
   infos_buf.current().read();
   meshlet_buf.current().read();
-  meshlet_object_buf.current().read();
+  meshlet_instance_buf.current().read();
 
   Manager::DataDebugOutput output;
   output.matrices = {matrix_buf.current().data(), resource_len_};
   output.bounds = {bounds_buf.current().data(), resource_len_};
   output.infos = {infos_buf.current().data(), resource_len_};
   output.meshlets = {meshlet_buf.current().data(), meshlet_len_};
-  output.meshlet_objects = {meshlet_object_buf.current().data(), resource_len_};
+  output.meshlet_instances = {meshlet_instance_buf.current().data(), meshlet_instance_len_};
   return output;
 }
 
@@ -534,31 +524,36 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
     return 0;
   }
   const Span<DrawMeshlet> meshlets = batch->meshlets();
+  const uint meshlet_count = uint(meshlets.size());
+  if (meshlet_count == 0) {
+    return 0;
+  }
   if (batch->meshlet_registered_sync_ != sync_counter_) {
-    /* Not registered this frame yet: copy the meshlets into the dense array once. */
+    /* Not registered in the current sync yet: copy the meshlets into the dense array once and
+     * reset the (batch, resource) instance dedup, so a re-registration in the next sync re-appends. */
     batch->meshlet_registered_sync_ = sync_counter_;
     batch->meshlet_id_ = meshlet_len_;
+    batch->meshlet_instance_res_ = 0xFFFFFFFFu;
     for (const DrawMeshlet &draw_meshlet : meshlets) {
       meshlet_buf.current().get_or_resize(meshlet_len_) = draw_meshlet;
       meshlet_len_++;
     }
   }
-  /* The resource points at the shared meshlet range. */
-  MeshletObject &object = meshlet_object_buf.current().get_or_resize(resource_id.index());
-  object.meshlet_offset = batch->meshlet_id_;
-  object.meshlet_count = uint(meshlets.size());
-  meshlet_count_max_ = max_uu(meshlet_count_max_, uint(meshlets.size()));
-  /* The meshlets' bounds are quantized against the resource's object-space AABB, which the
-   * visibility pass decodes them against. The CPU copy of the bounds buffer still holds the
-   * local-space corners (the GPU finalize pass only rewrites the GPU-side buffer). */
-  const ObjectBounds &bounds = bounds_buf.current().data()[resource_id.index()];
-  const float3 corner0 = *reinterpret_cast<const float3 *>(&bounds.bounding_corners[0]);
-  const float3 corner1 = *reinterpret_cast<const float3 *>(&bounds.bounding_corners[1]);
-  const float3 corner2 = *reinterpret_cast<const float3 *>(&bounds.bounding_corners[2]);
-  const float3 corner3 = *reinterpret_cast<const float3 *>(&bounds.bounding_corners[3]);
-  object.bounds_min = corner0;
-  object.bounds_max = corner0 + (corner1 - corner0) + (corner2 - corner0) + (corner3 - corner0);
-  return batch->meshlet_id_;
+  /* One `MeshletInstance` per meshlet of this batch under this resource. The range is distinct
+   * per (batch, resource), so a multi-material object (one resource, several batches) gets a
+   * non-overlapping range per batch instead of colliding in a per-resource slot. Re-registering
+   * the same pair returns the cached range without re-appending. */
+  if (batch->meshlet_instance_res_ != resource_id.index()) {
+    batch->meshlet_instance_res_ = resource_id.index();
+    batch->meshlet_instance_first_ = meshlet_instance_len_;
+    for (uint j = 0; j < meshlet_count; j++) {
+      meshlet_instance_buf.current().get_or_resize(meshlet_instance_len_) = MeshletInstance{
+          batch->meshlet_id_ + j, resource_id.index()};
+      meshlet_instance_len_++;
+    }
+    meshlet_count_max_ = max_uu(meshlet_count_max_, meshlet_count);
+  }
+  return batch->meshlet_instance_first_;
 }
 
 bool Manager::meshlets_register_commands(detail::PassBase<command::DrawCommandBuf> &pass_base)
@@ -585,7 +580,7 @@ void Manager::meshlets_register_pass(PassSimple &pass)
 {
   if (this->meshlets_register_commands(pass)) {
     meshlet_buf.current().push_update();
-    meshlet_object_buf.current().push_update();
+    meshlet_instance_buf.current().push_update();
   }
 }
 
@@ -601,24 +596,40 @@ void Manager::meshlets_register_pass(PassMain &pass)
     command::DrawGroup &group = buf.group_buf_[prototype.group_id];
     if (group.desc.batch != nullptr) {
       Batch *mesh = group.desc.batch;
-      meshlet_register(mesh, prototype.res_id);
-      /* Mirror the range `meshlet_register` just stamped into the per-resource slot onto the
-       * group, so each group draws its own mesh's range. Procedural meshes register nothing and
-       * keep the zeroed whole-batch fallback. Groups with a custom vertex range draw a subrange
-       * of the batch: the meshlet ranges are in the batch space and would silently replace the
-       * requested range, so they keep the whole-group fallback too. */
+      const uint first = meshlet_register(mesh, prototype.res_id);
+      /* Mirror `meshlet_register`'s per-resource range onto the group and extend it over every
+       * resource of the group: a group can hold several resources (e.g. one mesh drawn by
+       * several objects), each contributing its own contiguous instance range. Procedural meshes
+       * register nothing and keep the zeroed whole-batch fallback; groups with a custom vertex
+       * replace the requested range and they keep the whole-group fallback too. */
       const bool custom_range = (group.desc.vertex_len != 0) ||
                                 (group.desc.vertex_first != 0 && group.desc.vertex_first != -1);
       if (mesh->batch_prim_ == GPU_PRIM_NONE && !custom_range) {
-        group.meshlet_offset = mesh->meshlet_id_;
-        group.meshlet_count = uint(mesh->meshlets().size());
+        const uint count = uint(mesh->meshlets().size());
+        /* A fresh group (meshlet_count_ == 0) gets its own [first, first+count) range; a group
+         * that already has a range (one mesh drawn by several objects under the same resource)
+         * extends it to cover every contributing resource's instance range. */
+        if (group.meshlet_count == 0) {
+          group.meshlet_offset = first;
+          group.meshlet_count = count;
+        }
+        else {
+          const uint new_min = min_uu(first, group.meshlet_offset);
+          const uint new_max = max_uu(first + count, group.meshlet_offset + group.meshlet_count);
+          group.meshlet_offset = new_min;
+          group.meshlet_count = new_max - new_min;
+        }
       }
       registered = true;
     }
   }
   if (registered) {
+    /* The group's meshlet range was rewritten on the CPU; re-upload so the GPU `command_gen`
+     * reads the updated `meshlet_count` / `meshlet_offset` instead of the stale whole-batch
+     * fallback. */
+    pass.draw_commands_buf_.group_buf_.push_update();
     meshlet_buf.current().push_update();
-    meshlet_object_buf.current().push_update();
+    meshlet_instance_buf.current().push_update();
   }
 }
 

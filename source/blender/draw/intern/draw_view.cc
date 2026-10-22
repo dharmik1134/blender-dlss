@@ -260,8 +260,8 @@ void View::compute_visibility(ObjectBoundsBuf &bounds,
                               bool debug_freeze,
                               MatrixBuf &matrices,
                               MeshletBuf &meshlets,
-                              MeshletObjectBuf &meshlet_objects,
-                              uint meshlet_stride)
+                              MeshletInstanceBuf &meshlet_instances,
+                              uint instance_len)
 {
   if (debug_freeze && frozen_ == false) {
     data_freeze_[0] = static_cast<ViewMatrices>(data_[0]);
@@ -290,13 +290,12 @@ void View::compute_visibility(ObjectBoundsBuf &bounds,
   const uint32_t data = 0xFFFFFFFFu;
   GPU_storagebuf_clear(visibility_buf_, data);
 
-  /* Per-meshlet bits: one bit per (resource, meshlet) slot. Fixed stride so the index is
-   * `resource * meshlet_stride + local` with no per-resource offset array. Only split meshes
-   * (stride > 1) read or write the bits, so at stride 1 the per-frame clear is skipped. */
-  uint meshlet_bit_len = resource_len * meshlet_stride;
-  uint meshlet_words_len = ceil_to_multiple_u(max_ii(1, divide_ceil_u(meshlet_bit_len, 32)), 4);
+  /* Per-instance bits: one bit per registered (resource, meshlet) pair, laid out contiguously so
+   * the index is the `MeshletInstance` position. Cleared to all-visible; the pass masks the
+   * culled ones. With no registered instance the buffer stays empty. */
+  uint meshlet_words_len = ceil_to_multiple_u(max_ii(1, divide_ceil_u(instance_len, 32)), 4);
   meshlet_visibility_buf_.resize(meshlet_words_len);
-  if (meshlet_stride > 1) {
+  if (instance_len > 0) {
     GPU_storagebuf_clear(meshlet_visibility_buf_, 0xFFFFFFFFu);
   }
 
@@ -306,18 +305,22 @@ void View::compute_visibility(ObjectBoundsBuf &bounds,
     GPU_shader_uniform_1i(shader, "resource_len", resource_len);
     GPU_shader_uniform_1i(shader, "view_len", view_len_);
     GPU_shader_uniform_1i(shader, "visibility_word_per_draw", word_per_draw);
-    GPU_shader_uniform_1i(shader, "meshlet_stride", int(meshlet_stride));
+    GPU_shader_uniform_1i(shader, "instance_len", int(instance_len));
     GPU_storagebuf_bind(bounds, GPU_shader_get_ssbo_binding(shader, "bounds_buf"));
     GPU_storagebuf_bind(visibility_buf_, GPU_shader_get_ssbo_binding(shader, "visibility_buf"));
     GPU_storagebuf_bind(meshlets, GPU_shader_get_ssbo_binding(shader, "meshlet_buf"));
-    GPU_storagebuf_bind(meshlet_objects,
-                        GPU_shader_get_ssbo_binding(shader, "meshlet_object_buf"));
+    GPU_storagebuf_bind(meshlet_instances,
+                        GPU_shader_get_ssbo_binding(shader, "meshlet_instance_buf"));
     GPU_storagebuf_bind(matrices, GPU_shader_get_ssbo_binding(shader, "matrix_buf"));
     GPU_storagebuf_bind(meshlet_visibility_buf_,
                         GPU_shader_get_ssbo_binding(shader, "meshlet_visibility_buf"));
     GPU_uniformbuf_bind(frozen_ ? data_freeze_ : data_, DRW_VIEW_UBO_SLOT);
     GPU_uniformbuf_bind(frozen_ ? culling_freeze_ : culling_, DRW_VIEW_CULLING_UBO_SLOT);
-    GPU_compute_dispatch(shader, divide_ceil_u(resource_len, DRW_VISIBILITY_GROUP_SIZE), 1, 1);
+    GPU_compute_dispatch(
+        shader,
+        divide_ceil_u(std::max<uint>(resource_len, instance_len), DRW_VISIBILITY_GROUP_SIZE),
+        1,
+        1);
     GPU_memory_barrier(GPU_BARRIER_SHADER_STORAGE);
   }
 

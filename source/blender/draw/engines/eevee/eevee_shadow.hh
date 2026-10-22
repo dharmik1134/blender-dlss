@@ -308,8 +308,8 @@ class ShadowModule {
                             bool debug_freeze,
                             MatrixBuf &matrices,
                             MeshletBuf &meshlets,
-                            MeshletObjectBuf &meshlet_objects,
-                            uint meshlet_stride) override;
+                            MeshletInstanceBuf &meshlet_instances,
+                            uint instance_len) override;
   };
 
   /** Multi-View containing a maximum of 64 view to be rendered with the shadow pipeline. */

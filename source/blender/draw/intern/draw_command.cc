@@ -832,6 +832,7 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
                                      int view_len,
                                      bool use_custom_ids,
                                      MeshletBuf &meshlets,
+                                     MeshletInstanceBuf &meshlet_instances,
                                      MeshletVisibilityBuf &meshlet_visibility,
                                      uint meshlet_stride)
 {
@@ -918,6 +919,8 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
     GPU_storagebuf_bind(prototype_buf_, GPU_shader_get_ssbo_binding(shader, "prototype_buf"));
     GPU_storagebuf_bind(command_buf_, GPU_shader_get_ssbo_binding(shader, "command_buf"));
     GPU_storagebuf_bind(meshlets, GPU_shader_get_ssbo_binding(shader, "meshlet_buf"));
+    GPU_storagebuf_bind(meshlet_instances,
+                        GPU_shader_get_ssbo_binding(shader, "meshlet_instance_buf"));
     GPU_storagebuf_bind(instance_count_buf_,
                         GPU_shader_get_ssbo_binding(shader, "instance_count_buf"));
     GPU_storagebuf_bind(meshlet_visibility,

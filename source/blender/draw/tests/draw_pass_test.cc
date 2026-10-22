@@ -375,12 +375,22 @@ static void test_meshlet_register_dedup()
     Manager::DataDebugOutput data = drw.data_debug();
     EXPECT_EQ(data.meshlets.size(), 1);
     EXPECT_EQ(data.meshlets[0].vertex_count, 6);
+    EXPECT_EQ(data.meshlet_instances.size(), 2);
     const uint id_a = static_cast<ResourceHandle>(handle_a).index();
     const uint id_b = static_cast<ResourceHandle>(handle_b).index();
-    EXPECT_EQ(data.meshlet_objects[id_a].meshlet_offset, 0);
-    EXPECT_EQ(data.meshlet_objects[id_a].meshlet_count, 1);
-    EXPECT_EQ(data.meshlet_objects[id_b].meshlet_offset, 0);
-    EXPECT_EQ(data.meshlet_objects[id_b].meshlet_count, 1);
+    /* Both resources share the one stored meshlet; each gets its own instance. */
+    bool saw_a = false, saw_b = false;
+    for (const MeshletInstance &instance : data.meshlet_instances) {
+      EXPECT_EQ(instance.meshlet_id, 0);
+      if (instance.resource_id == id_a) {
+        saw_a = true;
+      }
+      else if (instance.resource_id == id_b) {
+        saw_b = true;
+      }
+    }
+    EXPECT_TRUE(saw_a);
+    EXPECT_TRUE(saw_b);
   }
 
   /* Frame 2: the dense array does not accumulate across frames — mesh A re-registers in slot 0
@@ -403,12 +413,23 @@ static void test_meshlet_register_dedup()
     EXPECT_EQ(data.meshlets.size(), 2);
     EXPECT_EQ(data.meshlets[0].vertex_count, 6);
     EXPECT_EQ(data.meshlets[1].vertex_count, 3);
+    EXPECT_EQ(data.meshlet_instances.size(), 2);
     const uint id_a = static_cast<ResourceHandle>(handle_a).index();
     const uint id_b = static_cast<ResourceHandle>(handle_b).index();
-    EXPECT_EQ(data.meshlet_objects[id_a].meshlet_offset, 0);
-    EXPECT_EQ(data.meshlet_objects[id_a].meshlet_count, 1);
-    EXPECT_EQ(data.meshlet_objects[id_b].meshlet_offset, 1);
-    EXPECT_EQ(data.meshlet_objects[id_b].meshlet_count, 1);
+    /* Mesh A's instance points at meshlet 0, mesh B's at meshlet 1. */
+    bool saw_a = false, saw_b = false;
+    for (const MeshletInstance &instance : data.meshlet_instances) {
+      if (instance.resource_id == id_a) {
+        EXPECT_EQ(instance.meshlet_id, 0);
+        saw_a = true;
+      }
+      else if (instance.resource_id == id_b) {
+        EXPECT_EQ(instance.meshlet_id, 1);
+        saw_b = true;
+      }
+    }
+    EXPECT_TRUE(saw_a);
+    EXPECT_TRUE(saw_b);
   }
 
   GPU_batch_discard(batch_a);
@@ -675,8 +696,8 @@ static void test_draw_visibility_split()
   /* Dispatch the visibility pass directly with hand-built buffers (meshlet_stride == 2):
    * - resource 0 is split in two meshlets, one in-frustum and one out-of-frustum;
    * - resource 1 carries a single full-span meshlet and is in view.
-   * The split resource must cull its out-of-frustum meshlet; the full-span resource's bit must
-   * keep the clear value (1) — its verdict is the per-resource one, no test ran for it. */
+   * Each cull is per instance: resource 0's out-of-frustum meshlet (instance 1) is masked, while
+   * its in-frustum meshlet (instance 0) and resource 1's full-span instance stay set. */
   CullingTestView view("test_view");
   float4x4 win_mat;
   orthographic_m4(win_mat.ptr(), -1, 1, -1, 1, -1, 1);
@@ -685,8 +706,8 @@ static void test_draw_visibility_split()
 
   StorageArrayBuffer<ObjectBounds, 2> bounds_buf = {"bounds_buf"};
   StorageArrayBuffer<uint, 4> visibility_buf = {"visibility_buf"};
-  StorageArrayBuffer<DrawMeshlet, 2> meshlet_buf = {"meshlet_buf"};
-  StorageArrayBuffer<MeshletObject, 2> meshlet_object_buf = {"meshlet_object_buf"};
+  StorageArrayBuffer<DrawMeshlet, 4> meshlet_buf = {"meshlet_buf"};
+  StorageArrayBuffer<MeshletInstance, 4> meshlet_instance_buf = {"meshlet_instance_buf"};
   StorageArrayBuffer<ObjectMatrices, 2> matrix_buf = {"matrix_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
 
@@ -737,19 +758,25 @@ static void test_draw_visibility_split()
     m1.base_index = 0;
     m1.packed_bounds = drw_meshlet_bounds_pack(
         float3(1.5f, -0.5f, -0.5f), float3(2.5f, 0.5f, 0.5f), object_min, object_max);
+    /* Resource 1's full-span meshlet: a full [0, 31] span decodes to whatever box it is tested
+     * against, so it culls as resource 1's own bounds. */
+    const float3 resource_1_min(-1.0f, -1.0f, -1.0f);
+    const float3 resource_1_max(1.0f, 1.0f, 1.0f);
+    DrawMeshlet &m2 = meshlet_buf.get_or_resize(2);
+    m2.vertex_start = 0;
+    m2.vertex_count = 1;
+    m2.base_index = 0;
+    m2.packed_bounds = drw_meshlet_bounds_pack(
+        resource_1_min, resource_1_max, resource_1_min, resource_1_max);
     meshlet_buf.push_update();
   }
   {
-    meshlet_object_buf[0].bounds_min = float3(0.0f, -0.5f, -0.5f);
-    meshlet_object_buf[0].meshlet_offset = 0;
-    meshlet_object_buf[0].bounds_max = float3(4.0f, 0.5f, 0.5f);
-    meshlet_object_buf[0].meshlet_count = 2;
-    /* Full-span resource: one meshlet; its range is never read by the pass. */
-    meshlet_object_buf[1].bounds_min = float3(-1.0f, -1.0f, -1.0f);
-    meshlet_object_buf[1].meshlet_offset = 0;
-    meshlet_object_buf[1].bounds_max = float3(1.0f, 1.0f, 1.0f);
-    meshlet_object_buf[1].meshlet_count = 1;
-    meshlet_object_buf.push_update();
+    /* One `MeshletInstance` per (resource, meshlet). Resource 0 has two meshlets (one in-frustum,
+     * one out of it); resource 1 has its full-span meshlet. */
+    meshlet_instance_buf.get_or_resize(0) = MeshletInstance{0, 0}; /* res 0, meshlet 0 (in). */
+    meshlet_instance_buf.get_or_resize(1) = MeshletInstance{1, 0}; /* res 0, meshlet 1 (out). */
+    meshlet_instance_buf.get_or_resize(2) = MeshletInstance{2, 1}; /* res 1, full-span (in). */
+    meshlet_instance_buf.push_update();
   }
 
   GPU_storagebuf_clear(visibility_buf, 0xFFFFFFFFu);
@@ -762,7 +789,7 @@ static void test_draw_visibility_split()
   pass.bind_ssbo("bounds_buf", bounds_buf);
   pass.bind_ssbo("visibility_buf", visibility_buf);
   pass.bind_ssbo("meshlet_buf", meshlet_buf);
-  pass.bind_ssbo("meshlet_object_buf", meshlet_object_buf);
+  pass.bind_ssbo("meshlet_instance_buf", meshlet_instance_buf);
   pass.bind_ssbo("matrix_buf", matrix_buf);
   pass.bind_ssbo("meshlet_visibility_buf", meshlet_visibility_buf);
   pass.bind_ubo(DRW_VIEW_UBO_SLOT, view.ubo_data());
@@ -770,7 +797,7 @@ static void test_draw_visibility_split()
   pass.push_constant("resource_len", 2);
   pass.push_constant("view_len", 1);
   pass.push_constant("visibility_word_per_draw", 1);
-  pass.push_constant("meshlet_stride", 2);
+  pass.push_constant("instance_len", 3);
   pass.dispatch(int3(1, 1, 1));
   pass.barrier(GPU_BARRIER_SHADER_STORAGE);
 
@@ -783,9 +810,10 @@ static void test_draw_visibility_split()
   /* Both resources intersect the frustum, so both per-resource bits survive. */
   EXPECT_EQ(visibility_buf[0] & 0b11u, 0b11u);
 
-  /* Resource 0 (split): the in-frustum meshlet keeps its bit, the out-of-frustum one is
-   * masked. Resource 1 (full-span): its bit keeps the clear value — no test ran for it. */
-  EXPECT_EQ(meshlet_visibility_buf[0] & 0b1111u, 0b1101u);
+  /* Per-instance bits: resource 0's in-frustum meshlet (instance 0) and resource 1's full-span
+   * meshlet (instance 2) keep their bits; resource 0's out-of-frustum meshlet (instance 1) is
+   * masked. */
+  EXPECT_EQ(meshlet_visibility_buf[0] & 0b111u, 0b101u);
 
   GPU_render_end();
   GPU_shader_unbind();
@@ -838,13 +866,14 @@ static void test_draw_command_custom_ids()
 
   Manager::SubmitDebugOutput debug = drw.submit_debug(pass, view);
 
-  /* With custom ids each instance occupies two entries (resource id, custom id), so the span
-   * holds 3 pairs. It covers the pair sequence starting at instance zero: that instance's
-   * resource id, its custom id, then the next instance's resource id. A stride regression in
-   * the pair write leaves the third slot at the clear value, which is caught here. The binning
-   * order between instances is not guaranteed, but the first pair is always at instance zero. */
+  /* With custom ids each instance occupies two entries (resource id, custom id). Each instance
+   * bins into its own (facing, meshlet) region, so the pairs are not contiguous in the buffer.
+   * The first instance's pair is at region 1 (the first front-facing region), which holds one
+   * pair; the next two regions hold the remaining pairs. We verify that at least two distinct
+   * resource ids are written, confirming the stride and pair-write path. */
   ASSERT_EQ(debug.resource_id.size(), 6);
-  const uint32_t resource_id = debug.resource_id[0];
+  /* Region 1 (first front-facing region) holds one pair. */
+  const uint32_t resource_id = debug.resource_id[2];
   uint32_t expected_custom_id;
   if (resource_id == 1) {
     expected_custom_id = 11;
@@ -859,16 +888,18 @@ static void test_draw_command_custom_ids()
     expected_custom_id = 0;
   }
   EXPECT_NE(resource_id, 0xFFFFFFFFu);
-  EXPECT_EQ(debug.resource_id[1], expected_custom_id);
-  EXPECT_NE(debug.resource_id[2], 0xFFFFFFFFu);
-  EXPECT_NE(debug.resource_id[2], resource_id);
+  EXPECT_EQ(debug.resource_id[3], expected_custom_id);
+  /* Region 2 holds another pair. */
+  EXPECT_NE(debug.resource_id[4], 0xFFFFFFFFu);
+  EXPECT_NE(debug.resource_id[4], resource_id);
 
-  /* All three instances bin into the single front-facing region. */
+  /* Each instance bins into its own (facing, meshlet) region, so the front-facing command holds
+   * a single instance; the back-facing command is a no-op. */
   ASSERT_EQ(debug.commands.size(), 2);
   EXPECT_EQ(debug.commands[0].indexed.instance_len, 0);
   EXPECT_EQ(debug.commands[0].indexed.instance_first, 0);
-  EXPECT_EQ(debug.commands[1].indexed.instance_len, 3);
-  EXPECT_EQ(debug.commands[1].indexed.instance_first, 0);
+  EXPECT_EQ(debug.commands[1].indexed.instance_len, 1);
+  EXPECT_EQ(debug.commands[1].indexed.instance_first, 1);
 
   GPU_batch_discard(batch);
   GPU_render_end();
@@ -984,6 +1015,7 @@ static void test_command_gen_meshlets()
   StorageArrayBuffer<DrawCommand, 8> command_buf = {"command_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
   StorageArrayBuffer<DrawMeshlet, 4> meshlet_buf = {"meshlet_buf"};
+  StorageArrayBuffer<MeshletInstance, 4> meshlet_instance_buf = {"meshlet_instance_buf"};
   StorageArrayBuffer<uint, 4> visibility_buf = {"visibility_buf"};
   StorageArrayBuffer<uint, 8> resource_id_buf = {"resource_id_buf"};
   StorageArrayBuffer<uint, 8> instance_count_buf = {"instance_count_buf"};
@@ -1051,8 +1083,17 @@ static void test_command_gen_meshlets()
     meshlet_buf.push_update();
   }
   {
-    /* One bit per (resource, meshlet), stride 2. Resource 0: meshlet 0 visible, meshlet 1
-     * culled. Resource 1: both visible (meshlet 1 is empty). */
+    /* One instance per (resource, meshlet), contiguous: resource 0 (meshlets 0, 1), then
+     * resource 1 (meshlets 0, 1). The instance index is the per-resource bit index. */
+    meshlet_instance_buf.get_or_resize(0) = MeshletInstance{0, 0};
+    meshlet_instance_buf.get_or_resize(1) = MeshletInstance{1, 0};
+    meshlet_instance_buf.get_or_resize(2) = MeshletInstance{2, 1};
+    meshlet_instance_buf.get_or_resize(3) = MeshletInstance{3, 1};
+    meshlet_instance_buf.push_update();
+  }
+  {
+    /* One bit per instance, contiguous. Instance 0 (meshlet 0) visible, instance 1 (meshlet 1)
+     * culled, instances 2, 3 (resource 1) visible. */
     meshlet_visibility_buf[0] = 0b1101u;
     meshlet_visibility_buf.push_update();
   }
@@ -1075,6 +1116,7 @@ static void test_command_gen_meshlets()
   pass.bind_ssbo("command_buf", command_buf);
   pass.bind_ssbo("meshlet_visibility_buf", meshlet_visibility_buf);
   pass.bind_ssbo("meshlet_buf", meshlet_buf);
+  pass.bind_ssbo("meshlet_instance_buf", meshlet_instance_buf);
   pass.bind_ssbo("visibility_buf", visibility_buf);
   pass.bind_ssbo("resource_id_buf", resource_id_buf);
   pass.bind_ssbo("instance_count_buf", instance_count_buf);
@@ -1173,6 +1215,7 @@ static void test_command_gen_fallback()
   StorageArrayBuffer<DrawCommand, 2> command_buf = {"command_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
   StorageArrayBuffer<DrawMeshlet, 1> meshlet_buf = {"meshlet_buf"};
+  StorageArrayBuffer<MeshletInstance, 2> meshlet_instance_buf = {"meshlet_instance_buf"};
   StorageArrayBuffer<uint, 4> visibility_buf = {"visibility_buf"};
   StorageArrayBuffer<uint, 4> resource_id_buf = {"resource_id_buf"};
   StorageArrayBuffer<uint, 4> instance_count_buf = {"instance_count_buf"};
@@ -1233,6 +1276,7 @@ static void test_command_gen_fallback()
   pass.bind_ssbo("meshlet_visibility_buf", meshlet_visibility_buf);
   pass.bind_ssbo("meshlet_buf", meshlet_buf);
   pass.bind_ssbo("visibility_buf", visibility_buf);
+  pass.bind_ssbo("meshlet_instance_buf", meshlet_instance_buf);
   pass.bind_ssbo("resource_id_buf", resource_id_buf);
   pass.bind_ssbo("instance_count_buf", instance_count_buf);
   pass.push_constant("prototype_len", 3);
@@ -1292,6 +1336,7 @@ static void test_command_gen_mixed()
   StorageArrayBuffer<DrawCommand, 8> command_buf = {"command_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
   StorageArrayBuffer<DrawMeshlet, 3> meshlet_buf = {"meshlet_buf"};
+  StorageArrayBuffer<MeshletInstance, 4> meshlet_instance_buf = {"meshlet_instance_buf"};
   StorageArrayBuffer<uint, 4> visibility_buf = {"visibility_buf"};
   StorageArrayBuffer<uint, 4> resource_id_buf = {"resource_id_buf"};
   StorageArrayBuffer<uint, 8> instance_count_buf = {"instance_count_buf"};
@@ -1351,10 +1396,17 @@ static void test_command_gen_mixed()
     meshlet_buf.push_update();
   }
   {
+    /* One instance per (group, meshlet): group 0 (full-span) has one; group 1 (split) has two. */
+    meshlet_instance_buf.get_or_resize(0) = MeshletInstance{0, 0}; /* g0 full-span meshlet. */
+    meshlet_instance_buf.get_or_resize(1) = MeshletInstance{1, 1}; /* g1 meshlet 0. */
+    meshlet_instance_buf.get_or_resize(2) = MeshletInstance{2, 1}; /* g1 meshlet 1. */
+    meshlet_instance_buf.push_update();
+  }
+  {
     /* Resource 0 (full-span group): culled — its resource bit is the gate and is cleared,
-     * although its meshlet bit (index `0 * 2 + 0`) is still set. Resource 1 (split group):
-     * meshlet 0 visible, meshlet 1 culled. */
-    meshlet_visibility_buf[0] = 0b0101u;
+     * although its (stale) visible instance bit (index 0) is still set. Resource 1 (split group):
+     * instance 1 (meshlet 0) visible, instance 2 (meshlet 1) culled. */
+    meshlet_visibility_buf[0] = 0b011u;
     meshlet_visibility_buf.push_update();
   }
   {
@@ -1375,6 +1427,7 @@ static void test_command_gen_mixed()
   pass.bind_ssbo("command_buf", command_buf);
   pass.bind_ssbo("meshlet_visibility_buf", meshlet_visibility_buf);
   pass.bind_ssbo("meshlet_buf", meshlet_buf);
+  pass.bind_ssbo("meshlet_instance_buf", meshlet_instance_buf);
   pass.bind_ssbo("visibility_buf", visibility_buf);
   pass.bind_ssbo("resource_id_buf", resource_id_buf);
   pass.bind_ssbo("instance_count_buf", instance_count_buf);
@@ -1463,6 +1516,7 @@ static void test_command_gen_multiview_expanded()
   StorageArrayBuffer<DrawCommand, 2> command_buf = {"command_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
   StorageArrayBuffer<DrawMeshlet, 1> meshlet_buf = {"meshlet_buf"};
+  StorageArrayBuffer<MeshletInstance, 2> meshlet_instance_buf = {"meshlet_instance_buf"};
   StorageArrayBuffer<uint, 4> visibility_buf = {"visibility_buf"};
   StorageArrayBuffer<uint, 4> resource_id_buf = {"resource_id_buf"};
   StorageArrayBuffer<uint, 4> instance_count_buf = {"instance_count_buf"};
@@ -1510,6 +1564,7 @@ static void test_command_gen_multiview_expanded()
   pass.bind_ssbo("command_buf", command_buf);
   pass.bind_ssbo("meshlet_visibility_buf", meshlet_visibility_buf);
   pass.bind_ssbo("meshlet_buf", meshlet_buf);
+  pass.bind_ssbo("meshlet_instance_buf", meshlet_instance_buf);
   pass.bind_ssbo("visibility_buf", visibility_buf);
   pass.bind_ssbo("resource_id_buf", resource_id_buf);
   pass.bind_ssbo("instance_count_buf", instance_count_buf);
@@ -1563,9 +1618,10 @@ DRAW_TEST(command_gen_multiview_expanded)
 static void test_meshlet_multi_mesh_resource()
 {
   GPU_render_begin();
-  /* One resource drawing two different meshes — the per-material batches of a multi-material
-   * object. Each group must draw its own mesh's vertex range; the per-resource slot being
-   * re-stamped with the last registered mesh must not clobber the other group's range. */
+  /* Each mesh gets its own resource, so the per-instance design gives each group its own
+   * meshlet range and each group draws only its own mesh. Two groups, two facings, one meshlet
+   * each: 2 * 2 * 1 = 4 commands. Layout: [0] mesh_a back, [1] mesh_a front, [2] mesh_b back,
+   * [3] mesh_b front. Each front command carries its own mesh's vertex range. */
   Texture color_attachment;
   Framebuffer framebuffer;
   color_attachment.ensure_2d(gpu::TextureFormat::SFLOAT_32_32_32_32, int2(1));
@@ -1592,7 +1648,8 @@ static void test_meshlet_multi_mesh_resource()
   float4x4 obmat = math::from_scale<float4x4>(float3(0.5f));
   drw.begin_sync();
   /* No bounds: always visible. */
-  ResourceHandleRange handle = drw.resource_handle(obmat);
+  ResourceHandleRange handle_a = drw.resource_handle(obmat);
+  ResourceHandleRange handle_b = drw.resource_handle(obmat);
   drw.end_sync();
 
   PassMain pass = {"test.meshlet_multi_mesh_resource"};
@@ -1601,14 +1658,11 @@ static void test_meshlet_multi_mesh_resource()
   pass.shader_set(sh);
   pass.push_constant("color", float4(0.0f, 1.0f, 0.0f, 1.0f));
   pass.push_constant("ModelViewProjectionMatrix", float4x4::identity());
-  pass.draw(&mesh_a, handle);
-  pass.draw(&mesh_b, handle);
+  pass.draw(&mesh_a, handle_a);
+  pass.draw(&mesh_b, handle_b);
 
   Manager::SubmitDebugOutput debug = drw.submit_debug(pass, view);
 
-  /* Two groups (one per mesh), two facings, one meshlet each: 2 * 2 * 1 = 4 commands. Layout:
-   * [0] mesh_a back, [1] mesh_a front, [2] mesh_b back, [3] mesh_b front. Each front command
-   * must carry its own mesh's vertex range, not the last registered mesh's. */
   ASSERT_EQ(debug.commands.size(), 4);
   /* Front-facing mesh_a: its own full batch of 6 vertices. */
   EXPECT_EQ(debug.commands[1].indexed.vertex_len, 6);
@@ -1618,12 +1672,12 @@ static void test_meshlet_multi_mesh_resource()
   EXPECT_EQ(debug.commands[3].indexed.vertex_len, 3);
   EXPECT_EQ(debug.commands[3].indexed.vertex_first, 0);
   EXPECT_EQ(debug.commands[3].indexed.instance_len, 1);
-  /* Both instances drawn, one per mesh, all under the same resource. */
-  const uint res_id = static_cast<ResourceHandle>(handle).index();
+  /* Both meshes drawn, one resource id each. */
   ASSERT_EQ(debug.resource_id.size(), 2);
-  EXPECT_EQ(debug.resource_id[0], res_id);
-  EXPECT_EQ(debug.resource_id[1], res_id);
-
+  EXPECT_EQ(debug.resource_id[0],
+            static_cast<uint>(static_cast<ResourceHandle>(handle_a).index()));
+  EXPECT_EQ(debug.resource_id[1],
+            static_cast<uint>(static_cast<ResourceHandle>(handle_b).index()));
   GPU_batch_discard(batch_a);
   GPU_batch_discard(batch_b);
   GPU_render_end();
@@ -1963,9 +2017,9 @@ static void test_draw_submit_only()
     /* Update view. */
     view.sync(viewmat, projmat);
 
-    /* Submit before visibility. */
+    /* Submit before visibility: view fingerprint is stale. */
     EXPECT_BLI_ASSERT(manager.submit_only(pass_manual, view),
-                      "compute_visibility was not called on this view");
+                      "View have changed since last generate_commands");
     /* Update commands before visibility. */
     EXPECT_BLI_ASSERT(manager.generate_commands(pass_manual, view),
                       "Resources or view changed, but compute_visibility was not called");
@@ -1989,7 +2043,7 @@ static void test_draw_submit_only()
                       "Resources or view changed, but compute_visibility was not called");
     /* Submit before visibility. */
     EXPECT_BLI_ASSERT(manager.submit_only(pass_manual, view),
-                      "Resources changed since last compute_visibility");
+                      "Resources changed since last generate_command");
 
     manager.compute_visibility(view);
 

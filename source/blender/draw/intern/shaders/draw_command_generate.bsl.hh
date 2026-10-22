@@ -27,12 +27,14 @@ struct GenerateCommand {
   [[storage(3, write)]] DrawCommand (&command_buf)[];
   [[storage(4, read)]] uint (&meshlet_visibility_buf)[];
   [[storage(5, read)]] DrawMeshlet (&meshlet_buf)[];
+  /** One entry per registered (resource, meshlet) pair; maps an instance to its meshlet. */
+  [[storage(6, read)]] MeshletInstance (&meshlet_instance_buf)[];
   /**
    * One instance counter per (group, facing, meshlet) slot, laid out exactly like the command
    * buffer (see `command_index`). Accumulated by the binning threads; consumed by the thread
    * completing the group.
    */
-  [[storage(6, read_write)]] uint (&instance_count_buf)[];
+  [[storage(7, read_write)]] uint (&instance_count_buf)[];
   [[storage(DRW_RESOURCE_ID_SLOT, write)]] uint (&resource_id_buf)[];
 
   [[push_constant]] int prototype_len;
@@ -158,7 +160,8 @@ struct GenerateCommand {
 
         uint vertex_len, vertex_first, base_index;
         if (use_meshlets) {
-          DrawMeshlet meshlet = meshlet_buf[group.meshlet_offset + m];
+          const uint instance_id = group.meshlet_offset + m;
+          DrawMeshlet meshlet = meshlet_buf[meshlet_instance_buf[instance_id].meshlet_id];
           vertex_len = uint(meshlet.vertex_count);
           vertex_first = uint(meshlet.vertex_start);
           base_index = uint(meshlet.base_index);
@@ -279,26 +282,49 @@ void command_gen([[resource_table]] GenerateCommand &srt,
     return;
   }
 
-  /* Single-view: a split group (more than one meshlet) gates on the per-meshlet bits, each
-   * visible meshlet drawing its own vertex range and instance region. A group with a single
-   * full-span meshlet — or no meshlets at all (e.g. `res_id == 0`) — gates on the per-resource
-   * bit: the full-span meshlet's verdict is that resource verdict, which the visibility pass
-   * computed without testing the meshlet itself. */
+  /* Single-view: a group with registered instances gates on the per-instance bits, each visible
+   * instance drawing its own vertex range and instance region. A full-span group (one meshlet
+   * covering the whole batch) additionally gates on the per-resource bit: its verdict is that
+   * resource verdict, which the visibility pass computed without testing the meshlet itself. A
+   * group with no registered instances (e.g. `res_id == 0`, or an expanded range) falls back to
+   * the per-resource bit. */
   /* `base_index < -1` marks a group whose vertex range is an expanded one (see
    * `DrawGroup::base_index`): meshlet ranges are in the original batch space and do not apply. */
-  const bool use_meshlets = (group.meshlet_count > 1) && (group.base_index >= -1);
+  const bool use_meshlets = (group.meshlet_count > 0) && (group.base_index >= -1);
+  const bool full_span = use_meshlets && (group.meshlet_count == 1u);
 
   bool is_visible;
   if (use_meshlets) {
-    /* The draw covers every meshlet of the mesh: it is visible as long as any one of them is. */
+    /* The group's instance range can span several resources of one batch (a mesh drawn by
+     * several objects). Each prototype only owns the instances of its own resource, so gate on
+     * the instance's resource id, not just the group range. A full-span group additionally
+     * gates on the per-resource bit. */
+    const bool resource_visible = (srt.visibility_buf[resource_id / 32u] &
+                                   (1u << (resource_id % 32u))) != 0;
     is_visible = false;
-    for (uint m = 0; m < group.meshlet_count && !is_visible; m++) {
-      uint bit_index = resource_id * uint(srt.meshlet_stride) + m;
-      is_visible = (srt.meshlet_visibility_buf[bit_index / 32u] & (1u << (bit_index % 32u))) != 0;
+    for (uint m = 0; m < group.meshlet_count; m++) {
+      const uint instance_id = group.meshlet_offset + m;
+      const MeshletInstance instance = srt.meshlet_instance_buf[instance_id];
+      if (instance.resource_id != resource_id) {
+        continue;
+      }
+      const bool meshlet_visible = (srt.meshlet_visibility_buf[instance_id / 32u] &
+                                    (1u << (instance_id % 32u))) != 0;
+      if (full_span) {
+        /* Full-span group: gate on the per-resource bit AND the meshlet bit. */
+        is_visible = resource_visible && meshlet_visible;
+      }
+      else {
+        /* Split group: visible as long as any meshlet is visible. */
+        is_visible = is_visible || meshlet_visible;
+      }
+      if (is_visible) {
+        break;
+      }
     }
   }
   else {
-    /* Full-span group (or no meshlets): fall back to object-level culling. */
+    /* No registered instances: fall back to object-level culling. */
     is_visible = (srt.visibility_buf[resource_id / 32u] & (1u << (resource_id % 32u))) != 0;
   }
 
@@ -307,11 +333,25 @@ void command_gen([[resource_table]] GenerateCommand &srt,
     const uint slot_stride = srt.use_custom_ids ? 2u : 1u;
     for (uint m = 0u; m < meshlet_count; m++) {
       if (use_meshlets) {
-        uint bit_index = resource_id * uint(srt.meshlet_stride) + m;
-        if ((srt.meshlet_visibility_buf[bit_index / 32u] & (1u << (bit_index % 32u))) == 0) {
+        const uint instance_id = group.meshlet_offset + m;
+        const MeshletInstance instance = srt.meshlet_instance_buf[instance_id];
+        if (instance.resource_id != resource_id) {
           continue;
         }
-        DrawMeshlet meshlet = srt.meshlet_buf[group.meshlet_offset + m];
+        const bool meshlet_visible = (srt.meshlet_visibility_buf[instance_id / 32u] &
+                                      (1u << (instance_id % 32u))) != 0;
+        if (!meshlet_visible) {
+          continue;
+        }
+        if (full_span) {
+          /* Full-span group: also gate on the per-resource bit. */
+          const bool resource_visible = (srt.visibility_buf[resource_id / 32u] &
+                                         (1u << (resource_id % 32u))) != 0;
+          if (!resource_visible) {
+            continue;
+          }
+        }
+        DrawMeshlet meshlet = srt.meshlet_buf[instance.meshlet_id];
         if (meshlet.vertex_count == 0) {
           /* Empty meshlet: its bit stays set by the visibility pass, but it draws nothing. */
           continue;

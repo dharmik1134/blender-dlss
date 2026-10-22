@@ -212,8 +212,8 @@ void ShadowPass::ShadowView::compute_visibility(ObjectBoundsBuf &bounds,
                                                 bool /*debug_freeze*/,
                                                 MatrixBuf & /*matrices*/,
                                                 MeshletBuf & /*meshlets*/,
-                                                MeshletObjectBuf & /*meshlet_objects*/,
-                                                uint /*meshlet_stride*/)
+                                                MeshletInstanceBuf & /*meshlet_instances*/,
+                                                uint /*instance_len*/)
 {
   /* TODO (Miguel Pozo): Add debug_freeze support */
 

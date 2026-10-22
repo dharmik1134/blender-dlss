@@ -34,7 +34,7 @@ using ObjectBoundsBuf = StorageArrayBuffer<ObjectBounds, 128>;
 using ObjectInfosBuf = StorageArrayBuffer<ObjectInfos, 128>;
 using VisibilityBuf = StorageArrayBuffer<uint, 4, true>;
 using MeshletBuf = StorageArrayBuffer<DrawMeshlet, 128>;
-using MeshletObjectBuf = StorageArrayBuffer<MeshletObject, 128>;
+using MeshletInstanceBuf = StorageArrayBuffer<MeshletInstance, 128>;
 using MatrixBuf = StorageArrayBuffer<ObjectMatrices, 128>;
 using MeshletVisibilityBuf = StorageArrayBuffer<uint, 4, true>;
 
@@ -58,9 +58,10 @@ class View {
   /** Result of the visibility computation. 1 bit or 1 or 2 word per resource ID per view. */
   VisibilityBuf visibility_buf_;
   /**
-   * Result of the per-meshlet visibility computation: one bit per (resource, meshlet) slot,
-   * `resource * meshlet_stride + local` meshlet. Filled alongside #visibility_buf_ when the
-   * manager registers meshlets for the view's resources.
+   * Result of the per-instance visibility computation: one bit per registered `MeshletInstance`
+   * (resource, meshlet pair), laid out contiguously so the bit index is the instance position.
+   * Filled alongside #visibility_buf_ when the manager registers meshlets for the view's
+   * resources.
    */
   MeshletVisibilityBuf meshlet_visibility_buf_;
   /* Fingerprint of the manager state when visibility was computed. */
@@ -262,8 +263,8 @@ class View {
                                   bool debug_freeze,
                                   MatrixBuf &matrices,
                                   MeshletBuf &meshlets,
-                                  MeshletObjectBuf &meshlet_objects,
-                                  uint meshlet_stride);
+                                  MeshletInstanceBuf &meshlet_instances,
+                                  uint instance_len);
   virtual VisibilityBuf &get_visibility_buffer();
   virtual MeshletVisibilityBuf &get_meshlet_visibility_buffer();
 

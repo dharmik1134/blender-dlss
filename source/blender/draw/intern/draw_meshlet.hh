@@ -43,9 +43,9 @@ struct Batch {
    */
   Span<DrawMeshlet> meshlets_;
   /**
-   * The manager `sync_counter_` of the frame in which #meshlets() was last registered with the
-   * manager; 0 = never registered. Per-manager stamping keeps a mesh registered once per manager
-   * per frame even when several managers (viewports) draw it.
+   * The manager `sync_counter_` of the sync in which #meshlets() was last registered; 0 = never
+   * registered. Per-manager stamping keeps a mesh registered once per manager, even when several
+   * managers (viewports) draw it.
    */
   uint meshlet_registered_sync_ = 0;
   /**
@@ -53,6 +53,14 @@ struct Batch {
    * the manager's current sync counter.
    */
   MeshletID meshlet_id_ = 0;
+  /**
+   * The last (batch, resource) pair registered into the instance buffer, and its first
+   * `MeshletInstance` index. Valid while #meshlet_registered_sync_ matches the manager's sync
+   * counter; used to skip re-appending the same pair when a batch is registered for a resource
+   * more than once (e.g. several prototypes compacting into one group).
+   */
+  uint meshlet_instance_res_ = 0;
+  MeshletID meshlet_instance_first_ = 0;
 
  public:
   MEM_CXX_CLASS_ALLOC_FUNCS("Batch")

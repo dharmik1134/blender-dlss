@@ -429,8 +429,8 @@ class ShadowPass {
                             bool debug_freeze,
                             MatrixBuf &matrices,
                             MeshletBuf &meshlets,
-                            MeshletObjectBuf &meshlet_objects,
-                            uint meshlet_stride) override;
+                            MeshletInstanceBuf &meshlet_instances,
+                            uint instance_len) override;
     VisibilityBuf &get_visibility_buffer() override;
   } view_ = {};
 

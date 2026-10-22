@@ -796,6 +796,7 @@ class DrawMultiBuf {
                          int view_len,
                          bool use_custom_ids,
                          MeshletBuf &meshlets,
+                         MeshletInstanceBuf &meshlet_instances,
                          MeshletVisibilityBuf &meshlet_visibility,
                          uint meshlet_stride);
 

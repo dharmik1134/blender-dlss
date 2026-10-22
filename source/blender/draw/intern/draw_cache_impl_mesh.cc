@@ -44,6 +44,7 @@
 #include "draw_subdivision.hh"
 
 #include "draw_cache_impl.hh" /* own include */
+#include "draw_resource.hh"
 #include "draw_context_private.hh"
 
 #include "mesh_extractors/extract_mesh.hh"

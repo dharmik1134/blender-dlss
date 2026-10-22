@@ -523,6 +523,43 @@ struct [[host_shared]] ObjectBounds {
   {
     bounding_corners[3].w = value;
   }
+  /**
+   * World-space AABB min corner decoded from `bounding_corners` (origin + 3 corner sides).
+   * Component-wise so it works on CPU and GPU alike.
+   */
+  float3 bounding_min() const
+  {
+    const float3 origin = float3(
+        bounding_corners[0].x, bounding_corners[0].y, bounding_corners[0].z);
+    const float3 e1 = origin +
+                      float3(bounding_corners[1].x, bounding_corners[1].y, bounding_corners[1].z);
+    const float3 e2 = origin +
+                      float3(bounding_corners[2].x, bounding_corners[2].y, bounding_corners[2].z);
+    const float3 e3 = origin +
+                      float3(bounding_corners[3].x, bounding_corners[3].y, bounding_corners[3].z);
+    float3 m = origin;
+    m.x = min(min(m.x, e1.x), min(e2.x, e3.x));
+    m.y = min(min(m.y, e1.y), min(e2.y, e3.y));
+    m.z = min(min(m.z, e1.z), min(e2.z, e3.z));
+    return m;
+  }
+  /** World-space AABB max corner decoded from `bounding_corners` (origin + 3 corner sides). */
+  float3 bounding_max() const
+  {
+    const float3 origin = float3(
+        bounding_corners[0].x, bounding_corners[0].y, bounding_corners[0].z);
+    const float3 e1 = origin +
+                      float3(bounding_corners[1].x, bounding_corners[1].y, bounding_corners[1].z);
+    const float3 e2 = origin +
+                      float3(bounding_corners[2].x, bounding_corners[2].y, bounding_corners[2].z);
+    const float3 e3 = origin +
+                      float3(bounding_corners[3].x, bounding_corners[3].y, bounding_corners[3].z);
+    float3 m = origin;
+    m.x = max(max(m.x, e1.x), max(e2.x, e3.x));
+    m.y = max(max(m.y, e1.y), max(e2.y, e3.y));
+    m.z = max(max(m.z, e1.z), max(e2.z, e3.z));
+    return m;
+  }
 
 #ifndef GPU_SHADER
   void sync();
@@ -636,38 +673,31 @@ inline void drw_meshlet_bounds_unpack(
 }
 
 /**
- * Index into the manager's per-frame meshlet array. Dense: one entry per distinct meshlet in the
- * frame, shared by every instance that draws it.
+ * Index into the manager's meshlet array. Dense: one entry per distinct meshlet, shared by every
+ * instance that draws it.
  */
 #ifndef GPU_SHADER
 using MeshletID = uint;
 #endif
 
 /**
- * Per-resource meshlet data, indexed by resource id. The meshlet range points into the dense
- * meshlet array, so a mesh drawn by N resources stores its meshlets once and all N resources
- * share the same range. A resource draws one mesh per frame: the range covers that mesh's
- * meshlets, and re-registering for another mesh replaces the range. `meshlet_count == 0` means
- * the resource draws no meshlets and its draw-calls fall back to object-level culling.
+ * One entry per (resource, meshlet) pair. This is the unit of per-meshlet
+ * visibility: the visibility pass culls each instance against its own resource's bounds and model
+ * matrix, and the command-gen pass reads the instance's bit to gate its draw. A mesh with M
+ * meshlets on one resource yields M instances; a multi-material object (one resource, several
+ * batches) yields a distinct, non-overlapping instance range per batch, so the materials' culling
+ * no longer collides. The quantization box the `packed_bounds` decode against is recovered from
+ * `ObjectBounds[resource_id]` (its `bounding_corners`).
  */
-struct [[host_shared]] MeshletObject {
-  /**
-   * Object-space AABB the meshlets' `packed_bounds` are quantized against (min corner). The
-   * visibility pass decodes each meshlet's bounds against this box before transforming to world
-   * space. The `uint` members are interleaved into the vector padding to match the standard SSBO
-   * layout (see #ObjectInfos).
-   */
-  packed_float3 bounds_min;
-  /** First `MeshletID` of this resource's meshlets in the meshlet array. */
-  uint meshlet_offset;
-  /** Object-space AABB max corner. */
-  packed_float3 bounds_max;
-  /** Number of meshlets this resource draws. */
-  uint meshlet_count;
+struct [[host_shared]] MeshletInstance {
+  /** First `MeshletID` of this instance's meshlet in the dense meshlet array. */
+  uint meshlet_id;
+  /** Resource this instance (meshlet) belongs to; recovers its bounds + matrix. */
+  uint resource_id;
 };
 
 #ifndef GPU_SHADER
-BLI_STATIC_ASSERT(sizeof(MeshletObject) == 32, "MeshletObject must be exactly 32 bytes")
+BLI_STATIC_ASSERT(sizeof(MeshletInstance) == 8, "MeshletInstance must be exactly 8 bytes")
 #endif
 /* -------------------------------------------------------------------- */
 /** \name Data quantization and packing
