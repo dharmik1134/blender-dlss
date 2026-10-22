@@ -41,20 +41,15 @@ void RealizeOnDomainOperation::execute()
   const Domain input_domain = this->get_input().domain();
   const Domain output_domain = target_domain_;
 
-  /* Create a transformation matrix that transforms the pixels in the data window from the data
-   * space to the virtual compositing space. This is done by first adding the data offset to go
-   * from the data space to the display space, then subtracting the center of the display window to
-   * go from the display space to the virtual compositing space. See the corrective translation
-   * function for more information on its function. */
-  const float2 input_center = float2(input_domain.display_size) / 2.0f;
-  const float2 input_translation = float2(input_domain.data_offset) - input_center +
+  /* Center the input and output using data_size directly (pre-regression logic),
+   * avoiding the buggy display_size and data_offset shifts. */
+  const float2 input_translation = -float2(input_domain.data_size) / 2.0f +
                                    this->compute_corrective_translation();
   const float3x3 input_data_to_virtual = math::translate(input_domain.transformation,
                                                          input_translation);
 
   /* Same as above but for the output domain. */
-  const float2 output_center = float2(output_domain.display_size) / 2.0f;
-  const float2 output_translation = float2(output_domain.data_offset) - output_center;
+  const float2 output_translation = -float2(output_domain.data_size) / 2.0f;
   const float3x3 output_data_to_virtual = math::translate(output_domain.transformation,
                                                           output_translation);
 
@@ -63,7 +58,7 @@ void RealizeOnDomainOperation::execute()
   const float3x3 output_data_to_input_data = virtual_to_input_data * output_data_to_virtual;
 
   /* Create a transformation matrix from the output integer texel to the input normalized sampler
-   * coordinates. This is done by adding 0.5 to evaluate the output at the center if pixels and
+   * coordinates. This is done by adding 0.5 to evaluate the output at the center of pixels and
    * dividing by the input size to get normalized coordinates. */
   const float3x3 output_texel_to_output_data = math::from_location<float3x3>(float2(0.5f));
   const float3x3 input_data_to_input_sampler = math::from_scale<float3x3, 2>(
