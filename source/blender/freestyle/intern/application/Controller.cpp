@@ -30,7 +30,7 @@ extern "C" {
 #include "../scene_graph/VertexRep.h"
 
 #include "../stroke/PSStrokeRenderer.h"
-#include "../stroke/StrokeTesselator.h"
+#include "../stroke/StrokeTessellator.h"
 #include "../stroke/StyleModule.h"
 #include "../stroke/TextStrokeRenderer.h"
 
@@ -39,7 +39,7 @@ extern "C" {
 
 #include "../view_map/SteerableViewMap.h"
 #include "../view_map/ViewMap.h"
-#include "../view_map/ViewMapTesselator.h"
+#include "../view_map/ViewMapTessellator.h"
 
 #include "../winged_edge/Curvature.h"
 #include "../winged_edge/WEdge.h"

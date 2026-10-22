@@ -7,7 +7,7 @@
  * \brief Class to build a Node Tree designed to be displayed from a set of strokes structure.
  */
 
-#include "StrokeTesselator.h"
+#include "StrokeTessellator.h"
 #include "StrokeAdvancedIterators.h"
 
 #include "../scene_graph/NodeGroup.h"

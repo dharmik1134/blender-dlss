@@ -7,7 +7,7 @@
  * \brief Class to build a Node Tree designed to be displayed from a Silhouette View Map structure.
  */
 
-#include "ViewMapTesselator.h"
+#include "ViewMapTessellator.h"
 
 namespace Freestyle {
 
