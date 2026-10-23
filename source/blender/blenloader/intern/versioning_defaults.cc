@@ -201,7 +201,7 @@ static void blo_update_defaults_screen(bScreen *screen,
                                     SEQ_TIMELINE_STRIP_END_THUMBNAILS;
       seq->preview_overlay.flag |= SEQ_PREVIEW_SHOW_OUTLINE_SELECTED;
       seq->cache_overlay.flag = SEQ_CACHE_SHOW | SEQ_CACHE_SHOW_FINAL_OUT;
-      seq->draw_flag |= SEQ_DRAW_TRANSFORM_PREVIEW;
+      seq->draw_flag |= SEQ_DRAW_EDIT_POINT_PREVIEW;
     }
     else if (area.spacetype == SPACE_TEXT) {
       /* Show syntax and line numbers in Script workspace text editor. */
@@ -460,6 +460,8 @@ static void blo_update_defaults_scene(Main *bmain, Scene *scene)
   scene->r.bake.im_format.exr_flag |= R_IMF_EXR_FLAG_MULTIPART;
 
   scene->r.compositor_device = SCE_COMPOSITOR_DEVICE_GPU;
+  scene->r.compositor_cache_flags = SCE_COMPOSITOR_CACHE_FRAMES;
+  scene->r.compositor_proxy_flags = CompositorProxyFlags::AdaptToRenderScale;
 
   /* Don't enable compositing nodes. */
   if (scene->nodetree) {
@@ -640,7 +642,6 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       ma = static_cast<Material *>(
           BLI_findstring(&bmain->materials, "Solid Stroke", offsetof(ID, name) + 2));
       if (ma != nullptr) {
-        ma->gp_style->mix_rgba[3] = 1.0f;
         ma->gp_style->texture_offset[0] = -0.5f;
         ma->gp_style->mix_factor = 0.5f;
       }
@@ -650,7 +651,6 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
           BLI_findstring(&bmain->materials, "Solid Fill", offsetof(ID, name) + 2));
       if (ma != nullptr) {
         ma->gp_style->flag &= ~GP_MATERIAL_STROKE_SHOW;
-        ma->gp_style->mix_rgba[3] = 1.0f;
         ma->gp_style->texture_offset[0] = -0.5f;
         ma->gp_style->mix_factor = 0.5f;
       }
