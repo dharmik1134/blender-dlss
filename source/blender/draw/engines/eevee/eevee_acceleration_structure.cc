@@ -83,7 +83,10 @@ void AccelerationStructureModule::sync_object(const ObjectHandle &ob_handle)
     const uint32_t custom_index = mesh_to_custom_index_.lookup_or_add(
         &DRW_object_get_data_for_drawing<Mesh>(*ob), mesh_to_custom_index_.size());
     for (int i : IndexRange(ob_handle.instances_count())) {
-      tlas_->add_instance(*blas, ob_handle.object_to_world(i), custom_index, mask);
+      gpu::InstanceID instance_id = tlas_->add_instance(
+          *blas, ob_handle.object_to_world(i), custom_index, mask);
+      const uint resource_id = ob_handle.res_handle.sub_handle(i).raw();
+      instance_id_to_resource_id_.get_or_resize(instance_id.id) = resource_id;
     }
   }
 }
@@ -123,6 +126,7 @@ void AccelerationStructureModule::end_sync()
     info.index_base = indices->index_base_get();
   }
   mesh_infos_.push_update();
+  instance_id_to_resource_id_.push_update();
 
   tlas_->build();
   needs_update_ = false;

@@ -17,6 +17,7 @@ struct AccelerationStructure {
   [[storage_array(NORMALS_BUFFERS_SLOT, read)]] const uint (&normals_buffers)[][];
   [[storage_array(INDEX_BUFFERS_SLOT, read)]] const uint (&indices_buffers)[][];
   [[storage(AS_MESH_INFO_BUF_SLOT, read)]] const RayQueryMeshInfo (&mesh_infos)[];
+  [[storage(AS_INSTANCE_ID_MAP_BUF_SLOT, read)]] const uint (&instance_id_to_resource_id)[];
 
   uint load_vertex_index(uint mesh_index, uint element_index) const
   {

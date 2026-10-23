@@ -307,6 +307,7 @@
 /* We don't have more engine slots (0-7) and the Draw module uses (8-11).
  * Slot limits only affects OpenGL, where ray queries are not available, so we should be fine. */
 #define AS_MESH_INFO_BUF_SLOT 12
+#define AS_INSTANCE_ID_MAP_BUF_SLOT 13
 
 /* Only during pre-pass. */
 #define VELOCITY_OBJ_PREV_BUF_SLOT 0
