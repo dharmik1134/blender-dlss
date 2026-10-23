@@ -656,14 +656,6 @@ void select_adjacent(bke::CurvesGeometry &curves,
           selection_typed[point] = true;
         }
       }
-      if (deselect) {
-        if (!selection_typed[first_point]) {
-          selection_typed[first_point] = true;
-        }
-        if (!selection_typed[last_point]) {
-          selection_typed[last_point] = true;
-        }
-      }
       /* Handle cyclic curve case. */
       if (cyclic[curve]) {
         if (selection_typed[first_point] != selection_typed[last_point]) {
