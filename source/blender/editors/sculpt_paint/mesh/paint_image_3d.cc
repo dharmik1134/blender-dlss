@@ -430,7 +430,12 @@ BLI_NOINLINE static void paint_blend_pixels_color_managed(
   }
 }
 
-std::optional<IndexRemainder> index_remainder_in(Span<int> offsets, const int i)
+struct IndexRemainder {
+  int index;
+  int remainder;
+};
+
+static std::optional<IndexRemainder> index_remainder_in(Span<int> offsets, const int i)
 {
   for (const int offset_i : offsets.index_range().drop_front(1)) {
     if (i < offsets[offset_i]) {
@@ -440,7 +445,7 @@ std::optional<IndexRemainder> index_remainder_in(Span<int> offsets, const int i)
   return std::nullopt;
 }
 
-float4 scene_linear_pixel_get(
+inline static float4 scene_linear_pixel_get(
     const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
     const Map<image::TileNumber, BufferType> &tile_buffers,
     const Span<image::TileNumber> tile_index_to_number,
@@ -474,8 +479,7 @@ float4 scene_linear_pixel_get(
 }
 
 /* TODO: Maybe we need to collect all the entries first, in parallel, then convert / average
- * into scene linear? It's more important for us to paralellize on the gathering rather
- * thttps://stackoverflow.com/questions/13697265/static-const-double-cannot-have-an-in-class-initializer-why-is-it-sohan
+ * into scene linear? It's more important for us to paralellize on the gathering rather than
  * the row proessing here. */
 static void average_pixels(const int start,
                            const int size,
