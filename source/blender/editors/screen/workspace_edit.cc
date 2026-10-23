@@ -811,8 +811,7 @@ static wmOperatorStatus workspace_drag_invoke(bContext *C,
   }
 
   WorkSpace *workspace = workspace_context_get(C);
-  wmDrag *drag = WM_drag_data_create(C, 0, WM_DRAG_ID, nullptr, WM_DRAG_NOP);
-  WM_drag_add_local_ID(drag, &workspace->id, nullptr);
+  wmDrag *drag = WM_drag_data_create(C, 0, WM_DRAG_ID, &workspace->id, WM_DRAG_NOP);
   WM_event_start_prepared_drag(C, drag);
   ED_region_tag_redraw(CTX_wm_region(C));
 

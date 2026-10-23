@@ -18,6 +18,7 @@
 
 #include "DNA_material_types.h"
 #include "DNA_space_types.h"
+#include "DNA_workspace_types.h"
 
 #include "MEM_guardedalloc.h"
 
@@ -159,7 +160,7 @@ static std::string drop_material_tooltip(bContext *C,
 /** \} */
 
 static std::string workspace_drop_tooltip(bContext *C,
-                                          wmDrag * /*drag*/,
+                                          wmDrag *drag,
                                           const int xy[2],
                                           wmDropBox * /*drop*/)
 {
@@ -168,10 +169,15 @@ static std::string workspace_drop_tooltip(bContext *C,
   wmWindow *win = CTX_wm_window(C);
   WorkSpace *drop_workspace = reinterpret_cast<WorkSpace *>(
       ui::context_mouse_over_but_get_tab_ID(C, win->runtime->eventstate, rect));
-  // ID *id = drag->ids.first()->id;
+  ID *id = drag->ids.first()->id;
 
-  bool after = (xy[0] > (rect.xmax + rect.xmin) * 0.5);
-  return after ? "After" : "Before";
+  const bool after = (xy[0] > (rect.xmax + rect.xmin) * 0.5);
+  if (after) {
+    return fmt::format(
+        fmt::runtime(TIP_("Move {} after {}")), id->name + 2, drop_workspace->id.name + 2);
+  }
+  return fmt::format(
+      fmt::runtime(TIP_("Move {} before {}")), id->name + 2, drop_workspace->id.name + 2);
 }
 
 static bool workspace_drop_poll(bContext *C, wmDrag *drag, const wmEvent * /*event*/)
