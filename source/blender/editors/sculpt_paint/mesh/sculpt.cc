@@ -6456,7 +6456,7 @@ void ensure_cache(Object &object)
 
 }  // namespace islands
 
-float4x4 cube_tip_init(const Sculpt & /*sd*/, const Object &ob, const Brush &brush)
+float4x4 cube_tip_init(const Object &ob, const Brush &brush)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
   float4x4 unused;
