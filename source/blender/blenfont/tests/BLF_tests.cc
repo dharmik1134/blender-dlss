@@ -241,6 +241,15 @@ TEST_F(BlfShapingTest, space_glyph_bounds_span_advance)
   close_font(id);
 }
 
+TEST_F(BlfShapingTest, control_characters_advance)
+{
+  const int id = open_font("Ahem.ttf");
+  BLF_size(id, 100.0f);
+  EXPECT_EQ(BLF_width(id, "X\rX", 3), BLF_width(id, "XX", 2));
+  EXPECT_EQ(BLF_width(id, "X\tX", 3), BLF_width(id, "X X", 3));
+  close_font(id);
+}
+
 TEST_F(BlfShapingTest, script_fallback_disabled)
 {
   const char sample[] = "Шрифт";

@@ -254,7 +254,13 @@ ShapingData::ShapingData(FontBLF *font,
 
     /* Is the current font ideal for this script? */
     segment_font = font;
-    if (!ELEM(script, HB_SCRIPT_COMMON, HB_SCRIPT_INHERITED, HB_SCRIPT_UNKNOWN, HB_SCRIPT_LATIN)) {
+    if (!ELEM(script,
+              HB_SCRIPT_COMMON,
+              HB_SCRIPT_INHERITED,
+              HB_SCRIPT_UNKNOWN,
+              HB_SCRIPT_INVALID,
+              HB_SCRIPT_LATIN))
+    {
       size_t script_char = segment_start;
       for (size_t ci = segment_start; ci < segment_start + segment_len; ci++) {
         if (!ELEM(hb_unicode_script(hb_unicode_funcs_get_default(), str32[ci]),
@@ -301,11 +307,15 @@ ShapingData::ShapingData(FontBLF *font,
       const uint32_t cluster = std::min(hb_glyph_info[i].cluster, uint32_t(char_count - 1));
       const char32_t codepoint = str32[cluster];
       GlyphBLF *g = blf_glyph_ensure(font, gc, codepoint, glyph_id, segment_font);
+      const bool is_control = codepoint < 32;
       int advance;
-      if (font->flags & BLF_MONOSPACED) {
-        advance = ft_pix_from_int(cwidth) * BLI_wcwidth_safe(codepoint);
+      if (is_control && !g) {
+        advance = 0;
       }
-      else if (g && g->font != segment_font) {
+      else if (font->flags & BLF_MONOSPACED) {
+        advance = ft_pix_from_int(cwidth) * BLI_wcwidth_safe(is_control ? g->c : codepoint);
+      }
+      else if (is_control || (g && g->font != segment_font)) {
         advance = g->advance_x;
       }
       else {
