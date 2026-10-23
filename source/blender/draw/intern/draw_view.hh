@@ -64,6 +64,10 @@ class View {
    * resources.
    */
   MeshletVisibilityBuf meshlet_visibility_buf_;
+  /* Allocated size of #meshlet_visibility_buf_; the allocation only grows (see
+   * meshlet_visibility_setup) so a view redispatched at different instance counts within a
+   * frame does not recreate the GPU buffer each time. */
+  uint meshlet_visibility_alloc_words_ = 0;
   /* Fingerprint of the manager state when visibility was computed. */
   uint64_t manager_fingerprint_ = 0;
 
@@ -267,6 +271,11 @@ class View {
                                   uint instance_len);
   virtual VisibilityBuf &get_visibility_buffer();
   virtual MeshletVisibilityBuf &get_meshlet_visibility_buffer();
+  /**
+   * Size #meshlet_visibility_buf_ (grow-only) for \a instance_len bits and clear it to
+   * all-visible, so a compute pass can then mask the culled instances.
+   */
+  void meshlet_visibility_setup(uint instance_len);
 
   bool has_computed_visibility() const
   {

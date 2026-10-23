@@ -1265,7 +1265,7 @@ void ShadowModule::ShadowView::compute_visibility(ObjectBoundsBuf &bounds,
                                                   MatrixBuf & /*matrices*/,
                                                   MeshletBuf & /*meshlets*/,
                                                   MeshletInstanceBuf & /*meshlet_instances*/,
-                                                  uint /*instance_len*/)
+                                                  uint instance_len)
 {
   GPU_debug_group_begin("View.compute_visibility");
 
@@ -1280,6 +1280,10 @@ void ShadowModule::ShadowView::compute_visibility(ObjectBoundsBuf &bounds,
   const uint32_t data = 0xFFFFFFFFu;
   GPU_storagebuf_clear(visibility_buf_, data);
 
+  /* Per-instance bits: left all-visible. The shadow depth draw clips against each light's
+   * frustum, so unmasked instances cost only rasterization; this also keeps the buffer sized
+   * for the pass's instance list (its command generation reads the bits). */
+  meshlet_visibility_setup(instance_len);
   if (do_visibility_) {
     gpu::Shader *shader = inst_.shaders.static_shader_get(SHADOW_VIEW_VISIBILITY);
     GPU_shader_bind(shader);

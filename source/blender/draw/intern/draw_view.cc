@@ -254,6 +254,23 @@ void View::compute_procedural_bounds()
   GPU_debug_group_end();
 }
 
+void View::meshlet_visibility_setup(uint instance_len)
+{
+  /* The allocation is grow-only: within one frame a view is redispatched whenever the manager's
+   * instance list changes (each pass registers its own instances), so sizing the buffer to the
+   * exact count would recreate the GPU buffer on every redispatch. Keeping the largest size seen
+   * so far makes those redispatches cheap; the clear below covers the whole allocation, and bits
+   * beyond the current instance count are never read (a pass only references instances registered
+   * up to its own submit, which always triggers a dispatch over the full current list). */
+  uint words = ceil_to_multiple_u(max_ii(1, divide_ceil_u(instance_len, 32)), 4);
+  words = max_ii(words, meshlet_visibility_alloc_words_);
+  if (meshlet_visibility_buf_.size() != words) {
+    meshlet_visibility_buf_.resize(words);
+  }
+  meshlet_visibility_alloc_words_ = words;
+  GPU_storagebuf_clear(meshlet_visibility_buf_, 0xFFFFFFFFu);
+}
+
 void View::compute_visibility(ObjectBoundsBuf &bounds,
                               ObjectInfosBuf & /*infos*/,
                               uint resource_len,
@@ -293,11 +310,7 @@ void View::compute_visibility(ObjectBoundsBuf &bounds,
   /* Per-instance bits: one bit per registered (resource, meshlet) pair, laid out contiguously so
    * the index is the `MeshletInstance` position. Cleared to all-visible; the pass masks the
    * culled ones. With no registered instance the buffer stays empty. */
-  uint meshlet_words_len = ceil_to_multiple_u(max_ii(1, divide_ceil_u(instance_len, 32)), 4);
-  meshlet_visibility_buf_.resize(meshlet_words_len);
-  if (instance_len > 0) {
-    GPU_storagebuf_clear(meshlet_visibility_buf_, 0xFFFFFFFFu);
-  }
+  meshlet_visibility_setup(instance_len);
 
   if (do_visibility_) {
     gpu::Shader *shader = DRW_shader_draw_visibility_compute_get();
