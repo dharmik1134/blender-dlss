@@ -3720,7 +3720,7 @@ static void wm_window_text_cursor_region_tag(ARegion *region)
     ED_region_tag_redraw_editor_overlays(region);
   }
   else if (!std::holds_alternative<std::monostate>(region->runtime->text_cursor_overlay->rect)) {
-    region->runtime->do_draw |= RGN_DRAW_TEXT_CURSOR;
+    region->runtime->do_draw |= RGN_DRAW_TEXT_CURSOR_BLINK;
   }
 }
 

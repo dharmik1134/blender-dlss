@@ -1082,7 +1082,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
   /* Then do actual drawing of regions. */
   for (ARegion &region : area->regionbase) {
     /* Don't do redraw when it's only tagged for text cursor blink. */
-    if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR) {
+    if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR_BLINK) {
       region.runtime->do_draw = 0;
       continue;
     }
@@ -1182,7 +1182,7 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
       continue;
     }
     /* Don't do redraw when it's only tagged for text cursor blink. */
-    if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR) {
+    if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR_BLINK) {
       region.runtime->do_draw = 0;
       continue;
     }
