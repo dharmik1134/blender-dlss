@@ -3287,7 +3287,13 @@ void (*BKE_grease_pencil_batch_cache_free_cb)(GreasePencil *grease_pencil) = nul
 
 void BKE_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode)
 {
-  if (grease_pencil->runtime && grease_pencil->runtime->batch_cache) {
+  if (grease_pencil->runtime == nullptr) {
+    return;
+  }
+  /* The draw cache is owned by the original data so that it survives the
+   * recreation of evaluated data on every geometry update. */
+  GreasePencil *owner = DEG_get_original(grease_pencil);
+  if (owner->runtime && owner->runtime->batch_cache) {
     BKE_grease_pencil_batch_cache_dirty_tag_cb(grease_pencil, mode);
   }
 }
