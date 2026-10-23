@@ -603,6 +603,7 @@ if(WITH_GTESTS)
     tests/BLI_string_test.cc
     tests/BLI_string_utf8_test.cc
     tests/BLI_string_utils_test.cc
+    tests/BLI_structure_of_array_conversion_test.cc
     tests/BLI_structure_of_array_test.cc
     tests/BLI_task_graph_test.cc
     tests/BLI_task_test.cc
