@@ -241,6 +241,23 @@ TEST_F(BlfShapingTest, space_glyph_bounds_span_advance)
   close_font(id);
 }
 
+TEST_F(BlfShapingTest, script_fallback_disabled)
+{
+  const char sample[] = "Шрифт";
+  const int id = open_font("Ahem.ttf");
+  BLF_enable(id, BLF_NO_FALLBACK);
+  BLF_size(id, 100.0f);
+  const float width = BLF_width(id, sample, sizeof(sample));
+
+  const int fallback_id = BLF_load(font_path("Roboto.ttf").c_str());
+  BLF_enable(fallback_id, BLF_DEFAULT);
+  BLF_cache_clear();
+  EXPECT_EQ(BLF_width(id, sample, sizeof(sample)), width);
+
+  BLF_unload_id(fallback_id);
+  close_font(id);
+}
+
 class BlfWrappingMinimalTest : public bke::BlenderGTestBase {};
 
 TEST_F(BlfWrappingMinimalTest, wrap_overflow_ascii)

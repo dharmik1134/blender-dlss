@@ -795,7 +795,7 @@ static bool blf_font_has_coverage_bit(const FontBLF *font, const int coverage_bi
 FontBLF *blf_font_script_ensure(FontBLF *font, const uint charcode)
 {
   FontBLF *ideal = font;
-  if (blf_get_char_index(font, charcode)) {
+  if (blf_get_char_index(font, charcode) || (font->flags & BLF_NO_FALLBACK)) {
     return font;
   }
   /* Not found in main font, so look in the others. */
