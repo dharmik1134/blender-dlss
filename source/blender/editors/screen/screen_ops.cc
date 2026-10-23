@@ -4365,6 +4365,10 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   bool found = false;
 
   ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
+  if (!markers) {
+    BKE_report(op->reports, RPT_INFO, "No markers to jump to");
+    return OPERATOR_CANCELLED;
+  }
 
   /* Find matching marker in the right direction. */
   for (TimeMarker &marker : *markers) {
