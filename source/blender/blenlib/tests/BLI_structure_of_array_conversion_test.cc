@@ -13,8 +13,8 @@
 namespace blender::tests {
 
 /* Cover scalar tails, SSE (4/8), AVX2 (8/16), and mixed remainders. */
-static const int64_t test_sizes[] = {
-    0, 1, 2, 3, 4, 5, 7, 8, 9, 12, 15, 16, 17, 19, 24, 31, 32, 33, 64, 100};
+static const int64_t test_sizes[] = {0,  1,  2,  3,  4,  5,  7,  8,  9,  12,
+                                     15, 16, 17, 19, 24, 31, 32, 33, 64, 100};
 
 TEST(structure_of_array_conversion, AosToSoa3x4byte)
 {
