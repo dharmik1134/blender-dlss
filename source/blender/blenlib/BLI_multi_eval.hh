@@ -248,6 +248,8 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
 
   if constexpr (UnrollLoop) {
 #if defined(__clang__)
+    /* 4 is a little arbitrary but seems to be a usual number. This could be made configurable but
+     * that's not worth it currently. */
     _Pragma("clang loop unroll_count(4)")
 #elif defined(__GNUC__)
     _Pragma("GCC unroll 4")
