@@ -37,12 +37,6 @@ struct PackedPixelRow {
   ushort uv_primitive_index;
 };
 
-/* TODO: Use IndexRange instead */
-struct ModifiedRowSpan {
-  int start = 0;
-  int size = 0;
-};
-
 /**
  * Node pixel data containing the pixels for a single UDIM tile.
  */
