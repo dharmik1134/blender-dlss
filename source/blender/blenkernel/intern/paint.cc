@@ -2055,8 +2055,9 @@ bool BKE_paint_calculate_rake_rotation(
     }
   }
   else {
-    paint_runtime.brush_texture_rotation = paint_runtime.brush_texture_rotation_sec =
-        paint_runtime.brush_tip_rotation = 0.0f;
+    paint_runtime.brush_texture_rotation = 0.0f;
+    paint_runtime.brush_texture_rotation_sec = 0.0f;
+    paint_runtime.brush_tip_rotation = 0.0f;
     ok = true;
   }
   return ok;
