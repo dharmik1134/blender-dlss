@@ -16,6 +16,7 @@
 #include "BLI_index_range.hh"
 #include "BLI_simd.hh"
 #include "BLI_structure_of_array_conversion.hh"
+#include "BLI_system.hh"
 
 namespace blender {
 
@@ -501,7 +502,7 @@ void aos_to_soa_3x4byte(const int64_t size,
   uint32_t *b = static_cast<uint32_t *>(b_);
   uint32_t *c = static_cast<uint32_t *>(c_);
 #if BLI_SOA_USE_AVX2_TRY
-  static const bool use_avx2 = __builtin_cpu_supports("avx2");
+  static const bool use_avx2 = BLI_cpu_support_avx2();
   if (use_avx2) {
     aos_to_soa_3x4byte_avx2_impl(size, src, a, b, c);
     return;
@@ -529,7 +530,7 @@ void soa_to_aos_3x4byte(const int64_t size,
   const uint32_t *c = static_cast<const uint32_t *>(c_);
   uint32_t *dst = static_cast<uint32_t *>(dst_);
 #if BLI_SOA_USE_AVX2_TRY
-  static const bool use_avx2 = __builtin_cpu_supports("avx2");
+  static const bool use_avx2 = BLI_cpu_support_avx2();
   if (use_avx2) {
     soa_to_aos_3x4byte_avx2_impl(size, a, b, c, dst);
     return;
@@ -559,7 +560,7 @@ void aos_to_soa_4x4byte(const int64_t size,
   uint32_t *c = static_cast<uint32_t *>(c_);
   uint32_t *d = static_cast<uint32_t *>(d_);
 #if BLI_SOA_USE_AVX2_TRY
-  static const bool use_avx2 = __builtin_cpu_supports("avx2");
+  static const bool use_avx2 = BLI_cpu_support_avx2();
   if (use_avx2) {
     aos_to_soa_4x4byte_avx2_impl(size, src, a, b, c, d);
     return;
@@ -590,7 +591,7 @@ void soa_to_aos_4x4byte(const int64_t size,
   const uint32_t *d = static_cast<const uint32_t *>(d_);
   uint32_t *dst = static_cast<uint32_t *>(dst_);
 #if BLI_SOA_USE_AVX2_TRY
-  static const bool use_avx2 = __builtin_cpu_supports("avx2");
+  static const bool use_avx2 = BLI_cpu_support_avx2();
   if (use_avx2) {
     soa_to_aos_4x4byte_avx2_impl(size, a, b, c, d, dst);
     return;
