@@ -3734,6 +3734,7 @@ void cache_calc_brushdata_symm(StrokeCache &cache,
 
   cache.initial_location_symm = symmetry_flip(cache.initial_location, symm);
   cache.initial_normal_symm = symmetry_flip(cache.initial_normal, symm);
+  cache.tip_motion_normal_symm = symmetry_flip(cache.tip_motion_normal, symm);
 
   /* XXX This reduces the length of the grab delta if it approaches the line of symmetry
    * XXX However, a different approach appears to be needed. */
