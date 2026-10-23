@@ -13,15 +13,23 @@
  * very small and the behavior is well defined.
  */
 
+#include "BLI_index_range.hh"
+#include "BLI_simd.hh"
 #include "BLI_structure_of_array_conversion.hh"
 
 namespace blender {
 
 #if (defined(__GNUC__) || defined(__clang__)) && (defined(__x86_64__) || defined(__i386__))
-#  define BLI_SOA_USE_X86_64_SIMD 1
+#  define BLI_SOA_USE_X86_64_ASM BLI_HAVE_SSE2
+#  define BLI_SOA_USE_AVX2_TRY BLI_HAVE_SSE2
+#  define BLI_SOA_USE_SSE2 BLI_HAVE_SSE2
+#else
+#  define BLI_SOA_USE_X86_64_ASM 0
+#  define BLI_SOA_USE_AVX2_TRY 0
+#  define BLI_SOA_USE_SSE2 0
 #endif
 
-#ifdef BLI_SOA_USE_X86_64_SIMD
+#if BLI_SOA_USE_X86_64_ASM
 
 namespace {
 using float4_block = float[4];
@@ -482,7 +490,7 @@ using float32_block = float[32];
   }
 }
 
-#endif /* BLI_SOA_USE_X86_64_SIMD */
+#endif /* BLI_SOA_USE_X86_64_ASM */
 
 void aos_to_soa_3x4byte(const int64_t size,
                         const void *__restrict src_,
@@ -494,14 +502,15 @@ void aos_to_soa_3x4byte(const int64_t size,
   uint32_t *a = static_cast<uint32_t *>(a_);
   uint32_t *b = static_cast<uint32_t *>(b_);
   uint32_t *c = static_cast<uint32_t *>(c_);
-#ifdef BLI_SOA_USE_X86_64_SIMD
+#ifdef BLI_SOA_USE_AVX2_TRY
   static const bool use_avx2 = __builtin_cpu_supports("avx2");
   if (use_avx2) {
     aos_to_soa_3x4byte_avx2_impl(size, src, a, b, c);
+    return;
   }
-  else {
-    aos_to_soa_3x4byte_sse_impl(size, src, a, b, c);
-  }
+#endif
+#if BLI_SOA_USE_SSE2
+  aos_to_soa_3x4byte_sse_impl(size, src, a, b, c);
 #else
   for (const int64_t i : IndexRange(size)) {
     a[i] = src[i * 3];
@@ -521,14 +530,15 @@ void soa_to_aos_3x4byte(const int64_t size,
   const uint32_t *b = static_cast<const uint32_t *>(b_);
   const uint32_t *c = static_cast<const uint32_t *>(c_);
   uint32_t *dst = static_cast<uint32_t *>(dst_);
-#ifdef BLI_SOA_USE_X86_64_SIMD
+#ifdef BLI_SOA_USE_AVX2_TRY
   static const bool use_avx2 = __builtin_cpu_supports("avx2");
   if (use_avx2) {
     soa_to_aos_3x4byte_avx2_impl(size, a, b, c, dst);
+    return;
   }
-  else {
-    soa_to_aos_3x4byte_sse_impl(size, a, b, c, dst);
-  }
+#endif
+#if BLI_SOA_USE_SSE2
+  soa_to_aos_3x4byte_sse_impl(size, a, b, c, dst);
 #else
   for (const int64_t i : IndexRange(size)) {
     dst[i * 3] = a[i];
@@ -550,14 +560,15 @@ void aos_to_soa_4x4byte(const int64_t size,
   uint32_t *b = static_cast<uint32_t *>(b_);
   uint32_t *c = static_cast<uint32_t *>(c_);
   uint32_t *d = static_cast<uint32_t *>(d_);
-#ifdef BLI_SOA_USE_X86_64_SIMD
+#ifdef BLI_SOA_USE_AVX2_TRY
   static const bool use_avx2 = __builtin_cpu_supports("avx2");
   if (use_avx2) {
     aos_to_soa_4x4byte_avx2_impl(size, src, a, b, c, d);
+    return;
   }
-  else {
-    aos_to_soa_4x4byte_sse_impl(size, src, a, b, c, d);
-  }
+#endif
+#if BLI_SOA_USE_SSE2
+  aos_to_soa_4x4byte_sse_impl(size, src, a, b, c, d);
 #else
   for (const int64_t i : IndexRange(size)) {
     a[i] = src[i * 4];
@@ -580,14 +591,15 @@ void soa_to_aos_4x4byte(const int64_t size,
   const uint32_t *c = static_cast<const uint32_t *>(c_);
   const uint32_t *d = static_cast<const uint32_t *>(d_);
   uint32_t *dst = static_cast<uint32_t *>(dst_);
-#ifdef BLI_SOA_USE_X86_64_SIMD
+#ifdef BLI_SOA_USE_AVX2_TRY
   static const bool use_avx2 = __builtin_cpu_supports("avx2");
   if (use_avx2) {
     soa_to_aos_4x4byte_avx2_impl(size, a, b, c, d, dst);
+    return;
   }
-  else {
-    soa_to_aos_4x4byte_sse_impl(size, a, b, c, d, dst);
-  }
+#endif
+#if BLI_SOA_USE_SSE2
+  soa_to_aos_4x4byte_sse_impl(size, a, b, c, d, dst);
 #else
   for (const int64_t i : IndexRange(size)) {
     dst[i * 4] = a[i];
