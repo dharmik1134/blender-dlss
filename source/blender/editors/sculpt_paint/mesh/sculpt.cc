@@ -5664,9 +5664,7 @@ static void stroke_cache_update(ViewContext &vc,
    * datablock. */
   const float tip_rotation = paint_runtime.brush_rotation;
 
-  /* Convert view's brush transverse direction to object-space,
-   * i.e. the normal of the plane described by the motion. The symmetry passes derive their own
-   * direction from this one in #cache_calc_brushdata_symm. */
+  /* Calculate brush's 3D normal direction from screen-space rotation. */
   cache.tip_motion_normal = calc_motion_normal_from_angle(*cache.vc, cache.location, tip_rotation);
 
   cache.iteration_count++;
