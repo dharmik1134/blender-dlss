@@ -63,7 +63,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   parallel_sort(order.begin(), order.end(), comparator);
 
   Vector<std::string> sorted_names(names.size());
-  Vector<std::string> sorted_parent_names(names.size());
+  Vector<std::string> sorted_parent_names(parent_names.size());
 
   for (const int i : order.index_range()) {
     sorted_names[i] = names[i];
