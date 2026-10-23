@@ -213,6 +213,10 @@ ShapingData::ShapingData(FontBLF *font,
     tmp_offset += size_t(BLI_str_utf8_from_unicode_len(str32[ci]));
   }
 
+  if (str32[char_count - 1] == 0x00AD) {
+    str32[char_count - 1] = U'-';
+  }
+
   /* Process text by script segments. HarfBuzz requires text to be
    * shaped in runs of the same script, direction, and font. We break
    * on script changes, ignoring Common/Inherited which can merge. */

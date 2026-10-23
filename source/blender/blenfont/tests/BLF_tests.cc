@@ -434,6 +434,25 @@ TEST_F(BlfWrappingTypographicalTest, wrap_typographical_dash)
   close_font(id);
 }
 
+TEST_F(BlfWrappingTypographicalTest, wrap_typographical_soft_hyphen)
+{
+  const char sample[] =
+      "xxxxxxxxxxxxxx"
+      "\xC2\xAD"
+      "xxxxxxxxxxxxxxxxxxxxx";
+  const char line_hyphenated[] = "xxxxxxxxxxxxxx-";
+  int id = open_font("Roboto.ttf");
+  BLF_size(id, 10.0f);
+  const float width = BLF_width(id, sample, sizeof(sample));
+  Vector<StringRef> wrapped = BLF_string_wrap(
+      id, sample, int(float(width) * 0.7f), BLFWrapMode::Typographical);
+  ASSERT_EQ(wrapped.size(), 2);
+  EXPECT_TRUE(wrapped[0].endswith("\xC2\xAD"));
+  EXPECT_EQ(BLF_width(id, wrapped[0].data(), wrapped[0].size()),
+            BLF_width(id, line_hyphenated, sizeof(line_hyphenated)));
+  close_font(id);
+}
+
 TEST_F(BlfWrappingTypographicalTest, wrap_typographical_CJK)
 {
   /* Do not break on dash, hyphen, em dash if previous is space. */

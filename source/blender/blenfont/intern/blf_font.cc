@@ -1041,6 +1041,8 @@ static void blf_font_wrap_apply(FontBLF *font,
     size_t start, last[2];
   } wrap = {max_pixel_width != -1 ? ft_pix_from_int(max_pixel_width) : INT_MAX, 0, {0, 0}};
 
+  ft_pix hyphen_advance = -1;
+
   // printf("%s wrapping (%d, %d) `%s`:\n", __func__, str_len, strlen(str), str);
   while ((i < str_len) && str[i]) {
 
@@ -1103,6 +1105,16 @@ static void blf_font_wrap_apply(FontBLF *font,
         /* Break and move to the next line. */
         wrap.last[0] = i_curr;
         wrap.last[1] = i_curr;
+        clip_bytes = 0;
+      }
+    }
+    else if (bool(mode & BLFWrapMode::Typographical) && codepoint == 0x00AD) [[unlikely]] {
+      if (hyphen_advance == -1) {
+        hyphen_advance = ShapingData(font, gc, "-", 1, use_preferences).bounds.xmax;
+      }
+      if (pen_x_next + hyphen_advance < wrap.wrap_width) {
+        wrap.last[0] = i;
+        wrap.last[1] = i;
         clip_bytes = 0;
       }
     }
