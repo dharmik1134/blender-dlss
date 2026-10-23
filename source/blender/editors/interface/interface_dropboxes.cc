@@ -165,7 +165,6 @@ static std::string workspace_drop_tooltip(bContext *C,
                                           wmDropBox * /*drop*/)
 {
   rcti rect;
-
   wmWindow *win = CTX_wm_window(C);
   WorkSpace *drop_workspace = reinterpret_cast<WorkSpace *>(
       ui::context_mouse_over_but_get_tab_ID(C, win->runtime->eventstate, rect));
@@ -189,6 +188,16 @@ static bool workspace_drop_poll(bContext *C, wmDrag *drag, const wmEvent * /*eve
   if (GS(id->name) != ID_WS) {
     return false;
   }
+
+  wmWindow *win = CTX_wm_window(C);
+  rcti rect;
+  WorkSpace *drop_workspace = reinterpret_cast<WorkSpace *>(
+      ui::context_mouse_over_but_get_tab_ID(C, win->runtime->eventstate, rect));
+
+  if (drop_workspace == nullptr) {
+    return false;
+  }
+
   ScrArea *area = CTX_wm_area(C);
   return area && area->spacetype == SPACE_TOPBAR;
 }
