@@ -623,6 +623,12 @@ void Manager::meshlets_register_pass(PassMain &pass)
       registered = true;
     }
   }
+  /* Update `meshlet_count_max_` to the widest group's meshlet count after the loop so the
+   * `command_gen` shader's `instance_count_buf` and `command_buf` are sized for the widest
+   * group, not just the per-batch meshlet count. */
+  for (uint i = 0; i < buf.group_count_; i++) {
+    meshlet_count_max_ = max_uu(meshlet_count_max_, buf.group_buf_[i].meshlet_count);
+  }
   if (registered) {
     /* The group's meshlet range was rewritten on the CPU; re-upload so the GPU `command_gen`
      * reads the updated `meshlet_count` / `meshlet_offset` instead of the stale whole-batch

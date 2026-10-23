@@ -627,9 +627,10 @@ static void test_draw_visibility_meshlet()
   EXPECT_EQ(result.str(), "11111111111111111111111111110111");
 
   /* Both meshed resources were drawn: the in-view one is visible, the out-of-view one is
-   * culled (its slot keeps the clear value). The buffer holds one slot per instance, so the
-   * culled instance still occupies a slot. */
-  EXPECT_EQ(debug.resource_id.size(), 2);
+   * culled (its slot keeps the clear value). With two resources each contributing one meshlet,
+   * the group's meshlet_count is 2 and meshlet_stride is 2, so the resource-id buffer holds
+   * two slots per facing: one per meshlet. */
+  EXPECT_EQ(debug.resource_id.size(), 4);
   bool found_visible = false, found_culled = false;
   for (auto val : debug.resource_id) {
     if (val == 2) {
@@ -642,22 +643,22 @@ static void test_draw_visibility_meshlet()
   EXPECT_TRUE(found_visible);
   EXPECT_TRUE(found_culled);
 
-  /* Both resources draw the same mesh, so they share one group (len 2). The matrix-based
-   * resource handles are not marked inverted, so both instances are front-facing (back_len 0).
-   * The out-of-view resource is culled by its resource bit, so only one instance is binned.
-   * With one meshlet per resource the meshlet_max is 1, and the generated commands must be
-   * byte-identical to the whole-range layout: one (facing, meshlet) pair per facing, the full
-   * vertex range. */
-  ASSERT_EQ(debug.commands.size(), 2);
+  /* Both resources draw the same mesh, so they share one group (len 2, meshlet_count 2). The
+   * matrix-based resource handles are not marked inverted, so both instances are front-facing
+   * (back_len 0). With meshlet_stride=2 there are 4 commands: 2 back-facing (no-op) and 2
+   * front-facing (one per meshlet). The out-of-view resource (meshlet 1) is culled by its
+   * resource bit, so its command is a no-op. */
+  ASSERT_EQ(debug.commands.size(), 4);
   for (const auto &cmd : debug.commands) {
     EXPECT_EQ(cmd.indexed.vertex_len, 6);
     EXPECT_EQ(cmd.indexed.vertex_first, 0);
     EXPECT_EQ(cmd.indexed.base_index, 0);
   }
-  EXPECT_EQ(debug.commands[0].indexed.instance_len, 0);   /* Back-facing (none). */
-  EXPECT_EQ(debug.commands[0].indexed.instance_first, 0); /* Back-facing region. */
-  EXPECT_EQ(debug.commands[1].indexed.instance_len, 1);   /* Front-facing, culled one skipped. */
-  EXPECT_EQ(debug.commands[1].indexed.instance_first, 0); /* Front-facing region. */
+  EXPECT_EQ(debug.commands[0].indexed.instance_len, 0);   /* Back-facing meshlet 0 (none). */
+  EXPECT_EQ(debug.commands[1].indexed.instance_len, 0);   /* Back-facing meshlet 1 (none). */
+  EXPECT_EQ(debug.commands[2].indexed.instance_len, 1);   /* Front-facing meshlet 0 (visible). */
+  EXPECT_EQ(debug.commands[2].indexed.instance_first, 0); /* Front-facing region for meshlet 0. */
+  EXPECT_EQ(debug.commands[3].indexed.instance_len, 0);   /* Front-facing meshlet 1 (culled). */
 
   GPU_batch_discard(batch);
   GPU_render_end();
@@ -867,13 +868,14 @@ static void test_draw_command_custom_ids()
   Manager::SubmitDebugOutput debug = drw.submit_debug(pass, view);
 
   /* With custom ids each instance occupies two entries (resource id, custom id). Each instance
-   * bins into its own (facing, meshlet) region, so the pairs are not contiguous in the buffer.
-   * The first instance's pair is at region 1 (the first front-facing region), which holds one
-   * pair; the next two regions hold the remaining pairs. We verify that at least two distinct
-   * resource ids are written, confirming the stride and pair-write path. */
-  ASSERT_EQ(debug.resource_id.size(), 6);
-  /* Region 1 (first front-facing region) holds one pair. */
-  const uint32_t resource_id = debug.resource_id[2];
+   * bins into its own (facing, meshlet) region. With meshlet_stride=3 and front_facing_len=3,
+   * the front-facing regions are at slots 0, 3, 6 (meshlet * front_facing_len). The first
+   * instance's pair is at slot 0*2=0, the second at slot 3*2=6, the third at slot 6*2=12.
+   * We verify that at least two distinct resource ids are written, confirming the stride and
+   * pair-write path. */
+  ASSERT_EQ(debug.resource_id.size(), 18);
+  /* Region 0 (first front-facing region) holds one pair. */
+  const uint32_t resource_id = debug.resource_id[0];
   uint32_t expected_custom_id;
   if (resource_id == 1) {
     expected_custom_id = 11;
@@ -888,18 +890,19 @@ static void test_draw_command_custom_ids()
     expected_custom_id = 0;
   }
   EXPECT_NE(resource_id, 0xFFFFFFFFu);
-  EXPECT_EQ(debug.resource_id[3], expected_custom_id);
-  /* Region 2 holds another pair. */
-  EXPECT_NE(debug.resource_id[4], 0xFFFFFFFFu);
-  EXPECT_NE(debug.resource_id[4], resource_id);
+  EXPECT_EQ(debug.resource_id[1], expected_custom_id);
+  /* Region 1 holds another pair at slot 3*2=6. */
+  EXPECT_NE(debug.resource_id[6], 0xFFFFFFFFu);
+  EXPECT_NE(debug.resource_id[6], resource_id);
 
   /* Each instance bins into its own (facing, meshlet) region, so the front-facing command holds
-   * a single instance; the back-facing command is a no-op. */
-  ASSERT_EQ(debug.commands.size(), 2);
+   * a single instance; the back-facing command is a no-op. With meshlet_stride=3 there are 6
+   * commands: 3 back-facing (no-op) and 3 front-facing (one per meshlet). */
+  ASSERT_EQ(debug.commands.size(), 6);
   EXPECT_EQ(debug.commands[0].indexed.instance_len, 0);
   EXPECT_EQ(debug.commands[0].indexed.instance_first, 0);
-  EXPECT_EQ(debug.commands[1].indexed.instance_len, 1);
-  EXPECT_EQ(debug.commands[1].indexed.instance_first, 1);
+  EXPECT_EQ(debug.commands[3].indexed.instance_len, 1);
+  EXPECT_EQ(debug.commands[3].indexed.instance_first, 0);
 
   GPU_batch_discard(batch);
   GPU_render_end();
