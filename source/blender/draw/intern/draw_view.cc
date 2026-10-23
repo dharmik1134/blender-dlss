@@ -38,7 +38,7 @@ void View::sync(const float4x4 &view_mat, const float4x4 &win_mat, int view_id)
   frustum_culling_sphere_calc(view_id);
 
   dirty_ = true;
-  manager_fingerprint_ = 0;
+  manager_fingerprint_ = uint4(0);
   /* Add 2 to always have a non-null number even in case of overflow. */
   sync_counter_ = (global_sync_counter_ += 2);
 }
@@ -238,7 +238,7 @@ void View::bind()
 void View::compute_procedural_bounds()
 {
   /* Sync happens on the GPU. This is called after each sync. */
-  manager_fingerprint_ = 0;
+  manager_fingerprint_ = uint4(0);
   /* Add 2 to always have a non-null number even in case of overflow. */
   sync_counter_ = (global_sync_counter_ += 2);
 

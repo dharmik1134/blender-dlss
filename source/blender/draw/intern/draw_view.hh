@@ -69,7 +69,7 @@ class View {
    * frame does not recreate the GPU buffer each time. */
   uint meshlet_visibility_alloc_words_ = 0;
   /* Fingerprint of the manager state when visibility was computed. */
-  uint64_t manager_fingerprint_ = 0;
+  uint4 manager_fingerprint_ = uint4(0);
 
   const char *debug_name_;
 
@@ -282,7 +282,7 @@ class View {
     /* NOTE: Even though manager fingerprint is not enough to check for update, it is still
      * guaranteed to not be 0. So we can check weather or not this view has computed visibility
      * after sync. Asserts will catch invalid usage . */
-    return manager_fingerprint_ != 0;
+    return manager_fingerprint_ != uint4(0);
   }
 
   /* Fingerprint of the view for the current state.

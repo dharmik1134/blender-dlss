@@ -240,25 +240,20 @@ void Manager::resource_bind()
   GPU_uniformbuf_bind(layer_attributes_buf, DRW_LAYER_ATTR_UBO_SLOT);
 }
 
-uint64_t Manager::fingerprint_get()
+uint4 Manager::fingerprint_get()
 {
-  /* Covers a new sync cycle, added/removed resources, the max meshlet count — the latter is the
-   * visibility pass's bit stride, so a split mesh registered after the pass ran must invalidate
-   * the view — and the registered instance count, which grows within a frame as each pass
-   * registers its own instances; a view must redispatch once instances were added after it last
-   * ran, or its per-instance bits stay stale and out of range.
-   *
-   * Exact bit-packing (no hash): 16 bits per field (65535 each). The counter is `+2` per sync
-   * (init 1), so its low bit is constant; the field stores the dense event index
-   * `(sync_counter_ + 1) / 2` (off-by-one so a fresh, unsynced manager still yields a non-zero
-   * fingerprint the pass can distinguish from its zeroed one). The counter only needs to differ
-   * between two checks of the same view, a few sync events apart; aliasing (65536 events with
-   * unchanged counts, or a count above the field range) costs one stale frame, corrected by the
-   * next change. */
-  return uint64_t(((sync_counter_ + 1u) / 2u) & 0xFFFFu) |
-         (uint64_t(resource_len_ & 0xFFFFu) << 16) |
-         (uint64_t(meshlet_count_max_ & 0xFFFFu) << 32) |
-         (uint64_t(meshlet_instance_len_ & 0xFFFFu) << 48);
+  /* One field per state the visibility pass and the command generation depend on:
+   * - the sync event (dense index `(sync_counter_ + 1) / 2`; the counter is `+2` per sync,
+   *   init 1, so the low bit is constant — off-by-one so a fresh, unsynced manager still
+   *   yields a non-zero fingerprint a pass can distinguish from its zeroed one),
+   * - the resource count,
+   * - the max meshlet count: the visibility pass's bit stride, so a split mesh registered
+   *   after the pass ran must invalidate the view,
+   * - the registered instance count: it grows within a frame as each pass registers its own
+   *   instances, so a view must redispatch once instances were added after it last ran, or
+   *   its per-instance bits stay stale and out of range.
+   */
+  return uint4((sync_counter_ + 1u) / 2u, resource_len_, meshlet_count_max_, meshlet_instance_len_);
 }
 
 ResourceHandleRange Manager::unique_handle_for_sculpt(const ObjectRef &ref)
@@ -378,7 +373,7 @@ void Manager::submit_only(PassMain &pass, View &view)
   if (pass.is_empty()) {
     return;
   }
-  BLI_assert_msg(pass.manager_fingerprint_ != 0, "generate_command was not called on this pass");
+  BLI_assert_msg(pass.manager_fingerprint_ != uint4(0), "generate_command was not called on this pass");
   BLI_assert_msg(pass.manager_fingerprint_ == this->fingerprint_get(),
                  "Resources changed since last generate_command");
   /* The function generate_commands needs to be called for each view this pass is going to be
@@ -636,8 +631,7 @@ void Manager::debug_dump(PassMain &pass, View &view)
   out << "view: " << view.debug_name_ << " (len=" << view.view_len_ << ")\n";
   out << "manager: sync=" << sync_counter_ << " resources=" << resource_len_
       << " meshlets=" << meshlet_len_ << " meshlet_instances=" << meshlet_instance_len_
-      << " meshlet_max=" << meshlet_count_max_ << " fingerprint=0x" << std::hex
-      << fingerprint_get() << std::dec << "\n";
+      << " meshlet_max=" << meshlet_count_max_ << " fingerprint=" << fingerprint_get() << "\n";
   out << "near=" << view.near_clip(0) << " far=" << view.far_clip(0)
       << " pos=(" << view.location(0).x << "," << view.location(0).y << "," << view.location(0).z
       << ")\n";

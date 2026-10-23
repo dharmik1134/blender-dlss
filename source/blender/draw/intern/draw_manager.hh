@@ -426,11 +426,10 @@ class Manager {
    */
   bool meshlets_register_commands(detail::PassBase<command::DrawCommandBuf> &pass_base);
 
-  /* Fingerprint of the manager in a certain state: 16 bits of sync event, 24 bits of resource
-   * count, 24 bits of max meshlet count. Aliases after 65536 sync events with unchanged counts
-   * (costs one stale frame). Not reliable enough for general update detection. Only to be used
-   * for debugging assertion. */
-  uint64_t fingerprint_get();
+  /* Fingerprint of the manager in a certain state: sync event, resource count, max meshlet
+   * count and instance count (one field each). Not reliable enough for general update
+   * detection. Only to be used for debugging assertion. */
+  uint4 fingerprint_get();
 };
 
 inline ResourceHandleRange Manager::unique_handle(const ObjectRef &ref)
