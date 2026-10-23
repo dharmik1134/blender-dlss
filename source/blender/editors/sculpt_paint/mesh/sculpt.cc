@@ -734,11 +734,10 @@ std::optional<int> nearest_vert_calc_mesh(const bke::pbvh::Tree &pbvh,
                                           const float max_distance,
                                           const bool use_original)
 {
-  const float max_distance_sq = max_distance * max_distance;
   IndexMaskMemory memory;
   const IndexMask nodes_in_sphere = bke::pbvh::search_nodes(
       pbvh, memory, [&](const bke::pbvh::Node &node) {
-        return node_in_sphere(node, location, max_distance_sq, use_original);
+        return node_in_sphere(node, location, max_distance, use_original);
       });
   if (nodes_in_sphere.is_empty()) {
     return std::nullopt;
@@ -780,11 +779,10 @@ std::optional<SubdivCCGCoord> nearest_vert_calc_grids(const bke::pbvh::Tree &pbv
                                                       const float max_distance,
                                                       const bool use_original)
 {
-  const float max_distance_sq = max_distance * max_distance;
   IndexMaskMemory memory;
   const IndexMask nodes_in_sphere = bke::pbvh::search_nodes(
       pbvh, memory, [&](const bke::pbvh::Node &node) {
-        return node_in_sphere(node, location, max_distance_sq, use_original);
+        return node_in_sphere(node, location, max_distance, use_original);
       });
   if (nodes_in_sphere.is_empty()) {
     return std::nullopt;
@@ -833,11 +831,10 @@ std::optional<BMVert *> nearest_vert_calc_bmesh(const bke::pbvh::Tree &pbvh,
                                                 const float max_distance,
                                                 const bool use_original)
 {
-  const float max_distance_sq = max_distance * max_distance;
   IndexMaskMemory memory;
   const IndexMask nodes_in_sphere = bke::pbvh::search_nodes(
       pbvh, memory, [&](const bke::pbvh::Node &node) {
-        return node_in_sphere(node, location, max_distance_sq, use_original);
+        return node_in_sphere(node, location, max_distance, use_original);
       });
   if (nodes_in_sphere.is_empty()) {
     return std::nullopt;
@@ -947,12 +944,15 @@ static int sculpt_brush_needs_normal(const SculptSession &ss, const Brush &brush
            (bke::brush::normal_weight_get(brush, ss.cache->toggle_settings.invert) > 0.0f)) ||
           ELEM(brush.sculpt_brush_type,
                SCULPT_BRUSH_TYPE_BLOB,
+               SCULPT_BRUSH_TYPE_CLAY,
+               SCULPT_BRUSH_TYPE_CLAY_THUMB,
                SCULPT_BRUSH_TYPE_CREASE,
                SCULPT_BRUSH_TYPE_DRAW,
                SCULPT_BRUSH_TYPE_DRAW_SHARP,
                SCULPT_BRUSH_TYPE_CLOTH,
                SCULPT_BRUSH_TYPE_LAYER,
                SCULPT_BRUSH_TYPE_NUDGE,
+               SCULPT_BRUSH_TYPE_PINCH,
                SCULPT_BRUSH_TYPE_ROTATE,
                SCULPT_BRUSH_TYPE_ELASTIC_DEFORM,
                SCULPT_BRUSH_TYPE_THUMB) ||
@@ -1349,30 +1349,16 @@ const float *brush_frontface_normal_from_falloff_shape(const SculptSession &ss, 
 
 /** \} */
 
-/* -------------------------------------------------------------------- */
-/** \name Calculate Normal and Center
- *
- * Calculate geometry surrounding the brush center.
- * (optionally using original coordinates).
- *
- * Functions are:
- * - #calc_area_center
- * - #calc_area_normal
- * - #calc_area_normal_and_center
- *
- * \note These are all _very_ similar, when changing one, check others.
- * \{ */
-
-struct AreaNormalCenterData {
+struct SamplePlaneData {
   /* 0 = towards view, 1 = flipped */
-  std::array<float3, 2> area_cos;
-  std::array<int, 2> count_co;
+  std::array<float3, 2> plane_positions;
+  std::array<int, 2> position_count;
 
-  std::array<float3, 2> area_nos;
-  std::array<int, 2> count_no;
+  std::array<float3, 2> plane_normals;
+  std::array<int, 2> normal_count;
 };
 
-static float area_normal_and_center_get_normal_radius(const SculptSession &ss, const Brush &brush)
+static float sample_plane_get_normal_radius(const SculptSession &ss, const Brush &brush)
 {
   float test_radius = ss.cache ? ss.cache->radius : ss.cursor_radius;
   if (brush.ob_mode == OB_MODE_SCULPT) {
@@ -1381,8 +1367,7 @@ static float area_normal_and_center_get_normal_radius(const SculptSession &ss, c
   return test_radius;
 }
 
-static float area_normal_and_center_get_position_radius(const SculptSession &ss,
-                                                        const Brush &brush)
+static float sample_plane_get_position_radius(const SculptSession &ss, const Brush &brush)
 {
   float test_radius = ss.cache ? ss.cache->radius : ss.cursor_radius;
   if (brush.ob_mode == OB_MODE_SCULPT) {
@@ -1421,26 +1406,26 @@ static float3 area_center_calc_weighted(const float3 &test_location,
   return test_location + disp;
 }
 
-static void accumulate_area_center(const float3 &test_location,
-                                   const float3 &position,
-                                   const float distance,
-                                   const float radius_inv,
-                                   const int flip_index,
-                                   AreaNormalCenterData &anctd)
+static void accumulate_plane_center(const float3 &test_location,
+                                    const float3 &position,
+                                    const float distance,
+                                    const float radius_inv,
+                                    const int flip_index,
+                                    SamplePlaneData &sample_data)
 {
-  anctd.area_cos[flip_index] += area_center_calc_weighted(
+  sample_data.plane_positions[flip_index] += area_center_calc_weighted(
       test_location, distance, radius_inv, position);
-  anctd.count_co[flip_index] += 1;
+  sample_data.position_count[flip_index] += 1;
 }
 
-static void accumulate_area_normal(const float3 &normal,
-                                   const float distance,
-                                   const float radius_inv,
-                                   const int flip_index,
-                                   AreaNormalCenterData &anctd)
+static void accumulate_plane_normal(const float3 &normal,
+                                    const float distance,
+                                    const float radius_inv,
+                                    const int flip_index,
+                                    SamplePlaneData &sample_data)
 {
-  anctd.area_nos[flip_index] += normal * area_normal_calc_weight(distance, radius_inv);
-  anctd.count_no[flip_index] += 1;
+  sample_data.plane_normals[flip_index] += normal * area_normal_calc_weight(distance, radius_inv);
+  sample_data.normal_count[flip_index] += 1;
 }
 
 struct SampleLocalData {
@@ -1448,33 +1433,26 @@ struct SampleLocalData {
   Vector<float> distances;
 };
 
-enum class AverageDataFlags : uint8_t {
-  Position = 1 << 0,
-  Normal = 1 << 1,
-
-  All = Position | Normal
-};
-ENUM_OPERATORS(AverageDataFlags);
-
-static void calc_area_normal_and_center_node_mesh(const Object &object,
-                                                  const Span<float3> vert_positions,
-                                                  const Span<float3> vert_normals,
-                                                  const Span<bool> hide_vert,
-                                                  const Brush &brush,
-                                                  const AverageDataFlags flag,
-                                                  const bke::pbvh::MeshNode &node,
-                                                  AreaNormalCenterData &anctd)
+static void sample_plane_normal_and_center_mesh(const Brush &brush,
+                                                const Object &object,
+                                                const Span<float3> vert_positions,
+                                                const Span<float3> vert_normals,
+                                                const Span<bool> hide_vert,
+                                                const float normal_radius,
+                                                const float position_radius,
+                                                const bke::pbvh::MeshNode &node,
+                                                SamplePlaneData &sample_data)
 {
   PRF_scope(ProfileCategory::Editor);
   const SculptSession &ss = *object.runtime->sculpt_session;
   const float3 &location = ss.cache ? ss.cache->location_symm : ss.cursor_location;
   const float3 &view_normal = ss.cache ? ss.cache->view_normal_symm : ss.cursor_view_normal;
-  const float position_radius = area_normal_and_center_get_position_radius(ss, brush);
   const float position_radius_sq = position_radius * position_radius;
   const float position_radius_inv = math::rcp(position_radius);
-  const float normal_radius = area_normal_and_center_get_normal_radius(ss, brush);
   const float normal_radius_sq = normal_radius * normal_radius;
   const float normal_radius_inv = math::rcp(normal_radius);
+  const bool average_normals = normal_radius != 0.0f;
+  const bool average_positions = position_radius != 0.0f;
 
   const Span<int> verts = node.verts();
 
@@ -1495,10 +1473,8 @@ static void calc_area_normal_and_center_node_mesh(const Object &object,
         if (!hide_vert.is_empty() && hide_vert[vert]) {
           continue;
         }
-        const bool needs_normal = flag_is_set(flag, AverageDataFlags::Normal) &&
-                                  distances_sq[i] <= normal_radius_sq;
-        const bool needs_center = flag_is_set(flag, AverageDataFlags::Position) &&
-                                  distances_sq[i] <= position_radius_sq;
+        const bool needs_normal = average_normals && distances_sq[i] <= normal_radius_sq;
+        const bool needs_center = average_positions && distances_sq[i] <= position_radius_sq;
         if (!needs_normal && !needs_center) {
           continue;
         }
@@ -1506,11 +1482,11 @@ static void calc_area_normal_and_center_node_mesh(const Object &object,
         const float distance = std::sqrt(distances_sq[i]);
         const int flip_index = math::dot(view_normal, normal) <= 0.0f;
         if (needs_center) {
-          accumulate_area_center(
-              location, orig_positions[i], distance, position_radius_inv, flip_index, anctd);
+          accumulate_plane_center(
+              location, orig_positions[i], distance, position_radius_inv, flip_index, sample_data);
         }
         if (needs_normal) {
-          accumulate_area_normal(normal, distance, normal_radius_inv, flip_index, anctd);
+          accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
         }
       }
       return;
@@ -1525,10 +1501,8 @@ static void calc_area_normal_and_center_node_mesh(const Object &object,
     if (!hide_vert.is_empty() && hide_vert[vert]) {
       continue;
     }
-    const bool needs_normal = flag_is_set(flag, AverageDataFlags::Normal) &&
-                              distances_sq[i] <= normal_radius_sq;
-    const bool needs_center = flag_is_set(flag, AverageDataFlags::Position) &&
-                              distances_sq[i] <= position_radius_sq;
+    const bool needs_normal = average_normals && distances_sq[i] <= normal_radius_sq;
+    const bool needs_center = average_positions && distances_sq[i] <= position_radius_sq;
     if (!needs_normal && !needs_center) {
       continue;
     }
@@ -1536,32 +1510,33 @@ static void calc_area_normal_and_center_node_mesh(const Object &object,
     const float distance = std::sqrt(distances_sq[i]);
     const int flip_index = math::dot(view_normal, normal) <= 0.0f;
     if (needs_center) {
-      accumulate_area_center(
-          location, vert_positions[vert], distance, position_radius_inv, flip_index, anctd);
+      accumulate_plane_center(
+          location, vert_positions[vert], distance, position_radius_inv, flip_index, sample_data);
     }
     if (needs_normal) {
-      accumulate_area_normal(normal, distance, normal_radius_inv, flip_index, anctd);
+      accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
     }
   }
 }
 
-static void calc_area_normal_and_center_node_grids(const Object &object,
-                                                   const Brush &brush,
-                                                   const AverageDataFlags flag,
-                                                   const bke::pbvh::GridsNode &node,
-                                                   SampleLocalData &tls,
-                                                   AreaNormalCenterData &anctd)
+static void sample_plane_normal_and_center_grids(const Brush &brush,
+                                                 const Object &object,
+                                                 const float normal_radius,
+                                                 const float position_radius,
+                                                 const bke::pbvh::GridsNode &node,
+                                                 SampleLocalData &tls,
+                                                 SamplePlaneData &sample_data)
 {
   PRF_scope(ProfileCategory::Editor);
   const SculptSession &ss = *object.runtime->sculpt_session;
   const float3 &location = ss.cache ? ss.cache->location_symm : ss.cursor_location;
   const float3 &view_normal = ss.cache ? ss.cache->view_normal_symm : ss.cursor_view_normal;
-  const float position_radius = area_normal_and_center_get_position_radius(ss, brush);
   const float position_radius_sq = position_radius * position_radius;
   const float position_radius_inv = math::rcp(position_radius);
-  const float normal_radius = area_normal_and_center_get_normal_radius(ss, brush);
   const float normal_radius_sq = normal_radius * normal_radius;
   const float normal_radius_inv = math::rcp(normal_radius);
+  const bool average_normals = normal_radius != 0.0f;
+  const bool average_positions = position_radius != 0.0f;
 
   const SubdivCCG &subdiv_ccg = *ss.subdiv_ccg;
   const CCGKey key = BKE_subdiv_ccg_key_top_level(*ss.subdiv_ccg);
@@ -1590,9 +1565,8 @@ static void calc_area_normal_and_center_node_grids(const Object &object,
           }
           const int node_vert = grid_range_node[offset];
 
-          const bool needs_normal = flag_is_set(flag, AverageDataFlags::Normal) &&
-                                    distances_sq[node_vert] <= normal_radius_sq;
-          const bool needs_center = flag_is_set(flag, AverageDataFlags::Position) &&
+          const bool needs_normal = average_normals && distances_sq[node_vert] <= normal_radius_sq;
+          const bool needs_center = average_positions &&
                                     distances_sq[node_vert] <= position_radius_sq;
           if (!needs_normal && !needs_center) {
             continue;
@@ -1601,15 +1575,15 @@ static void calc_area_normal_and_center_node_grids(const Object &object,
           const float distance = std::sqrt(distances_sq[node_vert]);
           const int flip_index = math::dot(view_normal, normal) <= 0.0f;
           if (needs_center) {
-            accumulate_area_center(location,
-                                   orig_positions[node_vert],
-                                   distance,
-                                   position_radius_inv,
-                                   flip_index,
-                                   anctd);
+            accumulate_plane_center(location,
+                                    orig_positions[node_vert],
+                                    distance,
+                                    position_radius_inv,
+                                    flip_index,
+                                    sample_data);
           }
           if (needs_normal) {
-            accumulate_area_normal(normal, distance, normal_radius_inv, flip_index, anctd);
+            accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
           }
         }
       }
@@ -1634,10 +1608,8 @@ static void calc_area_normal_and_center_node_grids(const Object &object,
       const int node_vert = grid_range_node[offset];
       const int vert = grid_range[offset];
 
-      const bool needs_normal = flag_is_set(flag, AverageDataFlags::Normal) &&
-                                distances_sq[node_vert] <= normal_radius_sq;
-      const bool needs_center = flag_is_set(flag, AverageDataFlags::Position) &&
-                                distances_sq[node_vert] <= position_radius_sq;
+      const bool needs_normal = average_normals && distances_sq[node_vert] <= normal_radius_sq;
+      const bool needs_center = average_positions && distances_sq[node_vert] <= position_radius_sq;
       if (!needs_normal && !needs_center) {
         continue;
       }
@@ -1645,34 +1617,39 @@ static void calc_area_normal_and_center_node_grids(const Object &object,
       const float distance = std::sqrt(distances_sq[node_vert]);
       const int flip_index = math::dot(view_normal, normal) <= 0.0f;
       if (needs_center) {
-        accumulate_area_center(
-            location, positions[node_vert], distance, position_radius_inv, flip_index, anctd);
+        accumulate_plane_center(location,
+                                positions[node_vert],
+                                distance,
+                                position_radius_inv,
+                                flip_index,
+                                sample_data);
       }
       if (needs_normal) {
-        accumulate_area_normal(normal, distance, normal_radius_inv, flip_index, anctd);
+        accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
       }
     }
   }
 }
 
-static void calc_area_normal_and_center_node_bmesh(const Object &object,
-                                                   const Brush &brush,
-                                                   const AverageDataFlags flag,
-                                                   const bool has_bm_orco,
-                                                   const bke::pbvh::BMeshNode &node,
-                                                   SampleLocalData &tls,
-                                                   AreaNormalCenterData &anctd)
+static void sample_plane_normal_and_center_bmesh(const Brush &brush,
+                                                 const Object &object,
+                                                 const float normal_radius,
+                                                 const float position_radius,
+                                                 const bool has_bm_orco,
+                                                 const bke::pbvh::BMeshNode &node,
+                                                 SampleLocalData &tls,
+                                                 SamplePlaneData &sample_data)
 {
   PRF_scope(ProfileCategory::Editor);
   const SculptSession &ss = *object.runtime->sculpt_session;
   const float3 &location = ss.cache ? ss.cache->location_symm : ss.cursor_location;
   const float3 &view_normal = ss.cache ? ss.cache->view_normal_symm : ss.cursor_view_normal;
-  const float position_radius = area_normal_and_center_get_position_radius(ss, brush);
   const float position_radius_sq = position_radius * position_radius;
   const float position_radius_inv = math::rcp(position_radius);
-  const float normal_radius = area_normal_and_center_get_normal_radius(ss, brush);
   const float normal_radius_sq = normal_radius * normal_radius;
   const float normal_radius_inv = math::rcp(normal_radius);
+  const bool average_normals = normal_radius != 0.0f;
+  const bool average_positions = position_radius != 0.0f;
 
   bool use_original = false;
   if (ss.cache && !ss.cache->accum) {
@@ -1703,10 +1680,8 @@ static void calc_area_normal_and_center_node_bmesh(const Object &object,
         ss, positions, eBrushFalloffShape(brush.falloff_shape), distances_sq);
 
     for (const int i : orig_tris.index_range()) {
-      const bool needs_normal = flag_is_set(flag, AverageDataFlags::Normal) &&
-                                distances_sq[i] <= normal_radius_sq;
-      const bool needs_center = flag_is_set(flag, AverageDataFlags::Position) &&
-                                distances_sq[i] <= position_radius_sq;
+      const bool needs_normal = average_normals && distances_sq[i] <= normal_radius_sq;
+      const bool needs_center = average_positions && distances_sq[i] <= position_radius_sq;
       if (!needs_normal && !needs_center) {
         continue;
       }
@@ -1717,11 +1692,11 @@ static void calc_area_normal_and_center_node_bmesh(const Object &object,
       const float distance = std::sqrt(distances_sq[i]);
       const int flip_index = math::dot(view_normal, normal) <= 0.0f;
       if (needs_center) {
-        accumulate_area_center(
-            location, positions[i], distance, position_radius_inv, flip_index, anctd);
+        accumulate_plane_center(
+            location, positions[i], distance, position_radius_inv, flip_index, sample_data);
       }
       if (needs_normal) {
-        accumulate_area_normal(normal, distance, normal_radius_inv, flip_index, anctd);
+        accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
       }
     }
     return;
@@ -1746,10 +1721,8 @@ static void calc_area_normal_and_center_node_bmesh(const Object &object,
         i++;
         continue;
       }
-      const bool needs_normal = flag_is_set(flag, AverageDataFlags::Normal) &&
-                                distances_sq[i] <= normal_radius_sq;
-      const bool needs_center = flag_is_set(flag, AverageDataFlags::Position) &&
-                                distances_sq[i] <= position_radius_sq;
+      const bool needs_normal = average_normals && distances_sq[i] <= normal_radius_sq;
+      const bool needs_center = average_positions && distances_sq[i] <= position_radius_sq;
       if (!needs_normal && !needs_center) {
         i++;
         continue;
@@ -1758,11 +1731,11 @@ static void calc_area_normal_and_center_node_bmesh(const Object &object,
       const float distance = std::sqrt(distances_sq[i]);
       const int flip_index = math::dot(view_normal, normal) <= 0.0f;
       if (needs_center) {
-        accumulate_area_center(
-            location, positions[i], distance, position_radius_inv, flip_index, anctd);
+        accumulate_plane_center(
+            location, positions[i], distance, position_radius_inv, flip_index, sample_data);
       }
       if (needs_normal) {
-        accumulate_area_normal(normal, distance, normal_radius_inv, flip_index, anctd);
+        accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
       }
       i++;
     }
@@ -1782,10 +1755,8 @@ static void calc_area_normal_and_center_node_bmesh(const Object &object,
       i++;
       continue;
     }
-    const bool needs_normal = flag_is_set(flag, AverageDataFlags::Normal) &&
-                              distances_sq[i] <= normal_radius_sq;
-    const bool needs_center = flag_is_set(flag, AverageDataFlags::Position) &&
-                              distances_sq[i] <= position_radius_sq;
+    const bool needs_normal = average_normals && distances_sq[i] <= normal_radius_sq;
+    const bool needs_center = average_positions && distances_sq[i] <= position_radius_sq;
     if (!needs_normal && !needs_center) {
       i++;
       continue;
@@ -1794,46 +1765,47 @@ static void calc_area_normal_and_center_node_bmesh(const Object &object,
     const float distance = std::sqrt(distances_sq[i]);
     const int flip_index = math::dot(view_normal, normal) <= 0.0f;
     if (needs_center) {
-      accumulate_area_center(
-          location, positions[i], distance, position_radius_inv, flip_index, anctd);
+      accumulate_plane_center(
+          location, positions[i], distance, position_radius_inv, flip_index, sample_data);
     }
     if (needs_normal) {
-      accumulate_area_normal(normal, distance, normal_radius_inv, flip_index, anctd);
+      accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
     }
     i++;
   }
 }
 
-static AreaNormalCenterData calc_area_normal_and_center_reduce(const AreaNormalCenterData &a,
-                                                               const AreaNormalCenterData &b)
+static SamplePlaneData sample_reduce(const SamplePlaneData &a, const SamplePlaneData &b)
 {
-  AreaNormalCenterData joined{};
+  SamplePlaneData joined{};
 
-  joined.area_cos[0] = a.area_cos[0] + b.area_cos[0];
-  joined.area_cos[1] = a.area_cos[1] + b.area_cos[1];
-  joined.count_co[0] = a.count_co[0] + b.count_co[0];
-  joined.count_co[1] = a.count_co[1] + b.count_co[1];
+  joined.plane_positions[0] = a.plane_positions[0] + b.plane_positions[0];
+  joined.plane_positions[1] = a.plane_positions[1] + b.plane_positions[1];
+  joined.position_count[0] = a.position_count[0] + b.position_count[0];
+  joined.position_count[1] = a.position_count[1] + b.position_count[1];
 
-  joined.area_nos[0] = a.area_nos[0] + b.area_nos[0];
-  joined.area_nos[1] = a.area_nos[1] + b.area_nos[1];
-  joined.count_no[0] = a.count_no[0] + b.count_no[0];
-  joined.count_no[1] = a.count_no[1] + b.count_no[1];
+  joined.plane_normals[0] = a.plane_normals[0] + b.plane_normals[0];
+  joined.plane_normals[1] = a.plane_normals[1] + b.plane_normals[1];
+  joined.normal_count[0] = a.normal_count[0] + b.normal_count[0];
+  joined.normal_count[1] = a.normal_count[1] + b.normal_count[1];
 
   return joined;
 }
 
-void calc_area_center(const Depsgraph &depsgraph,
-                      const Brush &brush,
-                      const Object &ob,
-                      const IndexMask &node_mask,
-                      float r_area_co[3])
+static void sample_plane_normal_and_center(const Depsgraph &depsgraph,
+                                           const Brush &brush,
+                                           const Object &ob,
+                                           const IndexMask &node_mask,
+                                           const float normal_radius,
+                                           const float position_radius,
+                                           std::optional<float3> &r_normal,
+                                           float3 &r_center)
 {
   PRF_scope(ProfileCategory::Editor);
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   const SculptSession &ss = *ob.runtime->sculpt_session;
-  int n;
 
-  AreaNormalCenterData anctd;
+  SamplePlaneData sample_data;
   threading::EnumerableThreadSpecific<SampleLocalData> all_tls;
   switch (pbvh.type()) {
     case bke::pbvh::Type::Mesh: {
@@ -1844,177 +1816,119 @@ void calc_area_center(const Depsgraph &depsgraph,
       const VArraySpan hide_vert = *attributes.lookup<bool>(".hide_vert", bke::AttrDomain::Point);
 
       const Span<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
-      anctd = threading::parallel_reduce(
+      sample_data = threading::parallel_reduce(
           node_mask.index_range(),
           1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
+          SamplePlaneData{},
+          [&](const IndexRange range, SamplePlaneData sample_data) {
             node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_mesh(ob,
-                                                    vert_positions,
-                                                    vert_normals,
-                                                    hide_vert,
-                                                    brush,
-                                                    AverageDataFlags::Position,
-                                                    nodes[i],
-                                                    anctd);
+              sample_plane_normal_and_center_mesh(brush,
+                                                  ob,
+                                                  vert_positions,
+                                                  vert_normals,
+                                                  hide_vert,
+                                                  normal_radius,
+                                                  position_radius,
+                                                  nodes[i],
+                                                  sample_data);
             });
-            return anctd;
+            return sample_data;
           },
-          calc_area_normal_and_center_reduce);
+          sample_reduce);
       break;
     }
     case bke::pbvh::Type::BMesh: {
       const bool has_bm_orco = ss.bm && dyntopo::stroke_is_dyntopo(ob, brush);
 
       const Span<bke::pbvh::BMeshNode> nodes = pbvh.nodes<bke::pbvh::BMeshNode>();
-      anctd = threading::parallel_reduce(
+      sample_data = threading::parallel_reduce(
           node_mask.index_range(),
           1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
+          SamplePlaneData{},
+          [&](const IndexRange range, SamplePlaneData sample_data) {
             SampleLocalData &tls = all_tls.local();
             node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_bmesh(
-                  ob, brush, AverageDataFlags::Position, has_bm_orco, nodes[i], tls, anctd);
+              sample_plane_normal_and_center_bmesh(brush,
+                                                   ob,
+                                                   normal_radius,
+                                                   position_radius,
+                                                   has_bm_orco,
+                                                   nodes[i],
+                                                   tls,
+                                                   sample_data);
             });
-            return anctd;
+            return sample_data;
           },
-          calc_area_normal_and_center_reduce);
+          sample_reduce);
       break;
     }
     case bke::pbvh::Type::Grids: {
       const Span<bke::pbvh::GridsNode> nodes = pbvh.nodes<bke::pbvh::GridsNode>();
-      anctd = threading::parallel_reduce(
+      sample_data = threading::parallel_reduce(
           node_mask.index_range(),
           1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
+          SamplePlaneData{},
+          [&](const IndexRange range, SamplePlaneData sample_data) {
             SampleLocalData &tls = all_tls.local();
             node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_grids(
-                  ob, brush, AverageDataFlags::Position, nodes[i], tls, anctd);
+              sample_plane_normal_and_center_grids(
+                  brush, ob, normal_radius, position_radius, nodes[i], tls, sample_data);
             });
-            return anctd;
+            return sample_data;
           },
-          calc_area_normal_and_center_reduce);
+          sample_reduce);
       break;
     }
   }
 
-  /* For flatten center. */
-  for (n = 0; n < anctd.area_cos.size(); n++) {
-    if (anctd.count_co[n] == 0) {
-      continue;
+  r_center = ss.cache ? ss.cache->location_symm : float3(0.0f);
+  for (const int i : {0, 1}) {
+    if (sample_data.position_count[i] != 0) {
+      r_center = sample_data.plane_positions[i] * (1.0f / float(sample_data.position_count[i]));
+      break;
     }
-
-    mul_v3_v3fl(r_area_co, anctd.area_cos[n], 1.0f / anctd.count_co[n]);
-    break;
   }
 
-  if (n == 2) {
-    zero_v3(r_area_co);
-  }
-
-  if (anctd.count_co[0] == 0 && anctd.count_co[1] == 0) {
-    if (ss.cache) {
-      copy_v3_v3(r_area_co, ss.cache->location_symm);
+  r_normal = std::nullopt;
+  for (const int i : {0, 1}) {
+    if (sample_data.normal_count[i] != 0 && !math::is_zero(sample_data.plane_normals[i])) {
+      r_normal = math::normalize(sample_data.plane_normals[i]);
+      break;
     }
   }
 }
 
-std::optional<float3> calc_area_normal(const Depsgraph &depsgraph,
-                                       const Brush &brush,
-                                       const Object &ob,
-                                       const IndexMask &node_mask)
+static float3 sample_plane_center(const Depsgraph &depsgraph,
+                                  const Brush &brush,
+                                  const Object &ob,
+                                  const IndexMask &node_mask)
+{
+  PRF_scope(ProfileCategory::Editor);
+  const SculptSession &ss = *ob.runtime->sculpt_session;
+
+  const float position_radius = sample_plane_get_position_radius(ss, brush);
+  float3 plane_center;
+  std::optional<float3> unused;
+  sample_plane_normal_and_center(
+      depsgraph, brush, ob, node_mask, 0.0f, position_radius, unused, plane_center);
+  return plane_center;
+}
+
+std::optional<float3> sample_plane_normal(const Depsgraph &depsgraph,
+                                          const Brush &brush,
+                                          const Object &ob,
+                                          const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
   SculptSession &ss = *ob.runtime->sculpt_session;
-  const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
 
-  AreaNormalCenterData anctd;
-  threading::EnumerableThreadSpecific<SampleLocalData> all_tls;
-  switch (pbvh.type()) {
-    case bke::pbvh::Type::Mesh: {
-      const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
-      const Span<float3> vert_positions = bke::pbvh::vert_positions_eval(depsgraph, ob);
-      const Span<float3> vert_normals = bke::pbvh::vert_normals_eval(depsgraph, ob);
-      const bke::AttributeAccessor attributes = mesh.attributes();
-      const VArraySpan hide_vert = *attributes.lookup<bool>(".hide_vert", bke::AttrDomain::Point);
+  const float normal_radius = sample_plane_get_normal_radius(ss, brush);
+  std::optional<float3> plane_normal;
+  float3 unused;
+  sample_plane_normal_and_center(
+      depsgraph, brush, ob, node_mask, normal_radius, 0.0f, plane_normal, unused);
 
-      const Span<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
-      anctd = threading::parallel_reduce(
-          node_mask.index_range(),
-          1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
-            node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_mesh(ob,
-                                                    vert_positions,
-                                                    vert_normals,
-                                                    hide_vert,
-                                                    brush,
-                                                    AverageDataFlags::Normal,
-                                                    nodes[i],
-                                                    anctd);
-            });
-            return anctd;
-          },
-          calc_area_normal_and_center_reduce);
-      break;
-    }
-    case bke::pbvh::Type::BMesh: {
-      const bool has_bm_orco = ss.bm && dyntopo::stroke_is_dyntopo(ob, brush);
-
-      const Span<bke::pbvh::BMeshNode> nodes = pbvh.nodes<bke::pbvh::BMeshNode>();
-      anctd = threading::parallel_reduce(
-          node_mask.index_range(),
-          1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
-            SampleLocalData &tls = all_tls.local();
-            node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_bmesh(
-                  ob,
-                  brush,
-                  AverageDataFlags::Normal,
-                  has_bm_orco,
-                  static_cast<const bke::pbvh::BMeshNode &>(nodes[i]),
-                  tls,
-                  anctd);
-            });
-            return anctd;
-          },
-          calc_area_normal_and_center_reduce);
-      break;
-    }
-    case bke::pbvh::Type::Grids: {
-      const Span<bke::pbvh::GridsNode> nodes = pbvh.nodes<bke::pbvh::GridsNode>();
-      anctd = threading::parallel_reduce(
-          node_mask.index_range(),
-          1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
-            SampleLocalData &tls = all_tls.local();
-            node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_grids(
-                  ob, brush, AverageDataFlags::Normal, nodes[i], tls, anctd);
-            });
-            return anctd;
-          },
-          calc_area_normal_and_center_reduce);
-      break;
-    }
-  }
-
-  for (const int i : {0, 1}) {
-    if (anctd.count_no[i] != 0) {
-      if (!math::is_zero(anctd.area_nos[i])) {
-        return math::normalize(anctd.area_nos[i]);
-      }
-    }
-  }
-  return std::nullopt;
+  return plane_normal;
 }
 
 /*
@@ -2117,122 +2031,32 @@ static void calc_stabilized_plane(const Brush &brush,
   plane_cache.last_center = r_stabilized_center;
 }
 
-void calc_area_normal_and_center(const Depsgraph &depsgraph,
-                                 const Brush &brush,
-                                 const Object &ob,
-                                 const IndexMask &node_mask,
-                                 float r_area_no[3],
-                                 float r_area_co[3])
+static void sample_plane(const Depsgraph &depsgraph,
+                         const Brush &brush,
+                         const Object &ob,
+                         const IndexMask &node_mask,
+                         float3 &r_plane_normal,
+                         float3 &r_plane_center)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
-  const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-  int n;
 
-  AreaNormalCenterData anctd;
-  threading::EnumerableThreadSpecific<SampleLocalData> all_tls;
-  switch (pbvh.type()) {
-    case bke::pbvh::Type::Mesh: {
-      const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
-      const Span<float3> vert_positions = bke::pbvh::vert_positions_eval(depsgraph, ob);
-      const Span<float3> vert_normals = bke::pbvh::vert_normals_eval(depsgraph, ob);
-      const bke::AttributeAccessor attributes = mesh.attributes();
-      const VArraySpan hide_vert = *attributes.lookup<bool>(".hide_vert", bke::AttrDomain::Point);
+  const float normal_radius = sample_plane_get_normal_radius(ss, brush);
+  const float position_radius = sample_plane_get_position_radius(ss, brush);
+  std::optional<float3> normal;
+  sample_plane_normal_and_center(
+      depsgraph, brush, ob, node_mask, normal_radius, position_radius, normal, r_plane_center);
 
-      const Span<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
-      anctd = threading::parallel_reduce(
-          node_mask.index_range(),
-          1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
-            node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_mesh(ob,
-                                                    vert_positions,
-                                                    vert_normals,
-                                                    hide_vert,
-                                                    brush,
-                                                    AverageDataFlags::All,
-                                                    nodes[i],
-                                                    anctd);
-            });
-            return anctd;
-          },
-          calc_area_normal_and_center_reduce);
-      break;
-    }
-    case bke::pbvh::Type::BMesh: {
-      const bool has_bm_orco = ss.bm && dyntopo::stroke_is_dyntopo(ob, brush);
-
-      const Span<bke::pbvh::BMeshNode> nodes = pbvh.nodes<bke::pbvh::BMeshNode>();
-      anctd = threading::parallel_reduce(
-          node_mask.index_range(),
-          1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
-            SampleLocalData &tls = all_tls.local();
-            node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_bmesh(
-                  ob, brush, AverageDataFlags::All, has_bm_orco, nodes[i], tls, anctd);
-            });
-            return anctd;
-          },
-          calc_area_normal_and_center_reduce);
-      break;
-    }
-    case bke::pbvh::Type::Grids: {
-      const Span<bke::pbvh::GridsNode> nodes = pbvh.nodes<bke::pbvh::GridsNode>();
-      anctd = threading::parallel_reduce(
-          node_mask.index_range(),
-          1,
-          AreaNormalCenterData{},
-          [&](const IndexRange range, AreaNormalCenterData anctd) {
-            SampleLocalData &tls = all_tls.local();
-            node_mask.slice(range).foreach_index([&](const int i) {
-              calc_area_normal_and_center_node_grids(
-                  ob, brush, AverageDataFlags::All, nodes[i], tls, anctd);
-            });
-            return anctd;
-          },
-          calc_area_normal_and_center_reduce);
-      break;
-    }
-  }
-
-  /* For flatten center. */
-  for (n = 0; n < anctd.area_cos.size(); n++) {
-    if (anctd.count_co[n] == 0) {
-      continue;
-    }
-
-    mul_v3_v3fl(r_area_co, anctd.area_cos[n], 1.0f / anctd.count_co[n]);
-    break;
-  }
-
-  if (n == 2) {
-    zero_v3(r_area_co);
-  }
-
-  if (anctd.count_co[0] == 0 && anctd.count_co[1] == 0) {
-    if (ss.cache) {
-      copy_v3_v3(r_area_co, ss.cache->location_symm);
-    }
-  }
-
-  /* For area normal. */
-  for (n = 0; n < anctd.area_nos.size(); n++) {
-    if (normalize_v3_v3(r_area_no, anctd.area_nos[n]) != 0.0f) {
-      break;
-    }
-  }
+  r_plane_normal = normal.value_or(float3(0.0f));
 
   if (brush.sculpt_brush_type == SCULPT_BRUSH_TYPE_PLANE) {
     float3 stabilized_normal;
     float3 stabilized_center;
 
     calc_stabilized_plane(
-        brush, *ss.cache, r_area_no, r_area_co, stabilized_normal, stabilized_center);
+        brush, *ss.cache, r_plane_normal, r_plane_center, stabilized_normal, stabilized_center);
 
-    copy_v3_v3(r_area_no, stabilized_normal);
-    copy_v3_v3(r_area_co, stabilized_center);
+    r_plane_normal = stabilized_normal;
+    r_plane_center = stabilized_center;
   }
 }
 
@@ -2473,30 +2297,6 @@ void apply_brush_texture(const PaintMode paint_mode,
   }
 }
 
-void calc_vertex_displacement(const SculptSession &ss, const Brush &brush, float translation[3])
-{
-  mul_v3_fl(translation, ss.cache->bstrength);
-  /* Handle brush inversion */
-  if (ss.cache->bstrength < 0) {
-    translation[0] *= -1;
-    translation[1] *= -1;
-  }
-
-  /* Apply texture size */
-  for (int i = 0; i < 3; ++i) {
-    translation[i] *= math::safe_divide(1.0f, pow2f(brush.mtex.size[i]));
-  }
-
-  /* Transform vector to object space */
-  mul_mat3_m4_v3(ss.cache->brush_local_mat_inv.ptr(), translation);
-
-  /* Handle symmetry */
-  if (ss.cache->radial_symmetry_pass) {
-    mul_m4_v3(ss.cache->symm_rot_mat.ptr(), translation);
-  }
-  copy_v3_v3(translation, symmetry_flip(translation, ss.cache->mirror_symmetry_pass));
-}
-
 bool node_fully_masked_or_hidden(const bke::pbvh::Node &node)
 {
   if (BKE_pbvh_node_fully_hidden_get(node)) {
@@ -2510,17 +2310,17 @@ bool node_fully_masked_or_hidden(const bke::pbvh::Node &node)
 
 bool node_in_sphere(const bke::pbvh::Node &node,
                     const float3 &location,
-                    const float radius_sq,
+                    const float radius,
                     const bool original)
 {
   const Bounds<float3> &bounds = original ? node.bounds_orig() : node.bounds();
   const float3 nearest = math::clamp(location, bounds.min, bounds.max);
-  return math::distance_squared(location, nearest) < radius_sq;
+  return math::distance_squared(location, nearest) < math::square(radius);
 }
 
 bool node_in_cylinder(const DistRayAABB_Precalc &ray_dist_precalc,
                       const bke::pbvh::Node &node,
-                      const float radius_sq,
+                      const float radius,
                       const bool original)
 {
   const Bounds<float3> &bounds = original ? node.bounds_orig() : node.bounds();
@@ -2530,7 +2330,7 @@ bool node_in_cylinder(const DistRayAABB_Precalc &ray_dist_precalc,
       &ray_dist_precalc, bounds.min, bounds.max, dummy_co, &dummy_depth);
 
   /* TODO: Solve issues and enable distance check. */
-  return dist_sq < radius_sq || true;
+  return dist_sq < math::square(radius) || true;
 }
 
 bool node_in_box(const float4x4 &mat,
@@ -2629,7 +2429,7 @@ static IndexMask pbvh_gather_generic(Object &ob,
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
 
   const float3 center = ss.cache->location_symm;
-  const float radius_sq = math::square(ss.cache->radius * radius_scale);
+  const float radius = ss.cache->radius * radius_scale;
   const bool ignore_ineffective = brush.sculpt_brush_type != SCULPT_BRUSH_TYPE_MASK;
   switch (brush.falloff_shape) {
     case PAINT_FALLOFF_SHAPE_SPHERE: {
@@ -2637,7 +2437,7 @@ static IndexMask pbvh_gather_generic(Object &ob,
         if (ignore_ineffective && node_fully_masked_or_hidden(node)) {
           return false;
         }
-        return node_in_sphere(node, center, radius_sq, use_original);
+        return node_in_sphere(node, center, radius, use_original);
       });
     }
 
@@ -2648,7 +2448,7 @@ static IndexMask pbvh_gather_generic(Object &ob,
         if (ignore_ineffective && node_fully_masked_or_hidden(node)) {
           return false;
         }
-        return node_in_cylinder(ray_dist_precalc, node, radius_sq, use_original);
+        return node_in_cylinder(ray_dist_precalc, node, radius, use_original);
       });
     }
   }
@@ -2697,7 +2497,7 @@ IndexMask gather_nodes(const bke::pbvh::Tree &pbvh,
                        const eBrushFalloffShape falloff_shape,
                        const bool use_original,
                        const float3 &location,
-                       const float radius_sq,
+                       const float radius,
                        const std::optional<float3> &ray_direction,
                        IndexMaskMemory &memory)
 {
@@ -2708,7 +2508,7 @@ IndexMask gather_nodes(const bke::pbvh::Tree &pbvh,
         if (node_fully_masked_or_hidden(node)) {
           return false;
         }
-        return node_in_sphere(node, location, radius_sq, use_original);
+        return node_in_sphere(node, location, radius, use_original);
       });
     }
 
@@ -2720,7 +2520,7 @@ IndexMask gather_nodes(const bke::pbvh::Tree &pbvh,
         if (node_fully_masked_or_hidden(node)) {
           return false;
         }
-        return node_in_cylinder(ray_dist_precalc, node, radius_sq, use_original);
+        return node_in_cylinder(ray_dist_precalc, node, radius, use_original);
       });
     }
   }
@@ -2738,7 +2538,7 @@ static float3 calc_sculpt_normal(const Depsgraph &depsgraph,
   const SculptSession &ss = *ob.runtime->sculpt_session;
   switch (brush.sculpt_plane) {
     case SCULPT_DISP_DIR_AREA:
-      return calc_area_normal(depsgraph, brush, ob, node_mask).value_or(float3(0));
+      return sample_plane_normal(depsgraph, brush, ob, node_mask).value_or(float3(0));
     case SCULPT_DISP_DIR_VIEW:
       return ss.cache->view_normal;
     case SCULPT_DISP_DIR_X:
@@ -2940,6 +2740,7 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
   if (cache->mirror_symmetry_pass == 0 && cache->radial_symmetry_pass == 0) {
     const Brush *brush = BKE_paint_brush_for_read(&sd.paint);
     const MTex *mask_tex = BKE_brush_mask_texture_get(brush, PaintMode::Sculpt);
+    float4x4 unused;
     calc_brush_local_mat(mask_tex->rot,
                          cache->special_rotation,
                          ob,
@@ -2947,7 +2748,7 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
                              cache->sculpt_normal_symm :
                              cache->view_normal_symm,
                          cache->brush_local_mat.ptr(),
-                         cache->brush_local_mat_inv.ptr());
+                         unused.ptr());
   }
 }
 
@@ -3120,7 +2921,7 @@ void calc_brush_plane(const Depsgraph &depsgraph,
         break;
 
       case SCULPT_DISP_DIR_AREA:
-        calc_area_normal_and_center(depsgraph, brush, ob, node_mask, r_area_no, r_area_co);
+        sample_plane(depsgraph, brush, ob, node_mask, r_area_no, r_area_co);
         if (brush.falloff_shape == PAINT_FALLOFF_SHAPE_TUBE) {
           project_plane_v3_v3v3(r_area_no, r_area_no, ss.cache->view_normal_symm);
           r_area_no = math::normalize(r_area_no);
@@ -3131,7 +2932,7 @@ void calc_brush_plane(const Depsgraph &depsgraph,
     /* Flatten center has not been calculated yet if we are not using the area normal. */
     if (brush.sculpt_plane != SCULPT_DISP_DIR_AREA) {
       BLI_assert(math::is_zero(r_area_co));
-      calc_area_center(depsgraph, brush, ob, node_mask, r_area_co);
+      r_area_co = sample_plane_center(depsgraph, brush, ob, node_mask);
     }
 
     if (!stroke_is_first_brush_step_of_symmetry_pass(*ss.cache) && use_original_normal) {
@@ -3333,7 +3134,7 @@ static brushes::CursorSampleResult calc_brush_node_mask(const Depsgraph &depsgra
     if (brush.falloff_shape == PAINT_FALLOFF_SHAPE_SPHERE) {
       /* Calculate sculpt normal from a estimate of the surface normal. */
 
-      const float initial_radius = math::square(ss.cache->radius * std::numbers::sqrt3);
+      const float initial_radius = ss.cache->radius * std::numbers::sqrt3;
       const IndexMask initial_node_mask = gather_nodes(pbvh,
                                                        eBrushFalloffShape(brush.falloff_shape),
                                                        use_original,
@@ -4733,7 +4534,7 @@ std::optional<CursorGeometryInfo> cursor_geometry_info_update(Depsgraph &depsgra
   bke::pbvh::update_normals(depsgraph, ob, *pbvh);
 
   /* Calculate the sampled normal. */
-  if (const std::optional<float3> sampled_normal = calc_area_normal(
+  if (const std::optional<float3> sampled_normal = sample_plane_normal(
           depsgraph, brush, ob, node_mask))
   {
     out.normal = *sampled_normal;
@@ -6096,7 +5897,7 @@ static void fake_neighbor_search_bmesh(const SculptSession &ss,
 
 static void fake_neighbor_search(const Depsgraph &depsgraph,
                                  const Object &ob,
-                                 const float max_distance_sq,
+                                 const float max_distance,
                                  MutableSpan<int> fake_neighbors)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -6104,6 +5905,7 @@ static void fake_neighbor_search(const Depsgraph &depsgraph,
    * like the "closest pair of points" problem which should have far better solutions. */
   SculptSession &ss = *ob.runtime->sculpt_session;
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
+  const float max_distance_sq = math::square(max_distance);
 
   switch (pbvh.type()) {
     case bke::pbvh::Type::Mesh: {
@@ -6122,7 +5924,7 @@ static void fake_neighbor_search(const Depsgraph &depsgraph,
         IndexMaskMemory memory;
         const IndexMask nodes_in_sphere = bke::pbvh::search_nodes(
             pbvh, memory, [&](const bke::pbvh::Node &node) {
-              return node_in_sphere(node, location, max_distance_sq, false);
+              return node_in_sphere(node, location, max_distance, false);
             });
         if (nodes_in_sphere.is_empty()) {
           continue;
@@ -6168,7 +5970,7 @@ static void fake_neighbor_search(const Depsgraph &depsgraph,
         IndexMaskMemory memory;
         const IndexMask nodes_in_sphere = bke::pbvh::search_nodes(
             pbvh, memory, [&](const bke::pbvh::Node &node) {
-              return node_in_sphere(node, location, max_distance_sq, false);
+              return node_in_sphere(node, location, max_distance, false);
             });
         if (nodes_in_sphere.is_empty()) {
           continue;
@@ -6212,7 +6014,7 @@ static void fake_neighbor_search(const Depsgraph &depsgraph,
         IndexMaskMemory memory;
         const IndexMask nodes_in_sphere = bke::pbvh::search_nodes(
             pbvh, memory, [&](const bke::pbvh::Node &node) {
-              return node_in_sphere(node, location, max_distance_sq, false);
+              return node_in_sphere(node, location, max_distance, false);
             });
         if (nodes_in_sphere.is_empty()) {
           continue;
@@ -6255,7 +6057,7 @@ Span<int> fake_neighbors_ensure(const Depsgraph &depsgraph, Object &ob, const fl
 
   islands::ensure_cache(ob);
   fake_neighbor_init(ob, max_dist);
-  fake_neighbor_search(depsgraph, ob, max_dist * max_dist, ss.fake_neighbors.fake_neighbor_index);
+  fake_neighbor_search(depsgraph, ob, max_dist, ss.fake_neighbors.fake_neighbor_index);
 
   return ss.fake_neighbors.fake_neighbor_index;
 }
