@@ -1724,7 +1724,7 @@ IndexMask build_pixel_position_map(Object &ob,
   return IndexMask::from_bools(original_tri_pixels, memory);
 }
 
-void do_3d_image_blur_brush(const Depsgraph &depsgraph,
+void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                             const Paint &paint,
                             const Brush &brush,
                             Object &ob,

@@ -644,7 +644,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
 
   /* TODO: Move this to test_start? */
   bke::pbvh::build_pixels(depsgraph, ob, *image, image_user);
-  const bool needs_kd_tree = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_SOFTEN;
+  const bool needs_kd_tree = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_SMEAR;
 
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   bke::pbvh::pixels::PixelData &pixel_data = *pbvh.pixels_;
@@ -692,8 +692,8 @@ static void do_brush_action(const Depsgraph &depsgraph,
       do_3d_image_paint_brush(
           depsgraph, image_paint_settings.paint, brush, ob, *mode_data->mask_data, node_mask);
       break;
-    case IMAGE_PAINT_BRUSH_TYPE_SOFTEN:
-      do_3d_image_blur_brush(depsgraph,
+    case IMAGE_PAINT_BRUSH_TYPE_SMEAR:
+      do_3d_image_smear_brush(depsgraph,
                              image_paint_settings.paint,
                              brush,
                              ob,
