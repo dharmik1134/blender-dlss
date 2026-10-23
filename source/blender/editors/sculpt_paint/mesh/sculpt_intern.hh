@@ -283,7 +283,6 @@ struct StrokeCache {
   const Brush *brush = nullptr;
   const Paint *paint = nullptr;
 
-  float special_rotation = 0.0f;
   float3 tip_motion_normal = float3(0);
   float3 tip_motion_normal_symm = float3(0);
   float3 grab_delta = float3(0);

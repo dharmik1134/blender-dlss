@@ -2919,7 +2919,9 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
                                   cache->sculpt_normal_symm :
                                   cache->view_normal_symm;
     const float3 motion_normal = calc_motion_normal_from_angle(
-        *cache->vc, cache->location_symm, mask_tex->rot + cache->special_rotation);
+        *cache->vc,
+        cache->location_symm,
+        mask_tex->rot + sd.paint.runtime->brush_rotation);
     calc_brush_local_mat(tip_normal,
                          motion_normal,
                          cache->location_symm,
@@ -5657,13 +5659,15 @@ static void stroke_cache_update(ViewContext &vc,
     paint_runtime.anchored_size = paint_runtime.pixel_radius;
   }
 
-  cache.special_rotation = paint_runtime.brush_rotation;
+  /* TODO: For brushes that does not support rake, we should allow users to set a starting
+   * rotation. Should be implemented after moving Rake and Rotation settings from the texture
+   * datablock. */
+  const float tip_rotation = paint_runtime.brush_rotation;
 
   /* Convert view's brush transverse direction to object-space,
    * i.e. the normal of the plane described by the motion. The symmetry passes derive their own
    * direction from this one in #cache_calc_brushdata_symm. */
-  cache.tip_motion_normal = calc_motion_normal_from_angle(
-      *cache.vc, cache.location, cache.special_rotation);
+  cache.tip_motion_normal = calc_motion_normal_from_angle(*cache.vc, cache.location, tip_rotation);
 
   cache.iteration_count++;
 }
