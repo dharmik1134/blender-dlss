@@ -71,42 +71,6 @@ IndexMask build_pixel_position_map(Object &ob,
                                    Vector<float3, 0> &r_pixel_positions,
                                    Vector<int, 0> &r_offsets);
 
-class Paint3DHashGrid {
-  using Key = int3;
-  struct Value {
-    Vector<int, 0> pixel_indices = {};
-
-    /* Cached color of the above indices */
-    float4 average_color = float4(0);
-    bool dirty = true;
-  };
-
-  Bounds<float3> bounds_;
-
-  /* The dimension of a hash cell. */
-  float dim_;
-
-  /* The actual stored data. */
-  Map<Key, Value> cells_;
-
-  /* Lock for inserting a new element into the map */
-  Mutex lock_;
-
- public:
-  Paint3DHashGrid(Bounds<float3> bounds, float dim) : bounds_(bounds), dim_(dim) {}
-
-  void insert(float3 position, int pixel_index);
-
-  /* Recalculates all average colors for each dirty cell. */
-  void update();
-
-  /* Trilinear interpolation of the color in the surrounding cells */
-  float4 interpolate_color_at(float3 position);
-
- private:
-  int3 to_cell_index(float3 position);
-};
-
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              const Paint &paint,
                              const Brush &brush,
