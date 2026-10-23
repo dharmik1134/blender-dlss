@@ -85,7 +85,9 @@ void AccelerationStructureModule::sync_object(const ObjectHandle &ob_handle)
     for (int i : IndexRange(ob_handle.instances_count())) {
       gpu::InstanceID instance_id = tlas_->add_instance(
           *blas, ob_handle.object_to_world(i), custom_index, mask);
-      const uint resource_id = ob_handle.res_handle.sub_handle(i).raw();
+      /** NOTE: Use index instead of raw, since the handedness bit is cleared at command
+       * generation. */
+      const uint resource_id = ob_handle.res_handle.sub_handle(i).index();
       instance_id_to_resource_id_.get_or_resize(instance_id.id) = resource_id;
     }
   }
