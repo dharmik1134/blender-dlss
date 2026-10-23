@@ -661,7 +661,9 @@ void raycast_eval(KernelGlobals &kg,
       float3x3 normal_matrix = transpose(
           float3x3(world_to_object[0], world_to_object[1], world_to_object[2]));
       hit_normal = safe_normalize(normal_matrix * lN);
-      // TODO: self_hit
+      uint instance_id = rayQueryGetIntersectionInstanceId(query, true);
+      uint hit_resource_id = kg.acceleration_structure.instance_id_to_resource_id[instance_id];
+      self_hit = hit_resource_id == kg.resource_id_get(sd);
     }
   }
 }
