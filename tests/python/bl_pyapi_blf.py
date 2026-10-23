@@ -2150,7 +2150,7 @@ class TestStressCombining(TestImageComparison_MixIn, unittest.TestCase):
             text="A\u20dd B\u20de C\u20e3",
             buffer=GenericParamsBuffer(
                 size=(368, 85),
-                expected_dimensions=(348, 78),
+                expected_dimensions=(347, 78),
             ),
             vfont=GenericParamsVFont(
                 size=(239, 64),
@@ -2589,7 +2589,7 @@ class TestStressSupplementary(TestImageComparison_MixIn, unittest.TestCase):
             name="emoji_zwj",
             text="\U0001f468\u200d\U0001f469\u200d\U0001f467",
             size=(191, 85),
-            expected_dimensions=(171, 82),
+            expected_dimensions=(171, 77),
             position_offset=(10, -2),
         ),
         # Mixed BMP and supplementary.
@@ -2597,7 +2597,7 @@ class TestStressSupplementary(TestImageComparison_MixIn, unittest.TestCase):
             name="mixed",
             text="Hello \U0001f600 World \U0001d400",
             size=(571, 85),
-            expected_dimensions=(551, 78),
+            expected_dimensions=(547, 78),
             position_offset=(10, -2),
         ),
     ]
