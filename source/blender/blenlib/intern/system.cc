@@ -199,8 +199,8 @@ int BLI_cpu_support_avx2()
 
   if (num >= 1) {
     __cpuid(result, 0x00000001);
-    const bool os_uses_xsave = (result[2] & (int(1) << 27)) != 0;
-    const bool cpu_avx = (result[2] & (int(1) << 28)) != 0;
+    const bool os_uses_xsave = (result[2] & (1 << 27)) != 0;
+    const bool cpu_avx = (result[2] & (1 << 28)) != 0;
     if (os_uses_xsave && cpu_avx) {
       unsigned int xcr_feature_mask;
 #  if defined(_WIN32)
@@ -219,7 +219,7 @@ int BLI_cpu_support_avx2()
                 : "=a"(result[0]), "=b"(result[1]), "=c"(result[2]), "=d"(result[3])
                 : "a"(7), "c"(0));
 #  endif
-        return (result[1] & (int(1) << 5)) != 0;
+        return (result[1] & (1 << 5)) != 0;
       }
     }
   }
