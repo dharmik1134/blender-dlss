@@ -2557,7 +2557,7 @@ static void rna_TimeLine_clear(Scene *scene)
   WM_main_add_notifier(NC_ANIMATION | ND_MARKERS, nullptr);
 }
 
-static std::optional<std::string> rna_Scene_KeyingsSetsAll_path(const PointerRNA * /*ptr*/)
+static std::optional<std::string> rna_Scene_KeyingSetsAll_path(const PointerRNA * /*ptr*/)
 {
   return "keying_sets_all";
 }
@@ -8098,6 +8098,16 @@ static void rna_def_scene_render_data(BlenderRNA *brna)
                            "renders if the nodes' quality option is set to Follow Scene");
   RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_Scene_compositor_update");
 
+  prop = RNA_def_property(srna, "compositor_proxy_adapt_to_render_scale", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(
+      prop, nullptr, "compositor_proxy_flags", int(CompositorProxyFlags::AdaptToRenderScale));
+  RNA_def_property_ui_text(
+      prop,
+      "Compositor Proxy Adapt To Render Scale",
+      "Scale input media and pixel-unit values by the render resolution scale or viewport zoom, "
+      "such that results match across resolution scales and viewport zoom levels");
+  RNA_def_property_update(prop, NC_NODE | ND_DISPLAY, "rna_Scene_compositor_update");
+
   /* Nestled Data. */
   /* *** Non-Animated *** */
   RNA_define_animate_sdna(false);
@@ -8222,7 +8232,7 @@ static void rna_def_scene_keying_sets_all(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_property_srna(cprop, "KeyingSetsAll");
   srna = RNA_def_struct(brna, "KeyingSetsAll", nullptr);
   RNA_def_struct_sdna(srna, "Scene");
-  RNA_def_struct_path_func(srna, "rna_Scene_KeyingsSetsAll_path");
+  RNA_def_struct_path_func(srna, "rna_Scene_KeyingSetsAll_path");
   RNA_def_struct_ui_text(srna, "Keying Sets All", "All available keying sets");
 
   /* NOTE: no add/remove available here, without screwing up this amalgamated list... */

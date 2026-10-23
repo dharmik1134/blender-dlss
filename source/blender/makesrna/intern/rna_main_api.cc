@@ -129,19 +129,25 @@ static void rna_Main_ID_remove(Main *bmain,
     return;
   }
 
-  /* Volume light probes being baked cannot be removed. */
+  const LightProbe *light_probe = nullptr;
   if (GS(id->name) == ID_OB) {
-    Object *ob = reinterpret_cast<Object *>(id);
-    if (ob->type == OB_LIGHTPROBE &&
-        (reinterpret_cast<LightProbe *>(ob->data))->type == LIGHTPROBE_TYPE_VOLUME)
-    {
-      wmWindowManager *wm = bmain->wm.first();
-      if (wm && WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_LIGHT_BAKE)) {
-        BKE_reportf(reports,
-                    RPT_ERROR,
-                    "Cannot remove volume light probes while light probe baking is running");
-        return;
-      }
+    const Object *ob = reinterpret_cast<Object *>(id);
+    if (ob->type == OB_LIGHTPROBE) {
+      light_probe = reinterpret_cast<LightProbe *>(ob->data);
+    }
+  }
+  else if (GS(id->name) == ID_LP) {
+    light_probe = reinterpret_cast<LightProbe *>(id);
+  }
+
+  /* Volume light probes being baked cannot be removed. */
+  if (light_probe && light_probe->type == LIGHTPROBE_TYPE_VOLUME) {
+    wmWindowManager *wm = bmain->wm.first();
+    if (wm && WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_LIGHT_BAKE)) {
+      BKE_reportf(reports,
+                  RPT_ERROR,
+                  "Cannot remove volume light probes while light probe baking is running");
+      return;
     }
   }
 
@@ -205,8 +211,9 @@ static void rna_Main_blender_project_init(struct BlendData * /* blenddata */,
                 "parameters are non-empty.");
   }
 
-  /* Force full redraw of all windows. */
+  /* Force full redraw of all windows, and refresh their title. */
   WM_main_add_notifier(NC_WINDOW, nullptr);
+  WM_main_add_notifier(NC_WM | ND_PROJECT_CHANGED, nullptr);
 }
 
 static void rna_Main_blender_project_init_from_root_path(struct BlendData *blenddata,
@@ -220,8 +227,9 @@ static void rna_Main_blender_project_init_from_root_path(struct BlendData *blend
                 "Failed to initialize project. Ensure that project_root path is correct.");
   }
 
-  /* Force full redraw of all windows. */
+  /* Force full redraw of all windows, and refresh their title. */
   WM_main_add_notifier(NC_WINDOW, nullptr);
+  WM_main_add_notifier(NC_WM | ND_PROJECT_CHANGED, nullptr);
 }
 
 static void rna_Main_blender_project_save(struct BlendData *blenddata, ReportList *reports)
@@ -237,8 +245,9 @@ static void rna_Main_blender_project_clear(struct BlendData * /* blenddata */,
 {
   BKE_blender_project_clear();
 
-  /* Force full redraw of all windows. */
+  /* Force full redraw of all windows, and refresh their title. */
   WM_main_add_notifier(NC_WINDOW, nullptr);
+  WM_main_add_notifier(NC_WM | ND_PROJECT_CHANGED, nullptr);
 }
 
 static Camera *rna_Main_cameras_new(Main *bmain, const char *name)
