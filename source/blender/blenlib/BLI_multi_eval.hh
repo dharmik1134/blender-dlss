@@ -42,7 +42,7 @@ using OutputParamTag = ParamTag<ParamCategory::Output, T, UseSoa>;
  * Full string rules:
  * - "i": Add input parameter.
  * - "o": Add output parameter.
- * - "m": Add mutable parameter (it's an input and output).
+ * - "m": Add mutable parameter (it's a input and output).
  * - "#": Enable structure-of-array handling for the previous argument.
  */
 template<size_t N> struct FixedParamString : public FixedString<N> {
