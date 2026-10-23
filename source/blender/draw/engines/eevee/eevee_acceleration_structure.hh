@@ -14,6 +14,7 @@
 #include "GPU_ray_tracing.hh"
 
 #include "DRW_gpu_wrapper.hh"
+#include "draw_manager.hh"
 
 #include "eevee_acceleration_structure_shared.hh"
 #include "eevee_defines.hh"
@@ -68,6 +69,8 @@ class AccelerationStructureModule {
       pass.bind_descriptor_array(INDEX_BUFFERS_SLOT, indices_);
       pass.bind_ssbo(AS_MESH_INFO_BUF_SLOT, &mesh_infos_);
       pass.bind_ssbo(AS_INSTANCE_ID_MAP_BUF_SLOT, &instance_id_to_resource_id_);
+      /** WORKAROUND: Use DRW_manager_get, since we can't use the Instance reference from here. */
+      pass.bind_ssbo(AS_OBJECT_BOUNDS_BUF_SLOT, &DRW_manager_get()->bounds_buf.current());
     }
   }
 };

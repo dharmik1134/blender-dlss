@@ -230,7 +230,7 @@ bool clip_ray(float3 &start,
               float3 &end,
               const float3 direction,
               const float max_distance,
-              const float4 frustum_planes[6])
+              const float4 clipping_planes[6])
 {
   float min_t = 0.0f;
   float max_t = max_distance;
@@ -238,8 +238,8 @@ bool clip_ray(float3 &start,
   for (int i = 0; i < 6; i++) {
     /* Make normals point outwards.
      * This way xyz * w represents a point in the plane surface. */
-    const float3 plane_normal = -frustum_planes[i].xyz;
-    const float plane_distance = frustum_planes[i].w;
+    const float3 plane_normal = -clipping_planes[i].xyz;
+    const float plane_distance = clipping_planes[i].w;
 
     const float NoR = dot(plane_normal, direction);
     const float NoS = dot(plane_normal, start);

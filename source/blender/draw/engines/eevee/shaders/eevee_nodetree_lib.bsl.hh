@@ -637,16 +637,58 @@ void raycast_eval(KernelGlobals &kg,
   }
 
   if (kg.pipe.use_raycast && kg.pipe.use_hw_raytracing) [[static_branch]] {
+    const eevee::AccelerationStructure &as = kg.acceleration_structure;
+    uint self_id = kg.resource_id_get(sd);
+
+    float t_min = 1e-3f; /* TODO: Set to 0 and reject hits against the current triangle if
+                            position == sd.P */
+    float t_max = max_distance;
+    if (self_only) {
+      /* Reduce the number of hit candidates by clipping the ray to the bounding box. */
+      ObjectBounds bounds = as.object_bounds[self_id];
+      // TODO: Should we stop using invalid bounds to disable frustum culling?
+      if (drw_bounds_are_valid(bounds)) {
+        IsectBox box = isect_box_setup(bounds.bounding_corners[0].xyz,
+                                       bounds.bounding_corners[1].xyz,
+                                       bounds.bounding_corners[2].xyz,
+                                       bounds.bounding_corners[3].xyz);
+        float3 ray_start = position;
+        float3 ray_end;
+        if (!clip_ray(ray_start, ray_end, direction, max_distance, box.planes)) {
+          return;
+        }
+        t_min = max(t_min, dot(ray_start - position, direction));
+        t_max = dot(ray_end - position, direction);
+      }
+    }
+
     rayQuery query;
-    rayQueryInitialize(query,
-                       kg.acceleration_structure.scene_as,
-                       gpu_RayFlagsNone,
-                       RAY_QUERY_VISIBILITY_RAYCAST,
-                       position,
-                       1e-3f,  // TODO
-                       direction,
-                       max_distance);
-    rayQueryProceed(query);
+    rayQueryInitialize(
+        query,
+        as.scene_as,
+        /* self_only needs to force non-opaque traversal to discard other objects. */
+        self_only ? gpu_RayFlagsNoOpaque : gpu_RayFlagsNone,
+        RAY_QUERY_VISIBILITY_RAYCAST,
+        position,
+        t_min,
+        direction,
+        t_max);
+
+    if (self_only) {
+      while (rayQueryProceed(query)) {
+        if (rayQueryGetIntersectionType(query, false) == gpu_RayQueryCandidateIntersectionTriangle)
+        {
+          uint instance_id = rayQueryGetIntersectionInstanceId(query, false);
+          if (as.instance_id_to_resource_id[instance_id] == self_id) {
+            rayQueryConfirmIntersection(query);
+          }
+        }
+      }
+    }
+    else {
+      rayQueryProceed(query);
+    }
+
     if (rayQueryGetIntersectionType(query, true) != gpu_RayQueryCommittedIntersectionNone) {
       is_hit = true;
       hit_distance = rayQueryGetIntersectionT(query, true);
@@ -655,15 +697,15 @@ void raycast_eval(KernelGlobals &kg,
       uint mesh_index = rayQueryGetIntersectionInstanceCustomIndex(query, true);
       uint primitive_id = rayQueryGetIntersectionPrimitiveIndex(query, true);
       float2 barycentrics = rayQueryGetIntersectionBarycentrics(query, true);
-      float3 lN = kg.acceleration_structure.load_interpolated_normal(
-          mesh_index, primitive_id, barycentrics);
+      uint instance_id = rayQueryGetIntersectionInstanceId(query, true);
       float4x3 world_to_object = rayQueryGetIntersectionWorldToObject(query, true);
+
+      float3 lN = as.load_interpolated_normal(mesh_index, primitive_id, barycentrics);
       float3x3 normal_matrix = transpose(
           float3x3(world_to_object[0], world_to_object[1], world_to_object[2]));
+
       hit_normal = safe_normalize(normal_matrix * lN);
-      uint instance_id = rayQueryGetIntersectionInstanceId(query, true);
-      uint hit_resource_id = kg.acceleration_structure.instance_id_to_resource_id[instance_id];
-      self_hit = hit_resource_id == kg.resource_id_get(sd);
+      self_hit = as.instance_id_to_resource_id[instance_id] == self_id;
     }
   }
 }

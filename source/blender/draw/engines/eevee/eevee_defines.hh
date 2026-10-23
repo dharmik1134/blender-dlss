@@ -308,6 +308,8 @@
  * Slot limits only affects OpenGL, where ray queries are not available, so we should be fine. */
 #define AS_MESH_INFO_BUF_SLOT 12
 #define AS_INSTANCE_ID_MAP_BUF_SLOT 13
+// TODO: Should this be reserved along the other Draw Manager slots?
+#define AS_OBJECT_BOUNDS_BUF_SLOT 16
 
 /* Only during pre-pass. */
 #define VELOCITY_OBJ_PREV_BUF_SLOT 0
