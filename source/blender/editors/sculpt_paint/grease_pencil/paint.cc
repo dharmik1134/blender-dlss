@@ -153,9 +153,9 @@ static Brush *create_fill_guide_brush()
   BKE_curvemapping_init(fill_guides_brush->curve_rand_saturation);
   BKE_curvemapping_init(fill_guides_brush->curve_rand_value);
 
-  fill_guides_brush->flag |= BRUSH_LOCK_SIZE;
-  fill_guides_brush->unprojected_size = 0.01f;
-
+  fill_guides_brush->unified_paint_flags = {};
+  fill_guides_brush->size = 5;
+  settings->flag2 |= GP_BRUSH_USE_STROKE;
   settings->flag &= ~GP_BRUSH_USE_PRESSURE;
 
   settings->brush_draw_mode = GP_BRUSH_MODE_VERTEXCOLOR;
