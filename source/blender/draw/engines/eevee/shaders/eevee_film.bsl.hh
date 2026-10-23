@@ -1056,35 +1056,36 @@ struct Film {
       FilmSample film_sample = sample_get(0, texel_film, panoramic_samples);
 
       /* Using film weight as distance to the pixel. So the check is inverted. */
-      if (film_sample.weight > film_distance && !sample_is_black(film_sample)) {
-        float depth = reverse_z::read(texelFetch(depth_tx, film_sample.texel, 0).x);
-        float4 vector = camera.resolve(views, vector_tx, film_sample.texel, depth);
-        /* Transform to pixel space, matching Cycles format. */
-        vector *= float4(float2(uni.film.render_extent), float2(uni.film.render_extent));
+      if (film_sample.weight > film_distance) {
+        if (sample_is_black(film_sample)) {
+          /* No data outside the projection. */
+          if (uni.film.depth_id != -1) {
+            imageStoreFast(depth_img, texel_film, float4(1e10f));
+          }
+          out_depth = 1e10f;
+          store_data(texel_film, normal_id, float4(0.0f), out_color);
+          store_data(texel_film, uni.film.position_id, float4(0.0f), out_color);
+          store_data(texel_film, uni.film.vector_id, float4(0.0f), out_color);
+        }
+        else {
+          float depth = reverse_z::read(texelFetch(depth_tx, film_sample.texel, 0).x);
+          float4 vector = camera.resolve(views, vector_tx, film_sample.texel, depth);
+          /* Transform to pixel space, matching Cycles format. */
+          vector *= float4(float2(uni.film.render_extent), float2(uni.film.render_extent));
 
-        store_depth(texel_film, film_sample.texel, depth, out_depth);
-        if (normal_id != -1) {
-          float4 normal = texelFetch(
-              rp_color_tx, int3(film_sample.texel, uni.render_pass.normal_id), 0);
-          store_data(texel_film, normal_id, normal, out_color);
+          store_depth(texel_film, film_sample.texel, depth, out_depth);
+          if (normal_id != -1) {
+            float4 normal = texelFetch(
+                rp_color_tx, int3(film_sample.texel, uni.render_pass.normal_id), 0);
+            store_data(texel_film, normal_id, normal, out_color);
+          }
+          if (uni.film.position_id != -1) {
+            float4 position = texelFetch(
+                rp_color_tx, int3(film_sample.texel, uni.render_pass.position_id), 0);
+            store_data(texel_film, uni.film.position_id, position, out_color);
+          }
+          store_data(texel_film, uni.film.vector_id, vector, out_color);
         }
-        if (uni.film.position_id != -1) {
-          float4 position = texelFetch(
-              rp_color_tx, int3(film_sample.texel, uni.render_pass.position_id), 0);
-          store_data(texel_film, uni.film.position_id, position, out_color);
-        }
-        store_data(texel_film, uni.film.vector_id, vector, out_color);
-        store_distance(texel_film, film_sample.weight);
-      }
-      else if (film_sample.weight > film_distance) {
-        /* No data outside the projection. */
-        if (uni.film.depth_id != -1) {
-          imageStoreFast(depth_img, texel_film, float4(1e10f));
-        }
-        out_depth = 1e10f;
-        store_data(texel_film, normal_id, float4(0.0f), out_color);
-        store_data(texel_film, uni.film.position_id, float4(0.0f), out_color);
-        store_data(texel_film, uni.film.vector_id, float4(0.0f), out_color);
         store_distance(texel_film, film_sample.weight);
       }
       else {
