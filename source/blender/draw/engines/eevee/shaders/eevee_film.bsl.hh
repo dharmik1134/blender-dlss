@@ -214,8 +214,8 @@ struct Film {
     return panoramic_face_index(direction);
   }
 
-  /* Samples outside the panoramic projection have an invalid texel and are read as black. */
-  bool sample_is_outside_projection(FilmSample samp)
+  /* Panoramic samples outside the projection or on another face have an invalid texel. */
+  bool sample_is_black(FilmSample samp)
   {
     if (constants.use_panoramic) [[static_branch]] {
       return samp.texel.x < 0;
@@ -227,7 +227,8 @@ struct Film {
 
   /**
    * Project a jittered film sample to the current face, then back to the film for its weight.
-   * The weight is zero if the sample belongs to another face.
+   * Samples on another face are black with a zero weight. Samples outside the projection are
+   * black with their filter weight.
    */
   FilmSample panoramic_sample_get(int sample_n, int2 texel_film)
   {
@@ -235,7 +236,7 @@ struct Film {
     const float filter_radius = uniforms.uniform_buf.film.filter_radius;
     const ePanoramicFace view_id = panoramic_view_id_get();
 
-    FilmSample film_sample = {.texel = int2(0), .weight = 0.0f, .weight_sum_inv = 0.0f};
+    FilmSample film_sample = {.texel = int2(-1), .weight = 0.0f, .weight_sum_inv = 0.0f};
 
     /* Per pixel jitter. */
     const float seed = float(sample_n) * 2.0f;
@@ -247,9 +248,7 @@ struct Film {
     if (is_zero(camera_direction)) {
       /* Only accumulate once in the first rendered face. */
       if (int(view_id) == findLSB(cam.panoramic_view_mask)) {
-        return {.texel = int2(-1),
-                .weight = film_filter_weight(filter_radius, length_squared(jitter)),
-                .weight_sum_inv = 0.0f};
+        film_sample.weight = film_filter_weight(filter_radius, length_squared(jitter));
       }
       return film_sample;
     }
@@ -345,24 +344,27 @@ struct Film {
 
   void sample_accum(FilmSample samp, int pass_id, int layer, sampler2DArray tex, float4 &accum)
   {
-    if (pass_id < 0 || layer < 0 || sample_is_outside_projection(samp)) {
+    if (pass_id < 0 || layer < 0) {
       return;
     }
-    accum += texelFetch(tex, int3(samp.texel, layer), 0) * samp.weight;
+    float4 value = sample_is_black(samp) ? float4(0.0f) :
+                                           texelFetch(tex, int3(samp.texel, layer), 0);
+    accum += value * samp.weight;
   }
 
   void sample_accum(FilmSample samp, int pass_id, int layer, sampler2DArray tex, float &accum)
   {
-    if (pass_id < 0 || layer < 0 || sample_is_outside_projection(samp)) {
+    if (pass_id < 0 || layer < 0) {
       return;
     }
-    accum += texelFetch(tex, int3(samp.texel, layer), 0).x * samp.weight;
+    float value = sample_is_black(samp) ? 0.0f : texelFetch(tex, int3(samp.texel, layer), 0).x;
+    accum += value * samp.weight;
   }
 
   void sample_accum_mist(FilmSample samp, float &accum)
   {
 
-    if (uniforms.uniform_buf.film.mist_id == -1 || sample_is_outside_projection(samp)) {
+    if (uniforms.uniform_buf.film.mist_id == -1 || sample_is_black(samp)) {
       return;
     }
     const ViewMatrices view = views.get(0);
@@ -384,10 +386,9 @@ struct Film {
     if (combined_id == -1) {
       return;
     }
-    /* Opaque black outside the projection. */
-    float4 color = sample_is_outside_projection(samp) ?
-                       float4(0.0f, 0.0f, 0.0f, 1.0f) :
-                       texelfetch_as_YCoCg_opacity(combined_tx, samp.texel);
+    /* Black samples are opaque. */
+    float4 color = sample_is_black(samp) ? float4(0.0f, 0.0f, 0.0f, 1.0f) :
+                                           texelfetch_as_YCoCg_opacity(combined_tx, samp.texel);
 
     /* Weight by luma to remove fireflies. */
     float weight = luma_weight(uniforms, color.x) * samp.weight;
@@ -401,7 +402,7 @@ struct Film {
                                 sampler2D tex,
                                 float2 (&crypto_samples)[4])
   {
-    if (sample_is_outside_projection(samp)) {
+    if (sample_is_black(samp)) {
       return;
     }
     float hash = texelFetch(tex, samp.texel, 0)[layer];
@@ -1055,7 +1056,7 @@ struct Film {
       FilmSample film_sample = sample_get(0, texel_film, panoramic_samples);
 
       /* Using film weight as distance to the pixel. So the check is inverted. */
-      if (film_sample.weight > film_distance && !sample_is_outside_projection(film_sample)) {
+      if (film_sample.weight > film_distance && !sample_is_black(film_sample)) {
         float depth = reverse_z::read(texelFetch(depth_tx, film_sample.texel, 0).x);
         float4 vector = camera.resolve(views, vector_tx, film_sample.texel, depth);
         /* Transform to pixel space, matching Cycles format. */
@@ -1213,7 +1214,7 @@ struct Film {
 
       for (int i = 0; i < samples_len; i++) {
         FilmSample src = sample_get(i, texel_film, panoramic_samples);
-        if (uni.film.denoising_depth_id >= 0 && !sample_is_outside_projection(src)) {
+        if (uni.film.denoising_depth_id >= 0 && !sample_is_black(src)) {
           float depth = reverse_z::read(texelFetch(depth_tx, src.texel, 0).x);
           if (depth == 1.0f) {
             /* Match clear value of depth pass. */
