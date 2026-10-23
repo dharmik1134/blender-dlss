@@ -10,7 +10,7 @@ namespace blender::nodes::node_geo_input_instance_name_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_output<decl::String>("Name"_ustr).field_source();
+  b.add_output<decl::String>("Name"_ustr);
 }
 
 class InstanceNameField final : public bke::InstancesFieldInput {
