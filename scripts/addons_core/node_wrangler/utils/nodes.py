@@ -313,8 +313,10 @@ def is_valid_socket(socket, socket_types=None):
     if not socket.enabled or not socket.is_icon_visible:
         return False
 
-    if (socket_types is None) or (socket.type in socket_types):
+    if (socket_types is None):
         return True
+
+    return (socket.type in socket_types)
 
 
 def get_input_by_name(node, name, socket_types=None):
