@@ -479,12 +479,17 @@ void PathTraceWorkCPU::render_samples_evaluate_final(ThreadKernelGlobalsCPU *ker
 
 // TODO(Tri): Handle every reset (viewport nav, res divider drops)? Will it capture mid-refinement garbage in that case?
 /* Called once per completed animation frame. Writes through the externally-owned
- * temporal pointers. */
+ * temporal pointers. 
+ * For volumes this stores only the LAST SAMPLE's scatter record and final reservoir.
+ * Every sample of the next frame resamples against that single history. */
 void PathTraceWorkCPU::save_restir_temporal_history()
 {
   if (restir_prev_reprojection_surface_ == nullptr) {
     return; /* Temporal-frame reuse disabled, or not yet bound. */
   }
+
+printf("CPU::save_restir_temporal_history(): surf=%p vol_rec=%p vol_res=%p\n",
+  (void *)restir_prev_reprojection_surface_, (void *)restir_prev_volume_record_, (void *)restir_prev_volume_reservoir_);
 
   const float *render_buffer = buffers_->buffer.data();
   const int pass_stride = device_scene_->data.film.pass_stride;

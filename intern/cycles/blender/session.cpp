@@ -344,8 +344,6 @@ void BlenderSession::render(blender::Depsgraph &b_depsgraph_)
     return;
   }
 
-  update_restir_temporal_storage();
-
   /* Create driver to write out render results. */
   ensure_display_driver_if_needed();
   session->set_output_driver(make_unique<BlenderOutputDriver>(b_engine));
@@ -441,6 +439,9 @@ void BlenderSession::render(blender::Depsgraph &b_depsgraph_)
       effective_session_params.samples = samples;
     }
 
+    /* Sync (camera & data) is done. has_volume() & use_temporal are now valid for this frame. */
+    update_restir_temporal_storage();
+
     /* Update session itself. */
     session->reset(effective_session_params, buffer_params);
 
@@ -464,8 +465,9 @@ void BlenderSession::render(blender::Depsgraph &b_depsgraph_)
   }
 
   /* Save after the completed frame (session->wait()).
-   * The record pass holds the last sample’s history avoiding film_clear_pass_reservoir()
-   * which resets at start of every sample. */
+   * The scene is fully updated and the PathTraceWork-objects exist now, so storage can be
+   * sized and bound even on the first frame of a session. */
+  update_restir_temporal_storage(); /* idempotent from the earlier call. */
   session->save_restir_temporal_history();
   last_rendered_frame_ = b_scene->r.cfra;
 
@@ -1146,25 +1148,29 @@ void BlenderSession::ensure_display_driver_if_needed()
 void BlenderSession::update_restir_temporal_storage()
 {
   if (!scene->integrator->get_use_temporal()) {
+    /* Surface. */
     restir_prev_reprojection_surface_.clear();
     restir_prev_temporal_reservoir_.clear();
     restir_prev_surface_data_.clear();
+    /* Volume. */
     restir_prev_volume_record_.clear();
     restir_prev_volume_reservoir_.clear();
+
     session->bind_restir_temporal_history(nullptr, nullptr, nullptr, nullptr, nullptr);
     return;
   }
 
   const int current_frame = b_scene->r.cfra;
 
-  if (current_frame == last_rendered_frame_) {
-    /* Same frame being re-rendered (repeated "Render Image"). The persisted history
-     * describes THIS frame's previous output, not a genuine previous frame.
-     * using it would reproject onto itself and compound every re-render. */
+  /* Same frame, or the animation was restarted/re-rendered.
+   * To avoid self-reprojection & compounding. */
+  if (current_frame == last_rendered_frame_ || current_frame < last_rendered_frame_) {
+    /* Surface */
     std::fill(restir_prev_reprojection_surface_.begin(),
               restir_prev_reprojection_surface_.end(), 0.0f);
     std::fill(restir_prev_temporal_reservoir_.begin(), restir_prev_temporal_reservoir_.end(), 0.0f);
     std::fill(restir_prev_surface_data_.begin(), restir_prev_surface_data_.end(), 0.0f);
+    /* Volume. */
     std::fill(restir_prev_volume_record_.begin(), restir_prev_volume_record_.end(), 0.0f);
     std::fill(restir_prev_volume_reservoir_.begin(), restir_prev_volume_reservoir_.end(), 0.0f);
   }
@@ -1205,9 +1211,8 @@ void BlenderSession::update_restir_temporal_storage()
 //                  "restir_prev_surface_data_.size=%zu",
 //     restir_prev_reprojection_surface_.size(), restir_prev_temporal_reservoir_.size(),
 //     restir_prev_surface_data_.size());
-  ccl_debug_printf("TV storage: record=%zu reservoir=%zu\n",
-                   restir_prev_volume_record_.size(),
-                   restir_prev_volume_reservoir_.size());
+  ccl_debug_printf("update_restir_temporal_storage() TV storage: record=%zu reservoir=%zu\n",
+                   restir_prev_volume_record_.size(), restir_prev_volume_reservoir_.size());
 
   session->bind_restir_temporal_history(restir_prev_reprojection_surface_.data(),
                                         restir_prev_temporal_reservoir_.data(),
