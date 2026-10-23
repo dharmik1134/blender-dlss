@@ -67,6 +67,8 @@ class Manager {
   struct SubmitDebugOutput {
     /** Indexed by resource id. */
     Span<uint32_t> visibility;
+    /** Indexed by instance id (one bit per registered `MeshletInstance`). */
+    Span<uint32_t> meshlet_visibility;
     /** Indexed by drawn instance. */
     Span<uint32_t> resource_id;
     /** Indirect draw commands, one per (facing, meshlet) slot of each group (PassMain only). */

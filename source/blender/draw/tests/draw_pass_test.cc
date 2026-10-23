@@ -666,6 +666,94 @@ static void test_draw_visibility_meshlet()
 }
 DRAW_TEST(draw_visibility_meshlet)
 
+static void test_draw_visibility_meshlet_redispatch()
+{
+  /* The per-instance visibility buffer is sized (grow-only) for the instance list at the view's
+   * first dispatch. 128 instances fill exactly the minimum 4-word buffer, so the next instance
+   * (index 128) is the first out-of-range bit: a pass registering it after the first dispatch
+   * must trigger a re-dispatch, or command generation reads it as culled. */
+  constexpr int pass_a_instance_count = 128;
+
+  GPU_render_begin();
+  Texture color_attachment;
+  Framebuffer framebuffer;
+  color_attachment.ensure_2d(gpu::TextureFormat::SFLOAT_32_32_32_32, int2(1));
+  framebuffer.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(color_attachment));
+  framebuffer.bind();
+
+  float4x4 win_mat;
+  orthographic_m4(win_mat.ptr(), -1, 1, -1, 1, -1, 1);
+
+  View view("test_view");
+  view.sync(float4x4::identity(), win_mat);
+
+  Manager drw;
+
+  gpu::Batch *batch_a = make_meshlet_test_batch(6);
+  Batch mesh_a(batch_a, /*owns_batch=*/false);
+  mesh_a.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  gpu::Batch *batch_b = make_meshlet_test_batch(6);
+  Batch mesh_b(batch_b, /*owns_batch=*/false);
+  mesh_b.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+
+  float4x4 obmat_in = math::from_scale<float4x4>(float3(0.5f)); /* In view. */
+
+  drw.begin_sync();
+  Vector<ResourceHandleRange> handles;
+  for (int i = 0; i < pass_a_instance_count; i++) {
+    handles.append(drw.resource_handle(obmat_in, float3(0), float3(1)));
+  }
+  drw.end_sync();
+
+  Texture tex;
+  tex.ensure_2d(gpu::TextureFormat::SFLOAT_16_16_16_16, int2(1));
+
+  /* The first submit is the view's first visibility dispatch; its per-instance buffer is sized
+   * for this pass's 128 instances (4 words). */
+  PassMain pass_a = {"test.visibility_redispatch_a"};
+  pass_a.init();
+  pass_a.shader_set(GPU_shader_get_builtin_shader(GPU_SHADER_3D_IMAGE_COLOR));
+  pass_a.bind_texture("image", tex);
+  for (const ResourceHandleRange &handle : handles) {
+    pass_a.draw(&mesh_a, handle);
+  }
+  Manager::SubmitDebugOutput debug_a = drw.submit_debug(pass_a, view);
+
+  /* All in-view instances draw. */
+  uint drawn_a = 0;
+  for (const auto &cmd : debug_a.commands) {
+    drawn_a += cmd.indexed.instance_len;
+  }
+  EXPECT_EQ(drawn_a, pass_a_instance_count);
+
+  /* The second submit registers one new in-view instance (a different batch under an existing
+   * resource, so the resource count and the max group meshlet count are unchanged) at index
+   * 128 — beyond the first dispatch's 4-word instance buffer. The view must redispatch so that
+   * the instance is evaluated instead of reading out of range. */
+  PassMain pass_b = {"test.visibility_redispatch_b"};
+  pass_b.init();
+  pass_b.shader_set(GPU_shader_get_builtin_shader(GPU_SHADER_3D_IMAGE_COLOR));
+  pass_b.bind_texture("image", tex);
+  pass_b.draw(&mesh_b, handles[0]);
+  Manager::SubmitDebugOutput debug_b = drw.submit_debug(pass_b, view);
+
+  /* The new instance is evaluated as in-view: the buffer grew past the first dispatch's 4
+   * words and the instance's bit is set. */
+  if (debug_b.meshlet_visibility.size() > 128u / 32u) {
+    EXPECT_EQ(debug_b.meshlet_visibility[128u / 32u] & (1u << (128u % 32u)), 1u);
+  }
+  uint drawn_b = 0;
+  for (const auto &cmd : debug_b.commands) {
+    drawn_b += cmd.indexed.instance_len;
+  }
+  EXPECT_EQ(drawn_b, 1);
+
+  GPU_batch_discard(batch_a);
+  GPU_batch_discard(batch_b);
+  GPU_render_end();
+  DRW_shaders_free();
+}
+DRAW_TEST(draw_visibility_meshlet_redispatch)
 /** Exposes the view's UBOs so the visibility pass can be dispatched manually. */
 class CullingTestView : public View {
  public:

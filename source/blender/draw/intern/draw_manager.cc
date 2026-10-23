@@ -495,12 +495,15 @@ Manager::SubmitDebugOutput Manager::submit_debug(PassMain &pass, View &view)
 
   pass.draw_commands_buf_.resource_id_buf_.read();
   view.get_visibility_buffer().read();
+  view.get_meshlet_visibility_buffer().read();
   pass.draw_commands_buf_.command_buf_.read();
   Manager::SubmitDebugOutput output;
   output.resource_id = {pass.draw_commands_buf_.resource_id_buf_.data(),
                         pass.draw_commands_buf_.resource_id_entry_count_};
   output.visibility = {static_cast<uint *>(view.get_visibility_buffer().data()),
                        divide_ceil_u(resource_len_, 32)};
+  output.meshlet_visibility = {static_cast<uint *>(view.get_meshlet_visibility_buffer().data()),
+                               view.get_meshlet_visibility_buffer().size()};
   output.commands = {pass.draw_commands_buf_.command_buf_.data(),
                      pass.draw_commands_buf_.group_count_ * 2 *
                          pass.draw_commands_buf_.meshlet_max_};
