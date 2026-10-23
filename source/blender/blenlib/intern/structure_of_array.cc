@@ -500,7 +500,7 @@ void aos_to_soa_3x4byte(const int64_t size,
   uint32_t *a = static_cast<uint32_t *>(a_);
   uint32_t *b = static_cast<uint32_t *>(b_);
   uint32_t *c = static_cast<uint32_t *>(c_);
-#ifdef BLI_SOA_USE_AVX2_TRY
+#if BLI_SOA_USE_AVX2_TRY
   static const bool use_avx2 = __builtin_cpu_supports("avx2");
   if (use_avx2) {
     aos_to_soa_3x4byte_avx2_impl(size, src, a, b, c);
@@ -528,7 +528,7 @@ void soa_to_aos_3x4byte(const int64_t size,
   const uint32_t *b = static_cast<const uint32_t *>(b_);
   const uint32_t *c = static_cast<const uint32_t *>(c_);
   uint32_t *dst = static_cast<uint32_t *>(dst_);
-#ifdef BLI_SOA_USE_AVX2_TRY
+#if BLI_SOA_USE_AVX2_TRY
   static const bool use_avx2 = __builtin_cpu_supports("avx2");
   if (use_avx2) {
     soa_to_aos_3x4byte_avx2_impl(size, a, b, c, dst);
@@ -558,7 +558,7 @@ void aos_to_soa_4x4byte(const int64_t size,
   uint32_t *b = static_cast<uint32_t *>(b_);
   uint32_t *c = static_cast<uint32_t *>(c_);
   uint32_t *d = static_cast<uint32_t *>(d_);
-#ifdef BLI_SOA_USE_AVX2_TRY
+#if BLI_SOA_USE_AVX2_TRY
   static const bool use_avx2 = __builtin_cpu_supports("avx2");
   if (use_avx2) {
     aos_to_soa_4x4byte_avx2_impl(size, src, a, b, c, d);
@@ -589,7 +589,7 @@ void soa_to_aos_4x4byte(const int64_t size,
   const uint32_t *c = static_cast<const uint32_t *>(c_);
   const uint32_t *d = static_cast<const uint32_t *>(d_);
   uint32_t *dst = static_cast<uint32_t *>(dst_);
-#ifdef BLI_SOA_USE_AVX2_TRY
+#if BLI_SOA_USE_AVX2_TRY
   static const bool use_avx2 = __builtin_cpu_supports("avx2");
   if (use_avx2) {
     soa_to_aos_4x4byte_avx2_impl(size, a, b, c, d, dst);
