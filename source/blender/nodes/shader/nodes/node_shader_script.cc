@@ -6,7 +6,11 @@
  * \ingroup shdnodes
  */
 
+#include <fstream>
+#include <map>
+#include <sstream>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 #include "DNA_node_types.h"
@@ -45,8 +49,12 @@ namespace {
 struct OSLParamMeta {
   std::string identifier;
   std::string label;
+  std::string doc_string;
+  std::string page;
   bool is_output = false;
   bool hide_value = false;
+  bool is_slider = false;
+  bool is_filename = false;
   int socket_type = SOCK_CUSTOM;
 
   bool has_default = false;
@@ -54,6 +62,13 @@ struct OSLParamMeta {
   int default_int = 0;
   bool default_bool = false;
   std::string default_string;
+
+  bool has_min = false;
+  float ui_min_float = 0.0f;
+  int ui_min_int = 0;
+  bool has_max = false;
+  float ui_max_float = 0.0f;
+  int ui_max_int = 0;
 };
 
 }  // namespace
@@ -84,9 +99,34 @@ int socket_type_from_osl(const OSL::TypeDesc &type, bool is_bool_widget)
     }
   }
   if (type.aggregate == OSL::TypeDesc::MATRIX44) {
-     return SOCK_MATRIX;
+    return SOCK_MATRIX;
   }
   return SOCK_CUSTOM;
+}
+
+template<typename T>
+bool get_osl_metadata(const OSL::OSLQuery::Parameter &param, const char *name, T &r_value);
+
+bool get_osl_metadata(const OSL::OSLQuery::Parameter &param, const char *name, int &r_value)
+{
+  for (const OSL::OSLQuery::Parameter &meta : param.metadata) {
+    if (meta.name == name && !meta.idefault.empty()) {
+      r_value = meta.idefault[0];
+      return true;
+    }
+  }
+  return false;
+}
+
+bool get_osl_metadata(const OSL::OSLQuery::Parameter &param, const char *name, float &r_value)
+{
+  for (const OSL::OSLQuery::Parameter &meta : param.metadata) {
+    if (meta.name == name && !meta.fdefault.empty()) {
+      r_value = meta.fdefault[0];
+      return true;
+    }
+  }
+  return false;
 }
 
 bool get_osl_metadata(const OSL::OSLQuery::Parameter &param,
@@ -116,6 +156,13 @@ OSLParamMeta osl_param_meta_from_param(const OSL::OSLQuery::Parameter &param)
   get_osl_metadata(param, "label", label);
   pm.label = label.empty() ? pm.identifier : label;
 
+  get_osl_metadata(param, "help", pm.doc_string);
+  get_osl_metadata(param, "page", pm.page);
+
+  int slider = 0;
+  pm.is_slider = get_osl_metadata(param, "slider", slider) && slider != 0;
+  pm.is_filename = (widget == "filename");
+
   pm.hide_value = (widget == "null") || !param.validdefault;
 
   if (param.isclosure) {
@@ -131,14 +178,22 @@ OSLParamMeta osl_param_meta_from_param(const OSL::OSLQuery::Parameter &param)
         pm.has_default = true;
         pm.default_float4[0] = param.fdefault[0];
       }
+      pm.has_min = get_osl_metadata(param, "min", pm.ui_min_float);
+      pm.has_max = get_osl_metadata(param, "max", pm.ui_max_float);
       break;
-    case SOCK_INT:
     case SOCK_BOOLEAN:
       if (!param.idefault.empty()) {
         pm.has_default = true;
-        pm.default_int = param.idefault[0];
         pm.default_bool = param.idefault[0] != 0;
       }
+      break;
+    case SOCK_INT:
+      if (!param.idefault.empty()) {
+        pm.has_default = true;
+        pm.default_int = param.idefault[0];
+      }
+      pm.has_min = get_osl_metadata(param, "min", pm.ui_min_int);
+      pm.has_max = get_osl_metadata(param, "max", pm.ui_max_int);
       break;
     case SOCK_VECTOR:
       if (param.fdefault.size() >= 3) {
@@ -147,6 +202,8 @@ OSLParamMeta osl_param_meta_from_param(const OSL::OSLQuery::Parameter &param)
         pm.default_float4[1] = param.fdefault[1];
         pm.default_float4[2] = param.fdefault[2];
       }
+      pm.has_min = get_osl_metadata(param, "min", pm.ui_min_float);
+      pm.has_max = get_osl_metadata(param, "max", pm.ui_max_float);
       break;
     case SOCK_RGBA:
       if (param.fdefault.size() >= 3) {
@@ -228,7 +285,7 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
   }
 
   /* Declare the sockets from the node's oso bytecode. If there is no bytecode
-   * yet, it fails parsed, or the application was built without OSL, no sockets 
+   * yet, it fails parsed, or the application was built without OSL, no sockets
    * are declared. */
   std::vector<OSLParamMeta> params;
 #ifdef WITH_OSL
@@ -246,12 +303,25 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
 
   b.use_custom_socket_order();
 
-  auto add_input_for_param = [&](const OSLParamMeta &p) {
+  auto add_input_for_param = [&](auto &owner, const OSLParamMeta &p) {
     switch (p.socket_type) {
       case SOCK_FLOAT: {
-        auto &builder = b.add_input<decl::Float>(UString(p.label), UString(p.identifier));
+        auto &builder = owner.template add_input<decl::Float>(UString(p.label),
+                                                              UString(p.identifier));
+        if (!p.doc_string.empty()) {
+          builder.description(p.doc_string);
+        }
         if (p.has_default) {
           builder.default_value(p.default_float4[0]);
+        }
+        if (p.has_min) {
+          builder.min(p.ui_min_float);
+        }
+        if (p.has_max) {
+          builder.max(p.ui_max_float);
+        }
+        if (p.is_slider) {
+          builder.subtype(PROP_FACTOR);
         }
         if (p.hide_value) {
           builder.hide_value();
@@ -259,9 +329,19 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
         break;
       }
       case SOCK_INT: {
-        auto &builder = b.add_input<decl::Int>(UString(p.label), UString(p.identifier));
+        auto &builder = owner.template add_input<decl::Int>(UString(p.label),
+                                                            UString(p.identifier));
+        if (!p.doc_string.empty()) {
+          builder.description(p.doc_string);
+        }
         if (p.has_default) {
           builder.default_value(p.default_int);
+        }
+        if (p.has_min) {
+          builder.min(p.ui_min_int);
+        }
+        if (p.has_max) {
+          builder.max(p.ui_max_int);
         }
         if (p.hide_value) {
           builder.hide_value();
@@ -269,7 +349,11 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
         break;
       }
       case SOCK_BOOLEAN: {
-        auto &builder = b.add_input<decl::Bool>(UString(p.label), UString(p.identifier));
+        auto &builder = owner.template add_input<decl::Bool>(UString(p.label),
+                                                             UString(p.identifier));
+        if (!p.doc_string.empty()) {
+          builder.description(p.doc_string);
+        }
         if (p.has_default) {
           builder.default_value(p.default_bool);
         }
@@ -279,9 +363,19 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
         break;
       }
       case SOCK_VECTOR: {
-        auto &builder = b.add_input<decl::Vector>(UString(p.label), UString(p.identifier));
+        auto &builder = owner.template add_input<decl::Vector>(UString(p.label),
+                                                               UString(p.identifier));
+        if (!p.doc_string.empty()) {
+          builder.description(p.doc_string);
+        }
         if (p.has_default) {
           builder.default_value({p.default_float4[0], p.default_float4[1], p.default_float4[2]});
+        }
+        if (p.has_min) {
+          builder.min(p.ui_min_float);
+        }
+        if (p.has_max) {
+          builder.max(p.ui_max_float);
         }
         if (p.hide_value) {
           builder.hide_value();
@@ -289,7 +383,11 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
         break;
       }
       case SOCK_RGBA: {
-        auto &builder = b.add_input<decl::Color>(UString(p.label), UString(p.identifier));
+        auto &builder = owner.template add_input<decl::Color>(UString(p.label),
+                                                              UString(p.identifier));
+        if (!p.doc_string.empty()) {
+          builder.description(p.doc_string);
+        }
         if (p.has_default) {
           builder.default_value({p.default_float4[0],
                                  p.default_float4[1],
@@ -302,9 +400,16 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
         break;
       }
       case SOCK_STRING: {
-        auto &builder = b.add_input<decl::String>(UString(p.label), UString(p.identifier));
+        auto &builder = owner.template add_input<decl::String>(UString(p.label),
+                                                               UString(p.identifier));
+        if (!p.doc_string.empty()) {
+          builder.description(p.doc_string);
+        }
         if (p.has_default) {
           builder.default_value(p.default_string);
+        }
+        if (p.is_filename) {
+          builder.subtype(PROP_FILEPATH);
         }
         if (p.hide_value) {
           builder.hide_value();
@@ -312,11 +417,19 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
         break;
       }
       case SOCK_MATRIX: {
-        b.add_input<decl::Matrix>(UString(p.label), UString(p.identifier));
+        auto &builder = owner.template add_input<decl::Matrix>(UString(p.label),
+                                                               UString(p.identifier));
+        if (!p.doc_string.empty()) {
+          builder.description(p.doc_string);
+        }
         break;
       }
       case SOCK_SHADER: {
-        b.add_input<decl::Shader>(UString(p.label), UString(p.identifier));
+        auto &builder = owner.template add_input<decl::Shader>(UString(p.label),
+                                                               UString(p.identifier));
+        if (!p.doc_string.empty()) {
+          builder.description(p.doc_string);
+        }
         break;
       }
       default:
@@ -327,16 +440,43 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
   /* Outputs */
   for (const OSLParamMeta &p : params) {
     if (p.is_output) {
-      b.add_output(eNodeSocketDatatype(p.socket_type), UString(p.label), UString(p.identifier));
+      auto &builder = b.add_output(
+          eNodeSocketDatatype(p.socket_type), UString(p.label), UString(p.identifier));
+      if (!p.doc_string.empty()) {
+        builder.description(p.doc_string);
+      }
     }
   }
 
   b.add_default_layout();
 
-  /* Inputs */
+  /* Inputs. Parameters without a page go straight on the node, the rest are
+   * grouped into one collapsed panel per page, in order of first appearance. */
+  std::vector<const OSLParamMeta *> flat_inputs;
+  std::vector<std::string> page_order;
+  std::map<std::string, std::vector<const OSLParamMeta *>> paged_inputs;
+
   for (const OSLParamMeta &p : params) {
-    if (!p.is_output) {
-      add_input_for_param(p);
+    if (p.is_output) {
+      continue;
+    }
+    if (p.page.empty()) {
+      flat_inputs.push_back(&p);
+      continue;
+    }
+    if (!paged_inputs.contains(p.page)) {
+      page_order.push_back(p.page);
+    }
+    paged_inputs[p.page].push_back(&p);
+  }
+
+  for (const OSLParamMeta *p : flat_inputs) {
+    add_input_for_param(b, *p);
+  }
+  for (const std::string &page : page_order) {
+    auto &panel = b.add_panel(UString(page)).default_closed(true);
+    for (const OSLParamMeta *p : paged_inputs[page]) {
+      add_input_for_param(panel, *p);
     }
   }
 }
