@@ -41,8 +41,8 @@ void object_sculpt_mode_exit(bContext *C, Depsgraph &depsgraph);
 /* `sculpt.cc` */
 
 struct ActiveElementIndices {
-  int active_vert;
-  int active_face;
+  int vert;
+  int face;
 };
 
 ActiveElementIndices get_active_element_indices(ViewContext &vc, const float2 &mval);
