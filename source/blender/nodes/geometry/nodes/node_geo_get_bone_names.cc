@@ -19,6 +19,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.allow_any_socket_order();
 
   b.add_output<decl::String>("Names"_ustr).structure_type(StructureType::List);
+  b.add_output<decl::String>("Parent Names"_ustr).structure_type(StructureType::List);
 
   b.add_input<decl::Object>("Armature"_ustr)
       .optional_label()
@@ -39,15 +40,38 @@ static void node_geo_exec(GeoNodeExecParams params)
   }
 
   const bArmature &armature = *id_cast<const bArmature *>(object->data);
-  VectorSet<std::string> names_set;
+  Vector<std::string> names;
+  Vector<std::string> parent_names;
+  Vector<int> order;
 
-  BKE_armature_foreach_bone(
-      armature, [&](const int bone_index, const Bone &bone) { names_set.add(bone.name); });
+  BKE_armature_foreach_bone(armature, [&](const int bone_index, const Bone &bone) {
+    names.append(bone.name);
+    parent_names.append(bone.parent ? bone.parent->name : "");
+    order.append(bone_index);
+  });
 
-  Vector<std::string> names = names_set.extract_vector();
-  parallel_sort(
-      names.begin(), names.end(), [](const StringRef a, const StringRef b) { return a < b; });
-  params.set_output("Names"_ustr, GList::from_container(names));
+  const auto comparator = [&](const int index_a, const int index_b) {
+    const StringRef a = names[index_a];
+    const StringRef b = names[index_b];
+    if (a == b) [[unlikely]] {
+      /* Approach to make it stable. */
+      return index_a < index_b;
+    }
+    return a < b;
+  };
+
+  parallel_sort(order.begin(), order.end(), comparator);
+
+  Vector<std::string> sorted_names(names.size());
+  Vector<std::string> sorted_parent_names(names.size());
+
+  for (const int i : order.index_range()) {
+    sorted_names[i] = names[i];
+    sorted_parent_names[i] = parent_names[i];
+  };
+
+  params.set_output("Names"_ustr, GList::from_container(sorted_names));
+  params.set_output("Parent Names"_ustr, GList::from_container(sorted_parent_names));
 }
 
 static void node_register()
