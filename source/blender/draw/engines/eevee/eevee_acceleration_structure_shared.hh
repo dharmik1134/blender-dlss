@@ -25,10 +25,9 @@ ENUM_OPERATORS(RayQueryVisibilityMask)
 #endif
 
 enum [[host_shared]] NormalFormat : uint32_t {
-  NORMAL_FORMAT_NONE = 0u,
-  NORMAL_FORMAT_SNORM_10_10_10_2 = 1u,
-  NORMAL_FORMAT_SNORM_16_16_16_16 = 2u,
-  NORMAL_FORMAT_SFLOAT_32_32_32 = 3u,
+  NORMAL_FORMAT_SNORM_10_10_10_2 = 0u,
+  NORMAL_FORMAT_SNORM_16_16_16_16 = 1u,
+  NORMAL_FORMAT_SFLOAT_32_32_32 = 2u,
 };
 
 /** Per mesh info, indexed by the instance custom index. */

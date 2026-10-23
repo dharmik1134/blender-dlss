@@ -37,7 +37,7 @@ class AccelerationStructureModule {
   Map<struct Mesh *, uint32_t> mesh_to_custom_index_;
   gpu::BufferDescriptorArray *normals_ = nullptr;
   gpu::BufferDescriptorArray *indices_ = nullptr;
-  draw::StorageArrayBuffer<RayQueryMeshInfo, 16> mesh_infos_ = {"EEVEE.RayQueryMeshInfos"};
+  draw::StorageArrayBuffer<RayQueryMeshInfo> mesh_infos_ = {"EEVEE.ASMeshInfos"};
 
  public:
   AccelerationStructureModule(Instance &inst) : inst_(inst) {};
@@ -65,7 +65,7 @@ class AccelerationStructureModule {
       pass.bind_tlas(SCENE_TLAS_SLOT, tlas_.get());
       pass.bind_descriptor_array(NORMALS_BUFFERS_SLOT, normals_);
       pass.bind_descriptor_array(INDEX_BUFFERS_SLOT, indices_);
-      pass.bind_ssbo(RAY_QUERY_MESH_INFO_BUF_SLOT, &mesh_infos_);
+      pass.bind_ssbo(AS_MESH_INFO_BUF_SLOT, &mesh_infos_);
     }
   }
 };

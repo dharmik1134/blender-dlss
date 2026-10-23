@@ -91,15 +91,14 @@ void AccelerationStructureModule::sync_object(const ObjectHandle &ob_handle)
 static NormalFormat normal_format_get(const gpu::VertBuf *normals)
 {
   switch (GPU_vertbuf_get_format(normals)->attrs[0].type.format) {
+    default:
+      BLI_assert_unreachable();
     case gpu::VertAttrType::SNORM_10_10_10_2:
       return NORMAL_FORMAT_SNORM_10_10_10_2;
     case gpu::VertAttrType::SNORM_16_16_16_16:
       return NORMAL_FORMAT_SNORM_16_16_16_16;
     case gpu::VertAttrType::SFLOAT_32_32_32:
       return NORMAL_FORMAT_SFLOAT_32_32_32;
-    default:
-      BLI_assert_unreachable();
-      return NORMAL_FORMAT_NONE;
   }
 }
 
