@@ -40,10 +40,10 @@ using float24_block = float[24];
 using float32_block = float[32];
 }  // namespace
 
-[[gnu::always_inline]] static void aos_to_soa_3x4byte_sse(const uint32_t *aos,
-                                                          uint32_t *r_x,
-                                                          uint32_t *r_y,
-                                                          uint32_t *r_z)
+[[gnu::always_inline]] static inline void aos_to_soa_3x4byte_sse(const uint32_t *aos,
+                                                                 uint32_t *r_x,
+                                                                 uint32_t *r_y,
+                                                                 uint32_t *r_z)
 {
   __asm__(
       "movups (%[aos]), %%xmm1\n\t"
@@ -67,10 +67,10 @@ using float32_block = float[32];
       : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
 }
 
-[[gnu::always_inline]] static void soa_to_aos_3x4byte_sse(const uint32_t *x,
-                                                          const uint32_t *y,
-                                                          const uint32_t *z,
-                                                          uint32_t *r_aos)
+[[gnu::always_inline]] static inline void soa_to_aos_3x4byte_sse(const uint32_t *x,
+                                                                 const uint32_t *y,
+                                                                 const uint32_t *z,
+                                                                 uint32_t *r_aos)
 {
   __asm__(
       "movups (%[x]), %%xmm3\n\t"
@@ -82,12 +82,12 @@ using float32_block = float[32];
       "shufps $0xd8, %%xmm3, %%xmm0\n\t"
       "movaps %%xmm2, %%xmm3\n\t"
       "shufps $0x88, %%xmm0, %%xmm3\n\t"
-      "movups %%xmm3, (%[dst])\n\t"
-      "movaps %%xmm1, %%xmm3\n\t"
+      "movaps %%xmm1, %%xmm4\n\t"
       "shufps $0xdd, %%xmm1, %%xmm0\n\t"
-      "shufps $0xd8, %%xmm2, %%xmm3\n\t"
+      "shufps $0xd8, %%xmm2, %%xmm4\n\t"
+      "movups %%xmm3, 0x00(%[dst])\n\t"
+      "movups %%xmm4, 0x10(%[dst])\n\t"
       "movups %%xmm0, 0x20(%[dst])\n\t"
-      "movups %%xmm3, 0x10(%[dst])\n\t"
       : "=m"(*(float12_block *)r_aos)
       : [x] "r"(x),
         [y] "r"(y),
@@ -96,10 +96,10 @@ using float32_block = float[32];
         "m"(*(const float4_block *)x),
         "m"(*(const float4_block *)y),
         "m"(*(const float4_block *)z)
-      : "xmm0", "xmm1", "xmm2", "xmm3");
+      : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
 }
 
-[[gnu::always_inline]] static void aos_to_soa_4x4byte_sse(
+[[gnu::always_inline]] static inline void aos_to_soa_4x4byte_sse(
     const uint32_t *src, uint32_t *r_x, uint32_t *r_y, uint32_t *r_z, uint32_t *r_w)
 {
   __asm__(
@@ -131,7 +131,7 @@ using float32_block = float[32];
       : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
 }
 
-[[gnu::always_inline]] static void soa_to_aos_4x4byte_sse(
+[[gnu::always_inline]] static inline void soa_to_aos_4x4byte_sse(
     const uint32_t *x, const uint32_t *y, const uint32_t *z, const uint32_t *w, uint32_t *r_dst)
 {
   __asm__(
@@ -168,7 +168,7 @@ using float32_block = float[32];
       : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
 }
 
-[[gnu::target("avx2"), gnu::always_inline]] static void aos_to_soa_3x4byte_avx2(
+[[gnu::target("avx2"), gnu::always_inline]] static inline void aos_to_soa_3x4byte_avx2(
     const uint32_t *aos, uint32_t *r_x, uint32_t *r_y, uint32_t *r_z)
 {
   __asm__(
@@ -193,10 +193,8 @@ using float32_block = float[32];
       : "xmm0", "xmm1", "xmm2", "xmm3");
 }
 
-[[gnu::target("avx2"), gnu::always_inline]] static void soa_to_aos_3x4byte_avx2(const uint32_t *x,
-                                                                                const uint32_t *y,
-                                                                                const uint32_t *z,
-                                                                                uint32_t *r_aos)
+[[gnu::target("avx2"), gnu::always_inline]] static inline void soa_to_aos_3x4byte_avx2(
+    const uint32_t *x, const uint32_t *y, const uint32_t *z, uint32_t *r_aos)
 {
   __asm__(
       "vmovups (%[x]), %%ymm3\n\t"
@@ -208,12 +206,12 @@ using float32_block = float[32];
       "vshufps $0x88, %%ymm0, %%ymm1, %%ymm3\n\t"
       "vshufps $0xd8, %%ymm1, %%ymm2, %%ymm1\n\t"
       "vshufps $0xdd, %%ymm2, %%ymm0, %%ymm0\n\t"
-      "vmovups %%xmm3, (%[dst])\n\t"
-      "vextractf128 $0x1, %%ymm3, 0x30(%[dst])\n\t"
-      "vextractf128 $0x1, %%ymm1, 0x40(%[dst])\n\t"
-      "vmovups %%xmm1, 0x10(%[dst])\n\t"
-      "vextractf128 $0x1, %%ymm0, 0x50(%[dst])\n\t"
-      "vmovups %%xmm0, 0x20(%[dst])\n\t"
+      "vperm2f128 $0x20, %%ymm1, %%ymm3, %%ymm4\n\t"
+      "vperm2f128 $0x30, %%ymm3, %%ymm0, %%ymm5\n\t"
+      "vperm2f128 $0x31, %%ymm0, %%ymm1, %%ymm0\n\t"
+      "vmovups %%ymm4, 0x00(%[dst])\n\t"
+      "vmovups %%ymm5, 0x20(%[dst])\n\t"
+      "vmovups %%ymm0, 0x40(%[dst])\n\t"
       : "=m"(*(float24_block *)r_aos)
       : [x] "r"(x),
         [y] "r"(y),
@@ -222,10 +220,10 @@ using float32_block = float[32];
         "m"(*(const float8_block *)x),
         "m"(*(const float8_block *)y),
         "m"(*(const float8_block *)z)
-      : "xmm0", "xmm1", "xmm2", "xmm3");
+      : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
 }
 
-[[gnu::target("avx2"), gnu::always_inline]] static void aos_to_soa_4x4byte_avx2(
+[[gnu::target("avx2"), gnu::always_inline]] static inline void aos_to_soa_4x4byte_avx2(
     const uint32_t *src, uint32_t *r_x, uint32_t *r_y, uint32_t *r_z, uint32_t *r_w)
 {
   __asm__(
@@ -257,7 +255,7 @@ using float32_block = float[32];
       : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
 }
 
-[[gnu::target("avx2"), gnu::always_inline]] static void soa_to_aos_4x4byte_avx2(
+[[gnu::target("avx2"), gnu::always_inline]] static inline void soa_to_aos_4x4byte_avx2(
     const uint32_t *x, const uint32_t *y, const uint32_t *z, const uint32_t *w, uint32_t *r_dst)
 {
   __asm__(
@@ -271,16 +269,16 @@ using float32_block = float[32];
       "vunpckhps %%ymm4, %%ymm2, %%ymm2\n\t"
       "vshufps $0x44, %%ymm3, %%ymm1, %%ymm4\n\t"
       "vshufps $0xee, %%ymm3, %%ymm1, %%ymm1\n\t"
-      "vmovups %%xmm4, (%[dst])\n\t"
       "vshufps $0x44, %%ymm2, %%ymm0, %%ymm3\n\t"
-      "vmovups %%xmm1, 0x10(%[dst])\n\t"
       "vshufps $0xee, %%ymm2, %%ymm0, %%ymm0\n\t"
-      "vextractf128 $0x1, %%ymm4, 0x40(%[dst])\n\t"
-      "vmovups %%xmm3, 0x20(%[dst])\n\t"
-      "vextractf128 $0x1, %%ymm1, 0x50(%[dst])\n\t"
-      "vextractf128 $0x1, %%ymm3, 0x60(%[dst])\n\t"
-      "vextractf128 $0x1, %%ymm0, 0x70(%[dst])\n\t"
-      "vmovups %%xmm0, 0x30(%[dst])\n\t"
+      "vperm2f128 $0x20, %%ymm1, %%ymm4, %%ymm5\n\t"
+      "vperm2f128 $0x20, %%ymm0, %%ymm3, %%ymm2\n\t"
+      "vperm2f128 $0x31, %%ymm1, %%ymm4, %%ymm4\n\t"
+      "vperm2f128 $0x31, %%ymm0, %%ymm3, %%ymm0\n\t"
+      "vmovups %%ymm5, 0x00(%[dst])\n\t"
+      "vmovups %%ymm2, 0x20(%[dst])\n\t"
+      "vmovups %%ymm4, 0x40(%[dst])\n\t"
+      "vmovups %%ymm0, 0x60(%[dst])\n\t"
       : "=m"(*(float32_block *)r_dst)
       : [x] "r"(x),
         [y] "r"(y),
@@ -291,7 +289,7 @@ using float32_block = float[32];
         "m"(*(const float8_block *)y),
         "m"(*(const float8_block *)z),
         "m"(*(const float8_block *)w)
-      : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4");
+      : "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "xmm5");
 }
 
 [[gnu::noinline]] static void aos_to_soa_3x4byte_sse_impl(const int64_t size,
