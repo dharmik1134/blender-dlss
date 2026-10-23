@@ -2919,9 +2919,7 @@ static void update_brush_local_mat(const Sculpt &sd, Object &ob)
                                   cache->sculpt_normal_symm :
                                   cache->view_normal_symm;
     const float3 motion_normal = calc_motion_normal_from_angle(
-        *cache->vc,
-        cache->location_symm,
-        mask_tex->rot + sd.paint.runtime->brush_rotation);
+        *cache->vc, cache->location_symm, mask_tex->rot + sd.paint.runtime->brush_rotation);
     calc_brush_local_mat(tip_normal,
                          motion_normal,
                          cache->location_symm,
