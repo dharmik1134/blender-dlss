@@ -3764,7 +3764,6 @@ void cache_calc_brushdata_symm(StrokeCache &cache,
   mul_m4_v3(cache.symm_rot_mat.ptr(), cache.location_symm);
   mul_m4_v3(cache.symm_rot_mat.ptr(), cache.grab_delta_symm);
 
-  cache.tip_motion_normal_symm = symmetry_flip(cache.tip_motion_normal, symm);
   mul_m4_v3(cache.symm_rot_mat.ptr(), cache.tip_motion_normal_symm);
 
   if (cache.supports_gravity) {
@@ -5660,11 +5659,11 @@ static void stroke_cache_update(ViewContext &vc,
 
   cache.special_rotation = paint_runtime.brush_rotation;
 
-  float2 motion_normal_screen = float2(cosf(cache.special_rotation), sinf(cache.special_rotation));
   /* Convert view's brush transverse direction to object-space,
    * i.e. the normal of the plane described by the motion. The symmetry passes derive their own
    * direction from this one in #cache_calc_brushdata_symm. */
-  calc_local_from_screen(*cache.vc, cache.location, motion_normal_screen, cache.tip_motion_normal);
+  cache.tip_motion_normal = calc_motion_normal_from_angle(
+      *cache.vc, cache.location, cache.special_rotation);
 
   cache.iteration_count++;
 }
