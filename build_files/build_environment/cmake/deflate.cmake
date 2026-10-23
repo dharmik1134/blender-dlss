@@ -9,6 +9,10 @@ set(DEFLATE_EXTRA_ARGS
   -DLIBDEFLATE_BUILD_SHARED_LIB=OFF
 )
 
+if(BLENDER_PLATFORM_WINDOWS_ARM)
+  list(APPEND DEFLATE_EXTRA_ARGS ${WINDOWS_ARM_CLANG_CL_CMAKE_FLAGS})
+endif()
+
 ExternalProject_Add(external_deflate
   URL file://${PACKAGE_DIR}/${DEFLATE_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
@@ -23,3 +27,10 @@ ExternalProject_Add(external_deflate
 
   INSTALL_DIR ${LIBDIR}/deflate
 )
+
+if(BLENDER_PLATFORM_WINDOWS_ARM)
+  add_dependencies(
+    external_deflate
+    external_llvm
+  )
+endif()
