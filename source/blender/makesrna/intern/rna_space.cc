@@ -4856,7 +4856,7 @@ static void rna_def_space_outliner(BlenderRNA *brna)
   RNA_def_property_boolean_negative_sdna(
       prop, nullptr, "filter", SO_FILTER_NO_INDIRECT_OBJECT_CHILDREN);
   RNA_def_property_ui_text(
-      prop, "Show Indirect Objects", "Show children objects that are in different collection");
+      prop, "Show Indirect Objects", "Show children objects that are in different collections");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
 }
 
