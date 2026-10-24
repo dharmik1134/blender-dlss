@@ -478,73 +478,34 @@ inline static float4 scene_linear_pixel_get(
   return float4(0.0f);
 }
 
-/* TODO: Maybe we need to collect all the entries first, in parallel, then convert / average
- * into scene linear? It's more important for us to paralellize on the gathering rather than
- * the row proessing here. */
-static void average_pixels(const int start,
-                           const int size,
-                           const KDTree<float3> &tree,
-                           const Span<float3> pixel_positions,
-                           const Span<int> offsets,
-                           const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
-                           const Map<image::TileNumber, BufferType> &tile_buffers,
-                           const Span<image::TileNumber> tile_index_to_number,
-                           const MutableSpan<float4> scratch_pixels)
+static float4 find_nearest_pixel(
+    const int img_i,
+    const KDTree<float3> &tree,
+    const Span<float3> pixel_positions,
+    const float3 delta,
+    const Span<int> offsets,
+    const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
+    const Map<image::TileNumber, BufferType> &tile_buffers,
+    const Span<image::TileNumber> tile_index_to_number)
 {
-  PRF_scope(ProfileCategory::Editor);
-
-  for (int i = 0; i < size; i++) {
-    Array<KDTree<float3>::Nearest, 9> nearest_pixels(9);
-    const int nearest_count = tree.find_nearest_n(pixel_positions[start + i], nearest_pixels);
-
-    int num = 0;
-    float4 accum(0);
-    for (int k = 0; k < nearest_count; k++) {
-      std::optional<IndexRemainder> index_remainder = index_remainder_in(offsets,
-                                                                         nearest_pixels[k].index);
-
-      if (!index_remainder.has_value()) [[unlikely]] {
-        BLI_assert(0);
-      }
-      else {
-        auto [span_i, pixel_i] = index_remainder.value();
-        accum += scene_linear_pixel_get(
-            tile_processors, tile_buffers, tile_index_to_number, span_i, pixel_i);
-        num++;
-      }
-    }
-    scratch_pixels[start + i] = accum / float(num);
+  const int nearest = tree.find_nearest(pixel_positions[img_i] + delta);
+  if (nearest == -1) {
+    BLI_assert(0);
+    return float4(0.0f);
   }
-}
 
-static float4 average_pixel(const int img_i,
-                            const KDTree<float3> &tree,
-                            const Span<float3> pixel_positions,
-                            const Span<int> offsets,
-                            const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
-                            const Map<image::TileNumber, BufferType> &tile_buffers,
-                            const Span<image::TileNumber> tile_index_to_number)
-{
-  Array<KDTree<float3>::Nearest, 9> nearest_pixels(9);
-  const int nearest_count = tree.find_nearest_n(pixel_positions[img_i], nearest_pixels);
+  std::optional<IndexRemainder> index_remainder = index_remainder_in(offsets, nearest);
 
-  int num = 0;
-  float4 accum(0);
-  for (int k = 0; k < nearest_count; k++) {
-    std::optional<IndexRemainder> index_remainder = index_remainder_in(offsets,
-                                                                       nearest_pixels[k].index);
-
-    if (!index_remainder.has_value()) [[unlikely]] {
-      BLI_assert(0);
-    }
-    else {
-      auto [span_i, pixel_i] = index_remainder.value();
-      accum += scene_linear_pixel_get(
-          tile_processors, tile_buffers, tile_index_to_number, span_i, pixel_i);
-      num++;
-    }
+  if (!index_remainder.has_value()) [[unlikely]] {
+    BLI_assert(0);
+    /* TODO: This is effectively an error state, not sure how we should handle this */
+    return float4(0.0f);
   }
-  return accum / float(num);
+
+  auto [span_i, pixel_i] = index_remainder.value();
+
+  return scene_linear_pixel_get(
+      tile_processors, tile_buffers, tile_index_to_number, span_i, pixel_i);
 }
 
 /**
@@ -1074,16 +1035,13 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
   pixel_node.flags.dirty |= pixels_updated;
 }
 
-static void calc_blur_pixel_factors(const Depsgraph &depsgraph,
-                                    Object &object,
-                                    const Paint & /*paint*/,
-                                    const Brush &brush,
-                                    const Span<TileNumber> tile_index_to_number,
-                                    ImageData &image_data,
-                                    const KDTreeData &tree_data,
-                                    const KDTree<float3> &tree,
-                                    bke::pbvh::Node & /*node*/,
-                                    PixelNode &pixel_node)
+static void calc_pixel_factors(const Depsgraph &depsgraph,
+                               Object &object,
+                               const Paint & /*paint*/,
+                               const Brush &brush,
+                               ImageData &image_data,
+                               bke::pbvh::Node & /*node*/,
+                               PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
   SculptSession &ss = *object.runtime->sculpt_session;
@@ -1274,7 +1232,7 @@ static void calc_blur_pixel_factors(const Depsgraph &depsgraph,
              scratch_tiles_range(image_buffer->x, img_x_start, img_x_end, img_y))
         {
           PRF_scope(ProfileCategory::Editor)
-          const int tile_start = tile_x_offset + tile_img_y * scratch_tile_size;
+              const int tile_start = tile_x_offset + tile_img_y * scratch_tile_size;
 
           const Span<float> factor_src = factors.slice(run_offset, slice_size);
           const MutableSpan<float> factor_dst =
@@ -1330,10 +1288,11 @@ static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int 
   return ushort2(scratch_tile_index % scratch_tile_width, scratch_tile_index / scratch_tile_width);
 }
 
-static void calc_average_colors(Object &object,
-                                ImageData &image_data,
-                                bke::pbvh::Node & /*node*/,
-                                PixelNode &pixel_node)
+static void find_nearest_color(Object &object,
+                               ImageData &image_data,
+                               float3 delta,
+                               bke::pbvh::Node & /*node*/,
+                               PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
@@ -1380,7 +1339,7 @@ static void calc_average_colors(Object &object,
     Vector<float4> paint_pixels;
     allocated_tiles.foreach_index(
         [&](const int scratch_tile_i) {
-          PRF_scope_with_name("calc_average_colors_tile", ProfileCategory::Editor);
+          PRF_scope_with_name("find_nearest_color_tile", ProfileCategory::Editor);
           const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i,
                                                                     image_buffer->x);
           const int2 img_start = int2(scratch_tile_pos) * scratch_tile_size;
@@ -1394,23 +1353,27 @@ static void calc_average_colors(Object &object,
                 return scratch_tile_factors[tile_pixel_i] != 0.0f;
               });
 
-          pixels_to_fill.foreach_index([&](const int tile_pixel_i) {
-            const int scratch_tile_x = tile_pixel_i % scratch_tile_size;
-            const int scratch_tile_y = tile_pixel_i / scratch_tile_size;
+          pixels_to_fill.foreach_index(
+              [&](const int tile_pixel_i) {
+                const int scratch_tile_x = tile_pixel_i % scratch_tile_size;
+                const int scratch_tile_y = tile_pixel_i / scratch_tile_size;
 
-            const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
-                              scratch_tile_x;
+                const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
+                                  scratch_tile_x;
 
-            /* TODO: Not sure this matters, could also slice the positions, instead of calculating
-             * the offset? */
-            scratch_tile_colors[tile_pixel_i] = average_pixel(img_i,
-                                                              *pixel_data.tree_data->kd_tree,
-                                                              tile_positions,
-                                                              pixel_data.tree_data->offsets,
-                                                              image_data.processors,
-                                                              image_data.data_buffers,
-                                                              pixel_data.used_tiles);
-          }, exec_mode::grain_size(64));
+                /* TODO: Not sure this matters, could also slice the positions, instead of
+                 * calculating the offset? */
+                scratch_tile_colors[tile_pixel_i] = find_nearest_pixel(
+                    img_i,
+                    *pixel_data.tree_data->kd_tree,
+                    tile_positions,
+                    delta,
+                    pixel_data.tree_data->offsets,
+                    image_data.processors,
+                    image_data.data_buffers,
+                    pixel_data.used_tiles);
+              },
+              exec_mode::grain_size(256));
         },
         /* TODO: What's the correct grain size here, probably pretty low since we're working on
            64x64 tiles? */
@@ -1418,7 +1381,7 @@ static void calc_average_colors(Object &object,
   }
 }
 
-static void do_apply_blur(const Paint &paint,
+static void do_apply_tile(const Paint &paint,
                           const Brush &brush,
                           Object &object,
                           ImageData &image_data,
@@ -1725,20 +1688,25 @@ IndexMask build_pixel_position_map(Object &ob,
 }
 
 void do_3d_image_smear_brush(const Depsgraph &depsgraph,
-                            const Paint &paint,
-                            const Brush &brush,
-                            Object &ob,
-                            ImageData &image_data,
-                            const KDTree<float3> &tree,
-                            const IndexMask &node_mask)
+                             const Paint &paint,
+                             const Brush &brush,
+                             Object &ob,
+                             ImageData &image_data,
+                             const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
 
+  const SculptSession &ss = *ob.runtime->sculpt_session;
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
   PixelData &pixel_data = *pbvh.pixels_;
   const std::optional<KDTreeData> &tree_data = pbvh.pixels_->tree_data;
   if (!tree_data.has_value()) {
+    return;
+  }
+
+  if (stroke_is_first_brush_step_of_symmetry_pass(*ss.cache)) {
+    /* We need a directional component to calculate the effect of this brush */
     return;
   }
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
@@ -1769,33 +1737,32 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
       if (data_allocated[i]) {
         tile_color_data[i].reinitialize(scratch_tile_area);
         tile_factor_data[i].reinitialize(scratch_tile_area);
+        /* Not sure why this is needed....? */
+        tile_factor_data[i].fill(0.0f);
       }
     }
   }
 
   node_mask.foreach_index(
       [&](const int i) {
-        calc_blur_pixel_factors(depsgraph,
-                                ob,
-                                paint,
-                                brush,
-                                pbvh.pixels_->used_tiles,
-                                image_data,
-                                tree_data.value(),
-                                tree,
-                                nodes[i],
-                                pixel_nodes[i]);
+        calc_pixel_factors(depsgraph, ob, paint, brush, image_data, nodes[i], pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
+
+  /* TODO: does this need to be projected in some way? Based on the normals of the specific vertex
+   * maybe, or the view plane? */
+  const float3 brush_delta = -1.0f * (brush.stroke_method == BRUSH_STROKE_ANCHORED ?
+                                          ss.cache->grab_delta_symm :
+                                          ss.cache->location_symm - ss.cache->last_location_symm);
 
   node_mask.foreach_index(
       [&](const int i) {
-        calc_average_colors(ob, image_data, nodes[i], pixel_nodes[i]);
+        find_nearest_color(ob, image_data, brush_delta, nodes[i], pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
 
   node_mask.foreach_index(
-      [&](const int i) { do_apply_blur(paint, brush, ob, image_data, nodes[i], pixel_nodes[i]); },
+      [&](const int i) { do_apply_tile(paint, brush, ob, image_data, nodes[i], pixel_nodes[i]); },
       exec_mode::grain_size(1));
 
   fix_non_manifold_seam_bleeding(ob, image_data, nodes, pixel_nodes, node_mask);
