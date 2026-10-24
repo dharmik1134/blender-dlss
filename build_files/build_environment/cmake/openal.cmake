@@ -26,6 +26,10 @@ if(BUILD_MODE STREQUAL Release)
       ${OPENAL_EXTRA_ARGS}
       -DALSOFT_REQUIRE_OPENSL=ON
     )
+  elseif(OHOS)
+    set(OPENAL_EXTRA_ARGS
+      ${OPENAL_EXTRA_ARGS}
+    )
   elseif(UNIX AND NOT APPLE)
     # Ensure we have backends for playback.
     set(OPENAL_EXTRA_ARGS

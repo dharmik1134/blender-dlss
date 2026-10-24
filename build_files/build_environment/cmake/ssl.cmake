@@ -77,6 +77,7 @@ else()
     # See #111132 & https://github.com/openssl/openssl/issues/20185 for details.
     -DOPENSSLDIR=\\"/dev/null\\"
     no-shared
+    no-docs
     no-idea no-mdc2 no-rc5 no-zlib no-ssl3 enable-unit-test no-ssl3-method enable-rfc3779 enable-cms
     --config=${CMAKE_CURRENT_SOURCE_DIR}/cmake/ssl.conf
   )
