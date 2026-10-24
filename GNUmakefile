@@ -306,11 +306,9 @@ ifneq ($(_CROSSCOMPILE_TARGET),)
     CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_TOOLCHAIN_FILE=$(_TOOLCHAIN_FILE)
     undefine _TOOLCHAIN_FILE
 
-    # Note: OHOS_SDK_ROOT is only ever used to find the toolchain file.
-    #ifdef OHOS_SDK_ROOT
-    #  CMAKE_CROSSCOMPILE_CONFIG_ARGS:=$(CMAKE_CROSSCOMPILE_CONFIG_ARGS) \
-    #                                  -DOHOS_SDK_ROOT=$(OHOS_SDK_ROOT)
-    #endif
+    ifdef OHOS_SDK_ROOT
+      CMAKE_CROSSCOMPILE_CONFIG_ARGS:=$(CMAKE_CROSSCOMPILE_CONFIG_ARGS) -DOHOS_SDK_ROOT=$(OHOS_SDK_ROOT)
+    endif
   endif
 endif
 undefine _CROSSCOMPILE_TARGET
