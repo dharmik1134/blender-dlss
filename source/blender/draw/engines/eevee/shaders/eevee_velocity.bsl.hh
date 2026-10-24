@@ -207,7 +207,10 @@ struct CameraVelocity {
   }
 
   /** Converts local NDC motion (see `resolve_local()`) to panoramic UV. */
-  float4 local_to_panoramic(const ViewMatrices &view, float4 local_motion, float2 uv, float depth) const
+  float4 local_to_panoramic(const ViewMatrices &view,
+                            float4 local_motion,
+                            float2 uv,
+                            float depth) const
   {
     if (!is_panoramic(camera_curr.type)) {
       return local_motion;

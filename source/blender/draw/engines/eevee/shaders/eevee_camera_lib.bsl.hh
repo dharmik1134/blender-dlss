@@ -252,7 +252,8 @@ float3 view_from_uv(CameraData cam, float2 uv)
      * clipping edge AA taps. */
     const float margin = 0.1f;
     float2 frame_uv = uv * cam.uv_scale + cam.uv_bias;
-    if (any(lessThan(frame_uv, float2(-margin))) || any(greaterThan(frame_uv, float2(1.0f + margin))))
+    if (any(lessThan(frame_uv, float2(-margin))) ||
+        any(greaterThan(frame_uv, float2(1.0f + margin))))
     {
       return float3(0.0f);
     }
