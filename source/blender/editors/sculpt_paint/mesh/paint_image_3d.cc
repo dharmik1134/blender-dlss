@@ -488,6 +488,7 @@ static float4 find_nearest_pixel(
     const Map<image::TileNumber, BufferType> &tile_buffers,
     const Span<image::TileNumber> tile_index_to_number)
 {
+  PRF_scope(ProfileCategory::Editor);
   const int nearest = tree.find_nearest(pixel_positions[img_i] + delta);
   if (nearest == -1) {
     BLI_assert(0);
@@ -574,91 +575,6 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
                                reinterpret_cast<const float (*)[4]>(paint_pixels.data()),
                                size,
                                matrix);
-  }
-}
-
-/**
- * Perform paint pixel blending with computed factors.
- * Templated and specialized for common color spaces since this is a hot-spot.
- */
-template<typename PixelT>
-static void paint_blend_pixels(const PaintBlendSettings &settings,
-                               const Span<float> factors,
-                               const Span<float4> colors,
-                               const MutableSpan<PixelT> image_pixels,
-                               const int start,
-                               const TileColorspaceProcessor &processors,
-                               Vector<float4> &paint_pixels)
-{
-  BLI_assert(factors.size() == colors.size());
-
-  constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
-  const bool fast_colorspace = is_float ? processors.is_noop : processors.is_srgb_byte;
-  if (!fast_colorspace) {
-    /* Slow path with OpenColorIO. */
-#if 0
-    paint_blend_pixels_color_managed<PixelT>(settings,
-                                             factors,
-                                             start,
-                                             size,
-                                             image_pixels,
-                                             scratch_image_pixels,
-                                             img_x,
-                                             img_y,
-                                             processors,
-                                             paint_pixels);
-                                             */
-#endif
-    return;
-  }
-
-  PRF_scope(ProfileCategory::Editor);
-
-  const float brush_alpha = settings.brush_alpha;
-  const bool is_mix = settings.blend_mode == IMB_BLEND_MIX;
-  const IMB_BlendMode blend_mode = settings.blend_mode;
-
-  if constexpr (is_float) {
-    /* Scene linear float. */
-    for (int i = 0; i < factors.size(); i++) {
-      float4 scene = image_pixels[start + i];
-#ifdef DEBUG_PIXEL_NODES
-      scene = paint_debug_color(scene, img_y);
-#endif
-      image_pixels[start + i] = paint_blend_pixel(
-          colors[i], brush_alpha, is_mix, blend_mode, factors[i], scene);
-    }
-  }
-  else {
-    /* sRGB byte. */
-#if 0
-    paint_pixels.resize(size);
-    for (int i = 0; i < size; i++) {
-      float4 scene;
-      srgb_to_linearrgb_uchar4(scene, image_pixels[img_x + i]);
-      IMB_colormanagement_rec709_to_scene_linear(scene, scene);
-
-#  ifdef DEBUG_PIXEL_NODES
-      scene = paint_debug_color(scene, img_y);
-#  endif
-      paint_pixels[i] = paint_blend_pixel(scratch_image_pixels[img_x + i],
-                                          brush_alpha,
-                                          is_mix,
-                                          blend_mode,
-                                          factors[start + i],
-                                          scene);
-    }
-
-    /* SIMD optimized write. */
-    const float (*matrix)[3] = blender::colorspace::scene_linear_is_rec709 ?
-                                   nullptr :
-                                   reinterpret_cast<const float (*)[3]>(
-                                       blender::colorspace::scene_linear_to_rec709.ptr());
-    linearrgb_to_srgb_uchar4_n(reinterpret_cast<uchar(*)[4]>(&image_pixels[img_x]),
-                               reinterpret_cast<const float (*)[4]>(paint_pixels.data()),
-                               size,
-                               matrix);
-#endif
   }
 }
 
@@ -1076,9 +992,6 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
       continue;
     }
 
-    const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
-        tile_data.tile_number);
-
     const MutableSpan<uint32_t> undo_tile_pushed = image_data.undo_tile_pushed.lookup(
         tile_data.tile_number);
 
@@ -1239,9 +1152,6 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
               scratch_factor_data[scratch_tile_i].as_mutable_span().slice(tile_start, slice_size);
           array_utils::copy(factor_src, factor_dst);
 
-          /* TODO: We may need to record these spans somehow on a per-daub basis to speed-up the
-           * actual blur application. */
-
           run_offset += slice_size;
           remaining_pixels -= slice_size;
           slice_size = math::min(remaining_pixels, scratch_tile_size);
@@ -1288,7 +1198,7 @@ static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int 
   return ushort2(scratch_tile_index % scratch_tile_width, scratch_tile_index / scratch_tile_width);
 }
 
-static void find_nearest_color(Object &object,
+static void find_nearest_colors(Object &object,
                                ImageData &image_data,
                                float3 delta,
                                bke::pbvh::Node & /*node*/,
@@ -1296,7 +1206,6 @@ static void find_nearest_color(Object &object,
 {
   PRF_scope(ProfileCategory::Editor);
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
-  MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
   PixelData &pixel_data = *pbvh.pixels_;
 
   for (UDIMTilePixels &tile_data : pixel_node.tiles) {
@@ -1313,6 +1222,7 @@ static void find_nearest_color(Object &object,
       continue;
     }
 
+    /* TODO: Implement color space handling */
     const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
         tile_data.tile_number);
 
@@ -1335,7 +1245,6 @@ static void find_nearest_color(Object &object,
           return scratch_data_allocated[scratch_tile_i] == 1;
         });
 
-    /* TODO: Move this to TLS */
     Vector<float4> paint_pixels;
     allocated_tiles.foreach_index(
         [&](const int scratch_tile_i) {
@@ -1373,7 +1282,7 @@ static void find_nearest_color(Object &object,
                     image_data.data_buffers,
                     pixel_data.used_tiles);
               },
-              exec_mode::grain_size(256));
+              exec_mode::grain_size(128));
         },
         /* TODO: What's the correct grain size here, probably pretty low since we're working on
            64x64 tiles? */
@@ -1757,7 +1666,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
 
   node_mask.foreach_index(
       [&](const int i) {
-        find_nearest_color(ob, image_data, brush_delta, nodes[i], pixel_nodes[i]);
+        find_nearest_colors(ob, image_data, brush_delta, nodes[i], pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
 
