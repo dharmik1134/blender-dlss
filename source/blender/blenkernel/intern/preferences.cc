@@ -522,11 +522,10 @@ void BKE_preferences_extension_repo_custom_dirpath_set(bUserExtensionRepo *repo,
 }
 
 size_t BKE_preferences_extension_repo_dirpath_get(const bUserExtensionRepo *repo,
-                                                  char *dirpath,
-                                                  const int dirpath_maxncpy)
+                                                  MutableCStr dirpath)
 {
   if (repo->flag & USER_EXTENSION_REPO_FLAG_USE_CUSTOM_DIRECTORY) {
-    return BLI_strncpy_rlen(dirpath, repo->custom_dirpath, dirpath_maxncpy);
+    return STRNCPY_RLEN(dirpath, repo->custom_dirpath);
   }
 
   std::optional<std::string> path = std::nullopt;
@@ -552,17 +551,16 @@ size_t BKE_preferences_extension_repo_dirpath_get(const bUserExtensionRepo *repo
     dirpath[0] = '\0';
     return 0;
   }
-  return BLI_path_join(dirpath, dirpath_maxncpy, path.value().c_str(), repo->module);
+  return BLI_path_join(dirpath, path.value().c_str(), repo->module);
 }
 
 size_t BKE_preferences_extension_repo_user_dirpath_get(const bUserExtensionRepo *repo,
-                                                       char *dirpath,
-                                                       const int dirpath_maxncpy)
+                                                       MutableCStr dirpath)
 {
   if (std::optional<std::string> path = BKE_appdir_folder_id_user_notest(BLENDER_USER_EXTENSIONS,
                                                                          nullptr))
   {
-    return BLI_path_join(dirpath, dirpath_maxncpy, path.value().c_str(), ".user", repo->module);
+    return BLI_path_join(dirpath, path.value().c_str(), ".user", repo->module);
   }
   return 0;
 }

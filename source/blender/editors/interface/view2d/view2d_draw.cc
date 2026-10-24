@@ -300,8 +300,7 @@ static void view2d_draw_lines(const View2D *v2d,
 /** \name Scale Indicator Text Drawing
  * \{ */
 
-using PositionToString =
-    void (*)(const Scene *scene, float value, float step, char *r_str, uint str_maxncpy);
+using PositionToString = void (*)(const Scene *scene, float value, float step, MutableCStr r_str);
 
 /**
  * \param distance: is the distance between lines in the data unit of the v2d (frame or value).

@@ -2674,7 +2674,7 @@ void BKE_stamp_info_callback(void *data,
 
 #define CALL(member, value_str) \
   if (noskip || stamp_data->member[0]) { \
-    callback(data, value_str, stamp_data->member, sizeof(stamp_data->member)); \
+    callback(data, value_str, MutableCStr(stamp_data->member)); \
   } \
   ((void)0)
 
@@ -2697,7 +2697,8 @@ void BKE_stamp_info_callback(void *data,
 
   for (StampDataCustomField &custom_field : stamp_data->custom_fields) {
     if (noskip || custom_field.value[0]) {
-      callback(data, custom_field.key, custom_field.value, strlen(custom_field.value) + 1);
+      callback(
+          data, custom_field.key, MutableCStr(custom_field.value, strlen(custom_field.value) + 1));
     }
   }
 
@@ -2761,24 +2762,18 @@ void BKE_stamp_data_free(StampData *stamp_data)
 }
 
 /* wrap for callback only */
-static void metadata_set_field(void *data,
-                               const char *propname,
-                               char *propvalue,
-                               int /*propvalue_maxncpy*/)
+static void metadata_set_field(void *data, const char *propname, MutableCStr propvalue)
 {
   /* We know it is an `ImBuf *` because that's what we pass to #BKE_stamp_info_callback. */
   ImBuf *imbuf = static_cast<ImBuf *>(data);
-  IMB_metadata_set_field(imbuf->metadata_for_write(), propname, propvalue);
+  IMB_metadata_set_field(imbuf->metadata_for_write(), propname, propvalue.data());
 }
 
-static void metadata_get_field(void *data,
-                               const char *propname,
-                               char *propvalue,
-                               int propvalue_maxncpy)
+static void metadata_get_field(void *data, const char *propname, MutableCStr propvalue)
 {
   /* We know it is an `ImBuf *` because that's what we pass to #BKE_stamp_info_callback. */
   ImBuf *imbuf = static_cast<ImBuf *>(data);
-  IMB_metadata_get_field(imbuf->metadata(), propname, propvalue, propvalue_maxncpy);
+  IMB_metadata_get_field(imbuf->metadata(), propname, propvalue);
 }
 
 void BKE_imbuf_stamp_info(const RenderResult *rr, ImBuf *ibuf)
@@ -3578,10 +3573,7 @@ static RenderPass *image_render_pass_get(RenderLayer *rl,
   return rpass_ret;
 }
 
-int BKE_image_get_tile_label(const Image *ima,
-                             const ImageTile *tile,
-                             char *label,
-                             const int label_maxncpy)
+int BKE_image_get_tile_label(const Image *ima, const ImageTile *tile, MutableCStr label)
 {
   label[0] = '\0';
   if (ima == nullptr || tile == nullptr) {
@@ -3589,9 +3581,9 @@ int BKE_image_get_tile_label(const Image *ima,
   }
 
   if (tile->label[0]) {
-    return BLI_strncpy_rlen(label, tile->label, label_maxncpy);
+    return STRNCPY_RLEN(label, tile->label);
   }
-  return BLI_snprintf_rlen(label, label_maxncpy, "%d", tile->tile_number);
+  return SNPRINTF_RLEN(label, "%d", tile->tile_number);
 }
 
 bool BKE_image_get_tile_info(char *filepath,
@@ -3770,16 +3762,16 @@ bool BKE_image_is_filename_tokenized(char *filepath)
   return strstr(filename, "<UDIM>") != nullptr || strstr(filename, "<UVTILE>") != nullptr;
 }
 
-void BKE_image_ensure_tile_token_filename_only(char *filename, size_t filename_maxncpy)
+void BKE_image_ensure_tile_token_filename_only(MutableCStr filename)
 {
-  BLI_assert_msg(BLI_path_slash_find(filename) == nullptr,
+  BLI_assert_msg(BLI_path_slash_find(filename.data()) == nullptr,
                  "Only the file-name component should be used!");
 
-  if (BKE_image_is_filename_tokenized(filename)) {
+  if (BKE_image_is_filename_tokenized(filename.data())) {
     return;
   }
 
-  std::string path(filename);
+  std::string path(filename.data());
   std::smatch match;
 
   /* General 4-digit "udim" pattern. As this format is susceptible to ambiguity
@@ -3787,22 +3779,22 @@ void BKE_image_ensure_tile_token_filename_only(char *filename, size_t filename_m
    * 1000 through 2000 to provide better detection. */
   std::regex pattern(R"((.*[._-])([12]\d{3})([._-].*))");
   if (std::regex_search(path, match, pattern)) {
-    BLI_strncpy(filename, match.format("$1<UDIM>$3").c_str(), filename_maxncpy);
+    STRNCPY(filename, match.format("$1<UDIM>$3").c_str());
     return;
   }
 
   /* General `u##_v###` `uvtile` pattern. */
   pattern = std::regex(R"((.*)(u\d{1,2}_v\d{1,3})(\D.*))");
   if (std::regex_search(path, match, pattern)) {
-    BLI_strncpy(filename, match.format("$1<UVTILE>$3").c_str(), filename_maxncpy);
+    STRNCPY(filename, match.format("$1<UVTILE>$3").c_str());
     return;
   }
 }
 
-void BKE_image_ensure_tile_token(char *filepath, size_t filepath_maxncpy)
+void BKE_image_ensure_tile_token(MutableCStr filepath)
 {
-  char *filename = const_cast<char *>(BLI_path_basename(filepath));
-  BKE_image_ensure_tile_token_filename_only(filename, filepath_maxncpy - (filename - filepath));
+  const char *filename = BLI_path_basename(filepath.data());
+  BKE_image_ensure_tile_token_filename_only(filepath.drop_front(filename - filepath.data()));
 }
 
 bool BKE_image_tile_filepath_exists(const char *filepath)

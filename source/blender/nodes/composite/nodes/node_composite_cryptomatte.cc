@@ -190,7 +190,7 @@ void ntreeCompositCryptomatteUpdateLayerNames(bNode *node)
   }
 }
 
-void ntreeCompositCryptomatteLayerPrefix(const bNode *node, char *r_prefix, size_t prefix_maxncpy)
+void ntreeCompositCryptomatteLayerPrefix(const bNode *node, MutableCStr r_prefix)
 {
   BLI_assert(node->type_legacy == CMP_NODE_CRYPTOMATTE);
   NodeCryptomatte *node_cryptomatte = static_cast<NodeCryptomatte *>(node->storage);
@@ -204,14 +204,14 @@ void ntreeCompositCryptomatteLayerPrefix(const bNode *node, char *r_prefix, size
       }
 
       if (layer_name == node_cryptomatte->layer_name) {
-        BLI_strncpy_utf8(r_prefix, node_cryptomatte->layer_name, prefix_maxncpy);
+        STRNCPY_UTF8(r_prefix, node_cryptomatte->layer_name);
         return;
       }
     }
   }
 
   const char *cstr = first_layer_name.c_str();
-  BLI_strncpy_utf8(r_prefix, cstr, prefix_maxncpy);
+  STRNCPY_UTF8(r_prefix, cstr);
 }
 
 CryptomatteSession *ntreeCompositCryptomatteSession(bNode *node)

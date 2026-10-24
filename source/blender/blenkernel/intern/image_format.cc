@@ -614,38 +614,33 @@ int BKE_image_path_ext_from_imtype(const char imtype, const char *r_ext[BKE_IMAG
   return image_path_ext_from_imformat_impl(imtype, nullptr, r_ext);
 }
 
-static bool do_ensure_image_extension(char *filepath,
-                                      const size_t filepath_maxncpy,
+static bool do_ensure_image_extension(MutableCStr filepath,
                                       const char imtype,
                                       const ImageFormatData *im_format)
 {
   const char *ext_array[BKE_IMAGE_PATH_EXT_MAX];
   int ext_array_num = image_path_ext_from_imformat_impl(imtype, im_format, ext_array);
-  if (ext_array_num && !BLI_path_extension_check_array(filepath, ext_array)) {
+  if (ext_array_num && !BLI_path_extension_check_array(filepath.data(), ext_array)) {
     /* Removing *any* extension may remove part of the user defined name (if they include '.')
      * however in the case there is already a known image extension,
      * remove it to avoid`.png.tga`, for example. */
-    if (BLI_path_extension_check_array(filepath, imb_ext_image)) {
-      return BLI_path_extension_replace(filepath, filepath_maxncpy, ext_array[0]);
+    if (BLI_path_extension_check_array(filepath.data(), imb_ext_image)) {
+      return BLI_path_extension_replace(filepath, ext_array[0]);
     }
-    return BLI_path_extension_ensure(filepath, filepath_maxncpy, ext_array[0]);
+    return BLI_path_extension_ensure(filepath, ext_array[0]);
   }
 
   return false;
 }
 
-int BKE_image_path_ext_from_imformat_ensure(char *filepath,
-                                            const size_t filepath_maxncpy,
-                                            const ImageFormatData *im_format)
+int BKE_image_path_ext_from_imformat_ensure(MutableCStr filepath, const ImageFormatData *im_format)
 {
-  return do_ensure_image_extension(filepath, filepath_maxncpy, im_format->imtype, im_format);
+  return do_ensure_image_extension(filepath, im_format->imtype, im_format);
 }
 
-int BKE_image_path_ext_from_imtype_ensure(char *filepath,
-                                          const size_t filepath_maxncpy,
-                                          const char imtype)
+int BKE_image_path_ext_from_imtype_ensure(MutableCStr filepath, const char imtype)
 {
-  return do_ensure_image_extension(filepath, filepath_maxncpy, imtype, nullptr);
+  return do_ensure_image_extension(filepath, imtype, nullptr);
 }
 
 static Vector<path_templates::Error> do_makepicstring(
@@ -691,7 +686,7 @@ static Vector<path_templates::Error> do_makepicstring(
   }
 
   if (use_ext) {
-    do_ensure_image_extension(filepath, FILE_MAX, imtype, im_format);
+    do_ensure_image_extension(MutableCStr(filepath, FILE_MAX), imtype, im_format);
   }
 
   return {};

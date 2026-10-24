@@ -1717,16 +1717,15 @@ void SEQUENCER_OT_sound_strip_add(wmOperatorType *ot)
 /** \name Add Image Strip
  * \{ */
 
-void frame_filename_set(char *dst,
-                        size_t dst_maxncpy,
+void frame_filename_set(MutableCStr dst,
                         const char *filename_stripped,
                         const int frame,
                         const int numdigits,
                         const char *ext)
 {
-  BLI_strncpy(dst, filename_stripped, dst_maxncpy);
-  BLI_path_frame(dst, dst_maxncpy, frame, numdigits);
-  BLI_path_extension_ensure(dst, dst_maxncpy, ext);
+  STRNCPY(dst, filename_stripped);
+  BLI_path_frame(dst, frame, numdigits);
+  BLI_path_extension_ensure(dst, ext);
 }
 
 static void sequencer_add_image_strip_load_files(wmOperator *op,
