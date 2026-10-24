@@ -158,7 +158,7 @@ ccl_device bool integrator_final_volume(KernelGlobals kg, IntegratorState state,
     return false;
   }
 
-  const bool visibility = kernel_data.integrator.restir_unbiased;
+  const bool visibility = kernel_data.integrator.restir_volume_visibility;
   volume_radiance_eval(
       kg, state, &sd, &phases, &stored.light, &stored.radiance, &stored.reference, P, visibility);
   /* Target = sigma_s * T(t_sel - tmin) * phase * L * G. The distance pdf is in the stored W. */

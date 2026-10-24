@@ -453,6 +453,8 @@ void BlenderSync::sync_integrator(blender::ViewLayer &b_view_layer,
   const bool pairwise_mis      = get_boolean(cscene, "restir_pairwise");
   const bool restir_unbiased   = get_boolean(cscene, "restir_unbiased");
 
+  const bool restir_volume_visibility = get_boolean(cscene, "restir_volume_visibility");
+
   int restir_temporal_frame_count  = get_int(cscene, "restir_temporal_frame_count");
   float restir_temporal_normal_threshold = get_float(cscene, "restir_temporal_normal_threshold");
   float restir_temporal_depth_threshold  = get_float(cscene, "restir_temporal_depth_threshold");
@@ -492,6 +494,7 @@ void BlenderSync::sync_integrator(blender::ViewLayer &b_view_layer,
   integrator->set_use_temporal(use_temporal);
   integrator->set_use_spatial_resampling(use_spatial_resampling);
   integrator->set_restir_unbiased(restir_unbiased);
+  integrator->set_restir_volume_visibility(restir_volume_visibility);
   integrator->set_restir_light_samples(light_samples);
 
   integrator->set_restir_spatial_radius(get_int(cscene, "restir_spatial_radius"));

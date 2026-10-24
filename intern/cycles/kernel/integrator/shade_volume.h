@@ -1360,7 +1360,6 @@ ccl_device float volume_radiance_eval(KernelGlobals kg, IntegratorState state,
                                       ccl_private LightSample *ls, ccl_private BsdfEval *radiance,
                                       ccl_private const LightSampleReference *ref,
                                       const float3 P,
-  // TODO(Tri): restir_unbiased is used at call sites; create a unique flag for vol in UI
                                       const bool check_visibility)
 {
   if (!(ls->pdf > 0.0f)) {
@@ -2794,7 +2793,7 @@ const int pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
       }
 
       BsdfEval cand_radiance;
-      const bool visibility = kernel_data.integrator.restir_unbiased;
+      const bool visibility = kernel_data.integrator.restir_volume_visibility;
       const float cand_phase_pdf = volume_radiance_eval(
           kg, state, (ShaderData *)sd, phases, &cand, &cand_radiance, &cand_ref, P, visibility);
       bsdf_eval_mul(&cand_radiance, sigma_st);

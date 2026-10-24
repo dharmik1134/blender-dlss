@@ -619,6 +619,13 @@ class CyclesRenderSettings(bpy.types.PropertyGroup):
         default='POWER_HEURISTIC',
     )
 
+    # TODO(Tri): Solely for experiments & possibly doesn't need to be user-faced (i.e. not an option)
+    restir_volume_visibility: BoolProperty(
+        name="Volume Visibility",
+        description="Include occlusion and transmittance towards the light, resampling volume scatter points. Reduces noise at the cost of extra rays",
+        default=True
+    )
+
     restir_temporal_frame_count: IntProperty(
         name="Frame History Limit",
         description="Maximum count of Frames to accumulate for temporal history",

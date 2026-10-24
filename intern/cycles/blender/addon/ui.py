@@ -552,11 +552,13 @@ class CYCLES_RENDER_PT_sampling_lights_restir(CyclesButtonsPanel, Panel):
         col = layout.column(heading="MIS weight", align=True)
         row = col.row(align=True)
         row.prop(cscene, "restir_unbiased", toggle=True)
-        # row.prop(cscene, "restir_pairwise", toggle=True) # TODO(Tri): Uncomment once restir_pairwise lands
+        # row.prop(cscene, "restir_pairwise", toggle=True) # TODO(Tri): Uncomment once none-pairwise branch lands
         sub = row.row(align=True)
         sub.enabled = False
         sub.prop(cscene, "restir_pairwise", toggle=True)
         # col.prop(cscene, "restir_heuristics")
+
+        col.prop(cscene, "restir_volume_visibility", toggle=True)
         
         col.prop(cscene, "restir_temporal_normal_threshold", text="Normal Threshold")
         col.prop(cscene, "restir_temporal_depth_threshold", text="Depth Threshold")

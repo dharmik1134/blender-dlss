@@ -100,6 +100,7 @@ NODE_DEFINE(Integrator)
   /* ReSTIR. */
   SOCKET_BOOLEAN(use_restir, "ReSTIR", true);
   SOCKET_BOOLEAN(restir_unbiased, "Unbiased", true);
+  SOCKET_BOOLEAN(restir_volume_visibility, "Volume Visibility", true);
   SOCKET_BOOLEAN(use_initial_resampling, "Initial Resampling", true);
   SOCKET_BOOLEAN(use_temporal, "Cross Frame Temporal Resampling", true);
   SOCKET_BOOLEAN(use_spatial_resampling, "Spatial Resampling", true);
@@ -418,7 +419,7 @@ void Integrator::device_update(Device *device, DeviceScene *dscene, Scene *scene
   }
 
   /* ReSTIR. */
-  kintegrator->use_restir = use_restir & 0b11;
+  kintegrator->use_restir = use_restir & 0b11; // !!!(Tri): Wrong?
   kintegrator->use_initial_resampling = use_initial_resampling;
   kintegrator->use_temporal = use_temporal;
   kintegrator->use_spatial_resampling = use_spatial_resampling;

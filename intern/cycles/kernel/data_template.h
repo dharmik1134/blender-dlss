@@ -257,6 +257,7 @@ KERNEL_STRUCT_MEMBER(integrator, int, use_guiding_mis_weights)
 
 /* ReSTIR */
 KERNEL_STRUCT_MEMBER(integrator, int, restir_unbiased)
+KERNEL_STRUCT_MEMBER(integrator, int, restir_volume_visibility)
 KERNEL_STRUCT_MEMBER(integrator, int, restir_light_samples)
 KERNEL_STRUCT_MEMBER(integrator, int, use_restir)
 KERNEL_STRUCT_MEMBER(integrator, int, use_initial_resampling)

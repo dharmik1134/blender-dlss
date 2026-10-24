@@ -109,7 +109,7 @@ ccl_device_inline float restir_volume_eval_at(KernelGlobals kg, IntegratorState 
     return 0.0f;
   }
 
-  const bool visibility = kernel_data.integrator.restir_unbiased;
+  const bool visibility = kernel_data.integrator.restir_volume_visibility;
   volume_radiance_eval(kg, state, &sd, &ph, ls, radiance, ref, P, visibility);
   const Spectrum sigma_t = rgb_to_spectrum(make_float3(rc[29], rc[30], rc[31]));
   const Spectrum sigma_s = rgb_to_spectrum(make_float3(rc[32], rc[33], rc[34]));
