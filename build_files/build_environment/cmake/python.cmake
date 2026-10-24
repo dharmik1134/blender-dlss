@@ -121,6 +121,8 @@ else()
       set(PYTHON_FUNC_CONFIGS ${PYTHON_FUNC_CONFIGS} && export PYTHON_DECIMAL_WITH_MACHINE=ansi64)
     endif()
     set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV} && ${PYTHON_FUNC_CONFIGS})
+  elseif(OHOS)
+    set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV})
   else()
     set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV})
   endif()
@@ -176,6 +178,16 @@ else()
       ${PATCH_CMD} -p 1 -d
         ${BUILD_DIR}/python/src/external_python
         -i ${PATCH_DIR}/python_android_pkgconfig.diff
+    )
+  elseif(OHOS)
+    set(PYTHON_CONFIGURE_EXTRA_ARGS
+      ${PYTHON_CONFIGURE_EXTRA_ARGS}
+      --build=${BUILD_MACHINE_TRIPLE}
+      --with-build-python=${PYTHON_BINARY}
+      # Build `libpython` as a shared library, for extension modules to properly load as Android doesn't resolve
+      # their dangling symbols against a statically linked interpreter (even if RTLD_GLOBAL is used).
+      # See the Linkage section of PEP 738 (Android platform support) for more details.
+      --enable-shared
     )
   else()
     # This is a particularly evil cross-compilation patch applied to the *HOST* Python for crossenv to properly emulate
