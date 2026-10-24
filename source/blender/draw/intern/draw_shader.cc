@@ -253,7 +253,7 @@ gpu::Shader *DRW_shader_mesh_scatter_faces_get(const int element_size)
   return ShaderCache::get().mesh_scatter_faces[element_size / 4 - 1].get();
 }
 
-gpu::Shader *DRW_shader_mesh_compress_normals_get(bool use_hq)
+gpu::Shader *DRW_shader_mesh_compress_normals_get(const bool use_hq)
 {
   return use_hq ? ShaderCache::get().mesh_compress_normals_hq_sh.get() :
                   ShaderCache::get().mesh_compress_normals_lq_sh.get();

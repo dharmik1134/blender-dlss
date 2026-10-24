@@ -308,6 +308,8 @@ void mesh_compress_normals(gpu::VertBuf &src, gpu::VertBuf &dst);
 
 /** \} */
 
+const GPUVertFormat &get_fdots_nor_format(bool use_hq);
+
 gpu::VertBufPtr extract_positions(const MeshRenderData &mr, MeshBufferCache &cache);
 gpu::VertBufPtr extract_positions_subdiv(const DRWSubdivCache &subdiv_cache,
                                          const MeshRenderData &mr,

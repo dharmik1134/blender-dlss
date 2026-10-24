@@ -182,18 +182,16 @@ static gpu::VertBufPtr extract_normals(const MeshRenderData &mr,
 
 static const GPUVertFormat &get_normals_format(bool use_hq)
 {
-  auto init_format = [](bool use_hq) {
+  auto init_format = [](gpu::VertAttrType attr) {
     GPUVertFormat format{};
-    GPU_vertformat_attr_add(&format,
-                            "nor",
-                            use_hq ? gpu::VertAttrType::SNORM_16_16_16_16 :
-                                     gpu::VertAttrType::SNORM_10_10_10_2);
+    GPU_vertformat_attr_add(&format, "nor", attr);
     GPU_vertformat_alias_add(&format, "lnor");
     GPU_vertformat_alias_add(&format, "vnor");
     return format;
   };
-  static const GPUVertFormat format[2] = {init_format(false), init_format(true)};
-  return format[use_hq];
+  static const GPUVertFormat format_hq = init_format(gpu::VertAttrType::SNORM_16_16_16_16);
+  static const GPUVertFormat format_lq = init_format(gpu::VertAttrType::SNORM_10_10_10_2);
+  return use_hq ? format_hq : format_lq;
 }
 
 gpu::VertBufPtr extract_normals(const MeshRenderData &mr,
@@ -244,7 +242,7 @@ gpu::VertBufPtr extract_normals_subdiv(const MeshRenderData &mr,
     const Mesh *coarse_mesh = subdiv_cache.mesh;
     const uint corner_count = coarse_mesh->corner_normals().size();
     gpu::VertBufPtr src = gpu::VertBuf::from_span(coarse_mesh->corner_normals());
-    gpu::VertBufPtr src_compressed = (use_hq) ?
+    gpu::VertBufPtr src_compressed = use_hq ?
                                          gpu::VertBuf::device_only<short4_norm>(corner_count) :
                                          gpu::VertBuf::device_only<int1010102_norm>(corner_count);
     mesh_compress_normals(*src, *src_compressed);

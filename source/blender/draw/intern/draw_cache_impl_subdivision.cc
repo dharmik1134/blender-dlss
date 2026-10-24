@@ -1141,7 +1141,7 @@ void draw_subdiv_interp_corner_normals(const DRWSubdivCache &cache,
     return;
   }
 
-  bool use_hq = (dst_data.format.stride == 8);
+  const bool use_hq = (dst_data.format.stride == 8);
   gpu::Shader *shader = DRW_shader_subdiv_interp_corner_normals_get(use_hq);
   GPU_shader_bind(shader);
 
