@@ -649,6 +649,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   bke::pbvh::pixels::PixelData &pixel_data = *pbvh.pixels_;
   if (needs_kd_tree && !pixel_data.tree_data) {
+    /*
     pixel_data.tree_data = bke::pbvh::pixels::KDTreeData();
     IndexMaskMemory pixel_memory;
     const IndexMask original_tri_pixels = build_pixel_position_map(
@@ -659,9 +660,11 @@ static void do_brush_action(const Depsgraph &depsgraph,
         pixel_data.tree_data->offsets);
     pixel_data.tree_data->kd_tree = std::make_unique<KDTree<float3>>(
         pixel_data.tree_data->pixel_positions, original_tri_pixels);
+    */
   }
 
-  const IndexMask node_mask = gather_brush_nodes(ob, brush, memory, node_fully_masked_or_hidden);
+  const IndexMask node_mask = gather_brush_nodes(
+      ob, brush, memory, node_fully_masked_or_hidden);
 
   /* Only act if some verts are inside the brush area. */
   if (node_mask.is_empty()) {
@@ -692,10 +695,14 @@ static void do_brush_action(const Depsgraph &depsgraph,
       do_3d_image_paint_brush(
           depsgraph, image_paint_settings.paint, brush, ob, *mode_data->mask_data, node_mask);
       break;
-    case IMAGE_PAINT_BRUSH_TYPE_SMEAR:
+    case IMAGE_PAINT_BRUSH_TYPE_SMEAR: {
+      const IndexMask kd_tree_node_mask = gather_brush_nodes(
+          ob, brush, memory, node_fully_masked_or_hidden, blur_radius_factor);
+
       do_3d_image_smear_brush(
-          depsgraph, image_paint_settings.paint, brush, ob, *mode_data->image_data, node_mask);
+          depsgraph, image_paint_settings.paint, brush, ob, *mode_data->image_data, node_mask, kd_tree_node_mask);
       break;
+    }
     default:
       /* TODO: Implement the rest of them... */
       BLI_assert(0);

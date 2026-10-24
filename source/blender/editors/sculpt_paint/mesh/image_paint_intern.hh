@@ -67,11 +67,22 @@ struct ImageData : NonCopyable {
   }
 };
 
-IndexMask build_pixel_position_map(Object &ob,
+IndexMask build_pixel_position_map(Object &object,
                                    const ImageData &data,
                                    IndexMaskMemory &memory,
                                    Vector<float3, 0> &r_pixel_positions,
                                    Vector<int, 0> &r_offsets);
+
+constexpr float blur_radius_factor = 1.05f;
+
+IndexMask build_pixel_position_map(const Depsgraph &depsgraph,
+                                   Object &object,
+                                   const ImageData &data,
+                                   IndexMaskMemory &memory,
+                                   const IndexMask &node_mask,
+                                   Vector<float3, 0> &r_pixel_positions,
+                                   Vector<int, 0> &r_offsets,
+                                   Map<bke::image::TileNumber, int> &r_tile_to_index_map);
 
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              const Paint &paint,
@@ -84,6 +95,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                              const Brush &brush,
                              Object &ob,
                              ImageData &image_data,
-                             const IndexMask &node_mask);
+                             const IndexMask &node_mask,
+                             const IndexMask &kd_tree_node_mask);
 /** \} */
 }  // namespace blender::ed::sculpt_paint::image

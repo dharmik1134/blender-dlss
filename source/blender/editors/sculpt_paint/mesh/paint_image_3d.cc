@@ -363,73 +363,6 @@ BLI_NOINLINE static void paint_blend_pixels_color_managed(
   }
 }
 
-/**
- * Slower paint pixels blending with OpenColorIO conversion.
- */
-template<typename PixelT>
-BLI_NOINLINE static void paint_blend_pixels_color_managed(
-    const PaintBlendSettings &settings,
-    const Span<float> factors,
-    const int start,
-    const int size,
-    const MutableSpan<PixelT> image_pixels,
-    const Span<float4> scratch_image_pixels,
-    const int img_x,
-    [[maybe_unused]] const int img_y,
-    const TileColorspaceProcessor &processors,
-    Vector<float4> &paint_pixels)
-{
-  constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
-  PRF_scope(ProfileCategory::Editor);
-
-  MutableSpan<float4> scene_linear_pixels;
-
-  /* Convert from image colorspace to scene linear. */
-  if constexpr (is_float) {
-    scene_linear_pixels = image_pixels.slice(img_x, size);
-  }
-  else {
-    paint_pixels.resize(size);
-    for (int i = 0; i < size; i++) {
-      rgba_uchar_to_float(paint_pixels[i], image_pixels[img_x + i]);
-    }
-    scene_linear_pixels = paint_pixels;
-  }
-
-  if (!processors.is_noop) {
-    processors.buffer_to_linear_processor.apply(
-        reinterpret_cast<float *>(scene_linear_pixels.data()), size, 1, 4, false);
-  }
-
-  /* Blend. */
-  const bool is_mix = settings.blend_mode == IMB_BLEND_MIX;
-  for (int i = 0; i < size; i++) {
-    float4 scene = scene_linear_pixels[i];
-#ifdef DEBUG_PIXEL_NODES
-    scene = paint_debug_color(scene, img_y);
-#endif
-    scene_linear_pixels[i] = paint_blend_pixel(settings.brush_color,
-                                               settings.brush_alpha,
-                                               is_mix,
-                                               settings.blend_mode,
-                                               factors[start + i],
-                                               scene);
-  }
-
-  /* Convert from scene linear to image colorspace. */
-  if (!processors.is_noop) {
-    processors.linear_to_buffer_processor.apply(
-        reinterpret_cast<float *>(scene_linear_pixels.data()), size, 1, 4, false);
-  }
-
-  /* Write out byte, float was already modified in place. */
-  if constexpr (!is_float) {
-    for (int i = 0; i < size; i++) {
-      rgba_float_to_uchar(image_pixels[img_x + i], scene_linear_pixels[i]);
-    }
-  }
-}
-
 struct IndexRemainder {
   int index;
   int remainder;
@@ -1199,10 +1132,14 @@ static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int 
 }
 
 static void find_nearest_colors(Object &object,
-                               ImageData &image_data,
-                               float3 delta,
-                               bke::pbvh::Node & /*node*/,
-                               PixelNode &pixel_node)
+                                ImageData &image_data,
+                                float3 delta,
+                                Span<float3> pixel_positions,
+                                Span<int> offsets,
+                                Map<image::TileNumber, int> &tile_to_index,
+                                KDTree<float3> &tree,
+                                bke::pbvh::Node & /*node*/,
+                                PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
@@ -1226,11 +1163,10 @@ static void find_nearest_colors(Object &object,
     const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
         tile_data.tile_number);
 
-    const int image_tile_index = pixel_data.tile_to_index.lookup(tile_data.tile_number);
+    const int image_tile_index = tile_to_index.lookup(tile_data.tile_number);
 
-    const Span<float3> tile_positions = pixel_data.tree_data->pixel_positions.as_span().slice(
-        pixel_data.tree_data->offsets[image_tile_index],
-        pixel_data.tree_data->offsets[image_tile_index + 1]);
+    const Span<float3> tile_positions = pixel_positions.slice(offsets[image_tile_index],
+                                                              offsets[image_tile_index + 1]);
 
     const MutableSpan<uint32_t> scratch_data_allocated = image_data.scratch_data_allocated.lookup(
         tile_data.tile_number);
@@ -1272,15 +1208,14 @@ static void find_nearest_colors(Object &object,
 
                 /* TODO: Not sure this matters, could also slice the positions, instead of
                  * calculating the offset? */
-                scratch_tile_colors[tile_pixel_i] = find_nearest_pixel(
-                    img_i,
-                    *pixel_data.tree_data->kd_tree,
-                    tile_positions,
-                    delta,
-                    pixel_data.tree_data->offsets,
-                    image_data.processors,
-                    image_data.data_buffers,
-                    pixel_data.used_tiles);
+                scratch_tile_colors[tile_pixel_i] = find_nearest_pixel(img_i,
+                                                                       tree,
+                                                                       tile_positions,
+                                                                       delta,
+                                                                       offsets,
+                                                                       image_data.processors,
+                                                                       image_data.data_buffers,
+                                                                       pixel_data.used_tiles);
               },
               exec_mode::grain_size(128));
         },
@@ -1491,7 +1426,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
   });
 }
 
-IndexMask build_pixel_position_map(Object &ob,
+IndexMask build_pixel_position_map(Object &object,
                                    const ImageData &data,
                                    IndexMaskMemory &memory,
                                    Vector<float3, 0> &r_pixel_positions,
@@ -1502,7 +1437,7 @@ IndexMask build_pixel_position_map(Object &ob,
   BLI_assert(r_offsets.is_empty());
 
   PRF_scope(ProfileCategory::Editor);
-  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
+  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   PixelData &pixel_data = *pbvh.pixels_;
 
   Map<image::TileNumber, ImBuf *> tile_to_buffer_map;
@@ -1596,12 +1531,146 @@ IndexMask build_pixel_position_map(Object &ob,
   return IndexMask::from_bools(original_tri_pixels, memory);
 }
 
+IndexMask build_pixel_position_map(const Depsgraph &depsgraph,
+                                   Object &object,
+                                   const ImageData &data,
+                                   IndexMaskMemory &memory,
+                                   const IndexMask &node_mask,
+                                   Vector<float3, 0> &r_pixel_positions,
+                                   Vector<int, 0> &r_offsets,
+                                   Map<image::TileNumber, int> &r_tile_to_index_map)
+
+{
+  BLI_assert(r_pixel_positions.is_empty());
+  BLI_assert(r_offsets.is_empty());
+  BLI_assert(r_tile_to_index_map.is_empty());
+
+  PRF_scope(ProfileCategory::Editor);
+  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
+  PixelData &pixel_data = *pbvh.pixels_;
+
+  const Mesh &mesh = *id_cast<const Mesh *>(object.data);
+  SculptSession &ss = *object.runtime->sculpt_session;
+
+  const float3 location = ss.cache ? ss.cache->location_symm : ss.cursor_location;
+  const float radius = ss.cache ? ss.cache->radius : ss.cursor_radius;
+  const Bounds<float3> brush_bounds(location - radius * blur_radius_factor,
+                                    location + radius * blur_radius_factor);
+  printf("Min: (%f, %f, %f), Max: (%f, %f, %f)\n",
+         brush_bounds.min.x,
+         brush_bounds.min.y,
+         brush_bounds.min.z,
+         brush_bounds.max.x,
+         brush_bounds.max.y,
+         brush_bounds.max.z);
+
+  Map<image::TileNumber, ImBuf *> tile_to_buffer_map;
+
+  /* Allocate */
+  Vector<bool> original_tri_pixels;
+  r_offsets.append(0);
+  for (const TileNumber used_tile_number : pixel_data.used_tiles) {
+    ImageUser tile_user = data.image_user_get();
+    tile_user.tile = used_tile_number;
+    ImBuf *tile_buffer = BKE_image_acquire_ibuf(data.image, &tile_user, nullptr);
+    if (tile_buffer == nullptr) {
+      BLI_assert(0);
+      continue;
+    }
+
+    const size_t tile_pixel_count = IMB_get_pixel_count(tile_buffer);
+    r_pixel_positions.resize(r_pixel_positions.size() + tile_pixel_count);
+    original_tri_pixels.resize(original_tri_pixels.size() + tile_pixel_count);
+    r_offsets.append(r_pixel_positions.size());
+    tile_to_buffer_map.add(used_tile_number, tile_buffer);
+  }
+
+  for (const int i : pixel_data.used_tiles.index_range()) {
+    r_tile_to_index_map.add(pixel_data.used_tiles[i], i);
+  }
+
+  Span<PixelNode> pixel_nodes = pixel_data.nodes;
+  node_mask.foreach_index(
+      [&](const int node_i) {
+        PRF_scope_with_name("build_pixel_position_map_node", ProfileCategory::Editor);
+        const PixelNode &pixel_node = pixel_nodes[node_i];
+        const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, object);
+
+        const Span<int> corner_verts = mesh.corner_verts();
+        const Span<int3> corner_tris = mesh.corner_tris();
+        BitVector<> brush_test = init_uv_primitives_brush_test(
+            ss, corner_verts, corner_tris, pixel_node.uv_primitives.tri_indices, positions);
+        for (const UDIMTilePixels &tile_data : pixel_node.tiles) {
+          ImBuf *tile_buffer = tile_to_buffer_map.lookup(tile_data.tile_number);
+          const int tile_index = r_tile_to_index_map.lookup(tile_data.tile_number);
+          const int tile_height = tile_buffer->y;
+
+          const int tile_offset = r_offsets[tile_index];
+
+          const int num_runs = tile_data.pixel_row_run_starts.size() - 1;
+          /* TODO: Profile this to see if it should be increased further, this loop should be
+           * pretty fast */
+          threading::parallel_for(IndexRange(num_runs), 256, [&](const IndexRange task_range) {
+            for (const int run_i : task_range) {
+              const int run_begin = tile_data.pixel_row_run_starts[run_i];
+              const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+
+              /* Compute run position and size. */
+              const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
+              const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
+              int run_size = 0;
+              for (int k = run_begin; k < run_end; k++) {
+                run_size += int(tile_data.pixel_rows[k].num_pixels);
+              }
+
+              int tri_row_offset = 0;
+
+              for (int k = run_begin; k < run_end; k++) {
+                const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
+                const int uv_prim = tri_row.uv_primitive_index;
+                const int tri_row_size = int(tri_row.num_pixels);
+                const bool is_original_tri = pixel_node.uv_primitives.original_tris[uv_prim];
+
+                const int tri_row_x = run_x + tri_row_offset;
+                const float3x3 &pixel_to_position =
+                    pixel_node.uv_primitives.pixel_to_position[uv_prim];
+                const float3 P_delta = pixel_to_position[0];
+                const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
+                                       pixel_to_position[2];
+
+                if (brush_test[tri_row.uv_primitive_index] &&
+                    brush_bounds.intersects_segment(P_start, P_start + P_delta * tri_row_size))
+                {
+                  for (const int pixel_i : IndexRange(tri_row_size)) {
+                    int pixel = tile_offset + run_y * tile_height + tri_row_x + pixel_i;
+                    const float3 position = P_start + P_delta * pixel_i;
+                    r_pixel_positions[pixel] = position;
+                    original_tri_pixels[pixel] = is_original_tri;
+                  }
+                }
+
+                tri_row_offset += tri_row_size;
+              }
+            }
+          });
+        }
+      },
+      exec_mode::grain_size(1));
+
+  for (ImBuf *buffer : tile_to_buffer_map.values()) {
+    BKE_image_release_ibuf(data.image, buffer, nullptr);
+  }
+
+  return IndexMask::from_bools(original_tri_pixels, memory);
+}
+
 void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                              const Paint &paint,
                              const Brush &brush,
                              Object &ob,
                              ImageData &image_data,
-                             const IndexMask &node_mask)
+                             const IndexMask &node_mask,
+                             const IndexMask &kd_tree_node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
 
@@ -1609,15 +1678,36 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
   MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
   PixelData &pixel_data = *pbvh.pixels_;
+
+  /*
   const std::optional<KDTreeData> &tree_data = pbvh.pixels_->tree_data;
   if (!tree_data.has_value()) {
     return;
   }
+  */
 
   if (stroke_is_first_brush_step_of_symmetry_pass(*ss.cache)) {
     /* We need a directional component to calculate the effect of this brush */
     return;
   }
+
+  Vector<float3, 0> pixel_positions;
+  Vector<int, 0> offsets;
+  Map<image::TileNumber, int> tile_to_index_map;
+  IndexMaskMemory memory;
+  IndexMask filled_pixels = build_pixel_position_map(depsgraph,
+                                                     ob,
+                                                     image_data,
+                                                     memory,
+                                                     kd_tree_node_mask,
+                                                     pixel_positions,
+                                                     offsets,
+                                                     tile_to_index_map);
+
+  printf("Tree Elems: %lld vs Total Pixels: %lld\n", filled_pixels.size(), pixel_positions.size());
+  printf("Brush Nodes: %lld vs Tree Nodes: %lld\n", node_mask.size(), kd_tree_node_mask.size());
+  KDTree<float3> tree(pixel_positions, filled_pixels);
+
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
   node_mask.foreach_index([&](const int i) {
@@ -1666,7 +1756,15 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
 
   node_mask.foreach_index(
       [&](const int i) {
-        find_nearest_colors(ob, image_data, brush_delta, nodes[i], pixel_nodes[i]);
+        find_nearest_colors(ob,
+                            image_data,
+                            brush_delta,
+                            pixel_positions,
+                            offsets,
+                            tile_to_index_map,
+                            tree,
+                            nodes[i],
+                            pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
 

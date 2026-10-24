@@ -479,7 +479,8 @@ void stroke_cache_common_init(
 IndexMask gather_brush_nodes(const Object &ob,
                              const Brush &brush,
                              IndexMaskMemory &memory,
-                             FunctionRef<bool(const bke::pbvh::Node &)> node_ignore_fn)
+                             FunctionRef<bool(const bke::pbvh::Node &)> node_ignore_fn,
+                             float radius_factor)
 {
   SculptSession &ss = *ob.runtime->sculpt_session;
   const bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
@@ -491,7 +492,7 @@ IndexMask gather_brush_nodes(const Object &ob,
         if (node_ignore_fn(node)) {
           return false;
         }
-        return node_in_sphere(node, ss.cache->location_symm, ss.cache->radius, true);
+        return node_in_sphere(node, ss.cache->location_symm, ss.cache->radius * radius_factor, true);
       });
     case PAINT_FALLOFF_SHAPE_TUBE:
       const DistRayAABB_Precalc ray_dist_precalc = dist_squared_ray_to_aabb_v3_precalc(
@@ -500,7 +501,7 @@ IndexMask gather_brush_nodes(const Object &ob,
         if (node_ignore_fn(node)) {
           return false;
         }
-        return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius, true);
+        return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius * radius_factor, true);
       });
   }
   BLI_assert_unreachable();
