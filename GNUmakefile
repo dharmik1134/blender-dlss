@@ -7,6 +7,17 @@
 #   ../build_linux_i386
 # This is for users who like to configure & build blender with a single command.
 
+# INDENTATION WARNING: Tabs and spaces mean different things in Make!!
+#
+# rule: prerequisite
+#     @echo "Recipe command that prints text"
+#     ./recipe_command_that_executes.sh
+#
+# Rule lines *CAN'T* be indented. Recipe lines *MUST* be indented with a tab.
+# A recipe ends when Make encounters a line that *DOESN'T* begin with a tab.
+#
+# If you encounter an error, check for spaces in recipes, or tabs in indentation.
+
 define HELP_TEXT
 
 Blender Convenience Targets
@@ -39,15 +50,22 @@ Other Convenience Targets
                     These must be manually removed from 'lib/' to go back to using the pre-compiled libraries.
 
 Cross-Compilation Targets
-   * android:       Build for Android via cross-compilation, applies to regular Blender builds and `deps` dependency builds.
+   These apply to both standard Blender builds and dependency (`deps`) builds.
+   Additional software SDKs are required to build for these targets.
 
-                    The target architecture may be selected by combining it with one of the
-                    architecture goals below, defaulting to 'arm64' when none is given.
-                    The build directory is suffixed with the target architecture,
-                    for example 'make android x64 release' builds in '../build_android_x64_release'.
+   * android:       Cross-compile for Android.
+   * ohos:          Cross-compile for HarmonyOS (and OpenHarmony).
 
-   * arm64:         Target the 64-bit ARM architecture (Android ABI 'arm64-v8a').
-   * x64:           Target the 64-bit x86 architecture (Android ABI 'x86_64').
+                    The architecture can be selected by combining a target above with one
+                    of the options below. If omitted, the default architecture is 'arm64'.
+                    Build directories include both the target name and the architecture.
+                    Example: 'make android x64 release' builds in '../build_android_x64_release'.
+
+   * arm64:         Target the 64-bit ARM architecture ('arm64-v8a').
+   * x64:           Target the 64-bit x86 architecture ('x86_64').
+   * rv64:          Target the 64-bit RISC-V architecture ('riscv64').
+
+   Note: Cross-compilation and architecture selection is only supported by the targets above.
 
 Project Files
    Generate project files for development environments.
@@ -155,6 +173,7 @@ Environment Variables
    * NPROCS:                Number of processes to use building (auto-detect when omitted).
    * AUTOPEP8:              Command used for Python code-formatting (used for the format target).
    * ANDROID_NDK_ROOT:		NDK root directory for Android builds, auto-detected if not provided.
+   * OHOS_SDK_ROOT:			HarmonyOS root directory for OHOS builds.
 
 Documentation Targets
    Not associated with building Blender.
@@ -207,60 +226,124 @@ BLENDER_IS_PYTHON_MODULE:=
 
 CMAKE_CONFIG_ENV:=
 
-# Android cross-compilation.
-ifneq "$(findstring android, $(MAKECMDGOALS))" ""
-	TARGET_OS:=Android
-	TARGET_OS_NCASE:=android
-	IS_CROSSCOMPILING:=1
+# Certain GNU make targets enable cross-compilation
+SUPPORTED_CROSSCOMPILE_TARGETS:=android ohos
+SUPPORTED_CROSSCOMPILE_ARCHITECTURES:=arm64 x64 rv64 loong64
 
-	# Target architecture selection, defaults to 64-bit ARM when no architecture goal is given.
-	TARGET_CPU:=$(strip $(filter arm64 x64, $(MAKECMDGOALS)))
-	ifeq ($(TARGET_CPU),)
-		TARGET_CPU:=arm64
-	endif
+_CROSSCOMPILE_TARGET:=$(strip $(filter $(SUPPORTED_CROSSCOMPILE_TARGETS),$(MAKECMDGOALS)))
+ifneq ($(_CROSSCOMPILE_TARGET),)
+  ifneq ($(words $(_CROSSCOMPILE_TARGET)),1)
+    $(error Multiple cross-compile targets received when 1 expected: $(_CROSSCOMPILE_TARGET))
+  endif
 
-	# Map the target architecture onto its Android ABI name, passed to the toolchain file below.
-	# See https://developer.android.com/ndk/guides/abis for the list of Android ABI names.
-	ifeq ($(TARGET_CPU),arm64)
-		ANDROID_ABI:=arm64-v8a
-	else
-		ANDROID_ABI:=x86_64
-	endif
+  # TARGET_OS lowercase by default
+  TARGET_OS:=$(_CROSSCOMPILE_TARGET)
+  TARGET_OS_NCASE:=$(_CROSSCOMPILE_TARGET)
+  IS_CROSSCOMPILING:=1
 
-	# The pre-defined CMake config/cache files loaded by this Makefile are loaded *before* the Android toolchain file,
-	# which is only loaded on the first project() call. As such, these files cannot use the `ANDROID` variable.
-	# Provide an alternative environment variable for configuration scripts to use.
-	CMAKE_CONFIG_ENV:=BLENDER_TARGET_ANDROID=ON
+  # Target architecture selection, defaults to 64-bit ARM when no architecture goal is given.
+  TARGET_CPU:=$(strip $(filter $(SUPPORTED_CROSSCOMPILE_ARCHITECTURES), $(MAKECMDGOALS)))
+  ifeq ($(TARGET_CPU),)
+    TARGET_CPU:=arm64
+  else ifneq ($(word 2,$(TARGET_CPU)),)
+    $(error Multiple cross-compile architectures received when 1 expected: $(TARGET_CPU))
+  endif
 
-	# Use our own Android CMake toolchain file wrapper.
-	ANDROID_TOOLCHAIN_FILE:=$(BLENDER_DIR)/build_files/cmake/platform/platform_android_toolchain.cmake
-	CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_TOOLCHAIN_FILE=$(ANDROID_TOOLCHAIN_FILE) \
-									-DANDROID_ABI=$(ANDROID_ABI)
+  ifeq ($(_CROSSCOMPILE_TARGET),android)
+    TARGET_OS:=Android
+    TARGET_OS_UCASE:=ANDROID
 
-	ifdef ANDROID_NDK_ROOT
-		CMAKE_CROSSCOMPILE_CONFIG_ARGS:=$(CMAKE_CROSSCOMPILE_CONFIG_ARGS) \
-										-DANDROID_NDK_ROOT=$(ANDROID_NDK_ROOT)
-	endif
+    # Map the target architecture onto its Android ABI name, passed to the toolchain file below.
+    # See https://developer.android.com/ndk/guides/abis for the list of Android ABI names.
+    ifeq ($(TARGET_CPU),arm64)
+      ANDROID_ABI:=arm64-v8a
+    else ifeq ($(TARGET_CPU),x64)
+      ANDROID_ABI:=x86_64
+    else ifeq ($(TARGET_CPU),rv64)
+      ANDROID_ABI:=riscv64
+    else
+      $(error Unsupported $(TARGET_OS) Architcture: $(TARGET_CPU))
+    endif
+
+    # The pre-defined CMake config/cache files loaded by this Makefile are loaded *before* the Android
+    # toolchain file, which is only loaded on the first project() call. As such, these files cannot use
+    # the `ANDROID` variable. This provide an alternative variable for configuration scripts to use.
+    CMAKE_CONFIG_ENV:=BLENDER_TARGET_$(TARGET_OS_UCASE)=ON
+
+    # Use our own Android CMake toolchain file wrapper.
+    _TOOLCHAIN_FILE:=$(BLENDER_DIR)/build_files/cmake/platform/platform_android_toolchain.cmake
+    CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_TOOLCHAIN_FILE=$(_TOOLCHAIN_FILE) \
+                                    -DANDROID_ABI=$(ANDROID_ABI)
+    undefine _TOOLCHAIN_FILE
+
+    ifdef ANDROID_NDK_ROOT
+      CMAKE_CROSSCOMPILE_CONFIG_ARGS:=$(CMAKE_CROSSCOMPILE_CONFIG_ARGS) \
+                                      -DANDROID_NDK_ROOT=$(ANDROID_NDK_ROOT)
+    endif
+  else ifeq ($(_CROSSCOMPILE_TARGET),ohos)
+    TARGET_OS:=OHOS
+    TARGET_OS_UCASE:=OHOS
+
+    # Map the target architecture onto its OHOS ARCH name.
+    ifeq ($(TARGET_CPU),arm64)
+      OHOS_ARCH:=arm64-v8a
+    else ifeq ($(TARGET_CPU),x64)
+      OHOS_ARCH:=x86_64
+    else ifeq ($(TARGET_CPU),rv64)
+      OHOS_ARCH:=riscv64
+    else ifeq ($(TARGET_CPU),loong64)
+      OHOS_ARCH:=loongarch64
+    else
+      $(error Unsupported $(TARGET_OS) Architcture: $(TARGET_CPU))
+    endif
+
+    # The pre-defined CMake config/cache files loaded by this Makefile are loaded *before* the Android
+    # toolchain file, which is only loaded on the first project() call. As such, these files cannot use
+    # the `ANDROID` variable. This provide an alternative variable for configuration scripts to use.
+    CMAKE_CONFIG_ENV:=BLENDER_TARGET_$(TARGET_OS_UCASE)=ON
+
+    _TOOLCHAIN_FILE:=$(BLENDER_DIR)/build_files/cmake/platform/platform_ohos_toolchain.cmake
+    CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_TOOLCHAIN_FILE=$(_TOOLCHAIN_FILE)
+    undefine _TOOLCHAIN_FILE
+
+    ifdef OHOS_ROOT
+      CMAKE_CROSSCOMPILE_CONFIG_ARGS:=$(CMAKE_CROSSCOMPILE_CONFIG_ARGS) \
+                                      -DOHOS_ROOT=$(OHOS_ROOT)
+    endif
+  endif
 endif
+undefine _CROSSCOMPILE_TARGET
 
 # Use our OS and CPU architecture naming conventions.
 ifeq ($(HOST_CPU),x86_64)
-	HOST_CPU:=x64
+  HOST_CPU:=x64
 endif
 ifeq ($(TARGET_CPU),x86_64)
-	TARGET_CPU:=x64
+  TARGET_CPU:=x64
 endif
 ifeq ($(HOST_CPU),aarch64)
-	HOST_CPU:=arm64
+  HOST_CPU:=arm64
 endif
 ifeq ($(TARGET_CPU),aarch64)
-	TARGET_CPU:=arm64
+  TARGET_CPU:=arm64
+endif
+ifeq ($(HOST_CPU),riscv64)
+  HOST_CPU:=rv64
+endif
+ifeq ($(TARGET_CPU),riscv64)
+  TARGET_CPU:=rv64
+endif
+ifeq ($(HOST_CPU),loongarch64)
+  HOST_CPU:=loong64
+endif
+ifeq ($(TARGET_CPU),loongarch64)
+  TARGET_CPU:=loong64
 endif
 
 ifeq ($(TARGET_OS_NCASE),darwin)
-	OS_LIBDIR:=macos
+  OS_LIBDIR:=macos
 else
-	OS_LIBDIR:=$(TARGET_OS_NCASE)
+  OS_LIBDIR:=$(TARGET_OS_NCASE)
 endif
 
 
@@ -518,6 +601,17 @@ ccache: all
 test_gpu_draw: all
 
 
+# MK: TODO Remove me
+envinfo:
+	@echo "TARGET_OS: $(TARGET_OS)"
+	@echo "CMAKE_CONFIG_ENV: $(CMAKE_CONFIG_ENV)"
+	@echo "CMAKE_TOOLCHAIN_FILE: $(CMAKE_TOOLCHAIN_FILE)"
+	@echo "CMAKE_SYSTEM_PROCESSOR: $(CMAKE_SYSTEM_PROCESSOR)"
+	@echo "CMAKE_CROSSCOMPILE_CONFIG_ARGS: $(CMAKE_CROSSCOMPILE_CONFIG_ARGS)"
+	@echo ""
+	@echo "ANDROID_TOOLCHAIN_FILE: $(ANDROID_TOOLCHAIN_FILE)"
+	@echo "OHOS_TOOLCHAIN_FILE: $(OHOS_TOOLCHAIN_FILE)"
+
 # -----------------------------------------------------------------------------
 # Build dependencies
 #
@@ -558,10 +652,15 @@ deps: .FORCE
 android: .FORCE
 	@echo "Building for Android $(ANDROID_ABI) from host $(HOST_OS)."
 
+ohos: .FORCE
+	@echo "Building for HarmonyOS $(OHOS_ARCH) from host $(HOST_OS)."
+
 # Target architecture selection goals, only meaningful combined with a cross-compilation
 # target such as `android`.
 arm64: .FORCE
 x64: .FORCE
+rv64: .FORCE
+loong64: .FORCE
 
 
 # -----------------------------------------------------------------------------
