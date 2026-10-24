@@ -172,9 +172,24 @@ void WM_main(bContext *C) ATTR_NORETURN;
  */
 void WM_init_splash_on_startup(bContext *C);
 /**
+ * Open the project that was open on exit, if preference is enabled.
+ */
+void WM_init_project_on_startup(bContext *C);
+/**
  * Show the splash screen.
  */
 void WM_init_splash(bContext *C);
+/**
+ * Absolute file path of the active project splash image, or empty if there is none.
+ */
+std::string WM_project_splash_image_filepath(const Main *bmain);
+/**
+ * Load the splash image from the given filepath, scaled to the specified width
+ * and with the Blender logo optionally composited in.
+ */
+ImBuf *WM_project_splash_image_load(StringRefNull filepath,
+                                    int width = 1000,
+                                    bool add_logo = false);
 
 /**
  * Initialization for GPU backend,
@@ -574,6 +589,7 @@ bool WM_file_read(bContext *C,
                   const char *filepath,
                   const bool use_scripts_autoexec_check,
                   ReportList *reports);
+bool WM_file_read_project(bContext *C, const char *filepath, ReportList *reports);
 void WM_file_autosave_init(wmWindowManager *wm);
 bool WM_file_recover_last_session(bContext *C,
                                   const bool use_scripts_autoexec_check,
@@ -1989,7 +2005,7 @@ ENUM_OPERATORS(eWM_JobFlag);
 /**
  * Identifying jobs by owner alone is unreliable, this isn't saved, order can change.
  */
-enum eWM_JobType {
+enum eWM_JobType : uint8_t {
   /** Not a real type, use for querying any type. */
   WM_JOB_TYPE_ANY = 0,
 
