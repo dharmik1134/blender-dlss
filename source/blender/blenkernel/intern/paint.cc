@@ -2000,7 +2000,7 @@ static bool mtex_rake_rotation_active(const MTex &mtex)
 
 static bool tip_rake_rotation_active(const Brush &brush)
 {
-  return brush.brush_angle_mode & MTEX_ANGLE_RAKE;
+  return brush.brush_tip_flags & BRUSH_TIP_RAKE;
 }
 
 void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)

@@ -424,6 +424,12 @@ enum eBrushUnifiedPaintFlags : int {
 };
 ENUM_OPERATORS(eBrushUnifiedPaintFlags)
 
+/** #Brush.brush_tip_flags */
+enum eBrushTipFlags : char {
+  BRUSH_TIP_RAKE = (1 << 0),
+};
+ENUM_OPERATORS(eBrushTipFlags)
+
 enum BrushMaskPressureFlags : int {
   BRUSH_MASK_PRESSURE_RAMP = (1 << 1),
   BRUSH_MASK_PRESSURE_CUTOFF = (1 << 2),

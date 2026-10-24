@@ -455,7 +455,7 @@ struct Brush {
   eBrushUnifiedPaintFlags unified_paint_flags = BRUSH_USE_UNIFIED_PAINT_SIZE |
                                                 BRUSH_USE_UNIFIED_PAINT_COLOR;
   /* TODO: Implement brush-level random angle. */
-  eMTex_BrushAngleMode brush_angle_mode = {};
+  eBrushTipFlags brush_tip_flags = {};
   char _pad3[3] = {};
 };
 

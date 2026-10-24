@@ -984,7 +984,7 @@ void PaintStroke::done(bContext *C, const bool is_cancel)
       paint_runtime->brush_texture_rotation_sec = 0.0f;
     }
 
-    if (!(this->brush->brush_angle_mode & MTEX_ANGLE_RAKE)) {
+    if (!(this->brush->brush_tip_flags & BRUSH_TIP_RAKE)) {
       paint_runtime->brush_tip_rotation = 0.0f;
     }
   }
