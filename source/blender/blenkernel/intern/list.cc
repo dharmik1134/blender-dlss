@@ -6,6 +6,8 @@
  * \ingroup bke
  */
 
+#include <atomic>
+
 #include "CLG_log.h"
 
 #include "BLI_generic_array.hh"
@@ -133,6 +135,16 @@ const GList::ArrayData &GList::GPUArrayOwner::ensure_cpu_array(
   return cpu_array_;
 }
 
+const GList::ArrayData *GList::GPUArrayOwner::cached_cpu_array() const
+{
+  if (!cpu_array_mutex_.is_cached()) {
+    return nullptr;
+  }
+  /* Synchronize with filling the cache on another thread. */
+  std::atomic_thread_fence(std::memory_order_acquire);
+  return &cpu_array_;
+}
+
 /** Read the values of a buffer that is stored as described by #GList::GPUArrayOwner. */
 static void read_gpu_values(const gpu::VertBuf &buffer, const GMutableSpan r_values)
 {
@@ -152,12 +164,18 @@ static void read_gpu_values(const gpu::VertBuf &buffer, const GMutableSpan r_val
     CLOG_FATAL(&LOG, "GPU buffer layout doesn't match the list values");
     return;
   }
-  gpu::ThreadContextScope context_scope;
+  /* Waits for a shared context when the thread doesn't have one. GPU storage is only created when
+   * the contexts exist, so this is always active. */
+  gpu::RequiredThreadContextScope context_scope;
   if (!context_scope.is_active()) {
     CLOG_FATAL(&LOG, "No GPU context available to read list values from the GPU");
     return;
   }
   GPU_vertbuf_read(&buffer, r_values.data());
+  CLOG_DEBUG(&LOG,
+             "Read %d %s values from the GPU",
+             int(r_values.size()),
+             r_values.type().name().c_str());
 }
 
 static const GList::ArrayData &cpu_array_from_gpu(const GList::GPUData &gpu_data)
@@ -214,6 +232,17 @@ GVArray GList::varray() const
   return {};
 }
 
+const GList::ArrayData *GList::cpu_array() const
+{
+  if (const auto *array_data = std::get_if<ArrayData>(&data_)) {
+    return array_data;
+  }
+  if (const auto *gpu_data = std::get_if<GPUData>(&data_)) {
+    return &cpu_array_from_gpu(*gpu_data);
+  }
+  return nullptr;
+}
+
 void GList::count_memory(MemoryCounter &memory) const
 {
   if (const auto *array_data = std::get_if<ArrayData>(&data_)) {
@@ -222,6 +251,13 @@ void GList::count_memory(MemoryCounter &memory) const
   }
   if (const auto *single_data = std::get_if<SingleData>(&data_)) {
     single_data->count_memory(memory, *cpp_type_);
+    return;
+  }
+  if (const auto *gpu_data = std::get_if<GPUData>(&data_)) {
+    /* Only CPU memory is counted, GPU memory is tracked by the GPU module. */
+    if (const ArrayData *cpu_array = gpu_data->sharing_info->cached_cpu_array()) {
+      cpu_array->count_memory(memory, *cpp_type_, size_);
+    }
     return;
   }
 }

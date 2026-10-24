@@ -80,6 +80,11 @@ class GList {
    * be written by GPU commands. It must not be changed after creating the owner, because the
    * cached values are not updated. The owner checks the layout and usage when it is created, but
    * not how the attribute types represent the values.
+   *
+   * The owner frees the buffer, so like other GPU resources it must be freed before #GPU_exit,
+   * because the back-end can free the memory of all buffers afterwards. Lists that can outlive the
+   * GPU back-end (e.g. when owned by Python) must be converted to array storage before that, while
+   * the values can still be read from the GPU.
    */
   class GPUArrayOwner : public ImplicitSharingMixin {
    private:
@@ -103,6 +108,9 @@ class GList {
      */
     const ArrayData &ensure_cpu_array(FunctionRef<void(GMutableSpan values)> read_values) const;
 
+    /** The cached values if they have been read already, without reading them otherwise. */
+    const ArrayData *cached_cpu_array() const;
+
    private:
     void delete_self() override;
   };
@@ -113,11 +121,12 @@ class GList {
    * Copies of the list share the buffer, also when the #GList itself is mutable.
    *
    * Accessing the values on the CPU reads them from the buffer the first time, which waits for the
-   * GPU. That needs a GPU context on the current thread, which is taken from
-   * #gpu::ThreadContextScope. When the thread doesn't have one and can't get one, it's a fatal
-   * error. Reading is only supported by the Metal back-end for now, with other back-ends it's a
-   * fatal error too. Changing the values, resizing the list or ensuring array storage replaces the
-   * GPU storage of this list with array storage, other lists keep sharing the buffer.
+   * GPU. That uses #gpu::RequiredThreadContextScope, which waits for a shared context when the
+   * thread has no context of its own. So GPU storage must only be created when
+   * #gpu::GPU_thread_contexts_available, otherwise reading it is a fatal error. Reading is only
+   * supported by the Metal back-end for now, with other back-ends it's a fatal error too. Changing
+   * the values, resizing the list or ensuring array storage replaces the GPU storage of this list
+   * with array storage, other lists keep sharing the buffer.
    */
   class GPUData {
    public:
@@ -173,6 +182,12 @@ class GList {
 
   /** Access the list as virtual array. */
   GVArray varray() const;
+
+  /**
+   * The array that stores the values on the CPU, with the sharing info of that allocation. Values
+   * stored on the GPU are read back first. Null for single value storage.
+   */
+  const ArrayData *cpu_array() const;
 
   /**
    * Change the number of elements. Array storage is reallocated, keeping existing values and
