@@ -308,6 +308,7 @@ else()
 
       set(PLATFORM_CFLAGS "${PLATFORM_CFLAGS} --target=${OHOS_LLVM}")
       set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} --target=${OHOS_LLVM} -fexperimental-library")
+      set(PLATFORM_LDFLAGS "${PLATFORM_LDFLAGS} --target=${OHOS_LLVM} -fuse-ld=lld")
 
       set(PLATFORM_BUILD_TARGET --host=aarch64-linux)
       #set(PLATFORM_BUILD_TARGET --host=aarch64-linux-musl)

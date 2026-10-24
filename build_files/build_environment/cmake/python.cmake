@@ -122,7 +122,19 @@ else()
     endif()
     set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV} && ${PYTHON_FUNC_CONFIGS})
   elseif(OHOS)
-    set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV})
+    set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV}
+      export ac_cv_file__dev_ptmx=yes &&
+      export ac_cv_file__dev_ptc=no &&
+      export ac_cv_header_libintl_h=no &&
+      export ac_cv_lib_intl_textdomain=no &&
+      export ac_cv_header_linux_can_h=no &&
+      export ac_cv_header_linux_can_bcm_h=no &&
+      export ac_cv_header_linux_can_j1939_h=no &&
+      export ac_cv_header_linux_can_raw_h=no &&
+      export ac_cv_header_netcan_can_h=no &&
+      export ac_cv_can_raw_fd_frames=no &&
+      export ac_cv_can_raw_join_filters=no
+    )
   else()
     set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV})
   endif()
@@ -188,6 +200,7 @@ else()
       # their dangling symbols against a statically linked interpreter (even if RTLD_GLOBAL is used).
       # See the Linkage section of PEP 738 (Android platform support) for more details.
       --enable-shared
+      --disable-ipv6
     )
   else()
     # This is a particularly evil cross-compilation patch applied to the *HOST* Python for crossenv to properly emulate
