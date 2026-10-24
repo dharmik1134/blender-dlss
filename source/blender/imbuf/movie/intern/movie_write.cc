@@ -26,7 +26,6 @@
 
 #  include "MEM_guardedalloc.h"
 
-#  include "BLI_build_config.hh"
 #  include "BLI_fileops.hh"
 #  include "BLI_math_base.hh"
 #  include "BLI_math_base_c.hh"
@@ -1161,13 +1160,15 @@ static bool hardware_encoder_supports_format(const AVCodec *codec, const AVPixel
 static const AVCodec *find_hardware_encoder(MovieWriter *context,
                                             const AVCodecID codec_id,
                                             const AVPixelFormat sw_format,
-                                            const AVCodecHWConfig *&r_config)
+                                            const AVCodecHWConfig *&r_config,
+                                            const char *&r_fallback_reason)
 {
   r_config = nullptr;
   if (context->ffmpeg_crf == FFM_CRF_LOSSLESS) {
     /* NV12/P010 always subsample chroma, so we can't do real lossless. */
     CLOG_INFO(&LOG,
               "ffmpeg: lossless output is unavailable with NV12/P010; using software encoding");
+    r_fallback_reason = "lossless output is not supported";
     return nullptr;
   }
   for (const HardwareEncoderDesc &encoder : hardware_encoders) {
@@ -1189,12 +1190,14 @@ static const AVCodec *find_hardware_encoder(MovieWriter *context,
     context->hw_device_ctx = av_buffer_ref(hw_device_ctx);
     if (!context->hw_device_ctx) {
       CLOG_ERROR(&LOG, "ffmpeg: couldn't reference encoding device for %s", codec->name);
+      r_fallback_reason = "the encoding device could not be used";
       return nullptr;
     }
     r_config = config;
     return codec;
   }
   CLOG_INFO(&LOG, "ffmpeg: no hardware encoder available, falling back to software");
+  r_fallback_reason = "no supported hardware encoder was found";
   return nullptr;
 }
 
@@ -1239,6 +1242,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
                                                  int rectx,
                                                  int recty,
                                                  const bool use_hw_encoding,
+                                                 const char *&r_hw_fallback_reason,
                                                  char *error,
                                                  int error_maxncpy)
 {
@@ -1259,9 +1263,11 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
                 rectx,
                 recty,
                 imf->depth);
+      r_hw_fallback_reason = "8-bit or 10-bit output with even dimensions is required";
     }
     else {
-      codec = find_hardware_encoder(context, codec_id, hw_sw_format, hw_config);
+      codec = find_hardware_encoder(
+          context, codec_id, hw_sw_format, hw_config, r_hw_fallback_reason);
     }
   }
   if (!codec) {
@@ -1342,6 +1348,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
     if (!set_hardware_quality_rate_options(
             context, codec_id, &rd->ffcodecdata, hw_sw_format, &opts))
     {
+      r_hw_fallback_reason = "a minimum bitrate is not supported";
       av_dict_free(&opts);
       avcodec_free_context(&context->video_codec);
       av_buffer_unref(&context->hw_device_ctx);
@@ -1577,6 +1584,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
                 "ffmpeg: couldn't set up hardware frames for %s: %s; falling back to software",
                 codec->name,
                 error_str);
+      r_hw_fallback_reason = "the hardware encoder could not be initialized";
       av_dict_free(&opts);
       avcodec_free_context(&context->video_codec);
       av_buffer_unref(&context->hw_device_ctx);
@@ -1625,6 +1633,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
                 "falling back to software",
                 codec->name,
                 error_str);
+      r_hw_fallback_reason = "the hardware encoder could not be initialized";
       av_dict_free(&opts);
       avcodec_free_context(&context->video_codec);
       av_buffer_unref(&context->hw_device_ctx);
@@ -1650,6 +1659,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
                 entry->key,
                 entry->value);
     }
+    r_hw_fallback_reason = "the hardware encoder does not support the requested settings";
     av_dict_free(&opts);
     avcodec_free_context(&context->video_codec);
     av_buffer_unref(&context->hw_device_ctx);
@@ -1661,6 +1671,7 @@ static VideoEncoderInitResult init_video_encoder(MovieWriter *context,
       CLOG_INFO(&LOG,
                 "ffmpeg: couldn't allocate a hardware surface for %s; falling back to software",
                 codec->name);
+      r_hw_fallback_reason = "the hardware encoder could not be initialized";
       av_dict_free(&opts);
       avcodec_free_context(&context->video_codec);
       av_buffer_unref(&context->hw_device_ctx);
@@ -1681,7 +1692,8 @@ static AVStream *alloc_video_stream(MovieWriter *context,
                                     int rectx,
                                     int recty,
                                     char *error,
-                                    int error_maxncpy)
+                                    int error_maxncpy,
+                                    ReportList *reports)
 {
   error[0] = '\0';
   AVStream *st = avformat_new_stream(of, nullptr);
@@ -1692,14 +1704,43 @@ static AVStream *alloc_video_stream(MovieWriter *context,
 
   const RenderData *rd = &scene.r;
   const bool use_hw_encoding = rd->ffcodecdata.encoder == FFM_ENCODER_HARDWARE;
-  VideoEncoderInitResult result = init_video_encoder(
-      context, scene, imf, codec_id, of, st, rectx, recty, use_hw_encoding, error, error_maxncpy);
+  const char *hw_fallback_reason = nullptr;
+  VideoEncoderInitResult result = init_video_encoder(context,
+                                                     scene,
+                                                     imf,
+                                                     codec_id,
+                                                     of,
+                                                     st,
+                                                     rectx,
+                                                     recty,
+                                                     use_hw_encoding,
+                                                     hw_fallback_reason,
+                                                     error,
+                                                     error_maxncpy);
   if (result == VideoEncoderInitResult::RetrySoftware) {
-    result = init_video_encoder(
-        context, scene, imf, codec_id, of, st, rectx, recty, false, error, error_maxncpy);
+    const char *unused_reason = nullptr;
+    result = init_video_encoder(context,
+                                scene,
+                                imf,
+                                codec_id,
+                                of,
+                                st,
+                                rectx,
+                                recty,
+                                false,
+                                unused_reason,
+                                error,
+                                error_maxncpy);
   }
   if (result != VideoEncoderInitResult::Success) {
     return nullptr;
+  }
+
+  if (hw_fallback_reason != nullptr && context->ffmpeg_autosplit_count == 0) {
+    BKE_reportf(reports,
+                RPT_INFO,
+                "Hardware video encoding is not available (%s), using software encoding",
+                hw_fallback_reason);
   }
 
   AVCodecContext *c = context->video_codec;
@@ -1944,7 +1985,7 @@ static bool start_ffmpeg_impl(MovieWriter *context,
 
   if (video_codec != AV_CODEC_ID_NONE) {
     context->video_stream = alloc_video_stream(
-        context, *scene, imf, video_codec, of, rectx, recty, error, sizeof(error));
+        context, *scene, imf, video_codec, of, rectx, recty, error, sizeof(error), reports);
     CLOG_INFO(&LOG, "ffmpeg: alloc video stream %p", context->video_stream);
     if (!context->video_stream) {
       if (error[0]) {
