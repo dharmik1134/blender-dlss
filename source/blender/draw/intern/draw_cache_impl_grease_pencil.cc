@@ -186,8 +186,7 @@ static bool grease_pencil_batch_cache_valid(const GreasePencil &grease_pencil)
   BLI_assert(grease_pencil.runtime != nullptr);
   const GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
   return (cache && cache->source_data == DEG_get_original(&grease_pencil) &&
-          cache->is_dirty == false &&
-          cache->cache_frame == grease_pencil.runtime->eval_frame);
+          cache->is_dirty == false && cache->cache_frame == grease_pencil.runtime->eval_frame);
 }
 
 static GreasePencilBatchCache *grease_pencil_batch_cache_init(const GreasePencil &grease_pencil)
@@ -256,8 +255,7 @@ static GreasePencilBatchCache *grease_pencil_batch_cache_get(const GreasePencil 
     return grease_pencil_batch_cache_init(grease_pencil);
   }
   if (!grease_pencil_batch_cache_valid(grease_pencil)) {
-    if (cache->vbo == nullptr ||
-        cache->cache_frame != grease_pencil.runtime->eval_frame ||
+    if (cache->vbo == nullptr || cache->cache_frame != grease_pencil.runtime->eval_frame ||
         cache->source_data != DEG_get_original(&grease_pencil))
     {
       grease_pencil_batch_cache_clear(cache);
@@ -1458,10 +1456,9 @@ static void grease_pencil_geom_batch_ensure(Object &object,
     int num_cyclic = 0;
     int num_points = 0;
 
-    const int fill_triangles_num = triangles ?
-                                       offset_indices::sum_group_sizes(triangles->offsets,
-                                                                       visible_fills) :
-                                       0;
+    const int fill_triangles_num = triangles ? offset_indices::sum_group_sizes(triangles->offsets,
+                                                                               visible_fills) :
+                                               0;
     total_triangles_num += fill_triangles_num;
 
     /* Calculate the vertex offsets for all the visible curves. */
@@ -2026,8 +2023,7 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
     const Layer &layer = grease_pencil.layer(info.layer_index);
 
     if (cached_info.layer_index != info.layer_index ||
-        cached_info.frame_number != info.frame_number ||
-        cached_info.onion_id != info.onion_id ||
+        cached_info.frame_number != info.frame_number || cached_info.onion_id != info.onion_id ||
         cached_info.layer_name != std::string(layer.name()))
     {
       GP_PARTIAL_FAIL("check");
@@ -2042,10 +2038,9 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
         object, info.drawing, memory);
     const std::optional<GroupedSpan<int3>> triangles = info.drawing.triangles();
     const GroupedSpan<float3> intersection_points = info.drawing.intersection_points();
-    const int fill_triangles_num = triangles ?
-                                       offset_indices::sum_group_sizes(triangles->offsets,
-                                                                       visible_fills) :
-                                       0;
+    const int fill_triangles_num = triangles ? offset_indices::sum_group_sizes(triangles->offsets,
+                                                                               visible_fills) :
+                                               0;
 
     if (grease_pencil_drawing_topology_hash(curves,
                                             visible_strokes,
@@ -2093,6 +2088,11 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
     const bool drawing_has_intersections = !intersection_points.is_empty();
     const VArray<float> radii = info.drawing.radii();
     const VArray<float> opacities = info.drawing.opacities();
+    const bke::AttributeAccessor attributes = curves.attributes();
+    const VArray<int8_t> start_caps = *attributes.lookup_or_default<int8_t>(
+        "start_cap", bke::AttrDomain::Curve, GP_STROKE_CAP_TYPE_ROUND);
+    const VArray<int8_t> end_caps = *attributes.lookup_or_default<int8_t>(
+        "end_cap", bke::AttrDomain::Curve, 0);
 
     visible_strokes.foreach_index([&](const int curve_i) {
       if (!can_update) {
@@ -2104,31 +2104,7 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
       const IndexRange verts_range(verts_start_offsets[curve_i],
                                    1 + points.size() + (is_cyclic ? 1 : 0) + 1);
 
-      // point position changed
-      bool curve_changed = false;
-      for (const int i : points.index_range()) {
-        GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + i]];
-        const float3 pos = math::transform_point(layer_to_object, positions[points[i]]);
-        if (math::distance_squared(pos, float3(vert.pos[0], vert.pos[1], vert.pos[2])) > 1e-12f)
-        {
-          curve_changed = true;
-          break;
-        }
-      }
-
-      // last point for cyclic curves
-      if (!curve_changed && is_cyclic) {
-        GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + points.size()]];
-        const float3 pos = math::transform_point(layer_to_object, positions[points.first()]);
-        curve_changed = math::distance_squared(
-                            pos, float3(vert.pos[0], vert.pos[1], vert.pos[2])) > 1e-12f;
-      }
-      if (!curve_changed) {
-        return;
-      }
-
-      /* The fill and intersection vertices reference the stroke vertices and would also need
-       * to be updated. Fall back to a full rebuild for those drawings for now. */
+      // fill, intersection -> full build
       if (drawing_has_fills || drawing_has_intersections) {
         can_update = false;
         return;
@@ -2138,32 +2114,65 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
         return;
       }
 
-      // partial update for other attribute add later
+      const float4x2 texture_matrix = texture_matrices[curve_i] * object_to_layer;
+      const float expected_radius_sign = (end_caps[curve_i] == GP_STROKE_CAP_TYPE_ROUND) ? 1.0f :
+                                                                                           -1.0f;
+      const float expected_opacity_sign = (start_caps[curve_i] == GP_STROKE_CAP_TYPE_ROUND) ?
+                                              1.0f :
+                                              -1.0f;
+
+      auto point_changed = [&](const int point_i, const int vert_i) -> bool {
+        const GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[vert_i]];
+        const float3 pos = math::transform_point(layer_to_object, positions[points[point_i]]);
+
+        if (math::distance_squared(pos, float3(vert.pos[0], vert.pos[1], vert.pos[2])) > 1e-12f) {
+          return true; /* position      */
+        }
+        if (vert.radius != math::max(radii[points[point_i]], 0.0f) * expected_radius_sign) {
+          return true; /* radius + cap  */
+        }
+        if (vert.opacity != opacities[points[point_i]] * expected_opacity_sign) {
+          return true; /* opacity + cap */
+        }
+        const float2 uv = texture_matrix * float4(pos, 1.0f);
+        if (float2(vert.uv_fill[0], vert.uv_fill[1]) != uv) {
+          return true; /* uv_fill       */
+        }
+        return false;
+      };
+
+      bool curve_changed = false;
       for (const int i : points.index_range()) {
-        const GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + i]];
-        if (fabsf(vert.radius) != math::max(radii[points[i]], 0.0f) ||
-            fabsf(vert.opacity) != opacities[points[i]])
-        {
-          can_update = false;
-          return;
+        if (point_changed(i, 1 + i)) {
+          curve_changed = true;
+          break;
         }
       }
+      if (!curve_changed && is_cyclic) {
+        curve_changed = point_changed(0, 1 + points.size());
+      }
+      if (!curve_changed) {
+        return; /* nothing at all to do for this curve */
+      }
 
-      const float4x2 texture_matrix = texture_matrices[curve_i] * object_to_layer;
       for (const int i : points.index_range()) {
         GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + i]];
         const float3 pos = math::transform_point(layer_to_object, positions[points[i]]);
         copy_v3_v3(vert.pos, pos);
+        vert.radius = math::max(radii[points.first()], 0.0f) * expected_radius_sign;
+        vert.opacity = opacities[points.first()] * expected_opacity_sign;
         copy_v2_v2(vert.uv_fill, texture_matrix * float4(pos, 1.0f));
       }
       if (is_cyclic) {
         GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + points.size()]];
         const float3 pos = math::transform_point(layer_to_object, positions[points.first()]);
         copy_v3_v3(vert.pos, pos);
+        vert.radius = math::max(radii[points.first()], 0.0f) * expected_radius_sign;
+        vert.opacity = opacities[points.first()] * expected_opacity_sign;
         copy_v2_v2(vert.uv_fill, texture_matrix * float4(pos, 1.0f));
       }
 
-      //
+      // if gap small, sent the data together
       if (!changed_ranges.is_empty()) {
         IndexRange &last = changed_ranges.last();
         const int64_t gap = verts_range.start() - last.one_after_last();
