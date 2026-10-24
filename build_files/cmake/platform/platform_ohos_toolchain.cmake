@@ -5,6 +5,9 @@
 # CMake toolchain file wrapper around the HarmonyOS CMake toolchain
 # ----------------------------------------------------------------------------
 
+#cmake_minimum_required(VERSION 3.4.1...3.28)
+
+# ----------------------------------------------------------------------------
 # Lazy toolchain check
 if(NOT DEFINED OHOS_SDK_ROOT)
   if(DEFINED ENV{OHOS_SDK_ROOT})

@@ -257,16 +257,16 @@ else()
     endif()
 
     set(PLATFORM_CFLAGS "-fPIC")
-    set(PLATFORM_CXXFLAGS "-std=c++20 -fPIC")
+    set(PLATFORM_CXXFLAGS "-fPIC -std=c++20")
     set(PLATFORM_LDFLAGS "")
     set(PLATFORM_BUILD_TARGET "")
-    set(PLATFORM_CMAKE_FLAGS -DCMAKE_INSTALL_LIBDIR=lib)
+    set(PLATFORM_CMAKE_FLAGS "-DCMAKE_INSTALL_LIBDIR=lib")
 
     # Target ARMv8.2-A with dot product and half float.
-    if(BLENDER_PLATFORM_ARM AND NOT ANDROID)
+    if(BLENDER_PLATFORM_ARM AND NOT (ANDROID OR OHOS))
       # NOTE: Could *perhaps* enable on Android, needs support investigation, also disabled for main Blender builds for now.
       set(PLATFORM_CFLAGS "${PLATFORM_CFLAGS} -march=armv8.2-a+dotprod+fp16+lse")
-      set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} -fPIC -march=armv8.2-a+dotprod+fp16+lse")
+      set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} -march=armv8.2-a+dotprod+fp16+lse")
     endif()
 
     if(ANDROID)
@@ -296,6 +296,17 @@ else()
       # last flag wins in this case. Without this projects like LLVM can grow to a 50GB+ build.
       set(PLATFORM_CFLAGS "${PLATFORM_CFLAGS} -g0")
       set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} -g0")
+    elseif(OHOS)
+      set(PLATFORM_CMAKE_FLAGS
+        ${PLATFORM_CMAKE_FLAGS}
+        -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TOOLCHAIN_FILE}
+        -DOHOS_ARCH=${OHOS_ARCH}
+        -DOHOS_PLATFORM=${OHOS_PLATFORM}
+        -DOHOS_STL=${OHOS_STL}
+        -DCMAKE_FIND_ROOT_PATH=${LIBDIR}
+      )
+
+      set(PLATFORM_BUILD_TARGET --host=${OHOS_LLVM})
     endif()
   endif()
 
@@ -379,6 +390,43 @@ else()
       @ONLY
     )
     set(MESON_CROSSFILE_ARG --cross-file ${BUILD_DIR}/android_meson_crossfile.txt)
+  elseif(OHOS)
+    set(CONFIGURE_ENV
+      ${CONFIGURE_ENV}
+      export CC=${CMAKE_C_COMPILER} &&
+      export CXX=${CMAKE_CXX_COMPILER} &&
+      export AS=${CMAKE_C_COMPILER} &&
+      export AR=${CMAKE_AR} &&
+      export LD=${CMAKE_C_COMPILER_LINKER} &&
+      export RANLIB=${CMAKE_RANLIB} &&
+      export STRIP=${CMAKE_STRIP} &&
+      # Keep pkg-config from leaking host packages into the cross-compiled build.
+      export PKG_CONFIG_LIBDIR=${LIBDIR}/pkgconfig
+    )
+
+    ## For Meson projects, a similar cross-compilation environment is defined via a cross-file.
+    ## Meson has its own CPU naming conventions, and needs to be told about the target long
+    ## double format as it cannot determine it by running an executable while cross-compiling.
+    ## See https://mesonbuild.com/Reference-tables.html for the accepted values.
+    #if(OHOS_ARCH STREQUAL "arm64-v8a")
+    #  set(OHOS_MESON_CPU_FAMILY "aarch64")
+    #  set(OHOS_MESON_CPU "armv8")
+    #  set(OHOS_MESON_LONGDOUBLE_FORMAT "IEEE_QUAD_LE")
+    #elseif(OHOS_ARCH STREQUAL "x86_64")
+    #  set(OHOS_MESON_CPU_FAMILY "x86_64")
+    #  set(OHOS_MESON_CPU "x86_64")
+    #  ## 80-bit extended precision stored in 16 bytes, unlike AArch64's 128-bit quad precision.
+    #  #et(OHOS_MESON_LONGDOUBLE_FORMAT "INTEL_EXTENDED_16_BYTES_LE")
+    #else()
+    #  message(FATAL_ERROR "Unsupported HarmonyOS Architecture \"${OHOS_ARCH}\".")
+    #endif()
+
+    #configure_file(
+    #  ${CMAKE_SOURCE_DIR}/cmake/ohos_meson_crossfile.txt.in
+    #  ${BUILD_DIR}/ohos_meson_crossfile.txt
+    #  @ONLY
+    #)
+    #set(MESON_CROSSFILE_ARG --cross-file ${BUILD_DIR}/ohos_meson_crossfile.txt)
   endif()
 
   set(CONFIGURE_ENV_NO_PERL ${CONFIGURE_ENV})
