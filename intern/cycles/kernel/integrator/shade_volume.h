@@ -1308,12 +1308,60 @@ ccl_device_inline bool volume_russian_roulette_termination(
   return false;
 }
 
+// TODO(Tri): add stochastic volume transmittance.
+/* Binary surface occlusion from a volume scatter point towards a light sample.
+ * NOTE: Volume-only boundary surfaces are not occluders. */
+ccl_device_inline bool volume_light_occluded(KernelGlobals kg,
+                                             const ccl_private ShaderData *sd,
+                                             const float3 P,
+                                             const ccl_private LightSample *ls)
+{
+  Ray ray ccl_optional_struct_init;
+  light_sample_to_volume_shadow_ray(sd, ls, P, &ray);
+
+  for (int hit = 0; hit < 8; hit++) {
+    Intersection isect ccl_optional_struct_init;
+    if (!scene_intersect(kg, &ray, PATH_RAY_VISIBILITY_SHADOW_OPAQUE, &isect)) {
+// ccl_debug_printf("volume_light_occluded() scene_intersect() returned true\n!");
+      return false;
+    }
+
+    const int shader = intersection_get_shader(kg, &isect);
+    if (!(kernel_data_fetch(shaders, shader).flags & SD_HAS_ONLY_VOLUME)) {
+// ccl_debug_printf("volume_light_occluded() SD_HAS_ONLY_VOLUME is false!\n!");
+      return true;
+    }
+
+    /* Continue past the volume boundary. */
+    ray.tmin = intersection_t_offset(isect.t);
+    ray.self.object = isect.object;
+    ray.self.prim = isect.prim;
+
+// 
+// ccl_debug_printf("volume_light_occluded() hit=%d only_vol=%d t=%f\n", hit,
+//                  (int)((kernel_data_fetch(shaders, shader).flags & SD_HAS_ONLY_VOLUME) != 0),
+//                  (double)isect.t);
+//   }
+    if (!(kernel_data_fetch(shaders, shader).flags & SD_HAS_ONLY_VOLUME)) {
+      // ccl_debug_printf("volume_light_occluded() OCCLUDED hit=%d obj=%d prim=%d t=%f tmax=%f ls_type=%d\n",
+      //                   hit, isect.object, isect.prim, (double)isect.t, (double)ray.tmax, (int)ls->type);
+      return true;
+    }
+  }
+
+  // ccl_debug_printf("volume_light_occluded() OCCLUDED loop exhausted\n");
+  return true;
+}
+
 // Similar to radiance_eval(): target function is phase*light*geometry, with no transmittance
 ccl_device float volume_radiance_eval(KernelGlobals kg, IntegratorState state,
                                       ccl_private ShaderData *sd,
                                       const ccl_private ShaderVolumePhases *phases,
                                       ccl_private LightSample *ls, ccl_private BsdfEval *radiance,
-                                      ccl_private const LightSampleReference *ref)
+                                      ccl_private const LightSampleReference *ref,
+                                      const float3 P,
+  // TODO(Tri): restir_unbiased is used at call sites; create a unique flag for vol in UI
+                                      const bool check_visibility)
 {
   if (!(ls->pdf > 0.0f)) {
     bsdf_eval_init(radiance, zero_spectrum());
@@ -1335,6 +1383,15 @@ ccl_device float volume_radiance_eval(KernelGlobals kg, IntegratorState state,
   const float G = (ls->type != LIGHT_SUN) ? ls->jacobian_solid_angle_to_area() : 1.0f;
 
   bsdf_eval_mul(radiance, light_eval * G);
+
+  const bool vol_occluded = volume_light_occluded(kg, sd, P, ls);
+  if (check_visibility && vol_occluded) {
+    bsdf_eval_init(radiance, zero_spectrum());
+    ccl_debug_printf("volume_radiance_eval(): check_visibility=%d vol_occluded=%d returned 0!\n",
+        check_visibility, vol_occluded);
+    return 0.0f;
+  }
+
   return phase_pdf;
 }
 
@@ -2737,8 +2794,9 @@ const int pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
       }
 
       BsdfEval cand_radiance;
+      const bool visibility = kernel_data.integrator.restir_unbiased;
       const float cand_phase_pdf = volume_radiance_eval(
-          kg, state, (ShaderData *)sd, phases, &cand, &cand_radiance, &cand_ref);
+          kg, state, (ShaderData *)sd, phases, &cand, &cand_radiance, &cand_ref, P, visibility);
       bsdf_eval_mul(&cand_radiance, sigma_st);
 
       reservoir_add_light_sample(&reservoir,

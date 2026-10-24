@@ -62,6 +62,7 @@ ccl_device_inline void restir_restore_surface_state(IntegratorState state,
 #endif
 }
 
+// TODO(Tri): Move to restir_volume
 /* TODO(Tri): Talbot MIS (Fast Volume Rendering, Lin et al. 2021) is not ported; only the
    pairwise variant is used. */
 /* TODO(Tri): Reuse is limited to homogeneous, distance-sampled volumes. Equiangular/MIS &
@@ -157,7 +158,9 @@ ccl_device bool integrator_final_volume(KernelGlobals kg, IntegratorState state,
     return false;
   }
 
-  volume_radiance_eval(kg, state, &sd, &phases, &stored.light, &stored.radiance, &stored.reference);
+  const bool visibility = kernel_data.integrator.restir_unbiased;
+  volume_radiance_eval(
+      kg, state, &sd, &phases, &stored.light, &stored.radiance, &stored.reference, P, visibility);
   /* Target = sigma_s * T(t_sel - tmin) * phase * L * G. The distance pdf is in the stored W. */
   bsdf_eval_mul(&stored.radiance, sigma_s * volume_color_transmittance(sigma_t, t_sel - r[35]));
 
@@ -707,7 +710,7 @@ ccl_device_inline bool streaming_di_samples(KernelGlobals kg,
   return reservoir_finalize(&current->reservoir);
 }
 
-// !!!(Tri): Fails in GI; Fails in SSS
+// !!!(Tri): Fails in GI
 /* Combines the progressive & cross-frame history into current's reservoir. */
 ccl_device_inline bool streaming_temporal_resample(KernelGlobals kg,
                                                    IntegratorState state,

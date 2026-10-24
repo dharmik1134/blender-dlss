@@ -1160,6 +1160,8 @@ ccl_device void surface_shader_eval(KernelGlobals kg,
   /* Initialize additional RNG for BSDFs and image textures. */
   sd->lcg_state = integrator_state_lcg_init(state, 0xb4bc3953);
 
+// ccl_debug_printf("\n--- surface_shader_eval() initiated --\n\n");
+
   /* If path is being terminated, we are tracing a shadow ray or evaluating
    * emission, then we don't need to store closures. The emission and shadow
    * shader data also do not have a closure array to save GPU memory. */
@@ -1176,6 +1178,8 @@ ccl_device void surface_shader_eval(KernelGlobals kg,
   sd->num_closure = 0;
   sd->num_closure_left = max_closures;
   sd->closure_transparent_extinction = zero_spectrum();
+
+// ccl_debug_printf("surface_shader_eval() fully executed\n");
 
 #ifdef __OSL__
   if (kernel_data.kernel_features & KERNEL_FEATURE_OSL_SHADING) {

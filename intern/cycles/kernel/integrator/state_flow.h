@@ -233,6 +233,16 @@ ccl_device_forceinline void integrator_path_terminate(KernelGlobals kg,
 {
   write_optical_depth(kg, state, render_buffer);
 
+// >>> DEBUG ONLY
+  const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index);
+  const bool debug = (px % 61) == 0; // DEBUG ONLY
+if (debug) {
+ccl_debug_printf("integrator_path_terminate(); TERM px=%u kernel=%d bounce=%d\n",
+    INTEGRATOR_STATE(state, path, render_pixel_index), (int)current_kernel,
+    (int)INTEGRATOR_STATE(state, path, bounce));
+}
+// <<<
+
   INTEGRATOR_STATE_WRITE(state, path, queued_kernel) = 0;
   (void)current_kernel;
 }
