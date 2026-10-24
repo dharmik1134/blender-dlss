@@ -68,6 +68,7 @@
 #include "ED_fileselect.hh"
 #include "ED_image.hh"
 #include "ED_keyframes_keylist.hh"
+#include "ED_markers.hh"
 #include "ED_mesh.hh"
 #include "ED_object.hh"
 #include "ED_scene.hh"
@@ -4391,9 +4392,15 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
   const bool next = RNA_boolean_get(op->ptr, "next");
   const SearchDirection direction = next ? SearchDirection::FORWARDS : SearchDirection::BACKWARDS;
 
+  ListBaseT<TimeMarker> *markers = ED_scene_markers_get(C, scene);
+  if (!markers) {
+    BKE_report(op->reports, RPT_INFO, "No markers to jump to");
+    return OPERATOR_CANCELLED;
+  }
+
   /* Find matching marker in the right direction. */
   std::optional<int> frame_to_jump_to = find_marker_in_direction(
-      scene->markers, scene->r.cfra, direction, playback_range);
+      *markers, scene->r.cfra, direction, playback_range);
 
   /* Wrap around playback range and try to look for markers again.
    * Anchor just outside the range, so a marker sitting on the boundary still passes the
@@ -4402,8 +4409,7 @@ static wmOperatorStatus marker_jump_exec(bContext *C, wmOperator *op)
     const int from_frame = direction == SearchDirection::FORWARDS ?
                                (playback_range->start_frame - 1) :
                                (playback_range->end_frame + 1);
-    frame_to_jump_to = find_marker_in_direction(
-        scene->markers, from_frame, direction, playback_range);
+    frame_to_jump_to = find_marker_in_direction(*markers, from_frame, direction, playback_range);
   }
 
   /* any success? */
