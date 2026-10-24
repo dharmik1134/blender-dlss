@@ -126,6 +126,8 @@ struct GreasePencilBatchCache {
   bool is_dirty;
   /** Last cached frame. */
   int cache_frame;
+  /** Original data-block the cached buffers were built from. */
+  const GreasePencil *source_data = nullptr;
 
   /** CPU copy of the stroke vertex buffer. Kept so position-only edits can update
    * sub-ranges without rebuilding and re-uploading the whole buffer. */
@@ -179,28 +181,22 @@ static bool grease_pencil_partial_debug_enabled()
   return enabled;
 }
 
-static GreasePencil &grease_pencil_batch_cache_owner(const GreasePencil &grease_pencil)
-{
-  return *DEG_get_original(const_cast<GreasePencil *>(&grease_pencil));
-}
-
 static bool grease_pencil_batch_cache_valid(const GreasePencil &grease_pencil)
 {
   BLI_assert(grease_pencil.runtime != nullptr);
-  const GreasePencilBatchCache *cache =
-      grease_pencil_batch_cache_owner(grease_pencil).runtime->batch_cache;
-  return (cache && cache->is_dirty == false &&
+  const GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
+  return (cache && cache->source_data == DEG_get_original(&grease_pencil) &&
+          cache->is_dirty == false &&
           cache->cache_frame == grease_pencil.runtime->eval_frame);
 }
 
 static GreasePencilBatchCache *grease_pencil_batch_cache_init(const GreasePencil &grease_pencil)
 {
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencil &owner = grease_pencil_batch_cache_owner(grease_pencil);
-  GreasePencilBatchCache *cache = owner.runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
   if (cache == nullptr) {
     cache = MEM_new<GreasePencilBatchCache>(__func__);
-    owner.runtime->batch_cache = cache;
+    grease_pencil.runtime->batch_cache = cache;
   }
   else {
     *cache = {};
@@ -208,6 +204,7 @@ static GreasePencilBatchCache *grease_pencil_batch_cache_init(const GreasePencil
 
   cache->is_dirty = false;
   cache->cache_frame = grease_pencil.runtime->eval_frame;
+  cache->source_data = DEG_get_original(&grease_pencil);
 
   return cache;
 }
@@ -254,13 +251,15 @@ static void grease_pencil_batch_cache_clear(GreasePencilBatchCache *cache)
 static GreasePencilBatchCache *grease_pencil_batch_cache_get(const GreasePencil &grease_pencil)
 {
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache =
-      grease_pencil_batch_cache_owner(grease_pencil).runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
   if (cache == nullptr) {
     return grease_pencil_batch_cache_init(grease_pencil);
   }
   if (!grease_pencil_batch_cache_valid(grease_pencil)) {
-    if (cache->vbo == nullptr || cache->cache_frame != grease_pencil.runtime->eval_frame) {
+    if (cache->vbo == nullptr ||
+        cache->cache_frame != grease_pencil.runtime->eval_frame ||
+        cache->source_data != DEG_get_original(&grease_pencil))
+    {
       grease_pencil_batch_cache_clear(cache);
       return grease_pencil_batch_cache_init(grease_pencil);
     }
@@ -554,8 +553,7 @@ static void grease_pencil_weight_batch_ensure(Object &object,
   constexpr float no_active_weight = 666.0f;
 
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache =
-      grease_pencil_batch_cache_owner(grease_pencil).runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
   if (cache->edit_points_pos != nullptr) {
     return;
@@ -858,8 +856,7 @@ static void grease_pencil_edit_batch_ensure(Object &object,
 {
   using namespace blender::bke::greasepencil;
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache =
-      grease_pencil_batch_cache_owner(grease_pencil).runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
   if (cache->edit_points_pos != nullptr) {
     return;
@@ -1405,8 +1402,7 @@ static void grease_pencil_geom_batch_ensure(Object &object,
 {
   using namespace blender::bke::greasepencil;
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache =
-      grease_pencil_batch_cache_owner(grease_pencil).runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
   if (cache->vbo != nullptr) {
     if (cache->is_dirty && grease_pencil_partial_debug_enabled()) {
@@ -2221,8 +2217,7 @@ static void grease_pencil_wire_batch_ensure(Object &object,
   using namespace blender::bke::greasepencil;
 
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache =
-      grease_pencil_batch_cache_owner(grease_pencil).runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
 
   if (cache->lines_batch != nullptr) {
     return;
@@ -2309,8 +2304,7 @@ static void grease_pencil_wire_batch_ensure(Object &object,
 void DRW_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode)
 {
   BLI_assert(grease_pencil->runtime != nullptr);
-  GreasePencilBatchCache *cache =
-      grease_pencil_batch_cache_owner(*grease_pencil).runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil->runtime->batch_cache;
   if (cache == nullptr) {
     return;
   }
@@ -2327,8 +2321,7 @@ void DRW_grease_pencil_batch_cache_validate(GreasePencil *grease_pencil)
 {
   BLI_assert(grease_pencil->runtime != nullptr);
   if (!grease_pencil_batch_cache_valid(*grease_pencil)) {
-    GreasePencilBatchCache *cache =
-        grease_pencil_batch_cache_owner(*grease_pencil).runtime->batch_cache;
+    GreasePencilBatchCache *cache = grease_pencil->runtime->batch_cache;
     if (grease_pencil_partial_debug_enabled()) {
       fprintf(stderr,
               "GP validate dirty: cache=%p vbo=%p frame=%d eval=%d\n",
@@ -2338,7 +2331,8 @@ void DRW_grease_pencil_batch_cache_validate(GreasePencil *grease_pencil)
               grease_pencil->runtime->eval_frame);
     }
     if (cache != nullptr && cache->vbo != nullptr &&
-        cache->cache_frame == grease_pencil->runtime->eval_frame)
+        cache->cache_frame == grease_pencil->runtime->eval_frame &&
+        cache->source_data == DEG_get_original(grease_pencil))
     {
       /* Keep the geometry buffers so they can be updated in-place. */
       grease_pencil_batch_cache_clear_edit(*cache);
@@ -2351,8 +2345,6 @@ void DRW_grease_pencil_batch_cache_validate(GreasePencil *grease_pencil)
 
 void DRW_grease_pencil_batch_cache_free(GreasePencil *grease_pencil)
 {
-  /* This is called for both original and evaluated data. The cache is owned by the
-   * original data, so only free it when the original is being destroyed. */
   GreasePencilBatchCache *cache = grease_pencil->runtime->batch_cache;
   if (cache == nullptr) {
     return;

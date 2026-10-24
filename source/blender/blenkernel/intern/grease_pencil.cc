@@ -2719,6 +2719,16 @@ void BKE_grease_pencil_eval_geometry(Depsgraph *depsgraph, GreasePencil *grease_
 void BKE_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *object)
 {
   using namespace blender::bke;
+
+  /* Keep the draw cache alive across the evaluated data recreation below. The cache is
+   * owned by the evaluated data-block so that it is unique per object. */
+  draw::GreasePencilBatchCache *batch_cache = nullptr;
+  if (object->runtime->data_eval != nullptr) {
+    GreasePencil *old_eval = id_cast<GreasePencil *>(object->runtime->data_eval);
+    batch_cache = old_eval->runtime->batch_cache;
+    old_eval->runtime->batch_cache = nullptr;
+  }
+
   /* Free any evaluated data and restore original data. */
   BKE_object_free_derived_caches(object);
 
@@ -2764,6 +2774,7 @@ void BKE_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *o
 
   /* Assign evaluated object. */
   BKE_object_eval_assign_data(object, &grease_pencil_eval->id, false);
+  grease_pencil_eval->runtime->batch_cache = batch_cache;
   object->runtime->geometry_set_eval = new GeometrySet(std::move(geometry_set));
 }
 
@@ -3287,13 +3298,7 @@ void (*BKE_grease_pencil_batch_cache_free_cb)(GreasePencil *grease_pencil) = nul
 
 void BKE_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode)
 {
-  if (grease_pencil->runtime == nullptr) {
-    return;
-  }
-  /* The draw cache is owned by the original data so that it survives the
-   * recreation of evaluated data on every geometry update. */
-  GreasePencil *owner = DEG_get_original(grease_pencil);
-  if (owner->runtime && owner->runtime->batch_cache) {
+  if (grease_pencil->runtime && grease_pencil->runtime->batch_cache) {
     BKE_grease_pencil_batch_cache_dirty_tag_cb(grease_pencil, mode);
   }
 }
