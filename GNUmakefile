@@ -262,7 +262,7 @@ ifneq ($(_CROSSCOMPILE_TARGET),)
     else ifeq ($(TARGET_CPU),rv64)
       ANDROID_ABI:=riscv64
     else
-      $(error Unsupported $(TARGET_OS) Architcture: $(TARGET_CPU))
+      $(error Unsupported $(TARGET_OS) architcture ($(TARGET_CPU)))
     endif
 
     # The pre-defined CMake config/cache files loaded by this Makefile are loaded *before* the Android
@@ -294,22 +294,23 @@ ifneq ($(_CROSSCOMPILE_TARGET),)
     else ifeq ($(TARGET_CPU),loong64)
       OHOS_ARCH:=loongarch64
     else
-      $(error Unsupported $(TARGET_OS) Architcture: $(TARGET_CPU))
+      $(error Unsupported $(TARGET_OS) architcture ($(TARGET_CPU)))
     endif
 
-    # The pre-defined CMake config/cache files loaded by this Makefile are loaded *before* the Android
+    # The pre-defined CMake config/cache files loaded by this Makefile are loaded *before* the
     # toolchain file, which is only loaded on the first project() call. As such, these files cannot use
-    # the `ANDROID` variable. This provide an alternative variable for configuration scripts to use.
+    # the `OHOS` variable. This provide an alternative variable for configuration scripts to use.
     CMAKE_CONFIG_ENV:=BLENDER_TARGET_$(TARGET_OS_UCASE)=ON
 
     _TOOLCHAIN_FILE:=$(BLENDER_DIR)/build_files/cmake/platform/platform_ohos_toolchain.cmake
     CMAKE_CROSSCOMPILE_CONFIG_ARGS:=-DCMAKE_TOOLCHAIN_FILE=$(_TOOLCHAIN_FILE)
     undefine _TOOLCHAIN_FILE
 
-    ifdef OHOS_ROOT
-      CMAKE_CROSSCOMPILE_CONFIG_ARGS:=$(CMAKE_CROSSCOMPILE_CONFIG_ARGS) \
-                                      -DOHOS_ROOT=$(OHOS_ROOT)
-    endif
+    # Note: OHOS_SDK_ROOT is only ever used to find the toolchain file.
+    #ifdef OHOS_SDK_ROOT
+    #  CMAKE_CROSSCOMPILE_CONFIG_ARGS:=$(CMAKE_CROSSCOMPILE_CONFIG_ARGS) \
+    #                                  -DOHOS_SDK_ROOT=$(OHOS_SDK_ROOT)
+    #endif
   endif
 endif
 undefine _CROSSCOMPILE_TARGET

@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Blender Authors
+#
+# SPDX-License-Identifier: GPL-2.0-or-later
+
+# CMake toolchain file wrapper around the HarmonyOS CMake toolchain
+# ----------------------------------------------------------------------------
+
+# Lazy toolchain check
+if(NOT DEFINED OHOS_SDK_ROOT)
+  message(FATAL_ERROR
+    "Failed to infer the HarmonyOS SDK location: OHOS_SDK_ROOT is empty."
+  )
+endif()
+
+set(OHOS_TOOLCHAIN_FILE "${OHOS_SDK_ROOT}/sdk/default/openharmony/native/build/cmake/ohos.toolchain.cmake")
+
+if(NOT EXISTS ${OHOS_TOOLCHAIN_FILE})
+  message(FATAL_ERROR
+    "Could not find HarmonyOS toolchain-file at ${OHOS_TOOLCHAIN_FILE}."
+  )
+else()
+  message(STATUS "Using HarmonyOS SDK: ${OHOS_SDK_ROOT}")
+endif()
+
+# ----------------------------------------------------------------------------
+
+include(${OHOS_TOOLCHAIN_FILE})
+
+# ----------------------------------------------------------------------------
