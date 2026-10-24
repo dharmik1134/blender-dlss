@@ -7,6 +7,7 @@ from bpy.types import Header, Menu, Panel
 
 from bpy.app.translations import (
     pgettext_iface as iface_,
+    pgettext_rpt as rpt_,
     contexts as i18n_contexts,
 )
 
@@ -28,6 +29,12 @@ class PROJECT_HT_header(Header):
         layout.template_header()
         PROJECT_MT_editor_menus.draw_collapsible(context, layout)
         layout.separator_spacer()
+
+        project = bpy.data.project
+        if project:
+            row = layout.row()
+            row.label(text=project.name, translate=False)
+            row.active = False
 
 
 class PROJECT_MT_editor_menus(Menu):
@@ -215,8 +222,9 @@ class PROJECT_PT_color_management(Panel, CenterAlignMixIn):
             row = layout.split(factor=0.4)
             row.label()
             row.label(
-                text="Overridden by the {:s} environment variable".format(config_source),
+                text=rpt_("Overridden by the {} environment variable").format(config_source),
                 icon='STATUS_INFO',
+                translate=False,
             )
 
         if needs_reload:
