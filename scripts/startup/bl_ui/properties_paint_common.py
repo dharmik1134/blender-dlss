@@ -772,6 +772,10 @@ class ShapePanel(BrushPanel):
                 layout.prop(brush, "tip_roundness")
                 layout.prop(brush, "tip_scale_x")
                 layout.separator()
+
+            if brush.sculpt_capabilities.supports_rake:
+                layout.prop(brush, "use_rake", text="Rake")
+                layout.separator()
         elif mode == 'PAINT_TEXTURE' and experimental_texture_paint_enabled:
             # TODO: Update this once the "capabilities" block has been updated
             row = layout.row(align=True)
@@ -964,10 +968,6 @@ def brush_settings(layout, context, brush, popover=False):
             if sculpt_brush_type in {'BLOB', 'SNAKE_HOOK'}:
                 text = iface_("Magnify")
             layout.prop(brush, "crease_pinch_factor", slider=True, text=text, translate=False)
-
-        # rake
-        if capabilities.supports_rake:
-            layout.prop(brush, "use_rake", text="Rake")
 
         # rake_factor
         if capabilities.has_rake_factor:
