@@ -7,9 +7,13 @@
 
 # Lazy toolchain check
 if(NOT DEFINED OHOS_SDK_ROOT)
-  message(FATAL_ERROR
-    "Failed to infer the HarmonyOS SDK location: OHOS_SDK_ROOT is empty."
-  )
+  if(DEFINED ENV{OHOS_SDK_ROOT})
+    set(OHOS_SDK_ROOT $ENV{OHOS_SDK_ROOT})
+  else()
+    message(FATAL_ERROR
+      "Failed to infer the HarmonyOS SDK location: OHOS_SDK_ROOT is empty."
+    )
+  endif()
 endif()
 
 set(OHOS_TOOLCHAIN_FILE "${OHOS_SDK_ROOT}/sdk/default/openharmony/native/build/cmake/ohos.toolchain.cmake")
