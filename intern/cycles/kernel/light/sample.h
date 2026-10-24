@@ -329,9 +329,30 @@ ccl_device_inline void light_sample_to_volume_shadow_ray(
   shadow_ray_setup(sd, ls, P, ray, false);
 }
 
-/*
-Notably absent are all of the semantic transformations from your previous port:
+/* Binary occlusion that ignores volumetric boundary surfaces. */
+ccl_device_inline bool light_ray_blocked_skip_volume_bounds(KernelGlobals kg,
+                                                            ccl_private Ray *ray)
+{
+  for (int hit = 0; hit < 8; hit++) {
+    Intersection isect;
+    if (!scene_intersect(kg, ray, PATH_RAY_VISIBILITY_SHADOW_OPAQUE, &isect)) {
+      return false;
+    }
 
+    const int shader = intersection_get_shader(kg, &isect);
+    if (!(kernel_data_fetch(shaders, shader).flags & SD_HAS_ONLY_VOLUME)) {
+      return true;
+    }
+
+    ray->tmin = intersection_t_offset(isect.t);
+    ray->self.object = isect.object;
+    ray->self.prim = isect.prim;
+  }
+
+  return true;
+}
+
+/*
 no light_sample_shader_eval_forward()
 no light_sample_shader_eval_nee_constant()
 no light_normal_uv_from_position()
@@ -451,8 +472,7 @@ ccl_device ShaderEvalResult light_sample_shader_eval(
     Ray ray ccl_optional_struct_init;
     light_sample_to_surface_shadow_ray(kg, sd, ls, &ray);
 
-    Intersection isect;
-    if (scene_intersect(kg, &ray, PATH_RAY_VISIBILITY_SHADOW_OPAQUE, &isect)) {
+    if (light_ray_blocked_skip_volume_bounds(kg, &ray)) {
       r_eval = zero_spectrum();
       return SHADER_EVAL_EMPTY;
     }
@@ -508,7 +528,7 @@ ccl_device_inline float light_sample_mis_weight_nee(KernelGlobals kg,
  *
  * Uses either a flat distribution or light tree. */
 
-ccl_device_inline bool light_sample_from_volume_segment(KernelGlobals kg,
+ccl_device_inline bool light_sample_from_volume_segment(KernelGlobals kg, 
                                                         const float3 rand,
                                                         const float time,
                                                         const float3 P,
