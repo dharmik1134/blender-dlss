@@ -55,6 +55,12 @@ class USDXformReader : public USDPrimReader {
 
   bool prim_has_xform_ops() const;
 
+  /**
+   * Return true if the prim's transform ops start with `!resetXformStack!`, meaning the prim
+   * doesn't inherit the transform of its parent and its local transform is its world transform.
+   */
+  bool resets_xform_stack() const;
+
  protected:
   /* Returns true if the contained USD prim is the root of a transform hierarchy. */
   virtual bool is_root_xform_prim() const;

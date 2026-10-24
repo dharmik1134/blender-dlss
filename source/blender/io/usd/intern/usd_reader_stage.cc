@@ -425,8 +425,9 @@ bool USDStageReader::merge_with_parent(USDPrimReader *reader) const
     return false;
   }
 
-  /* Don't merge if the prim has authored transform ops. */
-  if (xform_reader->prim_has_xform_ops()) {
+  /* Don't merge if the prim has authored transform ops or doesn't inherit the parent's
+   * transform. */
+  if (xform_reader->prim_has_xform_ops() || xform_reader->resets_xform_stack()) {
     return false;
   }
 
@@ -531,6 +532,12 @@ USDPrimReader *USDStageReader::collect_readers(const pxr::UsdPrim &prim,
 
   /* Set each child reader's parent. */
   for (USDPrimReader *child_reader : child_readers) {
+    /* A prim that resets the transform stack doesn't inherit its parent's transform, so it is
+     * imported without a parent. */
+    const USDXformReader *xform_reader = dynamic_cast<const USDXformReader *>(child_reader);
+    if (xform_reader && xform_reader->resets_xform_stack()) {
+      continue;
+    }
     child_reader->parent(reader);
   }
 
