@@ -60,6 +60,7 @@
 
 #include "BLF_api.hh"
 
+#include "DNA_anim_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
@@ -72,6 +73,7 @@
 #ifndef WITH_CYCLES
 #  include "BKE_addon.h"
 #endif
+#include "BKE_anim_data.hh"
 #include "BKE_appdir.hh"
 #include "BKE_autoexec.hh"
 #include "BKE_blender.hh"
@@ -4569,6 +4571,21 @@ static void wm_block_autorun_warning_enable_scripts(bContext *C, ui::Block *bloc
   Main *bmain = CTX_data_main(C);
 
   popup_block_close(C, win, block);
+
+  /* Free the data as it's no longer needed. */
+  wm_test_autorun_revert_action_set(nullptr, nullptr);
+
+  /* Enable scripts for this file only, the preference is left unchanged. */
+  G.f |= G_FLAG_SCRIPT_AUTOEXEC;
+
+  /* Unblock drivers.
+   * TODO: do we really want to unblock other pre-existing drivers here? */
+  BKE_fcurves_main_cb(bmain, [](ID * /*id*/, FCurve *fcu) {
+    if (fcu->driver) {
+      fcu->driver->flag &= ~(DRIVER_FLAG_INVALID | DRIVER_FLAG_PYTHON_BLOCKED);
+      fcu->driver->flag |= DRIVER_FLAG_RECOMPILE;
+    }
+  });
 
   /* Force a full refresh, but without reloading the file. */
   for (Scene &scene : bmain->scenes) {
