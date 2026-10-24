@@ -1111,21 +1111,13 @@ struct SymbolParser : NodeErrorHandler {
       NOTE(type_id, Diag::NoteInUniformBufferDeclaration, type->original);
       type->ensure_size_and_align(this);
     }
-    else if ((attr.res_type == ResourceType::STORAGE_BUF ||
-              attr.res_type == ResourceType::STORAGE_ARRAY_BUF) &&
-             !type->is_std430_compatible)
-    {
+    else if (attr.res_type == ResourceType::STORAGE_BUF && !type->is_std430_compatible) {
       NOTE(type_id, Diag::NoteInStorageBufferDeclaration, type->original);
       type->ensure_size_and_align(this, true);
     }
 
-    if (attr.res_type == ResourceType::STORAGE_ARRAY_BUF) {
-      if (!first_decl.is_pointer()) {
-        error(first_decl, Diag::ResourceStorageArrayNotPointer, type->original);
-      }
-      else if (first_decl.pointer().str().size() != 1) {
-        error(first_decl.pointer(), Diag::PointerMultiIndirection);
-      }
+    if (first_decl.is_pointer() && first_decl.pointer().str().size() != 1) {
+      error(first_decl.pointer(), Diag::PointerMultiIndirection);
     }
 
     if (cls) {
@@ -1218,8 +1210,7 @@ struct SymbolParser : NodeErrorHandler {
          * declarations. */
         if (cls && (attr.res_type != ResourceType::PUSH_CONST &&
                     attr.res_type != ResourceType::UNIFORM_BUF &&
-                    attr.res_type != ResourceType::STORAGE_BUF &&
-                    attr.res_type != ResourceType::STORAGE_ARRAY_BUF))
+                    attr.res_type != ResourceType::STORAGE_BUF))
         {
           error(decl.pointer(), Diag::PointerNotResource);
         }

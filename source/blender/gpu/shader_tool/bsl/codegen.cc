@@ -2235,7 +2235,6 @@ struct CodegenContext : NodeErrorHandler {
         case ResourceType::IMAGE:
         case ResourceType::UNIFORM_BUF:
         case ResourceType::STORAGE_BUF:
-        case ResourceType::STORAGE_ARRAY_BUF:
         case ResourceType::ACCELERATION_STRUCTURE:
         case ResourceType::SHARED:
         case ResourceType::VERT_ATTR_IN:
@@ -3163,23 +3162,21 @@ struct CodegenContext : NodeErrorHandler {
     for (VarDecl decl : body.children_of_type<VarDecl>()) {
       Declarator d = decl.child_first(NodeType::Declarator);
       SymbolVariable *var = cls.lookup_variable(table, d.identifier());
-      const string &type_name = var->type->identifier;
-      const string &var_name = var->identifier;
       switch (cls.srt_type) {
         case ResourceTableType::RESOURCE_TABLE:
-          srt.emplace_back(parse_resource(decl.attributes(), type_name, var_name, d.array(), cls));
+          srt.emplace_back(parse_resource(decl.attributes(), *var, d.array(), cls));
           break;
         case ResourceTableType::VERTEX_IN:
-          vertex_in.emplace_back(parse_vertex_input(decl.attributes(), type_name, var_name, cls));
+          vertex_in.emplace_back(parse_vertex_input(decl.attributes(), *var, cls));
           break;
         case ResourceTableType::VERTEX_OUT:
-          vertex_out.emplace_back(parse_vertex_output(decl.attributes(), type_name, var_name));
+          vertex_out.emplace_back(parse_vertex_output(decl.attributes(), *var));
           break;
         case ResourceTableType::FRAGMENT_OUT:
-          fragment_out.emplace_back(parse_fragment_output(decl.attributes(), type_name, var_name));
+          fragment_out.emplace_back(parse_fragment_output(decl.attributes(), *var));
           break;
         case ResourceTableType::FRAGMENT_IN:
-          fragment_in.emplace_back(parse_fragment_input(decl.attributes(), type_name, var_name));
+          fragment_in.emplace_back(parse_fragment_input(decl.attributes(), *var));
           break;
         default:
           break;
@@ -3209,57 +3206,50 @@ struct CodegenContext : NodeErrorHandler {
   }
 
   metadata::ParsedVertInput parse_vertex_input(AttrList attributes,
-                                               const string &type,
-                                               const string &name,
+                                               const SymbolVariable &var,
                                                const SymbolClass &cls)
   {
     auto attr = resource_type_from_attributes(attributes).unwrap(this);
     return {
         .line = 0,
-        .var_type = type,
-        .var_name = name,
+        .var_type = var.type->identifier,
+        .var_name = var.identifier,
         .slot = string(attr.param1.str()),
         .res_condition = parse_condition(cls, attr.condition),
     };
   }
 
-  metadata::ParsedAttribute parse_vertex_output(AttrList attributes,
-                                                const string &type,
-                                                const string &name)
+  metadata::ParsedAttribute parse_vertex_output(AttrList attributes, const SymbolVariable &var)
   {
     auto attr = resource_type_from_attributes(attributes).unwrap(this);
     return {
         .line = 0,
-        .var_type = type,
-        .var_name = name,
+        .var_type = var.type->identifier,
+        .var_name = var.identifier,
         .interpolation_mode = string(attr.attr.str()),
     };
   }
 
-  metadata::ParsedFragOuput parse_fragment_output(AttrList attributes,
-                                                  const string &type,
-                                                  const string &name)
+  metadata::ParsedFragOuput parse_fragment_output(AttrList attributes, const SymbolVariable &var)
   {
     auto attr = resource_type_from_attributes(attributes).unwrap(this);
     return {
         .line = 0,
-        .var_type = type,
-        .var_name = name,
+        .var_type = var.type->identifier,
+        .var_name = var.identifier,
         .slot = string(attr.param1.str()),
         .dual_source = string(attr.dual_source_index.str()),
         .raster_order_group = string(attr.raster_order_group.str()),
     };
   }
 
-  metadata::ParsedFragInput parse_fragment_input(AttrList attributes,
-                                                 const string &type,
-                                                 const string &name)
+  metadata::ParsedFragInput parse_fragment_input(AttrList attributes, const SymbolVariable &var)
   {
     auto attr = resource_type_from_attributes(attributes).unwrap(this);
     return {
         .line = 0,
-        .var_type = type,
-        .var_name = name,
+        .var_type = var.type->identifier,
+        .var_name = var.identifier,
         .slot = string(attr.param1.str()),
         .image_type = string(attr.param2.str()),
         .raster_order_group = string(attr.raster_order_group.str()),
@@ -3321,11 +3311,12 @@ struct CodegenContext : NodeErrorHandler {
   }
 
   metadata::ParsedResource parse_resource(AttrList attributes,
-                                          const string &type,
-                                          const string &name,
+                                          const SymbolVariable &var,
                                           ArrayDecl array,
                                           SymbolClass &cls)
   {
+    const string &type = var.type->identifier;
+    const string &name = var.identifier;
     auto attr = resource_type_from_attributes(attributes).unwrap(this);
     switch (attr.res_type) {
       case ResourceType::LEGACY_INFO:
@@ -3338,7 +3329,8 @@ struct CodegenContext : NodeErrorHandler {
                 .var_name = name,
                 .var_array = array_size_to_string(array, cls),
                 .res_type = string(attr.attr.identifier().str()),
-                .res_condition = parse_condition(cls, attr.condition)};
+                .res_condition = parse_condition(cls, attr.condition),
+                .contains_pointer = var.is_ptr};
       case ResourceType::SPECIALIZATION_CONST:
         return {.line = 0,
                 .var_type = type,
@@ -3373,8 +3365,8 @@ struct CodegenContext : NodeErrorHandler {
                 .res_type = string(attr.attr.identifier().str()),
                 .res_slot = string(attr.param1.str()),
                 .res_condition = parse_condition(cls, attr.condition),
-                .res_frequency = parse_frequency(attr.frequency)};
-      case ResourceType::STORAGE_ARRAY_BUF:
+                .res_frequency = parse_frequency(attr.frequency),
+                .contains_pointer = var.is_ptr};
       case ResourceType::STORAGE_BUF:
         return {.line = 0,
                 .var_type = type,
@@ -3384,7 +3376,8 @@ struct CodegenContext : NodeErrorHandler {
                 .res_slot = string(attr.param1.str()),
                 .res_qualifier = string(attr.param2.str()),
                 .res_condition = parse_condition(cls, attr.condition),
-                .res_frequency = parse_frequency(attr.frequency)};
+                .res_frequency = parse_frequency(attr.frequency),
+                .contains_pointer = var.is_ptr};
       case ResourceType::IMAGE:
         return {.line = 0,
                 .var_type = type,
