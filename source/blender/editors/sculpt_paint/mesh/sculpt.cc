@@ -6694,25 +6694,6 @@ void calc_factors_common_grids(const Depsgraph &depsgraph,
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
 }
 
-void calc_factors_common_grids(const Depsgraph &depsgraph,
-                               const Brush &brush,
-                               const Object &object,
-                               const Span<float3> positions,
-                               const bke::pbvh::GridsNode &node,
-                               Vector<float> &r_factors,
-                               Vector<float> &r_distances)
-{
-  r_factors.resize(positions.size());
-  r_distances.resize(positions.size());
-  calc_factors_common_grids(depsgraph,
-                            brush,
-                            object,
-                            positions,
-                            node,
-                            MutableSpan<float>(r_factors),
-                            MutableSpan<float>(r_distances));
-}
-
 void calc_cube_tip_factors_common_grids(const Depsgraph &depsgraph,
                                         const Brush &brush,
                                         const Object &object,
@@ -6761,29 +6742,6 @@ void calc_cube_tip_factors_common_grids(const Depsgraph &depsgraph,
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
 }
 
-void calc_cube_tip_factors_common_grids(const Depsgraph &depsgraph,
-                                        const Brush &brush,
-                                        const Object &object,
-                                        const float4x4 &mat,
-                                        Span<float3> positions,
-                                        const MutableSpan<float3> local_positions,
-                                        const bke::pbvh::GridsNode &node,
-                                        Vector<float> &r_factors,
-                                        Vector<float> &r_distances)
-{
-  r_factors.resize(positions.size());
-  r_distances.resize(positions.size());
-  calc_cube_tip_factors_common_grids(depsgraph,
-                                     brush,
-                                     object,
-                                     mat,
-                                     positions,
-                                     local_positions,
-                                     node,
-                                     MutableSpan<float>(r_factors),
-                                     MutableSpan<float>(r_distances));
-}
-
 void calc_factors_common_bmesh(const Depsgraph &depsgraph,
                                const Brush &brush,
                                const Object &object,
@@ -6811,26 +6769,6 @@ void calc_factors_common_bmesh(const Depsgraph &depsgraph,
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
-}
-
-void calc_factors_common_bmesh(const Depsgraph &depsgraph,
-                               const Brush &brush,
-                               const Object &object,
-                               const Span<float3> positions,
-                               bke::pbvh::BMeshNode &node,
-                               Vector<float> &r_factors,
-                               Vector<float> &r_distances)
-{
-  const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
-  r_factors.resize(verts.size());
-  r_distances.resize(verts.size());
-  calc_factors_common_bmesh(depsgraph,
-                            brush,
-                            object,
-                            positions,
-                            node,
-                            MutableSpan<float>(r_factors),
-                            MutableSpan<float>(r_distances));
 }
 
 void calc_cube_tip_factors_common_bmesh(const Depsgraph &depsgraph,
@@ -6878,30 +6816,6 @@ void calc_cube_tip_factors_common_bmesh(const Depsgraph &depsgraph,
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
-}
-
-void calc_cube_tip_factors_common_bmesh(const Depsgraph &depsgraph,
-                                        const Brush &brush,
-                                        const Object &object,
-                                        const float4x4 &mat,
-                                        Span<float3> positions,
-                                        const MutableSpan<float3> local_positions,
-                                        bke::pbvh::BMeshNode &node,
-                                        Vector<float> &r_factors,
-                                        Vector<float> &r_distances)
-{
-  const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
-  r_factors.resize(verts.size());
-  r_distances.resize(verts.size());
-  calc_cube_tip_factors_common_bmesh(depsgraph,
-                                     brush,
-                                     object,
-                                     mat,
-                                     positions,
-                                     local_positions,
-                                     node,
-                                     MutableSpan<float>(r_factors),
-                                     MutableSpan<float>(r_distances));
 }
 
 void calc_factors_common_from_orig_data_mesh(const Depsgraph &depsgraph,
@@ -7012,27 +6926,6 @@ void calc_factors_common_from_orig_data_grids(const Depsgraph &depsgraph,
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
 }
 
-void calc_factors_common_from_orig_data_grids(const Depsgraph &depsgraph,
-                                              const Brush &brush,
-                                              const Object &object,
-                                              const Span<float3> positions,
-                                              const Span<float3> normals,
-                                              const bke::pbvh::GridsNode &node,
-                                              Vector<float> &r_factors,
-                                              Vector<float> &r_distances)
-{
-  r_factors.resize(positions.size());
-  r_distances.resize(positions.size());
-  calc_factors_common_from_orig_data_grids(depsgraph,
-                                           brush,
-                                           object,
-                                           positions,
-                                           normals,
-                                           node,
-                                           MutableSpan<float>(r_factors),
-                                           MutableSpan<float>(r_distances));
-}
-
 void calc_cube_tip_factors_common_from_orig_data_grids(const Depsgraph &depsgraph,
                                                        const Brush &brush,
                                                        const Object &object,
@@ -7077,31 +6970,6 @@ void calc_cube_tip_factors_common_from_orig_data_grids(const Depsgraph &depsgrap
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
 }
 
-void calc_cube_tip_factors_common_from_orig_data_grids(const Depsgraph &depsgraph,
-                                                       const Brush &brush,
-                                                       const Object &object,
-                                                       const float4x4 &mat,
-                                                       const Span<float3> positions,
-                                                       const Span<float3> normals,
-                                                       const MutableSpan<float3> local_positions,
-                                                       const bke::pbvh::GridsNode &node,
-                                                       Vector<float> &r_factors,
-                                                       Vector<float> &r_distances)
-{
-  r_factors.resize(positions.size());
-  r_distances.resize(positions.size());
-  calc_cube_tip_factors_common_from_orig_data_grids(depsgraph,
-                                                    brush,
-                                                    object,
-                                                    mat,
-                                                    positions,
-                                                    normals,
-                                                    local_positions,
-                                                    node,
-                                                    MutableSpan<float>(r_factors),
-                                                    MutableSpan<float>(r_distances));
-}
-
 void calc_factors_common_from_orig_data_bmesh(const Depsgraph &depsgraph,
                                               const Brush &brush,
                                               const Object &object,
@@ -7130,28 +6998,6 @@ void calc_factors_common_from_orig_data_bmesh(const Depsgraph &depsgraph,
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
-}
-
-void calc_factors_common_from_orig_data_bmesh(const Depsgraph &depsgraph,
-                                              const Brush &brush,
-                                              const Object &object,
-                                              const Span<float3> positions,
-                                              const Span<float3> normals,
-                                              bke::pbvh::BMeshNode &node,
-                                              Vector<float> &r_factors,
-                                              Vector<float> &r_distances)
-{
-  const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
-  r_factors.resize(verts.size());
-  r_distances.resize(verts.size());
-  calc_factors_common_from_orig_data_bmesh(depsgraph,
-                                           brush,
-                                           object,
-                                           positions,
-                                           normals,
-                                           node,
-                                           MutableSpan<float>(r_factors),
-                                           MutableSpan<float>(r_distances));
 }
 
 void calc_cube_tip_factors_common_from_orig_data_bmesh(const Depsgraph &depsgraph,
@@ -7195,32 +7041,6 @@ void calc_cube_tip_factors_common_from_orig_data_bmesh(const Depsgraph &depsgrap
   auto_mask::calc_vert_factors(depsgraph, object, cache.automasking.get(), node, verts, factors);
 
   calc_brush_texture_factors(PaintMode::Sculpt, ss, brush, positions, factors);
-}
-
-void calc_cube_tip_factors_common_from_orig_data_bmesh(const Depsgraph &depsgraph,
-                                                       const Brush &brush,
-                                                       const Object &object,
-                                                       const float4x4 &mat,
-                                                       const Span<float3> positions,
-                                                       const Span<float3> normals,
-                                                       const MutableSpan<float3> local_positions,
-                                                       bke::pbvh::BMeshNode &node,
-                                                       Vector<float> &r_factors,
-                                                       Vector<float> &r_distances)
-{
-  const Set<BMVert *, 0> &verts = BKE_pbvh_bmesh_node_unique_verts(&node);
-  r_factors.resize(verts.size());
-  r_distances.resize(verts.size());
-  calc_cube_tip_factors_common_from_orig_data_bmesh(depsgraph,
-                                                    brush,
-                                                    object,
-                                                    mat,
-                                                    positions,
-                                                    normals,
-                                                    local_positions,
-                                                    node,
-                                                    MutableSpan<float>(r_factors),
-                                                    MutableSpan<float>(r_distances));
 }
 
 void fill_factor_from_hide(const Span<bool> hide_vert,
