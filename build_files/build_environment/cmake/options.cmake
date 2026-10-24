@@ -409,29 +409,29 @@ else()
       export PKG_CONFIG_LIBDIR=${LIBDIR}/pkgconfig
     )
 
-    ## For Meson projects, a similar cross-compilation environment is defined via a cross-file.
-    ## Meson has its own CPU naming conventions, and needs to be told about the target long
-    ## double format as it cannot determine it by running an executable while cross-compiling.
-    ## See https://mesonbuild.com/Reference-tables.html for the accepted values.
-    #if(OHOS_ARCH STREQUAL "arm64-v8a")
-    #  set(OHOS_MESON_CPU_FAMILY "aarch64")
-    #  set(OHOS_MESON_CPU "armv8")
-    #  set(OHOS_MESON_LONGDOUBLE_FORMAT "IEEE_QUAD_LE")
-    #elseif(OHOS_ARCH STREQUAL "x86_64")
-    #  set(OHOS_MESON_CPU_FAMILY "x86_64")
-    #  set(OHOS_MESON_CPU "x86_64")
-    #  ## 80-bit extended precision stored in 16 bytes, unlike AArch64's 128-bit quad precision.
-    #  #et(OHOS_MESON_LONGDOUBLE_FORMAT "INTEL_EXTENDED_16_BYTES_LE")
-    #else()
-    #  message(FATAL_ERROR "Unsupported HarmonyOS Architecture \"${OHOS_ARCH}\".")
-    #endif()
+    # For Meson projects, a similar cross-compilation environment is defined via a cross-file.
+    # Meson has its own CPU naming conventions, and needs to be told about the target long
+    # double format as it cannot determine it by running an executable while cross-compiling.
+    # See https://mesonbuild.com/Reference-tables.html for the accepted values.
+    if(OHOS_ARCH STREQUAL "arm64-v8a")
+      set(OHOS_MESON_CPU_FAMILY "aarch64")
+      set(OHOS_MESON_CPU "armv8")
+      set(OHOS_MESON_LONGDOUBLE_FORMAT "IEEE_QUAD_LE")
+    elseif(OHOS_ARCH STREQUAL "x86_64")
+      set(OHOS_MESON_CPU_FAMILY "x86_64")
+      set(OHOS_MESON_CPU "x86_64")
+      # 80-bit extended precision stored in 16 bytes, unlike AArch64's 128-bit quad precision.
+      set(OHOS_MESON_LONGDOUBLE_FORMAT "INTEL_EXTENDED_16_BYTES_LE")
+    else()
+      message(FATAL_ERROR "Unsupported HarmonyOS architecture \"${OHOS_ARCH}\".")
+    endif()
 
-    #configure_file(
-    #  ${CMAKE_SOURCE_DIR}/cmake/ohos_meson_crossfile.txt.in
-    #  ${BUILD_DIR}/ohos_meson_crossfile.txt
-    #  @ONLY
-    #)
-    #set(MESON_CROSSFILE_ARG --cross-file ${BUILD_DIR}/ohos_meson_crossfile.txt)
+    configure_file(
+      ${CMAKE_SOURCE_DIR}/cmake/ohos_meson_crossfile.txt.in
+      ${BUILD_DIR}/ohos_meson_crossfile.txt
+      @ONLY
+    )
+    set(MESON_CROSSFILE_ARG --cross-file ${BUILD_DIR}/ohos_meson_crossfile.txt)
   endif()
 
   set(CONFIGURE_ENV_NO_PERL ${CONFIGURE_ENV})
