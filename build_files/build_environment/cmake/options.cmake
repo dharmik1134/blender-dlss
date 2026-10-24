@@ -260,7 +260,7 @@ else()
     set(PLATFORM_CXXFLAGS "-fPIC -std=c++20")
     set(PLATFORM_LDFLAGS "")
     set(PLATFORM_BUILD_TARGET "")
-    set(PLATFORM_CMAKE_FLAGS "-DCMAKE_INSTALL_LIBDIR=lib")
+    set(PLATFORM_CMAKE_FLAGS -DCMAKE_INSTALL_LIBDIR=lib)
 
     # Target ARMv8.2-A with dot product and half float.
     if(BLENDER_PLATFORM_ARM AND NOT (ANDROID OR OHOS))
@@ -307,6 +307,8 @@ else()
       )
 
       set(PLATFORM_BUILD_TARGET --host=${OHOS_LLVM})
+      set(PLATFORM_CFLAGS "${PLATFORM_CFLAGS} --target=${OHOS_LLVM}")
+      set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} --target=${OHOS_LLVM}")
     endif()
   endif()
 

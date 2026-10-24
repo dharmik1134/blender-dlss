@@ -30,6 +30,27 @@ else()
         "Library directory \"${LIBDIR_ANDROID}\" is empty or does not exist."
       )
     endif()
+  elseif(NOT DEFINED LIBDIR AND OHOS)
+    # Map the HarmonyOS ABI onto Blender's own architecture naming conventions,
+    # matching the directory the dependency builder harvests into.
+    if(OHOS_ARCH STREQUAL "arm64-v8a")
+      set(LIBDIR_OHOS ${CMAKE_SOURCE_DIR}/lib/ohos_arm64)
+    elseif(OHOS_ARCH STREQUAL "x86_64")
+      set(LIBDIR_OHOS ${CMAKE_SOURCE_DIR}/lib/ohos_x64)
+    else()
+      message(FATAL_ERROR "Unsupported HarmonyOS ABI \"${OHOS_ARCH}\".")
+    endif()
+
+    file(GLOB LIBDIR_RESULT ${LIBDIR_OHOS}/*)
+    list(LENGTH LIBDIR_RESULT LIBDIR_LEN)
+
+    if(NOT LIBDIR_LEN EQUAL 0)
+      set(LIBDIR ${LIBDIR_OHOS})
+    else()
+      message(STATUS
+        "Library directory \"${LIBDIR_OHOS}\" is empty or does not exist."
+      )
+    endif()
   elseif(NOT DEFINED LIBDIR)
     # Path to libraries with known glibc 2.28 ABI.
     if(${CMAKE_SYSTEM_PROCESSOR} STREQUAL "aarch64")
@@ -108,7 +129,7 @@ if(DEFINED LIBDIR)
   # not need to be ever discovered for the Blender linking.
   list(REMOVE_ITEM LIB_SUBDIRS ${LIBDIR}/dpcpp)
 
-  if(ANDROID)
+  if(ANDROID OR OHOS)
     # The Android CMake toolchain sets the CMAKE_FIND_ROOT_PATH to the NDK root and
     # the ROOT_PATH_MODE_PACKAGE to ONLY, prepend LIBDIR to allow it to find the
     # pre-compiled libraries.
@@ -176,7 +197,7 @@ endif()
 
 if(WITH_VULKAN_BACKEND)
   if(DEFINED LIBDIR)
-    if(ANDROID)
+    if(ANDROID OR OHOS)
       # Android provides its own Vulkan Loader, however we still require SPIR-V headers
       # for shader name injection (since PR !162006). Manually set Vulkan include dirs
       # in this sense, only contains SPIR-V headers on Android.
@@ -270,7 +291,7 @@ if(WITH_PYTHON)
   # find_package_wrapper(PythonLibsUnix REQUIRED)
   find_package(PythonLibsUnix REQUIRED)
 
-  if(ANDROID)
+  if(ANDROID OR OHOS)
     # On Android Python is built and shipped as a shared library (see build_files/build_environment/cmake/python.cmake).
     add_bundled_libraries(python/lib)
   endif()
@@ -328,7 +349,7 @@ if(WITH_OPENAL)
   find_package_wrapper(OpenAL)
   set_and_warn_library_found("OpenAL" OPENAL_FOUND WITH_OPENAL)
 
-  if(ANDROID AND OPENAL_FOUND)
+  if((ANDROID OR OHOS) AND OPENAL_FOUND)
     # Android NDK OpenSL ES library required by OpenAL
     list(APPEND PLATFORM_LINKLIBS -lOpenSLES)
   endif()
@@ -652,7 +673,7 @@ add_bundled_libraries(hiprt/lib)
 # OpenSuse needs lutil, ArchLinux not, for now keep, can avoid by using --as-needed
 if(HAIKU)
   list(APPEND PLATFORM_LINKLIBS -lnetwork)
-elseif(ANDROID)
+elseif(ANDROID OR OHOS)
   # Pass.
 else()
   list(APPEND PLATFORM_LINKLIBS -lutil -lc -lm)

@@ -178,6 +178,43 @@ elseif(ANDROID)
     ${FFMPEG_EXTRA_FLAGS}
     --pkg-config=${HOST_PKG_CONFIG_EXECUTABLE}
   )
+elseif(OHOS)
+  if(OHOS_ARCH STREQUAL "arm64-v8a")
+    set(FFMPEG_ARCH aarch64)
+  elseif(OHOS_ARCH STREQUAL "x86_64")
+    set(FFMPEG_ARCH x86_64)
+    # The x86 assembler is a host tool, fetch it from the host deps build.
+    set(FFMPEG_EXTRA_FLAGS
+      ${FFMPEG_EXTRA_FLAGS}
+      --x86asmexe=${HOST_LIBDIR}/nasm/bin/nasm
+    )
+  else()
+    message(FATAL_ERROR "Unsupported HarmonyOS ABI \"${OHOS_ARCH}\".")
+  endif()
+
+  set(FFMPEG_EXTRA_FLAGS
+    ${FFMPEG_EXTRA_FLAGS}
+    --enable-cross-compile
+    --target-os=ohos
+    --arch=${FFMPEG_ARCH}
+
+    --cross-prefix=${OHOS_TOOLCHAIN_PREFIX}
+    --as=${OHOS_CC}
+    --ar=${CMAKE_AR}
+    --ranlib=${CMAKE_RANLIB}
+    --strip=${CMAKE_STRIP}
+    --nm=${OHOS_TOOLCHAIN_ROOT}/bin/llvm-nm
+  )
+
+  # When cross-compiling, FFmpeg looks for a `${cross_prefix}pkg-config`, which the Android NDK
+  # does not provide, and silently falls back to `false`, failing every pkg-config based check.
+  # Point it at the host pkg-config instead. The hint covers macOS, where pkg-config comes from
+  # Homebrew and may not be on PATH.
+  find_program(HOST_PKG_CONFIG_EXECUTABLE NAMES pkg-config HINTS /opt/homebrew/bin REQUIRED)
+  set(FFMPEG_EXTRA_FLAGS
+    ${FFMPEG_EXTRA_FLAGS}
+    --pkg-config=${HOST_PKG_CONFIG_EXECUTABLE}
+  )
 elseif(UNIX)
   set(FFMPEG_EXTRA_FLAGS
     ${FFMPEG_EXTRA_FLAGS}

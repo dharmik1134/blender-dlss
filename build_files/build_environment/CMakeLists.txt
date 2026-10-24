@@ -93,7 +93,7 @@ include(cmake/tbb.cmake)
 include(cmake/python.cmake)
 include(cmake/python_crossenv.cmake)
 include(cmake/llvm.cmake)
-include(cmake/osl.cmake)
+#include(cmake/osl.cmake)
 if(NOT CMAKE_CROSSCOMPILING)
   # Cython is a host build tool. Cross-compilation fetches it from HOST_LIBDIR, do not build while cross-compiling.
   include(cmake/cython.cmake)

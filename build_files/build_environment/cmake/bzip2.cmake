@@ -8,14 +8,14 @@ set(BZIP2_CONFIGURATION_ARGS "")
 if(UNIX AND NOT APPLE)
   set(BZIP2_LDFLAGS "-Wl,--as-needed")
   set(BZIP2_CFLAGS "-fPIC -Wall -Winline -O2 -g -D_FILE_OFFSET_BITS=64")
-  if(ANDROID)
+  if(ANDROID OR OHOS)
     set(BZIP2_CFLAGS "${BZIP2_CFLAGS} --target=${CMAKE_C_COMPILER_TARGET}")
   endif()
 endif()
 
 set(BZIP2_MAKE_EXTRA_FLAGS "")
 set(BZIP2_MAKE_TARGET "") # Implicit `all`.
-if(ANDROID)
+if(ANDROID OR OHOS)
   # Override compiler from Android CMake toolchain file.
   set(BZIP2_MAKE_EXTRA_FLAGS ${BZIP2_MAKE_FLAGS} CC=${CMAKE_C_COMPILER} AR=${CMAKE_AR} RANLIB=${CMAKE_RANLIB})
 
