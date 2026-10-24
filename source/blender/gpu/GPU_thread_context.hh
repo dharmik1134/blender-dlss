@@ -34,10 +34,12 @@ class GHOST_IContext;
 
 namespace blender::gpu {
 
+struct GPUSecondaryContextData;
+
 /**
  * Make sure that at least \a count contexts exist for #ThreadContextScope. Every thread that uses
  * GPU contexts keeps one, so a context is only guaranteed when there are as many contexts as such
- * threads.
+ * threads. One more context is created for #RequiredThreadContextScope.
  *
  * Must be called on the main thread after #GPU_init, before starting the work that uses the
  * contexts. Creating contexts changes global back-end state without synchronization (like the GPU
@@ -45,6 +47,12 @@ namespace blender::gpu {
  * other thread may use the GPU meanwhile. This also applies when adding contexts later.
  */
 void GPU_thread_contexts_ensure(int count);
+
+/**
+ * True when #GPU_thread_contexts_ensure created the contexts, so that #RequiredThreadContextScope
+ * is active on every thread.
+ */
+bool GPU_thread_contexts_available();
 
 /**
  * Make a GPU context active on the current thread while the scope exists:
@@ -92,6 +100,32 @@ class ThreadContextScope : NonCopyable, NonMovable {
   bool is_active() const
   {
     return is_active_;
+  }
+};
+
+/**
+ * Like #ThreadContextScope, for short work that can't be done without the GPU, like reading back
+ * values that are only stored on the GPU. When the thread has no context and none is available,
+ * the scope waits until it can use a shared context, which threads use one at a time. So the
+ * scope is active on every thread when #GPU_thread_contexts_available.
+ *
+ * Other threads may wait for the shared context, so the scope must not wait for other threads,
+ * spawn tasks, or lock mutexes that may be locked by threads that create such a scope.
+ */
+class RequiredThreadContextScope : NonCopyable, NonMovable {
+ private:
+  ThreadContextScope thread_scope_;
+  /** The shared context, if the thread uses it. */
+  const GPUSecondaryContextData *shared_context_ = nullptr;
+  GHOST_IContext *previous_ghost_context_ = nullptr;
+
+ public:
+  RequiredThreadContextScope();
+  ~RequiredThreadContextScope();
+
+  bool is_active() const
+  {
+    return thread_scope_.is_active() || shared_context_ != nullptr;
   }
 };
 

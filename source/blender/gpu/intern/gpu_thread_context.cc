@@ -31,6 +31,8 @@ struct ThreadContexts {
   Vector<GPUSecondaryContextData> contexts;
   /** Contexts that are not assigned to a thread. */
   Stack<GPUSecondaryContextData> unassigned;
+  /** Used by #RequiredThreadContextScope on threads without a context, one at a time. */
+  GPUSecondaryContextData shared;
 };
 
 /* Threads can exit after the contexts have been freed, so these variables must not depend on the
@@ -45,8 +47,10 @@ static ThreadContexts *thread_contexts = nullptr;
  * neither be used nor given back.
  */
 static std::atomic<int> contexts_generation = 0;
-/** Number of scopes that activated the context assigned to their thread. */
+/** Number of scopes that activated the context assigned to their thread or the shared context. */
 static std::atomic<int> active_scopes = 0;
+/** Locked while a thread uses #ThreadContexts::shared. */
+static Mutex shared_context_mutex;
 
 struct AssignedContext {
   GPUSecondaryContextData data;
@@ -75,9 +79,14 @@ void GPU_thread_contexts_ensure(const int count)
   if (!ELEM(GPU_backend_get_type(), GPU_BACKEND_METAL, GPU_BACKEND_VULKAN)) {
     return;
   }
+  if (count <= 0) {
+    return;
+  }
   if (thread_contexts == nullptr) {
+    ThreadContexts *contexts = MEM_new<ThreadContexts>(__func__);
+    contexts->shared = GPU_create_secondary_context();
     std::scoped_lock lock(mutex);
-    thread_contexts = MEM_new<ThreadContexts>(__func__);
+    thread_contexts = contexts;
   }
   /* Only the main thread changes the context list, so it can be read without the lock. */
   while (thread_contexts->contexts.size() < count) {
@@ -104,6 +113,39 @@ static const GPUSecondaryContextData *thread_context_ensure()
   return &assigned.data;
 }
 
+bool GPU_thread_contexts_available()
+{
+  std::scoped_lock lock(mutex);
+  return thread_contexts != nullptr;
+}
+
+/** Activate a context on a thread that has no active context. Returns the GHOST context to
+ * restore afterwards. */
+static GHOST_IContext *activate_context(const GPUSecondaryContextData &context)
+{
+  GHOST_IContext *previous_ghost_context = GHOST_IContext::getActiveDrawingContext();
+  /* Same as #GPU_render_begin, but the render boundary has to include the activation (for the
+   * Metal autorelease pool) while the printf buffer belongs to the activated context. */
+  GPUBackend::get()->render_begin();
+  GPU_activate_secondary_context(context);
+  printf_begin(Context::get());
+  active_scopes++;
+  return previous_ghost_context;
+}
+
+static void deactivate_context(const GPUSecondaryContextData &context,
+                               GHOST_IContext *previous_ghost_context)
+{
+  BLI_assert(GPU_context_active_get() == context.gpu_context);
+  printf_end(Context::get());
+  GPU_deactivate_secondary_context(context);
+  if (previous_ghost_context) {
+    previous_ghost_context->activateDrawingContext();
+  }
+  GPUBackend::get()->render_end();
+  active_scopes--;
+}
+
 ThreadContextScope::ThreadContextScope()
 {
   if (GPU_context_active_get()) {
@@ -115,13 +157,7 @@ ThreadContextScope::ThreadContextScope()
   if (context == nullptr) {
     return;
   }
-  previous_ghost_context_ = GHOST_IContext::getActiveDrawingContext();
-  /* Same as #GPU_render_begin, but the render boundary has to include the activation (for the
-   * Metal autorelease pool) while the printf buffer belongs to the activated context. */
-  GPUBackend::get()->render_begin();
-  GPU_activate_secondary_context(*context);
-  printf_begin(Context::get());
-  active_scopes++;
+  previous_ghost_context_ = activate_context(*context);
   is_active_ = true;
   activated_context_ = true;
 }
@@ -135,15 +171,37 @@ ThreadContextScope::~ThreadContextScope()
     GPU_render_end();
     return;
   }
-  const GPUSecondaryContextData &context = assigned_context.data;
-  BLI_assert(GPU_context_active_get() == context.gpu_context);
-  printf_end(Context::get());
-  GPU_deactivate_secondary_context(context);
-  if (previous_ghost_context_) {
-    previous_ghost_context_->activateDrawingContext();
+  deactivate_context(assigned_context.data, previous_ghost_context_);
+}
+
+RequiredThreadContextScope::RequiredThreadContextScope()
+{
+  if (thread_scope_.is_active()) {
+    return;
   }
-  GPUBackend::get()->render_end();
-  active_scopes--;
+  shared_context_mutex.lock();
+  const GPUSecondaryContextData *shared = nullptr;
+  {
+    std::scoped_lock lock(mutex);
+    if (thread_contexts) {
+      shared = &thread_contexts->shared;
+    }
+  }
+  if (shared == nullptr) {
+    shared_context_mutex.unlock();
+    return;
+  }
+  shared_context_ = shared;
+  previous_ghost_context_ = activate_context(*shared);
+}
+
+RequiredThreadContextScope::~RequiredThreadContextScope()
+{
+  if (shared_context_ == nullptr) {
+    return;
+  }
+  deactivate_context(*shared_context_, previous_ghost_context_);
+  shared_context_mutex.unlock();
 }
 
 }  // namespace blender::gpu
@@ -167,6 +225,7 @@ void gpu_thread_contexts_free()
   for (GPUSecondaryContextData &data : contexts->contexts) {
     GPU_destroy_secondary_context(data);
   }
+  GPU_destroy_secondary_context(contexts->shared);
   MEM_delete(contexts);
 }
 
