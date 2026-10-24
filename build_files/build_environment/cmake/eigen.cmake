@@ -6,6 +6,8 @@ set(EIGEN_EXTRA_ARGS
   -DBUILD_TESTING=OFF
   -DEIGEN_BUILD_DOC=OFF
   -DTBB_DIR=${LIBDIR}/tbb/lib/cmake/TBB
+  -DEIGEN_BUILD_LAPACK=OFF
+  -DEIGEN_BUILD_BLAS=OFF
 )
 
 ExternalProject_Add(external_eigen
