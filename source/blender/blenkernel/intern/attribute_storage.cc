@@ -54,35 +54,21 @@ static GPointer default_value_for_type(const CPPType &type)
   return GPointer(type, type.default_value());
 }
 
-/**
- * Attribute readers, writers and file writing only support data stored on the CPU, so attributes
- * can't store their data on the GPU yet.
- */
-static void check_cpu_storage(const GList &data)
-{
-  if (data.storage_type() == GList::StorageType::GPUArray) {
-    CLOG_FATAL(&LOG, "Attribute data stored on the GPU is not supported");
-  }
-}
-
 Attribute::Attribute(std::string name, const AttrDomain domain, GList data)
     : name_(std::move(name)), domain_(domain), data_(std::move(data))
 {
   BLI_assert(&attribute_type_to_cpp_type(cpp_type_to_attribute_type(data_.cpp_type())) ==
              &data_.cpp_type());
-  check_cpu_storage(data_);
 }
 
 GList::StorageType Attribute::storage_type() const
 {
-  check_cpu_storage(data_);
   return data_.storage_type();
 }
 
 void Attribute::assign_data(GList &&data)
 {
   BLI_assert(&data.cpp_type() == &data_.cpp_type());
-  check_cpu_storage(data);
   data_ = std::move(data);
 }
 
@@ -411,6 +397,10 @@ void AttributeStorage::count_memory(MemoryCounter &memory) const
       memory.add_shared(data->sharing_info.get(),
                         [&](MemoryCounter &shared_memory) { shared_memory.add(type.size); });
     }
+    else if (std::holds_alternative<GList::GPUData>(attr->data().data())) {
+      /* Counts the values that have been read back from the GPU. */
+      attr->data().count_memory(memory);
+    }
   }
 }
 
@@ -551,7 +541,6 @@ void attribute_storage_blend_write_prepare(AttributeStorage &data,
                                            AttributeStorage::BlendWriteData &write_data)
 {
   for (Attribute &attr : data) {
-    check_cpu_storage(attr.data());
     blender::Attribute attribute_dna{};
     attribute_dna.name = attr.name().c_str();
     attribute_dna.data_type = int16_t(attr.data_type());
@@ -572,7 +561,8 @@ void attribute_storage_blend_write_prepare(AttributeStorage &data,
       return array_dna;
     };
 
-    if (const auto *data = std::get_if<GList::ArrayData>(&attr.data().data())) {
+    /* Values stored on the GPU are written from the CPU copy without changing the storage. */
+    if (const GList::ArrayData *data = attr.data().cpu_array()) {
       attribute_dna.storage_type = int8_t(AttrStorageType::Array);
       attribute_dna.data = &create_dna_array(*data, attr.data().size());
     }
@@ -666,7 +656,10 @@ void AttributeStorage::foreach_working_space_color(const IDTypeForeachColorFunct
 {
   for (const std::unique_ptr<Attribute> &attribute : this->runtime->attributes) {
     if (attribute->data_type() == bke::AttrType::ColorFloat) {
-      check_cpu_storage(attribute->data_);
+      if (attribute->data_.storage_type() == GList::StorageType::GPUArray) {
+        /* The colors are changed in place on the CPU. */
+        attribute->data_.ensure_array_storage();
+      }
       if (auto *data = std::get_if<GList::ArrayData>(&attribute->data_.data())) {
         fn.implicit_sharing_array(
             data->sharing_info,

@@ -54,7 +54,7 @@ class Attribute {
 
   /**
    * The attribute's values. The list type must be one of the attribute types and its size must
-   * match the size of the domain. Storing the values on the GPU is not supported yet.
+   * match the size of the domain. Values on the GPU are read back when accessed on the CPU.
    */
   GList data_;
 
