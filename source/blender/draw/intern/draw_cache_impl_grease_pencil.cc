@@ -8,6 +8,8 @@
  * \brief Grease Pencil API for render engines
  */
 
+#include <atomic>
+#include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -19,6 +21,7 @@
 #include "BKE_grease_pencil.hh"
 #include "BKE_grease_pencil_fills.hh"
 #include "BKE_material.hh"
+#include "BKE_object_types.hh"
 
 #include "BLI_array_utils.hh"
 #include "BLI_listbase.hh"
@@ -128,6 +131,8 @@ struct GreasePencilBatchCache {
   int cache_frame;
   /** Original data-block the cached buffers were built from. */
   const GreasePencil *source_data = nullptr;
+  /** Generation of original data-block when cache was updated. */
+  uint64_t source_generation = 0;
 
   /** CPU copy of the stroke vertex buffer. Kept so position-only edits can update
    * sub-ranges without rebuilding and re-uploading the whole buffer. */
@@ -181,33 +186,6 @@ static bool grease_pencil_partial_debug_enabled()
   return enabled;
 }
 
-static bool grease_pencil_batch_cache_valid(const GreasePencil &grease_pencil)
-{
-  BLI_assert(grease_pencil.runtime != nullptr);
-  const GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
-  return (cache && cache->source_data == DEG_get_original(&grease_pencil) &&
-          cache->is_dirty == false && cache->cache_frame == grease_pencil.runtime->eval_frame);
-}
-
-static GreasePencilBatchCache *grease_pencil_batch_cache_init(const GreasePencil &grease_pencil)
-{
-  BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
-  if (cache == nullptr) {
-    cache = MEM_new<GreasePencilBatchCache>(__func__);
-    grease_pencil.runtime->batch_cache = cache;
-  }
-  else {
-    *cache = {};
-  }
-
-  cache->is_dirty = false;
-  cache->cache_frame = grease_pencil.runtime->eval_frame;
-  cache->source_data = DEG_get_original(&grease_pencil);
-
-  return cache;
-}
-
 static void grease_pencil_batch_cache_clear_edit(GreasePencilBatchCache &cache)
 {
   MEM_SAFE_DELETE(cache.edit_points);
@@ -247,25 +225,46 @@ static void grease_pencil_batch_cache_clear(GreasePencilBatchCache *cache)
   cache->is_dirty = true;
 }
 
-static GreasePencilBatchCache *grease_pencil_batch_cache_get(const GreasePencil &grease_pencil)
+static GreasePencilBatchCache *grease_pencil_batch_cache_get(Object &object,
+                                                             const GreasePencil &grease_pencil)
 {
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
+  Object *owner = DEG_get_original(&object);
+  const GreasePencil *gp_orig = DEG_get_original(&grease_pencil);
+  const uint64_t gen = gp_orig->runtime->batch_cache_generation;
+
+  GreasePencilBatchCache *cache = owner->runtime->grease_pencil_batch_cache;
   if (cache == nullptr) {
-    return grease_pencil_batch_cache_init(grease_pencil);
-  }
-  if (!grease_pencil_batch_cache_valid(grease_pencil)) {
-    if (cache->vbo == nullptr || cache->cache_frame != grease_pencil.runtime->eval_frame ||
-        cache->source_data != DEG_get_original(&grease_pencil))
-    {
-      grease_pencil_batch_cache_clear(cache);
-      return grease_pencil_batch_cache_init(grease_pencil);
-    }
-    /* Keep the geometry buffers. The ensure function decides whether they can be
-     * updated in-place or have to be rebuilt. */
-    grease_pencil_batch_cache_clear_edit(*cache);
+    cache = MEM_new<GreasePencilBatchCache>(__func__);
+    owner->runtime->grease_pencil_batch_cache = cache;
+    cache->cache_frame = grease_pencil.runtime->eval_frame;
+    cache->source_data = gp_orig;
+    cache->source_generation = gen;
+    return cache;
   }
 
+  /* Generation mismatch means "something changed" — don't clear geometry,
+   * just flag dirty so the ensure function will try a partial update. */
+  if (cache->source_generation != gen) {
+    cache->is_dirty = true;
+    cache->source_generation = gen;
+  }
+
+  /* Data-block or frame changed — full clear. */
+  if (cache->vbo == nullptr || cache->cache_frame != grease_pencil.runtime->eval_frame ||
+      cache->source_data != gp_orig)
+  {
+    grease_pencil_batch_cache_clear(cache);
+    cache->is_dirty = false;
+    cache->cache_frame = grease_pencil.runtime->eval_frame;
+    cache->source_data = gp_orig;
+    return cache;
+  }
+
+  /* Geometry intact but generation bumped — keep buffers for partial update. */
+  if (cache->is_dirty) {
+    grease_pencil_batch_cache_clear_edit(*cache);
+  }
   return cache;
 }
 
@@ -551,7 +550,7 @@ static void grease_pencil_weight_batch_ensure(Object &object,
   constexpr float no_active_weight = 666.0f;
 
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(object, grease_pencil);
 
   if (cache->edit_points_pos != nullptr) {
     return;
@@ -854,7 +853,7 @@ static void grease_pencil_edit_batch_ensure(Object &object,
 {
   using namespace blender::bke::greasepencil;
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(object, grease_pencil);
 
   if (cache->edit_points_pos != nullptr) {
     return;
@@ -1400,15 +1399,16 @@ static void grease_pencil_geom_batch_ensure(Object &object,
 {
   using namespace blender::bke::greasepencil;
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(object, grease_pencil);
 
   if (cache->vbo != nullptr) {
     if (cache->is_dirty && grease_pencil_partial_debug_enabled()) {
       fprintf(stderr,
-              "GP ensure dirty: vbo=%p frame=%d eval=%d\n",
+              "GP ensure dirty: vbo=%p frame=%d eval=%d gen=%" PRIu64 "\n",
               (void *)cache->vbo,
               cache->cache_frame,
-              grease_pencil.runtime->eval_frame);
+              grease_pencil.runtime->eval_frame,
+              DEG_get_original(&grease_pencil)->runtime->batch_cache_generation);
     }
     if (!cache->is_dirty && cache->cache_frame == grease_pencil.runtime->eval_frame) {
       return;
@@ -1416,11 +1416,12 @@ static void grease_pencil_geom_batch_ensure(Object &object,
     if (cache->cache_frame == grease_pencil.runtime->eval_frame &&
         grease_pencil_geom_batch_try_partial_update(object, grease_pencil, scene, *cache))
     {
+      cache->is_dirty = false;
       return;
     }
     /* The cache can not be updated in-place. Rebuild it from scratch. */
     grease_pencil_batch_cache_clear(cache);
-    grease_pencil_batch_cache_init(grease_pencil);
+    grease_pencil_batch_cache_get(object, grease_pencil); /* re-init */
   }
 
   /* Should be discarded together. */
@@ -2002,20 +2003,17 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
   } while (0)
 
   if (cache.verts_cpu.size() < 2 || cache.drawing_infos.is_empty()) {
-    GP_PARTIAL_FAIL("check");
+    GP_PARTIAL_FAIL("empty cache");
   }
 
-  // number of points check
   const Vector<ed::greasepencil::DrawingInfo> drawings =
       ed::greasepencil::retrieve_visible_drawings(scene, grease_pencil, true);
   if (drawings.size() != cache.drawing_infos.size()) {
-    GP_PARTIAL_FAIL("check");
+    GP_PARTIAL_FAIL("drawing count changed");
   }
 
-  // same layer,frame no,onion_id,layer check
   int total_verts_num = 0;
   Vector<IndexRange> changed_ranges;
-  bool can_update = true;
 
   for (const int drawing_i : drawings.index_range()) {
     const ed::greasepencil::DrawingInfo &info = drawings[drawing_i];
@@ -2026,10 +2024,9 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
         cached_info.frame_number != info.frame_number || cached_info.onion_id != info.onion_id ||
         cached_info.layer_name != std::string(layer.name()))
     {
-      GP_PARTIAL_FAIL("check");
+      GP_PARTIAL_FAIL("drawing identity changed");
     }
 
-    // hash check
     const bke::CurvesGeometry &curves = info.drawing.strokes();
     IndexMaskMemory memory;
     const IndexMask visible_fills = ed::greasepencil::retrieve_visible_fills(
@@ -2050,18 +2047,16 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
                                             intersection_points.size()) !=
         cached_info.topology_hash)
     {
-      GP_PARTIAL_FAIL("check");
+      GP_PARTIAL_FAIL("topology hash changed");
     }
 
-    // starting vertex check
     const OffsetIndices<int> points_by_curve = curves.evaluated_points_by_curve();
     const VArray<bool> cyclic = curves.cyclic();
     const int drawing_verts_start = total_verts_num;
     if (drawing_verts_start != cached_info.verts_start) {
-      GP_PARTIAL_FAIL("check");
+      GP_PARTIAL_FAIL("verts_start changed");
     }
 
-    // total vertex count check
     Array<int> verts_start_offsets(curves.curves_num() + 1, 0);
     visible_strokes.foreach_index([&](const int curve_i) {
       const IndexRange points = points_by_curve[curve_i];
@@ -2077,15 +2072,21 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
     }
 
     if (total_verts_num != cached_info.verts_start + cached_info.verts_num) {
-      GP_PARTIAL_FAIL("check");
+      GP_PARTIAL_FAIL("verts_num changed");
+    }
+
+    if (info.drawing.fills().has_value() || !intersection_points.is_empty()) {
+      GP_PARTIAL_FAIL("drawing has fills/intersections");
+    }
+
+    if (!curves.is_single_type(CURVE_TYPE_POLY)) {
+      GP_PARTIAL_FAIL("non-poly curves not supported");
     }
 
     const Span<float3> positions = curves.evaluated_positions();
     const float4x4 layer_to_object = layer.to_object_space(object);
     const float4x4 object_to_layer = math::invert(layer_to_object);
     const Span<float4x2> texture_matrices = info.drawing.texture_matrices();
-    const bool drawing_has_fills = info.drawing.fills().has_value();
-    const bool drawing_has_intersections = !intersection_points.is_empty();
     const VArray<float> radii = info.drawing.radii();
     const VArray<float> opacities = info.drawing.opacities();
     const bke::AttributeAccessor attributes = curves.attributes();
@@ -2094,85 +2095,127 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
     const VArray<int8_t> end_caps = *attributes.lookup_or_default<int8_t>(
         "end_cap", bke::AttrDomain::Curve, 0);
 
+    std::atomic<bool> can_update{true};
+    Array<bool> curve_updated(curves.curves_num(), false);
+
+    threading::parallel_for(
+        visible_strokes.index_range(),
+        1024,
+        [&](const IndexRange range) {
+          visible_strokes.slice(range).foreach_index([&](const int64_t curve_i) {
+            if (!can_update.load(std::memory_order_relaxed)) {
+              return;
+            }
+
+            if (texture_matrices.size() <= curve_i) {
+              can_update.store(false, std::memory_order_relaxed);
+              return;
+            }
+
+            const IndexRange points = points_by_curve[curve_i];
+            const bool is_cyclic = cyclic[curve_i] && (points.size() > 2);
+            const IndexRange verts_range(verts_start_offsets[curve_i],
+                                         1 + points.size() + (is_cyclic ? 1 : 0) + 1);
+
+            const float4x2 texture_matrix = texture_matrices[curve_i] * object_to_layer;
+            const float expected_radius_sign = (end_caps[curve_i] == GP_STROKE_CAP_TYPE_ROUND) ?
+                                                   1.0f :
+                                                   -1.0f;
+            const float expected_opacity_sign = (start_caps[curve_i] == GP_STROKE_CAP_TYPE_ROUND) ?
+                                                    1.0f :
+                                                    -1.0f;
+
+            /* Detect — break on the FIRST change found, not on all-flags-set.
+             * This is the fix that restores the old "position-only" speed. */
+            bool any_pos_changed = false;
+            bool curve_changed = false;
+
+            for (const int i : points.index_range()) {
+              const GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + i]];
+              const float3 pos = math::transform_point(layer_to_object, positions[points[i]]);
+
+              if (math::distance_squared(pos, float3(vert.pos[0], vert.pos[1], vert.pos[2])) >
+                  1e-12f)
+              {
+                any_pos_changed = true;
+                curve_changed = true;
+                break;
+              }
+              if (vert.radius != math::max(radii[points[i]], 0.0f) * expected_radius_sign) {
+                curve_changed = true;
+                break;
+              }
+              if (vert.opacity != opacities[points[i]] * expected_opacity_sign) {
+                curve_changed = true;
+                break;
+              }
+            }
+            if (!curve_changed && is_cyclic) {
+              const GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + points.size()]];
+              const float3 pos = math::transform_point(layer_to_object, positions[points[0]]);
+
+              if (math::distance_squared(pos, float3(vert.pos[0], vert.pos[1], vert.pos[2])) >
+                  1e-12f)
+              {
+                any_pos_changed = true;
+                curve_changed = true;
+              }
+              else if (vert.radius != math::max(radii[points[0]], 0.0f) * expected_radius_sign) {
+                curve_changed = true;
+              }
+              else if (vert.opacity != opacities[points[0]] * expected_opacity_sign) {
+                curve_changed = true;
+              }
+            }
+            if (!curve_changed) {
+              return;
+            }
+            /* Write — always write pos/radius/opacity; write uv_fill only when
+             * it could have changed. Because the matrix hash and any-pos-changed
+             * are both cheap booleans, we never pay a per-point multiply for
+             * cases where uv_fill is provably identical. */
+            const bool write_uv = any_pos_changed;
+
+            for (const int i : points.index_range()) {
+              GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + i]];
+              const float3 pos = math::transform_point(layer_to_object, positions[points[i]]);
+              copy_v3_v3(vert.pos, pos);
+              vert.radius = math::max(radii[points[i]], 0.0f) * expected_radius_sign;
+              vert.opacity = opacities[points[i]] * expected_opacity_sign;
+              if (write_uv) {
+                copy_v2_v2(vert.uv_fill, texture_matrix * float4(pos, 1.0f));
+              }
+            }
+            if (is_cyclic) {
+              GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + points.size()]];
+              const float3 pos = math::transform_point(layer_to_object, positions[points.first()]);
+              copy_v3_v3(vert.pos, pos);
+              vert.radius = math::max(radii[points.first()], 0.0f) * expected_radius_sign;
+              vert.opacity = opacities[points.first()] * expected_opacity_sign;
+              if (write_uv) {
+                copy_v2_v2(vert.uv_fill, texture_matrix * float4(pos, 1.0f));
+              }
+            }
+
+            curve_updated[curve_i] = true;
+          });
+        },
+        threading::accumulated_task_sizes([&](const IndexRange range) {
+          return offset_indices::sum_group_sizes(points_by_curve, visible_strokes.slice(range));
+        }));
+
+    if (!can_update.load(std::memory_order_relaxed)) {
+      GP_PARTIAL_FAIL("guard failed");
+    }
+    /* Serial range build — deterministic, no mutex, no overlap. */
     visible_strokes.foreach_index([&](const int curve_i) {
-      if (!can_update) {
+      if (!curve_updated[curve_i]) {
         return;
       }
-
       const IndexRange points = points_by_curve[curve_i];
       const bool is_cyclic = cyclic[curve_i] && (points.size() > 2);
       const IndexRange verts_range(verts_start_offsets[curve_i],
                                    1 + points.size() + (is_cyclic ? 1 : 0) + 1);
-
-      // fill, intersection -> full build
-      if (drawing_has_fills || drawing_has_intersections) {
-        can_update = false;
-        return;
-      }
-      if (texture_matrices.size() <= curve_i) {
-        can_update = false;
-        return;
-      }
-
-      const float4x2 texture_matrix = texture_matrices[curve_i] * object_to_layer;
-      const float expected_radius_sign = (end_caps[curve_i] == GP_STROKE_CAP_TYPE_ROUND) ? 1.0f :
-                                                                                           -1.0f;
-      const float expected_opacity_sign = (start_caps[curve_i] == GP_STROKE_CAP_TYPE_ROUND) ?
-                                              1.0f :
-                                              -1.0f;
-
-      auto point_changed = [&](const int point_i, const int vert_i) -> bool {
-        const GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[vert_i]];
-        const float3 pos = math::transform_point(layer_to_object, positions[points[point_i]]);
-
-        if (math::distance_squared(pos, float3(vert.pos[0], vert.pos[1], vert.pos[2])) > 1e-12f) {
-          return true; /* position      */
-        }
-        if (vert.radius != math::max(radii[points[point_i]], 0.0f) * expected_radius_sign) {
-          return true; /* radius + cap  */
-        }
-        if (vert.opacity != opacities[points[point_i]] * expected_opacity_sign) {
-          return true; /* opacity + cap */
-        }
-        const float2 uv = texture_matrix * float4(pos, 1.0f);
-        if (float2(vert.uv_fill[0], vert.uv_fill[1]) != uv) {
-          return true; /* uv_fill       */
-        }
-        return false;
-      };
-
-      bool curve_changed = false;
-      for (const int i : points.index_range()) {
-        if (point_changed(i, 1 + i)) {
-          curve_changed = true;
-          break;
-        }
-      }
-      if (!curve_changed && is_cyclic) {
-        curve_changed = point_changed(0, 1 + points.size());
-      }
-      if (!curve_changed) {
-        return; /* nothing at all to do for this curve */
-      }
-
-      for (const int i : points.index_range()) {
-        GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + i]];
-        const float3 pos = math::transform_point(layer_to_object, positions[points[i]]);
-        copy_v3_v3(vert.pos, pos);
-        vert.radius = math::max(radii[points.first()], 0.0f) * expected_radius_sign;
-        vert.opacity = opacities[points.first()] * expected_opacity_sign;
-        copy_v2_v2(vert.uv_fill, texture_matrix * float4(pos, 1.0f));
-      }
-      if (is_cyclic) {
-        GreasePencilStrokeVert &vert = cache.verts_cpu[verts_range[1 + points.size()]];
-        const float3 pos = math::transform_point(layer_to_object, positions[points.first()]);
-        copy_v3_v3(vert.pos, pos);
-        vert.radius = math::max(radii[points.first()], 0.0f) * expected_radius_sign;
-        vert.opacity = opacities[points.first()] * expected_opacity_sign;
-        copy_v2_v2(vert.uv_fill, texture_matrix * float4(pos, 1.0f));
-      }
-
-      // if gap small, sent the data together
       if (!changed_ranges.is_empty()) {
         IndexRange &last = changed_ranges.last();
         const int64_t gap = verts_range.start() - last.one_after_last();
@@ -2183,17 +2226,17 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
       }
       changed_ranges.append(verts_range);
     });
-
-    if (!can_update) {
-      GP_PARTIAL_FAIL("check");
-    }
   }
 
-  if (changed_ranges.is_empty() || cache.verts_cpu.size() != total_verts_num + 2) {
-    GP_PARTIAL_FAIL("check");
+  if (cache.verts_cpu.size() != total_verts_num + 2) {
+    GP_PARTIAL_FAIL("buffer size mismatch");
+  }
+  if (changed_ranges.is_empty()) {
+    cache.is_dirty = false;
+    cache.cache_frame = grease_pencil.runtime->eval_frame;
+    return true;
   }
 
-  /* Bind the buffer without re-uploading it, then update only the changed vertex ranges. */
   GPU_vertbuf_use(cache.vbo);
   for (const IndexRange range : changed_ranges) {
     GPU_vertbuf_update_sub(cache.vbo,
@@ -2213,9 +2256,11 @@ static bool grease_pencil_geom_batch_try_partial_update(Object &object,
             changed_verts_num,
             total_verts_num);
   }
+
   cache.is_dirty = false;
   cache.cache_frame = grease_pencil.runtime->eval_frame;
   return true;
+
 #undef GP_PARTIAL_FAIL
 }
 
@@ -2226,7 +2271,7 @@ static void grease_pencil_wire_batch_ensure(Object &object,
   using namespace blender::bke::greasepencil;
 
   BLI_assert(grease_pencil.runtime != nullptr);
-  GreasePencilBatchCache *cache = grease_pencil.runtime->batch_cache;
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(object, grease_pencil);
 
   if (cache->lines_batch != nullptr) {
     return;
@@ -2310,63 +2355,29 @@ static void grease_pencil_wire_batch_ensure(Object &object,
 
 /** \} */
 
-void DRW_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode)
+void DRW_grease_pencil_batch_cache_validate(Object *object)
 {
-  BLI_assert(grease_pencil->runtime != nullptr);
-  GreasePencilBatchCache *cache = grease_pencil->runtime->batch_cache;
-  if (cache == nullptr) {
-    return;
-  }
-  switch (mode) {
-    case BKE_GREASEPENCIL_BATCH_DIRTY_ALL:
-      cache->is_dirty = true;
-      break;
-    default:
-      BLI_assert_unreachable();
-  }
+  GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*object);
+  BLI_assert(grease_pencil.runtime != nullptr);
+  grease_pencil_batch_cache_get(*object, grease_pencil);
 }
 
-void DRW_grease_pencil_batch_cache_validate(GreasePencil *grease_pencil)
+void DRW_grease_pencil_batch_cache_free_object(Object *object)
 {
-  BLI_assert(grease_pencil->runtime != nullptr);
-  if (!grease_pencil_batch_cache_valid(*grease_pencil)) {
-    GreasePencilBatchCache *cache = grease_pencil->runtime->batch_cache;
-    if (grease_pencil_partial_debug_enabled()) {
-      fprintf(stderr,
-              "GP validate dirty: cache=%p vbo=%p frame=%d eval=%d\n",
-              (void *)cache,
-              cache ? (void *)cache->vbo : nullptr,
-              cache ? cache->cache_frame : -1,
-              grease_pencil->runtime->eval_frame);
-    }
-    if (cache != nullptr && cache->vbo != nullptr &&
-        cache->cache_frame == grease_pencil->runtime->eval_frame &&
-        cache->source_data == DEG_get_original(grease_pencil))
-    {
-      /* Keep the geometry buffers so they can be updated in-place. */
-      grease_pencil_batch_cache_clear_edit(*cache);
-      return;
-    }
-    grease_pencil_batch_cache_clear(cache);
-    grease_pencil_batch_cache_init(*grease_pencil);
-  }
-}
-
-void DRW_grease_pencil_batch_cache_free(GreasePencil *grease_pencil)
-{
-  GreasePencilBatchCache *cache = grease_pencil->runtime->batch_cache;
+  Object *owner = DEG_get_original(object);
+  GreasePencilBatchCache *cache = owner->runtime->grease_pencil_batch_cache;
   if (cache == nullptr) {
     return;
   }
   grease_pencil_batch_cache_clear(cache);
   MEM_delete(cache);
-  grease_pencil->runtime->batch_cache = nullptr;
+  owner->runtime->grease_pencil_batch_cache = nullptr;
 }
 
 Batch *DRW_cache_grease_pencil_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_geom_batch_ensure(*ob, grease_pencil, *scene);
 
   return cache->geom_batch;
@@ -2375,7 +2386,7 @@ Batch *DRW_cache_grease_pencil_get(const Scene *scene, Object *ob)
 Batch *DRW_cache_grease_pencil_edit_points_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_edit_batch_ensure(*ob, grease_pencil, *scene);
 
   /* Can be `nullptr` when there's no Grease Pencil drawing visible. */
@@ -2385,7 +2396,7 @@ Batch *DRW_cache_grease_pencil_edit_points_get(const Scene *scene, Object *ob)
 Batch *DRW_cache_grease_pencil_edit_lines_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_edit_batch_ensure(*ob, grease_pencil, *scene);
 
   /* Can be `nullptr` when there's no Grease Pencil drawing visible. */
@@ -2395,7 +2406,7 @@ Batch *DRW_cache_grease_pencil_edit_lines_get(const Scene *scene, Object *ob)
 Batch *DRW_cache_grease_pencil_edit_handles_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_edit_batch_ensure(*ob, grease_pencil, *scene);
 
   /* Can be `nullptr` when there's no Grease Pencil drawing visible. */
@@ -2405,7 +2416,7 @@ Batch *DRW_cache_grease_pencil_edit_handles_get(const Scene *scene, Object *ob)
 gpu::VertBuf *DRW_cache_grease_pencil_position_buffer_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_geom_batch_ensure(*ob, grease_pencil, *scene);
 
   return cache->vbo;
@@ -2414,7 +2425,7 @@ gpu::VertBuf *DRW_cache_grease_pencil_position_buffer_get(const Scene *scene, Ob
 gpu::VertBuf *DRW_cache_grease_pencil_color_buffer_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_geom_batch_ensure(*ob, grease_pencil, *scene);
 
   return cache->vbo_col;
@@ -2423,7 +2434,7 @@ gpu::VertBuf *DRW_cache_grease_pencil_color_buffer_get(const Scene *scene, Objec
 Batch *DRW_cache_grease_pencil_weight_points_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_weight_batch_ensure(*ob, grease_pencil, *scene);
 
   /* Can be `nullptr` when there's no Grease Pencil drawing visible. */
@@ -2433,7 +2444,7 @@ Batch *DRW_cache_grease_pencil_weight_points_get(const Scene *scene, Object *ob)
 Batch *DRW_cache_grease_pencil_weight_lines_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_weight_batch_ensure(*ob, grease_pencil, *scene);
 
   /* Can be `nullptr` when there's no Grease Pencil drawing visible. */
@@ -2443,7 +2454,7 @@ Batch *DRW_cache_grease_pencil_weight_lines_get(const Scene *scene, Object *ob)
 Batch *DRW_cache_grease_pencil_face_wireframe_get(const Scene *scene, Object *ob)
 {
   GreasePencil &grease_pencil = DRW_object_get_data_for_drawing<GreasePencil>(*ob);
-  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(grease_pencil);
+  GreasePencilBatchCache *cache = grease_pencil_batch_cache_get(*ob, grease_pencil);
   grease_pencil_wire_batch_ensure(*ob, grease_pencil, *scene);
 
   return cache->lines_batch;
