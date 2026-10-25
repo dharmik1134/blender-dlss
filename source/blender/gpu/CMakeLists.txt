@@ -494,6 +494,7 @@ set(GLSL_SRC
   shaders/infos/gpu_shader_2D_point_varying_size_varying_color_infos.hh
   shaders/infos/gpu_shader_2D_widget_infos.hh
   shaders/infos/gpu_shader_3D_depth_only_infos.hh
+  shaders/infos/gpu_shader_2D_backdrop_blur_infos.hh
   shaders/infos/gpu_shader_3D_flat_color_infos.hh
   shaders/infos/gpu_shader_3D_image_infos.hh
   shaders/infos/gpu_shader_3D_point_infos.hh
@@ -530,6 +531,9 @@ set(GLSL_SRC
   shaders/gpu_shader_2D_line_dashed_frag.glsl
   shaders/gpu_shader_2D_image_vert.glsl
   shaders/gpu_shader_2D_image_rect_vert.glsl
+  shaders/gpu_shader_2D_backdrop_vert.glsl
+  shaders/gpu_shader_2D_backdrop_blur_frag.glsl
+  shaders/gpu_shader_2D_backdrop_composite_frag.glsl
   shaders/gpu_shader_icon_multi_vert.glsl
   shaders/gpu_shader_icon_frag.glsl
   shaders/gpu_shader_icon_vert.glsl

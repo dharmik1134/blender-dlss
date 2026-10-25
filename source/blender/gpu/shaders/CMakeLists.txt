@@ -25,6 +25,7 @@ set(SRC_GLSL_VERT
   gpu_shader_3D_polyline_vert.glsl
   gpu_shader_2D_vert.glsl
   gpu_shader_2D_widget_shadow_vert.glsl
+  gpu_shader_2D_backdrop_vert.glsl
   gpu_shader_3D_clipped_uniform_color_vert.glsl
   gpu_shader_3D_flat_color_vert.glsl
   gpu_shader_3D_image_vert.glsl
@@ -49,6 +50,8 @@ set(SRC_GLSL_FRAG
   gpu_shader_2D_line_dashed_frag.glsl
   gpu_shader_2D_node_socket_frag.glsl
   gpu_shader_2D_widget_shadow_frag.glsl
+  gpu_shader_2D_backdrop_blur_frag.glsl
+  gpu_shader_2D_backdrop_composite_frag.glsl
   gpu_shader_3D_polyline_frag.glsl
   gpu_shader_3D_smooth_color_frag.glsl
   gpu_shader_checker_frag.glsl
