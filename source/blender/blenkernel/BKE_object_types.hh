@@ -26,6 +26,10 @@ struct Mesh;
 struct PoseBackup;
 struct SculptSession;
 
+namespace draw {
+struct GreasePencilBatchCache;
+}
+
 namespace bke {
 
 struct GeometrySet;
@@ -145,6 +149,8 @@ struct ObjectRuntime {
   /* Runtime data used by mesh painting modes (Sculpt, Vertex, Weight). */
   /* TODO: Rename the struct and the variable to better indicate its wider usage */
   SculptSession *sculpt_session = nullptr;
+
+  draw::GreasePencilBatchCache *grease_pencil_batch_cache = nullptr;
 };
 
 }  // namespace bke

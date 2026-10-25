@@ -510,7 +510,8 @@ void drw_batch_cache_validate(Object *ob)
       DRW_volume_batch_cache_validate(&DRW_object_get_data_for_drawing<Volume>(*ob));
       break;
     case OB_GREASE_PENCIL:
-      DRW_grease_pencil_batch_cache_validate(&DRW_object_get_data_for_drawing<GreasePencil>(*ob));
+      DRW_grease_pencil_batch_cache_validate(ob);
+      break;
     default:
       break;
   }

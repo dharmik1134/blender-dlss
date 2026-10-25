@@ -2563,8 +2563,7 @@ void DRW_module_init()
   BKE_volume_batch_cache_dirty_tag_cb = DRW_volume_batch_cache_dirty_tag;
   BKE_volume_batch_cache_free_cb = DRW_volume_batch_cache_free;
 
-  BKE_grease_pencil_batch_cache_dirty_tag_cb = DRW_grease_pencil_batch_cache_dirty_tag;
-  BKE_grease_pencil_batch_cache_free_cb = DRW_grease_pencil_batch_cache_free;
+  BKE_grease_pencil_batch_cache_free_object_cb = DRW_grease_pencil_batch_cache_free_object;
 
   BKE_subsurf_modifier_free_gpu_cache_cb = DRW_subdiv_cache_free;
 }

@@ -31,10 +31,6 @@ struct Scene;
 struct Object;
 struct Material;
 
-namespace draw {
-struct GreasePencilBatchCache;
-};
-
 namespace bke::bake {
 struct BakeMaterialsList;
 }
@@ -991,9 +987,9 @@ void ensure_non_empty_layer_names(Main &bmain, GreasePencil &grease_pencil);
 class GreasePencilRuntime {
  public:
   /**
-   * Allocated and freed by the drawing code. See `DRW_grease_pencil_batch_cache_*` functions.
+   * Generation counter bumped on geometry changes to signal the draw cache to update.
    */
-  draw::GreasePencilBatchCache *batch_cache = nullptr;
+  uint64_t batch_cache_generation = 0;
   /**
    * The frame on which the object was evaluated (only valid for evaluated object).
    */

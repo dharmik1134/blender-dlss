@@ -86,6 +86,7 @@
 #include "BKE_geometry_set.hh"
 #include "BKE_geometry_set_instances.hh"
 #include "BKE_global.hh"
+#include "BKE_grease_pencil.h"
 #include "BKE_grease_pencil.hh"
 #include "BKE_grease_pencil_modifiers.h"
 #include "BKE_idprop.hh"
@@ -333,6 +334,8 @@ static void object_free_data(ID *id)
   BKE_light_linking_delete(ob, LIB_ID_CREATE_NO_USER_REFCOUNT);
 
   BKE_lightprobe_cache_free(ob);
+
+  BKE_grease_pencil_batch_cache_free_object(ob);
 
   MEM_delete(ob->runtime);
 }
@@ -5214,6 +5217,7 @@ void BKE_object_runtime_reset_on_copy(Object *object, const int /*flag*/)
   runtime->geometry_set_eval = nullptr;
   runtime->contained_geometry_types = 0;
   runtime->sculpt_session = nullptr;
+  runtime->grease_pencil_batch_cache = nullptr;
 
   runtime->crazyspace_deform_imats = {};
   runtime->crazyspace_deform_cos = {};
@@ -5223,6 +5227,8 @@ void BKE_object_runtime_free_data(Object *object)
 {
   BKE_object_free_derived_caches(object);
   BKE_sculptsession_free(object);
+
+  BKE_grease_pencil_batch_cache_free_object(object);
 
   BKE_object_runtime_reset(object);
 }

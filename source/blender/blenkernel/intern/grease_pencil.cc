@@ -248,8 +248,6 @@ static void grease_pencil_free_data(ID *id)
 
   grease_pencil->vertex_group_names.free_no_destruct();
 
-  BKE_grease_pencil_batch_cache_free(grease_pencil);
-
   MEM_delete(grease_pencil->runtime);
   grease_pencil->runtime = nullptr;
 }
@@ -2720,15 +2718,6 @@ void BKE_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *o
 {
   using namespace blender::bke;
 
-  /* Keep the draw cache alive across the evaluated data recreation below. The cache is
-   * owned by the evaluated data-block so that it is unique per object. */
-  draw::GreasePencilBatchCache *batch_cache = nullptr;
-  if (object->runtime->data_eval != nullptr) {
-    GreasePencil *old_eval = id_cast<GreasePencil *>(object->runtime->data_eval);
-    batch_cache = old_eval->runtime->batch_cache;
-    old_eval->runtime->batch_cache = nullptr;
-  }
-
   /* Free any evaluated data and restore original data. */
   BKE_object_free_derived_caches(object);
 
@@ -2774,7 +2763,6 @@ void BKE_object_eval_grease_pencil(Depsgraph *depsgraph, Scene *scene, Object *o
 
   /* Assign evaluated object. */
   BKE_object_eval_assign_data(object, &grease_pencil_eval->id, false);
-  grease_pencil_eval->runtime->batch_cache = batch_cache;
   object->runtime->geometry_set_eval = new GeometrySet(std::move(geometry_set));
 }
 
@@ -3292,21 +3280,26 @@ bool BKE_grease_pencil_references_cyclic_check(const GreasePencil *id_reference,
 /** \name Draw Cache
  * \{ */
 
-void (*BKE_grease_pencil_batch_cache_dirty_tag_cb)(GreasePencil *grease_pencil,
-                                                   int mode) = nullptr;
-void (*BKE_grease_pencil_batch_cache_free_cb)(GreasePencil *grease_pencil) = nullptr;
+void (*BKE_grease_pencil_batch_cache_free_object_cb)(Object *object) = nullptr;
 
 void BKE_grease_pencil_batch_cache_dirty_tag(GreasePencil *grease_pencil, int mode)
 {
-  if (grease_pencil->runtime && grease_pencil->runtime->batch_cache) {
-    BKE_grease_pencil_batch_cache_dirty_tag_cb(grease_pencil, mode);
+  UNUSED_VARS(mode);
+  if (grease_pencil->runtime == nullptr) {
+    return;
+  }
+  GreasePencil *original = DEG_get_original(grease_pencil);
+  if (original->runtime != nullptr) {
+    original->runtime->batch_cache_generation++;
   }
 }
 
-void BKE_grease_pencil_batch_cache_free(GreasePencil *grease_pencil)
+void BKE_grease_pencil_batch_cache_free_object(Object *object)
 {
-  if (grease_pencil->runtime && grease_pencil->runtime->batch_cache) {
-    BKE_grease_pencil_batch_cache_free_cb(grease_pencil);
+  if (object->runtime->grease_pencil_batch_cache != nullptr &&
+      BKE_grease_pencil_batch_cache_free_object_cb != nullptr)
+  {
+    BKE_grease_pencil_batch_cache_free_object_cb(object);
   }
 }
 
