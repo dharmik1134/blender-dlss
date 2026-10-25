@@ -802,6 +802,14 @@ void PathTrace::update_display(const RenderWork &render_work)
   }
 
   if (display_) {
+    /* Nothing is copied to the display on device errors, see #PathTraceWorkGPU::copy_to_display,
+     * so don't upload the unwritten display buffer. */
+    for (auto &&path_trace_work : path_trace_works_) {
+      if (path_trace_work->get_device()->have_error()) {
+        return;
+      }
+    }
+
     LOG_DEBUG << "Perform copy to GPUDisplay work.";
 
     const PassType pass_type = film_->get_display_pass();
