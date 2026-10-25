@@ -73,6 +73,16 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_output<decl::Extend>(""_ustr, "__extend__"_ustr)
       .structure_type(StructureType::Field)
       .align_with_previous();
+  /* Added last, so that the other inputs have the index of the corresponding output. Only
+   * unavailable in the automatic mode, so that its value and links are kept. */
+  b.add_input<decl::Bool>("Allow GPU"_ustr)
+      .default_value(true)
+      .structure_type(StructureType::Single)
+      .description("Evaluate supported fields on the GPU. Experimental, Metal only")
+      .available(node == nullptr ||
+                 node_storage(*node).gpu_mode == GEO_NODE_CAPTURE_GPU_MODE_CUSTOM)
+      .make_available(
+          [](bNode &node) { node_storage(node).gpu_mode = GEO_NODE_CAPTURE_GPU_MODE_CUSTOM; });
 }
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -80,6 +90,7 @@ static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
   layout.prop(ptr, "domain", UI_ITEM_NONE, "", ICON_NONE);
+  layout.prop(ptr, "gpu_mode", UI_ITEM_NONE, "", ICON_NONE);
 }
 
 static void node_init(bNodeTree * /*tree*/, bNode *node)
@@ -95,6 +106,7 @@ static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
   bNode &node = *static_cast<bNode *>(ptr->data);
 
   layout.prop(ptr, "domain", UI_ITEM_NONE, "", ICON_NONE);
+  layout.prop(ptr, "gpu_mode", UI_ITEM_NONE, "", ICON_NONE);
 
   if (ui::Layout *panel = layout.panel(
           C, "capture_attribute_items", false, IFACE_("Capture Items")))
@@ -158,6 +170,10 @@ static void node_geo_exec(GeoNodeExecParams params)
   const NodeGeometryAttributeCapture &storage = node_storage(params.node());
   const AttrDomain domain = AttrDomain(storage.domain);
   const Field<bool> selection = params.extract_input<Field<bool>>("Selection"_ustr);
+  /* The automatic mode always uses the CPU for now. */
+  const bool allow_gpu = storage.gpu_mode == GEO_NODE_CAPTURE_GPU_MODE_CUSTOM ?
+                             params.extract_input<bool>("Allow GPU"_ustr) :
+                             gpu_field::is_forced();
 
   Vector<GField> fields;
   VectorSet<std::string> out_attribute_names;
@@ -195,8 +211,10 @@ static void node_geo_exec(GeoNodeExecParams params)
   const Array<StringRef> out_attribute_name_refs = out_attribute_names.as_span();
 
   const auto capture_on = [&](GeometryComponent &component) {
-    const Vector<bool> captured_on_gpu = gpu_field::try_capture_fields_on_gpu(
-        component, out_attribute_name_refs, domain, selection, fields);
+    const Vector<bool> captured_on_gpu =
+        allow_gpu ? gpu_field::try_capture_fields_on_gpu(
+                        component, out_attribute_name_refs, domain, selection, fields) :
+                    Vector<bool>(fields.size(), false);
     Vector<StringRef> cpu_names;
     Vector<GField> cpu_fields;
     for (const int i : fields.index_range()) {

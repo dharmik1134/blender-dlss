@@ -8517,6 +8517,25 @@ static void rna_def_geo_capture_attribute(BlenderRNA *brna, StructRNA *srna)
   RNA_def_property_enum_funcs(
       prop, nullptr, nullptr, "rna_GeometryNodeAttributeDomain_attribute_domain_itemf");
   RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
+
+  static const EnumPropertyItem gpu_mode_items[] = {
+      {GEO_NODE_CAPTURE_GPU_MODE_AUTO,
+       "AUTO",
+       0,
+       "Auto",
+       "Decide where to evaluate the fields automatically (always on the CPU for now)"},
+      {GEO_NODE_CAPTURE_GPU_MODE_CUSTOM,
+       "CUSTOM",
+       0,
+       "Custom",
+       "Use the Allow GPU input to decide whether supported fields are evaluated on the GPU"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+  prop = RNA_def_property(srna, "gpu_mode", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "gpu_mode");
+  RNA_def_property_enum_items(prop, gpu_mode_items);
+  RNA_def_property_ui_text(prop, "GPU Mode", "Where the fields are evaluated (experimental)");
+  RNA_def_property_update(prop, NC_NODE, "rna_Node_update");
 }
 
 static void rna_def_evaluate_closure_input_item(BlenderRNA *brna)

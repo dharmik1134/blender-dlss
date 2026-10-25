@@ -66,16 +66,16 @@ namespace blender::nodes::gpu_field {
 
 static CLG_LogRef LOG = {"nodes.gpu_field"};
 
-static std::atomic<bool> gpu_evaluation_enabled = false;
+static std::atomic<bool> gpu_evaluation_forced = false;
 
-void set_enabled(const bool enabled)
+void set_forced(const bool forced)
 {
-  gpu_evaluation_enabled = enabled;
+  gpu_evaluation_forced = forced;
 }
 
-bool is_enabled()
+bool is_forced()
 {
-  return gpu_evaluation_enabled;
+  return gpu_evaluation_forced;
 }
 
 NodeFieldOperation::NodeFieldOperation(const bNode &node,
@@ -1034,9 +1034,6 @@ Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
                                        const Span<fn::GField> fields)
 {
   Vector<bool> captured(fields.size(), false);
-  if (!is_enabled()) {
-    return captured;
-  }
   CLOG_DEBUG(&LOG, "Trying to capture %d fields on the GPU", int(fields.size()));
   if (GPU_backend_get_type() != GPU_BACKEND_METAL) {
     /* Reading the results back is only supported on Metal, see #bke::GList::GPUData. */

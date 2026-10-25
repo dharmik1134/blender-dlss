@@ -464,6 +464,11 @@ class SocketUsageInferencerImpl {
   void usage_task__input__capture_attribute_node(const SocketInContext &socket)
   {
     const NodeInContext node = socket.owner_node();
+    if (socket->index() >= node->output_sockets().size()) {
+      /* Inputs without a corresponding output, like Allow GPU. */
+      this->usage_task__input__fallback(socket);
+      return;
+    }
     this->usage_task__with_dependent_sockets(
         socket, {&node->output_socket(socket->index())}, {}, socket.context);
   }

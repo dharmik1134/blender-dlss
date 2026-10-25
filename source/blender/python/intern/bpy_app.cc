@@ -852,7 +852,8 @@ PyDoc_STRVAR(
     bpy_app_geometry_nodes_gpu_evaluation_set_doc,
     ".. function:: _geometry_nodes_gpu_evaluation_set(enable, *, thread_count=0)\n"
     "\n"
-    "   Experimental: evaluate supported fields of Capture Attribute nodes on the GPU, only with\n"
+    "   Experimental: evaluate supported fields of Capture Attribute nodes in the automatic GPU\n"
+    "   mode on the GPU (nodes in the custom mode follow their Allow GPU input), only with\n"
     "   the Metal back-end and only in background mode for now.\n"
     "   Enabling creates GPU contexts for worker threads, which requires that no other thread "
     "uses\n"
@@ -888,7 +889,7 @@ static PyObject *bpy_app_geometry_nodes_gpu_evaluation_set(PyObject * /*self*/,
     return nullptr;
   }
   if (!enable) {
-    nodes::gpu_field::set_enabled(false);
+    nodes::gpu_field::set_forced(false);
     Py_RETURN_FALSE;
   }
   if (!BLI_thread_is_main()) {
@@ -929,7 +930,7 @@ static PyObject *bpy_app_geometry_nodes_gpu_evaluation_set(PyObject * /*self*/,
     PyErr_SetString(PyExc_RuntimeError, "Failed to create GPU contexts");
     return nullptr;
   }
-  nodes::gpu_field::set_enabled(true);
+  nodes::gpu_field::set_forced(true);
   Py_RETURN_TRUE;
 }
 

@@ -34,11 +34,11 @@ template<typename T> class Field;
 namespace blender::nodes::gpu_field {
 
 /**
- * GPU evaluation is experimental and disabled by default. When it is enabled, it is only used if
- * the thread that evaluates the field has a GPU context, see #gpu::ThreadContextScope.
+ * GPU evaluation is experimental. Capture Attribute nodes use it when their GPU mode is Custom and
+ * Allow GPU is enabled. For testing, it can be forced for all nodes in the automatic mode.
  */
-void set_enabled(bool enabled);
-bool is_enabled();
+void set_forced(bool forced);
+bool is_forced();
 
 /**
  * Evaluate the fields on the GPU for all elements of the domain and add the results as attributes

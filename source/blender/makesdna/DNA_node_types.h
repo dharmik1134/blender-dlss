@@ -3397,6 +3397,13 @@ struct NodeGeometryAttributeCaptureItem {
   char *name = nullptr;
 };
 
+enum NodeGeometryAttributeCaptureGPUMode {
+  /** Decide automatically, which always evaluates on the CPU for now. */
+  GEO_NODE_CAPTURE_GPU_MODE_AUTO = 0,
+  /** The Allow GPU input decides whether supported fields are evaluated on the GPU. */
+  GEO_NODE_CAPTURE_GPU_MODE_CUSTOM = 1,
+};
+
 struct NodeGeometryAttributeCapture {
   DNA_DEFINE_CXX_METHODS(NodeGeometryAttributeCapture)
 
@@ -3404,7 +3411,9 @@ struct NodeGeometryAttributeCapture {
   int8_t data_type_legacy = 0;
   /** #AttrDomain. */
   int8_t domain = 0;
-  char _pad[2] = {};
+  /** #NodeGeometryAttributeCaptureGPUMode. */
+  int8_t gpu_mode = 0;
+  char _pad[1] = {};
   int next_identifier = 0;
   NodeGeometryAttributeCaptureItem *capture_items = nullptr;
   int capture_items_num = 0;
