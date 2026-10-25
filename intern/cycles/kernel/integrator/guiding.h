@@ -101,6 +101,19 @@ ccl_device_forceinline float3 clamp_guiding_position(const float3 p)
   return clamp(p, make_float3(-GUIDING_FLT_LARGE / 5.0f), make_float3(GUIDING_FLT_LARGE / 5.0f));
 }
 
+/* Check if there is room for another path segment. Long paths, for example with many
+ * subsurface bounces, can need more segments than reserved. OpenPGL does not reliably
+ * check this itself and writes past the end of its storage. */
+ccl_device_forceinline bool guiding_has_free_segment(KernelGlobals kg)
+{
+  return kg->opgl_path_segment_storage->GetNumSegments() < kg->opgl_path_segment_storage_size;
+}
+
+ccl_device_forceinline openpgl::cpp::PathSegment *guiding_next_segment(KernelGlobals kg)
+{
+  return guiding_has_free_segment(kg) ? kg->opgl_path_segment_storage->NextSegment() : nullptr;
+}
+
 #endif
 
 /* Path recording for guiding. */
@@ -125,9 +138,7 @@ ccl_device_forceinline void guiding_record_surface_segment(
   const pgl_vec3f zero = guiding_vec3f(zero_float3());
   const pgl_vec3f one = guiding_vec3f(one_float3());
 
-  state->guiding.path_segment = kg->opgl_path_segment_storage->NextSegment();
-  /* FIXME: investigate and fix why state->guiding.path_segment could be nullptr. */
-  kernel_assert(state->guiding.path_segment != nullptr);
+  state->guiding.path_segment = guiding_next_segment(kg);
   if (state->guiding.path_segment != nullptr) {
     float3 p = sd->P;
     kernel_assert(is_guiding_valid(p));
@@ -166,7 +177,6 @@ ccl_device_forceinline void guiding_record_surface_bounce(
   const float3 weight_rgb = spectrum_to_rgb(weight);
   const float3 normal = clamp(N, -one_float3(), one_float3());
 
-  kernel_assert(state->guiding.path_segment != nullptr);
   if (state->guiding.path_segment != nullptr) {
     openpgl::cpp::SetTransmittanceWeight(state->guiding.path_segment, guiding_vec3f(one_float3()));
     openpgl::cpp::SetVolumeScatter(state->guiding.path_segment, false);
@@ -195,7 +205,6 @@ ccl_device_forceinline void guiding_record_surface_emission(
 
   kernel_assert((INTEGRATOR_STATE(state, path, flag) & PATH_RAY_SHADOW_CATCHER_PASS) == 0);
 
-  kernel_assert(state->guiding.path_segment != nullptr);
   if (state->guiding.path_segment != nullptr) {
     const float3 Le_rgb = spectrum_to_rgb(Le);
 
@@ -227,9 +236,7 @@ ccl_device_forceinline void guiding_record_bssrdf_segment(ccl_attr_maybe_unused 
   const pgl_vec3f zero = guiding_vec3f(zero_float3());
   const pgl_vec3f one = guiding_vec3f(one_float3());
 
-  state->guiding.path_segment = kg->opgl_path_segment_storage->NextSegment();
-  /* FIXME: investigate and fix why state->guiding.path_segment could be nullptr. */
-  kernel_assert(state->guiding.path_segment != nullptr);
+  state->guiding.path_segment = guiding_next_segment(kg);
   if (state->guiding.path_segment != nullptr) {
     kernel_assert(is_guiding_valid(P));
     float3 p = clamp_guiding_position(P);
@@ -262,7 +269,6 @@ ccl_device_forceinline void guiding_record_bssrdf_weight(
   /* NOTE: Albedo left out here, will be included in guiding_record_bssrdf_bounce. */
   const float3 weight_rgb = spectrum_to_rgb(safe_divide_color(weight, albedo));
 
-  kernel_assert(state->guiding.path_segment != nullptr);
   if (state->guiding.path_segment != nullptr) {
     openpgl::cpp::SetTransmittanceWeight(state->guiding.path_segment,
                                          guiding_vec3f(zero_float3()));
@@ -297,7 +303,6 @@ ccl_device_forceinline void guiding_record_bssrdf_bounce(
   const float3 normal = clamp(N, -one_float3(), one_float3());
   const float3 weight_rgb = spectrum_to_rgb(weight * albedo);
 
-  kernel_assert(state->guiding.path_segment != nullptr);
   if (state->guiding.path_segment != nullptr) {
     openpgl::cpp::SetVolumeScatter(state->guiding.path_segment, false);
     openpgl::cpp::SetNormal(state->guiding.path_segment, guiding_vec3f(normal));
@@ -329,9 +334,7 @@ ccl_device_forceinline void guiding_record_volume_segment(ccl_attr_maybe_unused 
   const pgl_vec3f zero = guiding_vec3f(zero_float3());
   const pgl_vec3f one = guiding_vec3f(one_float3());
 
-  state->guiding.path_segment = kg->opgl_path_segment_storage->NextSegment();
-  /* FIXME: investigate and fix why state->guiding.path_segment could be nullptr. */
-  kernel_assert(state->guiding.path_segment != nullptr);
+  state->guiding.path_segment = guiding_next_segment(kg);
   if (state->guiding.path_segment != nullptr) {
     kernel_assert(is_guiding_valid(P));
     float3 p = clamp_guiding_position(P);
@@ -365,7 +368,6 @@ ccl_device_forceinline void guiding_record_volume_bounce(
   const float3 weight_rgb = spectrum_to_rgb(weight);
   const float3 normal = make_float3(0.0f, 0.0f, 1.0f);
 
-  kernel_assert(state->guiding.path_segment != nullptr);
   if (state->guiding.path_segment != nullptr) {
     openpgl::cpp::SetVolumeScatter(state->guiding.path_segment, true);
     openpgl::cpp::SetTransmittanceWeight(state->guiding.path_segment, guiding_vec3f(one_float3()));
@@ -458,9 +460,7 @@ ccl_device_forceinline void guiding_record_light_surface_segment(
   const float3 ray_D = INTEGRATOR_STATE(state, ray, D);
   const float3 P = ray_P + isect->t * ray_D;
 
-  state->guiding.path_segment = kg->opgl_path_segment_storage->NextSegment();
-  /* FIXME: investigate and fix why state->guiding.path_segment could be nullptr. */
-  kernel_assert(state->guiding.path_segment != nullptr);
+  state->guiding.path_segment = guiding_next_segment(kg);
   if (state->guiding.path_segment != nullptr) {
     kernel_assert(is_guiding_valid(P));
     float3 p = clamp_guiding_position(P);
@@ -509,7 +509,9 @@ ccl_device_forceinline void guiding_record_background(ccl_attr_maybe_unused Kern
   openpgl::cpp::SetDirectionOut(&background_segment, guiding_vec3f(-ray_D));
   openpgl::cpp::SetDirectContribution(&background_segment, guiding_vec3f(L_rgb));
   openpgl::cpp::SetMiWeight(&background_segment, mis_weight);
-  kg->opgl_path_segment_storage->AddSegment(background_segment);
+  if (guiding_has_free_segment(kg)) {
+    kg->opgl_path_segment_storage->AddSegment(background_segment);
+  }
 #endif
 }
 
