@@ -243,8 +243,13 @@ void VKDevice::submission_runner(VKDevice *device)
 
       {
         std::scoped_lock lock_queue(*device->queue_mutex_);
-        device->functions.vkQueueSubmit(
+        const VkResult result = device->functions.vkQueueSubmit(
             device->vk_queue_, 1, &vk_submit_info, submit_task->signal_fence);
+        if (result != VK_SUCCESS) {
+          /* No timeline signal will be submitted. Continuing would leave readers waiting for
+           * an unreachable timeline, with no valid result to publish. */
+          CLOG_FATAL(&LOG, "Vulkan: failed to submit GPU work [%s]", to_string(result));
+        }
       }
       command_buffers_in_use.append_timeline(submit_task->timeline, vk_command_buffer);
       vk_command_buffer = VK_NULL_HANDLE;
