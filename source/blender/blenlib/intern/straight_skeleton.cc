@@ -46,6 +46,9 @@
 namespace blender::straightskeleton {
 
 constexpr double DEFAULT_CLUSTER_TOL = 2.5e-4;
+/** Maximum perpendicular gap at which two facing antiparallel wavefront edges are merged into a
+ * ridge when resolving events at the current time. See #try_resolve_opposing_pair. */
+constexpr double OPPOSING_FACING_GAP_TOL = 3e-4;
 
 /* -------------------------------------------------------------------- */
 /** \name Data Structures
@@ -2255,7 +2258,7 @@ inline void SimulationEngine::update_node_velocity(int i)
 
   const double det = math::cross(n1, n2);
   const double dot = math::dot(n1, n2);
-  if (dot < -0.999 && det <= 1e-4) {
+  if (dot < -0.9999 && det <= 1e-4) {
     wf_nodes_.vel[i] = d2;
   }
   else {
@@ -2383,6 +2386,19 @@ inline void SimulationEngine::advance_positions(double dt)
  * Verifies that the motion trajectory from p_w0 to p_w stays strictly inside the valid domain,
  * does not cross domain/hole boundaries, and does not intersect any active wavefront edges.
  */
+/**
+ * Whether a reflex vertex hitting the supporting line of a wavefront edge at parametric factor
+ * \a s lies on the edge (of length \a edge_len), allowing an absolute slack of \a tol at both
+ * ends. Hits that land within \a tol of an edge endpoint are vertex-vertex events; they must still
+ * be detected here, because the closest-approach test for vertex pairs uses the same spatial
+ * tolerance and float input can leave such hits just outside a purely parametric window.
+ */
+static bool split_factor_on_edge(const double s, const double edge_len, const double tol)
+{
+  const double slack = (edge_len > 1e-12) ? tol / edge_len : 0.0;
+  return s > -slack && s < 1.0 + slack;
+}
+
 inline bool SimulationEngine::is_split_visible(const int w, const int u, const double2 &p_w) const
 
 {
@@ -2529,7 +2545,7 @@ inline double SimulationEngine::find_earliest_reflex_event_brute_force(
           const double2 p_u = wf_nodes_.pos[u] + tau * wf_nodes_.vel[u];
           const double2 p_v = wf_nodes_.pos[v] + tau * wf_nodes_.vel[v];
           const double s = math::line_point_factor(p_w, p_u, p_v);
-          if (s > 1e-5 && s < 1.0 - 1e-5) {
+          if (split_factor_on_edge(s, math::distance(p_u, p_v), std::max(eps, 1e-4))) {
             if (this->is_split_visible(w, u, p_w)) {
               earliest_t = std::min(earliest_t, current_time_ + tau);
             }
@@ -2556,7 +2572,7 @@ inline double SimulationEngine::find_earliest_reflex_event_brute_force(
         const double tau = -math::dot(dp, dv) / dv_sq;
         if (tau > 1e-11 && tau <= dt + 1e-9 && current_time_ + tau < earliest_t) {
           const double dist_at_tau = math::length(dp + tau * dv);
-          if (dist_at_tau < std::max(eps, 1e-5)) {
+          if (dist_at_tau < std::max(eps, 1e-4)) {
             earliest_t = std::min(earliest_t, current_time_ + tau);
           }
         }
@@ -2624,7 +2640,7 @@ inline double SimulationEngine::query_reflex_events_grid(const double eps,
           const double2 p_u = wf_nodes_.pos[u] + tau * wf_nodes_.vel[u];
           const double2 p_v = wf_nodes_.pos[v] + tau * wf_nodes_.vel[v];
           const double s = math::line_point_factor(p_w, p_u, p_v);
-          if (s > 1e-5 && s < 1.0 - 1e-5) {
+          if (split_factor_on_edge(s, math::distance(p_u, p_v), std::max(eps, 1e-4))) {
             if (this->is_split_visible(w, u, p_w)) {
               earliest_t = std::min(earliest_t, current_time_ + tau);
             }
@@ -2641,7 +2657,7 @@ inline double SimulationEngine::query_reflex_events_grid(const double eps,
           const double tau = -math::dot(dp, dv) / dv_sq;
           if (tau > 1e-11 && tau <= current_horizon + 1e-9 && current_time_ + tau < earliest_t) {
             const double dist_at_tau = math::length(dp + tau * dv);
-            if (dist_at_tau < std::max(eps, 1e-5)) {
+            if (dist_at_tau < std::max(eps, 1e-4)) {
               earliest_t = std::min(earliest_t, current_time_ + tau);
             }
           }
@@ -3103,9 +3119,18 @@ inline bool SimulationEngine::try_resolve_opposing_pair(const int e1,
     return false;
   }
 
-  if (std::abs(math::dot(wf_nodes_.pos[w] - wf_nodes_.pos[u], n1)) > cluster_tol ||
-      std::abs(math::dot(wf_nodes_.pos[z] - wf_nodes_.pos[u], n1)) > cluster_tol)
-  {
+  /* Both endpoints of the second edge must lie on the line of the first edge. Facing edges that
+   * are still slightly apart (on the interior side) are accepted with a larger tolerance: the
+   * event time is often determined by a coincident edge collapse (e.g. the short cap edge between
+   * two antiparallel edges), whose computed time can precede the exact meeting time of the
+   * antiparallel pair by a small amount. If the pair were rejected here, the two edges would pass
+   * through each other in the next step and leave an inverted wavefront pocket behind. */
+  const double facing_tol = (math::dot(n1, n2) < -0.9999) ?
+                                std::max(cluster_tol, OPPOSING_FACING_GAP_TOL) :
+                                cluster_tol;
+  const double gap_w = math::dot(wf_nodes_.pos[w] - wf_nodes_.pos[u], n1);
+  const double gap_z = math::dot(wf_nodes_.pos[z] - wf_nodes_.pos[u], n1);
+  if (gap_w < -cluster_tol || gap_w > facing_tol || gap_z < -cluster_tol || gap_z > facing_tol) {
     return false;
   }
 
@@ -3120,8 +3145,10 @@ inline bool SimulationEngine::try_resolve_opposing_pair(const int e1,
 
   processed_pairs.add(std::make_pair(e1, e2));
 
-  const double2 p_a = wf_nodes_.pos[u] + s_a * dir1;
-  const double2 p_b = wf_nodes_.pos[u] + s_b * dir1;
+  /* Place the ridge on the midline between the two (nearly) coincident edges. */
+  const double2 mid_offset = (0.25 * (gap_w + gap_z)) * n1;
+  const double2 p_a = wf_nodes_.pos[u] + s_a * dir1 + mid_offset;
+  const double2 p_b = wf_nodes_.pos[u] + s_b * dir1 + mid_offset;
   const int s_a_star = this->get_or_create_skel_node(p_a, cluster_tol);
   const int s_b_star = this->get_or_create_skel_node(p_b, cluster_tol);
 
@@ -3217,6 +3244,10 @@ inline bool SimulationEngine::try_resolve_opposing_pair(const int e1,
     {
       wf_nodes_.next_node[prev_u] = z;
       wf_nodes_.prev_node[z] = prev_u;
+      /* The trajectory of z bends at the ridge end-point, since its incoming wavefront edge
+       * changes. Later trails started from z must begin at the bend, not at its old node. */
+      wf_nodes_.pos[z] = p_a;
+      wf_nodes_.skel_node[z] = s_a_star;
       if (wf_nodes_.right_trail[prev_u].is_empty() ||
           wf_nodes_.right_trail[prev_u].last() != s_a_star)
       {
@@ -3254,6 +3285,9 @@ inline bool SimulationEngine::try_resolve_opposing_pair(const int e1,
     {
       wf_nodes_.next_node[prev_w] = v;
       wf_nodes_.prev_node[v] = prev_w;
+      /* The trajectory of v bends at the other ridge end-point (see above). */
+      wf_nodes_.pos[v] = p_b;
+      wf_nodes_.skel_node[v] = s_b_star;
       if (wf_nodes_.right_trail[prev_w].is_empty() ||
           wf_nodes_.right_trail[prev_w].last() != s_b_star)
       {
@@ -3712,10 +3746,11 @@ inline bool SimulationEngine::find_and_resolve_opposing_grid(
 
 {
   const int n = int(wf_nodes_.pos.size());
-  const double x_min = bbox_min.x - cluster_tol;
-  const double x_max = bbox_max.x + cluster_tol;
-  const double y_min = bbox_min.y - cluster_tol;
-  const double y_max = bbox_max.y + cluster_tol;
+  const double box_tol = std::max(cluster_tol, OPPOSING_FACING_GAP_TOL);
+  const double x_min = bbox_min.x - box_tol;
+  const double x_max = bbox_max.x + box_tol;
+  const double y_min = bbox_min.y - box_tol;
+  const double y_max = bbox_max.y + box_tol;
 
   grid_.init(x_min, y_min, x_max, y_max, active_edges_num);
   for (int i = 0; i < n; i++) {
@@ -3739,10 +3774,10 @@ inline bool SimulationEngine::find_and_resolve_opposing_grid(
     }
     const double2 &p_u = wf_nodes_.pos[i];
     const double2 &p_v = wf_nodes_.pos[next_i];
-    const double ex_min = std::min(p_u.x, p_v.x) - cluster_tol;
-    const double ex_max = std::max(p_u.x, p_v.x) + cluster_tol;
-    const double ey_min = std::min(p_u.y, p_v.y) - cluster_tol;
-    const double ey_max = std::max(p_u.y, p_v.y) + cluster_tol;
+    const double ex_min = std::min(p_u.x, p_v.x) - box_tol;
+    const double ex_max = std::max(p_u.x, p_v.x) + box_tol;
+    const double ey_min = std::min(p_u.y, p_v.y) - box_tol;
+    const double ey_max = std::max(p_u.y, p_v.y) + box_tol;
     grid_.insert(i, ex_min, ey_min, ex_max, ey_max);
   }
 
@@ -3771,10 +3806,10 @@ inline bool SimulationEngine::find_and_resolve_opposing_grid(
       continue;
     }
 
-    const double qx_min = std::min(wf_nodes_.pos[u].x, wf_nodes_.pos[v].x) - cluster_tol;
-    const double qx_max = std::max(wf_nodes_.pos[u].x, wf_nodes_.pos[v].x) + cluster_tol;
-    const double qy_min = std::min(wf_nodes_.pos[u].y, wf_nodes_.pos[v].y) - cluster_tol;
-    const double qy_max = std::max(wf_nodes_.pos[u].y, wf_nodes_.pos[v].y) + cluster_tol;
+    const double qx_min = std::min(wf_nodes_.pos[u].x, wf_nodes_.pos[v].x) - box_tol;
+    const double qx_max = std::max(wf_nodes_.pos[u].x, wf_nodes_.pos[v].x) + box_tol;
+    const double qy_min = std::min(wf_nodes_.pos[u].y, wf_nodes_.pos[v].y) - box_tol;
+    const double qy_max = std::max(wf_nodes_.pos[u].y, wf_nodes_.pos[v].y) + box_tol;
 
     current_query_id_++;
     if (current_query_id_ <= 0) {
@@ -4446,6 +4481,18 @@ inline void SimulationEngine::resolve_events_at_current_time(double eps)
   /* Resolve any opposing collinear/overlapping wavefront edges. */
   this->resolve_opposing_overlapping_edges(cluster_tol);
 
+  /* Resolving opposing edges reconnects wavefront nodes, so a node recorded above as the start
+   * of a collapsing edge may now start a different, long edge. Grouping such a stale entry would
+   * merge the far apart end-points of that edge into a single event cluster. */
+  collapsing_edges.remove_if([&](const int e) {
+    if (!wf_nodes_.is_active[e]) {
+      return true;
+    }
+    const int v = wf_nodes_.next_node[e];
+    return v < 0 || !wf_nodes_.is_active[v] ||
+           math::distance_squared(wf_nodes_.pos[v], wf_nodes_.pos[e]) >= cluster_tol * cluster_tol;
+  });
+
   Vector<VertPair> vert_collisions;
   Vector<SplitInfo> splits;
   this->collect_simultaneous_events(collapsing_edges, cluster_tol, vert_collisions, splits);
@@ -4985,13 +5032,29 @@ inline void SimulationEngine::rebuild_active_contours()
     }
   }
 
+  /* A loop is collapsed to its centroid when it is open, degenerate, or inverted. Small loops with
+   * non-positive oriented area have collapsed; inverted loops (negative oriented area) must be
+   * collapsed regardless of size.
+   * A hole remnant that has been reduced to a triangle by earlier events is collapsed as well.
+   * An untouched input hole that happens to be a triangle (all nodes born at t = 0) is a valid,
+   * expanding wavefront and must be kept.
+   * In an inward simulation, the solid interior domain is bounded by outer contours: when all
+   * outer contours have collapsed, surviving hole loops cannot collapse on their own. */
   for (CandidateContour &cand : candidates) {
+    bool is_hole_remnant_triangle = false;
+    if (cand.is_hole && current_time_ > 0.0 && cand.nodes.size() <= 3) {
+      for (const int node : cand.nodes) {
+        if (wf_nodes_.time_birth[node] > 0.0) {
+          is_hole_remnant_triangle = true;
+          break;
+        }
+      }
+    }
     const bool wrong_orientation =
         !cand.is_wire &&
         ((cand.nodes.size() <= 32 && cand.oriented_area <= 1e-6) || (cand.oriented_area < -1e-4) ||
-         (cand.is_hole &&
-          ((current_time_ > 0.0 && cand.nodes.size() <= 3) ||
-           (input_.direction == PropagationDirection::Inside && !has_active_outer))));
+         is_hole_remnant_triangle ||
+         (cand.is_hole && input_.direction == PropagationDirection::Inside && !has_active_outer));
     if (!cand.closed || cand.nodes.size() < 3 || wrong_orientation) {
       if (!cand.nodes.is_empty()) {
         double2 p_sum(0.0, 0.0);
@@ -5548,6 +5611,192 @@ inline void SimulationEngine::emit_inner_polygon_faces()
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Input Loop Sanitization
+ *
+ * The wavefront simulation requires every input loop to be a simple polygon. Real-world input
+ * (curves, font outlines, CAD exports) is sometimes only weakly simple:
+ *
+ * ```
+ *   Zero-width spike (antenna):            Pinch (vertex touching an edge of its own loop):
+ *
+ *   a -------- b ======== s                      \     /
+ *              <-- c                              \   /
+ *   (a -> b -> s -> c, with c between a and b)     \ /
+ *                                          ---------p---------
+ * ```
+ *
+ * A spike encloses no area and is removed. A pinch is resolved by inserting the touching vertex
+ * into the touched edge and splitting the loop at the now repeated vertex into two simple loops.
+ * \{ */
+
+struct SanitizedInput {
+  Vector<int> face_offsets_data;
+  Vector<int> face_vert_indices;
+  /** Maps each sanitized face to the input face it was derived from. */
+  Vector<int> face_map;
+  StraightSkeletonInput input;
+};
+
+/** Remove zero-width spikes: vertices where the boundary reverses direction by 180 degrees. */
+static bool remove_loop_spikes(Vector<int> &loop, const Span<double2> verts)
+{
+  bool changed = false;
+  bool modified = true;
+  while (modified && loop.size() >= 3) {
+    modified = false;
+    const int n = int(loop.size());
+    for (int i = 0; i < n; i++) {
+      const double2 &a = verts[loop[(i - 1 + n) % n]];
+      const double2 &b = verts[loop[i]];
+      const double2 &c = verts[loop[(i + 1) % n]];
+      const double2 d1 = b - a;
+      const double2 d2 = c - b;
+      const double l1_sq = math::length_squared(d1);
+      const double l2_sq = math::length_squared(d2);
+      const bool coincident = l1_sq < 1e-24 || l2_sq < 1e-24;
+      const double cross = math::cross(d1, d2);
+      const bool reversal = !coincident && math::dot(d1, d2) < 0.0 &&
+                            cross * cross <= 1e-14 * l1_sq * l2_sq;
+      if (coincident || reversal) {
+        loop.remove(i);
+        modified = true;
+        changed = true;
+        break;
+      }
+    }
+  }
+  return changed;
+}
+
+/**
+ * Split a loop at a vertex that touches one of the loop's own non-adjacent edges.
+ * Returns true and fills \a r_first and \a r_second when a split was performed.
+ */
+static bool split_loop_at_pinch(const Span<int> loop,
+                                const Span<double2> verts,
+                                const double tol,
+                                Vector<int> &r_first,
+                                Vector<int> &r_second)
+{
+  const int n = int(loop.size());
+  if (n < 6) {
+    return false;
+  }
+  /* Uniform grid over the loop's edges to keep the search near linear. */
+  double2 bmin(1e30, 1e30), bmax(-1e30, -1e30);
+  for (const int v : loop) {
+    math::min_max(verts[v], bmin, bmax);
+  }
+  const int res = std::max(1, int(std::sqrt(double(n))));
+  const double2 ext = math::max(bmax - bmin, double2(1e-12, 1e-12));
+  auto cell_of = [&](const double2 &p) {
+    const int cx = std::clamp(int((p.x - bmin.x) / ext.x * res), 0, res - 1);
+    const int cy = std::clamp(int((p.y - bmin.y) / ext.y * res), 0, res - 1);
+    return int2(cx, cy);
+  };
+  Array<Vector<int>> cells(res * res);
+  for (int i = 0; i < n; i++) {
+    const double2 &a = verts[loop[i]];
+    const double2 &b = verts[loop[(i + 1) % n]];
+    const int2 c0 = cell_of(math::min(a, b) - double2(tol, tol));
+    const int2 c1 = cell_of(math::max(a, b) + double2(tol, tol));
+    for (int cy = c0.y; cy <= c1.y; cy++) {
+      for (int cx = c0.x; cx <= c1.x; cx++) {
+        cells[cy * res + cx].append(i);
+      }
+    }
+  }
+  for (int k = 0; k < n; k++) {
+    const double2 &p = verts[loop[k]];
+    const int2 c = cell_of(p);
+    for (const int i : cells[c.y * res + c.x]) {
+      const int j = (i + 1) % n;
+      if (i == k || j == k || (i - 1 + n) % n == k) {
+        continue;
+      }
+      const double2 &a = verts[loop[i]];
+      const double2 &b = verts[loop[j]];
+      const double len_sq = math::distance_squared(a, b);
+      if (len_sq < 1e-24) {
+        continue;
+      }
+      const double s = math::dot(p - a, b - a) / len_sq;
+      if (s <= 0.0 || s >= 1.0) {
+        continue;
+      }
+      if (math::distance(p, a + s * (b - a)) > tol) {
+        continue;
+      }
+      /* Vertex k touches edge (i, j): the loop visits p twice, once at k and once between i and
+       * j. Split it into the two sub-loops between these visits. */
+      r_first.clear();
+      r_second.clear();
+      for (int m = k; m != j; m = (m + 1) % n) {
+        r_first.append(loop[m]);
+      }
+      for (int m = j; m != k; m = (m + 1) % n) {
+        r_second.append(loop[m]);
+      }
+      r_second.append(loop[k]);
+      /* r_first runs from k up to i, then implicitly back to p (= k). r_second runs from j to
+       * k, closing at p which lies on edge (i, j). */
+      return true;
+    }
+  }
+  return false;
+}
+
+static std::optional<SanitizedInput> sanitize_input_loops(const StraightSkeletonInput &input)
+{
+  const Span<double2> verts = input.vert;
+  const double tol = std::max(input.epsilon, 1e-7);
+  bool changed = false;
+  Vector<Vector<int>> loops;
+  Vector<int> face_map;
+  for (const int f : input.face_offsets.index_range()) {
+    Vector<Vector<int>> worklist;
+    worklist.append(Vector<int>(input.face_vert_indices.slice(input.face_offsets[f])));
+    while (!worklist.is_empty()) {
+      Vector<int> loop = worklist.pop_last();
+      changed |= remove_loop_spikes(loop, verts);
+      if (loop.size() < 3) {
+        changed = true;
+        continue;
+      }
+      Vector<int> first, second;
+      if (split_loop_at_pinch(loop, verts, tol, first, second)) {
+        changed = true;
+        worklist.append(std::move(first));
+        worklist.append(std::move(second));
+        continue;
+      }
+      if (std::abs(polygon_signed_area(loop.as_span(), verts)) < 1e-14) {
+        changed = true;
+        continue;
+      }
+      loops.append(std::move(loop));
+      face_map.append(f);
+    }
+  }
+  if (!changed) {
+    return std::nullopt;
+  }
+  SanitizedInput result;
+  result.face_offsets_data.append(0);
+  for (const Vector<int> &loop : loops) {
+    result.face_vert_indices.extend(loop.as_span());
+    result.face_offsets_data.append(int(result.face_vert_indices.size()));
+  }
+  result.face_map = std::move(face_map);
+  result.input = input;
+  result.input.face_offsets = OffsetIndices<int>(result.face_offsets_data.as_span());
+  result.input.face_vert_indices = result.face_vert_indices.as_span();
+  return result;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name PSLG Independent Component Partitioning
  * \{ */
 
@@ -5898,6 +6147,18 @@ StraightSkeletonOutput straight_skeleton_calc(const StraightSkeletonInput &input
   }
 
   const int segments = std::max(1, input.segments);
+
+  /* Make all input loops simple before simulating. The sanitized input refers to the same
+   * vertices, so only the face origin indices of the output need to be mapped back. */
+  if (std::optional<SanitizedInput> sanitized = sanitize_input_loops(input)) {
+    StraightSkeletonOutput output = straight_skeleton_calc(sanitized->input);
+    for (int &f : output.face_orig) {
+      if (f >= 0 && f < sanitized->face_map.size()) {
+        f = sanitized->face_map[f];
+      }
+    }
+    return output;
+  }
 
   if (std::optional<StraightSkeletonOutput> partitioned = try_partition_independent_components(
           input))
