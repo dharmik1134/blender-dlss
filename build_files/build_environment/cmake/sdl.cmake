@@ -16,6 +16,20 @@ if(ANDROID)
     # We have our own copy of the SDL Java activity sources
     -DSDL_ANDROID_JAR=OFF
   )
+elseif(OHOS)
+  set(SDL_EXTRA_ARGS
+    ${SDL_EXTRA_ARGS}
+    -DSDL_KMSDRM=OFF
+    -DSDL_JACK=OFF
+    -DSDL_ALSA=OFF
+    -DSDL_PULSEAUDIO=OFF
+    -DSDL_PIPEWIRE=OFF
+    -DSDL_X11=OFF
+    -DSDL_WAYLAND=OFF
+    -DSDL_UNIX_CONSOLE_BUILD=ON
+  )
+
+  # MKTODO: Patch-out pthread_setcanceltype
 elseif(UNIX AND NOT APPLE)
   set(SDL_EXTRA_ARGS
     ${SDL_EXTRA_ARGS}

@@ -1,6 +1,6 @@
 [binaries]
-c = '@CMAKE_C_COMPILER@'
-cpp = '@CMAKE_CPP_COMPILER@'
+c = ['@CMAKE_C_COMPILER@', '--target=@OHOS_LLVM@', '--sysroot=@CMAKE_SYSROOT@']
+cpp = ['@CMAKE_CPP_COMPILER@', '--target=@OHOS_LLVM@', '--sysroot=@CMAKE_SYSROOT@']
 ar = '@CMAKE_AR@'
 c_ld = '@CMAKE_C_COMPILER_LINKER@'
 cpp_ld = '@CMAKE_CXX_COMPILER_LINKER@'
@@ -15,13 +15,13 @@ cpu = '@OHOS_MESON_CPU@'
 endian = 'little'
 
 [built-in options]
-c_args = ['-D__MUSL__', '-O2', '-Wno-macro-redefinition', '-I@CMAKE_SYSROOT@/usr/include']
-cpp_args = ['-D__MUSL__', '-O2', '-std=c++20', '-Wno-macro-redefinition', '-I@CMAKE_SYSROOT@/usr/include']
+c_args = ['-D__MUSL__', '-O2', '-Wno-macro-redefinition']
+cpp_args = ['-D__MUSL__', '-O2', '-std=c++20', '-Wno-macro-redefinition']
 c_link_args = ['-fuse-ld=lld']
 cpp_link_args = ['-fuse-ld=lld']
 
 [project options]
-#gl = 'disabled'
+glx = 'no'
 x11 = false
 egl = 'yes'
 tests = false

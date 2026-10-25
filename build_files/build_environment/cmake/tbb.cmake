@@ -18,6 +18,12 @@ if(ANDROID)
     -DANDROID_ALLOW_UNDEFINED_VERSION_SCRIPT_SYMBOLS=TRUE
     -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--undefined-version
   )
+elseif(OHOS)
+  set(TBB_EXTRA_ARGS
+    ${TBB_EXTRA_ARGS}
+    -DCMAKE_CXX_FLAGS="-Wno-error=unused-command-line-argument"
+    -DCMAKE_C_FLAGS="-Wno-error=unused-command-line-argument"
+  )
 endif()
 # TBB does not use soversion by default unlike other libs, but it's needed
 # to avoid conflicts with incompatible TBB system libs in LD_LIBRARY_PATH
