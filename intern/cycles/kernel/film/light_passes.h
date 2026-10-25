@@ -965,6 +965,9 @@ ccl_device_inline void integrator_finalize_reservoir(KernelGlobals kg, // !!!: D
 {
   const bool use_restir = kernel_data.integrator.use_restir;
 
+const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index); // DEBUG ONLY
+const bool debug = (px % 61) == 0; // DEBUG ONLY
+
 // ccl_debug_printf("integrator_finalize_reservoir() FIN px=%u\n", INTEGRATOR_STATE(state, path, render_pixel_index));
 
   if (!use_restir) {
@@ -1002,6 +1005,7 @@ ccl_device_inline void integrator_finalize_reservoir(KernelGlobals kg, // !!!: D
   const bool finalize_ok = reservoir_finalize(&reservoir);
 
 if (finalize_ok) {
+  if (debug) {
   ccl_debug_printf(
       "\n=== DI integrator_finalize_reservoir(); AFTER FINALIZE px=%u ===\n\n"
       "finalize_ok=%d\n"
@@ -1018,6 +1022,7 @@ if (finalize_ok) {
       reservoir.reference.object,
       reservoir.reference.flags,
       reservoir.reference.type);
+  }
 }
 
   /* Avoid writing junk into the buffer.

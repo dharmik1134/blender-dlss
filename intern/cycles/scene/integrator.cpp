@@ -424,6 +424,7 @@ void Integrator::device_update(Device *device, DeviceScene *dscene, Scene *scene
   kintegrator->use_temporal = use_temporal;
   kintegrator->use_spatial_resampling = use_spatial_resampling;
   kintegrator->restir_unbiased = restir_unbiased;
+  kintegrator->restir_volume_visibility = restir_volume_visibility;
 
   kintegrator->restir_light_samples = restir_light_samples;
   kintegrator->restir_spatial_radius = restir_spatial_radius;

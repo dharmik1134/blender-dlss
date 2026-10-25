@@ -1308,59 +1308,98 @@ ccl_device_inline bool volume_russian_roulette_termination(
   return false;
 }
 
-// TODO(Tri): add stochastic volume transmittance.
-/* Binary surface occlusion from a volume scatter point towards a light sample.
- * NOTE: Volume-only boundary surfaces are not occluders. */
-ccl_device_inline bool volume_light_occluded(KernelGlobals kg,
-                                             const ccl_private ShaderData *sd,
-                                             const float3 P,
-                                             const ccl_private LightSample *ls)
+// TODO(Tri): Heterogeneous, overlapping & the world volume are not handled...
+/* Evaluate visibility from a volume scattering point to a light sample.
+ * true if an opaque surface blocks the light, otherwise, computes analytic transmittance
+ * through a single homogeneous volume containing the scattering point.
+ *
+ * Transmittance accounts for attenuation along the light path
+ * (Affects candidate weights in dense volumes or lights far away from the volume.)
+ *  Binary occlusion handles surface shadows. */
+ccl_device_inline bool volume_light_visibility(KernelGlobals kg,
+                                               const ccl_private ShaderData *sd,
+                                               const float3 P,
+                                               const ccl_private LightSample *ls,
+                                               const Spectrum sigma_t,
+                                               ccl_private Spectrum *transmittance)
 {
   Ray ray ccl_optional_struct_init;
   light_sample_to_volume_shadow_ray(sd, ls, P, &ray);
 
+const int dbg_id = (int)(fabsf(P.x * 131.0f + P.y * 17.0f + P.z * 7.0f)) % 97;
+const bool dbg = (dbg_id == 0);
+// const bool dbg = 1;
+
+  float inside_length = 0.0f;
+  float entry = 0.0f;
+  bool inside = true;
+  bool finished = false;
+
   for (int hit = 0; hit < 8; hit++) {
     Intersection isect ccl_optional_struct_init;
+
     if (!scene_intersect(kg, &ray, PATH_RAY_VISIBILITY_SHADOW_OPAQUE, &isect)) {
-// ccl_debug_printf("volume_light_occluded() scene_intersect() returned true\n!");
-      return false;
+      if (dbg) ccl_debug_printf("VIS miss hit=%d inside=%d entry=%f tmax=%f inside_len=%f\n",
+                                hit, (int)inside, (double)entry, (double)ray.tmax, (double)inside_length);
+
+      /* Accumulate the remaining segment if the ray ends inside the volume. */
+      if (inside && ray.tmax != FLT_MAX) {
+        inside_length += ray.tmax - entry;
+      }
+
+      finished = true;
+      break;
     }
 
     const int shader = intersection_get_shader(kg, &isect);
+    /* Opaque-surface Occlusion. */
     if (!(kernel_data_fetch(shaders, shader).flags & SD_HAS_ONLY_VOLUME)) {
-// ccl_debug_printf("volume_light_occluded() SD_HAS_ONLY_VOLUME is false!\n!");
+if (dbg) ccl_debug_printf("VIS BLOCKED hit=%d t=%f tmax=%f\n", hit, (double)isect.t, (double)ray.tmax);
       return true;
     }
+    if (dbg) ccl_debug_printf("VIS boundary hit=%d t=%f inside_before=%d entry=%f\n",
+                              hit, (double)isect.t, (int)inside, (double)entry);
 
-    /* Continue past the volume boundary. */
+    if (inside) {
+      inside_length += isect.t - entry;
+    }
+    else {
+      entry = isect.t;
+    }
+    inside = !inside;
+
     ray.tmin = intersection_t_offset(isect.t);
     ray.self.object = isect.object;
     ray.self.prim = isect.prim;
-
-// 
-// ccl_debug_printf("volume_light_occluded() hit=%d only_vol=%d t=%f\n", hit,
-//                  (int)((kernel_data_fetch(shaders, shader).flags & SD_HAS_ONLY_VOLUME) != 0),
-//                  (double)isect.t);
-//   }
-    if (!(kernel_data_fetch(shaders, shader).flags & SD_HAS_ONLY_VOLUME)) {
-      // ccl_debug_printf("volume_light_occluded() OCCLUDED hit=%d obj=%d prim=%d t=%f tmax=%f ls_type=%d\n",
-      //                   hit, isect.object, isect.prim, (double)isect.t, (double)ray.tmax, (int)ls->type);
-      return true;
-    }
   }
 
-  // ccl_debug_printf("volume_light_occluded() OCCLUDED loop exhausted\n");
-  return true;
+  if (!finished) {
+    if (dbg) ccl_debug_printf("VIS loop exhausted\n");
+    return true;
+  }
+
+  *transmittance = volume_color_transmittance(sigma_t, inside_length);
+
+  // Beer–Lambert T = exp(-sigma_t * inside_length)
+if (dbg) ccl_debug_printf("VIS done inside_len=%f T=(%f,%f,%f) sigma_t=(%f,%f,%f)\n",
+    (double)inside_length, (double)transmittance->x, (double)transmittance->y,
+    (double)transmittance->z, (double)sigma_t.x, (double)sigma_t.y, (double)sigma_t.z);
+
+  return false;
 }
 
-// Similar to radiance_eval(): target function is phase*light*geometry, with no transmittance
+// !!!(Tri): Spatial and temporal call volume_light_visibility once or twice...
+// TODO(Tri): The paper’s trick is to cache the visibility per sample
+
+// Similar to radiance_eval(): target function is phase × light × geometry, with no transmittance
 ccl_device float volume_radiance_eval(KernelGlobals kg, IntegratorState state,
                                       ccl_private ShaderData *sd,
                                       const ccl_private ShaderVolumePhases *phases,
                                       ccl_private LightSample *ls, ccl_private BsdfEval *radiance,
                                       ccl_private const LightSampleReference *ref,
                                       const float3 P,
-                                      const bool check_visibility)
+                                      const Spectrum sigma_t,
+                                      const bool use_visibility)
 {
   if (!(ls->pdf > 0.0f)) {
     bsdf_eval_init(radiance, zero_spectrum());
@@ -1383,12 +1422,18 @@ ccl_device float volume_radiance_eval(KernelGlobals kg, IntegratorState state,
 
   bsdf_eval_mul(radiance, light_eval * G);
 
-  const bool vol_occluded = volume_light_occluded(kg, sd, P, ls);
-  if (check_visibility && vol_occluded) {
-    bsdf_eval_init(radiance, zero_spectrum());
-    ccl_debug_printf("volume_radiance_eval(): check_visibility=%d vol_occluded=%d returned 0!\n",
-        check_visibility, vol_occluded);
-    return 0.0f;
+  if (use_visibility) {
+    Spectrum transmittance = one_spectrum();
+
+    const bool vol_vis = volume_light_visibility(kg, sd, P, ls, sigma_t, &transmittance);
+    // ccl_debug_printf("volume_radiance_eval(): vol_vis=%d failed!!\n", vol_vis);
+    if (vol_vis) {
+      // ccl_debug_printf("volume_radiance_eval(): vol_vis=%d returned 0!\n", vol_vis);
+      bsdf_eval_init(radiance, zero_spectrum());
+      return 0.0f;
+    }
+
+    bsdf_eval_mul(radiance, transmittance);
   }
 
   return phase_pdf;
@@ -2679,11 +2724,6 @@ ccl_device_forceinline void integrate_volume_create_shadow_path(
 /* TODO(Tri): ReSTIR volume pixels use distance sampling only. Equiangular sampling would need
    the scatter position to depend on one of the candidates, which breaks reuse.
    The paper has the same limitation... */
-// !!!: Spot-Light:
-/* TODO(Tri): Spot lights lose the cone-limited distance sampling of the legacy path, so fewer
-   scatter samples land inside the cone. Sample the distance from a mixture over the per-light
-   valid ranges to recover it. */
-
 /* Path tracing: sample point on light and evaluate light shader, then
  * queue shadow ray to be traced. */
 ccl_device_forceinline void integrate_volume_direct_light(
@@ -2793,9 +2833,10 @@ const int pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
       }
 
       BsdfEval cand_radiance;
-      const bool visibility = kernel_data.integrator.restir_volume_visibility;
+      const bool vis = kernel_data.integrator.restir_volume_visibility;
       const float cand_phase_pdf = volume_radiance_eval(
-          kg, state, (ShaderData *)sd, phases, &cand, &cand_radiance, &cand_ref, P, visibility);
+          kg, state, (ShaderData *)sd, phases, &cand, 
+          &cand_radiance, &cand_ref, P, result.direct_sigma_t, vis);
       bsdf_eval_mul(&cand_radiance, sigma_st);
 
       reservoir_add_light_sample(&reservoir,

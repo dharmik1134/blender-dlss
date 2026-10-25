@@ -741,7 +741,6 @@ ccl_device_forceinline ShaderEvalResult integrate_surface_nee_legacy(
   return SHADER_EVAL_OK;
 }
 
-
 /* ReSTIR DI epilogue: the winning candidate is written to the persistent
  * reservoir and its shadow ray is deferred to a later kernel, where it will
  * be temporally/spatially resampled before being traced. */
@@ -820,10 +819,10 @@ ccl_device_forceinline ShaderEvalResult integrate_surface_nee_shade_indirect(
 */
 ccl_device_inline void restir_dbg_nee(IntegratorState state, const int reason)
 {
-  if (INTEGRATOR_STATE(state, path, bounce) == 0) {
-    ccl_debug_printf("NEE px=%u reason=%d\n",
-                     INTEGRATOR_STATE(state, path, render_pixel_index), reason);
-  }
+  // if (INTEGRATOR_STATE(state, path, bounce) == 0) {
+  //   ccl_debug_printf("NEE px=%u reason=%d\n",
+  //                    INTEGRATOR_STATE(state, path, render_pixel_index), reason);
+  // }
 }
 
 /*

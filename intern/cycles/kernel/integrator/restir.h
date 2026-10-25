@@ -158,9 +158,9 @@ ccl_device bool integrator_final_volume(KernelGlobals kg, IntegratorState state,
     return false;
   }
 
-  const bool visibility = kernel_data.integrator.restir_volume_visibility;
+  /* use_visibility=false since legacy shadow path applies occlusion and transmittance. */
   volume_radiance_eval(
-      kg, state, &sd, &phases, &stored.light, &stored.radiance, &stored.reference, P, visibility);
+      kg, state, &sd, &phases, &stored.light, &stored.radiance, &stored.reference, P, sigma_t, false);
   /* Target = sigma_s * T(t_sel - tmin) * phase * L * G. The distance pdf is in the stored W. */
   bsdf_eval_mul(&stored.radiance, sigma_s * volume_color_transmittance(sigma_t, t_sel - r[35]));
 
