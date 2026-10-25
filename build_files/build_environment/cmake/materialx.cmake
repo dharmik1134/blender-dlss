@@ -43,6 +43,9 @@ if(ANDROID OR OHOS)
 
     # Python bindings: Explicitly link against the shared Python lib.
     -DPYTHON_LIBRARY=${LIBDIR}/python/lib/libpython${PYTHON_SHORT_VERSION}${SHAREDLIBEXT}
+
+    # MKTODO: Move me
+    -DOHOS_ALLOW_UNDEFINED_SYMBOLS=TRUE
   )
 endif()
 
