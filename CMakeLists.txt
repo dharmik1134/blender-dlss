@@ -1653,10 +1653,16 @@ if(WITH_HARDENING)
       add_check_c_compiler_flags(
         _hardening_cflags
         C_STACK_PROTECTOR_STRONG -fstack-protector-strong
-        C_STACK_CLASH_PROTECTION -fstack-clash-protection
         C_TRIVIAL_AUTO_VAR_INIT_ZERO -ftrivial-auto-var-init=zero
         C_CF_PROTECTION_FULL -fcf-protection=full
       )
+      # Unused on macOS, which always probes large stack allocations.
+      if(NOT APPLE)
+        add_check_c_compiler_flags(
+          _hardening_cflags
+          C_STACK_CLASH_PROTECTION -fstack-clash-protection
+        )
+      endif()
       string(APPEND _hardening_cflags
         " -D_GLIBCXX_ASSERTIONS"
         " -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST"

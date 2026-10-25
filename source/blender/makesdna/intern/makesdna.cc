@@ -80,7 +80,7 @@ extern int debugSDNA; /* Defined in `dna_parse.cc`. */
   ((void)0)
 
 /* stub for BLI_abort() */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(WITH_HARDENING)
 void BLI_system_backtrace(FILE *fp)
 {
   (void)fp;

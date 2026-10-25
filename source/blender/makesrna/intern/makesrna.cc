@@ -50,12 +50,12 @@ static CLG_LogRef LOG = {"makesrna"};
 static int debugSRNA = 0;
 
 /* stub for BLI_abort() */
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(WITH_HARDENING)
 void BLI_system_backtrace(FILE *fp)
 {
   (void)fp;
 }
-#endif /* !NDEBUG */
+#endif
 
 /* Replace if different */
 #define TMP_EXT ".tmp"
