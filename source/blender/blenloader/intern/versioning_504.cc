@@ -98,6 +98,28 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       }
     }
   }
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
+    FOREACH_NODETREE_BEGIN (bmain, node_tree, id) {
+      if (node_tree->type != NTREE_COMPOSIT) {
+        continue;
+      }
+      for (bNode &node : node_tree->nodes) {
+        if (!STREQ(node.idname, "CompositorNodeGlare")) {
+          continue;
+        }
+        if (bke::node_find_socket(node, SOCK_IN, "Streaks Length Mode"_ustr)) {
+          continue;
+        }
+        /* Preserve iterations, fade, and their existing links and animation. New nodes use
+         * relative length, while old nodes keep the original filter and attenuation. */
+        bNodeSocket &mode = version_node_add_socket(
+            *node_tree, node, SOCK_IN, "NodeSocketMenu", "Streaks Length Mode");
+        mode.default_value_typed<bNodeSocketValueMenu>()->value = 0;
+      }
+    }
+    FOREACH_NODETREE_END;
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.

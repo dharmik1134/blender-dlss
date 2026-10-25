@@ -147,6 +147,17 @@ COMPUTE_SOURCE("compositor_glare_streaks_accumulate.glsl")
 DO_STATIC_COMPILATION()
 GPU_SHADER_CREATE_END()
 
+GPU_SHADER_CREATE_INFO(compositor_glare_streaks_accumulate_soft)
+LOCAL_GROUP_SIZE(16, 16)
+PUSH_CONSTANT(float, attenuation_factor)
+PUSH_CONSTANT(float2, perpendicular)
+SAMPLER(0, sampler2D, streak_tx)
+SAMPLER(1, sampler2D, weights_tx)
+IMAGE(0, SFLOAT_16_16_16_16, read_write, image2D, accumulated_streaks_img)
+COMPUTE_SOURCE("compositor_glare_streaks_accumulate_soft.glsl")
+DO_STATIC_COMPILATION()
+GPU_SHADER_CREATE_END()
+
 /* -----
  * Bloom
  * ----- */

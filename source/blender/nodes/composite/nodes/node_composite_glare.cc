@@ -30,6 +30,8 @@
 #include "DNA_node_types.h"
 #include "DNA_scene_types.h"
 
+#include "NOD_socket_usage_inference.hh"
+
 #include "GPU_shader.hh"
 #include "GPU_state.hh"
 #include "GPU_texture.hh"
@@ -37,6 +39,7 @@
 #include "COM_algorithm_convolve.hh"
 #include "COM_algorithm_symmetric_separable_blur.hh"
 #include "COM_node_operation.hh"
+#include "COM_symmetric_separable_blur_weights.hh"
 #include "COM_utilities.hh"
 #include "COM_utilities_diagonals.hh"
 
@@ -81,6 +84,25 @@ static const EnumPropertyItem kernel_data_type_items[] = {
      N_("Color"),
      N_("The kernel is a color and each channel of the kernel will be convolved with each "
         "respective channel in the input")},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+enum class StreaksLengthMode : int8_t {
+  Legacy = 0,
+  Relative = 1,
+};
+
+static const EnumPropertyItem streaks_length_mode_items[] = {
+    {int(StreaksLengthMode::Relative),
+     "RELATIVE",
+     0,
+     N_("Length"),
+     N_("Control the streak length relative to the image")},
+    {int(StreaksLengthMode::Legacy),
+     "LEGACY",
+     0,
+     N_("Legacy"),
+     N_("Control the streaks using iterations and fade")},
     {0, nullptr, 0, nullptr, nullptr},
 };
 
@@ -185,6 +207,14 @@ static void node_declare(NodeDeclarationBuilder &b)
       .max(5)
       .usage_by_menu("Type"_ustr,
                      {CMP_NODE_GLARE_SIMPLE_STAR, CMP_NODE_GLARE_GHOST, CMP_NODE_GLARE_STREAKS})
+      .usage_inference(
+          [](const socket_usage_inference::SocketUsageParams &params) -> std::optional<bool> {
+            return params.menu_input_may_be("Type"_ustr, CMP_NODE_GLARE_SIMPLE_STAR) ||
+                   params.menu_input_may_be("Type"_ustr, CMP_NODE_GLARE_GHOST) ||
+                   (params.menu_input_may_be("Type"_ustr, CMP_NODE_GLARE_STREAKS) &&
+                    params.menu_input_may_be("Streaks Length Mode"_ustr,
+                                             int(StreaksLengthMode::Legacy)));
+          })
       .description(
           "The number of ghosts for Ghost glare or the quality and spread of Glare for Streaks "
           "and Simple Star");
@@ -194,6 +224,13 @@ static void node_declare(NodeDeclarationBuilder &b)
       .max(1.0f)
       .subtype(PROP_FACTOR)
       .usage_by_menu("Type"_ustr, {CMP_NODE_GLARE_SIMPLE_STAR, CMP_NODE_GLARE_STREAKS})
+      .usage_inference(
+          [](const socket_usage_inference::SocketUsageParams &params) -> std::optional<bool> {
+            return params.menu_input_may_be("Type"_ustr, CMP_NODE_GLARE_SIMPLE_STAR) ||
+                   (params.menu_input_may_be("Type"_ustr, CMP_NODE_GLARE_STREAKS) &&
+                    params.menu_input_may_be("Streaks Length Mode"_ustr,
+                                             int(StreaksLengthMode::Legacy)));
+          })
       .description("Streak fade-out factor");
   glare_panel.add_input<decl::Float>("Color Modulation"_ustr)
       .default_value(0.25)
@@ -240,6 +277,30 @@ static void node_declare(NodeDeclarationBuilder &b)
       .structure_type(StructureType::Dynamic)
       .usage_by_menu("Kernel Data Type"_ustr, int(KernelDataType::Color))
       .compositor_realization_mode(CompositorInputRealizationMode::Transforms);
+
+  /* Append new inputs to preserve the indices used by existing animation paths. */
+  glare_panel.add_input<decl::Menu>("Length Mode"_ustr, "Streaks Length Mode"_ustr)
+      .default_value(StreaksLengthMode::Relative)
+      .static_items(streaks_length_mode_items)
+      .usage_by_menu("Type"_ustr, CMP_NODE_GLARE_STREAKS);
+  glare_panel.add_input<decl::Float>("Length"_ustr, "Streaks Length"_ustr)
+      .default_value(0.15f)
+      .min(0.0f)
+      .max(1.0f)
+      .subtype(PROP_FACTOR)
+      .usage_by_menu("Streaks Length Mode"_ustr, int(StreaksLengthMode::Relative))
+      .description(
+          "Distance at which an unmodulated, axis-aligned streak falls to one percent of its "
+          "center intensity, relative to the shorter image dimension");
+  glare_panel.add_input<decl::Float>("Softness"_ustr, "Streaks Softness"_ustr)
+      .default_value(0.0f)
+      .min(0.0f)
+      .max(1000.0f)
+      .subtype(PROP_PIXEL)
+      .usage_by_menu("Type"_ustr, CMP_NODE_GLARE_STREAKS)
+      .description(
+          "Gaussian blur radius perpendicular to each streak, in input image pixels. "
+          "Spreads the streak across its width and lowers its peak brightness");
 }
 
 static void node_init(bNodeTree * /*ntree*/, bNode *node)
@@ -1147,7 +1208,7 @@ class GlareOperation : public NodeOperation {
     for (const int streak_index : IndexRange(get_number_of_streaks())) {
       const float2 streak_direction = compute_streak_direction(streak_index);
       Result streak_result = apply_streak_filter(highlights, streak_direction);
-      this->accumulate_streak(streak_result, accumulated_streaks_result);
+      this->accumulate_streak(streak_result, accumulated_streaks_result, streak_direction);
       streak_result.release();
     }
 
@@ -1295,23 +1356,46 @@ class GlareOperation : public NodeOperation {
     return input;
   }
 
-  void accumulate_streak(const Result &streak_result, Result &accumulated_streaks_result)
+  void accumulate_streak(const Result &streak_result,
+                         Result &accumulated_streaks_result,
+                         const float2 &streak_direction)
   {
     if (this->context().use_gpu()) {
-      this->accumulate_streak_gpu(streak_result, accumulated_streaks_result);
+      this->accumulate_streak_gpu(streak_result, accumulated_streaks_result, streak_direction);
+    }
+    else if (this->get_streak_softness() > 0.0f) {
+      this->accumulate_soft_streak_cpu(
+          streak_result, accumulated_streaks_result, streak_direction);
     }
     else {
       this->accumulate_streak_cpu(streak_result, accumulated_streaks_result);
     }
   }
 
-  void accumulate_streak_gpu(const Result &streak_result, Result &accumulated_streaks_result)
+  void accumulate_streak_gpu(const Result &streak_result,
+                             Result &accumulated_streaks_result,
+                             const float2 &streak_direction)
   {
-    gpu::Shader *shader = this->context().get_shader("compositor_glare_streaks_accumulate");
+    const float radius = this->get_streak_softness();
+    const bool use_softness = radius > 0.0f;
+    gpu::Shader *shader = this->context().get_shader(
+        use_softness ? "compositor_glare_streaks_accumulate_soft" :
+                       "compositor_glare_streaks_accumulate");
     GPU_shader_bind(shader);
 
     const float attenuation_factor = this->compute_streak_attenuation_factor();
     GPU_shader_uniform_1f(shader, "attenuation_factor", attenuation_factor);
+
+    const Result *weights = nullptr;
+    if (use_softness) {
+      weights = &this->context().cache_manager().symmetric_separable_blur_weights.get(
+          this->context(), math::FilterKernel::Gauss, radius);
+      weights->bind_as_texture(shader, "weights_tx");
+      const float2 perpendicular = float2(-streak_direction.y, streak_direction.x);
+      GPU_shader_uniform_2fv(shader, "perpendicular", perpendicular);
+      GPU_texture_filter_mode(streak_result, true);
+      GPU_texture_extend_mode(streak_result, GPU_SAMPLER_EXTEND_MODE_CLAMP_TO_BORDER);
+    }
 
     streak_result.bind_as_texture(shader, "streak_tx");
     accumulated_streaks_result.bind_as_image(shader, "accumulated_streaks_img", true);
@@ -1320,7 +1404,38 @@ class GlareOperation : public NodeOperation {
 
     streak_result.unbind_as_texture();
     accumulated_streaks_result.unbind_as_image();
+    if (weights) {
+      weights->unbind_as_texture();
+    }
     GPU_shader_unbind();
+  }
+
+  /* Blur each direction across its width before summing. Fuse the blur and accumulation to
+   * avoid an additional full-size image and dispatch for each streak. */
+  void accumulate_soft_streak_cpu(const Result &streak,
+                                  Result &accumulated_streaks,
+                                  const float2 &streak_direction)
+  {
+    const Result &weights = this->context().cache_manager().symmetric_separable_blur_weights.get(
+        this->context(), math::FilterKernel::Gauss, this->get_streak_softness());
+    const float attenuation_factor = this->compute_streak_attenuation_factor();
+    const int2 size = streak.domain().data_size;
+    const float2 perpendicular = float2(-streak_direction.y, streak_direction.x) / float2(size);
+
+    parallel_for(size, [&](const int2 texel) {
+      const float2 coordinates = (float2(texel) + 0.5f) / float2(size);
+      float4 softened_streak = float4(streak.load_pixel<Color>(texel)) *
+                               weights.load_pixel<float>(int2(0));
+      for (const int i : IndexRange(weights.domain().data_size.x).drop_front(1)) {
+        const float2 offset = perpendicular * i;
+        const float4 positive = float4(streak.sample_bilinear_zero<Color>(coordinates + offset));
+        const float4 negative = float4(streak.sample_bilinear_zero<Color>(coordinates - offset));
+        softened_streak += (positive + negative) * weights.load_pixel<float>(int2(i, 0));
+      }
+      const float4 current = float4(accumulated_streaks.load_pixel<Color>(texel));
+      const float4 combined = current + softened_streak * attenuation_factor;
+      accumulated_streaks.store_pixel(texel, Color(float4(combined.xyz(), 1.0f)));
+    });
   }
 
   void accumulate_streak_cpu(const Result &streak, Result &accumulated_streaks)
@@ -1344,7 +1459,37 @@ class GlareOperation : public NodeOperation {
    * by substituting the two aforementioned cases. */
   float compute_streak_attenuation_factor()
   {
+    if (this->use_streak_length()) {
+      /* An axis-aligned impulse has a center value of 2^-iterations before attenuation.
+       * Keep that value at the legacy three-iteration reference, 1/24, when the iteration
+       * count changes. This does not normalize the energy or the number of streaks. */
+      return std::ldexp(1.0f, this->get_number_of_iterations()) / 24.0f;
+    }
     return 1.0f / (MAX_GLARE_ITERATIONS + 1 - get_number_of_iterations());
+  }
+
+  bool use_streak_length()
+  {
+    return this->get_type() == CMP_NODE_GLARE_STREAKS &&
+           this->get_input("Streaks Length Mode").get_single_value_default<MenuValue>().value ==
+               int(StreaksLengthMode::Relative);
+  }
+
+  float get_streak_length()
+  {
+    const float relative_length = math::clamp(
+        this->get_input("Streaks Length").get_single_value_default<float>(), 0.0f, 1.0f);
+    /* Map the target length in the working image, including Quality downsampling. The
+     * existing filter still samples at 1, 4, 16, ... pixels in that image. */
+    const int2 size = this->get_glare_image_domain().data_size;
+    return relative_length * math::min(size.x, size.y);
+  }
+
+  float get_streak_softness()
+  {
+    const float radius = math::clamp(
+        this->get_input("Streaks Softness").get_single_value_default<float>(), 0.0f, 1000.0f);
+    return radius / this->get_quality_factor();
   }
 
   /* Given the index of the streak in the [0, Number Of Streaks - 1] range, compute the unit
@@ -2767,11 +2912,27 @@ class GlareOperation : public NodeOperation {
 
   int get_number_of_iterations()
   {
+    if (this->use_streak_length()) {
+      /* The support after n iterations is 4^n - 1 pixels. Select the smallest support
+       * covering the target without logarithms at the integer transition boundaries. */
+      const float length = this->get_streak_length();
+      int iterations = 0;
+      float support = 0.0f;
+      while (support < length) {
+        support = support * 4.0f + 3.0f;
+        iterations++;
+      }
+      return iterations;
+    }
     return math::clamp(this->get_input("Iterations").get_single_value_default<int>(), 2, 5);
   }
 
   float get_fade()
   {
+    if (this->use_streak_length()) {
+      const float length = this->get_streak_length();
+      return length > 0.0f ? std::pow(0.01f, 1.0f / length) : 0.0f;
+    }
     return math::clamp(this->get_input("Fade").get_single_value_default<float>(), 0.75f, 1.0f);
   }
 
