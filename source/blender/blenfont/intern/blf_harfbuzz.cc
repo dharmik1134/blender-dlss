@@ -153,6 +153,16 @@ static void blf_hb_font_style_set(hb_font_t *hb_font,
   hb_font_set_var_coords_design(hb_font, var_coords, uint(var_coords_num));
 }
 
+static bool blf_char_is_default_ignorable(const char32_t c)
+{
+  return ELEM(c, 0x00AD, 0x034F, 0x061C, 0x3164, 0xFEFF, 0xFFA0) || (c >= 0x115F && c <= 0x1160) ||
+         (c >= 0x17B4 && c <= 0x17B5) || (c >= 0x180B && c <= 0x180F) ||
+         (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E) ||
+         (c >= 0x2060 && c <= 0x206F) || (c >= 0xFE00 && c <= 0xFE0F) ||
+         (c >= 0xFFF0 && c <= 0xFFF8) || (c >= 0x1BCA0 && c <= 0x1BCA3) ||
+         (c >= 0x1D173 && c <= 0x1D17A) || (c >= 0xE0000 && c <= 0xE0FFF);
+}
+
 ShapingData::ShapingData(FontBLF *font,
                          GlyphCacheBLF *gc,
                          const char *str,
@@ -163,10 +173,12 @@ ShapingData::ShapingData(FontBLF *font,
     return;
   }
 
+  const bool show_invisibles = (font->flags & BLF_SHOW_INVISIBLES) != 0;
   ShapingCacheKey cache_key = {std::string(str, BLI_strnlen(str, len)),
                                use_preferences ? blf_font_otf_features_default() :
                                                  blf_font_otf_features_base(),
-                               use_preferences};
+                               use_preferences,
+                               show_invisibles};
   if (gc && load_from_cache(font, gc, cache_key)) {
     return;
   }
@@ -194,6 +206,9 @@ ShapingData::ShapingData(FontBLF *font,
   if (!hb_buf) {
     hb_font_destroy(main_hb_font);
     return; /* Out of memory. */
+  }
+  if (show_invisibles) {
+    hb_buffer_set_flags(hb_buf, HB_BUFFER_FLAG_PRESERVE_DEFAULT_IGNORABLES);
   }
 
   /* Include space for null terminator. */
@@ -307,6 +322,11 @@ ShapingData::ShapingData(FontBLF *font,
       const uint32_t cluster = std::min(hb_glyph_info[i].cluster, uint32_t(char_count - 1));
       const char32_t codepoint = str32[cluster];
       GlyphBLF *g = blf_glyph_ensure(font, gc, codepoint, glyph_id, segment_font);
+      if (show_invisibles && blf_char_is_default_ignorable(codepoint) &&
+          (codepoint == 0x00AD || !g || !g->font || (g->font->flags & BLF_LAST_RESORT)))
+      {
+        continue;
+      }
       const bool is_control = codepoint < 32;
       int advance;
       if (is_control && !g) {

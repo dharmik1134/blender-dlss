@@ -267,6 +267,29 @@ TEST_F(BlfShapingTest, script_fallback_disabled)
   close_font(id);
 }
 
+TEST_F(BlfShapingTest, show_invisibles)
+{
+  const char cgj[] = "x\xCD\x8Fx";
+  const char word_joiner[] = "x\xE2\x81\xA0x";
+  const char selector[] = "x\xEF\xB8\x8Fx";
+  const char soft_hyphen[] = "x\xC2\xADx";
+  const int id = open_font("noto_fonts/NotoSans-Regular.otf");
+  BLF_enable(id, BLF_NO_FALLBACK);
+  BLF_size(id, 100.0f);
+  const float width = BLF_width(id, "xx", 2);
+  const float height = BLF_height(id, "xx", 2);
+  EXPECT_EQ(BLF_width(id, word_joiner, sizeof(word_joiner)), width);
+  EXPECT_EQ(BLF_height(id, cgj, sizeof(cgj)), height);
+
+  BLF_enable(id, BLF_SHOW_INVISIBLES);
+  EXPECT_GT(BLF_width(id, word_joiner, sizeof(word_joiner)), width);
+  EXPECT_EQ(BLF_width(id, cgj, sizeof(cgj)), width);
+  EXPECT_GT(BLF_height(id, cgj, sizeof(cgj)), height);
+  EXPECT_EQ(BLF_width(id, selector, sizeof(selector)), width);
+  EXPECT_EQ(BLF_width(id, soft_hyphen, sizeof(soft_hyphen)), width);
+  close_font(id);
+}
+
 class BlfWrappingMinimalTest : public bke::BlenderGTestBase {};
 
 TEST_F(BlfWrappingMinimalTest, wrap_overflow_ascii)

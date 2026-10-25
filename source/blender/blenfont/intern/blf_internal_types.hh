@@ -205,10 +205,11 @@ struct ShapingCacheKey {
   std::string text;
   FeatureSet features;
   bool use_preferences = true;
+  bool show_invisibles = false;
 
   uint64_t hash() const
   {
-    uint64_t hash = get_default_hash(this->text, this->use_preferences);
+    uint64_t hash = get_default_hash(this->text, this->use_preferences, this->show_invisibles);
     for (const OTFFeature &feature : this->features) {
       hash = get_default_hash(hash, feature.tag, feature.value);
     }
@@ -218,7 +219,7 @@ struct ShapingCacheKey {
   friend bool operator==(const ShapingCacheKey &a, const ShapingCacheKey &b)
   {
     return a.text == b.text && a.use_preferences == b.use_preferences &&
-           a.features.as_span() == b.features.as_span();
+           a.show_invisibles == b.show_invisibles && a.features.as_span() == b.features.as_span();
   }
 };
 

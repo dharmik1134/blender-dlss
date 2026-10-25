@@ -960,6 +960,7 @@ PyObject *BPyInit_blf()
   PyModule_AddIntConstant(mod, "SHADOW", BLF_SHADOW);
   PyModule_AddIntConstant(mod, "WORD_WRAP", BLF_WORD_WRAP);
   PyModule_AddIntConstant(mod, "NO_FALLBACK", BLF_NO_FALLBACK);
+  PyModule_AddIntConstant(mod, "SHOW_INVISIBLES", BLF_SHOW_INVISIBLES);
 
   /* `blf.types` */
   PyModule_AddObject(mod, "types", (submodule = BPyInit_blf_types()));

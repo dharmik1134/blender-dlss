@@ -60,6 +60,7 @@ enum FontFlags {
   BLF_RENDER_SUBPIXELAA = 1 << 18,
   /** Do not look in other fonts when a glyph is not found in this font. */
   BLF_NO_FALLBACK = 1 << 19,
+  BLF_SHOW_INVISIBLES = 1 << 20,
 };
 ENUM_OPERATORS(FontFlags);
 
