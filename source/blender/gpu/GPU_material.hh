@@ -52,6 +52,8 @@ struct bNodeTree;
 enum eGPUMaterialEngine {
   GPU_MAT_EEVEE,
   GPU_MAT_COMPOSITOR,
+  /** Compute shaders that evaluate geometry node fields. */
+  GPU_MAT_GEOMETRY_NODES,
   GPU_MAT_ENGINE_MAX,
 };
 

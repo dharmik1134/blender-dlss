@@ -60,6 +60,7 @@ set(INC
   ../compositor/cached_resources
   ../editors/include
   ../depsgraph
+  ../gpu/intern
   ../makesrna
   ../modifiers
 
@@ -84,6 +85,8 @@ set(SRC
   intern/geometry_nodes_execute.cc
   intern/geometry_nodes_foreach_geometry_element_zone.cc
   intern/geometry_nodes_gizmos.cc
+  intern/geometry_nodes_gpu_field.cc
+  intern/geometry_nodes_gpu_field_operation.hh
   intern/geometry_nodes_lazy_function.cc
   intern/geometry_nodes_physics_bundles.cc
   intern/geometry_nodes_repeat_zone.cc
@@ -141,6 +144,7 @@ set(SRC
   NOD_geometry_nodes_closure_signature.hh
   NOD_geometry_nodes_execute.hh
   NOD_geometry_nodes_gizmos.hh
+  NOD_geometry_nodes_gpu_field.hh
   NOD_geometry_nodes_lazy_function.hh
   NOD_geometry_nodes_list.hh
   NOD_geometry_nodes_list_fwd.hh

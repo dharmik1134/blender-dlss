@@ -46,7 +46,8 @@ template<typename T> constexpr bool is_GeoNodesMultiInput_v<GeoNodesMultiInput<T
 
 /**
  * Executes a multi-function. If all inputs are single values, the results will also be single
- * values. If any input is a field, the outputs will also be fields.
+ * values. If any input is a field, the outputs will also be fields. The fields remember the
+ * \a source_node that the function belongs to, if there is one.
  */
 [[nodiscard]] bool execute_multi_function_on_value_variant(
     const mf::MultiFunction &fn,
@@ -54,7 +55,8 @@ template<typename T> constexpr bool is_GeoNodesMultiInput_v<GeoNodesMultiInput<T
     Span<bke::SocketValueVariant *> input_values,
     Span<bke::SocketValueVariant *> output_values,
     GeoNodesUserData *user_data,
-    std::string &r_error_message);
+    std::string &r_error_message,
+    const bNode *source_node = nullptr);
 
 [[nodiscard]] inline bool execute_multi_function_on_value_variant(
     const std::shared_ptr<mf::MultiFunction> &owned_fn,

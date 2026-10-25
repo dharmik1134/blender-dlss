@@ -6,6 +6,7 @@
 #include "UI_resources.hh"
 
 #include "NOD_geo_capture_attribute.hh"
+#include "NOD_geometry_nodes_gpu_field.hh"
 #include "NOD_socket_items_blend.hh"
 #include "NOD_socket_items_ops.hh"
 #include "NOD_socket_items_ui.hh"
@@ -194,8 +195,19 @@ static void node_geo_exec(GeoNodeExecParams params)
   const Array<StringRef> out_attribute_name_refs = out_attribute_names.as_span();
 
   const auto capture_on = [&](GeometryComponent &component) {
-    bke::try_capture_fields_on_geometry(
+    const Vector<bool> captured_on_gpu = gpu_field::try_capture_fields_on_gpu(
         component, out_attribute_name_refs, domain, selection, fields);
+    Vector<StringRef> cpu_names;
+    Vector<GField> cpu_fields;
+    for (const int i : fields.index_range()) {
+      if (!captured_on_gpu[i]) {
+        cpu_names.append(out_attribute_name_refs[i]);
+        cpu_fields.append(fields[i]);
+      }
+    }
+    if (!cpu_fields.is_empty()) {
+      bke::try_capture_fields_on_geometry(component, cpu_names, domain, selection, cpu_fields);
+    }
     /* Changing of the anonymous attributes may require removing attributes that are no longer
      * needed. */
     clean_unused_attributes(

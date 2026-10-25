@@ -558,6 +558,11 @@ set(GLSL_SRC
 
   shaders/gpu_shader_codegen_lib.glsl
 
+  shaders/geometry_field/gpu_shader_geometry_field_eval.glsl
+  shaders/geometry_field/gpu_shader_geometry_field_main.glsl
+  shaders/geometry_field/gpu_shader_geometry_field_store.glsl
+  shaders/geometry_field/gpu_shader_geometry_field_store_lib.glsl
+
   shaders/python/gpu_shader_python_base.glsl
   shaders/python/gpu_shader_python_colorspace_lib.glsl
   shaders/python/gpu_shader_python_comp.glsl
@@ -844,6 +849,7 @@ set(GLSL_INC
   shaders
   shaders/common
   shaders/compat
+  shaders/geometry_field
   shaders/infos
   shaders/material
   shaders/nodes
