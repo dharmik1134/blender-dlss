@@ -34,7 +34,7 @@ if(UNIX AND NOT APPLE)
   )
 endif()
 
-if(ANDROID)
+if(ANDROID OR OHOS)
   list(APPEND MATERIALX_EXTRA_ARGS
     # Disable the MaterialXRenderGlsl module due to it requiring OpenGL/X11 on UNIX. It's controlled by GEN_GLSL,
     # which gets forced to ON if GEN_MSL is ON (even if unused), set both to OFF in this sense.
@@ -55,7 +55,7 @@ ExternalProject_Add(external_materialx
 
   PATCH_COMMAND
     ${PATCH_CMD} -p 1 -d
-      ${BUILD_DIR}/materialx/src/external_materialx 
+      ${BUILD_DIR}/materialx/src/external_materialx
       -i ${PATCH_DIR}/materialx_2866.diff
 
   CMAKE_ARGS
