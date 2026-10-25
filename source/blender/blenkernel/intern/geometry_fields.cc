@@ -11,7 +11,9 @@
 #include "BLI_implicit_sharing_ptr.hh"
 
 #include "BKE_attribute.hh"
+#include "BKE_attribute_storage.hh"
 #include "BKE_curves.hh"
+#include "BKE_deform.hh"
 #include "BKE_geometry_fields.hh"
 #include "BKE_geometry_set.hh"
 #include "BKE_grease_pencil.hh"
@@ -950,6 +952,76 @@ static bool try_add_shared_field_attribute(MutableAttributeAccessor attributes,
   return attributes.add_override(id_to_create, domain, data_type, init);
 }
 
+/**
+ * Find the attribute that the name refers to if it stores its values on the GPU. Like in the
+ * attribute accessors, vertex groups are found before attributes with the same name.
+ */
+static const Attribute *find_gpu_attribute(const GeometryComponent &component,
+                                           const StringRef name)
+{
+  const AttributeStorage *storage = nullptr;
+  const ListBaseT<bDeformGroup> *vertex_group_names = nullptr;
+  switch (component.type()) {
+    case GeometryComponent::Type::Mesh:
+      if (const Mesh *mesh = static_cast<const MeshComponent &>(component).get()) {
+        storage = &mesh->attribute_storage.wrap();
+        vertex_group_names = &mesh->vertex_group_names;
+      }
+      break;
+    case GeometryComponent::Type::PointCloud:
+      if (const PointCloud *pointcloud = static_cast<const PointCloudComponent &>(component).get())
+      {
+        storage = &pointcloud->attribute_storage.wrap();
+      }
+      break;
+    case GeometryComponent::Type::Curve:
+      if (const Curves *curves = static_cast<const CurveComponent &>(component).get()) {
+        storage = &curves->geometry.attribute_storage.wrap();
+        vertex_group_names = &curves->geometry.vertex_group_names;
+      }
+      break;
+    default:
+      break;
+  }
+  if (!storage) {
+    return nullptr;
+  }
+  if (vertex_group_names && BKE_defgroup_name_index(vertex_group_names, name) != -1) {
+    return nullptr;
+  }
+  const Attribute *attribute = storage->lookup(name);
+  if (!attribute || attribute->storage_type() != GList::StorageType::GPUArray) {
+    return nullptr;
+  }
+  return attribute;
+}
+
+/**
+ * Same as #try_add_shared_field_attribute for attributes that store their values on the GPU. The
+ * GPU storage is shared, so that the values don't have to be read back.
+ */
+static bool try_add_shared_gpu_attribute(const GeometryComponent &component,
+                                         MutableAttributeAccessor attributes,
+                                         const StringRef id_to_create,
+                                         const AttrDomain domain,
+                                         const fn::GField &field)
+{
+  const std::optional<StringRefNull> field_id = try_get_field_direct_attribute_id(field);
+  if (!field_id || attributes.is_builtin(id_to_create)) {
+    return false;
+  }
+  const Attribute *attribute = find_gpu_attribute(component, *field_id);
+  if (!attribute || attribute->domain() != domain ||
+      attribute->data().cpp_type() != field.cpp_type())
+  {
+    return false;
+  }
+  /* Copy the list first, changing the attributes can invalidate the source attribute. */
+  const GList data = attribute->data();
+  const AttrType data_type = attribute->data_type();
+  return attributes.add_override(id_to_create, domain, data_type, AttributeInitList(data));
+}
+
 static bool attribute_data_matches_varray(const GAttributeReader &attribute,
                                           const CommonVArrayInfo &varray_info)
 {
@@ -995,12 +1067,14 @@ static void initialize_new_data(MutableAttributeAccessor &attributes,
   type.fill_construct_n(type.default_value(), buffer, domain_size);
 }
 
-bool try_capture_fields_on_geometry(MutableAttributeAccessor attributes,
-                                    const fn::FieldContext &field_context,
-                                    const Span<StringRef> names,
-                                    const AttrDomain domain,
-                                    const fn::Field<bool> &selection,
-                                    const Span<fn::GField> fields)
+/** \param component: The geometry of the accessor, used to share GPU storage if available. */
+static bool try_capture_fields(MutableAttributeAccessor attributes,
+                               const GeometryComponent *component,
+                               const fn::FieldContext &field_context,
+                               const Span<StringRef> names,
+                               const AttrDomain domain,
+                               const fn::Field<bool> &selection,
+                               const Span<fn::GField> fields)
 {
   BLI_assert(names.size() == fields.size());
   const int domain_size = attributes.domain_size(domain);
@@ -1060,6 +1134,9 @@ bool try_capture_fields_on_geometry(MutableAttributeAccessor attributes,
     const fn::GField field = validator.validate_field_if_necessary(fields[input_index]);
 
     if (!validator && selection_is_full) {
+      if (component && try_add_shared_gpu_attribute(*component, attributes, name, domain, field)) {
+        continue;
+      }
       if (try_add_shared_field_attribute(attributes, name, domain, field)) {
         continue;
       }
@@ -1141,6 +1218,16 @@ bool try_capture_fields_on_geometry(MutableAttributeAccessor attributes,
   return success;
 }
 
+bool try_capture_fields_on_geometry(MutableAttributeAccessor attributes,
+                                    const fn::FieldContext &field_context,
+                                    const Span<StringRef> names,
+                                    const AttrDomain domain,
+                                    const fn::Field<bool> &selection,
+                                    const Span<fn::GField> fields)
+{
+  return try_capture_fields(attributes, nullptr, field_context, names, domain, selection, fields);
+}
+
 bool try_capture_fields_on_geometry(GeometryComponent &component,
                                     const Span<StringRef> names,
                                     const AttrDomain domain,
@@ -1186,8 +1273,8 @@ bool try_capture_fields_on_geometry(GeometryComponent &component,
 
   MutableAttributeAccessor attributes = *component.attributes_for_write();
   const GeometryFieldContext field_context{component, domain};
-  return try_capture_fields_on_geometry(
-      attributes, field_context, names, domain, selection, fields);
+  return try_capture_fields(
+      attributes, &component, field_context, names, domain, selection, fields);
 }
 
 bool try_capture_fields_on_geometry(GeometryComponent &component,

@@ -78,6 +78,8 @@ struct AttributeInit {
     VArray,
     /** #AttributeInitShared. */
     Shared,
+    /** #AttributeInitList. */
+    List,
   };
   Type type;
   AttributeInit(const Type type) : type(type) {}
@@ -134,6 +136,16 @@ struct AttributeInitShared : public AttributeInit {
       : AttributeInit(Type::Shared), data(data), sharing_info(&sharing_info)
   {
   }
+};
+
+/**
+ * Create an attribute that shares the storage of a list, which must have the type of the attribute
+ * and the size of the domain. Values stored on the GPU are shared without reading them.
+ */
+struct AttributeInitList : public AttributeInit {
+  const GList *list = nullptr;
+
+  AttributeInitList(const GList &list) : AttributeInit(Type::List), list(&list) {}
 };
 
 /* Returns false when the iteration should be stopped. */

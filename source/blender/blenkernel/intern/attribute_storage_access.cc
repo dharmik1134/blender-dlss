@@ -106,6 +106,16 @@ GList attribute_init_to_list(const bke::AttrType data_type,
       data.sharing_info->add_user();
       return GList(type, std::move(data), domain_size);
     }
+    case AttributeInit::Type::List: {
+      const auto &init = static_cast<const AttributeInitList &>(initializer);
+      BLI_assert(&init.list->cpp_type() == &type);
+      BLI_assert(init.list->size() == domain_size);
+      GList data = *init.list;
+      if (require_array_data) {
+        data.ensure_array_storage();
+      }
+      return data;
+    }
   }
   BLI_assert_unreachable();
   return GList(type);
