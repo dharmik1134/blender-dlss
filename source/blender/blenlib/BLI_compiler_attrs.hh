@@ -77,6 +77,17 @@
 #  endif
 #endif
 
+/* Exclude a large local variable from `-ftrivial-auto-var-init`, where zero initializing it on
+ * every call is too expensive. */
+#if defined(__has_attribute)
+#  if __has_attribute(uninitialized)
+#    define ATTR_NO_AUTO_INIT __attribute__((uninitialized))
+#  endif
+#endif
+#ifndef ATTR_NO_AUTO_INIT
+#  define ATTR_NO_AUTO_INIT
+#endif
+
 /* Declare the memory alignment in Bytes. */
 #if defined(_WIN32) && !defined(FREE_WINDOWS)
 #  define ATTR_ALIGN(x) __declspec(align(x))

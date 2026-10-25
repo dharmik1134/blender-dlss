@@ -80,6 +80,13 @@ void _BLI_assert_unreachable_print(const char *file, int line, const char *funct
 #  define BLI_assert_hardened(a) BLI_assert(a)
 #endif
 
+/**
+ * Hardened check for `0 <= index < size`. A single unsigned comparison is cheaper than two
+ * signed ones.
+ */
+#define BLI_assert_hardened_index(index, size) \
+  BLI_assert_hardened(size_t(ptrdiff_t(index)) < size_t(ptrdiff_t(size)))
+
 /* C++11 */
 #define BLI_STATIC_ASSERT(a, msg) static_assert(a, msg);
 

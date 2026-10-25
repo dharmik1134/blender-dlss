@@ -16,6 +16,7 @@
 #include "BLI_bit_span_ops.hh"
 #include "BLI_bit_span_to_index_ranges.hh"
 #include "BLI_bit_vector.hh"
+#include "BLI_compiler_attrs.hh"
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_index_mask_expression.hh"
@@ -466,7 +467,7 @@ static int64_t from_bits_batch_predicate(const IndexMaskSegment universe_segment
     /* If the universe is not a range, we need to create a new bit span first. In it, bits
      * that are not part of the universe are set to 0. */
     const int64_t segment_end = universe_segment.last() + 1;
-    BitVector<max_segment_size> local_bits(segment_end - segment_start, false);
+    BitVector<max_segment_size> local_bits ATTR_NO_AUTO_INIT(segment_end - segment_start, false);
     for (const int64_t i : universe_segment.index_range()) {
       const int64_t global_index = universe_segment[i];
       const int64_t local_index = global_index - segment_start;
@@ -570,7 +571,7 @@ static void segments_from_batch_predicate(
                               IndexRangesBuilder<int16_t> &builder)> batch_predicate,
     Vector<IndexMaskSegment, 16> &r_segments)
 {
-  IndexRangesBuilderBuffer<int16_t, max_segment_size> builder_buffer;
+  IndexRangesBuilderBuffer<int16_t, max_segment_size> builder_buffer ATTR_NO_AUTO_INIT;
   IndexRangesBuilder<int16_t> builder{builder_buffer};
   const int64_t segment_shift = batch_predicate(universe_segment, builder);
   index_ranges_to_mask_segments(builder, segment_shift, allocator, r_segments);
@@ -865,7 +866,7 @@ static void segments_from_predicate_filter(
     const FunctionRef<int64_t(IndexMaskSegment indices, int16_t *r_true_indices)> filter_indices,
     Vector<IndexMaskSegment, 16> &r_segments)
 {
-  std::array<int16_t, max_segment_size> indices_array;
+  std::array<int16_t, max_segment_size> indices_array ATTR_NO_AUTO_INIT;
   const int64_t true_indices_num = filter_indices(universe_segment, indices_array.data());
   if (true_indices_num == 0) {
     return;

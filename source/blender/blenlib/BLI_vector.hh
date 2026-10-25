@@ -351,15 +351,13 @@ class Vector {
    */
   const T &operator[](int64_t index) const
   {
-    BLI_assert_hardened(index >= 0);
-    BLI_assert_hardened(index < this->size());
+    BLI_assert_hardened_index(index, this->size());
     return begin_[index];
   }
 
   T &operator[](int64_t index)
   {
-    BLI_assert_hardened(index >= 0);
-    BLI_assert_hardened(index < this->size());
+    BLI_assert_hardened_index(index, this->size());
     return begin_[index];
   }
 
@@ -748,14 +746,12 @@ class Vector {
    */
   const T &last(const int64_t n = 0) const
   {
-    BLI_assert_hardened(n >= 0);
-    BLI_assert_hardened(n < this->size());
+    BLI_assert_hardened_index(n, this->size());
     return *(end_ - 1 - n);
   }
   T &last(const int64_t n = 0)
   {
-    BLI_assert_hardened(n >= 0);
-    BLI_assert_hardened(n < this->size());
+    BLI_assert_hardened_index(n, this->size());
     return *(end_ - 1 - n);
   }
 
@@ -828,8 +824,7 @@ class Vector {
    */
   void remove_and_reorder(const int64_t index)
   {
-    BLI_assert_hardened(index >= 0);
-    BLI_assert_hardened(index < this->size());
+    BLI_assert_hardened_index(index, this->size());
     T *element_to_remove = begin_ + index;
     T *last_element = end_ - 1;
     if (element_to_remove < last_element) {
@@ -859,8 +854,7 @@ class Vector {
    */
   void remove(const int64_t index)
   {
-    BLI_assert_hardened(index >= 0);
-    BLI_assert_hardened(index < this->size());
+    BLI_assert_hardened_index(index, this->size());
     const int64_t last_index = this->size() - 1;
     for (int64_t i = index; i < last_index; i++) {
       begin_[i] = std::move(begin_[i + 1]);

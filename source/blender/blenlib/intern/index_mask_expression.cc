@@ -19,6 +19,7 @@
 #include "BLI_bit_group_vector.hh"
 #include "BLI_bit_span_ops.hh"
 #include "BLI_bit_span_to_index_ranges.hh"
+#include "BLI_compiler_attrs.hh"
 #include "BLI_enumerable_thread_specific.hh"
 #include "BLI_hash_tables.hh"
 #include "BLI_index_mask_expression.hh"
@@ -605,7 +606,7 @@ static void convert_bits_to_segments(const BoundedBitSpan bits,
   }
 
   /* Longer ranges can reference the static indices array, so they don't have to be written. */
-  IndexRangesBuilderBuffer<int16_t, max_segment_size> builder_buffer;
+  IndexRangesBuilderBuffer<int16_t, max_segment_size> builder_buffer ATTR_NO_AUTO_INIT;
   IndexRangesBuilder<int16_t> builder{builder_buffer};
   bits::bits_to_index_ranges<int16_t>(bits, builder);
   Vector<IndexMaskSegment, 16> segments;
@@ -715,7 +716,7 @@ static IndexMaskSegment union_index_mask_segments(const Span<IndexMaskSegment> s
     return a.size() < b.size();
   });
 
-  std::array<int16_t, max_segment_size> tmp_indices;
+  std::array<int16_t, max_segment_size> tmp_indices ATTR_NO_AUTO_INIT;
   /* Can use r_values for temporary values because if it's large enough for the final result, it's
    * also large enough for intermediate results. */
   int16_t *buffer_a = r_values;
@@ -774,8 +775,8 @@ static IndexMaskSegment intersect_index_mask_segments(const Span<IndexMaskSegmen
     return a.size() < b.size();
   });
 
-  std::array<int16_t, max_segment_size> tmp_indices_1;
-  std::array<int16_t, max_segment_size> tmp_indices_2;
+  std::array<int16_t, max_segment_size> tmp_indices_1 ATTR_NO_AUTO_INIT;
+  std::array<int16_t, max_segment_size> tmp_indices_2 ATTR_NO_AUTO_INIT;
   int16_t *buffer_a = tmp_indices_1.data();
   int16_t *buffer_b = tmp_indices_2.data();
 
@@ -835,7 +836,7 @@ static IndexMaskSegment difference_index_mask_segments(
   if (subtract_count < main_segment.size() / 2) {
     /* Can be more efficient to union all the subtract indices first before computing the
      * difference. This avoids potentially multiple larger intermediate arrays. */
-    std::array<int16_t, max_segment_size> union_indices;
+    std::array<int16_t, max_segment_size> union_indices ATTR_NO_AUTO_INIT;
     const IndexMaskSegment shifted_main_segment = main_segment.shift(-bounds_min);
     const IndexMaskSegment unioned_subtract_segment =
         union_index_mask_segments(subtract_segments, bounds_min, union_indices.data())
@@ -855,8 +856,8 @@ static IndexMaskSegment difference_index_mask_segments(
       sorted_subtract_segments,
       [](const IndexMaskSegment &a, const IndexMaskSegment &b) { return a.size() > b.size(); });
 
-  std::array<int16_t, max_segment_size> tmp_indices_1;
-  std::array<int16_t, max_segment_size> tmp_indices_2;
+  std::array<int16_t, max_segment_size> tmp_indices_1 ATTR_NO_AUTO_INIT;
+  std::array<int16_t, max_segment_size> tmp_indices_2 ATTR_NO_AUTO_INIT;
   int16_t *buffer_a = tmp_indices_1.data();
   int16_t *buffer_b = tmp_indices_2.data();
 
