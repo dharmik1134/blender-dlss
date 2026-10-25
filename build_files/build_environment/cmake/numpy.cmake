@@ -25,6 +25,8 @@ endif()
 set(NUMPY_CROSSFILE_ARG "")
 if(ANDROID)
   set(NUMPY_CROSSFILE_ARG "-Csetup-args=--cross-file=${BUILD_DIR}/android_meson_crossfile.txt")
+elseif(OHOS)
+  set(NUMPY_CROSSFILE_ARG "-Csetup-args=--cross-file=${BUILD_DIR}/ohos_meson_crossfile.txt")
 endif()
 
 ExternalProject_Add(external_numpy

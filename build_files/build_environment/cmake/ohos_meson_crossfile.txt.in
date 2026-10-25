@@ -1,6 +1,6 @@
 [binaries]
 c = ['@CMAKE_C_COMPILER@', '--target=@OHOS_LLVM@', '--sysroot=@CMAKE_SYSROOT@']
-cpp = ['@CMAKE_CPP_COMPILER@', '--target=@OHOS_LLVM@', '--sysroot=@CMAKE_SYSROOT@']
+cpp = ['@CMAKE_CXX_COMPILER@', '--target=@OHOS_LLVM@', '--sysroot=@CMAKE_SYSROOT@']
 ar = '@CMAKE_AR@'
 c_ld = '@CMAKE_C_COMPILER_LINKER@'
 cpp_ld = '@CMAKE_CXX_COMPILER_LINKER@'
