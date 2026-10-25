@@ -312,6 +312,193 @@ void GeometrySet::ensure_no_shared_components()
   }
 }
 
+static bool has_gpu_storage(const AttributeStorage &storage)
+{
+  for (const Attribute &attribute : storage) {
+    if (attribute.storage_type() == GList::StorageType::GPUArray) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static void ensure_no_gpu_storage(AttributeStorage &storage)
+{
+  for (Attribute &attribute : storage) {
+    if (attribute.storage_type() == GList::StorageType::GPUArray) {
+      attribute.data().ensure_array_storage();
+    }
+  }
+}
+
+namespace {
+
+/**
+ * Components can be shared by many instance references, so each one is only checked and converted
+ * once. The converted copy of a shared component is shared in the same way. Nested geometry with a
+ * bundle has to be converted too, because the bundle is removed.
+ */
+struct GPUStorageConversion {
+  Map<const GeometryComponent *, bool> has_gpu_storage;
+  Map<const GeometryComponent *, GeometryComponentPtr> converted;
+  /** Keeps the converted components alive, so that their pointers are not reused. */
+  Vector<GeometryComponentPtr> sources;
+};
+
+}  // namespace
+
+static bool has_gpu_storage(const GeometrySet &geometry, GPUStorageConversion &conversion);
+
+static bool has_gpu_storage(const GeometryComponent &component, GPUStorageConversion &conversion)
+{
+  if (const bool *result = conversion.has_gpu_storage.lookup_ptr(&component)) {
+    return *result;
+  }
+  bool result = false;
+  switch (component.type()) {
+    case GeometryComponent::Type::Mesh:
+      if (const Mesh *mesh = static_cast<const MeshComponent &>(component).get()) {
+        result = has_gpu_storage(mesh->attribute_storage.wrap());
+      }
+      break;
+    case GeometryComponent::Type::PointCloud:
+      if (const PointCloud *pointcloud = static_cast<const PointCloudComponent &>(component).get())
+      {
+        result = has_gpu_storage(pointcloud->attribute_storage.wrap());
+      }
+      break;
+    case GeometryComponent::Type::Curve:
+      if (const Curves *curves = static_cast<const CurveComponent &>(component).get()) {
+        result = has_gpu_storage(curves->geometry.attribute_storage.wrap());
+      }
+      break;
+    case GeometryComponent::Type::GreasePencil:
+      if (const GreasePencil *grease_pencil =
+              static_cast<const GreasePencilComponent &>(component).get())
+      {
+        result = has_gpu_storage(grease_pencil->attribute_storage.wrap());
+        for (const GreasePencilDrawingBase *base : grease_pencil->drawings()) {
+          if (base->type == GP_DRAWING) {
+            const greasepencil::Drawing &drawing =
+                reinterpret_cast<const GreasePencilDrawing *>(base)->wrap();
+            result |= has_gpu_storage(drawing.strokes().attribute_storage.wrap());
+          }
+        }
+      }
+      break;
+    case GeometryComponent::Type::Instance:
+      if (const Instances *instances = static_cast<const InstancesComponent &>(component).get()) {
+        result = has_gpu_storage(instances->attribute_storage());
+        for (const InstanceReference &reference : instances->references()) {
+          if (reference.type() == InstanceReference::Type::GeometrySet) {
+            result |= has_gpu_storage(reference.geometry_set(), conversion);
+          }
+        }
+      }
+      break;
+    case GeometryComponent::Type::Volume:
+    case GeometryComponent::Type::Edit:
+      break;
+  }
+  conversion.has_gpu_storage.add_new(&component, result);
+  return result;
+}
+
+static bool has_gpu_storage(const GeometrySet &geometry, GPUStorageConversion &conversion)
+{
+  if (geometry.has_bundle()) {
+    return true;
+  }
+  for (const GeometryComponent *component : geometry.get_components()) {
+    if (has_gpu_storage(*component, conversion)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+static void ensure_no_gpu_storage(GeometrySet &geometry, GPUStorageConversion &conversion);
+
+static void ensure_no_gpu_storage(GeometryComponent &component, GPUStorageConversion &conversion)
+{
+  switch (component.type()) {
+    case GeometryComponent::Type::Mesh: {
+      Mesh &mesh = *static_cast<MeshComponent &>(component).get_for_write();
+      ensure_no_gpu_storage(mesh.attribute_storage.wrap());
+      break;
+    }
+    case GeometryComponent::Type::PointCloud: {
+      PointCloud &pointcloud = *static_cast<PointCloudComponent &>(component).get_for_write();
+      ensure_no_gpu_storage(pointcloud.attribute_storage.wrap());
+      break;
+    }
+    case GeometryComponent::Type::Curve: {
+      Curves &curves = *static_cast<CurveComponent &>(component).get_for_write();
+      ensure_no_gpu_storage(curves.geometry.attribute_storage.wrap());
+      break;
+    }
+    case GeometryComponent::Type::GreasePencil: {
+      GreasePencil &grease_pencil =
+          *static_cast<GreasePencilComponent &>(component).get_for_write();
+      ensure_no_gpu_storage(grease_pencil.attribute_storage.wrap());
+      for (GreasePencilDrawingBase *base : grease_pencil.drawings()) {
+        if (base->type == GP_DRAWING) {
+          greasepencil::Drawing &drawing = reinterpret_cast<GreasePencilDrawing *>(base)->wrap();
+          ensure_no_gpu_storage(drawing.strokes_for_write().attribute_storage.wrap());
+        }
+      }
+      break;
+    }
+    case GeometryComponent::Type::Instance: {
+      Instances &instances = *static_cast<InstancesComponent &>(component).get_for_write();
+      ensure_no_gpu_storage(instances.attribute_storage());
+      for (InstanceReference &reference : instances.references_for_write()) {
+        if (reference.type() == InstanceReference::Type::GeometrySet) {
+          ensure_no_gpu_storage(reference.geometry_set(), conversion);
+        }
+      }
+      break;
+    }
+    case GeometryComponent::Type::Volume:
+    case GeometryComponent::Type::Edit:
+      BLI_assert_unreachable();
+      break;
+  }
+}
+
+static void ensure_no_gpu_storage(GeometrySet &geometry, GPUStorageConversion &conversion)
+{
+  geometry.bundle_ptr().reset();
+  for (const GeometryComponent *component : geometry.get_components()) {
+    if (!has_gpu_storage(*component, conversion)) {
+      continue;
+    }
+    const GeometryComponent::Type type = component->type();
+    if (const GeometryComponentPtr *converted = conversion.converted.lookup_ptr(component)) {
+      geometry.remove(type);
+      geometry.add(**converted);
+      continue;
+    }
+    if (component->is_mutable()) {
+      /* Not used by other geometries, so it can be changed directly. */
+      ensure_no_gpu_storage(geometry.get_component_for_write(type), conversion);
+      continue;
+    }
+    component->add_user();
+    conversion.sources.append(GeometryComponentPtr(component));
+    GeometryComponent &component_for_write = geometry.get_component_for_write(type);
+    ensure_no_gpu_storage(component_for_write, conversion);
+    component_for_write.add_user();
+    conversion.converted.add_new(component, GeometryComponentPtr(&component_for_write));
+  }
+}
+
+void GeometrySet::ensure_no_gpu_storage()
+{
+  GPUStorageConversion conversion;
+  bke::ensure_no_gpu_storage(*this, conversion);
+}
+
 const Mesh *GeometrySet::get_mesh() const
 {
   const MeshComponent *component = this->get_component<MeshComponent>();

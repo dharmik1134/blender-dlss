@@ -550,6 +550,9 @@ static void ensure_list_owns_direct_data(GList &list)
 
 static bool list_owns_direct_data(const GList &list)
 {
+  if (!list.cpp_type().is_any<BundlePtr, SocketValueVariant, GeometrySet>()) {
+    return true;
+  }
   const std::variant<GSpan, GPointer> &values = list.values();
   if (list.cpp_type().is<BundlePtr>()) {
     /* Null bundles don't reference any data, so they are trivially owned. */

@@ -65,6 +65,8 @@ static BPy_GeometrySet *python_object_from_geometry_set(GeometrySet geometry = {
    * constness can't be enforced. Therefore, ensure that this Python object has its own copy of
    * each data-block. Note that attributes may still be shared with other data in Blender. */
   self->geometry.ensure_no_shared_components();
+  /* Python objects can be freed after the GPU back-end exits, e.g. when using `sys.exit()`. */
+  self->geometry.ensure_no_gpu_storage();
   return self;
 }
 

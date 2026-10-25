@@ -7,6 +7,7 @@
  */
 
 #include "BLI_array_utils.hh"
+#include "BLT_translation.hh"
 #include "NOD_geometry_exec.hh"
 #include "NOD_geometry_nodes_lazy_function.hh"
 #include "NOD_geometry_nodes_list.hh"
@@ -56,6 +57,7 @@ void SampleIndexFunction::call(const IndexMask &mask,
                                mf::Params params,
                                mf::Context /*context*/) const
 {
+  const std::variant<GSpan, GPointer> values = list_->values();
   const VArraySpan<int> indices = params.readonly_single_input<int>(0, "Index");
   GMutableSpan dst = params.uninitialized_single_output(1, "Value");
 
@@ -69,14 +71,12 @@ void SampleIndexFunction::call(const IndexMask &mask,
         list_->cpp_type().default_value(), dst.data(), invalid_indices);
   }
 
-  const GList::DataVariant &data = list_->data();
-  if (const auto *array_data = std::get_if<nodes::GList::ArrayData>(&data)) {
-    const GSpan src(list_->cpp_type(), array_data->data, list_->size());
+  if (const auto *src = std::get_if<GSpan>(&values)) {
     valid_indices.foreach_index(
-        [&](const int i) { list_->cpp_type().copy_construct(src[indices[i]], dst[i]); });
+        [&](const int i) { list_->cpp_type().copy_construct((*src)[indices[i]], dst[i]); });
   }
-  else if (const auto *single_data = std::get_if<nodes::GList::SingleData>(&data)) {
-    list_->cpp_type().fill_construct_indices(single_data->value, dst.data(), valid_indices);
+  else if (const auto *value = std::get_if<GPointer>(&values)) {
+    list_->cpp_type().fill_construct_indices(value->get(), dst.data(), valid_indices);
   }
 }
 
@@ -264,6 +264,10 @@ static void add_list_to_params(mf::ParamsBuilder &params,
     const CPPType &cpp_type = param_type.data_type().single_type();
     if (input_variant.is_list()) {
       if (GListPtr list = *input_variant.get_if<nodes::GListPtr>()) {
+        if (list->storage_type() == GList::StorageType::GPUArray) {
+          r_error_message = TIP_("Lists stored on the GPU are not supported");
+          return false;
+        }
         max_size = std::max(max_size, list->size());
         if (list->cpp_type() != cpp_type) {
           evaluate_individual = true;

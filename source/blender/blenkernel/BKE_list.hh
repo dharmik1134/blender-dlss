@@ -8,14 +8,21 @@
 
 #pragma once
 
+#include <memory>
 #include <variant>
 
+#include "BLI_cache_mutex.hh"
 #include "BLI_generic_pointer.hh"
 #include "BLI_generic_virtual_array.hh"
 #include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_memory_counter_fwd.hh"
 
 #include "BKE_list_fwd.hh"
+
+namespace blender::gpu {
+class VertBuf;
+class VertBufDeleter;
+}  // namespace blender::gpu
 
 namespace blender::bke {
 
@@ -55,7 +62,87 @@ class GList {
     GMutablePointer value_for_write(const CPPType &type);
   };
 
-  using DataVariant = std::variant<ArrayData, SingleData>;
+  /**
+   * Owns the buffer of #GPUData and caches its values when they are accessed on the CPU. Lists
+   * sharing the buffer also share the cached values.
+   *
+   * The buffer stores the values with the same bytes as on the CPU, so they can be copied without
+   * a conversion: there is one vertex per element, and the vertex format is interleaved, its
+   * stride is the type size and its attributes cover the whole vertex. The attribute types must
+   * represent the values like the CPU type, e.g. `SFLOAT_32_32_32_32` for #ColorGeometry4f.
+   *
+   * The buffer must be device-only (#GPU_USAGE_DEVICE_ONLY), so reading it is a GPU copy that is
+   * ordered after the commands of other contexts that wrote it. Those commands must be handed to
+   * the back-end before the values are read in another context, see #gpu::ThreadContextScope.
+   *
+   * The buffer must be allocated once with its final size (e.g. #GPU_vertbuf_create_on_device),
+   * because back-ends may keep the first allocation when it is resized. All of its elements must
+   * be written by GPU commands. It must not be changed after creating the owner, because the
+   * cached values are not updated. The owner checks the layout and usage when it is created, but
+   * not how the attribute types represent the values.
+   *
+   * The owner frees the buffer, so like other GPU resources it must be freed before #GPU_exit,
+   * because the back-end can free the memory of all buffers afterwards. Lists that can outlive the
+   * GPU back-end (e.g. when owned by Python) must be converted to array storage before that, while
+   * the values can still be read from the GPU.
+   */
+  class GPUArrayOwner : public ImplicitSharingMixin {
+   private:
+    gpu::VertBuf *buffer_;
+    const CPPType *cpp_type_;
+    mutable CacheMutex cpu_array_mutex_;
+    /** Has its own sharing info, so the values can be used without keeping the buffer alive. */
+    mutable ArrayData cpu_array_ = {};
+
+   public:
+    GPUArrayOwner(std::unique_ptr<gpu::VertBuf, gpu::VertBufDeleter> buffer, const CPPType &type);
+    ~GPUArrayOwner() override;
+
+    const gpu::VertBuf &buffer() const;
+    const CPPType &cpp_type() const;
+
+    /**
+     * Get the cached values, filling them with \a read_values on first access. This is
+     * thread-safe, \a read_values is only called once. It must write all values when it returns,
+     * because they are used by all lists sharing the buffer afterwards.
+     */
+    const ArrayData &ensure_cpu_array(FunctionRef<void(GMutableSpan values)> read_values) const;
+
+    /** The cached values if they have been read already, without reading them otherwise. */
+    const ArrayData *cached_cpu_array() const;
+
+   private:
+    void delete_self() override;
+  };
+
+  /**
+   * Values stored in a GPU buffer, see #GPUArrayOwner for how they are stored.
+   *
+   * Copies of the list share the buffer, also when the #GList itself is mutable.
+   *
+   * Accessing the values on the CPU reads them from the buffer the first time, which waits for the
+   * GPU. That uses #gpu::RequiredThreadContextScope, which waits for a shared context when the
+   * thread has no context of its own. So GPU storage must only be created when
+   * #gpu::GPU_thread_contexts_available, otherwise reading it is a fatal error. Reading is only
+   * supported by the Metal back-end for now, with other back-ends it's a fatal error too. Changing
+   * the values, resizing the list or ensuring array storage replaces the GPU storage of this list
+   * with array storage, other lists keep sharing the buffer.
+   */
+  class GPUData {
+   public:
+    const gpu::VertBuf *buffer;
+    /** Owns the buffer. */
+    ImplicitSharingPtr<GPUArrayOwner> sharing_info;
+  };
+
+  using DataVariant = std::variant<ArrayData, SingleData, GPUData>;
+
+  /** The kind of data currently stored in #DataVariant. */
+  enum class StorageType : int8_t {
+    Array,
+    Single,
+    GPUArray,
+  };
 
  private:
   const CPPType *cpp_type_;
@@ -84,6 +171,7 @@ class GList {
   const DataVariant &data() const;
   const CPPType &cpp_type() const;
   int64_t size() const;
+  StorageType storage_type() const;
 
   /**
    * Access values stored in the list. This is a variant because lists support different storage
@@ -96,12 +184,21 @@ class GList {
   GVArray varray() const;
 
   /**
+   * The array that stores the values on the CPU, with the sharing info of that allocation. Values
+   * stored on the GPU are read back first. Null for single value storage.
+   */
+  const ArrayData *cpu_array() const;
+
+  /**
    * Change the number of elements. Array storage is reallocated, keeping existing values and
    * default constructing new ones. Single value storage only changes the size.
    */
   void resize(int64_t new_size);
 
-  /** Replace single value storage with an array that contains the value for every element. */
+  /**
+   * Replace single value storage with an array that contains the value for every element, and GPU
+   * storage with an array that contains the values read from the GPU.
+   */
   void ensure_array_storage();
 
   void count_memory(MemoryCounter &memory) const;
@@ -118,7 +215,7 @@ template<typename T> class List {
  public:
   using base_type = T;
   using generic_type = GList;
-  using DataVariant = std::variant<GList::ArrayData, GList::SingleData>;
+  using DataVariant = GList::DataVariant;
 
  private:
   /**
@@ -214,6 +311,16 @@ inline ListPtr<T> List<T>::from_container(ContainerT &&container)
   return GList::from_container(std::forward<ContainerT>(container)).template typed<T>();
 }
 
+inline const gpu::VertBuf &GList::GPUArrayOwner::buffer() const
+{
+  return *buffer_;
+}
+
+inline const CPPType &GList::GPUArrayOwner::cpp_type() const
+{
+  return *cpp_type_;
+}
+
 inline GList::DataVariant &GList::data()
 {
   return data_;
@@ -232,6 +339,26 @@ inline const CPPType &GList::cpp_type() const
 inline int64_t GList::size() const
 {
   return size_;
+}
+
+inline GList::StorageType GList::storage_type() const
+{
+  return std::visit(
+      []<typename T>(const T & /*data*/) {
+        if constexpr (std::is_same_v<T, ArrayData>) {
+          return StorageType::Array;
+        }
+        else if constexpr (std::is_same_v<T, SingleData>) {
+          return StorageType::Single;
+        }
+        else if constexpr (std::is_same_v<T, GPUData>) {
+          return StorageType::GPUArray;
+        }
+        else {
+          BLI_assert_unreachable_static_t(T);
+        }
+      },
+      data_);
 }
 
 template<typename T> inline const List<T> &GList::typed() const

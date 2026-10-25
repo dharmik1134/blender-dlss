@@ -61,6 +61,17 @@ Attribute::Attribute(std::string name, const AttrDomain domain, GList data)
              &data_.cpp_type());
 }
 
+GList::StorageType Attribute::storage_type() const
+{
+  return data_.storage_type();
+}
+
+void Attribute::assign_data(GList &&data)
+{
+  BLI_assert(&data.cpp_type() == &data_.cpp_type());
+  data_ = std::move(data);
+}
+
 GList Attribute::default_array_data(const CPPType &type, const int64_t domain_size)
 {
   return GList(
@@ -386,6 +397,10 @@ void AttributeStorage::count_memory(MemoryCounter &memory) const
       memory.add_shared(data->sharing_info.get(),
                         [&](MemoryCounter &shared_memory) { shared_memory.add(type.size); });
     }
+    else if (std::holds_alternative<GList::GPUData>(attr->data().data())) {
+      /* Counts the values that have been read back from the GPU. */
+      attr->data().count_memory(memory);
+    }
   }
 }
 
@@ -546,7 +561,8 @@ void attribute_storage_blend_write_prepare(AttributeStorage &data,
       return array_dna;
     };
 
-    if (const auto *data = std::get_if<GList::ArrayData>(&attr.data().data())) {
+    /* Values stored on the GPU are written from the CPU copy without changing the storage. */
+    if (const GList::ArrayData *data = attr.data().cpu_array()) {
       attribute_dna.storage_type = int8_t(AttrStorageType::Array);
       attribute_dna.data = &create_dna_array(*data, attr.data().size());
     }
@@ -640,6 +656,10 @@ void AttributeStorage::foreach_working_space_color(const IDTypeForeachColorFunct
 {
   for (const std::unique_ptr<Attribute> &attribute : this->runtime->attributes) {
     if (attribute->data_type() == bke::AttrType::ColorFloat) {
+      if (attribute->data_.storage_type() == GList::StorageType::GPUArray) {
+        /* The colors are changed in place on the CPU. */
+        attribute->data_.ensure_array_storage();
+      }
       if (auto *data = std::get_if<GList::ArrayData>(&attribute->data_.data())) {
         fn.implicit_sharing_array(
             data->sharing_info,

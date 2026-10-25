@@ -113,6 +113,10 @@ static GListPtr filter_list(const GListPtr &list, const IndexMask &mask)
         else if constexpr (std::is_same_v<T, GList::SingleData>) {
           return GList::create(list_type, src_data, mask.size());
         }
+        else if constexpr (std::is_same_v<T, GList::GPUData>) {
+          BLI_assert_unreachable();
+          return GListPtr();
+        }
       },
       list->data());
 }
@@ -135,6 +139,12 @@ static void node_geo_exec(GeoNodeExecParams params)
 {
   GListPtr list = params.extract_input<GListPtr>("List"_ustr);
   if (!list) {
+    params.set_default_remaining_outputs();
+    return;
+  }
+  if (list->storage_type() == GList::StorageType::GPUArray) {
+    params.error_message_add(NodeWarningType::Error,
+                             TIP_("Lists stored on the GPU are not supported"));
     params.set_default_remaining_outputs();
     return;
   }

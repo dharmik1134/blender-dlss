@@ -177,6 +177,12 @@ static void node_geo_exec(GeoNodeExecParams params)
     params.set_default_remaining_outputs();
     return;
   }
+  if (list->storage_type() == GList::StorageType::GPUArray) {
+    params.error_message_add(NodeWarningType::Error,
+                             TIP_("Lists stored on the GPU are not supported"));
+    params.set_default_remaining_outputs();
+    return;
+  }
   const CPPType &list_type = list->cpp_type();
   const std::optional<eNodeSocketDatatype> socket_type =
       bke::geo_nodes_base_cpp_type_to_socket_type(list_type);

@@ -718,9 +718,7 @@ GPUSecondaryContextData GPU_create_secondary_context()
   if (main_thread_ghost_context) {
     main_thread_ghost_context->activateDrawingContext();
   }
-  if (main_thread_gpu_context) {
-    GPU_context_active_set(main_thread_gpu_context);
-  }
+  GPU_context_active_set(main_thread_gpu_context);
 
   return GPUSecondaryContextData{.ghost_context = ghost_context, .gpu_context = gpu_context};
 }

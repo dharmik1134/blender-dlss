@@ -25,9 +25,17 @@ GAttributeReader attribute_to_reader(const Attribute &attribute,
   const GList &data = attribute.data();
   BLI_assert(data.size() == domain_size);
   UNUSED_VARS_NDEBUG(domain_size);
-  const ImplicitSharingInfo *sharing_info = std::visit(
-      [](const auto &storage) { return storage.sharing_info.get(); }, data.data());
-  return GAttributeReader{data.varray(), domain, sharing_info};
+  /* For GPU storage, this is the array with the values read back, which has its own sharing info.
+   * The span and the sharing info have to belong to the same allocation, because the reader is
+   * used to share the values. */
+  if (const GList::ArrayData *array_data = data.cpu_array()) {
+    return GAttributeReader{
+        GVArray::from_span(GSpan(data.cpp_type(), array_data->data, data.size())),
+        domain,
+        array_data->sharing_info.get()};
+  }
+  const GList::SingleData &single_data = std::get<GList::SingleData>(data.data());
+  return GAttributeReader{data.varray(), domain, single_data.sharing_info.get()};
 }
 
 GAttributeWriter attribute_to_writer(void *owner,
@@ -97,6 +105,16 @@ GList attribute_init_to_list(const bke::AttrType data_type,
       data.sharing_info = ImplicitSharingPtr<>(init.sharing_info);
       data.sharing_info->add_user();
       return GList(type, std::move(data), domain_size);
+    }
+    case AttributeInit::Type::List: {
+      const auto &init = static_cast<const AttributeInitList &>(initializer);
+      BLI_assert(&init.list->cpp_type() == &type);
+      BLI_assert(init.list->size() == domain_size);
+      GList data = *init.list;
+      if (require_array_data) {
+        data.ensure_array_storage();
+      }
+      return data;
     }
   }
   BLI_assert_unreachable();
