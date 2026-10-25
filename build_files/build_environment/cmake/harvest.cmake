@@ -129,6 +129,11 @@ else()
         execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/utils/strip_libraries.py \n
                         ${HARVEST_TARGET} ${ANDROID_TOOLCHAIN_ROOT}/bin/llvm-strip ${ANDROID_TOOLCHAIN_ROOT}/bin/llvm-objcopy \n
                         COMMAND_ERROR_IS_FATAL ANY)")
+    elseif(OHOS)
+      install(CODE "\
+        execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/utils/strip_libraries.py \n
+                        ${HARVEST_TARGET} ${CMAKE_STRIP} ${CMAKE_OBJCOPY} \n
+                        COMMAND_ERROR_IS_FATAL ANY)")
     else()
       install(CODE "\
         execute_process(COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/utils/strip_libraries.py ${HARVEST_TARGET} \n

@@ -34,3 +34,8 @@ endif()
 include(${OHOS_TOOLCHAIN_FILE})
 
 # ----------------------------------------------------------------------------
+
+set(OHOS_STRIP "${TOOLCHAIN_BIN_PATH}/llvm-strip${HOST_SYSTEM_EXE_SUFFIX}")
+set(OHOS_OBJCOPY "${TOOLCHAIN_BIN_PATH}/llvm-objcopy${HOST_SYSTEM_EXE_SUFFIX}")
+set(CMAKE_STRIP "${OHOS_STRIP}" CACHE FILEPATH "")
+set(CMAKE_OBJCOPY "${OHOS_OBJCOPY}" CACHE FILEPATH "")
