@@ -2374,6 +2374,8 @@ inline void SimulationEngine::advance_positions(double dt)
  *             v             v
  *                    *                        Collision at p* when |p_u(tau) - p_w(tau)| -> 0
  *                   p*
+ * ```
+ */
 /**
  * Test whether a candidate split event from reflex vertex `w` to collision point `p_w` on
  * edge `(u, v)` is geometrically valid and unobstructed (line-of-sight visibility test).

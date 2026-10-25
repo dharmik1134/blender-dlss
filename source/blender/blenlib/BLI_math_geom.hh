@@ -275,9 +275,10 @@ template<typename T>
     r1 = VecBase<T, 3>(T(0), T(1), T(0));
   }
   /* Rows of the matrix are the two tangent basis vectors and the normal.
-   * The transpose maps world-space to the (r0, r1, normal) frame, so
-   * the first two components of the result are the 2-D projection. */
-  return MatBase<T, 3, 3>(r0, r1, normal);
+   * MatBase constructor takes columns, so supply the columns of the transposed basis. */
+  return MatBase<T, 3, 3>(VecBase<T, 3>(r0.x, r1.x, normal.x),
+                          VecBase<T, 3>(r0.y, r1.y, normal.y),
+                          VecBase<T, 3>(r0.z, r1.z, normal.z));
 }
 
 /**

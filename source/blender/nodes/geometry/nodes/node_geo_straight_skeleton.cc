@@ -6,6 +6,7 @@
 #include <fmt/format.h>
 
 #include "BLI_array.hh"
+#include "BLI_array_utils.hh"
 #include "BLI_bounds.hh"
 #include "BLI_bounds_types.hh"
 #include "BLI_index_mask.hh"
@@ -24,7 +25,6 @@
 
 #include "BKE_attribute.hh"
 #include "BKE_attribute_filter.hh"
-#include "BKE_attribute_math.hh"
 #include "BKE_curves.hh"
 #include "BKE_grease_pencil.hh"
 #include "BKE_instances.hh"
@@ -503,8 +503,7 @@ static void gather_point_attributes(const AttributeAccessor &src_attributes,
     if (!dst) {
       return;
     }
-    bke::attribute_math::gather(
-        src, dst_to_src_map, non_skeleton, dst.span.slice(result_vert_range));
+    array_utils::gather(src, dst_to_src_map, non_skeleton, dst.span.slice(result_vert_range));
     dst.finish();
   });
 }
