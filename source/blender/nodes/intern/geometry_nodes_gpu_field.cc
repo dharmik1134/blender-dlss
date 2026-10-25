@@ -29,6 +29,7 @@
 #include "BKE_anonymous_attribute_id.hh"
 #include "BKE_attribute_storage.hh"
 #include "BKE_curves.hh"
+#include "BKE_deform.hh"
 #include "BKE_geometry_fields.hh"
 #include "BKE_geometry_set.hh"
 #include "BKE_list.hh"
@@ -345,28 +346,22 @@ static const bke::AttributeStorage *get_attribute_storage(const bke::GeometryCom
   }
 }
 
-static bke::AttributeStorage *get_attribute_storage_for_write(bke::GeometryComponent &component)
+/** Like the attribute accessors, find vertex groups before attributes with the same name. */
+static bool has_vertex_group(const bke::GeometryComponent &component, const StringRef name)
 {
   switch (component.type()) {
     case bke::GeometryComponent::Type::Mesh:
-      if (Mesh *mesh = static_cast<bke::MeshComponent &>(component).get_for_write()) {
-        return &mesh->attribute_storage.wrap();
+      if (const Mesh *mesh = static_cast<const bke::MeshComponent &>(component).get()) {
+        return BKE_defgroup_name_index(&mesh->vertex_group_names, name) != -1;
       }
-      return nullptr;
-    case bke::GeometryComponent::Type::PointCloud:
-      if (PointCloud *pointcloud =
-              static_cast<bke::PointCloudComponent &>(component).get_for_write())
-      {
-        return &pointcloud->attribute_storage.wrap();
-      }
-      return nullptr;
+      return false;
     case bke::GeometryComponent::Type::Curve:
-      if (Curves *curves = static_cast<bke::CurveComponent &>(component).get_for_write()) {
-        return &curves->geometry.attribute_storage.wrap();
+      if (const Curves *curves = static_cast<const bke::CurveComponent &>(component).get()) {
+        return BKE_defgroup_name_index(&curves->geometry.vertex_group_names, name) != -1;
       }
-      return nullptr;
+      return false;
     default:
-      return nullptr;
+      return false;
   }
 }
 
@@ -377,7 +372,7 @@ static const bke::GList::GPUData *find_gpu_attribute(const bke::GeometryComponen
                                                      const CPPType &type)
 {
   const bke::AttributeStorage *storage = get_attribute_storage(component);
-  if (!storage) {
+  if (!storage || has_vertex_group(component, name)) {
     return nullptr;
   }
   const bke::Attribute *attribute = storage->lookup(name);
@@ -1098,17 +1093,17 @@ Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     }
   });
 
-  bke::AttributeStorage *storage = nullptr;
+  std::optional<bke::MutableAttributeAccessor> attributes_for_write;
   for (const int i : field_indices) {
     if (!results[i]) {
       continue;
     }
-    if (!storage) {
-      storage = get_attribute_storage_for_write(component);
+    if (!attributes_for_write) {
+      attributes_for_write = component.attributes_for_write();
     }
-    storage->remove(names[i]);
-    storage->add(names[i], domain, std::move(*results[i]));
-    captured[i] = true;
+    const bke::AttrType data_type = bke::cpp_type_to_attribute_type(fields[i].cpp_type());
+    captured[i] = attributes_for_write->add_override(
+        names[i], domain, data_type, bke::AttributeInitList(*results[i]));
   }
   return captured;
 }
