@@ -353,6 +353,10 @@ class GeoNodeExecParams {
       if (!socket->is_available()) {
         continue;
       }
+      /* Like in #lazy_function_interface_from_node, e.g. extend sockets have no value. */
+      if (!socket->typeinfo->geometry_nodes_default_value) {
+        continue;
+      }
       if (socket->identifier_ustr() == identifier) {
         return counter;
       }
