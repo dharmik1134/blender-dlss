@@ -64,6 +64,22 @@ void _BLI_assert_unreachable_print(const char *file, int line, const char *funct
 #  define BLI_assert_msg(a, msg) ((void)0)
 #endif
 
+/**
+ * Assert for memory safety, like out of bounds container access. With #WITH_HARDENING this
+ * terminates the program on failure, also in release builds.
+ */
+#ifdef WITH_HARDENING
+[[noreturn]] void _BLI_assert_hardened_abort();
+#  ifdef NDEBUG
+#    define BLI_assert_hardened(a) ((a) ? (void)0 : _BLI_assert_hardened_abort())
+#  else
+#    define BLI_assert_hardened(a) \
+      ((a) ? (void)0 : (_BLI_ASSERT_PRINT_POS(a), _BLI_assert_hardened_abort()))
+#  endif
+#else
+#  define BLI_assert_hardened(a) BLI_assert(a)
+#endif
+
 /* C++11 */
 #define BLI_STATIC_ASSERT(a, msg) static_assert(a, msg);
 

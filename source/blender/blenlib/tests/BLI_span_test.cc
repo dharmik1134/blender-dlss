@@ -452,4 +452,20 @@ TEST(span, Comparison)
   EXPECT_FALSE(Span(a) != Span(a));
 }
 
+#ifdef WITH_HARDENING
+TEST(span, HardenedOutOfBounds)
+{
+  std::array<int, 3> a = {1, 2, 3};
+  const Span<int> span = a;
+  const MutableSpan<int> mutable_span = a;
+  EXPECT_DEATH((void)span[3], "Memory safety check failed");
+  EXPECT_DEATH((void)span[-1], "Memory safety check failed");
+  EXPECT_DEATH((void)span.slice(2, 2), "Memory safety check failed");
+  EXPECT_DEATH((void)span.drop_front(-1), "Memory safety check failed");
+  EXPECT_DEATH((void)Span<int>().first(), "Memory safety check failed");
+  EXPECT_DEATH((void)mutable_span.last(3), "Memory safety check failed");
+  EXPECT_DEATH(mutable_span.copy_from(span.take_front(2)), "Memory safety check failed");
+}
+#endif
+
 }  // namespace blender::tests

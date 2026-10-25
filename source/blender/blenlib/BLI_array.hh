@@ -215,15 +215,15 @@ class Array {
 
   T &operator[](int64_t index)
   {
-    BLI_assert(index >= 0);
-    BLI_assert(index < size_);
+    BLI_assert_hardened(index >= 0);
+    BLI_assert_hardened(index < size_);
     return data_[index];
   }
 
   const T &operator[](int64_t index) const
   {
-    BLI_assert(index >= 0);
-    BLI_assert(index < size_);
+    BLI_assert_hardened(index >= 0);
+    BLI_assert_hardened(index < size_);
     return data_[index];
   }
 
@@ -291,12 +291,12 @@ class Array {
    */
   const T &first() const
   {
-    BLI_assert(size_ > 0);
+    BLI_assert_hardened(size_ > 0);
     return *data_;
   }
   T &first()
   {
-    BLI_assert(size_ > 0);
+    BLI_assert_hardened(size_ > 0);
     return *data_;
   }
 
@@ -306,14 +306,14 @@ class Array {
    */
   const T &last(const int64_t n = 0) const
   {
-    BLI_assert(n >= 0);
-    BLI_assert(n < size_);
+    BLI_assert_hardened(n >= 0);
+    BLI_assert_hardened(n < size_);
     return *(data_ + size_ - 1 - n);
   }
   T &last(const int64_t n = 0)
   {
-    BLI_assert(n >= 0);
-    BLI_assert(n < size_);
+    BLI_assert_hardened(n >= 0);
+    BLI_assert_hardened(n < size_);
     return *(data_ + size_ - 1 - n);
   }
 

@@ -351,15 +351,15 @@ class Vector {
    */
   const T &operator[](int64_t index) const
   {
-    BLI_assert(index >= 0);
-    BLI_assert(index < this->size());
+    BLI_assert_hardened(index >= 0);
+    BLI_assert_hardened(index < this->size());
     return begin_[index];
   }
 
   T &operator[](int64_t index)
   {
-    BLI_assert(index >= 0);
-    BLI_assert(index < this->size());
+    BLI_assert_hardened(index >= 0);
+    BLI_assert_hardened(index < this->size());
     return begin_[index];
   }
 
@@ -677,8 +677,8 @@ class Vector {
   }
   template<typename InputIt> void insert(const int64_t insert_index, InputIt first, InputIt last)
   {
-    BLI_assert(insert_index >= 0);
-    BLI_assert(insert_index <= this->size());
+    BLI_assert_hardened(insert_index >= 0);
+    BLI_assert_hardened(insert_index <= this->size());
 
     const int64_t insert_amount = std::distance(first, last);
     const int64_t old_size = this->size();
@@ -748,14 +748,14 @@ class Vector {
    */
   const T &last(const int64_t n = 0) const
   {
-    BLI_assert(n >= 0);
-    BLI_assert(n < this->size());
+    BLI_assert_hardened(n >= 0);
+    BLI_assert_hardened(n < this->size());
     return *(end_ - 1 - n);
   }
   T &last(const int64_t n = 0)
   {
-    BLI_assert(n >= 0);
-    BLI_assert(n < this->size());
+    BLI_assert_hardened(n >= 0);
+    BLI_assert_hardened(n < this->size());
     return *(end_ - 1 - n);
   }
 
@@ -765,12 +765,12 @@ class Vector {
    */
   const T &first() const
   {
-    BLI_assert(this->size() > 0);
+    BLI_assert_hardened(this->size() > 0);
     return *begin_;
   }
   T &first()
   {
-    BLI_assert(this->size() > 0);
+    BLI_assert_hardened(this->size() > 0);
     return *begin_;
   }
 
@@ -800,7 +800,7 @@ class Vector {
    */
   void remove_last()
   {
-    BLI_assert(!this->is_empty());
+    BLI_assert_hardened(!this->is_empty());
     end_--;
     end_->~T();
     UPDATE_VECTOR_SIZE(this);
@@ -814,7 +814,7 @@ class Vector {
    */
   T pop_last()
   {
-    BLI_assert(!this->is_empty());
+    BLI_assert_hardened(!this->is_empty());
     T value = std::move(*(end_ - 1));
     end_--;
     end_->~T();
@@ -828,8 +828,8 @@ class Vector {
    */
   void remove_and_reorder(const int64_t index)
   {
-    BLI_assert(index >= 0);
-    BLI_assert(index < this->size());
+    BLI_assert_hardened(index >= 0);
+    BLI_assert_hardened(index < this->size());
     T *element_to_remove = begin_ + index;
     T *last_element = end_ - 1;
     if (element_to_remove < last_element) {
@@ -859,8 +859,8 @@ class Vector {
    */
   void remove(const int64_t index)
   {
-    BLI_assert(index >= 0);
-    BLI_assert(index < this->size());
+    BLI_assert_hardened(index >= 0);
+    BLI_assert_hardened(index < this->size());
     const int64_t last_index = this->size() - 1;
     for (int64_t i = index; i < last_index; i++) {
       begin_[i] = std::move(begin_[i + 1]);
@@ -879,9 +879,9 @@ class Vector {
   void remove(const int64_t start_index, const int64_t amount)
   {
     const int64_t old_size = this->size();
-    BLI_assert(start_index >= 0);
-    BLI_assert(amount >= 0);
-    BLI_assert(start_index + amount <= old_size);
+    BLI_assert_hardened(start_index >= 0);
+    BLI_assert_hardened(amount >= 0);
+    BLI_assert_hardened(start_index + amount <= old_size);
     const int64_t move_amount = old_size - start_index - amount;
     for (int64_t i = 0; i < move_amount; i++) {
       begin_[start_index + i] = std::move(begin_[start_index + amount + i]);

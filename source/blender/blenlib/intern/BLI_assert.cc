@@ -10,7 +10,7 @@
 
 #include "BLI_assert.hh" /* Own include. */
 
-#ifndef NDEBUG
+#if !defined(NDEBUG) || defined(WITH_HARDENING)
 #  include "BLI_system.hh"
 #endif
 
@@ -50,3 +50,12 @@ void _BLI_assert_abort()
 
   abort();
 }
+
+#ifdef WITH_HARDENING
+void _BLI_assert_hardened_abort()
+{
+  fprintf(stderr, "Memory safety check failed, aborting.\n");
+  blender::BLI_system_backtrace(stderr);
+  abort();
+}
+#endif

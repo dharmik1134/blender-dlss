@@ -140,9 +140,9 @@ template<typename T> class Span {
    */
   constexpr Span slice(int64_t start, int64_t size) const
   {
-    BLI_assert(start >= 0);
-    BLI_assert(size >= 0);
-    BLI_assert(start + size <= size_ || size == 0);
+    BLI_assert_hardened(start >= 0);
+    BLI_assert_hardened(size >= 0);
+    BLI_assert_hardened(start + size <= size_ || size == 0);
     return Span(data_ + start, size);
   }
 
@@ -157,8 +157,8 @@ template<typename T> class Span {
    */
   constexpr Span slice_safe(const int64_t start, const int64_t size) const
   {
-    BLI_assert(start >= 0);
-    BLI_assert(size >= 0);
+    BLI_assert_hardened(start >= 0);
+    BLI_assert_hardened(size >= 0);
     const int64_t new_size = std::max<int64_t>(0, std::min(size, size_ - start));
     return Span(data_ ? data_ + start : nullptr, new_size);
   }
@@ -174,7 +174,7 @@ template<typename T> class Span {
    */
   constexpr Span drop_front(int64_t n) const
   {
-    BLI_assert(n >= 0);
+    BLI_assert_hardened(n >= 0);
     const int64_t new_size = std::max<int64_t>(0, size_ - n);
     return Span(data_ + n, new_size);
   }
@@ -185,7 +185,7 @@ template<typename T> class Span {
    */
   constexpr Span drop_back(int64_t n) const
   {
-    BLI_assert(n >= 0);
+    BLI_assert_hardened(n >= 0);
     const int64_t new_size = std::max<int64_t>(0, size_ - n);
     return Span(data_, new_size);
   }
@@ -196,7 +196,7 @@ template<typename T> class Span {
    */
   constexpr Span take_front(int64_t n) const
   {
-    BLI_assert(n >= 0);
+    BLI_assert_hardened(n >= 0);
     const int64_t new_size = std::min<int64_t>(size_, n);
     return Span(data_, new_size);
   }
@@ -207,7 +207,7 @@ template<typename T> class Span {
    */
   constexpr Span take_back(int64_t n) const
   {
-    BLI_assert(n >= 0);
+    BLI_assert_hardened(n >= 0);
     const int64_t new_size = std::min<int64_t>(size_, n);
     return Span(data_ + size_ - new_size, new_size);
   }
@@ -245,8 +245,8 @@ template<typename T> class Span {
    */
   constexpr const T &operator[](int64_t index) const
   {
-    BLI_assert(index >= 0);
-    BLI_assert(index < size_);
+    BLI_assert_hardened(index >= 0);
+    BLI_assert_hardened(index < size_);
     return data_[index];
   }
 
@@ -318,7 +318,7 @@ template<typename T> class Span {
    */
   constexpr const T &first() const
   {
-    BLI_assert(size_ > 0);
+    BLI_assert_hardened(size_ > 0);
     return data_[0];
   }
 
@@ -328,8 +328,8 @@ template<typename T> class Span {
    */
   constexpr const T &last(const int64_t n = 0) const
   {
-    BLI_assert(n >= 0);
-    BLI_assert(n < size_);
+    BLI_assert_hardened(n >= 0);
+    BLI_assert_hardened(n < size_);
     return data_[size_ - 1 - n];
   }
 
@@ -533,7 +533,7 @@ template<typename T> class MutableSpan {
   {
     static_assert(std::is_integral_v<IndexT>);
     for (IndexT i : indices) {
-      BLI_assert(i < size_);
+      BLI_assert_hardened(i < size_);
       data_[i] = value;
     }
   }
@@ -567,8 +567,8 @@ template<typename T> class MutableSpan {
 
   constexpr T &operator[](const int64_t index) const
   {
-    BLI_assert(index >= 0);
-    BLI_assert(index < size_);
+    BLI_assert_hardened(index >= 0);
+    BLI_assert_hardened(index < size_);
     return data_[index];
   }
 
@@ -578,9 +578,9 @@ template<typename T> class MutableSpan {
    */
   constexpr MutableSpan slice(const int64_t start, const int64_t size) const
   {
-    BLI_assert(start >= 0);
-    BLI_assert(size >= 0);
-    BLI_assert(start + size <= size_ || size == 0);
+    BLI_assert_hardened(start >= 0);
+    BLI_assert_hardened(size >= 0);
+    BLI_assert_hardened(start + size <= size_ || size == 0);
     return MutableSpan(data_ + start, size);
   }
 
@@ -595,8 +595,8 @@ template<typename T> class MutableSpan {
    */
   constexpr MutableSpan slice_safe(const int64_t start, const int64_t size) const
   {
-    BLI_assert(start >= 0);
-    BLI_assert(size >= 0);
+    BLI_assert_hardened(start >= 0);
+    BLI_assert_hardened(size >= 0);
     const int64_t new_size = std::max<int64_t>(0, std::min(size, size_ - start));
     return MutableSpan(data_ + start, new_size);
   }
@@ -612,7 +612,7 @@ template<typename T> class MutableSpan {
    */
   constexpr MutableSpan drop_front(const int64_t n) const
   {
-    BLI_assert(n >= 0);
+    BLI_assert_hardened(n >= 0);
     const int64_t new_size = std::max<int64_t>(0, size_ - n);
     return MutableSpan(data_ + n, new_size);
   }
@@ -623,7 +623,7 @@ template<typename T> class MutableSpan {
    */
   constexpr MutableSpan drop_back(const int64_t n) const
   {
-    BLI_assert(n >= 0);
+    BLI_assert_hardened(n >= 0);
     const int64_t new_size = std::max<int64_t>(0, size_ - n);
     return MutableSpan(data_, new_size);
   }
@@ -634,7 +634,7 @@ template<typename T> class MutableSpan {
    */
   constexpr MutableSpan take_front(const int64_t n) const
   {
-    BLI_assert(n >= 0);
+    BLI_assert_hardened(n >= 0);
     const int64_t new_size = std::min<int64_t>(size_, n);
     return MutableSpan(data_, new_size);
   }
@@ -645,7 +645,7 @@ template<typename T> class MutableSpan {
    */
   constexpr MutableSpan take_back(const int64_t n) const
   {
-    BLI_assert(n >= 0);
+    BLI_assert_hardened(n >= 0);
     const int64_t new_size = std::min<int64_t>(size_, n);
     return MutableSpan(data_ + size_ - new_size, new_size);
   }
@@ -684,7 +684,7 @@ template<typename T> class MutableSpan {
    */
   constexpr T &first() const
   {
-    BLI_assert(size_ > 0);
+    BLI_assert_hardened(size_ > 0);
     return data_[0];
   }
 
@@ -694,8 +694,8 @@ template<typename T> class MutableSpan {
    */
   constexpr T &last(const int64_t n = 0) const
   {
-    BLI_assert(n >= 0);
-    BLI_assert(n < size_);
+    BLI_assert_hardened(n >= 0);
+    BLI_assert_hardened(n < size_);
     return data_[size_ - 1 - n];
   }
 
@@ -744,7 +744,7 @@ template<typename T> class MutableSpan {
    */
   constexpr void copy_from(Span<T> values) const
   {
-    BLI_assert(size_ == values.size());
+    BLI_assert_hardened(size_ == values.size());
     initialized_copy_n(values.data(), size_, data_);
   }
 

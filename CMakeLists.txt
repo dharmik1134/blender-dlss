@@ -1035,6 +1035,15 @@ endif()
 set_and_warn_incompatible(WITH_COMPILER_ASAN WITH_MEM_VALGRIND OFF)
 set_and_warn_incompatible(WITH_COMPILER_ASAN_EXTERN WITH_MEM_VALGRIND OFF)
 
+option(WITH_HARDENING "\
+Build with compiler and container hardening against memory safety issues, \
+like stack protection, fortified libc functions and bounds checks."
+  ON
+)
+mark_as_advanced(WITH_HARDENING)
+# Fortified libc functions bypass address sanitizer interception.
+set_and_warn_incompatible(WITH_COMPILER_ASAN WITH_HARDENING OFF)
+
 option(WITH_COMPILER_CODE_COVERAGE "\
 Build and link with code coverage support (only for Debug targets)."
   OFF
@@ -1609,6 +1618,71 @@ if(WITH_COMPILER_SIMD)
   get_compiler_simd_flags(COMPILER_SIMD_FLAGS)
   string(APPEND CMAKE_CXX_FLAGS " ${COMPILER_SIMD_FLAGS}")
   string(APPEND CMAKE_C_FLAGS " ${COMPILER_SIMD_FLAGS}")
+endif()
+
+# Add compiler and linker hardening flags if enabled.
+#
+if(WITH_HARDENING)
+  add_definitions(-DWITH_HARDENING)
+
+  if(MSVC)
+    # Control flow guard, STL bounds checks, ASLR, DEP and CET shadow stack.
+    string(APPEND CMAKE_C_FLAGS " /guard:cf")
+    string(APPEND CMAKE_CXX_FLAGS " /guard:cf -D_MSVC_STL_HARDENING=1")
+    set(_hardening_linkflags "/guard:cf /DYNAMICBASE /HIGHENTROPYVA /NXCOMPAT")
+    if(CMAKE_SYSTEM_PROCESSOR STREQUAL "AMD64")
+      string(APPEND _hardening_linkflags " /CETCOMPAT")
+    endif()
+    string(APPEND CMAKE_EXE_LINKER_FLAGS " ${_hardening_linkflags}")
+    string(APPEND CMAKE_SHARED_LINKER_FLAGS " ${_hardening_linkflags}")
+    string(APPEND CMAKE_MODULE_LINKER_FLAGS " ${_hardening_linkflags}")
+    unset(_hardening_linkflags)
+  elseif((CMAKE_C_COMPILER_ID STREQUAL "GNU") OR (CMAKE_C_COMPILER_ID MATCHES "Clang"))
+    # Use compile options instead of `CMAKE_C_FLAGS` to keep `-fhardened` out of link
+    # commands, where it warns about `-no-pie`.
+    set(_hardening_cflags "")
+    # Clang-Tidy doesn't support `-fhardened`, use the equivalent flags instead.
+    if(NOT WITH_CLANG_TIDY)
+      add_check_c_compiler_flags(_hardening_cflags C_HARDENED -fhardened)
+    endif()
+    if(C_HARDENED AND NOT WITH_CLANG_TIDY)
+      # Silence warnings about options not enabled, like `_FORTIFY_SOURCE` in debug builds.
+      string(APPEND _hardening_cflags " -Wno-hardened")
+    else()
+      # Equivalent of `-fhardened` for compilers that don't support it.
+      add_check_c_compiler_flags(
+        _hardening_cflags
+        C_STACK_PROTECTOR_STRONG -fstack-protector-strong
+        C_STACK_CLASH_PROTECTION -fstack-clash-protection
+        C_TRIVIAL_AUTO_VAR_INIT_ZERO -ftrivial-auto-var-init=zero
+        C_CF_PROTECTION_FULL -fcf-protection=full
+      )
+      string(APPEND _hardening_cflags
+        " -D_GLIBCXX_ASSERTIONS"
+        " -D_LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST"
+      )
+      # Fortify requires optimization.
+      add_compile_options("$<$<NOT:$<CONFIG:Debug>>:-U_FORTIFY_SOURCE;-D_FORTIFY_SOURCE=3>")
+    endif()
+    # Arm pointer authentication and branch target identification, not part of `-fhardened`.
+    add_check_c_compiler_flags(
+      _hardening_cflags
+      C_BRANCH_PROTECTION_STANDARD -mbranch-protection=standard
+    )
+
+    separate_arguments(_hardening_cflags)
+    add_compile_options(${_hardening_cflags})
+    unset(_hardening_cflags)
+
+    if(NOT APPLE)
+      # Read-only relocations, as `-fhardened` is not passed to the linker.
+      set(_hardening_linkflags "-Wl,-z,relro,-z,now")
+      string(APPEND CMAKE_EXE_LINKER_FLAGS " ${_hardening_linkflags}")
+      string(APPEND CMAKE_SHARED_LINKER_FLAGS " ${_hardening_linkflags}")
+      string(APPEND CMAKE_MODULE_LINKER_FLAGS " ${_hardening_linkflags}")
+      unset(_hardening_linkflags)
+    endif()
+  endif()
 endif()
 
 # Enable SSE2NEON SIMD support if found.
