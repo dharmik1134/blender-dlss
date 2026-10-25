@@ -139,6 +139,24 @@ const EnumPropertyItem rna_enum_attr_storage_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+/** Runtime storage that isn't written to files, so it isn't part of #AttrStorageType. */
+static constexpr int ATTR_STORAGE_TYPE_GPU_ARRAY = 2;
+
+static const EnumPropertyItem rna_enum_attr_runtime_storage_type_items[] = {
+    {int(bke::AttrStorageType::Array), "ARRAY", 0, "Array", "Store a value for every element"},
+    {int(bke::AttrStorageType::Single),
+     "SINGLE",
+     0,
+     "Single",
+     "Store a single value for the entire domain"},
+    {ATTR_STORAGE_TYPE_GPU_ARRAY,
+     "GPU_ARRAY",
+     0,
+     "GPU Array",
+     "Store a value for every element in a GPU buffer, accessing the values reads them back"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static EnumPropertyItem domain_item_auto{
     int(bke::AttrDomainSelection::Auto), "AUTO", 0, "Auto", ""};
 static EnumPropertyItem domain_item_point{
@@ -513,7 +531,7 @@ static int rna_Attribute_storage_type_get(PointerRNA *ptr)
     case bke::GList::StorageType::Single:
       return int(bke::AttrStorageType::Single);
     case bke::GList::StorageType::GPUArray:
-      break;
+      return ATTR_STORAGE_TYPE_GPU_ARRAY;
   }
   BLI_assert_unreachable();
   return int(bke::AttrStorageType::Array);
@@ -1950,7 +1968,7 @@ static void rna_def_attribute(BlenderRNA *brna)
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
 
   prop = RNA_def_property(srna, "storage_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, rna_enum_attr_storage_type_items);
+  RNA_def_property_enum_items(prop, rna_enum_attr_runtime_storage_type_items);
   RNA_def_property_enum_funcs(prop, "rna_Attribute_storage_type_get", nullptr, nullptr);
   RNA_def_property_ui_text(prop, "Storage Type", "Method used to store the data");
   RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_AMOUNT);
