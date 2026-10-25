@@ -368,8 +368,7 @@ gpu::VertBufPtr extract_tangents(const MeshRenderData &mr,
                                  bool use_hq);
 gpu::VertBufPtr extract_tangents_subdiv(const MeshRenderData &mr,
                                         const DRWSubdivCache &subdiv_cache,
-                                        const MeshBatchCache &cache,
-                                        bool use_hq);
+                                        const MeshBatchCache &cache);
 
 gpu::VertBufPtr extract_vert_index(const MeshRenderData &mr);
 gpu::VertBufPtr extract_edge_index(const MeshRenderData &mr);

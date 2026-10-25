@@ -448,8 +448,7 @@ void mesh_buffer_cache_create_requested_subdiv(MeshBatchCache &cache,
     buffers.vbos.add_new(VBOType::EditData, extract_edit_data_subdiv(mr, subdiv_cache));
   }
   if (vbos_to_create.contains(VBOType::Tangents)) {
-    buffers.vbos.add_new(VBOType::Tangents,
-                         extract_tangents_subdiv(mr, subdiv_cache, cache, do_hq_normals));
+    buffers.vbos.add_new(VBOType::Tangents, extract_tangents_subdiv(mr, subdiv_cache, cache));
   }
   if (vbos_to_create.contains(VBOType::IndexVert)) {
     buffers.vbos.add_new(VBOType::IndexVert, extract_vert_index_subdiv(subdiv_cache, mr));
