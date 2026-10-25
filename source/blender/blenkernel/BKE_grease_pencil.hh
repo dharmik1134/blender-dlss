@@ -986,6 +986,15 @@ const AttributeAccessorFunctions &get_attribute_accessor_functions();
  */
 void ensure_non_empty_layer_names(Main &bmain, GreasePencil &grease_pencil);
 
+/**
+ * Grease Pencil treats some missing attributes as non-zero defaults when reading (e.g. radius,
+ * opacity, fill_opacity), whereas generic geometry joining zero-fills missing attributes for
+ * inputs that lack them. Call this function before joining geometries to ensure that if an
+ * attribute with an implicit default exists in at least one input CurvesGeometry, it is created
+ * in all other non-empty inputs initialized to that default value.
+ */
+void ensure_implicit_default_attributes(Span<CurvesGeometry *> curves_to_join);
+
 }  // namespace greasepencil
 
 class GreasePencilRuntime {

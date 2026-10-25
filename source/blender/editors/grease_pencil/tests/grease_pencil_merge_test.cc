@@ -273,4 +273,46 @@ TEST_F(GreasePencilMergeTest, merge_layer_attributes)
   BKE_id_free(nullptr, merged_grease_pencil);
 }
 
+TEST_F(GreasePencilMergeTest, merge_fill_opacity)
+{
+  using namespace bke;
+  using namespace bke::greasepencil;
+  GreasePencilIDTestContext ctx;
+  GreasePencil &grease_pencil = *ctx.grease_pencil;
+
+  Layer &layer1 = grease_pencil.add_layer("Layer1");
+  Layer &layer2 = grease_pencil.add_layer("Layer2");
+
+  Drawing *drawing1 = grease_pencil.insert_frame(layer1, 0);
+  drawing1->strokes_for_write().resize(4, 1);
+  drawing1->strokes_for_write().update_curve_types();
+  drawing1->strokes_for_write().attributes_for_write().add<float>(
+      "fill_opacity", AttrDomain::Curve, AttributeInitValue(1.0f));
+
+  Drawing *drawing2 = grease_pencil.insert_frame(layer2, 0);
+  drawing2->strokes_for_write().resize(4, 1);
+  drawing2->strokes_for_write().update_curve_types();
+
+  GreasePencil *merged_grease_pencil = BKE_grease_pencil_new_nomain();
+
+  /* Merge Layer1 and Layer2 into one layer. */
+  Array<Vector<int>> src_layer_indices_by_dst_layer({{0, 1}});
+  ed::greasepencil::merge_layers(
+      grease_pencil, src_layer_indices_by_dst_layer, *merged_grease_pencil);
+
+  EXPECT_EQ(merged_grease_pencil->layers().size(), 1);
+  const Drawing *merged_drawing = merged_grease_pencil->get_drawing_at(
+      merged_grease_pencil->layer(0), 0);
+  ASSERT_NE(merged_drawing, nullptr);
+  const bke::CurvesGeometry &merged_curves = merged_drawing->strokes();
+  EXPECT_EQ(merged_curves.curves_num(), 2);
+
+  const VArray<float> fill_opacities = *merged_curves.attributes().lookup<float>("fill_opacity");
+  for (const int curve_i : merged_curves.curves_range()) {
+    EXPECT_FLOAT_EQ(fill_opacities[curve_i], 1.0f);
+  }
+
+  BKE_id_free(nullptr, merged_grease_pencil);
+}
+
 }  // namespace blender::ed::greasepencil::tests

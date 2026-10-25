@@ -6,6 +6,7 @@
  * \ingroup bke
  */
 
+#include <algorithm>
 #include <iostream>
 #include <optional>
 
@@ -2375,6 +2376,44 @@ void ensure_non_empty_layer_names(Main &bmain, GreasePencil &grease_pencil)
       grease_pencil.rename_node(bmain, layer->as_node(), DATA_("Layer"));
     }
   }
+}
+
+template<typename T>
+static void ensure_implicit_default_attribute(Span<CurvesGeometry *> curves_to_join,
+                                              const StringRef name,
+                                              const AttrDomain domain,
+                                              const T &default_value)
+{
+  const bool any_has_attr = std::any_of(
+      curves_to_join.begin(), curves_to_join.end(), [&](const CurvesGeometry *curves) {
+        return curves != nullptr && curves->attributes().contains(name);
+      });
+
+  if (!any_has_attr) {
+    return;
+  }
+
+  for (CurvesGeometry *curves : curves_to_join) {
+    if (curves == nullptr || curves->is_empty()) {
+      continue;
+    }
+    if (!curves->attributes().contains(name)) {
+      curves->attributes_for_write().add<T>(name, domain, AttributeInitValue(default_value));
+    }
+  }
+}
+
+void ensure_implicit_default_attributes(Span<CurvesGeometry *> curves_to_join)
+{
+  ensure_implicit_default_attribute<float>(curves_to_join, ATTR_RADIUS, AttrDomain::Point, 0.01f);
+  ensure_implicit_default_attribute<float>(curves_to_join, ATTR_OPACITY, AttrDomain::Point, 1.0f);
+  ensure_implicit_default_attribute<float>(
+      curves_to_join, "fill_opacity", AttrDomain::Curve, 1.0f);
+  ensure_implicit_default_attribute<float>(
+      curves_to_join, "aspect_ratio", AttrDomain::Curve, 1.0f);
+  ensure_implicit_default_attribute<float>(curves_to_join, "u_scale", AttrDomain::Curve, 1.0f);
+  ensure_implicit_default_attribute<float2>(
+      curves_to_join, "uv_scale", AttrDomain::Curve, float2(1.0f, 1.0f));
 }
 
 }  // namespace bke::greasepencil

@@ -24,9 +24,19 @@ static bke::CurvesGeometry join_curves(const GreasePencil &src_grease_pencil,
                                        const bke::AttributeFilter &attribute_filter)
 {
   BLI_assert(all_src_curves.size() == transforms_to_apply.size());
+  Vector<bke::CurvesGeometry> src_curves_copies;
+  src_curves_copies.reserve(all_src_curves.size());
+  Vector<bke::CurvesGeometry *> src_curves_ptrs;
+  src_curves_ptrs.reserve(all_src_curves.size());
+  for (const bke::CurvesGeometry *curves : all_src_curves) {
+    src_curves_copies.append(*curves);
+    src_curves_ptrs.append(&src_curves_copies.last());
+  }
+  bke::greasepencil::ensure_implicit_default_attributes(src_curves_ptrs);
+
   Vector<bke::GeometrySet> src_geometries(all_src_curves.size());
   for (const int src_curves_i : all_src_curves.index_range()) {
-    bke::CurvesGeometry src_curves = *all_src_curves[src_curves_i];
+    bke::CurvesGeometry src_curves = std::move(src_curves_copies[src_curves_i]);
     if (src_curves.is_empty()) {
       continue;
     }
