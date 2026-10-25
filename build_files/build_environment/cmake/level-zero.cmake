@@ -12,6 +12,8 @@ if(OHOS)
     -DCMAKE_C_FLAGS="-Wno-error=unused-command-line-argument"
     -DOHOS_ALLOW_UNDEFINED_SYMBOLS=TRUE
   )
+
+  target_compile_definitions(ze_loader PRIVATE _GNU_SOURCE)
 endif()
 
 ExternalProject_Add(external_level-zero
