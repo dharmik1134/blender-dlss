@@ -854,7 +854,7 @@ PyDoc_STRVAR(
     "   For testing only: evaluate supported fields of Capture Attribute nodes in the automatic\n"
     "   GPU mode on the GPU, as if they used the custom mode with Allow GPU enabled. Nodes in\n"
     "   the custom mode aren't affected, they always follow their Allow GPU input.\n"
-    "   Only supported in background mode with the Metal back-end, after :func:`gpu.init`\n"
+    "   Only supported in background mode with Metal or Vulkan, after :func:`gpu.init`\n"
     "   (which creates the GPU contexts for worker threads).\n"
     "\n"
     "   :param enable: Enable or disable the override.\n"
@@ -879,9 +879,8 @@ static PyObject *bpy_app_geometry_nodes_gpu_evaluation_set(PyObject * /*self*/, 
     PyErr_SetString(PyExc_RuntimeError, "The GPU is not initialized, see gpu.init()");
     return nullptr;
   }
-  if (GPU_backend_get_type() != GPU_BACKEND_METAL) {
-    /* Reading the results back is only supported by Metal. */
-    PyErr_SetString(PyExc_RuntimeError, "Only supported by the Metal GPU back-end");
+  if (!ELEM(GPU_backend_get_type(), GPU_BACKEND_METAL, GPU_BACKEND_VULKAN)) {
+    PyErr_SetString(PyExc_RuntimeError, "Only supported by the Metal or Vulkan GPU back-end");
     return nullptr;
   }
   if (!gpu::GPU_thread_contexts_available()) {

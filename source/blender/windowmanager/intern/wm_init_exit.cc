@@ -156,10 +156,10 @@ void WM_init_gpu_backend()
 {
   GPU_backend_type_selection_detect();
   if (BLI_thread_is_main() && !GPU_is_init() &&
-      GPU_backend_type_selection_get() == GPU_BACKEND_METAL)
+      ELEM(GPU_backend_type_selection_get(), GPU_BACKEND_METAL, GPU_BACKEND_VULKAN))
   {
     /* For Geometry Nodes fields evaluated on the GPU on worker threads, see #nodes::gpu_field
-     * (experimental, Metal only). The contexts can only be created safely before anything else
+     * (experimental, Metal and Vulkan). The contexts can only be created safely before anything else
      * uses the GPU. */
     gpu::GPU_thread_contexts_request_on_init(BLI_system_thread_count());
   }

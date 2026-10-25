@@ -78,7 +78,7 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input<decl::Bool>("Allow GPU"_ustr)
       .default_value(true)
       .structure_type(StructureType::Single)
-      .description("Evaluate supported fields on the GPU. Experimental, Metal only")
+      .description("Evaluate supported fields on the GPU. Experimental, Metal and Vulkan")
       .available(node == nullptr ||
                  node_storage(*node).gpu_mode == GEO_NODE_CAPTURE_GPU_MODE_CUSTOM)
       .make_available(
