@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 set(LEVEL_ZERO_EXTRA_ARGS
+  # MKTODO: Move me
+  -DOHOS_ALLOW_UNDEFINED_SYMBOLS=TRUE
 )
 
 ExternalProject_Add(external_level-zero
