@@ -964,8 +964,31 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
 
   const GPUVertFormat format = GPU_vertformat_from_attribute("value", type_info.vert_attr_type);
   gpu::VertBufPtr output(GPU_vertbuf_create_on_device(format, domain_size));
+  if (GPU_backend_get_type() == GPU_BACKEND_VULKAN &&
+      !GPU_vertbuf_upload_checked(output.get(), nullptr))
+  {
+    CLOG_DEBUG(&LOG, "Output allocation failed, evaluating on the CPU");
+    return std::nullopt;
+  }
 
   const Vector<const ShaderInput *> buffer_inputs = builder.buffer_inputs();
+  Array<gpu::VertBufPtr> vulkan_inputs(buffer_inputs.size());
+  if (GPU_backend_get_type() == GPU_BACKEND_VULKAN) {
+    for (const int i : buffer_inputs.index_range()) {
+      const ShaderInput &input = *buffer_inputs[i];
+      if (!input.cpu_values) {
+        continue;
+      }
+      const GPUVertFormat input_format = GPU_vertformat_from_attribute(
+          "value", input.type_info.vert_attr_type);
+      vulkan_inputs[i].reset(
+          GPU_vertbuf_create_on_device(input_format, input.cpu_values->size()));
+      if (!GPU_vertbuf_upload_checked(vulkan_inputs[i].get(), input.cpu_values->data())) {
+        CLOG_DEBUG(&LOG, "Input upload failed, evaluating on the CPU");
+        return std::nullopt;
+      }
+    }
+  }
   Vector<gpu::StorageBuf *> uploaded_buffers;
   int uploaded_values = 0;
   {
@@ -982,6 +1005,10 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
         /* Binding changes the buffer object (but not its values), which is why it only happens
          * while the mutex is locked. */
         GPU_vertbuf_bind_as_ssbo(const_cast<gpu::VertBuf *>(input.gpu_buffer), 1 + i);
+      }
+      else if (vulkan_inputs[i]) {
+        GPU_vertbuf_bind_as_ssbo(vulkan_inputs[i].get(), 1 + i);
+        uploaded_values += input.cpu_values->size();
       }
       else {
         const GArray<> &values = *input.cpu_values;
@@ -1035,8 +1062,8 @@ Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
 {
   Vector<bool> captured(fields.size(), false);
   CLOG_DEBUG(&LOG, "Trying to capture %d fields on the GPU", int(fields.size()));
-  if (GPU_backend_get_type() != GPU_BACKEND_METAL) {
-    /* Reading the results back is only supported on Metal, see #bke::GList::GPUData. */
+  if (!ELEM(GPU_backend_get_type(), GPU_BACKEND_METAL, GPU_BACKEND_VULKAN)) {
+    /* Only these backends support the GPU-backed GList readback contract. */
     return captured;
   }
   if (!gpu::GPU_thread_contexts_available()) {
