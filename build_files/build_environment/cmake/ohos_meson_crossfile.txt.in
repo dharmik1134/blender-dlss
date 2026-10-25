@@ -5,8 +5,10 @@ ar = '@CMAKE_AR@'
 c_ld = '@CMAKE_C_COMPILER_LINKER@'
 cpp_ld = '@CMAKE_CXX_COMPILER_LINKER@'
 strip = '@CMAKE_STRIP@'
-pkg-config = 'pkg-config'
+#pkg-config = 'pkg-config'
 cmake = 'cmake'
+
+# MK: There are no `.pc` files in the SDK, so disabling pkg-config avoids false positives
 
 [host_machine]
 system = 'ohos'
@@ -20,6 +22,7 @@ cpp_args = ['-D__MUSL__', '-O2', '-std=c++20', '-Wno-macro-redefinition']
 c_link_args = ['-fuse-ld=lld']
 cpp_link_args = ['-fuse-ld=lld']
 
+# MK: These should be removed. Only embree (?) needs them
 [project options]
 glx = 'no'
 x11 = false
