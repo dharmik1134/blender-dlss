@@ -38,14 +38,17 @@ void VKUniformBuffer::update(const void *data)
 
 void VKUniformBuffer::allocate()
 {
-  buffer_.create(size_in_bytes_,
-                 VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
-                     VK_BUFFER_USAGE_TRANSFER_DST_BIT,
-                 VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
-                 VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
-                 0.8f,
-                 false,
-                 name_);
+  if (!buffer_.create(size_in_bytes_,
+                      VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT | VK_BUFFER_USAGE_STORAGE_BUFFER_BIT |
+                          VK_BUFFER_USAGE_TRANSFER_DST_BIT,
+                      VMA_MEMORY_USAGE_AUTO_PREFER_DEVICE,
+                      VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT,
+                      0.8f,
+                      false,
+                      name_))
+  {
+    CLOG_FATAL(&LOG, "Unable to allocate uniform buffer [%s]", name_);
+  }
 }
 
 void VKUniformBuffer::clear_to_zero()
@@ -74,6 +77,9 @@ void VKUniformBuffer::ensure_updated()
   if (data_) {
     if (!data_uploaded_ && buffer_.is_mapped()) {
       buffer_.update_immediately(data_);
+      if (!buffer_.flush()) {
+        CLOG_FATAL(&LOG, "Unable to flush uniform buffer [%s]", name_);
+      }
       MEM_delete_void(data_);
       data_ = nullptr;
     }
