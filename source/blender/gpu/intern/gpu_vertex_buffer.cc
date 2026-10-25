@@ -146,6 +146,16 @@ void GPU_vertbuf_read(const VertBuf *verts, void *data)
   verts->read(data);
 }
 
+bool GPU_vertbuf_read_checked(const VertBuf *verts, void *data)
+{
+  return verts->read_checked(data);
+}
+
+bool GPU_vertbuf_upload_checked(VertBuf *verts, const void *data)
+{
+  return verts->upload_checked(data);
+}
+
 void GPU_vertbuf_clear(VertBuf *verts)
 {
   verts->clear();

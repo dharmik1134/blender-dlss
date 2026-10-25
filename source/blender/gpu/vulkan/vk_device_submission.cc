@@ -96,10 +96,10 @@ TimelineValue VKDevice::render_graph_submit(render_graph::VKRenderGraph *render_
   return timeline;
 }
 
-void VKDevice::wait_for_timeline(TimelineValue timeline)
+bool VKDevice::wait_for_timeline(TimelineValue timeline)
 {
   if (timeline == 0) {
-    return;
+    return true;
   }
   VkSemaphoreWaitInfo vk_semaphore_wait_info = {
       VK_STRUCTURE_TYPE_SEMAPHORE_WAIT_INFO, nullptr, 0, 1, &vk_timeline_semaphore_, &timeline};
@@ -109,6 +109,7 @@ void VKDevice::wait_for_timeline(TimelineValue timeline)
     CLOG_ERROR(
         &LOG, "Vulkan: failed to wait for synchronization timeline [%s]", to_string(wait_result));
   }
+  return wait_result == VK_SUCCESS;
 }
 
 void VKDevice::wait_queue_idle()

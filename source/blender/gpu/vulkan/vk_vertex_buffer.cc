@@ -120,6 +120,34 @@ void VKVertexBuffer::copy_sub(VertBuf &source_buf,
   context.render_graph().add_node(copy_buffer);
 }
 
+bool VKVertexBuffer::upload_checked(const void *data)
+{
+  if (usage_ != GPU_USAGE_DEVICE_ONLY || vertex_len == 0 || vertex_len != vertex_alloc) {
+    return false;
+  }
+  if (!buffer_.is_allocated()) {
+    allocate();
+  }
+  if (!buffer_.is_allocated() || buffer_.size_in_bytes() != this->size_alloc_get()) {
+    return false;
+  }
+  if (data == nullptr) {
+    return true;
+  }
+  VKContext &context = *VKContext::get();
+  VKStagingBuffer staging_buffer(buffer_, VKStagingBuffer::Direction::HostToDevice);
+  VKBuffer &host_buffer = staging_buffer.host_buffer_get();
+  if (!host_buffer.is_allocated() || !host_buffer.is_mapped()) {
+    return false;
+  }
+  host_buffer.update_immediately(data);
+  if (!host_buffer.flush()) {
+    return false;
+  }
+  staging_buffer.copy_to_device(context);
+  return true;
+}
+
 void VKVertexBuffer::read(void *data) const
 {
   VKContext &context = *VKContext::get();
@@ -143,6 +171,25 @@ void VKVertexBuffer::read(void *data) const
           "could not be allocated. ");
     }
   }
+}
+
+bool VKVertexBuffer::read_checked(void *data) const
+{
+  if (data == nullptr || !buffer_.is_allocated() ||
+      buffer_.size_in_bytes() != this->size_alloc_get())
+  {
+    return false;
+  }
+  VKContext &context = *VKContext::get();
+  /* Always stage the copy, including mapped source buffers, so that the host-read barrier of
+   * copy_from_device covers all device writes and the destination can be invalidated. */
+  VKStagingBuffer staging_buffer(buffer_, VKStagingBuffer::Direction::DeviceToHost);
+  VKBuffer &host_buffer = staging_buffer.host_buffer_get();
+  if (!host_buffer.is_allocated() || !host_buffer.is_mapped()) {
+    return false;
+  }
+  staging_buffer.copy_from_device(context);
+  return host_buffer.read_checked(context, data);
 }
 
 void VKVertexBuffer::acquire_data()

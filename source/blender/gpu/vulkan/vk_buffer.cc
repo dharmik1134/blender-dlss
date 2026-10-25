@@ -164,11 +164,11 @@ void VKBuffer::update_render_graph(VKContext &context, void *data) const
   context.render_graph().add_node(update_buffer);
 }
 
-void VKBuffer::flush() const
+bool VKBuffer::flush() const
 {
   const VKDevice &device = VKBackend::get().device;
   VmaAllocator allocator = device.mem_allocator_get();
-  vmaFlushAllocation(allocator, allocation_, 0, max_ulul(size_in_bytes(), 1));
+  return vmaFlushAllocation(allocator, allocation_, 0, max_ulul(size_in_bytes(), 1)) == VK_SUCCESS;
 }
 
 void VKBuffer::clear(VKContext &context, uint32_t clear_value)
@@ -214,6 +214,22 @@ void VKBuffer::read(VKContext &context, void *data) const
   memcpy(data, mapped_memory_, size_in_bytes_);
 }
 
+bool VKBuffer::read_checked(VKContext &context, void *data) const
+{
+  if (data == nullptr || !is_allocated() || !is_mapped() || async_timeline_ != 0) {
+    return false;
+  }
+  context.rendering_end();
+  const TimelineValue timeline = context.flush_render_graph(
+      RenderGraphFlushFlags::SUBMIT | RenderGraphFlushFlags::RENEW_RENDER_GRAPH);
+  VKDevice &device = VKBackend::get().device;
+  if (!device.wait_for_timeline(timeline) || !invalidate_mapped_memory()) {
+    return false;
+  }
+  memcpy(data, mapped_memory_, size_in_bytes_);
+  return true;
+}
+
 bool VKBuffer::map()
 {
   BLI_assert(!is_mapped());
@@ -257,11 +273,11 @@ void VKBuffer::flush_mapped_memory()
   vmaFlushAllocation(allocator, allocation_, 0, size_in_bytes_);
 }
 
-void VKBuffer::invalidate_mapped_memory() const
+bool VKBuffer::invalidate_mapped_memory() const
 {
   const VKDevice &device = VKBackend::get().device;
   VmaAllocator allocator = device.mem_allocator_get();
-  vmaInvalidateAllocation(allocator, allocation_, 0, size_in_bytes_);
+  return vmaInvalidateAllocation(allocator, allocation_, 0, size_in_bytes_) == VK_SUCCESS;
 }
 
 bool VKBuffer::free()

@@ -239,7 +239,17 @@ class VertBuf {
                         uint source_first_vertex,
                         uint dest_first_vertex,
                         uint vertex_len) = 0;
+  /** Allocate a device-only buffer and optionally upload all values, with error reporting. */
+  virtual bool upload_checked(const void * /*data*/)
+  {
+    return false;
+  }
   virtual void read(void *data) const = 0;
+  /** Checked readback is opt-in; unsupported backends must not report success. */
+  virtual bool read_checked(void * /*data*/) const
+  {
+    return false;
+  }
 
  protected:
   virtual void acquire_data() = 0;
@@ -255,6 +265,17 @@ class VertBuf {
  * NOTE: caller is responsible to reserve enough memory of the data parameter.
  */
 void GPU_vertbuf_read(const gpu::VertBuf *verts, void *data);
+/**
+ * Allocate a device-only vertex buffer and optionally upload all its values. Null data only
+ * allocates storage. Returns false on failure or when unsupported (currently Vulkan only).
+ */
+bool GPU_vertbuf_upload_checked(gpu::VertBuf *verts, const void *data);
+/**
+ * Fill the complete allocation, returning false on failure or when unsupported.
+ * The destination must have room for the complete allocation. On failure its contents must not
+ * be used. Only Vulkan implements checked readback currently.
+ */
+bool GPU_vertbuf_read_checked(const gpu::VertBuf *verts, void *data);
 /** Same as discard but does not free. */
 void GPU_vertbuf_clear(gpu::VertBuf *verts);
 

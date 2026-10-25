@@ -35,7 +35,9 @@ class VKVertexBuffer : public VertBuf {
                 uint dest_first_vertex,
                 uint vertex_len) override;
 
+  bool upload_checked(const void *data) override;
   void read(void *data) const override;
+  bool read_checked(void *data) const override;
 
   VkBuffer vk_handle() const
   {
