@@ -1671,10 +1671,14 @@ if(WITH_HARDENING)
       add_compile_options("$<$<NOT:$<CONFIG:Debug>>:-U_FORTIFY_SOURCE;-D_FORTIFY_SOURCE=3>")
     endif()
     # Arm pointer authentication and branch target identification, not part of `-fhardened`.
-    add_check_c_compiler_flags(
-      _hardening_cflags
-      C_BRANCH_PROTECTION_STANDARD -mbranch-protection=standard
-    )
+    # Not on macOS, where the `arm64` (not `arm64e`) unwinder can't handle signed return
+    # addresses, breaking exceptions.
+    if(NOT APPLE)
+      add_check_c_compiler_flags(
+        _hardening_cflags
+        C_BRANCH_PROTECTION_STANDARD -mbranch-protection=standard
+      )
+    endif()
 
     separate_arguments(_hardening_cflags)
     add_compile_options(${_hardening_cflags})
