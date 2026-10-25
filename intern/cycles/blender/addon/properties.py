@@ -2140,7 +2140,7 @@ class CyclesPreferences(bpy.types.AddonPreferences):
             import platform
 
             # MetalRT only works on Apple Silicon.
-            if (platform.machine() == 'arm64'):
+            if ((platform.system() == 'Darwin') and (platform.machine() == 'arm64')) or (platform.system() in {'iOS', 'iPadOS'}):
                 col = layout.column()
                 col.use_property_split = True
                 col.prop(self, "kernel_optimization_level")
