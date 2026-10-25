@@ -223,7 +223,10 @@ void merge_layers(const GreasePencil &src_grease_pencil,
       for (const FramesMapKeyT key : dst_frames.keys()) {
         sorted_keys[i++] = key;
       }
-      std::ranges::sort(sorted_keys);
+      //std::ranges::sort(sorted_keys);
+      // MKHACK for HarmonyOS | DO NOT UPSTREAM
+      std::sort(sorted_keys.begin(), sorted_keys.end());
+      // MKHACK_END
     }
 
     Array<Vector<int>> src_drawing_indices_by_frame(sorted_keys.size());

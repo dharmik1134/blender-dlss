@@ -86,7 +86,10 @@ void write_recent_searches_file()
   for (const auto item : storage.cache.logical_time_by_str.items()) {
     values.append({item.value, item.key});
   }
-  std::ranges::sort(values);
+  //std::ranges::sort(values);
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  std::sort(values.begin(), values.end());
+  // MKHACK_END
 
   fstream file(*path, std::ios::out);
   for (const auto &item : values) {

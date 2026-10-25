@@ -211,7 +211,7 @@ static Array<TransformableRelations> build_transformable_relations(
           if (!ELEM(type, DEG_OB_COMP_TRANSFORM, DEG_OB_COMP_BONE)) {
             return true;
           }
-          DegComponentIdentifier dependent_deg_id(other_id, component_name, type);
+          DegComponentIdentifier dependent_deg_id{other_id, component_name, type};
           if (dependent_deg_id == deg_identifier) {
             /* Skip self. */
             return true;

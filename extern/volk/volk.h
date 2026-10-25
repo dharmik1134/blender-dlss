@@ -154,6 +154,10 @@ void volkLoadDeviceTable(struct VolkDeviceTable* table, VkDevice device);
 #include <vulkan/vulkan_wayland.h>
 #endif
 
+#ifdef VK_USE_PLATFORM_OHOS
+#include <vulkan/vulkan_ohos.h>
+#endif
+
 #ifdef VK_USE_PLATFORM_WIN32_KHR
 typedef unsigned long DWORD;
 typedef const wchar_t* LPCWSTR;

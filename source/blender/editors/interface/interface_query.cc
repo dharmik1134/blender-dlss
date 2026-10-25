@@ -320,7 +320,11 @@ static Button *but_find(const ARegion *region,
                         const void *find_custom_data)
 {
   for (Block &block : region->runtime->uiblocks) {
-    for (Button &but : block.buttons() | std::views::reverse) {
+    //for (Button &but : block.buttons() | std::views::reverse) {
+    // MKHACK for HarmonyOS | DO NOT UPSTREAM
+    for (int64_t i = block.buttons_ptrs.size() - 1; i >= 0; --i) {
+      Button &but = *(block.buttons_ptrs[i]);
+    // MKHACK_END
       if (find_poll && find_poll(&but, find_custom_data) == false) {
         continue;
       }
@@ -352,7 +356,11 @@ Button *button_find_mouse_over_ex(const ARegion *region,
     {
       continue;
     }
-    for (Button &but : block.buttons() | std::views::reverse) {
+    //for (Button &but : block.buttons() | std::views::reverse) {
+    // MKHACK for HarmonyOS | DO NOT UPSTREAM
+    for (int64_t i = block.buttons_ptrs.size() - 1; i >= 0; --i) {
+      Button &but = *(block.buttons_ptrs[i]);
+    // MKHACK_END
       if (find_poll && find_poll(&but, find_custom_data) == false) {
         continue;
       }
@@ -404,7 +412,11 @@ Button *button_find_rect_over(const ARegion *region, const rcti *rect_px)
     rctf rect_block;
     window_to_block_rctf(region, &block, &rect_block, &rect_px_fl);
 
-    for (Button &but : block.buttons() | std::views::reverse) {
+    //for (Button &but : block.buttons() | std::views::reverse) {
+    // MKHACK for HarmonyOS | DO NOT UPSTREAM
+    for (int64_t i = block.buttons_ptrs.size() - 1; i >= 0; --i) {
+      Button &but = *(block.buttons_ptrs[i]);
+    // MKHACK_END
       if (button_is_interactive(&but, labeledit)) {
         /* No pie menu support. */
         BLI_assert(but.pie_dir == UI_RADIAL_NONE);
@@ -434,7 +446,11 @@ Button *listbox_find_mouse_over_ex(const ARegion *region, const int xy[2])
   for (Block &block : region->runtime->uiblocks) {
     float mx = xy[0], my = xy[1];
     window_to_block_fl(region, &block, &mx, &my);
-    for (Button &but : block.buttons() | std::views::reverse) {
+    //for (Button &but : block.buttons() | std::views::reverse) {
+    // MKHACK for HarmonyOS | DO NOT UPSTREAM
+    for (int64_t i = block.buttons_ptrs.size() - 1; i >= 0; --i) {
+      Button &but = *(block.buttons_ptrs[i]);
+    // MKHACK_END
       if (but.type == ButtonType::ListBox && button_contains_pt(&but, mx, my)) {
         return &but;
       }
@@ -552,9 +568,14 @@ Button *view_item_find_search_highlight(const ARegion *region)
 
 Button *button_prev(Button *but)
 {
-  for (Button &button :
-       but->block->buttons() | std::views::take(but->block->but_index(but)) | std::views::reverse)
-  {
+  //for (Button &button :
+  //     but->block->buttons() | std::views::take(but->block->but_index(but)) | std::views::reverse)
+  // {}
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  int64_t end_idx = but->block->but_index(but);
+  for (int64_t i = end_idx - 1; i >= 0; --i) {
+    Button &button = *(but->block->buttons_ptrs[i]);
+  // MKHACK_END
     if (button_is_editable(&button)) {
       return &button;
     }
@@ -564,7 +585,17 @@ Button *button_prev(Button *but)
 
 Button *button_next(Button *but)
 {
-  for (Button &button : but->block->buttons() | std::views::drop(but->block->but_index(but) + 1)) {
+  //for (Button &button : but->block->buttons() | std::views::drop(but->block->but_index(but) + 1)) {
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  auto all_buttons = but->block->buttons();
+  auto it = all_buttons.begin();
+  int64_t skip_count = but->block->but_index(but) + 1;
+  for (int64_t i = 0; i < skip_count && it != all_buttons.end(); ++i) {
+    ++it;
+  }
+  for (; it != all_buttons.end(); ++it) {
+    Button &button = *it;
+  // MKHACK_END
     if (button_is_editable(&button)) {
       return &button;
     }
@@ -584,7 +615,11 @@ Button *button_first(Block *block)
 
 Button *button_last(Block *block)
 {
-  for (Button &but : block->buttons() | std::views::reverse) {
+  //for (Button &but : block->buttons() | std::views::reverse) {
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  for (int64_t i = block->buttons_ptrs.size() - 1; i >= 0; --i) {
+    Button &but = *(block->buttons_ptrs[i]);
+  // MKHACK_END
     if (button_is_editable(&but)) {
       return &but;
     }
@@ -696,7 +731,17 @@ static const Button *but_next_non_separator(const Button *but)
   if (!but) {
     return nullptr;
   }
-  for (Button &button : but->block->buttons() | std::views::drop(but->block->but_index(but) + 1)) {
+  //for (Button &button : but->block->buttons() | std::views::drop(but->block->but_index(but) + 1)) {
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  auto all_buttons = but->block->buttons();
+  auto it = all_buttons.begin();
+  int64_t skip_count = but->block->but_index(but) + 1;
+  for (int64_t i = 0; i < skip_count && it != all_buttons.end(); ++i) {
+    ++it;
+  }
+  for (; it != all_buttons.end(); ++it) {
+    Button &button = *it;
+  // MKHACK_END
     if (!ELEM(button.type, ButtonType::Sepr, ButtonType::SeprLine)) {
       return &button;
     }

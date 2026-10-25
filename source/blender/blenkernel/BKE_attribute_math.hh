@@ -405,7 +405,10 @@ inline T mix_indices(const Span<T> src,
 
 inline bool mix_indices(const Span<bool> src, const Span<int> indices)
 {
-  return std::ranges::any_of(indices, [&](const int i) { return src[i]; });
+  //return std::ranges::any_of(indices, [&](const int i) { return src[i]; });
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  return std::any_of(indices.begin(), indices.end(), [&](const int i) { return src[i]; });
+  // MKHACK_END
 }
 
 inline int mix_indices(const Span<int> src, const Span<int> indices)

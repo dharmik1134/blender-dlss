@@ -61,9 +61,18 @@ static std::optional<int> blender_version_from_string(const blender::StringRef s
   int major, minor;
   const blender::StringRef major_str = str.substr(0, dot);
   const blender::StringRef minor_str = str.substr(dot + 1);
-  if (std::from_chars(major_str.begin(), major_str.end(), major).ec != std::errc() ||
-      std::from_chars(minor_str.begin(), minor_str.end(), minor).ec != std::errc())
-  {
+  //if (std::from_chars(major_str.begin(), major_str.end(), major).ec != std::errc() ||
+  //    std::from_chars(minor_str.begin(), minor_str.end(), minor).ec != std::errc())
+  //{
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  try {
+    major = std::stoi(std::string(major_str.begin(), major_str.end()));
+    minor = std::stoi(std::string(minor_str.begin(), minor_str.end()));
+  }
+  catch (const std::exception &) {
+    major = 0;
+    minor = 0;
+  // MKHACK_END
     return {};
   }
   if (major < 0 || minor < 0 || minor >= 100) {

@@ -833,12 +833,34 @@ struct Block {
   }
 
   /** A view of #Block::buttons_ptrs which allows range-based for loops as #Buttons references. */
-  std::ranges::transform_view<std::ranges::ref_view<const Vector<std::unique_ptr<Button>>>,
-                              Button &(*)(const std::unique_ptr<Button> &)>
-  buttons() const
+  //std::ranges::transform_view<std::ranges::ref_view<const Vector<std::unique_ptr<Button>>>,
+  //                            Button &(*)(const std::unique_ptr<Button> &)>
+  //buttons() const
+  //{
+  //  return this->buttons_ptrs | std::views::transform(button_ptr_dereference);
+  //}
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  /** A legacy C++ fallback wrapper for range-based for loops without std::ranges */
+  struct ButtonView {
+    const Vector<std::unique_ptr<Button>> &vector;
+
+    struct Iterator {
+      Vector<std::unique_ptr<Button>>::const_iterator it;
+      Button &operator*() const { return **it; }
+      Iterator &operator++() { ++it; return *this; }
+      bool operator!=(const Iterator &other) const { return it != other.it; }
+    };
+
+    Iterator begin() const { return Iterator{vector.begin()}; }
+    Iterator end() const { return Iterator{vector.end()}; }
+  };
+
+  /** A view of #Block::buttons_ptrs which allows range-based for loops as #Buttons references. */
+  ButtonView buttons() const
   {
-    return this->buttons_ptrs | std::views::transform(button_ptr_dereference);
+    return ButtonView{this->buttons_ptrs};
   }
+  // MKHACK_END
 };
 
 struct SafetyRect {

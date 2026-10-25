@@ -93,7 +93,10 @@ void TreeViewItemContainer::foreach_parent(ItemIterFn iter_fn) const
 
 void TreeViewItemContainer::sort_alpha()
 {
-  std::ranges::sort(children_,
+  //std::ranges::sort(children_,
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  std::sort(children_.begin(), children_.end(),
+  // MKHACK_END
                     [](const std::unique_ptr<AbstractTreeViewItem> &a,
                        const std::unique_ptr<AbstractTreeViewItem> &b) {
                       StringRefNull a_name = a->label();
@@ -108,7 +111,10 @@ void TreeViewItemContainer::sort_alpha()
 
 void TreeViewItemContainer::foreach_sort_invert(TreeViewSortOrder order)
 {
-  std::ranges::reverse(children_);
+  //std::ranges::reverse(children_);
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  std::reverse(children_.begin(), children_.end());
+  // MKHACK_END
   if (order == TreeViewSortOrder::InvertNested) {
     for (auto &child : children_) {
       child->foreach_sort_invert(order);

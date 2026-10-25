@@ -4038,7 +4038,20 @@ static void textedit_next_but(Block *block, Button *actbut, HandleButtonData *da
     return;
   }
 
-  for (Button &but : block->buttons() | std::views::drop(block->but_index(actbut) + 1)) {
+  //for (Button &but : block->buttons() | std::views::drop(block->but_index(actbut) + 1)) {
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  auto all_buttons = block->buttons();
+  auto it = all_buttons.begin();
+  int64_t skip_count = block->but_index(actbut) + 1;
+
+  // Advance the iterator past the dropped elements safely
+  for (int64_t i = 0; i < skip_count && it != all_buttons.end(); ++i) {
+    ++it;
+  }
+
+  for (; it != all_buttons.end(); ++it) {
+    Button &but = *it;
+  // MKHACK_END
     if (button_is_editable_as_text(&but)) {
       if (!(but.flag & (BUT_DISABLED | UI_HIDDEN))) {
         data->postbut = &but;
@@ -4074,9 +4087,15 @@ static void textedit_prev_but(Block *block, Button *actbut, HandleButtonData *da
     return;
   }
 
-  for (Button &but :
-       block->buttons() | std::views::take(block->but_index(actbut)) | std::views::reverse)
-  {
+  //for (Button &but :
+  //     block->buttons() | std::views::take(block->but_index(actbut)) | std::views::reverse)
+  //{
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  int64_t end_idx = block->but_index(actbut);
+  for (int64_t i = end_idx - 1; i >= 0; --i) {
+    // Safely retrieve the reference by matching how our custom iterator unpacks them
+    Button &but = *(block->buttons_ptrs[i]);
+  // MKHACK_END
     if (button_is_editable_as_text(&but)) {
       if (!(but.flag & (BUT_DISABLED | UI_HIDDEN))) {
         data->postbut = &but;
@@ -4085,7 +4104,11 @@ static void textedit_prev_but(Block *block, Button *actbut, HandleButtonData *da
       }
     }
   }
-  for (Button &but : block->buttons() | std::views::reverse) {
+  //for (Button &but : block->buttons() | std::views::reverse) {
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  for (int64_t i = block->buttons_ptrs.size() - 1; i >= 0; --i) {
+    Button &but = *(block->buttons_ptrs[i]);
+  // MKHACK_END
     if (&but == actbut) {
       break;
     }
@@ -13759,10 +13782,17 @@ std::optional<int2> try_activate_rna_button(bContext *C,
 
   Button *button = nullptr;
   for (Block &block : region->runtime->uiblocks) {
-    auto but_itr = std::ranges::find_if(
-        block.buttons_ptrs, [&](const std::unique_ptr<Button> &but) {
-          return but->rnapoin.data == ptr->data && but->rnaprop == prop && but->rnaindex == index;
-        });
+    //auto but_itr = std::ranges::find_if(
+    //    block.buttons_ptrs, [&](const std::unique_ptr<Button> &but) {
+    //      return but->rnapoin.data == ptr->data && but->rnaprop == prop && but->rnaindex == index;
+    //    });
+    // MKHACK_ for HarmonyOS | DO NOT UPSTREAM
+    auto but_itr = std::find_if(
+      block.buttons_ptrs.begin(), block.buttons_ptrs.end(),
+      [&](const std::unique_ptr<Button> &but) {
+        return but->rnapoin.data == ptr->data && but->rnaprop == prop && but->rnaindex == index;
+      });
+    // MKHACK_END
     if (but_itr != block.buttons_ptrs.end()) {
       button = but_itr->get();
       break;

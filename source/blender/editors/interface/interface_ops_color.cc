@@ -154,9 +154,17 @@ static void colorspaces_menu_draw(const bContext *C, Menu *menu)
   }
 
   Vector<StringRef> subdirs(subdirs_set.begin(), subdirs_set.end());
-  std::ranges::sort(subdirs);
+  //std::ranges::sort(subdirs);
+  //
+  //std::ranges::sort(colorspaces_at_this_level, [](const ColorSpace *a, const ColorSpace *b) {
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  std::sort(subdirs.begin(), subdirs.end());
 
-  std::ranges::sort(colorspaces_at_this_level, [](const ColorSpace *a, const ColorSpace *b) {
+  std::sort(
+    colorspaces_at_this_level.begin(),
+    colorspaces_at_this_level.end(),
+    [](const ColorSpace *a, const ColorSpace *b) {
+  // MKHACK_END
     return StringRef(IMB_colormanagement_colorspace_get_name(a)) <
            StringRef(IMB_colormanagement_colorspace_get_name(b));
   });

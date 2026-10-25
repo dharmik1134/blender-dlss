@@ -384,7 +384,11 @@ static void colorband_buttons_layout(Layout &layout,
     }
 
     /* Some special (rather awkward) treatment to update UI state on certain property changes. */
-    for (Button &but : block->buttons() | std::views::reverse) {
+    //for (Button &but : block->buttons() | std::views::reverse) {
+    // MKHACK for HarmonyOS | DO NOT UPSTREAM
+    for (int64_t i = block->buttons_ptrs.size() - 1; i >= 0; --i) {
+      Button &but = *(block->buttons_ptrs[i]);
+    // MKHACK_END
       if (but.rnapoin.data != ptr.data) {
         continue;
       }

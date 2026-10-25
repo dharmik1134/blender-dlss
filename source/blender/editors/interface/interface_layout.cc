@@ -1077,7 +1077,19 @@ static void item_enum_expand_tabs(Layout *layout,
   BLI_assert(start_size != block->buttons_ptrs.size());
 
   if (expand_as == EnumTabExpand::Default) {
-    for (Button &tab : block->buttons() | std::views::drop(start_size)) {
+    //for (Button &tab : block->buttons() | std::views::drop(start_size)) {
+    // MKHACK for HarmonyOS | DO NOT UPSTREAM
+    auto all_buttons = block->buttons();
+    auto it = all_buttons.begin();
+
+    // Safely advance the iterator past the skipped elements
+    for (int64_t i = 0; i < int64_t(start_size) && it != all_buttons.end(); ++i) {
+      ++it;
+    }
+
+    for (; it != all_buttons.end(); ++it) {
+      Button &tab = *it;
+    // MKHACK_END
       button_drawflag_enable(&tab, button_align_opposite_to_area_align_get(CTX_wm_region(C)));
       if (icon_only) {
         button_drawflag_enable(&tab, BUT_HAS_QUICK_TOOLTIP);

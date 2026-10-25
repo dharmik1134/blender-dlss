@@ -302,7 +302,7 @@ template<typename T> inline const T *SocketValueVariant::get_if() const
   }
   if (info.is_interpretable_as(requested_type, value_)) {
     if constexpr (detail::has_generic_type<T>) {
-      using GenericT = T::generic_type;
+      using GenericT = typename T::generic_type;
       return reinterpret_cast<const T *>(&value_.get<GenericT>());
     }
     else {

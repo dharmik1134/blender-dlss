@@ -355,7 +355,13 @@ static void draw_warnings(const bContext *C, ui::Layout &layout, PointerRNA &eff
   for (const int i : warnings.index_range()) {
     warnings[i] = &tree_log->all_warnings[i];
   }
-  std::ranges::sort(warnings, [](const nodes::NodeWarning *a, const nodes::NodeWarning *b) {
+  //std::ranges::sort(warnings, [](const nodes::NodeWarning *a, const nodes::NodeWarning *b) {
+  // MKHACK for HarpmoyOS | DO NOT UPSTREAM
+  std::sort(
+    warnings.begin(),
+    warnings.end(),
+    [](const nodes::NodeWarning *a, const nodes::NodeWarning *b) {
+  // MKHACK_END
     const int severity_a = node_warning_type_severity(a->type);
     const int severity_b = node_warning_type_severity(b->type);
     if (severity_a > severity_b) {

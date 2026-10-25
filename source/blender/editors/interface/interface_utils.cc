@@ -547,8 +547,13 @@ void rna_collection_search_update_fn(
     RNA_PROP_END;
 
     /* Sort alphabetically (matches other search layouts). */
-    std::ranges::sort(
-        items_list,
+    //std::ranges::sort(
+    //    items_list,
+    // MKHACK for HarmonyOS | DO NOT UPSTREAM
+    std::sort(
+        items_list.begin(),
+        items_list.end(),
+    // MKHACK_END
         [](const std::unique_ptr<CollItemSearch> &a, const std::unique_ptr<CollItemSearch> &b) {
           return BLI_strcasecmp_natural(a->name.c_str(), b->name.c_str()) < 0;
         });
@@ -590,8 +595,13 @@ void rna_collection_search_update_fn(
                                });
 
     if (search_flag & PROP_STRING_SEARCH_SORT) {
-      std::ranges::sort(
-          items_list,
+      //std::ranges::sort(
+      //    items_list,
+      // MKHACK for HarmonyOS | DO NOT UPSTREAM
+      std::sort(
+          items_list.begin(),
+          items_list.end(),
+      // MKHACK_END
           [](const std::unique_ptr<CollItemSearch> &a, const std::unique_ptr<CollItemSearch> &b) {
             return BLI_strcasecmp_natural(a->name.c_str(), b->name.c_str()) < 0;
           });

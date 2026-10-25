@@ -55,6 +55,9 @@ class UString {
    * without it causing a build error this only happens in debug builds, for details see :
    * https://github.com/microsoft/STL/issues/4427 */
   static const inline blender::detail::UStringEntry EMPTY_ENTRY = {"", hash_string("")};
+#elif defined(__OHOS__)
+  /* HarmonyOS's use of MUSL has a similar discrepancy, so I'm borrowing the above for a workaround */
+  static const inline blender::detail::UStringEntry EMPTY_ENTRY = {"", hash_string("")};
 #else
   static constexpr blender::detail::UStringEntry EMPTY_ENTRY = {"", hash_string("")};
 #endif

@@ -1875,7 +1875,10 @@ static void prepare_linehits_for_cut(KnifeTool_OpData *kcd)
     return;
   }
 
-  std::ranges::sort(kcd->linehits, linehit_compare);
+  //std::ranges::sort(kcd->linehits, linehit_compare);
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  std::sort(kcd->linehits.begin(), kcd->linehits.end(), linehit_compare);
+  // MKHACK_END
 
   /* Remove any edge hits that are preceded or followed
    * by a vertex hit that is very near. Mark such edge hits using

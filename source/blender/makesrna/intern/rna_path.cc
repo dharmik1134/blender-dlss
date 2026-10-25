@@ -210,14 +210,14 @@ std::optional<ParsedRNAPath<N>> ParsedRNAPath<N>::from_string(const StringRefNul
         return std::nullopt;
       }
       if (quoted) {
-        parsed->items.append(rna_path::LookupKey(UString(token)));
+        parsed->items.append(rna_path::LookupKey{UString(token)});
       }
       else {
         const int64_t index = atoi(token);
         if (index == 0 && (token[0] != '0' || token[1] != '\0')) {
           return std::nullopt;
         }
-        parsed->items.append(rna_path::LookupIndex(index));
+        parsed->items.append(rna_path::LookupIndex{index});
       }
       if (buffer != token) {
         MEM_delete(token);
@@ -229,7 +229,7 @@ std::optional<ParsedRNAPath<N>> ParsedRNAPath<N>::from_string(const StringRefNul
       if (!token) {
         return std::nullopt;
       }
-      parsed->items.append(rna_path::Member(UString(token)));
+      parsed->items.append(rna_path::Member{UString(token)});
       if (buffer != token) {
         MEM_delete(token);
       }
@@ -1270,7 +1270,11 @@ std::optional<std::string> RNA_path_resolve_from_type_to_property(const PointerR
   std::optional<std::string> path;
   Vector<PropertyElemRNA> path_elems;
   if (RNA_path_resolve_elements(&idptr, full_path->c_str(), &path_elems)) {
-    for (PropertyElemRNA &prop_elem : path_elems | std::views::reverse) {
+    //for (PropertyElemRNA &prop_elem : path_elems | std::views::reverse) {
+    // MKHACK for HarmonyOS | DO NOT UPSTREAM
+    for (auto it = path_elems.rbegin(); it != path_elems.rend(); ++it) {
+      PropertyElemRNA &prop_elem = *it;
+    // MKHACK_END
       if (RNA_struct_is_a(prop_elem.ptr.type, type)) {
         if (const std::optional<std::string> ref_path = RNA_path_from_ID_to_struct(&prop_elem.ptr))
         {

@@ -278,7 +278,10 @@ int Block::but_index(const Button *but) const
   BLI_assert(!this->buttons_ptrs.is_empty() && but);
   auto index = std::distance(
       this->buttons_ptrs.begin(),
-      std::ranges::find_if(this->buttons_ptrs, [but](const std::unique_ptr<Button> &test) {
+      //std::ranges::find_if(this->buttons_ptrs, [but](const std::unique_ptr<Button> &test) {
+      // MKHACK for HarmonyOS | DO NOT UPSTREAM
+      std::find_if(this->buttons_ptrs.begin(), this->buttons_ptrs.end(), [but](const std::unique_ptr<Button> &test) {
+      // MKHACK_END
         return test.get() == but;
       }));
   BLI_assert(index != std::distance(this->buttons_ptrs.begin(), this->buttons_ptrs.end()));

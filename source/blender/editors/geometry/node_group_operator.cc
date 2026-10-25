@@ -1337,9 +1337,15 @@ static StructRNA *get_input_socket_struct_rna(IDProperty &input_idprop,
     case SOCK_MENU: {
       type_data.enum_item_storage.append_as(get_input_enum_items(input_idprop));
       int default_value = IDP_group_lookup_int(input_idprop, "default_value").value_or(0);
-      if (std::ranges::none_of(
-              type_data.enum_item_storage.last(),
-              [&](const EnumPropertyItem &item) { return item.value == default_value; }))
+      //if (std::ranges::none_of(
+      //        type_data.enum_item_storage.last(),
+      //        [&](const EnumPropertyItem &item) { return item.value == default_value; }))
+      // MKHACK for HarmonyOS | DO NOT UPSTREAM
+      if (std::none_of(
+        type_data.enum_item_storage.last().begin(),
+        type_data.enum_item_storage.last().end(),
+        [&](const EnumPropertyItem &item) { return item.value == default_value; }))
+      // MKHACK_END
       {
         /* Default value must be used by one of the enum items. */
         default_value = 0;
@@ -1995,13 +2001,19 @@ static Set<StringRef> get_builtin_menus(const ObjectType object_type, const eObj
 
 static bool menu_operators_poll(const bContext &C, const RegistrationData::TypeTreeItem &node)
 {
-  if (std::ranges::any_of(node.types, [&](wmOperatorType *ot) {
+  //if (std::ranges::any_of(node.types, [&](wmOperatorType *ot) {
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  if (std::any_of(node.types.begin(), node.types.end(), [&](wmOperatorType *ot) {
+  // MKHACK_END
         return WM_operator_poll(&const_cast<bContext &>(C), ot);
       }))
   {
     return true;
   }
-  if (std::ranges::any_of(node.children,
+  //if (std::ranges::any_of(node.children,
+  // MKHACK for HarmonyOS | DO NOT UPSTREAM
+  if (std::any_of(node.children.begin(), node.children.end(),
+  // MKHACK_END
                           [&](const std::unique_ptr<RegistrationData::TypeTreeItem> &child) {
                             return menu_operators_poll(C, *child);
                           }))
