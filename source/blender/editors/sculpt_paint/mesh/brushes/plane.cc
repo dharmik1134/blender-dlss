@@ -585,35 +585,33 @@ CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
   IndexMask plane_mask;
   switch (brush.falloff_shape) {
     case PAINT_FALLOFF_SHAPE_SPHERE: {
-      plane_mask = bke::pbvh::search_nodes(
-          pbvh, memory, [&](const bke::pbvh::Node &node) {
-            if (node_fully_masked_or_hidden(node)) {
-              return false;
-            }
-            if (has_cube_tip) {
-              const Bounds<float3> &bounds = use_original ? node.bounds_orig() : node.bounds();
-              return node_in_box(brush_local_mat, bounds);
-            }
-            return node_in_sphere(node, plane_center, ss.cache->radius, use_original);
-          });
+      plane_mask = bke::pbvh::search_nodes(pbvh, memory, [&](const bke::pbvh::Node &node) {
+        if (node_fully_masked_or_hidden(node)) {
+          return false;
+        }
+        if (has_cube_tip) {
+          const Bounds<float3> &bounds = use_original ? node.bounds_orig() : node.bounds();
+          return node_in_box(brush_local_mat, bounds);
+        }
+        return node_in_sphere(node, plane_center, ss.cache->radius, use_original);
+      });
       break;
     }
 
     case PAINT_FALLOFF_SHAPE_TUBE: {
       const DistRayAABB_Precalc ray_dist_precalc = dist_squared_ray_to_aabb_v3_precalc(
           plane_center, ss.cache->view_normal_symm);
-      plane_mask = bke::pbvh::search_nodes(
-          pbvh, memory, [&](const bke::pbvh::Node &node) {
-            if (node_fully_masked_or_hidden(node)) {
-              return false;
-            }
-            if (has_cube_tip) {
-              const Bounds<float3> &bounds = use_original ? node.bounds_orig() : node.bounds();
-              return node_in_box(
-                  brush_local_mat, bounds, float3(0.0f), float3(1.0f, 1.0f, 1.0f), false);
-            }
-            return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius, use_original);
-          });
+      plane_mask = bke::pbvh::search_nodes(pbvh, memory, [&](const bke::pbvh::Node &node) {
+        if (node_fully_masked_or_hidden(node)) {
+          return false;
+        }
+        if (has_cube_tip) {
+          const Bounds<float3> &bounds = use_original ? node.bounds_orig() : node.bounds();
+          return node_in_box(
+              brush_local_mat, bounds, float3(0.0f), float3(1.0f, 1.0f, 1.0f), false);
+        }
+        return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius, use_original);
+      });
       break;
     }
   }
