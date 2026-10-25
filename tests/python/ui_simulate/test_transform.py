@@ -244,7 +244,7 @@ def view3d_mesh_edit_snap_skips_selection():
     yield e.tab()                       # Object mode.
 
 
-def view3d_mesh_edit_snap_to_curve_non_mesh():
+def view3d_mesh_edit_snap_to_curve_mesh():
     """Snap a mesh vertex onto a curve object that has a mesh data via Geometry Nodes."""
     import bpy
     from mathutils import Vector
