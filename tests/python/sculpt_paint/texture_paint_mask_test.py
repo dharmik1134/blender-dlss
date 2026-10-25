@@ -10,7 +10,6 @@ __all__ = (
 )
 
 import enum
-import math
 import os
 import pathlib
 import unittest
