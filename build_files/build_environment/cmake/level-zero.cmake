@@ -10,6 +10,7 @@ if(OHOS)
     ${LEVEL_ZERO_EXTRA_ARGS}
     -DCMAKE_CXX_FLAGS="-Wno-error=unused-command-line-argument"
     -DCMAKE_C_FLAGS="-Wno-error=unused-command-line-argument"
+    -DOHOS_ALLOW_UNDEFINED_SYMBOLS=TRUE
   )
 endif()
 
