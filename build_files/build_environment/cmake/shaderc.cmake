@@ -12,6 +12,14 @@ set(SHADERC_EXTRA_ARGS
   -DSHADERC_ENABLE_SHARED_CRT=ON
 )
 
+if(OHOS)
+  set(SHADERC_EXTRA_ARGS
+    ${SHADERC_EXTRA_ARGS}
+    -DCMAKE_CXX_FLAGS="-Wno-error=unused-command-line-argument"
+    -DCMAKE_C_FLAGS="-Wno-error=unused-command-line-argument"
+  )
+endif()
+
 ExternalProject_Add(external_shaderc
   URL file://${PACKAGE_DIR}/${SHADERC_FILE}
   URL_HASH ${SHADERC_HASH_TYPE}=${SHADERC_HASH}

@@ -77,6 +77,14 @@ set(SPIRV_TOOLS_EXTRA_ARGS
   -DPython3_EXECUTABLE=${PYTHON_BINARY}
 )
 
+if(OHOS)
+  set(SPIRV_TOOLS_EXTRA_ARGS
+    ${SPIRV_TOOLS_EXTRA_ARGS}
+    -DCMAKE_CXX_FLAGS="-Wno-error=unused-command-line-argument"
+    -DCMAKE_C_FLAGS="-Wno-error=unused-command-line-argument"
+  )
+endif()
+
 ExternalProject_Add(external_spirv_tools
   URL file://${PACKAGE_DIR}/${SPIRV_TOOLS_FILE}
   URL_HASH ${SPIRV_TOOLS_HASH_TYPE}=${SPIRV_TOOLS_HASH}
@@ -97,7 +105,7 @@ add_dependencies(
 )
 
 # Android provide its own Vulkan Loader implementation.
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT OHOS)
   if(UNIX AND NOT APPLE)
     # These are used in `cmake/FindWayland.cmake` from `external_vulkan_loader`.
     # NOTE: When upgrading to CMAKE 3.22 it would be cleaner to use: `PKG_CONFIG_ARGN`,
