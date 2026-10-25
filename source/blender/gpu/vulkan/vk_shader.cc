@@ -636,7 +636,7 @@ bool VKShader::finalize_post(Span<PipelineState> pipeline_states)
   if (is_compute_shader_) {
     /* This is only done for the first shader compilation (not specialization).
      * Give the default constants. */
-    ensure_and_get_compute_pipeline(*constants);
+    result &= ensure_and_get_compute_pipeline(*constants) != VK_NULL_HANDLE;
   }
   else {
     result &= ensure_graphics_pipelines(pipeline_states);

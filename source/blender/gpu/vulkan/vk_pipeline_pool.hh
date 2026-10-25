@@ -250,14 +250,20 @@ template<typename PipelineInfo> class VKPipelineMap {
     }
     if (do_compile_pipeline) {
       VkPipeline pipeline = create(pipeline_info, vk_pipeline_cache, vk_pipeline_base, name);
-      r_created = true;
-      /* Store result in the compute pipelines map. */
+      /* Store result in the pipelines map, or remove the placeholder entry on failure so waiting
+       * threads wake up and do not deadlock on VK_NULL_HANDLE. */
       {
         std::scoped_lock lock(mutex_);
-        VkPipeline &pipeline_item = pipelines_.lookup(pipeline_info);
-        pipeline_item = pipeline;
+        if (pipeline != VK_NULL_HANDLE) {
+          VkPipeline &pipeline_item = pipelines_.lookup(pipeline_info);
+          pipeline_item = pipeline;
+          r_created = true;
+        }
+        else {
+          pipelines_.remove(pipeline_info);
+        }
       }
-      /* Notify other threads that a new pipeline is available. */
+      /* Notify other threads that pipeline compilation has finished. */
       {
         new_pipeline_added_.notify_all();
       }
@@ -331,10 +337,9 @@ template<typename PipelineInfo> class VKPipelineMap {
     const VkPipeline *pipeline = nullptr;
     new_pipeline_added_.wait(lock, [&]() {
       pipeline = pipelines_.lookup_ptr(pipeline_info);
-      BLI_assert(pipeline != nullptr);
-      return *pipeline != VK_NULL_HANDLE;
+      return pipeline == nullptr || *pipeline != VK_NULL_HANDLE;
     });
-    return *pipeline;
+    return pipeline ? *pipeline : VK_NULL_HANDLE;
   }
 };
 
