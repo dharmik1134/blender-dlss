@@ -46,7 +46,7 @@ add_dependencies(
 
 set(SPIRV_HEADERS_EXTRA_ARGS "")
 
-if(ANDROID)
+if(ANDROID OR OHOS)
   set(SPIRV_HEADERS_INSTALL_DIR ${LIBDIR}/spirv_headers)
 else()
   set(SPIRV_HEADERS_INSTALL_DIR ${LIBDIR}/vulkan_headers)
@@ -66,7 +66,7 @@ ExternalProject_Add(external_spirv_headers
   INSTALL_DIR ${SPIRV_HEADERS_INSTALL_DIR}
 )
 
-if(ANDROID)
+if(ANDROID OR OHOS)
   # On Android, the system provides its own Vulkan loader. However since PR !162006 the SPIR-V header
   # are required by regular Blender builds for shader name injection. Harvest them separately in this sense.
   harvest(external_spirv_headers spirv_headers vulkan "*")
