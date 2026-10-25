@@ -17,6 +17,11 @@ void gpu_backend_delete_resources();
 
 /* gpu_thread_context.cc */
 
+/**
+ * Create the contexts requested by #gpu::GPU_thread_contexts_request_on_init. Called by #GPU_init
+ * before anything else can use the GPU.
+ */
+void gpu_thread_contexts_init();
 /** Free the contexts of #gpu::ThreadContextScope. No scope may be active or started meanwhile. */
 void gpu_thread_contexts_free();
 

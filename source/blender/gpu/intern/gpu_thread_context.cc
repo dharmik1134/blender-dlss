@@ -71,6 +71,16 @@ struct AssignedContext {
 
 static thread_local AssignedContext assigned_context;
 
+/** Only used on the main thread. */
+static int count_requested_on_init = 0;
+
+void GPU_thread_contexts_request_on_init(const int count)
+{
+  BLI_assert(BLI_thread_is_main());
+  BLI_assert(!GPU_is_init());
+  count_requested_on_init = count;
+}
+
 void GPU_thread_contexts_ensure(const int count)
 {
   BLI_assert(BLI_thread_is_main());
@@ -207,6 +217,15 @@ RequiredThreadContextScope::~RequiredThreadContextScope()
 }  // namespace blender::gpu
 
 namespace blender {
+
+void gpu_thread_contexts_init()
+{
+  using namespace gpu;
+  if (count_requested_on_init == 0 || !BLI_thread_is_main()) {
+    return;
+  }
+  GPU_thread_contexts_ensure(count_requested_on_init);
+}
 
 void gpu_thread_contexts_free()
 {

@@ -1040,7 +1040,9 @@ Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     return captured;
   }
   if (!gpu::GPU_thread_contexts_available()) {
-    /* Without the contexts, results stored on the GPU can't be read back on every thread. */
+    /* Without the contexts, results stored on the GPU can't be read back on every thread. They are
+     * created when the GPU module is initialized, see #WM_init_gpu_backend. */
+    CLOG_DEBUG(&LOG, "No GPU worker contexts, evaluating on the CPU");
     return captured;
   }
   if (selection.depends_on_input() || !fn::evaluate_constant_field(selection)) {

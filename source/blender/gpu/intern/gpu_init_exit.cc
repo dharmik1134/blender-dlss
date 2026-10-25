@@ -33,6 +33,9 @@ void GPU_init()
 
   initialized = true;
 
+  /* Before the shader compiler creates its threads and starts compiling. */
+  gpu_thread_contexts_init();
+
   gpu_backend_init_resources();
 
   gpu_shader_dependency_init();

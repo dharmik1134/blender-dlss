@@ -37,7 +37,6 @@
 #include "bpy_app_icons.hh"
 #include "bpy_app_timers.hh"
 
-#include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
 
 #include "BKE_appdir.hh"
@@ -850,54 +849,28 @@ static PyObject *bpy_app_memory_usage_undo(PyObject * /*self*/, PyObject * /*arg
 PyDoc_STRVAR(
     /* Wrap. */
     bpy_app_geometry_nodes_gpu_evaluation_set_doc,
-    ".. function:: _geometry_nodes_gpu_evaluation_set(enable, *, thread_count=0)\n"
+    ".. function:: _geometry_nodes_gpu_evaluation_set(enable)\n"
     "\n"
-    "   Experimental: evaluate supported fields of Capture Attribute nodes in the automatic GPU\n"
-    "   mode on the GPU (nodes in the custom mode follow their Allow GPU input), only with\n"
-    "   the Metal back-end and only in background mode for now.\n"
-    "   Enabling creates GPU contexts for worker threads, which requires that no other thread "
-    "uses\n"
-    "   the GPU. Call it from the main thread after :func:`gpu.init`, before evaluating "
-    "anything.\n"
-    "   Calling it again is allowed, contexts are only added. They are freed when the GPU module\n"
-    "   exits, enable it again after the GPU module is initialized again.\n"
+    "   For testing only: evaluate supported fields of Capture Attribute nodes in the automatic\n"
+    "   GPU mode on the GPU, as if they used the custom mode with Allow GPU enabled. Nodes in\n"
+    "   the custom mode aren't affected, they always follow their Allow GPU input.\n"
+    "   Only supported in background mode with the Metal back-end, after :func:`gpu.init`\n"
+    "   (which creates the GPU contexts for worker threads).\n"
     "\n"
-    "   :param enable: Enable or disable the GPU evaluation.\n"
+    "   :param enable: Enable or disable the override.\n"
     "   :type enable: bool\n"
-    "   :param thread_count: Number of worker contexts, the number of threads by default.\n"
-    "   :type thread_count: int\n"
-    "   :return: Whether fields are evaluated on the GPU.\n"
+    "   :return: Whether the override is enabled.\n"
     "   :rtype: bool\n");
-static PyObject *bpy_app_geometry_nodes_gpu_evaluation_set(PyObject * /*self*/,
-                                                           PyObject *args,
-                                                           PyObject *kwds)
+static PyObject *bpy_app_geometry_nodes_gpu_evaluation_set(PyObject * /*self*/, PyObject *value)
 {
-  bool enable = false;
-  int thread_count = 0;
-  static const char *_keywords[] = {"enable", "thread_count", nullptr};
-  static _PyArg_Parser _parser = {
-      "O&" /* `enable` */
-      "|$" /* Optional, keyword only arguments. */
-      "i"  /* `thread_count` */
-      ":_geometry_nodes_gpu_evaluation_set",
-      _keywords,
-      nullptr,
-  };
-  if (!_PyArg_ParseTupleAndKeywordsFast(
-          args, kwds, &_parser, PyC_ParseBool, &enable, &thread_count))
-  {
+  const int enable = PyC_Long_AsBool(value);
+  if (enable == -1 && PyErr_Occurred()) {
     return nullptr;
   }
   if (!enable) {
     nodes::gpu_field::set_forced(false);
     Py_RETURN_FALSE;
   }
-  if (!BLI_thread_is_main()) {
-    PyErr_SetString(PyExc_RuntimeError, "Must be called from the main thread");
-    return nullptr;
-  }
-  /* In background mode nothing else uses the GPU while a script runs on the main thread, unless
-   * a job does. In the user interface, drawing and shader compilation may use it. */
   if (!G.background) {
     PyErr_SetString(PyExc_RuntimeError, "Only supported in background mode");
     return nullptr;
@@ -911,23 +884,8 @@ static PyObject *bpy_app_geometry_nodes_gpu_evaluation_set(PyObject * /*self*/,
     PyErr_SetString(PyExc_RuntimeError, "Only supported by the Metal GPU back-end");
     return nullptr;
   }
-  if (thread_count < 0 || thread_count > 256) {
-    PyErr_SetString(PyExc_ValueError, "thread_count must be between 0 and 256");
-    return nullptr;
-  }
-  /* Shaders requested by #gpu.init() may still be compiling on other threads. */
-  GPU_shader_compiler_wait_for_all();
-  wmWindowManager *wm = G_MAIN->wm.first();
-  if (G.is_rendering || (wm && WM_jobs_has_running(wm, nullptr, WM_JOB_TYPE_ANY)) ||
-      GPU_shader_compiler_has_pending_work())
-  {
-    PyErr_SetString(PyExc_RuntimeError, "Can't create GPU contexts while the GPU is in use");
-    return nullptr;
-  }
-  /* Threads that read the results back also use these contexts, so include all task threads. */
-  gpu::GPU_thread_contexts_ensure(thread_count > 0 ? thread_count : BLI_system_thread_count());
   if (!gpu::GPU_thread_contexts_available()) {
-    PyErr_SetString(PyExc_RuntimeError, "Failed to create GPU contexts");
+    PyErr_SetString(PyExc_RuntimeError, "No GPU contexts for worker threads");
     return nullptr;
   }
   nodes::gpu_field::set_forced(true);
@@ -949,7 +907,7 @@ static PyMethodDef bpy_app_methods[] = {
      bpy_app_memory_usage_undo_doc},
     {"_geometry_nodes_gpu_evaluation_set",
      reinterpret_cast<PyCFunction>(bpy_app_geometry_nodes_gpu_evaluation_set),
-     METH_VARARGS | METH_KEYWORDS | METH_STATIC,
+     METH_O | METH_STATIC,
      bpy_app_geometry_nodes_gpu_evaluation_set_doc},
     {nullptr, nullptr, 0, nullptr},
 };

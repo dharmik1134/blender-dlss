@@ -115,6 +115,7 @@
 #include "GPU_context.hh"
 #include "GPU_init_exit.hh"
 #include "GPU_shader.hh"
+#include "GPU_thread_context.hh"
 
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
@@ -154,6 +155,14 @@ static bool gpu_is_init = false;
 void WM_init_gpu_backend()
 {
   GPU_backend_type_selection_detect();
+  if (BLI_thread_is_main() && !GPU_is_init() &&
+      GPU_backend_type_selection_get() == GPU_BACKEND_METAL)
+  {
+    /* For Geometry Nodes fields evaluated on the GPU on worker threads, see #nodes::gpu_field
+     * (experimental, Metal only). The contexts can only be created safely before anything else
+     * uses the GPU. */
+    gpu::GPU_thread_contexts_request_on_init(BLI_system_thread_count());
+  }
 }
 
 void WM_init_gpu_offscreen()

@@ -10,10 +10,11 @@
  * that thread doesn't have to find a context again. The context is only active on the thread
  * while a #ThreadContextScope exists.
  *
- * The contexts are created in advance on the main thread with #GPU_thread_contexts_ensure, and
- * freed by #GPU_exit. Both require that nothing else uses the GPU at the same time: the contexts
- * have to be created before the work that uses them starts, and that work has to be stopped
- * before #GPU_exit (no new scopes may be started and all existing scopes have to be finished).
+ * The contexts are created in advance on the main thread, by #GPU_init when they were requested
+ * with #GPU_thread_contexts_request_on_init or with #GPU_thread_contexts_ensure, and freed by
+ * #GPU_exit. Both require that nothing else uses the GPU at the same time: the contexts have to be
+ * created before the work that uses them starts, and that work has to be stopped before #GPU_exit
+ * (no new scopes may be started and all existing scopes have to be finished).
  * Threads that still have a context assigned may exit afterwards, they don't use the freed context
  * anymore.
  *
@@ -49,8 +50,21 @@ struct GPUSecondaryContextData;
 void GPU_thread_contexts_ensure(int count);
 
 /**
- * True when #GPU_thread_contexts_ensure created the contexts, so that #RequiredThreadContextScope
- * is active on every thread.
+ * Make #GPU_init create \a count contexts like #GPU_thread_contexts_ensure, every time the GPU
+ * module is initialized. They are created before anything else can use the GPU: before the
+ * shader compilation threads and their contexts exist, and before #GPU_init returns to code that
+ * could start drawing, rendering or jobs. This is the only way to create the contexts while
+ * Blender runs with a user interface, where other threads (like a render engine with its own
+ * context) may use the GPU at any time later.
+ *
+ * Must be called on the main thread before #GPU_init. Nothing is created when #GPU_init isn't
+ * called on the main thread.
+ */
+void GPU_thread_contexts_request_on_init(int count);
+
+/**
+ * True when the contexts were created (see #GPU_thread_contexts_ensure), so that
+ * #RequiredThreadContextScope is active on every thread.
  */
 bool GPU_thread_contexts_available();
 
