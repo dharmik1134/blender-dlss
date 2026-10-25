@@ -114,6 +114,11 @@ if(ANDROID)
     # Android CMake Toolchain option to allow undefined Python symbols during linking, to then be resolved at runtime.
     -DANDROID_ALLOW_UNDEFINED_SYMBOLS=TRUE
   )
+elseif(OHOS)
+  list(APPEND OPENIMAGEIO_EXTRA_ARGS
+    # HarmonyOS CMake Toolchain option to allow undefined Python symbols during linking, to then be resolved at runtime.
+    -DOHOS_ALLOW_UNDEFINED_SYMBOLS=TRUE
+  )
 endif()
 
 if(WIN32)

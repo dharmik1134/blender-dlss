@@ -138,6 +138,21 @@ if(ANDROID)
       ${BUILD_DIR}/usd/src/external_usd
       -i ${PATCH_DIR}/usd_android.diff
   )
+elseif(OHOS)
+  list(APPEND USD_EXTRA_ARGS
+    # Enabling graphics backend support would require a patch to mimick what USD does for iOS
+    # by skipping finding OpenGL and still building Storm. (see PXR_APPLE_EMBEDDED)
+    -DPXR_ENABLE_GL_SUPPORT=OFF
+    -DPXR_ENABLE_VULKAN_SUPPORT=OFF
+    # HanmonyOS CMake Toolchain option to allow undefined Python symbols, which would then be resolved at runtime.
+    -DOHOS_ALLOW_UNDEFINED_SYMBOLS=TRUE
+  )
+
+  set(ANDROID_PATCH_CMD
+    ${PATCH_CMD} -p 1 -d
+      ${BUILD_DIR}/usd/src/external_usd
+      -i ${PATCH_DIR}/usd_android.diff
+  )
 endif()
 
 ExternalProject_Add(external_usd
@@ -174,13 +189,13 @@ ExternalProject_Add(external_usd
       ${BUILD_DIR}/usd/src/external_usd <
       ${PATCH_DIR}/usd_vulkan_headless_3931.diff &&
     ${PATCH_CMD} -p 1 -d
-      ${BUILD_DIR}/usd/src/external_usd 
+      ${BUILD_DIR}/usd/src/external_usd
      -i ${PATCH_DIR}/usd_f595276c1ac231bb0bc632697f398a681a963e3f.diff &&
     ${PATCH_CMD} -p 1 -d
-      ${BUILD_DIR}/usd/src/external_usd  
+      ${BUILD_DIR}/usd/src/external_usd
      -i ${PATCH_DIR}/usd_a609a89a750f1c70f5bfd61bb418d5a09eaa6585.diff &&
     ${PATCH_CMD} -p 1 -d
-      ${BUILD_DIR}/usd/src/external_usd  
+      ${BUILD_DIR}/usd/src/external_usd
      -i ${PATCH_DIR}/usd_5744a98789c934e8810058b0f21d22f344df28b0.diff &&
     ${ANDROID_PATCH_CMD}
 
