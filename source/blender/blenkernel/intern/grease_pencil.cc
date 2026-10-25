@@ -4298,7 +4298,9 @@ static void reorder_attribute_domain(bke::AttributeStorage &data,
     }
     const CPPType &type = bke::attribute_type_to_cpp_type(attr.data_type());
     switch (attr.storage_type()) {
-      case bke::GList::StorageType::Array: {
+      case bke::GList::StorageType::Array:
+      case bke::GList::StorageType::GPUArray: {
+        /* GPU values are read back. */
         GArray<> new_data(type, new_by_old_map.size());
         bke::attribute_math::gather(
             std::get<GSpan>(attr.data().values()), new_by_old_map, new_data.as_mutable_span());
@@ -4306,10 +4308,6 @@ static void reorder_attribute_domain(bke::AttributeStorage &data,
         break;
       }
       case bke::GList::StorageType::Single: {
-        break;
-      }
-      case bke::GList::StorageType::GPUArray: {
-        BLI_assert_unreachable();
         break;
       }
     }
@@ -4634,7 +4632,9 @@ static void shrink_attribute_storage(bke::AttributeStorage &storage,
   for (bke::Attribute &attr : storage) {
     const CPPType &type = bke::attribute_type_to_cpp_type(attr.data_type());
     switch (attr.storage_type()) {
-      case bke::GList::StorageType::Array: {
+      case bke::GList::StorageType::Array:
+      case bke::GList::StorageType::GPUArray: {
+        /* GPU values are read back. */
         const GSpan data = std::get<GSpan>(attr.data().values());
 
         GArray<> new_data(type, size - 1, NoInitialization());
@@ -4648,10 +4648,6 @@ static void shrink_attribute_storage(bke::AttributeStorage &storage,
       }
       case bke::GList::StorageType::Single: {
         attr.data().resize(size - 1);
-        break;
-      }
-      case bke::GList::StorageType::GPUArray: {
-        BLI_assert_unreachable();
         break;
       }
     }

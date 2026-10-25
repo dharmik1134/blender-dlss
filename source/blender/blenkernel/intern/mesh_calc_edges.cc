@@ -510,7 +510,9 @@ void mesh_calc_edges(Mesh &mesh,
         attr.data().resize(result_edges_num);
         break;
       }
-      case GList::StorageType::Array: {
+      case GList::StorageType::Array:
+      case GList::StorageType::GPUArray: {
+        /* GPU values are read back. */
         const CPPType &type = bke::attribute_type_to_cpp_type(attr.data_type());
         const GSpan src = std::get<GSpan>(attr.data().values());
         GArray<> dst_data(type, result_edges_num, NoInitialization());
@@ -520,10 +522,6 @@ void mesh_calc_edges(Mesh &mesh,
                               dst.slice(back_range_of_new_edges).data(),
                               dst.slice(back_range_of_new_edges).size());
         attr.assign_data(bke::GList(std::move(dst_data)));
-        break;
-      }
-      case GList::StorageType::GPUArray: {
-        BLI_assert_unreachable();
         break;
       }
     }

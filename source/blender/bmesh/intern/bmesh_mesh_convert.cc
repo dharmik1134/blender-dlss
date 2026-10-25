@@ -229,7 +229,9 @@ static Vector<MeshToBMeshLayerInfo> mesh_to_bm_copy_info_calc(const Mesh &mesh,
     const bke::Attribute *attr = storage.lookup(layer_name);
     if (attr && attr->domain() == domain) {
       switch (attr->storage_type()) {
-        case bke::GList::StorageType::Array: {
+        case bke::GList::StorageType::Array:
+        case bke::GList::StorageType::GPUArray: {
+          /* GPU values are read back. */
           info.mesh_data = std::get<GSpan>(attr->data().values()).data();
           info.mesh_stride = bke::attribute_type_to_cpp_type(attr->data_type()).size;
           break;
@@ -237,10 +239,6 @@ static Vector<MeshToBMeshLayerInfo> mesh_to_bm_copy_info_calc(const Mesh &mesh,
         case bke::GList::StorageType::Single: {
           info.mesh_data = std::get<GPointer>(attr->data().values()).get();
           info.mesh_stride = 0;
-          break;
-        }
-        case bke::GList::StorageType::GPUArray: {
-          BLI_assert_unreachable();
           break;
         }
       }
