@@ -259,6 +259,17 @@ struct GeometrySet {
    * #GeometrySet is the unique owner of the geometries it contains.
    */
   void ensure_no_shared_components();
+  /**
+   * Replace attribute values stored on the GPU with arrays of the values read back, also in nested
+   * instances. This is necessary when the geometry can outlive the GPU back-end (e.g. when it is
+   * owned by Python), because GPU buffers have to be freed before the back-end exits. Only
+   * components that store values on the GPU are copied, other geometries keep sharing the
+   * buffers. Components shared by multiple instance references are converted once and stay
+   * shared. Bundles are removed, also from nested instances, because their values can reference
+   * GPU storage in ways that can't be converted (e.g. values captured by closures). So this is
+   * only meant for geometry that is accessed through its components.
+   */
+  void ensure_no_gpu_storage();
 
   using AttributeForeachCallback = FunctionRef<void(
       StringRef name, const AttributeMetaData &meta_data, const GeometryComponent &component)>;
