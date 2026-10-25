@@ -8,6 +8,8 @@
  * \brief Curve API for render engines
  */
 
+#include <optional>
+
 #include "MEM_guardedalloc.h"
 
 #include "BLI_color_types.hh"
@@ -16,6 +18,7 @@
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
 #include "BLI_utildefines.hh"
+#include "BLI_vector.hh"
 
 #include "DNA_curve_types.h"
 #include "DNA_object_types.h"
@@ -406,6 +409,8 @@ void DRW_curve_batch_cache_dirty_tag(Curve *cu, int mode)
       break;
     case BKE_CURVE_BATCH_DIRTY_SELECT:
       GPU_VERTBUF_DISCARD_SAFE(cache->edit.data);
+      /* Point draw order depends on selection. */
+      GPU_INDEXBUF_DISCARD_SAFE(cache->ibo.edit_verts);
 
       MEM_SAFE_DELETE(cache->batch.edit_edges);
       MEM_SAFE_DELETE(cache->batch.edit_verts);
@@ -704,6 +709,12 @@ static void curve_create_edit_data_and_handles(CurveRenderData *rdata,
 #undef DRW_TEST_ASSIGN_VBO
 #undef DRW_TEST_ASSIGN_IBO
 
+  /* Points are drawn without depth test, so where they overlap the last one drawn is visible.
+   * Add selected points (and the active one) last so unselected ones can't hide them,
+   * e.g. the coincident points at the poles of a NURBS sphere. */
+  Vector<uint> verts_selected;
+  std::optional<uint> vert_active;
+
   int nu_id = 0;
   for (Nurb *nu = rdata->nurbs->first(); nu; nu = nu->next, nu_id++) {
     const BezTriple *bezt = nu->bezt;
@@ -754,7 +765,15 @@ static void curve_create_edit_data_and_handles(CurveRenderData *rdata,
         /* Use indexed rendering for bezier.
          * Specify all points and use indices to hide/show. */
         if (elbp_verts) {
-          GPU_indexbuf_add_point_vert(elbp_verts, vbo_len_used);
+          if ((bp->f1 & SELECT) == 0) {
+            GPU_indexbuf_add_point_vert(elbp_verts, vbo_len_used);
+          }
+          else if (a == rdata->actvert && nu_id == rdata->actnu) {
+            vert_active = vbo_len_used;
+          }
+          else {
+            verts_selected.append(vbo_len_used);
+          }
         }
         if (elbp_lines) {
           const BPoint *bp_next_u = (u < (nu->pntsu - 1)) ? &nu->bp[a + 1] : nullptr;
@@ -779,6 +798,12 @@ static void curve_create_edit_data_and_handles(CurveRenderData *rdata,
 
   /* Resize & Finish */
   if (elbp_verts != nullptr) {
+    for (const uint vert : verts_selected) {
+      GPU_indexbuf_add_point_vert(elbp_verts, vert);
+    }
+    if (vert_active) {
+      GPU_indexbuf_add_point_vert(elbp_verts, *vert_active);
+    }
     GPU_indexbuf_build_in_place(elbp_verts, ibo_edit_verts_points);
   }
   if (elbp_lines != nullptr) {
