@@ -379,34 +379,49 @@ inline void execute_materialized(TypeSequence<ParamTags...> /*param_tags*/,
       ...);
 }
 
+template<typename T> constexpr bool is_span_v = false;
+template<typename T> constexpr bool is_span_v<Span<T>> = true;
+
+/**
+ * Check once that a span is large enough for all indices below #end, and return its data
+ * pointer. Hardened per-element bounds checks would prevent auto-vectorization.
+ */
+template<typename Arg>
+inline decltype(auto) execute_array_checked_arg(Arg &&arg, const int64_t end)
+{
+  if constexpr (is_span_v<std::decay_t<Arg>>) {
+    BLI_assert_hardened(end <= arg.size());
+    return arg.data();
+  }
+  else {
+    return std::forward<Arg>(arg);
+  }
+}
+
 template<typename Arg> inline decltype(auto) execute_array_fetch(Arg &&arg, const int64_t i)
 {
   using A = std::decay_t<Arg>;
-  if constexpr (std::is_same_v<A, Span<bool>>) {
+  if constexpr (std::is_same_v<A, const bool *>) {
     /* Casting bools to chars for loading allows GCC to auto-vectorize. */
-    return bool(reinterpret_cast<const char *>(arg.data())[i]);
+    return bool(reinterpret_cast<const char *>(arg)[i]);
   }
   else {
     return std::forward<Arg>(arg)[i];
   }
 }
 
-/**
- * Executes #element_fn for all indices in the mask. The passed in #args contain the input as well
- * as output parameters. Usually types in #args are devirtualized (e.g. a `Span<int>` is passed in
- * instead of a `VArray<int>`).
- */
 template<typename MaskT, typename... Args, typename ElementFn>
 /* Perform additional optimizations on this loop because it is a very hot loop. For example, the
  * math node in geometry nodes is processed here. */
 #if (defined(__GNUC__) && !defined(__clang__))
 [[gnu::optimize("-funroll-loops")]] [[gnu::optimize("O3")]]
 #endif
-inline void execute_array(const ElementFn &element_fn,
-                          MaskT mask,
-                          /* Use restrict to tell the compiler that pointer inputs do not alias
-                           * each other. This is important for some compiler optimizations. */
-                          Args &&__restrict... args)
+inline void execute_array_unchecked(const ElementFn &element_fn,
+                                    MaskT mask,
+                                    /* Use restrict to tell the compiler that pointer inputs do
+                                     * not alias each other. This is important for some compiler
+                                     * optimizations. */
+                                    Args &&__restrict... args)
 {
   if constexpr (std::is_same_v<std::decay_t<MaskT>, IndexRange>) {
     /* Having this explicit loop is necessary for MSVC to be able to vectorize this. */
@@ -421,6 +436,23 @@ inline void execute_array(const ElementFn &element_fn,
       element_fn(execute_array_fetch(args, i)...);
     }
   }
+}
+
+/**
+ * Executes #element_fn for all indices in the mask. The passed in #args contain the input as well
+ * as output parameters. Usually types in #args are devirtualized (e.g. a `Span<int>` is passed in
+ * instead of a `VArray<int>`).
+ */
+template<typename MaskT, typename... Args, typename ElementFn>
+inline void execute_array(const ElementFn &element_fn, MaskT mask, Args &&...args)
+{
+  if (mask.is_empty()) {
+    return;
+  }
+  /* Mask indices are sorted, so the last index is the largest. */
+  const int64_t end = mask.last() + 1;
+  execute_array_unchecked(
+      element_fn, mask, execute_array_checked_arg(std::forward<Args>(args), end)...);
 }
 
 template<typename ElementFn,
