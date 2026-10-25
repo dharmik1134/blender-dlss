@@ -1435,7 +1435,7 @@ class USERPREF_PT_theme_bone_color_sets(ThemePanel, CenterAlignMixIn, Panel):
 
         row.separator()
 
-        normal_col = self.create_column(row, heading="Normal")
+        normal_col = self.create_column(row, heading="Regular")
         selected_col = self.create_column(row, heading="Selected")
         active_col = self.create_column(row, heading="Active")
         constraints_col = self.create_column(row, heading="Colored Constraints", width=10)
