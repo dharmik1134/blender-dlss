@@ -70,8 +70,6 @@ static std::optional<int> blender_version_from_string(const blender::StringRef s
     minor = std::stoi(std::string(minor_str.begin(), minor_str.end()));
   }
   catch (const std::exception &) {
-    major = 0;
-    minor = 0;
   // MKHACK_END
     return {};
   }
