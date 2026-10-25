@@ -114,7 +114,7 @@ if(CMAKE_C_COMPILER_ID STREQUAL "GNU")
       "${CMAKE_CXX_COMPILER_VERSION}"
     )
   endif()
-elseif(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT CMAKE_C_COMPILER_ID MATCHES "AppleClang")
+elseif(CMAKE_C_COMPILER_ID MATCHES "Clang" AND NOT CMAKE_C_COMPILER_ID MATCHES "AppleClang" AND NOT CMAKE_CROSSCOMPILING)
   # Only check regular clang version; Apple/Xcode clang uses a different versioning scheme
   if("${CMAKE_C_COMPILER_VERSION}" VERSION_LESS "17.0")
     message(FATAL_ERROR
@@ -190,7 +190,7 @@ Build \"BlendThumb.dll\" helper for Windows explorer integration to support extr
 thumbnails from `.blend` files."
     ON
   )
-elseif(UNIX AND NOT (APPLE OR ANDROID))
+elseif(UNIX AND NOT (APPLE OR ANDROID OR OHOS))
   option(WITH_BLENDER_THUMBNAILER "\
 Build stand-alone \"blender-thumbnailer\" command-line thumbnail extraction utility, \
 intended for use by file-managers to extract PNG images from `.blend` files."
@@ -339,7 +339,7 @@ option(WITH_HARU "Enable features relying on Libharu (Grease Pencil PDF export)"
 option(WITH_GHOST_DEBUG "Enable debugging output for the GHOST library" OFF)
 mark_as_advanced(WITH_GHOST_DEBUG)
 
-if(ANDROID)
+if(ANDROID OR OHOS)
   # Currently SDL is the only supported GHOST backend for Android, unconditionally enable.
   set(WITH_GHOST_SDL ON)
 else()
@@ -350,7 +350,7 @@ Enable building Blender against SDL for windowing rather than the native APIs"
   mark_as_advanced(WITH_GHOST_SDL)
 endif()
 
-if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID))
+if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID OR OHOS))
   option(WITH_GHOST_X11 "Enable building Blender against X11 for windowing" ON)
   mark_as_advanced(WITH_GHOST_X11)
 
@@ -481,7 +481,7 @@ option(WITH_MATERIALX "Enable MaterialX Support" ON)
 
 # Hydra render engine.
 # Not supported on Android due to the lack of USD graphics backend (see build_environment/cmake/usd.cmake).
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT OHOS)
   option(WITH_HYDRA "Enable Hydra render engine" ON)
 else()
   set(WITH_HYDRA OFF)
@@ -516,7 +516,7 @@ else()
 endif()
 if(NOT WIN32)
   set(_option_default ON)
-  if(APPLE OR ANDROID)
+  if(APPLE OR ANDROID OR OHOS)
     set(_option_default OFF)
   endif()
   option(WITH_JACK "Enable JACK Support (http://www.jackaudio.org)" ${_option_default})
@@ -525,7 +525,7 @@ if(NOT WIN32)
 else()
   set(WITH_JACK OFF)
 endif()
-if(UNIX AND NOT (APPLE OR ANDROID))
+if(UNIX AND NOT (APPLE OR ANDROID OR OHOS))
   option(WITH_PULSEAUDIO "Enable PulseAudio for audio support on Linux" ON)
   option(WITH_PULSEAUDIO_DYNLOAD "Enable runtime dynamic PulseAudio libraries loading" OFF)
   option(WITH_PIPEWIRE "Enable PipeWire for audio support on Linux" ON)
@@ -591,7 +591,7 @@ else()
   set(WITH_INPUT_IME OFF)
 endif()
 
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT OHOS)
   option(WITH_INPUT_NDOF "Enable NDOF input devices (SpaceNavigator and friends)" ON)
 else()
   set(WITH_INPUT_NDOF OFF)
@@ -599,7 +599,7 @@ endif()
 
 # On Windows, Android and for the Blender application on macOS, portable install
 # is the only supported installation type, so there is no option.
-if(UNIX AND (NOT (APPLE OR ANDROID) OR WITH_PYTHON_MODULE))
+if(UNIX AND (NOT (APPLE OR ANDROID OR OHOS) OR WITH_PYTHON_MODULE))
   option(WITH_INSTALL_PORTABLE "\
 Install redistributable runtime, otherwise install into CMAKE_INSTALL_PREFIX"
     ON
@@ -827,7 +827,7 @@ Enable multi-threading. TBB is also required for features such as Cycles, OpenVD
 # TBB malloc is only supported:
 # - On MS-Windows.
 # - On Unix/Linux.
-if((WIN32 AND NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64") OR (UNIX AND NOT (APPLE OR ANDROID)))
+if((WIN32 AND NOT CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64") OR (UNIX AND NOT (APPLE OR ANDROID OR OHOS)))
   option(WITH_TBB_MALLOC_PROXY "Enable the TBB malloc replacement" ON)
 endif()
 
@@ -875,7 +875,7 @@ option(WITH_UI_TESTS "\
 Enable user-interface tests (Experimental)"
   OFF
 )
-if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID))
+if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID OR OHOS))
   # Headless is preferable as opening windows on the developers computer
   # prevents the system being used while tests run. It's also unreliable,
   # where tiling compositors ignore the window size causing some tests to fail.
@@ -957,7 +957,7 @@ mark_as_advanced(TEST_SYSTEM_PYTHON_EXE)
 
 
 # Documentation
-if(UNIX AND NOT (APPLE OR ANDROID))
+if(UNIX AND NOT (APPLE OR ANDROID OR OHOS))
   option(WITH_DOC_MANPAGE "Create a manual page (Unix manpage)" OFF)
 endif()
 
@@ -995,7 +995,7 @@ mark_as_advanced(WITH_TRACY)
 
 
 # OpenGL
-if(NOT (APPLE OR ANDROID))
+if(NOT (APPLE OR ANDROID OR OHOS))
   option(WITH_OPENGL_BACKEND "Enable OpenGL support as graphics backend" ON)
   mark_as_advanced(WITH_OPENGL_BACKEND)
 else()
@@ -1415,7 +1415,7 @@ if(WITH_INSTALL_PORTABLE)
   endif()
 endif()
 
-if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID))
+if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID OR OHOS))
   set_and_warn_incompatible(WITH_HEADLESS WITH_GHOST_WAYLAND OFF)
   set_and_warn_incompatible(WITH_HEADLESS WITH_GHOST_X11 OFF)
   # Only the WAYLAND back-end currently reads desktop settings over DBUS.
@@ -1613,7 +1613,7 @@ endif()
 # - WIN32
 # - APPLE
 
-if((UNIX AND NOT APPLE) OR ANDROID)
+if((UNIX AND NOT APPLE) OR ANDROID OR OHOS)
   include(build_files/cmake/platform/platform_unix.cmake)
 elseif(WIN32)
   include(build_files/cmake/platform/platform_win32.cmake)
@@ -2702,7 +2702,7 @@ if(FIRST_RUN)
   info_cfg_text("GHOST Options:")
   info_cfg_option(WITH_GHOST_DEBUG)
   info_cfg_option(WITH_GHOST_SDL)
-  if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID))
+  if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID OR OHOS))
     info_cfg_option(WITH_GHOST_X11)
     info_cfg_option(WITH_GHOST_WAYLAND)
     if(WITH_GHOST_X11)
