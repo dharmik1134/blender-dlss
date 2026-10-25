@@ -66,9 +66,13 @@ template<typename T> inline void min_inplace(T &a, const T &b)
   a = std::min(a, b);
 }
 
+/**
+ * Unlike `std::clamp`, this is defined for `min > max` and returns `max`. For example for empty
+ * bounds that are inverted.
+ */
 template<typename T> inline T clamp(const T &a, const T &min, const T &max)
 {
-  return std::clamp(a, min, max);
+  return std::min(std::max(a, min), max);
 }
 
 template<typename T> inline T step(const T &edge, const T &value)
