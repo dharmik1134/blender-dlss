@@ -3,9 +3,15 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 set(LEVEL_ZERO_EXTRA_ARGS
-  # MKTODO: Move me
-  -DOHOS_ALLOW_UNDEFINED_SYMBOLS=TRUE
 )
+
+if(OHOS)
+  set(LEVEL_ZERO_EXTRA_ARGS
+    ${LEVEL_ZERO_EXTRA_ARGS}
+    -DCMAKE_CXX_FLAGS="-Wno-error=unused-command-line-argument"
+    -DCMAKE_C_FLAGS="-Wno-error=unused-command-line-argument"
+  )
+endif()
 
 ExternalProject_Add(external_level-zero
   URL file://${PACKAGE_DIR}/${LEVEL_ZERO_FILE}
