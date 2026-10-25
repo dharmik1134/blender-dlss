@@ -641,7 +641,7 @@ class Vector {
   void extend_unchecked(const T *start, int64_t amount)
   {
     BLI_assert(amount >= 0);
-    BLI_assert(begin_ + amount <= capacity_end_);
+    BLI_assert(end_ + amount <= capacity_end_);
     uninitialized_copy_n(start, amount, end_);
     end_ += amount;
     UPDATE_VECTOR_SIZE(this);
