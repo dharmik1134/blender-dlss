@@ -81,7 +81,7 @@ void TwistOperation::on_stroke_extended(const bContext &C, const InputSample &ex
         /* Fused: project + influence + apply, in ONE pass. */
         point_mask.foreach_index(
             [&](const int64_t point_i) {
-          // replace view position
+              // replace view position
               float2 co = get_view_position(params, transform, deformation.positions[point_i]);
 
               const float influence = brush_point_influence(
@@ -104,41 +104,42 @@ void TwistOperation::on_stroke_extended(const bContext &C, const InputSample &ex
           MutableSpan<float3> handle_positions_left = curves.handle_positions_left_for_write();
           MutableSpan<float3> handle_positions_right = curves.handle_positions_right_for_write();
 
-          /* Fused left+right handles in ONE pass. */
-          point_mask.foreach_index(
-              [&](const int64_t point_i) {
-                float2 co_left, co_right;
-                // replace view position left
-                co_left = get_view_position(params, transform, handle_positions_left[point_i]);
-                // replace view position right
-                co_right = get_view_position(
-                    params, transform, handle_positions_right[point_i]);
+          if (!handle_positions_left.is_empty() && !handle_positions_right.is_empty()) {
+            /* Fused left+right handles in ONE pass. */
+            point_mask.foreach_index(
+                [&](const int64_t point_i) {
+                  float2 co_left, co_right;
+                  // replace view position left
+                  co_left = get_view_position(params, transform, handle_positions_left[point_i]);
+                  // replace view position right
+                  co_right = get_view_position(params, transform, handle_positions_right[point_i]);
 
-                const float influence_left = brush_point_influence(
-                    paint, brush, co_left, extension_sample, params.multi_frame_falloff);
-                const float influence_right = brush_point_influence(
-                    paint, brush, co_right, extension_sample, params.multi_frame_falloff);
+                  const float influence_left = brush_point_influence(
+                      paint, brush, co_left, extension_sample, params.multi_frame_falloff);
+                  const float influence_right = brush_point_influence(
+                      paint, brush, co_right, extension_sample, params.multi_frame_falloff);
 
-                const float angle_left = sign * influence_left;
-                const float angle_right = sign * influence_right;
-                const float2 radial_offset_left = co_left - mouse_pos;
-                const float2 radial_offset_right = co_right - mouse_pos;
+                  const float angle_left = sign * influence_left;
+                  const float angle_right = sign * influence_right;
+                  const float2 radial_offset_left = co_left - mouse_pos;
+                  const float2 radial_offset_right = co_right - mouse_pos;
 
-                handle_positions_left[point_i] += compute_orig_delta(
-                    projection_fn,
-                    deformation,
-                    point_i,
-                    rotate_by_angle(radial_offset_left, angle_left) - radial_offset_left);
-                handle_positions_right[point_i] += compute_orig_delta(
-                    projection_fn,
-                    deformation,
-                    point_i,
-                    rotate_by_angle(radial_offset_right, angle_right) - radial_offset_right);
-              },
-              exec_mode::grain_size(4096));
+                  handle_positions_left[point_i] += compute_orig_delta(
+                      projection_fn,
+                      deformation,
+                      point_i,
+                      rotate_by_angle(radial_offset_left, angle_left) - radial_offset_left);
+                  handle_positions_right[point_i] += compute_orig_delta(
+                      projection_fn,
+                      deformation,
+                      point_i,
+                      rotate_by_angle(radial_offset_right, angle_right) - radial_offset_right);
+                },
+                exec_mode::grain_size(4096));
 
-          curves.calculate_bezier_auto_handles();
-          curves.calculate_bezier_aligned_handles();
+            curves.calculate_bezier_auto_handles();
+            curves.calculate_bezier_aligned_handles();
+          }
         }
 
         params.drawing.tag_positions_changed();
