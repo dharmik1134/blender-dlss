@@ -289,11 +289,13 @@ int BlenderProject::remove_variable(ProjectVariable *var)
 
   this->variables.remove(index);
 
-  if (this->active_variable_index > index) {
-    this->active_variable_index -= 1;
+  int active_variable_index = this->active_variable_ui_index - BUILT_IN_PROJECT_VARIABLE_COUNT;
+  if (active_variable_index > index) {
+    active_variable_index -= 1;
   }
-  this->active_variable_index = std::min(this->active_variable_index,
-                                         int(this->variables.size() - 1));
+  this->active_variable_ui_index = std::min(active_variable_index,
+                                            int(this->variables.size() - 1)) -
+                                   BUILT_IN_PROJECT_VARIABLE_COUNT;
 
   this->is_dirty = true;
   return index;

@@ -351,25 +351,25 @@ static int rna_BlenderProject_root_path_length(PointerRNA *ptr)
   return root_path_length;
 }
 
-static int rna_BlenderProject_active_variable_index_get(PointerRNA *ptr)
+static int rna_BlenderProject_active_variable_ui_index_get(PointerRNA *ptr)
 {
-  int active_variable_index;
+  int active_variable_ui_index;
   bke::with_blender_project_read_lock([&] {
     const bke::BlenderProject *project = ptr->data_as<BlenderProject>();
-    active_variable_index = project->active_variable_index;
+    active_variable_ui_index = project->active_variable_ui_index;
   });
-  return active_variable_index;
+  return active_variable_ui_index;
 }
 
-static void rna_BlenderProject_active_variable_index_set(PointerRNA *ptr, int value)
+static void rna_BlenderProject_active_variable_ui_index_set(PointerRNA *ptr, int value)
 {
   bke::with_blender_project_write_lock([&] {
     bke::BlenderProject *project = ptr->data_as<BlenderProject>();
-    project->active_variable_index = value;
+    project->active_variable_ui_index = value;
   });
 }
 
-static void rna_BlenderProject_active_variable_index_range(
+static void rna_BlenderProject_active_variable_ui_index_range(
     PointerRNA *ptr, int *min, int *max, int * /*softmin*/, int * /*softmax*/)
 {
   bke::with_blender_project_read_lock([&] {
@@ -443,7 +443,7 @@ static PointerRNA rna_ProjectVariables_new(BlenderProject *project,
   bke::with_blender_project_write_lock([&] {
     ProjectVariable *new_var = project->new_variable(name, ProjectVariableType(type));
 
-    project->active_variable_index = project->variables.size() - 1;
+    project->active_variable_ui_index = project->variables.size() - 1;
 
     variable = RNA_pointer_create_with_parent(
         RNA_pointer_create_discrete(nullptr, RNA_BlenderProject, project),
@@ -1029,11 +1029,11 @@ static void rna_def_blender_project(BlenderRNA *brna)
       "Image to show in the splash screen for this project. Expected size is 1000x500 pixels");
   RNA_def_property_update(prop, 0, "rna_BlenderProject_update");
 
-  prop = RNA_def_property(srna, "active_variable_index", PROP_INT, PROP_NONE);
+  prop = RNA_def_property(srna, "active_variable_ui_index", PROP_INT, PROP_NONE);
   RNA_def_property_int_funcs(prop,
-                             "rna_BlenderProject_active_variable_index_get",
-                             "rna_BlenderProject_active_variable_index_set",
-                             "rna_BlenderProject_active_variable_index_range");
+                             "rna_BlenderProject_active_variable_ui_index_get",
+                             "rna_BlenderProject_active_variable_ui_index_set",
+                             "rna_BlenderProject_active_variable_ui_index_range");
   RNA_def_property_ui_text(
       prop, "Active Project Variable", "Index of the currently active variable in the UI");
 

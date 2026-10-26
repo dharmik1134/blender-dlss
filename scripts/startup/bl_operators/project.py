@@ -28,6 +28,11 @@ PROJECT_DIR = ".blender_project"
 PROJECT_DEFAULT_NAME = "Untitled Project"
 ASSET_LIBRARY_DEFAULT_NAME = "Untitled Asset Library"
 
+# Number of built-in project variables that are displayed at the top of
+# the UI list of project variables. We need to know this to convert
+# `active_variable_ui_index` to an index into the actual variable list.
+BUILT_IN_PROJECT_VARIABLE_COUNT = 2
+
 
 # -------------------------------------------------------------
 # Exceptions
@@ -179,11 +184,13 @@ class PROJECT_OT_RemoveVariable(Operator):
         project = bpy.data.project
         if project is None:
             return False
-        return project.active_variable_index >= 0 and project.active_variable_index < len(project.variables)
+        var_index = project.active_variable_ui_index - BUILT_IN_PROJECT_VARIABLE_COUNT
+        return var_index >= 0 and var_index < len(project.variables)
 
     def execute(self, context):
         project = bpy.data.project
-        var = project.variables[project.active_variable_index]
+        var_index = project.active_variable_ui_index - BUILT_IN_PROJECT_VARIABLE_COUNT
+        var = project.variables[var_index]
         project.variables.remove(var)
 
         return {'FINISHED'}
@@ -204,18 +211,19 @@ class PROJECT_OT_MoveVariable(Operator):
         project = bpy.data.project
         if project is None:
             return False
-        return project.active_variable_index >= 0 and project.active_variable_index < len(project.variables)
+        var_index = project.active_variable_ui_index - BUILT_IN_PROJECT_VARIABLE_COUNT
+        return var_index >= 0 and var_index < len(project.variables)
 
     def execute(self, context):
         project = bpy.data.project
 
-        index = project.active_variable_index
-        if self.direction == 'UP' and index > 0:
-            project.variables.move(index, index - 1)
-            project.active_variable_index -= 1
-        elif self.direction == 'DOWN' and (index + 1) < len(project.variables):
-            project.variables.move(index, index + 1)
-            project.active_variable_index += 1
+        var_index = project.active_variable_ui_index - BUILT_IN_PROJECT_VARIABLE_COUNT
+        if self.direction == 'UP' and var_index > 0:
+            project.variables.move(var_index, var_index - 1)
+            project.active_variable_ui_index -= 1
+        elif self.direction == 'DOWN' and (var_index + 1) < len(project.variables):
+            project.variables.move(var_index, var_index + 1)
+            project.active_variable_ui_index += 1
         return {'FINISHED'}
 
 

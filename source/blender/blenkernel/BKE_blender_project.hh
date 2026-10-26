@@ -23,6 +23,8 @@
 
 #include "BKE_idprop.hh"
 
+#define BUILT_IN_PROJECT_VARIABLE_COUNT 2
+
 namespace blender {
 
 struct Main;
@@ -161,7 +163,15 @@ class BlenderProject {
 
  public:
   Vector<std::unique_ptr<ProjectVariable>> variables;
-  int active_variable_index = 0;
+
+  /**
+   * The index of the selected project variable in the UI.
+   *
+   * Note that this is not an index into the `variables` list above, but into
+   * the list as displayed in the UI. The latter includes built-in variables
+   * that are not present in `variables`. */
+  int active_variable_ui_index = 0;
+
   /* The index of the selected project asset library in the UI. */
   int active_asset_library_index;
 
