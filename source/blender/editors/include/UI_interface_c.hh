@@ -676,6 +676,7 @@ enum eButGradientType {
 
   GRAD_V_ALT = 9,
   GRAD_L_ALT = 10,
+  GRAD_EQ = 11,
 };
 
 /* Drawing
@@ -2734,6 +2735,15 @@ void template_curve_mapping(Layout *layout,
                             bool neg_slope,
                             bool tone,
                             bool presets);
+/**
+ * Template for a sound equalizer curve widget with logarithmic frequency scaling.
+ */
+void template_curve_equalizer(Layout *layout,
+                              PointerRNA *ptr,
+                              StringRefNull propname,
+                              float min_x,
+                              float max_x,
+                              float max_y);
 /**
  * Template for a path creation widget intended for custom bevel profiles.
  * This section is quite similar to #template_curve_mapping, but with reduced complexity.

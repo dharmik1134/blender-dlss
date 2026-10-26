@@ -4050,6 +4050,7 @@ void hsvcube_pos_from_vals(
       y = (hsv[2] - hsv_but->softmin) / (hsv_but->softmax - hsv_but->softmin);
       break;
     case GRAD_NONE:
+    case GRAD_EQ:
       BLI_assert_unreachable();
   }
 

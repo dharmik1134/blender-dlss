@@ -90,6 +90,28 @@ static bool sequencer_refresh_sound_length_recursive(Main *bmain,
 }
 #endif
 
+/**
+ * Map a frequency from linear to logarithmic (0 to 1) domain.
+ */
+static float linear_to_log(const float x, const float min_x, const float max_x)
+{
+  if (min_x <= 0.0f || max_x <= min_x || x <= min_x) {
+    return 0.0f;
+  }
+  if (x >= max_x) {
+    return 1.0f;
+  }
+  return log(x / min_x) / log(max_x / min_x);
+}
+/**
+ * Map a frequency from logarithmic (0 to 1) to linear domain.
+ */
+static float log_to_linear(const float norm_x, const float min_x, const float max_x)
+{
+  const float clamped_x = std::clamp(norm_x, 0.0f, 1.0f);
+  return min_x * std::pow(max_x / min_x, clamped_x);
+}
+
 void sound_update_length(Main *bmain, Scene *scene)
 {
 #ifdef WITH_CONVOLUTION
@@ -178,6 +200,10 @@ EQCurveMappingData *sound_equalizer_add(SoundEqualizerModifierData *semd, float 
   if (minX < 0) {
     minX = 0.0;
   }
+
+  minX = linear_to_log(minX, SOUND_EQUALIZER_DEFAULT_MIN_FREQ, SOUND_EQUALIZER_DEFAULT_MAX_FREQ);
+  maxX = linear_to_log(maxX, SOUND_EQUALIZER_DEFAULT_MIN_FREQ, SOUND_EQUALIZER_DEFAULT_MAX_FREQ);
+
   /* It's the same as #BKE_curvemapping_add, but changing the name. */
   eqcmd = MEM_new<EQCurveMappingData>("Equalizer");
   BKE_curvemapping_set_defaults(&eqcmd->curve_mapping,
@@ -190,14 +216,8 @@ EQCurveMappingData *sound_equalizer_add(SoundEqualizerModifierData *semd, float 
 
   eqcmd->curve_mapping.preset = CURVE_PRESET_CONSTANT_MEDIAN;
 
-  rctf clipr;
-  clipr.xmin = minX;
-  clipr.xmax = maxX;
-  clipr.ymin = 0.0;
-  clipr.ymax = 0.0;
-
   BKE_curvemap_reset(&eqcmd->curve_mapping.cm[0],
-                     &clipr,
+                     &eqcmd->curve_mapping.clipr,
                      CURVE_PRESET_CONSTANT_MEDIAN,
                      CurveMapSlopeType::Negative);
 
@@ -213,13 +233,13 @@ void sound_equalizermodifier_set_graphs(SoundEqualizerModifierData *semd, int nu
     sound_equalizer_add(semd, SOUND_EQUALIZER_DEFAULT_MIN_FREQ, SOUND_EQUALIZER_DEFAULT_MAX_FREQ);
   }
   else if (number == 2) {
-    sound_equalizer_add(semd, 30.0, 2000.0);
-    sound_equalizer_add(semd, 2000.1, 20000.0);
+    sound_equalizer_add(semd, SOUND_EQUALIZER_DEFAULT_MIN_FREQ, 2000.0);
+    sound_equalizer_add(semd, 2000.1, SOUND_EQUALIZER_DEFAULT_MAX_FREQ);
   }
   else if (number == 3) {
-    sound_equalizer_add(semd, 30.0, 1000.0);
+    sound_equalizer_add(semd, SOUND_EQUALIZER_DEFAULT_MIN_FREQ, 1000.0);
     sound_equalizer_add(semd, 1000.1, 5000.0);
-    sound_equalizer_add(semd, 5000.1, 20000.0);
+    sound_equalizer_add(semd, 5000.1, SOUND_EQUALIZER_DEFAULT_MAX_FREQ);
   }
 }
 
@@ -308,13 +328,21 @@ AUD_Sound sound_equalizermodifier_recreator(Strip *strip,
     eq_mapping = &mapping.curve_mapping;
     BKE_curvemapping_init(eq_mapping);
     cm = eq_mapping->cm;
-    minX = eq_mapping->curr.xmin;
-    maxX = eq_mapping->curr.xmax;
+    minX = log_to_linear(eq_mapping->clipr.xmin,
+                         SOUND_EQUALIZER_DEFAULT_MIN_FREQ,
+                         SOUND_EQUALIZER_DEFAULT_MAX_FREQ);
+    maxX = log_to_linear(eq_mapping->clipr.xmax,
+                         SOUND_EQUALIZER_DEFAULT_MIN_FREQ,
+                         SOUND_EQUALIZER_DEFAULT_MAX_FREQ);
     int idx = int(ceil(minX / interval));
     int i = idx;
     for (; i * interval <= maxX && i < SOUND_EQUALIZER_SIZE_DEFINITION; i++) {
       float freq = i * interval;
-      float val = BKE_curvemap_evaluateF(eq_mapping, cm, freq);
+      float norm_x = std::clamp(
+          linear_to_log(freq, SOUND_EQUALIZER_DEFAULT_MIN_FREQ, SOUND_EQUALIZER_DEFAULT_MAX_FREQ),
+          0.0f,
+          1.0f);
+      float val = BKE_curvemap_evaluateF(eq_mapping, cm, norm_x);
       if (fabs(val) > SOUND_EQUALIZER_DEFAULT_MAX_DB) {
         val = (val / fabs(val)) * SOUND_EQUALIZER_DEFAULT_MAX_DB;
       }

@@ -34,7 +34,7 @@ struct SoundModifierWorkerInfo {
                          bool &needs_update);
 };
 
-#define SOUND_EQUALIZER_DEFAULT_MIN_FREQ 30.0
+#define SOUND_EQUALIZER_DEFAULT_MIN_FREQ 20.0
 #define SOUND_EQUALIZER_DEFAULT_MAX_FREQ 20000.0
 #define SOUND_EQUALIZER_DEFAULT_MAX_DB 35.0
 #define SOUND_EQUALIZER_SIZE_CONVERSION 2048

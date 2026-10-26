@@ -6,8 +6,6 @@
  * \ingroup sequencer
  */
 
-#include <fmt/format.h>
-
 #include "BKE_colortools.hh"
 #include "BLI_listbase.hh"
 #include "BLO_read_write.hh"
@@ -32,24 +30,13 @@ static void sound_equalizermodifier_draw(const bContext * /*C*/, Panel *panel)
   ui::Layout &layout = *panel->layout;
   PointerRNA *ptr = ui::panel_custom_data_get(panel);
 
-  layout.use_property_split_set(true);
-
-  ui::Layout &flow = layout.grid_flow(true, 0, true, false, false);
   RNA_BEGIN (ptr, sound_eq, "graphics") {
-    PointerRNA curve_mapping = RNA_pointer_get(&sound_eq, "curve_mapping");
-    const float clip_min_x = RNA_float_get(&curve_mapping, "clip_min_x");
-    const float clip_max_x = RNA_float_get(&curve_mapping, "clip_max_x");
-
-    ui::Layout &col = flow.column(false);
-    ui::Layout &split = col.split(ui::Layout::PROPERTY_SPLIT_FACTOR, false);
-    split.label(fmt::format("{:.2f}", clip_min_x), ICON_NONE);
-    split.label("Hz", ICON_NONE);
-    split.alignment_set(ui::LayoutAlign::Right);
-    split.label(fmt::format("{:.2f}", clip_max_x), ICON_NONE);
-    template_curve_mapping(&col, &sound_eq, "curve_mapping", 0, false, true, true, false, false);
-    ui::Layout &row = col.row(false);
-    row.alignment_set(ui::LayoutAlign::Center);
-    row.label("dB", ICON_NONE);
+    template_curve_equalizer(&layout,
+                             &sound_eq,
+                             "curve_mapping",
+                             SOUND_EQUALIZER_DEFAULT_MIN_FREQ,
+                             SOUND_EQUALIZER_DEFAULT_MAX_FREQ,
+                             SOUND_EQUALIZER_DEFAULT_MAX_DB);
   }
   RNA_END;
 }

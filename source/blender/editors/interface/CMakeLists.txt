@@ -68,6 +68,7 @@ set(SRC
   templates/interface_template_color_ramp.cc
   templates/interface_template_component_menu.cc
   templates/interface_template_constraint.cc
+  templates/interface_template_curve_equalizer.cc
   templates/interface_template_curve_mapping.cc
   templates/interface_template_curve_profile.cc
   templates/interface_template_event.cc
