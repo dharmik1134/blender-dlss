@@ -93,6 +93,7 @@ class DeviceInfo {
   bool has_gpu_queue = false;           /* Device supports GPU queue. */
   bool use_hardware_raytracing = false; /* Use hardware instructions to accelerate ray tracing. */
   bool use_metalrt_by_default = false;  /* Use MetalRT by default. */
+  bool use_adaptive_compile = false; /* Compile kernels for the scene's features (Metal only). */
   /* Indicate that device execution has been optimized by Blender or vendor developers.
    * For LTS versions, this helps communicate that newer versions may have better performance. */
   bool has_execution_optimization = true;
@@ -121,6 +122,7 @@ class DeviceInfo {
     assert(id != info.id ||
            (type == info.type && num == info.num && description == info.description));
     return id == info.id && use_hardware_raytracing == info.use_hardware_raytracing &&
+           use_adaptive_compile == info.use_adaptive_compile &&
            kernel_optimization_level == info.kernel_optimization_level;
   }
   bool operator!=(const DeviceInfo &info) const

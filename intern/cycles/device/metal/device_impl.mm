@@ -330,7 +330,7 @@ bool MetalDevice::check_peer_access(Device * /*peer_device*/)
 
 bool MetalDevice::use_adaptive_compilation()
 {
-  return DebugFlags().metal.adaptive_compile;
+  return DebugFlags().metal.adaptive_compile || info.use_adaptive_compile;
 }
 
 bool MetalDevice::use_local_atomic_sort() const
@@ -362,6 +362,12 @@ string MetalDevice::preprocess_source(MetalPipelineType pso_type,
 #  endif
 
   global_defines += "#define __KERNEL_METAL_APPLE__\n";
+#  ifdef IOS
+  /* The largest kernels inline so much that compiling one takes MTLCompilerService over its memory
+   * limit on iOS, causing it to get jetsammed. We keep the functions in question out of line on iOS
+   * to keep the callers smaller and allow compilation to succeed. */
+  global_defines += "#define __KERNEL_METAL_NOINLINE__\n";
+#  endif
   if (@available(macos 14.0, *)) {
     /* Use Program Scope Global Built-ins, when available. */
     global_defines += "#define __METAL_GLOBAL_BUILTINS__\n";
@@ -462,7 +468,7 @@ bool MetalDevice::load_kernels(const uint64_t _kernel_features)
     /* Only request generic kernels if they aren't cached in memory. */
     refresh_source_and_kernels_md5(PSO_GENERIC);
 
-    /* Kernels that failed to compile before are compiled again, as the failure may have been
+    /* Kernels that failed to compile before are compiled once more, as the failure may have been
      * temporary (for example the Metal compiler service being terminated). */
     MetalDeviceKernels::remove_failed_kernels(this, PSO_GENERIC);
 
@@ -598,9 +604,16 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
     double starttime = time_dt();
 
     NSError *error = nullptr;
-    id<MTLLibrary> mtlLibrary = [mtlDevice newLibraryWithSource:@(source.c_str())
-                                                        options:options
-                                                          error:&error];
+    id<MTLLibrary> mtlLibrary;
+    {
+#  ifdef IOS
+      /* Library compiles go through the same MTLCompilerService process as the kernel compiles,
+       * and the specialized ones run in the background while kernels are still compiling, so
+       * keep them from overlapping with a heavy kernel too. */
+      auto library_compile_lock = MetalDeviceKernels::lock_for_library_compile(mtlDevice);
+#  endif
+      mtlLibrary = [mtlDevice newLibraryWithSource:@(source.c_str()) options:options error:&error];
+    }
 
     metal_printf("Front-end compilation finished in %.1f seconds (%s)",
                  time_dt() - starttime,

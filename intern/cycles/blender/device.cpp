@@ -50,6 +50,8 @@ static void adjust_device_info_from_preferences(DeviceInfo &info, blender::Point
     else if (use_metalrt == METALRT_ON) {
       info.use_hardware_raytracing = true;
     }
+
+    info.use_adaptive_compile = get_boolean(cpreferences, "use_metal_adaptive_compile");
   }
 
   if (info.type == DEVICE_ONEAPI && !get_boolean(cpreferences, "use_oneapirt")) {
