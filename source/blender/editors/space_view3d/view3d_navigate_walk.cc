@@ -661,7 +661,7 @@ static bool initWalkInfo(bContext *C, WalkInfo *walk, wmOperator *op, const int 
   walk->draw_handle_pixel = ED_region_draw_cb_activate(
       walk->region->runtime->type, drawWalkPixel, walk, REGION_DRAW_POST_PIXEL);
 
-  walk->rv3d->rflag |= RV3D_NAVIGATING;
+  walk->rv3d->runtime->flags |= bke::RV3D_RUNTIME_NAVIGATING;
 
   walk->snap_context = ed::transform::snap_object_context_create();
 
@@ -714,7 +714,7 @@ static wmOperatorStatus walkEnd(bContext *C, WalkInfo *walk)
 
   ED_view3d_cameracontrol_release(walk->v3d_camera_control, walk->state == WALK_CANCEL);
 
-  rv3d->rflag &= ~RV3D_NAVIGATING;
+  rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_NAVIGATING;
 
 #ifdef WITH_INPUT_NDOF
   if (walk->ndof) {

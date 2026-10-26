@@ -28,6 +28,7 @@
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
+#include "BKE_screen.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -957,7 +958,7 @@ static bool view3d_localview_init(const Depsgraph *depsgraph,
   for (ARegion &region : area->regionbase) {
     if (region.regiontype == RGN_TYPE_WINDOW) {
       RegionView3D *rv3d = static_cast<RegionView3D *>(region.regiondata);
-      if (rv3d->sms) {
+      if (rv3d->runtime->sms) {
         ED_view3d_smooth_view_force_finish_no_camera_lock(depsgraph, wm, win, scene, v3d, &region);
       }
     }
@@ -1058,7 +1059,7 @@ static bool view3d_localview_exit(const Depsgraph *depsgraph,
       if (rv3d->localvd == nullptr) {
         continue;
       }
-      if (rv3d->sms) {
+      if (rv3d->runtime->sms) {
         ED_view3d_smooth_view_force_finish_no_camera_lock(depsgraph, wm, win, scene, v3d, &region);
       }
     }

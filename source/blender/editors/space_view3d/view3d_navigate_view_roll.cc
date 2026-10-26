@@ -12,6 +12,7 @@
 #include "BLI_rect.hh"
 
 #include "BKE_context.hh"
+#include "BKE_screen.hh"
 
 #include "WM_api.hh"
 

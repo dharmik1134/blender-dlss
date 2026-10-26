@@ -481,7 +481,7 @@ bool ED_view3d_boundbox_clip(RegionView3D *rv3d, const BoundBox *bb)
   if (bb == nullptr) {
     return true;
   }
-  return view3d_boundbox_clip_m4(bb, rv3d->persmatob);
+  return view3d_boundbox_clip_m4(bb, rv3d->runtime->persmatob);
 }
 
 /** \} */
@@ -1366,8 +1366,8 @@ float ED_view3d_radius_to_dist(const View3D *v3d,
 
     if (persp == RV3D_CAMOB) {
       /* camera frame x/y in pixels */
-      winx = region->winx / rv3d->viewcamtexcofac[0];
-      winy = region->winy / rv3d->viewcamtexcofac[1];
+      winx = region->winx / rv3d->runtime->viewcamtexcofac[0];
+      winy = region->winy / rv3d->runtime->viewcamtexcofac[1];
     }
     else {
       winx = region->winx;

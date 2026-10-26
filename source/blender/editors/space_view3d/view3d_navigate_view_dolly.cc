@@ -8,6 +8,7 @@
 
 #include "BKE_context.hh"
 #include "BKE_report.hh"
+#include "BKE_screen.hh"
 
 #include "BLI_math_vector_c.hh"
 

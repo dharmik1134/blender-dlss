@@ -17,6 +17,7 @@
 #include "BKE_mesh_types.hh"
 #include "BKE_paint.hh"
 #include "BKE_paint_bvh.hh"
+#include "BKE_screen.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -190,11 +191,11 @@ void SceneState::init(const DRWContext *context,
     }
   }
 
-  if (rv3d && rv3d->rflag & RV3D_GPULIGHT_UPDATE) {
+  if (rv3d && rv3d->runtime->flags & bke::RV3D_RUNTIME_GPULIGHT_UPDATE) {
     reset_taa = true;
     /* FIXME: This reproduce old behavior when workbench was separated in 2 engines.
      * But this is a workaround for a missing update tagging. */
-    rv3d->rflag &= ~RV3D_GPULIGHT_UPDATE;
+    rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_GPULIGHT_UPDATE;
   }
 
   float4x4 matrix = View::default_get().persmat();

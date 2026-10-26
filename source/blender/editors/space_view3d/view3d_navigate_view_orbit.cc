@@ -13,6 +13,8 @@
 
 #include "WM_api.hh"
 
+#include "BKE_screen.hh"
+
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 

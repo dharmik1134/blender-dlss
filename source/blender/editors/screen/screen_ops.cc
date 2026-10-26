@@ -5888,7 +5888,7 @@ static void region_quadview_init_rv3d(ScrArea *area,
   }
 
   rv3d->viewlock = viewlock;
-  rv3d->runtime_viewlock = eRegionView3D_ViewLock{};
+  rv3d->runtime->viewlock = eRegionView3D_ViewLock{};
   rv3d->view = view;
   rv3d->view_axis_roll = RV3D_VIEW_AXIS_ROLL_0;
   rv3d->persp = persp;
@@ -5938,7 +5938,7 @@ static wmOperatorStatus region_quadview_exec(bContext *C, wmOperator *op)
 
       /* FIXME: This fixes missing update to workbench TAA. (see #76216)
        * However, it would be nice if the tagging should be done in a more conventional way. */
-      rv3d->rflag |= RV3D_GPULIGHT_UPDATE;
+      rv3d->runtime->flags |= bke::RV3D_RUNTIME_GPULIGHT_UPDATE;
 
       /* Accumulate locks, in case they're mixed. */
       for (ARegion &region_iter : area->regionbase) {

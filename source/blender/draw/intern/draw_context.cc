@@ -2481,12 +2481,13 @@ bool DRWContext::is_playback() const
 
 bool DRWContext::is_navigating() const
 {
-  return (rv3d) && (rv3d->rflag & (RV3D_NAVIGATING | RV3D_PAINTING));
+  return (rv3d) &&
+         (rv3d->runtime->flags & (bke::RV3D_RUNTIME_NAVIGATING | bke::RV3D_RUNTIME_PAINTING));
 }
 
 bool DRWContext::is_painting() const
 {
-  return (rv3d) && (rv3d->rflag & (RV3D_PAINTING));
+  return (rv3d) && (rv3d->runtime->flags & (bke::RV3D_RUNTIME_PAINTING));
 }
 
 bool DRWContext::is_transforming() const

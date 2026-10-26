@@ -25,6 +25,7 @@
 #include "BKE_object_types.hh"
 #include "BKE_paint.hh"
 #include "BKE_paint_types.hh"
+#include "BKE_screen.hh"
 #include "BKE_undo_system.hh"
 
 #include "ED_image.hh"
@@ -712,7 +713,7 @@ void ExperimentalTexturePaintStroke::update_step(wmOperator * /*op*/, const Stro
 
   if (this->vc.rv3d) {
     /* Mark for faster 3D viewport redraws. */
-    this->vc.rv3d->rflag |= RV3D_PAINTING;
+    this->vc.rv3d->runtime->flags |= bke::RV3D_RUNTIME_PAINTING;
   }
   ED_region_tag_redraw(this->vc.region);
 }
@@ -733,7 +734,7 @@ void ExperimentalTexturePaintStroke::done(bool is_cancel, bool stroke_started)
   }
 
   if (this->vc.rv3d) {
-    this->vc.rv3d->rflag &= ~RV3D_PAINTING;
+    this->vc.rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_PAINTING;
   }
 
   MEM_delete(ss.cache);

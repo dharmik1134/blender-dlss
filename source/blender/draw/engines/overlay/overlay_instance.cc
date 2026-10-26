@@ -12,6 +12,7 @@
 #include "ED_view3d.hh"
 
 #include "BKE_paint.hh"
+#include "BKE_screen.hh"
 
 #include "draw_common_c.hh"
 #include "draw_debug.hh"

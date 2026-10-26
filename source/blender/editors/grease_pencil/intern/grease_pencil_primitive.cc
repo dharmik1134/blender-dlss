@@ -1488,7 +1488,7 @@ static wmOperatorStatus grease_pencil_primitive_modal(bContext *C,
 
   const float3 pos = ptd.control_points.first();
   if (ED_view3d_navigation_do(C, ptd.vod, event, pos)) {
-    if (ptd.vc.rv3d->rflag & RV3D_NAVIGATING) {
+    if (ptd.vc.rv3d->runtime->flags & bke::RV3D_RUNTIME_NAVIGATING) {
       ptd.projection = ED_view3d_ob_project_mat_get(ptd.vc.rv3d, ptd.vc.obact);
 
       grease_pencil_primitive_update_curves(ptd);

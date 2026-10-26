@@ -8,6 +8,7 @@
 
 #include "BKE_context.hh"
 #include "BKE_layer.hh"
+#include "BKE_screen.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -45,7 +46,7 @@ static wmOperatorStatus view_camera_exec(bContext *C, wmOperator *op)
       BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
       Object *ob = BKE_view_layer_active_object_get(view_layer);
 
-      if (!rv3d->smooth_timer) {
+      if (!rv3d->runtime->smooth_timer) {
         /* store settings of current view before allowing overwriting with camera view
          * only if we're not currently in a view transition */
 
