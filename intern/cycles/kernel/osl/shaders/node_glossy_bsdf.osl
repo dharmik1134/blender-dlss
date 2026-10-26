@@ -7,7 +7,7 @@
 #include "stdcycles.h"
 
 shader node_glossy_bsdf(color Color = 0.8,
-                        string distribution = "legacy_ggx",
+                        string distribution = "ggx",
                         float Roughness = 0.2,
                         float Anisotropy = 0.0,
                         float Rotation = 0.0,
