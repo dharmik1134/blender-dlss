@@ -318,8 +318,6 @@ static void wm_file_read_setup_wm_substitute_old_window(wmWindowManager *oldwm,
   win->sizey = oldwin->sizey;
   win->posx = oldwin->posx;
   win->posy = oldwin->posy;
-
-  wm_window_make_drawable(wm, win);
 }
 
 /**
@@ -433,6 +431,9 @@ static void wm_file_read_setup_wm_use_new(bContext *C,
   BKE_libblock_free_data(&old_wm->id, false);
   BKE_libblock_free_data_py(&old_wm->id);
   MEM_delete(old_wm);
+
+  wmWindow *win = wm->runtime->winactive ? wm->runtime->winactive : wm->windows.first();
+  wm_window_make_drawable(wm, win);
 }
 
 /**
