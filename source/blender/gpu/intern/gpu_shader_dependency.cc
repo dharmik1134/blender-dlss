@@ -42,8 +42,14 @@ extern "C" {
   extern char datatoc_##filename_underscore[];
 #include "glsl_compositor_source_list.h"
 #include "glsl_draw_source_list.h"
+#include "glsl_eevee_source_list.h"
+#include "glsl_gpencil_source_list.h"
 #include "glsl_gpu_source_list.h"
+#include "glsl_image_source_list.h"
 #include "glsl_ocio_source_list.h"
+#include "glsl_overlay_source_list.h"
+#include "glsl_select_id_source_list.h"
+#include "glsl_workbench_source_list.h"
 #ifdef WITH_OPENSUBDIV
 #  include "glsl_osd_source_list.h"
 #endif
@@ -262,25 +268,54 @@ struct GPUSource {
           /* Add the previous block without the newly found % character. */
           fmt.format_blocks.append({type, format.substr(start, end - start)});
         }
-        /* Format type of the next block. */
-        /* TODO(fclem): This doesn't support advance formats like `%3.2f`. */
-        switch (format[end + 1]) {
-          case 's':
-            type = shader::PrintfFormat::Block::ArgumentType::STRING;
-            break;
-          case 'x':
-          case 'u':
-            type = shader::PrintfFormat::Block::ArgumentType::UINT;
-            break;
-          case 'd':
-            type = shader::PrintfFormat::Block::ArgumentType::INT;
-            break;
-          case 'f':
-            type = shader::PrintfFormat::Block::ArgumentType::FLOAT;
-            break;
-          default:
-            BLI_assert_msg(0, "Printing format unsupported");
-            break;
+        /* Matches: %[flags][width][.precision][length]specifier */
+        static const std::regex fmt_regex(
+            "%([-+0 #]*)(\\d+|\\*)?(?:\\.(\\d+|\\*))?(hh|h|l|ll|L|j|z|t)?([diuoxXfFeEgGaAcsp])");
+        /* Find format type of the next block. */
+        std::smatch match;
+        if (std::regex_search(format.cbegin() + end,
+                              format.cend(),
+                              match,
+                              fmt_regex,
+                              std::regex_constants::match_continuous))
+        {
+          /* Group 5 captures the conversion specifier character. */
+          char specifier = match[5].str()[0];
+
+          switch (specifier) {
+            case 's':
+              type = shader::PrintfFormat::Block::ArgumentType::STRING;
+              break;
+            case 'x':
+            case 'X':
+            case 'u':
+            case 'o':
+            case 'p':
+              type = shader::PrintfFormat::Block::ArgumentType::UINT;
+              break;
+            case 'd':
+            case 'i':
+            case 'c':
+              type = shader::PrintfFormat::Block::ArgumentType::INT;
+              break;
+            case 'f':
+            case 'F':
+            case 'e':
+            case 'E':
+            case 'g':
+            case 'G':
+            case 'a':
+            case 'A':
+              type = shader::PrintfFormat::Block::ArgumentType::FLOAT;
+              break;
+            default:
+              BLI_assert_msg(0, "Printing format unsupported");
+              break;
+          }
+        }
+        else {
+          BLI_assert_msg(0, "Invalid print format specifier");
+          break;
         }
         /* Start of the next block. */
         start = end;
@@ -513,8 +548,14 @@ namespace shader {
 
 #include "glsl_compositor_metadata_list.hh"
 #include "glsl_draw_metadata_list.hh"
+#include "glsl_eevee_metadata_list.hh"
+#include "glsl_gpencil_metadata_list.hh"
 #include "glsl_gpu_metadata_list.hh"
+#include "glsl_image_metadata_list.hh"
 #include "glsl_ocio_metadata_list.hh"
+#include "glsl_overlay_metadata_list.hh"
+#include "glsl_select_id_metadata_list.hh"
+#include "glsl_workbench_metadata_list.hh"
 #ifdef WITH_OPENSUBDIV
 #  include "glsl_osd_metadata_list.hh"
 #endif
@@ -550,10 +591,17 @@ void gpu_shader_dependency_init()
                                    g_formats, \
                                    gpu::shader::metadata_##filename_underscore));
 
+#include "glsl_gpu_source_list.h"
+
 #include "glsl_compositor_source_list.h"
 #include "glsl_draw_source_list.h"
-#include "glsl_gpu_source_list.h"
+#include "glsl_eevee_source_list.h"
+#include "glsl_gpencil_source_list.h"
+#include "glsl_image_source_list.h"
 #include "glsl_ocio_source_list.h"
+#include "glsl_overlay_source_list.h"
+#include "glsl_select_id_source_list.h"
+#include "glsl_workbench_source_list.h"
 #ifdef WITH_OPENSUBDIV
 #  include "glsl_osd_source_list.h"
 #endif
