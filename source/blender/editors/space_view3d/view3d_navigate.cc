@@ -403,12 +403,12 @@ void ViewOpsData::init_navigation(bContext *C,
   /* Default. */
   this->use_dyn_ofs_ortho_correction = false;
 
-  rv3d->runtime->flags |= bke::RV3D_RUNTIME_NAVIGATING;
+  rv3d->runtime->tags |= bke::RV3D_TAG_NAVIGATING;
 }
 
 void ViewOpsData::end_navigation(bContext *C)
 {
-  this->rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_NAVIGATING;
+  this->rv3d->runtime->tags &= ~bke::RV3D_TAG_NAVIGATING;
 
   if (this->timer) {
     WM_event_timer_remove(CTX_wm_manager(C), this->timer->win, this->timer);
@@ -419,8 +419,8 @@ void ViewOpsData::end_navigation(bContext *C)
     this->init.dial = nullptr;
   }
 
-  /* Need to redraw because drawing code uses RV3D_RUNTIME_NAVIGATING to draw
-   * faster while navigation operator runs. */
+  /* Need to redraw because drawing code uses RV3D_TAG_NAVIGATING to draw faster while navigation
+   * operator runs. */
   ED_region_tag_redraw(this->region);
 }
 
@@ -1292,7 +1292,7 @@ bool ED_view3d_navigation_do(bContext *C,
         vod->end_navigation(C);
         /* Postpone the navigation confirmation to the next call.
          * This avoids constant updating of the transform operation for example. */
-        vod->rv3d->runtime->flags |= bke::RV3D_RUNTIME_NAVIGATING;
+        vod->rv3d->runtime->tags |= bke::RV3D_TAG_NAVIGATING;
       }
       break;
     }
@@ -1306,9 +1306,9 @@ bool ED_view3d_navigation_do(bContext *C,
 
     return true;
   }
-  if (vod->rv3d->runtime->flags & bke::RV3D_RUNTIME_NAVIGATING) {
+  if (vod->rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING) {
     /* Add a fake confirmation. */
-    vod->rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_NAVIGATING;
+    vod->rv3d->runtime->tags &= ~bke::RV3D_TAG_NAVIGATING;
     return true;
   }
 

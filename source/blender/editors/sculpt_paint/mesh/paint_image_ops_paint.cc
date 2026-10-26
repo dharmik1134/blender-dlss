@@ -713,7 +713,7 @@ void ExperimentalTexturePaintStroke::update_step(wmOperator * /*op*/, const Stro
 
   if (this->vc.rv3d) {
     /* Mark for faster 3D viewport redraws. */
-    this->vc.rv3d->runtime->flags |= bke::RV3D_RUNTIME_PAINTING;
+    this->vc.rv3d->runtime->tags |= bke::RV3D_TAG_PAINTING;
   }
   ED_region_tag_redraw(this->vc.region);
 }
@@ -734,7 +734,7 @@ void ExperimentalTexturePaintStroke::done(bool is_cancel, bool stroke_started)
   }
 
   if (this->vc.rv3d) {
-    this->vc.rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_PAINTING;
+    this->vc.rv3d->runtime->tags &= ~bke::RV3D_TAG_PAINTING;
   }
 
   MEM_delete(ss.cache);

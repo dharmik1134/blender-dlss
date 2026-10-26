@@ -565,7 +565,7 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
 {
   /* The position is pending during viewport navigation (orbit, pan, zoom, fly, walk). */
   const RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  if (rv3d->runtime->flags & bke::RV3D_RUNTIME_NAVIGATING) {
+  if (rv3d->runtime->flags & bke::RV3D_TAG_NAVIGATING) {
     return ARegionIMECursorState::PositionPending;
   }
 
@@ -855,7 +855,7 @@ static void view3d_main_region_listener(const wmRegionListenerParams *params)
     case NC_SPACE:
       if (wmn->data == ND_SPACE_VIEW3D) {
         if (wmn->subtype == NS_VIEW3D_GPU) {
-          rv3d->runtime->flags |= bke::RV3D_RUNTIME_GPULIGHT_UPDATE;
+          rv3d->runtime->tags |= bke::RV3D_TAG_GPULIGHT_UPDATE;
         }
         else if (wmn->subtype == NS_VIEW3D_SHADING) {
 #ifdef WITH_XR_OPENXR

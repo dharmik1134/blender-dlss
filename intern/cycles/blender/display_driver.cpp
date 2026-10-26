@@ -759,8 +759,8 @@ void BlenderDisplayDriver::flush()
 
 void BlenderDisplayDriver::draw(const Params &params)
 {
-  if (b_rv3d_ && (b_rv3d_->runtime->flags &
-                  (blender::bke::RV3D_RUNTIME_NAVIGATING | blender::bke::RV3D_RUNTIME_PAINTING)))
+  if (b_rv3d_ && (b_rv3d_->runtime->tags &
+                  (blender::bke::RV3D_TAG_NAVIGATING | blender::bke::RV3D_TAG_PAINTING)))
   {
     /* Before drawing, wait that an update to the texture has actually occurred, to synchronize
      * rendering of Cycles with Blender. Only do this after a reset, e.g. due to the camera

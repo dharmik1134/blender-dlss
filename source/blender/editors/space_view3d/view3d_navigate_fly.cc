@@ -395,7 +395,7 @@ static bool initFlyInfo(bContext *C, FlyInfo *fly, wmOperator *op, const wmEvent
   fly->draw_handle_pixel = ED_region_draw_cb_activate(
       fly->region->runtime->type, drawFlyPixel, fly, REGION_DRAW_POST_PIXEL);
 
-  fly->rv3d->runtime->flags |= bke::RV3D_RUNTIME_NAVIGATING;
+  fly->rv3d->runtime->tags |= bke::RV3D_TAG_NAVIGATING;
 
   /* Detect whether to start with Z locking. */
   copy_v3_fl3(upvec, 1.0f, 0.0f, 0.0f);
@@ -478,7 +478,7 @@ static wmOperatorStatus flyEnd(bContext *C, FlyInfo *fly)
 
   ED_view3d_cameracontrol_release(fly->v3d_camera_control, fly->state == FLY_CANCEL);
 
-  rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_NAVIGATING;
+  rv3d->runtime->tags &= ~bke::RV3D_TAG_NAVIGATING;
 
 #ifdef WITH_INPUT_NDOF
   if (fly->ndof) {

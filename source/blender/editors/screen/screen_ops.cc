@@ -5943,7 +5943,7 @@ static wmOperatorStatus region_quadview_exec(bContext *C, wmOperator *op)
 
       /* FIXME: This fixes missing update to workbench TAA. (see #76216)
        * However, it would be nice if the tagging should be done in a more conventional way. */
-      rv3d->runtime->flags |= bke::RV3D_RUNTIME_GPULIGHT_UPDATE;
+      rv3d->runtime->tags |= bke::RV3D_TAG_GPULIGHT_UPDATE;
 
       /* Accumulate locks, in case they're mixed. */
       for (ARegion &region_iter : area->regionbase) {

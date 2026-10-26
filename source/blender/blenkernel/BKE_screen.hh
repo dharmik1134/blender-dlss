@@ -697,12 +697,12 @@ struct ARegionRuntime {
   Set<std::string> categories_search_match;
 };
 
-enum eRegionView3DRuntimeFlags : uint8_t {
-  RV3D_RUNTIME_NAVIGATING = 1 << 0,
-  RV3D_RUNTIME_GPULIGHT_UPDATE = 1 << 1,
-  RV3D_RUNTIME_PAINTING = 1 << 2,
+enum eRegionView3DTags : uint8_t {
+  RV3D_TAG_NAVIGATING = 1 << 0,
+  RV3D_TAG_GPULIGHT_UPDATE = 1 << 1,
+  RV3D_TAG_PAINTING = 1 << 2,
 };
-ENUM_OPERATORS(eRegionView3DRuntimeFlags)
+ENUM_OPERATORS(eRegionView3DTags)
 
 class RegionView3DRuntime : NonCopyable, NonMovable {
  public:
@@ -741,7 +741,7 @@ class RegionView3DRuntime : NonCopyable, NonMovable {
   struct SmoothView3DStore *sms = nullptr;
   struct wmTimer *smooth_timer = nullptr;
 
-  eRegionView3DRuntimeFlags flags = {};
+  eRegionView3DTags tags = {};
 };
 
 }  // namespace bke

@@ -783,8 +783,8 @@ static inline bool object_need_motion_attribute(BObjectInfo &b_ob_info, Scene *s
 
 static inline bool region_view3d_navigating_or_transforming(const blender::RegionView3D *b_rv3d)
 {
-  return b_rv3d && ((b_rv3d->runtime->flags & (blender::bke::RV3D_RUNTIME_NAVIGATING |
-                                               blender::bke::RV3D_RUNTIME_PAINTING)) ||
+  return b_rv3d && ((b_rv3d->runtime->tags &
+                     (blender::bke::RV3D_TAG_NAVIGATING | blender::bke::RV3D_TAG_PAINTING)) ||
                     (blender::G.moving & (blender::G_TRANSFORM_OBJ | blender::G_TRANSFORM_EDIT)));
 }
 

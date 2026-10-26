@@ -853,7 +853,7 @@ static bool v3d_cursor_snap_poll_fn(bContext *C)
   }
 
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  if (rv3d->runtime->flags & bke::RV3D_RUNTIME_NAVIGATING) {
+  if (rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING) {
     /* Don't draw the cursor while navigating. It can be distracting. */
     return false;
   };

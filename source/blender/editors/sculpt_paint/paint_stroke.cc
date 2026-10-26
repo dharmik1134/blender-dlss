@@ -946,7 +946,7 @@ PaintStroke::PaintStroke(bContext *C,
   paint_runtime->stroke_active = true;
 
   if (rv3d) {
-    rv3d->runtime->flags |= bke::RV3D_RUNTIME_PAINTING;
+    rv3d->runtime->tags |= bke::RV3D_TAG_PAINTING;
   }
 
   /* Preserve location from last stroke while applying and resetting
@@ -996,7 +996,7 @@ void PaintStroke::done(bContext *C, const bool is_cancel)
   this->done(is_cancel, stroke_started_);
 
   if (RegionView3D *rv3d = CTX_wm_region_view3d(C)) {
-    rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_PAINTING;
+    rv3d->runtime->tags &= ~bke::RV3D_TAG_PAINTING;
   }
 
   bke::paint::set_overlay_brush_override(*this->paint, eOverlayFlags(0));

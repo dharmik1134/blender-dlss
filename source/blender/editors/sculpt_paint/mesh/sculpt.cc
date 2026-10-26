@@ -4919,7 +4919,7 @@ void flush_update_step(ViewContext &vc, Object &object, const UpdateType update_
   PRF_scope(ProfileCategory::Editor);
   if (vc.rv3d) {
     /* Mark for faster 3D viewport redraws. */
-    vc.rv3d->runtime->flags |= bke::RV3D_RUNTIME_PAINTING;
+    vc.rv3d->runtime->tags |= bke::RV3D_TAG_PAINTING;
   }
 
   const SculptSession &ss = *object.runtime->sculpt_session;
@@ -4969,7 +4969,7 @@ void flush_update_done(ViewContext &vc,
   bool need_tag = ID_REAL_USERS(&mesh.id) > 1;
 
   if (vc.rv3d) {
-    vc.rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_PAINTING;
+    vc.rv3d->runtime->tags &= ~bke::RV3D_TAG_PAINTING;
   }
 
   /* TODO: this might be better in the `redraw` callback instead of here */

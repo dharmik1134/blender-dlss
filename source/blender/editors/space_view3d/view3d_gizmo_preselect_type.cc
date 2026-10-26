@@ -69,7 +69,7 @@ static bool gizmo_preselect_poll_for_draw(const bContext *C, wmGizmo *gz)
 {
   if (G.moving == false) {
     RegionView3D *rv3d = CTX_wm_region_view3d(C);
-    if (!(rv3d && (rv3d->runtime->flags & bke::RV3D_RUNTIME_NAVIGATING))) {
+    if (!(rv3d && (rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING))) {
       return true;
     }
   }

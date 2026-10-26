@@ -347,7 +347,7 @@ void ED_view3d_smooth_view_ex(
                         RV3D_PERSP;
     }
 
-    rv3d->runtime->flags |= bke::RV3D_RUNTIME_NAVIGATING;
+    rv3d->runtime->tags |= bke::RV3D_TAG_NAVIGATING;
 
     /* Not essential but in some cases the caller will tag the area for redraw, and in that
      * case we can get a flicker of the 'org' user view but we want to see 'src'. */
@@ -486,7 +486,7 @@ static void view3d_smoothview_apply_and_finish_ex(wmWindowManager *wm,
 
   WM_event_timer_remove(wm, win, rv3d->runtime->smooth_timer);
   rv3d->runtime->smooth_timer = nullptr;
-  rv3d->runtime->flags &= ~bke::RV3D_RUNTIME_NAVIGATING;
+  rv3d->runtime->tags &= ~bke::RV3D_TAG_NAVIGATING;
 
   /* Event handling won't know if a UI item has been moved under the pointer. */
   WM_event_add_mousemove(win);
