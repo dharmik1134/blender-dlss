@@ -174,7 +174,7 @@ static wmOperatorStatus vr_location_scouting_capture_review_invoke(bContext *C,
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
   ScrArea *area = CTX_wm_area(C);
 
-  if (RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ANY_TRANSFORM) {
+  if (BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ANY_TRANSFORM) {
     return OPERATOR_CANCELLED;
   }
 

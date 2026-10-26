@@ -1259,6 +1259,11 @@ void BKE_screen_view3d_scene_sync(bScreen *screen, Scene *scene)
   }
 }
 
+eRegionView3D_ViewLock BKE_screen_region_view3d_lock_flags_get(const RegionView3D *rv3d)
+{
+  return rv3d->viewlock | rv3d->runtime->viewlock;
+}
+
 void BKE_screen_view3d_shading_init(View3DShading *shading)
 {
   *shading = View3DShading();

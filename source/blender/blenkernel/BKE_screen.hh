@@ -728,7 +728,7 @@ class RegionView3DRuntime : NonCopyable, NonMovable {
   /** XXX can easily get rid of this (Julian). */
   short twdrawflag = 0;
 
-  /* Should usually be accessed with RV3D_LOCK_FLAGS()! */
+  /* Should usually be accessed with BKE_screen_region_view3d_lock_flags_get()! */
   eRegionView3D_ViewLock viewlock = {};
 
   /** Active rotation from NDOF (run-time only). */
@@ -1090,6 +1090,11 @@ void BKE_screen_view3d_sync(View3D *v3d, Scene *scene);
 void BKE_screen_view3d_scene_sync(bScreen *screen, Scene *scene);
 bool BKE_screen_is_fullscreen_area(const bScreen *screen) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 bool BKE_screen_is_used(const bScreen *screen) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
+
+/**
+ * Get both the lock flags of the region view 3D and its runtime.
+ */
+eRegionView3D_ViewLock BKE_screen_region_view3d_lock_flags_get(const RegionView3D *rv3d);
 
 /* Zoom factor conversion. */
 

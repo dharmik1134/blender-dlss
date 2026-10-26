@@ -321,7 +321,7 @@ void ED_view3d_smooth_view_ex(
                             &sms.src.lens);
     }
     /* Grid draw as floor. */
-    if ((RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ROTATION) == 0) {
+    if ((BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) == 0) {
       /* Use existing if exists, means multiple calls to smooth view
        * won't lose the original 'view' setting. */
       rv3d->view = RV3D_VIEW_USER;
@@ -375,7 +375,7 @@ void ED_view3d_smooth_view_ex(
       ED_view3d_camera_lock_sync(depsgraph, v3d, rv3d);
     }
 
-    if (RV3D_LOCK_FLAGS(rv3d) & RV3D_BOXVIEW) {
+    if (BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_BOXVIEW) {
       view3d_boxview_copy(area, region);
     }
 
@@ -476,7 +476,7 @@ static void view3d_smoothview_apply_and_finish_ex(wmWindowManager *wm,
     }
   }
 
-  if ((RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ROTATION) == 0) {
+  if ((BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) == 0) {
     rv3d->view = sms->org_view;
     rv3d->view_axis_roll = sms->org_view_axis_roll;
   }
@@ -528,7 +528,7 @@ static void view3d_smoothview_apply_from_timer(bContext *C, View3D *v3d, ARegion
     view3d_smoothview_apply_with_interp(C, v3d, rv3d, use_autokey, factor);
   }
 
-  if (RV3D_LOCK_FLAGS(rv3d) & RV3D_BOXVIEW) {
+  if (BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_BOXVIEW) {
     view3d_boxview_copy(CTX_wm_area(C), region);
   }
 

@@ -100,7 +100,7 @@ static bool view3d_camera_to_view_poll(bContext *C)
   if (ED_view3d_context_user_region(C, &v3d, &region)) {
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
     if (v3d && v3d->camera && BKE_id_is_editable(CTX_data_main(C), &v3d->camera->id)) {
-      if (rv3d && (RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ANY_TRANSFORM) == 0) {
+      if (rv3d && (BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ANY_TRANSFORM) == 0) {
         if (rv3d->persp != RV3D_CAMOB) {
           return true;
         }
@@ -423,7 +423,7 @@ void view3d_viewmatrix_set(const Depsgraph *depsgraph,
     bool use_lock_ofs = false;
 
     /* should be moved to better initialize later on XXX */
-    if (RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ROTATION) {
+    if (BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) {
       ED_view3d_lock(rv3d);
     }
 
@@ -978,6 +978,7 @@ static bool view3d_localview_init(const Depsgraph *depsgraph,
       float dist_new, ofs_new[3];
 
       rv3d->localvd = MEM_new<RegionView3D>("localview region", dna::shallow_copy(*rv3d));
+      rv3d->localvd->runtime = nullptr;
 
       if (frame_selected) {
         float mid[3];

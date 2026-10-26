@@ -148,7 +148,7 @@ void SceneState::init(const DRWContext *context,
   }
   clip_planes.clear();
   if (new_clip_state & DRW_STATE_CLIP_PLANES) {
-    int plane_len = (RV3D_LOCK_FLAGS(rv3d) & RV3D_BOXCLIP) ? 4 : 6;
+    int plane_len = (BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_BOXCLIP) ? 4 : 6;
     for (auto i : IndexRange(plane_len)) {
       clip_planes.append(rv3d->clip[i]);
     }

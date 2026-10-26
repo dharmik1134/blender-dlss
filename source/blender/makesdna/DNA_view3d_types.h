@@ -124,9 +124,6 @@ enum eRegionView3D_ViewLock : char {
 };
 ENUM_OPERATORS(eRegionView3D_ViewLock)
 
-/** Bit-wise OR of the regular lock-flags with runtime only lock-flags. */
-#define RV3D_LOCK_FLAGS(rv3d) ((rv3d)->viewlock | ((rv3d)->runtime->viewlock))
-
 /** #RegionView3D::viewlock_quad */
 enum eRegionView3D_ViewLockQuad : char {
   RV3D_VIEWLOCK_INIT = 1 << 7,
@@ -520,7 +517,8 @@ struct RegionView3D {
   eRegionView3D_Persp persp = RV3D_ORTHO;
   eRegionView3D_View view = RV3D_VIEW_USER;
   eRegionView3D_ViewAxisRoll view_axis_roll = RV3D_VIEW_AXIS_ROLL_0;
-  eRegionView3D_ViewLock viewlock = {}; /* Should usually be accessed with RV3D_LOCK_FLAGS()! */
+  /* Should usually be accessed with BKE_screen_region_view3d_lock_flags_get()! */
+  eRegionView3D_ViewLock viewlock = {};
   /** Options for quadview (store while out of quad view). */
   eRegionView3D_ViewLockQuad viewlock_quad = {};
 
