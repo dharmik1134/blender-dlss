@@ -9,24 +9,32 @@
 
 # ----------------------------------------------------------------------------
 # Lazy toolchain check
-if(NOT DEFINED OHOS_SDK_ROOT)
-  if(DEFINED ENV{OHOS_SDK_ROOT})
-    set(OHOS_SDK_ROOT $ENV{OHOS_SDK_ROOT})
-  else()
-    message(FATAL_ERROR
-      "Failed to infer the HarmonyOS SDK location: OHOS_SDK_ROOT is empty."
-    )
+if(NOT DEFINED OHOS_TOOLCHAIN_FILE)
+  if(DEFINED ENV{OHOS_TOOLCHAIN_FILE})
+    set(OHOS_TOOLCHAIN_FILE $ENV{OHOS_TOOLCHAIN_FILE})
   endif()
 endif()
 
-set(OHOS_TOOLCHAIN_FILE "${OHOS_SDK_ROOT}/sdk/default/openharmony/native/build/cmake/ohos.toolchain.cmake")
+if(NOT DEFINED OHOS_TOOLCHAIN_FILE)
+  if(NOT DEFINED OHOS_SDK_ROOT)
+    if(DEFINED ENV{OHOS_SDK_ROOT})
+      set(OHOS_SDK_ROOT $ENV{OHOS_SDK_ROOT})
+    else()
+      message(FATAL_ERROR
+        "Unable to find HarmonyOS toolchain file: OHOS_SDK_ROOT or OHOS_TOOLCHAIN_FILE not set"
+      )
+    endif()
+  endif()
+
+  set(OHOS_TOOLCHAIN_FILE "${OHOS_SDK_ROOT}/sdk/default/openharmony/native/build/cmake/ohos.toolchain.cmake")
+endif()
 
 if(NOT EXISTS ${OHOS_TOOLCHAIN_FILE})
   message(FATAL_ERROR
-    "Could not find HarmonyOS toolchain-file at ${OHOS_TOOLCHAIN_FILE}."
+    "Unable to find HarmonyOS toolchain file at ${OHOS_TOOLCHAIN_FILE}."
   )
 else()
-  message(STATUS "Using HarmonyOS SDK: ${OHOS_SDK_ROOT}")
+  message(STATUS "Using HarmonyOS toolchain file: ${OHOS_TOOLCHAIN_FILE}")
 endif()
 
 # ----------------------------------------------------------------------------
