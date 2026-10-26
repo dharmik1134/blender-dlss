@@ -456,6 +456,9 @@ std::string BKE_blender_project_path_resolve(StringRef path, const bke::BlenderP
 bool BKE_blender_project_config_file_write(Main *bmain);
 bool BKE_blender_project_init_from_root_path(Main *bmain, std::string project_root_path);
 
+/* Return whether the given path is a Blender Project or not. */
+bool BKE_blender_project_dir_is_project(StringRef path);
+
 /** Recent projects list item. */
 struct RecentProject {
   std::string path;
