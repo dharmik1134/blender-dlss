@@ -48,29 +48,49 @@ void TwistOperation::on_stroke_extended(const bContext &C, const InputSample &ex
   Paint &paint = *BKE_paint_get_active_from_context(&C);
   const Brush &brush = *BKE_paint_brush(&paint);
   const bool invert = this->is_inverted(brush);
+  const float2 mouse_pos = extension_sample.mouse_position;
+
+  auto get_view_position = [&](const GreasePencilStrokeParams &params,
+                               const float4x4 &transform,
+                               const float3 &pos) -> float2 {
+    float2 co;
+    const eV3DProjStatus result = ED_view3d_project_float_global(
+        &params.region,
+        math::transform_point(transform, pos),
+        co,
+        V3D_PROJ_TEST_CLIP_NEAR | V3D_PROJ_TEST_CLIP_FAR);
+    if (result != V3D_PROJ_RET_OK) {
+      return float2(invalid_screen_position);
+    }
+    return co;
+  };
 
   this->foreach_editable_drawing_with_automask(
       C,
       [&](const GreasePencilStrokeParams &params,
           const IndexMask &point_mask,
           const DeltaProjectionFunc &projection_fn) {
-        bke::crazyspace::GeometryDeformation deformation = get_drawing_deformation(params);
-        const Array<float2> view_positions = view_positions_from_point_mask(params, point_mask);
+        /* Fetch these ONCE, pass down / capture. */
+        const bke::crazyspace::GeometryDeformation deformation = get_drawing_deformation(params);
+        const float4x4 transform = params.layer.to_world_space(params.ob_eval);
+
         bke::CurvesGeometry &curves = params.drawing.strokes_for_write();
         MutableSpan<float3> positions = curves.positions_for_write();
 
-        const float2 mouse_pos = extension_sample.mouse_position;
-
+        const float sign = DEG2RADF(invert ? -1.0f : 1.0f);
+        /* Fused: project + influence + apply, in ONE pass. */
         point_mask.foreach_index(
             [&](const int64_t point_i) {
-              const float2 &co = view_positions[point_i];
+          // replace view position
+              float2 co = get_view_position(params, transform, deformation.positions[point_i]);
+
               const float influence = brush_point_influence(
                   paint, brush, co, extension_sample, params.multi_frame_falloff);
               if (influence <= 0.0f) {
                 return;
               }
 
-              const float angle = DEG2RADF(invert ? -1.0f : 1.0f) * influence;
+              const float angle = sign * influence;
               const float2 radial_offset = co - mouse_pos;
               positions[point_i] += compute_orig_delta(projection_fn,
                                                        deformation,
@@ -84,24 +104,26 @@ void TwistOperation::on_stroke_extended(const bContext &C, const InputSample &ex
           MutableSpan<float3> handle_positions_left = curves.handle_positions_left_for_write();
           MutableSpan<float3> handle_positions_right = curves.handle_positions_right_for_write();
 
-          const Array<float2> view_positions_left = view_positions_left_from_point_mask(
-              params, point_mask);
-          const Array<float2> view_positions_right = view_positions_right_from_point_mask(
-              params, point_mask);
-
+          /* Fused left+right handles in ONE pass. */
           point_mask.foreach_index(
               [&](const int64_t point_i) {
-                const float2 co_left = view_positions_left[point_i];
-                const float2 co_right = view_positions_right[point_i];
+                float2 co_left, co_right;
+                // replace view position left
+                co_left = get_view_position(params, transform, handle_positions_left[point_i]);
+                // replace view position right
+                co_right = get_view_position(
+                    params, transform, handle_positions_right[point_i]);
+
                 const float influence_left = brush_point_influence(
                     paint, brush, co_left, extension_sample, params.multi_frame_falloff);
                 const float influence_right = brush_point_influence(
                     paint, brush, co_right, extension_sample, params.multi_frame_falloff);
 
-                const float angle_left = DEG2RADF(invert ? -1.0f : 1.0f) * influence_left;
-                const float angle_right = DEG2RADF(invert ? -1.0f : 1.0f) * influence_right;
+                const float angle_left = sign * influence_left;
+                const float angle_right = sign * influence_right;
                 const float2 radial_offset_left = co_left - mouse_pos;
                 const float2 radial_offset_right = co_right - mouse_pos;
+
                 handle_positions_left[point_i] += compute_orig_delta(
                     projection_fn,
                     deformation,
