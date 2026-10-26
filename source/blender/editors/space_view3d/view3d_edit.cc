@@ -59,7 +59,9 @@ static bool view3d_camera_user_poll(bContext *C)
 
   if (ED_view3d_context_user_region(C, &v3d, &region)) {
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-    if ((rv3d->persp == RV3D_CAMOB) && !(BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ANY_TRANSFORM)) {
+    if ((rv3d->persp == RV3D_CAMOB) &&
+        !(BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ANY_TRANSFORM))
+    {
       return true;
     }
   }

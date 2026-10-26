@@ -1423,14 +1423,14 @@ static void view3d_xr_mirror_begin(RegionView3D *rv3d)
   /* If there is no session yet, changes below should not be applied! */
   BLI_assert(WM_xr_session_exists(&((wmWindowManager *)G_MAIN->wm.first_)->xr));
 
-  rv3d->runtime_viewlock |= RV3D_LOCK_ANY_TRANSFORM;
+  rv3d->runtime->viewlock |= RV3D_LOCK_ANY_TRANSFORM;
   /* Force perspective view. This isn't reset but that's not really an issue. */
   rv3d->persp = RV3D_PERSP;
 }
 
 static void view3d_xr_mirror_end(RegionView3D *rv3d)
 {
-  rv3d->runtime_viewlock &= ~RV3D_LOCK_ANY_TRANSFORM;
+  rv3d->runtime->viewlock &= ~RV3D_LOCK_ANY_TRANSFORM;
 }
 
 void ED_view3d_xr_mirror_update(const ScrArea *area, const View3D *v3d, const bool enable)

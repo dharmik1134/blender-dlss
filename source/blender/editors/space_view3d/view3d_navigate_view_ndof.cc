@@ -70,7 +70,8 @@ static bool ndof_has_translate_pan(const wmNDOFMotionData &ndof,
 
 static bool ndof_has_rotate(const wmNDOFMotionData &ndof, const RegionView3D *rv3d)
 {
-  return !is_zero_v3(ndof.rvec) && ((BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) == 0);
+  return !is_zero_v3(ndof.rvec) &&
+         ((BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) == 0);
 }
 
 /**
@@ -742,7 +743,8 @@ static wmOperatorStatus ndof_orbit_invoke_impl(bContext *C,
   if (ndof.progress != P_FINISHING) {
     const bool has_rotation = ndof_has_rotate(ndof, rv3d);
     /* if we can't rotate, fall back to translate (locked axis views) */
-    const bool has_translate = (BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) &&
+    const bool has_translate = (BKE_screen_region_view3d_lock_flags_get(rv3d) &
+                                RV3D_LOCK_ROTATION) &&
                                ndof_has_translate(ndof, v3d, rv3d);
     const bool has_zoom = (rv3d->is_persp == false) && WM_event_ndof_translation_has_zoom(ndof);
 

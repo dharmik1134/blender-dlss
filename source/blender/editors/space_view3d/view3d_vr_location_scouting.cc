@@ -10,6 +10,7 @@
 #include "BKE_lib_id.hh"
 #include "BKE_object.hh"
 #include "BKE_object_types.hh"
+#include "BKE_screen.hh"
 
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
