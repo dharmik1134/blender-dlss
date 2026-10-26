@@ -71,6 +71,10 @@ enum eEditKeyframes_Select {
   SELECT_SUBTRACT,
   /* flip ok status of keyframes based on key status */
   SELECT_INVERT,
+  /*
+   * Select all animation channels between the active channel and the last-clicked channel without
+   * deselecting the previous selection.
+   */
   SELECT_EXTEND_RANGE,
   /*
    * Special case for ActionGroups only, which selects all of the channels underneath it only.

@@ -814,7 +814,7 @@ static void region_select_elem(RegionSelectData *sel_data, bAnimListElem *ale, b
 
 static void region_select_action_keys(bAnimContext *ac,
                                       const rctf *rectf_view,
-                                      const const eEditKeyframes_Validate mode,
+                                      const eEditKeyframes_Validate mode,
                                       eEditKeyframes_Select selectmode,
                                       void *data)
 {
@@ -899,8 +899,8 @@ static void region_select_action_keys(bAnimContext *ac,
     scaled_rectf.ymin = ymin;
     scaled_rectf.ymax = ymax;
 
-    /* perform vertical suitability check (if applicable) */
-    if ((mode == ACTKEYS_BORDERSEL_FRAMERANGE) || !((ymax < rectf.ymin) || (ymin > rectf.ymax))) {
+    /* perform vertical suitability check */
+    if (!((ymax < rectf.ymin) || (ymin > rectf.ymax))) {
       region_select_elem(&sel_data, ale, false);
     }
   }
