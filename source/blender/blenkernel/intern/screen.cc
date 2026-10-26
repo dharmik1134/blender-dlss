@@ -1397,10 +1397,15 @@ static void write_region(BlendWriter *writer, ARegion *region, int spacetype)
       case SPACE_VIEW3D:
         if (region->regiontype == RGN_TYPE_WINDOW) {
           RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-          writer->write_struct(rv3d);
+          writer->write_struct(rv3d, [](BlendStructWriter<RegionView3D> &struct_writer) {
+            struct_writer.shallow_data.runtime = nullptr;
+          });
 
           if (rv3d->localvd) {
-            writer->write_struct(rv3d->localvd);
+            writer->write_struct(rv3d->localvd,
+                                 [](BlendStructWriter<RegionView3D> &struct_writer) {
+                                   struct_writer.shallow_data.runtime = nullptr;
+                                 });
           }
           if (rv3d->clipbb) {
             writer->write_struct(rv3d->clipbb);
