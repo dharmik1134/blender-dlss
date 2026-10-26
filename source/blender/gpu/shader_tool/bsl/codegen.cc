@@ -89,6 +89,8 @@ struct CodegenContext : NodeErrorHandler {
     bool is_ptr = false;
     /* True if the value is just the this pointer. */
     bool is_this = false;
+    /* Expression needs parentheses before member access (e.g. ternary). */
+    bool needs_parentheses = false;
 
     CodegenResult(SymbolVariable *var, const string &trivia)
         : str((var->is_constexpr ? var->value_str() : var->identifier) + trivia),
@@ -114,7 +116,10 @@ struct CodegenContext : NodeErrorHandler {
     {
     }
 
-    CodegenResult &cast(bool to_ptr, const SymbolClass *to, ast::Node node, NodeErrorHandler &err)
+    CodegenResult &cast(const bool to_ptr,
+                        const SymbolClass *to,
+                        ast::Node node,
+                        NodeErrorHandler &err)
     {
       if (is_ptr != to_ptr && type && to) {
         err.error(node,
@@ -127,7 +132,11 @@ struct CodegenContext : NodeErrorHandler {
        * Note that builtin conversions are handled at runtime by the final compiler. */
       if (to && type && !to->is_builtin() && !type->is_builtin() && type != to) {
         if (to->size > 0) {
-          str += "._" + to->identifier;
+          if (needs_parentheses) {
+            str = "(" + str + ")";
+          }
+          /* Base class can be indirect (e.g. `d._C._B._A`). */
+          str += type->get_path_to_base_class(to);
         }
         else {
           /* Call constructor directly for empty types. */
@@ -225,7 +234,12 @@ struct CodegenContext : NodeErrorHandler {
       ast::Node right = consume();
       switch (right.type()) {
         case ast::NodeType::FuncCall: {
-          CodegenResult rhs = function(right, *left.type);
+          const SymbolFunction *method = nullptr;
+          CodegenResult rhs = function(right, *left.type, &method);
+          if (method && method->fn_type == SymbolFunction::MEMBER) {
+            /* Convert to the base class declaring an inherited method (e.g. `b._A.m()`). */
+            left.cast(t.type() == NodeType::OpDeref, method->parent_class(), right, ctx);
+          }
           return {left.str + op_str + rhs.str, rhs.type};
         }
         case ast::NodeType::LocalVar: {
@@ -376,7 +390,11 @@ struct CodegenContext : NodeErrorHandler {
 
       CodegenResult rhs = expr(p);
 
-      if (lhs.is_ptr || rhs.is_ptr) {
+      if (op_type == Assign) {
+        /* Implicit conversion to base class. */
+        rhs.cast(lhs.is_ptr, lhs.type, t, ctx);
+      }
+      else if (lhs.is_ptr || rhs.is_ptr) {
         ctx.error(t, Diag::PointerArithmetic);
         return rhs;
       }
@@ -409,9 +427,11 @@ struct CodegenContext : NodeErrorHandler {
       CodegenResult tval = ctx.expr(consume(), scope);
       ast::Node colon = consume();
       CodegenResult fval = expr(p_second);
-      return {left.str + string(question.str_full()) + tval.str + string(colon.str_full()) +
-                  fval.str,
-              tval.type};
+      CodegenResult result = {left.str + string(question.str_full()) + tval.str +
+                                  string(colon.str_full()) + fval.str,
+                              tval.type};
+      result.needs_parentheses = true;
+      return result;
     }
 
     TokenType peek() const
@@ -514,7 +534,9 @@ struct CodegenContext : NodeErrorHandler {
       return {var, whitespace};
     }
 
-    CodegenResult function(const ast::FuncCall &call, const SymbolScope &symbol_scope)
+    CodegenResult function(const ast::FuncCall &call,
+                           const SymbolScope &symbol_scope,
+                           const SymbolFunction **r_method = nullptr)
     {
       assert(call.is_valid());
 
@@ -536,6 +558,10 @@ struct CodegenContext : NodeErrorHandler {
         ctx.error(call, Diag::InvalidInlinedFunctionLocation);
       }
 
+      if (r_method) {
+        *r_method = sym;
+      }
+
       bool preceded_by_dot = call.prev().back() == '.' || call.prev().type() == NodeType::OpDeref;
       FuncParamList list = call.parameters();
       std::string params_str;
@@ -549,7 +575,7 @@ struct CodegenContext : NodeErrorHandler {
           const SymbolClass *callee_class = method->parent_class();
           if (callee_class->size == 0) {
             /* Call constructor for empty classes. */
-            params_str = caller_class->identifier + "_ctor_()";
+            params_str = callee_class->identifier + "_ctor_()";
           }
           else if (caller_class != callee_class) {
             /* We need to figure out what inheritance path this function is visible in. */
@@ -972,7 +998,7 @@ struct CodegenContext : NodeErrorHandler {
         builder.ss << initializer_list(list, scope, fn->return_type).str;
       }
       else {
-        builder.ss << expr(stmt.expression(), scope).str;
+        builder.ss << expr(stmt.expression(), scope).cast(false, fn->return_type, stmt, *this).str;
       }
       builder.curr = stmt.expression().back().next();
 
@@ -1932,6 +1958,13 @@ struct CodegenContext : NodeErrorHandler {
         break;
       }
     }
+    /* Make functions writing to fragment outputs limited to the fragment shader. */
+    for (int i = 0; i < fn->arg_types.size(); ++i) {
+      if (fn->arg_types[i]->srt_type == ResourceTableType::FRAGMENT_OUT && !fn->arg_const[i]) {
+        str += " && defined(GPU_FRAGMENT_SHADER)";
+        break;
+      }
+    }
 
     if (fn->is_entry_point()) {
       str += " && defined(ENTRY_POINT_" + fn->identifier + ")";
@@ -2267,7 +2300,8 @@ struct CodegenContext : NodeErrorHandler {
     match_if('(');
 
     FuncDecl decl = list.parent();
-    if (fn.is_method() && !decl.is_static()) {
+    /* Check the symbol and not the declaration, out-of-class definitions are not marked static. */
+    if (fn.fn_type == SymbolFunction::MEMBER) {
       SymbolClass *cls = fn.parent_class();
 
       if (decl.is_const()) {
