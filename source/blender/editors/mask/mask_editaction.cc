@@ -122,7 +122,10 @@ static void mask_layer_shape_select(MaskLayerShape *mask_layer_shape,
     case SELECT_INVERT:
       mask_layer_shape->flag ^= MASK_SHAPE_SELECT;
       break;
-    default:
+    case SELECT_REPLACE:
+    case SELECT_EXTEND_RANGE:
+    case SELECT_CHILDREN:
+      BLI_assert_unreachable();
       break;
   }
 }

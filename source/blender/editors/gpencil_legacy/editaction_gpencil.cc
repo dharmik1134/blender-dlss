@@ -126,7 +126,10 @@ static void gpencil_frame_select(bGPDframe *gpf, const eEditKeyframes_Select sel
     case SELECT_INVERT:
       gpf->flag ^= GP_FRAME_SELECT;
       break;
-    default:
+    case SELECT_REPLACE:
+    case SELECT_EXTEND_RANGE:
+    case SELECT_CHILDREN:
+      BLI_assert_unreachable();
       break;
   }
 }

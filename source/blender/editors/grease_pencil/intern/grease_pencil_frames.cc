@@ -213,7 +213,10 @@ static void select_frame(GreasePencilFrame &frame, const eEditKeyframes_Select s
     case SELECT_INVERT:
       frame.flag ^= GP_FRAME_SELECTED;
       break;
-    default:
+    case SELECT_REPLACE:
+    case SELECT_EXTEND_RANGE:
+    case SELECT_CHILDREN:
+      BLI_assert_unreachable();
       break;
   }
 }

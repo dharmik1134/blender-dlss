@@ -4296,9 +4296,8 @@ static int click_select_channel_action_slot(bAnimContext *ac,
       animchannel_select_range(ac, ale);
       break;
     case SELECT_INVERT:
+    case SELECT_CHILDREN:
       BLI_assert_unreachable();
-      break;
-    default:
       break;
   }
 
