@@ -90,7 +90,7 @@ class NODE_OT_merge_selected(Operator, NWBase):
         for identifier, _name, description in items:
             if identifier == mode:
                 return tip_(description)
-        
+
         return ""
 
     # Check if the link connects to a node that is in selected_nodes
