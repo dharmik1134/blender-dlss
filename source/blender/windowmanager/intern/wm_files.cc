@@ -318,6 +318,8 @@ static void wm_file_read_setup_wm_substitute_old_window(wmWindowManager *oldwm,
   win->sizey = oldwin->sizey;
   win->posx = oldwin->posx;
   win->posy = oldwin->posy;
+
+  wm_window_make_drawable(wm, win);
 }
 
 /**
