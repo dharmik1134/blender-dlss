@@ -30,16 +30,25 @@ static void template_filepath_buttons(const bContext * /* C */,
                                       Layout &layout,
                                       TemplatePathData &path_data,
                                       const char *pathselect_op,
+                                      std::optional<StringRef> text,
                                       const std::optional<StringRef> placeholder)
 {
   Layout &row = layout.row(true);
+
+  Layout *decorate_column = nullptr;
+  if (layout.use_property_split()) {
+    PropertySplitWrapper split = uiItemPropertySplitWrapperCreate(&row);
+    split.label_column->label(text ? *text : RNA_property_ui_name(path_data.path_prop), ICON_NONE);
+    decorate_column = split.decorate_column;
+    text = "";
+  }
 
   row.prop(&path_data.ptr,
            path_data.path_prop,
            RNA_NO_INDEX,
            0,
            ITEM_R_PATH_NO_OPEN_BUTTON,
-           std::nullopt,
+           text,
            ICON_NONE,
            placeholder);
 
@@ -49,7 +58,8 @@ static void template_filepath_buttons(const bContext * /* C */,
   if (pathselect_op) {
     PointerRNA op_ptr = row.op(
         pathselect_op, std::nullopt, icon, wm::OpCallContext::InvokeDefault, ITEM_R_ICON_ONLY);
-    if (path_data.path_prop_subtype == PROP_FILEPATH && path_data.filter_glob) {
+    /* Unknown operators return an empty pointer. */
+    if (op_ptr.data && path_data.path_prop_subtype == PROP_FILEPATH && path_data.filter_glob) {
       PropertyRNA *filter_glob_prop = RNA_struct_find_property(&op_ptr, "filter_glob");
       if (filter_glob_prop) {
         RNA_property_string_set(&op_ptr, filter_glob_prop, path_data.filter_glob->c_str());
@@ -75,6 +85,10 @@ static void template_filepath_buttons(const bContext * /* C */,
       RNA_string_set(&op_ptr, "filter_glob", path_data.filter_glob->c_str());
     }
   }
+
+  if (decorate_column) {
+    decorate_column->decorator(&path_data.ptr, path_data.path_prop, RNA_NO_INDEX);
+  }
 }
 
 void template_filepath(Layout *layout,
@@ -83,6 +97,7 @@ void template_filepath(Layout *layout,
                        const StringRefNull propname,
                        const char *pathselect_op,
                        const char *filter_glob,
+                       const std::optional<StringRef> text,
                        const std::optional<StringRef> placeholder)
 {
   TemplatePathData template_path_data;
@@ -108,7 +123,7 @@ void template_filepath(Layout *layout,
     template_path_data.filter_glob = filter_glob;
   }
 
-  template_filepath_buttons(C, *layout, template_path_data, pathselect_op, placeholder);
+  template_filepath_buttons(C, *layout, template_path_data, pathselect_op, text, placeholder);
 }
 
 }  // namespace blender::ui
