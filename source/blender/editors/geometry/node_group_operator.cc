@@ -1115,6 +1115,9 @@ static bool run_node_group_poll(bContext *C, wmOperatorType *ot)
     return false;
   }
   const GeometryNodeAssetTraitFlag flag = asset_flag_for_context(*active_object);
+  if (flag == GeometryNodeAssetTraitFlag(0)) {
+    return false;
+  }
   if ((type_data.flag & flag) != flag) {
     return false;
   }
@@ -1997,9 +2000,9 @@ static Set<StringRef> get_builtin_menus(const ObjectType object_type, const eObj
 
 static bool menu_operators_poll(const bContext &C, const RegistrationData::TypeTreeItem &node)
 {
-  if (std::ranges::any_of(node.types, [&](wmOperatorType *ot) {
-        return WM_operator_poll(&const_cast<bContext &>(C), ot);
-      }))
+  if (std::ranges::any_of(
+          node.types,
+          [&](wmOperatorType *ot) { return WM_operator_poll(&const_cast<bContext &>(C), ot); }))
   {
     return true;
   }
