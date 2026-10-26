@@ -2,6 +2,15 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+set(ZSTD_PATCH_COMMAND)
+if(OHOS)
+  set(ZSTD_PATCH_COMMAND
+    ${PATCH_CMD} -p 1 -d
+      ${BUILD_DIR}/zstd/src/external_zstd <
+      ${PATCH_DIR}/zstd.diff
+  )
+endif()
+
 set(ZSTD_EXTRA_ARGS
   -DZSTD_BUILD_PROGRAMS=OFF
   -DZSTD_BUILD_SHARED=OFF
@@ -16,11 +25,19 @@ set(ZSTD_EXTRA_ARGS
   -DZSTD_ZLIB_SUPPORT=OFF
 )
 
+if(OHOS)
+  set(ZSTD_EXTRA_ARGS
+    ${ZSTD_EXTRA_ARGS}
+    -DCMAKE_C_FLAGS="-DZSTD_USE_C90_QSORT"
+  )
+endif()
+
 ExternalProject_Add(external_zstd
   URL file://${PACKAGE_DIR}/${ZSTD_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
   URL_HASH ${ZSTD_HASH_TYPE}=${ZSTD_HASH}
   PREFIX ${BUILD_DIR}/zstd
+  PATCH_COMMAND ${ZSTD_PATCH_COMMAND}
   SOURCE_SUBDIR build/cmake
   CMAKE_GENERATOR ${PLATFORM_ALT_GENERATOR}
 

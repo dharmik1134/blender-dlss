@@ -46,7 +46,7 @@ add_dependencies(
 
 set(SPIRV_HEADERS_EXTRA_ARGS "")
 
-if(ANDROID OR OHOS)
+if(ANDROID)
   set(SPIRV_HEADERS_INSTALL_DIR ${LIBDIR}/spirv_headers)
 else()
   set(SPIRV_HEADERS_INSTALL_DIR ${LIBDIR}/vulkan_headers)
@@ -66,7 +66,7 @@ ExternalProject_Add(external_spirv_headers
   INSTALL_DIR ${SPIRV_HEADERS_INSTALL_DIR}
 )
 
-if(ANDROID OR OHOS)
+if(ANDROID)
   # On Android, the system provides its own Vulkan loader. However since PR !162006 the SPIR-V header
   # are required by regular Blender builds for shader name injection. Harvest them separately in this sense.
   harvest(external_spirv_headers spirv_headers vulkan "*")
@@ -105,8 +105,8 @@ add_dependencies(
 )
 
 # Android provide its own Vulkan Loader implementation.
-if(NOT ANDROID AND NOT OHOS)
-  if(UNIX AND NOT APPLE)
+if(NOT ANDROID)
+  if(UNIX AND NOT APPLE AND NOT OHOS)
     # These are used in `cmake/FindWayland.cmake` from `external_vulkan_loader`.
     # NOTE: When upgrading to CMAKE 3.22 it would be cleaner to use: `PKG_CONFIG_ARGN`,
     # so `pkgconfig` would find wayland.
@@ -141,7 +141,7 @@ if(NOT ANDROID AND NOT OHOS)
     external_vulkan_headers
   )
 
-  if(UNIX AND NOT APPLE)
+  if(UNIX AND NOT APPLE AND NOT OHOS)
     add_dependencies(
       external_vulkan_loader
       external_wayland

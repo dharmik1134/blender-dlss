@@ -10,10 +10,6 @@ if(ANDROID)
     export ANDROID_NDK_ROOT=${CMAKE_ANDROID_NDK} &&
     export PATH=${ANDROID_TOOLCHAIN_ROOT}/bin:$ENV{PATH}
   )
-#elseif(OHOS)
-  #set(SSL_CONFIGURE_ENV ${SSL_CONFIGURE_ENV} &&
-  #  export PATH=${TOOLCHAIN_LLVM_PATH}/bin:$ENV{PATH}
-  #)
 endif()
 
 if(WIN32)
@@ -77,7 +73,6 @@ else()
     # See #111132 & https://github.com/openssl/openssl/issues/20185 for details.
     -DOPENSSLDIR=\\"/dev/null\\"
     no-shared
-    no-docs
     no-idea no-mdc2 no-rc5 no-zlib no-ssl3 enable-unit-test no-ssl3-method enable-rfc3779 enable-cms
     --config=${CMAKE_CURRENT_SOURCE_DIR}/cmake/ssl.conf
   )
@@ -86,6 +81,14 @@ else()
     set(SSL_EXTRA_ARGS
       ${SSL_EXTRA_ARGS}
       -D__ANDROID_API__=${ANDROID_PLATFORM_LEVEL}
+    )
+  elseif(OHOS)
+    set(SSL_EXTRA_ARGS
+      ${SSL_EXTRA_ARGS}
+      no-docs
+      no-async
+      --sysroot=${CMAKE_SYSROOT}
+      ${OHOS_COMMON_LINKER_FLAGS}
     )
   endif()
 
