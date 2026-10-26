@@ -1244,7 +1244,7 @@ void BKE_libblock_management_main_add(Main *bmain, void *idv)
       bool is_new_;
       Library *archive_lib = bke::library::ensure_archive_library(
           *bmain, *id, *id->lib, id->deep_hash, is_new_);
-      id->lib = archive_lib;
+      bke::id::id_lib_set(*id, archive_lib);
     }
   }
 
