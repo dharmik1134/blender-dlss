@@ -69,7 +69,20 @@ struct OSLParamMeta {
   bool has_max = false;
   float ui_max_float = 0.0f;
   int ui_max_int = 0;
+
+  /* options of a `popup` widget */
+  std::vector<std::string> enum_options;
 };
+
+/* Trim spaces and tabs from both ends. */
+std::string trim_spaces(const std::string &value)
+{
+  const size_t first = value.find_first_not_of(" \t");
+  if (first == std::string::npos) {
+    return "";
+  }
+  return value.substr(first, value.find_last_not_of(" \t") - first + 1);
+}
 
 }  // namespace
 
@@ -142,6 +155,27 @@ bool get_osl_metadata(const OSL::OSLQuery::Parameter &param,
   return false;
 }
 
+/* Split an OSL popup options string by `|` and whitespace around each option.
+ * e.g. "optionA|optionB|optionC" -> {"optionA", "optionB", "optionC"} */
+std::vector<std::string> split_options(const std::string &value)
+{
+  std::vector<std::string> result;
+  if (value.empty()) {
+    return result;
+  }
+  size_t start = 0;
+  while (start <= value.size()) {
+    const size_t bar = value.find('|', start);
+    const size_t end = (bar == std::string::npos) ? value.size() : bar;
+    result.push_back(trim_spaces(value.substr(start, end - start)));
+    if (bar == std::string::npos) {
+      break;
+    }
+    start = bar + 1;
+  }
+  return result;
+}
+
 OSLParamMeta osl_param_meta_from_param(const OSL::OSLQuery::Parameter &param)
 {
   OSLParamMeta pm;
@@ -162,6 +196,12 @@ OSLParamMeta osl_param_meta_from_param(const OSL::OSLQuery::Parameter &param)
   int slider = 0;
   pm.is_slider = get_osl_metadata(param, "slider", slider) && slider != 0;
   pm.is_filename = (widget == "filename");
+
+  if (widget == "popup" && param.type == OSL::TypeString) {
+    std::string options;
+    get_osl_metadata(param, "options", options);
+    pm.enum_options = split_options(options);
+  }
 
   pm.hide_value = (widget == "null") || !param.validdefault;
 
@@ -303,6 +343,16 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
 
   b.use_custom_socket_order();
 
+  /* Build the dropdown items of a popup widget. Each option is both
+   * the value written to the socket and its display name. */
+  auto make_enum_items = [&](const OSLParamMeta &p) -> Vector<SocketEnumItem, 0> {
+    Vector<SocketEnumItem, 0> items;
+    for (const std::string &option : p.enum_options) {
+      items.append({option, option});
+    }
+    return items;
+  };
+
   auto add_input_for_param = [&](auto &owner, const OSLParamMeta &p) {
     switch (p.socket_type) {
       case SOCK_FLOAT: {
@@ -407,6 +457,9 @@ static void node_shader_script_declare(NodeDeclarationBuilder &b)
         }
         if (p.has_default) {
           builder.default_value(p.default_string);
+        }
+        if (!p.enum_options.empty()) {
+          builder.enum_items(make_enum_items(p));
         }
         if (p.is_filename) {
           builder.subtype(PROP_FILEPATH);

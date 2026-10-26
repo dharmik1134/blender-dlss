@@ -169,6 +169,11 @@ struct OutputStructureTypeDependency {
   std::variant<None, All, Partial> variant = None();
 };
 
+struct SocketEnumItem {
+  std::string identifier;
+  std::string name;
+};
+
 /**
  * Describes a single input or output socket. This is subclassed for different socket types.
  */
@@ -205,6 +210,12 @@ class SocketDeclaration : public ItemDeclaration {
   bool is_layer_name = false;
   bool is_volume_grid_name = false;
   bool is_anonymous_attribute_output = false;
+
+  /**
+   * Optional fixed set of choices for this socket. When not empty the socket draws as a dropdown
+   * menu instead of its native widget.
+   */
+  Vector<SocketEnumItem, 0> enum_items;
 
   /** Index in the list of inputs or outputs of the node. */
   int index = -1;
@@ -329,6 +340,9 @@ class BaseSocketDeclarationBuilder {
   BaseSocketDeclarationBuilder &available(bool value = true);
 
   BaseSocketDeclarationBuilder &is_attribute_name(bool value = true);
+
+  /** Draw the socket as a dropdown of the given choices. */
+  BaseSocketDeclarationBuilder &enum_items(Vector<SocketEnumItem, 0> items);
 
   BaseSocketDeclarationBuilder &is_default_link_socket(bool value = true);
 
