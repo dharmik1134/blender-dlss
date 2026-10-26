@@ -729,7 +729,7 @@ static bool has_animated_geom_params(const ICompoundProperty arbGeomParams)
 }
 
 /* Copy of #IPolyMeshSchema::getFaceSetNames(), to avoid ASAN false positive
- * with this std::vector is passed from ASAN enabled Blender code to the
+ * when the std::vector is passed from ASAN enabled Blender code to the
  * Alembic library built without ASAN. */
 static Vector<std::string> get_face_set_names(const IPolyMeshSchema &schema)
 {
