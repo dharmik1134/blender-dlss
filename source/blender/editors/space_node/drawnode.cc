@@ -1265,6 +1265,28 @@ static void std_node_socket_draw(
    * fallback default code path. */
   bool gizmo_handled = false;
 
+  /* Sockets with a fixed set of choices draw as a dropdown. */
+  if (socket_enum_is_supported(*sock)) {
+    const Span<nodes::SocketEnumItem> items = sock->runtime->declaration->enum_items;
+    const int current = socket_enum_current_index(*sock);
+    const char *cur_label = current >= 0 ? items[current].name.c_str() : "";
+
+    PointerRNA sock_ptr = RNA_pointer_create_discrete(ptr->owner_id, RNA_NodeSocket, sock);
+    layout->context_ptr_set("active_socket", &sock_ptr);
+    if (optional_label) {
+      layout->op_menu_enum(C, "NODE_OT_socket_enum_set", "value", cur_label, ICON_NONE);
+    }
+    else {
+      ui::Layout *row = &layout->split(0.4f, false);
+      row->label(label, ICON_NONE);
+      row->op_menu_enum(C, "NODE_OT_socket_enum_set", "value", cur_label, ICON_NONE);
+    }
+    if (has_gizmo) {
+      draw_gizmo_pin_icon(layout, ptr);
+    }
+    return;
+  }
+
   switch (type) {
     case SOCK_FLOAT:
     case SOCK_INT:

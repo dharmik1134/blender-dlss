@@ -727,6 +727,13 @@ BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::available(bool value
   return *this;
 }
 
+BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::enum_items(
+    Vector<SocketEnumItem, 0> items)
+{
+  decl_base_->enum_items = std::move(items);
+  return *this;
+}
+
 BaseSocketDeclarationBuilder &BaseSocketDeclarationBuilder::is_attribute_name(bool value)
 {
   decl_base_->is_attribute_name = value;
