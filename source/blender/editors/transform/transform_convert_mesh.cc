@@ -2179,29 +2179,24 @@ static void special_aftertrans_update__mesh(bContext * /*C*/, TransInfo *t)
 /** \name API for Shrink/Fatten
  * \{ */
 
-Array<float> transform_convert_mesh_shell_factor_calc(const TransInfo *t)
+float *transform_convert_mesh_shell_factor_calc(const TransDataContainer *tc)
 {
-  Array<float> shell_factors(t->data_len_all);
-  int offset = 0;
-  FOREACH_TRANS_DATA_CONTAINER (t, tc) {
-    MutableSpan<float> factors = shell_factors.as_mutable_span().slice(offset, tc->data_len);
-    offset += tc->data_len;
-    threading::parallel_for(IndexRange(tc->data_len), 1024, [&](const IndexRange range) {
-      for (const int i : range) {
-        const TransData *td = &tc->data[i];
-        if (td->flag & TD_SKIP) {
-          continue;
-        }
-        const BMVert *eve = static_cast<BMVert *>(td->extra);
-        const float *no = td->axismtx[2];
-        /* Extruded vertices from an edge are connected to faces with zero area
-         * at the initial point of extrusion so derive the shell factor from the coincident
-         * original vertices instead. See #119253. */
-        factors[i] = BM_vert_calc_shell_factor_with_coincident_neighbors_ex(
-            eve, no, BM_ELEM_SELECT);
+  float *shell_factors = MEM_new_array_uninitialized<float>(tc->data_len, __func__);
+  threading::parallel_for(IndexRange(tc->data_len), 1024, [&](const IndexRange range) {
+    for (const int i : range) {
+      const TransData *td = &tc->data[i];
+      if (td->flag & TD_SKIP) {
+        continue;
       }
-    });
-  }
+      const BMVert *eve = static_cast<BMVert *>(td->extra);
+      const float *no = td->axismtx[2];
+      /* Extruded vertices from an edge are connected to faces with zero area
+       * at the initial point of extrusion so derive the shell factor from the coincident
+       * original vertices instead. See #119253. */
+      shell_factors[i] = BM_vert_calc_shell_factor_with_coincident_neighbors_ex(
+          eve, no, BM_ELEM_SELECT);
+    }
+  });
   return shell_factors;
 }
 
