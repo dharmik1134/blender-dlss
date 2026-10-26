@@ -627,7 +627,9 @@ void BKE_blender_project_recent_clear(const bool only_missing)
 {
   Vector<RecentProject> projects = BKE_blender_project_recent_get();
   projects.remove_if([&](const RecentProject &project) {
-    return !only_missing || !BLI_is_dir(project.path.c_str());
+    const std::string project_config_dir = project.path + SEP_STR + BLENDER_PROJECT_CONFIG_DIR;
+
+    return !only_missing || !BLI_is_dir(project_config_dir.c_str());
   });
   recent_projects_set(projects);
 }
