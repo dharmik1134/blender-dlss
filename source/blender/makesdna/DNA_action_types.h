@@ -39,6 +39,14 @@ class VertBuf;
 class Batch;
 }  // namespace gpu
 
+namespace bke {
+struct bPoseRuntime;
+}  // namespace bke
+
+namespace bke::motionpath {
+struct Runtime;
+}
+
 /* Forward declarations so the actual declarations can happen top-down. */
 struct ActionLayer;
 struct ActionSlot;
@@ -70,6 +78,8 @@ enum eMotionPathVert_Flag : int {
   /* vert is selected */
   MOTIONPATH_VERT_SEL = (1 << 0),
   MOTIONPATH_VERT_KEY = (1 << 1),
+  /* Set if the vert has been evaluated at least once. */
+  MOTIONPATH_VERT_EVALUATED = (1 << 2),
 };
 ENUM_OPERATORS(eMotionPathVert_Flag);
 
@@ -161,8 +171,9 @@ ENUM_OPERATORS(bPoseChannelRuntimeFlag);
 
 /* PoseChannel (transform) flags. */
 enum ePchan_Flag : short {
-  /* (1 << 0) to (1 << 3) used to be flags to determine if a type of channel should be modified by
-     pose sliding. This has been moved to the `SlideSubject` struct in Blender 5.2.  */
+  /* (1 << 0) to (1 << 3) used to be flags to determine if a type of channel
+   * should be modified by pose sliding.
+   * This has been moved to the `SlideSubject` struct in Blender 5.2. */
 
   /* old IK/cache stuff
    * - used to be here from (1 << 3) to (1 << 8)
@@ -275,8 +286,8 @@ enum ePchan_BBoneFlag : char {
 enum eRotationModes : short {
   /* quaternion rotations (default, and for older Blender versions) */
   ROT_MODE_QUAT = 0,
-  /* euler rotations - keep in sync with enum in BLI_math_rotation.h */
-  /** Blender 'default' (classic) - must be as 1 to sync with BLI_math_rotation.h defines */
+  /* euler rotations - keep in sync with enum in BLI_math_rotation_c.hh */
+  /** Blender 'default' (classic) - must be as 1 to sync with BLI_math_rotation_c.hh defines */
   ROT_MODE_EUL = 1,
   ROT_MODE_XYZ = 1,
   ROT_MODE_XZY = 2,
@@ -563,7 +574,7 @@ enum DNA_DEPRECATED eAnimEdit_AutoSnap : int {
 };
 
 /* SAction->cache_display */
-enum eTimeline_Cache_Flag : char {
+enum eTimeline_Cache_Flag : uint16_t {
   TIME_CACHE_DISPLAY = (1 << 0),
   TIME_CACHE_SOFTBODY = (1 << 1),
   TIME_CACHE_PARTICLES = (1 << 2),
@@ -571,7 +582,8 @@ enum eTimeline_Cache_Flag : char {
   TIME_CACHE_SMOKE = (1 << 4),
   TIME_CACHE_DYNAMICPAINT = (1 << 5),
   TIME_CACHE_RIGIDBODY = (1 << 6),
-  TIME_CACHE_SIMULATION_NODES = static_cast<char>(1 << 7),
+  TIME_CACHE_SIMULATION_NODES = (1 << 7),
+  TIME_CACHE_COMPOSITOR = (1 << 8),
 };
 ENUM_OPERATORS(eTimeline_Cache_Flag)
 
@@ -583,7 +595,7 @@ ENUM_OPERATORS(eTimeline_Cache_Flag)
 
 /** Data point for motion path (`mpv`). */
 struct bMotionPathVert {
-  /** Coordinates of point in 3D-space. */
+  /** Coordinates of point in world space or NDC space. */
   float co[3] = {};
   /** Quick settings. */
   eMotionPathVert_Flag flag = {};
@@ -618,7 +630,7 @@ struct bMotionPath {
   gpu::VertBuf *points_vbo = nullptr;
   gpu::Batch *batch_line = nullptr;
   gpu::Batch *batch_points = nullptr;
-  void *_pad = nullptr;
+  bke::motionpath::Runtime *runtime = nullptr;
 };
 
 /* Visualization General --------------------------- */
@@ -635,14 +647,14 @@ struct bAnimVizSettings {
   short path_step = 0;
   eMotionPath_Ranges path_range = {};
 
-  eMotionPaths_ViewFlag path_viewflag = {};
+  eMotionPaths_ViewFlag path_viewflag = MOTIONPATH_VIEW_KFRAS | MOTIONPATH_VIEW_KFNOS;
   eMotionPath_BakeFlag path_bakeflag = {};
   char _pad[4] = {};
 
   /** Start and end frames of path-calculation range. Both are inclusive. */
-  int path_sf = 0, path_ef = 0;
+  int path_sf = 1, path_ef = 250;
   /** Number of frames before/after current frame to show. Both are inclusive. */
-  int path_bc = 0, path_ac = 0;
+  int path_bc = 10, path_ac = 10;
 };
 
 /* runtime */
@@ -892,6 +904,9 @@ struct bPoseChannel {
    * Get the armature bone that corresponds to this bPoseChannel.
    *
    * Prefer bone_get(object) over this function, as that performs more checks at runtime.
+   *
+   * \warning only use when you are sure bone indices are up to date.
+   * Call `BKE_pose_ensure_bone_indices` to ensure bone indices are correct.
    */
   const Bone *bone_get(const bArmature &armature) const;
   Bone *bone_get(bArmature &armature);
@@ -908,13 +923,6 @@ struct bPoseChannel {
 struct bPose {
   /** List of pose channels, PoseBones in RNA. */
   ListBaseT<bPoseChannel> chanbase = {nullptr, nullptr};
-  /** Use a hash-table for quicker string lookups. */
-  struct GHash *chanhash = nullptr;
-
-  /* Flat array of pose channels. It references pointers from
-   * chanbase. Used for quick pose channel lookup from an index.
-   */
-  bPoseChannel **chan_array = nullptr;
 
   ePose_Flags flag = {};
   char _pad[2] = {};
@@ -933,13 +941,14 @@ struct bPose {
   int active_group = 0;
   /** Ik solver to use. */
   ePose_IKSolverType iksolver = {};
-  /** Temporary IK data, depends on the IK solver. Not saved in file. */
-  void *ikdata = nullptr;
-  /** IK solver parameter for ItaSC .*/
+  /** IK solver parameter for ItaSC. */
   bItasc *ikparam = nullptr;
 
   /** Settings for visualization of bone animation. */
   bAnimVizSettings avs;
+
+  /** Non-serialized runtime data, always valid for code handling a #bPose. */
+  bke::bPoseRuntime *runtime = nullptr;
 };
 
 /* IK Solvers ------------------------------------ */
@@ -1190,8 +1199,9 @@ struct SpaceAction {
   char mode_prev = 0;
   /* Snapping now lives on the Scene. */
   DNA_DEPRECATED char autosnap = 0;
+  char _pad1 = {};
   eTimeline_Cache_Flag cache_display = {};
-  char _pad1[6] = {};
+  char _pad2[4] = {};
 
   SpaceActionOverlays overlays;
 

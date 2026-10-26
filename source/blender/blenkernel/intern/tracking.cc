@@ -22,21 +22,21 @@
 #include "DNA_object_types.h" /* SELECT */
 #include "DNA_scene_types.h"
 
-#include "BLI_bitmap_draw_2d.h"
-#include "BLI_ghash.h"
+#include "BLI_bitmap_draw_2d.hh"
+#include "BLI_ghash.hh"
 #include "BLI_hash.hh"
 #include "BLI_index_range.hh"
-#include "BLI_listbase.h"
-#include "BLI_math_base.h"
-#include "BLI_math_geom.h"
-#include "BLI_math_matrix.h"
-#include "BLI_math_vector.h"
+#include "BLI_listbase.hh"
+#include "BLI_math_base_c.hh"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_math_vector_types.hh"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 #include "BLI_task.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "BLT_translation.hh"
 
@@ -80,7 +80,7 @@ static void tracking_tracks_free(ListBaseT<MovieTrackingTrack> *tracks)
     BKE_tracking_track_free(&track);
   }
 
-  BLI_freelistN(tracks);
+  tracks->free_no_destruct();
 }
 
 /* Free the whole list of plane tracks, list's head and tail are set to nullptr. */
@@ -90,7 +90,7 @@ static void tracking_plane_tracks_free(ListBaseT<MovieTrackingPlaneTrack> *plane
     BKE_tracking_plane_track_free(&plane_track);
   }
 
-  BLI_freelistN(plane_tracks);
+  plane_tracks->free_no_destruct();
 }
 
 /* Free reconstruction structures, only frees contents of a structure,
@@ -126,7 +126,7 @@ static void tracking_objects_free(ListBaseT<MovieTrackingObject> *objects)
   }
 
   /* Free objects themselves. */
-  BLI_freelistN(objects);
+  objects->free_no_destruct();
 }
 
 /* Free memory used by a dopesheet, only frees dopesheet contents.
@@ -137,7 +137,7 @@ static void tracking_dopesheet_free(MovieTrackingDopesheet *dopesheet)
   MovieTrackingDopesheetChannel *channel;
 
   /* Free channel's segments. */
-  channel = static_cast<MovieTrackingDopesheetChannel *>(dopesheet->channels.first);
+  channel = dopesheet->channels.first();
   while (channel) {
     if (channel->segments) {
       MEM_delete(channel->segments);
@@ -147,12 +147,12 @@ static void tracking_dopesheet_free(MovieTrackingDopesheet *dopesheet)
   }
 
   /* Free lists themselves. */
-  BLI_freelistN(&dopesheet->channels);
-  BLI_freelistN(&dopesheet->coverage_segments);
+  dopesheet->channels.free_no_destruct();
+  dopesheet->coverage_segments.free_no_destruct();
 
   /* Ensure lists are clean. */
-  BLI_listbase_clear(&dopesheet->channels);
-  BLI_listbase_clear(&dopesheet->coverage_segments);
+  dopesheet->channels.clear_no_delete();
+  dopesheet->coverage_segments.clear_no_delete();
   dopesheet->tot_channel = 0;
 }
 
@@ -194,7 +194,7 @@ static void tracking_tracks_copy(TrackingCopyContext *ctx,
                                  const ListBaseT<MovieTrackingTrack> *tracks_src,
                                  const int flag)
 {
-  BLI_listbase_clear(tracks_dst);
+  tracks_dst->clear_no_delete();
 
   for (MovieTrackingTrack &track_src : *tracks_src) {
     MovieTrackingTrack *track_dst = MEM_new<MovieTrackingTrack>(__func__, track_src);
@@ -219,7 +219,7 @@ static void tracking_plane_tracks_copy(
     const ListBaseT<MovieTrackingPlaneTrack> *plane_tracks_list_src,
     const int flag)
 {
-  BLI_listbase_clear(plane_tracks_list_dst);
+  plane_tracks_list_dst->clear_no_delete();
 
   for (MovieTrackingPlaneTrack &plane_track_src : *plane_tracks_list_src) {
     MovieTrackingPlaneTrack *plane_track_dst = MEM_new<MovieTrackingPlaneTrack>(__func__,
@@ -299,7 +299,7 @@ static void tracking_objects_copy(ListBaseT<MovieTrackingObject> *tracking_objec
                                   const ListBaseT<MovieTrackingObject> *tracking_objects_src,
                                   const int flag)
 {
-  BLI_listbase_clear(tracking_objects_dst);
+  tracking_objects_dst->clear_no_delete();
 
   for (MovieTrackingObject &tracking_object_src : *tracking_objects_src) {
     MovieTrackingObject *tracking_object_dst = MEM_new<MovieTrackingObject>(__func__);
@@ -321,8 +321,8 @@ void BKE_tracking_copy(MovieTracking *tracking_dst,
   /* Those remaining are runtime data, they will be reconstructed as needed,
    * do not bother copying them. */
   tracking_dst->dopesheet.ok = false;
-  BLI_listbase_clear(&tracking_dst->dopesheet.channels);
-  BLI_listbase_clear(&tracking_dst->dopesheet.coverage_segments);
+  tracking_dst->dopesheet.channels.clear_no_delete();
+  tracking_dst->dopesheet.coverage_segments.clear_no_delete();
 
   tracking_dst->camera.intrinsics = nullptr;
   tracking_dst->stats = nullptr;
@@ -444,8 +444,7 @@ void BKE_tracking_get_projection_matrix(MovieTracking *tracking,
 
 void BKE_tracking_clipboard_free()
 {
-  MovieTrackingTrack *track = static_cast<MovieTrackingTrack *>(tracking_clipboard.tracks.first),
-                     *next_track;
+  MovieTrackingTrack *track = tracking_clipboard.tracks.first(), *next_track;
 
   while (track) {
     next_track = track->next;
@@ -456,7 +455,7 @@ void BKE_tracking_clipboard_free()
     track = next_track;
   }
 
-  BLI_listbase_clear(&tracking_clipboard.tracks);
+  tracking_clipboard.tracks.clear_no_delete();
 }
 
 void BKE_tracking_clipboard_copy_tracks(MovieTracking * /*tracking*/,
@@ -477,7 +476,7 @@ void BKE_tracking_clipboard_copy_tracks(MovieTracking * /*tracking*/,
 
 bool BKE_tracking_clipboard_has_tracks()
 {
-  return (BLI_listbase_is_empty(&tracking_clipboard.tracks) == false);
+  return (tracking_clipboard.tracks.is_empty() == false);
 }
 
 void BKE_tracking_clipboard_paste_tracks(MovieTracking * /*tracking*/,
@@ -1060,15 +1059,15 @@ static bGPDlayer *track_mask_gpencil_layer_get(const MovieTrackingTrack *track)
     return nullptr;
   }
 
-  layer = static_cast<bGPDlayer *>(track->gpd->layers.first);
+  layer = track->gpd->layers.first();
 
   while (layer) {
     if (layer->flag & GP_LAYER_ACTIVE) {
-      bGPDframe *frame = static_cast<bGPDframe *>(layer->frames.first);
+      bGPDframe *frame = layer->frames.first();
       bool ok = false;
 
       while (frame) {
-        if (frame->strokes.first) {
+        if (frame->strokes.first()) {
           ok = true;
           break;
         }
@@ -1111,7 +1110,7 @@ static void track_mask_gpencil_layer_rasterize(const int frame_width,
                                                const int mask_width,
                                                const int mask_height)
 {
-  const bGPDframe *frame = static_cast<const bGPDframe *>(layer->frames.first);
+  const bGPDframe *frame = layer->frames.first();
   TrackMaskSetPixelData data;
 
   data.mask = mask;
@@ -1119,7 +1118,7 @@ static void track_mask_gpencil_layer_rasterize(const int frame_width,
   data.mask_height = mask_height;
 
   while (frame) {
-    const bGPDstroke *stroke = static_cast<const bGPDstroke *>(frame->strokes.first);
+    const bGPDstroke *stroke = frame->strokes.first();
 
     while (stroke) {
       const bGPDspoint *stroke_points = stroke->points;
@@ -1202,7 +1201,7 @@ void BKE_tracking_track_select(ListBaseT<MovieTrackingTrack> *tracksbase,
     BKE_tracking_track_flag_set(track, area, TRACK_SELECT);
   }
   else {
-    MovieTrackingTrack *cur = static_cast<MovieTrackingTrack *>(tracksbase->first);
+    MovieTrackingTrack *cur = tracksbase->first();
 
     while (cur) {
       if ((cur->flag & TRACK_HIDDEN) == 0) {
@@ -1917,7 +1916,7 @@ MovieTrackingObject *BKE_tracking_object_add(MovieTracking *tracking, const char
   BLI_addtail(&tracking->objects, tracking_object);
 
   tracking->tot_object++;
-  tracking->objectnr = BLI_listbase_count(&tracking->objects) - 1;
+  tracking->objectnr = tracking->objects.count() - 1;
 
   tracking_object->scale = 1.0f;
   tracking_object->keyframe1 = 1;
@@ -2273,7 +2272,7 @@ MovieDistortion *BKE_tracking_distortion_new(MovieTracking *tracking,
   MovieDistortion *distortion;
   libmv_CameraIntrinsicsOptions camera_intrinsics_options;
 
-  tracking_cameraIntrinscisOptionsFromTracking(
+  tracking_cameraIntrinsicsOptionsFromTracking(
       tracking, calibration_width, calibration_height, &camera_intrinsics_options);
 
   distortion = MEM_new_zeroed<MovieDistortion>("BKE_tracking_distortion_create");
@@ -2297,7 +2296,7 @@ void BKE_tracking_distortion_update(MovieDistortion *distortion,
 {
   libmv_CameraIntrinsicsOptions camera_intrinsics_options;
 
-  tracking_cameraIntrinscisOptionsFromTracking(
+  tracking_cameraIntrinsicsOptionsFromTracking(
       tracking, calibration_width, calibration_height, &camera_intrinsics_options);
 
   const MovieTrackingCamera *camera = &tracking->camera;
@@ -2426,7 +2425,7 @@ void BKE_tracking_distort_v2(
   const float aspy = 1.0f / tracking->camera.pixel_aspect;
 
   libmv_CameraIntrinsicsOptions camera_intrinsics_options;
-  tracking_cameraIntrinscisOptionsFromTracking(
+  tracking_cameraIntrinsicsOptionsFromTracking(
       tracking, image_width, image_height, &camera_intrinsics_options);
   libmv_CameraIntrinsics *intrinsics = libmv_cameraIntrinsicsNew(&camera_intrinsics_options);
 
@@ -2453,7 +2452,7 @@ void BKE_tracking_undistort_v2(
   const float aspy = 1.0f / tracking->camera.pixel_aspect;
 
   libmv_CameraIntrinsicsOptions camera_intrinsics_options;
-  tracking_cameraIntrinscisOptionsFromTracking(
+  tracking_cameraIntrinsicsOptionsFromTracking(
       tracking, image_width, image_height, &camera_intrinsics_options);
   libmv_CameraIntrinsics *intrinsics = libmv_cameraIntrinsicsNew(&camera_intrinsics_options);
 
@@ -2548,8 +2547,10 @@ ImBuf *BKE_tracking_sample_pattern(const int frame_width,
     return nullptr;
   }
 
-  pattern_ibuf = IMB_allocImBuf(
-      num_samples_x, num_samples_y, 32, search_ibuf->float_data() ? IB_float_data : IB_byte_data);
+  pattern_ibuf = IMB_allocImBuf(num_samples_x,
+                                num_samples_y,
+                                search_ibuf->float_data() ? ImBufFlags::FloatData :
+                                                            ImBufFlags::ByteData);
 
   tracking_get_marker_coords_for_tracking(
       frame_width, frame_height, marker, src_pixel_x, src_pixel_y);
@@ -2688,7 +2689,8 @@ ImBuf *BKE_tracking_get_search_imbuf(const ImBuf *ibuf,
     return nullptr;
   }
 
-  searchibuf = IMB_allocImBuf(w, h, 32, ibuf->float_data() ? IB_float_data : IB_byte_data);
+  searchibuf = IMB_allocImBuf(
+      w, h, ibuf->float_data() ? ImBufFlags::FloatData : ImBufFlags::ByteData);
 
   /* Clamp copy region to image bounds. */
   int dst_x = 0, dst_y = 0;
@@ -2708,7 +2710,9 @@ ImBuf *BKE_tracking_get_search_imbuf(const ImBuf *ibuf,
   if (y + h > ibuf->y) {
     h = ibuf->y - y;
   }
-  IMB_copy_rect(searchibuf, ibuf, int2(x, y), int2(dst_x, dst_y), int2(w, h));
+  if (w > 0 && h > 0) {
+    IMB_copy_rect(searchibuf, ibuf, int2(x, y), int2(dst_x, dst_y), int2(w, h));
+  }
 
   if (disable_channels) {
     if ((track->flag & TRACK_PREVIEW_GRAYSCALE) || (track->flag & TRACK_DISABLE_RED) ||
@@ -2759,8 +2763,10 @@ ImBuf *BKE_tracking_get_plane_imbuf(const ImBuf *frame_ibuf,
   const int num_samples_y = max_ii(left_side_len_px, right_side_len_px);
 
   /* Create new result image with the same type of content as the original. */
-  ImBuf *plane_ibuf = IMB_allocImBuf(
-      num_samples_x, num_samples_y, 32, frame_ibuf->float_data() ? IB_float_data : IB_byte_data);
+  ImBuf *plane_ibuf = IMB_allocImBuf(num_samples_x,
+                                     num_samples_y,
+                                     frame_ibuf->float_data() ? ImBufFlags::FloatData :
+                                                                ImBufFlags::ByteData);
 
   /* Calculate corner coordinates in pixel space, as separate X/Y arrays. */
   const double src_pixel_x[4] = {corners[0][0] * frame_width,
@@ -2865,10 +2871,6 @@ void BKE_tracking_disable_channels(
         }
       }
     }
-  }
-
-  if (ibuf->float_data()) {
-    ibuf->userflags |= IB_RECT_INVALID;
   }
 }
 

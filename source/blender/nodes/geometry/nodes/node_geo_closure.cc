@@ -4,7 +4,7 @@
 
 #include "node_geometry_util.hh"
 
-#include "BLI_string_utf8.h"
+#include "BLI_string_utf8.hh"
 
 #include "BKE_idprop.hh"
 
@@ -91,9 +91,10 @@ static void node_declare(NodeDeclarationBuilder &b)
       const auto &output_storage = *static_cast<const NodeClosureOutput *>(output_node->storage);
       for (const int i : IndexRange(output_storage.input_items.items_num)) {
         const NodeClosureInputItem &item = output_storage.input_items.items[i];
-        const eNodeSocketDatatype socket_type = eNodeSocketDatatype(item.socket_type);
+        const eNodeSocketDatatype socket_type = item.socket_type;
         const UString identifier(ClosureInputItemsAccessor::socket_identifier_for_item(item));
         auto &decl = b.add_output(socket_type, UString(item.name), identifier);
+        decl.socket_name_ptr(&tree->id, *ClosureInputItemsAccessor::item_srna, &item, "name");
         if (item.structure_type != NodeSocketInterfaceStructureType::Auto) {
           decl.structure_type(StructureType(item.structure_type));
         }
@@ -103,7 +104,8 @@ static void node_declare(NodeDeclarationBuilder &b)
       }
     }
   }
-  b.add_output<decl::Extend>(""_ustr, "__extend__"_ustr);
+  b.add_output<decl::Extend>(""_ustr, "__extend__"_ustr)
+      .custom_draw(socket_items::ui::draw_extend_socket_fn<ClosureInputItemsAccessor>());
 }
 
 static void node_label(const bNodeTree * /*ntree*/,
@@ -133,8 +135,9 @@ static bool node_insert_link(bke::NodeInsertLinkParams &params)
 static void node_register()
 {
   static bke::bNodeType ntype;
-  sh_geo_node_type_base(&ntype, "NodeClosureInput"_ustr, NODE_CLOSURE_INPUT);
+  common_node_type_base(&ntype, "NodeClosureInput"_ustr, NODE_CLOSURE_INPUT);
   ntype.ui_name = "Closure Input";
+  ntype.ui_description = "Input data for the closure zone";
   ntype.nclass = NODE_CLASS_INTERFACE;
   ntype.declare = node_declare;
   ntype.gather_link_search_ops = nullptr;
@@ -163,9 +166,10 @@ static void node_declare(NodeDeclarationBuilder &b)
     const NodeClosureOutput &storage = node_storage(*node);
     for (const int i : IndexRange(storage.output_items.items_num)) {
       const NodeClosureOutputItem &item = storage.output_items.items[i];
-      const eNodeSocketDatatype socket_type = eNodeSocketDatatype(item.socket_type);
+      const eNodeSocketDatatype socket_type = item.socket_type;
       const UString identifier(ClosureOutputItemsAccessor::socket_identifier_for_item(item));
-      auto &decl = b.add_input(socket_type, UString(item.name), identifier).supports_field();
+      auto &decl = b.add_input(socket_type, UString(item.name), identifier);
+      decl.socket_name_ptr(&tree->id, *ClosureOutputItemsAccessor::item_srna, &item, "name");
       if (item.structure_type != NodeSocketInterfaceStructureType::Auto) {
         decl.structure_type(StructureType(item.structure_type));
       }
@@ -174,7 +178,8 @@ static void node_declare(NodeDeclarationBuilder &b)
       }
     }
   }
-  b.add_input<decl::Extend>(""_ustr, "__extend__"_ustr);
+  b.add_input<decl::Extend>(""_ustr, "__extend__"_ustr)
+      .custom_draw(socket_items::ui::draw_extend_socket_fn<ClosureOutputItemsAccessor>());
   b.add_output<decl::Closure>("Closure"_ustr);
 }
 
@@ -267,8 +272,9 @@ static void node_blend_read(bNodeTree & /*tree*/, bNode &node, BlendDataReader &
 static void node_register()
 {
   static bke::bNodeType ntype;
-  sh_geo_node_type_base(&ntype, "NodeClosureOutput"_ustr, NODE_CLOSURE_OUTPUT);
+  common_node_type_base(&ntype, "NodeClosureOutput"_ustr, NODE_CLOSURE_OUTPUT);
   ntype.ui_name = "Closure Output";
+  ntype.ui_description = "Output data from the closure zone";
   ntype.nclass = NODE_CLASS_INTERFACE;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;

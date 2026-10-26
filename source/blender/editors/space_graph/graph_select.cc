@@ -12,9 +12,10 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BLI_array.hh"
 #include "BLI_lasso_2d.hh"
-#include "BLI_listbase.h"
-#include "BLI_math_vector.h"
+#include "BLI_listbase.hh"
+#include "BLI_math_vector_c.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_scene_types.h"
@@ -118,7 +119,7 @@ static void nearest_fcurve_vert_store(ListBaseT<tNearestVertInfo> *matches,
         /* check if distance from mouse cursor to vert in screen space is within tolerance */
         ((dist = len_v2v2_int(mval, screen_co)) <= GVERTSEL_TOL))
     {
-      tNearestVertInfo *nvi = static_cast<tNearestVertInfo *>(matches->last);
+      tNearestVertInfo *nvi = matches->last();
       bool replace = false;
 
       /* If there is already a point for the F-Curve,
@@ -261,12 +262,12 @@ static void get_nearest_fcurve_verts_list(bAnimContext *ac,
 static tNearestVertInfo *get_best_nearest_fcurve_vert(ListBaseT<tNearestVertInfo> *matches)
 {
   /* abort if list is empty */
-  if (BLI_listbase_is_empty(matches)) {
+  if (matches->is_empty()) {
     return nullptr;
   }
 
   /* if list only has 1 item, remove it from the list and return */
-  if (BLI_listbase_is_single(matches)) {
+  if (matches->is_single()) {
     /* need to remove from the list, otherwise it gets freed and then we can't return it */
     return static_cast<tNearestVertInfo *>(BLI_pophead(matches));
   }
@@ -334,7 +335,7 @@ static tNearestVertInfo *find_nearest_fcurve_vert(bAnimContext *ac, const int mv
   /* step 2: find the best vert */
   nvi = get_best_nearest_fcurve_vert(&matches);
 
-  BLI_freelistN(&matches);
+  matches.free_no_destruct();
 
   /* return the best vert found */
   return nvi;
@@ -1286,8 +1287,8 @@ static void columnselect_graph_keys(bAnimContext *ac, short mode)
   }
 
   /* free elements */
-  BLI_freelistN(&ked.cfra_elem_list);
-  BLI_freelistN(&ked.time_marker_list);
+  ked.cfra_elem_list.free_no_destruct();
+  ked.time_marker_list.free_no_destruct();
   ANIM_animdata_freelist(&anim_data);
 }
 
@@ -1433,14 +1434,12 @@ static void select_moreless_graph_keys(bAnimContext *ac, short mode)
     }
 
     /* build up map of whether F-Curve's keyframes should be selected or not */
-    ked.data = MEM_new_zeroed(fcu->totvert, "selmap graphEdit");
+    Array<char> selmap(fcu->totvert, 0);
+    ked.data = selmap.data();
     ANIM_fcurve_keyframes_loop(&ked, fcu, nullptr, build_cb, nullptr);
 
     /* based on this map, adjust the selection status of the keyframes */
     ANIM_fcurve_keyframes_loop(&ked, fcu, nullptr, bezt_selmap_flush, nullptr);
-
-    /* free the selmap used here */
-    MEM_delete_void(ked.data);
     ked.data = nullptr;
   }
 
@@ -1528,9 +1527,9 @@ void GRAPH_OT_select_less(wmOperatorType *ot)
 
 /* defines for left-right select tool */
 static const EnumPropertyItem prop_graphkeys_leftright_select_types[] = {
-    {GRAPHKEYS_LRSEL_TEST, "CHECK", 0, "Check if Select Left or Right", ""},
     {GRAPHKEYS_LRSEL_LEFT, "LEFT", 0, "Before Current Frame", ""},
     {GRAPHKEYS_LRSEL_RIGHT, "RIGHT", 0, "After Current Frame", ""},
+    {GRAPHKEYS_LRSEL_TEST, "CHECK", 0, "Mouse Click Side", ""},
     {0, nullptr, 0, nullptr, nullptr},
 };
 
@@ -1841,7 +1840,8 @@ static wmOperatorStatus mouse_graph_keys(bAnimContext *ac,
   }
 
   /* Set active F-Curve when something was actually selected (so not on a deselect), except when
-   * dragging the selected keys. Needs to be called with (sipo->flag & SIPO_SELCUVERTSONLY),
+   * dragging the selected keys. Needs to be called with
+   * (U.animation_flag & USER_ANIM_ONLY_SHOW_SELECTED_CURVE_KEYS),
    * otherwise the active flag won't be set #26452. */
   if (!run_modal && (nvi->fcu->flag & FCURVE_SELECTED) && something_was_selected) {
     /* NOTE: Sync the filter flags with findnearest_fcurve_vert. */
@@ -1942,8 +1942,8 @@ static wmOperatorStatus graphkeys_mselect_column(bAnimContext *ac,
 
   /* free elements */
   MEM_delete(nvi);
-  BLI_freelistN(&ked.cfra_elem_list);
-  BLI_freelistN(&ked.time_marker_list);
+  ked.cfra_elem_list.free_no_destruct();
+  ked.time_marker_list.free_no_destruct();
   ANIM_animdata_freelist(&anim_data);
 
   return run_modal ? OPERATOR_RUNNING_MODAL : OPERATOR_FINISHED;

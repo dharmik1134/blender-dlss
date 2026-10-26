@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_math_base.hh"
-#include "BLI_string_utf8.h"
+#include "BLI_string_utf8.hh"
 
 #include "DNA_mask_types.h"
 
@@ -45,12 +45,14 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("The source where the size of the mask is retrieved");
   b.add_input<decl::Int>("Size X"_ustr)
       .default_value(256)
+      .subtype(PROP_PIXEL)
       .min(1)
       .usage_by_menu("Size Source"_ustr,
                      {CMP_NODE_MASK_FLAG_SIZE_FIXED, CMP_NODE_MASK_FLAG_SIZE_FIXED_SCENE})
       .description("The resolution of the mask along the X direction");
   b.add_input<decl::Int>("Size Y"_ustr)
       .default_value(256)
+      .subtype(PROP_PIXEL)
       .min(1)
       .usage_by_menu("Size Source"_ustr,
                      {CMP_NODE_MASK_FLAG_SIZE_FIXED, CMP_NODE_MASK_FLAG_SIZE_FIXED_SCENE})
@@ -118,7 +120,10 @@ class MaskOperation : public NodeOperation {
   Domain compute_domain() override
   {
     if (this->get_flags() & CMP_NODE_MASK_FLAG_SIZE_FIXED) {
-      return Domain(this->get_size());
+      const float2 pixel_size = this->context().get_compositing_domain().pixel_size;
+      Domain domain = Domain(int2(float2(this->get_size()) * pixel_size));
+      domain.pixel_size = pixel_size;
+      return domain;
     }
 
     if (this->get_flags() & CMP_NODE_MASK_FLAG_SIZE_FIXED_SCENE) {
@@ -181,6 +186,11 @@ class MaskOperation : public NodeOperation {
   Mask *get_mask()
   {
     return reinterpret_cast<Mask *>(this->node().id);
+  }
+
+  bool uses_asynchronous_execution() const override
+  {
+    return false;
   }
 };
 

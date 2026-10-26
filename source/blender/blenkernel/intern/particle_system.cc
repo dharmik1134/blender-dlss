@@ -28,22 +28,22 @@
 #include "DNA_texture_types.h"
 
 #include "BLI_kdopbvh.hh"
-#include "BLI_kdtree.hh"
-#include "BLI_linklist.h"
-#include "BLI_listbase.h"
-#include "BLI_math_base_safe.h"
-#include "BLI_math_matrix.h"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
-#include "BLI_rand.h"
-#include "BLI_string.h"
+#include "BLI_kdtree_new.hh"
+#include "BLI_linklist.hh"
+#include "BLI_listbase.hh"
+#include "BLI_math_base_safe.hh"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_rand_c.hh"
+#include "BLI_string.hh"
 #include "BLI_string_utils.hh"
-#include "BLI_task.h"
-#include "BLI_threads.h"
-#include "BLI_utildefines.h"
+#include "BLI_task_c.hh"
+#include "BLI_threads.hh"
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 
-#include "BKE_animsys.h"
+#include "BKE_animsys.hh"
 #include "BKE_boids.h"
 #include "BKE_collision.h"
 #include "BKE_colortools.hh"
@@ -75,9 +75,9 @@ namespace blender {
 
 static ThreadRWMutex psys_bvhtree_rwlock = BLI_RWLOCK_INITIALIZER;
 
-/************************************************/
-/*          Reacting to system events           */
-/************************************************/
+/* -------------------------------------------------------------------- */
+/** \name Reacting to System Events
+ * \{ */
 
 static int particles_are_dynamic(ParticleSystem *psys)
 {
@@ -300,9 +300,11 @@ int psys_get_tot_child(Scene *scene, ParticleSystem *psys, const bool use_render
   return psys->totpart * psys_get_child_number(scene, psys, use_render_params);
 }
 
-/************************************************/
-/*          Distribution                        */
-/************************************************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Distribution
+ * \{ */
 
 void psys_calc_dmcache(Object *ob, Mesh *mesh_final, Mesh *mesh_original, ParticleSystem *psys)
 {
@@ -528,7 +530,8 @@ void psys_thread_context_free(ParticleThreadContext *ctx)
     MEM_delete(ctx->seams);
   }
   // if (ctx->vertpart) MEM_delete(ctx->vertpart);
-  kdtree_free<float3>(ctx->tree);
+  MEM_delete(ctx->tree);
+  MEM_delete(ctx->tree_positions);
 
   if (ctx->clumpcurve != nullptr) {
     BKE_curvemapping_free(ctx->clumpcurve);
@@ -1085,7 +1088,7 @@ void reset_particle(ParticleSimulationData *sim, ParticleData *pa, float dtime, 
 
     bpa->data.health = part->boids->health;
     bpa->data.mode = eBoidMode_InAir;
-    bpa->data.state_id = (static_cast<BoidState *>(part->boids->states.first))->id;
+    bpa->data.state_id = (part->boids->states.first())->id;
     bpa->data.acc[0] = bpa->data.acc[1] = bpa->data.acc[2] = 0.0f;
   }
 
@@ -1112,7 +1115,7 @@ void reset_particle(ParticleSimulationData *sim, ParticleData *pa, float dtime, 
   pa->dietime = pa->time + pa->lifetime;
 
   if ((sim->psys->pointcache) && (sim->psys->pointcache->flag & PTCACHE_BAKED) &&
-      (sim->psys->pointcache->mem_cache.first))
+      (sim->psys->pointcache->mem_cache.first()))
   {
     float dietime = psys_get_dietime_from_cache(sim->psys->pointcache, p);
     pa->dietime = std::min(pa->dietime, dietime);
@@ -1140,9 +1143,11 @@ static void reset_all_particles(ParticleSimulationData *sim, float dtime, float 
   }
 }
 
-/************************************************/
-/*          Particle targets                    */
-/************************************************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Particle Targets
+ * \{ */
 
 ParticleSystem *psys_get_target_system(Object *ob, ParticleTarget *pt)
 {
@@ -1165,14 +1170,16 @@ ParticleSystem *psys_get_target_system(Object *ob, ParticleTarget *pt)
   return psys;
 }
 
-/************************************************/
-/*          Keyed particles                     */
-/************************************************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Keyed Particles
+ * \{ */
 
 void psys_count_keyed_targets(ParticleSimulationData *sim)
 {
   ParticleSystem *psys = sim->psys, *kpsys;
-  ParticleTarget *pt = static_cast<ParticleTarget *>(psys->targets.first);
+  ParticleTarget *pt = psys->targets.first();
   int keys_valid = 1;
   psys->totkeyed = 0;
 
@@ -1228,7 +1235,7 @@ static void set_keyed_keys(ParticleSimulationData *sim)
 
   psys->flag &= ~PSYS_KEYED;
 
-  pt = static_cast<ParticleTarget *>(psys->targets.first);
+  pt = psys->targets.first();
   for (k = 0; k < totkeys; k++) {
     ksim.ob = pt->ob ? pt->ob : sim->ob;
     ksim.psys = static_cast<ParticleSystem *>(
@@ -1265,22 +1272,23 @@ static void set_keyed_keys(ParticleSimulationData *sim)
 
     ksim.psys->flag |= keyed_flag;
 
-    pt = static_cast<ParticleTarget *>(
-        (pt->next && pt->next->flag & PTARGET_VALID) ? pt->next : psys->targets.first);
+    pt = (pt->next && pt->next->flag & PTARGET_VALID) ? pt->next : psys->targets.first();
   }
 
   psys->flag |= PSYS_KEYED;
 }
 
-/************************************************/
-/*          Point Cache                         */
-/************************************************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Point Cache
+ * \{ */
 
 void psys_make_temp_pointcache(Object *ob, ParticleSystem *psys)
 {
   PointCache *cache = psys->pointcache;
 
-  if (cache->flag & PTCACHE_DISK_CACHE && BLI_listbase_is_empty(&cache->mem_cache)) {
+  if (cache->flag & PTCACHE_DISK_CACHE && cache->mem_cache.is_empty()) {
     PTCacheID pid;
     BKE_ptcache_id_from_particles(&pid, ob, psys);
     cache->flag &= ~PTCACHE_DISK_CACHE;
@@ -1310,9 +1318,11 @@ static void bvhtree_balance_isolated(void *userdata)
   BLI_bvhtree_balance(static_cast<BVHTree *>(userdata));
 }
 
-/************************************************/
-/*          Effectors                           */
-/************************************************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Effectors
+ * \{ */
 
 static void psys_update_particle_bvhtree(ParticleSystem *psys, float cfra)
 {
@@ -1362,25 +1372,18 @@ void psys_update_particle_tree(ParticleSystem *psys, float cfra)
     PARTICLE_P;
 
     if (!psys->tree || psys->tree_frame != cfra) {
-      int totpart = 0;
+      Array<float3> positions(psys->totpart);
+      Vector<int> alive_particles;
       LOOP_SHOWN_PARTICLES
       {
         if (pa->alive == PARS_ALIVE) {
-          totpart++;
+          positions[p] = (pa->state.time == cfra) ? pa->prev_state.co : pa->state.co;
+          alive_particles.append(p);
         }
       }
 
-      kdtree_free<float3>(psys->tree);
-      psys->tree = kdtree_new<float3>(totpart);
-
-      LOOP_SHOWN_PARTICLES
-      {
-        if (pa->alive == PARS_ALIVE) {
-          const float *co = (pa->state.time == cfra) ? pa->prev_state.co : pa->state.co;
-          kdtree_insert<float3>(psys->tree, p, co);
-        }
-      }
-      kdtree_balance<float3>(psys->tree);
+      MEM_delete(psys->tree);
+      psys->tree = MEM_new<bke::ParticleKDTree>(__func__, std::move(positions), alive_particles);
 
       psys->tree_frame = cfra;
     }
@@ -1540,8 +1543,10 @@ static void integrate_particle(
   }
 }
 
+/** \} */
+
 /* -------------------------------------------------------------------- */
-/** \name SPH fluid physics
+/** \name SPH Fluid Physics
  *
  * In theory, there could be unlimited implementation of SPH simulators
  *
@@ -2114,9 +2119,7 @@ static void psys_sph_init(ParticleSimulationData *sim,
 
   /* Add other coupled particle systems. */
   sphdata->psys[0] = sim->psys;
-  for (i = 1, pt = static_cast<ParticleTarget *>(sim->psys->targets.first); i < 10;
-       i++, pt = (pt ? pt->next : nullptr))
-  {
+  for (i = 1, pt = sim->psys->targets.first(); i < 10; i++, pt = (pt ? pt->next : nullptr)) {
     sphdata->psys[i] = pt ? psys_get_target_system(sim->ob, pt) : nullptr;
   }
 
@@ -2211,9 +2214,9 @@ static void sph_integrate(ParticleSimulationData *sim,
 
 /** \} */
 
-/************************************************/
-/*          Basic physics                       */
-/************************************************/
+/* -------------------------------------------------------------------- */
+/** \name Basic Physics
+ * \{ */
 
 struct EfData {
   ParticleTexture ptex;
@@ -2369,15 +2372,17 @@ static void basic_rotate(ParticleSettings *part, ParticleData *pa, float dfra, f
   normalize_qt(pa->state.rot);
 }
 
-/************************************************
- * Collisions
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Collisions
  *
  * The algorithm is roughly:
  *  1. Use a BVH tree to search for faces that a particle may collide with.
  *  2. Use Newton's method to find the exact time at which the collision occurs.
  *     https://en.wikipedia.org/wiki/Newton's_method
- *
- ************************************************/
+ * \{ */
+
 #define COLLISION_MIN_RADIUS 0.001f
 #define COLLISION_MIN_DISTANCE 0.0001f
 #define COLLISION_ZERO 0.00001f
@@ -2554,7 +2559,7 @@ static void collision_point_on_surface(
   }
 }
 /* find first root in range [0-1] starting from 0 */
-static float collision_newton_rhapson(ParticleCollision *col,
+static float collision_newton_raphson(ParticleCollision *col,
                                       float radius,
                                       ParticleCollisionElement *pce,
                                       NRDistanceFunc distance_func)
@@ -2660,7 +2665,7 @@ static int collision_sphere_to_tri(ParticleCollision *col,
   pce->inv_nor = -1;
   pce->inside = 0;
 
-  ct = collision_newton_rhapson(col, radius, pce, nr_signed_distance_to_plane);
+  ct = collision_newton_raphson(col, radius, pce, nr_signed_distance_to_plane);
 
   if (ct >= 0.0f && ct < *t && (result->inside == 0 || pce->inside == 1)) {
     float e1[3], e2[3], p0[3];
@@ -2715,7 +2720,7 @@ static int collision_sphere_to_edges(ParticleCollision *col,
     cur->tot = 2;
     cur->inside = 0;
 
-    ct = collision_newton_rhapson(col, radius, cur, nr_distance_to_edge);
+    ct = collision_newton_raphson(col, radius, cur, nr_distance_to_edge);
 
     if (ct >= 0.0f && ct < *t) {
       float u, e[3], vec[3];
@@ -2760,7 +2765,7 @@ static int collision_sphere_to_verts(ParticleCollision *col,
     cur->tot = 1;
     cur->inside = 0;
 
-    ct = collision_newton_rhapson(col, radius, cur, nr_distance_to_vert);
+    ct = collision_newton_raphson(col, radius, cur, nr_distance_to_vert);
 
     if (ct >= 0.0f && ct < *t) {
       *result = *cur;
@@ -2823,7 +2828,7 @@ static int collision_detect(ParticleData *pa,
   const int raycast_flag = BVH_RAYCAST_DEFAULT & ~BVH_RAYCAST_WATERTIGHT;
   float ray_dir[3];
 
-  if (BLI_listbase_is_empty(colliders)) {
+  if (colliders->is_empty()) {
     return 0;
   }
 
@@ -3166,9 +3171,11 @@ static void collision_check(ParticleSimulationData *sim, int p, float dfra, floa
   }
 }
 
-/************************************************/
-/*          Hair                                */
-/************************************************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Hair
+ * \{ */
 
 /**
  * Check if path cache or children need updating and do it if needed.
@@ -3686,9 +3693,11 @@ static float sync_timestep(ParticleSystem *psys, float t_frac)
   return psys->dt_frac;
 }
 
-/************************************************/
-/*          System Core                         */
-/************************************************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name System Core
+ * \{ */
 
 struct DynamicStepSolverTaskData {
   ParticleSimulationData *sim;
@@ -3852,7 +3861,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
   /* initialize physics type specific stuff */
   switch (part->phystype) {
     case PART_PHYS_BOIDS: {
-      ParticleTarget *pt = static_cast<ParticleTarget *>(psys->targets.first);
+      ParticleTarget *pt = psys->targets.first();
       bbd.sim = sim;
       bbd.part = part;
       bbd.cfra = cfra;
@@ -3873,7 +3882,7 @@ static void dynamics_step(ParticleSimulationData *sim, float cfra)
       break;
     }
     case PART_PHYS_FLUID: {
-      ParticleTarget *pt = static_cast<ParticleTarget *>(psys->targets.first);
+      ParticleTarget *pt = psys->targets.first();
       psys_update_particle_bvhtree(psys, cfra);
 
       /* Updating others systems particle tree for fluid-fluid interaction. */
@@ -4480,7 +4489,7 @@ static void system_step(ParticleSimulationData *sim, float cfra, const bool use_
   PointCache *cache = psys->pointcache;
   PTCacheID ptcacheid, *pid = nullptr;
   PARTICLE_P;
-  float disp, cache_cfra = cfra; /*, *vg_vel= 0, *vg_tan= 0, *vg_rot= 0, *vg_size= 0; */
+  float disp, cache_cfra = cfra; /* , *vg_vel= 0, *vg_tan= 0, *vg_rot= 0, *vg_size= 0; */
   int startframe = 0, endframe = 100, oldtotpart = 0;
 
   /* cache shouldn't be used for hair or "continue physics" */
@@ -5017,7 +5026,7 @@ void BKE_particlesystem_id_loop(ParticleSystem *psys, ParticleSystemIDFunc func,
   func(psys, reinterpret_cast<ID **>(&psys->parent), userdata, IDWALK_CB_NOP);
 
   if (psys->clmd != nullptr) {
-    const ModifierTypeInfo *mti = BKE_modifier_get_info(ModifierType(psys->clmd->modifier.type));
+    const ModifierTypeInfo *mti = BKE_modifier_get_info(psys->clmd->modifier.type);
 
     if (mti->foreach_ID_link != nullptr) {
       ParticleSystemIDLoopForModifier data{};
@@ -5052,9 +5061,7 @@ void BKE_particlesystem_id_loop(ParticleSystem *psys, ParticleSystemIDFunc func,
 
 void BKE_particlesystem_reset_all(Object *object)
 {
-  for (ModifierData *md = static_cast<ModifierData *>(object->modifiers.first); md != nullptr;
-       md = md->next)
-  {
+  for (ModifierData *md = object->modifiers.first(); md != nullptr; md = md->next) {
     if (md->type != eModifierType_ParticleSystem) {
       continue;
     }
@@ -5064,7 +5071,11 @@ void BKE_particlesystem_reset_all(Object *object)
   }
 }
 
-/* **** Depsgraph evaluation **** */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Depsgraph Evaluation
+ * \{ */
 
 void BKE_particle_settings_eval_reset(Depsgraph *depsgraph, ParticleSettings *particle_settings)
 {
@@ -5075,12 +5086,11 @@ void BKE_particle_settings_eval_reset(Depsgraph *depsgraph, ParticleSettings *pa
 void BKE_particle_system_eval_init(Depsgraph *depsgraph, Object *object)
 {
   DEG_debug_print_eval(depsgraph, __func__, object->id.name, object);
-  for (ParticleSystem *psys = static_cast<ParticleSystem *>(object->particlesystem.first);
-       psys != nullptr;
-       psys = psys->next)
-  {
+  for (ParticleSystem *psys = object->particlesystem.first(); psys != nullptr; psys = psys->next) {
     psys->recalc |= (psys->part->id.recalc & ID_RECALC_PSYS_ALL);
   }
 }
+
+/** \} */
 
 }  // namespace blender

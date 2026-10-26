@@ -29,15 +29,16 @@
 
 #include <algorithm>
 #include <cctype>
+#include <climits>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_sys_types.h" /* For `intptr_t` support. */
-#include "BLI_system.h"    /* For #BLI_system_backtrace stub. */
-#include "BLI_utildefines.h"
+#include "BLI_sys_types.hh" /* For `intptr_t` support. */
+#include "BLI_system.hh"    /* For #BLI_system_backtrace stub. */
+#include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
 #include "BLI_vector_set.hh"
 
@@ -45,6 +46,9 @@
 #include "DNA_sdna_types.h"
 #include "dna_parse.h"
 #include "dna_utils.h"
+
+/* The naming prefix for generated, exported DNA symbols. Used to avoid naming collisions. */
+const char *dna_prefix = "";
 
 namespace blender {
 
@@ -164,28 +168,9 @@ static TypeTable build_type_table(const Span<dna::ParsedStruct> parsed_structs)
 {
   TypeTable table;
 
-  /* Insert built-in types.
-   *
-   * \warning Order of function calls here must be aligned with #eSDNA_Type.
-   * \warning uint is not allowed! use in structs an unsigned int.
-   * \warning sizes must match #DNA_elem_type_size().
-   */
-  table.add_builtin("char", 1, SDNA_TYPE_CHAR);
-  table.add_builtin("uchar", 1, SDNA_TYPE_UCHAR);
-  table.add_builtin("short", 2, SDNA_TYPE_SHORT);
-  table.add_builtin("ushort", 2, SDNA_TYPE_USHORT);
-  table.add_builtin("int", 4, SDNA_TYPE_INT);
-
-  /* NOTE: long isn't supported, these are place-holders to maintain alignment with #eSDNA_Type. */
-  table.add_builtin("long", 4, 5 /* SDNA_TYPE_LONG */);
-  table.add_builtin("ulong", 4, 6 /* SDNA_TYPE_ULONG */);
-
-  table.add_builtin("float", 4, SDNA_TYPE_FLOAT);
-  table.add_builtin("double", 8, SDNA_TYPE_DOUBLE);
-  table.add_builtin("int64_t", 8, SDNA_TYPE_INT64);
-  table.add_builtin("uint64_t", 8, SDNA_TYPE_UINT64);
-  table.add_builtin("void", 0, SDNA_TYPE_VOID);
-  table.add_builtin("int8_t", 1, SDNA_TYPE_INT8);
+  for (const SdnaBuiltinType &builtin : builtin_sdna_types) {
+    table.add_builtin(builtin.name, builtin.size, builtin.type_index);
+  }
 
   /* Fake place-holder struct definition used to get an identifier for raw, untyped bytes buffers
    * in blend-files.
@@ -583,7 +568,7 @@ static void write_sdna_blob(FILE *file,
              info.size_native);
       for (const dna::ParsedMember &pm : ps.members) {
         const TypeInfo &member_type = table.lookup(pm.type_name);
-        printf("   %s %s allign32:%d, allign64:%d\n",
+        printf("   %s %s align32:%d, align64:%d\n",
                member_type.name.c_str(),
                pm.member_name.c_str(),
                member_type.align_32,
@@ -763,7 +748,7 @@ static void write_sdna_verify(FILE *file,
                               const StringRefNull base_directory)
 {
   fprintf(file, "/* Verify struct sizes and member offsets are as expected by DNA. */\n");
-  fprintf(file, "#include \"BLI_assert.h\"\n\n");
+  fprintf(file, "#include \"BLI_assert.hh\"\n\n");
   /* Needed so we can find offsets of deprecated structs. */
   fprintf(file, "#define DNA_DEPRECATED_ALLOW\n");
   /* Workaround enum naming collision in static asserts
@@ -829,11 +814,11 @@ static bool apply_renames(Vector<dna::ParsedStruct> &parsed_structs)
       /* Rewrite the member name. */
       std::string &member_name = parsed_member.member_name;
       StringRef stripped = DNA_member_id_string_ref(member_name);
-      const StringRefNull *member_static = rename_maps.members.lookup_ptr(
+      const StringRef *member_static = rename_maps.members.lookup_ptr(
           {parsed_struct.type_name, std::string(stripped)});
       if (member_static != nullptr) {
         const size_t prefix_len = stripped.data() - member_name.data();
-        member_name.replace(prefix_len, stripped.size(), member_static->c_str());
+        member_name.replace(prefix_len, stripped.size(), *member_static);
         stripped = DNA_member_id_string_ref(member_name);
       }
 
@@ -941,7 +926,7 @@ static void make_bad_file(const StringRefNull filename, int line)
 static void print_usage(const char *argv0)
 {
   printf(
-      "Usage: %s [--include-file <file>, ...] "
+      "Usage: %s [--prefix <dna_prexix>] [--include-file <file>, ...] "
       "dna.cc dna_type_offsets.h dna_verify.cc dna_struct_ids.cc dna_defaults.cc "
       "[base directory]\n",
       argv0);
@@ -963,6 +948,16 @@ int main(int argc, char **argv)
   /* Parse optional arguments. */
   int arg_index = 1; /* Skip the argv0. */
   while (arg_index < argc) {
+    if (STREQ(argv[arg_index], "--prefix")) {
+      ++arg_index;
+      if (arg_index == argc) {
+        printf("Missing argument for --prefix\n");
+        print_usage(argv[0]);
+        return 1;
+      }
+      dna_prefix = argv[arg_index];
+      ++arg_index;
+    }
     if (STREQ(argv[arg_index], "--include-file")) {
       ++arg_index;
       if (arg_index == argc) {
@@ -1033,8 +1028,8 @@ int main(int argc, char **argv)
 #else
 #  define FORCE_ALIGN_4 " "
 #endif
-    fprintf(file_dna, "extern const unsigned char DNAstr[];\n");
-    fprintf(file_dna, "const unsigned char" FORCE_ALIGN_4 "DNAstr[] = {\n");
+    fprintf(file_dna, "extern const unsigned char %sDNAstr[];\n", dna_prefix);
+    fprintf(file_dna, "const unsigned char" FORCE_ALIGN_4 "%sDNAstr[] = {\n", dna_prefix);
 #undef FORCE_ALIGN_4
 
     if (!make_structDNA(base_directory,
@@ -1052,8 +1047,8 @@ int main(int argc, char **argv)
     }
     else {
       fprintf(file_dna, "};\n");
-      fprintf(file_dna, "extern const int DNAlen;\n");
-      fprintf(file_dna, "const int DNAlen = sizeof(DNAstr);\n");
+      fprintf(file_dna, "extern const int %sDNAlen;\n", dna_prefix);
+      fprintf(file_dna, "const int %sDNAlen = sizeof(%sDNAstr);\n", dna_prefix, dna_prefix);
     }
   }
 

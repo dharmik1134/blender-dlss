@@ -39,6 +39,9 @@ struct MeshRuntime;
 class AttributeAccessor;
 class MutableAttributeAccessor;
 enum class MeshNormalDomain : int8_t;
+namespace bvh {
+class Tree;
+}
 }  // namespace bke
 
 struct AnimData;
@@ -138,6 +141,8 @@ enum eMeshSymmetryType : char {
   ME_SYMMETRY_X = 1 << 0,
   ME_SYMMETRY_Y = 1 << 1,
   ME_SYMMETRY_Z = 1 << 2,
+  ME_SYMMETRY_XYZ = ME_SYMMETRY_X | ME_SYMMETRY_Y | ME_SYMMETRY_Z,
+  ME_SYMMETRY_RADIAL = 1 << 3,
 };
 ENUM_OPERATORS(eMeshSymmetryType)
 
@@ -203,7 +208,7 @@ struct Mesh {
    *
    * Set to -1 when none is active.
    */
-  int attributes_active_index = 0;
+  int attributes_active_index = -1;
 
   /**
    * This array represents the selection order when the user manually picks elements in edit-mode,
@@ -462,6 +467,10 @@ struct Mesh {
    * Cached map from each vertex to the faces using it.
    */
   GroupedSpan<int> vert_to_face_map() const;
+  /**
+   * Cached map from each edge to the face corners using it.
+   */
+  GroupedSpan<int> edge_to_corner_map() const;
 
   /**
    * Cached information about loose edges, calculated lazily when necessary.
@@ -513,11 +522,8 @@ struct Mesh {
    * When possible, it's preferred to use face normals over vertex normals and vertex normals over
    * face corner normals, since there is a 2-4x performance cost increase for each more complex
    * domain.
-   *
-   * Optionally the consumer of the mesh can indicate that they support the sharp_face attribute
-   * natively, to avoid using corner normals in some cases.
    */
-  bke::MeshNormalDomain normals_domain(const bool support_sharp_face = false) const;
+  bke::MeshNormalDomain normals_domain() const;
   /**
    * Normal direction of faces, defined by positions and the winding direction of face corners.
    */
@@ -540,15 +546,22 @@ struct Mesh {
    */
   Span<float3> corner_normals() const;
 
-  bke::BVHTreeFromMesh bvh_verts() const;
-  bke::BVHTreeFromMesh bvh_edges() const;
-  bke::BVHTreeFromMesh bvh_legacy_faces() const;
+  const blender::bke::bvh::Tree &bvh_verts() const;
+  const blender::bke::bvh::Tree &bvh_edges() const;
+  const blender::bke::bvh::Tree &bvh_tris() const;
+  /**
+   * NOTE: Legacy, to be replaced. Prefer #Mesh::bvh_edges(), which currently only supports
+   * closest point queries.
+   */
+  bke::BVHTreeFromMesh bvh_edges_legacy() const;
+  /** NOTE: Legacy, to be replaced. Prefer #Mesh::bvh_tris(). */
   bke::BVHTreeFromMesh bvh_corner_tris() const;
   bke::BVHTreeFromMesh bvh_corner_tris_no_hidden() const;
   bke::BVHTreeFromMesh bvh_loose_verts() const;
   bke::BVHTreeFromMesh bvh_loose_edges() const;
   bke::BVHTreeFromMesh bvh_loose_no_hidden_verts() const;
   bke::BVHTreeFromMesh bvh_loose_no_hidden_edges() const;
+  bke::BVHTreeFromMesh bvh_legacy_faces() const;
 
   void count_memory(MemoryCounter &memory) const;
 

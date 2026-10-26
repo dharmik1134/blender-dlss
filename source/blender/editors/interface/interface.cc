@@ -24,16 +24,16 @@
 #include "DNA_screen_types.h"
 #include "DNA_userdef_types.h"
 
-#include "BLI_listbase.h"
-#include "BLI_rect.h"
+#include "BLI_listbase.hh"
+#include "BLI_rect.hh"
 #include "BLI_set.hh"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_vector.hh"
 
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
-#include "BKE_animsys.h"
+#include "BKE_animsys.hh"
 #include "BKE_context.hh"
 #include "BKE_idprop.hh"
 #include "BKE_report.hh"
@@ -74,6 +74,8 @@
 
 #include "CLG_log.h"
 
+#include "buttons/interface_label.hh"
+#include "buttons/interface_label_markdown.hh"
 #include "interface_intern.hh"
 
 namespace blender::ui {
@@ -116,7 +118,9 @@ static bool but_is_unit_radians(const Button *but)
   return but_is_unit_radians_ex(unit, unit_type);
 }
 
-/* ************* window matrix ************** */
+/* -------------------------------------------------------------------- */
+/** \name Window Matrix
+ * \{ */
 
 void block_to_region_fl(const ARegion *region, const Block *block, float *x, float *y)
 {
@@ -385,7 +389,7 @@ static void update_window_matrix(const wmWindow *window, const ARegion *region, 
 
 void region_winrct_get_no_margin(const ARegion *region, rcti *r_rect)
 {
-  Block *block = static_cast<Block *>(region->runtime->uiblocks.first);
+  Block *block = region->runtime->uiblocks.first();
   if (block && (block->flag & BLOCK_LOOP) && (block->flag & BLOCK_PIE_MENU) == 0) {
     BLI_rcti_rctf_copy_floor(r_rect, &block->rect);
     BLI_rcti_translate(r_rect, region->winrct.xmin, region->winrct.ymin);
@@ -395,7 +399,11 @@ void region_winrct_get_no_margin(const ARegion *region, rcti *r_rect)
   }
 }
 
-/* ******************* block calc ************************* */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Block Calculation
+ * \{ */
 
 void block_translate(Block *block, float x, float y)
 {
@@ -570,6 +578,14 @@ static void block_bounds_calc_popup(
 {
   const int oldbounds = block->bounds;
 
+  /* Place the default button under the cursor. */
+  if (bounds_calc == BLOCK_BOUNDS_POPUP_MOUSE) {
+    if (const Button *but = block_active_default_button_find(block)) {
+      block->bounds_offset[0] = -(but->rect.xmin + 0.8f * BLI_rctf_size_x(&but->rect));
+      block->bounds_offset[1] = -BLI_rctf_cent_y(&but->rect);
+    }
+  }
+
   /* compute mouse position with user defined offset */
   block_bounds_calc(block);
 
@@ -689,6 +705,12 @@ void block_bounds_set_explicit(Block *block, int minx, int miny, int maxx, int m
   block->bounds_type = BLOCK_BOUNDS_NONE;
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Float Precision
+ * \{ */
+
 static float but_get_float_precision(Button *but)
 {
   if (but->type == ButtonType::Num) {
@@ -759,7 +781,11 @@ static int but_calc_float_precision(Button *but, double value)
   return calc_float_precision(prec, value);
 }
 
-/* ************** BLOCK ENDING FUNCTION ************* */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Matching from Old Block
+ * \{ */
 
 bool button_rna_equals(const Button *a, const Button *b)
 {
@@ -854,6 +880,11 @@ static bool but_equals_old(const Button *but, const Button *oldbut)
     }
   }
 
+  if (but->type == ButtonType::Label) {
+    return static_cast<const ButtonLabel *>(but)->label_type ==
+           static_cast<const ButtonLabel *>(oldbut)->label_type;
+  }
+
   return true;
 }
 
@@ -945,8 +976,8 @@ static void but_update_old_active_from_new(Button *oldbut, Button *but)
   BLI_assert(oldbut->active || oldbut->semi_modal_state);
 
   /* flags from the buttons we want to refresh, may want to add more here... */
-  const int flag_copy = BUT_REDALERT | UI_HAS_ICON | UI_SELECT_DRAW;
-  const int drawflag_copy = BUT_HAS_QUICK_TOOLTIP;
+  const int64_t flag_copy = BUT_REDALERT | BUT_DISABLED | UI_HAS_ICON | UI_SELECT_DRAW;
+  const int drawflag_copy = BUT_HAS_QUICK_TOOLTIP | BUT_NO_TOOLTIP;
 
   /* still stuff needs to be copied */
   oldbut->rect = but->rect;
@@ -956,6 +987,9 @@ static void but_update_old_active_from_new(Button *oldbut, Button *but)
   oldbut->icon = but->icon;
   oldbut->iconadd = but->iconadd;
   oldbut->alignnr = but->alignnr;
+  oldbut->custom_data = but->custom_data;
+
+  oldbut->text_direction = but->text_direction;
 
   /* typically the same pointers, but not on undo/redo */
   /* XXX some menu buttons store button itself in but->poin. Ugly */
@@ -966,7 +1000,6 @@ static void but_update_old_active_from_new(Button *oldbut, Button *but)
 
   std::swap(oldbut->apply_func, but->apply_func);
 
-  std::swap(oldbut->rename_full_func, but->rename_full_func);
   std::swap(oldbut->pushed_state_func, but->pushed_state_func);
 
   /* Move tooltip from new to old. */
@@ -982,12 +1015,20 @@ static void but_update_old_active_from_new(Button *oldbut, Button *but)
   but_extra_icons_update_from_old_but(but, oldbut);
   std::swap(but->extra_op_icons, oldbut->extra_op_icons);
 
+  std::swap(but->icon_overlay_text, oldbut->icon_overlay_text);
+
   if (oldbut->type == ButtonType::SearchMenu) {
     ButtonSearch *search_oldbut = static_cast<ButtonSearch *>(oldbut),
                  *search_but = static_cast<ButtonSearch *>(but);
 
-    std::swap(search_oldbut->arg_free_fn, search_but->arg_free_fn);
     std::swap(search_oldbut->arg, search_but->arg);
+  }
+  if (oldbut->type == ButtonType::Label) {
+    auto *label_oldbut = static_cast<ButtonLabel *>(oldbut);
+    auto *label_but = static_cast<ButtonLabel *>(but);
+    std::swap(label_oldbut->wrap_cache, label_but->wrap_cache);
+    std::swap(label_oldbut->markdown_cache, label_but->markdown_cache);
+    std::swap(label_oldbut->max_lines, label_but->max_lines);
   }
 
   /* copy hardmin for list rows to prevent 'sticking' highlight to mouse position
@@ -1021,11 +1062,24 @@ static void but_update_old_active_from_new(Button *oldbut, Button *but)
       scroll_oldbut->visual_height = scroll_but->visual_height;
       break;
     }
+    case ButtonType::Image: {
+      ButtonImage *image_oldbut = static_cast<ButtonImage *>(oldbut);
+      ButtonImage *image_but = static_cast<ButtonImage *>(but);
+      std::swap(image_oldbut->key, image_but->key);
+      break;
+    }
     case ButtonType::ViewItem: {
       ButtonViewItem *view_item_oldbut = static_cast<ButtonViewItem *>(oldbut);
       ButtonViewItem *view_item_newbut = static_cast<ButtonViewItem *>(but);
       view_item_swap_button_pointers(*view_item_newbut->view_item, *view_item_oldbut->view_item);
       std::swap(view_item_newbut->view_item, view_item_oldbut->view_item);
+      break;
+    }
+    case ButtonType::Text: {
+      ButtonText *text_oldbut = static_cast<ButtonText *>(oldbut);
+      ButtonText *text_newbut = static_cast<ButtonText *>(but);
+      std::swap(text_oldbut->rename_func, text_newbut->rename_func);
+      std::swap(text_oldbut->rename_full_func, text_newbut->rename_full_func);
       break;
     }
     default:
@@ -1087,10 +1141,10 @@ static bool but_update_from_old_block(Block *block,
 
   /* As long as old and new buttons are aligned, avoid loop-in-loop (calling #but_find_old). */
   std::unique_ptr<Button> *oldbut_uptr;
-  if (LIKELY(but_old_idx->has_value() &&
-             /* Ignore previously matched buttons. */
-             !matched_old_buttons.contains(oldblock->buttons_ptrs[**but_old_idx].get()) &&
-             but_equals_old(but, oldblock->buttons_ptrs[**but_old_idx].get())))
+  if (but_old_idx->has_value() &&
+      /* Ignore previously matched buttons. */
+      !matched_old_buttons.contains(oldblock->buttons_ptrs[**but_old_idx].get()) &&
+      but_equals_old(but, oldblock->buttons_ptrs[**but_old_idx].get())) [[likely]]
   {
     oldbut_uptr = &oldblock->buttons_ptrs[**but_old_idx];
   }
@@ -1140,7 +1194,7 @@ static bool but_update_from_old_block(Block *block,
 
     but_update_old_active_from_new(oldbut, but);
 
-    if (!BLI_listbase_is_empty(&block->butstore)) {
+    if (!block->butstore.is_empty()) {
       butstore_register_update(block, oldbut, but);
     }
 
@@ -1148,7 +1202,7 @@ static bool but_update_from_old_block(Block *block,
   }
   else {
     matched_old_buttons.add(oldbut);
-    int flag_copy = BUT_DRAG_MULTI;
+    int64_t flag_copy = BUT_DRAG_MULTI;
 
     /* Stupid special case: The active button may be inside (as in, overlapped on top) a row
      * button which we also want to keep highlighted then. */
@@ -1161,6 +1215,12 @@ static bool but_update_from_old_block(Block *block,
 
   return found_active;
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Activation & Execution
+ * \{ */
 
 bool button_active_only_ex(
     const bContext *C, ARegion *region, Block *block, Button *but, const bool remove_on_failure)
@@ -1257,12 +1317,19 @@ static bool but_is_rna_undo(const Button *but)
 
   /* No owner or type known. Assume we do not undo push as it may be a property from
    * the preferences stored outside datablocks. */
-  if (but->rnapoin.owner_id == nullptr || but->rnapoin.type == nullptr) {
+  if (!but->rnapoin.has_owner_id() || !but->rnapoin.has_type()) {
     return false;
   }
 
-  return ID_CHECK_UNDO(but->rnapoin.owner_id) && RNA_struct_undo_check(but->rnapoin.type);
+  return ID_CHECK_UNDO(but->rnapoin.owner_id) &&
+         RNA_property_undo_check(but->rnaprop, but->rnapoin.type);
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Menu Key Accelerators
+ * \{ */
 
 /* assigns automatic keybindings to menu items for fast access
  * (underline key in menu) */
@@ -1377,6 +1444,8 @@ void button_add_shortcut(Button *but, const char *shortcut_str, const bool do_st
   but->flag |= BUT_HAS_SEP_CHAR;
   button_update(but);
 }
+
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Find Key Shortcut for Button
@@ -1518,7 +1587,7 @@ static std::optional<std::string> but_event_property_operator_string(const bCont
              def_but_rna__panel_type,
              def_but_rna__menu_type))
     {
-      prop_enum_value = int(but->hardmin);
+      prop_enum_value = but->retval;
       ptr = &but_parent->rnapoin;
       prop = but_parent->rnaprop;
       prop_enum_value_ok = true;
@@ -1688,6 +1757,10 @@ static std::string but_pie_direction_string(const Button *but)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Menu Block Shortcuts
+ * \{ */
+
 static void menu_block_set_keymaps(const bContext *C, Block *block)
 {
   BLI_assert(block->flag & (BLOCK_LOOP | BLOCK_SHOW_SHORTCUT_ALWAYS));
@@ -1736,18 +1809,26 @@ static void menu_block_set_keymaps(const bContext *C, Block *block)
   }
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Library Override Flag
+ * \{ */
+
 void button_override_flag(Main *bmain, Button *but)
 {
-  const uint override_status = RNA_property_override_library_status(
+  const eRNAOverrideStatus override_status = RNA_property_override_library_status(
       bmain, &but->rnapoin, but->rnaprop, but->rnaindex);
 
-  if (override_status & RNA_OVERRIDE_STATUS_OVERRIDDEN) {
+  if (flag_is_set(override_status, eRNAOverrideStatus::LibOverridden)) {
     but->flag |= BUT_OVERRIDDEN;
   }
   else {
     but->flag &= ~BUT_OVERRIDDEN;
   }
 }
+
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Button Extra Operator Icons
@@ -1802,7 +1883,7 @@ void button_extra_operator_icons_free(Button *but)
   for (ButtonExtraOpIcon &op_icon : but->extra_op_icons.items_mutable()) {
     but_extra_operator_icon_free(&op_icon);
   }
-  BLI_listbase_clear(&but->extra_op_icons);
+  but->extra_op_icons.clear_no_delete();
 }
 
 PointerRNA *button_extra_operator_icon_add(Button *but,
@@ -1969,13 +2050,17 @@ static void but_predefined_extra_operator_icons_add(Button *but)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Block Ending
+ * \{ */
+
 void block_update_from_old(const bContext *C, Block *block)
 {
   if (!block->oldblock) {
     return;
   }
 
-  if (BLI_listbase_is_empty(&block->oldblock->butstore) == false) {
+  if (block->oldblock->butstore.is_empty() == false) {
     butstore_update(block);
   }
 
@@ -2029,7 +2114,7 @@ bool button_context_poll_operator_ex(bContext *C,
                                      const wmOperatorCallParams *optype_params)
 {
   bool result;
-  int old_but_flag = 0;
+  int64_t old_but_flag = 0;
 
   const bContextStore *previous_ctx = CTX_store_get(C);
   if (but) {
@@ -2069,6 +2154,19 @@ bool button_context_poll_operator(bContext *C, wmOperatorType *ot, const Button 
   return button_context_poll_operator_ex(C, but, &params);
 }
 
+void block_post_layout_callbacks_exec(const bContext *C, ARegion *region, Block *block)
+{
+  BLI_assert(block->active);
+  for (const std::function<void(const bContext &C, ui::Block &block)> &callback :
+       region->runtime->post_block_layout_fns)
+  {
+    if (!block_is_search_only(block)) {
+      callback(*C, *block);
+    }
+  }
+  block->post_block_layout_fns_pending = false;
+}
+
 void block_end_ex(const bContext *C,
                   Main *bmain,
                   wmWindow *window,
@@ -2077,7 +2175,8 @@ void block_end_ex(const bContext *C,
                   Depsgraph *depsgraph,
                   Block *block,
                   const int xy[2],
-                  int r_xy[2])
+                  int r_xy[2],
+                  bool postpone_callbacks)
 {
   BLI_assert(block->active);
 
@@ -2123,7 +2222,7 @@ void block_end_ex(const bContext *C,
   }
 
   /* handle pending stuff */
-  if (block->layouts.first) {
+  if (block->layouts.first_) {
     block_layout_resolve(block);
   }
   block_align_calc(block, region);
@@ -2182,9 +2281,15 @@ void block_end_ex(const bContext *C,
   update_flexible_spacing(region, block);
 
   block->endblock = true;
+  if (!postpone_callbacks) {
+    block_post_layout_callbacks_exec(C, region, block);
+  }
+  else {
+    block->post_block_layout_fns_pending = true;
+  }
 }
 
-void block_end(const bContext *C, Block *block)
+void block_end(const bContext *C, Block *block, bool postpone_callbacks)
 {
   wmWindow *window = CTX_wm_window(C);
 
@@ -2196,10 +2301,15 @@ void block_end(const bContext *C, Block *block)
                CTX_data_depsgraph_pointer(C),
                block,
                window->runtime->eventstate->xy,
-               nullptr);
+               nullptr,
+               postpone_callbacks);
 }
 
-/* ************** BLOCK DRAWING FUNCTION ************* */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Block Drawing
+ * \{ */
 
 void fontscale(float *points, float aspect)
 {
@@ -2343,6 +2453,12 @@ void block_draw(const bContext *C, Block *block)
   GPU_matrix_pop();
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Message Bus Subscription
+ * \{ */
+
 static void block_message_subscribe(ARegion *region, wmMsgBus *mbus, Block *block)
 {
   Button *but_prev = nullptr;
@@ -2374,7 +2490,11 @@ void region_message_subscribe(ARegion *region, wmMsgBus *mbus)
   }
 }
 
-/* ************* EVENTS ************* */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Pushed State
+ * \{ */
 
 int button_is_pushed_ex(Button *but, double *value)
 {
@@ -2491,7 +2611,11 @@ static void but_update_select_flag(Button *but, double *value)
   }
 }
 
-/* ************************************************ */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Block Lock
+ * \{ */
 
 void block_lock_set(Block *block, bool val, const char *lockstr)
 {
@@ -2507,9 +2631,14 @@ void block_lock_clear(Block *block)
   block->lockstr = nullptr;
 }
 
-/* *********************** data get/set ***********************
- * this either works with the pointed to data, or can work with
- * an edit override pointer while dragging for example */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Data Get/Set
+ *
+ * This either works with the pointed to data, or can work with
+ * an edit override pointer while dragging for example.
+ * \{ */
 
 void button_v3_get(Button *but, float vec[3])
 {
@@ -2726,11 +2855,6 @@ bool button_is_compatible(const Button *but_a, const Button *but_b)
   }
 
   if (but_a->rnaprop) {
-    /* skip 'rnapoin.data', 'rnapoin.owner_id'
-     * allow different data to have the same props edited at once */
-    if (but_a->rnapoin.type != but_b->rnapoin.type) {
-      return false;
-    }
     if (RNA_property_type(but_a->rnaprop) != RNA_property_type(but_b->rnaprop)) {
       return false;
     }
@@ -2760,7 +2884,7 @@ bool button_supports_cycling(const Button *but)
                ButtonType::ListBox) ||
           (but->type == ButtonType::Menu && button_menu_step_poll(but)) ||
           (but->type == ButtonType::Color &&
-           (static_cast<ButtonColor *>(const_cast<Button *>(but)))->is_pallete_color) ||
+           (static_cast<ButtonColor *>(const_cast<Button *>(but)))->is_palette_color) ||
           (but->menu_step_func != nullptr));
 }
 
@@ -2771,7 +2895,7 @@ double button_value_get(Button *but)
   if (but->editval) {
     return *(but->editval);
   }
-  if (but->poin == nullptr && but->rnapoin.data == nullptr) {
+  if (but->poin == nullptr && !but->rnapoin) {
     return 0.0;
   }
 
@@ -2983,11 +3107,16 @@ void button_convert_to_unit_alt_name(Button *but, char *str, size_t str_maxncpy)
 /**
  * \param float_precision: Override the button precision.
  */
-static void get_but_string_unit(
-    Button *but, char *str, int str_maxncpy, double value, bool pad, int float_precision)
+static void get_but_string_unit(Button *but,
+                                char *str,
+                                int str_maxncpy,
+                                double value,
+                                bool pad,
+                                int float_precision,
+                                bool do_suffix)
 {
   const UnitSettings *unit = but->block->unit;
-  const int unit_type = button_unit_type_get(but);
+  const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
   int precision;
 
   BLI_assert(unit->scale_length > 0.0f);
@@ -3011,9 +3140,10 @@ static void get_but_string_unit(
                            str_maxncpy,
                            get_but_scale_unit(but, value),
                            precision,
-                           RNA_SUBTYPE_UNIT_VALUE(unit_type),
+                           unit_type,
                            *unit,
-                           pad);
+                           pad,
+                           do_suffix);
 }
 
 static float get_but_step_unit(Button *but, float step_default)
@@ -3057,6 +3187,28 @@ static std::string textbox_string_get(ButtonTextBox *textbox)
   BLI_assert(textbox->rnaprop);
   BLI_assert((RNA_property_type(textbox->rnaprop) == PROP_STRING));
   return RNA_property_string_get(&textbox->rnapoin, textbox->rnaprop);
+}
+
+/**
+ * Returns true if the unit should be included in the number edit string.
+ */
+static bool button_edit_string_include_unit_suffix(const Button *button)
+{
+  const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(button));
+  if (BKE_unit_is_adaptive(*button->block->unit, unit_type)) {
+    /* Include the unit in the edit string when the unit is adaptive. */
+    return true;
+  }
+  PropertySubType subtype = PROP_NONE;
+  if (button->rnaprop) {
+    subtype = RNA_property_subtype(button->rnaprop);
+  }
+  if (subtype == PROP_TIME_ABSOLUTE) {
+    /* Include the unit in the edit string when the property uses absolute time (independent of the
+     * scene settings). */
+    return true;
+  }
+  return false;
 }
 
 void button_string_get_ex(Button *but,
@@ -3163,7 +3315,8 @@ void button_string_get_ex(Button *but,
       }
 
       if (button_is_unit(but)) {
-        get_but_string_unit(but, str, str_maxncpy, value, false, prec);
+        const bool include_unit_suffix = button_edit_string_include_unit_suffix(but);
+        get_but_string_unit(but, str, str_maxncpy, value, false, prec, include_unit_suffix);
       }
       else if (subtype == PROP_FACTOR) {
         if (U.factor_display_type == USER_FACTOR_AS_FACTOR) {
@@ -3253,7 +3406,7 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
     BLI_assert(0);
   }
 
-  if (UNLIKELY(str == nullptr)) {
+  if (str == nullptr) [[unlikely]] {
     /* should never happen, paranoid check */
     *r_str_size = 1;
     str = BLI_strdup("");
@@ -3368,7 +3521,7 @@ bool button_string_eval_number(bContext *C, const Button *but, const char *str, 
 
 bool button_string_set(bContext *C, Button *but, const char *str)
 {
-  if (but->rnaprop && but->rnapoin.data &&
+  if (but->rnaprop && but->rnapoin &&
       ELEM(but->type, ButtonType::Text, ButtonType::TextBox, ButtonType::SearchMenu))
   {
     if (RNA_property_editable(&but->rnapoin, but->rnaprop)) {
@@ -3377,8 +3530,10 @@ bool button_string_set(bContext *C, Button *but, const char *str)
       if (type == PROP_STRING) {
         /* RNA string, only set it if full rename callback is not defined, otherwise just store the
          * user-defined new name to call the callback later. */
-        if (but->rename_full_func) {
-          but->rename_full_new = str;
+        ButtonText *text_button = but->type == ButtonType::Text ? static_cast<ButtonText *>(but) :
+                                                                  nullptr;
+        if (text_button && text_button->rename_full_func) {
+          text_button->rename_full_new = str;
         }
         else {
           RNA_property_string_set(&but->rnapoin, but->rnaprop, str);
@@ -3388,7 +3543,7 @@ bool button_string_set(bContext *C, Button *but, const char *str)
 
       if (type == PROP_POINTER) {
         if (str[0] == '\0') {
-          RNA_property_pointer_set(&but->rnapoin, but->rnaprop, PointerRNA_NULL, nullptr);
+          RNA_property_pointer_set(&but->rnapoin, but->rnaprop, {}, nullptr);
           return true;
         }
 
@@ -3664,7 +3819,11 @@ void button_range_set_soft(Button *but)
   }
 }
 
-/* ******************* Free ********************/
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button & Block Free
+ * \{ */
 
 /**
  * Free data specific to a certain button type.
@@ -3678,10 +3837,6 @@ static void but_free_type_specific(Button *but)
       ButtonSearch *search_but = static_cast<ButtonSearch *>(but);
       MEM_SAFE_DELETE(search_but->item_active_str);
 
-      if (search_but->arg_free_fn) {
-        search_but->arg_free_fn(search_but->arg);
-        search_but->arg = nullptr;
-      }
       break;
     }
     default:
@@ -3709,9 +3864,7 @@ static void but_free(const bContext *C, Button *but)
     but->tip_arg_free(but->tip_arg);
   }
 
-  if (but->hold_argN) {
-    MEM_delete_void(but->hold_argN);
-  }
+  MEM_delete(but->hold_arg);
 
   if (but->placeholder) {
     MEM_delete(but->placeholder);
@@ -3776,6 +3929,8 @@ void block_set_active_operator(Block *block, wmOperator *op, const bool free)
 
 void block_free(const bContext *C, Block *block)
 {
+  BLI_assert(!block->post_block_layout_fns_pending);
+
   butstore_clear(block);
 
   for (Button &but : block->buttons()) {
@@ -3793,14 +3948,20 @@ void block_free(const bContext *C, Block *block)
 
   block_free_active_operator(block);
 
-  BLI_freelistN(&block->saferct);
-  BLI_freelistN(&block->color_pickers.list);
-  BLI_freelistN(&block->dynamic_listeners);
+  block->saferct.free_no_destruct();
+  block->color_pickers.list.free_no_destruct();
+  block->dynamic_listeners.free_no_destruct();
 
   block_free_views(block);
 
   MEM_delete(block);
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Block List
+ * \{ */
 
 void block_listen(const Block *block, const wmRegionListenerParams *listener_params)
 {
@@ -3872,6 +4033,12 @@ void blocklist_free_inactive(const bContext *C, ARegion *region)
     }
   }
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Block Begin
+ * \{ */
 
 void block_region_set(Block *block, ARegion *region)
 {
@@ -3987,6 +4154,12 @@ void block_set_search_only(Block *block, bool search_only)
   SET_FLAG_FROM_TEST(block->flag, search_only, BLOCK_SEARCH_ONLY);
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Update
+ * \{ */
+
 static void but_build_drawstr_float(Button *but, double value)
 {
   PropertySubType subtype = PROP_NONE;
@@ -4023,7 +4196,7 @@ static void but_build_drawstr_float(Button *but, double value)
   }
   else if (button_is_unit(but)) {
     char new_str[UI_MAX_DRAW_STR];
-    get_but_string_unit(but, new_str, sizeof(new_str), value, true, -1);
+    get_but_string_unit(but, new_str, sizeof(new_str), value, true, -1, true);
     but->drawstr = but->str + new_str;
   }
   else {
@@ -4262,6 +4435,12 @@ void block_cm_to_display_space_v3(Block *block, float pixel[3])
   IMB_colormanagement_scene_linear_to_display_v3(pixel, display);
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Definition
+ * \{ */
+
 /**
  * Factory function: Allocate button and set #Button.type.
  */
@@ -4272,6 +4451,9 @@ static std::unique_ptr<Button> but_new(const ButtonType type)
   switch (type) {
     case ButtonType::TextBox:
       but = std::make_unique<ButtonTextBox>();
+      break;
+    case ButtonType::Text:
+      but = std::make_unique<ButtonText>();
       break;
     case ButtonType::Num:
       but = std::make_unique<ButtonNumber>();
@@ -4320,6 +4502,9 @@ static std::unique_ptr<Button> but_new(const ButtonType type)
       break;
     case ButtonType::Scroll:
       but = std::make_unique<ButtonScrollBar>();
+      break;
+    case ButtonType::Image:
+      but = std::make_unique<ButtonImage>();
       break;
     case ButtonType::Menu:
       ATTR_FALLTHROUGH;
@@ -4495,7 +4680,7 @@ static Button *def_but(Block *block,
   return but;
 }
 
-void def_but_icon(Button *but, const int icon, const int flag)
+void def_but_icon(Button *but, const int icon, const int64_t flag)
 {
   if (icon) {
     icon_ensure_deferred(
@@ -4608,8 +4793,7 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
     rows = totitems;
   }
 
-  const char *title = RNA_property_ui_name(
-      but->rnaprop, RNA_pointer_is_null(&but->rnapoin) ? nullptr : &but->rnapoin);
+  const char *title = RNA_property_ui_name(but->rnaprop, but->rnapoin ? &but->rnapoin : nullptr);
 
   /* Is there a non-blank label before this button on the same row? */
   Button *but_prev = but->block->prev_but(but);
@@ -4722,7 +4906,6 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
                                     UI_UNIT_Y,
                                     &handle->retvalue,
                                     description_static);
-        button_retval_set(item_but, B_NOP);
       }
       else {
         item_but = uiDefButV(block,
@@ -4733,28 +4916,24 @@ static void def_but_rna__menu(bContext *C, Layout *layout, void *but_p)
                              UI_UNIT_X * 5,
                              UI_UNIT_X,
                              &handle->retvalue,
-                             item->value,
+                             0.0,
                              0.0,
                              description_static);
-        button_retval_set(item_but, B_NOP);
       }
       if (item->value == current_value) {
         item_but->flag |= UI_SELECT_DRAW;
       }
 
-      /* "hardmin" is used to store the value of the enum item. */
-      item_but->hardmin = float(item->value);
+      button_enum_prop_value_set(item_but, item->value);
 
       if (use_enum_copy_description) {
         if (item->description && item->description[0]) {
-          char *description_copy = BLI_strdup(item->description);
           button_func_tooltip_set(
               item_but,
               [](bContext * /*C*/, void *argN, const StringRef /*tip*/) -> std::string {
-                return static_cast<const char *>(argN);
+                return *static_cast<const std::string *>(argN);
               },
-              description_copy,
-              MEM_delete_void);
+              MEM_new<std::string>(__func__, item->description));
         }
       }
     }
@@ -4791,9 +4970,9 @@ void button_rna_menu_convert_to_panel_type(Button *but, const char *panel_type)
   but->funcN = nullptr;
 
   but->menu_create_func = def_but_rna__panel_type;
-  but->func_argN = BLI_strdup(panel_type);
-  but->func_argN_free_fn = MEM_delete_void;
-  but->func_argN_copy_fn = MEM_dupalloc_void;
+  but->func_argN = MEM_new<std::string>(__func__, panel_type);
+  but->func_argN_free_fn = but_func_argN_free<std::string>;
+  but->func_argN_copy_fn = but_func_argN_copy<std::string>;
 }
 
 bool button_menu_draw_as_popover(const Button *but)
@@ -4804,14 +4983,14 @@ bool button_menu_draw_as_popover(const Button *but)
 static void def_but_rna__menu_type(bContext *C, Layout *layout, void *but_p)
 {
   Button *but = static_cast<Button *>(but_p);
-  const char *menu_type = static_cast<const char *>(but->func_argN);
+  const std::string &menu_type = *static_cast<const std::string *>(but->func_argN);
   MenuType *mt = WM_menutype_find(menu_type, true);
   if (mt) {
     item_menutype_func(C, layout, mt);
   }
   else {
     char msg[256];
-    SNPRINTF_UTF8(msg, RPT_("Missing Menu: %s"), menu_type);
+    SNPRINTF_UTF8(msg, RPT_("Missing Menu: %s"), menu_type.c_str());
     layout->label(msg, ICON_NONE);
   }
 }
@@ -4829,9 +5008,9 @@ void button_rna_menu_convert_to_menu_type(Button *but, const char *menu_type)
   but->funcN = nullptr;
 
   but->menu_create_func = def_but_rna__menu_type;
-  but->func_argN_free_fn = MEM_delete_void;
-  but->func_argN_copy_fn = MEM_dupalloc_void;
-  but->func_argN = BLI_strdup(menu_type);
+  but->func_argN_free_fn = but_func_argN_free<std::string>;
+  but->func_argN_copy_fn = but_func_argN_copy<std::string>;
+  but->func_argN = MEM_new<std::string>(__func__, menu_type);
 }
 
 static void but_submenu_enable(Block *block, Button *but)
@@ -5003,7 +5182,7 @@ static Button *def_but_rna(Block *block,
   }
 
   const char *info;
-  if (but->rnapoin.data && !RNA_property_editable_info(&but->rnapoin, prop, &info)) {
+  if (but->rnapoin && !RNA_property_editable_info(&but->rnapoin, prop, &info)) {
     button_disable(but, info);
   }
 
@@ -5011,7 +5190,7 @@ static Button *def_but_rna(Block *block,
     /* If the button shows an ID, automatically set it as focused in context so operators can
      * access it. */
     const PointerRNA pptr = RNA_property_pointer_get(ptr, prop);
-    if (pptr.data && RNA_struct_is_ID(pptr.type)) {
+    if (pptr && RNA_struct_is_ID(pptr.type)) {
       but->context = CTX_store_add(block->contexts, "id", &pptr);
     }
   }
@@ -5085,7 +5264,6 @@ static Button *def_but_operator_ptr(Block *block,
   }
 
   Button *but = def_but(block, type, str, x, y, width, height, nullptr, 0, 0, tip);
-  button_retval_set(but, -1);
   button_operator_set(but, ot, opcontext);
 
   /* Enable quick tooltip label if this is a tool button without a label. */
@@ -5099,6 +5277,12 @@ static Button *def_but_operator_ptr(Block *block,
 
   return but;
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Definition Wrappers
+ * \{ */
 
 Button *uiDefBut(Block *block,
                  ButtonTypeWithPointerType but_and_ptr_type,
@@ -5145,10 +5329,15 @@ Button *uiDefButAlert(Block *block, AlertIcon icon, int x, int y, short width, s
       theme::get_color_4ubv(TH_ERROR, color);
       return uiDefButImage(block, ibuf, x, y, ibuf->x, ibuf->y, color);
     }
-    bTheme *btheme = theme::theme_get();
+    const bTheme *btheme = theme::theme_get();
     return uiDefButImage(block, ibuf, x, y, ibuf->x, ibuf->y, btheme->tui.wcol_menu_back.text);
   }
   return nullptr;
+}
+
+void button_enum_prop_value_set(Button *but, int retval)
+{
+  but->retval = retval;
 }
 
 void button_retval_set(Button *but, int retval)
@@ -5156,7 +5345,12 @@ void button_retval_set(Button *but, int retval)
   but->retval = retval;
 }
 
-/* Auto-complete helper functions. */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Auto-Complete
+ * \{ */
+
 struct AutoComplete {
   size_t maxncpy;
   int matches;
@@ -5182,7 +5376,7 @@ void autocomplete_update_name(AutoComplete *autocpl, const StringRef name)
   char *truncate = autocpl->truncate;
   const char *startname = autocpl->startname;
   int match_index = 0;
-  for (int a = 0; a < autocpl->maxncpy - 1; a++) {
+  for (int a = 0; a < std::min<size_t>(name.size(), autocpl->maxncpy) - 1; a++) {
     if (startname[a] == 0 || startname[a] != name[a]) {
       match_index = a;
       break;
@@ -5234,6 +5428,12 @@ int autocomplete_end(AutoComplete *autocpl, char *autoname)
   return match;
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Preview Tiles
+ * \{ */
+
 #define PREVIEW_TILE_PAD (0.225f * UI_UNIT_X)
 
 int preview_tile_size_x(const int size_px)
@@ -5258,6 +5458,12 @@ int preview_tile_size_y_no_label(const int size_px)
 }
 
 #undef PREVIEW_TILE_PAD
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name RNA & Operator Button Wrappers
+ * \{ */
 
 static void but_update_and_icon_set(Button *but, int icon)
 {
@@ -5563,16 +5769,18 @@ void button_operator_set_never_call(Button *but)
   but->operator_never_call = true;
 }
 
-/* END Button containing both string label and icon */
+/** \} */
 
-/* cruft to make Block and Button private */
+/* -------------------------------------------------------------------- */
+/** \name Block & Button Flags
+ * \{ */
 
 int blocklist_min_y_get(ListBaseT<Block> *lb)
 {
   int min = 0;
 
   for (Block &block : *lb) {
-    if (&block == lb->first || block.rect.ymin < min) {
+    if (&block == lb->first_ || block.rect.ymin < min) {
       min = block.rect.ymin;
     }
   }
@@ -5595,22 +5803,17 @@ void block_flag_disable(Block *block, int flag)
   block->flag &= ~flag;
 }
 
-void button_flag_enable(Button *but, int flag)
+void button_flag_enable(Button *but, int64_t flag)
 {
   but->flag |= flag;
 }
 
-void button_flag2_enable(Button *but, int flag)
-{
-  but->flag2 |= flag;
-}
-
-void button_flag_disable(Button *but, int flag)
+void button_flag_disable(Button *but, int64_t flag)
 {
   but->flag &= ~flag;
 }
 
-bool button_flag_is_set(Button *but, int flag)
+bool button_flag_is_set(Button *but, int64_t flag)
 {
   return (but->flag & flag) != 0;
 }
@@ -5697,12 +5900,6 @@ const char *button_placeholder_get(Button *but)
   return placeholder;
 }
 
-void button_clear_selection(Button *but)
-{
-  but->selsta = 0;
-  but->selend = 0;
-}
-
 void button_type_set_menu_from_pulldown(Button *but)
 {
   BLI_assert(but->type == ButtonType::Pulldown);
@@ -5724,6 +5921,12 @@ PointerRNA *button_operator_ptr_ensure(Button *but)
 
   return but->opptr;
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Context & Callbacks
+ * \{ */
 
 void button_context_ptr_set(Block *block, Button *but, const StringRef name, const PointerRNA *ptr)
 {
@@ -5838,16 +6041,20 @@ void button_poin_menu_argN_set(Button *but,
   but->func_argN_copy_fn = func_argN_copy_fn;
 }
 
-void button_func_rename_set(Button *but, ButtonHandleRenameFunc func, void *arg1)
+void text_button_func_rename_set(
+    Button *but, std::function<void(bContext &C, StringRefNull oldname)> rename_func)
 {
-  but->rename_func = func;
-  but->rename_arg1 = arg1;
+  BLI_assert(but->type == ButtonType::Text);
+  auto *text_button = static_cast<ButtonText *>(but);
+  text_button->rename_func = std::move(rename_func);
 }
 
-void button_func_rename_full_set(Button *but,
-                                 std::function<void(std::string &new_name)> rename_full_func)
+void text_button_func_rename_full_set(Button *but,
+                                      std::function<void(StringRefNull new_name)> rename_full_fun)
 {
-  but->rename_full_func = std::move(rename_full_func);
+  BLI_assert(but->type == ButtonType::Text);
+  auto *text_button = static_cast<ButtonText *>(but);
+  text_button->rename_full_func = std::move(rename_full_fun);
 }
 
 void button_func_drawextra_set(Block *block,
@@ -5936,6 +6143,12 @@ void button_func_pushed_state_set(Button *but, std::function<bool(const Button &
   but->pushed_state_func = std::move(func);
   button_update(but);
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Menu & Block Buttons
+ * \{ */
 
 Button *uiDefBlockBut(Block *block,
                       BlockCreateFunc func,
@@ -6061,6 +6274,12 @@ Button *uiDefIconBlockBut(Block *block,
   return but;
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Search Buttons
+ * \{ */
+
 Button *uiDefSearchBut(Block *block,
                        void *arg,
                        int icon,
@@ -6087,8 +6306,8 @@ void button_func_search_set(Button *but,
                             ButtonSearchCreateFn search_create_fn,
                             ButtonSearchUpdateFn search_update_fn,
                             void *arg,
-                            const bool free_arg,
                             FreeArgFunc search_arg_free_fn,
+                            ButtonArgNCopy search_arg_copy_fn,
                             ButtonHandleFunc search_exec_fn,
                             void *active)
 {
@@ -6102,17 +6321,15 @@ void button_func_search_set(Button *but,
     search_create_fn = searchbox_create_generic;
   }
 
-  if (search_but->arg_free_fn != nullptr) {
-    search_but->arg_free_fn(search_but->arg);
-    search_but->arg = nullptr;
-  }
-
   search_but->popup_create_fn = search_create_fn;
   search_but->items_update_fn = search_update_fn;
   search_but->item_active = active;
 
-  search_but->arg = arg;
-  search_but->arg_free_fn = search_arg_free_fn;
+  search_but->arg = std::shared_ptr<void>(
+      arg,
+      search_arg_free_fn ?
+          search_arg_free_fn :
+          [](void *) { /* Pointer does not need freeing, do nothing in the deleter callback. */ });
 
   if (search_exec_fn) {
 #ifndef NDEBUG
@@ -6123,11 +6340,22 @@ void button_func_search_set(Button *but,
     }
 #endif
     /* Handling will pass the active item as arg2 later, so keep it nullptr here. */
-    if (free_arg) {
-      button_funcN_set(but, search_exec_fn, search_but->arg, nullptr);
+    if (search_arg_copy_fn) {
+      /* XXX This is only done so `but_equals_old()` can recognize this button over redraws,
+       * otherwise interaction breaks entirely. Unlike #button_funcN_set(), #button_func_set() sets
+       * arg1, which takes part in the comparison, so the pointer needs to be stable over redraws.
+       * #button_funcN_set() doesn't set it, but takes ownership of the memory and frees it later.
+       * So give it a duplicate of the memory. */
+      BLI_assert(search_arg_free_fn);
+      button_funcN_set(but,
+                       search_exec_fn,
+                       search_arg_copy_fn(search_but->arg.get()),
+                       nullptr,
+                       search_arg_free_fn,
+                       search_arg_copy_fn);
     }
     else {
-      button_func_set(but, search_exec_fn, search_but->arg, nullptr);
+      button_func_set(but, search_exec_fn, search_but->arg.get(), nullptr);
     }
   }
 
@@ -6263,7 +6491,7 @@ Button *uiDefSearchButO_ptr(Block *block,
                          searchbox_create_generic,
                          operator_enum_search_update_fn,
                          but,
-                         false,
+                         nullptr,
                          nullptr,
                          operator_enum_search_exec_fn,
                          nullptr);
@@ -6280,9 +6508,20 @@ Button *uiDefSearchButO_ptr(Block *block,
   return but;
 }
 
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Property Setters
+ * \{ */
+
 void button_hint_drawstr_set(Button *but, const char *string)
 {
   button_add_shortcut(but, string, false);
+}
+
+void button_icon_scale_set(Button *but, const float scale)
+{
+  but->icon_scale = scale;
 }
 
 void button_icon_indicator_number_set(Button *but, const int indicator_number)
@@ -6305,6 +6544,14 @@ void button_node_link_set(Button *but, bNodeSocket *socket, const float draw_col
   but->flag |= BUT_NODE_LINK;
   but->custom_data = socket;
   rgba_float_to_uchar(but->col, draw_color);
+}
+
+void button_pushbutton_draw_as_overlay_set(Button *but, const bool value)
+{
+  ButtonPush *but_push = static_cast<ButtonPush *>(but);
+  BLI_assert(but->type == ButtonType::But);
+
+  but_push->draw_as_overlay = value;
 }
 
 void button_number_step_size_set(Button *but, float step_size)
@@ -6391,11 +6638,18 @@ void button_focus_on_enter_event(wmWindow *win, Button *but)
   WM_event_add(win, &event);
 }
 
-void button_func_hold_set(Button *but, ButtonHandleHoldFunc func, void *argN)
+void button_func_hold_set(Button *but, ButtonHandleHoldFunc func, std::string arg)
 {
   but->hold_func = func;
-  but->hold_argN = argN;
+  MEM_delete(but->hold_arg);
+  but->hold_arg = MEM_new<std::string>(__func__, std::move(arg));
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button String Access
+ * \{ */
 
 std::optional<EnumPropertyItem> button_rna_enum_item_get(bContext &C, Button &but)
 {
@@ -6449,7 +6703,7 @@ std::string button_string_get_rna_property_identifier(const Button &but)
 
 std::string button_string_get_rna_struct_identifier(const Button &but)
 {
-  if (but.rnaprop && but.rnapoin.data) {
+  if (but.rnaprop && but.rnapoin) {
     return RNA_struct_identifier(but.rnapoin.type);
   }
   if (but.optype) {
@@ -6622,7 +6876,11 @@ std::string button_extra_icon_string_get_operator_keymap(const bContext &C,
   return but_extra_icon_event_operator_string(&C, &extra_icon).value_or("");
 }
 
-/* Program Init/Exit */
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Init / Exit
+ * \{ */
 
 void init()
 {
@@ -6646,7 +6904,7 @@ void update_text_styles()
     return;
   }
 
-  uiStyle *style = static_cast<uiStyle *>(U.uistyles.first);
+  uiStyle *style = U.uistyles.first();
   const int weight = BLF_default_weight(0);
   style->paneltitle.character_weight = weight;
   style->grouplabel.character_weight = weight;
@@ -6664,6 +6922,12 @@ void interface_tag_script_reload()
 {
   interface_tag_script_reload_queries();
 }
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Button Utilities
+ * \{ */
 
 int button_text_padding(const Button *button)
 {
@@ -6701,5 +6965,7 @@ std::string button_get_link(const Button *button, bContext *C)
   return "";
 #endif
 }
+
+/** \} */
 
 }  // namespace blender::ui
