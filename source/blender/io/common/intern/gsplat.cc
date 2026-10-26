@@ -16,7 +16,7 @@ GsplatMutableAttributeAccessor::GsplatMutableAttributeAccessor(PointCloud &point
 {
   radiance_base_attr_ = attributes_.ensure_for_write_span<float4>("radiance:base",
                                                                   bke::AttrDomain::Point);
-  scales_attr_ = attributes_.lookup_or_add_for_write_span<float3>("scale", bke::AttrDomain::Point);
+  scales_attr_ = attributes_.ensure_for_write_span<float3>("scale", bke::AttrDomain::Point);
   rotations_attr_ = attributes_.ensure_for_write_span<math::Quaternion>("rotation",
                                                                         bke::AttrDomain::Point);
 
