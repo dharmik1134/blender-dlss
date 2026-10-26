@@ -89,6 +89,7 @@ static wmOperatorStatus project_new_exec(bContext *C, wmOperator *op)
     BKE_reportf(op->reports, RPT_ERROR, "Failed to write project config in \"%s\"", root_path);
     return OPERATOR_CANCELLED;
   }
+  /* Force full redraw of all windows, and refresh their title. */
   WM_main_add_notifier(NC_WINDOW, nullptr);
   WM_main_add_notifier(NC_WM | ND_PROJECT_CHANGED, nullptr);
 
@@ -163,6 +164,10 @@ static wmOperatorStatus project_open_exec(bContext *C, wmOperator *op)
     return OPERATOR_CANCELLED;
   }
 
+  /* Force full redraw of all windows, and refresh their title. */
+  WM_main_add_notifier(NC_WINDOW, nullptr);
+  WM_main_add_notifier(NC_WM | ND_PROJECT_CHANGED, nullptr);
+
   if (!G.background) {
     BKE_blender_project_recent_update(CTX_data_main(C));
   }
@@ -233,6 +238,10 @@ static wmOperatorStatus project_close_exec(bContext *C, wmOperator *op)
   BKE_blender_project_clear();
   WM_operator_name_call(
       C, "WM_OT_read_homefile", wm::OpCallContext::ExecDefault, nullptr, nullptr);
+
+  /* Force full redraw of all windows, and refresh their title. */
+  WM_main_add_notifier(NC_WINDOW, nullptr);
+  WM_main_add_notifier(NC_WM | ND_PROJECT_CHANGED, nullptr);
 
   if (op->flag & OP_IS_INVOKE) {
     WM_init_splash(C);
@@ -516,6 +525,7 @@ static wmOperatorStatus project_asset_library_remove_exec(bContext *C, wmOperato
   U.runtime.is_dirty = true;
   project_mark_dirty(bmain);
 
+  /* Force full redraw of all windows. */
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
 
   return OPERATOR_FINISHED;
@@ -591,6 +601,7 @@ static wmOperatorStatus project_variable_add_exec(bContext *C, wmOperator *op)
     }
     project->active_variable_index = project->variables.size() - 1;
   });
+  /* Force full redraw of all windows. */
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
 
   return OPERATOR_FINISHED;
@@ -636,6 +647,7 @@ static wmOperatorStatus project_variable_remove_exec(bContext *C, wmOperator * /
   BKE_blender_project_write_callback(bmain, [](bke::BlenderProject *project) {
     project->remove_variable(project->variables[project->active_variable_index].get());
   });
+  /* Force full redraw of all windows. */
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
   return OPERATOR_FINISHED;
 }
@@ -682,6 +694,7 @@ static wmOperatorStatus project_variable_move_exec(bContext *C, wmOperator *op)
       project->active_variable_index += 1;
     }
   });
+  /* Force full redraw of all windows. */
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
   return OPERATOR_FINISHED;
 }
