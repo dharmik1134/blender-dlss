@@ -3187,17 +3187,16 @@ static void grease_pencil_cap_menu(bContext * /*C*/, ui::Layout *layout, void *c
   layout->column(false);
 
   for (const EnumPropertyItem &item : enum_grease_pencil_cap_items) {
-    ui::Button *but = uiDefButV(block,
-                                ui::ButtonType::ButMenu,
-                                CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL, item.name),
-                                0,
-                                0,
-                                UI_UNIT_X * 5,
-                                UI_UNIT_Y,
-                                reinterpret_cast<int *>(cap_type_p),
-                                0.0,
-                                0.0,
-                                "");
+    ui::Button *but = uiDefIconTextBut(block,
+                                       ui::ButtonType::ButMenu,
+                                       item.icon,
+                                       CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL, item.name),
+                                       0,
+                                       0,
+                                       UI_UNIT_X * 5,
+                                       UI_UNIT_Y,
+                                       reinterpret_cast<int *>(cap_type_p),
+                                       "");
     button_enum_prop_value_set(but, item.value);
   }
 }
@@ -3217,17 +3216,16 @@ static void grease_pencil_stroke_type_menu(bContext * /*C*/,
   layout->column(false);
 
   for (const EnumPropertyItem &item : enum_grease_pencil_stroke_type_items) {
-    ui::Button *but = uiDefButV(block,
-                                ui::ButtonType::ButMenu,
-                                IFACE_(item.name),
-                                0,
-                                0,
-                                UI_UNIT_X * 5,
-                                UI_UNIT_Y,
-                                reinterpret_cast<int *>(stroke_type_p),
-                                item.value,
-                                0.0,
-                                "");
+    ui::Button *but = uiDefIconTextBut(block,
+                                       ui::ButtonType::ButMenu,
+                                       item.icon,
+                                       IFACE_(item.name),
+                                       0,
+                                       0,
+                                       UI_UNIT_X * 5,
+                                       UI_UNIT_Y,
+                                       reinterpret_cast<int *>(stroke_type_p),
+                                       "");
     button_enum_prop_value_set(but, item.value);
   }
 }
@@ -3341,10 +3339,11 @@ static void view3d_panel_curve_data(const bContext *C, Panel *panel)
         IFACE_("Stroke Type"),
         status.stroke_type.value_max * status.curve_count == status.stroke_type.value_sum,
         [&]() {
-          ui::Button *but = uiDefMenuBut(
+          ui::Button *but = uiDefIconTextMenuBut(
               block,
               grease_pencil_stroke_type_menu,
               &modified.stroke_type,
+              enum_grease_pencil_stroke_type_items[modified.stroke_type].icon,
               CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL,
                          enum_grease_pencil_stroke_type_items[modified.stroke_type].name),
               0,
@@ -3440,10 +3439,11 @@ static void view3d_panel_curve_data(const bContext *C, Panel *panel)
                       status.start_cap.value_max * status.curve_count ==
                           status.start_cap.value_sum,
                       [&]() {
-                        ui::Button *but = uiDefMenuBut(
+                        ui::Button *but = uiDefIconTextMenuBut(
                             block,
                             grease_pencil_cap_menu,
                             &modified.start_cap,
+                            enum_grease_pencil_cap_items[modified.start_cap].icon,
                             CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL,
                                        enum_grease_pencil_cap_items[modified.start_cap].name),
                             0,
@@ -3459,10 +3459,11 @@ static void view3d_panel_curve_data(const bContext *C, Panel *panel)
     add_labeled_field(IFACE_("End Cap"),
                       status.end_cap.value_max * status.curve_count == status.end_cap.value_sum,
                       [&]() {
-                        ui::Button *but = uiDefMenuBut(
+                        ui::Button *but = uiDefIconTextMenuBut(
                             block,
                             grease_pencil_cap_menu,
                             &modified.end_cap,
+                            enum_grease_pencil_cap_items[modified.start_cap].icon,
                             CTX_IFACE_(BLT_I18NCONTEXT_ID_GPENCIL,
                                        enum_grease_pencil_cap_items[modified.end_cap].name),
                             0,
