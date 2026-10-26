@@ -6,6 +6,8 @@
  * \ingroup imbuf
  */
 
+#include "BLI_map.hh"
+#include "BLI_mutex.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_threads.hh"
 #include "BLI_utildefines.hh"
@@ -28,6 +30,7 @@ extern "C" {
 #  include <libavcodec/avcodec.h>
 #  include <libavdevice/avdevice.h>
 #  include <libavformat/avformat.h>
+#  include <libavutil/hwcontext.h>
 #  include <libavutil/log.h>
 }
 #endif
@@ -251,7 +254,7 @@ static const uint8_t ff_compat_crop_tab[256 + 2 * MAX_NEG_CROP] = {
 #  undef times256
 
 /* filter parameters: [-1 4 2 4 -1] // 8 */
-FFMPEG_INLINE void deinterlace_line(uint8_t *dst,
+static inline void deinterlace_line(uint8_t *dst,
                                     const uint8_t *lum_m4,
                                     const uint8_t *lum_m3,
                                     const uint8_t *lum_m2,
@@ -278,7 +281,7 @@ FFMPEG_INLINE void deinterlace_line(uint8_t *dst,
   }
 }
 
-FFMPEG_INLINE void deinterlace_line_inplace(
+static inline void deinterlace_line_inplace(
     uint8_t *lum_m4, uint8_t *lum_m3, uint8_t *lum_m2, uint8_t *lum_m1, uint8_t *lum, int size)
 {
   const uint8_t *cm = ff_compat_crop_tab + MAX_NEG_CROP;
@@ -304,7 +307,7 @@ FFMPEG_INLINE void deinterlace_line_inplace(
  * De-interlacing: 2 temporal taps, 3 spatial taps linear filter.
  * The top field is copied as is, but the bottom field is de-interlaced against the top field.
  */
-FFMPEG_INLINE void deinterlace_bottom_field(
+static inline void deinterlace_bottom_field(
     uint8_t *dst, int dst_wrap, const uint8_t *src1, int src_wrap, int width, int height)
 {
   const uint8_t *src_m2, *src_m1, *src_0, *src_p1, *src_p2;
@@ -332,7 +335,7 @@ FFMPEG_INLINE void deinterlace_bottom_field(
   deinterlace_line(dst, src_m2, src_m1, src_0, src_0, src_0, width);
 }
 
-FFMPEG_INLINE int deinterlace_bottom_field_inplace(uint8_t *src1,
+static inline int deinterlace_bottom_field_inplace(uint8_t *src1,
                                                    int src_wrap,
                                                    int width,
                                                    int height)
@@ -579,6 +582,27 @@ int MOV_thread_count()
   return std::min(BLI_system_thread_count(), 16);
 }
 
+static Mutex hw_device_lock;
+static Map<AVHWDeviceType, AVBufferRef *> hw_devices;
+
+AVBufferRef *ffmpeg_hw_device_get(const AVHWDeviceType device_type)
+{
+  std::lock_guard lock(hw_device_lock);
+  return hw_devices.lookup_or_add_cb(device_type, [&]() {
+    AVBufferRef *hw_device_ctx = nullptr;
+    const int ret = av_hwdevice_ctx_create(&hw_device_ctx, device_type, nullptr, nullptr, 0);
+    if (ret < 0) {
+      char error_str[AV_ERROR_MAX_STRING_SIZE];
+      av_make_error_string(error_str, AV_ERROR_MAX_STRING_SIZE, ret);
+      CLOG_INFO(&LOG,
+                "ffmpeg: couldn't create %s decoding device: %s",
+                av_hwdevice_get_type_name(device_type),
+                error_str);
+    }
+    return hw_device_ctx;
+  });
+}
+
 #endif /* WITH_FFMPEG */
 
 bool MOV_is_movie_file(const char *filepath)
@@ -603,14 +627,14 @@ void MOV_init()
 
   ffmpeg_last_error_buffer[0] = '\0';
 
-  if (CLOG_CHECK(&LOG, CLG_LEVEL_INFO)) {
-    av_log_set_level(AV_LOG_INFO);
+  if (CLOG_CHECK(&LOG, CLG_LEVEL_TRACE)) {
+    av_log_set_level(AV_LOG_TRACE);
   }
   else if (CLOG_CHECK(&LOG, CLG_LEVEL_DEBUG)) {
     av_log_set_level(AV_LOG_DEBUG);
   }
-  else if (CLOG_CHECK(&LOG, CLG_LEVEL_TRACE)) {
-    av_log_set_level(AV_LOG_TRACE);
+  else if (CLOG_CHECK(&LOG, CLG_LEVEL_INFO)) {
+    av_log_set_level(AV_LOG_INFO);
   }
 
   /* set separate callback which could store last error to report to UI */
@@ -622,6 +646,11 @@ void MOV_exit()
 {
 #ifdef WITH_FFMPEG
   ffmpeg_sws_exit();
+  std::lock_guard lock(hw_device_lock);
+  for (AVBufferRef *&hw_device_ctx : hw_devices.values()) {
+    av_buffer_unref(&hw_device_ctx);
+  }
+  hw_devices.clear();
 #endif
 }
 
