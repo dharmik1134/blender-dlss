@@ -669,15 +669,11 @@ bool are_compositor_node_previews_visible(const ScrArea &area)
     return false;
   }
 
-  if (space_link->spacetype == SPACE_NODE) {
-    const SpaceNode *space_node = reinterpret_cast<const SpaceNode *>(space_link);
-    if (space_node->tree_idname != "CompositorNodeTree"_ustr) {
-      return false;
-    }
-    return space_node->overlay.flag & SN_OVERLAY_SHOW_PREVIEWS;
+  const SpaceNode *space_node = reinterpret_cast<const SpaceNode *>(space_link);
+  if (space_node->tree_idname != "CompositorNodeTree"_ustr) {
+    return false;
   }
-
-  return false;
+  return space_node->overlay.flag & SN_OVERLAY_SHOW_PREVIEWS;
 }
 
 /* --------------------------------------------------------------------
