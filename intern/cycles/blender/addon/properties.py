@@ -1679,7 +1679,8 @@ class CyclesPreferences(bpy.types.AddonPreferences):
         import platform
         # Default to selecting the Metal compute device on Apple Silicon GPUs/iOS Devices
         # (drivers are tightly integrated with macOS/iOS so pose no stability risk)
-        if ((platform.system() == 'Darwin') and (platform.machine() == 'arm64')) or (platform.system() in {'iOS', 'iPadOS'}):
+        if ((platform.system() == 'Darwin') and (platform.machine() == 'arm64')) or (
+                platform.system() in {'iOS', 'iPadOS'}):
             return 5
         return 0
 
@@ -2140,7 +2141,8 @@ class CyclesPreferences(bpy.types.AddonPreferences):
             import platform
 
             # MetalRT only works on Apple Silicon.
-            if ((platform.system() == 'Darwin') and (platform.machine() == 'arm64')) or (platform.system() in {'iOS', 'iPadOS'}):
+            if ((platform.system() == 'Darwin') and (platform.machine() == 'arm64')) or (
+                    platform.system() in {'iOS', 'iPadOS'}):
                 col = layout.column()
                 col.use_property_split = True
                 col.prop(self, "kernel_optimization_level")
