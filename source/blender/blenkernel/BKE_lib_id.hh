@@ -723,7 +723,7 @@ namespace bke::id {
  *
  * \note: It _does not_ handle shapekeys. Even though these behave almost as embedded data, they
  * are still registered in the Main database, and the various ID maps, which makes changing their
- * libraries having various potential side-effecta. Caller is responsible to ensure that the
+ * libraries having various potential side-effects. Caller is responsible to ensure that the
  * relevant shapekeys libraries are properly updated.
  */
 void id_lib_set(ID &id, Library *lib);
