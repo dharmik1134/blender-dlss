@@ -195,40 +195,14 @@ dnf -y install jack-audio-connection-kit-devel
 
 # For ROCm there is no aarch64 repo
 if [ "$ARCH" != "aarch64" ]; then
-    # AMD's ROCM
-    # Based on instructions from:
-    # https://rocm.docs.amd.com/projects/install-on-linux/en/latest/how-to/native-install/rhel.html
-    # NOTE: the following steps have intentionally been skipped as they aren't needed:
-    # - "Register kernel-mode driver".
-    # - "Install kernel driver".
+    ROCM_VERSION=${ROCM_VERSION:-10.1.0}
+    ROCM_PATH="/opt/rocm-${ROCM_VERSION}"
+    ROCM_ARCHIVE="therock-dist-linux-multiarch-${ROCM_VERSION}.tar.gz"
 
-    # Register ROCm packages
-    rpm --import https://repo.radeon.com/rocm/rocm.gpg.key
-
-    rm -f /etc/yum.repos.d/graphics-7.2.1.repo
-    rm -f /etc/yum.repos.d/rocm-7.2.1.repo
-
-    tee /etc/yum.repos.d/graphics-7.2.1.repo > /dev/null <<EOF
-[graphics-7.2.1]
-name=graphics-7.2.1
-baseurl=https://repo.radeon.com/graphics/7.2.1/el/8.10/main/x86_64/
-enabled=1
-priority=50
-gpgcheck=1
-gpgkey=https://repo.radeon.com/rocm/rocm.gpg.key
-EOF
-
-    tee /etc/yum.repos.d/rocm-7.2.1.repo > /dev/null <<EOF
-[ROCm-7.2.1]
-name=ROCm-7.2.1
-baseurl=https://repo.radeon.com/rocm/el8/7.2.1/main
-enabled=1
-gpgcheck=1
-exclude=rock-dkms
-gpgkey=https://repo.radeon.com/rocm/rocm.gpg.key
-EOF
-
-    dnf -y update
-    dnf -y install hipcc7.2.1 hip-devel7.2.1 rocm-llvm7.2.1 rocm-core7.2.1 rocm-device-libs7.2.1
-    update-alternatives --set rocm /opt/rocm-7.2.1
+    wget --output-document="$ROCM_ARCHIVE" \
+        "https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux-multiarch-${ROCM_VERSION}.tar.gz"
+    mkdir -p "$ROCM_PATH"
+    tar -xf "$ROCM_ARCHIVE" -C "$ROCM_PATH"
+    update-alternatives --install /opt/rocm rocm "$ROCM_PATH" 1
+    update-alternatives --set rocm "$ROCM_PATH"
 fi

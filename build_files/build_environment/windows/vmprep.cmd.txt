@@ -8,6 +8,8 @@ REM  # how to execute this script.
 REM  #
 REM  ###########################################################################
 
+if not defined ROCM_VERSION set "ROCM_VERSION=10.1.0"
+
 echo ###########################################################################
 echo #
 echo # This sets up a Virtual Machine for building the blender dependencies, No 
@@ -28,7 +30,8 @@ echo # - Visual Studio 2010 X64 redist (required for the yaml binary)
 echo # - Git 2.38.0
 echo # - CMake 3.31.7
 echo # - Cuda 12.8.0
-echo # - HIP 7.1.51803
+echo # - ROCm Core SDK %ROCM_VERSION%
+echo #   Override the release by setting ROCM_VERSION before running this script.
 echo #
 echo # Additionally this will also create and populate the following folders :
 echo #
@@ -105,15 +108,11 @@ echo *********************************************************************
 mkdir c:\tools\cuda\12.8.0\
 start /wait c:\install\cuda_12.8.0_571.96_windows.exe
 
-echo Obtaining 7zr
-curl https://www.7-zip.org/a/7zr.exe -o c:\install\7zr.exe
-
-echo Obtaining Hip SDK 7.1.51803-d3a86bd04
-curl https://download.amd.com/developer/eula/rocm-hub/AMD-Software-PRO-Edition-26.Q1-Win11-For-HIP.exe -o c:\install\AMD-Software-PRO-Edition-26.Q1-Win11-For-HIP.exe
-c:\install\7zr.exe x C:\install\AMD-Software-PRO-Edition-26.Q1-Win11-For-HIP.exe -oC:\install\
-mkdir C:\tools\rocm
-echo Installing Hip SDK 7.1.51803-d3a86bd04
-msiexec /i C:\install\Packages\Apps\ROCmSDKPackages\SDKCore\ROCm_SDK_Core.msi INSTALLDIR="C:\tools\rocm"
+echo Obtaining ROCm Core SDK %ROCM_VERSION%
+curl --fail --location --retry 3 "https://stable.repo.amd.com/rocm/core/tarball/therock-dist-windows-multiarch-%ROCM_VERSION%.tar.gz" -o "C:\install\therock-dist-windows-multiarch-%ROCM_VERSION%.tar.gz"
+if not exist "C:\tools\rocm\%ROCM_VERSION%" mkdir "C:\tools\rocm\%ROCM_VERSION%"
+echo Extracting ROCm Core SDK %ROCM_VERSION%
+tar -xf "C:\install\therock-dist-windows-multiarch-%ROCM_VERSION%.tar.gz" -C "C:\tools\rocm\%ROCM_VERSION%"
 
 echo Cloning Blender repository
 mkdir c:\blendergit
