@@ -94,6 +94,7 @@ struct DeformGizmoGroup {
   bool perspective_valid;
 
   Vector<MutableDrawingInfo> drawings;
+  Vector<float4x4> layer_to_worlds;
   Vector<IndexMask> selections;
   Vector<Array<float3>> src_positions;
   Vector<Array<float>> src_radii;
@@ -185,8 +186,9 @@ static void update_positions_transform(DeformGizmoGroup *deform_group)
   const float4x4 matrix_space = float4x4(deform_group->transform_border->matrix_space);
   const float4x4 matrix_offset = float4x4(deform_group->transform_border->matrix_offset);
 
-  const Vector<MutableDrawingInfo> drawings = deform_group->drawings;
-  const Vector<IndexMask> selections = deform_group->selections;
+  const Vector<MutableDrawingInfo> &drawings = deform_group->drawings;
+  const Vector<float4x4> &layer_to_worlds = deform_group->layer_to_worlds;
+  const Vector<IndexMask> &selections = deform_group->selections;
   const Vector<Array<float3>> &src_positions = deform_group->src_positions;
   const Vector<Array<float>> &src_radii = deform_group->src_radii;
 
@@ -195,6 +197,7 @@ static void update_positions_transform(DeformGizmoGroup *deform_group)
   const float scale_fac = math::sqrt(math::abs(math::determinant(float3x3(transform))));
 
   for (const int drawing_i : drawings.index_range()) {
+    const float4x4 &layer_to_world = layer_to_worlds[drawing_i];
     const MutableDrawingInfo &info = drawings[drawing_i];
     const IndexMask &selected_points = selections[drawing_i];
     const Span<float3> src_positions_i = src_positions[drawing_i];
@@ -204,8 +207,10 @@ static void update_positions_transform(DeformGizmoGroup *deform_group)
     MutableSpan<float3> positions = strokes.positions_for_write();
     MutableSpan<float> radii = strokes.radius_for_write();
 
+    const float4x4 trans = math::invert(layer_to_world) * transform * layer_to_world;
+
     selected_points.foreach_index([&](const int point_i) {
-      positions[point_i] = math::transform_point(transform, src_positions_i[point_i]);
+      positions[point_i] = math::transform_point(trans, src_positions_i[point_i]);
     });
 
     if (deform_group->is_scale_thickness) {
@@ -231,12 +236,12 @@ static void update_positions_transform(DeformGizmoGroup *deform_group)
 static void update_positions_prespective(DeformGizmoGroup *deform_group)
 {
   const Vector<MutableDrawingInfo> drawings = deform_group->drawings;
+  const Vector<float4x4> &layer_to_worlds = deform_group->layer_to_worlds;
   const Vector<IndexMask> selections = deform_group->selections;
   const Vector<Array<float3>> &src_positions = deform_group->src_positions;
   const Vector<Array<float>> &src_radii = deform_group->src_radii;
 
   const float4x4 mat = float4x4(deform_group->transform_border->matrix_space);
-  const float4x4 mat_inv = math::invert(mat);
 
   const std::optional<float3x3> homography_mat = compute_homography_matrix(deform_group);
 
@@ -251,22 +256,26 @@ static void update_positions_prespective(DeformGizmoGroup *deform_group)
   const float scale_fac = math::sqrt(math::abs(math::determinant(float2x2(*homography_mat))));
 
   for (const int drawing_i : drawings.index_range()) {
+    const float4x4 &layer_to_world = layer_to_worlds[drawing_i];
     const MutableDrawingInfo &info = drawings[drawing_i];
     const IndexMask &selected_points = selections[drawing_i];
     const Span<float3> src_positions_i = src_positions[drawing_i];
     const Span<float> src_radii_i = src_radii[drawing_i];
+
+    const float4x4 mat2 = math::invert(layer_to_world) * mat;
+    const float4x4 mat_inv2 = math::invert(mat2);
 
     bke::CurvesGeometry &strokes = info.drawing.strokes_for_write();
     MutableSpan<float3> positions = strokes.positions_for_write();
     MutableSpan<float> radii = strokes.radius_for_write();
 
     selected_points.foreach_index([&](const int point_i) {
-      const float2 pos_2d = float2(math::transform_point(mat_inv, src_positions_i[point_i]));
+      const float2 pos_2d = float2(math::transform_point(mat_inv2, src_positions_i[point_i]));
 
       const float3 pos_3d_out = (*homography_mat) * float3(pos_2d, 1.0f);
       const float2 pos_2d_out = float2(pos_3d_out.x, pos_3d_out.y) / pos_3d_out.z;
 
-      positions[point_i] = math::transform_point(mat, float3(pos_2d_out, 0.0f));
+      positions[point_i] = math::transform_point(mat2, float3(pos_2d_out, 0.0f));
 
       if (deform_group->is_scale_thickness) {
         radii[point_i] = src_radii_i[point_i] * scale_fac / pos_3d_out.z;
@@ -290,12 +299,12 @@ static void update_positions_prespective(DeformGizmoGroup *deform_group)
 static void update_positions_grid(DeformGizmoGroup *deform_group)
 {
   const Vector<MutableDrawingInfo> drawings = deform_group->drawings;
+  const Vector<float4x4> &layer_to_worlds = deform_group->layer_to_worlds;
   const Vector<IndexMask> selections = deform_group->selections;
   const Vector<Array<float3>> &src_positions = deform_group->src_positions;
   const Vector<Array<float>> &src_radii = deform_group->src_radii;
 
   const float4x4 mat = float4x4(deform_group->transform_border->matrix_space);
-  const float4x4 mat_inv = math::invert(mat);
 
   const int x_num = 2 + deform_group->subdivisions;
   const int y_num = 2 + deform_group->subdivisions;
@@ -307,17 +316,21 @@ static void update_positions_grid(DeformGizmoGroup *deform_group)
   };
 
   for (const int drawing_i : drawings.index_range()) {
+    const float4x4 &layer_to_world = layer_to_worlds[drawing_i];
     const MutableDrawingInfo &info = drawings[drawing_i];
     const IndexMask &selected_points = selections[drawing_i];
     const Span<float3> src_positions_i = src_positions[drawing_i];
     const Span<float> src_radii_i = src_radii[drawing_i];
+
+    const float4x4 mat2 = math::invert(layer_to_world) * mat;
+    const float4x4 mat_inv2 = math::invert(mat2);
 
     bke::CurvesGeometry &strokes = info.drawing.strokes_for_write();
     MutableSpan<float3> positions = strokes.positions_for_write();
     MutableSpan<float> radii = strokes.radius_for_write();
 
     selected_points.foreach_index([&](const int point_i) {
-      const float2 pos_2d = float2(math::transform_point(mat_inv, src_positions_i[point_i])) /
+      const float2 pos_2d = float2(math::transform_point(mat_inv2, src_positions_i[point_i])) /
                                 deform_group->state.dims +
                             float2(0.5f);
 
@@ -353,7 +366,7 @@ static void update_positions_grid(DeformGizmoGroup *deform_group)
         }
       }
 
-      positions[point_i] = math::transform_point(mat, float3(pos_2d_out, 0.0f));
+      positions[point_i] = math::transform_point(mat2, float3(pos_2d_out, 0.0f));
 
       if (deform_group->is_scale_thickness) {
         /* TODO. */
@@ -418,6 +431,7 @@ static void gizmo_transform_border_matrix_set(const wmGizmo *gz,
 static std::optional<Bounds<float2>> compute_plane_space_drawing_bounds(
     const IndexMask selection,
     const bke::greasepencil::Drawing &drawing,
+    const float4x4 &layer_to_world,
     const FunctionRef<float2(const float3 &position)> project_to_screen)
 {
   using bke::greasepencil::Drawing;
@@ -431,7 +445,8 @@ static std::optional<Bounds<float2>> compute_plane_space_drawing_bounds(
 
   selection.foreach_index(
       [&](const int point_i) {
-        const float2 screen_co = project_to_screen(positions[point_i]);
+        const float2 screen_co = project_to_screen(
+            math::transform_point(layer_to_world, positions[point_i]));
         if (screen_co.x != V2D_IS_CLIPPED) {
           const float pixels = radii[point_i];
 
@@ -536,6 +551,7 @@ static void recompute_gizmo_plane(const bContext *C, wmGizmoGroup *gzgroup)
   deform_group->selections = Vector<IndexMask>();
   deform_group->src_positions = Vector<Array<float3>>();
   deform_group->src_radii = Vector<Array<float>>();
+  deform_group->layer_to_worlds = Vector<float4x4>();
 
   const Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(scene, grease_pencil);
   for (const MutableDrawingInfo &info : drawings) {
@@ -549,9 +565,13 @@ static void recompute_gizmo_plane(const bContext *C, wmGizmoGroup *gzgroup)
     array_utils::copy(info.drawing.strokes().radius(), radius.as_mutable_span());
     deform_group->src_radii.append(radius);
 
-    box = bounds::merge(
-        box,
-        compute_plane_space_drawing_bounds(selected_points, info.drawing, projection_function));
+    const bke::greasepencil::Layer &layer = *grease_pencil.layers()[info.layer_index];
+    const float4x4 layer_to_world = layer.to_world_space(*object);
+    deform_group->layer_to_worlds.append(layer_to_world);
+
+    box = bounds::merge(box,
+                        compute_plane_space_drawing_bounds(
+                            selected_points, info.drawing, layer_to_world, projection_function));
   }
 
   deform_group->drawings = drawings;
