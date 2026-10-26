@@ -2552,7 +2552,7 @@ static bool lib_override_library_resync(Main *bmain,
       BLI_assert(/* `!ID_IS_LINKED(id_override_new) ||` */ id_override_new->lib ==
                  id_reference_iter->lib);
       BLI_assert(id_override_old == nullptr || id_override_old->lib == id_root->lib);
-      id_override_new->lib = id_root->lib;
+      bke::id::id_lib_set(*id_override_new, id_root->lib);
 
       /* The old override may have been created as linked data and then referenced by local data
        * during a previous Blender session, in which case it became directly linked and a reference
@@ -5524,7 +5524,7 @@ void BKE_lib_override_library_update(Main *bmain, ID *local)
   /* Remove the pair (idname, lib) of this temp id from the name map. */
   BKE_main_namemap_remove_id(*bmain, *tmp_id);
 
-  tmp_id->lib = local->lib;
+  bke::id::id_lib_set(*tmp_id, local->lib);
 
   /* This ID name is problematic, since it is an 'rna name property' it should not be editable or
    * different from reference linked ID. But local ID names need to be unique in a given type
@@ -5539,7 +5539,7 @@ void BKE_lib_override_library_update(Main *bmain, ID *local)
   if (local_key != nullptr && tmp_key != nullptr) {
     tmp_key->id.flag |= (local_key->id.flag & ID_FLAG_EMBEDDED_DATA_LIB_OVERRIDE);
     BKE_main_namemap_remove_id(*bmain, tmp_key->id);
-    tmp_key->id.lib = local_key->id.lib;
+    bke::id::id_lib_set(tmp_key->id, local_key->id.lib);
     STRNCPY(tmp_key->id.name, local_key->id.name);
   }
 
