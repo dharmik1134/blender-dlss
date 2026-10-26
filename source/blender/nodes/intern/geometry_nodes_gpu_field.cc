@@ -981,8 +981,7 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
       }
       const GPUVertFormat input_format = GPU_vertformat_from_attribute(
           "value", input.type_info.vert_attr_type);
-      vulkan_inputs[i].reset(
-          GPU_vertbuf_create_on_device(input_format, input.cpu_values->size()));
+      vulkan_inputs[i].reset(GPU_vertbuf_create_on_device(input_format, input.cpu_values->size()));
       if (!GPU_vertbuf_upload_checked(vulkan_inputs[i].get(), input.cpu_values->data())) {
         CLOG_DEBUG(&LOG, "Input upload failed, evaluating on the CPU");
         return std::nullopt;
