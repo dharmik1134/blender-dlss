@@ -9,6 +9,7 @@
 #include <cassert>
 #include <cstring>
 #include <stdexcept>
+#include <algorithm>
 
 #ifdef WITH_OPENGL_BACKEND
 #  include "GHOST_ContextSDL.hh"
