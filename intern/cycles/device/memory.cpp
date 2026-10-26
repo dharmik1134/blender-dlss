@@ -270,7 +270,7 @@ device_image::device_image(Device *device,
 
   info.data_type = image_data_type;
   info.interpolation = interpolation;
-  info.extension = extension;
+  info.extension_s = extension;
   info.extension_t = extension_t;
 }
 
