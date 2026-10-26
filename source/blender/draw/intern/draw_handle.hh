@@ -399,7 +399,7 @@ class ObjectRef {
 
   /**
    * The object is a viewer node preview that should only be drawn by the overlay engine (e.g.
-   * from a #GeometryOverlayBundle), not by render engines.
+   * from a #View3DFacesOverlayBundle), not by render engines.
    */
   bool preview_overlay_only() const
   {

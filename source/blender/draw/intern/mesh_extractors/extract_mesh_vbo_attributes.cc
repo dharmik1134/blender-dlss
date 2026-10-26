@@ -325,23 +325,28 @@ static void extract_viewer_color_loose(const MeshRenderData &mr,
 
 gpu::VertBufPtr extract_viewer_color(const MeshRenderData &mr, MeshBufferCache &cache)
 {
-  using nodes::viewer_bundles::GeometryOverlayBundle;
+  using namespace nodes::viewer_bundles;
   static const GPUVertFormat format = GPU_vertformat_from_attribute(
       "attribute_value", gpu::VertAttrType::SFLOAT_32_32_32_32);
-  const ColorGeometry4f default_color = GeometryOverlayBundle::default_color;
-  const StringRef name = GeometryOverlayBundle::color_attribute_name;
+  /* The color attribute is always added when logging the overlay geometry, the defaults are only
+   * a fallback. */
+  const ColorGeometry4f face_default_color = View3DFacesOverlayBundle::default_color;
+  const ColorGeometry4f line_default_color = View3DLinesOverlayBundle::default_color;
+  const StringRefNull attr_name = ".viewer";
   const int vbo_size = mr.corners_num + mr.loose_indices_num;
 
   if (mr.extract_type != MeshExtractType::Mesh) {
     gpu::VertBufPtr vbo = vbo_create(format, vbo_size);
-    vbo->data<ColorGeometry4f>().fill(default_color);
+    vbo->data<ColorGeometry4f>().fill(face_default_color);
     return vbo;
   }
 
   const bke::AttributeAccessor attributes = mr.mesh->attributes();
-  const bke::AttributeReader attr = attributes.lookup<ColorGeometry4f>(name);
+  const bke::AttributeReader attr = attributes.lookup<ColorGeometry4f>(attr_name);
 
-  if (attr && !attr.varray.is_single() && attr.domain != bke::AttrDomain::Corner) {
+  if (attr && !attr.varray.is_single() && attr.domain != bke::AttrDomain::Corner &&
+      mr.corners_num > 0)
+  {
     /* Upload values for the attribute's domain and copy them to face corners on the GPU. */
     gpu::VertBufPtr src = vbo_create(format, domain_size(mr, attr.domain));
     attr.varray.materialize(src->data<ColorGeometry4f>());
@@ -349,20 +354,18 @@ gpu::VertBufPtr extract_viewer_color(const MeshRenderData &mr, MeshBufferCache &
     copy_to_corners_gpu(mr, cache, attr.domain, *src, *vbo);
 
     Array<ColorGeometry4f> loose_data(mr.loose_indices_num);
-    extract_viewer_color_loose(mr, attributes, name, default_color, loose_data);
+    extract_viewer_color_loose(mr, attributes, attr_name, line_default_color, loose_data);
     loose_data_upload(mr, loose_data.as_span(), *vbo);
     return vbo;
   }
 
   gpu::VertBufPtr vbo = vbo_create(format, vbo_size);
   MutableSpan vbo_data = vbo->data<ColorGeometry4f>();
-  MutableSpan corner_data = vbo_data.take_front(mr.corners_num);
-  if (!attr) {
-    corner_data.fill(default_color);
-  }
-  attr.varray.materialize(corner_data);
+  const VArray corner_colors = *attributes.lookup_or_default<ColorGeometry4f>(
+      attr_name, bke::AttrDomain::Corner, face_default_color);
+  corner_colors.materialize(vbo_data.take_front(mr.corners_num));
   extract_viewer_color_loose(
-      mr, attributes, name, default_color, vbo_data.drop_front(mr.corners_num));
+      mr, attributes, attr_name, line_default_color, vbo_data.drop_front(mr.corners_num));
   return vbo;
 }
 

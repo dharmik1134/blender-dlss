@@ -544,7 +544,9 @@ static void node_register()
   ntype.blend_data_read_storage_content = node_blend_read;
   bke::node_register_type(ntype);
 
-  viewer_bundles::GeometryOverlayBundle::get_bundle_type();
+  viewer_bundles::View3DFacesOverlayBundle::get_bundle_type();
+  viewer_bundles::View3DLinesOverlayBundle::get_bundle_type();
+  viewer_bundles::View3DPointsOverlayBundle::get_bundle_type();
 }
 NOD_REGISTER_NODE(node_register)
 

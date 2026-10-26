@@ -261,8 +261,8 @@ class ViewerNodeLog {
   const bke::GeometrySet *main_geometry() const;
 
   /**
-   * Geometry from all viewer bundles (#GeometryOverlayBundle) that should be drawn by the overlay
-   * engine. Each bundle's geometry is stored as a separate instance.
+   * Geometry from all viewer overlay bundles (e.g. #View3DFacesOverlayBundle) that should be drawn
+   * by the overlay engine. Each bundle's geometry is stored as a separate instance.
    */
   const bke::GeometrySet *overlay_geometry() const;
 };

@@ -141,3 +141,24 @@ GPU_SHADER_CREATE_END()
 CREATE_INFO_VARIANT(overlay_viewer_flat_geometry_edges_clipped,
                     overlay_viewer_flat_geometry_edges,
                     drw_clipped)
+
+GPU_SHADER_CREATE_INFO(overlay_viewer_flat_geometry_points)
+DO_STATIC_COMPILATION()
+VERTEX_SOURCE("overlay_viewer_flat_geometry_points_vert.glsl")
+FRAGMENT_SOURCE("overlay_viewer_attribute_frag.glsl")
+FRAGMENT_OUT(0, float4, out_color)
+FRAGMENT_OUT(1, float4, line_output)
+SAMPLER(3, samplerBuffer, attribute_tx)
+/* Radius of the points in pixels, before UI scale. */
+SAMPLER(4, samplerBuffer, radius_tx)
+VERTEX_OUT(overlay_viewer_attribute_iface)
+ADDITIONAL_INFO(overlay_viewer_attribute_common)
+ADDITIONAL_INFO(draw_pointcloud)
+ADDITIONAL_INFO(draw_globals)
+ADDITIONAL_INFO(draw_view)
+ADDITIONAL_INFO(draw_modelmat)
+GPU_SHADER_CREATE_END()
+
+CREATE_INFO_VARIANT(overlay_viewer_flat_geometry_points_clipped,
+                    overlay_viewer_flat_geometry_points,
+                    drw_clipped)

@@ -13,18 +13,59 @@
 
 namespace blender::nodes::viewer_bundles {
 
-const FlatBundleTypePtr &GeometryOverlayBundle::get_bundle_type()
+const FlatBundleTypePtr &View3DFacesOverlayBundle::get_bundle_type()
 {
   static const FlatBundleTypePtr bundle_type = []() {
-    FlatBundleTypeBuilder b(GeometryOverlayBundle::name);
-    b.add<decl::Geometry>("geometry"_ustr)
-        .description(
-            "Meshes, curves and point clouds drawn with a flat color from the "
-            "\"viewer_color\" attribute");
-    b.add<decl::Float>("edge_width"_ustr)
-        .default_value(GeometryOverlayBundle::default_edge_width)
+    FlatBundleTypeBuilder b(View3DFacesOverlayBundle::name);
+    b.add<decl::Geometry>("geometry"_ustr).description("Meshes whose faces are drawn");
+    b.add<decl::Color>("color"_ustr)
+        .default_value(View3DFacesOverlayBundle::default_color)
+        .description("Color of the faces, evaluated on the meshes")
+        .structure_type(StructureType::Field);
+    const FlatBundleTypePtr bundle_type = b.build();
+    BundleTypeRegistry::register_type(bundle_type);
+    return bundle_type;
+  }();
+  return bundle_type;
+}
+
+const FlatBundleTypePtr &View3DLinesOverlayBundle::get_bundle_type()
+{
+  static const FlatBundleTypePtr bundle_type = []() {
+    FlatBundleTypeBuilder b(View3DLinesOverlayBundle::name);
+    b.add<decl::Geometry>("geometry"_ustr).description("Mesh edges and curves drawn as lines");
+    b.add<decl::Color>("color"_ustr)
+        .default_value(View3DLinesOverlayBundle::default_color)
+        .description("Color of the lines, evaluated on the meshes and curves")
+        .structure_type(StructureType::Field);
+    b.add<decl::Float>("width"_ustr)
+        .default_value(View3DLinesOverlayBundle::default_line_width)
         .min(0.0f)
-        .description("Width of loose edges and curves in pixels");
+        .subtype(PROP_PIXEL)
+        .description("Width of the lines in pixels");
+    const FlatBundleTypePtr bundle_type = b.build();
+    BundleTypeRegistry::register_type(bundle_type);
+    return bundle_type;
+  }();
+  return bundle_type;
+}
+
+const FlatBundleTypePtr &View3DPointsOverlayBundle::get_bundle_type()
+{
+  static const FlatBundleTypePtr bundle_type = []() {
+    FlatBundleTypeBuilder b(View3DPointsOverlayBundle::name);
+    b.add<decl::Geometry>("geometry"_ustr)
+        .description("Meshes, curves and point clouds whose points are drawn");
+    b.add<decl::Color>("color"_ustr)
+        .default_value(View3DPointsOverlayBundle::default_color)
+        .description("Color of the points, evaluated on the point domain")
+        .structure_type(StructureType::Field);
+    b.add<decl::Float>("radius"_ustr)
+        .default_value(View3DPointsOverlayBundle::default_radius)
+        .min(0.0f)
+        .subtype(PROP_PIXEL)
+        .description("Radius of the points in pixels, evaluated on the point domain")
+        .structure_type(StructureType::Field);
     const FlatBundleTypePtr bundle_type = b.build();
     BundleTypeRegistry::register_type(bundle_type);
     return bundle_type;

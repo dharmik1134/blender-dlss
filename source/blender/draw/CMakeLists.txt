@@ -651,6 +651,7 @@ set(SHADER_SRC_OVERLAY
   engines/overlay/shaders/overlay_viewer_attribute_pointcloud_vert.glsl
   engines/overlay/shaders/overlay_viewer_flat_geometry_edges_frag.glsl
   engines/overlay/shaders/overlay_viewer_flat_geometry_edges_vert.glsl
+  engines/overlay/shaders/overlay_viewer_flat_geometry_points_vert.glsl
   engines/overlay/shaders/overlay_volume_gridlines_vert.glsl
   engines/overlay/shaders/overlay_volume_velocity_vert.glsl
   engines/overlay/shaders/overlay_wireframe_frag.glsl

@@ -22,10 +22,12 @@
 #include "IMB_imbuf.hh"
 
 #include "BKE_anonymous_attribute_id.hh"
+#include "BKE_attribute_filters.hh"
 #include "BKE_compute_context_cache.hh"
 #include "BKE_compute_contexts.hh"
 #include "BKE_curve_to_mesh.hh"
 #include "BKE_curves.hh"
+#include "BKE_geometry_fields.hh"
 #include "BKE_geometry_nodes_gizmos_transforms.hh"
 #include "BKE_grease_pencil.hh"
 #include "BKE_lib_id.hh"
@@ -52,6 +54,7 @@
 
 #include "GEO_foreach_geometry.hh"
 #include "GEO_join_geometries.hh"
+#include "GEO_mesh_copy_selection.hh"
 
 #include "MOD_nodes.hh"
 
@@ -445,37 +448,109 @@ const bke::GeometrySet *ViewerNodeLog::main_geometry() const
 namespace {
 struct GeometryOverlay {
   bke::GeometrySet geometry;
-  float edge_width;
+  /** Only used for lines, other overlays don't contain loose edges. */
+  float line_width;
 };
 }  // namespace
 
-/** Add the color attribute with the default color if it doesn't exist yet. */
-static void ensure_overlay_color(bke::MutableAttributeAccessor attributes)
+/** Retrieve a field from the bundle, converting single values and other types if necessary. */
+template<typename T>
+static fn::Field<T> lookup_overlay_field(const Bundle &bundle,
+                                         const StringRef key,
+                                         const T &default_value)
 {
-  using viewer_bundles::GeometryOverlayBundle;
-  if (attributes.contains(GeometryOverlayBundle::color_attribute_name)) {
-    return;
+  /* Don't use #BundleItemValue::as_socket_value because it converts fields to single values. */
+  if (std::optional<bke::SocketValueVariant> value = bundle.lookup<bke::SocketValueVariant>(
+          *BundleKey::from_str(key)))
+  {
+    if (const fn::Field<T> *field = value->try_convert<fn::Field<T>>()) {
+      return *field;
+    }
   }
-  const int points_num = attributes.domain_size(bke::AttrDomain::Point);
-  attributes.add<ColorGeometry4f>(GeometryOverlayBundle::color_attribute_name,
-                                  bke::AttrDomain::Point,
-                                  bke::AttributeInitVArray(VArray<ColorGeometry4f>::from_single(
-                                      GeometryOverlayBundle::default_color, points_num)));
+  return fn::Field<T>(default_value);
 }
-static void prepare_overlay_geometry(bke::GeometrySet &geometry)
+
+/** Avoid propagating attributes that aren't used for drawing the overlay. */
+static auto overlay_attribute_filter()
 {
-  geometry::foreach_real_geometry(geometry, [](bke::GeometrySet &geometry) {
+  return bke::AttributeFilterFromFunc([](const StringRef name) {
+    if (ELEM(name, "position", ".edge_verts", ".viewer")) {
+      return bke::AttributeFilter::Result::Process;
+    }
+    return bke::AttributeFilter::Result::AllowSkip;
+  });
+}
+
+/** Keep only mesh faces, with the color stored in the ".viewer" attribute. */
+static void prepare_faces_overlay(bke::GeometrySet &geometry,
+                                  const fn::Field<ColorGeometry4f> &color)
+{
+  const auto attribute_filter = overlay_attribute_filter();
+  geometry::foreach_real_geometry(geometry, [&](bke::GeometrySet &geometry) {
+    geometry.keep_only({bke::GeometryComponent::Type::Mesh});
+    if (!geometry.has_mesh()) {
+      return;
+    }
+    bke::MeshComponent &component = geometry.get_component_for_write<bke::MeshComponent>();
+    const bke::AttrDomain domain =
+        bke::try_detect_field_domain(component, color).value_or(bke::AttrDomain::Point);
+    bke::try_capture_field_on_geometry(component, ".viewer", domain, color);
+
+    const Mesh &mesh = *component.get();
+    const IndexMask &loose_edges = mesh.loose_edges();
+    if (loose_edges.is_empty()) {
+      return;
+    }
+    /* Remove loose edges so that they aren't drawn as lines. */
+    Array<bool> selection(mesh.edges_num, true);
+    index_mask::masked_fill(selection.as_mutable_span(), false, loose_edges);
+    const std::optional<Mesh *> result = geometry::mesh_copy_selection(
+        mesh, VArray<bool>::from_span(selection), bke::AttrDomain::Edge, attribute_filter);
+    if (!result) {
+      return;
+    }
+    geometry.replace_mesh(*result);
+  });
+}
+
+/**
+ * Convert mesh edges and curves to a mesh with only loose edges, with the color stored in the
+ * ".viewer" attribute.
+ */
+static void prepare_lines_overlay(bke::GeometrySet &geometry,
+                                  const fn::Field<ColorGeometry4f> &color)
+{
+  const auto attribute_filter = overlay_attribute_filter();
+  geometry::foreach_real_geometry(geometry, [&](bke::GeometrySet &geometry) {
     if (geometry.has_mesh()) {
-      ensure_overlay_color(geometry.get_mesh_for_write()->attributes_for_write());
+      bke::MeshComponent &component = geometry.get_component_for_write<bke::MeshComponent>();
+      /* Face and corner values are interpolated to edges before the faces are removed. */
+      const bke::AttrDomain domain = bke::try_detect_field_domain(component, color) ==
+                                             bke::AttrDomain::Point ?
+                                         bke::AttrDomain::Point :
+                                         bke::AttrDomain::Edge;
+      bke::try_capture_field_on_geometry(component, ".viewer", domain, color);
+      const Mesh &mesh = *component.get();
+      if (const std::optional<Mesh *> wire_mesh = geometry::mesh_copy_selection_keep_edges(
+              mesh,
+              VArray<bool>::from_single(false, mesh.faces_num),
+              bke::AttrDomain::Face,
+              attribute_filter))
+      {
+        geometry.replace_mesh(*wire_mesh);
+      }
     }
-    if (geometry.has_pointcloud()) {
-      ensure_overlay_color(geometry.get_pointcloud_for_write()->attributes_for_write());
-    }
-    if (const Curves *curves_id = geometry.get_curves()) {
+    if (geometry.has_curves()) {
+      bke::CurveComponent &component = geometry.get_component_for_write<bke::CurveComponent>();
+      const bke::AttrDomain domain = bke::try_detect_field_domain(component, color) ==
+                                             bke::AttrDomain::Curve ?
+                                         bke::AttrDomain::Curve :
+                                         bke::AttrDomain::Point;
+      bke::try_capture_field_on_geometry(component, ".viewer", domain, color);
       /* Convert curves to loose edges as a simple way to share the mesh shader without the
        * complexity of GPU evaluated curves, etc. That could be supported eventually though. */
-      Mesh *wire_mesh = bke::curve_to_wire_mesh(curves_id->geometry.wrap());
-      ensure_overlay_color(wire_mesh->attributes_for_write());
+      Mesh *wire_mesh = bke::curve_to_wire_mesh(component.get()->geometry.wrap(),
+                                                attribute_filter);
       if (geometry.has_mesh()) {
         bke::GeometrySet mesh_geometry = geometry;
         mesh_geometry.keep_only({bke::GeometryComponent::Type::Mesh});
@@ -487,24 +562,109 @@ static void prepare_overlay_geometry(bke::GeometrySet &geometry)
         geometry.replace_mesh(wire_mesh);
       }
     }
-    geometry.keep_only(
-        {bke::GeometryComponent::Type::Mesh, bke::GeometryComponent::Type::PointCloud});
+    geometry.keep_only({bke::GeometryComponent::Type::Mesh});
+  });
+}
+
+/**
+ * Create a point cloud with the component's point positions, with the color stored in the
+ * ".viewer" attribute and the radius in pixels in the ".viewer_radius" attribute.
+ */
+static PointCloud *overlay_points_from_component(const bke::GeometryComponent &component,
+                                                 const fn::Field<ColorGeometry4f> &color,
+                                                 const fn::Field<float> &radius)
+{
+  const bke::AttributeAccessor src_attributes = *component.attributes();
+  const int points_num = src_attributes.domain_size(bke::AttrDomain::Point);
+  if (points_num == 0) {
+    return nullptr;
+  }
+  PointCloud *pointcloud = bke::pointcloud_new_no_attributes(PointCloudType::Points, points_num);
+  bke::MutableAttributeAccessor dst_attributes = pointcloud->attributes_for_write();
+  /* Share the positions with the source geometry. */
+  bke::copy_attributes(src_attributes,
+                       bke::AttrDomain::Point,
+                       bke::AttrDomain::Point,
+                       bke::AttributeFilterFromFunc([](const StringRef name) {
+                         return name == "position" ? bke::AttributeFilter::Result::Process :
+                                                     bke::AttributeFilter::Result::AllowSkip;
+                       }),
+                       dst_attributes);
+  bke::SpanAttributeWriter colors =
+      dst_attributes.lookup_or_add_for_write_only_span<ColorGeometry4f>(".viewer",
+                                                                        bke::AttrDomain::Point);
+  bke::SpanAttributeWriter radii = dst_attributes.lookup_or_add_for_write_only_span<float>(
+      ".viewer_radius", bke::AttrDomain::Point);
+  const bke::GeometryFieldContext field_context(component, bke::AttrDomain::Point);
+  fn::FieldEvaluator evaluator(field_context, points_num);
+  evaluator.add_with_destination(color, colors.span);
+  evaluator.add_with_destination(radius, radii.span);
+  evaluator.evaluate();
+  colors.finish();
+  radii.finish();
+  return pointcloud;
+}
+
+/** Convert the points of meshes, curves and point clouds to point clouds. */
+static void prepare_points_overlay(bke::GeometrySet &geometry,
+                                   const fn::Field<ColorGeometry4f> &color,
+                                   const fn::Field<float> &radius)
+{
+  geometry::foreach_real_geometry(geometry, [&](bke::GeometrySet &geometry) {
+    Vector<bke::GeometrySet> point_geometries;
+    for (const bke::GeometryComponent::Type type : {bke::GeometryComponent::Type::Mesh,
+                                                    bke::GeometryComponent::Type::Curve,
+                                                    bke::GeometryComponent::Type::PointCloud})
+    {
+      if (const bke::GeometryComponent *component = geometry.get_component(type)) {
+        if (PointCloud *pointcloud = overlay_points_from_component(*component, color, radius)) {
+          point_geometries.append(bke::GeometrySet::from_pointcloud(pointcloud));
+        }
+      }
+    }
+    geometry = geometry::join_geometries(point_geometries, {});
   });
 }
 
 static void gather_geometry_overlays(const Bundle &bundle, Vector<GeometryOverlay> &r_overlays)
 {
-  using viewer_bundles::GeometryOverlayBundle;
-  if (bundle.type() == GeometryOverlayBundle::name) {
+  using namespace viewer_bundles;
+  const auto add_overlay = [&](const FunctionRef<float(bke::GeometrySet & geometry)> prepare_fn) {
     if (const bke::GeometrySet *geometry = bundle.lookup_ptr<bke::GeometrySet>(
             *BundleKey::from_str("geometry")))
     {
       bke::GeometrySet overlay_geometry = *geometry;
-      prepare_overlay_geometry(overlay_geometry);
-      const float edge_width = bundle.lookup<float>(*BundleKey::from_str("edge_width"))
-                                   .value_or(GeometryOverlayBundle::default_edge_width);
-      r_overlays.append({std::move(overlay_geometry), edge_width});
+      const float line_width = prepare_fn(overlay_geometry);
+      r_overlays.append({std::move(overlay_geometry), line_width});
     }
+  };
+  if (bundle.type() == View3DFacesOverlayBundle::name) {
+    add_overlay([&](bke::GeometrySet &geometry) {
+      prepare_faces_overlay(
+          geometry,
+          lookup_overlay_field(bundle, "color", View3DFacesOverlayBundle::default_color));
+      return 0.0f;
+    });
+    return;
+  }
+  if (bundle.type() == View3DLinesOverlayBundle::name) {
+    add_overlay([&](bke::GeometrySet &geometry) {
+      prepare_lines_overlay(
+          geometry,
+          lookup_overlay_field(bundle, "color", View3DLinesOverlayBundle::default_color));
+      return bundle.lookup<float>(*BundleKey::from_str("width"))
+          .value_or(View3DLinesOverlayBundle::default_line_width);
+    });
+    return;
+  }
+  if (bundle.type() == View3DPointsOverlayBundle::name) {
+    add_overlay([&](bke::GeometrySet &geometry) {
+      prepare_points_overlay(
+          geometry,
+          lookup_overlay_field(bundle, "color", View3DPointsOverlayBundle::default_color),
+          lookup_overlay_field(bundle, "radius", View3DPointsOverlayBundle::default_radius));
+      return 0.0f;
+    });
     return;
   }
   for (const Bundle::BundleItemMap::Item &item : bundle.items()) {
@@ -541,13 +701,13 @@ const bke::GeometrySet *ViewerNodeLog::overlay_geometry() const
           bke::InstanceReference(std::move(overlays[i].geometry)));
     }
     bke::MutableAttributeAccessor attributes = instances->attributes_for_write();
-    bke::SpanAttributeWriter edge_widths = attributes.lookup_or_add_for_write_only_span<float>(
-        viewer_bundles::GeometryOverlayBundle::edge_width_instance_attribute_name,
+    bke::SpanAttributeWriter line_widths = attributes.lookup_or_add_for_write_only_span<float>(
+        viewer_bundles::View3DLinesOverlayBundle::line_width_instance_attribute_name,
         bke::AttrDomain::Instance);
     for (const int i : overlays.index_range()) {
-      edge_widths.span[i] = overlays[i].edge_width;
+      line_widths.span[i] = overlays[i].line_width;
     }
-    edge_widths.finish();
+    line_widths.finish();
     overlay_geometry_cache_ = bke::GeometrySet::from_instances(instances);
   });
   return overlay_geometry_cache_ ? &*overlay_geometry_cache_ : nullptr;
