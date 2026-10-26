@@ -1648,13 +1648,6 @@ static void view3d_space_blend_read_data(BlendDataReader *reader, SpaceLink *sl)
   BKE_screen_view3d_do_versions_250(v3d, &sl->regionbase);
 
   BKE_viewer_path_blend_read_data(reader, &v3d->viewer_path);
-
-  for (ARegion &region : sl->regionbase) {
-    if (region.regiontype == RGN_TYPE_WINDOW) {
-      RegionView3D *rv3d = static_cast<RegionView3D *>(region.regiondata);
-      rv3d->runtime = MEM_new<bke::RegionView3DRuntime>(__func__);
-    }
-  }
 }
 
 static void view3d_space_blend_write(BlendWriter *writer, SpaceLink *sl)
