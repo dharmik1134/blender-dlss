@@ -3109,7 +3109,7 @@ static void handle_curves_start_cap(bContext *C, void * /*arg1*/, void * /*arg2*
       });
 }
 
-static void handle_curves_stroke_type(bContext *C, void *, void *)
+static void handle_curves_stroke_type(bContext *C, void * /*arg1*/, void * /*arg2*/)
 {
   using namespace blender;
 
@@ -3217,17 +3217,18 @@ static void grease_pencil_stroke_type_menu(bContext * /*C*/,
   layout->column(false);
 
   for (const EnumPropertyItem &item : enum_grease_pencil_stroke_type_items) {
-    uiDefButV(block,
-              ui::ButtonType::ButMenu,
-              IFACE_(item.name),
-              0,
-              0,
-              UI_UNIT_X * 5,
-              UI_UNIT_Y,
-              reinterpret_cast<int *>(stroke_type_p),
-              item.value,
-              0.0,
-              "");
+    ui::Button *but = uiDefButV(block,
+                                ui::ButtonType::ButMenu,
+                                IFACE_(item.name),
+                                0,
+                                0,
+                                UI_UNIT_X * 5,
+                                UI_UNIT_Y,
+                                reinterpret_cast<int *>(stroke_type_p),
+                                item.value,
+                                0.0,
+                                "");
+    button_enum_prop_value_set(but, item.value);
   }
 }
 
