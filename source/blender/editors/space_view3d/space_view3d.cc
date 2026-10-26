@@ -566,7 +566,7 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
 {
   /* The position is pending during viewport navigation (orbit, pan, zoom, fly, walk). */
   const RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  if (rv3d->runtime->flags & bke::RV3D_TAG_NAVIGATING) {
+  if (rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING) {
     return ARegionIMECursorState::PositionPending;
   }
 
