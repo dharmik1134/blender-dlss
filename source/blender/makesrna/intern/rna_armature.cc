@@ -199,7 +199,7 @@ static void rna_Armature_edit_bone_clear(bArmature *arm, ReportList *reports)
   if (arm->edbo == nullptr) {
     BKE_reportf(reports,
                 RPT_ERROR,
-                "Armature '%s' not in edit mode, cannot clear edit bones",
+                "Armature '%s' not in edit mode, cannot clear editbone",
                 arm->id.name + 2);
     return;
   }
@@ -2035,9 +2035,9 @@ static void rna_def_armature_edit_bones(BlenderRNA *brna, PropertyRNA *cprop)
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED | PARM_RNAPTR);
   RNA_def_parameter_clear_flags(parm, PROP_THICK_WRAP, ParameterFlag(0));
 
-   func = RNA_def_function(srna, "clear", "rna_Armature_edit_bone_clear");
+  func = RNA_def_function(srna, "clear", "rna_Armature_edit_bone_clear");
   RNA_def_function_flag(func, FUNC_USE_REPORTS);
-  RNA_def_function_ui_description(func, "Remove all edit bones from the armature");
+  RNA_def_function_ui_description(func, "Remove all EditBones from the armature");
 }
 
 /** Armature.collections collection-of-bone-collections interface. */
