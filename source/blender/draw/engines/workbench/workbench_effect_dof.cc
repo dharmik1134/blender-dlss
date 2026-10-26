@@ -20,7 +20,7 @@
 #include "workbench_private.hh"
 
 #include "BKE_camera.h"
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "GPU_debug.hh"
 

@@ -16,7 +16,7 @@
 #include "BKE_context.hh"
 #include "BKE_global.hh"
 #include "BKE_scene.hh"
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "ED_gizmo_library.hh"
 #include "ED_gizmo_utils.hh"

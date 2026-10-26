@@ -517,7 +517,7 @@ struct RegionView3D {
   eRegionView3D_Persp persp = RV3D_ORTHO;
   eRegionView3D_View view = RV3D_VIEW_USER;
   eRegionView3D_ViewAxisRoll view_axis_roll = RV3D_VIEW_AXIS_ROLL_0;
-  /* Should usually be accessed with BKE_screen_region_view3d_lock_flags_get()! */
+  /* Should usually be accessed with bke::region_view3d_lock_flags_get()! */
   eRegionView3D_ViewLock viewlock = {};
   /** Options for quadview (store while out of quad view). */
   eRegionView3D_ViewLockQuad viewlock_quad = {};

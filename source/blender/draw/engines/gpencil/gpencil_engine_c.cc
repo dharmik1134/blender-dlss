@@ -15,8 +15,8 @@
 #include "BKE_material.hh"
 #include "BKE_object.hh"
 #include "BKE_paint.hh"
-#include "BKE_screen.hh"
 #include "BKE_shader_fx.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "BKE_camera.h"
 

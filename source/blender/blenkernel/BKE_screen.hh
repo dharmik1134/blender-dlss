@@ -697,53 +697,6 @@ struct ARegionRuntime {
   Set<std::string> categories_search_match;
 };
 
-enum eRegionView3DTags : uint8_t {
-  RV3D_TAG_NAVIGATING = 1 << 0,
-  RV3D_TAG_GPULIGHT_UPDATE = 1 << 1,
-  RV3D_TAG_PAINTING = 1 << 2,
-};
-ENUM_OPERATORS(eRegionView3DTags)
-
-class RegionView3DRuntime : NonCopyable, NonMovable {
- public:
-  /** Offset/scale for camera GLSL texture-coordinates. */
-  float viewcamtexcofac[4] = {};
-
-  /** viewmat/persmat multiplied with object matrix, while drawing and selection. */
-  float viewmatob[4][4] = {};
-  float persmatob[4][4] = {};
-
-  /**
-   * Clip in object space,
-   * means we can test for clipping in edit-mode without first going into world-space.
-   */
-  float clip_local[6][4] = {};
-
-  /** Transform gizmo matrix. */
-  float twmat[4][4] = {};
-  /** min/max dot product on `twmat` XYZ axis. */
-  float tw_axis_min[3] = {}, tw_axis_max[3] = {};
-  float tw_axis_matrix[3][3] = {};
-
-  /** XXX can easily get rid of this (Julian). */
-  short twdrawflag = 0;
-
-  /* Should usually be accessed with BKE_screen_region_view3d_lock_flags_get()! */
-  eRegionView3D_ViewLock viewlock = {};
-
-  /** Active rotation from NDOF (run-time only). */
-  float ndof_rot_angle = 0;
-  float ndof_rot_axis[3] = {};
-
-  struct ViewRender *view_render = nullptr;
-
-  /** Animated smooth view. */
-  struct SmoothView3DStore *sms = nullptr;
-  struct wmTimer *smooth_timer = nullptr;
-
-  eRegionView3DTags tags = {};
-};
-
 }  // namespace bke
 
 /* #uiList types. */
@@ -1090,11 +1043,6 @@ void BKE_screen_view3d_sync(View3D *v3d, Scene *scene);
 void BKE_screen_view3d_scene_sync(bScreen *screen, Scene *scene);
 bool BKE_screen_is_fullscreen_area(const bScreen *screen) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
 bool BKE_screen_is_used(const bScreen *screen) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL();
-
-/**
- * Get both the lock flags of the region view 3D and its runtime.
- */
-eRegionView3D_ViewLock BKE_screen_region_view3d_lock_flags_get(const RegionView3D *rv3d);
 
 /* Zoom factor conversion. */
 

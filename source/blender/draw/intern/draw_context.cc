@@ -53,6 +53,7 @@
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
 #include "BKE_subdiv_modifier.hh"
+#include "BKE_view3d_runtime.hh"
 #include "BKE_volume.hh"
 
 #include "DNA_camera_types.h"

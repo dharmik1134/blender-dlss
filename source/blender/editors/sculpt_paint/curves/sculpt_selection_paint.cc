@@ -15,7 +15,7 @@
 #include "BKE_context.hh"
 #include "BKE_curves.hh"
 #include "BKE_paint.hh"
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "DEG_depsgraph.hh"
 

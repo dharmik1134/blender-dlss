@@ -21,7 +21,7 @@
 #include "BKE_object.hh"
 #include "BKE_object_types.hh"
 #include "BKE_paint.hh"
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "BLI_math_matrix.hh"
 

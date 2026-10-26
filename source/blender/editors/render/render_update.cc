@@ -40,7 +40,7 @@
 #include "BKE_paint.hh"
 #include "BKE_scene.hh"
 #include "BKE_scene_runtime.hh"
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "RE_engine.h"
 #include "RE_pipeline.h"

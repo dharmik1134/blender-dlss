@@ -24,6 +24,7 @@
 #include "BKE_object.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "GPU_immediate.hh"
 #include "GPU_matrix.hh"

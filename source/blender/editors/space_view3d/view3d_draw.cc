@@ -38,6 +38,7 @@
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
 #include "BKE_unit.hh"
+#include "BKE_view3d_runtime.hh"
 #include "BKE_viewer_path.hh"
 
 #include "BLF_api.hh"
@@ -1044,7 +1045,7 @@ static void view3d_draw_grease_pencil(const bContext * /*C*/)
 static const char *view3d_get_name(View3D *v3d, RegionView3D *rv3d)
 {
   const char *name = nullptr;
-  const bool is_locked = BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION;
+  const bool is_locked = bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION;
 
   switch (rv3d->view) {
     case RV3D_VIEW_FRONT:
@@ -1536,7 +1537,7 @@ void view3d_draw_region_info(const bContext *C, ARegion *region)
 
 #ifdef WITH_INPUT_NDOF
   if (U.ndof_flag & NDOF_SHOW_GUIDE_ORBIT_AXIS) {
-    if ((BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) == 0) {
+    if ((bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) == 0) {
       /* It only makes sense to show when orbiting. */
       if (rv3d->runtime->ndof_rot_angle != 0.0f) {
         /* TODO: draw something else (but not this) during fly mode. */

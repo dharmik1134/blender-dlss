@@ -18,7 +18,7 @@
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "GPU_matrix.hh"
 

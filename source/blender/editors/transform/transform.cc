@@ -18,6 +18,7 @@
 #include "BKE_layer.hh"
 #include "BKE_mask.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 #include "BKE_workspace.hh"
 
 #include "GPU_state.hh"

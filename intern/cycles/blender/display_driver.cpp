@@ -18,7 +18,7 @@
 #include "util/math.h"
 #include "util/vector.h"
 
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 CCL_NAMESPACE_BEGIN
 

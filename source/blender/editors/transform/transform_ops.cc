@@ -23,6 +23,7 @@
 #include "BKE_report.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"

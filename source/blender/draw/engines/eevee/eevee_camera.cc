@@ -9,6 +9,8 @@
 #include "BKE_camera.h"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
+
 #include "BLI_enum_flags.hh"
 #include "BLI_math_base.hh"
 #include "BLI_math_matrix.hh"

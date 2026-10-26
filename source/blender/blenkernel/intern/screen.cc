@@ -44,6 +44,7 @@
 #include "BKE_lib_query.hh"
 #include "BKE_preview_image.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "BLO_read_write.hh"
 
@@ -1257,11 +1258,6 @@ void BKE_screen_view3d_scene_sync(bScreen *screen, Scene *scene)
       }
     }
   }
-}
-
-eRegionView3D_ViewLock BKE_screen_region_view3d_lock_flags_get(const RegionView3D *rv3d)
-{
-  return rv3d->viewlock | rv3d->runtime->viewlock;
 }
 
 void BKE_screen_view3d_shading_init(View3DShading *shading)

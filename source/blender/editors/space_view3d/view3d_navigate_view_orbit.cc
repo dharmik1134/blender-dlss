@@ -13,7 +13,7 @@
 
 #include "WM_api.hh"
 
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "RNA_access.hh"
 #include "RNA_define.hh"
@@ -65,7 +65,7 @@ static wmOperatorStatus vieworbit_exec(bContext *C, wmOperator *op)
                                          ED_view3d_axis_view_opposite(vod.rv3d->view) :
                                          RV3D_VIEW_USER;
 
-  if ((BKE_screen_region_view3d_lock_flags_get(vod.rv3d) & RV3D_LOCK_ROTATION) &&
+  if ((bke::region_view3d_lock_flags_get(vod.rv3d) & RV3D_LOCK_ROTATION) &&
       (view_opposite == RV3D_VIEW_USER))
   {
     /* no nullptr check is needed, poll checks */
@@ -75,7 +75,7 @@ static wmOperatorStatus vieworbit_exec(bContext *C, wmOperator *op)
     ED_view3d_smooth_view_force_finish(C, vod.v3d, vod.region);
   }
 
-  if ((BKE_screen_region_view3d_lock_flags_get(vod.rv3d) & RV3D_LOCK_ROTATION) &&
+  if ((bke::region_view3d_lock_flags_get(vod.rv3d) & RV3D_LOCK_ROTATION) &&
       (view_opposite == RV3D_VIEW_USER))
   {
     return OPERATOR_CANCELLED;

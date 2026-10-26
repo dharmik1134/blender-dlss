@@ -21,8 +21,8 @@
 #include "BKE_layer.hh"
 #include "BKE_object.hh"
 #include "BKE_paint.hh"
-#include "BKE_screen.hh"
 #include "BKE_vfont.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -139,7 +139,7 @@ void ViewOpsData::state_restore()
     }
     else {
       // copy_v3_v3(vod->rv3d->ofs, vod->init.ofs);
-      if (BKE_screen_region_view3d_lock_flags_get(this->rv3d) & RV3D_BOXVIEW) {
+      if (bke::region_view3d_lock_flags_get(this->rv3d) & RV3D_BOXVIEW) {
         view3d_boxview_sync(this->area, this->region);
       }
     }
@@ -519,7 +519,7 @@ static bool view3d_navigation_poll_impl(bContext *C, const eRegionView3D_ViewLoc
   }
 
   const RegionView3D *rv3d = CTX_wm_region_view3d(C);
-  return !(BKE_screen_region_view3d_lock_flags_get(rv3d) & viewlock);
+  return !(bke::region_view3d_lock_flags_get(rv3d) & viewlock);
 }
 
 static eV3D_OpEvent view3d_navigate_event(ViewOpsData *vod, const wmEvent *event)
@@ -986,7 +986,7 @@ void axis_set_view(bContext *C,
     ED_region_tag_redraw(region);
   }
 
-  if (BKE_screen_region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) {
+  if (bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) {
     return;
   }
 
@@ -1076,7 +1076,7 @@ void viewmove_apply(ViewOpsData *vod, int x, int y)
 
     sub_v3_v3(vod->rv3d->ofs, dvec);
 
-    if (BKE_screen_region_view3d_lock_flags_get(vod->rv3d) & RV3D_BOXVIEW) {
+    if (bke::region_view3d_lock_flags_get(vod->rv3d) & RV3D_BOXVIEW) {
       view3d_boxview_sync(vod->area, vod->region);
     }
   }

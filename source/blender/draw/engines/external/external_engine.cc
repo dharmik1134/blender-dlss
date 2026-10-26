@@ -21,7 +21,7 @@
 #include "DNA_screen_types.h"
 #include "DNA_view3d_types.h"
 
-#include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "ED_image.hh"
 #include "ED_render.hh"

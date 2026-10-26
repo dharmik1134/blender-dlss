@@ -45,6 +45,7 @@
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
 #include "BKE_vfont.hh"
+#include "BKE_view3d_runtime.hh"
 #include "BKE_viewer_path.hh"
 
 #include "ED_asset_shelf.hh"
