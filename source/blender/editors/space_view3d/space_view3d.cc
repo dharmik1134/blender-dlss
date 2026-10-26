@@ -552,10 +552,6 @@ static void *view3d_main_region_duplicate(void *poin)
       new_rv3d->clipbb = MEM_dupalloc(rv3d->clipbb);
     }
 
-    new_rv3d->runtime->view_render = nullptr;
-    new_rv3d->runtime->sms = nullptr;
-    new_rv3d->runtime->smooth_timer = nullptr;
-
     new_rv3d->runtime = MEM_new<bke::RegionView3DRuntime>(__func__);
 
     return new_rv3d;
