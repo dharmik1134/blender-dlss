@@ -318,18 +318,8 @@ static wmOperatorStatus project_asset_library_add_exec(bContext *C, wmOperator *
     }
     case bUserAssetLibraryAddType::Remote: {
       char *remote_url = RNA_string_get_alloc(op->ptr, "remote_url", nullptr, 0, nullptr);
-      /* Disable auth token for project remote libraries until we have figured out what to do with
-       * them. */
-      // char *auth_token_str = RNA_string_get_alloc(op->ptr, "auth_token", nullptr, 0, nullptr);
-      // const bool use_auth_token = RNA_boolean_get(op->ptr, "use_auth_token");
-      // std::optional<char *> auth_token = {};
-      // if (use_auth_token) {
-      //   auth_token = auth_token_str;
-      // }
-      // ED_userpref_asset_library_new(C, name, remote_url, library_type, true, {}, auth_token);
       ED_userpref_asset_library_new(C, name, remote_url, library_type, true, {}, {});
       MEM_delete(remote_url);
-      // MEM_delete(auth_token_str);
       break;
     }
   }
@@ -370,21 +360,6 @@ static void project_asset_library_add_ui(bContext * /*C*/, wmOperator *op)
   switch (library_type) {
     case bUserAssetLibraryAddType::Remote: {
       layout->prop(op->ptr, "remote_url", ui::ITEM_R_IMMEDIATE, std::nullopt, ICON_NONE);
-
-      /* Disable auth token for project remote libraries until we have figured out what to do with
-       * them. */
-      // const bool use_auth_token = RNA_boolean_get(ptr, "use_auth_token");
-      // const int token_icon = (use_auth_token && RNA_string_length(ptr, "auth_token")) ?
-      //                            ICON_LOCKED :
-      //                            ICON_UNLOCKED;
-
-      // ui::Layout &col = layout->column(true, IFACE_("Authentication"));
-      // col.prop(ptr, "use_auth_token", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-      // if (use_auth_token) {
-      //   ui::Layout &row = col.row(false);
-      //   /* Use "immediate" flag to refresh the icon. */
-      //   row.prop(ptr, "auth_token", ui::ITEM_R_IMMEDIATE, IFACE_("Secret"), token_icon);
-      // }
       break;
     }
     case bUserAssetLibraryAddType::Local: {
@@ -408,7 +383,7 @@ static const EnumPropertyItem *custom_library_type_itemf(bContext * /*C*/,
 
   /* Since the Remote item is the first in the list, we can just return a pointer to
    * the 2nd item in the list, when remote asset libraries should be hidden. */
-  static_assert(custom_library_type_items[0].value == int(bUserAssetLibraryAddType::Remote));
+  BLI_assert(custom_library_type_items[0].value == int(bUserAssetLibraryAddType::Remote));
   return custom_library_type_items + 1;
 }
 
@@ -458,30 +433,6 @@ void PROJECT_OT_asset_library_add(wmOperatorType *ot)
                                        RNA_property_ui_description_raw(prop_ref));
     RNA_def_property_flag(prop, PROP_SKIP_SAVE);
   }
-  /* Disable auth token for project remote libraries until we have figured out what to do with
-   * them. */
-  //{ /* Use Authentication Token. */
-  //  const char *prop_id = "use_auth_token";
-  //  const PropertyRNA *prop_ref = RNA_struct_type_find_property(type_ref, prop_id);
-  //  PropertyRNA *prop = RNA_def_boolean(ot->srna,
-  //                                      prop_id,
-  //                                      false,
-  //                                      RNA_property_ui_name_raw(prop_ref),
-  //                                      RNA_property_ui_description_raw(prop_ref));
-  //  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  //}
-  //{ /* Authentication Token (dynamic length). */
-  //  const char *prop_id = "auth_token";
-  //  const PropertyRNA *prop_ref = RNA_struct_type_find_property(type_ref, prop_id);
-  //  PropertyRNA *prop = RNA_def_string(ot->srna,
-  //                                     prop_id,
-  //                                     nullptr,
-  //                                     0,
-  //                                     RNA_property_ui_name_raw(prop_ref),
-  //                                     RNA_property_ui_description_raw(prop_ref));
-  //  RNA_def_property_flag(prop, PROP_SKIP_SAVE);
-  //  RNA_def_property_subtype(prop, PROP_PASSWORD);
-  //}
 
   ot->prop = RNA_def_enum(ot->srna,
                           "type",
