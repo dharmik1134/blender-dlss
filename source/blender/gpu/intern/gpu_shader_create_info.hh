@@ -1419,7 +1419,7 @@ struct ShaderCreateInfo {
   {
     Resource res(*this, Resource::BindType::UNIFORM_BUFFER, slot, cond);
     res.uniformbuf.name = name;
-    res.storagebuf.type_is_ptr = is_ptr;
+    res.uniformbuf.type_is_ptr = is_ptr;
     res.uniformbuf.type_name = type_name;
     resources_get_(freq).append(res);
     interface_names_size_ += name.size() + 1;
