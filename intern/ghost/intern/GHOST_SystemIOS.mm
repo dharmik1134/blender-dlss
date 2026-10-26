@@ -51,7 +51,7 @@ void GHOST_iOS_bindContext(bContext *CTX)
 
 int creator_main(int argc, const char **argv);
 
-@interface IOSSceneDelegate : UIResponder <UISceneDelegate>
+@interface IOSSceneDelegate : UIResponder <UIWindowSceneDelegate>
 
 @property(strong, nonatomic) UIWindow *window;
 
@@ -75,6 +75,26 @@ int creator_main(int argc, const char **argv);
 
   for (UIOpenURLContext *context in connectionOptions.URLContexts) {
     system->handleOpenDocumentRequest(context.URL.path);
+  }
+}
+
+/* Resize every window to fill the scene, the MTKView root views follow and their
+ * drawable size change sends GHOST_kEventWindowSize. */
+- (void)windowScene:(UIWindowScene *)windowScene
+    didUpdateCoordinateSpace:(id<UICoordinateSpace>)previousCoordinateSpace
+        interfaceOrientation:(UIInterfaceOrientation)previousInterfaceOrientation
+             traitCollection:(UITraitCollection *)previousTraitCollection
+{
+  CGRect bounds = windowScene.coordinateSpace.bounds;
+  CGFloat scale = windowScene.traitCollection.displayScale;
+
+  for (UIWindow *window in windowScene.windows) {
+    if (scale > 0.0f) {
+      window.rootViewController.view.contentScaleFactor = scale;
+    }
+    if (!CGRectEqualToRect(window.frame, bounds)) {
+      window.frame = bounds;
+    }
   }
 }
 
@@ -670,8 +690,10 @@ GHOST_IWindow *GHOST_SystemIOS::createWindow(const char *title,
   GHOST_IWindow *window = nullptr;
   @autoreleasepool {
 
-    /* Create window at native size. */
-    CGRect bounds = [[UIScreen mainScreen] bounds];
+    /* Create window at the scene size, which is smaller than the screen when windowed. */
+    UIWindowScene *scene =
+        (UIWindowScene *)[UIApplication sharedApplication].connectedScenes.anyObject;
+    CGRect bounds = scene ? scene.coordinateSpace.bounds : [[UIScreen mainScreen] bounds];
 
     window = (GHOST_IWindow *)new GHOST_WindowIOS(this,
                                                   title,

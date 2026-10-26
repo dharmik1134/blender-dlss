@@ -322,19 +322,18 @@ void GHOST_ContextIOS::metalInitFramebuffer()
 
 void GHOST_ContextIOS::metalUpdateFramebuffer()
 {
-  CGRect screenRect = [[UIScreen mainScreen] bounds];
-  CGFloat scaling_fac = [UIScreen mainScreen].scale;
-  CGFloat screenWidth = screenRect.size.width;
-  CGFloat screenHeight = screenRect.size.height;
-  size_t width = screenWidth * scaling_fac;
-  size_t height = screenHeight * scaling_fac;
+  /* Match the drawable so the backbuffer follows window resizes. */
+  CGSize drawable_size = metal_view_.drawableSize;
+  size_t width = drawable_size.width;
+  size_t height = drawable_size.height;
 
-  if (width <= 0 && height <= 0) {
-    GHOST_ASSERT(false, "Negative or null display dimmensions");
-    /* TOOD: Better default size. This should not happen but is here to avoid erroneous
-     * initialization. */
-    width = 1440;
-    height = 960;
+  /* Offscreen contexts own a view that is never laid out, fall back to the screen size. */
+  if (width == 0 || height == 0) {
+    GHOST_ASSERT(false, "Null display dimmensions");
+    CGRect screenRect = [[UIScreen mainScreen] bounds];
+    CGFloat scaling_fac = [UIScreen mainScreen].scale;
+    width = screenRect.size.width * scaling_fac;
+    height = screenRect.size.height * scaling_fac;
   }
 
   /* METAL-only path -- Test metal overlay. */

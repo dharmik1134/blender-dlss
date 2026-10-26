@@ -69,7 +69,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>UIRequiresFullScreen</key>
-	<true/>
+	<false/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UIViewControllerBasedStatusBarAppearance</key>

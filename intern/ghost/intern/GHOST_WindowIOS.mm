@@ -1803,7 +1803,7 @@ void GHOST_WindowIOS::getWindowBounds(GHOST_Rect &bounds) const
   GHOST_ASSERT(getValid(), "GHOST_WindowIOS::getWindowBounds(): window invalid");
 
   CGRect screenRect = rootWindow.frame;
-  CGFloat scale = [UIScreen mainScreen].scale;
+  CGFloat scale = metal_view_.contentScaleFactor;
   CGFloat screenWidth = screenRect.size.width * scale;
   CGFloat screenHeight = screenRect.size.height * scale;
 
@@ -1818,7 +1818,7 @@ void GHOST_WindowIOS::getClientBounds(GHOST_Rect &bounds) const
   GHOST_ASSERT(getValid(), "GHOST_WindowIOS::getWindowBounds(): window invalid");
 
   CGRect screenRect = rootWindow.frame;
-  CGFloat scale = [UIScreen mainScreen].scale;
+  CGFloat scale = metal_view_.contentScaleFactor;
   CGFloat screenWidth = screenRect.size.width * scale;
   CGFloat screenHeight = screenRect.size.height * scale;
 
@@ -2065,7 +2065,7 @@ CGSize GHOST_WindowIOS::getNativeWindowSize()
 
 float GHOST_WindowIOS::getWindowScaleFactor()
 {
-  return [[UIScreen mainScreen] scale];
+  return metal_view_.contentScaleFactor;
 }
 
 /* Indicate that we want this window to be the next active one. */
