@@ -103,41 +103,26 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
     ui::Layout &left = row.row(true);
     ui::Layout &right = row.row(true);
     right.alignment_set(ui::LayoutAlign::Right);
-    right.active_set(false);
+    right.enabled_set(false);
 
     switch (this->kind) {
       case ProjectVariablesListItemKind::BUILT_IN_PROJECT_NAME: {
-        left.active_set(false);
+        left.enabled_set(false);
         left.label("project_name", ICON_NONE);
         right.label(this->project->get_name(), ICON_NONE);
         break;
       }
 
       case ProjectVariablesListItemKind::BUILT_IN_PROJECT_ROOT: {
-        left.active_set(false);
+        left.enabled_set(false);
         left.label("project_root", ICON_NONE);
         right.label(this->project->get_root_path(), ICON_NONE);
         break;
       }
 
       case ProjectVariablesListItemKind::CUSTOM: {
-        // PointerRNA var_rna_ptr = this->rna_pointer_for_custom_variable();
         left.label(this->project->variables[this->variable_index]->name_get(), ICON_NONE);
-        // left.prop(
-        //   &var_rna_ptr,
-        //   "name",
-        //   ui::ITEM_R_NO_BG,
-        //   "",
-        //   ICON_NONE
-        // );
         right.label(this->custom_var_value_string(), ICON_NONE);
-        // right.prop(
-        //   &var_rna_ptr,
-        //   "value",
-        //   ui::ITEM_R_NO_BG,
-        //   "",
-        //   ICON_NONE
-        // );
         break;
       }
     }
@@ -163,28 +148,32 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
     return this->kind == ProjectVariablesListItemKind::CUSTOM;
   }
 
-  bool rename(const bContext &C, StringRefNull new_name) override
+  bool rename(const bContext & /* C */, StringRefNull new_name) override
   {
     BLI_assert(this->kind == ProjectVariablesListItemKind::CUSTOM);
-    this->project->rename_variable(variable_index, new_name);
+
+    PointerRNA var_rna_ptr = this->rna_pointer_for_custom_variable();
+    PropertyRNA *prop = RNA_struct_find_property(&var_rna_ptr, "name");
+
+    RNA_property_string_set(&var_rna_ptr, prop, new_name.c_str());
+
     return true;
   }
 
   StringRef get_rename_string() const override
   {
+    /* We also provide "rename" strings for the built-ins here because this
+     * isn't just used for renaming, but also for filtering. */
     switch (kind) {
-      case ProjectVariablesListItemKind::BUILT_IN_PROJECT_NAME: {
+      case ProjectVariablesListItemKind::BUILT_IN_PROJECT_NAME:
         return "project_name";
-      }
-
-      case ProjectVariablesListItemKind::BUILT_IN_PROJECT_ROOT: {
+      case ProjectVariablesListItemKind::BUILT_IN_PROJECT_ROOT:
         return "project_root";
-      }
-
-      case ProjectVariablesListItemKind::CUSTOM: {
+      case ProjectVariablesListItemKind::CUSTOM:
         return this->project->variables[variable_index]->name_get();
-      }
     }
+
+    BLI_assert_unreachable();
   }
 
   PointerRNA rna_pointer_for_custom_variable()
