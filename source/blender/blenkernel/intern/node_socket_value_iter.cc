@@ -40,6 +40,12 @@ class RecursiveVisitor {
         return true;
       }
     }
+    else if (value.is_list_field()) {
+      const fn::GListField &field = *value.get_if<fn::GListField>();
+      if (this->check_GField(field)) {
+        return true;
+      }
+    }
     else if (value.is_list()) {
       const nodes::GListPtr &list = *value.get_if<nodes::GListPtr>();
       if (list) {
@@ -62,6 +68,12 @@ class RecursiveVisitor {
       fn::GField field = value.extract<fn::GField>();
       this->edit_GField(field);
       value.emplace<fn::GField>(std::move(field));
+      return;
+    }
+    if (value.is_list_field()) {
+      fn::GField field = value.extract_list_field();
+      this->edit_GField(field);
+      value.emplace<fn::GListField>(std::move(field));
       return;
     }
     if (value.is_list()) {

@@ -345,6 +345,10 @@ void NodeTreeLogger::log_value(const bNode &node, const bNodeSocket &socket, con
       const GField field = value_variant.extract<GField>();
       store_logged_value(this->allocator->construct<FieldInfoLog>(field));
     }
+    else if (value_variant.is_list_field()) {
+      const GField field = value_variant.extract_list_field();
+      store_logged_value(this->allocator->construct<FieldInfoLog>(field));
+    }
 #ifdef WITH_OPENVDB
     else if (value_variant.is_volume_grid()) {
       const bke::GVolumeGrid grid = value_variant.extract<bke::GVolumeGrid>();

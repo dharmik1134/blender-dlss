@@ -100,28 +100,6 @@ template<typename CurrentT>
 bool SocketValueVariantTypeInfo::try_convert_fn(const CPPType &dst_type,
                                                 SocketValueVariantAny &value)
 {
-  if constexpr (std::is_same_v<CurrentT, GField>) {
-    if (value.get<GField>().data_type().is_vector()) {
-      /* The field outputs a list for every element instead of a single value. Callers that
-       * support that use #SocketValueVariant::extract_list_field instead of a conversion. */
-      if (dst_type.is<GListPtr>() ||
-          (dst_type.generic_type && dst_type.generic_type->is<GListPtr>()))
-      {
-        /* A list field that does not depend on a context is the same as a plain list. */
-        GListPtr list = nodes::constant_list_field_to_list(fn::GListField(value.get<GField>()));
-        if (!list) {
-          return false;
-        }
-        value.emplace<GListPtr>(std::move(list));
-        /* The list may still have the wrong base type. */
-        return SocketValueVariantTypeInfo::try_convert_fn<GListPtr>(dst_type, value);
-      }
-      /* A list of values can't be used where a single value is expected, so the default value is
-       * used instead. Replacing it here means the conversions below don't have to care. */
-      const CPPType &base_type = value.get<GField>().cpp_type();
-      value.emplace<GField>(GField::from_constant(base_type, base_type.default_value()));
-    }
-  }
   if (CPPType::get<CurrentT>() == dst_type) {
     return true;
   }
@@ -175,6 +153,23 @@ bool SocketValueVariantTypeInfo::try_convert_fn(const CPPType &dst_type,
     fns->convert_single_to_uninitialized(src_single_value, dst_value);
     src_base_type.destruct(src_single_value);
     return true;
+  }
+  else if constexpr (std::is_same_v<CurrentT, fn::GListField>) {
+    /* Callers that support fields that output a list for every element use
+     * #SocketValueVariant::extract_list_field instead of a conversion. */
+    if (dst_type.is<GListPtr>() ||
+        (dst_type.generic_type && dst_type.generic_type->is<GListPtr>()))
+    {
+      /* A list field that does not depend on a context is the same as a plain list. */
+      GListPtr list = nodes::constant_list_field_to_list(value.get<fn::GListField>());
+      if (!list) {
+        return false;
+      }
+      value.emplace<GListPtr>(std::move(list));
+      /* The list may still have the wrong base type. */
+      return SocketValueVariantTypeInfo::try_convert_fn<GListPtr>(dst_type, value);
+    }
+    return false;
   }
   else if constexpr (std::is_same_v<CurrentT, GListPtr>) {
     GListPtr &src_list = value.get<GListPtr>();
@@ -299,11 +294,6 @@ bool SocketValueVariantTypeInfo::is_interpretable_as_fn(const CPPType &dst_type,
                                                         const SocketValueVariantAny &value)
 {
   if constexpr (std::is_same_v<CurrentT, GField>) {
-    if (value.get<GField>().data_type().is_vector()) {
-      /* A field that outputs a list for every element has to be converted before it can be used
-       * where a single value per element is expected. */
-      return false;
-    }
     if (dst_type.is<GField>()) {
       return true;
     }
@@ -382,6 +372,7 @@ SOCKET_VALUE_FIELD_AND_LIST_TYPES
 #undef X
 
 DEFINE_TYPE(GField)
+DEFINE_TYPE(fn::GListField)
 DEFINE_TYPE(GListPtr)
 
 #ifdef WITH_OPENVDB
@@ -545,25 +536,14 @@ void *SocketValueVariant::allocate_single(const CPPType &type)
   return SocketValueVariant::allocate(type, value_);
 }
 
-SocketValueVariant SocketValueVariant::from(fn::GListField field)
-{
-  return SocketValueVariant::from(GField(field));
-}
-
-bool SocketValueVariant::is_list_field() const
-{
-  return this->is_field() && value_.get<GField>().data_type().is_vector();
-}
-
 fn::GListField SocketValueVariant::extract_list_field()
 {
   if (value_.has_value()) {
+    if (this->is_list_field()) {
+      return std::move(value_.get<fn::GListField>());
+    }
     if (this->is_field()) {
-      GField field = std::move(value_.get<GField>());
-      if (field.data_type().is_vector()) {
-        return fn::GListField(std::move(field));
-      }
-      return nodes::single_field_to_list_field(std::move(field));
+      return nodes::single_field_to_list_field(std::move(value_.get<GField>()));
     }
     if (this->is_list()) {
       if (std::optional<fn::GListField> field = nodes::list_to_constant_field(
@@ -580,16 +560,11 @@ fn::GListField SocketValueVariant::extract_list_field()
 
 bool SocketValueVariant::is_context_dependent_field() const
 {
-  /* Not using #get_if because that rejects fields that output a list for every element. */
-  if (!this->is_field()) {
+  const fn::GField *field = this->get_if<fn::GField>();
+  if (!field) {
     return false;
   }
-  const GField &field = value_.get<GField>();
-  if (field.data_type().is_vector()) {
-    /* A list of values can't be converted to a single value, even if the field is constant. */
-    return true;
-  }
-  return field.depends_on_input();
+  return field->depends_on_input();
 }
 
 static void ensure_list_owns_direct_data(GList &list)

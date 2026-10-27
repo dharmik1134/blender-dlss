@@ -369,6 +369,9 @@ inline eNodeSocketDatatype socket_type_for_value_variant(const bke::SocketValueV
   if (value.is_field()) {
     base_type = &value.get_if<fn::GField>()->cpp_type();
   }
+  else if (value.is_list_field()) {
+    base_type = &value.get_if<fn::GListField>()->cpp_type();
+  }
   else if (value.is_list()) {
     const GListPtr &list = *value.get_if<GListPtr>();
     BLI_assert(list);

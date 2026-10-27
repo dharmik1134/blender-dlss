@@ -34,14 +34,16 @@ namespace detail {
 enum class SocketValueStorageKind : uint8_t {
   Single,
   Field,
+  ListField,
   List,
   Grid,
 };
 
 template<typename T>
 inline constexpr SocketValueStorageKind socket_value_storage_kind =
-    std::is_same_v<T, fn::GField> ? SocketValueStorageKind::Field :
-    std::is_same_v<T, GListPtr>   ? SocketValueStorageKind::List :
+    std::is_same_v<T, fn::GField>     ? SocketValueStorageKind::Field :
+    std::is_same_v<T, fn::GListField> ? SocketValueStorageKind::ListField :
+    std::is_same_v<T, GListPtr>       ? SocketValueStorageKind::List :
 #ifdef WITH_OPENVDB
     std::is_same_v<T, volume_grid::GVolumeGrid> ? SocketValueStorageKind::Grid :
 #endif
@@ -81,16 +83,6 @@ template<typename T> struct storage_type {
 template<has_generic_type T> struct storage_type<T> {
   using type = typename T::generic_type;
 };
-
-/**
- * Whether a stored value of the requested storage type still has to be checked with
- * #SocketValueVariantTypeInfo::is_interpretable_as before it can be used. For generic types like
- * #fn::Field the base type may differ. A #fn::GField may output a list for every element
- * instead of a single value, in which case it can't be used as an ordinary field.
- */
-template<typename T>
-inline constexpr bool needs_interpretable_check = has_generic_type<T> ||
-                                                  std::is_same_v<T, fn::GField>;
 
 inline const CPPType &to_storage_type(const CPPType &type)
 {
@@ -152,8 +144,6 @@ class SocketValueVariant {
 
   /** Create a new #SocketValueVariant from the given value. */
   template<typename T> static SocketValueVariant from(T &&value);
-  /** List fields are stored as a #fn::GField, see #is_list_field. */
-  static SocketValueVariant from(fn::GListField field);
 
   /** Replace the stored value by constructing the given type in the storage. */
   template<typename T, typename... Args> T &emplace(Args &&...args);
@@ -222,8 +212,8 @@ class SocketValueVariant {
   bool is_list() const;
 
   /**
-   * The stored value is a field that outputs a list of values for every element instead of a
-   * single value. Note that this is also a field, i.e. #is_field returns true as well.
+   * The stored value is a #fn::GListField, a field that outputs a list of values for every element
+   * instead of a single value. This is not a #fn::GField, i.e. #is_field returns false.
    */
   bool is_list_field() const;
 
@@ -286,6 +276,12 @@ template<typename T, typename... Args> inline T &SocketValueVariant::emplace(Arg
   using StorageT = to_storage_type<T>;
   StorageT &value = value_.emplace<StorageT>(T(std::forward<Args>(args)...));
   static_assert(sizeof(T) == sizeof(StorageT));
+#ifndef NDEBUG
+  if constexpr (std::is_same_v<StorageT, fn::GField>) {
+    /* Fields that output a list for every element are stored as #fn::GListField instead. */
+    BLI_assert(value.data_type().is_single());
+  }
+#endif
   return reinterpret_cast<T &>(value);
 }
 
@@ -296,7 +292,8 @@ template<typename T> inline T *SocketValueVariant::try_convert()
     return nullptr;
   }
   if (value_.is<StorageT>()) {
-    if constexpr (detail::needs_interpretable_check<T>) {
+    if constexpr (detail::has_generic_type<T>) {
+      /* Same generic storage (e.g. #GField), but the base type may still differ. */
       if (value_.extra_info().is_interpretable_as(CPPType::get<T>(), value_)) {
         return &reinterpret_cast<T &>(value_.get<StorageT>());
       }
@@ -320,11 +317,7 @@ inline void *SocketValueVariant::try_convert(const CPPType &type)
     return nullptr;
   }
   const Info &info = value_.extra_info();
-  /* A field may not be usable even if the type matches, see #detail::needs_interpretable_check. */
-  if (info.type == type && info.storage_kind != detail::SocketValueStorageKind::Field) {
-    return value_.get();
-  }
-  if (info.is_interpretable_as(type, value_)) {
+  if (info.type == type) {
     return value_.get();
   }
   if (!info.convert_to(type, value_)) {
@@ -368,7 +361,7 @@ template<typename T> inline const T *SocketValueVariant::get_if() const
   if (!value_.is<StorageT>()) {
     return nullptr;
   }
-  if constexpr (detail::needs_interpretable_check<T>) {
+  if constexpr (detail::has_generic_type<T>) {
     const Info &info = value_.extra_info();
     if (!info.is_interpretable_as(CPPType::get<T>(), value_)) {
       return nullptr;
@@ -391,8 +384,7 @@ inline const void *SocketValueVariant::get_if(const CPPType &type) const
     return nullptr;
   }
   const Info &info = value_.extra_info();
-  /* A field may not be usable even if the type matches, see #detail::needs_interpretable_check. */
-  if (info.type == type && info.storage_kind != detail::SocketValueStorageKind::Field) {
+  if (info.type == type) {
     return value_.get();
   }
   if (info.is_interpretable_as(type, value_)) {
@@ -434,6 +426,12 @@ inline bool SocketValueVariant::is_field() const
 {
   return value_.has_value() &&
          value_.extra_info().storage_kind == detail::SocketValueStorageKind::Field;
+}
+
+inline bool SocketValueVariant::is_list_field() const
+{
+  return value_.has_value() &&
+         value_.extra_info().storage_kind == detail::SocketValueStorageKind::ListField;
 }
 
 inline bool SocketValueVariant::is_list() const

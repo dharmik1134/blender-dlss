@@ -66,6 +66,7 @@ void BKE_cpp_types_init()
   BLI_CPP_TYPE_REGISTER(nodes::BundleItemValue, CPPTypeFlags::None);
 
   BLI_CPP_TYPE_REGISTER(fn::GField, CPPTypeFlags::None);
+  BLI_CPP_TYPE_REGISTER(fn::GListField, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(fn::Field<float>, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(fn::Field<float2>, CPPTypeFlags::None);
   BLI_CPP_TYPE_REGISTER(fn::Field<float3>, CPPTypeFlags::None);

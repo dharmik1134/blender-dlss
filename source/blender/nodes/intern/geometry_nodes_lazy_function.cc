@@ -478,6 +478,12 @@ static void execute_multi_function_on_value_variant__field(
       continue;
     }
     /* Single values and ordinary fields become lists with a single value per element. */
+    if (param_type.data_type().is_vector()) {
+      input_fields.append();
+    }
+    else {
+      input_fields.append();
+    }
     input_fields.append(param_type.data_type().is_vector() ?
                             GField(input_values[input_i]->extract_list_field()) :
                             input_values[input_i]->extract<GField>());
@@ -499,7 +505,13 @@ static void execute_multi_function_on_value_variant__field(
     if (output_values[i] == nullptr) {
       continue;
     }
-    *output_values[i] = bke::SocketValueVariant::from(GField{operation, i});
+    GField field{operation, i};
+    if (field.data_type().is_vector()) {
+      *output_values[i] = bke::SocketValueVariant::from(fn::GListField(std::move(field)));
+    }
+    else {
+      *output_values[i] = bke::SocketValueVariant::from(std::move(field));
+    }
   }
 }
 

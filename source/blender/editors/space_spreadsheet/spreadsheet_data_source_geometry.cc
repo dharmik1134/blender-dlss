@@ -880,6 +880,9 @@ std::unique_ptr<ColumnValues> BundleDataSource::get_column_values(
                 if (value_variant.is_context_dependent_field()) {
                   return fmt::format("{} {}", type_name, IFACE_("Field"));
                 }
+                if (value_variant.is_list_field()) {
+                  return fmt::format("{} {}", type_name, IFACE_("List Field"));
+                }
                 if (value_variant.is_volume_grid()) {
                   return fmt::format("{} {}", type_name, IFACE_("Grid"));
                 }
