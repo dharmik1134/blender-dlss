@@ -676,25 +676,54 @@ static void wm_draw_callbacks(wmWindow *win)
 
 namespace {
 
-constexpr int BLUR_LEVELS = 3;
+constexpr int BLUR_LEVELS_MAX = 5;
 
 struct BackdropBlurCache {
   int2 win_size = int2(0);
-  int2 level_size[BLUR_LEVELS] = {};
+  int2 level_size[BLUR_LEVELS_MAX] = {};
   GPUOffScreen *capture = nullptr;
-  GPUOffScreen *level[BLUR_LEVELS] = {};
+  GPUOffScreen *level[BLUR_LEVELS_MAX] = {};
 };
 BackdropBlurCache g_blur;
 
+/* Capture bookkeeping: rects blended into the window since `g_blur.capture` was last updated. */
+bool g_capture_valid = false;
+Vector<rcti> g_blended_since_capture;
+
+}  // namespace
+
+// static bool wm_backdrop_blur_enabled()
+// {
+//   return ui::theme::theme_get()->tui.backdrop_blur_enable != 0;
+// }
+
+/* Floating regions (menus, popovers, tooltips, pies) only need blur when one of their theme
+ * backgrounds is translucent. */
+static bool wm_floating_region_wants_blur()
+{
+  const ThemeUI &tui = ui::theme::theme_get()->tui;
+  return (tui.wcol_menu_back.blur && tui.wcol_menu_back.inner[3] < 255) ||
+         (tui.wcol_tooltip.blur && tui.wcol_tooltip.inner[3] < 255) ||
+         (tui.wcol_pie_menu.blur && tui.wcol_pie_menu.inner[3] < 255);
 }
 
-static bool wm_backdrop_blur_enabled()
+static bool blur_capture_stale(const rcti &r)
 {
-  /* Temporary switch, replaced by a theme/user option in M3. */
-  // static const bool enabled = getenv("BLENDER_UI_BLUR") != nullptr;
-  // return enabled;
+  if (!g_capture_valid) {
+    return true;
+  }
+  for (const rcti &b : g_blended_since_capture) {
+    if (BLI_rcti_isect(&b, &r, nullptr)) {
+      return true;
+    }
+  }
+  return false;
+}
 
-  return true;
+static void wm_backdrop_blur_frame_begin()
+{
+  g_capture_valid = false;
+  g_blended_since_capture.clear();
 }
 
 static GPUOffScreen *blur_offscreen_create(int2 size)
@@ -726,6 +755,14 @@ static void blur_cache_free()
       l = nullptr;
     }
   }
+  g_blur.win_size = int2(0);
+  g_capture_valid = false;
+}
+
+void wm_backdrop_blur_free()
+{
+  blur_cache_free();
+  g_blended_since_capture.clear_and_shrink();
 }
 
 static bool blur_cache_ensure(int2 win_size)
@@ -733,13 +770,15 @@ static bool blur_cache_ensure(int2 win_size)
   if (g_blur.capture && g_blur.win_size == win_size) {
     return true;
   }
-  blur_cache_free();
+  blur_cache_free(); /* Also invalidates the capture. */
   g_blur.win_size = win_size;
   g_blur.capture = blur_offscreen_create(win_size);
-  for (int i = 0; i < BLUR_LEVELS; i++) {
+
+  for (int i = 0; i < BLUR_LEVELS_MAX; i++) {
     g_blur.level_size[i] = math::max(int2(1), (win_size + (1 << (i + 1)) - 1) >> (i + 1));
     g_blur.level[i] = blur_offscreen_create(g_blur.level_size[i]);
   }
+
   return g_blur.capture != nullptr;
 }
 
@@ -785,7 +824,7 @@ static void blur_pass(gpu::Texture *src,
   GPU_matrix_pop();
 }
 
-/* Content of level `i` as uv rect inside its texture, shrunk half a texel for clamp. */
+/* Content of level `i` as uv rect inside its texture, shrunk half a texel for the clamp. */
 static float4 blur_level_rect(int i, int2 content_px, float4 *r_clamp)
 {
   const float2 tsize = float2(g_blur.level_size[i]);
@@ -799,17 +838,16 @@ static float4 blur_level_rect(int i, int2 content_px, float4 *r_clamp)
  * Must run before wm_draw_region_blend() so the blend draws on top. */
 static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int view)
 {
-  if (!region->runtime->draw_buffer || ED_region_blend_alpha(region) < 1.0f) {
-    return; // For M1, skip during the slide animation.
+  const bTheme *btheme = ui::theme::theme_get();
+  const float radius = btheme->tui.backdrop_blur_radius;
+  if (radius < 0.5f || !region->runtime->draw_buffer || ED_region_blend_alpha(region) < 1.0f) {
+    return; /* Disabled, or slide animation (M1 limit). */
   }
 
   gpu::FrameBuffer *back = GPU_framebuffer_back_get();
   if (GPU_framebuffer_active_get() != back) {
     return; /* Drawing into an offscreen (e.g. pixel read-back). */
   }
-
-static bool once = true; // DEBUG ONLY
-if (once) { fprintf(stderr, "backdrop blur active\n"); once = false; }
 
   int vp[4];
   GPU_viewport_size_get_i(vp);
@@ -821,16 +859,23 @@ if (once) { fprintf(stderr, "backdrop blur active\n"); once = false; }
   const rcti &wr = region->winrct;
   const int2 reg_size(BLI_rcti_size_x(&wr) + 1, BLI_rcti_size_y(&wr) + 1);
 
-  /* Capture the window drawn so far. */
+  /* Capture the window, only if something is drawn since the last capture overlaps this region. */
   gpu::FrameBuffer *cap_fb;
   gpu::Texture *cap_tx, *cap_depth;
   GPU_offscreen_viewport_data_get(g_blur.capture, &cap_fb, &cap_tx, &cap_depth);
-  GPU_framebuffer_blit(back, 0, cap_fb, 0, GPU_COLOR_BIT);
+  if (blur_capture_stale(wr)) {
+    GPU_framebuffer_blit(back, 0, cap_fb, 0, GPU_COLOR_BIT);
+    g_capture_valid = true;
+    g_blended_since_capture.clear();
+  }
 
-  /* Kawase chain. */
-  const float offset = 1.0f; // TODO(Tri): Blur radius scale. becomes a theme input in M3.
-  int2 content[BLUR_LEVELS];
-  for (int i = 0; i < BLUR_LEVELS; i++) {
+  /* Kawase chain. Radius -> (levels, offset). Blur size is roughly offset * 2^levels, and
+   * offsets above ~2.5 get blocky, so large radii use more levels instead. */
+  const int levels = std::clamp(int(std::round(std::log2(radius))), 1, BLUR_LEVELS_MAX);
+  const float offset = std::clamp(radius / float(1 << levels), 0.5f, 2.5f);
+
+  int2 content[BLUR_LEVELS_MAX];
+  for (int i = 0; i < levels; i++) {
     content[i] = math::max(int2(1), (reg_size + (1 << (i + 1)) - 1) >> (i + 1));
   }
 
@@ -840,22 +885,31 @@ if (once) { fprintf(stderr, "backdrop blur active\n"); once = false; }
                         float(reg_size.x) / win_size.x,
                         float(reg_size.y) / win_size.y);
   blur_pass(cap_tx, g_blur.level[0], content[0], win_rect, float4(0, 0, 1, 1), 0, offset);
-
-  for (int i = 1; i < BLUR_LEVELS; i++) {
+  for (int i = 1; i < levels; i++) {
     float4 clamp_rect;
     const float4 src_rect = blur_level_rect(i - 1, content[i - 1], &clamp_rect);
     blur_pass(GPU_offscreen_color_texture(g_blur.level[i - 1]),
-              g_blur.level[i], content[i], src_rect, clamp_rect, 0, offset);
+              g_blur.level[i],
+              content[i],
+              src_rect,
+              clamp_rect,
+              0,
+              offset);
   }
   /* Up. */
-  for (int i = BLUR_LEVELS - 2; i >= 0; i--) {
+  for (int i = levels - 2; i >= 0; i--) {
     float4 clamp_rect;
     const float4 src_rect = blur_level_rect(i + 1, content[i + 1], &clamp_rect);
     blur_pass(GPU_offscreen_color_texture(g_blur.level[i + 1]),
-              g_blur.level[i], content[i], src_rect, clamp_rect, 1, offset);
+              g_blur.level[i],
+              content[i],
+              src_rect,
+              clamp_rect,
+              1,
+              offset);
   }
 
-  /* To window and composite the masked blur (same geometry as the region blend). */
+  /* Back to the window, composite the masked blur. */
   GPU_framebuffer_restore();
   wmWindowViewport(win);
 
@@ -865,9 +919,14 @@ if (once) { fprintf(stderr, "backdrop blur active\n"); once = false; }
   const float rectg[4] = {float(wr.xmin), float(wr.ymin), float(wr.xmax + 1), float(wr.ymax + 1)};
   float4 blur_clamp;
   const float4 blur_rect = blur_level_rect(0, content[0], &blur_clamp);
+  const float material[4] = {btheme->tui.backdrop_blur_saturation,
+                             btheme->tui.backdrop_blur_brightness,
+                             btheme->tui.backdrop_blur_noise,
+                             0.0f};
 
   gpu::Shader *sh = GPU_shader_get_builtin_shader(GPU_SHADER_2D_BACKDROP_COMPOSITE);
   GPU_shader_bind(sh);
+  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material"), 4, 1, material);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_geom"), 4, 1, rectg);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_icon"), 4, 1, rectt);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_rect"), 4, 1, blur_rect);
@@ -883,6 +942,17 @@ if (once) { fprintf(stderr, "backdrop blur active\n"); once = false; }
   GPU_blend(GPU_BLEND_NONE);
   GPU_texture_unbind(region_tx);
   GPU_texture_unbind(GPU_offscreen_color_texture(g_blur.level[0]));
+}
+
+/* Blur (optionally) then blend, and record the rect as drawn. */
+static void wm_draw_region_blend_backdrop(wmWindow *win, ARegion *region, const bool use_blur)
+{
+  // if (use_blur && wm_backdrop_blur_enabled()) {
+  if (use_blur) {
+    wm_draw_region_backdrop_blur(win, region, 0);
+  }
+  wm_draw_region_blend(region, 0, true);
+  g_blended_since_capture.append(region->winrct);
 }
 
 /** \} */
@@ -1344,6 +1414,8 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 
   GPU_debug_group_begin("Window Redraw");
 
+  wm_backdrop_blur_frame_begin();
+
   /* Draw into the window frame-buffer, in full window coordinates. */
   wmWindowViewport(win);
 
@@ -1403,13 +1475,19 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       }
       if (region.overlap) { // !!!
         /* Blur what's underneath before the region itself is blended on top. */
-        if (wm_backdrop_blur_enabled()) {
-          wm_draw_region_backdrop_blur(win, &region, 0);
-        }
-        wm_draw_region_blend(&region, 0, true);
+        // if (wm_backdrop_blur_enabled()) { // TODO(Tri): Remove block?
+        //   wm_draw_region_backdrop_blur(win, &region, true);
+        // }
+        wm_draw_region_blend_backdrop(
+            win, &region, ui::theme::theme_get()->tui.backdrop_blur_enable != 0);
+
+        // wm_draw_region_blend(&region, 0, true);
       }
     }
   }
+
+  /* Edges and callbacks draw into the window below, so the capture is stale for floating regions. */
+  g_capture_valid = false;
 
   /* After area regions so we can do area 'overlay' drawing. */
   ui::theme::theme_set(0, 0);
@@ -1421,16 +1499,13 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   wm_draw_callbacks(win);
   wmWindowViewport(win);
 
-  /* Blend in floating regions (menus). */
+  /* Blend in floating regions (menus, pop-overs). */
+  const bool floating_wants_blur = wm_floating_region_wants_blur();
   for (ARegion &region : screen->regionbase) {
     if (!region.runtime->visible) {
       continue;
     }
-    /* Blur the scene before blending in the floating region (e.g. menus). */
-    if (wm_backdrop_blur_enabled()) {
-      wm_draw_region_backdrop_blur(win, &region, 0);
-    }
-    wm_draw_region_blend(&region, 0, true);
+    wm_draw_region_blend_backdrop(win, &region, floating_wants_blur);
   }
 
   /* Always draw, not only when screen tagged. */

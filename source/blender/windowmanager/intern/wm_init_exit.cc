@@ -85,6 +85,7 @@
 #include "wm_platform_support.hh"
 #include "wm_surface.hh"
 #include "wm_window.hh"
+#include "wm_draw.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_asset.hh"
@@ -577,6 +578,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   BKE_keyconfig_pref_type_free();
   BKE_materials_exit();
 
+  // wm_backdrop_blur_free();
   wm_operatortype_free();
   wm_surfaces_free();
   wm_dropbox_free();
@@ -670,6 +672,7 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
    * is also deleted with the context active. */
   if (gpu_is_init) {
     DRW_gpu_context_enable_ex(false);
+    wm_backdrop_blur_free();
     ui::exit();
     GPU_shader_cache_dir_clear_old();
     BKE_image_free_gpu_fallback();
