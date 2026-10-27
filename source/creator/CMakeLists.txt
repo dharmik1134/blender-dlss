@@ -338,12 +338,26 @@ elseif(ANDROID)
   list(APPEND SRC
     creator_android.cc
   )
-  list(APPEND LIB
-    bf::dependencies::optional::sdl
-  )
+  if(WITH_GHOST_SDL)
+    add_definitions(-DWITH_GHOST_SDL)
+    list(APPEND LIB
+      bf::dependencies::optional::sdl
+    )
+  else()
+    # native backend: android_main() in creator_android.cc is called by GameActivity
+    # and hands the app state to GHOST
+    list(APPEND INC
+      ../../intern/ghost
+    )
+    list(APPEND LIB
+      PRIVATE bf_intern_ghost
+      PRIVATE bf::dependencies::optional::game_activity
+    )
+  endif()
 
   # Creates `libblender.so`, loaded by SDLActivity from the APK, which then calls
   # the Android specific SDL main entry point in creator_android.cc.
+  # NOTE: Without `WITH_GHOST_SDL`, loaded by GameActivity instead, see creator_android.cc.
   add_library(blender SHARED ${SRC})
 else()
   add_executable(blender ${EXETYPE} ${SRC})

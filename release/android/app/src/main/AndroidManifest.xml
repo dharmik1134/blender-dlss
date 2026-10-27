@@ -41,6 +41,9 @@
                   android:preferMinimalPostProcessing="true"
                   android:exported="true"
         >
+            <!-- Native library loaded by GameActivity (ignored by SDLActivity). -->
+            <meta-data android:name="android.app.lib_name" android:value="blender"/>
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

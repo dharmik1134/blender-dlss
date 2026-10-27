@@ -10,6 +10,10 @@ global:
   _init*;
   /* Android SDL main entry point looked up by SDLActivity nativeRunMain() (which uses dlsym() internally). */
   SDL_main*;
+  /* Android GameActivity entry point (looked up via dlsym() by GameActivity) and JNI methods. */
+  GameActivity_onCreate*;
+  Java_com_google_androidgamesdk_*;
+  JNI_OnLoad*;
   /* Needed for Python modules to work. */
   Py*;
   _Py*;

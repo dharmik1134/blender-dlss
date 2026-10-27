@@ -334,11 +334,25 @@ if(WITH_OPENAL)
   endif()
 endif()
 
+if(ANDROID AND NOT WITH_GHOST_SDL)
+  # native GHOST Android backend
+  include(${CMAKE_CURRENT_LIST_DIR}/platform_android_game_activity.cmake)
+  if(NOT GAME_ACTIVITY_FOUND)
+    message(FATAL_ERROR
+      "GameActivity not found, "
+      "required for the native GHOST Android backend (use WITH_GHOST_SDL for the SDL backend)"
+    )
+  endif()
+endif()
+
 if(WITH_SDL)
   find_package_wrapper(SDL3)
   set_and_warn_library_found("SDL" SDL3_FOUND WITH_SDL)
 endif()
-add_bundled_libraries(sdl/lib)
+# dont package sdl into native android built
+if(WITH_SDL OR NOT ANDROID)
+  add_bundled_libraries(sdl/lib)
+endif()
 
 # Codecs
 if(WITH_CODEC_SNDFILE)

@@ -220,6 +220,26 @@ if(WITH_SDL)
 endif()
 
 # -----------------------------------------------------------------------------
+# Configure GameActivity
+
+add_library(bf_deps_optional_game_activity INTERFACE)
+add_library(bf::dependencies::optional::game_activity ALIAS bf_deps_optional_game_activity)
+
+if(ANDROID AND NOT WITH_GHOST_SDL)
+  if(CMAKE_VERSION VERSION_LESS 3.24)
+    message(FATAL_ERROR "Android GameActivity requires CMake 3.24 or newer (LINK_LIBRARY:WHOLE_ARCHIVE)")
+  endif()
+  target_include_directories(bf_deps_optional_game_activity SYSTEM INTERFACE
+    ${GAME_ACTIVITY_INCLUDE_DIRS}
+  )
+  target_link_libraries(bf_deps_optional_game_activity INTERFACE
+    "$<LINK_LIBRARY:WHOLE_ARCHIVE,${GAME_ACTIVITY_LIBRARIES}>"
+    android
+    log
+  )
+endif()
+
+# -----------------------------------------------------------------------------
 # Configure FFmpeg
 
 add_library(bf_deps_optional_ffmpeg INTERFACE)

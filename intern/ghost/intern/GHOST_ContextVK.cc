@@ -15,6 +15,9 @@
 #  define VK_USE_PLATFORM_WIN32_KHR
 #elif defined(__APPLE__)
 #  define VK_USE_PLATFORM_METAL_EXT
+#elif defined(__ANDROID__)
+/* Native GHOST Android backend */
+#  define VK_USE_PLATFORM_ANDROID_KHR
 #else
 #  ifdef WITH_GHOST_X11
 #    define VK_USE_PLATFORM_XLIB_KHR
@@ -27,6 +30,8 @@
 
 #ifdef WITH_GHOST_SDL
 #  include <SDL3/SDL_vulkan.h>
+#elif defined(__ANDROID__)
+#  include <android/native_window.h>
 #endif
 
 #include "GHOST_ContextVK.hh"
@@ -880,6 +885,8 @@ GHOST_ContextVK::GHOST_ContextVK(const GHOST_ContextParams &context_params,
 #if defined(WITH_GHOST_SDL)
                                  /* SDL */
                                  SDL_Window *sdl_window,
+#elif defined(__ANDROID__)
+                                 ANativeWindow *android_window,
 #elif defined(_WIN32)
                                  HWND hwnd,
 #elif defined(__APPLE__)
@@ -902,6 +909,8 @@ GHOST_ContextVK::GHOST_ContextVK(const GHOST_ContextParams &context_params,
 #if defined(WITH_GHOST_SDL)
       /* SDL */
       sdl_window_(sdl_window),
+#elif defined(__ANDROID__)
+      android_window_(android_window),
 #elif defined(_WIN32)
       hwnd_(hwnd),
 #elif defined(__APPLE__)
@@ -1016,6 +1025,20 @@ GHOST_TSuccess GHOST_ContextVK::swapBufferAcquire()
     if (sdl_window_ && SDL_GetWindowSizeInPixels(sdl_window_, &win_width, &win_height)) {
       if (render_extent_.width != uint32_t(win_width) ||
           render_extent_.height != uint32_t(win_height))
+      {
+        recreateSwapchain(use_hdr_swapchain);
+      }
+    }
+#elif defined(__ANDROID__)
+    /* Android can resize the window without reporting an out-of-date swapchain.
+     * Recreate the swapchain.
+     */
+    if (android_window_ && swapchain_ != VK_NULL_HANDLE) {
+      const int32_t win_width = ANativeWindow_getWidth(android_window_);
+      const int32_t win_height = ANativeWindow_getHeight(android_window_);
+      if (win_width > 0 && win_height > 0 &&
+          (render_extent_.width != uint32_t(win_width) ||
+           render_extent_.height != uint32_t(win_height)))
       {
         recreateSwapchain(use_hdr_swapchain);
       }
@@ -1465,6 +1488,12 @@ GHOST_TSuccess GHOST_ContextVK::initializeFrameData()
 
 GHOST_TSuccess GHOST_ContextVK::recreateSwapchain(bool use_hdr_swapchain)
 {
+  if (surface_ == VK_NULL_HANDLE) {
+    /* No native window to present to, needed by the native GHOST Android backend which releases
+     * the surface while the app is in the background. */
+    return GHOST_kFailure;
+  }
+
   GHOST_InstanceVK &instance_vk = vulkan_instance.value();
   GHOST_DeviceVK &device_vk = instance_vk.device.value();
 
@@ -1770,6 +1799,42 @@ GHOST_TSuccess GHOST_ContextVK::recreateSurface()
 }
 #endif
 
+#if !defined(WITH_GHOST_SDL) && defined(__ANDROID__)
+/* Native GHOST Android backend: like #recreateSurface for SDL, but the native window is provided
+ * by the Android lifecycle commands. */
+GHOST_TSuccess GHOST_ContextVK::setAndroidWindow(ANativeWindow *android_window)
+{
+  GHOST_InstanceVK &instance_vk = vulkan_instance.value();
+
+  /* Presentation resources retain the native window used to create the surface. */
+  destroySwapchain();
+
+  if (surface_ != VK_NULL_HANDLE) {
+    volk::vkDestroySurfaceKHR(instance_vk.vk_instance, surface_, nullptr);
+    surface_ = VK_NULL_HANDLE;
+  }
+
+  /* Restore the frame used by recreateSwapchain() after destroySwapchain() cleared the vector. */
+  frame_data_.resize(2);
+  render_frame_ = 0;
+
+  android_window_ = android_window;
+  if (android_window_ == nullptr) {
+    return GHOST_kSuccess;
+  }
+
+  VkAndroidSurfaceCreateInfoKHR surface_create_info = {};
+  surface_create_info.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
+  surface_create_info.window = android_window_;
+  VK_CHECK(volk::vkCreateAndroidSurfaceKHR(
+               instance_vk.vk_instance, &surface_create_info, nullptr, &surface_),
+           GHOST_kFailure);
+
+  /* The swapchain is lazily created on the next #swapBufferAcquire. */
+  return GHOST_kSuccess;
+}
+#endif
+
 std::vector<const char *> GHOST_ContextVK::getPlatformSpecificSurfaceExtensions() const
 {
   std::vector<const char *> extensions;
@@ -1780,6 +1845,8 @@ std::vector<const char *> GHOST_ContextVK::getPlatformSpecificSurfaceExtensions(
   for (Uint32 i = 0; i < sdl_extension_count; i++) {
     extensions.push_back(sdl_extensions[i]);
   }
+#elif defined(__ANDROID__)
+  extensions.push_back(VK_KHR_ANDROID_SURFACE_EXTENSION_NAME);
 #elif defined(_WIN32)
   extensions.push_back(VK_KHR_WIN32_SURFACE_EXTENSION_NAME);
 #elif defined(__APPLE__)
@@ -1808,6 +1875,8 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
   bool use_vk_ext_swapchain_colorspace = false;
 #if defined(WITH_GHOST_SDL)
   const bool use_window_surface = (sdl_window_ != nullptr);
+#elif defined(__ANDROID__)
+  const bool use_window_surface = (android_window_ != nullptr);
 #elif defined(_WIN32)
   const bool use_window_surface = (hwnd_ != nullptr);
 #elif defined(__APPLE__)
@@ -1905,6 +1974,13 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
       CLOG_ERROR(&LOG, "SDL_Vulkan_CreateSurface failed: %s", SDL_GetError());
       return GHOST_kFailure;
     }
+#elif defined(__ANDROID__)
+    VkAndroidSurfaceCreateInfoKHR surface_create_info = {};
+    surface_create_info.sType = VK_STRUCTURE_TYPE_ANDROID_SURFACE_CREATE_INFO_KHR;
+    surface_create_info.window = android_window_;
+    VK_CHECK(volk::vkCreateAndroidSurfaceKHR(
+                 instance_vk.vk_instance, &surface_create_info, nullptr, &surface_),
+             GHOST_kFailure);
 #elif defined(_WIN32)
     VkWin32SurfaceCreateInfoKHR surface_create_info = {};
     surface_create_info.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;

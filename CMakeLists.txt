@@ -339,16 +339,11 @@ option(WITH_HARU "Enable features relying on Libharu (Grease Pencil PDF export)"
 option(WITH_GHOST_DEBUG "Enable debugging output for the GHOST library" OFF)
 mark_as_advanced(WITH_GHOST_DEBUG)
 
-if(ANDROID)
-  # Currently SDL is the only supported GHOST backend for Android, unconditionally enable.
-  set(WITH_GHOST_SDL ON)
-else()
-  option(WITH_GHOST_SDL "\
+option(WITH_GHOST_SDL "\
 Enable building Blender against SDL for windowing rather than the native APIs"
-    OFF
-  )
-  mark_as_advanced(WITH_GHOST_SDL)
-endif()
+  OFF
+)
+mark_as_advanced(WITH_GHOST_SDL)
 
 if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID))
   option(WITH_GHOST_X11 "Enable building Blender against X11 for windowing" ON)
@@ -1425,6 +1420,10 @@ if(UNIX AND NOT (APPLE OR HAIKU OR ANDROID))
   endif()
 endif()
 set_and_warn_incompatible(WITH_HEADLESS WITH_GHOST_SDL OFF)
+if(ANDROID AND WITH_HEADLESS)
+  # preventing android headless built, not supported
+  message(FATAL_ERROR "WITH_HEADLESS is not supported on Android")
+endif()
 
 if(WITH_INPUT_IME)
   set_and_warn_incompatible(WITH_HEADLESS WITH_INPUT_IME OFF)

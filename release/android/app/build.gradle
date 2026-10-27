@@ -56,4 +56,20 @@ android {
             debuggable = true
         }
     }
+
+    sourceSets {
+        main {
+            // Java sources matching the GHOST backend: `sdl` or `native` depends on CMake WITH_GHOST_SDL option
+            java.srcDirs += "src/${project.property('blenderGhostBackend').toString()}/java"
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.1'
+    if (project.property('blenderGhostBackend') == 'native') {
+        // must match the version in build_files/cmake/platform/platform_android_game_activity.cmake,
+        // the Java and native halves of GameActivity are not compatible across versions
+        implementation 'androidx.games:games-activity:4.4.2'
+    }
 }

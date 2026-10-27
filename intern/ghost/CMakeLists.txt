@@ -159,6 +159,18 @@ elseif(WITH_GHOST_SDL)
   list(APPEND LIB
     bf::dependencies::optional::sdl
   )
+elseif(ANDROID)
+  list(APPEND SRC
+    intern/GHOST_SystemAndroid.cc
+    intern/GHOST_WindowAndroid.cc
+    GHOST_Android.hh
+    intern/GHOST_SystemAndroid.hh
+    intern/GHOST_WindowAndroid.hh
+  )
+
+  list(APPEND LIB
+    bf::dependencies::optional::game_activity
+  )
 elseif(APPLE AND NOT WITH_GHOST_X11)
   list(APPEND SRC
     intern/GHOST_SystemCocoa.mm

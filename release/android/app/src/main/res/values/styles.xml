@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Base application theme. -->
-    <style name="AppTheme" parent="android:Theme.NoTitleBar">
+    <!-- AppCompat based, required by GameActivity (an AppCompatActivity). -->
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <!-- Allow drawing under status & nav bars -->
         <item name="android:windowDrawsSystemBarBackgrounds">true</item>
         <item name="android:statusBarColor">@android:color/transparent</item>

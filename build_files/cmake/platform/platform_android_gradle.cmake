@@ -131,6 +131,7 @@ add_custom_target(gradle_assemble
           "-PblenderVersionCode=${_apk_version_code}"
           "-PblenderMinSdk=${ANDROID_PLATFORM_LEVEL}"
           "-PblenderAbi=${ANDROID_ABI}"
+          "-PblenderGhostBackend=$<IF:$<BOOL:${WITH_GHOST_SDL}>,sdl,native>"
   COMMAND ${CMAKE_COMMAND} -E echo "APK built: ${_apk_output}"
   COMMENT "Assembling Blender APK via Gradle"
   USES_TERMINAL VERBATIM

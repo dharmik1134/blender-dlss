@@ -126,6 +126,10 @@ class GHOST_SystemHeadless : public GHOST_System {
 #  if defined(WITH_GHOST_SDL)
         GHOST_Context *context = new GHOST_ContextVK(
             context_params_offscreen, nullptr, 1, 1, gpu_settings.preferred_device);
+#  elif defined(__ANDROID__)
+        /* Native GHOST Android backend (ANativeWindow), same arguments as SDL. */
+        GHOST_Context *context = new GHOST_ContextVK(
+            context_params_offscreen, nullptr, 1, 1, gpu_settings.preferred_device);
 #  elif defined(_WIN32)
         GHOST_Context *context = new GHOST_ContextVK(
             context_params_offscreen, (HWND)0, 1, 1, gpu_settings.preferred_device);

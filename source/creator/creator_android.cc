@@ -9,6 +9,10 @@
  *
  * Blender is built as a shared library (libblender.so) which SDLActivity loads at startup,
  * calling the main entry point defined below.
+ *
+ * NOTE: With the native GHOST Android backend (without `WITH_GHOST_SDL`), GameActivity loads it
+ * instead and its native app glue calls `android_main()` on a dedicated thread,
+ * which calls the same main entry point.
  */
 
 #include <cstdio>
@@ -19,7 +23,17 @@
 #include <android/log.h>
 #include <unistd.h>
 
-#include <SDL3/SDL_main.h>
+#ifdef WITH_GHOST_SDL
+#  include <SDL3/SDL_main.h>
+#else
+#  include <string>
+#  include <vector>
+
+#  include <game-activity/native_app_glue/android_native_app_glue.h>
+#  include <jni.h>
+
+#  include "GHOST_Android.hh"
+#endif
 
 #include "creator_intern.h"
 
@@ -92,3 +106,71 @@ int main(int argc, char *argv[])
 }
 
 /** \} */
+
+#ifndef WITH_GHOST_SDL
+
+/* -------------------------------------------------------------------- */
+/** \name GameActivity Entry Point
+ * \{ */
+
+static std::vector<std::string> activity_arguments(android_app *app)
+{
+  std::vector<std::string> arguments;
+
+  JavaVM *vm = app->activity->vm;
+  JNIEnv *env = nullptr;
+  if (vm->AttachCurrentThread(&env, nullptr) != JNI_OK) {
+    return arguments;
+  }
+
+  jobject activity = app->activity->javaGameActivity;
+  jclass activity_class = env->GetObjectClass(activity);
+  jmethodID get_arguments = env->GetMethodID(
+      activity_class, "getArguments", "()[Ljava/lang/String;");
+  if (get_arguments) {
+    jobjectArray array = static_cast<jobjectArray>(env->CallObjectMethod(activity, get_arguments));
+    if (array) {
+      const jsize length = env->GetArrayLength(array);
+      for (jsize i = 0; i < length; i++) {
+        jstring item = static_cast<jstring>(env->GetObjectArrayElement(array, i));
+        const char *utf8 = env->GetStringUTFChars(item, nullptr);
+        arguments.emplace_back(utf8);
+        env->ReleaseStringUTFChars(item, utf8);
+        env->DeleteLocalRef(item);
+      }
+      env->DeleteLocalRef(array);
+    }
+  }
+  if (env->ExceptionCheck()) {
+    env->ExceptionClear();
+  }
+  env->DeleteLocalRef(activity_class);
+
+  /* Blender's main thread keeps the attachment, GHOST uses JNI from it. */
+  return arguments;
+}
+
+/* Called by GameActivity's native app glue, on its own thread. */
+void android_main(android_app *app)
+{
+  GHOST_AndroidSetApp(app);
+
+  std::vector<std::string> arguments = activity_arguments(app);
+  std::vector<char *> argv;
+  std::string program = "blender";
+  argv.push_back(program.data());
+  for (std::string &argument : arguments) {
+    argv.push_back(argument.data());
+  }
+  argv.push_back(nullptr);
+
+  main(int(argv.size()) - 1, argv.data());
+
+  /* Blender usually exits the process directly, only returning on early failures. */
+  GameActivity_finish(app->activity);
+  app->activity->vm->DetachCurrentThread();
+}
+
+/** \} */
+
+#endif /* !WITH_GHOST_SDL */

@@ -17,6 +17,9 @@
 #if defined(WITH_GHOST_SDL)
 /* Required to be first as other platforms defines would take precedent otherwise. */
 struct SDL_Window; /* Avoid pulling in the full SDL3 headers. */
+#elif defined(__ANDROID__)
+/* Native GHOST Android backend. */
+struct ANativeWindow;
 #elif defined(_WIN32)
 #  include "GHOST_SystemWin32.hh"
 #elif defined(__APPLE__)
@@ -116,6 +119,8 @@ class GHOST_ContextVK : public GHOST_Context {
 #if defined(WITH_GHOST_SDL)
                   /* SDL */
                   SDL_Window *sdl_window,
+#elif defined(__ANDROID__)
+                  ANativeWindow *android_window,
 #elif defined(_WIN32)
                   HWND hwnd,
 #elif defined(__APPLE__)
@@ -194,6 +199,16 @@ class GHOST_ContextVK : public GHOST_Context {
   GHOST_TSuccess recreateSurface();
 #endif
 
+#if !defined(WITH_GHOST_SDL) && defined(__ANDROID__)
+  /**
+   * Replace the native window presented to. Android owns the native window and can destroy it at
+   * any time, the surface and swapchain must be
+   * released before the window is handed back. Passing nullptr releases them, the context then
+   * behaves like a minimized window until a new native window is set.
+   */
+  GHOST_TSuccess setAndroidWindow(ANativeWindow *android_window);
+#endif
+
 #ifdef WITH_GHOST_WAYLAND
   /**
    * \brief Check if the active driver supports wayland color management.
@@ -255,6 +270,8 @@ class GHOST_ContextVK : public GHOST_Context {
 #if defined(WITH_GHOST_SDL)
   /* SDL */
   SDL_Window *sdl_window_;
+#elif defined(__ANDROID__)
+  ANativeWindow *android_window_;
 #elif defined(_WIN32)
   HWND hwnd_;
 #elif defined(__APPLE__)
