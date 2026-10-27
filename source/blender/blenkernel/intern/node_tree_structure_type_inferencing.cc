@@ -646,6 +646,12 @@ static StructureType left_to_right_merge(const StructureType a, const StructureT
   if (a == StructureType::Dynamic || b == StructureType::Dynamic) {
     return StructureType::Dynamic;
   }
+  if (ELEM(StructureType::Grid, a, b) &&
+      (ELEM(StructureType::List, a, b) || ELEM(StructureType::ListField, a, b)))
+  {
+    /* Volume grids and lists can't be combined. Evaluating the node gives an error. */
+    return StructureType::Dynamic;
+  }
   if ((a == StructureType::Field && b == StructureType::Grid) ||
       (a == StructureType::Grid && b == StructureType::Field))
   {

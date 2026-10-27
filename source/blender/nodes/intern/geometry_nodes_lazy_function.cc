@@ -546,6 +546,10 @@ static void execute_multi_function_on_value_variant__field(
     }
   }
 
+  if (any_input_is_volume_grid && (any_input_is_list || any_input_is_list_field)) {
+    r_error_message = TIP_("Volume grids can't be combined with lists");
+    return false;
+  }
   if (any_input_is_volume_grid) {
     return execute_multi_function_on_value_variant__volume_grid(
         fn, input_values, output_values, r_error_message);
