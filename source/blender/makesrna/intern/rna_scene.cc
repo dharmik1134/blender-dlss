@@ -2194,6 +2194,9 @@ static void rna_Scene_editmesh_select_mode_set(PointerRNA *ptr, const bool *valu
     /* Update select mode in all the workspaces in mesh edit mode. */
     const Main *bmain = ptr->owner_id->owner_bmain();
     wmWindowManager *wm = bmain->wm.first();
+    if (!wm) {
+      return;
+    }
     for (wmWindow &win : wm->windows) {
       const Scene *scene = WM_window_get_active_scene(&win);
       ViewLayer *view_layer = WM_window_get_active_view_layer(&win);
