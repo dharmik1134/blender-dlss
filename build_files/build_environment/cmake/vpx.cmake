@@ -23,13 +23,9 @@ if(WIN32)
 
   if(BLENDER_PLATFORM_ARM)
     # ARM64 requires a min of vc142
-    # Baseline NEON and DotProd are selected at runtime. Keep I8MM off until
-    # libvpx's Windows I8MM detection is fixed, and keep SVE/SVE2 explicitly off.
+    # Let libvpx select supported ARM64 paths with runtime CPU detection.
     set(VPX_EXTRA_FLAGS
       --target=arm64-win64-${VPX_COMPILER_STRING}
-      --disable-neon_i8mm
-      --disable-sve
-      --disable-sve2
     )
     set(VPX_INCL_ARCH nopost-nodocs-arm64-win64)
   else()
