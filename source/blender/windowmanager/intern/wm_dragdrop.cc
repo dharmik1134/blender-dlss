@@ -1294,6 +1294,7 @@ static void wm_drag_draw_tooltip(bContext *C, wmWindow *win, wmDrag *drag, const
   if (tooltip.is_empty() && !has_disabled_info) {
     return;
   }
+  ScrArea *area = CTX_wm_area(C);
 
   const int winsize_y = WM_window_native_pixel_y(win);
   int x, y;
@@ -1331,6 +1332,10 @@ static void wm_drag_draw_tooltip(bContext *C, wmWindow *win, wmDrag *drag, const
     else {
       y = xy[1] - (size / 2) - padding - iconsize - padding - iconsize;
     }
+  }
+  else if (area && (area->spacetype == SPACE_TOPBAR)) {
+    x = xy[0] + iconsize;
+    y = xy[1] - iconsize;
   }
   else {
     x = xy[0] - 2 * padding;
