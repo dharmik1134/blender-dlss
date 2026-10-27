@@ -660,6 +660,16 @@ bool rna_struct_override_type_matches(const StructRNA *type_a, const StructRNA *
          type_a->base == type_b->base;
 }
 
+static bool rna_property_override_definition_matches(const PropertyRNA &a, const PropertyRNA &b)
+{
+  /* Interfaces may have changed. Matching identifiers alone do not guarantee compatible
+   * values, storage, ownership, or override callbacks. UI metadata and defaults may differ. */
+  return a.type == b.type && a.flag == b.flag && a.flag_override == b.flag_override &&
+         a.override_diff == b.override_diff && a.override_store == b.override_store &&
+         a.override_apply == b.override_apply && a.arraydimension == b.arraydimension &&
+         memcmp(a.arraylength, b.arraylength, sizeof(a.arraylength[0]) * a.arraydimension) == 0;
+}
+
 bool RNA_struct_override_matches(Main *bmain,
                                  PointerRNA *ptr_local,
                                  PointerRNA *ptr_reference,
@@ -751,12 +761,7 @@ bool RNA_struct_override_matches(Main *bmain,
     if (prop_local.rnaprop != prop_reference.rnaprop) {
       const PropertyRNA &a = *prop_local.rnaprop;
       const PropertyRNA &b = *prop_reference.rnaprop;
-      /* Interfaces may have changed. Matching identifiers alone do not guarantee compatible
-       * values, storage, ownership, or override callbacks. UI metadata and defaults may differ. */
-      if (a.type != b.type || a.flag != b.flag || a.flag_override != b.flag_override ||
-          a.override_diff != b.override_diff || a.override_store != b.override_store ||
-          a.override_apply != b.override_apply || a.arraydimension != b.arraydimension ||
-          memcmp(a.arraylength, b.arraylength, sizeof(a.arraylength[0]) * a.arraydimension) != 0 ||
+      if (!rna_property_override_definition_matches(a, b) ||
           prop_local.is_array != prop_reference.is_array ||
           prop_local.array_len != prop_reference.array_len)
       {
