@@ -396,10 +396,10 @@ using float32_block = float[32];
   for (; i + 8 <= size; i += 8) {
     aos_to_soa_3x4byte_avx2(src + i * 3, a + i, b + i, c + i);
   }
+  __asm__ __volatile__("vzeroupper" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "memory");
   for (; i + 4 <= size; i += 4) {
     aos_to_soa_3x4byte_sse(src + i * 3, a + i, b + i, c + i);
   }
-  __asm__ __volatile__("vzeroupper" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "memory");
   for (; i < size; i++) {
     a[i] = src[i * 3];
     b[i] = src[i * 3 + 1];
@@ -422,10 +422,10 @@ using float32_block = float[32];
   for (; i + 8 <= size; i += 8) {
     soa_to_aos_3x4byte_avx2(a + i, b + i, c + i, dst + i * 3);
   }
+  __asm__ __volatile__("vzeroupper" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "memory");
   for (; i + 4 <= size; i += 4) {
     soa_to_aos_3x4byte_sse(a + i, b + i, c + i, dst + i * 3);
   }
-  __asm__ __volatile__("vzeroupper" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "memory");
   for (; i < size; i++) {
     dst[i * 3] = a[i];
     dst[i * 3 + 1] = b[i];
@@ -449,10 +449,10 @@ using float32_block = float[32];
   for (; i + 8 <= size; i += 8) {
     aos_to_soa_4x4byte_avx2(src + i * 4, a + i, b + i, c + i, d + i);
   }
+  __asm__ __volatile__("vzeroupper" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "memory");
   for (; i + 4 <= size; i += 4) {
     aos_to_soa_4x4byte_sse(src + i * 4, a + i, b + i, c + i, d + i);
   }
-  __asm__ __volatile__("vzeroupper" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "memory");
   for (; i < size; i++) {
     a[i] = src[i * 4];
     b[i] = src[i * 4 + 1];
@@ -477,10 +477,10 @@ using float32_block = float[32];
   for (; i + 8 <= size; i += 8) {
     soa_to_aos_4x4byte_avx2(a + i, b + i, c + i, d + i, dst + i * 4);
   }
+  __asm__ __volatile__("vzeroupper" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "memory");
   for (; i + 4 <= size; i += 4) {
     soa_to_aos_4x4byte_sse(a + i, b + i, c + i, d + i, dst + i * 4);
   }
-  __asm__ __volatile__("vzeroupper" ::: "xmm0", "xmm1", "xmm2", "xmm3", "xmm4", "memory");
   for (; i < size; i++) {
     dst[i * 4] = a[i];
     dst[i * 4 + 1] = b[i];
