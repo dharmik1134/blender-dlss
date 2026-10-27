@@ -2920,6 +2920,11 @@ static bool direct_link_id(FileData *fd,
    * explicitly here, in case the `reader` is used by multiple IDs in the future. */
   reader.shared_data_by_stored_address.clear();
 
+  /* This flag used to be #LIB_DOIT (removed in 3fcf535d2e00). It is still set in some old files.
+   * Clearing it here only affects non-embedded IDs, so it's valid. Embedded IDs are only read
+   * below. */
+  id->flag &= ~ID_FLAG_EMBEDDED_DATA;
+
   /* Read part of datablock that is common between real and embedded datablocks. */
   direct_link_id_common(&reader, main->curlib, id, id_old, id_tag, id_read_tags);
   BKE_libblock_owner_bmain_set(*id, main);
