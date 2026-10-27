@@ -1905,14 +1905,16 @@ static wmOperatorStatus sequencer_split_exec(bContext *C, wmOperator *op)
   const seq::eSplitMethod method = seq::eSplitMethod(RNA_enum_get(op->ptr, "type"));
   const seq::Side split_side = sequence_split_side_for_exec_get(op);
 
-  /* Only splitting selected strips never propagates to connections. Otherwise, it only matters for
-   * cursor split on a single channel (other splits cut all strips at the frame anyway), so leave
-   * it up to the user (alt). */
-  const bool ignore_connections = only_selected ||
-                                  (split_at_cursor && !all_channels &&
-                                   RNA_boolean_get(op->ptr, "ignore_connections"));
-  const seq::StripRelation include = ignore_connections ? seq::StripRelation::EffectChain :
-                                                          seq::StripRelation::ConnectedEffectChain;
+  /* Only consider ignoring connections for a blade tool split on a single channel, enabled by
+   * `alt`. The option is moot for playhead splits with `K` and all-channel blade tool splits,
+   * since they will always either cut (a) everything at the frame, or (b) only selected strips. */
+  const bool ignore_connections = split_at_cursor && !all_channels &&
+                                  RNA_boolean_get(op->ptr, "ignore_connections");
+  seq::StripRelation include = seq::StripRelation::EffectChain;
+  if (!ignore_connections) {
+    include |= only_selected ? seq::StripRelation::SelectedConnected :
+                               seq::StripRelation::Connected;
+  }
 
   const std::optional<int> channel = (split_at_cursor && !all_channels) ?
                                          std::optional<int>(split_channel) :
@@ -2017,7 +2019,6 @@ static void sequencer_split_ui(bContext * /*C*/, wmOperator *op)
 
   const bool split_at_cursor = RNA_boolean_get(op->ptr, "use_cursor_position");
   const bool all_channels = RNA_boolean_get(op->ptr, "all_channels");
-  const bool only_selected = split_only_selected_get(op);
 
   if (split_at_cursor) {
     layout.prop(op->ptr, "all_channels", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -2026,12 +2027,11 @@ static void sequencer_split_ui(bContext * /*C*/, wmOperator *op)
   layout.prop(op->ptr, "only_selected", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
   /* Ignoring connections only makes sense when we split at the mouse cursor.
-   * If splitting at the playhead, we either split selected strips (default) or on all channels.
-   * Also, if `all_channels` is set, it makes no sense to ignore connections, and `only_selected`
-   * always ignores them. */
+   * If splitting at the playhead, we either split selected strips (default) or on all channels. */
   if (split_at_cursor) {
     ui::Layout &row = layout.row(false);
-    row.active_set(!all_channels && !only_selected);
+    /* If `all_channels` is set, it makes no sense to ignore connections. */
+    row.active_set(!all_channels);
     row.prop(op->ptr, "ignore_connections", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   }
 }
@@ -2158,9 +2158,12 @@ static wmOperatorStatus sequencer_box_blade_exec(bContext *C, wmOperator *op)
   const rctf box_rect = box_blade_rect_get(op, v2d);
   const bool remove_gaps = RNA_boolean_get(op->ptr, "remove_gaps");
   const bool only_selected = split_only_selected_get(op);
-  const bool ignore_connections = only_selected || RNA_boolean_get(op->ptr, "ignore_connections");
-  const seq::StripRelation include = ignore_connections ? seq::StripRelation::EffectChain :
-                                                          seq::StripRelation::ConnectedEffectChain;
+  const bool ignore_connections = RNA_boolean_get(op->ptr, "ignore_connections");
+  seq::StripRelation include = seq::StripRelation::EffectChain;
+  if (!ignore_connections) {
+    include |= only_selected ? seq::StripRelation::SelectedConnected :
+                               seq::StripRelation::Connected;
+  }
   const int2 rect_frames = {round_fl_to_int(box_rect.xmin), round_fl_to_int(box_rect.xmax)};
   const seq::eSplitMethod method = seq::eSplitMethod(RNA_enum_get(op->ptr, "type"));
 
@@ -2243,7 +2246,9 @@ static wmOperatorStatus sequencer_box_blade_exec(bContext *C, wmOperator *op)
     if (!ignore_connections) {
       VectorSet<Strip *> connections = seq::connected_strips_get(strip);
       for (Strip *connection : connections) {
-        seq::edit_flag_for_removal(scene, connection);
+        if (!only_selected || (connection->flag & SEQ_SELECT)) {
+          seq::edit_flag_for_removal(scene, connection);
+        }
       }
     }
   }
@@ -2299,9 +2304,7 @@ static void sequencer_box_blade_ui(bContext * /*C*/, wmOperator *op)
   layout.prop(op->ptr, "type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.prop(op->ptr, "remove_gaps", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.prop(op->ptr, "only_selected", UI_ITEM_NONE, std::nullopt, ICON_NONE);
-  ui::Layout &row = layout.row(false);
-  row.active_set(!split_only_selected_get(op));
-  row.prop(op->ptr, "ignore_connections", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  layout.prop(op->ptr, "ignore_connections", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
 
 static wmOperatorStatus sequencer_box_blade_modal(bContext *C,
