@@ -1388,7 +1388,7 @@ if (dbg) ccl_debug_printf("VIS done inside_len=%f T=(%f,%f,%f) sigma_t=(%f,%f,%f
   return false;
 }
 
-// !!!(Tri): Spatial and temporal call volume_light_visibility once or twice...
+// !!!(Tri): Spatial and temporal call volume_light_visibility twice or more...
 // TODO(Tri): The paper’s trick is to cache the visibility per sample
 
 // Similar to radiance_eval(): target function is phase × light × geometry, with no transmittance
@@ -2784,21 +2784,20 @@ ccl_device_forceinline void integrate_volume_direct_light(
     const uint32_t path_flag = INTEGRATOR_STATE(state, path, flag);
     const uint bounce = INTEGRATOR_STATE(state, path, bounce);
     const int object_receiver = light_link_receiver_nee(kg, sd);
-    const Spectrum sigma_st = result.direct_sigma_s * volume_color_transmittance(
-                                                          result.direct_sigma_t, result.direct_dt);
+    const Spectrum sigma_st = result.direct_sigma_s *
+        volume_color_transmittance(result.direct_sigma_t, result.direct_dt);
 
     /* 1-sample heuristic to match the legacy forward MIS.
      * 1/N is applied through inv_source_pdf in reservoir_add_light_sample(). */
     Reservoir reservoir;
     reservoir_init(kg, &reservoir, false); /* 1 light sample + 1 phase sample: legacy MIS */
 
-const int pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
+// const int pixel_index = INTEGRATOR_STATE(state, path, render_pixel_index);
 // const bool debug = (pixel_index % 61) == 0;
 // int num_ok = 0;
 
     for (int i = 0; i < num_candidates; i++) {
-      const float3 rand_light = path_branched_rng_3D(
-          kg, rng_state, i, num_candidates, PRNG_LIGHT);
+      const float3 rand_light = path_branched_rng_3D(kg, rng_state, i, num_candidates, PRNG_LIGHT);
       const float rand_pick = path_branched_rng_1D(kg, rng_state, i, num_candidates, PRNG_PICK); // !!!
       // const float rand_pick = hash_uint2_to_float(
       //     rng_state->rng_pixel ^ (uint)(i * 0x9e3779b9u), (uint)rng_state->sample * 64u + (uint)i);

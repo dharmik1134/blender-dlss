@@ -86,8 +86,10 @@ ccl_device_inline ShaderVolumePhases restir_volume_phases(const float g)
 ccl_device_inline float restir_volume_eval_at(KernelGlobals kg, IntegratorState state,
                                               const ccl_global float *rc,
                                               const ccl_private LightSampleReference *ref,
-                                              const float t_sample, ccl_private LightSample *ls,
-                                              ccl_private BsdfEval *radiance)
+                                              const float t_sample,
+                                              ccl_private LightSample *ls,
+                                              ccl_private BsdfEval *radiance,
+                                              const bool use_visibility)
 {
   bsdf_eval_init(radiance, zero_spectrum());
   if (rc[26] < 0.5f || t_sample < rc[35] || t_sample > rc[36]) { return 0.0f; }
@@ -109,14 +111,28 @@ ccl_device_inline float restir_volume_eval_at(KernelGlobals kg, IntegratorState 
     return 0.0f;
   }
 
-  const bool vis = kernel_data.integrator.restir_volume_visibility;
   const Spectrum sigma_t = rgb_to_spectrum(make_float3(rc[29], rc[30], rc[31]));
   const Spectrum sigma_s = rgb_to_spectrum(make_float3(rc[32], rc[33], rc[34]));
 
+  const bool vis = use_visibility && kernel_data.integrator.restir_volume_visibility;
   volume_radiance_eval(kg, state, &sd, &ph, ls, radiance, ref, P, sigma_t, vis);
   bsdf_eval_mul(radiance, sigma_s * volume_color_transmittance(sigma_t, t_sample - rc[35]));
 
   return compute_luminance(kg, *radiance);
+}
+
+/* The canonical sample's stored luminance was evaluated with visibility at creation. The final
+ * fold skips the rays, so rescale the radiance to agree with the stored luminance. The shadow
+ * path in the final stage applies visibility again. */
+ccl_device_inline void restir_volume_match_stored_luminance(KernelGlobals kg,
+                                                            ccl_private BsdfEval *radiance,
+                                                            const float stored_luminance)
+{
+  /* Use the same luminance expression as the return value of restir_volume_eval_at(). */
+  const float current = compute_luminance(kg, *radiance);
+  if (current > 0.0f && stored_luminance > 0.0f) {
+    bsdf_eval_mul(radiance, stored_luminance / current);
+  }
 }
 
 ccl_device_inline bool restir_volume_unpack(KernelGlobals kg, ccl_private Reservoir *res,
@@ -190,7 +206,8 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
 
     if (canonical_ok) {
       LightSample ls; BsdfEval rad;
-      const float c_at_n = restir_volume_eval_at(kg, state, rn, &canonical.reference, t_c, &ls, &rad);
+      const float c_at_n = restir_volume_eval_at(
+          kg, state, rn, &canonical.reference, t_c, &ls, &rad, true);
       canonical_mis_weight += 1.0f - reservoir_pairwise_mis_weight(
           c_at_n, canonical.luminance, (float)nb.M, (float)canonical.M);
     }
@@ -198,11 +215,19 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
       continue;
     }
 
-    restir_volume_eval_at(kg, state, rn, &nb.reference, t_n, &nb.light, &nb.radiance);
+    /* Only the light is needed here (Jacobian). */
+    restir_volume_eval_at(kg, state, rn, &nb.reference, t_n, &nb.light, &nb.radiance, false);
     const bool copy_direction = sample_copy_direction(kg, nb);
-    if (copy_direction) { nb.total_weight *= nb.light.jacobian_area_to_solid_angle(); }
-    const float n_at_c = restir_volume_eval_at(kg, state, rc, &nb.reference, t_n, &nb.light, &nb.radiance);
-    if (copy_direction) { nb.total_weight *= nb.light.jacobian_solid_angle_to_area(); }
+    if (copy_direction) {
+      nb.total_weight *= nb.light.jacobian_area_to_solid_angle();
+    }
+
+    const float n_at_c = restir_volume_eval_at(
+        kg, state, rc, &nb.reference, t_n, &nb.light, &nb.radiance, true);
+
+    if (copy_direction) {
+      nb.total_weight *= nb.light.jacobian_solid_angle_to_area();
+    }
     nb.total_weight *= reservoir_pairwise_mis_weight(
         nb.luminance, n_at_c, (float)nb.M * neighbors, (float)canonical.M);
 
@@ -218,12 +243,16 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
     // if (debug) ccl_debug_printf("streaming_volume_samples() VS px=%u n=%d picked=%d\n", px, i, (int)picked);
   }
 
+  /* Canonical fold. */
   if (canonical_ok) {
-    restir_volume_eval_at(kg, state, rc, &canonical.reference, t_c, &canonical.light, &canonical.radiance);
-    canonical.total_weight *= canonical_mis_weight;
-    const float rand = path_branched_rng_3D(kg, rng_state, iter,
-        kernel_data.integrator.restir_spatial_iterations * samples, PRNG_SPATIAL_RESAMPLING).z;
+    restir_volume_eval_at(
+        kg, state, rc, &canonical.reference, t_c, &canonical.light, &canonical.radiance, false);
 
+    restir_volume_match_stored_luminance(kg, &canonical.radiance, canonical.luminance);
+    canonical.total_weight *= canonical_mis_weight;
+    /* Slot iter * samples is never used by a neighbour (i starts at 1). */
+    const float rand = path_branched_rng_3D(kg, rng_state, iter * samples,
+        kernel_data.integrator.restir_spatial_iterations * samples, PRNG_SPATIAL_RESAMPLING).z;
     if (reservoir_add_reservoir(&out, canonical, rand)) {
       t_sel = t_c;
     }
@@ -243,6 +272,9 @@ ccl_device void streaming_volume_samples(KernelGlobals kg,
 //       (double)out.luminance, (int)((iter + 1) % 2));
 // }
 
+  /* TODO(Tri): The selected distance lives at +9, out of reservoir layout, so every
+   * reader & writer has to remember it (unpack, temporal save, final stage). Fold it into the
+   * reservoir write so the two cannot get out of sync. */
   film_write_pass_reservoir_at(&out, w);
   film_overwrite_pass_float(w + 9, t_sel);
 }
@@ -256,8 +288,8 @@ ccl_device void streaming_volume_temporal(KernelGlobals kg,
                                           const ccl_private RNGState *rng_state,
                                           ccl_global float *ccl_restrict render_buffer)
 {
-  const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index); // Move down...
-  const bool debug = (px % 61) == 0; // DEBUG ONLY
+const uint32_t px = INTEGRATOR_STATE(state, path, render_pixel_index);
+const bool debug = (px % 61) == 0; // DEBUG ONLY
 
   if (kg->restir_prev_volume_record == nullptr || kg->restir_prev_volume_reservoir == nullptr ||
       kernel_data.integrator.restir_temporal_frame_count <= 0)
@@ -330,13 +362,19 @@ ccl_device void streaming_volume_temporal(KernelGlobals kg,
   /* History sample as seen from its own pixel, then from the current one. */
   LightSample scratch_ls;
   BsdfEval scratch_rad;
-  restir_volume_eval_at(kg, state, pr, &history.reference, t_h, &history.light, &history.radiance);
+
+  /* History at its own pixel. Only the light is needed (Jacobian), so no visibility ray.
+   * Its stored luminance is kept and the radiance is replaced below. */
+  restir_volume_eval_at(
+      kg, state, pr, &history.reference, t_h, &history.light, &history.radiance, false);
+
   const bool copy_direction = sample_copy_direction(kg, history);
   if (copy_direction) {
     history.total_weight *= history.light.jacobian_area_to_solid_angle();
   }
+  /* History at the current pixel. New point, so it needs visibility. */
   const float history_at_current = restir_volume_eval_at(
-      kg, state, rc, &history.reference, t_hist_on_cur_ray, &history.light, &history.radiance);
+      kg, state, rc, &history.reference, t_hist_on_cur_ray, &history.light, &history.radiance, true);
   if (copy_direction) {
     history.total_weight *= history.light.jacobian_solid_angle_to_area();
   }
@@ -348,8 +386,9 @@ ccl_device void streaming_volume_temporal(KernelGlobals kg,
   float canonical_mis_weight = 1.0f;
 
   if (canonical_ok) {
+    /* Canonical at the history pixel. New point, so it needs visibility. */
     const float canonical_at_history = restir_volume_eval_at(
-        kg, state, pr, &canonical.reference, t_canonical_on_hist_ray, &scratch_ls, &scratch_rad);
+        kg, state, pr, &canonical.reference, t_canonical_on_hist_ray, &scratch_ls, &scratch_rad, true);
     canonical_mis_weight += 1.0f - reservoir_pairwise_mis_weight(canonical_at_history,
                                                                  canonical.luminance,
                                                                  (float)history.M,
@@ -359,7 +398,7 @@ ccl_device void streaming_volume_temporal(KernelGlobals kg,
   history.total_weight *= reservoir_pairwise_mis_weight(
       history.luminance, history_at_current, (float)history.M, (float)canonical.M);
 
-  /* Use two branch indices (0 and 1 of 2), so the history & canonical
+  /* Use two branch indices, so the history & canonical
    * selections don’t share one random number. */
   const float rng_0 = path_branched_rng_1D(kg, rng_state, 0, 2, PRNG_TEMPORAL_RESAMPLING);
   const float rng_1 = path_branched_rng_1D(kg, rng_state, 1, 2, PRNG_TEMPORAL_RESAMPLING);
@@ -372,8 +411,9 @@ ccl_device void streaming_volume_temporal(KernelGlobals kg,
   out.M += history.M;
 
   if (canonical_ok) {
+    /* Final fold at its own pixel. No ray. The stored luminance stays authoritative. */
     restir_volume_eval_at(
-        kg, state, rc, &canonical.reference, t_c, &canonical.light, &canonical.radiance);
+        kg, state, rc, &canonical.reference, t_c, &canonical.light, &canonical.radiance, false);
     canonical.total_weight *= canonical_mis_weight;
     if (reservoir_add_reservoir(&out, canonical, rng_1))
     {
@@ -387,8 +427,8 @@ ccl_device void streaming_volume_temporal(KernelGlobals kg,
   if (debug) {
     // For a moving camera, hist=(hx,hy) pixels shift consistently & t_h_cur differs from t_c
     ccl_debug_printf(
-        "streaming_volume_temporal() TV merge px=%u hist=(%d,%d) t_c=%f t_h_cur=%f histM=%d canM=%d h_at_c=%f canon_mis=%f "
-        "ok=%d outW=%f outL=%f outM=%d t_sel=%f from=%s\n",
+        "streaming_volume_temporal() TV merge px=%u hist=(%d,%d) t_c=%f t_h_cur=%f histM=%d canM=%d "
+        "h_at_c=%f canon_mis=%f ok=%d outW=%f outL=%f outM=%d t_sel=%f from=%s\n",
         px, hx, hy, (double)t_c, (double)t_hist_on_cur_ray, history.M, canonical.M,
         (double)history_at_current, (double)canonical_mis_weight, (int)ok, (double)out.total_weight,
         (double)out.luminance, out.M, (double)t_sel, t_sel == t_c ? "canonical" : "history");
