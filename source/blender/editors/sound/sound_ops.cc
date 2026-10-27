@@ -404,12 +404,12 @@ static void sound_mixdown_endjob_ex(SoundMixdownJobData *mixdown_job_data, Repor
   }
 
   if (!mixdown_job_data->succeeded) {
-   if (reports) {
-     BKE_report(reports, RPT_ERROR, mixdown_job_data->error_message.c_str());
-   }
-   else {
-     WM_global_report(RPT_ERROR, mixdown_job_data->error_message.c_str());
-   }
+    if (reports) {
+      BKE_report(reports, RPT_ERROR, mixdown_job_data->error_message.c_str());
+    }
+    else {
+      WM_global_report(RPT_ERROR, mixdown_job_data->error_message.c_str());
+    }
   }
 }
 
