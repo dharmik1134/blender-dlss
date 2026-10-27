@@ -295,8 +295,7 @@ char *BLI_sprintfN(const char *__restrict format, ...)
   size_t result_len;
   va_list args;
   va_start(args, format);
-  char *result = BLI_vsprintfN_with_buffer(
-      fixed_buf, sizeof(fixed_buf), &result_len, format, args);
+  char *result = BLI_vsprintfN_with_buffer(fixed_buf, &result_len, format, args);
   va_end(args);
   if (result != fixed_buf) {
     return result;
@@ -311,8 +310,7 @@ char *BLI_vsprintfN(const char *__restrict format, va_list args)
 {
   char fixed_buf[256];
   size_t result_len;
-  char *result = BLI_vsprintfN_with_buffer(
-      fixed_buf, sizeof(fixed_buf), &result_len, format, args);
+  char *result = BLI_vsprintfN_with_buffer(fixed_buf, &result_len, format, args);
   if (result != fixed_buf) {
     return result;
   }

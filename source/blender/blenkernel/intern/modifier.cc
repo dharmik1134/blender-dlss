@@ -131,7 +131,8 @@ const ModifierTypeInfo *BKE_modifier_get_info(ModifierType type)
 void BKE_modifier_type_panel_id(ModifierType type, char *r_idname)
 {
   const ModifierTypeInfo *mti = BKE_modifier_get_info(type);
-  BLI_string_join(r_idname, sizeof(PanelType::idname), MODIFIER_TYPE_PANEL_PREFIX, mti->idname);
+  BLI_string_join(
+      MutableCStr(r_idname, sizeof(PanelType::idname)), MODIFIER_TYPE_PANEL_PREFIX, mti->idname);
 }
 
 void BKE_modifier_panel_expand(ModifierData *md)

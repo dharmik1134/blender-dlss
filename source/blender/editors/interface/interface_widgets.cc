@@ -1808,12 +1808,10 @@ static void text_clip_middle(const uiFontStyle *fstyle, Button *but, const rcti 
   but->ofs = 0;
   char new_drawstr[UI_MAX_DRAW_STR];
   STRNCPY(new_drawstr, but->drawstr.c_str());
-  const size_t new_drawstr_maxncpy = sizeof(new_drawstr);
   but->strwidth = text_clip_middle_ex(fstyle,
                                       new_drawstr,
                                       okwidth,
                                       minwidth,
-                                      new_drawstr_maxncpy,
                                       '\0',
                                       clip_right_if_tight,
                                       shorten_template_variables);
@@ -1842,9 +1840,7 @@ static void text_clip_middle_protect_right(const uiFontStyle *fstyle,
   but->ofs = 0;
   char new_drawstr[UI_MAX_DRAW_STR];
   STRNCPY(new_drawstr, but->drawstr.c_str());
-  const size_t new_drawstr_maxncpy = sizeof(new_drawstr);
-  but->strwidth = text_clip_middle_ex(
-      fstyle, new_drawstr, okwidth, minwidth, new_drawstr_maxncpy, rsep);
+  but->strwidth = text_clip_middle_ex(fstyle, new_drawstr, okwidth, minwidth, rsep);
   but->drawstr = new_drawstr;
 }
 
@@ -6562,12 +6558,11 @@ void draw_menu_item(const uiFontStyle *fstyle,
   {
     char drawstr[UI_MAX_DRAW_STR];
     const float okwidth = float(BLI_rcti_size_x(rect));
-    const size_t drawstr_maxncpy = sizeof(drawstr);
     const float minwidth = UI_ICON_SIZE;
 
     STRNCPY_UTF8(drawstr, name);
     if (drawstr[0]) {
-      text_clip_middle_ex(fstyle, drawstr, okwidth, minwidth, drawstr_maxncpy, '\0');
+      text_clip_middle_ex(fstyle, drawstr, okwidth, minwidth, '\0');
     }
 
     int xofs = 0, yofs = 0;
@@ -6608,13 +6603,11 @@ void draw_menu_item(const uiFontStyle *fstyle,
 
       char hint_drawstr[UI_MAX_DRAW_STR];
       {
-        const size_t hint_drawstr_maxncpy = sizeof(hint_drawstr);
         const float minwidth = UI_ICON_SIZE;
 
         STRNCPY_UTF8(hint_drawstr, cpoin + 1);
         if (hint_drawstr[0] && (max_hint_width < INT_MAX)) {
-          text_clip_middle_ex(
-              fstyle, hint_drawstr, max_hint_width, minwidth, hint_drawstr_maxncpy, '\0');
+          text_clip_middle_ex(fstyle, hint_drawstr, max_hint_width, minwidth, '\0');
         }
       }
 
@@ -6664,12 +6657,11 @@ void draw_preview_item_stateless(const uiFontStyle *fstyle,
   {
     char drawstr[UI_MAX_DRAW_STR];
     const float okwidth = float(BLI_rcti_size_x(&trect));
-    const size_t drawstr_maxncpy = sizeof(drawstr);
     const float minwidth = UI_ICON_SIZE;
 
     memcpy(drawstr, name.data(), name.size());
     drawstr[name.size()] = '\0';
-    text_clip_middle_ex(fstyle, drawstr, okwidth, minwidth, drawstr_maxncpy, '\0');
+    text_clip_middle_ex(fstyle, drawstr, okwidth, minwidth, '\0');
 
     FontStyleDrawParams params{};
     params.align = text_align;

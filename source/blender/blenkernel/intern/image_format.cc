@@ -662,7 +662,7 @@ static Vector<path_templates::Error> do_makepicstring(
 
   if (template_variables) {
     const Vector<path_templates::Error> variable_errors = BKE_path_apply_template(
-        filepath, FILE_MAX, *template_variables);
+        MutableCStr(filepath, FILE_MAX), *template_variables);
     if (!variable_errors.is_empty()) {
       return variable_errors;
     }
@@ -671,18 +671,18 @@ static Vector<path_templates::Error> do_makepicstring(
   BLI_path_abs(filepath, relbase);
 
   if (use_frames) {
-    BLI_path_frame(filepath, FILE_MAX, frame, 4);
+    BLI_path_frame(MutableCStr(filepath, FILE_MAX), frame, 4);
   }
   else {
     /* Avoid empty filename if there is no frame and only a directory was specified. */
     const size_t len = strlen(filepath);
     if (len && BLI_path_slash_is_native_compat(filepath[len - 1])) {
-      BLI_path_suffix(filepath, FILE_MAX, DATA_("Untitled"), "");
+      BLI_path_suffix(MutableCStr(filepath, FILE_MAX), DATA_("Untitled"), "");
     }
   }
 
   if (suffix) {
-    BLI_path_suffix(filepath, FILE_MAX, suffix, "");
+    BLI_path_suffix(MutableCStr(filepath, FILE_MAX), suffix, "");
   }
 
   if (use_ext) {

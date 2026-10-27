@@ -137,7 +137,7 @@ static void cryptomatte_add(bNode &node, NodeCryptomatte &node_cryptomatte, floa
   entry->encoded_hash = encoded_hash;
   bke::cryptomatte::CryptomatteSessionPtr session = cryptomatte_init_from_node(node, true);
   if (session) {
-    BKE_cryptomatte_find_name(session.get(), encoded_hash, entry->name, sizeof(entry->name));
+    BKE_cryptomatte_find_name(session.get(), encoded_hash, entry->name);
   }
 
   BLI_addtail(&node_cryptomatte.entries, entry);
@@ -824,7 +824,7 @@ class CryptoMatteOperation : public BaseCryptoMatteOperation {
   std::string get_type_name()
   {
     char type_name[MAX_NAME];
-    ntreeCompositCryptomatteLayerPrefix(&node(), type_name, sizeof(type_name));
+    ntreeCompositCryptomatteLayerPrefix(&node(), type_name);
     return std::string(type_name);
   }
 

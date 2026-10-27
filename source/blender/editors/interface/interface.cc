@@ -3355,7 +3355,7 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
 
     if (type == PROP_STRING) {
       /* RNA string */
-      str = RNA_property_string_get_alloc(&but->rnapoin, but->rnaprop, nullptr, 0, r_str_size);
+      str = RNA_property_string_get_alloc(&but->rnapoin, but->rnaprop, std::nullopt, r_str_size);
       (*r_str_size) += 1;
     }
     else if (type == PROP_ENUM) {
@@ -3377,7 +3377,7 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
     else if (type == PROP_POINTER) {
       /* RNA pointer */
       PointerRNA ptr = RNA_property_pointer_get(&but->rnapoin, but->rnaprop);
-      str = RNA_struct_name_get_alloc(&ptr, nullptr, 0, r_str_size);
+      str = RNA_struct_name_get_alloc(&ptr, std::nullopt, r_str_size);
       (*r_str_size) += 1;
     }
     else {
@@ -3386,7 +3386,7 @@ char *button_string_get_dynamic(Button *but, int *r_str_size)
   }
   else if (but->rnaprop && but->type == ButtonType::TextBox) {
     BLI_assert(RNA_property_type(but->rnaprop) == PROP_STRING);
-    str = RNA_property_string_get_alloc(&but->rnapoin, but->rnaprop, nullptr, 0, r_str_size);
+    str = RNA_property_string_get_alloc(&but->rnapoin, but->rnaprop, std::nullopt, r_str_size);
     *r_str_size += 1;
   }
   else {
@@ -4324,7 +4324,7 @@ static void but_update_ex(Button *but, const bool validate)
     case ButtonType::SearchMenu:
       if (!but->editstr) {
         char str[UI_MAX_DRAW_STR];
-        button_string_get(but, str, UI_MAX_DRAW_STR);
+        button_string_get(but, str);
         but->drawstr = fmt::format("{}{}", but->str, str);
       }
       break;
@@ -5375,7 +5375,7 @@ void autocomplete_update_name(AutoComplete *autocpl, const StringRef name)
     autocpl->matches++;
     /* first match */
     if (truncate[0] == 0) {
-      name.copy_utf8_truncated(truncate, autocpl->maxncpy);
+      name.copy_utf8_truncated(MutableCStr(truncate, autocpl->maxncpy));
     }
     else {
       /* remove from truncate what is not in bone->name */

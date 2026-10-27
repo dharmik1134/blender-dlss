@@ -234,13 +234,12 @@ void ViewportEngine::render()
 
   char elapsed_time[32];
 
-  BLI_timecode_string_from_time_simple(
-      elapsed_time, sizeof(elapsed_time), BLI_time_now_seconds() - time_begin_);
+  BLI_timecode_string_from_time_simple(elapsed_time, BLI_time_now_seconds() - time_begin_);
 
   float percent_done = renderer_percent_done();
   if (!render_task_delegate_->is_converged()) {
     notify_status(percent_done / 100.0,
-                  std ::string("Time: ") + elapsed_time +
+                  std::string("Time: ") + elapsed_time +
                       " | Done: " + std::to_string(int(percent_done)) + "%",
                   "Render");
     bl_engine_->flag |= RE_ENGINE_DO_DRAW;

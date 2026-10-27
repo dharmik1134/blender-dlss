@@ -194,7 +194,7 @@ bool BKE_appdir_folder_documents(char *dir)
 
   char try_documents_path[FILE_MAXDIR];
   /* Own attempt at getting a valid Documents path. */
-  BLI_path_join(try_documents_path, sizeof(try_documents_path), home_path, N_("Documents"));
+  BLI_path_join(try_documents_path, home_path, N_("Documents"));
   if (!BLI_is_dir(try_documents_path)) {
     return false;
   }
@@ -234,11 +234,11 @@ bool BKE_appdir_font_folder_default(MutableCStr dir)
 #ifdef WIN32
   wchar_t wpath[MAX_PATH];
   if (SHGetSpecialFolderPathW(0, wpath, CSIDL_FONTS, 0)) {
-    BLI_strncpy_wchar_as_utf8(test_dir, wpath, sizeof(test_dir));
+    BLI_strncpy_wchar_as_utf8(test_dir, wpath);
   }
 #elif defined(__APPLE__)
   if (const char *home_dir = BLI_dir_home()) {
-    BLI_path_join(test_dir, sizeof(test_dir), home_dir, "Library/Fonts");
+    BLI_path_join(test_dir, home_dir, "Library/Fonts");
   }
 #else
   STRNCPY(test_dir, "/usr/share/fonts");
@@ -368,7 +368,7 @@ static bool get_path_local_ex(MutableCStr targetpath,
   if (folder_name) { /* `subfolder_name` may be nullptr. */
     const char *path_array[] = {folder_name, subfolder_name};
     const int path_array_num = subfolder_name ? 2 : 1;
-    BLI_path_join_array(relfolder, sizeof(relfolder), path_array, path_array_num);
+    BLI_path_join_array(relfolder, path_array, path_array_num);
   }
   else {
     relfolder[0] = '\0';
@@ -382,7 +382,7 @@ static bool get_path_local_ex(MutableCStr targetpath,
    * we must move the blender_version dir with contents to Resources.
    * Add 4 + 9 for the temporary `/../` path & `Resources`. */
   char osx_resources[FILE_MAX + 4 + 9];
-  BLI_path_join(osx_resources, sizeof(osx_resources), g_app.program_dirname, "..", "Resources");
+  BLI_path_join(osx_resources, g_app.program_dirname, "..", "Resources");
   /* Remove the '/../' added above. */
   BLI_path_normalize_native(osx_resources);
   path_base = osx_resources;
@@ -735,7 +735,7 @@ bool BKE_appdir_folder_id_ex(const int folder_id, const char *subfolder, Mutable
 std::optional<std::string> BKE_appdir_folder_id(const int folder_id, const char *subfolder)
 {
   char path[FILE_MAX] = "";
-  if (BKE_appdir_folder_id_ex(folder_id, subfolder, path, sizeof(path))) {
+  if (BKE_appdir_folder_id_ex(folder_id, subfolder, path)) {
     return path;
   }
   return std::nullopt;
@@ -946,19 +946,17 @@ void BKE_appdir_program_path_init(const char *argv0)
    * Otherwise other methods of detecting the binary that override this argument
    * which must point to the Python module for data-files to be detected. */
   STRNCPY(g_app.program_filepath, argv0);
-  BLI_path_canonicalize_native(g_app.program_filepath, sizeof(g_app.program_filepath));
+  BLI_path_canonicalize_native(g_app.program_filepath);
 
   if (g_app.program_dirname[0] == '\0') {
     /* First time initializing, the file binary path isn't valid from a Python module.
      * Calling again must set the `filepath` and leave the directory as-is. */
-    BLI_path_split_dir_part(
-        g_app.program_filepath, g_app.program_dirname, sizeof(g_app.program_dirname));
+    BLI_path_split_dir_part(g_app.program_filepath, g_app.program_dirname);
     g_app.program_filepath[0] = '\0';
   }
 #else
   where_am_i(g_app.program_filepath, argv0);
-  BLI_path_split_dir_part(
-      g_app.program_filepath, g_app.program_dirname, sizeof(g_app.program_dirname));
+  BLI_path_split_dir_part(g_app.program_filepath, g_app.program_dirname);
 #endif
 }
 
@@ -1057,10 +1055,8 @@ static Vector<std::string> appdir_app_template_directories()
 
   /** Keep in sync with `bpy.utils.app_template_paths()` */
   char temp_dir[FILE_MAX];
-  if (BKE_appdir_folder_id_ex(BLENDER_USER_SCRIPTS,
-                              "startup" SEP_STR "bl_app_templates_user",
-                              temp_dir,
-                              sizeof(temp_dir)))
+  if (BKE_appdir_folder_id_ex(
+          BLENDER_USER_SCRIPTS, "startup" SEP_STR "bl_app_templates_user", temp_dir))
   {
     directories.append(temp_dir);
   }
@@ -1070,10 +1066,8 @@ static Vector<std::string> appdir_app_template_directories()
       "startup" SEP_STR "bl_app_templates_system", "BLENDER_SYSTEM_SCRIPTS", true));
 
   /* Local or system directory. */
-  if (BKE_appdir_folder_id_ex(BLENDER_SYSTEM_SCRIPTS,
-                              "startup" SEP_STR "bl_app_templates_system",
-                              temp_dir,
-                              sizeof(temp_dir)))
+  if (BKE_appdir_folder_id_ex(
+          BLENDER_SYSTEM_SCRIPTS, "startup" SEP_STR "bl_app_templates_system", temp_dir))
   {
     directories.append(temp_dir);
   }
@@ -1109,14 +1103,12 @@ bool BKE_appdir_app_template_has_userpref(const char *app_template)
   }
 
   char app_template_path[FILE_MAX];
-  if (!BKE_appdir_app_template_id_search(
-          app_template, app_template_path, sizeof(app_template_path)))
-  {
+  if (!BKE_appdir_app_template_id_search(app_template, app_template_path)) {
     return false;
   }
 
   char userpref_path[FILE_MAX];
-  BLI_path_join(userpref_path, sizeof(userpref_path), app_template_path, BLENDER_USERPREF_FILE);
+  BLI_path_join(userpref_path, app_template_path, BLENDER_USERPREF_FILE);
   return BLI_exists(userpref_path);
 }
 

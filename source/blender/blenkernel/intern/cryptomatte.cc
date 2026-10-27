@@ -612,8 +612,7 @@ StringRef CryptomatteStampDataCallbackData::extract_layer_hash(StringRefNull key
 
 void CryptomatteStampDataCallbackData::extract_layer_names(void *_data,
                                                            const char *propname,
-                                                           char *propvalue,  // NOLINT
-                                                           int /*propvalue_maxncpy*/)
+                                                           MutableCStr propvalue)
 {
   CryptomatteStampDataCallbackData *data = static_cast<CryptomatteStampDataCallbackData *>(_data);
 
@@ -625,13 +624,12 @@ void CryptomatteStampDataCallbackData::extract_layer_names(void *_data,
     return;
   }
   StringRef layer_hash = extract_layer_hash(key);
-  data->hash_to_layer_name.add(layer_hash, propvalue);
+  data->hash_to_layer_name.add(layer_hash, propvalue.data());
 }
 
 void CryptomatteStampDataCallbackData::extract_layer_manifest(void *_data,
                                                               const char *propname,
-                                                              char *propvalue,  // NOLINT
-                                                              int /*propvalue_maxncpy*/)
+                                                              MutableCStr propvalue)
 {
   CryptomatteStampDataCallbackData *data = static_cast<CryptomatteStampDataCallbackData *>(_data);
 
@@ -649,7 +647,7 @@ void CryptomatteStampDataCallbackData::extract_layer_manifest(void *_data,
 
   StringRef layer_name = data->hash_to_layer_name.lookup(layer_hash);
   bke::cryptomatte::CryptomatteLayer &layer = data->session->add_layer(layer_name);
-  bke::cryptomatte::manifest::from_manifest(layer, propvalue);
+  bke::cryptomatte::manifest::from_manifest(layer, propvalue.data());
 }
 
 const Vector<std::string> &BKE_cryptomatte_layer_names_get(const CryptomatteSession &session)

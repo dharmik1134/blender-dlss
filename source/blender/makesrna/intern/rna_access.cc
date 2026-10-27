@@ -5390,8 +5390,7 @@ bool RNA_property_collection_lookup_string_index(
     if (iter.ptr && iter.ptr.type->nameproperty) {
       nameprop = iter.ptr.type->nameproperty;
 
-      name = RNA_property_string_get_alloc(
-          &iter.ptr, nameprop, name_buf, sizeof(name_buf), &namelen);
+      name = RNA_property_string_get_alloc(&iter.ptr, nameprop, name_buf, &namelen);
 
       if ((keylen == namelen) && STREQ(name, key)) {
         *r_ptr = iter.ptr;
@@ -6521,7 +6520,8 @@ static void sync_system_properties(Main &bmain,
           idprop->type = IDP_STRING;
           idprop->subtype = IDP_STRING_SUB_UTF8;
           int len;
-          char *string = RNA_property_string_get_default_alloc(&ptr, &rna_prop, nullptr, 0, &len);
+          char *string = RNA_property_string_get_default_alloc(
+              &ptr, &rna_prop, std::nullopt, &len);
           idprop->data.pointer = string;
           idprop->len = len + 1;
           idprop->totallen = len;
@@ -8133,7 +8133,7 @@ bool RNA_property_reset(Main *bmain, PointerRNA *ptr, PropertyRNA *prop, int ind
     }
 
     case PROP_STRING: {
-      char *value = RNA_property_string_get_default_alloc(ptr, prop, nullptr, 0, nullptr);
+      char *value = RNA_property_string_get_default_alloc(ptr, prop, std::nullopt, nullptr);
       RNA_property_string_set(ptr, prop, value);
       MEM_delete(value);
       return true;

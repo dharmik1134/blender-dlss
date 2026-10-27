@@ -563,9 +563,8 @@ static void make_duplis_collection(const DupliContext *ctx)
   FOREACH_COLLECTION_VISIBLE_OBJECT_RECURSIVE_END;
 }
 
-static const DupliGenerator gen_dupli_collection = {
-    /*type*/ OB_DUPLICOLLECTION,
-    /*make_duplis*/ make_duplis_collection};
+static const DupliGenerator gen_dupli_collection = {/*type*/ OB_DUPLICOLLECTION,
+                                                    /*make_duplis*/ make_duplis_collection};
 
 /** \} */
 
@@ -777,9 +776,8 @@ static void make_duplis_verts(const DupliContext *ctx)
   }
 }
 
-static const DupliGenerator gen_dupli_verts = {
-    /*type*/ OB_DUPLIVERTS,
-    /*make_duplis*/ make_duplis_verts};
+static const DupliGenerator gen_dupli_verts = {/*type*/ OB_DUPLIVERTS,
+                                               /*make_duplis*/ make_duplis_verts};
 
 /** \} */
 
@@ -800,7 +798,7 @@ static Object *find_family_object(
   char ch_utf8[BLI_UTF8_MAX + 1];
   size_t ch_utf8_len;
 
-  ch_utf8_len = BLI_str_utf8_from_unicode(ch, ch_utf8, sizeof(ch_utf8) - 1);
+  ch_utf8_len = BLI_str_utf8_from_unicode(ch, MutableCStr(ch_utf8, sizeof(ch_utf8) - 1));
   ch_utf8[ch_utf8_len] = '\0';
   ch_utf8_len += 1; /* Compare with null terminator. */
 
@@ -903,9 +901,8 @@ static void make_duplis_font(const DupliContext *ctx)
   MEM_delete(chartransdata);
 }
 
-static const DupliGenerator gen_dupli_verts_font = {
-    /*type*/ OB_DUPLIVERTS,
-    /*make_duplis*/ make_duplis_font};
+static const DupliGenerator gen_dupli_verts_font = {/*type*/ OB_DUPLIVERTS,
+                                                    /*make_duplis*/ make_duplis_font};
 
 /** \} */
 

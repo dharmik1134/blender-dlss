@@ -326,7 +326,7 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   if (ima->source == IMA_SRC_TILED && (flag & BKE_BPATH_FOREACH_PATH_RESOLVE_TOKEN) != 0) {
     char temp_path[FILE_MAX], orig_file[FILE_MAXFILE];
     STRNCPY(temp_path, ima->filepath);
-    BLI_path_split_file_part(temp_path, orig_file, sizeof(orig_file));
+    BLI_path_split_file_part(temp_path, orig_file);
 
     eUDIM_TILE_FORMAT tile_format;
     char *udim_pattern = BKE_image_get_tile_strformat(temp_path, &tile_format);
@@ -334,17 +334,16 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
         temp_path, udim_pattern, tile_format, (ima->tiles.first())->tile_number);
     MEM_SAFE_DELETE(udim_pattern);
 
-    result = BKE_bpath_foreach_path_fixed_process(bpath_data, temp_path, sizeof(temp_path));
+    result = BKE_bpath_foreach_path_fixed_process(bpath_data, temp_path);
     if (result) {
       /* Put the filepath back together using the new directory and the original file name. */
       char new_dir[FILE_MAXDIR];
-      BLI_path_split_dir_part(temp_path, new_dir, sizeof(new_dir));
-      BLI_path_join(ima->filepath, sizeof(ima->filepath), new_dir, orig_file);
+      BLI_path_split_dir_part(temp_path, new_dir);
+      BLI_path_join(ima->filepath, new_dir, orig_file);
     }
   }
   else {
-    result = BKE_bpath_foreach_path_fixed_process(
-        bpath_data, ima->filepath, sizeof(ima->filepath));
+    result = BKE_bpath_foreach_path_fixed_process(bpath_data, ima->filepath);
   }
 
   /* Also emit the cache file paths for the (non-expanded) source path. */
@@ -1600,7 +1599,7 @@ bool BKE_image_memorypack(Image *ima)
         /* if the image was a R_IMF_VIEWS_STEREO_3D we force _L, _R suffices */
         if (ima->views_format == R_IMF_VIEWS_STEREO_3D) {
           const char *suffix[2] = {STEREO_LEFT_SUFFIX, STEREO_RIGHT_SUFFIX};
-          BLI_path_suffix(iv->filepath, FILE_MAX, suffix[view], "");
+          BLI_path_suffix(MutableCStr(iv->filepath, FILE_MAX), suffix[view], "");
         }
         filepath = iv->filepath;
       }
@@ -1697,7 +1696,7 @@ bool BKE_image_autosave_memorypack(Image *ima)
         /* if the image was a R_IMF_VIEWS_STEREO_3D we force _L, _R suffices */
         if (ima->views_format == R_IMF_VIEWS_STEREO_3D) {
           const char *suffix[2] = {STEREO_LEFT_SUFFIX, STEREO_RIGHT_SUFFIX};
-          BLI_path_suffix(iv->filepath, FILE_MAX, suffix[view], "");
+          BLI_path_suffix(MutableCStr(iv->filepath, FILE_MAX), suffix[view], "");
         }
         filepath = iv->filepath;
       }
@@ -2051,12 +2050,8 @@ static void stampdata(
 
   if (use_dynamic && scene->r.stamp & R_STAMP_TIME) {
     const short timecode_style = USER_TIMECODE_SMPTE_FULL;
-    BLI_timecode_string_from_time(text,
-                                  sizeof(text),
-                                  0,
-                                  FRA2TIME(scene->r.cfra),
-                                  scene->frames_per_second(),
-                                  timecode_style);
+    BLI_timecode_string_from_time(
+        text, 0, FRA2TIME(scene->r.cfra), scene->frames_per_second(), timecode_style);
     SNPRINTF_UTF8(stamp_data->time, do_prefix ? "Timecode %s" : "%s", text);
   }
   else {
@@ -2139,7 +2134,7 @@ static void stampdata(
     RenderStats *stats = re ? RE_GetStats(re) : nullptr;
 
     if (use_dynamic && stats && (scene->r.stamp & R_STAMP_RENDERTIME)) {
-      BLI_timecode_string_from_time_simple(text, sizeof(text), stats->lastframetime);
+      BLI_timecode_string_from_time_simple(text, stats->lastframetime);
 
       SNPRINTF_UTF8(stamp_data->rendertime, do_prefix ? "RenderTime %s" : "%s", text);
     }
@@ -2166,7 +2161,7 @@ static void stampdata(
 
   if (scene->r.stamp & R_STAMP_HOSTNAME) {
     char hostname[500]; /* sizeof(stamp_data->hostname) minus some bytes for a label. */
-    BLI_hostname_get(hostname, sizeof(hostname));
+    BLI_hostname_get(hostname);
     SNPRINTF_UTF8(stamp_data->hostname, do_prefix ? "Hostname %s" : "%s", hostname);
   }
   else {
@@ -3405,7 +3400,7 @@ void BKE_image_signal(Main *bmain, Image *ima, ImageUser *iuser, int signal)
       }
       else {
         /* When changing to UDIM, attempt to tokenize the filepath. */
-        BKE_image_ensure_tile_token(ima->filepath, sizeof(ima->filepath));
+        BKE_image_ensure_tile_token(ima->filepath);
       }
 
       /* image buffers for non-sequence multilayer will share buffers with RenderResult,
@@ -3592,10 +3587,10 @@ bool BKE_image_get_tile_info(char *filepath,
                              int *r_tile_range)
 {
   char filename[FILE_MAXFILE], dirname[FILE_MAXDIR];
-  BLI_path_split_dir_file(filepath, dirname, sizeof(dirname), filename, sizeof(filename));
+  BLI_path_split_dir_file(filepath, dirname, filename);
 
   if (!BKE_image_is_filename_tokenized(filename)) {
-    BKE_image_ensure_tile_token_filename_only(filename, sizeof(filename));
+    BKE_image_ensure_tile_token_filename_only(filename);
   }
 
   eUDIM_TILE_FORMAT tile_format;
@@ -3631,7 +3626,7 @@ bool BKE_image_get_tile_info(char *filepath,
   MEM_SAFE_DELETE(udim_pattern);
 
   if (all_valid_udim && min_udim <= IMA_UDIM_MAX) {
-    BLI_path_join(filepath, FILE_MAX, dirname, filename);
+    BLI_path_join(MutableCStr(filepath, FILE_MAX), dirname, filename);
 
     *r_tile_start = min_udim;
     *r_tile_range = max_udim - min_udim + 1;
@@ -3802,7 +3797,7 @@ bool BKE_image_tile_filepath_exists(const char *filepath)
   BLI_assert(!BLI_path_is_rel(filepath));
 
   char dirname[FILE_MAXDIR];
-  BLI_path_split_dir_part(filepath, dirname, sizeof(dirname));
+  BLI_path_split_dir_part(filepath, dirname);
 
   eUDIM_TILE_FORMAT tile_format;
   char *udim_pattern = BKE_image_get_tile_strformat(filepath, &tile_format);
@@ -5511,8 +5506,8 @@ void BKE_image_user_file_path_ex(const Main *bmain,
     int index;
     if (ima->source == IMA_SRC_SEQUENCE) {
       index = iuser ? iuser->framenr : ima->lastframe;
-      BLI_path_sequence_decode(filepath, head, sizeof(head), tail, sizeof(tail), &numlen);
-      BLI_path_sequence_encode(filepath, FILE_MAX, head, tail, numlen, index);
+      BLI_path_sequence_decode(filepath, head, tail, &numlen);
+      BLI_path_sequence_encode(MutableCStr(filepath, FILE_MAX), head, tail, numlen, index);
     }
     else if (resolve_udim) {
       index = image_get_tile_number_from_iuser(ima, iuser);
@@ -5648,7 +5643,7 @@ float *BKE_image_get_float_pixels_for_frame(Image *image, int frame, int tile)
 
 int BKE_image_sequence_guess_offset(Image *image)
 {
-  return BLI_path_sequence_decode(image->filepath, nullptr, 0, nullptr, 0, nullptr);
+  return BLI_path_sequence_decode(image->filepath, std::nullopt, std::nullopt, nullptr);
 }
 
 bool BKE_image_has_anim(Image *ima)
@@ -6087,8 +6082,8 @@ void BKE_image_texture_cache_filepaths_foreach(
 {
   char source_dir[FILE_MAX];
   char source_basename[FILE_MAXFILE];
-  BLI_path_split_dir_part(source_filepath_abs, source_dir, sizeof(source_dir));
-  BLI_path_split_file_part(source_filepath_abs, source_basename, sizeof(source_basename));
+  BLI_path_split_dir_part(source_filepath_abs, source_dir);
+  BLI_path_split_file_part(source_filepath_abs, source_basename);
   if (source_basename[0] == '\0') {
     return;
   }
@@ -6100,14 +6095,14 @@ void BKE_image_texture_cache_filepaths_foreach(
       STRNCPY(user_dir, texture_cache_dir);
     }
     else {
-      BLI_path_join(user_dir, sizeof(user_dir), source_dir, texture_cache_dir);
+      BLI_path_join(user_dir, source_dir, texture_cache_dir);
     }
     BLI_path_normalize(user_dir);
   }
 
   /* Also look in default cache directory. */
   char default_dir[FILE_MAX];
-  BLI_path_join(default_dir, sizeof(default_dir), source_dir, "blender_tx");
+  BLI_path_join(default_dir, source_dir, "blender_tx");
   BLI_path_normalize(default_dir);
 
   scan_texture_cache_dir(default_dir, source_filepath_abs, source_basename, callback);
