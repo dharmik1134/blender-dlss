@@ -694,13 +694,13 @@ const SpaceNode *get_active_compositor_node_editor(const bContext &C)
       if (!space_link || space_link->spacetype != SPACE_NODE) {
         continue;
       }
-      SpaceNode *space_node = reinterpret_cast<SpaceNode *>(space_link);
-      if (space_node->tree_idname != "CompositorNodeTree"_ustr) {
+      SpaceNode *area_space_node = reinterpret_cast<SpaceNode *>(space_link);
+      if (area_space_node->tree_idname != "CompositorNodeTree"_ustr) {
         continue;
       }
-      bNodeTreePath *path = space_node->treepath.last();
-      if (space_node->nodetree->active_viewer_key == path->parent_key) {
-        return space_node;
+      bNodeTreePath *path = area_space_node->treepath.last();
+      if (area_space_node->nodetree->active_viewer_key == path->parent_key) {
+        return area_space_node;
       }
     }
   }
