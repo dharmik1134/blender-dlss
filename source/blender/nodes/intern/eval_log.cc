@@ -1018,6 +1018,24 @@ static NodesEvalLog *get_geometry_nodes_root_log(const SpaceNode &snode)
   return nullptr;
 }
 
+static NodesEvalLog *get_compositor_root_log(const SpaceNode &space_node)
+{
+  switch (SpaceNodeCompositorNodesType(space_node.node_tree_sub_type)) {
+    case SNODE_COMPOSITOR_SCENE: {
+      const Scene *scene = reinterpret_cast<Scene *>(space_node.id);
+      if (!scene) {
+        return nullptr;
+      }
+      return scene->runtime->compositor.nodes_evaluation_log.get();
+    }
+    case SNODE_COMPOSITOR_SEQUENCER: {
+      return nullptr;
+    }
+  }
+
+  return nullptr;
+}
+
 /* Stores a nodes evaluation log as well as the node editor it corresponds to. */
 struct LogWithNodeEditor {
   NodesEvalLog *log;
@@ -1029,6 +1047,10 @@ static LogWithNodeEditor get_root_log(const bContext &C)
   const SpaceNode *snode = CTX_wm_space_node(&C);
   if (snode && ED_node_is_geometry(snode)) {
     return {get_geometry_nodes_root_log(*snode), snode};
+  }
+
+  if (snode && ED_node_is_compositor(snode)) {
+    return {get_compositor_root_log(*snode), snode};
   }
 
   ScrArea *area = CTX_wm_area(&C);
