@@ -94,8 +94,8 @@ struct ID_Runtime {
 
   /**
    * #Main data-base containing this ID. Each ID can be in at most one #Main at the same time.
-   * - This is null for e.g. evaluated data and for embedded data-blocks.
-   * - For embedded data-blocks, #ID::owner_bmain() resolves this via the owner ID instead.
+   * - This is null for e.g. evaluated data.
+   * - For embedded data-blocks, this is kept in sync with the owner ID.
    */
   Main *owner_bmain = nullptr;
 };
