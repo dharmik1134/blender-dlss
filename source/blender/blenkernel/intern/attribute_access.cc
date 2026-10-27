@@ -616,7 +616,7 @@ GAttributeWriter MutableAttributeAccessor::ensure_for_write_only(const StringRef
     if (this->add_override(name, domain, data_type, AttributeInitConstruct())) {
       return this->lookup_for_write(name);
     }
-    /* Transfer failed, ensure_for_write() should not be used for attributes
+    /* Transfer or override failed, ensure_for_write() should not be used for attributes
      * that can't be overridden. */
     BLI_assert_unreachable();
     return {};
