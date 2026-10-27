@@ -941,7 +941,8 @@ static wmOperatorStatus project_variable_add_exec(bContext *C, wmOperator *op)
     if (variable_type == VariableType::FILEPATH) {
       new_var->string_subtype_set(bke::ProjectVariableStringSubtype::FILEPATH);
     }
-    project->active_variable_index = project->variables.size() - 1;
+    project->active_variable_ui_index = BUILT_IN_PROJECT_VARIABLE_COUNT +
+                                        project->variables.size() - 1;
   });
   /* Force full redraw of all windows. */
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
@@ -978,8 +979,8 @@ static bool project_variable_remove_poll(bContext *C)
 {
   Main *bmain = CTX_data_main(C);
   return BKE_blender_project_read_callback(bmain, [](const bke::BlenderProject *project) {
-    return project != nullptr && project->active_variable_index >= 0 &&
-           project->active_variable_index < project->variables.size();
+    return project != nullptr && project->active_variable_real_index() >= 0 &&
+           project->active_variable_real_index() < project->variables.size();
   });
 }
 
@@ -987,7 +988,7 @@ static wmOperatorStatus project_variable_remove_exec(bContext *C, wmOperator * /
 {
   Main *bmain = CTX_data_main(C);
   BKE_blender_project_write_callback(bmain, [](bke::BlenderProject *project) {
-    project->remove_variable(project->variables[project->active_variable_index].get());
+    project->remove_variable(project->variables[project->active_variable_real_index()].get());
   });
   /* Force full redraw of all windows. */
   WM_event_add_notifier(C, NC_WINDOW, nullptr);
@@ -1026,14 +1027,14 @@ static wmOperatorStatus project_variable_move_exec(bContext *C, wmOperator *op)
   const DirectionType direction = DirectionType(RNA_enum_get(op->ptr, "direction"));
   Main *bmain = CTX_data_main(C);
   BKE_blender_project_write_callback(bmain, [direction](bke::BlenderProject *project) {
-    int index = project->active_variable_index;
+    int index = project->active_variable_real_index();
     if (direction == UP && index > 0) {
       project->move_variable(index, index - 1);
-      project->active_variable_index -= 1;
+      project->active_variable_ui_index -= 1;
     }
     else if (direction == DOWN && (index + 1) < project->variables.size()) {
       project->move_variable(index, index + 1);
-      project->active_variable_index += 1;
+      project->active_variable_ui_index += 1;
     }
   });
   /* Force full redraw of all windows. */

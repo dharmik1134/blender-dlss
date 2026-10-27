@@ -223,6 +223,17 @@ class BlenderProject {
   StringRefNull get_splash_image_path() const;
 
   /**
+   * Index of the active variable, offset to map to the real variables in
+   * the `variables` array.
+   *
+   * Note that this can be negative when the index is pointing at a built-in.
+   */
+  int active_variable_real_index() const
+  {
+    return this->active_variable_ui_index - BUILT_IN_PROJECT_VARIABLE_COUNT;
+  }
+
+  /**
    * Get the array index of the given variable.
    *
    * \return If the variable is found, the index of the variable.  If not found, -1.

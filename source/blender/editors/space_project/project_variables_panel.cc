@@ -196,12 +196,12 @@ static void project_variables_panel_draw(const bContext *C, Panel *panel)
 
   /* The add/remove/move buttons. */
   ui::Layout &col = row.column(true);
-  col.menu("PROJECT_MT_add_variable", "", ICON_ADD);
-  col.op("project.remove_variable", "", ICON_REMOVE);
+  col.menu("PROJECT_MT_variable_add", "", ICON_ADD);
+  col.op("project.variable_remove", "", ICON_REMOVE);
   col.separator();
-  PointerRNA props = col.op("project.move_variable", "", ICON_TRIA_UP);
+  PointerRNA props = col.op("project.variable_move", "", ICON_TRIA_UP);
   RNA_enum_set_identifier(const_cast<bContext *>(C), &props, "direction", "UP");
-  props = col.op("project.move_variable", "", ICON_TRIA_DOWN);
+  props = col.op("project.variable_move", "", ICON_TRIA_DOWN);
   RNA_enum_set_identifier(const_cast<bContext *>(C), &props, "direction", "DOWN");
 
   const int active_variable_index = project->active_variable_ui_index -
