@@ -699,6 +699,9 @@ const SpaceNode *get_active_compositor_node_editor(const bContext &C)
         continue;
       }
       bNodeTreePath *path = area_space_node->treepath.last();
+      if (!area_space_node->nodetree) {
+        continue;
+      }
       if (area_space_node->nodetree->active_viewer_key == path->parent_key) {
         return area_space_node;
       }
