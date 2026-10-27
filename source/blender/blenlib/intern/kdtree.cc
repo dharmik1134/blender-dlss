@@ -265,7 +265,6 @@ template<typename T> class TreeBuilder {
     }
 
     for (const int dim : IndexRange(dimensions)) {
-      BLI_assert(!std::isnan(bounds.min[dim]) && !std::isnan(bounds.max[dim]));
       r_bounds.min[dim] = bounds.min[dim];
       r_bounds.max[dim] = bounds.max[dim];
     }
@@ -317,7 +316,6 @@ template<typename T> class TreeBuilder {
     BuildPoint point;
     for (const int dim : IndexRange(dimensions)) {
       point[dim] = points_[index][dim];
-      BLI_assert(!std::isnan(point[dim]));
     }
     point[dimensions] = std::bit_cast<value_type>(index);
     return point;

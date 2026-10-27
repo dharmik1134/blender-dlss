@@ -1459,11 +1459,10 @@ IndexMask build_pixel_position_map(Object &object,
 
     const size_t tile_pixel_count = IMB_get_pixel_count(tile_buffer);
     r_pixel_positions.resize(r_pixel_positions.size() + tile_pixel_count);
-    original_tri_pixels.resize(original_tri_pixels.size() + tile_pixel_count);
+    original_tri_pixels.resize(original_tri_pixels.size() + tile_pixel_count, false);
     r_offsets.append(r_pixel_positions.size());
     tile_to_buffer_map.add(used_tile_number, tile_buffer);
   }
-  original_tri_pixels.fill(false);
 
   Map<image::TileNumber, int> tile_to_index_map;
   for (const int i : pixel_data.used_tiles.index_range()) {
@@ -1515,17 +1514,8 @@ IndexMask build_pixel_position_map(Object &object,
               for (const int pixel_i : IndexRange(tri_row_size)) {
                 int pixel = tile_offset + run_y * tile_height + tri_row_x + pixel_i;
                 const float3 position = P_start + P_delta * pixel_i;
-                for (const int i : IndexRange(3)) {
-                  BLI_assert(!std::isnan(position[i]));
-                }
                 r_pixel_positions[pixel] = position;
                 original_tri_pixels[pixel] = is_original_tri;
-                printf("%d -> %d %f %f %f\n",
-                       pixel,
-                       original_tri_pixels[pixel],
-                       position[0],
-                       position[1],
-                       position[2]);
               }
 
               tri_row_offset += tri_row_size;
@@ -1541,13 +1531,6 @@ IndexMask build_pixel_position_map(Object &object,
   }
 
   pixel_data.tile_to_index = std::move(tile_to_index_map);
-
-  const IndexMask result = IndexMask::from_bools(original_tri_pixels, memory);
-  Vector<int> indices = result.to_indices<int>();
-
-  for (const int true_index : indices) {
-    BLI_assert(original_tri_pixels[true_index]);
-  }
 
   return IndexMask::from_bools(original_tri_pixels, memory);
 }
@@ -1784,10 +1767,18 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                                           ss.cache->location_symm - ss.cache->last_location_symm);
 
   const float3 location = ss.cache->location_symm + brush_delta;
-  /* TODO: Do further testing here */
-  constexpr float search_factor = 1.2f;
+  constexpr float search_factor = 1.05f;
   const float radius = ss.cache->radius * search_factor;
+  /* TODO: This bounds should be clipped by the main tree bounds */
   const Bounds<float3> brush_bounds(location - radius, location + radius);
+  printf("%f - %f %f %f -> %f %f %f\n",
+         radius,
+         brush_bounds.min[0],
+         brush_bounds.min[1],
+         brush_bounds.min[2],
+         brush_bounds.max[0],
+         brush_bounds.max[1],
+         brush_bounds.max[2]);
 
   KDTree<float3>::SubTreeRef ref = tree.find_subtree(brush_bounds);
   printf("Subtree Depth: %d\n", ref.depth);

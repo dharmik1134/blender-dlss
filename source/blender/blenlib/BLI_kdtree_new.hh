@@ -283,10 +283,10 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
              int leaf_size,
              LinearAllocator<> &allocator);
 
-  const Node *search_node(const Bounds<VecT> &search_bounds,
-                          const Node *node,
-                          const Bounds<VecT> &node_bounds,
-                          int &r_depth) const;
+  const SubTreeRef search_node(const Bounds<VecT> &search_bounds,
+                                const Node *node,
+                                const Bounds<VecT> &node_bounds,
+                                int depth) const;
 
   /**
    * \param distance_sq: Squared distance from \a position to the space covered by \a node.
@@ -721,28 +721,25 @@ KDTree<T>::SubTreeRef KDTree<T>::find_subtree(const Bounds<VecT> &search_bounds)
     return SubTreeRef(nullptr, -1);
   }
 
-  int depth = 0;
-  const Node *subtree_root = search_node(search_bounds, root_, bounds_, depth);
-  return SubTreeRef(subtree_root, depth);
+  return search_node(search_bounds, root_, bounds_, 0);
 }
 
 template<typename T>
-const KDTree<T>::Node *KDTree<T>::search_node(const Bounds<VecT> &search_bounds,
-                                              const Node *node,
-                                              const Bounds<VecT> &node_bounds,
-                                              int &r_depth) const
+const KDTree<T>::SubTreeRef KDTree<T>::search_node(const Bounds<VecT> &search_bounds,
+                                                    const Node *node,
+                                                    const Bounds<VecT> &node_bounds,
+                                                    const int depth) const
 {
   /* If the node doesn't encompass the search bounds, it is invalid. */
   if (!node_bounds.contains(search_bounds.min) || !node_bounds.contains(search_bounds.max)) {
-    r_depth = -1;
-    return nullptr;
+    return SubTreeRef(nullptr, depth - 1);
   }
 
   /* If this is a leaf node and the bounds somehow contain the full search bounds, return this
    * node. This is rather unlikely to happen in practice, given the relative small size of the leaf
    * nodes. */
   if (node->children == nullptr) {
-    return node;
+    return SubTreeRef(node, depth);
   }
 
   Bounds<VecT> left_bounds = node_bounds;
@@ -750,19 +747,17 @@ const KDTree<T>::Node *KDTree<T>::search_node(const Bounds<VecT> &search_bounds,
   Bounds<VecT> right_bounds = node_bounds;
   right_bounds.min[node->dim] = node->split.high;
 
-  r_depth = r_depth + 1;
-  const Node *left_subtree = search_node(search_bounds, &node->children[0], left_bounds, r_depth);
-  const Node *right_subtree = search_node(search_bounds, &node->children[1], right_bounds, r_depth);
+  const SubTreeRef left_subtree = search_node(search_bounds, &node->children[0], left_bounds, depth);
+  const SubTreeRef right_subtree = search_node(search_bounds, &node->children[1], right_bounds, depth);
 
-  if (left_subtree == nullptr && right_subtree == nullptr) {
-    r_depth = r_depth - 1;
-    return node;
+  if (left_subtree.subtree_ == nullptr && right_subtree.subtree_ == nullptr) {
+    return SubTreeRef(node, depth);
   }
 
-  if (left_subtree == nullptr && right_subtree) {
+  if (left_subtree.subtree_ == nullptr && right_subtree.subtree_) {
     return right_subtree;
   }
-  if (left_subtree && right_subtree == nullptr) {
+  if (left_subtree.subtree_ && right_subtree.subtree_ == nullptr) {
     return left_subtree;
   }
 
