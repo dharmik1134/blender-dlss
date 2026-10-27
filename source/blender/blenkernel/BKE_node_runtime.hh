@@ -1066,6 +1066,7 @@ inline bool bNodeSocket::may_be_field() const
 {
   return ELEM(this->runtime->inferred_structure_type,
               nodes::StructureType::Field,
+              nodes::StructureType::ListField,
               nodes::StructureType::Dynamic);
 }
 
