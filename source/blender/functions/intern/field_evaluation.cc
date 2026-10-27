@@ -581,7 +581,7 @@ GArray<> evaluate_constant_list_field(const GListField &field)
   mf::ParamsBuilder mf_params{procedure_executor, &mask};
   mf::ContextBuilder mf_context;
 
-  GGroupedArray lists(type, 1);
+  GVectorArray lists(type, 1);
   mf_params.add_vector_output(lists);
   procedure_executor.call(mask, mf_params, mf_context);
 

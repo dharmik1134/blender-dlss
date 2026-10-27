@@ -8,9 +8,17 @@
 
 namespace blender::tests {
 
-TEST(generic_virtual_vector_array, GroupedSpan)
+class GenericVirtualVectorArrayTest : public testing::Test {
+ public:
+  static void SetUpTestSuite()
+  {
+    register_cpp_types();
+  }
+};
+
+TEST_F(GenericVirtualVectorArrayTest, GroupedSpan)
 {
-  GGroupedArray grouped(CPPType::get<int>(), 3);
+  GVectorArray grouped(CPPType::get<int>(), 3);
   const std::array<int, 3> sizes = {1, 2, 0};
   grouped.init_sizes(sizes).typed<int>().copy_from({5, 6, 7});
 
@@ -26,7 +34,7 @@ TEST(generic_virtual_vector_array, GroupedSpan)
   EXPECT_EQ(info.grouped_span().data().data(), grouped.data().data());
 }
 
-TEST(generic_virtual_vector_array, SingleGSpan)
+TEST_F(GenericVirtualVectorArrayTest, SingleGSpan)
 {
   const std::array<int, 2> values = {4, 5};
   const GVVectorArray_For_SingleGSpan vectors(GSpan(Span<int>(values)), 100);
@@ -42,9 +50,9 @@ TEST(generic_virtual_vector_array, SingleGSpan)
   EXPECT_EQ(info.single_vector().size(), 2);
 }
 
-TEST(generic_virtual_vector_array, SliceGroupedSpan)
+TEST_F(GenericVirtualVectorArrayTest, SliceGroupedSpan)
 {
-  GGroupedArray grouped(CPPType::get<int>(), 4);
+  GVectorArray grouped(CPPType::get<int>(), 4);
   const std::array<int, 4> sizes = {2, 0, 3, 1};
   grouped.init_sizes(sizes).typed<int>().copy_from({10, 11, 20, 21, 22, 30});
 
@@ -63,7 +71,7 @@ TEST(generic_virtual_vector_array, SliceGroupedSpan)
   EXPECT_EQ(info.grouped_span().size(), 3);
 }
 
-TEST(generic_virtual_vector_array, SliceSingleGSpan)
+TEST_F(GenericVirtualVectorArrayTest, SliceSingleGSpan)
 {
   const std::array<int, 2> values = {4, 5};
   const GVVectorArray_For_SingleGSpan vectors(GSpan(Span<int>(values)), 10);
@@ -74,9 +82,9 @@ TEST(generic_virtual_vector_array, SliceSingleGSpan)
   EXPECT_EQ(sliced.common_info().type, CommonVVectorArrayInfo::Type::Single);
 }
 
-TEST(generic_virtual_vector_array, Typed)
+TEST_F(GenericVirtualVectorArrayTest, Typed)
 {
-  GGroupedArray grouped(CPPType::get<int>(), 2);
+  GVectorArray grouped(CPPType::get<int>(), 2);
   const std::array<int, 2> sizes = {1, 2};
   grouped.init_sizes(sizes).typed<int>().copy_from({1, 2, 3});
 

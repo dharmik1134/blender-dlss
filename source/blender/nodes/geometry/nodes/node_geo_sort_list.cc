@@ -144,7 +144,7 @@ class SortListFunction : public mf::MultiFunction {
     const VVectorArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
     const VVectorArray<int> group_ids = params.readonly_vector_input<int>(2, "Group ID");
     const VVectorArray<float> weights = params.readonly_vector_input<float>(3, "Sort Weight");
-    GGroupedArray &result = params.vector_output(4, "List");
+    GVectorArray &result = params.vector_output(4, "List");
     const CPPType &type = result.type();
 
     Array<int> sizes(result.size(), 0);

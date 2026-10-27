@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2026 Blender Authors
+/* SPDX-FileCopyrightText: 2023 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -7,18 +7,17 @@
 /** \file
  * \ingroup bli
  *
- * Containers for "many small arrays with a generic type", i.e. one group of values for every
- * index. The storage is a single flat data array split into groups by an #OffsetIndices array.
- * That's the same layout the rest of Blender uses for grouped data (mesh face corners, curve
- * points, ...), so the values of all groups can be processed with a single loop, and a group can
- * be passed around as a plain #GSpan.
+ * A #GVectorArray is a container for a fixed number of vectors with a generic data type. Its main
+ * use case is to store many small vectors with few separate allocations.
  *
- * Storing the offsets is optional. When all groups have the same size, the offsets are implied by
- * that size, and building the array would often cost more than the actual work. The most extreme
- * case is a group size of one, where the offsets are just 0, 1, 2, 3, ...
+ * The values of all vectors are stored in a single flat data array split into groups by an
+ * #OffsetIndices array, the same layout used elsewhere for grouped data. The values of all
+ * vectors can be processed with a single loop, and a vector can be passed around as a plain
+ * #GSpan. The downside is that the vectors can't grow after the data array has been allocated, so
+ * all sizes have to be known up front.
  *
- * These are the generic counterparts of #GroupedSpan. #GVVectorArray provides virtual access to
- * this and other storage layouts.
+ * Storing the offsets is optional. When all vectors have the same size, the offsets are implied by
+ * that size.
  */
 
 #include <variant>
@@ -144,12 +143,12 @@ class GGroupedSpan {
 };
 
 /**
- * Owning storage for one group of values per index. Because the flat data array can only be
- * allocated once all group sizes are known, this is filled in two steps:
+ * An array of vectors containing elements of a generic type. Because the flat data array can only
+ * be allocated once all vector sizes are known, this is filled in two steps:
  * 1. #init_sizes or #init_constant_size. This allocates the data array.
  * 2. Construct the values in the returned buffer, in any order.
  */
-class GGroupedArray : NonCopyable, NonMovable {
+class GVectorArray : NonCopyable, NonMovable {
  private:
   const CPPType &type_;
   int64_t size_;
@@ -161,7 +160,7 @@ class GGroupedArray : NonCopyable, NonMovable {
   GArray<> data_;
 
  public:
-  GGroupedArray(const CPPType &type, const int64_t size) : type_(type), size_(size), data_(type)
+  GVectorArray(const CPPType &type, const int64_t size) : type_(type), size_(size), data_(type)
   {
     BLI_assert(size >= 0);
   }

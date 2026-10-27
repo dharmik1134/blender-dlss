@@ -36,7 +36,7 @@ class ConstantListFunction : public mf::MultiFunction {
 
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
-    GGroupedArray &lists = params.vector_output(0, "Value");
+    GVectorArray &lists = params.vector_output(0, "Value");
     const CPPType &type = list_->cpp_type();
     const int size = int(list_->size());
 
@@ -84,7 +84,7 @@ class SingleValueToListFunction : public mf::MultiFunction {
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
     const GVArray &values = params.readonly_single_input(0, "Value");
-    GGroupedArray &lists = params.vector_output(1, "List");
+    GVectorArray &lists = params.vector_output(1, "List");
 
     const GMutableSpan dst = lists.init_constant_size(1, mask);
 

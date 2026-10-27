@@ -154,7 +154,7 @@ class FilterListFunction : public mf::MultiFunction {
   {
     const GVVectorArray &lists = params.readonly_vector_input(0, "List");
     const VVectorArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
-    GGroupedArray &result = params.vector_output(2, "Result");
+    GVectorArray &result = params.vector_output(2, "Result");
     const CPPType &type = result.type();
 
     /* A selection list that is shorter than the value list applies cyclically, which makes a

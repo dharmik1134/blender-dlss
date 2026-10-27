@@ -74,7 +74,7 @@ void CustomMF_GenericConstantArray::call(const IndexMask &mask,
                                          Params params,
                                          Context /*context*/) const
 {
-  GGroupedArray &vectors = params.vector_output(0);
+  GVectorArray &vectors = params.vector_output(0);
   const CPPType &type = array_.type();
 
   const GMutableSpan dst = vectors.init_constant_size(int(array_.size()), mask);
@@ -136,7 +136,7 @@ void CustomMF_GenericCopy::call(const IndexMask &mask, Params params, Context /*
     }
     case DataType::Vector: {
       const GVVectorArray &inputs = params.readonly_vector_input(0, "Input");
-      GGroupedArray &outputs = params.vector_output(1, "Output");
+      GVectorArray &outputs = params.vector_output(1, "Output");
       const CPPType &type = data_type.vector_base_type();
 
       Array<int> sizes(outputs.size(), 0);

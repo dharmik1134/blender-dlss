@@ -97,7 +97,7 @@ TEST_F(MultiFunctionTest, CreateRangeFunction)
 {
   CreateRangeFunction fn;
 
-  GGroupedArray ranges(CPPType::get<int>(), 5);
+  GVectorArray ranges(CPPType::get<int>(), 5);
   Array<int> sizes = {3, 0, 6, 1, 4};
 
   IndexMaskMemory memory;
@@ -125,11 +125,11 @@ TEST_F(MultiFunctionTest, ConcatListsFunction)
 {
   ConcatListsFunction fn;
 
-  GGroupedArray a(CPPType::get<int>(), 3);
+  GVectorArray a(CPPType::get<int>(), 3);
   a.init_sizes(Span<int>({2, 1, 0})).typed<int>().copy_from({1, 2, 3});
-  GGroupedArray b(CPPType::get<int>(), 3);
+  GVectorArray b(CPPType::get<int>(), 3);
   b.init_sizes(Span<int>({1, 0, 2})).typed<int>().copy_from({4, 5, 6});
-  GGroupedArray result(CPPType::get<int>(), 3);
+  GVectorArray result(CPPType::get<int>(), 3);
 
   const IndexMask mask(3);
   ParamsBuilder params(fn, &mask);
@@ -214,7 +214,7 @@ TEST_F(MultiFunctionTest, CustomMF_GenericConstantArray)
   std::array<int, 4> values = {3, 4, 5, 6};
   CustomMF_GenericConstantArray fn{GSpan(Span(values))};
 
-  GGroupedArray lists{CPPType::get<int32_t>(), 4};
+  GVectorArray lists{CPPType::get<int32_t>(), 4};
 
   IndexMaskMemory memory;
   const IndexMask mask = IndexMask::from_indices<int>({1, 2, 3}, memory);

@@ -31,7 +31,7 @@ enum class ValueType {
   GVArray = 0,
   Span = 1,
   GVVectorArray = 2,
-  GGroupedArray = 3,
+  GVectorArray = 3,
   OneSingle = 4,
   OneVector = 5,
 };
@@ -82,12 +82,12 @@ struct VariableValue_GVVectorArray : public VariableValue {
 };
 
 /* This variable has a different vector for every index. */
-struct VariableValue_GGroupedArray : public VariableValue {
-  static constexpr ValueType static_type = ValueType::GGroupedArray;
-  GGroupedArray &data;
+struct VariableValue_GVectorArray : public VariableValue {
+  static constexpr ValueType static_type = ValueType::GVectorArray;
+  GVectorArray &data;
   bool owned;
 
-  VariableValue_GGroupedArray(GGroupedArray &data, bool owned)
+  VariableValue_GVectorArray(GVectorArray &data, bool owned)
       : VariableValue(static_type), data(data), owned(owned)
   {
   }
@@ -105,15 +105,15 @@ struct VariableValue_OneSingle : public VariableValue {
 /* This variable has the same vector for every index. */
 struct VariableValue_OneVector : public VariableValue {
   static constexpr ValueType static_type = ValueType::OneVector;
-  GGroupedArray &data;
+  GVectorArray &data;
 
-  VariableValue_OneVector(GGroupedArray &data) : VariableValue(static_type), data(data) {}
+  VariableValue_OneVector(GVectorArray &data) : VariableValue(static_type), data(data) {}
 };
 
 static_assert(std::is_trivially_destructible_v<VariableValue_GVArray>);
 static_assert(std::is_trivially_destructible_v<VariableValue_Span>);
 static_assert(std::is_trivially_destructible_v<VariableValue_GVVectorArray>);
-static_assert(std::is_trivially_destructible_v<VariableValue_GGroupedArray>);
+static_assert(std::is_trivially_destructible_v<VariableValue_GVectorArray>);
 static_assert(std::is_trivially_destructible_v<VariableValue_OneSingle>);
 static_assert(std::is_trivially_destructible_v<VariableValue_OneVector>);
 
@@ -131,7 +131,7 @@ class ValueAllocator : NonCopyable, NonMovable {
    */
   static constexpr int min_alignment = 64;
 
-  /** All buffers in the free-vectors below have been allocated with this allocator. */
+  /** All buffers in the free-lists below have been allocated with this allocator. */
   LinearAllocator<> &linear_allocator_;
 
   /**
@@ -200,15 +200,15 @@ class ValueAllocator : NonCopyable, NonMovable {
     return this->obtain<VariableValue_Span>(buffer, true);
   }
 
-  VariableValue_GGroupedArray *obtain_GGroupedArray_not_owned(GGroupedArray &data)
+  VariableValue_GVectorArray *obtain_GVectorArray_not_owned(GVectorArray &data)
   {
-    return this->obtain<VariableValue_GGroupedArray>(data, false);
+    return this->obtain<VariableValue_GVectorArray>(data, false);
   }
 
-  VariableValue_GGroupedArray *obtain_GGroupedArray(const CPPType &type, int size)
+  VariableValue_GVectorArray *obtain_GVectorArray(const CPPType &type, int size)
   {
-    GGroupedArray *vectors = new GGroupedArray(type, size);
-    return this->obtain<VariableValue_GGroupedArray>(*vectors, true);
+    GVectorArray *vectors = new GVectorArray(type, size);
+    return this->obtain<VariableValue_GVectorArray>(*vectors, true);
   }
 
   VariableValue_OneSingle *obtain_OneSingle(const CPPType &type)
@@ -231,7 +231,7 @@ class ValueAllocator : NonCopyable, NonMovable {
 
   VariableValue_OneVector *obtain_OneVector(const CPPType &type)
   {
-    GGroupedArray *vectors = new GGroupedArray(type, 1);
+    GVectorArray *vectors = new GVectorArray(type, 1);
     return this->obtain<VariableValue_OneVector>(*vectors);
   }
 
@@ -257,8 +257,8 @@ class ValueAllocator : NonCopyable, NonMovable {
       case ValueType::GVVectorArray: {
         break;
       }
-      case ValueType::GGroupedArray: {
-        auto *value_typed = static_cast<VariableValue_GGroupedArray *>(value);
+      case ValueType::GVectorArray: {
+        auto *value_typed = static_cast<VariableValue_GVectorArray *>(value);
         if (value_typed->owned) {
           delete &value_typed->data;
         }
@@ -313,7 +313,7 @@ class VariableState : NonCopyable, NonMovable {
   VariableValue *value_ = nullptr;
   /** Number of indices that are currently initialized in this variable. */
   int tot_initialized_ = 0;
-  /* This a non-owning pointer to either span buffer or #GGroupedArray or null. */
+  /* This a non-owning pointer to either span buffer or #GVectorArray or null. */
   void *caller_provided_storage_ = nullptr;
 
   void destruct_value(ValueAllocator &value_allocator, const DataType &data_type)
@@ -336,7 +336,7 @@ class VariableState : NonCopyable, NonMovable {
         return tot_initialized_ == 0;
       case ValueType::GVVectorArray:
         return this->value_as<VariableValue_GVVectorArray>()->data.is_single_vector();
-      case ValueType::GGroupedArray:
+      case ValueType::GVectorArray:
         return tot_initialized_ == 0;
       case ValueType::OneSingle:
         return true;
@@ -379,8 +379,8 @@ class VariableState : NonCopyable, NonMovable {
         params.add_readonly_vector_input(this->value_as<VariableValue_GVVectorArray>()->data);
         break;
       }
-      case ValueType::GGroupedArray: {
-        params.add_readonly_vector_input(this->value_as<VariableValue_GGroupedArray>()->data);
+      case ValueType::GVectorArray: {
+        params.add_readonly_vector_input(this->value_as<VariableValue_GVectorArray>()->data);
         break;
       }
       case ValueType::OneSingle: {
@@ -401,7 +401,7 @@ class VariableState : NonCopyable, NonMovable {
                          const DataType &data_type,
                          ValueAllocator &value_allocator)
   {
-    if (value_ != nullptr && ELEM(value_->type, ValueType::Span, ValueType::GGroupedArray)) {
+    if (value_ != nullptr && ELEM(value_->type, ValueType::Span, ValueType::GVectorArray)) {
       return;
     }
 
@@ -441,13 +441,13 @@ class VariableState : NonCopyable, NonMovable {
       }
       case DataType::Vector: {
         const CPPType &type = data_type.vector_base_type();
-        VariableValue_GGroupedArray *new_value = nullptr;
+        VariableValue_GVectorArray *new_value = nullptr;
         if (caller_provided_storage_ == nullptr) {
-          new_value = value_allocator.obtain_GGroupedArray(type, array_size);
+          new_value = value_allocator.obtain_GVectorArray(type, array_size);
         }
         else {
-          new_value = value_allocator.obtain_GGroupedArray_not_owned(
-              *static_cast<GGroupedArray *>(caller_provided_storage_));
+          new_value = value_allocator.obtain_GVectorArray_not_owned(
+              *static_cast<GVectorArray *>(caller_provided_storage_));
         }
         if (value_ != nullptr) {
           /* The values of all vectors are stored in a single flat array whose size is only
@@ -485,7 +485,7 @@ class VariableState : NonCopyable, NonMovable {
       }
       case ValueType::GVArray:
       case ValueType::GVVectorArray:
-      case ValueType::GGroupedArray:
+      case ValueType::GVectorArray:
       case ValueType::OneSingle:
       case ValueType::OneVector: {
         BLI_assert_unreachable();
@@ -512,10 +512,10 @@ class VariableState : NonCopyable, NonMovable {
         params.add_uninitialized_single_output(span);
         break;
       }
-      case ValueType::GGroupedArray: {
+      case ValueType::GVectorArray: {
         /* Vectors can only be written as a whole, see #ensure_is_mutable. */
         BLI_assert(mask.size() == full_mask.size());
-        params.add_vector_output(this->value_as<VariableValue_GGroupedArray>()->data);
+        params.add_vector_output(this->value_as<VariableValue_GVectorArray>()->data);
         break;
       }
       case ValueType::GVArray:
@@ -556,7 +556,7 @@ class VariableState : NonCopyable, NonMovable {
         break;
       }
       case ValueType::Span:
-      case ValueType::GGroupedArray: {
+      case ValueType::GVectorArray: {
         BLI_assert_unreachable();
         break;
       }
@@ -600,12 +600,11 @@ class VariableState : NonCopyable, NonMovable {
             const GVVectorArray &old_vectors = this->value_as<VariableValue_GVVectorArray>()->data;
             BLI_assert(old_vectors.is_single_vector());
             const GSpan values = old_vectors[0];
-            type.copy_construct_n(
-                values.data(),
-                new_value->data.init_constant_size(int(values.size())).data(),
-                values.size());
+            type.copy_construct_n(values.data(),
+                                  new_value->data.init_constant_size(int(values.size())).data(),
+                                  values.size());
           }
-          else if (value_->type == ValueType::GGroupedArray) {
+          else if (value_->type == ValueType::GVectorArray) {
             BLI_assert(tot_initialized_ == 0);
             /* Nothing to do. */
           }
@@ -638,7 +637,7 @@ class VariableState : NonCopyable, NonMovable {
       case ValueType::GVArray:
       case ValueType::Span:
       case ValueType::GVVectorArray:
-      case ValueType::GGroupedArray:
+      case ValueType::GVectorArray:
       case ValueType::OneVector: {
         BLI_assert_unreachable();
         break;
@@ -674,7 +673,7 @@ class VariableState : NonCopyable, NonMovable {
       case ValueType::GVArray:
       case ValueType::Span:
       case ValueType::GVVectorArray:
-      case ValueType::GGroupedArray: {
+      case ValueType::GVectorArray: {
         BLI_assert_unreachable();
         break;
       }
@@ -717,7 +716,7 @@ class VariableState : NonCopyable, NonMovable {
         break;
       }
       case ValueType::GVVectorArray:
-      case ValueType::GGroupedArray: {
+      case ValueType::GVectorArray: {
         /* Vectors can only be destructed as a whole, see #ensure_is_mutable. The variable state
          * is released below when all elements are destructed. */
         BLI_assert(mask.size() == full_mask.size());
@@ -775,7 +774,7 @@ class VariableState : NonCopyable, NonMovable {
         break;
       }
       case ValueType::GVVectorArray:
-      case ValueType::GGroupedArray:
+      case ValueType::GVectorArray:
       case ValueType::OneVector: {
         BLI_assert_unreachable();
         break;
@@ -876,8 +875,8 @@ class VariableStates {
           break;
         }
         case ParamCategory::VectorOutput: {
-          GGroupedArray &data = params.vector_output(param_index);
-          add_state(value_allocator_.obtain_GGroupedArray_not_owned(data), false, &data);
+          GVectorArray &data = params.vector_output(param_index);
+          add_state(value_allocator_.obtain_GVectorArray_not_owned(data), false, &data);
           break;
         }
         case ParamCategory::SingleMutable: {

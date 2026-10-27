@@ -1,17 +1,25 @@
-/* SPDX-FileCopyrightText: 2026 Blender Authors
+/* SPDX-FileCopyrightText: 2023 Blender Authors
  *
- * SPDX-License-Identifier: GPL-2.0-or-later */
+ * SPDX-License-Identifier: Apache-2.0 */
 
 #include "testing/testing.h"
 
-#include "BLI_generic_grouped_array.hh"
+#include "BLI_generic_vector_array.hh"
 #include "BLI_index_mask.hh"
 
 namespace blender::tests {
 
-TEST(generic_grouped_array, EmptySizes)
+class GenericVectorArrayTest : public testing::Test {
+ public:
+  static void SetUpTestSuite()
+  {
+    register_cpp_types();
+  }
+};
+
+TEST_F(GenericVectorArrayTest, EmptySizes)
 {
-  GGroupedArray grouped(CPPType::get<int>(), 3);
+  GVectorArray grouped(CPPType::get<int>(), 3);
   EXPECT_FALSE(grouped.is_initialized());
   EXPECT_EQ(grouped.size(), 3);
 
@@ -24,9 +32,9 @@ TEST(generic_grouped_array, EmptySizes)
   }
 }
 
-TEST(generic_grouped_array, InitializeSizes)
+TEST_F(GenericVectorArrayTest, InitializeSizes)
 {
-  GGroupedArray grouped(CPPType::get<int>(), 4);
+  GVectorArray grouped(CPPType::get<int>(), 4);
   const std::array<int, 4> sizes = {2, 0, 3, 1};
   MutableSpan<int> data = grouped.init_sizes(sizes).typed<int>();
   EXPECT_EQ(data.size(), 6);
@@ -40,10 +48,10 @@ TEST(generic_grouped_array, InitializeSizes)
   EXPECT_EQ(grouped[3].typed<int>(), Span<int>({30}));
 }
 
-TEST(generic_grouped_array, NonTrivialType)
+TEST_F(GenericVectorArrayTest, NonTrivialType)
 {
   const CPPType &type = CPPType::get<std::string>();
-  GGroupedArray grouped(type, 2);
+  GVectorArray grouped(type, 2);
   const std::array<int, 2> sizes = {1, 2};
   const GMutableSpan buffer = grouped.init_sizes(sizes);
   type.default_construct_n(buffer.data(), buffer.size());
@@ -58,9 +66,9 @@ TEST(generic_grouped_array, NonTrivialType)
   EXPECT_EQ(grouped[1].typed<std::string>()[1], "!");
 }
 
-TEST(generic_grouped_array, Slice)
+TEST_F(GenericVectorArrayTest, Slice)
 {
-  GGroupedArray grouped(CPPType::get<int>(), 4);
+  GVectorArray grouped(CPPType::get<int>(), 4);
   const std::array<int, 4> sizes = {2, 0, 3, 1};
   grouped.init_sizes(sizes).typed<int>().copy_from({10, 11, 20, 21, 22, 30});
 
@@ -74,9 +82,9 @@ TEST(generic_grouped_array, Slice)
   EXPECT_EQ(sliced.data().data(), grouped.data().data());
 }
 
-TEST(generic_grouped_array, ConstantGroupSize)
+TEST_F(GenericVectorArrayTest, ConstantGroupSize)
 {
-  GGroupedArray grouped(CPPType::get<int>(), 4);
+  GVectorArray grouped(CPPType::get<int>(), 4);
   MutableSpan<int> data = grouped.init_constant_size(2).typed<int>();
   EXPECT_EQ(data.size(), 8);
   data.copy_from({0, 1, 2, 3, 4, 5, 6, 7});
@@ -89,17 +97,17 @@ TEST(generic_grouped_array, ConstantGroupSize)
   EXPECT_EQ(grouped[3].typed<int>(), Span<int>({6, 7}));
 }
 
-TEST(generic_grouped_array, ConstantGroupSizeMask)
+TEST_F(GenericVectorArrayTest, ConstantGroupSizeMask)
 {
   IndexMaskMemory memory;
   /* A full mask does not need offsets, ... */
-  GGroupedArray full(CPPType::get<int>(), 3);
+  GVectorArray full(CPPType::get<int>(), 3);
   full.init_constant_size(1, IndexMask(3)).typed<int>().copy_from({4, 5, 6});
   EXPECT_TRUE(full.as_span().has_constant_group_size());
   EXPECT_EQ(full[1].typed<int>(), Span<int>({5}));
 
   /* ... but a partial one does, because the unselected groups are empty. */
-  GGroupedArray partial(CPPType::get<int>(), 3);
+  GVectorArray partial(CPPType::get<int>(), 3);
   const IndexMask mask = IndexMask::from_indices<int>({0, 2}, memory);
   partial.init_constant_size(1, mask).typed<int>().copy_from({4, 6});
   EXPECT_FALSE(partial.as_span().has_constant_group_size());
@@ -108,9 +116,9 @@ TEST(generic_grouped_array, ConstantGroupSizeMask)
   EXPECT_EQ(partial[2].typed<int>(), Span<int>({6}));
 }
 
-TEST(generic_grouped_array, ConstantGroupSizeSlice)
+TEST_F(GenericVectorArrayTest, ConstantGroupSizeSlice)
 {
-  GGroupedArray grouped(CPPType::get<int>(), 4);
+  GVectorArray grouped(CPPType::get<int>(), 4);
   grouped.init_constant_size(2).typed<int>().copy_from({0, 1, 2, 3, 4, 5, 6, 7});
 
   const GGroupedSpan sliced = grouped.as_span().slice(IndexRange(1, 2));

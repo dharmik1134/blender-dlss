@@ -16,8 +16,8 @@
  * cases and take a faster path for them.
  */
 
-#include "BLI_generic_grouped_array.hh"
 #include "BLI_generic_span.hh"
+#include "BLI_generic_vector_array.hh"
 #include "BLI_index_range.hh"
 
 namespace blender {

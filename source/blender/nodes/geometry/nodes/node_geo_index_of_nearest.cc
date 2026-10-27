@@ -81,8 +81,7 @@ static void find_neighbors(const KDTree<float3> &tree,
     mask.slice(range).foreach_index([&](const int index) {
       const IndexRange dst_range = offsets[index];
       if (!dst_range.is_empty()) {
-        find_nearest_non_self_n(
-            tree, positions[index], index, buffer, r_indices.slice(dst_range));
+        find_nearest_non_self_n(tree, positions[index], index, buffer, r_indices.slice(dst_range));
       }
     });
   });
@@ -99,8 +98,7 @@ static void find_neighbors(const KDTree<float3> &tree,
     for (const int index : indices.slice(range)) {
       const IndexRange dst_range = offsets[index];
       if (!dst_range.is_empty()) {
-        find_nearest_non_self_n(
-            tree, positions[index], index, buffer, r_indices.slice(dst_range));
+        find_nearest_non_self_n(tree, positions[index], index, buffer, r_indices.slice(dst_range));
       }
     }
   });
@@ -144,9 +142,8 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
     /* The size of each output list is limited by the number of other elements in the group. */
     Array<int> &offset_data = scope.construct<Array<int>>(mask.min_array_size() + 1, 0);
     const auto build_offsets = [&](const auto &get_group_size) {
-      mask.foreach_index([&](const int i) {
-        offset_data[i] = std::clamp(counts[i], 0, get_group_size(i) - 1);
-      });
+      mask.foreach_index(
+          [&](const int i) { offset_data[i] = std::clamp(counts[i], 0, get_group_size(i) - 1); });
       return offset_indices::accumulate_counts_to_offsets(offset_data);
     };
     const auto build_result = [&](const OffsetIndices<int> offsets, const Span<int> indices) {
@@ -161,9 +158,8 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
     const bool query_all = mask.size() == domain_size;
 
     if (group_ids.is_single()) {
-      const OffsetIndices<int> offsets = build_offsets([&](const int /*i*/) {
-        return domain_size;
-      });
+      const OffsetIndices<int> offsets = build_offsets(
+          [&](const int /*i*/) { return domain_size; });
       MutableSpan<int> result = scope.construct<Array<int>>(offsets.total_size());
       if (result.is_empty()) {
         return build_result(offsets, result);
@@ -188,9 +184,8 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
     const GroupedSpan<int> tree_indices_by_group = offset_indices::build_groups_from_indices(
         group_indices, groups_num, tree_offset_data, tree_index_data);
 
-    const OffsetIndices<int> offsets = build_offsets([&](const int i) {
-      return int(tree_indices_by_group[group_indices[i]].size());
-    });
+    const OffsetIndices<int> offsets = build_offsets(
+        [&](const int i) { return int(tree_indices_by_group[group_indices[i]].size()); });
     MutableSpan<int> result = scope.construct<Array<int>>(offsets.total_size());
     if (result.is_empty()) {
       return build_result(offsets, result);

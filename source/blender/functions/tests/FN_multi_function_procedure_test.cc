@@ -305,9 +305,9 @@ TEST_F(MultiFunctionProcedureTest, Lists)
 
   /* The same list for every index. */
   Array<int> l1 = {5, 2, 3};
-  GGroupedArray l2{CPPType::get<int>(), 5};
+  GVectorArray l2{CPPType::get<int>(), 5};
   l2.init_sizes(Span<int>({1, 0, 2, 0, 1})).typed<int>().copy_from({10, 1, 2, 4});
-  GGroupedArray out{CPPType::get<int>(), 5};
+  GVectorArray out{CPPType::get<int>(), 5};
 
   params.add_readonly_vector_input(l1.as_span());
   params.add_readonly_vector_input(l2);

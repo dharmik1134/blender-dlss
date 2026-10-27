@@ -67,7 +67,7 @@ set(SRC
   intern/filereader_memory.cc
   intern/filereader_zstd.cc
   intern/fnmatch.cc
-  intern/generic_grouped_array.cc
+  intern/generic_vector_array.cc
   intern/generic_virtual_array.cc
   intern/generic_virtual_vector_array.cc
   intern/gsqueue.cc
@@ -241,12 +241,12 @@ set(SRC
   BLI_fnmatch.hh
   BLI_function_ref.hh
   BLI_generic_array.hh
-  BLI_generic_grouped_array.hh
   BLI_generic_key.hh
   BLI_generic_key_string.hh
   BLI_generic_pointer.hh
   BLI_generic_span.hh
   BLI_generic_value_map.hh
+  BLI_generic_vector_array.hh
   BLI_generic_virtual_array.hh
   BLI_generic_virtual_vector_array.hh
   BLI_ghash.hh
@@ -533,8 +533,8 @@ if(WITH_GTESTS)
     tests/BLI_fixed_width_int_test.cc
     tests/BLI_function_ref_test.cc
     tests/BLI_generic_array_test.cc
-    tests/BLI_generic_grouped_array_test.cc
     tests/BLI_generic_span_test.cc
+    tests/BLI_generic_vector_array_test.cc
     tests/BLI_generic_virtual_vector_array_test.cc
     tests/BLI_ghash_test.cc
     tests/BLI_hash_mm2a_test.cc

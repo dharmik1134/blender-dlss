@@ -46,7 +46,7 @@ class CreateRangeFunction : public MultiFunction {
   void call(const IndexMask &mask, Params params, Context /*context*/) const override
   {
     const VArray<int> &sizes = params.readonly_single_input<int>(0, "Size");
-    GGroupedArray &ranges = params.vector_output(1, "Range");
+    GVectorArray &ranges = params.vector_output(1, "Range");
 
     Array<int> list_sizes(ranges.size(), 0);
     mask.foreach_index([&](const int64_t i) { list_sizes[i] = sizes[i]; });
@@ -81,7 +81,7 @@ class ConcatListsFunction : public MultiFunction {
   {
     const GVVectorArray &a = params.readonly_vector_input(0, "A");
     const GVVectorArray &b = params.readonly_vector_input(1, "B");
-    GGroupedArray &result = params.vector_output(2, "Result");
+    GVectorArray &result = params.vector_output(2, "Result");
 
     Array<int> sizes(result.size(), 0);
     Array<int> b_sizes(result.size(), 0);
