@@ -218,7 +218,7 @@ static bool mesh_attribute_valid(const Mesh &mesh,
                                  const bke::AttrType data_type,
                                  ReportList *reports)
 {
-  if (mesh.runtime->edit_mesh) {
+  if (mesh.runtime->edit_mode_data) {
     if (BM_attribute_stored_in_bmesh_builtin(name)) {
       BKE_report(reports, RPT_ERROR, "Unable to create attribute in edit mode");
       return false;
@@ -729,7 +729,7 @@ void BKE_attributes_active_set(AttributeOwner &owner, const StringRef name)
   BLI_assert(bke::allow_procedural_attribute_access(name));
   if (owner.type() == AttributeOwnerType::Mesh) {
     const Mesh *mesh = owner.get_mesh();
-    if (mesh->runtime->edit_mesh) {
+    if (mesh->runtime->edit_mode_data) {
       const int index = BKE_attribute_to_index(
           owner, name, ATTR_DOMAIN_MASK_ALL, CD_MASK_PROP_ALL);
       *BKE_attributes_active_index_p(owner) = index;

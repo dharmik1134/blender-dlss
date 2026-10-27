@@ -1143,7 +1143,7 @@ static void vgroup_select_verts(const ToolSettings &tool_settings,
 
         /* This has to be called, because this function operates on vertices only.
          * Vertices to edges/faces. */
-        EDBM_select_flush_from_verts(bm, mesh->runtime->edit_mesh->selectmode, select);
+        EDBM_select_flush_from_verts(bm, mesh->runtime->edit_mode_data->selectmode, select);
 
         EDBM_uvselect_clear(bm);
       }
@@ -2183,7 +2183,7 @@ void vgroup_mirror(Object *ob,
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
 
-    if (BMEditMesh *em = mesh->runtime->edit_mesh.get()) {
+    if (MeshEditData *em = mesh->runtime->edit_mode_data.get()) {
       BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
       const int cd_dvert_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
       BMIter iter;

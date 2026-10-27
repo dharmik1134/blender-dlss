@@ -32,7 +32,7 @@ namespace blender {
 
 struct BMVert;
 struct BMEdge;
-struct BMEditMesh;
+struct MeshEditData;
 struct BMFace;
 struct BMLoop;
 
@@ -69,9 +69,9 @@ struct MeshRenderData {
 
   const ToolSettings *toolsettings;
   /** Edit Mesh */
-  BMEditMesh *edit_bmesh;
+  MeshEditData *edit_mode_data;
   BMesh *bm;
-  bke::EditMeshData *edit_data;
+  bke::MeshWrapperCacheData *bmesh_wrapper_data;
 
   /* For deformed edit-mesh data. */
   /* Use for #ME_WRAPPER_TYPE_BMESH. */
@@ -126,7 +126,7 @@ struct MeshRenderData {
 
 inline const Mesh &editmesh_final_or_this(const Object &object, const Mesh &mesh)
 {
-  if (mesh.runtime->edit_mesh != nullptr) {
+  if (mesh.runtime->edit_mode_data != nullptr) {
     if (const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(&object)) {
       return *editmesh_eval_final;
     }

@@ -116,7 +116,7 @@ void ObjectRuntimeBackup::restore_to_object(Object *object)
       if (object->type == OB_MESH) {
         Mesh *mesh_eval = id_cast<Mesh *>(data_eval);
         Mesh *mesh_orig = id_cast<Mesh *>(data_orig);
-        mesh_eval->runtime->edit_mesh = mesh_orig->runtime->edit_mesh;
+        mesh_eval->runtime->edit_mode_data = mesh_orig->runtime->edit_mode_data;
       }
     }
   }

@@ -327,7 +327,7 @@ class RuntimeToBakeValue {
       Mesh &mesh = *geometry.get_mesh_for_write();
       if (is_for_cache_) {
         /* This contains a weak raw pointer to a #BMesh which may become dangling. */
-        mesh.runtime->edit_mesh.reset();
+        mesh.runtime->edit_mode_data.reset();
       }
       this->runtime_to_bake__AttributeStorage(mesh.attribute_storage.wrap());
       mesh.runtime->bake_materials = materials_to_weak_references(

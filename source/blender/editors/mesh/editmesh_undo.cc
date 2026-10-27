@@ -929,7 +929,7 @@ static UndoMesh **mesh_undostep_reference_elems_from_objects(Object **object, in
  * \note See #undomesh_to_editmesh for an explanation for why passing in data-blocks is avoided.
  */
 static void *undomesh_from_editmesh(UndoMesh *um,
-                                    BMEditMesh *em,
+                                    MeshEditData *em,
                                     Key *key,
                                     const ListBaseT<bDeformGroup> *vertex_group_names,
                                     const int vertex_group_active_index,
@@ -1026,11 +1026,11 @@ static void *undomesh_from_editmesh(UndoMesh *um,
  * what the source of truth is for mesh data - which can make the logic difficult to reason about.
  */
 static void undomesh_to_editmesh(UndoMesh *um,
-                                 BMEditMesh *em,
+                                 MeshEditData *em,
                                  ListBaseT<bDeformGroup> *vertex_group_names,
                                  int *vertex_group_active_index)
 {
-  BMEditMesh *em_tmp;
+  MeshEditData *em_tmp;
 
 #ifdef USE_ARRAY_STORE
 #  ifdef USE_ARRAY_STORE_THREAD
@@ -1125,7 +1125,7 @@ static Object *editmesh_object_from_context(bContext *C)
   Object *obedit = BKE_view_layer_edit_object_get(view_layer);
   if (obedit && obedit->type == OB_MESH) {
     const Mesh *mesh = id_cast<Mesh *>(obedit->data);
-    if (mesh->runtime->edit_mesh != nullptr) {
+    if (mesh->runtime->edit_mode_data != nullptr) {
       return obedit;
     }
   }
@@ -1206,7 +1206,7 @@ static bool mesh_undosys_step_encode(bContext *C, Main *bmain, UndoStep *us_p)
 
     elem->obedit_ref.ptr = obedit;
     Mesh *mesh = id_cast<Mesh *>(elem->obedit_ref.ptr->data);
-    BMEditMesh *em = mesh->runtime->edit_mesh.get();
+    MeshEditData *em = mesh->runtime->edit_mode_data.get();
     undomesh_from_editmesh(&elem->data,
                            em,
                            mesh->key,
@@ -1250,7 +1250,7 @@ static void mesh_undosys_step_decode(
     MeshUndoStep_Elem *elem = &us->elems[i];
     Object *obedit = elem->obedit_ref.ptr;
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
-    if (mesh->runtime->edit_mesh == nullptr) {
+    if (mesh->runtime->edit_mode_data == nullptr) {
       /* Should never fail, may not crash but can give odd behavior. */
       CLOG_ERROR(&LOG,
                  "name='%s', failed to enter edit-mode for object '%s', undo state invalid",
@@ -1258,7 +1258,7 @@ static void mesh_undosys_step_decode(
                  obedit->id.name);
       continue;
     }
-    BMEditMesh *em = mesh->runtime->edit_mesh.get();
+    MeshEditData *em = mesh->runtime->edit_mode_data.get();
     undomesh_to_editmesh(
         &elem->data, em, &mesh->vertex_group_names, &mesh->vertex_group_active_index);
 

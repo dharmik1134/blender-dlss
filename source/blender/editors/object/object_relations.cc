@@ -135,7 +135,7 @@ static wmOperatorStatus vertex_parent_set_exec(bContext *C, wmOperator *op)
 
     DEG_id_tag_update(obedit->data, 0);
 
-    BMEditMesh *em = mesh->runtime->edit_mesh.get();
+    MeshEditData *em = mesh->runtime->edit_mode_data.get();
 
     BKE_editmesh_looptris_and_normals_calc(em, BKE_editmesh_bmesh_get_for_write(mesh));
 

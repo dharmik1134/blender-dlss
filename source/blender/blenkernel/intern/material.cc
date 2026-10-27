@@ -777,7 +777,7 @@ static const ID *get_evaluated_object_data_with_materials(const Object *ob)
   if (ob->type == OB_MESH && ob->mode == OB_MODE_EDIT) {
     const Mesh *mesh = id_cast<const Mesh *>(ob->data);
     const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(ob);
-    if (mesh->runtime->edit_mesh && editmesh_eval_final) {
+    if (mesh->runtime->edit_mode_data && editmesh_eval_final) {
       data = &editmesh_eval_final->id;
     }
   }

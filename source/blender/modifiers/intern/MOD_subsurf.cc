@@ -221,7 +221,7 @@ static Mesh *modify_mesh(ModifierData *md, const ModifierEvalContext *ctx, Mesh 
      * difference is that here we do not check for the final edit mesh pointer as it is not yet
      * assigned at this stage of modifier stack evaluation. */
     const bool is_render_mode = (ctx->flag & MOD_APPLY_RENDER) != 0;
-    const bool is_editmode = (mesh->runtime->edit_mesh != nullptr);
+    const bool is_editmode = (mesh->runtime->edit_mode_data != nullptr);
     const int required_mode = BKE_subsurf_modifier_eval_required_mode(is_render_mode, is_editmode);
 
     /* Check if we are the last modifier in the stack. */

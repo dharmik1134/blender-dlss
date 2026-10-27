@@ -641,7 +641,7 @@ static bool editmode_load_free_ex(Main *bmain,
 
   if (obedit->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
-    if (mesh->runtime->edit_mesh == nullptr) {
+    if (mesh->runtime->edit_mode_data == nullptr) {
       return false;
     }
     const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
@@ -656,8 +656,8 @@ static bool editmode_load_free_ex(Main *bmain,
     }
 
     if (free_data) {
-      EDBM_mesh_free_data(mesh->runtime->edit_mesh.get());
-      mesh->runtime->edit_mesh.reset();
+      EDBM_mesh_free_data(mesh->runtime->edit_mode_data.get());
+      mesh->runtime->edit_mode_data.reset();
     }
     /* will be recalculated as needed. */
     {
@@ -894,7 +894,7 @@ bool editmode_enter_ex(Main *bmain, Scene *scene, Object *ob, int flag)
 
     EDBM_mesh_make(ob, scene->toolsettings->selectmode, use_key_index);
 
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
+    MeshEditData *em = BKE_editmesh_from_object(ob);
     if (em) [[likely]] {
       BKE_editmesh_looptris_and_normals_calc(em, BKE_editmesh_bmesh_get_for_write(ob));
     }

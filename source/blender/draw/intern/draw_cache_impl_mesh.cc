@@ -399,7 +399,7 @@ static bool mesh_batch_cache_valid(Mesh &mesh)
 
   /* NOTE: bke::pbvh::Tree draw data should not be checked here. */
 
-  if (cache->is_editmode != (mesh.runtime->edit_mesh != nullptr)) {
+  if (cache->is_editmode != (mesh.runtime->edit_mode_data != nullptr)) {
     return false;
   }
 
@@ -424,7 +424,7 @@ static void mesh_batch_cache_init(Mesh &mesh)
   }
   MeshBatchCache *cache = mesh.runtime->batch_cache;
 
-  cache->is_editmode = mesh.runtime->edit_mesh != nullptr;
+  cache->is_editmode = mesh.runtime->edit_mode_data != nullptr;
 
   if (cache->is_editmode == false) {
     // cache->edge_len = mesh_render_edges_len_get(mesh);
@@ -1110,7 +1110,7 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
   }
 
   /* Sanity check. */
-  if ((mesh.runtime->edit_mesh != nullptr) && (ob.mode & OB_MODE_EDIT)) {
+  if ((mesh.runtime->edit_mode_data != nullptr) && (ob.mode & OB_MODE_EDIT)) {
     BLI_assert(BKE_object_get_editmesh_eval_final(&ob) != nullptr);
   }
 
@@ -1139,8 +1139,9 @@ void DRW_mesh_batch_cache_create_requested(TaskGraph &task_graph,
     /* Modifiers will only generate an orco layer if the mesh is deformed. */
     if (cache.cd_needed.orco != 0) {
       /* Orco is always extracted from final mesh. */
-      const Mesh *me_final = (mesh.runtime->edit_mesh) ? BKE_object_get_editmesh_eval_final(&ob) :
-                                                         &mesh;
+      const Mesh *me_final = (mesh.runtime->edit_mode_data) ?
+                                 BKE_object_get_editmesh_eval_final(&ob) :
+                                 &mesh;
       if (CustomData_get_layer(&me_final->vert_data, CD_ORCO) == nullptr) {
         /* Skip orco calculation */
         cache.cd_needed.orco = false;

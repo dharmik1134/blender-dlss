@@ -969,7 +969,7 @@ static void bool_layer_begin(CollectionPropertyIterator *iter,
                              StringRef (*layername_func)(const StringRef uv_name, char *buffer))
 {
   Mesh *mesh = rna_mesh(ptr);
-  if (mesh->runtime->edit_mesh) {
+  if (mesh->runtime->edit_mode_data) {
     rna_iterator_array_begin(iter, ptr, nullptr, 0, 0, 0, nullptr);
     return;
   }
@@ -1005,7 +1005,7 @@ static PointerRNA bool_layer_ensure(PointerRNA *ptr,
 {
   char buffer[MAX_CUSTOMDATA_LAYER_NAME];
   Mesh *mesh = rna_mesh(ptr);
-  if (mesh->runtime->edit_mesh) {
+  if (mesh->runtime->edit_mode_data) {
     return {};
   }
   PointerRNA mesh_ptr = RNA_id_pointer_create(&mesh->id);
@@ -1943,8 +1943,8 @@ static void rna_Mesh_uv_layers_remove(Mesh *mesh, ReportList *reports, PointerRN
 {
   AttributeOwner owner = AttributeOwner::from_id(&mesh->id);
   const StringRefNull name = rna_Attribute_name_get(*uv_ptr);
-  if (mesh->runtime->edit_mesh) {
-    BMesh &bm = *mesh->runtime->edit_mesh->bm;
+  if (mesh->runtime->edit_mode_data) {
+    BMesh &bm = *mesh->runtime->edit_mode_data->bm;
     if (!CustomData_has_layer_named(&bm.ldata, CD_PROP_FLOAT2, name)) {
       BKE_reportf(reports, RPT_ERROR, "UV map '%s' not found", name.c_str());
       return;
@@ -1963,7 +1963,7 @@ static void rna_Mesh_uv_layers_remove(Mesh *mesh, ReportList *reports, PointerRN
 static bool rna_Mesh_is_editmode_get(PointerRNA *ptr)
 {
   Mesh *mesh = rna_mesh(ptr);
-  return (mesh->runtime->edit_mesh != nullptr);
+  return (mesh->runtime->edit_mode_data != nullptr);
 }
 
 static bool rna_Mesh_materials_override_apply(Main *bmain,

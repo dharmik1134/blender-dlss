@@ -216,7 +216,7 @@ static void set_mapped_co(void *vuserdata, int index, const float co[3], const f
 }
 
 static void transverts_create_from_bmesh(
-    TransVertStore &tvs, const Object &obedit, const BMEditMesh &em, BMesh &bm, const int mode)
+    TransVertStore &tvs, const Object &obedit, const MeshEditData &em, BMesh &bm, const int mode)
 {
   BMVert *eve;
   BMIter iter;
@@ -355,7 +355,7 @@ void ED_transverts_create_from_obedit(TransVertStore *tvs, const Object *obedit,
     const Object *object_orig = DEG_get_original(obedit);
     Mesh &mesh = *id_cast<Mesh *>(object_orig->data);
     BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(&mesh));
-    transverts_create_from_bmesh(*tvs, *obedit, *mesh.runtime->edit_mesh, *bm, mode);
+    transverts_create_from_bmesh(*tvs, *obedit, *mesh.runtime->edit_mode_data, *bm, mode);
   }
   else if (obedit->type == OB_ARMATURE) {
     bArmature *arm = id_cast<bArmature *>(obedit->data);

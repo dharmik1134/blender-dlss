@@ -70,7 +70,7 @@ static bool mesh_active_attribute_poll(bContext *C)
   if (mesh == nullptr) {
     return false;
   }
-  if (!mesh->runtime->edit_mesh) {
+  if (!mesh->runtime->edit_mode_data) {
     return false;
   }
   if (!geometry::attribute_set_poll(*C, mesh->id)) {
@@ -163,7 +163,7 @@ static wmOperatorStatus mesh_set_attribute_exec(bContext *C, wmOperator *op)
   bool changed = false;
   for (Object *object : objects) {
     Mesh *mesh = id_cast<Mesh *>(object->data);
-    BMEditMesh *em = BKE_editmesh_from_object(object);
+    MeshEditData *em = BKE_editmesh_from_object(object);
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
     BMDataLayerLookup attr = BM_data_layer_lookup(*bm, name);
     if (!attr) {
