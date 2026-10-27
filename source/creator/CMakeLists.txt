@@ -146,6 +146,13 @@ if(WITH_TBB_MALLOC_PROXY)
   add_definitions(-DWITH_TBB_MALLOC)
 endif()
 
+# Windows platforms without `tbbmalloc_proxy` (ARM64): redirect the CRT heap imports to TBB instead.
+set(WITH_TBB_MALLOC_IAT OFF)
+if(WIN32 AND WITH_TBB AND NOT WITH_TBB_MALLOC_PROXY AND EXISTS ${LIBDIR}/tbb/lib/tbbmalloc.lib)
+  set(WITH_TBB_MALLOC_IAT ON)
+  add_definitions(-DWITH_TBB_MALLOC_IAT)
+endif()
+
 # Setup the EXE sources and `buildinfo`.
 set(SRC
   creator.cc
@@ -154,6 +161,10 @@ set(SRC
 
   creator_intern.h
 )
+
+if(WITH_TBB_MALLOC_IAT)
+  list(APPEND SRC creator_tbb_malloc_win32.cc)
+endif()
 
 if(CMAKE_GENERATOR MATCHES "^Visual Studio.+")
   # This helps visual studio find the debugger visualizers
@@ -1690,11 +1701,15 @@ elseif(WIN32)
     )
     list(APPEND LIB ${TBB_MALLOC_LIBRARIES})
   elseif(WITH_TBB AND EXISTS ${LIBDIR}/tbb/bin/tbbmalloc.dll)
-    # Used by OpenEXR's allocator (see `imb_initopenexr`).
+    # Used by OpenEXR's allocator (see `imb_initopenexr`) and the CRT heap redirect
+    # (`creator_tbb_malloc_win32.cc`).
     windows_install_shared_manifest(
       FILES ${LIBDIR}/tbb/bin/tbbmalloc.dll
       RELEASE
     )
+    if(WITH_TBB_MALLOC_IAT)
+      list(APPEND LIB ${LIBDIR}/tbb/lib/tbbmalloc.lib)
+    endif()
   endif()
 
   if(EXISTS ${LIBDIR}/sndfile/lib/sndfile.dll)
