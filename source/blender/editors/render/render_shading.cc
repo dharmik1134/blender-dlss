@@ -262,6 +262,23 @@ static bool material_slot_remove_poll(bContext *C)
   return true;
 }
 
+static bool material_slot_remove_all_poll(bContext *C)
+{
+  const Object *ob = ed::object::context_object(C);
+
+  if (!object_materials_supported_poll_ex(C, ob)) {
+    return false;
+  }
+
+  /* Removing material slots in edit mode screws things up, see bug #21822. */
+  if (BKE_object_is_in_editmode(ob)) {
+    CTX_wm_operator_poll_msg_set(C, "Unable to remove material slot in edit mode");
+    return false;
+  }
+
+  return true;
+}
+
 static wmOperatorStatus material_slot_remove_exec(bContext *C, wmOperator * /*op*/)
 {
   Object *ob = ed::object::context_object(C);
@@ -743,7 +760,7 @@ void OBJECT_OT_material_slot_remove_unused(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = material_slot_remove_unused_exec;
-  ot->poll = material_slot_remove_poll;
+  ot->poll = material_slot_remove_all_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
@@ -790,7 +807,7 @@ void OBJECT_OT_material_slot_remove_all(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = material_slot_remove_all_exec;
-  ot->poll = material_slot_remove_poll;
+  ot->poll = material_slot_remove_all_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
