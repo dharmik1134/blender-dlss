@@ -158,11 +158,9 @@ void VKFrameBuffer::build_clear_attachments_depth_stencil(
 
 void VKFrameBuffer::build_clear_attachments_color(
     Span<double4> clear_colors,
-    const bool multi_clear_colors,
     const bool encode_srgb_clear,
     render_graph::VKClearAttachmentsNode::CreateInfo &clear_attachments) const
 {
-  int color_index = 0;
   for (int color_slot = 0; color_slot < GPU_FB_MAX_COLOR_ATTACHMENT; color_slot++) {
     const GPUAttachment &attachment = attachments_[GPU_FB_COLOR_ATTACHMENT0 + color_slot];
     if (attachment.tex == nullptr) {
@@ -180,14 +178,13 @@ void VKFrameBuffer::build_clear_attachments_color(
     clear_attachment.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     clear_attachment.colorAttachment = color_slot;
     eGPUDataFormat data_format = to_texture_data_format(GPU_texture_format(attachment.tex));
-    double4 clear_color = clear_colors[color_index];
+    double4 clear_color = clear_colors[color_slot];
     if (encode_srgb_clear) {
       clear_color.x = linearrgb_to_srgb(clear_color.x);
       clear_color.y = linearrgb_to_srgb(clear_color.y);
       clear_color.z = linearrgb_to_srgb(clear_color.z);
     }
     clear_attachment.clearValue.color = to_vk_clear_color_value(data_format, clear_color);
-    color_index += multi_clear_colors ? 1 : 0;
   }
 }
 
@@ -248,6 +245,10 @@ void VKFrameBuffer::clear(const GPUFrameBufferBits buffers,
   const VKWorkarounds &workarounds = VKBackend::get().device.workarounds_get();
   if (buffers & GPU_COLOR_BIT) {
     double4 clear_color_single = double4(clear_color);
+    double4 clear_colors[GPU_FB_MAX_COLOR_ATTACHMENT];
+    for (int color_slot = 0; color_slot < GPU_FB_MAX_COLOR_ATTACHMENT; color_slot++) {
+      clear_colors[color_slot] = clear_color_single;
+    }
     const bool encode_srgb_clear = srgb_ && workarounds.missing_srgb_clear_conversion;
     if (encode_srgb_clear) {
       // Non-sRGB attachments keep the original clear color; the sRGB attachments are pre-encoded
@@ -256,45 +257,42 @@ void VKFrameBuffer::clear(const GPUFrameBufferBits buffers,
       render_area_update(clear_attachments_non_srgb.vk_clear_rect.rect);
       clear_attachments_non_srgb.vk_clear_rect.baseArrayLayer = 0;
       clear_attachments_non_srgb.vk_clear_rect.layerCount = 1;
-      build_clear_attachments_color({&clear_color_single, 1}, false, false, clear_attachments_non_srgb);
+      build_clear_attachments_color(Span<double4>(clear_colors, GPU_FB_MAX_COLOR_ATTACHMENT), false, clear_attachments_non_srgb);
       clear(clear_attachments_non_srgb);
 
       render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments_srgb = {};
       render_area_update(clear_attachments_srgb.vk_clear_rect.rect);
       clear_attachments_srgb.vk_clear_rect.baseArrayLayer = 0;
       clear_attachments_srgb.vk_clear_rect.layerCount = 1;
-      build_clear_attachments_color({&clear_color_single, 1}, false, true, clear_attachments_srgb);
+      build_clear_attachments_color(Span<double4>(clear_colors, GPU_FB_MAX_COLOR_ATTACHMENT), true, clear_attachments_srgb);
       clear(clear_attachments_srgb);
     }
     else {
-      build_clear_attachments_color({&clear_color_single, 1}, false, false, clear_attachments);
+      build_clear_attachments_color(Span<double4>(clear_colors, GPU_FB_MAX_COLOR_ATTACHMENT), false, clear_attachments);
     }
-  }
-
-  if (clear_attachments.attachment_count) {
-    clear(clear_attachments);
+    if (clear_attachments.attachment_count) {
+      clear(clear_attachments);
+    }
   }
 }
 
 void VKFrameBuffer::clear_multi(Span<double4> clear_cols)
 {
-  render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments_non_srgb = {};
-  render_area_update(clear_attachments_non_srgb.vk_clear_rect.rect);
-  clear_attachments_non_srgb.vk_clear_rect.baseArrayLayer = 0;
-  clear_attachments_non_srgb.vk_clear_rect.layerCount = 1;
+  const bool encode_srgb_clear = srgb_ && VKBackend::get().device.workarounds_get().missing_srgb_clear_conversion;
+  render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments = {};
+  render_area_update(clear_attachments.vk_clear_rect.rect);
+  clear_attachments.vk_clear_rect.baseArrayLayer = 0;
+  clear_attachments.vk_clear_rect.layerCount = 1;
 
-  render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments_srgb = {};
-  render_area_update(clear_attachments_srgb.vk_clear_rect.rect);
-  clear_attachments_srgb.vk_clear_rect.baseArrayLayer = 0;
-  clear_attachments_srgb.vk_clear_rect.layerCount = 1;
+  build_clear_attachments_color(clear_cols, false, clear_attachments);
+  clear(clear_attachments);
 
-  build_clear_attachments_color(clear_cols, true, false, clear_attachments_non_srgb);
-  build_clear_attachments_color(clear_cols, true, true, clear_attachments_srgb);
-
-  if (clear_attachments_non_srgb.attachment_count) {
-    clear(clear_attachments_non_srgb);
-  }
-  if (clear_attachments_srgb.attachment_count) {
+  if (encode_srgb_clear) {
+    render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments_srgb = {};
+    render_area_update(clear_attachments_srgb.vk_clear_rect.rect);
+    clear_attachments_srgb.vk_clear_rect.baseArrayLayer = 0;
+    clear_attachments_srgb.vk_clear_rect.layerCount = 1;
+    build_clear_attachments_color(clear_cols, true, clear_attachments_srgb);
     clear(clear_attachments_srgb);
   }
 }
