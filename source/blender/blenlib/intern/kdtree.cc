@@ -265,6 +265,7 @@ template<typename T> class TreeBuilder {
     }
 
     for (const int dim : IndexRange(dimensions)) {
+      BLI_assert(!std::isnan(bounds.min[dim]) && !std::isnan(bounds.max[dim]));
       r_bounds.min[dim] = bounds.min[dim];
       r_bounds.max[dim] = bounds.max[dim];
     }
@@ -316,6 +317,7 @@ template<typename T> class TreeBuilder {
     BuildPoint point;
     for (const int dim : IndexRange(dimensions)) {
       point[dim] = points_[index][dim];
+      BLI_assert(!std::isnan(point[dim]));
     }
     point[dimensions] = std::bit_cast<value_type>(index);
     return point;
@@ -721,6 +723,9 @@ void KDTree<T>::build(const Span<T> points,
    * number later. Everything the tree can return comes from here. */
   for (const int index : tree_indices) {
     BLI_assert(index >= 0 && index < points.size());
+  }
+  for (const int i : IndexRange(dimensions)) {
+    BLI_assert(!std::isnan(bounds_.min[i]) && !std::isnan(bounds_.max[i]));
   }
 #endif
 }

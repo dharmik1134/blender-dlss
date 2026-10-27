@@ -93,6 +93,7 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
 
  public:
   using value_type = typename VecT::base_type;
+  using Node = kdtree::Node<value_type>;
   static constexpr int dimensions = VecT::type_length;
 
   /** A single search result. */
@@ -101,6 +102,18 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
     int index;
     /** Squared distance between the point and the search position. */
     value_type distance_sq;
+  };
+
+  /** Acceleration reference in cases where only part of the tree is needed for queries */
+  struct SubTreeRef {
+  public:
+    int depth;
+   private:
+    SubTreeRef(const Node *subtree, const int depth) : subtree_(subtree), depth(depth){}
+    /** The subtree root */
+    const Node *subtree_;
+
+    friend class KDTree;
   };
 
   /**
@@ -114,8 +127,6 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
   static constexpr int LEAF_SIZE_DEFAULT = 32;
 
  private:
-  using Node = kdtree::Node<value_type>;
-
   /**
    * The coordinates the tree was built from, which outlive it. Only the pointer is kept: the
    * tree never looks past the indices it built, and #build checks in a debug build that they are
@@ -209,7 +220,11 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
    * Find the point closest to \a position.
    * \return Its index, or -1 if the tree is empty.
    */
-  int find_nearest(const T &position, value_type *r_distance_sq = nullptr) const;
+  int find_nearest(const T &position,
+                   value_type *r_distance_sq = nullptr,
+                   const SubTreeRef *sub_tree = nullptr) const;
+
+  SubTreeRef find_subtree(const Bounds<VecT> &bounds) const;
 
   /**
    * Find the point closest to \a position for which \a filter returns true. Useful to skip the
@@ -253,7 +268,7 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
    * search still has to look. See #NearestResult and the others beside it.
    */
   template<typename Query>
-  void search(Query &query, const T &position) const
+  void search(Query &query, const T &position, const SubTreeRef *sub_tree = nullptr) const
     requires kdtree::QueryType<Query, value_type>;
 
  private:
@@ -267,6 +282,11 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
              int size,
              int leaf_size,
              LinearAllocator<> &allocator);
+
+  const Node *search_node(const Bounds<VecT> &search_bounds,
+                          const Node *node,
+                          const Bounds<VecT> &node_bounds,
+                          int &r_depth) const;
 
   /**
    * \param distance_sq: Squared distance from \a position to the space covered by \a node.
@@ -515,13 +535,13 @@ template<typename T> Span<int> KDTree<T>::tree_indices() const
 }
 
 template<typename T>
-int KDTree<T>::find_nearest(const T &position, value_type *r_distance_sq) const
+int KDTree<T>::find_nearest(const T &position, value_type *r_distance_sq, const SubTreeRef *sub_tree) const
 {
   if (this->is_empty()) {
     return -1;
   }
   kdtree::NearestQuery<value_type> query;
-  this->search(query, position);
+  this->search(query, position, sub_tree);
   if (query.index() != -1 && r_distance_sq) {
     *r_distance_sq = query.distance_sq();
   }
@@ -598,7 +618,7 @@ int KDTree<T>::count_in_radius(const T &position, const value_type radius) const
 
 template<typename T>
 template<typename Query>
-void KDTree<T>::search(Query &query, const T &position_in) const
+void KDTree<T>::search(Query &query, const T &position_in, const SubTreeRef *sub_tree) const
   requires kdtree::QueryType<Query, value_type>
 {
   BLI_assert(!this->is_empty());
@@ -616,7 +636,12 @@ void KDTree<T>::search(Query &query, const T &position_in) const
     }
     distance_sq += offsets[dim];
   }
-  this->search_node(query, position, root_, distance_sq, offsets);
+
+  const Node *start_node = root_;
+  if (sub_tree && sub_tree->subtree_) {
+    start_node = sub_tree->subtree_;
+  }
+  this->search_node(query, position, start_node, distance_sq, offsets);
 }
 
 template<typename T>
@@ -687,6 +712,71 @@ bool KDTree<T>::search_node(Query &query,
       query, position, far_child, far_distance_sq, offsets);
   offsets[dim] = previous;
   return keep_searching;
+}
+
+template<typename T>
+KDTree<T>::SubTreeRef KDTree<T>::find_subtree(const Bounds<VecT> &search_bounds) const
+{
+  if (this->is_empty()) {
+    return SubTreeRef(nullptr, -1);
+  }
+
+  int depth = 0;
+  const Node *subtree_root = search_node(search_bounds, root_, bounds_, depth);
+  return SubTreeRef(subtree_root, depth);
+}
+
+template<typename T>
+const KDTree<T>::Node *KDTree<T>::search_node(const Bounds<VecT> &search_bounds,
+                                              const Node *node,
+                                              const Bounds<VecT> &node_bounds,
+                                              int &r_depth) const
+{
+  /* If the node doesn't encompass the search bounds, it is invalid. */
+  if (!node_bounds.contains(search_bounds.min) || !node_bounds.contains(search_bounds.max)) {
+    r_depth = -1;
+    return nullptr;
+  }
+
+  /* If this is a leaf node and the bounds somehow contain the full search bounds, return this
+   * node. This is rather unlikely to happen in practice, given the relative small size of the leaf
+   * nodes. */
+  if (node->children == nullptr) {
+    return node;
+  }
+
+  Bounds<VecT> left_bounds = node_bounds;
+  left_bounds.max[node->dim] = node->split.low;
+  Bounds<VecT> right_bounds = node_bounds;
+  right_bounds.min[node->dim] = node->split.high;
+
+  r_depth = r_depth + 1;
+  const Node *left_subtree = search_node(search_bounds, &node->children[0], left_bounds, r_depth);
+  const Node *right_subtree = search_node(search_bounds, &node->children[1], right_bounds, r_depth);
+
+  if (left_subtree == nullptr && right_subtree == nullptr) {
+    r_depth = r_depth - 1;
+    return node;
+  }
+
+  if (left_subtree == nullptr && right_subtree) {
+    return right_subtree;
+  }
+  if (left_subtree && right_subtree == nullptr) {
+    return left_subtree;
+  }
+
+  T left_size(1);
+  T right_size(1);
+  for (const int i : IndexRange(dimensions)) {
+    left_size *= left_bounds.max[i] - left_bounds.min[i];
+    right_size *= right_bounds.max[i] - right_bounds.min[i];
+  }
+
+  if (left_size < right_size) {
+    return left_subtree;
+  }
+  return right_subtree;
 }
 
 }  // namespace blender
