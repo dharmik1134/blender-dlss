@@ -5,12 +5,16 @@
 set(BZIP2_PREFIX "${LIBDIR}/bzip2")
 set(BZIP2_CONFIGURATION_ARGS "")
 
-if(UNIX AND NOT APPLE)
+if(UNIX AND NOT APPLE AND NOT OHOS)
   set(BZIP2_LDFLAGS "-Wl,--as-needed")
   set(BZIP2_CFLAGS "-fPIC -Wall -Winline -O2 -g -D_FILE_OFFSET_BITS=64")
-  if(ANDROID OR OHOS)
+  if(ANDROID)
     set(BZIP2_CFLAGS "${BZIP2_CFLAGS} --target=${CMAKE_C_COMPILER_TARGET}")
   endif()
+elseif(OHOS)
+  # Undoing the above
+  set(BZIP2_CFLAGS $ENV{CFLAGS})
+  set(BZIP2_LDFLAGS $ENV{LDFLAGS})
 endif()
 
 set(BZIP2_MAKE_EXTRA_FLAGS "")

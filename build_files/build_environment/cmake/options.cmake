@@ -306,9 +306,9 @@ else()
         -DCMAKE_FIND_ROOT_PATH=${LIBDIR}
       )
 
-      set(PLATFORM_CFLAGS "${PLATFORM_CFLAGS} --target=${OHOS_LLVM}")
-      set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} --target=${OHOS_LLVM} -fexperimental-library")
-      set(PLATFORM_LDFLAGS "${PLATFORM_LDFLAGS} --target=${OHOS_LLVM} -fuse-ld=lld")
+      set(PLATFORM_CFLAGS "${PLATFORM_CFLAGS} --target=${OHOS_LLVM} --sysroot=${CMAKE_SYSROOT}")
+      set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} --target=${OHOS_LLVM} --sysroot=${CMAKE_SYSROOT}")
+      set(PLATFORM_LDFLAGS "${PLATFORM_LDFLAGS} --target=${OHOS_LLVM} -fuse-ld=lld ${OHOS_COMMON_LINKER_FLAGS}")
 
       if(BLENDER_PLATFORM_ARM)
         # Its counterintutative, but not using "aarch64-linux-ohos" allows Python to build

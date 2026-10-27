@@ -21,10 +21,16 @@ if(WIN32)
 endif()
 
 if(UNIX)
-  if(NOT APPLE)
+  if(NOT APPLE AND NOT OHOS)
     set(SQLITE_LDFLAGS -Wl,--as-needed)
+
+    # FIXME: Should not be stomping on LDFLAGS
+    set(SQLITE_CONFIGURE_ENV
+      ${SQLITE_CONFIGURE_ENV} &&
+      export LDFLAGS=${SQLITE_LDFLAGS}
+    )
   endif()
-  set(SQLITE_CFLAGS "\
+  set(SQLITE_CPPFLAGS "\
 -DSQLITE_SECURE_DELETE \
 -DSQLITE_ENABLE_COLUMN_METADATA \
 -DSQLITE_ENABLE_FTS3 \
@@ -43,11 +49,6 @@ if(UNIX)
 -DSQLITE_MAX_VARIABLE_NUMBER=250000 \
 -fPIC"
   )
-  set(SQLITE_CONFIGURE_ENV
-    ${SQLITE_CONFIGURE_ENV} &&
-    export LDFLAGS=${SQLITE_LDFLAGS} &&
-    export CFLAGS=${SQLITE_CFLAGS}
-  )
   set(SQLITE_CONFIGURATION_ARGS
     ${SQLITE_CONFIGURATION_ARGS}
     --enable-rtree
@@ -58,6 +59,14 @@ if(UNIX)
     --enable-fts5
     --disable-shared
   )
+
+  #if(OHOS)
+  #  set(SQLITE_CONFIGURATION_ARGS
+  #    ${SQLITE_CONFIGURATION_ARGS}
+  #    --disable-threadsafe
+  #    --disable-load-extension
+  #  )
+  #endif()
   ExternalProject_Add(external_sqlite
     URL file://${PACKAGE_DIR}/${SQLITE_FILE}
     DOWNLOAD_DIR ${DOWNLOAD_DIR}
@@ -66,7 +75,7 @@ if(UNIX)
 
     CONFIGURE_COMMAND ${SQLITE_CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/sqlite/src/external_sqlite/ &&
-      ${CONFIGURE_COMMAND} --prefix=${LIBDIR}/sqlite ${SQLITE_CONFIGURATION_ARGS}
+      ${CONFIGURE_COMMAND} --prefix=${LIBDIR}/sqlite CPPFLAGS=${SQLITE_CPPFLAGS} ${SQLITE_CONFIGURATION_ARGS}
 
     BUILD_COMMAND ${CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/sqlite/src/external_sqlite/ &&
