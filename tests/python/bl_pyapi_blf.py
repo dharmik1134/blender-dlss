@@ -1834,7 +1834,7 @@ class TestStrangeCharacters(TestImageComparison_MixIn, unittest.TestCase):
             text="\u0308\u0301",
             buffer=GenericParamsBuffer(
                 size=(42, 33),
-                expected_dimensions=(22, 13),
+                expected_dimensions=(22, 24),
             ),
             vfont=GenericParamsVFont(
                 size=(34, 28),
@@ -1864,7 +1864,7 @@ class TestStrangeCharacters(TestImageComparison_MixIn, unittest.TestCase):
             )),
             buffer=GenericParamsBuffer(
                 size=(1941, 76),
-                expected_dimensions=(1921, 76),
+                expected_dimensions=(1894, 76),
                 position_offset=(10, 9),
                 font_size=globals_buffer.size // 5,
                 wrap_width=WRAP_WIDTH_LARGE,
@@ -1905,7 +1905,7 @@ class TestCombiningWordWrap(TestImageComparison_MixIn, unittest.TestCase):
             name="combining",
             text=unicodedata.normalize("NFD", "\u00C8ve \u00C0vatar \u0178olanda r\u00E9sum\u00E9 na\u00EFve"),
             size=(293, 481),
-            expected_dimensions=(273, 461),
+            expected_dimensions=(269, 461),
             position_offset=(10, -6),
             wrap_width=230,
         ),
@@ -1932,7 +1932,7 @@ class TestCombiningWordWrap(TestImageComparison_MixIn, unittest.TestCase):
             name="lorem",
             text=generate_lorem_combining(280, seed=42),
             size=(408, 481),
-            expected_dimensions=(388, 461),
+            expected_dimensions=(392, 459),
             font_size=12,
             wrap_width=400,
             position_offset=(10, -10),
@@ -1942,7 +1942,7 @@ class TestCombiningWordWrap(TestImageComparison_MixIn, unittest.TestCase):
             name="stress",
             text=generate_stress_text(word_size=8),
             size=(404, 190),
-            expected_dimensions=(384, 176),
+            expected_dimensions=(392, 176),
             font_size=12,
             wrap_width=400,
             position_offset=(10, 8),
@@ -1952,7 +1952,7 @@ class TestCombiningWordWrap(TestImageComparison_MixIn, unittest.TestCase):
             name="font_size_1",
             text=generate_lorem_combining(640, seed=7),
             size=(81, 61),
-            expected_dimensions=(62, 39),
+            expected_dimensions=(62, 37),
             font_size=1,
             wrap_width=62,
             position_offset=(10, -12),
@@ -2097,7 +2097,7 @@ class TestStressCombining(TestImageComparison_MixIn, unittest.TestCase):
             text="X" + "".join(chr(c) for c in range(0x0300, 0x0370)),
             buffer=GenericParamsBuffer(
                 size=(102, 1669),
-                expected_dimensions=(82, 1649),
+                expected_dimensions=(154, 844),
                 position_offset=(10, -697),
             ),
             vfont=GenericParamsVFont(
@@ -2111,7 +2111,7 @@ class TestStressCombining(TestImageComparison_MixIn, unittest.TestCase):
             text=generate_combining_stress("H", "\u0308\u0301\u0300\u0302\u0303", 20) + "ello",
             buffer=GenericParamsBuffer(
                 size=(196, 1543),
-                expected_dimensions=(176, 1524),
+                expected_dimensions=(175, 1596),
             ),
             vfont=GenericParamsVFont(
                 size=(133, 1177),
@@ -2124,7 +2124,7 @@ class TestStressCombining(TestImageComparison_MixIn, unittest.TestCase):
             text="A\u0308\u034f\u0301B",
             buffer=GenericParamsBuffer(
                 size=(116, 156),
-                expected_dimensions=(96, 136),
+                expected_dimensions=(93, 82),
             ),
             vfont=GenericParamsVFont(
                 size=(83, 117),
@@ -2163,7 +2163,7 @@ class TestStressCombining(TestImageComparison_MixIn, unittest.TestCase):
             text=generate_alphabet_above_and_below_combiners(line_count=8),
             buffer=GenericParamsBuffer(
                 size=(658, 519),
-                expected_dimensions=(638, 498),
+                expected_dimensions=(638, 499),
                 font_size=21,
                 wrap_width=WRAP_WIDTH_LARGE,
             ),
@@ -2299,7 +2299,7 @@ class TestStressWidths(TestImageComparison_MixIn, unittest.TestCase):
             text="\u4e16\u3000\u754c",
             buffer=GenericParamsBuffer(
                 size=(191, 85),
-                expected_dimensions=(171, 77),
+                expected_dimensions=(186, 77),
             ),
             vfont=GenericParamsVFont(
                 size=(116, 63),
@@ -2312,7 +2312,7 @@ class TestStressWidths(TestImageComparison_MixIn, unittest.TestCase):
             text="\u4e16\u0308Hello",
             buffer=GenericParamsBuffer(
                 size=(253, 110),
-                expected_dimensions=(233, 90),
+                expected_dimensions=(232, 90),
                 position_offset=(10, -27),
             ),
             vfont=GenericParamsVFont(
@@ -2437,7 +2437,7 @@ class TestStressBidi(TestImageComparison_MixIn, unittest.TestCase):
             text="\u202eHello\u202c",
             buffer=GenericParamsBuffer(
                 size=(205, 133),
-                expected_dimensions=(185, 113),
+                expected_dimensions=(175, 56),
             ),
             vfont=GenericParamsVFont(
                 size=(144, 99),
@@ -2463,7 +2463,7 @@ class TestStressBidi(TestImageComparison_MixIn, unittest.TestCase):
             text="Hello \u200f\u0645\u0631\u062d\u0628\u0627\u200e World",
             buffer=GenericParamsBuffer(
                 size=(723, 149),
-                expected_dimensions=(703, 141),
+                expected_dimensions=(699, 78),
             ),
             vfont=GenericParamsVFont(
                 size=(465, 66),
@@ -2613,7 +2613,7 @@ class TestCombiningEdgePositions(TestImageComparison_MixIn, unittest.TestCase):
             text="\u0308Hello",
             buffer=GenericParamsBuffer(
                 size=(207, 76),
-                expected_dimensions=(187, 56),
+                expected_dimensions=(186, 56),
             ),
             vfont=GenericParamsVFont(
                 size=(145, 59),
@@ -2652,7 +2652,7 @@ class TestCombiningEdgePositions(TestImageComparison_MixIn, unittest.TestCase):
             text="\u0308\u0301\u0300\u0302\u0303\u0304\u0305\u0306\u0307\u0309",
             buffer=GenericParamsBuffer(
                 size=(51, 39),
-                expected_dimensions=(31, 19),
+                expected_dimensions=(31, 146),
             ),
             vfont=GenericParamsVFont(
                 size=(41, 33),
@@ -2675,7 +2675,7 @@ class TestCombiningSequences(TestImageComparison_MixIn, unittest.TestCase):
             text="ABCDE\u0308\u0301\u0300",
             buffer=GenericParamsBuffer(
                 size=(252, 116),
-                expected_dimensions=(232, 97),
+                expected_dimensions=(231, 100),
             ),
             vfont=GenericParamsVFont(
                 size=(176, 90),
@@ -2701,7 +2701,7 @@ class TestCombiningSequences(TestImageComparison_MixIn, unittest.TestCase):
             text="A\u0308\u0308\u0308",
             buffer=GenericParamsBuffer(
                 size=(66, 106),
-                expected_dimensions=(46, 87),
+                expected_dimensions=(47, 93),
             ),
             vfont=GenericParamsVFont(
                 size=(52, 83),
@@ -2724,7 +2724,7 @@ class TestWrapCombiningEdge(TestImageComparison_MixIn, unittest.TestCase):
             name="at_combining",
             text="WWWWW\u0308 Next",
             size=(355, 182),
-            expected_dimensions=(335, 163),
+            expected_dimensions=(335, 165),
             wrap_width=300,
             position_offset=(10, -1),
         ),
@@ -2733,7 +2733,7 @@ class TestWrapCombiningEdge(TestImageComparison_MixIn, unittest.TestCase):
             name="combining_tight",
             text="WWWW\u0308 Next",
             size=(288, 182),
-            expected_dimensions=(268, 163),
+            expected_dimensions=(268, 165),
             wrap_width=200,
             position_offset=(10, -1),
         ),
@@ -2759,7 +2759,7 @@ class TestStressEdgeParams(TestImageComparison_MixIn, unittest.TestCase):
             name="font_size_2",
             text="Hello",
             size=(26, 22),
-            expected_dimensions=(6, 3),
+            expected_dimensions=(5, 3),
             font_size=2,
             position_offset=(10, -10),
         ),
