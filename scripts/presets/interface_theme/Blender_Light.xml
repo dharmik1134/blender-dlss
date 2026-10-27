@@ -33,6 +33,7 @@
         gizmo_view_align="#ffffff"
         gizmo_a="#4da84d"
         gizmo_b="#a33535"
+        gizmo_constraint_opacity="0.5"
         icon_scene="#e6e6e6ff"
         icon_collection="#f4f4f4ff"
         icon_object="#ee9e5dff"

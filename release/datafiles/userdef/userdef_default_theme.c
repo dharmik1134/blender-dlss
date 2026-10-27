@@ -269,6 +269,7 @@ const bTheme U_theme_default = {
     .gizmo_view_align = RGBA(0xffffffff),
     .gizmo_a = RGBA(0x4da84dff),
     .gizmo_b = RGBA(0xa33535ff),
+    .constraint_opacity = 0.5f,
     .icon_scene = RGBA(0xccccccff),
     .icon_collection = RGBA(0xffffffff),
     .icon_object = RGBA(0xe19658ff),

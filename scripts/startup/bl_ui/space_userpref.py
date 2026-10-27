@@ -1335,6 +1335,7 @@ class USERPREF_PT_theme_interface_gizmos(ThemePanel, CenterAlignMixIn, Panel):
 
         col = flow.column()
         col.prop(ui, "gizmo_view_align", text="View Align")
+        col.prop(ui, "gizmo_constraint_opacity", text="Constraint Opacity")
 
 
 class USERPREF_PT_theme_interface_icons(ThemePanel, CenterAlignMixIn, Panel):

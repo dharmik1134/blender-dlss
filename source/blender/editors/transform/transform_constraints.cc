@@ -767,7 +767,9 @@ static void drawLine(
   immUniform2fv("viewportSize", &viewport[2]);
   immUniform1f("lineWidth", U.pixelsize * 2.0f);
 
-  immUniformColor3ubv(col2);
+  const bTheme *theme = ui::theme::theme_get();
+  
+  immUniformColor3ubvAlpha(col2, theme->tui.constraint_opacity * 255);
 
   immBegin(GPU_PRIM_LINES, 2);
   immVertex3fv(pos, v1);

@@ -246,6 +246,7 @@ typedef struct ThemeUI {
 
   /* Axis Colors */
   unsigned char xaxis[4], yaxis[4], zaxis[4], waxis[4];
+  float constraint_opacity;
 
   /* Gizmo Colors. */
   unsigned char gizmo_hi[4];
@@ -272,7 +273,6 @@ typedef struct ThemeUI {
   unsigned char icon_folder[4];
   /** Auto Keying indicator. */
   unsigned char icon_autokey[4];
-  char _pad3[4];
   /** Intensity of the border icons. >0 will render an border around themed
    * icons. */
   float icon_border_intensity;
