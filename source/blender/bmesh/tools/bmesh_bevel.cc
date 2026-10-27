@@ -28,6 +28,7 @@
 #include "BLI_set.hh"
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
+#include "BLI_vector_set.hh"
 
 #include "BKE_curveprofile.h"
 #include "BKE_customdata.hh"
@@ -329,8 +330,9 @@ enum AngleKind {
   ANGLE_LARGER = 1,
 };
 
-/** Container for loops representing UV verts which should be merged together in a UV map. */
-using UVVertBucket = Set<BMLoop *>;
+/** Container for loops representing UV verts which should be merged together in a UV map.
+ * Ordered, so that summing the UVs in #bevel_merge_uvs does not depend on loop addresses. */
+using UVVertBucket = VectorSet<BMLoop *>;
 
 /** Mapping of vertex to UV vert buckets (i.e. loops belonging to that `BMVert` key). */
 using UVVertMap = Map<BMVert *, Vector<UVVertBucket>>;
