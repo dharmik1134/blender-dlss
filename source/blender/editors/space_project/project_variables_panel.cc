@@ -172,7 +172,19 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
 
   StringRef get_rename_string() const override
   {
-    return this->project->variables[variable_index]->name_get();
+    switch (kind) {
+      case ProjectVariablesListItemKind::BUILT_IN_PROJECT_NAME: {
+        return "project_name";
+      }
+
+      case ProjectVariablesListItemKind::BUILT_IN_PROJECT_ROOT: {
+        return "project_root";
+      }
+
+      case ProjectVariablesListItemKind::CUSTOM: {
+        return this->project->variables[variable_index]->name_get();
+      }
+    }
   }
 
   PointerRNA rna_pointer_for_custom_variable()
