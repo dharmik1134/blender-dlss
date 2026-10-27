@@ -272,69 +272,6 @@ class PROJECT_PT_main_unset(Panel, CenterAlignMixIn):
         row.operator("project.new", text="New Project...", icon='ADD')
         row.operator("project.open", icon='FILE_FOLDER')
 
-
-# class PROJECT_UL_variables(bpy.types.UIList):
-#     def draw_item(self, context, layout, data, item, icon, active_data, active_propname):
-#         col = layout.column()
-#         col.prop(item, "name", text="", expand=False, emboss=False)
-
-#         col = layout.column()
-#         col.alignment = 'RIGHT'
-#         col.active = False
-#         match item.type:
-#             case 'INTEGER':
-#                 col.label(text=str(item.value))
-#             case 'FLOAT':
-#                 col.label(text="{:.3f}".format(item.value))
-#             case 'STRING':
-#                 col.label(text=str(item.value))
-
-
-# class PROJECT_PT_variables(Panel):
-#     bl_label = "Variables"
-#     bl_space_type = 'PROJECT'
-#     bl_region_type = 'WINDOW'
-#     bl_category = "Variables"
-
-#     def draw(self, context):
-#         project = bpy.data.project
-
-#         layout = self.layout
-
-#         row = layout.row()
-#         row.template_list(
-#             listtype_name="PROJECT_UL_variables",
-#             list_id="Variables",
-#             dataptr=project,
-#             propname="variables",
-#             item_dyntip_propname="description",
-#             active_dataptr=project,
-#             active_propname="active_variable_index",
-#         )
-
-#         col = row.column(align=True)
-#         col.menu("PROJECT_MT_variable_add", text="", icon='ADD')
-#         col.operator("project.variable_remove", text="", icon='REMOVE')
-#         col.separator()
-#         col.operator("project.variable_move", text="", icon='TRIA_UP').direction = 'UP'
-#         col.operator("project.variable_move", text="", icon='TRIA_DOWN').direction = 'DOWN'
-
-#         if project.active_variable_index >= 0 and project.active_variable_index < len(project.variables):
-#             var = project.variables[project.active_variable_index]
-
-#             col = layout.column()
-#             col.use_property_split = True
-#             col.alignment = 'LEFT'
-#             col.separator()
-
-#             col.prop(var, "type")
-#             if var.type == 'STRING':
-#                 col.prop(var, "subtype")
-#             col.prop(var, "name")
-#             col.prop(var, "value")
-#             col.prop(var, "description")
-
-
 # -------------------------------------------------------------
 # Register
 
