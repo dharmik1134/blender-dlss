@@ -558,7 +558,11 @@ static void execute_multi_function_on_value_variant__field(
     if (!fn_supports_lists) {
       /* The function works on single values, so apply it to every value of the lists instead.
        * This mirrors how functions are applied to every value of a plain list. */
-      auto mapped_fn = std::make_shared<SingleToListWrapFunction>(fn, owned_fn);
+      Array<bool, 8> input_is_list(input_values.size());
+      for (const int i : input_values.index_range()) {
+        input_is_list[i] = input_values[i]->is_list_field() || input_values[i]->is_list();
+      }
+      auto mapped_fn = std::make_shared<SingleToListWrapFunction>(fn, owned_fn, input_is_list);
       execute_multi_function_on_value_variant__field(
           *mapped_fn, mapped_fn, input_values, output_values);
       return true;
