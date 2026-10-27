@@ -10,9 +10,19 @@
 #include "vk_backend.hh"
 #include "vk_context.hh"
 #include "vk_state_manager.hh"
+#include <cmath>
 #include "vk_texture.hh"
 
 namespace blender::gpu {
+// Convert a linear color component to its sRGB-encoded equivalent.
+// Mirrors the `linearrgb_to_srgb` helper used by shaders.
+static double linearrgb_to_srgb(double c)
+{
+  if (c < 0.0031308) {
+    return (c < 0.0) ? 0.0 : c * 12.92;
+  }
+  return 1.055 * pow(c, 1.0 / 2.4) - 0.055;
+}
 
 /**
  * The default load store action when not using load stores.
@@ -149,6 +159,7 @@ void VKFrameBuffer::build_clear_attachments_depth_stencil(
 void VKFrameBuffer::build_clear_attachments_color(
     Span<double4> clear_colors,
     const bool multi_clear_colors,
+    const bool encode_srgb_clear,
     render_graph::VKClearAttachmentsNode::CreateInfo &clear_attachments) const
 {
   int color_index = 0;
@@ -157,14 +168,25 @@ void VKFrameBuffer::build_clear_attachments_color(
     if (attachment.tex == nullptr) {
       continue;
     }
+    VKTexture *color_texture = unwrap(attachment.tex);
+    const bool is_srgb = color_texture && (color_texture->format_flag_get() & GPU_FORMAT_SRGB) != 0;
+    /* Only build the sRGB attachments when encoding; the non-sRGB attachments keep their original
+     * clear color in a separate command. */
+    if (is_srgb != encode_srgb_clear) {
+      continue;
+    }
     VkClearAttachment &clear_attachment =
         clear_attachments.attachments[clear_attachments.attachment_count++];
     clear_attachment.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
     clear_attachment.colorAttachment = color_slot;
     eGPUDataFormat data_format = to_texture_data_format(GPU_texture_format(attachment.tex));
-    clear_attachment.clearValue.color = to_vk_clear_color_value(data_format,
-                                                                clear_colors[color_index]);
-
+    double4 clear_color = clear_colors[color_index];
+    if (encode_srgb_clear) {
+      clear_color.x = linearrgb_to_srgb(clear_color.x);
+      clear_color.y = linearrgb_to_srgb(clear_color.y);
+      clear_color.z = linearrgb_to_srgb(clear_color.z);
+    }
+    clear_attachment.clearValue.color = to_vk_clear_color_value(data_format, clear_color);
     color_index += multi_clear_colors ? 1 : 0;
   }
 }
@@ -223,9 +245,30 @@ void VKFrameBuffer::clear(const GPUFrameBufferBits buffers,
       }
     }
   }
+  const VKWorkarounds &workarounds = VKBackend::get().device.workarounds_get();
   if (buffers & GPU_COLOR_BIT) {
     double4 clear_color_single = double4(clear_color);
-    build_clear_attachments_color({&clear_color_single, 1}, false, clear_attachments);
+    const bool encode_srgb_clear = srgb_ && workarounds.missing_srgb_clear_conversion;
+    if (encode_srgb_clear) {
+      // Non-sRGB attachments keep the original clear color; the sRGB attachments are pre-encoded
+      // into sRGB space.
+      render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments_non_srgb = {};
+      render_area_update(clear_attachments_non_srgb.vk_clear_rect.rect);
+      clear_attachments_non_srgb.vk_clear_rect.baseArrayLayer = 0;
+      clear_attachments_non_srgb.vk_clear_rect.layerCount = 1;
+      build_clear_attachments_color({&clear_color_single, 1}, false, false, clear_attachments_non_srgb);
+      clear(clear_attachments_non_srgb);
+
+      render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments_srgb = {};
+      render_area_update(clear_attachments_srgb.vk_clear_rect.rect);
+      clear_attachments_srgb.vk_clear_rect.baseArrayLayer = 0;
+      clear_attachments_srgb.vk_clear_rect.layerCount = 1;
+      build_clear_attachments_color({&clear_color_single, 1}, false, true, clear_attachments_srgb);
+      clear(clear_attachments_srgb);
+    }
+    else {
+      build_clear_attachments_color({&clear_color_single, 1}, false, false, clear_attachments);
+    }
   }
 
   if (clear_attachments.attachment_count) {
@@ -235,14 +278,24 @@ void VKFrameBuffer::clear(const GPUFrameBufferBits buffers,
 
 void VKFrameBuffer::clear_multi(Span<double4> clear_cols)
 {
-  render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments = {};
-  render_area_update(clear_attachments.vk_clear_rect.rect);
-  clear_attachments.vk_clear_rect.baseArrayLayer = 0;
-  clear_attachments.vk_clear_rect.layerCount = 1;
+  render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments_non_srgb = {};
+  render_area_update(clear_attachments_non_srgb.vk_clear_rect.rect);
+  clear_attachments_non_srgb.vk_clear_rect.baseArrayLayer = 0;
+  clear_attachments_non_srgb.vk_clear_rect.layerCount = 1;
 
-  build_clear_attachments_color(clear_cols, true, clear_attachments);
-  if (clear_attachments.attachment_count) {
-    clear(clear_attachments);
+  render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments_srgb = {};
+  render_area_update(clear_attachments_srgb.vk_clear_rect.rect);
+  clear_attachments_srgb.vk_clear_rect.baseArrayLayer = 0;
+  clear_attachments_srgb.vk_clear_rect.layerCount = 1;
+
+  build_clear_attachments_color(clear_cols, true, false, clear_attachments_non_srgb);
+  build_clear_attachments_color(clear_cols, true, true, clear_attachments_srgb);
+
+  if (clear_attachments_non_srgb.attachment_count) {
+    clear(clear_attachments_non_srgb);
+  }
+  if (clear_attachments_srgb.attachment_count) {
+    clear(clear_attachments_srgb);
   }
 }
 

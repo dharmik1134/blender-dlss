@@ -142,6 +142,7 @@ class VKFrameBuffer : public FrameBuffer {
   void build_clear_attachments_color(
       Span<double4> clear_colors,
       const bool multi_clear_colors,
+      const bool encode_srgb_clear,
       render_graph::VKClearAttachmentsNode::CreateInfo &clear_attachments) const;
   void clear(render_graph::VKClearAttachmentsNode::CreateInfo &clear_attachments);
 };
