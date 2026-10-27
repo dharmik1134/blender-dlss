@@ -11,6 +11,8 @@
 #include "gpu_shader_colorspace_lib.glsl"
 #include "gpu_shader_create_info.hh"
 
+// TODO(Tri): Does rounded-rect coverage; so, the shader is the place for the clip mask.
+
 /* TODO(fclem): Share with C code. */
 #define MAX_PARAM 12
 #define MAX_INSTANCE 6

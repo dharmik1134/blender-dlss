@@ -285,6 +285,11 @@ const bTheme U_theme_default = {
     .panel_title = RGBA(0xe6e6e6ff),
     .panel_text = RGBA(0xe6e6e6ff),
     .panel_active = RGBA(0x4772b3ff),
+    .backdrop_blur_enable = 1,
+    .backdrop_blur_radius = 12.0f,
+    .backdrop_blur_saturation = 1.2f,
+    .backdrop_blur_brightness = 1.0f,
+    .backdrop_blur_noise = 0.02f,
   },
   .regions = {
     .asset_shelf = {
@@ -437,7 +442,8 @@ const bTheme U_theme_default = {
     .title = RGBA(0xffffffff),
     .text = RGBA(0xe6e6e6ff),
     .text_hi = RGBA(0xffffffff),
-    .header = RGBA(0x303030b3),
+    // TODO(Tri): Blur here
+    .header = RGBA(0x30303099),
     .header_text = RGBA(0xeeeeeeff),
     .header_text_hi = RGBA(0xffffffff),
     .hilite = RGBA(0x4772b3ff),

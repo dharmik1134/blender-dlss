@@ -1159,6 +1159,51 @@ class PreferenceThemeWidgetShadePanel:
         self.layout.prop(widget_style, "show_shaded", text="")
 
 
+# Base class for dynamically defined backdrop blur.
+# This is not registered.
+class PreferenceThemeWidgetBlurPanel:
+
+    def draw(self, context):
+        theme = context.preferences.themes[0]
+        ui = theme.user_interface
+        widget_style = getattr(ui, self.wcol)
+        layout = self.layout
+
+        layout.use_property_split = True
+
+        col = layout.column(align=True)
+        col.prop(ui, "backdrop_blur_radius", text="Radius")
+        col.prop(ui, "backdrop_blur_saturation", text="Saturation") # !!! Doesn't work
+        col.prop(ui, "backdrop_blur_brightness", text="Brightness")
+        col.prop(ui, "backdrop_blur_noise", text="Noise")
+
+    def draw_header(self, context):
+        theme = context.preferences.themes[0]
+        ui = theme.user_interface
+        widget_style = getattr(ui, self.wcol)
+
+        self.layout.prop(widget_style, "show_blur", text="")
+
+
+# TODO(Tri): Sets blur on 3D-Vieport's Header, individually!
+# class USERPREF_PT_theme_interface_backdrop_blur(ThemePanel, CenterAlignMixIn, Panel):
+#     bl_label = "Backdrop Blur"
+#     bl_options = {'DEFAULT_CLOSED'}
+#     bl_parent_id = "USERPREF_PT_theme_user_interface"
+
+#     def draw_header(self, context):
+#         ui = context.preferences.themes[0].user_interface
+#         self.layout.prop(ui, "backdrop_blur_enable", text="")
+
+#     def draw_centered(self, context, layout):
+#         ui = context.preferences.themes[0].user_interface
+#         col = layout.column(align=True)
+#         col.prop(ui, "backdrop_blur_radius", text="Radius")
+#         col.prop(ui, "backdrop_blur_saturation", text="Saturation") # !!! Doesn't work
+#         col.prop(ui, "backdrop_blur_brightness", text="Brightness")
+#         col.prop(ui, "backdrop_blur_noise", text="Noise")
+
+
 class USERPREF_PT_theme_interface_panel(ThemePanel, CenterAlignMixIn, Panel):
     bl_label = "Panel"
     bl_options = {'DEFAULT_CLOSED'}
@@ -1514,6 +1559,15 @@ class ThemeGenericClassGenerator:
                 "bl_options": {'DEFAULT_CLOSED'},
                 "bl_parent_id": panel_id,
                 "draw": PreferenceThemeWidgetShadePanel.draw,
+                "wcol": wcol,
+            })
+
+            panel_shade_id = "USERPREF_PT_theme_interface_blur_" + wcol
+            yield type(panel_shade_id, (PreferenceThemeWidgetBlurPanel, ThemePanel, Panel), {
+                "bl_label": "Backdrop Blur",
+                "bl_options": {'DEFAULT_CLOSED'},
+                "bl_parent_id": panel_id,
+                "draw": PreferenceThemeWidgetBlurPanel.draw, # !!!(Tri)
                 "wcol": wcol,
             })
 
@@ -3090,6 +3144,7 @@ classes = (
 
     USERPREF_MT_interface_theme_presets,
     USERPREF_PT_theme,
+    # USERPREF_PT_theme_interface_backdrop_blur,
     USERPREF_PT_theme_interface_panel,
     USERPREF_PT_theme_interface_state,
     USERPREF_PT_theme_interface_icons,

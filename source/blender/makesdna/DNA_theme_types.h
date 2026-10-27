@@ -190,7 +190,8 @@ typedef struct uiWidgetColors {
   unsigned char text[4];
   unsigned char text_sel[4];
   unsigned char shaded;
-  char _pad0[3];
+  unsigned char blur;
+  char _pad0[2];
   short shadetop, shadedown;
   float roundness;
 } uiWidgetColors;
@@ -285,6 +286,14 @@ typedef struct ThemeUI {
   unsigned char panel_title[4];
   unsigned char panel_text[4];
   unsigned char panel_active[4];
+
+  /* Backdrop blur. */
+  float backdrop_blur_radius;
+  float backdrop_blur_saturation;
+  float backdrop_blur_brightness;
+  float backdrop_blur_noise;
+  char backdrop_blur_enable;
+  char _pad4[7];
 
 } ThemeUI;
 

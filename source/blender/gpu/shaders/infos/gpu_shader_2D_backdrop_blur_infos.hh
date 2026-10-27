@@ -30,6 +30,7 @@ GPU_SHADER_CREATE_INFO(gpu_shader_2D_backdrop_composite)
 VERTEX_OUT(smooth_tex_coord_interp_iface)
 FRAGMENT_OUT(0, float4, fragColor)
 PUSH_CONSTANT(float4x4, ModelViewProjectionMatrix)
+PUSH_CONSTANT(float4, material) /* x: saturation, y: brightness, z: noise */
 PUSH_CONSTANT(float4, rect_geom)
 PUSH_CONSTANT(float4, rect_icon)
 PUSH_CONSTANT(float4, blur_rect)
