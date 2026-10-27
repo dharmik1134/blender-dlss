@@ -475,7 +475,7 @@ static const Mesh *mesh_data_from_duplicator_object(Object *ob,
                                                     Span<float3> *r_vert_normals)
 {
   /* Gather mesh info. */
-  MeshEditData *em = BKE_editmesh_from_object(ob);
+  EditMesh *em = BKE_editmesh_from_object(ob);
   const Mesh *mesh_eval;
 
   *r_bm = nullptr;

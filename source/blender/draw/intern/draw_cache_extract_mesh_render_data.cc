@@ -422,7 +422,7 @@ MeshRenderData mesh_render_data_create(Object &object,
   mr.use_hide = use_hide;
 
   const Mesh *orig_mesh = mesh_get_original_mesh(object);
-  if (MeshEditData *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mode_data.get() : nullptr) {
+  if (EditMesh *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mode_data.get() : nullptr) {
     const Mesh *eval_cage = DRW_object_get_editmesh_cage_for_drawing(object);
 
     mr.bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(orig_mesh));

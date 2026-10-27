@@ -20,7 +20,7 @@ namespace blender {
 struct ARegion;
 struct ARegionType;
 struct BMEdge;
-struct MeshEditData;
+struct EditMesh;
 struct BMFace;
 struct BMLoop;
 struct BMVert;

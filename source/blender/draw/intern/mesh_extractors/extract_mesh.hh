@@ -32,7 +32,7 @@ namespace blender {
 
 struct BMVert;
 struct BMEdge;
-struct MeshEditData;
+struct EditMesh;
 struct BMFace;
 struct BMLoop;
 
@@ -69,7 +69,7 @@ struct MeshRenderData {
 
   const ToolSettings *toolsettings;
   /** Edit Mesh */
-  MeshEditData *edit_mode_data;
+  EditMesh *edit_mode_data;
   BMesh *bm;
   bke::MeshWrapperCacheData *bmesh_wrapper_data;
 

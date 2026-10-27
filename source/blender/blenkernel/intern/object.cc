@@ -1962,7 +1962,7 @@ char *BKE_object_data_editmode_flush_ptr_get(ID *id)
   const short type = id->id_type();
   switch (type) {
     case ID_ME: {
-      if (MeshEditData *em = (id_cast<Mesh *>(id))->runtime->edit_mode_data.get()) {
+      if (EditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mode_data.get()) {
         return &em->needs_flush_to_id;
       }
       break;

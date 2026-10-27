@@ -25,7 +25,7 @@ struct GeometrySet;
 }
 struct ARegionType;
 struct bArmature;
-struct MeshEditData;
+struct EditMesh;
 struct BlendDataReader;
 struct BlendWriter;
 struct CustomData_MeshMasks;

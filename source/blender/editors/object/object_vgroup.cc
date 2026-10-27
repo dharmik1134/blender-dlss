@@ -2183,7 +2183,7 @@ void vgroup_mirror(Object *ob,
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
 
-    if (MeshEditData *em = mesh->runtime->edit_mode_data.get()) {
+    if (EditMesh *em = mesh->runtime->edit_mode_data.get()) {
       BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
       const int cd_dvert_offset = CustomData_get_offset(&bm->vdata, CD_MDEFORMVERT);
       BMIter iter;

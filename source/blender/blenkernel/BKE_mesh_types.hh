@@ -31,7 +31,7 @@
 
 namespace blender {
 
-struct MeshEditData;
+struct EditMesh;
 struct BVHTree;
 struct Mesh;
 class ShrinkwrapBoundaryData;
@@ -161,7 +161,7 @@ struct MeshRuntime {
    *   the whole struct and making sure the reference is valid.
    * \note When the object is available, the preferred access method is #BKE_editmesh_from_object.
    */
-  std::shared_ptr<MeshEditData> edit_mode_data;
+  std::shared_ptr<EditMesh> edit_mode_data;
 
   /**
    * A cache of bounds shared between data-blocks with unchanged positions. When changing positions

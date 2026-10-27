@@ -1067,7 +1067,7 @@ const Mesh *mesh_get_eval_deform(Depsgraph *depsgraph,
                                  Object *ob,
                                  const CustomData_MeshMasks *dataMask)
 {
-  MeshEditData *em = (id_cast<Mesh *>(ob->data))->runtime->edit_mode_data.get();
+  EditMesh *em = (id_cast<Mesh *>(ob->data))->runtime->edit_mode_data.get();
   if (em != nullptr) {
     /* There is no such a concept as deformed mesh in edit mode.
      * Explicitly disallow this request so that the evaluated result is not modified with evaluated

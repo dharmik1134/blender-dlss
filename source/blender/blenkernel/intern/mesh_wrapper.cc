@@ -10,7 +10,7 @@
  *
  * This API handles the case when the modifier stack outputs a mesh which does not have
  * #Mesh data (#Mesh::faces(), corner verts, corner edges, edges, etc).
- * Currently this is used so the resulting mesh can have #MeshEditData data,
+ * Currently this is used so the resulting mesh can have #EditMesh data,
  * postponing the converting until it's needed or avoiding conversion entirely
  * which can be an expensive operation.
  * Once converted, the meshes type changes to #ME_WRAPPER_TYPE_MDATA,
@@ -39,7 +39,7 @@
 
 namespace blender {
 
-Mesh *BKE_mesh_wrapper_from_editmesh(std::shared_ptr<MeshEditData> em,
+Mesh *BKE_mesh_wrapper_from_editmesh(std::shared_ptr<EditMesh> em,
                                      const CustomData_MeshMasks *cd_mask_extra,
                                      const Mesh *me_settings)
 {

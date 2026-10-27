@@ -16,7 +16,7 @@
 
 namespace blender {
 
-struct MeshEditData;
+struct EditMesh;
 struct BMesh;
 
 namespace bke {

@@ -14,7 +14,7 @@
 
 namespace blender {
 
-struct MeshEditData;
+struct EditMesh;
 struct CustomData_MeshMasks;
 struct Depsgraph;
 struct KeyBlock;

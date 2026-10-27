@@ -503,7 +503,7 @@ class ArmatureDeformTestBase {
     BMeshCreateParams create_params{};
     create_params.use_toolflags = true;
     BMesh *bm = BKE_mesh_to_bmesh(mesh, 0, false, &create_params);
-    mesh->runtime->edit_mode_data = std::make_shared<MeshEditData>();
+    mesh->runtime->edit_mode_data = std::make_shared<EditMesh>();
     mesh->runtime->edit_mode_data->bm = bm;
     Array<float3> bm_verts_wrapper = BM_mesh_vert_coords_alloc(bm);
 
