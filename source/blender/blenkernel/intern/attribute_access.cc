@@ -599,7 +599,10 @@ GAttributeWriter MutableAttributeAccessor::ensure_for_write(const StringRef name
     return {};
   }
   this->add(name, domain, data_type, initializer);
-  return this->lookup_for_write(name);
+  GAttributeWriter writer = this->lookup_for_write(name);
+  BLI_assert_msg(writer,
+                 "Attribute could not be created with this type/domain, builtin attribute maybe?");
+  return writer;
 }
 
 GAttributeWriter MutableAttributeAccessor::ensure_for_write_only(const StringRef name,
@@ -622,7 +625,10 @@ GAttributeWriter MutableAttributeAccessor::ensure_for_write_only(const StringRef
     return {};
   }
   this->add(name, domain, data_type, AttributeInitConstruct());
-  return this->lookup_for_write(name);
+  GAttributeWriter writer = this->lookup_for_write(name);
+  BLI_assert_msg(writer,
+                 "Attribute could not be created with this type/domain, builtin attribute maybe?");
+  return writer;
 }
 
 GSpanAttributeWriter MutableAttributeAccessor::ensure_for_write_span(
