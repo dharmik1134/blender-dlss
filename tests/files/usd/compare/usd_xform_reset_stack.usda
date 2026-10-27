@@ -49,6 +49,25 @@ def Xform "root"
         }
     }
 
+    # Animated Xform: a parent inverse matrix can't cancel its transform, so its child that resets
+    # the transform stack is imported without a parent.
+    def Xform "animated"
+    {
+        double3 xformOp:translate.timeSamples = {
+            1: (0, 0, 0),
+            10: (0, 0, 5),
+        }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Mesh "animated_reset_mesh"
+        {
+            uniform token[] xformOpOrder = ["!resetXformStack!"]
+            int[] faceVertexCounts = [3]
+            int[] faceVertexIndices = [0, 1, 2]
+            point3f[] points = [(0, 0, 0), (1, 0, 0), (0, 1, 0)]
+        }
+    }
+
     # Mesh that inherits the transform of "root".
     def Mesh "inherit_mesh"
     {

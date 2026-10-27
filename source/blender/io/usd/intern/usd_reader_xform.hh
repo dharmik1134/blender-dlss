@@ -63,6 +63,12 @@ class USDXformReader : public USDPrimReader {
    */
   bool resets_xform_stack() const;
 
+  /**
+   * Return true if the transform of an ancestor that this prim would otherwise inherit might be
+   * time-varying. Ancestors above a prim that resets the transform stack are ignored.
+   */
+  bool ancestor_xform_might_be_time_varying() const;
+
  protected:
   /* Returns true if the contained USD prim is the root of a transform hierarchy. */
   virtual bool is_root_xform_prim() const;

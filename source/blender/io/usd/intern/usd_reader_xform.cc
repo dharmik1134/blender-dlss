@@ -116,6 +116,26 @@ bool USDXformReader::resets_xform_stack() const
   return xformable && xformable.GetResetXformStack();
 }
 
+bool USDXformReader::ancestor_xform_might_be_time_varying() const
+{
+  pxr::UsdPrim cur_parent = get_xformable().GetPrim().GetParent();
+
+  while (cur_parent && !cur_parent.IsPseudoRoot()) {
+    const pxr::UsdGeomXformable xformable(cur_parent);
+    if (xformable) {
+      if (xformable.TransformMightBeTimeVarying()) {
+        return true;
+      }
+      if (xformable.GetResetXformStack()) {
+        return false;
+      }
+    }
+    cur_parent = cur_parent.GetParent();
+  }
+
+  return false;
+}
+
 bool USDXformReader::is_root_xform_prim() const
 {
   if (!prim_.IsValid()) {
