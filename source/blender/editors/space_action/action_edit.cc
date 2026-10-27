@@ -933,16 +933,18 @@ static void insert_nla_curve_key(bAnimContext *ac,
   const std::optional<StringRefNull> channel_group = fcu->grp ? std::optional(fcu->grp->name) :
                                                                 std::nullopt;
 
-  KeyframeSettings key_settings = get_keyframe_settings((flag & INSERTKEY_NO_USERPREF) == 0);
-  Vector<float> rna_values = get_property_values(&ptr, prop, /* visual_keyframing= */ false);
-  if (rna_values.size() < fcu->array_index) {
+  const KeyframeSettings key_settings = get_keyframe_settings((flag & INSERTKEY_NO_USERPREF) == 0);
+  const Vector<float> rna_values = get_property_values(&ptr, prop, /* visual_keyframing= */ false);
+  if (fcu->array_index >= rna_values.size()) {
     return;
   }
 
-  insert_vert_fcurve(
+  const SingleKeyingResult result = insert_vert_fcurve(
       fcu, {anim_eval_context.eval_time, rna_values[fcu->array_index]}, key_settings, flag);
 
-  ale.update |= ANIM_UPDATE_DEFAULT;
+  if (result == SingleKeyingResult::SUCCESS) {
+    ale.update |= ANIM_UPDATE_DEFAULT;
+  }
 }
 
 /* this function is responsible for inserting new keyframes */
