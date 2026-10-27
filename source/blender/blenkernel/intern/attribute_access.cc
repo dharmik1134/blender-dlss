@@ -617,7 +617,7 @@ GAttributeWriter MutableAttributeAccessor::ensure_for_write_only(const StringRef
       return this->lookup_for_write(name);
     }
     /* Transfer failed, ensure_for_write() should not be used for attributes
-     * that can't be converted. */
+     * that can't be overridden. */
     BLI_assert_unreachable();
     return {};
   }
