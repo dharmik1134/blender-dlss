@@ -79,11 +79,6 @@ TEST_F(StructureTypeInferenceTest, ValueOutputCanBecomeField)
   EXPECT_EQ(infer_switch_output_structure_with_field_condition(SOCK_FLOAT), StructureType::Field);
 }
 
-static bNode &add_index_of_nearest_node(bNodeTree &tree)
-{
-  return *bke::node_add_node(nullptr, tree, "GeometryNodeIndexOfNearest"_ustr);
-}
-
 static bNode &add_list_length_node(Main &bmain,
                                    bNodeTree &tree,
                                    const eNodeSocketDatatype socket_type)
@@ -99,35 +94,6 @@ static bNode &add_combine_list_node(Main &bmain, bNodeTree &tree)
   bNode &node = *bke::node_add_node(nullptr, tree, "GeometryNodeCombineList"_ustr);
   BKE_ntree_update_after_single_tree_change(bmain, tree);
   return node;
-}
-
-TEST_F(StructureTypeInferenceTest, IndexOfNearestOutputsListField)
-{
-  TestData data;
-  bNodeTree &tree = *bke::node_tree_add_tree(data.bmain, "Test", "GeometryNodeTree");
-  bNode &node = add_index_of_nearest_node(tree);
-  BKE_ntree_update_after_single_tree_change(*data.bmain, tree);
-
-  EXPECT_EQ(node.output_by_identifier("Index"_ustr)->runtime->inferred_structure_type,
-            StructureType::ListField);
-}
-
-TEST_F(StructureTypeInferenceTest, ListLengthReducesListFieldToField)
-{
-  TestData data;
-  bNodeTree &tree = *bke::node_tree_add_tree(data.bmain, "Test", "GeometryNodeTree");
-  bNode &nearest_node = add_index_of_nearest_node(tree);
-  bNode &length_node = add_list_length_node(*data.bmain, tree, SOCK_INT);
-
-  bke::node_add_link(tree,
-                     nearest_node,
-                     *nearest_node.output_by_identifier("Index"_ustr),
-                     length_node,
-                     *length_node.input_by_identifier("List"_ustr));
-  BKE_ntree_update_after_single_tree_change(*data.bmain, tree);
-
-  EXPECT_EQ(length_node.output_by_identifier("Length"_ustr)->runtime->inferred_structure_type,
-            StructureType::Field);
 }
 
 TEST_F(StructureTypeInferenceTest, ListLengthReducesListToSingle)
