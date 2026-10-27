@@ -2,6 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BLI_array_utils.hh"
+
 #include "NOD_geometry_nodes_list.hh"
 #include "NOD_geometry_nodes_values.hh"
 #include "NOD_rna_define.hh"
@@ -177,7 +179,6 @@ static bke::SocketValueVariant get_socket_value_item(GListPtr &list, const int64
   return {};
 }
 
-/** Samples an index in the list of every element. */
 class SampleListIndexFunction : public mf::MultiFunction {
  private:
   mf::Signature signature_;
@@ -195,20 +196,97 @@ class SampleListIndexFunction : public mf::MultiFunction {
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
     const GVVectorArray &lists = params.readonly_vector_input(0, "List");
-    const VArray<int> indices = params.readonly_single_input<int>(1, "Index");
+    const VArraySpan<int> indices = params.readonly_single_input<int>(1, "Index");
     GMutableSpan dst = params.uninitialized_single_output(2, "Value");
     const CPPType &type = dst.type();
 
-    mask.foreach_index([&](const int64_t i) {
-      const GSpan values = lists[i];
+    std::optional<GVectorArray> lists_storage;
+    const GGroupedSpan groups = grouped_span_ensure(lists, mask, lists_storage);
+
+    /* The index of the sampled value in the flat array of all lists, or -1 when out of range. */
+    Array<int> flat_indices(mask.min_array_size());
+    mask.foreach_index_optimized<int>([&](const int i) {
+      const IndexRange range = groups.group_range(i);
       const int index = indices[i];
-      if (IndexRange(values.size()).contains(index)) {
-        type.copy_construct(values[index], dst[i]);
-      }
-      else {
-        type.copy_construct(type.default_value(), dst[i]);
+      flat_indices[i] = range.index_range().contains(index) ? int(range[index]) : -1;
+    });
+
+    IndexMaskMemory memory;
+    const IndexMask valid = array_utils::indices_non_negative(mask, flat_indices, memory);
+    if (valid.size() != mask.size()) {
+      type.fill_construct_indices(
+          type.default_value(), dst.data(), valid.complement(mask, memory));
+    }
+    if (!type.is_trivial) {
+      type.value_initialize_indices(dst.data(), valid);
+    }
+    array_utils::gather(groups.data(), flat_indices, valid, dst);
+  }
+};
+
+class SampleListIndicesFunction : public mf::MultiFunction {
+ private:
+  mf::Signature signature_;
+
+ public:
+  SampleListIndicesFunction(const CPPType &base_type)
+  {
+    mf::SignatureBuilder builder{"Sample List Indices", signature_};
+    builder.vector_input("List", base_type);
+    builder.vector_input<int>("Index");
+    builder.vector_output("Value", base_type);
+    this->set_signature(&signature_);
+  }
+
+  void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
+  {
+    const GVVectorArray &lists = params.readonly_vector_input(0, "List");
+    const GVVectorArray &indices = params.readonly_vector_input(1, "Index");
+    GVectorArray &result = params.vector_output(2, "Value");
+    const CPPType &type = result.type();
+
+    std::optional<GVectorArray> lists_storage;
+    const GGroupedSpan groups = grouped_span_ensure(lists, mask, lists_storage);
+    std::optional<GVectorArray> indices_storage;
+    const GGroupedSpan index_groups = grouped_span_ensure(indices, mask, indices_storage);
+    const Span<int> index_values = index_groups.data().typed<int>();
+
+    /* Every output list has one value for every index. */
+    GMutableSpan dst;
+    if (mask.size() == index_groups.size()) {
+      dst = result.init_same_sizes(index_groups);
+    }
+    else {
+      Array<int> sizes(result.size(), 0);
+      mf::copy_vector_sizes(indices, mask, sizes);
+      dst = result.init_sizes(sizes);
+    }
+    const GGroupedSpan dst_groups = result.as_span();
+
+    /* The index of each sampled value in the flat array of all lists, or -1 when out of range. */
+    Array<int> flat_indices(dst.size());
+    mask.foreach_index([&](const int64_t i) {
+      const IndexRange range = groups.group_range(i);
+      const Span<int> group_indices = index_values.slice(index_groups.group_range(i));
+      MutableSpan<int> group_flat_indices = flat_indices.as_mutable_span().slice(
+          dst_groups.group_range(i));
+      for (const int j : group_indices.index_range()) {
+        const int index = group_indices[j];
+        group_flat_indices[j] = range.index_range().contains(index) ? int(range[index]) : -1;
       }
     });
+
+    const IndexRange dst_range(dst.size());
+    IndexMaskMemory memory;
+    const IndexMask valid = array_utils::indices_non_negative(dst_range, flat_indices, memory);
+    if (valid.size() != dst.size()) {
+      type.fill_construct_indices(
+          type.default_value(), dst.data(), valid.complement(dst_range, memory));
+    }
+    if (!type.is_trivial) {
+      type.value_initialize_indices(dst.data(), valid);
+    }
+    array_utils::gather(groups.data(), flat_indices, valid, dst);
   }
 };
 
@@ -218,7 +296,13 @@ static void node_geo_exec(GeoNodeExecParams params)
   bke::SocketValueVariant list_value = params.extract_input<bke::SocketValueVariant>("List"_ustr);
   if (list_value.is_list_field()) {
     fn::GListField list_field = list_value.extract_list_field();
-    auto fn = std::make_shared<SampleListIndexFunction>(list_field.cpp_type());
+    std::shared_ptr<mf::MultiFunction> fn;
+    if (index.is_list_field() || index.is_list()) {
+      fn = std::make_shared<SampleListIndicesFunction>(list_field.cpp_type());
+    }
+    else {
+      fn = std::make_shared<SampleListIndexFunction>(list_field.cpp_type());
+    }
     bke::SocketValueVariant output_value;
     std::string error_message;
     bke::SocketValueVariant list_variant = bke::SocketValueVariant::from(std::move(list_field));

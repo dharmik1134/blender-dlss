@@ -4,6 +4,8 @@
 
 #include "BLI_array_utils.hh"
 
+#include "FN_multi_function_registry.hh"
+
 #include "NOD_geometry_nodes_list.hh"
 #include "NOD_geometry_nodes_values.hh"
 #include "NOD_rna_define.hh"
@@ -131,17 +133,12 @@ static void output_lists(GeoNodeExecParams &params,
   }
 }
 
-/**
- * Keeps or removes the values of the list of every element based on a parallel list of booleans.
- * A single boolean applies to all values of a list.
- */
 class FilterListFunction : public mf::MultiFunction {
  private:
-  bool invert_;
   mf::Signature signature_;
 
  public:
-  FilterListFunction(const CPPType &base_type, const bool invert) : invert_(invert)
+  FilterListFunction(const CPPType &base_type)
   {
     mf::SignatureBuilder builder{"Filter List", signature_};
     builder.vector_input("List", base_type);
@@ -153,44 +150,65 @@ class FilterListFunction : public mf::MultiFunction {
   void call(const IndexMask &mask, mf::Params params, mf::Context /*context*/) const override
   {
     const GVVectorArray &lists = params.readonly_vector_input(0, "List");
-    const VVectorArray<bool> selections = params.readonly_vector_input<bool>(1, "Selection");
+    const GVVectorArray &selections = params.readonly_vector_input(1, "Selection");
     GVectorArray &result = params.vector_output(2, "Result");
-    const CPPType &type = result.type();
 
-    /* A selection list that is shorter than the value list applies cyclically, which makes a
-     * single boolean apply to all values. The selection of an element is looked up once instead of
-     * for every value. */
-    auto is_selected = [&](const Span<bool> selection, const int64_t value_i) {
-      if (selection.is_empty()) {
-        return !invert_;
-      }
-      return selection[value_i % selection.size()] != invert_;
-    };
+    std::optional<GVectorArray> lists_storage;
+    const GGroupedSpan groups = grouped_span_ensure(lists, mask, lists_storage);
+    const IndexRange values_range = get_values_range(groups);
 
-    Array<int> sizes(result.size(), 0);
-    mask.foreach_index([&](const int64_t i) {
-      const Span<bool> selection = selections[i];
-      int size = 0;
-      for (const int64_t value_i : IndexRange(lists.get_vector_size(i))) {
-        size += int(is_selected(selection, value_i));
-      }
-      sizes[i] = size;
-    });
-    const GMutableSpan dst = result.init_sizes(sizes);
-
-    const GGroupedSpan groups = result.as_span();
-    mask.foreach_index([&](const int64_t i) {
-      const GSpan values = lists[i];
-      const Span<bool> selection = selections[i];
-      const GMutableSpan dst_values = dst.slice(groups.group_range(i));
-      int dst_i = 0;
-      for (const int64_t value_i : IndexRange(values.size())) {
-        if (is_selected(selection, value_i)) {
-          type.copy_construct(values[value_i], dst_values[dst_i]);
-          dst_i++;
+    /* Find the selection of every value in the flat array of all lists. */
+    Span<bool> flat_selection;
+    Array<bool> flat_selection_data;
+    const CommonVVectorArrayInfo selections_info = selections.common_info();
+    if (mask.size() == groups.size() &&
+        selections_info.type == CommonVVectorArrayInfo::Type::GroupedSpan &&
+        have_same_group_sizes(groups, selections_info.grouped_span()))
+    {
+      flat_selection = selections_info.grouped_span().data().typed<bool>();
+    }
+    else {
+      flat_selection_data.reinitialize(values_range.one_after_last());
+      flat_selection_data.as_mutable_span().slice(values_range).fill(false);
+      const VVectorArray<bool> typed_selections(selections);
+      mask.foreach_index([&](const int64_t i) {
+        /* A selection list that is shorter than the value list applies cyclically, which
+         * makes a single boolean apply to all values. */
+        const Span<bool> selection = typed_selections[i];
+        MutableSpan<bool> dst = flat_selection_data.as_mutable_span().slice(groups.group_range(i));
+        if (selection.is_empty()) {
+          dst.fill(true);
         }
-      }
-    });
+        else if (selection.size() >= dst.size()) {
+          dst.copy_from(selection.take_front(dst.size()));
+        }
+        else {
+          for (const int64_t value_i : dst.index_range()) {
+            dst[value_i] = selection[value_i % selection.size()];
+          }
+        }
+      });
+      flat_selection = flat_selection_data;
+    }
+
+    IndexMaskMemory memory;
+    const IndexMask selected = IndexMask::from_bools(values_range, flat_selection, memory);
+
+    GMutableSpan dst;
+    if (selected.size() == values_range.size()) {
+      dst = result.init_same_sizes(groups);
+    }
+    else {
+      Array<int> sizes(result.size(), 0);
+      mask.foreach_index([&](const int64_t i) {
+        const Span<bool> selection = flat_selection.slice(groups.group_range(i));
+        sizes[i] = int(std::count(selection.begin(), selection.end(), true));
+      });
+      dst = result.init_sizes(sizes);
+    }
+
+    const CPPType &type = result.type();
+    type.copy_construct_compressed(groups.data().data(), dst.data(), selected);
   }
 };
 
@@ -198,27 +216,41 @@ static void exec_list_field(GeoNodeExecParams &params, const fn::GListField &lis
 {
   bke::SocketValueVariant selection = params.extract_input<bke::SocketValueVariant>(
       "Selection"_ustr);
-  const CPPType &base_type = list_field.cpp_type();
-  for (const UString &name : {"Selection"_ustr, "Inverted"_ustr}) {
-    if (!params.output_is_required(name)) {
-      continue;
-    }
+  const auto fn = std::make_shared<FilterListFunction>(list_field.cpp_type());
+  std::string error_message;
+  auto filter = [&](bke::SocketValueVariant &selection, const UString &name) {
     bke::SocketValueVariant list_variant = bke::SocketValueVariant::from(list_field);
-    bke::SocketValueVariant selection_copy = selection;
     bke::SocketValueVariant output_value;
-    std::string error_message;
-    auto fn = std::make_shared<FilterListFunction>(base_type, name == "Inverted"_ustr);
-    if (!execute_multi_function_on_value_variant(std::move(fn),
-                                                 {&list_variant, &selection_copy},
-                                                 {&output_value},
+    if (!execute_multi_function_on_value_variant(
+            fn, {&list_variant, &selection}, {&output_value}, params.user_data(), error_message))
+    {
+      return false;
+    }
+    params.set_output(name, std::move(output_value));
+    return true;
+  };
+
+  if (params.output_is_required("Inverted"_ustr)) {
+    bke::SocketValueVariant selection_copy = selection;
+    bke::SocketValueVariant inverted;
+    if (!execute_multi_function_on_value_variant(mf::registry::lookup("!bool"_ustr),
+                                                 {&selection_copy},
+                                                 {&inverted},
                                                  params.user_data(),
-                                                 error_message))
+                                                 error_message) ||
+        !filter(inverted, "Inverted"_ustr))
     {
       params.error_message_add(NodeWarningType::Error, std::move(error_message));
       params.set_default_remaining_outputs();
       return;
     }
-    params.set_output(name, std::move(output_value));
+  }
+  if (params.output_is_required("Selection"_ustr)) {
+    if (!filter(selection, "Selection"_ustr)) {
+      params.error_message_add(NodeWarningType::Error, std::move(error_message));
+      params.set_default_remaining_outputs();
+      return;
+    }
   }
 }
 

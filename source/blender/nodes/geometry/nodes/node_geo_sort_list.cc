@@ -2,6 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "BLI_array_utils.hh"
 #include "BLI_index_mask.hh"
 
 #include "BLI_resource_scope.hh"
@@ -118,10 +119,6 @@ static void get_varray_or_evaluate(const int list_size,
   }
 }
 
-/**
- * Sorts the values in the list of every element. The selection, group ID and weight are parallel
- * lists; a shorter list (e.g. a single value) applies cyclically to all values.
- */
 class SortListFunction : public mf::MultiFunction {
  private:
   mf::Signature signature_;
@@ -147,16 +144,29 @@ class SortListFunction : public mf::MultiFunction {
     GVectorArray &result = params.vector_output(4, "List");
     const CPPType &type = result.type();
 
-    Array<int> sizes(result.size(), 0);
-    mf::copy_vector_sizes(lists, mask, sizes);
-    const GMutableSpan dst = result.init_sizes(sizes);
+    std::optional<GVectorArray> lists_storage;
+    const GGroupedSpan groups = grouped_span_ensure(lists, mask, lists_storage);
 
-    const GGroupedSpan groups = result.as_span();
+    GMutableSpan dst;
+    if (mask.size() == groups.size()) {
+      dst = result.init_same_sizes(groups);
+    }
+    else {
+      Array<int> sizes(result.size(), 0);
+      mf::copy_vector_sizes(lists, mask, sizes);
+      dst = result.init_sizes(sizes);
+    }
+
+    /* The index in the flat array of all lists of the value at each sorted position. */
+    Array<int> flat_indices(dst.size());
+    const GGroupedSpan dst_groups = result.as_span();
     mask.foreach_index([&](const int64_t i) {
-      const GSpan values = lists[i];
-      const GMutableSpan dst_values = dst.slice(groups.group_range(i));
-      const int size = int(values.size());
-      if (size == 0) {
+      const IndexRange src_range = groups.group_range(i);
+      MutableSpan<int> group_indices = flat_indices.as_mutable_span().slice(
+          dst_groups.group_range(i));
+      const int size = int(src_range.size());
+      if (size <= 1) {
+        array_utils::fill_index_range<int>(group_indices, int(src_range.start()));
         return;
       }
       /* Repeat shorter lists so that a single value applies to every list value. */
@@ -171,13 +181,18 @@ class SortListFunction : public mf::MultiFunction {
       const std::optional<Array<int>> sorted = geometry::sort_indices_by_weights(
           size, selection, repeated(group_ids[i], 0), repeated(weights[i], 0.0f));
       if (!sorted) {
-        type.copy_construct_n(values.data(), dst_values.data(), size);
+        array_utils::fill_index_range<int>(group_indices, int(src_range.start()));
         return;
       }
-      for (const int64_t dst_i : IndexRange(size)) {
-        type.copy_construct(values[(*sorted)[dst_i]], dst_values[dst_i]);
+      for (const int dst_i : group_indices.index_range()) {
+        group_indices[dst_i] = int(src_range[(*sorted)[dst_i]]);
       }
     });
+
+    if (!type.is_trivial) {
+      type.value_initialize_n(dst.data(), dst.size());
+    }
+    array_utils::gather(groups.data(), flat_indices, dst);
   }
 };
 

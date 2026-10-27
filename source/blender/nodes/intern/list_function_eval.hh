@@ -44,6 +44,20 @@ bool execute_multi_function_on_value_variant__list(const MultiFunction &fn,
 
 GListPtr evaluate_field_to_list(GField field, const int64_t count);
 
+/** True when the groups of both spans have the same sizes, without comparing their values. */
+bool have_same_group_sizes(const GGroupedSpan &a, const GGroupedSpan &b);
+
+/** The range of the values of all groups in #GGroupedSpan::data. */
+IndexRange get_values_range(const GGroupedSpan &groups);
+
+/**
+ * The vectors selected by \a mask in a flat array. Vectors computed in a field are always stored
+ * that way, so a copy into \a r_storage is only necessary in rare cases.
+ */
+GGroupedSpan grouped_span_ensure(const GVVectorArray &vectors,
+                                 const IndexMask &mask,
+                                 std::optional<GVectorArray> &r_storage);
+
 /**
  * Wraps a multi-function that works on single values so that it is applied to every value of a
  * list instead. Every output and the inputs selected by \a input_is_list become lists. Other

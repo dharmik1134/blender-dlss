@@ -58,7 +58,6 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
   }
 }
 
-/** Outputs the number of values in the list of every element. */
 class ListLengthFunction : public mf::MultiFunction {
  private:
   mf::Signature signature_;

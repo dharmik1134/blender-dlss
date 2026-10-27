@@ -80,7 +80,7 @@ SingleToListWrapFunction::SingleToListWrapFunction(const MultiFunction &fn,
   this->set_signature(&signature_);
 }
 
-static bool have_same_group_sizes(const GGroupedSpan &a, const GGroupedSpan &b)
+bool have_same_group_sizes(const GGroupedSpan &a, const GGroupedSpan &b)
 {
   if (a.has_constant_group_size() || b.has_constant_group_size()) {
     return a.has_constant_group_size() && b.has_constant_group_size() &&
@@ -131,8 +131,7 @@ static std::optional<GGroupedSpan> find_shared_list_sizes(const mf::MultiFunctio
   return shared_groups;
 }
 
-/** The range of the values of all groups in #GGroupedSpan::data. */
-static IndexRange get_values_range(const GGroupedSpan &groups)
+IndexRange get_values_range(const GGroupedSpan &groups)
 {
   if (groups.is_empty()) {
     return {};
@@ -142,6 +141,26 @@ static IndexRange get_values_range(const GGroupedSpan &groups)
   }
   const Span<int> offsets = groups.offsets().data();
   return IndexRange::from_begin_end(offsets.first(), offsets.last());
+}
+
+GGroupedSpan grouped_span_ensure(const GVVectorArray &vectors,
+                                 const IndexMask &mask,
+                                 std::optional<GVectorArray> &r_storage)
+{
+  const CommonVVectorArrayInfo info = vectors.common_info();
+  if (info.type == CommonVVectorArrayInfo::Type::GroupedSpan) {
+    return info.grouped_span();
+  }
+  const CPPType &type = vectors.type();
+  Array<int> sizes(vectors.size(), 0);
+  mf::copy_vector_sizes(vectors, mask, sizes);
+  GVectorArray &storage = r_storage.emplace(type, vectors.size());
+  const GMutableSpan dst = storage.init_sizes(sizes);
+  const GGroupedSpan groups = storage.as_span();
+  mask.foreach_index([&](const int64_t i) {
+    type.copy_construct_n(vectors[i].data(), dst.slice(groups.group_range(i)).data(), sizes[i]);
+  });
+  return groups;
 }
 
 /** Use the value of a single value input for every value in the lists of its element. */
@@ -164,7 +183,7 @@ static GVArray broadcast_to_lists(const GVArray &values,
     const IndexRange range = group_range(i);
     BUFFER_FOR_CPP_TYPE_VALUE(type, value);
     values.get_to_uninitialized(i, value);
-    type.fill_construct_n(value, flat[range.start()], range.size());
+    type.fill_construct_n(value, flat.as_mutable_span().slice(range).data(), range.size());
     type.destruct(value);
   });
   return GVArray::from_garray(std::move(flat));
