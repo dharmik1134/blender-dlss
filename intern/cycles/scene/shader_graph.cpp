@@ -1188,6 +1188,11 @@ void ShaderGraph::transform_multi_closure(ShaderNode *node, ShaderOutput *weight
   }
 }
 
+bool ShaderGraph::has_volume_connected()
+{
+  return output()->input("Volume")->link;
+}
+
 int ShaderGraph::get_num_closures()
 {
   int num_closures = 0;
