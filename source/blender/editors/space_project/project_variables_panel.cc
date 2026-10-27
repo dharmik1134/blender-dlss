@@ -224,7 +224,7 @@ static void project_variables_panel_draw(const bContext *C, Panel *panel)
 
   ui::Layout &layout = *panel->layout;
 
-  /* The variables list. */
+  /* Variable list. */
   ui::Layout &row = layout.row(false);
   ui::Block *block = row.block();
   ui::AbstractTreeView *tree_view = ui::block_add_view(
@@ -232,7 +232,7 @@ static void project_variables_panel_draw(const bContext *C, Panel *panel)
   tree_view->set_default_rows(5);
   ui::TreeViewBuilder::build_tree_view(*C, *tree_view, row);
 
-  /* The add/remove/move buttons. */
+  /* Add/remove/move buttons. */
   ui::Layout &col = row.column(true);
   col.menu("PROJECT_MT_variable_add", "", ICON_ADD);
   col.op("project.variable_remove", "", ICON_REMOVE);
@@ -242,13 +242,21 @@ static void project_variables_panel_draw(const bContext *C, Panel *panel)
   props = col.op("project.variable_move", "", ICON_TRIA_DOWN);
   RNA_enum_set_identifier(const_cast<bContext *>(C), &props, "direction", "DOWN");
 
-  const int active_variable_index = project->active_variable_ui_index -
-                                    BUILT_IN_PROJECT_VARIABLE_COUNT;
-  if (active_variable_index < 0) {
-    /* Built-in variable. */
+  /* Selected variable details. */
+  ui::Layout &details_column = layout.column(false);
+  details_column.use_property_split_set(true);
+  details_column.alignment_set(ui::LayoutAlign::Left);
+  details_column.separator();
+
+  const int active_variable_index = project->active_variable_real_index();
+  if (active_variable_index >= project->variables.size()) {
+    /* Invalid selection. */
     return;
   }
-  if (active_variable_index >= project->variables.size()) {
+
+  if (active_variable_index < 0) {
+    /* Built-in variable. */
+    details_column.label(N_("Built-in Project Variable"), ICON_NONE);
     return;
   }
 
@@ -256,11 +264,6 @@ static void project_variables_panel_draw(const bContext *C, Panel *panel)
   PointerRNA project_ptr = RNA_pointer_create_discrete(nullptr, RNA_BlenderProject, project);
   PointerRNA variable_ptr = RNA_pointer_create_with_parent(
       project_ptr, RNA_ProjectVariable, variable);
-
-  ui::Layout &details_column = layout.column(false);
-  details_column.use_property_split_set(true);
-  details_column.alignment_set(ui::LayoutAlign::Left);
-  details_column.separator();
 
   details_column.prop(&variable_ptr, "type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   if (variable->type_get() == bke::ProjectVariableType::STRING) {
