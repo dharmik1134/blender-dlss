@@ -258,7 +258,8 @@ static void scene_init_data(ID *id)
 
   BKE_color_managed_display_settings_init(&scene->display_settings);
   BKE_color_managed_view_settings_init(&scene->view_settings, &scene->display_settings, "AgX");
-  STRNCPY_UTF8(scene->sequencer_colorspace_settings.name, colorspace_name);
+  IMB_colormanagement_colorspace_settings_set(&scene->sequencer_colorspace_settings,
+                                              colorspace_name);
 
   BKE_image_format_init(&scene->r.im_format);
   BKE_image_format_init(&scene->r.bake.im_format);
@@ -386,16 +387,6 @@ static void scene_copy_data(Main *bmain,
   scene_dst->runtime = MEM_new<SceneRuntime>(__func__);
 }
 
-static void scene_free_markers(Scene *scene, bool do_id_user)
-{
-  for (TimeMarker &marker : scene->markers.items_mutable()) {
-    if (marker.prop != nullptr) {
-      IDP_FreeProperty_ex(marker.prop, do_id_user);
-    }
-    MEM_delete(&marker);
-  }
-}
-
 static void scene_free_data(ID *id)
 {
   Scene *scene = id_cast<Scene *>(id);
@@ -417,7 +408,7 @@ static void scene_free_data(ID *id)
     BKE_rigidbody_free_world(scene);
   }
 
-  scene_free_markers(scene, do_id_user);
+  BKE_free_time_markers(scene->markers, do_id_user);
   scene->transform_spaces.free_no_destruct();
   scene->r.views.free_no_destruct();
 
@@ -719,7 +710,7 @@ static void scene_foreach_toolsettings(LibraryForeachIDData *data,
         do_undo_restore,
         scene_foreach_paint(data, paint, do_undo_restore, reader, paint_old));
 
-    /* WARNING: Handling this object pointer is fairly intricated, to support both 'regular'
+    /* WARNING: Handling this object pointer is fairly intricate, to support both 'regular'
      * foreach_id processing (in which case both sets of data, current and old, are the same), and
      * the restore-after-undo cases. It does not have a helper, because so far it is the only case
      * of having to deal with non-'paint' data in a sub-toolsett struct. */
@@ -2689,7 +2680,7 @@ static bool check_rendered_viewport_visible(Main *bmain)
     Scene *scene = window.scene;
     RenderEngineType *type = RE_engines_find(scene->r.engine);
 
-    if (type->draw_engine || !type->render) {
+    if ((type->flag & RE_INTERNAL) || !type->render) {
       continue;
     }
 
@@ -2735,6 +2726,16 @@ static void prepare_mesh_for_viewport_render(Main *bmain,
         BM_mesh_bm_to_me(bmain, bm, mesh, &params);
         DEG_id_tag_update(&mesh->id, 0);
       }
+    }
+  }
+
+  /* Same for the dynamic topology sculpt BMesh. */
+  Object *ob_sculpt = BKE_view_layer_active_object_get(view_layer);
+  if (ob_sculpt && (ob_sculpt->mode & OB_MODE_SCULPT) && ob_sculpt->runtime->sculpt_session &&
+      ob_sculpt->runtime->sculpt_session->bm && (ob_sculpt->id.recalc & ID_RECALC_GEOMETRY))
+  {
+    if (check_rendered_viewport_visible(bmain)) {
+      BKE_sculptsession_bm_to_me(ob_sculpt);
     }
   }
 }

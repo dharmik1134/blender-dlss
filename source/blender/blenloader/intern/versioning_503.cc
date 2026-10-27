@@ -11,9 +11,12 @@
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
 #include "DNA_camera_types.h"
+#include "DNA_collection_types.h"
 #include "DNA_curves_types.h"
 #include "DNA_grease_pencil_types.h"
 #include "DNA_mesh_types.h"
+#include "DNA_modifier_types.h"
+#include "DNA_node_tree_interface_types.h"
 #include "DNA_object_types.h"
 #include "DNA_pointcloud_types.h"
 #include "DNA_scene_types.h"
@@ -23,14 +26,16 @@
 #include "DNA_windowmanager_types.h"
 
 #include "BLI_listbase_iterator.hh"
-#include "BLI_math_base.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_sys_types.hh"
 
 #include "BKE_attribute.h"
 #include "BKE_attribute.hh"
 #include "BKE_camera.h"
+#include "BKE_colorband.hh"
 #include "BKE_compositor.hh"
+#include "BKE_idprop.hh"
 #include "BKE_main.hh"
 #include "BKE_mesh_legacy_convert.hh"
 #include "BKE_node.hh"
@@ -38,6 +43,8 @@
 #include "BKE_paint.hh"
 #include "BKE_paint_types.hh"
 #include "BKE_screen.hh"
+
+#include "NOD_geometry_nodes_srna.hh"
 
 #include "SEQ_iterator.hh"
 #include "SEQ_sequencer.hh"
@@ -212,6 +219,39 @@ static void clear_deprecated_brush_flags(Brush &brush)
   brush.flag &= ~(BRUSH_UNUSED_7 | BRUSH_UNUSED_8);
 }
 
+/**
+ * Modifier inputs created for Layer Selection sockets used to get the Value type, even though the
+ * modifier only displayed the layer name.
+ */
+static void version_layer_selection_modifier_inputs(NodesModifierData &nmd)
+{
+  if (!nmd.node_group || !nmd.modifier.system_properties) {
+    return;
+  }
+  IDProperty *inputs = IDP_GetPropertyTypeFromGroup(
+      nmd.modifier.system_properties, "inputs", IDP_GROUP);
+  if (!inputs) {
+    return;
+  }
+  const bNodeTree &ntree = *nmd.node_group;
+  ntree.ensure_interface_cache();
+  for (const bNodeTreeInterfaceSocket *input : ntree.interface_inputs()) {
+    if (!(input->flag & NODE_INTERFACE_SOCKET_LAYER_SELECTION) ||
+        !STREQ(input->socket_type, "NodeSocketBool"))
+    {
+      continue;
+    }
+    IDProperty *group = IDP_GetPropertyTypeFromGroup(inputs, input->identifier, IDP_GROUP);
+    if (!group) {
+      continue;
+    }
+    IDProperty *type = IDP_GetPropertyTypeFromGroup(group, "type", IDP_INT);
+    if (type && IDP_int_get(type) == int(nodes::GeometryNodesInputType::Value)) {
+      IDP_int_set(type, int(nodes::GeometryNodesInputType::Layer));
+    }
+  }
+}
+
 void do_versions_after_linking_503(FileData * /*fd*/, Main *bmain)
 {
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 8)) {
@@ -250,6 +290,73 @@ void do_versions_after_linking_503(FileData * /*fd*/, Main *bmain)
     /* Shift animation data to accommodate the new anisotropic inputs. */
     version_node_socket_index_animdata(bmain, NTREE_SHADER, "ShaderNodeBsdfGlass", 5, 3, 7);
     version_node_socket_index_animdata(bmain, NTREE_SHADER, "ShaderNodeBsdfGlass", 2, 2, 4);
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 23)) {
+    bool has_skip_alphabet_sort_method = false;
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &space : area.spacedata) {
+          if (space.spacetype == SPACE_OUTLINER) {
+            SpaceOutliner *space_outliner = reinterpret_cast<SpaceOutliner *>(&space);
+            if (space_outliner->flag & SO_FLAG_UNUSED_4) {
+              has_skip_alphabet_sort_method = true;
+            }
+          }
+        }
+      }
+    }
+    auto version_collection_fn = [&](Collection &collection) {
+      Map<Object *, int> parent_child_indices;
+      int index = 0;
+      for (CollectionChild &child : collection.children) {
+        child.sort_index = index++;
+      }
+      for (CollectionObject &cob : collection.gobject) {
+        cob.sort_index = (has_skip_alphabet_sort_method) ? index++ : -1;
+        if (has_skip_alphabet_sort_method && cob.ob != nullptr && cob.ob->parent != nullptr) {
+          int &child_index = parent_child_indices.lookup_or_add(cob.ob->parent, 0);
+          cob.parented_sort_index = child_index++;
+        }
+        else {
+          cob.parented_sort_index = -1;
+        }
+      }
+    };
+    for (Collection &collection : bmain->collections) {
+      version_collection_fn(collection);
+    }
+    for (Scene &scene : bmain->scenes) {
+      if (scene.master_collection != nullptr) {
+        version_collection_fn(*scene.master_collection);
+      }
+    }
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &space : area.spacedata) {
+          if (space.spacetype == SPACE_OUTLINER) {
+            SpaceOutliner *space_outliner = reinterpret_cast<SpaceOutliner *>(&space);
+            if (has_skip_alphabet_sort_method && !(space_outliner->flag & SO_FLAG_UNUSED_4)) {
+              space_outliner->sort_method = SO_SORT_ALPHA;
+            }
+            else {
+              space_outliner->sort_method = SO_SORT_CUSTOM;
+            }
+            space_outliner->flag &= ~SO_FLAG_UNUSED_4;
+          }
+        }
+      }
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 30)) {
+    for (Object &object : bmain->objects) {
+      for (ModifierData &md : object.modifiers) {
+        if (md.type == eModifierType_Nodes) {
+          version_layer_selection_modifier_inputs(reinterpret_cast<NodesModifierData &>(md));
+        }
+      }
+    }
   }
 
   /**
@@ -568,6 +675,75 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       clear_deprecated_brush_flags(brush);
     }
   }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 24)) {
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &space : area.spacedata) {
+          if (space.spacetype == SPACE_OUTLINER) {
+            SpaceOutliner *space_outliner = reinterpret_cast<SpaceOutliner *>(&space);
+            space_outliner->flag &= ~SO_EXPAND_ON_FOCUS;
+          }
+        }
+      }
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 25)) {
+    for (Material &materials : bmain->materials) {
+      if (materials.gp_style == nullptr) {
+        continue;
+      }
+
+      if (materials.gp_style->fill_style != GP_MATERIAL_FILL_STYLE_GRADIENT) {
+        continue;
+      }
+
+      materials.gp_style->gradient = BKE_colorband_add(true);
+
+      if (materials.gp_style->flag & GP_MATERIAL_FLIP_FILL) {
+        copy_v4_v4(&materials.gp_style->gradient->data[0].r, materials.gp_style->mix_rgba);
+        copy_v4_v4(&materials.gp_style->gradient->data[1].r, materials.gp_style->fill_rgba);
+      }
+      else {
+        copy_v4_v4(&materials.gp_style->gradient->data[0].r, materials.gp_style->fill_rgba);
+        copy_v4_v4(&materials.gp_style->gradient->data[1].r, materials.gp_style->mix_rgba);
+      }
+
+      /* This flag is now deprecated. */
+      materials.gp_style->flag &= ~GP_MATERIAL_FLIP_FILL;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 26)) {
+    for (Scene &scene : bmain->scenes) {
+      SequencerToolSettings *sequencer_tool_settings = seq::tool_settings_ensure(&scene);
+      sequencer_tool_settings->ripple_flag = SEQ_RIPPLE_ALL_CHANNELS | SEQ_RIPPLE_MARKERS |
+                                             SEQ_RIPPLE_CLEAR_RANGES;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 28)) {
+    /* Some old files have node editors without a sidebar region. */
+    for (bScreen &screen : bmain->screens) {
+      for (ScrArea &area : screen.areabase) {
+        for (SpaceLink &space : area.spacedata) {
+          if (space.spacetype != SPACE_NODE) {
+            continue;
+          }
+          ListBaseT<ARegion> *regionbase = (&space == area.spacedata.first_) ? &area.regionbase :
+                                                                               &space.regionbase;
+          if (ARegion *new_sidebar = do_versions_add_region_if_not_found(
+                  regionbase, RGN_TYPE_UI, "node editor sidebar", RGN_TYPE_HEADER))
+          {
+            new_sidebar->alignment = RGN_ALIGN_RIGHT;
+            new_sidebar->flag |= RGN_FLAG_HIDDEN;
+          }
+        }
+      }
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.

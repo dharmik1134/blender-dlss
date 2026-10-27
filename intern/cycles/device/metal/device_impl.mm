@@ -1033,7 +1033,8 @@ void MetalDevice::const_copy_to(const char *name, void *host, const size_t size)
            sizeof(IntegratorStateGPU) - pointer_block_size);
   }
 #  define KERNEL_DATA_ARRAY(data_type, tex_name) \
-    else if (strcmp(name, #tex_name) == 0) { \
+    else if (strcmp(name, #tex_name) == 0) \
+    { \
       update_launch_pointers(offsetof(KernelParamsMetal, tex_name), host, size); \
     }
 #  include "kernel/data_arrays.h"
@@ -1278,11 +1279,6 @@ void MetalDevice::image_free(device_image &mem)
     erase_allocation(mem);
   }
   image_info_id_map[image_info_id] = nil;
-}
-
-bool MetalDevice::has_unified_memory_any() const
-{
-  return true;
 }
 
 unique_ptr<DeviceQueue> MetalDevice::gpu_queue_create()

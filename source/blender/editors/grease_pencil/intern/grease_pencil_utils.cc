@@ -1633,26 +1633,28 @@ static float pixel_radius_to_world_space_radius(const RegionView3D *rv3d,
 
 static float brush_radius_at_location(const RegionView3D *rv3d,
                                       const ARegion *region,
+                                      const Paint *paint,
                                       const Brush *brush,
                                       const float3 location,
                                       const float4x4 to_world)
 {
   if ((brush->flag & BRUSH_LOCK_SIZE) == 0) {
     return pixel_radius_to_world_space_radius(
-        rv3d, region, location, to_world, float(brush->size) / 2.0f);
+        rv3d, region, location, to_world, BKE_brush_radius_get(paint, brush));
   }
-  return brush->unprojected_size / 2.0f;
+  return BKE_brush_unprojected_radius_get(paint, brush);
 }
 
 float radius_from_input_sample(const RegionView3D *rv3d,
                                const ARegion *region,
+                               const Paint &paint,
                                const Brush *brush,
                                const float pressure,
                                const float3 &location,
                                const float4x4 &to_world,
                                const BrushGpencilSettings *settings)
 {
-  float radius = brush_radius_at_location(rv3d, region, brush, location, to_world);
+  float radius = brush_radius_at_location(rv3d, region, &paint, brush, location, to_world);
   if (BKE_brush_use_size_pressure(brush)) {
     radius *= BKE_curvemapping_evaluateF(settings->curve_sensitivity, 0, pressure);
   }
@@ -1660,10 +1662,11 @@ float radius_from_input_sample(const RegionView3D *rv3d,
 }
 
 float opacity_from_input_sample(const float pressure,
+                                const Paint &paint,
                                 const Brush *brush,
                                 const BrushGpencilSettings *settings)
 {
-  float opacity = brush->alpha;
+  float opacity = BKE_brush_alpha_get(&paint, brush);
   if (BKE_brush_use_alpha_pressure(brush)) {
     opacity *= BKE_curvemapping_evaluateF(settings->curve_strength, 0, pressure);
   }
@@ -1877,7 +1880,7 @@ void add_single_curve(bke::greasepencil::Drawing &drawing, const bool at_end)
       return;
     }
     bke::GSpanAttributeWriter dst = attributes.lookup_for_write_span(iter.name);
-    bke::attribute_math::shift_right(dst.span, 0, dst.span.size() - 1, dst.span.size());
+    array_utils::shift_right(dst.span, 0, dst.span.size() - 1, dst.span.size());
     dst.finish();
   });
 }
@@ -1921,7 +1924,7 @@ void resize_single_curve(bke::CurvesGeometry &curves, const bool at_end, const i
       }
 
       bke::GSpanAttributeWriter dst = attributes.lookup_for_write_span(iter.name);
-      bke::attribute_math::shift_right(
+      array_utils::shift_right(
           dst.span, last_active_point, dst.span.size() - added_points_num, dst.span.size());
       dst.finish();
     });
@@ -1939,7 +1942,7 @@ void resize_single_curve(bke::CurvesGeometry &curves, const bool at_end, const i
       }
 
       bke::GSpanAttributeWriter dst = attributes.lookup_for_write_span(iter.name);
-      bke::attribute_math::shift_left(
+      array_utils::shift_left(
           dst.span, new_points_num + removed_points_num, dst.span.size(), new_points_num);
       dst.finish();
     });
@@ -2156,8 +2159,7 @@ void apply_eval_grease_pencil_data(const GreasePencil &eval_grease_pencil,
     if (!dst) {
       return;
     }
-    attribute_math::gather(
-        src.varray, eval_to_orig_layer_indices_map, mapped_orig_layers, dst.span);
+    array_utils::gather(src.varray, eval_to_orig_layer_indices_map, mapped_orig_layers, dst.span);
     dst.finish();
   });
 

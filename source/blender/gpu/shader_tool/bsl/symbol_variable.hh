@@ -45,6 +45,10 @@ struct SymbolVariable : Symbol {
   /* Valid if the variable is a local reference.
    * The variable will be substituted to this statement. */
   ast::Expr reference_value = {};
+  /* Valid if the variable has runtime array capacity. */
+  ast::Expr capacity_value = {};
+  /* Condition set when declaring a resource using the condition attribute. */
+  ast::Expr condition = {};
 
   /* Value if constexpr. */
   ConstexprValue value = ConstexprError(0);
@@ -69,6 +73,8 @@ struct SymbolVariable : Symbol {
   bool is_macro = false;
   bool is_const = false;
   bool is_compilation_const = false;
+  bool is_ptr = false;
+  bool is_this = false;
 
   SymbolVariable(SymbolScope *parent,
                  SymbolClass *type,

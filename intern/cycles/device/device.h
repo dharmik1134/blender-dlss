@@ -283,13 +283,6 @@ class Device {
     return false;
   }
 
-  /* Return true if any device has unified regular memory, where a host write is immediately
-   * visible to the device. */
-  virtual bool has_unified_memory_any() const
-  {
-    return false;
-  }
-
   /* Return true if all devices have unified image memory, where a host write to an image
    * is immediately visible to the device. */
   virtual bool has_unified_image_memory_all() const
@@ -434,8 +427,6 @@ class GPUDevice : public Device {
   using MemMap = map<device_memory *, Mem>;
   MemMap device_mem_map;
   thread_mutex device_mem_map_mutex;
-  /* Simple counter which will try to track amount of used device memory */
-  size_t device_mem_in_use = 0;
 
   virtual void init_host_memory(const size_t preferred_texture_headroom = 0,
                                 const size_t preferred_working_headroom = 0);
@@ -458,7 +449,7 @@ class GPUDevice : public Device {
 
   /* Shared memory. */
   virtual bool shared_alloc(void *&shared_pointer, const size_t size) = 0;
-  virtual void shared_free(void *shared_pointer) = 0;
+  virtual void shared_free(void *shared_pointer, const size_t size) = 0;
   bool is_shared(const void *shared_pointer,
                  const device_ptr device_pointer,
                  Device *sub_device) override;
