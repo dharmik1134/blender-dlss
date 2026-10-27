@@ -1322,7 +1322,6 @@ static void calc_bevfac_segment_mapping(
   /* Dont create a new step exactly on a segement boundary, so exclude the upper endpoint (would
    * create double vertices). */
   *r_bev = static_cast<int>(std::ceil(bev_fl)) - 1;
-  ;
 
   while (bevcount < nr - 1) {
     float normlen = *seglen / spline_length;
