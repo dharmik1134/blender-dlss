@@ -717,7 +717,6 @@ BLI_INLINE_METHOD T Result::sample(const float2 &coordinates,
                                                     wrap_mode_y);
         break;
       case Interpolation::Anisotropic:
-        BLI_assert(type_ == ResultType::Color);
         if (jacobian.has_value()) {
           math::interpolate_ewa_fl(buffer,
                                    output,
