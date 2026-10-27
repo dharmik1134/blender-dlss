@@ -106,10 +106,11 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
 
   /** Acceleration reference in cases where only part of the tree is needed for queries */
   struct SubTreeRef {
-  public:
+   public:
     int depth;
+
    private:
-    SubTreeRef(const Node *subtree, const int depth) : subtree_(subtree), depth(depth){}
+    SubTreeRef(const Node *subtree, const int depth) : subtree_(subtree), depth(depth) {}
     /** The subtree root */
     const Node *subtree_;
 
@@ -200,6 +201,8 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
 
   bool is_empty() const;
 
+  const Bounds<VecT> &bounds() const;
+
   /**
    * The coordinates the tree was built from, which every index it returns refers to. Only the
    * start of the array is known, since the tree may cover a subset of it.
@@ -284,9 +287,9 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
              LinearAllocator<> &allocator);
 
   const SubTreeRef search_node(const Bounds<VecT> &search_bounds,
-                                const Node *node,
-                                const Bounds<VecT> &node_bounds,
-                                int depth) const;
+                               const Node *node,
+                               const Bounds<VecT> &node_bounds,
+                               int depth) const;
 
   /**
    * \param distance_sq: Squared distance from \a position to the space covered by \a node.
@@ -524,6 +527,11 @@ template<typename T> bool KDTree<T>::is_empty() const
   return size_ == 0;
 }
 
+template<typename T> const Bounds<typename KDTree<T>::VecT> &KDTree<T>::bounds() const
+{
+  return bounds_;
+}
+
 template<typename T> const T *KDTree<T>::points() const
 {
   return reinterpret_cast<const T *>(points_);
@@ -535,7 +543,9 @@ template<typename T> Span<int> KDTree<T>::tree_indices() const
 }
 
 template<typename T>
-int KDTree<T>::find_nearest(const T &position, value_type *r_distance_sq, const SubTreeRef *sub_tree) const
+int KDTree<T>::find_nearest(const T &position,
+                            value_type *r_distance_sq,
+                            const SubTreeRef *sub_tree) const
 {
   if (this->is_empty()) {
     return -1;
@@ -726,9 +736,9 @@ KDTree<T>::SubTreeRef KDTree<T>::find_subtree(const Bounds<VecT> &search_bounds)
 
 template<typename T>
 const KDTree<T>::SubTreeRef KDTree<T>::search_node(const Bounds<VecT> &search_bounds,
-                                                    const Node *node,
-                                                    const Bounds<VecT> &node_bounds,
-                                                    const int depth) const
+                                                   const Node *node,
+                                                   const Bounds<VecT> &node_bounds,
+                                                   const int depth) const
 {
   /* If the node doesn't encompass the search bounds, it is invalid. */
   if (!node_bounds.contains(search_bounds.min) || !node_bounds.contains(search_bounds.max)) {
@@ -747,8 +757,10 @@ const KDTree<T>::SubTreeRef KDTree<T>::search_node(const Bounds<VecT> &search_bo
   Bounds<VecT> right_bounds = node_bounds;
   right_bounds.min[node->dim] = node->split.high;
 
-  const SubTreeRef left_subtree = search_node(search_bounds, &node->children[0], left_bounds, depth);
-  const SubTreeRef right_subtree = search_node(search_bounds, &node->children[1], right_bounds, depth);
+  const SubTreeRef left_subtree = search_node(
+      search_bounds, &node->children[0], left_bounds, depth);
+  const SubTreeRef right_subtree = search_node(
+      search_bounds, &node->children[1], right_bounds, depth);
 
   if (left_subtree.subtree_ == nullptr && right_subtree.subtree_ == nullptr) {
     return SubTreeRef(node, depth);

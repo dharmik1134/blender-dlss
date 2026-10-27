@@ -1769,19 +1769,41 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   const float3 location = ss.cache->location_symm + brush_delta;
   constexpr float search_factor = 1.05f;
   const float radius = ss.cache->radius * search_factor;
-  /* TODO: This bounds should be clipped by the main tree bounds */
-  const Bounds<float3> brush_bounds(location - radius, location + radius);
-  printf("%f - %f %f %f -> %f %f %f\n",
-         radius,
-         brush_bounds.min[0],
-         brush_bounds.min[1],
-         brush_bounds.min[2],
-         brush_bounds.max[0],
-         brush_bounds.max[1],
-         brush_bounds.max[2]);
+  Bounds<float3> brush_bounds(location - radius, location + radius);
+  const Bounds<float3> &tree_bounds = tree.bounds();
+  bool edited = false;
+  for (const int dim_i : IndexRange(3)) {
+    if (brush_bounds.min[dim_i] < tree.bounds().min[dim_i]) {
+      edited = true;
+      brush_bounds.min[dim_i] = tree.bounds().min[dim_i];
+    }
+    else if (brush_bounds.max[dim_i] > tree.bounds().max[dim_i]) {
+      edited = true;
+      brush_bounds.max[dim_i] = tree.bounds().max[dim_i];
+    }
+  }
+
+#if 0
+  if (edited) {
+    printf("Brush Bounds: (%f, %f, %f), (%f, %f, %f)\n",
+           brush_bounds.min.x,
+           brush_bounds.min.y,
+           brush_bounds.min.z,
+           brush_bounds.max.x,
+           brush_bounds.max.y,
+           brush_bounds.max.z);
+    printf("Tree Bounds: (%f, %f, %f), (%f, %f, %f)\n",
+           tree_bounds.min.x,
+           tree_bounds.min.y,
+           tree_bounds.min.z,
+           tree_bounds.max.x,
+           tree_bounds.max.y,
+           tree_bounds.max.z);
+  }
+#endif
 
   KDTree<float3>::SubTreeRef ref = tree.find_subtree(brush_bounds);
-  printf("Subtree Depth: %d\n", ref.depth);
+  //printf("Subtree Depth: %d\n", ref.depth);
 
   node_mask.foreach_index(
       [&](const int i) {
