@@ -128,4 +128,28 @@ TEST_F(GenericVectorArrayTest, ConstantGroupSizeSlice)
   EXPECT_EQ(sliced[1].typed<int>(), Span<int>({4, 5}));
 }
 
+TEST_F(GenericVectorArrayTest, SameSizes)
+{
+  GVectorArray src(CPPType::get<int>(), 4);
+  const std::array<int, 4> sizes = {2, 0, 3, 1};
+  src.init_sizes(sizes).typed<int>().copy_from({10, 11, 20, 21, 22, 30});
+
+  /* The offsets of the slice start at 2, the result's offsets have to start at zero. */
+  GVectorArray dst(CPPType::get<float>(), 3);
+  MutableSpan<float> data =
+      dst.init_same_sizes(src.as_span().slice(IndexRange(1, 3))).typed<float>();
+  EXPECT_EQ(data.size(), 4);
+  data.copy_from({1.0f, 2.0f, 3.0f, 4.0f});
+  EXPECT_TRUE(dst[0].is_empty());
+  EXPECT_EQ(dst[1].typed<float>(), Span<float>({1.0f, 2.0f, 3.0f}));
+  EXPECT_EQ(dst[2].typed<float>(), Span<float>({4.0f}));
+
+  GVectorArray constant_src(CPPType::get<int>(), 3);
+  constant_src.init_constant_size(2).typed<int>().fill(0);
+  GVectorArray constant_dst(CPPType::get<int>(), 3);
+  constant_dst.init_same_sizes(constant_src.as_span());
+  EXPECT_TRUE(constant_dst.as_span().has_constant_group_size());
+  EXPECT_EQ(constant_dst.as_span().constant_group_size(), 2);
+}
+
 }  // namespace blender::tests

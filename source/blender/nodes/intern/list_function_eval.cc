@@ -80,6 +80,118 @@ SingleToListWrapFunction::SingleToListWrapFunction(const MultiFunction &fn,
   this->set_signature(&signature_);
 }
 
+static bool have_same_group_sizes(const GGroupedSpan &a, const GGroupedSpan &b)
+{
+  if (a.has_constant_group_size() || b.has_constant_group_size()) {
+    return a.has_constant_group_size() && b.has_constant_group_size() &&
+           a.constant_group_size() == b.constant_group_size();
+  }
+  const Span<int> a_offsets = a.offsets().data();
+  const Span<int> b_offsets = b.offsets().data();
+  if (a_offsets.data() == b_offsets.data()) {
+    return true;
+  }
+  /* Comparing the offsets is much cheaper than flattening the lists. Offsets of the same sizes
+   * that start at a different position are considered different, which should be rare. */
+  return a_offsets == b_offsets;
+}
+
+/**
+ * If all list inputs store their values in a flat array with the same group sizes, return those
+ * group sizes. Then the output lists have the same sizes, and the values don't have to be
+ * flattened first.
+ */
+static std::optional<GGroupedSpan> find_shared_list_sizes(const mf::MultiFunction &fn,
+                                                          const Span<bool> param_is_list,
+                                                          const IndexMask &mask,
+                                                          const int64_t array_size,
+                                                          mf::Params params)
+{
+  if (mask.size() != array_size) {
+    /* The output lists of unselected elements have to be empty. */
+    return std::nullopt;
+  }
+  std::optional<GGroupedSpan> shared_groups;
+  for (const int param_index : fn.param_indices()) {
+    if (!param_is_list[param_index] || fn.param_type(param_index).is_output()) {
+      continue;
+    }
+    const CommonVVectorArrayInfo info = params.readonly_vector_input(param_index).common_info();
+    if (info.type != CommonVVectorArrayInfo::Type::GroupedSpan) {
+      return std::nullopt;
+    }
+    if (!shared_groups) {
+      shared_groups = info.grouped_span();
+    }
+    else if (!have_same_group_sizes(*shared_groups, info.grouped_span())) {
+      return std::nullopt;
+    }
+  }
+  return shared_groups;
+}
+
+/** The range of the values of all groups in #GGroupedSpan::data. */
+static IndexRange get_values_range(const GGroupedSpan &groups)
+{
+  if (groups.is_empty()) {
+    return {};
+  }
+  if (groups.has_constant_group_size()) {
+    return IndexRange(groups.size() * groups.constant_group_size());
+  }
+  const Span<int> offsets = groups.offsets().data();
+  return IndexRange::from_begin_end(offsets.first(), offsets.last());
+}
+
+/** Use the value of a single value input for every value in the lists of its element. */
+template<typename GroupRangeFn>
+static GVArray broadcast_to_lists(const GVArray &values,
+                                  const IndexMask &mask,
+                                  const int64_t total_size,
+                                  const GroupRangeFn &group_range)
+{
+  const CPPType &type = values.type();
+  if (values.is_single()) {
+    BUFFER_FOR_CPP_TYPE_VALUE(type, value);
+    values.get_internal_single_to_uninitialized(value);
+    GVArray result = GVArray::from_single(type, total_size, value);
+    type.destruct(value);
+    return result;
+  }
+  GArray<> flat(type, total_size, NoInitialization{});
+  mask.foreach_index([&](const int64_t i) {
+    const IndexRange range = group_range(i);
+    BUFFER_FOR_CPP_TYPE_VALUE(type, value);
+    values.get_to_uninitialized(i, value);
+    type.fill_construct_n(value, flat[range.start()], range.size());
+    type.destruct(value);
+  });
+  return GVArray::from_garray(std::move(flat));
+}
+
+/** Call the wrapped function on the values of all lists at once. */
+static void call_on_flat_values(const mf::MultiFunction &fn,
+                                const int64_t total_size,
+                                const Span<GVArray> flat_inputs,
+                                const Span<GMutableSpan> flat_outputs,
+                                mf::Context context)
+{
+  if (total_size == 0) {
+    return;
+  }
+  const IndexMask inner_mask(total_size);
+  mf::ParamsBuilder inner_params{fn, &inner_mask};
+  for (const int param_index : fn.param_indices()) {
+    if (fn.param_type(param_index).is_output()) {
+      inner_params.add_uninitialized_single_output(flat_outputs[param_index]);
+    }
+    else {
+      inner_params.add_readonly_single_input(flat_inputs[param_index]);
+    }
+  }
+  fn.call_auto(inner_mask, inner_params, context);
+}
+
 void SingleToListWrapFunction::call(const IndexMask &mask,
                                     mf::Params params,
                                     mf::Context context) const
@@ -97,6 +209,37 @@ void SingleToListWrapFunction::call(const IndexMask &mask,
     return;
   }
   BLI_assert(array_size >= mask.min_array_size());
+
+  Array<GVArray, 8> flat_inputs(fn_.param_amount());
+  Array<GMutableSpan, 8> flat_outputs(fn_.param_amount());
+
+  if (const std::optional<GGroupedSpan> groups = find_shared_list_sizes(
+          fn_, param_is_list_, mask, array_size, params))
+  {
+    /* All lists have the same sizes, so the output lists get those sizes too, and the values of
+     * the input lists can be passed to the wrapped function as they are. */
+    const IndexRange values_range = get_values_range(*groups);
+    for (const int param_index : fn_.param_indices()) {
+      if (fn_.param_type(param_index).is_output()) {
+        flat_outputs[param_index] = params.vector_output(param_index).init_same_sizes(*groups);
+      }
+      else if (param_is_list_[param_index]) {
+        const CommonVVectorArrayInfo info =
+            params.readonly_vector_input(param_index).common_info();
+        flat_inputs[param_index] = GVArray::from_span(
+            info.grouped_span().data().slice(values_range));
+      }
+      else {
+        flat_inputs[param_index] = broadcast_to_lists(
+            params.readonly_single_input(param_index),
+            mask,
+            values_range.size(),
+            [&](const int64_t i) { return groups->group_range(i).shift(-values_range.start()); });
+      }
+    }
+    call_on_flat_values(fn_, values_range.size(), flat_inputs, flat_outputs, context);
+    return;
+  }
 
   /* Every output list is as long as the longest input list. Single value inputs don't affect the
    * size, they are used for every value in the lists of their element. */
@@ -126,31 +269,19 @@ void SingleToListWrapFunction::call(const IndexMask &mask,
 
   /* Flatten the inputs into a single array each, repeating shorter lists cyclically and single
    * values for every value in the lists of their element. */
-  Array<GVArray, 8> flat_inputs(fn_.param_amount());
   for (const int param_index : fn_.param_indices()) {
     if (fn_.param_type(param_index).is_output()) {
+      flat_outputs[param_index] = params.vector_output(param_index).init_sizes(sizes);
+      continue;
+    }
+    if (!param_is_list_[param_index]) {
+      flat_inputs[param_index] = broadcast_to_lists(params.readonly_single_input(param_index),
+                                                    mask,
+                                                    total_size,
+                                                    [&](const int64_t i) { return offsets[i]; });
       continue;
     }
     const CPPType &type = fn_.param_type(param_index).data_type().base_type();
-    if (!param_is_list_[param_index]) {
-      const GVArray &values = params.readonly_single_input(param_index);
-      if (values.is_single()) {
-        BUFFER_FOR_CPP_TYPE_VALUE(type, value);
-        values.get_internal_single_to_uninitialized(value);
-        flat_inputs[param_index] = GVArray::from_single(type, total_size, value);
-        type.destruct(value);
-        continue;
-      }
-      GArray<> flat(type, total_size, NoInitialization{});
-      mask.foreach_index([&](const int64_t i) {
-        BUFFER_FOR_CPP_TYPE_VALUE(type, value);
-        values.get_to_uninitialized(i, value);
-        type.fill_construct_n(value, flat[offsets[i].start()], offsets[i].size());
-        type.destruct(value);
-      });
-      flat_inputs[param_index] = GVArray::from_garray(std::move(flat));
-      continue;
-    }
     const GVVectorArray &lists = params.readonly_vector_input(param_index);
     GArray<> flat(type, total_size, NoInitialization{});
     mask.foreach_index([&](const int64_t i) {
@@ -164,21 +295,7 @@ void SingleToListWrapFunction::call(const IndexMask &mask,
     flat_inputs[param_index] = GVArray::from_garray(std::move(flat));
   }
 
-  /* Allocate the output lists and call the wrapped function on all values at once. */
-  const IndexMask inner_mask(total_size);
-  mf::ParamsBuilder inner_params{fn_, &inner_mask};
-  for (const int param_index : fn_.param_indices()) {
-    if (fn_.param_type(param_index).is_output()) {
-      GVectorArray &lists = params.vector_output(param_index);
-      inner_params.add_uninitialized_single_output(lists.init_sizes(sizes));
-    }
-    else {
-      inner_params.add_readonly_single_input(flat_inputs[param_index]);
-    }
-  }
-  if (total_size > 0) {
-    fn_.call_auto(inner_mask, inner_params, context);
-  }
+  call_on_flat_values(fn_, total_size, flat_inputs, flat_outputs, context);
 }
 
 void SingleToListWrapFunction::hash_unique(UniqueHashBytes &hash) const

@@ -215,6 +215,12 @@ class GVectorArray : NonCopyable, NonMovable {
   GMutableSpan init_constant_size(int group_size, const IndexMask &mask);
 
   /**
+   * Give every group the same size as the corresponding group in \a groups. This is cheaper than
+   * #init_sizes, because existing offsets only have to be copied.
+   */
+  GMutableSpan init_same_sizes(const GGroupedSpan &groups);
+
+  /**
    * Set the size of every group to zero. Convenience for functions that don't output anything.
    */
   GMutableSpan init_empty()

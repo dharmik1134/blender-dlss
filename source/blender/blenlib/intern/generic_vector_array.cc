@@ -32,6 +32,28 @@ GMutableSpan GVectorArray::init_constant_size(const int group_size)
   return data_.as_mutable_span();
 }
 
+GMutableSpan GVectorArray::init_same_sizes(const GGroupedSpan &groups)
+{
+  BLI_assert(groups.size() == size_);
+  if (groups.has_constant_group_size()) {
+    return this->init_constant_size(groups.constant_group_size());
+  }
+  BLI_assert(!this->is_initialized());
+  const Span<int> src_offsets = groups.offsets().data();
+  if (src_offsets.is_empty()) {
+    return this->init_empty();
+  }
+  /* The offsets of a sliced #GGroupedSpan don't have to start at zero. */
+  const int start = src_offsets.first();
+  Array<int> offsets_data(src_offsets.size());
+  for (const int i : src_offsets.index_range()) {
+    offsets_data[i] = src_offsets[i] - start;
+  }
+  data_ = GArray<>(type_, offsets_data.last(), NoInitialization{});
+  groups_ = std::move(offsets_data);
+  return data_.as_mutable_span();
+}
+
 GMutableSpan GVectorArray::init_constant_size(const int group_size, const IndexMask &mask)
 {
   BLI_assert(mask.min_array_size() <= size_);
