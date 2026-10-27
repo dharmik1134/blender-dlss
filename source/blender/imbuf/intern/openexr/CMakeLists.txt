@@ -26,4 +26,10 @@ set(LIB
   PRIVATE bf::dependencies::openexr
 )
 
+if(WIN32 AND WITH_TBB AND EXISTS ${LIBDIR}/tbb/lib/tbbmalloc.lib)
+  add_definitions(-DWITH_EXR_TBB_MALLOC)
+  list(APPEND INC_SYS ${TBB_INCLUDE_DIRS})
+  list(APPEND LIB PRIVATE ${LIBDIR}/tbb/lib/tbbmalloc.lib)
+endif()
+
 blender_add_lib(bf_imbuf_openexr "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
