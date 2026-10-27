@@ -246,7 +246,6 @@ typedef struct ThemeUI {
 
   /* Axis Colors */
   unsigned char xaxis[4], yaxis[4], zaxis[4], waxis[4];
-  float constraint_opacity;
 
   /* Gizmo Colors. */
   unsigned char gizmo_hi[4];
@@ -255,6 +254,7 @@ typedef struct ThemeUI {
   unsigned char gizmo_view_align[4];
   unsigned char gizmo_a[4];
   unsigned char gizmo_b[4];
+  float constraint_opacity;
 
   /* Icon Colors. */
   /** Scene items. */
