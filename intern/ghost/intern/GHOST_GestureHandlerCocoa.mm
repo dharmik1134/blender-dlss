@@ -236,9 +236,10 @@
     NSPressGestureRecognizer *press_recognizer = [[NSPressGestureRecognizer alloc]
         initWithTarget:self
                 action:@selector(pressAction:)];
-    /* Recognize a fixed press / hold after a short delay, allowing small finger movements. */
-    press_recognizer.minimumPressDuration = 0.075;
-    press_recognizer.allowableMovement = 3.0;
+    /* Recognize a fixed press / hold after a short delay, allowing small finger movements.
+     * Values based on the corresponding UIKit UILongPressGestureRecognizer property defaults. */
+    press_recognizer.minimumPressDuration = 0.5;
+    press_recognizer.allowableMovement = 10.0;
     [self addRecognizer:press_recognizer];
 
     /* Panning / dragging recognizers. */
