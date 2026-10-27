@@ -21,8 +21,8 @@
 
 #include "BLT_translation.hh"
 
+#include "UI_interface_c.hh"
 #include "UI_tree_view.hh"
-// #include "UI_interface_layout.hh"
 
 namespace blender {
 
@@ -126,6 +126,57 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
         break;
       }
     }
+
+    /* Tooltip. */
+    ui::Button *item_but = reinterpret_cast<ui::Button *>(this->view_item_button());
+    BLI_assert(item_but != nullptr);
+    ui::button_func_tooltip_custom_set(
+        item_but,
+        [](bContext & /*C*/, ui::TooltipData &tip, ui::Button * /*but*/, void *argN) {
+          const ProjectVariablesListItem *var_item = static_cast<const ProjectVariablesListItem *>(
+              argN);
+
+          std::string name_tip;
+          std::string description_tip;
+          switch (var_item->kind) {
+            case ProjectVariablesListItemKind::BUILT_IN_PROJECT_NAME: {
+              name_tip = N_("Name: ") + StringRef("project_name");
+              description_tip = N_("Built-in: the project's name.");
+              break;
+            }
+
+            case ProjectVariablesListItemKind::BUILT_IN_PROJECT_ROOT: {
+              name_tip = N_("Name: ") + StringRef("project_root");
+              description_tip = N_("Built-in: filepath to the project's root directory.");
+              break;
+            }
+
+            case ProjectVariablesListItemKind::CUSTOM: {
+              name_tip = N_("Name: ") +
+                         var_item->project->variables[var_item->variable_index]->name_get();
+              description_tip =
+                  var_item->project->variables[var_item->variable_index]->description_get();
+              break;
+            }
+          }
+
+          tooltip_text_field_add(tip,
+                                 name_tip,
+                                 "",
+                                 ui::TooltipStyle::TIP_STYLE_NORMAL,
+                                 ui::TooltipColorID::TIP_LC_MAIN,
+                                 false);
+          if (description_tip.size() > 0) {
+            tooltip_text_field_add(tip,
+                                   description_tip,
+                                   "",
+                                   ui::TooltipStyle::TIP_STYLE_NORMAL,
+                                   ui::TooltipColorID::TIP_LC_NORMAL,
+                                   true);
+          }
+        },
+        this,
+        nullptr);
   }
 
   void on_activate(bContext &C) override
@@ -256,7 +307,7 @@ static void project_variables_panel_draw(const bContext *C, Panel *panel)
 
   if (active_variable_index < 0) {
     /* Built-in variable. */
-    details_column.label(N_("Built-in Project Variable"), ICON_NONE);
+    details_column.label(N_("Built-in Variable"), ICON_NONE);
     return;
   }
 
