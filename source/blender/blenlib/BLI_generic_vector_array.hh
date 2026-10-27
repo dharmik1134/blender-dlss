@@ -25,6 +25,7 @@
 #include "BLI_array.hh"
 #include "BLI_generic_array.hh"
 #include "BLI_generic_span.hh"
+#include "BLI_implicit_sharing_ptr.hh"
 #include "BLI_index_mask_fwd.hh"
 #include "BLI_offset_indices.hh"
 
@@ -47,12 +48,19 @@ class GGroupedSpan {
   /** The number of groups. Same as `offsets().size()` when the offsets are stored. */
   int64_t size_ = 0;
   GSpan data_;
+  /** Optional, non-owning. Allows other arrays to share the offsets instead of copying them. */
+  const ImplicitSharingInfo *offsets_sharing_info_ = nullptr;
 
  public:
   GGroupedSpan() = default;
 
-  GGroupedSpan(const OffsetIndices<int> offsets, const GSpan data)
-      : groups_(offsets), size_(offsets.size()), data_(data)
+  GGroupedSpan(const OffsetIndices<int> offsets,
+               const GSpan data,
+               const ImplicitSharingInfo *offsets_sharing_info = nullptr)
+      : groups_(offsets),
+        size_(offsets.size()),
+        data_(data),
+        offsets_sharing_info_(offsets_sharing_info)
   {
     BLI_assert(offsets.data().is_empty() || offsets.data().last() <= data.size());
   }
@@ -104,6 +112,12 @@ class GGroupedSpan {
     return std::get<OffsetIndices<int>>(groups_);
   }
 
+  /** Owns the memory of #offsets, if it is implicitly shared. May be null. */
+  const ImplicitSharingInfo *offsets_sharing_info() const
+  {
+    return offsets_sharing_info_;
+  }
+
   /** The range that the group occupies in #data. */
   IndexRange group_range(const int64_t index) const
   {
@@ -138,7 +152,8 @@ class GGroupedSpan {
                           range.size(),
                           data_.slice(range.start() * *group_size, range.size() * *group_size));
     }
-    return GGroupedSpan(std::get<OffsetIndices<int>>(groups_).slice(range), data_);
+    return GGroupedSpan(
+        std::get<OffsetIndices<int>>(groups_).slice(range), data_, offsets_sharing_info_);
   }
 };
 
@@ -153,10 +168,18 @@ class GVectorArray : NonCopyable, NonMovable {
   const CPPType &type_;
   int64_t size_;
   /**
-   * Either the size shared by all groups, or the offsets of the individual groups (`size_ + 1`
-   * elements). Stays #std::monostate until one of the `init_` methods is called.
+   * Offsets of the individual groups (`size_ + 1` elements). They are implicitly shared, so that
+   * arrays with the same group sizes don't need separate copies, see #init_same_sizes.
    */
-  std::variant<std::monostate, int, Array<int>> groups_;
+  struct SharedOffsets {
+    ImplicitSharingPtr<> sharing_info;
+    Span<int> offsets;
+  };
+  /**
+   * Either the size shared by all groups, or the offsets of the individual groups. Stays
+   * #std::monostate until one of the `init_` methods is called.
+   */
+  std::variant<std::monostate, int, SharedOffsets> groups_;
   GArray<> data_;
 
  public:
@@ -216,7 +239,8 @@ class GVectorArray : NonCopyable, NonMovable {
 
   /**
    * Give every group the same size as the corresponding group in \a groups. This is cheaper than
-   * #init_sizes, because existing offsets only have to be copied.
+   * #init_sizes, because existing offsets are reused. When they are implicitly shared, they are
+   * not even copied.
    */
   GMutableSpan init_same_sizes(const GGroupedSpan &groups);
 
@@ -252,8 +276,9 @@ class GVectorArray : NonCopyable, NonMovable {
     if (const int *group_size = std::get_if<int>(&groups_)) {
       return GGroupedSpan(*group_size, size_, data_.as_span());
     }
-    return GGroupedSpan(OffsetIndices<int>(std::get<Array<int>>(groups_).as_span()),
-                        data_.as_span());
+    const SharedOffsets &shared = std::get<SharedOffsets>(groups_);
+    return GGroupedSpan(
+        OffsetIndices<int>(shared.offsets), data_.as_span(), shared.sharing_info.get());
   }
 
   GSpan operator[](const int64_t index) const

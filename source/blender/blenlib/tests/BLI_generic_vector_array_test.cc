@@ -144,6 +144,17 @@ TEST_F(GenericVectorArrayTest, SameSizes)
   EXPECT_EQ(dst[1].typed<float>(), Span<float>({1.0f, 2.0f, 3.0f}));
   EXPECT_EQ(dst[2].typed<float>(), Span<float>({4.0f}));
 
+  /* Without slicing, the offsets are shared, and outlive the array they came from. */
+  GVectorArray shared(CPPType::get<int>(), 4);
+  {
+    GVectorArray shared_src(CPPType::get<int>(), 4);
+    shared_src.init_sizes(sizes).typed<int>().fill(0);
+    shared.init_same_sizes(shared_src.as_span());
+    EXPECT_EQ(shared.as_span().offsets().data().data(),
+              shared_src.as_span().offsets().data().data());
+  }
+  EXPECT_EQ(shared.as_span().offsets().data(), Span<int>({0, 2, 2, 5, 6}));
+
   GVectorArray constant_src(CPPType::get<int>(), 3);
   constant_src.init_constant_size(2).typed<int>().fill(0);
   GVectorArray constant_dst(CPPType::get<int>(), 3);

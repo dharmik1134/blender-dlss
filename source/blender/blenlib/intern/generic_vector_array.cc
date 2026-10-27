@@ -15,11 +15,12 @@ GMutableSpan GVectorArray::init_sizes(const Span<int> sizes)
 {
   BLI_assert(!this->is_initialized());
   BLI_assert(sizes.size() == size_);
-  Array<int> offsets_data(size_ + 1);
-  offsets_data.as_mutable_span().drop_back(1).copy_from(sizes);
-  const OffsetIndices<int> offsets = offset_indices::accumulate_counts_to_offsets(offsets_data);
-  data_ = GArray<>(type_, offsets.total_size(), NoInitialization{});
-  groups_ = std::move(offsets_data);
+  auto *offsets_data = new ImplicitSharedValue<Array<int>>(size_ + 1);
+  MutableSpan<int> offsets = offsets_data->data;
+  offsets.drop_back(1).copy_from(sizes);
+  offset_indices::accumulate_counts_to_offsets(offsets);
+  data_ = GArray<>(type_, offsets.last(), NoInitialization{});
+  groups_ = SharedOffsets{ImplicitSharingPtr<>(offsets_data), offsets};
   return data_.as_mutable_span();
 }
 
@@ -43,14 +44,24 @@ GMutableSpan GVectorArray::init_same_sizes(const GGroupedSpan &groups)
   if (src_offsets.is_empty()) {
     return this->init_empty();
   }
-  /* The offsets of a sliced #GGroupedSpan don't have to start at zero. */
+  /* The offsets of a sliced #GGroupedSpan don't have to start at zero, but the offsets of this
+   * array do, so they can only be shared if they do. */
   const int start = src_offsets.first();
-  Array<int> offsets_data(src_offsets.size());
-  for (const int i : src_offsets.index_range()) {
-    offsets_data[i] = src_offsets[i] - start;
+  if (const ImplicitSharingInfo *sharing_info = groups.offsets_sharing_info()) {
+    if (start == 0) {
+      sharing_info->add_user();
+      data_ = GArray<>(type_, src_offsets.last(), NoInitialization{});
+      groups_ = SharedOffsets{ImplicitSharingPtr<>(sharing_info), src_offsets};
+      return data_.as_mutable_span();
+    }
   }
-  data_ = GArray<>(type_, offsets_data.last(), NoInitialization{});
-  groups_ = std::move(offsets_data);
+  auto *offsets_data = new ImplicitSharedValue<Array<int>>(src_offsets.size());
+  MutableSpan<int> offsets = offsets_data->data;
+  for (const int i : src_offsets.index_range()) {
+    offsets[i] = src_offsets[i] - start;
+  }
+  data_ = GArray<>(type_, offsets.last(), NoInitialization{});
+  groups_ = SharedOffsets{ImplicitSharingPtr<>(offsets_data), offsets};
   return data_.as_mutable_span();
 }
 

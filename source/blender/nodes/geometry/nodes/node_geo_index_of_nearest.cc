@@ -139,8 +139,11 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
     const VArray<int> group_ids = evaluator.get_evaluated<int>(1);
     const VArray<int> counts = evaluator.get_evaluated<int>(2);
 
-    /* The size of each output list is limited by the number of other elements in the group. */
-    Array<int> &offset_data = scope.construct<Array<int>>(mask.min_array_size() + 1, 0);
+    /* The size of each output list is limited by the number of other elements in the group. The
+     * offsets are implicitly shared, so that lists computed from these lists can reuse them. */
+    auto *offsets_sharing_info = new ImplicitSharedValue<Array<int>>(mask.min_array_size() + 1, 0);
+    scope.add_value(ImplicitSharingPtr<>(offsets_sharing_info));
+    MutableSpan<int> offset_data = offsets_sharing_info->data;
     const auto build_offsets = [&](const auto &get_group_size) {
       mask.foreach_index(
           [&](const int i) { offset_data[i] = std::clamp(counts[i], 0, get_group_size(i) - 1); });
@@ -148,7 +151,7 @@ class IndexOfNearestFieldInput final : public bke::GeometryFieldInput {
     };
     const auto build_result = [&](const OffsetIndices<int> offsets, const Span<int> indices) {
       return &scope.construct<GVVectorArray_For_GGroupedSpan>(
-          GGroupedSpan(offsets, GSpan(indices)));
+          GGroupedSpan(offsets, GSpan(indices), offsets_sharing_info));
     };
 
     /* With a full mask, we can run query's in the tree's internal index order, which can be much

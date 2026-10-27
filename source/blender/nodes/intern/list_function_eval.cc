@@ -89,6 +89,7 @@ static bool have_same_group_sizes(const GGroupedSpan &a, const GGroupedSpan &b)
   const Span<int> a_offsets = a.offsets().data();
   const Span<int> b_offsets = b.offsets().data();
   if (a_offsets.data() == b_offsets.data()) {
+    /* Common when one list is computed from the other, because the offsets are shared. */
     return true;
   }
   /* Comparing the offsets is much cheaper than flattening the lists. Offsets of the same sizes
