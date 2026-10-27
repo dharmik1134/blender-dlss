@@ -45,13 +45,13 @@ GListPtr evaluate_field_to_list(GField field, const int64_t count)
   return GList::from_garray(std::move(array));
 }
 
-MapOverListsFunction::MapOverListsFunction(const MultiFunction &fn,
-                                           std::shared_ptr<MultiFunction> owned_fn)
+SingleToListWrapFunction::SingleToListWrapFunction(const MultiFunction &fn,
+                                                   std::shared_ptr<MultiFunction> owned_fn)
     : fn_(fn), owned_fn_(std::move(owned_fn))
 {
   /* Note that the name of the wrapped function can't be used here, because #Signature only
    * stores a pointer to the name. */
-  mf::SignatureBuilder builder{"Map Over Lists", signature_};
+  mf::SignatureBuilder builder{"Single to List", signature_};
   for (const int param_index : fn.param_indices()) {
     const mf::ParamType param_type = fn.param_type(param_index);
     const CPPType &base_type = param_type.data_type().base_type();
@@ -72,9 +72,9 @@ MapOverListsFunction::MapOverListsFunction(const MultiFunction &fn,
   this->set_signature(&signature_);
 }
 
-void MapOverListsFunction::call(const IndexMask &mask,
-                                mf::Params params,
-                                mf::Context context) const
+void SingleToListWrapFunction::call(const IndexMask &mask,
+                                    mf::Params params,
+                                    mf::Context context) const
 {
   /* All output lists are allocated by the caller with the same number of lists. */
   int64_t array_size = -1;
@@ -152,7 +152,7 @@ void MapOverListsFunction::call(const IndexMask &mask,
   }
 }
 
-void MapOverListsFunction::hash_unique(UniqueHashBytes &hash) const
+void SingleToListWrapFunction::hash_unique(UniqueHashBytes &hash) const
 {
   static constexpr int8_t id = 0;
   hash.add(&id);

@@ -51,14 +51,14 @@ GListPtr evaluate_field_to_list(GField field, const int64_t count);
  * This is the list-field counterpart of #execute_multi_function_on_value_variant__list, which does
  * the same thing for lists that are not part of a field.
  */
-class MapOverListsFunction : public mf::MultiFunction {
+class SingleToListWrapFunction : public mf::MultiFunction {
  private:
   const MultiFunction &fn_;
   std::shared_ptr<MultiFunction> owned_fn_;
   mf::Signature signature_;
 
  public:
-  MapOverListsFunction(const MultiFunction &fn, std::shared_ptr<MultiFunction> owned_fn);
+  SingleToListWrapFunction(const MultiFunction &fn, std::shared_ptr<MultiFunction> owned_fn);
 
   void call(const IndexMask &mask, mf::Params params, mf::Context context) const override;
   void hash_unique(UniqueHashBytes &hash) const override;

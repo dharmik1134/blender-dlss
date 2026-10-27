@@ -558,7 +558,7 @@ static void execute_multi_function_on_value_variant__field(
     if (!fn_supports_lists) {
       /* The function works on single values, so apply it to every value of the lists instead.
        * This mirrors how functions are applied to every value of a plain list. */
-      auto mapped_fn = std::make_shared<MapOverListsFunction>(fn, owned_fn);
+      auto mapped_fn = std::make_shared<SingleToListWrapFunction>(fn, owned_fn);
       execute_multi_function_on_value_variant__field(
           *mapped_fn, mapped_fn, input_values, output_values);
       return true;
