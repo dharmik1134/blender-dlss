@@ -69,6 +69,7 @@
 #include "RNA_access.hh"
 
 #include "BLO_read_write.hh"
+#include "BLO_readfile.hh"
 
 #include "atomic_ops.h"
 
@@ -311,6 +312,10 @@ static void propagate_status_to_embedded_ids(ID &id)
     embedded_id.flag |= (id.flag & FLAGS_TO_SYNC);
     embedded_id.tag &= ~TAGS_TO_SYNC;
     embedded_id.tag |= (id.tag & TAGS_TO_SYNC);
+
+    BKE_libblock_runtime_ensure(embedded_id);
+    BLI_assert(id.runtime);
+    embedded_id.runtime->owner_bmain = id.runtime->owner_bmain;
   };
 
   bNodeTree *ntree = bke::node_tree_from_id(&id);
@@ -1416,31 +1421,49 @@ void BKE_libblock_runtime_ensure(ID &id)
 void BKE_libblock_owner_bmain_set(ID &id, Main *bmain, const bool assert_contained)
 {
   BKE_libblock_runtime_ensure(id);
-  /* Embedded IDs are never stored in a Main; #ID::owner_bmain() resolves them via the owner. */
-  BLI_assert((id.flag & ID_FLAG_EMBEDDED_DATA) == 0);
   /* Assert that the ID is actually in the given bmain by scanning it. This is fairly expensive and
    * could slow down debug builds. If this turns out to be a problem, the assert can be removed.
    * Until then, it's good to have the check to be more confident that the owner-bmain is set
    * correctly. */
   BLI_assert(!assert_contained || !bmain || BKE_id_is_in_main(bmain, &id));
+  UNUSED_VARS_NDEBUG(assert_contained);
   id.runtime->owner_bmain = bmain;
+
+  if (BLO_readfile_id_runtime_tags(id).is_link_placeholder) {
+    return;
+  }
+
+  /* Update owner-id on embedded IDs too. */
+  bNodeTree *ntree = bke::node_tree_from_id(&id);
+  if (ntree != nullptr) {
+    BKE_libblock_owner_bmain_set(ntree->id, bmain, false);
+  }
+  if (id.id_type() == ID_SCE) {
+    Collection *master_collection = id_cast<Scene &>(id).master_collection;
+    if (master_collection != nullptr) {
+      BKE_libblock_owner_bmain_set(master_collection->id, bmain, false);
+    }
+  }
 }
 
 const Main *ID::owner_bmain() const
 {
-  if (this->flag & ID_FLAG_EMBEDDED_DATA) {
-    if (ID *owner_id = BKE_id_owner_get(const_cast<ID *>(this), false)) {
-      return owner_id->owner_bmain();
-    }
-    return nullptr;
-  }
   BLI_assert(this->runtime);
+#ifndef NDEBUG
+  if (this->flag & ID_FLAG_EMBEDDED_DATA) {
+    if (const ID *owner_id = BKE_id_owner_get(const_cast<ID *>(this), false)) {
+      BLI_assert(owner_id->runtime);
+      BLI_assert(this->runtime->owner_bmain == owner_id->runtime->owner_bmain);
+    }
+  }
+#endif
   return this->runtime->owner_bmain;
 }
 
 Main *ID::owner_bmain_for_write()
 {
-  return const_cast<Main *>(static_cast<const ID *>(this)->owner_bmain());
+  BLI_assert(this->runtime);
+  return this->runtime->owner_bmain;
 }
 
 size_t BKE_libblock_get_alloc_info(short type, const char **r_name)
@@ -1758,6 +1781,10 @@ void BKE_libblock_copy_in_lib(Main *bmain,
       if (*new_owner_id == nullptr) {
         /* If the new id does not have an owner, it's also not embedded. */
         new_id->flag &= ~ID_FLAG_EMBEDDED_DATA;
+      }
+      else if (new_id->flag & ID_FLAG_EMBEDDED_DATA) {
+        BKE_libblock_owner_bmain_set(
+            *new_id, const_cast<Main *>((*new_owner_id)->owner_bmain()), false);
       }
     }
   }
