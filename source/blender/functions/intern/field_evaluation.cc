@@ -93,9 +93,9 @@ static FieldTreeInfo preprocess_field_tree(Span<GFieldRef> entry_fields)
 }
 
 /**
- * The data that a #FieldInput provides for one evaluation. This is a virtual array for the common
- * case of a single value per index, and a grouped array for field inputs that output a list for
- * every index.
+ * The data that a #FieldInput provides for one evaluation: a virtual array for the common case of
+ * a single value per index, and a grouped array for field inputs that output a list for every
+ * index.
  */
 using FieldContextInput = std::variant<GVArray, const GVVectorArray *>;
 

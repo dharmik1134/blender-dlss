@@ -2,6 +2,7 @@
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
+#include "BLI_array_utils.hh"
 #include "FN_multi_function.hh"
 
 namespace blender::fn::multi_function::tests {
@@ -53,12 +54,8 @@ class CreateRangeFunction : public MultiFunction {
     MutableSpan<int> dst = ranges.init_sizes(list_sizes).typed<int>();
 
     const GGroupedSpan groups = ranges.as_span();
-    mask.foreach_index([&](const int64_t i) {
-      MutableSpan<int> range = dst.slice(groups.group_range(i));
-      for (const int j : range.index_range()) {
-        range[j] = j;
-      }
-    });
+    mask.foreach_index(
+        [&](const int64_t i) { array_utils::fill_index_range(dst.slice(groups.group_range(i))); });
   }
 };
 

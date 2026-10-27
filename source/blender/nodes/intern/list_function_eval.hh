@@ -46,7 +46,7 @@ GListPtr evaluate_field_to_list(GField field, const int64_t count);
 
 /**
  * Wraps a multi-function that works on single values so that it is applied to every value of a
- * list instead. Every output and the inputs selected by \a input_is_list become lists. The other
+ * list instead. Every output and the inputs selected by \a input_is_list become lists. Other
  * inputs stay single values, which are used for every value in the lists of their element.
  *
  * This is the list-field counterpart of #execute_multi_function_on_value_variant__list, which does

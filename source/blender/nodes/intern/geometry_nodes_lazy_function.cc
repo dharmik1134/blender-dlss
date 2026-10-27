@@ -479,14 +479,11 @@ static void execute_multi_function_on_value_variant__field(
     }
     /* Single values and ordinary fields become lists with a single value per element. */
     if (param_type.data_type().is_vector()) {
-      input_fields.append();
+      input_fields.append(GField(input_values[input_i]->extract_list_field()));
     }
     else {
-      input_fields.append();
+      input_fields.append(GField(input_values[input_i]->extract<GField>()));
     }
-    input_fields.append(param_type.data_type().is_vector() ?
-                            GField(input_values[input_i]->extract_list_field()) :
-                            input_values[input_i]->extract<GField>());
     input_i++;
   }
   BLI_assert(input_i == input_values.size());

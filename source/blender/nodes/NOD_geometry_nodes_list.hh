@@ -30,8 +30,7 @@ using bke::is_ListPtr_v;
 std::optional<fn::GListField> list_to_constant_field(GListPtr list);
 
 /**
- * Evaluate a field that outputs a list for every element into a single list. Only works if the
- * field does not depend on any context input, because there is no context to evaluate it in.
+ * Evaluate a field that outputs a list for every element into a single list.
  *
  * \return A null pointer if the field is context dependent.
  */

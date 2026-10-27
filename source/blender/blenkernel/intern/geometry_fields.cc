@@ -330,7 +330,7 @@ const GVVectorArray *GeometryFieldInput::get_vector_for_context(const fn::FieldC
 GVArray GeometryFieldInput::get_varray_for_context(const GeometryFieldContext & /*context*/,
                                                    const IndexMask & /*mask*/) const
 {
-  /* Has to be implemented by field inputs with a single data type. */
+  /* Must be implemented by field inputs with a single data type. */
   BLI_assert_unreachable();
   return {};
 }
@@ -340,7 +340,7 @@ const GVVectorArray *GeometryFieldInput::get_vector_for_context(
     const IndexMask & /*mask*/,
     ResourceScope & /*scope*/) const
 {
-  /* Has to be implemented by field inputs with a list data type. */
+  /* Must be implemented by field inputs with a list data type. */
   BLI_assert_unreachable();
   return nullptr;
 }
