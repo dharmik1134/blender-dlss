@@ -53,6 +53,26 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
                            int variable_index)
       : ui_list_index(ui_list_index), project(project), kind(kind), variable_index(variable_index)
   {
+    switch (kind) {
+      case ProjectVariablesListItemKind::BUILT_IN_PROJECT_NAME: {
+        /* The ":built_in" at the end is to avoid collisions with the labels
+         * from custom variables, which use their name as the label. Variable
+         * names can't contain ":", so this guarantees non-colliding labels. */
+        this->label_ = "project_name:built_in";
+        break;
+      }
+
+      case ProjectVariablesListItemKind::BUILT_IN_PROJECT_ROOT: {
+        /* The ":built_in" at the end is for the reasons described above. */
+        this->label_ = "project_root:built_in";
+        break;
+      }
+
+      case ProjectVariablesListItemKind::CUSTOM: {
+        this->label_ = project->variables[variable_index]->name_get();
+        break;
+      }
+    }
   }
 
   /**
@@ -101,21 +121,21 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
       }
 
       case ProjectVariablesListItemKind::CUSTOM: {
-        left.label(this->project->variables[this->variable_index]->name_get(), ICON_NONE);
-        right.label(this->custom_var_value_string(), ICON_NONE);
         // PointerRNA var_rna_ptr = this->rna_pointer_for_custom_variable();
+        left.label(this->project->variables[this->variable_index]->name_get(), ICON_NONE);
         // left.prop(
         //   &var_rna_ptr,
         //   "name",
-        //   ui::eUI_Item_Flag(0),
-        //   std::nullopt,
+        //   ui::ITEM_R_NO_BG,
+        //   "",
         //   ICON_NONE
         // );
+        right.label(this->custom_var_value_string(), ICON_NONE);
         // right.prop(
         //   &var_rna_ptr,
         //   "value",
-        //   ui::eUI_Item_Flag(0),
-        //   std::nullopt,
+        //   ui::ITEM_R_NO_BG,
+        //   "",
         //   ICON_NONE
         // );
         break;
@@ -136,6 +156,23 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
   std::optional<bool> should_be_active() const override
   {
     return this->project->active_variable_ui_index == this->ui_list_index;
+  }
+
+  bool supports_renaming() const override
+  {
+    return this->kind == ProjectVariablesListItemKind::CUSTOM;
+  }
+
+  bool rename(const bContext &C, StringRefNull new_name) override
+  {
+    BLI_assert(this->kind == ProjectVariablesListItemKind::CUSTOM);
+    this->project->rename_variable(variable_index, new_name);
+    return true;
+  }
+
+  StringRef get_rename_string() const override
+  {
+    return this->project->variables[variable_index]->name_get();
   }
 
   PointerRNA rna_pointer_for_custom_variable()
