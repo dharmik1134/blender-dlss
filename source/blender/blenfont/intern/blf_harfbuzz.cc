@@ -49,6 +49,74 @@ bool ShapedGlyph::is_combining() const
   return BLI_wcwidth_or_error(char32_t(this->g->c)) == 0;
 }
 
+#ifdef WITH_HARFBUZZ
+struct RunGlyph {
+  int64_t index;
+  ft_pix pen;
+  ft_pix advance;
+  /** The shaping font doesn't have the glyph. */
+  bool is_missing;
+};
+
+/**
+ * Marks on a glyph the shaping font doesn't have, drawn as a missing glyph box or from a fallback
+ * font, have no anchor for the font's mark positioning to attach them to, so HarfBuzz leaves them
+ * after that glyph. Place them as HarfBuzz does for fonts without mark positioning (see
+ * `hb-ot-shape-fallback.cc`, `position_mark`): centered on the advance of the base, stacked above
+ * or below it.
+ */
+static void blf_position_marks_on_missing_glyphs(MutableSpan<ShapedGlyph> glyphs,
+                                                 const Span<RunGlyph> run,
+                                                 const bool backward,
+                                                 const float size)
+{
+  const ft_pix y_gap = ft_pix_from_float(size) / 16;
+  const int64_t step = backward ? -1 : 1;
+  for (const int64_t base_i : run.index_range()) {
+    const ShapedGlyph &base = glyphs[run[base_i].index];
+    if (!run[base_i].is_missing || base.is_combining()) {
+      continue;
+    }
+    const ft_pix base_center = run[base_i].pen + run[base_i].advance / 2;
+    ft_pix base_ymax_accum = base.bounds.ymin + base.g->box_ymax;
+    ft_pix base_ymin_accum = base.bounds.ymin + base.g->box_ymin;
+    const ft_pix base_mid = (base_ymin_accum + base_ymax_accum) / 2;
+    /* The marks following the base in the string, the first stacked closest to it. */
+    for (int64_t i = base_i + step; i >= 0 && i < run.size(); i += step) {
+      ShapedGlyph &mark = glyphs[run[i].index];
+      if (!mark.is_combining()) {
+        break;
+      }
+      const GlyphBLF *g = mark.g;
+      const ft_pix mark_height = g->box_ymax - g->box_ymin;
+      ft_pix offset_y;
+      if ((g->box_ymin + g->box_ymax) / 2 > base_mid) {
+        base_ymax_accum += y_gap;
+        offset_y = base_ymax_accum - g->box_ymin;
+        /* Don't shift down "above" marks too much. */
+        if ((y_gap > 0) != (offset_y > 0)) {
+          const ft_pix correction = -offset_y / 2;
+          base_ymax_accum += correction;
+          offset_y += correction;
+        }
+        base_ymax_accum += mark_height;
+      }
+      else {
+        base_ymin_accum -= y_gap;
+        offset_y = base_ymin_accum - g->box_ymax;
+        if ((y_gap > 0) == (offset_y > 0)) {
+          base_ymin_accum -= offset_y;
+          offset_y = 0;
+        }
+        base_ymin_accum -= mark_height;
+      }
+      const ft_pix x = base_center - (g->box_xmin + g->box_xmax) / 2;
+      mark.bounds = {x, x + g->box_xmax, offset_y, offset_y + g->box_ymax};
+    }
+  }
+}
+#endif
+
 void ShapingData::legacy_layout(FontBLF *font,
                                 GlyphCacheBLF *gc,
                                 const char *str,
@@ -316,6 +384,7 @@ ShapingData::ShapingData(FontBLF *font,
     const hb_glyph_info_t *hb_glyph_info = hb_buffer_get_glyph_infos(hb_buf, &glyph_count);
     const hb_glyph_position_t *glyph_pos = hb_buffer_get_glyph_positions(hb_buf, nullptr);
 
+    Vector<RunGlyph, 16> run;
     for (i = 0; i < glyph_count; i++) {
       const uint32_t glyph_id = hb_glyph_info[i].codepoint;
       /* Safety clamp; cluster should normally be within range. */
@@ -362,11 +431,18 @@ ShapingData::ShapingData(FontBLF *font,
                            g->box_ymax + glyph_pos[i].y_offset};
 
       this->glyphs.append({font, gc, g, bounds, utf8_offsets[cluster]});
+      run.append({this->glyphs.size() - 1, this->bounds.xmax, advance, glyph_id == 0});
 
-      this->bounds.xmin = std::min(this->bounds.xmin, bounds.xmin + g->box_xmin);
       this->bounds.xmax += advance;
-      this->bounds.ymin = std::min(this->bounds.ymin, bounds.ymin + g->box_ymin);
-      this->bounds.ymax = std::max(this->bounds.ymax, bounds.ymin + g->box_ymax);
+    }
+
+    blf_position_marks_on_missing_glyphs(
+        this->glyphs, run, HB_DIRECTION_IS_BACKWARD(props.direction), gc->size);
+    for (const RunGlyph &run_glyph : run) {
+      const ShapedGlyph &glyph = this->glyphs[run_glyph.index];
+      this->bounds.xmin = std::min(this->bounds.xmin, glyph.bounds.xmin + glyph.g->box_xmin);
+      this->bounds.ymin = std::min(this->bounds.ymin, glyph.bounds.ymin + glyph.g->box_ymin);
+      this->bounds.ymax = std::max(this->bounds.ymax, glyph.bounds.ymin + glyph.g->box_ymax);
     }
   }
   if (hb_buf) {
