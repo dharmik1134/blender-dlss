@@ -1911,6 +1911,8 @@ static wmOperatorStatus sequencer_split_exec(bContext *C, wmOperator *op)
   const bool ignore_connections = only_selected ||
                                   (split_at_cursor && !all_channels &&
                                    RNA_boolean_get(op->ptr, "ignore_connections"));
+  const seq::StripRelation include = ignore_connections ? seq::StripRelation::EffectChain :
+                                                          seq::StripRelation::ConnectedEffectChain;
 
   const std::optional<int> channel = (split_at_cursor && !all_channels) ?
                                          std::optional<int>(split_channel) :
@@ -1926,23 +1928,15 @@ static wmOperatorStatus sequencer_split_exec(bContext *C, wmOperator *op)
 
   seq::prefetch_stop(scene);
 
-  for (Strip *strip : strips) {
-    const char *error_msg = nullptr;
-    if (seq::edit_strip_split(bmain,
-                              scene,
-                              ed->current_strips(),
-                              strip,
-                              split_frame,
-                              method,
-                              ignore_connections,
-                              &error_msg) != nullptr)
-    {
-      changed = true;
-    }
-    if (error_msg != nullptr) {
-      BKE_report(op->reports, RPT_WARNING, error_msg);
-      failed = true;
-    }
+  const char *error_msg = nullptr;
+  changed =
+      !seq::edit_strips_split(
+           bmain, scene, ed->current_strips(), strips, split_frame, method, include, &error_msg)
+           .is_empty();
+  if (error_msg != nullptr) {
+    /* We might have split some strips (#changed could be true); others might have still failed. */
+    BKE_report(op->reports, RPT_WARNING, error_msg);
+    failed = true;
   }
 
   if (changed) { /* Got new strips? */
@@ -2165,102 +2159,78 @@ static wmOperatorStatus sequencer_box_blade_exec(bContext *C, wmOperator *op)
   const bool remove_gaps = RNA_boolean_get(op->ptr, "remove_gaps");
   const bool only_selected = split_only_selected_get(op);
   const bool ignore_connections = only_selected || RNA_boolean_get(op->ptr, "ignore_connections");
+  const seq::StripRelation include = ignore_connections ? seq::StripRelation::EffectChain :
+                                                          seq::StripRelation::ConnectedEffectChain;
   const int2 rect_frames = {round_fl_to_int(box_rect.xmin), round_fl_to_int(box_rect.xmax)};
   const seq::eSplitMethod method = seq::eSplitMethod(RNA_enum_get(op->ptr, "type"));
 
   int2 gap_removal_boundary = {INT_MAX, INT_MIN};
   VectorSet<Strip *> to_remove;
 
-  Vector<Strip *> strips = only_selected ? selected_strips_from_context(C).extract_vector() :
-                                           all_strips_from_context(C).extract_vector();
-  strips.remove_if([&](Strip *strip) { return seq::transform_is_locked(channels, strip); });
-
-  auto box_cuts_any = [&](const Span<Strip *> candidates) {
-    for (const Strip *strip : candidates) {
+  auto strips_to_split_get = [&](const bool selected) {
+    Vector<Strip *> box_strips;
+    for (Strip *strip : selected ? selected_strips_from_context(C) : all_strips_from_context(C)) {
       const rctf strip_rect = strip_bounds_get(scene, strip);
       if (!seq::transform_is_locked(channels, strip) &&
           BLI_rctf_isect(&strip_rect, &box_rect, nullptr))
       {
-        return true;
+        box_strips.append(strip);
       }
     }
-    return false;
+    return box_strips;
   };
-  if (only_selected && !box_cuts_any(strips) && box_cuts_any(all_strips_from_context(C).as_span()))
-  {
+
+  Vector<Strip *> strips_to_split = strips_to_split_get(only_selected);
+
+  /* Report if we potentially _could_ have split some intersecting strips, but the user chose
+   * #only_selected and they were deselected. */
+  if (only_selected && strips_to_split.is_empty() && !strips_to_split_get(false).is_empty()) {
     BKE_report(op->reports, RPT_WARNING, "No selected strips to split");
     return OPERATOR_CANCELLED;
   }
 
   seq::prefetch_stop(scene);
 
-  /* Use `Vector` and iterate with `i` to access newly created strips from splits;
-   * note that this means strips.size() can increase during the loops.  */
-  for (int i = 0; i < strips.size(); i++) {
-    Strip *strip = strips[i];
-    rctf strip_rect = strip_bounds_get(scene, strip);
-    if (BLI_rctf_isect(&strip_rect, &box_rect, nullptr)) {
-      gap_removal_boundary[0] = math::min(gap_removal_boundary[0], strip->left_handle());
-      gap_removal_boundary[1] = math::max(gap_removal_boundary[1], strip->right_handle(scene));
-
-      if (strip->left_handle() >= rect_frames[0] && strip->right_handle(scene) <= rect_frames[1]) {
-        /* The box rect completely covers the strip rect, so just delete it. */
-        to_remove.add(strip);
-        continue;
-      }
-
-      /* Whether there is a valid split for this strip at the left/right side of the box rect. */
-      const bool box_left_splits = (strip->left_handle() < rect_frames[0]) &&
-                                   (strip->right_handle(scene) > rect_frames[0]);
-
-      const bool box_right_splits = (strip->left_handle() < rect_frames[1]) &&
-                                    (strip->right_handle(scene) > rect_frames[1]);
-
-      const char *error_msg = nullptr;
-      if (box_left_splits) {
-        Strip *new_strip = seq::edit_strip_split(bmain,
-                                                 scene,
-                                                 ed->current_strips(),
-                                                 strip,
-                                                 rect_frames[0],
-                                                 method,
-                                                 ignore_connections,
-                                                 &error_msg);
-        if (new_strip == nullptr) {
-          continue;
-        }
-
-        if (!box_right_splits) {
-          /* The new strip can be deleted since there is no way it could be split further. */
-          to_remove.add(new_strip);
-        }
-        else {
-          /* In a future iteration of this `for` loop we will split the `new_strip` once more. */
-          strips.append(new_strip);
-        }
-      }
-      /* Note that after a left split, the original strip can no longer be split on the right,
-       * since a new strip occupies that position. */
-      else if (box_right_splits) {
-        seq::edit_strip_split(bmain,
-                              scene,
-                              ed->current_strips(),
-                              strip,
-                              rect_frames[1],
-                              method,
-                              ignore_connections,
-                              &error_msg);
-        /* If splitting on the right, we can always delete the old strip. */
-        to_remove.add(strip);
-      }
-    }
+  for (Strip *strip : strips_to_split) {
+    gap_removal_boundary[0] = math::min(gap_removal_boundary[0], strip->left_handle());
+    gap_removal_boundary[1] = math::max(gap_removal_boundary[1], strip->right_handle(scene));
   }
 
+  const char *error_msg = nullptr;
+  /* Step 1: Split every strip the box touches at the left edge of the box. */
+  seq::edit_strips_split(bmain,
+                         scene,
+                         ed->current_strips(),
+                         strips_to_split,
+                         rect_frames[0],
+                         method,
+                         include,
+                         &error_msg);
+
   /* Edge case early return where box rect is too thin to cut gaps.
-   * In this case, the operator should have only split strips with none marked for deletion. */
+   * In this case, the operator should only split strips with nothing marked for deletion. */
   if (rect_frames[0] == rect_frames[1]) {
-    BLI_assert(to_remove.size() == 0);
     return OPERATOR_FINISHED;
+  }
+
+  /* Step 2: New strips have been generated from the left split, so recalculate
+   * #strips_to_split and split at the right edge of the box this time. */
+  strips_to_split = strips_to_split_get(only_selected);
+  seq::edit_strips_split(bmain,
+                         scene,
+                         ed->current_strips(),
+                         strips_to_split,
+                         rect_frames[1],
+                         method,
+                         include,
+                         &error_msg);
+
+  /* Step 3: Recalculate #strips_to_split once more, and mark all the strip content that lies in
+   * the box's frame range for deletion. */
+  for (Strip *strip : strips_to_split_get(only_selected)) {
+    if (strip->left_handle() >= rect_frames[0] && strip->right_handle(scene) <= rect_frames[1]) {
+      to_remove.add(strip);
+    }
   }
 
   if (to_remove.size() == 0) {
@@ -2307,9 +2277,6 @@ static wmOperatorStatus sequencer_box_blade_exec(bContext *C, wmOperator *op)
       }
     }
 
-    const seq::StripRelation include = ignore_connections ?
-                                           seq::StripRelation::EffectChain :
-                                           seq::StripRelation::ConnectedEffectChain;
     seq::expand_strips(ed, to_offset, include);
 
     for (Strip *strip : to_offset) {
