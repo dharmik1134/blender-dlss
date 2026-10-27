@@ -45,10 +45,16 @@ using FieldInputPtr = ImplicitSharingPtr<FieldInput>;
 using FieldOperationPtr = ImplicitSharingPtr<FieldOperation>;
 using FieldInputsPtr = ImplicitSharingPtr<FieldInputs>;
 template<typename T> class Field;
+class GListField;
+template<typename T> class ListField;
 
 /**
  * A field with a type that is only known at runtime which can be accessed through the #cpp_type
  * method. If the type is known at compile time, it is recommended to use #Field<T> instead.
+ *
+ * The field may output a list of values for every element instead of a single value, see
+ * #data_type. #Field<T> only references fields that output a single value, #GListField and
+ * #ListField<T> only reference fields that output a list.
  *
  * It is designed to support various internal storage representations to avoid unnecessary
  * allocations or reference counting in many common cases.
@@ -248,6 +254,53 @@ template<typename T> class Field {
   template<typename InputT> const InputT *get_input_if() const;
   uint64_t hash() const;
   static Field from_non_owning_ref(const Field &field);
+};
+
+/**
+ * A field that outputs a list of values for every element. This just stores a #GField, but makes
+ * it explicit that the field can't be used where a single value per element is expected.
+ */
+class GListField {
+ private:
+  GField field_;
+
+ public:
+  explicit GListField(GField field);
+
+  /** Same as corresponding #GField constructors. */
+  explicit GListField(FieldInputPtr node);
+  explicit GListField(FieldOperationPtr node, int output_i = 0);
+  template<typename InputT, typename... Args> static GListField from_input(Args &&...args);
+
+  /** This is implicitly cast to #GField which is always valid. */
+  operator const GField &() const;
+
+  /** The type of the values in the lists. */
+  const CPPType &cpp_type() const;
+
+  bool depends_on_input() const;
+
+  template<typename T> const ListField<T> &typed() const;
+};
+
+/** A version of #GListField that should be used when the value type is known at compile time. */
+template<typename T> class ListField {
+ public:
+  using base_type = T;
+
+ private:
+  GListField field_;
+
+ public:
+  /** Same as corresponding #GListField constructors. */
+  explicit ListField(FieldInputPtr node);
+  explicit ListField(FieldOperationPtr node, int output_i = 0);
+  template<typename InputT, typename... Args> static ListField from_input(Args &&...args);
+
+  operator const GListField &() const;
+  operator const GField &() const;
+
+  bool depends_on_input() const;
 };
 
 /**
@@ -634,14 +687,14 @@ template<typename T> inline Field<T>::operator const GField &() const
 template<typename T> inline const Field<T> &GField::typed() const
 {
   static_assert(sizeof(GField) == sizeof(Field<T>));
-  BLI_assert(this->cpp_type().is<T>());
+  BLI_assert(this->data_type() == mf::DataType::ForSingle<T>());
   return reinterpret_cast<const Field<T> &>(*this);
 }
 
 template<typename T> inline Field<T> &GField::typed()
 {
   static_assert(sizeof(GField) == sizeof(Field<T>));
-  BLI_assert(this->cpp_type().is<T>());
+  BLI_assert(this->data_type() == mf::DataType::ForSingle<T>());
   return reinterpret_cast<Field<T> &>(*this);
 }
 
@@ -654,11 +707,85 @@ template<typename T> inline Field<T>::Field() : field_(CPPType::get<T>()) {}
 
 template<typename T> inline Field<T>::Field(FieldInputPtr node) : field_(GField(std::move(node)))
 {
+  BLI_assert(field_.data_type() == mf::DataType::ForSingle<T>());
 }
 template<typename T>
 inline Field<T>::Field(FieldOperationPtr node, const int output_i)
     : field_(GField(std::move(node), output_i))
 {
+  BLI_assert(field_.data_type() == mf::DataType::ForSingle<T>());
+}
+
+inline GListField::GListField(GField field) : field_(std::move(field))
+{
+  BLI_assert(field_.data_type().is_vector());
+}
+inline GListField::GListField(FieldInputPtr node) : GListField(GField(std::move(node))) {}
+inline GListField::GListField(FieldOperationPtr node, const int output_i)
+    : GListField(GField(std::move(node), output_i))
+{
+}
+
+template<typename InputT, typename... Args>
+inline GListField GListField::from_input(Args &&...args)
+{
+  return GListField(GField::from_input<InputT>(std::forward<Args>(args)...));
+}
+
+inline GListField::operator const GField &() const
+{
+  return field_;
+}
+
+inline const CPPType &GListField::cpp_type() const
+{
+  return field_.cpp_type();
+}
+
+inline bool GListField::depends_on_input() const
+{
+  return field_.depends_on_input();
+}
+
+template<typename T> inline const ListField<T> &GListField::typed() const
+{
+  static_assert(sizeof(GListField) == sizeof(ListField<T>));
+  BLI_assert(this->cpp_type().is<T>());
+  return reinterpret_cast<const ListField<T> &>(*this);
+}
+
+template<typename T>
+inline ListField<T>::ListField(FieldInputPtr node) : field_(GListField(std::move(node)))
+{
+  BLI_assert(field_.cpp_type().is<T>());
+}
+template<typename T>
+inline ListField<T>::ListField(FieldOperationPtr node, const int output_i)
+    : field_(GListField(std::move(node), output_i))
+{
+  BLI_assert(field_.cpp_type().is<T>());
+}
+
+template<typename T>
+template<typename InputT, typename... Args>
+inline ListField<T> ListField<T>::from_input(Args &&...args)
+{
+  return GListField::from_input<InputT>(std::forward<Args>(args)...).template typed<T>();
+}
+
+template<typename T> inline ListField<T>::operator const GListField &() const
+{
+  return field_;
+}
+
+template<typename T> inline ListField<T>::operator const GField &() const
+{
+  return field_;
+}
+
+template<typename T> inline bool ListField<T>::depends_on_input() const
+{
+  return field_.depends_on_input();
 }
 
 inline bool GField::depends_on_input() const

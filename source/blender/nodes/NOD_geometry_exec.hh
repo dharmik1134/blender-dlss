@@ -66,6 +66,7 @@ using fn::FieldEvaluator;
 using fn::FieldInput;
 using fn::FieldOperation;
 using fn::GField;
+using fn::GListField;
 
 class NodeAttributeFilter : public AttributeFilter {
  private:

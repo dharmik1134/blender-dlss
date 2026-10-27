@@ -217,7 +217,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   bke::SocketValueVariant index = params.extract_input<bke::SocketValueVariant>("Index"_ustr);
   bke::SocketValueVariant list_value = params.extract_input<bke::SocketValueVariant>("List"_ustr);
   if (list_value.is_list_field()) {
-    fn::GField list_field = list_value.extract_list_field();
+    fn::GListField list_field = list_value.extract_list_field();
     auto fn = std::make_shared<SampleListIndexFunction>(list_field.cpp_type());
     bke::SocketValueVariant output_value;
     std::string error_message;

@@ -97,14 +97,14 @@ class SingleValueToListFunction : public mf::MultiFunction {
 
 }  // namespace
 
-fn::GField single_field_to_list_field(fn::GField field)
+fn::GListField single_field_to_list_field(fn::GField field)
 {
   BLI_assert(field.data_type().is_single());
   auto fn = std::make_shared<SingleValueToListFunction>(field.cpp_type());
-  return fn::GField(fn::FieldOperation::from(std::move(fn), {std::move(field)}), 0);
+  return fn::GListField(fn::FieldOperation::from(std::move(fn), {std::move(field)}), 0);
 }
 
-std::optional<fn::GField> list_to_constant_field(GListPtr list)
+std::optional<fn::GListField> list_to_constant_field(GListPtr list)
 {
   if (!list) {
     return std::nullopt;
@@ -114,12 +114,11 @@ std::optional<fn::GField> list_to_constant_field(GListPtr list)
     return std::nullopt;
   }
   auto fn = std::make_shared<ConstantListFunction>(std::move(list));
-  return fn::GField(fn::FieldOperation::from(std::move(fn), {}), 0);
+  return fn::GListField(fn::FieldOperation::from(std::move(fn), {}), 0);
 }
 
-GListPtr constant_list_field_to_list(const fn::GField &field)
+GListPtr constant_list_field_to_list(const fn::GListField &field)
 {
-  BLI_assert(field.data_type().is_vector());
   if (field.depends_on_input()) {
     return {};
   }

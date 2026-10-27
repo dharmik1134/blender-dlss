@@ -479,7 +479,7 @@ static void execute_multi_function_on_value_variant__field(
     }
     /* Single values and ordinary fields become lists with a single value per element. */
     input_fields.append(param_type.data_type().is_vector() ?
-                            input_values[input_i]->extract_list_field() :
+                            GField(input_values[input_i]->extract_list_field()) :
                             input_values[input_i]->extract<GField>());
     input_i++;
   }

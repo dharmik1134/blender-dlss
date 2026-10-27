@@ -259,9 +259,9 @@ static void node_geo_exec(GeoNodeExecParams params)
   Field<int> count_field = params.extract_input<Field<int>>("Count"_ustr);
 
   params.set_output("Index"_ustr,
-                    GField::from_input<IndexOfNearestFieldInput>(std::move(position_field),
-                                                                 std::move(group_field),
-                                                                 std::move(count_field)));
+                    GListField::from_input<IndexOfNearestFieldInput>(std::move(position_field),
+                                                                     std::move(group_field),
+                                                                     std::move(count_field)));
 }
 
 static void node_register()

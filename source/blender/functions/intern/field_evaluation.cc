@@ -560,10 +560,9 @@ void evaluate_constant_field(const GField &field, void *r_value)
   varrays[0].get_to_uninitialized(0, r_value);
 }
 
-GArray<> evaluate_constant_list_field(const GField &field)
+GArray<> evaluate_constant_list_field(const GListField &field)
 {
   const CPPType &type = field.cpp_type();
-  BLI_assert(field.data_type().is_vector());
   if (field.depends_on_input()) {
     return GArray<>(type);
   }

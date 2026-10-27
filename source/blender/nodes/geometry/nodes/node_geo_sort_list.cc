@@ -181,7 +181,7 @@ class SortListFunction : public mf::MultiFunction {
   }
 };
 
-static void exec_list_field(GeoNodeExecParams &params, fn::GField list_field)
+static void exec_list_field(GeoNodeExecParams &params, fn::GListField list_field)
 {
   bke::SocketValueVariant selection = params.extract_input<bke::SocketValueVariant>(
       "Selection"_ustr);

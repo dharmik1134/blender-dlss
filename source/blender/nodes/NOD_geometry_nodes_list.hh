@@ -27,7 +27,7 @@ using bke::is_ListPtr_v;
  * \return An empty optional if the values of the list can't be stored in a field, e.g. because
  * they are geometries.
  */
-std::optional<fn::GField> list_to_constant_field(GListPtr list);
+std::optional<fn::GListField> list_to_constant_field(GListPtr list);
 
 /**
  * Evaluate a field that outputs a list for every element into a single list. Only works if the
@@ -35,13 +35,13 @@ std::optional<fn::GField> list_to_constant_field(GListPtr list);
  *
  * \return A null pointer if the field is context dependent.
  */
-GListPtr constant_list_field_to_list(const fn::GField &field);
+GListPtr constant_list_field_to_list(const fn::GListField &field);
 
 /**
  * Wrap a field that outputs a single value in a field that outputs a list containing just that
  * value for every element. This allows single values and ordinary fields to be used where a list
  * field is expected.
  */
-fn::GField single_field_to_list_field(fn::GField field);
+fn::GListField single_field_to_list_field(fn::GField field);
 
 }  // namespace blender::nodes

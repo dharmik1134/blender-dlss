@@ -84,12 +84,10 @@ static void node_geo_exec(GeoNodeExecParams params)
 {
   bke::SocketValueVariant value = params.extract_input<bke::SocketValueVariant>("List"_ustr);
   if (value.is_list_field()) {
-    fn::GField list_field = value.extract_list_field();
-    const CPPType &base_type = list_field.cpp_type();
-    auto fn = std::make_shared<ListLengthFunction>(base_type);
-    params.set_output(
-        "Length"_ustr,
-        fn::Field<int>(fn::FieldOperation::from(std::move(fn), {std::move(list_field)}), 0));
+    const fn::GListField list_field = value.extract_list_field();
+    auto fn = std::make_shared<ListLengthFunction>(list_field.cpp_type());
+    params.set_output("Length"_ustr,
+                      fn::Field<int>(fn::FieldOperation::from(std::move(fn), {list_field}), 0));
     return;
   }
   const GListPtr list = value.extract<GListPtr>();

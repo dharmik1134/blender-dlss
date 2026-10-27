@@ -203,7 +203,7 @@ void evaluate_constant_field(const GField &field, void *r_value);
  * Unlike single values, list fields can't be evaluated in a context yet, so this is only valid for
  * fields that don't depend on any context input. An empty array is returned otherwise.
  */
-GArray<> evaluate_constant_list_field(const GField &field);
+GArray<> evaluate_constant_list_field(const GListField &field);
 
 template<typename T> T evaluate_constant_field(const Field<T> &field)
 {

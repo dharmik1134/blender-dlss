@@ -19,7 +19,8 @@ namespace blender {
 
 namespace fn {
 class GField;
-}
+class GListField;
+}  // namespace fn
 namespace bke::volume_grid {
 class GVolumeGrid;
 }
@@ -151,6 +152,8 @@ class SocketValueVariant {
 
   /** Create a new #SocketValueVariant from the given value. */
   template<typename T> static SocketValueVariant from(T &&value);
+  /** List fields are stored as a #fn::GField, see #is_list_field. */
+  static SocketValueVariant from(fn::GListField field);
 
   /** Replace the stored value by constructing the given type in the storage. */
   template<typename T, typename... Args> T &emplace(Args &&...args);
@@ -232,7 +235,7 @@ class SocketValueVariant {
    * This is separate from `extract<fn::GField>` because that always returns a field that outputs
    * a single value, which is what almost all callers expect.
    */
-  fn::GField extract_list_field();
+  fn::GListField extract_list_field();
 
   /** Also see GeomtrySet::ensure_owns_direct_data. */
   void ensure_owns_direct_data();
