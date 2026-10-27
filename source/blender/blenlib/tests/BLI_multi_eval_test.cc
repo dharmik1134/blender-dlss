@@ -126,7 +126,7 @@ TEST(MultiEval, UnrollAttribute)
   const Array<int> in{1, 2, 3, 4, 5, 6, 7, 8};
   Array<int> out(8);
 
-  evaluate_element_wise<"io", MultiEvalCompilerAttributes{.unroll = true}>(
+  evaluate_element_wise<"io", MultiEvalCompilerAttributes{.unroll = 4}>(
       [](const int a, int &r_out) { r_out = a * a; }, in.size(), in, out);
 
   EXPECT_EQ(out[0], 1);

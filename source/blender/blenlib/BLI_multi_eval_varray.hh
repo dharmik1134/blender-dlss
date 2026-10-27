@@ -66,8 +66,11 @@ template<MultiEvalCompilerAttributes Attrs = {}> struct MaterializedT {
   static constexpr MultiEvalCompilerAttributes materialize_attributes = Attrs;
 };
 using Materialized = MaterializedT<>;
-using MaterializeOptimize =
-    MaterializedT<MultiEvalCompilerAttributes{.flatten = true, .unroll = true}>;
+template<int UnrollAmount>
+using MaterializedUnroll = MaterializedT<MultiEvalCompilerAttributes{.unroll = UnrollAmount}>;
+template<int UnrollAmount>
+using MaterializeFlattenUnroll =
+    MaterializedT<MultiEvalCompilerAttributes{.flatten = true, .unroll = UnrollAmount}>;
 
 /**
  * The most efficient preset, but also potentially generates a lot of code (exponential in the

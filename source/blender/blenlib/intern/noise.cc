@@ -2618,7 +2618,7 @@ void white_noise_float_1d(const IndexMask &mask,
 {
   multi_eval::evaluate_element_wise_varray<"io">(
       [](const float &k, float &r_out) { r_out = hash_float_to_float(k); },
-      multi_eval::exec_presets::MaterializeOptimize(),
+      multi_eval::exec_presets::MaterializeFlattenUnroll<4>(),
       mask,
       ks,
       r_values);
@@ -2630,7 +2630,7 @@ void white_noise_float_2d(const IndexMask &mask,
 {
   multi_eval::evaluate_element_wise_varray<"i#o">(
       [](const float3 &k, float &r_out) { r_out = hash_float_to_float(float2(k.x, k.y)); },
-      multi_eval::exec_presets::MaterializeOptimize(),
+      multi_eval::exec_presets::MaterializeFlattenUnroll<4>(),
       mask,
       ks,
       r_values);
@@ -2642,7 +2642,7 @@ void white_noise_float_3d(const IndexMask &mask,
 {
   multi_eval::evaluate_element_wise_varray<"i#o">(
       [](const float3 &k, float &r_out) { r_out = hash_float_to_float(k); },
-      multi_eval::exec_presets::MaterializeOptimize(),
+      multi_eval::exec_presets::MaterializeFlattenUnroll<4>(),
       mask,
       ks,
       r_values);
@@ -2657,7 +2657,7 @@ void white_noise_float_4d(const IndexMask &mask,
       [](const float3 &vector, const float w, float &r_out) {
         r_out = hash_float_to_float(float4(vector.x, vector.y, vector.z, w));
       },
-      multi_eval::exec_presets::MaterializeOptimize(),
+      multi_eval::exec_presets::MaterializeFlattenUnroll<4>(),
       mask,
       vectors,
       ws,
@@ -2673,7 +2673,7 @@ void white_noise_color_1d(const IndexMask &mask,
         const float3 c = hash_float_to_float3(k);
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      multi_eval::exec_presets::MaterializeOptimize(),
+      multi_eval::exec_presets::MaterializeFlattenUnroll<4>(),
       mask,
       ks,
       r_values);
@@ -2688,7 +2688,7 @@ void white_noise_color_2d(const IndexMask &mask,
         const float3 c = hash_float_to_float3(float2(k.x, k.y));
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      multi_eval::exec_presets::MaterializeOptimize(),
+      multi_eval::exec_presets::MaterializeFlattenUnroll<4>(),
       mask,
       ks,
       r_values);
@@ -2703,7 +2703,7 @@ void white_noise_color_3d(const IndexMask &mask,
         const float3 c = hash_float_to_float3(k);
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      multi_eval::exec_presets::MaterializeOptimize(),
+      multi_eval::exec_presets::MaterializeFlattenUnroll<4>(),
       mask,
       ks,
       r_values);
@@ -2719,7 +2719,7 @@ void white_noise_color_4d(const IndexMask &mask,
         const float3 c = hash_float_to_float3(float4(vector.x, vector.y, vector.z, w));
         r_out = ColorGeometry4f(c[0], c[1], c[2], 1.0f);
       },
-      multi_eval::exec_presets::MaterializeOptimize(),
+      multi_eval::exec_presets::MaterializeFlattenUnroll<4>(),
       mask,
       vectors,
       ws,

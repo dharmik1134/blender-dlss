@@ -9,6 +9,7 @@
 #include "BLI_fixed_string.hh"
 #include "BLI_memory_utils.hh"
 #include "BLI_structure_of_array_pointer.hh"
+#include "BLI_unroll.hh"
 
 namespace blender::multi_eval {
 
@@ -130,9 +131,9 @@ struct MultiEvalCompilerAttributes {
    */
   bool flatten = false;
   /**
-   * Explicit loop unrolling can be beneficial in hot loops.
+   * Manual loop unrolling factor using #unroll. Values <= 1 disable explicit unrolling.
    */
-  bool unroll = false;
+  int unroll = 0;
 };
 
 namespace detail {
@@ -191,7 +192,7 @@ inline void store_soa_to_pointers(const ArgsTuple &args_tuple,
   ((std::get<Offset + ArgI>(args_tuple)[i] = std::get<ArgI>(soa_components)), ...);
 }
 
-template<bool UnrollLoop,
+template<int UnrollAmount,
          typename ElementFn,
          size_t... ParamI,
          typename... ParamTags,
@@ -246,23 +247,14 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
         ...);
   };
 
-  if constexpr (UnrollLoop) {
-#if defined(__clang__)
-    /* 4 is a little arbitrary but seems to be a usual number. This could be made configurable but
-     * that's not worth it currently. */
-    _Pragma("clang loop unroll_count(4)")
-#elif defined(__GNUC__)
-    _Pragma("GCC unroll 4")
-#endif
-        for (int64_t i = 0; i < size; i++)
-    {
-      process_index(i);
+  int64_t i = 0;
+  if constexpr (UnrollAmount > 1) {
+    for (; i + UnrollAmount <= size; i += UnrollAmount) {
+      unroll<UnrollAmount>([&](const int64_t j) { process_index(i + j); });
     }
   }
-  else {
-    for (int64_t i = 0; i < size; i++) {
-      process_index(i);
-    }
+  for (; i < size; i++) {
+    process_index(i);
   }
 }
 
@@ -308,14 +300,14 @@ template<typename ParamTag, typename T> inline auto to_eval_pointer_args(T &&v)
  * auto-vectorization. #noinline helps GCC to vectorize because the function contains only one
  * obvious loop instead of being embedded into a much larger parent function.
  */
-template<bool UnrollLoop, typename ElementFn, typename... ParamTags, typename... Args>
+template<int UnrollAmount, typename ElementFn, typename... ParamTags, typename... Args>
 [[gnu::flatten, gnu::noinline]] inline void evaluate_element_wise_flattened(
     const ElementFn &element_fn,
     TypeSequence<ParamTags...> param_tags,
     const int64_t size,
     Args *__restrict... args)
 {
-  evaluate_element_wise_impl<UnrollLoop>(
+  evaluate_element_wise_impl<UnrollAmount>(
       element_fn, param_tags, std::index_sequence_for<ParamTags...>(), size, args...);
 }
 
