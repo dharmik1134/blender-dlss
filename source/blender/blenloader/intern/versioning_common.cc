@@ -810,19 +810,28 @@ void do_version_image_datablock_strips(Main *bmain, Scene *scene)
         continue;
       }
 
-      StripElem *s_elem = &strip->data->stripdata[0];
 
+      StripElem *s_elem = &strip->data->stripdata[0];
+ 
       char filepath[FILE_MAX];
       BLI_path_join(filepath, sizeof(filepath), strip->data->dirpath, s_elem->filename);
+        
+      Image *image = BKE_image_load_exists(bmain, filepath);;
+        
+      if (strip->data->stripdata_num > 1) {
+        image->source = IMA_SRC_SEQUENCE;
+      } else {
+        image->source = IMA_SRC_FILE;
+      }
+      
 
-      Image *img = BKE_image_load_exists(bmain, filepath);
-      img->source = IMA_SRC_FILE;
 
       strip->data->dirpath[0] = '\0';
       MEM_delete(strip->data->stripdata);
+      strip->data->stripdata = nullptr;
 
-      strip->image = img;
-      id_us_ensure_real(id_cast<ID *>(img));
+      strip->image = image;
+      id_us_ensure_real(id_cast<ID *>(image));
 
       seq::relations_invalidate_cache(scene, strip);
       seq::strip_lookup_invalidate(scene->ed);

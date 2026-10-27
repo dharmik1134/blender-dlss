@@ -254,18 +254,12 @@ void add_image_load_file(Scene *scene, Strip *strip, size_t strip_frame, const c
 void add_image_init_alpha_mode(Main *bmain, Scene *scene, Strip *strip)
 {
   if (strip->data && strip->data->stripdata) {
-    char filepath[FILE_MAX];
     ImBuf *ibuf;
-
-    BLI_path_join(
-        filepath, sizeof(filepath), strip->data->dirpath, strip->data->stripdata->filename);
-    BLI_path_abs(filepath, ID_BLEND_PATH(bmain, &scene->id));
+    void *lock;
 
     /* Initialize input color space. */
     if (strip->type == STRIP_TYPE_IMAGE) {
-      ibuf = IMB_load_image_from_filepath(filepath,
-                                          ImBufFlags::Test | ImBufFlags::AlphaDetect,
-                                          strip->data->colorspace_settings.name);
+      ibuf = BKE_image_acquire_ibuf(strip->image, &scene->ed->image_user, &lock);
 
       /* Byte images are default to straight alpha, however sequencer
        * works in pre-multiply space, so mark strip to be pre-multiplied first. */
@@ -275,7 +269,7 @@ void add_image_init_alpha_mode(Main *bmain, Scene *scene, Strip *strip)
           strip->alpha_mode = SEQ_ALPHA_PREMUL;
         }
 
-        IMB_freeImBuf(ibuf);
+        BKE_image_release_ibuf(strip->image, ibuf, lock);
       }
     }
   }

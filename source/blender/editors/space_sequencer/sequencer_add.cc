@@ -1750,10 +1750,9 @@ static bool sequencer_load_images_from_path(bContext *C, wmOperator *op, seq::Lo
     } else {
       int len = RNA_int_get(op->ptr, "length");
       strip->content_length_set(len);
-
     }
 
-    // seq::add_image_init_alpha_mode(bmain, scene, strip);
+    seq::add_image_init_alpha_mode(bmain, scene, strip);
 
     seq_load_apply_generic_options(C, op, strip);
     // load_data.start_frame += seq::transform_single_image_check(strip) ? load_data.image.length :

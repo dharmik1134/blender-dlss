@@ -768,9 +768,12 @@ static Strip *strip_duplicate(StripDuplicateContext &ctx,
       strip_new->image = reinterpret_cast<Image *>(BKE_id_copy_for_duplicate(
           ctx.bmain, reinterpret_cast<ID *>(image_old), USER_DUP_LINKED_ID, LIB_ID_COPY_DEFAULT));
     }
+
     if ((ctx.copy_flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
-      id_us_plus(&strip_new->image->id);
+      id_us_plus(&strip_new->clip->id);
     }
+
+    strip_new->data->stripdata = nullptr;
   }
   else if (strip->is_effect()) {
     EffectHandle sh = strip_effect_handle_get(strip);
@@ -1062,6 +1065,16 @@ static bool strip_read_data_cb(Strip *strip, void *user_data)
   BLO_read_struct(reader, StripData, &strip->data);
   if (strip->data) {
     switch (strip->type) {
+       case STRIP_TYPE_IMAGE: {
+        /* Avoid using `strip->data->stripdata_num` since it is initialized by versioning code. */
+        const int count = strip->data->stripdata_num == 0 ?
+                              strip->anim_startofs + strip->len + strip->anim_endofs :
+                              strip->data->stripdata_num;
+        if (!BLO_read_array(reader, &strip->data->stripdata, count)) {
+          strip->data->stripdata_num = 0;
+        }
+        break;
+      }
       case STRIP_TYPE_MOVIE:
       case STRIP_TYPE_SOUND:
       case STRIP_TYPE_SOUND_HD: {
