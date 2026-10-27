@@ -661,6 +661,17 @@ void item_write_struct(BlendWriter *writer, bNodeTreeInterfaceItem &item)
   }
 }
 
+static size_t item_struct_size(const bNodeTreeInterfaceItem &item)
+{
+  switch (item.item_type) {
+    case NodeTreeInterfaceItemType::Socket:
+      return sizeof(bNodeTreeInterfaceSocket);
+    case NodeTreeInterfaceItemType::Panel:
+      return sizeof(bNodeTreeInterfacePanel);
+  }
+  return sizeof(bNodeTreeInterfaceItem);
+}
+
 static void item_read_data(BlendDataReader *reader, bNodeTreeInterfaceItem &item)
 {
   switch (item.item_type) {
@@ -692,9 +703,10 @@ static void item_read_data(BlendDataReader *reader, bNodeTreeInterfaceItem &item
       BLO_read_pointer_array_and_validate_size(reader, &panel.items_array, &panel.items_num);
 
       /* Read the direct-data for each interface item if possible. The pointer becomes null if the
-       * struct type is not known. */
+       * struct type is not known, or the data is too small for its type. */
       for (const int i : IndexRange(panel.items_num)) {
-        BLO_read_struct(reader, bNodeTreeInterfaceItem, &panel.items_array[i]);
+        BLO_read_struct_with_type_size<bNodeTreeInterfaceItem>(
+            reader, &panel.items_array[i], item_struct_size);
       }
       /* Forward compatibility: Discard unknown tree interface item types that may be introduced in
        * the future. Their pointer is set to null above. */
@@ -1402,7 +1414,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
 
     case SOCK_FLOAT: {
       bNode *node = bke::node_add_node(&C, dst_tree, "ShaderNodeValue"_ustr);
-      bNodeSocket *socket = static_cast<bNodeSocket *>(node->outputs.first);
+      bNodeSocket *socket = node->outputs.first();
       socket_value_copy_content(SOCK_FLOAT, socket->default_value, value, true);
       anim_basepaths.append(
           {src_property_path, get_socket_property_path(dst_tree, *socket, "default_value")});
@@ -1432,7 +1444,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
       switch (dst_tree.type) {
         case NTREE_COMPOSIT: {
           bNode *node = bke::node_add_node(&C, dst_tree, "CompositorNodeRGB"_ustr);
-          bNodeSocket *socket = static_cast<bNodeSocket *>(node->outputs.first);
+          bNodeSocket *socket = node->outputs.first();
           *socket->default_value_typed<bNodeSocketValueFloat>() =
               *static_cast<const bNodeSocketValueFloat *>(value);
           anim_basepaths.append(
@@ -1441,7 +1453,7 @@ bNode *create_proxy_const_input_node(const eNodeSocketDatatype socket_type,
         }
         case NTREE_SHADER: {
           bNode *node = bke::node_add_node(&C, dst_tree, "ShaderNodeRGB"_ustr);
-          bNodeSocket *socket = static_cast<bNodeSocket *>(node->outputs.first);
+          bNodeSocket *socket = node->outputs.first();
           *socket->default_value_typed<bNodeSocketValueFloat>() =
               *static_cast<const bNodeSocketValueFloat *>(value);
           anim_basepaths.append(
@@ -1680,13 +1692,13 @@ bNode *create_proxy_converter_node(const eNodeSocketDatatype socket_type,
   BKE_ntree_update_tag_node_property(&dst_tree, proxy_node);
   BKE_ntree_update_after_single_tree_change(*CTX_data_main(&C), dst_tree);
 
-  bNodeSocket *socket = static_cast<bNodeSocket *>(proxy_node->inputs.first);
+  bNodeSocket *socket = proxy_node->inputs.first();
   bke::socket_value_copy_content(socket->type, socket->default_value, src_value, true);
 
   proxy_node->flag |= NODE_COLLAPSED;
 
   if (src_socket) {
-    bNodeSocket &proxy_socket = *static_cast<bNodeSocket *>(proxy_node->inputs.first);
+    bNodeSocket &proxy_socket = *proxy_node->inputs.first();
     anim_basepaths.append(
         {socket_basepath(src_tree, *src_socket), socket_basepath(dst_tree, proxy_socket)});
   }
@@ -1755,6 +1767,11 @@ void bNodeTreeInterface::write(BlendWriter *writer)
 
 void bNodeTreeInterface::read_data(BlendDataReader *reader)
 {
+  /* Root item must be a panel, not checked elsewhere because it is embedded. */
+  if (this->root_panel.item.item_type != NodeTreeInterfaceItemType::Panel) {
+    BLO_read_data_invalidate(reader, "Corrupt .blend file, invalid node tree interface.");
+    this->root_panel = bNodeTreeInterfacePanel();
+  }
   item_types::item_read_data(reader, this->root_panel.item);
 
   this->runtime = MEM_new<bke::bNodeTreeInterfaceRuntime>(__func__);

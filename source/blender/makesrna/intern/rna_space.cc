@@ -17,6 +17,7 @@
 #include "BKE_geometry_set.hh"
 #include "BKE_movieclip.hh"
 #include "BKE_object_types.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "ED_asset.hh"
 #include "ED_buttons.hh"
@@ -187,7 +188,7 @@ const EnumPropertyItem rna_enum_space_type_items[] = {
     {SPACE_PROJECT,
      "PROJECT",
      ICON_PROJECT,
-     "Project Setup",
+     "Project Settings",
      "Manage the current Blender project"},
     {0, nullptr, 0, nullptr, nullptr},
 };
@@ -599,10 +600,15 @@ const EnumPropertyItem rna_enum_clip_editor_mode_items[] = {
  */
 const EnumPropertyItem buttons_context_items[] = {
     {BCONTEXT_TOOL, "TOOL", ICON_TOOL_SETTINGS, "Tool", "Active Tool and Workspace settings"},
-    {BCONTEXT_SCENE, "SCENE", ICON_SCENE_DATA, "Scene", "Scene Properties"},
     {BCONTEXT_RENDER, "RENDER", ICON_SCENE, "Render", "Render Properties"},
     {BCONTEXT_OUTPUT, "OUTPUT", ICON_OUTPUT, "Output", "Output Properties"},
+    {BCONTEXT_SCENE, "SCENE", ICON_SCENE_DATA, "Scene", "Scene Properties"},
     {BCONTEXT_VIEW_LAYER, "VIEW_LAYER", ICON_RENDER_RESULT, "View Layer", "View Layer Properties"},
+    {BCONTEXT_COMPOSITOR,
+     "COMPOSITOR",
+     ICON_NODE_COMPOSITING,
+     "Compositor & Effects",
+     "Procedural scene post-processing"},
     {BCONTEXT_WORLD, "WORLD", ICON_WORLD, "World", "World Properties"},
     {BCONTEXT_COLLECTION, "COLLECTION", ICON_GROUP, "Collection", "Collection Properties"},
     {BCONTEXT_OBJECT, "OBJECT", ICON_OBJECT_DATA, "Object", "Object Properties"},
@@ -630,11 +636,6 @@ const EnumPropertyItem buttons_context_items[] = {
      ICON_SEQ_STRIP_MODIFIER,
      "Strip Modifiers",
      "Strip Modifier Properties"},
-    {BCONTEXT_COMPOSITOR,
-     "COMPOSITOR",
-     ICON_NODE_COMPOSITING,
-     "Compositor & Effects",
-     "Procedural scene post-processing"},
     {0, nullptr, 0, nullptr, nullptr},
 };
 
@@ -743,6 +744,7 @@ static const EnumPropertyItem spreadsheet_table_id_type_items[] = {
 #  include "BKE_paint.hh"
 #  include "BKE_preferences.h"
 #  include "BKE_scene.hh"
+#  include "BKE_scene_context.hh"
 #  include "BKE_screen.hh"
 #  include "BKE_studiolight.h"
 #  include "BKE_workspace.hh"
@@ -1247,7 +1249,7 @@ static void rna_SpaceView3D_camera_update(Main *bmain, Scene *scene, PointerRNA 
 {
   View3D *v3d = static_cast<View3D *>(ptr->data);
   if (v3d->scenelock && scene != nullptr) {
-    wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+    wmWindowManager *wm = bmain->wm.first();
 
     scene->camera = v3d->camera;
     WM_windows_scene_data_sync(&wm->windows, scene);
@@ -1266,7 +1268,7 @@ static void rna_SpaceView3D_use_local_camera_set(PointerRNA *ptr, bool value)
     if (!bmain) {
       return;
     }
-    Scene *scene = ED_screen_scene_find(screen, static_cast<wmWindowManager *>(bmain->wm.first));
+    Scene *scene = ED_screen_scene_find(screen, bmain->wm.first());
     /* nullptr if the screen isn't in an active window (happens when setting from Python).
      * This could be moved to the update function, in that case the scene won't relate to the
      * screen so keep it working this way. */
@@ -1284,7 +1286,7 @@ static float rna_View3DOverlay_GridScaleUnit_get(PointerRNA *ptr)
   if (!bmain) {
     return 1.0f;
   }
-  Scene *scene = ED_screen_scene_find(screen, static_cast<wmWindowManager *>(bmain->wm.first));
+  Scene *scene = ED_screen_scene_find(screen, bmain->wm.first());
   if (scene != nullptr) {
     return ED_view3d_grid_scale(scene, v3d, nullptr);
   }
@@ -1300,9 +1302,10 @@ static PointerRNA rna_SpaceView3D_region_3d_get(PointerRNA *ptr)
   ScrArea *area = rna_area_from_space(ptr);
   void *regiondata = nullptr;
   if (area) {
-    ListBaseT<ARegion> *regionbase = (area->spacedata.first == v3d) ? &area->regionbase :
-                                                                      &v3d->regionbase;
-    ARegion *region = static_cast<ARegion *>(regionbase->last); /* always last in list, weak. */
+    ListBaseT<ARegion> *regionbase = (area->spacedata.first_as<View3D>() == v3d) ?
+                                         &area->regionbase :
+                                         &v3d->regionbase;
+    ARegion *region = regionbase->last(); /* always last in list, weak. */
     regiondata = region->regiondata;
   }
 
@@ -1350,7 +1353,8 @@ static void rna_SpaceView3D_region_quadviews_begin(CollectionPropertyIterator *i
   int i = 3;
 
   ARegion *region = static_cast<ARegion *>(
-      ((area && area->spacedata.first == v3d) ? &area->regionbase : &v3d->regionbase)->last);
+      ((area && area->spacedata.first_as<View3D>() == v3d) ? &area->regionbase : &v3d->regionbase)
+          ->last());
   ListBaseT<ARegion> lb = {nullptr, nullptr};
 
   if (region && region->alignment == RGN_ALIGN_QSPLIT) {
@@ -1359,7 +1363,7 @@ static void rna_SpaceView3D_region_quadviews_begin(CollectionPropertyIterator *i
     }
 
     if (i < 0) {
-      lb.first = region;
+      lb.first_ = region;
     }
   }
 
@@ -1401,7 +1405,7 @@ static void rna_RegionView3D_quadview_clip_update(Main * /*main*/,
 static RenderEngine *rna_RegionView3D_engine_get(const PointerRNA *ptr)
 {
   const RegionView3D *rv3d = static_cast<RegionView3D *>(ptr->data);
-  return rv3d->view_render ? RE_view_engine_get(rv3d->view_render) : nullptr;
+  return rv3d->runtime->view_render ? RE_view_engine_get(rv3d->runtime->view_render) : nullptr;
 }
 
 static bool rna_RegionView3D_pause_render_get(PointerRNA *ptr)
@@ -1423,8 +1427,8 @@ static void rna_RegionView3D_pause_render_set(PointerRNA *ptr, const bool value)
         continue;
       }
       const RegionView3D *rv3d = static_cast<RegionView3D *>(region_iter.regiondata);
-      if (rv3d && rv3d->view_render) {
-        if (RenderEngine *engine = RE_view_engine_get(rv3d->view_render)) {
+      if (rv3d && rv3d->runtime->view_render) {
+        if (RenderEngine *engine = RE_view_engine_get(rv3d->runtime->view_render)) {
           RE_engine_view_pause_set(engine, value);
         }
       }
@@ -1592,8 +1596,7 @@ static Scene *rna_3DViewShading_scene(PointerRNA *ptr)
     if (!bmain) {
       return nullptr;
     }
-    return WM_windows_scene_get_from_screen(static_cast<wmWindowManager *>(bmain->wm.first),
-                                            screen);
+    return WM_windows_scene_get_from_screen(bmain->wm.first(), screen);
   }
 }
 
@@ -1614,8 +1617,7 @@ static ViewLayer *rna_3DViewShading_view_layer(PointerRNA *ptr)
     if (!bmain) {
       return nullptr;
     }
-    return WM_windows_view_layer_get_from_screen(static_cast<wmWindowManager *>(bmain->wm.first),
-                                                 screen);
+    return WM_windows_view_layer_get_from_screen(bmain->wm.first(), screen);
   }
 }
 
@@ -1952,7 +1954,7 @@ static void rna_SpaceView3D_mirror_xr_session_update(Main *main,
                                                      PointerRNA *ptr)
 {
 #  ifdef WITH_XR_OPENXR
-  const wmWindowManager *wm = static_cast<wmWindowManager *>(main->wm.first);
+  const wmWindowManager *wm = main->wm.first();
 
   /* Handle mirror toggling while there is a session already. */
   if (WM_xr_session_exists(&wm->xr)) {
@@ -2035,7 +2037,7 @@ static PointerRNA rna_SpaceImageEditor_uvedit_get(PointerRNA *ptr)
 static void rna_SpaceImageEditor_mode_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   if (scene != nullptr) {
-    ED_space_image_paint_update(bmain, static_cast<wmWindowManager *>(bmain->wm.first), scene);
+    ED_space_image_paint_update(bmain, bmain->wm.first(), scene);
   }
 
   /* The mode defines the tool. */
@@ -2116,7 +2118,7 @@ static bool rna_SpaceImageEditor_show_uvedit_get(PointerRNA *ptr)
     return false;
   }
   Object *obedit = nullptr;
-  wmWindow *win = ED_screen_window_find(screen, static_cast<wmWindowManager *>(bmain->wm.first));
+  wmWindow *win = ED_screen_window_find(screen, bmain->wm.first());
   if (win != nullptr) {
     Scene *scene = WM_window_get_active_scene(win);
     ViewLayer *view_layer = WM_window_get_active_view_layer(win);
@@ -2135,7 +2137,7 @@ static bool rna_SpaceImageEditor_show_maskedit_get(PointerRNA *ptr)
     return false;
   }
   Object *obedit = nullptr;
-  wmWindow *win = ED_screen_window_find(screen, static_cast<wmWindowManager *>(bmain->wm.first));
+  wmWindow *win = ED_screen_window_find(screen, bmain->wm.first());
   if (win != nullptr) {
     Scene *scene = WM_window_get_active_scene(win);
     ViewLayer *view_layer = WM_window_get_active_view_layer(win);
@@ -2277,7 +2279,7 @@ static void rna_SpaceImageEditor_cursor_location_set(PointerRNA *ptr, const floa
   }
 }
 
-static void rna_SpaceImageEditor_image_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+static void rna_SpaceImageEditor_image_update(Main * /*bmain*/, Scene *scene, PointerRNA *ptr)
 {
   SpaceImage *sima = static_cast<SpaceImage *>(ptr->data);
   Image *ima = sima->image;
@@ -2292,6 +2294,12 @@ static void rna_SpaceImageEditor_image_update(Main * /*bmain*/, Scene * /*scene*
     else {
       BKE_image_multiview_index(ima, &sima->iuser);
     }
+  }
+
+  /* If the new image is the viewer image, we tag the compositor to execute to update the viewer
+   * image. */
+  if (ima && ima->source == IMA_SRC_VIEWER && ima->type == IMA_TYPE_COMPOSITE) {
+    DEG_id_tag_update(&scene->id, ID_RECALC_COMPOSITOR);
   }
 }
 
@@ -2641,8 +2649,8 @@ static void rna_ConsoleLine_body_set(PointerRNA *ptr, const char *value)
   ConsoleLine *ci = static_cast<ConsoleLine *>(ptr->data);
   size_t len = strlen(value);
 
-  if ((len >= size_t(ci->len_alloc)) || (len * 2 < size_t(ci->len_alloc)))
-  { /* allocate a new string */
+  if ((len >= size_t(ci->len_alloc)) ||
+      (len * 2 < size_t(ci->len_alloc))) { /* allocate a new string */
     MEM_delete(ci->line);
     ci->line = MEM_new_array_uninitialized<char>(len + 1, "rna_consoleline");
     ci->len_alloc = int(len + 1);
@@ -2675,7 +2683,7 @@ static void rna_SpaceDopeSheetEditor_mode_update(bContext *C, PointerRNA *ptr)
   SpaceAction *saction = static_cast<SpaceAction *>(ptr->data);
   ScrArea *area = CTX_wm_area(C);
 
-  if (area && area->spacedata.first == saction) {
+  if (area && area->spacedata.first_as<SpaceAction>() == saction) {
     ARegion *channels_region = BKE_area_find_region_type(area, RGN_TYPE_CHANNELS);
     if (channels_region) {
       channels_region->flag &= ~RGN_FLAG_HIDDEN;
@@ -2750,8 +2758,13 @@ static void rna_SpaceConsole_rect_update(Main * /*bmain*/, Scene * /*scene*/, Po
   WM_main_add_notifier(NC_SPACE | ND_SPACE_CONSOLE | NA_EDITED, sc);
 }
 
-static void rna_SequenceEditor_update_cache(Main * /*bmain*/, Scene *scene, PointerRNA * /*ptr*/)
+static void rna_SequenceEditor_update_cache(bContext *C, PointerRNA * /*ptr*/)
 {
+  Scene *scene = CTX_data_sequencer_scene(C);
+  if (scene == nullptr) {
+    return;
+  }
+
   seq::cache_cleanup(scene, seq::CacheCleanup::FinalAndIntra);
 }
 
@@ -2792,8 +2805,7 @@ static void seq_build_proxy(bContext *C, PointerRNA *ptr)
 
 static void rna_SequenceEditor_render_size_update(bContext *C, PointerRNA *ptr)
 {
-  const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
-  Scene *scene = is_sequencer ? CTX_data_sequencer_scene(C) : CTX_data_scene(C);
+  Scene *scene = bke::scene_or_sequencer_scene_from_context(*C);
   if (scene == nullptr) {
     return;
   }
@@ -4563,6 +4575,19 @@ static void rna_def_space_outliner(BlenderRNA *brna)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
+  static const EnumPropertyItem rna_enum_space_outliner_sort_method_items[] = {
+      {SO_SORT_ALPHA, "ALPHA", 0, "Alphabetical", "Order items alphabetically"},
+      {SO_SORT_CUSTOM, "CUSTOM", 0, "Custom", "Order items manually"},
+      {SO_SORT_NONE,
+       "NONE",
+       0,
+       "No Sorting",
+       "Order items according to the actual internal data (matches the order in which "
+       "operators will typically process them when working on collections/objects "
+       "hierarchies)"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   static const EnumPropertyItem lib_override_view_mode[] = {
       {SO_LIB_OVERRIDE_VIEW_PROPERTIES,
        "PROPERTIES",
@@ -4622,9 +4647,9 @@ static void rna_def_space_outliner(BlenderRNA *brna)
       prop, "Complete Matches Only", "Only use complete matches of search string");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
 
-  prop = RNA_def_property(srna, "use_sort_alpha", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SO_SKIP_SORT_ALPHA);
-  RNA_def_property_ui_text(prop, "Sort Alphabetically", "");
+  prop = RNA_def_property(srna, "sort_method", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, rna_enum_space_outliner_sort_method_items);
+  RNA_def_property_ui_text(prop, "Sort Method", "Sorting method for Outliner elements");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
 
   prop = RNA_def_property(srna, "use_sync_select", PROP_BOOLEAN, PROP_NONE);
@@ -4644,15 +4669,20 @@ static void rna_def_space_outliner(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop,
       "Scroll to Active",
-      "Scroll the active item into view when it changes outside of the Outliner");
+      "Scroll the active item into view when it changes outside of the outliner");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
 
   prop = RNA_def_property(srna, "expand_on_focus", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", SO_EXPAND_ON_FOCUS);
   RNA_def_property_ui_text(
-      prop,
-      "Expand on Focus",
-      "Uncollapse the active item and scroll it into view when it changes outside the Outliner");
+      prop, "Expand on Focus", "Uncollapse the active item when scrolling it into view");
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+
+  prop = RNA_def_property(srna, "show_users_column", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", SO_USERS_COLUMN);
+  RNA_def_property_ui_text(prop,
+                           "Show Users Column",
+                           "Display a column showing the number of users for each data-block");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_OUTLINER, nullptr);
 
   /* Granular restriction column option. */
@@ -6276,6 +6306,11 @@ static void rna_def_space_view3d(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "rflag", RV3D_CLIPPING);
   RNA_def_property_ui_text(prop, "Use Clip Planes", "");
 
+  prop = RNA_def_property(srna, "use_view_flip_x", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "rflag", RV3D_FLIP_X);
+  RNA_def_property_ui_text(prop, "Flip", "Flip view horizontally");
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+
   const int default_value[] = {6, 4};
   prop = RNA_def_property(srna, "clip_planes", PROP_FLOAT, PROP_NONE);
   RNA_def_property_float_sdna(prop, nullptr, "clip");
@@ -6353,27 +6388,17 @@ static void rna_def_space_properties_filter(StructRNA *srna)
 {
   /* Order must follow `buttons_context_items`. */
   constexpr std::array<StringRefNull, BCONTEXT_TOT> filter_items = {
-      "show_properties_tool",
-      "show_properties_scene",
-      "show_properties_render",
-      "show_properties_output",
-      "show_properties_view_layer",
-      "show_properties_world",
-      "show_properties_collection",
-      "show_properties_object",
-      "show_properties_constraints",
-      "show_properties_modifiers",
-      "show_properties_data",
-      "show_properties_bone",
-      "show_properties_bone_constraints",
-      "show_properties_material",
-      "show_properties_texture",
-      "show_properties_particles",
-      "show_properties_physics",
-      "show_properties_effects",
-      "show_properties_strip",
+      "show_properties_tool",           "show_properties_render",
+      "show_properties_output",         "show_properties_scene",
+      "show_properties_view_layer",     "show_properties_compositor",
+      "show_properties_world",          "show_properties_collection",
+      "show_properties_object",         "show_properties_constraints",
+      "show_properties_modifiers",      "show_properties_data",
+      "show_properties_bone",           "show_properties_bone_constraints",
+      "show_properties_material",       "show_properties_texture",
+      "show_properties_particles",      "show_properties_physics",
+      "show_properties_effects",        "show_properties_strip",
       "show_properties_strip_modifier",
-      "show_properties_compositor",
   };
 
   for (const int i : IndexRange(BCONTEXT_TOT)) {
@@ -6897,7 +6922,11 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
 
   static const EnumPropertyItem thumbnail_style_items[] = {
-      {0, "NO_THUMBNAILS", 0, "None", "Do not show strip thumbnails"},
+      {SEQ_TIMELINE_MIDDLE_THUMBNAILS,
+       "MIDDLE",
+       0,
+       "Middle",
+       "Show single thumbnail in the middle of each strip"},
       {SEQ_TIMELINE_STRIP_END_THUMBNAILS,
        "STRIP_ENDS",
        0,
@@ -6909,6 +6938,13 @@ static void rna_def_space_sequencer_timeline_overlay(BlenderRNA *brna)
        "Continuous",
        "Display thumbnails as a filmstrip"},
       {0, nullptr, 0, nullptr, nullptr}};
+
+  prop = RNA_def_property(srna, "show_thumbnails", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(
+      prop, nullptr, "timeline_overlay.flag", SEQ_TIMELINE_SHOW_THUMBNAILS);
+  RNA_def_property_ui_text(prop, "Show Thumbnails", "Display strip thumbnails");
+  RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
 
   prop = RNA_def_property(srna, "thumbnail_display_style", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_bitflag_sdna(prop, nullptr, "timeline_overlay.flag");
@@ -7090,12 +7126,14 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
       "Preview all channels less than or equal to this value. 0 shows every channel, and negative "
       "values climb that many meta-strip levels if applicable, showing every channel there.");
   RNA_def_property_range(prop, -5, seq::MAX_CHANNELS);
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 
   prop = RNA_def_property(srna, "preview_channels", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
   RNA_def_property_enum_items(prop, preview_channels_items);
   RNA_def_property_ui_text(prop, "Display Channels", "Channels of the preview to display");
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 
   prop = RNA_def_property(srna, "use_zoom_to_fit", PROP_BOOLEAN, PROP_NONE);
@@ -7124,6 +7162,7 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "flag", SEQ_USE_PROXIES);
   RNA_def_property_ui_text(
       prop, "Use Proxies", "Use optimized files for faster scrubbing when available");
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, "rna_SequenceEditor_update_cache");
 
   prop = RNA_def_property(srna, "use_clamp_view", PROP_BOOLEAN, PROP_NONE);
@@ -7158,11 +7197,12 @@ static void rna_def_space_sequencer(BlenderRNA *brna)
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
 
   prop = RNA_def_property(srna, "show_transform_preview", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flag", SEQ_DRAW_TRANSFORM_PREVIEW);
-  RNA_def_property_ui_text(prop,
-                           "Transform Preview",
-                           "Show a preview of the start or end frame of a strip while "
-                           "transforming its respective handle");
+  RNA_def_property_boolean_sdna(prop, nullptr, "draw_flag", SEQ_DRAW_EDIT_POINT_PREVIEW);
+  RNA_def_property_ui_text(
+      prop,
+      "Preview Edit Point",
+      "While editing in the timeline, show the affected frame instead of "
+      "the current frame, such as in the blade tool, or when tweaking handles");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_SEQUENCER, nullptr);
 
   /* Gizmo toggles. */
@@ -8680,6 +8720,11 @@ static void rna_def_space_node_overlay(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_RENDER_REGION);
   RNA_def_property_boolean_default(prop, true);
   RNA_def_property_ui_text(prop, "Render Region", "Display the region of the final render");
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
+
+  prop = RNA_def_property(srna, "show_text_info", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "overlay.flag", SN_OVERLAY_SHOW_TEXT_INFO);
+  RNA_def_property_ui_text(prop, "Text Info", "Display overlay text");
   RNA_def_property_update(prop, NC_SPACE | ND_SPACE_NODE, nullptr);
 
   prop = RNA_def_property(srna, "passepartout_alpha", PROP_FLOAT, PROP_FACTOR);

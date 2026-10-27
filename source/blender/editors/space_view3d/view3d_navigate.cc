@@ -22,6 +22,7 @@
 #include "BKE_object.hh"
 #include "BKE_paint.hh"
 #include "BKE_vfont.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "DEG_depsgraph_query.hh"
 
@@ -87,7 +88,7 @@ void ViewOpsData::init_context(bContext *C)
   this->scene = CTX_data_scene(C);
   this->area = CTX_wm_area(C);
   this->region = CTX_wm_region(C);
-  this->v3d = static_cast<View3D *>(this->area->spacedata.first);
+  this->v3d = this->area->spacedata.first_as<View3D>();
   this->rv3d = static_cast<RegionView3D *>(this->region->regiondata);
 }
 
@@ -99,6 +100,7 @@ void ViewOpsData::state_backup()
   this->init.camdy = rv3d->camdy;
   this->init.camzoom = rv3d->camzoom;
   this->init.camroll = rv3d->camroll;
+  this->init.cam_flip_x = (rv3d->rflag & RV3D_FLIP_X) != 0;
   this->init.dist = rv3d->dist;
   copy_qt_qt(this->init.quat, rv3d->viewquat);
 
@@ -137,7 +139,7 @@ void ViewOpsData::state_restore()
     }
     else {
       // copy_v3_v3(vod->rv3d->ofs, vod->init.ofs);
-      if (RV3D_LOCK_FLAGS(this->rv3d) & RV3D_BOXVIEW) {
+      if (bke::region_view3d_lock_flags_get(this->rv3d) & RV3D_BOXVIEW) {
         view3d_boxview_sync(this->area, this->region);
       }
     }
@@ -162,6 +164,14 @@ void ViewOpsData::state_restore()
     /* Note this does not remove auto-keys on locked cameras. */
     copy_qt_qt(this->rv3d->viewquat, this->init.quat);
     this->rv3d->camroll = this->init.camroll;
+  }
+
+  /* FLIP. */
+  {
+    this->rv3d->rflag &= ~RV3D_FLIP_X;
+    if (this->init.cam_flip_x) {
+      this->rv3d->rflag |= RV3D_FLIP_X;
+    }
   }
 
   /* ROTATE. */
@@ -384,17 +394,21 @@ void ViewOpsData::init_navigation(bContext *C,
     this->reverse = -1.0f;
   }
 
+  if (rv3d->persp == RV3D_CAMOB && (rv3d->rflag & RV3D_FLIP_X) != 0) {
+    this->reverse *= -1.0f;
+  }
+
   this->viewops_flag = viewops_flag;
 
   /* Default. */
   this->use_dyn_ofs_ortho_correction = false;
 
-  rv3d->rflag |= RV3D_NAVIGATING;
+  rv3d->runtime->tags |= bke::RV3D_TAG_NAVIGATING;
 }
 
 void ViewOpsData::end_navigation(bContext *C)
 {
-  this->rv3d->rflag &= ~RV3D_NAVIGATING;
+  this->rv3d->runtime->tags &= ~bke::RV3D_TAG_NAVIGATING;
 
   if (this->timer) {
     WM_event_timer_remove(CTX_wm_manager(C), this->timer->win, this->timer);
@@ -405,8 +419,8 @@ void ViewOpsData::end_navigation(bContext *C)
     this->init.dial = nullptr;
   }
 
-  /* Need to redraw because drawing code uses RV3D_NAVIGATING to draw
-   * faster while navigation operator runs. */
+  /* Need to redraw because drawing code uses RV3D_TAG_NAVIGATING to draw faster while navigation
+   * operator runs. */
   ED_region_tag_redraw(this->region);
 }
 
@@ -505,7 +519,7 @@ static bool view3d_navigation_poll_impl(bContext *C, const eRegionView3D_ViewLoc
   }
 
   const RegionView3D *rv3d = CTX_wm_region_view3d(C);
-  return !(RV3D_LOCK_FLAGS(rv3d) & viewlock);
+  return !(bke::region_view3d_lock_flags_get(rv3d) & viewlock);
 }
 
 static eV3D_OpEvent view3d_navigate_event(ViewOpsData *vod, const wmEvent *event)
@@ -833,7 +847,7 @@ bool view3d_orbit_calc_center(bContext *C, float r_dyn_ofs[3])
     ofs = -float3(v3d->runtime.ofs_last_center);
   }
 
-  if (ob_act && (ob_act->mode & OB_MODE_ALL_PAINT) &&
+  if (ob_act && (ob_act->mode & OB_MODE_ALL_PAINT_MESH) &&
       /* with weight-paint + pose-mode, fall through to using calculateTransformCenter */
       ((ob_act->mode & OB_MODE_WEIGHT_PAINT) && BKE_object_pose_armature_get(ob_act)) == 0)
   {
@@ -972,7 +986,7 @@ void axis_set_view(bContext *C,
     ED_region_tag_redraw(region);
   }
 
-  if (RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ROTATION) {
+  if (bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ROTATION) {
     return;
   }
 
@@ -1062,7 +1076,7 @@ void viewmove_apply(ViewOpsData *vod, int x, int y)
 
     sub_v3_v3(vod->rv3d->ofs, dvec);
 
-    if (RV3D_LOCK_FLAGS(vod->rv3d) & RV3D_BOXVIEW) {
+    if (bke::region_view3d_lock_flags_get(vod->rv3d) & RV3D_BOXVIEW) {
       view3d_boxview_sync(vod->area, vod->region);
     }
   }
@@ -1278,7 +1292,7 @@ bool ED_view3d_navigation_do(bContext *C,
         vod->end_navigation(C);
         /* Postpone the navigation confirmation to the next call.
          * This avoids constant updating of the transform operation for example. */
-        vod->rv3d->rflag |= RV3D_NAVIGATING;
+        vod->rv3d->runtime->tags |= bke::RV3D_TAG_NAVIGATING;
       }
       break;
     }
@@ -1292,9 +1306,9 @@ bool ED_view3d_navigation_do(bContext *C,
 
     return true;
   }
-  if (vod->rv3d->rflag & RV3D_NAVIGATING) {
+  if (vod->rv3d->runtime->tags & bke::RV3D_TAG_NAVIGATING) {
     /* Add a fake confirmation. */
-    vod->rv3d->rflag &= ~RV3D_NAVIGATING;
+    vod->rv3d->runtime->tags &= ~bke::RV3D_TAG_NAVIGATING;
     return true;
   }
 

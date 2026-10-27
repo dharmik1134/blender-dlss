@@ -47,6 +47,9 @@
 #include "dna_parse.h"
 #include "dna_utils.h"
 
+/* The naming prefix for generated, exported DNA symbols. Used to avoid naming collisions. */
+const char *dna_prefix = "";
+
 namespace blender {
 
 /* Include files that will be used to generate makesdna output.
@@ -165,28 +168,9 @@ static TypeTable build_type_table(const Span<dna::ParsedStruct> parsed_structs)
 {
   TypeTable table;
 
-  /* Insert built-in types.
-   *
-   * \warning Order of function calls here must be aligned with #eSDNA_Type.
-   * \warning uint is not allowed! use in structs an unsigned int.
-   * \warning sizes must match #DNA_elem_type_size().
-   */
-  table.add_builtin("char", 1, SDNA_TYPE_CHAR);
-  table.add_builtin("uchar", 1, SDNA_TYPE_UCHAR);
-  table.add_builtin("short", 2, SDNA_TYPE_SHORT);
-  table.add_builtin("ushort", 2, SDNA_TYPE_USHORT);
-  table.add_builtin("int", 4, SDNA_TYPE_INT);
-
-  /* NOTE: long isn't supported, these are place-holders to maintain alignment with #eSDNA_Type. */
-  table.add_builtin("long", 4, 5 /* SDNA_TYPE_LONG */);
-  table.add_builtin("ulong", 4, 6 /* SDNA_TYPE_ULONG */);
-
-  table.add_builtin("float", 4, SDNA_TYPE_FLOAT);
-  table.add_builtin("double", 8, SDNA_TYPE_DOUBLE);
-  table.add_builtin("int64_t", 8, SDNA_TYPE_INT64);
-  table.add_builtin("uint64_t", 8, SDNA_TYPE_UINT64);
-  table.add_builtin("void", 0, SDNA_TYPE_VOID);
-  table.add_builtin("int8_t", 1, SDNA_TYPE_INT8);
+  for (const SdnaBuiltinType &builtin : builtin_sdna_types) {
+    table.add_builtin(builtin.name, builtin.size, builtin.type_index);
+  }
 
   /* Fake place-holder struct definition used to get an identifier for raw, untyped bytes buffers
    * in blend-files.
@@ -584,7 +568,7 @@ static void write_sdna_blob(FILE *file,
              info.size_native);
       for (const dna::ParsedMember &pm : ps.members) {
         const TypeInfo &member_type = table.lookup(pm.type_name);
-        printf("   %s %s allign32:%d, allign64:%d\n",
+        printf("   %s %s align32:%d, align64:%d\n",
                member_type.name.c_str(),
                pm.member_name.c_str(),
                member_type.align_32,
@@ -942,7 +926,7 @@ static void make_bad_file(const StringRefNull filename, int line)
 static void print_usage(const char *argv0)
 {
   printf(
-      "Usage: %s [--include-file <file>, ...] "
+      "Usage: %s [--prefix <dna_prexix>] [--include-file <file>, ...] "
       "dna.cc dna_type_offsets.h dna_verify.cc dna_struct_ids.cc dna_defaults.cc "
       "[base directory]\n",
       argv0);
@@ -964,6 +948,16 @@ int main(int argc, char **argv)
   /* Parse optional arguments. */
   int arg_index = 1; /* Skip the argv0. */
   while (arg_index < argc) {
+    if (STREQ(argv[arg_index], "--prefix")) {
+      ++arg_index;
+      if (arg_index == argc) {
+        printf("Missing argument for --prefix\n");
+        print_usage(argv[0]);
+        return 1;
+      }
+      dna_prefix = argv[arg_index];
+      ++arg_index;
+    }
     if (STREQ(argv[arg_index], "--include-file")) {
       ++arg_index;
       if (arg_index == argc) {
@@ -1034,8 +1028,8 @@ int main(int argc, char **argv)
 #else
 #  define FORCE_ALIGN_4 " "
 #endif
-    fprintf(file_dna, "extern const unsigned char DNAstr[];\n");
-    fprintf(file_dna, "const unsigned char" FORCE_ALIGN_4 "DNAstr[] = {\n");
+    fprintf(file_dna, "extern const unsigned char %sDNAstr[];\n", dna_prefix);
+    fprintf(file_dna, "const unsigned char" FORCE_ALIGN_4 "%sDNAstr[] = {\n", dna_prefix);
 #undef FORCE_ALIGN_4
 
     if (!make_structDNA(base_directory,
@@ -1053,8 +1047,8 @@ int main(int argc, char **argv)
     }
     else {
       fprintf(file_dna, "};\n");
-      fprintf(file_dna, "extern const int DNAlen;\n");
-      fprintf(file_dna, "const int DNAlen = sizeof(DNAstr);\n");
+      fprintf(file_dna, "extern const int %sDNAlen;\n", dna_prefix);
+      fprintf(file_dna, "const int %sDNAlen = sizeof(%sDNAstr);\n", dna_prefix, dna_prefix);
     }
   }
 

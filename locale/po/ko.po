@@ -1,11 +1,11 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Alpha (b'32296898e057')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'f0219159730a')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-08-31 07:41+0000\n"
-"PO-Revision-Date: 2026-08-29 13:33+0000\n"
-"Last-Translator: Yegoun Lee <yegoeun.lee@gmail.com>\n"
+"POT-Creation-Date: 2026-10-26 10:44+0000\n"
+"PO-Revision-Date: 2026-09-06 05:02+0000\n"
+"Last-Translator: Benjamin Anshin <benanshin@gmail.com>\n"
 "Language-Team: Korean <https://translate.blender.org/projects/blender-ui/ui/ko/>\n"
 "Language: ko\n"
 "MIME-Version: 1.0\n"
@@ -52,7 +52,7 @@ msgstr "값"
 
 
 msgid "List of AOVs"
-msgstr "AOV 목록"
+msgstr "AOV 리스트"
 
 
 msgid "Collection of AOVs"
@@ -64,7 +64,7 @@ msgstr "애니메이션 채널 가방"
 
 
 msgid "Collection of animation channels, typically associated with an action slot"
-msgstr "하나의 액션 슬롯과 연관된 애니메이션 채널 컬렉션"
+msgstr "애니메이션 채널의 컬렉션, 일반적으로 액션 슬롯과 연결됨"
 
 
 msgid "F-Curves"
@@ -669,7 +669,7 @@ msgstr "끄기"
 
 
 msgid "Disable kernel optimization. Slowest rendering, no extra background CPU usage"
-msgstr "커널 최적화를 사용하지 않습니다. 렌더링 속도는 가장 느리지만, 추가 백그라운드 CPU 사용은 없습니다"
+msgstr "커널 최적화 비활성화. 가장 느린 렌더링, 추가적인 백그라운드 CPU사용 없음"
 
 
 msgid "Intersection only"
@@ -1740,10 +1740,6 @@ msgid "Edit persistent configuration settings"
 msgstr "영구 구성 설정을 편집"
 
 
-msgid "Project Setup"
-msgstr "프로젝트 설정"
-
-
 msgid "Width"
 msgstr "폭"
 
@@ -1868,12 +1864,20 @@ msgid "Show assets from the asset libraries configured in the Preferences"
 msgstr "환경설정에서 구성된 어셋 라이브러리의 어셋 표시"
 
 
+msgid "User Library"
+msgstr "사용자 라이브러리"
+
+
 msgid "User Asset Libraries"
 msgstr "사용자 어셋 라이브러리"
 
 
 msgid "Collection of user asset libraries"
 msgstr "사용자 어셋 라이브러리 컬렉션"
+
+
+msgid "Active Asset Library"
+msgstr "활성 어셋 라이브러리"
 
 
 msgid "Asset Library Reference"
@@ -1889,7 +1893,7 @@ msgstr "어셋 데이터"
 
 
 msgid "Additional data stored for an asset data-block"
-msgstr "어셋 데이터 블록에 저장되는 추가적인 데이터"
+msgstr "어셋 데이터 블록에 저장된 추가 데이터"
 
 
 msgid "Active Tag"
@@ -1990,6 +1994,10 @@ msgstr "태그"
 
 msgid "Custom tags (name tokens) for the asset, used for filtering and general asset management"
 msgstr "어셋에 커스텀 태그를 추가합니다. 필터링과 일반적인 어셋 관리에 사용됩니다"
+
+
+msgid "Use Preferred Import Method"
+msgstr "선택한 불러오기 방법 사용하기"
 
 
 msgid "Asset Representation"
@@ -3909,6 +3917,23 @@ msgid "A color space, view or display was not found, which likely means the Open
 msgstr "색상 공간, 뷰 또는 디스플레이 설정을 찾을 수 없습니다. 이는 이 blend 파일을 생성할 때 사용된 OpenColorIO 설정이 누락되었음을 의미합니다"
 
 
+msgid "Project"
+msgstr "투사"
+
+
+msgid "Blender"
+msgstr "Blender"
+
+
+msgid "Fallback"
+msgstr "폴백"
+
+
+msgctxt "Color Management"
+msgid "Working Space"
+msgstr "작업 공간"
+
+
 msgid "Color space used for all scene linear colors in this file, and for compositing, shader and geometry nodes processing"
 msgstr "이 파일에서 모든 씬 선형 색상과 합성, 셰이더, 지오메트리 노드 처리에 사용되는 색상 공간입니다"
 
@@ -3919,6 +3944,11 @@ msgstr "D65 백색점을 사용하는 선형 BT.709 색상 공간"
 
 msgid "Linear BT.2020 with illuminant D65 white point"
 msgstr "D65 백색점을 사용하는 선형 BT.2020 색상 공간"
+
+
+msgctxt "Color Management"
+msgid "ACEScg"
+msgstr "ACEScg"
 
 
 msgid "Linear AP1 with ACES white point"
@@ -4130,20 +4160,44 @@ msgid "Collection of source libraries, i.e. blendfile paths"
 msgstr "소스 라이브러리(blendfile 경로) 컬렉션"
 
 
+msgid "BlendFile Import Context Library"
+msgstr "Blend 파일 컨텍스트 라이브러리 가져오기"
+
+
 msgid "Blender Project"
 msgstr "Blender 프로젝트"
 
 
-msgid "Active Asset Library"
-msgstr "활성 어셋 라이브러리"
+msgid "Project Asset Libraries"
+msgstr "프로젝트 어셋 라이브러리"
 
 
 msgid "Dirty"
 msgstr "더티"
 
 
+msgid "Whether the project has unsaved changes"
+msgstr "만일 프로젝트가 저장되지 않은 변화가 있는지"
+
+
 msgid "The project's name"
 msgstr "프로젝트 이름"
+
+
+msgid "Path"
+msgstr "경로"
+
+
+msgid "Root Folder"
+msgstr "루트 폴더"
+
+
+msgid "Project Variables"
+msgstr "프로젝트 변수"
+
+
+msgid "The variables in this project"
+msgstr "이 프로젝트에 있는 변수"
 
 
 msgid "Blender RNA"
@@ -5938,6 +5992,14 @@ msgid "Factor for fill boundary accuracy, higher values are more accurate but sl
 msgstr "채우기 경계 정확도 팩터입니다. 값이 높을수록 더 정확하지만 느려집니다"
 
 
+msgid "Internal Gaps"
+msgstr "내부 틈새"
+
+
+msgid "Stop at internal gaps"
+msgstr "내부 틈에서 멈추기"
+
+
 msgid "Layer Mode"
 msgstr "레이어 모드"
 
@@ -6202,6 +6264,10 @@ msgstr "스트로크 충돌"
 
 msgid "Check if extend lines collide with strokes"
 msgstr "확장선이 스트로크와 충돌하는지 확인합니다"
+
+
+msgid "Cyclic"
+msgstr "주기적"
 
 
 msgid "Affect Position"
@@ -7448,6 +7514,10 @@ msgid "Light linking settings of the collection object"
 msgstr "컬렉션 오브젝트의 라이트 링킹 설정"
 
 
+msgid "Sort Index"
+msgstr "정렬 인덱스"
+
+
 msgid "Collection Children"
 msgstr "컬렉션 자식"
 
@@ -7482,6 +7552,10 @@ msgstr "내보내기 핸들러"
 
 msgid "Collection of export handlers"
 msgstr "내보내기 핸들러 컬렉션"
+
+
+msgid "Collection Import Data"
+msgstr "컬렉션 가져오기 데이터"
 
 
 msgid "Importer configured for the collection"
@@ -7676,6 +7750,11 @@ msgid "Display name. For viewing, this is the display device that will be emulat
 msgstr "표시 장치 이름입니다. 보기용일 경우, 색역 및 HDR 색상을 제한하여 이 표시 장치를 에뮬레이션함. 이미지 및 비디오 출력에서는 기록 시 사용되는 표시 색공간"
 
 
+msgctxt "Color Management"
+msgid "None"
+msgstr "없음"
+
+
 msgid "Display Emulation"
 msgstr "디스플레이 애뮬레이션"
 
@@ -7696,6 +7775,10 @@ msgid "Input color space settings"
 msgstr "색상 공간 설정 입력"
 
 
+msgid "sRGB"
+msgstr "sRGB"
+
+
 msgid "Is Data"
 msgstr "데이터 여부"
 
@@ -7704,24 +7787,79 @@ msgid "Treat image as non-color data without color management, like normal or di
 msgstr "일반 또는 변위 맵과 같은 색상 매니지먼트가 없는 논색상 데이터로 이미지를 처리함"
 
 
+msgctxt "Color Management"
+msgid "Input Color Space"
+msgstr "입력 색상 공간"
+
+
 msgid "Color space in the image file, to convert to and from when saving and loading the image"
 msgstr "이미지 파일을 저장하고 불러올 때 변환할 색상 공간"
+
+
+msgctxt "Color Management"
+msgid "ACES 1.3 sRGB"
+msgstr "ACES 1.3 sRGB"
+
+
+msgctxt "Color Management"
+msgid "ACES 2.0 sRGB"
+msgstr "ACES 2.0 sRGB"
+
+
+msgctxt "Color Management"
+msgid "ACES2065-1"
+msgstr "ACES2065-1"
 
 
 msgid "Linear AP0 with ACES white point"
 msgstr "ACES 화이트 포인트를 사용하는 선형 AP0 색 공간"
 
 
+msgctxt "Color Management"
+msgid "ACEScc"
+msgstr "ACEScc"
+
+
 msgid "ACES color correction space, using AP1 primaries."
 msgstr "AP1 원색을 사용하는 ACES 색 보정용 색 공간"
+
+
+msgctxt "Color Management"
+msgid "ACEScct"
+msgstr "ACEScct"
 
 
 msgid "ACES color correction space with toe, using AP1 primaries."
 msgstr "AP1 원색을 사용하는 ACES 색 보정용 색 공간으로, 하이라이트 감쇄(toe)가 적용되어 있습니다"
 
 
+msgctxt "Color Management"
+msgid "ADX10"
+msgstr "ADX10"
+
+
+msgctxt "Color Management"
+msgid "ADX16"
+msgstr "ADX16"
+
+
+msgctxt "Color Management"
+msgid "AgX Log"
+msgstr "AgX Log"
+
+
 msgid "Log Encoding with Chroma inset and rotation of primaries, and with 25 Stops of Dynamic Range"
 msgstr "색도 인셋과 원색 회전이 적용된 로그 인코딩으로, 25스톱의 다이내믹 범위를 지원합니다"
+
+
+msgctxt "Color Management"
+msgid "Apple Log"
+msgstr "Apple Log"
+
+
+msgctxt "Color Management"
+msgid "Apple Log 2"
+msgstr "Apple Log 2"
 
 
 msgid "Apple's Display P3 with sRGB compound (piece-wise) encoding transfer function, common on Mac devices"
@@ -7778,6 +7916,11 @@ msgstr "현재 파일의 작업 색공간"
 
 msgid "Do not perform any color transform on load, treat colors as in scene linear space already"
 msgstr "불러올 때 색상 변환을 수행하지 말고, 씬 선형 공간에서 처럼 색상를 처리합니다"
+
+
+msgctxt "Color Management"
+msgid "Color Space"
+msgstr "색상 공간"
 
 
 msgid "Color space that the sequencer operates in"
@@ -7852,6 +7995,11 @@ msgid "Perform chromatic adaption from a different white point"
 msgstr "다른 백색점에서 크로매틱 적응 수행"
 
 
+msgctxt "Color Management"
+msgid "View"
+msgstr "뷰"
+
+
 msgid "View used when converting image to a display space"
 msgstr "이미지를 표시 공간으로 변환할 때 사용되는 뷰"
 
@@ -7907,6 +8055,11 @@ msgstr "Blend 유형"
 
 msgid "Mode used to mix with texture output color"
 msgstr "텍스처 출력 색상과 조합하기 위해 사용된 모드"
+
+
+msgctxt "Color"
+msgid "Mix"
+msgstr "믹스"
 
 
 msgctxt "Color"
@@ -8911,10 +9064,6 @@ msgstr "Z"
 
 msgid "Target Object (Curves only)"
 msgstr "대상 오브젝트 (커브 전용)"
-
-
-msgid "Cyclic"
-msgstr "주기적"
 
 
 msgid "Treat curve as cyclic curve (no clamping to curve bounding box)"
@@ -10014,10 +10163,6 @@ msgstr "가까운 표면 포인트"
 
 msgid "Shrink the location to the nearest target surface"
 msgstr "가까운 타깃 표면에 위치를 수축"
-
-
-msgid "Project"
-msgstr "투사"
 
 
 msgid "Shrink the location to the nearest target surface along a given axis"
@@ -11807,10 +11952,6 @@ msgstr "데이터 경로"
 
 msgid "RNA Path (from ID-block) to property used"
 msgstr "사용하는 속성에 대한 RNA 경로 (ID 블럭에서)"
-
-
-msgid "Fallback"
-msgstr "폴백"
 
 
 msgid "The value to use if the data path cannot be resolved"
@@ -15014,6 +15155,30 @@ msgid "Settings for the file selection in Asset Browser mode"
 msgstr "어셋 브라우저 모드에서 파일 선택에 대한 설정"
 
 
+msgid "Asset Access"
+msgstr "어셋 접근하기"
+
+
+msgid "Choose the visibility of online and offline assets"
+msgstr "온라인과 오프라인 어셋의 가시성 선택"
+
+
+msgid "Online and Offline"
+msgstr "온라인과 오프라인"
+
+
+msgid "Show only assets that need downloading (requires internet access)"
+msgstr "다운로드가 필요한 어셋만 보여주기 (인터넷 접속이 필요함)"
+
+
+msgid "Offline Only"
+msgstr "오프라인만 전용"
+
+
+msgid "Show assets from all catalogs"
+msgstr "모든 목록의 어셋을 보여주기"
+
+
 msgid "Catalog"
 msgstr "카탈로그"
 
@@ -17623,6 +17788,10 @@ msgid "Use tooltips when hovering over this gizmo"
 msgstr "이 기즈모 위에 마우스를 올리면 툴팁 사용"
 
 
+msgid "Use Undo"
+msgstr "실행 취소 사용"
+
+
 msgctxt "Operator"
 msgid "GizmoGroup"
 msgstr "기즈모 그룹"
@@ -18513,10 +18682,6 @@ msgstr "데이터 블록이 다음에서 연결된 라이브러리 파일"
 
 msgid "Library Weak Reference"
 msgstr "라이브러리 약한 참조"
-
-
-msgid "Weak reference to a data-block in another library .blend file (used to re-use already appended data instead of appending new copies)"
-msgstr "다른 라이브러리 .블렌딩 파일의 데이터 블록에 대한 약한 참조(새 복사본을 추가하는 대신 이미 추가한 데이터를 재사용하는 데 사용)"
 
 
 msgid "Unique data-block ID name (within a same type and library)"
@@ -22101,10 +22266,6 @@ msgid "Map effect of the taper object to the beveled part of the curve"
 msgstr "곡선의 베벨된 부분에 대한 테이퍼 오브젝트의 효과를 맵"
 
 
-msgid "Path"
-msgstr "경로"
-
-
 msgid "Enable the curve to become a translation path"
 msgstr "커브를 옮기기 경로로 사용 가능하게 설정"
 
@@ -23778,10 +23939,6 @@ msgid "Source library from which this archive of packed IDs was generated"
 msgstr "이 패킹된 ID 아카이브가 생성된 소스 라이브러리"
 
 
-msgid "Path to the library .blend file"
-msgstr "라이브러리 .blend 파일의 경로"
-
-
 msgid "Is Archive"
 msgstr "아카이브"
 
@@ -24962,10 +25119,6 @@ msgstr "지오메트리 표면을 정의하는 메시 데이터 블록"
 
 msgid "Corner Normals"
 msgstr "코너 노멀"
-
-
-msgid "The \"slit\" normal direction of each face corner, influenced by vertex normals, sharp faces, sharp edges, and custom normals. May be empty."
-msgstr "버텍스 노멀, 샤프 면, 샤프 가장자리, 사용자 지정 노멀의 영향을 받는 각 면 모서리의 \"슬릿\" 노멀 방향입니다. 비어 있을 수 있음"
 
 
 msgid "Edges"
@@ -29831,6 +29984,10 @@ msgid "Only show add-ons"
 msgstr "애드온만 표시"
 
 
+msgid "Asset Libraries"
+msgstr "어셋 라이브러리"
+
+
 msgid "Themes"
 msgstr "테마"
 
@@ -32630,22 +32787,6 @@ msgid "Type of event"
 msgstr "이벤트의 유형"
 
 
-msgid "Press"
-msgstr "프레스"
-
-
-msgid "Release"
-msgstr "릴리즈"
-
-
-msgid "Click"
-msgstr "클릭"
-
-
-msgid "Double Click"
-msgstr "더블 클릭"
-
-
 msgid "KeyMap Items"
 msgstr "키 맵 항목"
 
@@ -33368,6 +33509,10 @@ msgstr "이 레이어의 선택된 모든 오브젝트"
 
 msgid "Read-only external reference to a linked data-block and its library file"
 msgstr "연결된 데이터 블록 및 해당 라이브러리 파일에 대한 읽기 전용 외부 참조"
+
+
+msgid "Path to the library .blend file"
+msgstr "라이브러리 .blend 파일의 경로"
 
 
 msgid "ID name"
@@ -34761,6 +34906,10 @@ msgid "Scale the noise frequency"
 msgstr "노이즈 주파수 스케일링"
 
 
+msgid "Randomize the size"
+msgstr "랜덤 크기"
+
+
 msgid "Show stroke fills of this material"
 msgstr "이 메테리얼의 스트로크 채우기를 표시"
 
@@ -34862,6 +35011,14 @@ msgid "Editor menu containing buttons"
 msgstr "버튼이 포함된 에디터 메뉴"
 
 
+msgid "Creative"
+msgstr "크리에이티브"
+
+
+msgid "Pivot Point"
+msgstr "피벗 포인트"
+
+
 msgid "Snap"
 msgstr "스냅"
 
@@ -34870,56 +35027,24 @@ msgid "Proportional Editing Falloff"
 msgstr "비례 편집 감소"
 
 
-msgid "Read"
-msgstr "읽기"
-
-
 msgid "Mask Edit"
 msgstr "마스크 편집"
-
-
-msgid "Sample"
-msgstr "샘플"
 
 
 msgid "Automasking"
 msgstr "오토마스킹"
 
 
-msgid "Write"
-msgstr "쓰기"
-
-
 msgid "Face Sets Edit"
 msgstr "페이스 세트 편집"
-
-
-msgid "Primitives"
-msgstr "프리미티브"
 
 
 msgid "Vertex Group Locks"
 msgstr "버텍스 그룹 잠금"
 
 
-msgid "Gizmo"
-msgstr "기즈모"
-
-
-msgid "Instances"
-msgstr "인스턴스"
-
-
-msgid "Import"
-msgstr "가져오기"
-
-
 msgid "Mirror"
 msgstr "미러"
-
-
-msgid "Render Preview"
-msgstr "렌더링 미리보기"
 
 
 msgid "UV Mapping"
@@ -34930,16 +35055,8 @@ msgid "Local View"
 msgstr "로컬 뷰"
 
 
-msgid "Utilities"
-msgstr "유틸리티"
-
-
 msgid "Viewpoint"
 msgstr "뷰포트"
-
-
-msgid "Deprecated"
-msgstr "사용 중단"
 
 
 msgid "Navigation"
@@ -34958,16 +35075,16 @@ msgid "View Regions"
 msgstr "뷰 지역"
 
 
-msgid "Select More/Less"
-msgstr "선택 증가/감소"
-
-
 msgid "Math"
 msgstr "수학"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Select More/Less"
+msgstr "선택 증가/감소"
+
+
+msgid "Utilities"
+msgstr "유틸리티"
 
 
 msgid "Select Similar"
@@ -34986,8 +35103,24 @@ msgid "Select Loops"
 msgstr "루프를 선택"
 
 
+msgid "Read"
+msgstr "읽기"
+
+
+msgid "Sample"
+msgstr "샘플"
+
+
 msgid "Assign Material"
 msgstr "머티리얼을 할당"
+
+
+msgid "Write"
+msgstr "쓰기"
+
+
+msgid "Primitives"
+msgstr "프리미티브"
 
 
 msgid "Metaball"
@@ -35002,12 +35135,24 @@ msgid "Light Probe"
 msgstr "라이트 프로브"
 
 
+msgid "Gizmo"
+msgstr "기즈모"
+
+
+msgid "Instances"
+msgstr "인스턴스"
+
+
 msgid "Add Image"
 msgstr "이미지를 추가"
 
 
 msgid "Relations"
 msgstr "관계"
+
+
+msgid "Import"
+msgstr "가져오기"
 
 
 msgid "Rigid Body"
@@ -35022,6 +35167,10 @@ msgid "Track"
 msgstr "트랙"
 
 
+msgid "Deprecated"
+msgstr "사용 중단"
+
+
 msgid "Quick Effects"
 msgstr "빠른 이펙트"
 
@@ -35030,16 +35179,8 @@ msgid "Show/Hide"
 msgstr "표시/숨기기"
 
 
-msgid "Linked"
-msgstr "연결됨"
-
-
 msgid "Clean Up"
 msgstr "정리"
-
-
-msgid "Layout"
-msgstr "레이아웃"
 
 
 msgid "Asset"
@@ -35050,8 +35191,16 @@ msgid "Make Single User"
 msgstr "싱글 유저를 만들기"
 
 
+msgid "Render Preview"
+msgstr "렌더링 미리보기"
+
+
 msgid "Convert"
 msgstr "변환"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Link/Transfer Data"
@@ -35066,10 +35215,6 @@ msgid "Trim/Add"
 msgstr "트림/추가"
 
 
-msgid "Adjust"
-msgstr "조정"
-
-
 msgid "Sculpt Set Pivot"
 msgstr "스컬프트 설정 피벗"
 
@@ -35080,14 +35225,6 @@ msgstr "페이스 세트 초기화"
 
 msgid "Random Mask"
 msgstr "랜덤 마스크"
-
-
-msgid "Keying"
-msgstr "키잉"
-
-
-msgid "Tracking"
-msgstr "트래킹"
 
 
 msgid "Clear Transform"
@@ -35108,10 +35245,6 @@ msgstr "뼈대 컬렉션"
 
 msgid "Names"
 msgstr "이름"
-
-
-msgid "Creative"
-msgstr "크리에이티브"
 
 
 msgid "Toggle Bone Options"
@@ -35146,8 +35279,12 @@ msgid "Merge"
 msgstr "병합"
 
 
-msgid "Pivot Point"
-msgstr "피벗 포인트"
+msgid "Linked"
+msgstr "연결됨"
+
+
+msgid "Layout"
+msgstr "레이아웃"
 
 
 msgid "Special Characters"
@@ -35158,8 +35295,20 @@ msgid "Kerning"
 msgstr "자간"
 
 
+msgid "Adjust"
+msgstr "조정"
+
+
 msgid "Bone Roll"
 msgstr "뼈대 롤"
+
+
+msgid "Keying"
+msgstr "키잉"
+
+
+msgid "Tracking"
+msgstr "트래킹"
 
 
 msgid "Keyframe Insert Pie"
@@ -35495,6 +35644,10 @@ msgid "Shadow Linking Specials"
 msgstr "쉐도우 링크 스페셜"
 
 
+msgid "Data-block"
+msgstr "데이터 블록"
+
+
 msgid "Particle Specials"
 msgstr "파티클 지정"
 
@@ -35594,10 +35747,6 @@ msgstr "Open Shading Language"
 
 msgid "Python"
 msgstr "Python"
-
-
-msgid "Blender"
-msgstr "Blender"
 
 
 msgid "System"
@@ -42593,6 +42742,11 @@ msgid "Which texture channel to use for masking"
 msgstr "마스킹을 위해 사용하는 텍스처 체널"
 
 
+msgctxt "Color"
+msgid "Intensity"
+msgstr "강도"
+
+
 msgid "Masking Tex"
 msgstr "마스킹 텍스"
 
@@ -44079,16 +44233,8 @@ msgid "Limit speed of tracking to make visual feedback easier (this does not aff
 msgstr "시각적 피드백을 쉽게 하기 위해 트래킹 속력을 제한 (이는 추적 품질에 영향을 주지 않습니다)"
 
 
-msgid "Fastest"
-msgstr "가장 빠른"
-
-
 msgid "Track as fast as possible"
 msgstr "최대한 빠르게 추적"
-
-
-msgid "Double"
-msgstr "이중"
 
 
 msgid "Track with double speed"
@@ -44101,10 +44247,6 @@ msgstr "실시간 속력으로 트랙"
 
 msgid "Track with half of realtime speed"
 msgstr "실시간 속력의 절반으로 트랙"
-
-
-msgid "Quarter"
-msgstr "쿼터"
 
 
 msgid "Track with quarter of realtime speed"
@@ -44789,6 +44931,14 @@ msgid "Node in a node tree"
 msgstr "노드 트리에서 노드"
 
 
+msgid "Maximum Height"
+msgstr "최대 높이"
+
+
+msgid "Minimum Height"
+msgstr "최소 높이"
+
+
 msgid "The node label"
 msgstr "노드 레이블"
 
@@ -44799,6 +44949,10 @@ msgstr "정적 유형"
 
 msgid "Legacy unique node type identifier, redundant with bl_idname property"
 msgstr "레거시 고유 노드 유형 식별자, bl_idname 속성과 중복됨"
+
+
+msgid "Default Width"
+msgstr "기본 너비"
 
 
 msgid "Maximum Width"
@@ -44939,6 +45093,10 @@ msgstr "쌍방 블러"
 
 msgid "Adaptively blur image, while retaining sharp edges"
 msgstr "샤프 가장자리를 유지하면서 이미지를 적응적으로 흐리게 처리함"
+
+
+msgid "Blank Image"
+msgstr "비여있는 이미지"
 
 
 msgid "Blur an image, using several blur modes"
@@ -45595,6 +45753,10 @@ msgstr "렌더링으로 저장"
 
 msgid "Apply render part of display transform when saving byte image"
 msgstr "바이트 이미지를 저장할 때 표시 변환의 렌더 일부를 적용"
+
+
+msgid "Add the file format extensions to the saved file name (eg: filename + .jpg)"
+msgstr "렌더된 파일 이름에 파일 형식 확장자를 추가 (예: 파일 이름 + .jpg)"
 
 
 msgid "Pixelate"
@@ -46485,6 +46647,10 @@ msgid "Perform a matrix multiplication on two input matrices"
 msgstr "두 입력 행렬에 매트릭스 곱셈을 수행함"
 
 
+msgid "Matrix SVD"
+msgstr "매트릭스 SVD"
+
+
 msgid "Project Point"
 msgstr "프로젝트 포인트"
 
@@ -46767,6 +46933,10 @@ msgstr "블러 속성"
 
 msgid "Mix attribute values of neighboring elements"
 msgstr "인접 요소의 속성 값 믹스"
+
+
+msgid "Bone Info"
+msgstr "뼈대 정보"
 
 
 msgid "The transformation of the vector and geometry outputs"
@@ -47734,6 +47904,10 @@ msgid "Retrieve whether each edge is marked for smooth or split normals"
 msgstr "각 에지가 스무스 또는 분할 노멀로 표시되어 있는지 검색함"
 
 
+msgid "Output a font"
+msgstr "서체 출력"
+
+
 msgid "Retrieve a stable random identifier value from the \"id\" attribute on the point domain, or the index if the attribute does not exist"
 msgstr "포인트 도메인의 \"id\" 속성에서 안정적인 랜덤 식별자 값을 가져오거나, 속성이 존재하지 않는 경우 인덱스를 가져옴"
 
@@ -48206,6 +48380,10 @@ msgid "Generate a spherical mesh with quads, except for triangles at the top and
 msgstr "위쪽과 아래쪽의 삼각형을 제외한 사각형으로 구형 메시를 생성함"
 
 
+msgid "NURBS Weight"
+msgstr "NURBS 웨이트"
+
+
 msgid "Object Info"
 msgstr "오브젝트 정보"
 
@@ -48332,6 +48510,10 @@ msgstr "명명된 속성 제거"
 
 msgid "Delete an attribute with a specified name from a geometry. Typically used to optimize performance"
 msgstr "지오메트리에서 지정된 이름의 속성을 삭제합니다. 일반적으로 성능 최적화에 사용함"
+
+
+msgid "Rename Attribute"
+msgstr "속성 이름 변경"
 
 
 msgid "Repeat Input"
@@ -48846,18 +49028,44 @@ msgid "Store grid data in a volume geometry with the specified name"
 msgstr "지정된 이름의 볼륨 지오메트리에 그리드 데이터를 저장함"
 
 
+msgctxt "Volume"
+msgid "Data Type"
+msgstr "데이터 유형"
+
+
 msgid "Type of grid data"
 msgstr "그리드 데이터 유형"
+
+
+msgctxt "Volume"
+msgid "Boolean"
+msgstr "부울"
+
+
+msgctxt "Volume"
+msgid "Float"
+msgstr "실수"
 
 
 msgid "Single precision float"
 msgstr "단일 정밀도 실수"
 
 
+msgctxt "Volume"
+msgid "Double"
+msgstr "더블"
+
+
 msgid "Double precision"
 msgstr "이중 정밀도"
 
 
+msgctxt "Volume"
+msgid "Integer"
+msgstr "정수"
+
+
+msgctxt "Volume"
 msgid "Integer 64-bit"
 msgstr "정수 64비트"
 
@@ -48866,14 +49074,25 @@ msgid "64-bit integer"
 msgstr "64비트 정수"
 
 
+msgctxt "Volume"
+msgid "Mask"
+msgstr "마스크"
+
+
 msgid "No data, boolean mask of active voxels"
 msgstr "데이터 없음, 활성 복셀의 부울 마스크"
+
+
+msgctxt "Volume"
+msgid "Vector"
+msgstr "벡터"
 
 
 msgid "3D float vector"
 msgstr "3D 실수 벡터"
 
 
+msgctxt "Volume"
 msgid "Double Vector"
 msgstr "더블 벡터"
 
@@ -48882,20 +49101,27 @@ msgid "3D double vector"
 msgstr "3D 더블 벡터"
 
 
+msgctxt "Volume"
+msgid "Integer Vector"
+msgstr "정수 벡터"
+
+
 msgid "3D integer vector"
 msgstr "3D 정수 벡터"
 
 
+msgctxt "Volume"
 msgid "Points (Unsupported)"
-msgstr "포인트 (지원되지 않음)"
+msgstr "포인트(지원되지 않음)"
 
 
 msgid "Points grid, currently unsupported by volume objects"
 msgstr "포인트 그리드, 현재 볼륨 오브젝트에서 지원되지 않음"
 
 
+msgctxt "Volume"
 msgid "Unknown"
-msgstr "알 수 없는"
+msgstr "알 수 없음"
 
 
 msgid "Unsupported data type"
@@ -49144,6 +49370,10 @@ msgstr "여러 소켓 값을 하나로 결합함"
 
 msgid "This node defines a bundle signature that should be used by other nodes"
 msgstr "이 노드는 다른 노드에서 사용해야 하는 번들 서명을 정의함"
+
+
+msgid "Comment"
+msgstr "코멘트"
 
 
 msgid "Enable Output"
@@ -50252,6 +50482,10 @@ msgstr "베이스"
 
 msgid "OpenGL"
 msgstr "OpenGL"
+
+
+msgid "DirectX"
+msgstr "DirectX"
 
 
 msgid "Space of the input normal"
@@ -51739,6 +51973,14 @@ msgid "Collection of Node Sockets"
 msgstr "노드 소켓의 컬렉션"
 
 
+msgid "From Socket"
+msgstr "소켓에서"
+
+
+msgid "To Socket"
+msgstr "소켓으로"
+
+
 msgid "Socket Template"
 msgstr "소켓 템플릿"
 
@@ -52041,6 +52283,10 @@ msgstr "실수 노드 소켓"
 
 msgid "Floating-point number socket of a node"
 msgstr "노드의 부동 소수점 숫자 소켓"
+
+
+msgid "Font Node Socket"
+msgstr "폰트 노드 소켓"
 
 
 msgid "Geometry Node Socket"
@@ -52772,15 +53018,6 @@ msgstr "새 슬롯"
 msgctxt "Operator"
 msgid "Unassign Slot"
 msgstr "슬롯 할당 취소"
-
-
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "트랜스폼 컨스트레인트에 영향을 미치는 F-커브/드라이버 업데이트(2.70 이전 파일에서 사용)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "에니메이션화 변형 제약을 업데이트"
 
 
 msgctxt "Operator"
@@ -56861,18 +57098,6 @@ msgid "Set the current frame as the preview or scene start frame"
 msgstr "현재 프레임을 미리보기 또는 씬 시작 프레임으로 설정합니다"
 
 
-msgid "Convert to Radians"
-msgstr "라디안으로 변환"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr ""
-"회전에 영향을 미치는 F-커브/드라이버를 라디안으로 변환합니다.\n"
-"경고: 한 번만 사용함"
-
-
 msgid "Moves any F-Curves for the `hide` property of selected armatures into the action of the object. This will only operate on the first layer and strip of the action"
 msgstr "선택한 뼈대의 `숨기기` 속성에 대한 모든 F-커브를 오브젝트의 액션으로 이동합니다. 이는 액션의 첫 번째 레이어와 스트립에서만 작동함"
 
@@ -59250,6 +59475,10 @@ msgid "Remove exporter from the exporter list"
 msgstr "내보내기 목록에서 내보내기를 제거함"
 
 
+msgid "Filepath"
+msgstr "파일 경로"
+
+
 msgctxt "Operator"
 msgid "Add Selected to Active Object's Collection"
 msgstr "활성 오브젝트의 컬렉션에 선택 항목 추가하기"
@@ -60260,10 +60489,6 @@ msgid "Time Extend"
 msgstr "타임 연장"
 
 
-msgid "Bake Time"
-msgstr "베이크 타임"
-
-
 msgid "Edge Slide"
 msgstr "에지 슬라이드"
 
@@ -61144,10 +61369,6 @@ msgid "Do not export color attributes"
 msgstr "내보내기 안 함 색상 속성"
 
 
-msgid "sRGB"
-msgstr "sRGB"
-
-
 msgid "Export colors in sRGB color space"
 msgstr "sRGB 색상 공간에서 색상 내보내기"
 
@@ -61407,8 +61628,8 @@ msgid "Export visible objects only"
 msgstr "내보내기 보이는 개체만"
 
 
-msgid "Export at Collection Center"
-msgstr "컬렉션 센터에서 내보내기"
+msgid "Center of Mass"
+msgstr "질량의 중심"
 
 
 msgid "Export at Collection center of mass of root objects of the collection"
@@ -61807,14 +62028,6 @@ msgid "Export full hierarchy, including intermediate collections"
 msgstr "중간 컬렉션을 포함한 전체 계층 구조 내보내기"
 
 
-msgid "Create WebP"
-msgstr "WebP 만들기"
-
-
-msgid "Creates WebP textures for every texture. For already WebP textures, nothing happens"
-msgstr "모든 텍스처에 대해 WebP 텍스처를 생성합니다. 이미 WebP 텍스처의 경우 아무 일도 일어나지 없음"
-
-
 msgid "Output format for images. PNG is lossless and generally preferred, but JPEG might be preferable for web applications due to the smaller file size. Alternatively they can be omitted if they are not needed"
 msgstr "이미지 출력 포맷. PNG는 손실이 없고 일반적으로 선호되지만 파일 크기가 더 작기 때문에 웹 애플리케이션에는 JPEG가 더 적합할 수 있습니다. 또는 필요하지 않은 경우 생략할 수 있음"
 
@@ -61849,14 +62062,6 @@ msgstr "이미지 품질"
 
 msgid "Quality of image export"
 msgstr "이미지 품질 내보내기"
-
-
-msgid "WebP Fallback"
-msgstr "WebP 폴백"
-
-
-msgid "For all WebP textures, create a PNG fallback texture"
-msgstr "모든 WebP 텍스처의 경우 PNG 폴백 텍스처를 만듦"
 
 
 msgid "Lighting Mode"
@@ -61937,10 +62142,6 @@ msgstr "자료를 내보내지 말고 메시지당 여러 개의 프리미티브
 
 msgid "Export minimal materials as defined in Viewport display properties"
 msgstr "뷰포트 디스플레이 특성에 정의된 대로 최소한의 머티리얼 내보내기"
-
-
-msgid "No export"
-msgstr "아니요 내보내기"
 
 
 msgid "Do not export materials, and combine mesh primitive groups, losing material slot information"
@@ -62315,6 +62516,14 @@ msgid "Store glTF export settings in the Blender project"
 msgstr "Blender 프로젝트에 glTF 내보내기 설정을 저장"
 
 
+msgid "Package ID"
+msgstr "패키지 ID"
+
+
+msgid "Repo Index"
+msgstr "리포지토리 인덱스"
+
+
 msgid "Do Legacy Replace"
 msgstr "레거시 교체 수행"
 
@@ -62327,16 +62536,8 @@ msgid "Enable after installing"
 msgstr "설치 후 사용"
 
 
-msgid "Package ID"
-msgstr "패키지 ID"
-
-
 msgid "Repo Directory"
 msgstr "리포지토리 디렉토리"
-
-
-msgid "Repo Index"
-msgstr "리포지토리 인덱스"
 
 
 msgid "URL"
@@ -71415,6 +71616,10 @@ msgid "The 2D view location for the center of the new nodes, or unchanged if not
 msgstr "새 노드의 중심에 대한 2D 뷰 위치(설정하지 않은 경우 변경되지 않음)"
 
 
+msgid "Use Active"
+msgstr "활성을 사용"
+
+
 msgid "Connect active node to the active output node of the node tree"
 msgstr "활성 노드를 노드 트리의 활성 출력 노드에 연결함"
 
@@ -71969,10 +72174,6 @@ msgid "From node linked to selected node"
 msgstr "선택한 노드에 연결된 노드에서"
 
 
-msgid "From Socket"
-msgstr "소켓에서"
-
-
 msgid "From socket linked to selected node"
 msgstr "선택한 노드에 연결된 소켓에서"
 
@@ -71991,10 +72192,6 @@ msgstr "내부에 노드가 없는 모든 프레임을 삭제함"
 
 msgid "Delete Muted"
 msgstr "음소거 삭제"
-
-
-msgid "Change factors of Mix nodes and Mix Shader nodes"
-msgstr "믹스 노드 및 믹스 셰이더 노드의 변경 요소"
 
 
 msgid "Merge selected nodes"
@@ -76524,10 +76721,6 @@ msgid "Rename the active element"
 msgstr "활성 요소 이름을 바꾸기"
 
 
-msgid "Use Active"
-msgstr "활성을 사용"
-
-
 msgid "Rename the active item, rather than the one the mouse is over"
 msgstr "마우스 오버한 항목이 아닌 활성 항목의 이름 바꾸기"
 
@@ -77233,6 +77426,14 @@ msgid "Paint a stroke into the image"
 msgstr "이미지로 스트로크를 페인트"
 
 
+msgid "Override Location"
+msgstr "오버라이드 로케이션"
+
+
+msgid "Override the given \"location\" array by recalculating object space positions from the provided \"mouse_event\" positions"
+msgstr "제공된 \"마우스_이벤트\" 위치에서 오브젝트 공간 위치를 다시 계산하여 주어진 \"로케이션\" 배열을 오버라이드"
+
+
 msgctxt "Operator"
 msgid "Mask Box Gesture"
 msgstr "마스크 상자 제스처"
@@ -77457,14 +77658,6 @@ msgstr "버텍스 페인트"
 
 msgid "Paint a stroke in the active color attribute layer"
 msgstr "활성 색상 속성 레이어에 스트로크 칠하기"
-
-
-msgid "Override Location"
-msgstr "오버라이드 로케이션"
-
-
-msgid "Override the given \"location\" array by recalculating object space positions from the provided \"mouse_event\" positions"
-msgstr "제공된 \"마우스_이벤트\" 위치에서 오브젝트 공간 위치를 다시 계산하여 주어진 \"로케이션\" 배열을 오버라이드"
 
 
 msgctxt "Operator"
@@ -79011,10 +79204,6 @@ msgid "Remove this installation's associations with .blend files"
 msgstr "이 설치와 .blend 파일의 연결 제거"
 
 
-msgid "Blend file path"
-msgstr "Blend 파일 경로"
-
-
 msgctxt "Operator"
 msgid "Add New Cache"
 msgstr "새로운 캐시를 추가"
@@ -80292,10 +80481,6 @@ msgid "Edit and save themes installed via Extensions"
 msgstr "확장 프로그램을 통해 설치된 테마 편집 및 저장"
 
 
-msgid "Asset Libraries"
-msgstr "어셋 라이브러리"
-
-
 msgid "Keymap"
 msgstr "키맵"
 
@@ -81514,10 +81699,6 @@ msgid "Start frame of the strip"
 msgstr "스트립의 시작 프레임"
 
 
-msgid "Move Strips"
-msgstr "스트립 이동"
-
-
 msgid "Automatically begin translating strips with the mouse after adding them to the timeline"
 msgstr "타임라인에 스트립을 추가한 후 마우스로 스트립 번역을 자동으로 시작함"
 
@@ -81530,12 +81711,12 @@ msgid "Don't correct overlap on new strips"
 msgstr "새 스트립에서 오버랩 수정하지 않기"
 
 
-msgid "Override Overlap Shuffle Behavior"
-msgstr "오버라이드 오버랩 셔플 동작"
+msgid "Overlap Mode"
+msgstr "오버랩 모드"
 
 
-msgid "Use the overlap_mode tool settings to determine how to shuffle overlapping strips"
-msgstr "오버랩 모드 도구 설정을 사용하여 겹치는 스트립을 섞는 방법을 결정함"
+msgid "Shuffle"
+msgstr "셔플"
 
 
 msgid "Replace Selection"
@@ -82588,24 +82769,12 @@ msgid "Split the selected strips in two"
 msgstr "선택한 스트립을 둘로 나눔"
 
 
-msgid "Channel in which strip will be cut"
-msgstr "스트립이 절단될 채널"
-
-
 msgid "Frame where selected strips will be split"
 msgstr "선택한 스트립이 분할될 프레임"
 
 
-msgid "Make cut even if strip is not selected preserving selection state after cut"
-msgstr "스트립을 선택하지 않은 경우에도 절단 후 선택 상태를 유지하면서 절단"
-
-
 msgid "The side that remains selected after splitting"
 msgstr "분할 후 선택된 상태로 유지되는 쪽"
-
-
-msgid "Split at position of the cursor instead of current frame"
-msgstr "현재 프레임이 아닌 커서 위치에서 분할"
 
 
 msgid "Set a color tag for the selected strips"
@@ -82664,28 +82833,21 @@ msgid "Redefine equalizer graphs"
 msgstr "이퀄라이저 그래프 재정의"
 
 
-msgid "Graphs"
-msgstr "그래프"
-
-
 msgid "Number of graphs"
 msgstr "그래프 개수"
-
-
-msgid "Unique"
-msgstr "고유"
 
 
 msgid "One unique graphical definition"
 msgstr "하나의 고유한 그래픽 정의"
 
 
+msgctxt "Sequence"
+msgid "Double"
+msgstr "더블"
+
+
 msgid "Graphical definition in 2 sections"
 msgstr "2가지 섹션의 그래픽 정의"
-
-
-msgid "Triplet"
-msgstr "트리플"
 
 
 msgid "Graphical definition in 3 sections"
@@ -82866,6 +83028,10 @@ msgstr "인서트 선 나누기"
 
 msgid "Select all characters"
 msgstr "모든 문자 선택"
+
+
+msgid "Add a text strip to the sequencer"
+msgstr "시퀀서에 텍스트 스트립 추가"
 
 
 msgctxt "Operator"
@@ -83265,10 +83431,6 @@ msgid "Toggle Comments"
 msgstr "코멘트를 토글"
 
 
-msgid "Comment"
-msgstr "코멘트"
-
-
 msgid "Un-Comment"
 msgstr "코멘트 해제"
 
@@ -83362,10 +83524,6 @@ msgstr "열(Column)"
 
 msgid "Column to jump to"
 msgstr "이동하려는 열"
-
-
-msgid "Filepath"
-msgstr "파일 경로"
 
 
 msgid "Line to jump to"
@@ -83914,6 +84072,14 @@ msgstr "변환 오리엔테이션을 선택"
 msgctxt "Operator"
 msgid "Sequence Slide"
 msgstr "시퀀스 슬라이드"
+
+
+msgid "Insert"
+msgstr "인서트"
+
+
+msgid "How to resolve overlap after transformation"
+msgstr "변환 후 오버랩을 해결하는 방법"
 
 
 msgid "Restore Handle Selection"
@@ -87292,6 +87458,14 @@ msgid "View a context based online manual in a web browser"
 msgstr "웹 브라우저에서 컨텍스트 기반 온라인 매뉴얼을 보기"
 
 
+msgid "Trusted Source"
+msgstr "신뢰된 소스"
+
+
+msgid "Allow .blend file to execute scripts automatically, default available from system preferences"
+msgstr ".blend 파일이 자동으로 스크립트를 실행하도록 허용, 기본값은 시스템 환경 설정에서 사용 가능합니다"
+
+
 msgctxt "Operator"
 msgid "Drop to Import File"
 msgstr "끌어다 놓기 파일 가져오기"
@@ -87748,14 +87922,6 @@ msgstr ".blend 파일에서 사용자 인터페이스 설정을 불러오기"
 
 msgid "State"
 msgstr "상태"
-
-
-msgid "Trusted Source"
-msgstr "신뢰된 소스"
-
-
-msgid "Allow .blend file to execute scripts automatically, default available from system preferences"
-msgstr ".blend 파일이 자동으로 스크립트를 실행하도록 허용, 기본값은 시스템 환경 설정에서 사용 가능합니다"
 
 
 msgctxt "Operator"
@@ -90437,20 +90603,20 @@ msgid "Viewport Debug"
 msgstr "뷰포트 디버그"
 
 
-msgid "VR"
-msgstr "VR"
-
-
-msgid "VR Info"
-msgstr "VR 정보"
-
-
 msgid "glTF Variants"
 msgstr "glTF 변형"
 
 
 msgid "glTF Material Variants"
 msgstr "glTF 머티리얼 배리언트"
+
+
+msgid "VR"
+msgstr "VR"
+
+
+msgid "VR Info"
+msgstr "VR 정보"
 
 
 msgid "glTF"
@@ -91262,6 +91428,10 @@ msgid "High Viscosity Solver"
 msgstr "고점도 솔버"
 
 
+msgid "Splash Screen"
+msgstr "스플래쉬 화면"
+
+
 msgid "Show options for the properties editor"
 msgstr "특성 에디터 옵션 표시"
 
@@ -91578,10 +91748,6 @@ msgid "Save Preferences"
 msgstr "환경 설정을 저장"
 
 
-msgid "Auto Run Python Scripts"
-msgstr "Python 스크립트를 자동 실행"
-
-
 msgid "Blend Files"
 msgstr "Blend 파일"
 
@@ -91732,10 +91898,6 @@ msgstr "그라디언트 색상"
 
 msgid "VR Navigation"
 msgstr "VR 내비게이션"
-
-
-msgid "Global Transform"
-msgstr "글로벌 트랜스폼"
 
 
 msgid "Fix to Camera"
@@ -94011,14 +94173,6 @@ msgid "Enable additional features for the new curves data block"
 msgstr "새 커브 데이터 블록에 추가 기능 활성화"
 
 
-msgid "Sculpt Texture Paint"
-msgstr "스컬프트 텍스처 페인트"
-
-
-msgid "Use texture painting in Sculpt Mode"
-msgstr "스컬프트 모드에서 텍스처 페인팅 사용"
-
-
 msgid "Shader Node Previews"
 msgstr "셰이더 노드 프리뷰"
 
@@ -94327,6 +94481,10 @@ msgstr ".blend 파일을 불러올 때 사용자 인터페이스 설정을 불�
 
 msgid "Default relative path option for the file selector, when no path is defined yet"
 msgstr "아직 경로가 정의되지 않은 경우 파일 선택기에 대한 기본 상대 경로 옵션"
+
+
+msgid "Auto Run Python Scripts"
+msgstr "Python 스크립트를 자동 실행"
 
 
 msgid "Allow any .blend file to run scripts automatically (unsafe with blend files from an untrusted source)"
@@ -95279,6 +95437,10 @@ msgstr "VBO 타임 아웃"
 
 msgid "Time since last access of a GL vertex buffer object in seconds after which it is freed (set to 0 to keep VBO allocated)"
 msgstr "GL 버텍스 버퍼 오브젝트의 마지막 액세스 이후 해제된 시간(초) (VBO가 할당된 상태를 유지하려면 0으로 설정)"
+
+
+msgid "CUDA"
+msgstr "CUDA"
 
 
 msgid "Viewport Anti-Aliasing"
@@ -97014,10 +97176,6 @@ msgid "CPU"
 msgstr "CPU"
 
 
-msgid "CUDA"
-msgstr "CUDA"
-
-
 msgid "OptiX"
 msgstr "OptiX"
 
@@ -97154,10 +97312,6 @@ msgstr "등각 샘플링을 사용, 볼륨의 내부 또는 근처에 라이트�
 
 msgid "Multiple Importance"
 msgstr "다중의 임포션스"
-
-
-msgid "Combine distance and equi-angular sampling for volumes where neither method is ideal"
-msgstr "방법이 이상적이지 않으면 볼륨에 대해 거리 및 등각 샘플링을 결합"
 
 
 msgid "Step Rate"
@@ -99570,6 +99724,10 @@ msgstr "영역별 데이터(유형은 영역 유형에 따라 다름)"
 
 msgid "Region height"
 msgstr "지역 높이"
+
+
+msgid "Live search filtering string"
+msgstr "실시간 검색 필터링 문자열"
 
 
 msgid "Type of this region"
@@ -102432,30 +102590,6 @@ msgid "Scale fit method"
 msgstr "스케일 맞춤 메서드"
 
 
-msgid "Overlap Mode"
-msgstr "오버랩 모드"
-
-
-msgid "How to resolve overlap after transformation"
-msgstr "변환 후 오버랩을 해결하는 방법"
-
-
-msgid "Move strips so transformed strips fit"
-msgstr "변형된 스트립이 맞도록 스트립 이동"
-
-
-msgid "Trim or split strips to resolve overlap"
-msgstr "오버랩을 해결하기 위한 트림 또는 분할 스트립"
-
-
-msgid "Shuffle"
-msgstr "셔플"
-
-
-msgid "Move transformed strips to nearest free space to resolve overlap"
-msgstr "변형된 스트립을 가장 가까운 여유 공간으로 이동하여 오버랩을 해결함"
-
-
 msgid "Rotation or scaling pivot point"
 msgstr "로테이션 또는 회전 또는 스케일링 피벗 포인트"
 
@@ -103091,10 +103225,6 @@ msgstr "중력"
 
 msgid "Apply gravitation to point movement"
 msgstr "포인트 움직임에 중력을 적용"
-
-
-msgid "Center of Mass"
-msgstr "질량의 중심"
 
 
 msgid "Location of center of mass"
@@ -104528,10 +104658,6 @@ msgid "Show only selectable objects"
 msgstr "선택 가능한 개체만 표시"
 
 
-msgid "Live search filtering string"
-msgstr "실시간 검색 필터링 문자열"
-
-
 msgid "Library Override View Mode"
 msgstr "라이브러리 오버라이드 뷰 모드"
 
@@ -104688,10 +104814,6 @@ msgid "Show all the view layers"
 msgstr "모든 뷰 레이어 보기"
 
 
-msgid "Sort Alphabetically"
-msgstr "알파벳 순으로 정렬"
-
-
 msgid "Sync Outliner Selection"
 msgstr "아웃 라이너 선택을 동기화"
 
@@ -104753,10 +104875,6 @@ msgid "Active Tool and Workspace settings"
 msgstr "활성 도구 및 작업공간을 설정"
 
 
-msgid "Scene Properties"
-msgstr "씬 프로퍼티스"
-
-
 msgctxt "ID"
 msgid "Render"
 msgstr "렌더링"
@@ -104773,6 +104891,10 @@ msgstr "출력"
 
 msgid "Output Properties"
 msgstr "출력 프로퍼티스"
+
+
+msgid "Scene Properties"
+msgstr "씬 프로퍼티스"
 
 
 msgctxt "ID"
@@ -105028,14 +105150,6 @@ msgstr "얼룩말 줄무늬 과다 노출 영역을 표시"
 
 msgid "Show Overlays"
 msgstr "오버레이를 표시"
-
-
-msgid "Transform Preview"
-msgstr "트랜스폼 미리보기"
-
-
-msgid "Show a preview of the start or end frame of a strip while transforming its respective handle"
-msgstr "각 핸들을 변형하면서 스트립의 시작 또는 종료 프레임의 미리 보기 표시"
 
 
 msgid "Limit View to Contents"
@@ -106938,11 +107052,6 @@ msgstr "전환 유형"
 msgctxt "Sequence"
 msgid "Single"
 msgstr "싱글"
-
-
-msgctxt "Sequence"
-msgid "Double"
-msgstr "더블"
 
 
 msgctxt "Sequence"
@@ -111154,10 +111263,6 @@ msgid "Determine how the asset will be imported, unless overridden by the Asset 
 msgstr "어셋 브라우저에서 오버라이드하지 않는 한 어셋을 가져올 방법을 결정함"
 
 
-msgid "Path to a directory with .blend files to use as an asset library"
-msgstr "어셋 라이브러리로 사용할 .블렌딩 파일이 있는 디렉토리 경로"
-
-
 msgid "Use relative path when linking assets from this asset library"
 msgstr "이 어셋 라이브러리에서 에셋을 연결할 때 상대 경로 사용"
 
@@ -111168,6 +111273,10 @@ msgstr "원격 사용"
 
 msgid "UUID"
 msgstr "UUID"
+
+
+msgid "Path to a directory with .blend files to use as an asset library"
+msgstr "어셋 라이브러리로 사용할 .블렌딩 파일이 있는 디렉토리 경로"
 
 
 msgid "Extension Repository"
@@ -112707,68 +112816,8 @@ msgid "Number of dimensions of the grid data type"
 msgstr "그리드 데이터 유형의 차원 수"
 
 
-msgctxt "Volume"
-msgid "Data Type"
-msgstr "데이터 유형"
-
-
 msgid "Data type of voxel values"
 msgstr "복셀 값의 데이터 유형"
-
-
-msgctxt "Volume"
-msgid "Boolean"
-msgstr "부울"
-
-
-msgctxt "Volume"
-msgid "Float"
-msgstr "실수"
-
-
-msgctxt "Volume"
-msgid "Double"
-msgstr "더블"
-
-
-msgctxt "Volume"
-msgid "Integer"
-msgstr "정수"
-
-
-msgctxt "Volume"
-msgid "Integer 64-bit"
-msgstr "정수 64비트"
-
-
-msgctxt "Volume"
-msgid "Mask"
-msgstr "마스크"
-
-
-msgctxt "Volume"
-msgid "Vector"
-msgstr "벡터"
-
-
-msgctxt "Volume"
-msgid "Double Vector"
-msgstr "더블 벡터"
-
-
-msgctxt "Volume"
-msgid "Integer Vector"
-msgstr "정수 벡터"
-
-
-msgctxt "Volume"
-msgid "Points (Unsupported)"
-msgstr "포인트(지원되지 않음)"
-
-
-msgctxt "Volume"
-msgid "Unknown"
-msgstr "알 수 없음"
 
 
 msgid "Is Loaded"
@@ -113236,8 +113285,16 @@ msgid "Haptic application mode"
 msgstr "햅틱 애플리케이션 모드"
 
 
+msgid "Press"
+msgstr "프레스"
+
+
 msgid "Apply haptics on button press"
 msgstr "버튼 누를 때 햅틱 적용"
+
+
+msgid "Release"
+msgstr "릴리즈"
 
 
 msgid "Apply haptics on button release"
@@ -116823,10 +116880,6 @@ msgid "Unable to install from disk, no paths were defined"
 msgstr "디스크에서 설치할 수 없음, 경로가 정의되지 않음"
 
 
-msgid "Theme \"{:s}\" is already installed!"
-msgstr "테마 \"{:s}\"가 이미 설치되어 있음!"
-
-
 msgid "Name: {:s}"
 msgstr "Name: {:s}"
 
@@ -116857,6 +116910,10 @@ msgstr "리포지토리: {:s}"
 
 msgid "Size: {:s}"
 msgstr "크기: {:s}"
+
+
+msgid "Theme \"{:s}\" is already installed!"
+msgstr "테마 \"{:s}\"가 이미 설치되어 있음!"
 
 
 msgid "Age: {:s}"
@@ -117000,11 +117057,6 @@ msgstr "리포지토리 강제 잠금 해제..."
 
 msgid "No visible tags."
 msgstr "태그가 표시되지 없음"
-
-
-msgctxt "Operator"
-msgid "Report a Bug"
-msgstr "버그 신고"
 
 
 msgid "Blender's extension repository must be enabled to install extensions!"
@@ -117428,6 +117480,10 @@ msgid "Render Bounces"
 msgstr "렌더 바운스"
 
 
+msgid "Motion"
+msgstr "움직임"
+
+
 msgid "Scatter"
 msgstr "분산"
 
@@ -117527,16 +117583,6 @@ msgid "Unable to parse XML, %s:%s for file %r"
 msgstr "XML를 분석할 수 없음, %s:%s는 파일 %r에 대한"
 
 
-msgctxt "Operator"
-msgid "FBX (.fbx) (Legacy)"
-msgstr "FBX (.fbx) (레거시)"
-
-
-msgctxt "Operator"
-msgid "FBX (.fbx)"
-msgstr "FBX (.fbx)"
-
-
 msgid "Limit to"
 msgstr "제한"
 
@@ -117619,11 +117665,6 @@ msgstr "추가 애니메이션"
 
 msgid "gltfpack"
 msgstr "glTFpack"
-
-
-msgctxt "Operator"
-msgid "glTF 2.0 (.glb/.gltf)"
-msgstr "glTF 2.0(.glb/.gltf)"
 
 
 msgid "Bones & Skin"
@@ -117927,10 +117968,6 @@ msgstr "삭제된 {} 노드"
 
 msgid "Deleted 1 node"
 msgstr "노드 1개 삭제"
-
-
-msgid "To Socket"
-msgstr "소켓으로"
 
 
 msgid "No images found to reload in this node tree"
@@ -118298,6 +118335,11 @@ msgstr "리포지토리"
 msgctxt "Operator"
 msgid "Documentation"
 msgstr "문서"
+
+
+msgctxt "Operator"
+msgid "Report a Bug"
+msgstr "버그 신고"
 
 
 msgid " (not installed)"
@@ -119016,10 +119058,6 @@ msgstr "비어 있거나 가짜 사용자 전용 {:d} 작업 제거"
 
 msgid "Nothing to bake"
 msgstr "베이킹할 것이 없음"
-
-
-msgid "Complete report available on '{:s}' text data-block"
-msgstr "'{:s}' 텍스트 데이터 블록에서 전체 보고서 사용 가능"
 
 
 msgid "No active bone to copy from"
@@ -119802,6 +119840,11 @@ msgstr "계속하기"
 
 
 msgctxt "Operator"
+msgid "Close"
+msgstr "닫기"
+
+
+msgctxt "Operator"
 msgid "More..."
 msgstr "더 보기..."
 
@@ -119847,6 +119890,10 @@ msgstr "Blender 스토어"
 msgctxt "Operator"
 msgid "Blender Website"
 msgstr "Blender 웹사이트"
+
+
+msgid "Trusted Source [Untrusted Path]"
+msgstr "신뢰할 수 있는 출처 [신뢰하지 않은 경로]"
 
 
 msgctxt "Operator"
@@ -120125,6 +120172,10 @@ msgstr "회전"
 
 msgid "New Group"
 msgstr "새 그룹"
+
+
+msgid "Unknown"
+msgstr "알 수 없는"
 
 
 msgid "Switch Stereo View"
@@ -121086,10 +121137,6 @@ msgstr "미사용을 잠금"
 msgctxt "Operator"
 msgid "Copy All Materials to Selected"
 msgstr "모든 자료를 선택한 항목으로 복사"
-
-
-msgid "Flip Colors"
-msgstr "색상를 뒤집기"
 
 
 msgid "Clip Image"
@@ -123695,16 +123742,16 @@ msgid "All View Layers"
 msgstr "모두 뷰 레이어"
 
 
-msgid "Object Contents"
-msgstr "오브젝트 내용"
+msgid "Empties"
+msgstr "엠프티"
 
 
 msgid "Object Children"
 msgstr "오브젝트 자식"
 
 
-msgid "Empties"
-msgstr "엠프티"
+msgid "Object Contents"
+msgstr "오브젝트 내용"
 
 
 msgctxt "Operator"
@@ -123856,6 +123903,11 @@ msgstr "다음 스트립(중심)으로 이동"
 
 
 msgctxt "Operator"
+msgid "Text"
+msgstr "텍스트"
+
+
+msgctxt "Operator"
 msgid "Fade"
 msgstr "페이드"
 
@@ -123931,10 +123983,6 @@ msgid "Render Sequencer Image"
 msgstr "렌더 시퀀서 이미지"
 
 
-msgid "Preview During Transform"
-msgstr "트랜스폼 중 미리보기"
-
-
 msgctxt "Operator"
 msgid "Fit Preview in Window"
 msgstr "창에서 미리보기를 맞추기"
@@ -123989,23 +124037,8 @@ msgstr "핸들"
 
 
 msgctxt "Operator"
-msgid "Clip..."
-msgstr "클립..."
-
-
-msgctxt "Operator"
-msgid "Mask..."
-msgstr "마스크..."
-
-
-msgctxt "Operator"
 msgid "Color"
 msgstr "색상"
-
-
-msgctxt "Operator"
-msgid "Text"
-msgstr "텍스트"
 
 
 msgctxt "Operator"
@@ -124123,6 +124156,11 @@ msgid "Stretch To Fill"
 msgstr "스트레칭에서 필로"
 
 
+msgctxt "Sequence"
+msgid "Split"
+msgstr "분할"
+
+
 msgctxt "Operator"
 msgid "Clear Fade"
 msgstr "페이드를 제거"
@@ -124154,11 +124192,6 @@ msgstr "씬 변경"
 
 
 msgctxt "Operator"
-msgid "Clip"
-msgstr "클립"
-
-
-msgctxt "Operator"
 msgid "Move/Extend from Current Frame"
 msgstr "현재 프레임에서 이동/연장"
 
@@ -124166,16 +124199,6 @@ msgstr "현재 프레임에서 이동/연장"
 msgctxt "Operator"
 msgid "Remove Gaps (All)"
 msgstr "간격 제거(모두)"
-
-
-msgctxt "Sequence"
-msgid "Split"
-msgstr "분할"
-
-
-msgctxt "Sequence"
-msgid "Hold Split"
-msgstr "보류 분할"
 
 
 msgctxt "Operator"
@@ -124610,36 +124633,6 @@ msgstr "공장 Blender 설정 로드"
 
 
 msgctxt "Operator"
-msgid "Alembic (.abc)"
-msgstr "Alembic (.abc)"
-
-
-msgctxt "Operator"
-msgid "Universal Scene Description (.usd*)"
-msgstr "유니버설 씬 설명 (.usd*)"
-
-
-msgctxt "Operator"
-msgid "SVG as Grease Pencil"
-msgstr "그리스 연필로 SVG"
-
-
-msgctxt "Operator"
-msgid "Wavefront (.obj)"
-msgstr "파면 (.obj)"
-
-
-msgctxt "Operator"
-msgid "Stanford PLY (.ply)"
-msgstr "스탠포드 플라이(.ply)"
-
-
-msgctxt "Operator"
-msgid "STL (.stl)"
-msgstr "STL(.stl)"
-
-
-msgctxt "Operator"
 msgid "Render Image"
 msgstr "이미지를 렌더"
 
@@ -124711,10 +124704,6 @@ msgstr "환경 설정을 자동 저장"
 msgctxt "Operator"
 msgid "Revert to Saved Preferences"
 msgstr "저장된 환경 설정으로 되돌리기"
-
-
-msgid "Splash Screen"
-msgstr "스플래쉬 화면"
 
 
 msgid "User Tooltips"
@@ -125395,6 +125384,10 @@ msgstr "먼저"
 msgctxt "Operator"
 msgid "Last"
 msgstr "마지막"
+
+
+msgid "Scale Thickness"
+msgstr "스케일 두께"
 
 
 msgctxt "Operator"
@@ -126211,10 +126204,6 @@ msgid "Set Caps"
 msgstr "캡 설정"
 
 
-msgid "Scale Thickness"
-msgstr "스케일 두께"
-
-
 msgctxt "Operator"
 msgid "Convert Type"
 msgstr "변환 유형"
@@ -126421,6 +126410,11 @@ msgstr "이전 블록"
 msgctxt "Operator"
 msgid "Next Block"
 msgstr "다음 블록"
+
+
+msgctxt "Operator"
+msgid "Paste by Layer"
+msgstr "레이어별 붙여넣기"
 
 
 msgctxt "Operator"
@@ -126878,16 +126872,6 @@ msgstr "활성 레이어를 숨기기"
 msgctxt "Operator"
 msgid "Hide Inactive Layers"
 msgstr "비활성 레이어를 숨기기"
-
-
-msgctxt "Operator"
-msgid "Paste by Layer"
-msgstr "레이어별 붙여넣기"
-
-
-msgctxt "Operator"
-msgid "Close"
-msgstr "닫기"
 
 
 msgid "To 3D Cursor"
@@ -127399,11 +127383,6 @@ msgstr "다중 페인트"
 
 
 msgctxt "Operator"
-msgid "Quick Edit"
-msgstr "빠르게 편집"
-
-
-msgctxt "Operator"
 msgid "Apply"
 msgstr "적용"
 
@@ -127590,10 +127569,6 @@ msgid "Named Layer node"
 msgstr "네임드 레이어 노드"
 
 
-msgid "User Library"
-msgstr "사용자 라이브러리"
-
-
 msgid "Attempt to set action on non-animatable ID"
 msgstr "애니메이션이 불가능한 ID에 액션을 설정하려고 시도"
 
@@ -127608,6 +127583,14 @@ msgstr ", 싱글 프레임 경로를 사용할 수 없습니다"
 
 msgid "Motion path frame extents invalid for %s (%d to %d)%s"
 msgstr "%s (%d to %d)%s 에 대한 모션 경로 프레임 범위가 유효하지 않습니다"
+
+
+msgid "GP_Layer"
+msgstr "GP_Layer"
+
+
+msgid "annotations"
+msgstr "주석"
 
 
 msgid "Documents"
@@ -127903,7 +127886,7 @@ msgstr "Ngon 페이스-버텍스"
 
 
 msgid "ShapeKey"
-msgstr "셰이프키"
+msgstr "셰이프 키"
 
 
 msgid "OS Loop"
@@ -128038,14 +128021,6 @@ msgstr "ID / 인덱스"
 
 msgid "True Normal"
 msgstr "True 노멀"
-
-
-msgid "GP_Layer"
-msgstr "GP_Layer"
-
-
-msgid "annotations"
-msgstr "주석"
 
 
 msgid "grease_pencils"
@@ -128942,12 +128917,12 @@ msgid "Library '%s', '%s' had multiple instances, save and reload!"
 msgstr "라이브러리 '%s', '%s'은 여러 인스턴스를 저장하고 다시 불러왔습니다!"
 
 
-msgid "LIB: .blend file %s seems corrupted, no owner 'Library' data found for the linked data-block '%s'. Try saving the file again."
-msgstr "LIB: .블렌딩 파일 %s이 손상된 것 같습니다. 연결된 데이터 블록 '%s'에 대한 소유자 '라이브러리' 데이터를 찾을 수 없습니다. 파일을 다시 저장해 보세요"
-
-
 msgid "LIB: Data refers to main .blend file: '%s' from %s"
 msgstr "LIB: 메인 .blend 파일에서 데이터 참조: '%s' 는 %s에서"
+
+
+msgid "LIB: .blend file %s seems corrupted, no owner 'Library' data found for the linked data-block '%s'. Try saving the file again."
+msgstr "LIB: .블렌딩 파일 %s이 손상된 것 같습니다. 연결된 데이터 블록 '%s'에 대한 소유자 '라이브러리' 데이터를 찾을 수 없습니다. 파일을 다시 저장해 보세요"
 
 
 msgid "LIB: .blend file %s seems corrupted, no owner 'Library' data found for the packed linked data-block %s. Try saving the file again."
@@ -130373,10 +130348,6 @@ msgid "Control point belongs to another spline"
 msgstr "다른 스플라인에 속하는 컨트롤 포인트"
 
 
-msgid "Insert"
-msgstr "인서트"
-
-
 msgid "Unicode codepoint hex value"
 msgstr "유니코드 코드포인트 16진수 값"
 
@@ -131369,14 +131340,6 @@ msgid "Reset Curve"
 msgstr "커브 초기화"
 
 
-msgid "H"
-msgstr "H"
-
-
-msgid "S"
-msgstr "S"
-
-
 msgid "Edit Curve Map"
 msgstr "커브 맵 편집"
 
@@ -131952,10 +131915,6 @@ msgstr "작업자 기본 값을 재설정"
 
 msgid "Operator cannot redo"
 msgstr "운영자가 다시 실행할 수 없음"
-
-
-msgid "File Not Found"
-msgstr "파일을 찾을 수 없음"
 
 
 msgid "Today"
@@ -133103,10 +133062,6 @@ msgstr "시뮬레이션 계산"
 
 msgid "Baking nodes..."
 msgstr "베이킹 노드"
-
-
-msgid "Remove exporter?"
-msgstr "내보내기를 제거하시겠습니까?"
 
 
 msgid "No file handlers available"
@@ -135551,10 +135506,6 @@ msgid "Catalog is already placed inside this catalog"
 msgstr "카탈로그가 이미 이 카탈로그 안에 배치되어 있음"
 
 
-msgid "Only assets from this current file can be moved between catalogs"
-msgstr "이 현재 파일의 자산만 카탈로그 간에 이동할 수 있음"
-
-
 msgid "Catalogs cannot be edited in this asset library"
 msgstr "이 어셋 라이브러리에서는 카탈로그를 편집할 수 없음"
 
@@ -136975,10 +136926,6 @@ msgid "Link inside collection"
 msgstr "컬렉션 내부 링크"
 
 
-msgid "Move inside collection (Ctrl to link, Shift to parent)"
-msgstr "컬렉션 내부로 이동 (Ctrl 키를 눌러 연결, Shift 부모로 이동)"
-
-
 msgid "Move inside collection (Ctrl to link)"
 msgstr "컬렉션 내부로 이동(Ctrl 키를 눌러 링크)"
 
@@ -137107,10 +137054,6 @@ msgstr ""
 " • Shift 키를 눌러 컬렉션 및 개체 내부 설정"
 
 
-msgid "Number of users"
-msgstr "사용자 수"
-
-
 msgid "Item is protected from deletion"
 msgstr "항목이 삭제되지 않도록 보호됨"
 
@@ -137137,6 +137080,10 @@ msgid ""
 msgstr ""
 "항목에 사용자가 없으며 삭제됩니다.\n"
 "삭제되지 않도록 보호하려면 클릭함"
+
+
+msgid "Number of users"
+msgstr "사용자 수"
 
 
 msgid "Another object has this shared data in edit mode"
@@ -137701,10 +137648,6 @@ msgid "Add a gaussian blur effect strip for a single selected strip with video c
 msgstr "비디오 콘텐츠가 있는 단일 선택된 스트립에 가우시안 블러 효과 스트립 추가하기"
 
 
-msgid "Add a text strip to the sequencer"
-msgstr "시퀀서에 텍스트 스트립 추가"
-
-
 msgid "Add a color mix effect strip to the sequencer"
 msgstr "시퀀서에 색상 믹스 효과 스트립 추가하기"
 
@@ -137747,10 +137690,6 @@ msgstr "비어있는 씬"
 
 msgid "No scene assets."
 msgstr "씬 에셋이 없음"
-
-
-msgid "Scene Strip..."
-msgstr "씬 스트립..."
 
 
 msgid ""
@@ -138217,6 +138156,10 @@ msgid "W:"
 msgstr "W:"
 
 
+msgid "Dimensions:"
+msgstr "크기:"
+
+
 msgid "Vertex Data:"
 msgstr "버텍스 데이터:"
 
@@ -138295,10 +138238,6 @@ msgstr "웨이트:"
 
 msgid "Mean Weight:"
 msgstr "웨이트 평균:"
-
-
-msgid "Dimensions:"
-msgstr "크기:"
 
 
 msgid "4L"
@@ -138734,22 +138673,6 @@ msgid "Scale X: %s   Y: %s  Z: %s%s %s"
 msgstr "스케일 X: %s Y: %s Z: %s%s %s"
 
 
-msgid "Time: +%s %s"
-msgstr "시간: +%s %s"
-
-
-msgid "Time: %s %s"
-msgstr "시간: %s %s"
-
-
-msgid "Time: +%.3f %s"
-msgstr "시간: +%.3f %s"
-
-
-msgid "Time: %.3f %s"
-msgstr "시간: %.3f %s"
-
-
 msgid "ScaleB: %s%s %s"
 msgstr "스케일B: %s%s %s"
 
@@ -138792,10 +138715,6 @@ msgstr "수축/팽창: %s"
 
 msgid "Shrink/Fatten: %3f"
 msgstr "수축/팽창: %3f"
-
-
-msgid "Sequence Slide: %s%s"
-msgstr "시퀀스 슬라이드: %s%s"
 
 
 msgid "Snap Invert"
@@ -142498,10 +142417,6 @@ msgid "Could not generate mesh from grid"
 msgstr "그리드에서 메시를 생성할 수 없음"
 
 
-msgid "Motion"
-msgstr "움직임"
-
-
 msgid "Along Normals"
 msgstr "법선 방향으로"
 
@@ -144105,6 +144020,10 @@ msgid "The string to find in the input string"
 msgstr "입력 문자열에서 찾을 문자열"
 
 
+msgid "S"
+msgstr "S"
+
+
 msgid "The string to replace each match with"
 msgstr "각 일치 항목을 한국어로 대체할 문자열"
 
@@ -144840,10 +144759,6 @@ msgid "Point Index in Curve"
 msgstr "커브 내의 포인트 인덱스"
 
 
-msgid "Sort Index"
-msgstr "정렬 인덱스"
-
-
 msgid "The curve to retrieve data from. Defaults to the curve from the context"
 msgstr "데이터를 가져올 커브를 기본값으로 컨텍스트 커브를 사용함"
 
@@ -145040,12 +144955,16 @@ msgid "Index of the face group inside each boundary edge region"
 msgstr "각 경계 에지 영역 내 페이스 그룹 ID 인덱스함"
 
 
-msgid "This node should be linked to the group output node"
-msgstr "이 노드는 그룹 출력 노드와 연결되어야 함"
-
-
 msgid "Invalid Output Link"
 msgstr "잘못된 출력 연결함"
+
+
+msgid "Conversion not supported when evaluating closure"
+msgstr "폐쇄 평가 시 변환 지원되지 않음"
+
+
+msgid "Implicit type conversion when evaluating closure"
+msgstr "폐쇄 평가 시 암시적 타입 변환 발생"
 
 
 msgid "Offset Scale"
@@ -147083,14 +147002,6 @@ msgid "No named attributes used"
 msgstr "이름 지정된 속성 미사용"
 
 
-msgid "Conversion not supported when evaluating closure"
-msgstr "폐쇄 평가 시 변환 지원되지 않음"
-
-
-msgid "Implicit type conversion when evaluating closure"
-msgstr "폐쇄 평가 시 암시적 타입 변환 발생"
-
-
 msgid "Closure does not have input: \"{}\""
 msgstr "입력: \"{}\"에서 폐쇄 입력 없음"
 
@@ -147303,6 +147214,10 @@ msgid "BSDF"
 msgstr "BSDF"
 
 
+msgid "Anisotropy"
+msgstr "이방성"
+
+
 msgid "IOR"
 msgstr "IOR"
 
@@ -147315,6 +147230,10 @@ msgid "Thin Film IOR"
 msgstr "얇은 필름 굴절률(IOR)"
 
 
+msgid "Rotates the direction of anisotropy, with 1.0 going full circle"
+msgstr "이방성의 방향을 회전시킵니다. 1.0은 전체 원을 돌게 합니다"
+
+
 msgid "Thickness of the film in nanometers"
 msgstr "필름의 두께(나노미터 단위)"
 
@@ -147325,10 +147244,6 @@ msgstr "얇은 필름의 굴절률"
 
 msgid "Thin Film"
 msgstr "얇은 필름"
-
-
-msgid "Anisotropy"
-msgstr "이방성"
 
 
 msgid "RoughnessU"
@@ -147457,10 +147372,6 @@ msgstr "표면의 마이크로페이스 거칠기 (0.0은 완벽한 거울 반�
 
 msgid "Amount of anisotropy for reflection. Higher values give elongated highlights along the tangent direction"
 msgstr "반사의 이방성 양. 더 높은 값은 접선 방향으로 길쭉한 하이라이트를 제공합니다"
-
-
-msgid "Rotates the direction of anisotropy, with 1.0 going full circle"
-msgstr "이방성의 방향을 회전시킵니다. 1.0은 전체 원을 돌게 합니다"
 
 
 msgid "Diffuse Roughness"
@@ -148162,10 +148073,6 @@ msgid "An extra multiplier to tune the magnitude of octaves"
 msgstr "옥타브의 크기를 조정하기 위한 추가 승수"
 
 
-msgid "Sun disc not available in EEVEE"
-msgstr "태양 원판은 EEVEE에서 사용 불가능함"
-
-
 msgid "The number of Voronoi layers to sum"
 msgstr "볼로노이 층의 개수를 합산함"
 
@@ -148352,6 +148259,10 @@ msgstr "W4"
 
 msgid "iScale"
 msgstr "크기 조정"
+
+
+msgid "H"
+msgstr "H"
 
 
 msgid ""
@@ -148620,10 +148531,6 @@ msgid "To make changes to Preferences permanent, use \"Save Preferences\"."
 msgstr "변경 사항을 영구적으로 저장하려면 \"선호도 저장\"을 사용함."
 
 
-msgid "Trusted Source [Untrusted Path]"
-msgstr "신뢰할 수 있는 출처 [신뢰하지 않은 경로]"
-
-
 msgid "Any unsaved changes will be lost."
 msgstr "모든 저장되지 않은 변경 사항은 손실됨입니다."
 
@@ -148648,6 +148555,10 @@ msgid "Don't Save"
 msgstr "저장하지 않음"
 
 
+msgid "File Not Found"
+msgstr "파일을 찾을 수 없음"
+
+
 msgid "Modified"
 msgstr "수정됨"
 
@@ -148660,10 +148571,6 @@ msgid "Reload file with execution of Python scripts enabled"
 msgstr "파일을 Python 스크립트 실행이 활성화된 상태로 다시 로드"
 
 
-msgid "Enable scripts"
-msgstr "스크립트 활성화함"
-
-
 msgid "Continue using file without Python scripts"
 msgstr "파일을 Python 스크립트 없이 계속 사용함"
 
@@ -148674,14 +148581,6 @@ msgstr "파일을 열 수 없음"
 
 msgid "For security reasons, automatic execution of Python scripts in this file was disabled:"
 msgstr "보안 이유로 이 파일에서 Python 스크립트의 자동 실행이 비활성화되었습니다:"
-
-
-msgid "This may lead to unexpected behavior"
-msgstr "이로 인해 예상치 못한 행동이 발생함"
-
-
-msgid "Permanently allow execution of scripts"
-msgstr "스크립트 실행을 영구적으로 허용함"
 
 
 msgid "Unable to Load File"

@@ -242,7 +242,7 @@ static Base *rna_Object_local_view_property_helper(bScreen *screen,
   }
 
   if (view_layer == nullptr) {
-    win = ED_screen_window_find(screen, static_cast<wmWindowManager *>(bmain->wm.first));
+    win = ED_screen_window_find(screen, bmain->wm.first());
     view_layer = WM_window_get_active_view_layer(win);
   }
 

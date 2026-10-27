@@ -215,25 +215,11 @@ static compositor::SideEffectOutputTypes get_needed_side_effect_outputs(
   for (wmWindow &window : window_manager->windows) {
     bScreen *screen = WM_window_get_active_screen(&window);
     for (ScrArea &area : screen->areabase) {
-      SpaceLink *space_link = static_cast<SpaceLink *>(area.spacedata.first);
-      if (!space_link || !ELEM(space_link->spacetype, SPACE_NODE, SPACE_IMAGE)) {
-        continue;
+      if (bke::compositor::is_compositor_viewer_visible(area)) {
+        needed_side_effect_outputs |= compositor::SideEffectOutputTypes::ViewerNode;
       }
-      if (space_link->spacetype == SPACE_NODE) {
-        const SpaceNode *space_node = reinterpret_cast<const SpaceNode *>(space_link);
-        if (space_node->flag & SNODE_BACKDRAW) {
-          needed_side_effect_outputs |= compositor::SideEffectOutputTypes::ViewerNode;
-        }
-        if (space_node->overlay.flag & SN_OVERLAY_SHOW_PREVIEWS) {
-          needed_side_effect_outputs |= compositor::SideEffectOutputTypes::NodePreviews;
-        }
-      }
-      else if (space_link->spacetype == SPACE_IMAGE) {
-        const SpaceImage *space_image = reinterpret_cast<const SpaceImage *>(space_link);
-        Image *image = ED_space_image(space_image);
-        if (image && image->source == IMA_SRC_VIEWER && image->type == IMA_TYPE_COMPOSITE) {
-          needed_side_effect_outputs |= compositor::SideEffectOutputTypes::ViewerNode;
-        }
+      if (bke::compositor::are_compositor_node_previews_visible(area)) {
+        needed_side_effect_outputs |= compositor::SideEffectOutputTypes::NodePreviews;
       }
 
       /* All possible outputs are already needed, return early. */
@@ -269,11 +255,14 @@ void ED_node_compositor_job(Main *bmain,
                             ViewLayer *view_layer,
                             const bool triggered_by_user)
 {
+  /* Avoid displaying stale warnings/errors of the previously assigned node group. */
+  scene->runtime->compositor.nodes_evaluation_log.reset();
+
   if (!is_compositing_possible(scene)) {
     return;
   }
 
-  wmWindowManager *window_manager = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *window_manager = bmain->wm.first();
   const compositor::SideEffectOutputTypes needed_side_effect_outputs =
       get_needed_side_effect_outputs(window_manager);
   if (needed_side_effect_outputs == compositor::SideEffectOutputTypes::None) {
@@ -283,9 +272,8 @@ void ED_node_compositor_job(Main *bmain,
   Image *render_result_image = BKE_image_ensure_viewer(bmain, IMA_TYPE_R_RESULT, "Render Result");
   BKE_image_backup_render(scene, render_result_image, false);
 
-  wmWindow *window = window_manager->runtime->winactive ?
-                         window_manager->runtime->winactive :
-                         static_cast<wmWindow *>(window_manager->windows.first);
+  wmWindow *window = window_manager->runtime->winactive ? window_manager->runtime->winactive :
+                                                          window_manager->windows.first();
   wmJob *job = WM_jobs_get(window_manager,
                            window,
                            scene,

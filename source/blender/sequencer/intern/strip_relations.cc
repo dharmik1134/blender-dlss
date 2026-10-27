@@ -109,9 +109,11 @@ bool evict_caches_if_full(Scene *scene)
     /* Only remove source images if there's more of them than final ones. */
     if (count_source != 0 && (!final_active || count_source > count_final)) {
       evicted_source = source_image_cache_evict(scene);
-      /* Only try to enforce the ratio when the final cache is active. */
-      if (evicted_source && final_active) {
-        const size_t items = divide_ceil_ul(count_source, std::max<size_t>(count_final, 1));
+      /* Only try to enforce the ratio when the final cache is active and has images. With an
+       * empty final cache (e.g. the render pipeline clears it after every frame) there is no
+       * ratio to keep, and dividing by one would evict the entire source cache at once. */
+      if (evicted_source && final_active && count_final != 0) {
+        const size_t items = divide_ceil_ul(count_source, count_final);
         /* Start at "1" to make sure we only try to evict more frames if the ratio is above 1:1. */
         for (size_t i = 1; i < items; i++) {
           if (!source_image_cache_evict(scene)) {
@@ -257,17 +259,25 @@ void relations_invalidate_compositor_users(const Main *bmain, const bNodeTree *n
   }
 }
 
+void relations_invalidate_generator_strips(Scene *scene)
+{
+  for (Strip *strip : query_all_strips_recursive(&editing_get(scene)->seqbase)) {
+    if (strip->is_effect() && !strip->is_effect_with_inputs()) {
+      source_image_cache_invalidate_strip(scene, strip);
+    }
+  }
+}
+
 static void invalidate_movieclip_strips(Scene *scene,
                                         MovieClip *clip_target,
                                         ListBaseT<Strip> *seqbase)
 {
-  for (Strip *strip = static_cast<Strip *>(seqbase->first); strip != nullptr; strip = strip->next)
-  {
+  for (Strip *strip = seqbase->first(); strip != nullptr; strip = strip->next) {
     if (strip->clip == clip_target) {
       relations_invalidate_cache_raw(scene, strip);
     }
 
-    if (strip->seqbase.first != nullptr) {
+    if (strip->seqbase.first_ != nullptr) {
       invalidate_movieclip_strips(scene, clip_target, &strip->seqbase);
     }
   }
@@ -275,7 +285,7 @@ static void invalidate_movieclip_strips(Scene *scene,
 
 void relations_invalidate_movieclip_strips(Main *bmain, MovieClip *clip_target)
 {
-  for (Scene *scene = static_cast<Scene *>(bmain->scenes.first); scene != nullptr;
+  for (Scene *scene = bmain->scenes.first(); scene != nullptr;
        scene = static_cast<Scene *>(scene->id.next))
   {
     if (scene->ed != nullptr) {

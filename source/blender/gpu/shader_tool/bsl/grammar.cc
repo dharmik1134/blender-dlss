@@ -201,6 +201,13 @@ struct BSLParser {
         /* Supported because of explicit host shared struct members and C++ shared code. */
         return next().is_valid();
       }
+      if (match_if(':')) {
+        /* Inheritance. */
+        do {
+          match_if(Public, Private, Protected);
+          qualified_id();
+        } while (match_if(','));
+      }
     }
     {
       NODE(LocalScope);
@@ -218,6 +225,7 @@ struct BSLParser {
         case Hash:
           preprocessor_directive();
           break;
+        case Protected:
         case Private:
         case Public: {
           NODE(AccessSpecifier);
@@ -343,7 +351,7 @@ struct BSLParser {
       qualified_id();
     }
     do {
-      declarator(false);
+      declarator(false, is_member);
     } while (match_if(','));
     /* Check if current token is valid. Otherwise we could be at end of file after the last
      * semicolon. */
@@ -354,9 +362,15 @@ struct BSLParser {
     return valid;
   }
 
-  void declarator(bool optional_id_name = true)
+  void declarator(bool optional_id_name = true, bool optional_bitfield = false)
   {
     NODE(Declarator);
+    if (peek() == '*') {
+      /* Note that '*' is parsed as multi-token. The parser code will check the number of stars.
+       * Doing the check here would make the error disappear because 'var_decl' is optional. */
+      NODE(Pointer);
+      match('*');
+    }
     bool par = match_if('(');
     /* NOTE: Require Ampersand after parenthesis to avoid mistaking the decl with a func call. */
     if (par || peek() == '&') {
@@ -376,6 +390,10 @@ struct BSLParser {
       match(')');
     }
 
+    if (optional_bitfield) {
+      bitfield_optional();
+    }
+
     if (peek() == '{') {
       initializer_list();
     }
@@ -383,6 +401,17 @@ struct BSLParser {
       array_optional();
       assignment_optional();
     }
+  }
+
+  void bitfield_optional()
+  {
+    if (peek() != ':') {
+      return;
+    }
+    NODE(BitField);
+    match_if(Colon);
+    /* Stop at a default member initializer, it is not part of the bit width. */
+    expression(true, true);
   }
 
   bool func_decl(bool expect_template_params = false, bool expect_body = true)
@@ -683,7 +712,7 @@ struct BSLParser {
     match(Number);
   }
 
-  void expression(bool break_on_comma = false)
+  void expression(bool break_on_comma = false, bool break_on_equal = false)
   {
     NODE(Expr);
     bool is_first_statement = true;
@@ -730,7 +759,10 @@ struct BSLParser {
           NODE(LocalVar);
           {
             NODE(IdQualified);
-            match(This);
+            {
+              NODE(Id);
+              match(This);
+            }
           }
           break;
         }
@@ -761,6 +793,10 @@ struct BSLParser {
           break;
         }
         case Assign:
+          if (break_on_equal) {
+            return;
+          }
+          [[fallthrough]];
         case AssignAdd:
         case AssignSub:
         case AssignMul:

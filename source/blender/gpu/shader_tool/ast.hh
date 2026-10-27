@@ -34,12 +34,14 @@ enum class NodeType : char {
   IdQualified,
   IdType,
   Const,
+  Pointer,
   Reference,
   AssignStmt,
   PipelineDecl,
   VarDecl,
   Declarator,
   StaticStmt,
+  BitField,
   FuncDecl,
   FuncForwardDecl,
   FuncArgList,
@@ -617,6 +619,10 @@ struct Reference : Node {
   NODE_COMMON(Reference);
 };
 
+struct Pointer : Node {
+  NODE_COMMON(Pointer);
+};
+
 struct Expr : Node {
   NODE_COMMON(Expr);
 };
@@ -824,8 +830,22 @@ struct StructuredBinding : Node {
   }
 };
 
+struct BitField : Node {
+  NODE_COMMON(BitField);
+
+  Expr expr() const
+  {
+    return child_first();
+  }
+};
+
 struct Declarator : Node {
   NODE_COMMON(Declarator);
+
+  bool is_pointer() const
+  {
+    return pointer().is_valid();
+  }
 
   bool is_reference() const
   {
@@ -842,9 +862,14 @@ struct Declarator : Node {
     return prev(NodeType::IdType);
   }
 
+  Pointer pointer() const
+  {
+    return child_first(NodeType::Pointer);
+  }
+
   Reference reference() const
   {
-    return child_first();
+    return child_first(NodeType::Reference);
   }
 
   IdQualified identifier() const
@@ -854,7 +879,12 @@ struct Declarator : Node {
 
   ArrayDecl array() const
   {
-    return identifier().next();
+    return child_last(NodeType::ArrayDecl);
+  }
+
+  BitField bitfield() const
+  {
+    return child_last(NodeType::BitField);
   }
 
   InitializerList initializer_list() const
@@ -891,6 +921,19 @@ struct VarDecl : Node {
   {
     return Declarator(child_first(NodeType::Declarator)).is_reference();
   }
+
+  /* Return true if the first declarator is a reference. */
+  bool is_pointer() const
+  {
+    return Declarator(child_first(NodeType::Declarator)).is_pointer();
+  }
+
+  bool has_single_declarator() const
+  {
+    Declarator d_first = child_first(NodeType::Declarator);
+    Declarator d_last = child_last(NodeType::Declarator);
+    return d_first.is_valid() && d_first.id == d_last.id;
+  }
 };
 
 struct FuncArg : Node {
@@ -926,7 +969,7 @@ struct FuncArg : Node {
     return declarator().identifier();
   }
 
-  Subscript array() const
+  ArrayDecl array() const
   {
     return declarator().array();
   }
@@ -960,6 +1003,9 @@ struct FuncParamList : Node {
   struct Splat3 {
     Expr arg1, arg2, arg3;
   };
+  struct Splat4 {
+    Expr arg1, arg2, arg3, arg4;
+  };
 
   Splat1 splat_1() const
   {
@@ -974,8 +1020,19 @@ struct FuncParamList : Node {
 
   Splat3 splat_3() const
   {
-    Node node = child_first();
-    return {node, node.next(), node.next().next()};
+    Node node1 = child_first();
+    Node node2 = node1.next();
+    Node node3 = node2.next();
+    return {node1, node2, node3};
+  }
+
+  Splat4 splat_4() const
+  {
+    Node node1 = child_first();
+    Node node2 = node1.next();
+    Node node3 = node2.next();
+    Node node4 = node3.next();
+    return {node1, node2, node3, node4};
   }
 };
 
@@ -1273,6 +1330,7 @@ struct ClassDecl : Node {
     return child_first();
   }
 
+  /* In case of multiple inheritance, returns the first parent class. */
   IdQualified parent_class() const;
 
   LocalScope body() const

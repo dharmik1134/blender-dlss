@@ -18,7 +18,10 @@
 #include "DNA_object_enums.h"
 #include "DNA_object_types.h"
 
+#include "GPU_batch.hh"
 #include "GPU_material.hh"
+
+#include "draw_meshlet.hh"
 
 namespace blender {
 
@@ -316,8 +319,10 @@ struct DRWContext {
   /** Evaluated ViewLayer. */
   ViewLayer *view_layer = nullptr;
 
-  /** Last resort (some functions take this as an arg so we can't easily avoid).
-   * May be nullptr when used for selection or depth buffer. */
+  /**
+   * Last resort (some functions take this as an arg so we can't easily avoid).
+   * May be nullptr when used for selection or depth buffer.
+   */
   const bContext *evil_C = nullptr;
   /** Can be nullptr depending on context. */
   ARegion *region = nullptr;

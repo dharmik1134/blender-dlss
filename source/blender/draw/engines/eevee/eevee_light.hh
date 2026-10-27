@@ -91,7 +91,8 @@ struct Light : public LightData, NonCopyable {
             float4x4 object_to_world,
             char visibility_flag,
             const blender::Light *la,
-            const LightLinking *light_linking,
+            uint64_t light_set_membership,
+            uint64_t shadow_set_membership,
             float threshold);
 
   void shadow_ensure(ShadowModule &shadows);
@@ -137,7 +138,7 @@ class LightModule {
   /**
    * In order to treat the world sun lights the same way as regular lights,
    * an #ObjectKey needs to be associated to each of them.
-   * */
+   */
   ObjectKey world_sunlight_key_[WORLD_SUN_MAX] = {ObjectKey(WORLD_SUN_DIFFUSE),
                                                   ObjectKey(WORLD_SUN_GLOSSY)};
   /** Flat array sent to GPU, populated from light_map_. Source buffer for light culling. */

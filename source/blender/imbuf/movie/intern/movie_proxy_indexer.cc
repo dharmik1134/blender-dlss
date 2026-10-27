@@ -11,6 +11,8 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "DNA_color_types.h"
+
 #include "BLI_endian_switch.hh"
 #include "BLI_fileops.hh"
 #include "BLI_math_base.hh"
@@ -22,6 +24,8 @@
 #include "BLI_utildefines.hh"
 
 #include "CLG_log.h"
+
+#include "IMB_colormanagement.hh"
 
 #include "MOV_read.hh"
 
@@ -325,7 +329,7 @@ static void add_to_proxy_output_ffmpeg(proxy_output_ctx *ctx,
   if (ctx->sws_ctx && frame &&
       (frame->data[0] || frame->data[1] || frame->data[2] || frame->data[3]))
   {
-    ffmpeg_sws_scale_frame(ctx->sws_ctx, ctx->frame, frame);
+    sws_scale_frame(ctx->sws_ctx, ctx->frame, frame);
   }
 
   frame = ctx->sws_ctx ? (frame ? ctx->frame : nullptr) : frame;
@@ -373,9 +377,6 @@ static void add_to_proxy_output_ffmpeg(proxy_output_ctx *ctx,
 
     packet->stream_index = ctx->st->index;
     av_packet_rescale_ts(packet, ctx->c->time_base, ctx->st->time_base);
-#  ifdef FFMPEG_USE_DURATION_WORKAROUND
-    my_guess_pkt_duration(ctx->of, ctx->st, packet);
-#  endif
 
     int write_ret = av_interleaved_write_frame(ctx->of, packet);
     if (write_ret != 0) {
@@ -934,7 +935,9 @@ MovieReader *movie_open_proxy(MovieReader *anim, IMB_Proxy_Size preview_size)
    *
    * Also skip any colorspace conversion to the color pipeline design as it helps performance and
    * the image buffers from the proxy builder are not used anywhere else in Blender. */
-  anim->proxy_anim[i] = MOV_open_file(filepath, ImBufFlags::Zero, 0, true, anim->colorspace);
+  ColorManagedColorspaceSettings colorspace_settings;
+  IMB_colormanagement_colorspace_settings_set(&colorspace_settings, anim->colorspace);
+  anim->proxy_anim[i] = MOV_open_file(filepath, ImBufFlags::Zero, 0, true, &colorspace_settings);
 
   anim->proxies_tried |= preview_size;
 

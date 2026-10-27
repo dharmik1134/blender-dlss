@@ -53,6 +53,7 @@
 #include "RNA_access.hh"
 #include "RNA_define.hh"
 #include "RNA_enum_types.hh"
+#include "RNA_path.hh"
 #include "RNA_prototypes.hh"
 
 #include "SEQ_modifier.hh"
@@ -248,11 +249,8 @@ static wmOperatorStatus add_reroute_exec(bContext *C, wmOperator *op)
       bke::node_set_active(ntree, *reroute);
     }
 
-    bNodeLink &link_from = bke::node_add_link(ntree,
-                                              *item.value.from_node,
-                                              *item.key,
-                                              *reroute,
-                                              *static_cast<bNodeSocket *>(reroute->inputs.first));
+    bNodeLink &link_from = bke::node_add_link(
+        ntree, *item.value.from_node, *item.key, *reroute, *reroute->inputs.first());
 
     /* Mute resulting link if all cut links were muted as well. */
     bke::node_link_set_mute(ntree,
@@ -264,7 +262,7 @@ static wmOperatorStatus add_reroute_exec(bContext *C, wmOperator *op)
     /* Reconnect links from the original output socket to the new reroute. */
     for (bNodeLink *link : cuts.keys()) {
       link->fromnode = reroute;
-      link->fromsock = static_cast<bNodeSocket *>(reroute->outputs.first);
+      link->fromsock = reroute->outputs.first();
       BKE_ntree_update_tag_link_changed(&ntree);
     }
 
@@ -607,8 +605,7 @@ static wmOperatorStatus node_swap_group_asset_invoke(bContext *C,
   RNA_collection_add(&ptr, "settings", &itemptr);
   RNA_string_set(&itemptr, "name", "node_tree");
 
-  std::string setting_value = "bpy.data.node_groups[\"" +
-                              std::string(BKE_id_name(node_group->id)) + "\"]";
+  const std::string setting_value = RNA_path_full_ID_py(&node_group->id);
   RNA_string_set(&itemptr, "value", setting_value.c_str());
 
   WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &ptr, nullptr);
@@ -989,7 +986,7 @@ static wmOperatorStatus node_add_image_exec(bContext *C, wmOperator *op)
       continue;
     }
     if (type == GEO_NODE_IMAGE_TEXTURE) {
-      bNodeSocket *image_socket = static_cast<bNodeSocket *>(node->inputs.first);
+      bNodeSocket *image_socket = node->inputs.first();
       bNodeSocketValueImage *socket_value = static_cast<bNodeSocketValueImage *>(
           image_socket->default_value);
       socket_value->value = image;
@@ -1254,6 +1251,9 @@ static wmOperatorStatus node_add_import_node_exec(bContext *C, wmOperator *op)
     }
     else if (is_geometry_tree && path.endswith(".ply")) {
       node = add_node(*C, "GeometryNodeImportPLY"_ustr, snode->runtime->cursor);
+    }
+    else if (is_geometry_tree && path.endswith(".spz")) {
+      node = add_node(*C, "GeometryNodeImportSPZ"_ustr, snode->runtime->cursor);
     }
     else if (is_geometry_tree && path.endswith(".stl")) {
       node = add_node(*C, "GeometryNodeImportSTL"_ustr, snode->runtime->cursor);
@@ -1552,7 +1552,7 @@ static wmOperatorStatus node_add_color_exec(bContext *C, wmOperator *op)
     copy_v4_v4(input_color_storage->color, color);
   }
   else {
-    bNodeSocket *sock = static_cast<bNodeSocket *>(color_node->outputs.first);
+    bNodeSocket *sock = color_node->outputs.first();
     if (!sock) {
       BKE_report(op->reports, RPT_WARNING, "Could not find node color socket");
       return OPERATOR_CANCELLED;
@@ -1860,9 +1860,9 @@ static void initialize_compositor_sequencer_node_group(const bContext *C,
 
   bke::node_add_link(ntree,
                      *input_node,
-                     *static_cast<bNodeSocket *>(input_node->outputs.first),
+                     *input_node->outputs.first(),
                      *output_node,
-                     *static_cast<bNodeSocket *>(output_node->inputs.first));
+                     *output_node->inputs.first());
 
   BKE_ntree_update_after_single_tree_change(*CTX_data_main(C), ntree);
 }

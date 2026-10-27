@@ -84,6 +84,8 @@ enum Type : uint64_t {
   sampler2D = hash("sampler2D"),
   sampler3D = hash("sampler3D"),
   Closure = hash("Closure"),
+  KernelGlobals = hash("KernelGlobals"),
+  ShadingData = hash("ShadingData"),
 };
 
 struct ArgumentFormat {
@@ -127,6 +129,8 @@ struct ParsedResource {
   std::string res_condition;
   /** For images, storage, uniforms and samplers. */
   std::string res_frequency = "PASS";
+  /** True if the resource contains BDA (Buffer Device Address). */
+  bool contains_pointer = false;
 
   std::string serialize() const;
 };

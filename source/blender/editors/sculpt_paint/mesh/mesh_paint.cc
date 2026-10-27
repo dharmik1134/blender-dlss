@@ -102,6 +102,13 @@ void mode_enter_generic(
     paint = BKE_paint_get_active_from_paintmode(&scene, paint_mode);
     ED_paint_cursor_start(paint, brush_cursor_poll);
   }
+  else if (mode_flag == OB_MODE_TEXTURE_PAINT) {
+    const PaintMode paint_mode = PaintMode::Texture3D;
+
+    BKE_paint_init(&bmain, &scene, paint_mode);
+    paint = BKE_paint_get_active_from_paintmode(&scene, paint_mode);
+    ED_paint_cursor_start(paint, ED_image_tools_paint_poll);
+  }
   else {
     BLI_assert(0);
   }
@@ -118,7 +125,7 @@ void mode_enter_generic(
   init_session(bmain, depsgraph, *paint, ob, mode_flag);
 }
 
-void mode_exit_generic(Object &ob, const eObjectMode mode_flag)
+void mode_exit_generic(Scene &scene, Object &ob, const eObjectMode mode_flag)
 {
   Mesh *mesh = BKE_mesh_from_object(&ob);
   ob.mode &= ~mode_flag;
@@ -140,7 +147,26 @@ void mode_exit_generic(Object &ob, const eObjectMode mode_flag)
 
   BKE_sculptsession_free(&ob);
 
-  paint_cursor_delete_textures();
+  Paint *paint = nullptr;
+  if (mode_flag == OB_MODE_VERTEX_PAINT) {
+    paint = BKE_paint_get_active_from_paintmode(&scene, PaintMode::Vertex);
+  }
+  else if (mode_flag == OB_MODE_WEIGHT_PAINT) {
+    paint = BKE_paint_get_active_from_paintmode(&scene, PaintMode::Weight);
+  }
+  else if (mode_flag == OB_MODE_SCULPT) {
+    paint = BKE_paint_get_active_from_paintmode(&scene, PaintMode::Sculpt);
+  }
+  else if (mode_flag == OB_MODE_TEXTURE_PAINT) {
+    paint = BKE_paint_get_active_from_paintmode(&scene, PaintMode::Texture3D);
+  }
+  else {
+    BLI_assert(0);
+  }
+
+  if (paint) {
+    bke::paint::cursor_reinitialize_textures(*paint);
+  }
 
   /* Never leave derived meshes behind. */
   BKE_object_free_derived_caches(&ob);
@@ -167,6 +193,10 @@ static void do_radial_symmetry(const Depsgraph &depsgraph,
 {
   SculptSession &ss = *object.runtime->sculpt_session;
   const Mesh &mesh = *id_cast<Mesh *>(object.data);
+
+  if (!(mesh.symmetry & ME_SYMMETRY_RADIAL)) {
+    return;
+  }
 
   for (int i = 1; i < mesh.radial_symmetry[axis - 'X']; i++) {
     const float angle = 2.0f * M_PI * i / mesh.radial_symmetry[axis - 'X'];
@@ -239,6 +269,10 @@ static float calc_radial_symmetry_feather(const Mesh &mesh,
                                           const char axis)
 {
   float overlap = 0.0f;
+
+  if (!(mesh.symmetry & ME_SYMMETRY_RADIAL)) {
+    return 0.0f;
+  }
 
   for (int i = 1; i < mesh.radial_symmetry[axis - 'X']; i++) {
     const float angle = 2.0f * M_PI * i / mesh.radial_symmetry[axis - 'X'];
@@ -351,6 +385,10 @@ static void do_radial_symmetry_with_tiling(const Depsgraph &depsgraph,
   SculptSession &ss = *object.runtime->sculpt_session;
   const Mesh &mesh = *id_cast<Mesh *>(object.data);
 
+  if (!(mesh.symmetry & ME_SYMMETRY_RADIAL)) {
+    return;
+  }
+
   for (int i = 1; i < mesh.radial_symmetry[axis - 'X']; i++) {
     const float angle = 2.0f * M_PI * i / mesh.radial_symmetry[axis - 'X'];
     ss.cache->radial_symmetry_pass = i;
@@ -453,7 +491,7 @@ IndexMask gather_brush_nodes(const Object &ob,
         if (node_ignore_fn(node)) {
           return false;
         }
-        return node_in_sphere(node, ss.cache->location_symm, ss.cache->radius_squared, true);
+        return node_in_sphere(node, ss.cache->location_symm, ss.cache->radius, true);
       });
     case PAINT_FALLOFF_SHAPE_TUBE:
       const DistRayAABB_Precalc ray_dist_precalc = dist_squared_ray_to_aabb_v3_precalc(
@@ -462,7 +500,7 @@ IndexMask gather_brush_nodes(const Object &ob,
         if (node_ignore_fn(node)) {
           return false;
         }
-        return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius_squared, true);
+        return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius, true);
       });
   }
   BLI_assert_unreachable();

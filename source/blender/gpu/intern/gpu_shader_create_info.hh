@@ -276,8 +276,8 @@ namespace blender {
 #  define STORAGE_BUF_FREQ(slot, qualifiers, type_name, name, freq) \
     extern _##qualifiers type_name name;
 
-#  define ACCELERATION_STRUCTURE(slot, name) accelerationStructureEXT name;
-#  define ACCELERATION_STRUCTURE_FREQ(slot, name, freq) accelerationStructureEXT name;
+#  define ACCELERATION_STRUCTURE(slot, name) accelerationStructure name;
+#  define ACCELERATION_STRUCTURE_FREQ(slot, name, freq) accelerationStructure name;
 
 #  define SAMPLER(slot, type, name) type name;
 #  define SAMPLER_FREQ(slot, type, name, freq) type name;
@@ -373,6 +373,8 @@ static inline Type to_type(const GPUType type)
     case GPU_TEX3D:
     case GPU_CLOSURE:
     case GPU_ATTR:
+    case GPU_KERNEL_GLOBALS:
+    case GPU_SHADING_DATA:
       break;
   }
 
@@ -513,9 +515,11 @@ enum class BuiltinBits {
   /* Disable our own GPU shader preprocessor optimizer in case we can't ensure the
    * input is within spec. */
   NO_PREPROCESSOR = (1 << 23),
-  /** If true, will bypass check that all buffer types have been linted by shader tool
+  /**
+   * If true, will bypass check that all buffer types have been linted by shader tool
    * (e.g. using [[host_shared]]). This is needed for struct that are not parsed or are
-   * not yet supported by the host_shared check (false negative). */
+   * not yet supported by the host_shared check (false negative).
+   */
   NO_BUFFER_TYPE_LINTING = (1 << 24),
   /* Not a builtin but a flag we use to tag shaders that use the debug features. */
   USE_PRINTF = (1 << 25),
@@ -566,14 +570,16 @@ enum class ImageType {
 #  define TYPES_EXPAND(s) \
     AtomicUint##s, AtomicInt##s, usampler##s##Atomic = AtomicUint##s, \
                                  isampler##s##Atomic = AtomicInt##s
-  /** Atomic texture type wrappers.
+  /**
+   * Atomic texture type wrappers.
    * For OpenGL, these map to the equivalent (U)INT_* types.
    * NOTE: Atomic variants MUST be used if the texture bound to this resource has usage flag:
    * `GPU_TEXTURE_USAGE_ATOMIC`, even if atomic texture operations are not used in the given
    * shader.
    * The shader source MUST also utilize the correct atomic sampler handle e.g.
    * `usampler2DAtomic` in conjunction with these types, for passing texture/image resources into
-   * functions. */
+   * functions.
+   */
   TYPES_EXPAND(2D),
   TYPES_EXPAND(2DArray),
   TYPES_EXPAND(3D),
@@ -597,14 +603,16 @@ enum class ImageReadWriteType {
 #  define TYPES_EXPAND(s) \
     AtomicUint##s = int(ImageType::AtomicUint##s), AtomicInt##s = int(ImageType::AtomicInt##s), \
     uimage##s##Atomic = AtomicUint##s, iimage##s##Atomic = AtomicInt##s
-  /** Atomic texture type wrappers.
+  /**
+   * Atomic texture type wrappers.
    * For OpenGL, these map to the equivalent (U)INT_* types.
    * NOTE: Atomic variants MUST be used if the texture bound to this resource has usage flag:
    * `GPU_TEXTURE_USAGE_ATOMIC`, even if atomic texture operations are not used in the given
    * shader.
    * The shader source MUST also utilize the correct atomic sampler handle e.g.
    * `usampler2DAtomic` in conjunction with these types, for passing texture/image resources into
-   * functions. */
+   * functions.
+   */
   TYPES_EXPAND(2D),
   TYPES_EXPAND(2DArray),
   TYPES_EXPAND(3D),
@@ -824,8 +832,10 @@ struct ShaderCreateInfo {
   bool early_fragment_test_ = false;
   /** Allow optimization when fragment shader writes to `gl_FragDepth`. */
   DepthWrite depth_write_ = DepthWrite::UNCHANGED;
-  /** GPU Backend compatibility flag. Temporary requirement until Metal enablement is fully
-   * complete. */
+  /**
+   * GPU Backend compatibility flag. Temporary requirement until Metal enablement is fully
+   * complete.
+   */
   bool metal_backend_only_ = false;
   /**
    * Maximum length of all the resource names including each null terminator.
@@ -980,7 +990,6 @@ struct ShaderCreateInfo {
 
   struct Sampler {
     ImageType type;
-    GPUSamplerState sampler;
     StringRefNull name;
   };
 
@@ -992,12 +1001,14 @@ struct ShaderCreateInfo {
   };
 
   struct UniformBuf {
+    bool type_is_ptr;
     StringRefNull type_name;
     ResourceString name;
   };
 
   struct StorageBuf {
     Qualifier qualifiers;
+    bool type_is_ptr;
     StringRefNull type_name;
     ResourceString name;
   };
@@ -1040,17 +1051,18 @@ struct ShaderCreateInfo {
       TEST_EQUAL(*this, b, slot);
       switch (bind_type) {
         case UNIFORM_BUFFER:
+          TEST_EQUAL(*this, b, uniformbuf.type_is_ptr);
           TEST_EQUAL(*this, b, uniformbuf.type_name);
           TEST_EQUAL(*this, b, uniformbuf.name);
           break;
         case STORAGE_BUFFER:
           TEST_EQUAL(*this, b, storagebuf.qualifiers);
+          TEST_EQUAL(*this, b, storagebuf.type_is_ptr);
           TEST_EQUAL(*this, b, storagebuf.type_name);
           TEST_EQUAL(*this, b, storagebuf.name);
           break;
         case SAMPLER:
           TEST_EQUAL(*this, b, sampler.type);
-          TEST_EQUAL(*this, b, sampler.sampler);
           TEST_EQUAL(*this, b, sampler.name);
           break;
         case IMAGE:
@@ -1119,6 +1131,7 @@ struct ShaderCreateInfo {
   Vector<StageInterfaceInfoHandle, 0> geometry_out_interfaces_;
 
   struct PushConst {
+    bool type_is_ptr;
     Type type;
     ResourceString name;
     int array_size;
@@ -1136,6 +1149,7 @@ struct ShaderCreateInfo {
 
     bool operator==(const PushConst &b) const
     {
+      TEST_EQUAL(*this, b, type_is_ptr);
       TEST_EQUAL(*this, b, type);
       TEST_EQUAL(*this, b, name);
       TEST_EQUAL(*this, b, array_size);
@@ -1400,10 +1414,12 @@ struct ShaderCreateInfo {
                     StringRefNull type_name,
                     StringRefNull name,
                     Frequency freq = Frequency::PASS,
+                    bool is_ptr = false,
                     ConditionFn cond = nullptr)
   {
     Resource res(*this, Resource::BindType::UNIFORM_BUFFER, slot, cond);
     res.uniformbuf.name = name;
+    res.uniformbuf.type_is_ptr = is_ptr;
     res.uniformbuf.type_name = type_name;
     resources_get_(freq).append(res);
     interface_names_size_ += name.size() + 1;
@@ -1415,10 +1431,12 @@ struct ShaderCreateInfo {
                     StringRefNull type_name,
                     StringRefNull name,
                     Frequency freq = Frequency::PASS,
+                    bool is_ptr = false,
                     ConditionFn cond = nullptr)
   {
     Resource res(*this, Resource::BindType::STORAGE_BUFFER, slot, cond);
     res.storagebuf.qualifiers = qualifiers;
+    res.storagebuf.type_is_ptr = is_ptr;
     res.storagebuf.type_name = type_name;
     res.storagebuf.name = name;
     resources_get_(freq).append(res);
@@ -1461,15 +1479,11 @@ struct ShaderCreateInfo {
                 ImageType type,
                 StringRefNull name,
                 Frequency freq = Frequency::PASS,
-                GPUSamplerState sampler = GPUSamplerState::internal_sampler(),
                 ConditionFn cond = nullptr)
   {
     Resource res(*this, Resource::BindType::SAMPLER, slot, cond);
     res.sampler.type = type;
     res.sampler.name = name;
-    /* Produces ASAN errors for the moment. */
-    // res.sampler.sampler = sampler;
-    UNUSED_VARS(sampler);
     resources_get_(freq).append(res);
     interface_names_size_ += name.size() + 1;
     return *static_cast<Self *>(this);
@@ -1529,6 +1543,7 @@ struct ShaderCreateInfo {
   Self &push_constant(Type type,
                       StringRefNull name,
                       int array_size = 0,
+                      bool is_ptr = false,
                       ConditionFn cond = nullptr)
   {
     /* We don't have support for UINT push constants yet, use INT instead. */
@@ -1536,7 +1551,8 @@ struct ShaderCreateInfo {
     BLI_assert_msg(name.find("[") == -1,
                    "Array syntax is forbidden for push constants."
                    "Use the array_size parameter instead.");
-    push_constants_.append_as(type, name, array_size, cond ? Conditions(cond) : Conditions());
+    push_constants_.append_as(
+        is_ptr, type, name, array_size, cond ? Conditions(cond) : Conditions());
     interface_names_size_ += name.size() + 1;
     return *static_cast<Self *>(this);
   }
@@ -1667,6 +1683,7 @@ struct ShaderCreateInfo {
   void finalize(const bool recursive = false);
 
   std::string resource_guard_defines(Span<CompilationConstant> constants) const;
+  std::string iface_guard_defines() const;
 
   void extend_predicate(Vector<Resource, 0> &resource_vector,
                         ShaderCreateInfo::Resource res_copy,
@@ -1828,8 +1845,6 @@ struct ShaderCreateInfo {
     }
     return slot;
   }
-
-  std::string buffer_typename(StringRefNull type_name, bool uniform_buffer = false) const;
 
   /** \} */
 
