@@ -724,14 +724,24 @@ bool KDTree<T>::search_node(Query &query,
   return keep_searching;
 }
 
+#define PRINT_KDTREE_INFO 0
+
 template<typename T>
 KDTree<T>::SubTreeRef KDTree<T>::find_subtree(const Bounds<VecT> &search_bounds) const
 {
+  PRF_scope(ProfileCategory::Core);
   if (this->is_empty()) {
     return SubTreeRef(nullptr, -1);
   }
 
-  return search_node(search_bounds, root_, bounds_, 0);
+#if PRINT_KDTREE_INFO
+  printf("Start search!\n");
+#endif
+  const SubTreeRef result = search_node(search_bounds, root_, bounds_, 0);
+#if PRINT_KDTREE_INFO
+  printf("Depth: %d", result.depth);
+#endif
+  return result;
 }
 
 template<typename T>
@@ -742,6 +752,17 @@ const KDTree<T>::SubTreeRef KDTree<T>::search_node(const Bounds<VecT> &search_bo
 {
   /* If the node doesn't encompass the search bounds, it is invalid. */
   if (!node_bounds.contains(search_bounds.min) || !node_bounds.contains(search_bounds.max)) {
+#if PRINT_KDTREE_INFO
+    printf("Node doesn't contain search bounds - %p %d!\n", node, depth);
+    for (const int dim_i : IndexRange(dimensions)) {
+      printf("\t%d %f - [%f %f] - %f\n",
+             dim_i,
+             node_bounds.min[dim_i],
+             search_bounds.min[dim_i],
+             search_bounds.max[dim_i],
+             node_bounds.max[dim_i]);
+    }
+#endif
     return SubTreeRef(nullptr, depth - 1);
   }
 
@@ -749,27 +770,72 @@ const KDTree<T>::SubTreeRef KDTree<T>::search_node(const Bounds<VecT> &search_bo
    * node. This is rather unlikely to happen in practice, given the relative small size of the leaf
    * nodes. */
   if (node->children == nullptr) {
+#if PRINT_KDTREE_INFO
+    printf("Leaf node - %p %d!\n", node, depth);
+#endif
     return SubTreeRef(node, depth);
   }
+#if PRINT_KDTREE_INFO
+  printf("Splitting node on %d\tLow: %f High: %f\n", node->dim, node->split.low, node->split.high);
 
+  printf("Looking at left subtree, Bounds: \n");
+  for (const int dim_i : IndexRange(dimensions)) {
+    printf("\t(%f -> %f) (%f -> %f)\n",
+           node_bounds.min[dim_i],
+           left_bounds.min[dim_i],
+           node_bounds.max[dim_i],
+           left_bounds.max[dim_i]);
+  }
+#endif
   Bounds<VecT> left_bounds = node_bounds;
   left_bounds.max[node->dim] = node->split.low;
+
+  Bounds<VecT> left_search_bounds = search_bounds;
+  if (node->split.low < left_search_bounds.max[node->dim] && left_search_bounds.max[node->dim] < node->split.high) {
+    left_search_bounds.max[node->dim] = node->split.low;
+  }
+
+  const SubTreeRef left_subtree = search_node(
+      left_search_bounds, &node->children[0], left_bounds, depth + 1);
+#if PRINT_KDTREE_INFO
+  printf("Looking at right subtree, Bounds: \n");
+  for (const int dim_i : IndexRange(dimensions)) {
+    printf("\t(%f -> %f) (%f -> %f)\n",
+           node_bounds.min[dim_i],
+           left_bounds.min[dim_i],
+           node_bounds.max[dim_i],
+           left_bounds.max[dim_i]);
+  }
+#endif
+
   Bounds<VecT> right_bounds = node_bounds;
   right_bounds.min[node->dim] = node->split.high;
 
-  const SubTreeRef left_subtree = search_node(
-      search_bounds, &node->children[0], left_bounds, depth);
+  Bounds<VecT> right_search_bounds = search_bounds;
+  if (node->split.low < right_search_bounds.min[node->dim] && right_search_bounds.min[node->dim] < node->split.high) {
+    right_search_bounds.min[node->dim] = node->split.high;
+  }
+
   const SubTreeRef right_subtree = search_node(
-      search_bounds, &node->children[1], right_bounds, depth);
+      right_search_bounds, &node->children[1], right_bounds, depth + 1);
 
   if (left_subtree.subtree_ == nullptr && right_subtree.subtree_ == nullptr) {
+#if PRINT_KDTREE_INFO
+    printf("No subtrees valid - %p %d!\n", node, depth);
+#endif
     return SubTreeRef(node, depth);
   }
 
   if (left_subtree.subtree_ == nullptr && right_subtree.subtree_) {
+#if PRINT_KDTREE_INFO
+    printf("Right subtree valid - %p %d!\n", node, depth);
+#endif
     return right_subtree;
   }
   if (left_subtree.subtree_ && right_subtree.subtree_ == nullptr) {
+#if PRINT_KDTREE_INFO
+    printf("Left subtree valid - %p %d!\n", node, depth);
+#endif
     return left_subtree;
   }
 
@@ -781,8 +847,14 @@ const KDTree<T>::SubTreeRef KDTree<T>::search_node(const Bounds<VecT> &search_bo
   }
 
   if (left_size < right_size) {
+#if PRINT_KDTREE_INFO
+    printf("Left subtree smaller - %p %d!\n", node, depth);
+#endif
     return left_subtree;
   }
+#if PRINT_KDTREE_INFO
+  printf("Right subtree smaller - %p %d!\n", node, depth);
+#endif
   return right_subtree;
 }
 
