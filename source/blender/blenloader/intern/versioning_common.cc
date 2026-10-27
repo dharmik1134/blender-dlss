@@ -26,6 +26,7 @@
 #include "BLI_string_utf8.hh"
 
 #include "BKE_animsys.hh"
+#include "BKE_compositor.hh"
 #include "BKE_grease_pencil_legacy_convert.hh"
 #include "BKE_idprop.hh"
 #include "BKE_lib_id.hh"
@@ -803,6 +804,23 @@ static bool blendfile_or_libraries_versions_atleast(Main *bmain,
   return true;
 }
 
+static void compositing_node_group_to_effect(Main &main, Scene &scene)
+{
+  bNodeTree *node_group = version_get_scene_compositor_node_tree(&main, &scene);
+  if (!node_group) {
+    return;
+  }
+
+  SceneCompositorEffect &effect = bke::compositor::new_effect(scene, "Scene Effect");
+  effect.node_group = node_group;
+  if (!node_group->compositor_node_asset_traits) {
+    node_group->compositor_node_asset_traits = MEM_new<CompositorNodeAssetTraits>(__func__);
+  }
+  node_group->compositor_node_asset_traits->flag |= COMPOSIT_NODE_ASSET_SCENE_EFFECT;
+  bke::node_update_asset_metadata(*node_group);
+  scene.compositing_node_group = nullptr;
+}
+
 void do_versions_after_setup(Main *new_bmain,
                              BlendfileLinkAppendContext *lapp_context,
                              BlendFileReadReport *reports)
@@ -889,6 +907,7 @@ void do_versions_after_setup(Main *new_bmain,
       ntree->owner_id = nullptr;
       ntree->id.tag |= ID_TAG_NO_MAIN;
 
+      scene.compositing_node_group = ntree;
       scene.nodetree = nullptr;
 
       BKE_libblock_management_main_add(new_bmain, ntree);
@@ -914,6 +933,22 @@ void do_versions_after_setup(Main *new_bmain,
           nmd.node_group = nullptr;
         }
       }
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(new_bmain, 503, 15)) {
+    for (Scene &scene : new_bmain->scenes) {
+      compositing_node_group_to_effect(*new_bmain, scene);
+    }
+  }
+  else {
+    /* The now deprecated compositing_node_group is always written on file writes for forward
+     * compatibility, so it has to be reset to nullptr if no versioning was needed.
+     *
+     * Todo(#140111): Forward compatibility support will be removed in 6.0, and this loop can then
+     * be placed behind a `MAIN_VERSION_FILE_OLDER(bmain, 600, xxx)` check . */
+    for (Scene &scene : new_bmain->scenes) {
+      scene.compositing_node_group = nullptr;
     }
   }
 }
