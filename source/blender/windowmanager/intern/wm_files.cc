@@ -705,6 +705,10 @@ static void wm_file_read_post(bContext *C,
   bool addons_loaded = false;
 
   if (use_data) {
+    /* At this point old file and any ImBufs from that is already cleared;
+     * we can clear the ImBuf pixel pool storage. */
+    IMB_pixel_pool_clear();
+
     if (!G.background) {
       /* Remove windows which failed to be added via #WM_check. */
       wm_window_ghostwindows_remove_invalid(C, wm);
