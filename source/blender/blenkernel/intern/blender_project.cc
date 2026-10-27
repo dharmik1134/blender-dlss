@@ -428,7 +428,7 @@ std::string BKE_is_path_inside_blender_project(const char *path)
    */
   do {
     STRNCPY(project_root_path_test, project_root_path);
-    BLI_path_append(project_root_path_test, FILE_MAX, ".blender_project");
+    BLI_path_append(project_root_path_test, FILE_MAX, BLENDER_PROJECT_CONFIG_DIR);
     found_project = BLI_is_dir(project_root_path_test);
   } while (!found_project && BLI_path_parent_dir(project_root_path));
 
@@ -577,6 +577,13 @@ std::string BKE_blender_project_path_resolve(const StringRef path,
   return path_expanded;
 }
 
+bool BKE_blender_project_dir_is_project(StringRef path)
+{
+  const std::string project_config_dir = path + SEP_STR + BLENDER_PROJECT_CONFIG_DIR;
+
+  return BLI_is_dir(project_config_dir.c_str());
+}
+
 /* -------------------------------------------------------------------- */
 /** \name Recent Projects
  *
@@ -650,7 +657,7 @@ void BKE_blender_project_recent_clear(const bool only_missing)
 {
   Vector<RecentProject> projects = BKE_blender_project_recent_get();
   projects.remove_if([&](const RecentProject &project) {
-    return !only_missing || !BLI_is_dir(project.path.c_str());
+    return !only_missing || !BKE_blender_project_dir_is_project(project.path);
   });
   recent_projects_set(projects);
 }
