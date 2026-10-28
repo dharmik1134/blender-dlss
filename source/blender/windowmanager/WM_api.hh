@@ -172,9 +172,24 @@ void WM_main(bContext *C) ATTR_NORETURN;
  */
 void WM_init_splash_on_startup(bContext *C);
 /**
+ * Open the project that was open on exit, if preference is enabled.
+ */
+void WM_init_project_on_startup(bContext *C);
+/**
  * Show the splash screen.
  */
 void WM_init_splash(bContext *C);
+/**
+ * Absolute file path of the active project splash image, or empty if there is none.
+ */
+std::string WM_project_splash_image_filepath(const Main *bmain);
+/**
+ * Load the splash image from the given filepath, scaled to the specified width
+ * and with the Blender logo optionally composited in.
+ */
+ImBuf *WM_project_splash_image_load(StringRefNull filepath,
+                                    int width = 1000,
+                                    bool add_logo = false);
 
 /**
  * Initialization for GPU backend,
@@ -216,6 +231,8 @@ enum eWM_CapabilitiesFlag {
   WM_CAPABILITY_CLIPBOARD_PRIMARY = (1 << 2),
   /**
    * Reading from the back-buffer is supported.
+   *
+   * \note The GPU may not support this, also check #GPU_frontbuffer_read_workaround.
    */
   WM_CAPABILITY_GPU_FRONT_BUFFER_READ = (1 << 3),
   /** Ability to copy/paste system clipboard images. */
@@ -574,6 +591,7 @@ bool WM_file_read(bContext *C,
                   const char *filepath,
                   const bool use_scripts_autoexec_check,
                   ReportList *reports);
+bool WM_file_read_project(bContext *C, const char *filepath, ReportList *reports);
 void WM_file_autosave_init(wmWindowManager *wm);
 bool WM_file_recover_last_session(bContext *C,
                                   const bool use_scripts_autoexec_check,
