@@ -86,7 +86,9 @@ void add_load_data_init(
  * Add image strip.
  * \note Use #add_image_set_directory() and #add_image_load_file() to load image sequences.
  */
-Strip *add_image_strip(Main *bmain, Scene *scene, ListBaseT<Strip> *seqbase, LoadData *load_data);
+
+float get_image_len(LoadData *load_data, Scene *scene);
+ Strip *add_image_strip(Main *bmain, Scene *scene, ListBaseT<Strip> *seqbase, LoadData *load_data);
 /**
  * Add sound strip.
  */

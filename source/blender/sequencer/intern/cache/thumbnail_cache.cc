@@ -574,7 +574,7 @@ void ThumbGenerationJob::run_fn(void *customdata, wmJobWorkerStatus *worker_stat
           }
         }
         else if (request.strip_type == STRIP_TYPE_IMAGE) {
-          /* Load thumbnail for a image id. */
+          /* Load thumbnail for a image datablock. */
           Image *img = reinterpret_cast<Image *>(
               get_id_copy(job->cache_, request, cur_id_copy, cur_source_generation));
           if (img != nullptr) {
@@ -583,7 +583,7 @@ void ThumbGenerationJob::run_fn(void *customdata, wmJobWorkerStatus *worker_stat
             // TODO: GD;; We probably should also scale down the imbuf to THUMB_SIZE
             thumb = BKE_image_acquire_ibuf(img, &user, nullptr);
             if (thumb != nullptr) {
-              seq_imbuf_assign_spaces(job->scene_, thumb);
+             // seq_imbuf_assign_spaces(job->scene_, thumb);
             }
           }
         }

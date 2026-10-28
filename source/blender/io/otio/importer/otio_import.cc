@@ -178,14 +178,16 @@ static Strip *add_image_strip(StripImportContext &ctx,
                               const std::string &dirpath,
                               const Span<std::string> filenames)
 {
-  load_data.image.count = filenames.size();
+  // TODO: GD;; Implement the right way.
+  /*load_data.image.count = filenames.size();
   Strip *strip = seq::add_image_strip(ctx.bmain, ctx.scene, &seqbase, &load_data);
   seq::add_image_set_directory(strip, dirpath.c_str());
   for (const int i : filenames.index_range()) {
     seq::add_image_load_file(ctx.scene, strip, i, filenames[i].c_str());
   }
   seq::add_image_init_alpha_mode(ctx.bmain, ctx.scene, strip);
-  return strip;
+  return strip;*/
+  return nullptr;
 }
 
 static Strip *clip_to_strip(StripImportContext &ctx,

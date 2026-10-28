@@ -46,6 +46,7 @@
 
 #include "SEQ_channels.hh"
 #include "SEQ_retiming.hh"
+#include "SEQ_add.hh"
 #include "WM_api.hh"
 #include "WM_types.hh"
 
@@ -1792,8 +1793,7 @@ static bool sequencer_load_images_from_path(bContext *C, wmOperator *op, seq::Lo
 
     has_overlap |= seq_load_apply_generic_options_only_test_overlap(C, op, strip);
     strips_added.add(strip);
-    load_data.start_frame += seq::transform_single_image_check(strip) ? load_data.image.length :
-                                                                        load_data.image.count;
+    load_data.start_frame += get_image_len(&load_data, scene);
     range.frames.free_no_destruct();
   }
   ranges.free_no_destruct();
