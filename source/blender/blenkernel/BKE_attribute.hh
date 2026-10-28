@@ -918,7 +918,7 @@ class MutableAttributeAccessor : public AttributeAccessor {
   /**
    * Find an attribute with the given id, domain and data type. If it does not exist, create a new
    * attribute. If the attribute with the same name but a different type or domain already exists
-   * the attribute will be converted to match the type and domain and then returned. The existing
+   * the attribute will be recreated to match the type and domain and then returned. The existing
    * data will not be converted, as the write_only indicates the attribute will be rewritten.
    * Also see the note on built-in attributes above.
    */
@@ -969,11 +969,10 @@ class MutableAttributeAccessor : public AttributeAccessor {
   /**
    * Find an attribute with the given id, domain and data type. If it does not exist, create a new
    * attribute. If an attribute with the same name but a differing domain/type already exists
-   * the attribute will be converted to the new domain/type.
+   * the attribute will be recreated with the new domain/type.
    *
    * The "only" in the name indicates that the caller should not read existing values from the
-   * span. If the attribute is not stored as span internally, the existing values won't be copied
-   * over to the span.
+   * span.
    *
    * For trivial types, the values in a newly created attribute will not be initialized.
    * Also see the note on built-in attributes above.

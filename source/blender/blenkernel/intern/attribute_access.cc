@@ -592,7 +592,7 @@ GAttributeWriter MutableAttributeAccessor::ensure_for_write(const StringRef name
         return this->lookup_for_write(name);
       }
     }
-    /* Transfer failed, ensure_for_write() should not be used for attributes
+    /* Transfer or override failed, ensure_for_write() should not be used for attributes
      * that can't be overridden. */
 
     BLI_assert_unreachable();
@@ -615,11 +615,11 @@ GAttributeWriter MutableAttributeAccessor::ensure_for_write_only(const StringRef
       return this->lookup_for_write(name);
     }
     /* The attribute already exists, but with the wrong domain or type.
-     * Convert it. */
+     * Override it. */
     if (this->add_override(name, domain, data_type, AttributeInitConstruct())) {
       return this->lookup_for_write(name);
     }
-    /* Transfer or override failed, ensure_for_write() should not be used for attributes
+    /* Override failed, ensure_for_write() should not be used for attributes
      * that can't be overridden. */
     BLI_assert_unreachable();
     return {};
