@@ -665,8 +665,7 @@ static void do_brush_action(const Depsgraph &depsgraph,
 #endif
   }
 
-  const IndexMask node_mask = gather_brush_nodes(
-      ob, brush, memory, node_fully_masked_or_hidden);
+  const IndexMask node_mask = gather_brush_nodes(ob, brush, memory, node_fully_masked_or_hidden);
 
   /* Only act if some verts are inside the brush area. */
   if (node_mask.is_empty()) {
@@ -705,8 +704,13 @@ static void do_brush_action(const Depsgraph &depsgraph,
       const IndexMask kd_tree_node_mask = node_mask;
 #endif
 
-      do_3d_image_smear_brush(
-          depsgraph, image_paint_settings.paint, brush, ob, *mode_data->image_data, node_mask, kd_tree_node_mask);
+      do_3d_image_smear_brush(depsgraph,
+                              image_paint_settings.paint,
+                              brush,
+                              ob,
+                              *mode_data->image_data,
+                              node_mask,
+                              kd_tree_node_mask);
       break;
     }
     default:

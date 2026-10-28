@@ -50,6 +50,7 @@ struct ImageData : NonCopyable {
 
   Mutex scratch_mutex;
   Map<bke::image::TileNumber, Array<uint32_t>> scratch_data_allocated = {};
+  Map<bke::image::TileNumber, Array<bool>> scratch_data_modified = {};
   Map<bke::image::TileNumber, Vector<Vector<float4>, 0>> scratch_color_data = {};
   Map<bke::image::TileNumber, Vector<Vector<float>, 0>> scratch_factor_data = {};
 

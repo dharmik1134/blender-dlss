@@ -176,6 +176,8 @@ static void fetch_image_buffers(ImageData &image_data,
         const int64_t tiles_y = (buffer->y + scratch_tile_size - 1) >> scratch_tile_bits;
         image_data.scratch_data_allocated.lookup_or_add_cb(
             tile.tile_number, [&]() { return Array<uint32_t>(tiles_x * tiles_y, 0); });
+        image_data.scratch_data_modified.lookup_or_add_cb(
+            tile.tile_number, [&]() { return Array<bool>(tiles_x * tiles_y, false); });
         image_data.scratch_color_data.lookup_or_add_cb(
             tile.tile_number, [&]() { return Vector<Vector<float4>, 0>(tiles_x * tiles_y); });
         image_data.scratch_factor_data.lookup_or_add_cb(
@@ -414,7 +416,7 @@ inline static float4 scene_linear_pixel_get(
 static float4 find_nearest_pixel(
     const int img_i,
     const KDTree<float3> &tree,
-    const KDTree<float3>::SubTreeRef &ref,
+    const KDTree<float3>::QueryHints &hints,
     const Span<float3> pixel_positions,
     const float3 delta,
     const Span<int> offsets,
@@ -423,7 +425,7 @@ static float4 find_nearest_pixel(
     const Span<image::TileNumber> tile_index_to_number)
 {
   PRF_scope(ProfileCategory::Editor);
-  const int nearest = tree.find_nearest(pixel_positions[img_i] + delta, nullptr, &ref);
+  const int nearest = tree.find_nearest(pixel_positions[img_i] + delta, nullptr, hints);
   if (nearest == -1) {
     BLI_assert(0);
     return float4(0.0f);
@@ -622,6 +624,24 @@ static void allocate_scratch_tiles(ImageData &image_data,
       tile_scratch_factor[tile_index].resize(scratch_tile_area, 0);
       allocated.store(1, std::memory_order_release);
     }
+  }
+}
+
+static void tag_modified_tiles(ImBuf &image_buffer,
+                               MutableSpan<bool> tile_modified,
+                               const int img_x_start,
+                               const int img_x_end,
+                               const int img_y)
+{
+  PRF_scope(ProfileCategory::Editor);
+  const int tile_y = img_y >> scratch_tile_bits;
+  const int tile_x_start = img_x_start >> scratch_tile_bits;
+  const int tile_x_end = img_x_end >> scratch_tile_bits;
+  const int scratch_tile_x = (image_buffer.x + scratch_tile_size - 1) >> scratch_tile_bits;
+
+  for (int tile_x = tile_x_start; tile_x <= tile_x_end; tile_x++) {
+    const int tile_index = tile_y * scratch_tile_x + tile_x;
+    tile_modified[tile_index] = true;
   }
 }
 
@@ -931,6 +951,8 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
 
     const MutableSpan<uint32_t> scratch_data_allocated = image_data.scratch_data_allocated.lookup(
         tile_data.tile_number);
+    const MutableSpan<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
+        tile_data.tile_number);
     Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
         tile_data.tile_number);
 
@@ -1063,6 +1085,7 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
                                img_x_start,
                                img_x_end,
                                img_y);
+        tag_modified_tiles(*image_buffer, scratch_data_modified, img_x_start, img_x_end, img_y);
 
         /* Write to the allocated tile buffer */
         const int tile_img_x_start = run_active_x % scratch_tile_size;
@@ -1139,7 +1162,7 @@ static void find_nearest_colors(Object &object,
                                 const Span<int> offsets,
                                 const Map<image::TileNumber, int> &tile_to_index,
                                 const KDTree<float3> &tree,
-                                const KDTree<float3>::SubTreeRef &ref,
+                                const KDTree<float3>::QueryHints &hints,
                                 bke::pbvh::Node & /*node*/,
                                 PixelNode &pixel_node)
 {
@@ -1170,7 +1193,7 @@ static void find_nearest_colors(Object &object,
     const Span<float3> tile_positions = pixel_positions.slice(offsets[image_tile_index],
                                                               offsets[image_tile_index + 1]);
 
-    const MutableSpan<uint32_t> scratch_data_allocated = image_data.scratch_data_allocated.lookup(
+    const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
         tile_data.tile_number);
     Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
         tile_data.tile_number);
@@ -1178,13 +1201,13 @@ static void find_nearest_colors(Object &object,
         tile_data.tile_number);
 
     IndexMaskMemory memory;
-    const IndexMask allocated_tiles = IndexMask::from_predicate(
-        scratch_data_allocated.index_range(), memory, [&](const int scratch_tile_i) {
-          return scratch_data_allocated[scratch_tile_i] == 1;
+    const IndexMask modified_tiles = IndexMask::from_predicate(
+        scratch_data_modified.index_range(), memory, [&](const int scratch_tile_i) {
+          return scratch_data_modified[scratch_tile_i];
         });
 
     Vector<float4> paint_pixels;
-    allocated_tiles.foreach_index(
+    modified_tiles.foreach_index(
         [&](const int scratch_tile_i) {
           PRF_scope_with_name("find_nearest_color_tile", ProfileCategory::Editor);
           const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i,
@@ -1212,7 +1235,7 @@ static void find_nearest_colors(Object &object,
                  * calculating the offset? */
                 scratch_tile_colors[tile_pixel_i] = find_nearest_pixel(img_i,
                                                                        tree,
-                                                                       ref,
+                                                                       hints,
                                                                        tile_positions,
                                                                        delta,
                                                                        offsets,
@@ -1257,7 +1280,7 @@ static void do_apply_tile(const Paint &paint,
     const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
         tile_data.tile_number);
 
-    const MutableSpan<uint32_t> scratch_data_allocated = image_data.scratch_data_allocated.lookup(
+    const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
         tile_data.tile_number);
     Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
         tile_data.tile_number);
@@ -1265,14 +1288,14 @@ static void do_apply_tile(const Paint &paint,
         tile_data.tile_number);
 
     IndexMaskMemory memory;
-    const IndexMask allocated_tiles = IndexMask::from_predicate(
-        scratch_data_allocated.index_range(), memory, [&](const int scratch_tile_i) {
-          return scratch_data_allocated[scratch_tile_i] == 1;
+    const IndexMask modified_tiles = IndexMask::from_predicate(
+        scratch_data_modified.index_range(), memory, [&](const int scratch_tile_i) {
+          return scratch_data_modified[scratch_tile_i];
         });
 
     /* TODO: Move this to TLS */
     Vector<float4> paint_pixels;
-    allocated_tiles.foreach_index(
+    modified_tiles.foreach_index(
         [&](const int scratch_tile_i) {
           PRF_scope_with_name("do_apply_blur_tile_blend", ProfileCategory::Editor);
           const float brush_alpha = blend_settings.brush_alpha;
@@ -1748,10 +1771,12 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
       if (data_allocated[i]) {
         tile_color_data[i].reinitialize(scratch_tile_area);
         tile_factor_data[i].reinitialize(scratch_tile_area);
-        /* Not sure why this is needed....? */
         tile_factor_data[i].fill(0.0f);
       }
     }
+  }
+  for (Array<bool> &modified : image_data.scratch_data_modified.values()) {
+    modified.as_mutable_span().fill(false);
   }
 
   node_mask.foreach_index(
@@ -1783,6 +1808,8 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   BLI_assert(tree.bounds().contains(brush_bounds.max));
 
   KDTree<float3>::SubTreeRef ref = tree.find_subtree(brush_bounds);
+  float search_radius_sq = math::square(radius + math::length(brush_delta));
+  const KDTree<float3>::QueryHints hints = KDTree<float3>::QueryHints{ref, search_radius_sq};
 
   node_mask.foreach_index(
       [&](const int i) {
@@ -1793,7 +1820,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                             offsets,
                             tile_to_index_map,
                             tree,
-                            ref,
+                            hints,
                             nodes[i],
                             pixel_nodes[i]);
       },
