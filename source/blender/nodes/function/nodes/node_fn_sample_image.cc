@@ -19,35 +19,6 @@
 #include "UI_resources.hh"
 
 namespace blender::nodes::node_fn_sample_image_cc {
-/*
-NODE_STORAGE_FUNCS(NodeGeometrySampleImage)
-
-static const EnumPropertyItem interpolation[] = {
-    {int(geometry::BevelAffect::Linear),
-     "LINEAR",
-     0,
-     N_("Linear"),
-     N_("Regular quality interpolation.")},
-    {int(geometry::BevelAffect::Cubic),
-     "CUBIC",
-     0,
-     N_("Cubic"),
-     N_("Smoother, better quality interpolation. Bump maps should use this for best results.")},
-    {int(geometry::BevelAffect::Closest),
-     "CLOSTEST",
-     0,
-     N_("Closest"),
-     N_("No interpolation (nearest neighbor). Useful for rendering pixel art.")},
-    {0, nullptr, 0, nullptr, nullptr}};
-
-static const EnumPropertyItem rna_node_geometry_sample_image_interpolation[] = {
-    {GEO_NODE_SAMPLE_IMAGE_LINEAR,
-     "LINEAR",
-     ICON_NONE,
-     N_("Linear"),
-     N_("LRegular quality interpolation")},
-    {0, nullptr, 0, nullptr, nullptr},
-};*/
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
@@ -57,6 +28,12 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_input_type(NODE_DEFAULT_INPUT_POSITION_FIELD)
       .description("Texture coordinates from 0 to 1");
   b.add_input<decl::Int>("Frame"_ustr).min(0).max(MAXFRAMEF);
+
+  // b.add_input<decl::String>("Layer"_ustr).optional_label();
+  b.add_input<decl::Int>("Multi-layer Index"_ustr);
+  b.add_input<decl::Int>("View Index"_ustr);
+  b.add_input<decl::Int>("Layer Index"_ustr);
+
   /*
     b.add_input<decl::Menu>("Interpolation"_ustr)
         .static_items(rna_node_geometry_sample_image_interpolation)
@@ -71,7 +48,6 @@ static void node_declare(NodeDeclarationBuilder &b)
       .no_muted_links()
       .inferred_structure_type()
       .propagate_references();
-  b.add_output<decl::Bundle>("Layers"_ustr);
 }
 
 class ImageFieldsFunction : public mf::MultiFunction {
@@ -439,10 +415,10 @@ static void node_geo_exec(GeoNodeExecParams params)
     return;
   }
 
-  params.set_default_remaining_outputs();  // remove later
-  return;
-
-  // const NodeGeometrySampleImage &storage = node_storage(params.node());
+  //  const std::string layer_name = params.extract_input<std::string>("Layer"_ustr);
+  const int multilayer_index = params.extract_input<int>("Multi-layer Index"_ustr);
+  const int view_index = params.extract_input<int>("View Index"_ustr);
+  const int layer_index = params.extract_input<int>("Layer Index"_ustr);
 
   ImageUser image_user;
   BKE_imageuser_default(&image_user);
@@ -451,10 +427,36 @@ static void node_geo_exec(GeoNodeExecParams params)
   image_user.sfra = 1;
   image_user.framenr = BKE_image_is_animated(image) ? params.extract_input<int>("Frame"_ustr) : 0;
 
+  if (BKE_image_is_multilayer(image)) {
+    image_user.pass = multilayer_index;
+    image_user.multi_index = multilayer_index;
+    image_user.view = view_index;
+    image_user.layer = layer_index;
+    /*
+        if (image->rr) {
+          BKE_image_multilayer_index(image->rr, &image_user);
+        }
+        else {
+          BKE_image_multiview_index(image, &image_user);
+        }*/
+  };
+
+  if (image->source == IMA_SRC_TILED) {
+    float uv[2];
+    uv[0] = 4;
+    uv[1] = 0;
+    float new_uv[2];
+
+    int tile_number = BKE_image_get_tile_from_pos(image, uv, new_uv, nullptr);
+    image_user.tile = tile_number;
+    uv[0] = new_uv[0];
+    uv[1] = new_uv[1];
+  }
+
   std::unique_ptr<ImageFieldsFunction> image_fn;
   try {
-    // image_fn = std::make_unique<ImageFieldsFunction>(
-    //    storage.interpolation, storage.extension, *image, image_user);
+    image_fn = std::make_unique<ImageFieldsFunction>(
+        0, 0, *image, image_user);  // add enums back later
   }
   catch (const std::runtime_error &) {
     params.set_default_remaining_outputs();
