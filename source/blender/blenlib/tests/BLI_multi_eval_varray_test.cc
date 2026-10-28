@@ -515,6 +515,55 @@ TEST_F(MultiEvalVArrayTest, ExecuteGVArraySingle)
   }
 }
 
+TEST_F(MultiEvalVArrayTest, ExecuteMutableVArrayInputs)
+{
+  Array<int> data1 = {1, 2, 3, 4};
+  Array<int> data2 = {10, 20, 30, 40};
+  const GVMutableArray in1 = GVMutableArray::from_span(GMutableSpan(data1.as_mutable_span()));
+  const VMutableArray<int> in2 = VMutableArray<int>::from_span(data2);
+  Array<int> out(4);
+
+  evaluate_element_wise_varray(
+      [](const int a, const int b, int &out_value) { new (&out_value) int(a + b); },
+      exec_presets::Materialized(),
+      IndexMask(4),
+      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
+      in1,
+      in2,
+      out);
+
+  EXPECT_EQ(out[0], 11);
+  EXPECT_EQ(out[1], 22);
+  EXPECT_EQ(out[2], 33);
+  EXPECT_EQ(out[3], 44);
+}
+
+TEST_F(MultiEvalVArrayTest, EvaluateChunkedMutableVArrayInputs)
+{
+  Array<int> data1 = {1, 2, 3, 4};
+  Array<int> data2 = {10, 20, 30, 40};
+  const GVMutableArray in1 = GVMutableArray::from_span(GMutableSpan(data1.as_mutable_span()));
+  const VMutableArray<int> in2 = VMutableArray<int>::from_span(data2);
+  Array<int> out(4);
+
+  evaluate_chunked_varray<64>(
+      [](const int64_t size, const int *a, const int *b, int *r_out) {
+        for (const int64_t i : IndexRange(size)) {
+          r_out[i] = a[i] + b[i];
+        }
+      },
+      IndexMask(4),
+      TypeSequence<InputParamTag<int>, InputParamTag<int>, OutputParamTag<int>>(),
+      in1,
+      in2,
+      out);
+
+  EXPECT_EQ(out[0], 11);
+  EXPECT_EQ(out[1], 22);
+  EXPECT_EQ(out[2], 33);
+  EXPECT_EQ(out[3], 44);
+}
+
 TEST_F(MultiEvalVArrayTest, ExecuteNonTrivialString)
 {
   const VArray<std::string> in1 = VArray<std::string>::from_container(

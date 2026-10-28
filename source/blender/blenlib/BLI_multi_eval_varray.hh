@@ -471,10 +471,15 @@ template<typename ParamTag, typename T> inline auto to_eval_chunked_arg(T &&v)
   if constexpr (ParamTag::category == ParamCategory::Input) {
     /* Any kind of virtual array is a valid input. */
     if constexpr (is_VArray_v<DecayT> || is_VMutableArray_v<DecayT> ||
-                  is_same_any_v<DecayT, GVArray, GVArrayImpl>)
+                  is_same_any_v<DecayT, GVArray, GVMutableArray>)
     {
       assert_value_type<Base>(v);
-      return v.get_implementation();
+      if constexpr (is_same_any_v<DecayT, GVArray, GVMutableArray>) {
+        return static_cast<const GVArrayImpl *>(v.get_implementation());
+      }
+      else {
+        return static_cast<const VArrayImpl<Base> *>(v.get_implementation());
+      }
     }
     else {
       BLI_assert_unreachable_static_t(T);
