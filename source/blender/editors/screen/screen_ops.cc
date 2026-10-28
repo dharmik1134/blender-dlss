@@ -6672,7 +6672,8 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
   float start_frame = scene->playback_start();
   float end_frame = scene->playback_end();
 
-  if (sad->use_seq_scenestrip_range) {
+  /* The preview range takes precedence over the scene strip range. */
+  if (sad->use_seq_scenestrip_range && (scene->r.flag & SCER_PRV_RANGE) == 0) {
     /* Note: We cannot use #ED_scene_get_effective_playback_range here as it checks whether strip
      * range playback applies in the current context, which in turn may change during playback,
      * e.g. mouse hovers over a different editor).  */
