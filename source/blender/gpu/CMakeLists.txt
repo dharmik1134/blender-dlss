@@ -35,6 +35,7 @@ set(INC
   # For shader includes
   shaders/common
   shaders/compat
+  shaders/geometry_field
   shaders/python
   shaders
 
@@ -558,10 +559,11 @@ set(GLSL_SRC
 
   shaders/gpu_shader_codegen_lib.glsl
 
-  shaders/geometry_field/gpu_shader_geometry_field_eval.glsl
-  shaders/geometry_field/gpu_shader_geometry_field_main.glsl
-  shaders/geometry_field/gpu_shader_geometry_field_store.glsl
-  shaders/geometry_field/gpu_shader_geometry_field_store_lib.glsl
+  shaders/geometry_field/gpu_shader_geometry_field_defines.hh
+  shaders/geometry_field/gpu_shader_geometry_field_eval.bsl.hh
+  shaders/geometry_field/gpu_shader_geometry_field_lib.bsl.hh
+  shaders/geometry_field/gpu_shader_geometry_field_nodetree_lib.bsl.hh
+  shaders/geometry_field/gpu_shader_geometry_field_nodetree_type.bsl.hh
 
   shaders/python/gpu_shader_python_base.glsl
   shaders/python/gpu_shader_python_colorspace_lib.glsl

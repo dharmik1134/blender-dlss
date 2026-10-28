@@ -61,6 +61,7 @@ set(INC
   ../editors/include
   ../depsgraph
   ../gpu/intern
+  ../gpu/shaders/geometry_field
   ../makesrna
   ../modifiers
 

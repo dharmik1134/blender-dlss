@@ -12,6 +12,7 @@ set(INC_GLSL
 
   common
   compat
+  geometry_field
   infos
   nodes
 )

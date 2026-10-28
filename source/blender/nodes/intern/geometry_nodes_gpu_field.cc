@@ -53,6 +53,7 @@
 #include "GPU_vertex_buffer.hh"
 
 #include "gpu_shader_create_info.hh"
+#include "gpu_shader_geometry_field_defines.hh"
 
 #include "IMB_colormanagement.hh"
 
@@ -104,8 +105,10 @@ struct GPUTypeInfo {
   bool is_int;
   /** Material library function that passes a value of this type through. */
   const char *set_function;
-  /** Function of `gpu_shader_geometry_field_store_lib.glsl` that stores the result. */
+  /** Function of `gpu_shader_geometry_field_lib.bsl.hh` that stores the result. */
   const char *store_function;
+  /** Function of `gpu_shader_geometry_field_lib.bsl.hh` that loads an input. */
+  const char *load_function;
   const char *glsl_type;
   gpu::VertAttrType vert_attr_type;
 };
@@ -118,6 +121,7 @@ static std::optional<GPUTypeInfo> get_gpu_type_info(const CPPType &type)
                        false,
                        "set_value",
                        "node_geometry_field_store_float",
+                       "geometry_field_input_float",
                        "float",
                        gpu::VertAttrType::SFLOAT_32};
   }
@@ -127,6 +131,7 @@ static std::optional<GPUTypeInfo> get_gpu_type_info(const CPPType &type)
                        false,
                        "set_rgb",
                        "node_geometry_field_store_float3",
+                       "geometry_field_input_float3",
                        "float3",
                        gpu::VertAttrType::SFLOAT_32_32_32};
   }
@@ -136,6 +141,7 @@ static std::optional<GPUTypeInfo> get_gpu_type_info(const CPPType &type)
                        false,
                        "set_rgba",
                        "node_geometry_field_store_float4",
+                       "geometry_field_input_float4",
                        "float4",
                        gpu::VertAttrType::SFLOAT_32_32_32_32};
   }
@@ -145,6 +151,7 @@ static std::optional<GPUTypeInfo> get_gpu_type_info(const CPPType &type)
                        true,
                        "set_int",
                        "node_geometry_field_store_int",
+                       "geometry_field_input_int",
                        "int",
                        gpu::VertAttrType::SINT_32};
   }
@@ -382,12 +389,11 @@ static const bke::GList::GPUData *find_gpu_attribute(const bke::GeometryComponen
   return std::get_if<bke::GList::GPUData>(&attribute->data().data());
 }
 
-/** A field input of the shader, which is loaded from a buffer, except for the index. */
+/** An attribute input of the shader, which is loaded from a buffer. */
 struct ShaderInput {
   /** Name of the GPU material attribute that represents the input. */
   std::string attribute_name;
   GPUTypeInfo type_info;
-  bool is_index = false;
   /** The buffer of a GPU attribute, the owner keeps it alive. */
   const gpu::VertBuf *gpu_buffer = nullptr;
   ImplicitSharingPtr<bke::GList::GPUArrayOwner> gpu_buffer_owner;
@@ -395,28 +401,26 @@ struct ShaderInput {
   std::optional<GArray<>> cpu_values;
 };
 
-static constexpr const char *index_attribute_name = "geometry_field_index";
-static constexpr int group_size = 64;
-
-/** Buffer names have to outlive the shader create info, so they are static strings. */
-static const char *output_buffer_name = "geometry_field_output[]";
-static constexpr int max_input_buffers = 15;
-static const char *input_buffer_names[max_input_buffers] = {
-    "geometry_field_input_0[]",
-    "geometry_field_input_1[]",
-    "geometry_field_input_2[]",
-    "geometry_field_input_3[]",
-    "geometry_field_input_4[]",
-    "geometry_field_input_5[]",
-    "geometry_field_input_6[]",
-    "geometry_field_input_7[]",
-    "geometry_field_input_8[]",
-    "geometry_field_input_9[]",
-    "geometry_field_input_10[]",
-    "geometry_field_input_11[]",
-    "geometry_field_input_12[]",
-    "geometry_field_input_13[]",
-    "geometry_field_input_14[]",
+/**
+ * Compilation constants of #geometry_field::Inputs. Their names have to outlive the shader create
+ * info, so they are static strings.
+ */
+static const char *input_type_constant_names[GEOMETRY_FIELD_INPUT_LEN] = {
+    "input_0_type",
+    "input_1_type",
+    "input_2_type",
+    "input_3_type",
+    "input_4_type",
+    "input_5_type",
+    "input_6_type",
+    "input_7_type",
+    "input_8_type",
+    "input_9_type",
+    "input_10_type",
+    "input_11_type",
+    "input_12_type",
+    "input_13_type",
+    "input_14_type",
 };
 
 /** \} */
@@ -490,9 +494,10 @@ class FieldShaderBuilder {
     }
     if (const auto *input = std::get_if<fn::GField::Input>(&field_ref.variant())) {
       const fn::FieldInput &field_input = *input->node;
-      if (dynamic_cast<const fn::IndexFieldInput *>(&field_input) ||
-          dynamic_cast<const bke::AttributeFieldInput *>(&field_input))
-      {
+      if (dynamic_cast<const fn::IndexFieldInput *>(&field_input)) {
+        return true;
+      }
+      if (dynamic_cast<const bke::AttributeFieldInput *>(&field_input)) {
         return true;
       }
       CLOG_DEBUG(&LOG, "Unsupported field input: %s", field_input.debug_name().c_str());
@@ -591,10 +596,7 @@ class FieldShaderBuilder {
   {
     Vector<const ShaderInput *> result;
     for (const GPUMaterialAttribute &attribute : GPU_material_attributes(material_)) {
-      const ShaderInput *input = this->find_input(attribute.name);
-      if (!input->is_index) {
-        result.append(input);
-      }
+      result.append(this->find_input(attribute.name));
     }
     return result;
   }
@@ -612,7 +614,7 @@ class FieldShaderBuilder {
       link = GPU_constant(zero);
     }
     GPUNodeLink *store_link;
-    GPU_link(material, builder.output_type_.store_function, link, &store_link);
+    GPU_link(material, builder.output_type_.store_function, link, GPU_shading_data(), &store_link);
     GPU_material_add_output_link_composite(material, store_link);
   }
 
@@ -649,18 +651,19 @@ class FieldShaderBuilder {
     if (GPUNodeLink *const *link = input_links_.lookup_ptr(&field_input)) {
       return *link;
     }
-    if (inputs_.size() >= GPU_MAX_ATTR) {
-      /* More attributes are replaced by constants. */
+    if (dynamic_cast<const fn::IndexFieldInput *>(&field_input)) {
+      GPUNodeLink *link;
+      GPU_link(material_, "node_geometry_field_index", GPU_shading_data(), &link);
+      input_links_.add(&field_input, link);
+      return link;
+    }
+    if (inputs_.size() >= GEOMETRY_FIELD_INPUT_LEN) {
+      /* There are no more input buffers. */
       return nullptr;
     }
     auto input = std::make_unique<ShaderInput>();
     input->type_info = type_info;
-    if (dynamic_cast<const fn::IndexFieldInput *>(&field_input)) {
-      input->attribute_name = index_attribute_name;
-      input->is_index = true;
-    }
-    else if (const auto *attribute_input = dynamic_cast<const bke::AttributeFieldInput *>(
-                 &field_input))
+    if (const auto *attribute_input = dynamic_cast<const bke::AttributeFieldInput *>(&field_input))
     {
       input->attribute_name = "geometry_field_input_" + std::to_string(inputs_.size());
       if (const bke::GList::GPUData *gpu_data = find_gpu_attribute(
@@ -820,118 +823,87 @@ class FieldShaderBuilder {
   }
 
   /**
-   * Generate the compute shader around the code of the graph. This is only called when the shader
-   * is not cached yet. The generated code must only depend on what the cache uses to find the
-   * shader: the code of the graph and the names of the attributes.
+   * Generate the code of the field for the compute shader of
+   * `gpu_shader_geometry_field_eval.bsl.hh`, and set the compilation constants of its resource
+   * table #geometry_field::KernelGlobals. This is only called when the shader is not cached yet.
+   * The generated code must only depend on what the cache uses to find the shader: the code of the
+   * graph and the names of the attributes.
    */
   void generate_code(GPUMaterial *material, GPUCodegenOutput &codegen)
   {
     using namespace gpu::shader;
     ShaderCreateInfo &info = *reinterpret_cast<ShaderCreateInfo *>(codegen.create_info);
 
-    info.local_group_size(group_size);
-    info.builtins(BuiltinBits::GLOBAL_INVOCATION_ID);
-    info.compute_source("gpu_shader_geometry_field_main.glsl");
-    info.push_constant(Type::int_t, "geometry_field_size");
-    info.storage_buf(0,
-                     Qualifier::write,
-                     output_type_.is_int ? "int" : "float",
-                     output_buffer_name,
-                     Frequency::PASS);
+    info.compute_source("gpu_shader_geometry_field_eval.bsl.hh");
+    info.compute_function("geometry_field_evaluate");
+    info.additional_info("geometry_field_evaluate_infos_");
 
-    std::stringstream load_code;
+    /* The uniform buffer of the GPU material is declared by #geometry_field::NodeTreeRes. */
+    for (auto &resource : info.batch_resources_) {
+      if (resource.bind_type == ShaderCreateInfo::Resource::BindType::UNIFORM_BUFFER &&
+          resource.uniformbuf.name == GPU_UBO_BLOCK_NAME)
+      {
+        info.batch_resources_.remove_first_occurrence_and_reorder(resource);
+        break;
+      }
+    }
+    /* The attributes are loaded from the buffers of #geometry_field::Inputs, not from vertex
+     * inputs. */
+    info.vertex_inputs_.clear();
+    info.vertex_out_interfaces_.clear();
+
+    info.compilation_constant(Type::int_t,
+                              "output_type",
+                              output_type_.is_int ? GEOMETRY_FIELD_TYPE_INT :
+                                                    GEOMETRY_FIELD_TYPE_FLOAT);
+    info.compilation_constant(Type::int_t, "output_components", output_type_.components);
+
+    /* The code generator refers to the attributes as members of `var_attrs`. */
     std::stringstream declare_attributes;
-    declare_attributes << "  struct {\n";
+    std::stringstream load_code;
     int buffer_index = 0;
     for (const GPUMaterialAttribute &attribute : GPU_material_attributes(material)) {
-      const ShaderInput &input = *this->find_input(attribute.name);
-      const GPUTypeInfo &type_info = input.type_info;
-      declare_attributes << "    " << type_info.glsl_type << " v" << attribute.id << ";\n";
-      load_code << "  var_attrs.v" << attribute.id << " = ";
-      if (input.is_index) {
-        load_code << "int(gl_GlobalInvocationID.x);\n";
-        continue;
-      }
-      if (buffer_index >= max_input_buffers) {
+      const ShaderInput *input = this->find_input(attribute.name);
+      if (!input || buffer_index >= GEOMETRY_FIELD_INPUT_LEN) {
         failed_ = true;
         break;
       }
-      const StringRef buffer_name = StringRef(input_buffer_names[buffer_index]).drop_suffix(2);
-      info.storage_buf(1 + buffer_index,
-                       Qualifier::read,
-                       type_info.is_int ? "int" : "float",
-                       input_buffer_names[buffer_index],
-                       Frequency::PASS);
+      const GPUTypeInfo &type_info = input->type_info;
+      info.compilation_constant(Type::int_t,
+                                input_type_constant_names[buffer_index],
+                                type_info.is_int ? GEOMETRY_FIELD_TYPE_INT :
+                                                   GEOMETRY_FIELD_TYPE_FLOAT);
+      declare_attributes << "    " << type_info.glsl_type << " v" << attribute.id << ";\n";
+      load_code << "  var_attrs.v" << attribute.id << " = " << type_info.load_function << "(kg, "
+                << buffer_index << ", sd.index);\n";
       buffer_index++;
-      const int components = type_info.components;
-      if (components == 1) {
-        load_code << buffer_name << "[gl_GlobalInvocationID.x];\n";
-      }
-      else {
-        load_code << type_info.glsl_type << "(";
-        for (const int component : IndexRange(components)) {
-          load_code << buffer_name << "[gl_GlobalInvocationID.x * " << components << "u + "
-                    << component << "u]" << (component + 1 < components ? ", " : "");
-        }
-        load_code << ");\n";
-      }
     }
-    declare_attributes << "  } var_attrs;\n";
-
-    /* Resources and functions to store the result, the functions for other types are empty. */
-    std::stringstream store_code;
-    store_code << info.typedef_source_generated;
-    for (const char *frequency : {"PASS", "BATCH", "GEOMETRY"}) {
-      store_code << "#ifdef CREATE_INFO_RES_" << frequency << "_geometry_field\n";
-      store_code << "CREATE_INFO_RES_" << frequency << "_geometry_field\n";
-      store_code << "#endif\n";
-    }
-    for (const GPUTypeInfo &type_info : {*get_gpu_type_info(CPPType::get<float>()),
-                                         *get_gpu_type_info(CPPType::get<float3>()),
-                                         *get_gpu_type_info(CPPType::get<ColorGeometry4f>()),
-                                         *get_gpu_type_info(CPPType::get<int>())})
-    {
-      store_code << "void " << StringRef(type_info.store_function).drop_known_prefix("node_")
-                 << "(" << type_info.glsl_type << " value)\n{\n";
-      if (type_info.gpu_type == output_type_.gpu_type) {
-        const int components = type_info.components;
-        if (components == 1) {
-          store_code << "  geometry_field_output[gl_GlobalInvocationID.x] = value;\n";
-        }
-        else {
-          for (const int component : IndexRange(components)) {
-            store_code << "  geometry_field_output[gl_GlobalInvocationID.x * " << components
-                       << "u + " << component << "u] = value[" << component << "];\n";
-          }
-        }
-      }
-      store_code << "}\n\n";
+    for (const int i : IndexRange(buffer_index, GEOMETRY_FIELD_INPUT_LEN - buffer_index)) {
+      info.compilation_constant(
+          Type::int_t, input_type_constant_names[i], GEOMETRY_FIELD_TYPE_NONE);
     }
 
-    for (auto &resource : info.pass_resources_) {
-      resource.info_name = "geometry_field";
-    }
-    for (auto &resource : info.batch_resources_) {
-      resource.info_name = "geometry_field";
-    }
-    for (auto &resource : info.geometry_resources_) {
-      resource.info_name = "geometry_field";
-    }
-
+    /* Like the shader sources processed at build time, the generated code uses the lowered names,
+     * #geometry_field::KernelGlobals is `geometry_field_KernelGlobals`. The signature matches the
+     * placeholder in `gpu_shader_geometry_field_nodetree_lib.bsl.hh`. The uniforms are accessed
+     * as `node_tree.u<id>` by the code generator, like in EEVEE. */
     std::stringstream eval_code;
-    eval_code << "void geometry_field_evaluate()\n{\n";
-    eval_code << "  if (gl_GlobalInvocationID.x >= uint(geometry_field_size)) {\n";
-    eval_code << "    return;\n";
-    eval_code << "  }\n";
-    if (!GPU_material_attributes(material).is_empty()) {
-      eval_code << declare_attributes.str() << load_code.str();
+    eval_code
+        << "void nodetree_field(geometry_field_KernelGlobals kg, _ref(ShadingData, sd))\n{\n";
+    if (buffer_index > 0) {
+      eval_code << "  struct {\n" << declare_attributes.str() << "  } var_attrs;\n";
+      eval_code << load_code.str();
     }
     eval_code << codegen.composite.serialized;
     eval_code << "}\n";
 
-    info.generated_sources.append({"gpu_shader_geometry_field_store.glsl", {}, store_code.str()});
+    Vector<StringRefNull> dependencies = codegen.composite.dependencies;
+    dependencies.prepend("gpu_shader_geometry_field_lib.bsl.hh");
+
     info.generated_sources.append(
-        {"gpu_shader_geometry_field_eval.glsl", codegen.composite.dependencies, eval_code.str()});
+        {"gpu_shader_geometry_field_nodetree_type.bsl.hh", {}, info.typedef_source_generated});
+    info.generated_sources.append(
+        {"gpu_shader_geometry_field_nodetree_lib.bsl.hh", dependencies, eval_code.str()});
   }
 };
 
@@ -1018,8 +990,8 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
         uploaded_values += values.size();
       }
     }
-    GPU_shader_uniform_1i(shader, "geometry_field_size", domain_size);
-    GPU_compute_dispatch(shader, divide_ceil_u(domain_size, group_size), 1, 1);
+    GPU_shader_uniform_1i(shader, "element_count", domain_size);
+    GPU_compute_dispatch(shader, divide_ceil_u(domain_size, GEOMETRY_FIELD_GROUP_SIZE), 1, 1);
     GPU_memory_barrier(GPU_BARRIER_SHADER_STORAGE | GPU_BARRIER_BUFFER_UPDATE);
     for (gpu::StorageBuf *buffer : uploaded_buffers) {
       GPU_storagebuf_unbind(buffer);
@@ -1082,7 +1054,7 @@ Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
   if (domain_size == 0) {
     return captured;
   }
-  if (divide_ceil_u(domain_size, group_size) > uint(GPU_max_work_group_count(0))) {
+  if (divide_ceil_u(domain_size, GEOMETRY_FIELD_GROUP_SIZE) > uint(GPU_max_work_group_count(0))) {
     return captured;
   }
 
