@@ -481,6 +481,7 @@ static void wm_region_draw_cursor_overlay(wmWindow *window,
 /**
  * Draw the IME composition preview over the region,
  * using the cursor from the last refresh, see #ED_region_do_draw.
+ * \returns true if if the region actually draws the IME preview.
  */
 static bool wm_region_draw_ime(const wmWindow *win, const ScrArea *area, const ARegion *region)
 {
