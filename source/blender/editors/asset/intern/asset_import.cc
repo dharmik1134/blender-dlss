@@ -246,8 +246,7 @@ struct BlendfileDependencyMapCBData {
 };
 
 static bool foreach_id_path_gater_dependency_files_callback(BPathForeachPathData *bpath_data,
-                                                            char * /*path_dst*/,
-                                                            const size_t /*path_dst_maxncpy*/,
+                                                            MutableCStr /*path_dst*/,
                                                             const char *path_src)
 {
   if (!path_src || (path_src[0] == 0)) {
@@ -300,8 +299,7 @@ struct LocalizePathCallbackData {
 };
 
 static bool foreach_path_id_localize_path_callback(BPathForeachPathData *bpath_data,
-                                                   char *path_dst,
-                                                   const size_t path_dst_maxncpy,
+                                                   MutableCStr path_dst,
                                                    const char *path_src)
 {
   if (!path_src || (path_src[0] == 0)) {
@@ -327,11 +325,9 @@ static bool foreach_path_id_localize_path_callback(BPathForeachPathData *bpath_d
   if (!localized_path) {
     return false;
   }
-  char localized_rel_path[FILE_MAX];
-  STRNCPY(localized_rel_path, localized_path->c_str());
-  BLI_path_abs(localized_rel_path, localize_data.localized_library_root.c_str());
-  BLI_path_rel(localized_rel_path, ID_BLEND_PATH(bpath_data->bmain, bpath_data->owner_id));
-  BLI_strncpy(path_dst, localized_rel_path, path_dst_maxncpy);
+  STRNCPY(path_dst, localized_path->c_str());
+  BLI_path_abs(path_dst.data(), localize_data.localized_library_root.c_str());
+  BLI_path_rel(path_dst.data(), ID_BLEND_PATH(bpath_data->bmain, bpath_data->owner_id));
   return true;
 }
 
@@ -416,7 +412,6 @@ static std::string localize_asset_files(StringRefNull working_directory,
   char localized_library_root[FILE_MAX];
   const bUserAssetLibrary *user_asset_lib = asset.owner_asset_library().user_asset_library();
   BLI_path_join(localized_library_root,
-                ARRAY_SIZE(localized_library_root),
                 working_directory.c_str(),
                 "assets",
                 (user_asset_lib->runtime->uuid.str().c_str()),
@@ -425,8 +420,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
   asset_system::DiskFileHashService file_hash_service = [&] {
     char hashing_cache_file[FILE_MAX];
     STRNCPY(hashing_cache_file, localized_library_root);
-    BLI_path_append(
-        hashing_cache_file, ARRAY_SIZE(hashing_cache_file), "_file_unlocalized_hashes.sqlite");
+    BLI_path_append(hashing_cache_file, "_file_unlocalized_hashes.sqlite");
     return asset_system::DiskFileHashService(hashing_cache_file);
   }();
 
@@ -439,7 +433,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
     STRNCPY(localized_path, path.c_str());
     BLI_path_rel(localized_path, library_root.c_str());
     BLI_path_abs(localized_path, localized_library_root);
-    BLI_path_suffix(localized_path, sizeof(localized_path), encoded_has.c_str(), "__");
+    BLI_path_suffix(localized_path, encoded_has.c_str(), "__");
     BLI_file_ensure_parent_dir_exists(localized_path);
     if (!BLI_exists(localized_path)) {
       BLI_copy(path.c_str(), localized_path);
@@ -498,7 +492,6 @@ static std::string localize_asset_files(StringRefNull working_directory,
                                                      encoded_hash_str);
     localized_names.add(blend_file, path_rel_fn(localized_path, localized_library_root));
   }
-
   for (const auto &[blend_file, deps_map] : blendfile_dep_map.items()) {
     const std::string localized_blend_file = path_abs_fn(localized_names.lookup_as(blend_file),
                                                          localized_library_root);
@@ -547,7 +540,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
       bpath_data.callback_function = foreach_path_id_localize_path_callback;
       bpath_data.user_data = &data;
       char directory[FILE_MAX];
-      BLI_path_split_dir_part(blend_path.c_str(), directory, ARRAY_SIZE(directory));
+      BLI_path_split_dir_part(blend_path.c_str(), directory);
       BKE_bpath_foreach_path_id(&bpath_data, id);
     }
     BlendFileWriteParams blend_file_write_params{};

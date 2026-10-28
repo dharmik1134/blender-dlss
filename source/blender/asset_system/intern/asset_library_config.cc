@@ -90,7 +90,6 @@ static ReadingResult<toml::value> user_asset_library_config_read_file(
   char blender_asset_lib_toml_path[FILE_MAX];
 
   BLI_path_join(blender_asset_lib_toml_path,
-                sizeof(blender_asset_lib_toml_path),
                 custom_library.resolved_dirpath,
                 BLENDER_ASSET_LIB_TOML_FILENAME);
 
@@ -113,7 +112,6 @@ static ReadingResult<> user_asset_library_config_write_file(bUserAssetLibrary &c
   char blender_asset_lib_toml_path[FILE_MAX];
 
   BLI_path_join(blender_asset_lib_toml_path,
-                sizeof(blender_asset_lib_toml_path),
                 custom_library.resolved_dirpath,
                 BLENDER_ASSET_LIB_TOML_FILENAME);
 
