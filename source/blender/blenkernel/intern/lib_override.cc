@@ -678,13 +678,15 @@ bool BKE_lib_override_library_create_from_tag(Main *bmain,
       /* In case we created new overrides as 'no main', they are not accessible directly in this
        * loop, but we can get to them through their reference's `newid` pointer. */
       if (do_no_main && id->lib == id_root_reference->lib && id->newid != nullptr) {
+        BLI_assert(id != id->newid);
         other_id = id->newid;
         /* Otherwise we cannot properly distinguish between IDs that are actually from the
          * linked library (and should not be remapped), and IDs that are overrides re-generated
          * from the reference from the linked library, and must therefore be remapped.
          *
          * This is reset afterwards at the end of this loop. */
-        other_id->lib = nullptr;
+        BLI_assert(other_id->lib == id->lib);
+        bke::id::id_lib_set(*other_id, nullptr);
       }
       else {
         other_id = id;
@@ -716,7 +718,7 @@ bool BKE_lib_override_library_create_from_tag(Main *bmain,
         }
       }
       if (other_id != id) {
-        other_id->lib = id_root_reference->lib;
+        bke::id::id_lib_set(*other_id, id_root_reference->lib);
       }
     }
     FOREACH_MAIN_ID_END;
