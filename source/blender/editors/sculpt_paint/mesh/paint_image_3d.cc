@@ -515,7 +515,6 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
 }
 
 struct PaintLocalData {
-  Vector<float4> averaged_pixels;
   Vector<float3> pixel_positions;
   Vector<float> distances;
   Vector<float> factors;
@@ -546,6 +545,7 @@ static void push_undo_tiles(ImageData &image_data,
                             const int img_x_end,
                             const int img_y)
 {
+  PRF_scope(ProfileCategory::Editor);
   const int tile_y = img_y >> ED_IMAGE_UNDO_TILE_BITS;
   const int tile_x_start = img_x_start >> ED_IMAGE_UNDO_TILE_BITS;
   const int tile_x_end = img_x_end >> ED_IMAGE_UNDO_TILE_BITS;
@@ -656,6 +656,7 @@ static void mark_seam_tiles_modified(MutableSpan<uint8_t> mask,
                                      const int x_end,
                                      const int y)
 {
+  PRF_scope(ProfileCategory::Editor);
   const int tile_y = y >> SEAM_TILE_BITS;
   const int tile_y_min = (tile_y > 0) ? tile_y - 1 : 0;
   const int tile_y_max = (tile_y + 1 < tiles_y) ? tile_y + 1 : tiles_y - 1;
@@ -978,7 +979,6 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
         tls.factors.resize(run_size);
         tls.pixel_positions.resize(run_size);
         tls.distances.resize(run_size);
-        tls.averaged_pixels.resize(run_size);
 
         /* TODO: Use this rather than the TLS entry */
         const MutableSpan<float> factors = tls.factors;
@@ -993,6 +993,7 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
 
         /* For each triangle pixel row in the run. */
         for (int k = run_begin; k < run_end; k++) {
+          PRF_scope_with_name("calc_pixel_factors_row", ProfileCategory::Editor);
           const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
           const int tri_row_size = int(tri_row.num_pixels);
 
@@ -1101,8 +1102,7 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
         for (const int scratch_tile_i :
              scratch_tiles_range(image_buffer->x, img_x_start, img_x_end, img_y))
         {
-          PRF_scope(ProfileCategory::Editor)
-              const int tile_start = tile_x_offset + tile_img_y * scratch_tile_size;
+          const int tile_start = tile_x_offset + tile_img_y * scratch_tile_size;
 
           const Span<float> factor_src = factors.slice(run_offset, slice_size);
           const MutableSpan<float> factor_dst =
