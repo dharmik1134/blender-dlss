@@ -964,6 +964,7 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
     threading::parallel_for(IndexRange(num_runs), 32, [&](const IndexRange task_range) {
       PaintLocalData &tls = all_factor_tls.local();
       for (const int run_i : task_range) {
+        PRF_scope_with_name("calc_pixel_factors_run", ProfileCategory::Editor);
         const int run_begin = tile_data.pixel_row_run_starts[run_i];
         const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
 
@@ -993,7 +994,6 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
 
         /* For each triangle pixel row in the run. */
         for (int k = run_begin; k < run_end; k++) {
-          PRF_scope_with_name("calc_pixel_factors_row", ProfileCategory::Editor);
           const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
           const int tri_row_size = int(tri_row.num_pixels);
 
@@ -1206,7 +1206,6 @@ static void find_nearest_colors(Object &object,
           return scratch_data_modified[scratch_tile_i];
         });
 
-    Vector<float4> paint_pixels;
     modified_tiles.foreach_index(
         [&](const int scratch_tile_i) {
           PRF_scope_with_name("find_nearest_color_tile", ProfileCategory::Editor);
@@ -1334,7 +1333,7 @@ static void do_apply_tile(const Paint &paint,
         },
         /* TODO: What's the correct grain size here, probably pretty low since we're working on
            64x64 tiles? */
-        exec_mode::grain_size(8));
+        exec_mode::grain_size(1));
   }
 }
 
