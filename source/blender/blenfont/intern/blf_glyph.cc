@@ -792,54 +792,9 @@ static bool blf_font_has_coverage_bit(const FontBLF *font, const int coverage_bi
   return (font->unicode_ranges[uint(coverage_bit) >> 5] & (1u << (uint(coverage_bit) % 32)));
 }
 
-FontBLF *blf_font_script_ensure(FontBLF *font, const uint charcode)
+static FT_UInt blf_fallback_glyph_index(FontBLF **font, const uint charcode)
 {
-  FontBLF *ideal = font;
-  if (blf_get_char_index(font, charcode) || (font->flags & BLF_NO_FALLBACK)) {
-    return font;
-  }
-  /* Not found in main font, so look in the others. */
-  const int coverage_bit = blf_charcode_to_coverage_bit(charcode);
-  for (int i = BLF_MAX_FONT - 1; i >= 0; i--) {
-    FontBLF *f = global_font[i];
-    if (!f || f == font || !(f->flags & BLF_DEFAULT)) {
-      continue;
-    }
-    if (f->flags & BLF_LAST_RESORT) {
-      continue;
-    }
-    if (coverage_bit < 0 || blf_font_has_coverage_bit(f, coverage_bit)) {
-      if (blf_get_char_index(f, charcode)) {
-        ideal = f;
-        break;
-      }
-    }
-  }
-  if (ideal != font) {
-    blf_ensure_face(ideal);
-    /* Font has changed so the new one must match the original. No need to
-     * reset after as it will get correct size and color when it is primary. */
-    blf_font_size(ideal, font->size);
-    copy_v4_v4_uchar(ideal->color, font->color);
-  }
-  return ideal;
-}
-
-/**
- * Return a glyph index from `charcode`. Not found returns zero, which is a valid
- * printable character (`.notdef` or `tofu`). Font is allowed to change here.
- */
-FT_UInt blf_glyph_index_from_charcode(FontBLF **font, const uint charcode)
-{
-  FT_UInt glyph_index = blf_get_char_index(*font, charcode);
-  if (glyph_index) {
-    return glyph_index;
-  }
-
-  /* Fallback disabled. */
-  if ((*font)->flags & BLF_NO_FALLBACK) {
-    return 0;
-  }
+  FT_UInt glyph_index = 0;
 
   /* First look in fonts that match the coverage bit. */
   int coverage_bit = blf_charcode_to_coverage_bit(charcode);
@@ -873,6 +828,44 @@ FT_UInt blf_glyph_index_from_charcode(FontBLF **font, const uint charcode)
         return glyph_index;
       }
     }
+  }
+
+  return 0;
+}
+
+FontBLF *blf_font_script_ensure(FontBLF *font, const uint charcode)
+{
+  if (blf_get_char_index(font, charcode) || (font->flags & BLF_NO_FALLBACK)) {
+    return font;
+  }
+  FontBLF *ideal = font;
+  if (!blf_fallback_glyph_index(&ideal, charcode)) {
+    return font;
+  }
+  blf_ensure_face(ideal);
+  blf_font_size(ideal, font->size);
+  copy_v4_v4_uchar(ideal->color, font->color);
+  return ideal;
+}
+
+/**
+ * Return a glyph index from `charcode`. Not found returns zero.
+ */
+FT_UInt blf_glyph_index_from_charcode(FontBLF **font, const uint charcode)
+{
+  FT_UInt glyph_index = blf_get_char_index(*font, charcode);
+  if (glyph_index) {
+    return glyph_index;
+  }
+
+  /* Fallback disabled. */
+  if ((*font)->flags & BLF_NO_FALLBACK) {
+    return 0;
+  }
+
+  glyph_index = blf_fallback_glyph_index(font, charcode);
+  if (glyph_index) {
+    return glyph_index;
   }
 
 #ifndef NDEBUG
