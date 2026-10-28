@@ -476,9 +476,6 @@ void MTLBackend::capabilities_init(MTLContext *ctx)
   id<MTLDevice> device = ctx->device;
   BLI_assert(device);
 
-  /* Don't keep values of a previous back-end. */
-  MTLBackend::capabilities = {};
-
   /* Initialize Capabilities. */
   MTLBackend::capabilities.supports_argument_buffers_tier2 = ([device argumentBuffersSupport] ==
                                                               MTLArgumentBuffersTier2);
