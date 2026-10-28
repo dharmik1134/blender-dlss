@@ -112,7 +112,9 @@ AssetLibrary *AssetLibraryService::get_asset_library(
         return nullptr;
       }
       if (custom_library->flag & ASSET_LIBRARY_USE_REMOTE_URL) {
-        user_asset_library_uuid_ensure(*custom_library);
+        if (!(custom_library->flag & ASSET_LIBRARY_PROJECT_DEFINED)) {
+          user_asset_library_uuid_ensure(*custom_library);
+        }
         if (is_online_essentials_url(custom_library->remote_url)) {
           return this->get_online_essentials_asset_library();
         }
@@ -123,7 +125,9 @@ AssetLibrary *AssetLibraryService::get_asset_library(
       if (root_path.empty()) {
         return nullptr;
       }
-      user_asset_library_uuid_ensure(*custom_library);
+      if (!(custom_library->flag & ASSET_LIBRARY_PROJECT_DEFINED)) {
+        user_asset_library_uuid_ensure(*custom_library);
+      }
       AssetLibrary *library = this->get_asset_library_on_disk_custom_preferences(custom_library);
       library->may_override_import_method_ = true;
 
@@ -351,7 +355,6 @@ AssetLibrary *AssetLibraryService::move_runtime_current_file_into_on_disk_librar
   if (!catalog_service.catalog_collection_->is_empty()) {
     char asset_lib_cdf_path[PATH_MAX];
     BLI_path_join(asset_lib_cdf_path,
-                  sizeof(asset_lib_cdf_path),
                   on_disk_library->root_path().c_str(),
                   AssetCatalogService::DEFAULT_CATALOG_FILENAME.c_str());
     catalog_service.catalog_collection_->catalog_definition_file_ =
