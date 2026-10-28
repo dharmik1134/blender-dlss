@@ -1434,7 +1434,9 @@ static std::string collection_drop_tooltip(bContext *C,
   return {};
 }
 
-static void find_child_objects_recursive(Collection *from, Object *ob, Vector<Object *> &child_objects)
+static void find_child_objects_recursive(Collection *from,
+                                         Object *ob,
+                                         Vector<Object *> &child_objects)
 {
   for (CollectionObject &cob : from->gobject) {
     if (cob.ob->parent == ob) {
