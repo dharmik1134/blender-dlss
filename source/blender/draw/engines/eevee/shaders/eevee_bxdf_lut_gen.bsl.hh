@@ -16,6 +16,7 @@
 #include "eevee_subsurface_shared.hh"
 #include "gpu_shader_compat.hh"
 #include "gpu_shader_math_base.bsl.hh"
+#include "gpu_shader_math_precise.bsl.hh"
 
 namespace eevee::lut {
 
@@ -29,7 +30,7 @@ namespace eevee::lut {
  * Follows the split sum approximation used in [Real shading in unreal engine 4]
  * (https://cdn2.unrealengine.com/Resources/files/2013SiggraphPresentationsNotes-26915738.pdf).
  *
- * The 2D LUT is parameterized with:
+ * The 2D LUT is parameterized as:
  * - `x = roughness`,
  * - `y = sqrt(1 - cos(theta))`,
  *
@@ -95,7 +96,7 @@ struct GGXBrdfClosure {
  * (https://cdn2.unrealengine.com/Resources/files/2013SiggraphPresentationsNotes-26915738.pdf).
  * and uses Schlick's approximation to weight R, T components.
  *
- * The 3D LUT is parameterized with:
+ * The 3D LUT is parameterized as:
  * - `x = sqrt((ior - 1) / (ior + 1))`,
  * - `y = sqrt(1 - cos(theta))`,
  * - `z = roughness`,
@@ -240,7 +241,7 @@ struct OrenNayarClosure {
  * Using Schlick's approximation; only the transmittance is needed because scale and
  * bias do not depend on the IOR, and can be obtained independently from the BRDF LUT.
  *
- * The 3D LUT is parameterized with:
+ * The 3D LUT is parameterized as:
  * - `x = sqrt((ior - 1) / (ior + 1))` for higher precision in the range `1 < IOR < 2`
  * - `y = sqrt(1.0f - cos(theta))`
  * - `z = roughness`
@@ -391,30 +392,20 @@ struct LUT {
   [[push_constant]] const int3 extent;
 };
 
-template<typename T> float3 average_light_dir(const T &lut)
-{
-  /* Geometric normal. */
-  constexpr float3 N = float3(0.0f, 0.0f, 1.0f);
-
-  float3 average_dir = float3(0.0f);
-  constexpr float sample_count = float(50u * 50u);
-
-  for (float i = 0.5f; i < sample_count; i++) {
-    /* Warp sequence to a point on the unit cylinder. */
-    const float3 rand = sample_cylinder(random::hammersley_2d(i, sample_count));
-    const float3 L = lut.closure.bsdf_sample(rand, lut.V).direction;
-    if (L.z > 0.0f) {
-      average_dir += lut.closure.bsdf_eval(N, L, lut.V).weight * L;
-    }
-  }
-
-  /* Clear y component, which should be zero with isotropic BRDFs. */
-  average_dir.y = 0.0f;
-
-  return normalize(average_dir);
-}
-template float3 average_light_dir<OrenNayarClosure>(const OrenNayarClosure &);
-
+/**
+ * Fit an isotropic BSDF to LTC.
+ *
+ * Based on the original code from
+ * [Real-Time Polygonal-Light Shading with Linearly Transformed Cosines]
+ * (https://eheitzresearch.wordpress.com/415-2/)
+ * by Eric Heitz et. al, with modifications:
+ * 1. LTC matrices are initialized with identity matrix instead of with results from neighboring
+ *    pixels, so that we can fit them all in parallel. This works fine for diffuse BSDFs such as
+ *    Oren-Nayar.
+ * 2. Instead of m23, which will amount to 0 in the end, the following code fits with parameters at
+ *    the 4 corners as described in the paper, and ensures that the determinant of M is 1, so that
+ *    we don't need to compute and store det(M) additionally.
+ */
 struct LTCFitter {
   /* Parametric representation. */
   float m11, m31, m13, m33;
@@ -484,6 +475,30 @@ struct LTCFitter {
     return normalize(M * sample_cos_hemisphere(rand));
   }
 };
+
+template<typename T> float3 average_light_dir(const T &lut)
+{
+  /* Geometric normal. */
+  constexpr float3 N = float3(0.0f, 0.0f, 1.0f);
+
+  float3 average_dir = float3(0.0f);
+  constexpr float sample_count = float(50u * 50u);
+
+  for (float i = 0.5f; i < sample_count; i++) {
+    /* Warp sequence to a point on the unit cylinder. */
+    const float3 rand = sample_cylinder(random::hammersley_2d(i, sample_count));
+    const float3 L = lut.closure.bsdf_sample(rand, lut.V).direction;
+    if (L.z > 0.0f) {
+      average_dir += lut.closure.bsdf_eval(N, L, lut.V).weight * L;
+    }
+  }
+
+  /* Clear y component, which should be zero with isotropic BRDFs. */
+  average_dir.y = 0.0f;
+
+  return normalize(average_dir);
+}
+template float3 average_light_dir<OrenNayarClosure>(const OrenNayarClosure &);
 
 template<typename BSDF> LTCFitter init_ltc_fit(const BSDF &bsdf)
 {
