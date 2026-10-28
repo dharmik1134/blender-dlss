@@ -35,13 +35,13 @@
 #include "BKE_layer.hh"
 #include "BKE_scene.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "GHOST_ISystem.hh"
 #include "GHOST_IWindow.hh"
 #include "GHOST_Rect.hh"
 #include "GHOST_Types.hh"
 
-#include "ED_ime.hh"
 #include "ED_node.hh"
 #include "ED_screen.hh"
 #include "ED_view3d.hh"
@@ -72,7 +72,6 @@
 #include "wm_window_private.hh"
 
 #include "UI_resources.hh"
-#include "UI_view2d.hh"
 
 #include "IMB_colormanagement.hh"
 
@@ -478,6 +477,29 @@ static void wm_region_draw_cursor_overlay(wmWindow *window,
   GPU_blend(GPU_BLEND_NONE);
 }
 
+#ifdef WITH_INPUT_IME
+/**
+ * Draw the IME composition preview over the region,
+ * using the cursor from the last refresh, see #ED_region_do_draw.
+ */
+static bool wm_region_draw_ime(const wmWindow *win, const ScrArea *area, const ARegion *region)
+{
+  if (!region->runtime->ime_cursor) {
+    return false;
+  }
+  const wmIMEData *ime_data = WM_window_IME_data_get(win, region);
+  if (ime_data == nullptr) {
+    return false;
+  }
+  wmViewport(&region->winrct);
+  wmOrtho2_region_pixelspace(region);
+  ui::theme::theme_set(area->spacetype, region->regiontype);
+  wm_window_IME_region_preview_draw(region, *ime_data, *region->runtime->ime_cursor,WM_window_text_cursor_is_visible(win));
+  wmWindowViewport(win);
+  return true;
+}
+#endif
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -509,8 +531,9 @@ static bool wm_draw_region_stereo_set(Main *bmain,
         View3D *v3d = area->spacedata.first_as<View3D>();
         if (v3d->camera && v3d->camera->type == OB_CAMERA) {
           RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-          RenderEngine *engine = rv3d->view_render ? RE_view_engine_get(rv3d->view_render) :
-                                                     nullptr;
+          RenderEngine *engine = rv3d->runtime->view_render ?
+                                     RE_view_engine_get(rv3d->runtime->view_render) :
+                                     nullptr;
           if (engine && !(engine->type->flag & RE_USE_STEREO_VIEWPORT)) {
             return false;
           }
@@ -596,7 +619,9 @@ static void wm_region_test_render_do_draw(const Scene *scene,
   /* Tag region for redraw from render engine preview running inside of it. */
   if (area->spacetype == SPACE_VIEW3D && region->regiontype == RGN_TYPE_WINDOW) {
     RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-    RenderEngine *engine = rv3d->view_render ? RE_view_engine_get(rv3d->view_render) : nullptr;
+    RenderEngine *engine = rv3d->runtime->view_render ?
+                               RE_view_engine_get(rv3d->runtime->view_render) :
+                               nullptr;
     GPUViewport *viewport = WM_draw_region_get_viewport(region);
 
     if (engine && (engine->flag & RE_ENGINE_DO_DRAW)) {
@@ -1265,34 +1290,20 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if (!region.runtime->visible) {
         continue;
       }
+#ifdef WITH_INPUT_IME
+      const bool shows_ime_preview = wm_region_draw_ime(win, area, &region);
+#else
+      constexpr bool shows_ime_preview = false;
+#endif
       const bool do_paint_cursor = (wm->runtime->paintcursors.first() &&
                                     &region == screen->active_region);
       const bool do_draw_overlay = (region.runtime->type && region.runtime->type->draw_overlay);
       const bool do_draw_text_cursor = region.runtime->text_cursor_overlay.has_value();
-#ifdef WITH_INPUT_IME
-      const auto ime_cursor = [&]() -> std::optional<ARegionIMECursor> {
-        /* Only try to draw IME composition if the region has focus. */
-        if (focus_region != &region) {
-          return std::nullopt;
-        }
-        if (!(region.runtime->type->cursor_ime && region.runtime->do_ime)) {
-          return std::nullopt;
-        }
-        ARegionIMECursor ime_cursor;
-        if (WM_window_IME_region_refresh(win, area, &region, true, &ime_cursor) &&
-            win->runtime->ime_data_is_composing)
-        {
-          return ime_cursor;
-        }
-        return std::nullopt;
-      }();
-      const bool do_draw_ime = ime_cursor.has_value();
-#else
-      constexpr bool do_draw_ime = false;
-#endif
-      if (!(do_paint_cursor || do_draw_overlay || do_draw_text_cursor || do_draw_ime)) {
+
+      if (!(do_paint_cursor || do_draw_overlay || do_draw_text_cursor||shows_ime_preview)) {
         continue;
       }
+
       CTX_wm_area_set(C, area);
       CTX_wm_region_set(C, &region);
       if (do_draw_overlay) {
@@ -1301,18 +1312,9 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if (do_paint_cursor) {
         wm_paintcursor_draw(C, area, &region);
       }
-#ifdef WITH_INPUT_IME
-      if (do_draw_ime) {
-        ui::theme::theme_set(area ? area->spacetype : 0, region.runtime->type->regionid);
-        GPU_viewport(region.winrct.xmin, region.winrct.ymin, region.winx, region.winy);
-        wmOrtho2_region_pixelspace(&region);
-        ed::ime::region_overlay_draw(win, &region, U.pixelsize, *ime_cursor);
-        wmWindowViewport(win);
-      }
-#endif
       /* The composite replaces the cursor,
        * the 3D viewport dims its own instead, see #overlay::Text. */
-      if (!do_draw_ime || win->runtime->ime_owner == bke::wmIMEOwnerType::Button) {
+      if (!shows_ime_preview || win->runtime->ime_owner == bke::wmIMEOwnerType::Button) {
         draw_cursor_overlay_fn(area, region);
       }
       CTX_wm_region_set(C, nullptr);
@@ -1670,9 +1672,24 @@ bool WM_window_pixels_read_sample_from_offscreen(bContext *C,
   return true;
 }
 
+/**
+ * Return true when the front-buffer can be read reliably.
+ */
+static bool wm_window_pixels_read_use_frontbuffer()
+{
+  if ((WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) == 0) {
+    return false;
+  }
+  /* Not part of #WM_capabilities_flag as it depends on the GPU driver, not GHOST. */
+  if (GPU_frontbuffer_read_workaround()) {
+    return false;
+  }
+  return true;
+}
+
 uint8_t *WM_window_pixels_read(bContext *C, wmWindow *win, int r_size[2])
 {
-  if (WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) {
+  if (wm_window_pixels_read_use_frontbuffer()) {
     return WM_window_pixels_read_from_frontbuffer(CTX_wm_manager(C), win, r_size);
   }
   return WM_window_pixels_read_from_offscreen(C, win, r_size);
@@ -1680,7 +1697,7 @@ uint8_t *WM_window_pixels_read(bContext *C, wmWindow *win, int r_size[2])
 
 bool WM_window_pixels_read_sample(bContext *C, wmWindow *win, const int pos[2], float r_col[3])
 {
-  if (WM_capabilities_flag() & WM_CAPABILITY_GPU_FRONT_BUFFER_READ) {
+  if (wm_window_pixels_read_use_frontbuffer()) {
     WM_window_pixels_read_sample_from_frontbuffer(CTX_wm_manager(C), win, pos, r_col);
     return true;
   }

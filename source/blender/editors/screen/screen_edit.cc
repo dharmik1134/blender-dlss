@@ -879,11 +879,13 @@ void ED_region_exit(bContext *C, ARegion *region)
     region->runtime->type->exit(wm, region);
   }
 
-  /* The region's screen may be shown in another window, so check them all. */
+  /* The region may not belong to the context window
+   * (e.g. swapping areas between windows), so check all windows. */
   for (wmWindow &win_iter : wm->windows) {
     if (bScreen *screen = WM_window_get_active_screen(&win_iter)) {
       if (screen->active_region == region) {
         screen->active_region = nullptr;
+        break;
       }
     }
   }
@@ -914,6 +916,7 @@ void ED_region_exit(bContext *C, ARegion *region)
   WM_draw_region_free(region);
   /* The region is not in a state that it can be visible in anymore. Reinitializing is needed. */
   region->runtime->visible = false;
+  region->runtime->ime_cursor.reset();
 
   MEM_SAFE_DELETE(region->runtime->headerstr);
 
