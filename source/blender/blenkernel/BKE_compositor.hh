@@ -26,6 +26,8 @@ struct Scene;
 struct View3D;
 struct RegionView3D;
 struct Depsgraph;
+struct SpaceNode;
+struct ScrArea;
 struct BlendWriter;
 struct BlendDataReader;
 struct Main;
@@ -225,6 +227,15 @@ std::optional<ViewportCompositingRegion> get_viewport_compositing_region(
     int2 region_size,
     int2 viewport_size,
     bool use_camera_region);
+
+/* Checks if the given area has a compositor viewer visible. */
+bool is_compositor_viewer_visible(const ScrArea &area);
+
+/* Checks if the given area has compositor node previews visible. */
+bool are_compositor_node_previews_visible(const ScrArea &area);
+
+/* Get the compositor node editor that has the active viewer. */
+const SpaceNode *get_active_compositor_node_editor(const bContext &C);
 
 /* --------------------------------------------------------------------
  * Depsgraph.
