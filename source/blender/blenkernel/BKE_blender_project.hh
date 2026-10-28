@@ -23,7 +23,11 @@
 
 #include "BKE_idprop.hh"
 
+/* Number of built-in project variables included in the UI list of of project variables.
+ * We need to know this to convert `active_variable_ui_index` to/from an index into the
+ * actual `BlenderProject::variables` list . */
 #define BUILT_IN_PROJECT_VARIABLE_COUNT 2
+
 #define BLENDER_PROJECT_CONFIG_DIR ".blender_project"
 
 namespace blender {
@@ -170,7 +174,11 @@ class BlenderProject {
    *
    * Note that this is not an index into the `variables` list above, but into
    * the list as displayed in the UI. The latter includes built-in variables
-   * that are not present in `variables`. */
+   * that are not present in `variables`.
+   *
+   * \see BUILT_IN_PROJECT_VARIABLE_COUNT
+   * \see active_variable_real_index()
+   */
   int active_variable_ui_index = 0;
 
   /* The index of the selected project asset library in the UI. */
@@ -223,10 +231,14 @@ class BlenderProject {
   StringRefNull get_splash_image_path() const;
 
   /**
-   * Index of the active variable, offset to map to the real variables in
-   * the `variables` array.
+   * Convenience function to get the index of the active variable in `variables`.
    *
-   * Note that this can be negative when the index is pointing at a built-in.
+   * This is simply `active_variable_ui_index` with the appropriate offset applied,
+   * and thus can be negative when the `active_variable_ui_index` is pointing at a
+   * built-in variable.
+   *
+   * \see BUILT_IN_PROJECT_VARIABLE_COUNT
+   * \see active_variable_ui_index
    */
   int active_variable_real_index() const
   {
