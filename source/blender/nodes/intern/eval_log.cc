@@ -44,8 +44,6 @@
 #include "DNA_space_types.h"
 #include "DNA_windowmanager_types.h"
 
-#include "WM_api.hh"
-
 #include "ED_geometry.hh"
 #include "ED_node.hh"
 #include "ED_viewer_path.hh"

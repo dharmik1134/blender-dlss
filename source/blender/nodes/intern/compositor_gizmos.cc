@@ -1289,7 +1289,7 @@ static void view3d_gizmo_space_sync(const bContext &C, wmGizmoGroup &gzgroup, co
   }
 
   for (wmGizmo &gz : gzgroup.gizmos) {
-    if (PropertyRNA *dimensions = RNA_struct_find_property(gz.ptr, "dimensions")) {
+    if (RNA_struct_find_property(gz.ptr, "dimensions")) {
       RNA_float_set_array(gz.ptr, "dimensions", dims);
     }
     /* Gizmo types cache the values of the target properties, so those have to be re-evaluated. */
@@ -1359,10 +1359,8 @@ static void view3d_gizmo_sync_log_state(const bContext &C,
 
 /* Draw preparation for the gizmos that work in output image pixels relative to the center of the
  * whole composited image, rather than to the center of its visible part. */
-static void view3d_gizmo_draw_prepare_centered(const bContext &C,
-                                               wmGizmoGroup &gzgroup,
-                                               void (*refresh_fn)(const bContext *,
-                                                                  wmGizmoGroup *))
+static void view3d_gizmo_draw_prepare_centered(
+    const bContext &C, wmGizmoGroup &gzgroup, void (*refresh_fn)(const bContext *, wmGizmoGroup *))
 {
   ViewportCompositorBounds bounds;
   if (!view3d_compositor_bounds(C, bounds)) {
