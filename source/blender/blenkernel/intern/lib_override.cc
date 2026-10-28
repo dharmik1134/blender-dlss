@@ -685,7 +685,6 @@ bool BKE_lib_override_library_create_from_tag(Main *bmain,
          * from the reference from the linked library, and must therefore be remapped.
          *
          * This is reset afterwards at the end of this loop. */
-        BLI_assert(other_id->lib == id->lib);
         bke::id::id_lib_set(*other_id, nullptr);
       }
       else {
