@@ -237,10 +237,10 @@ class GPUPassCache {
    * Add a pass for the generated code, the caller becomes its user. Another thread may have added
    * a pass for the same code since #get didn't find it, then that pass is used instead.
    */
-  GPUPass *add(eGPUMaterialEngine engine,
-               GPUCodegen &codegen,
-               bool deferred_compilation,
-               bool is_optimization_pass)
+  GPUPass *add_or_get(eGPUMaterialEngine engine,
+                      GPUCodegen &codegen,
+                      bool deferred_compilation,
+                      bool is_optimization_pass)
   {
     std::lock_guard lock(mutex_);
 
@@ -271,6 +271,7 @@ class GPUPassCache {
     return pass ? acquire(*pass->get(), allow_deferred) : nullptr;
   }
 
+ private:
   /**
    * Add a user while the mutex is locked, so that the garbage collection doesn't free a pass that
    * has no users yet.
@@ -284,6 +285,7 @@ class GPUPassCache {
     return &pass;
   }
 
+ public:
   void update()
   {
     std::lock_guard lock(mutex_);
@@ -424,7 +426,7 @@ GPUPass *GPU_generate_pass(GPUMaterial *material,
   finalize_source_cb(thunk, material, &codegen.output);
 
   codegen.create_info->finalize();
-  return g_cache->add(engine, codegen, deferred_compilation, optimize_graph);
+  return g_cache->add_or_get(engine, codegen, deferred_compilation, optimize_graph);
 }
 
 /** \} */
