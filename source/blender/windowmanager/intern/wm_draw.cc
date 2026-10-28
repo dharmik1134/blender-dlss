@@ -494,7 +494,8 @@ static bool wm_region_draw_ime(const wmWindow *win, const ScrArea *area, const A
   wmViewport(&region->winrct);
   wmOrtho2_region_pixelspace(region);
   ui::theme::theme_set(area->spacetype, region->regiontype);
-  wm_window_IME_region_preview_draw(region, *ime_data, *region->runtime->ime_cursor,WM_window_text_cursor_is_visible(win));
+  wm_window_IME_region_preview_draw(
+      region, *ime_data, *region->runtime->ime_cursor, WM_window_text_cursor_is_visible(win));
   wmWindowViewport(win);
   return true;
 }
@@ -1300,7 +1301,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       const bool do_draw_overlay = (region.runtime->type && region.runtime->type->draw_overlay);
       const bool do_draw_text_cursor = region.runtime->text_cursor_overlay.has_value();
 
-      if (!(do_paint_cursor || do_draw_overlay || do_draw_text_cursor||shows_ime_preview)) {
+      if (!(do_paint_cursor || do_draw_overlay || do_draw_text_cursor || shows_ime_preview)) {
         continue;
       }
 

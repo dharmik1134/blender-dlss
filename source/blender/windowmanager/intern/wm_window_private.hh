@@ -150,7 +150,8 @@ const GHOST_CSD_Layout *WM_window_csd_layout_get();
  */
 void wm_window_IME_region_preview_draw(const ARegion *region,
                                        const wmIMEData &ime_data,
-                                       const ARegionIMECursor &cursor,bool is_cursor_visible);
+                                       const ARegionIMECursor &cursor,
+                                       bool is_cursor_visible);
 
 #endif /* WITH_INPUT_IME */
 

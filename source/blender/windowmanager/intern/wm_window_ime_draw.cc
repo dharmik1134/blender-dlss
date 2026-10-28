@@ -39,7 +39,8 @@ namespace blender {
 
 void wm_window_IME_region_preview_draw(const ARegion *region,
                                        const wmIMEData &ime_data,
-                                       const ARegionIMECursor &cursor,bool is_cursor_visible)
+                                       const ARegionIMECursor &cursor,
+                                       bool is_cursor_visible)
 {
   BLI_assert(!ime_data.composite.empty());
   const rcti &cursor_rect = cursor.rect;
@@ -122,7 +123,7 @@ void wm_window_IME_region_preview_draw(const ARegion *region,
   }
 
   /* Draw the cursor within the composite. */
-  if (!ime_data.composite.empty() && (ime_data.cursor_pos != -1) &&is_cursor_visible) {
+  if (!ime_data.composite.empty() && (ime_data.cursor_pos != -1) && is_cursor_visible) {
     const int cursor_width = 2 * border;
     const int cursor_x = box.xmin +
                          std::min(column_from_byte_offset_fn(ime_data.cursor_pos) * char_width,
@@ -135,6 +136,6 @@ void wm_window_IME_region_preview_draw(const ARegion *region,
   GPU_blend(GPU_BLEND_NONE);
 }
 
-}  // namespace blender::ed::ime
+}  // namespace blender
 
 #endif /* WITH_INPUT_IME */
