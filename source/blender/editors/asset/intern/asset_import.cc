@@ -398,16 +398,20 @@ static std::string localize_asset_files(StringRefNull working_directory,
   int fileflags = G.fileflags;
   G.fileflags |= G_FILE_NO_UI;
 
-  BlendFileReadParams params = {};
-  params.is_startup = false;
-  params.is_factory_settings = false;
+  BlendfileDependencyMap blendfile_dep_map = [&]() {
+    BlendFileReadParams params = {};
+    params.is_startup = false;
+    params.is_factory_settings = false;
 
-  BlendFileReadReport reports = {};
-  BlendFileData *file = BKE_blendfile_read(blend_path.c_str(), &params, &reports);
+    BlendFileReadReport reports = {};
 
-  BlendfileDependencyMap blendfile_dep_map = get_dependency_map_for_asset(file->main, asset);
+    BlendFileData *file = BKE_blendfile_read(blend_path.c_str(), &params, &reports);
 
-  BLO_blendfiledata_free(file);
+    BlendfileDependencyMap blendfile_dep_map = get_dependency_map_for_asset(file->main, asset);
+
+    BLO_blendfiledata_free(file);
+    return blendfile_dep_map;
+  }();
 
   char localized_library_root[FILE_MAX];
   const bUserAssetLibrary *user_asset_lib = asset.owner_asset_library().user_asset_library();
@@ -499,6 +503,11 @@ static std::string localize_asset_files(StringRefNull working_directory,
     const std::string localized_blend_file = path_abs_fn(localized_names.lookup_as(blend_file),
                                                          localized_library_root);
 
+    BlendFileReadParams params = {};
+    params.is_startup = false;
+    params.is_factory_settings = false;
+
+    BlendFileReadReport reports = {};
     BlendFileData *localized_file = BKE_blendfile_read(
         localized_blend_file.c_str(), &params, &reports);
     Main *main = localized_file->main;
@@ -545,7 +554,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
     ReportList bf_reports = {};
     BLO_write_file(main,
                    localized_blend_file.c_str(),
-                   file->fileflags,
+                   localized_file->fileflags,
                    &blend_file_write_params,
                    &bf_reports);
 
