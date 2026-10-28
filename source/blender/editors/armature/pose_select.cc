@@ -921,11 +921,14 @@ static wmOperatorStatus pose_select_constrained_by_selection_exec(bContext *C, w
   }
 
   /* Loop through all the bone constraints looking for a match. */
-  for (Object *ob : objects) {
+  for (Object *pose_object : objects) {
     bool matched = false;
-    bArmature *arm = id_cast<bArmature *>(ob->data);
+    bArmature *arm = id_cast<bArmature *>(pose_object->data);
     BLI_assert(arm);
-    for (bPoseChannel &pchan : ob->pose->chanbase) {
+
+    ED_pose_deselect_all(pose_object, SEL_DESELECT, false);
+
+    for (bPoseChannel &pchan : pose_object->pose->chanbase) {
       if (!animrig::bone_is_selectable(arm, &pchan)) {
         continue;
       }
@@ -948,7 +951,7 @@ static wmOperatorStatus pose_select_constrained_by_selection_exec(bContext *C, w
       }
     }
     if (matched) {
-      ED_pose_bone_select_tag_update(ob);
+      ED_pose_bone_select_tag_update(pose_object);
     }
   }
 
