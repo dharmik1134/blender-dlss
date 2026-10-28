@@ -123,6 +123,8 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup);
 void translate_setup(const bContext *C, wmGizmoGroup *gzgroup);
 bool translate_poll_space_node(const bContext *C, wmGizmoGroupType *gzgt);
 bool translate_poll_space_image(const bContext *C, wmGizmoGroupType *gzgt);
+bool translate_poll_space_view3d(const bContext *C, wmGizmoGroupType *gzgt);
+void translate_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup);
 
 /** \} */
 
@@ -147,6 +149,8 @@ void scale_refresh(const bContext *C, wmGizmoGroup *gzgroup);
 void scale_setup(const bContext *C, wmGizmoGroup *gzgroup);
 bool scale_poll_space_node(const bContext *C, wmGizmoGroupType *gzgt);
 bool scale_poll_space_image(const bContext *C, wmGizmoGroupType *gzgt);
+bool scale_poll_space_view3d(const bContext *C, wmGizmoGroupType *gzgt);
+void scale_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup);
 
 /** \} */
 

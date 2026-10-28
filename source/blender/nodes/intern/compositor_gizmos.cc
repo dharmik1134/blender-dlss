@@ -1325,6 +1325,47 @@ void bbox_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
       *C, *gzgroup, bbox_group->state.dims, bbox_group->state.offset, ViewportGizmoSpace::Data);
 }
 
+/* Re-read the state of a gizmo that derives it from the evaluation log, which is needed when the
+ * composited image changes: zooming the camera view changes it without triggering a refresh. */
+static void view3d_gizmo_sync_log_state(const bContext &C,
+                                        wmGizmoGroup &gzgroup,
+                                        const ViewportCompositorBounds &bounds,
+                                        void (*refresh_fn)(const bContext *, wmGizmoGroup *))
+{
+  NodeBBoxWidgetGroup *bbox_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup.customdata);
+  if (gizmo_is_interacting(*bbox_group->border) ||
+      bbox_group->synced_display_size == bounds.display_size)
+  {
+    return;
+  }
+  bbox_group->synced_display_size = bounds.display_size;
+  refresh_fn(&C, &gzgroup);
+}
+
+/* Draw preparation for the gizmos that work in output image pixels relative to the center of the
+ * whole composited image, rather than to the center of its visible part. */
+static void view3d_gizmo_draw_prepare_centered(const bContext &C,
+                                               wmGizmoGroup &gzgroup,
+                                               void (*refresh_fn)(const bContext *,
+                                                                  wmGizmoGroup *))
+{
+  ViewportCompositorBounds bounds;
+  if (!view3d_compositor_bounds(C, bounds)) {
+    return;
+  }
+
+  view3d_gizmo_sync_log_state(C, gzgroup, bounds, refresh_fn);
+
+  float matrix_space[4][4];
+  unit_m4(matrix_space);
+  matrix_space[3][0] = bounds.display_min.x + 0.5f * bounds.display_size.x - 0.5f;
+  matrix_space[3][1] = bounds.display_min.y + 0.5f * bounds.display_size.y - 0.5f;
+
+  for (wmGizmo &gz : gzgroup.gizmos) {
+    copy_m4_m4(gz.matrix_space, matrix_space);
+  }
+}
+
 void mask_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeBBoxWidgetGroup *bbox_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
@@ -1355,32 +1396,17 @@ void corner_pin_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgro
 
 void transform_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  ViewportCompositorBounds bounds;
-  if (!view3d_compositor_bounds(*C, bounds)) {
-    return;
-  }
+  view3d_gizmo_draw_prepare_centered(*C, *gzgroup, transform_refresh);
+}
 
-  /* The composited image changes while zooming the camera view, which doesn't trigger a gizmo
-   * refresh. Re-read the state from the evaluation log when the bounds change, like the gizmos
-   * that work in region pixel-space do through #view3d_gizmo_draw_prepare. */
-  NodeBBoxWidgetGroup *transform_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
-  if (!gizmo_is_interacting(*transform_group->border) &&
-      !(transform_group->synced_display_size == bounds.display_size))
-  {
-    transform_group->synced_display_size = bounds.display_size;
-    transform_refresh(C, gzgroup);
-  }
+void translate_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  view3d_gizmo_draw_prepare_centered(*C, *gzgroup, translate_refresh);
+}
 
-  float matrix_space[4][4];
-  unit_m4(matrix_space);
-  /* The gizmo works in output image pixels relative to the center of the whole composited image,
-   * which is the center of the display window rather than of its visible part. */
-  matrix_space[3][0] = bounds.display_min.x + 0.5f * bounds.display_size.x - 0.5f;
-  matrix_space[3][1] = bounds.display_min.y + 0.5f * bounds.display_size.y - 0.5f;
-
-  for (wmGizmo &gz : gzgroup->gizmos) {
-    copy_m4_m4(gz.matrix_space, matrix_space);
-  }
+void scale_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  view3d_gizmo_draw_prepare_centered(*C, *gzgroup, scale_refresh);
 }
 
 static bool show_ellipse_mask_gizmo(bNodeTree &node_tree)
@@ -1797,7 +1823,7 @@ static void gizmo_node_translate_prop_offset_set(const wmGizmo *gz,
   gizmo_node_bbox_update(translate_group);
 }
 
-void translate_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
+void translate_setup(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeBBoxWidgetGroup *translate_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
 
@@ -1806,6 +1832,11 @@ void translate_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
   translate_group->state.pixel_size = float2(1.0f);
 
   translate_group->border = WM_gizmo_new("GIZMO_GT_move_3d", gzgroup, nullptr);
+
+  /* The 3D viewport group is screen-space scaled (#WM_GIZMOGROUPTYPE_SCALE), which does not apply
+   * the gizmo size preference that the image and node editors use. Compensate here so the gizmo
+   * keeps the same screen size in every space. */
+  node_gizmo_set_space_scale_basis(*C, *translate_group->border, 1.0f);
 
   RNA_enum_set(translate_group->border->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
 
@@ -1838,36 +1869,50 @@ static void gizmo_node_translate_foreach_rna_prop(
 
 void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  Main *bmain = CTX_data_main(C);
   NodeBBoxWidgetGroup *translate_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
   wmGizmo *gz = translate_group->border;
 
-  void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
-
-  if (ibuf == nullptr) [[unlikely]] {
+  auto [tree, node] = gizmo_active_node(*C);
+  if (node == nullptr) {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
     return;
   }
 
-  translate_group->state.dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
+  if (CTX_wm_view3d(C) != nullptr) {
+    CompositorGizmoSpace space;
+    if (!gizmo_image_space(*C, ViewportGizmoSpace::Data, GIZMO_NODE_DEFAULT_DIMS, space)) {
+      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+      return;
+    }
+    translate_group->state.dims = space.dims;
+  }
+  else {
+    Main *bmain = CTX_data_main(C);
+    void *lock;
+    Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Viewer Node");
+    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
 
-  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
-  BLI_assert(snode != nullptr);
+    if (ibuf == nullptr) [[unlikely]] {
+      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+      BKE_image_release_ibuf(ima, ibuf, lock);
+      return;
+    }
+    translate_group->state.dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
+    BKE_image_release_ibuf(ima, ibuf, lock);
+  }
 
-  bNode *node = bke::node_get_active(*snode->edittree);
+  WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   if (should_sync_gizmo_state_from_log(*C, *node, *gz)) {
     translate_group->state.offset = translate_gizmo_input_offset(*C, *node);
     const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(*C, *node);
     translate_group->state.pixel_size = image_log ? image_log->pixel_size : float2(1.0f);
   }
+
   translate_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "X"_ustr);
   translate_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
+      &tree->id, RNA_NodeSocket, source_input);
   translate_group->update_data.prop = RNA_struct_find_property(&translate_group->update_data.ptr,
                                                                "enabled");
   BLI_assert(translate_group->update_data.prop != nullptr);
@@ -1881,8 +1926,6 @@ void translate_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   WM_gizmo_target_property_def_func(gz, "offset", &params);
 
   WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_MODAL, true);
-
-  BKE_image_release_ibuf(ima, ibuf, lock);
 }
 
 static bool show_translate_gizmo(bNodeTree &node_tree)
@@ -1927,6 +1970,12 @@ bool translate_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
   }
 
   bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_translate_gizmo(*tree);
+}
+
+bool translate_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
+{
+  bNodeTree *tree = view3d_gizmo_active_tree(*C);
   return tree != nullptr && show_translate_gizmo(*tree);
 }
 
@@ -2165,7 +2214,6 @@ void transform_refresh(const bContext *C, wmGizmoGroup *gzgroup)
     fallback_dims = space.dims;
   }
   else {
-
     void *lock;
     Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
     ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
@@ -2286,38 +2334,53 @@ static void gizmo_node_scale_foreach_rna_prop(
 
 void scale_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  Main *bmain = CTX_data_main(C);
   NodeBBoxWidgetGroup *scale_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
   wmGizmo *gz = scale_group->border;
 
-  void *lock;
-  Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
-  ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
-
-  if (ibuf == nullptr) [[unlikely]] {
+  auto [tree, node] = gizmo_active_node(*C);
+  if (node == nullptr) {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
-    BKE_image_release_ibuf(ima, ibuf, lock);
     return;
+  }
+
+  /* Fallback for the size of the node's input image, used while the evaluation log doesn't know
+   * it yet. The image being composited is closer to the actual size than an arbitrary default. */
+  float2 fallback_dims = GIZMO_NODE_DEFAULT_DIMS;
+  if (CTX_wm_view3d(C) != nullptr) {
+    CompositorGizmoSpace space;
+    if (!gizmo_image_space(*C, ViewportGizmoSpace::Data, GIZMO_NODE_DEFAULT_DIMS, space)) {
+      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+      return;
+    }
+    fallback_dims = space.dims;
+  }
+  else {
+    Main *bmain = CTX_data_main(C);
+    void *lock;
+    Image *ima = BKE_image_ensure_viewer(bmain, IMA_TYPE_COMPOSITE, "Render Result");
+    ImBuf *ibuf = BKE_image_acquire_ibuf(ima, nullptr, &lock);
+
+    if (ibuf == nullptr) [[unlikely]] {
+      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+      BKE_image_release_ibuf(ima, ibuf, lock);
+      return;
+    }
+    fallback_dims = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
+    BKE_image_release_ibuf(ima, ibuf, lock);
   }
 
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
-  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
-  BLI_assert(snode != nullptr);
-
-  bNode *node = bke::node_get_active(*snode->edittree);
-
   if (should_sync_gizmo_state_from_log(*C, *node, *gz)) {
     scale_group->state.offset = translate_gizmo_input_offset(*C, *node);
-    const float2 fallback = node_gizmo_safe_calc_dims(ibuf, GIZMO_NODE_DEFAULT_DIMS);
-    scale_group->state.dims = gizmo_input_dims_from_log(*C, *node, fallback);
+    scale_group->state.dims = gizmo_input_dims_from_log(*C, *node, fallback_dims);
   }
   RNA_float_set_array(gz->ptr, "dimensions", scale_group->state.dims);
 
   scale_group->update_data.context = const_cast<bContext *>(C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "X"_ustr);
   scale_group->update_data.ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(snode->edittree), RNA_NodeSocket, source_input);
+      &tree->id, RNA_NodeSocket, source_input);
   scale_group->update_data.prop = RNA_struct_find_property(&scale_group->update_data.ptr,
                                                            "enabled");
   BLI_assert(scale_group->update_data.prop != nullptr);
@@ -2329,10 +2392,9 @@ void scale_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.user_data = node;
   params.foreach_rna_prop_fn = gizmo_node_scale_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
-
-  BKE_image_release_ibuf(ima, ibuf, lock);
 }
-void scale_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
+
+void scale_setup(const bContext *C, wmGizmoGroup *gzgroup)
 {
   NodeBBoxWidgetGroup *scale_group = MEM_new<NodeBBoxWidgetGroup>(__func__);
 
@@ -2340,6 +2402,11 @@ void scale_setup(const bContext * /*C*/, wmGizmoGroup *gzgroup)
   scale_group->state.offset = float2(0.0f);
 
   scale_group->border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
+
+  /* The 3D viewport group is screen-space scaled (#WM_GIZMOGROUPTYPE_SCALE), which does not apply
+   * the gizmo size preference that the image and node editors use. Compensate here so the handles
+   * keep the same screen size in every space. */
+  node_gizmo_set_space_scale_basis(*C, *scale_group->border, 1.0f);
 
   RNA_enum_set(scale_group->border->ptr, "transform", ED_GIZMO_CAGE_XFORM_FLAG_SCALE);
   RNA_enum_set(scale_group->border->ptr, "draw_options", ED_GIZMO_CAGE_DRAW_FLAG_CORNER_HANDLES);
@@ -2392,6 +2459,12 @@ bool scale_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
   }
 
   bNodeTree *tree = gizmo_active_tree(*C);
+  return tree != nullptr && show_scale_gizmo(*tree);
+}
+
+bool scale_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
+{
+  bNodeTree *tree = view3d_gizmo_active_tree(*C);
   return tree != nullptr && show_scale_gizmo(*tree);
 }
 

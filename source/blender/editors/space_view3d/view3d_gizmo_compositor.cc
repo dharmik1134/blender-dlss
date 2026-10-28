@@ -145,4 +145,46 @@ void VIEW3D_GGT_compositor_transform(wmGizmoGroupType *gzgt)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Translate
+ * \{ */
+
+void VIEW3D_GGT_compositor_translate(wmGizmoGroupType *gzgt)
+{
+  gzgt->name = "Translate Node Widget";
+  gzgt->idname = "VIEW3D_GGT_compositor_translate";
+
+  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
+                WM_GIZMOGROUPTYPE_SCALE;
+
+  gzgt->poll = nodes::gizmos::translate_poll_space_view3d;
+  gzgt->setup = nodes::gizmos::translate_setup;
+  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
+  gzgt->draw_prepare = nodes::gizmos::translate_draw_prepare_space_view3d;
+  gzgt->refresh = nodes::gizmos::translate_refresh;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
+/** \name Scale
+ * \{ */
+
+void VIEW3D_GGT_compositor_scale(wmGizmoGroupType *gzgt)
+{
+  gzgt->name = "Scale Node Widget";
+  gzgt->idname = "VIEW3D_GGT_compositor_scale";
+
+  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
+                WM_GIZMOGROUPTYPE_SCALE;
+
+  gzgt->poll = nodes::gizmos::scale_poll_space_view3d;
+  gzgt->setup = nodes::gizmos::scale_setup;
+  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
+  gzgt->draw_prepare = nodes::gizmos::scale_draw_prepare_space_view3d;
+  gzgt->refresh = nodes::gizmos::scale_refresh;
+}
+
+/** \} */
+
 }  // namespace blender
