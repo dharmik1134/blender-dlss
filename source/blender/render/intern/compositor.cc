@@ -563,7 +563,7 @@ class Context : public compositor::Context {
       pass_data.release();
     }
 
-    pass.domain() = this->get_compositing_domain();
+    pass.domain().pixel_size = this->get_compositing_domain().pixel_size;
 
     /* We assume the given pass is a Cryptomatte pass and retrieve its layer name. If it wasn't a
      * Cryptomatte pass, the checks below will fail anyway. */
