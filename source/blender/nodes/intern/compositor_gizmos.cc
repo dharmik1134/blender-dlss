@@ -440,10 +440,6 @@ struct NodeBBoxWidgetGroup {
     PropertyRNA *prop;
     bContext *context;
   } update_data;
-
-  /* Size of the composited image the #state was last synced for. Gizmos whose state is derived
-   * from the evaluation log use it to detect viewport changes that don't trigger a refresh. */
-  float2 synced_display_size = {0.0f, 0.0f};
 };
 
 static bool show_box_mask_gizmo(bNodeTree &node_tree)
@@ -1340,23 +1336,6 @@ void bbox_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
       *C, *gzgroup, bbox_group->state.dims, bbox_group->state.offset, ViewportGizmoSpace::Data);
 }
 
-/* Re-read the state of a gizmo that derives it from the evaluation log, which is needed when the
- * composited image changes: zooming the camera view changes it without triggering a refresh. */
-static void view3d_gizmo_sync_log_state(const bContext &C,
-                                        wmGizmoGroup &gzgroup,
-                                        const ViewportCompositorBounds &bounds,
-                                        void (*refresh_fn)(const bContext *, wmGizmoGroup *))
-{
-  NodeBBoxWidgetGroup *bbox_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup.customdata);
-  if (gizmo_is_interacting(*bbox_group->border) ||
-      bbox_group->synced_display_size == bounds.display_size)
-  {
-    return;
-  }
-  bbox_group->synced_display_size = bounds.display_size;
-  refresh_fn(&C, &gzgroup);
-}
-
 /* Draw preparation for the gizmos that work in output image pixels relative to the center of the
  * whole composited image, rather than to the center of its visible part. */
 static void view3d_gizmo_draw_prepare_centered(
@@ -1367,7 +1346,13 @@ static void view3d_gizmo_draw_prepare_centered(
     return;
   }
 
-  view3d_gizmo_sync_log_state(C, gzgroup, bounds, refresh_fn);
+  /* The state of these gizmos is derived from the evaluation log, which the viewport compositor
+   * replaces on every redraw. Re-read it here, because a new evaluation changes the state - by
+   * zooming the camera view for instance - without triggering a gizmo refresh. */
+  NodeBBoxWidgetGroup *bbox_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup.customdata);
+  if (!gizmo_is_interacting(*bbox_group->border)) {
+    refresh_fn(&C, &gzgroup);
+  }
 
   float matrix_space[4][4];
   unit_m4(matrix_space);
