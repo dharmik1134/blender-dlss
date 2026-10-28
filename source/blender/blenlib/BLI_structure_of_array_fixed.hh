@@ -37,6 +37,13 @@ class FixedSoaArray : public SoaReadMixin<FixedSoaArray<T, Capacity>, T>,
   SoaArrayTupleLike arrays_;
 
  public:
+  FixedSoaArray() = default;
+
+  FixedSoaArray(const SoaPtr<T> &values, const int64_t size)
+  {
+    this->set_multiple(values, size);
+  }
+
   template<int64_t I> const soa_component_t<T, I> *data() const
   {
     return std::get<I>(arrays_).data();

@@ -2763,6 +2763,21 @@ static void perlin_signed_multi(const int64_t size,
   }
 }
 
+/* Same as above but without fscale. This is used to get bitwise identical output to the scalar
+ * code path. */
+template<typename T, size_t MaxSize>
+static void perlin_signed_multi(const int64_t size, const SoaPtr<T> &positions, float *dst)
+{
+  FixedSoaArray<T, MaxSize> corrected_pos;
+  for (const int64_t i : IndexRange(size)) {
+    corrected_pos.set(i, precision_correction(positions[i]));
+  }
+  perlin_noise_multi<T>(size, corrected_pos.data(), dst);
+  for (const int64_t i : IndexRange(size)) {
+    dst[i] *= PERLIN_SCALE<soa_component_num<T>>;
+  }
+}
+
 template<typename T>
 static void perlin_distortion_multi(const int64_t size,
                                     MutableSoaPtr<T> positions,
@@ -2842,26 +2857,25 @@ static void perlin_multi_fractal_multi(const int64_t size,
 {
   std::fill_n(dst, size, 1.0f);
 
-  std::array<float, MaxSize> fscale;
+  FixedSoaArray<T, MaxSize> p(position, size);
   std::array<float, MaxSize> pwr;
-  std::fill_n(fscale.begin(), size, 1.0f);
   std::fill_n(pwr.begin(), size, 1.0f);
 
   const float detail_repr = perlin_clamp_detail(detail[0]);
   for ([[maybe_unused]] const int iter : IndexRange(int(detail_repr) + 1)) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       dst[i] *= pwr[i] * perlin_result[i] + 1.0f;
       pwr[i] *= perlin_clamp_roughness(roughness[i]);
-      fscale[i] *= lacunarity[i];
+      p.set(i, p[i] * lacunarity[i]);
     }
   }
 
   const bool has_rmd = detail_repr - std::floor(detail_repr);
   if (has_rmd) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       const float detail_ = perlin_clamp_detail(detail[i]);
       const float rmd = detail_ - std::floor(detail_);
@@ -2879,38 +2893,37 @@ static void perlin_hetero_terrain_multi(const int64_t size,
                                         const float *offset,
                                         float *dst)
 {
-  std::array<float, MaxSize> fscale;
+  FixedSoaArray<T, MaxSize> p(position, size);
   std::array<float, MaxSize> pwr;
-  std::fill_n(fscale.begin(), size, 1.0f);
   for (const int64_t i : IndexRange(size)) {
     pwr[i] = perlin_clamp_roughness(roughness[i]);
   }
 
   {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       dst[i] = offset[i] + perlin_result[i];
-      fscale[i] *= lacunarity[i];
+      p.set(i, p[i] * lacunarity[i]);
     }
   }
 
   const float detail_repr = perlin_clamp_detail(detail[0]);
   for ([[maybe_unused]] const int iter : IndexRange(int(detail_repr))) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       const float increment = (perlin_result[i] + offset[i]) * pwr[i] * dst[i];
       dst[i] += increment;
       pwr[i] *= perlin_clamp_roughness(roughness[i]);
-      fscale[i] *= lacunarity[i];
+      p.set(i, p[i] * lacunarity[i]);
     }
   }
 
   const bool has_rmd = detail_repr - std::floor(detail_repr);
   if (has_rmd) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       const float detail_ = perlin_clamp_detail(detail[i]);
       const float rmd = detail_ - std::floor(detail_);
@@ -2930,10 +2943,9 @@ static void perlin_hybrid_multi_fractal_multi(const int64_t size,
                                               const float *gain,
                                               float *dst)
 {
-  std::array<float, MaxSize> fscale;
+  FixedSoaArray<T, MaxSize> p(position, size);
   std::array<float, MaxSize> pwr;
   std::array<float, MaxSize> weight;
-  std::fill_n(fscale.begin(), size, 1.0f);
   std::fill_n(pwr.begin(), size, 1.0f);
   std::fill_n(weight.begin(), size, 1.0f);
   std::fill_n(dst, size, 0.0f);
@@ -2941,7 +2953,7 @@ static void perlin_hybrid_multi_fractal_multi(const int64_t size,
   const float detail_repr = perlin_clamp_detail(detail[0]);
   for ([[maybe_unused]] const int iter : IndexRange(int(detail_repr) + 1)) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       if (weight[i] <= 0.001f) {
         continue;
@@ -2951,14 +2963,14 @@ static void perlin_hybrid_multi_fractal_multi(const int64_t size,
       pwr[i] *= perlin_clamp_roughness(roughness[i]);
       dst[i] += weight[i] * signal;
       weight[i] *= gain[i] * signal;
-      fscale[i] *= lacunarity[i];
+      p.set(i, p[i] * lacunarity[i]);
     }
   }
 
   const bool has_rmd = detail_repr - std::floor(detail_repr);
   if (has_rmd) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       if (weight[i] <= 0.001f) {
         continue;
@@ -2982,27 +2994,26 @@ static void perlin_ridged_multi_fractal_multi(const int64_t size,
                                               const float *gain,
                                               float *dst)
 {
-  std::array<float, MaxSize> fscale;
+  FixedSoaArray<T, MaxSize> p(position, size);
   std::array<float, MaxSize> pwr;
   std::array<float, MaxSize> signal;
-  std::fill_n(fscale.begin(), size, 1.0f);
 
   {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       pwr[i] = perlin_clamp_roughness(roughness[i]);
       signal[i] = offset[i] - math::abs(perlin_result[i]);
       signal[i] *= signal[i];
       dst[i] = signal[i];
-      fscale[i] *= lacunarity[i];
+      p.set(i, p[i] * lacunarity[i]);
     }
   }
 
   const float detail_repr = perlin_clamp_detail(detail[0]);
   for ([[maybe_unused]] const int iter : IndexRange(int(detail_repr))) {
     std::array<float, MaxSize> perlin_result;
-    perlin_signed_multi<T, MaxSize>(size, position, fscale.data(), perlin_result.data());
+    perlin_signed_multi<T, MaxSize>(size, p.data(), perlin_result.data());
     for (const int64_t i : IndexRange(size)) {
       const float weight = std::clamp(signal[i] * gain[i], 0.0f, 1.0f);
       signal[i] = offset[i] - math::abs(perlin_result[i]);
@@ -3010,7 +3021,7 @@ static void perlin_ridged_multi_fractal_multi(const int64_t size,
       signal[i] *= weight;
       dst[i] += signal[i] * pwr[i];
       pwr[i] *= perlin_clamp_roughness(roughness[i]);
-      fscale[i] *= lacunarity[i];
+      p.set(i, p[i] * lacunarity[i]);
     }
   }
 }

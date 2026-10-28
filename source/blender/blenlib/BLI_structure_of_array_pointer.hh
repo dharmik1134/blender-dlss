@@ -33,6 +33,8 @@ inline auto to_soa_pointer_tuple_like(TypeSequence<First, Rest...> /*types*/)
   }
 }
 
+template<SoaType T> class SoaPtr;
+
 struct SoaReadMixinBase {};
 struct SoaWriteMixinBase {};
 
@@ -120,6 +122,16 @@ template<typename Derived, typename ValueT> class SoaWriteMixin : public SoaWrit
 
   template<size_t... I>
   void set_multiple_impl(std::index_sequence<I...> /*indices*/,
+                         const SoaPtr<ValueT> &values,
+                         const int64_t size)
+  {
+    Derived &derived = static_cast<Derived &>(*this);
+    derived.assert_valid_range(IndexRange(size));
+    (std::copy_n(values.template data<I>(), size, derived.template data<I>()), ...);
+  }
+
+  template<size_t... I>
+  void set_multiple_impl(std::index_sequence<I...> /*indices*/,
                          const ValueT *values,
                          const int64_t size)
   {
@@ -156,6 +168,11 @@ template<typename Derived, typename ValueT> class SoaWriteMixin : public SoaWrit
    * #aos_to_soa_3x4byte if possible.
    */
   void set_multiple(const ValueT *values, const int64_t size)
+  {
+    this->set_multiple_impl(soa_index_sequence, values, size);
+  }
+
+  void set_multiple(const SoaPtr<ValueT> &values, const int64_t size)
   {
     this->set_multiple_impl(soa_index_sequence, values, size);
   }
