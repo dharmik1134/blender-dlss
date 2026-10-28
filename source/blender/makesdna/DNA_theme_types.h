@@ -291,9 +291,10 @@ typedef struct ThemeUI {
   float backdrop_blur_radius;
   float backdrop_blur_saturation;
   float backdrop_blur_brightness;
+  float backdrop_blur_dispersion;
   float backdrop_blur_noise;
   char backdrop_blur_enable;
-  char _pad4[7];
+  char _pad4[3];
 
 } ThemeUI;
 

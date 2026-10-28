@@ -448,11 +448,12 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
     btheme->tui.backdrop_blur_radius = U_theme_default.tui.backdrop_blur_radius;
     btheme->tui.backdrop_blur_saturation = U_theme_default.tui.backdrop_blur_saturation;
     btheme->tui.backdrop_blur_brightness = U_theme_default.tui.backdrop_blur_brightness;
+    btheme->tui.backdrop_blur_dispersion = U_theme_default.tui.backdrop_blur_dispersion;
     btheme->tui.backdrop_blur_noise = U_theme_default.tui.backdrop_blur_noise;
 
-    btheme->tui.wcol_menu_back.blur = U_theme_default.tui.wcol_menu_back.blur;
-    btheme->tui.wcol_tooltip.blur = U_theme_default.tui.wcol_tooltip.blur;
-    btheme->tui.wcol_pie_menu.blur = U_theme_default.tui.wcol_pie_menu.blur;
+    // btheme->tui.wcol_menu_back.blur = U_theme_default.tui.wcol_menu_back.blur;
+    // btheme->tui.wcol_tooltip.blur = U_theme_default.tui.wcol_tooltip.blur;
+    // btheme->tui.wcol_pie_menu.blur = U_theme_default.tui.wcol_pie_menu.blur;
   }
 
   /**

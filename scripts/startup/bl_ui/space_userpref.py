@@ -1173,8 +1173,9 @@ class PreferenceThemeWidgetBlurPanel:
 
         col = layout.column(align=True)
         col.prop(ui, "backdrop_blur_radius", text="Radius")
-        col.prop(ui, "backdrop_blur_saturation", text="Saturation") # !!! Doesn't work
+        col.prop(ui, "backdrop_blur_saturation", text="Saturation")
         col.prop(ui, "backdrop_blur_brightness", text="Brightness")
+        col.prop(ui, "backdrop_blur_dispersion", text="Dispersion")
         col.prop(ui, "backdrop_blur_noise", text="Noise")
 
     def draw_header(self, context):

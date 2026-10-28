@@ -16,6 +16,7 @@
 #define RGBA(c) {((c) >> 24) & 0xff, ((c) >> 16) & 0xff, ((c) >> 8) & 0xff, (c) & 0xff}
 #define RGB(c)  {((c) >> 16) & 0xff, ((c) >> 8) & 0xff, (c) & 0xff}
 
+// TODO(Tri): Increase roundness
 const bTheme U_theme_default = {
   .name = "Default",
   .tui = {
@@ -287,8 +288,9 @@ const bTheme U_theme_default = {
     .panel_active = RGBA(0x4772b3ff),
     .backdrop_blur_enable = 1,
     .backdrop_blur_radius = 12.0f,
-    .backdrop_blur_saturation = 1.2f,
+    .backdrop_blur_saturation = 1.5f,
     .backdrop_blur_brightness = 1.0f,
+    .backdrop_blur_dispersion = 0.015,
     .backdrop_blur_noise = 0.02f,
   },
   .regions = {

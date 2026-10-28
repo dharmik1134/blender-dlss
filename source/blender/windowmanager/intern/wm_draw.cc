@@ -692,11 +692,6 @@ Vector<rcti> g_blended_since_capture;
 
 }  // namespace
 
-// static bool wm_backdrop_blur_enabled()
-// {
-//   return ui::theme::theme_get()->tui.backdrop_blur_enable != 0;
-// }
-
 /* Floating regions (menus, popovers, tooltips, pies) only need blur when one of their theme
  * backgrounds is translucent. */
 static bool wm_floating_region_wants_blur()
@@ -919,14 +914,25 @@ static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int vie
   const float rectg[4] = {float(wr.xmin), float(wr.ymin), float(wr.xmax + 1), float(wr.ymax + 1)};
   float4 blur_clamp;
   const float4 blur_rect = blur_level_rect(0, content[0], &blur_clamp);
+  // TODO(Tri): Compress material 1 & 2...
   const float material[4] = {btheme->tui.backdrop_blur_saturation,
                              btheme->tui.backdrop_blur_brightness,
                              btheme->tui.backdrop_blur_noise,
                              0.0f};
 
+/* TODO(Tri): Cheap fix: Made the mask ignore alpha below the shadow’s maximum (menu_shadow_fac).
+   The trade-off is that a panel with alpha below that (~0.25) won’t blur. */
+  const float material2[4] = {btheme->tui.backdrop_blur_dispersion,
+                              btheme->tui.menu_shadow_fac + 0.02f,
+                              0.0f,
+                              0.0f};
+
   gpu::Shader *sh = GPU_shader_get_builtin_shader(GPU_SHADER_2D_BACKDROP_COMPOSITE);
   GPU_shader_bind(sh);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material"), 4, 1, material);
+  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material2"), 4, 1, material2);
+  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_clamp"), 4, 1, blur_clamp);
+
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_geom"), 4, 1, rectg);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_icon"), 4, 1, rectt);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_rect"), 4, 1, blur_rect);
@@ -947,7 +953,6 @@ static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int vie
 /* Blur (optionally) then blend, and record the rect as drawn. */
 static void wm_draw_region_blend_backdrop(wmWindow *win, ARegion *region, const bool use_blur)
 {
-  // if (use_blur && wm_backdrop_blur_enabled()) {
   if (use_blur) {
     wm_draw_region_backdrop_blur(win, region, 0);
   }
@@ -1473,15 +1478,9 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if (!region.runtime->visible) {
         continue;
       }
-      if (region.overlap) { // !!!
-        /* Blur what's underneath before the region itself is blended on top. */
-        // if (wm_backdrop_blur_enabled()) { // TODO(Tri): Remove block?
-        //   wm_draw_region_backdrop_blur(win, &region, true);
-        // }
+      if (region.overlap) {
         wm_draw_region_blend_backdrop(
             win, &region, ui::theme::theme_get()->tui.backdrop_blur_enable != 0);
-
-        // wm_draw_region_blend(&region, 0, true);
       }
     }
   }
