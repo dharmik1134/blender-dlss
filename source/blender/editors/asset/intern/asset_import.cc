@@ -510,7 +510,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
         BPathForeachPathData bpath_data = {};
         bpath_data.bmain = main;
         LocalizePathCallbackData data = {};
-        // bpath_data.flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE;
+        bpath_data.flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE;
         data.library_root = library_root;
         data.localized_library_root = localized_library_root;
 
@@ -529,7 +529,7 @@ static std::string localize_asset_files(StringRefNull working_directory,
       BPathForeachPathData bpath_data = {};
       bpath_data.bmain = main;
       LocalizePathCallbackData data = {};
-      // bpath_data.flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE;
+      bpath_data.flag = BKE_BPATH_FOREACH_PATH_ABSOLUTE;
       data.library_root = library_root;
       data.localized_library_root = localized_library_root;
 
