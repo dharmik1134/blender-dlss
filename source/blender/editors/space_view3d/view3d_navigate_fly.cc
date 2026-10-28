@@ -22,16 +22,20 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_math_matrix.h"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
-#include "BLI_rect.h"
-#include "BLI_time.h" /* Smooth-view. */
+#include "BLI_listbase.hh"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_rect.hh"
+#include "BLI_time.hh" /* Smooth-view. */
 
+#include "BKE_camera.h"
+#include "BKE_constraint.h"
 #include "BKE_context.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_report.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "BLT_translation.hh"
 
@@ -51,7 +55,9 @@
 
 #include <fmt/format.h>
 
-#include "BLI_strict_flags.h" /* IWYU pragma: keep. Keep last. */
+#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
+
+namespace blender {
 
 /* -------------------------------------------------------------------- */
 /** \name Modal Key-map
@@ -231,8 +237,15 @@ static void drawFlyPixel(const bContext * /*C*/, ARegion * /*region*/, void *arg
   int xoff, yoff;
 
   if (ED_view3d_cameracontrol_object_get(fly->v3d_camera_control)) {
-    ED_view3d_calc_camera_border(
-        fly->scene, fly->depsgraph, fly->region, fly->v3d, fly->rv3d, false, &viewborder);
+    viewborder = BKE_camera_view_border(fly->scene,
+                                        fly->depsgraph,
+                                        fly->v3d,
+                                        fly->rv3d,
+                                        fly->region->winx,
+                                        fly->region->winy,
+                                        false,
+                                        false,
+                                        false);
     xoff = int(viewborder.xmin);
     yoff = int(viewborder.ymin);
   }
@@ -250,7 +263,7 @@ static void drawFlyPixel(const bContext * /*C*/, ARegion * /*region*/, void *arg
   const float y2 = float(yoff) + 0.55f * fly->viewport_size[1];
 
   GPUVertFormat *format = immVertexFormat();
-  uint pos = GPU_vertformat_attr_add(format, "pos", blender::gpu::VertAttrType::SFLOAT_32_32);
+  uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
 
@@ -342,9 +355,14 @@ static bool initFlyInfo(bContext *C, FlyInfo *fly, wmOperator *op, const wmEvent
     return false;
   }
 
-  if (fly->rv3d->persp == RV3D_CAMOB && fly->v3d->camera->constraints.first) {
-    BKE_report(op->reports, RPT_ERROR, "Cannot fly an object with constraints");
-    return false;
+  if (fly->rv3d->persp == RV3D_CAMOB) {
+    for (const bConstraint &con : fly->v3d->camera->constraints) {
+      if (!BKE_constraint_has_influence(&con)) {
+        continue;
+      }
+      BKE_report(op->reports, RPT_ERROR, "Cannot fly an object with effective constraints");
+      return false;
+    }
   }
 
   fly->state = FLY_RUNNING;
@@ -378,7 +396,7 @@ static bool initFlyInfo(bContext *C, FlyInfo *fly, wmOperator *op, const wmEvent
   fly->draw_handle_pixel = ED_region_draw_cb_activate(
       fly->region->runtime->type, drawFlyPixel, fly, REGION_DRAW_POST_PIXEL);
 
-  fly->rv3d->rflag |= RV3D_NAVIGATING;
+  fly->rv3d->runtime->tags |= bke::RV3D_TAG_NAVIGATING;
 
   /* Detect whether to start with Z locking. */
   copy_v3_fl3(upvec, 1.0f, 0.0f, 0.0f);
@@ -393,8 +411,15 @@ static bool initFlyInfo(bContext *C, FlyInfo *fly, wmOperator *op, const wmEvent
 
   /* Calculate center. */
   if (ED_view3d_cameracontrol_object_get(fly->v3d_camera_control)) {
-    ED_view3d_calc_camera_border(
-        fly->scene, fly->depsgraph, fly->region, fly->v3d, fly->rv3d, false, &viewborder);
+    viewborder = BKE_camera_view_border(fly->scene,
+                                        fly->depsgraph,
+                                        fly->v3d,
+                                        fly->rv3d,
+                                        fly->region->winx,
+                                        fly->region->winy,
+                                        false,
+                                        false,
+                                        false);
 
     fly->viewport_size[0] = BLI_rctf_size_x(&viewborder);
     fly->viewport_size[1] = BLI_rctf_size_y(&viewborder);
@@ -454,20 +479,20 @@ static wmOperatorStatus flyEnd(bContext *C, FlyInfo *fly)
 
   ED_view3d_cameracontrol_release(fly->v3d_camera_control, fly->state == FLY_CANCEL);
 
-  rv3d->rflag &= ~RV3D_NAVIGATING;
+  rv3d->runtime->tags &= ~bke::RV3D_TAG_NAVIGATING;
 
 #ifdef WITH_INPUT_NDOF
   if (fly->ndof) {
-    MEM_freeN(fly->ndof);
+    MEM_delete(fly->ndof);
   }
 #endif
 
   if (fly->state == FLY_CONFIRM) {
-    MEM_freeN(fly);
+    MEM_delete(fly);
     return OPERATOR_FINISHED;
   }
 
-  MEM_freeN(fly);
+  MEM_delete(fly);
   return OPERATOR_CANCELLED;
 }
 
@@ -502,8 +527,8 @@ static void flyEvent(FlyInfo *fly, const wmEvent *event)
         fflush(stdout);
 #  endif
         if (fly->ndof == nullptr) {
-          // fly->ndof = MEM_mallocN(sizeof(wmNDOFMotionData), tag_name);
-          fly->ndof = static_cast<wmNDOFMotionData *>(MEM_dupallocN(incoming_ndof));
+          // fly->ndof = MEM_new_uninitializedwmNDOFMotionData(tag_name);
+          fly->ndof = MEM_dupalloc(incoming_ndof);
           // fly->ndof = malloc(sizeof(wmNDOFMotionData));
         }
         else {
@@ -517,7 +542,7 @@ static void flyEvent(FlyInfo *fly, const wmEvent *event)
         puts("stop keeping track of 3D mouse position");
 #  endif
         if (fly->ndof) {
-          MEM_freeN(fly->ndof);
+          MEM_delete(fly->ndof);
           // free(fly->ndof);
           fly->ndof = nullptr;
         }
@@ -795,242 +820,247 @@ static int flyApply(bContext *C, FlyInfo *fly, bool is_confirm)
   const float xmargin = fly->viewport_size[0] / 20.0f;
   const float ymargin = fly->viewport_size[1] / 20.0f;
 
+  /* Mouse offset from the center. */
+  moffset[0] = float(fly->mval[0] - fly->center_mval[0]);
+  moffset[1] = float(fly->mval[1] - fly->center_mval[1]);
+
+  if (rv3d->persp == RV3D_CAMOB && (rv3d->rflag & RV3D_FLIP_X) != 0) {
+    moffset[0] = -moffset[0];
+    moffset[1] = -moffset[1];
+  }
+
+  /* Enforce a view margin. */
+  if (moffset[0] > xmargin) {
+    moffset[0] -= xmargin;
+  }
+  else if (moffset[0] < -xmargin) {
+    moffset[0] += xmargin;
+  }
+  else {
+    moffset[0] = 0;
+  }
+
+  if (moffset[1] > ymargin) {
+    moffset[1] -= ymargin;
+  }
+  else if (moffset[1] < -ymargin) {
+    moffset[1] += ymargin;
+  }
+  else {
+    moffset[1] = 0;
+  }
+
+  /* Scale the mouse movement by this value - scales mouse movement to the view size
+   * `moffset[0] / (region->winx-xmargin * 2)` - window size minus margin (same for Y).
+   *
+   * the mouse moves isn't linear. */
+
+  if (moffset[0]) {
+    moffset[0] /= fly->viewport_size[0] - (xmargin * 2);
+    moffset[0] *= fabsf(moffset[0]);
+  }
+
+  if (moffset[1]) {
+    moffset[1] /= fly->viewport_size[1] - (ymargin * 2);
+    moffset[1] *= fabsf(moffset[1]);
+  }
+
+  /* Should we redraw? */
+  if ((fly->speed != 0.0f) || moffset[0] || moffset[1] || (fly->zlock != FLY_AXISLOCK_STATE_OFF) ||
+      (fly->xlock != FLY_AXISLOCK_STATE_OFF) || dvec[0] || dvec[1] || dvec[2])
   {
+    bool changed_viewquat = false;
+    float dvec_tmp[3];
 
-    /* Mouse offset from the center. */
-    moffset[0] = float(fly->mval[0] - fly->center_mval[0]);
-    moffset[1] = float(fly->mval[1] - fly->center_mval[1]);
-
-    /* Enforce a view margin. */
-    if (moffset[0] > xmargin) {
-      moffset[0] -= xmargin;
-    }
-    else if (moffset[0] < -xmargin) {
-      moffset[0] += xmargin;
-    }
-    else {
-      moffset[0] = 0;
-    }
-
-    if (moffset[1] > ymargin) {
-      moffset[1] -= ymargin;
-    }
-    else if (moffset[1] < -ymargin) {
-      moffset[1] += ymargin;
-    }
-    else {
-      moffset[1] = 0;
-    }
-
-    /* Scale the mouse movement by this value - scales mouse movement to the view size
-     * `moffset[0] / (region->winx-xmargin * 2)` - window size minus margin (same for Y).
-     *
-     * the mouse moves isn't linear. */
-
-    if (moffset[0]) {
-      moffset[0] /= fly->viewport_size[0] - (xmargin * 2);
-      moffset[0] *= fabsf(moffset[0]);
-    }
-
-    if (moffset[1]) {
-      moffset[1] /= fly->viewport_size[1] - (ymargin * 2);
-      moffset[1] *= fabsf(moffset[1]);
-    }
-
-    /* Should we redraw? */
-    if ((fly->speed != 0.0f) || moffset[0] || moffset[1] ||
-        (fly->zlock != FLY_AXISLOCK_STATE_OFF) || (fly->xlock != FLY_AXISLOCK_STATE_OFF) ||
-        dvec[0] || dvec[1] || dvec[2])
-    {
-      float dvec_tmp[3];
-
-      /* Time how fast it takes for us to redraw,
-       * this is so simple scenes don't fly too fast. */
-      double time_current;
-      float time_redraw;
-      float time_redraw_clamped;
+    /* Time how fast it takes for us to redraw,
+     * this is so simple scenes don't fly too fast. */
+    double time_current;
+    float time_redraw;
+    float time_redraw_clamped;
 #ifdef NDOF_FLY_DRAW_TOOMUCH
-      fly->redraw = 1;
+    fly->redraw = 1;
 #endif
-      time_current = BLI_time_now_seconds();
-      time_redraw = float(time_current - fly->time_lastdraw);
+    time_current = BLI_time_now_seconds();
+    time_redraw = float(time_current - fly->time_lastdraw);
 
-      /* Clamp redraw time to avoid jitter in roll correction. */
-      time_redraw_clamped = min_ff(0.05f, time_redraw);
+    /* Clamp redraw time to avoid jitter in roll correction. */
+    time_redraw_clamped = min_ff(0.05f, time_redraw);
 
-      fly->time_lastdraw = time_current;
+    fly->time_lastdraw = time_current;
 
-      /* Scale the time to use shift to scale the speed down - just like
-       * shift slows many other areas of blender down. */
+    /* Scale the time to use shift to scale the speed down - just like
+     * shift slows many other areas of blender down. */
+    if (fly->use_precision) {
+      fly->speed = fly->speed * (1.0f - time_redraw_clamped);
+    }
+
+    copy_m3_m4(mat, rv3d->viewinv);
+
+    if (fly->pan_view == true) {
+      /* Pan only. */
+      copy_v3_fl3(dvec_tmp, -moffset[0], -moffset[1], 0.0f);
+
       if (fly->use_precision) {
-        fly->speed = fly->speed * (1.0f - time_redraw_clamped);
+        dvec_tmp[0] *= 0.1f;
+        dvec_tmp[1] *= 0.1f;
       }
 
-      copy_m3_m4(mat, rv3d->viewinv);
+      mul_m3_v3(mat, dvec_tmp);
+      mul_v3_fl(dvec_tmp, time_redraw * 200.0f * fly->grid);
+    }
+    else {
+      /* Similar to the angle between the camera's up and the Z-up,
+       * but its very rough so just roll. */
+      float roll;
 
-      if (fly->pan_view == true) {
-        /* Pan only. */
-        copy_v3_fl3(dvec_tmp, -moffset[0], -moffset[1], 0.0f);
+      /* Rotate about the X axis- look up/down. */
+      if (moffset[1]) {
+        float upvec[3];
+        copy_v3_fl3(upvec, 1.0f, 0.0f, 0.0f);
+        mul_m3_v3(mat, upvec);
+        /* Rotate about the relative up vector. */
+        axis_angle_to_quat(tmp_quat, upvec, moffset[1] * time_redraw * -FLY_ROTATE_FAC);
+        mul_qt_qtqt(rv3d->viewquat, rv3d->viewquat, tmp_quat);
+        changed_viewquat = true;
 
-        if (fly->use_precision) {
-          dvec_tmp[0] *= 0.1f;
-          dvec_tmp[1] *= 0.1f;
+        if (fly->xlock != FLY_AXISLOCK_STATE_OFF) {
+          fly->xlock = FLY_AXISLOCK_STATE_ACTIVE; /* Check for rotation. */
         }
-
-        mul_m3_v3(mat, dvec_tmp);
-        mul_v3_fl(dvec_tmp, time_redraw * 200.0f * fly->grid);
+        if (fly->zlock != FLY_AXISLOCK_STATE_OFF) {
+          fly->zlock = FLY_AXISLOCK_STATE_ACTIVE;
+        }
+        fly->xlock_momentum = 0.0f;
       }
-      else {
-        /* Similar to the angle between the camera's up and the Z-up,
-         * but its very rough so just roll. */
-        float roll;
 
-        /* Rotate about the X axis- look up/down. */
-        if (moffset[1]) {
-          float upvec[3];
-          copy_v3_fl3(upvec, 1.0f, 0.0f, 0.0f);
-          mul_m3_v3(mat, upvec);
-          /* Rotate about the relative up vector. */
-          axis_angle_to_quat(tmp_quat, upvec, moffset[1] * time_redraw * -FLY_ROTATE_FAC);
-          mul_qt_qtqt(rv3d->viewquat, rv3d->viewquat, tmp_quat);
+      /* Rotate about the Y axis- look left/right. */
+      if (moffset[0]) {
+        float upvec[3];
+        /* If we're upside down invert the `moffset`. */
+        copy_v3_fl3(upvec, 0.0f, 1.0f, 0.0f);
+        mul_m3_v3(mat, upvec);
 
-          if (fly->xlock != FLY_AXISLOCK_STATE_OFF) {
-            fly->xlock = FLY_AXISLOCK_STATE_ACTIVE; /* Check for rotation. */
-          }
-          if (fly->zlock != FLY_AXISLOCK_STATE_OFF) {
-            fly->zlock = FLY_AXISLOCK_STATE_ACTIVE;
-          }
-          fly->xlock_momentum = 0.0f;
+        if (upvec[2] < 0.0f) {
+          moffset[0] = -moffset[0];
         }
 
-        /* Rotate about the Y axis- look left/right. */
-        if (moffset[0]) {
-          float upvec[3];
-          /* If we're upside down invert the `moffset`. */
-          copy_v3_fl3(upvec, 0.0f, 1.0f, 0.0f);
-          mul_m3_v3(mat, upvec);
-
-          if (upvec[2] < 0.0f) {
-            moffset[0] = -moffset[0];
-          }
-
-          /* Make the lock vectors. */
-          if (fly->zlock) {
-            copy_v3_fl3(upvec, 0.0f, 0.0f, 1.0f);
-          }
-          else {
-            copy_v3_fl3(upvec, 0.0f, 1.0f, 0.0f);
-            mul_m3_v3(mat, upvec);
-          }
-
-          /* Rotate about the relative up vector. */
-          axis_angle_to_quat(tmp_quat, upvec, moffset[0] * time_redraw * FLY_ROTATE_FAC);
-          mul_qt_qtqt(rv3d->viewquat, rv3d->viewquat, tmp_quat);
-
-          if (fly->xlock != FLY_AXISLOCK_STATE_OFF) {
-            fly->xlock = FLY_AXISLOCK_STATE_ACTIVE; /* Check for rotation. */
-          }
-          if (fly->zlock != FLY_AXISLOCK_STATE_OFF) {
-            fly->zlock = FLY_AXISLOCK_STATE_ACTIVE;
-          }
-        }
-
-        if (fly->zlock == FLY_AXISLOCK_STATE_ACTIVE) {
-          float upvec[3];
-          copy_v3_fl3(upvec, 1.0f, 0.0f, 0.0f);
-          mul_m3_v3(mat, upvec);
-
-          /* Make sure we have some Z rolling. */
-          if (fabsf(upvec[2]) > 0.00001f) {
-            roll = upvec[2] * 5.0f;
-            /* Rotate the view about this axis. */
-            copy_v3_fl3(upvec, 0.0f, 0.0f, 1.0f);
-            mul_m3_v3(mat, upvec);
-            /* Rotate about the relative up vector. */
-            axis_angle_to_quat(tmp_quat,
-                               upvec,
-                               roll * time_redraw_clamped * fly->zlock_momentum *
-                                   FLY_ZUP_CORRECT_FAC);
-            mul_qt_qtqt(rv3d->viewquat, rv3d->viewquat, tmp_quat);
-
-            fly->zlock_momentum += FLY_ZUP_CORRECT_ACCEL;
-          }
-          else {
-            /* Don't check until the view rotates again. */
-            fly->zlock = FLY_AXISLOCK_STATE_IDLE;
-            fly->zlock_momentum = 0.0f;
-          }
-        }
-
-        /* Only apply X-axis correction when mouse isn't applying X rotation. */
-        if (fly->xlock == FLY_AXISLOCK_STATE_ACTIVE && moffset[1] == 0) {
-          float upvec[3];
+        /* Make the lock vectors. */
+        if (fly->zlock) {
           copy_v3_fl3(upvec, 0.0f, 0.0f, 1.0f);
-          mul_m3_v3(mat, upvec);
-          /* Make sure we have some Z rolling. */
-          if (fabsf(upvec[2]) > 0.00001f) {
-            roll = upvec[2] * -5.0f;
-            /* Rotate the view about this axis. */
-            copy_v3_fl3(upvec, 1.0f, 0.0f, 0.0f);
-            mul_m3_v3(mat, upvec);
-
-            /* Rotate about the relative up vector. */
-            axis_angle_to_quat(
-                tmp_quat, upvec, roll * time_redraw_clamped * fly->xlock_momentum * 0.1f);
-            mul_qt_qtqt(rv3d->viewquat, rv3d->viewquat, tmp_quat);
-
-            fly->xlock_momentum += 0.05f;
-          }
-          else {
-            fly->xlock = FLY_AXISLOCK_STATE_IDLE; /* See above. */
-            fly->xlock_momentum = 0.0f;
-          }
-        }
-
-        if (fly->axis == -1) {
-          /* Pause. */
-          zero_v3(dvec_tmp);
-        }
-        else if (!fly->use_freelook) {
-          /* Normal operation. */
-          /* Define `dvec`, view direction vector. */
-          zero_v3(dvec_tmp);
-          /* Move along the current axis. */
-          dvec_tmp[fly->axis] = 1.0f;
-
-          mul_m3_v3(mat, dvec_tmp);
         }
         else {
-          normalize_v3_v3(dvec_tmp, fly->dvec_prev);
-          if (fly->speed < 0.0f) {
-            negate_v3(dvec_tmp);
-          }
+          copy_v3_fl3(upvec, 0.0f, 1.0f, 0.0f);
+          mul_m3_v3(mat, upvec);
         }
 
-        mul_v3_fl(dvec_tmp, fly->speed * time_redraw * 0.25f);
+        /* Rotate about the relative up vector. */
+        axis_angle_to_quat(tmp_quat, upvec, moffset[0] * time_redraw * FLY_ROTATE_FAC);
+        mul_qt_qtqt(rv3d->viewquat, rv3d->viewquat, tmp_quat);
+        changed_viewquat = true;
+
+        if (fly->xlock != FLY_AXISLOCK_STATE_OFF) {
+          fly->xlock = FLY_AXISLOCK_STATE_ACTIVE; /* Check for rotation. */
+        }
+        if (fly->zlock != FLY_AXISLOCK_STATE_OFF) {
+          fly->zlock = FLY_AXISLOCK_STATE_ACTIVE;
+        }
       }
 
-      /* Impose a directional lag. */
-      interp_v3_v3v3(
-          dvec, dvec_tmp, fly->dvec_prev, (1.0f / (1.0f + (time_redraw * FLY_SMOOTH_FAC))));
+      if (fly->zlock == FLY_AXISLOCK_STATE_ACTIVE) {
+        const float horizon_plane[3] = {0.0f, 0.0f, 1.0f};
+        const float factor = 5.0f * time_redraw_clamped * fly->zlock_momentum *
+                             FLY_ZUP_CORRECT_FAC;
+        /* Make sure we have some Z rolling. */
+        if (view3d_horizon_correct_quat_ease_out(rv3d->viewquat, horizon_plane, false, factor) !=
+            0.0f)
+        {
+          changed_viewquat = true;
 
-      add_v3_v3(rv3d->ofs, dvec);
-
-      if (rv3d->persp == RV3D_CAMOB) {
-        const bool do_rotate = ((fly->xlock != FLY_AXISLOCK_STATE_OFF) ||
-                                (fly->zlock != FLY_AXISLOCK_STATE_OFF) ||
-                                ((moffset[0] || moffset[1]) && !fly->pan_view));
-        const bool do_translate = (fly->speed != 0.0f || fly->pan_view);
-        flyMoveCamera(C, fly, do_rotate, do_translate, is_confirm);
+          fly->zlock_momentum += FLY_ZUP_CORRECT_ACCEL;
+        }
+        else {
+          /* Don't check until the view rotates again. */
+          fly->zlock = FLY_AXISLOCK_STATE_IDLE;
+          fly->zlock_momentum = 0.0f;
+        }
       }
+
+      /* Only apply X-axis correction when mouse isn't applying X rotation. */
+      if (fly->xlock == FLY_AXISLOCK_STATE_ACTIVE && moffset[1] == 0) {
+        float upvec[3];
+        copy_v3_fl3(upvec, 0.0f, 0.0f, 1.0f);
+        mul_m3_v3(mat, upvec);
+        /* Make sure we have some Z rolling. */
+        if (fabsf(upvec[2]) > 0.00001f) {
+          roll = upvec[2] * -5.0f;
+          /* Rotate the view about this axis. */
+          copy_v3_fl3(upvec, 1.0f, 0.0f, 0.0f);
+          mul_m3_v3(mat, upvec);
+
+          /* Rotate about the relative up vector. */
+          axis_angle_to_quat(
+              tmp_quat, upvec, roll * time_redraw_clamped * fly->xlock_momentum * 0.1f);
+          mul_qt_qtqt(rv3d->viewquat, rv3d->viewquat, tmp_quat);
+          changed_viewquat = true;
+
+          fly->xlock_momentum += 0.05f;
+        }
+        else {
+          fly->xlock = FLY_AXISLOCK_STATE_IDLE; /* See above. */
+          fly->xlock_momentum = 0.0f;
+        }
+      }
+
+      if (fly->axis == -1) {
+        /* Pause. */
+        zero_v3(dvec_tmp);
+      }
+      else if (!fly->use_freelook) {
+        /* Normal operation. */
+        /* Define `dvec`, view direction vector. */
+        zero_v3(dvec_tmp);
+        /* Move along the current axis. */
+        dvec_tmp[fly->axis] = 1.0f;
+
+        mul_m3_v3(mat, dvec_tmp);
+      }
+      else {
+        normalize_v3_v3(dvec_tmp, fly->dvec_prev);
+        if (fly->speed < 0.0f) {
+          negate_v3(dvec_tmp);
+        }
+      }
+
+      mul_v3_fl(dvec_tmp, fly->speed * time_redraw * 0.25f);
     }
-    else {
-      /* We're not redrawing but we need to update the time else the view will jump. */
-      fly->time_lastdraw = BLI_time_now_seconds();
+
+    /* Impose a directional lag. */
+    interp_v3_v3v3(
+        dvec, dvec_tmp, fly->dvec_prev, (1.0f / (1.0f + (time_redraw * FLY_SMOOTH_FAC))));
+
+    add_v3_v3(rv3d->ofs, dvec);
+
+    if (changed_viewquat) {
+      /* While operations here are expected to keep the quaternion normalized,
+       * over time floating point error can accumulate error and eventually cause
+       * it not to be normalized, so - normalize when modified to avoid errors.
+       * See: #125586. */
+      normalize_qt(rv3d->viewquat);
     }
-    /* End drawing. */
-    copy_v3_v3(fly->dvec_prev, dvec);
+
+    if (rv3d->persp == RV3D_CAMOB) {
+      const bool do_rotate = ((fly->xlock != FLY_AXISLOCK_STATE_OFF) ||
+                              (fly->zlock != FLY_AXISLOCK_STATE_OFF) ||
+                              ((moffset[0] || moffset[1]) && !fly->pan_view));
+      const bool do_translate = (fly->speed != 0.0f || fly->pan_view);
+      flyMoveCamera(C, fly, do_rotate, do_translate, is_confirm);
+    }
   }
+  else {
+    /* We're not redrawing but we need to update the time else the view will jump. */
+    fly->time_lastdraw = BLI_time_now_seconds();
+  }
+  /* End drawing. */
+  copy_v3_v3(fly->dvec_prev, dvec);
 
   return OPERATOR_FINISHED;
 }
@@ -1103,16 +1133,16 @@ static wmOperatorStatus fly_invoke(bContext *C, wmOperator *op, const wmEvent *e
 {
   RegionView3D *rv3d = CTX_wm_region_view3d(C);
 
-  if (RV3D_LOCK_FLAGS(rv3d) & RV3D_LOCK_ANY_TRANSFORM) {
+  if (bke::region_view3d_lock_flags_get(rv3d) & RV3D_LOCK_ANY_TRANSFORM) {
     return OPERATOR_CANCELLED;
   }
 
-  FlyInfo *fly = MEM_callocN<FlyInfo>("FlyOperation");
+  FlyInfo *fly = MEM_new_zeroed<FlyInfo>("FlyOperation");
 
   op->customdata = fly;
 
   if (initFlyInfo(C, fly, op, event) == false) {
-    MEM_freeN(fly);
+    MEM_delete(fly);
     return OPERATOR_CANCELLED;
   }
 
@@ -1208,3 +1238,5 @@ void VIEW3D_OT_fly(wmOperatorType *ot)
 }
 
 /** \} */
+
+}  // namespace blender

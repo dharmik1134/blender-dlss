@@ -3,6 +3,8 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 
 import bpy
+import rna_prop_ui
+
 from bpy.types import (
     Header,
     Menu,
@@ -12,7 +14,7 @@ from bpy.app.translations import (
     pgettext_iface as iface_,
     contexts as i18n_contexts,
 )
-from bl_ui import anim
+from bl_ui import anim, node_add_menu
 from bl_ui.utils import PresetPanel
 from bl_ui.properties_grease_pencil_common import (
     AnnotationDataPanel,
@@ -33,6 +35,7 @@ from bl_ui.properties_data_light import (
     DATA_PT_light,
     DATA_PT_EEVEE_light,
 )
+from bl_operators.geometry_nodes import geometry_modifier_poll
 
 
 class NODE_HT_header(Header):
@@ -63,16 +66,12 @@ class NODE_HT_header(Header):
                 ob_type = ob.type
 
                 NODE_MT_editor_menus.draw_collapsible(context, layout)
-
-                if snode_id:
-                    row = layout.row()
-                    row.prop(snode_id, "use_nodes")
-
-                layout.separator_spacer()
-
                 types_that_support_material = {
                     'MESH', 'CURVE', 'SURFACE', 'FONT', 'META', 'GPENCIL', 'VOLUME', 'CURVES', 'POINTCLOUD',
                 }
+
+                layout.separator_spacer()
+
                 # disable material slot buttons when pinned, cannot find correct slot within id_from (#36589)
                 # disable also when the selected object does not support materials
                 has_material_slots = not snode.pin and ob_type in types_that_support_material
@@ -142,13 +141,55 @@ class NODE_HT_header(Header):
                     layout.template_ID(id_from, "active_texture", new="texture.new")
 
         elif snode.tree_type == 'CompositorNodeTree':
-
+            layout.prop(snode, "node_tree_sub_type", text="")
             NODE_MT_editor_menus.draw_collapsible(context, layout)
-
             layout.separator_spacer()
-            row = layout.row()
-            row.enabled = not snode.pin
-            row.template_ID(scene, "compositing_node_group", new="node.new_compositing_node_group")
+
+            if snode.node_tree_sub_type == 'SCENE':
+                row = layout.row()
+                active_effect = scene.compositor_effects.active
+                if snode.pin:
+                    row.enabled = False
+                    row.template_ID(snode, "node_tree", new="scene.new_compositor_effect_node_group")
+                elif active_effect:
+                    if active_effect.node_group:
+                        row.template_ID(
+                            active_effect,
+                            "node_group",
+                            new="scene.duplicate_compositor_effect_node_group")
+                    else:
+                        row.template_ID(
+                            active_effect,
+                            "node_group",
+                            new="scene.new_compositor_effect_node_group")
+                else:
+                    row.template_ID(snode, "node_tree", new="scene.new_compositor_effect_node_group")
+            elif snode.node_tree_sub_type == 'SEQUENCER':
+                row = layout.row()
+                sequencer_scene = context.workspace.sequencer_scene
+                sequencer_editor = sequencer_scene.sequence_editor if sequencer_scene else None
+                active_strip = sequencer_editor.active_strip if sequencer_editor else None
+                if active_strip:
+                    active_modifier = active_strip.modifiers.active
+                    is_compositor_modifier_active = active_modifier and active_modifier.type == 'COMPOSITOR'
+                    is_compositor_effect_active = active_strip.type == 'COMPOSITOR'
+                    if is_compositor_effect_active and not snode.pin:
+                        row.template_ID(  # @TODO: duplicate operator
+                            active_strip,
+                            "node_group",
+                            new="node.new_compositor_sequencer_node_group")
+                    elif is_compositor_modifier_active and not snode.pin:
+                        if active_modifier.node_group:
+                            row.template_ID(active_modifier,
+                                            "node_group",
+                                            new="node.duplicate_compositing_modifier_node_group")
+                        else:
+                            row.template_ID(
+                                active_modifier,
+                                "node_group",
+                                new="node.new_compositor_sequencer_node_group")
+                    elif active_strip.type != 'SOUND':
+                        row.template_ID(snode, "node_tree", new="node.new_compositor_sequencer_node_group")
 
         elif snode.tree_type == 'GeometryNodeTree':
             layout.prop(snode, "node_tree_sub_type", text="")
@@ -163,6 +204,8 @@ class NODE_HT_header(Header):
                     row.enabled = False
                     row.template_ID(snode, "node_tree", new="node.new_geometry_node_group_assign")
                 elif ob:
+                    row.enabled = geometry_modifier_poll(context)
+
                     active_modifier = ob.modifiers.active
                     if active_modifier and active_modifier.type == 'NODES':
                         if active_modifier.node_group:
@@ -197,7 +240,7 @@ class NODE_HT_header(Header):
             op.parent_tree_index = len(snode.path) - 2
 
         # Backdrop
-        if is_compositor:
+        if is_compositor and snode.node_tree_sub_type == 'SCENE':
             row = layout.row(align=True)
             row.prop(snode, "show_backdrop", toggle=True)
             row.active = snode.node_tree is not None
@@ -230,7 +273,7 @@ class NODE_HT_header(Header):
 class NODE_PT_gizmo_display(Panel):
     bl_space_type = 'NODE_EDITOR'
     bl_region_type = 'HEADER'
-    bl_label = 'Gizmos'
+    bl_label = "Gizmos"
     bl_ui_units_x = 8
 
     def draw(self, context):
@@ -263,7 +306,7 @@ class NODE_MT_editor_menus(Menu):
         layout.menu("NODE_MT_node")
 
 
-class NODE_MT_add(Menu):
+class NODE_MT_add(node_add_menu.AddNodeMenu):
     bl_space_type = 'NODE_EDITOR'
     bl_label = "Add"
     bl_translation_context = i18n_contexts.operator_default
@@ -295,6 +338,33 @@ class NODE_MT_add(Menu):
             nodeitems_utils.draw_node_categories_menu(self, context)
 
 
+class NODE_MT_swap(node_add_menu.SwapNodeMenu):
+    bl_space_type = 'NODE_EDITOR'
+    bl_label = "Swap"
+    bl_translation_context = i18n_contexts.operator_default
+    bl_options = {'SEARCH_ON_KEY_PRESS'}
+
+    def draw(self, context):
+        layout = self.layout
+
+        if layout.operator_context == 'EXEC_REGION_WIN':
+            layout.operator_context = 'INVOKE_REGION_WIN'
+            layout.operator("WM_OT_search_single_menu", text="Search...", icon='VIEWZOOM').menu_idname = "NODE_MT_swap"
+            layout.separator()
+
+        layout.operator_context = 'INVOKE_REGION_WIN'
+
+        snode = context.space_data
+        if snode.tree_type == 'GeometryNodeTree':
+            layout.menu_contents("NODE_MT_geometry_node_swap_all")
+        elif snode.tree_type == 'CompositorNodeTree':
+            layout.menu_contents("NODE_MT_compositor_node_swap_all")
+        elif snode.tree_type == 'ShaderNodeTree':
+            layout.menu_contents("NODE_MT_shader_node_swap_all")
+        elif snode.tree_type == 'TextureNodeTree':
+            layout.menu_contents("NODE_MT_texture_node_swap_all")
+
+
 class NODE_MT_view(Menu):
     bl_label = "View"
 
@@ -302,9 +372,13 @@ class NODE_MT_view(Menu):
         layout = self.layout
 
         snode = context.space_data
+        is_compositor = snode.tree_type == 'CompositorNodeTree'
 
         layout.prop(snode, "show_region_toolbar")
         layout.prop(snode, "show_region_ui")
+
+        if is_compositor:
+            layout.prop(snode, "show_region_asset_shelf")
 
         layout.separator()
 
@@ -377,6 +451,8 @@ class NODE_MT_node(Menu):
         layout.operator("transform.resize")
 
         layout.separator()
+        layout.operator("node.delete_copy_reconnect", text="Cut")
+        layout.operator_context = 'EXEC_DEFAULT'
         layout.operator("node.clipboard_copy", text="Copy", icon='COPYDOWN')
         layout.operator_context = 'EXEC_DEFAULT'
         layout.operator("node.clipboard_paste", text="Paste", icon='PASTEDOWN')
@@ -387,12 +463,10 @@ class NODE_MT_node(Menu):
         props.NODE_OT_translate_attach.TRANSFORM_OT_translate.view2d_edge_pan = True
 
         layout.separator()
-        layout.operator("node.delete", icon='X')
-        layout.operator("node.delete_reconnect")
-
-        layout.separator()
         layout.operator("node.join", text="Join in New Frame")
         layout.operator("node.detach", text="Remove from Frame")
+        layout.operator("node.join_nodes", text="Join Group Inputs")
+        layout.operator("node.join_named")
 
         layout.separator()
         props = layout.operator("wm.call_panel", text="Rename...")
@@ -414,11 +488,16 @@ class NODE_MT_node(Menu):
             layout.operator("node.group_ungroup")
 
         layout.separator()
+        layout.menu("NODE_MT_swap")
         layout.menu("NODE_MT_context_menu_show_hide_menu")
 
         if is_compositor:
             layout.separator()
             layout.operator("node.read_viewlayers", icon='RENDERLAYERS')
+
+        layout.separator()
+        layout.operator("node.delete_reconnect")
+        layout.operator("node.delete", icon='X')
 
 
 class NODE_MT_view_pie(Menu):
@@ -477,8 +556,9 @@ class NODE_PT_material_slots(Panel):
         if ob.mode == 'EDIT':
             row = layout.row(align=True)
             row.operator("object.material_slot_assign", text="Assign")
-            row.operator("object.material_slot_select", text="Select")
-            row.operator("object.material_slot_deselect", text="Deselect")
+            if ob.type != 'FONT':
+                row.operator("object.material_slot_select", text="Select")
+                row.operator("object.material_slot_deselect", text="Deselect")
 
 
 class NODE_PT_geometry_node_tool_object_types(Panel):
@@ -543,15 +623,21 @@ class NODE_PT_geometry_node_tool_options(Panel):
     bl_space_type = 'NODE_EDITOR'
     bl_region_type = 'HEADER'
     bl_label = "Options"
-    bl_ui_units_x = 8
+    bl_ui_units_x = 12
 
     def draw(self, context):
         layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
 
         snode = context.space_data
         group = snode.node_tree
 
         layout.prop(group, "use_wait_for_click")
+        layout.prop(group, "node_tool_idname", text="Identifier")
+        layout.template_node_operator_registration_errors(idname=group.node_tool_idname)
+        if len(group.node_tool_idname) == 0:
+            layout.label(icon='STATUS_ERROR', text="Missing operator identifier")
 
 
 class NODE_PT_node_color_presets(PresetPanel, Panel):
@@ -568,7 +654,7 @@ class NODE_MT_node_color_context_menu(Menu):
     def draw(self, _context):
         layout = self.layout
 
-        layout.operator("node.node_copy_color", icon='COPY_ID')
+        layout.operator("node.node_copy_color", text="Copy to Selected")
 
 
 class NODE_MT_context_menu_show_hide_menu(Menu):
@@ -620,6 +706,7 @@ class NODE_MT_context_menu(Menu):
     def draw(self, context):
         snode = context.space_data
         is_nested = (len(snode.path) > 1)
+        parent_tree_index = len(snode.path) - 2
         is_geometrynodes = snode.tree_type == 'GeometryNodeTree'
         group = snode.edit_tree
 
@@ -649,8 +736,10 @@ class NODE_MT_context_menu(Menu):
 
             if is_nested:
                 layout.separator()
-
-                layout.operator("node.tree_path_parent", text="Exit Group", icon='FILE_PARENT')
+                layout.operator(
+                    "node.tree_path_parent",
+                    text="Exit Group",
+                    icon='FILE_PARENT').parent_tree_index = parent_tree_index
 
             return
 
@@ -660,6 +749,7 @@ class NODE_MT_context_menu(Menu):
 
             layout.separator()
 
+        layout.operator("node.delete_copy_reconnect", text="Cut")
         layout.operator("node.clipboard_copy", text="Copy", icon='COPYDOWN')
         layout.operator("node.clipboard_paste", text="Paste", icon='PASTEDOWN')
 
@@ -668,9 +758,11 @@ class NODE_MT_context_menu(Menu):
 
         layout.separator()
 
-        layout.operator("node.delete", icon='X')
-        layout.operator_context = 'EXEC_REGION_WIN'
-        layout.operator("node.delete_reconnect", text="Dissolve")
+        props = layout.operator("wm.call_panel", text="Rename Active Node...")
+        props.name = "TOPBAR_PT_name"
+        props.keep_open = False
+
+        layout.separator()
 
         if selected_nodes_len > 1:
             layout.separator()
@@ -690,7 +782,10 @@ class NODE_MT_context_menu(Menu):
                 layout.operator("node.group_ungroup", text="Ungroup")
 
             if is_nested:
-                layout.operator("node.tree_path_parent", text="Exit Group", icon='FILE_PARENT')
+                layout.operator(
+                    "node.tree_path_parent",
+                    text="Exit Group",
+                    icon='FILE_PARENT').parent_tree_index = parent_tree_index
 
             layout.separator()
 
@@ -699,14 +794,14 @@ class NODE_MT_context_menu(Menu):
 
         layout.separator()
 
-        props = layout.operator("wm.call_panel", text="Rename...")
-        props.name = "TOPBAR_PT_name"
-        props.keep_open = False
+        layout.menu("NODE_MT_context_menu_select_menu")
+        layout.menu("NODE_MT_context_menu_show_hide_menu")
 
         layout.separator()
 
-        layout.menu("NODE_MT_context_menu_select_menu")
-        layout.menu("NODE_MT_context_menu_show_hide_menu")
+        layout.operator_context = 'EXEC_REGION_WIN'
+        layout.operator("node.delete_reconnect", text="Dissolve")
+        layout.operator("node.delete", icon='X')
 
         if active_node:
             layout.separator()
@@ -732,46 +827,30 @@ class NODE_PT_active_node_generic(Panel):
         layout.use_property_split = True
         layout.use_property_decorate = False
 
-        layout.prop(node, "name", icon='NODE')
-        layout.prop(node, "label", icon='NODE')
+        col = layout.column()
+        col.prop(node, "name", placeholder="Name")
+        col.prop(node, "label", placeholder="Custom Label")
 
-        if tree.type == 'GEOMETRY':
-            layout.prop(node, "warning_propagation")
+        col = col.column(heading="Color")
+        col.active = node.bl_idname != "NodeReroute"
+        row = col.row()
+        row.prop(node, "use_custom_color", text="")
+        sub = row.row(align=True)
+        sub.active = node.use_custom_color
+        sub.prop(node, "color", text="")
+        sub.menu("NODE_MT_node_color_context_menu", text="", icon='DOWNARROW_HLT')
+        sub.popover(
+            panel="NODE_PT_node_color_presets",
+            icon='PRESET',
+            text="",
+        )
 
+        col = layout.column()
+        col.prop(node, "show_options")
+        col.prop(node, "mute")
 
-class NODE_PT_active_node_color(Panel):
-    bl_space_type = 'NODE_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "Node"
-    bl_label = "Color"
-    bl_options = {'DEFAULT_CLOSED'}
-    bl_parent_id = "NODE_PT_active_node_generic"
-
-    @classmethod
-    def poll(cls, context):
-        node = context.active_node
-        if node is None:
-            return False
-        if node.bl_idname == "NodeReroute":
-            return False
-        return True
-
-    def draw_header(self, context):
-        node = context.active_node
-        self.layout.prop(node, "use_custom_color", text="")
-
-    def draw_header_preset(self, _context):
-        NODE_PT_node_color_presets.draw_panel_header(self.layout)
-
-    def draw(self, context):
-        layout = self.layout
-        node = context.active_node
-
-        layout.enabled = node.use_custom_color
-
-        row = layout.row()
-        row.prop(node, "color", text="")
-        row.menu("NODE_MT_node_color_context_menu", text="", icon='DOWNARROW_HLT')
+        if tree.type in ('GEOMETRY', 'COMPOSITING', 'SHADER'):
+            layout.prop(node, "warning_propagation", text="Propagate")
 
 
 class NODE_PT_active_node_properties(Panel):
@@ -788,6 +867,15 @@ class NODE_PT_active_node_properties(Panel):
         layout = self.layout
         node = context.active_node
         layout.template_node_inputs(node)
+
+
+class NODE_PT_active_node_custom_properties(rna_prop_ui.PropertyPanel, Panel):
+    bl_space_type = 'NODE_EDITOR'
+    bl_region_type = 'UI'
+    bl_category = "Node"
+
+    _context_path = "active_node"
+    _property_type = bpy.types.Node
 
 
 class NODE_PT_texture_mapping(Panel):
@@ -887,22 +975,30 @@ class NODE_PT_quality(Panel):
         rd = scene.render
 
         snode = context.space_data
-        tree = snode.node_tree
 
         col = layout.column()
         col.prop(rd, "compositor_device", text="Device")
         if rd.compositor_device == 'GPU':
             col.prop(rd, "compositor_precision", text="Precision")
 
-        col = layout.column()
-        col.prop(tree, "use_viewer_border")
+        if snode.node_tree_sub_type == 'SCENE':
+            col = layout.column(heading="Cache", align=True)
+            col.prop(rd, "use_compositor_frames_cache", text="Frames")
+
+            heading = layout.column(heading="Proxy", align=True)
+            row = heading.row(align=True)
+            row.prop(rd, "compositor_proxy_use_preview_scale", text="")
+            sub = row.row()
+            sub.active = rd.compositor_proxy_use_preview_scale
+            sub.prop(rd, "compositor_proxy_preview_scale", text="")
+            heading.prop(rd, "compositor_proxy_adapt_to_render_scale", text="Adapt To Render Scale")
 
 
 class NODE_PT_overlay(Panel):
     bl_space_type = 'NODE_EDITOR'
     bl_region_type = 'HEADER'
     bl_label = "Overlays"
-    bl_ui_units_x = 7
+    bl_ui_units_x = 14
 
     def draw(self, context):
         layout = self.layout
@@ -938,6 +1034,17 @@ class NODE_PT_overlay(Panel):
         if snode.tree_type == 'CompositorNodeTree':
             col.prop(overlay, "show_timing", text="Timings")
 
+            subcol = col.column(align=True)
+            subcol.active = overlay.show_render_size and snode.show_backdrop
+
+            subcol = col.column()
+            subcol.prop(overlay, "show_text_info")
+            subcol.active = snode.show_backdrop
+
+            row = subcol.row(align=True)
+            row.prop(overlay, "show_render_size", text="Render Region")
+            row.prop(overlay, "passepartout_alpha", text="Passepartout")
+
 
 class NODE_MT_node_tree_interface_context_menu(Menu):
     bl_label = "Node Tree Interface Specials"
@@ -956,116 +1063,17 @@ class NODE_MT_node_tree_interface_context_menu(Menu):
             layout.operator("node.interface_item_unlink_panel_toggle")
 
 
-class NODE_PT_node_tree_interface(Panel):
-    bl_space_type = 'NODE_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "Group"
-    bl_label = "Group Sockets"
-
-    @classmethod
-    def poll(cls, context):
-        snode = context.space_data
-        if snode is None:
-            return False
-        tree = snode.edit_tree
-        if tree is None:
-            return False
-        if tree.is_embedded_data:
-            return False
-        if not tree.bl_use_group_interface:
-            return False
-        return True
+class NODE_MT_node_tree_interface_new_item(Menu):
+    bl_label = "New Item"
 
     def draw(self, context):
         layout = self.layout
-        snode = context.space_data
-        tree = snode.edit_tree
+        layout.operator_enum("node.interface_item_new", "item_type")
 
-        split = layout.row()
+        active_item = context.space_data.edit_tree.interface.active
 
-        split.template_node_tree_interface(tree.interface)
-
-        ops_col = split.column(align=True)
-        ops_col.enabled = tree.library is None
-        ops_col.operator_menu_enum("node.interface_item_new", "item_type", icon='ADD', text="")
-        ops_col.operator("node.interface_item_remove", icon='REMOVE', text="")
-        ops_col.separator()
-        ops_col.menu("NODE_MT_node_tree_interface_context_menu", icon='DOWNARROW_HLT', text="")
-
-        ops_col.separator()
-
-        active_item = tree.interface.active
-        if active_item is not None:
-            layout.use_property_split = True
-            layout.use_property_decorate = False
-
-            if active_item.item_type == 'SOCKET':
-                layout.prop(active_item, "socket_type", text="Type")
-                layout.prop(active_item, "description")
-                # Display descriptions only for Geometry Nodes, since it's only used in the modifier panel.
-                if tree.type == 'GEOMETRY':
-                    field_socket_types = {
-                        "NodeSocketInt",
-                        "NodeSocketColor",
-                        "NodeSocketVector",
-                        "NodeSocketBool",
-                        "NodeSocketFloat",
-                    }
-                    if active_item.socket_type in field_socket_types:
-                        if 'OUTPUT' in active_item.in_out:
-                            layout.prop(active_item, "attribute_domain")
-                        layout.prop(active_item, "default_attribute_name")
-                if hasattr(active_item, "draw"):
-                    active_item.draw(context, layout)
-
-            if active_item.item_type == 'PANEL':
-                layout.prop(active_item, "description")
-                layout.prop(active_item, "default_closed", text="Closed by Default")
-
-            layout.use_property_split = False
-
-
-class NODE_PT_node_tree_interface_panel_toggle(Panel):
-    bl_space_type = 'NODE_EDITOR'
-    bl_region_type = 'UI'
-    bl_category = "Group"
-    bl_parent_id = "NODE_PT_node_tree_interface"
-    bl_label = "Panel Toggle"
-
-    @classmethod
-    def poll(cls, context):
-        snode = context.space_data
-        if snode is None:
-            return False
-        tree = snode.edit_tree
-        if tree is None:
-            return False
-        active_item = tree.interface.active
-        if not active_item or active_item.item_type != 'PANEL':
-            return False
-        if not active_item.interface_items:
-            return False
-        first_item = active_item.interface_items[0]
-        return getattr(first_item, "is_panel_toggle", False)
-
-    def draw(self, context):
-        layout = self.layout
-        snode = context.space_data
-        tree = snode.edit_tree
-
-        active_item = tree.interface.active
-        panel_toggle_item = active_item.interface_items[0]
-
-        layout.use_property_split = True
-        layout.use_property_decorate = False
-
-        layout.prop(panel_toggle_item, "default_value", text="Default")
-
-        col = layout.column()
-        col.prop(panel_toggle_item, "hide_in_modifier")
-        col.prop(panel_toggle_item, "force_non_field")
-
-        layout.use_property_split = False
+        if active_item and active_item.item_type == 'PANEL':
+            layout.operator("node.interface_item_new_panel_toggle", text="Panel Toggle")
 
 
 class NODE_PT_node_tree_properties(Panel):
@@ -1073,6 +1081,7 @@ class NODE_PT_node_tree_properties(Panel):
     bl_region_type = 'UI'
     bl_category = "Group"
     bl_label = "Group"
+    bl_order = 0
 
     @classmethod
     def poll(cls, context):
@@ -1093,28 +1102,38 @@ class NODE_PT_node_tree_properties(Panel):
         layout.use_property_split = True
         layout.use_property_decorate = False
 
-        layout.prop(group, "name", text="Name")
+        col = layout.column()
+        col.prop(group, "name", text="Name", placeholder="Name")
 
-        if group.asset_data:
-            layout.prop(group.asset_data, "description", text="Description")
-        else:
-            layout.prop(group, "description", text="Description")
+        data = group.asset_data if group.asset_data else group
+        col.textbox(data, "description", placeholder="Description")
 
         if not group.bl_use_group_interface:
             return
 
-        layout.prop(group, "color_tag")
-        row = layout.row(align=True)
+        col.prop(group, "color_tag")
+        row = col.row(align=True)
         row.prop(group, "default_group_node_width", text="Node Width")
         row.operator("node.default_group_width_set", text="", icon='NODE')
 
         if group.bl_idname == "GeometryNodeTree":
-            header, body = layout.panel("group_usage")
+            row = col.row()
+            row.active = group.is_modifier
+            row.prop(group, "show_modifier_manage_panel")
+
+            header, body = col.panel("group_usage")
             header.label(text="Usage")
             if body:
                 col = body.column(align=True)
                 col.prop(group, "is_modifier")
                 col.prop(group, "is_tool")
+        elif group.bl_idname == "CompositorNodeTree":
+            header, body = col.panel("group_usage")
+            header.label(text="Usage")
+            if body:
+                col = body.column(align=True)
+                col.prop(group, "is_strip_modifier")
+                col.prop(group, "allow_usage_in_scene_compositor_effect")
 
 
 class NODE_PT_node_tree_animation(Panel):
@@ -1123,6 +1142,7 @@ class NODE_PT_node_tree_animation(Panel):
     bl_category = "Group"
     bl_label = "Animation"
     bl_options = {'DEFAULT_CLOSED'}
+    bl_order = 20
 
     @classmethod
     def poll(cls, context):
@@ -1185,6 +1205,8 @@ def node_panel(cls):
 class NODE_AST_compositor(bpy.types.AssetShelf):
     bl_space_type = 'NODE_EDITOR'
     bl_region_type = 'UI'
+    bl_options = {'DEFAULT_VISIBLE', 'STORE_ENABLED_CATALOGS_IN_PREFERENCES'}
+    filter_node_tree = True
 
     @classmethod
     def poll(cls, context):
@@ -1192,21 +1214,52 @@ class NODE_AST_compositor(bpy.types.AssetShelf):
 
     @classmethod
     def asset_poll(cls, asset):
+        import os
+        from pathlib import Path
+
         compositing_type = bpy.types.NodeTree.bl_rna.properties["type"].enum_items["COMPOSITING"]
-        return asset.id_type == 'NODETREE' and asset.metadata.get("type") == compositing_type.value
+        if asset.id_type != 'NODETREE' or asset.metadata.get("type") != compositing_type.value:
+            return False
+
+        # Don't display these node groups from the essentials. They will be displayed in the "Add" menu, but are a bit
+        # too low level for the Asset Shelf. The fact that they are assets is more of an implementation detail.
+        # Could use a nicer solution, like a flag or tag on the asset. Not worth if it's just these few assets though.
+        ignored_essentials = {
+            "Combine Cylindrical",
+            "Combine Spherical",
+            "Separate Cylindrical",
+            "Separate Spherical",
+            "3D to Screen Space",
+            "Screen to 3D Space",
+            "Project with Depth",
+            "Transform and Project",
+        }
+
+        compositor_essentials_path = Path(os.path.join(
+            bpy.utils.system_resource('DATAFILES'),
+            "assets",
+            "nodes",
+            "compositing_nodes_essentials.blend"
+        ))
+        if Path(asset.full_library_path) == compositor_essentials_path:
+            if asset.name in ignored_essentials:
+                return False
+
+        return True
 
 
 classes = (
     NODE_HT_header,
     NODE_MT_editor_menus,
     NODE_MT_add,
-    NODE_MT_view,
+    NODE_MT_swap,
     NODE_MT_select,
     NODE_MT_node,
     NODE_MT_node_color_context_menu,
     NODE_MT_context_menu_show_hide_menu,
     NODE_MT_context_menu_select_menu,
     NODE_MT_context_menu,
+    NODE_MT_view,
     NODE_MT_view_pie,
     NODE_PT_material_slots,
     NODE_PT_geometry_node_tool_object_types,
@@ -1214,12 +1267,10 @@ classes = (
     NODE_PT_geometry_node_tool_options,
     NODE_PT_node_color_presets,
     NODE_PT_node_tree_properties,
+    NODE_MT_node_tree_interface_new_item,
     NODE_MT_node_tree_interface_context_menu,
-    NODE_PT_node_tree_interface,
-    NODE_PT_node_tree_interface_panel_toggle,
     NODE_PT_node_tree_animation,
     NODE_PT_active_node_generic,
-    NODE_PT_active_node_color,
     NODE_PT_texture_mapping,
     NODE_PT_active_tool,
     NODE_PT_backdrop,
@@ -1227,6 +1278,7 @@ classes = (
     NODE_PT_annotation,
     NODE_PT_overlay,
     NODE_PT_active_node_properties,
+    NODE_PT_active_node_custom_properties,
     NODE_PT_gizmo_display,
     NODE_AST_compositor,
 

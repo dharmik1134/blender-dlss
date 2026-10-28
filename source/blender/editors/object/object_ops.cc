@@ -101,6 +101,7 @@ void operatortypes_object()
   WM_operatortype_append(OBJECT_OT_volume_add);
   WM_operatortype_append(OBJECT_OT_volume_import);
   WM_operatortype_append(OBJECT_OT_add);
+  WM_operatortype_append(OBJECT_OT_lattice_add_to_selected);
   WM_operatortype_append(OBJECT_OT_add_named);
   WM_operatortype_append(OBJECT_OT_transform_to_mouse);
   WM_operatortype_append(OBJECT_OT_effector_add);
@@ -220,8 +221,8 @@ void operatortypes_object()
 
   WM_operatortype_append(OBJECT_OT_move_to_collection);
   WM_operatortype_append(OBJECT_OT_link_to_collection);
-  move_to_colletion_menu_register();
-  link_to_colletion_menu_register();
+  move_to_collection_menu_register();
+  link_to_collection_menu_register();
 
   WM_operatortype_append(OBJECT_OT_shape_key_add);
   WM_operatortype_append(OBJECT_OT_shape_key_copy);
@@ -232,6 +233,7 @@ void operatortypes_object()
   WM_operatortype_append(OBJECT_OT_shape_key_move);
   WM_operatortype_append(OBJECT_OT_shape_key_lock);
   WM_operatortype_append(OBJECT_OT_shape_key_make_basis);
+  WM_operatortype_append(OBJECT_OT_shape_key_apply_to_basis);
 
   WM_operatortype_append(OBJECT_OT_collection_add);
   WM_operatortype_append(OBJECT_OT_collection_link);
@@ -292,6 +294,7 @@ void operatortypes_object()
   WM_operatortype_append(OBJECT_OT_camera_custom_update);
 
   object_modifier_add_asset_register();
+  collection_importer_register();
   collection_exporter_register();
 }
 
@@ -321,6 +324,8 @@ void operatormacros_object()
     otmacro = WM_operatortype_macro_define(ot, "TRANSFORM_OT_translate");
     RNA_boolean_set(otmacro->ptr, "use_proportional_edit", false);
   }
+
+  collection_importer_macros_register();
 }
 
 static bool object_mode_poll(bContext *C)
@@ -340,6 +345,9 @@ void keymap_object(wmKeyConfig *keyconf)
   /* NOTE: this keymap gets disabled in non-object-mode. */
   keymap = WM_keymap_ensure(keyconf, "Object Mode", SPACE_EMPTY, RGN_TYPE_WINDOW);
   keymap->poll = object_mode_poll;
+
+  /* Modal keymaps. */
+  object_transform_axis_target_modal_keymap(keyconf);
 }
 
 }  // namespace blender::ed::object

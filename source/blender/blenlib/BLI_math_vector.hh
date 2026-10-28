@@ -13,7 +13,8 @@
 #include "BLI_math_base.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_span.hh"
-#include "BLI_utildefines.h"
+#include "BLI_unroll.hh"
+#include "BLI_utildefines.hh"
 
 namespace blender::math {
 
@@ -197,6 +198,29 @@ template<typename T, int Size>
   return result;
 }
 
+template<typename T, int Size>
+[[nodiscard]] inline VecBase<T, Size> floored_mod(const VecBase<T, Size> &a,
+                                                  const VecBase<T, Size> &b)
+{
+  VecBase<T, Size> result;
+  for (int i = 0; i < Size; i++) {
+    BLI_assert(b[i] != 0);
+    result[i] = math::floored_mod(a[i], b[i]);
+  }
+  return result;
+}
+
+template<typename T, int Size>
+[[nodiscard]] inline VecBase<T, Size> floored_mod(const VecBase<T, Size> &a, const T &b)
+{
+  BLI_assert(b != 0);
+  VecBase<T, Size> result;
+  for (int i = 0; i < Size; i++) {
+    result[i] = math::floored_mod(a[i], b);
+  }
+  return result;
+}
+
 /**
  * Return the value of x raised to the y power.
  * The result is undefined if x < 0 or if x = 0 and y <= 0.
@@ -262,6 +286,12 @@ template<typename T, int Size>
 template<typename T, int Size> [[nodiscard]] inline VecBase<T, Size> exp(const VecBase<T, Size> &x)
 {
   BLI_UNROLL_MATH_VEC_OP_VEC(math::exp, x);
+}
+
+/* Per-element natural logarithm. */
+template<typename T, int Size> [[nodiscard]] inline VecBase<T, Size> log(const VecBase<T, Size> &x)
+{
+  BLI_UNROLL_MATH_VEC_OP_VEC(math::log, x);
 }
 
 /**
@@ -402,8 +432,8 @@ template<typename T, int Size>
 [[nodiscard]] inline T dot(const VecBase<T, Size> &a, const VecBase<T, Size> &b)
 {
   T result = a[0] * b[0];
-  for (int i = 1; i < Size; i++) {
-    result += a[i] * b[i];
+  if constexpr (Size > 1) {
+    unroll<Size - 1>([&](auto i) { result += a[i + 1] * b[i + 1]; });
   }
   return result;
 }
@@ -488,7 +518,7 @@ template<typename T, int Size>
 [[nodiscard]] inline VecBase<T, Size> project(const VecBase<T, Size> &p,
                                               const VecBase<T, Size> &v_proj)
 {
-  if (UNLIKELY(is_zero(v_proj))) {
+  if (is_zero(v_proj)) [[unlikely]] {
     return VecBase<T, Size>(0.0f);
   }
   return v_proj * (dot(p, v_proj) / dot(v_proj, v_proj));
@@ -805,5 +835,10 @@ template<typename T, int Size>
                                                            const VecBase<T, Size> &v2,
                                                            const VecBase<T, Size> &v3,
                                                            const VecBase<T, Size> &v4);
+
+/** Add a translation to every point, optionally using multi-threading. */
+void translate_points(MutableSpan<float3> points,
+                      const float3 &translation,
+                      bool use_threading = true);
 
 }  // namespace blender::math

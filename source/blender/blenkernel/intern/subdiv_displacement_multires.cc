@@ -14,9 +14,9 @@
 #include "DNA_meshdata_types.h"
 #include "DNA_modifier_types.h"
 
-#include "BLI_math_matrix.h"
 #include "BLI_math_matrix.hh"
-#include "BLI_math_vector.h"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_offset_indices.hh"
 
 #include "BKE_customdata.hh"
@@ -48,7 +48,7 @@ struct MultiresDisplacementData {
   Array<PolyCornerIndex> ptex_face_corner = {};
   /* Indexed by coarse face index, returns first PTEX face index corresponding
    * to that coarse face. */
-  int *face_ptex_offset = nullptr;
+  Span<int> face_ptex_offset = {};
   /* Sanity check, is used in debug builds.
    * Controls that initialize() was called prior to eval_displacement(). */
   bool is_initialized = false;
@@ -441,7 +441,7 @@ void displacement_attach_from_multires(Subdiv *subdiv,
     return;
   }
   /* Allocate all required memory. */
-  Displacement *displacement = MEM_callocN<Displacement>("multires displacement");
+  Displacement *displacement = MEM_new_zeroed<Displacement>("multires displacement");
   displacement->user_data = MEM_new<MultiresDisplacementData>("multires displacement data");
   displacement_init_data(*displacement, *subdiv, *mesh, *mmd);
   displacement_init_functions(displacement);

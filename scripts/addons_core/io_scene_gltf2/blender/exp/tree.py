@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import bpy
+import re
 import uuid
 import numpy as np
 from mathutils import Quaternion, Matrix, Vector
@@ -13,6 +14,28 @@ from ...io.com import constants as gltf2_io_constants
 from ...io.exp import binary_data as gltf2_io_binary_data
 from ..com.blender_default import BLENDER_GLTF_SPECIAL_COLLECTION
 from . import accessors as gltf2_blender_gather_accessors
+
+
+def _natural_sort_key(name):
+    """Mirror Blender's BLI_strcasecmp_natural: case-insensitive natural sort.
+    Splits name into text/number chunks so that numeric parts sort numerically.
+    E.g. Object2 < Object10, matching the Outliner's display order.
+    """
+    return [int(c) if c.isdigit() else c.lower() for c in re.split(r'(\d+)', name)]
+
+
+def _sort_by_name(iterable):
+    """Sort Blender objects/collections/bones using natural sort to match
+    the Outliner's default alphabetical display order."""
+    return sorted(iterable, key=lambda x: _natural_sort_key(x.name))
+
+
+class NodeFlagStatus:
+    def __init__(self):
+        self.is_visible = True
+        self.is_selected = True
+        self.is_rendered = True
+        self.is_filtered = False  # use for Camera, light, or other nodes that may be filtered
 
 
 class VExportNode:
@@ -75,7 +98,15 @@ class VExportNode:
         self.data = None
         self.materials = None
 
+        # Used to retrieve extras (custom properties), based on object id
+        # Used for animation pointer on mesh extras animation
+        self.mesh_id = None
+        self.blender_object_id = None
+
         self.is_instancer = False
+
+        # Set default for filtering
+        self.flag_status = NodeFlagStatus()
 
     def add_child(self, uuid):
         self.children.append(uuid)
@@ -108,7 +139,7 @@ class VExportTree:
 
         self.export_settings = export_settings
 
-        self.tree_troncated = False
+        self.tree_truncated = False
 
         self.axis_basis_change = Matrix.Identity(4)
         if self.export_settings['gltf_yup']:
@@ -141,7 +172,7 @@ class VExportTree:
 
         if self.export_settings['gltf_hierarchy_full_collections'] is False:
             scene_eval = blender_scene.evaluated_get(depsgraph=depsgraph)
-            for blender_object in [obj.original for obj in scene_eval.objects if obj.parent is None]:
+            for blender_object in _sort_by_name([obj.original for obj in scene_eval.objects if obj.parent is None]):
                 self.recursive_node_traverse(blender_object, None, None, Matrix.Identity(4), False, blender_children)
         else:
             if self.export_settings['gltf_collection']:
@@ -155,15 +186,27 @@ class VExportTree:
                     blender_children,
                     is_collection=True)
             else:
-                # Scene / classic export
-                self.recursive_node_traverse(
-                    blender_scene.collection,
-                    None,
-                    None,
-                    Matrix.Identity(4),
-                    False,
-                    blender_children,
-                    is_collection=True)
+                # If user limits export to active collection
+                if self.export_settings['gltf_active_collection']:
+                    active_collection = bpy.context.view_layer.active_layer_collection.collection
+                    self.recursive_node_traverse(
+                        active_collection,
+                        None,
+                        None,
+                        Matrix.Identity(4),
+                        False,
+                        blender_children,
+                        is_collection=True)
+                else:
+                    # Scene / classic export
+                    self.recursive_node_traverse(
+                        blender_scene.collection,
+                        None,
+                        None,
+                        Matrix.Identity(4),
+                        False,
+                        blender_children,
+                        is_collection=True)
 
     def recursive_node_traverse(
             self,
@@ -191,9 +234,10 @@ class VExportTree:
         if parent_uuid is not None:
             self.add_children(parent_uuid, node.uuid)
 
-            # 2 cases where we will need to store the fact that children are in collection or a real children
+            # 3 cases where we will need to store the fact that children are in collection or a real children
             #       1. GN instance
             #       2. Old Dupli vertices feature
+            #       3. Instance collection
             # For any other case, children are real children
             if (self.nodes[parent_uuid].blender_type == VExportNode.INST_COLLECTION or original_object is not None) or (self.nodes[parent_uuid].blender_type !=
                                                                                                                         VExportNode.COLLECTION and self.nodes[parent_uuid].blender_object is not None and self.nodes[parent_uuid].blender_object.is_instancer is True):
@@ -333,7 +377,7 @@ class VExportTree:
 
         # standard children (of object, or of instance collection)
         if blender_bone is None and is_collection is False and blender_object.is_instancer is False:
-            for child_object in blender_children[blender_object]:
+            for child_object in _sort_by_name(blender_children[blender_object]):
                 if child_object.parent_bone and child_object.parent_type in ("BONE", "BONE_RELATIVE"):
                     # Object parented to bones
                     # Will be manage later
@@ -344,7 +388,9 @@ class VExportTree:
                     # If we export full collection hierarchy, we need to ignore children that
                     # are not in the same collection
                     if self.export_settings['gltf_hierarchy_full_collections'] is True:
-                        if child_object.users_collection[0].name != blender_object.users_collection[0].name:
+                        if len(child_object.users_collection) > 0 \
+                                and len(blender_object.users_collection) > 0 \
+                                and child_object.users_collection[0].name != blender_object.users_collection[0].name:
                             continue
 
                     self.recursive_node_traverse(
@@ -355,13 +401,32 @@ class VExportTree:
                         new_delta or delta,
                         blender_children)
 
-        # Collections
+        # Instance Collections
         if is_collection is False and (blender_object.instance_type ==
                                        'COLLECTION' and blender_object.instance_collection):
             if self.export_settings['gltf_hierarchy_full_collections'] is False:
-                for dupli_object in blender_object.instance_collection.all_objects:
-                    if dupli_object.parent is not None:
+
+                # Even if we are not managing Collection hierarchy,
+                # We are going to keep the tree here (in instance collection), because we want to keep
+                # renderability that can come from collections
+                # (Selectability and Visibility are not defined for objects inside a collection instance)
+
+                for dupli_object in _sort_by_name(blender_object.instance_collection.all_objects):
+                    if dupli_object.parent is not None and len(dupli_object.parent.users_collection) > 0 \
+                            and len(dupli_object.users_collection) > 0 \
+                            and dupli_object.users_collection[0].name == dupli_object.parent.users_collection[0].name:
+                        # If the objet has a parent inside the collection
+                        # (this case will be managed by classic parenting)
                         continue
+                    elif dupli_object.parent is None and len(dupli_object.users_collection) > 0 \
+                            and dupli_object.users_collection[0].name != blender_object.instance_collection.name:
+                        # If the object has no parent but is not part of the instance collection
+                        # (because the object is inside a sub-collection for example)
+                        continue
+
+                    # So we have here an object that either has a parent outside the collection
+                    # or has no parent and belongs to the instance collection
+
                     self.recursive_node_traverse(
                         dupli_object,
                         None,
@@ -372,16 +437,9 @@ class VExportTree:
                         is_children_in_collection=True)
 
                 # Some objects are parented to instance collection
-                for child in blender_children[blender_object]:
-                    self.recursive_node_traverse(child, None, node.uuid, node.matrix_world,
-                                                 new_delta or delta, blender_children)
-
-            else:
-                # Manage children objects
-                for child in blender_object.instance_collection.objects:
-                    if child.users_collection[0].name != blender_object.name:
-                        continue
-                    self.recursive_node_traverse(child, None, node.uuid, node.matrix_world,
+                # (classic parenting)
+                for child in _sort_by_name(blender_children[blender_object]):
+                    self.recursive_node_traverse(child, None, node.uuid, parent_coll_matrix_world,
                                                  new_delta or delta, blender_children)
                 # Manage children collections
                 for child in blender_object.instance_collection.children:
@@ -392,22 +450,60 @@ class VExportTree:
                         node.matrix_world,
                         new_delta or delta,
                         blender_children,
+                        is_collection=True,
+                        is_children_in_collection=True)
+            else:
+                # Manage children objects
+                # Do not loop on children of the instance collection,
+                # But on the children of the collection itself
+
+                ref_collection = blender_object.instance_collection
+                collection_objects = set(ref_collection.objects)
+                for child in _sort_by_name(collection_objects):
+                    # On Collection, .objects returns all objects & instance collection
+                    # Not only the direct children
+
+                    # Keep only object if it has no parent, or parent is not in the collection
+                    if child.parent is not None and len(child.parent.users_collection) > 0 \
+                            and len(child.users_collection) > 0 \
+                            and child.users_collection[0].name == child.parent.users_collection[0].name:
+                        continue
+
+                    self.recursive_node_traverse(child, None, node.uuid, node.matrix_world,
+                                                 new_delta or delta, blender_children, is_children_in_collection=True)
+
+                # Some objects are parented to instance collection
+                for child in _sort_by_name(blender_children[blender_object]):
+                    self.recursive_node_traverse(child, None, node.uuid, parent_coll_matrix_world,
+                                                 new_delta or delta, blender_children)
+                # Manage children collections
+                for child in _sort_by_name(blender_object.instance_collection.children):
+                    self.recursive_node_traverse(
+                        child,
+                        None,
+                        node.uuid,
+                        node.matrix_world,
+                        new_delta or delta,
+                        blender_children,
                         is_collection=True)
 
-        if is_collection is True:  # Only for gltf_hierarchy_full_collections == True
+        if is_collection is True:  # Only for gltf_hierarchy_full_collections == True or hierarchy of instanced collections
             # Manage children objects
-            for child in blender_object.objects:
-                if child.users_collection[0].name != blender_object.name:
-                    continue
+            collection_objects = set(blender_object.objects)
+            for child in _sort_by_name(collection_objects):
+                # On Collection, .objects returns all objects & instance collection
+                # Not only the direct children
 
                 # Keep only object if it has no parent, or parent is not in the collection
-                if not (child.parent is None or child.parent.users_collection[0].name != blender_object.name):
+                if child.parent is not None and len(child.parent.users_collection) > 0 \
+                        and len(child.users_collection) > 0 \
+                        and child.users_collection[0].name == child.parent.users_collection[0].name:
                     continue
 
-                self.recursive_node_traverse(child, None, node.uuid, node.matrix_world,
+                self.recursive_node_traverse(child, None, node.uuid, parent_coll_matrix_world,
                                              new_delta or delta, blender_children)
             # Manage children collections
-            for child in blender_object.children:
+            for child in _sort_by_name(blender_object.children):
                 self.recursive_node_traverse(
                     child,
                     None,
@@ -419,7 +515,7 @@ class VExportTree:
 
         # Armature : children are bones with no parent
         if is_collection is False and blender_object.type == "ARMATURE" and blender_bone is None:
-            for b in [b for b in blender_object.pose.bones if b.parent is None]:
+            for b in _sort_by_name([b for b in blender_object.pose.bones if b.parent is None]):
                 self.recursive_node_traverse(
                     blender_object,
                     b,
@@ -431,7 +527,7 @@ class VExportTree:
 
         # Bones
         if is_collection is False and blender_object.type == "ARMATURE" and blender_bone is not None:
-            for b in blender_bone.children:
+            for b in _sort_by_name(blender_bone.children):
                 self.recursive_node_traverse(
                     blender_object,
                     b,
@@ -443,8 +539,8 @@ class VExportTree:
 
         # Object parented to bone
         if is_collection is False and blender_bone is not None:
-            for child_object in [c for c in blender_children[blender_object] if c.parent_type ==
-                                 "BONE" and c.parent_bone is not None and c.parent_bone == blender_bone.name]:
+            for child_object in _sort_by_name([c for c in blender_children[blender_object] if c.parent_type ==
+                                               "BONE" and c.parent_bone is not None and c.parent_bone == blender_bone.name]):
                 self.recursive_node_traverse(
                     child_object,
                     None,
@@ -456,20 +552,54 @@ class VExportTree:
         # Duplis
         if is_collection is False and blender_object.is_instancer is True and blender_object.instance_type != 'COLLECTION':
             depsgraph = bpy.context.evaluated_depsgraph_get()
+            children_found = False
             for (
-                dupl,
+                dupli,
                 mat) in [
                 (dup.object.original,
-                 dup.matrix_world.copy()) for dup in depsgraph.object_instances if dup.parent and id(
-                    dup.parent.original) == id(blender_object)]:
+                 dup.matrix_world.copy()) for dup in depsgraph.object_instances if
+                    dup.parent and id(dup.parent.original) == id(blender_object)
+                # Not sure why, but when duplis is on object where there is also a GN that instance some data,
+                # this returns the object itself, so we avoid an infinite loop by checking it
+                # This is only to avoid infinite loop, as the GN will take precedence over dupli
+                and id(dup.object.original) != id(blender_object)
+            ]:
+                children_found = True
                 self.recursive_node_traverse(
-                    dupl,
+                    dupli,
                     None,
                     node.uuid,
                     parent_coll_matrix_world,
                     new_delta or delta,
                     blender_children,
                     dupli_world_matrix=mat)
+
+            if children_found is False:
+                # Really weird case (see above comment),
+                # So export "classical" object => object children
+                for child_object in blender_children[blender_object]:
+                    if child_object.parent_bone and child_object.parent_type in ("BONE", "BONE_RELATIVE"):
+                        # Object parented to bones
+                        # Will be manage later
+                        continue
+                    else:
+                        # Classic parenting
+
+                        # If we export full collection hierarchy, we need to ignore children that
+                        # are not in the same collection
+                        if self.export_settings['gltf_hierarchy_full_collections'] is True:
+                            if len(child_object.users_collection) > 0 and \
+                                    len(blender_object.users_collection) > 0 and \
+                                    child_object.users_collection[0].name != blender_object.users_collection[0].name:
+                                continue
+
+                        self.recursive_node_traverse(
+                            child_object,
+                            None,
+                            node.uuid,
+                            parent_coll_matrix_world,
+                            new_delta or delta,
+                            blender_children)
 
         # Geometry Nodes instances
         # Make sure to not check instances for instanced collection, because we
@@ -484,7 +614,7 @@ class VExportTree:
                     if not inst.is_instance:
                         continue
                     if type(inst.object.data).__name__ == "Mesh" and len(inst.object.data.vertices) == 0:
-                        continue  # This is nested instances, and this mesh has no vertices, so is an instancier for other instances
+                        continue  # This is nested instances, and this mesh has no vertices, so is an instancer for other instances
                     node.is_instancer = True
                     self.recursive_node_traverse(
                         None,
@@ -561,7 +691,7 @@ class VExportTree:
     def filter_tag(self):
         roots = self.roots.copy()
         for r in roots:
-            self.recursive_filter_tag(r, None)
+            self.recursive_filter_tag(r, NodeFlagStatus())
 
     def filter_perform(self):
         roots = self.roots.copy()
@@ -569,37 +699,67 @@ class VExportTree:
             self.recursive_filter(r, None)  # Root, so no parent
 
     def filter(self):
+        self.filter_modes()
         self.filter_tag()
         export_user_extensions('gather_tree_filter_tag_hook', self.export_settings, self)
         self.filter_perform()
         self.remove_empty_collections()  # Used only when exporting full collection hierarchy
         self.remove_filtered_nodes()
 
-    def recursive_filter_tag(self, uuid, parent_keep_tag):
-        # parent_keep_tag is for collection instance
-        # some properties (selection, visibility, renderability)
+    def filter_modes(self):
+        # Check what kind of filtering we need to apply based on export settings (or KHR_node_visibility)
+        self.filter_visibility = self.export_settings['gltf_visible']
+        self.filter_selectability = self.export_settings['gltf_selected']
+        self.filter_renderability = self.export_settings['gltf_renderable']
+
+    def recursive_filter_tag(self, uuid, parent_status, in_instance=False):
+        # in_instance is True when the node is inside a collection instance (at any depth)
+
+        # Inside an instance collection,
+        # some properties (selection, visibility)
         # are defined at collection level, and we need to use these values
         # for all objects of the collection instance.
+
+        # Renderability is also inherited from the collection instance
+        # But if instance collection is rendered,
+        # Everything inside can overwrite the inherited renderability to False
+
         # But some properties (camera, lamp ...) are not defined at collection level
-        if parent_keep_tag is None:
-            self.nodes[uuid].keep_tag = self.node_filter_not_inheritable_is_kept(
-                uuid) and self.node_filter_inheritable_is_kept(uuid)
-        elif parent_keep_tag is True:
-            self.nodes[uuid].keep_tag = self.node_filter_not_inheritable_is_kept(uuid)
-        elif parent_keep_tag is False:
-            self.nodes[uuid].keep_tag = False
-        else:
-            self.export_settings['log'].error("This should not happen")
+
+        if in_instance:
+            self.nodes[uuid].flag_status.is_selected = parent_status.is_selected
+            self.nodes[uuid].flag_status.is_visible = parent_status.is_visible
+            self.nodes[uuid].flag_status.is_rendered = parent_status.is_rendered
+
+        self.node_filter_not_inheritable_is_kept(uuid) or self.node_filter_inheritable_is_kept(uuid, in_instance)
+
+        # Set keep_tag based on the filtering status
+        self.nodes[uuid].keep_tag = not self.nodes[uuid].flag_status.is_filtered
+        if self.filter_visibility:
+            self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_visible
+        if self.filter_selectability:
+            self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_selected
+        if self.filter_renderability:
+            self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_rendered
 
         for child in self.nodes[uuid].children:
             if self.nodes[uuid].blender_type == VExportNode.INST_COLLECTION or self.nodes[uuid].is_instancer:
                 # We need to split children into 2 categories: real children, and objects inside the collection
                 if self.nodes[uuid].children_type[child] == VExportNode.CHILDREN_IS_IN_COLLECTION:
-                    self.recursive_filter_tag(child, self.nodes[uuid].keep_tag)
+                    self.recursive_filter_tag(child, self.nodes[uuid].flag_status, True)
                 else:
-                    self.recursive_filter_tag(child, parent_keep_tag)
+                    self.recursive_filter_tag(child, self.nodes[uuid].flag_status, in_instance)
             else:
-                self.recursive_filter_tag(child, parent_keep_tag)
+                self.recursive_filter_tag(child, self.nodes[uuid].flag_status, in_instance)
+
+        # When coming from collection instance, we can have some collection here
+        # There were kept to be able to manage the visibility/renderability recursive propagation
+        # But the collection itself can be removed
+        # (We managed it after recursion on children, so the properties are correctly propagated)
+        # We may have to keep the collection in case of export of KHR_node_visibility animation pointer (in the future)
+        if self.export_settings['gltf_hierarchy_full_collections'] is False \
+                and self.nodes[uuid].blender_type == VExportNode.COLLECTION:
+            self.nodes[uuid].keep_tag = False
 
     def recursive_filter(self, uuid, parent_kept_uuid):
         children = self.nodes[uuid].children.copy()
@@ -610,20 +770,32 @@ class VExportTree:
             # Need to modify tree
             if self.nodes[uuid].parent_uuid is not None:
                 self.nodes[self.nodes[uuid].parent_uuid].children.remove(uuid)
+
+                # If this object is an armature that will be deleted, we need to delete the parent
+                # As the node will not be really deleted, even if not exported
+                if self.nodes[uuid].blender_type == VExportNode.ARMATURE and self.export_settings['gltf_armature_object_remove'] is True:
+                    self.nodes[uuid].parent_uuid = None
             else:
                 # Remove from root
                 self.roots.remove(uuid)
+
+            # If the node is a bone, we need to remove it from armature bones list
+            if self.nodes[uuid].blender_type == VExportNode.BONE:
+                armature_uuid = self.nodes[uuid].armature
+                bone_name = self.nodes[uuid].blender_bone.name
+                if bone_name in self.nodes[armature_uuid].bones:
+                    del self.nodes[armature_uuid].bones[bone_name]
         else:
             new_parent_kept_uuid = uuid
 
             # If parent_uuid is not parent_kept_uuid, we need to modify children list of parent_kept_uuid
             if parent_kept_uuid != self.nodes[uuid].parent_uuid and parent_kept_uuid is not None:
-                self.tree_troncated = True
+                self.tree_truncated = True
                 self.nodes[parent_kept_uuid].children.append(uuid)
 
             # If parent_kept_uuid is None, and parent_uuid was not, add to root list
             if self.nodes[uuid].parent_uuid is not None and parent_kept_uuid is None:
-                self.tree_troncated = True
+                self.tree_truncated = True
                 self.roots.append(uuid)
 
             # Modify parent uuid
@@ -636,12 +808,12 @@ class VExportTree:
         # Export Camera or not
         if self.nodes[uuid].blender_type == VExportNode.CAMERA:
             if self.export_settings['gltf_cameras'] is False:
-                return False
+                self.nodes[uuid].flag_status.is_filtered = True
 
         # Export Lamp or not
         if self.nodes[uuid].blender_type == VExportNode.LIGHT:
             if self.export_settings['gltf_lights'] is False:
-                return False
+                self.nodes[uuid].flag_status.is_filtered = True
 
         # Export deform bones only
         if self.nodes[uuid].blender_type == VExportNode.BONE:
@@ -649,76 +821,78 @@ class VExportTree:
                 # Check if bone has some objected parented to bone. We need to keep it in
                 # that case, even if this is not a def bone
                 if len([c for c in self.nodes[uuid].children if self.nodes[c].blender_type != VExportNode.BONE]) != 0:
-                    return True
-                return False
+                    return
+                self.nodes[uuid].is_filtered = True
 
-        return True
-
-    def node_filter_inheritable_is_kept(self, uuid):
+    def node_filter_inheritable_is_kept(self, uuid, in_instance=False):
 
         if self.nodes[uuid].blender_object is None:
             # geometry node instances
-            return True
+            return
 
         if self.nodes[uuid].blender_type == VExportNode.COLLECTION:
             # Collections, can't be filtered => we always keep them
-            return True
+            return
 
-        if self.export_settings['gltf_selected'] and self.nodes[uuid].blender_object.select_get() is False:
-            return False
+        # Selection and visibility (the eye in outliner) are stored on object level.
+        # Objects inside a collection instance (for example from a linked library) always return False for select_get() / visible_get().
+        # For these objects, the values are inherited from the instancer.
+        if in_instance is False and self.nodes[uuid].blender_object.select_get() is False:
+            self.nodes[uuid].flag_status.is_selected = False
 
-        if self.export_settings['gltf_visible']:
-            # The eye in outliner (object)
-            if self.nodes[uuid].blender_object.visible_get() is False:
-                return False
+        # The eye in outliner (object)
+        if in_instance is False and self.nodes[uuid].blender_object.visible_get() is False:
+            self.nodes[uuid].flag_status.is_visible = False
 
-            # The screen in outliner (object)
-            if self.nodes[uuid].blender_object.hide_viewport is True:
-                return False
+        # The screen in outliner (object)
+        if self.nodes[uuid].blender_object.hide_viewport is True:
+            self.nodes[uuid].flag_status.is_visible = False
 
-            # The screen in outliner (collections)
-            if all([c.hide_viewport for c in self.nodes[uuid].blender_object.users_collection]):
-                return False
+        # The screen in outliner (collections)
+        if all([c.hide_viewport for c in self.nodes[uuid].blender_object.users_collection]):
+            self.nodes[uuid].flag_status.is_visible = False
 
         # The camera in outliner (object)
-        if self.export_settings['gltf_renderable']:
-            if self.nodes[uuid].blender_object.hide_render is True:
-                return False
+        if self.nodes[uuid].blender_object.hide_render is True:
+            self.nodes[uuid].flag_status.is_rendered = False
 
-            # The camera in outliner (collections)
-            if all([c.hide_render for c in self.nodes[uuid].blender_object.users_collection]):
-                return False
+        # The camera in outliner (collections)
+        if all([c.hide_render for c in self.nodes[uuid].blender_object.users_collection]):
+            self.nodes[uuid].flag_status.is_rendered = False
 
         # If we are given a collection, use all objects from it
         if self.export_settings['gltf_collection']:
             local_collection = bpy.data.collections.get((self.export_settings['gltf_collection'], None))
             if not local_collection:
-                return False
+                self.nodes[uuid].flag_status.is_filtered = True
+                return
             found = any(x == self.nodes[uuid].blender_object for x in local_collection.all_objects)
             if not found:
-                return False
+                self.nodes[uuid].flag_status.is_filtered = True
+                return
         else:
             if self.export_settings['gltf_active_collection'] and not self.export_settings['gltf_active_collection_with_nested']:
                 found = any(x == self.nodes[uuid].blender_object for x in bpy.context.collection.objects)
                 if not found:
-                    return False
+                    self.nodes[uuid].flag_status.is_filtered = True
+                    return
 
             if self.export_settings['gltf_active_collection'] and self.export_settings['gltf_active_collection_with_nested']:
                 found = any(x == self.nodes[uuid].blender_object for x in bpy.context.collection.all_objects)
                 if not found:
-                    return False
+                    self.nodes[uuid].flag_status.is_filtered = True
+                    return
 
         if BLENDER_GLTF_SPECIAL_COLLECTION in bpy.data.collections and self.nodes[uuid].blender_object.name in \
                 bpy.data.collections[BLENDER_GLTF_SPECIAL_COLLECTION].objects:
-            return False
+            self.nodes[uuid].flag_status.is_filtered = True
 
         if self.export_settings['gltf_armature_object_remove'] is True:
             # If we remove the Armature object
             if self.nodes[uuid].blender_type == VExportNode.ARMATURE:
                 self.nodes[uuid].arma_exported = True
-                return False
-
-        return True
+                self.nodes[uuid].flag_status.is_filtered = True
+                return
 
     def remove_filtered_nodes(self):
         if self.export_settings['gltf_armature_object_remove'] is True:
@@ -775,16 +949,15 @@ class VExportTree:
                 bpy.context.view_layer.objects.active = armature
                 bpy.ops.object.mode_set(mode="EDIT")
 
-                for bone in armature.data.edit_bones:
-                    if len(bone.children) == 0:
+                for (bone_name, bone_uuid) in self.nodes[obj_uuid].bones.items():
+                    bone = armature.data.edit_bones[bone_name]
 
-                        # If we are exporting only deform bones, we need to check if this bone is a def bone
-                        if self.export_settings['gltf_def_bones'] is True \
-                            and bone.use_deform is False:
-                                continue
+                    # Leaf bones only
+                    if len([c for c in self.nodes[bone_uuid].children if self.nodes[c].blender_type == VExportNode.BONE]) != 0:
+                        continue  # Not a leaf bone
 
-                        self.nodes[self.nodes[obj_uuid].bones[bone.name]
-                                   ].matrix_world_tail = armature.matrix_world @ Matrix.Translation(bone.tail) @ self.axis_basis_change
+                    self.nodes[bone_uuid].matrix_world_tail = armature.matrix_world @ Matrix.Translation(
+                        bone.tail) @ self.axis_basis_change
 
                 bpy.ops.object.mode_set(mode="OBJECT")
 
@@ -793,8 +966,8 @@ class VExportTree:
 
             # If we are exporting only deform bones, we need to check if this bone is a def bone
             if self.export_settings['gltf_def_bones'] is True \
-                and self.nodes[bone_uuid].use_deform is False:
-                    continue
+                    and self.nodes[bone_uuid].use_deform is False:
+                continue
 
             bone_node = self.nodes[bone_uuid]
 
@@ -885,6 +1058,7 @@ class VExportTree:
                     None,
                     None,
                     gltf2_io_constants.DataType.Mat4,
+                    None,
                     self.export_settings
                 )
 
@@ -902,7 +1076,7 @@ class VExportTree:
         return skins
 
     def variants_reset_to_original(self):
-        # Only if Variants are displayed and exported
+        # Only if variants are displayed and exported
         if bpy.context.preferences.addons['io_scene_gltf2'].preferences.KHR_materials_variants_ui is False:
             return
         objects = [self.nodes[o].blender_object for o in self.get_all_node_of_type(VExportNode.OBJECT) if self.nodes[o].blender_object.type == "MESH"
@@ -919,7 +1093,7 @@ class VExportTree:
             # If not found, keep current material as default
 
     def break_bone_hierarchy(self):
-        # Can be usefull when matrix is not decomposable
+        # Can be useful when matrix is not decomposable
         for arma in self.get_all_node_of_type(VExportNode.ARMATURE):
             bones = self.get_all_bones(arma)
             for bone in bones:
@@ -931,11 +1105,11 @@ class VExportTree:
                     self.nodes[bone].parent_bone_uuid = None
 
     def break_obj_hierarchy(self):
-        # Can be usefull when matrix is not decomposable
+        # Can be useful when matrix is not decomposable
         # TODO: if we get real collection one day, we probably need to adapt this code
         for obj in self.get_all_objects():
             if self.nodes[obj].armature is not None and self.nodes[obj].parent_uuid == self.nodes[obj].armature:
-                continue  # Keep skined meshs as children of armature
+                continue  # Keep skined meshes as children of armature
             if self.nodes[obj].parent_uuid is not None:
                 self.nodes[self.nodes[obj].parent_uuid].children.remove(obj)
                 self.nodes[obj].parent_uuid = None
@@ -943,7 +1117,7 @@ class VExportTree:
 
     def check_if_we_can_remove_armature(self):
         # If user requested to remove armature, we need to check if it is possible
-        # If is impossible to remove it if armature has multiple root bones. (glTF validator error)
+        # It is impossible to remove it if armature has multiple root bones. (glTF validator error)
         # Currently, we manage it at export level, not at each armature level
         for arma_uuid in [n for n in self.nodes.keys() if self.nodes[n].blender_type == VExportNode.ARMATURE]:
             # Do not cache bones here, as we will filter them later, so the cache will be wrong
@@ -954,7 +1128,7 @@ class VExportTree:
                     "We can't remove armature object because some armatures have multiple root bones.")
                 break
 
-    def calculate_collection_center(self):
+    def calculate_collection_center_barycenter(self):
         # Because we already filtered the tree, we can use all objects
         # to calculate the center of the scene
         # Are taken into account all objects that are direct root in the exported collection

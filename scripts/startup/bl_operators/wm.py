@@ -31,7 +31,7 @@ from bpy.app.translations import (
 
 def _rna_path_prop_search_for_context_impl(context, edit_text, unique_attrs):
     # Use the same logic as auto-completing in the Python console to expand the data-path.
-    from bl_console_utils.autocomplete import intellisense
+    from _bl_console_utils.autocomplete import intellisense
     context_prefix = "context."
     line = context_prefix + edit_text
     cursor = len(line)
@@ -148,7 +148,7 @@ def context_path_validate(context, data_path):
 
 
 def context_path_to_rna_property(context, data_path):
-    from bl_rna_utils.data_path import property_definition_from_data_path
+    from _bl_rna_utils.data_path import property_definition_from_data_path
     rna_prop = property_definition_from_data_path(context, "." + data_path)
     if rna_prop is not None:
         return rna_prop
@@ -167,7 +167,7 @@ def context_path_decompose(data_path):
     # Note that the `.` is removed from the start of the first and second values,
     # this is done because `.attr` isn't convenient to use as an argument,
     # also the convention is not to include this within the data paths or the operator logic for `bpy.ops.wm.*`.
-    from bl_rna_utils.data_path import decompose_data_path
+    from _bl_rna_utils.data_path import decompose_data_path
     path_split = decompose_data_path("." + data_path)
 
     # Find the last property that isn't a function call.
@@ -986,9 +986,18 @@ class WM_OT_context_modal_mouse(Operator):
     def modal(self, context, event):
         event_type = event.type
 
+        # Factor for precision tweaking (match GIZMO_PRECISION_FAC in `gizmo_library_utils.cc`).
+        context_modal_mouse_precision_fac = 0.05
+
         if event_type == 'MOUSEMOVE':
-            delta = event.mouse_x - self.initial_x
-            self._values_delta(delta)
+            total_offset = event.mouse_x - self.initial_x
+            step_delta = event.mouse_x - self._prev_x
+            if event.shift:
+                self._precision_offset += step_delta
+            effective_offset = total_offset - self._precision_offset * (1.0 - context_modal_mouse_precision_fac)
+            self._prev_x = event.mouse_x
+            self._values_delta(effective_offset)
+            delta = effective_offset
             header_text = self.header_text
             if header_text:
                 if len(self._values) == 1:
@@ -1024,6 +1033,8 @@ class WM_OT_context_modal_mouse(Operator):
             return {'CANCELLED'}
         else:
             self.initial_x = event.mouse_x
+            self._prev_x = event.mouse_x
+            self._precision_offset = 0.0
 
             context.window_manager.modal_handler_add(self)
             return {'RUNNING_MODAL'}
@@ -1094,19 +1105,23 @@ class WM_OT_url_open_preset(Operator):
         items=WM_OT_url_open_preset._wm_url_open_preset_type_items,
     )
 
-    def _url_from_bug(self, _context):
+    @staticmethod
+    def _url_from_bug():
         from _bpy_internal.system_info.url_prefill_runtime import url_from_blender
         return url_from_blender()
 
-    def _url_from_release_notes(self, _context):
+    @staticmethod
+    def _url_from_release_notes():
         return "https://www.blender.org/download/releases/{:d}-{:d}/".format(*bpy.app.version[:2])
 
-    def _url_from_manual(self, _context):
+    @staticmethod
+    def _url_from_manual():
         return "https://docs.blender.org/manual/{:s}/{:d}.{:d}/".format(
             bpy.utils.manual_language_code(), *bpy.app.version[:2],
         )
 
-    def _url_from_api(self, _context):
+    @staticmethod
+    def _url_from_api():
         return "https://docs.blender.org/api/{:d}.{:d}/".format(*bpy.app.version[:2])
 
     # This list is: (enum_item, url) pairs.
@@ -1141,15 +1156,18 @@ class WM_OT_url_open_preset(Operator):
          "https://extensions.blender.org/"),
     ]
 
-    def execute(self, context):
-        url = None
-        type = self.type
-        for (item_id, _, _), url in self.preset_items:
-            if item_id == type:
+    @staticmethod
+    def lookup_url_from_type(ty):
+        for (item_id, _, _), url in WM_OT_url_open_preset.preset_items:
+            if item_id == ty:
                 if callable(url):
-                    url = url(self, context)
-                break
+                    return url()
+                return url
+        return None
 
+    def execute(self, _context):
+        url = WM_OT_url_open_preset.lookup_url_from_type(self.type)
+        assert url is not None, "Unexpected enum not found (internal error)"
         return bpy.ops.wm.url_open(url=url)
 
 
@@ -1241,6 +1259,9 @@ def _wm_doc_get_id(doc_id, *, do_url=True, url_prefix="", report=None):
             if rna_class is None:
                 # Check class for dynamically registered types.
                 rna_class = bpy.types.PropertyGroup.bl_rna_get_subclass_py(class_name)
+
+            if rna_class is None:
+                rna_class = bpy.types.AddonPreferences.bl_rna_get_subclass_py(class_name)
 
             if rna_class is None:
                 if report is not None:
@@ -1339,7 +1360,7 @@ class WM_OT_doc_view_manual(Operator):
             self.report(
                 {'WARNING'},
                 rpt_("No reference available {!r}, "
-                     "Update info in 'rna_manual_reference.py' "
+                     "update info in '_rna_manual_reference.py' "
                      "or callback to bpy.utils.manual_map()").format(self.doc_id)
             )
             return {'CANCELLED'}
@@ -1582,22 +1603,35 @@ class WM_OT_properties_edit(Operator):
         name="Value",
         description="Python value for unsupported custom property types",
     )
-
+    enum_items = None
     # Helper method to avoid repetitive code to retrieve a single value from sequences and non-sequences.
+
     @staticmethod
     def _convert_new_value_single(old_value, new_type):
+        import idprop
+        # Can't convert from strings/data-block/nested data types.
+        if isinstance(old_value, (str, bytes, bpy.types.ID, idprop.types.IDPropertyGroup, type(None))):
+            return new_type()
+
         if hasattr(old_value, "__len__") and len(old_value) > 0:
             return new_type(old_value[0])
+
         return new_type(old_value)
 
     # Helper method to create a list of a given value and type, using a sequence or non-sequence old value.
     @staticmethod
     def _convert_new_value_array(old_value, new_type, new_len):
+        import idprop
+        # Can't convert from strings/data-block/nested data types.
+        if isinstance(old_value, (str, bytes, bpy.types.ID, idprop.types.IDPropertyGroup, type(None))):
+            return [new_type()] * new_len
+
         if hasattr(old_value, "__len__"):
             new_array = [new_type()] * new_len
             for i in range(min(len(old_value), new_len)):
                 new_array[i] = new_type(old_value[i])
             return new_array
+
         return [new_type(old_value)] * new_len
 
     # Convert an old property for a string, avoiding unhelpful string representations for custom list types.
@@ -1656,8 +1690,18 @@ class WM_OT_properties_edit(Operator):
     # For `DATA_BLOCK` types, return the `id_type` or an empty string for non data-block types.
     @staticmethod
     def get_property_id_type(item, property_name):
-        ui_data = item.id_properties_ui(property_name)
-        rna_data = ui_data.as_dict()
+        # FIXME: the Python API has no convenient way to detect if UI properties are supported.
+        # It *may* also return None, support both with exception handling.
+        try:
+            ui_data = item.id_properties_ui(property_name)
+        except TypeError:
+            ui_data = None
+
+        if ui_data is not None:
+            rna_data = ui_data.as_dict()
+        else:
+            rna_data = {}
+
         # For non `DATA_BLOCK` types, the `id_type` wont exist.
         return rna_data.get("id_type", "")
 
@@ -1691,6 +1735,7 @@ class WM_OT_properties_edit(Operator):
             self.soft_min_int = rna_data["soft_min"]
             self.soft_max_int = rna_data["soft_max"]
             self.step_int = rna_data["step"]
+            self.enum_items = rna_data.get("items", None)
             self.use_soft_limits = (
                 self.min_int != self.soft_min_int or
                 self.max_int != self.soft_max_int
@@ -1723,19 +1768,11 @@ class WM_OT_properties_edit(Operator):
         elif prop_type_new == 'BOOL':
             return self._convert_new_value_single(item[name_old], bool)
         elif prop_type_new == 'INT_ARRAY':
-            prop_type_old = self.get_property_type(item, name_old)
-            if prop_type_old in {'INT', 'FLOAT', 'INT_ARRAY', 'FLOAT_ARRAY', 'BOOL_ARRAY'}:
-                return self._convert_new_value_array(item[name_old], int, self.array_length)
+            return self._convert_new_value_array(item[name_old], int, self.array_length)
         elif prop_type_new == 'FLOAT_ARRAY':
-            prop_type_old = self.get_property_type(item, name_old)
-            if prop_type_old in {'INT', 'FLOAT', 'FLOAT_ARRAY', 'INT_ARRAY', 'BOOL_ARRAY'}:
-                return self._convert_new_value_array(item[name_old], float, self.array_length)
+            return self._convert_new_value_array(item[name_old], float, self.array_length)
         elif prop_type_new == 'BOOL_ARRAY':
-            prop_type_old = self.get_property_type(item, name_old)
-            if prop_type_old in {'INT', 'FLOAT', 'FLOAT_ARRAY', 'INT_ARRAY', 'BOOL_ARRAY'}:
-                return self._convert_new_value_array(item[name_old], bool, self.array_length)
-            else:
-                return [False] * self.array_length
+            return self._convert_new_value_array(item[name_old], bool, self.array_length)
         elif prop_type_new == 'STRING':
             return self.convert_custom_property_to_string(item, name_old)
         elif prop_type_new == 'DATA_BLOCK':
@@ -1781,6 +1818,7 @@ class WM_OT_properties_edit(Operator):
                 step=self.step_int,
                 default=self.default_int[0] if prop_type_new == 'INT' else self.default_int[:self.array_length],
                 description=self.description,
+                items=self.enum_items,
             )
         elif prop_type_new in {'BOOL', 'BOOL_ARRAY'}:
             ui_data = item.id_properties_ui(name)
@@ -1818,6 +1856,7 @@ class WM_OT_properties_edit(Operator):
         item.property_overridable_library_set('["{:s}"]'.format(escaped_name), self.is_overridable_library)
 
     def _update_blender_for_prop_change(self, context, item, name, prop_type_old, prop_type_new):
+        from bpy_extras import anim_utils
         from rna_prop_ui import (
             rna_idprop_ui_prop_update,
         )
@@ -1838,15 +1877,19 @@ class WM_OT_properties_edit(Operator):
 
             def _update_strips(strips):
                 for st in strips:
-                    if st.type == 'CLIP' and st.action:
-                        _update(st.action.fcurves)
+                    if st.type == 'CLIP':
+                        channelbag = anim_utils.action_get_channelbag_for_slot(st.action, st.action_slot)
+                        if not channelbag:
+                            continue
+                        _update(channelbag.fcurves)
                     elif st.type == 'META':
                         _update_strips(st.strips)
 
             adt = getattr(item, "animation_data", None)
             if adt is not None:
-                if adt.action:
-                    _update(adt.action.fcurves)
+                channelbag = anim_utils.action_get_channelbag_for_slot(adt.action, adt.action_slot)
+                if channelbag:
+                    _update(channelbag.fcurves)
                 if adt.drivers:
                     _update(adt.drivers)
                 if adt.nla_tracks:
@@ -1883,12 +1926,12 @@ class WM_OT_properties_edit(Operator):
             try:
                 new_value = eval(self.eval_string)
             except Exception as ex:
-                self.report({'WARNING'}, "Python evaluation failed: " + str(ex))
+                self.report({'WARNING'}, rpt_("Python evaluation failed: {:s}").format(str(ex)))
                 return {'CANCELLED'}
             try:
                 item[name] = new_value
             except Exception as ex:
-                self.report({'ERROR'}, "Failed to assign value: " + str(ex))
+                self.report({'ERROR'}, rpt_("Failed to assign value: {:s}").format(str(ex)))
                 return {'CANCELLED'}
             if name_old != name:
                 del item[name_old]
@@ -2204,7 +2247,7 @@ class WM_OT_sysinfo(Operator):
     """Generate system information, saved into a text file"""
 
     bl_idname = "wm.sysinfo"
-    bl_label = "Save System Info"
+    bl_label = "Save System Info..."
 
     filepath: StringProperty(
         subtype='FILE_PATH',
@@ -2352,6 +2395,78 @@ class WM_OT_tool_set_by_id(Operator):
         else:
             self.report({'WARNING'}, rpt_("Tool {!r} not found for space {!r}").format(self.name, space_type))
             return {'CANCELLED'}
+
+
+class WM_OT_tool_set_by_id_hold(Operator):
+    """Set the tool by name while the key is held, restoring the previous tool on release (for key-maps)"""
+    bl_idname = "wm.tool_set_by_id_hold"
+    bl_label = "Set Tool by Name (Hold)"
+
+    # Only kept for identity, never inspect it's contents.
+    _active_operator = None
+
+    name: StringProperty(
+        name="Identifier",
+        description="Identifier of the tool",
+    )
+
+    space_type: rna_space_type_prop
+
+    def _active_tool_restore(self, context):
+        from bl_ui.space_toolsystem_common import activate_by_id
+        if self._tool_prev_idname:
+            activate_by_id(context, self._space_type, self._tool_prev_idname)
+        # Harmless but better not keep a dangling reference.
+        WM_OT_tool_set_by_id_hold._active_operator = None
+
+    def invoke(self, context, event):
+        from bl_ui.space_toolsystem_common import (
+            ToolSelectPanelHelper,
+            activate_by_id,
+        )
+
+        if (space_type := WM_OT_tool_set_by_id.space_type_from_operator(self, context)) is None:
+            return {'CANCELLED'}
+
+        if (
+                (op_other := context.window.modal_operators.get(self.bl_idname)) and
+                (op_other._space_type == space_type)
+        ):
+            tool_prev_idname = op_other._tool_prev_idname
+        else:
+            # Should always be set, nevertheless, if in some rare case it's not,
+            # that shouldn't prevent the tool from being activated.
+            tool_prev = ToolSelectPanelHelper.tool_active_from_context(context, space_type)
+            tool_prev_idname = "" if tool_prev is None else tool_prev.idname
+
+        if not activate_by_id(context, space_type, self.name):
+            self.report({'WARNING'}, rpt_("Tool {!r} not found for space {!r}").format(self.name, space_type))
+            return {'CANCELLED'}
+
+        self._space_type = space_type
+        self._tool_prev_idname = tool_prev_idname
+        self._event_type = event.type
+
+        WM_OT_tool_set_by_id_hold._active_operator = self
+
+        context.window_manager.modal_handler_add(self)
+        return {'RUNNING_MODAL'}
+
+    def cancel(self, context):
+        if WM_OT_tool_set_by_id_hold._active_operator is not self:
+            return
+        self._active_tool_restore(context)
+
+    def modal(self, context, event):
+        # Another operator took over.
+        if WM_OT_tool_set_by_id_hold._active_operator is not self:
+            return {'FINISHED', 'PASS_THROUGH'}
+
+        if event.type == self._event_type and event.value == 'RELEASE':
+            self._active_tool_restore(context)
+            return {'FINISHED'}
+
+        return {'PASS_THROUGH'}
 
 
 class WM_OT_tool_set_by_index(Operator):
@@ -2773,11 +2888,12 @@ class WM_OT_batch_rename(Operator):
             None,
             ('BONE', "Bones", "", 'BONE_DATA', 14),
             ('NODE', "Nodes", "", 'NODETREE', 15),
-            ('SEQUENCE_STRIP', "Sequence Strips", "", 'SEQ_SEQUENCER', 16),
+            ('SEQUENCE_STRIP', "Sequence Strips", "", 'SEQ_STRIP', 16),
             ('ACTION_CLIP', "Action Clips", "", 'ACTION', 17),
             None,
             ('SCENE', "Scenes", "", 'SCENE_DATA', 18),
-            ('BRUSH', "Brushes", "", 'BRUSH_DATA', 19),
+            ('MARKER', "Markers", "", 'TIME', 19),
+            ('BRUSH', "Brushes", "", 'BRUSH_DATA', 20),
         ),
         translation_context=i18n_contexts.id_id,
         description="Type of data to rename",
@@ -2831,6 +2947,23 @@ class WM_OT_batch_rename(Operator):
             if action.is_editable
         ))
 
+    @staticmethod
+    def _markers_from_context(context, space_type, only_selected):
+        from contextlib import nullcontext
+        if space_type == 'SEQUENCE_EDITOR':
+            context_manager = context.temp_override(scene=context.sequencer_scene)
+        else:
+            context_manager = nullcontext()
+
+        with context_manager:
+            return context.selected_markers if only_selected else context.markers
+
+    @staticmethod
+    def _markers_label(markers):
+        if markers and markers[0].id_data.id_type == 'ACTION':
+            return iface_("Pose Marker(s)")
+        return iface_("Timeline Marker(s)")
+
     @classmethod
     def _data_from_context(cls, context, data_type, only_selected, *, check_context=False):
         def _is_editable(data):
@@ -2850,7 +2983,7 @@ class WM_OT_batch_rename(Operator):
                 data = (
                     context.selected_strips
                     if only_selected else
-                    scene.sequence_editor.strips_all,
+                    context.sequencer_scene.sequence_editor.strips_all,
                     "name",
                     iface_("Strip(s)"),
                 )
@@ -2912,7 +3045,7 @@ class WM_OT_batch_rename(Operator):
             'CURVE': ("curves", iface_("Curve(s)"), bpy.types.Curve),
             'META': ("metaballs", iface_("Metaball(s)"), bpy.types.MetaBall),
             'VOLUME': ("volumes", iface_("Volume(s)"), bpy.types.Volume),
-            'GREASEPENCIL': ("grease_pencils_v3", iface_("Grease Pencil(s)"), bpy.types.GreasePencilv3),
+            'GREASEPENCIL': ("grease_pencils", iface_("Grease Pencil(s)"), bpy.types.GreasePencil),
             'ARMATURE': ("armatures", iface_("Armature(s)"), bpy.types.Armature),
             'LATTICE': ("lattices", iface_("Lattice(s)"), bpy.types.Lattice),
             'LIGHT': ("lights", iface_("Light(s)"), bpy.types.Light),
@@ -3001,6 +3134,13 @@ class WM_OT_batch_rename(Operator):
                     ),
                     "name",
                     iface_("Scene(s)"),
+                )
+            elif data_type == 'MARKER':
+                markers = cls._markers_from_context(context, space_type, only_selected)
+                data = (
+                    markers,
+                    "name",
+                    cls._markers_label(markers)
                 )
             elif data_type == 'BRUSH':
                 data = (
@@ -3282,14 +3422,14 @@ class WM_OT_batch_rename(Operator):
                 try:
                     re.compile(action.replace_src)
                 except Exception as ex:
-                    self.report({'ERROR'}, "Invalid regular expression (find): " + str(ex))
+                    self.report({'ERROR'}, rpt_("Invalid regular expression (find): {:s}").format(str(ex)))
                     return {'CANCELLED'}
 
                 if action.use_replace_regex_dst:
                     try:
                         re.sub(action.replace_src, action.replace_dst, "")
                     except Exception as ex:
-                        self.report({'ERROR'}, "Invalid regular expression (replace): " + str(ex))
+                        self.report({'ERROR'}, rpt_("Invalid regular expression (replace): {:s}").format(str(ex)))
                         return {'CANCELLED'}
 
         total_len = 0
@@ -3399,6 +3539,24 @@ class WM_MT_splash_quick_setup(Menu):
         layout.separator(factor=2.0)
 
 
+class WM_MT_splash_project(Menu):
+    bl_label = "Project"
+    bl_translation_context = i18n_contexts.editor_preferences
+
+    def draw(self, context):
+        layout = self.layout
+        layout.operator_context = 'INVOKE_DEFAULT'
+
+        have_recent = layout.template_recent_projects(rows=10)
+        if have_recent:
+            layout.separator()
+
+        layout.operator("project.new", text="New Project...", icon='ADD')
+        layout.operator("project.open", text="Open...", icon='FILE_FOLDER')
+        if bpy.data.project is not None:
+            layout.operator("project.close", text="Close")
+
+
 class WM_MT_splash(Menu):
     bl_label = "Splash"
 
@@ -3419,21 +3577,39 @@ class WM_MT_splash(Menu):
         col2 = split.column()
         col2_title = col2.row()
 
-        found_recent = col2.template_recent_files()
+        # Show project files if a project is active, but also other recent files
+        # if there is more space available.
+        recent_rows = 5
+        found_project = col2.template_recent_files(rows=recent_rows,
+                                                   filter='PROJECT', project_ratio=1.0)
+        col2_other_title = col2.row()
+        other_rows = recent_rows - 1 if found_project else recent_rows
+        found_other = col2.template_recent_files(rows=other_rows,
+                                                 filter='OTHER', project_ratio=1.0)
+        found_recent = found_project + found_other
 
         if found_recent:
-            col2_title.label(text="Recent Files")
+            col2_title.label(text="Project Files" if found_project else "Recent Files")
+            if found_project and found_other:
+                col2_other_title.label(text="Other Recent Files")
+            col_more = col2.column()
+            col_more.operator_context = 'INVOKE_DEFAULT'
+            more_props = col_more.operator("wm.search_single_menu", text="More...", icon='VIEWZOOM')
+            more_props.menu_idname = "TOPBAR_MT_file_open_recent"
         else:
             # Links if no recent files.
             col2_title.label(text="Getting Started")
 
             col2.operator("wm.url_open_preset", text="Manual", icon='URL').type = 'MANUAL'
-            col2.operator("wm.url_open", text="Tutorials", icon='URL').url = "https://www.blender.org/tutorials/"
             col2.operator("wm.url_open", text="Support", icon='URL').url = "https://www.blender.org/support/"
             col2.operator("wm.url_open", text="User Communities", icon='URL').url = "https://www.blender.org/community/"
+            col2.operator("wm.url_open", text="Get Involved", icon='URL').url = "https://www.blender.org/get-involved/"
             col2.operator("wm.url_open_preset", text="Blender Website", icon='URL').type = 'BLENDER'
 
-        layout.separator()
+        col_sep = layout.column()
+        col_sep.separator()
+        col_sep.separator(type='LINE')
+        col_sep.separator()
 
         split = layout.split()
 
@@ -3445,8 +3621,8 @@ class WM_MT_splash(Menu):
 
         col2 = split.column()
 
-        col2.operator("wm.url_open_preset", text="Donate", icon='FUND').type = 'FUND'
         col2.operator("wm.url_open_preset", text="What's New", icon='URL').type = 'RELEASE_NOTES'
+        col2.operator("wm.url_open_preset", text="Donate to Blender", icon='FUND').type = 'FUND'
 
         layout.separator()
 
@@ -3635,25 +3811,77 @@ class WM_OT_drop_blend_file(Operator):
         subtype='FILE_PATH',
         options={'SKIP_SAVE'},
     )
+    use_scripts: BoolProperty(
+        name="Trusted Source",
+        options={'SKIP_SAVE'},
+        description="Allow .blend file to execute scripts automatically, default available from system preferences"
+    )
+
+    @classmethod
+    def _is_autoexec(cls, filepath, *, skip_overrides):
+        """
+        Return true when the directory of ``filepath`` isn't excluded,
+        ``skip_overrides`` ignores the preference & command line override
+        which otherwise give the default for "Trusted Source".
+        """
+        return bpy.path.is_autoexec(
+            filepath,
+            skip_overrides=skip_overrides,
+            canonicalize=True,
+            strip_filename=True,
+        )
+
+    def draw(self, context):
+        layout = self.layout
+        filepath = self.filepath
+
+        layout.label(text=bpy.path.basename(filepath), icon='QUESTION')
+
+        col = layout.column()
+        col.operator_context = 'INVOKE_DEFAULT'
+        # Return activates "Open", the primary action of this popup.
+        col.active_default = True
+        props = col.operator("wm.open_mainfile", text="Open", icon='FILE_FOLDER')
+        props.filepath = filepath
+        props.display_file_selector = False
+        props.use_scripts = self.use_scripts
+
+        # Excluded paths can't be trusted, unless the command line overrides the preference.
+        is_untrusted = (
+            context.preferences.filepaths.use_scripts_auto_execute and
+            bpy.app.autoexec_override is None and
+            not self._is_autoexec(filepath, skip_overrides=True)
+        )
+
+        col = layout.column()
+        if not is_untrusted:
+            col.prop(self, "use_scripts")
+        else:
+            col.enabled = False
+            col.prop(self, "use_scripts", text="Trusted Source [Untrusted Path]")
+
+        layout.separator(type='LINE')
+
+        col = layout.column()
+        col.operator_context = 'INVOKE_DEFAULT'
+        # Use the confirm template so pressing these closes the popup,
+        # the popup is kept open otherwise (see `BLOCK_KEEP_OPEN`).
+        col.template_popup_confirm(
+            "wm.link", text="Link...", icon='LINK_BLEND', cancel_text="",
+        ).filepath = filepath
+        col.template_popup_confirm(
+            "wm.append", text="Append...", icon='APPEND_BLEND', cancel_text="",
+        ).filepath = filepath
+
+    def execute(self, context):
+        # Needed so the popup draws this operators UI.
+        return {'CANCELLED'}
 
     def invoke(self, context, _event):
-        context.window_manager.popup_menu(self.draw_menu, title=bpy.path.basename(self.filepath), icon='QUESTION')
-        return {'FINISHED'}
-
-    def draw_menu(self, menu, _context):
-        layout = menu.layout
-
-        col = layout.column()
-        col.operator_context = 'INVOKE_DEFAULT'
-        props = col.operator("wm.open_mainfile", text="Open", icon='FILE_FOLDER')
-        props.filepath = self.filepath
-        props.display_file_selector = False
-
-        layout.separator()
-        col = layout.column()
-        col.operator_context = 'INVOKE_DEFAULT'
-        col.operator("wm.link", text="Link...", icon='LINK_BLEND').filepath = self.filepath
-        col.operator("wm.append", text="Append...", icon='APPEND_BLEND').filepath = self.filepath
+        # Match the file selector.
+        self.use_scripts = self._is_autoexec(self.filepath, skip_overrides=False)
+        # The popup shows this operators own UI, keeping it alive while it's open.
+        return context.window_manager.invoke_popup(self, width=200, auto_keymap=True)
 
 
 classes = (
@@ -3692,6 +3920,7 @@ classes = (
     WM_OT_url_open,
     WM_OT_url_open_preset,
     WM_OT_tool_set_by_id,
+    WM_OT_tool_set_by_id_hold,
     WM_OT_tool_set_by_index,
     WM_OT_tool_set_by_brush_type,
     WM_OT_toolbar,
@@ -3700,6 +3929,7 @@ classes = (
     BatchRenameAction,
     WM_OT_batch_rename,
     WM_MT_splash_quick_setup,
+    WM_MT_splash_project,
     WM_MT_splash,
     WM_MT_splash_about,
     WM_MT_region_toggle_pie,

@@ -13,13 +13,12 @@
 #include <cmath>
 #include <cstdint>
 
-#include "BLI_math_base.h"
 #include "BLI_math_base.hh"
+#include "BLI_math_base_c.hh"
 #include "BLI_math_matrix_types.hh"
-#include "BLI_math_numbers.hh"
 #include "BLI_math_vector.hh"
 #include "BLI_noise.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 /* Some noise functions integer overflow as part of expected operation. */
 #ifdef __SANITIZE_ADDRESS__
@@ -274,7 +273,7 @@ float hash_float_to_float(float4 k)
 
 float2 hash_float_to_float2(float2 k)
 {
-  return float2(hash_float_to_float(k), hash_float_to_float(float3(k.x, k.y, 1.0)));
+  return float2(hash_float_to_float(k), hash_float_to_float(float3(k.x, k.y, 1.0f)));
 }
 
 float2 hash_float_to_float2(float3 k)
@@ -292,22 +291,22 @@ float2 hash_float_to_float2(float4 k)
 float3 hash_float_to_float3(float k)
 {
   return float3(hash_float_to_float(k),
-                hash_float_to_float(float2(k, 1.0)),
-                hash_float_to_float(float2(k, 2.0)));
+                hash_float_to_float(float2(k, 1.0f)),
+                hash_float_to_float(float2(k, 2.0f)));
 }
 
 float3 hash_float_to_float3(float2 k)
 {
   return float3(hash_float_to_float(k),
-                hash_float_to_float(float3(k.x, k.y, 1.0)),
-                hash_float_to_float(float3(k.x, k.y, 2.0)));
+                hash_float_to_float(float3(k.x, k.y, 1.0f)),
+                hash_float_to_float(float3(k.x, k.y, 2.0f)));
 }
 
 float3 hash_float_to_float3(float3 k)
 {
   return float3(hash_float_to_float(k),
-                hash_float_to_float(float4(k.x, k.y, k.z, 1.0)),
-                hash_float_to_float(float4(k.x, k.y, k.z, 2.0)));
+                hash_float_to_float(float4(k.x, k.y, k.z, 1.0f)),
+                hash_float_to_float(float4(k.x, k.y, k.z, 2.0f)));
 }
 
 float3 hash_float_to_float3(float4 k)
@@ -391,8 +390,8 @@ template<typename T> T static mix(T v0, T v1, float x)
  */
 BLI_INLINE float mix(float v0, float v1, float v2, float v3, float x, float y)
 {
-  float x1 = 1.0 - x;
-  return (1.0 - y) * (v0 * x1 + v1 * x) + y * (v2 * x1 + v3 * x);
+  float x1 = 1.0f - x;
+  return (1.0f - y) * (v0 * x1 + v1 * x) + y * (v2 * x1 + v3 * x);
 }
 
 /* Trilinear Interpolation:
@@ -425,9 +424,9 @@ BLI_INLINE float mix(float v0,
                      float y,
                      float z)
 {
-  float x1 = 1.0 - x;
-  float y1 = 1.0 - y;
-  float z1 = 1.0 - z;
+  float x1 = 1.0f - x;
+  float y1 = 1.0f - y;
+  float z1 = 1.0f - z;
   return z1 * (y1 * (v0 * x1 + v1 * x) + y * (v2 * x1 + v3 * x)) +
          z * (y1 * (v4 * x1 + v5 * x) + y * (v6 * x1 + v7 * x));
 }
@@ -461,7 +460,7 @@ BLI_INLINE float mix(float v0,
 
 BLI_INLINE float fade(float t)
 {
-  return t * t * t * (t * (t * 6.0 - 15.0) + 10.0);
+  return t * t * t * (t * (t * 6.0f - 15.0f) + 10.0f);
 }
 
 BLI_INLINE float negate_if(float value, uint32_t condition)
@@ -480,7 +479,7 @@ BLI_INLINE float noise_grad(uint32_t hash, float x, float y)
 {
   uint32_t h = hash & 7u;
   float u = h < 4u ? x : y;
-  float v = 2.0 * (h < 4u ? y : x);
+  float v = 2.0f * (h < 4u ? y : x);
   return negate_if(u, h & 1u) + negate_if(v, h & 2u);
 }
 
@@ -517,7 +516,7 @@ BLI_INLINE float perlin_noise(float position)
 
   float u = fade(fx);
 
-  float r = mix(noise_grad(hash(X), fx), noise_grad(hash(X + 1), fx - 1.0), u);
+  float r = mix(noise_grad(hash(X), fx), noise_grad(hash(X + 1), fx - 1.0f), u);
 
   return r;
 }
@@ -533,9 +532,9 @@ BLI_INLINE float perlin_noise(float2 position)
   float v = fade(fy);
 
   float r = mix(noise_grad(hash(X, Y), fx, fy),
-                noise_grad(hash(X + 1, Y), fx - 1.0, fy),
-                noise_grad(hash(X, Y + 1), fx, fy - 1.0),
-                noise_grad(hash(X + 1, Y + 1), fx - 1.0, fy - 1.0),
+                noise_grad(hash(X + 1, Y), fx - 1.0f, fy),
+                noise_grad(hash(X, Y + 1), fx, fy - 1.0f),
+                noise_grad(hash(X + 1, Y + 1), fx - 1.0f, fy - 1.0f),
                 u,
                 v);
 
@@ -555,13 +554,13 @@ BLI_INLINE float perlin_noise(float3 position)
   float w = fade(fz);
 
   float r = mix(noise_grad(hash(X, Y, Z), fx, fy, fz),
-                noise_grad(hash(X + 1, Y, Z), fx - 1, fy, fz),
-                noise_grad(hash(X, Y + 1, Z), fx, fy - 1, fz),
-                noise_grad(hash(X + 1, Y + 1, Z), fx - 1, fy - 1, fz),
-                noise_grad(hash(X, Y, Z + 1), fx, fy, fz - 1),
-                noise_grad(hash(X + 1, Y, Z + 1), fx - 1, fy, fz - 1),
-                noise_grad(hash(X, Y + 1, Z + 1), fx, fy - 1, fz - 1),
-                noise_grad(hash(X + 1, Y + 1, Z + 1), fx - 1, fy - 1, fz - 1),
+                noise_grad(hash(X + 1, Y, Z), fx - 1.0f, fy, fz),
+                noise_grad(hash(X, Y + 1, Z), fx, fy - 1.0f, fz),
+                noise_grad(hash(X + 1, Y + 1, Z), fx - 1.0f, fy - 1.0f, fz),
+                noise_grad(hash(X, Y, Z + 1), fx, fy, fz - 1.0f),
+                noise_grad(hash(X + 1, Y, Z + 1), fx - 1.0f, fy, fz - 1.0f),
+                noise_grad(hash(X, Y + 1, Z + 1), fx, fy - 1.0f, fz - 1.0f),
+                noise_grad(hash(X + 1, Y + 1, Z + 1), fx - 1.0f, fy - 1.0f, fz - 1.0f),
                 u,
                 v,
                 w);
@@ -585,21 +584,21 @@ BLI_INLINE float perlin_noise(float4 position)
 
   float r = mix(
       noise_grad(hash(X, Y, Z, W), fx, fy, fz, fw),
-      noise_grad(hash(X + 1, Y, Z, W), fx - 1.0, fy, fz, fw),
-      noise_grad(hash(X, Y + 1, Z, W), fx, fy - 1.0, fz, fw),
-      noise_grad(hash(X + 1, Y + 1, Z, W), fx - 1.0, fy - 1.0, fz, fw),
-      noise_grad(hash(X, Y, Z + 1, W), fx, fy, fz - 1.0, fw),
-      noise_grad(hash(X + 1, Y, Z + 1, W), fx - 1.0, fy, fz - 1.0, fw),
-      noise_grad(hash(X, Y + 1, Z + 1, W), fx, fy - 1.0, fz - 1.0, fw),
-      noise_grad(hash(X + 1, Y + 1, Z + 1, W), fx - 1.0, fy - 1.0, fz - 1.0, fw),
-      noise_grad(hash(X, Y, Z, W + 1), fx, fy, fz, fw - 1.0),
-      noise_grad(hash(X + 1, Y, Z, W + 1), fx - 1.0, fy, fz, fw - 1.0),
-      noise_grad(hash(X, Y + 1, Z, W + 1), fx, fy - 1.0, fz, fw - 1.0),
-      noise_grad(hash(X + 1, Y + 1, Z, W + 1), fx - 1.0, fy - 1.0, fz, fw - 1.0),
-      noise_grad(hash(X, Y, Z + 1, W + 1), fx, fy, fz - 1.0, fw - 1.0),
-      noise_grad(hash(X + 1, Y, Z + 1, W + 1), fx - 1.0, fy, fz - 1.0, fw - 1.0),
-      noise_grad(hash(X, Y + 1, Z + 1, W + 1), fx, fy - 1.0, fz - 1.0, fw - 1.0),
-      noise_grad(hash(X + 1, Y + 1, Z + 1, W + 1), fx - 1.0, fy - 1.0, fz - 1.0, fw - 1.0),
+      noise_grad(hash(X + 1, Y, Z, W), fx - 1.0f, fy, fz, fw),
+      noise_grad(hash(X, Y + 1, Z, W), fx, fy - 1.0f, fz, fw),
+      noise_grad(hash(X + 1, Y + 1, Z, W), fx - 1.0f, fy - 1.0f, fz, fw),
+      noise_grad(hash(X, Y, Z + 1, W), fx, fy, fz - 1.0f, fw),
+      noise_grad(hash(X + 1, Y, Z + 1, W), fx - 1.0f, fy, fz - 1.0f, fw),
+      noise_grad(hash(X, Y + 1, Z + 1, W), fx, fy - 1.0f, fz - 1.0f, fw),
+      noise_grad(hash(X + 1, Y + 1, Z + 1, W), fx - 1.0f, fy - 1.0f, fz - 1.0f, fw),
+      noise_grad(hash(X, Y, Z, W + 1), fx, fy, fz, fw - 1.0f),
+      noise_grad(hash(X + 1, Y, Z, W + 1), fx - 1.0f, fy, fz, fw - 1.0f),
+      noise_grad(hash(X, Y + 1, Z, W + 1), fx, fy - 1.0f, fz, fw - 1.0f),
+      noise_grad(hash(X + 1, Y + 1, Z, W + 1), fx - 1.0f, fy - 1.0f, fz, fw - 1.0f),
+      noise_grad(hash(X, Y, Z + 1, W + 1), fx, fy, fz - 1.0f, fw - 1.0f),
+      noise_grad(hash(X + 1, Y, Z + 1, W + 1), fx - 1.0f, fy, fz - 1.0f, fw - 1.0f),
+      noise_grad(hash(X, Y + 1, Z + 1, W + 1), fx, fy - 1.0f, fz - 1.0f, fw - 1.0f),
+      noise_grad(hash(X + 1, Y + 1, Z + 1, W + 1), fx - 1.0f, fy - 1.0f, fz - 1.0f, fw - 1.0f),
       u,
       v,
       t,
@@ -608,56 +607,56 @@ BLI_INLINE float perlin_noise(float4 position)
   return r;
 }
 
+/* Repeat Perlin noise texture every 100000.0f on each axis to prevent floating point
+ * representation issues. This causes discontinuities every 100000.0f, however at such scales
+ * this usually shouldn't be noticeable. */
+static float precision_correction(const float x)
+{
+  const float correction = 0.5f * float(math::abs(x) >= 1000000.0f);
+  return math::mod(x, 100000.0f) + correction;
+}
+static float2 precision_correction(const float2 &p)
+{
+  return float2(precision_correction(p[0]), precision_correction(p[1]));
+}
+static float3 precision_correction(const float3 &p)
+{
+  return float3(
+      precision_correction(p[0]), precision_correction(p[1]), precision_correction(p[2]));
+}
+static float4 precision_correction(const float4 &p)
+{
+  return float4(precision_correction(p[0]),
+                precision_correction(p[1]),
+                precision_correction(p[2]),
+                precision_correction(p[3]));
+}
+
 /* Signed versions of perlin noise in the range [-1, 1]. The scale values were computed
  * experimentally by the OSL developers to remap the noise output to the correct range. */
+constexpr float PERLIN_SCALE_1D = 0.2500f;
+constexpr float PERLIN_SCALE_2D = 0.6616f;
+constexpr float PERLIN_SCALE_3D = 0.9820f;
+constexpr float PERLIN_SCALE_4D = 0.8344f;
 
 float perlin_signed(float position)
 {
-  float precision_correction = 0.5f * float(math::abs(position) >= 1000000.0f);
-  /* Repeat Perlin noise texture every 100000.0 on each axis to prevent floating point
-   * representation issues. */
-  position = math::mod(position, 100000.0f) + precision_correction;
-
-  return perlin_noise(position) * 0.2500f;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE_1D;
 }
 
 float perlin_signed(float2 position)
 {
-  float2 precision_correction = 0.5f * float2(float(math::abs(position.x) >= 1000000.0f),
-                                              float(math::abs(position.y) >= 1000000.0f));
-  /* Repeat Perlin noise texture every 100000.0f on each axis to prevent floating point
-   * representation issues. This causes discontinuities every 100000.0f, however at such scales
-   * this usually shouldn't be noticeable. */
-  position = math::mod(position, 100000.0f) + precision_correction;
-
-  return perlin_noise(position) * 0.6616f;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE_2D;
 }
 
 float perlin_signed(float3 position)
 {
-  float3 precision_correction = 0.5f * float3(float(math::abs(position.x) >= 1000000.0f),
-                                              float(math::abs(position.y) >= 1000000.0f),
-                                              float(math::abs(position.z) >= 1000000.0f));
-  /* Repeat Perlin noise texture every 100000.0f on each axis to prevent floating point
-   * representation issues. This causes discontinuities every 100000.0f, however at such scales
-   * this usually shouldn't be noticeable. */
-  position = math::mod(position, 100000.0f) + precision_correction;
-
-  return perlin_noise(position) * 0.9820f;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE_3D;
 }
 
 float perlin_signed(float4 position)
 {
-  float4 precision_correction = 0.5f * float4(float(math::abs(position.x) >= 1000000.0f),
-                                              float(math::abs(position.y) >= 1000000.0f),
-                                              float(math::abs(position.z) >= 1000000.0f),
-                                              float(math::abs(position.w) >= 1000000.0f));
-  /* Repeat Perlin noise texture every 100000.0f on each axis to prevent floating point
-   * representation issues. This causes discontinuities every 100000.0f, however at such scales
-   * this usually shouldn't be noticeable. */
-  position = math::mod(position, 100000.0f) + precision_correction;
-
-  return perlin_noise(position) * 0.8344f;
+  return perlin_noise(precision_correction(position)) * PERLIN_SCALE_4D;
 }
 
 /* Positive versions of perlin noise in the range [0, 1]. */
@@ -692,12 +691,11 @@ template<typename T>
  * disable inlining for this function until we can get the compiler fixed. */
 BLI_NOINLINE
 #endif
-    float
-    perlin_fbm(T p,
-               const float detail,
-               const float roughness,
-               const float lacunarity,
-               const bool normalize)
+    float perlin_fbm(T p,
+                     const float detail,
+                     const float roughness,
+                     const float lacunarity,
+                     const bool normalize)
 {
   float fscale = 1.0f;
   float amp = 1.0f;
@@ -875,7 +873,7 @@ float perlin_select(T p,
       return perlin_hetero_terrain<T>(p, detail, roughness, lacunarity, offset);
     }
     default: {
-      return 0.0;
+      return 0.0f;
     }
   }
 }
@@ -917,7 +915,7 @@ BLI_INLINE float4 random_float4_offset(float seed)
 
 BLI_INLINE float perlin_distortion(float position, float strength)
 {
-  return perlin_signed(position + random_float_offset(0.0)) * strength;
+  return perlin_signed(position + random_float_offset(0.0f)) * strength;
 }
 
 BLI_INLINE float2 perlin_distortion(float2 position, float strength)
@@ -2258,12 +2256,12 @@ static float2 compute_2d_gabor_kernel(const float2 position,
                                       const float orientation)
 {
   const float distance_squared = math::length_squared(position);
-  const float hann_window = 0.5f + 0.5f * math::cos(math::numbers::pi * distance_squared);
-  const float gaussian_envelop = math::exp(-math::numbers::pi * distance_squared);
+  const float hann_window = 0.5f + 0.5f * math::cos(std::numbers::pi * distance_squared);
+  const float gaussian_envelop = math::exp(-std::numbers::pi * distance_squared);
   const float windowed_gaussian_envelope = gaussian_envelop * hann_window;
 
   const float2 frequency_vector = frequency * float2(cos(orientation), sin(orientation));
-  const float angle = 2.0f * math::numbers::pi * math::dot(position, frequency_vector);
+  const float angle = 2.0f * std::numbers::pi * math::dot(position, frequency_vector);
   const float2 phasor = float2(math::cos(angle), math::sin(angle));
 
   return windowed_gaussian_envelope * phasor;
@@ -2303,7 +2301,8 @@ static float2 compute_2d_gabor_kernel(const float2 position,
  * \lim_{x \to \infty} \frac{1 - e^{-2 \pi f_0^2}}{4}
  * \endcode
  *
- * To get an approximation of 0.25. */
+ * To get an approximation of 0.25.
+ */
 static float compute_2d_gabor_standard_deviation()
 {
   const float integral_of_gabor_squared = 0.25f;
@@ -2336,7 +2335,7 @@ static float2 compute_2d_gabor_noise_cell(const float2 cell,
      * that the random orientation range spans pi as opposed to two pi, that's because the Gabor
      * kernel is symmetric around pi. */
     const float random_orientation = (noise::hash_float_to_float(seed_for_orientation) - 0.5f) *
-                                     math::numbers::pi;
+                                     std::numbers::pi;
     const float orientation = base_orientation + random_orientation * isotropy;
 
     const float2 kernel_center = noise::hash_float_to_float2(seed_for_kernel_center);
@@ -2390,12 +2389,12 @@ static float2 compute_3d_gabor_kernel(const float3 position,
                                       const float3 orientation)
 {
   const float distance_squared = math::length_squared(position);
-  const float hann_window = 0.5f + 0.5f * math::cos(math::numbers::pi * distance_squared);
-  const float gaussian_envelop = math::exp(-math::numbers::pi * distance_squared);
+  const float hann_window = 0.5f + 0.5f * math::cos(std::numbers::pi * distance_squared);
+  const float gaussian_envelop = math::exp(-std::numbers::pi * distance_squared);
   const float windowed_gaussian_envelope = gaussian_envelop * hann_window;
 
   const float3 frequency_vector = frequency * orientation;
-  const float angle = 2.0f * math::numbers::pi * math::dot(position, frequency_vector);
+  const float angle = 2.0f * std::numbers::pi * math::dot(position, frequency_vector);
   const float2 phasor = float2(math::cos(angle), math::sin(angle));
 
   return windowed_gaussian_envelope * phasor;
@@ -2406,7 +2405,7 @@ static float2 compute_3d_gabor_kernel(const float3 position,
  * instead of 4 for the 2D case. Similarly, the limit evaluates to 1 / (4 * sqrt(2)). */
 static float compute_3d_gabor_standard_deviation()
 {
-  const float integral_of_gabor_squared = 1.0f / (4.0f * math::numbers::sqrt2);
+  const float integral_of_gabor_squared = 1.0f / (4.0f * std::numbers::sqrt2);
   const float second_moment = 0.5f;
   return math::sqrt(gabor_impulses_count * second_moment * integral_of_gabor_squared);
 }
@@ -2419,7 +2418,7 @@ static float3 compute_3d_orientation(const float3 orientation,
                                      const float4 seed)
 {
   /* Return the base orientation in case we are completely anisotropic. */
-  if (isotropy == 0.0) {
+  if (isotropy == 0.0f) {
     return orientation;
   }
 
@@ -2432,7 +2431,7 @@ static float3 compute_3d_orientation(const float3 orientation,
    * base orientation. Linearly interpolate between the two cases using the isotropy factor. Note
    * that the random orientation range is to pi as opposed to two pi, that's because the Gabor
    * kernel is symmetric around pi. */
-  const float2 random_angles = noise::hash_float_to_float2(seed) * math::numbers::pi;
+  const float2 random_angles = noise::hash_float_to_float2(seed) * std::numbers::pi;
   inclination += random_angles.x * isotropy;
   azimuth += random_angles.y * isotropy;
 
@@ -2532,7 +2531,7 @@ void gabor(const float2 coordinates,
   /* Compute the phase based on equation (9) in Tricard's paper. But remap the phase into the
    * [0, 1] range. */
   if (r_phase) {
-    *r_phase = (math::atan2(phasor.y, phasor.x) + math::numbers::pi) / (2.0f * math::numbers::pi);
+    *r_phase = (math::atan2(phasor.y, phasor.x) + std::numbers::pi) / (2.0f * std::numbers::pi);
   }
 
   /* Compute the intensity based on equation (8) in Tricard's paper. */
@@ -2572,7 +2571,7 @@ void gabor(const float3 coordinates,
   /* Compute the phase based on equation (9) in Tricard's paper. But remap the phase into the
    * [0, 1] range. */
   if (r_phase) {
-    *r_phase = (math::atan2(phasor.y, phasor.x) + math::numbers::pi) / (2.0f * math::numbers::pi);
+    *r_phase = (math::atan2(phasor.y, phasor.x) + std::numbers::pi) / (2.0f * std::numbers::pi);
   }
 
   /* Compute the intensity based on equation (8) in Tricard's paper. */

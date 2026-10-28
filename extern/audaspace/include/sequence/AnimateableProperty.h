@@ -73,6 +73,7 @@ private:
 	AnimateableProperty& operator=(const AnimateableProperty&) = delete;
 
 	void AUD_LOCAL updateUnknownCache(int start, int end);
+	void AUD_LOCAL updateUnknownAfterWrite(int pos, int position, int count);
 
 public:
 	/**
@@ -130,7 +131,7 @@ public:
 	void read(float position, float* out);
 
 	/**
-	 * Reads the property's value at the specified position, assuming there is exactly one value
+	 * Reads the property's value at the specified position, assuming there is exactly one value.
 	 * \param position The position in the animation in frames.
 	 * \return The value at the position.
 	 */
@@ -141,6 +142,11 @@ public:
 	 * \return Whether the property is animated.
 	 */
 	bool isAnimated() const;
+
+	/**
+	 * Returns this object cast as a Buffer.
+	 */
+	const Buffer& getBuffer();
 };
 
 AUD_NAMESPACE_END

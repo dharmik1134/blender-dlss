@@ -22,26 +22,20 @@
 
 #pragma once
 
+#include "BLI_bit_vector.hh"
+#include "BLI_enum_flags.hh"
 #include "BLI_map.hh"
 #include "BLI_mutex.hh"
 #include "BLI_vector.hh"
 
 #include "vk_common.hh"
 
-/**
- * Enable VK_RESOURCE_STATE_TRACKER_VALIDATION to perform a consistency check
- * on the state. The consistency check is time consuming and should only be
- * turned on when needed.
- */
-// #define VK_RESOURCE_STATE_TRACKER_VALIDATION
-
 namespace blender::gpu::render_graph {
 
 class VKCommandBuilder;
 struct VKRenderGraphLink;
 class VKScheduler;
-
-using ResourceHandle = uint64_t;
+class VKRenderGraph;
 
 /**
  * ModificationStamp is used to track resource modifications.
@@ -66,7 +60,7 @@ struct ResourceWithStamp {
  * Enum containing the different resource types that are being tracked.
  */
 enum class VKResourceType { NONE = (0 << 0), IMAGE = (1 << 0), BUFFER = (1 << 1) };
-ENUM_OPERATORS(VKResourceType, VKResourceType::BUFFER);
+ENUM_OPERATORS(VKResourceType);
 
 /**
  * State being tracked for a resource.
@@ -101,6 +95,7 @@ class VKResourceStateTracker {
   friend class VKCommandBuilder;
   friend struct VKRenderGraphLink;
   friend class VKScheduler;
+  friend class VKRenderGraph;
 
   /**
    * A render resource can be a buffer or an image that needs to be tracked during rendering.
@@ -121,11 +116,12 @@ class VKResourceStateTracker {
       struct {
         /** VkImage handle of the resource being tracked. */
         VkImage vk_image = VK_NULL_HANDLE;
-        /** Number of layers that the resource has. */
-        uint32_t layer_count = 0;
+        /** Do we need to track subresources (layers/mipmaps). */
+        bool use_subresource_tracking = false;
       } image;
     };
 
+    int ref_count = 0;
     /** Current modification stamp of the resource. */
     ModificationStamp stamp = 0;
 
@@ -134,34 +130,48 @@ class VKResourceStateTracker {
      */
     VKResourceBarrierState barrier_state = {};
 
+    /**
+     * Views registered on this resource (image views for images, buffer views for buffers).
+     */
+    Vector<std::variant<VkImageView, VkBufferView>> views;
+
 #ifndef NDEBUG
-    const char *name = nullptr;
+    std::string name;
 #endif
 
     /**
-     * Check if the given resource handle has multiple layers.
+     * Check if the given resource handle subresources needs to be tracked.
      *
      * Returns true when
-     * - handle is a layered image with more than one layer.
+     * - handle is an image with subresource tracking enables.
      *
      * Returns false when
      * - handle isn't an image resource or
-     * - handle isn't a layered image or
-     * - handle has only a single layer.
+     * - handle doesn't have subresource tracking enabled.
      */
-    bool has_multiple_layers()
+    bool use_subresource_tracking()
     {
       if (type == VKResourceType::BUFFER) {
         return false;
       }
-      return image.layer_count > 1;
+      return image.use_subresource_tracking;
     }
   };
 
-  Map<ResourceHandle, Resource> resources_;
+  Vector<Resource> resources_;
+  /**
+   * VMA allocation of each tracked resource, indexed like `resources_`.
+   *
+   * `VK_NULL_HANDLE` when the allocation is owned elsewhere (aliased memory, swapchain) or
+   * never set.
+   */
+  Vector<VmaAllocation> allocations_;
   Vector<ResourceHandle> unused_handles_;
   Map<VkImage, ResourceHandle> image_resources_;
-  Map<VkBuffer, ResourceHandle> buffer_resources_;
+  /**
+   * \brief Resource handles with a zero ref count, not yet discarded.
+   */
+  Vector<ResourceHandle> discardable_handles_;
 
  public:
   /**
@@ -180,7 +190,9 @@ class VKResourceStateTracker {
    * When a buffer is created in VKBuffer, it needs to be registered in the device resources so the
    * resource state can be tracked during its lifetime.
    */
-  void add_buffer(VkBuffer vk_buffer, const char *name = nullptr);
+  ResourceHandle add_buffer(VkBuffer vk_buffer,
+                            VmaAllocation allocation = VK_NULL_HANDLE,
+                            const char *name = nullptr);
 
   /**
    * Register an image resource.
@@ -188,23 +200,107 @@ class VKResourceStateTracker {
    * When an image is created in VKTexture, it needs to be registered in the device resources so
    * the resource state can be tracked during its lifetime.
    */
-  void add_image(VkImage vk_image, uint32_t layer_count, const char *name = nullptr);
+  ResourceHandle add_image(VkImage vk_image,
+                           bool use_subresource_tracking,
+                           VmaAllocation allocation = VK_NULL_HANDLE,
+                           const char *name = nullptr);
 
   /**
-   * Remove an registered image.
+   * \brief Register an image resource that can have aliased memory.
    *
-   * When a image is destroyed by calling `vmaDestroyImage`, a call to `remove_image` is needed to
-   * unregister the resource from state tracking.
+   * The aliased memory can still be in use and requires the image to wait for all commands to be
+   * completed, before it can start writing to the aliased memory.
    */
-  void remove_image(VkImage vk_image);
+  ResourceHandle add_aliased_image(VkImage vk_image,
+                                   bool use_subresource_tracking,
+                                   VmaAllocation allocation = VK_NULL_HANDLE,
+                                   const char *name = nullptr);
+  ResourceHandle add_swapchain_image(VkImage vk_image, const char *name = nullptr);
 
   /**
-   * Remove an registered buffer.
-   *
-   * When a buffer is destroyed by calling `vmaDestroyBuffer`, a call to `remove_buffer` is needed
-   * to unregister the resource from state tracking.
+   * Register an image or buffer view on a resource; the view is destroyed together with it.
    */
-  void remove_buffer(VkBuffer vk_buffer);
+  template<typename VkView> void register_view(ResourceHandle resource_handle, VkView vk_view)
+  {
+    std::scoped_lock lock(mutex);
+    Resource &resource = get_resource(resource_handle);
+    resource.views.append(vk_view);
+  }
+
+  /**
+   * \brief Update the layout of an image that has been externally modified.
+   *
+   * 'vkTransitionImageLayout' changes the image layout. When used the image layout needs to be
+   * updated to match the current layout, ensuring correct generation of pipeline barriers.
+   *
+   * \name image_handle: ResourceHandle of the Image to update the layout for.
+   * \name vk_image_layout: The layout the resource state tracker should now be using, matching the
+   *                        current layout of the image.
+   */
+  void update_image_layout(ResourceHandle image_handle, VkImageLayout vk_image_layout);
+
+  /**
+   * A resource that reached zero ref count, including its registered views. The caller owns
+   * destruction (e.g. via a discard pool); the resource stays registered until then.
+   */
+  struct DiscardableResource {
+    ResourceHandle handle = 0;
+    VKResourceType type = VKResourceType::NONE;
+    VmaAllocation allocation = VK_NULL_HANDLE;
+    union {
+      VkBuffer vk_buffer = VK_NULL_HANDLE;
+      VkImage vk_image;
+    };
+    /** Views to destroy together with the resource. */
+    Vector<std::variant<VkImageView, VkBufferView>> views;
+  };
+
+  /**
+   * Release one reference of a resource.
+   *
+   * When the ref count reaches zero the resource is marked discardable, to be collected with
+   * `pop_discardable_resources`.
+   */
+  void deref_resource(ResourceHandle resource_handle);
+
+  /**
+   * Pop all zero-ref resources.
+   *
+   * Entries that received a new reference are skipped; popped resources stay registered until
+   * `remove_image` or `remove_buffer`.
+   */
+  Vector<DiscardableResource> pop_discardable_resources();
+
+  /**
+   * Unregister an image that has been destroyed externally (e.g. via `vmaDestroyImage`).
+   */
+  void remove_image(ResourceHandle image_handle);
+
+  /**
+   * Unregister a buffer that has been destroyed externally (e.g. via `vmaDestroyBuffer`).
+   */
+  VkBuffer remove_buffer(ResourceHandle buffer_handle);
+
+  inline const VkImage get_vk_image(ResourceHandle image_handle)
+  {
+    std::scoped_lock lock(mutex);
+    return get_image_resource(image_handle).image.vk_image;
+  }
+
+  /**
+   * Unregister a swapchain image that has been destroyed externally.
+   */
+  void remove_swapchain_image(ResourceHandle image_handle);
+
+  /**
+   * Take ownership of the views registered on a resource; the caller must destroy them.
+   * Only valid while the resource is still registered.
+   */
+  Vector<std::variant<VkImageView, VkBufferView>> take_views(ResourceHandle resource_handle)
+  {
+    std::scoped_lock lock(mutex);
+    return std::move(get_resource(resource_handle).views);
+  }
 
   /**
    * Return the current stamp of the resource, and increase the stamp.
@@ -216,7 +312,11 @@ class VKResourceStateTracker {
    * This function is called when adding a node to the render graph, during building resource
    * dependencies. See `VKNodeInfo.build_links`
    */
-  ResourceWithStamp get_image_and_increase_stamp(VkImage vk_image);
+  inline ResourceWithStamp get_image_and_increase_stamp(VkImage vk_image)
+  {
+    ResourceHandle handle = image_resources_.lookup(vk_image);
+    return {.handle = handle, .stamp = resources_[handle].stamp++};
+  }
 
   /**
    * Return the current stamp of the resource, and increase the stamp.
@@ -228,7 +328,10 @@ class VKResourceStateTracker {
    * This function is called when adding a node to the render graph, during building resource
    * dependencies. See `VKNodeInfo.build_links`
    */
-  ResourceWithStamp get_buffer_and_increase_stamp(VkBuffer vk_buffer);
+  inline ResourceWithStamp get_buffer_and_increase_stamp(ResourceHandle buffer_handle)
+  {
+    return {.handle = buffer_handle, .stamp = resources_[buffer_handle].stamp++};
+  }
 
   /**
    * Return the current stamp of the resource.
@@ -238,7 +341,10 @@ class VKResourceStateTracker {
    * This function is called when adding a node to the render graph, during building resource
    * dependencies. See `VKNodeInfo.build_links`
    */
-  ResourceWithStamp get_buffer(VkBuffer vk_buffer) const;
+  inline ResourceWithStamp get_buffer(ResourceHandle buffer_handle) const
+  {
+    return ResourceWithStamp{.handle = buffer_handle, .stamp = resources_[buffer_handle].stamp};
+  }
 
   /**
    * Return the current stamp of the resource.
@@ -248,12 +354,10 @@ class VKResourceStateTracker {
    * This function is called when adding a node to the render graph, during building resource
    * dependencies. See `VKNodeInfo.build_links`
    */
-  ResourceWithStamp get_image(VkImage vk_image) const;
-
-  /** Get the resource type for the given handle. */
-  VKResourceType resource_type_get(ResourceHandle resource_handle) const
+  inline ResourceWithStamp get_image(VkImage vk_image) const
   {
-    return resources_.lookup(resource_handle).type;
+    ResourceHandle handle = image_resources_.lookup(vk_image);
+    return {.handle = handle, .stamp = resources_[handle].stamp};
   }
 
   bool use_dynamic_rendering_local_read = true;
@@ -261,21 +365,72 @@ class VKResourceStateTracker {
   void debug_print() const;
 
  private:
-  /**
-   * Get the current stamp of the resource.
-   */
-  static ResourceWithStamp get_stamp(ResourceHandle handle, const Resource &resource);
-
-  /**
-   * Get the current stamp of the resource and increase the stamp.
-   */
-  static ResourceWithStamp get_and_increase_stamp(ResourceHandle handle, Resource &resource);
+  ResourceHandle add_image(VkImage vk_image,
+                           bool use_subresource_tracking,
+                           VKResourceBarrierState barrier_state,
+                           VmaAllocation allocation,
+                           const char *name = nullptr);
 
   ResourceHandle create_resource_slot();
 
-#ifdef VK_RESOURCE_STATE_TRACKER_VALIDATION
-  void validate() const;
-#endif
+  /**
+   * Release one reference of each resource with a usage bit set in `resource_usages`.
+   *
+   * The mutex is taken once for the whole operation. The usage bits index resources by
+   * `ResourceHandle`, as in `VKRenderGraph::resource_usages_`.
+   */
+  void deref_resources(const BitVector<> &resource_usages);
+
+  /**
+   * Release one reference of a resource, without locking.
+   *
+   * NOTE: Can only be called when the mutex has been locked in the same thread.
+   */
+  void deref_resource_impl(ResourceHandle resource_handle);
+
+  /**
+   * Take one reference of a resource, without locking.
+   *
+   * NOTE: Can only be called when the mutex has been locked in the same thread.
+   */
+  void ref_resource_impl(ResourceHandle resource_handle);
+
+  /**
+   * Get the ref to an image resource state.
+   *
+   * NOTE: Can only be called when the mutex has been locked in the same thread.
+   */
+  inline Resource &get_image_resource(ResourceHandle resource_handle)
+  {
+    BLI_assert(resources_[resource_handle].type == VKResourceType::IMAGE);
+    return resources_[resource_handle];
+  }
+  inline const Resource &get_image_resource(ResourceHandle resource_handle) const
+  {
+    BLI_assert(resources_[resource_handle].type == VKResourceType::IMAGE);
+    return resources_[resource_handle];
+  }
+  inline Resource &get_resource(ResourceHandle resource_handle)
+  {
+    BLI_assert(resources_[resource_handle].type == VKResourceType::IMAGE ||
+               resources_[resource_handle].type == VKResourceType::BUFFER);
+    return resources_[resource_handle];
+  }
+  /**
+   * Get the ref to a resource state.
+   *
+   * NOTE: Can only be called when the mutex has been locked in the same thread.
+   */
+  inline Resource &get_buffer_resource(ResourceHandle resource_handle)
+  {
+    BLI_assert(resources_[resource_handle].type == VKResourceType::BUFFER);
+    return resources_[resource_handle];
+  }
+  inline const Resource &get_buffer_resource(ResourceHandle resource_handle) const
+  {
+    BLI_assert(resources_[resource_handle].type == VKResourceType::BUFFER);
+    return resources_[resource_handle];
+  }
 };
 
 }  // namespace blender::gpu::render_graph

@@ -10,6 +10,9 @@
 #include <cstring>
 
 #ifdef WIN32
+#  ifdef WIN32_LEAN_AND_MEAN
+#    undef WIN32_LEAN_AND_MEAN
+#  endif
 #  include "utfconv.hh"
 #  include <windows.h>
 #  ifdef WITH_CPU_CHECK
@@ -28,13 +31,14 @@
 
 #include "DNA_genfile.h"
 
-#include "BLI_endian_defines.h"
+#include "BLI_endian_defines.hh"
 #include "BLI_fftw.hh"
-#include "BLI_string.h"
-#include "BLI_system.h"
-#include "BLI_task.h"
-#include "BLI_threads.h"
-#include "BLI_utildefines.h"
+#include "BLI_path_utils.hh"
+#include "BLI_string.hh"
+#include "BLI_system.hh"
+#include "BLI_task_c.hh"
+#include "BLI_threads.hh"
+#include "BLI_utildefines.hh"
 
 /* Mostly initialization functions. */
 #include "BKE_appdir.hh"
@@ -49,13 +53,13 @@
 #include "BKE_modifier.hh"
 #include "BKE_node.hh"
 #include "BKE_particle.h"
-#include "BKE_shader_fx.h"
-#include "BKE_sound.h"
+#include "BKE_shader_fx.hh"
+#include "BKE_sound.hh"
 #include "BKE_vfont.hh"
 #include "BKE_volume.hh"
 
 #ifndef WITH_PYTHON_MODULE
-#  include "BLI_args.h"
+#  include "BLI_args.hh"
 #endif
 
 #include "DEG_depsgraph.hh"
@@ -69,9 +73,15 @@
 
 #include "ED_datafiles.h"
 
+#include "SEQ_modifier.hh"
+
+#include "COM_init.hh"
+
 #include "WM_api.hh"
 
 #include "RNA_define.hh"
+
+#include "FN_init.hh"
 
 #ifdef WITH_OPENGL_BACKEND
 #  include "GPU_compilation_subprocess.hh"
@@ -99,9 +109,55 @@
 #  include "CCL_api.h"
 #endif
 
+#if defined(WITH_PYTHON_MODULE) && defined(__APPLE__)
+/* Environment is not available in macOS shared libraries. */
+#  include <crt_externs.h>
+char **environ = nullptr;
+#endif
+
+#if defined(WITH_TBB_MALLOC) && defined(__linux__)
+#  include <tbb/scalable_allocator.h>
+#endif
+
 #include "creator_intern.h" /* Own include. */
 
 BLI_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endian systems")
+
+/* -------------------------------------------------------------------- */
+/** \name GMP Allocator Workaround
+ * \{ */
+
+#if (defined(WITH_TBB_MALLOC) && defined(_MSC_VER) && defined(NDEBUG) && defined(WITH_GMP)) || \
+    defined(DOXYGEN)
+#  include "gmp.h"
+#  include "tbb/scalable_allocator.h"
+
+void *gmp_alloc(size_t size)
+{
+  return scalable_malloc(size);
+}
+void *gmp_realloc(void *ptr, size_t /*old_size*/, size_t new_size)
+{
+  return scalable_realloc(ptr, new_size);
+}
+
+void gmp_free(void *ptr, size_t /*size*/)
+{
+  scalable_free(ptr);
+}
+/**
+ * Use TBB's scalable_allocator on Windows.
+ * `TBBmalloc` correctly captures all allocations already,
+ * however, GMP is built with MINGW since it doesn't build with MSVC,
+ * which TBB has issues hooking into automatically.
+ */
+void gmp_blender_init_allocator()
+{
+  mp_set_memory_functions(gmp_alloc, gmp_realloc, gmp_free);
+}
+#endif
+
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Local Defines
@@ -115,6 +171,8 @@ BLI_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endia
 
 /** \} */
 
+namespace blender {
+
 /* -------------------------------------------------------------------- */
 /** \name Local Application State
  * \{ */
@@ -123,6 +181,7 @@ BLI_STATIC_ASSERT(ENDIAN_ORDER == L_ENDIAN, "Blender only builds on little endia
 ApplicationState app_state = []() {
   ApplicationState app_state{};
   app_state.signal.use_crash_handler = true;
+  app_state.signal.use_console_crash_handler = false;
   app_state.signal.use_abort_handler = true;
   app_state.exit_code_on_error.python = 0;
   app_state.main_arg_deferred = nullptr;
@@ -201,8 +260,6 @@ static void callback_main_atexit(void *user_data)
     BKE_blender_globals_clear();
     BKE_appdir_exit();
 
-    DNA_sdna_current_free();
-
     CLG_exit();
   }
 }
@@ -215,6 +272,22 @@ static void callback_clg_fatal(void *fp)
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name LD_PRELOAD for Linux
+ * \{ */
+
+static void restore_ld_preload()
+{
+  /* LD_PRELOAD may have been modified on startup for Blender. However
+   * we don't want it for other executables launched from Blender. */
+  const char *restore_ld_preload = BLI_getenv("BLENDER_RESTORE_LD_PRELOAD");
+  if (restore_ld_preload) {
+    BLI_setenv("LD_PRELOAD", restore_ld_preload);
+  }
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Blender as a Stand-Alone Python Module (bpy)
  *
  * While not officially supported, this can be useful for Python developers.
@@ -222,60 +295,24 @@ static void callback_clg_fatal(void *fp)
  * \{ */
 
 #ifdef WITH_PYTHON_MODULE
+static void *main_python_evil_C = nullptr;
 
 /* Called in `bpy_interface.cc` when building as a Python module. */
 int main_python_enter(int argc, const char **argv);
-void main_python_exit();
+
+void main_python_exit()
+{
+  WM_exit_ex((bContext *)main_python_evil_C, true, false);
+  main_python_evil_C = nullptr;
+}
 
 /* Rename the `main(..)` function, allowing Python initialization to call it. */
-#  define main main_python_enter
-static void *evil_C = nullptr;
-
-#  ifdef __APPLE__
-/* Environment is not available in macOS shared libraries. */
-#    include <crt_externs.h>
-char **environ = nullptr;
-#  endif /* __APPLE__ */
-
+#  define main blender::main_python_enter
 #endif /* WITH_PYTHON_MODULE */
 
 /** \} */
 
-/* -------------------------------------------------------------------- */
-/** \name GMP Allocator Workaround
- * \{ */
-
-#if (defined(WITH_TBB_MALLOC) && defined(_MSC_VER) && defined(NDEBUG) && defined(WITH_GMP)) || \
-    defined(DOXYGEN)
-#  include "gmp.h"
-#  include "tbb/scalable_allocator.h"
-
-void *gmp_alloc(size_t size)
-{
-  return scalable_malloc(size);
-}
-void *gmp_realloc(void *ptr, size_t /*old_size*/, size_t new_size)
-{
-  return scalable_realloc(ptr, new_size);
-}
-
-void gmp_free(void *ptr, size_t /*size*/)
-{
-  scalable_free(ptr);
-}
-/**
- * Use TBB's scalable_allocator on Windows.
- * `TBBmalloc` correctly captures all allocations already,
- * however, GMP is built with MINGW since it doesn't build with MSVC,
- * which TBB has issues hooking into automatically.
- */
-void gmp_blender_init_allocator()
-{
-  mp_set_memory_functions(gmp_alloc, gmp_realloc, gmp_free);
-}
-#endif
-
-/** \} */
+}  // namespace blender
 
 /* -------------------------------------------------------------------- */
 /** \name Main Function
@@ -300,6 +337,8 @@ int main(int argc,
 #endif
 )
 {
+  using namespace blender;
+
   bContext *C;
 #ifndef WITH_PYTHON_MODULE
   bArgs *ba;
@@ -320,6 +359,13 @@ int main(int argc,
 #ifndef NDEBUG
   setvbuf(stdout, nullptr, _IONBF, 0);
 #endif
+
+  restore_ld_preload();
+
+  /* Use the v2 Level Zero adapter of the SYCL unified runtime. As a fix for #159584, the v1 Level
+   * Zero adapter is not included. While the Cycles oneAPI device sets this as well, we also need
+   * the environment variable for the use of Open Image Denoise in the compositor. */
+  BLI_setenv_if_new("SYCL_UR_USE_LEVEL_ZERO_V2", "1");
 
 #ifdef WIN32
 #  ifdef USE_WIN32_UNICODE_ARGS
@@ -349,6 +395,11 @@ int main(int argc,
   }
 #endif
 
+#if defined(WITH_TBB_MALLOC) && defined(__linux__)
+  /* Enable huge pages for performance. */
+  scalable_allocation_mode(TBBMALLOC_USE_HUGE_PAGES, 1);
+#endif
+
   /* NOTE: Special exception for guarded allocator type switch:
    *       we need to perform switch from lock-free to fully
    *       guarded allocator before any allocation happened.
@@ -372,7 +423,7 @@ int main(int argc,
   {
     const time_t temp_time = build_commit_timestamp;
     const tm *tm = gmtime(&temp_time);
-    if (LIKELY(tm)) {
+    if (tm) [[likely]] {
       strftime(build_commit_date, sizeof(build_commit_date), "%Y-%m-%d", tm);
       strftime(build_commit_time, sizeof(build_commit_time), "%H:%M", tm);
     }
@@ -402,7 +453,7 @@ int main(int argc,
 #  endif
 
 #  undef main
-  evil_C = C;
+  main_python_evil_C = C;
 #endif
 
 #ifdef WITH_BINRELOC
@@ -442,13 +493,14 @@ int main(int argc,
 
   BLI_threadapi_init();
 
-  DNA_sdna_current_init();
-
   BKE_blender_globals_init(); /* `blender.cc` */
 
   BKE_cpp_types_init();
+  fn::multi_function::register_common_functions();
+  compositor::init();
   BKE_idtype_init();
   BKE_modifier_init();
+  seq::modifiers_init();
   BKE_shaderfx_init();
   BKE_volumes_init();
   DEG_register_node_types();
@@ -476,11 +528,19 @@ int main(int argc,
    * since they impact `BKE_appdir` behavior. */
   BKE_appdir_init();
 
-  /* After parsing number of threads argument. */
-  BLI_task_scheduler_init();
+  /* After parsing number of threads argument.
+   *
+   * Denormal handling is not enabled for the Python module because just writing `import bpy`
+   * should not change the result of unrelated computations. */
+#ifdef WITH_PYTHON_MODULE
+  const bool use_flush_denormals_to_zero = false;
+#else
+  const bool use_flush_denormals_to_zero = true;
+#endif
+  BLI_task_scheduler_init(use_flush_denormals_to_zero);
 
   /* Initialize FFTW threading support. */
-  blender::fftw::initialize_float();
+  fftw::initialize_float();
 
 #ifndef WITH_PYTHON_MODULE
   /* The settings pass includes:
@@ -502,7 +562,12 @@ int main(int argc,
 
 #ifdef WITH_CYCLES
   CCL_log_init();
+  CCL_implicit_sharing_init();
 #endif
+
+  /* Set max open files to better handle production files that may use many
+   * open geometry or texture cache file handles. After logging since it's used .*/
+  BLI_system_max_open_files_ensure();
 
   /* Must be initialized after #BKE_appdir_init to account for color-management paths. */
   IMB_init();
@@ -514,7 +579,7 @@ int main(int argc,
 
   RE_texture_rng_init();
   RE_engines_init();
-  blender::bke::node_system_init();
+  bke::node_system_init();
 
   BKE_brush_system_init();
   BKE_particle_init_rng();
@@ -550,9 +615,11 @@ int main(int argc,
   WM_init(C, argc, argv);
 
 #ifndef WITH_PYTHON
-  printf(
-      "\n* WARNING * - Blender compiled without Python!\n"
-      "this is not intended for typical usage\n\n");
+  fprintf(stderr,
+          "\n"
+          "WARNING: Blender compiled without Python!\n"
+          "This is not intended for typical usage.\n"
+          "\n");
 #endif
 
 #ifdef WITH_FREESTYLE
@@ -602,6 +669,8 @@ int main(int argc,
     /* Not supported, although it could be made to work if needed. */
     BLI_assert(app_state.main_arg_deferred == nullptr);
 
+    WM_init_project_on_startup(C);
+
     /* Shows the splash as needed. */
     WM_init_splash_on_startup(C);
 
@@ -615,13 +684,5 @@ int main(int argc,
   return 0;
 
 } /* End of `int main(...)` function. */
-
-#ifdef WITH_PYTHON_MODULE
-void main_python_exit()
-{
-  WM_exit_ex((bContext *)evil_C, true, false);
-  evil_C = nullptr;
-}
-#endif
 
 /** \} */

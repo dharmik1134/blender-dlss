@@ -11,23 +11,24 @@
 #include "MEM_guardedalloc.h"
 
 #include "DNA_scene_types.h"
+#include "DNA_sequence_types.h"
 #include "DNA_space_types.h"
 #include "DNA_view2d_types.h"
 
-#include "BLI_bitmap.h"
-#include "BLI_listbase.h"
+#include "BLI_bitmap.hh"
+#include "BLI_listbase.hh"
 #include "BLI_span.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_string_utf8.h"
-#include "BLI_utildefines.h"
+#include "BLI_string_utf8.hh"
+#include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
 #include "BKE_lib_query.hh"
 #include "BKE_lib_remap.hh"
 #include "BKE_modifier.hh"
 #include "BKE_screen.hh"
-#include "BKE_shader_fx.h"
+#include "BKE_shader_fx.hh"
 
 #include "BLT_translation.hh"
 
@@ -43,6 +44,8 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
+#include "SEQ_modifier.hh"
+
 #include "UI_interface.hh"
 #include "UI_interface_c.hh"
 #include "UI_interface_layout.hh"
@@ -51,6 +54,8 @@
 #include "BLO_read_write.hh"
 
 #include "buttons_intern.hh" /* own include */
+
+namespace blender {
 
 /* -------------------------------------------------------------------- */
 /** \name Default Callbacks for Properties Space
@@ -61,7 +66,12 @@ static SpaceLink *buttons_create(const ScrArea * /*area*/, const Scene * /*scene
   ARegion *region;
   SpaceProperties *sbuts;
 
-  sbuts = MEM_callocN<SpaceProperties>("initbuts");
+  sbuts = MEM_new<SpaceProperties>("initbuts");
+
+  sbuts->runtime = MEM_new<SpaceProperties_Runtime>(__func__);
+  sbuts->runtime->search_string[0] = '\0';
+  sbuts->runtime->tab_search_results = BLI_BITMAP_NEW(BCONTEXT_TOT, __func__);
+
   sbuts->spacetype = SPACE_PROPERTIES;
   sbuts->mainb = sbuts->mainbuser = BCONTEXT_OBJECT;
   sbuts->visible_tabs = uint(-1); /* 0xFFFFFFFF - All tabs visible by default. */
@@ -94,13 +104,13 @@ static SpaceLink *buttons_create(const ScrArea * /*area*/, const Scene * /*scene
   BLI_addtail(&sbuts->regionbase, region);
   region->regiontype = RGN_TYPE_WINDOW;
 
-  return (SpaceLink *)sbuts;
+  return reinterpret_cast<SpaceLink *>(sbuts);
 }
 
 /* Doesn't free the space-link itself. */
 static void buttons_free(SpaceLink *sl)
 {
-  SpaceProperties *sbuts = (SpaceProperties *)sl;
+  SpaceProperties *sbuts = reinterpret_cast<SpaceProperties *>(sl);
 
   if (sbuts->path) {
     MEM_delete(static_cast<ButsContextPath *>(sbuts->path));
@@ -108,46 +118,33 @@ static void buttons_free(SpaceLink *sl)
 
   if (sbuts->texuser) {
     ButsContextTexture *ct = static_cast<ButsContextTexture *>(sbuts->texuser);
-    LISTBASE_FOREACH_MUTABLE (ButsTextureUser *, user, &ct->users) {
-      MEM_delete(user);
+    for (ButsTextureUser &user : ct->users.items_mutable()) {
+      MEM_delete(&user);
     }
-    BLI_listbase_clear(&ct->users);
-    MEM_freeN(ct);
+    ct->users.clear_no_delete();
+    MEM_delete(ct);
   }
 
-  if (sbuts->runtime != nullptr) {
-    MEM_SAFE_FREE(sbuts->runtime->tab_search_results);
-    MEM_freeN(sbuts->runtime);
-  }
+  MEM_SAFE_DELETE(sbuts->runtime->tab_search_results);
+  MEM_delete(sbuts->runtime);
 }
 
 /* spacetype; init callback */
-static void buttons_init(wmWindowManager * /*wm*/, ScrArea *area)
-{
-  SpaceProperties *sbuts = (SpaceProperties *)area->spacedata.first;
-
-  if (sbuts->runtime == nullptr) {
-    sbuts->runtime = MEM_mallocN<SpaceProperties_Runtime>(__func__);
-    sbuts->runtime->search_string[0] = '\0';
-    sbuts->runtime->tab_search_results = BLI_BITMAP_NEW(BCONTEXT_TOT * 2, __func__);
-  }
-}
+static void buttons_init(wmWindowManager * /*wm*/, ScrArea * /*area*/) {}
 
 static SpaceLink *buttons_duplicate(SpaceLink *sl)
 {
-  SpaceProperties *sfile_old = (SpaceProperties *)sl;
-  SpaceProperties *sbutsn = static_cast<SpaceProperties *>(MEM_dupallocN(sl));
+  SpaceProperties *sfile_old = reinterpret_cast<SpaceProperties *>(sl);
+  SpaceProperties *sbutsn = MEM_dupalloc(reinterpret_cast<SpaceProperties *>(sl));
 
   /* clear or remove stuff from old */
   sbutsn->path = nullptr;
   sbutsn->texuser = nullptr;
-  if (sfile_old->runtime != nullptr) {
-    sbutsn->runtime = static_cast<SpaceProperties_Runtime *>(MEM_dupallocN(sfile_old->runtime));
-    sbutsn->runtime->search_string[0] = '\0';
-    sbutsn->runtime->tab_search_results = BLI_BITMAP_NEW(BCONTEXT_TOT, __func__);
-  }
+  sbutsn->runtime = MEM_new<SpaceProperties_Runtime>(__func__, *sfile_old->runtime);
+  sbutsn->runtime->search_string[0] = '\0';
+  sbutsn->runtime->tab_search_results = BLI_BITMAP_NEW(BCONTEXT_TOT, __func__);
 
-  return (SpaceLink *)sbutsn;
+  return reinterpret_cast<SpaceLink *>(sbutsn);
 }
 
 /* add handlers, stuff you only do once or on area/region changes */
@@ -170,18 +167,19 @@ static void buttons_main_region_init(wmWindowManager *wm, ARegion *region)
 /** \name Property Editor Layout
  * \{ */
 
-void ED_buttons_visible_tabs_menu(bContext *C, uiLayout *layout, void * /*arg*/)
+void ED_buttons_visible_tabs_menu(bContext *C, ui::Layout *layout, void * /*arg*/)
 {
   PointerRNA ptr = RNA_pointer_create_discrete(
-      reinterpret_cast<ID *>(CTX_wm_screen(C)), &RNA_SpaceProperties, CTX_wm_space_properties(C));
+      reinterpret_cast<ID *>(CTX_wm_screen(C)), RNA_SpaceProperties, CTX_wm_space_properties(C));
 
   /* These can be reordered freely. */
-  constexpr std::array<blender::StringRefNull, BCONTEXT_TOT> filter_items = {
+  constexpr std::array<StringRefNull, BCONTEXT_TOT> filter_items = {
       "show_properties_tool",
       "show_properties_render",
       "show_properties_output",
-      "show_properties_view_layer",
       "show_properties_scene",
+      "show_properties_view_layer",
+      "show_properties_compositor",
       "show_properties_world",
       "show_properties_collection",
       "show_properties_object",
@@ -195,24 +193,25 @@ void ED_buttons_visible_tabs_menu(bContext *C, uiLayout *layout, void * /*arg*/)
       "show_properties_bone_constraints",
       "show_properties_material",
       "show_properties_texture",
+      "show_properties_strip",
+      "show_properties_strip_modifier",
   };
 
-  for (blender::StringRefNull item : filter_items) {
-    layout->prop(&ptr, item, UI_ITEM_R_TOGGLE, std::nullopt, ICON_NONE);
+  for (StringRefNull item : filter_items) {
+    layout->prop(&ptr, item, ui::ITEM_R_TOGGLE, std::nullopt, ICON_NONE);
   }
 }
 
-void ED_buttons_navbar_menu(bContext *C, uiLayout *layout, void * /*arg*/)
+void ED_buttons_navbar_menu(bContext *C, ui::Layout *layout, void * /*arg*/)
 {
   ED_screens_region_flip_menu_create(C, layout, nullptr);
-  layout->operator_context_set(blender::wm::OpCallContext::InvokeDefault);
+  layout->operator_context_set(wm::OpCallContext::InvokeDefault);
   layout->op("SCREEN_OT_region_toggle", IFACE_("Hide"), ICON_NONE);
 }
 
-blender::Vector<eSpaceButtons_Context> ED_buttons_tabs_list(const SpaceProperties *sbuts,
-                                                            bool apply_filter)
+Vector<eSpaceButtons_Context> ED_buttons_tabs_list(const SpaceProperties *sbuts, bool apply_filter)
 {
-  blender::Vector<eSpaceButtons_Context> tabs;
+  Vector<eSpaceButtons_Context> tabs;
   const int filter = sbuts->visible_tabs;
 
   auto add_spacer = [&]() {
@@ -233,8 +232,9 @@ blender::Vector<eSpaceButtons_Context> ED_buttons_tabs_list(const SpacePropertie
 
   add_tab(BCONTEXT_RENDER);
   add_tab(BCONTEXT_OUTPUT);
-  add_tab(BCONTEXT_VIEW_LAYER);
   add_tab(BCONTEXT_SCENE);
+  add_tab(BCONTEXT_VIEW_LAYER);
+  add_tab(BCONTEXT_COMPOSITOR);
   add_tab(BCONTEXT_WORLD);
 
   add_spacer();
@@ -257,6 +257,11 @@ blender::Vector<eSpaceButtons_Context> ED_buttons_tabs_list(const SpacePropertie
   add_spacer();
 
   add_tab(BCONTEXT_TEXTURE);
+
+  add_spacer();
+
+  add_tab(BCONTEXT_STRIP);
+  add_tab(BCONTEXT_STRIP_MODIFIER);
 
   return tabs;
 }
@@ -300,6 +305,12 @@ static const char *buttons_main_region_context_string(const short mainb)
       return "bone_constraint";
     case BCONTEXT_TOOL:
       return "tool";
+    case BCONTEXT_STRIP:
+      return "strip";
+    case BCONTEXT_STRIP_MODIFIER:
+      return "strip_modifier";
+    case BCONTEXT_COMPOSITOR:
+      return "compositor";
   }
 
   /* All the cases should be handled. */
@@ -318,7 +329,7 @@ static void buttons_main_region_layout_properties(const bContext *C,
   ED_region_panels_layout_ex(C,
                              region,
                              &region->runtime->type->paneltypes,
-                             blender::wm::OpCallContext::InvokeRegionWin,
+                             wm::OpCallContext::InvokeRegionWin,
                              contexts,
                              nullptr);
 }
@@ -341,16 +352,11 @@ int ED_buttons_search_string_length(SpaceProperties *sbuts)
 
 void ED_buttons_search_string_set(SpaceProperties *sbuts, const char *value)
 {
-  if (sbuts->runtime) {
-    STRNCPY_UTF8(sbuts->runtime->search_string, value);
-  }
+  STRNCPY_UTF8(sbuts->runtime->search_string, value);
 }
 
 bool ED_buttons_tab_has_search_result(SpaceProperties *sbuts, const int index)
 {
-  if (!sbuts->runtime) {
-    return false;
-  }
   return BLI_BITMAP_TEST(sbuts->runtime->tab_search_results, index);
 }
 
@@ -374,7 +380,7 @@ static bool property_search_for_context(const bContext *C, ARegion *region, Spac
 }
 
 static void property_search_move_to_next_tab_with_results(
-    SpaceProperties *sbuts, blender::Span<eSpaceButtons_Context> context_tabs_array)
+    SpaceProperties *sbuts, Span<eSpaceButtons_Context> context_tabs_array)
 {
   /* As long as all-tab search in the tool is disabled in the tool context, don't move from it. */
   if (sbuts->mainb == BCONTEXT_TOOL) {
@@ -409,25 +415,25 @@ static void property_search_move_to_next_tab_with_results(
 static void property_search_all_tabs(const bContext *C,
                                      SpaceProperties *sbuts,
                                      ARegion *region_original,
-                                     blender::Span<eSpaceButtons_Context> context_tabs_array)
+                                     Span<eSpaceButtons_Context> context_tabs_array)
 {
   /* Use local copies of the area and duplicate the region as a mainly-paranoid protection
    * against changing any of the space / region data while running the search. */
   ScrArea *area_original = CTX_wm_area(C);
-  ScrArea area_copy = blender::dna::shallow_copy(*area_original);
+  ScrArea area_copy = dna::shallow_copy(*area_original);
   ARegion *region_copy = BKE_area_region_copy(area_copy.type, region_original);
   /* Set the region visible field. Otherwise some layout code thinks we're drawing in a popup.
    * This likely isn't necessary, but it's nice to emulate a "real" region where possible. */
   region_copy->runtime->visible = true;
-  CTX_wm_area_set((bContext *)C, &area_copy);
-  CTX_wm_region_set((bContext *)C, region_copy);
+  CTX_wm_area_set(const_cast<bContext *>(C), &area_copy);
+  CTX_wm_region_set(const_cast<bContext *>(C), region_copy);
 
-  SpaceProperties sbuts_copy = blender::dna::shallow_copy(*sbuts);
+  SpaceProperties sbuts_copy = dna::shallow_copy(*sbuts);
   sbuts_copy.path = nullptr;
   sbuts_copy.texuser = nullptr;
-  sbuts_copy.runtime = static_cast<SpaceProperties_Runtime *>(MEM_dupallocN(sbuts->runtime));
+  sbuts_copy.runtime = MEM_new<SpaceProperties_Runtime>(__func__, *sbuts->runtime);
   sbuts_copy.runtime->tab_search_results = nullptr;
-  BLI_listbase_clear(&area_copy.spacedata);
+  area_copy.spacedata.clear_no_delete();
   BLI_addtail(&area_copy.spacedata, &sbuts_copy);
 
   /* Loop through the tabs added to the properties editor. */
@@ -449,15 +455,15 @@ static void property_search_all_tabs(const bContext *C,
                    i,
                    property_search_for_context(C, region_copy, &sbuts_copy));
 
-    UI_blocklist_free(C, region_copy);
+    ui::blocklist_free(C, region_copy);
   }
 
   BKE_area_region_free(area_copy.type, region_copy);
-  MEM_freeN(region_copy);
-  buttons_free((SpaceLink *)&sbuts_copy);
+  MEM_delete(region_copy);
+  buttons_free(reinterpret_cast<SpaceLink *>(&sbuts_copy));
 
-  CTX_wm_area_set((bContext *)C, area_original);
-  CTX_wm_region_set((bContext *)C, region_original);
+  CTX_wm_area_set(const_cast<bContext *>(C), area_original);
+  CTX_wm_region_set(const_cast<bContext *>(C), region_original);
 }
 
 /**
@@ -469,14 +475,14 @@ static void buttons_main_region_property_search(const bContext *C,
                                                 ARegion *region)
 {
   /* Theoretical maximum of every context shown with a spacer between every tab. */
-  const blender::Vector<eSpaceButtons_Context> context_tabs_array = ED_buttons_tabs_list(sbuts);
+  const Vector<eSpaceButtons_Context> context_tabs_array = ED_buttons_tabs_list(sbuts);
 
   property_search_all_tabs(C, sbuts, region, context_tabs_array);
 
   /* Check whether the current tab has a search match. */
   bool current_tab_has_search_match = false;
-  LISTBASE_FOREACH (Panel *, panel, &region->panels) {
-    if (UI_panel_is_active(panel) && UI_panel_matches_search_filter(panel)) {
+  for (Panel &panel : region->panels) {
+    if (ui::panel_is_active(&panel) && ui::panel_matches_search_filter(&panel)) {
       current_tab_has_search_match = true;
     }
   }
@@ -510,7 +516,6 @@ static void buttons_main_region_property_search(const bContext *C,
 
 static eSpaceButtons_Context find_new_properties_tab(const SpaceProperties *sbuts, int iter_step)
 {
-  using namespace blender;
   const Vector<eSpaceButtons_Context> tabs_array_no_filter = ED_buttons_tabs_list(sbuts, false);
   const Vector<eSpaceButtons_Context> tabs_array = ED_buttons_tabs_list(sbuts);
 
@@ -569,7 +574,7 @@ static void buttons_main_region_layout(const bContext *C, ARegion *region)
   buttons_context_compute(C, sbuts);
 
   if (ED_buttons_tabs_list(sbuts).is_empty()) {
-    View2D *v2d = UI_view2d_fromcontext(C);
+    View2D *v2d = ui::view2d_fromcontext(C);
     v2d->scroll &= ~V2D_SCROLL_VERTICAL;
     return;
   }
@@ -647,7 +652,7 @@ static void buttons_header_region_message_subscribe(const wmRegionMessageSubscri
   wmMsgBus *mbus = params->message_bus;
   ScrArea *area = params->area;
   ARegion *region = params->region;
-  SpaceProperties *sbuts = static_cast<SpaceProperties *>(area->spacedata.first);
+  SpaceProperties *sbuts = area->spacedata.first_as<SpaceProperties>();
 
   wmMsgSubscribeValue msg_sub_value_region_tag_redraw{};
   msg_sub_value_region_tag_redraw.owner = region;
@@ -686,8 +691,8 @@ static void buttons_navigation_bar_region_draw(const bContext *C, ARegion *regio
   SpaceProperties *sbuts = CTX_wm_space_properties(C);
   buttons_context_compute(C, sbuts);
 
-  LISTBASE_FOREACH (PanelType *, pt, &region->runtime->type->paneltypes) {
-    pt->flag |= PANEL_TYPE_LAYOUT_VERT_BAR;
+  for (PanelType &pt : region->runtime->type->paneltypes) {
+    pt.flag |= PANEL_TYPE_LAYOUT_VERT_BAR;
   }
 
   ED_region_panels_layout(C, region);
@@ -718,7 +723,7 @@ static void buttons_navigation_bar_region_message_subscribe(
  * showing that button set, to reduce unnecessary drawing. */
 static void buttons_area_redraw(ScrArea *area, short buttons)
 {
-  SpaceProperties *sbuts = static_cast<SpaceProperties *>(area->spacedata.first);
+  SpaceProperties *sbuts = area->spacedata.first_as<SpaceProperties>();
 
   /* if the area's current button set is equal to the one to redraw */
   if (sbuts->mainb == buttons) {
@@ -737,7 +742,7 @@ static void buttons_area_listener(const wmSpaceTypeListenerParams *params)
 {
   ScrArea *area = params->area;
   const wmNotifier *wmn = params->notifier;
-  SpaceProperties *sbuts = static_cast<SpaceProperties *>(area->spacedata.first);
+  SpaceProperties *sbuts = area->spacedata.first_as<SpaceProperties>();
 
   /* context changes */
   switch (wmn->category) {
@@ -765,6 +770,16 @@ static void buttons_area_listener(const wmSpaceTypeListenerParams *params)
           buttons_area_redraw(area, BCONTEXT_SCENE);
           break;
         case ND_RENDER_RESULT:
+          break;
+        case ND_NODES:
+          /* For the compositor strip modifier interface. */
+          buttons_area_redraw(area, BCONTEXT_STRIP_MODIFIER);
+          break;
+        case ND_SEQUENCER:
+          ED_area_tag_redraw(area);
+          break;
+        case ND_COMPO_RESULT:
+          buttons_area_redraw(area, BCONTEXT_COMPOSITOR);
           break;
         case ND_MODE:
         case ND_LAYER:
@@ -818,6 +833,7 @@ static void buttons_area_listener(const wmSpaceTypeListenerParams *params)
           buttons_area_redraw(area, BCONTEXT_TOOL);
           break;
         case ND_DRAW_ANIMVIZ:
+          buttons_area_redraw(area, BCONTEXT_BONE);
           buttons_area_redraw(area, BCONTEXT_OBJECT);
           break;
         default:
@@ -953,9 +969,9 @@ static void buttons_area_listener(const wmSpaceTypeListenerParams *params)
 
 static void buttons_id_remap(ScrArea * /*area*/,
                              SpaceLink *slink,
-                             const blender::bke::id::IDRemapper &mappings)
+                             const bke::id::IDRemapper &mappings)
 {
-  SpaceProperties *sbuts = (SpaceProperties *)slink;
+  SpaceProperties *sbuts = reinterpret_cast<SpaceProperties *>(slink);
 
   if (mappings.apply(&sbuts->pinid, ID_REMAP_APPLY_DEFAULT) == ID_REMAP_RESULT_SOURCE_UNASSIGNED) {
     sbuts->flag &= ~SB_PIN_CONTEXT;
@@ -1004,10 +1020,10 @@ static void buttons_id_remap(ScrArea * /*area*/,
   if (sbuts->texuser) {
     ButsContextTexture *ct = static_cast<ButsContextTexture *>(sbuts->texuser);
     mappings.apply(reinterpret_cast<ID **>(&ct->texture), ID_REMAP_APPLY_DEFAULT);
-    LISTBASE_FOREACH_MUTABLE (ButsTextureUser *, user, &ct->users) {
-      MEM_delete(user);
+    for (ButsTextureUser &user : ct->users.items_mutable()) {
+      MEM_delete(&user);
     }
-    BLI_listbase_clear(&ct->users);
+    ct->users.clear_no_delete();
     ct->user = nullptr;
   }
 }
@@ -1036,10 +1052,10 @@ static void buttons_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(data, ct->texture, IDWALK_CB_DIRECT_WEAK_LINK);
 
     if (!is_readonly) {
-      LISTBASE_FOREACH_MUTABLE (ButsTextureUser *, user, &ct->users) {
-        MEM_delete(user);
+      for (ButsTextureUser &user : ct->users.items_mutable()) {
+        MEM_delete(&user);
       }
-      BLI_listbase_clear(&ct->users);
+      ct->users.clear_no_delete();
       ct->user = nullptr;
     }
   }
@@ -1047,13 +1063,15 @@ static void buttons_foreach_id(SpaceLink *space_link, LibraryForeachIDData *data
 
 static void buttons_space_blend_read_data(BlendDataReader * /*reader*/, SpaceLink *sl)
 {
-  SpaceProperties *sbuts = (SpaceProperties *)sl;
+  SpaceProperties *sbuts = reinterpret_cast<SpaceProperties *>(sl);
+  sbuts->runtime = MEM_new<SpaceProperties_Runtime>(__func__);
+  sbuts->runtime->search_string[0] = '\0';
+  sbuts->runtime->tab_search_results = BLI_BITMAP_NEW(BCONTEXT_TOT * 2, __func__);
 
   sbuts->path = nullptr;
   sbuts->texuser = nullptr;
   sbuts->mainbo = sbuts->mainb;
   sbuts->mainbuser = sbuts->mainb;
-  sbuts->runtime = nullptr;
 }
 
 static void buttons_space_blend_read_after_liblink(BlendLibReader * /*reader*/,
@@ -1069,7 +1087,13 @@ static void buttons_space_blend_read_after_liblink(BlendLibReader * /*reader*/,
 
 static void buttons_space_blend_write(BlendWriter *writer, SpaceLink *sl)
 {
-  BLO_write_struct(writer, SpaceProperties, sl);
+  writer->write_struct_cast<SpaceProperties>(
+      sl, [](BlendStructWriter<SpaceProperties> &struct_writer) {
+        SpaceProperties &shallow_sbuts = struct_writer.shallow_data;
+        shallow_sbuts.path = nullptr;
+        shallow_sbuts.texuser = nullptr;
+        shallow_sbuts.runtime = nullptr;
+      });
 }
 
 /** \} */
@@ -1085,6 +1109,7 @@ void ED_spacetype_buttons()
 
   st->spaceid = SPACE_PROPERTIES;
   STRNCPY_UTF8(st->name, "Buttons");
+  st->struct_size = sizeof(SpaceProperties);
 
   st->create = buttons_create;
   st->free = buttons_free;
@@ -1101,7 +1126,7 @@ void ED_spacetype_buttons()
   st->blend_write = buttons_space_blend_write;
 
   /* regions: main window */
-  art = MEM_callocN<ARegionType>("spacetype buttons region");
+  art = MEM_new_zeroed<ARegionType>("spacetype buttons region");
   art->regionid = RGN_TYPE_WINDOW;
   art->init = buttons_main_region_init;
   art->layout = buttons_main_region_layout;
@@ -1129,9 +1154,19 @@ void ED_spacetype_buttons()
       fxti->panel_register(art);
     }
   }
+  /* Register the panel types from strip modifiers. The actual panels are built per strip modifier
+   * rather than per modifier type. */
+  for (int i = 0; i < NUM_STRIP_MODIFIER_TYPES; i++) {
+    const seq::StripModifierTypeInfo *mti = seq::modifier_type_info_get(eStripModifierType(i));
+    if (mti != nullptr && mti->panel_register != nullptr) {
+      mti->panel_register(art);
+    }
+  }
+
+  ui::register_scene_compositor_effects_panel(art);
 
   /* regions: header */
-  art = MEM_callocN<ARegionType>("spacetype buttons region");
+  art = MEM_new_zeroed<ARegionType>("spacetype buttons region");
   art->regionid = RGN_TYPE_HEADER;
   art->prefsizey = HEADERY;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_VIEW2D | ED_KEYMAP_FRAMES | ED_KEYMAP_HEADER;
@@ -1142,7 +1177,7 @@ void ED_spacetype_buttons()
   BLI_addhead(&st->regiontypes, art);
 
   /* regions: navigation bar */
-  art = MEM_callocN<ARegionType>("spacetype nav buttons region");
+  art = MEM_new_zeroed<ARegionType>("spacetype nav buttons region");
   art->regionid = RGN_TYPE_NAV_BAR;
   art->prefsizex = AREAMINX;
   art->keymapflag = ED_KEYMAP_UI | ED_KEYMAP_FRAMES | ED_KEYMAP_NAVBAR;
@@ -1155,3 +1190,5 @@ void ED_spacetype_buttons()
 }
 
 /** \} */
+
+}  // namespace blender

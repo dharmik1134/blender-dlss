@@ -3,7 +3,12 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 #pragma once
 
-#include "BLI_sys_types.h"
+#include "DNA_listBase.h"
+
+#include "BLI_math_vector_types.hh"
+#include "BLI_sys_types.hh"
+
+namespace blender {
 
 /** \file
  * \ingroup bke
@@ -11,15 +16,16 @@
 
 struct CharInfo;
 struct Curve;
-struct ListBase;
 struct Main;
 struct Object;
+struct ReportList;
 struct VFont;
+struct Nurb;
 
 struct CharTrans {
-  float xof, yof;
+  float2 offset;
   float rotate;
-  short linenr, charnr;
+  short linenr, charnr, wordnr;
 
   uint do_break : 1;
   uint is_overflow : 1;
@@ -45,7 +51,7 @@ struct EditFont {
   float font_size_eval;
 
   /** Array of rectangles & rotation. */
-  float textcurs[4][2];
+  float2 textcurs[4];
   EditFontSelBox *selboxes;
   int selboxes_len;
 
@@ -104,6 +110,14 @@ void BKE_vfont_builtin_register(const void *mem, int size);
  */
 VFont *BKE_vfont_builtin_ensure();
 
+/**
+ * High-level pack function.
+ *
+ * Packs font data from its filepath.
+ * Does nothing if font is already packed.
+ */
+void BKE_vfont_packfile_ensure(Main *bmain, VFont *vfont, ReportList *reports);
+
 void BKE_vfont_data_ensure(VFont *vfont);
 void BKE_vfont_data_free(VFont *vfont);
 
@@ -129,32 +143,33 @@ void BKE_vfont_clipboard_get(char32_t **r_text_buf,
  * See `vfont_curve.c`.
  * \{ */
 
-int BKE_vfont_cursor_to_text_index(Object *ob, const float cursor_location[2]);
+int BKE_vfont_cursor_to_text_index(Object *ob, const float2 &cursor_location);
 
 /**
  * \warning Expects to have access to evaluated data (i.e. passed object should be evaluated one).
  */
 bool BKE_vfont_to_curve(Object *ob, eEditFontMode mode);
 void BKE_vfont_char_build(const Curve &cu,
-                          ListBase *nubase,
+                          ListBaseT<Nurb> *nubase,
                           unsigned int charcode,
                           const CharInfo *info,
                           bool is_smallcaps,
-                          float ofsx,
-                          float ofsy,
-                          float rot,
+                          const float2 &offset,
+                          float rotate,
                           int charidx,
                           float fsize);
 
 bool BKE_vfont_to_curve_ex(Object *ob,
                            const Curve &cu,
                            eEditFontMode mode,
-                           ListBase *r_nubase,
+                           ListBaseT<Nurb> *r_nubase,
                            const char32_t **r_text,
                            int *r_text_len,
                            bool *r_text_free,
                            CharTrans **r_chartransdata,
                            float *r_font_size_eval);
-bool BKE_vfont_to_curve_nubase(Object *ob, eEditFontMode mode, ListBase *r_nubase);
+bool BKE_vfont_to_curve_nubase(Object *ob, eEditFontMode mode, ListBaseT<Nurb> *r_nubase);
 
 /** \} */
+
+}  // namespace blender

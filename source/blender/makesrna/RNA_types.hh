@@ -13,10 +13,12 @@
 #include <optional>
 #include <string>
 
+#include "../blenlib/BLI_enum_flags.hh"
 #include "../blenlib/BLI_function_ref.hh"
-#include "../blenlib/BLI_sys_types.h"
-#include "../blenlib/BLI_utildefines.h"
+#include "../blenlib/BLI_sys_types.hh"
 #include "../blenlib/BLI_vector.hh"
+
+namespace blender {
 
 struct BlenderRNA;
 struct FunctionRNA;
@@ -36,20 +38,32 @@ struct AncestorPointerRNA {
   StructRNA *type;
   void *data;
 };
-/** Allows to benefit from the `max_full_copy_size` optimization on copy of #blender::Vector. */
+/** Allows to benefit from the `max_full_copy_size` optimization on copy of #Vector. */
 constexpr int64_t ANCESTOR_POINTERRNA_DEFAULT_SIZE = 2;
 
 /**
- * Pointer
+ * RNA pointers are not a single C pointer but include additional information. This allows
+ * e.g. computing rna paths or triggering updates after changes.
  *
- * RNA pointers are not a single C pointer but include the type,
- * and a pointer to the ID struct that owns the struct, since
- * in some cases this information is needed to correctly get/set
- * the properties and validate them. */
+ * Null-checks should generally not check the data members directly but use the provided API
+ * (including the implicit to-bool-conversion).
+ */
 
 struct PointerRNA {
+  /**
+   * The ID owning the referenced data. May be null when there is no owner ID. Generally, whenever
+   * these is an owner ID this should be set though for things like rna paths and ancestors to
+   * work.
+   */
   ID *owner_id = nullptr;
+  /**
+   * Type of the referenced data. If there is any data, this has to be set. This may also be set in
+   * some cases even if the data is null, leading to a "typed null" which is used in some cases.
+   */
   StructRNA *type = nullptr;
+  /**
+   * Actual referenced data of the given #type. If set, the #type must also be set.
+   */
   void *data = nullptr;
 
   /**
@@ -73,8 +87,9 @@ struct PointerRNA {
    * have access to/knowledge of the whole ancestor chain), and a sub-struct is accessed through
    * regular RNA property access (like a call to RNA_property_pointer_get etc.).
    */
-  blender::Vector<AncestorPointerRNA, ANCESTOR_POINTERRNA_DEFAULT_SIZE> ancestors = {};
+  Vector<AncestorPointerRNA, ANCESTOR_POINTERRNA_DEFAULT_SIZE> ancestors = {};
 
+  /** Default constructor creates the equivalent of a null pointer. */
   PointerRNA() = default;
   PointerRNA(const PointerRNA &) = default;
   PointerRNA(PointerRNA &&) = default;
@@ -90,12 +105,12 @@ struct PointerRNA {
   {
     this->ancestors.append({parent.type, parent.data});
   }
-  PointerRNA(ID *owner_id, StructRNA *type, void *data, blender::Span<AncestorPointerRNA> parents)
+  PointerRNA(ID *owner_id, StructRNA *type, void *data, Span<AncestorPointerRNA> parents)
       : owner_id(owner_id), type(type), data(data), ancestors(parents)
   {
   }
 
-  /** Reset the pointer to its initial empty state, such that it equals to PointerRNA_NULL. */
+  /** Reset the pointer to its initial empty state which is equivalent to a null pointer. */
   void reset()
   {
     *this = {};
@@ -137,9 +152,42 @@ struct PointerRNA {
 
     return PointerRNA(owner_id, ancestors.last().type, ancestors.last().data);
   }
-};
 
-extern const PointerRNA PointerRNA_NULL;
+  /**
+   * Evaluates to true if data is set. In this case, the type must also be set.
+   * This is similar how raw pointers are std::optional cast to bool.
+   */
+  operator bool() const
+  {
+    return this->has_data();
+  }
+
+  /**
+   * True when #data is set.
+   * If #data is set, #type is expected to be set as well.
+   */
+  bool has_data() const
+  {
+    /* If there is data, there should also be a type. */
+    BLI_assert(!this->data || this->type);
+    return this->data != nullptr;
+  }
+
+  /**
+   * True when the type is set.
+   * The data may still be null.
+   */
+  bool has_type() const
+  {
+    return this->type != nullptr;
+  }
+
+  /** True when #owner_id is set. */
+  bool has_owner_id() const
+  {
+    return this->owner_id != nullptr;
+  }
+};
 
 struct PropertyPointerRNA {
   PointerRNA ptr = {};
@@ -187,7 +235,7 @@ enum PropertyUnit {
   PROP_UNIT_COLOR_TEMPERATURE = (14 << 16), /* K */
   PROP_UNIT_FREQUENCY = (15 << 16),         /* Hz */
 };
-ENUM_OPERATORS(PropertyUnit, PROP_UNIT_TEMPERATURE)
+ENUM_OPERATORS(PropertyUnit)
 
 /**
  * Use values besides #PROP_SCALE_LINEAR
@@ -236,15 +284,24 @@ enum PropertySubType {
   PROP_FILEPATH = 1,
   PROP_DIRPATH = 2,
   PROP_FILENAME = 3,
-  /** A string which should be represented as bytes in python, NULL terminated though. */
+  /**
+   * A string which should be represented as bytes in python, NULL terminated though.
+   *
+   * WARNING: Default generated RNA accessor code will treat the underlying data as a regular
+   * C string (using `strlen` e.g. to get its length). If the bytes array may contain null chars,
+   * the RNA property _must_ have custom accessors defined (through
+   * #RNA_def_property_string_funcs).
+   */
   PROP_BYTESTRING = 4,
   /* 5 was used by "PROP_TRANSLATE" sub-type, which is now a flag. */
   /** A string which should not be displayed in UI. */
   PROP_PASSWORD = 6,
 
   /* numbers */
-  /** A dimension in pixel units, possibly before DPI scaling (so value may not be the final pixel
-   * value but the one to apply DPI scale to). */
+  /**
+   * A dimension in pixel units, possibly before DPI scaling (so value may not be the final pixel
+   * value but the one to apply DPI scale to).
+   */
   PROP_PIXEL = 12,
   PROP_UNSIGNED = 13,
   PROP_PERCENTAGE = 14,
@@ -290,12 +347,27 @@ enum PropertySubType {
   PROP_COLOR_TEMPERATURE = 45 | PROP_UNIT_COLOR_TEMPERATURE,
 
   PROP_FREQUENCY = 46 | PROP_UNIT_FREQUENCY,
+  PROP_PIXEL_DIAMETER = 47,
+  PROP_DISTANCE_DIAMETER = 48 | PROP_UNIT_LENGTH,
+  /** Mass based on scene defined units. */
+  PROP_MASS = 49 | PROP_UNIT_MASS,
 };
+
+/** These two enum types can be combined. */
+inline PropertySubType operator|(const PropertySubType subtype, const PropertyUnit unit)
+{
+  return PropertySubType(int(subtype) | int(unit));
+}
+
+inline int operator&(const PropertySubType subtype, const PropertyUnit unit)
+{
+  return int(subtype) & int(unit);
+}
 
 /* Make sure enums are updated with these */
 /* HIGHEST FLAG IN USE: 1u << 31
- * FREE FLAGS: 13. */
-enum PropertyFlag {
+ * FREE FLAGS: NONE. */
+enum PropertyFlag : uint32_t {
   /**
    * Editable means the property is editable in the user
    * interface, properties are editable by default except
@@ -318,7 +390,7 @@ enum PropertyFlag {
   /**
    * This flag means when the property's widget is in 'text-edit' mode, it will be updated
    * after every typed char, instead of waiting final validation. Used e.g. for text search-box.
-   * It will also cause UI_BUT_VALUE_CLEAR to be set for text buttons. We could add a separate flag
+   * It will also cause BUT_VALUE_CLEAR to be set for text buttons. We could add a separate flag
    * for search/filter properties, but this works just fine for now.
    */
   PROP_TEXTEDIT_UPDATE = (1u << 31),
@@ -469,8 +541,18 @@ enum PropertyFlag {
 
   /** Do not write in presets (#PROP_HIDDEN and #PROP_SKIP_SAVE won't either). */
   PROP_SKIP_PRESET = (1 << 11),
+
+  /** Use full geometry depsgraph evaluation when this property changes. */
+  PROP_FORCE_GEOMETRY_EVAL = (1 << 3),
+
+  /**
+   * When set, this property always performs an undo,
+   * even when #STRUCT_UNDO is unset on the struct it contains.
+   */
+  PROP_FORCE_UNDO = (1 << 13),
+
 };
-ENUM_OPERATORS(PropertyFlag, PROP_TEXTEDIT_UPDATE)
+ENUM_OPERATORS(PropertyFlag)
 
 /**
  * For properties that support path templates, this indicates which
@@ -488,6 +570,11 @@ enum PropertyPathTemplateType {
    *
    * \see BKE_add_template_variables_for_render_path() */
   PROP_VARIABLES_RENDER_OUTPUT,
+
+  /* Supports only project variables, for project settings.
+   *
+   * \see BKE_add_template_variables_for_project() */
+  PROP_VARIABLES_PROJECT,
 };
 
 /**
@@ -496,7 +583,7 @@ enum PropertyPathTemplateType {
  *
  * FREE FLAGS: 2, 3, 4, 5, 6, 7, 8, 9, 12 and above.
  */
-enum PropertyOverrideFlag {
+enum PropertyOverrideFlag : int32_t {
   /** Means that the property can be overridden by a local override of some linked datablock. */
   PROPOVERRIDE_OVERRIDABLE_LIBRARY = (1 << 0),
 
@@ -513,11 +600,12 @@ enum PropertyOverrideFlag {
    * Unlike NO_COMPARISON, it can still be used by diffing code, but no override operation will be
    * created for it, and no attempt to restore the data from linked reference either.
    *
-   * WARNING: This flag should be used with a lot of caution, as it completely by-passes override
-   * system. It is currently only used for ID's names, since we cannot prevent local override to
+   * WARNING: This flag should be used with a lot of caution, as it completely bypasses override
+   * system. It is used for example for ID's names, since we cannot prevent local override to
    * get a different name from the linked reference, and ID names are 'rna name property' (i.e. are
    * used in overrides of collections of IDs). See also `BKE_lib_override_library_update()` where
-   * we deal manually with the value of that property at DNA level. */
+   * we deal manually with the value of that property at DNA level.
+   */
   PROPOVERRIDE_IGNORE = (1 << 2),
 
   /*** Collections-related ***/
@@ -533,13 +621,13 @@ enum PropertyOverrideFlag {
    */
   PROPOVERRIDE_NO_PROP_NAME = (1 << 11),
 };
-ENUM_OPERATORS(PropertyOverrideFlag, PROPOVERRIDE_NO_PROP_NAME);
+ENUM_OPERATORS(PropertyOverrideFlag);
 
 /**
  * Function parameters flags.
  * \warning 16bits only.
  */
-enum ParameterFlag {
+enum ParameterFlag : int16_t {
   PARM_REQUIRED = (1 << 0),
   PARM_OUTPUT = (1 << 1),
   PARM_RNAPTR = (1 << 2),
@@ -554,7 +642,7 @@ enum ParameterFlag {
    */
   PARM_PYFUNC_REGISTER_OPTIONAL = (1 << 3),
 };
-ENUM_OPERATORS(ParameterFlag, PARM_PYFUNC_REGISTER_OPTIONAL)
+ENUM_OPERATORS(ParameterFlag)
 
 struct CollectionPropertyIterator;
 struct Link;
@@ -614,7 +702,7 @@ struct CollectionPropertyIterator {
 };
 
 struct CollectionVector {
-  blender::Vector<PointerRNA> items;
+  Vector<PointerRNA> items;
 };
 
 enum RawPropertyType {
@@ -668,44 +756,106 @@ struct EnumPropertyItem {
  * By convention the value should be a non-empty string or NULL when there is no description
  * (never an empty string).
  */
-#define RNA_ENUM_ITEM_HEADING(name, description) \
-  { \
-    0, "", 0, name, description \
-  }
+#define RNA_ENUM_ITEM_HEADING(name, description) {0, "", 0, name, description}
 
 /** Separator for RNA enum items (shown in the UI). */
-#define RNA_ENUM_ITEM_SEPR \
-  { \
-    0, "", 0, NULL, NULL \
-  }
+#define RNA_ENUM_ITEM_SEPR {0, "", 0, NULL, NULL}
 
 /** Separator for RNA enum that begins a new column in menus (shown in the UI). */
 #define RNA_ENUM_ITEM_SEPR_COLUMN RNA_ENUM_ITEM_HEADING("", NULL)
 
-/* extended versions with PropertyRNA argument */
+/* Extended versions with PropertyRNA argument. Used in particular by the bpy code to wrap all the
+ * py-defined callbacks when defining a property using `bpy.props` module.
+ *
+ * The 'Transform' ones allow to add a transform step (applied after getting, or before setting the
+ * value), which only modifies the value, but does not handle actual storage. Currently only used
+ * by `bpy`, more details in the documentation of #BPyPropStore.
+ */
 using BooleanPropertyGetFunc = bool (*)(PointerRNA *ptr, PropertyRNA *prop);
 using BooleanPropertySetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, bool value);
-using BooleanArrayPropertyGetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, bool *values);
+using BooleanPropertyGetTransformFunc = bool (*)(PointerRNA *ptr,
+                                                 PropertyRNA *prop,
+                                                 bool value,
+                                                 bool is_set);
+using BooleanPropertySetTransformFunc =
+    bool (*)(PointerRNA *ptr, PropertyRNA *prop, bool new_value, bool curr_value, bool is_set);
+
+using BooleanArrayPropertyGetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, bool *r_values);
 using BooleanArrayPropertySetFunc = void (*)(PointerRNA *ptr,
                                              PropertyRNA *prop,
-                                             const bool *values);
+                                             const bool *r_values);
+using BooleanArrayPropertyGetTransformFunc = void (*)(
+    PointerRNA *ptr, PropertyRNA *prop, const bool *curr_values, bool is_set, bool *r_values);
+using BooleanArrayPropertySetTransformFunc = void (*)(PointerRNA *ptr,
+                                                      PropertyRNA *prop,
+                                                      const bool *new_values,
+                                                      const bool *curr_values,
+                                                      bool is_set,
+                                                      bool *r_values);
+
 using IntPropertyGetFunc = int (*)(PointerRNA *ptr, PropertyRNA *prop);
 using IntPropertySetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, int value);
+using IntPropertyGetTransformFunc = int (*)(PointerRNA *ptr,
+                                            PropertyRNA *prop,
+                                            int value,
+                                            bool is_set);
+using IntPropertySetTransformFunc =
+    int (*)(PointerRNA *ptr, PropertyRNA *prop, int new_value, int curr_value, bool is_set);
 using IntArrayPropertyGetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, int *values);
 using IntArrayPropertySetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, const int *values);
+using IntArrayPropertyGetTransformFunc = void (*)(
+    PointerRNA *ptr, PropertyRNA *prop, const int *curr_values, bool is_set, int *r_values);
+using IntArrayPropertySetTransformFunc = void (*)(PointerRNA *ptr,
+                                                  PropertyRNA *prop,
+                                                  const int *new_values,
+                                                  const int *curr_values,
+                                                  bool is_set,
+                                                  int *r_values);
 using IntPropertyRangeFunc =
     void (*)(PointerRNA *ptr, PropertyRNA *prop, int *min, int *max, int *softmin, int *softmax);
+
 using FloatPropertyGetFunc = float (*)(PointerRNA *ptr, PropertyRNA *prop);
 using FloatPropertySetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, float value);
+using FloatPropertyGetTransformFunc = float (*)(PointerRNA *ptr,
+                                                PropertyRNA *prop,
+                                                float value,
+                                                bool is_set);
+using FloatPropertySetTransformFunc =
+    float (*)(PointerRNA *ptr, PropertyRNA *prop, float new_value, float curr_value, bool is_set);
 using FloatArrayPropertyGetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, float *values);
 using FloatArrayPropertySetFunc = void (*)(PointerRNA *ptr,
                                            PropertyRNA *prop,
                                            const float *values);
+using FloatArrayPropertyGetTransformFunc = void (*)(
+    PointerRNA *ptr, PropertyRNA *prop, const float *curr_values, bool is_set, float *r_values);
+using FloatArrayPropertySetTransformFunc = void (*)(PointerRNA *ptr,
+                                                    PropertyRNA *prop,
+                                                    const float *new_values,
+                                                    const float *curr_values,
+                                                    bool is_set,
+                                                    float *r_values);
 using FloatPropertyRangeFunc = void (*)(
     PointerRNA *ptr, PropertyRNA *prop, float *min, float *max, float *softmin, float *softmax);
-using StringPropertyGetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, char *value);
+
+using StringPropertyGetFunc = std::string (*)(PointerRNA *ptr, PropertyRNA *prop);
 using StringPropertyLengthFunc = int (*)(PointerRNA *ptr, PropertyRNA *prop);
-using StringPropertySetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, const char *value);
+using StringPropertySetFunc = void (*)(PointerRNA *ptr,
+                                       PropertyRNA *prop,
+                                       const std::string &value);
+using StringPropertyGetTransformFunc = std::string (*)(PointerRNA *ptr,
+                                                       PropertyRNA *prop,
+                                                       const std::string &value,
+                                                       bool is_set);
+using StringPropertySetTransformFunc = std::string (*)(PointerRNA *ptr,
+                                                       PropertyRNA *prop,
+                                                       const std::string &new_value,
+                                                       const std::string &curr_value,
+                                                       bool is_set);
+using PointerPropertyGetFunc = PointerRNA (*)(PointerRNA *ptr);
+using PointerPropertySetFunc = void (*)(PointerRNA *ptr, PointerRNA value, ReportList *reports);
+using PointerPropertyTypeFunc = StructRNA *(*)(PointerRNA * ptr);
+
+using StructPathFunc = std::optional<std::string> (*)(const PointerRNA *ptr);
 
 struct StringPropertySearchVisitParams {
   /** Text being searched for. */
@@ -732,7 +882,7 @@ enum eStringPropertySearchFlag {
    */
   PROP_STRING_SEARCH_SUGGESTION = (1 << 2),
 };
-ENUM_OPERATORS(eStringPropertySearchFlag, PROP_STRING_SEARCH_SUGGESTION)
+ENUM_OPERATORS(eStringPropertySearchFlag)
 
 /**
  * \param C: context, may be NULL (in this case all available items should be shown).
@@ -749,7 +899,7 @@ using StringPropertySearchFunc =
              PointerRNA *ptr,
              PropertyRNA *prop,
              const char *edit_text,
-             blender::FunctionRef<void(StringPropertySearchVisitParams)> visit_fn);
+             FunctionRef<void(StringPropertySearchVisitParams)> visit_fn);
 
 /**
  * Returns an optional glob pattern (e.g. `*.png`) that can be passed to the file browser to filter
@@ -761,8 +911,14 @@ using StringPropertyPathFilterFunc = std::optional<std::string> (*)(const bConte
 
 using EnumPropertyGetFunc = int (*)(PointerRNA *ptr, PropertyRNA *prop);
 using EnumPropertySetFunc = void (*)(PointerRNA *ptr, PropertyRNA *prop, int value);
+using EnumPropertyGetTransformFunc = int (*)(PointerRNA *ptr,
+                                             PropertyRNA *prop,
+                                             int value,
+                                             bool is_set);
+using EnumPropertySetTransformFunc =
+    int (*)(PointerRNA *ptr, PropertyRNA *prop, int new_value, int curr_value, bool is_set);
 /* same as PropEnumItemFunc */
-using EnumPropertyItemFunc = const EnumPropertyItem *(*)(bContext *C,
+using EnumPropertyItemFunc = const EnumPropertyItem *(*)(bContext * C,
                                                          PointerRNA *ptr,
                                                          PropertyRNA *prop,
                                                          bool *r_free);
@@ -816,7 +972,7 @@ struct ParameterDynAlloc {
  *             <other RNA-defined parameters>);
  * </pre>
  */
-enum FunctionFlag {
+enum FunctionFlag : int32_t {
   /**
    * Pass ID owning 'self' data
    * (i.e. ptr->owner_id, might be same as self in case data is an ID...).
@@ -876,6 +1032,7 @@ enum FunctionFlag {
    */
   FUNC_FREE_POINTERS = (1 << 10),
 };
+ENUM_OPERATORS(FunctionFlag)
 
 using CallFunc = void (*)(bContext *C, ReportList *reports, PointerRNA *ptr, ParameterList *parms);
 
@@ -883,7 +1040,7 @@ struct FunctionRNA;
 
 /* Struct */
 
-enum StructFlag {
+enum StructFlag : int32_t {
   /** Indicates that this struct is an ID struct. */
   STRUCT_ID = (1 << 0),
   /**
@@ -892,7 +1049,12 @@ enum StructFlag {
    * assigned).
    */
   STRUCT_ID_REFCOUNT = (1 << 1),
-  /** defaults on, indicates when changes in members of a StructRNA should trigger undo steps. */
+  /**
+   * Defaults on, indicates when changes in members of a StructRNA should trigger undo steps.
+   *
+   * \note When unset (disabling undo)
+   * this can still be overridden per-property using the #PROP_FORCE_UNDO flag.
+   */
   STRUCT_UNDO = (1 << 2),
 
   /* internal flags */
@@ -915,7 +1077,19 @@ enum StructFlag {
    * So accessing the property should not read from the current context to derive values/limits.
    */
   STRUCT_NO_CONTEXT_WITHOUT_OWNER_ID = (1 << 11),
+  /**
+   * Set on the RNA definition meta-types (`Struct`, `Property` and their sub-types).
+   *
+   * A #PointerRNA of such a type refers to an RNA type/property *definition*,
+   * never to actual data, so its data callbacks must not be run.
+   * In this case #PointerRNA.data is the definition itself: a #StructRNA for a `Struct`
+   * type, a #PropertyRNA for a `Property` type (not the DNA data such a callback expects).
+   * A more efficient alternative to walking the type hierarchy
+   * checking for Struct or Property types, see: #161362.
+   */
+  STRUCT_RNA_DEFINITION = (1 << 12),
 };
+ENUM_OPERATORS(StructFlag)
 
 using StructValidateFunc = int (*)(PointerRNA *ptr, void *data, bool *have_function);
 using StructCallbackFunc = int (*)(bContext *C,
@@ -923,7 +1097,7 @@ using StructCallbackFunc = int (*)(bContext *C,
                                    FunctionRNA *func,
                                    ParameterList *list);
 using StructFreeFunc = void (*)(void *data);
-using StructRegisterFunc = StructRNA *(*)(Main *bmain,
+using StructRegisterFunc = StructRNA *(*)(Main * bmain,
                                           ReportList *reports,
                                           void *data,
                                           const char *identifier,
@@ -932,7 +1106,7 @@ using StructRegisterFunc = StructRNA *(*)(Main *bmain,
                                           StructFreeFunc free);
 /** Return true when `type` was successfully unregistered & freed. */
 using StructUnregisterFunc = bool (*)(Main *bmain, StructRNA *type);
-using StructInstanceFunc = void **(*)(PointerRNA *ptr);
+using StructInstanceFunc = void **(*)(PointerRNA * ptr);
 
 struct StructRNA;
 
@@ -969,7 +1143,11 @@ struct ExtensionRNA {
 struct DeprecatedRNA {
   /** Single line deprecation message, suggest alternatives where possible. */
   const char *note;
-  /** The released version this was deprecated. */
+  /**
+   * The released version this was deprecated.
+   * The value represents major, minor versions (sub-version isn't supported).
+   * Compatible with #Main::versionfile (e.g. `502` for `v5.2`).
+   */
   short version;
   /**
    * The version this will be removed.
@@ -996,5 +1174,7 @@ struct PrimitiveFloatRNA {
 struct PrimitiveBooleanRNA {
   bool value;
 };
+
+}  // namespace blender
 
 #endif /* __RNA_TYPES_H__ */

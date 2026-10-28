@@ -2,7 +2,11 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.h"
+/** \file
+ * \ingroup bke
+ */
+
+#include "BLI_listbase.hh"
 
 #include "DNA_object_types.h"
 
@@ -12,7 +16,6 @@
 
 #include "FN_multi_function_builder.hh"
 
-#include "attribute_access_intern.hh"
 #include "attribute_storage_access.hh"
 
 namespace blender::bke::curves {
@@ -100,14 +103,13 @@ static GAttributeReader reader_for_vertex_group_index(const CurvesGeometry &curv
   return {varray_for_deform_verts(dverts, vertex_group_index), AttrDomain::Point};
 }
 
-static GAttributeReader try_get_vertex_group(const void *owner, const StringRef attribute_id)
+static GAttributeReader try_get_vertex_group(const void *owner, const StringRef name)
 {
   const CurvesGeometry *curves = static_cast<const CurvesGeometry *>(owner);
   if (curves == nullptr) {
     return {};
   }
-  const int vertex_group_index = BKE_defgroup_name_index(&curves->vertex_group_names,
-                                                         attribute_id);
+  const int vertex_group_index = BKE_defgroup_name_index(&curves->vertex_group_names, name);
   if (vertex_group_index < 0) {
     return {};
   }
@@ -115,42 +117,18 @@ static GAttributeReader try_get_vertex_group(const void *owner, const StringRef 
   return reader_for_vertex_group_index(*curves, dverts, vertex_group_index);
 }
 
-static GAttributeWriter try_get_vertex_group_for_write(void *owner, const StringRef attribute_id)
+static GAttributeWriter try_get_vertex_group_for_write(void *owner, const StringRef name)
 {
   CurvesGeometry *curves = static_cast<CurvesGeometry *>(owner);
   if (curves == nullptr) {
     return {};
   }
-  const int vertex_group_index = BKE_defgroup_name_index(&curves->vertex_group_names,
-                                                         attribute_id);
+  const int vertex_group_index = BKE_defgroup_name_index(&curves->vertex_group_names, name);
   if (vertex_group_index < 0) {
     return {};
   }
   MutableSpan<MDeformVert> dverts = curves->deform_verts_for_write();
   return {varray_for_mutable_deform_verts(dverts, vertex_group_index), AttrDomain::Point};
-}
-
-static bool try_delete_vertex_group(void *owner, const StringRef name)
-{
-  CurvesGeometry *curves = static_cast<CurvesGeometry *>(owner);
-  if (curves == nullptr) {
-    return true;
-  }
-
-  int index;
-  bDeformGroup *group;
-  if (!BKE_defgroup_listbase_name_find(&curves->vertex_group_names, name, &index, &group)) {
-    return false;
-  }
-  BLI_remlink(&curves->vertex_group_names, group);
-  MEM_freeN(group);
-  if (curves->deform_verts().is_empty()) {
-    return true;
-  }
-
-  MutableSpan<MDeformVert> dverts = curves->deform_verts_for_write();
-  remove_defgroup_index(dverts, index);
-  return true;
 }
 
 static bool foreach_vertex_group(const void *owner, FunctionRef<void(const AttributeIter &)> fn)
@@ -161,12 +139,12 @@ static bool foreach_vertex_group(const void *owner, FunctionRef<void(const Attri
   }
   const AttributeAccessor accessor = curves->attributes();
   const Span<MDeformVert> dverts = curves->deform_verts();
-  int group_index = 0;
-  LISTBASE_FOREACH_INDEX (const bDeformGroup *, group, &curves->vertex_group_names, group_index) {
-    const auto get_fn = [&]() {
+
+  for (const auto [group_index, group] : curves->vertex_group_names.enumerate()) {
+    const auto get_fn = [&, group_index = group_index]() {
       return reader_for_vertex_group_index(*curves, dverts, group_index);
     };
-    AttributeIter iter{group->name, AttrDomain::Point, bke::AttrType::Float, get_fn};
+    AttributeIter iter{group.name, AttrDomain::Point, bke::AttrType::Float, get_fn};
     iter.is_builtin = false;
     iter.accessor = &accessor;
     fn(iter);
@@ -188,9 +166,6 @@ static const auto &builtin_attributes()
 
     AttrBuiltinInfo radius(AttrDomain::Point, AttrType::Float);
     map.add_new("radius", std::move(radius));
-
-    AttrBuiltinInfo id(AttrDomain::Point, AttrType::Int32);
-    map.add_new("id", std::move(id));
 
     AttrBuiltinInfo tilt(AttrDomain::Point, AttrType::Float);
     map.add_new("tilt", std::move(tilt));
@@ -294,7 +269,12 @@ static const auto &builtin_attributes()
   return attributes;
 }
 
-/** \} */
+static const auto &array_storage_required()
+{
+  static Set<StringRef> attributes{
+      "position", "handle_left", "handle_right", "nurbs_weight", "surface_uv_coordinate"};
+  return attributes;
+}
 
 static AttributeAccessorFunctions get_curves_accessor_functions()
 {
@@ -314,6 +294,18 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
   fn.get_builtin_default = [](const void * /*owner*/, StringRef name) -> GPointer {
     const AttrBuiltinInfo &info = builtin_attributes().lookup(name);
     return info.default_value;
+  };
+  fn.lookup_meta_data = [](const void *owner, StringRef name) -> std::optional<AttributeMetaData> {
+    const CurvesGeometry &curves = *static_cast<const CurvesGeometry *>(owner);
+    if (BKE_defgroup_name_index(&curves.vertex_group_names, name) != -1) {
+      return AttributeMetaData{AttrDomain::Point, AttrType::Float};
+    }
+    const AttributeStorage &storage = curves.attribute_storage.wrap();
+    const Attribute *attr = storage.lookup(name);
+    if (!attr) {
+      return std::nullopt;
+    }
+    return AttributeMetaData{attr->domain(), attr->data_type()};
   };
   fn.lookup = [](const void *owner, const StringRef name) -> GAttributeReader {
     const CurvesGeometry &curves = *static_cast<const CurvesGeometry *>(owner);
@@ -342,24 +334,26 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
                             const AttributeAccessor &accessor) {
     const CurvesGeometry &curves = *static_cast<const CurvesGeometry *>(owner);
 
-    const bool should_continue = foreach_vertex_group(
-        owner, [&](const AttributeIter &iter) { fn(iter); });
+    const bool should_continue = foreach_vertex_group(owner, fn);
     if (!should_continue) {
       return;
     }
 
     const AttributeStorage &storage = curves.attribute_storage.wrap();
-    storage.foreach_with_stop([&](const Attribute &attr) {
+    for (const Attribute &attr : storage) {
       const auto get_fn = [&]() {
         const int domain_size = get_domain_size(owner, attr.domain());
         return attribute_to_reader(attr, attr.domain(), domain_size);
       };
       AttributeIter iter(attr.name(), attr.domain(), attr.data_type(), get_fn);
       iter.is_builtin = builtin_attributes().contains(attr.name());
+      iter.storage_type = attr.storage_type();
       iter.accessor = &accessor;
       fn(iter);
-      return !iter.is_stopped();
-    });
+      if (iter.is_stopped()) {
+        break;
+      }
+    }
   };
   fn.lookup_validator = [](const void * /*owner*/, const StringRef name) -> AttributeValidator {
     const AttrBuiltinInfo *info = builtin_attributes().lookup_ptr(name);
@@ -386,7 +380,9 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
   fn.remove = [](void *owner, const StringRef name) -> bool {
     CurvesGeometry &curves = *static_cast<CurvesGeometry *>(owner);
 
-    if (try_delete_vertex_group(owner, name)) {
+    if (try_delete_vertex_group(
+            curves.vertex_group_names, name, [&]() { return curves.deform_verts_for_write(); }))
+    {
       return true;
     }
 
@@ -422,7 +418,40 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
     if (storage.lookup(name)) {
       return false;
     }
-    storage.add(name, domain, type, attribute_init_to_data(type, domain_size, initializer));
+    const bool array = array_storage_required().contains(name);
+    GList data = attribute_init_to_list(type, domain_size, initializer, array);
+    storage.add(name, domain, std::move(data));
+    if (initializer.type != AttributeInit::Type::Construct) {
+      if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {
+        (*fn)(owner);
+      }
+    }
+    return true;
+  };
+  fn.rename = [](void *owner, const Map<StringRef, StringRef> &name_map, bool overwrite) {
+    CurvesGeometry &curves = *static_cast<CurvesGeometry *>(owner);
+    return rename_attributes(
+        curves.attribute_storage.wrap(),
+        name_map,
+        overwrite,
+        builtin_attributes(),
+        array_storage_required(),
+        [&](const bke::AttrDomain domain) { return get_domain_size(owner, domain); },
+        &curves.vertex_group_names,
+        [&]() { return curves.deform_verts_for_write(); });
+  };
+  fn.assign_data = [](void *owner, StringRef name, const AttributeInit &initializer) {
+    CurvesGeometry &curves = *static_cast<CurvesGeometry *>(owner);
+    AttributeStorage &storage = curves.attribute_storage.wrap();
+    Attribute *attr = storage.lookup(name);
+    if (!attr) {
+      return false;
+    }
+    GList data = attribute_init_to_list(attr->data_type(),
+                                        get_domain_size(owner, attr->domain()),
+                                        initializer,
+                                        array_storage_required().contains(name));
+    attr->assign_data(std::move(data));
     if (initializer.type != AttributeInit::Type::Construct) {
       if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {
         (*fn)(owner);

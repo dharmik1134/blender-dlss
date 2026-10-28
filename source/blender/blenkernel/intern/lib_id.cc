@@ -18,6 +18,7 @@
 
 #include "CLG_log.h"
 
+#include "DNA_defs.h"
 #include "MEM_guardedalloc.h"
 
 /* all types are needed here, in order to do memory operations */
@@ -28,16 +29,16 @@
 #include "DNA_node_types.h"
 #include "DNA_workspace_types.h"
 
-#include "BLI_listbase.h"
-#include "BLI_utildefines.h"
+#include "BLI_listbase.hh"
+#include "BLI_utildefines.hh"
 
-#include "BLI_ghash.h"
-#include "BLI_linklist.h"
-#include "BLI_memarena.h"
+#include "BLI_ghash.hh"
+#include "BLI_linklist.hh"
+#include "BLI_memarena.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_string_utf8.h"
+#include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
 
 #include "BLT_translation.hh"
@@ -76,43 +77,45 @@
 // #define DEBUG_TIME
 
 #ifdef DEBUG_TIME
-#  include "BLI_time_utildefines.h"
+#  include "BLI_time_utildefines.hh"
 #endif
 
-using blender::Vector;
+namespace blender {
 
-using namespace blender::bke::id;
+using namespace bke::id;
 
 static CLG_LogRef LOG = {"lib.id"};
 
 IDTypeInfo IDType_ID_LINK_PLACEHOLDER = {
-    /*id_code*/ ID_LINK_PLACEHOLDER,
-    /*id_filter*/ 0,
-    /*dependencies_id_types*/ 0,
-    /*main_listbase_index*/ INDEX_ID_NULL,
-    /*struct_size*/ sizeof(ID),
-    /*name*/ "LinkPlaceholder",
-    /*name_plural*/ N_("link_placeholders"),
-    /*translation_context*/ BLT_I18NCONTEXT_ID_ID,
-    /*flags*/ IDTYPE_FLAGS_NO_COPY | IDTYPE_FLAGS_NO_LIBLINKING,
-    /*asset_type_info*/ nullptr,
+    .id_code = ID_LINK_PLACEHOLDER,
+    .id_filter = 0,
+    .dependencies_id_types = 0,
+    .main_listbase_index = INDEX_ID_NULL,
+    .struct_size = sizeof(ID),
+    .name = "LinkPlaceholder",
+    .name_plural = N_("link_placeholders"),
+    .translation_context = BLT_I18NCONTEXT_ID_ID,
+    .flags = IDTYPE_FLAGS_NO_COPY | IDTYPE_FLAGS_NO_LIBLINKING,
+    .asset_type_info = nullptr,
 
-    /*init_data*/ nullptr,
-    /*copy_data*/ nullptr,
-    /*free_data*/ nullptr,
-    /*make_local*/ nullptr,
-    /*foreach_id*/ nullptr,
-    /*foreach_cache*/ nullptr,
-    /*foreach_path*/ nullptr,
-    /*owner_pointer_get*/ nullptr,
+    .init_data = nullptr,
+    .copy_data = nullptr,
+    .free_data = nullptr,
+    .make_local = nullptr,
+    .foreach_id = nullptr,
+    .foreach_cache = nullptr,
+    .foreach_path = nullptr,
+    .foreach_working_space_color = nullptr,
+    .foreach_asset_weak_reference = nullptr,
+    .owner_pointer_get = nullptr,
 
-    /*blend_write*/ nullptr,
-    /*blend_read_data*/ nullptr,
-    /*blend_read_after_liblink*/ nullptr,
+    .blend_write = nullptr,
+    .blend_read_data = nullptr,
+    .blend_read_after_liblink = nullptr,
 
-    /*blend_read_undo_preserve*/ nullptr,
+    .blend_read_undo_preserve = nullptr,
 
-    /*lib_override_apply_post*/ nullptr,
+    .lib_override_apply_post = nullptr,
 };
 
 /* GS reads the memory pointed at in a specific ordering.
@@ -126,8 +129,7 @@ IDTypeInfo IDType_ID_LINK_PLACEHOLDER = {
  * absolute, in which case it is not altered.
  */
 static bool lib_id_library_local_paths_callback(BPathForeachPathData *bpath_data,
-                                                char *path_dst,
-                                                size_t path_dst_maxncpy,
+                                                MutableCStr path_dst,
                                                 const char *path_src)
 {
   const char **data = static_cast<const char **>(bpath_data->user_data);
@@ -150,7 +152,7 @@ static bool lib_id_library_local_paths_callback(BPathForeachPathData *bpath_data
      * because it won't work for paths that start with `//../` */
     BLI_path_normalize(filepath);
     BLI_path_rel(filepath, base_new);
-    BLI_strncpy(path_dst, filepath, path_dst_maxncpy);
+    STRNCPY(path_dst, filepath);
     return true;
   }
 
@@ -164,8 +166,8 @@ static bool lib_id_library_local_paths_callback(BPathForeachPathData *bpath_data
  *
  * This function can be used to remap paths in both directions. Typically, an ID comes from a
  * library and is made local (`lib_to` is then `nullptr`). But an ID can also be moved from current
- * Main into a library (`lib_from is then `nullptr`), or between two libraries (both `lib_to` and
- * `lib_from` are provided then).
+ * Main into a library (`lib_from` is then `nullptr`), or between two libraries
+ * (both `lib_to` and `lib_from` are provided then).
  *
  * \param lib_to: The library into which the id is moved to
  * (used to get the destination root* path). If `nullptr`, the current #Main::filepath is used.
@@ -186,7 +188,7 @@ static void lib_id_library_local_paths(Main *bmain, Library *lib_to, Library *li
   path_data.bmain = bmain;
   path_data.callback_function = lib_id_library_local_paths_callback;
   path_data.flag = BKE_BPATH_FOREACH_PATH_SKIP_MULTIFILE;
-  path_data.user_data = (void *)bpath_user_data;
+  path_data.user_data = static_cast<void *>(bpath_user_data);
   BKE_bpath_foreach_path_id(&path_data, id);
 }
 
@@ -217,12 +219,14 @@ void BKE_lib_id_clear_library_data(Main *bmain, ID *id, const int flags)
 
   id_fake_user_clear(id);
 
+  MEM_SAFE_DELETE(id->library_weak_reference);
+
   id->lib = nullptr;
   id->tag &= ~(ID_TAG_INDIRECT | ID_TAG_EXTERN);
-  id->flag &= ~ID_FLAG_INDIRECT_WEAK_LINK;
+  id->flag &= ~(ID_FLAG_INDIRECT_WEAK_LINK | ID_FLAG_LINKED_AND_PACKED);
   if (id_in_mainlist) {
     IDNewNameResult result = BKE_id_new_name_validate(*bmain,
-                                                      *which_libbase(bmain, GS(id->name)),
+                                                      *which_libbase(bmain, id->id_type()),
                                                       *id,
                                                       nullptr,
                                                       IDNewNameMode::RenameExistingNever,
@@ -257,6 +261,11 @@ void BKE_lib_id_clear_library_data(Main *bmain, ID *id, const int flags)
     }
   }
 
+  /* Ensure that the deep-hash is reset when making an ID local (in case it was previously a packed
+   * linked ID), as this is by definition not a valid deep-hash anymore (that ID is now a fully
+   * independent copy living in another blend-file). */
+  id->deep_hash = {};
+
   /* We need to tag this IDs and all of its users, conceptually new local ID and original linked
    * ones are two completely different data-blocks that were virtually remapped, even though in
    * reality they remain the same data. For undo this info is critical now. */
@@ -270,7 +279,7 @@ void BKE_lib_id_clear_library_data(Main *bmain, ID *id, const int flags)
 
   /* Internal shape key blocks inside data-blocks also stores id->lib,
    * make sure this stays in sync (note that we do not need any explicit handling for real EMBEDDED
-   * IDs here, this is down automatically in `lib_id_expand_local_cb()`. */
+   * IDs here, this is down automatically in `lib_id_expand_local_cb()`). */
   Key *key = BKE_key_from_id(id);
   if (key != nullptr) {
     BKE_lib_id_clear_library_data(bmain, &key->id, flags);
@@ -281,15 +290,85 @@ void BKE_lib_id_clear_library_data(Main *bmain, ID *id, const int flags)
   DEG_relations_tag_update(bmain);
 }
 
-void id_lib_extern(ID *id)
+/* TODO:
+ * - Make this public API?
+ * - Add more status to keep in sync?
+ *   - ID_FLAG_LINKED_AND_PACKED, ID_FLAG_FAKEUSER, ID_FLAG_CLIPBOARD_MARK ?
+ *   - ID_TAG_RUNTIME, ID_TAG_MISSING, ID_TAG_NEW, ID_TAG_PRE_EXISTING, ID_TAG_TEMP_MAIN,
+ *     ID_TAG_NO_MAIN, ID_TAG_NO_USER_REFCOUNT ?
+ */
+static void propagate_status_to_embedded_ids(ID &id)
+{
+  auto propagate_status_fn = [&id](ID &embedded_id) -> void {
+    constexpr eID_Flag FLAGS_TO_SYNC = ID_FLAG_INDIRECT_WEAK_LINK;
+    constexpr eID_Tag TAGS_TO_SYNC = (ID_TAG_EXTERN | ID_TAG_INDIRECT);
+
+    BLI_assert(embedded_id.flag & ID_FLAG_EMBEDDED_DATA);
+    BLI_assert(embedded_id.lib == id.lib);
+
+    embedded_id.flag &= ~FLAGS_TO_SYNC;
+    embedded_id.flag |= (id.flag & FLAGS_TO_SYNC);
+    embedded_id.tag &= ~TAGS_TO_SYNC;
+    embedded_id.tag |= (id.tag & TAGS_TO_SYNC);
+  };
+
+  bNodeTree *ntree = bke::node_tree_from_id(&id);
+  if (ntree) {
+    propagate_status_fn(ntree->id);
+  }
+  if (id.id_type() == ID_SCE) {
+    Collection *master_collection = id_cast<Scene &>(id).master_collection;
+    if (master_collection) {
+      propagate_status_fn(master_collection->id);
+    }
+  }
+}
+
+void id_lib_extern(ID *id, const bool enforce_fix)
 {
   if (id && ID_IS_LINKED(id)) {
-    BLI_assert(BKE_idtype_idcode_is_linkable(GS(id->name)));
-    if (id->tag & ID_TAG_INDIRECT) {
+#ifndef NDEBUG
+    if (!enforce_fix) {
+      const eID_Tag linked_tags = eID_Tag(id->tag & (ID_TAG_EXTERN | ID_TAG_INDIRECT));
+      BLI_assert_msg(
+          linked_tags != (ID_TAG_EXTERN | ID_TAG_INDIRECT),
+          "A linked ID must never be both directly and indirectly linked at the same time.");
+      BLI_assert_msg(linked_tags != 0,
+                     "A linked ID must always be either directly or indirectly linked.");
+    }
+#endif
+
+    /* Note: non-linkable IDs can be directly linked in case they are linked packed. */
+    BLI_assert(BKE_idtype_idcode_is_linkable(id->id_type()) || ID_IS_PACKED(id));
+    if ((id->tag & ID_TAG_INDIRECT) != 0 || enforce_fix) {
       id->tag &= ~ID_TAG_INDIRECT;
       id->flag &= ~ID_FLAG_INDIRECT_WEAK_LINK;
       id->tag |= ID_TAG_EXTERN;
       id->lib->runtime->parent = nullptr;
+      propagate_status_to_embedded_ids(*id);
+    }
+  }
+}
+
+void id_lib_indirect(ID *id, const bool enforce_fix)
+{
+  if (id && ID_IS_LINKED(id)) {
+#ifndef NDEBUG
+    if (!enforce_fix) {
+      const eID_Tag linked_tags = eID_Tag(id->tag & (ID_TAG_EXTERN | ID_TAG_INDIRECT));
+      BLI_assert_msg(
+          linked_tags != (ID_TAG_EXTERN | ID_TAG_INDIRECT),
+          "A linked ID must never be both directly and indirectly linked at the same time.");
+      BLI_assert_msg(linked_tags != 0,
+                     "A linked ID must always be either directly or indirectly linked.");
+    }
+#endif
+
+    if ((id->tag & ID_TAG_EXTERN) != 0 || enforce_fix) {
+      id->tag &= ~ID_TAG_EXTERN;
+      id->tag |= ID_TAG_INDIRECT;
+      /* Do not clear library parent info here, it might have already been set to correct value. */
+      propagate_status_to_embedded_ids(*id);
     }
   }
 }
@@ -297,9 +376,10 @@ void id_lib_extern(ID *id)
 void id_lib_indirect_weak_link(ID *id)
 {
   if (id && ID_IS_LINKED(id)) {
-    BLI_assert(BKE_idtype_idcode_is_linkable(GS(id->name)));
+    BLI_assert(BKE_idtype_idcode_is_linkable(id->id_type()) || ID_IS_PACKED(id));
     if (id->tag & ID_TAG_INDIRECT) {
       id->flag |= ID_FLAG_INDIRECT_WEAK_LINK;
+      propagate_status_to_embedded_ids(*id);
     }
   }
 }
@@ -363,7 +443,7 @@ void id_us_min(ID *id)
     const int limit = ID_FAKE_USERS(id);
 
     if (id->us <= limit) {
-      if (!ID_TYPE_IS_DEPRECATED(GS(id->name))) {
+      if (!ID_TYPE_IS_DEPRECATED(id->id_type())) {
         /* Do not assert on deprecated ID types, we cannot really ensure that their ID
          * reference-counting is valid. */
         CLOG_ERROR(&LOG,
@@ -421,12 +501,12 @@ void BKE_id_newptr_and_tag_clear(ID *id)
   if (key != nullptr) {
     BKE_id_newptr_and_tag_clear(&key->id);
   }
-  bNodeTree *ntree = blender::bke::node_tree_from_id(id);
+  bNodeTree *ntree = bke::node_tree_from_id(id);
   if (ntree != nullptr) {
     BKE_id_newptr_and_tag_clear(&ntree->id);
   }
-  if (GS(id->name) == ID_SCE) {
-    Collection *master_collection = ((Scene *)id)->master_collection;
+  if (id->id_type() == ID_SCE) {
+    Collection *master_collection = (id_cast<Scene *>(id))->master_collection;
     if (master_collection != nullptr) {
       BKE_id_newptr_and_tag_clear(&master_collection->id);
     }
@@ -464,7 +544,7 @@ static int lib_id_expand_local_cb(LibraryIDLinkCallbackData *cb_data)
    * Just skip it, shape key can only be either indirectly linked, or fully local, period.
    * And let's curse one more time that stupid useless shape-key ID type! */
   if (*id_pointer && *id_pointer != self_id &&
-      BKE_idtype_idcode_is_linkable(GS((*id_pointer)->name)))
+      BKE_idtype_idcode_is_linkable((*id_pointer)->id_type()))
   {
     id_lib_extern(*id_pointer);
   }
@@ -481,6 +561,13 @@ void BKE_lib_id_expand_local(Main *bmain, ID *id, const int flags)
 void lib_id_copy_ensure_local(Main *bmain, const ID *old_id, ID *new_id, const int flags)
 {
   if (ID_IS_LINKED(old_id)) {
+    /* For packed linked data copied into local IDs in Main, assume that they are no more related
+     * to their original library source, and clear their deep-hash.
+     *
+     * NOTE: In case more control is needed over that behavior in the future, a new flag can be
+     * added instead. */
+    new_id->deep_hash = {};
+
     BKE_lib_id_expand_local(bmain, new_id, flags);
     lib_id_library_local_paths(bmain, nullptr, old_id->lib, new_id);
   }
@@ -561,14 +648,13 @@ void BKE_lib_id_make_local_generic(Main *bmain, ID *id, const int flags)
       if (key && key_new) {
         ID_NEW_SET(key, key_new);
       }
-      bNodeTree *ntree = blender::bke::node_tree_from_id(id),
-                *ntree_new = blender::bke::node_tree_from_id(id_new);
+      bNodeTree *ntree = bke::node_tree_from_id(id), *ntree_new = bke::node_tree_from_id(id_new);
       if (ntree && ntree_new) {
         ID_NEW_SET(ntree, ntree_new);
       }
-      if (GS(id->name) == ID_SCE) {
-        Collection *master_collection = ((Scene *)id)->master_collection,
-                   *master_collection_new = ((Scene *)id_new)->master_collection;
+      if (id->id_type() == ID_SCE) {
+        Collection *master_collection = (id_cast<Scene *>(id))->master_collection,
+                   *master_collection_new = (id_cast<Scene *>(id_new))->master_collection;
         if (master_collection && master_collection_new) {
           ID_NEW_SET(master_collection, master_collection_new);
         }
@@ -589,6 +675,10 @@ bool BKE_lib_id_make_local(Main *bmain, ID *id, const int flags)
   /* Skip indirectly linked IDs, unless the whole library is made local, or handling them is
    * explicitly requested. */
   if (!(lib_local || (flags & LIB_ID_MAKELOCAL_INDIRECT) != 0) && (id->tag & ID_TAG_INDIRECT)) {
+    return false;
+  }
+
+  if ((flags & LIB_ID_MAKELOCAL_LINKEDPACKED_KEEP) != 0 && ID_IS_PACKED(id)) {
     return false;
   }
 
@@ -654,7 +744,7 @@ bool BKE_id_copy_is_allowed(const ID *id)
 {
 #define LIB_ID_TYPES_NOCOPY ID_LI, ID_SCR, ID_WM, ID_WS /* Not supported */
 
-  return !ID_TYPE_IS_DEPRECATED(GS(id->name)) && !ELEM(GS(id->name), LIB_ID_TYPES_NOCOPY);
+  return !ID_TYPE_IS_DEPRECATED(id->id_type()) && !ELEM(id->id_type(), LIB_ID_TYPES_NOCOPY);
 
 #undef LIB_ID_TYPES_NOCOPY
 }
@@ -679,9 +769,6 @@ ID *BKE_id_copy_in_lib(Main *bmain,
       /* Invalid case, already caught by the assert above. */
       return nullptr;
     }
-    /* Allow some garbage non-initialized memory to go in, and clean it up here. */
-    const size_t size = BKE_libblock_get_alloc_info(GS(id->name), nullptr);
-    memset(newid, 0, size);
   }
 
   /* Early output if source is nullptr. */
@@ -729,11 +816,6 @@ ID *BKE_id_copy_in_lib(Main *bmain,
    * XXX TODO: is this behavior OK, or should we need a separate flag to control that? */
   if ((flag & LIB_ID_CREATE_NO_MAIN) == 0) {
     BLI_assert(!owner_library || newid->lib == *owner_library);
-    /* Expanding local linked ID usages should never be needed with embedded IDs - this will be
-     * handled together with their owner ID copying code. */
-    if (!ID_IS_LINKED(newid) && (newid->flag & ID_FLAG_EMBEDDED_DATA) == 0) {
-      lib_id_copy_ensure_local(bmain, id, newid, 0);
-    }
     /* If the ID was copied into a library, ensure paths are properly remapped, and that it has a
      * 'linked' tag set. */
     if (ID_IS_LINKED(newid)) {
@@ -744,7 +826,13 @@ ID *BKE_id_copy_in_lib(Main *bmain,
         newid->tag |= ID_TAG_EXTERN;
       }
     }
+    /* Expanding local linked ID usages should never be needed with embedded IDs - this will be
+     * handled together with their owner ID copying code. */
+    else if ((newid->flag & ID_FLAG_EMBEDDED_DATA) == 0) {
+      lib_id_copy_ensure_local(bmain, id, newid, 0);
+    }
   }
+
   else {
     /* NOTE: Do not call `ensure_local` for IDs copied outside of Main, even if they do become
      * local.
@@ -793,8 +881,8 @@ ID *BKE_id_copy_for_duplicate(Main *bmain,
     ID_NEW_SET(id, id_new);
 
     /* Shape keys are always copied with their owner ID, by default. */
-    ID *key_new = (ID *)BKE_key_from_id(id_new);
-    ID *key = (ID *)BKE_key_from_id(id);
+    ID *key_new = id_cast<ID *>(BKE_key_from_id(id_new));
+    ID *key = id_cast<ID *>(BKE_key_from_id(id));
     if (key != nullptr) {
       ID_NEW_SET(key, key_new);
     }
@@ -883,7 +971,7 @@ void BKE_id_move_to_same_lib(Main &bmain, ID &id, const ID &owner_id)
   id.lib = owner_id.lib;
   id.tag |= ID_TAG_INDIRECT;
 
-  ListBase &lb = *which_libbase(&bmain, GS(id.name));
+  ListBaseT<ID> &lb = *which_libbase(&bmain, id.id_type());
   BKE_id_new_name_validate(
       bmain, lb, id, BKE_id_name(id), IDNewNameMode::RenameExistingNever, true);
 }
@@ -950,17 +1038,17 @@ static void id_swap(Main *bmain,
   }
 
   id_embedded_swap(bmain,
-                   (ID **)blender::bke::node_tree_ptr_from_id(id_a),
-                   (ID **)blender::bke::node_tree_ptr_from_id(id_b),
+                   reinterpret_cast<ID **>(bke::node_tree_ptr_from_id(id_a)),
+                   reinterpret_cast<ID **>(bke::node_tree_ptr_from_id(id_b)),
                    do_full_id,
                    remapper_id_a,
                    remapper_id_b);
-  if (GS(id_a->name) == ID_SCE) {
-    Scene *scene_a = (Scene *)id_a;
-    Scene *scene_b = (Scene *)id_b;
+  if (id_a->id_type() == ID_SCE) {
+    Scene *scene_a = id_cast<Scene *>(id_a);
+    Scene *scene_b = id_cast<Scene *>(id_b);
     id_embedded_swap(bmain,
-                     (ID **)&scene_a->master_collection,
-                     (ID **)&scene_b->master_collection,
+                     reinterpret_cast<ID **>(&scene_a->master_collection),
+                     reinterpret_cast<ID **>(&scene_b->master_collection),
                      do_full_id,
                      remapper_id_a,
                      remapper_id_b);
@@ -994,7 +1082,7 @@ static void id_swap(Main *bmain,
      *   WMs cannot be animated.
      * - Palette undo code (`palette_undo_preserve()`). Fine because palettes
      *   cannot be animated. */
-    blender::bke::animdata::action_slots_user_cache_invalidate(*bmain);
+    bke::animdata::action_slots_user_cache_invalidate(*bmain);
   }
 
   if (input_remapper_id_a == nullptr && remapper_id_a != nullptr) {
@@ -1067,8 +1155,12 @@ bool id_single_user(bContext *C, ID *id, PointerRNA *ptr, PropertyRNA *prop)
       newid = BKE_id_copy_ex(bmain, id, nullptr, LIB_ID_COPY_DEFAULT | LIB_ID_COPY_ACTIONS);
       if (newid != nullptr) {
         /* us is 1 by convention with new IDs, but RNA_property_pointer_set
-         * will also increment it, decrement it here. */
+         * will also increment it if it's a user-reference-counting usage, decrement it here. */
         id_us_min(newid);
+        /* 'Never unused' IDs types should always have an extra 'virtual' user ensured. */
+        if (BKE_idtype_get_info_from_id(newid)->flags & IDTYPE_FLAGS_NEVER_UNUSED) {
+          id_us_ensure_real(newid);
+        }
 
         /* assign copy */
         PointerRNA idptr = RNA_id_pointer_create(newid);
@@ -1128,7 +1220,19 @@ void BKE_libblock_management_main_add(Main *bmain, void *idv)
     BKE_library_foreach_ID_link(bmain, id, libblock_management_us_plus, nullptr, IDWALK_NOP);
   }
 
-  ListBase *lb = which_libbase(bmain, GS(id->name));
+  if (ID_IS_PACKED(id)) {
+    BLI_assert(ID_IS_LINKED(id));
+    if ((id->lib->flag & LIBRARY_FLAG_IS_ARCHIVE) == 0) {
+      /* If the packed ID is currently using a regular library, find or create a suitable archive
+       * one, and assign it to the id before adding it to the Main. */
+      bool is_new_;
+      Library *archive_lib = bke::library::ensure_archive_library(
+          *bmain, *id, *id->lib, id->deep_hash, is_new_);
+      id->lib = archive_lib;
+    }
+  }
+
+  ListBaseT<ID> *lb = which_libbase(bmain, id->id_type());
   BKE_main_lock(bmain);
   BLI_addtail(lb, id);
   /* We need to allow adding extra datablocks into libraries too, e.g. to support generating new
@@ -1153,7 +1257,7 @@ void BKE_libblock_management_main_remove(Main *bmain, void *idv)
 
   /* For now, allow userrefcounting IDs to get out of Main - can be handy in some cases... */
 
-  ListBase *lb = which_libbase(bmain, GS(id->name));
+  ListBaseT<ID> *lb = which_libbase(bmain, id->id_type());
   BKE_main_lock(bmain);
   BLI_remlink(lb, id);
   BKE_main_namemap_remove_id(*bmain, *id);
@@ -1187,17 +1291,17 @@ void BKE_libblock_management_usercounts_clear(Main *bmain, void *idv)
   id->tag |= ID_TAG_NO_USER_REFCOUNT;
 }
 
-void BKE_main_id_tag_listbase(ListBase *lb, const int tag, const bool value)
+void BKE_main_id_tag_listbase(ListBaseT<ID> *lb, const int tag, const bool value)
 {
   ID *id;
   if (value) {
-    for (id = static_cast<ID *>(lb->first); id; id = static_cast<ID *>(id->next)) {
+    for (id = lb->first(); id; id = static_cast<ID *>(id->next)) {
       id->tag |= tag;
     }
   }
   else {
     const int ntag = ~tag;
-    for (id = static_cast<ID *>(lb->first); id; id = static_cast<ID *>(id->next)) {
+    for (id = lb->first(); id; id = static_cast<ID *>(id->next)) {
       id->tag &= ntag;
     }
   }
@@ -1205,7 +1309,7 @@ void BKE_main_id_tag_listbase(ListBase *lb, const int tag, const bool value)
 
 void BKE_main_id_tag_idcode(Main *mainvar, const short type, const int tag, const bool value)
 {
-  ListBase *lb = which_libbase(mainvar, type);
+  ListBaseT<ID> *lb = which_libbase(mainvar, type);
 
   BKE_main_id_tag_listbase(lb, tag, value);
 }
@@ -1219,17 +1323,17 @@ void BKE_main_id_tag_all(Main *mainvar, const int tag, const bool value)
   }
 }
 
-void BKE_main_id_flag_listbase(ListBase *lb, const int flag, const bool value)
+void BKE_main_id_flag_listbase(ListBaseT<ID> *lb, const int flag, const bool value)
 {
   ID *id;
   if (value) {
-    for (id = static_cast<ID *>(lb->first); id; id = static_cast<ID *>(id->next)) {
+    for (id = lb->first(); id; id = static_cast<ID *>(id->next)) {
       id->tag |= flag;
     }
   }
   else {
     const int nflag = ~flag;
-    for (id = static_cast<ID *>(lb->first); id; id = static_cast<ID *>(id->next)) {
+    for (id = lb->first(); id; id = static_cast<ID *>(id->next)) {
       id->tag &= nflag;
     }
   }
@@ -1244,11 +1348,11 @@ void BKE_main_id_flag_all(Main *bmain, const int flag, const bool value)
   }
 }
 
-void BKE_main_id_repair_duplicate_names_listbase(Main *bmain, ListBase *lb)
+void BKE_main_id_repair_duplicate_names_listbase(Main *bmain, ListBaseT<ID> *lb)
 {
   int lb_len = 0;
-  LISTBASE_FOREACH (ID *, id, lb) {
-    if (!ID_IS_LINKED(id)) {
+  for (ID &id : *lb) {
+    if (!ID_IS_LINKED(&id)) {
       lb_len += 1;
     }
   }
@@ -1257,23 +1361,22 @@ void BKE_main_id_repair_duplicate_names_listbase(Main *bmain, ListBase *lb)
   }
 
   /* Fill an array because renaming sorts. */
-  ID **id_array = MEM_malloc_arrayN<ID *>(size_t(lb_len), __func__);
-  GSet *gset = BLI_gset_str_new_ex(__func__, lb_len);
+  ID **id_array = MEM_new_array_uninitialized<ID *>(size_t(lb_len), __func__);
+  Set<StringRef> name_set;
   int i = 0;
-  LISTBASE_FOREACH (ID *, id, lb) {
-    if (!ID_IS_LINKED(id)) {
-      id_array[i] = id;
+  for (ID &id : *lb) {
+    if (!ID_IS_LINKED(&id)) {
+      id_array[i] = &id;
       i++;
     }
   }
   for (i = 0; i < lb_len; i++) {
-    if (!BLI_gset_add(gset, BKE_id_name(*id_array[i]))) {
+    if (!name_set.add(BKE_id_name(*id_array[i]))) {
       BKE_id_new_name_validate(
           *bmain, *lb, *id_array[i], nullptr, IDNewNameMode::RenameExistingNever, false);
     }
   }
-  BLI_gset_free(gset, nullptr);
-  MEM_freeN(id_array);
+  MEM_delete(id_array);
 }
 
 void BKE_main_lib_objects_recalc_all(Main *bmain)
@@ -1281,9 +1384,7 @@ void BKE_main_lib_objects_recalc_all(Main *bmain)
   Object *ob;
 
   /* flag for full recalc */
-  for (ob = static_cast<Object *>(bmain->objects.first); ob;
-       ob = static_cast<Object *>(ob->id.next))
-  {
+  for (ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
     if (ID_IS_LINKED(ob)) {
       DEG_id_tag_update(&ob->id, ID_RECALC_TRANSFORM | ID_RECALC_GEOMETRY | ID_RECALC_ANIMATION);
     }
@@ -1294,13 +1395,20 @@ void BKE_main_lib_objects_recalc_all(Main *bmain)
 
 /* *********** ALLOC AND FREE *****************
  *
- * BKE_libblock_free(ListBase *lb, ID *id )
+ * BKE_libblock_free(ListBaseT<ID> *lb, ID *id )
  * provide a list-basis and data-block, but only ID is read
  *
- * void *BKE_libblock_alloc(ListBase *lb, type, name)
+ * void *BKE_libblock_alloc(ListBaseT<ID> *lb, type, name)
  * inserts in list and returns a new ID
  *
  * **************************** */
+
+void BKE_libblock_runtime_ensure(ID &id)
+{
+  if (!id.runtime) {
+    id.runtime = MEM_new<bke::id::ID_Runtime>(__func__);
+  }
+}
 
 size_t BKE_libblock_get_alloc_info(short type, const char **r_name)
 {
@@ -1324,7 +1432,8 @@ ID *BKE_libblock_alloc_notest(short type)
   const char *name;
   size_t size = BKE_libblock_get_alloc_info(type, &name);
   if (size != 0) {
-    return static_cast<ID *>(MEM_callocN(size, name));
+    ID *id = static_cast<ID *>(MEM_new_zeroed(size, name));
+    return id;
   }
   BLI_assert_msg(0, "Request to allocate unknown data type");
   return nullptr;
@@ -1341,6 +1450,7 @@ void *BKE_libblock_alloc_in_lib(Main *bmain,
   BLI_assert((flag & LIB_ID_CREATE_NO_MAIN) != 0 || (flag & LIB_ID_CREATE_LOCAL) == 0);
 
   ID *id = BKE_libblock_alloc_notest(type);
+  BKE_libblock_runtime_ensure(*id);
 
   if (id) {
     if ((flag & LIB_ID_CREATE_NO_MAIN) != 0) {
@@ -1354,7 +1464,7 @@ void *BKE_libblock_alloc_in_lib(Main *bmain,
     }
 
     id->icon_id = 0;
-    *((short *)id->name) = type;
+    *(reinterpret_cast<short *>(id->name)) = type;
     if ((flag & LIB_ID_CREATE_NO_USER_REFCOUNT) == 0) {
       id->us = 1;
     }
@@ -1362,7 +1472,7 @@ void *BKE_libblock_alloc_in_lib(Main *bmain,
       /* Note that 2.8x versioning has tested not to cause conflicts. Node trees are
        * skipped in this check to allow adding a geometry node tree for versioning. */
       BLI_assert(bmain->is_locked_for_linking == false || ELEM(type, ID_WS, ID_GR, ID_NT));
-      ListBase *lb = which_libbase(bmain, type);
+      ListBaseT<ID> *lb = which_libbase(bmain, type);
 
       /* This is important in "read-file do-version after lib-link" context mainly, but is a good
        * behavior for consistency in general: ID created for a Main should get that main's current
@@ -1409,8 +1519,19 @@ void *BKE_libblock_alloc_in_lib(Main *bmain,
       }
     }
     else {
-      BLI_strncpy(id->name + 2, name, sizeof(id->name) - 2);
+      STRNCPY(MutableCStr(id->name).drop_front(2), name);
       id->lib = owner_library ? *owner_library : nullptr;
+    }
+
+    /* When creating an ID in a library, ensure it is properly tagged as either directly or
+     * indirectly linked.
+     *
+     * Note: Using the library parent here to decide if the type of linking is somewhat weak, but
+     * there is no other info at this level. In any case, this status is reset/re-validated on file
+     * save and read, and caller code is free to reset this value to its liking using
+     * `id_lib_extern`/`id_lib_indirect`. */
+    if (ID_IS_LINKED(id)) {
+      id->tag |= (id->lib->runtime->parent) ? ID_TAG_INDIRECT : ID_TAG_EXTERN;
     }
 
     /* We also need to ensure a valid `session_uid` for some non-main data (like embedded IDs).
@@ -1445,10 +1566,10 @@ void BKE_libblock_init_empty(ID *id)
 
 void BKE_libblock_runtime_reset_remapping_status(ID *id)
 {
-  id->runtime.remap.status = 0;
-  id->runtime.remap.skipped_refcounted = 0;
-  id->runtime.remap.skipped_direct = 0;
-  id->runtime.remap.skipped_indirect = 0;
+  id->runtime->remap.status = 0;
+  id->runtime->remap.skipped_refcounted = 0;
+  id->runtime->remap.skipped_direct = 0;
+  id->runtime->remap.skipped_indirect = 0;
 }
 
 /* ********** ID session-wise UID management. ********** */
@@ -1461,7 +1582,7 @@ void BKE_lib_libblock_session_uid_ensure(ID *id)
     id->session_uid = atomic_add_and_fetch_uint32(&global_session_uid, 1);
     /* In case overflow happens, still assign a valid ID. This way opening files many times works
      * correctly. */
-    if (UNLIKELY(id->session_uid == MAIN_ID_SESSION_UID_UNSET)) {
+    if (id->session_uid == MAIN_ID_SESSION_UID_UNSET) [[unlikely]] {
       id->session_uid = atomic_add_and_fetch_uint32(&global_session_uid, 1);
     }
   }
@@ -1548,17 +1669,21 @@ void BKE_libblock_copy_in_lib(Main *bmain,
       ((owner_library && *owner_library) ? (ID_TAG_EXTERN | ID_TAG_INDIRECT) : 0);
 
   if ((flag & LIB_ID_CREATE_NO_ALLOCATE) != 0) {
-    /* `new_id_p` already contains pointer to allocated memory. */
-    /* TODO: do we want to memset(0) whole mem before filling it? */
+    /* `new_id_p` already contains pointer to allocated memory.
+     * Clear and initialize it similar to BKE_libblock_alloc_in_lib. */
+    const size_t size = BKE_libblock_get_alloc_info(id->id_type(), nullptr);
+    memset(static_cast<void *>(new_id), 0, size);
+    BKE_libblock_runtime_ensure(*new_id);
     STRNCPY(new_id->name, id->name);
     new_id->us = 0;
     new_id->tag |= ID_TAG_NOT_ALLOCATED | ID_TAG_NO_MAIN | ID_TAG_NO_USER_REFCOUNT;
     new_id->lib = owner_library ? *owner_library : id->lib;
-    /* TODO: Do we want/need to copy more from ID struct itself? */
+    /* TODO: Is this entirely consistent with BKE_libblock_alloc_in_lib, and can we
+     * deduplicate the initialization code? */
   }
   else {
     new_id = static_cast<ID *>(
-        BKE_libblock_alloc_in_lib(bmain, owner_library, GS(id->name), BKE_id_name(*id), flag));
+        BKE_libblock_alloc_in_lib(bmain, owner_library, id->id_type(), BKE_id_name(*id), flag));
   }
   BLI_assert(new_id != nullptr);
 
@@ -1569,11 +1694,11 @@ void BKE_libblock_copy_in_lib(Main *bmain,
     new_id->tag &= ~ID_TAG_COPIED_ON_EVAL;
   }
 
-  const size_t id_len = BKE_libblock_get_alloc_info(GS(new_id->name), nullptr);
+  const size_t id_len = BKE_libblock_get_alloc_info(new_id->id_type(), nullptr);
   const size_t id_offset = sizeof(ID);
   if (int(id_len) - int(id_offset) > 0) { /* signed to allow neg result */ /* XXX ????? */
-    const char *cp = (const char *)id;
-    char *cpn = (char *)new_id;
+    const char *cp = reinterpret_cast<const char *>(id);
+    char *cpn = reinterpret_cast<char *>(new_id);
 
     memcpy(cpn + id_offset, cp + id_offset, id_len - id_offset);
   }
@@ -1631,7 +1756,7 @@ void BKE_libblock_copy_in_lib(Main *bmain,
   }
 
   if (id_can_have_animdata(new_id)) {
-    IdAdtTemplate *iat = (IdAdtTemplate *)new_id;
+    IdAdtTemplate *iat = reinterpret_cast<IdAdtTemplate *>(new_id);
 
     /* the duplicate should get a copy of the animdata */
     if ((flag & LIB_ID_COPY_NO_ANIMDATA) == 0) {
@@ -1653,7 +1778,15 @@ void BKE_libblock_copy_in_lib(Main *bmain,
   }
 
   if ((flag & LIB_ID_CREATE_NO_DEG_TAG) == 0 && (flag & LIB_ID_CREATE_NO_MAIN) == 0) {
-    DEG_id_type_tag(bmain, GS(new_id->name));
+    DEG_id_type_tag(bmain, new_id->id_type());
+  }
+
+  if (owner_library && *owner_library && ((*owner_library)->flag & LIBRARY_FLAG_IS_ARCHIVE) != 0) {
+    new_id->flag |= ID_FLAG_LINKED_AND_PACKED;
+  }
+
+  if (flag & LIB_ID_COPY_ID_NEW_SET) {
+    ID_NEW_SET(const_cast<ID *>(id), new_id);
   }
 
   *new_id_p = new_id;
@@ -1680,7 +1813,7 @@ ID *BKE_libblock_find_name(Main *bmain,
                            const char *name,
                            const std::optional<Library *> lib)
 {
-  const ListBase *lb = which_libbase(bmain, type);
+  const ListBaseT<ID> *lb = which_libbase(bmain, type);
   BLI_assert(lb != nullptr);
 
   ID *id = static_cast<ID *>(BLI_findstring(lb, name, offsetof(ID, name) + 2));
@@ -1695,11 +1828,11 @@ ID *BKE_libblock_find_name(Main *bmain,
 
 ID *BKE_libblock_find_session_uid(Main *bmain, const short type, const uint32_t session_uid)
 {
-  const ListBase *lb = which_libbase(bmain, type);
+  const ListBaseT<ID> *lb = which_libbase(bmain, type);
   BLI_assert(lb != nullptr);
-  LISTBASE_FOREACH (ID *, id, lb) {
-    if (id->session_uid == session_uid) {
-      return id;
+  for (ID &id : *lb) {
+    if (id.session_uid == session_uid) {
+      return &id;
     }
   }
   return nullptr;
@@ -1740,9 +1873,9 @@ ID *BKE_libblock_find_name_and_library_filepath(Main *bmain,
   const bool is_linked = (lib_filepath_abs && lib_filepath_abs[0] != '\0');
   Library *library = nullptr;
   if (is_linked) {
-    const ListBase *lb = which_libbase(bmain, ID_LI);
-    LISTBASE_FOREACH (ID *, id_iter, lb) {
-      Library *lib_iter = reinterpret_cast<Library *>(id_iter);
+    const ListBaseT<ID> *lb = which_libbase(bmain, ID_LI);
+    for (ID &id_iter : *lb) {
+      Library *lib_iter = reinterpret_cast<Library *>(&id_iter);
       if (STREQ(lib_iter->runtime->filepath_abs, lib_filepath_abs)) {
         library = lib_iter;
         break;
@@ -1755,14 +1888,14 @@ ID *BKE_libblock_find_name_and_library_filepath(Main *bmain,
   return BKE_libblock_find_name(bmain, type, name, library);
 }
 
-void id_sort_by_name(ListBase *lb, ID *id, ID *id_sorting_hint)
+void id_sort_by_name(ListBaseT<ID> *lb, ID *id, ID *id_sorting_hint)
 {
 #define ID_SORT_STEP_SIZE 512
 
   ID *idtest;
 
   /* insert alphabetically */
-  if (lb->first == lb->last) {
+  if (lb->first() == lb->last()) {
     return;
   }
 
@@ -1801,9 +1934,7 @@ void id_sort_by_name(ListBase *lb, ID *id, ID *id_sorting_hint)
    * (higher extension numbers). */
   bool is_in_library = false;
   item_array_index = ID_SORT_STEP_SIZE - 1;
-  for (idtest = static_cast<ID *>(lb->last); idtest != nullptr;
-       idtest = static_cast<ID *>(idtest->prev))
-  {
+  for (idtest = lb->last(); idtest != nullptr; idtest = static_cast<ID *>(idtest->prev)) {
     if (is_in_library) {
       if (idtest->lib != id->lib) {
         /* We got out of expected library 'range' in the list, so we are done here and can move on
@@ -1869,7 +2000,7 @@ void id_sort_by_name(ListBase *lb, ID *id, ID *id_sorting_hint)
 }
 
 IDNewNameResult BKE_id_new_name_validate(Main &bmain,
-                                         ListBase &lb,
+                                         ListBaseT<ID> &lb,
                                          ID &id,
                                          const char *newname,
                                          IDNewNameMode mode,
@@ -1893,7 +2024,7 @@ IDNewNameResult BKE_id_new_name_validate(Main &bmain,
 
   if (name[0] == '\0') {
     /* Disallow empty names. */
-    STRNCPY_UTF8(name, DATA_(BKE_idtype_idcode_to_name(GS(id.name))));
+    STRNCPY_UTF8(name, DATA_(BKE_idtype_idcode_to_name(id.id_type())));
   }
   else {
     /* Disallow non UTF8 chars,
@@ -1924,7 +2055,7 @@ IDNewNameResult BKE_id_new_name_validate(Main &bmain,
       BLI_string_split_name_number(name, '.', new_name_root, &new_number);
     }
 
-    ID *id_other = BKE_libblock_find_name(&bmain, GS(id.name), orig_name, id.lib);
+    ID *id_other = BKE_libblock_find_name(&bmain, id.id_type(), orig_name, id.lib);
     BLI_assert(id_other);
 
     /* In case of #RenameExistingSameRoot, the existing ID (`id_other`) is only renamed if it has
@@ -1932,13 +2063,13 @@ IDNewNameResult BKE_id_new_name_validate(Main &bmain,
     if (mode == IDNewNameMode::RenameExistingAlways ||
         (mode == IDNewNameMode::RenameExistingSameRoot && STREQ(prev_name_root, new_name_root)))
     {
-      BLI_strncpy(id_other->name + 2, name, sizeof(id_other->name) - 2);
+      STRNCPY(MutableCStr(id_other->name).drop_front(2), name);
       id_sort_by_name(&lb, id_other, nullptr);
 
       const bool is_idname_changed = !STREQ(BKE_id_name(id), orig_name);
       IDNewNameResult result = {IDNewNameResult::Action::UNCHANGED_COLLISION, id_other};
       if (is_idname_changed) {
-        BLI_strncpy(id.name + 2, orig_name, sizeof(id.name) - 2);
+        STRNCPY(MutableCStr(id.name).drop_front(2), orig_name);
         result.action = IDNewNameResult::Action::RENAMED_COLLISION_FORCED;
       }
       id_sort_by_name(&lb, &id, nullptr);
@@ -1955,7 +2086,7 @@ IDNewNameResult BKE_id_new_name_validate(Main &bmain,
 
   IDNewNameResult result = {IDNewNameResult::Action::UNCHANGED, nullptr};
   if (is_idname_changed) {
-    BLI_strncpy(id.name + 2, name, sizeof(id.name) - 2);
+    STRNCPY(MutableCStr(id.name).drop_front(2), name);
     result.action = had_name_collision ? IDNewNameResult::Action::RENAMED_COLLISION_ADJUSTED :
                                          IDNewNameResult::Action::RENAMED_NO_COLLISION;
   }
@@ -2014,7 +2145,7 @@ void BKE_main_id_refcount_recompute(Main *bmain, const bool do_linked_only)
       id->tag &= ~(ID_TAG_EXTRAUSER | ID_TAG_EXTRAUSER_SET);
       id_us_ensure_real(id);
     }
-    if (ELEM(GS(id->name), ID_SCE, ID_WM, ID_WS)) {
+    if (ELEM(id->id_type(), ID_SCE, ID_WM, ID_WS)) {
       /* These IDs should always have a 'virtual' user. */
       id_us_ensure_real(id);
     }
@@ -2032,18 +2163,188 @@ void BKE_main_id_refcount_recompute(Main *bmain, const bool do_linked_only)
   FOREACH_MAIN_ID_END;
 }
 
-static void library_make_local_copying_check(ID *id,
-                                             GSet *loop_tags,
-                                             MainIDRelations *id_relations,
-                                             GSet *done_ids)
+static int id_indirect_linked_update_fn(LibraryIDLinkCallbackData *cb_data)
 {
-  if (BLI_gset_haskey(done_ids, id)) {
+  ID *self_id = cb_data->self_id;
+  ID **id_pointer = cb_data->id_pointer;
+  ID *id = *id_pointer;
+  const LibraryForeachIDCallbackFlag cb_flag = cb_data->cb_flag;
+  auto &extern_packed_ids = *static_cast<VectorSet<ID *> *>(cb_data->user_data);
+
+  if (!id) {
+    return IDWALK_RET_NOP;
+  }
+  if (!ID_IS_LINKED(id)) {
+    return IDWALK_RET_NOP;
+  }
+  BLI_assert((cb_flag & IDWALK_CB_INDIRECT_USAGE) == 0);
+  if (self_id->tag & ID_TAG_RUNTIME) {
+    return IDWALK_RET_NOP;
+  }
+  if (cb_flag & IDWALK_CB_WRITEFILE_IGNORE) {
+    /* Do not consider these ID usages (typically, from the Outliner e.g.) as making the ID
+     * directly linked. */
+    return IDWALK_RET_NOP;
+  }
+
+  if (ID_IS_PACKED(id)) {
+    /* Linked packed IDs are always unconditionally considered extern if used by a local ID. See
+     * also comment in caller #BKE_main_id_indirect_linked_update for more details. */
+    id_lib_extern(id);
+    extern_packed_ids.add(id);
+    return IDWALK_RET_NOP;
+  }
+
+  if (!BKE_idtype_idcode_is_linkable(id->id_type())) {
+    /* Usages of unlinkable IDs (aka ShapeKeys and some UI IDs) should never cause them to
+     * be considered as directly linked. This can often happen e.g. from UI data (the
+     * Outliner will have links to most IDs).
+     */
+    return IDWALK_RET_NOP;
+  }
+  if (cb_flag & IDWALK_CB_DIRECT_WEAK_LINK) {
+    id_lib_indirect_weak_link(id);
+  }
+  else {
+    id_lib_extern(id);
+  }
+  return IDWALK_RET_NOP;
+}
+
+void BKE_main_id_indirect_linked_update(Main &bmain, std::optional<Span<ID *>> local_ids)
+{
+  auto reset_linked_status_cb = [](ID &id) -> void {
+    if (!ID_IS_LINKED(&id)) {
+      return;
+    }
+    if (BKE_idtype_idcode_is_linkable(id.id_type())) {
+      if (USER_DEVELOPER_TOOL_TEST(&U, use_all_linked_data_direct)) {
+        /* Forces all linked data to be considered as directly linked.
+         * FIXME: Workaround some BAT tool limitations for Heist production, should be removed
+         * asap afterward. */
+        id_lib_extern(&id, true);
+      }
+      else if (id.id_type() == ID_SCE) {
+        /* For scenes, do not force them into 'indirectly linked' status.
+         * The main reason is that scenes typically have no users, so most linked scene would be
+         * systematically 'lost' on file save.
+         *
+         * While this change re-introduces the 'no-more-used data laying around in files for
+         * ever' issue when it comes to scenes, this solution seems to be the most sensible one
+         * for the time being, considering that:
+         *   - Scene are a top-level container.
+         *   - Linked scenes are typically explicitly linked by the user.
+         *   - Cases where scenes would be indirectly linked by other data (e.g. when linking a
+         *     collection or material) can be considered at the very least as not following sane
+         *     practice in data dependencies.
+         *   - There are typically not hundreds of scenes in a file, and they are always very
+         *     easily discoverable and browsable from the main UI. */
+        /* Ensure that embedded IDs of a scene are in sync with their scene's directly/indirectly
+         * linked status. */
+        propagate_status_to_embedded_ids(id);
+      }
+      else {
+        id_lib_indirect(&id, true);
+      }
+    }
+    else {
+      /* By definition, non-linkable IDs are always indirectly linked (outside of special cases
+       * like the packed linked data, which is covered later in this function, see
+       * `id_indirect_linked_update_packed_ids_fn`). */
+      id_lib_indirect(&id, true);
+    }
+  };
+  for (ID &id : MainAllIDsIterator(bmain)) {
+    reset_linked_status_cb(id);
+  }
+
+  const LibraryForeachIDFlag foreach_id_flag = IDWALK_READONLY | IDWALK_INCLUDE_UI;
+  VectorSet<ID *> extern_packed_ids;
+  if (local_ids.has_value()) {
+    for (ID *id : *local_ids) {
+      BLI_assert(!ID_IS_LINKED(id));
+      BKE_library_foreach_ID_link(
+          &bmain, id, id_indirect_linked_update_fn, &extern_packed_ids, foreach_id_flag);
+    }
+  }
+  else {
+    for (ID &id : MainAllIDsIterator(bmain)) {
+      if (ID_IS_LINKED(&id)) {
+        continue;
+      }
+      BKE_library_foreach_ID_link(
+          &bmain, &id, id_indirect_linked_update_fn, &extern_packed_ids, foreach_id_flag);
+    }
+  }
+
+  /* Packed linked IDs have a different understanding of directly vs. indirectly linked.
+   *
+   * Essentially, all IDs which are a dependency of a given directly linked packed data are also
+   * considered directly linked.
+   *
+   * This makes sense on the principle level (packed IDs _never_ use regular other linked
+   * IDs, so they behave as some sort of coherent data unit). And it ensures e.g. that if one
+   * packed ID is written in a blendfile, then all of its dependencies are also written with it.
+   */
+  auto id_indirect_linked_update_packed_ids_fn =
+      [&extern_packed_ids](LibraryIDLinkCallbackData *cb_data) -> int {
+    ID *self_id = cb_data->self_id;
+    ID **id_pointer = cb_data->id_pointer;
+    ID *id = *id_pointer;
+
+    if (!id) {
+      return IDWALK_RET_NOP;
+    }
+    if (cb_data->cb_flag & IDWALK_CB_LOOPBACK) {
+      /* Loop-back usages (e.g. from shape-key to their mesh etc.) can be ignored in ID dependency
+       * processes. */
+      return IDWALK_RET_NOP;
+    }
+    if (cb_data->cb_flag & (IDWALK_CB_EMBEDDED | IDWALK_CB_EMBEDDED_NOT_OWNING)) {
+      /* Embedded IDs should always share the directly/indirectly linked status of their owner
+       * regular ID (ensured as part of `id_lib_extern` calls).
+       *
+       * There's also no need to add them to `extern_packed_ids`, their owner is already there and
+       * `BKE_library_foreach_ID_link` will take care of processing their embedded IDs own ID
+       * usages. */
+      BLI_assert(id->flag & ID_FLAG_EMBEDDED_DATA);
+      BLI_assert(id->tag & ID_TAG_EXTERN);
+      return IDWALK_RET_NOP;
+    }
+    if (cb_data->cb_flag & IDWALK_CB_WRITEFILE_IGNORE) {
+      /* Do not consider these ID usages (typically, from the Outliner e.g.) as making the ID
+       * directly linked. */
+      return IDWALK_RET_NOP;
+    }
+
+    BLI_assert(ID_IS_PACKED(self_id) && ID_IS_PACKED(id));
+    BLI_assert(self_id->tag & ID_TAG_EXTERN);
+    UNUSED_VARS_NDEBUG(self_id);
+
+    id_lib_extern(id);
+    extern_packed_ids.add(id);
+    return IDWALK_RET_NOP;
+  };
+  for (int i = 0; i < extern_packed_ids.size(); i++) {
+    BKE_library_foreach_ID_link(&bmain,
+                                extern_packed_ids[i],
+                                id_indirect_linked_update_packed_ids_fn,
+                                nullptr,
+                                foreach_id_flag);
+  }
+}
+
+static void library_make_local_copying_check(ID *id,
+                                             Set<ID *> &loop_tags,
+                                             MainIDRelations *id_relations,
+                                             Set<ID *> &done_ids)
+{
+  if (done_ids.contains(id)) {
     return; /* Already checked, nothing else to do. */
   }
 
-  MainIDRelationsEntry *entry = static_cast<MainIDRelationsEntry *>(
-      BLI_ghash_lookup(id_relations->relations_from_pointers, id));
-  BLI_gset_insert(loop_tags, id);
+  MainIDRelationsEntry *entry = id_relations->relations_from_pointers->lookup(id);
+  loop_tags.add(id);
   for (MainIDRelationsEntryItem *from_id_entry = entry->from_ids; from_id_entry != nullptr;
        from_id_entry = from_id_entry->next)
   {
@@ -2058,16 +2359,16 @@ static void library_make_local_copying_check(ID *id,
     /* Shape-keys are considered 'private' to their owner ID here, and never tagged
      * (since they cannot be linked), so we have to switch effective parent to their owner.
      */
-    if (GS(from_id->name) == ID_KE) {
-      from_id = ((Key *)from_id)->from;
+    if (from_id->id_type() == ID_KE) {
+      from_id = (id_cast<Key *>(from_id))->from;
     }
 
     if (!ID_IS_LINKED(from_id)) {
       /* Local user, early out to avoid some gset querying... */
       continue;
     }
-    if (!BLI_gset_haskey(done_ids, from_id)) {
-      if (BLI_gset_haskey(loop_tags, from_id)) {
+    if (!done_ids.contains(from_id)) {
+      if (loop_tags.contains(from_id)) {
         /* We are in a 'dependency loop' of IDs, this does not say us anything, skip it.
          * Note that this is the situation that can lead to archipelagos of linked data-blocks
          * (since all of them have non-local users, they would all be duplicated,
@@ -2090,8 +2391,8 @@ static void library_make_local_copying_check(ID *id,
       break;
     }
   }
-  BLI_gset_add(done_ids, id);
-  BLI_gset_remove(loop_tags, id, nullptr);
+  done_ids.add(id);
+  loop_tags.remove(id);
 }
 
 void BKE_library_make_local(Main *bmain,
@@ -2115,7 +2416,7 @@ void BKE_library_make_local(Main *bmain,
   LinkNode *copied_ids = nullptr;
   MemArena *linklist_mem = BLI_memarena_new(512 * sizeof(*todo_ids), __func__);
 
-  GSet *done_ids = BLI_gset_ptr_new(__func__);
+  Set<ID *> done_ids;
 
 #ifdef DEBUG_TIME
   TIMEIT_START(make_local);
@@ -2130,14 +2431,14 @@ void BKE_library_make_local(Main *bmain,
 
   /* Step 1: Detect data-blocks to make local. */
   for (int a = lbarray.size(); a--;) {
-    ID *id = static_cast<ID *>(lbarray[a]->first);
+    ID *id = lbarray[a]->first();
 
     /* Do not explicitly make local non-linkable IDs (shape-keys, in fact),
      * they are assumed to be handled by real data-blocks responsible of them. */
-    const bool do_skip = (id && !BKE_idtype_idcode_is_linkable(GS(id->name)));
+    const bool do_skip = (id && !BKE_idtype_idcode_is_linkable(id->id_type()));
 
     for (; id; id = static_cast<ID *>(id->next)) {
-      ID *ntree = (ID *)blender::bke::node_tree_from_id(id);
+      ID *ntree = id_cast<ID *>(bke::node_tree_from_id(id));
 
       id->tag &= ~ID_TAG_DOIT;
       if (ntree != nullptr) {
@@ -2184,7 +2485,7 @@ void BKE_library_make_local(Main *bmain,
       }
       else {
         /* Linked ID that we won't be making local (needed info for step 2, see below). */
-        BLI_gset_add(done_ids, id);
+        done_ids.add(id);
       }
     }
   }
@@ -2197,14 +2498,12 @@ void BKE_library_make_local(Main *bmain,
   /* Step 2: Check which data-blocks we can directly make local
    * (because they are only used by already, or future, local data),
    * others will need to be duplicated. */
-  GSet *loop_tags = BLI_gset_ptr_new(__func__);
+  Set<ID *> loop_tags;
   for (LinkNode *it = todo_ids; it; it = it->next) {
     library_make_local_copying_check(
         static_cast<ID *>(it->link), loop_tags, bmain->relations, done_ids);
-    BLI_assert(BLI_gset_len(loop_tags) == 0);
+    BLI_assert(loop_tags.is_empty());
   }
-  BLI_gset_free(loop_tags, nullptr);
-  BLI_gset_free(done_ids, nullptr);
 
   /* Next step will most likely add new IDs, better to get rid of this mapping now. */
   BKE_main_relations_free(bmain);
@@ -2232,8 +2531,8 @@ void BKE_library_make_local(Main *bmain,
       BKE_lib_id_expand_local(bmain, id, 0);
       id->tag &= ~ID_TAG_DOIT;
 
-      if (GS(id->name) == ID_OB) {
-        BKE_rigidbody_ensure_local_object(bmain, (Object *)id);
+      if (id->id_type() == ID_OB) {
+        BKE_rigidbody_ensure_local_object(bmain, id_cast<Object *>(id));
       }
     }
     else {
@@ -2241,8 +2540,8 @@ void BKE_library_make_local(Main *bmain,
       BKE_lib_id_make_local(bmain, id, make_local_flags | LIB_ID_MAKELOCAL_FULL_LIBRARY);
 
       if (id->newid) {
-        if (GS(id->newid->name) == ID_OB) {
-          BKE_rigidbody_ensure_local_object(bmain, (Object *)id->newid);
+        if (id->newid->id_type() == ID_OB) {
+          BKE_rigidbody_ensure_local_object(bmain, id_cast<Object *>(id->newid));
         }
 
         /* Reuse already allocated LinkNode (transferring it from todo_ids to copied_ids). */
@@ -2251,7 +2550,7 @@ void BKE_library_make_local(Main *bmain,
     }
 
     if (set_fake) {
-      if (!ELEM(GS(id->name), ID_OB, ID_GR)) {
+      if (!ELEM(id->id_type(), ID_OB, ID_GR)) {
         /* do not set fake user on objects, groups (instancing) */
         id_fake_user_set(id);
       }
@@ -2289,8 +2588,8 @@ void BKE_library_make_local(Main *bmain,
 
     /* Special hack for groups... Thing is, since we can't instantiate them here, we need to
      * ensure they remain 'alive' (only instantiation is a real group 'user'... *sigh* See
-     * #49722. */
-    if (GS(id->name) == ID_GR && (id->tag & ID_TAG_INDIRECT) != 0) {
+     * #49722). */
+    if (id->id_type() == ID_GR && (id->tag & ID_TAG_INDIRECT) != 0) {
       id_us_ensure_real(id->newid);
     }
   }
@@ -2311,13 +2610,11 @@ void BKE_library_make_local(Main *bmain,
    * recomputed, but this does not seems to be enough in some cases, and evaluation code ends up
    * trying to evaluate a not-yet-updated armature object's deformations.
    * Try "make all local" in 04_01_H.lighting.blend from Agent327 without this, e.g. */
-  for (Object *ob = static_cast<Object *>(bmain->objects.first); ob;
-       ob = static_cast<Object *>(ob->id.next))
-  {
+  for (Object *ob = bmain->objects.first(); ob; ob = static_cast<Object *>(ob->id.next)) {
     if (ob->data != nullptr && ob->type == OB_ARMATURE && ob->pose != nullptr &&
         ob->pose->flag & POSE_RECALC)
     {
-      BKE_pose_rebuild(bmain, ob, static_cast<bArmature *>(ob->data), true);
+      BKE_pose_rebuild(bmain, ob, id_cast<bArmature *>(ob->data), true);
     }
   }
 
@@ -2337,7 +2634,7 @@ void BKE_library_make_local(Main *bmain,
 
 IDNewNameResult BKE_libblock_rename(Main &bmain,
                                     ID &id,
-                                    blender::StringRefNull name,
+                                    StringRefNull name,
                                     const IDNewNameMode mode)
 {
   BLI_assert(BKE_id_is_in_main(&bmain, &id));
@@ -2346,7 +2643,7 @@ IDNewNameResult BKE_libblock_rename(Main &bmain,
     return {IDNewNameResult::Action::UNCHANGED, nullptr};
   }
   BKE_main_namemap_remove_id(bmain, id);
-  ListBase &lb = *which_libbase(&bmain, GS(id.name));
+  ListBaseT<ID> &lb = *which_libbase(&bmain, id.id_type());
   IDNewNameResult result = BKE_id_new_name_validate(bmain, lb, id, name.c_str(), mode, true);
   if (!ELEM(result.action,
             IDNewNameResult::Action::UNCHANGED,
@@ -2357,16 +2654,13 @@ IDNewNameResult BKE_libblock_rename(Main &bmain,
   return result;
 }
 
-IDNewNameResult BKE_id_rename(Main &bmain,
-                              ID &id,
-                              blender::StringRefNull name,
-                              const IDNewNameMode mode)
+IDNewNameResult BKE_id_rename(Main &bmain, ID &id, StringRefNull name, const IDNewNameMode mode)
 {
   const IDNewNameResult result = BKE_libblock_rename(bmain, id, name, mode);
 
   auto deg_tag_id = [](ID &id) -> void {
     DEG_id_tag_update(&id, ID_RECALC_SYNC_TO_EVAL);
-    switch (GS(id.name)) {
+    switch (id.id_type()) {
       case ID_OB: {
         Object &ob = reinterpret_cast<Object &>(id);
         if (ob.type == OB_MBALL) {
@@ -2462,7 +2756,7 @@ bool BKE_id_is_in_main(Main *bmain, ID *id)
 {
   /* We do not want to fail when id is nullptr here, even though this is a bit strange behavior...
    */
-  return (id == nullptr || BLI_findindex(which_libbase(bmain, GS(id->name)), id) != -1);
+  return (id == nullptr || BLI_findindex(which_libbase(bmain, id->id_type()), id) != -1);
 }
 
 bool BKE_id_is_in_global_main(ID *id)
@@ -2473,7 +2767,7 @@ bool BKE_id_is_in_global_main(ID *id)
 bool BKE_id_can_be_asset(const ID *id)
 {
   return ID_IS_EDITABLE(id) && !ID_IS_OVERRIDE_LIBRARY(id) &&
-         BKE_idtype_idcode_is_linkable(GS(id->name));
+         BKE_idtype_idcode_is_linkable(id->id_type());
 }
 
 ID *BKE_id_owner_get(ID *id, const bool debug_relationship_assert)
@@ -2512,9 +2806,9 @@ bool BKE_id_can_use_id(const ID &id_from, const ID &id_to)
 static int *id_order_get(ID *id)
 {
   /* Only for workspace tabs currently. */
-  switch (GS(id->name)) {
+  switch (id->id_type()) {
     case ID_WS:
-      return &((WorkSpace *)id)->order;
+      return &(id_cast<WorkSpace *>(id))->order;
     default:
       return nullptr;
   }
@@ -2541,15 +2835,15 @@ static bool id_order_compare(ID *a, ID *b)
   return strcmp(a->name, b->name) < 0;
 }
 
-Vector<ID *> BKE_id_ordered_list(const ListBase *lb)
+Vector<ID *> BKE_id_ordered_list(const ListBaseT<ID> *lb)
 {
   Vector<ID *> ordered;
 
-  LISTBASE_FOREACH (ID *, id, lb) {
-    ordered.append(id);
+  for (ID &id : *lb) {
+    ordered.append(&id);
   }
 
-  std::sort(ordered.begin(), ordered.end(), id_order_compare);
+  std::ranges::sort(ordered, id_order_compare);
 
   for (const int i : ordered.index_range()) {
     if (int *order = id_order_get(ordered[i])) {
@@ -2560,7 +2854,7 @@ Vector<ID *> BKE_id_ordered_list(const ListBase *lb)
   return ordered;
 }
 
-void BKE_id_reorder(const ListBase *lb, ID *id, ID *relative, bool after)
+void BKE_id_reorder(const ListBaseT<ID> *lb, ID *id, ID *relative, bool after)
 {
   int *id_order = id_order_get(id);
   int relative_order;
@@ -2569,13 +2863,13 @@ void BKE_id_reorder(const ListBase *lb, ID *id, ID *relative, bool after)
     relative_order = *id_order_get(relative);
   }
   else {
-    relative_order = (after) ? BLI_listbase_count(lb) : 0;
+    relative_order = (after) ? lb->count() : 0;
   }
 
   if (after) {
     /* Insert after. */
-    LISTBASE_FOREACH (ID *, other, lb) {
-      int *order = id_order_get(other);
+    for (ID &other : *lb) {
+      int *order = id_order_get(&other);
       if (*order > relative_order) {
         (*order)++;
       }
@@ -2585,8 +2879,8 @@ void BKE_id_reorder(const ListBase *lb, ID *id, ID *relative, bool after)
   }
   else {
     /* Insert before. */
-    LISTBASE_FOREACH (ID *, other, lb) {
-      int *order = id_order_get(other);
+    for (ID &other : *lb) {
+      int *order = id_order_get(&other);
       if (*order < relative_order) {
         (*order)--;
       }
@@ -2603,35 +2897,41 @@ void BKE_id_blend_write(BlendWriter *writer, ID *id)
   }
 
   if (id->library_weak_reference != nullptr) {
-    BLO_write_struct(writer, LibraryWeakReference, id->library_weak_reference);
+    writer->write_struct(id->library_weak_reference);
   }
 
   /* ID_WM's id->properties are considered runtime only, and never written in .blend file. */
-  if (id->properties && !ELEM(GS(id->name), ID_WM)) {
+  if (id->properties && !ELEM(id->id_type(), ID_WM)) {
     IDP_BlendWrite(writer, id->properties);
   }
   /* ID_WM's id->system_properties are considered runtime only, and never written in .blend file.
    */
-  if (id->system_properties && !ELEM(GS(id->name), ID_WM)) {
+  if (id->system_properties && !ELEM(id->id_type(), ID_WM)) {
     IDP_BlendWrite(writer, id->system_properties);
   }
 
   BKE_animdata_blend_write(writer, id);
 
   if (id->override_library) {
-    BLO_write_struct(writer, IDOverrideLibrary, id->override_library);
+    writer->write_struct(id->override_library);
 
-    BLO_write_struct_list(writer, IDOverrideLibraryProperty, &id->override_library->properties);
-    LISTBASE_FOREACH (IDOverrideLibraryProperty *, op, &id->override_library->properties) {
-      BLO_write_string(writer, op->rna_path);
+    writer->write_struct_list(&id->override_library->properties);
+    for (IDOverrideLibraryProperty &op : id->override_library->properties) {
+      writer->write_string(op.rna_path);
 
-      BLO_write_struct_list(writer, IDOverrideLibraryPropertyOperation, &op->operations);
-      LISTBASE_FOREACH (IDOverrideLibraryPropertyOperation *, opop, &op->operations) {
-        if (opop->subitem_reference_name) {
-          BLO_write_string(writer, opop->subitem_reference_name);
+      writer->write_struct_list(&op.operations);
+      for (IDOverrideLibraryPropertyOperation &opop : op.operations) {
+        if (opop.subitem_reference_name) {
+          writer->write_string(opop.subitem_reference_name);
         }
-        if (opop->subitem_local_name) {
-          BLO_write_string(writer, opop->subitem_local_name);
+        if (opop.subitem_local_name) {
+          writer->write_string(opop.subitem_local_name);
+        }
+        if (opop.label) {
+          writer->write_string(opop.label);
+        }
+        if (opop.tooltip) {
+          writer->write_string(opop.tooltip);
         }
       }
     }
@@ -2642,10 +2942,12 @@ struct SomeTypeWithIDMember {
   int id;
 };
 
-static_assert(blender::dna::is_ID_v<ID>);
-static_assert(blender::dna::is_ID_v<Object>);
-static_assert(!blender::dna::is_ID_v<int>);
-static_assert(!blender::dna::is_ID_v<ID *>);
-static_assert(!blender::dna::is_ID_v<const ID>);
-static_assert(!blender::dna::is_ID_v<ListBase>);
-static_assert(!blender::dna::is_ID_v<SomeTypeWithIDMember>);
+static_assert(dna::is_ID_v<ID>);
+static_assert(dna::is_ID_v<Object>);
+static_assert(!dna::is_ID_v<int>);
+static_assert(!dna::is_ID_v<ID *>);
+static_assert(!dna::is_ID_v<const ID>);
+static_assert(!dna::is_ID_v<ListBase>);
+static_assert(!dna::is_ID_v<SomeTypeWithIDMember>);
+
+}  // namespace blender

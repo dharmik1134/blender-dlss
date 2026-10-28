@@ -8,28 +8,32 @@
 
 #include <memory>
 
-#include "AS_asset_catalog_tree.hh"
+#include "AS_asset_catalog.hh"
 #include "AS_asset_library.hh"
 #include "AS_asset_representation.hh"
+#include "AS_essentials_library.hh"
+#include "AS_remote_library.hh"
 
 #include "BKE_lib_remap.hh"
 #include "BKE_main.hh"
 #include "BKE_preferences.h"
 
-#include "BLI_fileops.h"
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"  // IWYU pragma: keep
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 
+#include "DNA_asset_types.h"
+#include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
+#include "DNA_windowmanager_types.h"
 
 #include "asset_catalog_collection.hh"
-#include "asset_catalog_definition_file.hh"
 #include "asset_library_service.hh"
 #include "runtime_library.hh"
 #include "utils.hh"
 
-using namespace blender;
+namespace blender {
+
 using namespace blender::asset_system;
 
 bool AssetLibrary::save_catalogs_when_file_is_saved = true;
@@ -64,6 +68,11 @@ AssetLibrary *AS_asset_library_load_from_directory(const char *name, const char 
   return lib;
 }
 
+std::string AS_asset_library_resolve_path(StringRef path)
+{
+  return utils::resolve_directory_path(path);
+}
+
 bool AS_asset_library_has_any_unsaved_catalogs()
 {
   AssetLibraryService *service = AssetLibraryService::get();
@@ -76,17 +85,16 @@ std::string AS_asset_library_root_path_from_library_ref(
   return AssetLibraryService::root_path_from_library_ref(library_reference);
 }
 
-std::string AS_asset_library_find_suitable_root_path_from_path(
-    const blender::StringRefNull input_path)
+std::string AS_asset_library_find_suitable_root_path_from_path(const StringRefNull input_path)
 {
   if (bUserAssetLibrary *preferences_lib = BKE_preferences_asset_library_containing_path(
           &U, input_path.c_str()))
   {
-    return preferences_lib->dirpath;
+    return preferences_lib->resolved_dirpath;
   }
 
   char buffer[FILE_MAXDIR];
-  BLI_path_split_dir_part(input_path.c_str(), buffer, FILE_MAXDIR);
+  BLI_path_split_dir_part(input_path.c_str(), buffer);
   return buffer;
 }
 
@@ -161,13 +169,68 @@ void AS_asset_full_path_explode_from_weak_ref(const AssetWeakReference *asset_re
   }
 }
 
-namespace blender::asset_system {
+static void update_import_method_for_user_libraries()
+{
+  for (bUserAssetLibrary &library : U.asset_libraries) {
+    if (U.experimental.no_data_block_packing) {
+      if (library.import_method == ASSET_IMPORT_PACK) {
+        library.import_method = ASSET_IMPORT_APPEND_REUSE;
+      }
+    }
+    else {
+      if (library.import_method == ASSET_IMPORT_APPEND_REUSE) {
+        library.import_method = ASSET_IMPORT_PACK;
+      }
+    }
+  }
+}
 
-AssetLibrary::AssetLibrary(eAssetLibraryType library_type, StringRef name, StringRef root_path)
+static void update_import_method_for_asset_browsers(Main &bmain)
+{
+  for (bScreen &screen : bmain.screens) {
+    for (ScrArea &area : screen.areabase) {
+      for (SpaceLink &sl : area.spacedata) {
+        if (sl.spacetype != SPACE_FILE) {
+          continue;
+        }
+        SpaceFile *sfile = reinterpret_cast<SpaceFile *>(&sl);
+        if (!sfile->asset_params) {
+          continue;
+        }
+        if (U.experimental.no_data_block_packing) {
+          if (sfile->asset_params->import_method == FILE_ASSET_IMPORT_PACK) {
+            sfile->asset_params->import_method = FILE_ASSET_IMPORT_APPEND_REUSE;
+          }
+        }
+        else {
+          if (sfile->asset_params->import_method == FILE_ASSET_IMPORT_APPEND_REUSE) {
+            sfile->asset_params->import_method = FILE_ASSET_IMPORT_PACK;
+          }
+        }
+      }
+    }
+  }
+}
+
+void AS_asset_library_import_method_ensure_valid(Main &bmain)
+{
+  update_import_method_for_user_libraries();
+  update_import_method_for_asset_browsers(bmain);
+}
+
+namespace asset_system {
+
+AssetLibrary::AssetLibrary(eAssetLibraryType library_type,
+                           const bool is_read_only,
+                           StringRef name,
+                           StringRef root_path)
     : library_type_(library_type),
+      is_read_only_(is_read_only),
       name_(name),
-      root_path_(std::make_shared<std::string>(utils::normalize_directory_path(root_path))),
-      catalog_service_(std::make_unique<AssetCatalogService>(*root_path_))
+      root_path_(std::make_shared<std::string>(utils::resolve_directory_path(root_path))),
+      catalog_service_(std::make_unique<AssetCatalogService>(
+          *root_path_,
+          is_read_only ? std::optional{AssetCatalogService::read_only_tag{}} : std::nullopt))
 {
 }
 
@@ -185,50 +248,101 @@ void AssetLibrary::foreach_loaded(FunctionRef<void(AssetLibrary &)> fn,
   service->foreach_loaded_asset_library(fn, include_all_library);
 }
 
+void AssetLibrary::force_remote_listing_download() const
+{
+  /* Default implementation is a no-op. */
+}
+
+const bUserAssetLibrary *AssetLibrary::user_asset_library() const
+{
+  return nullptr;
+}
+
+bool AssetLibrary::use_relative_paths() const
+{
+  return true;
+}
+
+std::optional<StringRefNull> AssetLibrary::remote_url() const
+{
+  /* Remote asset library support is implemented in #RemoteAssetLibrary::remote_url(). */
+  return {};
+};
+
+std::optional<StringRefNull> AssetLibrary::auth_token() const
+{
+  return std::nullopt;
+}
+
+AssetCatalogService &AssetLibrary::catalog_service() const
+{
+  std::lock_guard lock{catalog_service_mutex_};
+  return *catalog_service_;
+}
+
+std::shared_ptr<AssetCatalogService> AssetLibrary::catalog_service_ptr() const
+{
+  std::lock_guard lock{catalog_service_mutex_};
+  return catalog_service_;
+}
+
+void AssetLibrary::refresh_catalogs()
+{
+  /* To be implemented by a subclass, like #OnDiskAssetLibrary::refresh_catalogs. */
+}
+
 void AssetLibrary::load_or_reload_catalogs()
 {
-  {
-    std::lock_guard lock{catalog_service_mutex_};
-    /* Should never actually be the case, catalog service gets allocated with the asset library. */
-    if (catalog_service_ == nullptr) {
-      auto catalog_service = std::make_unique<AssetCatalogService>(root_path());
-      catalog_service->load_from_disk();
-      catalog_service_ = std::move(catalog_service);
-      return;
-    }
+  std::lock_guard lock{catalog_service_mutex_};
+
+  /* Should never actually be the case, catalog service gets allocated with the asset library. */
+  if (catalog_service_ == nullptr) {
+    auto catalog_service = std::make_unique<AssetCatalogService>(*root_path_);
+    catalog_service->load_from_disk();
+    catalog_service_ = std::move(catalog_service);
+    return;
   }
 
   /* The catalog service was created before without being associated with a definition file. */
   if (catalog_service_->get_catalog_definition_file() == nullptr) {
     catalog_service_->load_from_disk();
+    if (library_type() == ASSET_LIBRARY_ESSENTIALS) {
+      this->refresh_catalogs();
+    }
   }
   else {
     this->refresh_catalogs();
   }
 }
 
-AssetCatalogService &AssetLibrary::catalog_service() const
-{
-  return *catalog_service_;
-}
-
-void AssetLibrary::refresh_catalogs() {}
-
-std::weak_ptr<AssetRepresentation> AssetLibrary::add_external_asset(
+std::weak_ptr<AssetRepresentation> AssetLibrary::add_external_on_disk_asset(
     StringRef relative_asset_path,
     StringRef name,
     const int id_type,
     std::unique_ptr<AssetMetaData> metadata)
 {
+  std::scoped_lock lock{asset_storage_.external_assets_mutex};
   return asset_storage_.external_assets.lookup_key_or_add(std::make_shared<AssetRepresentation>(
       relative_asset_path, name, id_type, std::move(metadata), *this));
 }
 
-std::weak_ptr<AssetRepresentation> AssetLibrary::add_local_id_asset(StringRef relative_asset_path,
-                                                                    ID &id)
+std::weak_ptr<AssetRepresentation> AssetLibrary::add_external_online_asset(
+    StringRef relative_asset_path,
+    StringRef name,
+    const int id_type,
+    std::unique_ptr<AssetMetaData> metadata,
+    OnlineAssetInfo online_info)
 {
+  std::scoped_lock lock{asset_storage_.external_assets_mutex};
+  return asset_storage_.external_assets.lookup_key_or_add(std::make_shared<AssetRepresentation>(
+      relative_asset_path, name, id_type, std::move(metadata), *this, online_info));
+}
+
+std::weak_ptr<AssetRepresentation> AssetLibrary::add_local_id_asset(ID &id)
+{
+  std::scoped_lock lock{asset_storage_.local_id_assets_mutex};
   return asset_storage_.local_id_assets.lookup_key_or_add(
-      std::make_shared<AssetRepresentation>(relative_asset_path, id, *this));
+      std::make_shared<AssetRepresentation>(id, *this));
 }
 
 bool AssetLibrary::remove_asset(AssetRepresentation &asset)
@@ -238,6 +352,9 @@ bool AssetLibrary::remove_asset(AssetRepresentation &asset)
   if (&asset.owner_asset_library_ != this) {
     return asset.owner_asset_library_.remove_asset(asset);
   }
+
+  std::scoped_lock lock{asset_storage_.external_assets_mutex,
+                        asset_storage_.local_id_assets_mutex};
 
   BLI_assert(asset_storage_.local_id_assets.contains_as(&asset) ||
              asset_storage_.external_assets.contains_as(&asset));
@@ -252,16 +369,20 @@ void AssetLibrary::remap_ids_and_remove_invalid(const bke::id::IDRemapper &mappi
 {
   Set<AssetRepresentation *> removed_assets;
 
-  for (const auto &asset_ptr : asset_storage_.local_id_assets) {
-    AssetRepresentation &asset = *asset_ptr;
-    BLI_assert(asset.is_local_id());
+  {
+    std::scoped_lock lock{asset_storage_.local_id_assets_mutex};
 
-    const IDRemapperApplyResult result = mappings.apply(&std::get<ID *>(asset.asset_),
-                                                        ID_REMAP_APPLY_DEFAULT);
+    for (const auto &asset_ptr : asset_storage_.local_id_assets) {
+      AssetRepresentation &asset = *asset_ptr;
+      BLI_assert(asset.is_local_id());
 
-    /* Entirely remove assets whose ID is unset. We don't want assets with a null ID pointer. */
-    if (result == ID_REMAP_RESULT_SOURCE_UNASSIGNED) {
-      removed_assets.add(&asset);
+      const IDRemapperApplyResult result = mappings.apply(&std::get<ID *>(asset.asset_),
+                                                          ID_REMAP_APPLY_DEFAULT);
+
+      /* Entirely remove assets whose ID is unset. We don't want assets with a null ID pointer. */
+      if (result == ID_REMAP_RESULT_SOURCE_UNASSIGNED) {
+        removed_assets.add(&asset);
+      }
     }
   }
 
@@ -322,7 +443,7 @@ void AssetLibrary::on_blend_save_post(Main *bmain,
                                       PointerRNA ** /*pointers*/,
                                       const int /*num_pointers*/)
 {
-  if (save_catalogs_when_file_is_saved) {
+  if (save_catalogs_when_file_is_saved && !this->catalog_service().is_read_only()) {
     this->catalog_service().write_to_disk(bmain->filepath);
   }
 }
@@ -364,6 +485,11 @@ StringRefNull AssetLibrary::root_path() const
   return *root_path_;
 }
 
+bool AssetLibrary::is_read_only() const
+{
+  return is_read_only_;
+}
+
 Vector<AssetLibraryReference> all_valid_asset_library_refs()
 {
   Vector<AssetLibraryReference> result;
@@ -373,9 +499,18 @@ Vector<AssetLibraryReference> all_valid_asset_library_refs()
     library_ref.type = ASSET_LIBRARY_ESSENTIALS;
     result.append(library_ref);
   }
-  int i;
-  LISTBASE_FOREACH_INDEX (const bUserAssetLibrary *, asset_library, &U.asset_libraries, i) {
-    if (!BLI_is_dir(asset_library->dirpath)) {
+
+  const bool include_remote_libraries = USER_EXPERIMENTAL_TEST(&U, use_remote_asset_libraries);
+  const bool include_online_essentials = (U.asset_flag & USER_ASSETS_USE_ONLINE_ESSENTIALS) != 0;
+  if (include_remote_libraries && include_online_essentials) {
+    AssetLibraryReference library_ref{};
+    library_ref.custom_library_index = -1;
+    library_ref.type = ASSET_LIBRARY_ONLINE_ESSENTIALS;
+    result.append(library_ref);
+  }
+
+  for (const auto [i, asset_library] : U.asset_libraries.enumerate()) {
+    if (!BKE_preferences_asset_library_is_valid(&U, &asset_library, true)) {
       continue;
     }
     AssetLibraryReference library_ref{};
@@ -399,6 +534,14 @@ AssetLibraryReference all_library_reference()
   return all_library_ref;
 }
 
+AssetLibraryReference essentials_library_reference()
+{
+  AssetLibraryReference all_library_ref{};
+  all_library_ref.custom_library_index = -1;
+  all_library_ref.type = ASSET_LIBRARY_ESSENTIALS;
+  return all_library_ref;
+}
+
 AssetLibraryReference current_file_library_reference()
 {
   AssetLibraryReference library_ref{};
@@ -407,10 +550,81 @@ AssetLibraryReference current_file_library_reference()
   return library_ref;
 }
 
+AssetLibraryReference online_essentials_library_reference()
+{
+  AssetLibraryReference library_ref{};
+  library_ref.custom_library_index = -1;
+  library_ref.type = ASSET_LIBRARY_ONLINE_ESSENTIALS;
+  return library_ref;
+}
+
+void all_library_tag_catalogs_dirty()
+{
+  AssetLibraryService *service = AssetLibraryService::get();
+  service->tag_all_library_catalogs_dirty();
+}
+
 void all_library_reload_catalogs_if_dirty()
 {
   AssetLibraryService *service = AssetLibraryService::get();
   service->reload_all_library_catalogs_if_dirty();
 }
 
-}  // namespace blender::asset_system
+bool is_or_contains_remote_libraries(const AssetLibraryReference &reference)
+{
+  switch (reference.type) {
+    /* Also returns true since it contains the online essentials. */
+    case ASSET_LIBRARY_ALL:
+      return true;
+    case ASSET_LIBRARY_ESSENTIALS:
+    case ASSET_LIBRARY_ONLINE_ESSENTIALS:
+      return true;
+    case ASSET_LIBRARY_CUSTOM: {
+      if (bUserAssetLibrary *asset_library =
+              AssetLibraryService::find_custom_asset_library_from_library_ref(reference))
+      {
+        if (asset_library->flag & ASSET_LIBRARY_USE_REMOTE_URL) {
+          return true;
+        }
+      }
+      break;
+    }
+    case ASSET_LIBRARY_LOCAL:
+      return false;
+  }
+
+  return false;
+}
+
+bool contains_assets_from_remote_url(const AssetLibrary &library, const StringRef remote_url)
+{
+  switch (library.library_type()) {
+    case ASSET_LIBRARY_ALL: {
+      if (is_online_essentials_url(remote_url)) {
+        return true;
+      }
+      bool has_match = false;
+      AssetLibrary::foreach_loaded(
+          [&](const AssetLibrary &nested) {
+            if (nested.remote_url() == remote_url) {
+              has_match = true;
+            }
+          },
+          /*include_all_library=*/false);
+      return has_match;
+    }
+    case ASSET_LIBRARY_ESSENTIALS:
+    case ASSET_LIBRARY_ONLINE_ESSENTIALS:
+      return is_online_essentials_url(remote_url);
+    case ASSET_LIBRARY_CUSTOM:
+      return library.remote_url() == remote_url;
+    case ASSET_LIBRARY_LOCAL:
+      return false;
+  }
+
+  return false;
+}
+
+}  // namespace asset_system
+
+}  // namespace blender

@@ -20,14 +20,10 @@
 #include "scene/tables.h"
 #include "scene/volume.h"
 
+#include "util/colorspace.h"
 #include "util/log.h"
 #include "util/murmurhash.h"
 #include "util/transform.h"
-
-#ifdef WITH_OCIO
-#  include <OpenColorIO/OpenColorIO.h>
-namespace OCIO = OCIO_NAMESPACE;
-#endif
 
 #include "scene/shader.tables"
 
@@ -72,6 +68,8 @@ NODE_DEFINE(Shader)
               volume_interpolation_method_enum,
               VOLUME_INTERPOLATION_LINEAR);
 
+  SOCKET_FLOAT(volume_step_rate, "Volume Step Rate", 1.0f);
+
   static NodeEnum displacement_method_enum;
   displacement_method_enum.insert("bump", DISPLACE_BUMP);
   displacement_method_enum.insert("true", DISPLACE_TRUE);
@@ -95,13 +93,19 @@ Shader::Shader() : Node(get_node_type())
   has_surface_bssrdf = false;
   has_volume = false;
   has_displacement = false;
-  has_bump = false;
+  has_bump_from_displacement = false;
+  has_bump_from_surface = false;
   has_bssrdf_bump = false;
   has_surface_spatial_varying = false;
   has_volume_spatial_varying = false;
   has_volume_attribute_dependency = false;
   has_volume_connected = false;
+  prev_has_surface_shadow_transparency = false;
+  prev_volume_step_rate = 0.0f;
   has_light_path_node = false;
+  has_aov_output_node = false;
+  has_time_dependency = false;
+  has_dispersion = false;
 
   emission_estimate = zero_float3();
   emission_sampling = EMISSION_SAMPLING_NONE;
@@ -114,6 +118,8 @@ Shader::Shader() : Node(get_node_type())
   need_update_uvs = true;
   need_update_attribute = true;
   need_update_displacement = true;
+  need_update_shadow_transparency = true;
+  shadow_transparency_needs_realloc = true;
 }
 
 static float3 output_estimate_emission(ShaderOutput *output, bool &is_constant)
@@ -239,6 +245,7 @@ void Shader::estimate_emission()
   for (ShaderNode *node : graph->nodes) {
     if (node->special_type == SHADER_SPECIAL_TYPE_OUTPUT_AOV) {
       emission_is_constant = false;
+      break;
     }
   }
 
@@ -305,6 +312,21 @@ void Shader::set_graph(unique_ptr<ShaderGraph> &&graph_)
   has_volume_connected = (graph->output()->input("Volume")->link != nullptr);
 }
 
+bool Shader::has_surface_shadow_transparency() const
+{
+  if (!use_transparent_shadow) {
+    return false;
+  }
+
+  for (ShaderNode *node : graph->nodes) {
+    if (node->has_surface_transparent()) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 void Shader::tag_update(Scene *scene)
 {
   /* update tag */
@@ -365,15 +387,19 @@ void Shader::tag_update(Scene *scene)
    * disconnect a node */
 
   const AttributeRequestSet prev_attributes = attributes;
+  const AttributeRequestSet prev_global_attributes = global_attributes;
 
   attributes.clear();
+  global_attributes.clear();
   for (ShaderNode *node : graph->nodes) {
     node->attributes(this, &attributes);
+    node->global_attributes(this, &global_attributes);
   }
 
   if (has_displacement) {
     if (displacement_method == DISPLACE_BOTH) {
       attributes.add(ATTR_STD_POSITION_UNDISPLACED);
+      attributes.add(ATTR_STD_NORMAL_UNDISPLACED);
     }
     if (displacement_method_is_modified()) {
       need_update_displacement = true;
@@ -384,15 +410,24 @@ void Shader::tag_update(Scene *scene)
 
   /* compare if the attributes changed, mesh manager will check
    * need_update_attribute, update the relevant meshes and clear it. */
-  if (attributes.modified(prev_attributes)) {
+  if (attributes.modified(prev_attributes) || global_attributes.modified(prev_global_attributes)) {
     need_update_attribute = true;
     scene->geometry_manager->tag_update(scene, GeometryManager::SHADER_ATTRIBUTE_MODIFIED);
     scene->procedural_manager->tag_update();
   }
 
-  if (has_volume != prev_has_volume) {
+  if (prev_has_surface_shadow_transparency != has_surface_shadow_transparency()) {
+    prev_has_surface_shadow_transparency = !prev_has_surface_shadow_transparency;
+    shadow_transparency_needs_realloc = true;
+  }
+
+  need_update_shadow_transparency = prev_has_surface_shadow_transparency;
+
+  if (has_volume != prev_has_volume || volume_step_rate != prev_volume_step_rate) {
     scene->geometry_manager->need_flags_update = true;
     scene->object_manager->need_flags_update = true;
+    scene->volume_manager->need_update_step_size = true;
+    prev_volume_step_rate = volume_step_rate;
   }
 
   if (has_volume || prev_has_volume) {
@@ -467,7 +502,7 @@ uint64_t ShaderManager::get_attribute_id(AttributeStandard std)
   return (uint64_t)std;
 }
 
-int ShaderManager::get_shader_id(Shader *shader, bool smooth)
+int ShaderManager::get_shader_id(const Shader *shader, bool smooth)
 {
   /* get a shader id to pass to the kernel */
   int id = shader->id;
@@ -478,7 +513,7 @@ int ShaderManager::get_shader_id(Shader *shader, bool smooth)
   }
 
   /* default flags */
-  id |= SHADER_CAST_SHADOW | SHADER_AREA_LIGHT;
+  id |= SHADER_CAST_SHADOW;
 
   return id;
 }
@@ -505,6 +540,7 @@ void ShaderManager::device_update_pre(Device * /*device*/,
   assert(scene->default_light->reference_count() != 0);
   assert(scene->default_background->reference_count() != 0);
   assert(scene->default_empty->reference_count() != 0);
+  assert(scene->default_gsplat->reference_count() != 0);
 
   /* Preprocess shader graph. */
   bool has_volumes = false;
@@ -512,12 +548,14 @@ void ShaderManager::device_update_pre(Device * /*device*/,
   for (Shader *shader : scene->shaders) {
     if (shader->is_modified()) {
       ShaderNode *output = shader->graph->output();
-      shader->has_bump = (shader->get_displacement_method() != DISPLACE_TRUE) &&
-                         output->input("Surface")->link && output->input("Displacement")->link;
-      shader->has_bssrdf_bump = shader->has_bump;
+      shader->has_bump_from_displacement = (shader->get_displacement_method() != DISPLACE_TRUE) &&
+                                           output->input("Surface")->link &&
+                                           output->input("Displacement")->link;
+      shader->has_bssrdf_bump = shader->has_bump_from_displacement;
 
-      shader->graph->finalize(
-          scene, shader->has_bump, shader->get_displacement_method() == DISPLACE_BOTH);
+      shader->graph->finalize(scene,
+                              shader->has_bump_from_displacement,
+                              shader->get_displacement_method() == DISPLACE_BOTH);
 
       shader->has_surface = output->input("Surface")->link != nullptr;
       shader->has_surface_transparent = false;
@@ -528,13 +566,23 @@ void ShaderManager::device_update_pre(Device * /*device*/,
       shader->has_volume_spatial_varying = false;
       shader->has_volume_attribute_dependency = false;
       shader->has_displacement = output->input("Displacement")->link != nullptr;
+      shader->has_bump_from_surface = false;
+      shader->has_dispersion = false;
 
+      /* Determine both properties. */
       shader->has_light_path_node = false;
+      shader->has_aov_output_node = false;
+      shader->has_time_dependency = false;
       for (ShaderNode *node : shader->graph->nodes) {
         if (node->special_type == SHADER_SPECIAL_TYPE_LIGHT_PATH) {
           /* TODO: check if the light path node is linked to the volume output. */
           shader->has_light_path_node = true;
-          break;
+        }
+        else if (node->special_type == SHADER_SPECIAL_TYPE_OUTPUT_AOV) {
+          shader->has_aov_output_node = true;
+        }
+        else if (node->special_type == SHADER_SPECIAL_TYPE_SCENE_TIME) {
+          shader->has_time_dependency = true;
         }
       }
     }
@@ -629,8 +677,11 @@ void ShaderManager::device_update_common(Device * /*device*/,
     if (shader->get_volume_interpolation_method() == VOLUME_INTERPOLATION_CUBIC) {
       flag |= SD_VOLUME_CUBIC;
     }
-    if (shader->has_bump) {
-      flag |= SD_HAS_BUMP;
+    if (shader->has_bump_from_displacement) {
+      flag |= SD_HAS_BUMP_FROM_DISPLACEMENT;
+    }
+    if (shader->has_bump_from_surface) {
+      flag |= SD_HAS_BUMP_FROM_SURFACE;
     }
     if (shader->get_displacement_method() != DISPLACE_BUMP) {
       flag |= SD_HAS_DISPLACEMENT;
@@ -646,6 +697,9 @@ void ShaderManager::device_update_common(Device * /*device*/,
 
     if (shader->has_light_path_node) {
       flag |= SD_HAS_LIGHT_PATH_NODE;
+    }
+    if (shader->has_dispersion) {
+      flag |= SD_REQUIRES_WAVELENGTH;
     }
 
     const uint32_t cryptomatte_id = util_murmur_hash3(
@@ -696,7 +750,7 @@ void ShaderManager::device_update_common(Device * /*device*/,
   kfilm->rec709_to_r = make_float4(rec709_to_r);
   kfilm->rec709_to_g = make_float4(rec709_to_g);
   kfilm->rec709_to_b = make_float4(rec709_to_b);
-  kfilm->is_rec709 = is_rec709;
+  kfilm->is_rec709 = scene_linear_interop_id == "lin_rec709_scene";
 }
 
 void ShaderManager::device_free_common(Device * /*device*/, DeviceScene *dscene, Scene *scene)
@@ -786,11 +840,30 @@ void ShaderManager::add_default(Scene *scene)
     scene->default_empty = shader;
     shader->tag_update(scene);
   }
+
+  /* Default Gaussian splat. */
+  {
+    unique_ptr<ShaderGraph> graph = make_unique<ShaderGraph>();
+
+    AttributeNode *attribute = graph->create_node<AttributeNode>();
+    attribute->set_attribute(ustring("radiance"));
+    EmissionNode *emission = graph->create_node<EmissionNode>();
+    emission->set_strength(1.0f);
+    graph->connect(attribute->output("Color"), emission->input("Color"));
+    graph->connect(emission->output("Emission"), graph->output()->input("Surface"));
+
+    Shader *shader = scene->create_node<Shader>();
+    shader->name = "default_gsplat";
+    shader->set_graph(std::move(graph));
+    shader->reference();
+    scene->default_gsplat = shader;
+    shader->tag_update(scene);
+  }
 }
 
-uint ShaderManager::get_graph_kernel_features(ShaderGraph *graph)
+uint64_t ShaderManager::get_graph_kernel_features(ShaderGraph *graph)
 {
-  uint kernel_features = 0;
+  uint64_t kernel_features = 0;
 
   for (ShaderNode *node : graph->nodes) {
     kernel_features |= node->get_feature();
@@ -811,9 +884,9 @@ uint ShaderManager::get_graph_kernel_features(ShaderGraph *graph)
   return kernel_features;
 }
 
-uint ShaderManager::get_kernel_features(Scene *scene)
+uint64_t ShaderManager::get_kernel_features(Scene *scene)
 {
-  uint kernel_features = KERNEL_FEATURE_NODE_BSDF | KERNEL_FEATURE_NODE_EMISSION;
+  uint64_t kernel_features = KERNEL_FEATURE_NODE_BSDF | KERNEL_FEATURE_NODE_EMISSION;
   for (int i = 0; i < scene->shaders.size(); i++) {
     Shader *shader = scene->shaders[i];
     if (!shader->reference_count()) {
@@ -858,7 +931,7 @@ string ShaderManager::get_cryptomatte_materials(Scene *scene)
   string manifest = "{";
   unordered_set<ustring> materials;
   for (Shader *shader : scene->shaders) {
-    if (materials.count(shader->name)) {
+    if (materials.contains(shader->name)) {
       continue;
     }
     materials.insert(shader->name);
@@ -880,37 +953,6 @@ bool ShaderManager::need_update() const
 {
   return update_flags != UPDATE_NONE;
 }
-
-#ifdef WITH_OCIO
-static bool to_scene_linear_transform(OCIO::ConstConfigRcPtr &config,
-                                      const char *colorspace,
-                                      Transform &to_scene_linear)
-{
-  OCIO::ConstProcessorRcPtr processor;
-  try {
-    processor = config->getProcessor("scene_linear", colorspace);
-  }
-  catch (OCIO::Exception &) {
-    return false;
-  }
-
-  if (!processor) {
-    return false;
-  }
-
-  const OCIO::ConstCPUProcessorRcPtr device_processor = processor->getDefaultCPUProcessor();
-  if (!device_processor) {
-    return false;
-  }
-
-  to_scene_linear = transform_identity();
-  device_processor->applyRGB(&to_scene_linear.x.x);
-  device_processor->applyRGB(&to_scene_linear.y.x);
-  device_processor->applyRGB(&to_scene_linear.z.x);
-  to_scene_linear = transform_transposed_inverse(to_scene_linear);
-  return true;
-}
-#endif
 
 void ShaderManager::compute_thin_film_table(const Transform &xyz_to_rgb)
 {
@@ -941,15 +983,13 @@ void ShaderManager::compute_thin_film_table(const Transform &xyz_to_rgb)
    * the XYZ-to-RGB matrix to get the RGB LUT.
    *
    * That's what this function does: We load the precomputed values, convert to RGB, normalize
-   * the result to make the DC term equal to 1, convert from real/imaginary to magnitude/phase
-   * since that form is smoother and therefore interpolates more nicely, and then store that
-   * into the final table that's used by the kernel.
+   * the result to make the DC term equal to 1, and then store that into the final table that's
+   * used by the kernel.
    */
   assert(sizeof(table_thin_film_cmf) == 6 * THIN_FILM_TABLE_SIZE * sizeof(float));
   thin_film_table.resize(6 * THIN_FILM_TABLE_SIZE);
 
   float3 normalization;
-  float3 prevPhase = zero_float3();
   for (int i = 0; i < THIN_FILM_TABLE_SIZE; i++) {
     const float *table_row = table_thin_film_cmf[i];
     /* Load precomputed resampled Fourier-transformed XYZ CMFs. */
@@ -967,104 +1007,33 @@ void ShaderManager::compute_thin_film_table(const Transform &xyz_to_rgb)
       normalization = 1.0f / rgbReal;
     }
 
-    /* Convert the complex value into magnitude/phase representation. */
-    const float3 rgbMag = sqrt(sqr(rgbReal) + sqr(rgbImag));
-    float3 rgbPhase = atan2(rgbImag, rgbReal);
-
-    /* Unwrap phase to avoid jumps. */
-    rgbPhase -= M_2PI_F * round((rgbPhase - prevPhase) * M_1_2PI_F);
-    prevPhase = rgbPhase;
-
     /* Store in lookup table. */
-    thin_film_table[i + 0 * THIN_FILM_TABLE_SIZE] = rgbMag.x * normalization.x;
-    thin_film_table[i + 1 * THIN_FILM_TABLE_SIZE] = rgbMag.y * normalization.y;
-    thin_film_table[i + 2 * THIN_FILM_TABLE_SIZE] = rgbMag.z * normalization.z;
-    thin_film_table[i + 3 * THIN_FILM_TABLE_SIZE] = rgbPhase.x;
-    thin_film_table[i + 4 * THIN_FILM_TABLE_SIZE] = rgbPhase.y;
-    thin_film_table[i + 5 * THIN_FILM_TABLE_SIZE] = rgbPhase.z;
+    thin_film_table[i + 0 * THIN_FILM_TABLE_SIZE] = rgbReal.x * normalization.x;
+    thin_film_table[i + 1 * THIN_FILM_TABLE_SIZE] = rgbReal.y * normalization.y;
+    thin_film_table[i + 2 * THIN_FILM_TABLE_SIZE] = rgbReal.z * normalization.z;
+    thin_film_table[i + 3 * THIN_FILM_TABLE_SIZE] = rgbImag.x * normalization.x;
+    thin_film_table[i + 4 * THIN_FILM_TABLE_SIZE] = rgbImag.y * normalization.y;
+    thin_film_table[i + 5 * THIN_FILM_TABLE_SIZE] = rgbImag.z * normalization.z;
   }
 }
 
 void ShaderManager::init_xyz_transforms()
 {
-  /* Default to ITU-BT.709 in case no appropriate transform found.
-   * Note XYZ here is defined as having a D65 white point. */
-  const Transform xyz_to_rec709 = make_transform(3.2404542f,
-                                                 -1.5371385f,
-                                                 -0.4985314f,
-                                                 0.0f,
-                                                 -0.9692660f,
-                                                 1.8760108f,
-                                                 0.0415560f,
-                                                 0.0f,
-                                                 0.0556434f,
-                                                 -0.2040259f,
-                                                 1.0572252f,
-                                                 0.0f);
+  const Transform xyz_to_rgb = ColorSpaceManager::get_xyz_to_scene_linear_rgb();
 
-  xyz_to_r = make_float3(xyz_to_rec709.x);
-  xyz_to_g = make_float3(xyz_to_rec709.y);
-  xyz_to_b = make_float3(xyz_to_rec709.z);
-  rgb_to_y = make_float3(0.2126729f, 0.7151522f, 0.0721750f);
-  white_xyz = make_float3(0.95047f, 1.0f, 1.08883f);
+  scene_linear_interop_id = ColorSpaceManager::get_scene_linear_interop_id();
 
-  rec709_to_r = make_float3(1.0f, 0.0f, 0.0f);
-  rec709_to_g = make_float3(0.0f, 1.0f, 0.0f);
-  rec709_to_b = make_float3(0.0f, 0.0f, 1.0f);
-  is_rec709 = true;
-
-  compute_thin_film_table(xyz_to_rec709);
-
-#ifdef WITH_OCIO
-  /* Get from OpenColorO config if it has the required roles. */
-  OCIO::ConstConfigRcPtr config = nullptr;
-  try {
-    config = OCIO::GetCurrentConfig();
-  }
-  catch (OCIO::Exception &exception) {
-    LOG_WARNING << "OCIO config error: " << exception.what();
-    return;
-  }
-
-  if (!(config && config->hasRole("scene_linear"))) {
-    return;
-  }
-
-  Transform xyz_to_rgb;
-
-  if (config->hasRole("aces_interchange")) {
-    /* Standard OpenColorIO role, defined as ACES AP0 (ACES2065-1). */
-    Transform aces_to_rgb;
-    if (!to_scene_linear_transform(config, "aces_interchange", aces_to_rgb)) {
-      return;
-    }
-
-    /* This is the OpenColorIO builtin transform:
-     * UTILITY - ACES-AP0_to_CIE-XYZ-D65_BFD. */
-    const Transform ACES_AP0_to_xyz_D65 = make_transform(0.938280f,
-                                                         -0.004451f,
-                                                         0.016628f,
-                                                         0.000000f,
-                                                         0.337369f,
-                                                         0.729522f,
-                                                         -0.066890f,
-                                                         0.000000f,
-                                                         0.001174f,
-                                                         -0.003711f,
-                                                         1.091595f,
-                                                         0.000000f);
-    const Transform xyz_to_aces = transform_inverse(ACES_AP0_to_xyz_D65);
-    xyz_to_rgb = aces_to_rgb * xyz_to_aces;
-  }
-  else if (config->hasRole("XYZ")) {
-    /* Custom role used before the standard existed. */
-    if (!to_scene_linear_transform(config, "XYZ", xyz_to_rgb)) {
-      return;
-    }
+  if (scene_linear_interop_id == "lin_rec709_scene") {
+    rec709_to_r = make_float3(1.0f, 0.0f, 0.0f);
+    rec709_to_g = make_float3(0.0f, 1.0f, 0.0f);
+    rec709_to_b = make_float3(0.0f, 0.0f, 1.0f);
   }
   else {
-    /* No reference role found to determine XYZ. */
-    return;
+    const Transform xyz_to_rec709 = ColorSpaceManager::get_xyz_to_rec709();
+    const Transform rec709_to_rgb = xyz_to_rgb * transform_inverse(xyz_to_rec709);
+    rec709_to_r = make_float3(rec709_to_rgb.x);
+    rec709_to_g = make_float3(rec709_to_rgb.y);
+    rec709_to_b = make_float3(rec709_to_rgb.z);
   }
 
   xyz_to_r = make_float3(xyz_to_rgb.x);
@@ -1075,14 +1044,7 @@ void ShaderManager::init_xyz_transforms()
   rgb_to_y = make_float3(rgb_to_xyz.y);
   white_xyz = transform_direction(&rgb_to_xyz, one_float3());
 
-  const Transform rec709_to_rgb = xyz_to_rgb * transform_inverse(xyz_to_rec709);
-  rec709_to_r = make_float3(rec709_to_rgb.x);
-  rec709_to_g = make_float3(rec709_to_rgb.y);
-  rec709_to_b = make_float3(rec709_to_rgb.z);
-  is_rec709 = transform_equal_threshold(xyz_to_rgb, xyz_to_rec709, 0.0001f);
-
   compute_thin_film_table(xyz_to_rgb);
-#endif
 }
 
 size_t ShaderManager::ensure_bsdf_table_impl(DeviceScene *dscene,

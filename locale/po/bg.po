@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.0.0 Alpha (b'68abaa12d581')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'f0219159730a')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2025-08-25 08:31+0000\n"
+"POT-Creation-Date: 2026-10-26 10:44+0000\n"
 "PO-Revision-Date: 2025-07-23 15:34+0000\n"
 "Last-Translator: Just Adam <adam.abbas2009@gmail.com>\n"
 "Language-Team: Bulgarian <https://translate.blender.org/projects/blender-ui/ui/bg/>\n"
@@ -152,16 +152,68 @@ msgid "Node Editor"
 msgstr "Възлов Редактор"
 
 
-msgid "Author"
-msgstr "Автор"
-
-
 msgid "Custom"
 msgstr "Потребителски"
 
 
+msgid "Author"
+msgstr "Автор"
+
+
+msgid "Link"
+msgstr "Връзка"
+
+
+msgid "Append"
+msgstr "Добави"
+
+
+msgid "Pack"
+msgstr "Пакетирай"
+
+
 msgid "Space Type"
 msgstr "Тип на Пространството"
+
+
+msgid "Cache Files"
+msgstr "Кешови файлове"
+
+
+msgid "Palettes"
+msgstr "Палитри"
+
+
+msgid "Scenes"
+msgstr "Сцени"
+
+
+msgid "Sounds"
+msgstr "Звуци"
+
+
+msgid "Speakers"
+msgstr "Високоговорители"
+
+
+msgid "Texts"
+msgstr "Текстове"
+
+
+msgid "Textures"
+msgstr "Текстури"
+
+
+msgid "Volumes"
+msgstr "Обеми"
+
+
+msgid "Workspaces"
+msgstr "Работни пространства"
+
+
+msgid "Worlds"
+msgstr "Светове"
 
 
 msgid "Point"
@@ -172,12 +224,12 @@ msgid "Layer"
 msgstr "Слой"
 
 
-msgid "Extend"
-msgstr "Разширяване"
-
-
 msgid "Object"
 msgstr "Обект"
+
+
+msgid "Extend"
+msgstr "Разширяване"
 
 
 msgid "Emit"
@@ -192,14 +244,6 @@ msgid "Tilt"
 msgstr "Наклон"
 
 
-msgid "Cache Files"
-msgstr "Кешови файлове"
-
-
-msgid "Palettes"
-msgstr "Палитри"
-
-
 msgid "Palette data-blocks"
 msgstr "Блокове данни на палитрите"
 
@@ -210,10 +254,6 @@ msgstr "Частици"
 
 msgid "Particle data-blocks"
 msgstr "Блокове данни на частиците"
-
-
-msgid "Scenes"
-msgstr "Сцени"
 
 
 msgid "Scene data-blocks"
@@ -228,32 +268,16 @@ msgid "Screen data-blocks"
 msgstr "Блокове данни на екраните"
 
 
-msgid "Sounds"
-msgstr "Звуци"
-
-
 msgid "Sound data-blocks"
 msgstr "Блокове данни на звуците"
-
-
-msgid "Speakers"
-msgstr "Високоговорители"
 
 
 msgid "Speaker data-blocks"
 msgstr "Блокове данни на високоговорителите"
 
 
-msgid "Texts"
-msgstr "Текстове"
-
-
 msgid "Text data-blocks"
 msgstr "Блокове данни на текстовете"
-
-
-msgid "Textures"
-msgstr "Текстури"
 
 
 msgid "Texture data-blocks"
@@ -272,10 +296,6 @@ msgid "File format version the .blend file was saved with"
 msgstr "Версия на файлов формат, в който .blend файла е бил запазен"
 
 
-msgid "Volumes"
-msgstr "Обеми"
-
-
 msgid "Volume data-blocks"
 msgstr "Блокове данни на обемите"
 
@@ -288,16 +308,8 @@ msgid "Window manager data-blocks"
 msgstr "Блокове данни на оправителите на прозорци"
 
 
-msgid "Workspaces"
-msgstr "Работни пространства"
-
-
 msgid "Workspace data-blocks"
 msgstr "Блокове данни на работните пространства"
-
-
-msgid "Worlds"
-msgstr "Светове"
 
 
 msgid "World data-blocks"
@@ -592,6 +604,10 @@ msgid "Fill"
 msgstr "Запълни"
 
 
+msgid "Both"
+msgstr "Двете"
+
+
 msgid "Crop"
 msgstr "Отрязване"
 
@@ -648,22 +664,6 @@ msgid "Gamma"
 msgstr "Гама"
 
 
-msgid "Mix"
-msgstr "Смесване"
-
-
-msgid "Screen"
-msgstr "Екран"
-
-
-msgid "Difference"
-msgstr "Разлика"
-
-
-msgid "Divide"
-msgstr "Делене"
-
-
 msgid "RGB"
 msgstr "ЧЗС"
 
@@ -674,6 +674,10 @@ msgstr "По часовника"
 
 msgid "Alpha"
 msgstr "Запълненост"
+
+
+msgid "Identifier"
+msgstr "Идентификатор"
 
 
 msgid "Output"
@@ -768,10 +772,6 @@ msgid "Wind"
 msgstr "Вятър"
 
 
-msgid "Identifier"
-msgstr "Идентификатор"
-
-
 msgid "User Defined"
 msgstr "Потребителски"
 
@@ -824,14 +824,6 @@ msgid "Sort"
 msgstr "Сортирай"
 
 
-msgid "Link"
-msgstr "Връзка"
-
-
-msgid "Append"
-msgstr "Добави"
-
-
 msgid "End"
 msgstr "Край"
 
@@ -868,6 +860,22 @@ msgid "Collection"
 msgstr "Колекция"
 
 
+msgid "Font"
+msgstr "Шрифт"
+
+
+msgid "Text"
+msgstr "Текст"
+
+
+msgid "Mask"
+msgstr "Маскиране"
+
+
+msgid "Sound"
+msgstr "Звук"
+
+
 msgid "Exclusive"
 msgstr "Изключващ"
 
@@ -880,8 +888,16 @@ msgid "Grid"
 msgstr "Мрежа"
 
 
+msgid "Dynamic"
+msgstr "Динамика"
+
+
 msgid "Region Type"
 msgstr "Тип на Региона"
+
+
+msgid "Divide"
+msgstr "Делене"
 
 
 msgid "Library"
@@ -894,10 +910,6 @@ msgstr "Слоеве"
 
 msgid "Box"
 msgstr "Кутия"
-
-
-msgid "Dynamic"
-msgstr "Динамика"
 
 
 msgid "Draw"
@@ -922,10 +934,6 @@ msgstr "Ортографиране"
 
 msgid "Extrude"
 msgstr "Изтегляне"
-
-
-msgid "Font"
-msgstr "Шрифт"
 
 
 msgid "Small Caps"
@@ -1006,10 +1014,6 @@ msgstr "Неродени"
 
 msgid "3D Cursor"
 msgstr "3D Курсор"
-
-
-msgid "Sound"
-msgstr "Звук"
 
 
 msgid "Blend"
@@ -1120,20 +1124,20 @@ msgid "Type of event"
 msgstr "Вид събитие"
 
 
-msgid "Release"
-msgstr "Освобождаване"
+msgid "Mix"
+msgstr "Смесване"
 
 
-msgid "Click"
-msgstr "Клик"
+msgid "Difference"
+msgstr "Разлика"
+
+
+msgid "Screen"
+msgstr "Екран"
 
 
 msgid "ID Type"
 msgstr "ID тип"
-
-
-msgid "Mask"
-msgstr "Маскиране"
 
 
 msgid "UV Mapping"
@@ -1142,6 +1146,10 @@ msgstr "UV Картиране"
 
 msgid "Light"
 msgstr "Светлина"
+
+
+msgid "Import"
+msgstr "Внеси"
 
 
 msgid "Rigid Body"
@@ -1168,24 +1176,12 @@ msgid "Merge"
 msgstr "Слей"
 
 
-msgid "Text"
-msgstr "Текст"
-
-
-msgid "Languages..."
-msgstr "Езици..."
-
-
 msgid "Cache"
 msgstr "Кеш"
 
 
 msgid "Key"
 msgstr "Клавиш"
-
-
-msgid "Import"
-msgstr "Внеси"
 
 
 msgid "System"
@@ -1256,20 +1252,12 @@ msgid "Even"
 msgstr "Равн"
 
 
+msgid "Edge Length"
+msgstr "Дължина на ръба"
+
+
 msgid "Lines"
 msgstr "Линии"
-
-
-msgid "Soften"
-msgstr "Мекост"
-
-
-msgid "Shadow"
-msgstr "Сянка"
-
-
-msgid "Combined"
-msgstr "Комбиниран"
 
 
 msgid "Rotate"
@@ -1298,6 +1286,10 @@ msgstr "Подповърхностно Разпръскване"
 
 msgid "Triangle"
 msgstr "Триъгълник"
+
+
+msgid "Shadow"
+msgstr "Сянка"
 
 
 msgctxt "Operator"
@@ -1403,15 +1395,6 @@ msgstr "Филтрирай .blend файловете"
 
 msgid "Filter text files"
 msgstr "Филтрирай текстовите файлове"
-
-
-msgid "Set brush shape"
-msgstr "Задай форма на четка"
-
-
-msgctxt "Operator"
-msgid "Accept"
-msgstr "Приеми"
 
 
 msgid "Directory of the file"
@@ -1547,20 +1530,12 @@ msgid "Unlink"
 msgstr "Развържи"
 
 
-msgid "Both"
-msgstr "Двете"
-
-
 msgid "Next Keyframe"
 msgstr "Следващ Ключов Кадър"
 
 
 msgid "Flat"
 msgstr "Дъска"
-
-
-msgid "Join"
-msgstr "Събери"
 
 
 msgctxt "Operator"
@@ -1608,10 +1583,6 @@ msgstr "Закривай Геометрията"
 
 msgid "X-Ray"
 msgstr "Рентген"
-
-
-msgid "Ring"
-msgstr "Прстн"
 
 
 msgctxt "Operator"
@@ -1670,6 +1641,10 @@ msgid "Bake"
 msgstr "Изпечи"
 
 
+msgid "Combined"
+msgstr "Комбиниран"
+
+
 msgctxt "Operator"
 msgid "Add Constraint"
 msgstr "Добавяне на ограничител"
@@ -1687,10 +1662,6 @@ msgstr "Събери като Форми"
 
 msgid "Origin to Geometry"
 msgstr "Начало към Геометрия"
-
-
-msgid "Edge Length"
-msgstr "Дължина на ръба"
 
 
 msgid "Maximum scale randomization over each axis"
@@ -1837,9 +1808,17 @@ msgid "ID name of the menu this was called from"
 msgstr "ID име на менюто, от което се повиква"
 
 
+msgid "Join"
+msgstr "Събери"
+
+
 msgctxt "Operator"
 msgid "Copy"
 msgstr "Копиране"
+
+
+msgid "Movie"
+msgstr "Преместване"
 
 
 msgctxt "Operator"
@@ -1847,21 +1826,9 @@ msgid "Add Surface Circle"
 msgstr "Добави Повърхностен Кръг"
 
 
-msgid "Construct a Nurbs surface Circle"
-msgstr "Конструира Nurbs-повърхностен Кръг"
-
-
-msgid "Construct a Nurbs surface Curve"
-msgstr "Конструира Nurbs-повърхностна Крива"
-
-
 msgctxt "Operator"
 msgid "Add Surface Cylinder"
 msgstr "Добави Повърхностен Цилиндър"
-
-
-msgid "Construct a Nurbs surface Cylinder"
-msgstr "Конструира Nurbs-повърхностен Цилиндър"
 
 
 msgctxt "Operator"
@@ -1869,26 +1836,14 @@ msgid "Add Surface Sphere"
 msgstr "Добави Повърхностна Сфера"
 
 
-msgid "Construct a Nurbs surface Sphere"
-msgstr "Конструира Nurbs-повърхностна Сфера"
-
-
 msgctxt "Operator"
 msgid "Add Surface Patch"
 msgstr "Добави Повърхностно Парче"
 
 
-msgid "Construct a Nurbs surface Patch"
-msgstr "Конструира Nurbs-повърхностно Парче"
-
-
 msgctxt "Operator"
 msgid "Add Surface Torus"
 msgstr "Добави Nurbs-повърхностен Тороид"
-
-
-msgid "Construct a Nurbs surface Torus"
-msgstr "Конструира Nurbs-повърхностен Тороид"
 
 
 msgctxt "Operator"
@@ -1978,6 +1933,10 @@ msgid "Doc ID"
 msgstr "Doc ID"
 
 
+msgid "Trusted Source"
+msgstr "Надежден Източник"
+
+
 msgctxt "Operator"
 msgid "Memory Statistics"
 msgstr "Статистики на Паметта"
@@ -1989,10 +1948,6 @@ msgstr "Принтирай статистиката на паметта в ко�
 
 msgid "Open a Blender file"
 msgstr "Отваряне на Blender файл"
-
-
-msgid "Trusted Source"
-msgstr "Надежден Източник"
 
 
 msgctxt "Operator"
@@ -2171,6 +2126,10 @@ msgid "Shaded"
 msgstr "Светлосенки"
 
 
+msgid "Passepartout"
+msgstr "Зона на видимост"
+
+
 msgid "Sub"
 msgstr "Изв"
 
@@ -2263,6 +2222,19 @@ msgid "Animated"
 msgstr "Анимирани"
 
 
+msgid "Release"
+msgstr "Освобождаване"
+
+
+msgid "Cancel"
+msgstr "Отказ"
+
+
+msgctxt "Operator"
+msgid "Clear"
+msgstr "Изчистване"
+
+
 msgid "Author:"
 msgstr "Автор:"
 
@@ -2273,15 +2245,6 @@ msgstr "Тороид"
 
 msgid "Python API Reference"
 msgstr "Python API Справка"
-
-
-msgid "Passepartout"
-msgstr "Зона на видимост"
-
-
-msgctxt "Operator"
-msgid "Clear"
-msgstr "Изчистване"
 
 
 msgid "Date"
@@ -2300,10 +2263,6 @@ msgid "Unpack"
 msgstr "Разпакетирай"
 
 
-msgid "Pack"
-msgstr "Пакетирай"
-
-
 msgid "Minimum Grid Spacing"
 msgstr "Минимален Интервал на Мрежата"
 
@@ -2314,10 +2273,6 @@ msgstr "Обърни посоката на увеличение"
 
 msgid "Missing script files"
 msgstr "Липсват скриптови файлове"
-
-
-msgid "Cancel"
-msgstr "Отказ"
 
 
 msgid "%d items"
@@ -2332,10 +2287,6 @@ msgid "OK"
 msgstr "ОК"
 
 
-msgid "Movie"
-msgstr "Преместване"
-
-
 msgid "Stop this job"
 msgstr "Спри тази задача"
 
@@ -2346,6 +2297,10 @@ msgstr "Кадър:"
 
 msgid "Fields"
 msgstr "Полета"
+
+
+msgid "Soften"
+msgstr "Мекост"
 
 
 msgctxt "WorkSpace"

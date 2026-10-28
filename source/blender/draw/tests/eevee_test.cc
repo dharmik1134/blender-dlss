@@ -5,9 +5,14 @@
 #include "testing/testing.h"
 
 #include "GPU_batch.hh"
+#include "GPU_batch_utils.hh"
+#include "GPU_capabilities.hh"
 #include "GPU_context.hh"
 #include "draw_shader.hh"
 #include "draw_testing.hh"
+#include "engines/eevee/eevee_light.hh"
+#include "engines/eevee/eevee_lightprobe_shared.hh"
+#include "engines/eevee/eevee_lightprobe_volume.hh"
 #include "engines/eevee/eevee_lut.hh"
 #include "engines/eevee/eevee_precompute.hh"
 #include "engines/eevee/eevee_shadow.hh"
@@ -62,6 +67,7 @@ static void test_eevee_shadow_shift_clear()
 
   PassSimple pass("Test");
   pass.shader_set(sh);
+  pass.push_constant("reset_used_flag", true);
   pass.bind_ssbo("tilemaps_buf", tilemaps_data);
   pass.bind_ssbo("tilemaps_clip_buf", tilemaps_clip);
   pass.bind_ssbo("tiles_buf", tiles_data);
@@ -148,6 +154,7 @@ static void test_eevee_shadow_shift()
 
   PassSimple pass("Test");
   pass.shader_set(sh);
+  pass.push_constant("reset_used_flag", true);
   pass.bind_ssbo("tilemaps_buf", tilemaps_data);
   pass.bind_ssbo("tilemaps_clip_buf", tilemaps_clip);
   pass.bind_ssbo("tiles_buf", tiles_data);
@@ -210,7 +217,7 @@ static void test_eevee_shadow_tag_update()
       ResourceHandle hdl = manager.resource_handle(obmat, float3(0.5f, 0.5f, -1.0f), half_extent);
       manager.resource_handle(obmat2);
       manager.end_sync();
-      past_casters_updated.append(hdl.resource_index());
+      past_casters_updated.append(hdl.index());
       past_casters_updated.push_update();
     }
     {
@@ -218,7 +225,7 @@ static void test_eevee_shadow_tag_update()
       manager.resource_handle(obmat2);
       ResourceHandle hdl = manager.resource_handle(obmat, float3(-1.0f, 0.5f, -1.0f), half_extent);
       manager.end_sync();
-      curr_casters_updated.append(hdl.resource_index());
+      curr_casters_updated.append(hdl.index());
       curr_casters_updated.push_update();
     }
   }
@@ -241,17 +248,34 @@ static void test_eevee_shadow_tag_update()
   tilemaps_data.push_update();
 
   gpu::Shader *sh = GPU_shader_create_from_info_name("eevee_shadow_tag_update");
+  gpu::Shader *sh_propagate = GPU_shader_create_from_info_name(
+      "eevee_shadow_tag_update_propagate");
+
+  gpu::Batch *box_batch = GPU_batch_unit_cube();
+
+  gpu::FrameBuffer *fb = GPU_framebuffer_create("empty_tagging_fb");
+  GPU_framebuffer_default_size(fb, SHADOW_TILEMAP_RES, SHADOW_TILEMAP_RES);
 
   PassSimple pass("Test");
   pass.shader_set(sh);
+  pass.framebuffer_set(&fb);
+  pass.push_constant("tilemap_count", int(tilemaps_data.size()));
   pass.bind_ssbo("tilemaps_buf", tilemaps_data);
   pass.bind_ssbo("tiles_buf", tiles_data);
   pass.bind_ssbo("bounds_buf", &manager.bounds_buf.previous());
   pass.bind_ssbo("resource_ids_buf", past_casters_updated);
-  pass.dispatch(int3(past_casters_updated.size(), 1, tilemaps_data.size()));
+  /* The test owns the batch; wrap it without ownership for command recording. */
+  Batch batch(box_batch, false);
+  pass.draw(&batch, past_casters_updated.size() * tilemaps_data.size());
   pass.bind_ssbo("bounds_buf", &manager.bounds_buf.current());
   pass.bind_ssbo("resource_ids_buf", curr_casters_updated);
-  pass.dispatch(int3(curr_casters_updated.size(), 1, tilemaps_data.size()));
+  pass.draw(&batch, curr_casters_updated.size() * tilemaps_data.size());
+  pass.barrier(GPU_BARRIER_SHADER_STORAGE);
+
+  pass.shader_set(sh_propagate);
+  pass.bind_ssbo("tilemaps_buf", tilemaps_data);
+  pass.bind_ssbo("tiles_buf", tiles_data);
+  pass.dispatch(int3(1, 1, tilemaps_data.size()));
   pass.barrier(GPU_BARRIER_BUFFER_UPDATE);
 
   draw::View view("Test");
@@ -283,16 +307,16 @@ static void test_eevee_shadow_tag_update()
       "--------------------------------"
       "--------------------------------"
       "--------------------------------"
-      "--------------------------------"
-      "xxxx----------------xxxxxxxx----"
-      "xxxx----------------xxxxxxxx----"
-      "xxxx----------------xxxxxxxx----"
-      "xxxx----------------xxxxxxxx----"
-      "xxxx----------------xxxxxxxx----"
-      "xxxx----------------xxxxxxxx----"
-      "xxxx----------------xxxxxxxx----"
-      "xxxx----------------xxxxxxxx----"
-      "--------------------------------"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
+      "xxxxx--------------xxxxxxxxxx---"
       "--------------------------------"
       "--------------------------------"
       "--------------------------------";
@@ -306,22 +330,22 @@ static void test_eevee_shadow_tag_update()
       "----------------"
       "----------------"
       "----------------"
-      "----------------"
-      "xx--------xxxx--"
-      "xx--------xxxx--"
-      "xx--------xxxx--"
-      "xx--------xxxx--"
-      "----------------"
+      "xxx------xxxxxx-"
+      "xxx------xxxxxx-"
+      "xxx------xxxxxx-"
+      "xxx------xxxxxx-"
+      "xxx------xxxxxx-"
+      "xxx------xxxxxx-"
       "----------------";
   StringRefNull expected_lod2 =
       "--------"
       "--------"
       "--------"
       "--------"
-      "--------"
-      "x----xx-"
-      "x----xx-"
-      "--------";
+      "xx--xxxx"
+      "xx--xxxx"
+      "xx--xxxx"
+      "xx--xxxx";
   StringRefNull expected_lod3 =
       "----"
       "----"
@@ -357,8 +381,11 @@ static void test_eevee_shadow_tag_update()
   GPU_shader_unbind();
 
   GPU_shader_free(sh);
+  GPU_shader_free(sh_propagate);
   DRW_shaders_free();
   GPU_render_end();
+  GPU_BATCH_DISCARD_SAFE(box_batch);
+  GPU_FRAMEBUFFER_FREE_SAFE(fb);
 }
 DRAW_TEST(eevee_shadow_tag_update)
 
@@ -738,14 +765,24 @@ class TestAlloc {
 
 static void test_eevee_shadow_alloc()
 {
-  TestAlloc(SHADOW_MAX_PAGE);
-  TestAlloc(1);
-  TestAlloc(0);
+  {
+    TestAlloc test(SHADOW_MAX_PAGE);
+  }
+  {
+    TestAlloc test(1);
+  }
+  {
+    TestAlloc test(0);
+  }
 }
 DRAW_TEST(eevee_shadow_alloc)
 
 static void test_eevee_shadow_finalize()
 {
+  if (!GPU_multi_viewport_support()) {
+    GTEST_SKIP() << "Device does not support multi viewport.";
+  }
+
   GPU_render_begin();
   ShadowTileMapDataBuf tilemaps_data = {"tilemaps_data"};
   ShadowTileDataBuf tiles_data = {"tiles_data"};
@@ -791,27 +828,27 @@ static void test_eevee_shadow_finalize()
     tile.do_update = true;
     tiles_data[lod2_ofs] = shadow_tile_pack(tile);
 
-    tile.page = uint3(0, 1, 0);
+    tile.page = uint3(4, 0, 0);
     tile.do_update = true;
     tiles_data[lod3_ofs] = shadow_tile_pack(tile);
 
-    tile.page = uint3(1, 1, 0);
+    tile.page = uint3(5, 0, 0);
     tile.do_update = true;
     tiles_data[lod4_ofs] = shadow_tile_pack(tile);
 
-    tile.page = uint3(2, 1, 0);
+    tile.page = uint3(6, 0, 0);
     tile.do_update = true;
     tiles_data[lod5_ofs] = shadow_tile_pack(tile);
 
-    tile.page = uint3(3, 1, 0);
+    tile.page = uint3(7, 0, 0);
     tile.do_update = true;
     tiles_data[lod0_ofs + 31] = shadow_tile_pack(tile);
 
-    tile.page = uint3(0, 2, 0);
+    tile.page = uint3(0, 1, 0);
     tile.do_update = true;
     tiles_data[lod3_ofs + 8] = shadow_tile_pack(tile);
 
-    tile.page = uint3(1, 2, 0);
+    tile.page = uint3(1, 1, 0);
     tile.do_update = true;
     tiles_data[lod0_ofs + 32 * 16 - 8] = shadow_tile_pack(tile);
 
@@ -851,7 +888,7 @@ static void test_eevee_shadow_finalize()
   }
 
   Texture tilemap_tx = {"tilemap_tx"};
-  tilemap_tx.ensure_2d(blender::gpu::TextureFormat::UINT_32,
+  tilemap_tx.ensure_2d(gpu::TextureFormat::UINT_32,
                        int2(SHADOW_TILEMAP_RES),
                        GPU_TEXTURE_USAGE_HOST_READ | GPU_TEXTURE_USAGE_SHADER_READ |
                            GPU_TEXTURE_USAGE_SHADER_WRITE);
@@ -865,7 +902,8 @@ static void test_eevee_shadow_finalize()
   StorageArrayBuffer<uint, SHADOW_RENDER_MAP_SIZE> render_map_buf = {"render_map_buf"};
   StorageArrayBuffer<uint, SHADOW_VIEW_MAX> viewport_index_buf = {"viewport_index_buf"};
 
-  render_map_buf.clear_to_zero();
+  GPU_storagebuf_clear(render_map_buf, 0xFFFFFFFFu);
+  clear_dispatch_buf.clear_to_zero();
 
   gpu::Shader *sh = GPU_shader_create_from_info_name("eevee_shadow_tilemap_finalize");
   PassSimple pass("Test");
@@ -878,6 +916,7 @@ static void test_eevee_shadow_finalize()
   pass.bind_ssbo("render_view_buf", render_views_buf);
   pass.bind_ssbo("tilemaps_clip_buf", tilemaps_clip);
   pass.bind_image("tilemaps_img", tilemap_tx);
+  pass.push_constant("use_multi_viewport", GPU_multi_viewport_support());
   pass.dispatch(int3(1, 1, tilemaps_data.size()));
   pass.barrier(GPU_BARRIER_SHADER_STORAGE);
 
@@ -929,7 +968,7 @@ static void test_eevee_shadow_finalize()
       }
     }
 
-    MEM_SAFE_FREE(pixels);
+    MEM_SAFE_DELETE(pixels);
 
     /** The layout of these expected strings is Y down. */
     StringRefNull expected_pages =
@@ -973,7 +1012,7 @@ static void test_eevee_shadow_finalize()
     auto stringify_view = [](Span<uint> data) -> std::string {
       std::string result;
       for (auto x : data) {
-        result += (x == 0u) ? '-' : ((x == 0xFFFFFFFFu) ? 'x' : '0' + (x % 10));
+        result += (x == 0u) ? 'x' : ((x == 0xFFFFFFFFu) ? '-' : '0' + (x % 10));
       }
       return result;
     };
@@ -1048,10 +1087,10 @@ static void test_eevee_shadow_finalize()
         "--------------------------------";
 
     StringRefNull expected_view2 =
-        "4xxx----------------------------"
-        "xxxx----------------------------"
-        "8xxx----------------------------"
-        "xxxx----------------------------"
+        "4-------------------------------"
+        "--------------------------------"
+        "8-------------------------------"
+        "--------------------------------"
         "--------------------------------"
         "--------------------------------"
         "--------------------------------"
@@ -1116,22 +1155,22 @@ static void test_eevee_shadow_finalize()
         "--------------------------------";
 
     StringRefNull expected_view4 =
-        "xxxxxxx7xxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "xxxxxxxxxxxxxxxx----------------"
-        "9xxxxxxxxxxxxxxx----------------"
+        "-------7------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "--------------------------------"
+        "9-------------------------------"
         "--------------------------------"
         "--------------------------------"
         "--------------------------------"
@@ -1222,8 +1261,7 @@ static void test_eevee_shadow_tilemap_amend()
 {
   GPU_render_begin();
 
-  blender::Vector<uint32_t> tilemap_data(SHADOW_TILEMAP_RES * SHADOW_TILEMAP_RES *
-                                         SHADOW_TILEMAP_PER_ROW);
+  Vector<uint32_t> tilemap_data(SHADOW_TILEMAP_RES * SHADOW_TILEMAP_RES * SHADOW_TILEMAP_PER_ROW);
   tilemap_data.fill(0);
 
   auto pixel_get = [&](int x, int y, int tilemap_index) -> uint32_t & {
@@ -1248,7 +1286,7 @@ static void test_eevee_shadow_tilemap_amend()
   eGPUTextureUsage usage = GPU_TEXTURE_USAGE_HOST_READ | GPU_TEXTURE_USAGE_SHADER_READ |
                            GPU_TEXTURE_USAGE_SHADER_WRITE;
   int2 tilemap_res(SHADOW_TILEMAP_RES * SHADOW_TILEMAP_PER_ROW, SHADOW_TILEMAP_RES);
-  tilemap_tx.ensure_2d(blender::gpu::TextureFormat::UINT_32, tilemap_res, usage);
+  tilemap_tx.ensure_2d(gpu::TextureFormat::UINT_32, tilemap_res, usage);
   GPU_texture_update_sub(
       tilemap_tx, GPU_DATA_UINT, tilemap_data.data(), 0, 0, 0, tilemap_res.x, tilemap_res.y, 0);
 
@@ -1288,6 +1326,7 @@ static void test_eevee_shadow_tilemap_amend()
   pass.bind_ssbo(LIGHT_BUF_SLOT, culling_light_buf);
   pass.bind_ssbo(LIGHT_ZBIN_BUF_SLOT, culling_zbin_buf);
   pass.bind_ssbo(LIGHT_TILE_BUF_SLOT, culling_tile_buf);
+  pass.bind_ssbo("light_buf_write", culling_light_buf);
   pass.dispatch(int3(1));
   pass.barrier(GPU_BARRIER_TEXTURE_UPDATE);
 
@@ -1549,7 +1588,7 @@ static void test_eevee_shadow_tilemap_amend()
         "0000000000000000 0000000000000000\n";
 
     EXPECT_EQ(expected_offset_lod0, stringify_offset(0));
-    MEM_SAFE_FREE(pixels);
+    MEM_SAFE_DELETE(pixels);
   }
 
   GPU_shader_unbind();
@@ -1822,38 +1861,45 @@ DRAW_TEST(eevee_shadow_page_mask)
 
 static void test_eevee_surfel_list()
 {
-  GTEST_SKIP() << "Result is non-deterministic. To be revisited.";
-
   GPU_render_begin();
   StorageArrayBuffer<int> list_start_buf = {"list_start_buf"};
   StorageVectorBuffer<Surfel> surfel_buf = {"surfel_buf"};
   CaptureInfoBuf capture_info_buf = {"capture_info_buf"};
   SurfelListInfoBuf list_info_buf = {"list_info_buf"};
+  StorageArrayBuffer<int> list_counter_buf = {"list_counter_buf"};
+  StorageArrayBuffer<int> list_range_buf = {"list_range_buf"};
+  StorageArrayBuffer<float> list_item_distance_buf = {"list_item_distance_buf"};
+  StorageArrayBuffer<int> list_item_surfel_id_buf = {"list_item_surfel_id_buf"};
+  StorageArrayBuffer<int> sorted_surfel_id_buf = {"sorted_surfel_id_buf"};
 
   /**
    * Simulate surfels on a 2x2 projection grid covering [0..2] on the Z axis.
    */
   {
     Surfel surfel;
+    surfel.normal = {0.0f, 0.0f, 1.0f};
     /* NOTE: Expected link assumes linear increasing processing order [0->5]. But this is
      * multithreaded and we can't know the execution order in advance. */
-    /* 0: Project to (1, 0) = list 1. Unsorted Next = -1; Next = -1; Previous = 3. */
+    /* 0: Project to (1, 0) = list 1. Next = -1; Previous = 3. */
     surfel.position = {1.1f, 0.1f, 0.1f};
     surfel_buf.append(surfel);
-    /* 1: Project to (1, 0) = list 1. Unsorted Next = 0; Next = 2; Previous = -1. */
+    /* 1: Project to (1, 0) = list 1. Next = 2; Previous = -1. */
     surfel.position = {1.1f, 0.2f, 0.5f};
     surfel_buf.append(surfel);
-    /* 2: Project to (1, 0) = list 1. Unsorted Next = 1; Next = 3; Previous = 1. */
+    /* 2: Project to (1, 0) = list 1. Next = 3; Previous = 1. */
     surfel.position = {1.1f, 0.3f, 0.3f};
     surfel_buf.append(surfel);
-    /* 3: Project to (1, 0) = list 1. Unsorted Next = 2; Next = 0; Previous = 2. */
+    /* 3: Project to (1, 0) = list 1. Next = 0; Previous = 2. */
     surfel.position = {1.2f, 0.4f, 0.2f};
     surfel_buf.append(surfel);
-    /* 4: Project to (1, 1) = list 3. Unsorted Next = -1; Next = -1; Previous = -1. */
+    /* 4: Project to (1, 1) = list 3. Next = -1; Previous = -1. */
     surfel.position = {1.0f, 1.0f, 0.5f};
     surfel_buf.append(surfel);
-    /* 5: Project to (0, 1) = list 2. Unsorted Next = -1; Next = -1; Previous = -1. */
+    /* 5: Project to (0, 1) = list 2. Next = -1; Previous = -1. */
     surfel.position = {0.1f, 1.1f, 0.5f};
+    surfel_buf.append(surfel);
+    /* 6: Project to (0, 1) = list 2. Next = -1; Previous = -1. Disconnected because coplanar */
+    surfel.position = {0.2f, 1.1f, 0.5f};
     surfel_buf.append(surfel);
 
     surfel_buf.push_update();
@@ -1872,27 +1918,82 @@ static void test_eevee_surfel_list()
     list_start_buf.push_update();
     GPU_storagebuf_clear(list_start_buf, -1);
   }
+  {
+    list_counter_buf.resize(ceil_to_multiple_u(list_info_buf.list_max, 4u));
+    list_counter_buf.push_update();
+    GPU_storagebuf_clear(list_counter_buf, 0);
+  }
+  {
+    list_range_buf.resize(ceil_to_multiple_u(list_info_buf.list_max * 2, 4u));
+    list_range_buf.push_update();
+    GPU_storagebuf_clear(list_range_buf, -1);
+  }
+  {
+    list_item_distance_buf.resize(ceil_to_multiple_u(capture_info_buf.surfel_len, 4u));
+    list_item_surfel_id_buf.resize(ceil_to_multiple_u(capture_info_buf.surfel_len, 4u));
+    sorted_surfel_id_buf.resize(ceil_to_multiple_u(capture_info_buf.surfel_len, 4u));
+    GPU_storagebuf_clear(list_item_distance_buf, -1);
+    GPU_storagebuf_clear(list_item_surfel_id_buf, -1);
+    GPU_storagebuf_clear(sorted_surfel_id_buf, -1);
+  }
 
   /* Top-down view. */
   View view = {"RayProjectionView"};
   view.sync(float4x4::identity(), math::projection::orthographic<float>(0, 2, 0, 2, 0, 1));
 
   gpu::Shader *sh_build = GPU_shader_create_from_info_name("eevee_surfel_list_build");
+  gpu::Shader *sh_flatten = GPU_shader_create_from_info_name("eevee_surfel_list_flatten");
+  gpu::Shader *sh_prefix = GPU_shader_create_from_info_name("eevee_surfel_list_prefix");
+  gpu::Shader *sh_prepare = GPU_shader_create_from_info_name("eevee_surfel_list_prepare");
   gpu::Shader *sh_sort = GPU_shader_create_from_info_name("eevee_surfel_list_sort");
 
   PassSimple pass("Build_and_Sort");
-  pass.shader_set(sh_build);
-  pass.bind_ssbo("list_start_buf", list_start_buf);
+  pass.shader_set(sh_prepare);
+  pass.bind_ssbo("list_counter_buf", list_counter_buf);
+  pass.bind_ssbo("list_info_buf", list_info_buf);
   pass.bind_ssbo("surfel_buf", surfel_buf);
   pass.bind_ssbo("capture_info_buf", capture_info_buf);
+  pass.dispatch(int3(1, 1, 1));
+  pass.barrier(GPU_BARRIER_SHADER_STORAGE);
+
+  pass.shader_set(sh_prefix);
+  pass.bind_ssbo("list_counter_buf", list_counter_buf);
+  pass.bind_ssbo("list_range_buf", list_range_buf);
   pass.bind_ssbo("list_info_buf", list_info_buf);
+  pass.bind_ssbo("surfel_buf", surfel_buf);
+  pass.bind_ssbo("capture_info_buf", capture_info_buf);
+  pass.dispatch(int3(1, 1, 1));
+  pass.barrier(GPU_BARRIER_SHADER_STORAGE);
+
+  pass.shader_set(sh_flatten);
+  pass.bind_ssbo("list_counter_buf", list_counter_buf);
+  pass.bind_ssbo("list_range_buf", list_range_buf);
+  pass.bind_ssbo("list_item_distance_buf", list_item_distance_buf);
+  pass.bind_ssbo("list_item_surfel_id_buf", list_item_surfel_id_buf);
+  pass.bind_ssbo("list_info_buf", list_info_buf);
+  pass.bind_ssbo("surfel_buf", surfel_buf);
+  pass.bind_ssbo("capture_info_buf", capture_info_buf);
   pass.dispatch(int3(1, 1, 1));
   pass.barrier(GPU_BARRIER_SHADER_STORAGE);
 
   pass.shader_set(sh_sort);
-  pass.bind_ssbo("list_start_buf", list_start_buf);
-  pass.bind_ssbo("surfel_buf", surfel_buf);
+  pass.bind_ssbo("list_range_buf", list_range_buf);
+  pass.bind_ssbo("list_item_surfel_id_buf", list_item_surfel_id_buf);
+  pass.bind_ssbo("list_item_distance_buf", list_item_distance_buf);
+  pass.bind_ssbo("sorted_surfel_id_buf", sorted_surfel_id_buf);
   pass.bind_ssbo("list_info_buf", list_info_buf);
+  pass.bind_ssbo("surfel_buf", surfel_buf);
+  pass.bind_ssbo("capture_info_buf", capture_info_buf);
+  pass.dispatch(int3(1, 1, 1));
+  pass.barrier(GPU_BARRIER_SHADER_STORAGE);
+
+  pass.shader_set(sh_build);
+  pass.bind_ssbo("list_start_buf", list_start_buf);
+  pass.bind_ssbo("list_range_buf", list_range_buf);
+  pass.bind_ssbo("sorted_surfel_id_buf", sorted_surfel_id_buf);
+  pass.bind_ssbo("list_info_buf", list_info_buf);
+  pass.bind_ssbo("surfel_buf", surfel_buf);
+  pass.bind_ssbo("capture_info_buf", capture_info_buf);
   pass.dispatch(int3(1, 1, 1));
   pass.barrier(GPU_BARRIER_BUFFER_UPDATE);
 
@@ -1903,8 +2004,8 @@ static void test_eevee_surfel_list()
   surfel_buf.read();
 
   /* Expect surfel list. */
-  Vector<int> expect_link_next = {-1, +2, +3, +0, -1, -1};
-  Vector<int> expect_link_prev = {+3, -1, +1, +2, -1, -1};
+  Vector<int> expect_link_next = {-1, +2, +3, +0, -1, -1, -1};
+  Vector<int> expect_link_prev = {+3, -1, +1, +2, -1, -1, -1};
 
   Vector<int> link_next, link_prev;
   for (const auto &surfel : Span<Surfel>(surfel_buf.data(), surfel_buf.size())) {
@@ -1912,22 +2013,17 @@ static void test_eevee_surfel_list()
     link_prev.append(surfel.prev);
   }
 
-#if 0 /* Useful for debugging */
-  /* NOTE: All of these are unstable by definition (atomic + multi-thread).
-   * But should be consistent since we only dispatch one thread-group. */
-  /* Expect last added surfel index. It is the list start index before sorting. */
   Vector<int> expect_list_start = {-1, 1, 5, 4};
-  // Span<int>(list_start_buf.data(), expect_list_start.size()).print_as_lines("list_start");
-  // link_next.as_span().print_as_lines("link_next");
-  // link_prev.as_span().print_as_lines("link_prev");
-  EXPECT_EQ_SPAN(expect_list_start, list_start_buf);
-#endif
+  EXPECT_EQ_SPAN<int>(expect_list_start, list_start_buf);
   EXPECT_EQ_SPAN<int>(expect_link_next, link_next);
   EXPECT_EQ_SPAN<int>(expect_link_prev, link_prev);
 
   GPU_shader_unbind();
 
   GPU_shader_free(sh_build);
+  GPU_shader_free(sh_flatten);
+  GPU_shader_free(sh_prefix);
+  GPU_shader_free(sh_prepare);
   GPU_shader_free(sh_sort);
   DRW_shaders_free();
   GPU_render_end();

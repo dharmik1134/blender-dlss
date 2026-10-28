@@ -7,17 +7,19 @@
         icon_alpha="1"
         icon_saturation="0.5"
         widget_emboss="#00000026"
+        link="#6fa9e6ff"
         editor_border="#999999"
         editor_outline="#b3b3b3ff"
         editor_outline_active="#ccccccff"
         widget_text_cursor="#3399e6"
         panel_roundness="0.4"
         panel_header="#ccccccff"
-        panel_title="#1a1a1aff"
-        panel_text="#1a1a1aff"
+        panel_title="#1a1a1a"
+        panel_text="#1a1a1a"
         panel_back="#ccccccff"
         panel_sub_back="#0000001f"
         panel_outline="#ffffff22"
+        panel_active="#4772b3ff"
         transparent_checker_primary="#333333"
         transparent_checker_secondary="#262626"
         transparent_checker_size="8"
@@ -201,6 +203,22 @@
             >
           </ThemeWidgetColors>
         </wcol_box>
+        <wcol_curve>
+          <ThemeWidgetColors
+            outline="#727272ff"
+            outline_sel="#9a9a9aff"
+            inner="#545454ff"
+            inner_sel="#000000ff"
+            item="#00000059"
+            text="#080808"
+            text_sel="#c9c9c9"
+            show_shaded="FALSE"
+            shadetop="0"
+            shadedown="0"
+            roundness="0.4"
+            >
+          </ThemeWidgetColors>
+        </wcol_curve>
         <wcol_menu>
           <ThemeWidgetColors
             outline="#3d3d3dff"
@@ -347,9 +365,9 @@
         </wcol_list_item>
         <wcol_state>
           <ThemeWidgetStateColors
-            error="#771111ff"
+            error="#e6000099"
             warning="#ac8737ff"
-            info="#28487dff"
+            info="#1a8cff66"
             success="#188625ff"
             inner_anim="#73be4c"
             inner_anim_sel="#5aa633"
@@ -383,33 +401,83 @@
         </wcol_tab>
       </ThemeUserInterface>
     </user_interface>
+    <regions>
+      <ThemeRegions>
+        <asset_shelf>
+          <ThemeRegionsAssetShelf
+            back="#999999ff"
+            header_back="#adadadff"
+            >
+          </ThemeRegionsAssetShelf>
+        </asset_shelf>
+        <channels>
+          <ThemeRegionsChannels
+            back="#adadad"
+            text="#050505"
+            text_selected="#ffffff"
+            >
+          </ThemeRegionsChannels>
+        </channels>
+        <scrubbing>
+          <ThemeRegionsScrubbing
+            back="#808080e6"
+            text="#272727"
+            time_marker="#00000060"
+            time_marker_selected="#ffffff60"
+            >
+          </ThemeRegionsScrubbing>
+        </scrubbing>
+        <sidebars>
+          <ThemeRegionsSidebars
+            back="#b3b3b300"
+            tab_back="#b3b3b300"
+            >
+          </ThemeRegionsSidebars>
+        </sidebars>
+      </ThemeRegions>
+    </regions>
     <common>
       <ThemeCommon>
         <anim>
           <ThemeCommonAnim
             playhead="#5680c2"
             preview_range="#a14d0066"
-            time_marker="#00000060"
-            time_marker_selected="#ffffff60"
-            channel="#2e639924"
-            channel_sub="#7aa4cc24"
+            scene_strip_range="#00000080"
+            channels="#2e639924"
+            channels_sub="#7aa4cc24"
             channel_group="#278c0e37"
             channel_group_active="#4eb33555"
+            channel="#999999ff"
+            channel_selected="#60c04044"
+            keyframe="#e8e8e8"
+            keyframe_selected="#ffbe33"
+            keyframe_extreme="#e8b3cc"
+            keyframe_extreme_selected="#f28080"
+            keyframe_breakdown="#b3dbe8"
+            keyframe_breakdown_selected="#54bfed"
+            keyframe_jitter="#94e575"
+            keyframe_jitter_selected="#61c042"
+            keyframe_moving_hold="#5c5656"
+            keyframe_moving_hold_selected="#ffaf23"
+            keyframe_generated="#a7a7a7"
+            keyframe_generated_selected="#c4a05f"
+            long_key="#1a151580"
+            long_key_selected="#ff8c00cc"
             >
           </ThemeCommonAnim>
         </anim>
         <curves>
           <ThemeCommonCurves
-            handle_free="#000000"
-            handle_sel_free="#000000"
-            handle_auto="#909000"
-            handle_sel_auto="#f0ff40"
-            handle_vect="#409030"
-            handle_sel_vect="#40c030"
-            handle_align="#803060"
-            handle_sel_align="#f090a0"
-            handle_auto_clamped="#994030"
-            handle_sel_auto_clamped="#f0af90"
+            handle_free="#745900"
+            handle_sel_free="#ffc300"
+            handle_auto="#740d00"
+            handle_sel_auto="#ff1900"
+            handle_vect="#232374"
+            handle_sel_vect="#4444ff"
+            handle_align="#157000"
+            handle_sel_align="#72ff57"
+            handle_auto_clamped="#803060"
+            handle_sel_auto_clamped="#f090a0"
             handle_vertex="#000000"
             handle_vertex_select="#ff8500"
             handle_vertex_size="5"
@@ -421,17 +489,19 @@
     <view_3d>
       <ThemeView3D
         grid="#00000033"
+        grid_major="#00000066"
+        grid_axis_brightness="0.58"
         clipping_border_3d="#606060ff"
         wire="#000000"
         wire_edit="#000000"
         edge_width="1"
+        gp_wire_edit="#99999980"
         gp_vertex="#000000"
         gp_vertex_select="#ff8500"
         gp_vertex_size="3"
         text_grease_pencil="#b5e61d"
         object_selected="#f15800"
         object_active="#ffaa40"
-        text_keyframe="#ddd700"
         camera="#000000"
         empty="#000000"
         light="#00000028"
@@ -439,29 +509,19 @@
         vertex="#000000"
         vertex_select="#ff7a00"
         vertex_size="3"
-        vertex_bevel="#00a5ff"
-        vertex_unreferenced="#000000"
         edge_select="#ff9900"
         edge_mode_select="#ffd800"
-        edge_seam="#db2512"
-        edge_sharp="#00ffff"
-        edge_crease="#cc0099"
-        edge_bevel="#00a5ff"
-        freestyle_edge_mark="#7fff7f"
         face="#00000012"
         face_select="#ffa30033"
         face_mode_select="#ffb70033"
-        face_dot="#ff8500"
         facedot_size="4"
-        freestyle_face_mark="#7fff7f33"
-        face_retopology="#50c8ff1e"
         face_back="#ff0000b3"
         face_front="#0000ff00"
-        nurb_uline="#909000"
-        nurb_vline="#803060"
-        nurb_sel_uline="#f0ff40"
-        nurb_sel_vline="#f090a0"
-        act_spline="#db2512"
+        bevel="#00a5ff"
+        seam="#db2512"
+        sharp="#00ffff"
+        crease="#cc0099"
+        freestyle="#7fff7f33"
         extra_edge_len="#ff6149"
         extra_edge_angle="#cccc00"
         extra_face_angle="#b3b3ff"
@@ -470,6 +530,12 @@
         normal="#22dddd"
         vertex_normal="#2361dd"
         split_normal="#dd23dd"
+        vertex_unreferenced="#000000"
+        face_retopology="#50c8ff1e"
+        nurb_uline="#909000"
+        nurb_vline="#803060"
+        nurb_sel_uline="#f0ff40"
+        nurb_sel_vline="#f090a0"
         bone_pose="#50c8ff"
         bone_pose_active="#8cffff"
         bone_solid="#e6e6e6"
@@ -482,26 +548,14 @@
         skin_root="#b44d4d"
         view_overlay="#000000"
         transform="#ffffff"
-        paint_curve_handle="#7fff7f7f"
-        paint_curve_pivot="#ff7f7f7f"
         outline_width="1"
         object_origin_size="6"
         >
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
         <space>
           <ThemeSpaceGradient
-            title="#000000"
             text="#000000"
             text_hi="#ffffff"
             header="#99999900"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
             <gradients>
               <ThemeGradientColors
@@ -518,8 +572,6 @@
     <graph_editor>
       <ThemeGraphEditor
         grid="#5e5e5e"
-        time_scrub_background="#808080e6"
-        channels_region="#999999"
         vertex="#000000"
         vertex_select="#ff8500"
         vertex_active="#ffffff"
@@ -528,63 +580,32 @@
         <space>
           <ThemeSpaceGeneric
             back="#6b6b6b"
-            title="#000000"
             text="#272727"
             text_hi="#ffffff"
             header="#adadadff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_list>
-          <ThemeSpaceListGeneric
-            list="#adadad"
-            list_title="#000000"
-            list_text="#050505"
-            list_text_hi="#ffffff"
-            >
-          </ThemeSpaceListGeneric>
-        </space_list>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeGraphEditor>
     </graph_editor>
     <file_browser>
       <ThemeFileBrowser
-        selected_file="#5680c2"
         row_alternate="#ffffff0f"
         >
         <space>
           <ThemeSpaceGeneric
             back="#999999"
-            title="#000000"
             text="#000000"
             text_hi="#ffffff"
             header="#adadadff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeFileBrowser>
     </file_browser>
     <nla_editor>
       <ThemeNLAEditor
         grid="#5e5e5e"
-        nla_track="#424242"
         active_action="#cc701a66"
         active_action_unset="#9987614d"
         strips="#0c0a0a"
@@ -599,93 +620,39 @@
         tweak_duplicate="#d90000"
         keyframe_border="#000000ff"
         keyframe_border_selected="#000000ff"
-        time_scrub_background="#808080e6"
         >
         <space>
           <ThemeSpaceGeneric
             back="#6b6b6b"
-            title="#000000"
             text="#272727"
             text_hi="#ffffff"
             header="#adadadff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_list>
-          <ThemeSpaceListGeneric
-            list="#adadad"
-            list_title="#000000"
-            list_text="#000000"
-            list_text_hi="#ffffff"
-            >
-          </ThemeSpaceListGeneric>
-        </space_list>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeNLAEditor>
     </nla_editor>
     <dopesheet_editor>
       <ThemeDopeSheet
         grid="#4d4d4d"
-        time_scrub_background="#808080e6"
-        channels="#707070ff"
-        channels_selected="#60c04044"
-        long_key="#1a151580"
-        long_key_selected="#ff8c00cc"
-        keyframe="#e8e8e8"
-        keyframe_selected="#ffbe33"
-        keyframe_extreme="#e8b3cc"
-        keyframe_extreme_selected="#f28080"
-        keyframe_breakdown="#b3dbe8"
-        keyframe_breakdown_selected="#54bfed"
-        keyframe_jitter="#94e575"
-        keyframe_jitter_selected="#61c042"
-        keyframe_movehold="#5c5656"
-        keyframe_movehold_selected="#ffaf23"
-        keyframe_generated="#a7a7a7"
-        keyframe_generated_selected="#c4a05f"
         keyframe_border="#000000ff"
         keyframe_border_selected="#000000ff"
         keyframe_scale_factor="1"
         summary="#d3660066"
-        interpolation_line="#94e575cc"
+        anim_interpolation_linear="#94e575cc"
+        anim_interpolation_constant="#e59c7bcc"
+        anim_interpolation_other="#5dbabeb3"
         simulated_frames="#721e65ff"
         >
         <space>
           <ThemeSpaceGeneric
             back="#6b6b6b"
-            title="#000000"
             text="#272727"
             text_hi="#ffffff"
             header="#adadadff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_list>
-          <ThemeSpaceListGeneric
-            list="#adadad"
-            list_title="#000000"
-            list_text="#000000"
-            list_text_hi="#ffffff"
-            >
-          </ThemeSpaceListGeneric>
-        </space_list>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeDopeSheet>
     </dopesheet_editor>
     <image_editor>
@@ -697,7 +664,6 @@
         face="#ffffff0a"
         face_select="#ff85003c"
         face_mode_select="#00000000"
-        face_dot="#ff8500"
         facedot_size="3"
         editmesh_active="#ffffff40"
         wire_edit="#c0c0c0"
@@ -713,28 +679,16 @@
         uv_shadow="#707070ff"
         metadatabg="#000000"
         metadatatext="#ffffff"
-        paint_curve_handle="#7fff7f7f"
-        paint_curve_pivot="#ff7f7f7f"
         >
         <space>
           <ThemeSpaceGeneric
             back="#353535"
-            title="#000000"
             text="#000000"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeImageEditor>
     </image_editor>
     <sequence_editor>
@@ -753,15 +707,6 @@
         text_strip="#824c8f"
         active_strip="#ffffff"
         selected_strip="#ff6a00"
-        time_scrub_background="#292929e6"
-        keyframe="#ff8500"
-        keyframe_selected="#ffbe33"
-        keyframe_breakdown="#b3dbe8"
-        keyframe_breakdown_selected="#54bfed"
-        keyframe_movehold="#808080"
-        keyframe_movehold_selected="#ffaf23"
-        keyframe_generated="#585858"
-        keyframe_generated_selected="#a28962"
         keyframe_border="#000000ff"
         keyframe_border_selected="#000000ff"
         preview_back="#000000"
@@ -774,57 +719,27 @@
         <space>
           <ThemeSpaceGeneric
             back="#353535"
-            title="#000000"
             text="#747474"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_list>
-          <ThemeSpaceListGeneric
-            list="#b3b3b3"
-            list_title="#747474"
-            list_text="#333333"
-            list_text_hi="#747474"
-            >
-          </ThemeSpaceListGeneric>
-        </space_list>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeSequenceEditor>
     </sequence_editor>
     <properties>
       <ThemeProperties
         match="#5680c2"
-        active_modifier="#5680c2ff"
         >
         <space>
           <ThemeSpaceGeneric
             back="#b3b3b3"
-            title="#181818"
             text="#000000"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#303030ff"
-            tab_back="#a6a6a6ff"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeProperties>
     </properties>
     <text_editor>
@@ -845,27 +760,18 @@
         <space>
           <ThemeSpaceGeneric
             back="#313133"
-            title="#000000"
             text="#e6e6e6"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeTextEditor>
     </text_editor>
     <node_editor>
       <ThemeNodeEditor
         grid="#282828"
+        node_outline="#00000026"
         node_selected="#ed5700"
         node_active="#ffffff"
         wire="#1a1a1aff"
@@ -899,22 +805,12 @@
         <space>
           <ThemeSpaceGeneric
             back="#1d1d1d"
-            title="#eeeeee"
             text="#e6e6e6"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#eeeeee"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeNodeEditor>
     </node_editor>
     <outliner>
@@ -930,12 +826,9 @@
         <space>
           <ThemeSpaceGeneric
             back="#999999"
-            title="#000000"
             text="#000000"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
@@ -958,38 +851,27 @@
         <space>
           <ThemeSpaceGeneric
             back="#727272"
-            title="#000000"
             text="#000000"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#1a1a1a"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
       </ThemeInfo>
     </info>
     <preferences>
-      <ThemePreferences>
+      <ThemePreferences
+        match="#4772b3"
+        >
         <space>
           <ThemeSpaceGeneric
             back="#b3b3b3"
-            title="#181818"
             text="#000000"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemePreferences>
     </preferences>
     <console>
@@ -1004,12 +886,9 @@
         <space>
           <ThemeSpaceGeneric
             back="#1d1d1d"
-            title="#eeeeee"
             text="#e6e6e6"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
@@ -1028,41 +907,18 @@
         path_after="#0000ff"
         path_keyframe_before="#ffc4c4"
         path_keyframe_after="#c4c4ff"
-        time_scrub_background="#292929e6"
-        strips="#0c0a0a"
-        strips_selected="#ff8c00"
         metadatabg="#000000"
         metadatatext="#ffffff"
-        preview_range="#a14d0066"
         >
         <space>
           <ThemeSpaceGeneric
             back="#393939"
-            title="#000000"
             text="#000000"
             text_hi="#ffffff"
             header="#b3b3b3ff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_list>
-          <ThemeSpaceListGeneric
-            list="#666666"
-            list_title="#000000"
-            list_text="#000000"
-            list_text_hi="#ffffff"
-            >
-          </ThemeSpaceListGeneric>
-        </space_list>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeClipEditor>
     </clip_editor>
     <topbar>
@@ -1070,12 +926,9 @@
         <space>
           <ThemeSpaceGeneric
             back="#b3b3b3"
-            title="#ffffff"
             text="#ffffff"
             text_hi="#ffffff"
             header="#999999ff"
-            header_text="#eeeeee"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
@@ -1086,12 +939,9 @@
         <space>
           <ThemeSpaceGeneric
             back="#393939"
-            title="#ffffff"
             text="#ffffff"
             text_hi="#ffffff"
             header="#999999ff"
-            header_text="#1a1a1a"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
@@ -1104,31 +954,14 @@
         <space>
           <ThemeSpaceGeneric
             back="#999999"
-            title="#000000"
             text="#000000"
             text_hi="#ffffff"
             header="#adadadff"
-            header_text="#000000"
-            header_text_hi="#ffffff"
             >
           </ThemeSpaceGeneric>
         </space>
-        <space_region>
-          <ThemeSpaceRegionGeneric
-            button="#b3b3b300"
-            tab_back="#b3b3b300"
-            >
-          </ThemeSpaceRegionGeneric>
-        </space_region>
       </ThemeSpreadsheet>
     </spreadsheet>
-    <asset_shelf>
-      <ThemeAssetShelf
-        header_back="#adadadff"
-        back="#999999ff"
-        >
-      </ThemeAssetShelf>
-    </asset_shelf>
     <bone_color_sets>
       <ThemeBoneColorSet
         normal="#9a0000"

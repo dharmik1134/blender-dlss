@@ -93,7 +93,7 @@ struct ShaderSpecializationConst {
   void validate(shader::SpecializationConstants &constants)
   {
     if (is_graphic) {
-      GPUFrameBuffer *fb = GPU_framebuffer_create("test_fb");
+      gpu::FrameBuffer *fb = GPU_framebuffer_create("test_fb");
       GPU_framebuffer_default_size(fb, 1, 1);
       GPU_framebuffer_bind(fb);
 
@@ -128,6 +128,10 @@ GPU_TEST(specialization_constants_compute)
 
 static void test_specialization_constants_graphic()
 {
+  if (!GPU_vertex_pipeline_stores_and_atomics_support()) {
+    GTEST_SKIP() << "Storage buffer writes from the vertex shader are not supported";
+  }
+
   ShaderSpecializationConst("gpu_graphic_specialization_test");
 }
 GPU_TEST(specialization_constants_graphic)

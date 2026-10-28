@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup draw
+ */
+
 #include "draw_context_private.hh"
 #include "draw_subdivision.hh"
 
@@ -16,12 +20,13 @@
 #include "BKE_object.hh"
 #include "BKE_subdiv.hh"
 #include "BKE_subdiv_eval.hh"
-#include "BKE_subdiv_foreach.hh"
 #include "BKE_subdiv_mesh.hh"
+#include "BKE_subdiv_mesh_layout.hh"
 #include "BKE_subdiv_modifier.hh"
 
-#include "BLI_linklist.h"
+#include "BLI_linklist.hh"
 #include "BLI_mutex.hh"
+#include "BLI_task.hh"
 #include "BLI_virtual_array.hh"
 
 #include "DRW_engine.hh"
@@ -63,7 +68,7 @@ static const GPUVertFormat &get_patch_handle_format()
 {
   static const GPUVertFormat format = [&]() {
     GPUVertFormat format{};
-    GPU_vertformat_attr_add(&format, "vertex_index", gpu::VertAttrType::SINT_32);
+    GPU_vertformat_attr_add(&format, "vert_index", gpu::VertAttrType::SINT_32);
     GPU_vertformat_attr_add(&format, "array_index", gpu::VertAttrType::SINT_32);
     GPU_vertformat_attr_add(&format, "patch_index", gpu::VertAttrType::SINT_32);
     return format;
@@ -153,6 +158,21 @@ gpu::VertBuf *draw_subdiv_build_origindex_buffer(int *vert_origindex, uint num_l
   return draw_subdiv_init_origindex_buffer(vert_origindex, num_loops, 0).release();
 }
 
+gpu::VertBufPtr draw_subdiv_init_origindex_buffer(Span<int32_t> vert_origindex, uint loose_len)
+{
+  gpu::VertBufPtr buffer = gpu::VertBufPtr(
+      GPU_vertbuf_create_with_format_ex(get_origindex_format(), GPU_USAGE_STATIC));
+  GPU_vertbuf_data_alloc(*buffer, vert_origindex.size() + loose_len);
+
+  buffer->data<int32_t>().take_front(vert_origindex.size()).copy_from(vert_origindex);
+  return buffer;
+}
+
+gpu::VertBuf *draw_subdiv_build_origindex_buffer(Span<int> vert_origindex)
+{
+  return draw_subdiv_init_origindex_buffer(vert_origindex, 0).release();
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -216,8 +236,8 @@ static bool draw_subdiv_cache_need_face_data(const DRWSubdivCache &cache)
 static void draw_subdiv_cache_free_material_data(DRWSubdivCache &cache)
 {
   GPU_VERTBUF_DISCARD_SAFE(cache.face_mat_offset);
-  MEM_SAFE_FREE(cache.mat_start);
-  MEM_SAFE_FREE(cache.mat_end);
+  MEM_SAFE_DELETE(cache.mat_start);
+  MEM_SAFE_DELETE(cache.mat_end);
 }
 
 static void draw_subdiv_free_edit_mode_cache(DRWSubdivCache &cache)
@@ -235,12 +255,12 @@ void draw_subdiv_cache_free(DRWSubdivCache &cache)
   GPU_VERTBUF_DISCARD_SAFE(cache.face_ptex_offset_buffer);
   GPU_VERTBUF_DISCARD_SAFE(cache.subdiv_face_offset_buffer);
   GPU_VERTBUF_DISCARD_SAFE(cache.extra_coarse_face_data);
-  MEM_SAFE_FREE(cache.subdiv_loop_subdiv_vert_index);
-  MEM_SAFE_FREE(cache.subdiv_loop_subdiv_edge_index);
-  MEM_SAFE_FREE(cache.subdiv_loop_face_index);
-  MEM_SAFE_FREE(cache.subdiv_face_offset);
-  GPU_VERTBUF_DISCARD_SAFE(cache.subdiv_vertex_face_adjacency_offsets);
-  GPU_VERTBUF_DISCARD_SAFE(cache.subdiv_vertex_face_adjacency);
+  MEM_SAFE_DELETE(cache.subdiv_loop_subdiv_vert_index);
+  MEM_SAFE_DELETE(cache.subdiv_loop_subdiv_edge_index);
+  MEM_SAFE_DELETE(cache.subdiv_loop_face_index);
+  cache.subdiv_face_offset = {};
+  GPU_VERTBUF_DISCARD_SAFE(cache.subdiv_vert_face_adjacency_offsets);
+  GPU_VERTBUF_DISCARD_SAFE(cache.subdiv_vert_face_adjacency);
   cache.resolution = 0;
   cache.num_subdiv_loops = 0;
   cache.num_subdiv_edges = 0;
@@ -283,7 +303,7 @@ void draw_subdiv_cache_free(DRWSubdivCache &cache)
      SUBDIV_COARSE_FACE_FLAG_ACTIVE | SUBDIV_COARSE_FACE_FLAG_HIDDEN) \
     << SUBDIV_COARSE_FACE_FLAG_OFFSET)
 
-static uint32_t compute_coarse_face_flag_bm(BMFace *f, BMFace *efa_act)
+static uint32_t compute_coarse_face_flag_bmesh(BMFace *f, BMFace *efa_act)
 {
   uint32_t flag = 0;
   if (BM_elem_flag_test(f, BM_ELEM_SELECT)) {
@@ -298,16 +318,16 @@ static uint32_t compute_coarse_face_flag_bm(BMFace *f, BMFace *efa_act)
   return flag;
 }
 
-static void draw_subdiv_cache_extra_coarse_face_data_bm(BMesh *bm,
-                                                        BMFace *efa_act,
-                                                        MutableSpan<uint32_t> flags_data)
+static void draw_subdiv_cache_extra_coarse_face_data_bmesh(BMesh *bm,
+                                                           BMFace *efa_act,
+                                                           MutableSpan<uint32_t> flags_data)
 {
   BMFace *f;
   BMIter iter;
 
   BM_ITER_MESH (f, &iter, bm, BM_FACES_OF_MESH) {
     const int index = BM_elem_index_get(f);
-    uint32_t flag = compute_coarse_face_flag_bm(f, efa_act);
+    uint32_t flag = compute_coarse_face_flag_bmesh(f, efa_act);
     if (BM_elem_flag_test(f, BM_ELEM_SMOOTH)) {
       flag |= SUBDIV_COARSE_FACE_FLAG_SMOOTH;
     }
@@ -338,21 +358,15 @@ static void draw_subdiv_cache_extra_coarse_face_data_mesh(const MeshRenderData &
   }
 }
 
-static void draw_subdiv_cache_extra_coarse_face_data_mapped(const Mesh *mesh,
-                                                            BMesh *bm,
-                                                            MeshRenderData &mr,
-                                                            MutableSpan<uint32_t> flags_data)
+static void draw_subdiv_cache_extra_coarse_face_data_mapped_bmesh(const MeshRenderData &mr,
+                                                                  const Mesh *mesh,
+                                                                  MutableSpan<uint32_t> flags_data)
 {
-  if (bm == nullptr) {
-    draw_subdiv_cache_extra_coarse_face_data_mesh(mr, mesh, flags_data);
-    return;
-  }
-
   const OffsetIndices faces = mesh->faces();
   for (const int i : faces.index_range()) {
     BMFace *f = bm_original_face_get(mr, i);
     /* Selection and hiding from bmesh. */
-    uint32_t flag = (f) ? compute_coarse_face_flag_bm(f, mr.efa_act) : 0;
+    uint32_t flag = (f) ? compute_coarse_face_flag_bmesh(f, mr.efa_act) : 0;
     /* Smooth from mesh. */
     if (!(mr.normals_domain == bke::MeshNormalDomain::Face ||
           (!mr.sharp_faces.is_empty() && mr.sharp_faces[i])))
@@ -383,10 +397,10 @@ static void draw_subdiv_cache_update_extra_coarse_face_data(DRWSubdivCache &cach
   MutableSpan<uint32_t> flags_data = cache.extra_coarse_face_data->data<uint32_t>();
 
   if (mr.extract_type == MeshExtractType::BMesh) {
-    draw_subdiv_cache_extra_coarse_face_data_bm(cache.bm, mr.efa_act, flags_data);
+    draw_subdiv_cache_extra_coarse_face_data_bmesh(cache.bm, mr.efa_act, flags_data);
   }
-  else if (mr.orig_index_face != nullptr) {
-    draw_subdiv_cache_extra_coarse_face_data_mapped(mesh, cache.bm, mr, flags_data);
+  else if (cache.bm && mr.orig_index_face != nullptr) {
+    draw_subdiv_cache_extra_coarse_face_data_mapped_bmesh(mr, mesh, flags_data);
   }
   else {
     draw_subdiv_cache_extra_coarse_face_data_mesh(mr, mesh, flags_data);
@@ -457,11 +471,6 @@ struct DRWCacheBuildingContext {
   int *subdiv_loop_subdiv_edge_index;
   int *subdiv_loop_face_index;
 
-  /* Temporary buffers used during traversal. */
-  int *vert_origindex_map;
-  int *edge_draw_flag_map;
-  int *edge_origindex_map;
-
   /* #CD_ORIGINDEX layers from the mesh to directly look up during traversal the original-index
    * from the base mesh for edit data so that we do not have to handle yet another GPU buffer and
    * do this in the shaders. */
@@ -469,32 +478,27 @@ struct DRWCacheBuildingContext {
   const int *orig_index_edge;
 };
 
-static bool draw_subdiv_topology_info_cb(const bke::subdiv::ForeachContext *foreach_context,
-                                         const int num_verts,
-                                         const int num_edges,
-                                         const int num_loops,
-                                         const int num_faces,
-                                         const int *subdiv_face_offset)
+static bool draw_subdiv_init_cache(DRWCacheBuildingContext *ctx,
+                                   const bke::subdiv::MeshLayout &layout)
 {
-  /* num_loops does not take into account meshes with only loose geometry, which might be meshes
-   * used as custom bone shapes, so let's check the num_verts also. */
-  if (num_verts == 0 && num_loops == 0) {
+  /* The number of corners does not take into account meshes with only loose geometry, which might
+   * be meshes used as custom bone shapes, so let's check the number of vertices also. */
+  if (layout.verts_num == 0 && layout.corners_num == 0) {
     return false;
   }
 
-  DRWCacheBuildingContext *ctx = (DRWCacheBuildingContext *)(foreach_context->user_data);
   DRWSubdivCache *cache = ctx->cache;
 
   /* Set topology information only if we have loops. */
-  if (num_loops != 0) {
-    cache->num_subdiv_edges = uint(num_edges);
-    cache->num_subdiv_loops = uint(num_loops);
-    cache->num_subdiv_verts = uint(num_verts);
-    cache->num_subdiv_quads = uint(num_faces);
-    cache->subdiv_face_offset = static_cast<int *>(MEM_dupallocN(subdiv_face_offset));
+  if (layout.corners_num != 0) {
+    cache->num_subdiv_edges = uint(layout.edges_num);
+    cache->num_subdiv_loops = uint(layout.corners_num);
+    cache->num_subdiv_verts = uint(layout.verts_num);
+    cache->num_subdiv_quads = uint(layout.faces_num);
+    cache->subdiv_face_offset = layout.face_offsets.as_span().drop_back(1);
   }
 
-  cache->may_have_loose_geom = num_verts != 0 || num_edges != 0;
+  cache->may_have_loose_geom = layout.verts_num != 0 || layout.edges_num != 0;
 
   /* Initialize cache buffers, prefer dynamic usage so we can reuse memory on the host even after
    * it was sent to the device, since we may use the data while building other buffers on the CPU
@@ -527,14 +531,14 @@ static bool draw_subdiv_topology_info_cb(const bke::subdiv::ForeachContext *fore
       *cache->edges_draw_flag, get_origindex_format(), GPU_USAGE_DYNAMIC);
   GPU_vertbuf_data_alloc(*cache->edges_draw_flag, cache->num_subdiv_loops);
 
-  cache->subdiv_loop_subdiv_vert_index = MEM_malloc_arrayN<int>(cache->num_subdiv_loops,
-                                                                "subdiv_loop_subdiv_vert_index");
+  cache->subdiv_loop_subdiv_vert_index = MEM_new_array_uninitialized<int>(
+      cache->num_subdiv_loops, "subdiv_loop_subdiv_vert_index");
 
-  cache->subdiv_loop_subdiv_edge_index = MEM_malloc_arrayN<int>(cache->num_subdiv_loops,
-                                                                "subdiv_loop_subdiv_edge_index");
+  cache->subdiv_loop_subdiv_edge_index = MEM_new_array_uninitialized<int>(
+      cache->num_subdiv_loops, "subdiv_loop_subdiv_edge_index");
 
-  cache->subdiv_loop_face_index = MEM_malloc_arrayN<int>(cache->num_subdiv_loops,
-                                                         "subdiv_loop_face_index");
+  cache->subdiv_loop_face_index = MEM_new_array_uninitialized<int>(cache->num_subdiv_loops,
+                                                                   "subdiv_loop_face_index");
 
   /* Initialize context pointers and temporary buffers. */
   ctx->patch_coords = cache->patch_coords->data<CompressedPatchCoord>().data();
@@ -551,146 +555,83 @@ static bool draw_subdiv_topology_info_cb(const bke::subdiv::ForeachContext *fore
   ctx->orig_index_edge = static_cast<const int *>(
       CustomData_get_layer(&ctx->coarse_mesh->edge_data, CD_ORIGINDEX));
 
-  if (cache->num_subdiv_verts) {
-    ctx->vert_origindex_map = MEM_malloc_arrayN<int>(cache->num_subdiv_verts,
-                                                     "subdiv_vert_origindex_map");
-    for (int i = 0; i < num_verts; i++) {
-      ctx->vert_origindex_map[i] = -1;
-    }
-  }
-
-  if (cache->num_subdiv_edges) {
-    ctx->edge_origindex_map = MEM_malloc_arrayN<int>(cache->num_subdiv_edges,
-                                                     "subdiv_edge_origindex_map");
-    for (int i = 0; i < num_edges; i++) {
-      ctx->edge_origindex_map[i] = -1;
-    }
-    ctx->edge_draw_flag_map = MEM_calloc_arrayN<int>(cache->num_subdiv_edges,
-                                                     "subdiv_edge_draw_flag_map");
-  }
-
   return true;
-}
-
-static void draw_subdiv_vertex_corner_cb(const bke::subdiv::ForeachContext *foreach_context,
-                                         void * /*tls*/,
-                                         const int /*ptex_face_index*/,
-                                         const float /*u*/,
-                                         const float /*v*/,
-                                         const int coarse_vertex_index,
-                                         const int /*coarse_face_index*/,
-                                         const int /*coarse_corner*/,
-                                         const int subdiv_vertex_index)
-{
-  BLI_assert(coarse_vertex_index != ORIGINDEX_NONE);
-  DRWCacheBuildingContext *ctx = (DRWCacheBuildingContext *)(foreach_context->user_data);
-  ctx->vert_origindex_map[subdiv_vertex_index] = coarse_vertex_index;
-}
-
-static void draw_subdiv_vertex_edge_cb(const bke::subdiv::ForeachContext * /*foreach_context*/,
-                                       void * /*tls_v*/,
-                                       const int /*ptex_face_index*/,
-                                       const float /*u*/,
-                                       const float /*v*/,
-                                       const int /*coarse_edge_index*/,
-                                       const int /*coarse_face_index*/,
-                                       const int /*coarse_corner*/,
-                                       const int /*subdiv_vertex_index*/)
-{
-  /* Required if bke::subdiv::ForeachContext.vertex_corner is also set. */
-}
-
-static void draw_subdiv_edge_cb(const bke::subdiv::ForeachContext *foreach_context,
-                                void * /*tls*/,
-                                const int coarse_edge_index,
-                                const int subdiv_edge_index,
-                                const bool /*is_loose*/,
-                                const int /*subdiv_v1*/,
-                                const int /*subdiv_v2*/)
-{
-  DRWCacheBuildingContext *ctx = (DRWCacheBuildingContext *)(foreach_context->user_data);
-
-  if (!ctx->edge_origindex_map) {
-    return;
-  }
-
-  if (coarse_edge_index == ORIGINDEX_NONE) {
-    /* Not mapped to edge in the subdivision base mesh. */
-    ctx->edge_origindex_map[subdiv_edge_index] = ORIGINDEX_NONE;
-    if (!ctx->cache->optimal_display) {
-      ctx->edge_draw_flag_map[subdiv_edge_index] = 1;
-    }
-  }
-  else {
-    if (ctx->orig_index_edge) {
-      const int origindex = ctx->orig_index_edge[coarse_edge_index];
-      ctx->edge_origindex_map[subdiv_edge_index] = origindex;
-      if (!(origindex == ORIGINDEX_NONE && ctx->cache->hide_unmapped_edges)) {
-        /* Not mapped to edge in original mesh (generated by a preceding modifier). */
-        ctx->edge_draw_flag_map[subdiv_edge_index] = 1;
-      }
-    }
-    else {
-      ctx->edge_origindex_map[subdiv_edge_index] = coarse_edge_index;
-      ctx->edge_draw_flag_map[subdiv_edge_index] = 1;
-    }
-  }
-}
-
-static void draw_subdiv_loop_cb(const bke::subdiv::ForeachContext *foreach_context,
-                                void * /*tls_v*/,
-                                const int ptex_face_index,
-                                const float u,
-                                const float v,
-                                const int /*coarse_loop_index*/,
-                                const int coarse_face_index,
-                                const int /*coarse_corner*/,
-                                const int subdiv_loop_index,
-                                const int subdiv_vertex_index,
-                                const int subdiv_edge_index)
-{
-  DRWCacheBuildingContext *ctx = (DRWCacheBuildingContext *)(foreach_context->user_data);
-  ctx->patch_coords[subdiv_loop_index] = make_patch_coord(ptex_face_index, u, v);
-
-  int coarse_vertex_index = ctx->vert_origindex_map[subdiv_vertex_index];
-
-  ctx->subdiv_loop_subdiv_vert_index[subdiv_loop_index] = subdiv_vertex_index;
-  ctx->subdiv_loop_subdiv_edge_index[subdiv_loop_index] = subdiv_edge_index;
-  ctx->subdiv_loop_face_index[subdiv_loop_index] = coarse_face_index;
-  ctx->subdiv_loop_vert_index[subdiv_loop_index] = coarse_vertex_index;
-}
-
-static void draw_subdiv_foreach_callbacks(bke::subdiv::ForeachContext *foreach_context)
-{
-  *foreach_context = {};
-  foreach_context->topology_info = draw_subdiv_topology_info_cb;
-  foreach_context->loop = draw_subdiv_loop_cb;
-  foreach_context->edge = draw_subdiv_edge_cb;
-  foreach_context->vertex_corner = draw_subdiv_vertex_corner_cb;
-  foreach_context->vertex_edge = draw_subdiv_vertex_edge_cb;
 }
 
 static void do_subdiv_traversal(DRWCacheBuildingContext *cache_building_context,
                                 bke::subdiv::Subdiv *subdiv)
 {
-  bke::subdiv::ForeachContext foreach_context;
-  draw_subdiv_foreach_callbacks(&foreach_context);
-  foreach_context.user_data = cache_building_context;
+  const bke::subdiv::MeshLayout layout = bke::subdiv::build_mesh_layout(
+      *cache_building_context->coarse_mesh, cache_building_context->settings->resolution);
+  if (!draw_subdiv_init_cache(cache_building_context, layout)) {
+    return;
+  }
 
-  bke::subdiv::foreach_subdiv_geometry(subdiv,
-                                       &foreach_context,
-                                       cache_building_context->settings,
-                                       cache_building_context->coarse_mesh);
+  const DRWSubdivCache &cache = *cache_building_context->cache;
+  const Mesh &coarse_mesh = *cache_building_context->coarse_mesh;
+  if (cache.num_subdiv_loops != 0) {
+    bke::subdiv::fill_corner_verts_and_edges(
+        layout,
+        coarse_mesh,
+        coarse_mesh.faces().index_range(),
+        {cache_building_context->subdiv_loop_subdiv_vert_index, cache.num_subdiv_loops},
+        {cache_building_context->subdiv_loop_subdiv_edge_index, cache.num_subdiv_loops});
+
+    const Span<int> face_ptex_offset = bke::subdiv::face_ptex_offset_get(subdiv);
+    MutableSpan<CompressedPatchCoord> patch_coords(cache_building_context->patch_coords,
+                                                   cache.num_subdiv_loops);
+    MutableSpan<int> corner_face_index(cache_building_context->subdiv_loop_face_index,
+                                       cache.num_subdiv_loops);
+    threading::parallel_for(coarse_mesh.faces().index_range(),
+                            layout.base_face_grain_size(),
+                            [&](const IndexRange range) {
+                              const IndexRange chunk_corners = layout.base_face_corners(range);
+                              Array<bke::subdiv::PtexCoord> ptex_coords(chunk_corners.size());
+                              bke::subdiv::fill_corner_ptex_coords(
+                                  layout, coarse_mesh, face_ptex_offset, range, ptex_coords, {});
+                              for (const int i : ptex_coords.index_range()) {
+                                const bke::subdiv::PtexCoord &coord = ptex_coords[i];
+                                patch_coords[chunk_corners[i]] = make_patch_coord(
+                                    coord.ptex_face_index, coord.uv.x, coord.uv.y);
+                              }
+                              for (const int face : range) {
+                                corner_face_index.slice(layout.base_face_corners(face)).fill(face);
+                              }
+                            });
+  }
 
   /* Now that traversal is done, we can set up the right original indices for the
    * subdiv-loop-to-coarse-edge map.
    */
-  for (int i = 0; i < cache_building_context->cache->num_subdiv_loops; i++) {
-    const int edge_index = cache_building_context->subdiv_loop_subdiv_edge_index[i];
-    cache_building_context->subdiv_loop_edge_index[i] =
-        cache_building_context->edge_origindex_map[edge_index];
-    cache_building_context->subdiv_loop_edge_draw_flag[i] =
-        cache_building_context->edge_draw_flag_map[edge_index];
+  const int *orig_index_edge = cache_building_context->orig_index_edge;
+  for (int i = 0; i < cache.num_subdiv_loops; i++) {
+    /* Subdivided vertices corresponding to base mesh vertices have the same indices, see
+     * #bke::subdiv::MeshLayout. */
+    const int subdiv_vert_index = cache_building_context->subdiv_loop_subdiv_vert_index[i];
+    cache_building_context->subdiv_loop_vert_index[i] = subdiv_vert_index < coarse_mesh.verts_num ?
+                                                            subdiv_vert_index :
+                                                            ORIGINDEX_NONE;
+
+    const int subdiv_edge_index = cache_building_context->subdiv_loop_subdiv_edge_index[i];
+    int &origindex = cache_building_context->subdiv_loop_edge_index[i];
+    int &draw_flag = cache_building_context->subdiv_loop_edge_draw_flag[i];
+    if (subdiv_edge_index >= layout.inner_edges_start) {
+      /* Not mapped to edge in the subdivision base mesh. */
+      origindex = ORIGINDEX_NONE;
+      draw_flag = cache.optimal_display ? 0 : 1;
+      continue;
+    }
+    /* The first subdivided edges are grouped by the base mesh edge they come from, see
+     * #bke::subdiv::MeshLayout. */
+    const int coarse_edge_index = subdiv_edge_index / (layout.resolution - 1);
+    if (orig_index_edge) {
+      origindex = orig_index_edge[coarse_edge_index];
+      draw_flag = (origindex == ORIGINDEX_NONE && cache.hide_unmapped_edges) ? 0 : 1;
+    }
+    else {
+      origindex = coarse_edge_index;
+      draw_flag = 1;
+    }
   }
 }
 
@@ -704,34 +645,35 @@ static gpu::VertBuf *gpu_vertbuf_create_from_format(const GPUVertFormat &format,
 
 /* Build maps to hold enough information to tell which face is adjacent to which vertex; those will
  * be used for computing normals if limit surfaces are unavailable. */
-static void build_vertex_face_adjacency_maps(DRWSubdivCache &cache)
+static void build_vert_face_adjacency_maps(DRWSubdivCache &cache)
 {
   /* +1 so that we do not require a special case for the last vertex, this extra offset will
    * contain the total number of adjacent faces. */
-  cache.subdiv_vertex_face_adjacency_offsets = gpu_vertbuf_create_from_format(
+  cache.subdiv_vert_face_adjacency_offsets = gpu_vertbuf_create_from_format(
       get_origindex_format(), cache.num_subdiv_verts + 1);
 
-  MutableSpan<int> vertex_offsets = cache.subdiv_vertex_face_adjacency_offsets->data<int>();
-  vertex_offsets.fill(0);
+  MutableSpan<int> vert_offsets = cache.subdiv_vert_face_adjacency_offsets->data<int>();
+  vert_offsets.fill(0);
 
   offset_indices::build_reverse_offsets(
-      {cache.subdiv_loop_subdiv_vert_index, cache.num_subdiv_loops}, vertex_offsets);
+      {cache.subdiv_loop_subdiv_vert_index, cache.num_subdiv_loops}, vert_offsets);
 
-  cache.subdiv_vertex_face_adjacency = gpu_vertbuf_create_from_format(get_origindex_format(),
-                                                                      cache.num_subdiv_loops);
-  MutableSpan<int> adjacent_faces = cache.subdiv_vertex_face_adjacency->data<int>();
-  int *tmp_set_faces = MEM_calloc_arrayN<int>(cache.num_subdiv_verts, "tmp subdiv vertex offset");
+  cache.subdiv_vert_face_adjacency = gpu_vertbuf_create_from_format(get_origindex_format(),
+                                                                    cache.num_subdiv_loops);
+  MutableSpan<int> adjacent_faces = cache.subdiv_vert_face_adjacency->data<int>();
+  int *tmp_set_faces = MEM_new_array_zeroed<int>(cache.num_subdiv_verts,
+                                                 "tmp subdiv vertex offset");
 
   for (int i = 0; i < cache.num_subdiv_loops / 4; i++) {
     for (int j = 0; j < 4; j++) {
-      const int subdiv_vertex = cache.subdiv_loop_subdiv_vert_index[i * 4 + j];
-      int first_face_offset = vertex_offsets[subdiv_vertex] + tmp_set_faces[subdiv_vertex];
+      const int subdiv_vert = cache.subdiv_loop_subdiv_vert_index[i * 4 + j];
+      int first_face_offset = vert_offsets[subdiv_vert] + tmp_set_faces[subdiv_vert];
       adjacent_faces[first_face_offset] = i;
-      tmp_set_faces[subdiv_vertex] += 1;
+      tmp_set_faces[subdiv_vert] += 1;
     }
   }
 
-  MEM_freeN(tmp_set_faces);
+  MEM_delete(tmp_set_faces);
 }
 
 static bool draw_subdiv_build_cache(DRWSubdivCache &cache,
@@ -768,7 +710,7 @@ static bool draw_subdiv_build_cache(DRWSubdivCache &cache,
     /* Either the traversal failed, or we have an empty mesh, either way we cannot go any further.
      * The subdiv_face_offset cannot then be reliably stored in the cache, so free it directly.
      */
-    MEM_SAFE_FREE(cache.subdiv_face_offset);
+    cache.subdiv_face_offset = {};
     return false;
   }
 
@@ -799,13 +741,12 @@ static bool draw_subdiv_build_cache(DRWSubdivCache &cache,
       }
     }
 
-    cache.subdiv_face_offset_buffer = draw_subdiv_build_origindex_buffer(cache.subdiv_face_offset,
-                                                                         faces.size());
+    cache.subdiv_face_offset_buffer = draw_subdiv_build_origindex_buffer(
+        cache.subdiv_face_offset.data(), faces.size());
 
-    cache.face_ptex_offset_buffer = draw_subdiv_build_origindex_buffer(cache.face_ptex_offset,
-                                                                       faces.size() + 1);
+    cache.face_ptex_offset_buffer = draw_subdiv_build_origindex_buffer(cache.face_ptex_offset);
 
-    build_vertex_face_adjacency_maps(cache);
+    build_vert_face_adjacency_maps(cache);
   }
 
   cache.resolution = to_mesh_settings.resolution;
@@ -824,24 +765,19 @@ static bool draw_subdiv_build_cache(DRWSubdivCache &cache,
            sizeof(CompressedPatchCoord) * cache.num_subdiv_loops);
 
     for (int i = 0; i < cache.num_subdiv_loops; i++) {
-      const int vertex = cache_building_context.subdiv_loop_subdiv_vert_index[i];
-      if (first_loop_index[vertex] != -1) {
+      const int vert = cache_building_context.subdiv_loop_subdiv_vert_index[i];
+      if (first_loop_index[vert] != -1) {
         continue;
       }
-      first_loop_index[vertex] = i;
+      first_loop_index[vert] = i;
     }
 
     for (int i = 0; i < cache.num_subdiv_loops; i++) {
-      const int vertex = cache_building_context.subdiv_loop_subdiv_vert_index[i];
+      const int vert = cache_building_context.subdiv_loop_subdiv_vert_index[i];
       cache_building_context.patch_coords[i] =
-          cache_building_context.patch_coords[first_loop_index[vertex]];
+          cache_building_context.patch_coords[first_loop_index[vert]];
     }
   }
-
-  /* Cleanup. */
-  MEM_SAFE_FREE(cache_building_context.vert_origindex_map);
-  MEM_SAFE_FREE(cache_building_context.edge_origindex_map);
-  MEM_SAFE_FREE(cache_building_context.edge_draw_flag_map);
 
   return true;
 }
@@ -1122,7 +1058,8 @@ void draw_subdiv_interp_corner_normals(const DRWSubdivCache &cache,
     return;
   }
 
-  gpu::Shader *shader = DRW_shader_subdiv_interp_corner_normals_get();
+  const bool use_hq = (dst_data.format.stride == 8);
+  gpu::Shader *shader = DRW_shader_subdiv_interp_corner_normals_get(use_hq);
   GPU_shader_bind(shader);
 
   /* subdiv_face_offset is always at binding point 0 for each shader using it. */
@@ -1172,7 +1109,7 @@ void draw_subdiv_accumulate_normals(const DRWSubdivCache &cache,
                                     gpu::VertBuf *pos,
                                     gpu::VertBuf *face_adjacency_offsets,
                                     gpu::VertBuf *face_adjacency_lists,
-                                    gpu::VertBuf *vertex_loop_map,
+                                    gpu::VertBuf *vert_loop_map,
                                     gpu::VertBuf *vert_normals)
 {
   gpu::Shader *shader = DRW_shader_subdiv_get(SubdivShaderType::BUFFER_NORMALS_ACCUMULATE);
@@ -1182,8 +1119,9 @@ void draw_subdiv_accumulate_normals(const DRWSubdivCache &cache,
   GPU_vertbuf_bind_as_ssbo(face_adjacency_offsets,
                            NORMALS_ACCUMULATE_FACE_ADJACENCY_OFFSETS_BUF_SLOT);
   GPU_vertbuf_bind_as_ssbo(face_adjacency_lists, NORMALS_ACCUMULATE_FACE_ADJACENCY_LISTS_BUF_SLOT);
-  GPU_vertbuf_bind_as_ssbo(vertex_loop_map, NORMALS_ACCUMULATE_VERTEX_LOOP_MAP_BUF_SLOT);
+  GPU_vertbuf_bind_as_ssbo(vert_loop_map, NORMALS_ACCUMULATE_VERTEX_LOOP_MAP_BUF_SLOT);
   GPU_vertbuf_bind_as_ssbo(vert_normals, NORMALS_ACCUMULATE_NORMALS_BUF_SLOT);
+  GPU_shader_uniform_1b(shader, "use_hq", vert_normals->format.stride == 8);
 
   drw_subdiv_compute_dispatch(cache, shader, 0, 0, cache.num_subdiv_verts);
 
@@ -1270,6 +1208,7 @@ void draw_subdiv_build_fdots_buffers(const DRWSubdivCache &cache,
   /* F-dots normals may not be requested, still reserve the binding point. */
   if (fdots_nor) {
     GPU_vertbuf_bind_as_ssbo(fdots_nor, PATCH_EVALUATION_OUTPUT_NORMALS_BUF_SLOT);
+    GPU_shader_uniform_1b(shader, "use_hq", fdots_nor->format.stride == 8);
   }
   GPU_indexbuf_bind_as_ssbo(fdots_indices, PATCH_EVALUATION_OUTPUT_INDICES_BUF_SLOT);
   GPU_vertbuf_bind_as_ssbo(cache.extra_coarse_face_data,
@@ -1364,6 +1303,8 @@ void draw_subdiv_build_lnor_buffer(const DRWSubdivCache &cache,
     return;
   }
 
+  BLI_assert(lnor->format.stride == vert_normals->format.stride);
+
   gpu::Shader *shader = DRW_shader_subdiv_get(SubdivShaderType::BUFFER_LNOR);
   GPU_shader_bind(shader);
 
@@ -1377,6 +1318,7 @@ void draw_subdiv_build_lnor_buffer(const DRWSubdivCache &cache,
 
   /* Outputs */
   GPU_vertbuf_bind_as_ssbo(lnor, LOOP_NORMALS_OUTPUT_LNOR_BUF_SLOT);
+  GPU_shader_uniform_1b(shader, "use_hq", lnor->format.stride == 8);
 
   drw_subdiv_compute_dispatch(cache, shader, 0, 0, cache.num_subdiv_quads);
 
@@ -1506,8 +1448,8 @@ static void draw_subdiv_cache_ensure_mat_offsets(DRWSubdivCache &cache,
   const int number_of_quads = cache.num_subdiv_loops / 4;
 
   if (mat_len == 1) {
-    cache.mat_start = MEM_callocN<int>("subdiv mat_end");
-    cache.mat_end = MEM_callocN<int>("subdiv mat_end");
+    cache.mat_start = MEM_new_zeroed<int>("subdiv mat_end");
+    cache.mat_end = MEM_new_zeroed<int>("subdiv mat_end");
     cache.mat_start[0] = 0;
     cache.mat_end[0] = number_of_quads;
     return;
@@ -1518,8 +1460,8 @@ static void draw_subdiv_cache_ensure_mat_offsets(DRWSubdivCache &cache,
       "material_index", bke::AttrDomain::Face, 0);
 
   /* Count number of subdivided polygons for each material. */
-  int *mat_start = MEM_calloc_arrayN<int>(mat_len, "subdiv mat_start");
-  int *subdiv_face_offset = cache.subdiv_face_offset;
+  int *mat_start = MEM_new_array_zeroed<int>(mat_len, "subdiv mat_start");
+  int *subdiv_face_offset = cache.subdiv_face_offset.data();
 
   /* TODO: parallel_reduce? */
   for (int i = 0; i < mesh_eval->faces_num; i++) {
@@ -1540,8 +1482,9 @@ static void draw_subdiv_cache_ensure_mat_offsets(DRWSubdivCache &cache,
   }
 
   /* Compute per face offsets. */
-  int *mat_end = static_cast<int *>(MEM_dupallocN(mat_start));
-  int *per_face_mat_offset = MEM_malloc_arrayN<int>(mesh_eval->faces_num, "per_face_mat_offset");
+  int *mat_end = MEM_dupalloc(mat_start);
+  int *per_face_mat_offset = MEM_new_array_uninitialized<int>(mesh_eval->faces_num,
+                                                              "per_face_mat_offset");
 
   for (int i = 0; i < mesh_eval->faces_num; i++) {
     const uint mat_index = uint(material_indices[i]) < mat_len ? uint(material_indices[i]) : 0;
@@ -1560,7 +1503,7 @@ static void draw_subdiv_cache_ensure_mat_offsets(DRWSubdivCache &cache,
   cache.mat_start = mat_start;
   cache.mat_end = mat_end;
 
-  MEM_freeN(per_face_mat_offset);
+  MEM_delete(per_face_mat_offset);
 }
 
 /**
@@ -1575,6 +1518,7 @@ static Mutex g_subdiv_eval_mutex;
 
 static bool draw_subdiv_create_requested_buffers(Object &ob,
                                                  Mesh &mesh,
+                                                 const Scene &scene,
                                                  MeshBatchCache &batch_cache,
                                                  MeshBufferCache &mbc,
                                                  const Span<IBOType> ibo_requests,
@@ -1598,7 +1542,7 @@ static bool draw_subdiv_create_requested_buffers(Object &ob,
   BMesh *bm = nullptr;
   if (mesh.runtime->edit_mesh) {
     mesh_eval = BKE_object_get_editmesh_eval_final(&ob);
-    bm = mesh.runtime->edit_mesh->bm;
+    bm = BKE_editmesh_bmesh_get_for_write(&mesh);
   }
 
 #ifdef WITH_OPENSUBDIV
@@ -1628,7 +1572,7 @@ static bool draw_subdiv_create_requested_buffers(Object &ob,
   };
 
   if (!bke::subdiv::eval_begin_from_mesh(
-          subdiv, mesh_eval, bke::subdiv::SUBDIV_EVALUATOR_TYPE_GPU))
+          subdiv, mesh_eval, bke::subdiv::SUBDIV_EVALUATOR_TYPE_GPU, {}, g_subdiv_evaluator_cache))
   {
     /* This could happen in two situations:
      * - OpenSubdiv is disabled.
@@ -1684,7 +1628,7 @@ static bool draw_subdiv_create_requested_buffers(Object &ob,
   draw_subdiv_cache_update_extra_coarse_face_data(draw_cache, mesh_eval, mr);
 
   mesh_buffer_cache_create_requested_subdiv(
-      batch_cache, mbc, ibo_requests, vbo_requests, draw_cache, mr);
+      batch_cache, mbc, scene, ibo_requests, vbo_requests, draw_cache, mr);
 
   maybe_increment_cache_ref(subdiv);
   return true;
@@ -1692,7 +1636,7 @@ static bool draw_subdiv_create_requested_buffers(Object &ob,
 
 void DRW_subdivide_loose_geom(DRWSubdivCache &subdiv_cache, const MeshBufferCache &cache)
 {
-  const Span<int> loose_edges = cache.loose_geom.edges;
+  const IndexMask &loose_edges = cache.loose_geom.edges;
   if (loose_edges.is_empty()) {
     return;
   }
@@ -1720,18 +1664,15 @@ void DRW_subdivide_loose_geom(DRWSubdivCache &subdiv_cache, const MeshBufferCach
   subdiv_cache.loose_edge_positions.reinitialize(loose_edges.size() * resolution);
   MutableSpan<float3> edge_positions = subdiv_cache.loose_edge_positions;
 
-  threading::parallel_for(loose_edges.index_range(), 1024, [&](const IndexRange range) {
-    for (const int i : range) {
-      const int coarse_edge = loose_edges[i];
-      MutableSpan positions = edge_positions.slice(i * resolution, resolution);
-      for (const int j : positions.index_range()) {
-        positions[j] = bke::subdiv::mesh_interpolate_position_on_edge(coarse_positions,
-                                                                      coarse_edges,
-                                                                      vert_to_edge_map,
-                                                                      coarse_edge,
-                                                                      is_simple,
-                                                                      j * inv_resolution_1);
-      }
+  loose_edges.foreach_index([&](const int coarse_edge, const int i) {
+    MutableSpan positions = edge_positions.slice(i * resolution, resolution);
+    for (const int j : positions.index_range()) {
+      positions[j] = bke::subdiv::mesh_interpolate_position_on_edge(coarse_positions,
+                                                                    coarse_edges,
+                                                                    vert_to_edge_map,
+                                                                    coarse_edge,
+                                                                    is_simple,
+                                                                    j * inv_resolution_1);
     }
   });
 }
@@ -1744,10 +1685,11 @@ void DRW_subdivide_loose_geom(DRWSubdivCache &subdiv_cache, const MeshBufferCach
  * This is kind of garbage collection.
  */
 static LinkNode *gpu_subdiv_free_queue = nullptr;
-static blender::Mutex gpu_subdiv_queue_mutex;
+static Mutex gpu_subdiv_queue_mutex;
 
 void DRW_create_subdivision(Object &ob,
                             Mesh &mesh,
+                            const Scene &scene,
                             MeshBatchCache &batch_cache,
                             MeshBufferCache &mbc,
                             const Span<IBOType> ibo_requests,
@@ -1769,6 +1711,7 @@ void DRW_create_subdivision(Object &ob,
 
   if (!draw_subdiv_create_requested_buffers(ob,
                                             mesh,
+                                            scene,
                                             batch_cache,
                                             mbc,
                                             ibo_requests,

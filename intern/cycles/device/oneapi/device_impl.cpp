@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2021-2022 Intel Corporation
+/* SPDX-FileCopyrightText: 2021-2025 Intel Corporation
  *
  * SPDX-License-Identifier: Apache-2.0 */
 
@@ -26,6 +26,8 @@
 #  include "kernel/device/oneapi/globals.h"
 #  include "kernel/device/oneapi/kernel.h"
 
+#  include "session/display_driver.h"
+
 #  if defined(WITH_EMBREE_GPU) && defined(EMBREE_SYCL_SUPPORT) && !defined(SYCL_LANGUAGE_VERSION)
 /* These declarations are missing from embree headers when compiling from a compiler that doesn't
  * support SYCL. */
@@ -36,7 +38,13 @@ extern "C" void rtcSetDeviceSYCLDevice(RTCDevice device, const sycl::device sycl
 
 CCL_NAMESPACE_BEGIN
 
-static std::vector<sycl::device> available_sycl_devices(bool *multiple_dgpus_detected);
+struct SyclDeviceEntry {
+  sycl::device device;
+  bool meets_driver_requirement;
+};
+
+static std::vector<SyclDeviceEntry> available_sycl_devices(
+    bool *multiple_level_zero_platforms_detected);
 static int parse_driver_build_version(const sycl::device &device);
 
 static void queue_error_cb(const char *message, void *user_ptr)
@@ -49,16 +57,20 @@ static void queue_error_cb(const char *message, void *user_ptr)
 OneapiDevice::OneapiDevice(const DeviceInfo &info, Stats &stats, Profiler &profiler, bool headless)
     : GPUDevice(info, stats, profiler, headless)
 {
+#  ifndef WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING
   /* Verify that base class types can be used with specific backend types */
   static_assert(sizeof(texMemObject) ==
                 sizeof(sycl::ext::oneapi::experimental::sampled_image_handle));
   static_assert(sizeof(arrayMemObject) ==
                 sizeof(sycl::ext::oneapi::experimental::image_mem_handle));
+#  endif
 
-  need_texture_info = false;
+  need_image_info = false;
   use_hardware_raytracing = info.use_hardware_raytracing;
 
   oneapi_set_error_cb(queue_error_cb, &oneapi_error_string_);
+
+  bool multiple_level_zero_platforms_detected = false;
 
   bool is_finished_ok = create_queue(device_queue_,
                                      info.num,
@@ -67,7 +79,26 @@ OneapiDevice::OneapiDevice(const DeviceInfo &info, Stats &stats, Profiler &profi
 #  else
                                      nullptr,
 #  endif
-                                     &is_several_intel_dgpu_devices_detected);
+                                     &multiple_level_zero_platforms_detected);
+
+  /* Currently, multiple level zero is indicating that there are several different Intel
+   * drivers in the system (for example, Intel(R) 11th - 14th Gen Processor Graphics Driver
+   * (legacy) for iGPU and Intel(R) Arc(TM) Graphics Driver for dGPU). In such cases, copy
+   * extension is not working correctly and would lead to crashes, as reported in the Blender bug
+   * report #155964, so in order to ensure functionality we are disabling this extension on such
+   * configuration - in the future, this workaround can be removed, then minimal supported
+   * driver version would be high enough to include all Driver versions with the future fix.
+   */
+  if (multiple_level_zero_platforms_detected) {
+    use_intel_copy_optimization = false;
+  }
+
+#  ifdef SYCL_EXT_ONEAPI_COPY_OPTIMIZE
+  if (!use_intel_copy_optimization) {
+    LOG_TRACE << "oneAPI copy optimization extension may have issues on the detected "
+                 "configuration, it will be disabled to avoid crashes.";
+  }
+#  endif
 
   if (is_finished_ok == false) {
     set_error("oneAPI queue initialization error: got runtime exception \"" +
@@ -114,7 +145,7 @@ OneapiDevice::OneapiDevice(const DeviceInfo &info, Stats &stats, Profiler &profi
   if (headroom_str != nullptr) {
     const long long override_headroom = (float)atoll(headroom_str);
     device_working_headroom = override_headroom;
-    device_texture_headroom = override_headroom;
+    device_image_headroom = override_headroom;
   }
   LOG_TRACE << "oneAPI memory headroom size: "
             << string_human_readable_size(device_working_headroom);
@@ -128,7 +159,7 @@ OneapiDevice::~OneapiDevice()
   }
 #  endif
 
-  texture_info.free();
+  image_info.free();
   usm_free(device_queue_, kg_memory_);
   usm_free(device_queue_, kg_memory_device_);
 
@@ -144,7 +175,8 @@ bool OneapiDevice::check_peer_access(Device * /*peer_device*/)
   return false;
 }
 
-bool OneapiDevice::can_use_hardware_raytracing_for_features(const uint requested_features) const
+bool OneapiDevice::can_use_hardware_raytracing_for_features(
+    const uint64_t requested_features) const
 {
   /* MNEE and Ray-trace kernels work correctly with Hardware Ray-tracing starting with Embree 4.1.
    */
@@ -156,7 +188,7 @@ bool OneapiDevice::can_use_hardware_raytracing_for_features(const uint requested
 #  endif
 }
 
-BVHLayoutMask OneapiDevice::get_bvh_layout_mask(const uint requested_features) const
+BVHLayoutMask OneapiDevice::get_bvh_layout_mask(const uint64_t requested_features) const
 {
   return (use_hardware_raytracing &&
           can_use_hardware_raytracing_for_features(requested_features)) ?
@@ -206,23 +238,26 @@ void OneapiDevice::build_bvh(BVH *bvh, Progress &progress, bool refit)
 
 size_t OneapiDevice::get_free_mem() const
 {
-  /* Accurate: Use device info, which is practically useful only on dGPU.
-   * This is because for non-discrete GPUs, all GPU memory allocations would
-   * be in the RAM, thus having the same performance for device and host pointers,
-   * so there is no need to be very accurate about what would end where. */
-  const sycl::device &device = reinterpret_cast<sycl::queue *>(device_queue_)->get_device();
-  const bool is_integrated_gpu = device.get_info<sycl::info::device::host_unified_memory>();
-  if (device.has(sycl::aspect::ext_intel_free_memory) && is_integrated_gpu == false) {
-    return device.get_info<sycl::ext::intel::info::device::free_memory>();
-  }
+  size_t free_memory = 0;
+
   /* Estimate: Capacity - in use. */
-  if (device_mem_in_use < max_memory_on_device_) {
-    return max_memory_on_device_ - device_mem_in_use;
+  const size_t resident_memory = stats.mem_used - map_host_used;
+  if (resident_memory < max_memory_on_device_) {
+    free_memory = max_memory_on_device_ - resident_memory;
   }
-  return 0;
+
+  /* Accurate: Use device info.
+   * Some drivers don't update free memory promptly after allocations, so we
+   * clamp to previous estimate to avoid over-reporting. */
+  const sycl::device &device = reinterpret_cast<sycl::queue *>(device_queue_)->get_device();
+  if (device.has(sycl::aspect::ext_intel_free_memory)) {
+    free_memory = min(device.get_info<sycl::ext::intel::info::device::free_memory>(), free_memory);
+  }
+
+  return free_memory;
 }
 
-bool OneapiDevice::load_kernels(const uint requested_features)
+bool OneapiDevice::load_kernels(const uint64_t requested_features)
 {
   assert(device_queue_);
 
@@ -266,15 +301,13 @@ bool OneapiDevice::load_kernels(const uint requested_features)
   return is_finished_ok;
 }
 
-void OneapiDevice::reserve_private_memory(const uint kernel_features)
+void OneapiDevice::reserve_private_memory(const uint64_t kernel_features)
 {
   size_t free_before = get_free_mem();
 
   /* Use the biggest kernel for estimation. */
   const DeviceKernel test_kernel = (kernel_features & KERNEL_FEATURE_NODE_RAYTRACE) ?
                                        DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE_RAYTRACE :
-                                   (kernel_features & KERNEL_FEATURE_MNEE) ?
-                                       DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE_MNEE :
                                        DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE;
 
   {
@@ -338,7 +371,7 @@ bool OneapiDevice::shared_alloc(void *&shared_pointer, const size_t size)
   return shared_pointer != nullptr;
 }
 
-void OneapiDevice::shared_free(void *shared_pointer)
+void OneapiDevice::shared_free(void *shared_pointer, const size_t /*size*/)
 {
   usm_free(device_queue_, shared_pointer);
 }
@@ -381,9 +414,7 @@ void *OneapiDevice::host_alloc(const MemoryType type, const size_t size)
   void *host_pointer = GPUDevice::host_alloc(type, size);
 
 #  ifdef SYCL_EXT_ONEAPI_COPY_OPTIMIZE
-  /* This extension is not working fully correctly with several
-   * Intel dGPUs present in the system, so it would be turned off in such cases. */
-  if (is_several_intel_dgpu_devices_detected == false && host_pointer) {
+  if (use_intel_copy_optimization && host_pointer) {
     /* Import host_pointer into USM memory for faster host<->device data transfers. */
     if (type == MEM_READ_WRITE || type == MEM_READ_ONLY) {
       sycl::queue *queue = reinterpret_cast<sycl::queue *>(device_queue_);
@@ -402,7 +433,7 @@ void *OneapiDevice::host_alloc(const MemoryType type, const size_t size)
 void OneapiDevice::host_free(const MemoryType type, void *host_pointer, const size_t size)
 {
 #  ifdef SYCL_EXT_ONEAPI_COPY_OPTIMIZE
-  if (is_several_intel_dgpu_devices_detected == false) {
+  if (use_intel_copy_optimization) {
     if (type == MEM_READ_WRITE || type == MEM_READ_ONLY) {
       sycl::queue *queue = reinterpret_cast<sycl::queue *>(device_queue_);
       /* This API is properly implemented only in Level-Zero backend at the moment and we don't
@@ -419,29 +450,25 @@ void OneapiDevice::host_free(const MemoryType type, void *host_pointer, const si
 
 void OneapiDevice::mem_alloc(device_memory &mem)
 {
-  if (mem.type == MEM_TEXTURE) {
-    assert(!"mem_alloc not supported for textures.");
+  if (mem.type == MEM_IMAGE_TEXTURE) {
+    assert(!"mem_alloc not supported for images.");
   }
   else if (mem.type == MEM_GLOBAL) {
     assert(!"mem_alloc not supported for global memory.");
   }
   else {
-    if (mem.name) {
-      LOG_TRACE << "OneapiDevice::mem_alloc: \"" << mem.name << "\", "
-                << string_human_readable_number(mem.memory_size()) << " bytes. ("
-                << string_human_readable_size(mem.memory_size()) << ")";
-    }
+    LOG_TRACE << "OneapiDevice::mem_alloc: \"" << mem.log_name() << "\", "
+              << string_human_readable_number(mem.memory_size()) << " bytes. ("
+              << string_human_readable_size(mem.memory_size()) << ")";
     generic_alloc(mem);
   }
 }
 
 void OneapiDevice::mem_copy_to(device_memory &mem)
 {
-  if (mem.name) {
-    LOG_TRACE << "OneapiDevice::mem_copy_to: \"" << mem.name << "\", "
-              << string_human_readable_number(mem.memory_size()) << " bytes. ("
-              << string_human_readable_size(mem.memory_size()) << ")";
-  }
+  LOG_TRACE << "OneapiDevice::mem_copy_to: \"" << mem.log_name() << "\", "
+            << string_human_readable_number(mem.memory_size()) << " bytes. ("
+            << string_human_readable_size(mem.memory_size()) << ")";
 
   /* After getting runtime errors we need to avoid performing oneAPI runtime operations
    * because the associated GPU context may be in an invalid state at this point. */
@@ -452,8 +479,8 @@ void OneapiDevice::mem_copy_to(device_memory &mem)
   if (mem.type == MEM_GLOBAL) {
     global_copy_to(mem);
   }
-  else if (mem.type == MEM_TEXTURE) {
-    tex_copy_to((device_texture &)mem);
+  else if (mem.type == MEM_IMAGE_TEXTURE) {
+    image_copy_to((device_image &)mem);
   }
   else {
     if (!mem.device_pointer) {
@@ -465,11 +492,9 @@ void OneapiDevice::mem_copy_to(device_memory &mem)
 
 void OneapiDevice::mem_move_to_host(device_memory &mem)
 {
-  if (mem.name) {
-    LOG_TRACE << "OneapiDevice::mem_move_to_host: \"" << mem.name << "\", "
-              << string_human_readable_number(mem.memory_size()) << " bytes. ("
-              << string_human_readable_size(mem.memory_size()) << ")";
-  }
+  LOG_TRACE << "OneapiDevice::mem_move_to_host: \"" << mem.log_name() << "\", "
+            << string_human_readable_number(mem.memory_size()) << " bytes. ("
+            << string_human_readable_size(mem.memory_size()) << ")";
 
   /* After getting runtime errors we need to avoid performing oneAPI runtime operations
    * because the associated GPU context may be in an invalid state at this point. */
@@ -481,9 +506,9 @@ void OneapiDevice::mem_move_to_host(device_memory &mem)
     global_free(mem);
     global_alloc(mem);
   }
-  else if (mem.type == MEM_TEXTURE) {
-    tex_free((device_texture &)mem);
-    tex_alloc((device_texture &)mem);
+  else if (mem.type == MEM_IMAGE_TEXTURE) {
+    image_free((device_image &)mem);
+    image_alloc((device_image &)mem);
   }
   else {
     assert(0);
@@ -491,21 +516,19 @@ void OneapiDevice::mem_move_to_host(device_memory &mem)
 }
 
 void OneapiDevice::mem_copy_from(
-    device_memory &mem, const size_t y, size_t w, const size_t h, size_t elem)
+    device_memory &mem, const size_t y, size_t w, const size_t h, size_t elem, void *host_pointer)
 {
-  if (mem.type == MEM_TEXTURE || mem.type == MEM_GLOBAL) {
-    assert(!"mem_copy_from not supported for textures.");
+  if (mem.type == MEM_IMAGE_TEXTURE) {
+    assert(!"mem_copy_from not supported for images.");
   }
-  else if (mem.host_pointer) {
+  else if (host_pointer) {
     const size_t size = (w > 0 || h > 0 || elem > 0) ? (elem * w * h) : mem.memory_size();
     const size_t offset = elem * y * w;
 
-    if (mem.name) {
-      LOG_TRACE << "OneapiDevice::mem_copy_from: \"" << mem.name << "\" object of "
-                << string_human_readable_number(mem.memory_size()) << " bytes. ("
-                << string_human_readable_size(mem.memory_size()) << ") from offset " << offset
-                << " data " << size << " bytes";
-    }
+    LOG_TRACE << "OneapiDevice::mem_copy_from: \"" << mem.log_name() << "\" object of "
+              << string_human_readable_number(mem.memory_size()) << " bytes. ("
+              << string_human_readable_size(mem.memory_size()) << ") from offset " << offset
+              << " data " << size << " bytes";
 
     /* After getting runtime errors we need to avoid performing oneAPI runtime operations
      * because the associated GPU context may be in an invalid state at this point. */
@@ -517,7 +540,7 @@ void OneapiDevice::mem_copy_from(
 
     assert(size != 0);
     if (mem.device_pointer) {
-      char *shifted_host = reinterpret_cast<char *>(mem.host_pointer) + offset;
+      char *shifted_host = reinterpret_cast<char *>(host_pointer) + offset;
       char *shifted_device = reinterpret_cast<char *>(mem.device_pointer) + offset;
       bool is_finished_ok = usm_memcpy(device_queue_, shifted_host, shifted_device, size);
       if (is_finished_ok == false) {
@@ -528,13 +551,22 @@ void OneapiDevice::mem_copy_from(
   }
 }
 
+void OneapiDevice::mem_copy_from(
+    device_memory &mem, const size_t y, size_t w, const size_t h, size_t elem)
+{
+  mem_copy_from(mem, y, w, h, elem, mem.host_pointer);
+}
+
+void OneapiDevice::mem_copy_from(device_memory &mem)
+{
+  mem_copy_from(mem, 0, 0, 0, 0);
+}
+
 void OneapiDevice::mem_zero(device_memory &mem)
 {
-  if (mem.name) {
-    LOG_TRACE << "OneapiDevice::mem_zero: \"" << mem.name << "\", "
-              << string_human_readable_number(mem.memory_size()) << " bytes. ("
-              << string_human_readable_size(mem.memory_size()) << ")\n";
-  }
+  LOG_TRACE << "OneapiDevice::mem_zero: \"" << mem.log_name() << "\", "
+            << string_human_readable_number(mem.memory_size()) << " bytes. ("
+            << string_human_readable_size(mem.memory_size()) << ")";
 
   /* After getting runtime errors we need to avoid performing oneAPI runtime operations
    * because the associated GPU context may be in an invalid state at this point. */
@@ -560,17 +592,15 @@ void OneapiDevice::mem_zero(device_memory &mem)
 
 void OneapiDevice::mem_free(device_memory &mem)
 {
-  if (mem.name) {
-    LOG_TRACE << "OneapiDevice::mem_free: \"" << mem.name << "\", "
-              << string_human_readable_number(mem.device_size) << " bytes. ("
-              << string_human_readable_size(mem.device_size) << ")\n";
-  }
+  LOG_TRACE << "OneapiDevice::mem_free: \"" << mem.log_name() << "\", "
+            << string_human_readable_number(mem.device_size) << " bytes. ("
+            << string_human_readable_size(mem.device_size) << ")";
 
   if (mem.type == MEM_GLOBAL) {
     global_free(mem);
   }
-  else if (mem.type == MEM_TEXTURE) {
-    tex_free((device_texture &)mem);
+  else if (mem.type == MEM_IMAGE_TEXTURE) {
+    image_free((device_image &)mem);
   }
   else {
     generic_free(mem);
@@ -636,17 +666,15 @@ void OneapiDevice::const_copy_to(const char *name, void *host, const size_t size
 
 void OneapiDevice::global_alloc(device_memory &mem)
 {
-  assert(mem.name);
-
   size_t size = mem.memory_size();
-  LOG_TRACE << "OneapiDevice::global_alloc \"" << mem.name << "\" object "
+  LOG_TRACE << "OneapiDevice::global_alloc \"" << mem.log_name() << "\" object "
             << string_human_readable_number(size) << " bytes. ("
             << string_human_readable_size(size) << ")";
 
   generic_alloc(mem);
   generic_copy_to(mem);
 
-  set_global_memory(device_queue_, kg_memory_, mem.name, (void *)mem.device_pointer);
+  set_global_memory(device_queue_, kg_memory_, mem.global_name(), (void *)mem.device_pointer);
 
   usm_memcpy(device_queue_, kg_memory_device_, kg_memory_, kg_memory_size_);
 }
@@ -668,7 +696,8 @@ void OneapiDevice::global_free(device_memory &mem)
   }
 }
 
-static sycl::ext::oneapi::experimental::image_descriptor image_desc(const device_texture &mem)
+#  ifndef WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING
+static sycl::ext::oneapi::experimental::image_descriptor image_desc(const device_image &mem)
 {
   /* Image Texture Storage */
   sycl::image_channel_type channel_type;
@@ -687,7 +716,9 @@ static sycl::ext::oneapi::experimental::image_descriptor image_desc(const device
       channel_type = sycl::image_channel_type::fp16;
       break;
     default:
+      channel_type = sycl::image_channel_type::unorm_int8;
       assert(0);
+      break;
   }
 
   sycl::ext::oneapi::experimental::image_descriptor param;
@@ -700,11 +731,13 @@ static sycl::ext::oneapi::experimental::image_descriptor image_desc(const device
 
   return param;
 }
+#  endif /* !WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING */
 
-void OneapiDevice::tex_alloc(device_texture &mem)
+void OneapiDevice::image_alloc(device_image &mem)
 {
   assert(device_queue_);
 
+#  ifndef WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING
   size_t size = mem.memory_size();
 
   sycl::addressing_mode address_mode = sycl::addressing_mode::none;
@@ -763,6 +796,7 @@ void OneapiDevice::tex_alloc(device_texture &mem)
     sycl::ext::oneapi::experimental::image_descriptor desc{};
 
     if (mem.data_height > 0) {
+      /* 2D/3D image -- Tile optimized */
       const sycl::device &device = reinterpret_cast<sycl::queue *>(queue)->get_device();
       const size_t max_width = device.get_info<sycl::info::device::image2d_max_width>();
       const size_t max_height = device.get_info<sycl::info::device::image2d_max_height>();
@@ -781,18 +815,17 @@ void OneapiDevice::tex_alloc(device_texture &mem)
       desc = sycl::ext::oneapi::experimental::image_descriptor(
           {mem.data_width, mem.data_height, 0}, mem.data_elements, channel_type);
 
-      LOG_DEBUG << "Array 2D/3D allocate: " << mem.name << ", "
+      LOG_DEBUG << "Array 2D/3D allocate: " << mem.log_name() << ", "
                 << string_human_readable_number(mem.memory_size()) << " bytes. ("
                 << string_human_readable_size(mem.memory_size()) << ")";
 
-      sycl::ext::oneapi::experimental::image_mem_handle memHandle =
-          sycl::ext::oneapi::experimental::alloc_image_mem(desc, *queue);
+      memHandle = sycl::ext::oneapi::experimental::alloc_image_mem(desc, *queue);
       if (!memHandle.raw_handle) {
-        set_error("GPU texture allocation failed: Raw handle is null");
+        set_error("GPU image allocation failed: Raw handle is null");
         return;
       }
 
-      /* Copy data from host to the texture properly based on the texture description */
+      /* Copy data from host to the image properly based on the image description */
       queue->ext_oneapi_copy(mem.host_pointer, memHandle, desc);
 
       mem.device_pointer = (device_ptr)memHandle.raw_handle;
@@ -805,7 +838,7 @@ void OneapiDevice::tex_alloc(device_texture &mem)
       cmem->array = (arrayMemObject)(memHandle.raw_handle);
     }
     else {
-      /* 1D texture -- Linear memory */
+      /* 1D image -- Linear memory */
       desc = sycl::ext::oneapi::experimental::image_descriptor(
           {mem.data_width}, mem.data_elements, channel_type);
       cmem = generic_alloc(mem);
@@ -819,7 +852,7 @@ void OneapiDevice::tex_alloc(device_texture &mem)
     queue->wait_and_throw();
 
     /* Set Mapping and tag that we need to (re-)upload to device */
-    TextureInfo tex_info = mem.info;
+    KernelImageInfo tex_info = mem.info;
 
     sycl::ext::oneapi::experimental::bindless_image_sampler samp(
         address_mode, sycl::coordinate_normalization_mode::normalized, filter_mode);
@@ -828,11 +861,11 @@ void OneapiDevice::tex_alloc(device_texture &mem)
       sycl::ext::oneapi::experimental::sampled_image_handle imgHandle;
 
       if (memHandle.raw_handle) {
-        /* Create 2D/3D texture handle */
+        /* Create 2D/3D image handle */
         imgHandle = sycl::ext::oneapi::experimental::create_image(memHandle, samp, desc, *queue);
       }
       else {
-        /* Create 1D texture */
+        /* Create 1D image */
         imgHandle = sycl::ext::oneapi::experimental::create_image(
             (void *)mem.device_pointer, 0, samp, desc, *queue);
       }
@@ -848,59 +881,86 @@ void OneapiDevice::tex_alloc(device_texture &mem)
     }
 
     {
-      /* Update texture info. */
-      thread_scoped_lock lock(texture_info_mutex);
-      const uint slot = mem.slot;
-      if (slot >= texture_info.size()) {
-        /* Allocate some slots in advance, to reduce amount of re-allocations. */
-        texture_info.resize(slot + 128);
+      /* Update image info. */
+      thread_scoped_lock lock(image_info_mutex);
+      const uint image_info_id = mem.image_info_id;
+      if (image_info_id >= image_info.size()) {
+        /* Geometric growth to amortize reallocation cost. */
+        const size_t new_size = max(size_t(image_info_id) + 128, image_info.size() * 2);
+        image_info.host_only_resize(new_size);
       }
-      texture_info[slot] = tex_info;
-      need_texture_info = true;
+      image_info[image_info_id] = tex_info;
+      need_image_info = true;
     }
   }
   catch (sycl::exception const &e) {
-    set_error("GPU texture allocation failed: runtime exception \"" + string(e.what()) + "\"");
+    set_error("GPU image allocation failed: runtime exception \"" + string(e.what()) + "\"");
   }
+#  else  /* !WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING */
+  LOG_DEBUG << "Image allocate: " << mem.log_name() << ", "
+            << string_human_readable_number(mem.memory_size()) << " bytes. ("
+            << string_human_readable_size(mem.memory_size()) << ")";
+
+  generic_alloc(mem);
+  generic_copy_to(mem);
+  {
+    /* Update image info; device upload happens lazily in load_image_info(). */
+    thread_scoped_lock lock(image_info_mutex);
+    const uint image_info_id = mem.image_info_id;
+    if (image_info_id >= image_info.size()) {
+      /* Geometric growth to amortize reallocation cost. */
+      const size_t new_size = max(size_t(image_info_id) + 128, image_info.size() * 2);
+      image_info.host_only_resize(new_size);
+    }
+    image_info[image_info_id] = mem.info;
+    image_info[image_info_id].data = (uint64_t)mem.device_pointer;
+    need_image_info = true;
+  }
+#  endif /* !WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING */
 }
 
-void OneapiDevice::tex_copy_to(device_texture &mem)
+void OneapiDevice::image_copy_to(device_image &mem)
 {
   if (!mem.device_pointer) {
-    tex_alloc(mem);
+    image_alloc(mem);
   }
   else {
+#  ifndef WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING
     if (mem.data_height > 0) {
-      /* 2D/3D texture -- Tile optimized */
+      /* 2D/3D image -- Tile optimized */
       sycl::ext::oneapi::experimental::image_descriptor desc = image_desc(mem);
 
       sycl::queue *queue = reinterpret_cast<sycl::queue *>(device_queue_);
 
       try {
-        /* Copy data from host to the texture properly based on the texture description */
+        /* Copy data from host to the image properly based on the image description */
         thread_scoped_lock lock(device_mem_map_mutex);
         const Mem &cmem = device_mem_map[&mem];
         sycl::ext::oneapi::experimental::image_mem_handle image_handle{
             (sycl::ext::oneapi::experimental::image_mem_handle::raw_handle_type)cmem.array};
         queue->ext_oneapi_copy(mem.host_pointer, image_handle, desc);
 
-#  ifdef WITH_CYCLES_DEBUG
+#    ifdef WITH_CYCLES_DEBUG
         queue->wait_and_throw();
-#  endif
+#    endif
       }
       catch (sycl::exception const &e) {
-        set_error("oneAPI texture copy error: got runtime exception \"" + string(e.what()) + "\"");
+        set_error("oneAPI image copy error: got runtime exception \"" + string(e.what()) + "\"");
       }
     }
     else {
       generic_copy_to(mem);
     }
+#  else  /* !WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING */
+    generic_copy_to(mem);
+#  endif /* !WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING */
   }
 }
 
-void OneapiDevice::tex_free(device_texture &mem)
+void OneapiDevice::image_free(device_image &mem)
 {
   if (mem.device_pointer) {
+#  ifndef WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING
     thread_scoped_lock lock(device_mem_map_mutex);
     DCHECK(device_mem_map.find(&mem) != device_mem_map.end());
     const Mem &cmem = device_mem_map[&mem];
@@ -908,24 +968,24 @@ void OneapiDevice::tex_free(device_texture &mem)
     sycl::queue *queue = reinterpret_cast<sycl::queue *>(device_queue_);
 
     if (cmem.texobject) {
-      /* Free bindless texture itself. */
+      /* Free bindless image itself. */
       sycl::ext::oneapi::experimental::sampled_image_handle image(cmem.texobject);
       sycl::ext::oneapi::experimental::destroy_image_handle(image, *queue);
     }
 
     if (cmem.array) {
-      /* Free texture memory. */
+      /* Free image memory. */
       sycl::ext::oneapi::experimental::image_mem_handle imgHandle{
           (sycl::ext::oneapi::experimental::image_mem_handle::raw_handle_type)cmem.array};
 
       try {
-        /* We have allocated only standard textures, so we also deallocate only them. */
+        /* We have allocated only standard images, so we also deallocate only them. */
         sycl::ext::oneapi::experimental::free_image_mem(
             imgHandle, sycl::ext::oneapi::experimental::image_type::standard, *queue);
       }
       catch (sycl::exception const &e) {
-        set_error("oneAPI texture deallocation error: got runtime exception \"" +
-                  string(e.what()) + "\"");
+        set_error("oneAPI image deallocation error: got runtime exception \"" + string(e.what()) +
+                  "\"");
       }
 
       stats.mem_free(mem.memory_size());
@@ -937,6 +997,9 @@ void OneapiDevice::tex_free(device_texture &mem)
       lock.unlock();
       generic_free(mem);
     }
+#  else  /* !WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING */
+    generic_free(mem);
+#  endif /* !WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING */
   }
 }
 
@@ -945,11 +1008,46 @@ unique_ptr<DeviceQueue> OneapiDevice::gpu_queue_create()
   return make_unique<OneapiDeviceQueue>(this);
 }
 
-bool OneapiDevice::should_use_graphics_interop(const GraphicsInteropDevice & /*interop_device*/,
-                                               const bool /*log*/)
+bool OneapiDevice::should_use_graphics_interop(const GraphicsInteropDevice &interop_device,
+                                               const bool log)
 {
-  /* NOTE(@nsirgien): oneAPI doesn't yet support direct writing into graphics API objects, so
-   * return false. */
+#  ifdef SYCL_LINEAR_MEMORY_INTEROP_AVAILABLE
+  if (interop_device.type != GraphicsInteropDevice::VULKAN) {
+    /* SYCL only supports interop with Vulkan and D3D. */
+    return false;
+  }
+
+  try {
+    const sycl::device &device = reinterpret_cast<sycl::queue *>(device_queue_)->get_device();
+    if (!device.has(sycl::aspect::ext_oneapi_external_memory_import)) {
+      return false;
+    }
+
+    /* This extension is in the namespace "sycl::ext::intel",
+     * but also available on non-Intel GPUs. */
+    sycl::detail::uuid_type uuid = device.get_info<sycl::ext::intel::info::device::uuid>();
+    const bool found = (uuid.size() == interop_device.uuid.size() &&
+                        memcmp(uuid.data(), interop_device.uuid.data(), uuid.size()) == 0);
+
+    if (log) {
+      if (found) {
+        LOG_INFO << "Graphics interop: found matching Vulkan device for oneAPI";
+      }
+      else {
+        LOG_INFO << "Graphics interop: no matching Vulkan device for oneAPI";
+      }
+
+      LOG_INFO << "Graphics Interop: oneAPI UUID " << string_hex(uuid.data(), uuid.size())
+               << ", Vulkan UUID "
+               << string_hex(interop_device.uuid.data(), interop_device.uuid.size());
+    }
+
+    return found;
+  }
+  catch (sycl::exception &e) {
+    LOG_ERROR << "Could not release external Vulkan memory: " << e.what();
+  }
+#  endif
   return false;
 }
 
@@ -973,11 +1071,7 @@ void OneapiDevice::check_usm(SyclQueue *queue_, const void *usm_ptr, bool allow_
       queue->get_device().get_info<sycl::info::device::device_type>();
   sycl::usm::alloc usm_type = get_pointer_type(usm_ptr, queue->get_context());
   (void)usm_type;
-#    ifndef WITH_ONEAPI_SYCL_HOST_TASK
   const sycl::usm::alloc main_memory_type = sycl::usm::alloc::device;
-#    else
-  const sycl::usm::alloc main_memory_type = sycl::usm::alloc::host;
-#    endif
   assert(usm_type == main_memory_type ||
          (usm_type == sycl::usm::alloc::host &&
           (allow_host || device_type == sycl::info::device_type::cpu)) ||
@@ -993,29 +1087,28 @@ void OneapiDevice::check_usm(SyclQueue *queue_, const void *usm_ptr, bool allow_
 bool OneapiDevice::create_queue(SyclQueue *&external_queue,
                                 const int device_index,
                                 void *embree_device_pointer,
-                                bool *is_several_intel_dgpu_devices_detected_pointer)
+                                bool *multiple_level_zero_platforms_detected_pointer)
 {
   bool finished_correct = true;
-  *is_several_intel_dgpu_devices_detected_pointer = false;
+  *multiple_level_zero_platforms_detected_pointer = false;
 
   try {
-    std::vector<sycl::device> devices = available_sycl_devices(
-        is_several_intel_dgpu_devices_detected_pointer);
+    std::vector<SyclDeviceEntry> devices = available_sycl_devices(
+        multiple_level_zero_platforms_detected_pointer);
+
     if (device_index < 0 || device_index >= devices.size()) {
       return false;
     }
 
-    sycl::queue *created_queue = nullptr;
-    if (*is_several_intel_dgpu_devices_detected_pointer == false) {
-      created_queue = new sycl::queue(devices[device_index], sycl::property::queue::in_order());
+    if (devices[device_index].meets_driver_requirement == false) {
+      oneapi_error_string_ = "The device driver is too old.";
+      LOG_ERROR << "Internal error: The SYCL device does not meet minimum driver requirement, but "
+                   "it was used anyway. Please report a bug.";
+      return false;
     }
-    else {
-      sycl::context device_context(devices[device_index]);
-      created_queue = new sycl::queue(
-          device_context, devices[device_index], sycl::property::queue::in_order());
-      LOG_TRACE << "Separate context was generated for the new queue, as several available SYCL "
-                   "devices were detected";
-    }
+
+    sycl::queue *created_queue = new sycl::queue(devices[device_index].device,
+                                                 sycl::property::queue::in_order());
     external_queue = reinterpret_cast<SyclQueue *>(created_queue);
 
 #  ifdef WITH_EMBREE_GPU
@@ -1029,7 +1122,7 @@ bool OneapiDevice::create_queue(SyclQueue *&external_queue,
             "\"intel-level-zero-gpu-raytracing\" to enable it or disable Embree on GPU.";
       }
       else {
-        rtcSetDeviceSYCLDevice(*device_object_ptr, devices[device_index]);
+        rtcSetDeviceSYCLDevice(*device_object_ptr, devices[device_index].device);
       }
     }
 #  else
@@ -1073,11 +1166,7 @@ void *OneapiDevice::usm_alloc_device(SyclQueue *queue_, size_t memory_size)
    * two different pointer for host activity and device activity, and also has to perform all
    * needed memory transfer operations. So, USM device memory type has been used for oneAPI device
    * in order to better fit in Cycles architecture. */
-#  ifndef WITH_ONEAPI_SYCL_HOST_TASK
   return sycl::malloc_device(memory_size, *queue);
-#  else
-  return sycl::malloc_host(memory_size, *queue);
-#  endif
 }
 
 void OneapiDevice::usm_free(SyclQueue *queue_, void *usm_ptr)
@@ -1211,7 +1300,8 @@ void OneapiDevice::set_global_memory(SyclQueue *queue_,
 
 /* This macro will change global ptr of KernelGlobals via name matching. */
 #  define KERNEL_DATA_ARRAY(type, name) \
-    else if (#name == matched_name) { \
+    else if (#name == matched_name) \
+    { \
       globals->__##name = (type *)memory_device_pointer; \
       return; \
     }
@@ -1223,7 +1313,8 @@ void OneapiDevice::set_global_memory(SyclQueue *queue_,
   }
   KERNEL_DATA_ARRAY(KernelData, data)
 #  include "kernel/data_arrays.h"
-  else {
+  else
+  {
     std::cerr << "Can't found global/constant memory with name \"" << matched_name << "\"!"
               << std::endl;
     assert(false);
@@ -1275,15 +1366,17 @@ void OneapiDevice::get_adjusted_global_and_local_sizes(SyclQueue *queue,
     case DEVICE_KERNEL_INTEGRATOR_INTERSECT_SUBSURFACE:
     case DEVICE_KERNEL_INTEGRATOR_INTERSECT_VOLUME_STACK:
     case DEVICE_KERNEL_INTEGRATOR_INTERSECT_DEDICATED_LIGHT:
+    case DEVICE_KERNEL_INTEGRATOR_INTERSECT_MNEE:
       preferred_work_group_size = preferred_work_group_size_intersect;
       break;
 
     case DEVICE_KERNEL_INTEGRATOR_SHADE_BACKGROUND:
-    case DEVICE_KERNEL_INTEGRATOR_SHADE_LIGHT:
+    case DEVICE_KERNEL_INTEGRATOR_SHADE_LIGHT_NEE:
+    case DEVICE_KERNEL_INTEGRATOR_SHADE_LIGHT_FORWARD:
     case DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE:
     case DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE_RAYTRACE:
-    case DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE_MNEE:
     case DEVICE_KERNEL_INTEGRATOR_SHADE_VOLUME:
+    case DEVICE_KERNEL_INTEGRATOR_SHADE_VOLUME_RAY_MARCHING:
     case DEVICE_KERNEL_INTEGRATOR_SHADE_SHADOW:
     case DEVICE_KERNEL_INTEGRATOR_SHADE_DEDICATED_LIGHT: {
       const bool device_is_simd8 =
@@ -1326,34 +1419,32 @@ void OneapiDevice::get_adjusted_global_and_local_sizes(SyclQueue *queue,
    * we extend work size to fit uniformity requirements. */
   kernel_global_size = round_up(kernel_global_size, kernel_local_size);
 
-#  ifdef WITH_ONEAPI_SYCL_HOST_TASK
-  /* Kernels listed below need a specific number of work groups. */
-  if (kernel == DEVICE_KERNEL_INTEGRATOR_ACTIVE_PATHS_ARRAY ||
-      kernel == DEVICE_KERNEL_INTEGRATOR_QUEUED_PATHS_ARRAY ||
-      kernel == DEVICE_KERNEL_INTEGRATOR_QUEUED_SHADOW_PATHS_ARRAY ||
-      kernel == DEVICE_KERNEL_INTEGRATOR_TERMINATED_PATHS_ARRAY ||
-      kernel == DEVICE_KERNEL_INTEGRATOR_TERMINATED_SHADOW_PATHS_ARRAY ||
-      kernel == DEVICE_KERNEL_INTEGRATOR_COMPACT_PATHS_ARRAY ||
-      kernel == DEVICE_KERNEL_INTEGRATOR_COMPACT_SHADOW_PATHS_ARRAY)
-  {
-    /* Path array implementation is serial in case of SYCL Host Task execution. */
-    kernel_global_size = 1;
-    kernel_local_size = 1;
-  }
-#  endif
-
   assert(kernel_global_size % kernel_local_size == 0);
 }
 
 /* Compute-runtime (ie. NEO) version is what gets returned by sycl/L0 on Windows
  * since Windows driver 101.3268. */
-static const int lowest_supported_driver_version_win = 1016554;
+/* IMPORTANT: ocloc 101.8424 (compute-runtime version 36246) generates
+ * AoT binaries that have been manually verified compatible down to
+ * driver 101.8306 by Intel, matching lowest_supported_driver_version_win.
+ * If ocloc is upgraded again in future, this compatibility must be re-verified
+ * or the minimum version bumped. */
+static const int lowest_supported_driver_version_win = 1018306;
 #  ifdef _WIN32
-/* For Windows driver 101.6557, compute-runtime version is 31896.
+/* For Windows driver 101.8331, compute-runtime version is 35716.
+ * And for Windows Workstation driver 32.0.101.8306 Q4.25, it is also 35716.
  * This information is returned by `ocloc query OCL_DRIVER_VERSION`. */
-static const int lowest_supported_driver_version_neo = 31896;
+static const int lowest_supported_driver_version_neo = 35716;
 #  else
-static const int lowest_supported_driver_version_neo = 31740;
+/* For Linux, according to Blender version file
+ * build_files\build_environment\cmake\versions.cmake we
+ * at the moment are using Intel Graphics Compiler v2.30.1.
+ * According to the Intel Linux Driver releases page:
+ * https://github.com/intel/compute-runtime/releases the first driver
+ * which supports this IGC version is 26.09.37435.1, which you can
+ * confirm by checking "Additional components revisions used in build"
+ * section. Thus, this version is our minimal one. */
+static const int lowest_supported_driver_version_neo = 37435;
 #  endif
 
 int parse_driver_build_version(const sycl::device &device)
@@ -1372,6 +1463,13 @@ int parse_driver_build_version(const sycl::device &device)
         if (third_number_substr.length() == 3 && forth_number_substr.length() == 4) {
           driver_build_version = std::stoi(third_number_substr) * 10000 +
                                  std::stoi(forth_number_substr);
+        }
+        /* This is actually not a correct version string (Major.Minor.Patch.Optional), see blender
+         * bug report #137277, but there are several driver versions with this Intel bug existing
+         * at this point, so it is worth working around this issue in Blender source code, allowing
+         * users to actually use Intel GPU when it is possible. */
+        else if (third_number_substr.length() == 5 && forth_number_substr.length() == 6) {
+          driver_build_version = std::stoi(third_number_substr);
         }
       }
       else {
@@ -1393,15 +1491,16 @@ int parse_driver_build_version(const sycl::device &device)
   return driver_build_version;
 }
 
-std::vector<sycl::device> available_sycl_devices(bool *multiple_dgpus_detected = nullptr)
+std::vector<SyclDeviceEntry> available_sycl_devices(
+    bool *multiple_level_zero_platforms_detected = nullptr)
 {
-  std::vector<sycl::device> available_devices;
+  std::vector<SyclDeviceEntry> available_devices;
   bool allow_all_devices = false;
   if (getenv("CYCLES_ONEAPI_ALL_DEVICES") != nullptr) {
     allow_all_devices = true;
   }
 
-  int level_zero_dgpu_counter = 0;
+  int level_zero_platform_counter = 0;
   try {
     const std::vector<sycl::platform> &oneapi_platforms = sycl::platform::get_platforms();
 
@@ -1413,19 +1512,17 @@ std::vector<sycl::device> available_sycl_devices(bool *multiple_dgpus_detected =
         continue;
       }
 
+      if (platform.get_backend() == sycl::backend::ext_oneapi_level_zero) {
+        level_zero_platform_counter++;
+      }
+
       const std::vector<sycl::device> &oneapi_devices =
           (allow_all_devices) ? platform.get_devices(sycl::info::device_type::all) :
                                 platform.get_devices(sycl::info::device_type::gpu);
 
       for (const sycl::device &device : oneapi_devices) {
         bool filter_out = false;
-
-        if (platform.get_backend() == sycl::backend::ext_oneapi_level_zero && device.is_gpu() &&
-            device.get_info<sycl::info::device::host_unified_memory>() == false  // dGPU
-        )
-        {
-          level_zero_dgpu_counter++;
-        }
+        bool meets_driver_requirement = true;
 
         if (!allow_all_devices) {
           /* For now we support all Intel(R) Arc(TM) devices and likely any future GPU,
@@ -1449,7 +1546,18 @@ std::vector<sycl::device> available_sycl_devices(bool *multiple_dgpus_detected =
             if (number_of_eus <= 96 && threads_per_eu == 7) {
               filter_out = true;
             }
-            /* if not already filtered out, check driver version. */
+#  ifndef WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING
+            /* If not already filtered out, check support for bindless images. */
+            if (!filter_out && !device.has(sycl::aspect::ext_oneapi_bindless_images)) {
+              filter_out = true;
+
+              LOG_WARNING << "Device \"" << device.get_info<sycl::info::device::name>()
+                          << "\" does not support bindless images, which Cycles oneAPI"
+                          << " requires. Build Blender with "
+                          << "WITH_CYCLES_ONEAPI_SOFTWARE_TEXTURING to use this device.";
+            }
+#  endif
+            /* If not already filtered out, check driver version. */
             bool check_driver_version = !filter_out;
             /* We don't know how to check driver version strings for non-Intel GPUs. */
             if (check_driver_version &&
@@ -1476,7 +1584,7 @@ std::vector<sycl::device> available_sycl_devices(bool *multiple_dgpus_detected =
                                                               lowest_supported_driver_version_win :
                                                               lowest_supported_driver_version_neo;
               if (driver_build_version < lowest_supported_driver_version) {
-                filter_out = true;
+                meets_driver_requirement = false;
 
                 LOG_WARNING << "Driver version for device \""
                             << device.get_info<sycl::info::device::name>()
@@ -1486,8 +1594,54 @@ std::vector<sycl::device> available_sycl_devices(bool *multiple_dgpus_detected =
             }
           }
         }
+
+        /* NOTE(sirgienko) Due to some changes in the latest Intel Drivers, the currently used
+         * DPC++ compiler will duplicate devices on some platforms, which have a discrete Intel GPU
+         * together with 11th-14th Gen CPUs, with iGPU enabled. This will be fixed in upstream
+         * DPC++ 6.3, but for now, in order to not confuse our Blender end-users with several
+         * duplicated GPUs, we will avoid adding duplicates into the device list. */
+        /* The order of adding devices is not important, as both duplicated GPUs are fully
+         * functional and performant, so we can pick up the first one we find. */
         if (!filter_out) {
-          available_devices.push_back(device);
+          for (const SyclDeviceEntry &available_entry : available_devices) {
+            std::array<sycl::device, 2> devices = {available_entry.device, device};
+            std::vector<sycl::ext::intel::info::device::uuid::return_type> uuids;
+            for (int i = 0; i < 2; i++) {
+              /* As this is an Intel-specific enumeration issue - we are collecting Intel UUID
+               * expecting it to be supported on Intel GPUs. */
+              if (devices[i].has(sycl::aspect::ext_intel_device_info_uuid)) {
+                uuids.push_back(devices[i].get_info<sycl::ext::intel::info::device::uuid>());
+              }
+              else if (devices[i].get_platform().get_info<sycl::info::platform::vendor>() ==
+                       "Intel(R) Corporation")
+              {
+                /* Better to ensure that our expectation that all Intel devices support the UUID
+                 * extension is correct. If one day this is not true, then we will at least have a
+                 * warning message in the log. */
+                const std::string &device_name = devices[i].get_info<sycl::info::device::name>();
+                LOG_WARNING << "Despite expectation, Intel oneAPI device '" << device_name
+                            << "' is not supporting Intel SYCL UUID extension.";
+              }
+            }
+            if (uuids.size() == 2) {
+              if (uuids[0] == uuids[1]) {
+                const std::string &device_name = device.get_info<sycl::info::device::name>();
+                const std::string &platform_name =
+                    device.get_platform().get_info<sycl::info::platform::name>();
+                LOG_DEBUG
+                    << "Detecting that oneAPI device '" << device_name << "' of platform '"
+                    << platform_name
+                    << "' is identical (by UUID comparison) to an already added device in the "
+                       "list of available devices, so it will not be added again.";
+                filter_out = true;
+                break;
+              }
+            }
+          }
+        }
+
+        if (!filter_out) {
+          available_devices.push_back(SyclDeviceEntry{device, meets_driver_requirement});
         }
       }
     }
@@ -1496,8 +1650,8 @@ std::vector<sycl::device> available_sycl_devices(bool *multiple_dgpus_detected =
     LOG_WARNING << "An error has been encountered while enumerating SYCL devices: " << e.what();
   }
 
-  if (multiple_dgpus_detected) {
-    *multiple_dgpus_detected = level_zero_dgpu_counter > 1;
+  if (multiple_level_zero_platforms_detected) {
+    *multiple_level_zero_platforms_detected = level_zero_platform_counter > 1;
   }
 
   return available_devices;
@@ -1511,10 +1665,10 @@ void OneapiDevice::architecture_information(const SyclDevice *device,
       reinterpret_cast<const sycl::device *>(device)
           ->get_info<sycl::ext::oneapi::experimental::info::device::architecture>();
 
-#  define FILL_ARCH_INFO(architecture_code, is_arch_optimised) \
+#  define FILL_ARCH_INFO(architecture_code, is_arch_optimized) \
     case sycl::ext::oneapi::experimental::architecture ::architecture_code: \
       name = #architecture_code; \
-      is_optimized = is_arch_optimised; \
+      is_optimized = is_arch_optimized; \
       break;
 
   /* List of architectures that have been optimized by Intel and Blender developers.
@@ -1531,28 +1685,43 @@ void OneapiDevice::architecture_information(const SyclDevice *device,
     FILL_ARCH_INFO(intel_gpu_kbl, false)
     FILL_ARCH_INFO(intel_gpu_cfl, false)
     FILL_ARCH_INFO(intel_gpu_apl, false)
+    /* intel_gpu_bxt == intel_gpu_apl */
     FILL_ARCH_INFO(intel_gpu_glk, false)
     FILL_ARCH_INFO(intel_gpu_whl, false)
     FILL_ARCH_INFO(intel_gpu_aml, false)
     FILL_ARCH_INFO(intel_gpu_cml, false)
     FILL_ARCH_INFO(intel_gpu_icllp, false)
+    /* intel_gpu_icl == intel_gpu_icllp */
     FILL_ARCH_INFO(intel_gpu_ehl, false)
+    /* intel_gpu_jsl == intel_gpu_ehl */
     FILL_ARCH_INFO(intel_gpu_tgllp, false)
+    /* intel_gpu_tgl == intel_gpu_tgllp */
     FILL_ARCH_INFO(intel_gpu_rkl, false)
     FILL_ARCH_INFO(intel_gpu_adl_s, false)
+    /* intel_gpu_rpl_s == intel_gpu_adl_s */
     FILL_ARCH_INFO(intel_gpu_adl_p, false)
     FILL_ARCH_INFO(intel_gpu_adl_n, false)
     FILL_ARCH_INFO(intel_gpu_dg1, false)
-    FILL_ARCH_INFO(intel_gpu_dg2_g10, true)
-    FILL_ARCH_INFO(intel_gpu_dg2_g11, true)
-    FILL_ARCH_INFO(intel_gpu_dg2_g12, true)
+    FILL_ARCH_INFO(intel_gpu_acm_g10, true)
+    /* intel_gpu_dg2_g10 == intel_gpu_acm_g10 */
+    FILL_ARCH_INFO(intel_gpu_acm_g11, true)
+    /* intel_gpu_dg2_g11 == intel_gpu_acm_g11 */
+    FILL_ARCH_INFO(intel_gpu_acm_g12, true)
+    /* intel_gpu_dg2_g12 == intel_gpu_acm_g12 */
     FILL_ARCH_INFO(intel_gpu_pvc, false)
     FILL_ARCH_INFO(intel_gpu_pvc_vg, false)
-    /* intel_gpu_mtl_u == intel_gpu_mtl_s == intel_gpu_arl_u == intel_gpu_arl_s */
     FILL_ARCH_INFO(intel_gpu_mtl_u, true)
+    /* intel_gpu_mtl_s == intel_gpu_mtl_u */
+    /* intel_gpu_arl_u == intel_gpu_mtl_u */
+    /* intel_gpu_arl_s == intel_gpu_mtl_u */
     FILL_ARCH_INFO(intel_gpu_mtl_h, true)
+    FILL_ARCH_INFO(intel_gpu_arl_h, true)
     FILL_ARCH_INFO(intel_gpu_bmg_g21, true)
+    FILL_ARCH_INFO(intel_gpu_bmg_g31, true)
     FILL_ARCH_INFO(intel_gpu_lnl_m, true)
+    FILL_ARCH_INFO(intel_gpu_ptl_h, true)
+    FILL_ARCH_INFO(intel_gpu_ptl_u, true)
+    FILL_ARCH_INFO(intel_gpu_wcl, true)
 
     default:
       name = "unknown";
@@ -1565,26 +1734,26 @@ char *OneapiDevice::device_capabilities()
 {
   std::stringstream capabilities;
 
-  const std::vector<sycl::device> &oneapi_devices = available_sycl_devices();
-  for (const sycl::device &device : oneapi_devices) {
-#  ifndef WITH_ONEAPI_SYCL_HOST_TASK
+  const std::vector<SyclDeviceEntry> &entries = available_sycl_devices();
+  for (const SyclDeviceEntry &entry : entries) {
+    const sycl::device &device = entry.device;
+
     const std::string &name = device.get_info<sycl::info::device::name>();
-#  else
-    const std::string &name = "SYCL Host Task (Debug)";
-#  endif
 
     capabilities << std::string("\t") << name << "\n";
     capabilities << "\t\tsycl::info::platform::name\t\t\t"
                  << device.get_platform().get_info<sycl::info::platform::name>() << "\n";
 
     string arch_name;
-    bool is_optimised_for_arch;
+    bool is_optimized_for_arch;
     architecture_information(
-        reinterpret_cast<const SyclDevice *>(&device), arch_name, is_optimised_for_arch);
+        reinterpret_cast<const SyclDevice *>(&device), arch_name, is_optimized_for_arch);
     capabilities << "\t\tsycl::info::device::architecture\t\t\t";
     capabilities << arch_name << "\n";
     capabilities << "\t\tsycl::info::device::is_cycles_optimized\t\t\t";
-    capabilities << is_optimised_for_arch << "\n";
+    capabilities << is_optimized_for_arch << "\n";
+    capabilities << "\t\tsycl::info::device::meets_driver_requirement\t\t\t";
+    capabilities << entry.meets_driver_requirement << "\n";
 
 #  define WRITE_ATTR(attribute_name, attribute_variable) \
     capabilities << "\t\tsycl::info::device::" #attribute_name "\t\t\t" << attribute_variable \
@@ -1684,15 +1853,13 @@ char *OneapiDevice::device_capabilities()
 void OneapiDevice::iterate_devices(OneAPIDeviceIteratorCallback cb, void *user_ptr)
 {
   int num = 0;
-  std::vector<sycl::device> devices = available_sycl_devices();
-  for (sycl::device &device : devices) {
+  std::vector<SyclDeviceEntry> entries = available_sycl_devices();
+  for (const SyclDeviceEntry &entry : entries) {
+    const sycl::device &device = entry.device;
+
     const std::string &platform_name =
         device.get_platform().get_info<sycl::info::platform::name>();
-#  ifndef WITH_ONEAPI_SYCL_HOST_TASK
     std::string name = device.get_info<sycl::info::device::name>();
-#  else
-    std::string name = "SYCL Host Task (Debug)";
-#  endif
 #  ifdef WITH_EMBREE_GPU
     bool hwrt_support = rtcIsSYCLDeviceSupported(device);
 #  else
@@ -1706,9 +1873,9 @@ void OneapiDevice::iterate_devices(OneAPIDeviceIteratorCallback cb, void *user_p
     std::string id = "ONEAPI_" + platform_name + "_" + name;
 
     string arch_name;
-    bool is_optimised_for_arch;
+    bool is_optimized_for_arch;
     architecture_information(
-        reinterpret_cast<const SyclDevice *>(&device), arch_name, is_optimised_for_arch);
+        reinterpret_cast<const SyclDevice *>(&device), arch_name, is_optimized_for_arch);
 
     if (device.has(sycl::aspect::ext_intel_pci_address)) {
       id.append("_" + device.get_info<sycl::ext::intel::info::device::pci_address>());
@@ -1718,7 +1885,8 @@ void OneapiDevice::iterate_devices(OneAPIDeviceIteratorCallback cb, void *user_p
          num,
          hwrt_support,
          oidn_support,
-         is_optimised_for_arch,
+         is_optimized_for_arch,
+         entry.meets_driver_requirement,
          user_ptr);
     num++;
   }

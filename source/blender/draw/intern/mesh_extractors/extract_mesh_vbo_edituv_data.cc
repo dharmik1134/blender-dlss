@@ -32,28 +32,29 @@ static const GPUVertFormat &edituv_data_format()
   return format;
 }
 
-static void extract_edituv_data_bm(const MeshRenderData &mr, MutableSpan<EditLoopData> vbo_data)
+static void extract_edituv_data_bmesh(const MeshRenderData &mr, MutableSpan<EditLoopData> vbo_data)
 {
   const BMesh &bm = *mr.bm;
   const BMUVOffsets offsets = BM_uv_map_offsets_get(&bm);
   threading::parallel_for(IndexRange(bm.totface), 2048, [&](const IndexRange range) {
     for (const int face_index : range) {
       const BMFace &face = *BM_face_at_index(&const_cast<BMesh &>(bm), face_index);
+      EditLoopData face_value = {};
+      mesh_render_data_face_flag(mr, &face, offsets, face_value);
       const BMLoop *loop = BM_FACE_FIRST_LOOP(&face);
       for ([[maybe_unused]] const int i : IndexRange(face.len)) {
-        const int index = BM_elem_index_get(loop);
-        EditLoopData &value = vbo_data[index];
-        value = {};
+        EditLoopData value = face_value;
         mesh_render_data_loop_flag(mr, loop, offsets, value);
-        mesh_render_data_face_flag(mr, &face, offsets, value);
         mesh_render_data_loop_edge_flag(mr, loop, offsets, value);
+        vbo_data[BM_elem_index_get(loop)] = value;
         loop = loop->next;
       }
     }
   });
 }
 
-static void extract_edituv_data_mesh(const MeshRenderData &mr, MutableSpan<EditLoopData> vbo_data)
+static void extract_edituv_data_mapped_bmesh(const MeshRenderData &mr,
+                                             MutableSpan<EditLoopData> vbo_data)
 {
   const BMesh &bm = *mr.bm;
   const BMUVOffsets offsets = BM_uv_map_offsets_get(&bm);
@@ -69,8 +70,7 @@ static void extract_edituv_data_mesh(const MeshRenderData &mr, MutableSpan<EditL
         continue;
       }
       for (const int corner : face) {
-        EditLoopData &value = vbo_data[corner];
-        value = {};
+        EditLoopData value = {};
         BMVert *vert = bm_original_vert_get(mr, corner_verts[corner]);
         BMEdge *edge = bm_original_edge_get(mr, corner_edges[corner]);
         if (edge && vert) {
@@ -92,6 +92,7 @@ static void extract_edituv_data_mesh(const MeshRenderData &mr, MutableSpan<EditL
             mesh_render_data_loop_edge_flag(mr, l, offsets, value);
           }
         }
+        vbo_data[corner] = value;
       }
     }
   });
@@ -104,31 +105,33 @@ gpu::VertBufPtr extract_edituv_data(const MeshRenderData &mr)
   MutableSpan vbo_data = vbo->data<EditLoopData>();
 
   if (mr.extract_type == MeshExtractType::BMesh) {
-    extract_edituv_data_bm(mr, vbo_data);
+    extract_edituv_data_bmesh(mr, vbo_data);
   }
   else {
-    extract_edituv_data_mesh(mr, vbo_data);
+    extract_edituv_data_mapped_bmesh(mr, vbo_data);
   }
   return vbo;
 }
 
-static void extract_edituv_data_iter_subdiv_bm(const MeshRenderData &mr,
-                                               const BMUVOffsets &offsets,
-                                               const Span<int> subdiv_loop_vert_index,
-                                               const Span<int> subdiv_loop_edge_index,
-                                               const int subdiv_quad_index,
-                                               const BMFace *coarse_quad,
-                                               MutableSpan<EditLoopData> vbo_data)
+static void extract_edituv_data_iter_subdiv_bmesh(const MeshRenderData &mr,
+                                                  const BMUVOffsets &offsets,
+                                                  const Span<int> subdiv_loop_vert_index,
+                                                  const Span<int> subdiv_loop_edge_index,
+                                                  const int subdiv_quad_index,
+                                                  const BMFace *coarse_quad,
+                                                  MutableSpan<EditLoopData> vbo_data)
 {
 
   uint start_loop_idx = subdiv_quad_index * 4;
   uint end_loop_idx = (subdiv_quad_index + 1) * 4;
+  EditLoopData edit_loop_data_face = {};
+  mesh_render_data_face_flag(mr, coarse_quad, offsets, edit_loop_data_face);
   for (uint i = start_loop_idx; i < end_loop_idx; i++) {
     const int vert_origindex = subdiv_loop_vert_index[i];
     int edge_origindex = subdiv_loop_edge_index[i];
 
     EditLoopData *edit_loop_data = &vbo_data[i];
-    memset(edit_loop_data, 0, sizeof(EditLoopData));
+    *edit_loop_data = edit_loop_data_face;
 
     if (vert_origindex != -1 && edge_origindex != -1) {
       BMEdge *eed = BM_edge_at_index(mr.bm, edge_origindex);
@@ -151,14 +154,12 @@ static void extract_edituv_data_iter_subdiv_bm(const MeshRenderData &mr,
         mesh_render_data_loop_edge_flag(mr, l, offsets, *edit_loop_data);
       }
     }
-
-    mesh_render_data_face_flag(mr, coarse_quad, offsets, *edit_loop_data);
   }
 }
 
-static void extract_edituv_subdiv_data_bm(const MeshRenderData &mr,
-                                          const DRWSubdivCache &subdiv_cache,
-                                          MutableSpan<EditLoopData> vbo_data)
+static void extract_edituv_subdiv_data_bmesh(const MeshRenderData &mr,
+                                             const DRWSubdivCache &subdiv_cache,
+                                             MutableSpan<EditLoopData> vbo_data)
 {
   const int corners_num = subdiv_cache.num_subdiv_loops;
   const Span<int> subdiv_loop_face_index(subdiv_cache.subdiv_loop_face_index, corners_num);
@@ -170,20 +171,20 @@ static void extract_edituv_subdiv_data_bm(const MeshRenderData &mr,
   threading::parallel_for(IndexRange(subdiv_cache.num_subdiv_quads), 2048, [&](IndexRange range) {
     for (const int subdiv_quad : range) {
       const int coarse_face = subdiv_loop_face_index[subdiv_quad * 4];
-      extract_edituv_data_iter_subdiv_bm(mr,
-                                         offsets,
-                                         subdiv_loop_vert_index,
-                                         subdiv_loop_edge_index,
-                                         subdiv_quad,
-                                         BM_face_at_index(mr.bm, coarse_face),
-                                         vbo_data);
+      extract_edituv_data_iter_subdiv_bmesh(mr,
+                                            offsets,
+                                            subdiv_loop_vert_index,
+                                            subdiv_loop_edge_index,
+                                            subdiv_quad,
+                                            BM_face_at_index(mr.bm, coarse_face),
+                                            vbo_data);
     }
   });
 }
 
-static void extract_edituv_subdiv_data_mesh(const MeshRenderData &mr,
-                                            const DRWSubdivCache &subdiv_cache,
-                                            MutableSpan<EditLoopData> vbo_data)
+static void extract_edituv_subdiv_data_mapped_bmesh(const MeshRenderData &mr,
+                                                    const DRWSubdivCache &subdiv_cache,
+                                                    MutableSpan<EditLoopData> vbo_data)
 {
   const int corners_num = subdiv_cache.num_subdiv_loops;
   const Span<int> subdiv_loop_face_index(subdiv_cache.subdiv_loop_face_index, corners_num);
@@ -195,13 +196,13 @@ static void extract_edituv_subdiv_data_mesh(const MeshRenderData &mr,
   threading::parallel_for(IndexRange(subdiv_cache.num_subdiv_quads), 2048, [&](IndexRange range) {
     for (const int subdiv_quad : range) {
       const int coarse_face = subdiv_loop_face_index[subdiv_quad * 4];
-      extract_edituv_data_iter_subdiv_bm(mr,
-                                         offsets,
-                                         subdiv_loop_vert_index,
-                                         subdiv_loop_edge_index,
-                                         subdiv_quad,
-                                         bm_original_face_get(mr, coarse_face),
-                                         vbo_data);
+      extract_edituv_data_iter_subdiv_bmesh(mr,
+                                            offsets,
+                                            subdiv_loop_vert_index,
+                                            subdiv_loop_edge_index,
+                                            subdiv_quad,
+                                            bm_original_face_get(mr, coarse_face),
+                                            vbo_data);
     }
   });
 }
@@ -215,12 +216,14 @@ gpu::VertBufPtr extract_edituv_data_subdiv(const MeshRenderData &mr,
   MutableSpan vbo_data = vbo->data<EditLoopData>();
 
   if (mr.extract_type == MeshExtractType::BMesh) {
-    extract_edituv_subdiv_data_bm(mr, subdiv_cache, vbo_data);
+    extract_edituv_subdiv_data_bmesh(mr, subdiv_cache, vbo_data);
   }
   else {
-    extract_edituv_subdiv_data_mesh(mr, subdiv_cache, vbo_data);
+    extract_edituv_subdiv_data_mapped_bmesh(mr, subdiv_cache, vbo_data);
   }
   return vbo;
 }
+
+/** \} */
 
 }  // namespace blender::draw

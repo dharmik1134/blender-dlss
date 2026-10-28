@@ -12,6 +12,8 @@
 
 #include "bmesh.hh"
 
+namespace blender {
+
 struct BMesh;
 struct BMEdge;
 struct BMElem;
@@ -49,44 +51,44 @@ extern PyTypeObject BPy_BMIter_Type;
 
 /* cast from _any_ bmesh type - they all have BMesh first */
 struct BPy_BMGeneric {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
 };
 
 /* BPy_BMVert/BPy_BMEdge/BPy_BMFace/BPy_BMLoop can cast to this */
 struct BPy_BMElem {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
   BMElem *ele;
 };
 
 struct BPy_BMesh {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
   int flag;
 };
 
 /* element types */
 struct BPy_BMVert {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
   BMVert *v;
 };
 
 struct BPy_BMEdge {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
   BMEdge *e;
 };
 
 struct BPy_BMFace {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
   BMFace *f;
 };
 
 struct BPy_BMLoop {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
   BMLoop *l;
 };
@@ -101,7 +103,7 @@ struct BPy_BMLoop {
  * - BPy_BMLoopSeq_Type
  */
 struct BPy_BMElemSeq {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
 
   /* if this is a sequence on an existing element,
@@ -118,7 +120,7 @@ struct BPy_BMElemSeq {
 };
 
 struct BPy_BMIter {
-  PyObject_VAR_HEAD
+  PyObject_HEAD
   BMesh *bm; /* keep first */
   BMIter iter;
 };
@@ -157,7 +159,7 @@ enum {
                                                    PyObject *seq_fast,
                                                    Py_ssize_t min,
                                                    Py_ssize_t max,
-                                                   Py_ssize_t *r_size,
+                                                   Py_ssize_t *r_seq_num,
                                                    char htype,
                                                    bool do_unique_check,
                                                    bool do_bm_check,
@@ -166,19 +168,52 @@ enum {
                                               PyObject *seq,
                                               Py_ssize_t min,
                                               Py_ssize_t max,
-                                              Py_ssize_t *r_size,
+                                              Py_ssize_t *r_seq_num,
                                               char htype,
                                               bool do_unique_check,
                                               bool do_bm_check,
                                               const char *error_prefix);
 
-[[nodiscard]] PyObject *BPy_BMElem_Array_As_Tuple(BMesh *bm, BMHeader **elem, Py_ssize_t elem_len);
-[[nodiscard]] PyObject *BPy_BMVert_Array_As_Tuple(BMesh *bm, BMVert **elem, Py_ssize_t elem_len);
-[[nodiscard]] PyObject *BPy_BMEdge_Array_As_Tuple(BMesh *bm, BMEdge **elem, Py_ssize_t elem_len);
-[[nodiscard]] PyObject *BPy_BMFace_Array_As_Tuple(BMesh *bm, BMFace **elem, Py_ssize_t elem_len);
+[[nodiscard]] BMVert **BPy_BMVert_PySeq_As_Array(BMesh **r_bm,
+                                                 PyObject *seq,
+                                                 Py_ssize_t min,
+                                                 Py_ssize_t max,
+                                                 Py_ssize_t *r_seq_num,
+                                                 bool do_unique_check,
+                                                 bool do_bm_check,
+                                                 const char *error_prefix);
+[[nodiscard]] BMEdge **BPy_BMEdge_PySeq_As_Array(BMesh **r_bm,
+                                                 PyObject *seq,
+                                                 Py_ssize_t min,
+                                                 Py_ssize_t max,
+                                                 Py_ssize_t *r_seq_num,
+                                                 bool do_unique_check,
+                                                 bool do_bm_check,
+                                                 const char *error_prefix);
+[[nodiscard]] BMFace **BPy_BMFace_PySeq_As_Array(BMesh **r_bm,
+                                                 PyObject *seq,
+                                                 Py_ssize_t min,
+                                                 Py_ssize_t max,
+                                                 Py_ssize_t *r_seq_num,
+                                                 bool do_unique_check,
+                                                 bool do_bm_check,
+                                                 const char *error_prefix);
+[[nodiscard]] BMLoop **BPy_BMLoop_PySeq_As_Array(BMesh **r_bm,
+                                                 PyObject *seq,
+                                                 Py_ssize_t min,
+                                                 Py_ssize_t max,
+                                                 Py_ssize_t *r_seq_num,
+                                                 bool do_unique_check,
+                                                 bool do_bm_check,
+                                                 const char *error_prefix);
+
+[[nodiscard]] PyObject *BPy_BMElem_Array_As_Tuple(BMesh *bm, BMHeader **elem, Py_ssize_t elem_num);
+[[nodiscard]] PyObject *BPy_BMVert_Array_As_Tuple(BMesh *bm, BMVert **elem, Py_ssize_t elem_num);
+[[nodiscard]] PyObject *BPy_BMEdge_Array_As_Tuple(BMesh *bm, BMEdge **elem, Py_ssize_t elem_num);
+[[nodiscard]] PyObject *BPy_BMFace_Array_As_Tuple(BMesh *bm, BMFace **elem, Py_ssize_t elem_num);
 [[nodiscard]] PyObject *BPy_BMLoop_Array_As_Tuple(BMesh *bm,
                                                   BMLoop *const *elem,
-                                                  Py_ssize_t elem_len);
+                                                  Py_ssize_t elem_num);
 
 [[nodiscard]] int BPy_BMElem_CheckHType(PyTypeObject *type, char htype);
 /**
@@ -195,14 +230,19 @@ enum {
                                                     const char *error_prefix,
                                                     void **args,
                                                     uint args_tot) ATTR_NONNULL(1, 2);
+[[nodiscard]] int bpy_bm_check_uv_select_sync_valid(BMesh *bm, const char *error_prefix);
+[[nodiscard]] int bpy_bm_uv_layer_offset_or_error(BMesh *bm, const char *error_prefix);
+[[nodiscard]] int bpy_bm_check_bm_match_or_error(BMesh *bm_a,
+                                                 BMesh *bm_b,
+                                                 const char *error_prefix);
 
 #define BPY_BM_CHECK_OBJ(obj) \
-  if (UNLIKELY(bpy_bm_generic_valid_check((BPy_BMGeneric *)obj) == -1)) { \
+  if (bpy_bm_generic_valid_check((BPy_BMGeneric *)obj) == -1) [[unlikely]] { \
     return NULL; \
   } \
   (void)0
 #define BPY_BM_CHECK_INT(obj) \
-  if (UNLIKELY(bpy_bm_generic_valid_check((BPy_BMGeneric *)obj) == -1)) { \
+  if (bpy_bm_generic_valid_check((BPy_BMGeneric *)obj) == -1) [[unlikely]] { \
     return -1; \
   } \
   (void)0
@@ -213,7 +253,8 @@ enum {
 #define BPY_BM_CHECK_SOURCE_OBJ(bm, errmsg, ...) \
   { \
     void *_args[] = {__VA_ARGS__}; \
-    if (UNLIKELY(bpy_bm_generic_valid_check_source(bm, errmsg, _args, ARRAY_SIZE(_args)) == -1)) \
+    if (bpy_bm_generic_valid_check_source(bm, errmsg, _args, ARRAY_SIZE(_args)) == -1) \
+        [[unlikely]] \
     { \
       return NULL; \
     } \
@@ -222,7 +263,8 @@ enum {
 #define BPY_BM_CHECK_SOURCE_INT(bm, errmsg, ...) \
   { \
     void *_args[] = {__VA_ARGS__}; \
-    if (UNLIKELY(bpy_bm_generic_valid_check_source(bm, errmsg, _args, ARRAY_SIZE(_args)) == -1)) \
+    if (bpy_bm_generic_valid_check_source(bm, errmsg, _args, ARRAY_SIZE(_args)) == -1) \
+        [[unlikely]] \
     { \
       return -1; \
     } \
@@ -239,3 +281,5 @@ enum {
            (bpy_bmelemseq)->py_ele ? ((BPy_BMElem *)(bpy_bmelemseq)->py_ele)->ele : NULL); \
        ele; \
        BM_CHECK_TYPE_ELEM_ASSIGN(ele) = BM_iter_step(iter))
+
+}  // namespace blender
