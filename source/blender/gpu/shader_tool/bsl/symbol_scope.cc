@@ -479,7 +479,9 @@ vector<SymbolVariable *> SymbolScope::non_static_variables_in_declaration_order(
   assert(this->type == CLASS);
   vector<SymbolVariable *> members;
   for (const auto &[k, v] : variables) {
-    members.emplace_back(v.second);
+    if (!v.second->is_static) {
+      members.emplace_back(v.second);
+    }
   }
 
   /* Sort elements to guarantee deterministic order. */
@@ -500,7 +502,10 @@ vector<SymbolFunction *> SymbolScope::functions_in_declaration_order() const
 
   /* Sort elements to guarantee deterministic order. */
   sort(members.begin(), members.end(), [](const SymbolFunction *a, const SymbolFunction *b) {
-    return a->loc < b->loc;
+    SourceLocation loc_a(a->decl_loc());
+    SourceLocation loc_b(b->decl_loc());
+    assert(loc_a != loc_b);
+    return loc_a < loc_b;
   });
 
   return members;
