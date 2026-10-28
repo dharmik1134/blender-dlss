@@ -1823,7 +1823,7 @@ void blo_do_versions_userdef(UserDef *userdef)
     }
   }
 
-  if (!USER_VERSION_ATLEAST(504, 3)) {
+  if (!USER_VERSION_ATLEAST(504, 5)) {
     /* Anti-aliasing and hinting options were removed with HarfBuzz text layout. Only clear those
      * deprecated bits, keeping the other #text_render flags (e.g. subpixel AA) the user set. */
     userdef->text_render &= ~(USER_TEXT_DISABLE_AA_DEPRECATED | USER_TEXT_HINTING_NONE_DEPRECATED |
