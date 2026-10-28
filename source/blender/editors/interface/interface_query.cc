@@ -801,6 +801,33 @@ Button *region_find_first_but_test_flag(ARegion *region, int flag_include, int f
   return nullptr;
 }
 
+bool region_has_pie_menu(const ARegion *region)
+{
+  for (const Block &block : region->runtime->uiblocks) {
+    if (block.flag & BLOCK_PIE_MENU) {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool region_has_blocks(const ARegion *region)
+{
+  return !region->runtime->uiblocks.is_empty();
+}
+
+bool region_popup_rect(const ARegion *region, rcti *r_rect)
+{
+  for (const Block &block : region->runtime->uiblocks) {
+    r_rect->xmin = int(std::floor(block.rect.xmin));
+    r_rect->xmax = int(std::ceil(block.rect.xmax));
+    r_rect->ymin = int(std::floor(block.rect.ymin));
+    r_rect->ymax = int(std::ceil(block.rect.ymax));
+    return true;
+  }
+  return false;
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */

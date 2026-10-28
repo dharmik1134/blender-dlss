@@ -223,12 +223,19 @@ const bTheme U_theme_default = {
     .wcol_pie_menu = {
       .outline = RGBA(0x242424ff),
       .outline_sel = RGBA(0x242424ff),
-      .inner = RGBA(0x181818ff),
-      .inner_sel = RGBA(0x4772b3ff),
-      .item = RGBA(0x545454ff),
+      .inner = RGBA(0x151813bf),
+      .inner_sel = RGBA(0x4772b3bf), // Change the rest of selected (0x4772b3ff) in blurred widgets?
+      .item = RGBA(0x181818a6),
       .text = RGBA(0xd9d9d9ff),
       .text_sel = RGBA(0xffffffff),
       .roundness = 0.2f,
+// TODO(Tri): 
+      .blur = 1,
+      .blur_radius = 7.0f,
+      .blur_saturation = 2.0f,
+      .blur_brightness = 0.9f,
+      .blur_dispersion = 0.03f,
+      .blur_noise = 0.0f,
     },
     .link = RGBA(0x6FA9E6ff),
     .wcol_state = {
@@ -286,12 +293,6 @@ const bTheme U_theme_default = {
     .panel_title = RGBA(0xe6e6e6ff),
     .panel_text = RGBA(0xe6e6e6ff),
     .panel_active = RGBA(0x4772b3ff),
-    .backdrop_blur_enable = 1,
-    .backdrop_blur_radius = 12.0f,
-    .backdrop_blur_saturation = 1.5f,
-    .backdrop_blur_brightness = 1.0f,
-    .backdrop_blur_dispersion = 0.015,
-    .backdrop_blur_noise = 0.02f,
   },
   .regions = {
     .asset_shelf = {
@@ -438,13 +439,15 @@ const bTheme U_theme_default = {
     .gp_vertex = RGBA(0x000000ff),
     .gp_vertex_select = RGBA(0xff8500ff),
     .skin_root = RGBA(0xb44d4dff),
+    .overlap_blur = {.radius = 12.0f, .saturation = 1.5f, .brightness = 1.0f,
+                     .dispersion = 0.015f, .noise = 0.02f, .enable = 1},
   },
   .space_file = {
     .back = RGBA(0x28282800),
     .title = RGBA(0xffffffff),
     .text = RGBA(0xe6e6e6ff),
     .text_hi = RGBA(0xffffffff),
-    // TODO(Tri): Blur here
+    // TODO(Tri): Blur here?
     .header = RGBA(0x30303099),
     .header_text = RGBA(0xeeeeeeff),
     .header_text_hi = RGBA(0xffffffff),

@@ -42,6 +42,13 @@ struct SearchItems;
 void button_func_set(Button *but, std::function<void(bContext &)> func);
 void button_func_pushed_state_set(Button *but, std::function<bool(const Button &)> func);
 
+/** True if any block in \a region is a pie menu. */
+bool region_has_pie_menu(const ARegion *region);
+/** False for block-less floating regions (tooltips). */
+bool region_has_blocks(const ARegion *region);
+/** Get the rect of the first block of a popup \a region, in region pixels. */
+bool region_popup_rect(const ARegion *region, rcti *r_rect);
+
 /**
  * Template generating a freeing callback matching the #uiButArgNFree signature, for data created
  * with #MEM_new.

@@ -194,6 +194,9 @@ typedef struct uiWidgetColors {
   char _pad0[2];
   short shadetop, shadedown;
   float roundness;
+  float blur_radius, blur_saturation, blur_brightness, blur_dispersion, blur_noise;
+  char _pad1[4];
+
 } uiWidgetColors;
 
 typedef struct uiWidgetStateColors {
@@ -287,16 +290,14 @@ typedef struct ThemeUI {
   unsigned char panel_text[4];
   unsigned char panel_active[4];
 
-  /* Backdrop blur. */
-  float backdrop_blur_radius;
-  float backdrop_blur_saturation;
-  float backdrop_blur_brightness;
-  float backdrop_blur_dispersion;
-  float backdrop_blur_noise;
-  char backdrop_blur_enable;
-  char _pad4[3];
-
 } ThemeUI;
+
+typedef struct ThemeBlur {
+  float radius, saturation, brightness, dispersion, noise;
+  unsigned char enable;
+  char _pad[3];
+
+} ThemeBlur;
 
 /* try to put them all in one, if needed a special struct can be created as well
  * for example later on, when we introduce wire colors for ob types or so...
@@ -476,6 +477,9 @@ typedef struct ThemeSpace {
 
   unsigned char metadatabg[4];
   unsigned char metadatatext[4];
+
+  ThemeBlur overlap_blur;
+
 } ThemeSpace;
 
 /* Viewport Background Gradient Types. */

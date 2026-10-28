@@ -71,6 +71,7 @@
 #include "wm_window_private.hh"
 
 #include "UI_resources.hh"
+#include "UI_interface.hh"
 
 #include "IMB_colormanagement.hh"
 
@@ -692,14 +693,41 @@ Vector<rcti> g_blended_since_capture;
 
 }  // namespace
 
-/* Floating regions (menus, popovers, tooltips, pies) only need blur when one of their theme
- * backgrounds is translucent. */
-static bool wm_floating_region_wants_blur()
+struct BackdropBlurParams {
+  float radius, saturation, brightness, dispersion, noise;
+  float corner_radius = 0.0f;
+};
+
+static BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w)
+{
+  return {w.blur_radius, w.blur_saturation, w.blur_brightness, w.blur_dispersion, w.blur_noise};
+}
+
+// /* Floating regions (menus, popovers, tooltips, pies) only need blur when one of their theme
+//  * backgrounds is translucent. */
+// static bool wm_floating_region_wants_blur()
+// {
+//   const ThemeUI &tui = ui::theme::theme_get()->tui;
+//   return (tui.wcol_menu_back.blur && tui.wcol_menu_back.inner[3] < 255) ||
+//          (tui.wcol_tooltip.blur && tui.wcol_tooltip.inner[3] < 255) ||
+//          (tui.wcol_pie_menu.blur && tui.wcol_pie_menu.inner[3] < 255);
+// }
+
+// TODO(Tri): Complete
+/* Which theme widget style a floating region uses. \a r_rect_mask is true only for regions
+ * whose popup rect we can mask exactly (menus, popovers). */
+static const uiWidgetColors *wm_floating_region_wcol(const ARegion *region, bool *r_rect_mask)
 {
   const ThemeUI &tui = ui::theme::theme_get()->tui;
-  return (tui.wcol_menu_back.blur && tui.wcol_menu_back.inner[3] < 255) ||
-         (tui.wcol_tooltip.blur && tui.wcol_tooltip.inner[3] < 255) ||
-         (tui.wcol_pie_menu.blur && tui.wcol_pie_menu.inner[3] < 255);
+  *r_rect_mask = false;
+  if (ui::region_has_pie_menu(region)) {
+    return &tui.wcol_pie_menu; /* Full-window region, not a rounded rect. */
+  }
+  if (!ui::region_has_blocks(region)) {
+    return &tui.wcol_tooltip;
+  }
+  *r_rect_mask = true;
+  return &tui.wcol_menu_back; /* Menus, popovers. */
 }
 
 static bool blur_capture_stale(const rcti &r)
@@ -768,12 +796,10 @@ static bool blur_cache_ensure(int2 win_size)
   blur_cache_free(); /* Also invalidates the capture. */
   g_blur.win_size = win_size;
   g_blur.capture = blur_offscreen_create(win_size);
-
   for (int i = 0; i < BLUR_LEVELS_MAX; i++) {
     g_blur.level_size[i] = math::max(int2(1), (win_size + (1 << (i + 1)) - 1) >> (i + 1));
     g_blur.level[i] = blur_offscreen_create(g_blur.level_size[i]);
   }
-
   return g_blur.capture != nullptr;
 }
 
@@ -781,9 +807,9 @@ static bool blur_cache_ensure(int2 win_size)
 static void blur_pass(gpu::Texture *src,
                       GPUOffScreen *dst,
                       const int2 dst_px,
-                      const float4 &src_rect,   // uv origin + scale of the content.
-                      const float4 &clamp_rect, // uv min + max allowed for taps.
-                      const int mode,           // 0: down, 1: up.
+                      const float4 &src_rect,   /* uv origin + scale of the content. */
+                      const float4 &clamp_rect, /* uv min + max allowed for taps. */
+                      const int mode,           /* 0: down, 1: up. */
                       const float offset)
 {
   gpu::FrameBuffer *fb;
@@ -824,21 +850,18 @@ static float4 blur_level_rect(int i, int2 content_px, float4 *r_clamp)
 {
   const float2 tsize = float2(g_blur.level_size[i]);
   const float2 scale = float2(content_px) / tsize;
-  *r_clamp = float4(0.5f / tsize.x, 0.5f / tsize.y,
-                    scale.x - 0.5f / tsize.x, scale.y - 0.5f / tsize.y);
+  *r_clamp = float4(0.5f / tsize.x, 0.5f / tsize.y, scale.x - 0.5f / tsize.x, scale.y - 0.5f / tsize.y);
   return float4(0.0f, 0.0f, scale.x, scale.y);
 }
 
-/* Blur what's already drawn under `region` & composite it back, masked by the alpha.
- * Must run before wm_draw_region_blend() so the blend draws on top. */
-static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int view)
+static void wm_draw_region_backdrop_blur(
+  wmWindow *win, ARegion *region, int view, const BackdropBlurParams &p, const rcti *panel_inner)
 {
   const bTheme *btheme = ui::theme::theme_get();
-  const float radius = btheme->tui.backdrop_blur_radius;
+  const float radius = p.radius;
   if (radius < 0.5f || !region->runtime->draw_buffer || ED_region_blend_alpha(region) < 1.0f) {
     return; /* Disabled, or slide animation (M1 limit). */
   }
-
   gpu::FrameBuffer *back = GPU_framebuffer_back_get();
   if (GPU_framebuffer_active_get() != back) {
     return; /* Drawing into an offscreen (e.g. pixel read-back). */
@@ -854,7 +877,7 @@ static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int vie
   const rcti &wr = region->winrct;
   const int2 reg_size(BLI_rcti_size_x(&wr) + 1, BLI_rcti_size_y(&wr) + 1);
 
-  /* Capture the window, only if something is drawn since the last capture overlaps this region. */
+  /* 1. Capture the window, only if something drawn since the last capture overlaps this region. */
   gpu::FrameBuffer *cap_fb;
   gpu::Texture *cap_tx, *cap_depth;
   GPU_offscreen_viewport_data_get(g_blur.capture, &cap_fb, &cap_tx, &cap_depth);
@@ -864,7 +887,7 @@ static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int vie
     g_blended_since_capture.clear();
   }
 
-  /* Kawase chain. Radius -> (levels, offset). Blur size is roughly offset * 2^levels, and
+  /* 2. Kawase chain. Radius -> (levels, offset): blur size is roughly offset * 2^levels, and
    * offsets above ~2.5 get blocky, so large radii use more levels instead. */
   const int levels = std::clamp(int(std::round(std::log2(radius))), 1, BLUR_LEVELS_MAX);
   const float offset = std::clamp(radius / float(1 << levels), 0.5f, 2.5f);
@@ -904,7 +927,7 @@ static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int vie
               offset);
   }
 
-  /* Back to the window, composite the masked blur. */
+  /* 3. Back to the window, composite the masked blur. */
   GPU_framebuffer_restore();
   wmWindowViewport(win);
 
@@ -915,24 +938,38 @@ static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int vie
   float4 blur_clamp;
   const float4 blur_rect = blur_level_rect(0, content[0], &blur_clamp);
   // TODO(Tri): Compress material 1 & 2...
-  const float material[4] = {btheme->tui.backdrop_blur_saturation,
-                             btheme->tui.backdrop_blur_brightness,
-                             btheme->tui.backdrop_blur_noise,
+  const float material[4] = {p.saturation,
+                             p.brightness,
+                             p.noise,
                              0.0f};
 
 /* TODO(Tri): Cheap fix: Made the mask ignore alpha below the shadow’s maximum (menu_shadow_fac).
    The trade-off is that a panel with alpha below that (~0.25) won’t blur. */
-  const float material2[4] = {btheme->tui.backdrop_blur_dispersion,
-                              btheme->tui.menu_shadow_fac + 0.02f,
+  const float material2[4] = {p.dispersion,
+                              btheme->tui.menu_shadow_fac + 0.02f, // !!!: 
                               0.0f,
                               0.0f};
 
+  float mask_rect[4] = {0, 0, 0, 0};
+  float mask_info[4] = {0.0f, 0.0f, float(reg_size.x), float(reg_size.y)};
+  if (panel_inner) {
+    mask_rect[0] = 0.5f * (panel_inner->xmin + panel_inner->xmax);
+    mask_rect[1] = 0.5f * (panel_inner->ymin + panel_inner->ymax);
+    mask_rect[2] = 0.5f * BLI_rcti_size_x(panel_inner);
+    mask_rect[3] = 0.5f * BLI_rcti_size_y(panel_inner);
+    mask_info[0] = std::min(p.corner_radius, std::min(mask_rect[2], mask_rect[3]));
+    mask_info[1] = 1.0f;
+  }
+
   gpu::Shader *sh = GPU_shader_get_builtin_shader(GPU_SHADER_2D_BACKDROP_COMPOSITE);
   GPU_shader_bind(sh);
+
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material"), 4, 1, material);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material2"), 4, 1, material2);
+  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_rect"), 4, 1, mask_rect);
+  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_info"), 4, 1, mask_info);
+  /* Dispersion. */
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_clamp"), 4, 1, blur_clamp);
-
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_geom"), 4, 1, rectg);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_icon"), 4, 1, rectt);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_rect"), 4, 1, blur_rect);
@@ -951,10 +988,11 @@ static void wm_draw_region_backdrop_blur(wmWindow *win, ARegion *region, int vie
 }
 
 /* Blur (optionally) then blend, and record the rect as drawn. */
-static void wm_draw_region_blend_backdrop(wmWindow *win, ARegion *region, const bool use_blur)
+static void wm_draw_region_blend_backdrop(
+  wmWindow *win, ARegion *region, const BackdropBlurParams *blur, const rcti *panel_inner = nullptr)
 {
-  if (use_blur) {
-    wm_draw_region_backdrop_blur(win, region, 0);
+  if (blur) {
+    wm_draw_region_backdrop_blur(win, region, 0, *blur, panel_inner);
   }
   wm_draw_region_blend(region, 0, true);
   g_blended_since_capture.append(region->winrct);
@@ -1402,6 +1440,19 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
   }
 }
 
+// TODO(Tri): Maybe move Theme helpers into a new file...
+// The 3D viewport header now has its own blur from the 3D-viewport theme page
+// TODO(Tri): Deploy the option for more appropriate sidebars & headers
+static const ThemeBlur *wm_space_overlap_blur(const bTheme *t, const int spacetype)
+{
+  switch (spacetype) {
+    case SPACE_VIEW3D: return &t->space_view3d.overlap_blur;
+    case SPACE_IMAGE:  return &t->space_image.overlap_blur;
+    case SPACE_NODE:   return &t->space_node.overlap_blur;
+    default:           return nullptr;
+  }
+}
+
 static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 {
   wmWindowManager *wm = CTX_wm_manager(C);
@@ -1479,8 +1530,21 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
         continue;
       }
       if (region.overlap) {
-        wm_draw_region_blend_backdrop(
-            win, &region, ui::theme::theme_get()->tui.backdrop_blur_enable != 0);
+        const ThemeBlur *tb = wm_space_overlap_blur(ui::theme::theme_get(), area->spacetype);
+        // BackdropBlurParams p;
+        BackdropBlurParams p{};
+        if (tb) {
+          p = {tb->radius, tb->saturation, tb->brightness, tb->dispersion, tb->noise};
+        }
+        
+        // const ThemeUI &tui = ui::theme::theme_get()->tui;
+        // const BackdropBlurParams p = {tui.backdrop_blur_radius,
+        //                               tui.backdrop_blur_saturation,
+        //                               tui.backdrop_blur_brightness,
+        //                               tui.backdrop_blur_dispersion,
+        //                               tui.backdrop_blur_noise};
+
+        wm_draw_region_blend_backdrop(win, &region, (tb && tb->enable) ? &p : nullptr);
       }
     }
   }
@@ -1499,12 +1563,45 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   wmWindowViewport(win);
 
   /* Blend in floating regions (menus, pop-overs). */
-  const bool floating_wants_blur = wm_floating_region_wants_blur();
+//   for (ARegion &region : screen->regionbase) {
+//     if (!region.runtime->visible) {
+//       continue;
+//     }
+//     const uiWidgetColors *wcol = wm_floating_region_wcol(&region);
+//     BackdropBlurParams p = blur_params_from_wcol(*wcol);
+//     p.corner_radius = wcol->roundness * U.widget_unit;
+
+// // !!!(Tri): Estimate; The mask doesn’t work for the slide animation, but blur is skipped then anyways.
+//     const int inset = ui::theme::get_menu_shadow_width();
+//     rcti inner = {inset, BLI_rcti_size_x(&region.winrct) - inset,
+//                   inset, BLI_rcti_size_y(&region.winrct) - inset};
+//     const bool wants = wcol->blur && wcol->inner[3] < 255;
+//     wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr, &inner);
+//   }
   for (ARegion &region : screen->regionbase) {
     if (!region.runtime->visible) {
       continue;
     }
-    wm_draw_region_blend_backdrop(win, &region, floating_wants_blur);
+    bool rect_mask;
+    const uiWidgetColors *wcol = wm_floating_region_wcol(&region, &rect_mask);
+    BackdropBlurParams p = blur_params_from_wcol(*wcol);
+    p.corner_radius = wcol->roundness * U.widget_unit;
+
+    // /* TODO(Tri): inset is an estimate (shadow width on each side), verify against:
+    //  * popup_block_create / block_translate. */
+    // const int inset = ui::theme::get_menu_shadow_width();
+    // const rcti inner = {inset,
+    //                     BLI_rcti_size_x(&region.winrct) - inset,
+    //                     inset,
+    //                     BLI_rcti_size_y(&region.winrct) - inset};
+
+// !!!(Tri): if a popup opens from a zoomed editor (node editor), block->aspect isn’t 1 and the rect and radius may be scaled. Test a menu opened from the node editor.
+    rcti inner;
+    const bool have_rect = rect_mask && ui::region_popup_rect(&region, &inner);
+    const bool wants = wcol->blur && wcol->inner[3] < 255;
+
+    // wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr, rect_mask ? &inner : nullptr);
+    wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr, have_rect ? &inner : nullptr);
   }
 
   /* Always draw, not only when screen tagged. */
