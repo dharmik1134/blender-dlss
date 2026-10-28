@@ -71,15 +71,15 @@ static bool sequencer_refresh_sound_length_recursive(Main *bmain,
         continue;
       }
 
-      int old = strip.len;
+      int old = strip.content_length();
       float fac;
 
-      strip.len = std::max(
-          1, int(round((info.length - strip.sound->offset_time) * scene->frames_per_second())));
-      fac = float(strip.len) / float(old);
+      strip.content_length_set(std::max(
+          1, int(round((info.length - strip.sound->offset_time) * scene->frames_per_second()))));
+      fac = float(strip.content_length()) / float(old);
       old = strip.startofs;
       strip.startofs *= fac;
-      strip.endofs *= fac;
+      strip.endofs = strip.end_offset() * fac;
       strip.start += (old -
                       strip.startofs); /* So that visual/"real" start frame does not change! */
 
@@ -237,13 +237,6 @@ EQCurveMappingData *sound_equalizermodifier_add_graph(SoundEqualizerModifierData
     return nullptr;
   }
   return sound_equalizer_add(semd, min_freq, max_freq);
-}
-
-void sound_equalizermodifier_remove_graph(SoundEqualizerModifierData *semd,
-                                          EQCurveMappingData *eqcmd)
-{
-  BLI_remlink_safe(&semd->graphics, eqcmd);
-  MEM_delete(eqcmd);
 }
 
 void sound_equalizermodifier_init_data(StripModifierData *smd)

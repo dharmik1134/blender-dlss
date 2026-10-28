@@ -12,6 +12,7 @@
 
 #include "BLI_ghash.hh"
 #include "BLI_listbase.hh"
+#include "BLI_task_c.hh"
 
 #include "WM_api.hh"
 
@@ -57,12 +58,18 @@ WindowManagerRuntime::~WindowManagerRuntime()
   if (this->message_bus != nullptr) {
     WM_msgbus_destroy(this->message_bus);
   }
+
+  for (TaskPool *task_pool : this->job_task_pools.values()) {
+    BLI_task_pool_work_and_wait(task_pool);
+    BLI_task_pool_free(task_pool);
+  }
 }
 
 WindowRuntime::~WindowRuntime()
 {
 #ifdef WITH_INPUT_IME
-  BLI_assert(this->ime_data == nullptr);
+  /* May be null. */
+  MEM_delete(this->ime_data);
 #endif
   /** The event_queue should be freed when the window is freed. */
   BLI_assert(this->event_queue.is_empty());
