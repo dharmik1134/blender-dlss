@@ -609,6 +609,7 @@ struct BPy_FilePathMeta {
   bool is_expanded;
   bool is_cache;
   bool is_readonly;
+  const char *unexpanded_filepath;
 };
 
 PyDoc_STRVAR(
@@ -646,6 +647,21 @@ static PyObject *bpy_file_path_meta_get_is_readonly(BPy_FilePathMeta *self, void
   return PyBool_FromLong(self->is_readonly);
 }
 
+PyDoc_STRVAR(
+    /* Wrap. */
+    bpy_file_path_meta_unexpanded_filepath,
+    "The unexpanded file path stored by the ID.\n"
+    "\n"
+    ":type: string\n");
+static PyObject *bpy_file_path_meta_get_unexpanded_filepath(BPy_FilePathMeta *self,
+                                                            void * /*closure*/)
+{
+  if (!self->unexpanded_filepath) {
+    Py_RETURN_NONE;
+  }
+  return PyUnicode_FromString(self->unexpanded_filepath);
+}
+
 static PyGetSetDef bpy_file_path_meta_getset[] = {
     {"is_expanded",
      reinterpret_cast<getter>(bpy_file_path_meta_get_is_expanded),
@@ -662,11 +678,17 @@ static PyGetSetDef bpy_file_path_meta_getset[] = {
      nullptr,
      bpy_file_path_meta_is_readonly_doc,
      nullptr},
+    {"unnexpaded_filepath",
+     reinterpret_cast<getter>(bpy_file_path_meta_get_unexpanded_filepath),
+     nullptr,
+     bpy_file_path_meta_is_readonly_doc,
+     nullptr},
     {nullptr},
 };
 
 static void bpy_file_path_meta_dealloc(BPy_FilePathMeta *self)
 {
+  MEM_delete(self->unexpanded_filepath);
   Py_TYPE(self)->tp_free(reinterpret_cast<PyObject *>(self));
 }
 
@@ -734,6 +756,9 @@ static PyObject *bpy_file_path_meta_CreatePyObject(const BPathForeachPathData *b
   self->is_expanded = bpath_data->is_expanded;
   self->is_cache = bpath_data->is_cache;
   self->is_readonly = bpath_data->is_readonly;
+  self->unexpanded_filepath = bpath_data->unexpanded_filepath.data() ?
+                                  BLI_strdup(bpath_data->unexpanded_filepath.data()) :
+                                  nullptr;
   return reinterpret_cast<PyObject *>(self);
 }
 

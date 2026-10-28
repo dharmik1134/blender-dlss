@@ -297,6 +297,7 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
     eUDIM_TILE_FORMAT tile_format;
     char *udim_pattern = BKE_image_get_tile_strformat(abs_filepath, &tile_format);
     if (tile_format != UDIM_TILE_FORMAT_NONE) {
+      bpath_data->unexpanded_filepath = abs_filepath;
       for (const ImageTile &tile : ima->tiles) {
         char tile_filepath[FILE_MAX];
         BKE_image_set_filepath_from_tile_number(
@@ -305,6 +306,7 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
           image_foreach_expanded_path(bpath_data, tile_filepath, flag);
         }
       }
+      bpath_data->unexpanded_filepath = nullptr;
     }
     MEM_SAFE_DELETE(udim_pattern);
     return;
@@ -312,11 +314,13 @@ static void image_foreach_path(ID *id, BPathForeachPathData *bpath_data)
 
   if (ima->source == IMA_SRC_SEQUENCE && (flag & BKE_BPATH_FOREACH_PATH_EXPAND_SEQUENCES)) {
     /* Expand all image sequence frames. */
+    bpath_data->unexpanded_filepath = abs_filepath;
     BKE_bpath_sequence_filepaths_foreach(abs_filepath, [&](StringRef frame_filepath) {
       char frame_path[FILE_MAX];
       frame_filepath.copy_utf8_truncated(frame_path);
       image_foreach_expanded_path(bpath_data, frame_path, flag);
     });
+    bpath_data->unexpanded_filepath = nullptr;
     return;
   }
 

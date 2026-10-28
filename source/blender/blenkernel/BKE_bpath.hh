@@ -156,6 +156,7 @@ struct BPathForeachPathData {
    * Set while visiting a read-only path that callbacks can not edit.
    */
   bool is_readonly;
+  StringRef unexpanded_filepath;
 };
 
 /** Run `bpath_data.callback_function` on all paths contained in `id`. */

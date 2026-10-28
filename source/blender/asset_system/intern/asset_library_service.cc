@@ -123,7 +123,9 @@ AssetLibrary *AssetLibraryService::get_asset_library(
       if (root_path.empty()) {
         return nullptr;
       }
-      user_asset_library_uuid_ensure(*custom_library);
+      if (!(custom_library->flag & ASSET_LIBRARY_PROJECT_DEFINED)) {
+        user_asset_library_uuid_ensure(*custom_library);
+      }
       AssetLibrary *library = this->get_asset_library_on_disk_custom_preferences(custom_library);
       library->may_override_import_method_ = true;
 
