@@ -227,6 +227,7 @@ void VIEW3D_GGT_compositor_glare(wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_compositor_corner_pin(wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_compositor_ellipse_mask(wmGizmoGroupType *gzgt);
 void VIEW3D_GGT_compositor_split(wmGizmoGroupType *gzgt);
+void VIEW3D_GGT_compositor_transform(wmGizmoGroupType *gzgt);
 
 void VIEW3D_GGT_ruler(wmGizmoGroupType *gzgt);
 void VIEW3D_GT_ruler_item(wmGizmoType *gzt);

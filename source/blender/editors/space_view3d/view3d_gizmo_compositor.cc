@@ -124,4 +124,25 @@ void VIEW3D_GGT_compositor_split(wmGizmoGroupType *gzgt)
 
 /** \} */
 
+/* -------------------------------------------------------------------- */
+/** \name Transform
+ * \{ */
+
+void VIEW3D_GGT_compositor_transform(wmGizmoGroupType *gzgt)
+{
+  gzgt->name = "Transform Node Widget";
+  gzgt->idname = "VIEW3D_GGT_compositor_transform";
+
+  gzgt->flag |= WM_GIZMOGROUPTYPE_PERSISTENT | WM_GIZMOGROUPTYPE_DRAW_MODAL_ALL |
+                WM_GIZMOGROUPTYPE_SCALE;
+
+  gzgt->poll = nodes::gizmos::transform_poll_space_view3d;
+  gzgt->setup = nodes::gizmos::transform_setup;
+  gzgt->setup_keymap = WM_gizmogroup_setup_keymap_generic_maybe_drag;
+  gzgt->draw_prepare = nodes::gizmos::transform_draw_prepare_space_view3d;
+  gzgt->refresh = nodes::gizmos::transform_refresh;
+}
+
+/** \} */
+
 }  // namespace blender

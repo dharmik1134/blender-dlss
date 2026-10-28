@@ -134,6 +134,8 @@ void transform_refresh(const bContext *C, wmGizmoGroup *gzgroup);
 void transform_setup(const bContext *C, wmGizmoGroup *gzgroup);
 bool transform_poll_space_node(const bContext *C, wmGizmoGroupType *gzgt);
 bool transform_poll_space_image(const bContext *C, wmGizmoGroupType *gzgt);
+bool transform_poll_space_view3d(const bContext *C, wmGizmoGroupType *gzgt);
+void transform_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup);
 
 /** \} */
 

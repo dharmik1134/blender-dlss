@@ -495,6 +495,7 @@ static void view3d_widgets()
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_corner_pin);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_ellipse_mask);
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_split);
+  WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_compositor_transform);
   /* TODO(@ideasman42): Not working well enough, disable for now. */
 #if 0
   WM_gizmogrouptype_append_and_link(gzmap_type, VIEW3D_GGT_armature_spline);
