@@ -25,8 +25,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "PRF_profile.hh"
-
 namespace blender::geometry {
 
 /** Store information about an island's placement such as translation, rotation and reflection. */
@@ -707,7 +705,6 @@ static void pack_islands_fast(const int64_t exclude_index,
                               MutableSpan<UVPhi> r_phis,
                               rctf *r_extent)
 {
-  PRF_scope(ProfileCategory::Core);
   if (rotate) {
     pack_islands_alpaca_rotate(exclude_index, exclude, aabbs, target_aspect_y, r_phis, r_extent);
   }
@@ -788,7 +785,6 @@ static void pack_islands_optimal_pack(const Span<std::unique_ptr<UVAABBIsland>> 
                                       MutableSpan<UVPhi> r_phis,
                                       rctf *r_extent)
 {
-  PRF_scope(ProfileCategory::Core);
   if (params.shape_method == ED_UVPACK_SHAPE_AABB) {
     return;
   }
@@ -1122,7 +1118,6 @@ static void pack_island_box_pack_2d(const Span<std::unique_ptr<UVAABBIsland>> aa
                                     MutableSpan<UVPhi> r_phis,
                                     rctf *r_extent)
 {
-  PRF_scope(ProfileCategory::Core);
   /* Allocate storage. */
   BoxPack *box_array = MEM_new_array_uninitialized<BoxPack>(size_t(aabbs.size()), __func__);
 
@@ -1552,7 +1547,6 @@ static bool rotate_inside_square(const Span<std::unique_ptr<UVAABBIsland>> islan
                                  MutableSpan<UVPhi> r_phis,
                                  rctf *r_extent)
 {
-  PRF_scope(ProfileCategory::Core);
   if (island_indices.is_empty()) {
     return false; /* Nothing to do. */
   }
@@ -1653,7 +1647,6 @@ static int64_t pack_island_xatlas(const Span<std::unique_ptr<UVAABBIsland>> isla
                                   MutableSpan<UVPhi> r_phis,
                                   rctf *r_extent)
 {
-  PRF_scope(ProfileCategory::Core);
   if (params.shape_method == ED_UVPACK_SHAPE_AABB) {
     return 0; /* Not yet supported. */
   }
@@ -1849,7 +1842,6 @@ static float pack_islands_scale_margin(const Span<PackIsland *> islands,
                                        const UVPackIsland_Params &params,
                                        MutableSpan<UVPhi> r_phis)
 {
-  PRF_scope(ProfileCategory::Core);
   /* #BLI_box_pack_2d produces layouts with high packing efficiency, but has `O(n^3)`
    * time complexity, causing poor performance if there are lots of islands. See: #102843.
    * #pack_islands_alpaca_turbo is designed to be the fastest packing method, `O(nlogn)`,
@@ -2046,7 +2038,6 @@ static float pack_islands_margin_fraction(const Span<PackIsland *> islands,
                                           const bool rescale_margin,
                                           const UVPackIsland_Params &params)
 {
-  PRF_scope(ProfileCategory::Core);
   /*
    * Root finding using a combined search / modified-secant method.
    * First, use a robust search procedure to bracket the root within a factor of 10.
@@ -2248,7 +2239,6 @@ class OverlapMerger {
   static float pack_islands_overlap(const Span<PackIsland *> islands,
                                     const UVPackIsland_Params &params)
   {
-    PRF_scope(ProfileCategory::Core);
 
     /* Building the binary-tree of merges is complicated to do in a single pass if we proceed in
      * the forward order. Instead we'll continuously update the tree as we descend, with
@@ -2308,7 +2298,6 @@ class OverlapMerger {
 
 static void finalize_geometry(const Span<PackIsland *> islands, const UVPackIsland_Params &params)
 {
-  PRF_scope(ProfileCategory::Core);
   MemArena *arena = BLI_memarena_new(BLI_MEMARENA_STD_BUFSIZE, __func__);
   Heap *heap = BLI_heap_new();
   for (const int64_t i : islands.index_range()) {
@@ -2322,7 +2311,6 @@ static void finalize_geometry(const Span<PackIsland *> islands, const UVPackIsla
 
 float pack_islands(const Span<PackIsland *> islands, const UVPackIsland_Params &params)
 {
-  PRF_scope(ProfileCategory::Core);
   BLI_assert(0.0f <= params.margin);
   BLI_assert(0.0f <= params.target_aspect_y);
 
