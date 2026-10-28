@@ -957,6 +957,7 @@ static bool outliner_id_copy_tag_id(ID *id,
                 "Copying ID '%s' is not possible, '%s' type of data-blocks is not supported",
                 id->name,
                 id_type->name);
+    return false;
   }
   return copybuffer.id_add(id,
                            PartialWriteContext::IDAddOptions{
