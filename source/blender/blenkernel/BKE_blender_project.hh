@@ -23,9 +23,11 @@
 
 #include "BKE_idprop.hh"
 
-/* Number of built-in project variables included in the UI list of of project variables.
- * We need to know this to convert `active_variable_ui_index` to/from an index into the
- * actual `BlenderProject::variables` list . */
+/* Number of built-in variables included in the project variables UI list.
+ * We need to know this to convert `active_variable_ui_index` to/from an
+ * index into the actual `BlenderProject::variables` list.
+ *
+ * The built-in variables are always placed first in the UI list. */
 #define BUILT_IN_PROJECT_VARIABLE_COUNT 2
 
 #define BLENDER_PROJECT_CONFIG_DIR ".blender_project"
@@ -170,10 +172,10 @@ class BlenderProject {
   Vector<std::unique_ptr<ProjectVariable>> variables;
 
   /**
-   * The index of the selected project variable in the UI.
+   * Index of the selected item in the project variable UI list.
    *
    * Note that this is not an index into the `variables` list above, but into
-   * the list as displayed in the UI. The latter includes built-in variables
+   * the list as displayed in the UI. The UI list includes built-in variables
    * that are not present in `variables`.
    *
    * \see BUILT_IN_PROJECT_VARIABLE_COUNT
@@ -231,11 +233,11 @@ class BlenderProject {
   StringRefNull get_splash_image_path() const;
 
   /**
-   * Convenience function to get the index of the active variable in `variables`.
+   * Get the index of the active variable in `variables`.
    *
-   * This is simply `active_variable_ui_index` with the appropriate offset applied,
-   * and thus can be negative when the `active_variable_ui_index` is pointing at a
-   * built-in variable.
+   * This is a convenience function that simply offsets `active_variable_ui_index`
+   * appropriately, and thus the returned value can be negative when the
+   * `active_variable_ui_index` is pointing at a built-in variable.
    *
    * \see BUILT_IN_PROJECT_VARIABLE_COUNT
    * \see active_variable_ui_index
