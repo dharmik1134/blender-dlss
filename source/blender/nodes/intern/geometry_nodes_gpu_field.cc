@@ -423,6 +423,16 @@ static const char *input_type_constant_names[GEOMETRY_FIELD_INPUT_LEN] = {
     "input_14_type",
 };
 
+/**
+ * Number of attribute inputs that a field shader can read on the GPU. The inputs and the output
+ * are the only storage buffers of the shader, see #geometry_field::KernelGlobals. Negative when
+ * there is no storage buffer for the output either.
+ */
+static int max_inputs_num()
+{
+  return std::min(GEOMETRY_FIELD_INPUT_LEN, GPU_max_compute_shader_storage_blocks() - 1);
+}
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -482,7 +492,9 @@ class FieldShaderBuilder {
    * Check if the field can be evaluated on the GPU, without using the GPU, so that unsupported
    * fields don't cost anything.
    */
-  static bool is_supported(const fn::GField &field, Set<const void *> &checked)
+  static bool is_supported(const fn::GField &field,
+                           Set<const void *> &checked,
+                           Set<const fn::FieldInput *> &attribute_inputs)
   {
     const fn::GField &field_ref = field.deref_field_ref();
     if (!get_gpu_type_info(field_ref.cpp_type())) {
@@ -498,6 +510,11 @@ class FieldShaderBuilder {
         return true;
       }
       if (dynamic_cast<const bke::AttributeFieldInput *>(&field_input)) {
+        attribute_inputs.add(&field_input);
+        if (attribute_inputs.size() > max_inputs_num()) {
+          CLOG_DEBUG(&LOG, "Too many attribute inputs for the storage buffers of the GPU");
+          return false;
+        }
         return true;
       }
       CLOG_DEBUG(&LOG, "Unsupported field input: %s", field_input.debug_name().c_str());
@@ -548,7 +565,7 @@ class FieldShaderBuilder {
       return false;
     }
     for (const fn::GField &input : operation.inputs()) {
-      if (!is_supported(input, checked)) {
+      if (!is_supported(input, checked, attribute_inputs)) {
         return false;
       }
     }
@@ -657,7 +674,7 @@ class FieldShaderBuilder {
       input_links_.add(&field_input, link);
       return link;
     }
-    if (inputs_.size() >= GEOMETRY_FIELD_INPUT_LEN) {
+    if (inputs_.size() >= max_inputs_num()) {
       /* There are no more input buffers. */
       return nullptr;
     }
@@ -864,7 +881,7 @@ class FieldShaderBuilder {
     int buffer_index = 0;
     for (const GPUMaterialAttribute &attribute : GPU_material_attributes(material)) {
       const ShaderInput *input = this->find_input(attribute.name);
-      if (!input || buffer_index >= GEOMETRY_FIELD_INPUT_LEN) {
+      if (!input || buffer_index >= max_inputs_num()) {
         failed_ = true;
         break;
       }
@@ -1043,6 +1060,11 @@ Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
     CLOG_DEBUG(&LOG, "No GPU worker contexts, evaluating on the CPU");
     return captured;
   }
+  if (max_inputs_num() < 0) {
+    /* Fields without attribute inputs, like the index, still need the output buffer. */
+    CLOG_DEBUG(&LOG, "No storage buffer for the output on the GPU, evaluating on the CPU");
+    return captured;
+  }
   if (selection.depends_on_input() || !fn::evaluate_constant_field(selection)) {
     return captured;
   }
@@ -1064,7 +1086,8 @@ Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
       continue;
     }
     Set<const void *> checked;
-    if (!FieldShaderBuilder::is_supported(fields[i], checked)) {
+    Set<const fn::FieldInput *> attribute_inputs;
+    if (!FieldShaderBuilder::is_supported(fields[i], checked, attribute_inputs)) {
       continue;
     }
     if (!fields[i].depends_on_input()) {
