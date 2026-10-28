@@ -992,6 +992,24 @@ CurvesGeometry curves_copy_curve_selection(const CurvesGeometry &curves,
 
 CurvesGeometry curves_new_no_attributes(int point_num, int curve_num);
 
+inline size_t type_to_index(const CurveType types)
+{
+  switch (types) {
+    case CURVE_TYPE_CATMULL_ROM:
+      return size_t(CURVE_TYPE_CATMULL_ROM);
+    case CURVE_TYPE_POLY:
+      return size_t(CURVE_TYPE_POLY);
+    case CURVE_TYPE_BEZIER:
+      return size_t(CURVE_TYPE_BEZIER);
+    case CURVE_TYPE_NURBS:
+      return size_t(CURVE_TYPE_NURBS);
+    case CURVE_TYPE_UNKNOWN:
+    /* NOTE: Important to keep default, to handle actually unknown/invalid values. */
+    default:
+      return size_t(CURVE_TYPE_UNKNOWN);
+  }
+}
+
 std::array<int, CURVE_TYPES_NUM> calculate_type_counts(const VArray<int8_t> &types);
 
 /* -------------------------------------------------------------------- */
@@ -1027,12 +1045,12 @@ inline IndexRange CurvesGeometry::curves_range() const
 
 inline bool CurvesGeometry::is_single_type(const CurveType type) const
 {
-  return this->curve_type_counts()[type] == this->curves_num();
+  return this->curve_type_counts()[type_to_index(type)] == this->curves_num();
 }
 
 inline bool CurvesGeometry::has_curve_with_type(const CurveType type) const
 {
-  return this->curve_type_counts()[type] > 0;
+  return this->curve_type_counts()[type_to_index(type)] > 0;
 }
 
 inline bool CurvesGeometry::has_curve_with_type(const Span<CurveType> types) const

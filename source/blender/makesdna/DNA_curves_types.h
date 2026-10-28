@@ -55,9 +55,22 @@ enum CurveType : int8_t {
    * supported in the long term.
    */
   CURVE_TYPE_NURBS = 3,
+  /**
+   * Unknown curve type.
+   *
+   * Typically from future versions of blendfiles, but could also come from e.g. corrupted
+   * blendfile and/or runtime data. These curve types should systematically be ignored.
+   *
+   * Never written on disk, this is intended as a transitory value only, during readfile process.
+   * Regular runtime code should never encounter it.
+   *
+   * NOTE: Since it is never written, this value should always remain the last (highest) valid
+   * value of this enum.
+   */
+  CURVE_TYPE_UNKNOWN = 4,
 };
 /* The number of supported curve types. */
-#define CURVE_TYPES_NUM 4
+#define CURVE_TYPES_NUM 5
 
 enum HandleType : int8_t {
   /** The handle can be moved anywhere, and doesn't influence the point's other handle. */

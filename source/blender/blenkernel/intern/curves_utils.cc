@@ -86,7 +86,7 @@ IndexMask indices_for_type(const VArray<int8_t> &types,
                            const IndexMask &selection,
                            LinearAllocator<> &memory)
 {
-  if (type_counts[type] == types.size()) {
+  if (type_counts[type_to_index(type)] == types.size()) {
     return selection;
   }
   if (types.is_single()) {

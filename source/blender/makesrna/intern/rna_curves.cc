@@ -28,6 +28,7 @@ const EnumPropertyItem rna_enum_curves_type_items[] = {
     {CURVE_TYPE_POLY, "POLY", 0, "Poly", ""},
     {CURVE_TYPE_BEZIER, "BEZIER", 0, "Bézier", ""},
     {CURVE_TYPE_NURBS, "NURBS", 0, "NURBS", ""},
+    /* `CURVE_TYPE_UNKNOWN` is purposedly skipped here. */
     {0, nullptr, 0, nullptr, nullptr},
 };
 

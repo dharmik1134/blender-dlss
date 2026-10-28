@@ -244,23 +244,36 @@ MutableSpan<int8_t> CurvesGeometry::curve_types_for_write()
 
 void CurvesGeometry::fill_curve_types(const CurveType type)
 {
-  if (type == CURVE_TYPE_CATMULL_ROM) {
-    /* Avoid creating the attribute for Catmull Rom which is the default when the attribute doesn't
-     * exist anyway. */
-    this->attributes_for_write().remove("curve_type");
-  }
-  else {
-    const GPointer value(CPPType::get<int8_t>(), &type);
-    GList data(*value.type(), GList::SingleData::ForValue(value), this->curves_num());
-    if (Attribute *attr = this->attribute_storage.wrap().lookup("curve_type")) {
-      attr->assign_data(std::move(data));
+  switch (type) {
+    case CURVE_TYPE_CATMULL_ROM: {
+      /* Avoid creating the attribute for Catmull Rom which is the default when the attribute
+       * doesn't exist anyway. */
+      this->attributes_for_write().remove("curve_type");
+      break;
     }
-    else {
-      this->attribute_storage.wrap().add("curve_type", AttrDomain::Curve, std::move(data));
+    case CURVE_TYPE_POLY:
+    case CURVE_TYPE_BEZIER:
+    case CURVE_TYPE_NURBS: {
+      const GPointer value(CPPType::get<int8_t>(), &type);
+      GList data(*value.type(), GList::SingleData::ForValue(value), this->curves_num());
+      if (Attribute *attr = this->attribute_storage.wrap().lookup("curve_type")) {
+        attr->assign_data(std::move(data));
+      }
+      else {
+        this->attribute_storage.wrap().add("curve_type", AttrDomain::Curve, std::move(data));
+      }
+      break;
     }
+    /* Fallback to default (aka catmull) type for unknown values. */
+    case CURVE_TYPE_UNKNOWN:
+      BLI_assert_unreachable();
+      [[fallthrough]];
+    default:
+      this->attributes_for_write().remove("curve_type");
+      break;
   }
   this->runtime->type_counts.fill(0);
-  this->runtime->type_counts[type] = this->curves_num();
+  this->runtime->type_counts[type_to_index(type)] = this->curves_num();
   this->tag_topology_changed();
 }
 
@@ -1912,6 +1925,25 @@ MutableAttributeAccessor CurvesGeometry::attributes_for_write()
 /** \name File reading/writing.
  * \{ */
 
+static bool validate_curve_types(MutableSpan<int8_t> types)
+{
+  return threading::parallel_reduce(
+      types.index_range(),
+      2048,
+      false,
+      [&](const IndexRange curves_range, const bool &init) {
+        bool result = init;
+        for (const int64_t curve_index : curves_range) {
+          if (types[curve_index] < 0 || types[curve_index] >= CURVE_TYPES_NUM) {
+            types[curve_index] = CURVE_TYPE_UNKNOWN;
+            result = true;
+          }
+        }
+        return result;
+      },
+      [](const bool &a, const bool &b) { return a || b; });
+}
+
 void CurvesGeometry::blend_read(BlendDataReader &reader)
 {
   this->runtime = MEM_new<bke::CurvesGeometryRuntime>(__func__);
@@ -1944,8 +1976,21 @@ void CurvesGeometry::blend_read(BlendDataReader &reader)
         });
   }
 
+  /* NOTE: Place-holder validation of values, that could be handled by SDNA reading system if there
+   * was more 'valid values' info embedded in SDNA in the blendfile. */
+  validate_curve_types(this->curve_types_for_write());
+
   /* Recalculate curve type count cache that isn't saved in files. */
   this->update_curve_types();
+  /* Remove all unknown curve types. */
+  if (this->has_curve_with_type(CURVE_TYPE_UNKNOWN)) {
+    IndexMaskMemory memory;
+    const IndexMask unknown_mask = this->indices_for_curve_type(CURVE_TYPE_UNKNOWN, memory);
+    if (!unknown_mask.is_empty()) {
+      printf("REMOVING %d unknowns or invalid curve types...\n", int(unknown_mask.size()));
+      this->remove_curves(unknown_mask, {});
+    }
+  }
 }
 
 CurvesGeometry::BlendWriteData::BlendWriteData(BlendWriter *writer, ResourceScope &scope)
@@ -1960,6 +2005,14 @@ void CurvesGeometry::blend_write_prepare(CurvesGeometry::BlendWriteData &write_d
                                          const bool use_5_0_compatibility)
 {
   CustomData_reset(&this->curve_data_legacy);
+  if (use_5_0_compatibility) {
+    MutableSpan<int8_t> curve_types = this->curve_types_for_write();
+    if (curve_types.size() > 5) {
+      curve_types[1] = 100;
+      curve_types[4] = CURVE_TYPE_UNKNOWN;
+    }
+  }
+
   attribute_storage_blend_write_prepare(
       this->attribute_storage.wrap(),
       use_5_0_compatibility,
