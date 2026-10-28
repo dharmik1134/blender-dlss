@@ -2728,6 +2728,12 @@ void white_noise_color_4d(const IndexMask &mask,
 
 static float perlin_clamp_detail(const float detail)
 {
+  /* NaN as detail value can cause seemingly infinite hangs because the value determines how many
+   * iterations are used. This is worse than just propagating NaN values through the noise code, so
+   * it's handled explicitly. */
+  if (std::isnan(detail)) {
+    return 0.0f;
+  }
   return math::clamp(detail, 0.0f, 15.0f);
 }
 
