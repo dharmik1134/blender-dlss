@@ -43,9 +43,10 @@ void main()
 #  ifdef WRITE_LAYERED
 void main()
 {
-  /* Some drivers always read layer 0 of a sub-pass input, so every layer gets the same value.
-   * The value needs to fit in an int as the target is a signed integer texture. */
-  out_value = 0x12345678;
+  /* The value depends on the layer so a driver that always reads layer 0 of a sub-pass input
+   * (documented on Adreno on Windows) is detected: the per-layer term is then missing on the
+   * read-back. The value must fit in an int as the target is a signed integer texture. */
+  out_value = 0x12345678 + gpu_Layer * 0x1000000;
 }
 #  endif
 

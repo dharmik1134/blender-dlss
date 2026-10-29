@@ -539,9 +539,13 @@ TEST_P(VKRenderGraphTestRender, begin_draw_begin_draw_end__layered_input_attachm
   }
   else {
     /* Without local read the rendering scope is ended and a new rendering scope that doesn't
-     * include the attachment is started. */
+     * include the attachment is started: two begin/end pairs and two draws, locked to the full
+     * log shape. The sampled-read transition itself is content-checked by the has_sync_barrier
+     * loop above. */
     EXPECT_EQ(2, count_log_entries(log, "begin_rendering("));
     EXPECT_EQ(2, count_log_entries(log, "end_rendering()"));
+    EXPECT_EQ(2, count_log_entries(log, "draw("));
+    EXPECT_EQ(12, log.size());
   }
 }
 
@@ -842,10 +846,7 @@ TEST_P(VKRenderGraphTestRender, begin_draw_end__layered_depth)
  */
 TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
 {
-  if (!use_dynamic_rendering_local_read) {
-    GTEST_SKIP() << "Sub pass transitions keep the rendering scope open when "
-                    "VK_KHR_dynamic_rendering_local_read is available.";
-  }
+  const bool local_read = use_dynamic_rendering_local_read;
 
   VkHandle<VkImage> image(1u);
   VkHandle<VkImageView> image_view(2u);
@@ -854,28 +855,7 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
 
   resources.add_image(image, true);
 
-  {
-    VKResourceAccessInfo access_info = {};
-    access_info.images.append({image,
-                               VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
-                               VK_IMAGE_ASPECT_COLOR_BIT,
-                               {0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS}});
-    VKBeginRenderingNode::CreateInfo begin_rendering(access_info);
-    begin_rendering.node_data.color_attachments[0].sType =
-        VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
-    begin_rendering.node_data.color_attachments[0].imageLayout = color_attachment_layout();
-    begin_rendering.node_data.color_attachments[0].imageView = image_view;
-    begin_rendering.node_data.color_attachments[0].loadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
-    begin_rendering.node_data.color_attachments[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-    begin_rendering.node_data.vk_rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
-    begin_rendering.node_data.vk_rendering_info.colorAttachmentCount = 1;
-    begin_rendering.node_data.vk_rendering_info.layerCount = 1;
-    begin_rendering.node_data.vk_rendering_info.pColorAttachments =
-        begin_rendering.node_data.color_attachments;
-
-    render_graph->add_node(begin_rendering);
-  }
-
+  /* Adds a draw node that accesses the image with the given access flags. */
   auto add_draw = [&](const VkAccessFlags access_flags) {
     VKResourceAccessInfo access_info = {};
     access_info.images.append({image,
@@ -898,35 +878,94 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
     node.finalize(*render_graph, draw_create_info);
   };
 
-  /* Write, read back as an input attachment, write again. */
-  add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
-  add_draw(VK_ACCESS_INPUT_ATTACHMENT_READ_BIT);
-  add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+  /* Adds a begin_rendering node that attaches the image as color attachment 0. When `attach` is
+   * false the image view is null and the image is read back as a sampled texture instead. */
+  auto add_begin_rendering = [&](VkAttachmentLoadOp load, bool attach, VkAccessFlags access) {
+    VKResourceAccessInfo access_info = {};
+    access_info.images.append({image,
+                               access,
+                               VK_IMAGE_ASPECT_COLOR_BIT,
+                               {0, VK_REMAINING_MIP_LEVELS, 0, VK_REMAINING_ARRAY_LAYERS}});
+    VKBeginRenderingNode::CreateInfo begin_rendering(access_info);
+    begin_rendering.node_data.color_attachments[0].sType =
+        VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
+    begin_rendering.node_data.color_attachments[0].imageLayout = color_attachment_layout();
+    begin_rendering.node_data.color_attachments[0].imageView = attach ? image_view : VK_NULL_HANDLE;
+    begin_rendering.node_data.color_attachments[0].loadOp = load;
+    begin_rendering.node_data.color_attachments[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+    begin_rendering.node_data.vk_rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+    begin_rendering.node_data.vk_rendering_info.colorAttachmentCount = 1;
+    begin_rendering.node_data.vk_rendering_info.layerCount = 1;
+    begin_rendering.node_data.vk_rendering_info.pColorAttachments =
+        begin_rendering.node_data.color_attachments;
 
-  {
+    render_graph->add_node(begin_rendering);
+  };
+
+  auto add_end_rendering = [&]() {
     VKEndRenderingNode::CreateInfo end_rendering = {};
     render_graph->add_node(end_rendering);
+  };
+
+  if (local_read) {
+    /* One scope: write, read back as an input attachment, write again. The scope is kept open
+     * across the sub pass transitions, so there is one begin/end pair and the transitions are
+     * synchronized by an in-scope barrier without a layout change. */
+    add_begin_rendering(VK_ATTACHMENT_LOAD_OP_DONT_CARE, true, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_draw(VK_ACCESS_INPUT_ATTACHMENT_READ_BIT);
+    add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_end_rendering();
+
+    submit(render_graph, command_buffer);
+
+    EXPECT_EQ(1, count_log_entries(log, "begin_rendering("));
+    EXPECT_EQ(1, count_log_entries(log, "end_rendering()"));
+    EXPECT_EQ(11, log.size());
+
+    /* Sub pass 0 -> 1: write becomes input attachment read. */
+    EXPECT_EQ(framebuffer_pipeline_barrier("VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT",
+                                           "VK_ACCESS_INPUT_ATTACHMENT_READ_BIT",
+                                           color_attachment_layout_str(),
+                                           color_attachment_layout_str()),
+              log[6]);
+    /* Sub pass 1 -> 2: input attachment read becomes write. */
+    EXPECT_EQ(framebuffer_pipeline_barrier("VK_ACCESS_INPUT_ATTACHMENT_READ_BIT",
+                                           "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT",
+                                           color_attachment_layout_str(),
+                                           color_attachment_layout_str()),
+              log[8]);
   }
+  else {
+    /* Fallback: each sub pass is a separate rendering scope, so there are three begin/end pairs,
+     * locked to the full log shape. */
+    add_begin_rendering(VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+                        true,
+                        VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_end_rendering();
 
-  submit(render_graph, command_buffer);
+    /* Read the written image back as a sampled texture: the scope does not include the image. */
+    add_begin_rendering(VK_ATTACHMENT_LOAD_OP_LOAD,
+                        false,
+                        VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
+                            VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_draw(VK_ACCESS_SHADER_READ_BIT);
+    add_end_rendering();
 
-  /* The rendering scope is kept open across the sub pass transitions. */
-  EXPECT_EQ(1, count_log_entries(log, "begin_rendering("));
-  EXPECT_EQ(1, count_log_entries(log, "end_rendering()"));
-  EXPECT_EQ(11, log.size());
+    add_begin_rendering(VK_ATTACHMENT_LOAD_OP_LOAD,
+                        true,
+                        VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
+                            VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_end_rendering();
 
-  /* Sub pass 0 -> 1: write becomes input attachment read. */
-  EXPECT_EQ(framebuffer_pipeline_barrier("VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT",
-                                         "VK_ACCESS_INPUT_ATTACHMENT_READ_BIT",
-                                         color_attachment_layout_str(),
-                                         color_attachment_layout_str()),
-            log[6]);
-  /* Sub pass 1 -> 2: input attachment read becomes write. */
-  EXPECT_EQ(framebuffer_pipeline_barrier("VK_ACCESS_INPUT_ATTACHMENT_READ_BIT",
-                                         "VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT",
-                                         color_attachment_layout_str(),
-                                         color_attachment_layout_str()),
-            log[8]);
+    submit(render_graph, command_buffer);
+
+    EXPECT_EQ(3, count_log_entries(log, "begin_rendering("));
+    EXPECT_EQ(3, count_log_entries(log, "end_rendering()"));
+    EXPECT_EQ(19, log.size());
+  }
 }
 
 INSTANTIATE_TEST_SUITE_P(, VKRenderGraphTestRender, ::testing::Values(true, false));
