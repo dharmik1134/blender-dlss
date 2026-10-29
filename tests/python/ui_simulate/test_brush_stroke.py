@@ -384,3 +384,36 @@ def move_on_to_mesh():
     yield
 
 
+def test_line():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+
+    _configure_brush(stroke_method='LINE')
+
+    before = _extract_mesh_positions(window)
+
+    e.cursor_position_set(*center, move=True)
+    yield
+    e.leftmouse.press()
+    yield
+
+    t.assertEqual(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
+
+    move_steps = 10
+    pixels_per_step = 20
+
+    for i in range(1, move_steps + 1):
+        e.cursor_position_set(center[0] + i * pixels_per_step, center[1], move=True)
+        yield
+
+    # Nothing is painted until the stroke is confirmed.
+    t.assertEqual(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
+
+    e.leftmouse.release()
+    yield
+
+    t.assertGreater(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
+
+
