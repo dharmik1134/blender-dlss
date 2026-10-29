@@ -8,9 +8,9 @@
  * by keeping a running compensation. */
 struct KahanSum {
   /* Running compensation for lost lower-order bits. */
-  float c = 0.0f;
+  float c;
   /* Final sum. */
-  float sum = 0.0f;
+  float sum;
 
   void add(const float value)
   {
