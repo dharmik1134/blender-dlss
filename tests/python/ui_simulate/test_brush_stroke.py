@@ -282,3 +282,37 @@ def anchored():
     t.assertGreater(drag_stats["max"][0] - drag_stats["min"][0], 0)
 
 
+def dots():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+
+    # Disable spacing so only the DOTS stroke method inserts dabs.
+    _configure_brush(stroke_method='DOTS', spacing=100)
+
+    before = _extract_mesh_positions(window)
+
+    e.cursor_position_set(*center, move=True)
+    yield
+    e.leftmouse.press()
+    yield
+
+    previous_positions = _extract_mesh_positions(window)
+
+    move_steps = 5
+    pixels_per_step = 40
+
+    for i in range(1, move_steps + 1):
+        e.cursor_position_set(center[0] + i * pixels_per_step, center[1], move=True)
+        yield
+
+        positions = _extract_mesh_positions(window)
+        # Every mouse movement adds another dab.
+        t.assertGreater(_max_position_difference(previous_positions, positions), 0)
+        previous_positions = positions
+
+    e.leftmouse.release()
+    yield
+
+
