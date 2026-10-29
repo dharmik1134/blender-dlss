@@ -1804,6 +1804,7 @@ if(WITH_UI_TESTS)
     test_brush_stroke.drag_dot
     test_brush_stroke.move_on_to_mesh
     test_brush_stroke.test_line
+    test_brush_stroke.grab
     test_tools.sculpt_mode_toolbar
     test_transform.view3d_mesh_edit_snap_to_self
     test_transform.view3d_mesh_edit_snap_to_self_shape_key

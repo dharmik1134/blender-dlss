@@ -417,3 +417,29 @@ def test_line():
     t.assertGreater(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
 
 
+def grab():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+
+    # Grab brush's default stroke method is dots.
+    _configure_brush(brush_name='Grab', stroke_method='DOTS')
+
+    before = _extract_mesh_positions(window)
+
+    start = (center[0] - 60, center[1])
+    end = (center[0] + 60, center[1])
+    yield from _stroke_from_to(e, start, end, steps=20)
+
+    after = _extract_mesh_positions(window)
+    stats = _position_stats(before, after)
+
+    t.assertGreater(stats["changed"], 0)
+
+    displacement = _mean_changed_displacement(before, after)
+    t.assertIsNotNone(displacement)
+    # Grab moves the affected vertices in the drag direction.
+    t.assertGreater(displacement[0], 0)
+
+
