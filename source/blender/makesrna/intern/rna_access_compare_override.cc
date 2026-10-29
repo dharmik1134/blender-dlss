@@ -664,9 +664,10 @@ static bool rna_property_override_definition_matches(const PropertyRNA &a, const
 {
   /* Interfaces may have changed. Matching identifiers alone do not guarantee compatible
    * values, storage, ownership, or override callbacks. UI metadata and defaults may differ. */
-  return a.type == b.type && a.flag == b.flag && a.flag_override == b.flag_override &&
-         a.override_diff == b.override_diff && a.override_store == b.override_store &&
-         a.override_apply == b.override_apply && a.arraydimension == b.arraydimension &&
+  return a.type == b.type && a.subtype == b.subtype && a.flag == b.flag &&
+         a.flag_override == b.flag_override && a.override_diff == b.override_diff &&
+         a.override_store == b.override_store && a.override_apply == b.override_apply &&
+         a.getlength == b.getlength && a.arraydimension == b.arraydimension &&
          memcmp(a.arraylength, b.arraylength, sizeof(a.arraylength[0]) * a.arraydimension) == 0;
 }
 
@@ -735,15 +736,16 @@ bool RNA_struct_override_matches(Main *bmain,
   for (RNA_property_collection_begin(ptr_local, iterprop, &iter); iter.valid;
        RNA_property_collection_next(&iter))
   {
-    PropertyRNA *rawprop = static_cast<PropertyRNA *>(iter.ptr.data);
-    PropertyRNA *rawprop_reference = rawprop;
+    PropertyRNA *rawprop_local = static_cast<PropertyRNA *>(iter.ptr.data);
+    PropertyRNA *rawprop_reference = rawprop_local;
     if (ptr_local->type != ptr_reference->type) {
       /* Use each side's own definition, including defaults, access callbacks, and custom
        * property array element types. */
-      rawprop_reference = rawprop->magic == RNA_MAGIC ?
-                              RNA_struct_find_property(ptr_reference, rawprop->identifier) :
+      rawprop_reference = rawprop_local->magic == RNA_MAGIC ?
+                              RNA_struct_find_property(ptr_reference, rawprop_local->identifier) :
                               reinterpret_cast<PropertyRNA *>(rna_idproperty_find(
-                                  ptr_reference, reinterpret_cast<IDProperty *>(rawprop)->name));
+                                  ptr_reference,
+                                  reinterpret_cast<IDProperty *>(rawprop_local)->name));
       if (!rawprop_reference) {
         continue;
       }
@@ -752,12 +754,15 @@ bool RNA_struct_override_matches(Main *bmain,
     PropertyRNAOrID prop_local;
     PropertyRNAOrID prop_reference;
 
-    rna_property_rna_or_id_get(rawprop, ptr_local, &prop_local);
+    rna_property_rna_or_id_get(rawprop_local, ptr_local, &prop_local);
     rna_property_rna_or_id_get(rawprop_reference, ptr_reference, &prop_reference);
 
     BLI_assert(prop_local.rnaprop != nullptr);
     BLI_assert(prop_local.is_idprop == prop_reference.is_idprop);
 
+    /* Private runtime RNA types, e.g. generated node group interfaces, may be generated
+     * independently for the local override and its reference, so compatible property definitions
+     * can have different addresses. */
     if (prop_local.rnaprop != prop_reference.rnaprop) {
       const PropertyRNA &a = *prop_local.rnaprop;
       const PropertyRNA &b = *prop_reference.rnaprop;
@@ -769,7 +774,7 @@ bool RNA_struct_override_matches(Main *bmain,
       }
       if (ELEM(a.type, PROP_POINTER, PROP_COLLECTION) &&
           !rna_struct_override_type_matches(
-              RNA_property_pointer_type(ptr_local, rawprop),
+              RNA_property_pointer_type(ptr_local, rawprop_local),
               RNA_property_pointer_type(ptr_reference, rawprop_reference)))
       {
         continue;
@@ -782,7 +787,7 @@ bool RNA_struct_override_matches(Main *bmain,
       continue;
     }
 
-    if (ignore_non_overridable && !RNA_property_overridable_get(prop_local.ptr, rawprop)) {
+    if (ignore_non_overridable && !RNA_property_overridable_get(prop_local.ptr, rawprop_local)) {
       continue;
     }
 
@@ -847,7 +852,7 @@ bool RNA_struct_override_matches(Main *bmain,
     }
     else {
       /* This is rather slow, but is not much called, so not really worth optimizing. */
-      rna_path = RNA_path_from_ID_to_property(ptr_local, rawprop);
+      rna_path = RNA_path_from_ID_to_property(ptr_local, rawprop_local);
       if (rna_path) {
         rna_path_len = rna_path->size();
       }
@@ -922,7 +927,7 @@ bool RNA_struct_override_matches(Main *bmain,
       {
         /* We are allowed to restore to reference's values. */
         if (ELEM(nullptr, op, opop) || opop->operation == LIBOVERRIDE_OP_NOOP) {
-          if (RNA_property_editable(ptr_local, rawprop)) {
+          if (RNA_property_editable(ptr_local, rawprop_local)) {
             /* This property should be restored to its reference value. This should not be done
              * here, since this code may be called from non-main thread (modifying data through RNA
              * is not thread safe). */
@@ -935,7 +940,7 @@ bool RNA_struct_override_matches(Main *bmain,
               RNAPropertyOverrideApplyContext rnaapply_ctx;
               rnaapply_ctx.ptr_dst = *ptr_local;
               rnaapply_ctx.ptr_src = *ptr_reference;
-              rnaapply_ctx.prop_dst = rawprop;
+              rnaapply_ctx.prop_dst = rawprop_local;
               rnaapply_ctx.prop_src = rawprop_reference;
               rnaapply_ctx.liboverride_operation = &opop_tmp;
 
