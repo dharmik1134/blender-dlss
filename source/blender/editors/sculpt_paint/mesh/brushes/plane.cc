@@ -590,10 +590,9 @@ CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
           return false;
         }
         if (has_cube_tip) {
-          const Bounds<float3> &bounds = use_original ? node.bounds_orig() : node.bounds();
-          return node_in_box(brush_local_mat, bounds);
+          return node_in_box(brush_local_mat, node.bounds());
         }
-        return node_in_sphere(node, plane_center, ss.cache->radius, use_original);
+        return node_in_sphere(node, plane_center, ss.cache->radius, false);
       });
       break;
     }
@@ -606,11 +605,10 @@ CursorSampleResult calc_node_mask(const Depsgraph &depsgraph,
           return false;
         }
         if (has_cube_tip) {
-          const Bounds<float3> &bounds = use_original ? node.bounds_orig() : node.bounds();
           return node_in_box(
-              brush_local_mat, bounds, float3(0.0f), float3(1.0f, 1.0f, 1.0f), false);
+              brush_local_mat, node.bounds(), float3(0.0f), float3(1.0f, 1.0f, 1.0f), false);
         }
-        return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius, use_original);
+        return node_in_cylinder(ray_dist_precalc, node, ss.cache->radius, false);
       });
       break;
     }
