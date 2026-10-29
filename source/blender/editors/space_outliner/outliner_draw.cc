@@ -3843,7 +3843,7 @@ static void outliner_update_viewable_area(ARegion *region,
   ui::view2d_totRect_set(&region->v2d, sizex, sizey);
 }
 
-ARegion *tooltip_init(bContext *C,
+static ARegion *tooltip_init(bContext *C,
                       ARegion * /*region*/,
                       int * /*r_pass*/,
                       double * /*pass_delay*/,
@@ -3853,14 +3853,16 @@ ARegion *tooltip_init(bContext *C,
   const wmEvent *event = wm->runtime->eventstate;
   SpaceOutliner *space_outliner = CTX_wm_space_outliner(C);
   ARegion *region = nullptr;
+  bool is_tooltip_set = false;
 
   tree_iterator::all_open(*space_outliner, [&](const TreeElement *te) {
     const TreeStoreElem *tselem = TREESTORE(te);
-    if (tselem->flag & TSE_HIGHLIGHTED) {
+    if (tselem->flag & TSE_HIGHLIGHTED && !is_tooltip_set) {
       ID *id = tselem->id;
       if (id && te->abstract_element && te->abstract_element->tooltip_fn) {
         region = te->abstract_element->tooltip_fn(C, id, event->xy);
         *r_exit_on_event = true;
+        is_tooltip_set = true;
       }
     }
   });
