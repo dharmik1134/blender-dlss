@@ -457,12 +457,12 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
   }
 
   if (!USER_VERSION_ATLEAST(504, 5)) {
-    copy_v4_v4_uchar(btheme->tui.xaxis_rot, U_theme_default.tui.xaxis);
-    copy_v4_v4_uchar(btheme->tui.xaxis_scale, U_theme_default.tui.xaxis);
-    copy_v4_v4_uchar(btheme->tui.yaxis_rot, U_theme_default.tui.yaxis);
-    copy_v4_v4_uchar(btheme->tui.yaxis_scale, U_theme_default.tui.yaxis);
-    copy_v4_v4_uchar(btheme->tui.zaxis_rot, U_theme_default.tui.zaxis);
-    copy_v4_v4_uchar(btheme->tui.zaxis_scale, U_theme_default.tui.zaxis);
+    copy_v4_v4_uchar(btheme->tui.xaxis_rot, btheme->tui.xaxis);
+    copy_v4_v4_uchar(btheme->tui.xaxis_scale, btheme->tui.xaxis);
+    copy_v4_v4_uchar(btheme->tui.yaxis_rot, btheme->tui.yaxis);
+    copy_v4_v4_uchar(btheme->tui.yaxis_scale, btheme->tui.yaxis);
+    copy_v4_v4_uchar(btheme->tui.zaxis_rot, btheme->tui.zaxis);
+    copy_v4_v4_uchar(btheme->tui.zaxis_scale, btheme->tui.zaxis);
   }
 
   /**
