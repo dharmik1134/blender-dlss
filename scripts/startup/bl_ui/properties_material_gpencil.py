@@ -153,6 +153,9 @@ class MATERIAL_PT_gpencil_strokecolor(GPMaterialButtonsPanel, Panel):
                 row = col.row()
                 col = row.column(align=True)
                 col.template_ID(gpcolor, "stroke_image", open="image.open")
+                col.separator()
+                col.template_image(gpcolor, "stroke_image", gpcolor.stroke_image_user, compact=True)
+
 
             if gpcolor.stroke_style == 'TEXTURE':
                 row = col.row()
@@ -261,6 +264,8 @@ class MATERIAL_PT_gpencil_fillcolor(GPMaterialButtonsPanel, Panel):
             col.prop(gpcolor, "use_fill_holdout")
 
             col.template_ID(gpcolor, "fill_image", open="image.open")
+            col.separator()
+            col.template_image(gpcolor, "fill_image", gpcolor.fill_image_user, compact=True)
 
             col.prop(gpcolor, "mix_factor", text="Blend", slider=True)
 
