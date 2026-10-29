@@ -85,8 +85,8 @@ ScenePlaybackRange scene_playback_range_get(const Scene *sequencer_scene)
   if ((sequencer_scene->r.flag & SCER_PRV_RANGE) == 0 && sequencer_scene->ed &&
       sequencer_scene->ed->runtime && sequencer_scene->ed->runtime->use_scene_strip_range)
   {
-    if (const std::optional<ScenePlaybackRange> range =
-            scene_strip_frame_range_get(sequencer_scene))
+    if (const std::optional<ScenePlaybackRange> range = scene_strip_frame_range_get(
+            sequencer_scene))
     {
       return *range;
     }
