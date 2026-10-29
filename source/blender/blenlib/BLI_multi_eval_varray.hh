@@ -68,6 +68,7 @@ template<MultiEvalCompilerAttributes Attrs = {}> struct MaterializedT {
 using Materialized = MaterializedT<>;
 template<int UnrollAmount>
 using MaterializedUnroll = MaterializedT<MultiEvalCompilerAttributes{.unroll = UnrollAmount}>;
+using MaterializeFlatten = MaterializedT<MultiEvalCompilerAttributes{.flatten = true}>;
 template<int UnrollAmount>
 using MaterializeFlattenUnroll =
     MaterializedT<MultiEvalCompilerAttributes{.flatten = true, .unroll = UnrollAmount}>;

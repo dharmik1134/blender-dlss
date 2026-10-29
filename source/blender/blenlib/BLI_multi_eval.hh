@@ -209,7 +209,7 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
   static_assert(sizeof...(ParamI) <= sizeof...(Args));
   constexpr std::array<size_t, param_num> param_offsets = param_pointer_offsets<ParamTags...>();
 
-  const auto process_index = [&](const int64_t i) {
+  const auto process_index = [&](const int64_t i) BLI_INLINE_LAMBDA {
     /* Temporary values used when data is stored as structure-of-array but passed to the element_fn
      * as normal struct. */
     std::tuple<TypedBuffer<typename ParamTags::base_type>...> written_values;
@@ -250,7 +250,7 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
   int64_t i = 0;
   if constexpr (UnrollAmount > 1) {
     for (; i + UnrollAmount <= size; i += UnrollAmount) {
-      unroll<UnrollAmount>([&](const int64_t j) { process_index(i + j); });
+      unroll<UnrollAmount>([&](const int64_t j) BLI_INLINE_LAMBDA { process_index(i + j); });
     }
   }
   for (; i < size; i++) {
