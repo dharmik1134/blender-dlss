@@ -190,13 +190,17 @@ dnf -y install jack-audio-connection-kit-devel
 # For ROCm there is no aarch64 repo
 if [ "$ARCH" != "aarch64" ]; then
     ROCM_VERSION=${ROCM_VERSION:-10.1.0}
-    ROCM_PATH="/opt/rocm-${ROCM_VERSION}"
-    ROCM_ARCHIVE="therock-dist-linux-multiarch-${ROCM_VERSION}.tar.gz"
 
-    wget --output-document="$ROCM_ARCHIVE" \
-        "https://stable.repo.amd.com/rocm/core/tarball/therock-dist-linux-multiarch-${ROCM_VERSION}.tar.gz"
-    mkdir -p "$ROCM_PATH"
-    tar -xf "$ROCM_ARCHIVE" -C "$ROCM_PATH"
-    update-alternatives --install /opt/rocm rocm "$ROCM_PATH" 1
-    update-alternatives --set rocm "$ROCM_PATH"
+    rm -f /etc/yum.repos.d/amdrocm-stable.repo
+
+    tee /etc/yum.repos.d/amdrocm-stable.repo > /dev/null <<EOF
+[amdrocm-stable]
+name=ROCm Core SDK ${ROCM_VERSION}
+baseurl=https://stable.repo.amd.com/rocm/core/packages/rhel9/x86_64/
+enabled=1
+gpgcheck=1
+gpgkey=https://stable.repo.amd.com/rocm/gpg/packages.gpg
+EOF
+
+    dnf -y install "amdrocm-core-sdk${ROCM_VERSION%.*}-${ROCM_VERSION}"
 fi
