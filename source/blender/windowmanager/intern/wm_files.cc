@@ -522,6 +522,14 @@ static void wm_init_userdef(Main *bmain)
 #ifndef WITH_CYCLES
   BKE_addon_remove_safe(&U.addons, "cycles");
 #endif
+#ifdef __ANDROID__
+  /* An activity has a single window, temporary editors can only be shown inside it. */
+  if (U.render_display_type == USER_RENDER_DISPLAY_WINDOW) {
+    U.render_display_type = USER_RENDER_DISPLAY_SCREEN;
+  }
+  U.filebrowser_display_type = USER_TEMP_SPACE_DISPLAY_FULLSCREEN;
+  U.preferences_display_type = USER_TEMP_SPACE_DISPLAY_FULLSCREEN;
+#endif
 
   ui::init_userdef();
 

@@ -767,6 +767,8 @@ struct wmTabletData {
    * Y axis range: -1.0 (away from user) to +1.0 (toward user).
    */
   float2 tilt;
+  /** Barrel rotation: -1.0 to 1.0 (-180 to 180 degrees), 0.0 if the pen doesn't support it. */
+  float twist;
   /** Interpret mouse motion as absolute as typical for tablets. */
   char is_motion_absolute;
 };

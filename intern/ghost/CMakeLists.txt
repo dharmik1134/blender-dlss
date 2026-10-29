@@ -161,9 +161,11 @@ elseif(WITH_GHOST_SDL)
   )
 elseif(ANDROID)
   list(APPEND SRC
+    intern/GHOST_InputAndroid.cc
     intern/GHOST_SystemAndroid.cc
     intern/GHOST_WindowAndroid.cc
     GHOST_Android.hh
+    intern/GHOST_InputAndroid.hh
     intern/GHOST_SystemAndroid.hh
     intern/GHOST_WindowAndroid.hh
   )

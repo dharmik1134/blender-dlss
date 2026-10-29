@@ -14,6 +14,7 @@
 struct android_app;
 
 /**
- * Set the GameActivity native app state, must be called from `android_main()` before the GHOST system is created.
+ * Set the GameActivity native app state, must be called from `android_main()` before the GHOST
+ * system is created.
  */
 void GHOST_AndroidSetApp(android_app *app);

@@ -172,11 +172,12 @@ void WM_event_print(const wmEvent *event)
 
     if (event->tablet.active != EVT_TABLET_NONE) {
       const wmTabletData *wmtab = &event->tablet;
-      printf(", tablet: active: %d, pressure %.4f, tilt: (%.4f %.4f)",
+      printf(", tablet: active: %d, pressure %.4f, tilt: (%.4f %.4f), twist: %.4f",
              wmtab->active,
              wmtab->pressure,
              wmtab->tilt.x,
-             wmtab->tilt.y);
+             wmtab->tilt.y,
+             wmtab->twist);
     }
     printf("\n");
   }

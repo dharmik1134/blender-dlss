@@ -535,6 +535,7 @@ enum class GWL_TabletTool_EventTypes {
   Motion = 0,
   Pressure,
   Tilt,
+  Rotation,
 
   Wheel,
 
@@ -6027,9 +6028,10 @@ static void tablet_tool_handle_proximity_in(void *data,
 
   /* Update #GHOST_TabletData. */
   GHOST_TabletData &td = tablet_tool->data;
-  /* Reset, to avoid using stale tilt/pressure. */
+  /* Reset, to avoid using stale tilt/pressure/rotation. */
   td.Xtilt = 0.0f;
   td.Ytilt = 0.0f;
+  td.Twist = 0.0f;
   /* In case pressure isn't supported. */
   td.Pressure = 1.0f;
 }
@@ -6126,11 +6128,21 @@ static void tablet_tool_handle_tilt(void *data,
   gwl_tablet_tool_frame_event_add(tablet_tool, GWL_TabletTool_EventTypes::Tilt, WL_SERIAL_NONE);
 }
 
-static void tablet_tool_handle_rotation(void * /*data*/,
+static void tablet_tool_handle_rotation(void *data,
                                         zwp_tablet_tool_v2 * /*zwp_tablet_tool_v2*/,
                                         const wl_fixed_t degrees)
 {
-  CLOG_DEBUG(LOG, "rotation (degrees=%.4f)", wl_fixed_to_double(degrees));
+  /* Map the clockwise `0..360` degrees to `-1.0 (-180)..1.0 (180)`. */
+  const double degrees_signed = wl_fixed_to_double(degrees);
+  const float twist = float((degrees_signed > 180.0 ? degrees_signed - 360.0 : degrees_signed) /
+                            180.0);
+  CLOG_DEBUG(LOG, "rotation (degrees=%.4f)", degrees_signed);
+  GWL_TabletTool *tablet_tool = static_cast<GWL_TabletTool *>(data);
+  GHOST_TabletData &td = tablet_tool->data;
+  td.Twist = std::clamp(twist, -1.0f, 1.0f);
+
+  gwl_tablet_tool_frame_event_add(
+      tablet_tool, GWL_TabletTool_EventTypes::Rotation, WL_SERIAL_NONE);
 }
 
 static void tablet_tool_handle_slider(void * /*data*/,
@@ -6236,6 +6248,7 @@ static void tablet_tool_handle_frame_csd_margin(GWL_TabletTool *tablet_tool,
       }
       case Pressure:
       case Tilt:
+      case Rotation:
       case Wheel: {
         break;
       }
@@ -6299,10 +6312,12 @@ static void tablet_tool_handle_frame(void *data,
 #endif
       switch (ty) {
         using enum GWL_TabletTool_EventTypes;
-        /* Use motion for pressure and tilt as there are no explicit event types for these. */
+        /* Use motion for pressure, tilt and rotation as there are no explicit event types for
+         * these. */
         case Motion:
         case Pressure:
-        case Tilt: {
+        case Tilt:
+        case Rotation: {
           /* Only one motion event per frame. */
           if (has_motion) {
             break;

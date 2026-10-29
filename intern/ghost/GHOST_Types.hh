@@ -226,13 +226,16 @@ struct GHOST_TabletData {
   float Pressure;           /* range 0.0 (not touching) to 1.0 (full pressure) */
   float Xtilt;              /* range -1.0 (left) to +1.0 (right) */
   float Ytilt;              /* range -1.0 (away from user) to +1.0 (toward user) */
+  float Twist;              /* barrel rotation, range -1.0 to +1.0 (-180 to +180 degrees),
+                             * 0.0 when the pen or backend doesn't support it */
 };
 
 static const GHOST_TabletData GHOST_TABLET_DATA_NONE = {
     GHOST_kTabletModeNone, /* No cursor in range */
     1.0f,                  /* Pressure */
     0.0f,                  /* Xtilt */
-    0.0f};                 /* Ytilt */
+    0.0f,                  /* Ytilt */
+    0.0f};                 /* Twist */
 
 enum GHOST_TVisibility { GHOST_kNotVisible = 0, GHOST_kPartiallyVisible, GHOST_kFullyVisible };
 
@@ -340,6 +343,10 @@ enum GHOST_TEventType {
    * \note #GHOST_GetEventData returns #GHOST_TEventTrackpadData.
    */
   GHOST_kEventTrackpad,
+  /** Multi-finger taps on a touch screen. */
+  GHOST_kEventTwoFingerTap,
+  GHOST_kEventThreeFingerTap,
+  GHOST_kEventFourFingerTap,
 
 #ifdef WITH_INPUT_NDOF
   /**

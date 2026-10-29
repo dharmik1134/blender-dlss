@@ -101,6 +101,13 @@ static const EnumPropertyItem event_textinput_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+static const EnumPropertyItem event_touch_type_items[] = {
+    {TOUCH_TWO_FINGER_TAP, "TOUCH_TWO_FINGER_TAP", 0, "2 Fingers Tap", ""},
+    {TOUCH_THREE_FINGER_TAP, "TOUCH_THREE_FINGER_TAP", 0, "3 Fingers Tap", ""},
+    {TOUCH_FOUR_FINGER_TAP, "TOUCH_FOUR_FINGER_TAP", 0, "4 Fingers Tap", ""},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static const EnumPropertyItem event_ndof_type_items[] = {
     {NDOF_MOTION, "NDOF_MOTION", 0, CTX_N_(BLT_I18NCONTEXT_UI_EVENTS, "Motion"), ""},
     /* buttons on all 3dconnexion devices */
@@ -462,6 +469,10 @@ const EnumPropertyItem rna_enum_event_type_items[] = {
     {NDOF_BUTTON_10, "NDOF_BUTTON_10", 0, "NDOF Button 10", "NdofB10"},
     {NDOF_BUTTON_11, "NDOF_BUTTON_11", 0, "NDOF Button 11", "NdofB11"},
     {NDOF_BUTTON_12, "NDOF_BUTTON_12", 0, "NDOF Button 12", "NdofB12"},
+    /* Touch events. */
+    {TOUCH_TWO_FINGER_TAP, "TOUCH_TWO_FINGER_TAP", 0, "2 Fingers Tap", ""},
+    {TOUCH_THREE_FINGER_TAP, "TOUCH_THREE_FINGER_TAP", 0, "3 Fingers Tap", ""},
+    {TOUCH_FOUR_FINGER_TAP, "TOUCH_FOUR_FINGER_TAP", 0, "4 Fingers Tap", ""},
 
     /* Action Zones. */
     {EVT_ACTIONZONE_AREA, "ACTIONZONE_AREA", 0, "ActionZone Area", "AZone Area"},
@@ -821,6 +832,12 @@ static void rna_Event_tilt_get(PointerRNA *ptr, float *values)
   WM_event_tablet_data(event, nullptr, values);
 }
 
+static float rna_Event_twist_get(PointerRNA *ptr)
+{
+  const wmEvent *event = static_cast<wmEvent *>(ptr->data);
+  return WM_event_is_tablet(event) ? event->tablet.twist : 0.0f;
+}
+
 static void rna_NDOFMotionEventData_translation_get(PointerRNA *ptr, float *values)
 {
 #  ifdef WITH_INPUT_NDOF
@@ -1150,6 +1167,10 @@ static void rna_wmKeyMapItem_map_type_set(PointerRNA *ptr, int value)
         kmi->type = NDOF_MOTION;
         kmi->val = KM_NOTHING;
         break;
+      case KMI_TYPE_TOUCH:
+        kmi->type = TOUCH_TWO_FINGER_TAP;
+        kmi->val = KM_PRESS;
+        break;
     }
   }
 }
@@ -1191,6 +1212,9 @@ static const EnumPropertyItem *rna_KeyMapItem_type_itemf(bContext * /*C*/,
   }
   if (map_type == KMI_TYPE_NDOF) {
     return event_ndof_type_items;
+  }
+  if (map_type == KMI_TYPE_TOUCH) {
+    return event_touch_type_items;
   }
   if (map_type == KMI_TYPE_TEXTINPUT) {
     return event_textinput_type_items;
@@ -2622,6 +2646,15 @@ static void rna_def_event(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop, "Tablet Tilt", "The pressure of the tablet or zeroes if no tablet present");
 
+  prop = RNA_def_property(srna, "twist", PROP_FLOAT, PROP_FACTOR);
+  RNA_def_property_range(prop, -1.0f, 1.0f);
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_float_funcs(prop, "rna_Event_twist_get", nullptr, nullptr);
+  RNA_def_property_ui_text(prop,
+                           "Tablet Twist",
+                           "The barrel rotation of the pen from -1.0 to 1.0 (-180 to 180 degrees) "
+                           "or 0.0 if not supported");
+
   prop = RNA_def_property(srna, "is_tablet", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_property_boolean_funcs(prop, "rna_Event_is_tablet_get", nullptr);
@@ -3130,6 +3163,7 @@ static void rna_def_keyconfig(BlenderRNA *brna)
       {KMI_TYPE_KEYBOARD, "KEYBOARD", 0, "Keyboard", ""},
       {KMI_TYPE_MOUSE, "MOUSE", 0, "Mouse", ""},
       {KMI_TYPE_NDOF, "NDOF", 0, "NDOF", ""},
+      {KMI_TYPE_TOUCH, "TOUCH", 0, "Touch", ""},
       {KMI_TYPE_TEXTINPUT, "TEXTINPUT", 0, "Text Input", ""},
       {KMI_TYPE_TIMER, "TIMER", 0, "Timer", ""},
       {0, nullptr, 0, nullptr, nullptr},

@@ -5734,6 +5734,7 @@ constexpr wmTabletData wm_event_tablet_data_default()
   tablet_data.active = EVT_TABLET_NONE;
   tablet_data.pressure = 1.0f;
   tablet_data.tilt = float2(0.0f, 0.0f);
+  tablet_data.twist = 0.0f;
   tablet_data.is_motion_absolute = false;
   return tablet_data;
 }
@@ -5749,6 +5750,7 @@ void wm_tablet_data_from_ghost(const GHOST_TabletData *tablet_data, wmTabletData
     wmtab->active = int(tablet_data->Active);
     wmtab->pressure = wm_pressure_curve(tablet_data->Pressure);
     wmtab->tilt = float2(tablet_data->Xtilt, tablet_data->Ytilt);
+    wmtab->twist = tablet_data->Twist;
     /* We could have a preference to support relative tablet motion (we can't detect that). */
     wmtab->is_motion_absolute = true;
     // printf("%s: using tablet %.5f\n", __func__, wmtab->pressure);
@@ -6162,6 +6164,22 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
         }
       }
 
+      break;
+    }
+    case GHOST_kEventTwoFingerTap:
+    case GHOST_kEventThreeFingerTap:
+    case GHOST_kEventFourFingerTap: {
+      if (type == GHOST_kEventTwoFingerTap) {
+        event.type = TOUCH_TWO_FINGER_TAP;
+      }
+      else if (type == GHOST_kEventThreeFingerTap) {
+        event.type = TOUCH_THREE_FINGER_TAP;
+      }
+      else {
+        event.type = TOUCH_FOUR_FINGER_TAP;
+      }
+      event.val = KM_PRESS;
+      wm_event_add_intern(win, &event);
       break;
     }
     case GHOST_kEventTrackpad: {

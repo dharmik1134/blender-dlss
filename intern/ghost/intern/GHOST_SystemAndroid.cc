@@ -47,6 +47,10 @@ GHOST_SystemAndroid::GHOST_SystemAndroid() : GHOST_System(), app_(g_android_app)
   app_->userData = this;
   app_->onAppCmd = handleAppCmd;
 
+  android_app_set_motion_event_filter(app_, nullptr);
+  android_app_set_key_event_filter(app_, GHOST_InputAndroid::keyEventFilter);
+  GHOST_InputAndroid::enableAxes();
+
   density_dpi_ = GameActivity_getDensityDpi(app_->activity);
 }
 
@@ -283,23 +287,39 @@ bool GHOST_SystemAndroid::pollLooper(int timeout_ms)
 
 bool GHOST_SystemAndroid::processInput()
 {
-  /* TODO: Translate the events to GHOST events, for now only drain the glue's queues. */
   android_input_buffer *input_buffer = android_app_swap_input_buffers(app_);
   if (input_buffer == nullptr) {
     return false;
   }
-  const bool any_queued = (input_buffer->motionEventsCount || input_buffer->keyEventsCount);
-  android_app_clear_motion_events(input_buffer);
-  android_app_clear_key_events(input_buffer);
-  return any_queued;
+
+  bool any_processed = false;
+  GHOST_WindowAndroid *window = main_window_;
+  if (input_buffer->motionEventsCount) {
+    if (window) {
+      for (uint64_t i = 0; i < input_buffer->motionEventsCount; i++) {
+        input_.processMotionEvent(*this, window, input_buffer->motionEvents[i]);
+      }
+      any_processed = true;
+    }
+    android_app_clear_motion_events(input_buffer);
+  }
+  if (input_buffer->keyEventsCount) {
+    if (window) {
+      for (uint64_t i = 0; i < input_buffer->keyEventsCount; i++) {
+        input_.processKeyEvent(*this, window, input_buffer->keyEvents[i]);
+      }
+      any_processed = true;
+    }
+    android_app_clear_key_events(input_buffer);
+  }
+  return any_processed;
 }
 
 bool GHOST_SystemAndroid::generateWindowExposeEvents()
 {
   bool any_processed = false;
   for (GHOST_WindowAndroid *window : dirty_windows_) {
-    pushEvent(
-        std::make_unique<GHOST_Event>(getMilliSeconds(), GHOST_kEventWindowUpdate, window));
+    pushEvent(std::make_unique<GHOST_Event>(getMilliSeconds(), GHOST_kEventWindowUpdate, window));
     window->validate();
     any_processed = true;
   }
@@ -346,23 +366,38 @@ bool GHOST_SystemAndroid::processEvents(bool waitForEvent)
   return any_processed;
 }
 
+void GHOST_SystemAndroid::setCursorState(int32_t x, int32_t y)
+{
+  cursor_x_ = x;
+  cursor_y_ = y;
+}
+
+void GHOST_SystemAndroid::setButtonState(GHOST_TButton button, bool down)
+{
+  buttons_.set(button, down);
+}
+
+void GHOST_SystemAndroid::setModifierState(const GHOST_ModifierKeys &keys)
+{
+  modifier_keys_ = keys;
+}
+
 GHOST_TSuccess GHOST_SystemAndroid::getModifierKeys(GHOST_ModifierKeys &keys) const
 {
-  /* TODO: Input is not translated yet. */
-  keys.clear();
+  keys = modifier_keys_;
   return GHOST_kSuccess;
 }
 
 GHOST_TSuccess GHOST_SystemAndroid::getButtons(GHOST_Buttons &buttons) const
 {
-  buttons.clear();
+  buttons = buttons_;
   return GHOST_kSuccess;
 }
 
 GHOST_TSuccess GHOST_SystemAndroid::getCursorPosition(int32_t &x, int32_t &y) const
 {
-  x = 0;
-  y = 0;
+  x = cursor_x_;
+  y = cursor_y_;
   return GHOST_kSuccess;
 }
 
@@ -397,8 +432,7 @@ GHOST_TCapabilityFlag GHOST_SystemAndroid::getCapabilities() const
           /* No Hyper modifier key. */
           GHOST_kCapabilityKeyboardHyperKey |
           /* Not yet implemented (PointerIcon). */
-          GHOST_kCapabilityCursorRGBA |
-          GHOST_kCapabilityCursorGenerator |
+          GHOST_kCapabilityCursorRGBA | GHOST_kCapabilityCursorGenerator |
           /* A single display is used. */
           GHOST_kCapabilityMultiMonitorPlacement |
           /* No window path meta-data. */

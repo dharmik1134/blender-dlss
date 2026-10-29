@@ -19,6 +19,7 @@
 
 #include "../GHOST_Types.hh"
 #include "GHOST_Buttons.hh"
+#include "GHOST_InputAndroid.hh"
 #include "GHOST_ModifierKeys.hh"
 #include "GHOST_System.hh"
 
@@ -83,6 +84,11 @@ class GHOST_SystemAndroid : public GHOST_System {
 
   void addDirtyWindow(GHOST_WindowAndroid *window);
 
+  /** Called by #GHOST_InputAndroid to keep the state queried by #getCursorPosition, etc. */
+  void setCursorState(int32_t x, int32_t y);
+  void setButtonState(GHOST_TButton button, bool down);
+  void setModifierState(const GHOST_ModifierKeys &keys);
+
  private:
   GHOST_TSuccess init() override;
 
@@ -107,16 +113,22 @@ class GHOST_SystemAndroid : public GHOST_System {
   static void handleAppCmd(android_app *app, int32_t cmd);
   void processAppCmd(int32_t cmd);
 
-  /** Drain the queued motion and key events, \return true when any were queued. */
+  /** Translate the queued motion and key events, \return true when any were processed. */
   bool processInput();
 
   bool generateWindowExposeEvents();
 
   android_app *app_;
   GHOST_WindowAndroid *main_window_ = nullptr;
+  GHOST_InputAndroid input_;
 
   /** Density of the current configuration, to detect DPI changes. */
   int32_t density_dpi_ = 0;
+
+  int32_t cursor_x_ = 0;
+  int32_t cursor_y_ = 0;
+  GHOST_Buttons buttons_;
+  GHOST_ModifierKeys modifier_keys_;
 
   /** In-process clipboard, until Android's `ClipboardManager` is used. */
   mutable std::string clipboard_;
