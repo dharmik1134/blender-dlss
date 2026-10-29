@@ -212,11 +212,6 @@ ccl_device_forceinline void film_write_denoising_features_surface(KernelGlobals 
       film_write_pass_float3(buffer + kernel_data.film.pass_denoising_backward_motion,
                              backward_motion);
     }
-    
-    if (kernel_data.film.pass_denoising_specular_hit_distance != PASS_UNUSED) {
-      film_write_pass_float(buffer + kernel_data.film.pass_denoising_specular_hit_distance,
-                            sd->ray_length);
-    }
   }
   else if (INTEGRATOR_STATE(state, path, bounce) == 1 && (path_flag & PATH_RAY_REFLECT)) {
     if (kernel_data.film.pass_denoising_specular_motion != PASS_UNUSED) {
@@ -229,6 +224,11 @@ ccl_device_forceinline void film_write_denoising_features_surface(KernelGlobals 
                             denoising_specular_motion.x);
       film_write_pass_float(buffer + kernel_data.film.pass_denoising_specular_motion + 1,
                             denoising_specular_motion.y);
+    }
+    
+    if (kernel_data.film.pass_denoising_specular_hit_distance != PASS_UNUSED) {
+      film_write_pass_float(buffer + kernel_data.film.pass_denoising_specular_hit_distance,
+                            sd->ray_length);
     }
   }
 
