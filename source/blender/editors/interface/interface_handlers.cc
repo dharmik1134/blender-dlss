@@ -1711,6 +1711,10 @@ static void multibut_states_apply(bContext *C, HandleButtonData *data, Block *bl
       CLAMP(but.active->value, double(but.softmin), double(but.softmax));
     }
 
+    but_build_mbut_drawstr(&but, but.active->value);
+
+    ED_region_tag_redraw(data->region);
+
     button_execute_end(C, region, &but, active_back);
   }
 }

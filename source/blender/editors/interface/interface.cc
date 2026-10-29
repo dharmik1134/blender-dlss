@@ -4217,6 +4217,16 @@ static void but_build_drawstr_int(Button *but, int value)
   }
 }
 
+void but_build_mbut_drawstr(Button *current_button, double value)
+{
+  if (button_is_float(current_button)) {
+    but_build_drawstr_float(current_button, value);
+  }
+  else {
+    but_build_drawstr_int(current_button, int(value));
+  }
+}
+
 /**
  * \param but: Button to update.
  * \param validate: When set, this function may change the button value.
