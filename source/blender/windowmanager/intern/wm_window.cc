@@ -197,7 +197,7 @@ enum ModSide {
 
 static void wm_window_set_drawable(wmWindowManager *wm, wmWindow *win, bool activate);
 static bool wm_window_timers_process(const bContext *C, int *sleep_us_p);
-static void wm_window_text_cursor_timer_step(wmWindow *win);
+static void wm_window_text_cursor_timer_step(wmWindow *win, wmTimer *timer);
 static uint8_t wm_ghost_modifier_query(const enum ModSide side);
 
 bool wm_get_screensize(int r_size[2])
@@ -2207,7 +2207,7 @@ static bool wm_window_timers_process(const bContext *C, int *sleep_us_p)
     }
     else if (wt.event_type == TIMERTEXTCURSOR) {
       BLI_assert(wt.win->runtime->text_cursor_timer == &wt);
-      wm_window_text_cursor_timer_step(wt.win);
+      wm_window_text_cursor_timer_step(wt.win, &wt);
     }
     else if (wmWindow *win = wt.win) {
       wmEvent event;
@@ -3722,29 +3722,15 @@ static void wm_window_text_cursor_region_tag(ARegion *region)
 /** Tag every region with a cursor overlay, any of them may have been drawn in the off phase. */
 static void wm_window_text_cursor_region_tag_all(wmWindow *win)
 {
-  bScreen *screen = WM_window_get_active_screen(win);
-  if (screen == nullptr) {
-    return;
-  }
-  ED_screen_areas_iter (win, screen, area) {
-    for (ARegion &region : area->regionbase) {
-      if (region.runtime->text_cursor_overlay) {
-        wm_window_text_cursor_region_tag(&region);
-      }
-    }
-  }
-  for (ARegion &region : screen->regionbase) {
-    if (region.runtime->text_cursor_overlay) {
-      wm_window_text_cursor_region_tag(&region);
-    }
-  }
+  win->runtime->text_crusor_blink_state_changed = true;
 }
 
-static void wm_window_text_cursor_timer_step(wmWindow *win)
+static void wm_window_text_cursor_timer_step(wmWindow *win, wmTimer *timer)
 {
+  BLI_assert(win->runtime->text_cursor_timer == timer);
   ARegion *region = WM_window_focus_region_get(win);
   if (region == nullptr || !region->runtime->text_cursor_overlay ||
-      (win->runtime->text_cursor_timer->time_duration >= TEXT_CURSOR_BLINK_TIMEOUT))
+      (timer->time_duration >= TEXT_CURSOR_BLINK_TIMEOUT))
   {
     WM_window_text_cursor_blink_stop(win);
     return;

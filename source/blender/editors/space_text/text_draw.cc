@@ -1314,9 +1314,8 @@ static void draw_text_decoration(SpaceText *st, ARegion *region)
       GPU_blend(GPU_BLEND_NONE);
     }
   }
-  region->runtime->text_cursor_overlay->rect = {};
-  ui::theme::get_color_4fv(TH_HILITE, region->runtime->text_cursor_overlay->color);
   if (!hidden) {
+    ui::theme::get_color_4fv(TH_HILITE, region->runtime->text_cursor_overlay->color);
     int x = TXT_BODY_LEFT(st) + (vselc * st->runtime->char_width_px);
     int y = region->winy - vsell * line_height;
     if (st->flags & ST_SCROLL_SELECT) {
@@ -1345,9 +1344,6 @@ static void draw_text_decoration(SpaceText *st, ARegion *region)
           .ymax = float(y - line_height),
       };
     }
-  }
-  else {
-    region->runtime->text_cursor_overlay->rect = {};
   }
 
   immUnbindProgram();

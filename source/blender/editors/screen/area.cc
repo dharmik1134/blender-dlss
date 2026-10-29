@@ -521,6 +521,9 @@ void ED_region_do_draw(bContext *C, ARegion *region)
   if (at->do_lock) {
     return;
   }
+  if (region->runtime->text_cursor_overlay) {
+    region->runtime->text_cursor_overlay->rect = {};
+  }
 
   region->runtime->do_draw |= RGN_DRAWING;
 
