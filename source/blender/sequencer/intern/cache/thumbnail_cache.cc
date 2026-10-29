@@ -16,7 +16,6 @@
 #include "BLI_vector.hh"
 
 #include "BKE_context.hh"
-#include "BKE_image.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_main.hh"
 #include "BKE_mask.hh"
@@ -321,8 +320,7 @@ static ThumbnailCache::SourceKey get_key_from_strip(const Scene *scene,
       return ThumbnailCache::SourceKey(&strip->image->id);
     } break;
     case STRIP_TYPE_MOVIE:
-      BLI_path_join(
-          filepath, sizeof(filepath), strip->data->dirpath, strip->data->stripdata->filename);
+      BLI_path_join(filepath, strip->data->dirpath, strip->data->stripdata->filename);
       BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&scene->id));
       return ThumbnailCache::SourceKey(filepath);
     case STRIP_TYPE_MOVIECLIP:
@@ -537,7 +535,22 @@ void ThumbGenerationJob::run_fn(void *customdata, wmJobWorkerStatus *worker_stat
         ++total_thumbs;
 #endif
         ImBuf *thumb = nullptr;
-        if (request.strip_type == STRIP_TYPE_MOVIE) {
+        if (request.strip_type == STRIP_TYPE_IMAGE) {
+          /* Load thumbnail for an image. */
+#ifdef DEBUG_PRINT_THUMB_JOB_TIMES
+          ++total_images;
+#endif
+          /* Load thumbnail for a image. */
+          Image *image = reinterpret_cast<Image *>(
+              get_id_copy(job->cache_, request, cur_id_copy, cur_source_generation));
+          if (image != nullptr) {
+            ImageUser image_user = {};
+            image_user->framenr = request.frame_index + 1;
+
+            thumb = BKE_image_acquire_ibuf(img, &user, nullptr);
+          }
+}
+        else if (request.strip_type == STRIP_TYPE_MOVIE) {
           /* Load thumbnail for a movie. */
 #ifdef DEBUG_PRINT_THUMB_JOB_TIMES
           ++total_movies;
@@ -573,27 +586,13 @@ void ThumbGenerationJob::run_fn(void *customdata, wmJobWorkerStatus *worker_stat
             }
           }
         }
-        else if (request.strip_type == STRIP_TYPE_IMAGE) {
-          /* Load thumbnail for a image datablock. */
-          Image *img = reinterpret_cast<Image *>(
-              get_id_copy(job->cache_, request, cur_id_copy, cur_source_generation));
-          if (img != nullptr) {
-            ImageUser user = {};
-            user.framenr = request.frame_index + 1;
-            // TODO: GD;; We probably should also scale down the imbuf to THUMB_SIZE
-            thumb = BKE_image_acquire_ibuf(img, &user, nullptr);
-            if (thumb != nullptr) {
-             // seq_imbuf_assign_spaces(job->scene_, thumb);
-            }
-          }
-        }
         else if (request.strip_type == STRIP_TYPE_MOVIECLIP) {
           /* Load thumbnail for a movie clip. */
           MovieClip *clip = reinterpret_cast<MovieClip *>(
               get_id_copy(job->cache_, request, cur_id_copy, cur_source_generation));
           if (clip != nullptr) {
             MovieClipUser clip_user = {};
-            BKE_movieclip_user_set_frame(&clip_user, request.frame_index + 1);
+            BKE_movieclip_user_set_frame(&clip_user, request.frame_index + clip->start_frame);
             const short build_sizes = clip->proxy.build_size_flag & 0x0F;
             if ((clip->flag & MCLIP_USE_PROXY) && build_sizes != 0) {
               /* Find the lowest proxy resolution available, or fall back to full. */
@@ -727,9 +726,6 @@ static ImBuf *query_thumbnail(ThumbnailCache &cache,
      * One copy per source is shared across all frame requests. Lifetime is handled in
      * run_fn (worker takes ownership) and ThumbnailCache::clear(). */
     const ID *source_id = nullptr;
-    if (strip->type == STRIP_TYPE_IMAGE && strip->clip != nullptr) {
-      source_id = &strip->image->id;
-    }
     if (strip->type == STRIP_TYPE_MOVIECLIP && strip->clip != nullptr) {
       source_id = &strip->clip->id;
     }
@@ -778,12 +774,7 @@ ImBuf *thumbnail_cache_get(const bContext *C,
 
   const ThumbnailCache::SourceKey key = get_key_from_strip(scene, strip, timeline_frame);
   int frame_index = give_frame_index(scene, strip, timeline_frame);
-  if (ELEM(strip->type,
-           STRIP_TYPE_IMAGE,
-           STRIP_TYPE_MOVIE,
-           STRIP_TYPE_MOVIECLIP,
-           STRIP_TYPE_SCENE))
-  {
+  if (ELEM(strip->type, STRIP_TYPE_MOVIE, STRIP_TYPE_MOVIECLIP, STRIP_TYPE_SCENE)) {
     frame_index += strip->anim_startofs;
   }
 
@@ -892,17 +883,21 @@ void thumbnail_cache_invalidate_strip(Scene *scene, const Strip *strip)
         const StripElem *elem = strip->data->stripdata;
         if (elem != nullptr) {
           int paths_count = 1;
+          if (strip->type == STRIP_TYPE_IMAGE) {
+            /* Image strip has array of file names. */
+            paths_count = strip->data->stripdata_num;
+          }
           char filepath[FILE_MAX];
           const char *basepath = ID_BLEND_PATH_FROM_GLOBAL(&scene->id);
           for (int i = 0; i < paths_count; i++, elem++) {
-            BLI_path_join(filepath, sizeof(filepath), strip->data->dirpath, elem->filename);
+            BLI_path_join(filepath, strip->data->dirpath, elem->filename);
             BLI_path_abs(filepath, basepath);
             invalidated |= cache->invalidate_entry(ThumbnailCache::SourceKey(filepath));
           }
         }
       }
-      else if (strip->type == STRIP_TYPE_IMAGE && strip->image) {
-        invalidated |= cache->remove_entry(ThumbnailCache::SourceKey(&strip->image->id));
+      else if (strip->type == STRIP_TYPE_IAMGE && strip->image) {
+        invalidated |= cache->invalidate_entry(ThumbnailCache::SourceKey(&strip->image->id));
       }
       else if (strip->type == STRIP_TYPE_MOVIECLIP && strip->clip) {
         invalidated |= cache->invalidate_entry(ThumbnailCache::SourceKey(&strip->clip->id));
