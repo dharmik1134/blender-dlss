@@ -4,7 +4,6 @@
 
 #pragma once
 
-#include "BLI_assert.hh"
 #include "BLI_sys_types.hh"
 
 namespace blender {
