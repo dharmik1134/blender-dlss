@@ -705,7 +705,7 @@ IndexMask IndexMask::from_grouped_indices(const GroupedSpan<T> indices,
   Vector<IndexMaskSegment, 16> segments;
   constexpr int64_t min_grain_size = 4096;
   constexpr int64_t max_grain_size = max_segment_size;
-  if (indices.size() <= min_grain_size) {
+  if (mask.size() <= min_grain_size) {
     mask.foreach_index(
         [&](const int64_t i) { segments_from_indices(indices[i], memory, segments); });
   }
@@ -713,7 +713,7 @@ IndexMask IndexMask::from_grouped_indices(const GroupedSpan<T> indices,
     const int64_t threads_num = BLI_system_thread_count();
     /* Can be faster with a larger grain size, but only when there are enough indices. */
     const int grain_size = int(
-        std::clamp(indices.size() / (threads_num * 4), min_grain_size, max_grain_size));
+        std::clamp(mask.size() / (threads_num * 4), min_grain_size, max_grain_size));
 
     ParallelSegmentsCollector segments_collector;
     mask.foreach_index(
