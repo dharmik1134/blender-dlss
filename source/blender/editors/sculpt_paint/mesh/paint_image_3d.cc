@@ -1372,7 +1372,6 @@ static void do_apply_tile(const Paint &paint,
                 }
               }
             }
-
           }
         },
         exec_mode::grain_size(1));
