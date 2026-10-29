@@ -247,40 +247,51 @@ static void gaussian_blur_1D(const Span<T> src,
         }
       });
     }
+
     threading::parallel_for(safe, grain_size, [&](const IndexRange range) {
       using Point = typename PodTypeOf<T>::type;
       const T *const src_data = src.data();
       T *const dst_data = dst.data();
 
-      constexpr int64_t lanes = 4;
+#if defined(__SSE2__) || defined(__ARM_NEON) || defined(__AVX2__) || defined(__wasm_simd128__) || \
+    defined(__ALTIVEC__)
+      constexpr bool try_lane_batching = true;
+#else
+      constexpr bool try_lane_batching = false;
+#endif
+
       int64_t index = range.start();
-      for (; index + lanes <= range.one_after_last(); index += lanes) {
-        Point center[lanes];
-        Point accum[lanes];
-        for (const int64_t lane : IndexRange(lanes)) {
-          center[lane] = to_pod(src_data[index + lane]);
-          accum[lane] = Point(0);
-        }
-        for (const StepWeight &sw : step_weights) {
-          const int64_t offset = sw.offset;
-          const float w = sw.w_diff;
+      if constexpr (try_lane_batching) {
+        constexpr int64_t lanes = 4;
+        if (range.size() >= 64) {
+          for (; index + lanes <= range.one_after_last(); index += lanes) {
+            Point center[lanes];
+            Point accum[lanes];
+            for (const int64_t lane : IndexRange(lanes)) {
+              center[lane] = to_pod(src_data[index + lane]);
+              accum[lane] = Point(0);
+            }
+            for (const StepWeight &sw : step_weights) {
+              const int64_t offset = sw.offset;
+              const float w = sw.w_diff;
 /* -O3 completely unrolls this loop and then fails to SLP-vectorize the lane math
  * (measured ~3x slower); force it to stay rolled. */
 #if defined(__GNUC__) && !defined(__clang__)
 #  pragma GCC unroll 1
 #endif
-          for (const int64_t lane : IndexRange(lanes)) {
-            const Point before = to_pod(src_data[index - offset + lane]);
-            const Point after = to_pod(src_data[index + offset + lane]);
-            accum[lane] = accum[lane] + (before - center[lane]) * w;
-            accum[lane] = accum[lane] + (after - center[lane]) * w;
+              for (const int64_t lane : IndexRange(lanes)) {
+                const Point before = to_pod(src_data[index - offset + lane]);
+                const Point after = to_pod(src_data[index + offset + lane]);
+                accum[lane] = accum[lane] + (before - center[lane]) * w;
+                accum[lane] = accum[lane] + (after - center[lane]) * w;
+              }
+            }
+            for (const int64_t lane : IndexRange(lanes)) {
+              const Point result = center[lane] +
+                                   accum[lane] * (influence_by_point[index + lane] * inv_total_w);
+              dst_data[index + lane] = from_pod<T>(result);
+            }
           }
-        }
-        for (const int64_t lane : IndexRange(lanes)) {
-          const Point result = center[lane] +
-                               accum[lane] *
-                                   (influence_by_point[index + lane] * inv_total_w);
-          dst_data[index + lane] = from_pod<T>(result);
         }
       }
       for (; index < range.one_after_last(); ++index) {
