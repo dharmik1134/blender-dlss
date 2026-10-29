@@ -351,3 +351,36 @@ def drag_dot():
     yield
 
 
+def move_on_to_mesh():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+    area = ui.get_window_area_by_type(window, 'VIEW_3D')
+    outside = (area.x + int(area.width * 0.08), center[1])
+
+    _configure_brush()
+
+    before = _extract_mesh_positions(window)
+
+    e.cursor_position_set(*outside, move=True)
+    yield
+    e.leftmouse.press()
+    yield
+
+    t.assertEqual(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
+
+    # Moving while still outside the mesh should not start painting.
+    e.cursor_position_set(outside[0] + 40, outside[1], move=True)
+    yield
+    t.assertEqual(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
+
+    # Painting starts as soon as the cursor enters the mesh.
+    e.cursor_position_set(*center, move=True)
+    yield
+    t.assertGreater(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
+
+    e.leftmouse.release()
+    yield
+
+
