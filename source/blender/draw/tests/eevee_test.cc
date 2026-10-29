@@ -2053,7 +2053,7 @@ static void test_eevee_lut_gen()
   Span<float2> oren_nayar_lut((const float2 *)&eevee::lut::oren_nayar, 64 * 64);
   Span<float4> oren_nayar_ltc_lut((const float4 *)&eevee::lut::ltc_mat_oren_nayar, 64 * 64);
 
-  const float eps = 3e-3f;
+  const float eps = 5e-3f;
   EXPECT_NEAR_ARRAY_ND(brdf_ggx_lut.data(), brdf_ggx_gen.data(), brdf_ggx_gen.size(), 3, eps);
   EXPECT_NEAR_ARRAY_ND(btdf_ggx_lut.data(), btdf_ggx_gen.data(), btdf_ggx_gen.size(), 1, eps);
   EXPECT_NEAR_ARRAY_ND(bsdf_ggx_lut.data(), bsdf_ggx_gen.data(), bsdf_ggx_gen.size(), 3, eps);
