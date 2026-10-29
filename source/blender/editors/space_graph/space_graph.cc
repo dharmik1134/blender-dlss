@@ -817,7 +817,6 @@ static void graph_refresh_fcurve_colors(const bContext *C)
               break;
           }
         }
-
         break;
       }
       case FCURVE_COLOR_AUTO_YRGB: {
