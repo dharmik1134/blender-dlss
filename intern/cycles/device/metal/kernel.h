@@ -10,10 +10,6 @@
 
 #  include <Metal/Metal.h>
 
-#  ifdef IOS
-#    include <shared_mutex>
-#  endif
-
 CCL_NAMESPACE_BEGIN
 
 class MetalDevice;
@@ -130,11 +126,6 @@ bool load(MetalDevice *device, MetalPipelineType pso_type);
 const MetalKernelPipeline *get_best_pipeline(const MetalDevice *device, DeviceKernel kernel);
 void wait_for_all();
 bool is_benchmark_warmup();
-#  ifdef IOS
-/* Lock to hold while compiling a kernel library from source, so that it doesn't overlap with the
- * compile of a heavy kernel. */
-std::shared_lock<std::shared_mutex> lock_for_library_compile(id<MTLDevice> mtlDevice);
-#  endif
 
 /* Deinitialize all static variables, so that no code would run on application exit. */
 void static_deinitialize();

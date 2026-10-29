@@ -1754,8 +1754,7 @@ class CyclesPreferences(bpy.types.AddonPreferences):
         description="Kernels can be optimized based on scene content. Optimized kernels are requested at the start of a render. "
                     "If optimized kernels are not available, rendering will proceed using generic kernels until the optimized set "
                     "is available in the cache. This can result in additional CPU usage for a brief time (tens of seconds)",
-        # Fully optimized kernels take the Metal compiler over its memory limit on some iOS devices.
-        default='INTERSECT' if platform.system() in {'iOS', 'iPadOS'} else 'FULL',
+        default='FULL',
         items=(
             ('OFF', "Off", "Disable kernel optimization. Slowest rendering, no extra background CPU usage"),
             ('INTERSECT', "Intersection only", "Optimize only intersection kernels. Faster rendering, negligible extra background CPU usage"),

@@ -313,9 +313,9 @@ integrate_direct_light_shadow_init_common(KernelGlobals kg,
 /* Path tracing: sample point on light and evaluate light shader, then
  * queue shadow ray to be traced. */
 template<uint64_t node_feature_mask>
-#if defined(__KERNEL_HIP__)
+#if defined(__KERNEL_HIP__) || defined(__KERNEL_METAL_NOINLINE__)
 /* Inlining the function makes gfx1102 crash rendering principled_bsdf_bevel_emission_137420.blend
- * using SDK 7.2.1. */
+ * using SDK 7.2.1. On iOS it makes the kernel too big for the Metal compiler. */
 ccl_device_noinline
 #elif defined(__KERNEL_GPU__)
 ccl_device_forceinline

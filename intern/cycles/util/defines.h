@@ -82,6 +82,21 @@
 #  endif
 #endif /* __KERNEL_GPU__ */
 
+#if defined(__KERNEL_METAL__) && defined(__KERNEL_METAL_NOINLINE__)
+/* On iOS, keep every `ccl_device` function out of line, so no kernel inlines into one giant
+ * function that takes MTLCompilerService over its memory limit. */
+#  undef ccl_device
+#  undef ccl_device_inline
+#  undef ccl_device_forceinline
+#  undef ccl_device_noinline_cpu
+#  undef ccl_device_inline_method
+#  define ccl_device __attribute__((noinline))
+#  define ccl_device_inline __attribute__((always_inline))
+#  define ccl_device_forceinline __attribute__((always_inline))
+#  define ccl_device_noinline_cpu
+#  define ccl_device_inline_method
+#endif
+
 /* Address sanitizer suppression. */
 
 #ifdef __KERNEL_GPU__

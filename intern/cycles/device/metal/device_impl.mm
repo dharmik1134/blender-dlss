@@ -589,6 +589,8 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
     }
 #    endif
 #  else
+    /* TODO: iOS: This needs to be tested on more devices. */
+    options.optimizationLevel = MTLLibraryOptimizationLevelSize;
     if (@available(ios 17.0, *)) {
       options.languageVersion = MTLLanguageVersion3_1;
     }
@@ -604,16 +606,9 @@ void MetalDevice::compile_and_load(const int device_id, MetalPipelineType pso_ty
     double starttime = time_dt();
 
     NSError *error = nullptr;
-    id<MTLLibrary> mtlLibrary;
-    {
-#  ifdef IOS
-      /* Library compiles go through the same MTLCompilerService process as the kernel compiles,
-       * and the specialized ones run in the background while kernels are still compiling, so
-       * keep them from overlapping with a heavy kernel too. */
-      auto library_compile_lock = MetalDeviceKernels::lock_for_library_compile(mtlDevice);
-#  endif
-      mtlLibrary = [mtlDevice newLibraryWithSource:@(source.c_str()) options:options error:&error];
-    }
+    id<MTLLibrary> mtlLibrary = [mtlDevice newLibraryWithSource:@(source.c_str())
+                                                        options:options
+                                                          error:&error];
 
     metal_printf("Front-end compilation finished in %.1f seconds (%s)",
                  time_dt() - starttime,

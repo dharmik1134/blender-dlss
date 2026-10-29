@@ -7,7 +7,9 @@
 CCL_NAMESPACE_BEGIN
 
 /* Don't inline intersect functions on GPU, this is faster */
-#ifdef __KERNEL_GPU__
+#if defined(__KERNEL_METAL_NOINLINE__)
+#  define ccl_device_intersect ccl_device_noinline
+#elif defined(__KERNEL_GPU__)
 #  define ccl_device_intersect ccl_device_forceinline
 #else
 #  define ccl_device_intersect ccl_device_inline

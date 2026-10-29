@@ -9,7 +9,6 @@
 #  include <chrono>
 #  include <deque>
 #  include <set>
-#  include <shared_mutex>
 #  include <thread>
 #  include <vector>
 
@@ -136,11 +135,6 @@ struct ShaderCache {
   std::condition_variable cond_var;
   std::deque<unique_ptr<MetalKernelPipeline>> request_queue;
   std::vector<std::thread> compile_threads;
-#  ifdef IOS
-  /* Held exclusively while compiling a heavy kernel, and shared while compiling others. Intended to
-   * reduce the incidence of jetsam-related kills to the metal shader compiler system process. */
-  std::shared_mutex heavy_compile_mutex;
-#  endif
   std::atomic_int incomplete_requests = 0;
   std::atomic_int incomplete_specialization_requests = 0;
 
@@ -149,15 +143,6 @@ struct ShaderCache {
 };
 
 bool ShaderCache::running = true;
-
-#  ifdef IOS
-/* Kernels whose compile alone takes MTLCompilerService close to its memory limit on iOS. */
-static bool kernel_is_heavy_to_compile(const DeviceKernel device_kernel)
-{
-  return (device_kernel == DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE ||
-          device_kernel == DEVICE_KERNEL_INTEGRATOR_SHADE_SURFACE_RAYTRACE);
-}
-#  endif
 
 const int MAX_POSSIBLE_GPUS_ON_SYSTEM = 8;
 using DeviceShaderCache = std::pair<id<MTLDevice>, unique_ptr<ShaderCache>>;
@@ -235,23 +220,7 @@ void ShaderCache::compile_thread_func()
     }
     else {
       /* Do the actual compilation. */
-      {
-#  ifdef IOS
-        /* MTLCompilerService compiles all of Blender's requests in a single process. On iOS, a
-         * heavy kernel compiling alongside others takes it over its memory limit, so the compiler
-         * gets killed (and hence takes out every in-flight compile). We now use a mutex to compile
-         * the heaviest kernels in serial, while the lighter ones can still compile in parallel. */
-        std::unique_lock<std::shared_mutex> exclusive_lock(heavy_compile_mutex, std::defer_lock);
-        std::shared_lock<std::shared_mutex> shared_lock(heavy_compile_mutex, std::defer_lock);
-        if (kernel_is_heavy_to_compile(device_kernel)) {
-          exclusive_lock.lock();
-        }
-        else {
-          shared_lock.lock();
-        }
-#  endif
-        pipeline->compile();
-      }
+      pipeline->compile();
 
       thread_scoped_lock lock(cache_mutex);
       auto &collection = pipelines[device_kernel];
@@ -970,14 +939,6 @@ int MetalDeviceKernels::get_loaded_kernel_count(const MetalDevice *device,
   }
   return loaded_count;
 }
-
-#  ifdef IOS
-std::shared_lock<std::shared_mutex> MetalDeviceKernels::lock_for_library_compile(
-    id<MTLDevice> mtlDevice)
-{
-  return std::shared_lock<std::shared_mutex>(get_shader_cache(mtlDevice)->heavy_compile_mutex);
-}
-#  endif
 
 bool MetalDeviceKernels::should_load_kernels(const MetalDevice *device, MetalPipelineType pso_type)
 {
