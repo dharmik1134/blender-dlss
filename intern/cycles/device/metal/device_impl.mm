@@ -364,8 +364,8 @@ string MetalDevice::preprocess_source(MetalPipelineType pso_type,
   global_defines += "#define __KERNEL_METAL_APPLE__\n";
 #  ifdef IOS
   /* The largest kernels inline so much that compiling one takes MTLCompilerService over its memory
-   * limit on iOS, causing it to get jetsammed. We keep the functions in question out of line on iOS
-   * to keep the callers smaller and allow compilation to succeed. */
+   * limit on iOS, causing it to get jetsammed. We keep the functions in question out of line on
+   * iOS to keep the callers smaller and allow compilation to succeed. */
   global_defines += "#define __KERNEL_METAL_NOINLINE__\n";
 #  endif
   if (@available(macos 14.0, *)) {

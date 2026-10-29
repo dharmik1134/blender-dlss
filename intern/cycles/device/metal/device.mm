@@ -87,8 +87,8 @@ void device_metal_info(vector<DeviceInfo> &devices)
       info.use_hardware_raytracing = device.supportsRaytracing;
 
       /* Use hardware raytracing for faster rendering on architectures that support it. */
-      /* Check for Apple9 family GPU (A17 Pro and M3 onwards) with hardware ray tracing. instead of GPU
-       * Architecture. */
+      /* Check for Apple9 family GPU (A17 Pro and M3 onwards) with hardware ray tracing. instead of
+       * GPU Architecture. */
       info.use_metalrt_by_default = device.supportsRaytracing &&
                                     [device supportsFamily:MTLGPUFamilyApple9];
     }
