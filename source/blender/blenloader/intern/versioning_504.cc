@@ -98,6 +98,13 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
       }
     }
   }
+
+  /* Brush-level rake is enabled by default. */
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
+    for (Brush &brush : bmain->brushes) {
+      brush.brush_tip_flags |= BRUSH_TIP_RAKE;
+    }
+  }
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a MAIN_VERSION_FILE_ATLEAST check.
