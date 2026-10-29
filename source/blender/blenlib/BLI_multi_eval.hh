@@ -108,15 +108,21 @@ constexpr std::array<ParamStrTag, sizeof...(Args)> str_and_args_to_tags_array()
   return parsed.tags;
 }
 
-template<FixedParamString Str, typename... Args> constexpr auto param_tags_from_str_and_args()
+template<FixedParamString Str, typename... Args, size_t... I>
+constexpr auto param_tags_from_str_and_args_impl(TypeSequence<Args...> /*args*/,
+                                                 std::index_sequence<I...> /*indices*/)
 {
   constexpr std::array<ParamStrTag, sizeof...(Args)> tags =
       str_and_args_to_tags_array<Str, Args...>();
-  return [&]<size_t... I>(std::index_sequence<I...> /**/) {
-    return TypeSequence<ParamTag<tags[I].category,
-                                 std::decay_t<decltype(std::declval<std::decay_t<Args>>()[0])>,
-                                 tags[I].use_soa || is_SoaReadable_v<std::decay_t<Args>>>...>();
-  }(std::index_sequence_for<Args...>());
+  return TypeSequence<ParamTag<tags[I].category,
+                               std::decay_t<decltype(std::declval<std::decay_t<Args>>()[0])>,
+                               tags[I].use_soa || is_SoaReadable_v<std::decay_t<Args>>>...>();
+}
+
+template<FixedParamString Str, typename... Args> constexpr auto param_tags_from_str_and_args()
+{
+  return param_tags_from_str_and_args_impl<Str>(TypeSequence<Args...>(),
+                                                std::index_sequence_for<Args...>());
 }
 }  // namespace detail
 

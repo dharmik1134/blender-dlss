@@ -60,18 +60,16 @@ struct Simple {
  * because inputs are retrieved from the virtual arrays in chunks, reducing virtual method call
  * overhead.
  */
-template<MultiEvalCompilerAttributes Attrs = {}> struct MaterializedT {
+template<bool Flatten = false, int UnrollAmount = 0> struct MaterializedT {
   static constexpr bool use_devirtualization = false;
   static constexpr FallbackMode fallback_mode = FallbackMode::Materialized;
-  static constexpr MultiEvalCompilerAttributes materialize_attributes = Attrs;
+  static constexpr MultiEvalCompilerAttributes materialize_attributes = {.flatten = Flatten,
+                                                                         .unroll = UnrollAmount};
 };
 using Materialized = MaterializedT<>;
-template<int UnrollAmount>
-using MaterializedUnroll = MaterializedT<MultiEvalCompilerAttributes{.unroll = UnrollAmount}>;
-using MaterializeFlatten = MaterializedT<MultiEvalCompilerAttributes{.flatten = true}>;
-template<int UnrollAmount>
-using MaterializeFlattenUnroll =
-    MaterializedT<MultiEvalCompilerAttributes{.flatten = true, .unroll = UnrollAmount}>;
+template<int UnrollAmount> using MaterializedUnroll = MaterializedT<false, UnrollAmount>;
+using MaterializeFlatten = MaterializedT<true>;
+template<int UnrollAmount> using MaterializeFlattenUnroll = MaterializedT<true, UnrollAmount>;
 
 /**
  * The most efficient preset, but also potentially generates a lot of code (exponential in the
