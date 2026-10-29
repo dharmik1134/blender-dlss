@@ -58,6 +58,7 @@ set(SRC
   tree/tree_element_id_curve.cc
   tree/tree_element_id_gpencil_legacy.cc
   tree/tree_element_id_grease_pencil.cc
+  tree/tree_element_id_image.cc
   tree/tree_element_id_library.cc
   tree/tree_element_id_linestyle.cc
   tree/tree_element_id_mesh.cc

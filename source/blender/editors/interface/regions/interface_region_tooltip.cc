@@ -94,6 +94,32 @@ namespace blender::ui {
 
 #define TIP_MAXWIDTH 600
 
+struct TooltipFormat {
+  TooltipStyle style;
+  TooltipColorID color_id;
+};
+
+struct TooltipField {
+  std::string text;
+  std::string text_suffix;
+  struct {
+    /** X cursor position at the end of the last line. */
+    uint x_pos;
+    /** Number of lines, 1 or more with word-wrap. */
+    uint lines;
+  } geom;
+  TooltipFormat format;
+  std::optional<TooltipImage> image;
+};
+
+struct TooltipData {
+  rcti bbox;
+  Vector<TooltipField> fields;
+  uiFontStyle fstyle;
+  int wrap_width;
+  int toth, lineh;
+};
+
 BLI_STATIC_ASSERT(int(TIP_LC_MAX) == int(TIP_LC_ALERT) + 1, "invalid lc-max");
 
 void tooltip_text_field_add(TooltipData &data,
@@ -1433,10 +1459,10 @@ static std::unique_ptr<TooltipData> tooltip_data_from_custom_func(bContext *C, B
   return data->fields.is_empty() ? nullptr : std::move(data);
 }
 
-ARegion *tooltip_create_with_data(bContext *C,
-                                  std::unique_ptr<TooltipData> data_uptr,
-                                  const float init_position[2],
-                                  const rcti *init_rect_overlap)
+static ARegion *tooltip_create_with_data(bContext *C,
+                                         std::unique_ptr<TooltipData> data_uptr,
+                                         const float init_position[2],
+                                         const rcti *init_rect_overlap)
 {
   wmWindow *win = CTX_wm_window(C);
   const int2 win_size = WM_window_native_pixel_size(win);
