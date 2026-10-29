@@ -168,6 +168,13 @@ if(WITH_INPUT_IME)
   add_definitions(-DWITH_INPUT_IME)
 endif()
 
+if(WITH_USD)
+  # Enables USD-specific collection-importer UI (prim selection mode + time mapping) in
+  # interface_template_operator_property.cc. Only the preprocessor define is needed here;
+  # the code uses RNA/DNA, not the USD libraries.
+  add_definitions(-DWITH_USD)
+endif()
+
 blender_add_lib(bf_editor_interface "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 
 # RNA_prototypes.hh

@@ -22,6 +22,8 @@
 
 #include "eevee_instance.hh"
 
+#include "GPU_material.hh"
+
 namespace blender::eevee {
 
 /* -------------------------------------------------------------------- */
@@ -65,6 +67,295 @@ static inline void geometry_volume_call(PassMain::Sub *pass,
       object_pass->draw(geom, {ResourceID(res_handle)});
     }
   }
+}
+
+static inline void external_gbuffer_call(Instance &instance,
+                                         GPUMaterial *material,
+                                         eMaterialPipeline pipeline_type,
+                                         draw::Batch *batch,
+                                         ResourceHandleRange handle_range,
+                                         const bool has_motion)
+{
+  blender::Material *blender_mat = GPU_material_get_material(material);
+  if (blender_mat == nullptr) {
+    return;
+  }
+
+  GPUMaterial *pass_material = material;
+  if (pipeline_type == MAT_PIPE_PREPASS_DEFERRED) {
+    pass_material = instance.shaders.material_shader_get(blender_mat,
+                                                         blender_mat->nodetree,
+                                                         MAT_PIPE_PREPASS_DEFERRED,
+                                                         MAT_GEOM_MESH,
+                                                         false,
+                                                         nullptr);
+  }
+  if (pass_material == nullptr || GPU_material_status(pass_material) != GPU_MAT_SUCCESS) {
+    return;
+  }
+
+  Manager *manager = instance.manager;
+  if (manager == nullptr) {
+    return;
+  }
+
+  manager->register_layer_attributes(pass_material);
+
+  if (has_motion && pipeline_type == MAT_PIPE_PREPASS_DEFERRED) {
+    pipeline_type = MAT_PIPE_PREPASS_DEFERRED_VELOCITY;
+  }
+
+  PassMain::Sub *shader_sub = instance.pipelines.material_add(
+      nullptr, blender_mat, pass_material, pipeline_type, MAT_PROBE_NONE);
+  if (shader_sub == nullptr) {
+    return;
+  }
+
+  PassMain::Sub &material_sub = shader_sub->sub(GPU_material_get_name(pass_material));
+  /* External providers bypass MaterialModule::queue_texture_loading(), so deferred texture
+   * references can remain null until draw submission. Load material textures eagerly here. */
+  material_sub.material_set(*manager, pass_material, false);
+  material_sub.draw(batch, handle_range);
+}
+
+static inline GPUMaterial *external_material_shader_get(Instance &instance,
+                                                        blender::Material *blender_mat,
+                                                        const eMaterialPipeline pipeline_type)
+{
+  if (blender_mat == nullptr) {
+    return nullptr;
+  }
+
+  return instance.shaders.material_shader_get(
+      blender_mat, blender_mat->nodetree, pipeline_type, MAT_GEOM_MESH, false, nullptr);
+}
+
+static inline void external_forward_call(Instance &instance,
+                                         blender::Material *blender_mat,
+                                         const eMaterialPipeline pipeline_type,
+                                         draw::Batch *batch,
+                                         ResourceHandleRange handle_range,
+                                         const bool has_motion)
+{
+  GPUMaterial *pass_material = external_material_shader_get(instance, blender_mat, pipeline_type);
+  if (pass_material == nullptr || GPU_material_status(pass_material) != GPU_MAT_SUCCESS) {
+    return;
+  }
+
+  Manager *manager = instance.manager;
+  if (manager == nullptr) {
+    return;
+  }
+
+  manager->register_layer_attributes(pass_material);
+
+  PassMain::Sub *shader_sub = nullptr;
+  if (pipeline_type == MAT_PIPE_PREPASS_FORWARD) {
+    shader_sub = instance.pipelines.forward.prepass_opaque_add(
+        blender_mat, pass_material, has_motion);
+  }
+  else if (pipeline_type == MAT_PIPE_FORWARD) {
+    shader_sub = instance.pipelines.forward.material_opaque_add(blender_mat, pass_material);
+  }
+  if (shader_sub == nullptr) {
+    return;
+  }
+
+  PassMain::Sub &material_sub = shader_sub->sub(GPU_material_get_name(pass_material));
+  material_sub.material_set(*manager, pass_material, false);
+  material_sub.draw(batch, handle_range);
+}
+
+static inline void external_transparent_forward_call(Instance &instance,
+                                                     blender::Material *blender_mat,
+                                                     draw::Batch *batch,
+                                                     ResourceHandleRange handle_range,
+                                                     const float sorting_value)
+{
+  GPUMaterial *pass_material = external_material_shader_get(
+      instance, blender_mat, MAT_PIPE_FORWARD);
+  if (pass_material == nullptr || GPU_material_status(pass_material) != GPU_MAT_SUCCESS) {
+    return;
+  }
+
+  Manager *manager = instance.manager;
+  if (manager == nullptr) {
+    return;
+  }
+
+  manager->register_layer_attributes(pass_material);
+
+  PassMain::Sub *prepass = instance.pipelines.forward.prepass_transparent_add(
+      blender_mat, pass_material, sorting_value, false);
+  if (prepass != nullptr) {
+    prepass->draw(batch, handle_range);
+  }
+
+  PassMain::Sub *shading = instance.pipelines.forward.material_transparent_add(
+      blender_mat, pass_material, sorting_value, false);
+  if (shading != nullptr) {
+    shading->draw(batch, handle_range);
+  }
+}
+
+static inline void external_shadow_call(Instance &instance,
+                                        blender::Material *blender_mat,
+                                        draw::Batch *batch,
+                                        ResourceHandleRange handle_range,
+                                        const bool is_alpha_blend)
+{
+  GPUMaterial *pass_material = external_material_shader_get(
+      instance, blender_mat, MAT_PIPE_SHADOW);
+  if (pass_material == nullptr || GPU_material_status(pass_material) != GPU_MAT_SUCCESS) {
+    return;
+  }
+
+  Manager *manager = instance.manager;
+  if (manager == nullptr) {
+    return;
+  }
+
+  manager->register_layer_attributes(pass_material);
+
+  PassMain::Sub *shader_sub = instance.pipelines.shadow.surface_material_add(blender_mat,
+                                                                             pass_material);
+  if (shader_sub == nullptr) {
+    return;
+  }
+
+  PassMain::Sub &material_sub = shader_sub->sub(GPU_material_get_name(pass_material));
+  material_sub.material_set(*manager, pass_material, false);
+  material_sub.draw(batch, handle_range);
+
+  const bool has_transparent_shadows = (blender_mat->blend_flag & MA_BL_TRANSPARENT_SHADOW) &&
+                                       is_alpha_blend;
+  instance.shadows.sync_external_resource(handle_range, is_alpha_blend, has_transparent_shadows);
+}
+
+uint32_t external_mesh_passes_from_material(GPUMaterial *material)
+{
+  if (material == nullptr || GPU_material_status(material) != GPU_MAT_SUCCESS ||
+      !GPU_material_has_surface_output(material))
+  {
+    return EXTERNAL_MESH_PASS_NONE;
+  }
+
+  eMaterialPipeline pipeline_type;
+  eMaterialGeometry geometry_type;
+  eMaterialDisplacement displacement_type;
+  eMaterialThickness thickness_type;
+  bool transparent_shadows;
+  material_type_from_shader_uuid(GPU_material_uuid_get(material),
+                                 pipeline_type,
+                                 geometry_type,
+                                 displacement_type,
+                                 thickness_type,
+                                 transparent_shadows);
+  UNUSED_VARS(geometry_type, displacement_type, thickness_type, transparent_shadows);
+
+  uint32_t passes = EXTERNAL_MESH_PASS_SHADOW;
+  if (pipeline_type == MAT_PIPE_FORWARD) {
+    if (GPU_material_flag_get(material, GPU_MATFLAG_TRANSPARENT)) {
+      passes |= EXTERNAL_MESH_PASS_FORWARD_TRANSPARENT;
+    }
+    else {
+      passes |= EXTERNAL_MESH_PASS_FORWARD_PREPASS | EXTERNAL_MESH_PASS_FORWARD_OPAQUE;
+    }
+    return passes;
+  }
+
+  passes |= EXTERNAL_MESH_PASS_DEFERRED_PREPASS | EXTERNAL_MESH_PASS_DEFERRED_SHADING;
+  return passes;
+}
+
+void external_draw_to_gbuffer_passes(Instance &instance,
+                                     GPUMaterial *material,
+                                     draw::Batch *batch,
+                                     ResourceHandleRange handle_range)
+{
+  if (material == nullptr || batch == nullptr || GPU_material_status(material) != GPU_MAT_SUCCESS)
+  {
+    return;
+  }
+
+  external_gbuffer_call(instance, material, MAT_PIPE_PREPASS_DEFERRED, batch, handle_range, false);
+  external_gbuffer_call(instance, material, MAT_PIPE_DEFERRED, batch, handle_range, false);
+}
+
+void external_draw_to_mesh_passes(Instance &instance,
+                                  GPUMaterial *material,
+                                  draw::Batch *batch,
+                                  ResourceHandleRange handle_range,
+                                  const float sorting_value,
+                                  const uint32_t pass_mask,
+                                  const bool has_motion)
+{
+  if (material == nullptr || batch == nullptr || GPU_material_status(material) != GPU_MAT_SUCCESS)
+  {
+    return;
+  }
+
+  blender::Material *blender_mat = GPU_material_get_material(material);
+  if (blender_mat == nullptr) {
+    return;
+  }
+
+  const uint32_t passes = external_mesh_passes_from_material(material) & pass_mask;
+  if (passes & EXTERNAL_MESH_PASS_DEFERRED_PREPASS) {
+    external_gbuffer_call(
+        instance, material, MAT_PIPE_PREPASS_DEFERRED, batch, handle_range, has_motion);
+  }
+  if (passes & EXTERNAL_MESH_PASS_DEFERRED_SHADING) {
+    external_gbuffer_call(instance, material, MAT_PIPE_DEFERRED, batch, handle_range, false);
+  }
+  if (passes & EXTERNAL_MESH_PASS_FORWARD_PREPASS) {
+    external_forward_call(
+        instance, blender_mat, MAT_PIPE_PREPASS_FORWARD, batch, handle_range, has_motion);
+  }
+  if (passes & EXTERNAL_MESH_PASS_FORWARD_OPAQUE) {
+    external_forward_call(instance, blender_mat, MAT_PIPE_FORWARD, batch, handle_range, false);
+  }
+  if (passes & EXTERNAL_MESH_PASS_FORWARD_TRANSPARENT) {
+    external_transparent_forward_call(instance, blender_mat, batch, handle_range, sorting_value);
+  }
+  if (passes & EXTERNAL_MESH_PASS_SHADOW) {
+    external_shadow_call(instance,
+                         blender_mat,
+                         batch,
+                         handle_range,
+                         (passes & EXTERNAL_MESH_PASS_FORWARD_TRANSPARENT) != 0);
+  }
+}
+
+bool external_motion_blur_enabled(const Instance &instance)
+{
+  return instance.motion_blur.postfx_enabled();
+}
+
+void external_sync_motion(Instance &instance,
+                          const ResourceHandle handle,
+                          const float4x4 &current_transform,
+                          const float4x4 &previous_transform,
+                          const float4x4 &next_transform,
+                          const Span<float3> previous_positions,
+                          const Span<float3> next_positions)
+{
+  instance.velocity.sync_external_motion(handle,
+                                         current_transform,
+                                         previous_transform,
+                                         next_transform,
+                                         previous_positions,
+                                         next_positions);
+}
+
+float external_sorting_value_from_center(Instance &instance, const float3 &center)
+{
+  return math::dot(center, instance.camera.forward());
+}
+
+Scene *external_scene_get(Instance &instance)
+{
+  return instance.scene;
 }
 
 /** \} */

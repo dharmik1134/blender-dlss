@@ -13,6 +13,7 @@
 #include "DNA_ID.h"
 #include "DNA_defs.h"
 #include "DNA_listBase.h"
+#include "DNA_usd_types.h"
 
 #include "BLI_enum_flags.hh"
 
@@ -24,12 +25,20 @@ struct CollectionImportRuntime;
 }  // namespace bke
 
 struct Collection;
+struct CacheObjectPath;
 struct Object;
 struct GHash;
 struct LayoutPanelState;
 
 enum IOHandlerPanelFlag : int {
   IO_HANDLER_PANEL_OPEN = 1 << 0,
+  /** When set on a USD #CollectionImport, prims are selected via the comma/semicolon path
+   * mask; when unset (default) a single searchable prim path is used. */
+  IO_HANDLER_USD_PRIM_PATH_MASK_MODE = 1 << 1,
+  /** When set on a USD #CollectionImport, drawing of the stage in the viewport is suppressed. */
+  IO_HANDLER_USD_DISPLAY_DISABLED = 1 << 2,
+  /** When set on a USD #CollectionImport, live changes to the stage file refresh the display. */
+  IO_HANDLER_USD_AUTO_UPDATE = 1 << 3,
 };
 ENUM_OPERATORS(IOHandlerPanelFlag)
 
@@ -152,7 +161,15 @@ struct CollectionImport {
   IDProperty *import_properties = nullptr;
   uint32_t flag = 0;
 
-  uint32_t _pad0 = {};
+  /** Viewport draw mode: 0=solid, 1=material. */
+  short draw_mode = 0;
+  /** #USD_DIRECT_PURPOSE_* bits to display; never 0. */
+  short display_purpose = USD_DIRECT_PURPOSE_RENDER;
+  USDTimeMapping time_mapping;
+
+  /** Runtime-only USD prim path search cache for the importer's filepath. */
+  ListBaseT<CacheObjectPath> prim_paths = {nullptr, nullptr};
+  char prim_paths_stage_filepath[/*FILE_MAX*/ 1024] = "";
 
   /* Keep last. */
   bke::CollectionImportRuntime *runtime = nullptr;

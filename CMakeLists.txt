@@ -452,6 +452,19 @@ option(WITH_ALEMBIC "Enable Alembic Support" ON)
 # Universal Scene Description support
 option(WITH_USD "Enable Universal Scene Description (USD) Support" ON)
 
+# USD Direct Viewport (native USD draw injection)
+# Default ON when USD is enabled. This is also checked against GPU backend availability
+# after the backend options are defined.
+set(_WITH_USD_DIRECT_VIEWPORT_DEFAULT OFF)
+if(WITH_USD)
+  set(_WITH_USD_DIRECT_VIEWPORT_DEFAULT ON)
+endif()
+option(WITH_USD_DIRECT_VIEWPORT "Enable USD Direct Viewport (native USD draw injection into Workbench/EEVEE)" ${_WITH_USD_DIRECT_VIEWPORT_DEFAULT})
+# Auto-disable when USD itself is disabled.
+if(NOT WITH_USD)
+  set(WITH_USD_DIRECT_VIEWPORT OFF CACHE BOOL "Enable USD Direct Viewport (native USD draw injection into Workbench/EEVEE)" FORCE)
+endif()
+
 # MaterialX
 option(WITH_MATERIALX "Enable MaterialX Support" ON)
 
@@ -835,10 +848,15 @@ option(WITH_GPU_BACKEND_TESTS "\
 Enable GPU backend related unit testing"
   OFF
 )
+set(_WITH_GPU_DRAW_TESTS_DEFAULT OFF)
+if(WITH_GTESTS)
+  set(_WITH_GPU_DRAW_TESTS_DEFAULT ON)
+endif()
 option(WITH_GPU_DRAW_TESTS "\
 Enable GPU drawing related unit testing (draw manager)"
-  OFF
+  ${_WITH_GPU_DRAW_TESTS_DEFAULT}
 )
+unset(_WITH_GPU_DRAW_TESTS_DEFAULT)
 option(WITH_GPU_COMPOSITOR_TESTS "Enable regression testing for GPU compositor" OFF)
 option(WITH_GPU_MESH_PAINT_TESTS "\
 Enable visual render-based regression testing for mesh painting"
@@ -994,6 +1012,24 @@ Use Metal for graphics instead of (or as well as) OpenGL on macOS."
 else()
   set(WITH_METAL_BACKEND OFF)
 endif()
+
+set(_WITH_ANY_GPU_BACKEND OFF)
+if(WITH_OPENGL_BACKEND OR WITH_VULKAN_BACKEND OR WITH_METAL_BACKEND)
+  set(_WITH_ANY_GPU_BACKEND ON)
+endif()
+if(WITH_USD_DIRECT_VIEWPORT AND NOT _WITH_ANY_GPU_BACKEND)
+  set(WITH_USD_DIRECT_VIEWPORT OFF CACHE BOOL "\
+Enable USD Direct Viewport (native USD draw injection into Workbench/EEVEE)"
+    FORCE
+  )
+endif()
+if(WITH_GPU_DRAW_TESTS AND (NOT WITH_GTESTS OR NOT _WITH_ANY_GPU_BACKEND))
+  set(WITH_GPU_DRAW_TESTS OFF CACHE BOOL "\
+Enable GPU drawing related unit testing (draw manager)"
+    FORCE
+  )
+endif()
+unset(_WITH_ANY_GPU_BACKEND)
 
 if(WIN32)
   getDefaultWindowsPrefixBase(CMAKE_GENERIC_PROGRAM_FILES)
@@ -2595,6 +2631,7 @@ if(FIRST_RUN)
   info_cfg_option(WITH_QUADRIFLOW)
   info_cfg_option(WITH_TBB)
   info_cfg_option(WITH_USD)
+  info_cfg_option(WITH_USD_DIRECT_VIEWPORT)
   info_cfg_option(WITH_XR_OPENXR)
 
   info_cfg_text("Compiler Options:")

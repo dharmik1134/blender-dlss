@@ -1,0 +1,31 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 96
+    framesPerSecond = 24
+    metersPerUnit = 1
+    startTimeCode = 0
+    timeCodesPerSecond = 48
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def Mesh "HalfSecondSamples"
+    {
+        double3 xformOp:translate.timeSamples = {
+            0: (0, 0, 0),
+            48: (2, 0, 0),
+            96: (4, 0, 0),
+        }
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        color3f[] primvars:displayColor = [(0.85, 0.55, 0.2)] (
+            interpolation = "constant"
+        )
+        point3f[] points = [(-0.5, 0, 0), (0.5, 0, 0), (0, 1, 0)]
+        uniform token subdivisionScheme = "none"
+    }
+}

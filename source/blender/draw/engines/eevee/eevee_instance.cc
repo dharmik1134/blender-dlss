@@ -15,6 +15,7 @@
 #include "BKE_object.hh"
 #include "BKE_scene.hh"
 
+#include "BLI_assert.hh"
 #include "BLI_rect.hh"
 #include "BLI_time.hh"
 #include "BLI_timecode.hh"
@@ -44,6 +45,9 @@
 #include "draw_debug.hh"
 #include "draw_view_data.hh"
 
+#include <cstdint>
+#include <mutex>
+
 namespace blender::eevee {
 
 CLG_LogRef Instance::log = {"eevee"};
@@ -52,6 +56,68 @@ void *Instance::debug_scope_render_frame = nullptr;
 void *Instance::debug_scope_render_sample = nullptr;
 void *Instance::debug_scope_irradiance_setup = nullptr;
 void *Instance::debug_scope_irradiance_sample = nullptr;
+
+/* -------------------------------------------------------------------- */
+/** \name Surface Provider Registry
+ * \{ */
+
+static std::mutex &eevee_surface_provider_mutex()
+{
+  static std::mutex surface_providers_mutex;
+  return surface_providers_mutex;
+}
+
+static Vector<SurfaceProvider *> &eevee_surface_providers()
+{
+  static Vector<SurfaceProvider *> surface_providers;
+  return surface_providers;
+}
+
+void register_surface_provider(SurfaceProvider *provider)
+{
+  if (provider == nullptr) {
+    return;
+  }
+  std::lock_guard<std::mutex> lock(eevee_surface_provider_mutex());
+  Vector<SurfaceProvider *> &surface_providers = eevee_surface_providers();
+  if (surface_providers.first_index_of_try(provider) == -1) {
+    surface_providers.append(provider);
+  }
+}
+
+void unregister_surface_provider(SurfaceProvider *provider)
+{
+  if (provider == nullptr) {
+    return;
+  }
+  std::lock_guard<std::mutex> lock(eevee_surface_provider_mutex());
+  Vector<SurfaceProvider *> &surface_providers = eevee_surface_providers();
+  const int64_t index = surface_providers.first_index_of_try(provider);
+  if (index != -1) {
+    surface_providers.remove_and_reorder(index);
+  }
+}
+
+Vector<SurfaceProvider *> surface_providers_snapshot()
+{
+  std::lock_guard<std::mutex> lock(eevee_surface_provider_mutex());
+  return eevee_surface_providers();
+}
+
+static uint64_t surface_provider_content_revision_for_scene(
+    const Span<SurfaceProvider *> providers, const Scene *scene)
+{
+  uint64_t revision = 0;
+  for (const SurfaceProvider *provider : providers) {
+    if (provider != nullptr) {
+      revision = revision * 33u ^ uint64_t(std::uintptr_t(provider)) ^
+                 provider->content_revision_for_scene(scene);
+    }
+  }
+  return revision;
+}
+
+/** \} */
 
 /* -------------------------------------------------------------------- */
 /** \name Initialization
@@ -204,6 +270,13 @@ void Instance::init(const int2 &output_res,
       sampling.reset();
     }
     if (is_playback) {
+      sampling.reset();
+    }
+
+    const Vector<SurfaceProvider *> providers = surface_providers_snapshot();
+    const uint64_t external_provider_revision = surface_provider_content_revision_for_scene(
+        providers, scene);
+    if (assign_if_different(external_provider_last_revision_, external_provider_revision)) {
       sampling.reset();
     }
   }
@@ -488,13 +561,31 @@ void Instance::end_sync()
     loaded_shaders |= shaders.static_shaders_wait_ready(request_bits);
   }
 
+  Vector<SurfaceProvider *> surface_providers = surface_providers_snapshot();
+  if (!surface_providers.is_empty()) {
+    bool external_provider_content_changed = false;
+    for (SurfaceProvider *provider : surface_providers) {
+      if (provider != nullptr) {
+        external_provider_content_changed |= provider->prepare_scene_for_draw(scene);
+      }
+    }
+    const uint64_t external_provider_revision = surface_provider_content_revision_for_scene(
+        surface_providers, scene);
+    external_provider_content_changed |= assign_if_different(external_provider_last_revision_,
+                                                             external_provider_revision);
+    if (external_provider_content_changed && is_viewport()) {
+      sampling.reset();
+    }
+  }
+
   /* Reset temporal accumulation if new textures will be loaded this frame to avoid ghosting. */
   if (is_viewport() && manager->has_deferred_textures()) {
     sampling.reset();
   }
 
   velocity.end_sync();
-  volume.end_sync();  /* Needs to be before shadows. */
+  volume.end_sync(); /* Needs to be before shadows. */
+  sync_surface_providers(surface_providers);
   shadows.end_sync(); /* Needs to be before lights. */
   lights.end_sync();
   sampling.end_sync();
@@ -507,6 +598,24 @@ void Instance::end_sync()
   planar_probes.end_sync();
 
   depsgraph_last_update_ = DEG_get_update_count(depsgraph);
+}
+
+void Instance::sync_surface_providers(const Span<SurfaceProvider *> providers)
+{
+  if (providers.is_empty()) {
+    return;
+  }
+
+  BLI_assert(manager != nullptr);
+  if (manager == nullptr) {
+    return;
+  }
+
+  for (SurfaceProvider *provider : providers) {
+    if (provider != nullptr) {
+      provider->sync_and_draw(*manager, *this);
+    }
+  }
 }
 
 void Instance::render_sync()

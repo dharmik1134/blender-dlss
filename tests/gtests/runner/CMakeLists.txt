@@ -35,6 +35,17 @@ blender_src_gtest_ex(
 )
 setup_platform_linker_libs(blender_test)
 
+# Ensure USD Direct libs are linked explicitly if present (fix unresolved symbols on macOS).
+if(TARGET bf_draw_usd_geometry_processor)
+  target_link_libraries(blender_test PRIVATE bf_draw_usd_geometry_processor)
+endif()
+if(TARGET bf_draw_usd_direct_draw)
+  target_link_libraries(blender_test PRIVATE bf_draw_usd_direct_draw)
+endif()
+if(TARGET bf_draw_usd_stage_reader)
+  target_link_libraries(blender_test PRIVATE bf_draw_usd_stage_reader)
+endif()
+
 if(WIN32)
   foreach(_lib ${_test_libs})
     # Both target_link_libraries and target_link_options are required here

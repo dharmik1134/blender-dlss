@@ -6,6 +6,8 @@
  * \ingroup draw_engine
  */
 
+#pragma once
+
 #include "BKE_context.hh"
 #include "BKE_image_gpu.hh"
 
@@ -24,10 +26,40 @@
 #include "GPU_ray_tracing.hh"
 #include <string>
 
+#include <cstdint>
+
 namespace blender::workbench {
 
 using namespace draw;
 using StaticShader = gpu::StaticShader;
+
+class Instance;
+struct SceneState;
+struct SceneResources;
+
+struct SurfaceProvider {
+  virtual uint64_t content_revision_for_scene(const Scene * /*scene*/) const
+  {
+    return 0;
+  }
+  virtual bool prepare_scene_for_draw(Scene * /*scene*/)
+  {
+    return false;
+  }
+  virtual bool prefer_single_sample_for_scene(const Scene * /*scene*/) const
+  {
+    return false;
+  }
+  virtual void sync_and_draw(draw::Manager &manager,
+                             draw::View &view,
+                             SceneState &scene_state,
+                             SceneResources &scene_resources,
+                             Instance &instance) = 0;
+  virtual ~SurfaceProvider() = default;
+};
+
+void register_surface_provider(SurfaceProvider *provider);
+void unregister_surface_provider(SurfaceProvider *provider);
 
 class ShaderCache {
  private:
@@ -337,6 +369,15 @@ class MeshPass : public PassMain {
   PassMain::Sub &get_subpass(eGeometryType geometry_type,
                              const MaterialTexture *texture = nullptr);
 };
+
+using MeshPassDrawCallback = void (*)(MeshPass &mesh_pass, void *user_data);
+void external_draw_to_mesh_pass(Instance &instance,
+                                bool in_front,
+                                bool is_transparent,
+                                bool respect_xray,
+                                MeshPassDrawCallback callback,
+                                void *user_data);
+void external_provider_content_changed(Instance &instance);
 
 enum class StencilBits : uint8_t {
   BACKGROUND = 0,

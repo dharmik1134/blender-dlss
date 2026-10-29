@@ -84,6 +84,11 @@
 
 #include "wm.hh"
 #include "wm_cursors.hh"
+
+#ifdef WITH_USD_DIRECT_VIEWPORT
+#  include "../../draw/engines/usd_direct/usd_direct_job.hh"
+#  include "../../draw/engines/usd_direct/usd_direct_system.hh"
+#endif
 #include "wm_event_system.hh"
 #include "wm_files.hh"
 #include "wm_platform_support.hh"
@@ -212,6 +217,22 @@ static void sound_jack_sync_callback(Main *bmain, int mode, double time)
   }
 }
 
+/** Called for every freed (or remapped) ID: drops notifiers and USD Direct data referencing it. */
+static void wm_id_free_reference(const void *reference)
+{
+#ifdef WITH_USD_DIRECT_VIEWPORT
+  const ID *id = static_cast<const ID *>(reference);
+  if (GS(id->name) == ID_SCE && (id->tag & ID_TAG_COPIED_ON_EVAL) == 0 && BLI_thread_is_main() &&
+      blender::draw::usd_direct::USDDirectSystem::is_initialized())
+  {
+    blender::draw::usd_direct::handle_usd_scene_free(
+        G_MAIN, reinterpret_cast<Scene *>(const_cast<ID *>(id)));
+  }
+#endif
+  /* After the USD Direct release, which may queue notifiers for the Scene. */
+  WM_main_remove_notifier_reference(reference);
+}
+
 void WM_init(bContext *C, int argc, const char **argv)
 {
 
@@ -234,7 +255,7 @@ void WM_init(bContext *C, int argc, const char **argv)
 
   ED_undosys_type_init();
 
-  BKE_library_callback_free_notifier_reference_set(WM_main_remove_notifier_reference);
+  BKE_library_callback_free_notifier_reference_set(wm_id_free_reference);
   BKE_region_callback_free_gizmomap_set(wm_gizmomap_remove);
   BKE_region_callback_refresh_tag_gizmomap_set(WM_gizmomap_tag_refresh);
   BKE_library_callback_remap_editor_id_reference_set(WM_main_remap_editor_id_reference);
@@ -342,6 +363,21 @@ void WM_init(bContext *C, int argc, const char **argv)
   }
 
   bke::subdiv::init();
+
+#ifdef WITH_USD_DIRECT_VIEWPORT
+  /* Initialize USD Direct Viewport system after GPU initialization. */
+  if (!G.background) {
+    try {
+      blender::draw::usd_direct::USDDirectSystem::initialize();
+      blender::draw::usd_direct::USDDirectSystem::get_instance().request_initial_scene_jobs(
+          G_MAIN, G_MAIN->wm.first());
+    }
+    catch (const std::exception &e) {
+      fprintf(stderr, "Warning: USD Direct Viewport initialization failed: %s\n", e.what());
+      /* Continue without USD viewport support */
+    }
+  }
+#endif
 
   ED_spacemacros_init();
 
@@ -555,6 +591,13 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
       }
     }
 
+    /* Kill USD Direct jobs before general job cleanup. */
+#ifdef WITH_USD_DIRECT_VIEWPORT
+    if (blender::draw::usd_direct::USDDirectSystem::is_initialized()) {
+      blender::draw::usd_direct::USDDirectSystem::get_instance().kill_all_jobs(wm);
+    }
+#endif
+
     WM_jobs_kill_all(wm);
 
     for (wmWindow &win : wm->windows) {
@@ -657,6 +700,23 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   wm_clipboard_free();
 
   bke::subdiv::exit();
+
+#ifdef WITH_USD_DIRECT_VIEWPORT
+  /* Shut down USD Direct before #BKE_blender_free unregisters the node types: its material cache
+   * owns Materials outside Main whose node trees still read their node types when freed. The
+   * process-wide caches are freed even if the system was never constructed (background mode). A
+   * GPU context is made active so the cached GPU batches and textures are released safely. */
+  if (gpu_is_init) {
+    DRW_gpu_context_enable_ex(false);
+  }
+  if (blender::draw::usd_direct::USDDirectSystem::is_initialized()) {
+    blender::draw::usd_direct::USDDirectSystem::shutdown(G_MAIN ? G_MAIN->wm.first() : nullptr);
+  }
+  blender::draw::usd_direct::USDDirectSystem::free_process_caches();
+  if (gpu_is_init) {
+    DRW_gpu_context_disable_ex(false);
+  }
+#endif
 
   /* Frees the entire library (#G_MAIN) and space-types. */
   BKE_blender_free();

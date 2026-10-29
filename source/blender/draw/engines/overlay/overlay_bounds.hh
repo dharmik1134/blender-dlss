@@ -16,6 +16,7 @@
 #include "DNA_rigidbody_types.h"
 
 #include "overlay_base.hh"
+#include "overlay_surface_provider.hh"
 
 namespace blender::draw::overlay {
 
@@ -218,6 +219,26 @@ class Bounds : Overlay {
     ps_.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
     ps_.bind_ubo(DRW_CLIPPING_UBO_SLOT, &res.clip_planes_buf);
     res.select_bind(ps_);
+
+    if (!res.is_selection()) {
+      struct BoundsContext : ExternalBoundsContext {
+        CallBuffers &call_buffers;
+
+        BoundsContext(CallBuffers &call_buffers) : call_buffers(call_buffers) {}
+
+        void add_box(const float4x4 &object_to_world, const float4 &color) override
+        {
+          call_buffers.box.append(ExtraInstanceData(object_to_world, color, 1.0f),
+                                  select::SelectMap::select_invalid_id());
+        }
+      } bounds_context(call_buffers_);
+
+      for (SurfaceProvider *provider : surface_providers_snapshot()) {
+        if (provider != nullptr) {
+          provider->sync_bounds(*DRW_manager_get(), state.scene, bounds_context);
+        }
+      }
+    }
 
     call_buffers_.box.end_sync(ps_, res.shapes.cube.get());
     call_buffers_.sphere.end_sync(ps_, res.shapes.empty_sphere.get());

@@ -18,6 +18,7 @@
 #include "BLI_listbase.hh"
 #include "BLI_listbase_iterator.hh"
 #include "BLI_math_vector_types.hh"
+#include "BLI_path_utils.hh"
 
 #include "DNA_image_types.h"
 #include "DNA_material_types.h"
@@ -233,7 +234,9 @@ TEST_F(usd_preview_surface, base_color_and_normal_textures_create_linked_nodes)
   ASSERT_NE(color_tex, nullptr);
   EXPECT_EQ(color_tex->type_legacy, SH_NODE_TEX_IMAGE);
   ASSERT_NE(color_tex->id, nullptr);
-  EXPECT_STREQ(reinterpret_cast<Image *>(color_tex->id)->filepath, color_path.c_str());
+  EXPECT_EQ(BLI_path_cmp_normalized(reinterpret_cast<Image *>(color_tex->id)->filepath,
+                                    color_path.c_str()),
+            0);
 
   bNode *normal_map = linked_from(ntree, principled, "Normal");
   ASSERT_NE(normal_map, nullptr);
@@ -242,7 +245,9 @@ TEST_F(usd_preview_surface, base_color_and_normal_textures_create_linked_nodes)
   ASSERT_NE(normal_tex, nullptr);
   EXPECT_EQ(normal_tex->type_legacy, SH_NODE_TEX_IMAGE);
   ASSERT_NE(normal_tex->id, nullptr);
-  EXPECT_STREQ(reinterpret_cast<Image *>(normal_tex->id)->filepath, normal_path.c_str());
+  EXPECT_EQ(BLI_path_cmp_normalized(reinterpret_cast<Image *>(normal_tex->id)->filepath,
+                                    normal_path.c_str()),
+            0);
 
   /* The images are not in any Main, so the caller owns them. */
   Image *color_image = reinterpret_cast<Image *>(color_tex->id);

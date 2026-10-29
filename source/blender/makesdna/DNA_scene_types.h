@@ -32,6 +32,7 @@
 #include "DNA_listBase.h"
 #include "DNA_scene_enums.h"
 #include "DNA_screen_types.h"
+#include "DNA_usd_types.h"
 #include "DNA_vec_types.h"
 #include "DNA_view3d_types.h"
 
@@ -39,6 +40,7 @@ namespace blender {
 
 struct AnimData;
 struct Brush;
+struct CacheObjectPath;
 struct Collection;
 struct CurveMapping;
 struct CurveProfile;
@@ -3015,6 +3017,10 @@ struct Scene {
   struct SceneEEVEE eevee;
   struct SceneGpencil grease_pencil_settings;
   struct SceneHydra hydra;
+
+  /** Collection with a USD importer drawn as an unselectable background stage. */
+  struct Collection *usd_background_collection = nullptr;
+  void *_pad_usd_collection = nullptr;
 
   bke::SceneRuntime *runtime = nullptr;
 #ifdef __cplusplus

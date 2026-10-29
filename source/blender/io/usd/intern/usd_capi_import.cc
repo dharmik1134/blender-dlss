@@ -16,6 +16,7 @@
 #include "BKE_collection.hh"
 #include "BKE_context.hh"
 #include "BKE_global.hh"
+#include "BKE_idprop.hh"
 #include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
@@ -23,6 +24,7 @@
 #include "BKE_object.hh"
 #include "BKE_report.hh"
 
+#include "BLI_fileops.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix.hh"
 #include "BLI_math_matrix_c.hh"
@@ -73,13 +75,44 @@ static USDStageReader *stage_reader_from_handle(CacheArchiveHandle *handle)
   return reinterpret_cast<USDStageReader *>(handle);
 }
 
-static void gather_objects_paths(const pxr::UsdStageRefPtr &stage,
-                                 ListBaseT<CacheObjectPath> *object_paths)
+static void add_object_paths(const Span<std::string> prim_paths,
+                             ListBaseT<CacheObjectPath> *object_paths)
 {
-  for (const std::string &path : gather_prim_index(stage).prim_paths) {
+  for (const std::string &path : prim_paths) {
     CacheObjectPath *usd_path = MEM_new<CacheObjectPath>("CacheObjectPath");
     STRNCPY(usd_path->path, path.c_str());
     BLI_addtail(object_paths, usd_path);
+  }
+}
+
+static const char *idprop_string_or_empty(const IDProperty *properties, const char *name)
+{
+  if (properties == nullptr) {
+    return "";
+  }
+  IDProperty *prop = IDP_GetPropertyFromGroup(const_cast<IDProperty *>(properties), name);
+  if (prop == nullptr || prop->type != IDP_STRING) {
+    return "";
+  }
+  return IDP_string_get(prop);
+}
+
+static void idprop_set_string(IDProperty *group, const char *prop_id, const char *value)
+{
+  if (group == nullptr) {
+    return;
+  }
+  IDProperty *prop = IDP_GetPropertyFromGroup(group, prop_id);
+  if (prop && prop->type != IDP_STRING) {
+    IDP_FreeFromGroup(group, prop);
+    prop = nullptr;
+  }
+  if (prop == nullptr) {
+    prop = IDP_NewStringMaxSize(value, 1024, prop_id);
+    IDP_AddToGroup(group, prop);
+  }
+  else {
+    IDP_AssignStringMaxSize(prop, value, 1024);
   }
 }
 
@@ -660,7 +693,7 @@ CacheArchiveHandle *USD_create_handle(Main * /*bmain*/,
   USDStageReader *stage_reader = new USDStageReader(stage, params);
 
   if (object_paths) {
-    gather_objects_paths(stage, object_paths);
+    add_object_paths(gather_prim_index(stage).prim_paths, object_paths);
   }
 
   return handle_from_stage_reader(stage_reader);
@@ -673,6 +706,78 @@ void USD_free_handle(CacheArchiveHandle *handle)
     stage_cache_release(stage_reader->stage());
   }
   delete stage_reader;
+}
+
+void USD_collection_importer_stage_populate(ID *owner_id,
+                                            CollectionImport *importer,
+                                            const char *filepath)
+{
+  if (importer == nullptr || !STREQ(importer->fh_idname, "IO_FH_usd")) {
+    return;
+  }
+
+  char abs_filepath[FILE_MAX] = "";
+  if (filepath && filepath[0] != '\0') {
+    STRNCPY(abs_filepath, filepath);
+    BLI_path_abs(abs_filepath,
+                 owner_id ? ID_BLEND_PATH_FROM_GLOBAL(owner_id) :
+                            BKE_main_blendfile_path_from_global());
+  }
+
+  /* The prim-path search list and the default-prim auto-fill are tracked independently. The
+   * search list may legitimately need rebuilding (e.g. after a copy/reload clears the runtime
+   * pointers) without that being a filepath change, whereas the default prim must only be
+   * applied when the filepath actually changes. Conflating the two would re-apply the default
+   * prim whenever the list rebuilds, overwriting a selection the user cleared with X.
+   *
+   * The "applied-for" marker is stored inside import_properties (alongside prim_path_mask)
+   * rather than in a struct field, so it is always copied/persisted together with the value it
+   * guards: collection_importer_copy() deep-copies import_properties but resets the runtime
+   * cache fields, which would otherwise drop a struct-field marker and trigger a re-fill. */
+  const bool list_current = (abs_filepath[0] != '\0' &&
+                             STREQ(importer->prim_paths_stage_filepath, abs_filepath));
+  const char *applied_filepath = idprop_string_or_empty(importer->import_properties,
+                                                        "prim_path_default_filepath");
+  const bool default_current = STREQ(applied_filepath, abs_filepath);
+  if (list_current && default_current) {
+    return;
+  }
+
+  if (!list_current) {
+    BLI_freelistN(&importer->prim_paths);
+    BLI_listbase_clear(&importer->prim_paths);
+    importer->prim_paths_stage_filepath[0] = '\0';
+  }
+
+  if (abs_filepath[0] == '\0' || !BLI_exists(abs_filepath)) {
+    /* Record this (missing) filepath so the default prim is not retried on every redraw. */
+    idprop_set_string(importer->import_properties, "prim_path_default_filepath", abs_filepath);
+    return;
+  }
+
+  const StageAcquireResult acquired = stage_cache_acquire(abs_filepath);
+  if (!acquired.stage) {
+    return;
+  }
+  const PrimIndex index = gather_prim_index(acquired.stage);
+
+  /* Apply the stage's default prim only when the filepath changed since the last fill. After
+   * that the selection is left untouched, so clearing the Stage Prim field with X keeps it
+   * empty (nothing is drawn) until a different stage file is chosen. */
+  if (!default_current) {
+    const bool path_mode = (importer->flag & IO_HANDLER_USD_PRIM_PATH_MASK_MODE) == 0;
+    if (path_mode) {
+      idprop_set_string(
+          importer->import_properties, "prim_path_mask", index.default_prim_path.c_str());
+    }
+    idprop_set_string(importer->import_properties, "prim_path_default_filepath", abs_filepath);
+  }
+
+  if (!list_current) {
+    add_object_paths(index.prim_paths, &importer->prim_paths);
+    STRNCPY(importer->prim_paths_stage_filepath, abs_filepath);
+  }
+  stage_cache_release(acquired.stage);
 }
 
 void USD_get_transform(CacheReader *reader, float4x4 &r_mat_world, float time, float scale)

@@ -3,9 +3,11 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BKE_anim_data.hh"
+#include "BKE_collection.hh"
 #include "BKE_gtest_base.hh"
 #include "BKE_idprop.hh"
 #include "BKE_lib_id.hh"
+#include "BKE_lib_query.hh"
 #include "BKE_main.hh"
 #include "BKE_scene.hh"
 
@@ -13,6 +15,7 @@
 
 #include "DNA_action_types.h"
 #include "DNA_anim_types.h"
+#include "DNA_collection_types.h"
 #include "DNA_scene_types.h"
 #include "DNA_userdef_types.h"
 
@@ -146,6 +149,32 @@ TEST_F(SceneTest, linked_copy_id_remapping)
             &scene_copy->id);
   EXPECT_EQ(IDP_ID_get(IDP_GetPropertyFromGroup(action_idgroup_copy, idp_action2action_name)),
             &action_copy->id);
+}
+
+TEST_F(SceneTest, usd_background_collection_is_visited_by_foreach_id_and_cleared_on_delete)
+{
+  Scene *scene = BKE_scene_add(bmain, "Scene");
+  Collection *collection = BKE_collection_add(bmain, nullptr, "UsdBackground");
+  scene->usd_background_collection = collection;
+  id_us_plus(&collection->id);
+
+  int visits = 0;
+  BKE_library_foreach_ID_link(
+      bmain,
+      &scene->id,
+      [&](LibraryIDLinkCallbackData *cb_data) {
+        if (*cb_data->id_pointer == &collection->id) {
+          EXPECT_TRUE(cb_data->cb_flag & IDWALK_CB_USER);
+          visits++;
+        }
+        return IDWALK_RET_NOP;
+      },
+      nullptr,
+      IDWALK_READONLY);
+  EXPECT_EQ(visits, 1);
+
+  BKE_id_delete(bmain, collection);
+  EXPECT_EQ(scene->usd_background_collection, nullptr);
 }
 
 }  // namespace blender::bke::tests

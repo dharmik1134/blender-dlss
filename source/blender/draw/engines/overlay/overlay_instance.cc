@@ -16,6 +16,7 @@
 
 #include "draw_common_c.hh"
 #include "draw_debug.hh"
+#include "draw_manager.hh"
 #include "overlay_instance.hh"
 
 namespace blender::draw::overlay {
@@ -692,6 +693,21 @@ void Instance::object_sync(ObjectRef &ob_ref, Manager &manager)
 
 void Instance::end_sync()
 {
+  /* Let external engines (e.g. USD Direct) add their geometry to the depth pre-pass so the grid
+   * and other depth-tested overlays occlude it. The overlay engine rebuilds depth from this
+   * pre-pass whenever it cannot trust the render engine's depth (e.g. viewport resolution scaling,
+   * the default on hiDPI), and external geometry has no depsgraph object to be picked up by
+   * #object_sync. Runs here, before the shared draw #Manager finishes syncing, so providers can
+   * register resource handles, and before #Resources::end_sync sizes the selection output buffer
+   * from the select-id map, so external selection ids are counted. External content is
+   * regular-layer (not in-front). */
+  regular.prepass.external_sync(*DRW_manager_get(), resources, state);
+
+  /* Let external engines highlight their currently-selected geometry through the outline pass, so
+   * USD Direct content of selected collection-instance Empties gets the standard outline. Only
+   * meaningful in display mode; the outline pass disables itself while drawing for selection. */
+  outline.external_sync(*DRW_manager_get(), resources, state);
+
   origins.end_sync(resources, state);
   resources.end_sync();
 

@@ -1,0 +1,129 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 2
+    framesPerSecond = 24
+    metersPerUnit = 1
+    startTimeCode = 1
+    timeCodesPerSecond = 24
+    upAxis = "Z"
+)
+
+# Drives mesh deformation by animated blend-shape weights alone (no joint motion).
+# Two prims exercise the blend-shape deform path:
+#   1. JointlessSkin  - skeleton with zero joints (caveat-1 jointless edge).
+#   2. StaticJointSkin - skeleton with one joint left at bind/identity (never animated).
+# Both meshes are the same triangle with authored point normals (0,0,1). The blend
+# shape moves point index 2 by (0,0,2), tilting the face so the deformed face normal
+# (0, -0.70710678, 0.70710678) is clearly distinguishable from the stale (0,0,1).
+def SkelRoot "World"
+{
+    def Mesh "JointlessSkin" (
+        prepend apiSchemas = ["SkelBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+        point3f[] points = [(0, 0, 0), (2, 0, 0), (0, 2, 0)]
+        color3f[] primvars:displayColor = [(0.8, 0.2, 0.8)] (
+            interpolation = "constant"
+        )
+        uniform token[] skel:blendShapes = ["RaiseTip"]
+        rel skel:blendShapeTargets = </World/JointlessSkin/RaiseTip>
+        prepend rel skel:skeleton = </World/JointlessSkel>
+        uniform token subdivisionScheme = "none"
+
+        def BlendShape "RaiseTip"
+        {
+            uniform vector3f[] offsets = [(0, 0, 2)]
+            uniform int[] pointIndices = [2]
+        }
+    }
+
+    def Skeleton "JointlessSkel" (
+        prepend apiSchemas = ["SkelBindingAPI"]
+    )
+    {
+        uniform matrix4d[] bindTransforms = []
+        uniform token[] joints = []
+        uniform matrix4d[] restTransforms = []
+        prepend rel skel:animationSource = </World/JointlessSkel/Anim>
+
+        def SkelAnimation "Anim"
+        {
+            uniform token[] blendShapes = ["RaiseTip"]
+            float[] blendShapeWeights.timeSamples = {
+                1: [0.0],
+                2: [1.0],
+            }
+        }
+    }
+
+    def Mesh "StaticJointSkin" (
+        prepend apiSchemas = ["SkelBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+        point3f[] points = [(0, 0, 0), (2, 0, 0), (0, 2, 0)]
+        color3f[] primvars:displayColor = [(0.2, 0.8, 0.8)] (
+            interpolation = "constant"
+        )
+        int[] primvars:skel:jointIndices = [0, 0, 0] (
+            elementSize = 1
+            interpolation = "vertex"
+        )
+        float[] primvars:skel:jointWeights = [1, 1, 1] (
+            elementSize = 1
+            interpolation = "vertex"
+        )
+        uniform token[] skel:blendShapes = ["RaiseTip"]
+        rel skel:blendShapeTargets = </World/StaticJointSkin/RaiseTip>
+        prepend rel skel:skeleton = </World/StaticJointSkel>
+        uniform token subdivisionScheme = "none"
+
+        def BlendShape "RaiseTip"
+        {
+            uniform vector3f[] offsets = [(0, 0, 2)]
+            uniform int[] pointIndices = [2]
+        }
+    }
+
+    def Skeleton "StaticJointSkel" (
+        prepend apiSchemas = ["SkelBindingAPI"]
+    )
+    {
+        uniform matrix4d[] bindTransforms = [( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )]
+        uniform token[] joints = ["Root"]
+        uniform matrix4d[] restTransforms = [( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )]
+        prepend rel skel:animationSource = </World/StaticJointSkel/Anim>
+
+        def SkelAnimation "Anim"
+        {
+            uniform token[] blendShapes = ["RaiseTip"]
+            float[] blendShapeWeights.timeSamples = {
+                1: [0.0],
+                2: [1.0],
+            }
+            uniform token[] joints = ["Root"]
+            quatf[] rotations.timeSamples = {
+                1: [(1, 0, 0, 0)],
+                2: [(1, 0, 0, 0)],
+            }
+            half3[] scales.timeSamples = {
+                1: [(1, 1, 1)],
+                2: [(1, 1, 1)],
+            }
+            float3[] translations.timeSamples = {
+                1: [(0, 0, 0)],
+                2: [(0, 0, 0)],
+            }
+        }
+    }
+}

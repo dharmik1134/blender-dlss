@@ -71,6 +71,14 @@ BLI_STATIC_ASSERT(ARRAY_SIZE(rna_enum_collection_color_items) - 2 == COLLECTION_
 
 #  include "RNA_access.hh"
 
+#  ifdef WITH_USD
+#    include "usd.hh"
+#  endif
+
+#  ifdef WITH_USD_DIRECT_VIEWPORT
+#    include "engines/usd_direct/usd_direct_job.hh"
+#  endif
+
 namespace blender {
 
 static void rna_Collection_all_objects_begin(CollectionPropertyIterator *iter, PointerRNA *ptr)
@@ -491,6 +499,138 @@ static PointerRNA rna_CollectionImport_import_properties_get(PointerRNA *ptr)
   return RNA_pointer_create_discrete(ptr->owner_id, ot->srna, data->import_properties);
 }
 
+static const char *rna_CollectionImport_string_value_from_idprop(CollectionImport *data,
+                                                                 const char *prop_id)
+{
+  if (IDProperty *group = data->import_properties) {
+    IDProperty *path_prop = IDP_GetPropertyFromGroup(group, prop_id);
+    if (path_prop && path_prop->type == IDP_STRING) {
+      return IDP_string_get(path_prop);
+    }
+  }
+  return nullptr;
+}
+
+static void rna_CollectionImport_stage_prim_path_get(PointerRNA *ptr, char *value)
+{
+  CollectionImport *data = reinterpret_cast<CollectionImport *>(ptr->data);
+  const char *value_src = rna_CollectionImport_string_value_from_idprop(data, "prim_path_mask");
+  strcpy(value, value_src ? value_src : "");
+}
+
+static int rna_CollectionImport_stage_prim_path_length(PointerRNA *ptr)
+{
+  CollectionImport *data = reinterpret_cast<CollectionImport *>(ptr->data);
+  const char *value_src = rna_CollectionImport_string_value_from_idprop(data, "prim_path_mask");
+  return value_src ? strlen(value_src) : 0;
+}
+
+static void rna_CollectionImport_stage_prim_path_set(PointerRNA *ptr, const char *value)
+{
+  CollectionImport *data = reinterpret_cast<CollectionImport *>(ptr->data);
+  if (!data->import_properties) {
+    IDPropertyTemplate val{};
+    data->import_properties = IDP_New(IDP_GROUP, &val, "import_properties");
+  }
+  IDProperty *group = data->import_properties;
+  const char *prop_id = "prim_path_mask";
+  const size_t value_maxsize = 1024;
+  IDProperty *prop = IDP_GetPropertyFromGroup(group, prop_id);
+  if (prop && prop->type != IDP_STRING) {
+    IDP_FreeFromGroup(group, prop);
+    prop = nullptr;
+  }
+  if (prop == nullptr) {
+    prop = IDP_NewStringMaxSize(value, value_maxsize, prop_id);
+    IDP_AddToGroup(group, prop);
+  }
+  else {
+    IDP_AssignStringMaxSize(prop, value, value_maxsize);
+  }
+}
+
+static std::optional<std::string> rna_CollectionImport_path(const PointerRNA * /*ptr*/)
+{
+  return "importer";
+}
+
+static void rna_CollectionImport_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+{
+  DEG_id_tag_update(ptr->owner_id, ID_RECALC_SYNC_TO_EVAL);
+  WM_main_add_notifier(NC_SPACE | ND_SPACE_PROPERTIES, nullptr);
+  WM_main_add_notifier(NC_SPACE | ND_SPACE_OUTLINER, nullptr);
+  WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+}
+static void rna_CollectionImport_source_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  rna_CollectionImport_update(bmain, scene, ptr);
+#  ifdef WITH_USD_DIRECT_VIEWPORT
+  blender::draw::usd_direct::handle_usd_source_change(
+      bmain, reinterpret_cast<Collection *>(ptr->owner_id));
+#  endif
+}
+static void rna_CollectionImport_watch_update(Main *bmain, Scene *scene, PointerRNA *ptr)
+{
+  rna_CollectionImport_update(bmain, scene, ptr);
+#  ifdef WITH_USD_DIRECT_VIEWPORT
+  blender::draw::usd_direct::handle_collection_importer_auto_update_change(
+      bmain, reinterpret_cast<Collection *>(ptr->owner_id));
+#  endif
+}
+
+#  ifdef WITH_USD
+static int rna_CollectionImport_display_purpose_get(PointerRNA *ptr)
+{
+  const CollectionImport *data = ptr->data_as<CollectionImport>();
+  /* At least one purpose always reads as selected. */
+  return data->display_purpose == 0 ? USD_DIRECT_PURPOSE_RENDER : data->display_purpose;
+}
+
+static void rna_CollectionImport_display_purpose_set(PointerRNA *ptr, const int value)
+{
+  CollectionImport *data = ptr->data_as<CollectionImport>();
+  data->display_purpose = short(value == 0 ? USD_DIRECT_PURPOSE_RENDER : value);
+}
+
+static int rna_CollectionImport_error_state_get(PointerRNA *ptr)
+{
+  return ptr->data_as<CollectionImport>()->runtime->error_state;
+}
+
+static int rna_CollectionImport_load_state_get(PointerRNA *ptr)
+{
+  return ptr->data_as<CollectionImport>()->runtime->load_state;
+}
+
+static int rna_CollectionImport_loaded_prims_get(PointerRNA *ptr)
+{
+  return ptr->data_as<CollectionImport>()->runtime->loaded_prims;
+}
+
+static int rna_CollectionImport_total_prims_get(PointerRNA *ptr)
+{
+  return ptr->data_as<CollectionImport>()->runtime->total_prims;
+}
+#  endif
+
+static void rna_CollectionImport_prim_paths_begin(CollectionPropertyIterator *iter,
+                                                  PointerRNA *ptr)
+{
+  CollectionImport *data = reinterpret_cast<CollectionImport *>(ptr->data);
+#  ifdef WITH_USD
+  const char *filepath = rna_CollectionImport_string_value_from_idprop(data, "filepath");
+  io::usd::USD_collection_importer_stage_populate(ptr->owner_id, data, filepath);
+#  endif
+  rna_iterator_listbase_begin(iter, ptr, &data->prim_paths, nullptr);
+}
+
+#  ifdef WITH_USD_DIRECT_VIEWPORT
+static void rna_CollectionImport_reload(ID *id, CollectionImport * /*importer*/, Main *bmain)
+{
+  draw::usd_direct::handle_usd_source_reload(bmain, reinterpret_cast<Collection *>(id));
+}
+#  endif
+
 static void rna_CollectionExport_name_set(PointerRNA *ptr, const char *value)
 {
   CollectionExport *data = reinterpret_cast<CollectionExport *>(ptr->data);
@@ -900,6 +1040,58 @@ static void rna_def_collection_child(BlenderRNA *brna)
   RNA_define_lib_overridable(false);
 }
 
+#  ifdef WITH_USD
+static const EnumPropertyItem rna_enum_collection_import_prim_selection_mode_items[] = {
+    {0,
+     "PATH",
+     0,
+     "Path",
+     "Display and import a single prim and its descendants, chosen from a searchable list"},
+    {IO_HANDLER_USD_PRIM_PATH_MASK_MODE,
+     "MASK",
+     0,
+     "Mask",
+     "Display and import prims matching a comma or semicolon separated path filter"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+static const EnumPropertyItem rna_enum_collection_import_purpose_items[] = {
+    {USD_DIRECT_PURPOSE_RENDER, "RENDER", 0, "Render", ""},
+    {USD_DIRECT_PURPOSE_PROXY, "PROXY", 0, "Proxy", ""},
+    {USD_DIRECT_PURPOSE_GUIDE, "GUIDE", 0, "Guide", ""},
+    {USD_DIRECT_PURPOSE_BOUNDS, "BOUNDS", 0, "Bounds", ""},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+static const EnumPropertyItem rna_enum_collection_import_error_state_items[] = {
+    {USD_DIRECT_ERROR_NONE, "NONE", 0, "None", "No USD load error"},
+    {USD_DIRECT_ERROR_FILE_NOT_FOUND,
+     "FILE_NOT_FOUND",
+     0,
+     "File Not Found",
+     "USD file does not exist"},
+    {USD_DIRECT_ERROR_PARSE_ERROR,
+     "PARSE_ERROR",
+     0,
+     "Parse Error",
+     "USD file could not be parsed"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+static const EnumPropertyItem rna_enum_collection_import_load_state_items[] = {
+    {USD_DIRECT_LOAD_IDLE, "IDLE", 0, "Idle", "No USD load status"},
+    {USD_DIRECT_LOAD_LOADING, "LOADING", 0, "Loading", "USD load in progress"},
+    {USD_DIRECT_LOAD_LOADED, "LOADED", 0, "Loaded", "USD load complete"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+static const EnumPropertyItem rna_enum_collection_import_draw_mode_items[] = {
+    {0, "SOLID", 0, "Solid", ""},
+    {1, "MATERIAL", 0, "Material", ""},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+#  endif
+
 static void rna_def_collection_importer_data(BlenderRNA *brna)
 {
   StructRNA *srna;
@@ -907,6 +1099,7 @@ static void rna_def_collection_importer_data(BlenderRNA *brna)
 
   srna = RNA_def_struct(brna, "CollectionImport", nullptr);
   RNA_def_struct_sdna(srna, "CollectionImport");
+  RNA_def_struct_path_func(srna, "rna_CollectionImport_path");
   RNA_def_struct_ui_text(srna, "Collection Import Data", "Importer configured for the collection");
 
   prop = RNA_def_property(srna, "archive_library", PROP_POINTER, PROP_NONE);
@@ -944,7 +1137,119 @@ static void rna_def_collection_importer_data(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "File Path", "The file path used for importing");
   RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
   RNA_def_property_editable_func(prop, "rna_CollectionImport_filepath_is_editable");
-  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_PROPERTIES, nullptr);
+  RNA_def_property_update(
+      prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_CollectionImport_source_update");
+
+#  ifdef WITH_USD
+  prop = RNA_def_property(srna, "prim_selection_mode", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_bitflag_sdna(prop, nullptr, "flag");
+  RNA_def_property_enum_items(prop, rna_enum_collection_import_prim_selection_mode_items);
+  RNA_def_property_ui_text(
+      prop, "Prim Selection", "How to choose which USD prims to display and import");
+  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  RNA_def_property_update(
+      prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_CollectionImport_source_update");
+
+  prop = RNA_def_property(srna, "stage_prim_path", PROP_STRING, PROP_NONE);
+  RNA_def_property_string_funcs(prop,
+                                "rna_CollectionImport_stage_prim_path_get",
+                                "rna_CollectionImport_stage_prim_path_length",
+                                "rna_CollectionImport_stage_prim_path_set");
+  RNA_def_property_string_maxlength(prop, 1024);
+  RNA_def_property_ui_text(
+      prop, "Stage Prim", "USD prim path to import/display from this collection importer");
+  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  RNA_def_property_update(
+      prop, NC_SPACE | ND_SPACE_PROPERTIES, "rna_CollectionImport_source_update");
+
+  prop = RNA_def_property(srna, "draw_mode", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "draw_mode");
+  RNA_def_property_enum_items(prop, rna_enum_collection_import_draw_mode_items);
+  RNA_def_property_ui_text(prop, "Draw Mode", "Viewport draw mode for USD collection importer");
+  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_CollectionImport_source_update");
+
+  prop = RNA_def_property(srna, "display_disabled", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", IO_HANDLER_USD_DISPLAY_DISABLED);
+  RNA_def_property_ui_text(prop, "Disable Display", "Suppress drawing of the USD stage");
+  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_CollectionImport_source_update");
+
+  prop = RNA_def_property(srna, "auto_update", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", IO_HANDLER_USD_AUTO_UPDATE);
+  RNA_def_property_ui_text(
+      prop, "Auto Update", "Automatically refresh the USD stage from live changes");
+  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_CollectionImport_watch_update");
+
+  prop = RNA_def_property(srna, "display_purpose", PROP_ENUM, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_ENUM_FLAG);
+  RNA_def_property_enum_sdna(prop, nullptr, "display_purpose");
+  RNA_def_property_enum_items(prop, rna_enum_collection_import_purpose_items);
+  RNA_def_property_enum_default(prop, USD_DIRECT_PURPOSE_RENDER);
+  RNA_def_property_enum_funcs(prop,
+                              "rna_CollectionImport_display_purpose_get",
+                              "rna_CollectionImport_display_purpose_set",
+                              nullptr);
+  RNA_def_property_ui_text(prop, "Purpose", "Purpose filters used for display");
+  RNA_def_property_flag(prop, PROP_NO_DEG_UPDATE);
+  RNA_def_property_update(prop, NC_SPACE | ND_SPACE_VIEW3D, "rna_CollectionImport_source_update");
+
+  /* Load status lives in the runtime struct, so it is exposed through getters only. */
+  prop = RNA_def_property(srna, "error_state", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, rna_enum_collection_import_error_state_items);
+  RNA_def_property_enum_funcs(prop, "rna_CollectionImport_error_state_get", nullptr, nullptr);
+  RNA_def_property_ui_text(prop, "Error State", "Last USD load error");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
+  prop = RNA_def_property(srna, "load_state", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, rna_enum_collection_import_load_state_items);
+  RNA_def_property_enum_funcs(prop, "rna_CollectionImport_load_state_get", nullptr, nullptr);
+  RNA_def_property_ui_text(prop, "Load State", "Current USD load status");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
+  prop = RNA_def_property(srna, "loaded_prims", PROP_INT, PROP_NONE);
+  RNA_def_property_int_funcs(prop, "rna_CollectionImport_loaded_prims_get", nullptr, nullptr);
+  RNA_def_property_ui_text(
+      prop, "Loaded Prims", "Number of USD mesh prims loaded by the current or last load");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
+  prop = RNA_def_property(srna, "total_prims", PROP_INT, PROP_NONE);
+  RNA_def_property_int_funcs(prop, "rna_CollectionImport_total_prims_get", nullptr, nullptr);
+  RNA_def_property_ui_text(
+      prop, "Total Prims", "Total number of USD mesh prims reported by the current or last load");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
+  prop = RNA_def_property(srna, "prim_paths", PROP_COLLECTION, PROP_NONE);
+  RNA_def_property_collection_sdna(prop, nullptr, "prim_paths", nullptr);
+  RNA_def_property_collection_funcs(prop,
+                                    "rna_CollectionImport_prim_paths_begin",
+                                    "rna_iterator_listbase_next",
+                                    "rna_iterator_listbase_end",
+                                    "rna_iterator_listbase_get",
+                                    nullptr,
+                                    nullptr,
+                                    nullptr,
+                                    nullptr);
+  RNA_def_property_struct_type(prop, "CacheObjectPath");
+  RNA_def_property_ui_text(
+      prop, "USD Prim Paths", "Paths of the prims inside the USD stage (for UI search)");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+
+  prop = RNA_def_property(srna, "time_mapping", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "time_mapping");
+  RNA_def_property_struct_type(prop, "USDTimeMapping");
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
+  RNA_def_property_ui_text(
+      prop, "Time Mapping", "Timeline mapping mode for USD collection instances");
+
+#    ifdef WITH_USD_DIRECT_VIEWPORT
+  FunctionRNA *func = RNA_def_function(srna, "reload", "rna_CollectionImport_reload");
+  RNA_def_function_ui_description(func,
+                                  "Discard the cached USD stage and reload the source from disk");
+  RNA_def_function_flag(func, FUNC_USE_SELF_ID | FUNC_USE_MAIN);
+#    endif
+#  endif
 }
 
 static void rna_def_collection_exporter_data(BlenderRNA *brna)

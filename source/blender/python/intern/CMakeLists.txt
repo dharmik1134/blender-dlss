@@ -328,6 +328,10 @@ if(WITH_USD)
   )
 endif()
 
+if(WITH_USD_DIRECT_VIEWPORT)
+  add_definitions(-DWITH_USD_DIRECT_VIEWPORT)
+endif()
+
 if(WITH_XR_OPENXR)
   add_definitions(-DWITH_XR_OPENXR)
 endif()

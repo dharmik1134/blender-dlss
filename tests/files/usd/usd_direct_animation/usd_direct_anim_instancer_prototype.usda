@@ -1,0 +1,42 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 2
+    framesPerSecond = 24
+    metersPerUnit = 1
+    startTimeCode = 1
+    timeCodesPerSecond = 24
+    upAxis = "Z"
+)
+
+def Xform "World"
+{
+    def PointInstancer "Instancer"
+    {
+        point3f[] positions = [(1, 0, 0), (3, 0, 0)]
+        point3f[] positions.timeSamples = {
+            1: [(1, 0, 0), (3, 0, 0)],
+            2: [(10, 0, 0), (30, 0, 0)],
+        }
+        int[] protoIndices = [0, 0]
+        rel prototypes = </World/Instancer/Prototypes/AnimatedProto>
+
+        def Xform "Prototypes"
+        {
+            def Mesh "AnimatedProto"
+            {
+                int[] faceVertexCounts = [3]
+                int[] faceVertexIndices = [0, 1, 2]
+                color3f[] primvars:displayColor = [(0.2, 0.7, 0.9)] (
+                    interpolation = "constant"
+                )
+                point3f[] points = [(-0.5, 0, 0), (0.5, 0, 0), (0, 1, 0)]
+                point3f[] points.timeSamples = {
+                    1: [(-0.5, 0, 0), (0.5, 0, 0), (0, 1, 0)],
+                    2: [(-0.5, 0, 0), (0.5, 0, 0), (0, 3, 0)],
+                }
+                uniform token subdivisionScheme = "none"
+            }
+        }
+    }
+}

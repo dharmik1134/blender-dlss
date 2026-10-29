@@ -1579,7 +1579,11 @@ static GPUPass *pass_replacement_cb(void *void_thunk, GPUMaterial *mat)
 
 static void store_node_tree_errors(GPUMaterialFromNodeTreeResult &material_from_tree)
 {
-  Depsgraph *depsgraph = DRW_context_get()->depsgraph;
+  const DRWContext *draw_ctx = DRW_context_get();
+  if (draw_ctx == nullptr) {
+    return;
+  }
+  Depsgraph *depsgraph = draw_ctx->depsgraph;
   if (!depsgraph) {
     return;
   }

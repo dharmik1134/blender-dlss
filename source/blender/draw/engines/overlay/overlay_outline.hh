@@ -10,6 +10,7 @@
 
 #include "overlay_base.hh"
 #include "overlay_grease_pencil.hh"
+#include "overlay_surface_provider.hh"
 
 #include "draw_common.hh"
 
@@ -199,6 +200,47 @@ class Outline : Overlay {
       }
       default:
         break;
+    }
+  }
+
+  /**
+   * Let external engines (e.g. USD Direct) add their currently-selected geometry to the outline
+   * pre-pass so it receives the standard selection outline. Must run during the overlay engine's
+   * end-sync, while the shared draw #Manager is still syncing, so providers can register resource
+   * handles. Only runs in display mode; in selection mode the outline pass is disabled. External
+   * geometry has no depsgraph object, so it is drawn with a manually-registered resource handle
+   * and the mesh outline shader (which only needs a `pos` attribute and the model matrix); its
+   * object infos are flagged selected, and active when the provider says so.
+   */
+  void external_sync(Manager &manager, Resources & /*res*/, const State &state)
+  {
+    if (!enabled_) {
+      return;
+    }
+
+    struct Context : public SurfaceHighlightContext {
+      Manager &manager;
+      PassMain::Sub &mesh_ps;
+      Context(Manager &manager, PassMain::Sub &mesh_ps) : manager(manager), mesh_ps(mesh_ps) {}
+      void draw(draw::Batch *batch, const float4x4 &transform, const bool is_active) override
+      {
+        if (batch == nullptr) {
+          return;
+        }
+        const ResourceHandle handle = manager.resource_handle(transform);
+        /* Loose-matrix handles default to #OBJECT_NO_INFO, which has every flag bit set. */
+        manager.infos_buf.current()[handle.index()].flag = is_active ?
+                                                               (eObjectInfoFlag::OBJECT_SELECTED |
+                                                                eObjectInfoFlag::OBJECT_ACTIVE) :
+                                                               eObjectInfoFlag::OBJECT_SELECTED;
+        mesh_ps.draw(batch, ResourceHandleRange(handle));
+      }
+    } context(manager, *prepass_mesh_ps_);
+
+    for (SurfaceProvider *provider : surface_providers_snapshot()) {
+      if (provider != nullptr) {
+        provider->sync_selection_highlight(manager, state.scene, context);
+      }
     }
   }
 

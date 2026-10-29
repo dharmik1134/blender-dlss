@@ -177,6 +177,7 @@ class Manager {
   ResourceHandle resource_handle(const float4x4 &model_matrix,
                                  const float3 &bounds_center,
                                  const float3 &bounds_half_extent);
+  ResourceHandleRange resource_handle_range(ResourceHandle first_handle, uint len);
   /**
    * Get resource id for particle system. The draw-calls for this resource won't be culled. The
    * associated object info will contain the info from its parent object.
@@ -461,6 +462,15 @@ inline ResourceHandle Manager::resource_handle(const float4x4 &model_matrix,
   bounds_buf.current().get_or_resize(resource_len_).sync(bounds_center, bounds_half_extent);
   infos_buf.current().get_or_resize(resource_len_).sync();
   return ResourceHandle(resource_len_++, false);
+}
+
+inline ResourceHandleRange Manager::resource_handle_range(const ResourceHandle first_handle,
+                                                          const uint len)
+{
+  BLI_assert(first_handle.is_valid());
+  BLI_assert(len > 0);
+  BLI_assert(first_handle.index() + len <= resource_len_);
+  return ResourceHandleRange(first_handle, len);
 }
 
 inline ResourceHandle Manager::resource_handle_for_psys(const ObjectRef &ref,

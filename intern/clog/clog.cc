@@ -877,7 +877,11 @@ void CLG_init()
 
 void CLG_exit()
 {
+  if (g_ctx == nullptr) {
+    return;
+  }
   CLG_ctx_free(g_ctx);
+  g_ctx = nullptr;
 }
 
 void CLG_output_set(void *file_handle)

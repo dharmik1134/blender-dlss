@@ -59,6 +59,7 @@ static PyStructSequence_Field app_builtopts_info_fields[] = {
     {"openvdb", nullptr},
     {"alembic", nullptr},
     {"usd", nullptr},
+    {"usd_direct_viewport", nullptr},
     {"fluid", nullptr},
     {"xr_openxr", nullptr},
     {"opentimelineio", nullptr},
@@ -298,6 +299,12 @@ static PyObject *make_builtopts_info()
 #endif
 
 #ifdef WITH_USD
+  SetObjIncref(Py_True);
+#else
+  SetObjIncref(Py_False);
+#endif
+
+#ifdef WITH_USD_DIRECT_VIEWPORT
   SetObjIncref(Py_True);
 #else
   SetObjIncref(Py_False);

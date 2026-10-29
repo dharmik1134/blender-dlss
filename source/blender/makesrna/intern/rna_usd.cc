@@ -15,7 +15,14 @@
 
 #ifdef RNA_RUNTIME
 
+#  include "DNA_ID_enums.h"
+#  include "DNA_collection_types.h"
 #  include "DNA_object_types.h"
+#  include "DNA_scene_types.h"
+#  include "DNA_usd_types.h"
+
+#  include "DEG_depsgraph.hh"
+
 #  include "WM_api.hh"
 
 #  include "usd_api_hook.hh"
@@ -23,6 +30,52 @@
 namespace blender {
 
 using namespace io::usd;
+
+static std::optional<std::string> rna_USDTimeMapping_path(const PointerRNA *ptr)
+{
+  if (ptr->owner_id == nullptr || ptr->data == nullptr) {
+    return std::nullopt;
+  }
+
+  const USDTimeMapping *time_mapping = static_cast<const USDTimeMapping *>(ptr->data);
+
+  switch (GS(ptr->owner_id->name)) {
+    case ID_OB: {
+      const Object *object = reinterpret_cast<const Object *>(ptr->owner_id);
+      if (&object->usd_time_mapping == time_mapping) {
+        return "usd_time_mapping";
+      }
+      break;
+    }
+    case ID_GR: {
+      const Collection *collection = reinterpret_cast<const Collection *>(ptr->owner_id);
+      if (collection->importer && &collection->importer->time_mapping == time_mapping) {
+        return "importer.time_mapping";
+      }
+      break;
+    }
+    default:
+      break;
+  }
+
+  return std::nullopt;
+}
+
+static void rna_USDTimeMapping_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+{
+  ID *owner_id = ptr->owner_id;
+  if (owner_id == nullptr) {
+    return;
+  }
+
+  if (ELEM(GS(owner_id->name), ID_OB, ID_GR)) {
+    DEG_id_tag_update(owner_id, ID_RECALC_GEOMETRY);
+  }
+  /* USD Direct resamples animated prims at the remapped time on the next viewport draw, so only
+   * a redraw is needed. Unlike an RNA `noteflag`, which references the owner ID, a null reference
+   * is not filtered out by the window manager for #NC_SPACE notifiers. */
+  WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+}
 
 static StructRNA *rna_USDHook_refine(PointerRNA *ptr)
 {
@@ -126,7 +179,57 @@ static StructRNA *rna_USDHook_register(Main *bmain,
 
 #else
 
+#  include "DNA_usd_types.h"
+
 namespace blender {
+
+static void rna_def_usd_time_mapping(BlenderRNA *brna)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  static const EnumPropertyItem mapping_mode_items[] = {
+      {USD_TIME_MAPPING_MODE_FRAME, "FRAME", 0, "Frame", "Map scene frames to USD frames"},
+      {USD_TIME_MAPPING_MODE_SECONDS,
+       "SECONDS",
+       0,
+       "Seconds",
+       "Map scene frames to seconds using the scene frame rate"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
+  srna = RNA_def_struct(brna, "USDTimeMapping", nullptr);
+  RNA_def_struct_sdna(srna, "USDTimeMapping");
+  RNA_def_struct_ui_text(srna, "USD Time Mapping", "Timeline mapping settings for USD playback");
+  RNA_def_struct_path_func(srna, "rna_USDTimeMapping_path");
+
+  prop = RNA_def_property(srna, "mapping_mode", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "mode");
+  RNA_def_property_enum_items(prop, mapping_mode_items);
+  RNA_def_property_ui_text(prop, "Mapping Mode", "How Blender timeline frames map to USD time");
+  RNA_def_property_update(prop, 0, "rna_USDTimeMapping_update");
+
+  prop = RNA_def_property(srna, "frame_offset", PROP_FLOAT, PROP_TIME);
+  RNA_def_property_float_sdna(prop, nullptr, "frame_offset");
+  RNA_def_property_ui_text(prop, "Frame Offset", "Additive USD frame/time offset");
+  RNA_def_property_update(prop, 0, "rna_USDTimeMapping_update");
+
+  prop = RNA_def_property(srna, "speed", PROP_FLOAT, PROP_NONE);
+  RNA_def_property_float_sdna(prop, nullptr, "speed");
+  RNA_def_property_ui_range(prop, -100.0f, 100.0f, 1, 3);
+  RNA_def_property_ui_text(prop, "Speed", "Playback-rate multiplier for USD time");
+  RNA_def_property_update(prop, 0, "rna_USDTimeMapping_update");
+
+  prop = RNA_def_property(srna, "override_frame", PROP_FLOAT, PROP_TIME);
+  RNA_def_property_float_sdna(prop, nullptr, "override_frame");
+  RNA_def_property_ui_text(prop, "Override Frame", "Explicit USD frame/time to sample");
+  RNA_def_property_update(prop, 0, "rna_USDTimeMapping_update");
+
+  prop = RNA_def_property(srna, "use_override", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_boolean_sdna(prop, nullptr, "flag", USD_TIME_MAPPING_USE_OVERRIDE);
+  RNA_def_property_ui_text(prop, "Override Frame", "Use the explicit override frame/time");
+  RNA_def_property_update(prop, 0, "rna_USDTimeMapping_update");
+}
 
 static void rna_def_usd_hook(BlenderRNA *brna)
 {
@@ -165,6 +268,7 @@ static void rna_def_usd_hook(BlenderRNA *brna)
 
 void RNA_def_usd(BlenderRNA *brna)
 {
+  rna_def_usd_time_mapping(brna);
   rna_def_usd_hook(brna);
 }
 

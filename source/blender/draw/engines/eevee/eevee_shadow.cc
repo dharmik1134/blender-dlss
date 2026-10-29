@@ -790,6 +790,31 @@ void ShadowModule::sync_object(const ObjectHandle &ob_handle,
   }
 }
 
+void ShadowModule::sync_external_resource(const ResourceHandleRange &resource_handle,
+                                          const bool is_alpha_blend,
+                                          const bool has_transparent_shadows)
+{
+  if (!resource_handle.is_valid()) {
+    return;
+  }
+
+  const bool has_jittered_transparency = has_transparent_shadows && data_.use_jitter;
+  const IndexRange raw_range = resource_handle.id_range();
+  for (const int64_t raw_handle : raw_range) {
+    if (has_jittered_transparency) {
+      jittered_transparent_casters_.append(uint(raw_handle));
+    }
+    else {
+      curr_casters_updated_.append(uint(raw_handle));
+    }
+    curr_casters_.append(uint(raw_handle));
+  }
+
+  if (is_alpha_blend && !inst_.is_baking()) {
+    tilemap_usage_transparent_ps_->draw(box_batch_.get(), resource_handle);
+  }
+}
+
 void ShadowModule::end_sync()
 {
   /* Delete unused shadows first to release tile-maps that could be reused for new lights. */

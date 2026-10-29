@@ -19,6 +19,7 @@
 #include "DNA_action_types.h" /* bAnimVizSettings */
 #include "DNA_defs.h"
 #include "DNA_listBase.h"
+#include "DNA_usd_types.h"
 #include "DNA_vec_defaults.h"
 
 namespace blender {
@@ -630,6 +631,8 @@ struct Object {
   struct SoftBody *soft = nullptr;
   /** Object duplicator for group. */
   struct Collection *instance_collection = nullptr;
+  /** Timeline mapping controls for USD collection-instance playback. */
+  USDTimeMapping usd_time_mapping;
 
   /** If fluidsim enabled, store additional settings. */
   struct FluidsimSettings *fluidsimSettings DNA_DEPRECATED =

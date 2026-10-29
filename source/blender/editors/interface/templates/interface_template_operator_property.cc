@@ -18,6 +18,7 @@
 #include "BLT_translation.hh"
 
 #include "DNA_collection_types.h"
+#include "DNA_object_types.h"
 
 #include "ED_undo.hh"
 
@@ -382,8 +383,12 @@ static void draw_import_properties(bContext *C,
                     "",
                     IFACE_("Select a file..."));
 
-  template_operator_property_buts_draw_single(
-      C, op, layout, BUT_LABEL_ALIGN_NONE, TEMPLATE_OP_PROPS_HIDE_PRESETS);
+  template_operator_property_buts_draw_single(C,
+                                              op,
+                                              layout,
+                                              BUT_LABEL_ALIGN_NONE,
+                                              TEMPLATE_OP_PROPS_HIDE_PRESETS |
+                                                  TEMPLATE_OP_PROPS_ALLOW_UNDO_PUSH);
 }
 
 void template_collection_importer(Layout *layout, bContext *C)
@@ -438,7 +443,22 @@ void template_collection_importer(Layout *layout, bContext *C)
   std::string label(fh->label);
   draw_import_controls(C, *panel.header, label, true);
   if (panel.body) {
-    draw_import_properties(C, *panel.body, fh, importer_ptr, op);
+#ifdef WITH_USD
+    /* The USD import operator draws its own File Path field (and the USD Settings panel after
+     * General), so skip the generic leading File Path that draw_import_properties prepends. */
+    if (STREQ(fh->import_operator, "WM_OT_usd_import")) {
+      template_operator_property_buts_draw_single(C,
+                                                  op,
+                                                  *panel.body,
+                                                  BUT_LABEL_ALIGN_NONE,
+                                                  TEMPLATE_OP_PROPS_HIDE_PRESETS |
+                                                      TEMPLATE_OP_PROPS_ALLOW_UNDO_PUSH);
+    }
+    else
+#endif
+    {
+      draw_import_properties(C, *panel.body, fh, importer_ptr, op);
+    }
   }
 }
 

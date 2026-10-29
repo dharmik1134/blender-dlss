@@ -17,6 +17,7 @@
 #include "overlay_base.hh"
 #include "overlay_grease_pencil.hh"
 #include "overlay_particle.hh"
+#include "overlay_surface_provider.hh"
 
 namespace blender::draw::overlay {
 
@@ -323,6 +324,57 @@ class Prepass : Overlay {
       }
       else {
         pass->draw(geom_single, res_handle, select_id.get());
+      }
+    }
+  }
+
+  /**
+   * Let external engines (e.g. USD Direct) append draws so their geometry occludes depth-tested
+   * overlays such as the grid, and so it becomes selectable. Must run during the overlay engine's
+   * end-sync, while the shared draw #Manager is still syncing. In display mode this adds
+   * depth-only draws; in selection mode it adds conservative-shader draws tagged with the
+   * provider's encoded selection ids so a GPU pick resolves back to external geometry.
+   */
+  void external_sync(Manager &manager, Resources &res, const State &state)
+  {
+    if (!enabled_ || mesh_ps_ == nullptr) {
+      return;
+    }
+
+    Vector<SurfaceProvider *> providers = surface_providers_snapshot();
+
+    if (res.is_selection()) {
+      /* Selection path: external geometry has no depsgraph object, so it must be drawn with the
+       * conservative pos-SSBO shader and an expanded draw call tagged with the provider's encoded
+       * selection id. The provider stays unaware of the overlay/select internals via this
+       * context. */
+      struct Context : public SurfaceSelectionContext {
+        Resources &res;
+        PassMain::Sub &mesh_ps;
+        Context(Resources &res, PassMain::Sub &mesh_ps) : res(res), mesh_ps(mesh_ps) {}
+        void draw(draw::Batch *batch,
+                  const ResourceHandleRange &handle,
+                  uint32_t select_id) override
+        {
+          if (batch == nullptr) {
+            return;
+          }
+          const select::ID id = res.select_id_for_value(select_id);
+          mesh_ps.draw_expand(batch, GPU_PRIM_TRIS, 1, 1, handle, id.get());
+        }
+      } context(res, *mesh_ps_);
+
+      for (SurfaceProvider *provider : providers) {
+        if (provider != nullptr) {
+          provider->sync_selection_prepass(manager, state.scene, context);
+        }
+      }
+      return;
+    }
+
+    for (SurfaceProvider *provider : providers) {
+      if (provider != nullptr) {
+        provider->sync_depth_prepass(manager, state.scene, *mesh_ps_);
       }
     }
   }

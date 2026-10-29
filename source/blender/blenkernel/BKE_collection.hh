@@ -88,6 +88,17 @@ struct CollectionImportRuntime {
   /** The archive library this importer is associated with. Will be null when an import has not
    * occurred yet or has since been cleared. */
   Library *archive_library = nullptr;
+
+  /** Last stage load error (#USD_DIRECT_ERROR_*). Not saved. */
+  short error_state = 0;
+  /** Current stage load status (#USD_DIRECT_LOAD_*). Not saved. */
+  int load_state = 0;
+  /** Number of USD mesh prims loaded by the active or last load. Not saved. */
+  int loaded_prims = 0;
+  /** Total number of USD mesh prims reported by the active or last load. Not saved. */
+  int total_prims = 0;
+  /** Meters per unit of the loaded stage, 0 until known. Not saved. */
+  double meters_per_unit = 0.0;
 };
 
 }  // namespace bke

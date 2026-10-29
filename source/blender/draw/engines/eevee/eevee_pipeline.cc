@@ -537,6 +537,20 @@ PassMain::Sub *ForwardPipeline::material_opaque_add(const Object *ob,
   return &pass->sub(GPU_material_get_name(gpumat));
 }
 
+PassMain::Sub *ForwardPipeline::material_opaque_add(blender::Material *blender_mat,
+                                                    GPUMaterial *gpumat)
+{
+  BLI_assert_msg(GPU_material_flag_get(gpumat, GPU_MATFLAG_TRANSPARENT) == false,
+                 "Forward Transparent should be registered directly without calling "
+                 "PipelineModule::material_add()");
+  /* External (provider-supplied) surfaces have no Blender Object; object-level holdout flags
+   * are not applicable. */
+  has_holdout_ |= GPU_material_flag_get(gpumat, GPU_MATFLAG_HOLDOUT);
+  PassMain::Sub *pass = get_opaque_subpass(blender_mat, gpumat);
+  has_opaque_ = true;
+  return &pass->sub(GPU_material_get_name(gpumat));
+}
+
 void ForwardPipeline::transparent_add(const Object *ob,
                                       const float3 &ob_location,
                                       blender::Material *blender_mat,
@@ -640,6 +654,48 @@ bool ForwardPipeline::use_colored_transparency() const
 {
   /* Holdout also enables transparency since it uses the 4th target. */
   return has_colored_transparency_ || has_holdout_;
+}
+
+/* USD Direct Viewport: external (provider-supplied) transparent materials are submitted directly
+ * with a caller-provided sorting value and deferred texture loading, bypassing the Object-based
+ * #transparent_add() path used by regular EEVEE sync. */
+PassMain::Sub *ForwardPipeline::prepass_transparent_add(blender::Material *blender_mat,
+                                                        GPUMaterial *gpumat,
+                                                        const float sorting_value,
+                                                        const bool deferred_texture_loading)
+{
+  if ((blender_mat->blend_flag & MA_BL_HIDE_BACKFACE) == 0) {
+    return nullptr;
+  }
+  DRWState state = DRW_STATE_WRITE_DEPTH | DRW_STATE_CLIP_CONTROL_UNIT_RANGE |
+                   inst_.film.depth.test_state;
+  if (blender_mat->blend_flag & MA_BL_CULL_BACKFACE) {
+    state |= DRW_STATE_CULL_BACK;
+  }
+  has_transparent_ = true;
+  PassMain::Sub *pass = &transparent_ps_.sub(GPU_material_get_name(gpumat), sorting_value);
+  pass->state_set(state);
+  pass->material_set(
+      *inst_.manager, gpumat, deferred_texture_loading, inst_.anisotropic_filtering);
+  return pass;
+}
+
+PassMain::Sub *ForwardPipeline::material_transparent_add(blender::Material *blender_mat,
+                                                         GPUMaterial *gpumat,
+                                                         const float sorting_value,
+                                                         const bool deferred_texture_loading)
+{
+  DRWState state = DRW_STATE_WRITE_COLOR | DRW_STATE_BLEND_CUSTOM |
+                   DRW_STATE_CLIP_CONTROL_UNIT_RANGE | inst_.film.depth.test_state;
+  if (blender_mat->blend_flag & MA_BL_CULL_BACKFACE) {
+    state |= DRW_STATE_CULL_BACK;
+  }
+  has_transparent_ = true;
+  PassMain::Sub *pass = &transparent_ps_.sub(GPU_material_get_name(gpumat), sorting_value);
+  pass->state_set(state);
+  pass->material_set(
+      *inst_.manager, gpumat, deferred_texture_loading, inst_.anisotropic_filtering);
+  return pass;
 }
 
 void ForwardPipeline::render(View &view,

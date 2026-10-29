@@ -335,6 +335,41 @@ class SCENE_PT_simulation(SceneButtonsPanel, Panel):
         subcol.prop(scene, "simulation_frame_end", text="End")
 
 
+def usd_background_collection_available(context):
+    scene = context.scene
+    return (
+        scene is not None and
+        hasattr(scene, "usd_background_collection") and
+        bpy.app.build_options.usd_direct_viewport
+    )
+
+
+class SCENE_PT_usd_background_collection(SceneButtonsPanel, Panel):
+    bl_label = "USD Background Stage"
+    bl_options = {'DEFAULT_CLOSED'}
+
+    @classmethod
+    def poll(cls, context):
+        return usd_background_collection_available(context)
+
+    def draw(self, context):
+        layout = self.layout
+        layout.use_property_split = True
+        layout.use_property_decorate = False
+
+        scene = context.scene
+        layout.prop(scene, "usd_background_collection", text="Collection")
+
+        collection = scene.usd_background_collection
+        importer = collection.importer if collection is not None else None
+        if importer is not None:
+            col = layout.column()
+            col.enabled = False
+            col.prop(importer, "load_state", text="Status")
+            if importer.error_state != 'NONE':
+                col.prop(importer, "error_state", text="Error", icon='ERROR')
+
+
 class SCENE_PT_rigid_body_world(SceneButtonsPanel, Panel):
     bl_label = "Rigid Body World"
     bl_options = {'DEFAULT_CLOSED'}
@@ -473,6 +508,7 @@ classes = (
     SCENE_UL_keying_set_paths,
     SCENE_PT_context_scene,
     SCENE_PT_scene,
+    SCENE_PT_usd_background_collection,
     SCENE_PT_unit,
     SCENE_PT_physics,
     SCENE_PT_simulation,

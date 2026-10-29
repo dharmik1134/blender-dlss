@@ -94,6 +94,8 @@ class VelocityModule {
   std::array<VelocityGeometryBuf *, 3> geometry_steps;
   /** Number of occupied slot in each `object_steps`. */
   int3 object_steps_usage = int3(0);
+  /** Number of occupied slots in each `geometry_steps`. */
+  int3 geometry_steps_usage = int3(0);
   /** Buffer of all #VelocityIndex used in this frame. Indexed by draw manager resource id. */
   VelocityIndexBuf indirection_buf;
   /** Frame time at which each steps were evaluated. */
@@ -157,6 +159,12 @@ class VelocityModule {
   void begin_sync();
   /** This is the end of the current frame sync. Not the step_sync. */
   void end_sync();
+  bool sync_external_motion(ResourceHandle handle,
+                            const float4x4 &current_transform,
+                            const float4x4 &previous_transform,
+                            const float4x4 &next_transform,
+                            Span<float3> previous_positions = {},
+                            Span<float3> next_positions = {});
 
   template<typename PassType> void bind_resources(PassType &pass)
   {

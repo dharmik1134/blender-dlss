@@ -1,0 +1,99 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    endTimeCode = 2
+    framesPerSecond = 24
+    metersPerUnit = 1
+    startTimeCode = 1
+    timeCodesPerSecond = 24
+    upAxis = "Z"
+)
+
+# Combined blend-shape + skeleton deform fixture.
+#
+# A single skinned triangle is deformed by BOTH animated joint motion AND animated
+# blend-shape weights at the same frame, exercising the order enforced in
+# evaluate_skel_deformation (usd_stage_reader.cc): blend shapes are applied to the bind
+# points first, then the skinning matrix transforms the offset points.
+#
+# Triangle bind points: (0,0,0), (2,0,0), (0,2,0); authored vertex normals (0,0,1).
+# One joint "Root" bound rigidly to all three points, bind/rest at identity.
+# Blend shape "RaiseTip": pointIndices=[2], offsets=[(0,0,2)] -> lifts point 2 in +Z.
+#
+# Animation:
+#   frame 1: weight 0, joint at rest (identity)            -> mesh at bind pose.
+#   frame 2: weight 1, joint rotates 90 deg about +X and   -> combined deform.
+#            translates +5 in X.
+#
+# The joint's 90-deg X rotation is intentionally NON-commutative with the blend-shape
+# Z offset, so offset-then-skin and skin-then-offset land point 2 in different places:
+#   offset-then-skin (correct): (0,2,0)+(0,0,2)=(0,2,2); R_x90 -> (0,-2,2); +T -> (5,-2,2)
+#   skin-then-offset (wrong):   R_x90 (0,2,0)=(0,0,2); +T=(5,0,2); +(0,0,2) -> (5,0,4)
+# The test asserts (5,-2,2), so a swapped order would fail.
+def SkelRoot "World"
+{
+    def Mesh "CombinedSkin" (
+        prepend apiSchemas = ["SkelBindingAPI"]
+    )
+    {
+        int[] faceVertexCounts = [3]
+        int[] faceVertexIndices = [0, 1, 2]
+        normal3f[] normals = [(0, 0, 1), (0, 0, 1), (0, 0, 1)] (
+            interpolation = "vertex"
+        )
+        point3f[] points = [(0, 0, 0), (2, 0, 0), (0, 2, 0)]
+        color3f[] primvars:displayColor = [(0.9, 0.6, 0.2)] (
+            interpolation = "constant"
+        )
+        int[] primvars:skel:jointIndices = [0, 0, 0] (
+            elementSize = 1
+            interpolation = "vertex"
+        )
+        float[] primvars:skel:jointWeights = [1, 1, 1] (
+            elementSize = 1
+            interpolation = "vertex"
+        )
+        uniform token[] skel:blendShapes = ["RaiseTip"]
+        rel skel:blendShapeTargets = </World/CombinedSkin/RaiseTip>
+        prepend rel skel:skeleton = </World/CombinedSkel>
+        uniform token subdivisionScheme = "none"
+
+        def BlendShape "RaiseTip"
+        {
+            uniform vector3f[] offsets = [(0, 0, 2)]
+            uniform int[] pointIndices = [2]
+        }
+    }
+
+    def Skeleton "CombinedSkel" (
+        prepend apiSchemas = ["SkelBindingAPI"]
+    )
+    {
+        uniform matrix4d[] bindTransforms = [( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )]
+        uniform token[] joints = ["Root"]
+        uniform matrix4d[] restTransforms = [( (1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1) )]
+        prepend rel skel:animationSource = </World/CombinedSkel/Anim>
+
+        def SkelAnimation "Anim"
+        {
+            uniform token[] blendShapes = ["RaiseTip"]
+            float[] blendShapeWeights.timeSamples = {
+                1: [0.0],
+                2: [1.0],
+            }
+            uniform token[] joints = ["Root"]
+            quatf[] rotations.timeSamples = {
+                1: [(1, 0, 0, 0)],
+                2: [(0.70710677, 0.70710677, 0, 0)],
+            }
+            half3[] scales.timeSamples = {
+                1: [(1, 1, 1)],
+                2: [(1, 1, 1)],
+            }
+            float3[] translations.timeSamples = {
+                1: [(0, 0, 0)],
+                2: [(5, 0, 0)],
+            }
+        }
+    }
+}

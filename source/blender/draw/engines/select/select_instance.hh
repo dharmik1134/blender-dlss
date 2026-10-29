@@ -142,6 +142,30 @@ struct SelectMap {
     return {id};
   }
 
+  /**
+   * Register a pre-encoded selection id that is not backed by a depsgraph #Object.
+   *
+   * Engines that draw geometry outside the depsgraph (e.g. USD Direct) have no #ObjectRef to
+   * derive a `runtime->select_id` from, but they still allocate their own object/sub-object
+   * encoded selection ids. This variant records such a raw value directly so the GPU read-back
+   * resolves a hit straight to the caller's encoded id. The caller owns the encoding and is
+   * responsible for keeping its object-level ids clear of native #Object select ids.
+   */
+  [[nodiscard]] const ID select_id_for_value(uint encoded_select_id)
+  {
+    if (selection_type == SelectionType::DISABLED) {
+      return {0};
+    }
+
+    uint id = select_id_map.append_and_get_index(encoded_select_id);
+    /* External geometry is never drawn "in front". */
+    in_front_map.append(false);
+#ifndef NDEBUG
+    map_names.append("<external>");
+#endif
+    return {id};
+  }
+
   /* TODO: refactor this method to select::ID::invalid(). */
   /* Load an invalid index that will not write to the output (not selectable). */
   [[nodiscard]] static const ID select_invalid_id()

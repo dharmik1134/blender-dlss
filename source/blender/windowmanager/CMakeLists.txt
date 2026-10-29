@@ -156,6 +156,21 @@ if(WITH_CYCLES)
   add_definitions(-DWITH_CYCLES)
 endif()
 
+if(WITH_USD_DIRECT_VIEWPORT)
+  add_definitions(-DWITH_USD_DIRECT_VIEWPORT)
+  # usd_direct_system.hh pulls in the io/usd stage API.
+  list(APPEND INC_SYS ${USD_INCLUDE_DIRS} ${BOOST_INCLUDE_DIR} ${TBB_INCLUDE_DIRS} ${PYTHON_INCLUDE_DIRS})
+  list(APPEND LIB
+    bf_draw_usd_direct_job
+    bf_draw_usd_direct_system
+    bf_draw_usd_direct_draw
+    bf_draw_usd_material_converter
+    bf_draw_usd_stage_reader
+    bf_draw_usd_resource_cache
+    bf_draw_usd_geometry_processor
+  )
+endif()
+
 if(WITH_OPENGL_BACKEND)
   add_definitions(-DWITH_OPENGL_BACKEND)
 endif()

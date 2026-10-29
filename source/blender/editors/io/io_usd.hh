@@ -14,6 +14,7 @@ struct wmOperatorType;
 
 void WM_OT_usd_export(wmOperatorType *ot);
 void WM_OT_usd_import(wmOperatorType *ot);
+void COLLECTION_OT_usd_importer_reload(wmOperatorType *ot);
 namespace ed::io {
 void usd_file_handler_add();
 }

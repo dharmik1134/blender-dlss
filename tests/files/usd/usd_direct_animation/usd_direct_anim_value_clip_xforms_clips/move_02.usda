@@ -1,0 +1,18 @@
+#usda 1.0
+(
+    endTimeCode = 12
+    startTimeCode = 0
+    timeCodesPerSecond = 24
+    upAxis = "Z"
+)
+
+over "World"
+{
+    over "ClipCube"
+    {
+        double3 xformOp:translate.timeSamples = {
+            0: (10, 0, 0),
+            12: (20, 0, 0),
+        }
+    }
+}

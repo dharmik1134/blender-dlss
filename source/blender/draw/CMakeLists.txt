@@ -302,6 +302,10 @@ set(SRC
   engines/workbench/workbench_shader_shared.hh
 )
 
+if(WITH_USD_DIRECT_VIEWPORT)
+  add_subdirectory(engines/usd_direct)
+endif()
+
 set(LIB
   PRIVATE bf::blenfont
   PRIVATE bf::blenkernel
@@ -323,6 +327,20 @@ set(LIB
   PRIVATE bf::intern::atomic
   PRIVATE bf::dependencies::optional::opensubdiv
 )
+
+if(WITH_USD_DIRECT_VIEWPORT)
+  list(APPEND LIB
+    bf_draw_usd_direct_job
+    bf_draw_usd_direct_system
+    bf_draw_usd_direct_source
+    bf_draw_usd_direct_draw
+    bf_draw_usd_material_converter
+    bf_draw_usd_mesh_convert
+    bf_draw_usd_stage_reader
+    bf_draw_usd_resource_cache
+    bf_draw_usd_geometry_processor
+  )
+endif()
 
 set(SHADER_SRC_DRAW
   intern/shaders/draw_curves_infos.hh
@@ -868,6 +886,12 @@ if(WITH_GTESTS)
         PRIVATE bf::dependencies::optional::vulkan
       )
     endif()
+    if(WITH_USD)
+      add_definitions(-DWITH_USD)
+    endif()
+    if(WITH_USD_DIRECT_VIEWPORT)
+      add_definitions(-DWITH_USD_DIRECT_VIEWPORT)
+    endif()
   endif()
 endif()
 
@@ -881,6 +905,13 @@ if(WITH_GTESTS)
       tests/draw_curves_test.cc
       tests/draw_pass_test.cc
       tests/eevee_test.cc
+      tests/eevee_surface_provider_registry_test.cc
+      tests/usd_material_converter_test.cc
+      tests/usd_mesh_convert_test.cc
+      tests/usd_geometry_processor_test.cc
+      tests/usd_resource_cache_test.cc
+      tests/usd_time_mapping_test.cc
+      tests/usd_direct_source_test.cc
 
       tests/draw_testing.hh
     )
@@ -888,7 +919,25 @@ if(WITH_GTESTS)
       ${INC}
       ../../../intern/ghost
       ../gpu/tests
+      ../io/usd
+      engines/workbench
     )
+    set(TEST_INC_SYS)
+
+    if(WITH_USD)
+      if(USD_INCLUDE_DIRS)
+        list(APPEND TEST_INC ${USD_INCLUDE_DIRS})
+        list(APPEND TEST_INC_SYS ${USD_INCLUDE_DIRS})
+      elseif(USD_INCLUDE_DIR)
+        list(APPEND TEST_INC ${USD_INCLUDE_DIR})
+        list(APPEND TEST_INC_SYS ${USD_INCLUDE_DIR})
+      endif()
+    endif()
+
+    if(PYTHON_INCLUDE_DIRS)
+      list(APPEND TEST_INC_SYS ${PYTHON_INCLUDE_DIRS})
+    endif()
+
     set(TEST_LIB
       ${LIB}
     )
@@ -903,6 +952,18 @@ if(WITH_GTESTS)
     else()
       list(APPEND TEST_LIB gpu_tests)
     endif()
-    blender_add_test_suite_lib(draw "${TEST_SRC}" "${TEST_INC}" "${INC_SYS}" "${TEST_LIB}" "${TEST_COMMON_SRC}")
+    if(WITH_USD_DIRECT_VIEWPORT)
+      list(APPEND TEST_LIB
+        bf_draw_usd_geometry_processor
+        bf_draw_usd_resource_cache
+        bf_draw_usd_direct_source
+        bf_draw_usd_direct_draw
+        bf_draw_usd_material_converter
+        bf_draw_usd_mesh_convert
+        bf_draw_usd_direct_system
+        bf_draw_usd_stage_reader
+      )
+    endif()
+    blender_add_test_suite_lib(draw "${TEST_SRC}" "${TEST_INC}" "${INC_SYS};${TEST_INC_SYS}" "${TEST_LIB}" "${TEST_COMMON_SRC}")
   endif()
 endif()

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstdlib>
 
+#include "DNA_cachefile_types.h"
 #include "DNA_curve_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_scene_types.h"
@@ -19,11 +20,14 @@
 
 #include "MOV_enums.hh"
 
+#include "BLI_listbase.hh"
 #include "BLI_math_rotation_c.hh"
+#include "BLI_string.hh"
 #include "BLI_string_utf8_symbols.hh"
 
 #include "BLT_translation.hh"
 
+#include "BKE_main.hh"
 #include "BKE_paint.hh"
 
 #include "ED_object.hh"
@@ -37,7 +41,6 @@
 /* Include for Bake Options */
 #include "RE_pipeline.h"
 
-#include "WM_api.hh"
 #include "WM_types.hh"
 
 #include "BLI_threads.hh"
@@ -789,6 +792,8 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #  include "ED_uvedit.hh"
 #  include "ED_view3d.hh"
 
+#  include "DNA_collection_types.h"
+
 #  include "DEG_depsgraph.hh"
 #  include "DEG_depsgraph_build.hh"
 #  include "DEG_depsgraph_query.hh"
@@ -806,13 +811,64 @@ static const EnumPropertyItem eevee_resolution_scale_items[] = {
 #    include "ABC_alembic.h"
 #  endif
 
+#  ifdef WITH_USD_DIRECT_VIEWPORT
+#    include "engines/usd_direct/usd_direct_job.hh"
+#  endif
+
 #  include "RE_engine.h"
 
 #  include "ANIM_keyingsets.hh"
 
+#  include "WM_api.hh"
+
 namespace blender {
 
 using nodes::FileOutputItemsAccessor;
+
+#  ifdef WITH_USD
+static bool rna_Scene_usd_background_collection_poll(PointerRNA * /*ptr*/, PointerRNA value)
+{
+  const Collection *collection = static_cast<const Collection *>(value.data);
+  return collection->importer != nullptr && STREQ(collection->importer->fh_idname, "IO_FH_usd");
+}
+
+static void rna_Scene_usd_background_collection_set(PointerRNA *ptr,
+                                                    const PointerRNA value,
+                                                    ReportList *reports)
+{
+  Scene *scene = ptr->data_as<Scene>();
+  Collection *collection = value.data_as<Collection>();
+  if (collection != nullptr && !rna_Scene_usd_background_collection_poll(ptr, value)) {
+    BKE_reportf(reports,
+                RPT_ERROR,
+                "Collection '%s' does not have a USD importer",
+                collection->id.name + 2);
+    return;
+  }
+  if (scene->usd_background_collection != nullptr) {
+    id_us_min(&scene->usd_background_collection->id);
+  }
+  scene->usd_background_collection = collection;
+  if (collection != nullptr) {
+    id_us_plus(&collection->id);
+  }
+}
+
+static void rna_Scene_usd_background_collection_update(Main *bmain,
+                                                       Scene *scene,
+                                                       PointerRNA * /*ptr*/)
+{
+#    ifdef WITH_USD_DIRECT_VIEWPORT
+  /* Without the viewport system the newly referenced source loads right away. */
+  blender::draw::usd_direct::handle_usd_source_change(bmain, scene->usd_background_collection);
+#    else
+  UNUSED_VARS(bmain);
+#    endif
+  DEG_id_tag_update(&scene->id, ID_RECALC_SYNC_TO_EVAL);
+  WM_main_add_notifier(NC_SCENE | ND_RENDER_OPTIONS, scene);
+  WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+}
+#  endif
 
 static int rna_ToolSettings_snap_mode_get(PointerRNA *ptr)
 {
@@ -9519,6 +9575,10 @@ void RNA_def_scene(BlenderRNA *brna)
       "Display and allow setting fractional frame values for the current frame");
   RNA_def_property_update(prop, NC_SCENE | ND_FRAME, "rna_Scene_show_subframe_update");
 
+#  ifdef WITH_USD
+  (void)prop; /* quiet unused warning if WITH_USD only affects definitions above. */
+#  endif
+
   /* Timeline / Time Navigation settings */
   prop = RNA_def_property(srna, "show_keys_from_selected_only", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_negative_sdna(prop, nullptr, "flag", SCE_KEYS_NO_SELONLY);
@@ -9872,6 +9932,21 @@ void RNA_def_scene(BlenderRNA *brna)
   RNA_def_property_pointer_sdna(prop, nullptr, "display");
   RNA_def_property_struct_type(prop, "SceneDisplay");
   RNA_def_property_ui_text(prop, "Scene Display", "Scene display settings for 3D viewport");
+
+#  ifdef WITH_USD
+  prop = RNA_def_property(srna, "usd_background_collection", PROP_POINTER, PROP_NONE);
+  RNA_def_property_struct_type(prop, "Collection");
+  RNA_def_property_flag(prop, PROP_EDITABLE | PROP_ID_REFCOUNT);
+  RNA_def_property_pointer_funcs(prop,
+                                 nullptr,
+                                 "rna_Scene_usd_background_collection_set",
+                                 nullptr,
+                                 "rna_Scene_usd_background_collection_poll");
+  RNA_def_property_ui_text(prop,
+                           "USD Background Collection",
+                           "Collection with a USD importer drawn as an unselectable background");
+  RNA_def_property_update(prop, 0, "rna_Scene_usd_background_collection_update");
+#  endif
 
   /* EEVEE */
   prop = RNA_def_property(srna, "eevee", PROP_POINTER, PROP_NONE);

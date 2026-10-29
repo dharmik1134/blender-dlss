@@ -115,6 +115,10 @@ if(WITH_USD)
   add_definitions(-DWITH_USD)
 endif()
 
+if(WITH_USD_DIRECT_VIEWPORT)
+  add_definitions(-DWITH_USD_DIRECT_VIEWPORT)
+endif()
+
 if(WITH_EXPERIMENTAL_FEATURES)
   add_definitions(-DWITH_SIMULATION_DATABLOCK)
 endif()
@@ -487,6 +491,17 @@ set(LIB
   PUBLIC bf::dependencies::fmt
   PRIVATE bf::nodes::shader
 )
+
+if(WITH_USD_DIRECT_VIEWPORT)
+  list(APPEND LIB
+    bf_draw_usd_direct_job
+    bf_draw_usd_direct_system
+    bf_draw_usd_direct_draw
+    bf_draw_usd_stage_reader
+    bf_draw_usd_geometry_processor
+    bf_draw_usd_resource_cache
+  )
+endif()
 
 blender_add_lib(bf_rna "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 

@@ -25,6 +25,7 @@
 #include "DNA_view3d_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "BLI_listbase.hh"
 #include "BLI_listbase_iterator.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_string_ref.hh"
@@ -58,6 +59,15 @@
 namespace blender {
 
 // static CLG_LogRef LOG = {"blend.doversion"};
+
+static void do_version_usd_time_mapping_defaults(USDTimeMapping &time_mapping)
+{
+  time_mapping.mode = USD_TIME_MAPPING_MODE_FRAME;
+  time_mapping.flag = 0;
+  time_mapping.frame_offset = 0.0f;
+  time_mapping.speed = 1.0f;
+  time_mapping.override_frame = 0.0f;
+}
 
 static void do_version_set_grease_pencil_colors_options_to_inputs(bNodeTree &ntree, bNode &node)
 {
@@ -722,6 +732,17 @@ void blo_do_versions_503(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
           }
         }
       }
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 24)) {
+    for (Collection &collection : bmain->collections) {
+      if (collection.importer != nullptr) {
+        do_version_usd_time_mapping_defaults(collection.importer->time_mapping);
+      }
+    }
+    for (Object &object : bmain->objects) {
+      do_version_usd_time_mapping_defaults(object.usd_time_mapping);
     }
   }
 

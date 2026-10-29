@@ -250,6 +250,8 @@ class ForwardPipeline {
   PassMain::Sub *material_opaque_add(const Object *ob,
                                      blender::Material *blender_mat,
                                      GPUMaterial *gpumat);
+  /* USD Direct Viewport: external (provider-supplied) opaque material without a Blender Object. */
+  PassMain::Sub *material_opaque_add(blender::Material *blender_mat, GPUMaterial *gpumat);
 
   void transparent_add(const Object *ob,
                        const float3 &ob_location,
@@ -257,6 +259,16 @@ class ForwardPipeline {
                        GPUMaterial *gpumat,
                        PassMain::Sub *&r_prepass_subpass,
                        PassMain::Sub *&r_material_subpass);
+
+  /* USD Direct Viewport: external (provider-supplied) transparent material submission. */
+  PassMain::Sub *prepass_transparent_add(blender::Material *blender_mat,
+                                         GPUMaterial *gpumat,
+                                         float sorting_value,
+                                         bool deferred_texture_loading);
+  PassMain::Sub *material_transparent_add(blender::Material *blender_mat,
+                                          GPUMaterial *gpumat,
+                                          float sorting_value,
+                                          bool deferred_texture_loading);
 
   bool use_colored_transparency() const;
 
@@ -925,7 +937,9 @@ class PipelineModule {
     if (GPU_material_flag_get(gpumat, GPU_MATFLAG_RAYCAST)) {
       has_raycast = true;
     }
-    const bool hide_from_raycast = ob->visibility_flag & OB_HIDE_RAYCAST;
+    /* External (provider-supplied) surfaces, e.g. USD Direct geometry, have no Blender Object
+     * and are never hidden from raycast on a per-object basis. */
+    const bool hide_from_raycast = ob && (ob->visibility_flag & OB_HIDE_RAYCAST);
 
     if (probe_capture == MAT_PROBE_REFLECTION) {
       switch (pipeline_type) {

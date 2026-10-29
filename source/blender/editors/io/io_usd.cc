@@ -7,18 +7,25 @@
  */
 
 #ifdef WITH_USD
+#  include "DNA_ID.h"
+#  include "DNA_collection_types.h"
 #  include "DNA_modifier_types.h"
+#  include "DNA_object_types.h"
 #  include "DNA_space_types.h"
 
+#  include "BKE_collection.hh"
 #  include "BKE_context.hh"
 #  include "BKE_file_handler.hh"
 #  include "BKE_report.hh"
 
 #  include "BLI_path_utils.hh"
+#  include "BLI_string.hh"
 #  include "BLI_string_utf8.hh"
+#  include "BLI_vector.hh"
 
 #  include "BLT_translation.hh"
 
+#  include "BKE_main.hh"
 #  include "ED_fileselect.hh"
 #  include "ED_object.hh"
 
@@ -27,6 +34,7 @@
 #  include "RNA_access.hh"
 #  include "RNA_define.hh"
 #  include "RNA_enum_types.hh"
+#  include "RNA_prototypes.hh"
 
 #  include "UI_interface.hh"
 #  include "UI_interface_layout.hh"
@@ -990,6 +998,181 @@ static void wm_usd_import_cancel(bContext * /*C*/, wmOperator *op)
   free_operator_customdata(op);
 }
 
+/* When the active object is an Empty that instances this Collection, return it so its
+ * per-instance time-mapping overrides can be edited alongside the importer defaults. */
+static Object *active_collection_instance_empty(bContext *C, const Collection *collection)
+{
+  Object *active_object = CTX_data_active_object(C);
+  if (active_object == nullptr) {
+    return nullptr;
+  }
+  if (active_object->type != OB_EMPTY) {
+    return nullptr;
+  }
+  if ((active_object->transflag & OB_DUPLICOLLECTION) == 0) {
+    return nullptr;
+  }
+  if (active_object->instance_collection != collection) {
+    return nullptr;
+  }
+  return active_object;
+}
+
+static void draw_usd_import_prim_path_properties(ui::Layout &layout,
+                                                 PointerRNA &importer_ptr,
+                                                 PointerRNA &operator_ptr)
+{
+  ui::Layout &col = layout.column(false);
+  col.separator();
+  col.use_property_split_set(true);
+  /* Match the time-mapping section's decorator column so both halves of the USD Settings
+   * panel share the same label/value split position. */
+  col.use_property_decorate_set(true);
+  col.prop(&importer_ptr, "prim_selection_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  if (RNA_enum_get(&importer_ptr, "prim_selection_mode") == IO_HANDLER_USD_PRIM_PATH_MASK_MODE) {
+    col.prop(&operator_ptr, "prim_path_mask", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+  else {
+    col.prop_search(&importer_ptr,
+                    "stage_prim_path",
+                    &importer_ptr,
+                    "prim_paths",
+                    IFACE_("Stage Prim"),
+                    ICON_NONE);
+  }
+
+  col.prop(&importer_ptr, "draw_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(&importer_ptr, "display_purpose", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(&importer_ptr, "display_disabled", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(&importer_ptr, "auto_update", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+}
+
+/* The mode always comes from the importer. Offset, speed and override come from the active
+ * instancing Empty when there is one (keyable there), else from the importer, which has no
+ * animation data and so gets no keyframe decorators. */
+static void draw_usd_time_mapping_properties(ui::Layout &layout,
+                                             PointerRNA &importer_time_mapping_ptr,
+                                             PointerRNA *object_time_mapping_ptr)
+{
+  ui::Layout &col = layout.column(false);
+  const bool keyable = object_time_mapping_ptr != nullptr;
+  PointerRNA &mapping_ptr = keyable ? *object_time_mapping_ptr : importer_time_mapping_ptr;
+
+  col.separator();
+  col.use_property_split_set(true);
+  col.use_property_decorate_set(keyable);
+
+  col.prop(&importer_time_mapping_ptr, "mapping_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(&mapping_ptr, "frame_offset", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(&mapping_ptr, "speed", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+
+  ui::Layout &row = col.row(true, IFACE_("Override Frame"));
+  ui::Layout &sub = row.row(true);
+  sub.use_property_decorate_set(false);
+  sub.prop(&mapping_ptr, "use_override", UI_ITEM_NONE, "", ICON_NONE);
+  ui::Layout &subsub = sub.row(true);
+  subsub.active_set(RNA_boolean_get(&mapping_ptr, "use_override"));
+  subsub.prop(&mapping_ptr, "override_frame", UI_ITEM_NONE, "", ICON_NONE);
+  if (keyable) {
+    row.decorator(&mapping_ptr, "override_frame", 0);
+  }
+}
+
+static void draw_usd_load_status(ui::Layout &layout, PointerRNA &importer_ptr)
+{
+  ui::Layout &col = layout.column(false);
+  col.separator();
+  col.use_property_split_set(true);
+  col.use_property_decorate_set(false);
+  col.prop(&importer_ptr, "load_state", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  if (RNA_enum_get(&importer_ptr, "error_state") != 0) {
+    col.prop(&importer_ptr, "error_state", UI_ITEM_NONE, std::nullopt, ICON_ERROR);
+  }
+  col.prop(&importer_ptr, "loaded_prims", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.prop(&importer_ptr, "total_prims", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  col.op("COLLECTION_OT_usd_importer_reload", IFACE_("Reload"), ICON_FILE_REFRESH);
+}
+
+/* Draw the collection-importer-only "USD Settings" panel (prim selection + time mapping).
+ * Emitted here, from the operator's own draw callback, so it sits directly after the General
+ * panel rather than below every other operator panel. */
+static void draw_usd_collection_settings_panel(bContext *C,
+                                               ui::Layout &layout,
+                                               wmOperator *op,
+                                               Collection *collection)
+{
+  if (collection->importer == nullptr) {
+    return;
+  }
+  ui::Layout *panel = layout.panel(
+      C, "USD_import_collection_settings", false, IFACE_("USD Settings"));
+  if (panel == nullptr) {
+    return;
+  }
+
+  PointerRNA importer_ptr = RNA_pointer_create_discrete(
+      &collection->id, RNA_CollectionImport, collection->importer);
+  draw_usd_import_prim_path_properties(*panel, importer_ptr, *op->ptr);
+
+  PointerRNA importer_time_mapping_ptr = RNA_pointer_create_discrete(
+      &collection->id, RNA_USDTimeMapping, &collection->importer->time_mapping);
+  PointerRNA object_time_mapping_ptr;
+  PointerRNA *object_time_mapping = nullptr;
+  if (Object *instance_empty = active_collection_instance_empty(C, collection)) {
+    object_time_mapping_ptr = RNA_pointer_create_discrete(
+        &instance_empty->id, RNA_USDTimeMapping, &instance_empty->usd_time_mapping);
+    object_time_mapping = &object_time_mapping_ptr;
+  }
+  draw_usd_time_mapping_properties(*panel, importer_time_mapping_ptr, object_time_mapping);
+  draw_usd_load_status(*panel, importer_ptr);
+}
+
+static bool usd_importer_reload_poll(bContext *C)
+{
+  const Collection *collection = CTX_data_collection(C);
+  return collection != nullptr && collection->importer != nullptr &&
+         STREQ(collection->importer->fh_idname, "IO_FH_usd");
+}
+
+static wmOperatorStatus usd_importer_reload_exec(bContext *C, wmOperator *op)
+{
+  Collection *collection = CTX_data_collection(C);
+  PointerRNA importer_ptr = RNA_pointer_create_discrete(
+      &collection->id, RNA_CollectionImport, collection->importer);
+  FunctionRNA *func = RNA_struct_find_function(importer_ptr.type, "reload");
+  if (func == nullptr) {
+    BKE_report(op->reports, RPT_ERROR, "USD Direct viewport is not available");
+    return OPERATOR_CANCELLED;
+  }
+  ParameterList params;
+  RNA_parameter_list_create(&params, &importer_ptr, func);
+  RNA_function_call(C, op->reports, &importer_ptr, func, &params);
+  RNA_parameter_list_free(&params);
+  WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  return OPERATOR_FINISHED;
+}
+
+void COLLECTION_OT_usd_importer_reload(wmOperatorType *ot)
+{
+  ot->name = "Reload USD Importer";
+  ot->description = "Discard the cached USD stage and reload the source from disk";
+  ot->idname = "COLLECTION_OT_usd_importer_reload";
+
+  ot->exec = usd_importer_reload_exec;
+  ot->poll = usd_importer_reload_poll;
+
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+}
+
+/* A Collection importer's USD Direct viewport draws with these settings. The notifier has no
+ * reference because the 3D view drops #NC_SPACE notifiers that reference a Collection. */
+static void usd_import_viewport_scale_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA *ptr)
+{
+  if (ptr->owner_id != nullptr && GS(ptr->owner_id->name) == ID_GR) {
+    WM_main_add_notifier(NC_SPACE | ND_SPACE_VIEW3D, nullptr);
+  }
+}
+
 static void wm_usd_import_draw(bContext *C, wmOperator *op)
 {
   ui::Layout &layout = *op->layout;
@@ -998,10 +1181,26 @@ static void wm_usd_import_draw(bContext *C, wmOperator *op)
   layout.use_property_split_set(true);
   layout.use_property_decorate_set(false);
 
+  /* A Collection importer owns this operator (owner_id is the Collection). In that case the
+   * prim selection is drawn by the dedicated USD Settings panel below rather than the bare
+   * mask field. The File ▸ Import dialog (no Collection owner) keeps the plain mask field. */
+  Collection *collection_owner = nullptr;
+  if (ptr->owner_id != nullptr && GS(ptr->owner_id->name) == ID_GR) {
+    collection_owner = reinterpret_cast<Collection *>(ptr->owner_id);
+  }
+  const bool is_collection_importer = collection_owner != nullptr;
+
   if (ui::Layout *panel = layout.panel(C, "USD_import_general", false, IFACE_("General"))) {
     ui::Layout *col = &panel->column(false);
 
-    col->prop(ptr, "prim_path_mask", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    if (is_collection_importer) {
+      PointerRNA importer_ptr = RNA_pointer_create_discrete(
+          &collection_owner->id, RNA_CollectionImport, collection_owner->importer);
+      col->prop(&importer_ptr, "filepath", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    }
+    if (!is_collection_importer) {
+      col->prop(ptr, "prim_path_mask", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    }
 
     ui::Layout &sub = col->column(true, IFACE_("Include"));
     sub.prop(ptr, "import_visible_only", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -1012,10 +1211,26 @@ static void wm_usd_import_draw(bContext *C, wmOperator *op)
     col->prop(ptr, "create_collection", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "relative_path", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 
-    col->prop(ptr, "apply_unit_conversion_scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    /* Unit conversion does nothing for a stage already in meters. */
+    const bool stage_in_meters = is_collection_importer &&
+                                 collection_owner->importer->runtime != nullptr &&
+                                 collection_owner->importer->runtime->meters_per_unit == 1.0;
+    if (stage_in_meters) {
+      ui::Layout &row = col->row(false);
+      row.enabled_set(false);
+      uiItemL_respect_property_split(&row, IFACE_("Unit Conversion"), ICON_NONE);
+      row.label(IFACE_("Stage units match scene"), ICON_NONE);
+    }
+    else {
+      col->prop(ptr, "apply_unit_conversion_scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+    }
     col->prop(ptr, "scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "light_intensity_scale", UI_ITEM_NONE, std::nullopt, ICON_NONE);
     col->prop(ptr, "property_import_mode", UI_ITEM_NONE, std::nullopt, ICON_NONE);
+  }
+
+  if (is_collection_importer) {
+    draw_usd_collection_settings_panel(C, layout, op, collection_owner);
   }
 
   if (ui::Layout *panel = layout.panel(C, "USD_import_types", false, IFACE_("Object Types"))) {
@@ -1124,7 +1339,7 @@ void WM_OT_usd_import(wmOperatorType *ot)
   PropertyRNA *prop = RNA_def_string(ot->srna, "filter_glob", "*.usd", 0, "", "");
   RNA_def_property_flag(prop, PROP_HIDDEN);
 
-  RNA_def_float(
+  prop = RNA_def_float(
       ot->srna,
       "scale",
       1.0f,
@@ -1134,6 +1349,7 @@ void WM_OT_usd_import(wmOperatorType *ot)
       "Value by which to enlarge or shrink the objects with respect to the world's origin",
       0.0001f,
       1000.0f);
+  RNA_def_property_update_runtime(prop, usd_import_viewport_scale_update);
 
   RNA_def_boolean(ot->srna,
                   "set_frame_range",
@@ -1310,13 +1526,14 @@ void WM_OT_usd_import(wmOperatorType *ot)
                   "Allow USD primitives to merge with their Xform parent "
                   "if they are the only child in the hierarchy");
 
-  RNA_def_boolean(
+  prop = RNA_def_boolean(
       ot->srna,
       "apply_unit_conversion_scale",
       true,
       "Apply Unit Conversion Scale",
       "Scale the scene objects by the USD stage's meters per unit value. "
       "This scaling is applied in addition to the value specified in the Scale option");
+  RNA_def_property_update_runtime(prop, usd_import_viewport_scale_update);
 }
 
 namespace ed::io {

@@ -2019,6 +2019,22 @@ endif()
 
 
 # ------------------------------------------------------------------------------
+# USD DIRECT VIEWPORT Tests
+# ------------------------------------------------------------------------------
+
+if(WITH_USD_DIRECT_VIEWPORT)
+  add_blender_test(
+    usd_direct_job
+    --python ${CMAKE_CURRENT_LIST_DIR}/usd_direct_job_test.py
+  )
+  add_blender_test(
+    usd_direct_time_mapping_rna
+    --python ${CMAKE_CURRENT_LIST_DIR}/usd_direct_viewport/test_time_mapping_rna.py
+  )
+endif()
+
+
+# ------------------------------------------------------------------------------
 # VIEW LAYER Tests
 # ------------------------------------------------------------------------------
 

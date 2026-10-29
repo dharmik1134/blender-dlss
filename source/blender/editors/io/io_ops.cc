@@ -45,6 +45,7 @@ void ED_operatortypes_io()
 #endif
 #ifdef WITH_USD
   WM_operatortype_append(WM_OT_usd_import);
+  WM_operatortype_append(COLLECTION_OT_usd_importer_reload);
   WM_operatortype_append(WM_OT_usd_export);
   ed::io::usd_file_handler_add();
 #endif

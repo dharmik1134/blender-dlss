@@ -15,6 +15,7 @@
 #include "CLG_log.h"
 
 #include "BLI_string.hh"
+#include "BLI_vector.hh"
 
 #include "BLT_translation.hh"
 
@@ -60,6 +61,10 @@ namespace blender::gpu {
 class WorkInFlight;
 }  // namespace blender::gpu
 
+namespace blender::draw {
+class Manager;
+}  // namespace blender::draw
+
 namespace blender::eevee {
 
 using UniformDataBuf = draw::UniformBuffer<UniformData>;
@@ -102,6 +107,7 @@ class Instance : public DrawEngine {
   static void *debug_scope_irradiance_sample;
 
   uint64_t depsgraph_last_update_ = 0;
+  uint64_t external_provider_last_revision_ = 0;
   bool overlays_enabled_ = false;
   bool skip_render_ = false;
 
@@ -388,6 +394,10 @@ class Instance : public DrawEngine {
    */
   void render_sample();
   void render_read_result(RenderLayer *render_layer, const char *view_name);
+
+  void sync_surface_providers(Span<SurfaceProvider *> providers);
+
+  void mesh_sync(Object *ob, ObjectHandle &ob_handle);
 
   void update_eval_members();
 

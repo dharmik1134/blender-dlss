@@ -43,6 +43,7 @@
 #include "BKE_scene.hh"
 
 #include "DNA_ID.h"
+#include "DNA_cachefile_types.h"
 #include "DNA_collection_types.h"
 #include "DNA_layer_types.h"
 #include "DNA_listBase.h"
@@ -116,6 +117,37 @@ static void collection_gobject_hash_update_object(Collection *collection,
                                                   Object *ob_old,
                                                   CollectionObject *cob);
 static void collection_importer_copy(Collection *collection, const CollectionImport *data);
+
+/**
+ * Files written before the display purpose was stored on the importer have 0 there; derive it from
+ * the import operator's purpose options so that such files keep displaying the same purposes.
+ */
+static void collection_importer_display_purpose_read_fixup(CollectionImport *importer)
+{
+  if (importer->display_purpose != 0) {
+    return;
+  }
+  auto purpose_enabled = [&](const char *name, const bool fallback) {
+    const IDProperty *prop = importer->import_properties ?
+                                 IDP_GetPropertyFromGroup(importer->import_properties, name) :
+                                 nullptr;
+    if (prop == nullptr || !ELEM(prop->type, IDP_BOOLEAN, IDP_INT)) {
+      return fallback;
+    }
+    return (prop->type == IDP_BOOLEAN ? IDP_bool_get(prop) : IDP_int_get(prop)) != 0;
+  };
+  int bits = 0;
+  if (purpose_enabled("import_render", true)) {
+    bits |= USD_DIRECT_PURPOSE_RENDER;
+  }
+  if (purpose_enabled("import_proxy", false)) {
+    bits |= USD_DIRECT_PURPOSE_PROXY;
+  }
+  if (purpose_enabled("import_guide", false)) {
+    bits |= USD_DIRECT_PURPOSE_GUIDE;
+  }
+  importer->display_purpose = short(bits != 0 ? bits : USD_DIRECT_PURPOSE_RENDER);
+}
 static void collection_exporter_copy(Collection *collection, CollectionExport *data);
 
 /** \} */
@@ -314,6 +346,8 @@ void BKE_collection_blend_write_nolib(BlendWriter *writer, Collection *collectio
   writer->write_struct(collection->importer,
                        [](BlendStructWriter<CollectionImport> &struct_writer) {
                          struct_writer.shallow_data.runtime = nullptr;
+                         BLI_listbase_clear(&struct_writer.shallow_data.prim_paths);
+                         struct_writer.shallow_data.prim_paths_stage_filepath[0] = '\0';
                        });
   if (collection->importer && collection->importer->import_properties) {
     IDP_BlendWrite(writer, collection->importer->import_properties);
@@ -389,6 +423,9 @@ void BKE_collection_blend_read_data(BlendDataReader *reader, Collection *collect
 
     BLO_read_struct(reader, IDProperty, &collection->importer->import_properties);
     IDP_BlendDataRead(reader, &collection->importer->import_properties);
+    BLI_listbase_clear(&collection->importer->prim_paths);
+    collection->importer->prim_paths_stage_filepath[0] = '\0';
+    collection_importer_display_purpose_read_fixup(collection->importer);
   }
 
   BLO_read_struct_list(reader, CollectionExport, &collection->exporters);
@@ -602,6 +639,7 @@ void BKE_collection_importer_free_data(CollectionImport *data)
   }
 
   MEM_delete(data->runtime);
+  BLI_freelistN(&data->prim_paths);
 }
 
 void BKE_collection_exporter_free_data(CollectionExport *data)
@@ -1685,6 +1723,12 @@ static void collection_importer_copy(Collection *collection, const CollectionImp
   new_data->flag = data->flag;
   new_data->runtime = MEM_new<bke::CollectionImportRuntime>("CollectionImportRuntime");
   new_data->runtime->archive_library = data->runtime->archive_library;
+  new_data->draw_mode = data->draw_mode;
+  new_data->display_purpose = data->display_purpose;
+  new_data->time_mapping = data->time_mapping;
+  BLI_listbase_clear(&new_data->prim_paths);
+  new_data->prim_paths_stage_filepath[0] = '\0';
+
   collection->importer = new_data;
 }
 

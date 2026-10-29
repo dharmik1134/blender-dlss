@@ -43,11 +43,18 @@
 
 #include "workbench_engine.h" /* Own include. */
 
+#include <cstdint>
+#include <cstdlib>
+#include <mutex>
+
 namespace blender {
 
 namespace workbench {
 
 using namespace draw;
+
+static std::mutex &workbench_surface_provider_mutex();
+static Vector<SurfaceProvider *> &workbench_surface_providers();
 
 class Instance : public DrawEngine {
  private:
@@ -73,8 +80,12 @@ class Instance : public DrawEngine {
 
   /* Used to detect any scene data update. */
   uint64_t depsgraph_last_update_ = 0;
+  uint64_t external_provider_last_revision_ = 0;
 
   const char *hair_buffer_overflow_error_ = nullptr;
+
+  /* Snapshot of external providers for this engine instance lifetime/sync. */
+  Vector<SurfaceProvider *> providers_;
 
  public:
   const DRWContext *draw_ctx = nullptr;
@@ -103,8 +114,32 @@ class Instance : public DrawEngine {
     this->draw_ctx = DRW_context_get();
     bool scene_updated = assign_if_different(depsgraph_last_update_,
                                              DEG_get_update_count(depsgraph));
+    const Scene *scene = DEG_get_evaluated_scene(depsgraph);
+    uint64_t external_provider_revision = 0;
+    bool external_provider_prefers_single_sample = false;
+    {
+      std::lock_guard<std::mutex> lock(workbench_surface_provider_mutex());
+      for (const SurfaceProvider *provider : workbench_surface_providers()) {
+        if (provider != nullptr) {
+          external_provider_revision = external_provider_revision * 33u ^
+                                       uint64_t(std::uintptr_t(provider)) ^
+                                       provider->content_revision_for_scene(scene);
+          external_provider_prefers_single_sample |= provider->prefer_single_sample_for_scene(
+              scene);
+        }
+      }
+    }
+    scene_updated |= assign_if_different(external_provider_last_revision_,
+                                         external_provider_revision);
 
     scene_state_.init(this->draw_ctx, scene_updated, camera_ob);
+    if (external_provider_prefers_single_sample) {
+      scene_state_.draw_aa = false;
+      scene_state_.sample = 0;
+      scene_state_.samples_len = 1;
+      scene_state_.render_finished = false;
+      scene_state_.reset_taa_next_sample = false;
+    }
     shadow_ps_.init(scene_state_, resources_);
     resources_.init(scene_state_, this->draw_ctx);
 
@@ -127,11 +162,45 @@ class Instance : public DrawEngine {
     dof_ps_.sync(resources_, this->draw_ctx);
     anti_aliasing_ps_.sync(scene_state_, resources_);
 
+    /* Snapshot providers under lock so provider list is stable during this sync. */
+    {
+      std::lock_guard<std::mutex> lock(workbench_surface_provider_mutex());
+      providers_ = workbench_surface_providers();
+    }
+
     hair_buffer_overflow_error_ = nullptr;
   }
 
   void end_sync() final
   {
+    draw::Manager &manager = *DRW_manager_get();
+
+    bool external_provider_content_changed = false;
+    for (SurfaceProvider *provider : providers_) {
+      if (provider != nullptr) {
+        external_provider_content_changed |= provider->prepare_scene_for_draw(scene_state_.scene);
+      }
+    }
+    uint64_t external_provider_revision = 0;
+    for (SurfaceProvider *provider : providers_) {
+      if (provider != nullptr) {
+        external_provider_revision = external_provider_revision * 33u ^
+                                     uint64_t(std::uintptr_t(provider)) ^
+                                     provider->content_revision_for_scene(scene_state_.scene);
+      }
+    }
+    external_provider_content_changed |= assign_if_different(external_provider_last_revision_,
+                                                             external_provider_revision);
+    if (external_provider_content_changed) {
+      this->external_provider_content_changed();
+    }
+
+    for (SurfaceProvider *provider : providers_) {
+      if (provider != nullptr) {
+        provider->sync_and_draw(manager, view_, scene_state_, resources_, *this);
+      }
+    }
+
     resources_.material_buf.push_update();
     shadow_ps_.end_sync();
   }
@@ -263,6 +332,42 @@ class Instance : public DrawEngine {
         draw_callback(opaque_ps_.gbuffer_ps_);
       }
     }
+  }
+
+  template<typename F>
+  void external_draw_to_mesh_pass(bool in_front,
+                                  bool is_transparent,
+                                  bool respect_xray,
+                                  F draw_callback)
+  {
+    if ((respect_xray && scene_state_.xray_mode) || is_transparent) {
+      if (in_front) {
+        draw_callback(transparent_ps_.accumulation_in_front_ps_);
+        draw_callback(transparent_depth_ps_.in_front_ps_);
+      }
+      else {
+        draw_callback(transparent_ps_.accumulation_ps_);
+        draw_callback(transparent_depth_ps_.main_ps_);
+      }
+    }
+    else {
+      if (in_front) {
+        draw_callback(opaque_ps_.gbuffer_in_front_ps_);
+      }
+      else {
+        draw_callback(opaque_ps_.gbuffer_ps_);
+      }
+    }
+  }
+
+  void external_provider_content_changed()
+  {
+    scene_state_.sample = 0;
+    scene_state_.render_finished = false;
+    scene_state_.reset_taa_next_sample = true;
+    anti_aliasing_ps_.sync(scene_state_, resources_);
+    anti_aliasing_ps_.setup_view(view_, scene_state_);
+    DRW_viewport_request_redraw();
   }
 
   void draw_mesh(ObjectRef &ob_ref,
@@ -483,6 +588,26 @@ class Instance : public DrawEngine {
     resources_.depth_tx.wrap(depth_tx);
     resources_.color_tx.wrap(color_tx);
 
+    bool external_provider_content_changed = false;
+    for (SurfaceProvider *provider : providers_) {
+      if (provider != nullptr) {
+        external_provider_content_changed |= provider->prepare_scene_for_draw(scene_state_.scene);
+      }
+    }
+    uint64_t external_provider_revision = 0;
+    for (SurfaceProvider *provider : providers_) {
+      if (provider != nullptr) {
+        external_provider_revision = external_provider_revision * 33u ^
+                                     uint64_t(std::uintptr_t(provider)) ^
+                                     provider->content_revision_for_scene(scene_state_.scene);
+      }
+    }
+    external_provider_content_changed |= assign_if_different(external_provider_last_revision_,
+                                                             external_provider_revision);
+    if (external_provider_content_changed) {
+      this->external_provider_content_changed();
+    }
+
     if (scene_state_.render_finished) {
       /* Just copy back the already rendered result */
       anti_aliasing_ps_.draw(
@@ -510,6 +635,8 @@ class Instance : public DrawEngine {
     std::array<double4, 2> clear_colors = {double4(scene_state_.background_color), double4(0.0f)};
     GPU_framebuffer_multi_clear(resources_.clear_fb, clear_colors);
     GPU_framebuffer_clear_depth_stencil(resources_.clear_fb, 1.0f, 0x00);
+
+    resources_.material_buf.push_update();
 
     opaque_ps_.draw(
         manager, view_, resources_, resolution, scene_state_.draw_shadows ? &shadow_ps_ : nullptr);
@@ -603,6 +730,64 @@ DrawEngine *Engine::create_instance()
 {
   return new Instance();
 }
+
+/* -------------------------------------------------------------------- */
+/** \name Surface Provider Registry
+ * \{ */
+
+static std::mutex &workbench_surface_provider_mutex()
+{
+  static std::mutex surface_providers_mutex;
+  return surface_providers_mutex;
+}
+
+static Vector<SurfaceProvider *> &workbench_surface_providers()
+{
+  static Vector<SurfaceProvider *> surface_providers;
+  return surface_providers;
+}
+
+void register_surface_provider(SurfaceProvider *provider)
+{
+  if (provider == nullptr) {
+    return;
+  }
+  std::lock_guard<std::mutex> lock(workbench_surface_provider_mutex());
+  Vector<SurfaceProvider *> &surface_providers = workbench_surface_providers();
+  if (surface_providers.first_index_of_try(provider) == -1) {
+    surface_providers.append(provider);
+  }
+}
+
+void unregister_surface_provider(SurfaceProvider *provider)
+{
+  if (provider == nullptr) {
+    return;
+  }
+  std::lock_guard<std::mutex> lock(workbench_surface_provider_mutex());
+  workbench_surface_providers().remove_first_occurrence_and_reorder(provider);
+}
+
+void external_draw_to_mesh_pass(Instance &instance,
+                                bool in_front,
+                                bool is_transparent,
+                                bool respect_xray,
+                                MeshPassDrawCallback callback,
+                                void *user_data)
+{
+  BLI_assert(callback != nullptr);
+  instance.external_draw_to_mesh_pass(
+      in_front, is_transparent, respect_xray, [&](MeshPass &mesh_pass) {
+        callback(mesh_pass, user_data);
+      });
+}
+
+void external_provider_content_changed(Instance &instance)
+{
+  instance.external_provider_content_changed();
+}
+
+/** \} */
 
 void Engine::free_static()
 {

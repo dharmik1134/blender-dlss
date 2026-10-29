@@ -121,6 +121,10 @@
 #include "ED_view3d.hh"
 #include "ED_view3d_offscreen.hh"
 
+#ifdef WITH_USD_DIRECT_VIEWPORT
+#  include "../../draw/engines/usd_direct/usd_direct_system.hh"
+#endif
+
 #include "NOD_composite.hh"
 
 #include "GHOST_ISystemPaths.hh"
@@ -239,6 +243,12 @@ static BlendFileReadWMSetupData *wm_file_read_setup_wm_init(bContext *C,
    *
    * Code copied from `wm_init_exit.cc`. */
   WM_jobs_kill_all(wm);
+#ifdef WITH_USD_DIRECT_VIEWPORT
+  /* The scenes of the old file are freed without the per-scene USD Direct release. */
+  if (blender::draw::usd_direct::USDDirectSystem::is_initialized()) {
+    blender::draw::usd_direct::USDDirectSystem::get_instance().clear_all_scene_data(wm);
+  }
+#endif
 
   wmWindow *active_win = CTX_wm_window(C);
   for (wmWindow &win : wm->windows) {
@@ -1118,6 +1128,17 @@ bool WM_file_read(bContext *C,
 
       WM_check(C); /* Opens window(s), checks keymaps. */
 
+#ifdef WITH_USD_DIRECT_VIEWPORT
+      if (blender::draw::usd_direct::USDDirectSystem::is_initialized()) {
+        wmWindowManager *wm_after_read = CTX_wm_manager(C);
+        if (wm_after_read == nullptr) {
+          wm_after_read = bmain->wm.first();
+        }
+        blender::draw::usd_direct::USDDirectSystem::get_instance().request_initial_scene_jobs(
+            bmain, wm_after_read);
+      }
+#endif
+
       if (do_history_file_update) {
         wm_history_file_update();
         BKE_blender_project_recent_update(CTX_data_main(C));
@@ -1575,6 +1596,14 @@ void wm_homefile_read_ex(bContext *C,
 
   if (use_data) {
     WM_check(C); /* Opens window(s), checks keymaps. */
+
+#ifdef WITH_USD_DIRECT_VIEWPORT
+    if (blender::draw::usd_direct::USDDirectSystem::is_initialized()) {
+      wmWindowManager *wm = bmain->wm.first();
+      blender::draw::usd_direct::USDDirectSystem::get_instance().request_initial_scene_jobs(bmain,
+                                                                                            wm);
+    }
+#endif
 
     bmain->filepath[0] = '\0';
   }

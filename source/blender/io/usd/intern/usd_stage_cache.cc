@@ -8,6 +8,9 @@
 #include "BLI_map.hh"
 #include "BLI_mutex.hh"
 
+#include <pxr/usd/sdf/layer.h>
+
+#include <set>
 #include <string>
 
 namespace blender::io::usd {
@@ -92,7 +95,15 @@ void stage_cache_reload(const StringRefNull absolute_filepath)
   StageCache &c = cache();
   std::lock_guard lock(c.mutex);
   if (CacheEntry *entry = c.entries.lookup_ptr(std::string(absolute_filepath))) {
-    entry->stage->Reload();
+    /* Force the reload: callers only get here once the file changed, and the layer modification
+     * timestamp can miss quick edits (it has one-second resolution on Windows). */
+    std::set<pxr::SdfLayerHandle> layers;
+    for (const pxr::SdfLayerHandle &layer : entry->stage->GetUsedLayers()) {
+      if (!layer->IsAnonymous()) {
+        layers.insert(layer);
+      }
+    }
+    pxr::SdfLayer::ReloadLayers(layers, true);
   }
 }
 

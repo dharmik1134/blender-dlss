@@ -15,6 +15,8 @@
 namespace blender {
 
 struct bContext;
+struct CollectionImport;
+struct ID;
 struct Mesh;
 struct Object;
 struct ReportList;
@@ -272,6 +274,14 @@ int USD_get_version();
 void USD_path_abs(char *path, const char *basepath, bool for_import);
 
 double get_meters_per_unit(const USDExportParams &params);
+
+/**
+ * Populate USD prim paths and auto-fill default prim when USD stage filepath is set.
+ * Opens the USD stage, reads all prim paths for UI search, and populates the default prim.
+ */
+void USD_collection_importer_stage_populate(ID *owner_id,
+                                            CollectionImport *importer,
+                                            const char *filepath);
 
 };  // namespace io::usd
 

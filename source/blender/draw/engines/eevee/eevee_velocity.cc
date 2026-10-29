@@ -313,6 +313,54 @@ void VelocityModule::geometry_steps_fill()
   }
 
   geometry_map.clear();
+  geometry_steps_usage[step_] = int(dst_ofs);
+}
+
+bool VelocityModule::sync_external_motion(const ResourceHandle handle,
+                                          const float4x4 &current_transform,
+                                          const float4x4 &previous_transform,
+                                          const float4x4 &next_transform,
+                                          const Span<float3> previous_positions,
+                                          const Span<float3> next_positions)
+{
+  if (!handle.is_valid()) {
+    return false;
+  }
+
+  VelocityObjectData &vel = velocity_map.lookup_or_add_default(ObjectKey(-int(handle.index())));
+  vel.obj.resource_index = handle.index();
+  vel.id = 0;
+
+  vel.obj.ofs[STEP_CURRENT] = object_steps_usage[STEP_CURRENT]++;
+  object_steps[STEP_CURRENT]->get_or_resize(vel.obj.ofs[STEP_CURRENT]) = current_transform;
+  vel.obj.ofs[STEP_PREVIOUS] = object_steps_usage[STEP_PREVIOUS]++;
+  object_steps[STEP_PREVIOUS]->get_or_resize(vel.obj.ofs[STEP_PREVIOUS]) = previous_transform;
+  vel.obj.ofs[STEP_NEXT] = object_steps_usage[STEP_NEXT]++;
+  object_steps[STEP_NEXT]->get_or_resize(vel.obj.ofs[STEP_NEXT]) = next_transform;
+
+  vel.geo.ofs = int3(-1);
+  vel.geo.len = int3(-1);
+  vel.geo.do_deform = false;
+
+  if (!previous_positions.is_empty() && previous_positions.size() == next_positions.size()) {
+    const int len = int(previous_positions.size());
+    const int previous_ofs = geometry_steps_usage[STEP_PREVIOUS];
+    const int next_ofs = geometry_steps_usage[STEP_NEXT];
+    for (const int i : previous_positions.index_range()) {
+      geometry_steps[STEP_PREVIOUS]->get_or_resize(previous_ofs +
+                                                   i) = float4(previous_positions[i], 1.0f);
+      geometry_steps[STEP_NEXT]->get_or_resize(next_ofs + i) = float4(next_positions[i], 1.0f);
+    }
+    geometry_steps_usage[STEP_PREVIOUS] += len;
+    geometry_steps_usage[STEP_NEXT] += len;
+    vel.geo.ofs[STEP_PREVIOUS] = previous_ofs;
+    vel.geo.ofs[STEP_CURRENT] = 0;
+    vel.geo.ofs[STEP_NEXT] = next_ofs;
+    vel.geo.len = int3(len);
+    vel.geo.do_deform = true;
+  }
+
+  return true;
 }
 
 void VelocityModule::step_swap()
@@ -323,6 +371,7 @@ void VelocityModule::step_swap()
     std::swap(camera_steps[step_a], camera_steps[step_b]);
     std::swap(step_time[step_a], step_time[step_b]);
     std::swap(object_steps_usage[step_a], object_steps_usage[step_b]);
+    std::swap(geometry_steps_usage[step_a], geometry_steps_usage[step_b]);
 
     for (VelocityObjectData &vel : velocity_map.values()) {
       vel.obj.ofs[step_a] = vel.obj.ofs[step_b];
@@ -353,6 +402,7 @@ void VelocityModule::begin_sync()
   step_ = STEP_CURRENT;
   step_camera_sync();
   object_steps_usage[step_] = 0;
+  geometry_steps_usage[step_] = 0;
 
   /* STEP_NEXT is not used for viewport. (See #131134) */
   BLI_assert(!inst_.is_viewport() || object_steps_usage[STEP_NEXT] == 0);

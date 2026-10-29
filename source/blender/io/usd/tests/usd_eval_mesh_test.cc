@@ -32,7 +32,7 @@ namespace {
 
 struct MeshFixture {
   pxr::UsdStageRefPtr stage = pxr::UsdStage::CreateInMemory();
-  USDImportParams params;
+  USDImportParams params{};
   USDStageReader reader;
 
   MeshFixture() : reader(stage, params) {}
@@ -217,9 +217,9 @@ TEST_F(usd_eval_mesh, malformed_faces_are_dropped_and_valid_faces_kept)
   ASSERT_EQ(mesh->faces_num, 3);
   const OffsetIndices faces = mesh->faces();
   const Span<int> corner_verts = mesh->corner_verts();
-  EXPECT_EQ_ARRAY(corner_verts.slice(faces[0]).data(), (int[]){0, 1, 2}, 3);
-  EXPECT_EQ_ARRAY(corner_verts.slice(faces[1]).data(), (int[]){0, 2, 3}, 3);
-  EXPECT_EQ_ARRAY(corner_verts.slice(faces[2]).data(), (int[]){3, 2, 1}, 3);
+  EXPECT_EQ(corner_verts.slice(faces[0]), Span<int>({0, 1, 2}));
+  EXPECT_EQ(corner_verts.slice(faces[1]), Span<int>({0, 2, 3}));
+  EXPECT_EQ(corner_verts.slice(faces[2]), Span<int>({3, 2, 1}));
   BKE_id_free(nullptr, mesh);
 }
 
