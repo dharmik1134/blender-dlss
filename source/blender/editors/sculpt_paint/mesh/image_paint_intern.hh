@@ -92,14 +92,11 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              ImageData &image_data,
                              const IndexMask &node_mask);
 
-#define BUILD_KDTREE_PER_DAUB 0
-
 void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                              const Paint &paint,
                              const Brush &brush,
                              Object &ob,
                              ImageData &image_data,
-                             const IndexMask &node_mask,
-                             const IndexMask &kd_tree_node_mask);
+                             const IndexMask &node_mask);
 /** \} */
 }  // namespace blender::ed::sculpt_paint::image
