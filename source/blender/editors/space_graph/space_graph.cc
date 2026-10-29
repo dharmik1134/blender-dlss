@@ -771,6 +771,10 @@ static void graph_refresh_fcurve_colors(const bContext *C)
          */
         float *col = fcu->color;
 
+        /* Rotation and scale are detected by property name rather than subtype, since
+         * the subtype is not stored on the F-Curve, and scale uses the generic PROP_XYZ,
+         * which isn't specific to scale. This also catches other properties named "*scale"
+         * (e.g. modifiers or nodes), which is fine since those are scales too. */
         if (fcu_rna_path.endswith("scale")) {
           switch (fcu->array_index) {
             case 0:
