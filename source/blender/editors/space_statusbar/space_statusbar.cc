@@ -27,6 +27,8 @@
 #include "WM_message.hh"
 #include "WM_types.hh"
 
+#include "statusbar_intern.hh"
+
 namespace blender {
 
 /* ******************** default callbacks for statusbar space ******************** */
@@ -159,6 +161,10 @@ void ED_spacetype_statusbar()
   art->listener = statusbar_header_region_listener;
   art->message_subscribe = statusbar_header_region_message_subscribe;
   BLI_addhead(&st->regiontypes, art);
+
+#ifdef WITH_BLENDER_UPDATES_NOTIFICATIONS
+  panel_blender_updates_register(art);
+#endif
 
   BKE_spacetype_register(std::move(st));
 }

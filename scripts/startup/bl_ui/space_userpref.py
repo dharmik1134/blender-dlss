@@ -850,6 +850,26 @@ class USERPREF_PT_system_network(SystemPanel, CenterAlignMixIn, Panel):
         layout.row().prop(system, "network_connection_limit", text="Connection Limit")
 
 
+class USERPREF_PT_system_blender_updates(SystemPanel, CenterAlignMixIn, Panel):
+    bl_label = "Update Notifications"
+    bl_parent_id = "USERPREF_PT_system_network"
+
+    @classmethod
+    def poll(cls, _context):
+        return bpy.app.build_options.blender_updates_notifications
+
+    def draw_centered(self, context, layout):
+        prefs = context.preferences
+        system = prefs.system
+        col = layout.column(align=True)
+        col.active = system.use_online_access
+        col.prop(system, "latest_release", text=iface_("Latest Release"))
+        if "LTS" not in bpy.app.version_string:
+            return
+        col.prop(system, "latest_lts_release", text=iface_("Latest LTS Release"))
+        col.prop(system, "current_release", text=iface_("Current Release"))
+
+
 class USERPREF_PT_system_memory(SystemPanel, CenterAlignMixIn, Panel):
     bl_label = "Memory & Limits"
 
@@ -3153,6 +3173,7 @@ classes = (
     USERPREF_PT_system_display_graphics,
     USERPREF_PT_system_os_settings,
     USERPREF_PT_system_network,
+    USERPREF_PT_system_blender_updates,
     USERPREF_PT_system_memory,
     USERPREF_PT_system_video_sequencer,
     USERPREF_PT_system_sound,

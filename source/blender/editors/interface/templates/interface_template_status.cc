@@ -34,6 +34,7 @@
 
 #include "WM_api.hh"
 
+#include "BKE_blender_updates.hh"
 #include "UI_interface_layout.hh"
 #include "interface_intern.hh"
 
@@ -452,30 +453,9 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
       has_status_info = true;
     }
 
-    if ((G.f & G_FLAG_INTERNET_ALLOW) == 0) {
-      if (has_status_info) {
-        row.separator(-0.5f);
-        row.label("|", ICON_NONE);
-        row.separator(-0.5f);
-      }
-
-      if ((G.f & G_FLAG_INTERNET_OVERRIDE_PREF_OFFLINE) != 0) {
-        row.label("", ICON_INTERNET_OFFLINE);
-      }
-      else {
-        row.emboss_set(EmbossType::None);
-        row.op("EXTENSIONS_OT_userpref_show_online", "", ICON_INTERNET_OFFLINE);
-        Button *but = layout->block()->buttons_ptrs.last().get();
-        uchar color[4];
-        theme::get_color_4ubv(TH_TEXT, color);
-        copy_v4_v4_uchar(but->col, color);
-      }
-
-      row.separator(1.0f);
-      has_status_info = true;
-    }
-    else if ((wm->extensions_updates > 0) ||
-             (wm->extensions_updates == WM_EXTENSIONS_UPDATE_CHECKING))
+    if ((G.f & G_FLAG_INTERNET_ALLOW) &&
+        ((wm->extensions_updates > 0) ||
+         (wm->extensions_updates == WM_EXTENSIONS_UPDATE_CHECKING)))
     {
       int icon = ICON_INTERNET;
       if (wm->extensions_updates == WM_EXTENSIONS_UPDATE_CHECKING) {
@@ -503,6 +483,32 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
       has_status_info = true;
     }
   }
+  if (U.statusbar_flag &
+      (STATUSBAR_SHOW_EXTENSIONS_UPDATES | STATUSBAR_SHOW_BLENDER_UPDATES_DIALOG))
+  {
+    if ((G.f & G_FLAG_INTERNET_ALLOW) == 0) {
+      if (has_status_info) {
+        row.separator(-0.5f);
+        row.label("|", ICON_NONE);
+        row.separator(-0.5f);
+      }
+
+      if ((G.f & G_FLAG_INTERNET_OVERRIDE_PREF_OFFLINE) != 0) {
+        row.label("", ICON_INTERNET_OFFLINE);
+      }
+      else {
+        row.emboss_set(EmbossType::None);
+        row.op("EXTENSIONS_OT_userpref_show_online", "", ICON_INTERNET_OFFLINE);
+        Button *but = layout->block()->buttons_ptrs.last().get();
+        uchar color[4];
+        theme::get_color_4ubv(TH_TEXT, color);
+        copy_v4_v4_uchar(but->col, color);
+      }
+
+      row.separator(1.0f);
+      has_status_info = true;
+    }
+  }
 
   if (!BKE_main_has_issues(bmain)) {
     if (U.statusbar_flag & STATUSBAR_SHOW_VERSION) {
@@ -515,6 +521,35 @@ void uiTemplateStatusInfo(Layout *layout, bContext *C)
           bmain, scene, view_layer, STATUSBAR_SHOW_VERSION);
       row.label(status_info_d_txt, ICON_NONE);
     }
+#ifdef WITH_BLENDER_UPDATES_NOTIFICATIONS
+    if (U.statusbar_flag & STATUSBAR_SHOW_BLENDER_UPDATES_DIALOG) {
+      if (bke::have_available_updates()) {
+        if (has_status_info) {
+          row.separator(-0.5f);
+          row.label("|", ICON_NONE);
+          row.separator(-0.5f);
+        }
+        ui::Layout &sub = row.row(false);
+        sub.emboss_set(ui::EmbossType::Emboss);
+        Vector<const bke::VersionUpdate *> updates = bke::available_updates();
+        std::string update_text;
+        if (updates.size() == 1) {
+          update_text = fmt::format(fmt::runtime(IFACE_("Update to {}")),
+                                    updates[0]->version.to_string() +
+                                        (updates[0]->is_lts ? " LTS" : ""));
+        }
+        else {
+          update_text = IFACE_("Updates Available");
+        }
+        sub.popover(C, "STATUS_PT_blender_updates", update_text, ICON_IMPORT);
+        Button *button = layout->block()->buttons_ptrs.last().get();
+        /* Remove extra space for menu arrow. */
+        button->rect.xmax -= UI_UNIT_X * 0.55f;
+        static_cast<ButtonMenu *>(button)->draw_as_updates_available_popover_button = true;
+        has_status_info = true;
+      }
+    }
+#endif /* WITH_BLENDER_UPDATES_NOTIFICATIONS */
     return;
   }
 

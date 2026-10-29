@@ -67,6 +67,7 @@ set(SRC
   intern/blender_project.cc
   intern/blender_project_config.cc
   intern/blender_undo.cc
+  intern/blender_updates.cc
   intern/blender_user_menu.cc
   intern/blendfile.cc
   intern/blendfile_link_append.cc
@@ -359,6 +360,7 @@ set(SRC
   BKE_blender_copybuffer.hh
   BKE_blender_project.hh
   BKE_blender_undo.hh
+  BKE_blender_updates.hh
   BKE_blender_user_menu.hh
   BKE_blender_version.h
   BKE_blendfile.hh
@@ -646,6 +648,16 @@ if(WITH_EMBREE)
   add_definitions(-DWITH_EMBREE)
 endif()
 
+if(WITH_EMBREE)
+  list(APPEND LIB
+    PRIVATE bf::dependencies::optional::embree
+  )
+  add_definitions(-DWITH_EMBREE)
+endif()
+
+if(WITH_BLENDER_UPDATES_NOTIFICATIONS)
+  add_definitions(-DWITH_BLENDER_UPDATES_NOTIFICATIONS)
+endif()
 
 if(WIN32)
   list(APPEND INC

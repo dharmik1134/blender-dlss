@@ -37,6 +37,7 @@
 #include "DNA_userdef_types.h"
 #include "DNA_workspace_types.h"
 
+#include "BKE_blender_updates.hh"
 #include "BKE_callbacks.hh"
 #include "BKE_context.hh"
 #include "BKE_editmesh.hh"
@@ -6302,6 +6303,16 @@ static void ed_screens_statusbar_menu_create(ui::Layout &layout, void * /*arg*/)
   layout.prop(
       &ptr, "show_extensions_updates", UI_ITEM_NONE, IFACE_("Extensions Updates"), ICON_NONE);
   layout.prop(&ptr, "show_statusbar_version", UI_ITEM_NONE, IFACE_("Blender Version"), ICON_NONE);
+
+#ifdef WITH_BLENDER_UPDATES_NOTIFICATIONS
+  ui::Layout &sub = layout.row(false);
+  sub.active_set(bke::updates_notifications_flags());
+  sub.prop(&ptr,
+           "show_statusbar_blender_updates_dialog",
+           UI_ITEM_NONE,
+           IFACE_("Blender Updates"),
+           ICON_NONE);
+#endif /* WITH_BLENDER_UPDATES_NOTIFICATIONS */
 }
 
 static wmOperatorStatus screen_context_menu_invoke(bContext *C,

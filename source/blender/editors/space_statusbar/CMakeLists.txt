@@ -15,6 +15,9 @@ set(INC_SYS
 
 set(SRC
   space_statusbar.cc
+  statusbar_panels.cc
+
+  statusbar_intern.hh
 )
 
 set(LIB
@@ -28,6 +31,9 @@ set(LIB
   PRIVATE bf::windowmanager
 )
 
+if(WITH_BLENDER_UPDATES_NOTIFICATIONS)
+  add_definitions(-DWITH_BLENDER_UPDATES_NOTIFICATIONS)
+endif()
 
 blender_add_lib(bf_editor_space_statusbar "${SRC}" "${INC}" "${INC_SYS}" "${LIB}")
 

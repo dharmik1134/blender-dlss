@@ -48,6 +48,7 @@
 #include "BLT_translation.hh"
 
 #include "BKE_autoexec.hh"
+#include "BKE_blender_updates.hh"
 #include "BKE_blender_version.h"
 #include "BKE_context.hh"
 #include "BKE_global.hh"
@@ -63,6 +64,7 @@
 #include "PRF_profile.hh"
 
 #include "RNA_access.hh"
+#include "RNA_define.hh"
 #include "RNA_enum_types.hh"
 
 #include "WM_api.hh"
@@ -3740,5 +3742,90 @@ void WM_ghost_show_message_box(const char *title,
 }
 
 /** \} */
+
+#ifdef WITH_BLENDER_UPDATES_NOTIFICATIONS
+
+/* Allows just one `WM_OT_check_for_updates` instance at he time. */
+static bool &is_checking_for_updates_operator()
+{
+  static bool is_checking_for_updates = false;
+  return is_checking_for_updates;
+}
+
+static bool check_for_updates_poll(blender::bContext *C)
+{
+  if (!(G.f & G_FLAG_INTERNET_ALLOW)) {
+    CTX_wm_operator_poll_msg_set(C, "Online Access is required");
+    return false;
+  }
+
+  if (!bke::updates_notifications_flags()) {
+    CTX_wm_operator_poll_msg_set(C, "Update Notifications for release updates has to be enabled");
+    return false;
+  }
+  if (is_checking_for_updates_operator()) {
+    CTX_wm_operator_poll_msg_set(C, "There is already an ongoing process checking for updates.");
+    return false;
+  }
+  return true;
+}
+
+static wmOperatorStatus check_for_updates_exec(bContext * /*C*/, wmOperator * /*op*/)
+{
+  return OPERATOR_FINISHED;
+}
+
+static wmOperatorStatus check_for_updates_invoke(bContext *C,
+                                                 wmOperator *op,
+                                                 const wmEvent * /*event*/)
+{
+  is_checking_for_updates_operator() = true;
+  bke::check_for_available_updates(*C);
+  op->customdata = WM_event_timer_add(CTX_wm_manager(C), CTX_wm_window(C), TIMER, 0.2);
+  WM_event_add_modal_handler(C, op);
+  return OPERATOR_RUNNING_MODAL;
+}
+
+static wmOperatorStatus check_for_updates_modal(bContext *C, wmOperator *op, const wmEvent *event)
+{
+  if (!(event->type == TIMER && event->customdata == op->customdata)) {
+    return OPERATOR_PASS_THROUGH;
+  }
+  if (bke::is_looking_for_updates()) {
+    return OPERATOR_RUNNING_MODAL;
+  }
+  if (bke::is_looking_for_updates_failed()) {
+    BKE_reportf(op->reports,
+                RPT_ERROR,
+                "Something went wrong when looking for new updates, please try again later.");
+  }
+  else if (bke::have_available_updates()) {
+    wmOperatorType *ot = WM_operatortype_find("WM_OT_call_panel", false);
+    PointerRNA op_ptr = WM_operator_properties_create_ptr(ot);
+    RNA_string_set(&op_ptr, "name", "STATUS_PT_blender_updates");
+    WM_operator_name_call_ptr(C, ot, wm::OpCallContext::InvokeDefault, &op_ptr, nullptr);
+    WM_operator_properties_free(&op_ptr);
+  }
+  else {
+    BKE_reportf(op->reports, RPT_INFO, "No new releases matching your preferences.");
+  }
+  WM_event_timer_remove(CTX_wm_manager(C), nullptr, static_cast<wmTimer *>(op->customdata));
+  op->customdata = nullptr;
+  is_checking_for_updates_operator() = false;
+  return OPERATOR_FINISHED;
+}
+
+void WM_OT_check_for_updates(wmOperatorType *ot)
+{
+  ot->name = "Check for Updates";
+  ot->idname = "WM_OT_check_for_updates";
+  ot->description = "Check for available Blender updates";
+
+  ot->exec = check_for_updates_exec;
+  ot->invoke = check_for_updates_invoke;
+  ot->modal = check_for_updates_modal;
+  ot->poll = check_for_updates_poll;
+}
+#endif /* WITH_BLENDER_UPDATES_NOTIFICATIONS */
 
 }  // namespace blender

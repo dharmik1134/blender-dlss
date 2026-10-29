@@ -16,6 +16,9 @@
 #include "DNA_space_types.h"
 #include "DNA_windowmanager_types.h"
 
+#include "BKE_blender_updates.hh"
+#include "BKE_blender_version.h"
+
 #include "ED_screen.hh"
 
 #include "UI_interface_c.hh"
@@ -925,6 +928,61 @@ static void rna_asset_library_status_failed_loading(const char *library_url, con
       library_url,
       message && message[0] ? std::optional<blender::StringRefNull>{message} : std::nullopt);
 }
+
+#  ifdef WITH_BLENDER_UPDATES_NOTIFICATIONS
+static void rna_check_for_available_updates_status_finished_loading()
+{
+  bke::check_for_updates_set_finished();
+}
+
+static void rna_blender_updates_clear_tracks(bContext *C)
+{
+  bke::blender_updates_clear_tracks(C);
+}
+
+static void rna_blender_updates_add_update_track(bContext *C,
+                                                 int version_number,
+                                                 int version_patch,
+                                                 int build_size,
+                                                 const char *checksum_hash,
+                                                 const char *commit_hash,
+                                                 const char *description,
+                                                 const char *download_url,
+                                                 int cycle,
+                                                 bool is_lts,
+                                                 const char *platform,
+                                                 const char *release_notes_url,
+                                                 const char *timestamp,
+                                                 int track_type)
+{
+  bke::blender_updates_add_update_track(C,
+                                        {version_number, version_patch},
+                                        build_size,
+                                        checksum_hash,
+                                        commit_hash,
+                                        description,
+                                        download_url,
+                                        bke::CycleType(cycle),
+                                        is_lts,
+                                        platform,
+                                        release_notes_url,
+                                        timestamp,
+                                        bke::TrackType(track_type));
+}
+
+static void rna_blender_updates_set_ignored_version(bContext *C,
+                                                    int version_number,
+                                                    int version_patch,
+                                                    int track_type)
+{
+  bke::blender_updates_set_ignored_version(
+      C, {version_number, version_patch}, bke::TrackType(track_type));
+}
+static void rna_check_for_available_updates_status_failed_loading()
+{
+  bke::check_for_updates_set_failed();
+}
+#  endif /* WITH_BLENDER_UPDATES_NOTIFICATIONS */
 
 static void rna_register_node_group_operators(bContext *C)
 {
@@ -1950,6 +2008,99 @@ void RNA_api_asset_library_loading_status(StructRNA *srna)
                         "The URL identifying the asset library being loaded");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
   RNA_def_string(func, "message", nullptr, 0, "Message", "An error message to show to users");
+
+#  ifdef WITH_BLENDER_UPDATES_NOTIFICATIONS
+
+  func = RNA_def_function(srna,
+                          "check_for_available_updates_status_finished_loading",
+                          "rna_check_for_available_updates_status_finished_loading");
+  RNA_def_function_ui_description(
+      func, "Inform that the download of the available updates list was successful");
+  RNA_def_function_flag(func, FUNC_NO_SELF);
+
+  func = RNA_def_function(
+      srna, "blender_updates_clear_tracks", "rna_blender_updates_clear_tracks");
+  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+
+  static EnumPropertyItem update_track_type[] = {
+      {int(bke::TrackType::Latest), "LATEST", 0, "Latest", ""},
+      {int(bke::TrackType::LatestLTS), "LATEST_LTS", 0, "Latest LTS", ""},
+      {int(bke::TrackType::CurrentRelease), "CURRENT_RELEASE", 0, "Current Release", ""},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
+  static EnumPropertyItem update_cycle_type[] = {
+      {int(bke::CycleType::Release), "release", 0, "Release", ""},
+      {int(bke::CycleType::Alpha), "alpha", 0, "Alpha", ""},
+      {int(bke::CycleType::Beta), "beta", 0, "Beta", ""},
+      {int(bke::CycleType::RC), "rc", 0, "Release Candidate", ""},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
+  func = RNA_def_function(
+      srna, "blender_updates_add_update_track", "rna_blender_updates_add_update_track");
+  RNA_def_function_ui_description(func, "Loads ignored update versions");
+  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  parm = RNA_def_int(func,
+                     "version_number",
+                     BLENDER_VERSION,
+                     BLENDER_VERSION,
+                     INT_MAX,
+                     "",
+                     "",
+                     BLENDER_VERSION,
+                     INT_MAX);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_int(func, "version_patch", 0, 0, INT_MAX, "", "", 0, INT_MAX);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_int(func, "build_size", 0, 0, INT_MAX, "", "", 0, INT_MAX);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_string(func, "checksum_hash", nullptr, 0, "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_string(func, "commit_hash", nullptr, 0, "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_string(func, "description", nullptr, 0, "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_string(func, "download_url", nullptr, 0, "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_enum(func, "cycle", update_cycle_type, int(bke::CycleType::Release), "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_boolean(func, "is_lts", false, "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_string(func, "platform", nullptr, 0, "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_string(func, "release_notes_url", nullptr, 0, "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_string(func, "timestamp", nullptr, 0, "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_enum(func, "track_type", update_track_type, int(bke::TrackType::Latest), "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+
+  func = RNA_def_function(
+      srna, "blender_updates_set_ignored_version", "rna_blender_updates_set_ignored_version");
+  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  RNA_def_function_ui_description(func, "Loads ignored update versions");
+  parm = RNA_def_int(func,
+                     "version_number",
+                     BLENDER_VERSION,
+                     BLENDER_VERSION,
+                     INT_MAX,
+                     "",
+                     "",
+                     BLENDER_VERSION,
+                     INT_MAX);
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+  parm = RNA_def_int(func, "version_patch", 0, 0, INT_MAX, "", "", 0, INT_MAX);
+  parm = RNA_def_enum(func, "track_type", update_track_type, int(bke::TrackType::Latest), "", "");
+  RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
+
+  func = RNA_def_function(srna,
+                          "check_for_available_updates_status_failed_loading",
+                          "rna_check_for_available_updates_status_failed_loading");
+  RNA_def_function_ui_description(
+      func, "Inform that the download of the available updates has encountered some errors.");
+  RNA_def_function_flag(func, FUNC_NO_SELF);
+#  endif /* WITH_BLENDER_UPDATES_NOTIFICATIONS */
 
   func = RNA_def_function(
       srna, "register_node_group_operators", "rna_register_node_group_operators");

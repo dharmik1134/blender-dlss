@@ -4367,6 +4367,24 @@ static void widget_numbut(Button *but,
   widget_numbut_draw(but, wcol, rect, zoom, state, roundboxalign, false);
 }
 
+static void widget_update_menubut(uiWidgetColors *wcol,
+                                  rcti *rect,
+                                  [[maybe_unused]] const WidgetStateInfo *state,
+                                  int roundboxalign,
+                                  const float zoom)
+{
+  WidgetBase wtb;
+  widget_init(&wtb);
+
+  const float rad = widget_radius_from_zoom(zoom, wcol);
+  round_box_edges(&wtb, roundboxalign, rect, rad);
+  theme::get_color_4ubv(TH_SUCCESS, wcol->inner);
+  wcol->inner[3] *= 0.40f;
+  wcol->outline[3] = 0.0f;
+
+  widgetbase_draw(&wtb, wcol);
+}
+
 static void widget_menubut(uiWidgetColors *wcol,
                            rcti *rect,
                            const WidgetStateInfo *state,
@@ -5720,7 +5738,11 @@ static WidgetType *popover_widget_type(Button *but, rcti *rect)
   }
 
   /* With menu arrows. */
-  return widget_type(WidgetStyle::MenuRadio);
+  WidgetType *widget = widget_type(WidgetStyle::MenuRadio);
+  if (static_cast<ButtonMenu *>(but)->draw_as_updates_available_popover_button) {
+    widget->draw = widget_update_menubut;
+  }
+  return widget;
 }
 
 /** \} */
