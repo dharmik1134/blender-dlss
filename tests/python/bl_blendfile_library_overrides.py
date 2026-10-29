@@ -207,7 +207,7 @@ class TestLibraryOverridesArmatureParent(TestHelper):
             bpy.ops.object.parent_set(type=parent_type, xmirror=False, keep_transform=False)
 
         self.assertIn(
-            "Warning: Cannot create vertex groups on '{:s}', the {:s} data is linked".format(name, data_label),
+            "Warning: Cannot create vertex groups on '{:s}', the {:s} data is not editable".format(name, data_label),
             stdout.getvalue())
 
         # Skipped entirely, not created then lost on reload.

@@ -503,6 +503,16 @@ const EnumPropertyItem prop_make_parent_types[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
+/**
+ * Vertex group names can be added to library override data, but the weights live in the
+ * (non-overridable) geometry, so nothing would be saved. Same condition as
+ * vertex_group_supported_poll_ex in object_vgroup.cc.
+ */
+static bool parent_set_armature_vgroups_supported(const Main *bmain, const ID *data)
+{
+  return BKE_id_is_editable(bmain, data) && !ID_IS_OVERRIDE_LIBRARY(data);
+}
+
 static bool parent_set_with_depsgraph(ReportList *reports,
                                       const bContext *C,
                                       Scene *scene,
@@ -734,12 +744,12 @@ static bool parent_set_with_depsgraph(ReportList *reports,
   else if (is_armature_parent && (ob->type == OB_LATTICE) && (par->type == OB_ARMATURE) &&
            (partype == PAR_ARMATURE_NAME))
   {
-    /* Linked (non-overridden) lattice data can't take vgroup writes, they'd vanish on reload,
+    /* Linked or overridden lattice data can't take vgroup writes, they'd vanish on reload,
      * see #127683 and #161270. */
-    if (!BKE_id_is_editable(bmain, ob->data)) {
+    if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
       BKE_reportf(reports,
                   RPT_WARNING,
-                  "Cannot create vertex groups on '%s', the lattice data is linked",
+                  "Cannot create vertex groups on '%s', the lattice data is not editable",
                   ob->id.name + 2);
     }
     else {
@@ -748,12 +758,12 @@ static bool parent_set_with_depsgraph(ReportList *reports,
     }
   }
   else if (is_armature_parent && (ob->type == OB_MESH) && (par->type == OB_ARMATURE)) {
-    /* Linked (non-overridden) mesh data can't take vgroup writes, they'd vanish on reload,
+    /* Linked or overridden mesh data can't take vgroup writes, they'd vanish on reload,
      * see #127683. */
-    if (!BKE_id_is_editable(bmain, ob->data)) {
+    if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
       BKE_reportf(reports,
                   RPT_WARNING,
-                  "Cannot create vertex groups on '%s', the mesh data is linked",
+                  "Cannot create vertex groups on '%s', the mesh data is not editable",
                   ob->id.name + 2);
     }
     else if (partype == PAR_ARMATURE_NAME) {
@@ -776,12 +786,12 @@ static bool parent_set_with_depsgraph(ReportList *reports,
     invert_m4_m4(ob->parentinv, BKE_object_calc_parent(depsgraph, scene, ob).ptr());
   }
   else if (is_armature_parent && (ob->type == OB_GREASE_PENCIL) && (par->type == OB_ARMATURE)) {
-    /* Linked (non-overridden) grease pencil data can't take vgroup writes, they'd vanish on reload,
+    /* Linked or overridden grease pencil data can't take vgroup writes, they'd vanish on reload,
      * see #127683 and #161272. */
-    if (!BKE_id_is_editable(bmain, ob->data)) {
+    if (!parent_set_armature_vgroups_supported(bmain, ob->data)) {
       BKE_reportf(reports,
                   RPT_WARNING,
-                  "Cannot create vertex groups on '%s', the grease pencil data is linked",
+                  "Cannot create vertex groups on '%s', the grease pencil data is not editable",
                   ob->id.name + 2);
     }
     else if (partype == PAR_ARMATURE_NAME) {
