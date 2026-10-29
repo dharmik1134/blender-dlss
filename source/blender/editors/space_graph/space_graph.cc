@@ -751,8 +751,7 @@ static void graph_refresh_fcurve_colors(const bContext *C)
     BLI_assert_msg(ELEM(ale->type, ANIMTYPE_FCURVE, ANIMTYPE_NLACURVE),
                    "Expecting only FCurves when using the ANIMFILTER_FCURVESONLY filter");
     FCurve *fcu = static_cast<FCurve *>(ale->data);
-    char fcu_rna_path[64];
-    STRNCPY(fcu_rna_path, fcu->rna_path ? fcu->rna_path : "");
+    const StringRefNull fcu_rna_path = fcu->rna_path();
     /* Fallback 'unknown' color. Bluish so as to not conflict with axes or handles. */
     const float col_fallback[3] = {0.3f, 0.8f, 1.0f};
 
@@ -772,7 +771,7 @@ static void graph_refresh_fcurve_colors(const bContext *C)
          */
         float *col = fcu->color;
 
-        if (BLI_str_endswith(fcu_rna_path, "scale")) {
+        if (fcu_rna_path.endswith("scale")) {
           switch (fcu->array_index) {
             default:
             case 0:
@@ -786,7 +785,7 @@ static void graph_refresh_fcurve_colors(const bContext *C)
               break;
           }
         }
-        else if (BLI_str_endswith(fcu_rna_path, "euler")) {
+        else if (fcu_rna_path.endswith("euler")) {
           switch (fcu->array_index) {
             default:
             case 0:
@@ -825,7 +824,7 @@ static void graph_refresh_fcurve_colors(const bContext *C)
         /* Like FCURVE_COLOR_AUTO_RGB, except this is for quaternions... */
         float *col = fcu->color;
 
-        if (BLI_str_endswith(fcu_rna_path, "quaternion")) {
+        if (fcu_rna_path.endswith("quaternion")) {
           switch (fcu->array_index) {
             case 1:
               ui::theme::get_color_3fv(TH_AXIS_X_ROTATION, col);
