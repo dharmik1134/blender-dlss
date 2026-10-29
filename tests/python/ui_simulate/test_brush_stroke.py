@@ -443,3 +443,38 @@ def grab():
     t.assertGreater(displacement[0], 0)
 
 
+def smooth():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+
+    _configure_brush(
+        stroke_method='SPACE',
+        spacing=10,
+        use_smooth_stroke=True,
+        smooth_stroke_radius=20,
+        smooth_stroke_factor=0.5,
+    )
+
+    before = _extract_mesh_positions(window)
+
+    e.cursor_position_set(*center, move=True)
+    yield
+    e.leftmouse.press()
+    yield
+
+    # Short movements stay inside the smoothing radius and should not add dabs.
+    for i in range(1, 6):
+        e.cursor_position_set(center[0] + i * 3, center[1], move=True)
+        yield
+
+    t.assertEqual(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
+
+    # Once the cursor leaves the smoothing radius, the stroke starts painting.
+    e.cursor_position_set(center[0] + 60, center[1], move=True)
+    yield
+    t.assertGreater(_position_stats(before, _extract_mesh_positions(window))["changed"], 0)
+
+    e.leftmouse.release()
+    yield
