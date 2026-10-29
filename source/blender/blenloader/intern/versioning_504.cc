@@ -99,8 +99,15 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
-  /* Brush-level rake is enabled by default. */
+  /* Default initialize proxy options.*/
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
+    for (Scene &scene : bmain->scenes) {
+      scene.r.compositor_proxy_preview_scale = 50;
+    }
+  }
+
+  /* Brush-level rake is enabled by default. */
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 5)) {
     for (Brush &brush : bmain->brushes) {
       brush.brush_tip_flags |= BRUSH_TIP_RAKE;
     }
