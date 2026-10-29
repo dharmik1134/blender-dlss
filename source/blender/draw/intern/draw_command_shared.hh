@@ -59,9 +59,12 @@ struct [[host_shared]] DrawGroup {
   uint front_facing_counter;
   uint back_facing_counter;
 
-  /** First `MeshletID` of this group's mesh meshlets in the manager's dense meshlet array. */
+  /** First `MeshletID` of this group's batch in the manager's dense meshlet array; its meshlet
+   * `m` is at `meshlet_offset + m`. All instances of the group share the batch, hence one
+   * meshlet list. */
   uint meshlet_offset;
-  /** Number of meshlets of this group's mesh; 0 = whole-batch range fallback (no meshlets). */
+  /** Number of meshlets of this group's batch; one command slot per (facing, meshlet).
+   * 0 = whole-batch range fallback (no meshlets). */
   uint meshlet_count;
 
   /* CPU specific region of the struct. Should be kept constant after recording.
@@ -105,6 +108,9 @@ struct [[host_shared]] DrawPrototype {
   uint custom_id;
   /* Number of instances. */
   uint instance_len;
+  /* First `MeshletInstance` index of this prototype's (batch, resource) pair; its meshlet `m`
+   * is at `instance_id + m`. 0 when the pair registered nothing (whole-batch fallback). */
+  uint instance_id;
 };
 
 /** \} */

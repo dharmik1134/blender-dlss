@@ -51,8 +51,8 @@
 #include "draw_cache_impl.hh"
 #include "draw_cache_inline.hh"
 #include "draw_gsplat_private.hh" /* own include */
-#include "draw_shader_shared.hh"
 #include "draw_resource.hh"
+#include "draw_shader_shared.hh"
 
 namespace blender::draw {
 

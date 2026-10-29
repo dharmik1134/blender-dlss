@@ -133,15 +133,16 @@ struct GenerateCommand {
   }
 
   /**
-   * Single-view groups: one draw command per (facing, meshlet) pair. The instance counts were
+   * Single-view groups: one draw command per (facing, meshlet) pair, with every visible instance
+   * of the group compacted into the pair's single instanced draw. The instance counts were
    * accumulated by the binning threads in `instance_count_buf`; this fills the vertex range and
-   * the instance base of the meshlets the group draws. The vertex range comes from the group's
-   * own mesh (`group.meshlet_offset` / `group.meshlet_count`); the per-resource slot feeds only
-   * the visibility gate in `command_gen`.
+   * the instance base of each meshlet the group draws. The vertex range comes from the group's
+   * batch meshlet list (`group.meshlet_offset + m`).
    *
    * Groups without meshlets, and groups with an expanded vertex range (`base_index < -1`),
-   * draw the whole group range in the first meshlet slot only: meshlet ranges are in the original
-   * batch space and do not apply to an expanded buffer.
+   * draw the whole group range in the first slot only: meshlet ranges are in the original
+   * batch space and do not apply to an expanded buffer. Slots of groups whose meshlet count is
+   * below the pass's `meshlet_stride` stay pre-cleared (zero-length no-op draws).
    */
   void write_draw_call_meshlets(DrawGroup group, uint group_id)
   {
@@ -149,19 +150,13 @@ struct GenerateCommand {
      * `DrawGroup::base_index`). */
     const bool use_meshlets = (group.meshlet_count > 0) && (group.base_index >= -1);
     const bool indexed_draw = group.base_index >= 0;
+    const uint meshlet_count = use_meshlets ? group.meshlet_count : 1u;
 
     for (uint facing = 0u; facing < 2u; facing++) {
-      for (uint m = 0u; m < uint(meshlet_stride); m++) {
-        const bool occupied = use_meshlets ? (m < group.meshlet_count) : (m == 0u);
-        if (!occupied) {
-          /* Pre-cleared: instance count is 0, the command is a no-op draw. */
-          continue;
-        }
-
+      for (uint m = 0u; m < meshlet_count; m++) {
         uint vertex_len, vertex_first, base_index;
         if (use_meshlets) {
-          const uint instance_id = group.meshlet_offset + m;
-          DrawMeshlet meshlet = meshlet_buf[meshlet_instance_buf[instance_id].meshlet_id];
+          DrawMeshlet meshlet = meshlet_buf[group.meshlet_offset + m];
           vertex_len = uint(meshlet.vertex_count);
           vertex_first = uint(meshlet.vertex_start);
           base_index = uint(meshlet.base_index);
@@ -293,31 +288,25 @@ void command_gen([[resource_table]] GenerateCommand &srt,
   const bool use_meshlets = (group.meshlet_count > 0) && (group.base_index >= -1);
   const bool full_span = use_meshlets && (group.meshlet_count == 1u);
 
+  const bool resource_visible = (srt.visibility_buf[resource_id / 32u] &
+                                 (1u << (resource_id % 32u))) != 0;
+
   bool is_visible;
   if (use_meshlets) {
-    /* The group's instance range can span several resources of one batch (a mesh drawn by
-     * several objects). Each prototype only owns the instances of its own resource, so gate on
-     * the instance's resource id, not just the group range. A full-span group additionally
-     * gates on the per-resource bit. */
-    const bool resource_visible = (srt.visibility_buf[resource_id / 32u] &
-                                   (1u << (resource_id % 32u))) != 0;
+    /* This prototype's (resource, meshlet) instances are contiguous from `proto.instance_id`:
+     * meshlet `m` of the batch is instance `proto.instance_id + m`. A full-span group (one
+     * meshlet covering the whole batch) is visible when its resource and its meshlet are both
+     * visible; a split group is visible as long as any of its meshlets is visible. */
     is_visible = false;
     for (uint m = 0; m < group.meshlet_count; m++) {
-      const uint instance_id = group.meshlet_offset + m;
-      const MeshletInstance instance = srt.meshlet_instance_buf[instance_id];
-      if (instance.resource_id != resource_id) {
-        continue;
-      }
+      const uint instance_id = proto.instance_id + m;
       const bool meshlet_visible = (srt.meshlet_visibility_buf[instance_id / 32u] &
                                     (1u << (instance_id % 32u))) != 0;
       if (full_span) {
-        /* Full-span group: gate on the per-resource bit AND the meshlet bit. */
         is_visible = resource_visible && meshlet_visible;
+        break;
       }
-      else {
-        /* Split group: visible as long as any meshlet is visible. */
-        is_visible = is_visible || meshlet_visible;
-      }
+      is_visible = is_visible || meshlet_visible;
       if (is_visible) {
         break;
       }
@@ -325,7 +314,7 @@ void command_gen([[resource_table]] GenerateCommand &srt,
   }
   else {
     /* No registered instances: fall back to object-level culling. */
-    is_visible = (srt.visibility_buf[resource_id / 32u] & (1u << (resource_id % 32u))) != 0;
+    is_visible = resource_visible;
   }
 
   if (is_visible) {
@@ -333,25 +322,16 @@ void command_gen([[resource_table]] GenerateCommand &srt,
     const uint slot_stride = srt.use_custom_ids ? 2u : 1u;
     for (uint m = 0u; m < meshlet_count; m++) {
       if (use_meshlets) {
-        const uint instance_id = group.meshlet_offset + m;
-        const MeshletInstance instance = srt.meshlet_instance_buf[instance_id];
-        if (instance.resource_id != resource_id) {
-          continue;
-        }
+        const uint instance_id = proto.instance_id + m;
         const bool meshlet_visible = (srt.meshlet_visibility_buf[instance_id / 32u] &
                                       (1u << (instance_id % 32u))) != 0;
         if (!meshlet_visible) {
           continue;
         }
-        if (full_span) {
-          /* Full-span group: also gate on the per-resource bit. */
-          const bool resource_visible = (srt.visibility_buf[resource_id / 32u] &
-                                         (1u << (resource_id % 32u))) != 0;
-          if (!resource_visible) {
-            continue;
-          }
+        if (full_span && !resource_visible) {
+          continue;
         }
-        DrawMeshlet meshlet = srt.meshlet_buf[instance.meshlet_id];
+        DrawMeshlet meshlet = srt.meshlet_buf[srt.meshlet_instance_buf[instance_id].meshlet_id];
         if (meshlet.vertex_count == 0) {
           /* Empty meshlet: its bit stays set by the visibility pass, but it draws nothing. */
           continue;
@@ -359,7 +339,8 @@ void command_gen([[resource_table]] GenerateCommand &srt,
       }
 
       /* Bin this draw's instances into the (meshlet, facing) region, in front of the already
-       * binned ones. The command's instance count is the per-meshlet visible-instance counter. */
+       * binned ones. All visible instances of the group share the slot, so the command issues
+       * one instanced draw over the compacted instance list. */
       const uint cmd_index = srt.command_index(group_id, is_inverted ? 0u : 1u, m);
       const uint region = srt.instance_region(group, m, is_inverted);
       const uint offset = atomicAdd(srt.instance_count_buf[cmd_index], proto.instance_len);

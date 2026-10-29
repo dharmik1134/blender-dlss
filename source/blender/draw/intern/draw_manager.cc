@@ -254,7 +254,8 @@ uint4 Manager::fingerprint_get()
    *   instances, so a view must redispatch once instances were added after it last ran, or
    *   its per-instance bits stay stale and out of range.
    */
-  return uint4((sync_counter_ + 1u) / 2u, resource_len_, meshlet_count_max_, meshlet_instance_len_);
+  return uint4(
+      (sync_counter_ + 1u) / 2u, resource_len_, meshlet_count_max_, meshlet_instance_len_);
 }
 
 ResourceHandleRange Manager::unique_handle_for_sculpt(const ObjectRef &ref)
@@ -374,7 +375,8 @@ void Manager::submit_only(PassMain &pass, View &view)
   if (pass.is_empty()) {
     return;
   }
-  BLI_assert_msg(pass.manager_fingerprint_ != uint4(0), "generate_command was not called on this pass");
+  BLI_assert_msg(pass.manager_fingerprint_ != uint4(0),
+                 "generate_command was not called on this pass");
   BLI_assert_msg(pass.manager_fingerprint_ == this->fingerprint_get(),
                  "Resources changed since last generate_command");
   /* The function generate_commands needs to be called for each view this pass is going to be
@@ -568,7 +570,8 @@ struct DebugDumpEnv {
 void debug_dump_matrix(std::ostream &out, const float4x4 &mat)
 {
   for (int row = 0; row < 4; row++) {
-    out << "    " << mat[row][0] << " " << mat[row][1] << " " << mat[row][2] << " " << mat[row][3] << "\n";
+    out << "    " << mat[row][0] << " " << mat[row][1] << " " << mat[row][2] << " " << mat[row][3]
+        << "\n";
   }
 }
 
@@ -621,8 +624,8 @@ void Manager::debug_dump(PassMain &pass, View &view)
       c = '_';
     }
   }
-  const std::string path = env.dir + "/drw_dump_" + std::to_string(dumps_done) + "_" +
-                           pass_name + ".txt";
+  const std::string path = env.dir + "/drw_dump_" + std::to_string(dumps_done) + "_" + pass_name +
+                           ".txt";
   std::ofstream out(path);
   if (!out) {
     fprintf(stderr, "DRW debug dump: cannot open %s\n", path.c_str());
@@ -636,15 +639,15 @@ void Manager::debug_dump(PassMain &pass, View &view)
   out << "manager: sync=" << sync_counter_ << " resources=" << resource_len_
       << " meshlets=" << meshlet_len_ << " meshlet_instances=" << meshlet_instance_len_
       << " meshlet_max=" << meshlet_count_max_ << " fingerprint=" << fingerprint_get() << "\n";
-  out << "near=" << view.near_clip(0) << " far=" << view.far_clip(0)
-      << " pos=(" << view.location(0).x << "," << view.location(0).y << "," << view.location(0).z
-      << ")\n";
+  out << "near=" << view.near_clip(0) << " far=" << view.far_clip(0) << " pos=("
+      << view.location(0).x << "," << view.location(0).y << "," << view.location(0).z << ")\n";
   out << "viewmat:\n";
   debug_dump_matrix(out, view.viewmat(0));
   out << "winmat:\n";
   debug_dump_matrix(out, view.winmat(0));
 
-  out << "\n--- resources (id: index random flags | bounds_min bounds_max | visible drawn meshlet_instances) ---\n";
+  out << "\n--- resources (id: index random flags | bounds_min bounds_max | visible drawn "
+         "meshlet_instances) ---\n";
   for (uint i = 0; i < resource_len_; i++) {
     const ObjectInfos &infos = data.infos[i];
     const ObjectBounds &bounds = data.bounds[i];
@@ -720,8 +723,7 @@ void Manager::debug_dump(PassMain &pass, View &view)
         << " facing=" << ((s / buf.meshlet_max_) % 2 == 0 ? "front" : "back")
         << " m=" << (s % buf.meshlet_max_) << " v_len=" << cmd.array.vertex_len
         << " i_len=" << cmd.array.instance_len << " v_first=" << cmd.array.vertex_first
-        << " i_first=" << cmd.array.instance_first << " base=" << cmd.indexed.base_index
-        << "\n";
+        << " i_first=" << cmd.array.instance_first << " base=" << cmd.indexed.base_index << "\n";
   }
 
   out << "\n--- instance counters (per command slot) ---\n";
@@ -813,7 +815,7 @@ void Manager::meshlets_register_pass(PassMain &pass)
   command::DrawMultiBuf &buf = pass.draw_commands_buf_;
   bool registered = false;
   for (uint i = 0; i < buf.prototype_count_; i++) {
-    const command::DrawPrototype &prototype = buf.prototype_buf_[i];
+    command::DrawPrototype &prototype = buf.prototype_buf_[i];
     if (prototype.res_id == 0) {
       continue;
     }
@@ -821,42 +823,27 @@ void Manager::meshlets_register_pass(PassMain &pass)
     if (group.desc.batch != nullptr) {
       Batch *mesh = group.desc.batch;
       const uint first = meshlet_register(mesh, prototype.res_id);
-      /* Mirror `meshlet_register`'s per-resource range onto the group and extend it over every
-       * resource of the group: a group can hold several resources (e.g. one mesh drawn by
-       * several objects), each contributing its own contiguous instance range. Procedural meshes
-       * register nothing and keep the zeroed whole-batch fallback; groups with a custom vertex
-       * replace the requested range and they keep the whole-group fallback too. */
+      /* Groups with a custom vertex range keep the whole-batch fallback; procedural meshes
+       * register nothing and their prototypes keep `instance_id == 0`. */
       const bool custom_range = (group.desc.vertex_len != 0) ||
                                 (group.desc.vertex_first != 0 && group.desc.vertex_first != -1);
       if (mesh->batch_prim_ == GPU_PRIM_NONE && !custom_range) {
-        const uint count = uint(mesh->meshlets().size());
-        /* A fresh group (meshlet_count_ == 0) gets its own [first, first+count) range; a group
-         * that already has a range (one mesh drawn by several objects under the same resource)
-         * extends it to cover every contributing resource's instance range. */
         if (group.meshlet_count == 0) {
-          group.meshlet_offset = first;
-          group.meshlet_count = count;
+          /* All instances of the group share the batch, so the group's meshlet list is the
+           * batch's: one meshlet slot per (facing, meshlet), with every visible instance of the
+           * group compacted into the slot's single instanced draw. */
+          group.meshlet_offset = mesh->meshlet_id_;
+          group.meshlet_count = uint(mesh->meshlets().size());
         }
-        else {
-          const uint new_min = min_uu(first, group.meshlet_offset);
-          const uint new_max = max_uu(first + count, group.meshlet_offset + group.meshlet_count);
-          group.meshlet_offset = new_min;
-          group.meshlet_count = new_max - new_min;
-        }
+        prototype.instance_id = first;
+        registered = true;
       }
-      registered = true;
     }
   }
-  /* Update `meshlet_count_max_` to the widest group's meshlet count after the loop so the
-   * `command_gen` shader's `instance_count_buf` and `command_buf` are sized for the widest
-   * group, not just the per-batch meshlet count. */
-  for (uint i = 0; i < buf.group_count_; i++) {
-    meshlet_count_max_ = max_uu(meshlet_count_max_, buf.group_buf_[i].meshlet_count);
-  }
   if (registered) {
-    /* The group's meshlet range was rewritten on the CPU; re-upload so the GPU `command_gen`
-     * reads the updated `meshlet_count` / `meshlet_offset` instead of the stale whole-batch
-     * fallback. */
+    /* The group's meshlet list and the prototypes' instance ids were rewritten on the CPU;
+     * re-upload so the GPU `command_gen` reads the updated values instead of the stale
+     * whole-batch fallback. */
     pass.draw_commands_buf_.group_buf_.push_update();
     meshlet_buf.current().push_update();
     meshlet_instance_buf.current().push_update();

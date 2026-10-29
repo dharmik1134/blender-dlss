@@ -626,39 +626,25 @@ static void test_draw_visibility_meshlet()
   }
   EXPECT_EQ(result.str(), "11111111111111111111111111110111");
 
-  /* Both meshed resources were drawn: the in-view one is visible, the out-of-view one is
-   * culled (its slot keeps the clear value). With two resources each contributing one meshlet,
-   * the group's meshlet_count is 2 and meshlet_stride is 2, so the resource-id buffer holds
-   * two slots per facing: one per meshlet. */
-  EXPECT_EQ(debug.resource_id.size(), 4);
-  bool found_visible = false, found_culled = false;
-  for (auto val : debug.resource_id) {
-    if (val == 2) {
-      found_visible = true;
-    }
-    else if (val == 0xFFFFFFFFu) {
-      found_culled = true;
-    }
-  }
-  EXPECT_TRUE(found_visible);
-  EXPECT_TRUE(found_culled);
+  /* Both resources draw the same one-meshlet batch, so they share one group (len 2,
+   * meshlet_count 1, meshlet_stride 1): one command slot per facing, and the group's two
+   * instances share the front-facing slot. The in-view resource is binned; the out-of-view
+   * one is culled, so the instanced draw carries a single instance. */
+  EXPECT_EQ(debug.resource_id.size(), 2);
+  EXPECT_EQ(debug.resource_id[0], 2); /* The visible resource, compacted at the region start. */
 
-  /* Both resources draw the same mesh, so they share one group (len 2, meshlet_count 2). The
-   * matrix-based resource handles are not marked inverted, so both instances are front-facing
-   * (back_len 0). With meshlet_stride=2 there are 4 commands: 2 back-facing (no-op) and 2
-   * front-facing (one per meshlet). The out-of-view resource (meshlet 1) is culled by its
-   * resource bit, so its command is a no-op. */
-  ASSERT_EQ(debug.commands.size(), 4);
+  /* The matrix-based resource handles are not marked inverted, so both instances are
+   * front-facing (back_len 0): the back-facing command is a no-op and the front-facing one
+   * draws the single visible instance over the full vertex range. */
+  ASSERT_EQ(debug.commands.size(), 2);
   for (const auto &cmd : debug.commands) {
     EXPECT_EQ(cmd.indexed.vertex_len, 6);
     EXPECT_EQ(cmd.indexed.vertex_first, 0);
     EXPECT_EQ(cmd.indexed.base_index, 0);
   }
-  EXPECT_EQ(debug.commands[0].indexed.instance_len, 0);   /* Back-facing meshlet 0 (none). */
-  EXPECT_EQ(debug.commands[1].indexed.instance_len, 0);   /* Back-facing meshlet 1 (none). */
-  EXPECT_EQ(debug.commands[2].indexed.instance_len, 1);   /* Front-facing meshlet 0 (visible). */
-  EXPECT_EQ(debug.commands[2].indexed.instance_first, 0); /* Front-facing region for meshlet 0. */
-  EXPECT_EQ(debug.commands[3].indexed.instance_len, 0);   /* Front-facing meshlet 1 (culled). */
+  EXPECT_EQ(debug.commands[0].indexed.instance_len, 0);   /* Back-facing (none). */
+  EXPECT_EQ(debug.commands[1].indexed.instance_len, 1);   /* Front-facing (in-view instance). */
+  EXPECT_EQ(debug.commands[1].indexed.instance_first, 0); /* Front-facing region start. */
 
   GPU_batch_discard(batch);
   GPU_render_end();
@@ -1018,42 +1004,28 @@ static void test_draw_command_custom_ids()
 
   Manager::SubmitDebugOutput debug = drw.submit_debug(pass, view);
 
-  /* With custom ids each instance occupies two entries (resource id, custom id). Each instance
-   * bins into its own (facing, meshlet) region. With meshlet_stride=3 and front_facing_len=3,
-   * the front-facing regions are at slots 0, 3, 6 (meshlet * front_facing_len). The first
-   * instance's pair is at slot 0*2=0, the second at slot 3*2=6, the third at slot 6*2=12.
-   * We verify that at least two distinct resource ids are written, confirming the stride and
-   * pair-write path. */
-  ASSERT_EQ(debug.resource_id.size(), 18);
-  /* Region 0 (first front-facing region) holds one pair. */
-  const uint32_t resource_id = debug.resource_id[0];
-  uint32_t expected_custom_id;
-  if (resource_id == 1) {
-    expected_custom_id = 11;
+  /* With custom ids each instance occupies two entries (resource id, custom id). All three
+   * visible instances share the one front-facing slot (meshlet_stride 1), so their pairs are
+   * compacted contiguously from the region start: six entries, three pairs, no gaps. */
+  ASSERT_EQ(debug.resource_id.size(), 6);
+  int pairs = 0;
+  for (int k = 0; k < 3; k++) {
+    const uint32_t resource_id = debug.resource_id[2 * k];
+    const uint32_t custom_id = debug.resource_id[2 * k + 1];
+    if ((resource_id == 1 && custom_id == 11) || (resource_id == 2 && custom_id == 22) ||
+        (resource_id == 3 && custom_id == 33))
+    {
+      pairs++;
+    }
   }
-  else if (resource_id == 2) {
-    expected_custom_id = 22;
-  }
-  else if (resource_id == 3) {
-    expected_custom_id = 33;
-  }
-  else {
-    expected_custom_id = 0;
-  }
-  EXPECT_NE(resource_id, 0xFFFFFFFFu);
-  EXPECT_EQ(debug.resource_id[1], expected_custom_id);
-  /* Region 1 holds another pair at slot 3*2=6. */
-  EXPECT_NE(debug.resource_id[6], 0xFFFFFFFFu);
-  EXPECT_NE(debug.resource_id[6], resource_id);
+  EXPECT_EQ(pairs, 3);
 
-  /* Each instance bins into its own (facing, meshlet) region, so the front-facing command holds
-   * a single instance; the back-facing command is a no-op. With meshlet_stride=3 there are 6
-   * commands: 3 back-facing (no-op) and 3 front-facing (one per meshlet). */
-  ASSERT_EQ(debug.commands.size(), 6);
+  /* All three instances share the one front-facing command (instance_len 3 at the region
+   * start); the back-facing command is a no-op. */
+  ASSERT_EQ(debug.commands.size(), 2);
   EXPECT_EQ(debug.commands[0].indexed.instance_len, 0);
-  EXPECT_EQ(debug.commands[0].indexed.instance_first, 0);
-  EXPECT_EQ(debug.commands[3].indexed.instance_len, 1);
-  EXPECT_EQ(debug.commands[3].indexed.instance_first, 0);
+  EXPECT_EQ(debug.commands[1].indexed.instance_len, 3);
+  EXPECT_EQ(debug.commands[1].indexed.instance_first, 0);
 
   GPU_batch_discard(batch);
   GPU_render_end();
@@ -1165,7 +1137,7 @@ static void test_command_gen_meshlets()
   const uint meshlet_stride = 2u;
 
   StorageArrayBuffer<DrawGroup, 2> group_buf = {"group_buf"};
-  StorageArrayBuffer<DrawPrototype, 3> prototype_buf = {"prototype_buf"};
+  StorageArrayBuffer<DrawPrototype, 4> prototype_buf = {"prototype_buf"};
   StorageArrayBuffer<DrawCommand, 8> command_buf = {"command_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
   StorageArrayBuffer<DrawMeshlet, 4> meshlet_buf = {"meshlet_buf"};
@@ -1199,22 +1171,27 @@ static void test_command_gen_meshlets()
     group_buf.push_update();
   }
   {
-    /* Group 0: two front-facing instances of resource 0. Group 1: one of resource 1. */
+    /* Group 0: two front-facing instances of resource 0. Group 1: one of resource 1.
+     * Each prototype's (batch, resource) pair is registered once; `instance_id` is the first
+     * `MeshletInstance` index of that pair. */
     DrawPrototype &p0 = prototype_buf[0];
     p0.group_id = 0;
     p0.res_id = 0;
     p0.custom_id = 0;
     p0.instance_len = 1;
+    p0.instance_id = 0;
     DrawPrototype &p1 = prototype_buf[1];
     p1.group_id = 0;
     p1.res_id = 0;
     p1.custom_id = 0;
     p1.instance_len = 1;
+    p1.instance_id = 0;
     DrawPrototype &p2 = prototype_buf[2];
     p2.group_id = 1;
     p2.res_id = 1;
     p2.custom_id = 0;
     p2.instance_len = 1;
+    p2.instance_id = 2;
     prototype_buf.push_update();
   }
   {
@@ -1365,7 +1342,7 @@ static void test_command_gen_fallback()
   /* Dispatch `command_gen` directly with a resource that has no meshlets (meshlet_count == 0),
    * a non-indexed draw (base_index == -1) and object-level visibility: the fallback path. */
   StorageArrayBuffer<DrawGroup, 1> group_buf = {"group_buf"};
-  StorageArrayBuffer<DrawPrototype, 3> prototype_buf = {"prototype_buf"};
+  StorageArrayBuffer<DrawPrototype, 4> prototype_buf = {"prototype_buf"};
   StorageArrayBuffer<DrawCommand, 2> command_buf = {"command_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
   StorageArrayBuffer<DrawMeshlet, 1> meshlet_buf = {"meshlet_buf"};
@@ -1486,7 +1463,7 @@ static void test_command_gen_mixed()
   const uint meshlet_stride = 2u;
 
   StorageArrayBuffer<DrawGroup, 2> group_buf = {"group_buf"};
-  StorageArrayBuffer<DrawPrototype, 2> prototype_buf = {"prototype_buf"};
+  StorageArrayBuffer<DrawPrototype, 4> prototype_buf = {"prototype_buf"};
   StorageArrayBuffer<DrawCommand, 8> command_buf = {"command_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
   StorageArrayBuffer<DrawMeshlet, 3> meshlet_buf = {"meshlet_buf"};
@@ -1527,11 +1504,13 @@ static void test_command_gen_mixed()
     p0.res_id = 0;
     p0.custom_id = 0;
     p0.instance_len = 1;
+    p0.instance_id = 0;
     DrawPrototype &p1 = prototype_buf[1];
     p1.group_id = 1;
     p1.res_id = 1;
     p1.custom_id = 0;
     p1.instance_len = 1;
+    p1.instance_id = 1;
     prototype_buf.push_update();
   }
   {
@@ -1666,7 +1645,7 @@ static void test_command_gen_multiview_expanded()
    * indexed) would put `0xFFFFFFFE` in the `base_index` slot, aliasing the `instance_first`
    * field asserted below. */
   StorageArrayBuffer<DrawGroup, 1> group_buf = {"group_buf"};
-  StorageArrayBuffer<DrawPrototype, 1> prototype_buf = {"prototype_buf"};
+  StorageArrayBuffer<DrawPrototype, 4> prototype_buf = {"prototype_buf"};
   StorageArrayBuffer<DrawCommand, 2> command_buf = {"command_buf"};
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
   StorageArrayBuffer<DrawMeshlet, 1> meshlet_buf = {"meshlet_buf"};

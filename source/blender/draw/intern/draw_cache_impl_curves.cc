@@ -43,11 +43,11 @@
 
 #include "draw_attributes.hh"
 #include "draw_cache_impl.hh" /* own include */
-#include "draw_resource.hh"
 #include "draw_cache_inline.hh"
 #include "draw_context_private.hh"
 #include "draw_curves_private.hh" /* own include */
 #include "draw_hair_private.hh"
+#include "draw_resource.hh"
 
 namespace blender::draw {
 

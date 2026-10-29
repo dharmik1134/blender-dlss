@@ -742,6 +742,7 @@ class DrawMultiBuf {
       draw.custom_id = custom_id;
       draw.instance_len = instance_len;
       draw.group_id = group_id;
+      draw.instance_id = 0;
 
       if (group_id == uint(-1) || custom_group) {
         uint new_group_id = group_count_++;
