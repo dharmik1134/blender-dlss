@@ -172,9 +172,9 @@ void VKFrameBuffer::build_clear_attachments_color(
      * the clear color is pre-encoded into sRGB space. Non-sRGB attachments keep the linear clear
      * color. */
     if (srgb_ && missing_srgb_clear_conversion && is_srgb) {
-      clear_color.x = linearrgb_to_srgb(float(clear_color.x));
-      clear_color.y = linearrgb_to_srgb(float(clear_color.y));
-      clear_color.z = linearrgb_to_srgb(float(clear_color.z));
+      clear_color.x = srgb_to_linearrgb(float(clear_color.x));
+      clear_color.y = srgb_to_linearrgb(float(clear_color.y));
+      clear_color.z = srgb_to_linearrgb(float(clear_color.z));
     }
     clear_attachment.clearValue.color = to_vk_clear_color_value(data_format, clear_color);
   }
