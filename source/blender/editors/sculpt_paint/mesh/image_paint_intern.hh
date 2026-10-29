@@ -39,7 +39,6 @@ struct ImageData : NonCopyable {
 
   Map<bke::image::TileNumber, ImBuf *> image_buffers = {};
   Map<bke::image::TileNumber, BufferType> data_buffers = {};
-
   Map<bke::image::TileNumber, TileColorspaceProcessor> processors = {};
 
   /** Per undo tile, to quickly check if it was already pushed. */
@@ -73,17 +72,6 @@ IndexMask build_pixel_position_map(Object &object,
                                    IndexMaskMemory &memory,
                                    Vector<float3, 0> &r_pixel_positions,
                                    Vector<int, 0> &r_offsets);
-
-constexpr float blur_radius_factor = 1.05f;
-
-IndexMask build_pixel_position_map(const Depsgraph &depsgraph,
-                                   Object &object,
-                                   const ImageData &data,
-                                   IndexMaskMemory &memory,
-                                   const IndexMask &node_mask,
-                                   Vector<float3, 0> &r_pixel_positions,
-                                   Vector<int, 0> &r_offsets,
-                                   Map<bke::image::TileNumber, int> &r_tile_to_index_map);
 
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              const Paint &paint,

@@ -10,6 +10,7 @@
 
 #include "BLI_array.hh"
 #include "BLI_function_ref.hh"
+#include "BLI_kdtree_new.hh"
 #include "BLI_map.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_rect.hh"
@@ -20,7 +21,6 @@
 #include "BKE_image.hh"
 #include "BKE_image_wrappers.hh"
 #include "BKE_paint_bvh.hh"
-#include "BLI_kdtree_new.hh"
 
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"

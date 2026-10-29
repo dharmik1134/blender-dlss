@@ -79,7 +79,6 @@ void stroke_cache_common_init(
 IndexMask gather_brush_nodes(const Object &ob,
                              const Brush &brush,
                              IndexMaskMemory &memory,
-                             FunctionRef<bool(const bke::pbvh::Node &)> node_ignore_fn,
-                             float radius_factor = 1.0f);
+                             FunctionRef<bool(const bke::pbvh::Node &)> node_ignore_fn);
 
 }  // namespace blender::ed::sculpt_paint

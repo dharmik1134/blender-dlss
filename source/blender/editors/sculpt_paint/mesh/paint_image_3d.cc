@@ -920,11 +920,11 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
   const Mesh &mesh = *id_cast<const Mesh *>(object.data);
   const Span<int> corner_verts = mesh.corner_verts();
   const Span<int3> corner_tris = mesh.corner_tris();
-  const float3 location =  ss.cache->location_symm;
-  const float radius =  ss.cache->radius;
+  const float3 location = ss.cache->location_symm;
+  const float radius = ss.cache->radius;
   const Bounds<float3> brush_bounds(location - radius, location + radius);
-  BitVector<> brush_test = init_uv_primitives_brush_test(brush_bounds,
-      corner_verts, corner_tris, pixel_node.uv_primitives.tri_indices, positions);
+  BitVector<> brush_test = init_uv_primitives_brush_test(
+      brush_bounds, corner_verts, corner_tris, pixel_node.uv_primitives.tri_indices, positions);
 
 #ifdef DEBUG_PIXEL_NODES
   float4 debug_color;
