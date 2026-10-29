@@ -3844,10 +3844,10 @@ static void outliner_update_viewable_area(ARegion *region,
 }
 
 static ARegion *tooltip_init(bContext *C,
-                      ARegion * /*region*/,
-                      int * /*r_pass*/,
-                      double * /*pass_delay*/,
-                      bool *r_exit_on_event)
+                             ARegion * /*region*/,
+                             int * /*r_pass*/,
+                             double * /*pass_delay*/,
+                             bool *r_exit_on_event)
 {
   const wmWindow *wm = CTX_wm_window(C);
   const wmEvent *event = wm->runtime->eventstate;
