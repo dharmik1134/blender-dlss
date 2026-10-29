@@ -1188,8 +1188,8 @@ static void find_nearest_colors(Object &object,
 
     const int image_tile_index = tile_to_index.lookup(tile_data.tile_number);
 
-    const Span<float3> tile_positions = pixel_positions.slice(offsets[image_tile_index],
-                                                              offsets[image_tile_index + 1]);
+    const Span<float3> tile_positions = pixel_positions.slice(
+        IndexRange::from_begin_end(offsets[image_tile_index], offsets[image_tile_index + 1]));
 
     const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
         tile_data.tile_number);
