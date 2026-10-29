@@ -168,6 +168,15 @@ struct SymbolFunction : SymbolScope {
     return is_builtin && allow_vector_promotion;
   }
 
+  /* Only used for sorting purpose. Return a unique location. */
+  SourceLocation decl_loc() const
+  {
+    if (poi.has_value() && this->template_data) {
+      return poi.value();
+    }
+    return SourceLocation(fwd.is_valid() ? fwd.front() : decl.front());
+  }
+
   /* To be called on the first registered overload. */
   Result<SymbolFunction *> lookup_overload(ast::IdQualified id,
                                            const SymbolTable &table,
@@ -177,6 +186,8 @@ struct SymbolFunction : SymbolScope {
   void add_argument(bool is_const, SymbolClass *type, ast::Expr default_value = {});
 
   void reserve_arguments(int n);
+
+  bool is_compatible(ResourceType res_type);
 
   static Result<vector<SymbolClass *>> to_arg_types(const SymbolTable &table,
                                                     const SymbolScope &scope,
@@ -190,5 +201,7 @@ struct SymbolFunction : SymbolScope {
   optional<vector<MatchRank>> get_match_ranks(const SymbolTable &table,
                                               const vector<SymbolClass *> &param_types) const;
 };
+
+std::string to_str(SymbolFunction::EntryPointType type);
 
 }  // namespace bsl
