@@ -392,7 +392,6 @@ inline static float4 scene_linear_pixel_get(
     if (processor.is_noop) {
       return image_pixels[img_index];
     }
-    /* TODO: Color space transform */
     float4 scene = image_pixels[img_index];
     processor.buffer_to_linear_processor.apply_v4(scene);
     return scene;
@@ -400,7 +399,6 @@ inline static float4 scene_linear_pixel_get(
   if (std::holds_alternative<MutableSpan<uchar4>>(type)) {
     Span<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(type);
     if (processor.is_srgb_byte) {
-      /* TODO: Fast conversion */
       float4 scene;
       srgb_to_linearrgb_uchar4(scene, image_pixels[img_index]);
       return scene;
@@ -1188,10 +1186,6 @@ static void find_nearest_colors(Object &object,
       continue;
     }
 
-    /* TODO: Implement color space handling */
-    const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
-        tile_data.tile_number);
-
     const int image_tile_index = tile_to_index.lookup(tile_data.tile_number);
 
     const Span<float3> tile_positions = pixel_positions.slice(offsets[image_tile_index],
@@ -1249,8 +1243,6 @@ static void find_nearest_colors(Object &object,
               },
               exec_mode::grain_size(128));
         },
-        /* TODO: What's the correct grain size here, probably pretty low since we're working on
-           64x64 tiles? */
         exec_mode::grain_size(1));
   }
 }
@@ -1313,11 +1305,13 @@ static void do_apply_tile(const Paint &paint,
           Span<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
           Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
 
-          if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer) && processors->is_noop) {
+          if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
             MutableSpan<float4> image_pixels = std::get<MutableSpan<float4>>(mutable_buffer);
             for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
               for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
                 const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
+                /* TODO: We probably want this to be broken down into spans somehow to avoid
+                 * writing one by one */
                 if (scratch_tile_factors[scratch_span_i] == 0.0f) {
                   continue;
                 }
@@ -1325,19 +1319,62 @@ static void do_apply_tile(const Paint &paint,
                 const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
                                   scratch_tile_x;
 
-                const float4 scene_color = image_pixels[img_i];
+                float4 scene = image_pixels[img_i];
+                if (!processors->is_noop) {
+                  processors->buffer_to_linear_processor.apply_v4(scene);
+                }
                 image_pixels[img_i] = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
                                                         brush_alpha,
                                                         is_mix,
                                                         blend_mode,
                                                         scratch_tile_factors[scratch_span_i],
-                                                        scene_color);
+                                                        scene);
+                if (!processors->is_noop) {
+                  processors->linear_to_buffer_processor.apply_v4(image_pixels[img_i]);
+                }
               }
             }
           }
+          else if (std::holds_alternative<MutableSpan<uchar4>>(mutable_buffer)) {
+            MutableSpan<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(mutable_buffer);
+            for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
+              for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
+                const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
+                /* TODO: We probably want this to be broken down into spans somehow to avoid
+                 * writing one by one */
+                if (scratch_tile_factors[scratch_span_i] == 0.0f) {
+                  continue;
+                }
+
+                const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
+                                  scratch_tile_x;
+
+                float4 scene;
+                if (processors->is_srgb_byte) {
+                  srgb_to_linearrgb_uchar4(scene, image_pixels[img_i]);
+                }
+                else {
+                  rgba_uchar_to_float(scene, image_pixels[img_i]);
+                  processors->buffer_to_linear_processor.apply_v4(scene);
+                }
+                float4 result = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
+                                                  brush_alpha,
+                                                  is_mix,
+                                                  blend_mode,
+                                                  scratch_tile_factors[scratch_span_i],
+                                                  scene);
+                if (processors->is_srgb_byte) {
+                  linearrgb_to_srgb_uchar4(image_pixels[img_i], result);
+                }
+                else {
+                  processors->linear_to_buffer_processor.apply_v4(result);
+                  rgba_float_to_uchar(image_pixels[img_i], result);
+                }
+              }
+            }
+
+          }
         },
-        /* TODO: What's the correct grain size here, probably pretty low since we're working on
-           64x64 tiles? */
         exec_mode::grain_size(1));
   }
 }
