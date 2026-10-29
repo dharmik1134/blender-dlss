@@ -22,7 +22,6 @@ class StrokeStats(NamedTuple):
     bounds_max: Any
     max_displacement: float
     mean_displacement: Any
-    max_difference: float
 
 
 def _create_test_plane(e, window):
@@ -104,10 +103,6 @@ def _configure_brush(
     brush.jitter_absolute = 0
     brush.use_accumulate = False
 
-    sculpt.use_symmetry_x = False
-    sculpt.use_symmetry_y = False
-    sculpt.use_symmetry_z = False
-
 
 def _snapshot_positions(window):
     # TODO: Find/add a way to get that info when there is a multires active in Sculpt mode.
@@ -147,9 +142,6 @@ def _position_stats(before, after, threshold=POSITION_EPSILON):
         mean_displacement = None
         max_displacement = 0.0
 
-    finite_delta = np.isfinite(delta).all(axis=1)
-    max_difference = float(np.abs(delta[finite_delta]).max()) if np.any(finite_delta) else 0.0
-
     return StrokeStats(
         changed=changed,
         total=int(after.shape[0]),
@@ -159,7 +151,6 @@ def _position_stats(before, after, threshold=POSITION_EPSILON):
         bounds_max=bounds_max,
         max_displacement=max_displacement,
         mean_displacement=mean_displacement,
-        max_difference=max_difference,
     )
 
 
@@ -174,13 +165,6 @@ def _assert_unchanged(t, before, after):
     stats = _position_stats(before, after)
     t.assertEqual(stats.non_finite, 0)
     t.assertEqual(stats.changed, 0)
-    return stats
-
-
-def _assert_positions_differ(t, before, after):
-    stats = _position_stats(before, after)
-    t.assertEqual(stats.non_finite, 0)
-    t.assertGreater(stats.max_difference, 0)
     return stats
 
 
@@ -297,7 +281,9 @@ def dots():
 
     yield from _press(e, center)
 
-    previous_positions = _snapshot_positions(window)
+    positions = _snapshot_positions(window)
+    _assert_changed(t, before, positions)
+    before = positions
 
     move_steps = 5
     pixels_per_step = 40
@@ -307,8 +293,8 @@ def dots():
 
         positions = _snapshot_positions(window)
         # Every mouse movement adds another dab.
-        _assert_positions_differ(t, previous_positions, positions)
-        previous_positions = positions
+        _assert_changed(t, before, positions)
+        before = positions
 
     yield from _release(e)
 
@@ -442,7 +428,7 @@ def smooth():
     _assert_unchanged(t, before, _snapshot_positions(window))
 
     # Once the cursor leaves the smoothing radius, the stroke starts painting.
-    yield from _move_to(e, (center[0] + 60, center[1]))
+    yield from _move_to(e, (center[0] + 21, center[1]))
     _assert_changed(t, before, _snapshot_positions(window))
 
     yield from _release(e)
