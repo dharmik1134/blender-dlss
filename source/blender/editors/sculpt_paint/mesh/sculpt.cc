@@ -1330,8 +1330,10 @@ static void restore_from_undo_step(const Depsgraph &depsgraph, const Sculpt &sd,
       }
       break;
     default:
+      bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
       restore_position_from_undo_step(depsgraph, object);
       bke::pbvh::update_normals(depsgraph, object, *bke::object::pbvh_get(object));
+      pbvh.update_bounds(depsgraph, object);
       break;
   }
 }
