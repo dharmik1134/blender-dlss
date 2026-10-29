@@ -388,21 +388,28 @@ inline static float4 scene_linear_pixel_get(
   const TileColorspaceProcessor &processor = *tile_processors.lookup_ptr(tile_number);
 
   if (std::holds_alternative<MutableSpan<float4>>(type)) {
-    MutableSpan<float4> image_pixels = std::get<MutableSpan<float4>>(type);
+    Span<float4> image_pixels = std::get<MutableSpan<float4>>(type);
     if (processor.is_noop) {
       return image_pixels[img_index];
     }
     /* TODO: Color space transform */
-    return float4(0.0f);
+    float4 scene = image_pixels[img_index];
+    processor.buffer_to_linear_processor.apply_v4(scene);
+    return scene;
   }
   if (std::holds_alternative<MutableSpan<uchar4>>(type)) {
+    Span<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(type);
     if (processor.is_srgb_byte) {
       /* TODO: Fast conversion */
-      return float4(0.0f);
+      float4 scene;
+      srgb_to_linearrgb_uchar4(scene, image_pixels[img_index]);
+      return scene;
     }
 
-    /* TODO: Color space transform */
-    return float4(0.0f);
+    float4 scene;
+    rgba_uchar_to_float(scene, image_pixels[img_index]);
+    processor.buffer_to_linear_processor.apply_v4(scene);
+    return scene;
   }
 
   BLI_assert_unreachable();
@@ -1632,8 +1639,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                                           ss.cache->location_symm - ss.cache->last_location_symm);
 
   const float3 location = ss.cache->location_symm + brush_delta;
-  constexpr float search_factor = 1.05f;
-  const float radius = ss.cache->radius * search_factor;
+  const float radius = ss.cache->radius + math::length(brush_delta);
   Bounds<float3> brush_bounds(location - radius, location + radius);
   for (const int dim_i : IndexRange(3)) {
     if (brush_bounds.min[dim_i] < tree.bounds().min[dim_i]) {
