@@ -1797,8 +1797,16 @@ if(WITH_UI_TESTS)
     test_sculpt.mask_gestures
     test_sculpt.trim_gestures
     test_sculpt.primitive_tool_add
-    test_sculpt.brush_stroke_on_press
-    test_sculpt.brush_stroke_on_small_drag
+    test_brush_stroke.brush_stroke_on_press
+    test_brush_stroke.brush_stroke_on_small_drag
+    test_brush_stroke.brush_stroke_anchored
+    test_brush_stroke.brush_stroke_dots
+    test_brush_stroke.brush_stroke_drag_dot
+    test_brush_stroke.brush_stroke_test_start
+    test_brush_stroke.brush_stroke_test_line
+    test_brush_stroke.brush_stroke_grab
+    test_brush_stroke.brush_stroke_smooth
+    test_brush_stroke.brush_stroke_rake
     test_tools.sculpt_mode_toolbar
     test_transform.view3d_mesh_edit_snap_to_self
     test_transform.view3d_mesh_edit_snap_to_self_shape_key
