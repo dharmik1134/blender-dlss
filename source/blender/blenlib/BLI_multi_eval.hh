@@ -214,6 +214,11 @@ BLI_INLINE void evaluate_element_wise_impl(const ElementFn &element_fn,
      * as normal struct. */
     std::tuple<TypedBuffer<typename ParamTags::base_type>...> written_values;
 
+#if defined(__clang__)
+    /* GCC does not support inlining a function calls with an attribute like clang. However, it's
+     * also less necessary because it supports [[gnu::flatten]] recursively which clang doesn't. */
+    [[clang::always_inline]]
+#endif
     element_fn([&]() -> decltype(auto) {
       using ParamTag = ParamTags;
       using T = typename ParamTag::base_type;
