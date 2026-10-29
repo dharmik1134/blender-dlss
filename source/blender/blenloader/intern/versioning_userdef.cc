@@ -451,6 +451,7 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
   if (!USER_VERSION_ATLEAST(503, 27)) {
     FROM_DEFAULT_V4_UCHAR(tui.wcol_state.error);
   }
+
   if (!USER_VERSION_ATLEAST(503, 31)) {
     FROM_DEFAULT_V4_UCHAR(tui.wcol_list_item.item);
   }
@@ -1822,7 +1823,7 @@ void blo_do_versions_userdef(UserDef *userdef)
     }
   }
 
-  if (!USER_VERSION_ATLEAST(504, 4)) {
+  if (!USER_VERSION_ATLEAST(504, 5)) {
     userdef->uiflag2 = userdef->uiflag2 | USER_UIFLAG2_CURSOR_BLINKING;
   }
 

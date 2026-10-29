@@ -614,7 +614,7 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
 #endif
 
 static bool view3d_main_region_poll_blink_cursor(const wmWindow *win,
-                                                 const ScrArea * /*area*/,
+                                                 const ScrArea *area,
                                                  const ARegion * /*region*/)
 {
   const ViewLayer *view_layer = WM_window_get_active_view_layer(win);
@@ -623,6 +623,10 @@ static bool view3d_main_region_poll_blink_cursor(const wmWindow *win,
   }
   const Object *ob = BKE_view_layer_active_object_get(view_layer);
   if (!(ob && ob->type == OB_FONT && ob->mode == OB_MODE_EDIT)) {
+    return false;
+  }
+  View3D *v3d = area->spacedata.first_as<View3D>();
+  if (v3d->flag2 & V3D_HIDE_OVERLAYS) {
     return false;
   }
   return true;

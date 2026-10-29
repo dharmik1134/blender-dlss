@@ -805,7 +805,6 @@ enum eRegion_DrawFlag : int {
 
   /** Only editor overlays (currently gizmos only!) should be redrawn. */
   RGN_DRAW_EDITOR_OVERLAYS = 32,
-
 };
 ENUM_OPERATORS(eRegion_DrawFlag)
 

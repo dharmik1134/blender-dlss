@@ -12889,6 +12889,7 @@ static int region_handler(bContext *C, const wmEvent *event, void * /*userdata*/
   /* either handle events for already activated button or try to activate */
   Button *but = region_find_active_but(region);
   Button *listbox = listbox_find_mouse_over(region, event);
+
   retval = handler_panel_region(C, event, region, listbox ? listbox : but);
 
   if (retval == WM_UI_HANDLER_CONTINUE && listbox) {

@@ -1207,7 +1207,6 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
     if (!region.runtime->visible) {
       continue;
     }
-
     CTX_wm_region_popup_set(C, &region);
 
     GPU_debug_group_begin("Menu");
@@ -1309,8 +1308,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if (do_paint_cursor) {
         wm_paintcursor_draw(C, area, &region);
       }
-      /* The composite replaces the cursor,
-       * the 3D viewport dims its own instead, see #overlay::Text. */
+      /* The composite replaces the cursor. */
       if (!shows_ime_preview || win->runtime->ime_owner == bke::wmIMEOwnerType::Button) {
         draw_cursor_overlay_fn(area, region);
       }
