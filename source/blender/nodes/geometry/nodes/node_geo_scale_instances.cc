@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_matrix.h"
 #include "BLI_math_matrix.hh"
+#include "BLI_math_matrix_c.hh"
 
 #include "BLI_task.hh"
 
@@ -17,14 +17,20 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-  b.add_input<decl::Geometry>("Instances")
+  b.add_input<decl::Geometry>("Instances"_ustr)
       .only_instances()
       .description("Instances to scale individually");
-  b.add_output<decl::Geometry>("Instances").propagate_all().align_with_previous();
-  b.add_input<decl::Bool>("Selection").default_value(true).hide_value().field_on_all();
-  b.add_input<decl::Vector>("Scale").subtype(PROP_XYZ).default_value({1, 1, 1}).field_on_all();
-  b.add_input<decl::Vector>("Center").subtype(PROP_TRANSLATION).field_on_all();
-  b.add_input<decl::Bool>("Local Space").default_value(true).field_on_all();
+  b.add_output<decl::Geometry>("Instances"_ustr).propagate_all_geometry().align_with_previous();
+  b.add_input<decl::Bool>("Selection"_ustr)
+      .default_value(true)
+      .hide_value()
+      .evaluated_geometry_field();
+  b.add_input<decl::Vector>("Scale"_ustr)
+      .subtype(PROP_XYZ)
+      .default_value({1, 1, 1})
+      .evaluated_geometry_field();
+  b.add_input<decl::Vector>("Center"_ustr).subtype(PROP_TRANSLATION).evaluated_geometry_field();
+  b.add_input<decl::Bool>("Local Space"_ustr).default_value(true).evaluated_geometry_field();
 }
 
 static void scale_instances(GeoNodeExecParams &params, bke::Instances &instances)
@@ -78,7 +84,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  geo_node_type_base(&ntype, "GeometryNodeScaleInstances", GEO_NODE_SCALE_INSTANCES);
+  geo_node_type_base(&ntype, "GeometryNodeScaleInstances"_ustr, GEO_NODE_SCALE_INSTANCES);
   ntype.ui_name = "Scale Instances";
   ntype.ui_description = "Scale geometry instances in local or global space";
   ntype.enum_name_legacy = "SCALE_INSTANCES";

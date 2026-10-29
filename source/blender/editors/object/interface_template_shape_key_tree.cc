@@ -12,7 +12,7 @@
 #include "BKE_key.hh"
 #include "BKE_object.hh"
 
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLT_translation.hh"
 
 #include "UI_interface_layout.hh"
@@ -29,6 +29,7 @@
 #include "WM_api.hh"
 #include "WM_types.hh"
 
+#include "ED_object.hh"
 #include "ED_undo.hh"
 
 namespace blender::ed::object::shapekey {
@@ -154,7 +155,7 @@ class ShapeKeyDropTarget : public ui::TreeViewItemDropTarget {
 
   bool on_drop(bContext *C, const ui::DragInfo &drag_info) const override
   {
-    Object *ob = CTX_data_active_object(C);
+    Object *ob = ed::object::context_active_object(C);
     Key *key = BKE_key_from_object(ob);
     const KeyBlock **drag_shapekey = static_cast<const KeyBlock **>(drag_info.drag_data.poin);
 
@@ -213,6 +214,7 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
   {
     uiItemL_ex(&row, this->label_, ICON_SHAPEKEY_DATA, false, false);
     ui::Layout &sub = row.row(true);
+    sub.alignment_set(ui::LayoutAlign::Right);
     sub.use_property_decorate_set(false);
     PointerRNA shapekey_ptr = RNA_pointer_create_discrete(
         &shape_key_.key->id, RNA_ShapeKey, shape_key_.kb);
@@ -269,7 +271,9 @@ class ShapeKeyItem : public ui::AbstractTreeViewItem {
   {
     PointerRNA shapekey_ptr = RNA_pointer_create_discrete(
         &shape_key_.key->id, RNA_ShapeKey, shape_key_.kb);
-    RNA_string_set(&shapekey_ptr, "name", new_name.c_str());
+    PropertyRNA *prop = RNA_struct_find_property(&shapekey_ptr, "name");
+    RNA_property_string_set(&shapekey_ptr, prop, new_name.c_str());
+    RNA_property_update(&const_cast<bContext &>(C), &shapekey_ptr, prop);
     ED_undo_push(const_cast<bContext *>(&C), "Rename shape key");
     return true;
   }
@@ -325,7 +329,7 @@ void ShapeKeyTreeView::build_tree()
 
 void template_tree(ui::Layout *layout, bContext *C)
 {
-  Object *ob = CTX_data_active_object(C);
+  Object *ob = ed::object::context_active_object(C);
   if (ob == nullptr) {
     return;
   }

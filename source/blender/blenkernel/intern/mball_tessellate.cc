@@ -20,15 +20,15 @@
 #include "DNA_object_types.h"
 #include "DNA_scene_types.h"
 
-#include "BLI_listbase.h"
-#include "BLI_math_geom.h"
-#include "BLI_math_matrix.h"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
+#include "BLI_listbase.hh"
+#include "BLI_math_geom_c.hh"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector.hh"
-#include "BLI_memarena.h"
+#include "BLI_math_vector_c.hh"
+#include "BLI_memarena.hh"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "BKE_global.hh"
 #include "BKE_mball_tessellate.hh" /* own include */
@@ -39,7 +39,7 @@
 #include "DEG_depsgraph.hh"
 #include "DEG_depsgraph_query.hh"
 
-#include "BLI_strict_flags.h" /* IWYU pragma: keep. Keep last. */
+#include "BLI_strict_flags.hh" /* IWYU pragma: keep. Keep last. */
 
 namespace blender {
 
@@ -288,7 +288,7 @@ static void build_bvh_spatial(
 
 /**
  * the LBN corner of cube (i, j, k), corresponds with location
- * (i-0.5)*size, (j-0.5)*size, (k-0.5)*size)
+ * (i-0.5)*size, (j-0.5)*size, (k-0.5)*size
  */
 
 #define HASHBIT (5)
@@ -300,7 +300,7 @@ static void build_bvh_spatial(
 #define MB_BIT(i, bit) (((i) >> (bit)) & 1)
 // #define FLIP(i, bit) ((i) ^ 1 << (bit)) /* flip the given bit of i */
 
-/* ******************** DENSITY COPMPUTATION ********************* */
+/* ******************** DENSITY COMPUTATION ********************* */
 
 /**
  * Computes density from given metaball at given position.
@@ -354,7 +354,7 @@ static float densfunc(const MetaElem *ball, float x, float y, float z)
         dvec[0] = 0.0;
       }
       break;
-    case MB_ELIPSOID:
+    case MB_ELLIPSOID:
       dvec[0] /= ball->expx;
       dvec[1] /= ball->expy;
       dvec[2] /= ball->expz;
@@ -445,7 +445,7 @@ static void make_face(PROCESS *process, int i1, int i2, int i3, int i4)
   float n[3];
 #endif
 
-  if (UNLIKELY(process->totindex == process->curindex)) {
+  if (process->totindex == process->curindex) [[unlikely]] {
     process->totindex = process->totindex ? (process->totindex * 2) : MBALL_ARRAY_LEN_INIT;
     process->indices = static_cast<int (*)[4]>(
         MEM_realloc_uninitialized(process->indices, sizeof(int[4]) * process->totindex));
@@ -1074,7 +1074,7 @@ static void prev_lattice(int r[3], const float pos[3], const float size)
   r[1]--;
   r[2]--;
 }
-static void closest_latice(int r[3], const float pos[3], const float size)
+static void closest_lattice(int r[3], const float pos[3], const float size)
 {
   r[0] = int(floorf(pos[0] / size + 1.0f));
   r[1] = int(floorf(pos[1] / size + 1.0f));
@@ -1093,7 +1093,7 @@ static void find_first_points(PROCESS *process, const uint em)
   ml = process->mainb[em];
 
   mid_v3_v3v3(tmp, ml->bb->vec[0], ml->bb->vec[6]);
-  closest_latice(center, tmp, process->size);
+  closest_lattice(center, tmp, process->size);
   prev_lattice(lbn, ml->bb->vec[0], process->size);
   next_lattice(rtf, ml->bb->vec[6], process->size);
 
@@ -1296,6 +1296,9 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
 
       switch (ml.type) {
         case MB_BALL:
+        case MB_TUBEX:
+        case MB_TUBEY:
+        case MB_TUBEZ:
           break;
         case MB_CUBE: /* cube is "expanded" by expz, expy and expx */
           expz += ml.expz;
@@ -1306,7 +1309,7 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
         case MB_TUBE: /* tube is "expanded" by expx */
           expx += ml.expx;
           break;
-        case MB_ELIPSOID: /* ellipsoid is "stretched" by exp* */
+        case MB_ELLIPSOID: /* ellipsoid is "stretched" by exp* */
           expx *= ml.expx;
           expy *= ml.expy;
           expz *= ml.expz;
@@ -1341,7 +1344,7 @@ static void init_meta(Depsgraph *depsgraph, PROCESS *process, Scene *scene, Obje
       copy_v3_v3(new_ml->bb->vec[6], tempmax);
 
       /* add new_ml to mainb[] */
-      if (UNLIKELY(process->totelem == process->mem)) {
+      if (process->totelem == process->mem) [[unlikely]] {
         process->mem = process->mem * 2 + 10;
         process->mainb = static_cast<MetaElem **>(
             MEM_realloc_uninitialized(process->mainb, sizeof(MetaElem *) * process->mem));

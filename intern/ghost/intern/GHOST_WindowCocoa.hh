@@ -24,6 +24,7 @@
 @class BlenderWindow;
 @class NSCursor;
 @class NSScreen;
+@class GHOST_GestureHandlerCocoa;
 
 class GHOST_SystemCocoa;
 
@@ -82,7 +83,7 @@ class GHOST_WindowCocoa : public GHOST_Window {
   void setTitle(const char *title) override;
   /**
    * Returns the title displayed in the title bar.
-   * \param title: The title displayed in the title bar.
+   * \return The title displayed in the title bar.
    */
   std::string getTitle() const override;
 
@@ -309,6 +310,9 @@ class GHOST_WindowCocoa : public GHOST_Window {
   /** The mother SystemCocoa class to send events */
   GHOST_SystemCocoa *system_cocoa_;
 
+  /** Gesture recognizers handler for Sidecar touch support. */
+  GHOST_GestureHandlerCocoa *gesture_handler_;
+
   NSCursor *custom_cursor_;
 
   GHOST_TabletData tablet_;
@@ -325,7 +329,7 @@ class GHOST_EventIME : public GHOST_Event {
    * Constructor.
    * \param msec: The time this event was generated.
    * \param type: The type of key event.
-   * \param key: The key code of the key.
+   * \param customdata: custom-data, typically #GHOST_TEventImeData.
    */
   GHOST_EventIME(uint64_t msec,
                  GHOST_TEventType type,

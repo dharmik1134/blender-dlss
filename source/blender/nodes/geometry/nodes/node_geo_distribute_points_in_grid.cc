@@ -34,8 +34,8 @@ enum class DistributeMode {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::Float>("Grid").hide_value().structure_type(StructureType::Grid);
-  auto &density = b.add_input<decl::Float>("Density")
+  b.add_input<decl::Float>("Grid"_ustr).hide_value().structure_type(StructureType::Grid);
+  auto &density = b.add_input<decl::Float>("Density"_ustr)
                       .default_value(1.0f)
                       .min(0.0f)
                       .max(100000.0f)
@@ -46,26 +46,26 @@ static void node_declare(NodeDeclarationBuilder &b)
                       .make_available(
                           [](bNode &node) { node.custom1 = int16_t(DistributeMode::Random); });
   auto &seed =
-      b.add_input<decl::Int>("Seed")
+      b.add_input<decl::Int>("Seed"_ustr)
           .min(-10000)
           .max(10000)
           .description("Seed used by the random number generator to generate random points")
           .make_available([](bNode &node) { node.custom1 = int16_t(DistributeMode::Random); });
-  auto &spacing = b.add_input<decl::Vector>("Spacing")
+  auto &spacing = b.add_input<decl::Vector>("Spacing"_ustr)
                       .default_value({0.3, 0.3, 0.3})
                       .min(0.0001f)
                       .subtype(PROP_XYZ)
                       .description("Spacing between grid points")
                       .make_available(
                           [](bNode &node) { node.custom1 = int16_t(DistributeMode::Grid); });
-  auto &threshold = b.add_input<decl::Float>("Threshold")
+  auto &threshold = b.add_input<decl::Float>("Threshold"_ustr)
                         .default_value(0.1f)
                         .min(0.0f)
                         .max(FLT_MAX)
                         .description("Minimum density of a voxel to contain a grid point")
                         .make_available(
                             [](bNode &node) { node.custom1 = int16_t(DistributeMode::Grid); });
-  b.add_output<decl::Geometry>("Points").propagate_all();
+  b.add_output<decl::Geometry>("Points"_ustr).propagate_all_geometry();
 
   const bNode *node = b.node_or_null();
   if (node != nullptr) {
@@ -216,7 +216,7 @@ static void node_geo_exec(GeoNodeExecParams params)
       break;
   }
 
-  PointCloud *pointcloud = BKE_pointcloud_new_nomain(positions.size());
+  PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points, positions.size());
   pointcloud->positions_for_write().copy_from(positions);
 
   geometry::debug_randomize_point_order(pointcloud);
@@ -256,13 +256,13 @@ static void node_register()
 {
   static bke::bNodeType ntype;
   geo_node_type_base(
-      &ntype, "GeometryNodeDistributePointsInGrid", GEO_NODE_DISTRIBUTE_POINTS_IN_GRID);
+      &ntype, "GeometryNodeDistributePointsInGrid"_ustr, GEO_NODE_DISTRIBUTE_POINTS_IN_GRID);
   ntype.ui_name = "Distribute Points in Grid";
   ntype.ui_description = "Generate points inside a volume grid";
   ntype.enum_name_legacy = "DISTRIBUTE_POINTS_IN_GRID";
   ntype.nclass = NODE_CLASS_GEOMETRY;
   ntype.initfunc = node_init;
-  bke::node_type_size(ntype, 170, 100, 320);
+  ntype.default_width = bke::NodeWidth::_180;
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
   ntype.draw_buttons = node_layout;

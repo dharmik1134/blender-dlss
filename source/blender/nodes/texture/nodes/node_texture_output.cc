@@ -8,7 +8,7 @@
 
 #include <algorithm>
 
-#include "BLI_string.h"
+#include "BLI_string.hh"
 
 #include "node_texture_util.hh"
 #include "node_util.hh"
@@ -88,7 +88,7 @@ static void unique_name(bNode *node)
       name = new_name;
     }
     int name_ofs = new_len - 4;
-    BLI_snprintf(new_name + name_ofs, sizeof(new_name) - name_ofs, ".%03d", ++suffix);
+    SNPRINTF(MutableCStr(new_name).drop_front(name_ofs), ".%03d", ++suffix);
   }
 
   if (new_name[0] != '\0') {
@@ -140,12 +140,12 @@ void register_node_type_tex_output()
 {
   static bke::bNodeType ntype;
 
-  tex_node_type_base(&ntype, "TextureNodeOutput", TEX_NODE_OUTPUT);
+  tex_node_type_base(&ntype, "TextureNodeOutput"_ustr, TEX_NODE_OUTPUT);
   ntype.ui_name = "Output";
   ntype.enum_name_legacy = "OUTPUT";
   ntype.nclass = NODE_CLASS_OUTPUT;
   bke::node_type_socket_templates(&ntype, inputs, nullptr);
-  bke::node_type_size_preset(ntype, bke::eNodeSizePreset::Middle);
+  ntype.default_width = bke::NodeWidth::_160;
   ntype.initfunc = init;
   bke::node_type_storage(ntype, "TexNodeOutput", node_free_standard_storage, copy);
   ntype.exec_fn = exec;

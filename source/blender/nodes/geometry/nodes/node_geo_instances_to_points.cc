@@ -15,17 +15,22 @@ namespace blender::nodes::node_geo_instances_to_points_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::Geometry>("Instances")
+  b.add_input<decl::Geometry>("Instances"_ustr)
       .only_instances()
       .description("Instances to convert to points");
-  b.add_input<decl::Bool>("Selection").default_value(true).hide_value().field_on_all();
-  b.add_input<decl::Vector>("Position").implicit_field_on_all(NODE_DEFAULT_INPUT_POSITION_FIELD);
-  b.add_input<decl::Float>("Radius")
+  b.add_input<decl::Bool>("Selection"_ustr)
+      .default_value(true)
+      .hide_value()
+      .evaluated_geometry_field();
+  b.add_input<decl::Vector>("Position"_ustr)
+      .evaluated_geometry_field()
+      .default_input_type(NODE_DEFAULT_INPUT_POSITION_FIELD);
+  b.add_input<decl::Float>("Radius"_ustr)
       .default_value(0.05f)
       .min(0.0f)
       .subtype(PROP_DISTANCE)
-      .field_on_all();
-  b.add_output<decl::Geometry>("Points").propagate_all();
+      .evaluated_geometry_field();
+  b.add_output<decl::Geometry>("Points"_ustr).propagate_all_geometry();
 }
 
 static void convert_instances_to_points(GeometrySet &geometry_set,
@@ -49,7 +54,7 @@ static void convert_instances_to_points(GeometrySet &geometry_set,
   const VArray<float3> positions = evaluator.get_evaluated<float3>(0);
   const VArray<float> radii = evaluator.get_evaluated<float>(1);
 
-  PointCloud *pointcloud = BKE_pointcloud_new_nomain(selection.size());
+  PointCloud *pointcloud = BKE_pointcloud_new_nomain(PointCloudType::Points, selection.size());
   geometry_set.replace_pointcloud(pointcloud);
   array_utils::gather(positions, selection, pointcloud->positions_for_write());
 
@@ -59,7 +64,7 @@ static void convert_instances_to_points(GeometrySet &geometry_set,
         "radius", bke::AttrDomain::Point, bke::AttributeInitValue{*radius_single});
   }
   else {
-    bke::SpanAttributeWriter point_radii = dst_attributes.lookup_or_add_for_write_only_span<float>(
+    bke::SpanAttributeWriter point_radii = dst_attributes.ensure_for_write_only_span<float>(
         "radius", AttrDomain::Point);
     array_utils::gather(radii, selection, point_radii.span);
     point_radii.finish();
@@ -96,10 +101,12 @@ static void convert_instances_to_points(GeometrySet &geometry_set,
       dst_attributes.add(name, AttrDomain::Point, type, init);
     }
     else {
-      GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_only_span(
-          name, AttrDomain::Point, type);
-      array_utils::gather(src.varray, selection, dst.span);
-      dst.finish();
+      if (GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_only_span(
+              name, AttrDomain::Point, type))
+      {
+        array_utils::gather(src.varray, selection, dst.span);
+        dst.finish();
+      }
     }
   });
 }
@@ -126,7 +133,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  geo_node_type_base(&ntype, "GeometryNodeInstancesToPoints", GEO_NODE_INSTANCES_TO_POINTS);
+  geo_node_type_base(&ntype, "GeometryNodeInstancesToPoints"_ustr, GEO_NODE_INSTANCES_TO_POINTS);
   ntype.ui_name = "Instances to Points";
   ntype.ui_description =
       "Generate points at the origins of instances.\nNote: Nested instances are not affected by "

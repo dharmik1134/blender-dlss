@@ -13,15 +13,18 @@ namespace blender::nodes::node_geo_points_to_sdf_grid_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::Geometry>("Points").description(
-      "Points whose volume is converted to a signed distance field grid");
-  b.add_input<decl::Float>("Radius")
+  b.add_input<decl::Geometry>("Points"_ustr)
+      .description("Points whose volume is converted to a signed distance field grid");
+  b.add_input<decl::Float>("Radius"_ustr)
       .default_value(0.5f)
       .min(0.0f)
       .subtype(PROP_DISTANCE)
-      .field_on_all();
-  b.add_input<decl::Float>("Voxel Size").default_value(0.3f).min(0.01f).subtype(PROP_DISTANCE);
-  b.add_output<decl::Float>("SDF Grid").structure_type(StructureType::Grid);
+      .evaluated_geometry_field();
+  b.add_input<decl::Float>("Voxel Size"_ustr)
+      .default_value(0.3f)
+      .min(0.01f)
+      .subtype(PROP_DISTANCE);
+  b.add_output<decl::Float>("SDF Grid"_ustr).structure_type(StructureType::Grid);
 }
 
 #ifdef WITH_OPENVDB
@@ -33,6 +36,9 @@ static void gather_positions_from_component(const GeometryComponent &component,
     return;
   }
   const VArray<float3> positions = *component.attributes()->lookup<float3>("position");
+  if (!positions) {
+    return;
+  }
   r_positions.resize(r_positions.size() + positions.size());
   positions.materialize(r_positions.as_mutable_span().take_back(positions.size()));
 }
@@ -107,7 +113,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  geo_node_type_base(&ntype, "GeometryNodePointsToSDFGrid", GEO_NODE_POINTS_TO_SDF_GRID);
+  geo_node_type_base(&ntype, "GeometryNodePointsToSDFGrid"_ustr, GEO_NODE_POINTS_TO_SDF_GRID);
   ntype.ui_name = "Points to SDF Grid";
   ntype.ui_description = "Create a signed distance volume grid from points";
   ntype.enum_name_legacy = "POINTS_TO_SDF_GRID";

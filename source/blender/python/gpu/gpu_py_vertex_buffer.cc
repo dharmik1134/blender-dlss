@@ -271,7 +271,7 @@ PyDoc_STRVAR(
     "   :param id: Either the name or the id of the attribute.\n"
     "   :type id: int | str\n"
     "   :param data: Buffer or sequence of data that should be stored in the buffer\n"
-    "   :type data: Buffer | "
+    "   :type data: collections.abc.Buffer | "
     "Sequence[float] | Sequence[int] | Sequence[Sequence[float]] | Sequence[Sequence[int]]\n");
 static PyObject *pygpu_vertbuf_attr_fill(BPyGPUVertBuf *self, PyObject *args, PyObject *kwds)
 {
@@ -351,14 +351,16 @@ static void pygpu_vertbuf__tp_dealloc(BPyGPUVertBuf *self)
 PyDoc_STRVAR(
     /* Wrap. */
     pygpu_vertbuf__tp_doc,
-    ".. class:: GPUVertBuf(format, len)\n"
+    ".. class:: GPUVertBuf\n"
     "\n"
     "   Contains a VBO.\n"
     "\n"
-    "   :param format: Vertex format.\n"
-    "   :type format: :class:`gpu.types.GPUVertFormat`\n"
-    "   :param len: Amount of vertices that will fit into this buffer.\n"
-    "   :type len: int\n");
+    "   .. method:: __init__(format, len)\n"
+    "\n"
+    "      :param format: Vertex format.\n"
+    "      :type format: :class:`gpu.types.GPUVertFormat`\n"
+    "      :param len: Amount of vertices that will fit into this buffer.\n"
+    "      :type len: int\n");
 PyTypeObject BPyGPUVertBuf_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "GPUVertBuf",

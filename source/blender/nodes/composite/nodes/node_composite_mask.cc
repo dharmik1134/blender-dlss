@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BLI_math_base.hh"
-#include "BLI_string_utf8.h"
+#include "BLI_string_utf8.hh"
 
 #include "DNA_mask_types.h"
 
@@ -32,44 +32,47 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
 
-  b.add_output<decl::Float>("Mask").structure_type(StructureType::Dynamic);
+  b.add_output<decl::Float>("Mask"_ustr).structure_type(StructureType::Dynamic);
 
   b.add_layout([](ui::Layout &layout, bContext *C, PointerRNA *ptr) {
     template_id(&layout, C, ptr, "mask", "mask.new", nullptr, nullptr);
   });
 
-  b.add_input<decl::Menu>("Size Source")
+  b.add_input<decl::Menu>("Size Source"_ustr)
       .default_value(MenuValue(0))
       .static_items(size_source_items)
       .optional_label()
       .description("The source where the size of the mask is retrieved");
-  b.add_input<decl::Int>("Size X")
+  b.add_input<decl::Int>("Size X"_ustr)
       .default_value(256)
+      .subtype(PROP_PIXEL)
       .min(1)
       .usage_by_menu("Size Source"_ustr,
                      {CMP_NODE_MASK_FLAG_SIZE_FIXED, CMP_NODE_MASK_FLAG_SIZE_FIXED_SCENE})
       .description("The resolution of the mask along the X direction");
-  b.add_input<decl::Int>("Size Y")
+  b.add_input<decl::Int>("Size Y"_ustr)
       .default_value(256)
+      .subtype(PROP_PIXEL)
       .min(1)
       .usage_by_menu("Size Source"_ustr,
                      {CMP_NODE_MASK_FLAG_SIZE_FIXED, CMP_NODE_MASK_FLAG_SIZE_FIXED_SCENE})
       .description("The resolution of the mask along the Y direction");
-  b.add_input<decl::Bool>("Feather").default_value(true).description(
-      "Use feather information from the mask");
+  b.add_input<decl::Bool>("Feather"_ustr)
+      .default_value(true)
+      .description("Use feather information from the mask");
 
   PanelDeclarationBuilder &motion_blur_panel =
       b.add_panel("Motion Blur"_ustr).default_closed(true);
-  motion_blur_panel.add_input<decl::Bool>("Motion Blur")
+  motion_blur_panel.add_input<decl::Bool>("Motion Blur"_ustr)
       .default_value(false)
       .panel_toggle()
       .description("Use multi-sampled motion blur of the mask");
-  motion_blur_panel.add_input<decl::Int>("Samples", "Motion Blur Samples")
+  motion_blur_panel.add_input<decl::Int>("Samples"_ustr, "Motion Blur Samples"_ustr)
       .default_value(16)
       .min(1)
       .max(64)
       .description("Number of motion blur samples");
-  motion_blur_panel.add_input<decl::Float>("Shutter", "Motion Blur Shutter")
+  motion_blur_panel.add_input<decl::Float>("Shutter"_ustr, "Motion Blur Shutter"_ustr)
       .default_value(0.5f)
       .subtype(PROP_FACTOR)
       .min(0.0f)
@@ -77,12 +80,9 @@ static void node_declare(NodeDeclarationBuilder &b)
       .description("Exposure for motion blur as a factor of FPS");
 }
 
-static void node_label(const bNodeTree * /*ntree*/,
-                       const bNode *node,
-                       char *label,
-                       int label_maxncpy)
+static void node_label(const bNodeTree * /*ntree*/, const bNode *node, MutableCStr label)
 {
-  BLI_strncpy_utf8(label, node->id ? node->id->name + 2 : IFACE_("Mask"), label_maxncpy);
+  STRNCPY_UTF8(label, node->id ? node->id->name + 2 : IFACE_("Mask"));
 }
 
 using namespace blender::compositor;
@@ -105,21 +105,32 @@ class MaskOperation : public NodeOperation {
         domain,
         this->get_aspect_ratio(),
         this->get_use_feather(),
+        this->context().get_frame_number(),
         this->get_motion_blur_samples(),
-        this->get_motion_blur_shutter());
+        this->get_motion_blur_shutter(),
+        false);
 
     Result &output_mask = this->get_result("Mask");
-    output_mask.wrap_external(cached_mask);
+    output_mask.share_data(cached_mask);
+    /* Cached masks are do not depend on and are not keyed with the domain pixel size, so make sure
+     * to override the domain to inherit the correct pixel size. */
+    output_mask.domain() = domain;
   }
 
   Domain compute_domain() override
   {
     if (this->get_flags() & CMP_NODE_MASK_FLAG_SIZE_FIXED) {
-      return Domain(this->get_size());
+      const float2 pixel_size = this->context().get_compositing_domain().pixel_size;
+      Domain domain = Domain(int2(float2(this->get_size()) * pixel_size));
+      domain.pixel_size = pixel_size;
+      return domain;
     }
 
     if (this->get_flags() & CMP_NODE_MASK_FLAG_SIZE_FIXED_SCENE) {
-      return Domain(this->get_size() * this->context().get_render_percentage());
+      const float render_scale = this->context().get_render_percentage();
+      Domain domain = Domain(this->get_size() * render_scale);
+      domain.pixel_size = float2(render_scale);
+      return domain;
     }
 
     return this->context().get_compositing_domain();
@@ -179,6 +190,11 @@ class MaskOperation : public NodeOperation {
   {
     return reinterpret_cast<Mask *>(this->node().id);
   }
+
+  bool uses_asynchronous_execution() const override
+  {
+    return false;
+  }
 };
 
 static NodeOperation *get_compositor_operation(Context &context, const bNode &node)
@@ -190,7 +206,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  cmp_node_type_base(&ntype, "CompositorNodeMask", CMP_NODE_MASK);
+  cmp_node_type_base(&ntype, "CompositorNodeMask"_ustr, CMP_NODE_MASK);
   ntype.ui_name = "Mask";
   ntype.ui_description = "Input mask from a mask data-block, created in the image editor";
   ntype.enum_name_legacy = "MASK";

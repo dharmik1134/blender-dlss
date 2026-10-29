@@ -11,7 +11,7 @@ VERTEX_SHADER_CREATE_INFO(overlay_edit_uv_edges)
 #include "draw_view_lib.glsl"
 #include "gpu_shader_attribute_load_lib.glsl"
 #include "gpu_shader_index_load_lib.glsl"
-#include "gpu_shader_utildefines_lib.glsl"
+#include "gpu_shader_utildefines.bsl.hh"
 #include "overlay_common_lib.glsl"
 
 struct VertIn {
@@ -104,7 +104,7 @@ void strip_EmitVertex(const uint strip_index,
 void geometry_main(VertOut geom_in[2],
                    uint out_vertex_id,
                    uint out_primitive_id,
-                   uint out_invocation_id)
+                   uint /*out_invocation_id*/)
 {
   float2 ss_pos0 = drw_perspective_divide(geom_in[0].hs_P).xy;
   float2 ss_pos1 = drw_perspective_divide(geom_in[1].hs_P).xy;

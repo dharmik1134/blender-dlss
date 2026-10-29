@@ -13,15 +13,16 @@
 #include "BKE_blender_version.h"
 #include "BKE_mesh.hh"
 
-#include "BLI_color.hh"
+#include "BLI_color_types.hh"
 #include "BLI_enumerable_thread_specific.hh"
-#include "BLI_fileops.h"
-#include "BLI_math_matrix.h"
+#include "BLI_fileops.hh"
+#include "BLI_math_color_c.hh"
 #include "BLI_math_matrix.hh"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
+#include "BLI_math_matrix_c.hh"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
 #include "BLI_path_utils.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 #include "BLI_task.hh"
 
 #include "IO_path_util.hh"
@@ -56,7 +57,8 @@ static const char *DEFORM_GROUP_DISABLED = "off";
  * Per reference http://www.martinreddy.net/gfx/3d/OBJ.spec:
  * Once a material is assigned, it cannot be turned off; it can only be changed.
  * If a material name is not specified, a white material is used.
- * So an empty material name is written. */
+ * So an empty material name is written.
+ */
 static const char *MATERIAL_GROUP_DISABLED = "";
 
 OBJWriter::OBJWriter(const char *filepath, const OBJExportParams &export_params) noexcept(false)
@@ -203,11 +205,7 @@ void OBJWriter::write_mtllib_name(const StringRefNull mtl_filepath) const
   /* Split `.MTL` file path into parent directory and filename. */
   char mtl_file_name[FILE_MAXFILE];
   char mtl_dir_name[FILE_MAXDIR];
-  BLI_path_split_dir_file(mtl_filepath.data(),
-                          mtl_dir_name,
-                          sizeof(mtl_dir_name),
-                          mtl_file_name,
-                          sizeof(mtl_file_name));
+  BLI_path_split_dir_file(mtl_filepath.data(), mtl_dir_name, mtl_file_name);
   FormatHandler fh;
   fh.write_obj_mtllib(mtl_file_name);
   fh.write_to_file(outfile_);
@@ -456,18 +454,11 @@ void OBJWriter::write_edges_indices(FormatHandler &fh,
                                     const OBJMesh &obj_mesh_data) const
 {
   const Mesh &mesh = *obj_mesh_data.get_mesh();
-  const bke::LooseEdgeCache &loose_edges = mesh.loose_edges();
-  if (loose_edges.count == 0) {
-    return;
-  }
-
   const Span<int2> edges = mesh.edges();
-  for (const int64_t i : edges.index_range()) {
-    if (loose_edges.is_loose_bits[i]) {
-      const int2 obj_edge = edges[i] + offsets.vertex_offset + 1;
-      fh.write_obj_edge(obj_edge[0], obj_edge[1]);
-    }
-  }
+  mesh.loose_edges().foreach_index([&](const int i) {
+    const int2 obj_edge = edges[i] + offsets.vertex_offset + 1;
+    fh.write_obj_edge(obj_edge[0], obj_edge[1]);
+  });
 }
 
 static float4x4 compute_world_axes_transform(const OBJExportParams &export_params,
@@ -596,7 +587,7 @@ MTLWriter::MTLWriter(const char *obj_filepath, bool write_file) noexcept(false)
   char mtl_path[FILE_MAX];
   STRNCPY(mtl_path, obj_filepath);
 
-  const bool ok = BLI_path_extension_replace(mtl_path, sizeof(mtl_path), ".mtl");
+  const bool ok = BLI_path_extension_replace(mtl_path, ".mtl");
   if (!ok) {
     throw std::system_error(ENAMETOOLONG, std::system_category(), "");
   }
@@ -744,7 +735,7 @@ void MTLWriter::write_materials(const char *blen_filepath,
   }
 
   char blen_filedir[FILE_MAX];
-  BLI_path_split_dir_part(blen_filepath, blen_filedir, sizeof(blen_filedir));
+  BLI_path_split_dir_part(blen_filepath, blen_filedir);
   BLI_path_slash_native(blen_filedir);
   BLI_path_normalize(blen_filedir);
 

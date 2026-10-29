@@ -2,11 +2,13 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_assert.h"
-#include "BLI_listbase.h"
+#include "BLI_assert.hh"
+#include "BLI_listbase.hh"
+#include "BLI_math_matrix.hh"
+#include "BLI_math_matrix_types.hh"
 #include "BLI_memory_utils.hh"
 #include "BLI_set.hh"
-#include "BLI_string.h"
+#include "BLI_string.hh"
 #include "BLI_string_ref.hh"
 
 #include "BKE_image.hh"
@@ -28,15 +30,15 @@ namespace blender::nodes::node_composite_image_cc {
 /** Default declaration for contextless static declarations and when the image is not assigned. */
 static void declare_default(NodeDeclarationBuilder &b)
 {
-  b.add_output<decl::Color>("Image").structure_type(StructureType::Dynamic);
-  b.add_output<decl::Float>("Alpha").structure_type(StructureType::Dynamic);
+  b.add_output<decl::Color>("Image"_ustr).structure_type(StructureType::Dynamic);
+  b.add_output<decl::Float>("Alpha"_ustr).structure_type(StructureType::Dynamic);
 }
 
 /* Declaration for simple single layer images. */
 static void declare_single_layer(NodeDeclarationBuilder &b)
 {
-  b.add_output<decl::Color>("Image").structure_type(StructureType::Dynamic);
-  b.add_output<decl::Float>("Alpha").structure_type(StructureType::Dynamic);
+  b.add_output<decl::Color>("Image"_ustr).structure_type(StructureType::Dynamic);
+  b.add_output<decl::Float>("Alpha"_ustr).structure_type(StructureType::Dynamic);
 }
 
 /* Declares an already existing output. */
@@ -45,12 +47,12 @@ static BaseSocketDeclarationBuilder &declare_existing_output(NodeDeclarationBuil
 {
   if (output->type == SOCK_VECTOR) {
     const int dimensions = output->default_value_typed<bNodeSocketValueVector>()->dimensions;
-    return b.add_output<decl::Vector>(output->name)
+    return b.add_output<decl::Vector>(UString(output->name))
         .dimensions(dimensions)
         .structure_type(StructureType::Dynamic)
         .available(output->is_available());
   }
-  return b.add_output(eNodeSocketDatatype(output->type), output->name)
+  return b.add_output(output->type, UString(output->name))
       .structure_type(StructureType::Dynamic)
       .available(output->is_available());
 }
@@ -69,26 +71,27 @@ static void declare_existing(NodeDeclarationBuilder &b)
 /* Declares an output that matches the type of the given pass. */
 static void declare_pass(NodeDeclarationBuilder &b, const RenderPass &pass)
 {
+  const UString name(pass.name);
   switch (pass.channels) {
     case 1:
-      b.add_output<decl::Float>(pass.name).structure_type(StructureType::Dynamic);
+      b.add_output<decl::Float>(name).structure_type(StructureType::Dynamic);
       return;
     case 2:
-      b.add_output<decl::Vector>(pass.name).dimensions(2).structure_type(StructureType::Dynamic);
+      b.add_output<decl::Vector>(name).dimensions(2).structure_type(StructureType::Dynamic);
       return;
     case 3:
       if (STR_ELEM(pass.chan_id, "RGB", "rgb")) {
-        b.add_output<decl::Color>(pass.name).structure_type(StructureType::Dynamic);
+        b.add_output<decl::Color>(name).structure_type(StructureType::Dynamic);
         return;
       }
-      b.add_output<decl::Vector>(pass.name).dimensions(3).structure_type(StructureType::Dynamic);
+      b.add_output<decl::Vector>(name).dimensions(3).structure_type(StructureType::Dynamic);
       return;
     case 4:
       if (STR_ELEM(pass.chan_id, "RGBA", "rgba")) {
-        b.add_output<decl::Color>(pass.name).structure_type(StructureType::Dynamic);
+        b.add_output<decl::Color>(name).structure_type(StructureType::Dynamic);
         return;
       }
-      b.add_output<decl::Vector>(pass.name).dimensions(4).structure_type(StructureType::Dynamic);
+      b.add_output<decl::Vector>(name).dimensions(4).structure_type(StructureType::Dynamic);
       return;
   }
 
@@ -151,7 +154,7 @@ static void node_declare_multi_layer(NodeDeclarationBuilder &b,
     if (!has_alpha_pass && StringRef(pass.name) == RE_PASSNAME_COMBINED && pass.channels == 4 &&
         StringRef(pass.chan_id) == "RGBA")
     {
-      b.add_output<decl::Float>("Alpha").structure_type(StructureType::Dynamic);
+      b.add_output<decl::Float>("Alpha"_ustr).structure_type(StructureType::Dynamic);
     }
   }
 }
@@ -180,7 +183,7 @@ static void prepare_image(Image *image, const ImageUser *image_user)
  * changed through some external factor without an explicit action from the user. */
 static void declare_old_linked_outputs(NodeDeclarationBuilder &b)
 {
-  Set<std::string> added_outputs_identifiers;
+  Set<UString> added_outputs_identifiers;
   for (const SocketDeclaration *output_declaration : b.declaration().sockets(SOCK_OUT)) {
     added_outputs_identifiers.add_new(output_declaration->identifier);
   }
@@ -189,7 +192,7 @@ static void declare_old_linked_outputs(NodeDeclarationBuilder &b)
   const bNode *node = b.node_or_null();
   node_tree->ensure_topology_cache();
   for (const bNodeSocket *output : node->output_sockets()) {
-    if (added_outputs_identifiers.contains(output->identifier)) {
+    if (added_outputs_identifiers.contains(output->identifier_ustr())) {
       continue;
     }
     if (!output->is_directly_linked()) {
@@ -280,11 +283,12 @@ class ImageOperation : public NodeOperation {
 
     if (identifier == "Alpha") {
       this->compute_alpha();
+      this->set_output_pixel_size(result);
       return;
     }
 
-    Result cached_image = this->context().cache_manager().cached_images.get(
-        this->context(), this->get_image(), this->get_image_user(), identifier.data());
+    const Result &cached_image = this->context().cache_manager().cached_images.get(
+        this->context(), *this->get_image(), *this->get_image_user(), identifier.data());
     if (!cached_image.is_allocated()) {
       result.allocate_invalid();
       return;
@@ -292,14 +296,15 @@ class ImageOperation : public NodeOperation {
 
     result.set_type(cached_image.type());
     result.set_precision(cached_image.precision());
-    result.wrap_external(cached_image);
+    result.share_data(cached_image);
+    this->set_output_pixel_size(result);
   }
 
   void compute_alpha()
   {
     Result &result = this->get_result("Alpha");
-    Result cached_alpha = this->context().cache_manager().cached_images.get(
-        this->context(), this->get_image(), this->get_image_user(), "Alpha");
+    const Result &cached_alpha = this->context().cache_manager().cached_images.get(
+        this->context(), *this->get_image(), *this->get_image_user(), "Alpha");
 
     /* For single layer images, the returned cached alpha is actually just the image, and we just
      * extract the alpha from it. */
@@ -318,18 +323,30 @@ class ImageOperation : public NodeOperation {
     if (cached_alpha.is_allocated()) {
       result.set_type(cached_alpha.type());
       result.set_precision(cached_alpha.precision());
-      result.wrap_external(cached_alpha);
+      result.share_data(cached_alpha);
       return;
     }
 
     /* Otherwise, we try to extract the alpha from the combined pass if it exists. */
-    Result cached_combined_image = this->context().cache_manager().cached_images.get(
-        this->context(), this->get_image(), this->get_image_user(), RE_PASSNAME_COMBINED);
+    const Result &cached_combined_image = this->context().cache_manager().cached_images.get(
+        this->context(), *this->get_image(), *this->get_image_user(), RE_PASSNAME_COMBINED);
     if (!cached_combined_image.is_allocated()) {
       result.allocate_invalid();
       return;
     }
     extract_alpha(this->context(), cached_combined_image, result);
+  }
+
+  void set_output_pixel_size(Result &output)
+  {
+    if (!output.is_allocated() || output.is_single_value()) {
+      return;
+    }
+
+    const float2 pixel_size = this->context().get_compositing_domain().pixel_size;
+    output.domain().transformation = math::from_scale<float3x3>(pixel_size) *
+                                     output.domain().transformation;
+    output.domain().pixel_size = pixel_size;
   }
 
   Image *get_image()
@@ -340,6 +357,16 @@ class ImageOperation : public NodeOperation {
   ImageUser *get_image_user()
   {
     return static_cast<ImageUser *>(node().storage);
+  }
+
+  bool uses_asynchronous_execution() const override
+  {
+    const bNodeSocket *alpha_output = this->node().output_by_identifier("Alpha"_ustr);
+    if (!alpha_output || !is_socket_available(alpha_output)) {
+      return false;
+    }
+    const Result &result = this->get_result(alpha_output->identifier);
+    return result.should_compute();
   }
 };
 
@@ -352,7 +379,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  cmp_node_type_base(&ntype, "CompositorNodeImage", CMP_NODE_IMAGE);
+  cmp_node_type_base(&ntype, "CompositorNodeImage"_ustr, CMP_NODE_IMAGE);
   ntype.ui_name = "Image";
   ntype.ui_description = "Input image or movie file";
   ntype.enum_name_legacy = "IMAGE";

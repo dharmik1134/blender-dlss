@@ -18,11 +18,16 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-  b.add_input<decl::Color>("Color").structure_type(StructureType::Dynamic).hide_value();
-  b.add_output<decl::Color>("Color").structure_type(StructureType::Dynamic).align_with_previous();
+  b.add_input<decl::Color>("Color"_ustr).structure_type(StructureType::Dynamic).hide_value();
+  b.add_output<decl::Color>("Color"_ustr)
+      .structure_type(StructureType::Dynamic)
+      .align_with_previous();
 
-  b.add_input<decl::Int>("Size").default_value(1).min(1).description(
-      "The number of pixels that correspond to the same output pixel");
+  b.add_input<decl::Int>("Size"_ustr)
+      .default_value(1)
+      .subtype(PROP_PIXEL)
+      .min(1)
+      .description("The number of pixels that correspond to the same output pixel");
 }
 
 using namespace blender::compositor;
@@ -101,7 +106,9 @@ class PixelateOperation : public NodeOperation {
 
   int get_pixel_size()
   {
-    return math::max(1, this->get_input("Size").get_single_value_default<int>());
+    const float pixel_size = math::average(this->get_input("Color").domain().pixel_size);
+    const int size = this->get_input("Size").get_single_value_default<int>();
+    return math::max(1, int(size * pixel_size));
   }
 };
 
@@ -114,7 +121,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  cmp_node_type_base(&ntype, "CompositorNodePixelate", CMP_NODE_PIXELATE);
+  cmp_node_type_base(&ntype, "CompositorNodePixelate"_ustr, CMP_NODE_PIXELATE);
   ntype.ui_name = "Pixelate";
   ntype.ui_description =
       "Reduce detail in an image by making individual pixels more prominent, for a blocky or "

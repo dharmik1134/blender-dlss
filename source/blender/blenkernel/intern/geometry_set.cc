@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup bke
+ */
+
 #include <fmt/format.h>
 
 #include "BLI_bounds.hh"
@@ -122,7 +126,7 @@ GeometryComponent &GeometrySet::get_component_for_write(GeometryComponent::Type 
   return component_ptr.ensure_mutable_inplace();
 }
 
-GeometryComponent *GeometrySet::get_component_ptr(GeometryComponent::Type type)
+GeometryComponent *GeometrySet::get_component_for_write_ptr(GeometryComponent::Type type)
 {
   if (this->has(type)) {
     return &this->get_component_for_write(type);
@@ -207,8 +211,8 @@ std::optional<Bounds<float3>> GeometrySet::compute_boundbox_without_instances(
 std::ostream &operator<<(std::ostream &stream, const GeometrySet &geometry_set)
 {
   Vector<std::string> parts;
-  if (!geometry_set.name.empty()) {
-    parts.append(fmt::format("\"{}\"", geometry_set.name));
+  if (!geometry_set.name().is_empty()) {
+    parts.append(fmt::format("\"{}\"", geometry_set.name()));
   }
   if (const Mesh *mesh = geometry_set.get_mesh()) {
     parts.append(std::to_string(mesh->verts_num) + " verts");
@@ -557,31 +561,31 @@ void GeometrySet::replace_grease_pencil(GreasePencil *grease_pencil,
 
 Mesh *GeometrySet::get_mesh_for_write()
 {
-  MeshComponent *component = this->get_component_ptr<MeshComponent>();
+  MeshComponent *component = this->get_component_for_write_ptr<MeshComponent>();
   return component == nullptr ? nullptr : component->get_for_write();
 }
 
 PointCloud *GeometrySet::get_pointcloud_for_write()
 {
-  PointCloudComponent *component = this->get_component_ptr<PointCloudComponent>();
+  PointCloudComponent *component = this->get_component_for_write_ptr<PointCloudComponent>();
   return component == nullptr ? nullptr : component->get_for_write();
 }
 
 Volume *GeometrySet::get_volume_for_write()
 {
-  VolumeComponent *component = this->get_component_ptr<VolumeComponent>();
+  VolumeComponent *component = this->get_component_for_write_ptr<VolumeComponent>();
   return component == nullptr ? nullptr : component->get_for_write();
 }
 
 Curves *GeometrySet::get_curves_for_write()
 {
-  CurveComponent *component = this->get_component_ptr<CurveComponent>();
+  CurveComponent *component = this->get_component_for_write_ptr<CurveComponent>();
   return component == nullptr ? nullptr : component->get_for_write();
 }
 
 Instances *GeometrySet::get_instances_for_write()
 {
-  InstancesComponent *component = this->get_component_ptr<InstancesComponent>();
+  InstancesComponent *component = this->get_component_for_write_ptr<InstancesComponent>();
   return component == nullptr ? nullptr : component->get_for_write();
 }
 
@@ -617,7 +621,7 @@ GizmoEditHints *GeometrySet::get_gizmo_edit_hints_for_write()
 
 GreasePencil *GeometrySet::get_grease_pencil_for_write()
 {
-  GreasePencilComponent *component = this->get_component_ptr<GreasePencilComponent>();
+  GreasePencilComponent *component = this->get_component_for_write_ptr<GreasePencilComponent>();
   return component == nullptr ? nullptr : component->get_for_write();
 }
 
@@ -796,6 +800,16 @@ void GeometrySet::merge_bundle_from(const GeometrySet &other)
   else {
     this->copy_bundle_from(other);
   }
+}
+
+void GeometrySet::set_name(std::string name)
+{
+  name_ = std::move(name);
+}
+
+StringRefNull GeometrySet::name() const
+{
+  return name_;
 }
 
 bool object_has_geometry_set_instances(const Object &object)

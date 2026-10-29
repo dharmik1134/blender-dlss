@@ -2,8 +2,8 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_listbase.h"
-#include "BLI_string.h"
+#include "BLI_listbase.hh"
+#include "BLI_string.hh"
 
 #include "DNA_collection_types.h"
 
@@ -27,15 +27,15 @@ NODE_STORAGE_FUNCS(NodeGeometryCollectionInfo)
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::Collection>("Collection").optional_label();
-  b.add_input<decl::Bool>("Separate Children")
+  b.add_input<decl::Collection>("Collection"_ustr).optional_label();
+  b.add_input<decl::Bool>("Separate Children"_ustr)
       .description(
           "Output each child of the collection as a separate instance, sorted alphabetically");
-  b.add_input<decl::Bool>("Reset Children")
+  b.add_input<decl::Bool>("Reset Children"_ustr)
       .description(
           "Reset the transforms of every child instance in the output. Only used when Separate "
           "Children is enabled");
-  b.add_output<decl::Geometry>("Instances")
+  b.add_output<decl::Geometry>("Instances"_ustr)
       .description(
           "Instance of the collection or instances of all the children in the collection");
 }
@@ -157,7 +157,7 @@ static void node_geo_exec(GeoNodeExecParams params)
     instances->transforms_for_write().first() = transform;
   }
   GeometrySet geometry = GeometrySet::from_instances(std::move(instances));
-  geometry.name = collection->id.name + 2;
+  geometry.set_name(collection->id.name + 2);
 
   params.set_output("Instances"_ustr, std::move(geometry));
 }
@@ -194,7 +194,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  geo_node_type_base(&ntype, "GeometryNodeCollectionInfo", GEO_NODE_COLLECTION_INFO);
+  geo_node_type_base(&ntype, "GeometryNodeCollectionInfo"_ustr, GEO_NODE_COLLECTION_INFO);
   ntype.ui_name = "Collection Info";
   ntype.ui_description = "Retrieve geometry instances from a collection";
   ntype.enum_name_legacy = "COLLECTION_INFO";

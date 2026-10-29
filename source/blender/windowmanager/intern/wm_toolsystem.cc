@@ -22,10 +22,10 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.h"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
-#include "BLI_utildefines.h"
+#include "BLI_listbase.hh"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
+#include "BLI_utildefines.hh"
 
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
@@ -80,6 +80,7 @@ bToolRef *WM_toolsystem_ref_from_context(const bContext *C)
   if (workspace == nullptr) {
     return nullptr;
   }
+  const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   ScrArea *area = CTX_wm_area(C);
@@ -88,7 +89,7 @@ bToolRef *WM_toolsystem_ref_from_context(const bContext *C)
   }
   bToolKey tkey{};
   tkey.space_type = area->spacetype;
-  tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, area, area->spacetype);
+  tkey.mode = WM_toolsystem_mode_from_spacetype(*bmain, scene, view_layer, area, area->spacetype);
   bToolRef *tref = WM_toolsystem_ref_find(workspace, &tkey);
   /* We could return 'area->runtime.tool' in this case. */
   if (area->runtime.is_tool_set) {
@@ -138,7 +139,8 @@ bool WM_toolsystem_ref_ensure(WorkSpace *workspace, const bToolKey *tkey, bToolR
 /**
  * Similar to #toolsystem_active_tool_from_context_or_view3d(), but returns the tool key only.
  */
-static bToolKey toolsystem_key_from_context_or_view3d(const Scene *scene,
+static bToolKey toolsystem_key_from_context_or_view3d(const Main &bmain,
+                                                      const Scene *scene,
                                                       ViewLayer *view_layer,
                                                       ScrArea *area)
 {
@@ -146,13 +148,13 @@ static bToolKey toolsystem_key_from_context_or_view3d(const Scene *scene,
 
   if (area && ((1 << area->spacetype) & WM_TOOLSYSTEM_SPACE_MASK)) {
     tkey.space_type = area->spacetype;
-    tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, area, area->spacetype);
+    tkey.mode = WM_toolsystem_mode_from_spacetype(bmain, scene, view_layer, area, area->spacetype);
     return tkey;
   }
 
   /* Otherwise: Fallback to getting the active tool for 3D views. */
   tkey.space_type = SPACE_VIEW3D;
-  tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, nullptr, SPACE_VIEW3D);
+  tkey.mode = WM_toolsystem_mode_from_spacetype(bmain, scene, view_layer, nullptr, SPACE_VIEW3D);
   return tkey;
 }
 
@@ -176,11 +178,12 @@ static const bToolRef *toolsystem_active_tool_from_context_or_view3d(const bCont
   if (workspace == nullptr) {
     return nullptr;
   }
+  const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   bToolKey tkey{};
   tkey.space_type = SPACE_VIEW3D;
-  tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, nullptr, SPACE_VIEW3D);
+  tkey.mode = WM_toolsystem_mode_from_spacetype(*bmain, scene, view_layer, nullptr, SPACE_VIEW3D);
   return WM_toolsystem_ref_find(workspace, &tkey);
 }
 
@@ -325,6 +328,11 @@ bool WM_toolsystem_activate_brush_and_tool(bContext *C, Paint *paint, Brush *bru
     return false;
   }
 
+  if (active_tool == nullptr || active_tool->runtime == nullptr) {
+    BLI_assert(G.background);
+    return false;
+  }
+
   if (active_tool->runtime->brush_type == -1) {
     /* Only update the main brush binding to reference the newly active brush. */
     toolsystem_main_brush_binding_update_from_active(paint);
@@ -352,7 +360,7 @@ static void toolsystem_brush_activate_from_toolref_for_object_particle(const Mai
     return;
   }
 
-  const wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  const wmWindowManager *wm = bmain->wm.first();
   for (wmWindow &win : wm->windows) {
     if (workspace == WM_window_get_active_workspace(&win)) {
       Scene *scene = WM_window_get_active_scene(&win);
@@ -377,13 +385,13 @@ std::optional<AssetWeakReference> WM_toolsystem_last_brush_asset_from_brush_type
     if (brush_ref && brush_ref->brush_asset_reference) {
       return *brush_ref->brush_asset_reference;
     }
-    return BKE_paint_brush_type_default_reference(paint->runtime->paint_mode, brush_type);
+    return BKE_paint_brush_type_default_reference(paint->runtime->asset_category, brush_type);
   }
 
   if (paint->tool_brush_bindings.main_brush_asset_reference) {
     return *paint->tool_brush_bindings.main_brush_asset_reference;
   }
-  return BKE_paint_brush_type_default_reference(paint->runtime->paint_mode, std::nullopt);
+  return BKE_paint_brush_type_default_reference(paint->runtime->asset_category, std::nullopt);
 }
 
 static void toolsystem_brush_activate_from_toolref_for_object_paint(Main *bmain,
@@ -395,7 +403,7 @@ static void toolsystem_brush_activate_from_toolref_for_object_paint(Main *bmain,
   const PaintMode paint_mode = BKE_paintmode_get_from_tool(tref);
   BLI_assert(paint_mode != PaintMode::Invalid);
 
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *wm = bmain->wm.first();
   for (wmWindow &win : wm->windows) {
     if (workspace != WM_window_get_active_workspace(&win)) {
       continue;
@@ -480,7 +488,7 @@ static void toolsystem_brush_clear_paint_reference(Main *bmain,
 {
   const PaintMode paint_mode = BKE_paintmode_get_from_tool(tref);
 
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *wm = bmain->wm.first();
   for (wmWindow &win : wm->windows) {
     if (workspace != WM_window_get_active_workspace(&win)) {
       continue;
@@ -578,6 +586,7 @@ void WM_toolsystem_refresh_all(const bContext *C, WorkSpace *workspace)
 void WM_toolsystem_reinit_all(bContext *C, wmWindow *win)
 {
   bScreen *screen = WM_window_get_active_screen(win);
+  const Main *bmain = CTX_data_main(C);
   const Scene *scene = WM_window_get_active_scene(win);
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
   for (ScrArea &area : screen->areabase) {
@@ -588,7 +597,8 @@ void WM_toolsystem_reinit_all(bContext *C, wmWindow *win)
     WorkSpace *workspace = WM_window_get_active_workspace(win);
     bToolKey tkey{};
     tkey.space_type = area.spacetype;
-    tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, &area, area.spacetype);
+    tkey.mode = WM_toolsystem_mode_from_spacetype(
+        *bmain, scene, view_layer, &area, area.spacetype);
     bToolRef *tref = WM_toolsystem_ref_find(workspace, &tkey);
     if (tref) {
       if (tref->tag == 0) {
@@ -606,9 +616,13 @@ void WM_toolsystem_ref_set_from_runtime(bContext *C,
                                         const char *idname)
 {
   Main *bmain = CTX_data_main(C);
+  wmWindow *win = CTX_wm_window(C);
 
   if (tref->runtime) {
     toolsystem_unlink_ref(C, workspace, tref);
+  }
+  if (win) {
+    WM_tooltip_clear(C, win);
   }
 
   STRNCPY_UTF8(tref->idname, idname);
@@ -671,7 +685,7 @@ void WM_toolsystem_ref_sync_from_context(Main *bmain, WorkSpace *workspace, bToo
   if ((tref_rt == nullptr) || (tref_rt->data_block[0] == '\0')) {
     return;
   }
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
+  wmWindowManager *wm = bmain->wm.first();
   for (wmWindow &win : wm->windows) {
     if (workspace != WM_window_get_active_workspace(&win)) {
       continue;
@@ -680,7 +694,7 @@ void WM_toolsystem_ref_sync_from_context(Main *bmain, WorkSpace *workspace, bToo
     Scene *scene = WM_window_get_active_scene(&win);
     ToolSettings *ts = scene->toolsettings;
     ViewLayer *view_layer = WM_window_get_active_view_layer(&win);
-    BKE_view_layer_synced_ensure(scene, view_layer);
+    BKE_view_layer_synced_ensure(*bmain, scene, view_layer);
     const Object *ob = BKE_view_layer_active_object_get(view_layer);
     if (ob == nullptr) {
       /* Pass. */
@@ -732,20 +746,18 @@ static bool toolsystem_key_ensure_check(const bToolKey *tkey)
   return false;
 }
 
-int WM_toolsystem_mode_from_spacetype(const Scene *scene,
-                                      ViewLayer *view_layer,
-                                      ScrArea *area,
-                                      int space_type)
+int WM_toolsystem_mode_from_spacetype(
+    const Main &bmain, const Scene *scene, ViewLayer *view_layer, ScrArea *area, int space_type)
 {
   int mode = -1;
   switch (space_type) {
     case SPACE_VIEW3D: {
       /* 'area' may be nullptr in this case. */
-      BKE_view_layer_synced_ensure(scene, view_layer);
+      BKE_view_layer_synced_ensure(bmain, scene, view_layer);
       Object *obact = BKE_view_layer_active_object_get(view_layer);
       if (obact != nullptr) {
         Object *obedit = OBEDIT_FROM_OBACT(obact);
-        mode = CTX_data_mode_enum_ex(obedit, obact, eObjectMode(obact->mode));
+        mode = CTX_data_mode_enum_ex(obedit, obact, obact->mode);
       }
       else {
         mode = CTX_MODE_OBJECT;
@@ -753,7 +765,7 @@ int WM_toolsystem_mode_from_spacetype(const Scene *scene,
       break;
     }
     case SPACE_IMAGE: {
-      SpaceImage *sima = static_cast<SpaceImage *>(area->spacedata.first);
+      SpaceImage *sima = area->spacedata.first_as<SpaceImage>();
       mode = sima->mode;
       break;
     }
@@ -762,7 +774,7 @@ int WM_toolsystem_mode_from_spacetype(const Scene *scene,
       break;
     }
     case SPACE_SEQ: {
-      SpaceSeq *sseq = static_cast<SpaceSeq *>(area->spacedata.first);
+      SpaceSeq *sseq = area->spacedata.first_as<SpaceSeq>();
       mode = sseq->view;
       break;
     }
@@ -770,17 +782,15 @@ int WM_toolsystem_mode_from_spacetype(const Scene *scene,
   return mode;
 }
 
-bool WM_toolsystem_key_from_context(const Scene *scene,
-                                    ViewLayer *view_layer,
-                                    ScrArea *area,
-                                    bToolKey *tkey)
+bool WM_toolsystem_key_from_context(
+    const Main &bmain, const Scene *scene, ViewLayer *view_layer, ScrArea *area, bToolKey *tkey)
 {
   int space_type = SPACE_EMPTY;
   int mode = -1;
 
   if (area != nullptr) {
     space_type = area->spacetype;
-    mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, area, space_type);
+    mode = WM_toolsystem_mode_from_spacetype(bmain, scene, view_layer, area, space_type);
   }
 
   if (mode != -1) {
@@ -802,7 +812,7 @@ void WM_toolsystem_refresh_active(bContext *C)
     bool is_set;
   } context_prev = {nullptr};
 
-  for (wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first); wm;
+  for (wmWindowManager *wm = bmain->wm.first(); wm;
        wm = static_cast<wmWindowManager *>(wm->id.next))
   {
     for (wmWindow &win : wm->windows) {
@@ -821,7 +831,8 @@ void WM_toolsystem_refresh_active(bContext *C)
           space_type_mask_handled |= space_type_mask;
           bToolKey tkey{};
           tkey.space_type = area.spacetype;
-          tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, &area, area.spacetype);
+          tkey.mode = WM_toolsystem_mode_from_spacetype(
+              *bmain, scene, view_layer, &area, area.spacetype);
           bToolRef *tref = WM_toolsystem_ref_find(workspace, &tkey);
           if (tref != area.runtime.tool) {
             if (context_prev.is_set == false) {
@@ -862,7 +873,8 @@ void WM_toolsystem_refresh_active(bContext *C)
   }
 }
 
-bool WM_toolsystem_refresh_screen_area(WorkSpace *workspace,
+bool WM_toolsystem_refresh_screen_area(const Main &bmain,
+                                       WorkSpace *workspace,
                                        const Scene *scene,
                                        ViewLayer *view_layer,
                                        ScrArea *area)
@@ -872,7 +884,8 @@ bool WM_toolsystem_refresh_screen_area(WorkSpace *workspace,
 
   area->runtime.tool = nullptr;
   area->runtime.is_tool_set = true;
-  const int mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, area, area->spacetype);
+  const int mode = WM_toolsystem_mode_from_spacetype(
+      bmain, scene, view_layer, area, area->spacetype);
   for (bToolRef &tref : workspace->tools) {
     if (tref.space_type == area->spacetype) {
       if (tref.mode == mode) {
@@ -884,7 +897,7 @@ bool WM_toolsystem_refresh_screen_area(WorkSpace *workspace,
   return !(is_tool_set_prev && (tref_prev == area->runtime.tool));
 }
 
-void WM_toolsystem_refresh_screen_window(wmWindow *win)
+void WM_toolsystem_refresh_screen_window(const Main &bmain, wmWindow *win)
 {
   WorkSpace *workspace = WM_window_get_active_workspace(win);
   bool space_type_has_tools[SPACE_TYPE_NUM] = {false};
@@ -898,7 +911,7 @@ void WM_toolsystem_refresh_screen_window(wmWindow *win)
     area.runtime.tool = nullptr;
     area.runtime.is_tool_set = true;
     if (space_type_has_tools[area.spacetype]) {
-      WM_toolsystem_refresh_screen_area(workspace, scene, view_layer, &area);
+      WM_toolsystem_refresh_screen_area(bmain, workspace, scene, view_layer, &area);
     }
   }
 }
@@ -906,11 +919,11 @@ void WM_toolsystem_refresh_screen_window(wmWindow *win)
 void WM_toolsystem_refresh_screen_all(Main *bmain)
 {
   /* Update all ScrArea's tools. */
-  for (wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first); wm;
+  for (wmWindowManager *wm = bmain->wm.first(); wm;
        wm = static_cast<wmWindowManager *>(wm->id.next))
   {
     for (wmWindow &win : wm->windows) {
-      WM_toolsystem_refresh_screen_window(&win);
+      WM_toolsystem_refresh_screen_window(*bmain, &win);
     }
   }
 }
@@ -920,7 +933,7 @@ static void toolsystem_refresh_screen_from_active_tool(Main *bmain,
                                                        bToolRef *tref)
 {
   /* Update all ScrArea's tools. */
-  for (wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first); wm;
+  for (wmWindowManager *wm = bmain->wm.first(); wm;
        wm = static_cast<wmWindowManager *>(wm->id.next))
   {
     for (wmWindow &win : wm->windows) {
@@ -930,7 +943,8 @@ static void toolsystem_refresh_screen_from_active_tool(Main *bmain,
         ViewLayer *view_layer = WM_window_get_active_view_layer(&win);
         for (ScrArea &area : screen->areabase) {
           if (area.spacetype == tref->space_type) {
-            int mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, &area, area.spacetype);
+            int mode = WM_toolsystem_mode_from_spacetype(
+                *bmain, scene, view_layer, &area, area.spacetype);
             if (mode == tref->mode) {
               area.runtime.tool = tref;
               area.runtime.is_tool_set = true;
@@ -984,11 +998,12 @@ bToolRef *WM_toolsystem_ref_set_by_id_ex(
 
 bToolRef *WM_toolsystem_ref_set_by_id(bContext *C, const char *name)
 {
+  const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   ScrArea *area = CTX_wm_area(C);
   bToolKey tkey;
-  if (WM_toolsystem_key_from_context(scene, view_layer, area, &tkey)) {
+  if (WM_toolsystem_key_from_context(*bmain, scene, view_layer, area, &tkey)) {
     WorkSpace *workspace = CTX_wm_workspace(C);
     return WM_toolsystem_ref_set_by_id_ex(C, workspace, &tkey, name, false);
   }
@@ -997,10 +1012,11 @@ bToolRef *WM_toolsystem_ref_set_by_id(bContext *C, const char *name)
 
 static void toolsystem_ref_set_by_brush_type(bContext *C, const char *brush_type)
 {
+  const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   ScrArea *area = CTX_wm_area(C);
-  const bToolKey tkey = toolsystem_key_from_context_or_view3d(scene, view_layer, area);
+  const bToolKey tkey = toolsystem_key_from_context_or_view3d(*bmain, scene, view_layer, area);
   WorkSpace *workspace = CTX_wm_workspace(C);
 
   wmOperatorType *ot = WM_operatortype_find("WM_OT_tool_set_by_brush_type", false);
@@ -1166,12 +1182,13 @@ static bToolRef *toolsystem_reinit_ensure_toolref(bContext *C,
 
 static void wm_toolsystem_update_from_context_view3d_impl(bContext *C, WorkSpace *workspace)
 {
+  const Main *bmain = CTX_data_main(C);
   const Scene *scene = CTX_data_scene(C);
   ViewLayer *view_layer = CTX_data_view_layer(C);
   int space_type = SPACE_VIEW3D;
   bToolKey tkey{};
   tkey.space_type = space_type;
-  tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, nullptr, space_type);
+  tkey.mode = WM_toolsystem_mode_from_spacetype(*bmain, scene, view_layer, nullptr, space_type);
   toolsystem_reinit_ensure_toolref(C, workspace, &tkey, nullptr);
 }
 
@@ -1184,8 +1201,8 @@ void WM_toolsystem_update_from_context_view3d(bContext *C)
 
   /* Multi window support. */
   Main *bmain = CTX_data_main(C);
-  wmWindowManager *wm = static_cast<wmWindowManager *>(bmain->wm.first);
-  if (!BLI_listbase_is_single(&wm->windows)) {
+  wmWindowManager *wm = bmain->wm.first();
+  if (!wm->windows.is_single()) {
     wmWindow *win_prev = CTX_wm_window(C);
     ScrArea *area_prev = CTX_wm_area(C);
     ARegion *region_prev = CTX_wm_region(C);
@@ -1211,9 +1228,10 @@ void WM_toolsystem_update_from_context_view3d(bContext *C)
 void WM_toolsystem_update_from_context(
     bContext *C, WorkSpace *workspace, const Scene *scene, ViewLayer *view_layer, ScrArea *area)
 {
+  const Main *bmain = CTX_data_main(C);
   bToolKey tkey{};
   tkey.space_type = area->spacetype;
-  tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, area, area->spacetype);
+  tkey.mode = WM_toolsystem_mode_from_spacetype(*bmain, scene, view_layer, area, area->spacetype);
   if (toolsystem_key_ensure_check(&tkey)) {
     toolsystem_reinit_ensure_toolref(C, workspace, &tkey, nullptr);
   }
@@ -1237,8 +1255,7 @@ void WM_toolsystem_do_msg_notify_tag_refresh(bContext *C,
 {
   ScrArea *area = static_cast<ScrArea *>(msg_val->user_data);
   Main *bmain = CTX_data_main(C);
-  wmWindow *win = static_cast<wmWindow *>(
-      (static_cast<wmWindowManager *>(bmain->wm.first))->windows.first);
+  wmWindow *win = bmain->wm.first()->windows.first();
   if (win->next != nullptr) {
     do {
       bScreen *screen = WM_window_get_active_screen(win);
@@ -1254,9 +1271,9 @@ void WM_toolsystem_do_msg_notify_tag_refresh(bContext *C,
 
   bToolKey tkey{};
   tkey.space_type = area->spacetype;
-  tkey.mode = WM_toolsystem_mode_from_spacetype(scene, view_layer, area, area->spacetype);
+  tkey.mode = WM_toolsystem_mode_from_spacetype(*bmain, scene, view_layer, area, area->spacetype);
   WM_toolsystem_refresh(C, workspace, &tkey);
-  WM_toolsystem_refresh_screen_area(workspace, scene, view_layer, area);
+  WM_toolsystem_refresh_screen_area(*bmain, workspace, scene, view_layer, area);
 }
 
 static IDProperty *idprops_ensure_named_group(IDProperty *group, const char *idname)
@@ -1314,7 +1331,7 @@ void WM_toolsystem_ref_properties_init_for_keymap(bToolRef *tref,
                                                   wmOperatorType *ot)
 {
   *dst_ptr = *src_ptr;
-  if (dst_ptr->data) {
+  if (*dst_ptr) {
     dst_ptr->data = IDP_CopyProperty(static_cast<const IDProperty *>(dst_ptr->data));
   }
   else {

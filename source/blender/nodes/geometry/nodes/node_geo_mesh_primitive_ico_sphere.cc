@@ -2,7 +2,7 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "BLI_math_constants.h"
+#include "BLI_math_constants.hh"
 
 #include "DNA_mesh_types.h"
 
@@ -20,18 +20,18 @@ namespace blender::nodes::node_geo_mesh_primitive_ico_sphere_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  b.add_input<decl::Float>("Radius")
+  b.add_input<decl::Float>("Radius"_ustr)
       .default_value(1.0f)
       .min(0.0f)
       .subtype(PROP_DISTANCE)
       .description("Distance from the generated points to the origin");
-  b.add_input<decl::Int>("Subdivisions")
+  b.add_input<decl::Int>("Subdivisions"_ustr)
       .default_value(1)
       .min(1)
       .max(7)
       .description("Number of subdivisions on top of the basic icosahedron");
-  b.add_output<decl::Geometry>("Mesh");
-  b.add_output<decl::Vector>("UV Map").field_on_all();
+  b.add_output<decl::Geometry>("Mesh"_ustr);
+  b.add_output<decl::Vector>("UV Map"_ustr).anonymous_attribute_output();
 }
 
 static Bounds<float3> calculate_bounds_ico_sphere(const float radius, const int subdivisions)
@@ -106,10 +106,12 @@ static Mesh *create_ico_sphere_mesh(const int subdivisions,
   MutableAttributeAccessor attributes = mesh->attributes_for_write();
   if (create_uv_map) {
     const VArraySpan orig_uv_map = *attributes.lookup<float2>("UVMap");
-    SpanAttributeWriter<float2> uv_map = attributes.lookup_or_add_for_write_only_span<float2>(
-        *uv_map_id, AttrDomain::Corner);
-    uv_map.span.copy_from(orig_uv_map);
-    uv_map.finish();
+    if (SpanAttributeWriter<float2> uv_map = attributes.lookup_or_add_for_write_only_span<float2>(
+            *uv_map_id, AttrDomain::Corner))
+    {
+      uv_map.span.copy_from(orig_uv_map);
+      uv_map.finish();
+    }
   }
   attributes.remove("UVMap");
 
@@ -136,7 +138,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  geo_node_type_base(&ntype, "GeometryNodeMeshIcoSphere", GEO_NODE_MESH_PRIMITIVE_ICO_SPHERE);
+  geo_node_type_base(&ntype, "GeometryNodeMeshIcoSphere"_ustr, GEO_NODE_MESH_PRIMITIVE_ICO_SPHERE);
   ntype.ui_name = "Ico Sphere";
   ntype.ui_description = "Generate a spherical mesh that consists of equally sized triangles";
   ntype.enum_name_legacy = "MESH_PRIMITIVE_ICO_SPHERE";

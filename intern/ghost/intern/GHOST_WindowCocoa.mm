@@ -6,6 +6,7 @@
 
 #include "GHOST_ContextNone.hh"
 #include "GHOST_Debug.hh"
+#include "GHOST_GestureHandlerCocoa.hh"
 #include "GHOST_SystemCocoa.hh"
 
 /* Don't generate OpenGL deprecation warning. This is a known thing, and is not something easily
@@ -334,6 +335,7 @@ GHOST_WindowCocoa::GHOST_WindowCocoa(GHOST_SystemCocoa *systemCocoa,
       metal_view_(nil),
       metal_layer_(nil),
       system_cocoa_(systemCocoa),
+      gesture_handler_(nil),
       custom_cursor_(nullptr),
       immediate_draw_(false),
       is_dialog_(is_dialog),
@@ -428,6 +430,10 @@ GHOST_WindowCocoa::GHOST_WindowCocoa(GHOST_SystemCocoa *systemCocoa,
     window_.contentView = view;
     window_.initialFirstResponder = view;
 
+    if (state == GHOST_kWindowStateFullScreen) {
+      setState(GHOST_kWindowStateFullScreen);
+    }
+
     [window_ makeKeyAndOrderFront:nil];
 
     updateDrawingSize();
@@ -463,17 +469,19 @@ GHOST_WindowCocoa::GHOST_WindowCocoa(GHOST_SystemCocoa *systemCocoa,
       window_.collectionBehavior = NSWindowCollectionBehaviorFullScreenPrimary;
     }
 
-    if (state == GHOST_kWindowStateFullScreen) {
-      setState(GHOST_kWindowStateFullScreen);
-    }
-
     setNativePixelSize();
+    gesture_handler_ = [[GHOST_GestureHandlerCocoa alloc] initWithSystemCocoa:system_cocoa_
+                                                                  windowCocoa:this
+                                                                         view:window_.contentView];
   }
 }
 
 GHOST_WindowCocoa::~GHOST_WindowCocoa()
 {
   @autoreleasepool {
+    [gesture_handler_ release];
+    gesture_handler_ = nil;
+
     if (custom_cursor_) {
       [custom_cursor_ release];
       custom_cursor_ = nil;
@@ -789,7 +797,7 @@ NSScreen *GHOST_WindowCocoa::getScreen() const
 
 NSScreen *GHOST_WindowCocoa::getPrimaryScreen()
 {
-  /* The first element of the screens array is guaranted to be the primary screen by AppKit. */
+  /* The first element of the screens array is guaranteed to be the primary screen by AppKit. */
   return [[NSScreen screens] firstObject];
 }
 
@@ -910,7 +918,7 @@ GHOST_Context *GHOST_WindowCocoa::newDrawingContext(GHOST_TDrawingContextType ty
 #ifdef WITH_VULKAN_BACKEND
     case GHOST_kDrawingContextTypeVulkan: {
       GHOST_Context *context = new GHOST_ContextVK(
-          want_context_params_, metal_layer_, 1, 2, preferred_device_, &hdr_info_);
+          want_context_params_, metal_layer_, 1, 1, preferred_device_, &hdr_info_);
       if (context->initializeDrawingContext()) {
         return context;
       }
@@ -1214,11 +1222,19 @@ GHOST_TSuccess GHOST_WindowCocoa::setWindowCustomCursorShape(const uint8_t *bitm
                      bytesPerRow:(size[0] * 4)
                     bitsPerPixel:32];
 
-    const NSSize imSize = {(CGFloat)size[0], (CGFloat)size[1]};
-    NSImage *cursorImage = [[NSImage alloc] initWithSize:imSize];
-    [cursorImage addRepresentation:cursorImageRep];
+    /* The bitmap is already at HiDPI pixel resolution. NSImage/NSCursor work in points,
+     * so set the NSImage's logical size to `pixels / backingScaleFactor` to prevent
+     * AppKit from upscaling the cursor on Hi-DPI displays.
+     *
+     * Build the NSImage from a CGImage with size NSZeroSize so it initially adopts the
+     * pixel dimensions, then shrink with `setSize:` to declare the logical point size. */
+    const CGFloat scale = [window_ backingScaleFactor];
+    const NSSize imSize = {(CGFloat)size[0] / scale, (CGFloat)size[1] / scale};
+    CGImageRef cgImage = [cursorImageRep CGImage];
+    NSImage *cursorImage = [[NSImage alloc] initWithCGImage:cgImage size:NSZeroSize];
+    [cursorImage setSize:imSize];
 
-    const NSPoint hotSpotPoint = {(CGFloat)(hot_spot[0]), (CGFloat)(hot_spot[1])};
+    const NSPoint hotSpotPoint = {(CGFloat)hot_spot[0] / scale, (CGFloat)hot_spot[1] / scale};
 
     /* Foreground and background color parameter is not handled for now (10.6). */
     custom_cursor_ = [[NSCursor alloc] initWithImage:cursorImage hotSpot:hotSpotPoint];

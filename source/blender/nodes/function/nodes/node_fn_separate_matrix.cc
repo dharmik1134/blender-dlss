@@ -18,30 +18,30 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.allow_any_socket_order();
 
   PanelDeclarationBuilder &column_a = b.add_panel("Column 1"_ustr).default_closed(true);
-  column_a.add_output<decl::Float>("Column 1 Row 1");
-  column_a.add_output<decl::Float>("Column 1 Row 2");
-  column_a.add_output<decl::Float>("Column 1 Row 3");
-  column_a.add_output<decl::Float>("Column 1 Row 4");
+  column_a.add_output<decl::Float>("Column 1 Row 1"_ustr);
+  column_a.add_output<decl::Float>("Column 1 Row 2"_ustr);
+  column_a.add_output<decl::Float>("Column 1 Row 3"_ustr);
+  column_a.add_output<decl::Float>("Column 1 Row 4"_ustr);
 
   PanelDeclarationBuilder &column_b = b.add_panel("Column 2"_ustr).default_closed(true);
-  column_b.add_output<decl::Float>("Column 2 Row 1");
-  column_b.add_output<decl::Float>("Column 2 Row 2");
-  column_b.add_output<decl::Float>("Column 2 Row 3");
-  column_b.add_output<decl::Float>("Column 2 Row 4");
+  column_b.add_output<decl::Float>("Column 2 Row 1"_ustr);
+  column_b.add_output<decl::Float>("Column 2 Row 2"_ustr);
+  column_b.add_output<decl::Float>("Column 2 Row 3"_ustr);
+  column_b.add_output<decl::Float>("Column 2 Row 4"_ustr);
 
   PanelDeclarationBuilder &column_c = b.add_panel("Column 3"_ustr).default_closed(true);
-  column_c.add_output<decl::Float>("Column 3 Row 1");
-  column_c.add_output<decl::Float>("Column 3 Row 2");
-  column_c.add_output<decl::Float>("Column 3 Row 3");
-  column_c.add_output<decl::Float>("Column 3 Row 4");
+  column_c.add_output<decl::Float>("Column 3 Row 1"_ustr);
+  column_c.add_output<decl::Float>("Column 3 Row 2"_ustr);
+  column_c.add_output<decl::Float>("Column 3 Row 3"_ustr);
+  column_c.add_output<decl::Float>("Column 3 Row 4"_ustr);
 
   PanelDeclarationBuilder &column_d = b.add_panel("Column 4"_ustr).default_closed(true);
-  column_d.add_output<decl::Float>("Column 4 Row 1");
-  column_d.add_output<decl::Float>("Column 4 Row 2");
-  column_d.add_output<decl::Float>("Column 4 Row 3");
-  column_d.add_output<decl::Float>("Column 4 Row 4");
+  column_d.add_output<decl::Float>("Column 4 Row 1"_ustr);
+  column_d.add_output<decl::Float>("Column 4 Row 2"_ustr);
+  column_d.add_output<decl::Float>("Column 4 Row 3"_ustr);
+  column_d.add_output<decl::Float>("Column 4 Row 4"_ustr);
 
-  b.add_input<decl::Matrix>("Matrix");
+  b.add_input<decl::Matrix>("Matrix"_ustr);
 }
 
 static void copy_with_stride(const IndexMask &mask,
@@ -136,26 +136,33 @@ class SeparateMatrixFunction : public mf::MultiFunction {
         16, "Column 4 Row 4");
 
     if (const std::optional<float4x4> single = matrices.get_if_single()) {
-      const float4x4 matrix = *single;
-      column_1_row_1.fill(matrix[0][0]);
-      column_1_row_2.fill(matrix[0][1]);
-      column_1_row_3.fill(matrix[0][2]);
-      column_1_row_4.fill(matrix[0][3]);
+      const float4x4 &matrix = *single;
+      auto fill_value = [&](const MutableSpan<float> &r_values, const float value) {
+        /* If it's empty, the output is not used. */
+        if (!r_values.is_empty()) {
+          index_mask::masked_fill(r_values, value, mask);
+        }
+      };
 
-      column_2_row_1.fill(matrix[1][0]);
-      column_2_row_2.fill(matrix[1][1]);
-      column_2_row_3.fill(matrix[1][2]);
-      column_2_row_4.fill(matrix[1][3]);
+      fill_value(column_1_row_1, matrix[0][0]);
+      fill_value(column_1_row_2, matrix[0][1]);
+      fill_value(column_1_row_3, matrix[0][2]);
+      fill_value(column_1_row_4, matrix[0][3]);
 
-      column_3_row_1.fill(matrix[2][0]);
-      column_3_row_2.fill(matrix[2][1]);
-      column_3_row_3.fill(matrix[2][2]);
-      column_3_row_4.fill(matrix[2][3]);
+      fill_value(column_2_row_1, matrix[1][0]);
+      fill_value(column_2_row_2, matrix[1][1]);
+      fill_value(column_2_row_3, matrix[1][2]);
+      fill_value(column_2_row_4, matrix[1][3]);
 
-      column_4_row_1.fill(matrix[3][0]);
-      column_4_row_2.fill(matrix[3][1]);
-      column_4_row_3.fill(matrix[3][2]);
-      column_4_row_4.fill(matrix[3][3]);
+      fill_value(column_3_row_1, matrix[2][0]);
+      fill_value(column_3_row_2, matrix[2][1]);
+      fill_value(column_3_row_3, matrix[2][2]);
+      fill_value(column_3_row_4, matrix[2][3]);
+
+      fill_value(column_4_row_1, matrix[3][0]);
+      fill_value(column_4_row_2, matrix[3][1]);
+      fill_value(column_4_row_3, matrix[3][2]);
+      fill_value(column_4_row_4, matrix[3][3]);
       return;
     }
 
@@ -284,7 +291,7 @@ static int node_gpu_material(GPUMaterial *material,
 static void node_register()
 {
   static bke::bNodeType ntype;
-  fn_cmp_node_type_base(&ntype, "FunctionNodeSeparateMatrix", FN_NODE_SEPARATE_MATRIX);
+  fn_cmp_node_type_base(&ntype, "FunctionNodeSeparateMatrix"_ustr, FN_NODE_SEPARATE_MATRIX);
   ntype.ui_name = "Separate Matrix";
   ntype.ui_description = "Split a 4x4 matrix into its individual values";
   ntype.enum_name_legacy = "SEPARATE_MATRIX";

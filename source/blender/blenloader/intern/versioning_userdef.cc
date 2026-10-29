@@ -12,14 +12,14 @@
 
 #include <fmt/format.h>
 
-#include "BLI_listbase.h"
+#include "BLI_listbase.hh"
 #include "BLI_map.hh"
-#include "BLI_math_rotation.h"
-#include "BLI_math_vector.h"
-#include "BLI_string.h"
-#include "BLI_string_utf8.h"
+#include "BLI_math_rotation_c.hh"
+#include "BLI_math_vector_c.hh"
+#include "BLI_string.hh"
+#include "BLI_string_utf8.hh"
 #include "BLI_string_utils.hh"
-#include "BLI_utildefines.h"
+#include "BLI_utildefines.hh"
 
 #include "DNA_anim_types.h"
 #include "DNA_curve_types.h"
@@ -435,7 +435,28 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
     FROM_DEFAULT_V4_UCHAR(tui.link);
   }
 
-  if (!USER_VERSION_ATLEAST(502, 15)) {
+  if (!USER_VERSION_ATLEAST(502, 32)) {
+    btheme->space_view3d.grid_axis_brightness = U_theme_default.space_view3d.grid_axis_brightness;
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 19)) {
+    /* Alpha is now used, but was hardcoded to be opaque before. */
+    btheme->common.anim.playhead[3] = 255;
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 26)) {
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_state.info);
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 27)) {
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_state.error);
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 31)) {
+    FROM_DEFAULT_V4_UCHAR(tui.wcol_list_item.item);
+  }
+
+  if (!USER_VERSION_ATLEAST(504, 5)) {
     copy_v4_v4_uchar(btheme->tui.xaxis_rot, U_theme_default.tui.xaxis);
     copy_v4_v4_uchar(btheme->tui.xaxis_scale, U_theme_default.tui.xaxis);
     copy_v4_v4_uchar(btheme->tui.yaxis_rot, U_theme_default.tui.yaxis);
@@ -775,7 +796,7 @@ static void keymap_update_mesh_weight_paint_brushes(wmKeyMap *keymap)
 
   const auto asset_id_map = []() {
     Map<int, StringRef> map;
-    map.add_new(WPAINT_BRUSH_TYPE_DRAW, "Paint");
+    map.add_new(WPAINT_BRUSH_TYPE_DRAW, "Add Weight");
     map.add_new(WPAINT_BRUSH_TYPE_BLUR, "Blur");
     map.add_new(WPAINT_BRUSH_TYPE_AVERAGE, "Average");
     map.add_new(WPAINT_BRUSH_TYPE_SMEAR, "Smear");
@@ -832,7 +853,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
   if (userdef->autokey_mode == 0) {
     /* 'add/replace' but not on */
-    userdef->autokey_mode = 2;
+    userdef->autokey_mode = eAutokey_Mode(2);
   }
   if (userdef->savetime <= 0) {
     userdef->savetime = 1;
@@ -849,12 +870,14 @@ void blo_do_versions_userdef(UserDef *userdef)
   /* If the userdef was created on a different platform, it may have an
    * unsupported GPU backend selected.  If so, pick a supported default. */
 #ifdef __APPLE__
-  if (userdef->gpu_backend == GPU_BACKEND_OPENGL || userdef->gpu_backend == GPU_BACKEND_VULKAN) {
-    userdef->gpu_backend = GPU_BACKEND_METAL;
+  if (userdef->gpu_backend == USER_GPU_BACKEND_OPENGL ||
+      userdef->gpu_backend == USER_GPU_BACKEND_VULKAN)
+  {
+    userdef->gpu_backend = USER_GPU_BACKEND_DEFAULT;
   }
 #else
-  if (userdef->gpu_backend == GPU_BACKEND_METAL) {
-    userdef->gpu_backend = GPU_BACKEND_OPENGL;
+  if (userdef->gpu_backend == USER_GPU_BACKEND_METAL) {
+    userdef->gpu_backend = USER_GPU_BACKEND_DEFAULT;
   }
 #endif
 
@@ -1074,9 +1097,9 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(278, 6)) {
     /* Clear preference flags for re-use. */
-    userdef->flag &= ~(USER_FLAG_NUMINPUT_ADVANCED | (1 << 2) | USER_MENU_CLOSE_LEAVE |
-                       USER_FLAG_UNUSED_6 | USER_FLAG_UNUSED_7 | USER_INTERNET_ALLOW |
-                       USER_DEVELOPER_UI);
+    userdef->flag &= ~eUserPref_Flag(USER_FLAG_NUMINPUT_ADVANCED | (1 << 2) |
+                                     USER_MENU_CLOSE_LEAVE | USER_FLAG_UNUSED_6 |
+                                     USER_FLAG_UNUSED_7 | USER_INTERNET_ALLOW | USER_DEVELOPER_UI);
     userdef->uiflag &= ~USER_HEADER_BOTTOM;
     userdef->transopts &= ~(USER_TR_UNUSED_3 | USER_TR_UNUSED_4 | USER_TR_UNUSED_6 |
                             USER_TR_UNUSED_7);
@@ -1135,7 +1158,7 @@ void blo_do_versions_userdef(UserDef *userdef)
       BKE_keyconfig_pref_set_select_mouse(userdef, 1, false);
     }
 
-    userdef->flag &= ~USER_LMOUSESELECT;
+    userdef->flag &= ~eUserPref_Flag(USER_LMOUSESELECT);
   }
 
   if (!USER_VERSION_ATLEAST(280, 38)) {
@@ -1189,12 +1212,6 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(280, 51)) {
     userdef->move_threshold = 2;
-  }
-
-  if (!USER_VERSION_ATLEAST(280, 58)) {
-    if (userdef->image_draw_method != IMAGE_DRAW_METHOD_GLSL) {
-      userdef->image_draw_method = IMAGE_DRAW_METHOD_AUTO;
-    }
   }
 
   /* Patch to set dupli light-probes and grease-pencil. */
@@ -1317,7 +1334,7 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(292, 9)) {
-    if (BLI_listbase_is_empty(&userdef->asset_libraries)) {
+    if (userdef->asset_libraries.is_empty()) {
       BKE_preferences_asset_library_default_add(userdef);
     }
   }
@@ -1331,11 +1348,9 @@ void blo_do_versions_userdef(UserDef *userdef)
     };
     const int replace_table_len = ARRAY_SIZE(replace_table);
 
-    BLI_string_replace_table_exact(
-        userdef->keyconfigstr, sizeof(userdef->keyconfigstr), replace_table, replace_table_len);
+    BLI_string_replace_table_exact(userdef->keyconfigstr, replace_table, replace_table_len);
     for (wmKeyConfigPref &kpt : userdef->user_keyconfig_prefs) {
-      BLI_string_replace_table_exact(
-          kpt.idname, sizeof(kpt.idname), replace_table, replace_table_len);
+      BLI_string_replace_table_exact(kpt.idname, replace_table, replace_table_len);
     }
   }
 
@@ -1401,13 +1416,9 @@ void blo_do_versions_userdef(UserDef *userdef)
     userdef->dupflag |= USER_DUP_CURVES | USER_DUP_POINTCLOUD;
   }
 
-  /* Set GPU backend to OpenGL. */
+  /* Set GPU backend to the default backend. */
   if (!USER_VERSION_ATLEAST(305, 5)) {
-#ifdef __APPLE__
-    userdef->gpu_backend = GPU_BACKEND_METAL;
-#else
-    userdef->gpu_backend = GPU_BACKEND_OPENGL;
-#endif
+    userdef->gpu_backend = USER_GPU_BACKEND_DEFAULT;
   }
 
   if (!USER_VERSION_ATLEAST(305, 10)) {
@@ -1464,7 +1475,7 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(400, 24)) {
     /* Clear deprecated USER_MENUFIXEDORDER user flag for reuse. */
-    userdef->uiflag &= ~(1 << 23);
+    userdef->uiflag &= ~eUserpref_UI_Flag(1 << 23);
   }
 
   if (!USER_VERSION_ATLEAST(400, 26)) {
@@ -1506,9 +1517,8 @@ void blo_do_versions_userdef(UserDef *userdef)
 
   if (!USER_VERSION_ATLEAST(402, 36)) {
     /* Reset repositories. */
-    while (!BLI_listbase_is_empty(&userdef->extension_repos)) {
-      BKE_preferences_extension_repo_remove(
-          userdef, static_cast<bUserExtensionRepo *>(userdef->extension_repos.first));
+    while (!userdef->extension_repos.is_empty()) {
+      BKE_preferences_extension_repo_remove(userdef, userdef->extension_repos.first());
     }
 
     BKE_preferences_extension_repo_add_default_remote(userdef);
@@ -1690,7 +1700,8 @@ void blo_do_versions_userdef(UserDef *userdef)
   }
 
   if (!USER_VERSION_ATLEAST(500, 11)) {
-    userdef->gpu_flag &= ~USER_GPU_FLAG_UNUSED_0;
+    /* This used to be USER_GPU_FLAG_UNUSED_0. */
+    userdef->gpu_flag &= ~USER_GPU_FLAG_WORKBENCH_RT_SHADOWS;
   }
 
   if (!USER_VERSION_ATLEAST(500, 59)) {
@@ -1765,19 +1776,61 @@ void blo_do_versions_userdef(UserDef *userdef)
     /* Increase the base XR vignette value to match the previous default after logic refactor. */
     /* Can be either 50 or 60 due to an oversight in the original feature (dde9d21b91) where
      * the DNA default was set 60, but the versioning_userdef set it to 50. */
-    if (userdef->xr_navigation.vignette_intensity == 50 ||
-        userdef->xr_navigation.vignette_intensity == 60)
-    {
+    if (ELEM(userdef->xr_navigation.vignette_intensity, 50, 60)) {
       userdef->xr_navigation.vignette_intensity = 70;
     }
   }
 
-  if (!USER_VERSION_ATLEAST(502, 3)) {
-    userdef->uiflag2 |= USER_UIFLAG2_SHOW_ONLINE_ASSETS;
+  if (!USER_VERSION_ATLEAST(502, 13)) {
+    userdef->nodes_stack_limit = 100;
   }
 
-  if (!USER_VERSION_ATLEAST(502, 13)) {
-    userdef->geometry_nodes_stack_limit = 100;
+  if (!USER_VERSION_ATLEAST(502, 35)) {
+    /* Instead of removing the flag entirely, it is forced to be on. Once it is 100% certain the
+     * Remote Asset Libraries feature will be shipped with 5.2 (which depends on other factors than
+     * just code), the flag can be removed. */
+    userdef->experimental.use_remote_asset_libraries = true;
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 1)) {
+    userdef->pref_flag |= USER_PREF_FLAG_PROJECT_SAVE;
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 2)) {
+    userdef->asset_flag |= USER_ASSETS_USE_ONLINE_ESSENTIALS;
+  }
+
+  /* Make Vulkan default on Linux/Windows x64.
+   * Keep existing option for Apple and Windows on ARM. */
+#ifdef __APPLE__
+#elif defined(WIN32) && (defined(_M_ARM64) || defined(__aarch64__))
+#else
+  if (!USER_VERSION_ATLEAST(503, 10)) {
+    userdef->gpu_backend = USER_GPU_BACKEND_DEFAULT;
+  }
+#endif
+
+  if (!USER_VERSION_ATLEAST(503, 18)) {
+    const char *remapped_paths[][2] = {
+        {"Camera & Lens Effects", "Compositing/Camera & Lens Effects"},
+        {"Creative", "Compositing/Creative"},
+        {"Utilities", "Compositing/Utilities"},
+        {"Mask", "Compositing/Mask"},
+    };
+    for (const auto &remap : remapped_paths) {
+      if (BKE_preferences_asset_shelf_settings_disable_catalog_path(
+              userdef, "NODE_AST_compositor", remap[0]))
+      {
+        BKE_preferences_asset_shelf_settings_ensure_catalog_path_enabled(
+            userdef, "NODE_AST_compositor", remap[1]);
+      }
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(503, 21)) {
+    if (userdef->sequencer_default_strip_length == 0.0f) {
+      userdef->sequencer_default_strip_length = 1.0f;
+    }
   }
 
   /**
@@ -1810,6 +1863,11 @@ void BLO_sanitize_experimental_features_userpref_blend(UserDef *userdef)
 #endif
 
   MEMSET_STRUCT_AFTER(&userdef->experimental, 0, SANITIZE_AFTER_HERE);
+
+  /* Instead of removing the flag entirely, it is forced to be on. Once it is 100% certain the
+   * Remote Asset Libraries feature will be shipped with 5.2 (which depends on other factors than
+   * just code), the flag can be removed. */
+  userdef->experimental.use_remote_asset_libraries = true;
 }
 
 #undef USER_LMOUSESELECT

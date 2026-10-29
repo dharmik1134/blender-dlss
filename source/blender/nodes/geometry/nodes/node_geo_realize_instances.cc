@@ -21,22 +21,28 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-  b.add_input<decl::Geometry>("Geometry")
+  b.add_input<decl::Geometry>("Geometry"_ustr)
       .description("Geometry whose instances are (partially) realized");
-  b.add_output<decl::Geometry>("Geometry").propagate_all().align_with_previous();
-  b.add_input<decl::Bool>("Selection")
+  b.add_output<decl::Geometry>("Geometry"_ustr).propagate_all_geometry().align_with_previous();
+  b.add_input<decl::Bool>("Selection"_ustr)
       .default_value(true)
       .hide_value()
-      .field_on_all()
+      .evaluated_geometry_field()
       .description("Which top-level instances to realize");
-  b.add_input<decl::Bool>("Realize All")
+  b.add_input<decl::Bool>("Realize All"_ustr)
       .default_value(true)
-      .field_on_all()
+      .evaluated_geometry_field()
       .description(
           "Realize all levels of nested instances for a top-level instances. Overrides the value "
           "of the Depth input");
-  b.add_input<decl::Int>("Depth").default_value(0).min(0).field_on_all().description(
-      "Number of levels of nested instances to realize for each top-level instance");
+  b.add_input<decl::Int>("Depth"_ustr)
+      .default_value(0)
+      .min(0)
+      .evaluated_geometry_field()
+      .description("Number of levels of nested instances to realize for each top-level instance");
+  b.add_input<decl::Bool>("Preserve Normals"_ustr)
+      .default_value(false)
+      .description("Preserve the apparent face orientation of mirrored mesh instances");
 }
 
 static void node_layout_ex(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -92,6 +98,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   options.keep_original_ids = false;
   options.realize_instance_attributes = true;
   options.realize_to_point_domain = realize_to_point_domain;
+  options.preserve_normals = params.extract_input<bool>("Preserve Normals"_ustr);
   const NodeAttributeFilter attribute_filter = params.get_attribute_filter("Geometry"_ustr);
   options.attribute_filter = attribute_filter;
   geometry::RealizeInstancesResult realize_result = geometry::realize_instances(
@@ -99,7 +106,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   for (const StringRef error : realize_result.errors) {
     params.error_message_add(NodeWarningType::Error, error);
   }
-  realize_result.geometry.name = geometry_set.name;
+  realize_result.geometry.set_name(geometry_set.name());
   params.set_output("Geometry"_ustr, std::move(realize_result.geometry));
 }
 
@@ -117,7 +124,7 @@ static void node_register()
 {
   static bke::bNodeType ntype;
 
-  geo_node_type_base(&ntype, "GeometryNodeRealizeInstances", GEO_NODE_REALIZE_INSTANCES);
+  geo_node_type_base(&ntype, "GeometryNodeRealizeInstances"_ustr, GEO_NODE_REALIZE_INSTANCES);
   ntype.ui_name = "Realize Instances";
   ntype.ui_description = "Convert instances into real geometry data";
   ntype.enum_name_legacy = "REALIZE_INSTANCES";
