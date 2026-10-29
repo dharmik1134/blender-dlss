@@ -50,7 +50,7 @@ class NODE_OT_reset_selected(Operator):
     def execute(self, context):
         node_selected = context.selected_nodes
         active_node_name = None
-        
+
         if active_node := context.active_node:
             active_node_name = active_node.name if active_node.select else None
 
