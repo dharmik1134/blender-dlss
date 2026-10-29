@@ -3644,26 +3644,26 @@ Span<Batch *> DrawCacheImpl::ensure_tris_batches(const Object &object,
   batch_cache.dirty.resize(pbvh.nodes_num(), true);
   nodes_to_update.foreach_index(
       [&](const int node_index) {
-        const bool has_ibo = !ibos.is_empty() && ibos[node_index] != nullptr;
-        if (!batches[node_index] || batch_cache.dirty[node_index] ||
-            batches[node_index]->gpu_batch()->elem_() !=
-                (has_ibo ? ibos[node_index].get() : nullptr))
-        {
-          if (!has_ibo) {
-            /* No geometry for this node. Clear the batch so it doesn't reference a freed index
-             * buffer, without freeing it as passes may still reference it. */
-            Batch::clear(batches[node_index]);
-            return;
-          }
-          if (!batches[node_index]) {
-            batches[node_index] = MEM_new<Batch>(__func__, GPU_batch_calloc());
-          }
+        gpu::IndexBuf *ibo = ibos.is_empty() ? nullptr : ibos[node_index].get();
+        const bool up_to_date = batches[node_index] != nullptr &&
+                                !batch_cache.dirty[node_index] &&
+                                batches[node_index]->gpu_batch()->elem_() == ibo;
+        if (up_to_date) {
+          return;
+        }
+        if (ibo == nullptr) {
+          /* No geometry for this node. Clear the batch so it doesn't reference a freed index
+           * buffer, without freeing it as passes may still reference it. */
           Batch::clear(batches[node_index]);
-          GPU_batch_init(
-              batches[node_index]->gpu_batch(), GPU_PRIM_TRIS, nullptr, ibos[node_index].get());
-          for (gpu::VertBuf *vbo : attr_vbos) {
-            GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), vbo, false);
-          }
+          return;
+        }
+        if (!batches[node_index]) {
+          batches[node_index] = MEM_new<Batch>(__func__, GPU_batch_calloc());
+        }
+        Batch::clear(batches[node_index]);
+        GPU_batch_init(batches[node_index]->gpu_batch(), GPU_PRIM_TRIS, nullptr, ibo);
+        for (gpu::VertBuf *vbo : attr_vbos) {
+          GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), vbo, false);
         }
       },
       exec_mode::grain_size(64));

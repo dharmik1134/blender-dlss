@@ -29,14 +29,15 @@ namespace blender::draw {
 
 class Manager;
 
-/* TODO: de-duplicate. */
+using ObjectMatricesBuf = StorageArrayBuffer<ObjectMatrices, 128>;
 using ObjectBoundsBuf = StorageArrayBuffer<ObjectBounds, 128>;
 using ObjectInfosBuf = StorageArrayBuffer<ObjectInfos, 128>;
+using ObjectAttributeBuf = StorageArrayBuffer<ObjectAttribute, 128>;
 using VisibilityBuf = StorageArrayBuffer<uint, 4, true>;
 using MeshletBuf = StorageArrayBuffer<DrawMeshlet, 128>;
 using MeshletInstanceBuf = StorageArrayBuffer<MeshletInstance, 128>;
-using MatrixBuf = StorageArrayBuffer<ObjectMatrices, 128>;
 using MeshletVisibilityBuf = StorageArrayBuffer<uint, 4, true>;
+using LayerAttributeBuf = UniformArrayBuffer<LayerAttribute, 512>;
 
 class View {
   friend Manager;
@@ -265,7 +266,7 @@ class View {
                                   ObjectInfosBuf &infos,
                                   uint resource_len,
                                   bool debug_freeze,
-                                  MatrixBuf &matrices,
+                                  ObjectMatricesBuf &matrices,
                                   MeshletBuf &meshlets,
                                   MeshletInstanceBuf &meshlet_instances,
                                   uint instance_len);

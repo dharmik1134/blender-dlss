@@ -523,42 +523,28 @@ struct [[host_shared]] ObjectBounds {
   {
     bounding_corners[3].w = value;
   }
-  /**
-   * World-space AABB min corner decoded from `bounding_corners` (origin + 3 corner sides).
-   * Component-wise so it works on CPU and GPU alike.
-   */
+  /** World-space AABB min corner decoded from `bounding_corners` (origin + 3 corner sides). */
   float3 bounding_min() const
   {
-    const float3 origin = float3(
-        bounding_corners[0].x, bounding_corners[0].y, bounding_corners[0].z);
-    const float3 e1 = origin +
-                      float3(bounding_corners[1].x, bounding_corners[1].y, bounding_corners[1].z);
-    const float3 e2 = origin +
-                      float3(bounding_corners[2].x, bounding_corners[2].y, bounding_corners[2].z);
-    const float3 e3 = origin +
-                      float3(bounding_corners[3].x, bounding_corners[3].y, bounding_corners[3].z);
-    float3 m = origin;
-    m.x = min(min(m.x, e1.x), min(e2.x, e3.x));
-    m.y = min(min(m.y, e1.y), min(e2.y, e3.y));
-    m.z = min(min(m.z, e1.z), min(e2.z, e3.z));
-    return m;
+    const float3 origin = bounding_corners[0].xyz();
+    const float3 c1 = origin + bounding_corners[1].xyz();
+    const float3 c2 = origin + bounding_corners[2].xyz();
+    const float3 c3 = origin + bounding_corners[3].xyz();
+    return float3(min(origin.x, min(c1.x, min(c2.x, c3.x))),
+                  min(origin.y, min(c1.y, min(c2.y, c3.y))),
+                  min(origin.z, min(c1.z, min(c2.z, c3.z))));
   }
+
   /** World-space AABB max corner decoded from `bounding_corners` (origin + 3 corner sides). */
   float3 bounding_max() const
   {
-    const float3 origin = float3(
-        bounding_corners[0].x, bounding_corners[0].y, bounding_corners[0].z);
-    const float3 e1 = origin +
-                      float3(bounding_corners[1].x, bounding_corners[1].y, bounding_corners[1].z);
-    const float3 e2 = origin +
-                      float3(bounding_corners[2].x, bounding_corners[2].y, bounding_corners[2].z);
-    const float3 e3 = origin +
-                      float3(bounding_corners[3].x, bounding_corners[3].y, bounding_corners[3].z);
-    float3 m = origin;
-    m.x = max(max(m.x, e1.x), max(e2.x, e3.x));
-    m.y = max(max(m.y, e1.y), max(e2.y, e3.y));
-    m.z = max(max(m.z, e1.z), max(e2.z, e3.z));
-    return m;
+    const float3 origin = bounding_corners[0].xyz();
+    const float3 c1 = origin + bounding_corners[1].xyz();
+    const float3 c2 = origin + bounding_corners[2].xyz();
+    const float3 c3 = origin + bounding_corners[3].xyz();
+    return float3(max(origin.x, max(c1.x, max(c2.x, c3.x))),
+                  max(origin.y, max(c1.y, max(c2.y, c3.y))),
+                  max(origin.z, max(c1.z, max(c2.z, c3.z))));
   }
 
 #ifndef GPU_SHADER
@@ -603,17 +589,28 @@ BLI_STATIC_ASSERT(sizeof(DrawMeshlet) == 16, "DrawMeshlet must be exactly 16 byt
 #endif
 
 /**
+ * Quantization of a meshlet's object-space bounds: six endpoints (min xyz, max xyz), each
+ * stored with DRW_MESHLET_BOUNDS_BITS bits, packed in one uint (axis x = bits 0-9, y = 10-19,
+ * z = 20-29). Bump the bit count for a finer box; the six endpoints must fit in 32 bits, so
+ * 5 bits is the maximum.
+ */
+static constexpr uint DRW_MESHLET_BOUNDS_BITS = 5u;
+static constexpr uint DRW_MESHLET_BOUNDS_MASK = (1u << DRW_MESHLET_BOUNDS_BITS) - 1u;
+
+/**
  * Pack one meshlet's object-space AABB into `DrawMeshlet::packed_bounds`, quantized against the
- * object's own AABB. Each axis uses 10 bits: min in bits 0-4 (rounded down), max in bits 5-9
- * (rounded up); axis x = bits 0-9, y = 10-19, z = 20-29. Both endpoints round outward so the
- * decoded box always contains the meshlet. A zero-range axis stores the full [0, 31] span.
+ * object's own AABB. Each axis stores its min (rounded down) and max (rounded up) endpoints
+ * back to back. Both endpoints round outward so the decoded box always contains the meshlet.
+ * A zero-range axis stores the full [0, mask] span.
  */
 inline uint drw_meshlet_bounds_pack(float3 meshlet_min,
                                     float3 meshlet_max,
                                     float3 object_min,
                                     float3 object_max)
 {
-  uint bits = 0;
+  const float mask = float(DRW_MESHLET_BOUNDS_MASK);
+  const uint bits = DRW_MESHLET_BOUNDS_BITS;
+  uint result = 0;
   uint min_q;
   uint max_q;
   float range;
@@ -621,37 +618,37 @@ inline uint drw_meshlet_bounds_pack(float3 meshlet_min,
   range = object_max.x - object_min.x;
   if (range <= 0.0f) {
     min_q = 0;
-    max_q = 31;
+    max_q = DRW_MESHLET_BOUNDS_MASK;
   }
   else {
-    min_q = uint(clamp(floor((meshlet_min.x - object_min.x) / range * 31.0f), 0.0f, 31.0f));
-    max_q = uint(clamp(ceil((meshlet_max.x - object_min.x) / range * 31.0f), 0.0f, 31.0f));
+    min_q = uint(clamp(floor((meshlet_min.x - object_min.x) / range * mask), 0.0f, mask));
+    max_q = uint(clamp(ceil((meshlet_max.x - object_min.x) / range * mask), 0.0f, mask));
   }
-  bits |= min_q | (max_q << 5u);
+  result |= min_q | (max_q << bits);
 
   range = object_max.y - object_min.y;
   if (range <= 0.0f) {
     min_q = 0;
-    max_q = 31;
+    max_q = DRW_MESHLET_BOUNDS_MASK;
   }
   else {
-    min_q = uint(clamp(floor((meshlet_min.y - object_min.y) / range * 31.0f), 0.0f, 31.0f));
-    max_q = uint(clamp(ceil((meshlet_max.y - object_min.y) / range * 31.0f), 0.0f, 31.0f));
+    min_q = uint(clamp(floor((meshlet_min.y - object_min.y) / range * mask), 0.0f, mask));
+    max_q = uint(clamp(ceil((meshlet_max.y - object_min.y) / range * mask), 0.0f, mask));
   }
-  bits |= (min_q | (max_q << 5u)) << 10u;
+  result |= (min_q | (max_q << bits)) << (bits * 2u);
 
   range = object_max.z - object_min.z;
   if (range <= 0.0f) {
     min_q = 0;
-    max_q = 31;
+    max_q = DRW_MESHLET_BOUNDS_MASK;
   }
   else {
-    min_q = uint(clamp(floor((meshlet_min.z - object_min.z) / range * 31.0f), 0.0f, 31.0f));
-    max_q = uint(clamp(ceil((meshlet_max.z - object_min.z) / range * 31.0f), 0.0f, 31.0f));
+    min_q = uint(clamp(floor((meshlet_min.z - object_min.z) / range * mask), 0.0f, mask));
+    max_q = uint(clamp(ceil((meshlet_max.z - object_min.z) / range * mask), 0.0f, mask));
   }
-  bits |= (min_q | (max_q << 5u)) << 20u;
+  result |= (min_q | (max_q << bits)) << (bits * 4u);
 
-  return bits;
+  return result;
 }
 
 /**
@@ -660,16 +657,20 @@ inline uint drw_meshlet_bounds_pack(float3 meshlet_min,
 inline void drw_meshlet_bounds_unpack(
     uint packed_bounds, float3 object_min, float3 object_max, float3 &out_min, float3 &out_max)
 {
-  out_min = float3(
-      object_min.x + float(packed_bounds & 31u) * ((object_max.x - object_min.x) / 31.0f),
-      object_min.y + float((packed_bounds >> 10u) & 31u) * ((object_max.y - object_min.y) / 31.0f),
-      object_min.z +
-          float((packed_bounds >> 20u) & 31u) * ((object_max.z - object_min.z) / 31.0f));
-  out_max = float3(
-      object_min.x + float((packed_bounds >> 5u) & 31u) * ((object_max.x - object_min.x) / 31.0f),
-      object_min.y + float((packed_bounds >> 15u) & 31u) * ((object_max.y - object_min.y) / 31.0f),
-      object_min.z +
-          float((packed_bounds >> 25u) & 31u) * ((object_max.z - object_min.z) / 31.0f));
+  const uint bits = DRW_MESHLET_BOUNDS_BITS;
+  const float mask = float(DRW_MESHLET_BOUNDS_MASK);
+  out_min = float3(object_min.x + float(packed_bounds & DRW_MESHLET_BOUNDS_MASK) *
+                                      ((object_max.x - object_min.x) / mask),
+                   object_min.y + float((packed_bounds >> (bits * 2u)) & DRW_MESHLET_BOUNDS_MASK) *
+                                      ((object_max.y - object_min.y) / mask),
+                   object_min.z + float((packed_bounds >> (bits * 4u)) & DRW_MESHLET_BOUNDS_MASK) *
+                                      ((object_max.z - object_min.z) / mask));
+  out_max = float3(object_min.x + float((packed_bounds >> bits) & DRW_MESHLET_BOUNDS_MASK) *
+                                      ((object_max.x - object_min.x) / mask),
+                   object_min.y + float((packed_bounds >> (bits * 3u)) & DRW_MESHLET_BOUNDS_MASK) *
+                                      ((object_max.y - object_min.y) / mask),
+                   object_min.z + float((packed_bounds >> (bits * 5u)) & DRW_MESHLET_BOUNDS_MASK) *
+                                      ((object_max.z - object_min.z) / mask));
 }
 
 /**

@@ -55,14 +55,6 @@ using PassMain = detail::Pass<command::DrawMultiBuf>;
 class PassSortable;
 
 class Manager {
-  using ObjectMatricesBuf = StorageArrayBuffer<ObjectMatrices, 128>;
-  using ObjectBoundsBuf = StorageArrayBuffer<ObjectBounds, 128>;
-  using ObjectInfosBuf = StorageArrayBuffer<ObjectInfos, 128>;
-  using ObjectAttributeBuf = StorageArrayBuffer<ObjectAttribute, 128>;
-  using LayerAttributeBuf = UniformArrayBuffer<LayerAttribute, 512>;
-  using MeshletBuf = StorageArrayBuffer<DrawMeshlet, 128>;
-  using MeshletInstanceBuf = StorageArrayBuffer<MeshletInstance, 128>;
-
  public:
   struct SubmitDebugOutput {
     /** Indexed by resource id. */

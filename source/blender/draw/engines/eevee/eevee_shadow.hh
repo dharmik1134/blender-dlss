@@ -306,7 +306,7 @@ class ShadowModule {
                             ObjectInfosBuf &infos,
                             uint resource_len,
                             bool debug_freeze,
-                            MatrixBuf &matrices,
+                            ObjectMatricesBuf &matrices,
                             MeshletBuf &meshlets,
                             MeshletInstanceBuf &meshlet_instances,
                             uint instance_len) override;
