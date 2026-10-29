@@ -20,6 +20,50 @@
 
 namespace blender::nodes::node_fn_sample_image_cc {
 
+enum eImage_Interpolation : short {
+  SHD_INTERP_LINEAR = 0,
+  SHD_INTERP_CLOSEST = 1,
+  SHD_INTERP_CUBIC = 2,
+};
+
+enum eImage_Extension : short {
+  SHD_IMAGE_EXTENSION_REPEAT = 0,
+  SHD_IMAGE_EXTENSION_EXTEND = 1,
+  SHD_IMAGE_EXTENSION_CLIP = 2,
+  SHD_IMAGE_EXTENSION_MIRROR = 3,
+};
+
+static const EnumPropertyItem image_interpolation_items[] = {
+    {SHD_INTERP_LINEAR, "Linear", 0, "Linear", "Linear interpolation"},
+    {SHD_INTERP_CLOSEST, "Closest", 0, "Closest", "No interpolation (sample closest texel)"},
+    {SHD_INTERP_CUBIC, "Cubic", 0, "Cubic", "Cubic interpolation"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+static const EnumPropertyItem image_extension_items[] = {
+    {SHD_IMAGE_EXTENSION_REPEAT,
+     "REPEAT",
+     0,
+     "Repeat",
+     "Cause the image to repeat horizontally and vertically"},
+    {SHD_IMAGE_EXTENSION_EXTEND,
+     "EXTEND",
+     0,
+     "Extend",
+     "Extend by repeating edge pixels of the image"},
+    {SHD_IMAGE_EXTENSION_CLIP,
+     "CLIP",
+     0,
+     "Clip",
+     "Clip to image size and set exterior pixels as transparent"},
+    {SHD_IMAGE_EXTENSION_MIRROR,
+     "MIRROR",
+     0,
+     "Mirror",
+     "Repeatedly flip the image horizontally and vertically"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
 static void node_declare(NodeDeclarationBuilder &b)
 {
   b.add_input<decl::Image>("Image"_ustr).optional_label();
@@ -27,22 +71,18 @@ static void node_declare(NodeDeclarationBuilder &b)
       .structure_type(StructureType::Dynamic)
       .default_input_type(NODE_DEFAULT_INPUT_POSITION_FIELD)
       .description("Texture coordinates from 0 to 1");
+
+  b.add_input<decl::Menu>("Interpolation"_ustr)
+      .static_items(image_interpolation_items)
+      .optional_label();
+  b.add_input<decl::Menu>("Extension"_ustr).static_items(image_extension_items).optional_label();
+
   b.add_input<decl::Int>("Frame"_ustr).min(0).max(MAXFRAMEF);
 
   // b.add_input<decl::String>("Layer"_ustr).optional_label();
   b.add_input<decl::Int>("Multi-layer Index"_ustr);
   b.add_input<decl::Int>("View Index"_ustr);
   b.add_input<decl::Int>("Layer Index"_ustr);
-
-  /*
-    b.add_input<decl::Menu>("Interpolation"_ustr)
-        .static_items(rna_node_geometry_sample_image_interpolation)
-        .optional_label();*/
-  /*
-    b.add_input<decl::Menu>("Extension"_ustr)
-        .default_value(geometry::BevelAffect::Edges)
-        .static_items(extension)
-        .optional_label();*/
 
   b.add_output<decl::Color>("Color"_ustr)
       .no_muted_links()
@@ -415,6 +455,9 @@ static void node_geo_exec(GeoNodeExecParams params)
     return;
   }
 
+  const auto interpolation = params.extract_input<eImage_Interpolation>("Interpolation"_ustr);
+  const auto extension = params.extract_input<eImage_Extension>("Extension"_ustr);
+
   //  const std::string layer_name = params.extract_input<std::string>("Layer"_ustr);
   const int multilayer_index = params.extract_input<int>("Multi-layer Index"_ustr);
   const int view_index = params.extract_input<int>("View Index"_ustr);
@@ -455,8 +498,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
   std::unique_ptr<ImageFieldsFunction> image_fn;
   try {
-    image_fn = std::make_unique<ImageFieldsFunction>(
-        0, 0, *image, image_user);  // add enums back later
+    image_fn = std::make_unique<ImageFieldsFunction>(interpolation, extension, *image, image_user);
   }
   catch (const std::runtime_error &) {
     params.set_default_remaining_outputs();
