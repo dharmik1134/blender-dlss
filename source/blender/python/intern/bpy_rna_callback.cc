@@ -262,6 +262,9 @@ static eSpace_Type rna_Space_refine_reverse(StructRNA *srna)
   if (srna == RNA_SpaceProject) {
     return SPACE_PROJECT;
   }
+  if (RNA_struct_is_a(srna, RNA_SpaceCustom)) {
+    return SPACE_CUSTOM;
+  }
   return SPACE_EMPTY;
 }
 
