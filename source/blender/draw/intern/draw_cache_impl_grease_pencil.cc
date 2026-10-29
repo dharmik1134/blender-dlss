@@ -1856,7 +1856,7 @@ static void grease_pencil_wire_batch_ensure(Object &object,
   Vector<int> index_start_per_curve;
   Vector<bool> cyclic_per_curve;
   Vector<bool> is_onion_per_curve;
-  Vector<int> curve_inter_offsets;
+  Vector<int> curve_intersections_start_offsets;
 
   int index_len = 0;
   int curve_inter_offset = 0;
@@ -1882,7 +1882,7 @@ static void grease_pencil_wire_batch_ensure(Object &object,
       is_onion_per_curve.append(info.onion_id != 0);
     });
 
-    curve_inter_offsets.append_n_times(curve_inter_offset, visible_strokes.size());
+    curve_intersections_start_offsets.append_n_times(curve_inter_offset, visible_strokes.size());
     curve_inter_offset += intersection_points.offsets.total_size();
   }
   index_start_per_curve.append(index_len);
@@ -1899,8 +1899,10 @@ static void grease_pencil_wire_batch_ensure(Object &object,
       const IndexRange offset_range = range_per_curve[curve].drop_back(1);
       /* Shift the range by `curve` to account for the second padding vertices.
        * The first one is already accounted for during counting (as primitive restart).
-       * Shift by all intersection points that are placed at the end of drawing. */
-      const IndexRange index_range = offset_range.shift(curve + 1 + curve_inter_offsets[curve]);
+       * Shift by the number of intersection points that are at the end of the point indices in the
+       * drawing. */
+      const IndexRange index_range = offset_range.shift(curve + 1 +
+                                                        curve_intersections_start_offsets[curve]);
       if (is_onion_per_curve[curve]) {
         for (const int i : offset_range.index_range()) {
           indices[offset_range[i]] = gpu::RESTART_INDEX;
