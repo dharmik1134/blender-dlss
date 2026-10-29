@@ -293,7 +293,6 @@ void VKTexture::read_sub(
     render_graph::VKCopyImageToBufferNode::Data &node_data = copy_image_to_buffer.node_data;
     node_data.src_image = vk_image_handle();
     node_data.dst_buffer = staging_buffer.resource();
-    node_data.host_read = true;
     node_data.region.imageOffset.x = transfer_region.offset.x;
     node_data.region.imageOffset.y = transfer_region.offset.y;
     node_data.region.imageOffset.z = transfer_region.offset.z;

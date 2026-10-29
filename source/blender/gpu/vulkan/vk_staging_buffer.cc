@@ -58,7 +58,6 @@ void VKStagingBuffer::copy_from_device(VKContext &context)
   copy_buffer.dst_buffer = host_buffer_.resource();
   copy_buffer.region.srcOffset = device_buffer_offset_;
   copy_buffer.region.size = region_size_;
-  copy_buffer.host_read = true;
 
   context.render_graph().add_node(copy_buffer);
 }

@@ -146,33 +146,6 @@ BLI_INLINE bool node_type_is_rendering(VKNodeType node_type)
 }
 
 /**
- * Make transfer writes to a buffer available to the host. Waiting for the submission alone
- * doesn't make device writes visible to host reads.
- */
-BLI_INLINE void transfer_write_host_read_barrier(VKCommandBufferInterface &command_buffer,
-                                                 VkBuffer vk_buffer)
-{
-  const VkBufferMemoryBarrier vk_buffer_memory_barrier = {VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
-                                                          nullptr,
-                                                          VK_ACCESS_TRANSFER_WRITE_BIT,
-                                                          VK_ACCESS_HOST_READ_BIT,
-                                                          VK_QUEUE_FAMILY_IGNORED,
-                                                          VK_QUEUE_FAMILY_IGNORED,
-                                                          vk_buffer,
-                                                          0,
-                                                          VK_WHOLE_SIZE};
-  command_buffer.pipeline_barrier(VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                  VK_PIPELINE_STAGE_HOST_BIT,
-                                  0,
-                                  0,
-                                  nullptr,
-                                  1,
-                                  &vk_buffer_memory_barrier,
-                                  0,
-                                  nullptr);
-}
-
-/**
  * Info class for a node type.
  *
  * Nodes can be created using `NodeCreateInfo`. When a node is created the `VKNodeInfo.node_type`
