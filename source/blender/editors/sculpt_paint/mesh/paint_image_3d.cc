@@ -1230,11 +1230,12 @@ static void find_nearest_colors(Object &object,
                 const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
                                   scratch_tile_x;
 
-                /* TODO: Not sure this matters, could also slice the positions, instead of
-                 * calculating the offset? */
+                KDTree<float3>::QueryHints pixel_hint = hints;
+                const int kd_tree_point_i = offsets[image_tile_index] + img_i;
+                pixel_hint.starting_index = kd_tree_point_i;
                 scratch_tile_colors[tile_pixel_i] = find_nearest_pixel(img_i,
                                                                        tree,
-                                                                       hints,
+                                                                       pixel_hint,
                                                                        tile_positions,
                                                                        delta,
                                                                        offsets,
@@ -1807,7 +1808,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   BLI_assert(tree.bounds().contains(brush_bounds.max));
 
   KDTree<float3>::SubTreeRef ref = tree.find_subtree(brush_bounds);
-  float search_radius_sq = math::square(radius + math::length(brush_delta));
+  const float search_radius_sq = math::length_squared(brush_delta);
   const KDTree<float3>::QueryHints hints = KDTree<float3>::QueryHints{ref, search_radius_sq};
 
   node_mask.foreach_index(

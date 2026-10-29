@@ -123,7 +123,9 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
   /** Hints for extra pruning of the tree. */
   struct QueryHints {
     SubTreeRef subtree = {};
+
     value_type starting_max_distance_sq = std::numeric_limits<value_type>::max();
+    int starting_index = -1;
   };
 
   /**
@@ -355,7 +357,7 @@ template<typename ValueT> class NearestQueryInRadius {
 
  public:
   static constexpr bool inclusive = false;
-  NearestQueryInRadius(const ValueT radius_sq) : distance_sq_(radius_sq) {}
+  NearestQueryInRadius(const int index, const ValueT radius_sq) : index_(index), distance_sq_(radius_sq) {}
 
   int index() const
   {
@@ -594,7 +596,7 @@ int KDTree<T>::find_nearest(const T &position,
 
   const QueryHints hints = query_hints.value_or(QueryHints{});
   if (hints.starting_max_distance_sq != std::numeric_limits<value_type>::max()) {
-    kdtree::NearestQueryInRadius<value_type> query(hints.starting_max_distance_sq);
+    kdtree::NearestQueryInRadius<value_type> query(hints.starting_index, hints.starting_max_distance_sq);
     this->search(query, position, hints.subtree.root_);
     if (query.index() != -1 && r_distance_sq) {
       *r_distance_sq = query.distance_sq();
