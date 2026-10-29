@@ -166,8 +166,6 @@ class Manager {
    * instance list stays the scene's unique (mesh, object) set instead of growing per pass.
    */
   Map<std::pair<const Batch *, uint>, MeshletID> meshlet_instance_map_;
-  /* Number of #debug_dump calls done; capped by #DRW_DEBUG_DUMP_LIMIT. */
-  uint debug_dump_count_ = 0;
 
   Object *object_active = nullptr;
 
@@ -336,15 +334,6 @@ class Manager {
    * Check data buffers of the draw manager. Only to be used after end_sync().
    */
   DataDebugOutput data_debug();
-  /**
-   * If #DRW_DEBUG_DUMP_DIR is set, read back the pass's GPU-written buffers (visibility bits,
-   * meshlet visibility bits, groups, draw commands, instance counters, resource IDs) together
-   * with the manager's static buffers, and write a decoded text dump into that directory.
-   * Called from submit(PassMain &, View &) after every pass submission.
-   * At most #DRW_DEBUG_DUMP_LIMIT dumps (default 8); #DRW_DEBUG_DUMP_PASS restricts the dumps
-   * to passes whose name contains that substring.
-   */
-  void debug_dump(PassMain &pass, View &view);
 
   /**
    * Will take a reference counted texture and release it after drawing. To be used for

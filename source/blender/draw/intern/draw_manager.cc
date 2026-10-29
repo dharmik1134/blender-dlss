@@ -15,7 +15,6 @@
 
 #include "BLI_math_base_c.hh"
 #include "BLI_task.hh"
-#include "BLI_time.hh"
 
 #include "GPU_compute.hh"
 #include "GPU_shader.hh"
@@ -29,12 +28,6 @@
 #include "draw_meshlet.hh"
 #include "draw_pass.hh"
 #include "draw_shader.hh"
-
-#include <cstdio>
-#include <cstdlib>
-#include <fstream>
-#include <iomanip>
-#include <string>
 
 namespace blender::draw {
 
@@ -419,7 +412,6 @@ void Manager::submit(PassMain &pass, View &view)
 
   this->submit_only(pass, view);
 
-  debug_dump(pass, view);
 }
 
 void Manager::submit(PassSortable &pass, View &view)
@@ -526,216 +518,6 @@ Manager::DataDebugOutput Manager::data_debug()
   output.meshlets = {meshlet_buf.current().data(), meshlet_len_};
   output.meshlet_instances = {meshlet_instance_buf.current().data(), meshlet_instance_len_};
   return output;
-}
-namespace {
-
-/* `Manager::debug_dump` environment configuration, read once per process. */
-struct DebugDumpEnv {
-  bool enabled = false;
-  std::string dir;
-  uint limit = 8;
-  /* Number of pass submissions to skip before the first dump (viewport warm-up). */
-  uint skip = 0;
-  std::string pass_filter;
-
-  static const DebugDumpEnv &get()
-  {
-    static const DebugDumpEnv env = [] {
-      DebugDumpEnv result;
-      const char *dir = getenv("DRW_DEBUG_DUMP_DIR");
-      if (dir != nullptr && dir[0] != '\0') {
-        result.enabled = true;
-        result.dir = dir;
-      }
-      const char *limit = getenv("DRW_DEBUG_DUMP_LIMIT");
-      if (limit != nullptr && limit[0] != '\0') {
-        result.limit = max_uu(1, static_cast<uint>(std::atoi(limit)));
-      }
-      const char *pass = getenv("DRW_DEBUG_DUMP_PASS");
-      if (pass != nullptr && pass[0] != '\0') {
-        result.pass_filter = pass;
-      }
-      const char *skip = getenv("DRW_DEBUG_DUMP_SKIP");
-      if (skip != nullptr && skip[0] != '\0') {
-        result.skip = static_cast<uint>(std::atoi(skip));
-      }
-      return result;
-    }();
-    return env;
-  }
-};
-
-void debug_dump_matrix(std::ostream &out, const float4x4 &mat)
-{
-  for (int row = 0; row < 4; row++) {
-    out << "    " << mat[row][0] << " " << mat[row][1] << " " << mat[row][2] << " " << mat[row][3]
-        << "\n";
-  }
-}
-
-}  // namespace
-
-void Manager::debug_dump(PassMain &pass, View &view)
-{
-  const DebugDumpEnv &env = DebugDumpEnv::get();
-  debug_dump_count_++;
-  if (!env.enabled) {
-    return;
-  }
-  const uint dumps_done = debug_dump_count_ - env.skip;
-  if (dumps_done < 1 || dumps_done > env.limit) {
-    return;
-  }
-  if (!env.pass_filter.empty() && strstr(pass.debug_name, env.pass_filter.c_str()) == nullptr) {
-    return;
-  }
-
-  const DataDebugOutput data = data_debug();
-
-  command::DrawMultiBuf &buf = pass.draw_commands_buf_;
-  GPU_memory_barrier(GPU_BARRIER_BUFFER_UPDATE);
-  buf.command_buf_.read();
-  buf.instance_count_buf_.read();
-  buf.resource_id_buf_.read();
-  view.get_visibility_buffer().read();
-  view.get_meshlet_visibility_buffer().read();
-
-  const uint visibility_words = divide_ceil_u(resource_len_, 32) *
-                                max_uu(1, uint(view.visibility_word_per_draw()));
-  const uint meshlet_vis_words = divide_ceil_u(meshlet_instance_len_, 32);
-  const uint command_slots = buf.group_count_ * 2 * buf.meshlet_max_;
-  const uint resource_ids_len = buf.resource_id_entry_count_;
-
-  auto visibility_bit = [&](uint resource_id, uint view_id) {
-    const uint *vis = view.get_visibility_buffer().data();
-    const uint words_per_draw = uint(view.visibility_word_per_draw());
-    if (words_per_draw == 0) {
-      return (vis[resource_id / 32] >> (resource_id % 32)) & 1u;
-    }
-    const uint word = (resource_id / 32) * words_per_draw + (view_id / 32);
-    return (vis[word] >> (view_id % 32)) & 1u;
-  };
-
-  std::string pass_name = pass.debug_name;
-  for (char &c : pass_name) {
-    if (c == ' ' || c == '/') {
-      c = '_';
-    }
-  }
-  const std::string path = env.dir + "/drw_dump_" + std::to_string(dumps_done) + "_" + pass_name +
-                           ".txt";
-  std::ofstream out(path);
-  if (!out) {
-    fprintf(stderr, "DRW debug dump: cannot open %s\n", path.c_str());
-    return;
-  }
-
-  out << "== DRW debug dump " << debug_dump_count_ << " ==\n";
-  out << "time: " << BLI_time_now_seconds() << "\n";
-  out << "pass: " << pass.debug_name << "\n";
-  out << "view: " << view.debug_name_ << " (len=" << view.view_len_ << ")\n";
-  out << "manager: sync=" << sync_counter_ << " resources=" << resource_len_
-      << " meshlets=" << meshlet_len_ << " meshlet_instances=" << meshlet_instance_len_
-      << " meshlet_max=" << meshlet_count_max_ << " fingerprint=" << fingerprint_get() << "\n";
-  out << "near=" << view.near_clip(0) << " far=" << view.far_clip(0) << " pos=("
-      << view.location(0).x << "," << view.location(0).y << "," << view.location(0).z << ")\n";
-  out << "viewmat:\n";
-  debug_dump_matrix(out, view.viewmat(0));
-  out << "winmat:\n";
-  debug_dump_matrix(out, view.winmat(0));
-
-  out << "\n--- resources (id: index random flags | bounds_min bounds_max | visible drawn "
-         "meshlet_instances) ---\n";
-  for (uint i = 0; i < resource_len_; i++) {
-    const ObjectInfos &infos = data.infos[i];
-    const ObjectBounds &bounds = data.bounds[i];
-    const bool visible = (visibility_bit(i, 0) != 0);
-    uint drawn = 0;
-    for (uint k = 0; k < resource_ids_len; k++) {
-      if (buf.resource_id_buf_[k] == i) {
-        drawn++;
-      }
-    }
-    std::string instances;
-    for (uint j = 0; j < meshlet_instance_len_; j++) {
-      if (data.meshlet_instances[j].resource_id == i) {
-        const bool inst_visible = (view.get_meshlet_visibility_buffer()[j / 32] >> (j % 32)) & 1;
-        if (!instances.empty()) {
-          instances += ",";
-        }
-        instances += std::to_string(j) + (inst_visible ? ":1" : ":0");
-      }
-    }
-    const Object *object = (i < resource_objects_.size()) ? resource_objects_[i] : nullptr;
-    out << "[" << std::setw(4) << i << "]"
-        << (object ? (std::string(" name=") + object->id.name) : std::string(" name=<loose>"))
-        << " random=" << infos.random << " flags=" << (uint)infos.flag;
-    if (drw_bounds_are_valid(bounds)) {
-      out << " bounds=(" << bounds.bounding_min() << ") (" << bounds.bounding_max() << ")";
-    }
-    else {
-      out << " bounds=INVALID";
-    }
-    out << " visible=" << (visible ? 1 : 0) << " drawn=" << drawn;
-    if (!instances.empty()) {
-      out << " inst=" << instances;
-    }
-    out << "\n";
-    out << "    model:\n";
-    debug_dump_matrix(out, data.matrices[i].model);
-  }
-
-  out << "\n--- visibility bits (" << visibility_words << " words; 1 = visible) ---\n";
-  for (uint w = 0; w < visibility_words; w++) {
-    out << "word[" << w << "] = 0x" << std::hex << std::uppercase
-        << view.get_visibility_buffer()[w] << std::dec << std::nouppercase << "\n";
-  }
-
-  out << "\n--- meshlet visibility bits (" << meshlet_vis_words << " words; 1 = visible) ---\n";
-  for (uint w = 0; w < meshlet_vis_words; w++) {
-    out << "word[" << w << "] = 0x" << std::hex << std::uppercase
-        << view.get_meshlet_visibility_buffer()[w] << std::dec << std::nouppercase << "\n";
-  }
-
-  out << "\n--- prototypes (idx: group res custom_id len) ---\n";
-  for (uint i = 0; i < buf.prototype_count_; i++) {
-    const command::DrawPrototype &proto = buf.prototype_buf_[i];
-    out << "[" << i << "] group=" << proto.group_id << " res=" << proto.res_id
-        << " custom_id=" << proto.custom_id << " len=" << proto.instance_len << "\n";
-  }
-
-  out << "\n--- groups (id: next start len front_len m_off m_cnt v_first v_len base batch) ---\n";
-  for (uint i = 0; i < buf.group_count_; i++) {
-    const command::DrawGroup &group = buf.group_buf_[i];
-    out << "[" << i << "] next=" << group.next << " start=" << group.start << " len=" << group.len
-        << " front_len=" << group.front_facing_len << " m_off=" << group.meshlet_offset
-        << " m_cnt=" << group.meshlet_count << " v_first=" << (int)group.desc.vertex_first
-        << " v_len=" << group.desc.vertex_len << " base=" << group.base_index
-        << " batch=" << (const void *)group.desc.batch << "\n";
-  }
-
-  out << "\n--- commands (slot: group facing meshlet v_len i_len v_first i_first base) ---\n";
-  for (uint s = 0; s < command_slots; s++) {
-    const DrawCommand &cmd = buf.command_buf_[s];
-    out << "[" << std::setw(3) << s << "] g=" << s / (2 * buf.meshlet_max_)
-        << " facing=" << ((s / buf.meshlet_max_) % 2 == 0 ? "front" : "back")
-        << " m=" << (s % buf.meshlet_max_) << " v_len=" << cmd.array.vertex_len
-        << " i_len=" << cmd.array.instance_len << " v_first=" << cmd.array.vertex_first
-        << " i_first=" << cmd.array.instance_first << " base=" << cmd.indexed.base_index << "\n";
-  }
-
-  out << "\n--- instance counters (per command slot) ---\n";
-  for (uint s = 0; s < command_slots; s++) {
-    out << buf.instance_count_buf_[s] << " ";
-  }
-  out << "\n";
-
-  out << "\n--- resource ids (drawn instance list; custom_ids=" << (pass.use_custom_ids ? 1 : 0)
-      << ", " << resource_ids_len << " entries) ---\n";
-  for (uint k = 0; k < resource_ids_len; k++) {
-    out << buf.resource_id_buf_[k] << " ";
-  }
-  out << "\n";
 }
 
 MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
