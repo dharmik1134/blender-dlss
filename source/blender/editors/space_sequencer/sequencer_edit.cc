@@ -384,7 +384,7 @@ bool is_scene_time_sync_needed(const bContext &C)
   if ((workspace->flags & WORKSPACE_SYNC_SCENE_TIME) == 0) {
     return false;
   }
-  SpaceSeq *sseq = CTX_wm_space_seq(&C);
+  const SpaceSeq *sseq = CTX_wm_space_seq(&C);
   SpaceProperties *sprop = CTX_wm_space_properties(&C);
   if (!sseq && !sprop) {
     /* We only want to start syncing the time when we're in a sequence editor,
@@ -397,20 +397,17 @@ bool is_scene_time_sync_needed(const bContext &C)
 
 bool is_scene_frame_range_from_strip_needed(const bContext &C)
 {
-  WorkSpace *workspace = CTX_wm_workspace(&C);
+  const WorkSpace *workspace = CTX_wm_workspace(&C);
   if (!workspace || !workspace->sequencer_scene) {
     return false;
   }
   if ((workspace->flags & WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK) == 0) {
     return false;
   }
-  SpaceSeq *sseq = CTX_wm_space_seq(&C);
-  if (sseq) {
-    /* Strip frame range playback should be triggered from all editors except the video
-     * sequencer. */
-    return false;
-  }
-  return true;
+  const SpaceSeq *sseq = CTX_wm_space_seq(&C);
+  /* Strip frame range playback should be triggered from all editors except the video
+   * sequencer. */
+  return sseq == nullptr;
 }
 
 static Scene *get_sequencer_scene_for_time_sync(const bContext &C)
