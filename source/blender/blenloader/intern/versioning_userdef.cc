@@ -1823,7 +1823,7 @@ void blo_do_versions_userdef(UserDef *userdef)
     }
   }
 
-  if (!USER_VERSION_ATLEAST(503, 19)) {
+  if (!USER_VERSION_ATLEAST(504, 5)) {
     userdef->flag |= USER_BLENDER_UPDATE_LATEST_RELEASE;
     userdef->statusbar_flag |= STATUSBAR_SHOW_BLENDER_UPDATES_DIALOG;
   }
