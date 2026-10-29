@@ -1172,11 +1172,11 @@ static void text_edit_draw_cursor(const bContext *C, const Strip *strip)
 
   cursor_coords = coords_region_view_align(ui::view2d_fromcontext(C), cursor_coords);
 
-  std::array<blender::float2, 4> cursor_quad = {
-      float2{cursor_coords.x, cursor_coords.y},
-      float2{cursor_coords.x, cursor_coords.y + runtime->line_height},
-      float2{cursor_coords.x + cursor_width, cursor_coords.y + runtime->line_height},
-      float2{cursor_coords.x + cursor_width, cursor_coords.y},
+  float4x2 cursor_quad = {
+      {cursor_coords.x, cursor_coords.y},
+      {cursor_coords.x, cursor_coords.y + runtime->line_height},
+      {cursor_coords.x + cursor_width, cursor_coords.y + runtime->line_height},
+      {cursor_coords.x + cursor_width, cursor_coords.y},
   };
   const float2 descender_offs{0.0f, float(runtime->font_descender)};
   ARegion *region = CTX_wm_region(C);

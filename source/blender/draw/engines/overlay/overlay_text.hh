@@ -33,7 +33,6 @@ class Text : Overlay {
   PassSimple ps_ = {"TextEdit"};
   PassSimple::Sub *selection_ps_ = nullptr;
   PassSimple::Sub *selection_highlight_ps_ = nullptr;
-  PassSimple::Sub *cursor_ps_ = nullptr;
 
   View view_edit_text = {"view_edit_text"};
 
@@ -41,8 +40,6 @@ class Text : Overlay {
 
   /** A solid quad. */
   Batch *quad = nullptr;
-  /** A wire quad. */
-  Batch *quad_wire = nullptr;
 
  public:
   Text(SelectionType selection_type) : box_line_buf_(selection_type, "box_line_buf_") {}
@@ -57,7 +54,6 @@ class Text : Overlay {
     }
 
     quad = res.shapes.quad_solid.get();
-    quad_wire = res.shapes.quad_wire.get();
 
     ps_.init();
     ps_.bind_ubo(OVERLAY_GLOBALS_SLOT, &res.globals_buf);
@@ -90,28 +86,6 @@ class Text : Overlay {
         sub.push_constant("ucolor", color);
         selection_highlight_ps_ = &sub;
       }
-
-      /* Cursor (text caret). */
-      {
-        auto &sub = ps_.sub("text_cursor");
-        sub.state_set(default_state, state.clipping_plane_count);
-        sub.shader_set(res.shaders->uniform_color.get());
-        sub.state_set(default_state, state.clipping_plane_count);
-        ui::theme::get_color_4fv(TH_WIDGET_TEXT_CURSOR, color);
-        const bool is_focus = state.window &&
-                              (WM_window_focus_region_get(state.window) == state.region);
-        /* Dim during an IME composition too, the composition shows the edit.
-         * Other regions skip the cursor instead, see #wm_draw_window_onscreen. */
-        if (!is_focus || state.window->runtime->ime_data_is_composing) {
-          color[3] *= 0.5f;
-        }
-        else if (!WM_window_text_cursor_is_visible(state.window)) {
-          color[3] = 0.0f;
-        }
-        srgb_to_linearrgb_v4(color, color);
-        sub.push_constant("ucolor", color);
-        cursor_ps_ = &sub;
-      }
     }
   }
 
@@ -123,12 +97,9 @@ class Text : Overlay {
     if (!enabled_) {
       return;
     }
-    if (state.window) {
-      ED_region_text_cursor_overlay_ensure(state.window, state.region);
-    }
     const Curve &cu = DRW_object_get_data_for_drawing<Curve>(*ob_ref.object);
     add_select(manager, cu, ob_ref.object->object_to_world());
-    add_cursor(manager, cu, ob_ref.object->object_to_world());
+    add_cursor(ob_ref, cu, ob_ref.object->object_to_world(), state);
     add_boxes(res, cu, ob_ref.object->object_to_world());
   }
 
@@ -216,19 +187,30 @@ class Text : Overlay {
     }
   }
 
-  void add_cursor(Manager &manager, const Curve &cu, const float4x4 &ob_to_world)
+  void add_cursor(const ObjectRef &ob_ref,
+                  const Curve &cu,
+                  const float4x4 &ob_to_world,
+                  const State &state)
   {
-    EditFont *edit_font = cu.editfont;
-    float4x2 cursor = float4x2(&edit_font->textcurs[0][0]);
-    float4x4 mat;
-    v2_quad_corners_to_mat4(cursor, mat);
-    ResourceHandleRange res_handle = manager.resource_handle(ob_to_world * mat);
-
-    cursor_ps_->draw(quad, res_handle);
-
-    /* Draw both wire and solid so the cursor is always at least with width of a line,
-     * otherwise it may become invisible, see: #137940. */
-    cursor_ps_->draw(quad_wire, res_handle);
+    if (!state.window || state.object_active != ob_ref.object) {
+      return;
+    }
+    ED_region_text_cursor_overlay_ensure(state.window, state.region);
+    const EditFont *ef = cu.editfont;
+    float4x2 cursor = float4x2(UNPACK4(ef->textcurs));
+    /* Transform cursor position to world space, then project to region coordinates. */
+    for (int x : IndexRange(4)) {
+      float3 point_local = {cursor[x].x, cursor[x].y, 0};
+      const float3 point_world = math::transform_point(ob_to_world, point_local);
+      if (ED_view3d_project_float_global(
+              state.region, point_world, cursor[x], V3D_PROJ_TEST_NOP) != V3D_PROJ_RET_OK)
+      {
+        return;
+      }
+    }
+    state.region->runtime->text_cursor_overlay->rect = cursor;
+    ui::theme::get_color_4fv(TH_WIDGET_TEXT_CURSOR,
+                             state.region->runtime->text_cursor_overlay->color);
   }
 
   void add_boxes(const Resources &res, const Curve &cu, const float4x4 &ob_to_world)

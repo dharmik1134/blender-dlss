@@ -250,11 +250,6 @@ enum class ARegionTypeFlag {
    * searching.
    */
   UsePanelCategoriesSearch = (1 << 3),
-  /**
-   * The region draws its own text cursor, leaving #TextCursorOverlay::rect unset,
-   * so a blink redraws its editor overlays instead of the window's cursor overlay.
-   */
-  DrawTextCursor = (1 << 4),
 };
 ENUM_OPERATORS(ARegionTypeFlag)
 
@@ -644,7 +639,7 @@ ENUM_OPERATORS(ARegionRuntimeFlag)
  */
 struct TextCursorOverlay {
   /** Text cursor rectangle relative to the region, unset while the cursor is not visible. */
-  std::variant<std::monostate, rctf, std::array<float2, 4>> rect = {};
+  std::variant<std::monostate, rctf, float4x2> rect = {};
   float color[4];
 };
 

@@ -464,10 +464,14 @@ static void wm_region_draw_cursor_overlay(wmWindow *window,
     immRectf(pos, rect->xmin, rect->ymin, rect->xmax, rect->ymax);
   }
   else {
-    const std::array<float2, 4> &quad = std::get<std::array<float2, 4>>(
-        region.runtime->text_cursor_overlay->rect);
+    const float4x2 &quad = std::get<float4x2>(region.runtime->text_cursor_overlay->rect);
     immBegin(GPU_PRIM_TRIS, 6);
     for (int i : {0, 1, 2, 2, 3, 0}) {
+      immVertex2f(pos, quad[i][0], quad[i][1]);
+    }
+    immEnd();
+    immBegin(GPU_PRIM_LINES, 4);
+    for (int i : IndexRange(4)) {
       immVertex2f(pos, quad[i][0], quad[i][1]);
     }
     immEnd();
@@ -1065,7 +1069,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
   CTX_wm_area_set(C, area);
   GPU_debug_group_begin(wm_area_name(area));
 
-  bool is_any_region_drawn = false;
+  bool is_any_region_drawn = win->runtime->redraw_blinking_crusor;
 
   /* Compute UI layouts for dynamically size regions. */
   for (ARegion &region : area->regionbase) {
@@ -1108,11 +1112,6 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
 
   /* Then do actual drawing of regions. */
   for (ARegion &region : area->regionbase) {
-    /* Don't do redraw when it's only tagged for text cursor blink. */
-    if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR_BLINK) {
-      region.runtime->do_draw = 0;
-      continue;
-    }
     if (!region.runtime->visible || !region.runtime->do_draw) {
       continue;
     }
@@ -1208,11 +1207,7 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
     if (!region.runtime->visible) {
       continue;
     }
-    /* Don't do redraw when it's only tagged for text cursor blink. */
-    if (region.runtime->do_draw == RGN_DRAW_TEXT_CURSOR_BLINK) {
-      region.runtime->do_draw = 0;
-      continue;
-    }
+
     CTX_wm_region_popup_set(C, &region);
 
     GPU_debug_group_begin("Menu");
@@ -1486,6 +1481,7 @@ static void wm_draw_window(bContext *C, wmWindow *win)
 #endif
 
   screen->do_draw = false;
+  win->runtime->redraw_blinking_crusor = false;
 
   GPU_context_end_frame(static_cast<GPUContext *>(win->runtime->gpuctx));
 }
@@ -1726,7 +1722,7 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
   Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
   bScreen *screen = WM_window_get_active_screen(win);
-  bool do_draw = false;
+  bool do_draw = win->runtime->redraw_blinking_crusor;
 
   for (ARegion &region : screen->regionbase) {
     if (region.runtime->do_draw_paintcursor) {

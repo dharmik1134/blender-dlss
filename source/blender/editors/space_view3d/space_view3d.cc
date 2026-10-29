@@ -1726,7 +1726,6 @@ void ED_spacetype_view3d()
   art->cursor_ime = view3d_main_region_cursor_ime;
 #endif
   art->poll_blink_cursor = view3d_main_region_poll_blink_cursor;
-  art->flag = ARegionTypeFlag::DrawTextCursor;
   art->listener = view3d_main_region_listener;
   art->message_subscribe = view3d_main_region_message_subscribe;
   art->cursor = view3d_main_region_cursor;

@@ -806,11 +806,6 @@ enum eRegion_DrawFlag : int {
   /** Only editor overlays (currently gizmos only!) should be redrawn. */
   RGN_DRAW_EDITOR_OVERLAYS = 32,
 
-  /**
-   * Only the (blinking) text cursor overlay needs redrawing.
-   * Not tested for explicitly, a non-zero #ARegionRuntime::do_draw is enough to redraw the window.
-   */
-  RGN_DRAW_TEXT_CURSOR_BLINK = 1 << 6,
 };
 ENUM_OPERATORS(eRegion_DrawFlag)
 

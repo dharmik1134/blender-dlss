@@ -3707,22 +3707,10 @@ static constexpr double TEXT_CURSOR_BLINK_INTERVAL = 0.6;
 /** Stop blinking after this long without a restart, in seconds. */
 static constexpr double TEXT_CURSOR_BLINK_TIMEOUT = 30.0;
 
-/** Tag \a region to draw its cursor in the current blink phase. */
-static void wm_window_text_cursor_region_tag(ARegion *region)
+/** Tag the window to redraw its focused region with a cursor overlay. */
+static void wm_window_tag_redraw_blinking_crusor(wmWindow *win)
 {
-  BLI_assert(region->runtime->text_cursor_overlay.has_value());
-  if (bool(region->runtime->type->flag & ARegionTypeFlag::DrawTextCursor)) {
-    ED_region_tag_redraw_editor_overlays(region);
-  }
-  else if (!std::holds_alternative<std::monostate>(region->runtime->text_cursor_overlay->rect)) {
-    region->runtime->do_draw |= RGN_DRAW_TEXT_CURSOR_BLINK;
-  }
-}
-
-/** Tag every region with a cursor overlay, any of them may have been drawn in the off phase. */
-static void wm_window_text_cursor_region_tag_all(wmWindow *win)
-{
-  win->runtime->text_crusor_blink_state_changed = true;
+  win->runtime->redraw_blinking_crusor = true;
 }
 
 static void wm_window_text_cursor_timer_step(wmWindow *win, wmTimer *timer)
@@ -3735,7 +3723,7 @@ static void wm_window_text_cursor_timer_step(wmWindow *win, wmTimer *timer)
     WM_window_text_cursor_blink_stop(win);
     return;
   }
-  wm_window_text_cursor_region_tag(region);
+  wm_window_tag_redraw_blinking_crusor(win);
 }
 
 void WM_window_text_cursor_blink_restart(wmWindow *win)
@@ -3754,7 +3742,7 @@ void WM_window_text_cursor_blink_restart(wmWindow *win)
     /* Reset the phase in place, this runs on every key press. */
     wm_window_timer_reset(timer);
     /* The focus may have moved, the previous region only redraws when tagged. */
-    wm_window_text_cursor_region_tag_all(win);
+    wm_window_tag_redraw_blinking_crusor(win);
     return;
   }
   wmWindowManager *wm = G_MAIN->wm.first();
@@ -3775,7 +3763,7 @@ void WM_window_text_cursor_blink_stop(wmWindow *win)
     WM_event_timer_remove(wm, win, timer);
   }
   win->runtime->text_cursor_timer = nullptr;
-  wm_window_text_cursor_region_tag_all(win);
+  wm_window_tag_redraw_blinking_crusor(win);
 }
 
 bool WM_window_text_cursor_is_visible(const wmWindow *win)

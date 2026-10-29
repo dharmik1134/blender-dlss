@@ -253,6 +253,10 @@ struct WindowRuntime {
 
   /** Text cursor blink timer, null while nothing blinks. */
   wmTimer *text_cursor_timer = nullptr;
+  /**
+   * An active blinking text cursor overlay needs redrawing. This triggers a single window redraw.
+   */
+  bool redraw_blinking_crusor = false;
 
   WindowRuntime() = default;
   ~WindowRuntime();
