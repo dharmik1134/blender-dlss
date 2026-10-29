@@ -43,7 +43,7 @@ struct Batch {
    */
   Span<DrawMeshlet> meshlets_;
   /**
-   * The manager `sync_counter_` of the sync in which #meshlets() was last registered; 0 = never
+   * The manager #sync_counter_ of the sync in which #meshlets() was last registered; 0 = never
    * registered. Per-manager stamping keeps a mesh registered once per manager, even when several
    * managers (viewports) draw it.
    */
@@ -58,10 +58,10 @@ struct Batch {
   MEM_CXX_CLASS_ALLOC_FUNCS("Batch")
 
   /**
-   * Wraps \a batch. Takes ownership by default; pass `owns_batch = false` for batches owned by
+   * Wraps #batch. Takes ownership by default; pass owns_batch = false for batches owned by
    * other data (motion paths) that must outlive every command referencing them.
    *
-   * Prefills #meshlet_ from the batch's draw parameters and encodes \a bounding_sphere into
+   * Prefills #meshlet_ from the batch's draw parameters and encodes #bounding_sphere into
    * #meshlet_.packed_bounds.
    */
   Batch(gpu::Batch *batch, bool owns_batch = true, float4 bounding_sphere = float4(0.0f));
@@ -108,11 +108,11 @@ struct Batch {
   /**
    * (Re)fill #meshlet_ from #gpu_batch()'s draw parameters.
    *
-   * \a bounding_sphere is in object space. Its encoding into #meshlet_.packed_bounds is a full
+   * #bounding_sphere is in object space. Its encoding into #meshlet_.packed_bounds is a full
    * AABB at 5 bits per axis-value quantized against the object's own bounds; see
-   * `draw::DrawMeshlet`.
+   * #draw::DrawMeshlet.
    *
-   * The batch may be in the `DRW_batch_request` state (no geometry yet); the meshlet is then
+   * The batch may be in the #DRW_batch_request state (no geometry yet); the meshlet is then
    * left empty, and the cache owner calls this again after the batch has been filled.
    */
   void meshlet_resync(float4 bounding_sphere);

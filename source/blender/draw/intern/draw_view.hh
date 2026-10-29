@@ -58,17 +58,20 @@ class View {
   UniformArrayBuffer<ViewCullingData, DRW_VIEW_MAX> culling_freeze_;
   /** Result of the visibility computation. 1 bit or 1 or 2 word per resource ID per view. */
   VisibilityBuf visibility_buf_;
-  /**
-   * Result of the per-instance visibility computation: one bit per registered `MeshletInstance`
+  /*
+   * Result of the per-instance visibility computation: one bit per registered #MeshletInstance
    * (resource, meshlet pair), laid out contiguously so the bit index is the instance position.
    * Filled alongside #visibility_buf_ when the manager registers meshlets for the view's
    * resources.
    */
   MeshletVisibilityBuf meshlet_visibility_buf_;
-  /* Allocated size of #meshlet_visibility_buf_; the allocation only grows (see
-   * meshlet_visibility_setup) so a view redispatched at different instance counts within a
-   * frame does not recreate the GPU buffer each time. */
-  uint meshlet_visibility_alloc_words_ = 0;
+  /* Required words of #meshlet_visibility_buf_ since the last meshlet_visibility_trim call;
+   * the allocation only grows within a sync (see meshlet_visibility_setup) so a view
+   * redispatched at different instance counts within a sync does not recreate the GPU buffer
+   * each time. */
+  uint meshlet_visibility_usage_words_ = 0;
+  /* Manager sync counter the buffer was last trimmed in; the trim runs once per sync. */
+  uint meshlet_visibility_trimmed_sync_ = 0;
   /* Fingerprint of the manager state when visibility was computed. */
   uint4 manager_fingerprint_ = uint4(0);
 
@@ -273,10 +276,15 @@ class View {
   virtual VisibilityBuf &get_visibility_buffer();
   virtual MeshletVisibilityBuf &get_meshlet_visibility_buffer();
   /**
-   * Size #meshlet_visibility_buf_ (grow-only) for \a instance_len bits and clear it to
-   * all-visible, so a compute pass can then mask the culled instances.
+   * Size #meshlet_visibility_buf_ (grow-only within a sync) for #instance_len bits and
+   * clear it to all-visible, so a compute pass can then mask the culled instances.
    */
   void meshlet_visibility_setup(uint instance_len);
+  /**
+   * Shrink #meshlet_visibility_buf_ to the next power of two of the usage so far, like the
+   * manager's data buffers, and reset the usage.
+   */
+  void meshlet_visibility_trim();
 
   bool has_computed_visibility() const
   {

@@ -673,7 +673,7 @@ class DrawMultiBuf {
   DrawCommandBuf command_buf_ = {"DrawCommandBuf"};
   /** Array of resource id. One per instance. Lives on GPU. */
   ResourceIdBuf resource_id_buf_ = {"ResourceIdBuf"};
-  /** One instance counter per (group, facing, meshlet) command slot. Lives on GPU. */
+  /* One instance counter per (group, facing, meshlet) command slot. Lives on GPU. */
   InstanceCountBuf instance_count_buf_ = {"InstanceCountBuf"};
   /** Give unique ID to each header so we can use that as hash key. */
   uint header_id_counter_ = 0;
@@ -683,9 +683,9 @@ class DrawMultiBuf {
   uint prototype_count_ = 0;
   /** Used items in the resource_id_buf_. Not it's allocated length. */
   uint resource_id_count_ = 0;
-  /** Used entries in the resource_id_buf_ (accounts for `use_custom_ids` two-entry slots). */
+  /* Used entries in the resource_id_buf_ (accounts for #use_custom_ids two-entry slots). */
   uint resource_id_entry_count_ = 0;
-  /** Meshlets per group slot reserved in the command and resource-id buffers (1 for multi-view).
+  /* Meshlets per group slot reserved in the command and resource-id buffers (1 for multi-view).
    */
   uint meshlet_max_ = 1;
 

@@ -274,7 +274,7 @@ DRAW_TEST(draw_pass_sortable)
 
 static void test_meshlet_requested_batch()
 {
-  /* A batch in the `DRW_batch_request` state has no geometry: wrapping it must not read its
+  /* A batch in the #DRW_batch_request state has no geometry: wrapping it must not read its
    * draw parameters, and the meshlet stays empty. */
   {
     Batch mesh(GPU_batch_calloc());
@@ -283,7 +283,7 @@ static void test_meshlet_requested_batch()
     EXPECT_EQ(meshlets[0].vertex_count, 0);
   }
 
-  /* Once the batch carries geometry, `meshlet_resync` reads its draw parameters. */
+  /* Once the batch carries geometry, #meshlet_resync reads its draw parameters. */
   GPUVertFormat format = {0};
   GPU_vertformat_attr_add(&format, "pos", gpu::VertAttrType::SFLOAT_32_32_32);
   gpu::VertBuf *vbo = GPU_vertbuf_create_with_format(format);
@@ -850,10 +850,10 @@ static void test_draw_visibility_split()
   StorageArrayBuffer<uint, 4> meshlet_visibility_buf = {"meshlet_visibility_buf"};
 
   {
-    /* Bounds in the form the resource-finalize pass produces: `bounding_corners` hold the
-     * origin, then the side vectors along x, y, z (not raw corner points); `bounding_sphere`
+    /* Bounds in the form the resource-finalize pass produces: #bounding_corners hold the
+     * origin, then the side vectors along x, y, z (not raw corner points); #bounding_sphere
      * holds the center and radius; the inscribed-sphere radius of the quick test lives in
-     * `bounding_corners[3].w`. */
+     * bounding_corners[3].w. */
     ObjectBounds &bounds_0 = bounds_buf[0];
     /* Box x [0, 4], y/z [-0.5, 0.5]: intersects the frustum, so it is not culled. */
     bounds_0.bounding_corners[0] = float4(0.0f, -0.5f, -0.5f, 0.0f);
@@ -909,7 +909,7 @@ static void test_draw_visibility_split()
     meshlet_buf.push_update();
   }
   {
-    /* One `MeshletInstance` per (resource, meshlet). Resource 0 has two meshlets (one in-frustum,
+    /* One #MeshletInstance per (resource, meshlet). Resource 0 has two meshlets (one in-frustum,
      * one out of it); resource 1 has its full-span meshlet. */
     meshlet_instance_buf.get_or_resize(0) = MeshletInstance{0, 0}; /* res 0, meshlet 0 (in). */
     meshlet_instance_buf.get_or_resize(1) = MeshletInstance{1, 0}; /* res 0, meshlet 1 (out). */
@@ -1056,7 +1056,7 @@ static gpu::Batch *make_screen_triangle_batch()
 static void test_draw_pass_multidraw_n1()
 {
   GPU_render_begin();
-  /* `meshlet_max == 1` invariant, end to end: when no resource carries more than one meshlet,
+  /* meshlet_max == 1 invariant, end to end: when no resource carries more than one meshlet,
    * the command layout stays the two-commands-per-group whole-range one, and the indirect draw
    * issues through the pre-meshlet single-draw path. Render an indexed batch to a framebuffer
    * and check the pixel: any layout or offset regression in the N=1 path drops the triangle. */
@@ -1098,7 +1098,7 @@ static void test_draw_pass_multidraw_n1()
 
   Manager::SubmitDebugOutput debug = drw.submit_debug(pass, view);
 
-  /* One whole-batch meshlet per resource, so `meshlet_max == 1`: the front-facing command is the
+  /* One whole-batch meshlet per resource, so meshlet_max == 1: the front-facing command is the
    * full vertex range at the group start, byte-identical to the pre-meshlet layout. */
   ASSERT_EQ(debug.commands.size(), 2);
   EXPECT_EQ(debug.commands[0].indexed.instance_len, 0);
@@ -1131,7 +1131,7 @@ static void test_command_gen_meshlets()
   framebuffer.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(color_attachment));
   framebuffer.bind();
 
-  /* Dispatch `command_gen` directly with hand-built buffers: two groups of one mesh each, two
+  /* Dispatch #command_gen directly with hand-built buffers: two groups of one mesh each, two
    * meshlets per resource (meshlet_stride == 2), covering per-meshlet culling, an empty meshlet,
    * and instance compaction of several prototypes into one meshlet command. */
   const uint meshlet_stride = 2u;
@@ -1172,8 +1172,8 @@ static void test_command_gen_meshlets()
   }
   {
     /* Group 0: two front-facing instances of resource 0. Group 1: one of resource 1.
-     * Each prototype's (batch, resource) pair is registered once; `instance_id` is the first
-     * `MeshletInstance` index of that pair. */
+     * Each prototype's (batch, resource) pair is registered once; #instance_id is the first
+     * #MeshletInstance index of that pair. */
     DrawPrototype &p0 = prototype_buf[0];
     p0.group_id = 0;
     p0.res_id = 0;
@@ -1339,7 +1339,7 @@ static void test_command_gen_fallback()
   framebuffer.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(color_attachment));
   framebuffer.bind();
 
-  /* Dispatch `command_gen` directly with a resource that has no meshlets (meshlet_count == 0),
+  /* Dispatch #command_gen directly with a resource that has no meshlets (meshlet_count == 0),
    * a non-indexed draw (base_index == -1) and object-level visibility: the fallback path. */
   StorageArrayBuffer<DrawGroup, 1> group_buf = {"group_buf"};
   StorageArrayBuffer<DrawPrototype, 4> prototype_buf = {"prototype_buf"};
@@ -1456,7 +1456,7 @@ static void test_command_gen_mixed()
   framebuffer.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(color_attachment));
   framebuffer.bind();
 
-  /* Dispatch `command_gen` directly with hand-built buffers (meshlet_stride == 2): one
+  /* Dispatch #command_gen directly with hand-built buffers (meshlet_stride == 2): one
    * full-span group (a single meshlet) and one split group (two meshlets). The full-span group
    * is gated on the per-resource bit — culled here even though its (stale) meshlet bit is still
    * set — while the split group is gated on its own meshlet bits. */
@@ -1639,10 +1639,10 @@ static void test_command_gen_multiview_expanded()
   framebuffer.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(color_attachment));
   framebuffer.bind();
 
-  /* Dispatch `command_gen` directly with a multi-view group whose vertex range is an expanded
-   * one (`base_index == -2`): its batch is the non-indexed procedural one, so the emitted
-   * commands must use the array layout. A layout regression (treating `base_index != -1` as
-   * indexed) would put `0xFFFFFFFE` in the `base_index` slot, aliasing the `instance_first`
+  /* Dispatch #command_gen directly with a multi-view group whose vertex range is an expanded
+   * one (base_index == -2): its batch is the non-indexed procedural one, so the emitted
+   * commands must use the array layout. A layout regression (treating base_index != -1 as
+   * indexed) would put 0xFFFFFFFE in the #base_index slot, aliasing the #instance_first
    * field asserted below. */
   StorageArrayBuffer<DrawGroup, 1> group_buf = {"group_buf"};
   StorageArrayBuffer<DrawPrototype, 4> prototype_buf = {"prototype_buf"};
@@ -1679,7 +1679,7 @@ static void test_command_gen_multiview_expanded()
   GPU_storagebuf_clear(visibility_buf, 0);
   {
     /* Both views visible: the draw compacts two instances (one per view). The word index is
-     * `resource_id * visibility_word_per_draw`, and the resource is 1. */
+     * resource_id * visibility_word_per_draw, and the resource is 1. */
     visibility_buf[1] = 0b11u;
     visibility_buf.push_update();
   }
@@ -1723,8 +1723,8 @@ static void test_command_gen_multiview_expanded()
     EXPECT_EQ(command_buf[0].array.vertex_len, 6);
     EXPECT_EQ(command_buf[0].array.vertex_first, 0);
     EXPECT_EQ(command_buf[0].array.instance_len, 0);
-    /* `instance_first` aliases the `indexed.base_index` slot: a layout regression would leave
-     * the expanded sentinel `0xFFFFFFFE` here. */
+    /* #instance_first aliases the #indexed.base_index slot: a layout regression would leave
+     * the expanded sentinel 0xFFFFFFFE here. */
     EXPECT_EQ(command_buf[0].array.instance_first, 0);
     EXPECT_EQ(command_buf[0].indexed.base_index, 0);
   }
@@ -1816,7 +1816,7 @@ static void test_meshlet_multi_mesh_resource()
   GPU_render_end();
   DRW_shaders_free();
 }
-/* Same setup as `test_meshlet_multi_mesh_resource` but the two meshes are recorded into two
+/* Same setup as #test_meshlet_multi_mesh_resource but the two meshes are recorded into two
  * separate draw commands (a state change splits the command stream), mirroring Workbench
  * material mode where each material slot is its own subpass/command under one resource. */
 static void test_meshlet_multi_mesh_two_commands()
@@ -1890,8 +1890,8 @@ static void test_meshlet_multi_mesh_two_commands()
   DRW_shaders_free();
 }
 /* Reproduce the Workbench prepass shape: per-material batches under one resource, with
- * `use_custom_ids` set (the Workbench `MeshPass` enables it). The per-instance slot must carry
- * a valid resource id **and** the per-material `custom_id`; a cleared slot (0xFFFFFFFF) is what
+ * #use_custom_ids set (the Workbench #MeshPass enables it). The per-instance slot must carry
+ * a valid resource id **and** the per-material #custom_id; a cleared slot (0xFFFFFFFF) is what
  * the lost material shows in the report. */
 static void test_meshlet_multi_mesh_custom_ids()
 {
@@ -1926,12 +1926,12 @@ static void test_meshlet_multi_mesh_custom_ids()
 
   PassMain pass = {"test.meshlet_multi_mesh_custom_ids"};
   pass.init();
-  pass.use_custom_ids = true; /* Workbench `MeshPass` shape. */
+  pass.use_custom_ids = true; /* Workbench #MeshPass shape. */
   pass.state_set(DRW_STATE_WRITE_COLOR);
   pass.shader_set(sh);
   pass.push_constant("color", float4(0.0f, 1.0f, 0.0f, 1.0f));
   pass.push_constant("ModelViewProjectionMatrix", float4x4::identity());
-  /* Per-material `custom_id` (the Workbench material index). */
+  /* Per-material #custom_id (the Workbench material index). */
   pass.draw(&mesh_a, handle, /*custom_id=*/0);
   pass.draw(&mesh_b, handle, /*custom_id=*/1);
 
@@ -1945,7 +1945,7 @@ static void test_meshlet_multi_mesh_custom_ids()
   EXPECT_EQ(debug.commands[3].indexed.instance_len, 1);
 
   /* Each material's instance base must point at its own per-instance slot in the two-entry
-   * (`use_custom_ids`) buffer: material 0 -> slot 0, material 1 -> slot 1. A base of 2 for
+   * (#use_custom_ids) buffer: material 0 -> slot 0, material 1 -> slot 1. A base of 2 for
    * material 1 reads out of bounds of the 2-slot buffer, so the shader reads back a cleared slot
    * (the reported lost material). */
   EXPECT_EQ(debug.commands[1].indexed.instance_first, 0u);

@@ -523,7 +523,7 @@ struct [[host_shared]] ObjectBounds {
   {
     bounding_corners[3].w = value;
   }
-  /** World-space AABB min corner decoded from `bounding_corners` (origin + 3 corner sides). */
+  /** World-space AABB min corner decoded from #bounding_corners (origin + 3 corner sides). */
   float3 bounding_min() const
   {
     const float3 origin = bounding_corners[0].xyz();
@@ -535,7 +535,7 @@ struct [[host_shared]] ObjectBounds {
                   min(origin.z, min(c1.z, min(c2.z, c3.z))));
   }
 
-  /** World-space AABB max corner decoded from `bounding_corners` (origin + 3 corner sides). */
+  /** World-space AABB max corner decoded from #bounding_corners (origin + 3 corner sides). */
   float3 bounding_max() const
   {
     const float3 origin = bounding_corners[0].xyz();
@@ -580,7 +580,8 @@ struct [[host_shared]] DrawMeshlet {
   int vertex_count;
   /** Added to every index read, or -1 for a non-indexed batch. */
   int base_index;
-  /** Object-space AABB, 5 bits per axis-value quantized against the object's own bounds. */
+  /** Object-space AABB, DRW_MESHLET_BOUNDS_BITS bits per axis-value quantized against the
+   * object's own bounds. */
   uint packed_bounds;
 };
 
@@ -598,7 +599,7 @@ static constexpr uint DRW_MESHLET_BOUNDS_BITS = 5u;
 static constexpr uint DRW_MESHLET_BOUNDS_MASK = (1u << DRW_MESHLET_BOUNDS_BITS) - 1u;
 
 /**
- * Pack one meshlet's object-space AABB into `DrawMeshlet::packed_bounds`, quantized against the
+ * Pack one meshlet's object-space AABB into #DrawMeshlet::packed_bounds, quantized against the
  * object's own AABB. Each axis stores its min (rounded down) and max (rounded up) endpoints
  * back to back. Both endpoints round outward so the decoded box always contains the meshlet.
  * A zero-range axis stores the full [0, mask] span.
@@ -652,7 +653,7 @@ inline uint drw_meshlet_bounds_pack(float3 meshlet_min,
 }
 
 /**
- * Unpack `DrawMeshlet::packed_bounds` into the meshlet's object-space AABB min and max corners.
+ * Unpack #DrawMeshlet::packed_bounds into the meshlet's object-space AABB min and max corners.
  */
 inline void drw_meshlet_bounds_unpack(
     uint packed_bounds, float3 object_min, float3 object_max, float3 &out_min, float3 &out_max)
@@ -682,16 +683,13 @@ using MeshletID = uint;
 #endif
 
 /**
- * One entry per (resource, meshlet) pair. This is the unit of per-meshlet
- * visibility: the visibility pass culls each instance against its own resource's bounds and model
- * matrix, and the command-gen pass reads the instance's bit to gate its draw. A mesh with M
- * meshlets on one resource yields M instances; a multi-material object (one resource, several
- * batches) yields a distinct, non-overlapping instance range per batch, so the materials' culling
- * no longer collides. The quantization box the `packed_bounds` decode against is recovered from
- * `ObjectBounds[resource_id]` (its `bounding_corners`).
+ * One entry per (resource, meshlet) pair; the unit of per-meshlet visibility. The visibility
+ * pass culls each instance against its own resource's bounds, and the command generation reads
+ * the instance's bit to gate its draw. The #packed_bounds quantization box decodes against
+ * ObjectBounds[resource_id].
  */
 struct [[host_shared]] MeshletInstance {
-  /** First `MeshletID` of this instance's meshlet in the dense meshlet array. */
+  /** First #MeshletID of this instance's meshlet in the dense meshlet array. */
   uint meshlet_id;
   /** Resource this instance (meshlet) belongs to; recovers its bounds + matrix. */
   uint resource_id;

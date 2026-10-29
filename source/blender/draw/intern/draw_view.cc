@@ -256,19 +256,20 @@ void View::compute_procedural_bounds()
 
 void View::meshlet_visibility_setup(uint instance_len)
 {
-  /* The allocation is grow-only: within one frame a view is redispatched whenever the manager's
-   * instance list changes (each pass registers its own instances), so sizing the buffer to the
-   * exact count would recreate the GPU buffer on every redispatch. Keeping the largest size seen
-   * so far makes those redispatches cheap; the clear below covers the whole allocation, and bits
-   * beyond the current instance count are never read (a pass only references instances registered
-   * up to its own submit, which always triggers a dispatch over the full current list). */
   uint words = ceil_to_multiple_u(max_ii(1, divide_ceil_u(instance_len, 32)), 4);
-  words = max_ii(words, meshlet_visibility_alloc_words_);
-  if (meshlet_visibility_buf_.size() != words) {
+  words = max_ii(words, meshlet_visibility_usage_words_);
+  /* Grow-only within a sync: shrink back between syncs (see meshlet_visibility_trim). */
+  if (meshlet_visibility_buf_.size() < words) {
     meshlet_visibility_buf_.resize(words);
   }
-  meshlet_visibility_alloc_words_ = words;
+  meshlet_visibility_usage_words_ = words;
   GPU_storagebuf_clear(meshlet_visibility_buf_, 0xFFFFFFFFu);
+}
+
+void View::meshlet_visibility_trim()
+{
+  meshlet_visibility_buf_.trim_to_next_power_of_2(meshlet_visibility_usage_words_);
+  meshlet_visibility_usage_words_ = 0;
 }
 
 void View::compute_visibility(ObjectBoundsBuf &bounds,
@@ -308,7 +309,7 @@ void View::compute_visibility(ObjectBoundsBuf &bounds,
   GPU_storagebuf_clear(visibility_buf_, data);
 
   /* Per-instance bits: one bit per registered (resource, meshlet) pair, laid out contiguously so
-   * the index is the `MeshletInstance` position. Cleared to all-visible; the pass masks the
+   * the index is the #MeshletInstance position. Cleared to all-visible; the pass masks the
    * culled ones. With no registered instance the buffer stays empty. */
   meshlet_visibility_setup(instance_len);
 

@@ -59,7 +59,7 @@ class Manager {
   struct SubmitDebugOutput {
     /** Indexed by resource id. */
     Span<uint32_t> visibility;
-    /** Indexed by instance id (one bit per registered `MeshletInstance`). */
+    /** Indexed by instance id (one bit per registered #MeshletInstance). */
     Span<uint32_t> meshlet_visibility;
     /** Indexed by drawn instance. */
     Span<uint32_t> resource_id;
@@ -74,7 +74,7 @@ class Manager {
     Span<ObjectBounds> bounds;
     /** Indexed by resource id. */
     Span<ObjectInfos> infos;
-    /** Indexed by `MeshletID`. */
+    /** Indexed by #MeshletID. */
     Span<DrawMeshlet> meshlets;
     /** One entry per (resource, meshlet). */
     Span<MeshletInstance> meshlet_instances;
@@ -100,15 +100,13 @@ class Manager {
   SwapChain<ObjectInfosBuf, 2> infos_buf;
 
   /**
-   * All meshlets, indexed by `MeshletID`. Append-only and dense: every distinct meshlet of
+   * All meshlets, indexed by #MeshletID. Append-only and dense: every distinct meshlet of
    * every drawn mesh, copied once regardless of how many resources draw it.
    */
   SwapChain<MeshletBuf, 2> meshlet_buf;
   /**
-   * One `MeshletInstance` per (resource, meshlet). Append-only and dense:
-   * each registration copies its meshlets into #meshlet_buf and appends one instance per meshlet,
-   * so a multi-material object (one resource, several batches) gets a distinct, non-overlapping
-   * range per batch instead of colliding in a per-resource slot.
+   * One MeshletInstance per (resource, meshlet) pair, appended at registration; the unit of
+   * per-meshlet visibility, one bit each in the view's MeshletVisibilityBuf.
    */
   SwapChain<MeshletInstanceBuf, 2> meshlet_instance_buf;
 
@@ -150,25 +148,25 @@ class Manager {
 
   /** Number of resource handle recorded. */
   uint resource_len_ = 0;
-  /** Object of every recorded resource, in resource id order; null for loose matrix resources.
+  /* Object of every recorded resource, in resource id order; null for loose matrix resources.
    *  Debugging use (dump object names next to their resources). */
   Vector<Object *> resource_objects_;
   /** Number of object attribute recorded. */
   uint attribute_len_ = 0;
-  /** Number of meshlet recorded. */
+  /* Number of meshlets recorded. */
   uint meshlet_len_ = 0;
-  /** Max meshlet count of any registered batch; the command-gen's per-group slot
+  /* Max meshlet count of any registered batch; the command-gen's per-group slot
    * stride. */
   uint meshlet_count_max_ = 0;
-  /** Number of `MeshletInstance` registered; the visibility pass's instance grid. */
+  /* Number of #MeshletInstance registered; the visibility pass's instance grid. */
   uint meshlet_instance_len_ = 0;
-  /**
-   * `(batch, resource)` → first `MeshletInstance` index, for the current sync only (cleared in
-   * `begin_sync`): a pair is appended exactly once even when several passes draw it, so the
+  /*
+   * (batch, resource) → first #MeshletInstance index, for the current sync only (cleared in
+   * #begin_sync): a pair is appended exactly once even when several passes draw it, so the
    * instance list stays the scene's unique (mesh, object) set instead of growing per pass.
    */
   Map<std::pair<const Batch *, uint>, MeshletID> meshlet_instance_map_;
-  /** Number of `debug_dump` calls done; capped by `DRW_DEBUG_DUMP_LIMIT`. */
+  /* Number of #debug_dump calls done; capped by #DRW_DEBUG_DUMP_LIMIT. */
   uint debug_dump_count_ = 0;
 
   Object *object_active = nullptr;
@@ -339,11 +337,11 @@ class Manager {
    */
   DataDebugOutput data_debug();
   /**
-   * If `DRW_DEBUG_DUMP_DIR` is set, read back the pass's GPU-written buffers (visibility bits,
+   * If #DRW_DEBUG_DUMP_DIR is set, read back the pass's GPU-written buffers (visibility bits,
    * meshlet visibility bits, groups, draw commands, instance counters, resource IDs) together
    * with the manager's static buffers, and write a decoded text dump into that directory.
-   * Called from `submit(PassMain &, View &)` after every pass submission.
-   * At most `DRW_DEBUG_DUMP_LIMIT` dumps (default 8); `DRW_DEBUG_DUMP_PASS` restricts the dumps
+   * Called from submit(PassMain &, View &) after every pass submission.
+   * At most #DRW_DEBUG_DUMP_LIMIT dumps (default 8); #DRW_DEBUG_DUMP_PASS restricts the dumps
    * to passes whose name contains that substring.
    */
   void debug_dump(PassMain &pass, View &view);
@@ -391,16 +389,11 @@ class Manager {
   }
 
   /**
-   * Register the meshlets of \a mesh and bind them to \a resource_id.
+   * Register the meshlets of #batch under #resource_id: copy the meshlets into #meshlet_buf
+   * once per mesh, and append one MeshletInstance per meshlet for this resource. Called at
+   * submit time, after sync, once #resource_id exists.
    *
-   * The meshlets are copied into #meshlet_buf once per mesh, deduplicated by mesh
-   * identity: a mesh drawn by many resources (or many passes) stores its meshlets a single time,
-   * and every resource drawing it gets a range pointing at that copy. The range is also stored
-   * on the mesh so later calls reuse it without re-reading the span.
-   *
-   * Called at submit time (after sync), once \a resource_id exists.
-   *
-   * \return The first `MeshletID` of the registered range.
+   * Returns the first #MeshletID of the registered range.
    */
   MeshletID meshlet_register(Batch *batch, ResourceID resource_id);
 
@@ -415,14 +408,14 @@ class Manager {
 
  private:
   void sync_layer_attributes();
-  /** Register every (mesh, resource) draw pair recorded in \a pass, and upload
+  /* Register every (mesh, resource) draw pair recorded in #pass, and upload
    *  the meshlet buffers if anything was registered. */
   void meshlets_register_pass(PassSimple &pass);
   void meshlets_register_pass(PassMain &pass);
-  /**
+  /*
    * Walk the recorded commands of a simple pass and register every drawn mesh.
    *
-   * \return True if at least one mesh was registered.
+   * Returns true if at least one mesh was registered.
    */
   bool meshlets_register_commands(detail::PassBase<command::DrawCommandBuf> &pass_base);
 

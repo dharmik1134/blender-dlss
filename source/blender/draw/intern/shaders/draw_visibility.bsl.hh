@@ -30,7 +30,7 @@ struct Visibility {
   [[push_constant]] int resource_len;
   [[push_constant]] int view_len;
   [[push_constant]] int visibility_word_per_draw;
-  /** Number of registered `MeshletInstance` this frame; the per-instance cull's grid. */
+  /** Number of registered #MeshletInstance this frame; the per-instance cull's grid. */
   [[push_constant]] int instance_len;
 
   void mask_visibility_bit(const uint3 global_id,
@@ -54,8 +54,8 @@ struct Visibility {
 };
 
 /**
- * Cull one meshlet for a single view against its own bounds. \a meshlet carries the quantized
- * object-space AABB; \a object's `bounding_corners` are the world-space box those bounds decode
+ * Cull one meshlet for a single view against its own bounds. #meshlet carries the quantized
+ * object-space AABB; #object's #bounding_corners are the world-space box those bounds decode
  * against (a full-span meshlet decodes to the resource's world AABB, so its model matrix needs no
  * separate application). Returns true if the meshlet intersects the view.
  */
@@ -100,7 +100,7 @@ void visibility([[resource_table]] Visibility &srt,
                 [[local_invocation_id]] const uint3 local_id,
                 [[work_group_id]] const uint3 workgroup_id)
 {
-  /* Per-resource cull: one bit per resource per view. Threads `[0, resource_len)` run it; the
+  /* Per-resource cull: one bit per resource per view. Threads [0, resource_len) run it; the
    * command-gen reads these to skip whole resources, and the multi-view path uses them directly.
    */
   if (int(global_id.x) < srt.resource_len) {
@@ -142,10 +142,10 @@ void visibility([[resource_table]] Visibility &srt,
     }
   }
 
-  /* Per-instance cull: each `MeshletInstance` culls its own meshlet against its resource's
-   * world-space bounds. For the current full-span meshlets this matches the per-resource verdict
-   * above, but the bit is per-instance, so a multi-material object (one resource, several
-   * batches) culls its materials independently. Threads `[0, instance_len)` run it. */
+  /* Per-instance cull: each instance culls its own meshlet against its resource's world-space
+   * bounds (for full-span meshlets this matches the per-resource verdict above, but the bit is
+   * per-instance, so a multi-material object culls its batches independently).
+   * Threads [0, instance_len) run it. */
   if (int(global_id.x) < srt.instance_len) {
     const uint instance_id = global_id.x;
     MeshletInstance instance = srt.meshlet_instance_buf[instance_id];

@@ -138,8 +138,8 @@ struct GSplatEvalCache {
   /**
    * Fill the meshlets of the requested dot batches from their draw parameters.
    *
-   * \a bounding_sphere is the object's bounding sphere in object space.
-   * Call after `ensure_requested()` has filled the batches.
+   * #bounding_sphere is the object's bounding sphere in object space.
+   * Call after ensure_requested() has filled the batches.
    */
   void meshlets_resync(float4 bounding_sphere);
 

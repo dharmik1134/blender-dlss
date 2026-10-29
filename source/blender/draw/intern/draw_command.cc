@@ -871,7 +871,7 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
       group.vertex_first = vert_range.start();
       group.vertex_len = vert_range.size();
       /* Override base index as the generated draw-call will not use an index buffer and do the
-       * indirection manually inside the shader. `-2` (not `-1`) marks the range as an expanded
+       * indirection manually inside the shader. -2 (not -1) marks the range as an expanded
        * one, so the per-meshlet command path keeps the whole expanded range: meshlet ranges are
        * in the original batch space and do not apply to the expanded buffer. */
       group.base_index = -2;
@@ -896,11 +896,8 @@ void DrawMultiBuf::generate_commands(Vector<Header, 0> & /*headers*/,
   instance_count_buf_.get_or_resize(group_count_ * 2u * meshlet_max);
 
   if (prototype_count_ > 0) {
-    /* The per-meshlet instance counts are accumulated on the GPU, and culled instance slots keep
-     * the clear value. At `meshlet_max == 1` the layout is the pre-meshlet one: every command
-     * slot is written by `write_draw_call_meshlets` and the instance regions hold exactly the
-     * visible instances, so the command and resource-id clears are dead (they were never
-     * needed before the meshlet path). */
+    /* Per-meshlet instance counts are accumulated on the GPU, and culled slots keep the clear
+     * value; with a single slot per facing every slot is written, so the clear is dead. */
     if (meshlet_max > 1) {
       GPU_storagebuf_clear(command_buf_, 0);
       GPU_storagebuf_clear(resource_id_buf_, 0xFFFFFFFFu);

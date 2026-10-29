@@ -31,7 +31,7 @@ struct GenerateCommand {
   [[storage(6, read)]] MeshletInstance (&meshlet_instance_buf)[];
   /**
    * One instance counter per (group, facing, meshlet) slot, laid out exactly like the command
-   * buffer (see `command_index`). Accumulated by the binning threads; consumed by the thread
+   * buffer (see #command_index). Accumulated by the binning threads; consumed by the thread
    * completing the group.
    */
   [[storage(7, read_write)]] uint (&instance_count_buf)[];
@@ -43,15 +43,14 @@ struct GenerateCommand {
   [[push_constant]] int view_len;
   [[push_constant]] bool use_custom_ids;
   /**
-   * Stride (in meshlet bits) between a resource's meshlet bits; equals the max meshlet count of
-   * the pass. For single-view passes it is also the number of draw commands reserved per facing:
+   * Max meshlet count of the pass (1 for multi-view); the command slots reserved per facing:
    * one per meshlet, unused slots stay zeroed and draw nothing.
    */
   [[push_constant]] int meshlet_stride;
 
   /**
    * First instance slot (not custom-id slot) of one (meshlet, facing) region inside a group.
-   * A group owns `meshlet_max * len` slots: a full set of slots per facing and meshlet, so the
+   * A group owns meshlet_max * len slots: a full set of slots per facing and meshlet, so the
    * visible instances of each meshlet compact independently of every other meshlet's.
    */
   uint instance_region(DrawGroup group, uint meshlet, bool back_facing)
@@ -74,7 +73,7 @@ struct GenerateCommand {
   /* This is only called by the last thread executed over the group's prototype draws. */
   void write_draw_call(DrawGroup group, uint group_id)
   {
-    /* `base_index < -1` marks an expanded group: its batch is the non-indexed procedural one,
+    /* base_index < -1 marks an expanded group: its batch is the non-indexed procedural one,
      * so the command must use the array layout. */
     const bool indexed_draw = group.base_index >= 0;
 
@@ -133,21 +132,17 @@ struct GenerateCommand {
   }
 
   /**
-   * Single-view groups: one draw command per (facing, meshlet) pair, with every visible instance
-   * of the group compacted into the pair's single instanced draw. The instance counts were
-   * accumulated by the binning threads in `instance_count_buf`; this fills the vertex range and
-   * the instance base of each meshlet the group draws. The vertex range comes from the group's
-   * batch meshlet list (`group.meshlet_offset + m`).
-   *
-   * Groups without meshlets, and groups with an expanded vertex range (`base_index < -1`),
-   * draw the whole group range in the first slot only: meshlet ranges are in the original
-   * batch space and do not apply to an expanded buffer. Slots of groups whose meshlet count is
-   * below the pass's `meshlet_stride` stay pre-cleared (zero-length no-op draws).
+   * Single-view groups: one draw command per (facing, meshlet), with every visible instance of
+   * the group compacted into the pair's single instanced draw (counts accumulated by the binning
+   * threads in #instance_count_buf). Vertex ranges come from the group's batch meshlet list
+   * (group.meshlet_offset + m). Groups without meshlets, or with an expanded vertex range
+   * (base_index < -1), draw the whole range in the first slot only. Unused slots stay
+   * pre-cleared (zero-length no-op draws).
    */
   void write_draw_call_meshlets(DrawGroup group, uint group_id)
   {
-    /* `base_index < -1` marks a group whose vertex range is an expanded one (see
-     * `DrawGroup::base_index`). */
+    /* base_index < -1 marks a group whose vertex range is an expanded one (see
+     * #DrawGroup::base_index). */
     const bool use_meshlets = (group.meshlet_count > 0) && (group.base_index >= -1);
     const bool indexed_draw = group.base_index >= 0;
     const uint meshlet_count = use_meshlets ? group.meshlet_count : 1u;
@@ -219,7 +214,7 @@ void command_gen([[resource_table]] GenerateCommand &srt,
   DrawGroup group = srt.group_buf[group_id];
 
   if (srt.visibility_word_per_draw > 0) {
-    /* Multi-view (e.g. shadow): per-resource bits only; the meshlet path is undesigned there.
+    /* Multi-view (e.g. shadow): per-resource bits only, the meshlet bits are unused.
      * One whole-range command per facing, with one instance slot per view. */
     uint visibility_word = resource_id * uint(srt.visibility_word_per_draw);
     uint visible_instance_len = 0;
@@ -281,10 +276,10 @@ void command_gen([[resource_table]] GenerateCommand &srt,
    * instance drawing its own vertex range and instance region. A full-span group (one meshlet
    * covering the whole batch) additionally gates on the per-resource bit: its verdict is that
    * resource verdict, which the visibility pass computed without testing the meshlet itself. A
-   * group with no registered instances (e.g. `res_id == 0`, or an expanded range) falls back to
+   * group with no registered instances (e.g. res_id == 0, or an expanded range) falls back to
    * the per-resource bit. */
-  /* `base_index < -1` marks a group whose vertex range is an expanded one (see
-   * `DrawGroup::base_index`): meshlet ranges are in the original batch space and do not apply. */
+  /* base_index < -1 marks a group whose vertex range is an expanded one (see
+   * #DrawGroup::base_index): meshlet ranges are in the original batch space and do not apply. */
   const bool use_meshlets = (group.meshlet_count > 0) && (group.base_index >= -1);
   const bool full_span = use_meshlets && (group.meshlet_count == 1u);
 
@@ -293,8 +288,8 @@ void command_gen([[resource_table]] GenerateCommand &srt,
 
   bool is_visible;
   if (use_meshlets) {
-    /* This prototype's (resource, meshlet) instances are contiguous from `proto.instance_id`:
-     * meshlet `m` of the batch is instance `proto.instance_id + m`. A full-span group (one
+    /* This prototype's (resource, meshlet) instances are contiguous from #proto.instance_id:
+     * meshlet m of the batch is instance proto.instance_id + m. A full-span group (one
      * meshlet covering the whole batch) is visible when its resource and its meshlet are both
      * visible; a split group is visible as long as any of its meshlets is visible. */
     is_visible = false;

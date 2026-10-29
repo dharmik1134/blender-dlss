@@ -191,9 +191,6 @@ void Manager::end_sync()
   matrix_buf.current().push_update();
   bounds_buf.current().push_update();
   infos_buf.current().push_update();
-  /* The instance buffer is filled by `meshlet_register` at submit time; pushing the trimmed buffer
-   * here keeps the GPU copy valid for the `instance_len == 0` (no meshlets) case, where
-   * the visibility pass reads none of it. */
   meshlet_instance_buf.current().push_update();
   attributes_buf.push_update();
   layer_attributes_buf.push_update();
@@ -243,17 +240,11 @@ void Manager::resource_bind()
 
 uint4 Manager::fingerprint_get()
 {
-  /* One field per state the visibility pass and the command generation depend on:
-   * - the sync event (dense index `(sync_counter_ + 1) / 2`; the counter is `+2` per sync,
-   *   init 1, so the low bit is constant — off-by-one so a fresh, unsynced manager still
-   *   yields a non-zero fingerprint a pass can distinguish from its zeroed one),
-   * - the resource count,
-   * - the max meshlet count: the visibility pass's bit stride, so a split mesh registered
-   *   after the pass ran must invalidate the view,
-   * - the registered instance count: it grows within a frame as each pass registers its own
-   *   instances, so a view must redispatch once instances were added after it last ran, or
-   *   its per-instance bits stay stale and out of range.
-   */
+  /* One field per state the visibility pass and the command generation depend on.
+   * (sync_counter_ + 1) / 2 is a dense sync index (the counter steps by 2), so a fresh,
+   * unsynced manager still yields a non-zero fingerprint. The meshlet count and the instance
+   * count change within a sync as passes register; a view must redispatch when they grow, or
+   * its per-instance bits stay stale and out of range. */
   return uint4(
       (sync_counter_ + 1u) / 2u, resource_len_, meshlet_count_max_, meshlet_instance_len_);
 }
@@ -282,6 +273,13 @@ void Manager::compute_visibility(View &view)
                  "Resources did not changed, no need to update");
 
   view.manager_fingerprint_ = this->fingerprint_get();
+
+  /* Trim once per sync, like the manager's buffers in begin_sync, to the previous sync's
+   * usage; within the sync the buffer only grows (see View::meshlet_visibility_setup). */
+  if (view.meshlet_visibility_trimmed_sync_ != sync_counter_) {
+    view.meshlet_visibility_trim();
+    view.meshlet_visibility_trimmed_sync_ = sync_counter_;
+  }
 
   view.bind();
   view.compute_visibility(bounds_buf.current(),
@@ -531,12 +529,12 @@ Manager::DataDebugOutput Manager::data_debug()
 }
 namespace {
 
-/** `Manager::debug_dump` environment configuration, read once per process. */
+/* `Manager::debug_dump` environment configuration, read once per process. */
 struct DebugDumpEnv {
   bool enabled = false;
   std::string dir;
   uint limit = 8;
-  /** Number of pass submissions to skip before the first dump (viewport warm-up). */
+  /* Number of pass submissions to skip before the first dump (viewport warm-up). */
   uint skip = 0;
   std::string pass_filter;
 
@@ -754,7 +752,7 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
   }
   if (batch->meshlet_registered_sync_ != sync_counter_) {
     /* Not registered in the current sync yet: copy the meshlets into the dense array once; the
-     * instance map was cleared in `begin_sync`, so the next sync re-appends. */
+     * instance map was cleared in #begin_sync, so the next sync re-appends. */
     batch->meshlet_registered_sync_ = sync_counter_;
     batch->meshlet_id_ = meshlet_len_;
     for (const DrawMeshlet &draw_meshlet : meshlets) {
@@ -762,7 +760,7 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
       meshlet_len_++;
     }
   }
-  /* One `MeshletInstance` per meshlet of this batch under this resource. The range is distinct
+  /* One #MeshletInstance per meshlet of this batch under this resource. The range is distinct
    * per (batch, resource), so a multi-material object (one resource, several batches) gets a
    * non-overlapping range per batch instead of colliding in a per-resource slot. Re-registering
    * the same pair (e.g. the same mesh drawn by several passes) returns the cached range without
@@ -824,7 +822,7 @@ void Manager::meshlets_register_pass(PassMain &pass)
       Batch *mesh = group.desc.batch;
       const uint first = meshlet_register(mesh, prototype.res_id);
       /* Groups with a custom vertex range keep the whole-batch fallback; procedural meshes
-       * register nothing and their prototypes keep `instance_id == 0`. */
+       * register nothing and their prototypes keep instance_id == 0. */
       const bool custom_range = (group.desc.vertex_len != 0) ||
                                 (group.desc.vertex_first != 0 && group.desc.vertex_first != -1);
       if (mesh->batch_prim_ == GPU_PRIM_NONE && !custom_range) {
@@ -842,7 +840,7 @@ void Manager::meshlets_register_pass(PassMain &pass)
   }
   if (registered) {
     /* The group's meshlet list and the prototypes' instance ids were rewritten on the CPU;
-     * re-upload so the GPU `command_gen` reads the updated values instead of the stale
+     * re-upload so the GPU #command_gen reads the updated values instead of the stale
      * whole-batch fallback. */
     pass.draw_commands_buf_.group_buf_.push_update();
     meshlet_buf.current().push_update();
