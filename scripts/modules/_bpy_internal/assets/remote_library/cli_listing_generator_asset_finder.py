@@ -298,7 +298,7 @@ def _find_assets(
 
         asset_deps_relpaths.discard(Path(blendfile_relpath))
         # The first entry in the file list must be the file containing the asset.
-        # Note that `blendfile_relpath` is already a POSIX string.
+        # Note that `blendfile_relpath` is already a POSIX string, see `_file_info`.
         files: list[str] = [blendfile_relpath]
         files.extend((relpath.as_posix() for relpath in asset_deps_relpaths))
 
