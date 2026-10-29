@@ -316,3 +316,38 @@ def dots():
     yield
 
 
+def drag_dot():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+
+    _configure_brush(stroke_method='DRAG_DOT', size=40)
+
+    before = _extract_mesh_positions(window)
+    previous_min = None
+
+    e.cursor_position_set(*center, move=True)
+    yield
+    e.leftmouse.press()
+    yield
+
+    move_steps = 3
+    pixels_per_step = 60
+
+    for i in range(1, move_steps + 1):
+        e.cursor_position_set(center[0] + i * pixels_per_step, center[1], move=True)
+        yield
+
+        stats = _position_stats(before, _extract_mesh_positions(window))
+        t.assertGreater(stats["changed"], 0)
+        t.assertIsNotNone(stats["min"])
+        if previous_min is not None:
+            # The previous dab is replaced instead of leaving a strip behind.
+            t.assertGreater(stats["min"][0], previous_min[0])
+        previous_min = stats["min"]
+
+    e.leftmouse.release()
+    yield
+
+
