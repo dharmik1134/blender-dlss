@@ -92,7 +92,8 @@ void VKWorkarounds::log() const
              " - [%c] Missing sRGB clear conversions",
              not_aligned_pixel_formats ? 'X' : ' ',
              static_viewport_scissor ? 'X' : ' ',
-             GCaps.texture_pool_workaround ? 'X' : ' ', missing_srgb_clear_conversion ? 'X' : ' ');
+             GCaps.texture_pool_workaround ? 'X' : ' ',
+             missing_srgb_clear_conversion ? 'X' : ' ');
 }
 
 void VKDevice::reinit()

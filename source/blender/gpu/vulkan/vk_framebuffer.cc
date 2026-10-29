@@ -6,10 +6,11 @@
  * \ingroup gpu
  */
 
-#include "vk_framebuffer.hh"
 #include "BLI_math_color_c.hh"
+
 #include "vk_backend.hh"
 #include "vk_context.hh"
+#include "vk_framebuffer.hh"
 #include "vk_state_manager.hh"
 #include "vk_texture.hh"
 
@@ -149,9 +150,10 @@ void VKFrameBuffer::build_clear_attachments_depth_stencil(
 
 void VKFrameBuffer::build_clear_attachments_color(
     Span<double4> clear_colors,
-    const bool encode_srgb_clear,
     render_graph::VKClearAttachmentsNode::CreateInfo &clear_attachments) const
 {
+  const bool missing_srgb_clear_conversion =
+      VKBackend::get().device.workarounds_get().missing_srgb_clear_conversion;
   for (int color_slot = 0; color_slot < GPU_FB_MAX_COLOR_ATTACHMENT; color_slot++) {
     const GPUAttachment &attachment = attachments_[GPU_FB_COLOR_ATTACHMENT0 + color_slot];
     if (attachment.tex == nullptr) {
@@ -169,10 +171,10 @@ void VKFrameBuffer::build_clear_attachments_color(
     /* Legacy AMD drivers don't perform the sRGB conversion when clearing an sRGB attachment, so
      * the clear color is pre-encoded into sRGB space. Non-sRGB attachments keep the linear clear
      * color. */
-    if (encode_srgb_clear && is_srgb) {
-      clear_color.x = linearrgb_to_srgb(static_cast<float>(clear_color.x));
-      clear_color.y = linearrgb_to_srgb(static_cast<float>(clear_color.y));
-      clear_color.z = linearrgb_to_srgb(static_cast<float>(clear_color.z));
+    if (srgb_ && missing_srgb_clear_conversion && is_srgb) {
+      clear_color.x = linearrgb_to_srgb(float(clear_color.x));
+      clear_color.y = linearrgb_to_srgb(float(clear_color.y));
+      clear_color.z = linearrgb_to_srgb(float(clear_color.z));
     }
     clear_attachment.clearValue.color = to_vk_clear_color_value(data_format, clear_color);
   }
@@ -233,15 +235,12 @@ void VKFrameBuffer::clear(const GPUFrameBufferBits buffers,
     }
   }
 
-  const VKWorkarounds &workarounds = VKBackend::get().device.workarounds_get();
   if (buffers & GPU_COLOR_BIT) {
     double4 clear_colors[GPU_FB_MAX_COLOR_ATTACHMENT];
     for (int color_slot = 0; color_slot < GPU_FB_MAX_COLOR_ATTACHMENT; color_slot++) {
       clear_colors[color_slot] = clear_color;
     }
-    const bool encode_srgb_clear = srgb_ && workarounds.missing_srgb_clear_conversion;
     build_clear_attachments_color(Span<double4>(clear_colors, GPU_FB_MAX_COLOR_ATTACHMENT),
-                                  encode_srgb_clear,
                                   clear_attachments);
   }
 
@@ -252,14 +251,12 @@ void VKFrameBuffer::clear(const GPUFrameBufferBits buffers,
 
 void VKFrameBuffer::clear_multi(Span<double4> clear_cols)
 {
-  const VKWorkarounds &workarounds = VKBackend::get().device.workarounds_get();
-  const bool encode_srgb_clear = srgb_ && workarounds.missing_srgb_clear_conversion;
   render_graph::VKClearAttachmentsNode::CreateInfo clear_attachments = {};
   render_area_update(clear_attachments.vk_clear_rect.rect);
   clear_attachments.vk_clear_rect.baseArrayLayer = 0;
   clear_attachments.vk_clear_rect.layerCount = 1;
 
-  build_clear_attachments_color(clear_cols, encode_srgb_clear, clear_attachments);
+  build_clear_attachments_color(clear_cols, clear_attachments);
   if (clear_attachments.attachment_count) {
     clear(clear_attachments);
   }
