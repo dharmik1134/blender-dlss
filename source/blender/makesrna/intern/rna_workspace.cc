@@ -524,10 +524,11 @@ static void rna_def_workspace(BlenderRNA *brna)
   RNA_def_property_clear_flag(prop, PROP_ANIMATABLE);
   RNA_def_property_boolean_sdna(
       prop, nullptr, "flags", WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK);
-  RNA_def_property_ui_text(prop,
-                           "Limit Playback Range to Scene Strip under playhead",
-                           "Limit playback to the frame range covered by this scene's strip in "
-                           "the Sequencer if one is under the playhead when playback starts");
+  RNA_def_property_ui_text(
+      prop,
+      "Limit Playback Range to Scene Strip under playhead",
+      "In the active workspace, limit playback of a scene used as a strip in "
+      "the sequencer scene to the frame range of the strip under the playhead");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, NC_WINDOW, "rna_workspace_strip_scene_range_update");
 
