@@ -773,7 +773,6 @@ static void graph_refresh_fcurve_colors(const bContext *C)
 
         if (fcu_rna_path.endswith("scale")) {
           switch (fcu->array_index) {
-            default:
             case 0:
               ui::theme::get_color_3fv(TH_AXIS_X_SCALE, col);
               break;
@@ -783,11 +782,15 @@ static void graph_refresh_fcurve_colors(const bContext *C)
             case 2:
               ui::theme::get_color_3fv(TH_AXIS_Z_SCALE, col);
               break;
+            default:
+              col[0] = col_fallback[0];
+              col[1] = col_fallback[1];
+              col[2] = col_fallback[2];
+              break;
           }
         }
         else if (fcu_rna_path.endswith("euler")) {
           switch (fcu->array_index) {
-            default:
             case 0:
               ui::theme::get_color_3fv(TH_AXIS_X_ROTATION, col);
               break;
@@ -796,6 +799,11 @@ static void graph_refresh_fcurve_colors(const bContext *C)
               break;
             case 2:
               ui::theme::get_color_3fv(TH_AXIS_Z_ROTATION, col);
+              break;
+            default:
+              col[0] = col_fallback[0];
+              col[1] = col_fallback[1];
+              col[2] = col_fallback[2];
               break;
           }
         }
@@ -834,11 +842,15 @@ static void graph_refresh_fcurve_colors(const bContext *C)
             case 3:
               ui::theme::get_color_3fv(TH_AXIS_Z_ROTATION, col);
               break;
-            default:
             case 0: {
               ui::theme::get_color_3fv(TH_AXIS_W, col);
               break;
             }
+            default:
+              col[0] = col_fallback[0];
+              col[1] = col_fallback[1];
+              col[2] = col_fallback[2];
+              break;
           }
         }
         else {
