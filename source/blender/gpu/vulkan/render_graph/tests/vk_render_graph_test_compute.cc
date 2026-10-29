@@ -28,8 +28,9 @@ TEST_F(VKRenderGraphTestCompute, dispatch_read_back)
   dispatch_info.dispatch_node.group_count_y = 1;
   dispatch_info.dispatch_node.group_count_z = 1;
   render_graph->add_node(dispatch_info);
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
-  EXPECT_EQ(3, log.size());
+  ASSERT_EQ(4, log.size());
   EXPECT_EQ("bind_pipeline(pipeline_bind_point=VK_PIPELINE_BIND_POINT_COMPUTE, pipeline=0x2)",
             log[0]);
   EXPECT_EQ(
@@ -37,6 +38,15 @@ TEST_F(VKRenderGraphTestCompute, dispatch_read_back)
       "p_descriptor_sets=0x4)",
       log[1]);
   EXPECT_EQ("dispatch(group_count_x=1, group_count_y=1, group_count_z=1)", log[2]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[3]);
 }
 
 /**
@@ -75,8 +85,9 @@ TEST_F(VKRenderGraphTestCompute, dispatch_dispatch_read_back)
     dispatch_info.dispatch_node.group_count_z = 2;
     render_graph->add_node(dispatch_info);
   }
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
-  EXPECT_EQ(5, log.size());
+  ASSERT_EQ(6, log.size());
   EXPECT_EQ("bind_pipeline(pipeline_bind_point=VK_PIPELINE_BIND_POINT_COMPUTE, pipeline=0x2)",
             log[0]);
   EXPECT_EQ(
@@ -94,6 +105,15 @@ TEST_F(VKRenderGraphTestCompute, dispatch_dispatch_read_back)
           endl() + ")",
       log[3]);
   EXPECT_EQ("dispatch(group_count_x=2, group_count_y=2, group_count_z=2)", log[4]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[5]);
 }
 
 /**
@@ -134,8 +154,9 @@ TEST_F(VKRenderGraphTestCompute, dispatch_dispatch_read_back_with_changing_descr
     dispatch_info.dispatch_node.group_count_z = 2;
     render_graph->add_node(dispatch_info);
   }
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
-  EXPECT_EQ(6, log.size());
+  ASSERT_EQ(7, log.size());
   EXPECT_EQ("bind_pipeline(pipeline_bind_point=VK_PIPELINE_BIND_POINT_COMPUTE, pipeline=0x2)",
             log[0]);
   EXPECT_EQ(
@@ -157,6 +178,15 @@ TEST_F(VKRenderGraphTestCompute, dispatch_dispatch_read_back_with_changing_descr
       "p_descriptor_sets=0x5)",
       log[4]);
   EXPECT_EQ("dispatch(group_count_x=2, group_count_y=2, group_count_z=2)", log[5]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[6]);
 }
 
 /**
@@ -196,8 +226,9 @@ TEST_F(VKRenderGraphTestCompute, dispatch_dispatch_read_back_with_changing_pipel
     dispatch_info.dispatch_node.group_count_z = 2;
     render_graph->add_node(dispatch_info);
   }
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
-  EXPECT_EQ(6, log.size());
+  ASSERT_EQ(7, log.size());
   EXPECT_EQ("bind_pipeline(pipeline_bind_point=VK_PIPELINE_BIND_POINT_COMPUTE, pipeline=0x2)",
             log[0]);
   EXPECT_EQ(
@@ -217,6 +248,15 @@ TEST_F(VKRenderGraphTestCompute, dispatch_dispatch_read_back_with_changing_pipel
   EXPECT_EQ("bind_pipeline(pipeline_bind_point=VK_PIPELINE_BIND_POINT_COMPUTE, pipeline=0x3)",
             log[4]);
   EXPECT_EQ("dispatch(group_count_x=2, group_count_y=2, group_count_z=2)", log[5]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[6]);
 }
 
 /**
@@ -259,8 +299,9 @@ TEST_F(VKRenderGraphTestCompute,
     dispatch_info.dispatch_node.group_count_z = 2;
     render_graph->add_node(dispatch_info);
   }
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
-  EXPECT_EQ(7, log.size());
+  ASSERT_EQ(8, log.size());
   EXPECT_EQ("bind_pipeline(pipeline_bind_point=VK_PIPELINE_BIND_POINT_COMPUTE, pipeline=0x2)",
             log[0]);
   EXPECT_EQ(
@@ -284,6 +325,15 @@ TEST_F(VKRenderGraphTestCompute,
       "p_descriptor_sets=0x6)",
       log[5]);
   EXPECT_EQ("dispatch(group_count_x=2, group_count_y=2, group_count_z=2)", log[6]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[7]);
 }
 
 /**
@@ -309,8 +359,9 @@ TEST_F(VKRenderGraphTestCompute, dispatch_indirect_read_back)
   dispatch_indirect_info.dispatch_indirect_node.buffer = command_buffer;
   dispatch_indirect_info.dispatch_indirect_node.offset = 0;
   render_graph->add_node(dispatch_indirect_info);
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, this->command_buffer);
-  EXPECT_EQ(3, log.size());
+  ASSERT_EQ(4, log.size());
   EXPECT_EQ("bind_pipeline(pipeline_bind_point=VK_PIPELINE_BIND_POINT_COMPUTE, pipeline=0x3)",
             log[0]);
   EXPECT_EQ(
@@ -318,6 +369,16 @@ TEST_F(VKRenderGraphTestCompute, dispatch_indirect_read_back)
       "p_descriptor_sets=0x5)",
       log[1]);
   EXPECT_EQ("dispatch_indirect(buffer=0x2, offset=0)", log[2]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT, "
+      "VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[3]);
 }
 
 TEST_F(VKRenderGraphTestCompute, dispatch_indirect_dispatch_indirect_read_back)
@@ -355,8 +416,9 @@ TEST_F(VKRenderGraphTestCompute, dispatch_indirect_dispatch_indirect_read_back)
     dispatch_indirect_info.dispatch_indirect_node.offset = 12;
     render_graph->add_node(dispatch_indirect_info);
   }
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, this->command_buffer);
-  EXPECT_EQ(5, log.size());
+  ASSERT_EQ(6, log.size());
 
   EXPECT_EQ("bind_pipeline(pipeline_bind_point=VK_PIPELINE_BIND_POINT_COMPUTE, pipeline=0x3)",
             log[0]);
@@ -376,6 +438,16 @@ TEST_F(VKRenderGraphTestCompute, dispatch_indirect_dispatch_indirect_read_back)
           endl() + ")",
       log[3]);
   EXPECT_EQ("dispatch_indirect(buffer=0x2, offset=12)", log[4]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT, "
+      "VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
+          endl() +
+          " - buffer_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=0x1, offset=0, "
+          "size=18446744073709551615)" +
+          endl() + ")",
+      log[5]);
 }
 
 }  // namespace blender::gpu::render_graph

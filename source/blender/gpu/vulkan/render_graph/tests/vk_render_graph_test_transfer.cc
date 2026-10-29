@@ -10,6 +10,17 @@ namespace blender::gpu::render_graph {
 
 class VKRenderGraphTestTransfer : public VKRenderGraphTest {};
 
+static std::string host_read_barrier(const char *buffer,
+                                     const char *src_stage = "VK_PIPELINE_STAGE_TRANSFER_BIT",
+                                     const char *src_access = "VK_ACCESS_TRANSFER_WRITE_BIT")
+{
+  return std::string("pipeline_barrier(src_stage_mask=") + src_stage +
+         ", dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" + endl() +
+         " - buffer_barrier(src_access_mask=" + src_access +
+         ", dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=" + buffer +
+         ", offset=0, size=18446744073709551615)" + endl() + ")";
+}
+
 /**
  * Fill a single buffer and read it back.
  */
@@ -20,10 +31,12 @@ TEST_F(VKRenderGraphTestTransfer, fill_and_read_back)
   buffer.set_resource_handle(resources.add_buffer(buffer));
   VKFillBufferNode::CreateInfo fill_buffer = {buffer, 1024, 42};
   render_graph->add_node(fill_buffer);
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
 
-  EXPECT_EQ(1, log.size());
+  ASSERT_EQ(2, log.size());
   EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=42)", log[0]);
+  EXPECT_EQ(host_read_barrier("0x1"), log[1]);
 }
 
 /**
@@ -47,9 +60,10 @@ TEST_F(VKRenderGraphTestTransfer, fill_transfer_and_read_back)
   copy_buffer.region.size = 1024;
   render_graph->add_node(copy_buffer);
 
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{staging_buffer});
   submit(render_graph, command_buffer);
 
-  EXPECT_EQ(3, log.size());
+  ASSERT_EQ(4, log.size());
   EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=42)", log[0]);
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
@@ -63,6 +77,7 @@ TEST_F(VKRenderGraphTestTransfer, fill_transfer_and_read_back)
   EXPECT_EQ("copy_buffer(src_buffer=0x1, dst_buffer=0x2" + endl() +
                 " - region(src_offset=0, dst_offset=0, size=1024)" + endl() + ")",
             log[2]);
+  EXPECT_EQ(host_read_barrier("0x2"), log[3]);
 }
 
 /**
@@ -79,9 +94,10 @@ TEST_F(VKRenderGraphTestTransfer, fill_fill_read_back)
   render_graph->add_node(fill_buffer_1);
   VKFillBufferNode::CreateInfo fill_buffer_2 = {buffer, 1024, 42};
   render_graph->add_node(fill_buffer_2);
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
 
-  EXPECT_EQ(3, log.size());
+  ASSERT_EQ(4, log.size());
   EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=0)", log[0]);
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
@@ -93,6 +109,7 @@ TEST_F(VKRenderGraphTestTransfer, fill_fill_read_back)
           endl() + ")",
       log[1]);
   EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=42)", log[2]);
+  EXPECT_EQ(host_read_barrier("0x1"), log[3]);
 }
 
 /**
@@ -143,9 +160,10 @@ TEST_F(VKRenderGraphTestTransfer, clear_clear_copy_and_read_back)
   render_graph->add_node(clear_color_image_dst);
   render_graph->add_node(copy_image);
   render_graph->add_node(copy_dst_image_to_buffer);
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{staging_buffer});
   submit(render_graph, command_buffer);
 
-  EXPECT_EQ(8, log.size());
+  ASSERT_EQ(9, log.size());
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, "
       "dst_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT" +
@@ -235,6 +253,7 @@ TEST_F(VKRenderGraphTestTransfer, clear_clear_copy_and_read_back)
           endl() + "    x=0, y=0, z=0  , image_extent=\n    width=0, height=0, depth=0  )" +
           endl() + ")",
       log[7]);
+  EXPECT_EQ(host_read_barrier("0x3"), log[8]);
 }
 
 /**
@@ -269,9 +288,10 @@ TEST_F(VKRenderGraphTestTransfer, clear_blit_copy_and_read_back)
   VKBlitImageNode::CreateInfo blit_image = {src_image, dst_image, vk_image_blit, VK_FILTER_LINEAR};
   render_graph->add_node(blit_image);
   render_graph->add_node(copy_dst_image_to_buffer);
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{staging_buffer});
   submit(render_graph, command_buffer);
 
-  EXPECT_EQ(6, log.size());
+  ASSERT_EQ(7, log.size());
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, "
       "dst_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT" +
@@ -340,6 +360,7 @@ TEST_F(VKRenderGraphTestTransfer, clear_blit_copy_and_read_back)
           endl() + "    x=0, y=0, z=0  , image_extent=" + endl() +
           "    width=0, height=0, depth=0  )" + endl() + ")",
       log[5]);
+  EXPECT_EQ(host_read_barrier("0x3"), log[6]);
 }
 
 /**
@@ -579,6 +600,98 @@ TEST_F(VKRenderGraphTestTransfer, copy_buffer_to_image_synchronization_aliased_i
           endl() + "    x=0, y=0, z=0  , image_extent=" + endl() +
           "    width=64, height=64, depth=1  )" + endl() + ")",
       log[4]);
+}
+
+/** Host reads are resource consumers even though they do not emit a GPU command. */
+TEST_F(VKRenderGraphTestTransfer, synchronize_readback_links)
+{
+  VKTrackedHandle<VkBuffer> buffer(1u);
+  buffer.set_resource_handle(resources.add_buffer(buffer));
+  render_graph->add_node(VKFillBufferNode::CreateInfo{buffer, 1024, 42});
+  NodeHandle readback = render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
+  Span<VKRenderGraphBuffer> links = render_graph->linked_buffers(readback);
+  ASSERT_EQ(1, links.size());
+  EXPECT_EQ(buffer.get_resource_handle(), links[0].resource.handle);
+  EXPECT_EQ(1, links[0].resource.stamp);
+  EXPECT_EQ(VK_ACCESS_HOST_READ_BIT, links[0].vk_access_flags);
+  EXPECT_FALSE(links[0].has_write_access());
+  EXPECT_TRUE(render_graph->linked_images(readback).is_empty());
+  EXPECT_EQ(VK_PIPELINE_STAGE_HOST_BIT, VKSynchronizeReadbackNode::pipeline_stage);
+  /* Reading does not create a new version of the resource. */
+  EXPECT_EQ(1, resources.get_buffer(buffer.get_resource_handle()).stamp);
+}
+
+/** An initial transfer must not be hoisted across an earlier external read of that buffer. */
+TEST_F(VKRenderGraphTestTransfer, synchronize_readback_before_initial_transfer)
+{
+  VKTrackedHandle<VkBuffer> buffer(1u);
+  buffer.set_resource_handle(resources.add_buffer(buffer));
+  NodeHandle readback = render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
+  NodeHandle fill = render_graph->add_node(VKFillBufferNode::CreateInfo{buffer, 1024, 42});
+  NodeHandle final_readback = render_graph->add_node(
+      VKSynchronizeReadbackNode::CreateInfo{buffer});
+  VKScheduler scheduler;
+  Span<NodeHandle> nodes = scheduler.select_nodes(*render_graph);
+  ASSERT_EQ(3, nodes.size());
+  EXPECT_EQ(readback, nodes[0]);
+  EXPECT_EQ(fill, nodes[1]);
+  EXPECT_EQ(final_readback, nodes[2]);
+  submit(render_graph, command_buffer);
+  ASSERT_EQ(3, log.size());
+  EXPECT_EQ(host_read_barrier("0x1"), log[2]);
+}
+
+/** Repeated requests for the same visibility do not require another barrier. */
+TEST_F(VKRenderGraphTestTransfer, synchronize_readback_twice)
+{
+  VKTrackedHandle<VkBuffer> buffer(1u);
+  buffer.set_resource_handle(resources.add_buffer(buffer));
+  render_graph->add_node(VKFillBufferNode::CreateInfo{buffer, 1024, 42});
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
+  submit(render_graph, command_buffer);
+  ASSERT_EQ(2, log.size());
+  EXPECT_EQ(host_read_barrier("0x1"), log[1]);
+}
+
+/** Independent buffers each need visibility; a later write needs fresh synchronization. */
+TEST_F(VKRenderGraphTestTransfer, synchronize_readback_independent_and_repeated_writes)
+{
+  VKTrackedHandle<VkBuffer> a(1u), b(2u);
+  a.set_resource_handle(resources.add_buffer(a));
+  b.set_resource_handle(resources.add_buffer(b));
+  render_graph->add_node(VKFillBufferNode::CreateInfo{a, 1024, 1});
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{a});
+  render_graph->add_node(VKFillBufferNode::CreateInfo{b, 1024, 2});
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{b});
+  render_graph->add_node(VKFillBufferNode::CreateInfo{a, 1024, 3});
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{a});
+  submit(render_graph, command_buffer);
+  ASSERT_EQ(7, log.size());
+  /* The independent initial fills may move ahead of both host reads. */
+  EXPECT_EQ(host_read_barrier("0x1"), log[2]);
+  EXPECT_EQ(host_read_barrier("0x2"), log[3]);
+  EXPECT_EQ(host_read_barrier("0x1"), log[6]);
+}
+
+/** Ordinary device copies must not acquire host visibility. */
+TEST_F(VKRenderGraphTestTransfer, copy_buffer_without_readback)
+{
+  VKTrackedHandle<VkBuffer> a(1u), b(2u);
+  a.set_resource_handle(resources.add_buffer(a));
+  b.set_resource_handle(resources.add_buffer(b));
+  render_graph->add_node(VKFillBufferNode::CreateInfo{a, 1024, 42});
+  VKCopyBufferNode::CreateInfo copy = {};
+  copy.src_buffer = a;
+  copy.dst_buffer = b;
+  copy.region.size = 1024;
+  render_graph->add_node(copy);
+  submit(render_graph, command_buffer);
+  ASSERT_EQ(3, log.size());
+  for (const std::string &entry : log) {
+    EXPECT_EQ(std::string::npos, entry.find("VK_ACCESS_HOST_READ_BIT"));
+    EXPECT_EQ(std::string::npos, entry.find("VK_PIPELINE_STAGE_HOST_BIT"));
+  }
 }
 
 }  // namespace blender::gpu::render_graph

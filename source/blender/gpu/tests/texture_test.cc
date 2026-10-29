@@ -1194,4 +1194,33 @@ GPU_TEST(texture_pool);
 
 /** \} */
 
+static void test_texture_readback_repeated_layers()
+{
+  GPU_render_begin();
+  constexpr int width = 17, height = 9, layers = 3;
+  Texture *texture = GPU_texture_create_2d_array(__func__,
+                                                 width,
+                                                 height,
+                                                 layers,
+                                                 1,
+                                                 TextureFormat::UINT_32_32_32_32,
+                                                 GPU_TEXTURE_USAGE_ATTACHMENT |
+                                                     GPU_TEXTURE_USAGE_HOST_READ,
+                                                 nullptr);
+  ASSERT_NE(nullptr, texture);
+  for (uint32_t iteration = 1; iteration <= 8; iteration++) {
+    const uint4 expected(iteration, iteration + 1, iteration + 2, iteration + 3);
+    GPU_texture_clear(texture, GPU_DATA_UINT, expected);
+    uint4 *data = static_cast<uint4 *>(GPU_texture_read(texture, GPU_DATA_UINT, 0));
+    ASSERT_NE(nullptr, data);
+    for (int index : IndexRange(width * height * layers)) {
+      EXPECT_EQ(expected, data[index]);
+    }
+    MEM_delete(data);
+  }
+  GPU_texture_free(texture);
+  GPU_render_end();
+}
+GPU_VULKAN_TEST(texture_readback_repeated_layers);
+
 }  // namespace blender::gpu::tests

@@ -70,6 +70,7 @@ void VKScheduler::move_initial_transfer_to_start(const VKRenderGraph &render_gra
 {
   Vector<NodeHandle> data_transfers;
   Vector<NodeHandle> other_nodes;
+  Set<ResourceHandle> readback_buffers;
 
   data_transfers.reserve(result_.size());
   other_nodes.reserve(result_.size());
@@ -79,6 +80,23 @@ void VKScheduler::move_initial_transfer_to_start(const VKRenderGraph &render_gra
     const VKRenderGraphNode &node = render_graph.nodes_[node_handle];
     Span<VKRenderGraphBuffer> node_buffers = render_graph.linked_buffers(node);
     Span<VKRenderGraphImage> node_images = render_graph.linked_images(node);
+    /* Host reads do not change the resource stamp. Keep later initial transfers after
+     * the readback boundary instead of hoisting them ahead of its visibility barrier. */
+    if (node.type == VKNodeType::SYNCHRONIZE_READBACK) {
+      for (const VKRenderGraphBuffer &link : node_buffers) {
+        readback_buffers.add(link.resource.handle);
+      }
+    }
+    if (!readback_buffers.is_empty()) {
+      bool follows_readback = false;
+      for (const VKRenderGraphBuffer &link : node_buffers) {
+        follows_readback |= readback_buffers.contains(link.resource.handle);
+      }
+      if (follows_readback) {
+        other_nodes.append(index);
+        continue;
+      }
+    }
     if (ELEM(node.type, VKNodeType::COPY_BUFFER)) {
       if (node_buffers[0].resource.stamp == 0 && node_buffers[1].resource.stamp == 0) {
         data_transfers.append(index);
