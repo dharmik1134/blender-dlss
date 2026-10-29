@@ -240,16 +240,25 @@ def _find_assets(
     dependencies: set[DependencyFile] = set()
     # Per asset list of dependencies.
     asset_deps_relpaths: set[Path] = set()
+    datablock_ref = None
 
     def visit_path_fn(owner_id: bpy.types.ID, path: str, meta) -> None:
         absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
         if not absolute_path.exists():
-            log.warning("The asset dependency does not exists: %s", absolute_path)
+            log.warning(
+                "%s '%s': Asset dependency does not exists: %s",
+                str(asset_library_root / blendfile_relpath),
+                datablock_ref.name,
+                absolute_path)
             return
         try:
             relative_path = absolute_path.relative_to(asset_library_root)
         except ValueError:
-            log.warning("The asset dependency is located outside the asset library: %s", absolute_path)
+            log.warning(
+                "%s '%s': Asset dependency is located outside the asset library and will not be included in the listing: %s",
+                str(asset_library_root / blendfile_relpath),
+                datablock_ref.name,
+                absolute_path)
             return
         if isinstance(owner_id, bpy.types.Library):
             dep = DependencyFile(absolute_path, owner_id.version)
@@ -260,10 +269,13 @@ def _find_assets(
         asset_deps_relpaths.add(relative_path)
 
     for datablock in datablocks:
+        datablock_ref = datablock
         asset_deps_relpaths.clear()
+
         asset_data: bpy.types.AssetData = datablock.asset_data
         if not asset_data:
             continue
+
         asset_deps: set[bpy.types.ID] = _get_asset_dependencies(datablock)
         # Include transitive dependency libraries.
         asset_deps.update(set(dep.library for dep in asset_deps if dep.library))
@@ -285,7 +297,8 @@ def _find_assets(
             thumbnail = None
 
         asset_deps_relpaths.discard(Path(blendfile_relpath))
-        # The first entry in the file list must be the file containing the asset
+        # The first entry in the file list must be the file containing the asset.
+        # Note that `blendfile_relpath` is already a POSIX string.
         files: list[str] = [blendfile_relpath]
         files.extend((relpath.as_posix() for relpath in asset_deps_relpaths))
 
