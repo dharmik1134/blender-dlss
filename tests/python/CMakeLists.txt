@@ -1799,6 +1799,7 @@ if(WITH_UI_TESTS)
     test_sculpt.primitive_tool_add
     test_brush_stroke.on_press
     test_brush_stroke.on_small_drag
+    test_brush_stroke.anchored
     test_tools.sculpt_mode_toolbar
     test_transform.view3d_mesh_edit_snap_to_self
     test_transform.view3d_mesh_edit_snap_to_self_shape_key

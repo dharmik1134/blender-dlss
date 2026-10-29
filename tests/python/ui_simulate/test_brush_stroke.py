@@ -243,3 +243,42 @@ def on_small_drag():
     t.assertGreater(changed, 0)
 
 
+def anchored():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+    start = (center[0] + 3, center[1] + 3)
+
+    _configure_brush(stroke_method='ANCHORED')
+
+    before = _extract_mesh_positions(window)
+
+    e.cursor_position_set(*start, move=True)
+    yield
+    e.leftmouse.press()
+    yield
+
+    press_stats = _position_stats(before, _extract_mesh_positions(window))
+    # Anchored strokes use the drag distance as the brush radius, pressing alone does nothing.
+    t.assertEqual(press_stats["changed"], 0)
+
+    move_steps = 10
+    pixels_per_step = 10
+
+    for i in range(1, move_steps + 1):
+        e.cursor_position_set(start[0] + i * pixels_per_step, start[1], move=True)
+        yield
+
+    drag_stats = _position_stats(before, _extract_mesh_positions(window))
+
+    e.leftmouse.release()
+    yield
+
+    t.assertGreater(drag_stats["changed"], 0)
+    t.assertIsNotNone(drag_stats["min"])
+    t.assertIsNotNone(drag_stats["max"])
+    # The affected region grows with the drag distance.
+    t.assertGreater(drag_stats["max"][0] - drag_stats["min"][0], 0)
+
+
