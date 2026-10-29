@@ -221,3 +221,25 @@ def on_press():
     t.assertGreater(changed, 0)
 
 
+def on_small_drag():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+
+    # Setup a draw brush that needs movement.
+    # Spacing is set to 100 to test whether spacing affects whether an early dab is put down. It should not.
+    _configure_brush(tip_roundness=0.5, spacing=100)
+
+    before = _extract_mesh_positions(window)
+
+    yield from _stroke_from_to(e, center, (center[0] + 10, center[1]), steps=10)
+
+    after_press = _extract_mesh_positions(window)
+    stats = _position_stats(before, after_press)
+
+    changed = stats["changed"]
+
+    t.assertGreater(changed, 0)
+
+
