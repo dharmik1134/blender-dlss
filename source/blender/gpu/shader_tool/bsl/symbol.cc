@@ -19,6 +19,22 @@ using Token = blender::gpu::shader::parser::Token;
 
 static const char *ns_sep = blender::gpu::shader::SourceProcessor::namespace_separator;
 
+/* Prefix of symbols inside a namespace or class scope, e.g. `a_b_` for `namespace a::b`. */
+static std::string scope_prefix(const SymbolScope &scope)
+{
+  std::string prefix;
+  const SymbolScope *parent = &scope;
+  /* Namespace identifiers are not prefixed by their parent namespaces. */
+  for (; parent && parent->type == SymbolScope::NAMESPACE; parent = parent->parent) {
+    prefix = parent->identifier + ns_sep + prefix;
+  }
+  /* Class identifiers are already fully prefixed. */
+  if (parent && parent->type == SymbolScope::CLASS) {
+    prefix = parent->identifier + ns_sep + prefix;
+  }
+  return prefix;
+}
+
 struct SymbolParser : NodeErrorHandler {
   SymbolTable &table;
 
@@ -350,6 +366,15 @@ struct SymbolParser : NodeErrorHandler {
       {
         error(arg, Diag::ResourceAttributesOnlyOnEntryPointArgs);
       }
+      else if (is_entry_point && attr.srt_type == ResourceTableType::ENTRY_POINT &&
+               !fn_sym->is_compatible(attr.res_type))
+      {
+        error(arg,
+              Diag::ResourceAttributesIncompatibleEntryPoint,
+              var->original,
+              to_str(attr.res_type),
+              to_str(fn_sym->entry_point_type));
+      }
 
       if (!is_entry_point && attr.condition.is_valid()) {
         error(arg, Diag::ConditionAttributeNotOnResource);
@@ -369,6 +394,7 @@ struct SymbolParser : NodeErrorHandler {
           SymbolVariable *var = table.var_arena.alloc(
               &scope, fn->parent_class(), arg_list.front(), "this");
           var->is_ptr = true;
+          var->is_this = true;
           scope.variable_emplace(var);
           /* Mangle the emitted token to avoid conflict with MSL. */
           var->identifier = "this_";
@@ -814,7 +840,7 @@ struct SymbolParser : NodeErrorHandler {
     }
 
     /* Out-of-class definitions use the prefix of their class, e.g. `A_s` for `int A::s()`. */
-    std::string fn_prefix = ns ? scope.identifier + ns_sep : prefix;
+    std::string fn_prefix = ns ? scope_prefix(*ns) : prefix;
 
     parse_scope(*fn, func.body(), fn_prefix + fn->identifier + ns_sep, temp_params);
 
@@ -1120,6 +1146,10 @@ struct SymbolParser : NodeErrorHandler {
       type->ensure_size_and_align(this, true);
     }
 
+    if (first_decl.is_pointer() && first_decl.pointer().str().size() != 1) {
+      error(first_decl.pointer(), Diag::PointerMultiIndirection);
+    }
+
     if (cls) {
       if (cls->srt_type == ResourceTableType::NONE && attr.srt_type != ResourceTableType::NONE) {
         if (cls->is_anonymous) {
@@ -1168,8 +1198,15 @@ struct SymbolParser : NodeErrorHandler {
       named_parent = prefix.non_anonymous_parent;
     }
 
+    const bool is_ptr = var.is_pointer();
     const bool is_ref = var.is_reference();
     for (Declarator decl : var.children_of_type<Declarator>()) {
+      /* Since we bake the pointer in the type we require that all declarators must be pointers or
+       * none of them. */
+      if (is_ptr != decl.is_pointer()) {
+        error(decl, Diag::PointerMixedVarDecl);
+        continue;
+      }
       if (is_ref != decl.is_reference()) {
         error(decl, Diag::ReferenceMixedVarDecl);
         continue;
@@ -1191,6 +1228,21 @@ struct SymbolParser : NodeErrorHandler {
                Diag::NotePreviousDefinition,
                sym->identifier);
           error(sym->loc.tok, Diag::Redefinition, sym->identifier);
+        }
+      }
+
+      if (sym->is_ptr) {
+        /* We only support single indirection pointers. */
+        if (decl.pointer().str().size() != 1) {
+          error(decl.pointer(), Diag::PointerMultiIndirection);
+        }
+        /* When declared inside a class, pointers are only allowed to be declared in resource
+         * declarations. */
+        if (cls && (attr.res_type != ResourceType::PUSH_CONST &&
+                    attr.res_type != ResourceType::UNIFORM_BUF &&
+                    attr.res_type != ResourceType::STORAGE_BUF))
+        {
+          error(decl.pointer(), Diag::PointerNotResource);
         }
       }
 
@@ -1286,7 +1338,8 @@ struct SymbolParser : NodeErrorHandler {
           /* Bitfield members copy their offset from the first bitfield member. */
           sym->offset = bitfield_base->offset;
         }
-        else {
+        else if (!sym->is_static) {
+          /* Static members are not part of the class layout. */
           sym->set_offset(cls->is_union, offset);
         }
 

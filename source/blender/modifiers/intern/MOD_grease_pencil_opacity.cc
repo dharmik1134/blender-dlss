@@ -183,6 +183,10 @@ static void modify_curves(ModifierData *md,
   const IndexMask curves_mask = modifier::greasepencil::get_filtered_stroke_mask(
       ctx->object, curves, omd->influence, mask_memory);
 
+  if (curves_mask.is_empty()) {
+    return;
+  }
+
   switch (omd->color_mode) {
     case MOD_GREASE_PENCIL_COLOR_STROKE:
       modify_stroke_color(*omd, curves, curves_mask);
