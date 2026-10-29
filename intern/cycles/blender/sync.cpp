@@ -667,6 +667,8 @@ void BlenderSync::sync_film(blender::ViewLayer &b_view_layer,
       get_boolean(crl, "denoising_pass_follow_reflections"));
   film->set_denoising_pass_use_albedo_roughness_weighting(
       get_boolean(crl, "denoising_pass_use_albedo_roughness_weighting"));
+  /* film->set_denoising_pass_use_world_normals(
+      scene->integrator->get_denoiser_type() == DENOISER_MTLFX); */
 }
 
 /* Render Layer */
@@ -1268,24 +1270,19 @@ DenoiseParams BlenderSync::get_denoise_params(blender::Scene &b_scene,
                                                DENOISER_UPSCALE_BALANCED))
       {
         case DENOISER_UPSCALE_NONE:
-          denoising.quality = DENOISER_QUALITY_HIGH;
           denoising.upscale_factor = 1.0f;
           break;
         case DENOISER_UPSCALE_QUALITY:
-          denoising.quality = DENOISER_QUALITY_HIGH;
           denoising.upscale_factor = 1.0f / 0.66666667f;
           break;
         default:
         case DENOISER_UPSCALE_BALANCED:
-          denoising.quality = DENOISER_QUALITY_BALANCED;
           denoising.upscale_factor = 1.0f / 0.58f;
           break;
         case DENOISER_UPSCALE_PERFORMANCE:
-          denoising.quality = DENOISER_QUALITY_FAST;
           denoising.upscale_factor = 2.0f;
           break;
         case DENOISER_UPSCALE_ULTRA_PERFORMANCE:
-          denoising.quality = DENOISER_QUALITY_FAST;
           denoising.upscale_factor = 3.0f;
           break;
       }

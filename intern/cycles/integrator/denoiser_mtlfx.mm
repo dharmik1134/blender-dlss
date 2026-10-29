@@ -173,14 +173,8 @@ bool MetalFXDenoiser::denoise_filter_color_preprocess(const DenoiseContext &cont
     return true;
   }
   
-//  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
-//  id<MTLCommandBuffer> cmd = [queue commandBuffer];
-//  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
-  
   MetalDeviceQueue *queue = static_cast<MetalDeviceQueue *>(denoiser_queue_.get());
   id<MTLComputeCommandEncoder> encoder = (id<MTLComputeCommandEncoder>) queue->native_compute_encoder();
-  
-  encoder.label = @"MetalFX Color Preprocess";
   
   [encoder setComputePipelineState: (id<MTLComputePipelineState>) color_pre_pso];
   
@@ -211,24 +205,14 @@ bool MetalFXDenoiser::denoise_filter_color_preprocess(const DenoiseContext &cont
   [encoder dispatchThreads: gridSize threadsPerThreadgroup: threadSize];
   queue->close_compute_encoder();
   
-//  [encoder endEncoding];
-//  
-//  [cmd commit];
-//  [cmd waitUntilCompleted];
-  
   return true;
 }
 
 bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
 {
-//  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
-//  id<MTLCommandBuffer> cmd = [queue commandBuffer];
-//  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
-  
+
   MetalDeviceQueue *queue = static_cast<MetalDeviceQueue *>(denoiser_queue_.get());
   id<MTLComputeCommandEncoder> encoder = (id<MTLComputeCommandEncoder>) queue->native_compute_encoder();
-  
-  encoder.label = @"MetalFX Guiding Preprocess";
   
   [encoder setComputePipelineState: (id<MTLComputePipelineState>) guiding_pre_pso];
   
@@ -242,7 +226,9 @@ bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
     context.buffer_params.get_pass_offset(PASS_DENOISING_DEPTH),
     context.pass_denoising_albedo,
     context.buffer_params.get_pass_offset(PASS_GLOSSY_COLOR),
+    /* Specular Hit Distance is the Ray Length from the primary visibility point to the secondary bounce point. */
     context.buffer_params.get_pass_offset(PASS_DENOISING_SPECULAR_HIT_DISTANCE),
+    // context.buffer_params.get_pass_offset(PASS_DENOISING_NORMAL),
     context.buffer_params.get_pass_offset(PASS_NORMAL),
     context.buffer_params.get_pass_offset(PASS_DENOISING_ROUGHNESS),
     context.buffer_params.get_pass_offset(PASS_DENOISING_BACKWARD_MOTION),
@@ -272,11 +258,6 @@ bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
   [encoder dispatchThreads: gridSize threadsPerThreadgroup: threadSize];
   queue->close_compute_encoder();
   
-//  [encoder endEncoding];
-//  
-//  [cmd commit];
-//  [cmd waitUntilCompleted];
-  
   return true;
 }
 
@@ -286,14 +267,8 @@ bool MetalFXDenoiser::denoise_filter_color_postprocess(const DenoiseContext &con
     return true;
   }
   
-//  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
-//  id<MTLCommandBuffer> cmd = [queue commandBuffer];
-//  id<MTLComputeCommandEncoder> encoder = [cmd computeCommandEncoder];
-  
   MetalDeviceQueue *queue = static_cast<MetalDeviceQueue *>(denoiser_queue_.get());
   id<MTLComputeCommandEncoder> encoder = (id<MTLComputeCommandEncoder>) queue->native_compute_encoder();
-  
-  encoder.label = @"MetalFX Color Postprocess";
   
   [encoder setComputePipelineState: (id<MTLComputePipelineState>) color_post_pso];
   
@@ -328,11 +303,6 @@ bool MetalFXDenoiser::denoise_filter_color_postprocess(const DenoiseContext &con
   [encoder dispatchThreads: gridSize threadsPerThreadgroup: threadSize];
   queue->close_compute_encoder();
   
-//  [encoder endEncoding];
-//  
-//  [cmd commit];
-//  [cmd waitUntilCompleted];
-  
   return true;
 }
 
@@ -343,8 +313,6 @@ bool MetalFXDenoiser::denoise_run(const DenoiseContext &context, const DenoisePa
   }
   
   id<MTLFXTemporalDenoisedScaler> denoiser = (id<MTLFXTemporalDenoisedScaler>) mtlfx_denoiser;
-//  id<MTLCommandQueue> queue = (id<MTLCommandQueue>) denoiser_queue_->native_queue();
-//  id<MTLCommandBuffer> command_buffer = [queue commandBuffer];
   
   MetalDeviceQueue *queue = static_cast<MetalDeviceQueue *>(denoiser_queue_.get());
   id<MTLCommandBuffer> command_buffer = (id<MTLCommandBuffer>) queue->native_command_buffer();
@@ -358,17 +326,13 @@ bool MetalFXDenoiser::denoise_run(const DenoiseContext &context, const DenoisePa
   denoiser.specularAlbedoTexture      = (id<MTLTexture>) specular_albedo_texture;
   denoiser.specularHitDistanceTexture = (id<MTLTexture>) specular_hit_distance_texture;
   denoiser.outputTexture              = (id<MTLTexture>) output_texture;
+  denoiser.depthReversed              = false;
   denoiser.jitterOffsetX              = context.pixel_jitter.x;
   denoiser.jitterOffsetY              = -context.pixel_jitter.y;
   denoiser.motionVectorScaleX         = 1.0;
   denoiser.motionVectorScaleY         = 1.0;
   
-  command_buffer.label = @"MetalFX Command Buffer";
-  
   [denoiser encodeToCommandBuffer: command_buffer];
-  
-//  [cmd commit];
-//  [cmd waitUntilCompleted];
 
   return true;
 }

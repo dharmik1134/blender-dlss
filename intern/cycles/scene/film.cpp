@@ -127,6 +127,9 @@ NODE_DEFINE(Film)
   SOCKET_BOOLEAN(denoising_pass_use_albedo_roughness_weighting,
                  "Denoising Pass Albedo Roughness Weighting",
                  true);
+  SOCKET_BOOLEAN(denoising_pass_use_world_normals,
+                 "Denoising Pass World Normals",
+                 false);
 
   return type;
 }
@@ -483,6 +486,9 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
   }
   if (denoising_pass_use_albedo_roughness_weighting) {
     kfilm->denoising_pass_options_flag |= DENOISING_PASS_USE_ALBEDO_ROUGHNESS_WEIGHTING;
+  }
+  if (denoising_pass_use_world_normals) {
+    kfilm->denoising_pass_options_flag |= DENOISING_PASS_USE_WORLD_NORMALS;
   }
 
   clear_modified();
