@@ -170,6 +170,12 @@ class Manager {
   uint meshlet_count_max_ = 0;
   /** Number of `MeshletInstance` registered; the visibility pass's instance grid. */
   uint meshlet_instance_len_ = 0;
+  /**
+   * `(batch, resource)` → first `MeshletInstance` index, for the current sync only (cleared in
+   * `begin_sync`): a pair is appended exactly once even when several passes draw it, so the
+   * instance list stays the scene's unique (mesh, object) set instead of growing per pass.
+   */
+  Map<std::pair<const Batch *, uint>, MeshletID> meshlet_instance_map_;
   /** Number of `debug_dump` calls done; capped by `DRW_DEBUG_DUMP_LIMIT`. */
   uint debug_dump_count_ = 0;
 

@@ -103,6 +103,7 @@ void Manager::begin_sync(Object *object_active)
   meshlet_len_ = 0;
   meshlet_count_max_ = 0;
   meshlet_instance_len_ = 0;
+  meshlet_instance_map_.clear_and_keep_capacity();
   /* TODO(fclem): Resize buffers if too big, but with an hysteresis threshold. */
 
   this->object_active = object_active;
@@ -750,11 +751,10 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
     return 0;
   }
   if (batch->meshlet_registered_sync_ != sync_counter_) {
-    /* Not registered in the current sync yet: copy the meshlets into the dense array once and
-     * reset the (batch, resource) instance dedup, so a re-registration in the next sync re-appends. */
+    /* Not registered in the current sync yet: copy the meshlets into the dense array once; the
+     * instance map was cleared in `begin_sync`, so the next sync re-appends. */
     batch->meshlet_registered_sync_ = sync_counter_;
     batch->meshlet_id_ = meshlet_len_;
-    batch->meshlet_instance_res_ = 0xFFFFFFFFu;
     for (const DrawMeshlet &draw_meshlet : meshlets) {
       meshlet_buf.current().get_or_resize(meshlet_len_) = draw_meshlet;
       meshlet_len_++;
@@ -763,10 +763,13 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
   /* One `MeshletInstance` per meshlet of this batch under this resource. The range is distinct
    * per (batch, resource), so a multi-material object (one resource, several batches) gets a
    * non-overlapping range per batch instead of colliding in a per-resource slot. Re-registering
-   * the same pair returns the cached range without re-appending. */
-  if (batch->meshlet_instance_res_ != resource_id.index()) {
-    batch->meshlet_instance_res_ = resource_id.index();
-    batch->meshlet_instance_first_ = meshlet_instance_len_;
+   * the same pair (e.g. the same mesh drawn by several passes) returns the cached range without
+   * re-appending, so the instance list holds each pair once per sync. */
+  MeshletID &first = meshlet_instance_map_.lookup_or_add(
+      std::pair<const Batch *, uint>(batch, resource_id.index()), meshlet_instance_len_);
+  if (first == meshlet_instance_len_) {
+    /* New pair: append. The stored value (the length before appending) is exactly the first
+     * index, so it needs no update. */
     for (uint j = 0; j < meshlet_count; j++) {
       meshlet_instance_buf.current().get_or_resize(meshlet_instance_len_) = MeshletInstance{
           batch->meshlet_id_ + j, resource_id.index()};
@@ -774,7 +777,7 @@ MeshletID Manager::meshlet_register(Batch *batch, ResourceID resource_id)
     }
     meshlet_count_max_ = max_uu(meshlet_count_max_, meshlet_count);
   }
-  return batch->meshlet_instance_first_;
+  return first;
 }
 
 bool Manager::meshlets_register_commands(detail::PassBase<command::DrawCommandBuf> &pass_base)

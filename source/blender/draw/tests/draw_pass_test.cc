@@ -754,6 +754,69 @@ static void test_draw_visibility_meshlet_redispatch()
   DRW_shaders_free();
 }
 DRAW_TEST(draw_visibility_meshlet_redispatch)
+
+static void test_meshlet_instance_dedup()
+{
+  GPU_render_begin();
+  Texture color_attachment;
+  Framebuffer framebuffer;
+  color_attachment.ensure_2d(gpu::TextureFormat::SFLOAT_32_32_32_32, int2(1));
+  framebuffer.ensure(GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(color_attachment));
+  framebuffer.bind();
+
+  float4x4 win_mat;
+  orthographic_m4(win_mat.ptr(), -1, 1, -1, 1, -1, 1);
+
+  View view("test_view");
+  view.sync(float4x4::identity(), win_mat);
+
+  Manager drw;
+
+  gpu::Batch *batch = make_meshlet_test_batch(6);
+  Batch mesh(batch, /*owns_batch=*/false);
+  mesh.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+
+  float4x4 obmat_in = math::from_scale<float4x4>(float3(0.5f)); /* In view. */
+  drw.begin_sync();
+  ResourceHandleRange handle = drw.resource_handle(obmat_in, float3(0), float3(1));
+  drw.end_sync();
+
+  Texture tex;
+  tex.ensure_2d(gpu::TextureFormat::SFLOAT_16_16_16_16, int2(1));
+
+  /* Two passes drawing the same (batch, resource): the instance list must hold the pair a
+   * single time (not once per pass), so the visibility grid and the command buffers stay sized
+   * for the scene's unique (mesh, object) set. */
+  PassMain pass_a = {"test.instance_dedup_a"};
+  pass_a.init();
+  pass_a.shader_set(GPU_shader_get_builtin_shader(GPU_SHADER_3D_IMAGE_COLOR));
+  pass_a.bind_texture("image", tex);
+  pass_a.draw(&mesh, handle);
+  Manager::SubmitDebugOutput debug_a = drw.submit_debug(pass_a, view);
+
+  PassMain pass_b = {"test.instance_dedup_b"};
+  pass_b.init();
+  pass_b.shader_set(GPU_shader_get_builtin_shader(GPU_SHADER_3D_IMAGE_COLOR));
+  pass_b.bind_texture("image", tex);
+  pass_b.draw(&mesh, handle);
+  Manager::SubmitDebugOutput debug_b = drw.submit_debug(pass_b, view);
+
+  EXPECT_EQ(drw.data_debug().meshlet_instances.size(), 1);
+
+  /* Both passes draw the shared instance. */
+  for (const Manager::SubmitDebugOutput &debug : {debug_a, debug_b}) {
+    uint drawn = 0;
+    for (const auto &cmd : debug.commands) {
+      drawn += cmd.indexed.instance_len;
+    }
+    EXPECT_EQ(drawn, 1);
+  }
+
+  GPU_batch_discard(batch);
+  GPU_render_end();
+  DRW_shaders_free();
+}
+DRAW_TEST(meshlet_instance_dedup)
 /** Exposes the view's UBOs so the visibility pass can be dispatched manually. */
 class CullingTestView : public View {
  public:

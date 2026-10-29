@@ -53,14 +53,6 @@ struct Batch {
    * the manager's current sync counter.
    */
   MeshletID meshlet_id_ = 0;
-  /**
-   * The last (batch, resource) pair registered into the instance buffer, and its first
-   * `MeshletInstance` index. Valid while #meshlet_registered_sync_ matches the manager's sync
-   * counter; used to skip re-appending the same pair when a batch is registered for a resource
-   * more than once (e.g. several prototypes compacting into one group).
-   */
-  uint meshlet_instance_res_ = 0;
-  MeshletID meshlet_instance_first_ = 0;
 
  public:
   MEM_CXX_CLASS_ALLOC_FUNCS("Batch")
