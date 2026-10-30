@@ -19,9 +19,10 @@ Workload tests use real scenes from the benchmarks directory:
 Studio tests (category ``openexr_studio``) use pre-rendered 3840x2160 fixtures, without rendering at test time:
 
 - ``openexr_studio/<name>/frame_0001.exr``: a lossless, all-float32, single-part master
-  with at least 124 channels: lighting/data passes, Cryptomatte object, material and asset (depth 6),
-  denoising data and lights/world light groups. Load the master outside the timer, then measure
+  with at least 68 channels: beauty, representative diffuse/glossy lighting, depth, normals and
+  Cryptomatte object, material and asset (depth 6). Load the master outside the timer, then measure
   multilayer DWAA half, ZIP half, PIZ half and ZIP float writing and reading separately.
+  The compact asset omits auxiliary passes from the original 124-channel workload; their timings are not equivalent.
 - A 100-file ZIP-half repeat test: load the same master outside the timer, write 100 distinct output files,
   and fully decode each file before deleting it. Report total write + decode time, not fixture loading time.
   This repeats identical image content; it is not a varying-frame shot.
@@ -29,9 +30,10 @@ Studio tests (category ``openexr_studio``) use pre-rendered 3840x2160 fixtures, 
   decode-only and sequencer playback of fixed 4K sequences. The first traversal warms caches; the second is scored.
   Supply the same sequence files to every build. Fixture creation is separate and untimed.
 
-These are heavyweight tests: one decoded 124-channel 4K master needs about 4 GB of pixel storage.
+These are heavyweight tests: one decoded 68-channel 4K master needs about 2.3 GB of pixel storage.
 An untimed fixture-only engine loads the original passes into Blender's RenderResult; it does no scene rendering.
 Channel counts are read from the written EXR header, not assumed; scene view layers can add more channels.
+Explicit scene capture still exports the full pass set; a master can be reduced to the desired pass subset afterward.
 Demo scenes and their textures must be supplied separately; they are not bundled with these tests.
 The benchmark framework reports each codec and operation separately from the synthetic tests.
 
@@ -75,6 +77,11 @@ STUDIO_FORMATS = (
     ("dwaa_half", "DWAA", "16"), ("zip_half", "ZIP", "16"),
     ("piz_half", "PIZ", "16"), ("zip_float", "ZIP", "32"),
 )
+STUDIO_COMPACT_PASSES = (
+    "Combined", "Depth", "Normal",
+    "Diffuse Color", "Diffuse Direct", "Diffuse Indirect",
+    "Glossy Color", "Glossy Direct", "Glossy Indirect", "Emission", "Environment",
+) + tuple(f"Crypto{kind}{index:02d}" for kind in ("Object", "Material", "Asset") for index in range(3))
 SEQUENCE_FORMATS = (("piz_half", "PIZ", "16"), ("dwaa_half", "DWAA", "16"))
 STUDIO_SAMPLES = 8
 SHOT_LENGTH = 100
@@ -390,19 +397,32 @@ def _studio_fixture_scene():
     return scene
 
 
-def _load_studio_fixture(filepath, args):
+def _load_studio_fixture(filepath, args, *, pass_names=None):
     import bpy
 
     header = _studio_header(filepath)
     percent = args.get("percent", 100)
     if (header["width"], header["height"]) != (3840 * percent // 100, 2160 * percent // 100):
         raise ValueError(f"Expected a {percent}% 4K master: {filepath}")
-    if header["channels"] < 124 or header["float_channels"] != header["channels"]:
-        raise ValueError(f"Studio masters require at least 124 float32 channels: {filepath}")
+    if header["channels"] < 68 or header["float_channels"] != header["channels"]:
+        raise ValueError(f"Studio masters require at least 68 float32 channels: {filepath}")
     if header.get("compression") not in {0, 1, 2, 3, 4}:
         raise ValueError(f"Studio masters must use lossless NONE/RLE/ZIPS/ZIP/PIZ compression: {filepath}")
+    render_passes = header["passes"]
+    required = set(STUDIO_COMPACT_PASSES)
+    missing = required - {render_pass["name"] for render_pass in render_passes}
+    if missing:
+        raise ValueError(f"Studio master is missing required render passes: {sorted(missing)}")
+    if pass_names is not None:
+        requested = set(pass_names)
+        missing = requested - {render_pass["name"] for render_pass in render_passes}
+        if missing:
+            raise ValueError(f"Requested render passes are missing: {sorted(missing)}")
+        if not required.issubset(requested):
+            raise ValueError("Selected studio passes must preserve the compact production pass set")
+        render_passes = [render_pass for render_pass in render_passes if render_pass["name"] in requested]
     scene = bpy.context.scene
-    layer_names = {render_pass["layer"] for render_pass in header["passes"]}
+    layer_names = {render_pass["layer"] for render_pass in render_passes}
     if not layer_names:
         raise ValueError(f"Studio master contains no named render passes: {filepath}")
     for name in sorted(layer_names):
@@ -423,7 +443,7 @@ def _load_studio_fixture(filepath, args):
 
         def render(self, depsgraph):
             nonlocal loaded
-            for render_pass in header["passes"]:
+            for render_pass in render_passes:
                 channel_id = render_pass["chan_id"]
                 self.add_pass(render_pass["name"], len(channel_id), channel_id, layer=render_pass["layer"])
             result = self.begin_result(0, 0, header["width"], header["height"])
