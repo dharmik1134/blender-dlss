@@ -491,11 +491,19 @@ static bool rna_idproperty_verify_valid(PointerRNA *ptr, PropertyRNA *prop, IDPr
       }
       break;
     case IDP_GROUP:
-    case IDP_ID:
+    case IDP_ID: {
       if (prop->type != PROP_POINTER) {
         return false;
       }
+      const PointerPropertyRNA *pprop = reinterpret_cast<const PointerPropertyRNA *>(prop);
+      if (const StructRNA *expected_type = pprop->pointer_type) {
+        /* Type should not be one of the struct-types (like CurveMapping). */
+        if (IDP_struct_type_find_by_rna_identifier(RNA_struct_identifier(expected_type))) {
+          return false;
+        }
+      }
       break;
+    }
     IDP_ANY_STRUCT_TYPE_CASE: {
       if (prop->type != PROP_POINTER) {
         return false;
