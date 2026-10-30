@@ -92,6 +92,11 @@ if(WITH_ALEMBIC)
   find_package(Alembic)
 endif()
 
+if(WITH_OPENSUBDIV)
+  find_package(OpenSubdiv)
+endif()
+add_bundled_libraries(opensubdiv/lib)
+
 if(WITH_USD)
   find_package(pxr REQUIRED CONFIG)
   get_filename_component(USD_LIBRARY_DIR ${PXR_usd_LIBRARY} DIRECTORY)
@@ -113,11 +118,6 @@ if(WITH_MATERIALX)
   set_and_warn_library_found("MaterialX" MaterialX_FOUND WITH_MATERIALX)
 endif()
 add_bundled_libraries(materialx/lib)
-
-if(WITH_OPENSUBDIV)
-  find_package(OpenSubdiv)
-endif()
-add_bundled_libraries(opensubdiv/lib)
 
 if(WITH_CODEC_SNDFILE)
   find_package(SndFile)
