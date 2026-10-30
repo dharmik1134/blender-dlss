@@ -713,6 +713,13 @@ static bool transform_modal_item_poll(const wmOperator *op, int value)
       }
       break;
     }
+    case TFM_MODAL_PRECISION: {
+      /* Time translate uses the mouse position directly, precision has no effect. */
+      if (t->mode_info == &TransMode_timetranslate) {
+        return false;
+      }
+      break;
+    }
     case TFM_MODAL_INSERTOFS_TOGGLE_DIR:
     case TFM_MODAL_NODE_ATTACH_ON:
     case TFM_MODAL_NODE_ATTACH_OFF:
