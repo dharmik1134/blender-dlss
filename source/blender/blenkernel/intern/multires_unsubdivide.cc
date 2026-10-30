@@ -776,6 +776,10 @@ static bool multires_unsubdivide_extract_single_grid_from_face_edge(
         else {
           ok = false;
         }
+        /* Without an edge #edge_step doesn't advance, so the next vertex can't be found. */
+        if (edge_x == nullptr && grid_x + 1 < grid_iteration_max_steps) {
+          ok = false;
+        }
         edge_x = edge_step(current_vertex_x, edge_x, &current_vertex_x);
       }
       else {
@@ -792,6 +796,10 @@ static bool multires_unsubdivide_extract_single_grid_from_face_edge(
       }
     }
 
+    /* Same for the next row. */
+    if (edge_y == nullptr && grid_y + 1 < grid_iteration_max_steps) {
+      ok = false;
+    }
     edge_y = edge_step(current_vertex_y, edge_y, &current_vertex_y);
     current_vertex_x = current_vertex_y;
 
