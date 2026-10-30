@@ -1517,7 +1517,7 @@ class NodeTreeMainUpdater {
         for (const bNodeSocket *socket : node->input_sockets()) {
           input_ancestors[socket->index_in_all_inputs()] =
               (node->type_legacy == SH_NODE_OUTPUT_MATERIAL &&
-               StringRefNull(socket->identifier) == "Surface") ?
+               socket->identifier_ustr() == "Surface"_ustr) ?
                   ShaderNodeAncestorFlags::ShaderMaterialOutput :
                   ShaderNodeAncestorFlags::OtherOutput;
         }
@@ -1537,19 +1537,18 @@ class NodeTreeMainUpdater {
         node_flags |= ShaderNodeAncestorFlags::ShaderToRGB;
       }
       else if (node->type_legacy == SH_NODE_LIGHT_ACCUMULATION) {
-        /* Reset,
-         * we only care about what a lighting node reaches before passing through Light
-         * Accumulation. */
+        /* Reset. We only care about what a lighting node reaches before passing through
+         * LightAccumulation. */
         node_flags = ShaderNodeAncestorFlags::None;
       }
 
       for (const bNodeSocket *socket : node->input_sockets()) {
         ShaderNodeAncestorFlags &socket_flags = input_ancestors[socket->index_in_all_inputs()];
         socket_flags = node_flags;
-        if (node->type_legacy == SH_NODE_LIGHT_ACCUMULATION && ELEM(StringRefNull(socket->name),
-                                                                    "Diffuse Color",
-                                                                    "Glossy Color",
-                                                                    "Transmission Color"))
+        if (node->type_legacy == SH_NODE_LIGHT_ACCUMULATION && ELEM(socket->identifier_ustr(),
+                                                                    "Diffuse Color"_ustr,
+                                                                    "Glossy Color"_ustr,
+                                                                    "Transmission Color"_ustr))
         {
           socket_flags |= ShaderNodeAncestorFlags::LightAccumulationColor;
         }
@@ -1583,28 +1582,28 @@ class NodeTreeMainUpdater {
   const char *shader_tree_link_error(bNodeLink &link,
                                      const Span<ShaderNodeAncestorFlags> input_ancestors)
   {
-    const bNode &node = *link.fromnode;
-    if (!is_lighting_node(node)) {
+    const bNode &from_node = *link.fromnode;
+    if (!is_lighting_node(from_node)) {
       return nullptr;
     }
-    const ShaderNodeAncestorFlags flags = input_ancestors[link.tosock->index_in_all_inputs()];
-    if (bool(flags & ShaderNodeAncestorFlags::ShaderToRGB)) {
+    const ShaderNodeAncestorFlags to_flags = input_ancestors[link.tosock->index_in_all_inputs()];
+    if (bool(to_flags & ShaderNodeAncestorFlags::ShaderToRGB)) {
       return TIP_("Shader To RGB can't evaluate Lighting nodes");
     }
-    if (node.type_legacy == SH_NODE_LIGHT_ACCUMULATION) {
-      if (bool(flags & ShaderNodeAncestorFlags::OtherOutput)) {
+    if (from_node.type_legacy == SH_NODE_LIGHT_ACCUMULATION) {
+      if (bool(to_flags & ShaderNodeAncestorFlags::OtherOutput)) {
         return TIP_("Light Accumulation can only be used for the Material Output Surface");
       }
     }
     else {
-      if (bool(flags & (ShaderNodeAncestorFlags::ShaderMaterialOutput |
-                        ShaderNodeAncestorFlags::OtherOutput)))
+      if (bool(to_flags & (ShaderNodeAncestorFlags::ShaderMaterialOutput |
+                           ShaderNodeAncestorFlags::OtherOutput)))
       {
         return TIP_(
             "Lighting nodes must be connected to the Light sockets of a Light Accumulation node "
             "before reaching an output");
       }
-      if (bool(flags & ShaderNodeAncestorFlags::LightAccumulationColor)) {
+      if (bool(to_flags & ShaderNodeAncestorFlags::LightAccumulationColor)) {
         return TIP_(
             "Lighting nodes can't be connected to the Color sockets of a Light Accumulation node");
       }
