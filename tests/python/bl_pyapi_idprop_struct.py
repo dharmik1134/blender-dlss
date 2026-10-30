@@ -193,6 +193,37 @@ class TestIdPropertyStruct(unittest.TestCase):
         self.assertNotIn("x", scene.keys())
         self.assertEqual(len(custom_props), 0)
 
+    def test_custom_property_path(self):
+        """Struct types are accessible with `["name"]`, like other RNA defined properties."""
+        scene = bpy.context.scene
+        props = scene.idp_struct_test
+        _ = props.curve
+        _ = props.ramp
+        _ = props.profile
+        _ = props.inner.curve
+
+        for name, rna_type in (
+                ("curve", bpy.types.CurveMapping),
+                ("ramp", bpy.types.ColorRamp),
+                ("profile", bpy.types.CurveProfile),
+        ):
+            path = '["{:s}"]'.format(name)
+            value = getattr(props, name)
+            self.assertIsInstance(scene.path_resolve("idp_struct_test" + path), rna_type)
+            self.assertEqual(scene.path_resolve("idp_struct_test" + path), value)
+            self.assertEqual(props.path_resolve(path), value)
+            self.assertEqual(props[name], value)
+        self.assertEqual(scene.path_resolve('idp_struct_test.inner["curve"]'), props.inner.curve)
+
+        # The resolved struct is the same data as the one accessed through the RNA property.
+        scene.path_resolve('idp_struct_test["curve"]').curves[0].points[0].location = (0.0, 0.4)
+        self.assertAlmostEqual(props.curve.curves[0].points[0].location[1], 0.4)
+
+        # Struct types can't be replaced through the custom property API.
+        with self.assertRaisesRegex(TypeError, "Cannot assign"):
+            props["curve"] = None
+        self.assertIsInstance(props.curve, bpy.types.CurveMapping)
+
     def test_unsupported_pointer_property_type(self):
         """PointerProperty only allows ID, PropertyGroup, or registered struct types."""
         import io
