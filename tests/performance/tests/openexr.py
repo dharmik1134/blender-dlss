@@ -18,18 +18,18 @@ Workload tests use real scenes from the benchmarks directory:
 
 Studio tests (category ``openexr_studio``) use pre-rendered 3840x2160 fixtures, without rendering at test time:
 
-- ``openexr_studio/<name>/frame_{0001,0034,0067,0100}.exr``: lossless, all-float32, single-part masters
+- ``openexr_studio/<name>/frame_0001.exr``: a lossless, all-float32, single-part master
   with at least 124 channels: lighting/data passes, Cryptomatte object, material and asset (depth 6),
-  denoising data and lights/world light groups. Load the first master outside the timer, then measure
+  denoising data and lights/world light groups. Load the master outside the timer, then measure
   multilayer DWAA half, ZIP half, PIZ half and ZIP float writing and reading separately.
-  The first master enables single-frame tests; supplying all four also enables the shot test.
-- A 100-frame ZIP-half shot: load the four masters outside the timer, cycle through 100 distinct output files,
+- A 100-file ZIP-half repeat test: load the same master outside the timer, write 100 distinct output files,
   and fully decode each file before deleting it. Report total write + decode time, not fixture loading time.
+  This repeats identical image content; it is not a varying-frame shot.
 - ``openexr_sequence/<name>/{piz_half,dwaa_half}/frame_0001.exr`` through ``frame_0048.exr``:
   decode-only and sequencer playback of fixed 4K sequences. The first traversal warms caches; the second is scored.
   Supply the same sequence files to every build. Fixture creation is separate and untimed.
 
-These are heavyweight tests: four decoded 124-channel 4K masters alone need about 16 GB of pixel storage.
+These are heavyweight tests: one decoded 124-channel 4K master needs about 4 GB of pixel storage.
 An untimed fixture-only engine loads the original passes into Blender's RenderResult; it does no scene rendering.
 Channel counts are read from the written EXR header, not assumed; scene view layers can add more channels.
 Demo scenes and their textures must be supplied separately; they are not bundled with these tests.
@@ -78,7 +78,7 @@ STUDIO_FORMATS = (
 SEQUENCE_FORMATS = (("piz_half", "PIZ", "16"), ("dwaa_half", "DWAA", "16"))
 STUDIO_SAMPLES = 8
 SHOT_LENGTH = 100
-SHOT_DISTINCT = 4
+SHOT_DISTINCT = 1
 STUDIO_FIXTURE_FRAMES = (1, 34, 67, 100)
 SEQUENCE_LENGTH = 48
 
@@ -717,8 +717,8 @@ if api is not None:
             self.depth = depth
 
         def name(self):
-            case = f"multilayer_{self.label}" if self.label else "shot_100_zip_half"
-            return f"{self.directory.name}_4k_{case}_{self.operation}"
+            case = f"multilayer_{self.label}_{self.operation}" if self.label else "repeat_100_zip_half"
+            return f"{self.directory.name}_4k_{case}"
 
         def category(self):
             return "openexr_studio"
@@ -759,8 +759,7 @@ def generate(env):
         if (directory / "frame_0001.exr").is_file():
             tests += [OpenEXRStudioTest(directory, operation, label, codec, depth)
                       for label, codec, depth in STUDIO_FORMATS for operation in ("write", "read")]
-            if all((directory / f"frame_{frame:04d}.exr").is_file() for frame in STUDIO_FIXTURE_FRAMES):
-                tests.append(OpenEXRStudioTest(directory, "shot"))
+            tests.append(OpenEXRStudioTest(directory, "shot"))
     for directory in sorted((env.benchmarks_dir / "openexr_sequence").glob("*/*")):
         if directory.is_dir() and directory.name in {label for label, _, _ in SEQUENCE_FORMATS}:
             tests += [OpenEXRPlaybackTest(directory, operation) for operation in ("decode", "sequencer")]
