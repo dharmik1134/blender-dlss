@@ -655,6 +655,34 @@ bool BKE_colorband_element_remove(ColorBand *coba, int index)
   return true;
 }
 
+bool BKE_colorband_equals(const ColorBand *a_ptr, const ColorBand *b_ptr)
+{
+  const ColorBand &a = *a_ptr;
+  const ColorBand &b = *b_ptr;
+  if (a.tot != b.tot) {
+    return false;
+  }
+  if (a.ipotype != b.ipotype) {
+    return false;
+  }
+  if (a.ipotype_hue != b.ipotype_hue) {
+    return false;
+  }
+  if (a.color_mode != b.color_mode) {
+    return false;
+  }
+  for (const int i : IndexRange(a.tot)) {
+    const CBData &a_data = a.data[i];
+    const CBData &b_data = b.data[i];
+    if (a_data.r != b_data.r || a_data.g != b_data.g || a_data.b != b_data.b ||
+        a_data.a != b_data.a || a_data.pos != b_data.pos)
+    {
+      return false;
+    }
+  }
+  return true;
+}
+
 void BKE_colorband_foreach_working_space_color(ColorBand *coba,
                                                const IDTypeForeachColorFunctionCallback &fn)
 {
@@ -688,32 +716,10 @@ static void idp_struct_colorband_blend_read(BlendDataReader *reader, void **data
   BLO_read_struct(reader, ColorBand, data_p);
 }
 
-static bool idp_struct_colorband_equals(const void *a_v, const void *b_v)
+static bool idp_struct_colorband_equals(const void *a, const void *b)
 {
-  const ColorBand &a = *static_cast<const ColorBand *>(a_v);
-  const ColorBand &b = *static_cast<const ColorBand *>(b_v);
-  if (a.tot != b.tot) {
-    return false;
-  }
-  if (a.ipotype != b.ipotype) {
-    return false;
-  }
-  if (a.ipotype_hue != b.ipotype_hue) {
-    return false;
-  }
-  if (a.color_mode != b.color_mode) {
-    return false;
-  }
-  for (const int i : IndexRange(a.tot)) {
-    const CBData &a_data = a.data[i];
-    const CBData &b_data = b.data[i];
-    if (a_data.r != b_data.r || a_data.g != b_data.g || a_data.b != b_data.b ||
-        a_data.a != b_data.a || a_data.pos != b_data.pos)
-    {
-      return false;
-    }
-  }
-  return true;
+  return BKE_colorband_equals(static_cast<const ColorBand *>(a),
+                              static_cast<const ColorBand *>(b));
 }
 
 static const IDPropertyStructTypeInfo idp_struct_type_colorband = {
