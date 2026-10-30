@@ -11,9 +11,13 @@ with each EXR codec and read back, following ``tests/python/bl_imbuf_save.py`` (
 Workload tests use real scenes from the benchmarks directory:
 
 - ``openexr_render/<name>/<name>.blend``: render with Cycles on the CPU at low samples (not timed), then
-  time saving the render result as a multi-layer EXR and reading it back.
+  time saving the render result as multi-layer ZIP (32-bit) and single-image ZIP, PIZ and DWAA (16-bit)
+  EXRs and reading them back. These match the studio workloads measured with Lone Monk and Italian Flat.
 - ``openexr_textures/<name>/<name>.blend``: time decoding the EXR images used by the file
   (packed or external), with Blender's pixel copy reported separately.
+
+Demo scenes and their textures must be supplied separately; they are not bundled with these tests.
+The benchmark framework reports each codec and operation separately from the synthetic tests.
 
 The same code can run outside the benchmark framework, e.g. for A/B comparisons of two builds:
 
@@ -32,6 +36,10 @@ except ImportError:
 # (codec, color depth). HTJ2K uses OpenJPH; the other codecs use OpenEXR, libdeflate and Imath.
 SYNTHETIC_CASES = (
     ("ZIP", "16"), ("ZIP", "32"), ("PIZ", "16"), ("DWAA", "16"), ("DWAB", "16"), ("HTJ2K", "16"), ("HTJ2K", "32"),
+)
+# (codec, color depth, multilayer) for real render outputs.
+RENDER_CASES = (
+    ("ZIP", "32", True), ("ZIP", "16", False), ("PIZ", "16", False), ("DWAA", "16", False),
 )
 SYNTHETIC_SIZE = 2048
 REPEATS = 5
@@ -135,15 +143,20 @@ def _render(samples):
     return scene, bpy.data.images["Render Result"]
 
 
-def _run_render(args):
+def _save_render(scene, result_image, args):
     import tempfile
 
-    scene, result_image = _render(args.get("samples", RENDER_SAMPLES))
-    _set_exr_format(scene.render.image_settings, "ZIP", "32", multilayer=True)
+    _set_exr_format(scene.render.image_settings, args.get("codec", "ZIP"), args.get("depth", "32"),
+                    multilayer=args.get("multilayer", True))
     with tempfile.TemporaryDirectory() as tmp:
         result = _save_and_load(result_image, scene, f"{tmp}/render.exr",
                                 args.get("repeats", REPEATS), args.get("warmup", WARMUP))
     return result
+
+
+def _run_render(args):
+    scene, result_image = _render(args.get("samples", RENDER_SAMPLES))
+    return _save_render(scene, result_image, args)
 
 
 def _run_textures(args):
@@ -220,11 +233,16 @@ if api is not None:
             return result
 
     class OpenEXRWorkloadTest(api.Test):
-        def __init__(self, filepath, operation):
+        def __init__(self, filepath, operation, codec="ZIP", depth="32", multilayer=True):
             self.filepath = filepath
             self.operation = operation
+            self.codec = codec
+            self.depth = depth
+            self.multilayer = multilayer
 
         def name(self):
+            if self.operation.startswith("render_") and not self.multilayer:
+                return f"{self.filepath.stem}_single_{self.codec.lower()}_{self.depth}bit_{self.operation}"
             return f"{self.filepath.stem}_{self.operation}"
 
         def category(self):
@@ -233,7 +251,8 @@ if api is not None:
         def run(self, env, device_id, gpu_backend):
             function = {"render_write": _run_render_write, "render_read": _run_render_read,
                         "textures_decode": _run_textures_decode}[self.operation]
-            result, _ = env.run_in_blender(function, {}, [str(self.filepath)])
+            args = {"codec": self.codec, "depth": self.depth, "multilayer": self.multilayer}
+            result, _ = env.run_in_blender(function, args, [str(self.filepath)])
             return result
 
 
@@ -241,7 +260,8 @@ def generate(env):
     tests = [OpenEXRSyntheticTest(codec, depth, operation)
              for codec, depth in SYNTHETIC_CASES for operation in ("write", "read")]
     for filepath in env.find_blend_files("openexr_render/*"):
-        tests += [OpenEXRWorkloadTest(filepath, "render_write"), OpenEXRWorkloadTest(filepath, "render_read")]
+        tests += [OpenEXRWorkloadTest(filepath, operation, codec, depth, multilayer)
+                  for codec, depth, multilayer in RENDER_CASES for operation in ("render_write", "render_read")]
     for filepath in env.find_blend_files("openexr_textures/*"):
         tests.append(OpenEXRWorkloadTest(filepath, "textures_decode"))
     return tests
@@ -259,7 +279,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True)
     parser.add_argument("--synthetic", action="store_true", help="Run all synthetic codec cases")
-    parser.add_argument("--render", action="store_true", help="Render the open file and time multi-layer EXR I/O")
+    parser.add_argument("--render", action="store_true", help="Render once and time all studio EXR codec cases")
     parser.add_argument("--textures", action="store_true", help="Time decoding the open file's EXR images")
     parser.add_argument("--repeats", type=int, default=REPEATS)
     parser.add_argument("--warmup", type=int, default=WARMUP)
@@ -277,7 +297,11 @@ def main():
     if args.textures:
         output["results"]["textures"] = _run_textures(options)
     if args.render:
-        output["results"]["render_multilayer_zip_32bit"] = _run_render(options)
+        scene, result_image = _render(args.samples)
+        for codec, depth, multilayer in RENDER_CASES:
+            label = "multilayer" if multilayer else "single"
+            output["results"][f"render_{label}_{codec.lower()}_{depth}bit"] = _save_render(
+                scene, result_image, dict(options, codec=codec, depth=depth, multilayer=multilayer))
     with open(args.output, "w", encoding="utf-8") as stream:
         json.dump(output, stream, indent=2)
 
