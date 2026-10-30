@@ -771,6 +771,12 @@ struct Block {
   wmOperator *ui_operator = nullptr;
   bool ui_operator_free = false;
 
+  /* Region pixels, as passed to the menu background draw. */
+  rcti drawn_rect = {};
+  int drawn_corners = CNR_ALL;
+  float drawn_radius = 0.0f;
+  bool drawn_valid = false;
+
   /** XXX hack for dynamic operator enums */
   void *evil_C = nullptr;
 

@@ -16,6 +16,10 @@
 #define RGBA(c) {((c) >> 24) & 0xff, ((c) >> 16) & 0xff, ((c) >> 8) & 0xff, (c) & 0xff}
 #define RGB(c)  {((c) >> 16) & 0xff, ((c) >> 8) & 0xff, (c) & 0xff}
 
+#define BLUR_DEFAULTS \
+  .enable = 1, .radius = 12.0f, .saturation = 1.5f, \
+  .brightness = 1.0f, .dispersion = 0.015f, .noise = 0.02f
+
 // TODO(Tri): Increase roundness
 const bTheme U_theme_default = {
   .name = "Default",
@@ -224,7 +228,7 @@ const bTheme U_theme_default = {
       .outline = RGBA(0x242424ff),
       .outline_sel = RGBA(0x242424ff),
       .inner = RGBA(0x151813bf),
-      .inner_sel = RGBA(0x4772b3bf), // Change the rest of selected (0x4772b3ff) in blurred widgets?
+      .inner_sel = RGBA(0x4772b3bf), // Change the rest of `selected` (0x4772b3ff) in blurred widgets?
       .item = RGBA(0x181818a6),
       .text = RGBA(0xd9d9d9ff),
       .text_sel = RGBA(0xffffffff),
@@ -447,7 +451,6 @@ const bTheme U_theme_default = {
     .title = RGBA(0xffffffff),
     .text = RGBA(0xe6e6e6ff),
     .text_hi = RGBA(0xffffffff),
-    // TODO(Tri): Blur here?
     .header = RGBA(0x30303099),
     .header_text = RGBA(0xeeeeeeff),
     .header_text_hi = RGBA(0xffffffff),
@@ -456,6 +459,7 @@ const bTheme U_theme_default = {
     .outline_width = 1,
     .facedot_size = 4,
     .row_alternate = RGBA(0xffffff04),
+    .overlap_blur = {BLUR_DEFAULTS},
   },
   .space_graph = {
     .back = RGBA(0x30303000),

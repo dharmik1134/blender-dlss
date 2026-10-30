@@ -1166,6 +1166,7 @@ class PreferenceThemeWidgetBlurPanel:
         ui = context.preferences.themes[0].user_interface
         widget_style = getattr(ui, self.wcol)
         layout = self.layout
+
         layout.use_property_split = True
 
         col = layout.column(align=True)

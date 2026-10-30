@@ -46,8 +46,9 @@ void button_func_pushed_state_set(Button *but, std::function<bool(const Button &
 bool region_has_pie_menu(const ARegion *region);
 /** False for block-less floating regions (tooltips). */
 bool region_has_blocks(const ARegion *region);
-/** Get the rect of the first block of a popup \a region, in region pixels. */
-bool region_popup_rect(const ARegion *region, rcti *r_rect);
+/** Exact geometry the popup background was last drawn with (region pixels).
+ * \a r_corners is ordered bottom-left, bottom-right, top-right, top-left (1 = rounded). */
+bool region_popup_mask(const ARegion *region, rcti *r_rect, float r_corners[4], float *r_radius);
 
 /**
  * Template generating a freeing callback matching the #uiButArgNFree signature, for data created

@@ -32,8 +32,9 @@ FRAGMENT_OUT(0, float4, fragColor)
 PUSH_CONSTANT(float4x4, ModelViewProjectionMatrix)
 PUSH_CONSTANT(float4, material) /* x: saturation, y: brightness, z: noise */
 PUSH_CONSTANT(float4, material2) /* x: dispersion, y: shadow alpha threshold */
-PUSH_CONSTANT(float4, mask_rect) /* Panel rect in region pixels: center.xy, half-size.zw. */
+PUSH_CONSTANT(float4, mask_rect) /* Panel center in window pixels (xy), half-size (zw). */
 PUSH_CONSTANT(float4, mask_info) /* x: corner radius px, y: use rect (0/1), zw: region size px. */
+PUSH_CONSTANT(float4, mask_corners)
 PUSH_CONSTANT(float4, blur_clamp)
 PUSH_CONSTANT(float4, rect_geom)
 PUSH_CONSTANT(float4, rect_icon)

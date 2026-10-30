@@ -10,10 +10,23 @@ float panel_mask(float2 t, float a)
   if (mask_info.y > 0.5f) {
     /* Rounded-rect coverage of the panel for *floating regions*, so the soft shadow
      * around it (which is also stored in the region alpha) never gets touched. */
-    float2 p = t * mask_info.zw;
-    float2 q = abs(p - mask_rect.xy) - (mask_rect.zw - mask_info.x);
-    float d = length(max(q, 0.0f)) + min(max(q.x, q.y), 0.0f) - mask_info.x;
-    return clamp(0.5f - d, 0.0f, 1.0f);
+    float2 offset_from_center = gl_FragCoord.xy - mask_rect.xy;
+    float2 half_size = mask_rect.zw;
+    float corner_radius = mask_info.x;
+
+    /* Per-corner enable flags: x bottom-left, y bottom-right, z top-right, w top-left. */
+    bool is_left = offset_from_center.x < 0.0f;
+    bool is_bottom = offset_from_center.y < 0.0f;
+    float corner_enabled = is_left ? (is_bottom ? mask_corners.x : mask_corners.w) :
+                                     (is_bottom ? mask_corners.y : mask_corners.z);
+    float active_radius = corner_radius * corner_enabled;
+
+    /* Signed distance to a rounded box (negative inside). */
+    float2 corner_offset = abs(offset_from_center) - (half_size - active_radius);
+    float distance_to_edge = length(max(corner_offset, 0.0f)) +
+                             min(max(corner_offset.x, corner_offset.y), 0.0f) - active_radius;
+    /* Half-pixel anti-aliasing. */
+    return clamp(0.5f - distance_to_edge, 0.0f, 1.0f);
   }
   /* TODO(Tri): TEMP HACK, only used for *overlapping regions* (sidebars, toolbars).
    * The region alpha holds both the panel and its drop shadow, and we can't tell

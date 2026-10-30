@@ -3404,6 +3404,29 @@ static void widget_softshadow(const rcti *rect, int roundboxalign, const float r
   draw_dropshadow(&shadow_rect, radin, shadow_width, 1.0f, shadow_alpha);
 }
 
+static int menu_back_roundbox_align(const int block_flag, const int direction)
+{
+  int align = CNR_ALL;
+  /* menu is 2nd level or deeper */
+  if (block_flag & BLOCK_POPUP) {
+    // rect->ymin -= 4.0;
+    // rect->ymax += 4.0;
+    return align;
+  }
+  if (direction & (UI_DIR_DOWN | UI_DIR_UP)) {
+    align = (direction & UI_DIR_DOWN) ? (CNR_BOTTOM_RIGHT | CNR_BOTTOM_LEFT) :
+                                        (CNR_TOP_LEFT | CNR_TOP_RIGHT);
+    if (direction & UI_DIR_LEFT) {
+      align |= (CNR_TOP_RIGHT | CNR_BOTTOM_RIGHT);
+    }
+    if (direction & UI_DIR_RIGHT) {
+      align |= (CNR_TOP_LEFT | CNR_BOTTOM_LEFT);
+    }
+  }
+
+  return align;
+}
+
 static void widget_menu_back(uiWidgetColors *wcol,
                              const rcti *rect,
                              const int block_flag,
@@ -3411,30 +3434,9 @@ static void widget_menu_back(uiWidgetColors *wcol,
                              const float zoom)
 {
   WidgetBase wtb;
-  int roundboxalign = CNR_ALL;
-
   widget_init(&wtb);
 
-  /* menu is 2nd level or deeper */
-  if (block_flag & BLOCK_POPUP) {
-    // rect->ymin -= 4.0;
-    // rect->ymax += 4.0;
-  }
-  else if (direction & (UI_DIR_DOWN | UI_DIR_UP)) {
-    if (direction & UI_DIR_DOWN) {
-      roundboxalign = (CNR_BOTTOM_RIGHT | CNR_BOTTOM_LEFT);
-    }
-    else {
-      roundboxalign = (CNR_TOP_LEFT | CNR_TOP_RIGHT);
-    }
-    /* Corner rounding based on secondary direction. */
-    if (direction & UI_DIR_LEFT) {
-      roundboxalign |= (CNR_TOP_RIGHT | CNR_BOTTOM_RIGHT);
-    }
-    if (direction & UI_DIR_RIGHT) {
-      roundboxalign |= (CNR_TOP_LEFT | CNR_BOTTOM_LEFT);
-    }
-  }
+  const int roundboxalign = menu_back_roundbox_align(block_flag, direction);
 
   GPU_blend(GPU_BLEND_ALPHA);
   const float radius = widget_radius_from_zoom(zoom, wcol);
@@ -5953,12 +5955,15 @@ void draw_menu_back(uiStyle * /*style*/, Block *block, const rcti *rect)
   wt->state(wt, &STATE_INFO_NULL, EmbossType::Undefined);
   if (block) {
     const float zoom = 1.0f / block->aspect;
-    wt->draw_block(&wt->wcol,
-                   rect,
-                   block->flag,
-                   block->alert_level == BlockAlertLevel::None ? block->direction :
-                                                                 char(UI_DIR_DOWN),
-                   zoom);
+    const int direction = block->alert_level == BlockAlertLevel::None ? block->direction :
+                                                                        char(UI_DIR_DOWN);
+    wt->draw_block(&wt->wcol, rect, block->flag, direction, zoom);
+
+    block->drawn_rect = *rect;
+    block->drawn_corners = menu_back_roundbox_align(block->flag, direction);
+    block->drawn_radius = widget_radius_from_zoom(zoom, &wt->wcol);
+    block->drawn_valid = true;
+
     if (block->alert_level != BlockAlertLevel::None) {
       draw_dialog_alert(block, rect);
     }

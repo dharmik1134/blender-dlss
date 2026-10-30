@@ -696,6 +696,7 @@ Vector<rcti> g_blended_since_capture;
 struct BackdropBlurParams {
   float radius, saturation, brightness, dispersion, noise;
   float corner_radius = 0.0f;
+  float corners[4] = {1, 1, 1, 1};
 };
 
 static BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w)
@@ -952,9 +953,14 @@ static void wm_draw_region_backdrop_blur(
 
   float mask_rect[4] = {0, 0, 0, 0};
   float mask_info[4] = {0.0f, 0.0f, float(reg_size.x), float(reg_size.y)};
+  float mask_corners[4] = {p.corners[0], p.corners[1], p.corners[2], p.corners[3]};
+
   if (panel_inner) {
-    mask_rect[0] = 0.5f * (panel_inner->xmin + panel_inner->xmax);
-    mask_rect[1] = 0.5f * (panel_inner->ymin + panel_inner->ymax);
+    /* `panel_inner` is in *region* pixels, but the shader compares it against `gl_FragCoord`,
+     * which is in *window* pixels. Adding the region origin (`wr.xmin` / `wr.ymin`) puts both
+     * in the same space. */
+    mask_rect[0] = wr.xmin + 0.5f * (panel_inner->xmin + panel_inner->xmax);
+    mask_rect[1] = wr.ymin + 0.5f * (panel_inner->ymin + panel_inner->ymax);
     mask_rect[2] = 0.5f * BLI_rcti_size_x(panel_inner);
     mask_rect[3] = 0.5f * BLI_rcti_size_y(panel_inner);
     mask_info[0] = std::min(p.corner_radius, std::min(mask_rect[2], mask_rect[3]));
@@ -968,6 +974,7 @@ static void wm_draw_region_backdrop_blur(
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material2"), 4, 1, material2);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_rect"), 4, 1, mask_rect);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_info"), 4, 1, mask_info);
+  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "mask_corners"), 4, 1, mask_corners);
   /* Dispersion. */
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_clamp"), 4, 1, blur_clamp);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_geom"), 4, 1, rectg);
@@ -1523,7 +1530,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   }
   wmWindowViewport(win);
 
-  /* Blend in overlapping area regions. */
+// MARK: - Blend in overlapping area regions.
   ED_screen_areas_iter (win, screen, area) {
     for (ARegion &region : area->regionbase) {
       if (!region.runtime->visible) {
@@ -1531,18 +1538,10 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       }
       if (region.overlap) {
         const ThemeBlur *tb = wm_space_overlap_blur(ui::theme::theme_get(), area->spacetype);
-        // BackdropBlurParams p;
         BackdropBlurParams p{};
         if (tb) {
           p = {tb->radius, tb->saturation, tb->brightness, tb->dispersion, tb->noise};
         }
-        
-        // const ThemeUI &tui = ui::theme::theme_get()->tui;
-        // const BackdropBlurParams p = {tui.backdrop_blur_radius,
-        //                               tui.backdrop_blur_saturation,
-        //                               tui.backdrop_blur_brightness,
-        //                               tui.backdrop_blur_dispersion,
-        //                               tui.backdrop_blur_noise};
 
         wm_draw_region_blend_backdrop(win, &region, (tb && tb->enable) ? &p : nullptr);
       }
@@ -1562,22 +1561,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   wm_draw_callbacks(win);
   wmWindowViewport(win);
 
-  /* Blend in floating regions (menus, pop-overs). */
-//   for (ARegion &region : screen->regionbase) {
-//     if (!region.runtime->visible) {
-//       continue;
-//     }
-//     const uiWidgetColors *wcol = wm_floating_region_wcol(&region);
-//     BackdropBlurParams p = blur_params_from_wcol(*wcol);
-//     p.corner_radius = wcol->roundness * U.widget_unit;
-
-// // !!!(Tri): Estimate; The mask doesn’t work for the slide animation, but blur is skipped then anyways.
-//     const int inset = ui::theme::get_menu_shadow_width();
-//     rcti inner = {inset, BLI_rcti_size_x(&region.winrct) - inset,
-//                   inset, BLI_rcti_size_y(&region.winrct) - inset};
-//     const bool wants = wcol->blur && wcol->inner[3] < 255;
-//     wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr, &inner);
-//   }
+// MARK: - Blend in floating regions (menus, pop-overs).
   for (ARegion &region : screen->regionbase) {
     if (!region.runtime->visible) {
       continue;
@@ -1587,20 +1571,10 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
     BackdropBlurParams p = blur_params_from_wcol(*wcol);
     p.corner_radius = wcol->roundness * U.widget_unit;
 
-    // /* TODO(Tri): inset is an estimate (shadow width on each side), verify against:
-    //  * popup_block_create / block_translate. */
-    // const int inset = ui::theme::get_menu_shadow_width();
-    // const rcti inner = {inset,
-    //                     BLI_rcti_size_x(&region.winrct) - inset,
-    //                     inset,
-    //                     BLI_rcti_size_y(&region.winrct) - inset};
-
-// !!!(Tri): if a popup opens from a zoomed editor (node editor), block->aspect isn’t 1 and the rect and radius may be scaled. Test a menu opened from the node editor.
     rcti inner;
-    const bool have_rect = rect_mask && ui::region_popup_rect(&region, &inner);
+    const bool have_rect = rect_mask &&
+                           ui::region_popup_mask(&region, &inner, p.corners, &p.corner_radius);
     const bool wants = wcol->blur && wcol->inner[3] < 255;
-
-    // wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr, rect_mask ? &inner : nullptr);
     wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr, have_rect ? &inner : nullptr);
   }
 

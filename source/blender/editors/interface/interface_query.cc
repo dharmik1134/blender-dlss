@@ -816,13 +816,18 @@ bool region_has_blocks(const ARegion *region)
   return !region->runtime->uiblocks.is_empty();
 }
 
-bool region_popup_rect(const ARegion *region, rcti *r_rect)
+bool region_popup_mask(const ARegion *region, rcti *r_rect, float r_corners[4], float *r_radius)
 {
   for (const Block &block : region->runtime->uiblocks) {
-    r_rect->xmin = int(std::floor(block.rect.xmin));
-    r_rect->xmax = int(std::ceil(block.rect.xmax));
-    r_rect->ymin = int(std::floor(block.rect.ymin));
-    r_rect->ymax = int(std::ceil(block.rect.ymax));
+    if (!block.drawn_valid || !(block.flag & BLOCK_LOOP)) {
+      continue;
+    }
+    *r_rect = block.drawn_rect;
+    r_corners[0] = (block.drawn_corners & CNR_BOTTOM_LEFT) ? 1.0f : 0.0f;
+    r_corners[1] = (block.drawn_corners & CNR_BOTTOM_RIGHT) ? 1.0f : 0.0f;
+    r_corners[2] = (block.drawn_corners & CNR_TOP_RIGHT) ? 1.0f : 0.0f;
+    r_corners[3] = (block.drawn_corners & CNR_TOP_LEFT) ? 1.0f : 0.0f;
+    *r_radius = block.drawn_radius;
     return true;
   }
   return false;
