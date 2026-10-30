@@ -496,7 +496,9 @@ static bool rna_idproperty_verify_valid(PointerRNA *ptr, PropertyRNA *prop, IDPr
         return false;
       }
       const PointerPropertyRNA *pprop = reinterpret_cast<const PointerPropertyRNA *>(prop);
-      if (const StructRNA *expected_type = pprop->pointer_type) {
+      if (const StructRNA *expected_type = pprop->type_fn ? pprop->type_fn(ptr) :
+                                                            pprop->pointer_type)
+      {
         /* Type should not be one of the struct-types (like CurveMapping). */
         if (IDP_struct_type_find_by_rna_identifier(RNA_struct_identifier(expected_type))) {
           return false;
@@ -509,7 +511,7 @@ static bool rna_idproperty_verify_valid(PointerRNA *ptr, PropertyRNA *prop, IDPr
         return false;
       }
       const PointerPropertyRNA *pprop = reinterpret_cast<const PointerPropertyRNA *>(prop);
-      StructRNA *expected_type = pprop->pointer_type;
+      StructRNA *expected_type = pprop->type_fn ? pprop->type_fn(ptr) : pprop->pointer_type;
       if (!expected_type) {
         return false;
       }
