@@ -582,6 +582,7 @@ static PointCloud *overlay_points_from_component(const bke::GeometryComponent &c
                                                  const fn::Field<ColorGeometry4f> &color,
                                                  const fn::Field<float> &radius)
 {
+  const auto attribute_filter = overlay_attribute_filter();
   const bke::AttributeAccessor src_attributes = *component.attributes();
   const int points_num = src_attributes.domain_size(bke::AttrDomain::Point);
   if (points_num == 0) {
@@ -593,23 +594,15 @@ static PointCloud *overlay_points_from_component(const bke::GeometryComponent &c
   bke::copy_attributes(src_attributes,
                        bke::AttrDomain::Point,
                        bke::AttrDomain::Point,
-                       bke::AttributeFilterFromFunc([](const StringRef name) {
-                         return name == "position" ? bke::AttributeFilter::Result::Process :
-                                                     bke::AttributeFilter::Result::AllowSkip;
-                       }),
+                       attribute_filter,
                        dst_attributes);
-  bke::SpanAttributeWriter colors =
-      dst_attributes.lookup_or_add_for_write_only_span<ColorGeometry4f>(".viewer",
-                                                                        bke::AttrDomain::Point);
-  bke::SpanAttributeWriter radii = dst_attributes.lookup_or_add_for_write_only_span<float>(
-      ".viewer_radius", bke::AttrDomain::Point);
-  const bke::GeometryFieldContext field_context(component, bke::AttrDomain::Point);
-  fn::FieldEvaluator evaluator(field_context, points_num);
-  evaluator.add_with_destination(color, colors.span);
-  evaluator.add_with_destination(radius, radii.span);
-  evaluator.evaluate();
-  colors.finish();
-  radii.finish();
+
+  bke::try_capture_fields_on_geometry(dst_attributes,
+                                      bke::PointCloudFieldContext{*pointcloud},
+                                      {".viewer", ".viewer_radius"},
+                                      bke::AttrDomain::Point,
+                                      fn::Field<bool>(true),
+                                      {color, radius});
   return pointcloud;
 }
 
