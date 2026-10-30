@@ -252,6 +252,7 @@ bool PaintStroke::update(bContext *C,
   bool is_dry_run = false;
   bool do_random = false;
   bool do_random_mask = false;
+  bool do_random_tip = false;
   *r_location_is_set = false;
   /* XXX: Use pressure value from first brush step for brushes which don't
    *      support strokes (grab, thumb). They depends on initial state and
@@ -389,7 +390,11 @@ bool PaintStroke::update(bContext *C,
     }
   }
 
-  if ((do_random || do_random_mask) && !rng_) {
+  if (brush.brush_tip_flags & BRUSH_TIP_RANDOM) {
+    do_random_tip = true;
+  }
+
+  if ((do_random || do_random_mask || do_random_tip) && !rng_) {
     /* Lazy initialization. */
     rng_ = RandomNumberGenerator::from_random_seed();
   }
@@ -406,6 +411,11 @@ bool PaintStroke::update(bContext *C,
       paint_runtime.brush_texture_rotation_sec += -brush.mask_mtex.random_angle / 2.0f +
                                                   brush.mask_mtex.random_angle * rng_->get_float();
     }
+  }
+
+  if (do_random_tip) {
+    paint_runtime.brush_tip_rotation += -brush.random_angle / 2.0f +
+                                        brush.random_angle * rng_->get_float();
   }
 
   if (!location_sampled) {

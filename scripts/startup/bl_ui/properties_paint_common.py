@@ -775,6 +775,9 @@ class ShapePanel(BrushPanel):
 
             if brush.sculpt_capabilities.supports_rake:
                 layout.prop(brush, "use_rake", text="Rake")
+                layout.prop(brush, "use_random", text="Random")
+                if brush.use_random:
+                    layout.prop(brush, "random_angle", text="Random Angle")
                 layout.separator()
         elif mode == 'PAINT_TEXTURE' and experimental_texture_paint_enabled:
             # TODO: Update this once the "capabilities" block has been updated
