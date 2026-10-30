@@ -672,13 +672,6 @@ class SlotAllocator {
      * all constants inside this file. */
     reserve_slots_recursive(info, info.compilation_constants_, {});
     total_requested_samplers_ = count_bits_i(~available_samplers_);
-
-    for (auto &resource : info.batch_resources_) {
-      if (resource.bind_type == gpu::shader::ShaderCreateInfo::Resource::BindType::SAMPLER) {
-        /* Assign non overlapping slots for material textures. */
-        resource.slot = get_next_sampler();
-      }
-    }
   }
 
   void reserve_sampler_slot(int slot)
@@ -996,6 +989,14 @@ static SlotAllocator add_pipeline_create_info(gpu::shader::ShaderCreateInfo &inf
      * don't use them. */
     available_slots.reserve_sampler_slot(HIZ_PREVIOUS_LAYER_TEX_SLOT);
     available_slots.reserve_sampler_slot(RADIANCE_PREVIOUS_LAYER_TEX_SLOT);
+  }
+
+  /* Iterate over user samplers and request their slots. */
+  for (auto &resource : info.batch_resources_) {
+    if (resource.bind_type == gpu::shader::ShaderCreateInfo::Resource::BindType::SAMPLER) {
+      /* Assign non overlapping slots for material textures. */
+      resource.slot = available_slots.get_next_sampler();
+    }
   }
   return available_slots;
 }
