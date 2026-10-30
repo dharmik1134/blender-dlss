@@ -1904,13 +1904,14 @@ static void *read_struct(
 
     /* The block must be large enough to hold the number of structs it claims, otherwise
      * reconstruction (which strides the block by the file struct size) reads past its end.
-     * Check any head that is not raw data and not a removed struct.
+     * Check any head that is not raw data and not a removed struct. Only raw data has zero
+     * size, so other zero-size structs are corrupt.
      * Written as a division to avoid overflow in `nr * struct_size`. */
     if (bh->SDNAnr != SDNA_RAW_DATA_STRUCT_INDEX && fd->compflags[bh->SDNAnr] != SDNA_CMP_REMOVED)
     {
       const int64_t old_struct_size = DNA_struct_size(fd->filesdna.get(), bh->SDNAnr);
-      if (bh->nr < 1 || bh->nr > INT_MAX ||
-          (old_struct_size != 0 && bh->nr > bh->len / old_struct_size)) [[unlikely]]
+      if (bh->nr < 1 || bh->nr > INT_MAX || old_struct_size <= 0 ||
+          bh->nr > bh->len / old_struct_size) [[unlikely]]
       {
         fd->flags &= ~FD_FLAGS_FILE_OK;
         if (fd->bmain) {
