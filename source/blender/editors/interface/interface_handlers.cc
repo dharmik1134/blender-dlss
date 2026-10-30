@@ -5128,9 +5128,7 @@ static bool do_but_ANY_drag_toggle(
     bContext *C, Button *but, HandleButtonData *data, const wmEvent *event, int *r_retval)
 {
   if (data->state == BUTTON_STATE_HIGHLIGHT) {
-    if (event->type == LEFTMOUSE && event->val == KM_PRESS && but_is_drag_toggle(but) &&
-        event->modifier == KM_SHIFT)
-    {
+    if (event->type == LEFTMOUSE && event->val == KM_PRESS && but_is_drag_toggle(but)) {
       apply_but(C, but->block, but, data, true);
       button_activate_state(C, but, BUTTON_STATE_WAIT_DRAG);
       data->dragstartx = event->xy[0];
@@ -5308,7 +5306,7 @@ static int do_but_TAB(
 #ifdef USE_DRAG_TOGGLE
   if (is_property) {
     int retval;
-    if (do_but_ANY_drag_toggle(C, but, data, event, &retval)) {
+    if ((event->modifier == KM_SHIFT) && do_but_ANY_drag_toggle(C, but, data, event, &retval)) {
       return retval;
     }
   }
