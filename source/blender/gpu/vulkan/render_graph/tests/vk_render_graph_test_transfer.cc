@@ -16,8 +16,8 @@ static std::string host_read_barrier(const char *buffer)
          "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
          endl() +
          " - buffer_barrier(src_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
-         "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=" + buffer +
-         ", offset=0, size=18446744073709551615)" + endl() + ")";
+         "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=" +
+         buffer + ", offset=0, size=18446744073709551615)" + endl() + ")";
 }
 
 /**
