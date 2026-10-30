@@ -359,6 +359,17 @@ void VKFrameBuffer::subpass_transition_impl(const GPUAttachmentState depth_attac
     return;
   }
 
+  /* A newly written attachment that isn't in the open scope would get a null image view and its
+   * writes discarded, so split the scope and let the next draw re-create it with the updated
+   * states. */
+  for (int index : IndexRange(color_attachment_states.size())) {
+    if (color_attachment_states[index] == GPU_ATTACHMENT_WRITE && is_rendering_ &&
+        !(rendering_attachments_ & (1u << index)))
+    {
+      rendering_end(context);
+    }
+  }
+
   /* Keep the rendering scope open: `GPU_ATTACHMENT_READ` means the attachment is read as an input
    * attachment, so it has to stay attached and is bound with `image_bind`. The scope is only split
    * when the attachment is sampled instead, see `sampled_attachment_check`. */
