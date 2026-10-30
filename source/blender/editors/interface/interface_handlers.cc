@@ -12189,7 +12189,7 @@ static int handle_menu_event(bContext *C,
         Button *but_active = region_find_active_but(region);
         Button *but_default = region_find_first_but_test_flag(
             region, BUT_ACTIVE_DEFAULT, UI_HIDDEN);
-        if (but_active && menu->keynav_state.is_keynav) {
+        if (but_active && menu->keynav_state.is_keynav && !(but_active->flag & BUT_DISABLED)) {
           /* Key-navigation activates the button navigated onto, not the default. */
         }
         else if ((but_default != nullptr) &&
