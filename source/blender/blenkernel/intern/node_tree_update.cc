@@ -1502,7 +1502,7 @@ class NodeTreeMainUpdater {
     }
   }
 
-  Array<ShaderNodeAncestorFlags> shader_tree_tag_inputs_by_ancestor(bNodeTree &ntree)
+  static Array<ShaderNodeAncestorFlags> shader_tree_tag_inputs_by_ancestor(bNodeTree &ntree)
   {
     Array<ShaderNodeAncestorFlags> input_ancestors(ntree.all_input_sockets().size(),
                                                    ShaderNodeAncestorFlags::None);
@@ -1558,7 +1558,7 @@ class NodeTreeMainUpdater {
     return input_ancestors;
   }
 
-  bool is_lighting_node(const bNode &node)
+  static bool is_lighting_node(const bNode &node)
   {
     switch (node.type_legacy) {
       case SH_NODE_LIGHT_ACCUMULATION:
@@ -1579,8 +1579,8 @@ class NodeTreeMainUpdater {
     }
   }
 
-  const char *shader_tree_link_error(bNodeLink &link,
-                                     const Span<ShaderNodeAncestorFlags> input_ancestors)
+  static const char *shader_tree_link_error(bNodeLink &link,
+                                            const Span<ShaderNodeAncestorFlags> input_ancestors)
   {
     const bNode &from_node = *link.fromnode;
     if (!is_lighting_node(from_node)) {
@@ -1627,7 +1627,7 @@ class NodeTreeMainUpdater {
 
     Array<ShaderNodeAncestorFlags> shader_input_ancestors;
     if (ntree.type == NTREE_SHADER) {
-      shader_input_ancestors = this->shader_tree_tag_inputs_by_ancestor(ntree);
+      shader_input_ancestors = shader_tree_tag_inputs_by_ancestor(ntree);
     }
 
     for (bNodeLink &link : ntree.links) {
@@ -1693,7 +1693,7 @@ class NodeTreeMainUpdater {
         continue;
       }
       if (ntree.type == NTREE_SHADER) {
-        if (const char *error = this->shader_tree_link_error(link, shader_input_ancestors)) {
+        if (const char *error = shader_tree_link_error(link, shader_input_ancestors)) {
           link.flag &= ~NODE_LINK_VALID;
           ntree.runtime->link_errors.add(NodeLinkKey{link}, NodeLinkError{error});
           continue;
