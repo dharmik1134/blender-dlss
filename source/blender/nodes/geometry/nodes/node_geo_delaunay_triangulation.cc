@@ -892,7 +892,7 @@ static void gather_and_mix_attributes_for_result(
 
     for (const int attr : attributes.src.index_range()) {
       bke::GSpanAttributeWriter &dst = attributes.dst[attr];
-      bke::attribute_math::gather(
+      array_utils::gather(
           attributes.src[attr], dst_to_src_map, dst.span.slice(verts_range).slice(dst_range));
 
       if (!intersection_points.is_empty()) {
