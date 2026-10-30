@@ -6101,7 +6101,7 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
     state.but_flag &= ~BUT_OVERRIDDEN;
   }
 
-  if (state.but_drawflag & BUT_INDETERMINATE) {
+  if (state.but_drawflag & (BUT_INDETERMINATE | BUT_NO_SELECT_DRAW)) {
     state.but_flag &= ~UI_SELECT;
   }
 

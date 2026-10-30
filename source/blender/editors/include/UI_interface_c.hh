@@ -523,6 +523,9 @@ enum {
 
   /** Draw icon inverted to indicate a special state. */
   BUT_ICON_INVERT = 1 << 27,
+
+  /** Don't draw the pushed state as selected, when it's only needed for drag-toggle. */
+  BUT_NO_SELECT_DRAW = 1 << 28,
 };
 
 enum class ButPointerType : uint8_t {

@@ -673,6 +673,8 @@ void AbstractTreeViewItem::add_collapse_chevron(Block &block)
   });
   /* To make drag toggle work. */
   button_func_pushed_state_set(but, [this](const Button &) { return this->is_collapsed(); });
+  /* The collapsed state isn't a selection, draw both states the same. */
+  button_drawflag_enable(but, BUT_NO_SELECT_DRAW);
   button_flag_disable(but, BUT_UNDO);
 }
 
