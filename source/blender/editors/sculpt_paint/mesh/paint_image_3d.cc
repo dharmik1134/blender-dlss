@@ -909,6 +909,10 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
   pixel_node.flags.dirty |= pixels_updated;
 }
 
+/* -------------------------------------------------------------------- */
+/** \name Smear brush helpers
+ * \{ */
+
 static void calc_pixel_factors(const Depsgraph &depsgraph,
                                Object &object,
                                const Paint & /*paint*/,
@@ -1098,8 +1102,6 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
         int remaining_pixels = run_active_size;
         int run_offset = run_active_begin;
 
-        /* TODO: Verify that this works with base image sizes that are not multiples of the tile
-         * size. (e.g. 1000) */
         int slice_size = math::min(remaining_pixels, scratch_tile_size - tile_x_offset);
         for (const int scratch_tile_i :
              scratch_tiles_range(image_buffer->x, img_x_start, img_x_end, img_y))
@@ -1149,6 +1151,32 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
   }
 
   pixel_node.flags.dirty |= pixels_updated;
+}
+
+static void reset_scratch_tiles(ImageData &image_data,
+                                const IndexMask &node_mask,
+                                MutableSpan<PixelNode> pixel_nodes)
+{
+  Set<image::TileNumber> tiles_to_reset;
+  node_mask.foreach_index([&](const int i) {
+    PixelNode &node = pixel_nodes[i];
+    for (UDIMTilePixels &tile : node.tiles) {
+      tiles_to_reset.add(tile.tile_number);
+    }
+  });
+  for (const image::TileNumber tile_number : tiles_to_reset) {
+    Span<uint32_t> data_allocated = image_data.scratch_data_allocated.lookup(tile_number);
+    Vector<Vector<float>, 0> &tile_factor_data = image_data.scratch_factor_data.lookup(
+        tile_number);
+    Vector<Vector<float4>, 0> &tile_color_data = image_data.scratch_color_data.lookup(tile_number);
+    for (const int i : data_allocated.index_range()) {
+      if (data_allocated[i]) {
+        tile_color_data[i].reinitialize(scratch_tile_area);
+        tile_factor_data[i].reinitialize(scratch_tile_area);
+        tile_factor_data[i].fill(0.0f);
+      }
+    }
+  }
 }
 
 static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int img_width)
@@ -1247,18 +1275,12 @@ static void find_nearest_colors(Object &object,
   }
 }
 
-static void do_apply_tile(const Paint &paint,
-                          const Brush &brush,
-                          Object &object,
+static void do_apply_tile(const Brush &brush,
                           ImageData &image_data,
                           bke::pbvh::Node & /*node*/,
                           PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
-  SculptSession &ss = *object.runtime->sculpt_session;
-  /* TODO: All this really needs is the brush mode */
-  const PaintBlendSettings blend_settings(paint, brush, ss.cache->toggle_settings.invert);
-
   for (UDIMTilePixels &tile_data : pixel_node.tiles) {
     ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number, nullptr);
     if (image_buffer == nullptr) {
@@ -1294,9 +1316,9 @@ static void do_apply_tile(const Paint &paint,
     modified_tiles.foreach_index(
         [&](const int scratch_tile_i) {
           PRF_scope_with_name("do_apply_blur_tile_blend", ProfileCategory::Editor);
-          const float brush_alpha = blend_settings.brush_alpha;
-          const bool is_mix = blend_settings.blend_mode == IMB_BLEND_MIX;
-          const IMB_BlendMode blend_mode = blend_settings.blend_mode;
+          const float brush_alpha = brush.alpha;
+          const IMB_BlendMode blend_mode = IMB_BlendMode(brush.blend);
+          const bool is_mix = blend_mode == IMB_BLEND_MIX;
 
           const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i,
                                                                     image_buffer->x);
@@ -1378,6 +1400,8 @@ static void do_apply_tile(const Paint &paint,
   }
 }
 
+/** \} */
+
 /* -------------------------------------------------------------------- */
 /** \name Fix non-manifold edge bleeding.
  * \{ */
@@ -1428,68 +1452,6 @@ static void fix_non_manifold_seam_bleeding(Object &ob,
 }
 
 /** \} */
-
-void do_3d_image_paint_brush(const Depsgraph &depsgraph,
-                             const Paint &paint,
-                             const Brush &brush,
-                             Object &ob,
-                             ImageData &image_data,
-                             const IndexMask &node_mask)
-{
-  PRF_scope(ProfileCategory::Editor);
-
-  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-  MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
-  PixelData &pixel_data = *pbvh.pixels_;
-  MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
-
-  const bool is_mask_brush = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_MASK;
-  const bool is_inverted = ob.runtime->sculpt_session->cache->toggle_settings.invert;
-  const PaintBlendSettings blend_settings = is_mask_brush ?
-                                                mask_brush_blend_settings(brush, is_inverted) :
-                                                PaintBlendSettings(paint, brush, is_inverted);
-
-  node_mask.foreach_index([&](const int i) {
-    fetch_image_buffers(image_data, nodes[i], pixel_nodes[i], is_mask_brush, false);
-  });
-
-  const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, ob);
-
-  const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
-  const Span<int> corner_verts = mesh.corner_verts();
-  const Span<int3> corner_tris = mesh.corner_tris();
-
-  const bool use_face_sel = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
-  VArraySpan<bool> select_poly;
-  Span<int> corner_tri_faces;
-  if (use_face_sel) {
-    const bke::AttributeAccessor attributes = mesh.attributes();
-    select_poly = *attributes.lookup<bool>(".select_poly", bke::AttrDomain::Face);
-    corner_tri_faces = mesh.corner_tri_faces();
-  }
-
-  node_mask.foreach_index(
-      [&](const int i) {
-        do_paint_pixels(blend_settings,
-                        brush,
-                        ob,
-                        positions,
-                        corner_verts,
-                        corner_tris,
-                        corner_tri_faces,
-                        select_poly,
-                        image_data,
-                        nodes[i],
-                        pixel_nodes[i]);
-      },
-      exec_mode::grain_size(1));
-
-  fix_non_manifold_seam_bleeding(ob, image_data, nodes, pixel_nodes, node_mask);
-
-  node_mask.foreach_index([&](const int i) {
-    bke::pbvh::pixels::mark_image_dirty(nodes[i], pixel_nodes[i], image_data.image_buffers);
-  });
-}
 
 IndexMask build_pixel_position_map(Object &object,
                                    const ImageData &data,
@@ -1597,6 +1559,68 @@ IndexMask build_pixel_position_map(Object &object,
   return IndexMask::from_bools(original_tri_pixels, memory);
 }
 
+void do_3d_image_paint_brush(const Depsgraph &depsgraph,
+                             const Paint &paint,
+                             const Brush &brush,
+                             Object &ob,
+                             ImageData &image_data,
+                             const IndexMask &node_mask)
+{
+  PRF_scope(ProfileCategory::Editor);
+
+  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
+  MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
+  PixelData &pixel_data = *pbvh.pixels_;
+  MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
+
+  const bool is_mask_brush = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_MASK;
+  const bool is_inverted = ob.runtime->sculpt_session->cache->toggle_settings.invert;
+  const PaintBlendSettings blend_settings = is_mask_brush ?
+                                                mask_brush_blend_settings(brush, is_inverted) :
+                                                PaintBlendSettings(paint, brush, is_inverted);
+
+  node_mask.foreach_index([&](const int i) {
+    fetch_image_buffers(image_data, nodes[i], pixel_nodes[i], is_mask_brush, false);
+  });
+
+  const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, ob);
+
+  const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
+  const Span<int> corner_verts = mesh.corner_verts();
+  const Span<int3> corner_tris = mesh.corner_tris();
+
+  const bool use_face_sel = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
+  VArraySpan<bool> select_poly;
+  Span<int> corner_tri_faces;
+  if (use_face_sel) {
+    const bke::AttributeAccessor attributes = mesh.attributes();
+    select_poly = *attributes.lookup<bool>(".select_poly", bke::AttrDomain::Face);
+    corner_tri_faces = mesh.corner_tri_faces();
+  }
+
+  node_mask.foreach_index(
+      [&](const int i) {
+        do_paint_pixels(blend_settings,
+                        brush,
+                        ob,
+                        positions,
+                        corner_verts,
+                        corner_tris,
+                        corner_tri_faces,
+                        select_poly,
+                        image_data,
+                        nodes[i],
+                        pixel_nodes[i]);
+      },
+      exec_mode::grain_size(1));
+
+  fix_non_manifold_seam_bleeding(ob, image_data, nodes, pixel_nodes, node_mask);
+
+  node_mask.foreach_index([&](const int i) {
+    bke::pbvh::pixels::mark_image_dirty(nodes[i], pixel_nodes[i], image_data.image_buffers);
+  });
+}
+
 void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                              const Paint &paint,
                              const Brush &brush,
@@ -1636,28 +1660,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
     modified.as_mutable_span().fill(0);
   }
 
-  /* TODO: Alternatively, instead of clearing, we could completely reset on each daub */
-  /* Reinitialize all used tiles */
-  Set<image::TileNumber> tiles_to_reset;
-  node_mask.foreach_index([&](const int i) {
-    PixelNode &node = pixel_nodes[i];
-    for (UDIMTilePixels &tile : node.tiles) {
-      tiles_to_reset.add(tile.tile_number);
-    }
-  });
-  for (const image::TileNumber tile_number : tiles_to_reset) {
-    Span<uint32_t> data_allocated = image_data.scratch_data_allocated.lookup(tile_number);
-    Vector<Vector<float>, 0> &tile_factor_data = image_data.scratch_factor_data.lookup(
-        tile_number);
-    Vector<Vector<float4>, 0> &tile_color_data = image_data.scratch_color_data.lookup(tile_number);
-    for (const int i : data_allocated.index_range()) {
-      if (data_allocated[i]) {
-        tile_color_data[i].reinitialize(scratch_tile_area);
-        tile_factor_data[i].reinitialize(scratch_tile_area);
-        tile_factor_data[i].fill(0.0f);
-      }
-    }
-  }
+  reset_scratch_tiles(image_data, node_mask, pixel_nodes);
   for (Array<bool> &modified : image_data.scratch_data_modified.values()) {
     modified.as_mutable_span().fill(false);
   }
@@ -1677,6 +1680,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   const float3 location = ss.cache->location_symm + brush_delta;
   const float radius = ss.cache->radius + math::length(brush_delta);
   Bounds<float3> brush_bounds(location - radius, location + radius);
+  /* TODO: Should this be part of the KDTree API or should this be left to the caller? */
   for (const int dim_i : IndexRange(3)) {
     if (brush_bounds.min[dim_i] < tree.bounds().min[dim_i]) {
       brush_bounds.min[dim_i] = tree.bounds().min[dim_i];
@@ -1709,7 +1713,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
       exec_mode::grain_size(1));
 
   node_mask.foreach_index(
-      [&](const int i) { do_apply_tile(paint, brush, ob, image_data, nodes[i], pixel_nodes[i]); },
+      [&](const int i) { do_apply_tile(brush, image_data, nodes[i], pixel_nodes[i]); },
       exec_mode::grain_size(1));
 
   fix_non_manifold_seam_bleeding(ob, image_data, nodes, pixel_nodes, node_mask);
