@@ -2174,7 +2174,10 @@ bool BKE_curvemapping_equals(const CurveMapping *a_ptr, const CurveMapping *b_pt
 {
   const CurveMapping &a = *a_ptr;
   const CurveMapping &b = *b_ptr;
-  if (a.flag != b.flag || a.tone != b.tone || a.preset != b.preset) {
+  /* CUMA_PREMULLED is ignored because it's a runtime flag. */
+  if ((a.flag & ~CUMA_PREMULLED) != (b.flag & ~CUMA_PREMULLED) || a.tone != b.tone ||
+      a.preset != b.preset)
+  {
     return false;
   }
   if (a.clipr.xmin != b.clipr.xmin || a.clipr.xmax != b.clipr.xmax ||
@@ -2188,21 +2191,24 @@ bool BKE_curvemapping_equals(const CurveMapping *a_ptr, const CurveMapping *b_pt
   if (float3(a.white) != float3(b.white)) {
     return false;
   }
-  if (float3(a.bwmul) != float3(b.bwmul)) {
-    return false;
-  }
-  if (float3(a.sample) != float3(b.sample)) {
-    return false;
-  }
 
+  /* Other flags are runtime-flags and ignored here. */
+  const eCurveMapPoint_Flag point_flag_mask = CUMA_HANDLE_VECTOR | CUMA_HANDLE_AUTO_ANIM;
   for (const int curve_i : IndexRange(CM_TOT)) {
-    if (a.cm[curve_i].totpoint != b.cm[curve_i].totpoint) {
+    const CurveMap &a_curve = a.cm[curve_i];
+    const CurveMap &b_curve = b.cm[curve_i];
+    if (a_curve.totpoint != b_curve.totpoint) {
       return false;
     }
-    for (const int point_i : IndexRange(a.cm[curve_i].totpoint)) {
-      const CurveMapPoint &a_point = a.cm[curve_i].curve[point_i];
-      const CurveMapPoint &b_point = b.cm[curve_i].curve[point_i];
-      if (a_point.x != b_point.x || a_point.y != b_point.y || a_point.flag != b_point.flag) {
+    if (a_curve.default_handle_type != b_curve.default_handle_type) {
+      return false;
+    }
+    for (const int point_i : IndexRange(a_curve.totpoint)) {
+      const CurveMapPoint &a_point = a_curve.curve[point_i];
+      const CurveMapPoint &b_point = b_curve.curve[point_i];
+      if (a_point.x != b_point.x || a_point.y != b_point.y ||
+          (a_point.flag & point_flag_mask) != (b_point.flag & point_flag_mask))
+      {
         return false;
       }
     }
