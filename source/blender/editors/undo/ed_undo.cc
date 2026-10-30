@@ -531,15 +531,15 @@ static bool ed_undo_push_check_id_changes_outside_mode(Main *bmain)
   return check.modified.load();
 }
 
-static UndoEncodeHints undo_encode_hints_from_context(bContext *C, const char *str)
+/* Check the undo type that will be used supports a `memfile` step being pushed before it.
+ * Requesting #UndoEncodeHints::PreMemFileChanges for any other type is a caller error. */
+static bool undo_encode_pre_memfile_supported_from_context(bContext *C)
 {
-  const UndoStack *ustack = CTX_wm_manager(C)->runtime->undo_stack;
-  UndoEncodeHints hints = UndoEncodeHints::None;
-
   /* The undo stack may be null in background mode where undo pushes are a no-op,
    * see matching check in #ED_undo_push. */
+  const UndoStack *ustack = CTX_wm_manager(C)->runtime->undo_stack;
   if (ustack == nullptr) {
-    return hints;
+    return false;
   }
 
   /* Match the undo type #BKE_undosys_step_push uses,
@@ -548,10 +548,17 @@ static UndoEncodeHints undo_encode_hints_from_context(bContext *C, const char *s
                                            BKE_undosys_type_from_context(C);
 
   if (ELEM(ut, nullptr, BKE_UNDOSYS_TYPE_MEMFILE)) {
-    return hints;
+    return false;
   }
 
-  if (ut->flags & UNDOTYPE_FLAG_ENCODE_PRE_MEMFILE_SUPPORTED) {
+  return (ut->flags & UNDOTYPE_FLAG_ENCODE_PRE_MEMFILE_SUPPORTED) != 0;
+}
+
+static UndoEncodeHints undo_encode_hints_from_context(bContext *C, const char *str)
+{
+  UndoEncodeHints hints = UndoEncodeHints::None;
+
+  if (undo_encode_pre_memfile_supported_from_context(C)) {
     /* When the undo step for this operator is not stored in the memfile undo system,
      * changes to ID's made by the operator would be excluded from the undo step.
      * Request a memfile undo step before this operators step so they're included. */
@@ -659,8 +666,12 @@ std::optional<UndoEncodeHints> ED_undo_is_legacy_compatible_for_property(bContex
       if (obact->mode & OB_MODE_PARTICLE_EDIT) {
         /* Particle-edit undo steps only store point-cache data
          * (see #particle_undosys_step_encode), never generic ID/property state,
-         * so redirect property changes to a `memfile` step. */
-        return UndoEncodeHints::PreMemFileChanges | UndoEncodeHints::HasMemFileChangesOnly;
+         * so redirect property changes to a `memfile` step.
+         * When the particle undo system isn't active (#particle_undosys_poll fails),
+         * a regular undo push is used instead. */
+        if (undo_encode_pre_memfile_supported_from_context(C)) {
+          return UndoEncodeHints::PreMemFileChanges | UndoEncodeHints::HasMemFileChangesOnly;
+        }
       }
       if (obact->mode & OB_MODE_EDIT) {
         /* Check if the `id` is covered by edit-mode undo. */
@@ -672,12 +683,14 @@ std::optional<UndoEncodeHints> ED_undo_is_legacy_compatible_for_property(bContex
          * that a mesh pinned in the properties editor which is *not* in edit-mode
          * has its undo data tracked even the active mesh is in edit-mode. */
 
-        const bool is_id_in_editmode = (id && obact->data &&
-                                        GS(id->name) == GS(((ID *)obact->data)->name) &&
-                                        /* Only object-data that stores it's own edit-mode
-                                         * data tracks it's own undo steps.
-                                         * So passing object as null is OK here. */
-                                        BKE_object_data_is_in_editmode(nullptr, id));
+        bool is_id_in_editmode = false;
+        if (id && obact->data && GS(id->name) == GS(((ID *)obact->data)->name)) {
+          if (OB_DATA_SUPPORT_EDITMODE(GS(id->name))) {
+            /* Only object-data that stores its own edit-mode data tracks its own undo steps.
+             * So passing object as null is OK here. */
+            is_id_in_editmode = BKE_object_data_is_in_editmode(nullptr, id);
+          }
+        }
 
         if (is_id_in_editmode == false) {
           bool skip_undo = true;
@@ -690,10 +703,16 @@ std::optional<UndoEncodeHints> ED_undo_is_legacy_compatible_for_property(bContex
           }
 
           if (skip_undo) {
-            /* The property isn't stored by edit-mode undo steps (id type mismatch),
-             * store the change in a memfile step, the edit-mode step has no changes itself. */
-            CLOG_DEBUG(&LOG, "memfile-only undo for edit-mode");
-            return UndoEncodeHints::PreMemFileChanges | UndoEncodeHints::HasMemFileChangesOnly;
+            if (undo_encode_pre_memfile_supported_from_context(C)) {
+              /* The property isn't stored by edit-mode undo steps (id type mismatch),
+               * store the change in a memfile step, the edit-mode step has no changes itself. */
+              CLOG_DEBUG(&LOG, "memfile-only undo for edit-mode");
+              return UndoEncodeHints::PreMemFileChanges | UndoEncodeHints::HasMemFileChangesOnly;
+            }
+            /* This mode's undo system doesn't support co-existing memfile steps,
+             * skip the undo push. */
+            CLOG_DEBUG(&LOG, "skipping undo for edit-mode");
+            return std::nullopt;
           }
         }
       }
