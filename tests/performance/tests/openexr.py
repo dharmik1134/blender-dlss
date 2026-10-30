@@ -16,18 +16,21 @@ Workload tests use real scenes from the benchmarks directory:
 - ``openexr_textures/<name>/<name>.blend``: time decoding the EXR images used by the file
   (packed or external), with Blender's pixel copy reported separately.
 
-Studio tests (category ``openexr_studio``) use the same ``openexr_render`` scenes, forced to 3840x2160:
+Studio tests (category ``openexr_studio``) use pre-rendered 3840x2160 fixtures, without rendering at test time:
 
-- Multi-layer DWAA half, ZIP half, PIZ half and ZIP float, with lighting/data passes, Cryptomatte object,
-  material and asset (depth 6), denoising data and lights/world light groups. Rendering is untimed.
-  Use the original scenes' interleaved (single-part) EXR layout explicitly, rather than a build's multipart default.
-- A 100-frame ZIP-half shot: render four camera positions into slots, cycle those slots through 100 distinct
-  output files, and fully decode each file before deleting it. Report total write + decode time, not render time.
+- ``openexr_studio/<name>/frame_{0001,0034,0067,0100}.exr``: lossless, all-float32, single-part masters
+  with at least 124 channels: lighting/data passes, Cryptomatte object, material and asset (depth 6),
+  denoising data and lights/world light groups. Load the first master outside the timer, then measure
+  multilayer DWAA half, ZIP half, PIZ half and ZIP float writing and reading separately.
+  The first master enables single-frame tests; supplying all four also enables the shot test.
+- A 100-frame ZIP-half shot: load the four masters outside the timer, cycle through 100 distinct output files,
+  and fully decode each file before deleting it. Report total write + decode time, not fixture loading time.
 - ``openexr_sequence/<name>/{piz_half,dwaa_half}/frame_0001.exr`` through ``frame_0048.exr``:
   decode-only and sequencer playback of fixed 4K sequences. The first traversal warms caches; the second is scored.
   Supply the same sequence files to every build. Fixture creation is separate and untimed.
 
-These are heavyweight tests: four 124-channel 4K render slots alone need about 16 GB of pixel storage.
+These are heavyweight tests: four decoded 124-channel 4K masters alone need about 16 GB of pixel storage.
+An untimed fixture-only engine loads the original passes into Blender's RenderResult; it does no scene rendering.
 Channel counts are read from the written EXR header, not assumed; scene view layers can add more channels.
 Demo scenes and their textures must be supplied separately; they are not bundled with these tests.
 The benchmark framework reports each codec and operation separately from the synthetic tests.
@@ -38,10 +41,12 @@ The same code can run outside the benchmark framework, e.g. for A/B comparisons 
       --synthetic --output result.json [--repeats 5]
   blender --factory-startup -noaudio --background scene.blend --python openexr.py -- \\
       --render --textures --output result.json
+  blender --factory-startup -noaudio --background --python openexr.py -- \\
+      --studio frames --fixture-dir masters_dir --output frames.json
+  blender --factory-startup -noaudio --background --python openexr.py -- \\
+      --studio shot --fixture-dir masters_dir --output shot.json
   blender --factory-startup -noaudio --background scene.blend --python openexr.py -- \\
-      --studio frames --output frames.json
-  blender --factory-startup -noaudio --background scene.blend --python openexr.py -- \\
-      --studio shot --output shot.json
+      --studio fixtures --fixture-dir masters_dir --output fixture.json
   blender --factory-startup -noaudio --background scene.blend --python openexr.py -- \\
       --studio sequence --seq-dir sequence_dir --output fixture.json
   blender --factory-startup -noaudio --background --python openexr.py -- \\
@@ -74,6 +79,7 @@ SEQUENCE_FORMATS = (("piz_half", "PIZ", "16"), ("dwaa_half", "DWAA", "16"))
 STUDIO_SAMPLES = 8
 SHOT_LENGTH = 100
 SHOT_DISTINCT = 4
+STUDIO_FIXTURE_FRAMES = (1, 34, 67, 100)
 SEQUENCE_LENGTH = 48
 
 
@@ -313,13 +319,22 @@ def _studio_header(filepath):
             raise ValueError(f"Invalid EXR header: {filepath}")
         if struct.unpack("<I", version)[0] & (1 << 12):
             raise ValueError(f"Studio fixtures require single-part EXRs: {filepath}")
-        result = {}
+        result, passes, metadata = {}, {}, {}
         while name := cstring(stream):
             attribute_type = cstring(stream)
             size_bytes = stream.read(4)
             if len(size_bytes) != 4:
                 raise ValueError(f"Truncated EXR attribute: {filepath}")
             size = struct.unpack("<I", size_bytes)[0]
+            if name.startswith(b"cryptomatte/") and attribute_type == b"string":
+                metadata[name.decode("utf-8")] = stream.read(size).decode("utf-8")
+                continue
+            if name == b"compression" and attribute_type == b"compression":
+                data = stream.read(size)
+                if len(data) != 1:
+                    raise ValueError(f"Invalid EXR compression: {filepath}")
+                result["compression"] = data[0]
+                continue
             if name == b"dataWindow" and attribute_type == b"box2i":
                 data = stream.read(size)
                 if len(data) != 16:
@@ -333,7 +348,11 @@ def _studio_header(filepath):
             from io import BytesIO
             channels = BytesIO(stream.read(size))
             counts = {0: 0, 1: 0, 2: 0}
-            while cstring(channels):
+            while channel := cstring(channels):
+                parts = channel.decode("utf-8").rsplit(".", 2)
+                if len(parts) == 3:
+                    layer, pass_name, channel_id = parts
+                    passes.setdefault((layer, pass_name), set()).add(channel_id)
                 entry = channels.read(16)
                 if len(entry) != 16:
                     raise ValueError(f"Truncated EXR channel: {filepath}")
@@ -344,7 +363,87 @@ def _studio_header(filepath):
             result.update(channels=sum(counts.values()), half_channels=counts[1], float_channels=counts[2])
     if not result.get("channels") or not result.get("width") or not result.get("height"):
         raise ValueError(f"EXR has no channels or dimensions: {filepath}")
+    result["passes"] = []
+    for (layer, name), channels in passes.items():
+        for order in ("RGBA", "rgba", "XYZW", "UVA"):
+            if channels.issubset(set(order)):
+                result["passes"].append({"layer": layer, "name": name,
+                                         "chan_id": "".join(channel for channel in order if channel in channels)})
+                break
+        else:
+            raise ValueError(f"Unsupported studio pass channel layout: {layer}.{name}: {channels}")
+    result["cryptomatte"] = metadata
     return result
+
+
+def _studio_fixture_scene():
+    import bpy
+
+    bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
+    scene = bpy.context.scene
+    camera = bpy.data.objects.new("Fixture Camera", bpy.data.cameras.new("Fixture Camera"))
+    scene.collection.objects.link(camera)
+    scene.camera = camera
+    scene.render.use_compositing = False
+    scene.render.use_sequencer = False
+    scene.render.image_settings.use_exr_interleave = True
+    return scene
+
+
+def _load_studio_fixture(filepath, args):
+    import bpy
+
+    header = _studio_header(filepath)
+    percent = args.get("percent", 100)
+    if (header["width"], header["height"]) != (3840 * percent // 100, 2160 * percent // 100):
+        raise ValueError(f"Expected a {percent}% 4K master: {filepath}")
+    if header["channels"] < 124 or header["float_channels"] != header["channels"]:
+        raise ValueError(f"Studio masters require at least 124 float32 channels: {filepath}")
+    if header.get("compression") not in {0, 1, 2, 3, 4}:
+        raise ValueError(f"Studio masters must use lossless NONE/RLE/ZIPS/ZIP/PIZ compression: {filepath}")
+    scene = bpy.context.scene
+    layer_names = {render_pass["layer"] for render_pass in header["passes"]}
+    if not layer_names:
+        raise ValueError(f"Studio master contains no named render passes: {filepath}")
+    for name in sorted(layer_names):
+        if name not in scene.view_layers:
+            scene.view_layers.new(name)
+    for layer in list(scene.view_layers):
+        if layer.name not in layer_names:
+            scene.view_layers.remove(layer)
+    scene.render.resolution_x, scene.render.resolution_y = header["width"], header["height"]
+    scene.render.resolution_percentage = 100
+    loaded = False
+
+    # Image loading uppercases channel IDs, turning Cryptomatte's data "rgba" into color "RGBA".
+    # Load pixels into explicitly declared passes instead, preserving float32 Cryptomatte in half EXRs.
+    class FixtureLoader(bpy.types.RenderEngine):
+        bl_idname = "OPENEXR_FIXTURE_LOADER"
+        bl_label = "OpenEXR fixture loader (no rendering)"
+
+        def render(self, depsgraph):
+            nonlocal loaded
+            for render_pass in header["passes"]:
+                channel_id = render_pass["chan_id"]
+                self.add_pass(render_pass["name"], len(channel_id), channel_id, layer=render_pass["layer"])
+            result = self.begin_result(0, 0, header["width"], header["height"])
+            result.load_from_file(str(filepath))
+            self.end_result(result)
+            for name, value in header["cryptomatte"].items():
+                self.get_result().stamp_data_add_field(name, value)
+            loaded = True
+
+    previous_engine = scene.render.engine
+    bpy.utils.register_class(FixtureLoader)
+    try:
+        scene.render.engine = FixtureLoader.bl_idname
+        bpy.ops.render.render()
+        if not loaded:
+            raise RuntimeError(f"Failed to load all production passes from {filepath}")
+    finally:
+        scene.render.engine = previous_engine
+        bpy.utils.unregister_class(FixtureLoader)
+    return bpy.data.images["Render Result"]
 
 
 def _studio_frame_io(scene, image, args):
@@ -368,8 +467,11 @@ def _studio_frame_io(scene, image, args):
 
 
 def _run_studio_frame(args):
-    scene = _configure_studio(args)
-    result = _studio_frame_io(scene, _studio_render(), args)
+    from pathlib import Path
+
+    scene = _studio_fixture_scene()
+    image = _load_studio_fixture(Path(args["fixture_dir"]) / "frame_0001.exr", args)
+    result = _studio_frame_io(scene, image, args)
     operation = args["operation"]
     return {"time": result[operation], **{key: result[key] for key in
             ("file_bytes", "channels", "half_channels", "float_channels", "width", "height")}}
@@ -395,28 +497,26 @@ def _studio_camera_move(scene, frame, length, camera):
 
 
 def _run_studio_shot(args):
+    from pathlib import Path
     import os
     import tempfile
     import time
 
     length, distinct = args.get("shot_length", SHOT_LENGTH), args.get("distinct", SHOT_DISTINCT)
-    if length < 1 or distinct < 1:
-        raise ValueError("Shot length and distinct frame count must be positive")
-    scene = _configure_studio(dict(args, samples=args.get("samples", RENDER_SAMPLES)))
-    scene.render.use_persistent_data = True
-    camera = _studio_camera(scene)
-    keys = sorted({1 + round(i * (length - 1) / max(distinct - 1, 1)) for i in range(distinct)})
-    slots, image = [], None
+    if length < 1 or not 1 <= distinct <= len(STUDIO_FIXTURE_FRAMES):
+        raise ValueError("Shot length must be positive and distinct master count must be 1..4")
+    scene = _studio_fixture_scene()
+    keys = STUDIO_FIXTURE_FRAMES[:distinct]
+    image, slots = None, []
+    _set_exr_format(scene.render.image_settings, "ZIP", "16", multilayer=True)
+    frames, header = [], None
     for frame in keys:
         if image is not None:
             if len(image.render_slots) <= len(slots):
                 image.render_slots.new()
             image.render_slots.active_index = next(i for i in range(len(image.render_slots)) if i not in slots)
-        _studio_camera_move(scene, frame, length, camera)
-        image = _studio_render()
+        image = _load_studio_fixture(Path(args["fixture_dir"]) / f"frame_{frame:04d}.exr", args)
         slots.append(image.render_slots.active_index)
-    _set_exr_format(scene.render.image_settings, "ZIP", "16", multilayer=True)
-    frames, header = [], None
     with tempfile.TemporaryDirectory() as tmp:
         for frame in range(1, length + 1):
             source = (frame - 1) % len(slots)
@@ -435,6 +535,32 @@ def _run_studio_shot(args):
     return {"time": write + read, "write_time": write, "read_time": read,
             "frames": length, "distinct_frames": keys, "frame_samples": frames,
             "file_bytes": sum(frame["file_bytes"] for frame in frames), **header}
+
+
+def _create_studio_fixtures(args):
+    """Explicit, one-time preparation only; no benchmark calls this function."""
+    from pathlib import Path
+
+    root = Path(args["fixture_dir"])
+    root.mkdir(parents=True, exist_ok=True)
+    distinct = args.get("distinct", SHOT_DISTINCT)
+    if not 1 <= distinct <= len(STUDIO_FIXTURE_FRAMES):
+        raise ValueError("Distinct master count must be 1..4")
+    keys = STUDIO_FIXTURE_FRAMES[:distinct]
+    files = [root / f"frame_{frame:04d}.exr" for frame in keys]
+    if any(filepath.exists() for filepath in files):
+        raise FileExistsError(f"Refusing to overwrite studio masters: {root}")
+    scene = _configure_studio(args)
+    scene.render.use_persistent_data = True
+    camera = _studio_camera(scene)
+    _set_exr_format(scene.render.image_settings, "ZIP", "32", multilayer=True)
+    for frame, filepath in zip(keys, files):
+        _studio_camera_move(scene, frame, SHOT_LENGTH, camera)
+        _studio_render().save_render(str(filepath), scene=scene)
+        header = _studio_header(filepath)
+        if header["float_channels"] != header["channels"]:
+            raise RuntimeError(f"Production master lost float32 precision: {filepath}")
+    return {"frames": list(keys), "fixture_dir": str(root)}
 
 
 def _create_studio_sequence(args):
@@ -583,8 +709,8 @@ if api is not None:
             return result
 
     class OpenEXRStudioTest(api.Test):
-        def __init__(self, filepath, operation, label="", codec="ZIP", depth="16"):
-            self.filepath = filepath
+        def __init__(self, directory, operation, label="", codec="ZIP", depth="16"):
+            self.directory = directory
             self.operation = operation
             self.label = label
             self.codec = codec
@@ -592,15 +718,16 @@ if api is not None:
 
         def name(self):
             case = f"multilayer_{self.label}" if self.label else "shot_100_zip_half"
-            return f"{self.filepath.stem}_4k_{case}_{self.operation}"
+            return f"{self.directory.name}_4k_{case}_{self.operation}"
 
         def category(self):
             return "openexr_studio"
 
         def run(self, env, device_id, gpu_backend):
             function = _run_studio_shot if self.operation == "shot" else _run_studio_frame
-            args = {"operation": self.operation, "codec": self.codec, "depth": self.depth}
-            result, _ = env.run_in_blender(function, args, [str(self.filepath)])
+            args = {"operation": self.operation, "codec": self.codec, "depth": self.depth,
+                    "fixture_dir": str(self.directory)}
+            result, _ = env.run_in_blender(function, args)
             return {key: value for key, value in result.items() if isinstance(value, (int, float))}
 
     class OpenEXRPlaybackTest(api.Test):
@@ -626,11 +753,14 @@ def generate(env):
     for filepath in env.find_blend_files("openexr_render/*"):
         tests += [OpenEXRWorkloadTest(filepath, operation, codec, depth, multilayer)
                   for codec, depth, multilayer in RENDER_CASES for operation in ("render_write", "render_read")]
-        tests += [OpenEXRStudioTest(filepath, operation, label, codec, depth)
-                  for label, codec, depth in STUDIO_FORMATS for operation in ("write", "read")]
-        tests.append(OpenEXRStudioTest(filepath, "shot"))
     for filepath in env.find_blend_files("openexr_textures/*"):
         tests.append(OpenEXRWorkloadTest(filepath, "textures_decode"))
+    for directory in sorted((env.benchmarks_dir / "openexr_studio").glob("*")):
+        if (directory / "frame_0001.exr").is_file():
+            tests += [OpenEXRStudioTest(directory, operation, label, codec, depth)
+                      for label, codec, depth in STUDIO_FORMATS for operation in ("write", "read")]
+            if all((directory / f"frame_{frame:04d}.exr").is_file() for frame in STUDIO_FIXTURE_FRAMES):
+                tests.append(OpenEXRStudioTest(directory, "shot"))
     for directory in sorted((env.benchmarks_dir / "openexr_sequence").glob("*/*")):
         if directory.is_dir() and directory.name in {label for label, _, _ in SEQUENCE_FORMATS}:
             tests += [OpenEXRPlaybackTest(directory, operation) for operation in ("decode", "sequencer")]
@@ -651,8 +781,9 @@ def main():
     parser.add_argument("--synthetic", action="store_true", help="Run all synthetic codec cases")
     parser.add_argument("--render", action="store_true", help="Render once and time all studio EXR codec cases")
     parser.add_argument("--textures", action="store_true", help="Time decoding the open file's EXR images")
-    parser.add_argument("--studio", choices=("frames", "shot", "sequence", "playback"),
-                        help="Run the original 4K production-pass or sequence workload")
+    parser.add_argument("--studio", choices=("frames", "shot", "fixtures", "sequence", "playback"),
+                        help="Run fixed-fixture 4K I/O, or explicitly create fixtures once")
+    parser.add_argument("--fixture-dir", help="External directory containing lossless float32 production masters")
     parser.add_argument("--seq-dir", help="External sequence fixture root containing piz_half and dwaa_half")
     parser.add_argument("--frames", type=int, default=SEQUENCE_LENGTH)
     parser.add_argument("--shot-length", type=int, default=SHOT_LENGTH)
@@ -660,7 +791,7 @@ def main():
     parser.add_argument("--percent", type=int, default=100, help="Studio resolution percentage (smoke tests only)")
     parser.add_argument("--repeats", type=int, default=REPEATS)
     parser.add_argument("--warmup", type=int, default=WARMUP)
-    parser.add_argument("--samples", type=int, help="Cycles samples (studio frames/sequence: 8, render/shot: 4)")
+    parser.add_argument("--samples", type=int, help="Cycles samples for explicit rendering/fixture creation only")
     args = parser.parse_args(argv)
     if args.repeats < 1 or args.warmup < 0 or args.frames < 1 or args.shot_length < 1 or args.distinct < 1:
         parser.error("Counts must be positive, except warmup which may be zero")
@@ -670,10 +801,14 @@ def main():
         parser.error("--studio must run separately from --synthetic, --render and --textures")
     if args.studio in {"sequence", "playback"} and not args.seq_dir:
         parser.error("--seq-dir is required for studio sequence/playback")
-    samples = args.samples or (STUDIO_SAMPLES if args.studio in {"frames", "sequence"} else RENDER_SAMPLES)
+    if args.studio in {"frames", "shot", "fixtures"} and not args.fixture_dir:
+        parser.error("--fixture-dir is required for studio frames/shot/fixtures")
+    if args.distinct > len(STUDIO_FIXTURE_FRAMES):
+        parser.error("--distinct cannot exceed the four production masters")
+    samples = args.samples or (STUDIO_SAMPLES if args.studio in {"fixtures", "sequence"} else RENDER_SAMPLES)
     options = {"repeats": args.repeats, "warmup": args.warmup, "samples": samples,
                "percent": args.percent, "frames": args.frames, "shot_length": args.shot_length,
-               "distinct": args.distinct, "seq_dir": args.seq_dir}
+               "distinct": args.distinct, "seq_dir": args.seq_dir, "fixture_dir": args.fixture_dir}
     blend = bpy.data.filepath
     output = {"blender": bpy.app.version_string, "build_hash": bpy.app.build_hash.decode(),
               "machine": platform.machine(), "blend": blend, "options": options, "results": {}}
@@ -691,13 +826,16 @@ def main():
             output["results"][f"render_{label}_{codec.lower()}_{depth}bit"] = _save_render(
                 scene, result_image, dict(options, codec=codec, depth=depth, multilayer=multilayer))
     if args.studio == "frames":
-        scene = _configure_studio(options)
-        image = _studio_render()
+        from pathlib import Path
+        scene = _studio_fixture_scene()
+        image = _load_studio_fixture(Path(args.fixture_dir) / "frame_0001.exr", options)
         for label, codec, depth in STUDIO_FORMATS:
             output["results"][f"studio_multilayer_{label}"] = _studio_frame_io(
                 scene, image, dict(options, codec=codec, depth=depth))
     elif args.studio == "shot":
         output["results"]["studio_shot"] = _run_studio_shot(options)
+    elif args.studio == "fixtures":
+        output["results"]["studio_masters"] = _create_studio_fixtures(options)
     elif args.studio == "sequence":
         output["results"]["studio_sequence_fixture"] = _create_studio_sequence(options)
     elif args.studio == "playback":
