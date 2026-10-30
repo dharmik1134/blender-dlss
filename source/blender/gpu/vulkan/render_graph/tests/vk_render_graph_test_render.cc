@@ -890,7 +890,8 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
     begin_rendering.node_data.color_attachments[0].sType =
         VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
     begin_rendering.node_data.color_attachments[0].imageLayout = color_attachment_layout();
-    begin_rendering.node_data.color_attachments[0].imageView = attach ? image_view : VK_NULL_HANDLE;
+    begin_rendering.node_data.color_attachments[0].imageView = attach ? image_view :
+                                                                        VK_NULL_HANDLE;
     begin_rendering.node_data.color_attachments[0].loadOp = load;
     begin_rendering.node_data.color_attachments[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
     begin_rendering.node_data.vk_rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
@@ -911,7 +912,8 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
     /* One scope: write, read back as an input attachment, write again. The scope is kept open
      * across the sub pass transitions, so there is one begin/end pair and the transitions are
      * synchronized by an in-scope barrier without a layout change. */
-    add_begin_rendering(VK_ATTACHMENT_LOAD_OP_DONT_CARE, true, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+    add_begin_rendering(
+        VK_ATTACHMENT_LOAD_OP_DONT_CARE, true, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
     add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
     add_draw(VK_ACCESS_INPUT_ATTACHMENT_READ_BIT);
     add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
@@ -941,7 +943,8 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
      * locked to the full log shape. */
     add_begin_rendering(VK_ATTACHMENT_LOAD_OP_DONT_CARE,
                         true,
-                        VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
+                        VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
+                            VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
     add_draw(VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT);
     add_end_rendering();
 

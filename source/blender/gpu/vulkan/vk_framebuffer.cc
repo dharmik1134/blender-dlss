@@ -709,11 +709,10 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
         vk_format = VK_FORMAT_R8G8B8_UNORM;
       }
     }
-    bool is_rendering_attachment = attachment_state == GPU_ATTACHMENT_WRITE ||
-                                   (extensions.dynamic_rendering_local_read &&
-                                    attachment_state == GPU_ATTACHMENT_READ &&
-                                    !(sampled_attachments_ &
-                                      (1u << (color_attachment_index - GPU_FB_COLOR_ATTACHMENT0))));
+    bool is_rendering_attachment =
+        attachment_state == GPU_ATTACHMENT_WRITE ||
+        (extensions.dynamic_rendering_local_read && attachment_state == GPU_ATTACHMENT_READ &&
+         !(sampled_attachments_ & (1u << (color_attachment_index - GPU_FB_COLOR_ATTACHMENT0))));
     if (is_rendering_attachment) {
       VKImageViewInfo image_view_info = {
           eImageViewUsage::Attachment,
