@@ -39,6 +39,7 @@ namespace blender {
 extern bool pyrna_id_FromPyObject(PyObject *obj, ID **id);
 extern PyObject *pyrna_id_CreatePyObject(ID *id);
 extern bool pyrna_id_CheckPyObject(PyObject *obj);
+extern bool pyrna_struct_CheckPyObject(PyObject *obj);
 extern PyObject *pyrna_struct_CreatePyObject(PointerRNA *ptr);
 
 /* Currently there is no need to expose this publicly. */
@@ -1083,7 +1084,11 @@ IDProperty *BPy_IDProperty_FromPyObject(IDProperty *prop_exist,
     return idp_from_DatablockPointer(prop_exist, name, ob, do_conversion, can_create);
   }
   if (PyMapping_Check(ob)) {
-    return idp_from_PyMapping(prop_exist, name, ob, do_conversion, can_create);
+    /* Any bpy_struct succeeds the PyMapping_Check but fails further down with a more confusing
+     * error. Check this case early so that a more useful error message is created below. */
+    if (!pyrna_struct_CheckPyObject(ob)) {
+      return idp_from_PyMapping(prop_exist, name, ob, do_conversion, can_create);
+    }
   }
 
   PyErr_Format(
@@ -1223,7 +1228,7 @@ static PyObject *BPy_IDGroup_iter(BPy_IDProperty *self)
   return ret;
 }
 
-PyObject *BPy_IDGroup_MapDataToPy(ID *id, IDProperty *prop)
+PyObject *BPy_IDGroup_MapDataToPy(IDProperty *prop)
 {
   switch (prop->type) {
     case IDP_STRING:
@@ -1238,8 +1243,15 @@ PyObject *BPy_IDGroup_MapDataToPy(ID *id, IDProperty *prop)
       return idprop_py_from_idp_bool(prop);
     case IDP_ID:
       return idprop_py_from_idp_id(prop);
-    IDP_ANY_STRUCT_TYPE_CASE:
-      return idprop_py_from_idp_struct(id, prop);
+    IDP_ANY_STRUCT_TYPE_CASE: {
+      /* Struct IDProperty can't be converted to a detached Python value because their lifetime is
+       * bound to the IDProperty. */
+      PyErr_Format(PyExc_TypeError,
+                   "cannot convert IDProperty '%s' of type '%s' to a Python value",
+                   prop->name,
+                   IDP_type_str(prop));
+      return nullptr;
+    }
     case IDP_ARRAY: {
       PyObject *seq = PyList_New(prop->len);
       int i;
@@ -1300,7 +1312,7 @@ PyObject *BPy_IDGroup_MapDataToPy(ID *id, IDProperty *prop)
       }
 
       for (i = 0; i < prop->len; i++) {
-        PyObject *wrap = BPy_IDGroup_MapDataToPy(id, array++);
+        PyObject *wrap = BPy_IDGroup_MapDataToPy(array++);
 
         /* BPy_IDGroup_MapDataToPy sets the error */
         if (wrap == nullptr) [[unlikely]] {
@@ -1317,7 +1329,7 @@ PyObject *BPy_IDGroup_MapDataToPy(ID *id, IDProperty *prop)
       IDProperty *loop;
 
       for (loop = prop->data.group.first(); loop; loop = loop->next) {
-        PyObject *wrap = BPy_IDGroup_MapDataToPy(id, loop);
+        PyObject *wrap = BPy_IDGroup_MapDataToPy(loop);
 
         /* BPy_IDGroup_MapDataToPy sets the error */
         if (wrap == nullptr) [[unlikely]] {
@@ -1798,17 +1810,7 @@ static PyObject *BPy_IDGroup_pop(BPy_IDProperty *self, PyObject *args)
     return Py_NewRef(def);
   }
 
-  /* Owned DNA structs cannot be converted to a detached Python value; returning a wrap would
-   * dangle once the IDProperty is freed. Use deletion instead if removal is needed. */
-  if (IDP_contains_struct_type(idprop)) {
-    PyErr_Format(PyExc_TypeError,
-                 "cannot pop IDProperty '%s' of type '%s'",
-                 idprop->name,
-                 IDP_type_str(idprop));
-    return nullptr;
-  }
-
-  pyform = BPy_IDGroup_MapDataToPy(self->owner_id, idprop);
+  pyform = BPy_IDGroup_MapDataToPy(idprop);
   if (pyform == nullptr) {
     /* Ok something bad happened with the #PyObject, so don't remove the prop from the group.
      * if `pyform` is nullptr, then it already should have raised an exception. */
@@ -2006,6 +2008,15 @@ static PyObject *BPy_IDGroup_update(BPy_IDProperty *self, PyObject *value)
       Py_RETURN_NONE;
     }
 
+    /* Struct types should not be merged into arbitrary custom properties. They should just be used
+     * by RNA backed properties. */
+    if (IDP_contains_struct_type(other->prop)) {
+      PyErr_Format(PyExc_TypeError,
+                   "cannot update from IDProperty group '%s' because it contains struct types",
+                   other->prop->name);
+      return nullptr;
+    }
+
     /* XXX, possible one is inside the other */
     IDP_MergeGroup(self->prop, other->prop, true);
   }
@@ -2038,7 +2049,7 @@ PyDoc_STRVAR(
     "   :rtype: dict[str, Any]\n");
 static PyObject *BPy_IDGroup_to_dict(BPy_IDProperty *self)
 {
-  return BPy_IDGroup_MapDataToPy(self->owner_id, self->prop);
+  return BPy_IDGroup_MapDataToPy(self->prop);
 }
 
 PyDoc_STRVAR(
@@ -2315,7 +2326,7 @@ PyDoc_STRVAR(
     "   :rtype: list[int] | list[float] | list[bool]\n");
 static PyObject *BPy_IDArray_to_list(BPy_IDArray *self)
 {
-  return BPy_IDGroup_MapDataToPy(self->owner_id, self->prop);
+  return BPy_IDGroup_MapDataToPy(self->prop);
 }
 
 #ifdef __GNUC__

@@ -5772,17 +5772,8 @@ static PyObject *pyrna_struct_pop(BPy_StructRNA *self, PyObject *args)
     idprop = IDP_GetPropertyFromGroup(group, key);
 
     if (idprop) {
-      /* Owned DNA structs cannot be converted to a detached Python value; returning a wrap would
-       * dangle once the IDProperty is freed. */
-      if (IDP_contains_struct_type(idprop)) {
-        PyErr_Format(PyExc_TypeError,
-                     "cannot pop IDProperty '%s' of type '%s'",
-                     idprop->name,
-                     IDP_type_str(idprop));
-        return nullptr;
-      }
       /* Don't use #BPy_IDGroup_WrapData as the id-property is being removed from the ID. */
-      PyObject *ret = BPy_IDGroup_MapDataToPy(self->ptr->owner_id, idprop);
+      PyObject *ret = BPy_IDGroup_MapDataToPy(idprop);
       /* Internal error. */
       if (ret == nullptr) [[unlikely]] {
         return nullptr;
@@ -9002,6 +8993,11 @@ bool pyrna_id_CheckPyObject(PyObject *obj)
 {
   return BPy_StructRNA_Check(obj) &&
          RNA_struct_is_ID((reinterpret_cast<BPy_StructRNA *>(obj))->ptr->type);
+}
+
+bool pyrna_struct_CheckPyObject(PyObject *obj)
+{
+  return BPy_StructRNA_Check(obj);
 }
 
 void BPY_rna_init()

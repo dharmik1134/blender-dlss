@@ -9,19 +9,26 @@ import tempfile
 import unittest
 
 import bpy
+import idprop
 from bpy.props import PointerProperty
 from bpy.types import PropertyGroup
+
+
+class IDPStructTestInnerProps(PropertyGroup):
+    curve: PointerProperty(type=bpy.types.CurveMapping)
 
 
 class IDPStructTestProps(PropertyGroup):
     curve: PointerProperty(type=bpy.types.CurveMapping)
     ramp: PointerProperty(type=bpy.types.ColorRamp)
     profile: PointerProperty(type=bpy.types.CurveProfile)
+    inner: PointerProperty(type=IDPStructTestInnerProps)
 
 
 class TestIdPropertyStruct(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        bpy.utils.register_class(IDPStructTestInnerProps)
         bpy.utils.register_class(IDPStructTestProps)
         bpy.types.Scene.idp_struct_test = PointerProperty(type=IDPStructTestProps)
 
@@ -29,6 +36,7 @@ class TestIdPropertyStruct(unittest.TestCase):
     def tearDownClass(cls):
         del bpy.types.Scene.idp_struct_test
         bpy.utils.unregister_class(IDPStructTestProps)
+        bpy.utils.unregister_class(IDPStructTestInnerProps)
 
     def setUp(self):
         bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -117,17 +125,73 @@ class TestIdPropertyStruct(unittest.TestCase):
         _ = props.ramp
         _ = props.profile
 
-        with self.assertRaisesRegex(TypeError, "cannot pop IDProperty 'curve'"):
+        _ = props.inner.curve
+
+        with self.assertRaisesRegex(TypeError, "cannot convert IDProperty 'curve'"):
             props.pop("curve")
-        with self.assertRaisesRegex(TypeError, "cannot pop IDProperty 'ramp'"):
+        with self.assertRaisesRegex(TypeError, "cannot convert IDProperty 'ramp'"):
             props.pop("ramp")
-        with self.assertRaisesRegex(TypeError, "cannot pop IDProperty 'profile'"):
+        with self.assertRaisesRegex(TypeError, "cannot convert IDProperty 'profile'"):
             scene.bl_system_properties_get()["idp_struct_test"].pop("profile")
+        # Struct types nested in a group.
+        with self.assertRaisesRegex(TypeError, "cannot convert IDProperty 'curve'"):
+            props.pop("inner")
+        with self.assertRaisesRegex(TypeError, "cannot convert IDProperty 'curve'"):
+            scene.bl_system_properties_get().pop("idp_struct_test")
 
         # Properties must still be accessible after failed pops.
         self.assertIsInstance(props.curve, bpy.types.CurveMapping)
         self.assertIsInstance(props.ramp, bpy.types.ColorRamp)
         self.assertIsInstance(props.profile, bpy.types.CurveProfile)
+        self.assertIsInstance(props.inner.curve, bpy.types.CurveMapping)
+        self.assertGreaterEqual(len(props.inner.curve.curves), 1)
+
+    def test_to_dict_rejection(self):
+        """Owned DNA structs cannot be converted to a detached Python value."""
+        scene = bpy.context.scene
+        props = scene.idp_struct_test
+        _ = props.curve
+        _ = props.inner.curve
+
+        group = scene.bl_system_properties_get()["idp_struct_test"]
+        self.assertIsInstance(group, idprop.types.IDPropertyGroup)
+        with self.assertRaisesRegex(TypeError, "cannot convert IDProperty 'curve'"):
+            group.to_dict()
+        with self.assertRaisesRegex(TypeError, "cannot convert IDProperty 'curve'"):
+            group["inner"].to_dict()
+
+    def test_not_convertible_to_custom_property(self):
+        """Struct types must only exist as RNA defined (system) properties."""
+        scene = bpy.context.scene
+        props = scene.idp_struct_test
+        _ = props.curve
+        _ = props.ramp
+        _ = props.profile
+        _ = props.inner.curve
+
+        system_props = scene.bl_system_properties_get()
+        custom_props = scene.id_properties_ensure()
+
+        for value in (props.curve, props.ramp, props.profile, props.inner.curve):
+            with self.assertRaisesRegex(TypeError, "invalid id-property type"):
+                scene["x"] = value
+            # Unregistered key in the storage of a property group.
+            with self.assertRaisesRegex(TypeError, "invalid id-property type"):
+                props["x"] = value
+            self.assertNotIn("x", props.keys())
+
+        with self.assertRaisesRegex(TypeError, "invalid id-property type"):
+            scene["x"] = system_props["idp_struct_test"]
+        with self.assertRaisesRegex(TypeError, "invalid id-property type"):
+            scene["x"] = system_props["idp_struct_test"]["inner"]
+
+        with self.assertRaisesRegex(TypeError, "contains struct types"):
+            custom_props.update(system_props["idp_struct_test"])
+        with self.assertRaisesRegex(TypeError, "contains struct types"):
+            custom_props.update(system_props["idp_struct_test"]["inner"])
+
+        self.assertNotIn("x", scene.keys())
+        self.assertEqual(len(custom_props), 0)
 
     def test_unsupported_pointer_property_type(self):
         """PointerProperty only allows ID, PropertyGroup, or registered struct types."""
