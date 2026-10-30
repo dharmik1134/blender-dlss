@@ -634,53 +634,58 @@ static void prepare_points_overlay(bke::GeometrySet &geometry,
   });
 }
 
-static void gather_geometry_overlays(const Bundle &bundle, Vector<GeometryOverlay> &r_overlays)
+static bool is_geometry_overlay_bundle_type(const StringRef type)
 {
   using namespace viewer_bundles;
-  const auto add_overlay = [&](const FunctionRef<float(bke::GeometrySet & geometry)> prepare_fn) {
-    if (const bke::GeometrySet *geometry = bundle.lookup_ptr<bke::GeometrySet>(
-            *BundleKey::from_str("geometry")))
-    {
-      bke::GeometrySet overlay_geometry = *geometry;
-      const float line_width = prepare_fn(overlay_geometry);
-      r_overlays.append({std::move(overlay_geometry), line_width});
-    }
-  };
+  return ELEM(type,
+              View3DFacesOverlayBundle::name,
+              View3DLinesOverlayBundle::name,
+              View3DPointsOverlayBundle::name);
+}
+
+static void add_geometry_overlay(const Bundle &bundle, Vector<GeometryOverlay> &r_overlays)
+{
+  using namespace viewer_bundles;
+  const bke::GeometrySet *geometry = bundle.lookup_ptr<bke::GeometrySet>(
+      *BundleKey::from_str("geometry"));
+  if (!geometry) {
+    return;
+  }
+  bke::GeometrySet overlay_geometry = *geometry;
+  float line_width = 0.0f;
   if (bundle.type() == View3DFacesOverlayBundle::name) {
-    add_overlay([&](bke::GeometrySet &geometry) {
-      prepare_faces_overlay(
-          geometry,
-          lookup_overlay_field(bundle, "color", View3DFacesOverlayBundle::default_color));
-      return 0.0f;
-    });
-    return;
+    prepare_faces_overlay(
+        overlay_geometry,
+        lookup_overlay_field(bundle, "color", View3DFacesOverlayBundle::default_color));
   }
-  if (bundle.type() == View3DLinesOverlayBundle::name) {
-    add_overlay([&](bke::GeometrySet &geometry) {
-      prepare_lines_overlay(
-          geometry,
-          lookup_overlay_field(bundle, "color", View3DLinesOverlayBundle::default_color));
-      return bundle.lookup<float>(*BundleKey::from_str("width"))
-          .value_or(View3DLinesOverlayBundle::default_line_width);
-    });
-    return;
+  else if (bundle.type() == View3DLinesOverlayBundle::name) {
+    prepare_lines_overlay(
+        overlay_geometry,
+        lookup_overlay_field(bundle, "color", View3DLinesOverlayBundle::default_color));
+    line_width = bundle.lookup<float>(*BundleKey::from_str("width"))
+                     .value_or(View3DLinesOverlayBundle::default_line_width);
   }
-  if (bundle.type() == View3DPointsOverlayBundle::name) {
-    add_overlay([&](bke::GeometrySet &geometry) {
-      prepare_points_overlay(
-          geometry,
-          lookup_overlay_field(bundle, "color", View3DPointsOverlayBundle::default_color),
-          lookup_overlay_field(bundle, "radius", View3DPointsOverlayBundle::default_radius));
-      return 0.0f;
-    });
-    return;
+  else if (bundle.type() == View3DPointsOverlayBundle::name) {
+    prepare_points_overlay(
+        overlay_geometry,
+        lookup_overlay_field(bundle, "color", View3DPointsOverlayBundle::default_color),
+        lookup_overlay_field(bundle, "radius", View3DPointsOverlayBundle::default_radius));
   }
-  for (const Bundle::BundleItemMap::Item &item : bundle.items()) {
-    if (const BundlePtr *child = item.value.as_pointer<BundlePtr>()) {
-      if (*child) {
-        gather_geometry_overlays(**child, r_overlays);
-      }
+  r_overlays.append({std::move(overlay_geometry), line_width});
+}
+
+static void gather_geometry_overlays(const Bundle &bundle, Vector<GeometryOverlay> &r_overlays)
+{
+  if (const std::optional<StringRef> type = bundle.type()) {
+    if (is_geometry_overlay_bundle_type(*type)) {
+      add_geometry_overlay(bundle, r_overlays);
     }
+    return;
+  }
+  for (const StringRef path :
+       gather_bundle_paths_by_bundle_type(bundle, is_geometry_overlay_bundle_type))
+  {
+    add_geometry_overlay(**bundle.lookup_path_ptr<BundlePtr>(path), r_overlays);
   }
 }
 
