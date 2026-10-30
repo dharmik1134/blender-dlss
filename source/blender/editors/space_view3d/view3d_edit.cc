@@ -511,7 +511,8 @@ static void view3d_set_view_angle(ARegion *region, View3D *v3d, const float inpu
   RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
   const float angle = angle_wrap_rad(input_angle);
 
-  if (rv3d->persp == RV3D_CAMOB) {
+  /* Without a camera object the view rotation is used as is. */
+  if (rv3d->persp == RV3D_CAMOB && v3d->camera) {
     const bool is_camera_lock = ED_view3d_camera_lock_check(v3d, rv3d);
     if (!is_camera_lock) {
       rv3d->camroll = angle;
@@ -524,9 +525,20 @@ static void view3d_set_view_angle(ARegion *region, View3D *v3d, const float inpu
    * would be relative and repeated runs would accumulate. */
   const float axis_fallback[3] = {1.0f, 0.0f, 0.0f};
 
-  view3d_horizon_correct_quat(rv3d->viewquat, horizon_plane, false, axis_fallback, angle, 1.0f);
+  const bool is_axis_view = RV3D_VIEW_IS_AXIS(rv3d->view);
 
-  rv3d->view = RV3D_VIEW_USER;
+  if (view3d_horizon_correct_quat(
+          rv3d->viewquat, horizon_plane, false, axis_fallback, angle, 1.0f) == 0.0f)
+  {
+    /* The view is already at this angle, keep the axis-view. */
+    return;
+  }
+
+  if (!(is_axis_view && ED_view3d_quat_to_axis_view_and_reset_quat(
+                            rv3d->viewquat, 0.01f, &rv3d->view, &rv3d->view_axis_roll)))
+  {
+    rv3d->view = RV3D_VIEW_USER;
+  }
 }
 
 static wmOperatorStatus view3d_set_roll_exec(bContext *C, wmOperator *op)
@@ -540,7 +552,19 @@ static wmOperatorStatus view3d_set_roll_exec(bContext *C, wmOperator *op)
   ED_view3d_context_user_region(C, &v3d, &region);
   ED_view3d_smooth_view_force_finish(C, v3d, region);
 
+  RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
+  const Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
+
+  /* In camera view the view offset and distance don't follow a locked camera. */
+  ED_view3d_camera_lock_init(depsgraph, v3d, rv3d);
+
   view3d_set_view_angle(region, v3d, angle);
+
+  if (ED_view3d_camera_lock_sync(depsgraph, v3d, rv3d)) {
+    ED_view3d_camera_lock_autokey(v3d, rv3d, C, true, false);
+    ED_view3d_camera_lock_undo_push(op->type->name, v3d, rv3d, C);
+  }
+
   ED_region_tag_redraw(region);
 
   return OPERATOR_FINISHED;
