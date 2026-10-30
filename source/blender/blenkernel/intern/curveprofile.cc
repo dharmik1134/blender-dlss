@@ -1205,18 +1205,18 @@ static void idp_struct_curveprofile_blend_read(BlendDataReader *reader, void **d
   }
 }
 
-static bool idp_struct_curveprofile_equals(const void *a_v, const void *b_v)
+bool BKE_curveprofile_equals(const CurveProfile *a_ptr, const CurveProfile *b_ptr)
 {
-  const CurveProfile *a = static_cast<const CurveProfile *>(a_v);
-  const CurveProfile *b = static_cast<const CurveProfile *>(b_v);
-  if (a->path_len != b->path_len || a->segments_len != b->segments_len || a->preset != b->preset ||
-      a->flag != b->flag)
+  const CurveProfile &a = *a_ptr;
+  const CurveProfile &b = *b_ptr;
+  if (a.path_len != b.path_len || a.segments_len != b.segments_len || a.preset != b.preset ||
+      a.flag != b.flag)
   {
     return false;
   }
-  for (const int i : IndexRange(a->path_len)) {
-    const CurveProfilePoint &a_point = a->path[i];
-    const CurveProfilePoint &b_point = b->path[i];
+  for (const int i : IndexRange(a.path_len)) {
+    const CurveProfilePoint &a_point = a.path[i];
+    const CurveProfilePoint &b_point = b.path[i];
     if (a_point.x != b_point.x || a_point.y != b_point.y || a_point.flag != b_point.flag ||
         a_point.h1 != b_point.h1 || a_point.h2 != b_point.h2)
     {
@@ -1230,6 +1230,12 @@ static bool idp_struct_curveprofile_equals(const void *a_v, const void *b_v)
     }
   }
   return true;
+}
+
+static bool idp_struct_curveprofile_equals(const void *a, const void *b)
+{
+  return BKE_curveprofile_equals(static_cast<const CurveProfile *>(a),
+                                 static_cast<const CurveProfile *>(b));
 }
 
 static const IDPropertyStructTypeInfo idp_struct_type_curveprofile = {
