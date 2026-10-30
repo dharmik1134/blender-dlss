@@ -3006,6 +3006,8 @@ static void node_draw_basis(const bContext &C,
                     node_toggle_button_cb,
                     POINTER_FROM_INT(node.identifier),
                     (void *)("NODE_OT_preview_toggle"));
+    /* To make drag toggle work. */
+    button_func_pushed_state_set(but, [is_active](const ui::Button &) { return is_active; });
     block_emboss_set(&block, ui::EmbossType::Emboss);
   }
   if (ELEM(node.type_legacy, NODE_CUSTOM, NODE_CUSTOM_GROUP) &&
@@ -3131,6 +3133,11 @@ static void node_draw_basis(const bContext &C,
                     node_toggle_button_cb,
                     POINTER_FROM_INT(node.identifier),
                     (void *)("NODE_OT_hide_toggle"));
+    /* To make drag toggle work. */
+    button_func_pushed_state_set(
+        but, [is_collapsed = bool(node.flag & NODE_COLLAPSED)](const ui::Button &) {
+          return is_collapsed;
+        });
     block_emboss_set(&block, ui::EmbossType::Emboss);
   }
 
@@ -3341,6 +3348,11 @@ static void node_draw_collapsed(const bContext &C,
                     node_toggle_button_cb,
                     POINTER_FROM_INT(node.identifier),
                     (void *)("NODE_OT_hide_toggle"));
+    /* To make drag toggle work. */
+    button_func_pushed_state_set(
+        but, [is_collapsed = bool(node.flag & NODE_COLLAPSED)](const ui::Button &) {
+          return is_collapsed;
+        });
     block_emboss_set(&block, ui::EmbossType::Emboss);
   }
 
