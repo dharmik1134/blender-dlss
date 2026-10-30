@@ -26,6 +26,7 @@
 #include "BKE_context.hh"
 #include "BKE_geometry_set.hh"
 #include "BKE_global.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_node.hh"
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
@@ -1826,7 +1827,7 @@ static std::optional<std::string> rna_Node_path(const PointerRNA *ptr)
   const bNode *node = ptr->data_as<bNode>();
   char name_esc[sizeof(node->name) * 2];
 
-  BLI_str_escape(name_esc, node->name, sizeof(name_esc));
+  BLI_str_escape(name_esc, node->name);
   return fmt::format("nodes[\"{}\"]", name_esc);
 }
 
@@ -1858,7 +1859,7 @@ std::optional<std::string> rna_Node_ImageUser_path(const PointerRNA *ptr)
     }
 
     char name_esc[sizeof(node->name) * 2];
-    BLI_str_escape(name_esc, node->name, sizeof(name_esc));
+    BLI_str_escape(name_esc, node->name);
     return fmt::format("nodes[\"{}\"].image_user", name_esc);
   }
 
@@ -2032,10 +2033,7 @@ static void rna_Node_draw_buttons_ext(ui::Layout &layout, bContext *C, PointerRN
   RNA_parameter_list_free(&list);
 }
 
-static void rna_Node_draw_label(const bNodeTree *ntree,
-                                const bNode *node,
-                                char *label,
-                                int label_maxncpy)
+static void rna_Node_draw_label(const bNodeTree *ntree, const bNode *node, MutableCStr label)
 {
   ParameterList list;
   FunctionRNA *func;
@@ -2051,7 +2049,7 @@ static void rna_Node_draw_label(const bNodeTree *ntree,
 
   RNA_parameter_get_lookup(&list, "label", &ret);
   rlabel = static_cast<char *>(ret);
-  BLI_strncpy(label, rlabel != nullptr ? rlabel : "", label_maxncpy);
+  STRNCPY(label, rlabel != nullptr ? rlabel : "");
 
   RNA_parameter_list_free(&list);
 }
@@ -2310,7 +2308,7 @@ static void rna_GeometryNodeTree_node_tool_idname_get(PointerRNA *ptr, char *val
 {
   bNodeTree *ntree = ptr->data_as<bNodeTree>();
   if (!ntree->geometry_node_asset_traits) {
-    strcpy(value, "");
+    value[0] = '\0';
     return;
   }
   const char *idname = ntree->geometry_node_asset_traits->node_tool_idname;
@@ -2825,12 +2823,14 @@ static void rna_Node_name_set(PointerRNA *ptr, const char *value)
   bke::node_unique_name(*ntree, *node);
 
   /* fix all the animation data which may link to this */
-  BKE_animdata_fix_paths(ntree->id,
-                         "nodes",
-                         RNA_path_name_to_infix(oldname),
-                         RNA_path_name_to_infix(node->name),
-                         /*verify_paths=*/true,
-                         *G_MAIN);
+  if (Main *bmain = ntree->id.owner_bmain_for_write()) {
+    BKE_animdata_fix_paths(ntree->id,
+                           "nodes",
+                           RNA_path_name_to_infix(oldname),
+                           RNA_path_name_to_infix(node->name),
+                           /*verify_paths=*/true,
+                           *bmain);
+  }
 }
 
 static int rna_Node_color_tag_get(PointerRNA *ptr)
@@ -9924,6 +9924,7 @@ static void rna_def_node(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Name", "Unique node identifier");
   RNA_def_struct_name_property(srna, prop);
   RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Node_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_update(prop, NC_NODE | NA_EDITED, "rna_Node_update");
 
   prop = RNA_def_property(srna, "label", PROP_STRING, PROP_NONE);

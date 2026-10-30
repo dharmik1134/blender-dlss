@@ -5135,10 +5135,8 @@ bool WM_event_handler_region_marker_poll(const wmWindow *win,
     }
   }
 
-  /* FIXME: Ideally we should not have to use G_MAIN here, though practically this is probably fine
-   * for now. */
   const ListBaseT<TimeMarker> *markers = ED_scene_markers_get_from_area(
-      *G_MAIN, scene, WM_window_get_active_view_layer(win), area);
+      *scene->id.owner_bmain(), scene, WM_window_get_active_view_layer(win), area);
   if (markers->is_empty()) {
     return false;
   }
@@ -5159,10 +5157,9 @@ bool WM_event_handler_region_v2d_mask_no_marker_poll(const wmWindow *win,
     return false;
   }
   /* Casting away `const` is only needed for a non-constant return value. */
-  /* FIXME: Ideally we should not have to use G_MAIN here, though practically this is probably fine
-   * for now. */
+  Scene *scene = WM_window_get_active_scene(win);
   const ListBaseT<TimeMarker> *markers = ED_scene_markers_get_from_area(
-      *G_MAIN, WM_window_get_active_scene(win), WM_window_get_active_view_layer(win), area);
+      *scene->id.owner_bmain(), scene, WM_window_get_active_view_layer(win), area);
   if (markers && !markers->is_empty()) {
     return !WM_event_handler_region_marker_poll(win, area, region, event);
   }
@@ -6324,7 +6321,7 @@ void wm_event_add_ghostevent(wmWindowManager *wm,
          * Avoid regressions by adding this conversions, it should eventually be removed. */
         if ((event.utf8_buf[0] >= 0x80) && (event.utf8_buf[1] == '\0')) {
           const uint c = uint(event.utf8_buf[0]);
-          int utf8_buf_len = BLI_str_utf8_from_unicode(c, event.utf8_buf, sizeof(event.utf8_buf));
+          int utf8_buf_len = BLI_str_utf8_from_unicode(c, event.utf8_buf);
           CLOG_ERROR(WM_LOG_EVENTS,
                      "ghost detected non-ASCII single byte character '%u', converting to utf8 "
                      "('%.*s', length=%d)",
