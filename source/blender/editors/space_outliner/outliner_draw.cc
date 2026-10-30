@@ -2454,6 +2454,8 @@ static void outliner_draw_mode_column_toggle(ui::Block *block,
    * Otherwise it doesn't really work as expected and only leaves one object in this mode. */
   button_func_pushed_state_set(
       but, [draw_active_icon](const ui::Button &) { return draw_active_icon; });
+  /* The state isn't a selection, keep drawing as before. */
+  button_drawflag_enable(but, ui::BUT_NO_SELECT_DRAW);
   button_flag_enable(but, ui::BUT_DRAG_LOCK);
   /* Mode toggling handles its own undo state because undo steps need to be grouped. */
   button_flag_disable(but, ui::BUT_UNDO);

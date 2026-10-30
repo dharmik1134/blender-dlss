@@ -3008,6 +3008,8 @@ static void node_draw_basis(const bContext &C,
                     (void *)("NODE_OT_preview_toggle"));
     /* To make drag toggle work. */
     button_func_pushed_state_set(but, [is_active](const ui::Button &) { return is_active; });
+    /* The state isn't a selection, keep drawing as before. */
+    button_drawflag_enable(but, ui::BUT_NO_SELECT_DRAW);
     block_emboss_set(&block, ui::EmbossType::Emboss);
   }
   if (ELEM(node.type_legacy, NODE_CUSTOM, NODE_CUSTOM_GROUP) &&
@@ -3138,6 +3140,8 @@ static void node_draw_basis(const bContext &C,
         but, [is_collapsed = bool(node.flag & NODE_COLLAPSED)](const ui::Button &) {
           return is_collapsed;
         });
+    /* The state isn't a selection, keep drawing as before. */
+    button_drawflag_enable(but, ui::BUT_NO_SELECT_DRAW);
     block_emboss_set(&block, ui::EmbossType::Emboss);
   }
 
@@ -3353,6 +3357,8 @@ static void node_draw_collapsed(const bContext &C,
         but, [is_collapsed = bool(node.flag & NODE_COLLAPSED)](const ui::Button &) {
           return is_collapsed;
         });
+    /* The state isn't a selection, keep drawing as before. */
+    button_drawflag_enable(but, ui::BUT_NO_SELECT_DRAW);
     block_emboss_set(&block, ui::EmbossType::Emboss);
   }
 
