@@ -2825,11 +2825,7 @@ void OpenPBRBsdfNode::compile(SVMCompiler &compiler)
 
 void OpenPBRBsdfNode::compile(OSLCompiler &compiler)
 {
-#if defined(WITH_OPENPBR_SPEC)
-  compiler.add(this, "node_open_pbr_spec_bsdf");
-#else
-  compiler.add(this, "node_open_pbr_materialx_bsdf");
-#endif
+  compiler.add(this, "node_open_pbr_bsdf");
 }
 
 bool OpenPBRBsdfNode::has_surface_transparent()

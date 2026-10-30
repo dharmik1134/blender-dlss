@@ -112,15 +112,9 @@ set(SRC_OSL
   node_rgb_to_bw.osl
 )
 
-if(WITH_CYCLES_OPENPBR_SPEC)
-  set(SRC_OSL ${SRC_OSL}
-    node_open_pbr_spec_bsdf.osl
-  )
-else()
-  set(SRC_OSL ${SRC_OSL}
-    node_open_pbr_materialx_bsdf.osl
-  )
-endif()
+set(SRC_OSL ${SRC_OSL}
+  node_open_pbr_bsdf.osl
+)
 
 get_filename_component(OSL_SHADER_HINT ${OSL_COMPILER} DIRECTORY)
 
