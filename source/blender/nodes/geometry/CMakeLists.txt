@@ -121,6 +121,7 @@ set(SRC
   nodes/node_geo_grease_pencil_stroke_visibility.cc
   nodes/node_geo_grease_pencil_to_curves.cc
   nodes/node_geo_grid_advect.cc
+  nodes/node_geo_grid_advect_sdf.cc
   nodes/node_geo_grid_clip.cc
   nodes/node_geo_grid_curl.cc
   nodes/node_geo_grid_deactivate_voxels.cc
