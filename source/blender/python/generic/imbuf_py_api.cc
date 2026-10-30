@@ -1792,6 +1792,9 @@ static PyObject *M_imbuf_file_type_from_buffer(PyObject * /*self*/, PyObject *ar
   }
 
   Py_ImBufFileType *val = PyObject_New(Py_ImBufFileType, &Py_ImBufFileType_Type);
+  if (val == nullptr) [[unlikely]] {
+    return nullptr;
+  }
   val->ftype = ftype;
   return reinterpret_cast<PyObject *>(val);
 }
@@ -1883,22 +1886,45 @@ PyObject *BPyInit_imbuf()
   PyModule_AddObject(mod, "types", (submodule = BPyInit_imbuf_types()));
   PyC_Module_AddToSysModules(sys_modules, submodule);
 
-  /* `imbuf.file_types` (read-only dict of supported file type identifiers). */
+  /* `imbuf.file_types` (read-only dict of supported file type identifiers).
+   * Allocation failures are very unlikely, fail module creation instead of
+   * continuing with an exception set. */
   {
     PyObject *dict = _PyDict_NewPresized(IMB_FTYPE_LAST + 1);
+    if (dict == nullptr) [[unlikely]] {
+      Py_DECREF(mod);
+      return nullptr;
+    }
     for (int ftype = 0; ftype <= IMB_FTYPE_LAST; ftype++) {
       const char *id = (ftype != IMB_FTYPE_NONE) ? IMB_ftype_to_id(eImbFileType(ftype)) :
                                                    py_imbuf_type_none;
       if (id) {
         Py_ImBufFileType *val = PyObject_New(Py_ImBufFileType, &Py_ImBufFileType_Type);
+        if (val == nullptr) [[unlikely]] {
+          Py_DECREF(dict);
+          Py_DECREF(mod);
+          return nullptr;
+        }
         val->ftype = eImbFileType(ftype);
-        PyDict_SetItemString(dict, id, reinterpret_cast<PyObject *>(val));
+        const int result = PyDict_SetItemString(dict, id, reinterpret_cast<PyObject *>(val));
         Py_DECREF(val);
+        if (result == -1) [[unlikely]] {
+          Py_DECREF(dict);
+          Py_DECREF(mod);
+          return nullptr;
+        }
       }
     }
     PyObject *proxy = PyDictProxy_New(dict);
-    PyModule_AddObject(mod, "file_types", proxy);
     Py_DECREF(dict);
+    if (proxy == nullptr) [[unlikely]] {
+      Py_DECREF(mod);
+      return nullptr;
+    }
+    if (PyModule_Add(mod, "file_types", proxy) == -1) [[unlikely]] {
+      Py_DECREF(mod);
+      return nullptr;
+    }
   }
 
   return mod;
