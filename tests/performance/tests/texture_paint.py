@@ -8,7 +8,8 @@ import pathlib
 
 class BrushType(enum.Enum):
     PAINT_HARD = "Paint Hard"
-    SMEAR = "Smear"
+    # TODO: Reduce total runtime before adding yet another dimension these tests run on to avoid hogging resources
+    #SMEAR = "Smear"
 
 class MeshType(enum.IntEnum):
     CUBE = 0
