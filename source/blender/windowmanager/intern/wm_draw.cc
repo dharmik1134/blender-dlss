@@ -1069,7 +1069,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
   CTX_wm_area_set(C, area);
   GPU_debug_group_begin(wm_area_name(area));
 
-  bool is_any_region_drawn = win->runtime->redraw_blinking_cursor;
+  bool is_any_region_drawn = win->runtime->text_cursor_blink_draw_tag;
 
   /* Compute UI layouts for dynamically size regions. */
   for (ARegion &region : area->regionbase) {
@@ -1479,7 +1479,7 @@ static void wm_draw_window(bContext *C, wmWindow *win)
 #endif
 
   screen->do_draw = false;
-  win->runtime->redraw_blinking_cursor = false;
+  win->runtime->text_cursor_blink_draw_tag = false;
 
   GPU_context_end_frame(static_cast<GPUContext *>(win->runtime->gpuctx));
 }
@@ -1720,7 +1720,7 @@ static bool wm_draw_update_test_window(Main *bmain, bContext *C, wmWindow *win)
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
   Depsgraph *depsgraph = BKE_scene_ensure_depsgraph(bmain, scene, view_layer);
   bScreen *screen = WM_window_get_active_screen(win);
-  bool do_draw = win->runtime->redraw_blinking_cursor;
+  bool do_draw = win->runtime->text_cursor_blink_draw_tag;
 
   for (ARegion &region : screen->regionbase) {
     if (region.runtime->do_draw_paintcursor) {

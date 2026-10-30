@@ -256,7 +256,7 @@ struct WindowRuntime {
   /**
    * An active blinking text cursor overlay needs redrawing. This triggers a single window redraw.
    */
-  bool redraw_blinking_cursor = false;
+  bool text_cursor_blink_draw_tag = false;
 
   WindowRuntime() = default;
   ~WindowRuntime();

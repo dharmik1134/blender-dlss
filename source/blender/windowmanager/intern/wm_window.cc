@@ -3708,9 +3708,9 @@ static constexpr double TEXT_CURSOR_BLINK_INTERVAL = 0.6;
 static constexpr double TEXT_CURSOR_BLINK_TIMEOUT = 30.0;
 
 /** Tag the window to redraw its focused region with a cursor overlay. */
-static void wm_window_tag_redraw_blinking_cursor(wmWindow *win)
+static void wm_window_tag_redraw_text_cursor_blink(wmWindow *win)
 {
-  win->runtime->redraw_blinking_cursor = true;
+  win->runtime->text_cursor_blink_draw_tag = true;
 }
 
 static void wm_window_text_cursor_timer_step(wmWindow *win, wmTimer *timer)
@@ -3723,7 +3723,7 @@ static void wm_window_text_cursor_timer_step(wmWindow *win, wmTimer *timer)
     WM_window_text_cursor_blink_stop(win);
     return;
   }
-  wm_window_tag_redraw_blinking_cursor(win);
+  wm_window_tag_redraw_text_cursor_blink(win);
 }
 
 void WM_window_text_cursor_blink_restart(wmWindow *win)
@@ -3742,7 +3742,7 @@ void WM_window_text_cursor_blink_restart(wmWindow *win)
     /* Reset the phase in place, this runs on every key press. */
     wm_window_timer_reset(timer);
     /* The focus may have moved, the previous region only redraws when tagged. */
-    wm_window_tag_redraw_blinking_cursor(win);
+    wm_window_tag_redraw_text_cursor_blink(win);
     return;
   }
   wmWindowManager *wm = G_MAIN->wm.first();
@@ -3763,7 +3763,7 @@ void WM_window_text_cursor_blink_stop(wmWindow *win)
     WM_event_timer_remove(wm, win, timer);
   }
   win->runtime->text_cursor_timer = nullptr;
-  wm_window_tag_redraw_blinking_cursor(win);
+  wm_window_tag_redraw_text_cursor_blink(win);
 }
 
 bool WM_window_text_cursor_is_visible(const wmWindow *win)
