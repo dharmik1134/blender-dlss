@@ -225,7 +225,7 @@ static void idp_repr_fn_recursive(ReprState *state, const IDProperty *prop)
         STR_APPEND_STR(info->rna_identifier.c_str());
       }
       else {
-        STR_APPEND_STR("Struct");
+        STR_APPEND_STR("Unknown Struct");
       }
       STR_APPEND_STR(">");
       break;
