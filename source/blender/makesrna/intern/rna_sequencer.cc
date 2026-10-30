@@ -1048,7 +1048,7 @@ static void rna_Strip_name_set(PointerRNA *ptr, const char *value)
   seq::strip_unique_name_set(scene, &scene->ed->seqbase, strip);
 
   /* Fix all the animation data and dynoverrides which may link to this. */
-  if (Main *bmain = *scene->id.owner_bmain_for_write()) {
+  if (Main *bmain = scene->id.owner_bmain_for_write()) {
     std::string old_infix = RNA_path_name_to_infix(oldname);
     std::string new_infix = RNA_path_name_to_infix(strip->name + 2);
     BKE_animdata_fix_paths(scene->id,
