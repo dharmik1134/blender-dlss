@@ -782,9 +782,6 @@ static void print_help(bArgs *ba, bool all)
   if (defs.with_renderdoc) {
     BLI_args_print_arg_doc(ba, "--debug-gpu-renderdoc");
   }
-  if (defs.with_vulkan_backend) {
-    BLI_args_print_arg_doc(ba, "--debug-gpu-vulkan-local-read");
-  }
   BLI_args_print_arg_doc(ba, "--debug-gpu-no-hw-raytracing");
   BLI_args_print_arg_doc(ba, "--debug-wm");
   if (defs.with_xr_openxr) {
@@ -1448,9 +1445,9 @@ static const char arg_handle_debug_mode_generic_set_doc_depsgraph_uid[] =
 static const char arg_handle_debug_mode_generic_set_doc_gpu_force_workarounds[] =
     "\n\t"
     "Enable workarounds for typical GPU issues and disable all GPU extensions.";
-static const char arg_handle_debug_mode_generic_set_doc_gpu_force_vulkan_local_read[] =
-    "\n\t"
-    "Force Vulkan dynamic rendering local read when supported by device.";
+static const char arg_handle_debug_mode_generic_set_doc_gpu_force_vulkan_local_read[] = 		
+	    "\n\t" 		
+	    "Force Vulkan dynamic rendering local read when supported by device.";
 static const char arg_handle_debug_mode_generic_set_doc_gpu_device_no_fallback[] =
     "\n\t"
     "Fail instead of falling back when '--gpu-device' does not match a usable Vulkan device.";

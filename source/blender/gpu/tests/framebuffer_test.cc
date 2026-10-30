@@ -408,6 +408,94 @@ static void test_framebuffer_subpass_input()
 }
 GPU_TEST(framebuffer_subpass_input)
 
+/**
+ * Test reading a sub-pass input that is not color attachment 0.
+ *
+ * Mirrors EEVEE's `StencilClassify`, which reads color attachment 1 while writing another
+ * attachment.
+ */
+static void test_framebuffer_subpass_input_attachment_index()
+{
+  using namespace gpu::shader;
+
+  GPU_render_begin();
+
+  const int2 size(1, 1);
+  eGPUTextureUsage usage = GPU_TEXTURE_USAGE_ATTACHMENT | GPU_TEXTURE_USAGE_HOST_READ;
+  gpu::Texture *texture_a = GPU_texture_create_2d(
+      __func__, UNPACK2(size), 1, TextureFormat::SINT_32, usage, nullptr);
+  gpu::Texture *texture_b = GPU_texture_create_2d(
+      __func__, UNPACK2(size), 1, TextureFormat::SINT_32, usage, nullptr);
+
+  gpu::FrameBuffer *framebuffer = GPU_framebuffer_create(__func__);
+  GPU_framebuffer_ensure_config(
+      &framebuffer,
+      {GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(texture_a), GPU_ATTACHMENT_TEXTURE(texture_b)});
+  GPU_framebuffer_bind(framebuffer);
+
+  GPU_framebuffer_clear_color(framebuffer, {0.0, 0.0, 0.0, 0.0});
+
+  /* Writes color attachment 1. */
+  ShaderCreateInfo create_info_write("gpu_framebuffer_subpass_input_test");
+  create_info_write.define("WRITE");
+  create_info_write.builtins(BuiltinBits::VERTEX_ID);
+  create_info_write.vertex_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_write.fragment_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_write.fragment_out(1, Type::int_t, "out_value", DualBlend::NONE, 0);
+
+  gpu::Shader *shader_write = GPU_shader_create_from_info(
+      reinterpret_cast<GPUShaderCreateInfo *>(&create_info_write));
+
+  /* Reads color attachment 1 (input attachment index 1), writes color attachment 0. */
+  ShaderCreateInfo create_info_read("gpu_framebuffer_subpass_input_test");
+  create_info_read.define("READ");
+  create_info_read.builtins(BuiltinBits::VERTEX_ID);
+  create_info_read.vertex_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_read.fragment_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_read.subpass_in(1, Type::int_t, ImageType::Int2D, "in_value", 0);
+  create_info_read.fragment_out(0, Type::int_t, "out_value");
+
+  gpu::Shader *shader_read = GPU_shader_create_from_info(
+      reinterpret_cast<GPUShaderCreateInfo *>(&create_info_read));
+
+  Batch *batch = GPU_batch_create_procedural(GPU_PRIM_TRIS, 3);
+
+  GPU_framebuffer_subpass_transition(
+      framebuffer, {GPU_ATTACHMENT_IGNORE, GPU_ATTACHMENT_IGNORE, GPU_ATTACHMENT_WRITE});
+
+  GPU_batch_set_shader(batch, shader_write);
+  GPU_batch_draw(batch);
+
+  GPU_framebuffer_subpass_transition(
+      framebuffer, {GPU_ATTACHMENT_IGNORE, GPU_ATTACHMENT_WRITE, GPU_ATTACHMENT_READ});
+
+  GPU_batch_set_shader(batch, shader_read);
+  GPU_batch_draw(batch);
+
+  GPU_batch_discard(batch);
+
+  GPU_finish();
+
+  int *read_data_a = static_cast<int *>(GPU_texture_read(texture_a, GPU_DATA_INT, 0));
+  EXPECT_EQ(*read_data_a, 0xDEADC0DE);
+  MEM_delete(read_data_a);
+
+  int *read_data_b = static_cast<int *>(GPU_texture_read(texture_b, GPU_DATA_INT, 0));
+  EXPECT_EQ(*read_data_b, 0xDEADBEEF);
+  MEM_delete(read_data_b);
+
+  GPU_shader_unbind();
+
+  GPU_framebuffer_free(framebuffer);
+  GPU_texture_free(texture_a);
+  GPU_texture_free(texture_b);
+  GPU_shader_free(shader_write);
+  GPU_shader_free(shader_read);
+
+  GPU_render_end();
+}
+GPU_TEST(framebuffer_subpass_input_attachment_index)
+
 static void test_framebuffer_subpass_input_clearops()
 {
   using namespace gpu::shader;
@@ -482,5 +570,199 @@ static void test_framebuffer_subpass_input_clearops()
   GPU_render_end();
 }
 GPU_TEST(framebuffer_subpass_input_clearops)
+
+/**
+ * Test reading a layered texture as a sub-pass input.
+ *
+ * EEVEE reads the layered G-buffer header as a sub-pass input while rendering into another
+ * attachment. Covers both reading it as an input attachment (`subpassLoad`) and the emulation by
+ * sampling the attachment.
+ *
+ * NOTE: a sub-pass input is read at the fragment's `(x, y, layer)`. Adreno on Windows always reads
+ * the first layer, so the first sub-pass writes the same value to every layer and the second
+ * sub-pass makes its value depend on the layer to validate layered rendering.
+ */
+static void test_framebuffer_subpass_input_layered()
+{
+  using namespace gpu::shader;
+
+  GPU_render_begin();
+
+  const int2 size(1, 1);
+  const int layers = 4;
+  eGPUTextureUsage usage = GPU_TEXTURE_USAGE_ATTACHMENT | GPU_TEXTURE_USAGE_HOST_READ;
+  gpu::Texture *texture_a = GPU_texture_create_2d_array(
+      __func__, UNPACK2(size), layers, 1, TextureFormat::SINT_32, usage, nullptr);
+  gpu::Texture *texture_b = GPU_texture_create_2d_array(
+      __func__, UNPACK2(size), layers, 1, TextureFormat::SINT_32, usage, nullptr);
+
+  gpu::FrameBuffer *framebuffer = GPU_framebuffer_create(__func__);
+  GPU_framebuffer_ensure_config(
+      &framebuffer,
+      {GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(texture_a), GPU_ATTACHMENT_TEXTURE(texture_b)});
+  GPU_framebuffer_bind(framebuffer);
+
+  GPU_framebuffer_clear_color(framebuffer, {0.0, 0.0, 0.0, 0.0});
+
+  /* Writes color attachment 1. */
+  ShaderCreateInfo create_info_write("gpu_framebuffer_subpass_input_test");
+  create_info_write.define("WRITE_LAYERED");
+  create_info_write.define("LAYERED");
+  create_info_write.builtins(BuiltinBits::VERTEX_ID | BuiltinBits::LAYER);
+  create_info_write.vertex_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_write.fragment_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_write.fragment_out(1, Type::int_t, "out_value", DualBlend::NONE, 0);
+
+  gpu::Shader *shader_write = GPU_shader_create_from_info(
+      reinterpret_cast<GPUShaderCreateInfo *>(&create_info_write));
+
+  /* Reads color attachment 1 (input attachment index 1) as a layered texture, writes color
+   * attachment 0. */
+  ShaderCreateInfo create_info_read("gpu_framebuffer_subpass_input_test");
+  create_info_read.define("READ_LAYERED");
+  create_info_read.define("LAYERED");
+  create_info_read.builtins(BuiltinBits::VERTEX_ID | BuiltinBits::LAYER);
+  create_info_read.vertex_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_read.fragment_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_read.subpass_in(1, Type::int_t, ImageType::Int2DArray, "in_value", 0);
+  create_info_read.fragment_out(0, Type::int_t, "out_value");
+
+  gpu::Shader *shader_read = GPU_shader_create_from_info(
+      reinterpret_cast<GPUShaderCreateInfo *>(&create_info_read));
+
+  /* A full-screen triangle for every layer of the layered attachments. */
+  Batch *batch = GPU_batch_create_procedural(GPU_PRIM_TRIS, layers * 3);
+
+  GPU_framebuffer_subpass_transition(
+      framebuffer, {GPU_ATTACHMENT_IGNORE, GPU_ATTACHMENT_IGNORE, GPU_ATTACHMENT_WRITE});
+
+  GPU_batch_set_shader(batch, shader_write);
+  GPU_batch_draw(batch);
+
+  GPU_framebuffer_subpass_transition(
+      framebuffer, {GPU_ATTACHMENT_IGNORE, GPU_ATTACHMENT_WRITE, GPU_ATTACHMENT_READ});
+
+  GPU_batch_set_shader(batch, shader_read);
+  GPU_batch_draw(batch);
+
+  GPU_batch_discard(batch);
+
+  GPU_finish();
+
+  int *read_data_a = static_cast<int *>(GPU_texture_read(texture_a, GPU_DATA_INT, 0));
+  int *read_data_b = static_cast<int *>(GPU_texture_read(texture_b, GPU_DATA_INT, 0));
+  for (int layer : IndexRange(layers)) {
+    EXPECT_EQ(read_data_b[layer], 0x12345678);
+    EXPECT_EQ(read_data_a[layer], 0x12345678 + 495 + layer * 1000);
+  }
+  MEM_delete(read_data_a);
+  MEM_delete(read_data_b);
+
+  GPU_shader_unbind();
+
+  GPU_framebuffer_free(framebuffer);
+  GPU_texture_free(texture_a);
+  GPU_texture_free(texture_b);
+  GPU_shader_free(shader_write);
+  GPU_shader_free(shader_read);
+
+  GPU_render_end();
+}
+GPU_TEST(framebuffer_subpass_input_layered)
+
+/**
+ * Test a sub-pass transition where an attachment is read through a sampler instead of a sub-pass
+ * input.
+ *
+ * EEVEE's `Prepass::end_sync` marks attachments as read and samples them with `GPU_texture_bind`.
+ * The rendering scope has to be split before the sampler reads the attachment, as attachments of
+ * an open scope are not in a sampled image layout.
+ */
+static void test_framebuffer_subpass_input_prepass_feedback()
+{
+  using namespace gpu::shader;
+
+  GPU_render_begin();
+
+  const int2 size(1, 1);
+  eGPUTextureUsage usage = GPU_TEXTURE_USAGE_ATTACHMENT | GPU_TEXTURE_USAGE_HOST_READ |
+                           GPU_TEXTURE_USAGE_SHADER_READ;
+  gpu::Texture *texture_a = GPU_texture_create_2d(
+      __func__, UNPACK2(size), 1, TextureFormat::SINT_32, usage, nullptr);
+  gpu::Texture *texture_b = GPU_texture_create_2d(
+      __func__, UNPACK2(size), 1, TextureFormat::SINT_32, usage, nullptr);
+
+  gpu::FrameBuffer *framebuffer = GPU_framebuffer_create(__func__);
+  GPU_framebuffer_ensure_config(
+      &framebuffer,
+      {GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(texture_a), GPU_ATTACHMENT_TEXTURE(texture_b)});
+  GPU_framebuffer_bind(framebuffer);
+
+  GPU_framebuffer_clear_color(framebuffer, {0.0, 0.0, 0.0, 0.0});
+
+  /* Writes color attachment 0. */
+  ShaderCreateInfo create_info_write("gpu_framebuffer_subpass_input_test");
+  create_info_write.define("WRITE");
+  create_info_write.builtins(BuiltinBits::VERTEX_ID);
+  create_info_write.vertex_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_write.fragment_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_write.fragment_out(0, Type::int_t, "out_value", DualBlend::NONE, 0);
+
+  gpu::Shader *shader_write = GPU_shader_create_from_info(
+      reinterpret_cast<GPUShaderCreateInfo *>(&create_info_write));
+
+  /* Reads color attachment 0 through a sampler and writes color attachment 1. */
+  ShaderCreateInfo create_info_sample("gpu_framebuffer_subpass_input_test");
+  create_info_sample.define("SAMPLE");
+  create_info_sample.builtins(BuiltinBits::VERTEX_ID);
+  create_info_sample.vertex_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_sample.fragment_source("gpu_framebuffer_subpass_input_test.glsl");
+  create_info_sample.sampler(0, ImageType::Int2D, "in_texture");
+  create_info_sample.fragment_out(1, Type::int_t, "out_value");
+
+  gpu::Shader *shader_sample = GPU_shader_create_from_info(
+      reinterpret_cast<GPUShaderCreateInfo *>(&create_info_sample));
+
+  Batch *batch = GPU_batch_create_procedural(GPU_PRIM_TRIS, 3);
+
+  GPU_framebuffer_subpass_transition(
+      framebuffer, {GPU_ATTACHMENT_IGNORE, GPU_ATTACHMENT_WRITE, GPU_ATTACHMENT_IGNORE});
+
+  GPU_batch_set_shader(batch, shader_write);
+  GPU_batch_draw(batch);
+
+  /* Color attachment 0 is marked as read, but is sampled instead of being read as a sub-pass
+   * input. */
+  GPU_framebuffer_subpass_transition(
+      framebuffer, {GPU_ATTACHMENT_IGNORE, GPU_ATTACHMENT_READ, GPU_ATTACHMENT_WRITE});
+
+  GPU_texture_bind(texture_a, GPU_shader_get_sampler_binding(shader_sample, "in_texture"));
+
+  GPU_batch_set_shader(batch, shader_sample);
+  GPU_batch_draw(batch);
+
+  GPU_batch_discard(batch);
+
+  GPU_finish();
+
+  int *read_data_a = static_cast<int *>(GPU_texture_read(texture_a, GPU_DATA_INT, 0));
+  EXPECT_EQ(*read_data_a, 0xDEADBEEF);
+  MEM_delete(read_data_a);
+
+  int *read_data_b = static_cast<int *>(GPU_texture_read(texture_b, GPU_DATA_INT, 0));
+  EXPECT_EQ(*read_data_b, 0xDEADBEEF + 495);
+  MEM_delete(read_data_b);
+
+  GPU_shader_unbind();
+
+  GPU_framebuffer_free(framebuffer);
+  GPU_texture_free(texture_a);
+  GPU_texture_free(texture_b);
+  GPU_shader_free(shader_write);
+  GPU_shader_free(shader_sample);
+
+  GPU_render_end();
+}
+GPU_TEST(framebuffer_subpass_input_prepass_feedback)
 
 }  // namespace blender::gpu::tests

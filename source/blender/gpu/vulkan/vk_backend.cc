@@ -518,8 +518,8 @@ void VKBackend::detect_workarounds(VKDevice &device)
     workarounds.static_viewport_scissor = true;
     extensions.shader_viewport_index_layer = false;
     extensions.fragment_shader_barycentric = false;
-    extensions.dynamic_rendering_local_read = false;
     extensions.dynamic_rendering_unused_attachments = false;
+    extensions.dynamic_rendering_local_read = false;
     extensions.pageable_device_local_memory = false;
     extensions.wide_lines = false;
     extensions.line_rasterization = false;
@@ -554,10 +554,10 @@ void VKBackend::detect_workarounds(VKDevice &device)
   extensions.wide_lines = device.physical_device_features_get().wideLines;
   extensions.fragment_shader_barycentric = device.supports_extension(
       VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME);
-  extensions.dynamic_rendering_local_read = device.supports_extension(
-      VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
   extensions.dynamic_rendering_unused_attachments = device.supports_extension(
       VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME);
+  extensions.dynamic_rendering_local_read = device.supports_extension(
+      VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
 
   extensions.maintenance4 = device.supports_extension(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);
   extensions.memory_priority = device.supports_extension(VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME);
@@ -626,11 +626,13 @@ void VKBackend::detect_workarounds(VKDevice &device)
    * TODO: Check if bottleneck is during command building. If so we could fine-tune this after the
    * device command building landed (T132682).
    */
+  #if 0
   if ((G.debug & G_DEBUG_GPU_FORCE_VULKAN_LOCAL_READ) == 0 &&
       !GPU_type_matches(GPU_DEVICE_QUALCOMM, GPU_OS_ANY, GPU_DRIVER_ANY))
   {
     extensions.dynamic_rendering_local_read = false;
   }
+  #endif
 
   /* When using host image copy on certain NVIDIA platforms the allocation of textures that only
    * use GPU_TEXTURE_USAGE_SHADER_READ/WRITE will fail to allocate the memory. This needs some more
@@ -935,6 +937,11 @@ void VKBackend::capabilities_init(VKDevice &device)
   GCaps.extension_get = vk_extension_get;
 
   detect_workarounds(device);
+
+  /* Cache the local read support on the resource tracker: the tracked image layouts depend on it,
+   * and render graph nodes can be built without an initialized device (unit tests). */
+  device.resources.use_dynamic_rendering_local_read =
+      device.extensions_get().dynamic_rendering_local_read;
 }
 
 }  // namespace gpu

@@ -20,15 +20,15 @@ VkImageLayout VKImageAccess::to_vk_image_layout(bool supports_local_read) const
     return VK_IMAGE_LAYOUT_GENERAL;
   }
 
-  if (supports_local_read && vk_access_flags & (VK_ACCESS_INPUT_ATTACHMENT_READ_BIT |
-                                                VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
-                                                VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT))
-  {
-    return VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ_KHR;
-  }
   if (vk_access_flags &
-      (VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT))
+      (VK_ACCESS_INPUT_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |
+       VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT))
   {
+    /* Local read keeps attachments in this layout for the whole scope, so they can be read back
+     * as an input attachment. */
+    if (supports_local_read) {
+      return VK_IMAGE_LAYOUT_RENDERING_LOCAL_READ;
+    }
     return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
   }
 
@@ -61,10 +61,9 @@ void VKResourceAccessInfo::build_links(VKResourceStateTracker &resources,
     links.buffers.append({versioned_resource, buffer_access.vk_access_flags});
   }
 
-  const bool supports_local_read = resources.use_dynamic_rendering_local_read;
-
   for (const VKImageAccess &image_access : images) {
-    VkImageLayout image_layout = image_access.to_vk_image_layout(supports_local_read);
+    VkImageLayout image_layout = image_access.to_vk_image_layout(
+        resources.use_dynamic_rendering_local_read);
     const bool writes_to_resource = bool(image_access.vk_access_flags & VK_ACCESS_WRITE_MASK);
     ResourceWithStamp versioned_resource = writes_to_resource ?
                                                resources.get_image_and_increase_stamp(

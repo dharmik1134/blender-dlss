@@ -697,6 +697,7 @@ struct GHOST_InstanceVK {
       feature_struct_ptr.push_back(&dynamic_rendering_unused_attachments);
     }
 
+    /* Enable dynamic rendering local read. */
     VkPhysicalDeviceDynamicRenderingLocalReadFeaturesKHR dynamic_rendering_local_read = {};
     dynamic_rendering_local_read.sType =
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_LOCAL_READ_FEATURES_KHR;
@@ -1933,8 +1934,8 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
     required_device_extensions.append(VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME);
     required_device_extensions.append(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
     required_device_extensions.append(VK_KHR_SEPARATE_DEPTH_STENCIL_LAYOUTS_EXTENSION_NAME);
-    optional_device_extensions.append(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
     optional_device_extensions.append(VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
     optional_device_extensions.append(VK_EXT_SHADER_STENCIL_EXPORT_EXTENSION_NAME);
     optional_device_extensions.append(VK_EXT_SHADER_VIEWPORT_INDEX_LAYER_EXTENSION_NAME);
     optional_device_extensions.append(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);

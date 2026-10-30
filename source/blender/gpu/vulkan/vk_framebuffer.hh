@@ -21,6 +21,7 @@
 
 namespace blender::gpu {
 class VKContext;
+class VKTexture;
 
 class VKFrameBuffer : public FrameBuffer {
  private:
@@ -35,6 +36,11 @@ class VKFrameBuffer : public FrameBuffer {
 
   Array<GPULoadStore, GPU_FB_MAX_ATTACHMENT> load_stores;
   Array<GPUAttachmentState, GPU_FB_MAX_ATTACHMENT> attachment_states_;
+
+  /** Color attachments that are marked as a sub-pass input, but are read through a sampler. */
+  uint32_t sampled_attachments_ = 0;
+  /** Color attachments that are part of the open rendering scope. */
+  uint32_t rendering_attachments_ = 0;
 
  public:
   /**
@@ -111,6 +117,12 @@ class VKFrameBuffer : public FrameBuffer {
    */
   void rendering_ensure(VKContext &context);
   void rendering_ensure_dynamic_rendering(VKContext &context, const VKExtensions &extensions);
+
+  /**
+   * Split the rendering scope when a color attachment that is marked as a sub-pass input
+   * (`GPU_ATTACHMENT_READ`) is bound as a sampled texture, so it can change layout.
+   */
+  void sampled_attachment_check(const VKTexture &texture);
 
   /**
    * End the rendering on this framebuffer.
