@@ -20,6 +20,15 @@
 
 namespace overlay::viewer_flat_geometry {
 
+/** Port of #mul_project_m4_v3_zfac: the world space size of a pixel at the given position. */
+float mul_project_m4_v3_zfac(ViewMatrices view, float pixel_fac, float3 co)
+{
+  float3 vP = view.point_world_to_view(co);
+  float4x4 winmat = view.winmat;
+  return pixel_fac *
+         (winmat[0][3] * vP.x + winmat[1][3] * vP.y + winmat[2][3] * vP.z + winmat[3][3]);
+}
+
 /* -------------------------------------------------------------------- */
 /** \name Edges
  *
@@ -48,6 +57,7 @@ struct Vert {
 };
 
 Vert load_vertex([[resource_table]] const Resources &srt,
+                 const UniformData &theme,
                  ObjectMatrices model,
                  ViewMatrices view,
                  uint in_vertex_id)
@@ -59,6 +69,12 @@ Vert load_vertex([[resource_table]] const Resources &srt,
 
   Vert vert;
   vert.world_pos = model.point_object_to_world(object_pos);
+  /* Move the line towards the camera by its width, to avoid intersecting with surfaces and other
+   * overlays that it lies on. */
+  float pixel_size = mul_project_m4_v3_zfac(view, theme.pixel_fac, vert.world_pos) *
+                     theme.sizes.pixel;
+  float3 to_camera = view.world_incident_vector(vert.world_pos);
+  vert.world_pos += to_camera * (srt.edge_width * pixel_size);
   vert.hs_P = view.point_world_to_homogenous(vert.world_pos);
   vert.color = float4(srt.attribute_value[color_i + 0u],
                       srt.attribute_value[color_i + 1u],
@@ -113,8 +129,8 @@ void vert([[resource_table]] const Resources &srt,
   bool is_end = corner >= 2u;
   float side = ((corner & 1u) == 0u) ? 1.0f : -1.0f;
 
-  Vert v0 = load_vertex(srt, model, view, line_id * 2u + 0u);
-  Vert v1 = load_vertex(srt, model, view, line_id * 2u + 1u);
+  Vert v0 = load_vertex(srt, theme, model, view, line_id * 2u + 0u);
+  Vert v1 = load_vertex(srt, theme, model, view, line_id * 2u + 1u);
   if (v0.hs_P.z + v0.hs_P.w < 0.0f && v1.hs_P.z + v1.hs_P.w < 0.0f) {
     /* The line is completely behind the near plane. */
     out_pos = float4(NAN_FLT);
@@ -206,15 +222,6 @@ struct Resources {
 struct VertOut {
   [[smooth]] float4 final_color;
 };
-
-/** Port of #mul_project_m4_v3_zfac: the world space size of a pixel at the given position. */
-float mul_project_m4_v3_zfac(ViewMatrices view, float pixel_fac, float3 co)
-{
-  float3 vP = view.point_world_to_view(co);
-  float4x4 winmat = view.winmat;
-  return pixel_fac *
-         (winmat[0][3] * vP.x + winmat[1][3] * vP.y + winmat[2][3] * vP.z + winmat[3][3]);
-}
 
 [[vertex]]
 void vert([[resource_table]] const Resources &srt,
