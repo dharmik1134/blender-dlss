@@ -150,23 +150,25 @@ static void rna_ShaderFx_name_set(PointerRNA *ptr, const char *value)
     BKE_shaderfx_unique_name(&ob->shader_fx, gmd);
 
     /* Fix all the animation data and dynoverrides which may link to this. */
-    std::string old_infix = RNA_path_name_to_infix(oldname);
-    std::string new_infix = RNA_path_name_to_infix(gmd->name);
-    BKE_animdata_fix_paths(ob->id,
-                           "shader_effects",
-                           old_infix,
-                           new_infix,
-                           /*verify_paths=*/true,
-                           *G_MAIN);
-    bke::dynoverride::fix_rna_paths_rename(*G_MAIN,
-                                           ob->id,
-                                           "shader_effects",
-                                           old_infix,
-                                           new_infix,
-                                           0,
-                                           0,
-                                           /*verify_paths=*/true,
-                                           /*infix_is_name=*/false);
+    if (Main *bmain = ob->id.owner_bmain_for_write()) {
+      std::string old_infix = RNA_path_name_to_infix(oldname);
+      std::string new_infix = RNA_path_name_to_infix(gmd->name);
+      BKE_animdata_fix_paths(ob->id,
+                             "shader_effects",
+                             old_infix,
+                             new_infix,
+                             /*verify_paths=*/true,
+                             *bmain);
+      bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                             ob->id,
+                                             "shader_effects",
+                                             old_infix,
+                                             new_infix,
+                                             0,
+                                             0,
+                                             /*verify_paths=*/true,
+                                             /*infix_is_name=*/false);
+    }
   }
 }
 
@@ -695,6 +697,7 @@ void RNA_def_shader_fx(BlenderRNA *brna)
   /* strings */
   prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
   RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_ShaderFx_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_ui_text(prop, "Name", "Effect name");
   RNA_def_property_update(prop, NC_OBJECT | ND_SHADERFX | NA_RENAME, nullptr);
   RNA_def_struct_name_property(srna, prop);

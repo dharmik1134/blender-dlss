@@ -748,9 +748,6 @@ eRNAStatus RNA_property_collection_move(PointerRNA *ptr,
 /**
  * Copy the given property value from `fromtptr` to `ptr` data.
  *
- * \param bmain Optional, if nullptr the code will _not_ call the RNA update process after copying
- *              the value into `ptr` data.
- *
  * \return True if copy was successful, false otherwise.
  */
 bool RNA_property_copy(Main *bmain,

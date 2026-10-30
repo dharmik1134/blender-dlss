@@ -125,6 +125,15 @@ int RNA_property_override_flag(PropertyRNA *prop)
   return rna_ensure_property(prop)->flag_override;
 }
 
+static RNAPropOverrideApply property_override_apply_get(PropertyRNA *prop)
+{
+  /* IDProps always use default callback. */
+  if (prop->magic != RNA_MAGIC || prop->override_apply == nullptr) {
+    return rna_property_override_apply_default;
+  }
+  return prop->override_apply;
+}
+
 bool RNA_property_overridable_get(const PointerRNA *ptr, PropertyRNA *prop)
 {
   if (prop->magic == RNA_MAGIC) {
@@ -256,11 +265,25 @@ bool RNA_property_copy(Main *bmain,
   if (!ignore_editable && !RNA_property_editable(&to_ptr, to_prop)) {
     return false;
   }
+  /* Additional check in case affected properties are not the same (also covers IDProperty cases).
+   */
+  if (to_prop != from_prop) {
+    /* Different properties must also share the same apply callback, otherwise
+     * #rna_property_override_operation_apply cannot handle them. */
+    if (property_override_apply_get(to_prop) != property_override_apply_get(from_prop)) {
+      return false;
+    }
+    /* Apply callbacks switch on the destination property type only, and read the source value with
+     * type-specific accessors, so both properties must be of the same type. */
+    if (RNA_property_type(to_prop) != RNA_property_type(from_prop)) {
+      return false;
+    }
+  }
 
   IDOverrideLibraryPropertyOperation opop{};
   opop.operation = LIBOVERRIDE_OP_REPLACE;
-  opop.subitem_reference_index = from_index;
-  opop.subitem_local_index = to_index;
+  opop.subitem_reference_index = to_index;
+  opop.subitem_local_index = from_index;
 
   RNAPropertyOverrideApplyContext rnaapply_ctx;
   rnaapply_ctx.ptr_dst = to_ptr;
@@ -613,29 +636,12 @@ static bool rna_property_override_operation_apply(Main *bmain,
     return true;
   }
 
-  RNAPropOverrideApply override_apply = nullptr;
-  /* Special case for IDProps, we use default callback then. */
-  if (prop_dst->magic != RNA_MAGIC) {
-    override_apply = rna_property_override_apply_default;
-    if (prop_src->magic == RNA_MAGIC && !ELEM(prop_src->override_apply, nullptr, override_apply)) {
-      override_apply = nullptr;
-    }
+  RNAPropOverrideApply override_apply = property_override_apply_get(prop_dst);
+  if (property_override_apply_get(prop_src) != override_apply) {
+    override_apply = nullptr;
   }
-  else if (prop_src->magic != RNA_MAGIC) {
-    override_apply = rna_property_override_apply_default;
-    if (!ELEM(prop_dst->override_apply, nullptr, override_apply)) {
-      override_apply = nullptr;
-    }
-  }
-  else if (prop_dst->override_apply == prop_src->override_apply) {
-    override_apply = prop_dst->override_apply;
-    if (override_apply == nullptr) {
-      override_apply = rna_property_override_apply_default;
-    }
-  }
-
-  if (prop_storage && prop_storage->magic == RNA_MAGIC &&
-      !ELEM(prop_storage->override_apply, nullptr, override_apply))
+  if (override_apply && prop_storage &&
+      property_override_apply_get(prop_storage) != override_apply)
   {
     override_apply = nullptr;
   }

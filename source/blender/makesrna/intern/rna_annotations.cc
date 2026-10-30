@@ -174,23 +174,25 @@ static void rna_annotation_layer_info_set(PointerRNA *ptr, const char *value)
 
   /* Now fix animation and dynoverride paths. */
   if (ptr->owner_id) {
-    std::string old_infix = RNA_path_name_to_infix(oldname);
-    std::string new_infix = RNA_path_name_to_infix(gpl->info);
-    BKE_animdata_fix_paths(*ptr->owner_id,
-                           "layers",
-                           old_infix,
-                           new_infix,
-                           /*verify_paths=*/true,
-                           *G_MAIN);
-    bke::dynoverride::fix_rna_paths_rename(*G_MAIN,
-                                           *ptr->owner_id,
-                                           "layers",
-                                           old_infix,
-                                           new_infix,
-                                           0,
-                                           0,
-                                           /*verify_paths=*/true,
-                                           /*infix_is_name=*/false);
+    if (Main *bmain = ptr->owner_id->owner_bmain_for_write()) {
+      std::string old_infix = RNA_path_name_to_infix(oldname);
+      std::string new_infix = RNA_path_name_to_infix(gpl->info);
+      BKE_animdata_fix_paths(*ptr->owner_id,
+                             "layers",
+                             old_infix,
+                             new_infix,
+                             /*verify_paths=*/true,
+                             *bmain);
+      bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                             *ptr->owner_id,
+                                             "layers",
+                                             old_infix,
+                                             new_infix,
+                                             0,
+                                             0,
+                                             /*verify_paths=*/true,
+                                             /*infix_is_name=*/false);
+    }
   }
 
   /* Fix mask layers. */
@@ -609,6 +611,7 @@ static void rna_def_annotation_layer(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Info", "Layer name");
   RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_annotation_layer_info_set");
   RNA_def_struct_name_property(srna, prop);
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_update(prop, NC_GPENCIL | ND_DATA | NA_RENAME, "rna_annotation_update");
 
   /* Frames */

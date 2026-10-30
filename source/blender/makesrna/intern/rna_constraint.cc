@@ -443,23 +443,25 @@ static void rna_Constraint_name_set(PointerRNA *ptr, const char *value)
   }
 
   /* fix all the animation data and dynoverrides which may link to this */
-  std::string old_infix = RNA_path_name_to_infix(oldname);
-  std::string new_infix = RNA_path_name_to_infix(con->name);
-  BKE_animdata_fix_paths(*ptr->owner_id,
-                         "constraints",
-                         old_infix,
-                         new_infix,
-                         /*verify_paths=*/true,
-                         *G_MAIN);
-  bke::dynoverride::fix_rna_paths_rename(*G_MAIN,
-                                         *ptr->owner_id,
-                                         "constraints",
-                                         old_infix,
-                                         new_infix,
-                                         0,
-                                         0,
-                                         /*verify_paths=*/true,
-                                         /*infix_is_name=*/false);
+  if (Main *bmain = ptr->owner_id->owner_bmain_for_write()) {
+    std::string old_infix = RNA_path_name_to_infix(oldname);
+    std::string new_infix = RNA_path_name_to_infix(con->name);
+    BKE_animdata_fix_paths(*ptr->owner_id,
+                           "constraints",
+                           old_infix,
+                           new_infix,
+                           /*verify_paths=*/true,
+                           *bmain);
+    bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                           *ptr->owner_id,
+                                           "constraints",
+                                           old_infix,
+                                           new_infix,
+                                           0,
+                                           0,
+                                           /*verify_paths=*/true,
+                                           /*infix_is_name=*/false);
+  }
 }
 
 static std::optional<std::string> rna_Constraint_do_compute_path(Object *ob, bConstraint *con)

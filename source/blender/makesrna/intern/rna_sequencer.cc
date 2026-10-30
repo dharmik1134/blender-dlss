@@ -1048,23 +1048,25 @@ static void rna_Strip_name_set(PointerRNA *ptr, const char *value)
   seq::strip_unique_name_set(scene, &scene->ed->seqbase, strip);
 
   /* Fix all the animation data and dynoverrides which may link to this. */
-  std::string old_infix = RNA_path_name_to_infix(oldname);
-  std::string new_infix = RNA_path_name_to_infix(strip->name + 2);
-  BKE_animdata_fix_paths(scene->id,
-                         "sequence_editor.strips_all",
-                         old_infix,
-                         new_infix,
-                         /*verify_paths=*/true,
-                         *G_MAIN);
-  bke::dynoverride::fix_rna_paths_rename(*G_MAIN,
-                                         scene->id,
-                                         "sequence_editor.strips_all",
-                                         old_infix,
-                                         new_infix,
-                                         0,
-                                         0,
-                                         /*verify_paths=*/true,
-                                         /*infix_is_name=*/false);
+  if (Main *bmain = *scene->id.owner_bmain_for_write()) {
+    std::string old_infix = RNA_path_name_to_infix(oldname);
+    std::string new_infix = RNA_path_name_to_infix(strip->name + 2);
+    BKE_animdata_fix_paths(scene->id,
+                           "sequence_editor.strips_all",
+                           old_infix,
+                           new_infix,
+                           /*verify_paths=*/true,
+                           *bmain);
+    bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                           scene->id,
+                                           "sequence_editor.strips_all",
+                                           old_infix,
+                                           new_infix,
+                                           0,
+                                           0,
+                                           /*verify_paths=*/true,
+                                           /*infix_is_name=*/false);
+  }
 }
 
 static int rna_Strip_text_length(PointerRNA *ptr)
@@ -1702,25 +1704,27 @@ static void rna_StripModifier_name_set(PointerRNA *ptr, const char *value)
   seq::modifier_unique_name(strip, smd);
 
   /* fix all the animation data and dynoverrides which may link to this */
-  std::string rna_path_prefix = fmt::format("sequence_editor.strips_all{}.modifiers",
-                                            RNA_path_name_to_infix(strip->name + 2));
-  std::string old_infix = RNA_path_name_to_infix(oldname);
-  std::string new_infix = RNA_path_name_to_infix(smd->name);
-  BKE_animdata_fix_paths(scene->id,
-                         rna_path_prefix,
-                         old_infix,
-                         new_infix,
-                         /* verify_paths= */ true,
-                         *G_MAIN);
-  bke::dynoverride::fix_rna_paths_rename(*G_MAIN,
-                                         scene->id,
-                                         rna_path_prefix,
-                                         old_infix,
-                                         new_infix,
-                                         0,
-                                         0,
-                                         /*verify_paths=*/true,
-                                         /*infix_is_name=*/false);
+  if (Main *bmain = scene->id.owner_bmain_for_write()) {
+    std::string rna_path_prefix = fmt::format("sequence_editor.strips_all{}.modifiers",
+                                              RNA_path_name_to_infix(strip->name + 2));
+    std::string old_infix = RNA_path_name_to_infix(oldname);
+    std::string new_infix = RNA_path_name_to_infix(smd->name);
+    BKE_animdata_fix_paths(scene->id,
+                           rna_path_prefix,
+                           old_infix,
+                           new_infix,
+                           /* verify_paths= */ true,
+                           *bmain);
+    bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                           scene->id,
+                                           rna_path_prefix,
+                                           old_infix,
+                                           new_infix,
+                                           0,
+                                           0,
+                                           /*verify_paths=*/true,
+                                           /*infix_is_name=*/false);
+  }
 }
 
 static void rna_StripModifier_is_active_set(PointerRNA *ptr, bool value)
@@ -2652,6 +2656,7 @@ static void rna_def_strip(BlenderRNA *brna)
   prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
   RNA_def_property_string_funcs(
       prop, "rna_Strip_name_get", "rna_Strip_name_length", "rna_Strip_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_string_maxlength(prop, sizeof(Strip::name) - 2);
   RNA_def_property_ui_text(prop, "Name", "");
   RNA_def_struct_name_property(srna, prop);
@@ -4372,6 +4377,7 @@ static void rna_def_modifier(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
   RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_StripModifier_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_ui_text(prop, "Name", "");
   RNA_def_struct_name_property(srna, prop);
   RNA_def_property_update(prop, NC_SCENE | ND_SEQUENCER, nullptr);

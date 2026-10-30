@@ -931,23 +931,25 @@ static void rna_Modifier_name_set(PointerRNA *ptr, const char *value)
     Object *ob = id_cast<Object *>(ptr->owner_id);
     BKE_modifier_unique_name(&ob->modifiers, md);
 
-    std::string old_infix = RNA_path_name_to_infix(oldname);
-    std::string new_infix = RNA_path_name_to_infix(md->name);
-    BKE_animdata_fix_paths(ob->id,
-                           "modifiers",
-                           old_infix,
-                           new_infix,
-                           /*verify_paths=*/true,
-                           *G_MAIN);
-    bke::dynoverride::fix_rna_paths_rename(*G_MAIN,
-                                           ob->id,
-                                           "modifiers",
-                                           old_infix,
-                                           new_infix,
-                                           0,
-                                           0,
-                                           /*verify_paths=*/true,
-                                           /*infix_is_name=*/false);
+    if (Main *bmain = ob->id.owner_bmain_for_write()) {
+      std::string old_infix = RNA_path_name_to_infix(oldname);
+      std::string new_infix = RNA_path_name_to_infix(md->name);
+      BKE_animdata_fix_paths(ob->id,
+                             "modifiers",
+                             old_infix,
+                             new_infix,
+                             /*verify_paths=*/true,
+                             *bmain);
+      bke::dynoverride::fix_rna_paths_rename(*bmain,
+                                             ob->id,
+                                             "modifiers",
+                                             old_infix,
+                                             new_infix,
+                                             0,
+                                             0,
+                                             /*verify_paths=*/true,
+                                             /*infix_is_name=*/false);
+    }
   }
 }
 
@@ -2543,8 +2545,8 @@ static void rna_GreasePencilDashModifierSegment_name_set(PointerRNA *ptr, const 
                          old_infix,
                          new_infix,
                          /*verify_paths=*/true,
-                         *G_MAIN);
-  bke::dynoverride::fix_rna_paths_rename(*G_MAIN,
+                         *ptr->owner_id->owner_bmain_for_write());
+  bke::dynoverride::fix_rna_paths_rename(*ptr->owner_id->owner_bmain_for_write(),
                                          *ptr->owner_id,
                                          rna_path_prefix,
                                          old_infix,
@@ -2663,8 +2665,8 @@ static void rna_GreasePencilTimeModifierSegment_name_set(PointerRNA *ptr, const 
                          old_infix,
                          new_infix,
                          /*verify_paths=*/true,
-                         *G_MAIN);
-  bke::dynoverride::fix_rna_paths_rename(*G_MAIN,
+                         *ptr->owner_id->owner_bmain_for_write());
+  bke::dynoverride::fix_rna_paths_rename(*ptr->owner_id->owner_bmain_for_write(),
                                          *ptr->owner_id,
                                          rna_path_prefix,
                                          old_infix,
@@ -10244,6 +10246,7 @@ static void rna_def_modifier_grease_pencil_dash_segment(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Name", "Name of the dash segment");
   RNA_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_GreasePencilDashModifierSegment_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_struct_name_property(srna, prop);
   RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
 
@@ -10806,6 +10809,7 @@ static void rna_def_modifier_grease_pencil_time_segment(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Name", "Name of the dash segment");
   RNA_def_property_string_funcs(
       prop, nullptr, nullptr, "rna_GreasePencilTimeModifierSegment_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_struct_name_property(srna, prop);
   RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, nullptr);
 
@@ -11575,6 +11579,7 @@ void RNA_def_modifier(BlenderRNA *brna)
   /* strings */
   prop = RNA_def_property(srna, "name", PROP_STRING, PROP_NONE);
   RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Modifier_name_set");
+  RNA_def_property_editable_func(prop, "rna_ID_owner_editable_if_in_bmain");
   RNA_def_property_ui_text(prop, "Name", "Modifier name");
   RNA_def_property_update(prop, NC_OBJECT | ND_MODIFIER | NA_RENAME, "rna_Modifier_name_update");
   RNA_def_struct_name_property(srna, prop);
