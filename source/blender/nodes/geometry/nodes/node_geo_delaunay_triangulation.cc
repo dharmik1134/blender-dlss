@@ -395,7 +395,7 @@ static void calc_group_triangulation(const Mesh *mesh,
       case SourceComponent::Curve: {
         const OffsetIndices<int> points_by_curve = curves->evaluated_points_by_curve();
         const int dst_point_offset = points_by_source[curve_point_source].start();
-        edge_curves.foreach_index_optimized<int>(
+        edge_curves.foreach_index(
             [&](const int curve, const int pos) {
               const IndexRange points = points_by_curve[curve];
               MutableSpan<int2> dst_edges_by_curve = dst_edges.slice(edges_by_curve[pos]);
