@@ -1689,6 +1689,16 @@ elseif(WIN32)
       DEBUG
     )
     list(APPEND LIB ${TBB_MALLOC_LIBRARIES})
+  elseif(WITH_IMAGE_OPENEXR AND WITH_TBB AND EXISTS ${LIBDIR}/tbb/bin/tbbmalloc.dll)
+    # Used by OpenEXR's allocator (see `imb_initopenexr`).
+    windows_install_shared_manifest(
+      FILES ${LIBDIR}/tbb/bin/tbbmalloc.dll
+      RELEASE
+    )
+    windows_install_shared_manifest(
+      FILES ${LIBDIR}/tbb/bin/tbbmalloc_debug.dll
+      DEBUG
+    )
   endif()
 
   if(EXISTS ${LIBDIR}/sndfile/lib/sndfile.dll)
