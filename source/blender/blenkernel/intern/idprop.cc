@@ -66,9 +66,7 @@ static size_t idp_size_table[] = {
     sizeof(double),    /* #IDP_DOUBLE */
     0,                 /* #IDP_IDPARRAY (no fixed size). */
     sizeof(int8_t),    /* #IDP_BOOLEAN */
-    sizeof(void *),    /* #IDP_CURVE_MAPPING */
-    sizeof(void *),    /* #IDP_COLOR_BAND */
-    sizeof(void *),    /* #IDP_CURVE_PROFILE */
+    sizeof(int),       /* #IDP_ENUM */
 };
 
 /**
