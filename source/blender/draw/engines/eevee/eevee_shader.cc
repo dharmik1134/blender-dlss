@@ -612,11 +612,11 @@ class SlotAllocator {
   {
     using namespace blender::gpu::shader;
     /* The same info can be included with different conditions. */
-    std::string visit_key = info.name_;
-    if (!info_conditions.is_empty()) {
-      visit_key += info_conditions.evaluate(constants) ? "#true" : "#false";
+    if (!info_conditions.is_empty() && info_conditions.evaluate(constants) == false) {
+      return;
     }
-    if (!visited_infos.add_overwrite(visit_key)) {
+
+    if (!visited_infos.add_overwrite(info.name_)) {
       /* Avoid infinite recursion or visiting an info more than once. */
       return;
     }
