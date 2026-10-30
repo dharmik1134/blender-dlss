@@ -4667,7 +4667,17 @@ static PointerRNA property_pointer_get(PointerRNA *ptr, PropertyRNA *prop, const
       return RNA_id_pointer_create(idprop->type == IDP_GROUP ? nullptr : IDP_ID_get(idprop));
     }
 
-    if (IDP_struct_type_info(idprop->type)) {
+    if (const IDPropertyStructTypeInfo *info = IDP_struct_type_info(idprop->type)) {
+      if (idprop->data.pointer == nullptr) {
+        if (!do_create) {
+          return {};
+        }
+        /* Same as below, creating data in an accessor requires locking. */
+        std::scoped_lock lock(mutex);
+        if (idprop->data.pointer == nullptr) {
+          idprop->data.pointer = info->create_default();
+        }
+      }
       return RNA_pointer_create_with_parent(*ptr, type, idprop->data.pointer);
     }
 
