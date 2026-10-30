@@ -148,9 +148,6 @@ class Manager {
 
   /** Number of resource handle recorded. */
   uint resource_len_ = 0;
-  /* Object of every recorded resource, in resource id order; null for loose matrix resources.
-   *  Debugging use (dump object names next to their resources). */
-  Vector<Object *> resource_objects_;
   /** Number of object attribute recorded. */
   uint attribute_len_ = 0;
   /* Number of meshlets recorded. */
@@ -451,7 +448,6 @@ inline ResourceHandleRange Manager::resource_handle(const ObjectRef &ref, float 
       info.shadow_terminator_normal_offset = shadow_terminator_normal_offset_get(*ref.object,
                                                                                  dupli_mat);
 
-      resource_objects_.append(ref.object);
       resource_len_++;
     }
     return ResourceHandleRange(ResourceHandle(start, (ref.object->transflag & OB_NEG_SCALE) != 0),
@@ -463,7 +459,6 @@ inline ResourceHandleRange Manager::resource_handle(const ObjectRef &ref, float 
     infos_buf.current()
         .get_or_resize(resource_len_)
         .sync(ref, is_active_object, is_active_edit_mode);
-    resource_objects_.append(ref.object);
     return ResourceHandle(resource_len_++, (ref.object->transflag & OB_NEG_SCALE) != 0);
   }
 }
@@ -494,7 +489,6 @@ inline ResourceHandleRange Manager::resource_handle(const ObjectRef &ref,
   infos_buf.current()
       .get_or_resize(resource_len_)
       .sync(ref, is_active_object, is_active_edit_mode);
-  resource_objects_.append(ref.object);
   return ResourceHandle(resource_len_++, (ref.object->transflag & OB_NEG_SCALE) != 0);
 }
 
@@ -503,7 +497,6 @@ inline ResourceHandle Manager::resource_handle(const float4x4 &model_matrix)
   matrix_buf.current().get_or_resize(resource_len_).sync(model_matrix);
   bounds_buf.current().get_or_resize(resource_len_).sync();
   infos_buf.current().get_or_resize(resource_len_).sync();
-  resource_objects_.append(nullptr);
   return ResourceHandle(resource_len_++, false);
 }
 
@@ -514,7 +507,6 @@ inline ResourceHandle Manager::resource_handle(const float4x4 &model_matrix,
   matrix_buf.current().get_or_resize(resource_len_).sync(model_matrix);
   bounds_buf.current().get_or_resize(resource_len_).sync(bounds_center, bounds_half_extent);
   infos_buf.current().get_or_resize(resource_len_).sync();
-  resource_objects_.append(nullptr);
   return ResourceHandle(resource_len_++, false);
 }
 
@@ -532,7 +524,6 @@ inline ResourceHandle Manager::resource_handle_for_psys(const ObjectRef &ref,
   infos_buf.current()
       .get_or_resize(resource_len_)
       .sync(ref, is_active_object, is_active_edit_mode);
-  resource_objects_.append(ref.object);
   return ResourceHandle(resource_len_++, (ref.object->transflag & OB_NEG_SCALE) != 0);
 }
 

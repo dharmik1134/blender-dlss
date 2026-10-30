@@ -91,7 +91,6 @@ void Manager::begin_sync(Object *object_active)
          meshlet_instance_buf.current().size() * sizeof(*meshlet_instance_buf.current().data()));
 #endif
   resource_len_ = 0;
-  resource_objects_.clear();
   attribute_len_ = 0;
   meshlet_len_ = 0;
   meshlet_count_max_ = 0;
