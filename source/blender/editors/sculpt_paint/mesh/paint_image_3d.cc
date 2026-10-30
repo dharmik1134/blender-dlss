@@ -190,13 +190,13 @@ static void fetch_image_buffers(ImageData &image_data,
           BLI_assert(ELEM(mask_buffer->channels, 0, 4));
           mask_data->mask_buffers.add_overwrite(
               tile.tile_number,
-              Span(reinterpret_cast<float4 *>(mask_buffer->float_data_for_write()),
+              Span(reinterpret_cast<const float4 *>(mask_buffer->float_data()),
                    IMB_get_pixel_count(mask_buffer)));
         }
         else {
           mask_data->mask_buffers.add_overwrite(
               tile.tile_number,
-              Span(reinterpret_cast<uchar4 *>(mask_buffer->byte_data_for_write()),
+              Span(reinterpret_cast<const uchar4 *>(mask_buffer->byte_data()),
                    IMB_get_pixel_count(mask_buffer)));
         }
       }
