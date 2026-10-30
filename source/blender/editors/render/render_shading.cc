@@ -262,7 +262,7 @@ static bool material_slot_remove_poll(bContext *C)
   return true;
 }
 
-static bool material_slot_remove_all_poll(bContext *C)
+static bool material_slot_remove_allow_empty_poll(bContext *C)
 {
   const Object *ob = ed::object::context_object(C);
 
@@ -760,11 +760,27 @@ void OBJECT_OT_material_slot_remove_unused(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = material_slot_remove_unused_exec;
-  ot->poll = material_slot_remove_all_poll;
+  ot->poll = material_slot_remove_allow_empty_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
+
+void OBJECT_OT_material_slot_remove_unused_gui(wmOperatorType *ot)
+{
+  /* identifiers */
+  ot->name = "Remove Unused Slots";
+  ot->idname = "OBJECT_OT_material_slot_remove_unused_gui";
+  ot->description = "Remove unused material slots";
+
+  /* API callbacks. */
+  ot->exec = material_slot_remove_unused_exec;
+  ot->poll = material_slot_remove_poll;
+
+  /* flags */
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+}
+
 
 static wmOperatorStatus material_slot_remove_all_exec(bContext *C, wmOperator *op)
 {
@@ -807,11 +823,27 @@ void OBJECT_OT_material_slot_remove_all(wmOperatorType *ot)
 
   /* API callbacks. */
   ot->exec = material_slot_remove_all_exec;
-  ot->poll = material_slot_remove_all_poll;
+  ot->poll = material_slot_remove_allow_empty_poll;
 
   /* flags */
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 }
+
+void OBJECT_OT_material_slot_remove_all_gui(wmOperatorType *ot)
+{
+  /* identifiers */
+  ot->name = "Remove All Materials";
+  ot->idname = "OBJECT_OT_material_slot_remove_all_gui";
+  ot->description = "Remove all materials";
+
+  /* API callbacks. */
+  ot->exec = material_slot_remove_all_exec;
+  ot->poll = material_slot_remove_poll;
+
+  /* flags */
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+}
+
 
 /** \} */
 

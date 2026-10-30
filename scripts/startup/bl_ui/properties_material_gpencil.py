@@ -39,8 +39,8 @@ class GREASE_PENCIL_MT_material_context_menu(Menu):
             text="Copy All Materials to Selected",
         ).only_active = False
 
-        layout.operator("object.material_slot_remove_unused")
-        layout.operator("object.material_slot_remove_all")
+        layout.operator("object.material_slot_remove_unused_gui")
+        layout.operator("object.material_slot_remove_all_gui")
 
 
 class GPENCIL_UL_matslots(UIList):
