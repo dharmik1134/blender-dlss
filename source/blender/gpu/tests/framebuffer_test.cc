@@ -717,7 +717,7 @@ static void test_framebuffer_subpass_input_prepass_feedback()
   /* Reads color attachment 0 through a sampler and writes color attachment 1. */
   ShaderCreateInfo create_info_sample("gpu_framebuffer_subpass_input_test");
   create_info_sample.define("SAMPLE");
-  create_info_sample.builtins(BuiltinBits::VERTEX_ID);
+  create_info_sample.builtins(BuiltinBits::VERTEX_ID | BuiltinBits::FRAG_COORD);
   create_info_sample.vertex_source("gpu_framebuffer_subpass_input_test.glsl");
   create_info_sample.fragment_source("gpu_framebuffer_subpass_input_test.glsl");
   create_info_sample.sampler(0, ImageType::Int2D, "in_texture");
