@@ -1290,6 +1290,12 @@ void TEXT_OT_unindent(wmOperatorType *ot)
 
 static wmOperatorStatus text_line_break_exec(bContext *C, wmOperator * /*op*/)
 {
+#ifdef WITH_INPUT_IME
+  if (const std::optional<wmOperatorStatus> status = WM_operator_IME_edit_maybe(C)) {
+    return *status;
+  }
+#endif
+
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   int a, curts;
@@ -2240,6 +2246,12 @@ static void space_text_cursor_skip(
 
 static wmOperatorStatus text_move_cursor(bContext *C, int type, bool select)
 {
+#ifdef WITH_INPUT_IME
+  if (const std::optional<wmOperatorStatus> status = WM_operator_IME_edit_maybe(C)) {
+    return *status;
+  }
+#endif
+
   SpaceText *st = CTX_wm_space_text(C);
   Text *text = CTX_data_edit_text(C);
   ARegion *region = CTX_wm_region(C);

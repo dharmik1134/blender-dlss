@@ -1358,6 +1358,12 @@ static bool move_cursor_drop_select(Object *obedit, int dir)
 
 static wmOperatorStatus move_cursor(bContext *C, int type, const bool select)
 {
+#ifdef WITH_INPUT_IME
+  if (const std::optional<wmOperatorStatus> status = WM_operator_IME_edit_maybe(C)) {
+    return *status;
+  }
+#endif
+
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(C);
   Object *obedit = CTX_data_edit_object(C);
   Curve *cu = id_cast<Curve *>(obedit->data);
@@ -1683,6 +1689,12 @@ void FONT_OT_change_character(wmOperatorType *ot)
 
 static wmOperatorStatus line_break_exec(bContext *C, wmOperator * /*op*/)
 {
+#ifdef WITH_INPUT_IME
+  if (const std::optional<wmOperatorStatus> status = WM_operator_IME_edit_maybe(C)) {
+    return *status;
+  }
+#endif
+
   Object *obedit = CTX_data_edit_object(C);
   Curve *cu = id_cast<Curve *>(obedit->data);
   EditFont *ef = cu->editfont;
