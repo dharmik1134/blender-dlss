@@ -154,7 +154,7 @@ void visibility([[resource_table]] Visibility &srt,
 
     ObjectBounds bounds = srt.bounds_buf[resource_id];
     if (drw_bounds_are_valid(bounds) == false) {
-      /* Invalid bounds: keep the instance visible — a safe cull keeps what it cannot exclude. */
+      /* Invalid bounds: keep the instance visible. */
       return;
     }
 
