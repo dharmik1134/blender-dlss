@@ -488,6 +488,7 @@ enum DenoisingPassFlag {
   /* Whether to use roughness-based weighting for the albedo or split by the BSDF type. */
   DENOISING_PASS_USE_ALBEDO_ROUGHNESS_WEIGHTING = (1 << 1),
   DENOISING_PASS_USE_WORLD_NORMALS = (1 << 2),
+  DENOISING_PASS_USE_ROUGHNESS_REFLECTIONS = (1 << 3),
 };
 
 /* Closure Filter */

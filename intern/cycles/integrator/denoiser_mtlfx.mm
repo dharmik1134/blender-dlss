@@ -113,7 +113,6 @@ bool MetalFXDenoiser::denoise_create_if_needed(DenoiseContext &context)
     desc.roughnessTextureFormat = MTLPixelFormatR16Float;
     desc.diffuseAlbedoTextureFormat = MTLPixelFormatRGBA16Float;
     desc.specularAlbedoTextureFormat = MTLPixelFormatRGBA16Float;
-    
     desc.specularHitDistanceTextureFormat = MTLPixelFormatR16Float;
 
     desc.outputTextureFormat = MTLPixelFormatRGBA16Float;
@@ -261,9 +260,9 @@ bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
     context.buffer_params.get_pass_offset(PASS_DENOISING_DEPTH),
     context.pass_denoising_albedo,
     context.buffer_params.get_pass_offset(PASS_GLOSSY_COLOR),
+    context.buffer_params.get_pass_offset(PASS_DENOISING_SPECULAR_MOTION),
     context.buffer_params.get_pass_offset(PASS_DENOISING_SPECULAR_HIT_DISTANCE),
-    // context.buffer_params.get_pass_offset(PASS_DENOISING_NORMAL),
-    context.buffer_params.get_pass_offset(PASS_NORMAL),
+    context.buffer_params.get_pass_offset(PASS_DENOISING_NORMAL),
     context.buffer_params.get_pass_offset(PASS_DENOISING_ROUGHNESS),
     context.buffer_params.get_pass_offset(PASS_DENOISING_BACKWARD_MOTION),
     buffer_params.full_x,

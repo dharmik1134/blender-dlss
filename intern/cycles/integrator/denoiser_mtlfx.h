@@ -82,6 +82,7 @@ private:
     int pass_depth;
     int pass_albedo;
     int pass_specular_albedo;
+    int pass_specular_motion;
     int pass_specular_hit_distance;
     int pass_normal;
     int pass_roughness;
@@ -136,6 +137,7 @@ private:
       int pass_depth;
       int pass_albedo;
       int pass_specular_albedo;
+      int pass_specular_motion;
       int pass_specular_hit_distance;
       int pass_normal;
       int pass_roughness;
@@ -237,6 +239,16 @@ private:
         
         color.x = motion[0] * pixelScale;
         color.y = -motion[1] * pixelScale;
+  
+        // Combine reflected motion
+        if (params.pass_specular_motion != PASS_UNUSED) {
+          const device float *specular_motion = buffer + params.pass_specular_motion;
+  
+          if (specular_motion[0] != 0.0f || specular_motion[1] != 0.0f) {
+            color.x = specular_motion[0] * pixelScale;
+            color.y = -specular_motion[1] * pixelScale;
+          }
+        }
         
         motion_tex.write(float4(color.x, color.y, 0.0f, 1.0f), flip_tid);
       }
@@ -245,14 +257,15 @@ private:
       
       if (params.pass_normal != PASS_UNUSED) {
         const device float *normal = buffer + params.pass_normal;
-        float4 normalColor;
+        float3 normalColor;
         
         normalColor.x = normal[0] * pixelScale;
         normalColor.y = normal[1] * pixelScale;
         normalColor.z = normal[2] * pixelScale;
-        normalColor.w = 1.0f;
         
-        normal_tex.write(normalColor, flip_tid);
+        float3 normal_out = any(normalColor != 0.0f) ? normalize(normalColor) : float3(0.0f, 0.0f, 1.0f);
+  
+        normal_tex.write(float4(normal_out.x, normal_out.y, normal_out.z, 1.0f), flip_tid);
       }
       
       // MARK: Roughness pass

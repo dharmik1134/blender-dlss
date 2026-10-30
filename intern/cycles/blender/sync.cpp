@@ -667,8 +667,10 @@ void BlenderSync::sync_film(blender::ViewLayer &b_view_layer,
       get_boolean(crl, "denoising_pass_follow_reflections"));
   film->set_denoising_pass_use_albedo_roughness_weighting(
       get_boolean(crl, "denoising_pass_use_albedo_roughness_weighting"));
-  /* film->set_denoising_pass_use_world_normals(
-      scene->integrator->get_denoiser_type() == DENOISER_MTLFX); */
+  film->set_denoising_pass_use_world_normals(
+      scene->integrator->get_denoiser_type() == DENOISER_MTLFX);
+  film->set_denoising_pass_use_roughness_reflections(
+      scene->integrator->get_denoiser_type() == DENOISER_MTLFX);
 }
 
 /* Render Layer */
@@ -1289,9 +1291,10 @@ DenoiseParams BlenderSync::get_denoise_params(blender::Scene &b_scene,
       
       denoising.start_sample = 0;
       
-      denoising.passes = DENOISER_PASS_ALBEDO | DENOISER_PASS_SPECULAR_ALBEDO |
-                         DENOISER_PASS_NORMAL | DENOISER_PASS_ROUGHNESS |
-                         DENOISER_PASS_DEPTH | DENOISER_PASS_BACKWARD_MOTION |
+      denoising.passes = DENOISER_PASS_ALBEDO | DENOISER_PASS_NORMAL |
+                         DENOISER_PASS_ROUGHNESS | DENOISER_PASS_DEPTH |
+                         DENOISER_PASS_BACKWARD_MOTION |
+                         DENOISER_PASS_SPECULAR_MOTION |
                          DENOISER_PASS_SPECULAR_HIT_DISTANCE;
       
       return denoising;

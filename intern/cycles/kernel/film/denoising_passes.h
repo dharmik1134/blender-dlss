@@ -190,14 +190,25 @@ ccl_device_forceinline void film_write_denoising_features_surface(KernelGlobals 
                                                       denoising_feature_throughput);
       film_write_pass_spectrum(buffer + kernel_data.film.pass_denoising_albedo, denoising_albedo);
     }
+    
+    if (kernel_data.film.pass_denoising_roughness != PASS_UNUSED) {
+      if (kernel_data.film.denoising_pass_options_flag & DENOISING_PASS_USE_ROUGHNESS_REFLECTIONS) {
+        const float denoising_roughness = ensure_finite(specular_roughness *
+                                                        average(denoising_feature_throughput));
+        film_write_pass_float(buffer + kernel_data.film.pass_denoising_roughness,
+                              denoising_roughness);
+      }
+    }
   }
 
   if (is_first_bounce) {
     if (kernel_data.film.pass_denoising_roughness != PASS_UNUSED) {
-      const float denoising_roughness = ensure_finite(specular_roughness *
-                                                      average(denoising_feature_throughput));
-      film_write_pass_float(buffer + kernel_data.film.pass_denoising_roughness,
-                            denoising_roughness);
+      if (!(kernel_data.film.denoising_pass_options_flag & DENOISING_PASS_USE_ROUGHNESS_REFLECTIONS)) {
+        const float denoising_roughness = ensure_finite(specular_roughness *
+                                                        average(denoising_feature_throughput));
+        film_write_pass_float(buffer + kernel_data.film.pass_denoising_roughness,
+                              denoising_roughness);
+      }
     }
 
     if (kernel_data.film.pass_denoising_specular_albedo != PASS_UNUSED) {

@@ -130,6 +130,9 @@ NODE_DEFINE(Film)
   SOCKET_BOOLEAN(denoising_pass_use_world_normals,
                  "Denoising Pass World Normals",
                  false);
+  SOCKET_BOOLEAN(denoising_pass_use_roughness_reflections,
+                 "Denoising Pass Roughness Reflections",
+                 false);
 
   return type;
 }
@@ -490,6 +493,9 @@ void Film::device_update(Device *device, DeviceScene *dscene, Scene *scene)
   if (denoising_pass_use_world_normals) {
     kfilm->denoising_pass_options_flag |= DENOISING_PASS_USE_WORLD_NORMALS;
   }
+  if (denoising_pass_use_roughness_reflections) {
+    kfilm->denoising_pass_options_flag |= DENOISING_PASS_USE_ROUGHNESS_REFLECTIONS;
+  }
 
   clear_modified();
 }
@@ -595,8 +601,6 @@ void Film::update_passes(Scene *scene)
       add_auto_pass(scene, PASS_DENOISING_NORMAL);
       
       if (integrator->get_denoiser_type() == DENOISER_MTLFX) {
-        add_auto_pass(scene, PASS_NORMAL);
-        add_auto_pass(scene, PASS_DIFFUSE_COLOR);
         add_auto_pass(scene, PASS_GLOSSY_COLOR);
       }
     }
