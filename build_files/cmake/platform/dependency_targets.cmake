@@ -129,6 +129,18 @@ target_include_directories(bf_deps_jpeg SYSTEM INTERFACE ${JPEG_INCLUDE_DIR})
 target_link_libraries(bf_deps_jpeg INTERFACE ${JPEG_LIBRARIES})
 
 # -----------------------------------------------------------------------------
+# Configure CURL
+
+add_library(bf_deps_optional_curl INTERFACE)
+add_library(bf::dependencies::optional::curl ALIAS bf_deps_optional_curl)
+
+if(WITH_CURL)
+  target_compile_definitions(bf_deps_optional_curl INTERFACE WITH_CURL)
+  target_include_directories(bf_deps_optional_curl SYSTEM INTERFACE ${CURL_INCLUDE_DIRS})
+  target_link_libraries(bf_deps_optional_curl INTERFACE ${CURL_LIBRARIES})
+endif()
+
+# -----------------------------------------------------------------------------
 # Configure PNG
 
 add_library(bf_deps_png INTERFACE)

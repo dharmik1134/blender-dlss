@@ -328,6 +328,8 @@ Assume OpenVDB library has been compiled with version 3 ABI compatibility"
 mark_as_advanced(WITH_OPENVDB_3_ABI_COMPATIBLE)
 option(WITH_NANOVDB "Enable usage of NanoVDB data structure for rendering on the GPU" ON)
 option(WITH_HARU "Enable features relying on Libharu (Grease Pencil PDF export)" ON)
+option(WITH_CURL "Enable features relying on libCurl (HTTP/HTTPS client, e.g. virtual file system)" ON)
+mark_as_advanced(WITH_CURL)
 
 # GHOST Windowing Library Options
 option(WITH_GHOST_DEBUG "Enable debugging output for the GHOST library" OFF)
@@ -1681,6 +1683,15 @@ endif()
 
 
 # -----------------------------------------------------------------------------
+# Configure CURL
+
+if(WITH_CURL)
+  find_package(CURL)
+  set_and_warn_library_found("Curl" CURL_FOUND WITH_CURL)
+endif()
+
+
+# -----------------------------------------------------------------------------
 # Configure Python
 
 # Not currently supported due to different required Python link flags.
@@ -2578,6 +2589,7 @@ if(FIRST_RUN)
   info_cfg_option(WITH_FREESTYLE)
   info_cfg_option(WITH_GMP)
   info_cfg_option(WITH_HARU)
+  info_cfg_option(WITH_CURL)
   info_cfg_option(WITH_IK_ITASC)
   info_cfg_option(WITH_IK_SOLVER)
   info_cfg_option(WITH_INPUT_NDOF)
