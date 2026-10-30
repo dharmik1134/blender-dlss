@@ -44,6 +44,8 @@ private:
   int last_height = 0;
   float last_upscale_factor = 0.0f;
   
+  bool should_reset_history = false;
+  
   virtual bool denoise_create_if_needed(DenoiseContext &context) override;
   
   virtual bool denoise_configure_if_needed(DenoiseContext &context) override;
@@ -55,6 +57,10 @@ private:
   bool denoise_filter_color_postprocess(const DenoiseContext &context, const DenoisePass &pass) override;
   
   virtual bool denoise_run(const DenoiseContext &context, const DenoisePass &pass) override;
+  
+  void mtlfx_release_resource(void *&resource);
+  
+  void mtlfx_reset();
   
   struct PreProcessParams {
     int full_x;

@@ -22,18 +22,41 @@ MetalFXDenoiser::MetalFXDenoiser(Device *denoiser_device, const DenoiseParams &p
   
 }
 
+void MetalFXDenoiser::mtlfx_release_resource(void *&resource)
+{
+  if (resource) {
+    [(id) resource release];
+    resource = nullptr;
+  }
+}
+
+void MetalFXDenoiser::mtlfx_reset()
+{
+  should_reset_history = true;
+  mtlfx_release_resource(mtlfx_denoiser);
+  
+  mtlfx_release_resource(color_texture);
+  mtlfx_release_resource(depth_texture);
+  mtlfx_release_resource(motion_texture);
+  mtlfx_release_resource(normal_texture);
+  mtlfx_release_resource(roughness_texture);
+  mtlfx_release_resource(diffuse_albedo_texture);
+  mtlfx_release_resource(specular_albedo_texture);
+  mtlfx_release_resource(specular_hit_distance_texture);
+  mtlfx_release_resource(output_texture);
+  
+  mtlfx_release_resource(color_pre_pso);
+  mtlfx_release_resource(guiding_pre_pso);
+  mtlfx_release_resource(color_post_pso);
+  
+  mtlfx_release_resource(color_pre_fn);
+  mtlfx_release_resource(guiding_pre_fn);
+  mtlfx_release_resource(color_post_fn);
+}
+
 MetalFXDenoiser::~MetalFXDenoiser()
 {
-  // TODO: finish fixing temporal history memory leak issue
-  mtlfx_denoiser = nullptr;
-  color_texture = nil;
-  depth_texture = nil;
-  motion_texture = nil;
-  normal_texture = nil;
-  roughness_texture = nil;
-  diffuse_albedo_texture = nil;
-  specular_albedo_texture = nil;
-  output_texture = nil;
+  mtlfx_reset();
 }
 
 bool MetalFXDenoiser::is_device_supported(const DeviceInfo &device)
@@ -64,7 +87,9 @@ bool MetalFXDenoiser::denoise_create_if_needed(DenoiseContext &context)
     return true;
   }
 
-  if (@available(macos 26.0, *)) {
+  if (@available(macOS 26.0, *)) {
+    mtlfx_reset();
+    
     auto usable_devices = MetalInfo::get_usable_devices();
     id<MTLDevice> device = usable_devices[denoiser_device_->info.num];
     
@@ -94,6 +119,8 @@ bool MetalFXDenoiser::denoise_create_if_needed(DenoiseContext &context)
     desc.outputTextureFormat = MTLPixelFormatRGBA16Float;
     
     mtlfx_denoiser = [desc newTemporalDenoisedScalerWithDevice: device];
+    
+    [desc release];
     
     // Create the textures needed for denoising
     MTLTextureDescriptor *tex_desc = [MTLTextureDescriptor
@@ -135,28 +162,36 @@ bool MetalFXDenoiser::denoise_create_if_needed(DenoiseContext &context)
     
     // After textures are created, load the shader libraries for texture processing.
     
-    NSError *error = nil;
-    id<MTLLibrary> library = [device newLibraryWithSource: @(texture_process_kernels)
-                                                  options: nil
-                                                    error: &error];
-    
-    if (error) NSLog(@"%@", error);
-    if (!library) NSLog(@"%@", error);
-    
-    color_pre_fn = (id<MTLFunction>) [library newFunctionWithName: @"filter_color_preprocess"];
-    color_pre_pso = [device newComputePipelineStateWithFunction: (id<MTLFunction>) color_pre_fn error: &error];
-    
-    guiding_pre_fn = (id<MTLFunction>) [library newFunctionWithName: @"filter_guiding_preprocess"];
-    guiding_pre_pso = [device newComputePipelineStateWithFunction: (id<MTLFunction>) guiding_pre_fn error: &error];
-    
-    color_post_fn = (id<MTLFunction>) [library newFunctionWithName: @"filter_color_postprocess"];
-    color_post_pso = [device newComputePipelineStateWithFunction: (id<MTLFunction>) color_post_fn error: &error];
+    if (!color_pre_pso) {
+      NSError *error = nil;
+      id<MTLLibrary> library = [device newLibraryWithSource: @(texture_process_kernels)
+                                                    options: nil
+                                                      error: &error];
+      
+      if (error) NSLog(@"%@", error);
+      if (!library) NSLog(@"%@", error);
+      
+      color_pre_fn = (id<MTLFunction>) [library newFunctionWithName: @"filter_color_preprocess"];
+      color_pre_pso = [device newComputePipelineStateWithFunction: (id<MTLFunction>) color_pre_fn error: &error];
+      
+      guiding_pre_fn = (id<MTLFunction>) [library newFunctionWithName: @"filter_guiding_preprocess"];
+      guiding_pre_pso = [device newComputePipelineStateWithFunction: (id<MTLFunction>) guiding_pre_fn error: &error];
+      
+      color_post_fn = (id<MTLFunction>) [library newFunctionWithName: @"filter_color_postprocess"];
+      color_post_pso = [device newComputePipelineStateWithFunction: (id<MTLFunction>) color_post_fn error: &error];
+      
+      [library release];
+      
+      if (error) {
+        return false;
+      }
+    }
     
     last_width = context.denoised_buffer_params.width;
     last_height = context.denoised_buffer_params.height;
     last_upscale_factor = context.denoise_params.upscale_factor;
     
-    return !error;
+    return true;
   }
   
   return false;
@@ -226,7 +261,6 @@ bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
     context.buffer_params.get_pass_offset(PASS_DENOISING_DEPTH),
     context.pass_denoising_albedo,
     context.buffer_params.get_pass_offset(PASS_GLOSSY_COLOR),
-    /* Specular Hit Distance is the Ray Length from the primary visibility point to the secondary bounce point. */
     context.buffer_params.get_pass_offset(PASS_DENOISING_SPECULAR_HIT_DISTANCE),
     // context.buffer_params.get_pass_offset(PASS_DENOISING_NORMAL),
     context.buffer_params.get_pass_offset(PASS_NORMAL),
@@ -332,7 +366,11 @@ bool MetalFXDenoiser::denoise_run(const DenoiseContext &context, const DenoisePa
   denoiser.motionVectorScaleX         = 1.0;
   denoiser.motionVectorScaleY         = 1.0;
   
+  denoiser.shouldResetHistory = should_reset_history;
+  
   [denoiser encodeToCommandBuffer: command_buffer];
+  
+  should_reset_history = false;
 
   return true;
 }
