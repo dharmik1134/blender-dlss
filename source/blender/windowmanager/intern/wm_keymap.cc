@@ -22,6 +22,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_map.hh"
 #include "BLI_string.hh"
 #include "BLI_string_utf8.hh"
 #include "BLI_utildefines.hh"
@@ -763,16 +764,31 @@ static wmKeyMap *wm_keymap_patch_update(ListBaseT<wmKeyMap> *lb,
                                         wmKeyMap *usermap)
 {
   eKeyMap_Flag expanded = eKeyMap_Flag{};
-  Vector<short> expanded_item_ids;
+  /* Expanded items from the default & add-on key-maps by ID, with their operator name since
+   * the ID may refer to another item after switching key configuration. */
+  Map<short, std::string> expanded_items;
+  /* Expanded user defined items by their index among the user defined items, since their IDs
+   * are re-assigned when rebuilding. */
+  Map<int, std::string> expanded_user_items;
 
   /* Get previous keymap in list, we will update it in place to keep iterators valid. */
   wmKeyMap *km = WM_keymap_list_find(
       lb, defaultmap->idname, defaultmap->spaceid, defaultmap->regionid);
   if (km) {
     expanded = (km->flag & (KEYMAP_EXPANDED | KEYMAP_CHILDREN_EXPANDED));
+    int user_item_index = 0;
     for (wmKeyMapItem &kmi : km->items) {
+      const bool is_user_item = kmi.id < 0;
       if (kmi.flag & KMI_EXPANDED) {
-        expanded_item_ids.append(kmi.id);
+        if (is_user_item) {
+          expanded_user_items.add(user_item_index, kmi.idname);
+        }
+        else {
+          expanded_items.add(kmi.id, kmi.idname);
+        }
+      }
+      if (is_user_item) {
+        user_item_index++;
       }
     }
     WM_keymap_clear(km);
@@ -827,17 +843,14 @@ static wmKeyMap *wm_keymap_patch_update(ListBaseT<wmKeyMap> *lb,
 
   /* Rebuilding the keymap loses the expanded flag from items which aren't being edited,
    * collapsing them shifts the UI layout, see: #162030. */
-  if (!expanded_item_ids.is_empty()) {
-    /* Items keep their order, so only the next ID needs to be checked. */
-    const short *id = expanded_item_ids.begin();
-    const short *id_end = expanded_item_ids.end();
+  if (!expanded_items.is_empty() || !expanded_user_items.is_empty()) {
+    int user_item_index = 0;
     for (wmKeyMapItem &kmi : km->items) {
-      if (kmi.id != *id) {
-        continue;
-      }
-      kmi.flag |= KMI_EXPANDED;
-      if (++id == id_end) {
-        break;
+      const std::string *idname = (kmi.id < 0) ?
+                                      expanded_user_items.lookup_ptr(user_item_index++) :
+                                      expanded_items.lookup_ptr(kmi.id);
+      if (idname && *idname == kmi.idname) {
+        kmi.flag |= KMI_EXPANDED;
       }
     }
   }
