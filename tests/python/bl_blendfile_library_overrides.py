@@ -178,7 +178,8 @@ class TestLibraryOverridesArmatureParent(TestHelper):
 
         bpy.ops.wm.save_as_mainfile(filepath=str(self.output_path), check_existing=False, compress=False)
 
-    def _parent_set_on_non_overridden_data(self, name, parent_type, data_label, modifier_type):
+    def _parent_set_on_non_overridden_data(
+            self, name, parent_type, data_label, modifier_type, override_data=False):
         bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
         bpy.data.orphans_purge()
 
@@ -194,9 +195,16 @@ class TestLibraryOverridesArmatureParent(TestHelper):
         arm_local = arm_obj.override_hierarchy_create(bpy.context.scene, bpy.context.view_layer)
         bpy.context.view_layer.update()
 
-        # Object is overridden, its data isn't.
         self.assertIsNotNone(obj_local.override_library)
-        self.assertIsNone(obj_local.data.override_library)
+        if override_data:
+            # Both are overridden, as in #127683.
+            obj_local.data.override_create(remap_local_usages=True)
+            bpy.context.view_layer.update()
+            self.assertIsNotNone(obj_local.data.override_library)
+            self.assertFalse(obj_local.data.override_library.is_system_override)
+        else:
+            # Object is overridden, its data isn't.
+            self.assertIsNone(obj_local.data.override_library)
 
         # Operator warnings are written to the Python stdout.
         stdout = io.StringIO()
@@ -228,6 +236,11 @@ class TestLibraryOverridesArmatureParent(TestHelper):
     def test_parent_set_automatic_weights_on_non_overridden_mesh_data(self):
         self._parent_set_on_non_overridden_data(
             TestLibraryOverridesArmatureParent.MESH_NAME, 'ARMATURE_AUTO', "mesh", 'ARMATURE')
+
+    def test_parent_set_automatic_weights_on_overridden_mesh_data(self):
+        self._parent_set_on_non_overridden_data(
+            TestLibraryOverridesArmatureParent.MESH_NAME, 'ARMATURE_AUTO', "mesh", 'ARMATURE',
+            override_data=True)
 
     def test_parent_set_empty_groups_on_non_overridden_lattice_data(self):
         self._parent_set_on_non_overridden_data(
