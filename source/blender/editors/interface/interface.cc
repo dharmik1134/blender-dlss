@@ -578,11 +578,21 @@ static void block_bounds_calc_popup(
 {
   const int oldbounds = block->bounds;
 
-  /* Place the default button under the cursor. */
+  /* Place the default button under the cursor. On refresh, keep the initial offset
+   * so the popup doesn't move when its contents change size. */
   if (bounds_calc == BLOCK_BOUNDS_POPUP_MOUSE) {
-    if (const Button *but = block_active_default_button_find(block)) {
-      block->bounds_offset[0] = -(but->rect.xmin + 0.8f * BLI_rctf_size_x(&but->rect));
-      block->bounds_offset[1] = -BLI_rctf_cent_y(&but->rect);
+    PopupBlockHandle *handle = block->handle;
+    if (handle && handle->refresh) {
+      copy_v2_v2_int(block->bounds_offset, handle->prev_bounds_offset);
+    }
+    else {
+      if (const Button *but = block_active_default_button_find(block)) {
+        block->bounds_offset[0] = -(but->rect.xmin + 0.8f * BLI_rctf_size_x(&but->rect));
+        block->bounds_offset[1] = -BLI_rctf_cent_y(&but->rect);
+      }
+      if (handle) {
+        copy_v2_v2_int(handle->prev_bounds_offset, block->bounds_offset);
+      }
     }
   }
 
