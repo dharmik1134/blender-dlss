@@ -41,6 +41,7 @@ void BKE_curvemapping_copy_data_single(
     CurveMapping *target, const CurveMapping *cumap, int to_idx, int from_idx, bool make_copy);
 void BKE_curvemapping_copy_data(CurveMapping *target, const CurveMapping *cumap);
 CurveMapping *BKE_curvemapping_copy(const CurveMapping *cumap);
+bool BKE_curvemapping_equals(const CurveMapping *a, const CurveMapping *b);
 void BKE_curvemapping_set_black_white_ex(const float black[3],
                                          const float white[3],
                                          float r_bwmul[3]);
