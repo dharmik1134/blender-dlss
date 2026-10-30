@@ -274,8 +274,7 @@ def dots():
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
-    # Disable spacing so only the DOTS stroke method inserts dabs.
-    _configure_brush(stroke_method='DOTS', spacing=100)
+    _configure_brush(stroke_method='DOTS')
 
     before = _snapshot_positions(window)
 
