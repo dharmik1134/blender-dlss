@@ -563,7 +563,7 @@ static void prepare_lines_overlay(bke::GeometrySet &geometry,
         bke::GeometrySet mesh_geometry = geometry;
         mesh_geometry.keep_only({bke::GeometryComponent::Type::Mesh});
         bke::GeometrySet joined = geometry::join_geometries(
-            {std::move(mesh_geometry), bke::GeometrySet::from_mesh(wire_mesh)}, {});
+            {std::move(mesh_geometry), bke::GeometrySet::from_mesh(wire_mesh)}, attribute_filter);
         geometry.replace_mesh(joined.get_component_for_write<bke::MeshComponent>().release());
       }
       else {
@@ -618,6 +618,7 @@ static void prepare_points_overlay(bke::GeometrySet &geometry,
                                    const fn::Field<ColorGeometry4f> &color,
                                    const fn::Field<float> &radius)
 {
+  const auto attribute_filter = overlay_attribute_filter();
   geometry::foreach_real_geometry(geometry, [&](bke::GeometrySet &geometry) {
     Vector<bke::GeometrySet> point_geometries;
     for (const bke::GeometryComponent::Type type : {bke::GeometryComponent::Type::Mesh,
@@ -630,7 +631,7 @@ static void prepare_points_overlay(bke::GeometrySet &geometry,
         }
       }
     }
-    geometry = geometry::join_geometries(point_geometries, {});
+    geometry = geometry::join_geometries(point_geometries, attribute_filter);
   });
 }
 
