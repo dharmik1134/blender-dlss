@@ -2059,8 +2059,9 @@ static void test_eevee_lut_gen()
   EXPECT_NEAR_ARRAY_ND(bsdf_ggx_lut.data(), bsdf_ggx_gen.data(), bsdf_ggx_gen.size(), 3, eps);
   EXPECT_NEAR_ARRAY_ND(burley_gen.data(), burley_sss_lut.data(), burley_sss_lut.size(), 1, eps);
   EXPECT_NEAR_ARRAY_ND(rand_walk_gen.data(), rand_walk_lut.data(), rand_walk_lut.size(), 1, eps);
+  /* Fast math has higher error on Mac. */
   EXPECT_NEAR_ARRAY_ND(
-      oren_nayar_gen.data(), oren_nayar_lut.data(), oren_nayar_lut.size(), 1, eps);
+      oren_nayar_gen.data(), oren_nayar_lut.data(), oren_nayar_lut.size(), 1, 5e-3f);
   /* LTC fitting has higher error. */
   EXPECT_NEAR_ARRAY_ND(
       oren_nayar_ltc_gen.data(), oren_nayar_ltc_lut.data(), oren_nayar_ltc_lut.size(), 1, 0.05f);
