@@ -54,14 +54,28 @@ const static char *py_imbuf_type_none = "NONE";
 
 struct Py_ImBufBuffer {
   PyObject_HEAD
-  /** Reference to the #ImBuf this came from (prevents freeing while in use). */
+  /**
+   * Reference to the #ImBuf this came from (prevents freeing while in use).
+   * Only cleared on dealloc, which can't run while the buffer is exported.
+   */
   Py_ImBuf *py_ibuf;
-  /** Set by `__enter__`, cleared by `__exit__` (managed #Py_ImBuf.buffer_users). */
-  bool is_entered;
+  /** The `memoryview` created by `__enter__`, released by `__exit__` (null when not entered). */
+  PyObject *memview;
   /** When false the `memoryview` is read-only. */
   bool writable;
+  /** Set while `__enter__` exports the buffer, it can't be exported otherwise. */
+  bool is_exporting;
   /** Sub-region bounds (min inclusive, max exclusive). */
   std::optional<rcti> region;
+
+  /* The buffer exported by `__enter__`, see #py_imbuf_buffer_getbuffer. */
+
+  void *export_buf;
+  Py_ssize_t export_len;
+  Py_ssize_t export_itemsize;
+  const char *export_format;
+  Py_ssize_t export_shape[3];
+  Py_ssize_t export_strides[3];
 };
 extern PyTypeObject Py_ImBufBuffer_Type;
 
@@ -368,6 +382,11 @@ static PyObject *py_imbuf_copy(Py_ImBuf *self)
                     "failed to allocate memory");
     return nullptr;
   }
+  if (self->buffer_users > 0) {
+    /* Exported views point into these pixels, the copy must not share them. */
+    ibuf_copy->byte_data_for_write();
+    ibuf_copy->float_data_for_write();
+  }
   return Py_ImBuf_CreatePyObject(ibuf_copy);
 }
 
@@ -391,6 +410,10 @@ PyDoc_STRVAR(
     "\n"
     "      with image.with_buffer(write=True) as buf:\n"
     "          buf[0, 0, 0] = 255  # set red channel of pixel (0, 0)\n"
+    "\n"
+    "   The memoryview is released when the context exits. "
+    "Views created from it keep the image locked until they are freed "
+    "(it can't be resized, cropped, converted or freed while locked).\n"
     "\n"
     "   :param write: When true the buffer is writable.\n"
     "   :type write: bool\n"
@@ -439,9 +462,11 @@ static PyObject *py_imbuf_with_buffer(Py_ImBuf *self, PyObject *args, PyObject *
   }
   Py_INCREF(self);
   ctx->py_ibuf = self;
-  ctx->is_entered = false;
+  ctx->memview = nullptr;
   ctx->writable = write;
+  ctx->is_exporting = false;
   ctx->region = use_region ? region : std::nullopt;
+  PyObject_GC_Track(ctx);
   return reinterpret_cast<PyObject *>(ctx);
 }
 
@@ -922,11 +947,8 @@ static PyObject *Py_ImBuf_CreatePyObject(ImBuf *ibuf)
 
 static void py_imbuf_buffer_dealloc(Py_ImBufBuffer *self)
 {
-  if (self->is_entered && self->py_ibuf) {
-    self->py_ibuf->buffer_users--;
-    BLI_assert(self->py_ibuf->buffer_users >= 0);
-  }
   PyObject_GC_UnTrack(self);
+  Py_CLEAR(self->memview);
   Py_CLEAR(self->py_ibuf);
   PyObject_GC_Del(self);
 }
@@ -934,18 +956,15 @@ static void py_imbuf_buffer_dealloc(Py_ImBufBuffer *self)
 static int py_imbuf_buffer_traverse(Py_ImBufBuffer *self, visitproc visit, void *arg)
 {
   Py_VISIT(self->py_ibuf);
+  Py_VISIT(self->memview);
   return 0;
 }
 
 static int py_imbuf_buffer_clear(Py_ImBufBuffer *self)
 {
-  /* Release the buffer lock, dealloc can't once the reference is cleared. */
-  if (self->is_entered && self->py_ibuf) {
-    self->is_entered = false;
-    self->py_ibuf->buffer_users--;
-    BLI_assert(self->py_ibuf->buffer_users >= 0);
-  }
-  Py_CLEAR(self->py_ibuf);
+  /* Only the `memoryview` can be part of a cycle, it references this context as its exporter.
+   * Keep the #ImBuf (it isn't tracked by the GC) so releasing the export can unlock it. */
+  Py_CLEAR(self->memview);
   return 0;
 }
 
@@ -953,15 +972,61 @@ static PyObject *py_imbuf_buffer_repr(Py_ImBufBuffer *self)
 {
   const ImBuf *ibuf = self->py_ibuf ? self->py_ibuf->ibuf : nullptr;
   if (ibuf != nullptr) {
-    return PyUnicode_FromFormat(
-        "<ImBufBuffer: size=(%d, %d), entered=%d>", ibuf->x, ibuf->y, int(self->is_entered));
+    return PyUnicode_FromFormat("<ImBufBuffer: size=(%d, %d), entered=%d>",
+                                ibuf->x,
+                                ibuf->y,
+                                int(self->memview != nullptr));
   }
   return PyUnicode_FromString("<ImBufBuffer: invalid>");
 }
 
+/**
+ * This context is the exporter of the `memoryview` created by `__enter__`, so the image is locked
+ * (see #Py_ImBuf.buffer_users) for as long as any view of its pixels exists.
+ * This includes views that outlive the context (created with `memoryview.cast` for example).
+ */
+static int py_imbuf_buffer_getbuffer(Py_ImBufBuffer *self, Py_buffer *view, int flags)
+{
+  view->obj = nullptr;
+  if (!self->is_exporting) [[unlikely]] {
+    PyErr_SetString(PyExc_BufferError, "ImBufBuffer must be used as a context manager");
+    return -1;
+  }
+  /* The shape & strides are always needed, a region isn't contiguous. */
+  if ((flags & PyBUF_STRIDES) != PyBUF_STRIDES) [[unlikely]] {
+    PyErr_SetString(PyExc_BufferError, "ImBufBuffer requires strides");
+    return -1;
+  }
+  if ((flags & PyBUF_WRITABLE) && !self->writable) [[unlikely]] {
+    PyErr_SetString(PyExc_BufferError, "ImBufBuffer is not writable");
+    return -1;
+  }
+
+  view->obj = Py_NewRef(reinterpret_cast<PyObject *>(self));
+  view->buf = self->export_buf;
+  view->len = self->export_len;
+  view->itemsize = self->export_itemsize;
+  view->readonly = !self->writable;
+  view->format = (flags & PyBUF_FORMAT) ? const_cast<char *>(self->export_format) : nullptr;
+  view->ndim = 3;
+  view->shape = self->export_shape;
+  view->strides = self->export_strides;
+  view->suboffsets = nullptr;
+  view->internal = nullptr;
+
+  self->py_ibuf->buffer_users++;
+  return 0;
+}
+
+static void py_imbuf_buffer_releasebuffer(Py_ImBufBuffer *self, Py_buffer * /*view*/)
+{
+  self->py_ibuf->buffer_users--;
+  BLI_assert(self->py_ibuf->buffer_users >= 0);
+}
+
 static PyObject *py_imbuf_buffer_enter(Py_ImBufBuffer *self)
 {
-  if (self->is_entered) [[unlikely]] {
+  if (self->memview) [[unlikely]] {
     PyErr_SetString(PyExc_RuntimeError, "ImBufBuffer context is already entered");
     return nullptr;
   }
@@ -981,9 +1046,12 @@ static PyObject *py_imbuf_buffer_enter(Py_ImBufBuffer *self)
 
   /* `(height, width, channels)` view - the memoryview's natural image shape.
    * The full image is C-contiguous; a region uses the full image's row stride
-   * to point at a sub-rectangle without copying. */
-  Py_ssize_t shape[3];
-  Py_ssize_t strides[3];
+   * to point at a sub-rectangle without copying.
+   *
+   * NOTE: views from a previous `__enter__` may still be exported, these values can be
+   * overwritten as the image can't change while locked, so they're unchanged. */
+  Py_ssize_t *shape = self->export_shape;
+  Py_ssize_t *strides = self->export_strides;
   Py_ssize_t offset = 0;
 
   if (region_clamped == std::nullopt) {
@@ -1001,35 +1069,46 @@ static PyObject *py_imbuf_buffer_enter(Py_ImBufBuffer *self)
   strides[1] = Py_ssize_t(channels) * itemsize;
   strides[2] = itemsize;
 
-  Py_buffer pybuf;
-  memset(&pybuf, 0, sizeof(pybuf));
-  pybuf.buf = is_byte ? static_cast<void *>(ibuf->byte_data_for_write() + offset) :
-                        static_cast<void *>(
-                            reinterpret_cast<char *>(ibuf->float_data_for_write()) + offset);
-  pybuf.len = shape[0] * shape[1] * shape[2] * itemsize;
-  pybuf.itemsize = itemsize;
-  pybuf.readonly = !self->writable;
-  pybuf.format = const_cast<char *>(format);
-  pybuf.ndim = 3;
-  pybuf.shape = shape;
-  pybuf.strides = strides;
-  PyObject *memview = PyMemoryView_FromBuffer(&pybuf);
+  self->export_buf = is_byte ?
+                         static_cast<void *>(ibuf->byte_data_for_write() + offset) :
+                         static_cast<void *>(
+                             reinterpret_cast<char *>(ibuf->float_data_for_write()) + offset);
+  self->export_len = shape[0] * shape[1] * shape[2] * itemsize;
+  self->export_itemsize = itemsize;
+  self->export_format = format;
+
+  /* Export from this context (rather than wrapping the pixels with #PyMemoryView_FromBuffer),
+   * so the lifetime of the views is known, see #py_imbuf_buffer_getbuffer. */
+  self->is_exporting = true;
+  PyObject *memview = PyMemoryView_FromObject(reinterpret_cast<PyObject *>(self));
+  self->is_exporting = false;
 
   if (memview == nullptr) [[unlikely]] {
     return nullptr;
   }
 
-  self->is_entered = true;
-  self->py_ibuf->buffer_users++;
+  self->memview = Py_NewRef(memview);
   return memview;
 }
 
 static PyObject *py_imbuf_buffer_exit(Py_ImBufBuffer *self, PyObject * /*args*/)
 {
-  if (self->is_entered && self->py_ibuf) {
-    self->is_entered = false;
-    self->py_ibuf->buffer_users--;
-    BLI_assert(self->py_ibuf->buffer_users >= 0);
+  if (self->memview) {
+    /* Release the `memoryview` so it can't be used once the context exits.
+     * Views created from it keep the image locked until they're freed. */
+    PyObject *result = PyObject_CallMethod(self->memview, "release", nullptr);
+    if (result) {
+      Py_DECREF(result);
+    }
+    else if (PyErr_ExceptionMatches(PyExc_BufferError)) {
+      /* The `memoryview` itself is exported (held by a C extension for example).
+       * It remains valid & keeps the image locked until it's freed, which is safe. */
+      PyErr_Clear();
+    }
+    else {
+      return nullptr;
+    }
+    Py_CLEAR(self->memview);
   }
   Py_RETURN_NONE;
 }
@@ -1058,6 +1137,11 @@ static PyMethodDef Py_ImBufBuffer_methods[] = {
 #  endif
 #endif
 
+static PyBufferProcs Py_ImBufBuffer_as_buffer = {
+    /*bf_getbuffer*/ reinterpret_cast<getbufferproc>(py_imbuf_buffer_getbuffer),
+    /*bf_releasebuffer*/ reinterpret_cast<releasebufferproc>(py_imbuf_buffer_releasebuffer),
+};
+
 PyTypeObject Py_ImBufBuffer_Type = {
     /*ob_base*/ PyVarObject_HEAD_INIT(nullptr, 0)
     /*tp_name*/ "ImBufBuffer",
@@ -1077,7 +1161,7 @@ PyTypeObject Py_ImBufBuffer_Type = {
     /*tp_str*/ nullptr,
     /*tp_getattro*/ nullptr,
     /*tp_setattro*/ nullptr,
-    /*tp_as_buffer*/ nullptr,
+    /*tp_as_buffer*/ &Py_ImBufBuffer_as_buffer,
     /*tp_flags*/ Py_TPFLAGS_DEFAULT | Py_TPFLAGS_HAVE_GC,
     /*tp_doc*/ nullptr,
     /*tp_traverse*/ reinterpret_cast<traverseproc>(py_imbuf_buffer_traverse),

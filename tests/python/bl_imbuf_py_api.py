@@ -564,6 +564,7 @@ class TestImBufPlanes(unittest.TestCase):
                                         for x in range(scale):
                                             index = (row + tx * scale + x) * 4
                                             flat[index:index + 4] = pix_bytes
+                            flat.release()
                         filepath = os.path.join(
                             tempdir, "test_{:s}_{:d}{:s}".format(fmt.file_type, pixel_planes, file_ext))
                         imbuf.write(ibuf, filepath=filepath)
@@ -586,6 +587,7 @@ class TestImBufPlanes(unittest.TestCase):
                                     else:
                                         for ch_a, ch_e in zip(actual, expected):
                                             self.assertLessEqual(abs(ch_a - ch_e), fmt.tolerance)
+                            flat.release()
                         ibuf_loaded.free()
 
 
@@ -663,6 +665,74 @@ class TestImBufPixelsBytes(unittest.TestCase):
         buf2 = ctx.__enter__()
         self.assertEqual(buf2[0, 0, 0], 10)
         ctx.__exit__(None, None, None)
+        ibuf.free()
+
+    def test_buffer_released_on_exit(self):
+        ibuf = imbuf.new((4, 4))
+        with ibuf.with_buffer(write=True) as buf:
+            pass
+        # The memoryview can't access the pixels once the context exits.
+        with self.assertRaises(ValueError):
+            buf[0, 0, 0] = 1
+        ibuf.resize((2, 2))
+        ibuf.free()
+
+    def test_derived_view_keeps_image_locked(self):
+        ibuf = imbuf.new((4, 4))
+        with ibuf.with_buffer() as buf:
+            view = buf.cast('B')
+        # The derived view outlives the context, the image stays locked while it exists.
+        self.assertEqual(len(view), 4 * 4 * 4)
+        with self.assertRaises(BufferError):
+            ibuf.resize((2, 2))
+        view.release()
+        ibuf.resize((2, 2))
+        ibuf.free()
+
+    def test_copy_of_locked_image(self):
+        ibuf = imbuf.new((4, 4))
+        with ibuf.with_buffer(write=True) as buf:
+            view = buf.cast('B')
+        ibuf_copy = ibuf.copy()
+        # The copy doesn't share the pixels the view points into.
+        view[0] = 10
+        with ibuf_copy.with_buffer() as buf:
+            self.assertEqual(buf[0, 0, 0], 0)
+        view.release()
+        ibuf_copy.free()
+        ibuf.free()
+
+    def test_exported_buffer_keeps_image_locked(self):
+        import inspect
+        ibuf = imbuf.new((4, 4))
+        with ibuf.with_buffer() as buf:
+            # An export of the memoryview prevents it being released on exit.
+            export = buf.__buffer__(inspect.BufferFlags.FULL_RO)
+        with self.assertRaises(BufferError):
+            ibuf.resize((2, 2))
+        export.release()
+        del export
+        # Still locked by the memoryview which couldn't be released.
+        with self.assertRaises(BufferError):
+            ibuf.resize((2, 2))
+        del buf
+        ibuf.resize((2, 2))
+        ibuf.free()
+
+    def test_entered_context_collected(self):
+        import gc
+        ibuf = imbuf.new((4, 4))
+        ctx = ibuf.with_buffer()
+        ctx.__enter__()
+        del ctx
+        gc.collect()
+        ibuf.resize((2, 2))
+        ibuf.free()
+
+    def test_buffer_only_from_context(self):
+        ibuf = imbuf.new((2, 2))
+        with self.assertRaises(BufferError):
+            memoryview(ibuf.with_buffer())
         ibuf.free()
 
 
