@@ -289,9 +289,11 @@ void command_gen([[resource_table]] GenerateCommand &srt,
   bool is_visible;
   if (use_meshlets) {
     /* This prototype's (resource, meshlet) instances are contiguous from #proto.instance_id:
-     * meshlet m of the batch is instance proto.instance_id + m. A full-span group (one
-     * meshlet covering the whole batch) is visible when its resource and its meshlet are both
-     * visible; a split group is visible as long as any of its meshlets is visible. */
+     * meshlet m of the batch is instance proto.instance_id + m. A group only ever draws meshlets
+     * of its own resource, so the per-resource verdict gates every slot: a culled resource draws
+     * nothing, meshlet or not. A full-span group (one meshlet covering the whole batch) is
+     * visible when its resource and its meshlet are both visible; a split group as long as its
+     * resource and any of its meshlets are visible. */
     is_visible = false;
     for (uint m = 0; m < group.meshlet_count; m++) {
       const uint instance_id = proto.instance_id + m;
@@ -301,7 +303,7 @@ void command_gen([[resource_table]] GenerateCommand &srt,
         is_visible = resource_visible && meshlet_visible;
         break;
       }
-      is_visible = is_visible || meshlet_visible;
+      is_visible = is_visible || (resource_visible && meshlet_visible);
       if (is_visible) {
         break;
       }
@@ -323,7 +325,9 @@ void command_gen([[resource_table]] GenerateCommand &srt,
         if (!meshlet_visible) {
           continue;
         }
-        if (full_span && !resource_visible) {
+        if (!resource_visible) {
+          /* The per-instance bits refine, but never override, the per-resource verdict: a culled
+           * resource draws nothing, meshlet or not. */
           continue;
         }
         DrawMeshlet meshlet = srt.meshlet_buf[srt.meshlet_instance_buf[instance_id].meshlet_id];
