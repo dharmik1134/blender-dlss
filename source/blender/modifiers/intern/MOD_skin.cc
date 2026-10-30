@@ -1346,12 +1346,7 @@ static void skin_choose_quad_bridge_order(BMVert *a[4], BMVert *b[4], int best_o
   }
 }
 
-/**
- * Attempt to fix a detached frame by extruding a hull face and merging it with the frame.
- *
- * \return True if the fix succeeded, false if it failed (caller should create a cap face).
- */
-static bool skin_fix_hole_no_good_verts(BMesh *bm, Frame *frame, BMFace *split_face)
+static void skin_fix_hole_no_good_verts(BMesh *bm, Frame *frame, BMFace *split_face)
 {
   BMFace *f;
   BMVert *verts[4];
@@ -1432,7 +1427,7 @@ static bool skin_fix_hole_no_good_verts(BMesh *bm, Frame *frame, BMFace *split_f
                      split_face->len);
 
     vert_array_face_normal_update(vert_buf.data(), split_face->len);
-    return false;
+    return;
   }
 
   /* Get split face's verts */
@@ -1451,7 +1446,6 @@ static bool skin_fix_hole_no_good_verts(BMesh *bm, Frame *frame, BMFace *split_f
   BMO_op_finish(bm, &op);
 
   vert_array_face_normal_update(frame->verts, 4);
-  return true;
 }
 
 /* If the frame has some vertices that are inside the hull (detached)
@@ -1655,20 +1649,13 @@ static void skin_fix_hull_topology(BMesh *bm, SkinNode *skin_nodes, int verts_nu
       Frame *f = &sn->frames[j];
 
       if (f->detached) {
-        BMFace *target_face = skin_hole_target_face(bm, f);
+        BMFace *target_face;
 
         skin_hole_detach_partially_attached_frame(bm, f);
 
+        target_face = skin_hole_target_face(bm, f);
         if (target_face) {
-          if (skin_fix_hole_no_good_verts(bm, f, target_face)) {
-            continue;
-          }
-        }
-        /* Fallback: no target face or fix failed.
-         * Create a quad from the four frame vertices to close the hole. */
-        BMFace *f_cap = BM_face_create_verts(bm, f->verts, 4, nullptr, BM_CREATE_NOP, true);
-        if (f_cap) {
-          BM_face_normal_update(f_cap);
+          skin_fix_hole_no_good_verts(bm, f, target_face);
         }
       }
     }
