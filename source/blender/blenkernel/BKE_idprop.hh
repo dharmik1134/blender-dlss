@@ -453,6 +453,8 @@ void IDP_struct_type_exit();
 
 /** Get the struct type info for the given type if possible, or null otherwise. */
 const IDPropertyStructTypeInfo *IDP_struct_type_info(eIDPropertyType type);
+/** True if the property or any of its descendants owns a DNA struct. */
+bool IDP_contains_struct_type(IDProperty *prop);
 /** Get the struct type info based on the rna identifier. */
 const IDPropertyStructTypeInfo *IDP_struct_type_find_by_rna_identifier(StringRef rna_identifier);
 

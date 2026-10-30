@@ -2408,6 +2408,17 @@ const IDPropertyStructTypeInfo *IDP_struct_type_info(const eIDPropertyType type)
   return g_idp_struct_types[type - IDP_STRUCT_BASE];
 }
 
+bool IDP_contains_struct_type(IDProperty *prop)
+{
+  bool contains_struct = false;
+  IDP_foreach_property(prop, 0, [&](IDProperty *child) {
+    if (is_idp_struct_type(eIDPropertyType(child->type))) {
+      contains_struct = true;
+    }
+  });
+  return contains_struct;
+}
+
 const IDPropertyStructTypeInfo *IDP_struct_type_find_by_rna_identifier(
     const StringRef rna_identifier)
 {

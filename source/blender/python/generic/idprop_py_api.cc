@@ -1802,7 +1802,7 @@ static PyObject *BPy_IDGroup_pop(BPy_IDProperty *self, PyObject *args)
 
   /* Owned DNA structs cannot be converted to a detached Python value; returning a wrap would
    * dangle once the IDProperty is freed. Use deletion instead if removal is needed. */
-  if (IDP_struct_type_info(idprop->type)) {
+  if (IDP_contains_struct_type(idprop)) {
     PyErr_Format(PyExc_TypeError,
                  "cannot pop IDProperty '%s' of type '%s'",
                  idprop->name,
