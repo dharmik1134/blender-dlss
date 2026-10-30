@@ -16,6 +16,7 @@
 #include "DNA_scene_types.h"
 
 #include "BLI_listbase.hh"
+#include "BLI_set.hh"
 #include "BLI_task_c.hh"
 #include "BLI_utildefines.hh"
 #include "BLI_vector.hh"
@@ -382,6 +383,13 @@ void ED_undo_redo(bContext *C)
   ed_undo_step_direction(C, STEP_REDO, nullptr);
 }
 
+struct UndoIDChangeCheck {
+  std::atomic<bool> modified = false;
+  /* Object data in edit-mode. Curves, point-cloud and grease-pencil only store the
+   * edit-mode state on the #Object, so it can't be detected from the object data alone. */
+  Set<const ID *> editmode_data;
+};
+
 /**
  * Check if any ID was modified (requiring a global undo step),
  * setting `modified` as true and exiting as early as possible.
@@ -395,7 +403,8 @@ void ED_undo_redo(bContext *C)
 static void ed_undo_push_check_id_changes_fn(TaskPool *__restrict pool, void *taskdata)
 {
   const ID *id_first = static_cast<const ID *>(taskdata);
-  std::atomic<bool> &modified = *static_cast<std::atomic<bool> *>(BLI_task_pool_user_data(pool));
+  UndoIDChangeCheck &check = *static_cast<UndoIDChangeCheck *>(BLI_task_pool_user_data(pool));
+  std::atomic<bool> &modified = check.modified;
 
   /* The #ID_KE & edit-mode id-types are typically only hit when Python scripts modify ID
    * (keys or object-data) while inside edit-mode that is not itself edit-mode data.
@@ -441,7 +450,7 @@ static void ed_undo_push_check_id_changes_fn(TaskPool *__restrict pool, void *ta
       modified.store(true); /* Breaks. */
     }
   }
-  else if (OB_DATA_SUPPORT_EDITMODE(id_type)) {
+  else if (OB_DATA_SUPPORT_EDITMODE(id_type) || id_type == ID_PT) {
     /* Object data (check for edit-mode). */
     for (const ID *id = id_first; id && !modified.load(); id = static_cast<ID *>(id->next)) {
       if (id->recalc_after_undo_push == false) {
@@ -450,7 +459,7 @@ static void ed_undo_push_check_id_changes_fn(TaskPool *__restrict pool, void *ta
 
       /* Skip data in edit-mode: changes are stored by the modes own undo system and
        * practically all edit-mode operations tag the data being edited. */
-      if (BKE_object_data_is_in_editmode(nullptr, id)) {
+      if (check.editmode_data.contains(id)) {
         continue;
       }
       modified.store(true); /* Breaks. */
@@ -501,10 +510,16 @@ static bool ed_undo_push_check_id_changes_outside_mode(Main *bmain)
    * However it adds code complexity without solving any real world problem.
    * Accept the overhead in the case where there isn't much work to improve
    * the worst when there are many ID's. */
-  std::atomic<bool> modified = false;
-  TaskPool *task_pool = BLI_task_pool_create(&modified, TASK_PRIORITY_HIGH);
+  UndoIDChangeCheck check;
+  for (const Object &ob : bmain->objects) {
+    if (BKE_object_is_in_editmode(&ob)) {
+      check.editmode_data.add(ob.data);
+    }
+  }
+
+  TaskPool *task_pool = BLI_task_pool_create(&check, TASK_PRIORITY_HIGH);
   for (const ID *id_first : ids) {
-    if (modified.load()) {
+    if (check.modified.load()) {
       break;
     }
     BLI_task_pool_push(
@@ -513,7 +528,7 @@ static bool ed_undo_push_check_id_changes_outside_mode(Main *bmain)
   BLI_task_pool_work_and_wait(task_pool);
   BLI_task_pool_free(task_pool);
 
-  return modified.load();
+  return check.modified.load();
 }
 
 static UndoEncodeHints undo_encode_hints_from_context(bContext *C, const char *str)
