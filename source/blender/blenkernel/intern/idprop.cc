@@ -2368,7 +2368,7 @@ void hash(const IDProperty &base_prop, XXH3_state_t *hash_state)
 /** \name IDProperty types using DNA structs.
  * \{ */
 
-static std::array<const IDPropertyStructTypeInfo *, IDP_NUMTYPES> g_idp_struct_types = {};
+static std::array<const IDPropertyStructTypeInfo *, IDP_NUM_STRUCT_TYPES> g_idp_struct_types = {};
 
 static Map<StringRefNull, const IDPropertyStructTypeInfo *> &idp_struct_types_by_rna()
 {
@@ -2396,7 +2396,7 @@ void IDP_struct_type_register(const IDPropertyStructTypeInfo &type_info)
   BLI_assert(type_info.blend_write);
   BLI_assert(type_info.blend_read);
 
-  g_idp_struct_types[type_info.idp_type] = &type_info;
+  g_idp_struct_types[type_info.idp_type - IDP_STRUCT_BASE] = &type_info;
   idp_struct_types_by_rna().add_new(type_info.rna_identifier, &type_info);
 }
 
@@ -2405,7 +2405,7 @@ const IDPropertyStructTypeInfo *IDP_struct_type_info(const eIDPropertyType type)
   if (!is_idp_struct_type(type)) {
     return nullptr;
   }
-  return g_idp_struct_types[type];
+  return g_idp_struct_types[type - IDP_STRUCT_BASE];
 }
 
 const IDPropertyStructTypeInfo *IDP_struct_type_find_by_rna_identifier(

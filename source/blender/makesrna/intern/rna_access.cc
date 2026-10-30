@@ -520,7 +520,7 @@ static bool rna_idproperty_verify_valid(PointerRNA *ptr, PropertyRNA *prop, IDPr
   return true;
 }
 
-static PropertyRNA *typemap[IDP_NUMTYPES] = {
+static PropertyRNA *typemap[IDP_NUM_BASIC_TYPES] = {
     &rna_PropertyGroupItem_string,
     &rna_PropertyGroupItem_int,
     &rna_PropertyGroupItem_float,
@@ -532,14 +532,9 @@ static PropertyRNA *typemap[IDP_NUMTYPES] = {
     &rna_PropertyGroupItem_double,
     &rna_PropertyGroupItem_idp_array,
     &rna_PropertyGroupItem_bool,
-    /* Owned DNA struct IDPs are only accessed via RNA PointerProperty definitions, never as raw
-     * custom properties through this typemap. */
-    nullptr, /* IDP_CURVE_MAPPING */
-    nullptr, /* IDP_COLOR_BAND */
-    nullptr, /* IDP_CURVE_PROFILE */
 };
 
-static PropertyRNA *arraytypemap[IDP_NUMTYPES] = {
+static PropertyRNA *arraytypemap[IDP_NUM_BASIC_TYPES] = {
     nullptr,
     &rna_PropertyGroupItem_int_array,
     &rna_PropertyGroupItem_float_array,
@@ -551,9 +546,6 @@ static PropertyRNA *arraytypemap[IDP_NUMTYPES] = {
     &rna_PropertyGroupItem_double_array,
     nullptr,
     &rna_PropertyGroupItem_bool_array,
-    nullptr, /* IDP_CURVE_MAPPING */
-    nullptr, /* IDP_COLOR_BAND */
-    nullptr, /* IDP_CURVE_PROFILE */
 };
 
 static PropertyRNA *rna_property_from_idprop_type(const IDProperty *idprop)

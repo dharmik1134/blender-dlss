@@ -20,6 +20,9 @@ enum eIconSizes {
   NUM_ICON_SIZES,
 };
 
+/** Offset struct types so that they are more obviously separate from the primitive types. */
+#define IDP_STRUCT_BASE 64
+
 /** #IDProperty.type */
 enum eIDPropertyType : char {
   IDP_STRING = 0,
@@ -37,13 +40,14 @@ enum eIDPropertyType : char {
    */
   IDP_BOOLEAN = 10,
   /** #IDPropertyData.pointer owns a #CurveMapping. */
-  IDP_CURVE_MAPPING = 11,
+  IDP_CURVE_MAPPING = IDP_STRUCT_BASE + 0,
   /** #IDPropertyData.pointer owns a #ColorBand. */
-  IDP_COLOR_BAND = 12,
+  IDP_COLOR_BAND = IDP_STRUCT_BASE + 1,
   /** #IDPropertyData.pointer owns a #CurveProfile. */
-  IDP_CURVE_PROFILE = 13,
+  IDP_CURVE_PROFILE = IDP_STRUCT_BASE + 2,
 };
-#define IDP_NUMTYPES 14
+#define IDP_NUM_BASIC_TYPES 11
+#define IDP_NUM_STRUCT_TYPES 3
 
 /** Utility to use in switch statements. */
 #define IDP_ANY_STRUCT_TYPE_CASE \
