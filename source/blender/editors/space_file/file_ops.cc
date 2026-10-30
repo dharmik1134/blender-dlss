@@ -2996,8 +2996,11 @@ void file_directory_enter_handle(bContext *C, void * /*arg_unused*/, void * /*ar
   BLI_path_normalize_dir(params->dir, sizeof(params->dir));
 
   if (filelist_is_dir(sfile->files, params->dir)) {
-    /* Avoids flickering when nothing's changed. */
-    if (!STREQ(params->dir, old_dir)) {
+    /* Avoids flickering when nothing's changed. Also compare with the listed directory, as
+     * the button has already written the typed text into #params->dir. */
+    if (!STREQ(params->dir, old_dir) ||
+        BLI_path_cmp_normalized(params->dir, filelist_dir(sfile->files)) != 0)
+    {
       /* If directory exists, enter it immediately. */
       ED_file_change_dir(C);
     }
