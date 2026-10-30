@@ -41,6 +41,7 @@
 #include "PRF_profile.hh"
 
 #include "draw_pbvh_allocator.hh"
+#include "draw_resource.hh"
 #include "draw_sculpt.hh"
 
 #include "attribute_convert.hh"
@@ -3638,6 +3639,11 @@ Span<Batch *> DrawCacheImpl::ensure_tris_batches(const Object &object,
    * with changed topology (visible triangle count). Rebuilds reconfigure the batch in place (the
    * passes that draw them cache the raw batch pointers until submit, so freeing them mid-frame
    * would leave those passes with dangling pointers). */
+  /* Object bounds used to encode the meshlets' culling data of the rebuilt batches. */
+  ObjectBounds bounds;
+  bounds.sync(object);
+  const float4 bounding_sphere = bounds.bounding_sphere;
+
   BatchCache &batch_cache = tris_batches_.lookup_or_add_default(request);
   Vector<Batch *> &batches = batch_cache.batches;
   batches.resize(pbvh.nodes_num(), nullptr);
@@ -3665,6 +3671,7 @@ Span<Batch *> DrawCacheImpl::ensure_tris_batches(const Object &object,
         for (gpu::VertBuf *vbo : attr_vbos) {
           GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), vbo, false);
         }
+        batches[node_index]->meshlet_resync(bounding_sphere);
       },
       exec_mode::grain_size(64));
   /* Clear the tags in a separate serial loop, since neighboring bits share the same word. */
@@ -3706,6 +3713,11 @@ Span<Batch *> DrawCacheImpl::ensure_lines_batches(const Object &object,
   const Span<gpu::IndexBufPtr> lines = this->ensure_lines_indices(
       object, orig_mesh_data, nodes_to_update, coarse);
 
+  /* Object bounds used to encode the meshlets' culling data of the rebuilt batches. */
+  ObjectBounds bounds;
+  bounds.sync(object);
+  const float4 bounding_sphere = bounds.bounding_sphere;
+
   /* See the note on #ensure_tris_batches for why the batches are reconfigured in place. */
   BatchCache &batch_cache = coarse ? lines_batches_coarse_ : lines_batches_;
   Vector<Batch *> &batches = batch_cache.batches;
@@ -3728,6 +3740,7 @@ Span<Batch *> DrawCacheImpl::ensure_lines_batches(const Object &object,
           GPU_batch_init(
               batches[node_index]->gpu_batch(), GPU_PRIM_LINES, nullptr, lines[node_index].get());
           GPU_batch_vertbuf_add(batches[node_index]->gpu_batch(), position.vbo.get(), false);
+          batches[node_index]->meshlet_resync(bounding_sphere);
         }
       },
       exec_mode::grain_size(64));
