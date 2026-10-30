@@ -235,7 +235,15 @@ struct CopyPixelTiles {
 /** \} */
 
 struct KDTreeData {
+  /**
+   * Backing position data for the KDTree.
+   *
+   * \warning Not all values of this vector are initialized, only the ones that the original UV
+   * map actually covers will be in a valid state.
+   */
   Vector<float3, 0> pixel_positions;
+
+  /** Offset of pixels into pixel_positions to index by UDIM tile */
   Vector<int, 0> offsets;
   std::unique_ptr<KDTree<float3>> kd_tree;
 };
@@ -253,13 +261,12 @@ struct PixelData {
 
   Vector<PixelNode> nodes;
 
-  /* TODO: KD-Tree Specific information, probably not the right long-term place for this? */
+  /* TODO: KD-Tree Specific information, probably not the right long-term place for this? Maybe
+   * this should be moved to the SculptSession? */
 
   /* Sorted list of used tile numbers. */
   Vector<image::TileNumber> used_tiles;
   Map<image::TileNumber, int> tile_to_index;
-
-  /* TODO: This needs to be refreshed when the main tree data is refreshed. */
 
   std::optional<KDTreeData> tree_data;
 };

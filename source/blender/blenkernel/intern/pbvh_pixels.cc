@@ -514,6 +514,12 @@ static bool update_pixels(const Depsgraph &depsgraph,
     return false;
   }
 
+  if (pbvh.pixels_->flags.dirty) {
+    pbvh.pixels_->tree_data.reset();
+    pbvh.pixels_->tile_to_index.clear_and_keep_capacity();
+    pbvh.pixels_->used_tiles.clear_and_shrink();
+  }
+
   const AttributeAccessor attributes = mesh.attributes();
   const VArraySpan uv_map = *attributes.lookup<float2>(active_uv_name, AttrDomain::Corner);
 
