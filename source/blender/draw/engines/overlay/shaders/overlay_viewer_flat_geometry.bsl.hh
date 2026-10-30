@@ -268,8 +268,9 @@ void frag([[resource_table]] const Resources &srt,
 {
   frag_out.color = v_in.final_color;
   frag_out.color.a *= srt.opacity;
-  /* Writing to this second texture is necessary to avoid undefined behavior. */
-  frag_out.line_output = float4(0.0f);
+  /* Overwrite the line data of overlays drawn below, like the wireframe. Otherwise the
+   * anti-aliasing pass would treat the blended color as a line color. */
+  frag_out.line_output = pack_line_data_no_aa();
 }
 
 }  // namespace point

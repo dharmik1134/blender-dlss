@@ -881,7 +881,6 @@ void Instance::draw_v3d(Manager &manager, View &view)
   };
 
   auto draw_line = [&](OverlayLayer &layer, Framebuffer &framebuffer) {
-    layer.viewer_flat_geometry.draw_line(framebuffer, manager, view);
     layer.bounds.draw_line(framebuffer, manager, view);
     layer.wireframe.draw_line(framebuffer, manager, view);
     layer.cameras.draw_line(framebuffer, manager, view);
@@ -905,6 +904,8 @@ void Instance::draw_v3d(Manager &manager, View &view)
     /* NOTE: Temporarily moved after grid drawing (See #136764). */
     // layer.meshes.draw_line(framebuffer, manager, view);
     layer.curves.draw_line(framebuffer, manager, view);
+    /* Drawn last because it can be transparent, so other overlays should show through it. */
+    layer.viewer_flat_geometry.draw_line(framebuffer, manager, view);
   };
 
   auto draw_line_only = [&](OverlayLayer &layer, Framebuffer &framebuffer) {
