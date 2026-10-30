@@ -597,12 +597,7 @@ bool popup_context_menu_for_button(bContext *C, Button *but, const wmEvent *even
   set_layout_context_from_button(C, layout, but);
   layout.operator_context_set(wm::OpCallContext::InvokeDefault);
 
-  const bool is_disabled = but->flag & BUT_DISABLED;
-
-  if (is_disabled) {
-    /* Suppress editing commands. */
-  }
-  else if (but->type == ButtonType::Tab) {
+  if (but->type == ButtonType::Tab) {
     ButtonTab *tab = static_cast<ButtonTab *>(but);
     if (tab->menu) {
       menutype_draw(C, tab->menu, &layout);
