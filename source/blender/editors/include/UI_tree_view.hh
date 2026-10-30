@@ -359,8 +359,6 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
   void ensure_parents_uncollapsed();
 
  private:
-  static void collapse_chevron_click_fn(bContext *, void *but_arg1, void *);
-
   /**
    * Override of #AbstractViewItem::set_state_active() that also ensures the parents of this
    * element are uncollapsed so that the item is visible.
@@ -370,7 +368,7 @@ class AbstractTreeViewItem : public AbstractViewItem, public TreeViewItemContain
   void add_treerow_button(Block &block);
   int indent_width() const;
   void add_indent(Layout &row) const;
-  void add_collapse_chevron(Block &block) const;
+  void add_collapse_chevron(Block &block);
   void add_rename_button(Layout &row);
 
   bool has_active_child() const;
