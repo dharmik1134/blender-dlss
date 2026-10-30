@@ -890,8 +890,9 @@ TEST_P(VKRenderGraphTestRender, begin_draw_draw_draw_end__multi_subpass)
     begin_rendering.node_data.color_attachments[0].sType =
         VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
     begin_rendering.node_data.color_attachments[0].imageLayout = color_attachment_layout();
-    begin_rendering.node_data.color_attachments[0].imageView =
-        attach ? static_cast<VkImageView>(image_view) : VK_NULL_HANDLE;
+    begin_rendering.node_data.color_attachments[0].imageView = attach ? static_cast<VkImageView>(
+                                                                            image_view) :
+                                                                        VK_NULL_HANDLE;
     begin_rendering.node_data.color_attachments[0].loadOp = load;
     begin_rendering.node_data.color_attachments[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
     begin_rendering.node_data.vk_rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
