@@ -84,8 +84,8 @@ class ExperimentalMaskTests(unittest.TestCase):
     def _is_pixel_fully_painted(self, image_data, index):
         brush_color = bpy.context.tool_settings.image_paint.unified_paint_settings.color
         brush_color = (brush_color.r, brush_color.g, brush_color.b)
-        expected_color = (image_data[index], image_data[index+1], image_data[index+2]) == brush_color
-        expected_alpha = image_data[index+3] == 1.0
+        expected_color = (image_data[index], image_data[index + 1], image_data[index + 2]) == brush_color
+        expected_alpha = image_data[index + 3] == 1.0
         return expected_color and expected_alpha
 
     @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
@@ -101,8 +101,9 @@ class ExperimentalMaskTests(unittest.TestCase):
 
                 any_different = any([orig != new for (orig, new) in zip(initial_data, new_data)])
                 any_fully_painted = any([self._is_pixel_fully_painted(image_data=new_data, index=channel)
-                    for channel in range(0, len(new_data), 4)])
-                self.assertTrue(any_different, "At least one color component should be different from its original value")
+                                         for channel in range(0, len(new_data), 4)])
+                self.assertTrue(any_different,
+                                "At least one color component should be different from its original value")
                 self.assertTrue(any_fully_painted, "Mask should allow at least one pixel to be fully painted")
 
     @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
@@ -111,15 +112,16 @@ class ExperimentalMaskTests(unittest.TestCase):
             with self.subTest(data_type):
                 self._initialize(data_type, mask_color=(0.5, 0.5, 0.5, 1.0))
                 self._activate_brush("Paint Hard")
-                
+
                 initial_data = get_image_data()
                 self._do_stroke()
                 new_data = get_image_data()
 
                 any_different = any([orig != new for (orig, new) in zip(initial_data, new_data)])
                 none_fully_painted = all([not self._is_pixel_fully_painted(image_data=new_data, index=channel)
-                    for channel in range(0, len(new_data), 4)])
-                self.assertTrue(any_different, "At least one color component should be different from its original value")
+                                          for channel in range(0, len(new_data), 4)])
+                self.assertTrue(any_different,
+                                "At least one color component should be different from its original value")
                 self.assertTrue(none_fully_painted, "Mask should prevent all pixels from being fully painted")
 
     @unittest.skipIf(bpy.app.version_cycle != 'alpha', "Experimental features are only testable in alpha")
@@ -128,7 +130,7 @@ class ExperimentalMaskTests(unittest.TestCase):
             with self.subTest(data_type):
                 self._initialize(data_type, mask_color=(1.0, 1.0, 1.0, 1.0))
                 self._activate_brush("Paint Hard")
-                
+
                 initial_data = get_image_data()
                 self._do_stroke()
                 new_data = get_image_data()
