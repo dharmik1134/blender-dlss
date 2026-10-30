@@ -34,7 +34,8 @@ bool dbus_dynload_init(const bool verbose)
   };
   const int paths_num = sizeof(paths) / sizeof(*paths);
   int path_index;
-  if (!(lib = dynamic_library_open_array_with_error(paths, paths_num, verbose, &path_index))) {
+  if (!(lib = dbus_dynamic_library_open_array_with_error(paths, paths_num, verbose, &path_index)))
+  {
     return false;
   }
 
@@ -43,7 +44,7 @@ bool dbus_dynload_init(const bool verbose)
    * from under it would crash. Keeping it loaded for the life of the process is harmless. */
 
 #define DBUS_DYNLOAD_FN(symbol) \
-  if (!(dbus_dynload.symbol = dynamic_library_find_with_error( \
+  if (!(dbus_dynload.symbol = dbus_dynamic_library_find_with_error( \
             lib, #symbol, paths[path_index], verbose))) \
   { \
     memset(&dbus_dynload, 0x0, sizeof(dbus_dynload)); \

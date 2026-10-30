@@ -23,13 +23,13 @@ typedef void *DynamicLibrary;
 #define dynamic_library_find(lib, symbol) dlsym(lib, symbol)
 
 /** Loads a library from an array, printing an error when the symbol isn't found. */
-DynamicLibrary dynamic_library_open_array_with_error(const char **paths,
-                                                     int paths_num,
-                                                     bool verbose,
-                                                     int *r_path_index);
+DynamicLibrary dbus_dynamic_library_open_array_with_error(const char **paths,
+                                                          int paths_num,
+                                                          bool verbose,
+                                                          int *r_path_index);
 
 /** Find a symbol, printing an error when the symbol isn't found. */
-void *dynamic_library_find_with_error(DynamicLibrary lib,
-                                      const char *symbol,
-                                      const char *path_lib,
-                                      bool verbose);
+void *dbus_dynamic_library_find_with_error(DynamicLibrary lib,
+                                           const char *symbol,
+                                           const char *path_lib,
+                                           bool verbose);
