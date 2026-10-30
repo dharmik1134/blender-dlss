@@ -45,7 +45,8 @@ AssetLibraryListItemCommon::AssetLibraryListItemCommon(const AnyAssetLibraryDefi
 
 bool AssetLibraryListItemCommon::supports_renaming() const
 {
-  return library.user_library != nullptr;
+  /* The name of extension libraries is defined by the extension. */
+  return library.user_library != nullptr && !library.user_library->extension_id[0];
 }
 
 bool AssetLibraryListItemCommon::rename(const bContext &C, StringRefNull new_name)

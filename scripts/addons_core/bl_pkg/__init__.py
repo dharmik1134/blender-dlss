@@ -609,15 +609,17 @@ def asset_auth_token_from_url(remote_url: str) -> str | None:
 
     repo_item, value = result
 
-    # When the manifest requests no authentication, don't pass in a token.
-    if value.asset_library.auth is None:
-        return None
-
     # Special case, this extensions repository declares all extension-asset libraries
     assetlib_auth_method = repo_cache_store.assetlib_auth_method_from_directory(repo_item.directory, error_fn=print)
-    if assetlib_auth_method == 'FROM_REPOSITORY':
-        return repo_item.access_token
-    return None
+    if assetlib_auth_method != 'FROM_REPOSITORY':
+        return None
+
+    # When the manifest requests no authentication, don't pass in a token.
+    # Return an empty token instead of None, the library's own token is not used either.
+    if value.asset_library.auth is None:
+        return ""
+
+    return repo_item.access_token
 
 
 # -----------------------------------------------------------------------------
