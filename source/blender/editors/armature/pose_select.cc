@@ -1102,19 +1102,20 @@ void POSE_OT_select_scaled(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  static const EnumPropertyItem deform_items[] = {{int(BoneScale::NON_UNIFORM),
-                                                   "NON_UNIFORM",
-                                                   0,
-                                                   "Non-Uniform",
-                                                   "Select bones that have non-uniform scale.\n"
-                                                   "(Checks the final matrix)"},
-                                                  {int(BoneScale::NON_UNIT),
-                                                   "NON_UNIT",
-                                                   0,
-                                                   "Non-Unit",
-                                                   "Select bones that have non-unit scale.\n"
-                                                   "(Checks the final matrix)"},
-                                                  {0, nullptr, 0, nullptr, nullptr}};
+  static const EnumPropertyItem deform_items[] = {
+      {int(BoneScale::NON_UNIFORM),
+       "NON_UNIFORM",
+       0,
+       "Non-Uniform",
+       "Select bones that have non-uniform scale on their final matrix.\n"
+       "(Includes scale from parenting, constraints, and drivers)"},
+      {int(BoneScale::NON_UNIT),
+       "NON_UNIT",
+       0,
+       "Non-Unit",
+       "Select bones that have non-unit scale on their final matrix.\n"
+       "(Includes scale from parenting, constraints, and drivers)"},
+      {0, nullptr, 0, nullptr, nullptr}};
 
   RNA_def_enum(ot->srna, "scale", deform_items, int(BoneScale::NON_UNIFORM), "Scale", "");
 }
