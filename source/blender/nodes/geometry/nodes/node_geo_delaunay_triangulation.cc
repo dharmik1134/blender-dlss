@@ -161,6 +161,23 @@ enum class SourceComponent : int8_t {
   PointCloud = 2,
 };
 
+/**
+ * The points of all source components are concatenated into a single index space, so that
+ * attribute propagation doesn't have to distinguish between them. The returned offsets give the
+ * range of each #SourceComponent.
+ */
+static Array<int, 4> src_component_point_offsets(const Mesh *mesh,
+                                                 const bke::CurvesGeometry *curves,
+                                                 const PointCloud *pointcloud)
+{
+  Array<int, 4> offsets(4);
+  offsets[int(SourceComponent::Mesh)] = mesh ? mesh->verts_num : 0;
+  offsets[int(SourceComponent::Curve)] = curves ? curves->evaluated_points_num() : 0;
+  offsets[int(SourceComponent::PointCloud)] = pointcloud ? pointcloud->totpoint : 0;
+  offset_indices::accumulate_counts_to_offsets(offsets);
+  return offsets;
+}
+
 /* The points, edges, and faces of the original geometry that make up a single group. The masks
  * index into the original geometry's domains (mesh vertices, curve evaluated points, point cloud
  * points). */
@@ -171,56 +188,25 @@ struct GroupMasks {
   IndexMask curves;
   IndexMask curve_points;
   IndexMask points;
-
-  /* The point sources contributing to this group, in the order they're concatenated into the CDT
-   * input vertex array, with #point_offsets giving the range used by each. */
-  Vector<SourceComponent, 3> point_source_domains;
-  Vector<int> point_offsets;
-
-  OffsetIndices<int> points_by_component() const
-  {
-    return OffsetIndices<int>(point_offsets.as_span());
-  }
 };
 
 struct TriangulationResult {
   meshintersect::CDT_result<double> cdt_result;
 
-  /* Mirror of #GroupMasks::point_source_domains so attributes can be gathered from the original
-   * geometry without keeping the masks alive. */
-  Vector<SourceComponent, 3> point_source_domains;
-
-  Vector<int> component_points_offsets;
+  /* For every output vertex that isn't an intersection point, the index of its source point in
+   * the concatenated points of all components (see #src_component_point_offsets). */
   Array<int> src_point_by_dst_point;
 
-  Vector<int> src_by_intersection_offsets;
-  Array<int> intersection_components;
-  Array<int> src_points_by_intersection;
-  Array<float> weights_by_intersection;
-
+  /* Output vertices created at the intersection of two constraint edges. They are added at the
+   * end. Their values are mixed from the four end points of the two edges. */
   IndexRange intersection_points;
+  Array<int> intersection_src_offsets;
+  Array<int> intersection_src_points;
+  Array<float> intersection_src_weights;
 
-  OffsetIndices<int> dst_points_range_by_component() const
+  OffsetIndices<int> intersection_srcs() const
   {
-    return OffsetIndices<int>(component_points_offsets.as_span());
-  }
-
-  GroupedSpan<int> intersection_src_component_by_dst() const
-  {
-    return GroupedSpan<int>(src_by_intersection_offsets.as_span(),
-                            intersection_components.as_span());
-  }
-
-  GroupedSpan<int> intersection_src_by_dst() const
-  {
-    return GroupedSpan<int>(src_by_intersection_offsets.as_span(),
-                            src_points_by_intersection.as_span());
-  }
-
-  GroupedSpan<float> intersection_src_weight_by_dst() const
-  {
-    return GroupedSpan<float>(src_by_intersection_offsets.as_span(),
-                              weights_by_intersection.as_span());
+    return intersection_src_offsets.as_span();
   }
 };
 
@@ -252,20 +238,22 @@ static void gather_2d_positions(const Span<float3> src_positions,
 static void calc_group_triangulation(const Mesh *mesh,
                                      const bke::CurvesGeometry *curves,
                                      const PointCloud *pointcloud,
+                                     const OffsetIndices<int> src_points_by_component,
                                      const CDT_output_type output_type,
-                                     GroupMasks &group,
+                                     const GroupMasks &group,
                                      IndexMaskMemory &memory,
                                      TriangulationResult &result)
 {
   /* Gather the point sources (and the offsets describing their place in the CDT vertex
    * array) in a fixed order: mesh vertices, curve evaluated points, then point cloud
    * points. */
-  Vector<int> point_offsets;
+  Vector<SourceComponent, 3> point_source_domains;
+  Vector<int, 4> point_offsets;
   int mesh_point_source = -1;
   int curve_point_source = -1;
   auto add_point_source = [&](const SourceComponent domain, const int64_t count, int &r_index) {
-    r_index = int(group.point_source_domains.append_and_get_index(domain));
-    group.point_offsets.append(int(count));
+    r_index = int(point_source_domains.append_and_get_index(domain));
+    point_offsets.append(int(count));
   };
   int unused_index = -1;
   if (mesh && !group.mesh_verts.is_empty()) {
@@ -277,7 +265,7 @@ static void calc_group_triangulation(const Mesh *mesh,
   if (pointcloud && !group.points.is_empty()) {
     add_point_source(SourceComponent::PointCloud, group.points.size(), unused_index);
   }
-  if (group.point_source_domains.is_empty()) {
+  if (point_source_domains.is_empty()) {
     return;
   }
 
@@ -333,11 +321,11 @@ static void calc_group_triangulation(const Mesh *mesh,
     faces_by_source_data.append(face_curves.size());
   }
 
-  group.point_offsets.append(0);
+  point_offsets.append(0);
   edge_offsets.append(0);
   faces_by_source_data.append(0);
   const OffsetIndices<int> points_by_source = offset_indices::accumulate_counts_to_offsets(
-      group.point_offsets);
+      point_offsets);
   const OffsetIndices<int> edges_by_source = offset_indices::accumulate_counts_to_offsets(
       edge_offsets);
   const OffsetIndices<int> faces_by_source = offset_indices::accumulate_counts_to_offsets(
@@ -347,10 +335,10 @@ static void calc_group_triangulation(const Mesh *mesh,
 
   /* Add 2D points. */
   Array<double2> cdt_verts(total_source_points);
-  for (const int source_i : group.point_source_domains.index_range()) {
+  for (const int source_i : point_source_domains.index_range()) {
     const IndexRange dst_range = points_by_source[source_i];
     MutableSpan<double2> dst_positions_2d = cdt_verts.as_mutable_span().slice(dst_range);
-    switch (group.point_source_domains[source_i]) {
+    switch (point_source_domains[source_i]) {
       case SourceComponent::Mesh:
         gather_2d_positions(mesh->vert_positions(), group.mesh_verts, dst_positions_2d);
         break;
@@ -485,58 +473,40 @@ static void calc_group_triangulation(const Mesh *mesh,
 
   result.cdt_result = meshintersect::delaunay_2d_calc(cdt_input, output_type);
 
-  result.point_source_domains = group.point_source_domains;
-
-  const int total_dst_verts = result.cdt_result.vert_orig.size();
-  const OffsetIndices src_points_by_component = group.points_by_component();
-  const Span<Vector<uint>> verts_orig = result.cdt_result.vert_orig.as_span();
-  const Span<int2> intersected_edges_orig = result.cdt_result.intersected_edges_orig.as_span();
-
-  Array<int> dst_point_to_src_point(total_dst_verts, -1);
-  Vector<int, 4> component_points_offsets;
-  int64_t component_i = 0;
-  int64_t count = 0;
-  int64_t intersections_start = -1;
-  for (const int dst_point : verts_orig.index_range()) {
-    const Span<uint> verts = verts_orig[dst_point].as_span();
-    if (!verts.is_empty()) {
-      /* Only use the first point and discard the rest of potentially merged vertices. The
-       * index refers to a position in the concatenated CDT input vertex array. */
-      const int src_point = verts.first();
-      if (!src_points_by_component[component_i].contains(src_point)) {
-        /* Since merged vertices get discarded, it can happen that an entire component is skipped.
-         * So we loop until the next available component. Skipped components will have an empty
-         * range. */
-        while (component_i < group.point_source_domains.size() &&
-               !src_points_by_component[component_i].contains(src_point))
-        {
-          component_i++;
-          component_points_offsets.append(count);
-          count = 0;
-        }
-        BLI_assert(src_points_by_component[component_i].contains(src_point));
-      }
-      const IndexRange src_range = src_points_by_component[component_i];
-      const int local_point = src_point - int(src_range.start());
-      /* Map the local point back to its index in the original geometry through the mask.
-       */
-      const IndexMask &mask = group_point_mask(group, group.point_source_domains[component_i]);
-      dst_point_to_src_point[dst_point] = int(mask[local_point]);
-      count++;
-    }
-    else {
-      /* Assume that all the intersection points are added at the end of the output. */
-      intersections_start = dst_point;
-      break;
-    }
+  /* Map every CDT input vertex to its index in the concatenated source points. */
+  Array<int> src_point_by_cdt_vert(total_source_points);
+  for (const int source_i : point_source_domains.index_range()) {
+    const SourceComponent domain = point_source_domains[source_i];
+    const int src_offset = src_points_by_component[int(domain)].start();
+    MutableSpan<int> dst = src_point_by_cdt_vert.as_mutable_span().slice(
+        points_by_source[source_i]);
+    group_point_mask(group, domain)
+        .foreach_index_optimized<int>(
+            [&](const int index, const int pos) { dst[pos] = index + src_offset; },
+            exec_mode::grain_size(8192));
   }
-  component_points_offsets.append(count);
-  /* Append one more element to account for the final offset. */
-  component_points_offsets.append(0);
-  offset_indices::accumulate_counts_to_offsets(component_points_offsets.as_mutable_span());
 
-  result.component_points_offsets = std::move(component_points_offsets);
-  result.src_point_by_dst_point = std::move(dst_point_to_src_point);
+  /* Vertices created at intersections have no original vertex and are added at the end. */
+  const Span<Vector<uint>> verts_orig = result.cdt_result.vert_orig.as_span();
+  const int orig_verts_num = std::find_if(
+                                 verts_orig.begin(),
+                                 verts_orig.end(),
+                                 [](const Vector<uint> &verts) { return verts.is_empty(); }) -
+                             verts_orig.begin();
+
+  result.src_point_by_dst_point.reinitialize(orig_verts_num);
+  threading::parallel_for(IndexRange(orig_verts_num), 4096, [&](const IndexRange range) {
+    for (const int dst_point : range) {
+      /* Only use the first point and discard the rest of potentially merged vertices. */
+      result.src_point_by_dst_point[dst_point] =
+          src_point_by_cdt_vert[verts_orig[dst_point].first()];
+    }
+  });
+
+  result.intersection_points = IndexRange::from_begin_end(orig_verts_num, verts_orig.size());
+  if (result.intersection_points.is_empty()) {
+    return;
+  }
 
   const uint32_t face_edge_offset = result.cdt_result.face_edge_offset;
   auto verts_from_cdt_edge = [&](const int edge) -> std::pair<int, int> {
@@ -551,53 +521,27 @@ static void calc_group_triangulation(const Mesh *mesh,
     return {face[src_face_offset], face[(src_face_offset + 1) % face_range.size()]};
   };
 
-  if (intersections_start != -1) {
-    const IndexRange intersection_points = IndexRange::from_begin_end(intersections_start,
-                                                                      total_dst_verts);
-    result.intersection_points = intersection_points;
+  /* Every intersection point is mixed from the two end points of both intersecting edges. */
+  const int intersections_num = result.intersection_points.size();
+  result.intersection_src_offsets.reinitialize(intersections_num + 1);
+  offset_indices::fill_constant_group_size(4, 0, result.intersection_src_offsets);
+  result.intersection_src_points.reinitialize(intersections_num * 4);
+  result.intersection_src_weights.reinitialize(intersections_num * 4);
 
-    Array<int> src_component_by_point(total_source_points);
-    for (const int component_i : group.point_source_domains.index_range()) {
-      src_component_by_point.as_mutable_span()
-          .slice(src_points_by_component[component_i])
-          .fill(component_i);
-    }
-
-    const int total_src_points_per_intersection = intersection_points.size() * 4;
-
-    Vector<int> src_by_intersection_offsets;
-    Array<int> intersection_components(total_src_points_per_intersection);
-    Array<int> src_points_by_intersection(total_src_points_per_intersection);
-    Array<float> weights_by_intersection(total_src_points_per_intersection);
-
-    for (const int intersection_point : intersection_points.index_range()) {
-      const int dst_point = intersection_points[intersection_point];
+  const Span<int2> intersected_edges_orig = result.cdt_result.intersected_edges_orig.as_span();
+  threading::parallel_for(IndexRange(intersections_num), 1024, [&](const IndexRange range) {
+    for (const int intersection : range) {
+      const int dst_point = result.intersection_points[intersection];
       const int edge1 = intersected_edges_orig[dst_point][0];
       const int edge2 = intersected_edges_orig[dst_point][1];
       BLI_assert(edge1 != -1 && edge2 != -1 && edge1 != edge2);
 
       const auto [vert1, vert2] = verts_from_cdt_edge(edge1);
       const auto [vert3, vert4] = verts_from_cdt_edge(edge2);
-      const Array<int> src_points{vert1, vert2, vert3, vert4};
-      Array<float2> src_positions(src_points.size());
-      for (const int i : src_points.index_range()) {
-        const int src_point = src_points[i];
-        const int src_component = src_component_by_point[src_point];
-        src_positions[i] = float2(cdt_verts[src_point]);
-
-        const IndexRange src_range = src_points_by_component[src_component];
-        const int local_point = src_point - int(src_range.start());
-        const IndexMask &mask = group_point_mask(group, group.point_source_domains[src_component]);
-
-        intersection_components[intersection_point * 4 + i] = src_component;
-        src_points_by_intersection[intersection_point * 4 + i] = int(mask[local_point]);
-      }
-
-      /* Compute the intersection weight from the four positions */
-      const float2 pos1 = src_positions[0];
-      const float2 pos2 = src_positions[1];
-      const float2 pos3 = src_positions[2];
-      const float2 pos4 = src_positions[3];
+      const float2 pos1 = float2(cdt_verts[vert1]);
+      const float2 pos2 = float2(cdt_verts[vert2]);
+      const float2 pos3 = float2(cdt_verts[vert3]);
+      const float2 pos4 = float2(cdt_verts[vert4]);
 
       /* double area = cross(B - A, C - A) */
       const float d1 = math::cross(pos4 - pos3, pos1 - pos3);
@@ -610,35 +554,30 @@ static void calc_group_triangulation(const Mesh *mesh,
       const float u = math::safe_divide(d3, (d3 - d4));
       BLI_assert(t >= 0.0f && t <= 1.0f && u >= 0.0f && u <= 1.0f);
 
-      /* Weights of each point contributing to the intersection. */
-      const float w1 = (1.0f - t) / 2.0f;
-      const float w2 = t / 2.0f;
-      const float w3 = (1.0f - u) / 2.0f;
-      const float w4 = u / 2.0f;
+      const IndexRange srcs = result.intersection_srcs()[intersection];
+      MutableSpan<int> src_points = result.intersection_src_points.as_mutable_span().slice(srcs);
+      src_points[0] = src_point_by_cdt_vert[vert1];
+      src_points[1] = src_point_by_cdt_vert[vert2];
+      src_points[2] = src_point_by_cdt_vert[vert3];
+      src_points[3] = src_point_by_cdt_vert[vert4];
 
-      weights_by_intersection[intersection_point * 4 + 0] = w1;
-      weights_by_intersection[intersection_point * 4 + 1] = w2;
-      weights_by_intersection[intersection_point * 4 + 2] = w3;
-      weights_by_intersection[intersection_point * 4 + 3] = w4;
-
-      src_by_intersection_offsets.append(src_points.size());
+      MutableSpan<float> weights = result.intersection_src_weights.as_mutable_span().slice(srcs);
+      weights[0] = (1.0f - t) / 2.0f;
+      weights[1] = t / 2.0f;
+      weights[2] = (1.0f - u) / 2.0f;
+      weights[3] = u / 2.0f;
     }
-    src_by_intersection_offsets.append(0);
-    offset_indices::accumulate_counts_to_offsets(src_by_intersection_offsets.as_mutable_span());
-
-    result.src_by_intersection_offsets = std::move(src_by_intersection_offsets);
-    result.intersection_components = std::move(intersection_components);
-    result.src_points_by_intersection = std::move(src_points_by_intersection);
-    result.weights_by_intersection = std::move(weights_by_intersection);
-  }
+  });
 }
 
-static Array<TriangulationResult> calc_triangulations(const Mesh *mesh,
-                                                      const bke::CurvesGeometry *curves,
-                                                      const fn::FieldContext *curves_field_context,
-                                                      const PointCloud *pointcloud,
-                                                      const Field<int> &group_index,
-                                                      const CDT_output_type output_type)
+static Array<TriangulationResult> calc_triangulations(
+    const Mesh *mesh,
+    const bke::CurvesGeometry *curves,
+    const fn::FieldContext *curves_field_context,
+    const PointCloud *pointcloud,
+    const OffsetIndices<int> src_points_by_component,
+    const Field<int> &group_index,
+    const CDT_output_type output_type)
 {
   IndexMaskMemory memory;
   Vector<IndexMask> mesh_masks;
@@ -741,8 +680,14 @@ static Array<TriangulationResult> calc_triangulations(const Mesh *mesh,
               group.points = point_masks[index];
             }
           }
-          calc_group_triangulation(
-              mesh, curves, pointcloud, output_type, group, memory, results[i]);
+          calc_group_triangulation(mesh,
+                                   curves,
+                                   pointcloud,
+                                   src_points_by_component,
+                                   output_type,
+                                   group,
+                                   memory,
+                                   results[i]);
         }
       },
       threading::individual_task_sizes([&](const int i) {
@@ -772,22 +717,12 @@ static Array<TriangulationResult> calc_triangulations(const Mesh *mesh,
   return results;
 }
 
-struct AttributesForTransfer {
-  int src_component_i;
-  Vector<GVArraySpan> src;
-  Vector<bke::GSpanAttributeWriter> dst;
-
-  Vector<StringRefNull> names;
-  Vector<bke::AttrDomain> domains;
-  Vector<bke::AttrType> data_types;
-};
-
-static AttributeAccessor src_attributes_for_domain(const Mesh *mesh,
-                                                   const bke::CurvesGeometry *curves,
-                                                   const PointCloud *pointcloud,
-                                                   const SourceComponent domain)
+static AttributeAccessor src_component_attributes(const Mesh *mesh,
+                                                  const bke::CurvesGeometry *curves,
+                                                  const PointCloud *pointcloud,
+                                                  const SourceComponent component)
 {
-  switch (domain) {
+  switch (component) {
     case SourceComponent::Mesh:
       return mesh->attributes();
     case SourceComponent::Curve:
@@ -795,153 +730,73 @@ static AttributeAccessor src_attributes_for_domain(const Mesh *mesh,
     case SourceComponent::PointCloud:
       return pointcloud->attributes();
   }
+  BLI_assert_unreachable();
   return mesh->attributes();
 }
 
-static GVArray src_attribute_varray_for_domain(const GVArray &src,
-                                               const SourceComponent domain,
-                                               const bke::CurvesGeometry *curves)
+/**
+ * Retrieve a point attribute from a single source component, converted to the given type. Curve
+ * attributes are interpolated to the evaluated points.
+ */
+static GVArray src_component_attribute(const Mesh *mesh,
+                                       const bke::CurvesGeometry *curves,
+                                       const PointCloud *pointcloud,
+                                       const SourceComponent component,
+                                       const StringRef name,
+                                       const bke::AttrType data_type)
 {
-  if (domain == SourceComponent::Curve) {
-    /* For curves, interpolate the attribute to the evaluated points. */
-    BLI_assert(curves != nullptr);
-    curves->ensure_can_interpolate_to_evaluated();
-    const int64_t evaluated_size = curves->evaluated_points_by_curve().total_size();
-    GVArray result;
-    bke::attribute_math::to_static_type(src.type(), [&]<typename T>() {
-      if (src.is_single()) {
-        result = std::move(
-            VArray<T>::from_single(src.typed<T>().get_internal_single(), evaluated_size));
-      }
-      else if (src.is_span()) {
-        Array<T> src_evaluated(evaluated_size);
-        curves->interpolate_to_evaluated(src.get_internal_span(), src_evaluated.as_mutable_span());
-        result = std::move(VArray<T>::from_container(src_evaluated));
-      }
-      else {
-        Array<T> src_materialized(src.size());
-        src.typed<T>().materialize(src_materialized.as_mutable_span());
-        Array<T> src_evaluated(evaluated_size);
-        curves->interpolate_to_evaluated(src_materialized.as_span(),
-                                         src_evaluated.as_mutable_span());
-        result = std::move(VArray<T>::from_container(src_evaluated));
-      }
-    });
-    return result;
+  const GVArray src = *src_component_attributes(mesh, curves, pointcloud, component)
+                           .lookup_or_default(name, AttrDomain::Point, data_type);
+  if (component != SourceComponent::Curve) {
+    return src;
   }
-  /* Otherwise just use the attribute directly. */
-  return src;
+  if (src.is_single()) {
+    BUFFER_FOR_CPP_TYPE_VALUE(src.type(), value);
+    src.get_internal_single(value);
+    return GVArray::from_single(src.type(), curves->evaluated_points_num(), value);
+  }
+  curves->ensure_can_interpolate_to_evaluated();
+  GArray<> evaluated(src.type(), curves->evaluated_points_num());
+  curves->interpolate_to_evaluated(GVArraySpan(src), evaluated.as_mutable_span());
+  return GVArray::from_garray(std::move(evaluated));
 }
 
-static AttributesForTransfer attributes_for_transfer_for_component(
-    const AttributeAccessor src_attributes,
-    const int component_i,
-    const SourceComponent domain,
-    const bke::CurvesGeometry *curves,
-    const AttributeFilter &attribute_filter,
-    MutableAttributeAccessor dst_attributes)
+/**
+ * Retrieve a point attribute for the concatenated points of all source components (see
+ * #src_point_offsets). Components without the attribute contribute default values.
+ */
+static GVArray src_attribute(const Mesh *mesh,
+                             const bke::CurvesGeometry *curves,
+                             const PointCloud *pointcloud,
+                             const OffsetIndices<int> src_points_by_component,
+                             const StringRef name,
+                             const bke::AttrType data_type)
 {
-  AttributesForTransfer attributes;
-  attributes.src_component_i = component_i;
-  src_attributes.foreach_attribute([&](const AttributeIter &iter) {
-    if (iter.domain != bke::AttrDomain::Point) {
-      return;
-    }
-    if (iter.data_type == bke::AttrType::String) {
-      return;
-    }
-    if (attribute_filter.allow_skip(iter.name)) {
-      return;
-    }
-    if (iter.is_builtin && !dst_attributes.is_builtin(iter.name)) {
-      return;
-    }
-    const GVArray src = *iter.get(bke::AttrDomain::Point);
-    /* We might not write to the full range, so ensure that we default initialize the
-     * attribute. */
-    GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_span(
-        iter.name, bke::AttrDomain::Point, iter.data_type, bke::AttributeInitDefaultValue());
-    if (!dst) {
-      return;
-    }
-    attributes.src.append(src_attribute_varray_for_domain(src, domain, curves));
-    attributes.dst.append(std::move(dst));
-    attributes.names.append(iter.name);
-    attributes.domains.append(iter.domain);
-    attributes.data_types.append(iter.data_type);
-  });
-  return attributes;
-}
-
-static void gather_and_mix_attributes_for_result(
-    const OffsetIndices<int> dst_points_range_by_component,
-    const Span<int> src_point_by_dst_point,
-    const IndexRange verts_range,
-    const IndexRange intersection_points,
-    const Span<AttributeAccessor> src_accessors,
-    const GroupedSpan<int> intersection_src_component_by_dst,
-    const GroupedSpan<int> intersection_src_by_dst,
-    const GroupedSpan<float> intersection_src_weight_by_dst,
-    const Span<SourceComponent> src_domains,
-    const bke::CurvesGeometry *curves,
-    MutableSpan<AttributesForTransfer> attributes_for_transfer)
-{
-  for (AttributesForTransfer &attributes : attributes_for_transfer) {
-    const IndexRange dst_range = dst_points_range_by_component[attributes.src_component_i];
-    const Span<int> dst_to_src_map = src_point_by_dst_point.slice(dst_range);
-
-    for (const int attr : attributes.src.index_range()) {
-      bke::GSpanAttributeWriter &dst = attributes.dst[attr];
-      array_utils::gather(
-          attributes.src[attr], dst_to_src_map, dst.span.slice(verts_range).slice(dst_range));
-
-      if (!intersection_points.is_empty()) {
-        Vector<GAttributeReader> src_attributes;
-        for (const AttributeAccessor &accessor : src_accessors) {
-          src_attributes.append(accessor.lookup_or_default(
-              attributes.names[attr], attributes.domains[attr], attributes.data_types[attr]));
-        }
-
-        bke::attribute_math::to_static_type(dst.span.type(), [&]<typename T>() {
-          MutableSpan<T> dst_typed =
-              dst.span.slice(verts_range).slice(intersection_points).typed<T>();
-          bke::attribute_math::DefaultMixer<T> mixer{dst_typed};
-          threading::parallel_for(dst_typed.index_range(), 1024, [&](const IndexRange range) {
-            for (const int64_t dst_point : range) {
-              /* All these spans should have 4 elements (two end points of two segments that
-               * intersect in the destination point). */
-              const Span<int> src_components = intersection_src_component_by_dst[dst_point];
-              const Span<int> src_indices = intersection_src_by_dst[dst_point];
-              const Span<float> src_weights = intersection_src_weight_by_dst[dst_point];
-              BLI_assert(src_components.size() == 4 && src_indices.size() == 4 &&
-                         src_weights.size() == 4);
-              for (const int i : IndexRange(4)) {
-                const int component_i = src_components[i];
-                const VArray<T> src_attribute = src_attribute_varray_for_domain(
-                                                    *src_attributes[component_i],
-                                                    src_domains[component_i],
-                                                    curves)
-                                                    .typed<T>();
-                const int src_point = src_indices[i];
-                mixer.mix_in(dst_point, src_attribute[src_point], src_weights[i]);
-              }
-            }
-            mixer.finalize(range);
-          });
-        });
-      }
-    }
-
-    for (bke::GSpanAttributeWriter &dst : attributes.dst) {
-      dst.finish();
+  Vector<SourceComponent, 3> components;
+  for (const int i : src_points_by_component.index_range()) {
+    if (!src_points_by_component[i].is_empty()) {
+      components.append(SourceComponent(i));
     }
   }
+  if (components.size() == 1) {
+    return src_component_attribute(mesh, curves, pointcloud, components[0], name, data_type);
+  }
+  GArray<> src(bke::attribute_type_to_cpp_type(data_type),
+               src_points_by_component.total_size(),
+               NoInitialization());
+  for (const SourceComponent component : components) {
+    src_component_attribute(mesh, curves, pointcloud, component, name, data_type)
+        .materialize_to_uninitialized(
+            src.as_mutable_span().slice(src_points_by_component[int(component)]).data());
+  }
+  return GVArray::from_garray(std::move(src));
 }
 
 static Mesh *cdts_to_mesh(const Span<TriangulationResult> results,
                           const Mesh *mesh,
                           const bke::CurvesGeometry *curves,
                           const PointCloud *pointcloud,
+                          const OffsetIndices<int> src_points_by_component,
                           const std::optional<std::string> dst_intersection_points_attribute_id,
                           const AttributeFilter &attribute_filter)
 {
@@ -1012,69 +867,64 @@ static Mesh *cdts_to_mesh(const Span<TriangulationResult> results,
   });
 
   MutableAttributeAccessor dst_attributes = dst_mesh->attributes_for_write();
-  Array<Vector<AttributesForTransfer>> attributes_for_transfer_per_result(results.size());
-  /* Create all the destination attributes first. */
-  for (const int result_i : results.index_range()) {
-    const TriangulationResult &result = results[result_i];
-    const OffsetIndices dst_points_range_by_component = result.dst_points_range_by_component();
-    Vector<AttributesForTransfer> attributes_for_transfer;
-    for (const int component_i : result.point_source_domains.index_range()) {
-      /* There might be more source components than components in the result, because overlapping
-       * points are merged and duplicates get discarded. */
-      if (component_i >= dst_points_range_by_component.size()) {
-        break;
-      }
-      const SourceComponent domain = result.point_source_domains[component_i];
-      const AttributeAccessor src_attributes = src_attributes_for_domain(
-          mesh, curves, pointcloud, domain);
-      AttributesForTransfer attributes = attributes_for_transfer_for_component(
-          src_attributes,
-          component_i,
-          domain,
-          curves,
-          bke::attribute_filter_with_skip_ref(attribute_filter, {"position"}),
-          dst_attributes);
-      attributes_for_transfer.append(std::move(attributes));
+
+  /* Gather the point attributes to propagate from all source components, and the type to use
+   * for each. */
+  bke::GeometrySet::GatheredAttributes attributes_to_propagate;
+  for (const int i : src_points_by_component.index_range()) {
+    if (src_points_by_component[i].is_empty()) {
+      continue;
     }
-    attributes_for_transfer_per_result[result_i] = std::move(attributes_for_transfer);
+    const AttributeAccessor src_attributes = src_component_attributes(
+        mesh, curves, pointcloud, SourceComponent(i));
+    src_attributes.foreach_attribute([&](const AttributeIter &iter) {
+      if (iter.domain != AttrDomain::Point || iter.data_type == bke::AttrType::String) {
+        return;
+      }
+      if (iter.name == "position" || attribute_filter.allow_skip(iter.name)) {
+        return;
+      }
+      if (iter.is_builtin && !dst_attributes.is_builtin(iter.name)) {
+        return;
+      }
+      attributes_to_propagate.add(iter.name, {AttrDomain::Point, iter.data_type});
+    });
   }
 
-  /* Then write all the attributes. This does attribute propagation and also attribute mixing for
-   * intersection points. */
-  threading::parallel_for(results.index_range(), 1024, [&](const IndexRange results_range) {
-    for (const int result_i : results_range) {
-      const IndexRange verts_range = vert_groups[result_i];
-      const TriangulationResult &result = results[result_i];
-      const OffsetIndices dst_points_range_by_component = result.dst_points_range_by_component();
-      const Span<int> src_point_by_dst_point = result.src_point_by_dst_point.as_span();
-
-      const IndexRange intersection_points = result.intersection_points;
-      const GroupedSpan<int> intersection_src_component_by_dst =
-          result.intersection_src_component_by_dst();
-      const GroupedSpan<int> intersection_src_by_dst = result.intersection_src_by_dst();
-      const GroupedSpan<float> intersection_src_weight_by_dst =
-          result.intersection_src_weight_by_dst();
-
-      Vector<AttributeAccessor> src_accessors;
-      for (const SourceComponent component : result.point_source_domains) {
-        src_accessors.append(src_attributes_for_domain(mesh, curves, pointcloud, component));
-      }
-
-      MutableSpan<AttributesForTransfer> attributes_for_transfer =
-          attributes_for_transfer_per_result[result_i];
-      gather_and_mix_attributes_for_result(dst_points_range_by_component,
-                                           src_point_by_dst_point,
-                                           verts_range,
-                                           intersection_points,
-                                           src_accessors.as_span(),
-                                           intersection_src_component_by_dst,
-                                           intersection_src_by_dst,
-                                           intersection_src_weight_by_dst,
-                                           result.point_source_domains,
-                                           curves,
-                                           attributes_for_transfer);
+  /* Copy the values of original points and mix the values of intersection points. */
+  for (const int attr_i : attributes_to_propagate.names.index_range()) {
+    const StringRef name = attributes_to_propagate.names[attr_i];
+    const bke::AttrType data_type = attributes_to_propagate.kinds[attr_i].data_type;
+    GSpanAttributeWriter dst = dst_attributes.lookup_or_add_for_write_only_span(
+        name, AttrDomain::Point, data_type);
+    if (!dst) {
+      continue;
     }
-  });
+    const GVArraySpan src(
+        src_attribute(mesh, curves, pointcloud, src_points_by_component, name, data_type));
+    threading::parallel_for(
+        results.index_range(),
+        4096,
+        [&](const IndexRange range) {
+          for (const int result_i : range) {
+            const TriangulationResult &result = results[result_i];
+            GMutableSpan dst_verts = dst.span.slice(vert_groups[result_i]);
+            array_utils::gather(src,
+                                result.src_point_by_dst_point,
+                                dst_verts.take_front(result.src_point_by_dst_point.size()));
+            if (!result.intersection_points.is_empty()) {
+              bke::attribute_math::mix_groups(src,
+                                              result.intersection_srcs(),
+                                              result.intersection_src_points,
+                                              result.intersection_src_weights.as_span(),
+                                              dst_verts.slice(result.intersection_points));
+            }
+          }
+        },
+        threading::accumulated_task_sizes(
+            [&](const IndexRange range) { return vert_groups[range].size(); }));
+    dst.finish();
+  }
 
   if (dst_intersection_points_attribute_id) {
     if (SpanAttributeWriter dst_intersection_points =
@@ -1126,18 +976,20 @@ static void node_geo_exec(GeoNodeExecParams params)
       if (curves) {
         curves_field_context.emplace(bke::CurvesFieldContext(*curves, bke::AttrDomain::Curve));
       }
+      const Array<int, 4> src_offsets = src_component_point_offsets(mesh, curves, pointcloud);
       Array<TriangulationResult> geometry_results = calc_triangulations(
           mesh,
           curves,
           curves_field_context.has_value() ? &*curves_field_context : nullptr,
           pointcloud,
+          src_offsets.as_span(),
           group_index,
           output_type);
       Mesh *result_mesh = cdts_to_mesh(geometry_results,
                                        mesh,
                                        curves,
                                        pointcloud,
-
+                                       src_offsets.as_span(),
                                        dst_intersection_points_attribute_id,
                                        attribute_filter);
       geometry.replace_mesh(result_mesh);
@@ -1158,12 +1010,19 @@ static void node_geo_exec(GeoNodeExecParams params)
         }
         bke::GreasePencilLayerFieldContext layer_field_context(
             grease_pencil, bke::AttrDomain::Curve, layer_index);
-        Array<TriangulationResult> geometry_results = calc_triangulations(
-            nullptr, &curves, &layer_field_context, nullptr, group_index, output_type);
+        const Array<int, 4> src_offsets = src_component_point_offsets(nullptr, &curves, nullptr);
+        Array<TriangulationResult> geometry_results = calc_triangulations(nullptr,
+                                                                          &curves,
+                                                                          &layer_field_context,
+                                                                          nullptr,
+                                                                          src_offsets.as_span(),
+                                                                          group_index,
+                                                                          output_type);
         mesh_by_layer[layer_index] = cdts_to_mesh(geometry_results,
                                                   nullptr,
                                                   &curves,
                                                   nullptr,
+                                                  src_offsets.as_span(),
                                                   dst_intersection_points_attribute_id,
                                                   attribute_filter);
       }
