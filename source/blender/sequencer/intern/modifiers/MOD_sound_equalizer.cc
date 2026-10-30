@@ -25,6 +25,51 @@
 
 namespace blender::seq {
 
+/**
+ * Map a frequency from linear to logarithmic (0 to 1) domain.
+ */
+static float linear_to_log(const float x)
+{
+  if (x <= SOUND_EQUALIZER_DEFAULT_MIN_FREQ) {
+    return 0.0f;
+  }
+  if (x >= SOUND_EQUALIZER_DEFAULT_MAX_FREQ) {
+    return 1.0f;
+  }
+
+  return log(x / SOUND_EQUALIZER_DEFAULT_MIN_FREQ) /
+         log(SOUND_EQUALIZER_DEFAULT_MAX_FREQ / SOUND_EQUALIZER_DEFAULT_MIN_FREQ);
+}
+
+static void sound_equalizermodifier_migrate_curve_mapping(SoundEqualizerModifierData *semd)
+{
+  for (EQCurveMappingData &eqcmd : semd->graphics) {
+    CurveMapping *cumap = &eqcmd.curve_mapping;
+
+    /* If curve has already been migrated, skip it. */
+    if (cumap->clipr.xmax <= 1.0f) {
+      continue;
+    }
+
+    cumap->clipr.xmin = linear_to_log(cumap->clipr.xmin);
+    cumap->clipr.xmax = linear_to_log(cumap->clipr.xmax);
+
+    cumap->curr = cumap->clipr;
+    cumap->flag |= CUMA_DO_CLIP;
+
+    CurveMap *cuma = cumap->cm + cumap->cur;
+
+    if (cuma->curve) {
+      for (int i = 0; i < cuma->totpoint; i++) {
+        cuma->curve[i].x = linear_to_log(cuma->curve[i].x);
+      }
+    }
+
+    BKE_curvemapping_changed(cumap, false);
+    BKE_curvemapping_init(cumap);
+  }
+}
+
 static void sound_equalizermodifier_draw(const bContext * /*C*/, Panel *panel)
 {
   ui::Layout &layout = *panel->layout;
@@ -64,6 +109,7 @@ static void sound_equalizermodifier_read(BlendDataReader *reader, StripModifierD
   for (EQCurveMappingData &eqcmd : semd->graphics) {
     BKE_curvemapping_blend_read(reader, &eqcmd.curve_mapping);
   }
+  sound_equalizermodifier_migrate_curve_mapping(semd);
 }
 
 StripModifierTypeInfo seqModifierType_SoundEqualizer = {
