@@ -1160,6 +1160,9 @@ LineStyleModifier *BKE_linestyle_alpha_modifier_copy(FreestyleLineStyle *linesty
   LineStyleModifier *new_m;
 
   new_m = alloc_alpha_modifier(m->name, m->type);
+  if (new_m == nullptr) [[unlikely]] {
+    return nullptr;
+  }
   new_m->influence = m->influence;
   new_m->flags = m->flags;
   new_m->blend = m->blend;
@@ -1803,6 +1806,9 @@ LineStyleModifier *BKE_linestyle_geometry_modifier_copy(FreestyleLineStyle *line
   LineStyleModifier *new_m;
 
   new_m = alloc_geometry_modifier(m->name, m->type);
+  if (new_m == nullptr) [[unlikely]] {
+    return nullptr;
+  }
   new_m->flags = m->flags;
 
   switch (m->type) {
@@ -2095,7 +2101,7 @@ std::optional<std::string> BKE_linestyle_path_to_color_ramp(FreestyleLineStyle *
 
     if (found) {
       char name_esc[sizeof(m.name) * 2];
-      BLI_str_escape(name_esc, m.name, sizeof(name_esc));
+      BLI_str_escape(name_esc, m.name);
       return fmt::format("color_modifiers[\"{}\"].color_ramp", name_esc);
     }
   }
