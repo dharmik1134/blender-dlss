@@ -1483,7 +1483,9 @@ static void idp_foreach_property_recurse(IDProperty *id_property_root,
     return;
   }
 
-  if (type_filter == 0 || (1 << id_property_root->type) & type_filter) {
+  if (type_filter == 0 || (id_property_root->type < IDP_NUM_BASIC_TYPES &&
+                           (1 << id_property_root->type) & type_filter))
+  {
     callback(id_property_root);
   }
 
@@ -2474,7 +2476,7 @@ const IDProperty *_IDP_assert_type_and_subtype(const IDProperty *prop,
 
 const IDProperty *_IDP_assert_type_mask(const IDProperty *prop, const int ty_mask)
 {
-  BLI_assert(1 << int(prop->type) & ty_mask);
+  BLI_assert(int(prop->type) < IDP_NUM_BASIC_TYPES && (1 << int(prop->type) & ty_mask));
   return prop;
 }
 #endif /* !NDEBUG */

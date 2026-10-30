@@ -1198,9 +1198,10 @@ static void idp_struct_curveprofile_blend_write(BlendWriter *writer, const void 
 
 static void idp_struct_curveprofile_blend_read(BlendDataReader *reader, void **data_p)
 {
-  *data_p = BLO_read_struct_by_name_array(reader, "CurveProfile", 1, *data_p);
-  if (*data_p) {
-    BKE_curveprofile_blend_read(reader, static_cast<CurveProfile *>(*data_p));
+  CurveProfile **profile = reinterpret_cast<CurveProfile **>(data_p);
+  BLO_read_struct(reader, CurveProfile, profile);
+  if (*profile) {
+    BKE_curveprofile_blend_read(reader, *profile);
   }
 }
 
@@ -1208,12 +1209,6 @@ static bool idp_struct_curveprofile_equals(const void *a_v, const void *b_v)
 {
   const CurveProfile *a = static_cast<const CurveProfile *>(a_v);
   const CurveProfile *b = static_cast<const CurveProfile *>(b_v);
-  if (a == b) {
-    return true;
-  }
-  if (!a || !b) {
-    return false;
-  }
   if (a->path_len != b->path_len || a->segments_len != b->segments_len || a->preset != b->preset ||
       a->flag != b->flag)
   {
