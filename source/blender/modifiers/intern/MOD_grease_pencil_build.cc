@@ -432,17 +432,14 @@ static bke::CurvesGeometry build_sequential(bke::greasepencil::Drawing &drawing,
         untouched_curves_num);
     std::reverse(built_points.begin(), built_points.end());
     std::reverse(built_curves.begin(), built_curves.end());
-
+    MutableSpan<int> built_offsets = dst_offsets.drop_front(untouched_curves_num);
     Array<int> sizes(built_curves.size());
     for (const int i : sizes.index_range()) {
-      sizes[i] = dst_offsets[untouched_curves_num + i + 1] - dst_offsets[untouched_curves_num + i];
+      sizes[i] = built_offsets[i + 1] - built_offsets[i];
     }
     std::reverse(sizes.begin(), sizes.end());
-    int offset = untouched_points_num;
-    for (const int i : sizes.index_range()) {
-      offset += sizes[i];
-      dst_offsets[untouched_curves_num + i + 1] = offset;
-    }
+    built_offsets.take_front(sizes.size()).copy_from(sizes);
+    offset_indices::accumulate_counts_to_offsets(built_offsets, untouched_points_num);
   }
 
   BLI_assert(next_curve == (dst_curves_num + 1));
