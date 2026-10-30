@@ -3874,7 +3874,7 @@ static void draw_tooltip(bContext *C)
 {
   wmWindow *wm = CTX_wm_window(C);
   ARegion *region = CTX_wm_region(C);
-  WM_tooltip_timer_init_ex(C, wm, CTX_wm_area(C), region, tooltip_init, 0.5f);
+  WM_tooltip_timer_init(C, wm, CTX_wm_area(C), region, tooltip_init);
 }
 
 /** \} */
