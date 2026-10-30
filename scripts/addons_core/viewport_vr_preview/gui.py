@@ -52,11 +52,10 @@ class VIEW3D_PT_vr_session(VRButtonsPanel, Panel):
         toggle_info = ((iface_("Start VR Session"), 'PLAY') if not is_session_running
                        else (iface_("Stop VR Session"), 'SNAP_FACE'))
 
-        box = layout.box()
-        box.operator("wm.xr_session_toggle", text=toggle_info[0],
+        layout.operator("wm.xr_session_toggle", text=toggle_info[0],
                         translate=False, icon=toggle_info[1])
 
-        row = box.row()
+        row = layout.box().row()
         row.alignment = 'CENTER'
         if is_session_running and session_state:
             row.label(
