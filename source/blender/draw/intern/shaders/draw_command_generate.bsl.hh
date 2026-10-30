@@ -163,7 +163,9 @@ struct GenerateCommand {
         }
 
         const uint cmd_index = command_index(group_id, facing, m);
-        const uint instance_len = instance_count_buf[cmd_index];
+        /* The binning threads accumulate the slot's count with relaxed atomics; read it back
+         * atomically so the completion thread observes every binning thread's increment. */
+        const uint instance_len = atomicAdd(instance_count_buf[cmd_index], 0u);
         const uint instance_first = instance_region(group, m, facing == 0u);
 
         DrawCommand cmd;
