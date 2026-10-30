@@ -308,6 +308,8 @@ static void rna_SceneStrip_scene_set(PointerRNA *ptr, PointerRNA value, ReportLi
 
   strip->scene = new_scene;
 
+  strip->scene_frame_start = new_scene ? new_scene->r.sfra : 0;
+
   MEM_SAFE_DELETE(strip->scene_view_layer_name);
   if (new_scene != nullptr) {
     strip->scene_view_layer_name = BLI_strdup(BKE_view_layer_default_render(new_scene)->name);

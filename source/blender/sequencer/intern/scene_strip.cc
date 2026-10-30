@@ -68,9 +68,9 @@ std::optional<ScenePlaybackRange> scene_strip_frame_range_get(const Scene *seque
   const float left_handle = scene_strip->left_handle();
   const float right_handle = scene_strip->right_handle(sequencer_scene);
   float start_frame = give_frame_index(sequencer_scene, scene_strip, left_handle) +
-                      scene_strip->scene->r.sfra + scene_strip->anim_startofs;
+                      scene_strip->scene_frame_start + scene_strip->anim_startofs;
   float end_frame = give_frame_index(sequencer_scene, scene_strip, right_handle - 1) +
-                    scene_strip->scene->r.sfra + scene_strip->anim_startofs;
+                    scene_strip->scene_frame_start + scene_strip->anim_startofs;
 
   /* This can happen when the strip time is reversed. */
   if (start_frame > end_frame) {

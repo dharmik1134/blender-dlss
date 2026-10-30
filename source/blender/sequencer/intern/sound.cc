@@ -122,7 +122,7 @@ void sound_update_bounds(Scene *scene, Strip *strip)
   if (strip->type == STRIP_TYPE_SCENE) {
     if (strip->scene && strip->runtime->scene_sound) {
       /* We have to take into account start frame of the sequence's scene! */
-      int startofs = strip->startofs + strip->anim_startofs + strip->scene->r.sfra;
+      int startofs = strip->startofs + strip->anim_startofs + strip->scene_frame_start;
 
       BKE_sound_move_scene_sound(scene,
                                  strip->runtime->scene_sound,

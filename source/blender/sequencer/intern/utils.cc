@@ -195,7 +195,7 @@ ListBaseT<Strip> *get_seqbase_from_strip(Strip *strip,
         if (ed) {
           seqbase = &ed->seqbase;
           *r_channels = &ed->channels;
-          *r_offset = strip->scene->r.sfra;
+          *r_offset = strip->scene_frame_start;
         }
       }
       break;

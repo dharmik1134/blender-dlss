@@ -129,16 +129,38 @@ void ANIM_draw_scene_strip_range(const bContext *C, View2D *v2d)
   if (!range) {
     return;
   }
+  const Scene *scene = CTX_data_scene(C);
+  if (scene == nullptr) {
+    return;
+  }
+
+  // todo(habib): distinguish scenes and strips better
+  const float scene_start = scene->r.sfra;
+  const float scene_end = scene->r.efra;
+  const float strip_start = range->start_frame;
+  const float strip_end = range->end_frame;
+  // const bool has_scene_range = scene_start < scene_end;
+  // const bool has_strip_range = strip_start < strip_end;
+  // if (!has_scene_range && !has_strip_range) {
+  //   return;
+  // }
+
   GPU_blend(GPU_BLEND_ALPHA);
 
   GPUVertFormat *format = immVertexFormat();
   uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
 
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
-  immUniformThemeColorShadeAlpha(TH_ANIM_SCENE_STRIP_RANGE, -25, -30);
 
-  immRectf(pos, v2d->cur.xmin, v2d->cur.ymin, range->start_frame, v2d->cur.ymax);
-  immRectf(pos, range->end_frame, v2d->cur.ymin, v2d->cur.xmax, v2d->cur.ymax);
+  // if (has_scene_range) {
+  immUniformThemeColorShadeAlpha(TH_BACK, 40, -100);
+  immRectf(pos, scene_start, v2d->cur.ymin, scene_end, v2d->cur.ymax);
+  // }
+
+  // if (has_strip_range) {
+  immUniformThemeColorShadeAlpha(TH_BACK, 80, -60);
+  immRectf(pos, strip_start, v2d->cur.ymin, strip_end, v2d->cur.ymax);
+  // }
 
   immUnbindProgram();
 

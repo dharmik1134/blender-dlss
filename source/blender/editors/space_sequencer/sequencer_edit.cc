@@ -516,7 +516,7 @@ void sync_active_scene_and_time_with_scene_strip(bContext &C)
   /* Compute the scene time based on the scene strip. */
   const float frame_index = seq::give_frame_index(
                                 sequencer_scene, scene_strip, sequencer_scene->r.cfra) +
-                            active_scene->r.sfra + scene_strip->anim_startofs;
+                            scene_strip->scene_frame_start + scene_strip->anim_startofs;
   if (active_scene->r.flag & SCER_SHOW_SUBFRAME) {
     active_scene->r.cfra = int(frame_index);
     active_scene->r.subframe = frame_index - int(frame_index);
@@ -4287,6 +4287,8 @@ static wmOperatorStatus sequencer_change_scene_exec(bContext *C, wmOperator *op)
   Strip *strip = seq::select_active_get(scene);
   if (strip) {
     strip->scene = scene_seq;
+    /* Prevents unintended resizing of strip. */
+    strip->scene_frame_start = scene_seq->r.sfra;
     /* Do a refresh of the sequencer data. */
     seq::relations_invalidate_cache_raw(scene, strip);
     DEG_id_tag_update(&scene->id, ID_RECALC_AUDIO | ID_RECALC_SEQUENCER_STRIPS);

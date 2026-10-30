@@ -252,6 +252,8 @@ static void action_main_region_draw(const bContext *C, ARegion *region)
 
   ED_region_draw_cb_draw(C, region, REGION_DRAW_PRE_VIEW);
 
+  ANIM_draw_scene_strip_range(C, v2d);
+
   /* start and end frame */
   if (region->winy > min_height) {
     ANIM_draw_framerange(scene, v2d);
@@ -281,8 +283,6 @@ static void action_main_region_draw(const bContext *C, ARegion *region)
   /* preview range */
   ui::view2d_view_ortho(v2d);
   ANIM_draw_previewrange(scene, v2d, 0);
-
-  ANIM_draw_scene_strip_range(C, v2d);
 
   /* callback */
   ui::view2d_view_ortho(v2d);

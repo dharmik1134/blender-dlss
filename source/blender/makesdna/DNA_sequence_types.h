@@ -452,7 +452,8 @@ struct Strip {
 
   eStripAlphaMode alpha_mode = SEQ_ALPHA_STRAIGHT;
   char _pad2[2] = {};
-  int _pad9 = {};
+  // todo(habib): doc
+  int scene_frame_start = 0;
 
   /* is sfra needed anymore? - it looks like its only used in one place */
   /** Starting frame according to the timeline of the scene. */
