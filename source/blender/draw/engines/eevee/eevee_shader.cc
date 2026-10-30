@@ -651,7 +651,7 @@ class SlotAllocator {
     }
 
     for (const auto &additional_info : info.additional_infos_) {
-      const ShaderCreateInfo *info = reinterpret_cast<const ShaderCreateInfo *>(
+      const ShaderCreateInfo &other_info = *reinterpret_cast<const ShaderCreateInfo *>(
           GPU_shader_create_info_get(additional_info.name.c_str()));
 
       ShaderCreateInfo::Conditions conditions = additional_info.conditions;
@@ -659,7 +659,7 @@ class SlotAllocator {
       conditions.extend(info_conditions);
 
       /** WATCH: Recursive. */
-      reserve_slots_recursive(*info, constants, conditions, false);
+      reserve_slots_recursive(other_info, constants, conditions, false);
     }
   }
 
@@ -982,6 +982,14 @@ static SlotAllocator add_pipeline_create_info(gpu::shader::ShaderCreateInfo &inf
   }
   SlotAllocator available_slots;
   available_slots.reserve_slots(info);
+
+  if (ELEM(pipeline_type, MAT_PIPE_DEFERRED, MAT_PIPE_FORWARD) &&
+      !ELEM(geometry_type, MAT_GEOM_WORLD, MAT_GEOM_VOLUME))
+  {
+    /* While only needed for the AO node, we always bind the hiz globally for these pipelines.
+     * To ensure no user textures will reuse the slot binding, we add the info unconditionally. */
+    available_slots.reserve_sampler_slot(HIZ_TEX_SLOT);
+  }
   if (is_hybrid) {
     /* WORKAROUND(fclem): These resources are bound once per hybrid sub-pass rather than per
      * material, so their slots must not be reused by material textures, even for materials that
