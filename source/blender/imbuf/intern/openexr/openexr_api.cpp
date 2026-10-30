@@ -66,6 +66,11 @@
 #include <OpenEXR/ImfPartType.h>
 #include <OpenEXR/ImfTiledOutputPart.h>
 
+#ifdef WITH_EXR_TBB_MALLOC
+#  include <OpenEXR/openexr_base.h>
+#  include <tbb/scalable_allocator.h>
+#endif
+
 #include "DNA_scene_types.h" /* For OpenEXR compression constants */
 
 #include <openexr_api.h>
@@ -2710,6 +2715,11 @@ void imb_initopenexr()
   /* In a multithreaded program, staticInitialize() must be called once during startup, before the
    * program accesses any other functions or classes in the IlmImf library. */
   Imf::staticInitialize();
+#ifdef WITH_EXR_TBB_MALLOC
+  /* On Windows OpenEXRCore allocates from the process heap, which returns blocks over ~1 MB
+   * to the OS when freed, so every save/load faults its scratch buffers in again. */
+  exr_set_default_memory_routines(scalable_malloc, scalable_free);
+#endif
   Imf::setGlobalThreadCount(BLI_system_thread_count());
 }
 
