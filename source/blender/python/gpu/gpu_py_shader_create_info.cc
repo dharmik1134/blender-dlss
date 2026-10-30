@@ -222,6 +222,30 @@ static const PyC_StringEnumItems pygpu_depth_write_items[] = {
 extern const PyC_StringEnumItems pygpu_tex_format_items[];
 
 /* -------------------------------------------------------------------- */
+/** \name Utilities
+ * \{ */
+
+/**
+ * Like #PyUnicode_AsUTF8 but raise an error for embedded null characters
+ * (matching the `s` format of argument parsing), which would otherwise truncate names.
+ */
+static const char *pygpu_unicode_as_utf8_name(PyObject *py_str)
+{
+  Py_ssize_t str_len;
+  const char *str = PyUnicode_AsUTF8AndSize(py_str, &str_len);
+  if (str == nullptr) [[unlikely]] {
+    return nullptr;
+  }
+  if (strlen(str) != size_t(str_len)) [[unlikely]] {
+    PyErr_SetString(PyExc_ValueError, "embedded null character");
+    return nullptr;
+  }
+  return str;
+}
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name GPUStageInterfaceInfo Methods
  * \{ */
 
@@ -238,7 +262,7 @@ static bool pygpu_interface_info_get_args(BPyGPUStageInterfaceInfo *self,
     return false;
   }
 
-  const char *name = PyUnicode_AsUTF8(py_name);
+  const char *name = pygpu_unicode_as_utf8_name(py_name);
   if (name == nullptr) {
     return false;
   }
@@ -664,7 +688,7 @@ static PyObject *pygpu_shader_info_fragment_out(BPyGPUShaderCreateInfo *self,
   {
     return nullptr;
   }
-  const char *name = PyUnicode_AsUTF8(py_name);
+  const char *name = pygpu_unicode_as_utf8_name(py_name);
   if (name == nullptr) [[unlikely]] {
     return nullptr;
   }
@@ -810,11 +834,11 @@ static PyObject *pygpu_shader_info_storage_buf(BPyGPUShaderCreateInfo *self,
   {
     return nullptr;
   }
-  const char *type_name = PyUnicode_AsUTF8(py_type_name);
+  const char *type_name = pygpu_unicode_as_utf8_name(py_type_name);
   if (type_name == nullptr) [[unlikely]] {
     return nullptr;
   }
-  const char *name = PyUnicode_AsUTF8(py_name);
+  const char *name = pygpu_unicode_as_utf8_name(py_name);
   if (name == nullptr) [[unlikely]] {
     return nullptr;
   }
@@ -895,7 +919,7 @@ static PyObject *pygpu_shader_info_image(BPyGPUShaderCreateInfo *self,
   {
     return nullptr;
   }
-  const char *name = PyUnicode_AsUTF8(py_name);
+  const char *name = pygpu_unicode_as_utf8_name(py_name);
   if (name == nullptr) [[unlikely]] {
     return nullptr;
   }
@@ -1103,7 +1127,7 @@ static PyObject *pygpu_shader_info_push_constant(BPyGPUShaderCreateInfo *self,
   {
     return nullptr;
   }
-  const char *name = PyUnicode_AsUTF8(py_name);
+  const char *name = pygpu_unicode_as_utf8_name(py_name);
   if (name == nullptr) [[unlikely]] {
     return nullptr;
   }
