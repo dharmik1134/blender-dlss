@@ -6,6 +6,7 @@ from ctypes import *
 
 from ...io.com.gltf2_io import BufferView
 from ...io.imp.gltf2_io_binary import BinaryData
+from ...io.imp.gltf2_io_gltf import ImportError
 from ...io.com.library import dll_path
 
 
@@ -17,9 +18,12 @@ def decode_primitive(gltf, prim):
 
     # Load DLL and setup function signatures.
     path = dll_path('bf_intern_draco_bridge', 'Draco')
-    if path is None:
-        raise ImportError("Draco decoder library not found")
-    dll = cdll.LoadLibrary(str(path.resolve()))
+    if path is None or not path.is_file():
+        raise ImportError("Draco decoder library not found at {}".format(path))
+    try:
+        dll = cdll.LoadLibrary(str(path.resolve()))
+    except OSError as e:
+        raise ImportError("Failed to load Draco decoder library: {}".format(e))
 
     dll.decoderCreate.restype = c_void_p
     dll.decoderCreate.argtypes = []
