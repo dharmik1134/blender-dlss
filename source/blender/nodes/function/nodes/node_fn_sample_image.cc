@@ -99,6 +99,13 @@ class ImageFieldsFunction : public mf::MultiFunction {
   void *image_lock_;
   ImBuf *image_buffer_;
 
+  struct TileBuffer {
+    int tile_number;
+    ImBuf *tile_image_buffer = nullptr;
+    void *tile_image_lock = nullptr;
+  };
+  Vector<TileBuffer> tile_image_buffers_;
+
  public:
   ImageFieldsFunction(const int8_t interpolation,
                       const int8_t extension,
@@ -123,11 +130,37 @@ class ImageFieldsFunction : public mf::MultiFunction {
     if (image_buffer_ == nullptr) {
       throw std::runtime_error("cannot acquire image buffer");
     }
+
+    if (image_.source == IMA_SRC_TILED) {
+      for (ImageTile &tile : image_.tiles) {
+        ImageUser tile_image_user = image_user_;
+        tile_image_user.tile = tile.tile_number;
+        void *tile_image_lock;
+
+        ImBuf *tile_image_buffer_ = BKE_image_acquire_ibuf(
+            &image_, &tile_image_user, &tile_image_lock);
+
+        if (tile_image_buffer_ == nullptr) {
+          BKE_image_release_ibuf(&image_, tile_image_buffer_, tile_image_lock);
+          continue;
+        }
+
+        tile_image_buffers_.append({tile.tile_number, tile_image_buffer_, tile_image_lock});
+      }
+      if (tile_image_buffers_.is_empty()) {
+        throw std::runtime_error("cannot acquire image buffer");
+      }
+    }
   }
 
   ~ImageFieldsFunction() override
   {
-    BKE_image_release_ibuf(&image_, image_buffer_, image_lock_);
+    for (const TileBuffer &tile_buffer : tile_image_buffers_) {
+      BKE_image_release_ibuf(&image_, tile_buffer.tile_image_buffer, tile_buffer.tile_image_lock);
+    }
+    if (image_buffer_) {
+      BKE_image_release_ibuf(&image_, image_buffer_, image_lock_);
+    }
   }
 
   static int wrap_periodic(int x, const int width)
@@ -402,17 +435,54 @@ class ImageFieldsFunction : public mf::MultiFunction {
 
     MutableSpan<float4> color_data{reinterpret_cast<float4 *>(r_color.data()), r_color.size()};
 
-    const int width = image_buffer_->x;
-    const int height = image_buffer_->y;
+    const auto sample_buffer_data = [&](const ImBuf &image_buffer,
+                                        const IndexMask &mask,
+                                        const VArray<float3> &vectors) {
+      if (image_buffer.float_data()) {
+        sample_buffer(
+            image_buffer.float_data(), mask, vectors, image_buffer.x, image_buffer.y, color_data);
+      }
+      else if (image_buffer.byte_data()) {
+        sample_buffer(
+            image_buffer.byte_data(), mask, vectors, image_buffer.x, image_buffer.y, color_data);
+      }
+      else {
+        BLI_assert_unreachable();
+      }
+    };
 
-    if (image_buffer_->float_data()) {
-      sample_buffer(image_buffer_->float_data(), mask, vectors, width, height, color_data);
-    }
-    else if (image_buffer_->byte_data()) {
-      sample_buffer(image_buffer_->byte_data(), mask, vectors, width, height, color_data);
+    if (image_.source == IMA_SRC_TILED) {
+      Array<int> tile_numbers(vectors.size());
+      Array<float3> local_vectors(vectors.size());
+
+      mask.foreach_index([&](const int64_t i) {
+        const float3 vector = vectors[i];
+        float2 tile_uv;
+        tile_numbers[i] = BKE_image_get_tile_from_pos(&image_, vector.xy(), tile_uv, nullptr);
+        local_vectors[i] = float3(tile_uv.x, tile_uv.y, vector.z);
+        if (tile_numbers[i] == 0) {
+          color_data[i] = float4(0.0f, 0.0f, 0.0f, 0.0f);
+        }
+      });
+
+      const VArray<float3> tile_vectors = VArray<float3>::from_span(local_vectors);
+
+      IndexMaskMemory memory;
+      const Vector<IndexMask, 4> tile_masks = IndexMask::from_group_ids(
+          mask, VArray<int>::from_span(tile_numbers), memory);
+
+      for (const IndexMask &tile_mask : tile_masks) {
+        const int tile_number = tile_numbers[tile_mask.first()];
+        for (const TileBuffer &tile_buffer : tile_image_buffers_) {
+          if (tile_buffer.tile_number == tile_number) {
+            sample_buffer_data(*tile_buffer.tile_image_buffer, tile_mask, tile_vectors);
+            break;
+          }
+        }
+      }
     }
     else {
-      BLI_assert_unreachable();
+      sample_buffer_data(*image_buffer_, mask, vectors);
     }
 
     int alpha_mode = image_.alpha_mode;
@@ -483,18 +553,6 @@ static void node_geo_exec(GeoNodeExecParams params)
           BKE_image_multiview_index(image, &image_user);
         }*/
   };
-
-  if (image->source == IMA_SRC_TILED) {
-    float uv[2];
-    uv[0] = 4;
-    uv[1] = 0;
-    float new_uv[2];
-
-    int tile_number = BKE_image_get_tile_from_pos(image, uv, new_uv, nullptr);
-    image_user.tile = tile_number;
-    uv[0] = new_uv[0];
-    uv[1] = new_uv[1];
-  }
 
   std::unique_ptr<ImageFieldsFunction> image_fn;
   try {
