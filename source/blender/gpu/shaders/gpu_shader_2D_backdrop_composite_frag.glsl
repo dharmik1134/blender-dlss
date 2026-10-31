@@ -55,6 +55,8 @@ void main()
   /* Saturation. */
   float luma = dot(c, float3(0.2126f, 0.7152f, 0.0722f));
   c = mix(float3(luma), c, material.x);
+  /* Contrast */
+  c = clamp((c - 0.5f) * material.w + 0.5f, 0.0f, 1.0f);
   /* Brightness. */
   c *= material.y;
   // TODO(Tri): Get rid of it, or replace with sth better

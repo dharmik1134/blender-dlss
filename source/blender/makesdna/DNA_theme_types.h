@@ -195,7 +195,14 @@ typedef struct uiWidgetColors {
   short shadetop, shadedown;
   float roundness;
   float blur_radius, blur_saturation, blur_brightness, blur_dispersion, blur_noise;
-  char _pad1[4];
+  char blur_type;           /* #eThemeBlurType */
+  char _pad1[3];
+  float glass_refraction;   /* Lens depth. */
+  float glass_curve;        /* Edge pull. */
+  float glass_aberration;   /* Edge color split. */
+  float glass_highlight;    /* Key/fill amount. */
+  float glass_edge;         /* Rim band. */
+  float glass_contrast;     /* Contrast offset. */
 
 } uiWidgetColors;
 
@@ -295,7 +302,10 @@ typedef struct ThemeUI {
 typedef struct ThemeBlur {
   float radius, saturation, brightness, dispersion, noise;
   unsigned char enable;
-  char _pad[3];
+  unsigned char type;       /* #eThemeBlurType */
+  char _pad[2];
+  float glass_refraction, glass_curve, glass_aberration, glass_highlight, glass_edge;
+  float glass_contrast;     /* Contrast offset. */
 
 } ThemeBlur;
 
@@ -489,6 +499,13 @@ typedef enum eBackgroundGradientTypes {
   TH_BACKGROUND_GRADIENT_LINEAR = 1,
   TH_BACKGROUND_GRADIENT_RADIAL = 2,
 } eBackgroundGradientTypes;
+
+/* Viewport Widgets Blur Types. */
+
+typedef enum eThemeBlurType {
+  TH_BLUR_KAWASE = 0,
+  TH_BLUR_LIQUID_GLASS = 1,
+} eThemeBlurType;
 
 /** Set of colors for use as a custom color set for Objects/Bones wire drawing. */
 typedef struct ThemeWireColor {

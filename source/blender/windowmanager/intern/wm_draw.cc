@@ -693,15 +693,27 @@ Vector<rcti> g_blended_since_capture;
 
 }  // namespace
 
+// TODO(Tri): Rename glass_contrast to contrast since it's shared? mv directly in p nexto saturation as well?
 struct BackdropBlurParams {
   float radius, saturation, brightness, dispersion, noise;
   float corner_radius = 0.0f;
   float corners[4] = {1, 1, 1, 1};
+  int type = 0; /* #eThemeBlurType */
+  /* Liquid Glass. */
+  float glass_refraction = 0, glass_curve = 0, glass_aberration = 0, glass_highlight = 0,
+        glass_edge = 0, glass_contrast = 0;
 };
 
 static BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w)
 {
-  return {w.blur_radius, w.blur_saturation, w.blur_brightness, w.blur_dispersion, w.blur_noise};
+  BackdropBlurParams p = {w.blur_radius, w.blur_saturation,  w.blur_brightness,
+                          w.blur_dispersion, w.blur_noise};
+  p.type = w.blur_type;
+  /* Liquid Glass. */
+  p.glass_refraction = w.glass_refraction; p.glass_curve = w.glass_curve;
+  p.glass_aberration = w.glass_aberration; p.glass_highlight = w.glass_highlight;
+  p.glass_edge = w.glass_edge; p.glass_contrast = w.glass_contrast;
+  return p;
 }
 
 // /* Floating regions (menus, popovers, tooltips, pies) only need blur when one of their theme
@@ -855,6 +867,40 @@ static float4 blur_level_rect(int i, int2 content_px, float4 *r_clamp)
   return float4(0.0f, 0.0f, scale.x, scale.y);
 }
 
+struct LiquidGlassLayerStyle {
+  float alpha, fill, saturation, matte, rim;
+  bool refracts;
+  float plainAlpha;
+};
+
+struct LiquidGlassShapesAppearance {
+  LiquidGlassLayerStyle layers[3];
+  float shadowStrength, shadowBlur, shadowDrop;
+  float rimWidth, rimDarkAppearanceScale;
+  float glassBand, glassShift;
+};
+
+// TODO(Tri): Expose through the theme. Values are placeholders to tune by eye...
+static LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size)
+{
+  const float s = UI_SCALE_FAC;
+  /* Source ratios are relative to radius = 1/2 shorter side (Apple's LensSurface.swift). */
+  const float R = std::min(half_size.x, half_size.y);
+  LiquidGlassShapesAppearance a{};
+
+  a.layers[0] = {1.0f, 0.0f, 0.0f, 0.0f, 0.35f, true, 0.0f};
+  a.layers[1] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false, 0.0f};
+  a.layers[2] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false, 0.0f};
+  a.shadowStrength = 0.0f; // Blender already draws the menu shadow.
+  a.shadowBlur = 8.0f * s;
+  a.shadowDrop = 4.0f * s;
+  // a.rimWidth = 5.0f * s; // !!!: Wrong: Grows the blurred region...
+  a.rimDarkAppearanceScale = 1.0f;
+  // a.glassBand = std::min(0.32f * R, R); // Source: 0.32 * radius.
+  // a.glassShift = 0.4f * R;              // Source: ~0.4 * radius.
+  return a;
+}
+
 static void wm_draw_region_backdrop_blur(
   wmWindow *win, ARegion *region, int view, const BackdropBlurParams &p, const rcti *panel_inner)
 {
@@ -934,23 +980,29 @@ static void wm_draw_region_backdrop_blur(
 
   const float halfx = GLA_PIXEL_OFS / reg_size.x;
   const float halfy = GLA_PIXEL_OFS / reg_size.y;
+  /* Region rect in UV (rect_icon) and window pixels (rect_geom). */
   const float rectt[4] = {halfx, halfy, 1.0f + halfx, 1.0f + halfy};
   const float rectg[4] = {float(wr.xmin), float(wr.ymin), float(wr.xmax + 1), float(wr.ymax + 1)};
+  /* Blurred level: valid UV range for taps, and content UV rect. */
   float4 blur_clamp;
   const float4 blur_rect = blur_level_rect(0, content[0], &blur_clamp);
   // TODO(Tri): Compress material 1 & 2...
+  /* x: saturation, y: brightness, z: noise, w: contrast factor. */
   const float material[4] = {p.saturation,
                              p.brightness,
                              p.noise,
-                             0.0f};
+                             1.0f + p.glass_contrast};
 
 /* TODO(Tri): Cheap fix: Made the mask ignore alpha below the shadow’s maximum (menu_shadow_fac).
    The trade-off is that a panel with alpha below that (~0.25) won’t blur. */
+  /* x: dispersion, y: min alpha counted as panel (Kawase/overlap fallback only). */
   const float material2[4] = {p.dispersion,
-                              btheme->tui.menu_shadow_fac + 0.02f, // !!!: 
+                              btheme->tui.menu_shadow_fac + 0.02f, // !!!(Tri): Temp hack
                               0.0f,
                               0.0f};
 
+  /* Panel mask: center + half-size (window px), corner radius + enabled flag + region size,
+   * per-corner enable (BL, BR, TR, TL). */
   float mask_rect[4] = {0, 0, 0, 0};
   float mask_info[4] = {0.0f, 0.0f, float(reg_size.x), float(reg_size.y)};
   float mask_corners[4] = {p.corners[0], p.corners[1], p.corners[2], p.corners[3]};
@@ -967,7 +1019,9 @@ static void wm_draw_region_backdrop_blur(
     mask_info[1] = 1.0f;
   }
 
-  gpu::Shader *sh = GPU_shader_get_builtin_shader(GPU_SHADER_2D_BACKDROP_COMPOSITE);
+  const bool use_glass = (p.type == TH_BLUR_LIQUID_GLASS) && panel_inner;
+  gpu::Shader *sh = GPU_shader_get_builtin_shader(
+      use_glass ? GPU_SHADER_2D_BACKDROP_LIQUID_GLASS : GPU_SHADER_2D_BACKDROP_COMPOSITE);
   GPU_shader_bind(sh);
 
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material"), 4, 1, material);
@@ -984,6 +1038,42 @@ static void wm_draw_region_backdrop_blur(
   GPU_texture_bind(region_tx, GPU_shader_get_sampler_binding(sh, "region_tx"));
   GPU_texture_bind(GPU_offscreen_color_texture(g_blur.level[0]),
                    GPU_shader_get_sampler_binding(sh, "blur_tx"));
+
+  if (use_glass) {
+    const LiquidGlassShapesAppearance a = liquidGlassAppearance(float2(mask_rect[2], mask_rect[3]));
+
+    const float gradient0[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    const float gradient1[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+    float layer_style[3][4], layer_rim[3][4];
+    for (int i = 0; i < 3; i++) {
+      const LiquidGlassLayerStyle &l = a.layers[i];
+      const float style[4] = {l.alpha, l.fill, l.saturation, l.matte};
+      const float rim[4] = {l.rim, l.refracts ? 1.0f : 0.0f, l.plainAlpha, 0.0f};
+
+      memcpy(layer_style[i], style, sizeof(style));
+      memcpy(layer_rim[i], rim, sizeof(rim));
+    }
+
+    // const float params[4] = {a.glassBand, a.glassShift, a.rimWidth, a.rimDarkAppearanceScale};
+    /* w: gradient length px (x, y, z: shadow, currently off). */
+    const float shadow[4] = {a.shadowStrength, a.shadowBlur, a.shadowDrop, float(reg_size.x)};
+
+    const float min_dim = 2.0f * std::min(mask_rect[2], mask_rect[3]);
+    /* z: rim band px, w: rim scale. x, y unused. */
+    const float params[4] = {
+        0.0f, 0.0f, std::max(p.glass_edge * min_dim, 1.0f), a.rimDarkAppearanceScale};
+    /* x: lens band px, y: edge pull px, z: aberration px, w: highlight amount. */
+    const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
+                           p.glass_aberration * min_dim, p.glass_highlight};
+
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_lens"), 4, 1, lens);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient0"), 4, 1, gradient0);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_gradient1"), 4, 1, gradient1);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"), 4, 3, &layer_style[0][0]);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"), 4, 3, &layer_rim[0][0]);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_params"), 4, 1, params);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_shadow"), 4, 1, shadow);
+  }
 
   GPU_blend(GPU_BLEND_ALPHA_PREMULT);
   gpu::Batch *quad = GPU_batch_preset_quad();
@@ -1541,6 +1631,13 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
         BackdropBlurParams p{};
         if (tb) {
           p = {tb->radius, tb->saturation, tb->brightness, tb->dispersion, tb->noise};
+          p.type = tb->type;
+          /* Liquid Glass. */
+          p.glass_refraction = tb->glass_refraction;
+          p.glass_curve = tb->glass_curve;
+          p.glass_aberration = tb->glass_aberration;
+          p.glass_highlight = tb->glass_highlight;
+          p.glass_edge = tb->glass_edge;
         }
 
         wm_draw_region_blend_backdrop(win, &region, (tb && tb->enable) ? &p : nullptr);

@@ -1171,11 +1171,24 @@ class PreferenceThemeWidgetBlurPanel:
 
         col = layout.column(align=True)
         col.active = widget_style.show_blur
+        col.prop(widget_style, "blur_type", text="Type") # TODO(Tri): Make this header & the options as children? Not necessary?
+        col.separator()
+
         col.prop(widget_style, "blur_radius", text="Radius")
         col.prop(widget_style, "blur_saturation", text="Saturation")
         col.prop(widget_style, "blur_brightness", text="Brightness")
+        col.prop(widget_style, "glass_contrast", text="Contrast")
         col.prop(widget_style, "blur_dispersion", text="Dispersion")
-        col.prop(widget_style, "blur_noise", text="Noise")
+        col.prop(widget_style, "blur_noise", text="Noise") # TODO(Tri): Disable on Liq or repurpose?
+
+        sub = col.column(align=True)
+        sub.active = widget_style.show_blur and widget_style.blur_type == 'LIQUID_GLASS'
+        sub.separator()
+        sub.prop(widget_style, "glass_refraction", text="Lens Depth")
+        sub.prop(widget_style, "glass_curve", text="Lens Strength")
+        sub.prop(widget_style, "glass_aberration", text="Aberration")
+        sub.prop(widget_style, "glass_highlight", text="Highlight")
+        sub.prop(widget_style, "glass_edge", text="Rim Width")
 
     def draw_header(self, context):
         ui = context.preferences.themes[0].user_interface

@@ -116,6 +116,7 @@ enum GPUBuiltinShader {
   /** Compute shaders for backdrop-blur & UI materials. */
   GPU_SHADER_2D_BACKDROP_BLUR,
   GPU_SHADER_2D_BACKDROP_COMPOSITE,
+  GPU_SHADER_2D_BACKDROP_LIQUID_GLASS,
 
   /**
    * ----------------------- Shaders exposed through pyGPU module -----------------------

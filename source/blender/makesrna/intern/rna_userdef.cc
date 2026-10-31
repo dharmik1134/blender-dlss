@@ -1401,14 +1401,19 @@ static void rna_ThemeWidgetColors_show_blur_set(PointerRNA *ptr, bool value)
 {
   uiWidgetColors *wcol = static_cast<uiWidgetColors *>(ptr->data);
   wcol->blur = value;
+
   if (value && wcol->blur_radius == 0.0f && wcol->blur_saturation == 0.0f &&
       wcol->blur_brightness == 0.0f)
   {
+    wcol->blur_type = TH_BLUR_LIQUID_GLASS;
     wcol->blur_radius = 12.0f;
     wcol->blur_saturation = 1.5f;
     wcol->blur_brightness = 1.0f;
     wcol->blur_dispersion = 0.015f;
     wcol->blur_noise = 0.02f;
+    /* Liqiud Glass. */
+    wcol->glass_refraction = 0.2f;  wcol->glass_curve = 0.08f;
+    wcol->glass_aberration = 0.01f; wcol->glass_highlight = 0.3f; wcol->glass_edge = 0.02f;
   }
 }
 
@@ -1416,12 +1421,17 @@ static void rna_ThemeBlur_enable_set(PointerRNA *ptr, bool value)
 {
   ThemeBlur *b = static_cast<ThemeBlur *>(ptr->data);
   b->enable = value;
+
   if (value && b->radius == 0.0f && b->saturation == 0.0f && b->brightness == 0.0f) {
+    b->type = TH_BLUR_LIQUID_GLASS;
     b->radius = 12.0f;
     b->saturation = 1.5f;
     b->brightness = 1.0f;
     b->dispersion = 0.015f;
     b->noise = 0.02f;
+    /* Liqiud Glass. */
+    b->glass_refraction = 0.2f;  b->glass_curve = 0.08f;
+    b->glass_aberration = 0.01f; b->glass_highlight = 0.3f; b->glass_edge = 0.02f;
   }
 }
 
@@ -1742,6 +1752,44 @@ static int max_memory_in_megabytes_int()
   return int(min_zz(limit_megabytes, size_t(INT_MAX)));
 }
 
+static const EnumPropertyItem rna_enum_theme_blur_type_items[] = {
+    {TH_BLUR_KAWASE, "KAWASE", 0, "Kawase", "Soft frosted-glass blur"},
+    {TH_BLUR_LIQUID_GLASS,
+     "LIQUID_GLASS",
+     0,
+     "Liquid Glass",
+     "Refractive glass with a lensing edge and rim light (popups and menus)"},
+    {0, nullptr, 0, nullptr, nullptr},
+};
+
+static void rna_def_theme_glass_props(StructRNA *srna)
+{
+  PropertyRNA *prop;
+  struct Item { const char *id, *name, *desc; float min, max, def; }; // !!!(Tri): min is 0 for all props & is added for debug purposes
+  static const Item items[] = {
+      {"glass_refraction", "Lens Depth", "How deep the lens reaches in, relative to the shorter side", -0.5f, 0.5f, 0.2f},
+      {"glass_curve", "Lens Strength", "How far the backdrop is pulled at the edge", -0.5f, 0.5f, 0.08f},
+      {"glass_aberration", "Aberration", "Edge color separation (directional)", -0.1f, 0.1f, 0.01f},
+      {"glass_highlight", "Highlight", "Key and fill edge light amount", -1.0f, 1.0f, 0.3f},
+      {"glass_edge", "Rim Width", "Width of the rim light band", -0.2f, 0.2f, 0.02f}, // TODO(Tri): Set all mins to 0
+      {"glass_contrast", "Contrast", "Contrast of the blurred backdrop, 0 = unchanged", -1.0f, 2.0f, 0.0f},
+  };
+
+  for (const Item &it : items) {
+    prop = RNA_def_property(srna, it.id, PROP_FLOAT, PROP_FACTOR);
+    RNA_def_property_ui_text(prop, it.name, it.desc);
+// TODO(Tri): Uncomment >>>
+    // RNA_def_property_range(prop, 0.0f, it.max);
+    // RNA_def_property_ui_range(prop, 0.0f, it.max, 0.005f, 3);
+// >>> DEBUG ONLY
+    RNA_def_property_range(prop, it.min, it.max);
+    RNA_def_property_ui_range(prop, it.min, it.max, 0.005f, 3);
+// <<<
+    RNA_def_property_float_default(prop, it.def);
+    RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+  }
+}
+
 static void rna_def_userdef_theme_ui_font_style(BlenderRNA *brna)
 {
   StructRNA *srna;
@@ -1886,6 +1934,12 @@ static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna)
 
   RNA_def_property_boolean_funcs(prop, nullptr, "rna_ThemeWidgetColors_show_blur_set");
 
+  prop = RNA_def_property(srna, "blur_type", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "blur_type");
+  RNA_def_property_enum_items(prop, rna_enum_theme_blur_type_items);
+  RNA_def_property_ui_text(prop, "Blur Type", "Backdrop blur algorithm");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
   prop = RNA_def_property(srna, "blur_radius", PROP_FLOAT, PROP_PIXEL);
   RNA_def_property_ui_text(prop, "Blur Radius", "Blur strength in pixels");
   RNA_def_property_range(prop, 0.0f, 64.0f);
@@ -1934,6 +1988,8 @@ static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna)
       prop, "rna_ThemeUI_roundness_get", "rna_ThemeUI_roundness_set", nullptr);
   RNA_def_property_ui_text(prop, "Roundness", "Amount of edge rounding");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  rna_def_theme_glass_props(srna);
 }
 
 static void rna_def_userdef_theme_ui_wcol_state(BlenderRNA *brna)
@@ -2874,7 +2930,7 @@ static void rna_def_userdef_theme_space_gradient(BlenderRNA *brna)
   rna_def_userdef_theme_space_common(srna);
 }
 
-static void rna_def_userdef_theme_blur(BlenderRNA *brna) // ???(Tri): Where to call this?
+static void rna_def_userdef_theme_blur(BlenderRNA *brna)
 {
   StructRNA *srna = RNA_def_struct(brna, "ThemeBlur", nullptr);
   RNA_def_struct_sdna(srna, "ThemeBlur");
@@ -2884,6 +2940,12 @@ static void rna_def_userdef_theme_blur(BlenderRNA *brna) // ???(Tri): Where to c
   RNA_def_property_boolean_sdna(prop, nullptr, "enable", 1);
   RNA_def_property_boolean_funcs(prop, nullptr, "rna_ThemeBlur_enable_set");
   RNA_def_property_ui_text(prop, "Backdrop Blur", "Blur what's behind this region's translucent areas");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  prop = RNA_def_property(srna, "blur_type", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "type");
+  RNA_def_property_enum_items(prop, rna_enum_theme_blur_type_items);
+  RNA_def_property_ui_text(prop, "Blur Type", "Backdrop blur algorithm");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   prop = RNA_def_property(srna, "radius", PROP_FLOAT, PROP_PIXEL);
@@ -2917,6 +2979,8 @@ static void rna_def_userdef_theme_blur(BlenderRNA *brna) // ???(Tri): Where to c
   RNA_def_property_range(prop, 0.0f, 0.1f);
   RNA_def_property_float_default(prop, 0.02f);
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  rna_def_theme_glass_props(srna);
 }
 
 static void rna_def_userdef_theme_space_generic(BlenderRNA *brna)

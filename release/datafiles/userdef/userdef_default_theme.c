@@ -16,11 +16,38 @@
 #define RGBA(c) {((c) >> 24) & 0xff, ((c) >> 16) & 0xff, ((c) >> 8) & 0xff, (c) & 0xff}
 #define RGB(c)  {((c) >> 16) & 0xff, ((c) >> 8) & 0xff, (c) & 0xff}
 
-#define BLUR_DEFAULTS \
-  .enable = 1, .radius = 12.0f, .saturation = 1.5f, \
+// MARK: - ThemeBlur under ThemeSpace
+
+#define THEME_BLUR_DEFAULTS \
+  .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 9.0f, .saturation = 1.5f, \
   .brightness = 1.0f, .dispersion = 0.015f, .noise = 0.02f
 
+#define THEME_BLUR_CRYSTAL \
+  .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, \
+  .saturation = 2.0f, .brightness = 0.9f, .dispersion = 0.03f, .noise = 0.0f,
+
+// MARK: - Fields of uiWidgetColors
+
+#define WIDGET_GLASS_DEFAULTS \
+  .glass_refraction = 0.2f, .glass_curve = 0.08f, .glass_aberration = 0.01f, \
+  .glass_highlight = 0.3f, .glass_edge = 0.02f
+
+#define WIDGET_GLASS_CRYSTAL \
+  .glass_refraction = 0.3f, .glass_curve = 0.1f, .glass_aberration = 0.007f, \
+  .glass_highlight = 0.2f, .glass_edge = 0.025f
+
+#define WIDGET_BLUR_DEFAULTS \
+  .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 9.0f, .blur_saturation = 1.5f, \
+  .blur_brightness = 1.0f, .blur_dispersion = 0.015f, .blur_noise = 0.02f, WIDGET_GLASS_DEFAULTS
+
+#define WIDGET_BLUR_CRYSTAL \
+  .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 5.0f, .blur_saturation = 2.0f, \
+  .blur_brightness = 0.9f, .blur_dispersion = 0.03f, .blur_noise = 0.0f, WIDGET_GLASS_CRYSTAL
+
 // TODO(Tri): Increase roundness
+// TODO(Tri): Radial Gradient (Shaded effect)
+// TODO(Tri): Defs for common color-hexes
+
 const bTheme U_theme_default = {
   .name = "Default",
   .tui = {
@@ -47,12 +74,13 @@ const bTheme U_theme_default = {
     .wcol_toolbar_item = {
       .outline = RGBA(0x3d3d3dff),
       .outline_sel = RGBA(0x3d3d3dff),
-      .inner = RGBA(0x282828ff),
-      .inner_sel = RGBA(0x4772b3ff),
+      .inner = RGBA(0x28282899),
+      .inner_sel = RGBA(0x4772b3bf),
       .item = RGBA(0xffffffb3),
       .text = RGBA(0xe6e6e6ff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.2f,
+      .roundness = 0.5f,
+      WIDGET_BLUR_CRYSTAL
     },
     .wcol_text = {
       .outline = RGBA(0x3d3d3dff),
@@ -157,12 +185,13 @@ const bTheme U_theme_default = {
     .wcol_menu_back = {
       .outline = RGBA(0x242424ff),
       .outline_sel = RGBA(0x242424ff),
-      .inner = RGBA(0x181818ff),
-      .inner_sel = RGBA(0x4772b3ff),
+      .inner = RGBA(0x181818b3),
+      .inner_sel = RGBA(0x4772b3bf),
       .item = RGBA(0xd9d9d9ff),
       .text = RGBA(0x999999ff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.2f,
+      .roundness = 0.35f,
+      WIDGET_BLUR_DEFAULTS
     },
     .wcol_menu_item = {
       .outline = RGBA(0x3d3d3d00),
@@ -228,18 +257,12 @@ const bTheme U_theme_default = {
       .outline = RGBA(0x242424ff),
       .outline_sel = RGBA(0x242424ff),
       .inner = RGBA(0x151813bf),
-      .inner_sel = RGBA(0x4772b3bf), // Change the rest of `selected` (0x4772b3ff) in blurred widgets?
+      .inner_sel = RGBA(0x4772b3bf), // TODO(Tri): Change the rest of `selected` (0x4772b3ff) in blurred widgets?
       .item = RGBA(0x181818a6),
       .text = RGBA(0xd9d9d9ff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.2f,
-// TODO(Tri): 
-      .blur = 1,
-      .blur_radius = 7.0f,
-      .blur_saturation = 2.0f,
-      .blur_brightness = 0.9f,
-      .blur_dispersion = 0.03f,
-      .blur_noise = 0.0f,
+      .roundness = 0.5f,
+      WIDGET_BLUR_CRYSTAL
     },
     .link = RGBA(0x6FA9E6ff),
     .wcol_state = {
@@ -271,6 +294,7 @@ const bTheme U_theme_default = {
     .icon_alpha = 1.0f,
     .icon_saturation = 0.5f,
     .widget_text_cursor = RGBA(0x71a8ffff),
+// TODO(Tri): Blur Axes & Gizmos
     .xaxis = RGBA(0xff3352ff),
     .yaxis = RGBA(0x8bdc00ff),
     .zaxis = RGBA(0x2890ffff),
@@ -443,8 +467,7 @@ const bTheme U_theme_default = {
     .gp_vertex = RGBA(0x000000ff),
     .gp_vertex_select = RGBA(0xff8500ff),
     .skin_root = RGBA(0xb44d4dff),
-    .overlap_blur = {.radius = 12.0f, .saturation = 1.5f, .brightness = 1.0f,
-                     .dispersion = 0.015f, .noise = 0.02f, .enable = 1},
+    .overlap_blur = {THEME_BLUR_DEFAULTS},
   },
   .space_file = {
     .back = RGBA(0x28282800),
@@ -459,7 +482,7 @@ const bTheme U_theme_default = {
     .outline_width = 1,
     .facedot_size = 4,
     .row_alternate = RGBA(0xffffff04),
-    .overlap_blur = {BLUR_DEFAULTS},
+    .overlap_blur = {THEME_BLUR_DEFAULTS},
   },
   .space_graph = {
     .back = RGBA(0x30303000),

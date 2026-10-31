@@ -52,6 +52,7 @@ set(SRC_GLSL_FRAG
   gpu_shader_2D_widget_shadow_frag.glsl
   gpu_shader_2D_backdrop_blur_frag.glsl
   gpu_shader_2D_backdrop_composite_frag.glsl
+  gpu_shader_2D_backdrop_liquid_glass_frag.glsl
   gpu_shader_3D_polyline_frag.glsl
   gpu_shader_3D_smooth_color_frag.glsl
   gpu_shader_checker_frag.glsl

@@ -160,6 +160,9 @@ static const char *builtin_shader_create_info_name(GPUBuiltinShader shader)
       return "gpu_shader_2D_backdrop_blur";
     case GPU_SHADER_2D_BACKDROP_COMPOSITE:
       return "gpu_shader_2D_backdrop_composite";
+    case GPU_SHADER_2D_BACKDROP_LIQUID_GLASS:
+      return "gpu_shader_2D_backdrop_liquid_glass";
+
     default:
       BLI_assert_unreachable();
       return "";

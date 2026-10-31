@@ -534,6 +534,7 @@ set(GLSL_SRC
   shaders/gpu_shader_2D_backdrop_vert.glsl
   shaders/gpu_shader_2D_backdrop_blur_frag.glsl
   shaders/gpu_shader_2D_backdrop_composite_frag.glsl
+  shaders/gpu_shader_2D_backdrop_liquid_glass_frag.glsl
   shaders/gpu_shader_icon_multi_vert.glsl
   shaders/gpu_shader_icon_frag.glsl
   shaders/gpu_shader_icon_vert.glsl
