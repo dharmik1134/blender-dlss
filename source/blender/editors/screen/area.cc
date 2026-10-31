@@ -2018,11 +2018,12 @@ static void region_rect_recursive(
   }
 
   /* If region opened normally, we store this for hide/reveal usage. */
-  /* Prevent rounding errors for UI_SCALE_FAC multiply and divide. */
-  if (region->winx > 1) {
+  /* Prevent rounding errors for UI_SCALE_FAC multiply and divide.
+   * Scale is zero in background mode without windows. */
+  if (region->winx > 1 && UI_SCALE_FAC > 0.0f) {
     region->sizex = (region->winx + 0.5f) / UI_SCALE_FAC;
   }
-  if (region->winy > 1) {
+  if (region->winy > 1 && UI_SCALE_FAC > 0.0f) {
     region->sizey = (region->winy + 0.5f) / UI_SCALE_FAC;
   }
 
