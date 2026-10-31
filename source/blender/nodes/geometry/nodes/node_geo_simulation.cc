@@ -353,7 +353,7 @@ static void node_register()
   static bke::bNodeType ntype;
   geo_node_type_base(&ntype, "GeometryNodeSimulationInput"_ustr, GEO_NODE_SIMULATION_INPUT);
   ntype.ui_name = "Simulation Input";
-  ntype.ui_description = "Input data for the simulation zone";
+  ntype.ui_description = "Input data for the Simulation zone";
   ntype.enum_name_legacy = "SIMULATION_INPUT";
   ntype.nclass = NODE_CLASS_INTERFACE;
   ntype.initfunc = node_init;
@@ -766,7 +766,7 @@ static void node_register()
 
   geo_node_type_base(&ntype, "GeometryNodeSimulationOutput"_ustr, GEO_NODE_SIMULATION_OUTPUT);
   ntype.ui_name = "Simulation Output";
-  ntype.ui_description = "Output data from the simulation zone";
+  ntype.ui_description = "Output data from the Simulation zone";
   ntype.enum_name_legacy = "SIMULATION_OUTPUT";
   ntype.nclass = NODE_CLASS_INTERFACE;
   ntype.initfunc = node_init;
