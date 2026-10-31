@@ -35,6 +35,7 @@
 #include "BLI_math_vector.hh"
 #include "BLI_math_vector_types.hh"
 #include "BLI_offset_indices.hh"
+#include "BLI_ordered_edge.hh"
 #include "BLI_set.hh"
 #include "BLI_span.hh"
 #include "BLI_task.hh"
@@ -100,25 +101,6 @@ struct OutputFaces {
   Vector<int> face_orig;
   Vector<int> face_band;
   Vector<int> face_orig_edge;
-};
-
-/** Ordered undirected edge representation for hashing. */
-struct OrderedEdge {
-  int v_low;
-  int v_high;
-
-  OrderedEdge() : v_low(-1), v_high(-1) {}
-  OrderedEdge(int a, int b) : v_low(std::min(a, b)), v_high(std::max(a, b)) {}
-
-  uint64_t hash() const
-  {
-    return (uint64_t(v_low) * 73856093u) ^ (uint64_t(v_high) * 19349663u);
-  }
-
-  friend bool operator==(const OrderedEdge &a, const OrderedEdge &b)
-  {
-    return a.v_low == b.v_low && a.v_high == b.v_high;
-  }
 };
 
 /** \} */
