@@ -11,10 +11,6 @@ if(UNIX AND NOT APPLE AND NOT OHOS)
   if(ANDROID)
     set(BZIP2_CFLAGS "${BZIP2_CFLAGS} --target=${CMAKE_C_COMPILER_TARGET}")
   endif()
-elseif(OHOS)
-  # Undoing the above
-  #set(BZIP2_CFLAGS ${CMAKE_C_FLAGS} $ENV{CFLAGS} --target=${OHOS_LLVM})
-  #set(BZIP2_LDFLAGS ${CMAKE_LD_FLAGS} $ENV{LDFLAGS} --target=${OHOS_LLVM})
 endif()
 
 set(BZIP2_MAKE_FLAGS "")
@@ -27,8 +23,12 @@ if(ANDROID OR OHOS)
   set(BZIP2_MAKE_TARGET libbz2.a bzip2 bzip2recover)
 endif()
 
-if (NOT OHOS)
-  set(BZIP2_MAKE_FLAGS CFLAGS=${BZIP2_CFLAGS} LDFLAGS=${BZIP2_LDFLAGS} ${BZIP2_MAKE_FLAGS})
+# If any flags were set, append them to the make flags
+if (BZIP2_CFLAGS)
+  set(BZIP2_MAKE_FLAGS ${BZIP2_MAKE_FLAGS} CFLAGS=${BZIP2_CFLAGS})
+endif()
+if (BZIP2_LDFLAGS)
+  set(BZIP2_MAKE_FLAGS ${BZIP2_MAKE_FLAGS} LDFLAGS=${BZIP2_LDFLAGS})
 endif()
 
 ExternalProject_Add(external_bzip2
