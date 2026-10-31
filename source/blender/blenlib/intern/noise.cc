@@ -24,15 +24,15 @@
 #include "BLI_noise_varray.hh"
 
 /* Some noise functions integer overflow as part of expected operation. */
-#ifdef __SANITIZE_ADDRESS__
-/* CLANG also supports GNU extensions. */
-#  if defined(__GNUC__) || defined(__clang__)
-#    define ATTR_NO_SIGNED_INT_OVERFLOW [[gnu::no_sanitize("signed-integer-overflow")]]
-#  else
-/* TODO: MSVC, others as needed. */
-#    define ATTR_NO_SIGNED_INT_OVERFLOW
+#if defined(__clang__)
+#  if __has_feature(address_sanitizer)
+#    define ATTR_NO_SIGNED_INT_OVERFLOW __attribute__((no_sanitize("signed-integer-overflow")))
 #  endif
-#else
+#elif defined(__GNUC__) && defined(__SANITIZE_ADDRESS__)
+#  define ATTR_NO_SIGNED_INT_OVERFLOW __attribute__((no_sanitize("signed-integer-overflow")))
+#endif
+/* TODO: MSVC, others as needed. */
+#ifndef ATTR_NO_SIGNED_INT_OVERFLOW
 #  define ATTR_NO_SIGNED_INT_OVERFLOW
 #endif
 
