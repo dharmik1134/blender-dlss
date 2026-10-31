@@ -22,8 +22,8 @@ static void node_declare(NodeDeclarationBuilder &b)
 
 static void node_geo_exec(GeoNodeExecParams params)
 {
-  const GeoNodesModalEventState *state = get_modal_event_state_or_error(params,
-                                                                        GeometryNodeToolEventType::Value);
+  const GeoNodesModalEventState *state = get_modal_event_state_or_error(
+      params, GeometryNodeToolEventType::Value);
   if (!state) {
     return;
   }

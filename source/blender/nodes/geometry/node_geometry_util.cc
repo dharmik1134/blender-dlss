@@ -38,7 +38,7 @@ bool check_tool_context_and_error(GeoNodeExecParams &params)
 }
 
 const GeoNodesModalEventState *get_modal_event_state_or_error(GeoNodeExecParams &params,
-                                                               const GeometryNodeToolEventType type)
+                                                              const GeometryNodeToolEventType type)
 {
   if (!check_tool_context_and_error(params)) {
     return nullptr;
@@ -57,19 +57,19 @@ const GeoNodesModalEventState *get_modal_event_state_or_error(GeoNodeExecParams 
   }
   const GeoNodesModalEventState *state = modal->events->lookup_ptr(name);
   if (!state) {
-    params.error_message_add(NodeWarningType::Error,
-                             fmt::format(fmt::runtime(TIP_("The tool has no event \"{}\"")), name));
+    params.error_message_add(
+        NodeWarningType::Error,
+        fmt::format(fmt::runtime(TIP_("The tool has no event \"{}\"")), name));
     params.set_default_remaining_outputs();
     return nullptr;
   }
   const bool is_button = std::holds_alternative<bool>(state->state);
   if (is_button != (type == GeometryNodeToolEventType::Button)) {
-    params.error_message_add(NodeWarningType::Error,
-                             type == GeometryNodeToolEventType::Button ?
-                                 fmt::format(fmt::runtime(TIP_("\"{}\" is not a button event")),
-                                             name) :
-                                 fmt::format(fmt::runtime(TIP_("\"{}\" is not a value event")),
-                                             name));
+    params.error_message_add(
+        NodeWarningType::Error,
+        type == GeometryNodeToolEventType::Button ?
+            fmt::format(fmt::runtime(TIP_("\"{}\" is not a button event")), name) :
+            fmt::format(fmt::runtime(TIP_("\"{}\" is not a value event")), name));
     params.set_default_remaining_outputs();
     return nullptr;
   }

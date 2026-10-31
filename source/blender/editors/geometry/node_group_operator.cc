@@ -403,9 +403,8 @@ std::optional<OperatorTypeData> OperatorTypeData::from_asset(
       std::unique_ptr<IDProperty, bke::idprop::IDPropertyDeleter>(IDP_CopyProperty(properties));
   if (type_data.flag & GEO_NODE_ASSET_MODAL) {
     type_data.modal_events = modal_events_from_properties(*properties);
-    type_data.modal_uses_mouse_position = IDP_group_lookup_bool(*properties,
-                                                               "modal_uses_mouse_position")
-                                              .value_or(false);
+    type_data.modal_uses_mouse_position =
+        IDP_group_lookup_bool(*properties, "modal_uses_mouse_position").value_or(false);
   }
 
   type_data.ensure_hash();
@@ -1232,8 +1231,8 @@ static float value_event_change(const wmEvent &event,
       case GeometryNodeToolEventValueMapping::AxisX:
       case GeometryNodeToolEventValueMapping::AxisY:
       case GeometryNodeToolEventValueMapping::AxisZ:
-        return WM_event_ndof_translation_get(ndof)[int(mapping) -
-                                                   int(GeometryNodeToolEventValueMapping::AxisX)] *
+        return WM_event_ndof_translation_get(
+                   ndof)[int(mapping) - int(GeometryNodeToolEventValueMapping::AxisX)] *
                ndof.time_delta;
       case GeometryNodeToolEventValueMapping::RotationX:
       case GeometryNodeToolEventValueMapping::RotationY:
@@ -2230,8 +2229,7 @@ static void node_tool_modal_keymap_ensure(wmOperatorType *ot, wmKeyConfig *keyco
     params.value = KM_ANY;
     params.modifier = KM_ANY;
     params.direction = KM_ANY;
-    WM_modalkeymap_add_item(
-        keymap, &params, mouse_move_item_value(type_data.modal_events.size()));
+    WM_modalkeymap_add_item(keymap, &params, mouse_move_item_value(type_data.modal_events.size()));
   }
 }
 

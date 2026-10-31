@@ -2501,7 +2501,8 @@ IDProperty *node_create_asset_meta_data_properties(const bNodeTree &node_tree)
       const nodes::ModalEvent &event = events[event_i];
       auto event_props = idprop::create_group(std::to_string(event_i));
       IDP_AddToGroup(event_props.get(), idprop::create("name", event.name).release());
-      IDP_AddToGroup(event_props.get(), idprop::create("description", event.description).release());
+      IDP_AddToGroup(event_props.get(),
+                     idprop::create("description", event.description).release());
       IDP_AddToGroup(event_props.get(), idprop::create("type", int(event.type)).release());
       auto bindings = idprop::create_group("bindings");
       for (const int binding_i : event.bindings.index_range()) {
@@ -2517,7 +2518,8 @@ IDProperty *node_create_asset_meta_data_properties(const bNodeTree &node_tree)
         IDP_AddToGroup(binding_props.get(), idprop::create("hyper", int(binding.hyper)).release());
         IDP_AddToGroup(binding_props.get(),
                        idprop::create("value_mapping", int(binding.value_mapping)).release());
-        IDP_AddToGroup(binding_props.get(), idprop::create("repeat", int(binding.repeat)).release());
+        IDP_AddToGroup(binding_props.get(),
+                       idprop::create("repeat", int(binding.repeat)).release());
         IDP_AddToGroup(bindings.get(), binding_props.release());
       }
       IDP_AddToGroup(event_props.get(), bindings.release());

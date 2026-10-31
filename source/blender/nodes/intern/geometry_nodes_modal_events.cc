@@ -29,8 +29,7 @@ static void gather_modal_events_recursive(const bNodeTree &tree,
     info.uses_mouse_position = true;
   }
   if (const GeometryNodeAssetTraits *traits = tree.geometry_node_asset_traits) {
-    for (const GeometryNodeToolEvent &event :
-         Span(traits->modal_events, traits->modal_events_num))
+    for (const GeometryNodeToolEvent &event : Span(traits->modal_events, traits->modal_events_num))
     {
       info.definitions.append({&tree, &event});
     }
@@ -81,8 +80,9 @@ Vector<ModalEvent> merge_modal_event_definitions(const Span<ModalEventDefinition
     }
     for (const GeometryNodeToolEventBinding &binding : Span(event.bindings, event.bindings_num)) {
       const bool is_duplicate = std::ranges::any_of(
-          merged.bindings,
-          [&](const GeometryNodeToolEventBinding &other) { return bindings_equal(binding, other); });
+          merged.bindings, [&](const GeometryNodeToolEventBinding &other) {
+            return bindings_equal(binding, other);
+          });
       if (!is_duplicate) {
         merged.bindings.append(binding);
       }

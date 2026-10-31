@@ -165,8 +165,7 @@ static void NODE_OT_tool_event_add(wmOperatorType *ot)
 
   ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
 
-  RNA_def_enum(
-      ot->srna, "type", type_items, int(GeometryNodeToolEventType::Button), "Type", "");
+  RNA_def_enum(ot->srna, "type", type_items, int(GeometryNodeToolEventType::Button), "Type", "");
 }
 
 static wmOperatorStatus tool_event_remove_exec(bContext *C, wmOperator *op)
@@ -288,7 +287,6 @@ void node_tool_events_operatortypes()
   WM_operatortype_append(NODE_OT_tool_event_binding_remove);
 }
 
-
 static std::string binding_to_string(const GeometryNodeToolEventBinding &binding)
 {
   const std::string str = WM_keymap_item_raw_to_string(binding.shift,
@@ -312,9 +310,7 @@ static std::string value_mapping_name(const GeometryNodeToolEventBinding &bindin
       const_cast<GeometryNodeToolEventBinding *>(&binding));
   PropertyRNA *prop = RNA_struct_find_property(&ptr, "value_mapping");
   const char *name = nullptr;
-  if (!RNA_property_enum_name_gettexted(
-          nullptr, &ptr, prop, int(binding.value_mapping), &name))
-  {
+  if (!RNA_property_enum_name_gettexted(nullptr, &ptr, prop, int(binding.value_mapping), &name)) {
     return "";
   }
   return name;
@@ -573,7 +569,6 @@ class ToolEventsView : public ui::AbstractTreeView {
   }
 };
 
-
 static bool tool_events_panel_poll(const bContext *C, PanelType * /*pt*/)
 {
   const SpaceNode *snode = CTX_wm_space_node(C);
@@ -685,8 +680,7 @@ static void tool_events_panel_draw(const bContext *C, Panel *panel)
     return;
   }
 
-  PointerRNA event_ptr = RNA_pointer_create_discrete(
-      &tree.id, RNA_GeometryNodeToolEvent, &event);
+  PointerRNA event_ptr = RNA_pointer_create_discrete(&tree.id, RNA_GeometryNodeToolEvent, &event);
   layout.prop(&event_ptr, "name", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.prop(&event_ptr, "type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.prop(&event_ptr, "description", UI_ITEM_NONE, std::nullopt, ICON_NONE);
@@ -704,6 +698,5 @@ void node_tool_events_panel_register(ARegionType *art)
   pt->poll = tool_events_panel_poll;
   BLI_addtail(&art->paneltypes, pt);
 }
-
 
 }  // namespace blender::ed::space_node

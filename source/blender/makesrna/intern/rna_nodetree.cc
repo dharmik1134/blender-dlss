@@ -2053,7 +2053,7 @@ static void rna_GeometryNodeTree_is_tool_set(PointerRNA *ptr, bool value)
 }
 
 static void rna_GeometryNodeTree_modal_events_begin(CollectionPropertyIterator *iter,
-                                                   PointerRNA *ptr)
+                                                    PointerRNA *ptr)
 {
   const bNodeTree &ntree = *static_cast<const bNodeTree *>(ptr->data);
   const GeometryNodeAssetTraits *traits = ntree.geometry_node_asset_traits;

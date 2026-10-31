@@ -3603,7 +3603,7 @@ struct GeometryNodesLazyFunctionBuilder {
     /* The node is evaluated whenever the node group is evaluated, so its input is used whenever
      * any group output is used. */
     if (lf::OutputSocket *lf_usage = this->or_socket_usages(group_output_used_sockets_,
-                                                             graph_params))
+                                                            graph_params))
     {
       graph_params.usage_by_bsocket.add(&bnode.input_socket(0), lf_usage);
     }
