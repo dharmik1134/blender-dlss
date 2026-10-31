@@ -496,12 +496,12 @@ int EXPP_FloatsAreEqual(float af, float bf, int maxDiff)
   const int ai = *reinterpret_cast<const int *>(&af);
   const int bi = *reinterpret_cast<const int *>(&bf);
   const int test = SIGNMASK(ai ^ bi);
-  int diff, v1, v2;
 
   BLI_assert((0 == test) || (0xFFFFFFFF == test));
-  diff = (ai ^ (test & 0x7fffffff)) - bi;
-  v1 = maxDiff + diff;
-  v2 = maxDiff - diff;
+  /* 64-bit to avoid signed integer overflow. */
+  const int64_t diff = int64_t(ai ^ (test & 0x7fffffff)) - int64_t(bi);
+  const int64_t v1 = maxDiff + diff;
+  const int64_t v2 = maxDiff - diff;
   return (v1 | v2) >= 0;
 }
 
