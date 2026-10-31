@@ -89,16 +89,16 @@ class StraightSkeletonInput {
   OffsetIndices<int> face_offsets;
   Span<int> face_vert_indices;
 
-  PropagationDirection direction{PropagationDirection::Inside};
+  PropagationDirection direction = PropagationDirection::Inside;
 
-  double bbox_expansion_pct{10.0};
-  double epsilon{0.0};
-  double offset{std::numeric_limits<double>::infinity()};
-  int segments{1};
+  double bbox_expansion_pct = 10.0;
+  double epsilon = 0.0;
+  double offset = std::numeric_limits<double>::infinity();
+  int segments = 1;
 
   /* These are used for testing; users can ignore them. */
-  const char *label{nullptr};
-  bool full_verification{false};
+  const char *label = nullptr;
+  bool full_verification = false;
 };
 
 /** \} */
@@ -127,9 +127,9 @@ class StraightSkeletonOutput {
   Array<int> face_band;
 
   /* The following fields are for testing; users can ignore them. */
-  bool hit_max_events{false};
-  int events_processed_num{0};
-  bool is_valid{true};
+  bool hit_max_events = false;
+  int events_processed_num = 0;
+  bool is_valid = true;
   std::string error_message;
 };
 
