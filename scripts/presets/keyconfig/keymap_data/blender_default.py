@@ -6590,7 +6590,7 @@ def km_bevel_modal_map(_params):
 def km_transform_axis_target_modal(_params):
     items = []
     keymap = (
-        "Transform Axis Target Modal Map",
+        "Look at Surface Modal Map",
         {"space_type": 'EMPTY', "region_type": 'WINDOW', "modal": True},
         {"items": items},
     )

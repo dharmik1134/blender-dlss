@@ -2119,8 +2119,7 @@ void object_transform_axis_target_modal_keymap(wmKeyConfig *keyconf)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
-  wmKeyMap *keymap = WM_modalkeymap_ensure(
-      keyconf, "Transform Axis Target Modal Map", modal_items);
+  wmKeyMap *keymap = WM_modalkeymap_ensure(keyconf, "Look at Surface Modal Map", modal_items);
   WM_modalkeymap_assign(keymap, "OBJECT_OT_transform_axis_target");
 }
 
