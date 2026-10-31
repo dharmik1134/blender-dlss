@@ -133,7 +133,9 @@ class Paints : Overlay {
     }
 
     if (state.ctx_mode == CTX_MODE_PAINT_TEXTURE) {
-      const ImagePaintSettings &paint_settings = state.scene->toolsettings->imapaint;
+      /* Original scene, these settings skip depsgraph updates. */
+      const ImagePaintSettings &paint_settings =
+          DEG_get_original(state.scene)->toolsettings->imapaint;
       show_paint_mask_ = paint_settings.stencil &&
                          (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL);
 

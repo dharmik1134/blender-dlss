@@ -164,7 +164,9 @@ class Cursor : Overlay {
         const Brush *brush = (paint) ? BKE_paint_brush_for_read(paint) : nullptr;
 
         if (brush && brush->image_brush_type == IMAGE_PAINT_BRUSH_TYPE_CLONE) {
-          if ((state.scene->toolsettings->imapaint.flag & IMAGEPAINT_PROJECT_LAYER_CLONE) == 0) {
+          /* Original scene, the setting skips depsgraph updates. */
+          const Scene *scene_orig = DEG_get_original(state.scene);
+          if ((scene_orig->toolsettings->imapaint.flag & IMAGEPAINT_PROJECT_LAYER_CLONE) == 0) {
             return true;
           }
         }
