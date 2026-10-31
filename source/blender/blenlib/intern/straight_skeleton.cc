@@ -1139,7 +1139,6 @@ class SimulationEngine {
 };
 
 inline void SimulationEngine::emit_face(Vector<int> face_verts, int orig_face, int orig_edge)
-
 {
   if (face_verts.size() >= 3) {
     out_faces_.faces.append(std::move(face_verts));
@@ -1165,7 +1164,6 @@ inline void SimulationEngine::emit_face(Vector<int> face_verts, int orig_face, i
  * ```
  */
 inline double SimulationEngine::run()
-
 {
   PRF_scope(ProfileCategory::Core);
 
@@ -1320,7 +1318,6 @@ inline double SimulationEngine::run()
 }
 
 inline StraightSkeletonOutput SimulationEngine::build_output()
-
 {
   PRF_scope(ProfileCategory::Core);
 
@@ -1692,7 +1689,6 @@ inline StraightSkeletonOutput SimulationEngine::build_output()
  * polygon, so normal polygons go CCW and holes go CW.
  */
 inline void SimulationEngine::init_state()
-
 {
   PRF_scope(ProfileCategory::Core);
 
@@ -1760,7 +1756,6 @@ inline void SimulationEngine::init_state()
 inline void SimulationEngine::add_face_contour(Span<int> face_verts,
                                                bool is_hole,
                                                int orig_face_idx)
-
 {
   const int n = int(face_verts.size());
   if (n < 3) {
@@ -1801,7 +1796,6 @@ inline void SimulationEngine::add_face_contour(Span<int> face_verts,
 }
 
 inline void SimulationEngine::add_wire_edge_graph(Span<int2> wire_edges, int orig_face_idx)
-
 {
   if (wire_edges.is_empty()) {
     return;
@@ -1977,7 +1971,6 @@ inline void SimulationEngine::add_wire_edge_graph(Span<int2> wire_edges, int ori
 }
 
 inline void SimulationEngine::init_pslg_state()
-
 {
   Vector<AnalyzedFace> faces;
   if (input_.face_offsets.size() > 0) {
@@ -2169,7 +2162,6 @@ inline void SimulationEngine::init_pslg_state()
 }
 
 inline void SimulationEngine::init_antiparallel_bins()
-
 {
   const int total_orig_edges = int(orig_edge_normal_.size());
   constexpr int NUM_ANGLE_BINS = 16;
@@ -2217,7 +2209,6 @@ inline void SimulationEngine::init_antiparallel_bins()
 }
 
 inline void SimulationEngine::update_node_velocity(int i)
-
 {
   if (!wf_nodes_.is_active[i]) {
     return;
@@ -2254,7 +2245,6 @@ inline void SimulationEngine::deactivate_node(const int i)
 }
 
 inline bool SimulationEngine::has_active_contours() const
-
 {
   for (const bool active : wf_contours_.is_active) {
     if (active) {
@@ -2265,7 +2255,6 @@ inline bool SimulationEngine::has_active_contours() const
 }
 
 inline bool SimulationEngine::has_active_outer_contours() const
-
 {
   for (const int cid : wf_contours_.is_active.index_range()) {
     if (wf_contours_.is_active[cid] && !wf_contours_.is_hole[cid] && !wf_contours_.is_wire[cid]) {
@@ -2276,7 +2265,6 @@ inline bool SimulationEngine::has_active_outer_contours() const
 }
 
 inline double SimulationEngine::compute_adaptive_dt() const
-
 {
   double min_len = 1e30;
   double max_speed = 1.0;
@@ -2305,7 +2293,6 @@ inline double SimulationEngine::compute_adaptive_dt() const
 }
 
 inline void SimulationEngine::advance_positions(double dt)
-
 {
   if (dt <= 0.0) {
     return;
@@ -2382,7 +2369,6 @@ static bool split_factor_on_edge(const double s, const double edge_len, const do
 }
 
 inline bool SimulationEngine::is_split_visible(const int w, const int u, const double2 &p_w) const
-
 {
   const double2 p_w0 = wf_nodes_.pos[w];
   if (math::distance_squared(p_w0, p_w) < 1e-10) {
@@ -2497,7 +2483,6 @@ inline bool SimulationEngine::is_split_visible(const int w, const int u, const d
 
 inline double SimulationEngine::find_earliest_reflex_event_brute_force(
     const double dt, const double eps, const Span<int> reflex_nodes)
-
 {
   double earliest_t = std::numeric_limits<double>::infinity();
 
@@ -2568,7 +2553,6 @@ inline double SimulationEngine::query_reflex_events_grid(const double eps,
                                                          const Span<int> reflex_nodes,
                                                          const double tau_horizon,
                                                          const double safety_tol)
-
 {
   double earliest_t = std::numeric_limits<double>::infinity();
 
@@ -2652,7 +2636,6 @@ inline double SimulationEngine::query_reflex_events_grid(const double eps,
 }
 
 inline double SimulationEngine::find_earliest_event(double dt, double eps)
-
 {
   PRF_scope(ProfileCategory::Core);
 
@@ -2976,7 +2959,6 @@ inline double SimulationEngine::find_earliest_event(double dt, double eps)
 }
 
 inline bool SimulationEngine::is_reflex(int w) const
-
 {
   if (!wf_nodes_.is_active[w]) {
     return false;
@@ -2992,7 +2974,6 @@ inline bool SimulationEngine::is_reflex(int w) const
 }
 
 inline int SimulationEngine::get_or_create_skel_node(const double2 &pos, double tol)
-
 {
   const double effective_tol = std::max(tol, DEFAULT_CLUSTER_TOL);
   for (int i = int(skel_graph_.nodes_pos.size()) - 1; i >= 0; i--) {
@@ -3053,7 +3034,6 @@ inline bool SimulationEngine::try_resolve_opposing_pair(const int e1,
                                                         const int e2,
                                                         const double cluster_tol,
                                                         Set<std::pair<int, int>> &processed_pairs)
-
 {
   if (!wf_nodes_.is_active[e1] || !wf_nodes_.is_active[e2]) {
     return false;
@@ -3697,7 +3677,6 @@ inline bool SimulationEngine::try_resolve_opposing_pair(const int e1,
 
 inline bool SimulationEngine::find_and_resolve_opposing_brute_force(
     const double cluster_tol, Set<std::pair<int, int>> &processed_pairs)
-
 {
   const int n = int(wf_nodes_.pos.size());
   for (int e1 = 0; e1 < n; e1++) {
@@ -3725,7 +3704,6 @@ inline bool SimulationEngine::find_and_resolve_opposing_grid(
     const double2 &bbox_max,
     const int active_edges_num,
     Set<std::pair<int, int>> &processed_pairs)
-
 {
   const int n = int(wf_nodes_.pos.size());
   const double box_tol = std::max(cluster_tol, OPPOSING_FACING_GAP_TOL);
@@ -3823,7 +3801,6 @@ inline bool SimulationEngine::find_and_resolve_opposing_grid(
 }
 
 inline void SimulationEngine::resolve_opposing_overlapping_edges(const double cluster_tol)
-
 {
   PRF_scope(ProfileCategory::Core);
 
@@ -3888,7 +3865,6 @@ inline void SimulationEngine::resolve_opposing_overlapping_edges(const double cl
 
 inline bool SimulationEngine::annihilate_collapsing_contours(const Span<bool> is_edge_collapsing,
                                                              const double cluster_tol)
-
 {
   bool any_contour_collapsed = false;
   for (const int cid : wf_contours_.is_active.index_range()) {
@@ -3965,7 +3941,6 @@ inline void SimulationEngine::collect_simultaneous_events(const Vector<int> &col
                                                           const double cluster_tol,
                                                           Vector<VertPair> &r_vert_collisions,
                                                           Vector<SplitInfo> &r_splits)
-
 {
   double2 bbox_min(1e30, 1e30), bbox_max(-1e30, -1e30);
   int active_nodes_num = 0;
@@ -4168,7 +4143,6 @@ inline void SimulationEngine::group_events_into_clusters(const double cluster_to
                                                          const Vector<VertPair> &vert_collisions,
                                                          const Vector<SplitInfo> &splits,
                                                          Vector<EventCluster> &r_clusters)
-
 {
   Array<int> vert_to_cluster(wf_nodes_.pos.size(), -1);
   Array<int> edge_to_cluster(wf_nodes_.pos.size(), -1);
@@ -4329,7 +4303,6 @@ inline void SimulationEngine::group_events_into_clusters(const double cluster_to
 
 inline void SimulationEngine::process_event_clusters(Vector<EventCluster> &clusters,
                                                      const double cluster_tol)
-
 {
   /* Create Skeleton Nodes and bind colliding vertices across all clusters. */
   for (EventCluster &cluster : clusters) {
@@ -4430,7 +4403,6 @@ inline void SimulationEngine::process_event_clusters(Vector<EventCluster> &clust
 }
 
 inline void SimulationEngine::resolve_events_at_current_time(double eps)
-
 {
   PRF_scope(ProfileCategory::Core);
 
@@ -4500,7 +4472,6 @@ inline void SimulationEngine::resolve_events_at_current_time(double eps)
 }
 
 inline void SimulationEngine::resolve_cluster(const EventCluster &cluster)
-
 {
   PRF_scope(ProfileCategory::Core);
 
@@ -4923,7 +4894,6 @@ inline void SimulationEngine::resolve_cluster(const EventCluster &cluster)
 }
 
 inline void SimulationEngine::rebuild_active_contours()
-
 {
   Vector<bool> visited(wf_nodes_.pos.size(), false);
   const Vector<bool> old_is_hole = wf_contours_.is_hole;
@@ -5110,7 +5080,6 @@ inline void SimulationEngine::rebuild_active_contours()
  * ```
  */
 inline void SimulationEngine::emit_segment_boundary_faces()
-
 {
   PRF_scope(ProfileCategory::Core);
 
@@ -5199,7 +5168,6 @@ inline void SimulationEngine::emit_segment_boundary_faces()
  */
 inline void SimulationEngine::extract_and_classify_loops(Vector<Vector<int>> &r_outer_loops,
                                                          Vector<Vector<int>> &r_hole_loops)
-
 {
   Vector<bool> visited(wf_nodes_.pos.size(), false);
   Vector<Vector<int>> all_loops;
@@ -5241,7 +5209,6 @@ inline void SimulationEngine::extract_and_classify_loops(Vector<Vector<int>> &r_
 inline void SimulationEngine::associate_holes_with_regions(const Vector<Vector<int>> &outer_loops,
                                                            Vector<Vector<int>> &hole_loops,
                                                            Vector<Region> &r_regions)
-
 {
   r_regions.reserve(outer_loops.size());
   for (const Vector<int> &outer : outer_loops) {
@@ -5276,7 +5243,6 @@ inline void SimulationEngine::find_valid_bridge_chords(
     const Span<double2> hole_coords,
     const Span<Vector<double2>> other_holes_coords,
     Vector<CandidateChord> &r_valid_chords)
-
 {
   const int n_outer = int(outer_coords.size());
   const int n_hole = int(hole_coords.size());
@@ -5372,7 +5338,6 @@ inline void SimulationEngine::find_best_opposing_chord_pair(
     const double max_extent,
     int &r_best_idx1,
     int &r_best_idx2)
-
 {
   r_best_idx1 = -1;
   r_best_idx2 = -1;
@@ -5424,7 +5389,6 @@ inline void SimulationEngine::find_best_opposing_chord_pair(
 }
 
 inline void SimulationEngine::bridge_hole_in_region(Region current, Vector<Region> &worklist)
-
 {
   /* Pick the first hole to bridge. */
   Vector<int> hole = current.holes.pop_last();
@@ -5549,7 +5513,6 @@ inline void SimulationEngine::bridge_hole_in_region(Region current, Vector<Regio
 }
 
 inline void SimulationEngine::emit_inner_polygon_faces()
-
 {
   PRF_scope(ProfileCategory::Core);
 
