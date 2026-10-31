@@ -14,6 +14,7 @@
 
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
+#include "BLI_math_color_c.hh"
 #include "BLI_math_rotation_c.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_string.hh"
@@ -455,6 +456,24 @@ static void do_versions_theme(const UserDef *userdef, bTheme *btheme)
   if (!USER_VERSION_ATLEAST(503, 31)) {
     FROM_DEFAULT_V4_UCHAR(tui.wcol_list_item.item);
   }
+
+  if (!USER_VERSION_ATLEAST(504, 6)) {
+    /* Text styling moved from font style to the theme, copy widget style so it looks similar. */
+    FROM_DEFAULT_V4_UCHAR(tui.text_shadow_color);
+    copy_v2_v2_short(btheme->tui.text_shadow_offset, U_theme_default.tui.text_shadow_offset);
+    btheme->tui.text_shadow_type = U_theme_default.tui.text_shadow_type;
+
+    if (const uiStyle *style = userdef->uistyles.first()) {
+      const uiFontStyle &fstyle = style->widget;
+      const float shadow_color[4] = {
+          fstyle.shadowcolor, fstyle.shadowcolor, fstyle.shadowcolor, fstyle.shadowalpha};
+      rgba_float_to_uchar(btheme->tui.text_shadow_color, shadow_color);
+      btheme->tui.text_shadow_offset[0] = fstyle.shadx;
+      btheme->tui.text_shadow_offset[1] = fstyle.shady;
+      btheme->tui.text_shadow_type = ELEM(fstyle.shadow, 0, 5, 6) ? fstyle.shadow : 3;
+    }
+  }
+
   /**
    * Always bump subversion in BKE_blender_version.h when adding versioning
    * code here, and wrap it inside a USER_VERSION_ATLEAST check.
