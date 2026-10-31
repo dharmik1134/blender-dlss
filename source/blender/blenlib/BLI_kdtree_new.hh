@@ -105,7 +105,7 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
     value_type distance_sq;
   };
 
-  /** Acceleration reference in cases where only part of the tree is needed for queries. */
+  /** Opaque reference to a particular node within the tree. */
   struct SubTreeRef {
    public:
     int depth() const
@@ -115,8 +115,12 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
 
    private:
     SubTreeRef() = default;
-    SubTreeRef(const Node *subtree, const int depth) : root_(subtree), depth_(depth) {}
-    /** The subtree root, kept opaque so the Node pointer doesn't leak to users. */
+    SubTreeRef(const Node *subtree, const int depth) : root_(subtree), depth_(depth)
+    {
+      BLI_assert((depth_ == -1 && root_ == nullptr) || (depth_ >= 0));
+    }
+
+    /** The subtree root, kept private so the Node pointer doesn't leak to users of this class. */
     const Node *root_ = nullptr;
     int depth_ = -1;
 
@@ -234,14 +238,17 @@ template<typename T> class KDTree : NonMovable, NonCopyable {
   Span<int> tree_indices() const;
 
   /**
+   * Find the smallest node that encompasses the entirety of \a bounds.
+   */
+  SubTreeRef find_subtree(const Bounds<VecT> &bounds) const;
+
+  /**
    * Find the point closest to \a position.
    * \return Its index, or -1 if the tree is empty.
    */
   int find_nearest(const T &position,
                    value_type *r_distance_sq = nullptr,
                    std::optional<QueryHints> query_hints = std::nullopt) const;
-
-  SubTreeRef find_subtree(const Bounds<VecT> &bounds) const;
 
   /**
    * Find the point closest to \a position for which \a filter returns true. Useful to skip the
@@ -794,7 +801,10 @@ KDTree<T>::SubTreeRef KDTree<T>::find_subtree(const Bounds<VecT> &search_bounds)
     return SubTreeRef(nullptr, -1);
   }
 
-  return search_node(search_bounds, root_, bounds_, 0);
+  const SubTreeRef result = search_node(search_bounds, root_, bounds_, 0);
+  BLI_assert((result.depth_ == -1 && result.root_ == nullptr) ||
+             (result.depth_ >= 0 && result.root_ != nullptr));
+  return result;
 }
 
 template<typename T>
