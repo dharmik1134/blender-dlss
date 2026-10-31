@@ -74,9 +74,9 @@ struct ID_Runtime_Remap {
 
 struct ID_Runtime {
   /**
-   * The last modifification time of the source .blend file where this ID was loaded from.
+   * The last modification time of the source .blend file where this ID was loaded from.
    */
-  int64_t src_blend_modifification_time;
+  int64_t src_blend_modification_time;
 
   ID_Runtime_Remap remap = {};
   /**
@@ -91,6 +91,13 @@ struct ID_Runtime {
    * freed and the pointer set to `nullptr`.
    */
   ID_Readfile_Data *readfile_data = nullptr;
+
+  /**
+   * #Main data-base containing this ID. Each ID can be in at most one #Main at the same time.
+   * - This is null for e.g. evaluated data.
+   * - For embedded data-blocks, this is kept in sync with the owner ID.
+   */
+  Main *owner_bmain = nullptr;
 };
 
 }  // namespace bke::id
@@ -144,6 +151,12 @@ void BKE_libblock_init_empty(ID *id) ATTR_NONNULL(1);
  * assumed valid.
  */
 void BKE_libblock_runtime_ensure(ID &id);
+
+/**
+ * Set the #Main currently containing this ID, or null if it is not in any Main. Must be called
+ * whenever an ID is added to, removed from, or moved between Mains.
+ */
+void BKE_libblock_owner_bmain_set(ID &id, Main *bmain, bool assert_contained = true);
 
 /**
  * Reset the runtime counters used by ID remapping.
@@ -295,7 +308,8 @@ enum {
   LIB_ID_COPY_SHAPEKEY = 1 << 26,
   /**
    * EXCEPTION! Deep-copy screen used by copied workspace ID.
-   * WARNING: Should always be used, except in `NO_MAIN` cases of copying. */
+   * WARNING: Should always be used, except in `NO_MAIN` cases of copying.
+   */
   LIB_ID_COPY_SCREEN = 1 << 27,
   /** EXCEPTION! Specific deep-copy of node trees used e.g. for rendering purposes. */
   LIB_ID_COPY_NODETREE_LOCALIZE = 1 << 28,
@@ -677,8 +691,8 @@ void BKE_libblock_management_usercounts_clear(Main *bmain, void *idv);
  *
  * This is a no-op when `id` is `nullptr` or not linked.
  *
- * \param enforce_fix if true, unconditionally set the linked data as extern (even if it was
- * already defined as suc, or if it was in a broken state with e.g. no direct/indirect status
+ * \param enforce_fix: if true, unconditionally set the linked data as extern (even if it was
+ * already defined as such, or if it was in a broken state with e.g. no direct/indirect status
  * defined).
  *
  * This status is rechecked for the whole Main data-base as a step of pre-blend-file writing
@@ -713,6 +727,22 @@ void id_fake_user_set(ID *id);
 void id_fake_user_clear(ID *id);
 void BKE_id_newptr_and_tag_clear(ID *id);
 
+namespace bke::id {
+
+/**
+ * Safely/sanely set the library of an ID.
+ *
+ * Currently, it mostly ensures that its embedded IDs, if any, are in sync.
+ *
+ * \note: It _does not_ handle shapekeys. Even though these behave almost as embedded data, they
+ * are still registered in the Main database, and the various ID maps, which makes changing their
+ * libraries having various potential side-effects. Caller is responsible to ensure that the
+ * relevant shapekeys libraries are properly updated.
+ */
+void id_lib_set(ID &id, Library *lib);
+
+}  // namespace bke::id
+
 /** Flags to control make local code behavior. */
 enum {
   /**
@@ -736,6 +766,9 @@ enum {
 
   /** Clear any liboverride data as part of making this linked data local. */
   LIB_ID_MAKELOCAL_LIBOVERRIDE_CLEAR = 1 << 17,
+
+  /** Do not make linked packed data local. */
+  LIB_ID_MAKELOCAL_LINKEDPACKED_KEEP = 1 << 18,
 };
 
 /**
@@ -1037,11 +1070,6 @@ void BKE_id_tag_clear_atomic(ID *id, int tag);
 
 /** Check that given ID pointer actually is in given `bmain`. */
 bool BKE_id_is_in_main(Main *bmain, ID *id);
-/**
- * Check that given ID pointer actually is in G_MAIN.
- * Main intended use is for debug asserts in places we cannot easily get rid of #G_MAIN.
- */
-bool BKE_id_is_in_global_main(ID *id);
 
 bool BKE_id_can_be_asset(const ID *id);
 

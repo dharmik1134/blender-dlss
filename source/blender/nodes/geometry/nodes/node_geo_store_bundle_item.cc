@@ -41,6 +41,8 @@ static void node_declare(NodeDeclarationBuilder &b)
     else {
       decl.structure_type(StructureType(storage.structure_type));
     }
+
+    decl.compositor_realization_mode(CompositorInputRealizationMode::None);
   }
 }
 
@@ -134,6 +136,11 @@ class StoreBundleItemOperation : public NodeOperation {
                              BundleItem::new_bundle_item_value(this->context(), input_item));
     output_bundle.allocate_single_value();
     output_bundle.set_single_value(bundle_ptr);
+  }
+
+  bool uses_asynchronous_execution() const override
+  {
+    return false;
   }
 };
 

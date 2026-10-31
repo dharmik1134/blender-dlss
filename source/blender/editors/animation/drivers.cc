@@ -446,8 +446,7 @@ int ANIM_add_driver(ReportList *reports,
         PropertyType proptype = RNA_property_type(prop);
         int array = RNA_property_array_length(&ptr, prop);
         const char *dvar_prefix = (flag & CREATEDRIVER_WITH_DEFAULT_DVAR) ? "var + " : "";
-        char *expression = driver->expression;
-        const size_t expression_maxncpy = sizeof(driver->expression);
+        const MutableCStr expression = driver->expression;
         int val;
         float fval;
 
@@ -459,8 +458,7 @@ int ANIM_add_driver(ReportList *reports,
             val = RNA_property_boolean_get_index(&ptr, prop, array_index);
           }
 
-          BLI_snprintf_utf8(
-              expression, expression_maxncpy, "%s%s", dvar_prefix, (val) ? "True" : "False");
+          SNPRINTF_UTF8(expression, "%s%s", dvar_prefix, (val) ? "True" : "False");
         }
         else if (proptype == PROP_INT) {
           if (!array) {
@@ -470,7 +468,7 @@ int ANIM_add_driver(ReportList *reports,
             val = RNA_property_int_get_index(&ptr, prop, array_index);
           }
 
-          BLI_snprintf_utf8(expression, expression_maxncpy, "%s%d", dvar_prefix, val);
+          SNPRINTF_UTF8(expression, "%s%d", dvar_prefix, val);
         }
         else if (proptype == PROP_FLOAT) {
           if (!array) {
@@ -480,11 +478,11 @@ int ANIM_add_driver(ReportList *reports,
             fval = RNA_property_float_get_index(&ptr, prop, array_index);
           }
 
-          BLI_snprintf_utf8(expression, expression_maxncpy, "%s%.3f", dvar_prefix, fval);
-          BLI_str_rstrip_float_zero(expression, '\0');
+          SNPRINTF_UTF8(expression, "%s%.3f", dvar_prefix, fval);
+          BLI_str_rstrip_float_zero(expression.data(), '\0');
         }
         else if (flag & CREATEDRIVER_WITH_DEFAULT_DVAR) {
-          BLI_strncpy_utf8(expression, "var", expression_maxncpy);
+          STRNCPY_UTF8(expression, "var");
         }
       }
 
@@ -529,7 +527,7 @@ bool ANIM_remove_driver(ID *id, const char rna_path[], int array_index)
 
   /* Step through all drivers, removing all of those with the same RNA path. */
   bool any_driver_removed = false;
-  FCurve *fcu_iter = static_cast<FCurve *>(adt->drivers.first);
+  FCurve *fcu_iter = adt->drivers.first();
   FCurve *fcu;
   while ((fcu = BKE_fcurve_iter_step(fcu_iter, rna_path)) != nullptr) {
     /* Store the next fcurve for looping. */
@@ -661,11 +659,11 @@ static ListBaseT<DriverVar> driver_vars_copybuf = {nullptr, nullptr};
 void ANIM_driver_vars_copybuf_free()
 {
   /* Free the driver variables kept in the buffer */
-  if (driver_vars_copybuf.first) {
+  if (driver_vars_copybuf.first_) {
     DriverVar *dvar, *dvarn;
 
     /* Free variables (and any data they use) */
-    for (dvar = static_cast<DriverVar *>(driver_vars_copybuf.first); dvar; dvar = dvarn) {
+    for (dvar = driver_vars_copybuf.first(); dvar; dvar = dvarn) {
       dvarn = dvar->next;
       driver_free_variable(&driver_vars_copybuf, dvar);
     }
@@ -727,7 +725,7 @@ bool ANIM_driver_vars_paste(ReportList *reports, FCurve *fcu, bool replace)
     DriverVar *dvar, *dvarn;
 
     /* Free all existing vars first - We aren't retaining anything */
-    for (dvar = static_cast<DriverVar *>(driver->variables.first); dvar; dvar = dvarn) {
+    for (dvar = driver->variables.first(); dvar; dvar = dvarn) {
       dvarn = dvar->next;
       driver_free_variable_ex(driver, dvar);
     }
@@ -736,18 +734,18 @@ bool ANIM_driver_vars_paste(ReportList *reports, FCurve *fcu, bool replace)
   }
 
   /* 3) Add new vars */
-  if (driver->variables.last) {
-    DriverVar *last = static_cast<DriverVar *>(driver->variables.last);
-    DriverVar *first = static_cast<DriverVar *>(tmp_list.first);
+  if (driver->variables.last()) {
+    DriverVar *last = driver->variables.last();
+    DriverVar *first = tmp_list.first();
 
     last->next = first;
     first->prev = last;
 
-    driver->variables.last = tmp_list.last;
+    driver->variables.last_ = tmp_list.last();
   }
   else {
-    driver->variables.first = tmp_list.first;
-    driver->variables.last = tmp_list.last;
+    driver->variables.first_ = tmp_list.first_;
+    driver->variables.last_ = tmp_list.last();
   }
 
   /* since driver variables are cached, the expression needs re-compiling too */
@@ -1031,7 +1029,7 @@ static wmOperatorStatus add_driver_button_invoke(bContext *C,
 
     /* 2) Show editing panel for setting up this driver */
     /* TODO: Use a different one from the editing popover, so we can have the single/all toggle? */
-    ui::popover_panel_invoke(C, "GRAPH_PT_drivers_popover", true, op->reports);
+    ui::popover_panel_invoke(C, "GRAPH_PT_drivers_popover", true, false, op->reports);
   }
 
   return OPERATOR_INTERFACE;
@@ -1116,7 +1114,7 @@ static wmOperatorStatus edit_driver_button_exec(bContext *C, wmOperator *op)
   ui::context_active_but_prop_get(C, &ptr, &prop, &index);
 
   if (ptr && ptr.has_owner_id() && prop) {
-    ui::popover_panel_invoke(C, "GRAPH_PT_drivers_popover", true, op->reports);
+    ui::popover_panel_invoke(C, "GRAPH_PT_drivers_popover", true, false, op->reports);
   }
 
   return OPERATOR_INTERFACE;

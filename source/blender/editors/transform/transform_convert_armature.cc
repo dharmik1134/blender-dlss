@@ -111,7 +111,7 @@ static void update_deg_with_temporary_ik(Main *bmain, Object *ob)
 
 static bKinematicConstraint *has_targetless_ik(bPoseChannel *pchan)
 {
-  bConstraint *con = static_cast<bConstraint *>(pchan->constraints.first);
+  bConstraint *con = pchan->constraints.first();
 
   for (; con; con = con->next) {
     if (con->type == CONSTRAINT_TYPE_KINEMATIC && (con->flag & CONSTRAINT_OFF) == 0 &&
@@ -276,8 +276,7 @@ static short pose_grab_with_ik(Main *bmain, Object *ob)
     if (BKE_pose_is_bonecoll_visible(arm, &pchan)) {
       if ((pchan.flag & POSE_SELECTED) || (pchan_bone->flag & BONE_TRANSFORM_MIRROR)) {
         /* Rule: no IK for solitary (unconnected) bones. */
-        for (bonec = static_cast<Bone *>(pchan_bone->childbase.first); bonec; bonec = bonec->next)
-        {
+        for (bonec = pchan_bone->childbase.first(); bonec; bonec = bonec->next) {
           if (bonec->flag & BONE_CONNECTED) {
             break;
           }
@@ -571,14 +570,14 @@ static void add_pose_transdata(
   }
 
   /* Store reference to first constraint. */
-  td->con = static_cast<bConstraint *>(pchan->constraints.first);
+  td->con = pchan->constraints.first();
 }
 
 static void free_pose_transdata(TransInfo *t, TransDataContainer *tc, TransCustomData *custom_data)
 {
   /* Free any data in custom_data->data. */
   if (custom_data->data != nullptr) {
-    MEM_delete_void(custom_data->data);
+    MEM_delete(static_cast<PoseInitData_Mirror *>(custom_data->data));
     custom_data->data = nullptr;
   }
 
@@ -1461,6 +1460,7 @@ static void recalcData_pose(TransInfo *t)
     }
   }
   else {
+    Set<Object *> motionpath_updates;
     FOREACH_TRANS_DATA_CONTAINER (t, tc) {
       Object *ob = tc->poseobj;
       bPose *pose = ob->pose;
@@ -1492,7 +1492,22 @@ static void recalcData_pose(TransInfo *t)
         autokeyframe_pose(t->context, t->scene, ob, targetless_ik, t->mode, t->data_len_all > 1);
       }
 
+      if (motionpath_need_update_pose(t->scene, ob)) {
+        motionpath_updates.add(ob);
+        /* We have to tag the pose for recalc so `animviz_build_motionpath_targets` will gather the
+         * targets. */
+        ob->pose->avs.recalc |= ANIMVIZ_RECALC_PATHS;
+      }
+
       DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
+    }
+    if (!motionpath_updates.is_empty()) {
+      Depsgraph *evaluated_dg = CTX_data_ensure_evaluated_depsgraph(t->context);
+      Vector<MPathTarget> targets;
+      for (Object *ob : motionpath_updates) {
+        animviz_build_motionpath_targets(ob, targets);
+      }
+      animviz_update_motionpath_preview(*evaluated_dg, targets);
     }
   }
 }
@@ -1648,7 +1663,7 @@ static void pose_grab_with_ik_clear(Main *bmain, Object *ob)
     pchan.constflag &= ~(PCHAN_HAS_IK | PCHAN_HAS_NO_TARGET);
 
     /* Remove all temporary IK-constraints added. */
-    for (con = static_cast<bConstraint *>(pchan.constraints.first); con; con = next) {
+    for (con = pchan.constraints.first(); con; con = next) {
       next = con->next;
       if (con->type == CONSTRAINT_TYPE_KINEMATIC) {
         data = static_cast<bKinematicConstraint *>(con->data);
@@ -1748,12 +1763,22 @@ static void special_aftertrans_update__pose(bContext *C, TransInfo *t)
 
       if (t->mode != TFM_DUMMY && motionpath_need_update_pose(t->scene, ob)) {
         motionpath_updates.add(ob);
+        ob->pose->avs.recalc |= ANIMVIZ_RECALC_PATHS;
       }
     }
+    /* This needs to happen before the call to `ED_pose_recalculate_paths` because that clears the
+     * `ANIMVIZ_RECALC_PATHS` flag which makes the `animviz_build_motionpath_targets` find no
+     * targets. */
+    Vector<MPathTarget> targets;
+    for (Object *ob : motionpath_updates) {
+      animviz_build_motionpath_targets(ob, targets);
+    }
+    animviz_clear_motionpath_preview(targets);
+
     if (!canceled) {
       /* Update motion paths once for all transformed bones in an object. */
       for (Object *ob : motionpath_updates) {
-        ED_pose_recalculate_paths(C, t->scene, ob, ANIMVIZ_CALC_RANGE_CHANGED);
+        ED_pose_recalculate_paths(C, t->scene, ob);
       }
     }
   }

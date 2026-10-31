@@ -120,7 +120,7 @@ void BKE_main_clear(Main &bmain)
     ListBaseT<ID> *lb = lbarray[a];
     ID *id, *id_next;
 
-    for (id = static_cast<ID *>(lb->first); id != nullptr; id = id_next) {
+    for (id = lb->first(); id != nullptr; id = id_next) {
       id_next = static_cast<ID *>(id->next);
 #if 1
       BKE_id_free_ex(&bmain, id, free_flag, false);
@@ -487,12 +487,12 @@ void BKE_main_merge(Main *bmain_dst,
    * absolute if destination bmain has no filepath. */
   if (bmain_src->filepath[0] != '\0') {
     char dir_src[FILE_MAXDIR];
-    BLI_path_split_dir_part(bmain_src->filepath, dir_src, sizeof(dir_src));
+    BLI_path_split_dir_part(bmain_src->filepath, dir_src);
     BLI_path_normalize_native(dir_src);
 
     if (bmain_dst->filepath[0] != '\0') {
       char dir_dst[FILE_MAXDIR];
-      BLI_path_split_dir_part(bmain_dst->filepath, dir_dst, sizeof(dir_dst));
+      BLI_path_split_dir_part(bmain_dst->filepath, dir_dst);
       BLI_path_normalize_native(dir_dst);
       BKE_bpath_relative_rebase(bmain_src, dir_src, dir_dst, reports.reports);
     }
@@ -507,7 +507,7 @@ void BKE_main_merge(Main *bmain_dst,
       /* Set the packed ID's library back to the regular library, so that the call to
        * #BKE_libblock_management_main_add() later in that function can select or create a suitable
        * archive library for it in `bmain_dst`. */
-      id_iter_src->lib = id_iter_src->lib->archive_parent_library;
+      bke::id::id_lib_set(*id_iter_src, id_iter_src->lib->archive_parent_library);
     }
     /* Libraries need to be remapped:
      *  - _After_ removing IDs from the old source Main, to ensure that they get properly removed
@@ -599,7 +599,7 @@ void BKE_main_merge_as_archive_library(Main &bmain_dst,
   /* Remove IDs from the source Main and assign them to the external library namespace. */
   for (ID *id : ids_to_move) {
     BKE_libblock_management_main_remove(&bmain_src, id);
-    id->lib = &dst_external_library;
+    bke::id::id_lib_set(*id, &dst_external_library);
 
     /* Consider these IDs as directly linked and packed. */
     id->flag |= ID_FLAG_LINKED_AND_PACKED;
@@ -607,13 +607,11 @@ void BKE_main_merge_as_archive_library(Main &bmain_dst,
     /* Need to tag embedded IDs as well. */
     bNodeTree *ntree = bke::node_tree_from_id(id);
     if (ntree != nullptr) {
-      ntree->id.lib = &dst_external_library;
       ntree->id.flag |= ID_FLAG_LINKED_AND_PACKED;
     }
     if (id->id_type() == ID_SCE) {
       Collection *master_collection = (id_cast<Scene *>(id))->master_collection;
       if (master_collection != nullptr) {
-        master_collection->id.lib = &dst_external_library;
         master_collection->id.flag |= ID_FLAG_LINKED_AND_PACKED;
       }
     }
@@ -831,7 +829,7 @@ MainLibraryWeakReferenceMap *BKE_main_library_weak_reference_create(Main *bmain)
 
   ListBaseT<ID> *lb;
   FOREACH_MAIN_LISTBASE_BEGIN (bmain, lb) {
-    ID *id_iter = static_cast<ID *>(lb->first);
+    ID *id_iter = lb->first();
     if (id_iter == nullptr) {
       continue;
     }
@@ -841,7 +839,8 @@ MainLibraryWeakReferenceMap *BKE_main_library_weak_reference_create(Main *bmain)
     BLI_assert(BKE_idtype_idcode_is_linkable(id_iter->id_type()));
 
     FOREACH_MAIN_LISTBASE_ID_BEGIN (lb, id_iter) {
-      if (id_iter->library_weak_reference == nullptr) {
+      /* Only local IDs can be reused, not linked editable assets. */
+      if (id_iter->library_weak_reference == nullptr || ID_IS_LINKED(id_iter)) {
         continue;
       }
       const LibWeakRefKey key{id_iter->library_weak_reference->library_filepath,
@@ -944,6 +943,9 @@ ID *BKE_main_library_weak_reference_find(Main *bmain,
 
   ListBaseT<ID> *id_list = which_libbase(bmain, GS(library_id_name));
   for (ID &existing_id : *id_list) {
+    if (ID_IS_LINKED(&existing_id)) {
+      continue;
+    }
     if (!(existing_id.library_weak_reference &&
           STREQ(existing_id.library_weak_reference->library_id_name, library_id_name)))
     {
@@ -1243,7 +1245,7 @@ MainAllIDsIterator &MainAllIDsIterator::operator++()
      * constructor case). */
     ListBaseT<ID> *lb_ids = lbarray_[size_t(curr_lbarray_index_)];
     if (lb_ids && !lb_ids->is_empty()) {
-      curr_id_ = static_cast<ID *>(lb_ids->first);
+      curr_id_ = lb_ids->first();
       return *this;
     }
   }
@@ -1276,7 +1278,7 @@ MainAllIDsIterator &MainAllIDsIterator::operator--()
      * constructor case). */
     ListBaseT<ID> *lb_ids = lbarray_[size_t(curr_lbarray_index_)];
     if (lb_ids && !lb_ids->is_empty()) {
-      curr_id_ = static_cast<ID *>(lb_ids->last);
+      curr_id_ = lb_ids->last();
       return *this;
     }
   }
