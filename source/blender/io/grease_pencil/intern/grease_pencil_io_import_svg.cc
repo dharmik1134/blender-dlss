@@ -615,7 +615,7 @@ bool SVGImporter::read(StringRefNull filepath)
   /* ThorVG parses SVG at a fixed 96 DPI and reports coordinates in pixels. */
   constexpr float px_to_mm = 25.4f / 96.0f;
   /* Overall scale for SVG coordinates in millimeters. */
-  const float svg_scale = 0.001f / px_to_mm * scene_unit_scale * params_.scale;
+  const float svg_scale = 0.001f * px_to_mm / scene_unit_scale * params_.scale;
   /* Grease pencil is rotated 90 degrees in X axis by default. */
   const float4x4 transform = math::scale(
       math::from_rotation<float4x4>(math::EulerXYZ(DEG2RAD(-90), 0, 0)), float3(svg_scale));
