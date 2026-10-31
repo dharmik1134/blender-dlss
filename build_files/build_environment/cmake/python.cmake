@@ -165,6 +165,9 @@ else()
       export py_cv_module__curses="n/a" &&
       export py_cv_module__curses_panel="n/a"
     )
+    string(REPLACE "-Wl,--no-undefined" "" PYTHON_CONFIGURE_ENV "${PYTHON_CONFIGURE_ENV}")
+    string(REPLACE "-Wl,--fatal-warnings" "" PYTHON_CONFIGURE_ENV "${PYTHON_CONFIGURE_ENV}")
+
 
     # MUSL
     set(PYTHON_CONFIGURE_ENV
@@ -184,7 +187,8 @@ else()
       export export ac_cv_func_timegm=yes &&
       export ac_cv_func_clock=yes &&
       export ac_cv_func_fork=yes &&
-      export ac_cv_func_sysconf=yes
+      export ac_cv_func_sysconf=yes &&
+      export ac_cv_func_lchmod=no
     )
   else()
     set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV})
@@ -243,28 +247,28 @@ else()
         -i ${PATCH_DIR}/python_android_pkgconfig.diff
     )
   elseif(OHOS)
+    set(DUMMY_TUPLE ${OHOS_LLVM})
+    string(REPLACE "ohos" "musl" DUMMY_TUPLE ${DUMMY_TUPLE})
+
     set(PYTHON_CONFIGURE_EXTRA_ARGS
       ${PYTHON_CONFIGURE_EXTRA_ARGS}
+      --host=${DUMMY_TUPLE}
       --build=${BUILD_MACHINE_TRIPLE}
       --with-build-python=${PYTHON_BINARY}
       # Build `libpython` as a shared library, for extension modules to properly load as Android doesn't resolve
       # their dangling symbols against a statically linked interpreter (even if RTLD_GLOBAL is used).
       # See the Linkage section of PEP 738 (Android platform support) for more details.
       --enable-shared
-      #--disable-shared
       #--enable-static
       --disable-ipv6
-      --with-stdlib-module-_curses=disabled
-      --with-stdlib-module-_curses_panel=disabled
-      --with-libs="-lpython3.13"
+      #--with-libs="-lpython3.13"
     )
+    #string(REPLACE "-musl" "-android" PYTHON_CONFIGURE_EXTRA_ARGS ${PYTHON_CONFIGURE_EXTRA_ARGS})
 
     set(PYTHON_CFLAGS "${PYTHON_CFLAGS} $ENV{CFLAGS}")
-    set(PYTHON_LDFLAGS "-Wl,--allow-shlib-undefined -Wl,--unresolved-symbols=ignore-all ${PYTHON_LDFLAGS} $ENV{LDFLAGS}")
-
-    # ugly!
-    string(REPLACE "-Wl,-z,defs" "" CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS}")
-    string(REPLACE "-Wl,--no-undefined" "" CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS}")
+    set(PYTHON_LDFLAGS "${PYTHON_LDFLAGS} $ENV{LDFLAGS} -Wl,--allow-shlib-undefined -Wl,--unresolved-symbols=ignore-all")
+    string(REPLACE "-Wl,--no-undefined" "" PYTHON_LDFLAGS "${PYTHON_LDFLAGS}")
+    string(REPLACE "-Wl,--fatal-warnings" "" PYTHON_LDFLAGS "${PYTHON_LDFLAGS}")
 
     set(PYTHON_PATCH
       ${PATCH_CMD} -p 1 -d
@@ -351,7 +355,7 @@ ${LIBDIR}/ssl/lib64/pkgconfig:${LIBDIR}/lzma/lib/pkgconfig:${LIBDIR}/zlib/share/
 
     BUILD_COMMAND ${PYTHON_CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/python/src/external_python/ &&
-      make -j${MAKE_THREADS}
+      make #-j${MAKE_THREADS}
 
     INSTALL_COMMAND ${PYTHON_CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/python/src/external_python/ &&

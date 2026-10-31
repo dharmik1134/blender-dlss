@@ -13,18 +13,22 @@ if(UNIX AND NOT APPLE AND NOT OHOS)
   endif()
 elseif(OHOS)
   # Undoing the above
-  set(BZIP2_CFLAGS $ENV{CFLAGS})
-  set(BZIP2_LDFLAGS $ENV{LDFLAGS})
+  #set(BZIP2_CFLAGS ${CMAKE_C_FLAGS} $ENV{CFLAGS} --target=${OHOS_LLVM})
+  #set(BZIP2_LDFLAGS ${CMAKE_LD_FLAGS} $ENV{LDFLAGS} --target=${OHOS_LLVM})
 endif()
 
-set(BZIP2_MAKE_EXTRA_FLAGS "")
+set(BZIP2_MAKE_FLAGS "")
 set(BZIP2_MAKE_TARGET "") # Implicit `all`.
 if(ANDROID OR OHOS)
   # Override compiler from Android CMake toolchain file.
-  set(BZIP2_MAKE_EXTRA_FLAGS ${BZIP2_MAKE_FLAGS} CC=${CMAKE_C_COMPILER} AR=${CMAKE_AR} RANLIB=${CMAKE_RANLIB})
+  set(BZIP2_MAKE_FLAGS CC=${CMAKE_C_COMPILER} AR=${CMAKE_AR} RANLIB=${CMAKE_RANLIB})
 
   # Skip testing phase, which would otherwise try to run the cross-compiled bzip2 executable on the wrong arch.
   set(BZIP2_MAKE_TARGET libbz2.a bzip2 bzip2recover)
+endif()
+
+if (NOT OHOS)
+  set(BZIP2_MAKE_FLAGS CFLAGS=${BZIP2_CFLAGS} LDFLAGS=${BZIP2_LDFLAGS} ${BZIP2_MAKE_FLAGS})
 endif()
 
 ExternalProject_Add(external_bzip2
@@ -36,7 +40,8 @@ ExternalProject_Add(external_bzip2
 
   BUILD_COMMAND ${CONFIGURE_ENV} &&
     cd ${BUILD_DIR}/bzip2/src/external_bzip2/ &&
-    make CFLAGS=${BZIP2_CFLAGS} LDFLAGS=${BZIP2_LDFLAGS} ${BZIP2_MAKE_EXTRA_FLAGS} -j${MAKE_THREADS} ${BZIP2_MAKE_TARGET}
+    make ${BZIP2_MAKE_FLAGS} -j${MAKE_THREADS} ${BZIP2_MAKE_TARGET}
+#    make CFLAGS=${BZIP2_CFLAGS} LDFLAGS=${BZIP2_LDFLAGS} ${BZIP2_MAKE_EXTRA_FLAGS} -j${MAKE_THREADS} ${BZIP2_MAKE_TARGET}
 
   INSTALL_COMMAND ${CONFIGURE_ENV} &&
     cd ${BUILD_DIR}/bzip2/src/external_bzip2/ &&
