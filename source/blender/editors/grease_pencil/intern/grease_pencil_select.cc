@@ -125,8 +125,8 @@ bool apply_mask_as_selection(bke::CurvesGeometry &curves,
   }
 
   if (selection_domain == bke::AttrDomain::Curve) {
-    Span<StringRef> selection_attribute_names = ed::curves::get_curves_selection_attribute_names(
-        curves);
+    const Span<StringRef> selection_attribute_names =
+        ed::curves::get_curves_selection_attribute_names(curves);
     for (const int i : selection_attribute_names.index_range()) {
       bke::GSpanAttributeWriter writer = ed::curves::ensure_selection_attribute(
           curves, selection_domain, bke::AttrType::Bool, selection_attribute_names[i]);
