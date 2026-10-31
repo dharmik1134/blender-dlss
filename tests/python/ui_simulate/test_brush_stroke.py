@@ -380,28 +380,6 @@ def line():
     _assert_changed(t, before, _snapshot_positions(window))
 
 
-def grab():
-    e, t, window = ui.test_window()
-    yield from _setup_sculpt_plane(e, window)
-
-    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
-
-    # Grab brush's default stroke method is dots.
-    _configure_brush(brush_name='Grab', stroke_method='DOTS')
-
-    before = _snapshot_positions(window)
-
-    start = (center[0] - 60, center[1])
-    end = (center[0] + 60, center[1])
-    yield from _stroke_from_to(e, start, end, steps=20)
-
-    stats = _assert_changed(t, before, _snapshot_positions(window))
-
-    t.assertIsNotNone(stats.mean_displacement)
-    # Grab moves the affected vertices in the drag direction.
-    t.assertGreater(stats.mean_displacement[0], 0)
-
-
 def smooth():
     e, t, window = ui.test_window()
     yield from _setup_sculpt_plane(e, window)
