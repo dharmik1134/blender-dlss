@@ -18,6 +18,7 @@
 #include "BLI_uuid.hh"
 
 #include "BKE_blender_project.hh"
+#include "BKE_global.hh"
 #include "BKE_preferences.h"
 
 #include "DNA_asset_types.h"
@@ -190,7 +191,6 @@ struct TomlProjectVariable {
 static void project_variable_add(BlenderProject *project, TomlProjectVariable project_variable)
 {
   ProjectVariable *new_var = project->new_variable(project_variable.name, project_variable.type);
-
   toml::value value = project_variable.value;
 
   switch (project_variable.type) {
@@ -487,6 +487,18 @@ static toml::ordered_table create_toml_from_blender_project(BlenderProject *proj
 
 }  // namespace bke
 
+void BKE_blender_project_config_autosave(Main *bmain)
+{
+  if (!(U.pref_flag & USER_PREF_FLAG_PROJECT_SAVE)) {
+    return;
+  }
+  const bool is_dirty = BKE_blender_project_read_callback(
+      bmain, [](const bke::BlenderProject *project) { return project && project->is_dirty; });
+  if (is_dirty) {
+    BKE_blender_project_config_file_write(bmain);
+  }
+}
+
 bool BKE_blender_project_config_file_write(Main *bmain)
 {
   bke::BlenderProject *project = BKE_blender_project_get(bmain);
@@ -495,13 +507,13 @@ bool BKE_blender_project_config_file_write(Main *bmain)
     return false;
   }
   /* Create the directory for new projects. */
-  const std::string config_dir = project->get_root_path() + SEP_STR + ".blender_project";
+  const std::string config_dir = project->get_root_path() + SEP_STR + BLENDER_PROJECT_CONFIG_DIR;
   if (!BLI_dir_create_recursive(config_dir.c_str())) {
     CLOG_ERROR(&LOG, "Failed to create project config directory '%s'", config_dir.c_str());
     return false;
   }
 
-  std::string toml_path = config_dir + SEP_STR + "project.toml";
+  std::string toml_path = config_dir + SEP_STR + BLENDER_PROJECT_CONFIG_FILE;
 
   toml::ordered_table toml_config = create_toml_from_blender_project(project);
 
@@ -521,6 +533,13 @@ bool BKE_blender_project_config_file_write(Main *bmain)
   }
 
   project->is_dirty = false;
+
+  if (!G.background) {
+    /* Update the recent projects in case the project name changed (or if this is a new project).
+     */
+    BKE_blender_project_recent_update(bmain);
+  }
+
   return true;
 }
 
@@ -530,8 +549,8 @@ bool BKE_blender_project_init_from_root_path(Main *bmain, std::string project_ro
     CLOG_ERROR(&LOG, "Project root path '%s', is not a directory", project_root_path.c_str());
     return false;
   }
-  std::string toml_path = project_root_path + SEP_STR + ".blender_project" + SEP_STR +
-                          "project.toml";
+  std::string toml_path = project_root_path + SEP_STR + BLENDER_PROJECT_CONFIG_DIR + SEP_STR +
+                          BLENDER_PROJECT_CONFIG_FILE;
   if (!BLI_is_file(toml_path.c_str())) {
     CLOG_ERROR(&LOG, "Project has no project.toml file");
     return false;
