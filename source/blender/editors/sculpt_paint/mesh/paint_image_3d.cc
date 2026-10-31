@@ -1801,7 +1801,15 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
 
   node_mask.foreach_index(
       [&](const int i) {
-        calc_pixel_factors(depsgraph, ob, paint_settings.paint, brush, image_data, mask_data, (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0,nodes[i], pixel_nodes[i]);
+        calc_pixel_factors(depsgraph,
+                           ob,
+                           paint_settings.paint,
+                           brush,
+                           image_data,
+                           mask_data,
+                           (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0,
+                           nodes[i],
+                           pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
 

@@ -715,8 +715,13 @@ static void do_brush_action(const Depsgraph &depsgraph,
           depsgraph, image_paint_settings, brush, ob, *mode_data->mask_data, nullptr, node_mask);
       break;
     case IMAGE_PAINT_BRUSH_TYPE_SMEAR: {
-      do_3d_image_smear_brush(
-          depsgraph, image_paint_settings, brush, ob, *mode_data->image_data, mask_data, node_mask);
+      do_3d_image_smear_brush(depsgraph,
+                              image_paint_settings,
+                              brush,
+                              ob,
+                              *mode_data->image_data,
+                              mask_data,
+                              node_mask);
       break;
     }
     default:
