@@ -115,9 +115,9 @@ struct OrderedEdge {
     return (uint64_t(v_low) * 73856093u) ^ (uint64_t(v_high) * 19349663u);
   }
 
-  bool operator==(const OrderedEdge &other) const
+  friend bool operator==(const OrderedEdge &a, const OrderedEdge &b)
   {
-    return v_low == other.v_low && v_high == other.v_high;
+    return a.v_low == b.v_low && a.v_high == b.v_high;
   }
 };
 
