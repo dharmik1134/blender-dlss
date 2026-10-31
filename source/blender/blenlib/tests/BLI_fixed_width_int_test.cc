@@ -109,9 +109,10 @@ TEST(fixed_width_int, Fuzzy)
     {
       const int64_t a = int64_t(rng.get_uint64()) * (rng.get_float() < 0.5f ? -1 : 1);
       const int64_t b = int64_t(rng.get_uint64()) * (rng.get_float() < 0.5f ? -1 : 1);
-      EXPECT_EQ(a + b, int64_t(Int64_8(a) + Int64_8(b)));
-      EXPECT_EQ(a * b, int64_t(Int64_8(a) * Int64_8(b)));
-      EXPECT_EQ(a - b, int64_t(Int64_8(a) - Int64_8(b)));
+      /* Wrap around through unsigned to avoid signed integer overflow. */
+      EXPECT_EQ(int64_t(uint64_t(a) + uint64_t(b)), int64_t(Int64_8(a) + Int64_8(b)));
+      EXPECT_EQ(int64_t(uint64_t(a) * uint64_t(b)), int64_t(Int64_8(a) * Int64_8(b)));
+      EXPECT_EQ(int64_t(uint64_t(a) - uint64_t(b)), int64_t(Int64_8(a) - Int64_8(b)));
       EXPECT_EQ(a < b, Int64_8(a) < Int64_8(b));
       EXPECT_EQ(a > b, Int64_8(a) > Int64_8(b));
       EXPECT_EQ(a <= b, Int64_8(a) <= Int64_8(b));

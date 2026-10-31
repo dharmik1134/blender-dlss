@@ -189,7 +189,7 @@ template<typename T> class Span {
   {
     BLI_assert(n >= 0);
     const int64_t new_size = std::max<int64_t>(0, size_ - n);
-    return Span(data_ + n, new_size);
+    return Span(data_ + (size_ - new_size), new_size);
   }
 
   /**
@@ -635,7 +635,7 @@ template<typename T> class MutableSpan {
   {
     BLI_assert(n >= 0);
     const int64_t new_size = std::max<int64_t>(0, size_ - n);
-    return MutableSpan(data_ + n, new_size);
+    return MutableSpan(data_ + (size_ - new_size), new_size);
   }
 
   /**

@@ -285,6 +285,10 @@ static double op_mul(double a, double b)
   return a * b;
 }
 
+/* Division by zero gives inf or nan, detected through floating point exceptions. */
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((no_sanitize("float-divide-by-zero")))
+#endif
 static double op_div(double a, double b)
 {
   return a / b;

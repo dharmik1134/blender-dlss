@@ -228,6 +228,10 @@ inline void interpolate_nearest_fl(
  */
 [[nodiscard]] inline int32_t wrap_coord(float u, int32_t size)
 {
+  /* Casting inf, NaN and values beyond 2^32 to integer is undefined behavior. */
+  if (!(std::abs(u) < 4294967296.0f)) {
+    return 0;
+  }
   if (u < 0) {
     int32_t x = int(uint32_t(-floor(u)) % uint32_t(size));
     return x ? size - x : 0;

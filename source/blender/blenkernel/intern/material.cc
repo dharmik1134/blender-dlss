@@ -1386,7 +1386,9 @@ void BKE_object_material_from_eval_data(Main *bmain, Object *ob_orig, const ID *
 
   /* Remove old materials from original geometry. */
   for (int i = 0; i < *orig_totcol; i++) {
-    id_us_min(&(*orig_mat)[i]->id);
+    if (Material *material = (*orig_mat)[i]) {
+      id_us_min(&material->id);
+    }
   }
   MEM_SAFE_DELETE(*orig_mat);
 

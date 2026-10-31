@@ -65,7 +65,10 @@ struct MemoryBufferWriter : public Filesystem::IOProxy {
     if (end > buffer.size()) {
       buffer.resize(end);
     }
-    memcpy(buffer.data() + offset, buf, size);
+    /* Avoid memcpy with null pointer, OIIO may write zero bytes. */
+    if (size > 0) {
+      memcpy(buffer.data() + offset, buf, size);
+    }
     return size;
   }
 

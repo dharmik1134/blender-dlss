@@ -422,6 +422,11 @@ void interpolate_bilinear_fl(
 
 uchar4 interpolate_bilinear_wrap_byte(const uchar *buffer, int width, int height, float u, float v)
 {
+  /* Infinite or NaN coordinates give NaN weights, which can't be cast to integer. */
+  if (!std::isfinite(u) || !std::isfinite(v)) {
+    return uchar4(0);
+  }
+
   int x1 = wrap_coord(u, width);
   int x2 = wrap_coord(u + 1, width);
   int y1 = wrap_coord(v, height);
