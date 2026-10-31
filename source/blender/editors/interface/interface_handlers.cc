@@ -859,6 +859,7 @@ static void color_snap_hue(const eSnapType snap, float *r_hue)
   const float snap_increment = (snap == SNAP_ON_SMALL) ? 24 : 12;
   BLI_assert(snap != SNAP_OFF);
   *r_hue = roundf((*r_hue) * snap_increment) / snap_increment;
+  *r_hue = math::fract(*r_hue);
 }
 
 /** \} */
