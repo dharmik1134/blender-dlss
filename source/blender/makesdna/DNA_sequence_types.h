@@ -1044,7 +1044,7 @@ struct PitchModifierData {
   ePitchMode mode = PITCH_MODE_SEMITONES;
   int semitones = 0;
   int cents = 0;
-  float ratio = 0;
+  float ratio = 1.0f;
   char preserve_formant = 0;
   char _pad[3] = {};
   ePitchQuality quality = PITCH_QUALITY_HIGH;
@@ -1052,9 +1052,9 @@ struct PitchModifierData {
 
 struct EchoModifierData {
   StripModifierData modifier;
-  float delay = 0;
-  float feedback = 0;
-  float mix = 0;
+  float delay = 1.0f;
+  float feedback = 0.5f;
+  float mix = 0.5f;
   char _pad[4] = {};
 };
 
