@@ -123,12 +123,57 @@ void OSLManager::device_update_pre(Device * /*device*/, Scene *scene)
   /* set texture system (only on CPU devices, since GPU devices cannot use OIIO) */
   if (scene->shader_manager->use_osl()) {
     /* add special builtin texture types */
-    foreach_render_services([](OSLRenderServices *services) {
-      services->textures.insert(OSLUStringHash("@ao"), OSLTextureHandle(OSLTextureHandleType::AO));
-      services->textures.insert(OSLUStringHash("@bevel"),
+    const ImageManager *image_manager = scene->image_manager.get();
+    foreach_render_services([image_manager](OSLRenderServices *services) {
+      services->textures.insert({OSLUStringHash("@ao"), image_manager},
+                                OSLTextureHandle(OSLTextureHandleType::AO));
+      services->textures.insert({OSLUStringHash("@bevel"), image_manager},
                                 OSLTextureHandle(OSLTextureHandleType::BEVEL));
     });
   }
+}
+
+static void optimize_group(OSL::ShadingSystem *ss,
+                           ImageManager *image_manager,
+                           OSL::ShaderGroup *group)
+{
+  /* Shading context for this group only, as it can't be shared between threads. It
+   * identifies the image manager in #OSLRenderServices::get_texture_handle(). */
+  OSLRenderServices *services = static_cast<OSLRenderServices *>(ss->renderer());
+  OSL::PerThreadInfo *thread_info = ss->create_thread_info();
+  OSL::ShadingContext *context = ss->get_context(thread_info);
+  services->image_manager_add(context, image_manager);
+
+  ss->optimize_group(group, context, true);
+
+  services->image_manager_remove(context);
+  ss->release_context(context);
+  ss->destroy_thread_info(thread_info);
+}
+
+static void optimize_group(TaskPool &pool,
+                           OSL::ShadingSystem *ss,
+                           ImageManager *image_manager,
+                           const OSL::ShaderGroupRef &group_ref)
+{
+  if (!group_ref) {
+    return;
+  }
+
+  /* Workaround #156348: depending on the system-wide `libgcc` version, EH frames
+   * registered and de-registered during OSL JIT might leave the process in a bad state.
+   * There is a bug report about it in the gcc:
+   * https://gcc.gnu.org/bugzilla/show_bug.cgi?id=119151
+   *
+   * Note that it is the runtime libgcc version that matters, as it is linked dynamically.
+   */
+  OSL::ShaderGroup *group = group_ref.get();
+#  if defined(_WIN32) || defined(__APPLE__)
+  pool.push([ss, image_manager, group]() { optimize_group(ss, image_manager, group); });
+#  else
+  optimize_group(ss, image_manager, group);
+  (void)pool;
+#  endif
 }
 
 void OSLManager::device_update_post(Device *device,
@@ -227,27 +272,32 @@ void OSLManager::device_update_post(Device *device,
      */
     const thread_scoped_lock lock(ss_shared_mutex);
 
-    /* Set current image manager during the lock, so that there is no conflict with other shader
-     * manager instances.
+    /* Only optimize the groups of this scene, with its own image manager for texture handles.
+     * The shading system is shared with other sessions, which optimize their own groups.
      *
-     * It is used in "OSLRenderServices::get_texture_handle" called during optimization below to
-     * load images for the GPU. */
-    OSLRenderServices::image_manager = scene->image_manager.get();
+     * Isolate to avoid running tasks that wait for the lock held by this thread. */
+    ImageManager *image_manager = scene->image_manager.get();
+    isolate_task([&]() {
+      TaskPool pool;
 
-    foreach_shading_system([](OSL::ShadingSystem *ss) {
-    /* Workaround #156348: depending on the system-wide `libgcc` version, EH frames registered and
-     * de-registered during OSL JIT might leave the process in a bad state. There is a bug report
-     * about it in the gcc: https://gcc.gnu.org/bugzilla/show_bug.cgi?id=119151
-     *
-     * Note that it is the runtime libgcc version that matters, as it is linked dynamically. */
-#  if defined(_WIN32) || defined(__APPLE__)
-      ss->optimize_all_groups();
-#  else
-      ss->optimize_all_groups(1);
-#  endif
+      foreach_osl_device(device, [&](Device *sub_device, OSLGlobals *og) {
+        const auto ss_it = ss_map.find(sub_device->info.type);
+        if (ss_it == ss_map.end()) {
+          return;
+        }
+        OSL::ShadingSystem *ss = ss_it->second.get();
+        for (const vector<OSL::ShaderGroupRef> *states :
+             {&og->surface_state, &og->volume_state, &og->displacement_state, &og->bump_state})
+        {
+          for (const OSL::ShaderGroupRef &group_ref : *states) {
+            optimize_group(pool, ss, image_manager, group_ref);
+          }
+        }
+        optimize_group(pool, ss, image_manager, og->camera_state);
+      });
+
+      pool.wait_work();
     });
-
-    OSLRenderServices::image_manager = nullptr;
   }
 
   /* Load OSL kernels on changes to shaders, or when main kernels got reloaded. */
@@ -284,7 +334,7 @@ void OSLManager::device_free(Device *device, DeviceScene * /*dscene*/, Scene *sc
    * the image manager may get destroyed next. */
   foreach_render_services([scene](OSLRenderServices *services) {
     for (auto it = services->textures.begin(); it != services->textures.end();) {
-      if (it->second.handle.get_manager() == scene->image_manager.get()) {
+      if (it->first.image_manager == scene->image_manager.get()) {
         /* Don't lock again, since the iterator already did so. */
         services->textures.erase(it->first, false);
         it.clear();
@@ -1565,7 +1615,8 @@ void OSLCompiler::parameter_texture(const char *name, const ImageHandle &handle)
    * to get handle again. Note that this name must be unique between multiple
    * render sessions as the render services are shared. */
   const ustring filename(string_printf("@svm%d", texture_shared_unique_id++).c_str());
-  services->textures.insert(OSLUStringHash(filename), OSLTextureHandle(handle));
+  services->textures.insert({OSLUStringHash(filename), scene->image_manager.get()},
+                            OSLTextureHandle(handle));
   parameter(name, filename);
 }
 
@@ -1573,7 +1624,7 @@ void OSLCompiler::parameter_texture_ies(const char *name, const int svm_slot)
 {
   /* IES light textures stored in SVM. */
   const ustring filename(string_printf("@svm%d", texture_shared_unique_id++).c_str());
-  services->textures.insert(OSLUStringHash(filename),
+  services->textures.insert({OSLUStringHash(filename), scene->image_manager.get()},
                             OSLTextureHandle(OSLTextureHandleType::IES, svm_slot));
   parameter(name, filename);
 }
