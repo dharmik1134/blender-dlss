@@ -20,6 +20,8 @@
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
 
+#include "ED_undo.hh"
+
 #include "NOD_geometry_nodes_modal_events.hh"
 
 #include "RNA_access.hh"
@@ -447,14 +449,15 @@ class BuiltinEventItem : public ui::AbstractTreeViewItem {
 
 /** An event that the edited node group defines itself. */
 class ToolEventItem : public ui::AbstractTreeViewItem {
+  bNodeTree &tree_;
   GeometryNodeAssetTraits &traits_;
   int event_index_;
 
  public:
-  ToolEventItem(GeometryNodeAssetTraits &traits, const int event_index)
-      : traits_(traits), event_index_(event_index)
+  ToolEventItem(bNodeTree &tree, const int event_index)
+      : tree_(tree), traits_(*tree.geometry_node_asset_traits), event_index_(event_index)
   {
-    label_ = traits.modal_events[event_index].name;
+    label_ = traits_.modal_events[event_index].name;
   }
 
   void build_row(ui::Layout &row) override
@@ -481,6 +484,26 @@ class ToolEventItem : public ui::AbstractTreeViewItem {
   {
     return !traits_.modal_event_binding_is_active &&
            traits_.active_modal_event_index == event_index_;
+  }
+
+  bool supports_renaming() const override
+  {
+    return !ID_IS_LINKED(&tree_);
+  }
+
+  bool rename(const bContext &C, StringRefNull new_name) override
+  {
+    GeometryNodeToolEvent &event = traits_.modal_events[event_index_];
+    /* Use RNA to make the name unique. */
+    PointerRNA event_ptr = RNA_pointer_create_discrete(
+        &tree_.id, RNA_GeometryNodeToolEvent, &event);
+    PropertyRNA *prop = RNA_struct_find_property(&event_ptr, "name");
+    RNA_property_string_set(&event_ptr, prop, new_name.c_str());
+    RNA_property_update(&const_cast<bContext &>(C), &event_ptr, prop);
+    ED_undo_push(&const_cast<bContext &>(C), "Rename Modal Event");
+    /* Update the label so that the item still matches its new version in the next redraw. */
+    label_ = event.name;
+    return true;
   }
 };
 
@@ -533,7 +556,7 @@ class ToolEventsView : public ui::AbstractTreeView {
       if (first.tree == &tree_) {
         GeometryNodeAssetTraits &traits = *tree_.geometry_node_asset_traits;
         const int event_index = int(first.event - traits.modal_events);
-        event_item = &this->add_tree_item<ToolEventItem>(traits, event_index);
+        event_item = &this->add_tree_item<ToolEventItem>(tree_, event_index);
         for (const int i : IndexRange(first.event->bindings_num)) {
           event_item->add_tree_item<ToolEventBindingItem>(traits, event_index, i);
         }
@@ -681,7 +704,6 @@ static void tool_events_panel_draw(const bContext *C, Panel *panel)
   }
 
   PointerRNA event_ptr = RNA_pointer_create_discrete(&tree.id, RNA_GeometryNodeToolEvent, &event);
-  layout.prop(&event_ptr, "name", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.prop(&event_ptr, "type", UI_ITEM_NONE, std::nullopt, ICON_NONE);
   layout.prop(&event_ptr, "description", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
