@@ -6,10 +6,12 @@ import api
 import enum
 import pathlib
 
+
 class BrushType(enum.Enum):
     PAINT_HARD = "Paint Hard"
     # TODO: Reduce total runtime before adding yet another dimension these tests run on to avoid hogging resources
-    #SMEAR = "Smear"
+    # SMEAR = "Smear"
+
 
 class MeshType(enum.IntEnum):
     CUBE = 0
@@ -342,7 +344,11 @@ class TexturePaintBrushTest(api.Test):
     def name(self):
         suffix = "_setup" if self.test_setup else "_stroke"
         return "{}_{}_{}_{}{}".format(
-            self.object_type.name.lower(), self.data_type.name.lower(), self.brush_type.name.lower(), self.dimension, suffix)
+            self.object_type.name.lower(),
+            self.data_type.name.lower(),
+            self.brush_type.name.lower(),
+            self.dimension,
+            suffix)
 
     def category(self):
         return "texture_paint"
@@ -405,7 +411,13 @@ def generate(env):
             for dimension in DIMENSIONS:
                 for data_type in DataType:
                     for brush_type in BrushType:
-                        brush_tests.append(TexturePaintBrushTest(base_filepath, object_type, dimension, data_type, brush_type))
+                        brush_tests.append(
+                            TexturePaintBrushTest(
+                                base_filepath,
+                                object_type,
+                                dimension,
+                                data_type,
+                                brush_type))
                         brush_tests.append(
                             TexturePaintBrushTest(base_filepath, object_type, dimension, data_type, brush_type,
                                                   test_setup=True))
