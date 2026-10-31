@@ -927,7 +927,7 @@ static BooleanResult execute_boolean(const CurveBooleanOpParameters op_params,
     }
   }
 
-  results_all.is_segments_clipping = Array<bool>(results_all.segments.size());
+  results_all.is_segments_clipping = Array<bool>(results_all.segments.size(), false);
   for (const int seg_i : results_all.segments.index_range()) {
     const Segment &segment = results_all.segments[seg_i];
     results_all.is_segments_clipping[seg_i] = is_src_curve_clipping[segment.curve];
