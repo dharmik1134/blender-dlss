@@ -10,6 +10,7 @@
 #pragma once
 
 #include "DNA_listBase.h"
+#include "DNA_scene_types.h"
 
 #include "BLI_index_mask.hh"
 #include "BLI_vector_set.hh"
@@ -364,6 +365,8 @@ void transform_convert_mesh_crazyspace_transdata_set(const float mtx[3][3],
                                                      TransData *r_td);
 void transform_convert_mesh_crazyspace_free(TransMeshDataCrazySpace *r_crazyspace_data);
 
+float *transform_convert_mesh_shell_factor_calc(const TransDataContainer *tc);
+
 Array<TransDataVertSlideVert> transform_mesh_vert_slide_data_create(
     const TransDataContainer *tc, Vector<float3> &r_loc_dst_buffer);
 
@@ -443,6 +446,9 @@ struct TransSeq {
 
   /* Strips that aren't selected, but their position entirely depends on transformed strips. */
   VectorSet<Strip *> time_dependent_strips;
+
+  /* Overlap mode when the transform started, restored if the transform is canceled. */
+  eSeqOverlapMode overlap_mode_orig = SEQ_OVERLAP_OVERWRITE;
 };
 
 bool seq_transform_check_overlap(Span<Strip *> transformed_strips);

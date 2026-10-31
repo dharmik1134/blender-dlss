@@ -20,6 +20,7 @@
 #include "BKE_pointcloud.hh"
 #include "BKE_volume.hh"
 
+#include "BLI_generic_array.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_types.hh"
 #include "BLI_path_utils.hh"
@@ -125,7 +126,7 @@ DiskBlobReader::DiskBlobReader(std::string blobs_dir) : blobs_dir_(std::move(blo
   }
 
   char blob_path[FILE_MAX];
-  BLI_path_join(blob_path, sizeof(blob_path), blobs_dir_.c_str(), slice.name.c_str());
+  BLI_path_join(blob_path, blobs_dir_.c_str(), slice.name.c_str());
 
   std::lock_guard lock{mutex_};
   std::unique_ptr<fstream> &blob_file = open_input_streams_.lookup_or_add_cb_as(blob_path, [&]() {
@@ -149,7 +150,7 @@ BlobSlice DiskBlobWriter::write(const void *data, const int64_t size)
 {
   if (!blob_stream_.is_open()) {
     char blob_path[FILE_MAX];
-    BLI_path_join(blob_path, sizeof(blob_path), blob_dir_.c_str(), blob_name_.c_str());
+    BLI_path_join(blob_path, blob_dir_.c_str(), blob_name_.c_str());
     BLI_file_ensure_parent_dir_exists(blob_path);
     blob_stream_.open(blob_path, std::ios::out | std::ios::binary);
   }
@@ -177,7 +178,7 @@ BlobSlice DiskBlobWriter::write_as_stream(const StringRef file_extension,
       base_name_, independent_file_count_, file_extension);
 
   char path[FILE_MAX];
-  BLI_path_join(path, sizeof(path), blob_dir_.c_str(), file_name.c_str());
+  BLI_path_join(path, blob_dir_.c_str(), file_name.c_str());
   BLI_file_ensure_parent_dir_exists(path);
   std::fstream stream{path, std::ios::out | std::ios::binary};
   fn(stream);
@@ -420,16 +421,14 @@ static std::shared_ptr<DictionaryValue> write_blob_shared_simple_gspan(
     const int size,
     const ImplicitSharingInfo **r_sharing_info)
 {
-  const char *func = __func__;
   const std::optional<ImplicitSharingInfoAndData> sharing_info_and_data = blob_sharing.read_shared(
       io_data, [&]() -> std::optional<ImplicitSharingInfoAndData> {
-        void *data_mem = MEM_new_uninitialized_aligned(
-            size * cpp_type.size, cpp_type.alignment, func);
-        if (!read_blob_simple_gspan(blob_reader, io_data, {cpp_type, data_mem, size})) {
-          MEM_delete_void(data_mem);
+        GArray<> data(cpp_type, size, NoInitialization());
+        if (!read_blob_simple_gspan(blob_reader, io_data, data)) {
           return std::nullopt;
         }
-        return ImplicitSharingInfoAndData{implicit_sharing::info_for_mem_free(data_mem), data_mem};
+        auto *sharing_info = new ImplicitSharedValue<GArray<>>(std::move(data));
+        return ImplicitSharingInfoAndData{sharing_info, sharing_info->data.data()};
       });
   if (!sharing_info_and_data) {
     *r_sharing_info = nullptr;
@@ -525,13 +524,12 @@ template<typename T>
 
         if (attributes.contains(*name)) {
           /* If the attribute exists already, copy the values over to the existing array. */
-          GSpanAttributeWriter attribute = attributes.lookup_or_add_for_write_only_span(
-              *name, *domain, *custom_data_type_to_attr_type(*data_type));
-          if (!attribute) {
-            return false;
+          if (GSpanAttributeWriter attribute = attributes.lookup_or_add_for_write_only_span(
+                  *name, *domain, *custom_data_type_to_attr_type(*data_type)))
+          {
+            cpp_type->copy_assign_n(attribute_data, attribute.span.data(), domain_size);
+            attribute.finish();
           }
-          cpp_type->copy_assign_n(attribute_data, attribute.span.data(), domain_size);
-          attribute.finish();
         }
         else {
           /* Add a new attribute that shares the data. */
@@ -999,16 +997,17 @@ static Volume *try_load_volume(const DictionaryValue &io_geometry, const BlobRea
   }
   openvdb::GridPtrVecPtr vdb_grids;
   if (std::optional<BlobSlice> vdb_slice = BlobSlice::deserialize(*io_vdb)) {
-    if (!blob_reader.read_as_stream(*vdb_slice, [&](std::istream &stream) {
-          try {
-            openvdb::io::Stream vdb_stream{stream};
-            vdb_grids = vdb_stream.getGrids();
-            return true;
-          }
-          catch (...) {
-            return false;
-          }
-        }))
+    if (!blob_reader.read_as_stream(*vdb_slice,
+                                    [&](std::istream &stream) {
+                                      try {
+                                        openvdb::io::Stream vdb_stream{stream};
+                                        vdb_grids = vdb_stream.getGrids();
+                                        return true;
+                                      }
+                                      catch (...) {
+                                        return false;
+                                      }
+                                    }))
     {
       return nullptr;
     }
@@ -1886,16 +1885,17 @@ static std::optional<SocketValueVariant> deserialize_bake_item(const DictionaryV
       return {};
     }
     openvdb::GridPtrVecPtr vdb_grids;
-    if (!blob_reader.read_as_stream(*vdb_slice, [&](std::istream &stream) {
-          try {
-            openvdb::io::Stream vdb_stream{stream};
-            vdb_grids = vdb_stream.getGrids();
-            return true;
-          }
-          catch (...) {
-            return false;
-          }
-        }))
+    if (!blob_reader.read_as_stream(*vdb_slice,
+                                    [&](std::istream &stream) {
+                                      try {
+                                        openvdb::io::Stream vdb_stream{stream};
+                                        vdb_grids = vdb_stream.getGrids();
+                                        return true;
+                                      }
+                                      catch (...) {
+                                        return false;
+                                      }
+                                    }))
     {
       return {};
     }

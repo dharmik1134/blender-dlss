@@ -731,7 +731,8 @@ static void store_mesh_state_for_comparison(Object &object, Vector<MeshState> &o
   }
 }
 
-static void get_geometry_active_indices(const Object &object,
+static void get_geometry_active_indices(ViewContext &vc,
+                                        const Object &object,
                                         nodes::GeoNodesOperatorData &operator_data)
 {
   switch (object.type) {
@@ -742,6 +743,12 @@ static void get_geometry_active_indices(const Object &object,
         operator_data.active_point_index = BM_mesh_active_vert_index_get(bm);
         operator_data.active_edge_index = BM_mesh_active_edge_index_get(bm);
         operator_data.active_face_index = BM_mesh_active_face_index_get(bm, false, true);
+      }
+      else if (bke::object::pbvh_get(object)) {
+        const auto [active_vert, active_face] = sculpt_paint::get_active_element_indices(
+            vc, float2(operator_data.mouse_position));
+        operator_data.active_point_index = active_vert;
+        operator_data.active_face_index = active_face;
       }
       break;
     }
@@ -774,6 +781,7 @@ static void store_result_geometry(const bContext &C,
       Curves *new_curves = geometry.get_curves_for_write();
       if (!new_curves) {
         curves.geometry.wrap() = {};
+        DEG_id_tag_update(&curves.id, ID_RECALC_GEOMETRY);
         break;
       }
 
@@ -790,8 +798,9 @@ static void store_result_geometry(const bContext &C,
       PointCloud *new_points =
           geometry.get_component_for_write<bke::PointCloudComponent>().release();
       if (!new_points) {
-        new_points->attribute_storage.wrap() = {};
+        points.attribute_storage.wrap() = {};
         points.totpoint = 0;
+        DEG_id_tag_update(&points.id, ID_RECALC_GEOMETRY);
         break;
       }
 
@@ -1409,6 +1418,7 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
   const Vector<Object *> objects = gather_supported_objects(*C, *bmain, mode);
 
   Depsgraph *depsgraph_active = CTX_data_ensure_evaluated_depsgraph(C);
+  ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph_active);
   Set<ID *> extra_ids;
   gather_node_group_ids(*node_tree_orig, extra_ids);
   const Map<std::string, ID *> input_ids = gather_input_ids(*bmain, *node_tree_orig, *op->ptr);
@@ -1554,7 +1564,7 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
         op->ptr, "viewport_view_matrix", operator_eval_data.viewport_viewmat.base_ptr());
     operator_eval_data.viewport_is_perspective = RNA_boolean_get(op->ptr,
                                                                  "viewport_is_perspective");
-    get_geometry_active_indices(object, operator_eval_data);
+    get_geometry_active_indices(vc, object, operator_eval_data);
 
     NodeOperatorSimulationParams simulation_params(
         op_data.simulation_data_by_zone[object_i], op_data.bake_data_block_map, delta_time);
@@ -1762,6 +1772,9 @@ static bool run_node_group_poll(bContext *C, wmOperatorType *ot)
     return false;
   }
   const GeometryNodeAssetTraitFlag flag = asset_flag_for_context(*active_object);
+  if (flag == GeometryNodeAssetTraitFlag(0)) {
+    return false;
+  }
   if ((type_data.flag & flag) != flag) {
     return false;
   }
@@ -2825,9 +2838,9 @@ static Set<StringRef> get_builtin_menus(const ObjectType object_type, const eObj
 
 static bool menu_operators_poll(const bContext &C, const RegistrationData::TypeTreeItem &node)
 {
-  if (std::ranges::any_of(node.types, [&](wmOperatorType *ot) {
-        return WM_operator_poll(&const_cast<bContext &>(C), ot);
-      }))
+  if (std::ranges::any_of(
+          node.types,
+          [&](wmOperatorType *ot) { return WM_operator_poll(&const_cast<bContext &>(C), ot); }))
   {
     return true;
   }
