@@ -31,7 +31,7 @@ function(blender_test_set_envvars testname envvar_list)
       # `guardedalloc` test, would be nice to allow tests definition to pass extra envvars better.
       set(_asan_options "ASAN_OPTIONS=allocator_may_return_null=true")
       # Fail tests on undefined behavior, instead of only printing a report.
-      set(_ubsan_options "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1")
+      set(_ubsan_options "UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1:suppressions=${CMAKE_SOURCE_DIR}/tools/config/analysis/ubsan.supp")
       if(DEFINED ENV{LSAN_OPTIONS})
         set(_lsan_options "${_lsan_options}:$ENV{LSAN_OPTIONS}")
       endif()

@@ -1,0 +1,13 @@
+# Third party headers with undefined behavior that is harmless in practice.
+
+# Ceres: Jet hypot() derivative with zero length vector.
+float-divide-by-zero:ceres/jet.h
+# NanoVDB: quantization of leaf nodes with constant values, NaN cast to integer.
+float-divide-by-zero:nanovdb/tools/CreateNanoGrid.h
+float-cast-overflow:nanovdb/tools/CreateNanoGrid.h
+# TBB: flow graph task cast to derived type after its destructor ran. Matched against the
+# mangled dynamic type name.
+vptr_check:N3tbb6detail2d210graph_taskE
+
+# Cycles kernel is written for GPU semantics, relying on IEEE float division by zero.
+float-divide-by-zero:intern/cycles/kernel/
