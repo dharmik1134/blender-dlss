@@ -2573,10 +2573,10 @@ int BKE_ptcache_write(PTCacheID *pid, uint cfra)
 
 /* Clears & resets. */
 
-void BKE_ptcache_id_clear(PTCacheID *pid, int mode, uint cfra)
+void BKE_ptcache_id_clear(PTCacheID *pid, int mode, int cfra)
 {
   uint len; /* store the length of the string */
-  uint sta, end;
+  int sta, end;
 
   /* mode is same as fopen's modes */
   DIR *dir;

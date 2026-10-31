@@ -691,6 +691,11 @@ static void grid_cell_points_cb_ex(void *__restrict userdata,
   int co[3];
 
   for (int j = 3; j--;) {
+    /* Flat axis, all points are in the first cell. */
+    if (bData->dim[j] == 0.0f) {
+      co[j] = 0;
+      continue;
+    }
     co[j] = int(floorf((bData->realCoord[bData->s_pos[i]].v[j] - grid->grid_bounds.min[j]) /
                        bData->dim[j] * grid->dim[j]));
     CLAMP(co[j], 0, grid->dim[j] - 1);

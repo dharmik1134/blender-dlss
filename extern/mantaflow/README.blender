@@ -12,3 +12,4 @@ Local modifications:
 * ./patches/liquid-mesh-performance.patch improve liquid mesh generation by puting calculation of inverse radius outside for loops.
 * ./patches/liquid-performance.patch improve liquid generation (without mesh) by precalculate sum of vectors and put it outside for loop.
 * ./patches/smoke-dissolve-rate.patch Dissolve smoke independently from number of timesteps in Frame.
+* ./patches/fix-uninitialized-mesh-free-mdata.patch to initialize Mesh::mFreeMdata, it was read uninitialized in the destructor.

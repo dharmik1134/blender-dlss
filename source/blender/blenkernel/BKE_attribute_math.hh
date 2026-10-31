@@ -252,7 +252,12 @@ inline bool mix4(
 template<>
 inline int mix4(const float4 &weights, const int &v0, const int &v1, const int &v2, const int &v3)
 {
-  return int(std::round(weights.x * v0 + weights.y * v1 + weights.z * v2 + weights.w * v3));
+  /* Clamp since weights can be negative or exceed 1, for example with Catmull-Rom. */
+  const float value = std::round(weights.x * v0 + weights.y * v1 + weights.z * v2 +
+                                 weights.w * v3);
+  return int(math::clamp(double(value),
+                         double(std::numeric_limits<int>::min()),
+                         double(std::numeric_limits<int>::max())));
 }
 
 template<>
@@ -399,7 +404,7 @@ static ColorGeometry4b float4_to_byte_color(const float4 &value)
 template<typename T> inline T mix_indices(const Span<T> src, const Span<int> indices)
 {
   T accum(0);
-  const float weight = math::rcp(float(indices.size()));
+  const float weight = math::safe_rcp(float(indices.size()));
   for (const int i : indices) {
     accum += src[i] * weight;
   }
@@ -414,7 +419,7 @@ inline T mix_indices(const Span<T> src,
 {
   using AccumT = std::invoke_result_t<ToAccumFn, T>;
   static_assert(std::is_same_v<std::invoke_result_t<ToFinalFn, AccumT>, T>);
-  const float weight = math::rcp(float(indices.size()));
+  const float weight = math::safe_rcp(float(indices.size()));
   AccumT accum(0);
   for (const int i : indices) {
     accum += to_accum_fn(src[i]) * weight;

@@ -795,7 +795,7 @@ class Mesh : public PbClass {
   std::vector<MeshDataImpl<Vec3> *> mMdataVec3;
   std::vector<MeshDataImpl<int> *>
       mMdataInt;  //! indicate that mdata of this mesh is copied, and needs to be freed
-  bool mFreeMdata;
+  bool mFreeMdata = false;
 
  public:
   PbArgs _args;

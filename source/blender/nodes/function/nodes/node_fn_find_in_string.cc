@@ -43,9 +43,11 @@ static int string_find(const StringRef text, const StringRef token, const bool f
   if (text.is_empty() || token.is_empty()) {
     return 0;
   }
-  const int pos = from_end ? text.rfind(token) : text.find(token, 0);
+  const int64_t pos = from_end ? text.rfind(token) : text.find(token, 0);
+  /* Length of the full string if not found. */
+  const size_t max_len = (pos == StringRef::not_found) ? size_t(text.size()) : size_t(pos);
   size_t r_len_bytes;
-  const int pos_n = BLI_strnlen_utf8_ex(text.data(), pos, &r_len_bytes);
+  const int pos_n = BLI_strnlen_utf8_ex(text.data(), max_len, &r_len_bytes);
   return pos_n;
 }
 
