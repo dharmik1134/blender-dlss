@@ -139,6 +139,7 @@ if(WITH_GTESTS)
     tests/IMB_colormanagement_test.cc
     tests/IMB_partial_update_test.cc
     tests/IMB_scaling_test.cc
+    tests/IMB_svg_test.cc
     tests/IMB_transform_test.cc
   )
   blender_add_test_suite_lib(imbuf "${TEST_SRC}" "${INC}" "${INC_SYS}" "${LIB}")
