@@ -859,7 +859,6 @@ static void color_snap_hue(const eSnapType snap, float *r_hue)
   const float snap_increment = (snap == SNAP_ON_SMALL) ? 24 : 12;
   BLI_assert(snap != SNAP_OFF);
   *r_hue = roundf((*r_hue) * snap_increment) / snap_increment;
-  *r_hue = math::fract(*r_hue);
 }
 
 /** \} */
@@ -7529,12 +7528,18 @@ static bool numedit_but_HSVCUBE(Button *but,
       case GRAD_HV:
       case GRAD_HS:
       case GRAD_H:
-        /* Wrap the hue around. */
-        data->relative_drag[0] = math::mod_periodic(data->relative_drag[0] - but->rect.xmin,
-                                                    but->rect.xmax - but->rect.xmin) +
-                                 but->rect.xmin;
-        data->relative_drag[1] = math::clamp(
-            data->relative_drag[1], but->rect.ymin, but->rect.ymax);
+        /* Disable hue wrapping when snapping. */
+        if (snap != SNAP_OFF) {
+          BLI_rctf_clamp_pt_v(&but->rect, data->relative_drag);
+        }
+        else {
+          /* Wrap the hue around. */
+          data->relative_drag[0] = math::mod_periodic(data->relative_drag[0] - but->rect.xmin,
+                                                      but->rect.xmax - but->rect.xmin) +
+                                   but->rect.xmin;
+          data->relative_drag[1] = math::clamp(
+              data->relative_drag[1], but->rect.ymin, but->rect.ymax);
+        }
         break;
       case GRAD_SV:
       case GRAD_V:
