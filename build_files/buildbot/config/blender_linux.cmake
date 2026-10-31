@@ -20,6 +20,10 @@ set(SYCL_OFFLINE_COMPILER_PARALLEL_JOBS 6 CACHE STRING "" FORCE)
 
 set(WITH_LINUX_OFFICIAL_RELEASE_TESTS   ON CACHE BOOL "" FORCE)
 
+# Link the GCC toolset ubsan runtime, the Rocky 8 system one from GCC 8 gives false positive vptr
+# errors. Only has an effect when building with sanitizers.
+set(CMAKE_EXE_LINKER_FLAGS "-static-libubsan" CACHE STRING "" FORCE)
+
 # Validate that some python scripts in our `build_files` and `docs` directories
 # can be used with the builder's system python.
 set(WITH_SYSTEM_PYTHON_TESTS ON CACHE BOOL "" FORCE)
