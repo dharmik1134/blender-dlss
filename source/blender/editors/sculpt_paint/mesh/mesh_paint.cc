@@ -258,6 +258,10 @@ static float calc_overlap(const StrokeCache &cache,
   const float distsq = len_squared_v3v3(mirror, cache.location);
 
   if (distsq <= 4.0f * (cache.radius_squared)) {
+    /* Avoid division by zero, a zero radius fully overlaps at the same location. */
+    if (cache.radius == 0.0f) {
+      return 1.0f;
+    }
     return (2.0f * (cache.radius) - sqrtf(distsq)) / (2.0f * (cache.radius));
   }
   return 0.0f;
