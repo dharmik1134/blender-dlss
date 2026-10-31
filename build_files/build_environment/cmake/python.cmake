@@ -122,7 +122,8 @@ else()
     endif()
     set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV} && ${PYTHON_FUNC_CONFIGS})
   elseif(OHOS)
-    set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV}
+    set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV} &&
+      #export LDSHARED="${CMAKE_C_COMPILER} -shared -Wl,--allow-shlib-undefined -Wl,-z,undefs"
       export ac_cv_file__dev_ptmx=yes &&
       export ac_cv_file__dev_ptc=no &&
       export ac_cv_header_libintl_h=no &&
@@ -133,7 +134,57 @@ else()
       export ac_cv_header_linux_can_raw_h=no &&
       export ac_cv_header_netcan_can_h=no &&
       export ac_cv_can_raw_fd_frames=no &&
-      export ac_cv_can_raw_join_filters=no
+      export ac_cv_can_raw_join_filters=no &&
+      export ac_cv_func_close_range=no &&
+      export ac_cv_func_closefrom=no &&
+      export ac_cv_func_fdwalk=no &&
+      export ac_cv_func_futimens=no &&
+      export ac_cv_func_utimensat=no &&
+      export ac_cv_func_basename_r=no &&
+      export ac_cv_func_clock_getres=no &&
+      export ac_cv_func_clock_gettime=no &&
+      export ac_cv_func_clock_settime=no &&
+      export ac_cv_func_dirname_r=no &&
+      export ac_cv_func_getentropy=no &&
+      export ac_cv_func_mkostemp=no &&
+      export ac_cv_func_mkostemps=no &&
+      export ac_cv_func_timingsafe_bcmp=no &&
+      export ac_cv_func_sem_clockwait=no &&
+      export ac_cv_func_chflags=no &&
+      export ac_cv_func_lchflags=no &&
+      export ac_cv_func_posix_spawn_file_actions_addclosefrom_np=no &&
+      export ac_cv_func_fork1=no &&
+      export ac_cv_func_plock=no &&
+      export ac_cv_func_rtpSpawn=no &&
+      export ac_cv_func_preadv2=no &&
+      export ac_cv_func_pwritev2=no &&
+      export ac_cv_func_explicit_bzero=no &&
+      export ac_cv_func_explicit_memset=no &&
+      export ac_cv_search_initscr=no &&
+      export ac_cv_search_pthread_create=none required &&
+      export py_cv_module__curses="n/a" &&
+      export py_cv_module__curses_panel="n/a"
+    )
+
+    # MUSL
+    set(PYTHON_CONFIGURE_ENV
+      ${PYTHON_CONFIGURE_ENV} &&
+      export ac_cv_func_pthread_detach=yes &&
+      export ac_cv_func_acosh=yes &&
+      export ac_cv_func_asinh=yes &&
+      export ac_cv_func_atanh=yes &&
+      export ac_cv_func_erf=yes &&
+      export ac_cv_func_erfc=yes &&
+      export ac_cv_func_expm1=yes &&
+      export ac_cv_func_log1p=yes &&
+      export ac_cv_func_log2=yes &&
+      export ac_cv_func_clock_gettime=yes &&
+      export ac_cv_func_sem_clockwait=yes &&
+      export ac_cv_func_sem_clockwait=no &&
+      export export ac_cv_func_timegm=yes &&
+      export ac_cv_func_clock=yes &&
+      export ac_cv_func_fork=yes &&
+      export ac_cv_func_sysconf=yes
     )
   else()
     set(PYTHON_CONFIGURE_ENV ${CONFIGURE_ENV})
@@ -142,10 +193,10 @@ else()
   # HOST_LIBDIR Python, to be executed on the host machine during cross-compilation.
   set(PYTHON_BINARY ${HOST_LIBDIR}/python/bin/python${PYTHON_SHORT_VERSION})
 
-  set(PYTHON_CFLAGS "${PLATFORM_CFLAGS} ")
+  set(PYTHON_CFLAGS "${PLATFORM_CFLAGS}")
   # We need to add the zlib static lib path here as even if python itself links the static zlib correctly,
   # the "_sqlite" cpython library needs to know where to get it from.
-  set(PYTHON_LDFLAGS "-L${LIBDIR}/zlib/lib ${PLATFORM_LDFLAGS} ")
+  set(PYTHON_LDFLAGS "-L${LIBDIR}/zlib/lib ${PLATFORM_LDFLAGS}")
 
   set(PYTHON_CONFIGURE_EXTRA_ARGS
     # Using pkg-config is supported for most libs besides bzip2, so make sure it is on.
@@ -200,7 +251,25 @@ else()
       # their dangling symbols against a statically linked interpreter (even if RTLD_GLOBAL is used).
       # See the Linkage section of PEP 738 (Android platform support) for more details.
       --enable-shared
+      #--disable-shared
+      #--enable-static
       --disable-ipv6
+      --with-stdlib-module-_curses=disabled
+      --with-stdlib-module-_curses_panel=disabled
+      --with-libs="-lpython3.13"
+    )
+
+    set(PYTHON_CFLAGS "${PYTHON_CFLAGS} $ENV{CFLAGS}")
+    set(PYTHON_LDFLAGS "-Wl,--allow-shlib-undefined -Wl,--unresolved-symbols=ignore-all ${PYTHON_LDFLAGS} $ENV{LDFLAGS}")
+
+    # ugly!
+    string(REPLACE "-Wl,-z,defs" "" CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS}")
+    string(REPLACE "-Wl,--no-undefined" "" CMAKE_SHARED_LINKER_FLAGS "${CMAKE_SHARED_LINKER_FLAGS}")
+
+    set(PYTHON_PATCH
+      ${PATCH_CMD} -p 1 -d
+        ${BUILD_DIR}/python/src/external_python
+        -i ${PATCH_DIR}/python_android_pkgconfig.diff
     )
   else()
     # This is a particularly evil cross-compilation patch applied to the *HOST* Python for crossenv to properly emulate
@@ -220,7 +289,7 @@ ${LIBDIR}/ssl/lib64/pkgconfig:${LIBDIR}/lzma/lib/pkgconfig:${LIBDIR}/zlib/share/
   set(PYTHON_CONFIGURE_EXTRA_ENV
     export CFLAGS=${PYTHON_CFLAGS} &&
     export CPPFLAGS=${PYTHON_CFLAGS} &&
-    export LDFLAGS=${PYTHON_LDFLAGS} &&
+    export LDFLAGS=${PYTHON_LDFLAGS}
 
     # Use pkg-config for libraries that support it, and ensure that it used static libraries.
     export PKG_CONFIG=pkg-config\ --static

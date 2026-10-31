@@ -306,15 +306,15 @@ else()
         -DCMAKE_FIND_ROOT_PATH=${LIBDIR}
       )
 
-      set(PLATFORM_CFLAGS "${PLATFORM_CFLAGS} --target=${OHOS_LLVM} --sysroot=${CMAKE_SYSROOT}")
-      set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} --target=${OHOS_LLVM} --sysroot=${CMAKE_SYSROOT}")
-      set(PLATFORM_LDFLAGS "${PLATFORM_LDFLAGS} --target=${OHOS_LLVM} -fuse-ld=lld ${OHOS_COMMON_LINKER_FLAGS}")
+      set(PLATFORM_CFLAGS "${PLATFORM_CFLAGS} --target=${OHOS_TOOLCHAIN_NAME} --sysroot=${CMAKE_SYSROOT} ${CMAKE_C_FLAGS}")
+      set(PLATFORM_CXXFLAGS "${PLATFORM_CXXFLAGS} --target=${OHOS_TOOLCHAIN_NAME} --sysroot=${CMAKE_SYSROOT} ${CMAKE_CXX_FLAGS}")
+      #set(PLATFORM_ASMFLAGS "${PLATFORM_ASMFLAGS} --target=${OHOS_TOOLCHAIN_NAME} --sysroot=${CMAKE_SYSROOT} ${CMAKE_ASM_FLAGS}")
+      set(PLATFORM_LDFLAGS "${PLATFORM_LDFLAGS} --target=${OHOS_TOOLCHAIN_NAME} --sysroot=${CMAKE_SYSROOT} ${CMAKE_SHARED_LINKER_FLAGS}")
 
-      if(BLENDER_PLATFORM_ARM)
-        # Its counterintutative, but not using "aarch64-linux-ohos" allows Python to build
-        set(PLATFORM_BUILD_TARGET --host=aarch64-linux)
-        #set(PLATFORM_BUILD_TARGET --host=aarch64-linux-musl)
-      endif()
+      # Configure doesn't know what ohos is, but it kows musl
+      set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
+      string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
+      set(PLATFORM_BUILD_TARGET --host=${CONFIGURE_ARCH})
     endif()
   endif()
 
