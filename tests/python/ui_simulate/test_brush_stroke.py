@@ -1,4 +1,4 @@
-# SPDX-FileCopyrightText: 2025 Blender Authors
+# SPDX-FileCopyrightText: 2026 Blender Authors
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
@@ -105,7 +105,6 @@ def _configure_brush(
 
 
 def _snapshot_positions(window):
-    # TODO: Find/add a way to get that info when there is a multires active in Sculpt mode.
     import numpy as np
 
     window.view_layer.update()
@@ -203,7 +202,7 @@ def _setup_sculpt_plane(e, window):
     yield
 
 
-def on_press():
+def spacing_on_press():
     e, t, window = ui.test_window()
     yield from _setup_sculpt_plane(e, window)
 
@@ -220,21 +219,21 @@ def on_press():
     _assert_changed(t, before, _snapshot_positions(window))
 
 
-# def on_small_drag():
-#     e, t, window = ui.test_window()
-#     yield from _setup_sculpt_plane(e, window)
+def spacing_on_small_drag():
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
 
-#     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
-#     # Setup a draw brush that needs movement.
-#     # Spacing is set to 100 to test whether spacing affects whether an early dab is put down. It should not.
-#     _configure_brush(tip_roundness=0.5, spacing=100)
+    # Setup a draw brush that needs movement.
+    # Spacing is set to 100 to test whether spacing affects whether an early dab is put down. It should not.
+    _configure_brush(tip_roundness=0.5, spacing=100)
 
-#     before = _snapshot_positions(window)
+    before = _snapshot_positions(window)
 
-#     yield from _stroke_from_to(e, center, (center[0] + 10, center[1]), steps=10)
+    yield from _stroke_from_to(e, center, (center[0] + 10, center[1]), steps=10)
 
-#     _assert_changed(t, before, _snapshot_positions(window))
+    _assert_changed(t, before, _snapshot_positions(window))
 
 
 def anchored():
@@ -380,7 +379,7 @@ def line():
     _assert_changed(t, before, _snapshot_positions(window))
 
 
-def smooth():
+def smooth_stroke():
     e, t, window = ui.test_window()
     yield from _setup_sculpt_plane(e, window)
 

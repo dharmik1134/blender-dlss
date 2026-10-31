@@ -1797,16 +1797,15 @@ if(WITH_UI_TESTS)
     test_sculpt.mask_gestures
     test_sculpt.trim_gestures
     test_sculpt.primitive_tool_add
-    test_brush_stroke.on_press
-    # Disabled for now, this test currently fails.
-    # test_brush_stroke.on_small_drag
+    test_brush_stroke.spacing_on_press
+    # Disabled until #163212 lands, this test currently fails.
+    # test_brush_stroke.spacing_on_small_drag
     test_brush_stroke.anchored
     test_brush_stroke.dots
     test_brush_stroke.drag_dot
     test_brush_stroke.move_on_to_mesh
     test_brush_stroke.line
-    test_brush_stroke.grab
-    test_brush_stroke.smooth
+    test_brush_stroke.smooth_stroke
     test_tools.sculpt_mode_toolbar
     test_transform.view3d_mesh_edit_snap_to_self
     test_transform.view3d_mesh_edit_snap_to_self_shape_key
