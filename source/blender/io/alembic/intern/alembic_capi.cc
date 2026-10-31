@@ -552,7 +552,8 @@ static void import_file(ImportJobData *data, const char *filepath, float progres
   sort_readers(readers);
   data->readers.extend(readers);
 
-  const float size = float(readers.size());
+  /* Avoid division by zero for files without objects, the progress steps are unused then. */
+  const float size = float(std::max(readers.size(), size_t(1)));
 
   ISampleSelector sample_sel(0.0);
   std::vector<AbcObjectReader *>::iterator iter;

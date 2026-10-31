@@ -256,7 +256,7 @@ struct PreprocessedSampleData {
   P3fArraySamplePtr ceil_positions = nullptr;
   FloatArraySamplePtr weights = nullptr;
   FloatArraySamplePtr radii = nullptr;
-  Alembic::AbcGeom::GeometryScope radii_scope;
+  Alembic::AbcGeom::GeometryScope radii_scope = Alembic::AbcGeom::kUnknownScope;
 
   V3fArraySamplePtr velocities = nullptr;
 };
