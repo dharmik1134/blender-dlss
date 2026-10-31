@@ -1500,7 +1500,7 @@ IndexMask build_pixel_position_map(Object &object,
       for (const UDIMTilePixels &tile_data : pixel_node.tiles) {
         ImBuf *tile_buffer = tile_to_buffer_map.lookup(tile_data.tile_number);
         const int tile_index = tile_to_index_map.lookup(tile_data.tile_number);
-        const int tile_height = tile_buffer->y;
+        const int tile_width = tile_buffer->x;
 
         const int tile_offset = r_offsets[tile_index];
 
@@ -1536,7 +1536,7 @@ IndexMask build_pixel_position_map(Object &object,
                                      pixel_to_position[2];
 
               for (const int pixel_i : IndexRange(tri_row_size)) {
-                int pixel = tile_offset + run_y * tile_height + tri_row_x + pixel_i;
+                int pixel = tile_offset + run_y * tile_width + tri_row_x + pixel_i;
                 const float3 position = P_start + P_delta * pixel_i;
                 r_pixel_positions[pixel] = position;
                 original_tri_pixels[pixel] = is_original_tri;
