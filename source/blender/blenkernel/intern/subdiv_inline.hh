@@ -42,7 +42,7 @@ BLI_INLINE void grid_uv_to_ptex_face_uv(const float grid_u,
 
 BLI_INLINE int grid_size_from_level(const int level)
 {
-  return (1 << (level - 1)) + 1;
+  return (level > 0) ? (1 << (level - 1)) + 1 : 1;
 }
 
 BLI_INLINE int rotate_quad_to_corner(const float quad_u,

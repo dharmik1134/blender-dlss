@@ -366,7 +366,7 @@ static int get_levels_from_disps(Object *ob)
       }
 
       while (true) {
-        const int side = (1 << (totlvl - 1)) + 1;
+        const int side = (totlvl > 0) ? (1 << (totlvl - 1)) + 1 : 1;
         const int lvl_totdisp = side * side;
         if (md->totdisp == lvl_totdisp) {
           break;

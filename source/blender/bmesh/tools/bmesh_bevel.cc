@@ -8273,7 +8273,9 @@ void BM_mesh_bevel(BMesh *bm,
   bp.offset_type = offset_type;
   bp.seg = max_ii(segments, 1);
   bp.profile = profile;
-  bp.pro_super_r = -logf(2.0) / logf(sqrtf(profile)); /* Convert to superellipse exponent. */
+  /* Convert to superellipse exponent, r = -2 ln(2) / ln(profile). Snap to square from 0.95
+   * (r ~ 27), which also avoids division by zero at 1. */
+  bp.pro_super_r = (profile >= 0.950f) ? PRO_SQUARE_R : -logf(2.0) / logf(sqrtf(profile));
   bp.affect_type = affect_type;
   bp.affect_vertices_odd = (affect_type == BEVEL_AFFECT_VERTICES) && (bp.seg % 2 == 1);
   bp.use_weights = use_weights;
@@ -8311,10 +8313,7 @@ void BM_mesh_bevel(BMesh *bm,
     bp.miter_inner = BEVEL_MITER_SHARP;
   }
 
-  if (profile >= 0.950f) { /* r ~ 692, so PRO_SQUARE_R is 1e4 */
-    bp.pro_super_r = PRO_SQUARE_R;
-  }
-  else if (fabsf(bp.pro_super_r - PRO_CIRCLE_R) < 1e-4) {
+  if (fabsf(bp.pro_super_r - PRO_CIRCLE_R) < 1e-4) {
     bp.pro_super_r = PRO_CIRCLE_R;
   }
   else if (fabsf(bp.pro_super_r - PRO_LINE_R) < 1e-4) {

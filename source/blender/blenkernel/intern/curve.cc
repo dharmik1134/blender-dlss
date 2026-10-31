@@ -1265,15 +1265,16 @@ static void basisNurb(
       i2 = opp2 - j;
     }
 
+    /* Zero length knot spans are skipped, they can occur with non-increasing knots. */
     for (i = i1; i <= i2; i++) {
-      if (basis[i] != 0.0f) {
+      if (basis[i] != 0.0f && knots[i + j - 1] != knots[i]) {
         d = ((t - knots[i]) * basis[i]) / (knots[i + j - 1] - knots[i]);
       }
       else {
         d = 0.0f;
       }
 
-      if (basis[i + 1] != 0.0f) {
+      if (basis[i + 1] != 0.0f && knots[i + j] != knots[i + 1]) {
         e = ((knots[i + j] - t) * basis[i + 1]) / (knots[i + j] - knots[i + 1]);
       }
       else {

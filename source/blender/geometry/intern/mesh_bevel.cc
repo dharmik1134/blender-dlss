@@ -3815,14 +3815,16 @@ float3 BevelState::face_center(const int f) const
 
 void BevelState::initialize_profile_data()
 {
-  const float psr = -std::numbers::ln2_v<float> /
-                    std::log(math::sqrt(this->params.shape > 0 ? this->params.shape : 1e-20f));
+  /* Convert to superellipse exponent, r = -2 ln(2) / ln(profile). Snap to square from 0.95
+   * (r ~ 27), which also avoids division by zero at 1. */
+  const float psr = (this->params.shape >= 0.950f) ?
+                        profile::PRO_SQUARE_R :
+                        -std::numbers::ln2_v<float> /
+                            std::log(
+                                math::sqrt(this->params.shape > 0 ? this->params.shape : 1e-20f));
   this->pro_super_r = psr;
 
-  if (this->params.shape >= 0.950f) {
-    this->pro_super_r = profile::PRO_SQUARE_R;
-  }
-  else if (abs(psr - profile::PRO_CIRCLE_R) < 1e-4f) {
+  if (abs(psr - profile::PRO_CIRCLE_R) < 1e-4f) {
     this->pro_super_r = profile::PRO_CIRCLE_R;
   }
   else if (abs(psr - profile::PRO_LINE_R) < 1e-4f) {

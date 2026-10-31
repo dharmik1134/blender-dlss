@@ -129,9 +129,7 @@ static void mix_normals(const float mix_factor,
                         float3 *nos_new)
 {
   /* Mix with org normals... */
-  float *facs = nullptr, *wfac;
-  float3 *no_new, *no_old;
-  int i;
+  float *facs = nullptr;
 
   if (dvert) {
     facs = MEM_new_array_uninitialized<float>(size_t(corner_verts.size()), __func__);
@@ -139,10 +137,10 @@ static void mix_normals(const float mix_factor,
         dvert, defgrp_index, verts_num, corner_verts, use_invert_vgroup, facs);
   }
 
-  for (i = corner_verts.size(), no_new = nos_new, no_old = nos_old, wfac = facs; i--;
-       no_new++, no_old++, wfac++)
-  {
-    const float fac = facs ? *wfac * mix_factor : mix_factor;
+  for (const int64_t i : corner_verts.index_range()) {
+    float3 *no_new = &nos_new[i];
+    const float3 *no_old = &nos_old[i];
+    const float fac = facs ? facs[i] * mix_factor : mix_factor;
 
     switch (mix_mode) {
       case MOD_NORMALEDIT_MIX_ADD:
