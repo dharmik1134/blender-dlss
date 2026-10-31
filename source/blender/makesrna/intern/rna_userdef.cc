@@ -6237,8 +6237,7 @@ static void rna_def_userdef_edit(BlenderRNA *brna)
   prop = RNA_def_property(srna, "noodle_curving", PROP_INT, PROP_NONE);
   RNA_def_property_int_sdna(prop, nullptr, "noodle_curving");
   RNA_def_property_range(prop, 0, 10);
-  RNA_def_property_ui_text(
-      prop, "Noodle Curving", "Adjust how sharply or smoothly noodle wires curve");
+  RNA_def_property_ui_text(prop, "Noodle Curving", "How sharply or smoothly noodle wires curve");
   RNA_def_property_update(prop, 0, "rna_userdef_update");
 
   /* cursor */
