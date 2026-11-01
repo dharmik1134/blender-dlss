@@ -2,8 +2,14 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+set(X264_EXTRA_ARGS)
 if(WIN32)
   set(X264_EXTRA_ARGS --enable-win32thread)
+elseif(OHOS)
+  # Since `configure` doesn't know `ohos`, we give it `musl` instead
+  set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
+  string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
+  set(X264_EXTRA_ARGS ${X264_EXTRA_ARGS} --host=${CONFIGURE_ARCH})
 endif()
 
 if(UNIX AND NOT BLENDER_PLATFORM_ARM)

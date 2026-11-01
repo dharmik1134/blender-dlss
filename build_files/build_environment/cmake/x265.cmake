@@ -27,7 +27,7 @@ elseif(APPLE)
   set(X265_12_PATCH_COMMAND COMMAND ${PATCH_CMD} -p 1 -d ${BUILD_DIR}/x265_12/src/external_x265_12 < ${PATCH_DIR}/x265_apple.diff)
   set(X265_10_PATCH_COMMAND COMMAND ${PATCH_CMD} -p 1 -d ${BUILD_DIR}/x265_10/src/external_x265_10 < ${PATCH_DIR}/x265_apple.diff)
   set(X265_PATCH_COMMAND COMMAND ${PATCH_CMD} -p 1 -d ${BUILD_DIR}/x265/src/external_x265 < ${PATCH_DIR}/x265_apple.diff)
-elseif(ANDROID)
+elseif(ANDROID OR OHOS)
   set(X265_COMMON_ARGS "")
   # Patch to fix Android cross-compilation issues:
   # - x265 custom commands invoke ${CMAKE_CXX_COMPILER} directly, which omits the cross-compilation target option and
@@ -73,6 +73,13 @@ set(X265_EXTRA_ARGS
   -DLINKED_10BIT=ON
   -DLINKED_12BIT=ON
 )
+
+if(OHOS)
+  # Since `configure` doesn't know `ohos`, we give it `musl` instead
+  set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
+  string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
+  list(APPEND X265_EXTRA_ARGS --host=${CONFIGURE_ARCH})
+endif()
 
 if(UNIX)
   # Use the suffix `.part` so this library isn't included when installing,
