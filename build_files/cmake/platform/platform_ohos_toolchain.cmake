@@ -39,6 +39,19 @@ endif()
 
 # ----------------------------------------------------------------------------
 
+if(NOT DEFINED OHOS_ARCH)
+message(FATAL_ERROR
+  "No HarmonyOS architecture is set (OHOS_ARCH). NOTE: `make` does this automatically."
+)
+endif()
+
+# ----------------------------------------------------------------------------
+
+add_compile_options(-Wno-unused-command-line-argument)
+add_link_options(-Wno-unused-command-line-argument)
+
+# ----------------------------------------------------------------------------
+
 include(${OHOS_TOOLCHAIN_FILE})
 
 # ----------------------------------------------------------------------------

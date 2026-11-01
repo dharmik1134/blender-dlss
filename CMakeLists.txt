@@ -2609,10 +2609,12 @@ endif()
 
 
 # -----------------------------------------------------------------------------
-# Android Gradle Project Staging
+# Mobile Project Staging
 
 if(ANDROID)
   include(build_files/cmake/platform/platform_android_gradle.cmake)
+elseif(OHOS)
+  include(build_files/cmake/platform/platform_ohos_deveco.cmake)
 endif()
 
 
