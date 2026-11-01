@@ -90,7 +90,7 @@ static int bm_face_isect_pair_swap(BMFace *f, void * /*user_data*/)
  */
 static void edbm_intersect_select(Mesh *mesh, bool do_select)
 {
-  EditMesh *em = mesh->runtime->edit_mode_data.get();
+  EditMesh *em = mesh->runtime->edit_mesh.get();
   BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
   if (do_select) {
     BM_mesh_elem_hflag_disable_all(bm, BM_VERT | BM_EDGE | BM_FACE, BM_ELEM_SELECT, false);

@@ -1900,7 +1900,7 @@ bool BKE_object_is_in_editmode(const Object *ob)
 
   switch (ob->type) {
     case OB_MESH:
-      return (id_cast<Mesh *>(ob->data))->runtime->edit_mode_data != nullptr;
+      return (id_cast<Mesh *>(ob->data))->runtime->edit_mesh != nullptr;
     case OB_ARMATURE:
       return (id_cast<bArmature *>(ob->data))->edbo != nullptr;
     case OB_FONT:
@@ -1932,7 +1932,7 @@ bool BKE_object_data_is_in_editmode(const Object *ob, const ID *id)
   BLI_assert(OB_DATA_SUPPORT_EDITMODE(type));
   switch (type) {
     case ID_ME:
-      return (id_cast<const Mesh *>(id))->runtime->edit_mode_data != nullptr;
+      return (id_cast<const Mesh *>(id))->runtime->edit_mesh != nullptr;
     case ID_CU_LEGACY:
       return (((id_cast<const Curve *>(id))->editnurb != nullptr) ||
               ((id_cast<const Curve *>(id))->editfont != nullptr));
@@ -1960,7 +1960,7 @@ char *BKE_object_data_editmode_flush_ptr_get(ID *id)
   const short type = id->id_type();
   switch (type) {
     case ID_ME: {
-      if (EditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mode_data.get()) {
+      if (EditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mesh.get()) {
         return &em->needs_flush_to_id;
       }
       break;
@@ -2010,7 +2010,7 @@ bool BKE_object_is_in_wpaint_select_vert(const Object *ob)
 {
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
-    return ((ob->mode & OB_MODE_WEIGHT_PAINT) && (mesh->runtime->edit_mode_data == nullptr) &&
+    return ((ob->mode & OB_MODE_WEIGHT_PAINT) && (mesh->runtime->edit_mesh == nullptr) &&
             (ME_EDIT_PAINT_SEL_MODE(mesh) == SCE_SELECT_VERTEX));
   }
 
@@ -4477,7 +4477,7 @@ const Mesh *BKE_object_get_editmesh_eval_final(const Object *object)
   BLI_assert(object->type == OB_MESH);
 
   const Mesh *mesh = id_cast<const Mesh *>(object->data);
-  if (mesh->runtime->edit_mode_data == nullptr) {
+  if (mesh->runtime->edit_mesh == nullptr) {
     /* Happens when requesting material of evaluated 3d font object: the evaluated object get
      * converted to mesh, and it does not have edit mesh. */
     return nullptr;

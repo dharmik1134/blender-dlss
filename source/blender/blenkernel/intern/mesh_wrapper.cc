@@ -58,7 +58,7 @@ Mesh *BKE_mesh_wrapper_from_editmesh(std::shared_ptr<EditMesh> em,
   /* Until the mesh is modified destructively it can be considered "deformed". */
   mesh->runtime->deformed_only = true;
 
-  mesh->runtime->edit_mode_data = std::move(em);
+  mesh->runtime->edit_mesh = std::move(em);
 
   /* Make sure we crash if these are ever used. */
 #ifndef NDEBUG

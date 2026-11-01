@@ -347,7 +347,7 @@ static bool edbm_bevel_calc(wmOperator *op)
   for (BevelObjectStore &ob_store : opdata->ob_store) {
     Object *obedit = ob_store.ob;
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
-    EditMesh *em = mesh->runtime->edit_mode_data.get();
+    EditMesh *em = mesh->runtime->edit_mesh.get();
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
 
     /* revert to original mesh */

@@ -641,7 +641,7 @@ static bool editmode_load_free_ex(Main *bmain,
 
   if (obedit->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
-    if (mesh->runtime->edit_mode_data == nullptr) {
+    if (mesh->runtime->edit_mesh == nullptr) {
       return false;
     }
     const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
@@ -656,8 +656,8 @@ static bool editmode_load_free_ex(Main *bmain,
     }
 
     if (free_data) {
-      EDBM_mesh_free_data(mesh->runtime->edit_mode_data.get());
-      mesh->runtime->edit_mode_data.reset();
+      EDBM_mesh_free_data(mesh->runtime->edit_mesh.get());
+      mesh->runtime->edit_mesh.reset();
     }
     /* will be recalculated as needed. */
     {

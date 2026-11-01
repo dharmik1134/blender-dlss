@@ -37,7 +37,7 @@ void BKE_mesh_foreach_mapped_vert(
     void *user_data,
     MeshForeachFlag flag)
 {
-  if (mesh->runtime->edit_mode_data != nullptr && mesh->runtime->bmesh_wrapper_data != nullptr) {
+  if (mesh->runtime->edit_mesh != nullptr && mesh->runtime->bmesh_wrapper_data != nullptr) {
     const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
     BMIter iter;
     BMVert *eve;
@@ -95,7 +95,7 @@ void BKE_mesh_foreach_mapped_edge(
     void (*func)(void *user_data, int index, const float v0co[3], const float v1co[3]),
     void *user_data)
 {
-  if (mesh->runtime->edit_mode_data != nullptr && mesh->runtime->bmesh_wrapper_data) {
+  if (mesh->runtime->edit_mesh != nullptr && mesh->runtime->bmesh_wrapper_data) {
     BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
     BMIter iter;
     BMEdge *eed;
@@ -153,7 +153,7 @@ void BKE_mesh_foreach_mapped_loop(const Mesh *mesh,
   /* We can't use `dm->getLoopDataLayout(dm)` here,
    * we want to always access `dm->loopData`, `EditDerivedBMesh` would
    * return loop data from BMesh itself. */
-  if (mesh->runtime->edit_mode_data != nullptr && mesh->runtime->bmesh_wrapper_data) {
+  if (mesh->runtime->edit_mesh != nullptr && mesh->runtime->bmesh_wrapper_data) {
     BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
     BMIter iter;
     BMFace *efa;
@@ -231,7 +231,7 @@ void BKE_mesh_foreach_mapped_face_center(
     void *user_data,
     MeshForeachFlag flag)
 {
-  if (mesh->runtime->edit_mode_data != nullptr && mesh->runtime->bmesh_wrapper_data != nullptr) {
+  if (mesh->runtime->edit_mesh != nullptr && mesh->runtime->bmesh_wrapper_data != nullptr) {
     BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
     BMFace *efa;
     BMIter iter;

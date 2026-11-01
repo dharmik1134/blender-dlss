@@ -95,7 +95,7 @@ static inline blender::Mesh *object_to_mesh(BObjectInfo &b_ob_info)
 
   if (b_ob_info.is_real_object_data()) {
     if (mesh) {
-      if (mesh->runtime->edit_mode_data) {
+      if (mesh->runtime->edit_mesh) {
         /* Flush edit-mesh to mesh, including all data layers. */
         mesh = object_copy_mesh_data(b_ob_info);
       }

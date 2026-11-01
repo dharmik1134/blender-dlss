@@ -422,11 +422,11 @@ MeshRenderData mesh_render_data_create(Object &object,
   mr.use_hide = use_hide;
 
   const Mesh *orig_mesh = mesh_get_original_mesh(object);
-  if (EditMesh *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mode_data.get() : nullptr) {
+  if (EditMesh *edit_mesh = orig_mesh ? orig_mesh->runtime->edit_mesh.get() : nullptr) {
     const Mesh *eval_cage = DRW_object_get_editmesh_cage_for_drawing(object);
 
     mr.bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(orig_mesh));
-    mr.edit_mode_data = edit_mesh;
+    mr.edit_mesh = edit_mesh;
     mr.mesh = (do_final) ? &mesh : eval_cage;
     mr.bmesh_wrapper_data = is_editmode ? mr.mesh->runtime->bmesh_wrapper_data.get() : nullptr;
 
@@ -503,7 +503,7 @@ MeshRenderData mesh_render_data_create(Object &object,
   }
   else {
     mr.mesh = &mesh;
-    mr.edit_mode_data = nullptr;
+    mr.edit_mesh = nullptr;
     mr.extract_type = MeshExtractType::Mesh;
     mr.hide_unmapped_edges = false;
 

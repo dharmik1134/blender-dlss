@@ -230,7 +230,7 @@ BLI_INLINE void mesh_mirror_topo_table_get_meshes(Object *ob,
   if (mesh_eval != nullptr) {
     mesh_mirror = mesh_eval;
   }
-  else if (mesh->runtime->edit_mode_data) {
+  else if (mesh->runtime->edit_mesh) {
     bm_mirror = BKE_editmesh_bmesh_get_for_write(ob);
   }
   else {

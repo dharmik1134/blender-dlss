@@ -311,19 +311,19 @@ void EDBM_mesh_make_from_mesh(Object *ob,
 
   BMesh *bm = BKE_mesh_to_bmesh(src_mesh, shapenr, add_key_index, &create_params);
 
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     /* this happens when switching shape keys */
-    EDBM_mesh_free_data(mesh->runtime->edit_mode_data.get());
-    mesh->runtime->edit_mode_data.reset();
+    EDBM_mesh_free_data(mesh->runtime->edit_mesh.get());
+    mesh->runtime->edit_mesh.reset();
   }
 
   /* Executing operators re-tessellates,
    * so we can avoid doing here but at some point it may need to be added back. */
-  mesh->runtime->edit_mode_data = std::make_shared<EditMesh>();
-  mesh->runtime->edit_mode_data->bm = bm;
+  mesh->runtime->edit_mesh = std::make_shared<EditMesh>();
+  mesh->runtime->edit_mesh->bm = bm;
 
-  mesh->runtime->edit_mode_data->selectmode = bm->selectmode = select_mode;
-  mesh->runtime->edit_mode_data->mat_nr = (ob->actcol > 0) ? ob->actcol - 1 : 0;
+  mesh->runtime->edit_mesh->selectmode = bm->selectmode = select_mode;
+  mesh->runtime->edit_mesh->mat_nr = (ob->actcol > 0) ? ob->actcol - 1 : 0;
 
   /* we need to flush selection because the mode may have changed from when last in editmode */
   EDBM_selectmode_flush(bm, select_mode);
@@ -1284,7 +1284,7 @@ BMFace *EDBM_uv_active_face_get(Mesh *mesh, const bool sloppy, const bool select
 
 bool EDBM_uv_check(const Mesh *mesh)
 {
-  if (!mesh->runtime->edit_mode_data) {
+  if (!mesh->runtime->edit_mesh) {
     return false;
   }
   const BMesh *bm = BKE_editmesh_bmesh_get(mesh);
@@ -1793,7 +1793,7 @@ void EDBM_stats_update(BMesh *bm)
 
 void EDBM_update(Mesh *mesh, const EDBMUpdate_Params *params)
 {
-  EditMesh *em = mesh->runtime->edit_mode_data.get();
+  EditMesh *em = mesh->runtime->edit_mesh.get();
   BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
   /* Order of calling isn't important. */
   DEG_id_tag_update(&mesh->id, ID_RECALC_GEOMETRY);

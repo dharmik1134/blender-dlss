@@ -476,11 +476,11 @@ static void rna_Object_active_shape_update(Main *bmain, Scene * /*scene*/, Point
     switch (ob->type) {
       case OB_MESH: {
         Mesh *mesh = id_cast<Mesh *>(ob->data);
-        EditMesh *em = mesh->runtime->edit_mode_data.get();
+        EditMesh *em = mesh->runtime->edit_mesh.get();
         int select_mode = em->selectmode;
         EDBM_mesh_load(bmain, ob);
         EDBM_mesh_make(ob, select_mode, true);
-        em = mesh->runtime->edit_mode_data.get();
+        em = mesh->runtime->edit_mesh.get();
 
         DEG_id_tag_update(&mesh->id, 0);
 
@@ -1091,8 +1091,8 @@ static void rna_Object_active_material_index_set(PointerRNA *ptr, int value)
   if (ob->type == OB_MESH) {
     Mesh *mesh = id_cast<Mesh *>(ob->data);
 
-    if (mesh->runtime->edit_mode_data) {
-      mesh->runtime->edit_mode_data->mat_nr = value;
+    if (mesh->runtime->edit_mesh) {
+      mesh->runtime->edit_mesh->mat_nr = value;
     }
   }
 }

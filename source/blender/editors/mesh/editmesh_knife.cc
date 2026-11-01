@@ -3878,14 +3878,14 @@ static void knifetool_init_obinfo(KnifeTool_OpData *kcd,
 
   if (BKE_editmesh_eval_orig_map_available(mesh_eval, &mesh_orig)) {
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
-    EditMesh &em_eval = *mesh_eval.runtime->edit_mode_data;
+    EditMesh &em_eval = *mesh_eval.runtime->edit_mesh;
     obinfo->em = &em_eval;
     obinfo->bm = bm;
     obinfo->positions_cage = BKE_editmesh_vert_coords_alloc(
         kcd->vc.depsgraph, bm, scene_eval, obedit_eval);
   }
   else {
-    obinfo->em = mesh_orig.runtime->edit_mode_data.get();
+    obinfo->em = mesh_orig.runtime->edit_mesh.get();
     obinfo->bm = BKE_editmesh_bmesh_get_for_write(ob);
     obinfo->positions_cage = BM_mesh_vert_coords_alloc(obinfo->bm);
   }

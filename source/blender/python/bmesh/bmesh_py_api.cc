@@ -89,7 +89,7 @@ static PyObject *bpy_bm_from_edit_mesh(PyObject * /*self*/, PyObject *value)
     return nullptr;
   }
 
-  if (mesh->runtime->edit_mode_data == nullptr) {
+  if (mesh->runtime->edit_mesh == nullptr) {
     PyErr_SetString(PyExc_ValueError, "The mesh must be in editmode");
     return nullptr;
   }
@@ -146,7 +146,7 @@ static PyObject *bpy_bm_update_edit_mesh(PyObject * /*self*/, PyObject *args, Py
     return nullptr;
   }
 
-  if (mesh->runtime->edit_mode_data == nullptr) {
+  if (mesh->runtime->edit_mesh == nullptr) {
     PyErr_SetString(PyExc_ValueError, "The mesh must be in editmode");
     return nullptr;
   }

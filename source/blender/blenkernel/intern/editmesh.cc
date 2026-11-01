@@ -59,7 +59,7 @@ EditMesh *BKE_editmesh_copy(EditMesh *em)
 EditMesh *BKE_editmesh_from_object(Object *ob)
 {
   BLI_assert(ob->type == OB_MESH);
-  return (id_cast<Mesh *>(ob->data))->runtime->edit_mode_data.get();
+  return (id_cast<Mesh *>(ob->data))->runtime->edit_mesh.get();
 }
 
 const BMesh *BKE_editmesh_bmesh_get(const Object *ob)
@@ -70,18 +70,18 @@ const BMesh *BKE_editmesh_bmesh_get(const Object *ob)
 
 const BMesh *BKE_editmesh_bmesh_get(const Mesh *mesh)
 {
-  if (!mesh->runtime->edit_mode_data) {
+  if (!mesh->runtime->edit_mesh) {
     return nullptr;
   }
-  return mesh->runtime->edit_mode_data->bm;
+  return mesh->runtime->edit_mesh->bm;
 }
 
 BMesh *BKE_editmesh_bmesh_get_for_write(Mesh *mesh)
 {
-  if (!mesh->runtime->edit_mode_data) {
+  if (!mesh->runtime->edit_mesh) {
     return nullptr;
   }
-  return mesh->runtime->edit_mode_data->bm;
+  return mesh->runtime->edit_mesh->bm;
 }
 
 BMesh *BKE_editmesh_bmesh_get_for_write(Object *ob)
@@ -98,8 +98,8 @@ bool BKE_editmesh_eval_orig_map_available(const Mesh &mesh_eval, const Mesh *mes
   if (&mesh_eval == mesh_orig) {
     return true;
   }
-  if (mesh_eval.runtime->edit_mode_data) {
-    return mesh_eval.runtime->edit_mode_data == mesh_orig->runtime->edit_mode_data;
+  if (mesh_eval.runtime->edit_mesh) {
+    return mesh_eval.runtime->edit_mesh == mesh_orig->runtime->edit_mesh;
   }
   return false;
 }

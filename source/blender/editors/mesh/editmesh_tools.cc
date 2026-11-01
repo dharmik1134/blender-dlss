@@ -3808,7 +3808,7 @@ static wmOperatorStatus edbm_shape_propagate_to_all_exec(bContext *C, wmOperator
       *bmain, scene, view_layer, CTX_wm_view3d(C));
   for (Object *obedit : objects) {
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
-    EditMesh *em = mesh->runtime->edit_mode_data.get();
+    EditMesh *em = mesh->runtime->edit_mesh.get();
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
 
     if (bm->totvertsel == 0) {
@@ -3925,7 +3925,7 @@ static wmOperatorStatus edbm_blend_from_shape_exec(bContext *C, wmOperator *op)
     Mesh *mesh = id_cast<Mesh *>(obedit->data);
     Key *key = mesh->key;
     KeyBlock *kb = nullptr;
-    EditMesh *em = mesh->runtime->edit_mode_data.get();
+    EditMesh *em = mesh->runtime->edit_mesh.get();
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
     int shape;
 
@@ -4230,7 +4230,7 @@ static Base *mesh_separate_tagged(
   BM_mesh_bm_to_me(bmain, bm_new, id_cast<Mesh *>(base_new->object->data), &to_mesh_params);
 
   BM_mesh_free(bm_new);
-  (id_cast<Mesh *>(base_new->object->data))->runtime->edit_mode_data = nullptr;
+  (id_cast<Mesh *>(base_new->object->data))->runtime->edit_mesh = nullptr;
 
   return base_new;
 }
@@ -4297,7 +4297,7 @@ static Base *mesh_separate_arrays(Main *bmain,
   BM_mesh_bm_to_me(bmain, bm_new, id_cast<Mesh *>(base_new->object->data), &to_mesh_params);
 
   BM_mesh_free(bm_new);
-  (id_cast<Mesh *>(base_new->object->data))->runtime->edit_mode_data = nullptr;
+  (id_cast<Mesh *>(base_new->object->data))->runtime->edit_mesh = nullptr;
 
   return base_new;
 }

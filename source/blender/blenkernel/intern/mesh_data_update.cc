@@ -700,7 +700,7 @@ static GeometryComponentPtr cage_mesh_or_fallback(Object &ob,
     UNUSED_VARS_NDEBUG(ob);
 
     Mesh *mesh_cage = BKE_mesh_wrapper_from_editmesh(
-        mesh_input.runtime->edit_mode_data, &cd_mask_extra, &mesh_input);
+        mesh_input.runtime->edit_mesh, &cd_mask_extra, &mesh_input);
 
     /* A non-empty `positions` array is needed because #BKE_mesh_wrapper_vert_coords
      * is expected to be able to return vertex coordinates.
@@ -750,8 +750,8 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
   CDMaskLink *md_datamask = datamasks;
   CustomData_MeshMasks append_mask = CD_MASK_BAREMESH;
 
-  GeometrySet geometry_set = GeometrySet::from_mesh(BKE_mesh_wrapper_from_editmesh(
-      mesh_input.runtime->edit_mode_data, &final_datamask, &mesh_input));
+  GeometrySet geometry_set = GeometrySet::from_mesh(
+      BKE_mesh_wrapper_from_editmesh(mesh_input.runtime->edit_mesh, &final_datamask, &mesh_input));
 
   int cageIndex = BKE_modifiers_get_cage_index(&scene, &ob, nullptr, true);
 
@@ -910,7 +910,7 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
     }
     else {
       cage_mesh = GeometryComponentPtr(new MeshComponent(BKE_mesh_wrapper_from_editmesh(
-          mesh_input.runtime->edit_mode_data, &final_datamask, &mesh_input)));
+          mesh_input.runtime->edit_mesh, &final_datamask, &mesh_input)));
     }
   }
 
@@ -1054,7 +1054,7 @@ void mesh_data_update(Depsgraph &depsgraph,
   CustomData_MeshMasks cddata_masks = dataMask;
   object_get_datamask(depsgraph, ob, cddata_masks, &need_mapping);
 
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     editbmesh_build_data(depsgraph, scene, ob, cddata_masks);
   }
   else {
@@ -1067,7 +1067,7 @@ const Mesh *mesh_get_eval_deform(Depsgraph *depsgraph,
                                  Object *ob,
                                  const CustomData_MeshMasks *dataMask)
 {
-  EditMesh *em = (id_cast<Mesh *>(ob->data))->runtime->edit_mode_data.get();
+  EditMesh *em = (id_cast<Mesh *>(ob->data))->runtime->edit_mesh.get();
   if (em != nullptr) {
     /* There is no such a concept as deformed mesh in edit mode.
      * Explicitly disallow this request so that the evaluated result is not modified with evaluated

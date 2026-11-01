@@ -875,7 +875,7 @@ static void mesh_add_faces(Mesh *mesh, int len)
 
 void ED_mesh_verts_add(Mesh *mesh, ReportList *reports, int count)
 {
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     BKE_report(reports, RPT_ERROR, "Cannot add vertices in edit mode");
     return;
   }
@@ -884,7 +884,7 @@ void ED_mesh_verts_add(Mesh *mesh, ReportList *reports, int count)
 
 void ED_mesh_edges_add(Mesh *mesh, ReportList *reports, int count)
 {
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     BKE_report(reports, RPT_ERROR, "Cannot add edges in edit mode");
     return;
   }
@@ -893,7 +893,7 @@ void ED_mesh_edges_add(Mesh *mesh, ReportList *reports, int count)
 
 void ED_mesh_loops_add(Mesh *mesh, ReportList *reports, int count)
 {
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     BKE_report(reports, RPT_ERROR, "Cannot add loops in edit mode");
     return;
   }
@@ -902,7 +902,7 @@ void ED_mesh_loops_add(Mesh *mesh, ReportList *reports, int count)
 
 void ED_mesh_faces_add(Mesh *mesh, ReportList *reports, int count)
 {
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     BKE_report(reports, RPT_ERROR, "Cannot add faces in edit mode");
     return;
   }
@@ -961,7 +961,7 @@ static void mesh_remove_faces(Mesh *mesh, int len)
 
 void ED_mesh_verts_remove(Mesh *mesh, ReportList *reports, int count)
 {
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     BKE_report(reports, RPT_ERROR, "Cannot remove vertices in edit mode");
     return;
   }
@@ -975,7 +975,7 @@ void ED_mesh_verts_remove(Mesh *mesh, ReportList *reports, int count)
 
 void ED_mesh_edges_remove(Mesh *mesh, ReportList *reports, int count)
 {
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     BKE_report(reports, RPT_ERROR, "Cannot remove edges in edit mode");
     return;
   }
@@ -989,7 +989,7 @@ void ED_mesh_edges_remove(Mesh *mesh, ReportList *reports, int count)
 
 void ED_mesh_loops_remove(Mesh *mesh, ReportList *reports, int count)
 {
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     BKE_report(reports, RPT_ERROR, "Cannot remove loops in edit mode");
     return;
   }
@@ -1003,7 +1003,7 @@ void ED_mesh_loops_remove(Mesh *mesh, ReportList *reports, int count)
 
 void ED_mesh_faces_remove(Mesh *mesh, ReportList *reports, int count)
 {
-  if (mesh->runtime->edit_mode_data) {
+  if (mesh->runtime->edit_mesh) {
     BKE_report(reports, RPT_ERROR, "Cannot remove polys in edit mode");
     return;
   }

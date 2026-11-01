@@ -437,7 +437,7 @@ class Meshes : Overlay {
   {
     BLI_assert(ob->type == OB_MESH);
     Mesh &mesh = DRW_object_get_data_for_drawing<Mesh>(*ob);
-    if (mesh.runtime->edit_mode_data != nullptr) {
+    if (mesh.runtime->edit_mesh != nullptr) {
       const Mesh *editmesh_eval_final = BKE_object_get_editmesh_eval_final(ob);
       const Mesh *editmesh_eval_cage = BKE_object_get_editmesh_eval_cage(ob);
 
