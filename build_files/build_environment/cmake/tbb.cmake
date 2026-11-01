@@ -21,8 +21,13 @@ if(ANDROID)
 elseif(OHOS)
   set(TBB_EXTRA_ARGS
     ${TBB_EXTRA_ARGS}
-    -DCMAKE_CXX_FLAGS="-Wno-error=unused-command-line-argument"
-    -DCMAKE_C_FLAGS="-Wno-error=unused-command-line-argument"
+    -DTBB_STRICT=OFF
+    -DCMAKE_CXX_FLAGS="-Wno-error=unused-command-line-argument -Qunused-arguments"
+    -DCMAKE_C_FLAGS="-Wno-error=unused-command-line-argument -Qunused-arguments"
+    -DCMAKE_SHARED_LINKER_FLAGS=-Wl,--undefined-version
+    -DCMAKE_MODULE_LINKER_FLAGS=-Wl,--undefined-version
+    -DCMAKE_EXE_LINKER_FLAGS=-Wl,--undefined-version
+    -DTBB_COMMON_LINK_FLAGS=-Wl,--undefined-version
   )
 endif()
 # TBB does not use soversion by default unlike other libs, but it's needed

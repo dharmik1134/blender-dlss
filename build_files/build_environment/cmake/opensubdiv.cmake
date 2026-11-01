@@ -49,6 +49,11 @@ ExternalProject_Add(external_opensubdiv
   PREFIX ${BUILD_DIR}/opensubdiv
   CMAKE_GENERATOR ${PLATFORM_ALT_GENERATOR}
 
+  SOURCE_DIR ${BUILD_DIR}/opensubdiv/src/external_opensubdiv/
+
+  PATCH_COMMAND ${CMAKE_COMMAND} -E echo "Patching OpenSubdiv tessellation.cpp (std::abs)"
+      COMMAND sed -i "1s/^/\#include <cstdlib>\\n/" opensubdiv/bfr/tessellation.cpp
+
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/opensubdiv
     -Wno-dev
