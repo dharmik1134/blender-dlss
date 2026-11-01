@@ -1463,6 +1463,14 @@ static void grease_pencil_geom_batch_ensure(Object &object,
 
     curves.ensure_evaluated_lengths();
 
+    const bke::AttributeReader<float2> fill_uv_attr = attributes.lookup<float2>(
+        "fill_uv", bke::AttrDomain::Point);
+
+    std::optional<VArray<float2>> fill_uvs;
+    if (fill_uv_attr) {
+      fill_uvs = attribute_interpolate<float2>(*fill_uv_attr, curves);
+    }
+
     auto populate_point = [&](IndexRange verts_range,
                               int curve_i,
                               int8_t start_cap,
@@ -1499,7 +1507,12 @@ static void grease_pencil_geom_batch_ensure(Object &object,
           stroke_softness[curve_i],
           miter_angles[point_i]);
       s_vert.u_stroke = u_stroke;
-      copy_v2_v2(s_vert.uv_fill, texture_matrix * float4(pos, 1.0f));
+      if (fill_uvs.has_value()) {
+        copy_v2_v2(s_vert.uv_fill, (*fill_uvs)[point_i]);
+      }
+      else {
+        copy_v2_v2(s_vert.uv_fill, texture_matrix * float4(pos, 1.0f));
+      }
 
       copy_v4_v4(c_vert.vcol, vertex_colors[point_i]);
       const ColorGeometry4f fill_color = stroke_fill_colors[first_curve];
