@@ -4,6 +4,13 @@
 
 set(NASM_EXTRA_ARGS "")
 
+if(OHOS)
+  # Since `configure` doesn't know `ohos`, we give it `musl` instead
+  set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
+  string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
+  set(FFI_EXTRA_ARGS ${NASM_EXTRA_ARGS} --host=${NASM_EXTRA_ARGS})
+endif()
+
 ExternalProject_Add(external_nasm
   URL file://${PACKAGE_DIR}/${NASM_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
