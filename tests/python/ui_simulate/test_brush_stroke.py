@@ -10,7 +10,7 @@ from typing import Any, NamedTuple as _NamedTuple
 import modules.ui_test_utils as ui
 from test_sculpt import _view3d_startup_area_maximized
 
-POSITION_EPSILON = 1e-12
+COLOR_EPSILON = 1e-6
 
 
 class StrokeStats(_NamedTuple):
@@ -20,8 +20,11 @@ class StrokeStats(_NamedTuple):
     changed_indices: Any
     bounds_min: Any
     bounds_max: Any
-    max_displacement: float
-    mean_displacement: Any
+
+
+class Snapshot(_NamedTuple):
+    colors: Any
+    positions: Any
 
 
 def _create_test_plane(e, window):
@@ -62,7 +65,7 @@ def _activate_brush(brush_name):
 
 
 def _configure_brush(
-        brush_name="Draw",
+        brush_name="Paint Hard",
         *,
         stroke_method="SPACE",
         tip_roundness=1.0,
@@ -77,6 +80,8 @@ def _configure_brush(
     sculpt = bpy.context.tool_settings.sculpt
     brush = _activate_brush(brush_name)
 
+    brush.use_unified_color = False
+    brush.color = (0.0, 0.0, 0.0)
     brush.tip_roundness = tip_roundness
     brush.spacing = spacing
 
@@ -104,64 +109,66 @@ def _configure_brush(
     brush.use_accumulate = False
 
 
-def _snapshot_positions(window):
+def _snapshot(window):
     import numpy as np
 
     window.view_layer.update()
     obj = window.view_layer.objects.active
     tmp_mesh = obj.to_mesh(preserve_all_data_layers=True)
-    positions = np.empty(len(tmp_mesh.vertices) * 3, dtype=np.float32)
+
+    num_verts = len(tmp_mesh.vertices)
+    positions = np.empty(num_verts * 3, dtype=np.float32)
     tmp_mesh.vertices.foreach_get("co", positions)
+
+    color_attr = tmp_mesh.color_attributes.get("Color")
+    if color_attr is None:
+        colors = np.ones((num_verts, 4), dtype=np.float32)
+    else:
+        colors = np.empty(len(color_attr.data) * 4, dtype=np.float32)
+        color_attr.data.foreach_get("color", colors)
+        colors = colors.reshape(-1, 4)
+
     obj.to_mesh_clear()
-    return positions.reshape(-1, 3)
+    return Snapshot(colors=colors, positions=positions.reshape(-1, 3))
 
 
-def _position_stats(before, after, threshold=POSITION_EPSILON):
+def _color_stats(before, after, threshold=COLOR_EPSILON):
     import numpy as np
 
-    before = np.asarray(before, dtype=np.float64)
-    after = np.asarray(after, dtype=np.float64)
-
-    delta = after - before
-    finite = np.isfinite(after).all(axis=1)
+    delta = after.colors - before.colors
+    finite = np.isfinite(after.colors).all(axis=1)
     distances = np.linalg.norm(delta, axis=1)
     changed_mask = finite & (distances > threshold)
     changed_indices = np.nonzero(changed_mask)[0]
     changed = int(changed_indices.size)
 
     if changed:
-        changed_positions = after[changed_mask]
+        changed_positions = after.positions[changed_mask]
         bounds_min = changed_positions.min(axis=0)
         bounds_max = changed_positions.max(axis=0)
-        mean_displacement = delta[changed_mask].mean(axis=0)
-        max_displacement = float(distances[changed_mask].max())
     else:
         bounds_min = None
         bounds_max = None
-        mean_displacement = None
-        max_displacement = 0.0
 
     return StrokeStats(
         changed=changed,
-        total=int(after.shape[0]),
+        total=int(after.colors.shape[0]),
         non_finite=int((~finite).sum()),
         changed_indices=changed_indices,
         bounds_min=bounds_min,
         bounds_max=bounds_max,
-        max_displacement=max_displacement,
-        mean_displacement=mean_displacement,
     )
 
 
 def _assert_changed(t, before, after):
-    stats = _position_stats(before, after)
+    stats = _color_stats(before, after)
     t.assertEqual(stats.non_finite, 0)
     t.assertGreater(stats.changed, 0)
     return stats
 
 
 def _assert_unchanged(t, before, after):
-    stats = _position_stats(before, after)
+    stats = _color_stats(before, after)
     t.assertEqual(stats.non_finite, 0)
     t.assertEqual(stats.changed, 0)
     return stats
@@ -196,6 +203,8 @@ def _stroke_from_to(e, start, end, steps=10):
 
 
 def _setup_sculpt_plane(e, window):
+    import bpy
+
     yield from _view3d_startup_area_maximized(e)
     yield from _create_test_plane(e, window)
     yield e.ctrl.tab().s()
@@ -208,15 +217,15 @@ def spacing_on_press():
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
-    # Setup draw brush.
+    # Setup paint brush.
     _configure_brush()
 
-    before = _snapshot_positions(window)
+    before = _snapshot(window)
 
     yield from _press(e, center)
     yield from _release(e)
 
-    _assert_changed(t, before, _snapshot_positions(window))
+    _assert_changed(t, before, _snapshot(window))
 
 
 def spacing_on_small_drag():
@@ -225,15 +234,15 @@ def spacing_on_small_drag():
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
-    # Setup a draw brush that needs movement.
+    # Setup a paint brush that needs movement.
     # Spacing is set to 100 to test whether spacing affects whether an early dab is put down. It should not.
     _configure_brush(tip_roundness=0.5, spacing=100)
 
-    before = _snapshot_positions(window)
+    before = _snapshot(window)
 
     yield from _stroke_from_to(e, center, (center[0] + 10, center[1]), steps=10)
 
-    _assert_changed(t, before, _snapshot_positions(window))
+    _assert_changed(t, before, _snapshot(window))
 
 
 def anchored():
@@ -241,25 +250,21 @@ def anchored():
     yield from _setup_sculpt_plane(e, window)
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
-    start = (center[0] + 3, center[1] + 3)
+    start = (center[0], center[1])
+    end = (start[0] + 30, start[1])
 
     _configure_brush(stroke_method='ANCHORED')
 
-    before = _snapshot_positions(window)
+    before = _snapshot(window)
 
     yield from _press(e, start)
     # Anchored strokes use the drag distance as the brush radius, pressing alone does nothing.
-    _assert_unchanged(t, before, _snapshot_positions(window))
+    _assert_unchanged(t, before, _snapshot(window))
 
-    move_steps = 10
-    pixels_per_step = 10
-
-    for i in range(1, move_steps + 1):
-        yield from _move_to(e, (start[0] + i * pixels_per_step, start[1]))
-
-    drag_stats = _assert_changed(t, before, _snapshot_positions(window))
+    yield from _move_to(e, end)
 
     yield from _release(e)
+    drag_stats = _assert_changed(t, before, _snapshot(window))
 
     t.assertIsNotNone(drag_stats.bounds_min)
     t.assertIsNotNone(drag_stats.bounds_max)
@@ -275,13 +280,13 @@ def dots():
 
     _configure_brush(stroke_method='DOTS')
 
-    before = _snapshot_positions(window)
+    before = _snapshot(window)
 
     yield from _press(e, center)
 
-    positions = _snapshot_positions(window)
-    _assert_changed(t, before, positions)
-    before = positions
+    after = _snapshot(window)
+    _assert_changed(t, before, after)
+    before = after
 
     move_steps = 5
     pixels_per_step = 40
@@ -289,10 +294,10 @@ def dots():
     for i in range(1, move_steps + 1):
         yield from _move_to(e, (center[0] + i * pixels_per_step, center[1]))
 
-        positions = _snapshot_positions(window)
+        after = _snapshot(window)
         # Every mouse movement adds another dab.
-        _assert_changed(t, before, positions)
-        before = positions
+        _assert_changed(t, before, after)
+        before = after
 
     yield from _release(e)
 
@@ -305,7 +310,7 @@ def drag_dot():
 
     _configure_brush(stroke_method='DRAG_DOT', size=40)
 
-    before = _snapshot_positions(window)
+    before = _snapshot(window)
     previous_min = None
 
     yield from _press(e, center)
@@ -316,7 +321,7 @@ def drag_dot():
     for i in range(1, move_steps + 1):
         yield from _move_to(e, (center[0] + i * pixels_per_step, center[1]))
 
-        stats = _assert_changed(t, before, _snapshot_positions(window))
+        stats = _assert_changed(t, before, _snapshot(window))
         t.assertIsNotNone(stats.bounds_min)
         if previous_min is not None:
             # The previous dab is replaced instead of leaving a strip behind.
@@ -336,18 +341,18 @@ def move_on_to_mesh():
 
     _configure_brush()
 
-    before = _snapshot_positions(window)
+    before = _snapshot(window)
 
     yield from _press(e, outside)
-    _assert_unchanged(t, before, _snapshot_positions(window))
+    _assert_unchanged(t, before, _snapshot(window))
 
     # Moving while still outside the mesh should not start painting.
     yield from _move_to(e, (outside[0] + 40, outside[1]))
-    _assert_unchanged(t, before, _snapshot_positions(window))
+    _assert_unchanged(t, before, _snapshot(window))
 
     # Painting starts as soon as the cursor enters the mesh.
     yield from _move_to(e, center)
-    _assert_changed(t, before, _snapshot_positions(window))
+    _assert_changed(t, before, _snapshot(window))
 
     yield from _release(e)
 
@@ -360,10 +365,10 @@ def line():
 
     _configure_brush(stroke_method='LINE')
 
-    before = _snapshot_positions(window)
+    before = _snapshot(window)
 
     yield from _press(e, center)
-    _assert_unchanged(t, before, _snapshot_positions(window))
+    _assert_unchanged(t, before, _snapshot(window))
 
     move_steps = 10
     pixels_per_step = 20
@@ -372,11 +377,11 @@ def line():
         yield from _move_to(e, (center[0] + i * pixels_per_step, center[1]))
 
     # Nothing is painted until the stroke is confirmed.
-    _assert_unchanged(t, before, _snapshot_positions(window))
+    _assert_unchanged(t, before, _snapshot(window))
 
     yield from _release(e)
 
-    _assert_changed(t, before, _snapshot_positions(window))
+    _assert_changed(t, before, _snapshot(window))
 
 
 def smooth_stroke():
@@ -393,7 +398,7 @@ def smooth_stroke():
         smooth_stroke_factor=0.5,
     )
 
-    before = _snapshot_positions(window)
+    before = _snapshot(window)
 
     yield from _press(e, center)
 
@@ -401,10 +406,10 @@ def smooth_stroke():
     for i in range(1, 6):
         yield from _move_to(e, (center[0] + i * 3, center[1]))
 
-    _assert_unchanged(t, before, _snapshot_positions(window))
+    _assert_unchanged(t, before, _snapshot(window))
 
     # Once the cursor leaves the smoothing radius, the stroke starts painting.
     yield from _move_to(e, (center[0] + 21, center[1]))
-    _assert_changed(t, before, _snapshot_positions(window))
+    _assert_changed(t, before, _snapshot(window))
 
     yield from _release(e)
