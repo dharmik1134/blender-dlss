@@ -70,11 +70,13 @@ def _configure_brush(
         stroke_method="SPACE",
         tip_roundness=1.0,
         spacing=10,
-        size=60,
+        size=120,
         strength=1.0,
         use_smooth_stroke=False,
         smooth_stroke_radius=10,
-        smooth_stroke_factor=0.5):
+        smooth_stroke_factor=0.5,
+        rate=0.1,
+        flow=1.0):
     import bpy
 
     sculpt = bpy.context.tool_settings.sculpt
@@ -95,6 +97,8 @@ def _configure_brush(
 
     brush.stroke_method = stroke_method
 
+    brush.rate = rate
+    brush.flow = flow
     brush.input_samples = 1
     brush.use_unified_input_samples = False
     brush.use_smooth_stroke = use_smooth_stroke
@@ -179,8 +183,7 @@ def _move_to(e, position):
     yield
 
 
-def _press(e, position):
-    yield from _move_to(e, position)
+def _press(e):
     e.leftmouse.press()
     yield
 
@@ -191,7 +194,8 @@ def _release(e):
 
 
 def _stroke_from_to(e, start, end, steps=10):
-    yield from _press(e, start)
+    yield from _move_to(e, start)
+    yield from _press(e)
 
     for i in range(1, steps + 1):
         factor = i / steps
@@ -222,7 +226,8 @@ def spacing_on_press():
 
     before = _snapshot(window)
 
-    yield from _press(e, center)
+    yield from _move_to(e, center)
+    yield from _press(e)
     yield from _release(e)
 
     _assert_changed(t, before, _snapshot(window))
@@ -257,7 +262,8 @@ def anchored():
 
     before = _snapshot(window)
 
-    yield from _press(e, start)
+    yield from _move_to(e, start)
+    yield from _press(e)
     # Anchored strokes use the drag distance as the brush radius, pressing alone does nothing.
     _assert_unchanged(t, before, _snapshot(window))
 
@@ -282,7 +288,8 @@ def dots():
 
     before = _snapshot(window)
 
-    yield from _press(e, center)
+    yield from _move_to(e, center)
+    yield from _press(e)
 
     after = _snapshot(window)
     _assert_changed(t, before, after)
@@ -313,7 +320,8 @@ def drag_dot():
     before = _snapshot(window)
     previous_min = None
 
-    yield from _press(e, center)
+    yield from _move_to(e, center)
+    yield from _press(e)
 
     move_steps = 3
     pixels_per_step = 60
@@ -343,7 +351,8 @@ def move_on_to_mesh():
 
     before = _snapshot(window)
 
-    yield from _press(e, outside)
+    yield from _move_to(e, outside)
+    yield from _press(e)
     _assert_unchanged(t, before, _snapshot(window))
 
     # Moving while still outside the mesh should not start painting.
@@ -367,7 +376,8 @@ def line():
 
     before = _snapshot(window)
 
-    yield from _press(e, center)
+    yield from _move_to(e, center)
+    yield from _press(e)
     _assert_unchanged(t, before, _snapshot(window))
 
     move_steps = 10
@@ -432,7 +442,8 @@ def smooth_stroke():
 
     before = _snapshot(window)
 
-    yield from _press(e, center)
+    yield from _move_to(e, center)
+    yield from _press(e)
 
     # Short movements stay inside the smoothing radius and should not add dabs.
     for i in range(1, 6):
