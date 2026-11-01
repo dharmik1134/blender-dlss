@@ -337,6 +337,13 @@ else()
   set(BLENDER_CMAKE_CXX_FLAGS_RELEASE "-O2 -DNDEBUG ${PLATFORM_CXXFLAGS}")
   set(BLENDER_CMAKE_CXX_FLAGS_RELWITHDEBINFO "-O2 -g -DNDEBUG ${PLATFORM_CXXFLAGS}")
 
+  set(DEPS_CONFIGURE_ENV)
+  list(APPEND DEPS_CONFIGURE_ENV
+    "CFLAGS=${PLATFORM_CFLAGS}"
+    "CXXFLAGS=${PLATFORM_CXXFLAGS}"
+    "LDFLAGS=${PLATFORM_LDFLAGS}"
+  )
+
   set(CONFIGURE_ENV
     export CFLAGS=${PLATFORM_CFLAGS} &&
     export CXXFLAGS=${PLATFORM_CXXFLAGS} &&
@@ -344,6 +351,11 @@ else()
   )
 
   if(APPLE)
+    list(APPEND DEPS_CONFIGURE_ENV
+      "MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+      "MACOSX_SDK_VERSION=${CMAKE_OSX_DEPLOYMENT_TARGET}"
+    )
+
     set(CONFIGURE_ENV
       ${CONFIGURE_ENV}
       export MACOSX_DEPLOYMENT_TARGET=${CMAKE_OSX_DEPLOYMENT_TARGET} &&
@@ -360,6 +372,19 @@ else()
 
     set(ANDROID_CC ${ANDROID_TOOLCHAIN_PREFIX}clang)
     set(ANDROID_CXX ${ANDROID_TOOLCHAIN_PREFIX}clang++)
+
+    # Set configure toolchain env with obtained compilers and CMake variables set by the Android CMake toolchain file.
+    list(APPEND DEPS_CONFIGURE_ENV
+      "CC=${ANDROID_CC}"
+      "CXX=${ANDROID_CXX}"
+      "AS=${ANDROID_CC}"
+      "AR=${CMAKE_AR}"
+      "LD=${CMAKE_C_COMPILER_LINKER}"
+      "RANLIB=${CMAKE_RANLIB}"
+      "STRIP=${CMAKE_STRIP}"
+      # Keep pkg-config from leaking host packages into the cross-compiled build.
+      "PKG_CONFIG_LIBDIR=${LIBDIR}/pkgconfig"
+    )
 
     # Set configure toolchain env with obtained compilers and CMake variables set by the Android CMake toolchain file.
     set(CONFIGURE_ENV
@@ -399,6 +424,18 @@ else()
     )
     set(MESON_CROSSFILE_ARG --cross-file ${BUILD_DIR}/android_meson_crossfile.txt)
   elseif(OHOS)
+    list(APPEND DEPS_CONFIGURE_ENV
+      "CC=${CMAKE_C_COMPILER}"
+      "CXX=${CMAKE_CXX_COMPILER}"
+      "AS=${CMAKE_C_COMPILER}"
+      "AR=${CMAKE_AR}"
+      "LD=${CMAKE_C_COMPILER_LINKER}"
+      "RANLIB=${CMAKE_RANLIB}"
+      "STRIP=${CMAKE_STRIP}"
+      # Keep pkg-config from leaking host packages into the cross-compiled build.
+      "PKG_CONFIG_LIBDIR=${LIBDIR}/pkgconfig"
+    )
+
     set(CONFIGURE_ENV
       ${CONFIGURE_ENV}
       export CC=${CMAKE_C_COMPILER} &&

@@ -11,6 +11,9 @@ if(UNIX AND NOT APPLE AND NOT OHOS)
   if(ANDROID)
     set(BZIP2_CFLAGS "${BZIP2_CFLAGS} --target=${CMAKE_C_COMPILER_TARGET}")
   endif()
+elseif(OHOS)
+  set(BZIP2_CFLAGS ${PLATFORM_CFLAGS})
+  set(BZIP2_LDFLAGS ${PLATFORM_LDFLAGS})
 endif()
 
 set(BZIP2_MAKE_FLAGS "")
@@ -20,10 +23,10 @@ if(ANDROID OR OHOS)
   set(BZIP2_MAKE_FLAGS CC=${CMAKE_C_COMPILER} AR=${CMAKE_AR} RANLIB=${CMAKE_RANLIB})
 
   # Skip testing phase, which would otherwise try to run the cross-compiled bzip2 executable on the wrong arch.
-  set(BZIP2_MAKE_TARGET libbz2.a bzip2 bzip2recover)
+  set(BZIP2_MAKE_TARGETS libbz2.a bzip2 bzip2recover)
 endif()
 
-# If any flags were set, append them to the make flags
+# If any flags were set, append them
 if (BZIP2_CFLAGS)
   set(BZIP2_MAKE_FLAGS ${BZIP2_MAKE_FLAGS} CFLAGS=${BZIP2_CFLAGS})
 endif()
@@ -36,15 +39,15 @@ ExternalProject_Add(external_bzip2
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
   URL_HASH ${BZIP2_HASH_TYPE}=${BZIP2_HASH}
   PREFIX ${BUILD_DIR}/bzip2
-  CONFIGURE_COMMAND echo .
+  CONFIGURE_COMMAND ""
 
-  BUILD_COMMAND ${CONFIGURE_ENV} &&
-    cd ${BUILD_DIR}/bzip2/src/external_bzip2/ &&
-    make ${BZIP2_MAKE_FLAGS} -j${MAKE_THREADS} ${BZIP2_MAKE_TARGET}
-#    make CFLAGS=${BZIP2_CFLAGS} LDFLAGS=${BZIP2_LDFLAGS} ${BZIP2_MAKE_EXTRA_FLAGS} -j${MAKE_THREADS} ${BZIP2_MAKE_TARGET}
+  SOURCE_DIR ${BUILD_DIR}/bzip2/src/external_bzip2/
+  BUILD_IN_SOURCE 1
 
-  INSTALL_COMMAND ${CONFIGURE_ENV} &&
-    cd ${BUILD_DIR}/bzip2/src/external_bzip2/ &&
+  BUILD_COMMAND ${CMAKE_COMMAND} -E env ${DEPS_CONFIGURE_ENV}
+    make ${BZIP2_MAKE_FLAGS} -j${MAKE_THREADS} ${BZIP2_MAKE_TARGETS}
+
+  INSTALL_COMMAND ${CMAKE_COMMAND} -E env ${DEPS_CONFIGURE_ENV}
     make PREFIX=${BZIP2_PREFIX} install
 
   INSTALL_DIR ${LIBDIR}/bzip2
