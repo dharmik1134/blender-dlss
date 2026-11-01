@@ -29,6 +29,14 @@ elseif(BLENDER_PLATFORM_RISCV)
   )
 endif()
 
+if(OHOS)
+  set(PNG_EXTRA_ARGS
+    ${PNG_EXTRA_ARGS}
+    -DCMAKE_C_FLAGS=${PLATFORM_CFLAGS}
+    -DCMAKE_CXX_FLAGS=${PLATFORM_CXXFLAGS}
+  )
+endif()
+
 ExternalProject_Add(external_png
   URL file://${PACKAGE_DIR}/${PNG_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
