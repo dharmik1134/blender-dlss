@@ -249,16 +249,16 @@ Google, Inc. (http://www.google.com/).
 DigitalFish (http://digitalfish.com/).
 ]=])
 
-set(SDL_VERSION 3.4.2)
+set(SDL_VERSION 3.4.18)
 set(SDL_URI https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL3-${SDL_VERSION}.tar.gz)
-set(SDL_HASH b488ea1ede947c06855588314effe905)
-set(SDL_HASH_TYPE MD5)
+set(SDL_HASH 9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3)
+set(SDL_HASH_TYPE SHA256)
 set(SDL_FILE SDL3-${SDL_VERSION}.tar.gz)
 set(SDL_CPE "cpe:2.3:a:libsdl:sdl:${SDL_VERSION}:*:*:*:*:*:*:*")
 set(SDL_NAME SDL)
 set(SDL_HOMEPAGE https://www.libsdl.org)
 set(SDL_LICENSE SPDX:Zlib)
-set(SDL_COPYRIGHT "Copyright (C) 1997-2020 Sam Lantinga <slouken@libsdl.org>")
+set(SDL_COPYRIGHT "Copyright (C) 1997-2026 Sam Lantinga <slouken@libsdl.org>")
 
 set(OPENCOLORIO_VERSION 2.5.0)
 set(OPENCOLORIO_URI https://github.com/AcademySoftwareFoundation/OpenColorIO/archive/v${OPENCOLORIO_VERSION}.tar.gz)
