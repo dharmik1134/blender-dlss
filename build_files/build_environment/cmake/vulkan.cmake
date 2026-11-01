@@ -105,7 +105,7 @@ add_dependencies(
 )
 
 # Android provide its own Vulkan Loader implementation.
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT OHOS)
   if(UNIX AND NOT APPLE AND NOT OHOS)
     # These are used in `cmake/FindWayland.cmake` from `external_vulkan_loader`.
     # NOTE: When upgrading to CMAKE 3.22 it would be cleaner to use: `PKG_CONFIG_ARGN`,
