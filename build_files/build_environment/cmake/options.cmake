@@ -311,10 +311,7 @@ else()
       #set(PLATFORM_ASMFLAGS "${PLATFORM_ASMFLAGS} --target=${OHOS_TOOLCHAIN_NAME} --sysroot=${CMAKE_SYSROOT} ${CMAKE_ASM_FLAGS}")
       set(PLATFORM_LDFLAGS "${PLATFORM_LDFLAGS} --target=${OHOS_TOOLCHAIN_NAME} --sysroot=${CMAKE_SYSROOT} ${CMAKE_SHARED_LINKER_FLAGS}")
 
-      # Configure doesn't know what ohos is, but it kows musl
-      set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
-      string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
-      set(PLATFORM_BUILD_TARGET --host=${CONFIGURE_ARCH})
+      set(PLATFORM_BUILD_TARGET --host=${OHOS_TOOLCHAIN_NAME})
     endif()
   endif()
 

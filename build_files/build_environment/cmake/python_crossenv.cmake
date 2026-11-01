@@ -23,6 +23,9 @@ if(CMAKE_CROSSCOMPILING)
 
     BUILD_COMMAND ${PYTHON_BINARY} -m crossenv
       --env ${PYTHON_CROSSENV_ENV}
+      --env CFLAGS=${PLATFORM_CFLAGS}
+      --env CXXFLAGS=${PLATFORM_CXXFLAGS}
+      --env LDFLAGS=${PLATFORM_LDFLAGS}
       ${LIBDIR}/python/bin/python${PYTHON_SHORT_VERSION}
       ${BUILD_DIR}/python_crossenv
   )
@@ -32,4 +35,3 @@ if(CMAKE_CROSSCOMPILING)
     external_python
   )
 endif()
-
