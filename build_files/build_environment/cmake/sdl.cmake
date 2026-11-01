@@ -27,6 +27,7 @@ elseif(OHOS)
     -DSDL_X11=OFF
     -DSDL_WAYLAND=OFF
     -DSDL_UNIX_CONSOLE_BUILD=ON
+    -DOHOS_COMPATIBLE_SDK_VERSION=16.0.0
   )
 
   # MKTODO: Patch-out pthread_setcanceltype
@@ -44,6 +45,11 @@ ExternalProject_Add(external_sdl
   URL_HASH ${SDL_HASH_TYPE}=${SDL_HASH}
   PREFIX ${BUILD_DIR}/sdl
   CMAKE_GENERATOR ${PLATFORM_ALT_GENERATOR}
+
+  SOURCE_DIR ${BUILD_DIR}/sdl/src/external_sdl/
+
+  PATCH_COMMAND ${CMAKE_COMMAND} -E echo "Patching SDL_systhread.c"
+      COMMAND sed -i "s/PTHREAD_CANCEL_ASYNCHRONOUS/DISABLED_PTHREAD_CANCEL_ASYNCHRONOUS/g" src/thread/pthread/SDL_systhread.c
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/sdl
