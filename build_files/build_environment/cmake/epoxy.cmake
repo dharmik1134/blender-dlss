@@ -15,9 +15,9 @@ set(EPOXY_EXTRA_OPTIONS
 if(OHOS)
   set(EPOXY_EXTRA_OPTIONS
     ${EPOXY_EXTRA_OPTIONS}
-    -Dglx="no"
+    -Dglx=no
     -Dx11=false
-    -Degl="yes"
+    -Degl=yes
   )
 endif()
 
