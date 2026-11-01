@@ -12,6 +12,14 @@ set(FRIBIDI_EXTRA_OPTIONS
   -Ddocs=false
 )
 
+if(OHOS)
+  set(FRIBIDI_EXTRA_OPTIONS
+    ${FRIBIDI_EXTRA_OPTIONS}
+    -Dtests=false
+    -Dbin=false
+  )
+endif()
+
 ExternalProject_Add(external_fribidi
   URL file://${PACKAGE_DIR}/${FRIBIDI_FILE}
   URL_HASH ${FRIBIDI_HASH_TYPE}=${FRIBIDI_HASH}
