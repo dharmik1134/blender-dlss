@@ -1338,11 +1338,9 @@ void blo_do_versions_userdef(UserDef *userdef)
     };
     const int replace_table_len = ARRAY_SIZE(replace_table);
 
-    BLI_string_replace_table_exact(
-        userdef->keyconfigstr, sizeof(userdef->keyconfigstr), replace_table, replace_table_len);
+    BLI_string_replace_table_exact(userdef->keyconfigstr, replace_table, replace_table_len);
     for (wmKeyConfigPref &kpt : userdef->user_keyconfig_prefs) {
-      BLI_string_replace_table_exact(
-          kpt.idname, sizeof(kpt.idname), replace_table, replace_table_len);
+      BLI_string_replace_table_exact(kpt.idname, replace_table, replace_table_len);
     }
   }
 
@@ -1822,6 +1820,12 @@ void blo_do_versions_userdef(UserDef *userdef)
   if (!USER_VERSION_ATLEAST(503, 21)) {
     if (userdef->sequencer_default_strip_length == 0.0f) {
       userdef->sequencer_default_strip_length = 1.0f;
+    }
+  }
+
+  if (!USER_VERSION_ATLEAST(504, 5)) {
+    if (const bTheme *btheme = userdef->themes.first()) {
+      userdef->noodle_curving = btheme->space_node.noodle_curving;
     }
   }
 
