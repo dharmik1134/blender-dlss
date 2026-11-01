@@ -26,24 +26,23 @@ void evaluate([[resource_table]] KernelGlobals &kg, [[global_invocation_id]] con
   sd.index = i;
   nodetree_field(kg, sd);
 
-  [[resource_table]] Output &field_output = kg.field_output;
-  if (field_output.output_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-    field_output.output_int[i] = sd.value_int;
+  if (kg.field_output.output_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
+    kg.field_output.output_int[i] = sd.value_int;
   }
-  else if (field_output.output_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-    if (field_output.output_components == 1) [[static_branch]] {
-      field_output.output_float[i] = sd.value_float;
+  else if (kg.field_output.output_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
+    if (kg.field_output.output_components == 1) [[static_branch]] {
+      kg.field_output.output_float[i] = sd.value_float;
     }
-    else if (field_output.output_components == 3) [[static_branch]] {
-      field_output.output_float[i * 3u + 0u] = sd.value_float3.x;
-      field_output.output_float[i * 3u + 1u] = sd.value_float3.y;
-      field_output.output_float[i * 3u + 2u] = sd.value_float3.z;
+    else if (kg.field_output.output_components == 3) [[static_branch]] {
+      kg.field_output.output_float[i * 3u + 0u] = sd.value_float3.x;
+      kg.field_output.output_float[i * 3u + 1u] = sd.value_float3.y;
+      kg.field_output.output_float[i * 3u + 2u] = sd.value_float3.z;
     }
-    else if (field_output.output_components == 4) [[static_branch]] {
-      field_output.output_float[i * 4u + 0u] = sd.value_float4.x;
-      field_output.output_float[i * 4u + 1u] = sd.value_float4.y;
-      field_output.output_float[i * 4u + 2u] = sd.value_float4.z;
-      field_output.output_float[i * 4u + 3u] = sd.value_float4.w;
+    else if (kg.field_output.output_components == 4) [[static_branch]] {
+      kg.field_output.output_float[i * 4u + 0u] = sd.value_float4.x;
+      kg.field_output.output_float[i * 4u + 1u] = sd.value_float4.y;
+      kg.field_output.output_float[i * 4u + 2u] = sd.value_float4.z;
+      kg.field_output.output_float[i * 4u + 3u] = sd.value_float4.w;
     }
   }
 }
