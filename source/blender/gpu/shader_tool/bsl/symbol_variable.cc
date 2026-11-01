@@ -28,13 +28,11 @@ SymbolVariable::SymbolVariable(SymbolScope *parent,
       array_dimensions(decl.array().dimensions()),
       is_bitfield(decl.bitfield().is_valid()),
       is_static(decl.type().is_static()),
+      is_constexpr(decl.type().is_constexpr()),
+      is_const(is_constexpr || decl.type().is_const()),
       is_compilation_const(AttrList(decl.type().prev()).contains_attr("compilation_constant")),
       is_ptr(decl.is_pointer())
 {
-  if (ast::Const constant = decl.type().constant(); constant.is_valid()) {
-    is_constexpr = constant.front() == Constexpr;
-    is_const = true;
-  }
   if (ArrayDecl array = decl.array(); array.is_valid()) {
     Subscript sub = array.sub();
     array_elements = 1;

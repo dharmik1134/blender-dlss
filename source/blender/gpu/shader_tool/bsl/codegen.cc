@@ -2428,7 +2428,7 @@ struct CodegenContext : NodeErrorHandler {
 
     Condition cond(decl.child_first());
 
-    bool is_constexpr = cond.is_valid() && cond.front().prev() == Constexpr;
+    bool is_constexpr = cond.is_valid() && cond.front().prev() == TokenType::Constexpr;
 
     bool constexpr_value = true;
     if (cond.is_valid()) {
@@ -2469,14 +2469,14 @@ struct CodegenContext : NodeErrorHandler {
      * and if no 'if constexpr' evaluated to true above in the chain. */
     if (!is_constexpr && !preceded_by_true_if_constexpr) {
       match_if(If);
-      skip_if(Constexpr);
+      skip_if(TokenType::Constexpr);
       if (cond.is_valid()) {
         condition(cond, *scope, false, true);
       }
     }
     else {
       skip_if(If);
-      skip_if(Constexpr);
+      skip_if(TokenType::Constexpr);
       skip_node(cond);
     }
 
@@ -2714,7 +2714,7 @@ struct CodegenContext : NodeErrorHandler {
       if (!cond.attributes().contains_attr("static_branch")) {
         error(decl, Diag::StaticBranchRequiredByPrevious);
       }
-      if (cond.front().prev() == Constexpr) {
+      if (cond.front().prev() == TokenType::Constexpr) {
         error(decl, Diag::StaticBranchConstexprIfNotAllowed);
       }
       LocalStmt stmt(cond.child_first());
@@ -2733,7 +2733,7 @@ struct CodegenContext : NodeErrorHandler {
     }
 
     skip_if(If);
-    skip_if(Constexpr);
+    skip_if(TokenType::Constexpr);
     skip_node(cond);
 
     LocalScope body = decl.child_last(NodeType::LocalScope);
@@ -2869,7 +2869,8 @@ struct CodegenContext : NodeErrorHandler {
   SymbolClass *id_type(IdType type, SymbolScope &scope)
   {
     match_if(Static);
-    match_if(TokenType::Const, Constexpr);
+    match_if(TokenType::Constexpr);
+    match_if(TokenType::Const);
     skip_if(Struct, Class, Enum);
     return id_type_resolved(type.identifier(), scope);
   }
