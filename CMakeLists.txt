@@ -565,8 +565,9 @@ option(WITH_INPUT_NDOF "Enable NDOF input devices (SpaceNavigator and friends)" 
 # is the only supported installation type, so there is no option.
 if(UNIX AND (NOT APPLE OR WITH_PYTHON_MODULE))
   option(WITH_INSTALL_PORTABLE "\
-Install redistributable runtime (otherwise install into CMAKE_INSTALL_PREFIX, \
-or into PYTHON_SITE_PACKAGES for WITH_PYTHON_MODULE)"
+Install a redistributable runtime into CMAKE_INSTALL_PREFIX \
+(otherwise use a system directory layout, \
+or install into PYTHON_SITE_PACKAGES for WITH_PYTHON_MODULE)"
     ON
   )
 else()
@@ -1026,8 +1027,12 @@ Can cause linking issues due to too large binary size."
   OFF
 )
 mark_as_advanced(WITH_COMPILER_ASAN_EXTERN)
-# Note: Using TBBMALLOC allocator seems to be fully compatible with current sanitizers
-# (both CLANG/LLVM and GCC ones).
+# Note: The TBB malloc proxy replaces the global allocator, which conflicts with ASAN's
+# allocator interposition. Depending on compiler and runtime this reports false
+# "alloc-dealloc-mismatch" errors, see #165242.
+if(DEFINED WITH_TBB_MALLOC_PROXY)
+  set_and_warn_incompatible(WITH_COMPILER_ASAN WITH_TBB_MALLOC_PROXY OFF)
+endif()
 set_and_warn_incompatible(WITH_COMPILER_ASAN WITH_MEM_VALGRIND OFF)
 set_and_warn_incompatible(WITH_COMPILER_ASAN_EXTERN WITH_MEM_VALGRIND OFF)
 
@@ -1643,6 +1648,10 @@ if(WITH_COMPILER_ASAN AND NOT WITH_COMPILER_ASAN_EXTERN)
     "`WITH_COMPILER_ASAN_EXTERN` is disabled, which can cause mismatch usages of Eigen allocators."
   )
   add_definitions(-DEIGEN_MALLOC_ALREADY_ALIGNED=0)
+endif()
+
+if(WITH_COMPILER_CCACHE)
+  include(build_files/cmake/compiler_ccache_max_size_check.cmake)
 endif()
 
 # -----------------------------------------------------------------------------
