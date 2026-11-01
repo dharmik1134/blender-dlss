@@ -254,6 +254,12 @@ else()
 
     if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "aarch64")
       set(BLENDER_PLATFORM_ARM ON)
+    elseif("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "x86_64")
+      if(CMAKE_CROSSCOMPILING)
+        set(BLENDER_PLATFORM_X64 ON)
+      endif()
+    elseif("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "riscv64")
+      set(BLENDER_PLATFORM_RISCV ON)
     endif()
 
     set(PLATFORM_CFLAGS "-fPIC")
