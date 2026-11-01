@@ -12,6 +12,15 @@ set(EPOXY_EXTRA_OPTIONS
   -Dtests=false
 )
 
+if(OHOS)
+  set(EPOXY_EXTRA_OPTIONS
+    ${EPOXY_EXTRA_OPTIONS}
+    -Dglx="no"
+    -Dx11=false
+    -Degl="yes"
+  )
+endif()
+
 ExternalProject_Add(external_epoxy
   URL file://${PACKAGE_DIR}/${EPOXY_FILE}
   DOWNLOAD_DIR ${DOWNLOAD_DIR}
