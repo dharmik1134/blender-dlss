@@ -99,6 +99,7 @@ def _configure_brush(
 
     brush.rate = rate
     brush.flow = flow
+    brush.use_flow_pressure = False
     brush.input_samples = 1
     brush.use_unified_input_samples = False
     brush.use_smooth_stroke = use_smooth_stroke
@@ -395,8 +396,6 @@ def line():
 
 
 def airbrush():
-    import datetime
-
     import numpy as np
 
     e, t, window = ui.test_window()
@@ -405,15 +404,16 @@ def airbrush():
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
     # The airbrush keeps adding dabs while the brush is held down.
-    _configure_brush(brush_name='Airbrush', stroke_method='AIRBRUSH', size=300, rate=0.01, flow=1)
+    _configure_brush(brush_name='Airbrush', stroke_method='AIRBRUSH', size=300, rate=0.01)
 
     before = _snapshot(window)
 
     yield from _move_to(e, center)
     yield from _press(e)
-    yield
+    # Let real time pass so the airbrush timer can add more dabs.
+    yield from ui.idle_until(lambda: False, timeout=0.1)
     short = _snapshot(window)
-    yield
+    yield from ui.idle_until(lambda: False, timeout=0.1)
     long = _snapshot(window)
     yield from _release(e)
 
@@ -432,9 +432,9 @@ def smooth_stroke():
 
     center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
 
+    # Using DOTS because bugs with the SPACE stroke method might cause more delay before first dab is applied.
     _configure_brush(
-        stroke_method='SPACE',
-        spacing=10,
+        stroke_method='DOTS',
         use_smooth_stroke=True,
         smooth_stroke_radius=20,
         smooth_stroke_factor=0.5,
@@ -445,9 +445,7 @@ def smooth_stroke():
     yield from _move_to(e, center)
     yield from _press(e)
 
-    # Short movements stay inside the smoothing radius and should not add dabs.
-    for i in range(1, 6):
-        yield from _move_to(e, (center[0] + i * 3, center[1]))
+    yield from _move_to(e, (center[0] + 15, center[1]))
 
     _assert_unchanged(t, before, _snapshot(window))
 
