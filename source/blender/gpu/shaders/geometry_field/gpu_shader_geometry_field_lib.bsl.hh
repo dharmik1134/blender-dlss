@@ -41,247 +41,118 @@ struct NodeTreeRes {
 
 /**
  * Buffers with the values of the attributes the field reads, in the order of the attributes of
- * the GPU material. The type of each buffer is given by its compilation constant. The generated
- * #nodetree_field reads them with the `geometry_field_input_*` functions below.
+ * the GPU material. Each buffer stores 32-bit components, either integers or float bit patterns.
+ * Vectors and colors use consecutive components. The generated #nodetree_field selects the
+ * `geometry_field_input_*` loader matching the type of each buffer.
  */
 struct Inputs {
-  [[compilation_constant]] const int input_0_type;
-  [[compilation_constant]] const int input_1_type;
-  [[compilation_constant]] const int input_2_type;
-  [[compilation_constant]] const int input_3_type;
-  [[compilation_constant]] const int input_4_type;
-  [[compilation_constant]] const int input_5_type;
-  [[compilation_constant]] const int input_6_type;
-  [[compilation_constant]] const int input_7_type;
-  [[compilation_constant]] const int input_8_type;
-  [[compilation_constant]] const int input_9_type;
-  [[compilation_constant]] const int input_10_type;
-  [[compilation_constant]] const int input_11_type;
-  [[compilation_constant]] const int input_12_type;
-  [[compilation_constant]] const int input_13_type;
-  [[compilation_constant]] const int input_14_type;
+  /** Number of attribute buffers, only these are declared. */
+  [[compilation_constant]] const int input_len;
 
-  [[storage(1, read),
-    condition(input_0_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_0_float)[];
-  [[storage(1, read),
-    condition(input_0_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_0_int)[];
-  [[storage(2, read),
-    condition(input_1_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_1_float)[];
-  [[storage(2, read),
-    condition(input_1_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_1_int)[];
-  [[storage(3, read),
-    condition(input_2_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_2_float)[];
-  [[storage(3, read),
-    condition(input_2_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_2_int)[];
-  [[storage(4, read),
-    condition(input_3_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_3_float)[];
-  [[storage(4, read),
-    condition(input_3_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_3_int)[];
-  [[storage(5, read),
-    condition(input_4_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_4_float)[];
-  [[storage(5, read),
-    condition(input_4_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_4_int)[];
-  [[storage(6, read),
-    condition(input_5_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_5_float)[];
-  [[storage(6, read),
-    condition(input_5_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_5_int)[];
-  [[storage(7, read),
-    condition(input_6_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_6_float)[];
-  [[storage(7, read),
-    condition(input_6_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_6_int)[];
-  [[storage(8, read),
-    condition(input_7_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_7_float)[];
-  [[storage(8, read),
-    condition(input_7_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_7_int)[];
-  [[storage(9, read),
-    condition(input_8_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_8_float)[];
-  [[storage(9, read),
-    condition(input_8_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_8_int)[];
-  [[storage(10, read),
-    condition(input_9_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_9_float)[];
-  [[storage(10, read),
-    condition(input_9_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_9_int)[];
-  [[storage(11, read),
-    condition(input_10_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_10_float)[];
-  [[storage(11, read),
-    condition(input_10_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_10_int)[];
-  [[storage(12, read),
-    condition(input_11_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_11_float)[];
-  [[storage(12, read),
-    condition(input_11_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_11_int)[];
-  [[storage(13, read),
-    condition(input_12_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_12_float)[];
-  [[storage(13, read),
-    condition(input_12_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_12_int)[];
-  [[storage(14, read),
-    condition(input_13_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_13_float)[];
-  [[storage(14, read),
-    condition(input_13_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_13_int)[];
-  [[storage(15, read),
-    condition(input_14_type == GEOMETRY_FIELD_TYPE_FLOAT)]] const float (&input_14_float)[];
-  [[storage(15, read),
-    condition(input_14_type == GEOMETRY_FIELD_TYPE_INT)]] const int (&input_14_int)[];
+  [[storage(1, read), condition(input_len > 0)]] const int (&input_0)[];
+  [[storage(2, read), condition(input_len > 1)]] const int (&input_1)[];
+  [[storage(3, read), condition(input_len > 2)]] const int (&input_2)[];
+  [[storage(4, read), condition(input_len > 3)]] const int (&input_3)[];
+  [[storage(5, read), condition(input_len > 4)]] const int (&input_4)[];
+  [[storage(6, read), condition(input_len > 5)]] const int (&input_5)[];
+  [[storage(7, read), condition(input_len > 6)]] const int (&input_6)[];
+  [[storage(8, read), condition(input_len > 7)]] const int (&input_7)[];
+  [[storage(9, read), condition(input_len > 8)]] const int (&input_8)[];
+  [[storage(10, read), condition(input_len > 9)]] const int (&input_9)[];
+  [[storage(11, read), condition(input_len > 10)]] const int (&input_10)[];
+  [[storage(12, read), condition(input_len > 11)]] const int (&input_11)[];
+  [[storage(13, read), condition(input_len > 12)]] const int (&input_12)[];
+  [[storage(14, read), condition(input_len > 13)]] const int (&input_13)[];
+  [[storage(15, read), condition(input_len > 14)]] const int (&input_14)[];
 
-  /** Value \a i of the float buffer of the input at \a input_index. */
-  float load_float(const int input_index, const uint i) const
+  /** Value \a i of the buffer of the input at \a input_index, as it is stored. */
+  int load(const int input_index, const uint i) const
   {
-    if (input_0_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 0) {
-        return input_0_float[i];
-      }
-    }
-    if (input_1_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 1) {
-        return input_1_float[i];
-      }
-    }
-    if (input_2_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 2) {
-        return input_2_float[i];
-      }
-    }
-    if (input_3_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 3) {
-        return input_3_float[i];
-      }
-    }
-    if (input_4_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 4) {
-        return input_4_float[i];
-      }
-    }
-    if (input_5_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 5) {
-        return input_5_float[i];
-      }
-    }
-    if (input_6_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 6) {
-        return input_6_float[i];
-      }
-    }
-    if (input_7_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 7) {
-        return input_7_float[i];
-      }
-    }
-    if (input_8_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 8) {
-        return input_8_float[i];
-      }
-    }
-    if (input_9_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 9) {
-        return input_9_float[i];
-      }
-    }
-    if (input_10_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 10) {
-        return input_10_float[i];
-      }
-    }
-    if (input_11_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 11) {
-        return input_11_float[i];
-      }
-    }
-    if (input_12_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 12) {
-        return input_12_float[i];
-      }
-    }
-    if (input_13_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 13) {
-        return input_13_float[i];
-      }
-    }
-    if (input_14_type == GEOMETRY_FIELD_TYPE_FLOAT) [[static_branch]] {
-      if (input_index == 14) {
-        return input_14_float[i];
-      }
-    }
-    return 0.0f;
-  }
-
-  /** Value \a i of the int buffer of the input at \a input_index. */
-  int load_int(const int input_index, const uint i) const
-  {
-    if (input_0_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 0) {
-        return input_0_int[i];
-      }
-    }
-    if (input_1_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 1) {
-        return input_1_int[i];
-      }
-    }
-    if (input_2_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 2) {
-        return input_2_int[i];
-      }
-    }
-    if (input_3_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 3) {
-        return input_3_int[i];
-      }
-    }
-    if (input_4_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 4) {
-        return input_4_int[i];
-      }
-    }
-    if (input_5_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 5) {
-        return input_5_int[i];
-      }
-    }
-    if (input_6_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 6) {
-        return input_6_int[i];
-      }
-    }
-    if (input_7_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 7) {
-        return input_7_int[i];
-      }
-    }
-    if (input_8_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 8) {
-        return input_8_int[i];
-      }
-    }
-    if (input_9_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 9) {
-        return input_9_int[i];
-      }
-    }
-    if (input_10_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 10) {
-        return input_10_int[i];
-      }
-    }
-    if (input_11_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 11) {
-        return input_11_int[i];
-      }
-    }
-    if (input_12_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 12) {
-        return input_12_int[i];
-      }
-    }
-    if (input_13_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 13) {
-        return input_13_int[i];
-      }
-    }
-    if (input_14_type == GEOMETRY_FIELD_TYPE_INT) [[static_branch]] {
-      if (input_index == 14) {
-        return input_14_int[i];
-      }
+    switch (input_index) {
+      case 0:
+        if (input_len > 0) [[static_branch]] {
+          return input_0[i];
+        }
+        break;
+      case 1:
+        if (input_len > 1) [[static_branch]] {
+          return input_1[i];
+        }
+        break;
+      case 2:
+        if (input_len > 2) [[static_branch]] {
+          return input_2[i];
+        }
+        break;
+      case 3:
+        if (input_len > 3) [[static_branch]] {
+          return input_3[i];
+        }
+        break;
+      case 4:
+        if (input_len > 4) [[static_branch]] {
+          return input_4[i];
+        }
+        break;
+      case 5:
+        if (input_len > 5) [[static_branch]] {
+          return input_5[i];
+        }
+        break;
+      case 6:
+        if (input_len > 6) [[static_branch]] {
+          return input_6[i];
+        }
+        break;
+      case 7:
+        if (input_len > 7) [[static_branch]] {
+          return input_7[i];
+        }
+        break;
+      case 8:
+        if (input_len > 8) [[static_branch]] {
+          return input_8[i];
+        }
+        break;
+      case 9:
+        if (input_len > 9) [[static_branch]] {
+          return input_9[i];
+        }
+        break;
+      case 10:
+        if (input_len > 10) [[static_branch]] {
+          return input_10[i];
+        }
+        break;
+      case 11:
+        if (input_len > 11) [[static_branch]] {
+          return input_11[i];
+        }
+        break;
+      case 12:
+        if (input_len > 12) [[static_branch]] {
+          return input_12[i];
+        }
+        break;
+      case 13:
+        if (input_len > 13) [[static_branch]] {
+          return input_13[i];
+        }
+        break;
+      case 14:
+        if (input_len > 14) [[static_branch]] {
+          return input_14[i];
+        }
+        break;
     }
     return 0;
+  }
+
+  /** Float value \a i of the input at \a input_index. Numeric type conversions are explicit
+   * operations in the generated field code, so this only reinterprets float bit patterns. */
+  float load_float(const int input_index, const uint i) const
+  {
+    return intBitsToFloat(this->load(input_index, i));
   }
 };
 
@@ -341,7 +212,7 @@ int geometry_field_input_int(const geometry_field::KernelGlobals &kg,
                              const int input_index,
                              const uint index)
 {
-  return kg.inputs.load_int(input_index, index);
+  return kg.inputs.load(input_index, index);
 }
 
 [[node]]

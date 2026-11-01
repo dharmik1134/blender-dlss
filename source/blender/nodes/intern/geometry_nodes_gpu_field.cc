@@ -402,28 +402,6 @@ struct ShaderInput {
 };
 
 /**
- * Compilation constants of #geometry_field::Inputs. Their names have to outlive the shader create
- * info, so they are static strings.
- */
-static const char *input_type_constant_names[GEOMETRY_FIELD_INPUT_LEN] = {
-    "input_0_type",
-    "input_1_type",
-    "input_2_type",
-    "input_3_type",
-    "input_4_type",
-    "input_5_type",
-    "input_6_type",
-    "input_7_type",
-    "input_8_type",
-    "input_9_type",
-    "input_10_type",
-    "input_11_type",
-    "input_12_type",
-    "input_13_type",
-    "input_14_type",
-};
-
-/**
  * Number of attribute inputs that a field shader can read on the GPU. The inputs and the output
  * are the only storage buffers of the shader, see #geometry_field::KernelGlobals. Negative when
  * there is no storage buffer for the output either.
@@ -886,19 +864,12 @@ class FieldShaderBuilder {
         break;
       }
       const GPUTypeInfo &type_info = input->type_info;
-      info.compilation_constant(Type::int_t,
-                                input_type_constant_names[buffer_index],
-                                type_info.is_int ? GEOMETRY_FIELD_TYPE_INT :
-                                                   GEOMETRY_FIELD_TYPE_FLOAT);
       declare_attributes << "    " << type_info.glsl_type << " v" << attribute.id << ";\n";
       load_code << "  var_attrs.v" << attribute.id << " = " << type_info.load_function << "(kg, "
                 << buffer_index << ", sd.index);\n";
       buffer_index++;
     }
-    for (const int i : IndexRange(buffer_index, GEOMETRY_FIELD_INPUT_LEN - buffer_index)) {
-      info.compilation_constant(
-          Type::int_t, input_type_constant_names[i], GEOMETRY_FIELD_TYPE_NONE);
-    }
+    info.compilation_constant(Type::int_t, "input_len", buffer_index);
 
     /* Like the shader sources processed at build time, the generated code uses the lowered names,
      * #geometry_field::KernelGlobals is `geometry_field_KernelGlobals`. The signature matches the
