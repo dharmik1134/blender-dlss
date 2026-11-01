@@ -1666,6 +1666,14 @@ static void drw_callbacks_post_scene_view3d(DRWContext &draw_ctx)
       GPU_depth_test(GPU_DEPTH_NONE);
       DRW_draw_gizmo_2d(draw_ctx.evil_C, region);
     }
+    /* Skip remaining post-view overlay callbacks when overlays are disabled
+     * to avoid performance overhead in Cycles viewport (fixes #165857). */
+    if (v3d != nullptr && (v3d->flag2 & V3D_HIDE_OVERLAYS) != 0) {
+      GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
+      return;
+    }
+
+    GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
 
     GPU_depth_test(GPU_DEPTH_LESS_EQUAL);
   }
