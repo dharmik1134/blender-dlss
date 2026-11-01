@@ -2,6 +2,7 @@
 #
 # SPDX-License-Identifier: GPL-2.0-or-later
 
+set(OPUS_EXTRA_ARGS)
 if(MSVC)
   set(OPUS_CMAKE_ARGS
     -DPACKAGE_VERSION=${OPUS_VERSION}
@@ -11,6 +12,13 @@ if(MSVC)
 endif()
 
 if(NOT WIN32)
+  if(OHOS)
+    # Since `configure` doesn't know `ohos`, we give it `musl` instead
+    set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
+    string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
+    set(OPUS_EXTRA_ARGS ${OPUS_EXTRA_ARGS} --host=${CONFIGURE_ARCH})
+  endif()
+
   ExternalProject_Add(external_opus
     URL file://${PACKAGE_DIR}/${OPUS_FILE}
     DOWNLOAD_DIR ${DOWNLOAD_DIR}
@@ -25,6 +33,7 @@ if(NOT WIN32)
         --enable-static
         --with-pic
         --disable-maintainer-mode
+        ${OPUS_EXTRA_ARGS}
 
     BUILD_COMMAND ${CONFIGURE_ENV} &&
       cd ${BUILD_DIR}/opus/src/external_opus/ &&
