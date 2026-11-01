@@ -1324,6 +1324,22 @@ static void panel_draw_aligned_backdrop(const ARegion *region,
     draw_layout_panels_backdrop(region, panel, radius, subpanel_backcolor);
   }
 
+  // /* Record the panel rect for the blur to follow panels, not the whole region. */
+  // if (region->overlap && !is_subpanel) { // !!!(Tri): Wrong
+
+// TODO(Tri): R: has_header is invasive & excludes other header-less wrapper panels (If any exist that should actually blur)
+  /* Record the panel rect so the blur follows panels and not the whole region.
+   * The toolbar wraps its buttons in a header-less panel; its buttons record themselves. */
+  if (region->overlap && !is_subpanel && has_header && region->regiontype != RGN_TYPE_TOOLS) {
+    rcti panel_rect;
+    panel_rect.xmin = rect->xmin;
+    panel_rect.xmax = rect->xmax;
+    panel_rect.ymin = is_open ? rect->ymin : header_rect->ymin;
+    panel_rect.ymax = has_header ? header_rect->ymax : rect->ymax;
+
+    region->runtime->blur_rects.append({panel_rect, radius, {1, 1, 1, 1}});
+  }
+
   /* Panel header backdrops for non sub-panels. */
   if (!is_subpanel && has_header) {
     float panel_headercolor[4];

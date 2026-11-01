@@ -29,6 +29,7 @@
 #include "BLI_utildefines.hh"
 
 #include "BKE_context.hh"
+#include "BKE_screen.hh"
 
 #include "RNA_access.hh"
 
@@ -5101,7 +5102,7 @@ static void widget_roundbut(uiWidgetColors *wcol, rcti *rect, int /*state*/ int 
 }
 #endif
 
-static void widget_roundbut_exec(Button *but,
+static void widget_roundbut_exec(Button *but, // !!!
                                  uiWidgetColors *wcol,
                                  rcti *rect,
                                  const WidgetStateInfo *state,
@@ -5236,7 +5237,7 @@ static void widget_draw_extra_mask(const bContext *C, Button *but, WidgetType *w
   widgetbase_draw(&wtb, &wt->wcol);
 }
 
-static WidgetType *widget_type(WidgetStyle type)
+static WidgetType *widget_type(WidgetStyle type) //
 {
   bTheme *btheme = theme::theme_get();
 
@@ -5288,7 +5289,7 @@ static WidgetType *widget_type(WidgetStyle type)
       wt.custom = widget_roundbut_exec;
       break;
 
-    case WidgetStyle::ToolbarItem:
+    case WidgetStyle::ToolbarItem: 
       wt.wcol_theme = &btheme->tui.wcol_toolbar_item;
       wt.custom = widget_roundbut_exec;
       break;
@@ -5517,7 +5518,7 @@ static WidgetType *popover_widget_type(Button *but, rcti *rect)
 /** \name Public API
  * \{ */
 
-void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but, rcti *rect)
+void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but, rcti *rect) // !!!
 {
   bTheme *btheme = theme::theme_get();
   const ThemeUI *tui = &btheme->tui;
@@ -5825,6 +5826,40 @@ void draw_button(const bContext *C, ARegion *region, uiStyle *style, Button *but
   /* Override selected flag for drawing. */
   if (but->flag & UI_SELECT_DRAW) {
     state.but_flag |= UI_SELECT;
+  }
+
+  // /* Before text clips the rect */
+  // if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item) {
+  //   region->runtime->blur_rects.append(
+  //       {*rect,
+  //       //  widget_radius_from_rcti(rect, wt->wcol_theme), // !!!(Tri): Approximation
+  //       widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme) // widget_roundbut_exec() uses this
+  //        {(roundboxalign & CNR_BOTTOM_LEFT) ? 1.0f : 0.0f,
+  //         (roundboxalign & CNR_BOTTOM_RIGHT) ? 1.0f : 0.0f,
+  //         (roundboxalign & CNR_TOP_RIGHT) ? 1.0f : 0.0f,
+  //         (roundboxalign & CNR_TOP_LEFT) ? 1.0f : 0.0f}});
+  // }
+
+
+  if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item) { // !!!(Tri): Toolbar Items don't go through this branch?
+  //  if (region->overlap && wt->wcol_theme == &tui->wcol_toolbar_item &&
+  //      ELEM(but->type, ButtonType::But, ButtonType::Decorator) && but_is_tool(but) &&
+  //      BLI_rcti_size_x(rect) < region->winx - 2 * U.pixelsize * 4) { // !!!(Tri): More aggressive button filter
+
+    bke::RegionBlurRect item{};
+    item.rect = *rect;
+    //  widget_radius_from_rcti(rect, wt->wcol_theme), // !!!(Tri): Approximation
+    item.radius = widget_radius_from_zoom(1.0f / but->block->aspect, wt->wcol_theme);
+    item.corners[0] = (roundboxalign & CNR_BOTTOM_LEFT) ? 1.0f : 0.0f;
+    item.corners[1] = (roundboxalign & CNR_BOTTOM_RIGHT) ? 1.0f : 0.0f;
+    item.corners[2] = (roundboxalign & CNR_TOP_RIGHT) ? 1.0f : 0.0f;
+    item.corners[3] = (roundboxalign & CNR_TOP_LEFT) ? 1.0f : 0.0f;
+    region->runtime->blur_rects.append(item);
+
+    // if (region->regiontype == RGN_TYPE_TOOLS) {
+    //   fprintf(stderr, "draw_button() toolbar item: type=%d emboss=%d w=%d\n",
+    //           int(but->type), int(but->emboss), BLI_rcti_size_x(rect));
+    // }
   }
 
   if ((but->editstr) || (UNLIKELY(but->flag & BUT_DRAG_MULTI) && button_drag_multi_edit_get(but)))

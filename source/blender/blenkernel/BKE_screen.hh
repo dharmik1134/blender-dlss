@@ -509,6 +509,13 @@ enum class ARegionQuadviewIndex : uint8_t {
   TopRight = 4,
 };
 
+/** Rounded rect of a blurred UI element, region pixels. Rebuilt on every region redraw. */
+struct RegionBlurRect {
+  rcti rect;
+  float radius;
+  float corners[4]; /* BL, BR, TR, TL: 1 = rounded. */
+};
+
 struct ARegionRuntime {
   /** Callbacks for this region type. */
   struct ARegionType *type;
@@ -523,6 +530,9 @@ struct ARegionRuntime {
    * Lazy initialize, zeroed when unset, relative to #ARegion.winrct x/y min.
    */
   rcti visible_rect = {};
+
+  /** Blurred element rects, filled while the region draws (see #RegionBlurRect). */
+  Vector<RegionBlurRect> blur_rects;
 
   /**
    * The offset needed to not overlap with window scroll-bars.

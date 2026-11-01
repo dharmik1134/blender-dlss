@@ -18,13 +18,21 @@
 
 // MARK: - ThemeBlur under ThemeSpace
 
+#define THEME_BLUR_GLASS_DEFAULTS \
+  .glass_refraction = 0.2f, .glass_curve = 0.08f, .glass_aberration = 0.01f, \
+  .glass_highlight = 0.3f, .glass_edge = 0.02f
+
+#define THEME_BLUR_GLASS_CRYSTAL \
+  .glass_refraction = 0.3f, .glass_curve = 0.1f, .glass_aberration = 0.007f, \
+  .glass_highlight = 0.2f, .glass_edge = 0.025f
+
 #define THEME_BLUR_DEFAULTS \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 9.0f, .saturation = 1.5f, \
-  .brightness = 1.0f, .dispersion = 0.015f, .noise = 0.02f
+  .brightness = 1.0f, .dispersion = 0.015f, .noise = 0.02f, THEME_BLUR_GLASS_DEFAULTS
 
 #define THEME_BLUR_CRYSTAL \
-  .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, \
-  .saturation = 2.0f, .brightness = 0.9f, .dispersion = 0.03f, .noise = 0.0f,
+  .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, .saturation = 2.0f, \
+  .brightness = 0.9f, .dispersion = 0.007f, .noise = 0.0f, THEME_BLUR_GLASS_CRYSTAL
 
 // MARK: - Fields of uiWidgetColors
 
@@ -42,7 +50,7 @@
 
 #define WIDGET_BLUR_CRYSTAL \
   .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 5.0f, .blur_saturation = 2.0f, \
-  .blur_brightness = 0.9f, .blur_dispersion = 0.03f, .blur_noise = 0.0f, WIDGET_GLASS_CRYSTAL
+  .blur_brightness = 0.9f, .blur_dispersion = 0.007f, .blur_noise = 0.0f, WIDGET_GLASS_CRYSTAL
 
 // TODO(Tri): Increase roundness
 // TODO(Tri): Radial Gradient (Shaded effect)
@@ -206,12 +214,13 @@ const bTheme U_theme_default = {
     .wcol_tooltip = {
       .outline = RGBA(0x242424ff),
       .outline_sel = RGBA(0x242424ff),
-      .inner = RGBA(0x1d1d1dff),
-      .inner_sel = RGBA(0x4772b3ff),
+      .inner = RGBA(0x1d1d1dcc),
+      .inner_sel = RGBA(0x4772b3bf),
       .item = RGBA(0xd9d9d9ff),
       .text = RGBA(0xd9d9d9ff),
       .text_sel = RGBA(0xffffffff),
-      .roundness = 0.2f,
+      .roundness = 0.3f,
+      WIDGET_BLUR_CRYSTAL
     },
     .wcol_box = {
       .outline = RGBA(0x3d3d3dff),
@@ -321,6 +330,8 @@ const bTheme U_theme_default = {
     .panel_title = RGBA(0xe6e6e6ff),
     .panel_text = RGBA(0xe6e6e6ff),
     .panel_active = RGBA(0x4772b3ff),
+    /* Blur options for panels. */
+    .panel_blur = {THEME_BLUR_CRYSTAL},
   },
   .regions = {
     .asset_shelf = {

@@ -194,7 +194,7 @@ typedef struct uiWidgetColors {
   char _pad0[2];
   short shadetop, shadedown;
   float roundness;
-  float blur_radius, blur_saturation, blur_brightness, blur_dispersion, blur_noise;
+  float blur_radius, blur_saturation, blur_contrast, blur_brightness, blur_dispersion, blur_noise;
   char blur_type;           /* #eThemeBlurType */
   char _pad1[3];
   float glass_refraction;   /* Lens depth. */
@@ -202,7 +202,6 @@ typedef struct uiWidgetColors {
   float glass_aberration;   /* Edge color split. */
   float glass_highlight;    /* Key/fill amount. */
   float glass_edge;         /* Rim band. */
-  float glass_contrast;     /* Contrast offset. */
 
 } uiWidgetColors;
 
@@ -224,6 +223,15 @@ typedef struct uiWidgetStateColors {
   float blend;
   char _pad0[4];
 } uiWidgetStateColors;
+
+typedef struct ThemeBlur {
+  float radius, saturation, contrast, brightness, dispersion, noise;
+  unsigned char enable;
+  unsigned char type;       /* #eThemeBlurType */
+  char _pad[2];
+  float glass_refraction, glass_curve, glass_aberration, glass_highlight, glass_edge;
+
+} ThemeBlur;
 
 typedef struct ThemeUI {
   /* Interface Elements (buttons, menus, icons) */
@@ -297,17 +305,10 @@ typedef struct ThemeUI {
   unsigned char panel_text[4];
   unsigned char panel_active[4];
 
+  /* Blur for sidebar panels. */ // TODO(Tri): Add shaded as well?
+  ThemeBlur panel_blur;
+
 } ThemeUI;
-
-typedef struct ThemeBlur {
-  float radius, saturation, brightness, dispersion, noise;
-  unsigned char enable;
-  unsigned char type;       /* #eThemeBlurType */
-  char _pad[2];
-  float glass_refraction, glass_curve, glass_aberration, glass_highlight, glass_edge;
-  float glass_contrast;     /* Contrast offset. */
-
-} ThemeBlur;
 
 /* try to put them all in one, if needed a special struct can be created as well
  * for example later on, when we introduce wire colors for ob types or so...

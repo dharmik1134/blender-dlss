@@ -693,26 +693,27 @@ Vector<rcti> g_blended_since_capture;
 
 }  // namespace
 
-// TODO(Tri): Rename glass_contrast to contrast since it's shared? mv directly in p nexto saturation as well?
 struct BackdropBlurParams {
-  float radius, saturation, brightness, dispersion, noise;
+  float radius, saturation, contrast, brightness, dispersion, noise;
   float corner_radius = 0.0f;
   float corners[4] = {1, 1, 1, 1};
   int type = 0; /* #eThemeBlurType */
   /* Liquid Glass. */
   float glass_refraction = 0, glass_curve = 0, glass_aberration = 0, glass_highlight = 0,
-        glass_edge = 0, glass_contrast = 0;
+        glass_edge = 0;
+  /* Region-specific mask. For values less than 0 derive from `menu_shadow_fac`.*/
+  float alpha_threshold = -1.0f;
 };
 
 static BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w)
 {
-  BackdropBlurParams p = {w.blur_radius, w.blur_saturation,  w.blur_brightness,
-                          w.blur_dispersion, w.blur_noise};
+  BackdropBlurParams p = {w.blur_radius, w.blur_saturation, w.blur_contrast,
+                          w.blur_brightness, w.blur_dispersion, w.blur_noise};
   p.type = w.blur_type;
   /* Liquid Glass. */
   p.glass_refraction = w.glass_refraction; p.glass_curve = w.glass_curve;
   p.glass_aberration = w.glass_aberration; p.glass_highlight = w.glass_highlight;
-  p.glass_edge = w.glass_edge; p.glass_contrast = w.glass_contrast;
+  p.glass_edge = w.glass_edge;
   return p;
 }
 
@@ -906,6 +907,9 @@ static void wm_draw_region_backdrop_blur(
 {
   const bTheme *btheme = ui::theme::theme_get();
   const float radius = p.radius;
+  const Span<bke::RegionBlurRect> items = panel_inner ? Span<bke::RegionBlurRect>() :
+                                                        region->runtime->blur_rects.as_span();
+
   if (radius < 0.5f || !region->runtime->draw_buffer || ED_region_blend_alpha(region) < 1.0f) {
     return; /* Disabled, or slide animation (M1 limit). */
   }
@@ -986,43 +990,48 @@ static void wm_draw_region_backdrop_blur(
   /* Blurred level: valid UV range for taps, and content UV rect. */
   float4 blur_clamp;
   const float4 blur_rect = blur_level_rect(0, content[0], &blur_clamp);
+
+  gpu::Texture *region_tx = wm_draw_region_texture(region, view);
+
+  // if (region->regiontype == RGN_TYPE_TOOLS) {
+  //   fprintf(stderr, "wm_draw_region_backdrop_blur() toolbar items recorded: %d\n", int(items.size()));
+  // }
+
   // TODO(Tri): Compress material 1 & 2...
-  /* x: saturation, y: brightness, z: noise, w: contrast factor. */
-  const float material[4] = {p.saturation,
-                             p.brightness,
-                             p.noise,
-                             1.0f + p.glass_contrast};
+  const bool use_glass = (p.type == TH_BLUR_LIQUID_GLASS) && (panel_inner || !items.is_empty());
 
-/* TODO(Tri): Cheap fix: Made the mask ignore alpha below the shadow’s maximum (menu_shadow_fac).
-   The trade-off is that a panel with alpha below that (~0.25) won’t blur. */
-  /* x: dispersion, y: min alpha counted as panel (Kawase/overlap fallback only). */
-  const float material2[4] = {p.dispersion,
-                              btheme->tui.menu_shadow_fac + 0.02f, // !!!(Tri): Temp hack
-                              0.0f,
-                              0.0f};
 
-  /* Panel mask: center + half-size (window px), corner radius + enabled flag + region size,
-   * per-corner enable (BL, BR, TR, TL). */
-  float mask_rect[4] = {0, 0, 0, 0};
-  float mask_info[4] = {0.0f, 0.0f, float(reg_size.x), float(reg_size.y)};
-  float mask_corners[4] = {p.corners[0], p.corners[1], p.corners[2], p.corners[3]};
+  /* Draws the blurred backdrop through one mask shape: `inner` (region px), its corner
+   * `radius`, and per-corner enable flags. With `inner == nullptr` the shader falls back to
+   * the alpha-threshold mask. */
+  auto composite = [&](const rcti *inner, const float radius, const float corners[4]) {
+    /* x: saturation, y: brightness, z: noise, w: contrast factor. */
+    const float material[4] = {p.saturation, p.brightness, p.noise, 1.0f + p.contrast};
+    /* x: dispersion, y: alpha treated as "not panel" (see alpha_threshold). */
+    const float material2[4] = {p.dispersion,
+                                p.alpha_threshold >= 0.0f ? p.alpha_threshold :
+                                                            btheme->tui.menu_shadow_fac + 0.02f,
+                                0.0f,
+                                0.0f};
 
-  if (panel_inner) {
-    /* `panel_inner` is in *region* pixels, but the shader compares it against `gl_FragCoord`,
-     * which is in *window* pixels. Adding the region origin (`wr.xmin` / `wr.ymin`) puts both
-     * in the same space. */
-    mask_rect[0] = wr.xmin + 0.5f * (panel_inner->xmin + panel_inner->xmax);
-    mask_rect[1] = wr.ymin + 0.5f * (panel_inner->ymin + panel_inner->ymax);
-    mask_rect[2] = 0.5f * BLI_rcti_size_x(panel_inner);
-    mask_rect[3] = 0.5f * BLI_rcti_size_y(panel_inner);
-    mask_info[0] = std::min(p.corner_radius, std::min(mask_rect[2], mask_rect[3]));
-    mask_info[1] = 1.0f;
-  }
+    /* Panel mask: center + half-size (window px), radius + use-rect flag + region size,
+     * per-corner enable (BL, BR, TR, TL). */
+    float mask_rect[4] = {0, 0, 0, 0};
+    float mask_info[4] = {0.0f, 0.0f, float(reg_size.x), float(reg_size.y)};
+    float mask_corners[4] = {corners[0], corners[1], corners[2], corners[3]};
+    if (inner) {
+      /* `inner` is in region pixels, `gl_FragCoord` in window pixels: add the region origin. */
+      mask_rect[0] = wr.xmin + 0.5f * (inner->xmin + inner->xmax);
+      mask_rect[1] = wr.ymin + 0.5f * (inner->ymin + inner->ymax);
+      mask_rect[2] = 0.5f * BLI_rcti_size_x(inner);
+      mask_rect[3] = 0.5f * BLI_rcti_size_y(inner);
+      mask_info[0] = std::min(radius, std::min(mask_rect[2], mask_rect[3]));
+      mask_info[1] = 1.0f;
+    }
 
-  const bool use_glass = (p.type == TH_BLUR_LIQUID_GLASS) && panel_inner;
-  gpu::Shader *sh = GPU_shader_get_builtin_shader(
-      use_glass ? GPU_SHADER_2D_BACKDROP_LIQUID_GLASS : GPU_SHADER_2D_BACKDROP_COMPOSITE);
-  GPU_shader_bind(sh);
+    gpu::Shader *sh = GPU_shader_get_builtin_shader(
+        use_glass ? GPU_SHADER_2D_BACKDROP_LIQUID_GLASS : GPU_SHADER_2D_BACKDROP_COMPOSITE);
+    GPU_shader_bind(sh);
 
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material"), 4, 1, material);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "material2"), 4, 1, material2);
@@ -1034,7 +1043,8 @@ static void wm_draw_region_backdrop_blur(
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_geom"), 4, 1, rectg);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_icon"), 4, 1, rectt);
   GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "blur_rect"), 4, 1, blur_rect);
-  gpu::Texture *region_tx = wm_draw_region_texture(region, view);
+
+  gpu::Texture *region_tx = wm_draw_region_texture(region, view); // !!!
   GPU_texture_bind(region_tx, GPU_shader_get_sampler_binding(sh, "region_tx"));
   GPU_texture_bind(GPU_offscreen_color_texture(g_blur.level[0]),
                    GPU_shader_get_sampler_binding(sh, "blur_tx"));
@@ -1075,11 +1085,41 @@ static void wm_draw_region_backdrop_blur(
     GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_shadow"), 4, 1, shadow);
   }
 
-  GPU_blend(GPU_BLEND_ALPHA_PREMULT);
-  gpu::Batch *quad = GPU_batch_preset_quad();
-  GPU_batch_set_shader(quad, sh);
-  GPU_batch_draw(quad);
-  GPU_blend(GPU_BLEND_NONE);
+
+    GPU_blend(GPU_BLEND_ALPHA_PREMULT);
+    gpu::Batch *quad = GPU_batch_preset_quad();
+    GPU_batch_set_shader(quad, sh);
+    GPU_batch_draw(quad);
+    GPU_blend(GPU_BLEND_NONE);
+  };
+
+  if (!items.is_empty()) {
+    /* Overlap regions: one masked draw per recorded element (toolbar button, sidebar panel). */
+    GPU_scissor_test(true);
+
+    for (const bke::RegionBlurRect &it : items) {
+      if (it.rect.xmax <= it.rect.xmin || it.rect.ymax <= it.rect.ymin) {
+//     fprintf(stderr, "wm_draw_region_backdrop_blur() item empty rect\n\n");
+        continue; /* Empty rect. */
+      }
+// fprintf(stderr, "wm_draw_region_backdrop_blur() item rect %d %d %d %d  region %d %d\n",
+//         it.rect.xmin, it.rect.ymin, it.rect.xmax, it.rect.ymax,
+//         BLI_rcti_size_x(&wr), BLI_rcti_size_y(&wr));
+
+      /* Each draw covers the whole region, so clip it to this element (+1 px AA margin). */
+      GPU_scissor(wr.xmin + it.rect.xmin - 1, // !!!
+                  wr.ymin + it.rect.ymin - 1,
+                  BLI_rcti_size_x(&it.rect) + 3,
+                  BLI_rcti_size_y(&it.rect) + 3);
+      composite(&it.rect, it.radius, it.corners);
+    }
+    GPU_scissor_test(false);
+  }
+  else { // !!!: Always failing here for toolbar-items; FIXED
+    /* Popups: a single rect, or null for the alpha-threshold fallback. */
+    composite(panel_inner, p.corner_radius, p.corners);
+  }
+
   GPU_texture_unbind(region_tx);
   GPU_texture_unbind(GPU_offscreen_color_texture(g_blur.level[0]));
 }
@@ -1538,7 +1578,6 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
 }
 
 // TODO(Tri): Maybe move Theme helpers into a new file...
-// The 3D viewport header now has its own blur from the 3D-viewport theme page
 // TODO(Tri): Deploy the option for more appropriate sidebars & headers
 static const ThemeBlur *wm_space_overlap_blur(const bTheme *t, const int spacetype)
 {
@@ -1626,11 +1665,33 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
       if (!region.runtime->visible) {
         continue;
       }
+
       if (region.overlap) {
-        const ThemeBlur *tb = wm_space_overlap_blur(ui::theme::theme_get(), area->spacetype);
+        const bTheme *theme = ui::theme::theme_get();
         BackdropBlurParams p{};
-        if (tb) {
-          p = {tb->radius, tb->saturation, tb->brightness, tb->dispersion, tb->noise};
+        bool wants = false;
+        
+        if (region.regiontype == RGN_TYPE_TOOLS) {
+          /* Toolbar: its own widget style; it draws no shadow, so only ignore near-zero alpha. */
+          const uiWidgetColors &w = theme->tui.wcol_toolbar_item;
+          p = blur_params_from_wcol(w);
+          p.alpha_threshold = 0.02f;
+          wants = w.blur && w.inner[3] < 255;
+        }
+        /* Blur for sidebars. */
+        else if (ELEM(region.regiontype, RGN_TYPE_UI, RGN_TYPE_TOOL_PROPS)) {
+          const ThemeBlur &tb = theme->tui.panel_blur;
+          p = {tb.radius, tb.saturation, tb.contrast, tb.brightness, tb.dispersion, tb.noise};
+          p.type = tb.type;
+          p.glass_refraction = tb.glass_refraction;
+          p.glass_curve = tb.glass_curve;
+          p.glass_aberration = tb.glass_aberration;
+          p.glass_highlight = tb.glass_highlight;
+          p.glass_edge = tb.glass_edge;
+          wants = tb.enable;
+        }
+        else if (const ThemeBlur *tb = wm_space_overlap_blur(theme, area->spacetype)) {
+          p = {tb->radius, tb->saturation, tb->contrast, tb->brightness, tb->dispersion, tb->noise};
           p.type = tb->type;
           /* Liquid Glass. */
           p.glass_refraction = tb->glass_refraction;
@@ -1638,9 +1699,16 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
           p.glass_aberration = tb->glass_aberration;
           p.glass_highlight = tb->glass_highlight;
           p.glass_edge = tb->glass_edge;
+
+          wants = tb->enable;
         }
 
-        wm_draw_region_blend_backdrop(win, &region, (tb && tb->enable) ? &p : nullptr);
+        /* Headers draw no shadow, therefore only ignore near-zero alpha. */
+        if (ELEM(region.regiontype, RGN_TYPE_HEADER, RGN_TYPE_TOOL_HEADER, RGN_TYPE_FOOTER)) {
+          p.alpha_threshold = 0.02f; /* Draw no shadow, so only ignore near-zero alpha. */
+        }
+
+        wm_draw_region_blend_backdrop(win, &region, wants ? &p : nullptr);
       }
     }
   }

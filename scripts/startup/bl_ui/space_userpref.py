@@ -1177,7 +1177,7 @@ class PreferenceThemeWidgetBlurPanel:
         col.prop(widget_style, "blur_radius", text="Radius")
         col.prop(widget_style, "blur_saturation", text="Saturation")
         col.prop(widget_style, "blur_brightness", text="Brightness")
-        col.prop(widget_style, "glass_contrast", text="Contrast")
+        col.prop(widget_style, "blur_contrast", text="Contrast")
         col.prop(widget_style, "blur_dispersion", text="Dispersion")
         col.prop(widget_style, "blur_noise", text="Noise") # TODO(Tri): Disable on Liq or repurpose?
 
@@ -1224,6 +1224,27 @@ class USERPREF_PT_theme_interface_panel(ThemePanel, CenterAlignMixIn, Panel):
         col = col.column()
         col.prop(ui, "panel_outline", text="Outline")
         col.prop(ui, "panel_roundness", text="Roundness")
+
+# TODO(Tri): Modularize blur options...
+        blur = ui.panel_blur
+        col.separator()
+        col.prop(blur, "show_blur", text="Backdrop Blur")
+        sub = col.column(align=True)
+        sub.active = blur.show_blur
+        sub.prop(blur, "blur_type", text="Type")
+        sub.prop(blur, "radius", text="Radius")
+        sub.prop(blur, "saturation", text="Saturation")
+        sub.prop(blur, "contrast", text="Contrast")
+        sub.prop(blur, "brightness", text="Brightness")
+        sub.prop(blur, "dispersion", text="Dispersion")
+
+        glass = sub.column(align=True)
+        glass.active = blur.show_blur and blur.blur_type == 'LIQUID_GLASS'
+        glass.prop(blur, "glass_refraction", text="Lens Depth")
+        glass.prop(blur, "glass_curve", text="Lens Strength")
+        glass.prop(blur, "glass_aberration", text="Aberration")
+        glass.prop(blur, "glass_highlight", text="Highlight")
+        glass.prop(blur, "glass_edge", text="Rim Width")
 
 
 class USERPREF_PT_theme_interface_state(ThemePanel, CenterAlignMixIn, Panel):

@@ -509,6 +509,9 @@ void ED_region_do_draw(bContext *C, ARegion *region)
     ui::theme::frame_buffer_clear(TH_EDITOR_BORDER);
     return;
   }
+
+  region->runtime->blur_rects.clear();
+
   /* optional header info instead? */
   if (region->runtime->headerstr) {
     region_draw_status_text(area, region);
