@@ -69,14 +69,14 @@ typedef struct uiFontStyle {
   short italic, bold;
   /* Deprecated text shadow settings, only read in versioning. */
   /** Moved to #ThemeUI::text_shadow_type. */
-  short shadow;
+  short shadow_legacy;
   /** Moved to #ThemeUI::text_shadow_offset. */
-  short shadx, shady;
+  short shadx_legacy, shady_legacy;
   char _pad0[2];
   /** Moved to use the alpha value of #ThemeUI::text_shadow_color. */
-  float shadowalpha;
+  float shadowalpha_legacy;
   /** Moved to #ThemeUI::text_shadow_color. */
-  float shadowcolor;
+  float shadowcolor_legacy;
   /** Weight class 100-900, 400 is normal. */
   int character_weight;
 } uiFontStyle;
