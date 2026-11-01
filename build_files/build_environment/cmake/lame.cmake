@@ -24,6 +24,13 @@ if(MSVC)
       ${LIBDIR}/lame/lib/mp3lame.lib
   )
 else()
+  if(OHOS)
+    # Since `configure` doesn't know `ohos`, we give it `musl` instead
+    set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
+    string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
+    set(LAME_EXTRA_ARGS ${LAME_EXTRA_ARGS} --host=${CONFIGURE_ARCH})
+  endif()
+
   set(LAME_CONFIGURE
     ${CONFIGURE_ENV} &&
     cd ${BUILD_DIR}/lame/src/external_lame/ &&
