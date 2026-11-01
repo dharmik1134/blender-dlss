@@ -64,6 +64,9 @@ ExternalProject_Add(external_libheif
   CMAKE_GENERATOR ${PLATFORM_ALT_GENERATOR}
   PREFIX ${BUILD_DIR}/libheif
 
+  PATCH_COMMAND ${CMAKE_COMMAND} -E echo "Patching libheif encoder_jpeg.cc"
+      COMMAND sed -i "1s/^/\#include <cstdlib>\\n/" heifio/encoder_jpeg.cc
+
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/libheif
     ${DEFAULT_CMAKE_FLAGS}
