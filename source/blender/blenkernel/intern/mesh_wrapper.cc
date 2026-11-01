@@ -97,7 +97,7 @@ void BKE_mesh_wrapper_ensure_mdata(Mesh *mesh)
       mesh->corners_num = 0;
 
       BLI_assert(mesh->runtime->edit_mesh != nullptr);
-      BLI_assert(mesh->runtime->edit_data != nullptr);
+      BLI_assert(mesh->runtime->bmesh_wrapper_data != nullptr);
 
       BMesh *bm = BKE_editmesh_bmesh_get_for_write(mesh);
       BM_mesh_bm_to_me_for_eval(*bm, *mesh, &mesh->runtime->cd_mask_extra);
