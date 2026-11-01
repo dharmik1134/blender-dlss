@@ -1154,6 +1154,15 @@ class NodeOperatorBakeDataBlockMap : public bke::bake::BakeDataBlockMap {
 struct NodeOperatorCustomData {
   double last_time;
   bool initialized = false;
+  /**
+   * The objects the operator works on, gathered on when execution starts so selection changes
+   * during modal evaluation doesn't have an effect. Stored by UID to be safe against object
+   * deletion.
+   */
+  Vector<uint32_t> object_session_uids;
+  /** The object whose evaluation is logged for the node editor. */
+  uint32_t active_object_session_uid;
+  /** Indexed like #object_session_uids. */
   Array<bke::GeometrySet> geometry_orig;
   Array<Map<int, std::unique_ptr<DataPerZone>>> simulation_data_by_zone;
   NodeOperatorBakeDataBlockMap bake_data_block_map;
@@ -1340,6 +1349,23 @@ class NodeOperatorSimulationParams : public nodes::GeoNodesSimulationParams {
   }
 };
 
+static Array<Object *> find_operator_objects(Main &bmain, const NodeOperatorCustomData &op_data)
+{
+  Array<Object *> objects(op_data.object_session_uids.size(), nullptr);
+  for (const int i : op_data.object_session_uids.index_range()) {
+    Object *object = id_cast<Object *>(
+        BKE_libblock_find_session_uid(&bmain, ID_OB, op_data.object_session_uids[i]));
+    if (!object) {
+      continue;
+    }
+    if (!object_has_editable_data(bmain, *object)) {
+      continue;
+    }
+    objects[i] = object;
+  }
+  return objects;
+}
+
 static void run_node_group_end(bContext &C, wmOperator &op)
 {
   auto *op_data = static_cast<NodeOperatorCustomData *>(op.customdata);
@@ -1363,6 +1389,9 @@ static void store_geometries(bContext &C,
   Scene *scene = CTX_data_scene(&C);
   RegionView3D *rv3d = CTX_wm_region_view3d(&C);
   for (const int object_i : objects.index_range()) {
+    if (!objects[object_i]) {
+      continue;
+    }
     Object &object = *objects[object_i];
     Vector<MeshState> orig_mesh_states;
     store_mesh_state_for_comparison(object, orig_mesh_states);
@@ -1384,14 +1413,20 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
 {
   Main *bmain = CTX_data_main(C);
   Scene *scene = CTX_data_scene(C);
-  Object *active_object = CTX_data_active_object(C);
-  if (!active_object) {
-    return OPERATOR_CANCELLED;
-  }
-  const eObjectMode mode = active_object->mode;
 
   if (!op->customdata) {
-    op->customdata = MEM_new<NodeOperatorCustomData>(__func__, *bmain);
+    Object *active_object = CTX_data_active_object(C);
+    if (!active_object) {
+      return OPERATOR_CANCELLED;
+    }
+    auto *op_data = MEM_new<NodeOperatorCustomData>(__func__, *bmain);
+    op_data->active_object_session_uid = active_object->id.session_uid;
+    for (const Object *object :
+         gather_supported_objects(*C, *bmain, eObjectMode(active_object->mode)))
+    {
+      op_data->object_session_uids.append(object->id.session_uid);
+    }
+    op->customdata = op_data;
   }
   NodeOperatorCustomData &op_data = *static_cast<NodeOperatorCustomData *>(op->customdata);
 
@@ -1414,7 +1449,14 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
     return OPERATOR_CANCELLED;
   }
 
-  const Vector<Object *> objects = gather_supported_objects(*C, *bmain, mode);
+  const Array<Object *> objects = find_operator_objects(*bmain, op_data);
+  if (op_data.initialized && !objects.is_empty() &&
+      objects.as_span().count(nullptr) == objects.size())
+  {
+    /* All the objects were deleted while the operator was running. */
+    run_node_group_end(*C, *op);
+    return OPERATOR_CANCELLED;
+  }
 
   Depsgraph *depsgraph_active = CTX_data_ensure_evaluated_depsgraph(C);
   ViewContext vc = ED_view3d_viewcontext_init(C, depsgraph_active);
@@ -1525,8 +1567,10 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
   if (!op_data.initialized) {
     op_data.geometry_orig.reinitialize(objects.size());
     for (const int object_i : objects.index_range()) {
-      op_data.geometry_orig[object_i] = get_original_geometry_eval_copy(
-          *depsgraph_active, *objects[object_i], orig_mesh_states);
+      if (objects[object_i]) {
+        op_data.geometry_orig[object_i] = get_original_geometry_eval_copy(
+            *depsgraph_active, *objects[object_i], orig_mesh_states);
+      }
     }
     op_data.simulation_data_by_zone.reinitialize(objects.size());
     op_data.initialized = true;
@@ -1545,9 +1589,12 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
 
   Array<bke::GeometrySet> output_geometries(objects.size());
   for (const int object_i : objects.index_range()) {
+    if (!objects[object_i]) {
+      continue;
+    }
     Object &object = *objects[object_i];
     nodes::GeoNodesOperatorData operator_eval_data{};
-    operator_eval_data.mode = mode;
+    operator_eval_data.mode = eObjectMode(object.mode);
     operator_eval_data.modal = use_modal ? &modal_data : nullptr;
     operator_eval_data.depsgraphs = &depsgraphs;
     operator_eval_data.self_object_orig = &object;
@@ -1572,7 +1619,7 @@ static wmOperatorStatus run_node_group_execute(bContext *C,
     call_data.operator_data = &operator_eval_data;
     call_data.simulation_params = &simulation_params;
     call_data.eval_log = eval_log.log.get();
-    if (&object == active_object) {
+    if (object.id.session_uid == op_data.active_object_session_uid) {
       /* Only log values from the active object. */
       call_data.verbose_log_contexts = &verbose_log_contexts;
     }
