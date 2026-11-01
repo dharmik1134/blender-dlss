@@ -65,6 +65,13 @@ if(UNIX)
   endif()
 endif()
 
+if(OHOS)
+  # Since `configure` doesn't know `ohos`, we give it `musl` instead
+  set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
+  string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
+  set(GMP_EXTRA_ARGS ${GMP_EXTRA_ARGS} --host=${CONFIGURE_ARCH})
+endif()
+
 # Boolean crashes with Arm assembly, see #103423.
 if(BLENDER_PLATFORM_ARM)
   set(GMP_OPTIONS
