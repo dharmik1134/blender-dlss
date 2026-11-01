@@ -29,6 +29,14 @@ function(fftw_build FFTW_POSTFIX)
   else()
     set(FFTW_EXTRA_ARGS --enable-static --enable-threads)
     set(FFTW_INSTALL install)
+
+    if(OHOS)
+      # Since `configure` doesn't know `ohos`, we give it `musl` instead
+      set(CONFIGURE_ARCH ${OHOS_TOOLCHAIN_NAME})
+      string(REPLACE "ohos" "musl" CONFIGURE_ARCH ${CONFIGURE_ARCH})
+      set(FFTW_EXTRA_ARGS ${FFTW_EXTRA_ARGS} --host=${CONFIGURE_ARCH})
+    endif()
+
     ExternalProject_Add(external_fftw3_${FFTW_POSTFIX}
       URL file://${PACKAGE_DIR}/${FFTW_FILE}
       DOWNLOAD_DIR ${DOWNLOAD_DIR}
