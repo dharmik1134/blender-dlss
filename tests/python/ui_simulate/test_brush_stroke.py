@@ -384,6 +384,38 @@ def line():
     _assert_changed(t, before, _snapshot(window))
 
 
+def airbrush():
+    import datetime
+
+    import numpy as np
+
+    e, t, window = ui.test_window()
+    yield from _setup_sculpt_plane(e, window)
+
+    center = ui.get_area_center_from_spacetype(window, 'VIEW_3D')
+
+    # The airbrush keeps adding dabs while the brush is held down.
+    _configure_brush(brush_name='Airbrush', stroke_method='AIRBRUSH', size=300, rate=0.01, flow=1)
+
+    before = _snapshot(window)
+
+    yield from _move_to(e, center)
+    yield from _press(e)
+    yield
+    short = _snapshot(window)
+    yield
+    long = _snapshot(window)
+    yield from _release(e)
+
+    _assert_changed(t, before, short)
+    _assert_changed(t, short, long)
+
+    # Holding the brush down longer paints more.
+    short_amount = float(np.sum(1.0 - short.colors[:, :3]))
+    long_amount = float(np.sum(1.0 - long.colors[:, :3]))
+    t.assertGreater(long_amount, short_amount)
+
+
 def smooth_stroke():
     e, t, window = ui.test_window()
     yield from _setup_sculpt_plane(e, window)
