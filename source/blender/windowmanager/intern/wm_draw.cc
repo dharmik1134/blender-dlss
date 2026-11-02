@@ -497,7 +497,7 @@ static void wm_region_draw_cursor_overlay(wmWindow *window,
 /**
  * Draw the IME composition preview over the region,
  * using the cursor from the last refresh, see #ED_region_do_draw.
- * \returns true if if the region actually draws the IME preview.
+ * \returns true if the region actually draws the IME preview.
  */
 static bool wm_region_draw_ime(const wmWindow *win, const ScrArea *area, const ARegion *region)
 {
@@ -1081,7 +1081,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
   CTX_wm_area_set(C, area);
   GPU_debug_group_begin(wm_area_name(area));
 
-  bool is_any_region_drawn = win->runtime->text_cursor_blink_draw_tag;
+  bool is_any_region_drawn = false;
 
   /* Compute UI layouts for dynamically size regions. */
   for (ARegion &region : area->regionbase) {

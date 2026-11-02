@@ -5816,11 +5816,12 @@ static void rna_def_userdef_view(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "uiflag", USER_REDUCE_MOTION);
   RNA_def_property_ui_text(
       prop, "Reduce Motion", "Avoid animations and other motion effects in the interface");
+  RNA_def_property_update(prop, 0, "rna_userdef_update");
 
   prop = RNA_def_property(srna, "use_cursor_blink", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "uiflag2", USER_UIFLAG2_CURSOR_BLINKING);
   RNA_def_property_ui_text(
-      prop, "Cursor Blinking", "Shows a blinking cursor in active text fields");
+      prop, "Cursor Blinking", "Show a blinking cursor in active text fields");
   RNA_def_property_update(prop, 0, "rna_userdef_update_cursor_blink");
 }
 
