@@ -831,10 +831,6 @@ def main():
     blend = bpy.data.filepath
     output = {"blender": bpy.app.version_string, "build_hash": bpy.app.build_hash.decode(),
               "machine": platform.machine(), "blend": blend, "options": options, "results": {}}
-    if args.synthetic:
-        for codec, depth in SYNTHETIC_CASES:
-            output["results"][f"exr_{codec.lower()}_{depth}bit"] = _run_synthetic(
-                dict(options, codec=codec, depth=depth))
     # Run the texture test first: rendering replaces image buffers and would change what it measures.
     if args.textures:
         output["results"]["textures"] = _run_textures(options)
@@ -844,6 +840,11 @@ def main():
             label = "multilayer" if multilayer else "single"
             output["results"][f"render_{label}_{codec.lower()}_{depth}bit"] = _save_render(
                 scene, result_image, dict(options, codec=codec, depth=depth, multilayer=multilayer))
+    # Synthetic tests reset the scene, so run them after all workloads using the input file.
+    if args.synthetic:
+        for codec, depth in SYNTHETIC_CASES:
+            output["results"][f"exr_{codec.lower()}_{depth}bit"] = _run_synthetic(
+                dict(options, codec=codec, depth=depth))
     if args.studio == "frames":
         from pathlib import Path
         scene = _studio_fixture_scene()
