@@ -45,7 +45,7 @@ Mesh *BKE_mesh_wrapper_from_editmesh(std::shared_ptr<EditMesh> em,
 {
   Mesh *mesh = BKE_id_new_nomain<Mesh>(nullptr);
   BKE_mesh_copy_parameters_for_eval(mesh, me_settings);
-  BKE_mesh_runtime_ensure_edit_data(mesh);
+  BKE_mesh_runtime_bmesh_wrapper_data_ensure(mesh);
 
   mesh->runtime->wrapper_type = ME_WRAPPER_TYPE_BMESH;
   if (cd_mask_extra) {
