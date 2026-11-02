@@ -41,17 +41,13 @@ void VKDescriptorSetTracker::update_descriptor_set(VKContext &context,
   }
 
   /* Reuse cached resource access info when bindings and shader haven't changed. */
-  const VKShaderInterface &shader_interface = shader.interface_get();
-  if (state_manager.bindings_generation == cached_access_info_generation_ &&
-      &shader_interface == cached_access_info_shader_interface_)
-  {
+  if (state_manager.bindings_generation == cached_access_info_generation_) {
     access_info.buffers.extend(cached_access_info_buffers_);
     access_info.images.extend(cached_access_info_images_);
   }
   else {
     update_resource_access_info(context, access_info);
     cached_access_info_generation_ = state_manager.bindings_generation;
-    cached_access_info_shader_interface_ = &shader_interface;
     cached_access_info_buffers_.clear();
     cached_access_info_images_.clear();
     cached_access_info_buffers_.extend(access_info.buffers);

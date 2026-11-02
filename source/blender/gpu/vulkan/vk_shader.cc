@@ -732,6 +732,8 @@ void VKShader::bind(const shader::SpecializationConstants *constants_state)
   VKContext *context = VKContext::get();
   /* Copy constants state. */
   context->specialization_constants_set(constants_state);
+  /* Invalidate the resource access info cached for the previously bound shader. */
+  context->state_manager_get().bindings_generation++;
 
   /* Intentionally empty. Binding of the pipeline are done just before drawing/dispatching.
    * See #VKPipeline.update_and_bind */
