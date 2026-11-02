@@ -31,6 +31,7 @@
 #define BUILT_IN_PROJECT_VARIABLE_COUNT 2
 
 #define BLENDER_PROJECT_CONFIG_DIR ".blender_project"
+#define BLENDER_PROJECT_CONFIG_FILE "project.toml"
 
 namespace blender {
 

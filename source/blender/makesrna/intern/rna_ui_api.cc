@@ -1329,7 +1329,7 @@ PointerRNA rna_uiTemplatePopupConfirm(Layout *layout,
   }
   else {
     std::optional<StringRefNull> text_str = rna_translate_ui_text(
-        text, text_ctxt, ot->srna, nullptr, translate);
+        text, text_ctxt, (ot ? ot->srna : nullptr), nullptr, translate);
     std::optional<StringRefNull> cancel_text_str = cancel_text ? std::make_optional<StringRefNull>(
                                                                      cancel_text) :
                                                                  std::nullopt;
@@ -1564,8 +1564,12 @@ void RNA_api_ui_layout(StructRNA *srna)
       "",
       "Identifier of the boolean property that determines whether the panel is open or closed");
   RNA_def_parameter_flags(parm, PropertyFlag(0), PARM_REQUIRED);
-  parm = RNA_def_pointer(func, "layout_header", "UILayout", "", "Sub-layout to put items in");
-  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
+  parm = RNA_def_pointer(
+      func,
+      "layout_header",
+      "UILayout",
+      "",
+      "Sub-layout to put items in. Will be none if the property does not exists.");
   RNA_def_function_output(func, parm);
   parm = RNA_def_pointer(func,
                          "layout_body",
