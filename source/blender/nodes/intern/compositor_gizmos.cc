@@ -486,8 +486,12 @@ bool box_mask_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_box_mask_gizmo(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_box_mask_gizmo(*snode->edittree);
 }
 
 bool box_mask_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -875,8 +879,12 @@ bool crop_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_crop_gizmo(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_crop_gizmo(*snode->edittree);
 }
 
 void crop_draw_prepare_space_node(const bContext *C, wmGizmoGroup *gzgroup)
@@ -1056,8 +1064,12 @@ bool glare_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_glare_gizmo(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_glare_gizmo(*snode->edittree);
 }
 
 bool glare_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1170,8 +1182,12 @@ bool corner_pin_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_corner_pin(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_corner_pin(*snode->edittree);
 }
 
 bool corner_pin_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1466,8 +1482,12 @@ bool ellipse_mask_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_ellipse_mask_gizmo(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_ellipse_mask_gizmo(*snode->edittree);
 }
 
 bool ellipse_mask_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -1637,8 +1657,12 @@ bool split_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_split(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_split(*snode->edittree);
 }
 
 bool split_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -2002,8 +2026,12 @@ bool translate_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_translate_gizmo(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_translate_gizmo(*snode->edittree);
 }
 
 bool translate_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -2040,8 +2068,12 @@ bool transform_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_transform_gizmo(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_transform_gizmo(*snode->edittree);
 }
 
 bool transform_poll_space_node(const bContext *C, wmGizmoGroupType * /*gzgt*/)
@@ -2191,10 +2223,6 @@ static void gizmo_node_transform_prop_matrix_set(const wmGizmo *gz,
   gizmo_node_bbox_update(transform_group);
 }
 
-/* For transform gizmos, the image at a node's input is queried from the evaluation log, because
- * neither the node's input sockets nor the final #ImBuf describe it individually. When two
- * translate nodes are chained for example, #ImBuf::display_offset holds the combined result of
- * both nodes, whereas each gizmo needs the result of its node alone. */
 static float2 gizmo_input_dims_from_log(const bContext &C,
                                         const bNode &node,
                                         const float2 &fallback)
@@ -2209,8 +2237,9 @@ static float2 gizmo_input_dims_from_log(const bContext &C,
   const float2 scale = float2(math::length(transformation.x_axis()),
                               math::length(transformation.y_axis()));
 
-  /* Logging considers data and display size. */
-  return float2(image_log->data_size) * scale;
+  /* Gizmo coordinates are in display pixels, so the size is the whole image, not the visible data
+   * window. The two only differ when the image does not fit in the region, e.g. when zoomed in. */
+  return float2(image_log->display_size) * scale;
 }
 
 static void gizmo_node_transform_foreach_rna_prop(
@@ -2515,8 +2544,12 @@ bool scale_poll_space_image(const bContext *C, wmGizmoGroupType * /*gzgt*/)
     return false;
   }
 
-  bNodeTree *tree = gizmo_active_tree(*C);
-  return tree != nullptr && show_scale_gizmo(*tree);
+  const SpaceNode *snode = bke::compositor::get_active_compositor_node_editor(*C);
+  if (snode == nullptr || snode->edittree == nullptr) {
+    return false;
+  }
+
+  return show_scale_gizmo(*snode->edittree);
 }
 
 bool scale_poll_space_view3d(const bContext *C, wmGizmoGroupType * /*gzgt*/)
