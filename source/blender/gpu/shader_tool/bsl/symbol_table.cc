@@ -55,7 +55,7 @@ Result<SymbolClass *> SymbolTable::resolve_auto_type(SymbolScope &scope, Declara
     }
   }
 
-  return {scope.root_scope()->lookup_class(SymbolTable::err_symbol), err};
+  return {root->lookup_class(SymbolTable::err_symbol), err};
 }
 
 Result<StringPair> SymbolTable::mangle_identifier(TemplateArgList args,
@@ -193,6 +193,9 @@ Result<string> SymbolTable::expr_to_string(const SymbolScope &scope,
       case NodeType::Op:
       case NodeType::NumConst:
         expr_str += child.str();
+        /* WORKAROUND: The runtime shader preprocessor has a bug which mangles operators that are
+         * next to each others. */
+        expr_str += " ";
         node_count++;
         break;
       default:
@@ -228,6 +231,9 @@ void SymbolTable::register_builtins(LocalScope node)
       {"float", 4, 4, builtin::float_t},
       {"bool", 1, 1, builtin::bool_t},
       {"bool32_t", 4, 4, builtin::bool_t},
+
+      {"string_t", 4, 4, builtin::uint_t},
+      {"TextureWriteFormat", 4, 4, builtin::int_t},
   };
 
   for (const auto &t : basic_types) {
@@ -256,8 +262,6 @@ void SymbolTable::register_builtins(LocalScope node)
       {err_symbol, 1, 1},
 
       {"void", 1, 1}, /* Only for function return type. */
-
-      {"string_t", 4, 4},
 
       {"samplerBuffer", 0, 1},
       {"sampler1D", 0, 1},
@@ -316,6 +320,9 @@ void SymbolTable::register_builtins(LocalScope node)
       {"uimage3DAtomic", 0, 1},
       {"iimage2DArrayAtomic", 0, 1},
       {"uimage2DArrayAtomic", 0, 1},
+
+      {"rayQuery", 0, 1},
+      {"accelerationStructure", 0, 1},
 
       {"ShaderCreateInfo", 1, 1}, /* Only for compatibility. To be removed. */
   };
@@ -503,11 +510,12 @@ void SymbolTable::register_builtins(LocalScope node)
         SymbolFunction *sym = fun_arena.alloc(
             root, tok, fn.return_type, fn.id, SymbolFunction::GLOBAL);
         sym->is_error = fn.id == err_symbol;
-        sym->is_builtin = allow_vector_promotion;
+        sym->allow_vector_promotion = allow_vector_promotion;
         sym->is_constexpr = is_constexpr;
+        sym->is_builtin = true;
         sym->reserve_arguments(fn.arg_types.size());
         for (SymbolClass *arg : fn.arg_types) {
-          sym->add_argument(arg);
+          sym->add_argument(true, arg);
         }
         root->function_emplace(sym, true);
       };
@@ -562,15 +570,29 @@ void SymbolTable::register_builtins(LocalScope node)
 
       /* WORKAROUND: Should become an entry point argument. */
       {"gl_FragStencilRefARB", "uint", false, ConstexprError(0)},
-      {"gpu_BaryCoord", "float3", false, ConstexprError(0)},
+
+      {"gpu_RayFlagsNone", "uint", false, ConstexprValue(0)},
+      {"gpu_RayFlagsOpaque", "uint", false, ConstexprValue(0)},
+      {"gpu_RayFlagsNoOpaque", "uint", false, ConstexprValue(0)},
+      {"gpu_RayFlagsTerminateOnFirstHit", "uint", false, ConstexprValue(0)},
+      {"gpu_RayFlagsSkipClosestHitShader", "uint", false, ConstexprValue(0)},
+      {"gpu_RayFlagsCullBackFacingTriangles", "uint", false, ConstexprValue(0)},
+      {"gpu_RayFlagsCullFrontFacingTriangles", "uint", false, ConstexprValue(0)},
+      {"gpu_RayFlagsCullOpaque", "uint", false, ConstexprValue(0)},
+      {"gpu_RayFlagsCullNoOpaque", "uint", false, ConstexprValue(0)},
+      {"gpu_RayQueryCommittedIntersectionNone", "uint", false, ConstexprValue(0)},
+      {"gpu_RayQueryCommittedIntersectionTriangle", "uint", false, ConstexprValue(0)},
+      {"gpu_RayQueryCommittedIntersectionGenerated", "uint", false, ConstexprValue(0)},
+      {"gpu_RayQueryCandidateIntersectionTriangle", "uint", false, ConstexprValue(0)},
+      {"gpu_RayQueryCandidateIntersectionAABB", "uint", false, ConstexprValue(0)},
 
       {"FLT_MAX", "float", true, ConstexprValue(std::bit_cast<float>(0x7F7FFFFFu))},
       {"FLT_MIN", "float", true, ConstexprValue(std::bit_cast<float>(0x00800000u))},
       {"FLT_EPSILON", "float", true, ConstexprValue(1.192092896e-07f)},
-      {"SHRT_MAX", "float", true, ConstexprValue(0x00007FFF)},
-      {"INT_MAX", "float", true, ConstexprValue(0x7FFFFFFF)},
-      {"USHRT_MAX", "float", true, ConstexprValue(0x0000FFFFu)},
-      {"UINT_MAX", "float", true, ConstexprValue(0xFFFFFFFFu)},
+      {"SHRT_MAX", "int", true, ConstexprValue(0x00007FFF)},
+      {"INT_MAX", "int", true, ConstexprValue(0x7FFFFFFF)},
+      {"USHRT_MAX", "uint", true, ConstexprValue(0x0000FFFFu)},
+      {"UINT_MAX", "uint", true, ConstexprValue(0xFFFFFFFFu)},
       {"NAN_FLT", "float", true, ConstexprValue(NAN)},
       {"FLT_11_MAX", "float", false, ConstexprValue(0)},
       {"FLT_10_MAX", "float", false, ConstexprValue(0)},
@@ -647,12 +669,19 @@ MatchRank SymbolTable::get_conversion_rank(const SymbolClass *from,
   }
 
   if (!from->is_builtin()) {
+    /* Check if convertible through inheritance. */
+    if (!to->is_builtin() && from->has_inheritance()) {
+      int conversion_index = from->get_conversion_index(to);
+      if (conversion_index > 0) {
+        return {MatchRank::Conversion, uint8_t(conversion_index)};
+      }
+    }
     return MatchRank::None;
   }
 
-  /* Casting enum or packed types. */
+  /* Casting enum or packed types of the underlying type matches. */
   if (from->builtin_class == to->builtin_class) {
-    return MatchRank::Conversion;
+    return from->is_enum ? MatchRank::Promotion : MatchRank::Conversion;
   }
 
   using namespace builtin;
@@ -668,7 +697,9 @@ MatchRank SymbolTable::get_conversion_rank(const SymbolClass *from,
   const uint16_t to_len = to_raw & LEN_MASK;
   /* Check standard GLSL compatible convertible base types (int <-> uint <-> float). */
   const bool both_numeric = (from_raw & FLAG_NUMERIC) && (to_raw & FLAG_NUMERIC);
-  const bool is_promotion = (from_raw & FLAG_INTEGER) == (to_raw & FLAG_INTEGER);
+  /* Require both the family (Integer vs Float) and the signedness to match exactly */
+  const uint16_t PROMOTE_MASK = FLAG_INTEGER | FLAG_SIGN;
+  const bool is_promotion = (from_raw & PROMOTE_MASK) == (to_raw & PROMOTE_MASK);
 
   if (from_len == to_len) {
     if (from_len == 1) {
@@ -693,7 +724,8 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
   vector<BuiltinFunc> functions = {{err_cls, err_symbol, {}}};
 
   /* Special functions */
-  functions.push_back({void_cls, "printf", {str_cls}});
+  functions.push_back({uint_cls, "print_data", {uint_cls, str_cls}});
+  functions.push_back({uint_cls, "print_start", {uint_cls}});
   functions.push_back({void_cls, "static_assert", {bool_cls}});
 
   for (SymbolClass *type : {float_cls,
@@ -828,24 +860,31 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
                                            const vector<SymbolClass *> &types) {
     SymbolClass *scalar = types[0];
     for (size_t i = 1; i < types.size(); ++i) {
-      functions.push_back({types[i], name, {types[i], scalar, scalar}});
+      functions.push_back({types[i], name, {scalar, scalar, types[i]}});
     }
   };
 
-  const vector<string> trig_unary = {"radians",
-                                     "degrees",
-                                     "sin",
-                                     "cos",
-                                     "tan",
-                                     "asin",
-                                     "acos",
-                                     "atan",
-                                     "sinh",
-                                     "cosh",
-                                     "tanh",
-                                     "asinh",
-                                     "acosh",
-                                     "atanh"};
+  const vector<string> trig_unary = {
+      "radians",
+      "degrees",
+      "sin",
+      "cos",
+      "tan",
+      "asin",
+      "acos",
+      "atan",
+      "sinh",
+      "cosh",
+      "tanh",
+      "asinh",
+      "acosh",
+      "atanh",
+      /* For C++ compat. Do something about it. Doesn't belong here. */
+      "sinf",
+      "cosf",
+      "tanf",
+      "atanf",
+  };
   for (const auto &name : trig_unary) {
     add_unary(name, f_types);
   }
@@ -864,7 +903,17 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
   add_ternary("EXPECT_NEAR", f_types);
   add_vec_vec_scalar_ternary("EXPECT_NEAR", f_types);
 
-  const vector<string> exp_unary = {"exp", "log", "exp2", "log2", "sqrt", "inversesqrt"};
+  const vector<string> exp_unary = {
+      "exp",
+      "log",
+      "exp2",
+      "log2",
+      "sqrt",
+      "inversesqrt",
+      /* For C++ compat. Do something about it. Doesn't belong here. */
+      "expf",
+      "sqrtf",
+  };
   for (const auto &name : exp_unary) {
     add_unary(name, f_types);
   }
@@ -878,6 +927,9 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
       "ceil",
       "fract",
       "saturate",
+      /* For C++ compat. Do something about it. Doesn't belong here. */
+      "floorf",
+      "ceilf",
   };
   for (const auto &name : common_float_unary) {
     add_unary(name, f_types);
@@ -935,14 +987,16 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
   functions.push_back({uint_cls, "packUnorm4x8", {float4_cls}});
   functions.push_back({uint_cls, "packSnorm4x8", {float4_cls}});
   functions.push_back({uint_cls, "packHalf2x16", {float2_cls}});
+  functions.push_back({uint_cls, "packSnorm3x10_1x2", {float4_cls}});
 
   functions.push_back({float2_cls, "unpackUnorm2x16", {uint_cls}});
   functions.push_back({float2_cls, "unpackSnorm2x16", {uint_cls}});
   functions.push_back({float4_cls, "unpackUnorm4x8", {uint_cls}});
   functions.push_back({float4_cls, "unpackSnorm4x8", {uint_cls}});
   functions.push_back({float2_cls, "unpackHalf2x16", {uint_cls}});
+  functions.push_back({float4_cls, "unpackSnorm3x10_1x2", {uint_cls}});
 
-  for (size_t i = 0; i < f_types.size(); ++i) {
+  for (size_t i = 1; i < f_types.size(); ++i) {
     functions.push_back({float_cls, "length", {f_types[i]}});
     functions.push_back({float_cls, "distance", {f_types[i], f_types[i]}});
     functions.push_back({float_cls, "dot", {f_types[i], f_types[i]}});
@@ -1037,6 +1091,11 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
   };
 
   for (auto [type, prefix] : image_types) {
+    SymbolClass *sampler = root->classes[prefix + "samplerBuffer"];
+    functions.push_back({type, "texelFetch", {sampler, i_types[0]}});
+  }
+
+  for (auto [type, prefix] : image_types) {
     vector<tuple<SymbolClass *, int, int>> samplers = {
         /* Name, Coordinate Dimensions. */
         {root->classes[prefix + "sampler1D"], 1, 1},
@@ -1066,12 +1125,14 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
       SymbolClass *deriv_type = f_types[deriv_dim - 1];
 
       functions.push_back({type, "texture", {sampler, coord_type}});
+      functions.push_back({type, "texture", {sampler, coord_type, float_cls}}); /* Lod bias. */
       functions.push_back({type, "textureLod", {sampler, coord_type, float_cls}});
       functions.push_back({type, "textureGather", {sampler, coord_type}});
       functions.push_back({type, "textureGather", {sampler, coord_type, int_cls}});
       functions.push_back({type, "textureGrad", {sampler, coord_type, deriv_type, deriv_type}});
       functions.push_back({icoord_type, "textureSize", {sampler, int_cls}});
       functions.push_back({type, "texelFetch", {sampler, icoord_type, int_cls}});
+      functions.push_back({type, "texelFetchExtend", {sampler, icoord_type, int_cls}});
     }
 
     vector<tuple<SymbolClass *, int>> images = {
@@ -1096,7 +1157,7 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
       functions.push_back({void_cls, "imageFence", {image}});
 
       if (image->identifier.ends_with("Atomic")) {
-        SymbolClass *scalar = prefix == "u" ? i_types[0] : u_types[0];
+        SymbolClass *scalar = prefix == "u" ? u_types[0] : i_types[0];
         functions.push_back({scalar, "imageAtomicAdd", {image, coord_type, scalar}});
         functions.push_back({scalar, "imageAtomicMin", {image, coord_type, scalar}});
         functions.push_back({scalar, "imageAtomicMax", {image, coord_type, scalar}});
@@ -1108,6 +1169,54 @@ vector<SymbolTable::BuiltinFunc> SymbolTable::generate_all_builtin_functions()
       }
     }
   }
+
+  /* Ray queries. */
+  SymbolClass *rayQuery_cls = root->lookup_class("rayQuery");
+  SymbolClass *accelerationStructure_cls = root->lookup_class("accelerationStructure");
+  functions.push_back({void_cls,
+                       "rayQueryInitialize",
+                       {rayQuery_cls,
+                        accelerationStructure_cls,
+                        uint_cls,
+                        uint_cls,
+                        float3_cls,
+                        float_cls,
+                        float3_cls,
+                        float_cls}});
+  functions.push_back({bool_cls, "rayQueryProceed", {rayQuery_cls}});
+  functions.push_back({void_cls, "rayQueryTerminate", {rayQuery_cls}});
+  functions.push_back({void_cls, "rayQueryGenerateIntersection", {rayQuery_cls, float_cls}});
+  functions.push_back({void_cls, "rayQueryConfirmIntersection", {rayQuery_cls}});
+  functions.push_back({uint_cls, "rayQueryGetIntersectionType", {rayQuery_cls, bool_cls}});
+  functions.push_back({float_cls, "rayQueryGetRayTMin", {rayQuery_cls}});
+  functions.push_back({float3_cls, "rayQueryGetWorldRayOrigin", {rayQuery_cls}});
+  functions.push_back({float3_cls, "rayQueryGetWorldRayDirection", {rayQuery_cls}});
+  functions.push_back({float_cls, "rayQueryGetIntersectionT", {rayQuery_cls, bool_cls}});
+  functions.push_back({uint_cls, "rayQueryGetIntersectionInstanceId", {rayQuery_cls, bool_cls}});
+  functions.push_back(
+      {uint_cls, "rayQueryGetIntersectionInstanceCustomIndex", {rayQuery_cls, bool_cls}});
+  functions.push_back(
+      {uint_cls, "rayQueryGetIntersectionGeometryIndex", {rayQuery_cls, bool_cls}});
+  functions.push_back(
+      {uint_cls, "rayQueryGetIntersectionPrimitiveIndex", {rayQuery_cls, bool_cls}});
+  functions.push_back(
+      {float2_cls, "rayQueryGetIntersectionBarycentrics", {rayQuery_cls, bool_cls}});
+  functions.push_back({bool_cls, "rayQueryGetIntersectionFrontFace", {rayQuery_cls, bool_cls}});
+  functions.push_back({bool_cls, "rayQueryGetIntersectionCandidateAABBOpaque", {rayQuery_cls}});
+  functions.push_back(
+      {float3_cls, "rayQueryGetIntersectionObjectRayDirection", {rayQuery_cls, bool_cls}});
+  functions.push_back(
+      {float3_cls, "rayQueryGetIntersectionObjectRayOrigin", {rayQuery_cls, bool_cls}});
+  functions.push_back(
+      {float4x3_cls, "rayQueryGetIntersectionObjectToWorld", {rayQuery_cls, bool_cls}});
+  functions.push_back(
+      {float4x3_cls, "rayQueryGetIntersectionWorldToObject", {rayQuery_cls, bool_cls}});
+  /* Not mapped to Metal: no query-side ray-flags accessor, and MSL forbids caching the flags on
+   * the query object. Gated off so a shader using it fails to compile rather than silently reading
+   * 0. */
+  // rayQueryGetRayFlagsEXT;
+  /* Not mapped to Metal: no inline equivalent. Gated off so use is a compile error. */
+  // rayQueryGetIntersectionInstanceShaderBindingTableRecordOffsetEXT;
 
   return functions;
 }

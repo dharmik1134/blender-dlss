@@ -8,6 +8,9 @@
 
 #pragma once
 
+#include <optional>
+#include <string>
+
 #include "BKE_attribute.hh"
 
 #include "BLI_compiler_attrs.hh"
@@ -453,18 +456,27 @@ void ED_keymap_mesh(wmKeyConfig *keyconf);
  * Copy the face flags, most importantly selection from the mesh to the final evaluated mesh,
  * use in object mode when selecting faces (while painting).
  */
-void paintface_flush_flags(bContext *C, Object *ob, bool flush_selection, bool flush_hidden);
+void paintface_flush_flags(Depsgraph &depsgraph,
+                           Object *ob_orig,
+                           bool flush_selection,
+                           bool flush_hidden);
 /**
  * \return True when pick finds an element or the selection changed.
  */
 bool paintface_mouse_select(bContext *C,
+                            Depsgraph &depsgraph,
                             const int mval[2],
                             const SelectPick_Params &params,
                             Object *ob);
-bool paintface_deselect_all_visible(bContext *C, Object *ob, int action, bool flush_flags);
-void paintface_select_linked(bContext *C, Object *ob, const int mval[2], bool select);
+bool paintface_deselect_all_visible(Depsgraph &depsgraph,
+                                    Object *ob,
+                                    int action,
+                                    bool flush_flags);
+void paintface_select_linked(
+    bContext *C, Depsgraph &depsgraph, Object *ob, const int mval[2], bool select);
 
-void paintface_select_loop(bContext *C, Object *ob, const int mval[2], bool select);
+void paintface_select_loop(
+    bContext *C, Depsgraph &depsgraph, Object *ob, const int mval[2], bool select);
 /**
  * Grow the selection of faces.
  * \param face_step: If true will also select faces that only touch on the corner.
@@ -473,8 +485,8 @@ void paintface_select_more(Mesh *mesh, bool face_step);
 void paintface_select_less(Mesh *mesh, bool face_step);
 bool paintface_minmax(Object *ob, float r_min[3], float r_max[3]);
 
-void paintface_hide(bContext *C, Object *ob, bool unselected);
-void paintface_reveal(bContext *C, Object *ob, bool select);
+void paintface_hide(Depsgraph &depsgraph, Object *ob, bool unselected);
+void paintface_reveal(Depsgraph &depsgraph, Object *ob, bool select);
 
 /**
  * \note if the caller passes false to flush_flags,
@@ -488,11 +500,11 @@ void paintvert_select_ungrouped(Object *ob, bool extend, bool flush_flags);
  * use in object mode when selecting vertices (while painting).
  */
 void paintvert_flush_flags(Object *ob);
-void paintvert_tag_select_update(bContext *C, Object *ob);
+void paintvert_tag_select_update(Object *ob);
 void paintvert_select_loop(bContext *C, Object *ob, const int mval[2], const bool select);
 
 /* Select vertices that are connected to already selected vertices. */
-void paintvert_select_linked(bContext *C, Object *ob);
+void paintvert_select_linked(Object *ob);
 /* Select vertices that are linked to the vertex under the given region space coordinates. */
 void paintvert_select_linked_pick(bContext *C,
                                   Object *ob,
@@ -500,8 +512,8 @@ void paintvert_select_linked_pick(bContext *C,
                                   bool select);
 void paintvert_select_more(Mesh *mesh, bool face_step);
 void paintvert_select_less(Mesh *mesh, bool face_step);
-void paintvert_hide(bContext *C, Object *ob, bool unselected);
-void paintvert_reveal(bContext *C, Object *ob, bool select);
+void paintvert_hide(Object *ob, bool unselected);
+void paintvert_reveal(Object *ob, bool select);
 
 /* mirrtopo */
 struct MirrTopoStore_t {
@@ -536,12 +548,12 @@ bke::AttributeWriter<bool> ED_mesh_uv_map_pin_layer_ensure(Mesh *mesh, int uv_in
 VArray<bool> ED_mesh_uv_map_pin_layer_get(const Mesh *mesh, int uv_index);
 
 void ED_mesh_uv_ensure(Mesh *mesh, const char *name);
-int ED_mesh_uv_add(
+std::optional<std::string> ED_mesh_uv_add(
     Mesh *mesh, const char *name, bool active_set, bool do_init, ReportList *reports);
 
 void ED_mesh_uv_loop_reset(bContext *C, Mesh *mesh);
 bool ED_mesh_color_ensure(Mesh *mesh, const char *name);
-std::string ED_mesh_color_add(
+std::optional<std::string> ED_mesh_color_add(
     Mesh *mesh, const char *name, bool active_set, bool do_init, ReportList *reports);
 
 void ED_mesh_report_mirror(ReportList &reports, int totmirr, int totfail);

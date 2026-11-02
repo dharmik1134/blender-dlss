@@ -21,7 +21,7 @@
 #include "BLI_hash_c.hh"
 #include "BLI_heap.hh"
 #include "BLI_kdopbvh.hh"
-#include "BLI_kdtree.hh"
+#include "BLI_kdtree_new.hh"
 #include "BLI_lasso_2d.hh"
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
@@ -2521,10 +2521,17 @@ static int uv_select_edgering(Scene *scene, Object *obedit, UvNearestHit *hit, c
       if (l_step && BM_elem_flag_test(l_step->e, BM_ELEM_TAG)) {
         /* Previously this check was not done and this resulted in the final edge in the edge ring
          * cycle to be skipped during selection (caused by old sticky selection behavior). */
-        if (select && uvedit_edge_select_test(scene, bm, l_step, offsets)) {
-          break;
+        bool is_select;
+        if (use_vertex_select && !use_face_select) {
+          /* When selecting vertices in sync-select mode we must read from vertices too
+           * since flushing to edges happens afterwards. */
+          is_select = uvedit_uv_select_test(scene, bm, l_step, offsets) &&
+                      uvedit_uv_select_test(scene, bm, l_step->next, offsets);
         }
-        if (!select && !uvedit_edge_select_test(scene, bm, l_step, offsets)) {
+        else {
+          is_select = uvedit_edge_select_test(scene, bm, l_step, offsets);
+        }
+        if (is_select == select) {
           break;
         }
       }
@@ -4660,7 +4667,9 @@ static void uv_select_flush_from_tag_face(const Scene *scene, Object *obedit, co
         uvedit_loop_edge_select_set(ts, bm, l, select);
 
         if (select) {
-          uvedit_edge_select_shared_vert(scene, bm, l, select, UV_STICKY_LOCATION, offsets);
+          /* Only flush UV vertices. Flushing UV edges would flag the edges of unselected
+           * neighboring faces, making a face enclosed by the selection look fully selected. */
+          uvedit_uv_select_shared_vert(scene, bm, l, select, UV_STICKY_LOCATION, offsets);
         }
         else {
           /* Match selecting logic, except UV's still used by other selected faces must be kept.
@@ -6476,11 +6485,8 @@ static wmOperatorStatus uv_select_similar_vert_exec(bContext *C, wmOperator *op)
     }
   }
 
-  KDTree<float> *tree_1d = kdtree_new<float>(points_1d.size());
-  for (const auto &[pos, index] : points_1d.items()) {
-    kdtree_insert(tree_1d, index, pos);
-  }
-  kdtree_balance<float>(tree_1d);
+  const Vector<float> values_1d(points_1d.keys().begin(), points_1d.keys().end());
+  const KDTree<float> tree_1d(values_1d);
 
   for (Object *ob : objects) {
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
@@ -6538,7 +6544,6 @@ static wmOperatorStatus uv_select_similar_vert_exec(bContext *C, wmOperator *op)
     }
   }
 
-  kdtree_free<float>(tree_1d);
   return OPERATOR_FINISHED;
 }
 
@@ -6589,11 +6594,8 @@ static wmOperatorStatus uv_select_similar_edge_exec(bContext *C, wmOperator *op)
     }
   }
 
-  KDTree<float> *tree_1d = kdtree_new<float>(points_1d.size());
-  for (const auto &[pos, index] : points_1d.items()) {
-    kdtree_insert(tree_1d, index, pos);
-  }
-  kdtree_balance<float>(tree_1d);
+  const Vector<float> values_1d(points_1d.keys().begin(), points_1d.keys().end());
+  const KDTree<float> tree_1d(values_1d);
 
   for (Object *ob : objects) {
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
@@ -6651,7 +6653,6 @@ static wmOperatorStatus uv_select_similar_edge_exec(bContext *C, wmOperator *op)
     }
   }
 
-  kdtree_free<float>(tree_1d);
   return OPERATOR_FINISHED;
 }
 
@@ -6720,11 +6721,8 @@ static wmOperatorStatus uv_select_similar_face_exec(bContext *C, wmOperator *op)
     }
   }
 
-  KDTree<float> *tree_1d = kdtree_new<float>(points_1d.size());
-  for (const auto &[pos, index] : points_1d.items()) {
-    kdtree_insert(tree_1d, index, pos);
-  }
-  kdtree_balance<float>(tree_1d);
+  const Vector<float> values_1d(points_1d.keys().begin(), points_1d.keys().end());
+  const KDTree<float> tree_1d(values_1d);
 
   for (const int ob_index : objects.index_range()) {
     Object *ob = objects[ob_index];
@@ -6785,7 +6783,6 @@ static wmOperatorStatus uv_select_similar_face_exec(bContext *C, wmOperator *op)
     }
   }
 
-  kdtree_free<float>(tree_1d);
   return OPERATOR_FINISHED;
 }
 
@@ -6847,11 +6844,8 @@ static wmOperatorStatus uv_select_similar_island_exec(bContext *C, wmOperator *o
     }
   }
 
-  KDTree<float> *tree_1d = kdtree_new<float>(points_1d.size());
-  for (const auto &[pos, index] : points_1d.items()) {
-    kdtree_insert(tree_1d, index, pos);
-  }
-  kdtree_balance<float>(tree_1d);
+  const Vector<float> values_1d(points_1d.keys().begin(), points_1d.keys().end());
+  const KDTree<float> tree_1d(values_1d);
 
   int tot_island_index = 0;
   for (const int ob_index : objects.index_range()) {
@@ -6908,7 +6902,6 @@ static wmOperatorStatus uv_select_similar_island_exec(bContext *C, wmOperator *o
 
   MEM_SAFE_DELETE(island_array);
   MEM_SAFE_DELETE(island_list_ptr);
-  kdtree_free<float>(tree_1d);
 
   return OPERATOR_FINISHED;
 }

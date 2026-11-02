@@ -48,6 +48,7 @@ set(SRC
   nodes/node_geo_combine_bundle.cc
   nodes/node_geo_combine_list.cc
   nodes/node_geo_common.cc
+  nodes/node_geo_construct_curves.cc
   nodes/node_geo_convex_hull.cc
   nodes/node_geo_cube_grid_topology.cc
   nodes/node_geo_curve_endpoint_selection.cc
@@ -77,6 +78,7 @@ set(SRC
   nodes/node_geo_curve_trim.cc
   nodes/node_geo_curves_to_grease_pencil.cc
   nodes/node_geo_deform_curves_on_surface.cc
+  nodes/node_geo_delaunay_triangulation.cc
   nodes/node_geo_delete_geometry.cc
   nodes/node_geo_distribute_points_in_grid.cc
   nodes/node_geo_distribute_points_in_volume.cc
@@ -106,6 +108,7 @@ set(SRC
   nodes/node_geo_get_bundle_item.cc
   nodes/node_geo_get_geometry_bundle.cc
   nodes/node_geo_get_geometry_component.cc
+  nodes/node_geo_get_grid_names.cc
   nodes/node_geo_get_named_grid.cc
   nodes/node_geo_get_nested_bundle_paths.cc
   nodes/node_geo_gizmo_dial.cc
@@ -130,6 +133,7 @@ set(SRC
   nodes/node_geo_grid_mean.cc
   nodes/node_geo_grid_median.cc
   nodes/node_geo_grid_prune.cc
+  nodes/node_geo_grid_solve_poisson.cc
   nodes/node_geo_grid_to_mesh.cc
   nodes/node_geo_grid_to_points.cc
   nodes/node_geo_grid_topology_boolean.cc
@@ -320,6 +324,7 @@ set(SRC
   include/NOD_geo_capture_attribute.hh
   include/NOD_geo_closure.hh
   include/NOD_geo_closure_to_list.hh
+  include/NOD_geo_combine_list.hh
   include/NOD_geo_field_to_grid.hh
   include/NOD_geo_field_to_list.hh
   include/NOD_geo_foreach_geometry_element.hh

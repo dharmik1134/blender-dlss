@@ -25,6 +25,7 @@ namespace blender {
 
 struct ARegion;
 struct AZone;
+enum AZEdge : int;
 struct Depsgraph;
 struct IDProperty;
 struct Main;
@@ -558,7 +559,7 @@ class WorkspaceStatus {
    *   [V] X-Ray
    */
   void modal_keymap(std::string text,
-                    const wmKeyMap *keymap,
+                    const wmKeyMap &keymap,
                     int propvalue,
                     bool inverted = false);
 };

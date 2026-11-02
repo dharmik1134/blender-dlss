@@ -8,12 +8,8 @@
 #include "gpu_shader_material_interface.bsl.hh"
 
 [[node]]
-void node_layer_weight(float blend,
-                       float3 N,
-                       [[resource_table]] KernelGlobals &kg,
-                       ShadingData &sd,
-                       float &fresnel,
-                       float &facing)
+void node_layer_weight(
+    float blend, float3 N, KernelGlobals &kg, ShadingData &sd, float &fresnel, float &facing)
 {
   N = normalize(N);
 
@@ -21,7 +17,7 @@ void node_layer_weight(float blend,
   float eta = max(1.0f - blend, 0.00001f);
   float3 V = coordinate_impl(kg, sd, sd.P, sd.N).incoming;
 
-  fresnel = fresnel_dielectric(V, N, (FrontFacing) ? 1.0f / eta : eta);
+  fresnel = fresnel_dielectric(V, N, (sd.front_facing) ? 1.0f / eta : eta);
 
   /* facing */
   facing = abs(dot(V, N));
