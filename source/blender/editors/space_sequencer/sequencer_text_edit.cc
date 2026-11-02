@@ -23,6 +23,7 @@
 #include "SEQ_effects.hh"
 #include "SEQ_relations.hh"
 #include "SEQ_select.hh"
+#include "SEQ_sequencer.hh"
 #include "SEQ_transform.hh"
 
 #include "WM_api.hh"
@@ -43,17 +44,12 @@ static bool text_insert(TextVars *data, const char *buf, size_t buf_len);
 /** \name Text Edit Polls
  * \{ */
 
-static bool sequencer_text_editing_poll(bContext *C)
+static bool sequencer_text_editing_poll(const wmWindowManager *wm, const Scene *scene)
 {
-  if (!sequencer_editing_initialized_and_active(C)) {
+  if (!wm || ED_screen_animation_no_scrub(wm)) {
     return false;
   }
 
-  if (ED_screen_animation_no_scrub(CTX_wm_manager(C))) {
-    return false;
-  }
-
-  const Scene *scene = CTX_data_sequencer_scene(C);
   const Strip *strip = seq::select_active_get(scene);
   if (strip == nullptr || strip->type != STRIP_TYPE_TEXT ||
       !strip->intersects_frame(scene, BKE_scene_frame_get(scene)))
@@ -69,16 +65,31 @@ static bool sequencer_text_editing_poll(bContext *C)
   return true;
 }
 
-bool sequencer_text_editing_active_poll(bContext *C)
+static bool sequencer_text_editing_poll(bContext *C)
 {
-  if (!sequencer_text_editing_poll(C)) {
+  if (!sequencer_editing_initialized_and_active(C)) {
     return false;
   }
 
   const Scene *scene = CTX_data_sequencer_scene(C);
+  return sequencer_text_editing_poll(CTX_wm_manager(C), scene);
+}
+
+bool sequencer_text_editing_active_poll(const wmWindowManager *wm, const Scene *scene)
+{
   const Strip *strip = seq::select_active_get(scene);
 
-  return (strip->flag & SEQ_FLAG_TEXT_EDITING_ACTIVE) != 0;
+  return sequencer_text_editing_poll(wm, scene) &&
+         ((strip->flag & SEQ_FLAG_TEXT_EDITING_ACTIVE) != 0);
+}
+
+bool sequencer_text_editing_active_poll(bContext *C)
+{
+  if (!sequencer_editing_initialized_and_active(C)) {
+    return false;
+  }
+  const Scene *scene = CTX_data_sequencer_scene(C);
+  return sequencer_text_editing_active_poll(CTX_wm_manager(C), scene);
 }
 
 const Strip *sequencer_text_editing_cursor_strip_get(const Scene *scene)

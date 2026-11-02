@@ -1362,31 +1362,57 @@ static void preview_draw_texture_to_linear(gpu::Texture &texture,
   IMB_colormanagement_finish_glsl_draw();
 }
 
-/* Draw overlays for the currently displayed images in the preview. */
-static void preview_draw_all_image_overlays(const bContext *C,
-                                            const Scene *scene,
-                                            const Editing &editing,
-                                            const int timeline_frame)
+bool sequencer_preview_image_overlays_poll(const SpaceSeq *sseq,
+                                           const ARegion *region,
+                                           const wmWindowManager *wm,
+                                           const Scene *scene)
 {
-  /* do strip independent checks only once */
-  SpaceSeq *sseq = CTX_wm_space_seq(C);
-  const ARegion *region = CTX_wm_region(C);
-  if (region->regiontype == RGN_TYPE_PREVIEW && !sequencer_view_preview_only_poll(C)) {
-    return;
-  }
-  if (ED_screen_animation_no_scrub(CTX_wm_manager(C))) {
-    return;
+  {
+    const bool show_preview_image = sseq->mainb == SEQ_DRAW_IMG_IMBUF;
+    if (!(show_preview_image && (sseq->flag & SEQ_SHOW_OVERLAY))) {
+      return false;
+    }
   }
   if ((sseq->flag & SEQ_SHOW_OVERLAY) == 0 ||
       (sseq->preview_overlay.flag & SEQ_PREVIEW_SHOW_OUTLINE_SELECTED) == 0)
   {
-    return;
+    return false;
+  }
+  /* do strip independent checks only once */
+  if (region->regiontype == RGN_TYPE_PREVIEW &&
+      !sequencer_view_preview_only_poll(scene, sseq, region))
+  {
+    return false;
+  }
+  if (!wm || ED_screen_animation_no_scrub(wm)) {
+    return false;
+  }
+  if ((sseq->flag & SEQ_SHOW_OVERLAY) == 0 ||
+      (sseq->preview_overlay.flag & SEQ_PREVIEW_SHOW_OUTLINE_SELECTED) == 0)
+  {
+    return false;
   }
   if (ELEM(sseq->mainb,
            SEQ_DRAW_IMG_WAVEFORM,
            SEQ_DRAW_IMG_RGBPARADE,
            SEQ_DRAW_IMG_VECTORSCOPE,
            SEQ_DRAW_IMG_HISTOGRAM))
+  {
+    return false;
+  }
+  return true;
+}
+
+/* Draw overlays for the currently displayed images in the preview. */
+static void preview_draw_all_image_overlays(const bContext *C,
+                                            const Scene *scene,
+                                            const Editing &editing,
+                                            const int timeline_frame)
+{
+  SpaceSeq *sseq = CTX_wm_space_seq(C);
+  const ARegion *region = CTX_wm_region(C);
+  if (!sequencer_preview_image_overlays_poll(
+          sseq, region, CTX_wm_manager(C), CTX_data_sequencer_scene(C)))
   {
     return;
   }

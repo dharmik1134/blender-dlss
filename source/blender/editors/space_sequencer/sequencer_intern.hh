@@ -388,6 +388,10 @@ void SEQUENCER_OT_rename_channel(wmOperatorType *ot);
 /* `sequencer_preview.cc` */
 
 void sequencer_preview_add_sound(const bContext *C, const Strip *strip);
+bool sequencer_preview_image_overlays_poll(const SpaceSeq *sseq,
+                                           const ARegion *region,
+                                           const wmWindowManager *wm,
+                                           const Scene *scene);
 
 /* `sequencer_retiming.cc` */
 void SEQUENCER_OT_retiming_reset(wmOperatorType *ot);
@@ -430,6 +434,7 @@ bool retiming_overlay_enabled(const SpaceSeq *sseq);
 
 /* `sequencer_text_edit.cc` */
 bool sequencer_text_editing_active_poll(bContext *C);
+bool sequencer_text_editing_active_poll(const wmWindowManager *wm, const Scene *scene);
 
 /**
  * Return the strip used for text editing.

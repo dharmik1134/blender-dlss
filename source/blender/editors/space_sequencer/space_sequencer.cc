@@ -956,56 +956,11 @@ static bool sequencer_preview_region_poll_blink_cursor(const wmWindow *win,
                                                        const ARegion *region)
 {
   const SpaceSeq *space_sequencer = area->spacedata.first_as<SpaceSeq>();
-
-  {
-    const bool show_preview_image = space_sequencer->mainb == SEQ_DRAW_IMG_IMBUF;
-    if (!(show_preview_image && (space_sequencer->flag & SEQ_SHOW_OVERLAY))) {
-      return false;
-    }
-  }
-
-  if ((space_sequencer->flag & SEQ_SHOW_OVERLAY) == 0 ||
-      (space_sequencer->preview_overlay.flag & SEQ_PREVIEW_SHOW_OUTLINE_SELECTED) == 0)
-  {
-    return false;
-  }
   const WorkSpace *workspace = WM_window_get_active_workspace(win);
   const Scene *scene = workspace->sequencer_scene;
-  if (region->regiontype == RGN_TYPE_PREVIEW &&
-      !sequencer_view_preview_only_poll(scene, space_sequencer, region))
-  {
-    return false;
-  }
-
-  if (ELEM(space_sequencer->mainb,
-           SEQ_DRAW_IMG_WAVEFORM,
-           SEQ_DRAW_IMG_RGBPARADE,
-           SEQ_DRAW_IMG_VECTORSCOPE,
-           SEQ_DRAW_IMG_HISTOGRAM))
-  {
-    return false;
-  }
-  if (!seq::editing_get(scene)) {
-    return false;
-  }
-
-  const Strip *strip = seq::select_active_get(scene);
-  if (strip == nullptr || strip->type != STRIP_TYPE_TEXT ||
-      !strip->intersects_frame(scene, BKE_scene_frame_get(scene)))
-  {
-    return false;
-  }
-
-  const TextVars *data = static_cast<TextVars *>(strip->effectdata);
-  if (data == nullptr || data->runtime == nullptr || !seq::effects_can_render_text(strip)) {
-    return false;
-  }
-
-  if (wmWindowManager *wm = G_MAIN->wm.first(); !wm || ED_screen_animation_no_scrub(wm)) {
-    return false;
-  }
-
-  return (strip->flag & SEQ_FLAG_TEXT_EDITING_ACTIVE) != 0;
+  wmWindowManager *wm = G_MAIN->wm.first();
+  return sequencer_preview_image_overlays_poll(space_sequencer, region, wm, scene) &&
+         sequencer_text_editing_active_poll(wm, scene);
 }
 
 static void sequencer_preview_region_listener(const wmRegionListenerParams *params)
