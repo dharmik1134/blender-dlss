@@ -92,10 +92,7 @@ static void node_gizmo_calc_matrix_space(const ARegion *region,
   matrix_space[3][1] = (region->winy / 2) - offset.y - 0.5f * zoom;
 }
 
-/* Bounds of the composited image of the viewport compositor, in region pixels. The display window
- * is the whole composited image, which is the virtual camera region in camera view, while only the
- * data window, the intersection of the display window with the region, is visible. It is mapped
- * one to one onto region pixels. */
+/* Bounds of the composited image of the viewport compositor, in region pixels. */
 struct ViewportCompositorBounds {
   /* Bounds of the whole composited image. */
   float2 display_min = {0.0f, 0.0f};
@@ -139,7 +136,6 @@ static bool view3d_compositor_bounds(const bContext &C, ViewportCompositorBounds
   return true;
 }
 
-/** The coordinate space in which a compositor gizmo is defined. */
 enum class ViewportGizmoSpace {
   /** Image pixel coordinates relative to the center of the visible (data) window. */
   Data,
@@ -350,8 +346,8 @@ struct CompositorGizmoSpace {
   float2 pixel_size = {1.0f, 1.0f};
 };
 
-/* Fill in the image space of the space of the given context. Returns false if it is unavailable,
- * in which case the gizmo should be hidden. */
+/* Fill in the image space of the space of the given context.
+ * Returns false if it is unavailable. */
 static bool gizmo_image_space(const bContext &C,
                               const ViewportGizmoSpace space,
                               const float2 &fallback_dims,
@@ -406,9 +402,12 @@ static void gizmo_group_enable_undo(wmGizmoGroup *gzgroup)
   }
 }
 
-static const eval_log::ImageInfoLog *gizmo_input_image_log(const bContext &C, const bNode &node)
+/* The log of the image connected to the given input socket. */
+static const eval_log::ImageInfoLog *gizmo_input_image_log(const bContext &C,
+                                                           const bNode &node,
+                                                           const UString socket_name)
 {
-  const bNodeSocket *image_input = bke::node_find_socket(node, SOCK_IN, "Image"_ustr);
+  const bNodeSocket *image_input = bke::node_find_socket(node, SOCK_IN, socket_name);
   if (!image_input) {
     return nullptr;
   }
@@ -673,28 +672,59 @@ static void gizmo_node_box_mask_foreach_rna_prop(
   apply_socket_callback(*node, "Rotation"_ustr, callback);
 }
 
-void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
+static float2 translate_gizmo_input_offset(const bContext &C,
+                                           const bNode &node,
+                                           const UString socket_name);
+static float2 gizmo_input_dims_from_log(const bContext &C,
+                                        const bNode &node,
+                                        const UString socket_name,
+                                        const float2 &fallback);
+
+static void box_mask_refresh_impl(const bContext &C,
+                                  wmGizmoGroup &gzgroup,
+                                  const ViewportCompositorBounds *view3d_bounds)
 {
-  NodeBBoxWidgetGroup *mask_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
+  NodeBBoxWidgetGroup *mask_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup.customdata);
   wmGizmo *gz = mask_group->border;
 
-  auto [tree, node] = gizmo_active_node(*C);
-
-  CompositorGizmoSpace space;
-  if (node == nullptr ||
-      !gizmo_image_space(*C, ViewportGizmoSpace::Display, GIZMO_NODE_DEFAULT_DIMS, space))
-  {
+  auto [tree, node] = gizmo_active_node(C);
+  if (node == nullptr) {
     WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
     return;
   }
 
-  mask_group->state.dims = space.dims;
-  mask_group->state.offset = space.offset;
+  if (CTX_wm_view3d(&C) != nullptr) {
+    /* The mask is normalized relative to the display window of its input image, which is not
+     * necessarily the camera region. Without a linked input image, the mask is relative to the
+     * whole composited image instead. */
+    ViewportCompositorBounds owned_bounds;
+    if (view3d_bounds == nullptr) {
+      if (!view3d_compositor_bounds(C, owned_bounds)) {
+        WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+        return;
+      }
+      view3d_bounds = &owned_bounds;
+    }
+    mask_group->state.dims = gizmo_input_dims_from_log(
+        C, *node, "Mask"_ustr, float2(view3d_bounds->display_size));
+    mask_group->state.offset = translate_gizmo_input_offset(C, *node, "Mask"_ustr);
+    const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, *node, "Mask"_ustr);
+    mask_group->state.pixel_size = image_log ? image_log->pixel_size : float2(1.0f);
+  }
+  else {
+    CompositorGizmoSpace space;
+    if (!gizmo_image_space(C, ViewportGizmoSpace::Display, GIZMO_NODE_DEFAULT_DIMS, space)) {
+      WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, true);
+      return;
+    }
+    mask_group->state.dims = space.dims;
+    mask_group->state.offset = space.offset;
+  }
 
   RNA_float_set_array(gz->ptr, "dimensions", mask_group->state.dims);
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
-  mask_group->update_data.context = const_cast<bContext *>(C);
+  mask_group->update_data.context = const_cast<bContext *>(&C);
   bNodeSocket *source_input = bke::node_find_socket(*node, SOCK_IN, "Mask"_ustr);
   mask_group->update_data.ptr = RNA_pointer_create_discrete(
       &tree->id, RNA_NodeSocket, source_input);
@@ -708,6 +738,11 @@ void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
   params.user_data = node;
   params.foreach_rna_prop_fn = gizmo_node_box_mask_foreach_rna_prop;
   WM_gizmo_target_property_def_func(gz, "matrix", &params);
+}
+
+void box_mask_refresh(const bContext *C, wmGizmoGroup *gzgroup)
+{
+  box_mask_refresh_impl(*C, *gzgroup, nullptr);
 }
 
 static void node_input_to_rect(const bNode *node,
@@ -938,7 +973,7 @@ void crop_refresh(const bContext *C, wmGizmoGroup *gzgroup)
       snode = bke::compositor::get_active_compositor_node_editor(*C);
     }
     if (snode != nullptr && should_sync_gizmo_state_from_log(*C, *node, *gz)) {
-      const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(*C, *node);
+      const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(*C, *node, "Image"_ustr);
       crop_group->state.pixel_size = image_log ? image_log->pixel_size : float2(1.0f);
     }
   }
@@ -1400,9 +1435,7 @@ static void view3d_gizmo_draw_prepare_centered(const bContext &C,
 
 void mask_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
 {
-  NodeBBoxWidgetGroup *bbox_group = static_cast<NodeBBoxWidgetGroup *>(gzgroup->customdata);
-  view3d_gizmo_draw_prepare(
-      *C, *gzgroup, bbox_group->state.dims, bbox_group->state.offset, ViewportGizmoSpace::Display);
+  view3d_gizmo_draw_prepare_centered(*C, *gzgroup, box_mask_refresh_impl);
 }
 
 void glare_draw_prepare_space_view3d(const bContext *C, wmGizmoGroup *gzgroup)
@@ -1893,9 +1926,11 @@ void translate_setup(const bContext *C, wmGizmoGroup *gzgroup)
   gizmo_group_enable_undo(gzgroup);
 }
 
-static float2 translate_gizmo_input_offset(const bContext &C, const bNode &node)
+static float2 translate_gizmo_input_offset(const bContext &C,
+                                           const bNode &node,
+                                           const UString socket_name)
 {
-  const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, node);
+  const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, node, socket_name);
   if (!image_log) {
     return float2(0.0f);
   }
@@ -1961,8 +1996,8 @@ static void translate_refresh_impl(const bContext &C,
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   if (should_sync_gizmo_state_from_log(C, *node, *gz)) {
-    translate_group->state.offset = translate_gizmo_input_offset(C, *node);
-    const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, *node);
+    translate_group->state.offset = translate_gizmo_input_offset(C, *node, "Image"_ustr);
+    const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, *node, "Image"_ustr);
     translate_group->state.pixel_size = image_log ? image_log->pixel_size : float2(1.0f);
   }
 
@@ -2225,9 +2260,10 @@ static void gizmo_node_transform_prop_matrix_set(const wmGizmo *gz,
 
 static float2 gizmo_input_dims_from_log(const bContext &C,
                                         const bNode &node,
+                                        const UString socket_name,
                                         const float2 &fallback)
 {
-  const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, node);
+  const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, node, socket_name);
   if (!image_log) {
     return fallback;
   }
@@ -2304,9 +2340,9 @@ static void transform_refresh_impl(const bContext &C,
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   if (should_sync_gizmo_state_from_log(C, *node, *gz)) {
-    transform_group->state.offset = translate_gizmo_input_offset(C, *node);
-    transform_group->state.dims = gizmo_input_dims_from_log(C, *node, fallback_dims);
-    const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, *node);
+    transform_group->state.offset = translate_gizmo_input_offset(C, *node, "Image"_ustr);
+    transform_group->state.dims = gizmo_input_dims_from_log(C, *node, "Image"_ustr, fallback_dims);
+    const eval_log::ImageInfoLog *image_log = gizmo_input_image_log(C, *node, "Image"_ustr);
     transform_group->state.pixel_size = image_log ? image_log->pixel_size : float2(1.0f);
   }
   RNA_float_set_array(gz->ptr, "dimensions", transform_group->state.dims);
@@ -2456,8 +2492,8 @@ static void scale_refresh_impl(const bContext &C,
   WM_gizmo_set_flag(gz, WM_GIZMO_HIDDEN, false);
 
   if (should_sync_gizmo_state_from_log(C, *node, *gz)) {
-    scale_group->state.offset = translate_gizmo_input_offset(C, *node);
-    scale_group->state.dims = gizmo_input_dims_from_log(C, *node, fallback_dims);
+    scale_group->state.offset = translate_gizmo_input_offset(C, *node, "Image"_ustr);
+    scale_group->state.dims = gizmo_input_dims_from_log(C, *node, "Image"_ustr, fallback_dims);
   }
   RNA_float_set_array(gz->ptr, "dimensions", scale_group->state.dims);
 
