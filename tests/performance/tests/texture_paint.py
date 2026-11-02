@@ -15,7 +15,6 @@ class BrushType(enum.Enum):
 
 class MeshType(enum.IntEnum):
     CUBE = 0
-    MONKEY = 1
     SUBDIV_3_MONKEY = 2
 
 
@@ -75,9 +74,7 @@ def prepare_scene(context: any, object: MeshType, image_dimension: int, data_typ
     bpy.ops.object.delete(use_global=False)
     bpy.ops.outliner.orphans_purge()
 
-    if object == MeshType.MONKEY:
-        bpy.ops.mesh.primitive_monkey_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
-    elif object == MeshType.CUBE:
+    if object == MeshType.CUBE:
         bpy.ops.mesh.primitive_cube_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
     elif object == MeshType.SUBDIV_3_MONKEY:
         bpy.ops.mesh.primitive_monkey_add(size=2, align='WORLD', location=(0, 0, 0), scale=(1, 1, 1))
@@ -144,7 +141,7 @@ def generate_stroke(context):
     if version[0] <= 4 and version[1] <= 3:
         template["pen_flip"] = False
 
-    num_steps = 100
+    num_steps = 25
     start = Vector((context["area"].width, context["area"].height))
     end = Vector((0, 0))
     delta = (end - start) / (num_steps - 1)
