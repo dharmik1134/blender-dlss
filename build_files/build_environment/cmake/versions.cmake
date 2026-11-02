@@ -249,7 +249,7 @@ Google, Inc. (http://www.google.com/).
 DigitalFish (http://digitalfish.com/).
 ]=])
 
-set(SDL_VERSION 3.4.18)
+set(SDL_VERSION 3.5.0)
 set(SDL_URI https://github.com/libsdl-org/SDL/releases/download/release-${SDL_VERSION}/SDL3-${SDL_VERSION}.tar.gz)
 set(SDL_HASH 9c75cf16330322c217dedd2e0609f1124f1b54b8633e763467b4684d0f4334a3)
 set(SDL_HASH_TYPE SHA256)

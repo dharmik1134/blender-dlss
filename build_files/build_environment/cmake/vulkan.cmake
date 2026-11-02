@@ -105,7 +105,7 @@ add_dependencies(
 )
 
 # Android provide its own Vulkan Loader implementation.
-if(NOT ANDROID AND NOT OHOS)
+if(NOT ANDROID)
   if(UNIX AND NOT APPLE AND NOT OHOS)
     # These are used in `cmake/FindWayland.cmake` from `external_vulkan_loader`.
     # NOTE: When upgrading to CMAKE 3.22 it would be cleaner to use: `PKG_CONFIG_ARGN`,
@@ -122,6 +122,7 @@ if(NOT ANDROID AND NOT OHOS)
     )
   endif()
 
+  if(NOT OHOS)
   ExternalProject_Add(external_vulkan_loader
     URL file://${PACKAGE_DIR}/${VULKAN_LOADER_FILE}
     URL_HASH ${VULKAN_LOADER_HASH_TYPE}=${VULKAN_LOADER_HASH}
@@ -140,12 +141,12 @@ if(NOT ANDROID AND NOT OHOS)
     external_vulkan_loader
     external_vulkan_headers
   )
-
-  if(UNIX AND NOT APPLE AND NOT OHOS)
+  if(UNIX AND NOT APPLE)
     add_dependencies(
       external_vulkan_loader
       external_wayland
     )
+  endif()
   endif()
 
   if(WIN32)
