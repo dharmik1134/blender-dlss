@@ -511,6 +511,40 @@ void Instance::end_sync()
   depsgraph_last_update_ = DEG_get_update_count(depsgraph);
 }
 
+bool Instance::can_yield_context() const
+{
+  return !G.background && !is_viewport() && !BLI_thread_is_main() && render != nullptr &&
+         render->re != nullptr;
+}
+
+void Instance::yield_context()
+{
+  constexpr double yield_interval = 0.1;
+  if (!can_yield_context()) {
+    return;
+  }
+  const double now = BLI_time_now_seconds();
+  if (now - last_context_yield_ < yield_interval) {
+    return;
+  }
+  /* The ticket mutex gives the context to the UI thread if it is waiting for it. */
+  DRW_render_context_disable(render->re);
+  DRW_render_context_enable(render->re);
+  last_context_yield_ = BLI_time_now_seconds();
+}
+
+void Instance::yield_context_for(FunctionRef<void()> wait)
+{
+  if (!can_yield_context()) {
+    wait();
+    return;
+  }
+  DRW_render_context_disable(render->re);
+  wait();
+  DRW_render_context_enable(render->re);
+  last_context_yield_ = BLI_time_now_seconds();
+}
+
 void Instance::render_sync()
 {
   manager->begin_sync();
@@ -520,6 +554,7 @@ void Instance::render_sync()
   DRW_render_object_iter(
       render, depsgraph, [this](draw::ObjectRef &ob_ref, RenderEngine *, Depsgraph *) {
         this->object_sync(ob_ref, *this->manager);
+        this->yield_context();
       });
 
   velocity.geometry_steps_fill();
@@ -572,7 +607,7 @@ void Instance::render_sample()
   if (!is_viewport() && sampling.do_render_sync()) {
     render_sync();
     while (materials.queued_shaders_count > 0 || materials.queued_textures_count > 0) {
-      GPU_pass_cache_wait_for_all();
+      this->yield_context_for([]() { GPU_pass_cache_wait_for_all(); });
       /** WORKAROUND: Re-sync now that all shaders are compiled. */
       /* This may need to happen more than once, since actual materials may require more passes
        * (eg. volume ones) than the fallback material used for queued passes. */
@@ -704,6 +739,7 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
   constexpr double yield_interval = 0.1;
   constexpr double display_interval_min = 0.5;
   double last_yield_time = start_time;
+  last_context_yield_ = start_time;
   double last_display_time = start_time;
   double display_cost = 0.0;
 

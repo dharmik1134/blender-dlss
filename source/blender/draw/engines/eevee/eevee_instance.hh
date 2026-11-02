@@ -389,6 +389,18 @@ class Instance : public DrawEngine {
   void render_sample();
   void render_read_result(RenderLayer *render_layer, const char *view_name);
 
+  /**
+   * Final renders hold the GPU context, and with it the UI draw lock, for the whole frame.
+   * Not possible to hand it over without a window or from the main thread.
+   */
+  bool can_yield_context() const;
+  /** Let the UI thread draw if it is waiting for the context. Rate limited. */
+  void yield_context();
+  /** Hand the context over for the duration of a wait that does not need it. */
+  void yield_context_for(FunctionRef<void()> wait);
+
+  double last_context_yield_ = 0.0;
+
   void update_eval_members();
 
   void set_time(float time);
