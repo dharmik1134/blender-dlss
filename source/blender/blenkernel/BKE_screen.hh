@@ -637,8 +637,12 @@ ENUM_OPERATORS(ARegionRuntimeFlag)
  * Region text-edit cursor overlay.
  */
 struct TextCursorOverlay {
-  /** Text cursor rectangle relative to the region, unset while the cursor is not visible. */
+  /**
+   * Text cursor rectangle, unset while the cursor is not visible. It must be relative to the
+   * region if not projection matrix is provided.
+   */
   std::variant<std::monostate, rctf, float4x2> rect = {};
+  std::optional<float4x4> projection_matrix = {};
   float color[4];
 };
 

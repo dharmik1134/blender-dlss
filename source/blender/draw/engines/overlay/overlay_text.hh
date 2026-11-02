@@ -194,18 +194,14 @@ class Text : Overlay {
     }
     ED_region_text_cursor_overlay_ensure(state.window, state.region);
     const EditFont *ef = cu.editfont;
-    float4x2 cursor = float4x2(UNPACK4(ef->textcurs));
-    /* Transform cursor position to world space, then project to region coordinates. */
-    for (int x : IndexRange(4)) {
-      float3 point_local = {cursor[x].x, cursor[x].y, 0};
-      const float3 point_world = math::transform_point(ob_to_world, point_local);
-      if (ED_view3d_project_float_global(
-              state.region, point_world, cursor[x], V3D_PROJ_TEST_NOP) != V3D_PROJ_RET_OK)
-      {
-        return;
-      }
-    }
-    state.region->runtime->text_cursor_overlay->rect = cursor;
+    state.region->runtime->text_cursor_overlay->rect = rctf{
+        .xmin = ef->textcurs[0].x,
+        .xmax = ef->textcurs[1].x,
+        .ymin = ef->textcurs[0].y,
+        .ymax = ef->textcurs[3].y,
+    };
+    state.region->runtime->text_cursor_overlay->projection_matrix = float4x4(state.rv3d->persmat) *
+                                                                    ob_to_world;
     ui::theme::get_color_4fv(TH_WIDGET_TEXT_CURSOR,
                              state.region->runtime->text_cursor_overlay->color);
   }

@@ -446,8 +446,18 @@ static void wm_region_draw_cursor_overlay(wmWindow *window,
   if (is_focus && !WM_window_text_cursor_is_visible(window)) {
     return;
   }
+  float original_projection[4][4];
+  GPU_matrix_projection_get(original_projection);
+  GPU_matrix_push();
+
   GPU_viewport(region.winrct.xmin, region.winrct.ymin, region.winx, region.winy);
   wmOrtho2_region_pixelspace(&region);
+
+  if (region.runtime->text_cursor_overlay->projection_matrix.has_value()) {
+    const float *mat = region.runtime->text_cursor_overlay->projection_matrix->base_ptr();
+    GPU_matrix_projection_set(mat);
+  }
+
   GPU_blend(GPU_BLEND_ALPHA);
   const uint pos = GPU_vertformat_attr_add(
       immVertexFormat(), "pos", gpu::VertAttrType::SFLOAT_32_32);
@@ -479,6 +489,8 @@ static void wm_region_draw_cursor_overlay(wmWindow *window,
   immUnbindProgram();
   wmWindowViewport(window);
   GPU_blend(GPU_BLEND_NONE);
+  GPU_matrix_pop();
+  GPU_matrix_projection_set(original_projection);
 }
 
 #ifdef WITH_INPUT_IME
