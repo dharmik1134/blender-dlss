@@ -207,7 +207,7 @@ def _get_asset_dependencies(datablock: bpy.types.ID) -> set[bpy.types.ID]:
     dependency_map: dict[bpy.types.ID, set[bpy.types.ID]] = bpy.data.user_map()
     deps_of_datablock: set[bpy.types.ID] = set()
 
-    def get_asset_dependencies_recursive(visit_id: bpy.types.ID) -> set[bpy.types.ID]:
+    def get_asset_dependencies_recursive(visit_id: bpy.types.ID) -> None:
 
         # Skip if the data-block was already visited.
         if visit_id in deps_of_datablock:
@@ -240,36 +240,37 @@ def _find_assets(
     dependencies: set[DependencyFile] = set()
     # Per asset list of dependencies.
     asset_deps_relpaths: set[Path] = set()
-    datablock_ref = None
 
-    def visit_path_fn(owner_id: bpy.types.ID, path: str, meta) -> None:
+    def visit_path_fn(owner_id: bpy.types.ID, path: str, meta: bpy.types.BlendDataPathMeta) -> None:
         absolute_path = Path(bpy.path.abspath(path, library=owner_id.library))
         if not absolute_path.exists():
             log.warning(
                 "%s '%s': Asset dependency does not exists: %s",
                 str(asset_library_root / blendfile_relpath),
-                datablock_ref.name,
+                datablock.name,  # Note: `datablock` is defined in the following for loop.
                 absolute_path)
             return
+
         try:
             relative_path = absolute_path.relative_to(asset_library_root)
         except ValueError:
             log.warning(
                 "%s '%s': Asset dependency is located outside the asset library and will not be included in the listing: %s",
                 str(asset_library_root / blendfile_relpath),
-                datablock_ref.name,
+                datablock.name,  # Note: `datablock` is defined in the following for loop.
                 absolute_path)
             return
+
         if isinstance(owner_id, bpy.types.Library):
             dep = DependencyFile(absolute_path, owner_id.version)
         else:
             dep = DependencyFile(absolute_path)
+
         dependencies.add(dep)
 
         asset_deps_relpaths.add(relative_path)
 
     for datablock in datablocks:
-        datablock_ref = datablock
         asset_deps_relpaths.clear()
 
         asset_data: bpy.types.AssetData = datablock.asset_data
