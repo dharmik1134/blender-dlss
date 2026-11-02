@@ -36,6 +36,11 @@ Channel counts are read from the written EXR header, not assumed; scene view lay
 Explicit scene capture still exports the full pass set; a master can be reduced to the desired pass subset afterward.
 Demo scenes and their textures must be supplied separately; they are not bundled with these tests.
 The benchmark framework reports each codec and operation separately from the synthetic tests.
+Registered synthetic, render and studio-frame read tests prepare the encoded file in one Blender
+process, wait for it to exit, then measure opening in another process. Process startup and fixture
+preparation are untimed. The write/read shot remains an intentional mixed workload.
+Standalone combined modes still measure save then open; use --open-only in a fresh Blender invocation
+to measure a prebuilt file without preceding encoding. Fresh process does not imply a cold OS file cache.
 
 The same code can run outside the benchmark framework, e.g. for A/B comparisons of two builds:
 
@@ -43,6 +48,8 @@ The same code can run outside the benchmark framework, e.g. for A/B comparisons 
       --synthetic --output result.json [--repeats 5]
   blender --factory-startup -noaudio --background scene.blend --python openexr.py -- \\
       --render --textures --output result.json
+  blender --factory-startup -noaudio --background --python openexr.py -- \\
+      --open-only image.exr --output open.json [--repeats 5 --warmup 2]
   blender --factory-startup -noaudio --background --python openexr.py -- \\
       --studio frames --fixture-dir masters_dir --output frames.json
   blender --factory-startup -noaudio --background --python openexr.py -- \\
@@ -118,26 +125,52 @@ def _set_exr_format(settings, codec, depth, multilayer=False):
         settings.quality = 97
 
 
-def _save_and_load(image, scene, filepath, repeats, warmup):
-    """Time saving `image` with the scene's image settings, then loading and decoding the written file."""
+def _read_file(filepath, repeats, warmup, *, studio=False):
+    """Read an existing file without encoding; retain initial and scored opening samples."""
     import os
+    import statistics
     import bpy
     import numpy as np
 
-    write, write_samples = _measure(lambda _: image.save_render(filepath, scene=scene), repeats, warmup)
+    if repeats < 1 or warmup < 0:
+        raise ValueError("Read repeats must be positive and warmup must be non-negative")
+    if not os.path.isfile(filepath):
+        raise FileNotFoundError(filepath)
+    with open(filepath, "rb") as stream:
+        if stream.read(4) != b"\x76\x2f\x31\x01":
+            raise ValueError(f"Not an OpenEXR file: {filepath}")
 
     def load():
         return bpy.data.images.load(filepath, check_existing=False)
 
     def decode(loaded):
-        width, height = loaded.size
-        pixels = np.empty(width * height * loaded.channels, np.float32)
-        loaded.pixels.foreach_get(pixels)
-        bpy.data.images.remove(loaded)
+        try:
+            width, height = loaded.size
+            # Size access decodes multilayer passes into a RenderResult, not an Image pixel buffer.
+            if loaded.type == "MULTILAYER":
+                return
+            if not width or not height:
+                raise RuntimeError(f"EXR decoded no pixels: {filepath}")
+            pixels = np.empty(width * height * loaded.channels, np.float32)
+            loaded.pixels.foreach_get(pixels)
+        finally:
+            bpy.data.images.remove(loaded)
 
-    read, read_samples = _measure(decode, repeats, warmup, setup=load)
-    return {"write": write, "write_samples": write_samples, "read": read, "read_samples": read_samples,
+    if studio:
+        all_samples = [_studio_decode(filepath) for _ in range(warmup + repeats)]
+    else:
+        _, all_samples = _measure(decode, warmup + repeats, 0, setup=load)
+    read_samples = all_samples[warmup:]
+    return {"read": statistics.median(read_samples), "read_samples": read_samples,
+            "warmup_samples": all_samples[:warmup], "first_read": all_samples[0],
             "file_bytes": os.path.getsize(filepath)}
+
+
+def _save_and_load(image, scene, filepath, repeats, warmup):
+    """Mixed save/open workflow for standalone runs and write-test setup."""
+    write, write_samples = _measure(lambda _: image.save_render(filepath, scene=scene), repeats, warmup)
+    return {"write": write, "write_samples": write_samples,
+            **_read_file(filepath, repeats, warmup)}
 
 
 def _synthetic_image(size):
@@ -157,14 +190,20 @@ def _synthetic_image(size):
     return image
 
 
-def _run_synthetic(args):
-    import tempfile
+def _synthetic_setup(args):
     import bpy
 
     bpy.ops.wm.read_homefile(use_empty=True, use_factory_startup=True)
     scene = bpy.context.scene
     image = _synthetic_image(args.get("size", SYNTHETIC_SIZE))
     _set_exr_format(scene.render.image_settings, args["codec"], args["depth"])
+    return scene, image
+
+
+def _run_synthetic(args):
+    import tempfile
+
+    scene, image = _synthetic_setup(args)
     with tempfile.TemporaryDirectory() as tmp:
         result = _save_and_load(image, scene, f"{tmp}/synthetic.exr",
                                 args.get("repeats", REPEATS), args.get("warmup", WARMUP))
@@ -664,22 +703,70 @@ def _run_studio_playback(args):
 
 # Entry points called by the benchmark framework (inside Blender). They return a single time per test.
 
+def _write_read_fixture(scene, image, args):
+    import os
+
+    _set_exr_format(scene.render.image_settings, args["codec"], args["depth"],
+                    multilayer=args.get("multilayer", False))
+    image.save_render(args["filepath"], scene=scene)
+    return {"file_bytes": os.path.getsize(args["filepath"])}
+
+
+def _prepare_synthetic_read(args):
+    scene, image = _synthetic_setup(args)
+    return _write_read_fixture(scene, image, args)
+
+
+def _prepare_render_read(args):
+    scene, image = _render(args.get("samples", RENDER_SAMPLES))
+    return _write_read_fixture(scene, image, args)
+
+
+def _prepare_studio_read(args):
+    from pathlib import Path
+
+    scene = _studio_fixture_scene()
+    image = _load_studio_fixture(Path(args["fixture_dir"]) / "frame_0001.exr", args)
+    return _write_read_fixture(scene, image, dict(args, multilayer=True))
+
+
+def _run_file_read(args):
+    result = _read_file(args["filepath"], args.get("repeats", REPEATS), args.get("warmup", WARMUP))
+    return {"time": result["read"], "first_open_time": result["first_read"], "file_bytes": result["file_bytes"]}
+
+
+def _run_studio_file_read(args):
+    result = _read_file(args["filepath"], args.get("repeats", 3), args.get("warmup", 1), studio=True)
+    header = _studio_header(args["filepath"])
+    percent = args.get("percent", 100)
+    if (header["width"], header["height"]) != (3840 * percent // 100, 2160 * percent // 100):
+        raise RuntimeError(f"Studio fixture did not produce the requested {percent}% 4K output")
+    return {"time": result["read"], "first_open_time": result["first_read"], "file_bytes": result["file_bytes"],
+            **{key: header[key] for key in ("channels", "half_channels", "float_channels", "width", "height")}}
+
+
+def _run_prepared_read(env, prepare, read, args, blender_args=None):
+    from pathlib import Path
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="openexr_read_") as tmp:
+        args = dict(args, filepath=str(Path(tmp) / "fixture.exr"))
+        env.run_in_blender(prepare, args, blender_args or [])
+        if not Path(args["filepath"]).is_file():
+            raise RuntimeError("OpenEXR fixture preparation did not produce a file")
+        # run_in_blender is synchronous: the encoder exits before the reader starts.
+        result, _ = env.run_in_blender(read, args)
+    return result
+
+
 def _run_synthetic_write(args):
     result = _run_synthetic(args)
     return {"time": result["write"], "file_bytes": result["file_bytes"]}
 
 
-def _run_synthetic_read(args):
-    return {"time": _run_synthetic(args)["read"]}
-
-
 def _run_render_write(args):
     result = _run_render(args)
     return {"time": result["write"], "file_bytes": result["file_bytes"]}
-
-
-def _run_render_read(args):
-    return {"time": _run_render(args)["read"]}
 
 
 def _run_textures_decode(args):
@@ -701,8 +788,10 @@ if api is not None:
             return "openexr"
 
         def run(self, env, device_id, gpu_backend):
-            function = _run_synthetic_write if self.operation == "write" else _run_synthetic_read
-            result, _ = env.run_in_blender(function, {"codec": self.codec, "depth": self.depth})
+            args = {"codec": self.codec, "depth": self.depth}
+            if self.operation == "read":
+                return _run_prepared_read(env, _prepare_synthetic_read, _run_file_read, args)
+            result, _ = env.run_in_blender(_run_synthetic_write, args)
             return result
 
     class OpenEXRWorkloadTest(api.Test):
@@ -722,9 +811,10 @@ if api is not None:
             return "openexr_workload"
 
         def run(self, env, device_id, gpu_backend):
-            function = {"render_write": _run_render_write, "render_read": _run_render_read,
-                        "textures_decode": _run_textures_decode}[self.operation]
             args = {"codec": self.codec, "depth": self.depth, "multilayer": self.multilayer}
+            if self.operation == "render_read":
+                return _run_prepared_read(env, _prepare_render_read, _run_file_read, args, [str(self.filepath)])
+            function = {"render_write": _run_render_write, "textures_decode": _run_textures_decode}[self.operation]
             result, _ = env.run_in_blender(function, args, [str(self.filepath)])
             return result
 
@@ -744,9 +834,11 @@ if api is not None:
             return "openexr_studio"
 
         def run(self, env, device_id, gpu_backend):
-            function = _run_studio_shot if self.operation == "shot" else _run_studio_frame
             args = {"operation": self.operation, "codec": self.codec, "depth": self.depth,
                     "fixture_dir": str(self.directory)}
+            if self.operation == "read":
+                return _run_prepared_read(env, _prepare_studio_read, _run_studio_file_read, args)
+            function = _run_studio_shot if self.operation == "shot" else _run_studio_frame
             result, _ = env.run_in_blender(function, args)
             return {key: value for key, value in result.items() if isinstance(value, (int, float))}
 
@@ -800,6 +892,7 @@ def main():
     parser.add_argument("--synthetic", action="store_true", help="Run all synthetic codec cases")
     parser.add_argument("--render", action="store_true", help="Render once and time all studio EXR codec cases")
     parser.add_argument("--textures", action="store_true", help="Time decoding the open file's EXR images")
+    parser.add_argument("--open-only", metavar="FILE.exr", help="Read a prebuilt EXR without rendering or encoding")
     parser.add_argument("--studio", choices=("frames", "shot", "fixtures", "sequence", "playback"),
                         help="Run fixed-fixture 4K I/O, or explicitly create fixtures once")
     parser.add_argument("--fixture-dir", help="External directory containing lossless float32 production masters")
@@ -818,6 +911,8 @@ def main():
         parser.error("Percent must be 1..100 and samples must be positive")
     if args.studio and (args.synthetic or args.render or args.textures):
         parser.error("--studio must run separately from --synthetic, --render and --textures")
+    if args.open_only and (args.synthetic or args.render or args.textures or args.studio):
+        parser.error("--open-only must run separately from all encoding and scene workloads")
     if args.studio in {"sequence", "playback"} and not args.seq_dir:
         parser.error("--seq-dir is required for studio sequence/playback")
     if args.studio in {"frames", "shot", "fixtures"} and not args.fixture_dir:
@@ -827,10 +922,13 @@ def main():
     samples = args.samples or (STUDIO_SAMPLES if args.studio in {"fixtures", "sequence"} else RENDER_SAMPLES)
     options = {"repeats": args.repeats, "warmup": args.warmup, "samples": samples,
                "percent": args.percent, "frames": args.frames, "shot_length": args.shot_length,
-               "distinct": args.distinct, "seq_dir": args.seq_dir, "fixture_dir": args.fixture_dir}
+               "distinct": args.distinct, "seq_dir": args.seq_dir, "fixture_dir": args.fixture_dir,
+               "open_only": args.open_only}
     blend = bpy.data.filepath
     output = {"blender": bpy.app.version_string, "build_hash": bpy.app.build_hash.decode(),
               "machine": platform.machine(), "blend": blend, "options": options, "results": {}}
+    if args.open_only:
+        output["results"]["open_only"] = _read_file(args.open_only, args.repeats, args.warmup)
     # Run the texture test first: rendering replaces image buffers and would change what it measures.
     if args.textures:
         output["results"]["textures"] = _run_textures(options)
