@@ -13,11 +13,8 @@
 
 #include "BKE_screen.hh"
 #include "BKE_vfont.hh"
-#include "BKE_wm_runtime.hh"
 
 #include "ED_screen.hh"
-
-#include "WM_api.hh"
 
 #include "overlay_base.hh"
 

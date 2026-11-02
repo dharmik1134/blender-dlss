@@ -38,7 +38,6 @@
 #include "BKE_node_legacy_types.hh"
 #include "BKE_node_runtime.hh"
 #include "BKE_report.hh"
-#include "BKE_screen.hh"
 #include "BKE_text.h"
 
 #include "WM_api.hh"
