@@ -684,7 +684,7 @@ ccl_device Spectrum bsdf_microfacet_estimate_albedo(KernelGlobals kg,
   const float cos_NI = dot(wi, bsdf->N);
   FresnelCoeff coeff(eval_reflection, eval_transmission);
 
-  if (bsdf->fresnel_type != MicrofacetFresnel::DIELECTRIC) {
+  if (bsdf->fresnel_type != MicrofacetFresnel::DIELECTRIC && bsdf->fresnel_type != MicrofacetFresnel::NONE) {
     ccl_private FresnelThinFilmed *fresnel_tf = (ccl_private FresnelThinFilmed *)bsdf->fresnel;
     if (fresnel_tf->thin_film.valid()) {
       /* Precomputing LUTs for thin-film iridescence isn't viable, so fall back to the specular
