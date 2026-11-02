@@ -141,19 +141,19 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
           std::string description_tip;
           switch (var_item->kind) {
             case ProjectVariablesListItemKind::BUILT_IN_PROJECT_NAME: {
-              name_tip = N_("Name: ") + StringRef("project_name");
-              description_tip = N_("Built-in: the project's name.");
+              name_tip = TIP_("Name: ") + StringRef("project_name");
+              description_tip = TIP_("Built-in: the project's name.");
               break;
             }
 
             case ProjectVariablesListItemKind::BUILT_IN_PROJECT_ROOT: {
-              name_tip = N_("Name: ") + StringRef("project_root");
-              description_tip = N_("Built-in: filepath to the project's root directory.");
+              name_tip = TIP_("Name: ") + StringRef("project_root");
+              description_tip = TIP_("Built-in: filepath to the project's root directory.");
               break;
             }
 
             case ProjectVariablesListItemKind::CUSTOM: {
-              name_tip = N_("Name: ") +
+              name_tip = TIP_("Name: ") +
                          var_item->project->variables[var_item->variable_index]->name_get();
               description_tip =
                   var_item->project->variables[var_item->variable_index]->description_get();
@@ -309,7 +309,7 @@ static void project_variables_panel_draw(const bContext *C, Panel *panel)
 
   if (active_variable_index < 0) {
     /* Built-in variable. */
-    details_column.label(N_("Built-in Variable"), ICON_NONE);
+    details_column.label(IFACE_("Built-in Variable"), ICON_NONE);
     return;
   }
 
