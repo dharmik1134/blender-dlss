@@ -58,12 +58,4 @@ void main()
 }
 #  endif
 
-#  ifdef SAMPLE
-void main()
-{
-  /* Read the attachment that was written by the previous sub-pass. */
-  out_value = texelFetch(in_texture, int2(gl_FragCoord.xy), 0).x + 495;
-}
-#  endif
-
 #endif

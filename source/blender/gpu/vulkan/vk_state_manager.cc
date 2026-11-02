@@ -56,13 +56,6 @@ void VKStateManager::issue_barrier(GPUBarrier barrier_bits)
 
 void VKStateManager::texture_bind(Texture *texture, GPUSamplerState sampler, int binding)
 {
-  /* A sub-pass input is read as an input attachment within the rendering scope. When the texture
-   * is sampled instead the scope has to be split, see `sampled_attachment_check`. */
-  VKContext &context = *VKContext::get();
-  if (context.has_active_framebuffer()) {
-    context.active_framebuffer_get()->sampled_attachment_check(*unwrap(texture));
-  }
-
   textures_.bind(BindSpaceTextures::Type::Texture, texture, sampler, binding);
   is_dirty = true;
 }

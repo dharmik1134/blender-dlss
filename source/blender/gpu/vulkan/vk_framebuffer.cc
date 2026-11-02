@@ -69,7 +69,6 @@ void VKFrameBuffer::bind(bool enabled_srgb)
   Shader::set_framebuffer_srgb_target(enabled_srgb && srgb_);
   load_stores.fill(default_load_store());
   attachment_states_.fill(GPU_ATTACHMENT_WRITE);
-  sampled_attachments_ = 0;
   rendering_attachments_ = 0;
 }
 
@@ -332,14 +331,6 @@ void VKFrameBuffer::subpass_transition_impl(const GPUAttachmentState depth_attac
       .slice(GPU_FB_COLOR_ATTACHMENT0, color_attachment_states.size())
       .copy_from(color_attachment_states);
 
-  for (int index : IndexRange(color_attachment_states.size())) {
-    if (color_attachment_states[index] == GPU_ATTACHMENT_WRITE) {
-      /* The attachment is written as a color attachment, so it needs to be part of the rendering
-       * scope and cannot be a sampled image. */
-      sampled_attachments_ &= ~(1u << index);
-    }
-  }
-
   VKContext &context = *VKContext::get();
   const VKExtensions &extensions = VKBackend::get().device.extensions_get();
 
@@ -371,8 +362,7 @@ void VKFrameBuffer::subpass_transition_impl(const GPUAttachmentState depth_attac
   }
 
   /* Keep the rendering scope open: `GPU_ATTACHMENT_READ` means the attachment is read as an input
-   * attachment, so it has to stay attached and is bound with `image_bind`. The scope is only split
-   * when the attachment is sampled instead, see `sampled_attachment_check`. */
+   * attachment, so it has to stay attached and is bound with `image_bind`. */
   for (int index : IndexRange(color_attachment_states.size())) {
     if (color_attachment_states[index] != GPU_ATTACHMENT_READ) {
       continue;
@@ -388,37 +378,6 @@ void VKFrameBuffer::subpass_transition_impl(const GPUAttachmentState depth_attac
       rendering_end(context);
     }
     context.state_manager_get().image_bind(texture, index);
-  }
-}
-
-void VKFrameBuffer::sampled_attachment_check(const VKTexture &texture)
-{
-  const VKExtensions &extensions = VKBackend::get().device.extensions_get();
-  if (!extensions.dynamic_rendering_local_read) {
-    return;
-  }
-
-  const VkImage vk_image = texture.vk_image_handle();
-  for (int index : IndexRange(GPU_FB_MAX_COLOR_ATTACHMENT)) {
-    const uint32_t attachment_bit = 1u << index;
-    if (attachment_states_[GPU_FB_COLOR_ATTACHMENT0 + index] != GPU_ATTACHMENT_READ ||
-        (sampled_attachments_ & attachment_bit))
-    {
-      continue;
-    }
-    VKTexture *attachment_texture = unwrap(unwrap(color_tex(index)));
-    if (attachment_texture == nullptr || attachment_texture->vk_image_handle() != vk_image) {
-      continue;
-    }
-
-    /* Sampled instead of read as an input attachment. When the scope is already open it has to be
-     * split before the attachment can change layout. Otherwise the attachment is left out of the
-     * scope when it is started. */
-    sampled_attachments_ |= attachment_bit;
-    if (is_rendering_) {
-      rendering_end(*VKContext::get());
-    }
-    return;
   }
 }
 
@@ -709,10 +668,9 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
         vk_format = VK_FORMAT_R8G8B8_UNORM;
       }
     }
-    bool is_rendering_attachment =
-        attachment_state == GPU_ATTACHMENT_WRITE ||
-        (extensions.dynamic_rendering_local_read && attachment_state == GPU_ATTACHMENT_READ &&
-         !(sampled_attachments_ & (1u << (color_attachment_index - GPU_FB_COLOR_ATTACHMENT0))));
+    bool is_rendering_attachment = attachment_state == GPU_ATTACHMENT_WRITE ||
+                                   (extensions.dynamic_rendering_local_read &&
+                                    attachment_state == GPU_ATTACHMENT_READ);
     if (is_rendering_attachment) {
       VKImageViewInfo image_view_info = {
           eImageViewUsage::Attachment,
