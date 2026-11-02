@@ -16,6 +16,7 @@
 #include "BKE_scene.hh"
 
 #include "BLI_rect.hh"
+#include "BLI_threads.hh"
 #include "BLI_time.hh"
 #include "BLI_timecode.hh"
 
@@ -34,6 +35,7 @@
 #include "GPU_work_in_flight.hh"
 #include "IMB_imbuf_types.hh"
 
+#include "RE_engine.h"
 #include "RE_pipeline.h"
 
 #include "eevee_instance.hh"
@@ -692,8 +694,19 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
 
   DebugScope debug_scope(debug_scope_render_frame, "EEVEE.render_frame");
 
-  /* TODO: Break on RE_engine_test_break(engine) */
   double start_time = BLI_time_now_seconds();
+
+  /* The render thread owns the GPU context for the whole frame, which blocks the UI from drawing.
+   * Between samples, hand the context over so it can redraw, and show the partial result. Not
+   * possible without a window or from the main thread. */
+  const bool use_interactive_display = !G.background && !is_viewport() && !BLI_thread_is_main() &&
+                                       engine->re != nullptr;
+  constexpr double yield_interval = 0.1;
+  constexpr double display_interval_min = 0.5;
+  double last_yield_time = start_time;
+  double last_display_time = start_time;
+  double display_cost = 0.0;
+
   while (!sampling.finished()) {
     samples_in_flight->begin_work();
     this->render_sample();
@@ -711,21 +724,32 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
     GPU_render_step();
     sampling.update_time();
 
-#if 0
-    /* TODO(fclem) print progression. */
-    RE_engine_update_progress(engine, float(sampling.sample_index()) / float(sampling.sample_count()));
-    /* TODO(fclem): Does not currently work. But would be better to just display to 2D view like
-     * cycles does. */
-    if (G.background == false && first_read) {
-      /* Allow to preview the first sample. */
-      /* TODO(fclem): Might want to not do this during animation render to avoid too much stall. */
-      this->render_read_result(render_layer, view_name);
-      first_read = false;
-      DRW_render_context_disable(render->re);
-      /* Allow the 2D viewport to grab the ticket mutex to display the render. */
-      DRW_render_context_enable(render->re);
+    if (RE_engine_test_break(engine)) {
+      break;
     }
-#endif
+
+    if (use_interactive_display && !sampling.finished()) {
+      const double now = BLI_time_now_seconds();
+      const bool is_first_sample = sampling.sample_index() == 1;
+      if (is_first_sample || (now - last_yield_time) > yield_interval) {
+        /* Reading back the film stalls the render, so keep it to a small share of the time. */
+        if (is_first_sample ||
+            (now - last_display_time) > std::max(display_interval_min, 10.0 * display_cost))
+        {
+          RenderResult *result = engine->fullresult.first();
+          if (result) {
+            this->render_read_result(render_layer, view_name);
+            RE_engine_update_result(engine, result);
+          }
+          last_display_time = BLI_time_now_seconds();
+          display_cost = last_display_time - now;
+        }
+        /* The ticket mutex gives the context to the UI thread if it is waiting for it. */
+        DRW_render_context_disable(engine->re);
+        DRW_render_context_enable(engine->re);
+        last_yield_time = BLI_time_now_seconds();
+      }
+    }
   }
 
   this->film.cryptomatte_sort();
