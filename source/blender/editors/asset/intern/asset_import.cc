@@ -358,12 +358,6 @@ static BlendfileDependencyMap map_blendfile_dependency_files(StringRefNull libra
     BLI_path_rel(lib_path, library_root.c_str());
     blendfile_dependency_map.lookup_or_add_default(lib_path);
   }
-  {
-    char main_file_path[FILE_MAX];
-    STRNCPY(main_file_path, bmain.filepath);
-    BLI_path_rel(main_file_path, library_root.c_str());
-    blendfile_dependency_map.lookup_or_add_default(main_file_path);
-  }
 
   for (ID *id : ids) {
     BKE_bpath_foreach_path_id(&bpath_data, id);
@@ -372,11 +366,9 @@ static BlendfileDependencyMap map_blendfile_dependency_files(StringRefNull libra
   return blendfile_dependency_map;
 }
 
-static BlendfileDependencyMap get_dependency_map_for_asset(
-    Main *bmain, const asset_system::AssetRepresentation &asset)
+static BlendfileDependencyMap get_dependency_map_for_id(
+    Main *bmain, ID *id, const asset_system::AssetRepresentation &asset)
 {
-
-  ID *id = BKE_libblock_find_name(bmain, asset.get_id_type(), asset.get_name().c_str(), nullptr);
 
   Set<ID *> deps = find_id_dependencies(*bmain, id);
 
@@ -395,17 +387,21 @@ static std::string localize_asset_files(StringRefNull working_directory,
   G.fileflags |= G_FILE_NO_UI;
 
   BlendfileDependencyMap blendfile_dep_map = [&]() {
-    BlendFileReadParams params = {};
-    params.is_startup = false;
-    params.is_factory_settings = false;
+    Main bmain;
+    ReportList reports = {};
 
-    BlendFileReadReport reports = {};
+    ID *id = WM_file_link_datablock(&bmain,
+                                    nullptr,
+                                    nullptr,
+                                    nullptr,
+                                    blend_path.c_str(),
+                                    asset.get_id_type(),
+                                    asset.get_name().c_str(),
+                                    FILE_LINK,
+                                    &reports);
 
-    BlendFileData *file = BKE_blendfile_read(blend_path.c_str(), &params, &reports);
+    BlendfileDependencyMap blendfile_dep_map = get_dependency_map_for_id(&bmain, id, asset);
 
-    BlendfileDependencyMap blendfile_dep_map = get_dependency_map_for_asset(file->main, asset);
-
-    BLO_blendfiledata_free(file);
     return blendfile_dep_map;
   }();
 
