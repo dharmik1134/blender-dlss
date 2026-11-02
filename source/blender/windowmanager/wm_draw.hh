@@ -31,7 +31,6 @@ struct wmDrawBuffer {
 
 void wm_draw_update(bContext *C);
 void wm_draw_region_clear(wmWindow *win, ARegion *region);
-void wm_backdrop_blur_free();
 void wm_draw_region_blend(ARegion *region, int view, bool blend);
 void wm_draw_region_test(bContext *C, ScrArea *area, ARegion *region);
 

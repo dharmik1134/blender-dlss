@@ -96,6 +96,7 @@
 #include "GPU_init_exit.hh"
 
 #include "UI_resources.hh"
+#include "wm_backdrop_blur.hh"
 
 #ifdef WITH_GHOST_WAYLAND
 #  include "wm_window_icon.hh"
@@ -284,6 +285,8 @@ void wm_window_free(bContext *C, wmWindowManager *wm, wmWindow *win)
   }
 
   BKE_screen_area_map_free(&win->global_areas);
+  /* Ensure closed windows don't leak cache. */
+  wm_backdrop_blur_window_free(win); // !!!(Tri): Needs a GPU context active
 
   /* End running jobs, a job end also removes its timer. */
   for (wmTimer &wt : wm->runtime->timers.items_mutable()) {

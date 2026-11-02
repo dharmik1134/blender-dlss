@@ -21,6 +21,7 @@ set(INC_SYS
 
 set(SRC
   intern/wm.cc
+  intern/wm_backdrop_blur.cc
   intern/wm_cursors.cc
   intern/wm_dragdrop.cc
   intern/wm_draw.cc
@@ -70,6 +71,7 @@ set(SRC
   WM_toolsystem.hh
   WM_types.hh
   wm.hh
+  wm_backdrop_blur.hh
   wm_cursors.hh
   wm_draw.hh
   wm_event_system.hh

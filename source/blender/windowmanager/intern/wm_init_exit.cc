@@ -85,7 +85,7 @@
 #include "wm_platform_support.hh"
 #include "wm_surface.hh"
 #include "wm_window.hh"
-#include "wm_draw.hh"
+#include "wm_backdrop_blur.hh"
 
 #include "ED_anim_api.hh"
 #include "ED_asset.hh"

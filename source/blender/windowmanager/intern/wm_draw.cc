@@ -69,6 +69,7 @@
 #include "wm_surface.hh"
 #include "wm_window.hh"
 #include "wm_window_private.hh"
+#include "wm_backdrop_blur.hh"
 
 #include "UI_resources.hh"
 #include "UI_interface.hh"
@@ -672,235 +673,8 @@ static void wm_draw_callbacks(wmWindow *win)
 /** \} */
 
 /* -------------------------------------------------------------------- */
-/** \name Backdrop blur (experimental)
+/** \name Backdrop blur
  * \{ */
-
-namespace {
-
-constexpr int BLUR_LEVELS_MAX = 5;
-
-struct BackdropBlurCache {
-  int2 win_size = int2(0);
-  int2 level_size[BLUR_LEVELS_MAX] = {};
-  GPUOffScreen *capture = nullptr;
-  GPUOffScreen *level[BLUR_LEVELS_MAX] = {};
-};
-BackdropBlurCache g_blur;
-
-/* Capture bookkeeping: rects blended into the window since `g_blur.capture` was last updated. */
-bool g_capture_valid = false;
-Vector<rcti> g_blended_since_capture;
-
-}  // namespace
-
-struct BackdropBlurParams {
-  float radius, saturation, contrast, brightness, dispersion, noise;
-  float corner_radius = 0.0f;
-  float corners[4] = {1, 1, 1, 1};
-  int type = 0; /* #eThemeBlurType */
-  /* Liquid Glass. */
-  float glass_refraction = 0, glass_curve = 0, glass_aberration = 0, glass_highlight = 0,
-        glass_edge = 0;
-  /* Region-specific mask. For values less than 0 derive from `menu_shadow_fac`.*/
-  float alpha_threshold = -1.0f;
-};
-
-static BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w)
-{
-  BackdropBlurParams p = {w.blur_radius, w.blur_saturation, w.blur_contrast,
-                          w.blur_brightness, w.blur_dispersion, w.blur_noise};
-  p.type = w.blur_type;
-  /* Liquid Glass. */
-  p.glass_refraction = w.glass_refraction; p.glass_curve = w.glass_curve;
-  p.glass_aberration = w.glass_aberration; p.glass_highlight = w.glass_highlight;
-  p.glass_edge = w.glass_edge;
-  return p;
-}
-
-// /* Floating regions (menus, popovers, tooltips, pies) only need blur when one of their theme
-//  * backgrounds is translucent. */
-// static bool wm_floating_region_wants_blur()
-// {
-//   const ThemeUI &tui = ui::theme::theme_get()->tui;
-//   return (tui.wcol_menu_back.blur && tui.wcol_menu_back.inner[3] < 255) ||
-//          (tui.wcol_tooltip.blur && tui.wcol_tooltip.inner[3] < 255) ||
-//          (tui.wcol_pie_menu.blur && tui.wcol_pie_menu.inner[3] < 255);
-// }
-
-// TODO(Tri): Complete
-/* Which theme widget style a floating region uses. \a r_rect_mask is true only for regions
- * whose popup rect we can mask exactly (menus, popovers). */
-static const uiWidgetColors *wm_floating_region_wcol(const ARegion *region, bool *r_rect_mask)
-{
-  const ThemeUI &tui = ui::theme::theme_get()->tui;
-  *r_rect_mask = false;
-  if (ui::region_has_pie_menu(region)) {
-    return &tui.wcol_pie_menu; /* Full-window region, not a rounded rect. */
-  }
-  if (!ui::region_has_blocks(region)) {
-    return &tui.wcol_tooltip;
-  }
-  *r_rect_mask = true;
-  return &tui.wcol_menu_back; /* Menus, popovers. */
-}
-
-static bool blur_capture_stale(const rcti &r)
-{
-  if (!g_capture_valid) {
-    return true;
-  }
-  for (const rcti &b : g_blended_since_capture) {
-    if (BLI_rcti_isect(&b, &r, nullptr)) {
-      return true;
-    }
-  }
-  return false;
-}
-
-static void wm_backdrop_blur_frame_begin()
-{
-  g_capture_valid = false;
-  g_blended_since_capture.clear();
-}
-
-static GPUOffScreen *blur_offscreen_create(int2 size)
-{
-  GPUOffScreen *ofs = GPU_offscreen_create(size.x,
-                                           size.y,
-                                           false,
-                                           gpu::TextureFormat::UNORM_8_8_8_8,
-                                           GPU_TEXTURE_USAGE_SHADER_READ,
-                                           false,
-                                           nullptr);
-  if (ofs) {
-    gpu::Texture *tx = GPU_offscreen_color_texture(ofs);
-    GPU_texture_filter_mode(tx, true);
-    GPU_texture_extend_mode(tx, GPU_SAMPLER_EXTEND_MODE_EXTEND);
-  }
-  return ofs;
-}
-
-static void blur_cache_free()
-{
-  if (g_blur.capture) {
-    GPU_offscreen_free(g_blur.capture);
-    g_blur.capture = nullptr;
-  }
-  for (GPUOffScreen *&l : g_blur.level) {
-    if (l) {
-      GPU_offscreen_free(l);
-      l = nullptr;
-    }
-  }
-  g_blur.win_size = int2(0);
-  g_capture_valid = false;
-}
-
-void wm_backdrop_blur_free()
-{
-  blur_cache_free();
-  g_blended_since_capture.clear_and_shrink();
-}
-
-static bool blur_cache_ensure(int2 win_size)
-{
-  if (g_blur.capture && g_blur.win_size == win_size) {
-    return true;
-  }
-  blur_cache_free(); /* Also invalidates the capture. */
-  g_blur.win_size = win_size;
-  g_blur.capture = blur_offscreen_create(win_size);
-  for (int i = 0; i < BLUR_LEVELS_MAX; i++) {
-    g_blur.level_size[i] = math::max(int2(1), (win_size + (1 << (i + 1)) - 1) >> (i + 1));
-    g_blur.level[i] = blur_offscreen_create(g_blur.level_size[i]);
-  }
-  return g_blur.capture != nullptr;
-}
-
-/* One Kawase pass. Renders into the (0, 0, dst_px) corner of `dst`. */
-static void blur_pass(gpu::Texture *src,
-                      GPUOffScreen *dst,
-                      const int2 dst_px,
-                      const float4 &src_rect,   /* uv origin + scale of the content. */
-                      const float4 &clamp_rect, /* uv min + max allowed for taps. */
-                      const int mode,           /* 0: down, 1: up. */
-                      const float offset)
-{
-  gpu::FrameBuffer *fb;
-  gpu::Texture *color, *depth;
-  GPU_offscreen_viewport_data_get(dst, &fb, &color, &depth);
-  GPU_framebuffer_bind(fb);
-  GPU_viewport(0, 0, dst_px.x, dst_px.y);
-  GPU_scissor_test(false);
-
-  GPU_matrix_push();
-  GPU_matrix_push_projection();
-  GPU_matrix_identity_set();
-  GPU_matrix_identity_projection_set();
-
-  gpu::Shader *sh = GPU_shader_get_builtin_shader(GPU_SHADER_2D_BACKDROP_BLUR);
-  GPU_shader_bind(sh);
-  const float rect_geom[4] = {-1.0f, -1.0f, 1.0f, 1.0f};
-  const float2 halfpixel = 0.5f * float2(src_rect.z, src_rect.w) / float2(dst_px);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "rect_geom"), 4, 1, rect_geom);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "src_rect"), 4, 1, src_rect);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "clamp_rect"), 4, 1, clamp_rect);
-  GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "halfpixel"), 2, 1, halfpixel);
-  GPU_shader_uniform_1f(sh, "offset", offset);
-  GPU_shader_uniform_1i(sh, "mode", mode);
-  GPU_texture_bind(src, GPU_shader_get_sampler_binding(sh, "image"));
-
-  gpu::Batch *quad = GPU_batch_preset_quad();
-  GPU_batch_set_shader(quad, sh);
-  GPU_batch_draw(quad);
-
-  GPU_texture_unbind(src);
-  GPU_matrix_pop_projection();
-  GPU_matrix_pop();
-}
-
-/* Content of level `i` as uv rect inside its texture, shrunk half a texel for the clamp. */
-static float4 blur_level_rect(int i, int2 content_px, float4 *r_clamp)
-{
-  const float2 tsize = float2(g_blur.level_size[i]);
-  const float2 scale = float2(content_px) / tsize;
-  *r_clamp = float4(0.5f / tsize.x, 0.5f / tsize.y, scale.x - 0.5f / tsize.x, scale.y - 0.5f / tsize.y);
-  return float4(0.0f, 0.0f, scale.x, scale.y);
-}
-
-struct LiquidGlassLayerStyle {
-  float alpha, fill, saturation, matte, rim;
-  bool refracts;
-  float plainAlpha;
-};
-
-struct LiquidGlassShapesAppearance {
-  LiquidGlassLayerStyle layers[3];
-  float shadowStrength, shadowBlur, shadowDrop;
-  float rimWidth, rimDarkAppearanceScale;
-  float glassBand, glassShift;
-};
-
-// TODO(Tri): Expose through the theme. Values are placeholders to tune by eye...
-static LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size)
-{
-  const float s = UI_SCALE_FAC;
-  /* Source ratios are relative to radius = 1/2 shorter side (Apple's LensSurface.swift). */
-  const float R = std::min(half_size.x, half_size.y);
-  LiquidGlassShapesAppearance a{};
-
-  a.layers[0] = {1.0f, 0.0f, 0.0f, 0.0f, 0.35f, true, 0.0f};
-  a.layers[1] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false, 0.0f};
-  a.layers[2] = {0.0f, 0.0f, 0.0f, 0.0f, 0.0f, false, 0.0f};
-  a.shadowStrength = 0.0f; // Blender already draws the menu shadow.
-  a.shadowBlur = 8.0f * s;
-  a.shadowDrop = 4.0f * s;
-  // a.rimWidth = 5.0f * s; // !!!: Wrong: Grows the blurred region...
-  a.rimDarkAppearanceScale = 1.0f;
-  // a.glassBand = std::min(0.32f * R, R); // Source: 0.32 * radius.
-  // a.glassShift = 0.4f * R;              // Source: ~0.4 * radius.
-  return a;
-}
 
 static void wm_draw_region_backdrop_blur(
   wmWindow *win, ARegion *region, int view, const BackdropBlurParams &p, const rcti *panel_inner)
@@ -918,10 +692,13 @@ static void wm_draw_region_backdrop_blur(
     return; /* Drawing into an offscreen (e.g. pixel read-back). */
   }
 
+  // TODO(Tri): Comment here!
+  BackdropBlurCache &cache = wm_backdrop_blur_cache_get(win);
+
   int vp[4];
   GPU_viewport_size_get_i(vp);
   const int2 win_size(vp[2], vp[3]);
-  if (!blur_cache_ensure(win_size)) {
+  if (!cache.ensure(win_size)) {
     return;
   }
 
@@ -931,11 +708,11 @@ static void wm_draw_region_backdrop_blur(
   /* 1. Capture the window, only if something drawn since the last capture overlaps this region. */
   gpu::FrameBuffer *cap_fb;
   gpu::Texture *cap_tx, *cap_depth;
-  GPU_offscreen_viewport_data_get(g_blur.capture, &cap_fb, &cap_tx, &cap_depth);
-  if (blur_capture_stale(wr)) {
+  GPU_offscreen_viewport_data_get(cache.capture, &cap_fb, &cap_tx, &cap_depth);
+
+  if (cache.stale(wr)) {
     GPU_framebuffer_blit(back, 0, cap_fb, 0, GPU_COLOR_BIT);
-    g_capture_valid = true;
-    g_blended_since_capture.clear();
+    cache.mark_captured();
   }
 
   /* 2. Kawase chain. Radius -> (levels, offset): blur size is roughly offset * 2^levels, and
@@ -953,12 +730,12 @@ static void wm_draw_region_backdrop_blur(
                         float(wr.ymin) / win_size.y,
                         float(reg_size.x) / win_size.x,
                         float(reg_size.y) / win_size.y);
-  blur_pass(cap_tx, g_blur.level[0], content[0], win_rect, float4(0, 0, 1, 1), 0, offset);
+  crystal_blur_pass(cap_tx, cache.level[0], content[0], win_rect, float4(0, 0, 1, 1), 0, offset);
   for (int i = 1; i < levels; i++) {
     float4 clamp_rect;
-    const float4 src_rect = blur_level_rect(i - 1, content[i - 1], &clamp_rect);
-    blur_pass(GPU_offscreen_color_texture(g_blur.level[i - 1]),
-              g_blur.level[i],
+    const float4 src_rect = cache.level_rect(i - 1, content[i - 1], &clamp_rect);
+    crystal_blur_pass(GPU_offscreen_color_texture(cache.level[i - 1]),
+              cache.level[i],
               content[i],
               src_rect,
               clamp_rect,
@@ -968,9 +745,9 @@ static void wm_draw_region_backdrop_blur(
   /* Up. */
   for (int i = levels - 2; i >= 0; i--) {
     float4 clamp_rect;
-    const float4 src_rect = blur_level_rect(i + 1, content[i + 1], &clamp_rect);
-    blur_pass(GPU_offscreen_color_texture(g_blur.level[i + 1]),
-              g_blur.level[i],
+    const float4 src_rect = cache.level_rect(i + 1, content[i + 1], &clamp_rect);
+    crystal_blur_pass(GPU_offscreen_color_texture(cache.level[i + 1]),
+              cache.level[i],
               content[i],
               src_rect,
               clamp_rect,
@@ -989,7 +766,7 @@ static void wm_draw_region_backdrop_blur(
   const float rectg[4] = {float(wr.xmin), float(wr.ymin), float(wr.xmax + 1), float(wr.ymax + 1)};
   /* Blurred level: valid UV range for taps, and content UV rect. */
   float4 blur_clamp;
-  const float4 blur_rect = blur_level_rect(0, content[0], &blur_clamp);
+  const float4 blur_rect = cache.level_rect(0, content[0], &blur_clamp);
 
   gpu::Texture *region_tx = wm_draw_region_texture(region, view);
 
@@ -1046,7 +823,7 @@ static void wm_draw_region_backdrop_blur(
 
   gpu::Texture *region_tx = wm_draw_region_texture(region, view); // !!!
   GPU_texture_bind(region_tx, GPU_shader_get_sampler_binding(sh, "region_tx"));
-  GPU_texture_bind(GPU_offscreen_color_texture(g_blur.level[0]),
+  GPU_texture_bind(GPU_offscreen_color_texture(cache.level[0]),
                    GPU_shader_get_sampler_binding(sh, "blur_tx"));
 
   if (use_glass) {
@@ -1121,7 +898,7 @@ static void wm_draw_region_backdrop_blur(
   }
 
   GPU_texture_unbind(region_tx);
-  GPU_texture_unbind(GPU_offscreen_color_texture(g_blur.level[0]));
+  GPU_texture_unbind(GPU_offscreen_color_texture(cache.level[0]));
 }
 
 /* Blur (optionally) then blend, and record the rect as drawn. */
@@ -1132,7 +909,7 @@ static void wm_draw_region_blend_backdrop(
     wm_draw_region_backdrop_blur(win, region, 0, *blur, panel_inner);
   }
   wm_draw_region_blend(region, 0, true);
-  g_blended_since_capture.append(region->winrct);
+  wm_backdrop_blur_cache_get(win).mark_drawn(region->winrct);
 }
 
 /** \} */
@@ -1606,7 +1383,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 
   GPU_debug_group_begin("Window Redraw");
 
-  wm_backdrop_blur_frame_begin();
+  wm_backdrop_blur_cache_get(win).invalidate();
 
   /* Draw into the window frame-buffer, in full window coordinates. */
   wmWindowViewport(win);
@@ -1714,7 +1491,7 @@ static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
   }
 
   /* Edges and callbacks draw into the window below, so the capture is stale for floating regions. */
-  g_capture_valid = false;
+  wm_backdrop_blur_cache_get(win).invalidate();
 
   /* After area regions so we can do area 'overlay' drawing. */
   ui::theme::theme_set(0, 0);
