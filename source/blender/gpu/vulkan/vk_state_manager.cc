@@ -164,12 +164,14 @@ void VKStateManager::toplevelas_bind(VKTopLevelAS &tlas, int slot)
 {
   acceleration_structures_.bind(&tlas, slot);
   is_dirty = true;
+  bindings_generation++;
 }
 
 void VKStateManager::toplevelas_unbind(void *resource)
 {
   acceleration_structures_.unbind(resource);
   is_dirty = true;
+  bindings_generation++;
 }
 
 }  // namespace blender::gpu
