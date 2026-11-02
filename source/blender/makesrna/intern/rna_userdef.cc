@@ -8168,6 +8168,72 @@ static void rna_def_userdef_experimental(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_userdef_update");
 }
 
+static void rna_def_userdef_theme_collection(BlenderRNA *brna, PropertyRNA *cprop)
+{
+  StructRNA *srna;
+  PropertyRNA *prop;
+
+  RNA_def_property_srna(cprop, "Themes");
+  srna = RNA_def_struct(brna, "Themes", nullptr);
+  RNA_def_struct_sdna(srna, "UserDef");
+  RNA_def_struct_ui_text(srna, "Themes", "Collection of themes");
+
+  static const EnumPropertyItem active_type_items[] = {
+      {int(UserPrefThemeChoice::Dark), "DARK", 0, "Dark", ""},
+      {int(UserPrefThemeChoice::Light), "LIGHT", 0, "Light", ""},
+      {int(UserPrefThemeChoice::System), "SYSTEM", 0, "System", ""},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
+  prop = RNA_def_property(srna, "active_type", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "active_theme_type");
+  RNA_def_property_enum_items(prop, active_type_items);
+  RNA_def_property_ui_text(prop, "Active Theme Type", "");
+  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
+  RNA_def_property_update(prop, 0, "rna_userdef_active_theme_type_update");
+
+  prop = RNA_def_property(srna, "active_type_resolved", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_items(prop, active_type_items);
+  RNA_def_property_enum_funcs(
+      prop, "rna_UserDef_active_theme_type_resolved_get", nullptr, nullptr);
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(prop,
+                           "Active Theme Type (Resolved)",
+                           "Active Theme Type with System resolved to Dark or Light");
+
+  prop = RNA_def_property(srna, "active_dark", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "active_theme_dark");
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
+  RNA_def_property_struct_type(prop, "Theme");
+  RNA_def_property_ui_text(prop, "Dark Theme", "");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  prop = RNA_def_property(srna, "active_light", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_sdna(prop, nullptr, "active_theme_light");
+  RNA_def_property_struct_type(prop, "Theme");
+  RNA_def_property_ui_text(prop, "Light Theme", "Falls back to the dark theme when unset");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  prop = RNA_def_property(srna, "active", PROP_POINTER, PROP_NONE);
+  RNA_def_property_pointer_funcs(prop, "rna_UserDef_active_theme_get", nullptr, nullptr, nullptr);
+  RNA_def_property_struct_type(prop, "Theme");
+  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
+  RNA_def_property_ui_text(prop,
+                           "Active Theme",
+                           "The theme currently in use, resolved from Active Theme Type/Dark "
+                           "Theme/Light Theme. Edit via the \"active_dark\" and \"active_light\" "
+                           "properties.");
+
+  FunctionRNA *func = RNA_def_function(srna, "ensure", "rna_UserDef_ensure_theme");
+  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
+  RNA_def_function_ui_description(
+      func,
+      "Make sure the currently active (light or dark) theme is backed by a theme preset at "
+      "the given file path, creating one if it doesn't exist yet");
+  RNA_def_string_file_path(
+      func, "filepath", nullptr, FILE_MAX, "File Path", "Path of the theme preset");
+}
+
 static void rna_def_userdef_addon_collection(BlenderRNA *brna, PropertyRNA *cprop)
 {
   StructRNA *srna;
@@ -8248,21 +8314,11 @@ void RNA_def_userdef(BlenderRNA *brna)
   RNA_def_property_string_sdna(prop, nullptr, "app_template");
   RNA_def_property_ui_text(prop, "Application Template", "");
 
-  prop = RNA_def_property(srna, "active_theme", PROP_POINTER, PROP_NONE);
-  RNA_def_property_pointer_funcs(prop, "rna_UserDef_active_theme_get", nullptr, nullptr, nullptr);
-  RNA_def_property_struct_type(prop, "Theme");
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(
-      prop,
-      "Active Theme",
-      "The theme currently in use, resolved from Active Theme Type/Dark "
-      "Theme/Light Theme. Edit via the \"active_theme_dark\" and \"active_theme_light\" "
-      "properties.");
-
   prop = RNA_def_property(srna, "themes", PROP_COLLECTION, PROP_NONE);
   RNA_def_property_collection_sdna(prop, nullptr, "themes", nullptr);
   RNA_def_property_struct_type(prop, "Theme");
   RNA_def_property_ui_text(prop, "Themes", "");
+  rna_def_userdef_theme_collection(brna, prop);
 
   prop = RNA_def_property(srna, "ui_styles", PROP_COLLECTION, PROP_NONE);
   RNA_def_property_collection_sdna(prop, nullptr, "uistyles", nullptr);
@@ -8384,48 +8440,6 @@ void RNA_def_userdef(BlenderRNA *brna)
                                     nullptr,
                                     nullptr);
   RNA_def_property_ui_text(prop, "Studio Lights", "");
-
-  static const EnumPropertyItem active_theme_type_items[] = {
-      {int(UserPrefThemeChoice::Dark), "DARK", 0, "Dark", ""},
-      {int(UserPrefThemeChoice::Light), "LIGHT", 0, "Light", ""},
-      {int(UserPrefThemeChoice::System), "SYSTEM", 0, "System", ""},
-      {0, nullptr, 0, nullptr, nullptr},
-  };
-
-  prop = RNA_def_property(srna, "active_theme_type", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, active_theme_type_items);
-  RNA_def_property_ui_text(prop, "Active Theme Type", "");
-  RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_userdef_active_theme_type_update");
-
-  prop = RNA_def_property(srna, "active_theme_type_resolved", PROP_ENUM, PROP_NONE);
-  RNA_def_property_enum_items(prop, active_theme_type_items);
-  RNA_def_property_enum_funcs(
-      prop, "rna_UserDef_active_theme_type_resolved_get", nullptr, nullptr);
-  RNA_def_property_clear_flag(prop, PROP_EDITABLE);
-  RNA_def_property_ui_text(prop,
-                           "Active Theme Type (Resolved)",
-                           "Active Theme Type with System resolved to Dark or Light");
-
-  FunctionRNA *func = RNA_def_function(srna, "ensure_theme", "rna_UserDef_ensure_theme");
-  RNA_def_function_flag(func, FUNC_NO_SELF | FUNC_USE_CONTEXT);
-  RNA_def_function_ui_description(
-      func,
-      "Make sure the currently active (light or dark) theme is backed by a theme preset at "
-      "the given file path, creating one if it doesn't exist yet");
-  RNA_def_string_file_path(
-      func, "filepath", nullptr, FILE_MAX, "File Path", "Path of the theme preset");
-
-  prop = RNA_def_property(srna, "active_theme_dark", PROP_POINTER, PROP_NONE);
-  RNA_def_property_flag(prop, PROP_NEVER_NULL);
-  RNA_def_property_struct_type(prop, "Theme");
-  RNA_def_property_ui_text(prop, "Dark Theme", "");
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
-
-  prop = RNA_def_property(srna, "active_theme_light", PROP_POINTER, PROP_NONE);
-  RNA_def_property_struct_type(prop, "Theme");
-  RNA_def_property_ui_text(prop, "Light Theme", "Falls back to the dark theme when unset");
-  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   /* Preferences Flags */
   prop = RNA_def_property(srna, "use_preferences_save", PROP_BOOLEAN, PROP_NONE);

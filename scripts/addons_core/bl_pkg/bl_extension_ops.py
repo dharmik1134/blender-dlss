@@ -1504,7 +1504,7 @@ def _preferences_theme_state_create():
         file_mtime_or_none,
         scandir_with_demoted_errors,
     )
-    filepath = bpy.context.preferences.active_theme.filepath
+    filepath = bpy.context.preferences.themes.active.filepath
     if not filepath:
         return None, None
 
@@ -4001,7 +4001,7 @@ class EXTENSIONS_OT_package_theme_disable(Operator):
     def execute(self, context):
         repo_item = extension_repos_read_index(self.repo_index)
         dirpath = os.path.join(repo_item.directory, self.pkg_id)
-        if os.path.samefile(dirpath, os.path.dirname(context.preferences.active_theme.filepath)):
+        if os.path.samefile(dirpath, os.path.dirname(context.preferences.themes.active.filepath)):
             bpy.ops.preferences.reset_default_theme()
         return {'FINISHED'}
 

@@ -1056,7 +1056,7 @@ class USERPREF_MT_interface_theme_presets(Menu):
     preset_operator_defaults = {"menu_idname": "USERPREF_MT_interface_theme_presets"}
     preset_type = 'XML'
     preset_xml_map = (
-        ("preferences.active_theme", "Theme"),
+        ("preferences.themes.active", "Theme"),
     )
     # Prevent untrusted XML files "escaping" from these types.
     preset_xml_secure_types = {
@@ -1113,7 +1113,7 @@ class USERPREF_PT_theme(ThemePanel, Panel):
         layout = self.layout
 
         row = layout.row()
-        row.prop(prefs, "active_theme_type", expand=True)
+        row.prop(prefs.themes, "active_type", expand=True)
 
         split = layout.split(factor=0.6)
 
@@ -1121,7 +1121,7 @@ class USERPREF_PT_theme(ThemePanel, Panel):
 
         # Unlike most presets (which use the classes bl_label),
         # themes store the path, use this when set.
-        if filepath := context.preferences.active_theme.filepath:
+        if filepath := context.preferences.themes.active.filepath:
             preset_label = bpy.path.display_name(os.path.basename(filepath))
         else:
             # The only remaining way to reach an empty `filepath` is a theme that was never
@@ -1156,7 +1156,7 @@ class PreferenceThemeWidgetColorPanel:
     bl_parent_id = "USERPREF_PT_theme_user_interface"
 
     def draw(self, context):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui = theme.user_interface
         widget_style = getattr(ui, self.wcol)
         layout = self.layout
@@ -1188,7 +1188,7 @@ class PreferenceThemeWidgetColorPanel:
 class PreferenceThemeWidgetShadePanel:
 
     def draw(self, context):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui = theme.user_interface
         widget_style = getattr(ui, self.wcol)
         layout = self.layout
@@ -1201,7 +1201,7 @@ class PreferenceThemeWidgetShadePanel:
         col.prop(widget_style, "shadedown", text="Down")
 
     def draw_header(self, context):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui = theme.user_interface
         widget_style = getattr(ui, self.wcol)
 
@@ -1214,7 +1214,7 @@ class USERPREF_PT_theme_interface_panel(ThemePanel, CenterAlignMixIn, Panel):
     bl_parent_id = "USERPREF_PT_theme_user_interface"
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui = theme.user_interface
 
         flow = layout.grid_flow(row_major=False, columns=2, even_columns=True, even_rows=False, align=False)
@@ -1244,7 +1244,7 @@ class USERPREF_PT_theme_interface_state(ThemePanel, CenterAlignMixIn, Panel):
     bl_parent_id = "USERPREF_PT_theme_user_interface"
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui_state = theme.user_interface.wcol_state
 
         flow = layout.grid_flow(row_major=False, columns=0, even_columns=True, even_rows=False, align=False)
@@ -1286,7 +1286,7 @@ class USERPREF_PT_theme_interface_styles(ThemePanel, CenterAlignMixIn, Panel):
     bl_parent_id = "USERPREF_PT_theme_user_interface"
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui = theme.user_interface
 
         flow = layout.grid_flow(row_major=False, columns=0, even_columns=True, even_rows=False, align=False)
@@ -1321,7 +1321,7 @@ class USERPREF_PT_theme_interface_transparent_checker(ThemePanel, CenterAlignMix
     bl_parent_id = "USERPREF_PT_theme_interface_styles"
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui = theme.user_interface
 
         flow = layout.grid_flow(row_major=False, columns=0, even_columns=True, even_rows=False, align=False)
@@ -1340,7 +1340,7 @@ class USERPREF_PT_theme_interface_gizmos(ThemePanel, CenterAlignMixIn, Panel):
     bl_parent_id = "USERPREF_PT_theme_user_interface"
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui = theme.user_interface
 
         flow = layout.grid_flow(row_major=False, columns=0, even_columns=True, even_rows=False, align=False)
@@ -1369,7 +1369,7 @@ class USERPREF_PT_theme_interface_icons(ThemePanel, CenterAlignMixIn, Panel):
     bl_parent_id = "USERPREF_PT_theme_user_interface"
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
         ui = theme.user_interface
 
         flow = layout.grid_flow(row_major=False, columns=0, even_columns=True, even_rows=False, align=False)
@@ -1413,7 +1413,7 @@ class USERPREF_PT_theme_bone_color_sets(ThemePanel, CenterAlignMixIn, Panel):
         return col
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
 
         row = layout.row()
 
@@ -1441,7 +1441,7 @@ class USERPREF_PT_theme_collection_colors(ThemePanel, CenterAlignMixIn, Panel):
     bl_parent_id = "USERPREF_PT_theme_color_sets"
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
 
         layout.use_property_split = True
 
@@ -1456,7 +1456,7 @@ class USERPREF_PT_theme_strip_colors(ThemePanel, CenterAlignMixIn, Panel):
     bl_parent_id = "USERPREF_PT_theme_color_sets"
 
     def draw_centered(self, context, layout):
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
 
         layout.use_property_split = True
 
@@ -1498,7 +1498,7 @@ class PreferenceThemeSpacePanel:
 
     def draw(self, context):
         layout = self.layout
-        theme = context.preferences.active_theme
+        theme = context.preferences.themes.active
 
         datapath_list = self.datapath.split(".")
         data = theme

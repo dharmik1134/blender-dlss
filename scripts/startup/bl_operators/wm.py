@@ -3503,7 +3503,7 @@ class WM_MT_splash_quick_setup(Menu):
             col.prop(prefs.view, "language")
 
         # Themes.
-        col.prop(prefs, "active_theme_type", text="Theme")
+        col.prop(prefs.themes, "active_type", text="Theme")
 
         col.separator()
 

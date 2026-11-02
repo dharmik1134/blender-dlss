@@ -2806,7 +2806,7 @@ static void rna_struct_update_when_changed(bContext *C,
         PointerRNA ptr_sub_a = RNA_property_pointer_get(ptr_a, prop);
         PointerRNA ptr_sub_b = RNA_property_pointer_get(ptr_b, prop);
         if (bool(ptr_sub_a) != bool(ptr_sub_b)) {
-          /* An optional pointer (e.g. Preferences.active_theme_light) that is unset on one
+          /* An optional pointer (e.g. Preferences.themes.active_light) that is unset on one
            * side and set on the other: treat as a change of the pointer property itself. */
           RNA_property_update(C, ptr_b, prop);
           break;
@@ -2816,9 +2816,16 @@ static void rna_struct_update_when_changed(bContext *C,
         }
         break;
       }
-      case PROP_COLLECTION:
-        /* Don't handle collections. */
+      case PROP_COLLECTION: {
+        /* Don't handle the collection items, only properties of the collection itself
+         * (e.g. `Preferences.themes.active_type`). */
+        std::optional<PointerRNA> ptr_sub_a = RNA_property_collection_type_get(ptr_a, prop);
+        std::optional<PointerRNA> ptr_sub_b = RNA_property_collection_type_get(ptr_b, prop);
+        if (ptr_sub_a && ptr_sub_b) {
+          rna_struct_update_when_changed(C, bmain, &*ptr_sub_a, &*ptr_sub_b);
+        }
         break;
+      }
       default: {
         if (!RNA_property_equals(bmain, ptr_a, ptr_b, prop, RNA_EQ_STRICT)) {
           RNA_property_update(C, ptr_b, prop);

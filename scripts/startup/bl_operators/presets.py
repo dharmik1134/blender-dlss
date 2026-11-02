@@ -725,16 +725,16 @@ class SetPresetInterfaceTheme(Operator):
 
         # A theme already loaded for `filepath` only has its colors (re)loaded from the XML
         # below when `force_reset` is set, keeping any live edits otherwise. A brand new one
-        # always needs its values loaded, since `ensure_theme` only resets it to a baseline.
+        # always needs its values loaded, since `themes.ensure` only resets it to a baseline.
         is_new = not any(theme.filepath == filepath for theme in context.preferences.themes)
 
-        context.preferences.ensure_theme(filepath=filepath)
+        context.preferences.themes.ensure(filepath=filepath)
         if self.force_reset and not is_new:
-            context.preferences.active_theme.reset_to_baseline()
+            context.preferences.themes.active.reset_to_baseline()
 
         rna_map = preset_class.preset_xml_map
         if not (is_new or self.force_reset):
-            rna_map = tuple(item for item in rna_map if item[0] != "preferences.active_theme")
+            rna_map = tuple(item for item in rna_map if item[0] != "preferences.themes.active")
 
         import _rna_xml as rna_xml
         try:
@@ -757,13 +757,13 @@ class ResetTheme(Operator):
     bl_label = "Reset Theme"
 
     def execute(self, context):
-        filepath = context.preferences.active_theme.filepath
+        filepath = context.preferences.themes.active.filepath
         if not filepath:
             # The compiled-in startup theme is not backed by a preset yet. Treat it as Blender's
             # default so the reset action remains useful before a theme preset has been selected.
             return bpy.ops.preferences.reset_default_theme()
 
-        context.preferences.active_theme.reset_to_baseline()
+        context.preferences.themes.active.reset_to_baseline()
 
         import _rna_xml as rna_xml
         preset_class = bpy.types.USERPREF_MT_interface_theme_presets
@@ -796,10 +796,10 @@ class ResetDefaultTheme(Operator):
 
     def execute(self, context):
         prefs = context.preferences
-        # Use the resolved type (rather than comparing `active_theme` with `active_theme_dark`/`light`) so
+        # Use the resolved type (rather than comparing `themes.active` with `active_dark`/`active_light`) so
         # this is correct even before the target theme slot has ever been populated, e.g. the first time
         # System mode resolves to Light.
-        filename = "Blender_Dark" if prefs.active_theme_type_resolved == 'DARK' else "Blender_Light"
+        filename = "Blender_Dark" if prefs.themes.active_type_resolved == 'DARK' else "Blender_Light"
 
         filepath = bpy.utils.preset_find(filename, "interface_theme", ext=".xml")
         if not filepath:
@@ -823,7 +823,7 @@ class AddPresetInterfaceTheme(AddPresetBase, Operator):
     def post_cb(self, context, filepath):
         # Ensure the saved preset is considered "active" after saving.
         # Typically handled by the classes `bl_label` however themes use the `filepath` instead.
-        context.preferences.active_theme.filepath = filepath
+        context.preferences.themes.active.filepath = filepath
 
 
 class RemovePresetInterfaceTheme(AddPresetBase, Operator):
@@ -842,7 +842,7 @@ class RemovePresetInterfaceTheme(AddPresetBase, Operator):
     # while redrawing as it may involve remote file-system access.
 
     def invoke(self, context, event):
-        filepath = context.preferences.active_theme.filepath
+        filepath = context.preferences.themes.active.filepath
         if (not filepath) or _is_path_readonly(filepath):
             self.report({'ERROR'}, "Built-in themes and extension themes cannot be removed")
             return {'CANCELLED'}
@@ -872,7 +872,7 @@ class SavePresetInterfaceTheme(AddPresetBase, Operator):
 
     def execute(self, context):
         import _rna_xml as rna_xml
-        filepath = context.preferences.active_theme.filepath
+        filepath = context.preferences.themes.active.filepath
         if (not filepath) or _is_path_readonly(filepath):
             self.report({'ERROR'}, "Built-in themes and extension themes cannot be overwritten")
             return {'CANCELLED'}
@@ -886,12 +886,12 @@ class SavePresetInterfaceTheme(AddPresetBase, Operator):
             traceback.print_exc()
             return {'CANCELLED'}
 
-        context.preferences.active_theme.filepath = filepath
+        context.preferences.themes.active.filepath = filepath
 
         return {'FINISHED'}
 
     def invoke(self, context, event):
-        filepath = context.preferences.active_theme.filepath
+        filepath = context.preferences.themes.active.filepath
         if (not filepath) or _is_path_readonly(filepath):
             self.report({'ERROR'}, "Built-in themes and extension themes cannot be overwritten")
             return {'CANCELLED'}
