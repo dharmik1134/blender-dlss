@@ -428,8 +428,8 @@ class GHOST_ISystem {
 
   /**
    * Set the Console State
-   * \param action: console state
-   * \return current status (true: visible, 0: hidden)
+   * \param action: console state, #GHOST_kConsoleWindowStateQuery only reports it.
+   * \return current status (true: visible, false: hidden or no console attached).
    */
   virtual bool setConsoleWindowState(GHOST_TConsoleWindowState action) = 0;
 

@@ -842,7 +842,29 @@ static PyObject *bpy_app_memory_usage_undo(PyObject * /*self*/, PyObject * /*arg
   return PyLong_FromSize_t(total_memory);
 }
 
+PyDoc_STRVAR(
+    /* Wrap. */
+    bpy_app_is_console_visible_doc,
+    ".. function:: is_console_visible()\n"
+    "\n"
+    "   Check whether the system console window is attached and visible.\n"
+    "\n"
+    "   Use this before calling ``bpy.ops.wm.console_toggle()``, which would close a console "
+    "that is already open. ``bpy.ops.wm.console_toggle(mode='SHOW')`` is also safe to call.\n"
+    "\n"
+    "   :return: True if the console is visible, False if it is hidden, not attached, or the "
+    "platform has no console window (anything but Windows).\n"
+    "   :rtype: bool\n");
+static PyObject *bpy_app_is_console_visible(PyObject * /*self*/)
+{
+  return PyBool_FromLong(WM_system_console_visible());
+}
+
 static PyMethodDef bpy_app_methods[] = {
+    {"is_console_visible",
+     reinterpret_cast<PyCFunction>(bpy_app_is_console_visible),
+     METH_NOARGS | METH_STATIC,
+     bpy_app_is_console_visible_doc},
     {"is_job_running",
      reinterpret_cast<PyCFunction>(bpy_app_is_job_running),
      METH_VARARGS | METH_KEYWORDS | METH_STATIC,

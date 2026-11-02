@@ -148,6 +148,12 @@ void WM_init(bContext *C, int argc, const char **argv);
  * Set to false in background mode or when exiting because of failed command line argument parsing.
  * In general automated actions where the user isn't making changes should pass in false too.
  */
+/**
+ * True if a system console window is attached and visible (Windows only, false elsewhere).
+ * Scripts can use this to avoid toggling a console that is already open.
+ */
+bool WM_system_console_visible();
+
 void WM_exit_ex(bContext *C, bool do_python_exit, bool do_user_exit_actions);
 
 /**

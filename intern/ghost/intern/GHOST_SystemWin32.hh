@@ -468,7 +468,7 @@ class GHOST_SystemWin32 : public GHOST_System {
   /**
    * Set the Console State
    * \param action: console state
-   * \return current status (1 -visible, 0 - hidden)
+   * \return current status (true: visible, false: hidden or no console attached).
    */
   bool setConsoleWindowState(GHOST_TConsoleWindowState action) override;
 

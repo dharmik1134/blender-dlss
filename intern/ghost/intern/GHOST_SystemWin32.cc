@@ -2965,6 +2965,15 @@ bool GHOST_SystemWin32::setConsoleWindowState(GHOST_TConsoleWindowState action)
 {
   HWND wnd = GetConsoleWindow();
 
+  if (wnd == nullptr) {
+    /* No console is attached to this process, there is nothing to show, hide or toggle. */
+    console_status_ = false;
+    return false;
+  }
+
+  /* The console may have been shown or hidden by something else, so use the real state. */
+  console_status_ = IsWindowVisible(wnd) != FALSE;
+
   switch (action) {
     case GHOST_kConsoleWindowStateHideForNonConsoleLaunch: {
       if (!isStartedFromCommandPrompt()) {
@@ -2992,6 +3001,9 @@ bool GHOST_SystemWin32::setConsoleWindowState(GHOST_TConsoleWindowState action)
       if (console_status_ && !isStartedFromCommandPrompt()) {
         DeleteMenu(GetSystemMenu(wnd, FALSE), SC_CLOSE, MF_BYCOMMAND);
       }
+      break;
+    }
+    case GHOST_kConsoleWindowStateQuery: {
       break;
     }
   }

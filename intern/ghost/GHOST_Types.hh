@@ -281,7 +281,9 @@ enum GHOST_TConsoleWindowState {
   GHOST_kConsoleWindowStateHide = 0,
   GHOST_kConsoleWindowStateShow,
   GHOST_kConsoleWindowStateToggle,
-  GHOST_kConsoleWindowStateHideForNonConsoleLaunch
+  GHOST_kConsoleWindowStateHideForNonConsoleLaunch,
+  /** Only report the state, change nothing. */
+  GHOST_kConsoleWindowStateQuery,
 };
 
 enum GHOST_TWindowOrder { GHOST_kWindowOrderTop = 0, GHOST_kWindowOrderBottom };

@@ -2534,25 +2534,71 @@ static void WM_OT_quit_blender(wmOperatorType *ot)
 
 #if defined(WIN32)
 
-static wmOperatorStatus wm_console_toggle_exec(bContext * /*C*/, wmOperator * /*op*/)
+enum {
+  CONSOLE_TOGGLE = 0,
+  CONSOLE_SHOW = 1,
+  CONSOLE_HIDE = 2,
+};
+
+static wmOperatorStatus wm_console_toggle_exec(bContext * /*C*/, wmOperator *op)
 {
   GHOST_ISystem *ghost_system = GHOST_ISystem::getSystem();
-  ghost_system->setConsoleWindowState(GHOST_kConsoleWindowStateToggle);
+  GHOST_TConsoleWindowState action = GHOST_kConsoleWindowStateToggle;
+  switch (RNA_enum_get(op->ptr, "mode")) {
+    case CONSOLE_SHOW:
+      action = GHOST_kConsoleWindowStateShow;
+      break;
+    case CONSOLE_HIDE:
+      action = GHOST_kConsoleWindowStateHide;
+      break;
+    default:
+      break;
+  }
+  ghost_system->setConsoleWindowState(action);
   return OPERATOR_FINISHED;
 }
 
 static void WM_OT_console_toggle(wmOperatorType *ot)
 {
+  static const EnumPropertyItem mode_items[] = {
+      {CONSOLE_TOGGLE,
+       "TOGGLE",
+       0,
+       "Toggle",
+       "Show the console if it is hidden, hide it otherwise"},
+      {CONSOLE_SHOW,
+       "SHOW",
+       0,
+       "Show",
+       "Show the console, does nothing if it is already visible (safe for scripts)"},
+      {CONSOLE_HIDE, "HIDE", 0, "Hide", "Hide the console, does nothing if it is already hidden"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   /* XXX Have to mark these for xgettext, as under linux they do not exists... */
   ot->name = CTX_N_(BLT_I18NCONTEXT_OPERATOR_DEFAULT, "Toggle System Console");
   ot->idname = "WM_OT_console_toggle";
-  ot->description = N_("Toggle System Console");
+  ot->description = N_(
+      "Toggle System Console. Use `bpy.app.is_console_visible()` to check the state first, or "
+      "the Show / Hide modes to avoid closing a console that is already open");
 
   ot->exec = wm_console_toggle_exec;
   ot->poll = WM_operator_winactive;
+
+  RNA_def_enum(ot->srna, "mode", mode_items, CONSOLE_TOGGLE, "Mode", "");
 }
 
 #endif
+
+bool WM_system_console_visible()
+{
+#if defined(WIN32)
+  GHOST_ISystem *ghost_system = GHOST_ISystem::getSystem();
+  return ghost_system && ghost_system->setConsoleWindowState(GHOST_kConsoleWindowStateQuery);
+#else
+  return false;
+#endif
+}
 
 /** \} */
 
