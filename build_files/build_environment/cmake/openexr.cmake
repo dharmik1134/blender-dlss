@@ -50,7 +50,10 @@ ExternalProject_Add(external_openexr
     ${PATCH_DIR}/openexr_deflate_cmake.diff && 
     ${PATCH_CMD} -p 1 -d 
     ${BUILD_DIR}/openexr/src/external_openexr <
-    ${PATCH_DIR}/openexr_python_link.diff
+    ${PATCH_DIR}/openexr_python_link.diff &&
+    ${PATCH_CMD} -p 1 -d
+    ${BUILD_DIR}/openexr/src/external_openexr <
+    ${PATCH_DIR}/openexr_windows_arm64_fasthuf.diff
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/openexr

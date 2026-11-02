@@ -1,0 +1,18 @@
+diff --git a/src/lib/OpenEXR/ImfFastHuf.cpp b/src/lib/OpenEXR/ImfFastHuf.cpp
+--- a/src/lib/OpenEXR/ImfFastHuf.cpp
++++ b/src/lib/OpenEXR/ImfFastHuf.cpp
+@@ -39,4 +39,4 @@
+-#    if defined(_M_IX86) || defined(_M_X64)
++#    if defined(_M_IX86) || defined(_M_X64) || defined(_M_ARM64)
+ #        define OPENEXR_IMF_ENABLE_FAST_HUF_DECODER
+ #    endif
+ #endif
+diff --git a/src/lib/OpenEXRCore/internal_huf.c b/src/lib/OpenEXRCore/internal_huf.c
+--- a/src/lib/OpenEXRCore/internal_huf.c
++++ b/src/lib/OpenEXRCore/internal_huf.c
+@@ -1582,4 +1582,4 @@ fasthuf_decode_enabled (void)
+-#    if defined(_M_IX86) || defined(_M_X64)
++#    if defined(_M_IX86) || defined(_M_X64) || defined(_M_ARM64)
+     return 1;
+ #    else
+     return 0;
