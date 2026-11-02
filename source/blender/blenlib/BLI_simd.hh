@@ -113,67 +113,33 @@ inline int get_fz(const uint32_t flag)
 #endif
 
 /**
- * Enable flush-to-zero and denormals-are-zero for the lifetime of the object, then restore the
- * previous state. This is the mode #BLI_task_scheduler_init leaves all threads in, so this is
- * mainly useful to check that code behaves the same in both modes.
+ * Enable or disable flush-to-zero and denormals-are-zero for the lifetime of the object, then
+ * restore the previous state.
  *
- * Does nothing on platforms where the control register is not accessible this way. Those use the
- * `set_fz` path above, which can not read back the original state.
+ * `_mm_getcsr()` and `_mm_setcsr()` are not used for the flags: they only handle the rounding
+ * mode, and on ARM64 both flags share the same FPCR bit. See the FIXMEs in `sse2neon.h`.
+ *
+ * Does nothing on platforms where the control register is not accessible this way. This is the
+ * implementation shared by #ScopedFlushToZero and #ScopedNoFlushToZero.
  */
-class ScopedFlushToZero {
+class FlushToZeroScope {
 /* Same platforms that use the `_mm_*` intrinsics for #SIMD_SET_FLUSH_TO_ZERO above. */
 #if defined(__x86_64__) || defined(_M_X64) || \
     ((defined(__aarch64__) || defined(_M_ARM64)) && defined(_MM_SET_FLUSH_ZERO_MODE))
-  unsigned int orig_csr_;
-
- public:
-  ScopedFlushToZero() : orig_csr_(_mm_getcsr())
-  {
-    SIMD_SET_FLUSH_TO_ZERO;
-  }
-
-  ~ScopedFlushToZero()
-  {
-    _mm_setcsr(orig_csr_);
-  }
-
-#endif
-};
-
-/**
- * Disable flush-to-zero and denormals-are-zero for the lifetime of the object, then restore the
- * previous state. This is the opposite of #ScopedFlushToZero.
- */
-class ScopedNoFlushToZero {
-#if defined(__x86_64__) || defined(_M_X64)
-  unsigned int orig_csr_;
-
- public:
-  ScopedNoFlushToZero() : orig_csr_(_mm_getcsr())
-  {
-    /* MXCSR: bit 15 is flush-to-zero, bit 6 is denormals-are-zero. */
-    _mm_setcsr(orig_csr_ & ~((1u << 15) | (1u << 6)));
-  }
-
-  ~ScopedNoFlushToZero()
-  {
-    _mm_setcsr(orig_csr_);
-  }
-#elif (defined(__aarch64__) || defined(_M_ARM64)) && defined(_MM_SET_FLUSH_ZERO_MODE)
   /* On ARM both modes share the same FPCR bit. Save and restore both for symmetry with
    * #SIMD_SET_FLUSH_TO_ZERO. */
   unsigned int orig_fz_;
   unsigned int orig_daz_;
 
  public:
-  ScopedNoFlushToZero()
+  explicit FlushToZeroScope(const bool enable)
       : orig_fz_(_MM_GET_FLUSH_ZERO_MODE()), orig_daz_(_MM_GET_DENORMALS_ZERO_MODE())
   {
-    _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_OFF);
-    _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_OFF);
+    _MM_SET_FLUSH_ZERO_MODE(enable ? _MM_FLUSH_ZERO_ON : _MM_FLUSH_ZERO_OFF);
+    _MM_SET_DENORMALS_ZERO_MODE(enable ? _MM_DENORMALS_ZERO_ON : _MM_DENORMALS_ZERO_OFF);
   }
 
-  ~ScopedNoFlushToZero()
+  ~FlushToZeroScope()
   {
     _MM_SET_FLUSH_ZERO_MODE(orig_fz_);
     _MM_SET_DENORMALS_ZERO_MODE(orig_daz_);
@@ -182,20 +148,43 @@ class ScopedNoFlushToZero {
   uint64_t orig_fpcr_;
 
  public:
-  ScopedNoFlushToZero()
+  explicit FlushToZeroScope(const bool enable)
   {
     __get_fpcr(orig_fpcr_);
-    __set_fpcr(orig_fpcr_ & ~(uint64_t(1) << _MM_FLUSH_ZERO_ON));
+    const uint64_t bit = uint64_t(1) << _MM_FLUSH_ZERO_ON;
+    __set_fpcr(enable ? (orig_fpcr_ | bit) : (orig_fpcr_ & ~bit));
   }
 
-  ~ScopedNoFlushToZero()
+  ~FlushToZeroScope()
   {
     __set_fpcr(orig_fpcr_);
   }
 #else
  public:
-  ScopedNoFlushToZero() = default;
+  explicit FlushToZeroScope(const bool /*enable*/) {}
 #endif
+
+  FlushToZeroScope(const FlushToZeroScope &) = delete;
+  FlushToZeroScope &operator=(const FlushToZeroScope &) = delete;
+};
+
+/**
+ * Enable flush-to-zero and denormals-are-zero for the lifetime of the object, then restore the
+ * previous state. This is the mode #BLI_task_scheduler_init leaves all threads in, so this is
+ * mainly useful to check that code behaves the same in both modes.
+ */
+class ScopedFlushToZero : public FlushToZeroScope {
+ public:
+  ScopedFlushToZero() : FlushToZeroScope(true) {}
+};
+
+/**
+ * Disable flush-to-zero and denormals-are-zero for the lifetime of the object, then restore the
+ * previous state. This is the opposite of #ScopedFlushToZero.
+ */
+class ScopedNoFlushToZero : public FlushToZeroScope {
+ public:
+  ScopedNoFlushToZero() : FlushToZeroScope(false) {}
 };
 
 }  // namespace blender
