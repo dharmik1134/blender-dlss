@@ -59,7 +59,9 @@ static int node_copy_local(bNodeTree &from_tree,
                            const bool do_user_count,
                            const float2 offset,
                            const bool snap_to_grid,
-                           ReportList *reports)
+                           const bool has_identical_interface,
+                           ReportList *reports,
+                           bContext *C)
 {
   node_select_paired(from_tree);
 
@@ -123,21 +125,67 @@ static int node_copy_local(bNodeTree &from_tree,
 
   remap_node_pairing(to_tree, node_map);
 
+  /* Remap the interface sockets of the #src_tree to interface sockets and proxy nodes in the
+   * #dst_tree. */
+  Map<const bNodeTreeInterfaceSocket *, bNodeTreeInterfaceSocket *> interface_map = {};
+  Map<const bNodeTreeInterfaceSocket *, MutableNodeAndSocket> proxy_map{};
+  if (!has_identical_interface) {
+    remap_pasted_interface(*C, from_tree, to_tree, offset, node_map, interface_map, proxy_map);
+  }
+
   /* Copy links between selected nodes. */
   for (bNodeLink &link : from_tree.links) {
     BLI_assert(link.tonode);
     BLI_assert(link.fromnode);
     if (link.tonode->is_selected() && link.fromnode->is_selected()) {
-      if (!node_map.contains(link.tonode) || !node_map.contains(link.fromnode)) {
-        /* If copying a node fails, skip copying their links. */
+      bNode *from_node{node_map.lookup_default(link.fromnode, nullptr)};
+      bNode *to_node{node_map.lookup_default(link.tonode, nullptr)};
+      bNodeSocket *from{};
+      bNodeSocket *to{};
+      /* For group intput and output nodes, check for entries in the #proxy_map, if there is one,
+       * use it, otherwise use the interface socket from the #interface_map. */
+      if (!has_identical_interface && link.fromnode->is_group_input()) {
+        const bNodeTreeInterfaceSocket *from_iface_sock =
+            bke::node_find_interface_input_by_identifier(from_tree, link.fromsock->identifier);
+        if (proxy_map.contains(from_iface_sock)) {
+          MutableNodeAndSocket &from_node_and_sock = proxy_map.lookup(from_iface_sock);
+          from_node = &from_node_and_sock.node;
+          from = from_node_and_sock.find_socket();
+        }
+        else {
+          BLI_assert(interface_map.contains(from_iface_sock));
+          const bNodeTreeInterfaceSocket *mapped_iface_sock = interface_map.lookup(
+              from_iface_sock);
+          from = bke::node_find_socket(
+              *from_node, SOCK_OUT, UString(mapped_iface_sock->identifier));
+        }
+      }
+      if (!has_identical_interface && link.tonode->is_group_output()) {
+        const bNodeTreeInterfaceSocket *to_iface_sock =
+            bke::node_find_interface_output_by_identifier(from_tree, link.tosock->identifier);
+        if (proxy_map.contains(to_iface_sock)) {
+          MutableNodeAndSocket &to_node_and_sock = proxy_map.lookup(to_iface_sock);
+          to_node = &to_node_and_sock.node;
+          to = to_node_and_sock.find_socket();
+        }
+        else {
+          BLI_assert(interface_map.contains(to_iface_sock));
+          const bNodeTreeInterfaceSocket *mapped_iface_sock = interface_map.lookup(to_iface_sock);
+          to = bke::node_find_socket(*to_node, SOCK_IN, UString(mapped_iface_sock->identifier));
+        }
+      }
+      /* If copying the nodes failed, skip copying their links */
+      if (!from_node || !to_node) {
         continue;
       };
-      bNode *from_node = node_map.lookup(link.fromnode);
-      bNode *to_node = node_map.lookup(link.tonode);
 
-      bNodeSocket *from = bke::node_find_socket(
-          *from_node, SOCK_OUT, link.fromsock->identifier_ustr());
-      bNodeSocket *to = bke::node_find_socket(*to_node, SOCK_IN, link.tosock->identifier_ustr());
+      /* If #from or #to are still nullptr, use the default behaviour. */
+      if (!from) {
+        from = bke::node_find_socket(*from_node, SOCK_OUT, link.fromsock->identifier_ustr());
+      }
+      if (!to) {
+        to = bke::node_find_socket(*to_node, SOCK_IN, link.tosock->identifier_ustr());
+      }
       if (!from || !to) {
         continue;
       }
@@ -189,7 +237,7 @@ static wmOperatorStatus node_clipboard_copy_exec(bContext *C, wmOperator *op)
   copy_tree->tree_interface.copy_data(node_tree->tree_interface, LIB_ID_COPY_DEFAULT);
 
   const int num_copied = node_copy_local(
-      *node_tree, *copy_tree, true, false, float2(0), false, op->reports);
+      *node_tree, *copy_tree, true, false, float2(0), false, true, op->reports, C);
   if (num_copied == 0) {
     return OPERATOR_CANCELLED;
   }
@@ -358,7 +406,7 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
 
   const bool snap_to_grid = CTX_data_scene(C)->toolsettings->snap_flag_node & SCE_SNAP;
   const int num_copied = node_copy_local(
-      *from_tree, *snode->edittree, false, true, offset, snap_to_grid, op->reports);
+      *from_tree, *to_tree, false, true, offset, snap_to_grid, false, op->reports, C);
   if (num_copied == 0) {
     /* Note: we don't return OPERATOR_CANCELLED here although the copy fails to avoid corrupting
      * the undo stack after merging two bmains. */

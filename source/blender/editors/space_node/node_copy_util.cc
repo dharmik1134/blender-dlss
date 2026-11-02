@@ -1299,6 +1299,152 @@ void connect_group_node_to_external_sockets(bNode &group_node,
     }
   }
 }
+/* Replace an interface socket by adding proxy nodes. */
+static std::pair<std::optional<MutableNodeAndSocket>, std::optional<MutableNodeAndSocket>>
+replace_interface_socket(bContext &C,
+                         bNodeTree &dst_tree,
+                         const bNodeTree &src_tree,
+                         const bNodeTreeInterfaceSocket &io_socket,
+                         float2 &input_location,
+                         float2 &output_location,
+                         Vector<AnimationBasePathChange> &anim_basepaths_for_dst_tree,
+                         Vector<AnimationBasePathChange> &anim_basepaths_for_src_tree)
+{
+  /* The source for inputs is the group node, for constant outputs is the group output node. */
+  const bool is_input = io_socket.flag & NODE_INTERFACE_SOCKET_INPUT;
+  Vector<AnimationBasePathChange> &anim_basepaths = is_input ? anim_basepaths_for_dst_tree :
+                                                               anim_basepaths_for_src_tree;
+
+  bNode *proxy_node = nullptr;
+  proxy_node = create_proxy_converter_node(
+      io_socket, src_tree, nullptr, C, dst_tree, anim_basepaths);
+
+  if (proxy_node) {
+    STRNCPY(proxy_node->label, io_socket.name().c_str());
+    const float width = (proxy_node->is_reroute() ? 0.0f : proxy_node->width);
+    const float height = (proxy_node->is_reroute() ? 0.0f : proxy_node->height);
+    if (is_input) {
+      proxy_node->location[0] = input_location.x - width;
+      proxy_node->location[1] = input_location.y;
+      input_location.y -= height + 20.0f;
+    }
+    else {
+      proxy_node->location[0] = output_location.x;
+      proxy_node->location[1] = output_location.y;
+      output_location.y -= height + 20.0f;
+    }
+    return find_proxy_node_sockets(*proxy_node);
+  }
+  else {
+    return {{}, {}};
+  }
+}
+
+void remap_pasted_interface(
+    bContext &C,
+    const bNodeTree &src_tree,
+    bNodeTree &dst_tree,
+    const float2 offset,
+    Map<const bNode *, bNode *> &node_map,
+    Map<const bNodeTreeInterfaceSocket *, bNodeTreeInterfaceSocket *> &interface_map,
+    Map<const bNodeTreeInterfaceSocket *, MutableNodeAndSocket> &proxy_map)
+{
+  const SocketLinkMap links_by_socket = get_links_by_to_socket(dst_tree);
+
+  /* Set location for proxy nodes, based on drawing order of interface items. */
+  float2 input_location = {offset}, output_location = {offset};
+  input_location.x -= 50;
+  output_location.x += 50;
+
+  Vector<const bNode *> nodes_vec;
+  for (const bNode *node : node_map.values()) {
+    nodes_vec.append(node);
+  }
+
+  if (const std::optional<Bounds<float2>> bounds = node_bounds(nodes_vec)) {
+    const Bounds<float2> loc_bounds = *node_location_bounds(nodes_vec);
+    /* Move outputs to the edge of copied nodes, which are centered at zero. */
+    input_location.x += -loc_bounds.size().x * 0.5f;
+    output_location.x += -loc_bounds.size().x * 0.5f + bounds->size().x;
+  }
+
+  /* Animdata paths for group sockets for copying animdata to proxy nodes. */
+  Vector<AnimationBasePathChange> anim_basepaths_for_dst_tree;
+  Vector<AnimationBasePathChange> anim_basepaths_for_src_tree;
+
+  /* Loop over mapped items based on the interface socket order. */
+  for (const bNodeTreeInterfaceItem *io_item : src_tree.interface_items()) {
+    if (io_item->item_type != NodeTreeInterfaceItemType::Socket) {
+      continue;
+    }
+
+    const bNodeTreeInterfaceSocket *io_socket =
+        bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(io_item);
+
+    /* Search the interface of #dst_tree for matching interface sockets. If one is found, save it
+     * in the #interface_map and skip the generation of proxy nodes. */
+    bool is_socket_mapped{false};
+    for (bNodeTreeInterfaceItem *dst_io_item : dst_tree.interface_items()) {
+      if (dst_io_item->item_type != NodeTreeInterfaceItemType::Socket) {
+        continue;
+      }
+      auto *dst_io_socket = bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(
+          dst_io_item);
+      if ((dst_io_socket->flag & NODE_INTERFACE_SOCKET_INPUT) !=
+          (io_socket->flag & NODE_INTERFACE_SOCKET_INPUT))
+      {
+        continue;
+      }
+      if (dst_io_socket->name() != io_socket->name()) {
+        continue;
+      }
+      if (UString(dst_io_socket->socket_type) != UString(io_socket->socket_type)) {
+        continue;
+      }
+      if (dst_io_socket->structure_type != io_socket->structure_type) {
+        continue;
+      }
+      interface_map.add_new(io_socket, dst_io_socket);
+      is_socket_mapped = true;
+      break;
+    }
+
+    /* If socket has been mapped onto an interface socket in the #dst_tree, no proxy nodes need to
+     * be generated. */
+    if (is_socket_mapped) {
+      continue;
+    }
+
+    auto internal_sockets = get_internal_group_links(src_tree, *io_socket, false);
+    if (internal_sockets.is_empty()) {
+      continue;
+    }
+
+    const auto [proxy_input, proxy_output] = replace_interface_socket(C,
+                                                                      dst_tree,
+                                                                      src_tree,
+                                                                      *io_socket,
+                                                                      input_location,
+                                                                      output_location,
+                                                                      anim_basepaths_for_dst_tree,
+                                                                      anim_basepaths_for_src_tree);
+
+    /* If either of these is invalid, don't add them to the #proxy_map. */
+    if (proxy_input && proxy_output) {
+      if (io_socket->flag & NODE_INTERFACE_SOCKET_INPUT) {
+        proxy_map.add(io_socket, proxy_output.value());
+      }
+      else {
+        proxy_map.add(io_socket, proxy_input.value());
+      }
+    }
+  }
+
+  BKE_animdata_copy_by_basepath(
+      *CTX_data_main(&C), dst_tree.id, dst_tree.id, anim_basepaths_for_dst_tree);
+  BKE_animdata_copy_by_basepath(
+      *CTX_data_main(&C), src_tree.id, dst_tree.id, anim_basepaths_for_src_tree);
+}
 
 struct NestedNodeRefIDGenerator {
  private:

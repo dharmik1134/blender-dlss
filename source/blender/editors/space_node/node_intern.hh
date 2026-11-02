@@ -811,6 +811,19 @@ InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
     const bNode *group_node = nullptr);
 
 /**
+ * Remap the group interface sockets of the #src_tree to the interface sockets of the #dst_tree or
+ * if no suitable socket exists, create a proxy converter node.
+ */
+void remap_pasted_interface(
+    bContext &C,
+    const bNodeTree &src_tree,
+    bNodeTree &dst_tree,
+    const float2 offset,
+    Map<const bNode *, bNode *> &node_map,
+    Map<const bNodeTreeInterfaceSocket *, bNodeTreeInterfaceSocket *> &interface_map,
+    Map<const bNodeTreeInterfaceSocket *, MutableNodeAndSocket> &proxy_map);
+
+/**
  * Connect the group node to external sockets in the interface mapping.
  * The group node must be in the same node tree as the mapped external sockets.
  */
