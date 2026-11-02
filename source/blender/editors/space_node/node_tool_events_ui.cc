@@ -19,6 +19,7 @@
 #include "DNA_array_utils.hh"
 #include "DNA_screen_types.h"
 #include "DNA_space_types.h"
+#include "DNA_userdef_types.h"
 
 #include "ED_undo.hh"
 
@@ -594,6 +595,9 @@ class ToolEventsView : public ui::AbstractTreeView {
 
 static bool tool_events_panel_poll(const bContext *C, PanelType * /*pt*/)
 {
+  if (!USER_EXPERIMENTAL_TEST(&U, use_modal_node_tools)) {
+    return false;
+  }
   const SpaceNode *snode = CTX_wm_space_node(C);
   if (!snode || !snode->edittree) {
     return false;

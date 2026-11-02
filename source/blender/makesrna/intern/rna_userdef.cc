@@ -261,6 +261,7 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 #  include "BLI_string_utf8.hh"
 #  include "BLI_string_utils.hh"
 
+#  include "DNA_node_types.h"
 #  include "DNA_object_types.h"
 #  include "DNA_screen_types.h"
 
@@ -275,7 +276,9 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 #  include "BKE_image.hh"
 #  include "BKE_image_gpu.hh"
 #  include "BKE_main.hh"
+#  include "BKE_main_invariants.hh"
 #  include "BKE_mesh_runtime.hh"
+#  include "BKE_node_tree_update.hh"
 #  include "BKE_object.hh"
 #  include "BKE_object_types.hh"
 #  include "BKE_paint.hh"
@@ -339,6 +342,28 @@ void rna_userdef_is_dirty_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA
 static void rna_userdef_ui_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
 {
   WM_main_add_notifier(NC_WINDOW, nullptr);
+}
+
+static void rna_experimental_use_modal_node_tools_update(Main *bmain,
+                                                         Scene * /*scene*/,
+                                                         PointerRNA * /*ptr*/)
+{
+  /* Update the availability of the Mouse Position node's "Changed" output. */
+  for (bNodeTree &ntree : bmain->nodetrees) {
+    if (ntree.type != NTREE_GEOMETRY) {
+      continue;
+    }
+    for (bNode &node : ntree.nodes) {
+      if (node.is_type("GeometryNodeToolMousePosition"_ustr)) {
+        BKE_ntree_update_tag_node_property(&ntree, &node);
+      }
+    }
+  }
+  BKE_main_ensure_invariants(*bmain);
+  WM_main_add_notifier(NC_NODE | NA_EDITED, nullptr);
+  WM_main_add_notifier(NC_WINDOW, nullptr);
+  /* Register node tools again, so that they start or stop running modally. */
+  WM_main_add_notifier(NC_NODE | ND_NODE_ASSET_DATA, nullptr);
 }
 
 static void rna_userdef_update(Main * /*bmain*/, Scene * /*scene*/, PointerRNA * /*ptr*/)
@@ -8087,6 +8112,13 @@ static void rna_def_userdef_experimental(BlenderRNA *brna)
   RNA_def_property_ui_text(
       prop, "Shader Node Previews", "Enables previews in the shader node editor");
   RNA_def_property_update(prop, 0, "rna_userdef_ui_update");
+
+  prop = RNA_def_property(srna, "use_modal_node_tools", PROP_BOOLEAN, PROP_NONE);
+  RNA_def_property_ui_text(prop,
+                           "Modal Node Tools",
+                           "Enables node tools that keep running and react to events, and the "
+                           "nodes that they use");
+  RNA_def_property_update(prop, 0, "rna_experimental_use_modal_node_tools_update");
 
   prop = RNA_def_property(srna, "use_remote_asset_libraries", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);

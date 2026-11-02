@@ -83,6 +83,13 @@ void search_link_ops_for_tool_node(GatherLinkSearchOpParams &params)
   }
 }
 
+void search_link_ops_for_modal_tool_node(GatherLinkSearchOpParams &params)
+{
+  if (USER_EXPERIMENTAL_TEST(&U, use_modal_node_tools)) {
+    search_link_ops_for_tool_node(params);
+  }
+}
+
 void node_geo_sdf_grid_error_not_levelset(GeoNodeExecParams &params)
 {
   params.error_message_add(

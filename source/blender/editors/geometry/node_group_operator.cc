@@ -350,6 +350,19 @@ static std::optional<StringRefNull> custom_idname_for_asset(const AssetRepresent
   return IDP_string_get(id_property);
 }
 
+/**
+ * Without the experimental option, modal node tools are registered like any other tool, so they
+ * run once. Since the flag is part of #OperatorTypeData::hash, changing the option registers them
+ * again.
+ */
+static GeometryNodeAssetTraitFlag flag_for_registration(GeometryNodeAssetTraitFlag flag)
+{
+  if (!USER_EXPERIMENTAL_TEST(&U, use_modal_node_tools)) {
+    flag &= ~(GEO_NODE_ASSET_MODAL | GEO_NODE_ASSET_MODAL_TIMER);
+  }
+  return flag;
+}
+
 std::optional<OperatorTypeData> OperatorTypeData::from_asset(
     const asset_system::AssetRepresentation &asset, RegistrationData::Errors &errors)
 {
@@ -375,7 +388,7 @@ std::optional<OperatorTypeData> OperatorTypeData::from_asset(
     errors_for_type.invalid_metadata = true;
     return std::nullopt;
   }
-  type_data.flag = GeometryNodeAssetTraitFlag(IDP_int_get(traits_flag));
+  type_data.flag = flag_for_registration(GeometryNodeAssetTraitFlag(IDP_int_get(traits_flag)));
   type_data.group_ref = asset.make_weak_reference();
 
   const IDProperty *properties = BKE_asset_metadata_idprop_find(&metadata, "properties");
@@ -436,7 +449,8 @@ std::optional<OperatorTypeData> OperatorTypeData::from_group(const bNodeTree &gr
   type_data.idname = std::move(*idname);
   type_data.custom_idname = *custom_idname;
   type_data.description = group.description ? group.description : "";
-  type_data.flag = GeometryNodeAssetTraitFlag(group.geometry_node_asset_traits->flag);
+  type_data.flag = flag_for_registration(
+      GeometryNodeAssetTraitFlag(group.geometry_node_asset_traits->flag));
   type_data.group_ref = OperatorTypeData::LocalRef{group.id.session_uid};
 
   type_data.asset_meta_data_properties =

@@ -52,6 +52,8 @@ bool check_tool_context_and_error(GeoNodeExecParams &params);
 const GeoNodesModalEventState *get_modal_event_state_or_error(GeoNodeExecParams &params,
                                                               GeometryNodeToolEventType type);
 void search_link_ops_for_tool_node(GatherLinkSearchOpParams &params);
+/** Like #search_link_ops_for_tool_node, for nodes that only work in modal node tools. */
+void search_link_ops_for_modal_tool_node(GatherLinkSearchOpParams &params);
 
 void node_geo_sdf_grid_error_not_levelset(GeoNodeExecParams &params);
 

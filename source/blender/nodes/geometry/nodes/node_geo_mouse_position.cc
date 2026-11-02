@@ -2,12 +2,19 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+#include "DNA_space_types.h"
+
+#include "NOD_socket_search_link.hh"
+
 #include "node_geometry_util.hh"
 
 namespace blender::nodes::node_geo_mouse_position_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
+  /* The "Changed" output depends on an experimental option that can change at run-time. */
+  b.node_or_null();
+
   b.add_output<decl::Int>("Mouse X"_ustr)
       .description("The region-space mouse X location, in pixels, increasing from 0 at the left");
   b.add_output<decl::Int>("Mouse Y"_ustr)
@@ -18,9 +25,25 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_output<decl::Int>("Region Height"_ustr)
       .description("The total Y size of the region in pixels");
   b.add_output<decl::Bool>("Changed"_ustr)
+      .available(USER_EXPERIMENTAL_TEST(&U, use_modal_node_tools))
       .description(
           "Whether the mouse moved since the last execution of a modal tool. A modal tool runs "
           "again automatically when the mouse moves");
+}
+
+static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
+{
+  if (params.space_node().node_tree_sub_type != SNODE_GEOMETRY_TOOL) {
+    return;
+  }
+  /* The static declaration is built before the preferences are loaded, so the "Changed" output's
+   * availability can't be used. */
+  if (USER_EXPERIMENTAL_TEST(&U, use_modal_node_tools)) {
+    search_link_ops_for_basic_node(params);
+  }
+  else {
+    search_filtered_link_ops_for_basic_node(params, {"Changed"_ustr});
+  }
 }
 
 static void node_geo_exec(GeoNodeExecParams params)
@@ -49,7 +72,7 @@ static void node_register()
   ntype.nclass = NODE_CLASS_INPUT;
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.gather_link_search_ops = search_link_ops_for_tool_node;
+  ntype.gather_link_search_ops = node_gather_link_search_ops;
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)
