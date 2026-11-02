@@ -345,6 +345,17 @@ elseif(ANDROID)
   # Creates `libblender.so`, loaded by SDLActivity from the APK, which then calls
   # the Android specific SDL main entry point in creator_android.cc.
   add_library(blender SHARED ${SRC})
+elseif(OHOS)
+  list(APPEND SRC
+    creator_ohos.cc
+  )
+  list(APPEND LIB
+    bf::dependencies::optional::sdl
+  )
+
+  # Creates `libblender.so`, loaded by SDLActivity from the HPK, which then calls
+  # the HarmonyOS specific SDL main entry point in creator_ohos.cc.
+  add_library(blender SHARED ${SRC})
 else()
   add_executable(blender ${EXETYPE} ${SRC})
   if(WITH_CPU_CHECK)
