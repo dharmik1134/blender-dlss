@@ -24,6 +24,7 @@
 #include "BKE_fcurve.hh"
 #include "BKE_global.hh"
 #include "BKE_grease_pencil.hh"
+#include "BKE_key.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
 #include "BKE_main_idmap.hh"
@@ -1357,6 +1358,32 @@ void GreasePencilChannel::change_datapoint_selection(const SelectionMode mode,
     }
     layer.tag_frames_map_changed();
   }
+}
+
+/* ===== ShapeKeyChannel Channel ===== */
+
+ShapeKeyChannel::ShapeKeyChannel(const PointerRNA &key_block_ptr,
+                                 const ParsedSourcePath source_rna_path,
+                                 const int sorting_priority)
+    : DataChannel(
+          key_block_ptr.data_as<KeyBlock>()->name, DataChannelType::SHAPE_KEY, source_rna_path)
+{
+  this->source_set(key_block_ptr);
+  this->sorting_priority_ = sorting_priority;
+}
+
+void ShapeKeyChannel::gather_channeldata()
+{
+  PRF_scope_with_name("ed::animfilter::ShapeKeyChannel::gather_channeldata",
+                      ProfileCategory::Editor);
+
+  /* TODO */
+}
+
+void ShapeKeyChannel::change_datapoint_selection(const SelectionMode mode,
+                                                 const Bounds<float> range)
+{
+  /* TODO */
 }
 
 /* ===== ChannelTagStack ======= */

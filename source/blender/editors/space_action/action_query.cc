@@ -25,6 +25,9 @@ static void collect_data_channels(const bContext &C,
     /* The Action editor has its own way to gather channels. */
     collect_action_editor_channels(C, arena);
   }
+  else if (dopesheet_mode == SACTCONT_SHAPEKEY) {
+    collect_shape_key_editor_channels(C, arena);
+  }
   else {
     collect_animation_channels(C, arena);
   }

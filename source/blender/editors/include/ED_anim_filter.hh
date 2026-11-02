@@ -667,6 +667,7 @@ enum DataChannelFlags {
 enum class DataChannelType {
   FCURVE,
   GREASE_PENCIL,
+  SHAPE_KEY,
 };
 
 /* Stream operators for debug printing to std::cout. */
@@ -740,6 +741,19 @@ class GreasePencilChannel : public DataChannel {
   GreasePencilChannel(const PointerRNA &gp_layer_ptr,
                       ParsedSourcePath source_rna_path,
                       int sorting_priority);
+
+  void change_datapoint_selection(SelectionMode mode,
+                                  Bounds<float> range = {-INFINITY, INFINITY}) override;
+
+ protected:
+  void gather_channeldata() override;
+};
+
+class ShapeKeyChannel : public DataChannel {
+ public:
+  ShapeKeyChannel(const PointerRNA &key_block_ptr,
+                  ParsedSourcePath source_rna_path,
+                  int sorting_priority);
 
   void change_datapoint_selection(SelectionMode mode,
                                   Bounds<float> range = {-INFINITY, INFINITY}) override;
@@ -881,6 +895,11 @@ class ChannelArena {
  * `get_filters`.
  */
 void collect_action_editor_channels(const bContext &C, ChannelArena &arena);
+
+/**
+ * TODO: document. */
+void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena);
+
 /**
  * Collect all channels in the given context, for Dope Sheet and Graph Editor.
  *

@@ -30,6 +30,7 @@
 #include "BKE_anim_data.hh"
 #include "BKE_context.hh"
 #include "BKE_grease_pencil.hh"
+#include "BKE_key.hh"
 #include "BKE_main.hh"
 #include "BKE_material.hh"
 #include "BKE_modifier.hh"
@@ -734,6 +735,102 @@ void collect_action_editor_channels(const bContext &C, ChannelArena &arena)
 
   Main *bmain = CTX_data_main(&C);
   collect_action_channels(*bmain, action, arena, &active_object->id);
+}
+
+/**
+ * Collect all the shape key channels from the given key datablock.
+ *
+ * TODO: document.
+ *
+ * /param parent_id: the ID that owns the shape key data.  Needed because the shape key data is an
+ * embedded ID, so we need to include the parent.
+ */
+static void collect_shape_key_channels(Main &bmain,
+                                       ChannelArena &arena,
+                                       ID &parent_id,
+                                       Key &key_datablock)
+{
+  using namespace animrig;
+  PRF_scope_with_name("ed::animfilter::collect_shape_key_channels", ProfileCategory::Editor);
+
+  // animrig::Action *action = nullptr;
+  // if (key_datablock.adt) {
+  //   action = &key_datablock.adt->action->wrap();
+  // }
+
+  ChannelTagStack tags;
+  assert_tag_count(tags);
+
+  ChannelSourcingContext ctx(arena);
+
+  Vector<rna_path::Item> rna_path_items;
+
+  /* Start building the RNA path from the Key datablock's parent. */
+  PointerRNA parent_ptr = RNA_id_pointer_create(&parent_id);
+  tags.push({ChannelTagType::ID, parent_id.name + 2, parent_ptr, ParsedRNAPathRef()});
+
+  /* Shape key embedded ID. */
+  PointerRNA key_datablock_ptr = RNA_id_pointer_create(&key_datablock.id);
+  rna_path_items.append(rna_path::Member{UString("shape_keys")});
+  tags.push({ChannelTagType::SHAPE_KEY,
+             key_datablock.id.name + 2,
+             parent_ptr,
+             ParsedRNAPathRef(rna_path_items)});
+
+  /* Shape key list. */
+  rna_path_items.append(rna_path::Member{UString("key_blocks")});
+
+  /* Loop over the actual shape keys within the list, skipping the basis. */
+  int sorting_priority = 0;
+  for (KeyBlock &key_block : key_datablock.block) {
+    if (&key_block == key_datablock.refkey) {
+      /* Skip the basis key. */
+      continue;
+    }
+
+    rna_path_items.append(rna_path::LookupKey{UString(key_block.name)});
+
+    PointerRNA key_block_ptr = RNA_pointer_create_with_parent(
+        key_datablock_ptr, RNA_ShapeKey, &key_block);
+    ShapeKeyChannel *channel = arena.allocate_data_channel<ShapeKeyChannel>(
+        key_block_ptr, ParsedRNAPathRef(rna_path_items), sorting_priority);
+    channel->tags().set(tags.snapshot());
+
+    /* Pop the layer off the tags & RNA path. */
+    rna_path_items.pop_last();
+
+    sorting_priority++;
+  }
+
+  /* Pop the Action off the tags. */
+  tags.pop();
+  rna_path_items.pop_last();
+  tags.pop();
+  rna_path_items.pop_last();
+  BLI_assert(tags.is_empty());
+  BLI_assert(rna_path_items.is_empty());
+}
+
+void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
+{
+  /* The shape key animation editor only shows the shape keys of the active Object. */
+  Object *active_object = CTX_data_active_object(&C);
+  if (!active_object) {
+    return;
+  }
+
+  /* Note: only relative shape keys are relevant to the animation editors. */
+  Key *active_key_datablock = BKE_key_from_object(active_object);
+  if (!active_key_datablock || active_key_datablock->type != ShapekeyContainerType::KEY_RELATIVE) {
+    return;
+  }
+
+  /* If we found shape keys, it shouldn't be possible for
+   * the object to have no data. */
+  BLI_assert(active_object->data != nullptr);
+
+  Main *bmain = CTX_data_main(&C);
+  collect_shape_key_channels(*bmain, arena, *active_object->data, *active_key_datablock);
 }
 
 void collect_animation_channels(const bContext &C, ChannelArena &arena)
