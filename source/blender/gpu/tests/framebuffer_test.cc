@@ -685,6 +685,20 @@ static void test_framebuffer_subpass_input_prepass_feedback()
 {
   using namespace gpu::shader;
 
+  if (GPU_backend_get_type() == GPU_BACKEND_METAL) {
+    /* Skipped on Metal.
+     *
+     * This test mimics EEVEE's `Prepass::end_sync`, which marks `prepass_normal_tx` /
+     * `object_id_tx` as `GPU_ATTACHMENT_READ` and samples them from the `hide_from_raycast` sub.
+     *
+     * On Apple GPUs a color attachment write stays in tile memory and is not visible to a sampler
+     * within the same render pass.
+     */
+    GTEST_SKIP()
+        << "Metal keeps the attachment write in tile memory; a same-scope sample of a READ-marked "
+           "attachment reads 0.";
+  }
+
   GPU_render_begin();
 
   const int2 size(1, 1);
