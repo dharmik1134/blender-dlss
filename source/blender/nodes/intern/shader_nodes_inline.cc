@@ -872,7 +872,8 @@ class ShaderNodesInliner {
     const std::optional<PrimitiveSocketValue> iterations_value_opt =
         iterations_socket_value->to_primitive(*iterations_input->typeinfo);
     if (!iterations_value_opt) {
-      this->add_dynamic_repeat_zone_iterations_error(repeat_input_node);
+      this->report_required_constant_input_or_backtrack(
+          repeat_input_node, TIP_("Iterations input has to be a constant value"));
     }
     const int iterations = iterations_value_opt.has_value() ?
                                std::get<int>(iterations_value_opt->value) :
