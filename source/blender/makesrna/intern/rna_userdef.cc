@@ -278,6 +278,7 @@ static const EnumPropertyItem rna_enum_preferences_extension_repo_source_type_it
 #  include "BKE_main.hh"
 #  include "BKE_main_invariants.hh"
 #  include "BKE_mesh_runtime.hh"
+#  include "BKE_node_runtime.hh"
 #  include "BKE_node_tree_update.hh"
 #  include "BKE_object.hh"
 #  include "BKE_object_types.hh"
