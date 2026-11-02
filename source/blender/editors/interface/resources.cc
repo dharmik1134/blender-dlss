@@ -1088,29 +1088,6 @@ const uchar *get_color_ptr(const bTheme *btheme, int spacetype, int colorid)
   return cp;
 }
 
-void init_default()
-{
-  /* We search for the theme with the default name. */
-  bTheme *btheme = static_cast<bTheme *>(
-      BLI_findstring(&U.themes, U_theme_default.name, offsetof(bTheme, name)));
-  if (btheme == nullptr) {
-    btheme = MEM_new_zeroed<bTheme>(__func__);
-    STRNCPY_UTF8(btheme->name, U_theme_default.name);
-    BLI_addhead(&U.themes, btheme);
-  }
-
-  /* Must be first, see `U.themes` docstring. */
-  BLI_listbase_rotate_first(&U.themes, btheme);
-
-  U.active_theme_dark = btheme;
-
-  theme_set(0, 0); /* make sure the global used in this file is set */
-
-  const int active_theme_area = btheme->active_theme_area;
-  MEMCPY_STRUCT_AFTER(btheme, &U_theme_default, name);
-  btheme->active_theme_area = active_theme_area;
-}
-
 void theme_set(int spacetype, int regionid)
 {
   const bTheme &theme = bke::theme::active_get();

@@ -3274,19 +3274,6 @@ void widgetbase_draw_cache_begin();
 void widgetbase_draw_cache_flush();
 void widgetbase_draw_cache_end();
 
-/* Use for resetting the theme. */
-namespace theme {
-
-/**
- * Initialize default theme.
- *
- * \note When you add new colors, created & saved themes need initialized
- * use function below, #init_userdef_do_versions.
- */
-void init_default();
-
-}  // namespace theme
-
 void interface_tag_script_reload();
 
 /** Special drawing for toolbar, mainly workarounds for inflexible icon sizing. */

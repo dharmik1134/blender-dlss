@@ -56,37 +56,6 @@
 namespace blender {
 
 /* -------------------------------------------------------------------- */
-/** \name Theme Operators
- * \{ */
-
-static wmOperatorStatus preferences_reset_default_ui_style_exec(bContext *C, wmOperator * /*op*/)
-{
-  Main *bmain = CTX_data_main(C);
-  ui::theme::init_default();
-  ui::style_init_default();
-  WM_reinit_gizmomap_all(bmain);
-  WM_event_add_notifier(C, NC_WINDOW, nullptr);
-  U.runtime.is_dirty = true;
-  return OPERATOR_FINISHED;
-}
-
-static void PREFERENCES_OT_reset_default_ui_style(wmOperatorType *ot)
-{
-  /* identifiers */
-  ot->name = "Reset to Default UI Style";
-  ot->idname = "PREFERENCES_OT_reset_default_ui_style";
-  ot->description = "Reset the interface font style to its default settings";
-
-  /* callbacks */
-  ot->exec = preferences_reset_default_ui_style_exec;
-
-  /* flags */
-  ot->flag = OPTYPE_REGISTER;
-}
-
-/** \} */
-
-/* -------------------------------------------------------------------- */
 /** \name Add Auto-Execution Path Operator
  * \{ */
 
@@ -1273,8 +1242,6 @@ void PREFERENCES_OT_clear_filter(wmOperatorType *ot)
 
 void ED_operatortypes_userpref()
 {
-  WM_operatortype_append(PREFERENCES_OT_reset_default_ui_style);
-
   WM_operatortype_append(PREFERENCES_OT_autoexec_path_add);
   WM_operatortype_append(PREFERENCES_OT_autoexec_path_remove);
 

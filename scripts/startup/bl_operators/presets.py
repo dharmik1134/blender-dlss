@@ -732,12 +732,6 @@ class SetPresetInterfaceTheme(Operator):
         if self.force_reset and not is_new:
             context.preferences.active_theme.reset_to_baseline()
 
-        # Unlike the colors, the font style (`UserDef.ui_styles`) is shared by every theme, so it
-        # can't be kept along with the rest of the theme's live edits. It always has to be reset
-        # and re-loaded from the preset becoming active, otherwise the previous theme's style
-        # would stay behind (e.g. the light theme's panel title shadow, on the dark theme).
-        bpy.ops.preferences.reset_default_ui_style()
-
         rna_map = preset_class.preset_xml_map
         if not (is_new or self.force_reset):
             rna_map = tuple(item for item in rna_map if item[0] != "preferences.active_theme")
@@ -770,8 +764,6 @@ class ResetTheme(Operator):
             return bpy.ops.preferences.reset_default_theme()
 
         context.preferences.active_theme.reset_to_baseline()
-        # Reset font style as well to allow resetting the default dark theme too.
-        bpy.ops.preferences.reset_default_ui_style()
 
         import _rna_xml as rna_xml
         preset_class = bpy.types.USERPREF_MT_interface_theme_presets
@@ -814,7 +806,6 @@ class ResetDefaultTheme(Operator):
             self.report({'ERROR'}, "Could not find the built-in theme preset")
             return {'CANCELLED'}
 
-        # The font style is reset and re-loaded by the operator below in any case.
         return bpy.ops.wm.interface_theme_preset_set(
             filepath=filepath,
             menu_idname="USERPREF_MT_interface_theme_presets",
