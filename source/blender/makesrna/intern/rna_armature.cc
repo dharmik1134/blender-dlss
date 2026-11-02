@@ -1394,6 +1394,25 @@ static void rna_def_bone_common(StructRNA *srna, int editbone)
       {0, nullptr, 0, nullptr, nullptr},
   };
 
+  static const EnumPropertyItem prop_in_front_mode_items[] = {
+      {BONE_IN_FRONT_FOLLOW_ARMATURE,
+       "FOLLOW_ARMATURE",
+       0,
+       "Follow Armature",
+       "Display the bone in front when the armature object is displayed in front (default)"},
+      {BONE_IN_FRONT_ALWAYS_ON,
+       "ALWAYS_ON",
+       0,
+       "Always On",
+       "Always display the bone in front of other objects"},
+      {BONE_IN_FRONT_ALWAYS_OFF,
+       "ALWAYS_OFF",
+       0,
+       "Always Off",
+       "Never display the bone in front of other objects"},
+      {0, nullptr, 0, nullptr, nullptr},
+  };
+
   PropertyRNA *prop;
 
   /* strings */
@@ -1423,6 +1442,13 @@ static void rna_def_bone_common(StructRNA *srna, int editbone)
   RNA_def_property_enum_sdna(prop, nullptr, "drawtype");
   RNA_def_property_enum_items(prop, prop_drawtype_items);
   RNA_def_property_ui_text(prop, "Display Type", "");
+  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
+  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
+
+  prop = RNA_def_property(srna, "in_front_mode", PROP_ENUM, PROP_NONE);
+  RNA_def_property_enum_sdna(prop, nullptr, "in_front_mode");
+  RNA_def_property_enum_items(prop, prop_in_front_mode_items);
+  RNA_def_property_ui_text(prop, "In Front", "Make the bone display in front of other objects");
   RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
   RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
 
@@ -1486,15 +1512,6 @@ static void rna_def_bone_common(StructRNA *srna, int editbone)
       "Bone is always displayed in wireframe regardless of viewport shading mode "
       "(useful for non-obstructive custom bone shapes)");
   RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
-
-  prop = RNA_def_property(srna, "show_in_front", PROP_BOOLEAN, PROP_NONE);
-  RNA_def_property_boolean_sdna(prop, nullptr, "flag", BONE_DRAW_IN_FRONT);
-  RNA_def_property_ui_text(
-      prop,
-      "In Front",
-      "Always draw this bone in front, independent of the Armature's In Front setting");
-  RNA_def_property_update(prop, 0, "rna_Armature_redraw_data");
-  RNA_def_property_flag(prop, PROP_LIB_EXCEPTION);
 
   /* XXX: use_cyclic_offset is deprecated in 2.5. May/may not return */
   prop = RNA_def_property(srna, "use_cyclic_offset", PROP_BOOLEAN, PROP_NONE);
