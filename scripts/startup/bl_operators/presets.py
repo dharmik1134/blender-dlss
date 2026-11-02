@@ -844,7 +844,7 @@ class RemovePresetInterfaceTheme(AddPresetBase, Operator):
     def invoke(self, context, event):
         filepath = context.preferences.active_theme.filepath
         if (not filepath) or _is_path_readonly(filepath):
-            self.report({'ERROR'}, "Built-in themes cannot be removed")
+            self.report({'ERROR'}, "Built-in themes and extension themes cannot be removed")
             return {'CANCELLED'}
 
         return context.window_manager.invoke_confirm(self, event, title="Remove Custom Theme", confirm_text="Delete")
@@ -874,7 +874,7 @@ class SavePresetInterfaceTheme(AddPresetBase, Operator):
         import _rna_xml as rna_xml
         filepath = context.preferences.active_theme.filepath
         if (not filepath) or _is_path_readonly(filepath):
-            self.report({'ERROR'}, "Built-in themes cannot be overwritten")
+            self.report({'ERROR'}, "Built-in themes and extension themes cannot be overwritten")
             return {'CANCELLED'}
 
         preset_menu_class = getattr(bpy.types, self.preset_menu)
@@ -893,7 +893,7 @@ class SavePresetInterfaceTheme(AddPresetBase, Operator):
     def invoke(self, context, event):
         filepath = context.preferences.active_theme.filepath
         if (not filepath) or _is_path_readonly(filepath):
-            self.report({'ERROR'}, "Built-in themes cannot be overwritten")
+            self.report({'ERROR'}, "Built-in themes and extension themes cannot be overwritten")
             return {'CANCELLED'}
 
         return context.window_manager.invoke_confirm(self, event, title="Overwrite Custom Theme?", confirm_text="Save")
