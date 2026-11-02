@@ -11180,7 +11180,7 @@ void GHOST_SystemWayland::dbus_watcher_start(const bool watch_cursor_size)
         if (!value_uint) {
           return;
         }
-        if (dbus_.color_scheme.exchange(*value_uint) == *value_uint) {
+        if (dbus_.color_scheme.exchange(GHOST_TColorScheme(*value_uint)) == *value_uint) {
           return;
         }
         CLOG_INFO(&LOG, "XDG: color-scheme changed: %u", *value_uint);
