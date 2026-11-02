@@ -171,3 +171,7 @@ endif()
 if(WITH_CPU_CHECK)
   add_subdirectory(cpucheck)
 endif()
+
+if(WITH_CURL)
+  add_subdirectory(net)
+endif()
