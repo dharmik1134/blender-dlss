@@ -123,6 +123,6 @@ extern char build_system[];
 
 }  // namespace blender
 
-#ifdef __ANDROID__
+#if defined(__ANDROID__) || defined(__OHOS__)
 int creator_main(int argc, const char **argv);
 #endif

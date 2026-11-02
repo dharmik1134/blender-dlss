@@ -327,9 +327,9 @@ extern "C" int GHOST_HACK_getFirstFile(char buf[]);
  * - run #WM_main() event loop,
  *   or exit immediately when running in background-mode.
  */
-#ifdef __ANDROID__
-/* On Android, the creator entry point is defined in creator_android.cc, handled by SDL_main
- * and called by the Android BlenderActivity (subclass of SDLActivity). */
+#if defined(__ANDROID__) || defined(__OHOS__)
+/* On Android and HarmonyOS, the creator entry point is defined in creator_android.cc or creator_ohos.cc,
+ * handled by SDL_main and called by the Android BlenderActivity (subclass of SDLActivity). */
 int creator_main(int argc, const char **argv)
 {
 #else
