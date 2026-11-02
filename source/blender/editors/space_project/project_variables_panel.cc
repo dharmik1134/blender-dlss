@@ -96,6 +96,7 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
     }
 
     BLI_assert_unreachable();
+    return "";
   }
 
   void build_row(ui::Layout &row) override
@@ -225,6 +226,7 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
     }
 
     BLI_assert_unreachable();
+    return "";
   }
 
   PointerRNA rna_pointer_for_custom_variable()
