@@ -130,6 +130,7 @@ enum class Diag {
   ConditionAttributeNotChecked,
   ConditionAttributeNotOnResource,
   ConditionAttributeUnsupported,
+  ConditionAttributeNotConstant,
 
   CompilationConstantRedefinition,
   CompilationConstantPreviousDecl,
@@ -137,6 +138,7 @@ enum class Diag {
   ConstexprDivisionByZero,
   ConstexprGlobalNonStatic,
   ConstexprIfConditionNotConstexpr,
+  ConstexprIntegerOverflow,
   ConstexprMemberNonStatic,
   ConstexprShiftNegative,
   ConstexprShiftTooLarge,
@@ -164,6 +166,8 @@ enum class Diag {
   ExpectedResourceOfEitherType,
   ExpectedResourceOfType,
   ExpectedResourceTableInitializer,
+  ExpectedResourceConst,
+  ExpectedResourceNonConst,
 
   ExpectedComputeShaderEntryPoint,
   ExpectedFragmentShaderEntryPoint,
@@ -241,6 +245,7 @@ enum class Diag {
   ReferenceTypeMismatch,
   ReferenceVariableRequiresInitializer,
 
+  ResourceAttributesIncompatibleEntryPoint,
   ResourceAttributesOnlyOnEntryPointArgs,
   ResourceTableConstructorNotAllowed,
   ResourceTableMustBeReference,
@@ -359,6 +364,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Non-static global variable cannot be constexpr; did you intend to make it static?";
     case Diag::ConstexprIfConditionNotConstexpr:
       return "Constexpr if condition is not a constant expression";
+    case Diag::ConstexprIntegerOverflow:
+      return "Integer overflow during constexpr evaluation";
     case Diag::ConstexprMemberNonStatic:
       return "Non-static data member cannot be constexpr; did you intend to make it static?";
     case Diag::ConstexprShiftNegative:
@@ -407,6 +414,10 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Expected resource of type '{}' but got '{}'";
     case Diag::ExpectedResourceTableInitializer:
       return "Expected resource table initializer";
+    case Diag::ExpectedResourceConst:
+      return "Input resource must to be declared as const";
+    case Diag::ExpectedResourceNonConst:
+      return "Output resource must to be declared as mutable";
     case Diag::ExpectedScalarInitializer:
       return "Excess elements in scalar initializer";
     case Diag::ExpectedVertexShaderEntryPoint:
@@ -457,15 +468,19 @@ static inline std::string_view diagnostic_message_get(Diag diag)
     case Diag::MissingParameterForCall:
       return "Missing parameter for call to '{}'";
     case Diag::ConditionAttributeDeclaredHere:
-      return "Condition declared here";
+      return "Unmatched condition declared here";
     case Diag::ConditionAttributeMultiple:
       return "Only one condition attribute is allowed";
     case Diag::ConditionAttributeNotChecked:
-      return "Access to conditional resource '{}' is not guarded by any static check";
+      return "Access to conditional resource '{}' needs to have matching 'static_branch' "
+             "condition";
     case Diag::ConditionAttributeNotOnResource:
       return "Condition attribute is only allowed on resources declaration";
     case Diag::ConditionAttributeUnsupported:
       return "Condition attribute is not compatible with resource type '{}'";
+    case Diag::ConditionAttributeNotConstant:
+      return "Condition attribute references '{}' which is neither constexpr nor a compilation "
+             "constant";
     case Diag::CompilationConstantRedefinition:
       return "Redefinition of compilation constant '{}'";
     case Diag::CompilationConstantPreviousDecl:
@@ -539,6 +554,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Reference to type '{}' cannot bind to a value of unrelated type '{}'";
     case Diag::ReferenceVariableRequiresInitializer:
       return "Declaration of reference variable '{}' requires an initializer";
+    case Diag::ResourceAttributesIncompatibleEntryPoint:
+      return "Argument '{}' has type '{}' which is not compatible with '{}' entry point";
     case Diag::ResourceAttributesOnlyOnEntryPointArgs:
       return "Resource attributes are only supported on entry point arguments";
     case Diag::ResourceOutOfClassDeclaration:

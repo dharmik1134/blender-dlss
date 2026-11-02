@@ -51,6 +51,7 @@
 #include "SEQ_prefetch.hh"
 #include "SEQ_relations.hh"
 #include "SEQ_render.hh"
+#include "SEQ_scene_strip.hh"
 #include "SEQ_select.hh"
 #include "SEQ_sequencer.hh"
 #include "SEQ_thumbnail_cache.hh"
@@ -87,6 +88,7 @@
 #include "sequencer_intern.hh"
 #include <cstddef>
 #include <fmt/format.h>
+#include <utility>
 
 namespace blender::ed::vse {
 
@@ -382,7 +384,7 @@ bool is_scene_time_sync_needed(const bContext &C)
   if ((workspace->flags & WORKSPACE_SYNC_SCENE_TIME) == 0) {
     return false;
   }
-  SpaceSeq *sseq = CTX_wm_space_seq(&C);
+  const SpaceSeq *sseq = CTX_wm_space_seq(&C);
   SpaceProperties *sprop = CTX_wm_space_properties(&C);
   if (!sseq && !sprop) {
     /* We only want to start syncing the time when we're in a sequence editor,
@@ -391,6 +393,21 @@ bool is_scene_time_sync_needed(const bContext &C)
     return false;
   }
   return true;
+}
+
+bool is_scene_frame_range_from_strip_needed(const bContext &C)
+{
+  const WorkSpace *workspace = CTX_wm_workspace(&C);
+  if (!workspace || !workspace->sequencer_scene) {
+    return false;
+  }
+  if ((workspace->flags & WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK) == 0) {
+    return false;
+  }
+  const SpaceSeq *sseq = CTX_wm_space_seq(&C);
+  /* Strip frame range playback should be triggered from all editors except the video
+   * sequencer. */
+  return sseq == nullptr;
 }
 
 static Scene *get_sequencer_scene_for_time_sync(const bContext &C)
@@ -412,32 +429,35 @@ static Scene *get_sequencer_scene_for_time_sync(const bContext &C)
   return nullptr;
 }
 
-const Strip *get_scene_strip_for_time_sync(const Scene *sequencer_scene)
+std::optional<ScenePlaybackRange> get_scene_strip_frame_range(const bContext &C)
 {
-  const Editing *ed = seq::editing_get(sequencer_scene);
-  if (!ed) {
-    return nullptr;
+  const WorkSpace *workspace = CTX_wm_workspace(&C);
+  if (workspace == nullptr) {
+    return std::nullopt;
   }
-  ListBaseT<Strip> *seqbase = seq::active_seqbase_get(ed);
-  const ListBaseT<SeqTimelineChannel> *channels = seq::channels_displayed_get(ed);
-  VectorSet<Strip *> query_strips = seq::query_strips_recursive_at_frame(
-      sequencer_scene, seqbase, sequencer_scene->r.cfra);
-  /* Ignore effect strips, sound strips and muted strips. */
-  query_strips.remove_if([&](const Strip *strip) {
-    return strip->is_effect() || strip->type == STRIP_TYPE_SOUND ||
-           seq::render_is_muted(channels, strip);
-  });
-  Vector<Strip *> strips = query_strips.extract_vector();
-  /* Sort strips by channel. */
-  std::ranges::sort(strips,
-                    [](const Strip *a, const Strip *b) { return a->channel > b->channel; });
-  /* Get the top-most scene strip. */
-  for (const Strip *strip : strips) {
-    if (strip->type == STRIP_TYPE_SCENE) {
-      return strip;
+  const Scene *sequencer_scene = workspace->sequencer_scene;
+  if (!sequencer_scene) {
+    return std::nullopt;
+  }
+  return seq::scene_strip_frame_range_get(sequencer_scene);
+}
+
+void sync_sequencer_scene_strip_range(Main *bmain, WorkSpace *workspace)
+{
+  const bool use_scene_strip_range = (workspace->flags &
+                                      WORKSPACE_USE_STRIP_SCENE_RANGE_FOR_PLAYBACK) != 0;
+
+  /* Start from a clean state. */
+  for (Scene &scene : bmain->scenes) {
+    if (scene.ed && scene.ed->runtime) {
+      scene.ed->runtime->use_scene_strip_range = false;
     }
   }
-  return nullptr;
+
+  Scene *sequencer_scene = workspace->sequencer_scene;
+  if (sequencer_scene && sequencer_scene->ed && sequencer_scene->ed->runtime) {
+    sequencer_scene->ed->runtime->use_scene_strip_range = use_scene_strip_range;
+  }
 }
 
 void sync_active_scene_and_time_with_scene_strip(bContext &C)
@@ -448,7 +468,7 @@ void sync_active_scene_and_time_with_scene_strip(bContext &C)
   }
 
   wmWindow *win = CTX_wm_window(&C);
-  const Strip *scene_strip = get_scene_strip_for_time_sync(sequencer_scene);
+  const Strip *scene_strip = seq::scene_strip_for_time_sync_get(sequencer_scene);
   if (!scene_strip || !scene_strip->scene) {
     /* No scene strip with scene found. Switch to pinned scene. */
     Main *bmain = CTX_data_main(&C);
@@ -3410,7 +3430,7 @@ static wmOperatorStatus sequencer_meta_make_exec(bContext *C, wmOperator * /*op*
 
   const int channel = active_strip ? active_strip->channel : channel_max;
   strip_meta->channel_set(channel);
-  BLI_strncpy_utf8(strip_meta->name + 2, DATA_("MetaStrip"), sizeof(strip_meta->name) - 2);
+  STRNCPY_UTF8(MutableCStr(strip_meta->name).drop_front(2), DATA_("MetaStrip"));
   seq::strip_unique_name_set(scene, &ed->seqbase, strip_meta);
   strip_meta->start = meta_start_frame;
   strip_meta->content_length_set(meta_end_frame - meta_start_frame);
@@ -4079,24 +4099,18 @@ static wmOperatorStatus sequencer_change_path_exec(bContext *C, wmOperator *op)
       }
       char ext[FILE_MAX];
       char filename_stripped[FILE_MAX];
-      BLI_path_split_file_part(range.filepath, filename_stripped, sizeof(filename_stripped));
-      BLI_path_frame_strip(filename_stripped, ext, sizeof(ext));
+      BLI_path_split_file_part(range.filepath, filename_stripped);
+      BLI_path_frame_strip(filename_stripped, ext);
 
       if (use_placeholders) {
         for (const int i : IndexRange::from_begin_end(range.offset, range.max_framenr + 1)) {
-          frame_filename_set(
-              se->filename, sizeof(se->filename), filename_stripped, i, numdigits, ext);
+          frame_filename_set(se->filename, filename_stripped, i, numdigits, ext);
           se++;
         }
       }
       else {
         for (ImageFrame &frame : range.frames) {
-          frame_filename_set(se->filename,
-                             sizeof(se->filename),
-                             filename_stripped,
-                             frame.framenr,
-                             numdigits,
-                             ext);
+          frame_filename_set(se->filename, filename_stripped, frame.framenr, numdigits, ext);
           se++;
         }
       }
@@ -4155,8 +4169,7 @@ static wmOperatorStatus sequencer_change_path_invoke(bContext *C,
   Strip *strip = seq::select_active_get(scene);
   char filepath[FILE_MAX];
 
-  BLI_path_join(
-      filepath, sizeof(filepath), strip->data->dirpath, strip->data->stripdata->filename);
+  BLI_path_join(filepath, strip->data->dirpath, strip->data->stripdata->filename);
 
   RNA_string_set(op->ptr, "directory", strip->data->dirpath);
   RNA_string_set(op->ptr, "filepath", filepath);
@@ -4388,7 +4401,7 @@ static wmOperatorStatus sequencer_export_subtitles_exec(bContext *C, wmOperator 
   }
 
   RNA_string_get(op->ptr, "filepath", filepath);
-  BLI_path_extension_ensure(filepath, sizeof(filepath), ".srt");
+  BLI_path_extension_ensure(filepath, ".srt");
 
   /* Avoid File write exceptions. */
   if (!BLI_exists(filepath)) {
@@ -4425,13 +4438,11 @@ static wmOperatorStatus sequencer_export_subtitles_exec(bContext *C, wmOperator 
 
     /* Write time-code relative to start frame of scene. Don't allow negative time-codes. */
     BLI_timecode_string_from_time(timecode_str_start,
-                                  sizeof(timecode_str_start),
                                   -2,
                                   FRA2TIME(max_ii(strip->left_handle() - scene->r.sfra, 0)),
                                   scene->frames_per_second(),
                                   USER_TIMECODE_SUBRIP);
     BLI_timecode_string_from_time(timecode_str_end,
-                                  sizeof(timecode_str_end),
                                   -2,
                                   FRA2TIME(strip->right_handle(scene) - scene->r.sfra),
                                   scene->frames_per_second(),
