@@ -1311,6 +1311,7 @@ if(TEST_SRC_DIR_EXISTS)
     essentials
     foreach_geometry_element_zone
     geometry
+    geometry/delaunay_triangulation
     grease_pencil
     import
     instance
@@ -1506,6 +1507,16 @@ if(WITH_IO_STL AND TEST_SRC_DIR_EXISTS)
     --
     --testdir "${TEST_SRC_DIR}/io_tests/stl"
     --outdir "${TEST_OUT_DIR}/io_stl"
+  )
+endif()
+
+if(WITH_IO_GREASE_PENCIL AND TEST_SRC_DIR_EXISTS)
+  add_blender_test(
+    io_grease_pencil_svg_import
+    --python ${CMAKE_CURRENT_LIST_DIR}/io_grease_pencil_svg_import_test.py
+    --
+    --testdir "${TEST_SRC_DIR}/io_tests/svg"
+    --outdir "${TEST_OUT_DIR}/io_grease_pencil_svg"
   )
 endif()
 
@@ -1891,8 +1902,13 @@ if(WITH_UI_TESTS)
     test_info_reports.test_info_report_selection_modes
     test_info_reports.test_info_report_delete
     test_info_reports.test_info_report_operator_poll
+    test_object_type_visibility.visibility_by_own_type
+    test_object_type_visibility.selectability_by_instancer_type
     test_object_type_visibility.pose_bone_select_with_armature_unselectable
     test_object_type_visibility.edit_mode_element_select_with_type_unselectable
+    test_object_type_visibility.generated_geometry_by_object_type
+    test_object_type_visibility.instanced_light_by_own_type
+    test_object_type_visibility.nested_instances_by_own_type
     test_blend_autoexec.pref_enabled_drop_blend_file_untrusted
     test_blend_autoexec.pref_enabled_drop_blend_file_trusted
     test_blend_autoexec.pref_enabled_open_file_selector_trusted
