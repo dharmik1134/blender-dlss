@@ -382,30 +382,30 @@ struct Resources {
 }
 
 /* clang-format off */
-PipelineGraphic mesh(                   vert_main, frag_mesh, Resources{.pass_type = 0 /*MESH*/, .use_point_radius = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
-PipelineGraphic mesh_clipped(           vert_main, frag_mesh, Resources{.pass_type = 0 /*MESH*/, .use_point_radius = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
-PipelineGraphic mesh_selectable(        vert_main, frag_mesh, Resources{.pass_type = 0 /*MESH*/, .use_point_radius = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
-PipelineGraphic mesh_selectable_clipped(vert_main, frag_mesh, Resources{.pass_type = 0 /*MESH*/, .use_point_radius = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
+PipelineGraphic mesh(                   vert_main, frag_mesh, Resources{.pass_type = 0 /*MESH*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
+PipelineGraphic mesh_clipped(           vert_main, frag_mesh, Resources{.pass_type = 0 /*MESH*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
+PipelineGraphic mesh_selectable(        vert_main, frag_mesh, Resources{.pass_type = 0 /*MESH*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
+PipelineGraphic mesh_selectable_clipped(vert_main, frag_mesh, Resources{.pass_type = 0 /*MESH*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
 
-PipelineGraphic curve(                   vert_main, frag_curves, Resources{.pass_type = 1 /*CURVES*/, .use_point_radius = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
-PipelineGraphic curve_clipped(           vert_main, frag_curves, Resources{.pass_type = 1 /*CURVES*/, .use_point_radius = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
-PipelineGraphic curve_selectable(        vert_main, frag_curves, Resources{.pass_type = 1 /*CURVES*/, .use_point_radius = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
-PipelineGraphic curve_selectable_clipped(vert_main, frag_curves, Resources{.pass_type = 1 /*CURVES*/, .use_point_radius = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
+PipelineGraphic curve(                   vert_main, frag_curves, Resources{.pass_type = 1 /*CURVES*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
+PipelineGraphic curve_clipped(           vert_main, frag_curves, Resources{.pass_type = 1 /*CURVES*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
+PipelineGraphic curve_selectable(        vert_main, frag_curves, Resources{.pass_type = 1 /*CURVES*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
+PipelineGraphic curve_selectable_clipped(vert_main, frag_curves, Resources{.pass_type = 1 /*CURVES*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
 
-PipelineGraphic points(                   vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
-PipelineGraphic points_clipped(           vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
-PipelineGraphic points_selectable(        vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
-PipelineGraphic points_selectable_clipped(vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
+PipelineGraphic points(                   vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
+PipelineGraphic points_clipped(           vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
+PipelineGraphic points_selectable(        vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
+PipelineGraphic points_selectable_clipped(vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false, .use_gsplat = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
 
-PipelineGraphic points_with_radius(                   vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = true}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
-PipelineGraphic points_with_radius_clipped(           vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = true}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
-PipelineGraphic points_with_radius_selectable(        vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = true}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
-PipelineGraphic points_with_radius_selectable_clipped(vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = true}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
+PipelineGraphic points_with_radius(                   vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = true, .use_gsplat = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
+PipelineGraphic points_with_radius_clipped(           vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = true, .use_gsplat = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
+PipelineGraphic points_with_radius_selectable(        vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = true, .use_gsplat = false}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
+PipelineGraphic points_with_radius_selectable_clipped(vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = true, .use_gsplat = false}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
 
-PipelineGraphic gsplat(                   vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_gsplat = true}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
-PipelineGraphic gsplat_clipped(           vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_gsplat = true}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
-PipelineGraphic gsplat_selectable(        vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_gsplat = true}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
-PipelineGraphic gsplat_selectable_clipped(vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_gsplat = true}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
+PipelineGraphic gsplat(                   vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false, .use_gsplat = true}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = false});
+PipelineGraphic gsplat_clipped(           vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false, .use_gsplat = true}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = false});
+PipelineGraphic gsplat_selectable(        vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false, .use_gsplat = true}, ClippingConstant{.use_clipping = false}, draw::SelectConstant{.selectable = true});
+PipelineGraphic gsplat_selectable_clipped(vert_main, frag_point, Resources{.pass_type = 2 /*POINTS*/, .use_point_radius = false, .use_gsplat = true}, ClippingConstant{.use_clipping = true }, draw::SelectConstant{.selectable = true});
 /* clang-format on */
 
 }  // namespace overlay::wireframe
