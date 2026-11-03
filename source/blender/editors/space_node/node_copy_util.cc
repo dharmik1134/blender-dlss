@@ -1415,7 +1415,6 @@ void remap_pasted_interface(
     }
 
     /* If the socket with matching identifier doesn't match, test all the others. */
-    bool is_socket_mapped{false};
     for (bNodeTreeInterfaceItem *dst_io_item : dst_tree.interface_items()) {
       if (dst_io_item->item_type != NodeTreeInterfaceItemType::Socket) {
         continue;
@@ -1440,13 +1439,12 @@ void remap_pasted_interface(
       }
       interface_map.add_new(io_socket, dst_io_socket);
       mapped_sockets.add_new(dst_io_socket);
-      is_socket_mapped = true;
       break;
     }
 
     /* If socket has been mapped onto an interface socket in the #dst_tree, no proxy nodes need to
      * be generated. */
-    if (is_socket_mapped) {
+    if (interface_map.contains(io_socket)) {
       continue;
     }
 

@@ -163,6 +163,10 @@ static int node_copy_local(bNodeTree &from_tree,
         const bNodeTreeInterfaceSocket *to_iface_sock =
             bke::node_find_interface_output_by_identifier(from_tree, link.tosock->identifier);
         if (proxy_map.contains(to_iface_sock)) {
+          /* If this is an inactive group output, don't connect it to the proxy node. */
+          if (!(link.tonode->flag & NODE_DO_OUTPUT)) {
+            continue;
+          }
           MutableNodeAndSocket &to_node_and_sock = proxy_map.lookup(to_iface_sock);
           to_node = &to_node_and_sock.node;
           to = to_node_and_sock.find_socket();
