@@ -148,7 +148,7 @@ static void sequencer_add_scene_draw(const bContext *C, Menu *menu)
   {
     PointerRNA op_ptr = layout.op(
         "SEQUENCER_OT_scene_strip_add_new", IFACE_("Empty Scene"), ICON_ADD);
-    RNA_enum_set(&op_ptr, "type", SCE_COPY_NEW);
+    RNA_enum_set(&op_ptr, "type", SCE_COPY_EMPTY);
   }
 
   /* Handle the assets. */
