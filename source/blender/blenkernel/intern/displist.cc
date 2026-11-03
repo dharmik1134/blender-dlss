@@ -1447,7 +1447,7 @@ static void calc_bevfac_mapping(const Curve *cu,
     *r_lastblend = 1.0f;
   }
   else if (*r_lastblend == 0.0f && *r_steps > 2) {
-    /* Remove a step if exactly on a segement boundary (would create double vertices). */
+    /* Remove a step if exactly on a segment boundary (would create double vertices). */
     *r_steps -= 1;
     *r_lastblend = 1.0f;
   }
