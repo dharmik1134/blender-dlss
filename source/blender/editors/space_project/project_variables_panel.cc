@@ -182,12 +182,19 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
 
   void on_activate(bContext &C) override
   {
-    BKE_blender_project_write_callback(CTX_data_main(&C), [&](bke::BlenderProject *project) {
-      if (project == nullptr) {
-        return;
-      }
-      project->active_variable_ui_index = this->ui_list_index;
-    });
+    /* We can't use `BKE_blender_project_write_callback()` here,
+     * which is normally what should be used, because there are other project
+     * locks taken in the RNA code that's called below. */
+    bke::BlenderProject *project = BKE_blender_project_get(CTX_data_main(&C));
+    if (project == nullptr) {
+      return;
+    }
+
+    PointerRNA project_ptr = RNA_pointer_create_discrete(nullptr, RNA_BlenderProject, project);
+    PropertyRNA *prop = RNA_struct_find_property(&project_ptr, "active_variable_ui_index");
+
+    RNA_property_int_set(&project_ptr, prop, this->ui_list_index);
+    RNA_property_update(&C, &project_ptr, prop);
   }
 
   std::optional<bool> should_be_active() const override
@@ -200,7 +207,7 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
     return this->kind == ProjectVariablesListItemKind::CUSTOM;
   }
 
-  bool rename(const bContext & /* C */, StringRefNull new_name) override
+  bool rename(const bContext &C, StringRefNull new_name) override
   {
     BLI_assert(this->kind == ProjectVariablesListItemKind::CUSTOM);
 
@@ -208,6 +215,7 @@ struct ProjectVariablesListItem : public ui::AbstractTreeViewItem {
     PropertyRNA *prop = RNA_struct_find_property(&var_rna_ptr, "name");
 
     RNA_property_string_set(&var_rna_ptr, prop, new_name.c_str());
+    RNA_property_update(&const_cast<bContext &>(C), &var_rna_ptr, prop);
 
     return true;
   }

@@ -1046,6 +1046,7 @@ static void rna_def_blender_project(BlenderRNA *brna)
                              "rna_BlenderProject_active_variable_ui_index_range");
   RNA_def_property_ui_text(
       prop, "Active Project Variable", "Index of the currently active variable in the UI");
+  RNA_def_property_update(prop, 0, "rna_BlenderProject_ui_update");
 
   /* Collection properties. */
   prop = RNA_def_property(srna, "variables", PROP_COLLECTION, PROP_NONE);
