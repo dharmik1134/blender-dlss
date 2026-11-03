@@ -431,6 +431,7 @@ inline static float4 scene_linear_pixel_get(
     if (processor.is_srgb_byte) {
       float4 scene;
       srgb_to_linearrgb_uchar4(scene, image_pixels[img_index]);
+      IMB_colormanagement_rec709_to_scene_linear(scene, scene);
       return scene;
     }
 
@@ -1465,7 +1466,12 @@ static void do_apply_tile(const Brush &brush,
               if (!processors->is_noop) {
                 processors->buffer_to_linear_processor.apply_v4(scene);
               }
-              image_pixels[img_i] = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
+              /* TODO: Should this read the alpha of the source pixel or just use the color ?*/
+              const float4 brush_color = float4(scratch_tile_colors[scratch_span_i].x,
+                                                scratch_tile_colors[scratch_span_i].y,
+                                                scratch_tile_colors[scratch_span_i].z,
+                                                1.0f);
+              image_pixels[img_i] = paint_blend_pixel(brush_color,
                                                       brush_alpha,
                                                       is_mix,
                                                       blend_mode,
@@ -1494,12 +1500,18 @@ static void do_apply_tile(const Brush &brush,
               float4 scene;
               if (processors->is_srgb_byte) {
                 srgb_to_linearrgb_uchar4(scene, image_pixels[img_i]);
+                IMB_colormanagement_rec709_to_scene_linear(scene, scene);
               }
               else {
                 rgba_uchar_to_float(scene, image_pixels[img_i]);
                 processors->buffer_to_linear_processor.apply_v4(scene);
               }
-              float4 result = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
+              /* TODO: Should this read the alpha of the source pixel or just use the color ?*/
+              const float4 brush_color = float4(scratch_tile_colors[scratch_span_i].x,
+                                                scratch_tile_colors[scratch_span_i].y,
+                                                scratch_tile_colors[scratch_span_i].z,
+                                                1.0f);
+              float4 result = paint_blend_pixel(brush_color,
                                                 brush_alpha,
                                                 is_mix,
                                                 blend_mode,
@@ -1507,6 +1519,7 @@ static void do_apply_tile(const Brush &brush,
                                                 scene);
               if (processors->is_srgb_byte) {
                 linearrgb_to_srgb_uchar4(image_pixels[img_i], result);
+                IMB_colormanagement_scene_linear_to_rec709(scene, scene);
               }
               else {
                 processors->linear_to_buffer_processor.apply_v4(result);
