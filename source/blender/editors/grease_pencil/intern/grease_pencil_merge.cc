@@ -167,6 +167,10 @@ void merge_layers(const GreasePencil &src_grease_pencil,
         const GreasePencilFrame &src_frame = src_frames.lookup(key);
         GreasePencilFrame &value = dst_frames.lookup_or_add(key, src_frame);
 
+        if (src_frame.is_end()) {
+          BLI_assert(value.is_end());
+          continue;
+        }
         int index = unique_src_indices.index_of_try(src_frame.drawing_index);
         if (index == -1) {
           unique_src_indices.add_new(src_frame.drawing_index);

@@ -932,6 +932,9 @@ static wmOperatorStatus apply_objects_internal(bContext *C,
         const Map<bke::greasepencil::FramesMapKeyT, GreasePencilFrame> frames = layer.frames();
         frames.foreach_item(
             [&](bke::greasepencil::FramesMapKeyT /*key*/, GreasePencilFrame frame) {
+              if (frame.is_end()) {
+                return;
+              }
               GreasePencilDrawingBase *base = grease_pencil.drawing(frame.drawing_index);
               if (base->type != GP_DRAWING) {
                 return;
@@ -1713,6 +1716,9 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
         const Map<bke::greasepencil::FramesMapKeyT, GreasePencilFrame> frames = layer.frames();
         frames.foreach_item(
             [&](bke::greasepencil::FramesMapKeyT /*key*/, GreasePencilFrame frame) {
+              if (frame.is_end()) {
+                return;
+              }
               GreasePencilDrawingBase *base = grease_pencil.drawing(frame.drawing_index);
               if (base->type != GP_DRAWING) {
                 return;

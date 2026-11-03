@@ -5780,7 +5780,11 @@ static void join_object_with_active(Main &bmain,
       }
       /* Shift drawing indices to match the new drawings array. */
       for (const int key : layer.frames_for_write().keys()) {
-        int &drawing_index = layer.frames_for_write().lookup(key).drawing_index;
+        GreasePencilFrame &frame = layer.frames_for_write().lookup(key);
+        if (frame.is_end()) {
+          continue;
+        }
+        int &drawing_index = frame.drawing_index;
         drawing_index = new_drawings_src[drawing_index];
       }
     }
@@ -5797,7 +5801,11 @@ static void join_object_with_active(Main &bmain,
      * this! */
     const float4x4 new_layer_to_world = layer.to_world_space(ob_dst);
     for (const int key : layer.frames_for_write().keys()) {
-      const int drawing_index = layer.frames_for_write().lookup(key).drawing_index;
+      GreasePencilFrame &frame = layer.frames_for_write().lookup(key);
+      if (frame.is_end()) {
+        continue;
+      }
+      const int drawing_index = frame.drawing_index;
       GreasePencilDrawingBase *drawing_base = grease_pencil_dst.drawings()[drawing_index];
       if (drawing_base->type != GP_DRAWING) {
         continue;

@@ -224,6 +224,10 @@ static bool grease_pencil_initialize_drawing_user_counts(GreasePencil &grease_pe
   }
   for (const Layer *layer : grease_pencil.layers()) {
     for (const GreasePencilFrame &value : layer->frames().values()) {
+      /* End frames have no drawing. */
+      if (value.is_end()) {
+        continue;
+      }
       if (!grease_pencil.drawings().index_range().contains(value.drawing_index)) {
         return false;
       }
@@ -2882,6 +2886,9 @@ int BKE_grease_pencil_stroke_point_count(const GreasePencil &grease_pencil)
     const Map<bke::greasepencil::FramesMapKeyT, GreasePencilFrame> frames = layer.frames();
     frames.foreach_item(
         [&](const bke::greasepencil::FramesMapKeyT /*key*/, const GreasePencilFrame frame) {
+          if (frame.is_end()) {
+            return;
+          }
           const GreasePencilDrawingBase *base = grease_pencil.drawing(frame.drawing_index);
           if (base->type != GP_DRAWING) {
             return;
@@ -2907,6 +2914,9 @@ void BKE_grease_pencil_point_coords_get(const GreasePencil &grease_pencil,
     const Map<bke::greasepencil::FramesMapKeyT, GreasePencilFrame> frames = layer.frames();
     frames.foreach_item([&](const bke::greasepencil::FramesMapKeyT /*key*/,
                             const GreasePencilFrame frame) {
+      if (frame.is_end()) {
+        return;
+      }
       const GreasePencilDrawingBase *base = grease_pencil.drawing(frame.drawing_index);
       if (base->type != GP_DRAWING) {
         return;
@@ -2953,6 +2963,9 @@ void BKE_grease_pencil_point_coords_apply(GreasePencil &grease_pencil,
     const float4x4 object_to_layer = math::invert(layer_to_object);
     const Map<bke::greasepencil::FramesMapKeyT, GreasePencilFrame> frames = layer.frames();
     frames.foreach_item([&](bke::greasepencil::FramesMapKeyT /*key*/, GreasePencilFrame frame) {
+      if (frame.is_end()) {
+        return;
+      }
       GreasePencilDrawingBase *base = grease_pencil.drawing(frame.drawing_index);
       if (base->type != GP_DRAWING) {
         return;
@@ -3004,6 +3017,9 @@ void BKE_grease_pencil_point_coords_apply_with_mat4(GreasePencil &grease_pencil,
     const float4x4 object_to_layer = math::invert(layer_to_object);
     const Map<bke::greasepencil::FramesMapKeyT, GreasePencilFrame> frames = layer.frames();
     frames.foreach_item([&](bke::greasepencil::FramesMapKeyT /*key*/, GreasePencilFrame frame) {
+      if (frame.is_end()) {
+        return;
+      }
       GreasePencilDrawingBase *base = grease_pencil.drawing(frame.drawing_index);
       if (base->type != GP_DRAWING) {
         return;
@@ -3652,6 +3668,9 @@ void GreasePencil::copy_frames_from_layer(bke::greasepencil::Layer &dst_layer,
       continue;
     }
 
+    if (src_frame.is_end()) {
+      continue;
+    }
     const int src_drawing_index = src_frame.drawing_index;
     int dst_drawing_index = drawing_index_map[src_drawing_index];
     if (dst_drawing_index < 0) {
@@ -3799,6 +3818,9 @@ void GreasePencil::remove_drawings_with_no_users()
   /* Remap drawing indices in frame data. */
   for (Layer *layer : this->layers_for_write()) {
     for (auto [key, value] : layer->frames_for_write().items()) {
+      if (value.is_end()) {
+        continue;
+      }
       const int new_drawing_index = drawing_index_map[value.drawing_index];
       if (new_drawing_index != unchanged_index) {
         value.drawing_index = new_drawing_index;
@@ -3815,6 +3837,9 @@ void GreasePencil::remove_drawings_with_no_users()
 void GreasePencil::update_drawing_users_for_layer(const bke::greasepencil::Layer &layer)
 {
   for (const auto &[key, value] : layer.frames().items()) {
+    if (value.is_end()) {
+      continue;
+    }
     BLI_assert(this->drawings().index_range().contains(value.drawing_index));
     GreasePencilDrawingBase *drawing_base = this->drawing(value.drawing_index);
     if (drawing_base->type != GP_DRAWING) {
@@ -3877,6 +3902,7 @@ void GreasePencil::move_duplicate_frames(bke::greasepencil::Layer &layer,
     /* Add and overwrite the frame at the destination number. */
     if (layer.frames().contains(dst_frame_number)) {
       GreasePencilFrame frame_to_overwrite = layer.frames().lookup(dst_frame_number);
+      BLI_assert(!frame_to_overwrite.is_end());
       GreasePencilDrawingBase *drawing_base = this->drawing(frame_to_overwrite.drawing_index);
       if (drawing_base->type == GP_DRAWING) {
         reinterpret_cast<GreasePencilDrawing *>(drawing_base)->wrap().remove_user();
@@ -4764,6 +4790,9 @@ void GreasePencil::remove_layer(bke::greasepencil::Layer &layer)
 
   /* Remove drawings. */
   for (const GreasePencilFrame frame : layer.frames().values()) {
+    if (frame.is_end()) {
+      return;
+    }
     GreasePencilDrawingBase *drawing_base = this->drawing(frame.drawing_index);
     if (drawing_base->type != GP_DRAWING) {
       /* TODO: Remove drawing reference. */
@@ -4829,6 +4858,10 @@ Array<int> GreasePencil::count_frame_users_for_drawings() const
   Array<int> user_counts(this->drawings().size(), 0);
   for (const Layer *layer : this->layers()) {
     for (const auto &[frame, value] : layer->frames().items()) {
+      /* End frames have no drawing. */
+      if (value.is_end()) {
+        continue;
+      }
       BLI_assert(this->drawings().index_range().contains(value.drawing_index));
       user_counts[value.drawing_index]++;
     }
