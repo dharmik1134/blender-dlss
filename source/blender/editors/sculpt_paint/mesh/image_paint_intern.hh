@@ -8,8 +8,6 @@
 
 #pragma once
 
-#include "BLI_kdtree_new.hh"
-
 #include "BKE_image_wrappers.hh"
 #include "BKE_paint.hh"
 
@@ -54,6 +52,8 @@ struct ImageData : NonCopyable {
   Map<bke::image::TileNumber, Array<bool>> scratch_data_modified = {};
   Map<bke::image::TileNumber, Vector<Vector<float4>, 0>> scratch_color_data = {};
   Map<bke::image::TileNumber, Vector<Vector<float>, 0>> scratch_factor_data = {};
+  /** Position of every pixel with a non-zero factor in #scratch_factor_data. */
+  Map<bke::image::TileNumber, Vector<Vector<float3>, 0>> scratch_position_data = {};
 
   ~ImageData();
 
@@ -68,12 +68,6 @@ struct ImageData : NonCopyable {
     return std::get<ImageUser>(image_user);
   }
 };
-
-IndexMask build_pixel_position_map(Object &object,
-                                   const ImageData &data,
-                                   IndexMaskMemory &memory,
-                                   Vector<float3, 0> &r_pixel_positions,
-                                   Vector<int, 0> &r_offsets);
 
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              const ImagePaintSettings &paint_settings,

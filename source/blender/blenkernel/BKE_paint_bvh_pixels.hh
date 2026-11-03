@@ -9,6 +9,7 @@
 #pragma once
 
 #include "BLI_array.hh"
+#include "BLI_bounds.hh"
 #include "BLI_function_ref.hh"
 #include "BLI_kdtree_new.hh"
 #include "BLI_map.hh"
@@ -79,6 +80,31 @@ struct UDIMTilePixels {
   }
 };
 
+/** A pixel in an image tile, which brushes that sample nearby pixels read from. */
+struct PixelSource {
+  image::TileNumber tile_number;
+  int img_index;
+};
+
+/**
+ * A node's pixels covered by the original UV map, without the ones only covered by border
+ * extension, with a tree to find the ones closest to a position.
+ */
+struct SamplePixels : NonCopyable, NonMovable {
+  Array<float3, 0> positions;
+  Array<PixelSource, 0> sources;
+  Bounds<float3> bounds;
+  KDTree<float3> tree;
+
+  SamplePixels(Array<float3, 0> positions_in, Array<PixelSource, 0> sources_in)
+      : positions(std::move(positions_in)),
+        sources(std::move(sources_in)),
+        bounds(bounds::min_max(positions.as_span()).value_or(Bounds<float3>(float3(0.0f)))),
+        tree(positions)
+  {
+  }
+};
+
 /**
  * Contains triangle/pixel data used during texture painting.
  */
@@ -109,6 +135,9 @@ struct PixelNode {
      */
     BitVector<> original_tris;
   } uv_primitives;
+
+  /** Built on first use by brushes that sample nearby pixels. */
+  std::unique_ptr<SamplePixels> sample_pixels;
 
   PixelNode()
   {
@@ -155,6 +184,8 @@ struct PixelNode {
     tiles.clear();
     uv_primitives.tri_indices.reinitialize(0);
     uv_primitives.pixel_to_position.reinitialize(0);
+    uv_primitives.original_tris.clear();
+    sample_pixels.reset();
   }
 };
 
@@ -234,20 +265,6 @@ struct CopyPixelTiles {
 
 /** \} */
 
-struct KDTreeData {
-  /**
-   * Backing position data for the KDTree.
-   *
-   * \warning Not all values of this vector are initialized, only the ones that the original UV
-   * map actually covers will be in a valid state.
-   */
-  Vector<float3, 0> pixel_positions;
-
-  /** Offset of pixels into pixel_positions to index by UDIM tile */
-  Vector<int, 0> offsets;
-  std::unique_ptr<KDTree<float3>> kd_tree;
-};
-
 /**
  * Storage for texture painting on bke::pbvh::Tree level.
  */
@@ -260,15 +277,6 @@ struct PixelData {
   CopyPixelTiles tiles_copy_pixels;
 
   Vector<PixelNode> nodes;
-
-  /* TODO: KD-Tree Specific information, probably not the right long-term place for this? Maybe
-   * this should be moved to the SculptSession? */
-
-  /* Sorted list of used tile numbers. */
-  Vector<image::TileNumber> used_tiles;
-  Map<image::TileNumber, int> tile_to_index;
-
-  std::optional<KDTreeData> tree_data;
 };
 
 void mark_image_dirty(bke::pbvh::Node &node,

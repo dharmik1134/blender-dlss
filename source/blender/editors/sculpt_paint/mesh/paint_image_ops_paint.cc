@@ -24,7 +24,6 @@
 #include "BKE_layer.hh"
 #include "BKE_object_types.hh"
 #include "BKE_paint.hh"
-#include "BKE_paint_bvh_pixels.hh"
 #include "BKE_paint_types.hh"
 #include "BKE_undo_system.hh"
 #include "BKE_view3d_runtime.hh"
@@ -661,23 +660,6 @@ static void do_brush_action(const Depsgraph &depsgraph,
 
   /* TODO: Move this to test_start? */
   bke::pbvh::build_pixels(depsgraph, ob, *image, image_user);
-  const bool needs_kd_tree = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_SMEAR;
-
-  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-  bke::pbvh::pixels::PixelData &pixel_data = *pbvh.pixels_;
-  if (needs_kd_tree && !pixel_data.tree_data) {
-    pixel_data.tree_data = bke::pbvh::pixels::KDTreeData();
-    IndexMaskMemory pixel_memory;
-    const IndexMask original_tri_pixels = build_pixel_position_map(
-        ob,
-        *mode_data->image_data,
-        pixel_memory,
-        pixel_data.tree_data->pixel_positions,
-        pixel_data.tree_data->offsets);
-    pixel_data.tree_data->kd_tree = std::make_unique<KDTree<float3>>(
-        pixel_data.tree_data->pixel_positions, original_tri_pixels);
-  }
-
   const IndexMask node_mask = gather_brush_nodes(ob, brush, memory, node_fully_masked_or_hidden);
 
   /* Only act if some verts are inside the brush area. */
