@@ -54,9 +54,13 @@ enum class ChannelTagType {
   ACTION,
   BONE,
   ID,
-  /* While this is technically an ID, it is embedded and thus can't be
-   re-used so it can never be shared between meshes. */
+
+  /* While this is technically an ID and is *not* embedded, it's only allowed
+   * to be used by a single mesh to which it is forever tied. It's sort of
+   * pseudo-embedded. Note also that this is the thing that *contains* the
+   * actual shape keys, it is not a shape key itself. */
   SHAPE_KEY,
+
   GREASEPENCIL_GROUP,
   /* Tags that are not used for building the channel hierarchy, but rather to pass more metadata to
      animation channels. */
