@@ -33,16 +33,23 @@ VKImageView::VKImageView(VKTexture &texture, const VKImageViewInfo &info, String
   image_view_info.subresourceRange.baseArrayLayer = info.layer_range.first();
   image_view_info.subresourceRange.layerCount = info.layer_range.size();
 
-  /* When extended usage is enabled for storage images, it means the original format
-   * is not supported. So we must strip USAGE_STORAGE for the image view that has the
-   * same format as the image, and only leave it for the other image view with the
-   * format that will be used for storage. */
+  /* An image view with a format different from the image's (texture views, sRGB mutable-format
+   * views) may only use the usages its own format supports. */
+  const VkImageUsageFlags image_usage = texture.vk_image_usage_get();
+  VkImageUsageFlags view_usage = image_usage;
   VkImageViewUsageCreateInfo view_usage_info = {VK_STRUCTURE_TYPE_IMAGE_VIEW_USAGE_CREATE_INFO};
-  if (vk_need_extended_usage_for_storage_image(texture.usage_get(), texture.format_flag_get()) &&
-      info.vk_format == to_vk_format(texture.device_format_get()))
-  {
-    view_usage_info.usage = texture.vk_image_usage_get() & ~VK_IMAGE_USAGE_STORAGE_BIT;
-    BLI_assert(view_usage_info.usage != 0);
+  const bool needs_restricted_usage = info.vk_format !=
+                                          to_vk_format(texture.device_format_get()) ||
+                                      vk_need_extended_usage_for_storage_image(
+                                          texture.usage_get(), texture.format_flag_get());
+  if (needs_restricted_usage) {
+    /* Input attachment usage has no format-feature counterpart, so keep it if the image has it. */
+    view_usage = (view_usage & vk_image_usage_supported_by_format(info.vk_format)) |
+                 (image_usage & VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT);
+  }
+  if (view_usage != image_usage) {
+    view_usage_info.usage = view_usage;
+    BLI_assert(view_usage != 0);
     view_usage_info.pNext = image_view_info.pNext;
     image_view_info.pNext = &view_usage_info;
   }
