@@ -719,6 +719,7 @@ ccl_device
       const float3 subsurface_color = saturate(stack_load(stack, data.subsurface_color));
 #else
       const float subsurface_weight = 0.f;
+      const float3 subsurface_color = make_float3(0.8f);
 #endif
 
       const bool is_multiggx = true;
