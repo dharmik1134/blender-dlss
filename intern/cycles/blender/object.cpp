@@ -199,7 +199,7 @@ Object *BlenderSync::sync_object(blender::ViewLayer &b_view_layer,
   /* Note base_parent is null for objects from the background scene. */
   const blender::Base *base_parent = BKE_view_layer_base_find(&b_view_layer, b_parent);
   const bool use_holdout = (base_parent->flag & blender::BASE_HOLDOUT) != 0;
-  uint visibility = object_ray_visibility(b_ob) & PATH_RAY_ALL_VISIBILITY;
+  uint visibility = object_ray_visibility(b_ob) & PATH_RAY_VISIBILITY_ALL;
 
   if (b_parent != &b_ob) {
     visibility &= object_ray_visibility(*b_parent);

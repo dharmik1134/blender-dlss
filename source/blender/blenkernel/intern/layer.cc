@@ -67,7 +67,7 @@ namespace blender {
 static CLG_LogRef LOG = {"object.layer"};
 
 /* Set of flags which are dependent on a collection settings. */
-static const short g_base_collection_flags = (BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT |
+static const eBase_Flag g_base_collection_flags = (BASE_ENABLED_AND_MAYBE_VISIBLE_IN_VIEWPORT |
                                               BASE_ENABLED_AND_VISIBLE_IN_DEFAULT_VIEWPORT |
                                               BASE_SELECTABLE | BASE_ENABLED_VIEWPORT |
                                               BASE_ENABLED_RENDER | BASE_HOLDOUT |
@@ -2199,7 +2199,7 @@ bool BKE_layer_object_is_empty(const LayerObject *layer_object)
 
 void BKE_layer_objects_cleanup(ViewLayer *view_layer)
 {
-  LayerObject *layer_object = static_cast<LayerObject *>(view_layer->layer_objects.first);
+  LayerObject *layer_object = view_layer->layer_objects.first();
   while (layer_object) {
     LayerObject *layer_object_next = layer_object->next;
     if (BKE_layer_object_is_empty(layer_object)) {
@@ -2211,7 +2211,7 @@ void BKE_layer_objects_cleanup(ViewLayer *view_layer)
 
 void BKE_layer_objects_free(ViewLayer *view_layer)
 {
-  LayerObject *layer_object = static_cast<LayerObject *>(view_layer->layer_objects.first);
+  LayerObject *layer_object = view_layer->layer_objects.first();
   while (layer_object) {
     LayerObject *layer_object_next = layer_object->next;
     MEM_delete(layer_object);
@@ -2717,7 +2717,7 @@ void BKE_view_layer_blend_read_after_liblink(BlendLibReader * /*reader*/,
   }
 
   /* Remove LayerObjects for objects that got lost. */
-  LayerObject *layer_object = static_cast<LayerObject *>(view_layer->layer_objects.first);
+  LayerObject *layer_object = view_layer->layer_objects.first();
   while (layer_object) {
     LayerObject *layer_object_next = layer_object->next;
     if (layer_object->object == nullptr) {
