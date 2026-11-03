@@ -239,7 +239,8 @@ void do_versions_after_linking_503(FileData * /*fd*/, Main *bmain)
 {
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 8)) {
     version_node_socket_index_animdata(
-        bmain, NTREE_GEOMETRY, "GeometryNodeSetGreasePencilColor", 5, 1, 6);
+        bmain, NTREE_GEOMETRY, "GeometryNodeSetGreasePencilColor", 2, 1, 4);
+    version_node_socket_index_animdata(bmain, NTREE_GEOMETRY, "GeometryNodeMergeLayers", 2, 1, 3);
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 503, 15)) {
