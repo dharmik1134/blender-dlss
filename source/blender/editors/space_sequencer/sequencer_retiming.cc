@@ -1043,6 +1043,12 @@ wmOperatorStatus sequencer_retiming_select_all_exec(bContext *C, wmOperator *op)
 
   VectorSet<Strip *> strips = all_strips_from_context(C);
 
+  ARegion *region = CTX_wm_region(C);
+  if (region && (region->regiontype == RGN_TYPE_WINDOW)) {
+    strips.remove_if(
+        [&](Strip *strip) { return strip_is_too_small_for_retiming(scene, &region->v2d, strip); });
+  }
+
   if (action == SEL_TOGGLE) {
     action = SEL_SELECT;
     for (Strip *strip : strips) {
