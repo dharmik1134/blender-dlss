@@ -265,6 +265,7 @@ struct ScopeParser {
         case SemiColon:
         case Colon:
         case Ampersand: /* For references. */
+        case Delete:    /* For MSL / C++. */
         case Inline:    /* For MSL / C++. */
         case Typename:  /* For MSL / C++. */
         case Number:    /* For C++ bit-flags. */
@@ -493,6 +494,7 @@ struct ScopeParser {
         case This:
         case Default:  /* For C++ constructor. */
         case Typename: /* For MSL / C++. */
+        case Delete:   /* For MSL / C++. */
         case Word:
         case String:
         case Number:

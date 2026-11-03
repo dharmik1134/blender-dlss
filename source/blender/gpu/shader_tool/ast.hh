@@ -29,6 +29,9 @@ enum class NodeType : char {
   NamespaceSeparator,
   ClassDecl,
   AccessSpecifier,
+  PureSpecifier,
+  DefaultedBody,
+  DeletedBody,
   EnumValue,
   Id,
   IdQualified,
@@ -42,6 +45,7 @@ enum class NodeType : char {
   VarDecl,
   Declarator,
   StaticStmt,
+  VirtualStmt,
   BitField,
   FuncDecl,
   FuncForwardDecl,
@@ -524,8 +528,24 @@ struct StaticStmt : Node {
   NODE_COMMON(StaticStmt);
 };
 
+struct VirtualStmt : Node {
+  NODE_COMMON(VirtualStmt);
+};
+
 struct AccessSpecifier : Node {
   NODE_COMMON(AccessSpecifier);
+};
+
+struct PureSpecifier : Node {
+  NODE_COMMON(PureSpecifier);
+};
+
+struct DefaultedBody : Node {
+  NODE_COMMON(DefaultedBody);
+};
+
+struct DeletedBody : Node {
+  NODE_COMMON(DeletedBody);
 };
 
 struct TemplateExplicit : Node {
