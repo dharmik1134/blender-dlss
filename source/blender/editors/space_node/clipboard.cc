@@ -59,7 +59,6 @@ static int node_copy_local(bNodeTree &from_tree,
                            const bool do_user_count,
                            const float2 offset,
                            const bool snap_to_grid,
-                           const bool has_identical_interface,
                            ReportList *reports,
                            bContext *C)
 {
@@ -129,9 +128,8 @@ static int node_copy_local(bNodeTree &from_tree,
    * #dst_tree. */
   Map<const bNodeTreeInterfaceSocket *, bNodeTreeInterfaceSocket *> interface_map = {};
   Map<const bNodeTreeInterfaceSocket *, MutableNodeAndSocket> proxy_map{};
-  if (!has_identical_interface) {
-    remap_pasted_interface(*C, from_tree, to_tree, offset, node_map, interface_map, proxy_map);
-  }
+
+  remap_pasted_interface(*C, from_tree, to_tree, offset, node_map, interface_map, proxy_map);
 
   /* Copy links between selected nodes. */
   for (bNodeLink &link : from_tree.links) {
@@ -142,9 +140,10 @@ static int node_copy_local(bNodeTree &from_tree,
       bNode *to_node{node_map.lookup_default(link.tonode, nullptr)};
       bNodeSocket *from{};
       bNodeSocket *to{};
+
       /* For group intput and output nodes, check for entries in the #proxy_map, if there is one,
        * use it, otherwise use the interface socket from the #interface_map. */
-      if (!has_identical_interface && link.fromnode->is_group_input()) {
+      if (link.fromnode->is_group_input()) {
         const bNodeTreeInterfaceSocket *from_iface_sock =
             bke::node_find_interface_input_by_identifier(from_tree, link.fromsock->identifier);
         if (proxy_map.contains(from_iface_sock)) {
@@ -160,7 +159,7 @@ static int node_copy_local(bNodeTree &from_tree,
               *from_node, SOCK_OUT, UString(mapped_iface_sock->identifier));
         }
       }
-      if (!has_identical_interface && link.tonode->is_group_output()) {
+      if (link.tonode->is_group_output()) {
         const bNodeTreeInterfaceSocket *to_iface_sock =
             bke::node_find_interface_output_by_identifier(from_tree, link.tosock->identifier);
         if (proxy_map.contains(to_iface_sock)) {
@@ -174,6 +173,7 @@ static int node_copy_local(bNodeTree &from_tree,
           to = bke::node_find_socket(*to_node, SOCK_IN, UString(mapped_iface_sock->identifier));
         }
       }
+
       /* If copying the nodes failed, skip copying their links */
       if (!from_node || !to_node) {
         continue;
@@ -237,7 +237,7 @@ static wmOperatorStatus node_clipboard_copy_exec(bContext *C, wmOperator *op)
   copy_tree->tree_interface.copy_data(node_tree->tree_interface, LIB_ID_COPY_DEFAULT);
 
   const int num_copied = node_copy_local(
-      *node_tree, *copy_tree, true, false, float2(0), false, true, op->reports, C);
+      *node_tree, *copy_tree, true, false, float2(0), false, op->reports, C);
   if (num_copied == 0) {
     return OPERATOR_CANCELLED;
   }
@@ -406,7 +406,7 @@ static wmOperatorStatus node_clipboard_paste_exec(bContext *C, wmOperator *op)
 
   const bool snap_to_grid = CTX_data_scene(C)->toolsettings->snap_flag_node & SCE_SNAP;
   const int num_copied = node_copy_local(
-      *from_tree, *to_tree, false, true, offset, snap_to_grid, false, op->reports, C);
+      *from_tree, *to_tree, false, true, offset, snap_to_grid, op->reports, C);
   if (num_copied == 0) {
     /* Note: we don't return OPERATOR_CANCELLED here although the copy fails to avoid corrupting
      * the undo stack after merging two bmains. */

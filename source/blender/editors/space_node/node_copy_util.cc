@@ -1349,8 +1349,6 @@ void remap_pasted_interface(
     Map<const bNodeTreeInterfaceSocket *, bNodeTreeInterfaceSocket *> &interface_map,
     Map<const bNodeTreeInterfaceSocket *, MutableNodeAndSocket> &proxy_map)
 {
-  const SocketLinkMap links_by_socket = get_links_by_to_socket(dst_tree);
-
   /* Set location for proxy nodes, based on drawing order of interface items. */
   float2 input_location = {offset}, output_location = {offset};
   input_location.x -= 50;
@@ -1383,6 +1381,35 @@ void remap_pasted_interface(
 
     /* Search the interface of #dst_tree for matching interface sockets. If one is found, save it
      * in the #interface_map and skip the generation of proxy nodes. */
+    bool is_input = io_socket->flag & NODE_INTERFACE_SOCKET_INPUT;
+
+    /* First check whether an interface socket with the same id exists and if it matches the
+     * original interface socket. */
+    /* This could cause unwanted unpredictability if an identifier happens to match an interface
+     * socket with the same name that exists multiple times. */
+    bNodeTreeInterfaceSocket *matching_socket{};
+    dst_tree.ensure_interface_cache();
+    if (is_input) {
+      int idx{dst_tree.interface_input_index_by_identifier(io_socket->identifier)};
+      if (idx != -1) {
+        matching_socket = dst_tree.interface_inputs()[idx];
+      }
+    }
+    else {
+      int idx{dst_tree.interface_output_index_by_identifier(io_socket->identifier)};
+      if (idx != -1) {
+        matching_socket = dst_tree.interface_outputs()[idx];
+      }
+    }
+    if (matching_socket && (matching_socket->name() == io_socket->name()) &&
+        (UString(matching_socket->socket_type) == UString(io_socket->socket_type)) &&
+        (matching_socket->structure_type == io_socket->structure_type))
+    {
+      interface_map.add_new(io_socket, matching_socket);
+      continue;
+    }
+
+    /* If the socket with matching identifier doesn't match, test all the others. */
     bool is_socket_mapped{false};
     for (bNodeTreeInterfaceItem *dst_io_item : dst_tree.interface_items()) {
       if (dst_io_item->item_type != NodeTreeInterfaceItemType::Socket) {
@@ -1390,9 +1417,7 @@ void remap_pasted_interface(
       }
       auto *dst_io_socket = bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(
           dst_io_item);
-      if ((dst_io_socket->flag & NODE_INTERFACE_SOCKET_INPUT) !=
-          (io_socket->flag & NODE_INTERFACE_SOCKET_INPUT))
-      {
+      if ((dst_io_socket->flag & NODE_INTERFACE_SOCKET_INPUT) != is_input) {
         continue;
       }
       if (dst_io_socket->name() != io_socket->name()) {
@@ -1431,7 +1456,7 @@ void remap_pasted_interface(
 
     /* If either of these is invalid, don't add them to the #proxy_map. */
     if (proxy_input && proxy_output) {
-      if (io_socket->flag & NODE_INTERFACE_SOCKET_INPUT) {
+      if (is_input) {
         proxy_map.add(io_socket, proxy_output.value());
       }
       else {
