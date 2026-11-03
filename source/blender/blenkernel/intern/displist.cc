@@ -1319,15 +1319,13 @@ static void calc_bevfac_segment_mapping(
   int bevcount = 0, nr = bl->nr;
 
   float bev_fl = bevfac * (bl->nr - 1);
-  /* Dont create a new step exactly on a segement boundary, so exclude the upper endpoint (would
-   * create double vertices). */
-  *r_bev = static_cast<int>(std::ceil(bev_fl)) - 1;
+  *r_bev = int(bev_fl);
 
   while (bevcount < nr - 1) {
     float normlen = *seglen / spline_length;
     if (normsum + normlen > bevfac) {
       bev_fl = bevcount + (bevfac - normsum) / normlen * *segbevcount;
-      *r_bev = static_cast<int>(std::ceil(bev_fl)) - 1;
+      *r_bev = int(bev_fl);
       *r_blend = bev_fl - *r_bev;
       break;
     }
@@ -1349,9 +1347,7 @@ static void calc_bevfac_spline_mapping(
   while (nr--) {
     bevp++;
     len_next = len + bevp->offset;
-    /* Dont create a new step exactly on a segement boundary, so exclude the upper endpoint (would
-     * create double vertices). */
-    if (len_next >= len_target) {
+    if (len_next > len_target) {
       break;
     }
     len = len_next;
@@ -1420,9 +1416,8 @@ static void calc_bevfac_mapping(const Curve *cu,
   switch (cu->bevfac2_mapping) {
     case CU_BEVFAC_MAP_RESOLU: {
       const float end_fl = cu->bevfac2 * (bl->nr - 1);
-      /* Dont create a new step exactly on a segement boundary, so exclude the upper endpoint
-       * (would create double vertices). */
-      end = static_cast<int>(std::ceil(end_fl)) - 1;
+      end = int(end_fl);
+
       *r_steps = 2 + end - *r_start;
       *r_lastblend = end_fl - end;
       break;
@@ -1449,6 +1444,11 @@ static void calc_bevfac_mapping(const Curve *cu,
 
   if (*r_start + *r_steps > bl->nr) {
     *r_steps = bl->nr - *r_start;
+    *r_lastblend = 1.0f;
+  }
+  else if (*r_lastblend == 0.0f && *r_steps > 2) {
+    /* Remove a step if exactly on a segement boundary (would create double vertices). */
+    *r_steps -= 1;
     *r_lastblend = 1.0f;
   }
 }
