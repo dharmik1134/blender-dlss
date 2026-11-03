@@ -6555,7 +6555,7 @@ static void screen_animation_region_tag_redraw(
   ED_region_tag_redraw(region);
 }
 
-// #define PROFILE_AUDIO_SYNC
+#define PROFILE_AUDIO_SYNC
 
 static wmOperatorStatus screen_animation_step_invoke(bContext *C,
                                                      wmOperator * /*op*/,
@@ -6614,6 +6614,7 @@ static wmOperatorStatus screen_animation_step_invoke(bContext *C,
     else if (newfra_int > old_frame + 1) {
       printf("forward +%d jump detected, frame %d!\n", newfra_int - old_frame, old_frame);
     }
+    printf("on frame: %d, sound backend time: %f\n", scene->r.cfra, time);
     fflush(stdout);
     old_frame = newfra_int;
 #endif
