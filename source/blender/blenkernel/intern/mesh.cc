@@ -304,8 +304,7 @@ static void mesh_foreach_path(ID *id, BPathForeachPathData *bpath_data)
                       return CustomData_external_test(&data, eCustomDataType(layer.type));
                     }))
     {
-      BKE_bpath_foreach_path_fixed_process(
-          bpath_data, data.external->filepath, sizeof(data.external->filepath));
+      BKE_bpath_foreach_path_fixed_process(bpath_data, data.external->filepath);
     }
   }
 }
@@ -1002,7 +1001,7 @@ void mesh_apply_spatial_organization(Mesh &mesh)
       bke::GSpanAttributeWriter attribute = attributes_for_write.lookup_for_write_span(iter.name);
       GMutableSpan attribute_data = attribute.span;
       const CPPType &type = attribute_data.type();
-      GArray<> new_values(type, new_face_order.size());
+      GArray<> new_values(type, new_face_order.size(), NoInitialization{});
 
       int new_face_idx = 0;
       for (const int old_face_idx : new_face_order) {
@@ -1016,7 +1015,7 @@ void mesh_apply_spatial_organization(Mesh &mesh)
       bke::GSpanAttributeWriter attribute = attributes_for_write.lookup_for_write_span(iter.name);
       GMutableSpan attribute_data = attribute.span;
       const CPPType &type = attribute_data.type();
-      GArray<> new_values(type, new_vert_order.size());
+      GArray<> new_values(type, new_vert_order.size(), NoInitialization{});
 
       int new_vert_idx = 0;
       for (const int old_vert_idx : new_vert_order) {
@@ -1030,7 +1029,7 @@ void mesh_apply_spatial_organization(Mesh &mesh)
       bke::GSpanAttributeWriter attribute = attributes_for_write.lookup_for_write_span(iter.name);
       GMutableSpan attribute_data = attribute.span;
       const CPPType &type = attribute_data.type();
-      GArray<> new_values(type, attribute_data.size());
+      GArray<> new_values(type, attribute_data.size(), NoInitialization{});
 
       int new_corner_idx = 0;
       for (const int old_face_idx : new_face_order) {
@@ -1883,11 +1882,8 @@ void BKE_mesh_material_remap(Mesh *mesh, const uint *remap, uint remap_len)
   }
   else {
     MutableAttributeAccessor attributes = mesh->attributes_for_write();
-    SpanAttributeWriter<int> material_indices = attributes.lookup_or_add_for_write_span<int>(
+    SpanAttributeWriter<int> material_indices = attributes.ensure_for_write_span<int>(
         "material_index", AttrDomain::Face);
-    if (!material_indices) {
-      return;
-    }
     for (const int i : material_indices.span.index_range()) {
       MAT_NR_REMAP(material_indices.span[i]);
     }
@@ -1926,8 +1922,8 @@ void mesh_sharp_edges_set_from_angle(Mesh &mesh, const float angle, const bool k
   if (!keep_sharp_edges) {
     attributes.remove("sharp_edge");
   }
-  SpanAttributeWriter<bool> sharp_edges = attributes.lookup_or_add_for_write_span<bool>(
-      "sharp_edge", AttrDomain::Edge);
+  SpanAttributeWriter<bool> sharp_edges = attributes.ensure_for_write_span<bool>("sharp_edge",
+                                                                                 AttrDomain::Edge);
   const VArraySpan<bool> sharp_faces = *attributes.lookup<bool>("sharp_face", AttrDomain::Face);
   mesh::edges_sharp_from_angle_set(mesh.faces(),
                                    mesh.corner_verts(),

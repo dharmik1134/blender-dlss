@@ -66,11 +66,6 @@ set(SRC_GLSL_VERT
   overlay_image_vert.glsl
   overlay_motion_path_line_vert.glsl
   overlay_motion_path_point_vert.glsl
-  overlay_outline_prepass_curves_vert.glsl
-  overlay_outline_prepass_gpencil_vert.glsl
-  overlay_outline_prepass_pointcloud_vert.glsl
-  overlay_outline_prepass_vert.glsl
-  overlay_outline_prepass_wire_vert.glsl
   overlay_paint_face_vert.glsl
   overlay_paint_point_vert.glsl
   overlay_paint_texture_vert.glsl
@@ -86,8 +81,6 @@ set(SRC_GLSL_VERT
   overlay_viewer_attribute_curves_vert.glsl
   overlay_viewer_attribute_mesh_vert.glsl
   overlay_viewer_attribute_pointcloud_vert.glsl
-  overlay_volume_gridlines_vert.glsl
-  overlay_volume_velocity_vert.glsl
   overlay_wireframe_vert.glsl
 )
 
@@ -107,8 +100,6 @@ set(SRC_GLSL_FRAG
   overlay_image_frag.glsl
   overlay_motion_path_line_frag.glsl
   overlay_outline_detect_frag.glsl
-  overlay_outline_prepass_frag.glsl
-  overlay_outline_prepass_gpencil_frag.glsl
   overlay_paint_texture_frag.glsl
   overlay_paint_weight_frag.glsl
   overlay_particle_frag.glsl
