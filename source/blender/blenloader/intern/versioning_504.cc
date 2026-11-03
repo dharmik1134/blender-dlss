@@ -99,7 +99,14 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
+  /* Default initialize proxy options.*/
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
+    for (Scene &scene : bmain->scenes) {
+      scene.r.compositor_proxy_preview_scale = 50;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 5)) {
     for (Scene &scene : bmain->scenes) {
       BLI_assert(scene.time_markers.is_empty());
       BLI_movelisttolist(&scene.time_markers.list, &scene.markers_legacy);

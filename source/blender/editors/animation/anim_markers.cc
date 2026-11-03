@@ -1474,13 +1474,15 @@ static wmOperatorStatus ed_marker_select_exec(bContext *C, wmOperator *op)
   const View2D *v2d = ui::view2d_fromcontext(C);
 
   const float marker_frame = ui::view2d_region_to_view_x(v2d, mval[0]);
-  TimeMarkers *markers = ED_context_get_markers(C);
+  const bool is_sequencer = CTX_wm_space_seq(C) != nullptr;
+  TimeMarkers *markers = is_sequencer ? ED_sequencer_context_get_markers(C) :
+                                        ED_context_get_markers(C);
   const TimeMarker *marker = markers->find_nearest(marker_frame);
   const bool is_over_marker = region_position_is_over_marker(v2d, markers, mval[0]);
 
   const bool camera = RNA_boolean_get(op->ptr, "camera");
 
-  if (camera && marker->camera && CTX_data_mode_enum(C) != CTX_MODE_OBJECT) {
+  if (camera && marker && marker->camera && CTX_data_mode_enum(C) != CTX_MODE_OBJECT) {
     /* Supporting mode switching from this operator doesn't seem so useful.
      * So only select the camera in object-mode. */
     BKE_report(op->reports,

@@ -377,10 +377,7 @@ void BKE_time_markers_blend_read(BlendDataReader *reader,
                                  ListBaseT<TimeMarker> &markers_legacy);
 
 /**
- * Copy the given TimeMarkers.
- *
- * In addition to the struct's own members being duplicated, the memory of each TimeMarker in the
- * list is duplicated, as well as its system properties.
+ * Copy a time marker and its ID properties.
  *
  * Note: this is meant to be called in the context of duplicating an ID.
  *
