@@ -4,6 +4,7 @@
 
 if(BLENDER_PLATFORM_WINDOWS_ARM)
   # Use Blender's LLVM for ARM64 intrinsics, keeping runtime CPU detection.
+  # SVE/SVE2 are left off as they gave no measurable benefit.
   set(AOM_LLVM_ROOT ${LIBDIR}/llvm)
   set(AOM_EXTRA_ARGS_WIN32
     ${DEFAULT_CMAKE_FLAGS}
@@ -18,8 +19,8 @@ if(BLENDER_PLATFORM_WINDOWS_ARM)
     -DAOM_ARM_CRC32_FLAG=/clang:-march=armv8-a+crc
     -DAOM_NEON_DOTPROD_FLAG=/clang:-march=armv8.2-a+dotprod
     -DAOM_NEON_I8MM_FLAG=/clang:-march=armv8.2-a+dotprod+i8mm
-    -DAOM_SVE_FLAG=/clang:-march=armv8.2-a+dotprod+i8mm+sve
-    -DAOM_SVE2_FLAG=/clang:-march=armv9-a+i8mm+sve2
+    -DENABLE_SVE=OFF
+    -DENABLE_SVE2=OFF
   )
 else()
   set(AOM_CMAKE_FLAGS ${DEFAULT_CMAKE_FLAGS})

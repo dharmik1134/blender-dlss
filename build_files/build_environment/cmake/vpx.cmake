@@ -24,8 +24,11 @@ if(WIN32)
   if(BLENDER_PLATFORM_ARM)
     # ARM64 requires a min of vc142
     # Let libvpx select supported ARM64 paths with runtime CPU detection.
+    # SVE/SVE2 are left off as they gave no measurable benefit.
     set(VPX_EXTRA_FLAGS
       --target=arm64-win64-${VPX_COMPILER_STRING}
+      --disable-sve
+      --disable-sve2
     )
     set(VPX_INCL_ARCH nopost-nodocs-arm64-win64)
   else()
