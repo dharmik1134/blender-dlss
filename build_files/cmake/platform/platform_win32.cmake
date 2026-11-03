@@ -63,7 +63,7 @@ if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64")
       )
     endif()
   else()
-    message(FATAL_ERROR
+    message(WARNING
       "Unable to detect the Visual Studio CMD version, "
       "try running from the visual studio developer prompt."
     )
