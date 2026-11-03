@@ -862,8 +862,8 @@ KDTree<T>::SubTreeRef KDTree<T>::search_node(const Bounds<VecT> &search_bounds,
     return left_subtree;
   }
 
-  T left_size(1);
-  T right_size(1);
+  value_type left_size(1);
+  value_type right_size(1);
   for (const int i : IndexRange(dimensions)) {
     left_size *= left_bounds.max[i] - left_bounds.min[i];
     right_size *= right_bounds.max[i] - right_bounds.min[i];
