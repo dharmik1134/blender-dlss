@@ -94,7 +94,8 @@ static Span<ed::animfilter::ChannelTagType> tag_order_for_dope_sheet_mode(
     }
 
     case SACTCONT_SHAPEKEY: {
-      /* We don't use any tags, because the editor is a flat list of shape keys. */
+      /* We don't use any tags, because the editor is a flat list of shape keys.
+       * TODO: we will likely need to revisit this for layers and strips. */
       static const Array<ChannelTagType> tag_order = {};
       return tag_order;
     }
