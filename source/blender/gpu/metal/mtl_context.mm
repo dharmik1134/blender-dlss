@@ -920,8 +920,14 @@ static void ensure_buffer_bindings(MTLContext &ctx,
   uint32_t dirty_ubo_mask = ~uint32_t(0u);
   uint32_t dirty_ssbo_mask = ~uint32_t(0u);
 
-  uint32_t dirty_enabled_ubo_mask = shader_interface.enabled_ubo_mask_ & dirty_ubo_mask;
-  uint32_t dirty_enabled_ssbo_mask = shader_interface.enabled_ssbo_mask_ & dirty_ssbo_mask;
+  /* Ignore slots beyond the context bindings, declared by invalid shaders. */
+  const uint32_t valid_ubo_mask = (1u << MTL_MAX_UBO) - 1u;
+  const uint32_t valid_ssbo_mask = (1u << MTL_MAX_SSBO) - 1u;
+
+  uint32_t dirty_enabled_ubo_mask = shader_interface.enabled_ubo_mask_ & dirty_ubo_mask &
+                                    valid_ubo_mask;
+  uint32_t dirty_enabled_ssbo_mask = shader_interface.enabled_ssbo_mask_ & dirty_ssbo_mask &
+                                     valid_ssbo_mask;
 
   uint32_t bind_ubo = dirty_enabled_ubo_mask & (stage_buf_mask >> MTL_UBO_SLOT_OFFSET);
   for (const uint slot : bits::iter_1_indices(bind_ubo)) {
@@ -954,7 +960,9 @@ static void ensure_buffer_bindings(MTLContext &ctx,
   }
 
   /* Bind acceleration structures for any shader stage that declares one. */
-  for (const uint slot : bits::iter_1_indices(shader_interface.enabled_accel_mask())) {
+  uint32_t bind_accel = shader_interface.enabled_accel_mask() &
+                        (stage_buf_mask >> MTL_ACCELERATION_STRUCTURE_SLOT);
+  for (const uint slot : bits::iter_1_indices(bind_accel)) {
     MTLAccelerationStructureBinding &bind =
         ctx.pipeline_state.acceleration_structure_bindings[slot];
     if (bind.tlas) {

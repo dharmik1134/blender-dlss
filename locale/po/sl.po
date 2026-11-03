@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
 "PO-Revision-Date: 2026-10-13 00:12+0000\n"
 "Last-Translator: Gorazd Gorup <gorupgorazd@gmail.com>\n"
 "Language-Team: Slovenian <https://translate.blender.org/projects/blender-ui/ui/sl/>\n"
@@ -27300,10 +27300,6 @@ msgid "Creative"
 msgstr "Ustvarjanje"
 
 
-msgid "Clean Up"
-msgstr "Počisti"
-
-
 msgid "Special Characters"
 msgstr "Posebni znaki"
 
@@ -27322,6 +27318,10 @@ msgstr "Imena"
 
 msgid "Bone Roll"
 msgstr "Zasukaj kost"
+
+
+msgid "Clean Up"
+msgstr "Počisti"
 
 
 msgid "Pivot Point"
@@ -27352,40 +27352,36 @@ msgid "Utilities"
 msgstr "Pripomočki"
 
 
-msgid "Read"
-msgstr "Branje"
-
-
-msgid "Sample"
-msgstr "Vzorčenje"
-
-
 msgid "Mirror"
 msgstr "Zrcali"
-
-
-msgid "Write"
-msgstr "Zapiši"
 
 
 msgid "UV Mapping"
 msgstr "Preslikanje UV"
 
 
-msgid "Primitives"
-msgstr "Primitivi"
-
-
 msgid "Local View"
 msgstr "Krajevni pogled"
+
+
+msgid "Read"
+msgstr "Branje"
 
 
 msgid "Viewpoint"
 msgstr "Gledišče"
 
 
+msgid "Sample"
+msgstr "Vzorčenje"
+
+
 msgid "Navigation"
 msgstr "Navigacija"
+
+
+msgid "Write"
+msgstr "Zapiši"
 
 
 msgid "Align View"
@@ -27394,6 +27390,10 @@ msgstr "Poravnava pogleda"
 
 msgid "Align View to Active"
 msgstr "Poravnaj pogled na aktivno"
+
+
+msgid "Primitives"
+msgstr "Primitivi"
 
 
 msgid "View Regions"
@@ -27412,14 +27412,6 @@ msgid "Select All by Trait"
 msgstr "Izberi vse po značilnosti"
 
 
-msgid "Gizmo"
-msgstr "Manipulator"
-
-
-msgid "Instances"
-msgstr "Primerki"
-
-
 msgid "Select Linked"
 msgstr "Izberi povezano"
 
@@ -27428,32 +27420,40 @@ msgid "Select Loops"
 msgstr "Izberi zanke"
 
 
-msgid "Import"
-msgstr "Uvozi"
+msgid "Gizmo"
+msgstr "Manipulator"
+
+
+msgid "Instances"
+msgstr "Primerki"
 
 
 msgid "Assign Material"
 msgstr "Dodeli material"
 
 
+msgid "Import"
+msgstr "Uvozi"
+
+
 msgid "Deprecated"
 msgstr "Zastarelo"
-
-
-msgid "Render Preview"
-msgstr "Predogled upodobitve"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Light"
 msgstr "Luč"
 
 
+msgid "Render Preview"
+msgstr "Predogled upodobitve"
+
+
 msgid "Light Probe"
 msgstr "Svetlobna sonda"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
@@ -27512,16 +27512,8 @@ msgid "Clear Transform"
 msgstr "Počisti transformacijo"
 
 
-msgid "Linked"
-msgstr "Povezano"
-
-
 msgid "In-Betweens"
 msgstr "Vmesni okvirji"
-
-
-msgid "Layout"
-msgstr "Ureditev"
 
 
 msgid "Propagate"
@@ -27532,16 +27524,16 @@ msgid "Bone Collections"
 msgstr "Zbirke kosti"
 
 
-msgid "Adjust"
-msgstr "Prilagoditev"
+msgid "Linked"
+msgstr "Povezano"
+
+
+msgid "Layout"
+msgstr "Ureditev"
 
 
 msgid "Face Data"
 msgstr "Podatki lic"
-
-
-msgid "Keying"
-msgstr "Ključenje"
 
 
 msgid "Select by Face Strength"
@@ -27552,12 +27544,20 @@ msgid "Set Face Strength"
 msgstr "Nastavi krepkost lica"
 
 
-msgid "Tracking"
-msgstr "Sledenje"
+msgid "Adjust"
+msgstr "Prilagoditev"
+
+
+msgid "Keying"
+msgstr "Ključenje"
 
 
 msgid "Merge"
 msgstr "Združi"
+
+
+msgid "Tracking"
+msgstr "Sledenje"
 
 
 msgid "Animals"
@@ -27797,12 +27797,12 @@ msgid "Particle Specials"
 msgstr "Operacije delcev"
 
 
-msgid "Add Variable"
-msgstr "Dodaj spremenljivko"
-
-
 msgid "Save & Load"
 msgstr "Shrani & Naloži"
+
+
+msgid "Add Variable"
+msgstr "Dodaj spremenljivko"
 
 
 msgid "Lineset Specials"
@@ -36072,11 +36072,6 @@ msgstr "Umakni polje"
 
 
 msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Posodobi transformacijske animacijske omejevalnike"
-
-
-msgctxt "Operator"
 msgid "Remove Unused Bone Collections"
 msgstr "Odstrani neuporabljene zbirke kosti"
 
@@ -37221,40 +37216,6 @@ msgstr "Naloži in uveljavi datoteko XML za videz Blenderja"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Namesti temo ..."
-
-
-msgctxt "Operator"
-msgid "Add Variable"
-msgstr "Dodaj spremenljivko"
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Dodaj knjižnico sredstev"
-
-
-msgctxt "Operator"
-msgid "Remove Project Asset Library"
-msgstr "Odstrani projektno knjižnico sredstev"
-
-
-msgid "Move the active variable up or down in the list of variables"
-msgstr "Premakne aktivno spremenljivko gor ali dol po seznamu"
-
-
-msgctxt "Operator"
-msgid "Move Variable"
-msgstr "Premakni spremenljivko"
-
-
-msgctxt "Operator"
-msgid "Remove Variable"
-msgstr "Odstrani spremenljivko"
-
-
-msgctxt "Operator"
-msgid "Save Project"
-msgstr "Shrani projekt"
 
 
 msgid "Add or remove a white balance preset"
@@ -38415,14 +38376,6 @@ msgstr "Odstrani akcijsko polje iz tega traku NLA. Le-ta potem ne bo več animir
 msgctxt "Operator"
 msgid "Set Start Frame"
 msgstr "Nastavi začetni okvir"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr ""
-"Pretvori F-krivulje/vodnike, ki vplivajo na rotacije, v radiane.\n"
-"Pozor: To uporabite le enkrat"
 
 
 msgid "Show All"
@@ -47179,6 +47132,11 @@ msgid "Module name of the add-on to remove"
 msgstr "Modulsko ime dodatka, ki ga je treba odstraniti"
 
 
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Dodaj knjižnico sredstev"
+
+
 msgid "Add a directory to be used by the Asset Browser as source of assets"
 msgstr "Doda imenik, ki ga bo brskalnik sredstev uporabil kot vir sredstev"
 
@@ -47317,6 +47275,20 @@ msgid "Studio"
 msgstr "Studijska"
 
 
+msgctxt "Operator"
+msgid "New Project"
+msgstr "Nov projekt"
+
+
+msgid "Create a new project"
+msgstr "Ustvari nov projekt"
+
+
+msgctxt "Operator"
+msgid "Add Variable"
+msgstr "Dodaj spremenljivko"
+
+
 msgid "String Variable"
 msgstr "Spremenljivka niza"
 
@@ -47329,6 +47301,15 @@ msgid "Float Variable"
 msgstr "Realnoštevilska spremenljivka"
 
 
+msgctxt "Operator"
+msgid "Move Variable"
+msgstr "Premakni spremenljivko"
+
+
+msgid "Move the active variable up or down in the list of variables"
+msgstr "Premakne aktivno spremenljivko gor ali dol po seznamu"
+
+
 msgid "Move Up"
 msgstr "Premakni gor"
 
@@ -47338,12 +47319,8 @@ msgstr "Premakni dol"
 
 
 msgctxt "Operator"
-msgid "New Project"
-msgstr "Nov projekt"
-
-
-msgid "Create a new project"
-msgstr "Ustvari nov projekt"
+msgid "Remove Variable"
+msgstr "Odstrani spremenljivko"
 
 
 msgctxt "Operator"
@@ -52849,10 +52826,6 @@ msgid "Curves Edit Mode"
 msgstr "Urejevalni način za krivulje"
 
 
-msgid "glTF Variants"
-msgstr "Različice glTF"
-
-
 msgid "Transform Orientations"
 msgstr "Usmerjenost transformacij"
 
@@ -52885,14 +52858,6 @@ msgid "Multi Frame"
 msgstr "Multiokvir"
 
 
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "Animacije glTF"
-
-
 msgid "Auto-Masking"
 msgstr "Samodejno maskiranje"
 
@@ -52901,12 +52866,24 @@ msgid "Viewport Debug"
 msgstr "Razhroščevanje 3D pogleda"
 
 
+msgid "glTF Variants"
+msgstr "Različice glTF"
+
+
 msgid "VR"
 msgstr "VR"
 
 
 msgid "VR Info"
 msgstr "Informacije VR"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "Animacije glTF"
 
 
 msgid "Import Settings"
@@ -56399,20 +56376,12 @@ msgid "Indonesian - Bahasa indonesia"
 msgstr "Indonezijščina - Bahasa indonesia"
 
 
-msgid "Locale code: id_ID. Translation progress: 20%"
-msgstr "Območni identifikator: id_ID. Napredek prevoda: 20 %"
-
-
 msgid "Italian - Italiano"
 msgstr "Italijanščina - Italiano"
 
 
 msgid "Japanese - 日本語"
 msgstr "Japonščina - 日本語"
-
-
-msgid "Locale code: ja_JP. Translation progress: 98%"
-msgstr "Območni identifikator: ja_JP. Napredek prevoda: 98 %"
 
 
 msgid "Korean - 한국어"
@@ -71931,6 +71900,15 @@ msgstr "Samodejno shrani projekt"
 
 
 msgctxt "Operator"
+msgid "Save Project"
+msgstr "Shrani projekt"
+
+
+msgid "No active project."
+msgstr "Ni aktivnega projekta."
+
+
+msgctxt "Operator"
 msgid "String"
 msgstr "Niz"
 
@@ -71948,15 +71926,6 @@ msgstr "Celo število"
 msgctxt "Operator"
 msgid "Float"
 msgstr "Realno število"
-
-
-msgid "No active project."
-msgstr "Ni aktivnega projekta."
-
-
-msgctxt "Operator"
-msgid "Save File..."
-msgstr "Shrani datoteko ..."
 
 
 msgid "Sync with Outliner"
@@ -81806,6 +81775,14 @@ msgid "Built-In"
 msgstr "Vgrajeno"
 
 
+msgid "Add Asset Library"
+msgstr "Dodaj knjižnico sredstev"
+
+
+msgid "There is no asset library to remove"
+msgstr "Ni nobene knjižnice sredstev, ki bi jo lahko odstranili"
+
+
 msgid "Movie clip not found"
 msgstr "Ne najdem video izrezka"
 
@@ -82040,10 +82017,6 @@ msgid "Remote Asset Library"
 msgstr "Oddaljena knjižnica sredstev"
 
 
-msgid "Add Asset Library"
-msgstr "Dodaj knjižnico sredstev"
-
-
 msgid "Add New Extension Repository"
 msgstr "Dodaj nov repozitorij razširitev"
 
@@ -82074,10 +82047,6 @@ msgstr "Program je povezan z vrsto datoteke"
 
 msgid "File association unregistered"
 msgstr "Povezava programa z vrsto datoteke je odstranjena"
-
-
-msgid "There is no asset library to remove"
-msgstr "Ni nobene knjižnice sredstev, ki bi jo lahko odstranili"
 
 
 msgid "Windows & Linux only operator"

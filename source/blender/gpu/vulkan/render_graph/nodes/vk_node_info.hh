@@ -43,6 +43,7 @@ enum class VKNodeType {
   FILL_BUFFER,
   RESET_QUERY_POOL,
   SYNCHRONIZATION,
+  SYNCHRONIZE_READBACK,
   UPDATE_BUFFER,
   UPDATE_MIPMAPS,
 };
@@ -119,6 +120,9 @@ BLI_INLINE std::ostream &operator<<(std::ostream &os, const VKNodeType node_type
     case VKNodeType::SYNCHRONIZATION:
       os << "SYNCHRONIZATION";
       break;
+    case VKNodeType::SYNCHRONIZE_READBACK:
+      os << "SYNCHRONIZE_READBACK";
+      break;
     case VKNodeType::UPDATE_BUFFER:
       os << "UPDATE_BUFFER";
       break;
@@ -143,33 +147,6 @@ BLI_INLINE bool node_type_is_rendering(VKNodeType node_type)
 {
   return ELEM(node_type, VKNodeType::BEGIN_RENDERING, VKNodeType::END_RENDERING) ||
          node_type_is_within_rendering(node_type);
-}
-
-/**
- * Make transfer writes to a buffer available to the host. Waiting for the submission alone
- * doesn't make device writes visible to host reads.
- */
-BLI_INLINE void transfer_write_host_read_barrier(VKCommandBufferInterface &command_buffer,
-                                                 VkBuffer vk_buffer)
-{
-  const VkBufferMemoryBarrier vk_buffer_memory_barrier = {VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER,
-                                                          nullptr,
-                                                          VK_ACCESS_TRANSFER_WRITE_BIT,
-                                                          VK_ACCESS_HOST_READ_BIT,
-                                                          VK_QUEUE_FAMILY_IGNORED,
-                                                          VK_QUEUE_FAMILY_IGNORED,
-                                                          vk_buffer,
-                                                          0,
-                                                          VK_WHOLE_SIZE};
-  command_buffer.pipeline_barrier(VK_PIPELINE_STAGE_TRANSFER_BIT,
-                                  VK_PIPELINE_STAGE_HOST_BIT,
-                                  0,
-                                  0,
-                                  nullptr,
-                                  1,
-                                  &vk_buffer_memory_barrier,
-                                  0,
-                                  nullptr);
 }
 
 /**

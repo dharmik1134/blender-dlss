@@ -22,8 +22,6 @@ struct VKCopyImageToBufferData {
   VkImage src_image;
   VKResourceWithHandle<VkBuffer> dst_buffer;
   VkBufferImageCopy region;
-  /** The host reads `dst_buffer` after the submission has finished. */
-  bool host_read = false;
 };
 
 struct VKCopyImageToBufferCreateInfo {
@@ -79,9 +77,6 @@ class VKCopyImageToBufferNode : public VKNodeInfo<VKNodeType::COPY_IMAGE_TO_BUFF
                                         data.dst_buffer.vk_handle,
                                         1,
                                         &data.region);
-    if (data.host_read) {
-      transfer_write_host_read_barrier(command_buffer, data.dst_buffer.vk_handle);
-    }
   }
 };
 }  // namespace blender::gpu::render_graph
