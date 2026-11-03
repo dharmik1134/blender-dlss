@@ -1414,7 +1414,7 @@ static void rna_ThemeWidgetColors_show_blur_set(PointerRNA *ptr, bool value)
     wcol->blur_noise = 0.02f;
     /* Liqiud Glass. */
     wcol->glass_refraction = 0.2f;  wcol->glass_curve = 0.08f;
-    wcol->glass_aberration = 0.01f; wcol->glass_highlight = 0.3f; wcol->glass_edge = 0.02f;
+    wcol->glass_aberration = 0.02f; wcol->glass_highlight = 0.3f; wcol->glass_edge = 0.02f;
   }
 }
 
@@ -1433,7 +1433,7 @@ static void rna_ThemeBlur_enable_set(PointerRNA *ptr, bool value)
     b->noise = 0.02f;
     /* Liqiud Glass. */
     b->glass_refraction = 0.2f;  b->glass_curve = 0.08f;
-    b->glass_aberration = 0.01f; b->glass_highlight = 0.3f; b->glass_edge = 0.02f;
+    b->glass_aberration = 0.02f; b->glass_highlight = 0.3f; b->glass_edge = 0.02f;
   }
 }
 
@@ -1772,7 +1772,7 @@ static void rna_def_theme_glass_props(StructRNA *srna)
   static const Item items[] = {
       {"glass_refraction", "Lens Depth", "How deep the lens reaches in, relative to the shorter side", -0.5f, 0.5f, 0.2f},
       {"glass_curve", "Lens Strength", "How far the backdrop is pulled at the edge", -0.5f, 0.5f, 0.08f},
-      {"glass_aberration", "Aberration", "Edge color separation (directional)", -0.1f, 0.1f, 0.01f},
+      {"glass_aberration", "Aberration", "Edge color separation (directional)", -0.3f, 0.3f, 0.02f},
       {"glass_highlight", "Highlight", "Key and fill edge light amount", -1.0f, 1.0f, 0.3f},
       {"glass_edge", "Rim Width", "Width of the rim light band", -0.2f, 0.2f, 0.02f}, // TODO(Tri): Set all mins to 0
   };
@@ -1977,7 +1977,7 @@ static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna)
 
   prop = RNA_def_property(srna, "blur_noise", PROP_FLOAT, PROP_FACTOR);
   RNA_def_property_ui_text(prop, "Blur Noise", "Dither noise to hide banding in strong blurs");
-  RNA_def_property_range(prop, 0.0f, 0.1f);
+  RNA_def_property_range(prop, -1.0f, 1.0f); // TODO(Tri): Reduce range
   RNA_def_property_float_default(prop, 0.02f);
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
@@ -3829,7 +3829,7 @@ static void rna_def_userdef_theme_space_node(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Wire Select", "");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
-  prop = RNA_def_property(srna, "node_backdrop", PROP_FLOAT, PROP_COLOR_GAMMA);
+  prop = RNA_def_property(srna, "node_backdrop", PROP_FLOAT, PROP_COLOR_GAMMA); 
   RNA_def_property_float_sdna(prop, nullptr, "syntaxl");
   RNA_def_property_array(prop, 4);
   RNA_def_property_ui_text(prop, "Node Backdrop", "");

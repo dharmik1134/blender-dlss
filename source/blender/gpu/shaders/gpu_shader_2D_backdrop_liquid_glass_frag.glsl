@@ -18,7 +18,12 @@ float liquidGlassCoverage(float distance)
 
 float3 liquidGlassTap(float2 uv)
 {
+  /* Sample the same Kawase chain (blur_tx is cache.level[0]);
+   * So, the blur algorithm (Kawase) is shared at a texture level. */
+
   return texture(blur_tx, clamp(uv, blur_clamp.xy, blur_clamp.zw)).rgb;
+  // /* Kawase green tap: clamped for saftey. */
+  // return texture(blur_tx, clamp(uv, blur_clamp.xy, blur_clamp.zw)).g;
 }
 
 float2 liquidGlassRotate(float2 v, float angle)
@@ -198,39 +203,14 @@ void main()
   LiquidGlassShapeSample shape = liquidGlassShape();
   float coverage = liquidGlassCoverage(shape.distance);
 
-// // !!!: Cheap Displacement
-//   /* liquidGlassShapesDisplacementFragment: how far to shift the backdrop lookup. */
-//   float glassBand = glass_params.x;
-//   float glassShift = glass_params.y;
-//   float2 sampleOffset = float2(0.0f);
-
-//   for (int i = 0; i < 3; i++) {
-//     if (glass_layer_rim[i].y == 0.0f) {
-//       continue;
-//     }
-//     float falloff = 1.0f - liquidGlassSaturate(max(shape.distance, 0.0f) / glassBand);
-//     // falloff² is guess-work
-//     sampleOffset += shape.inwardNormal * (glassShift * falloff * falloff * coverage);
-//   }
-
-
   float minHalf = min(mask_rect.z, mask_rect.w);
   float2 pixelToUv = blur_rect.zw / mask_info.zw;
   float2 uv = blur_rect.xy + t * blur_rect.zw;
-
-  // /* Lens: circular profile, strongest at the edge. */
-  // // float band = max(glass_lens.x, 1.0f);
-  // float minHalf = min(mask_rect.z, mask_rect.w);
-  // float band = clamp(glass_lens.x, 1.0f, max(minHalf, 1.0f));
 
   /* Lens: circular profile, strongest at the edge. Skipped when disabled. */
   const bool hasLens = glass_lens.x > 0.0f && glass_lens.y != 0.0f;
   float band = clamp(glass_lens.x, 1.0f, max(minHalf, 1.0f));
   float depth = 1.0f - liquidGlassSaturate(shape.distance / band);
-
-//   float depth = 1.0f - liquidGlassSaturate(shape.distance / band);
-//   float distortion = 1.0f - sqrt(max(1.0f - depth * depth, 0.0f));
-//   float2 lensOffset = shape.inwardNormal * (glass_lens.y * distortion * coverage);
 
   if (hasLens) {
     float distortion = 1.0f - sqrt(max(1.0f - depth * depth, 0.0f));
@@ -238,42 +218,25 @@ void main()
     uv += lensOffset * pixelToUv;
   }
 
-// // // !!!: Cheap Dispersion; TODO: Deploy a proper Chromatic aberration
-// //   /* Backdrop, displaced (with RGB dispersion) and color-graded. */
-// //   float2 uv = blur_rect.xy + (t + sampleOffset / mask_info.zw) * blur_rect.zw;
-// //   float2 dispersion = (t - 0.5f) * material2.x * blur_rect.zw;
-// //   float3 backdrop;
-// //   backdrop.r = liquidGlassTap(uv + dispersion).r;
-// //   backdrop.g = liquidGlassTap(uv).g;
-// //   backdrop.b = liquidGlassTap(uv - dispersion).b;
-
-//   /* Directional aberration: Red & Blue split along the (rotated) edge normal (edge only). */
-//   float edgeWeight = depth * depth;
-//   // !!!(Tri): -15 deg in a y-up frame. To mirror color fringes, flip the -0.26...
-//   float2 aberrationDir = liquidGlassRotate(shape.inwardNormal, -0.2617994f); /* -pi/12. */
-//   float2 aberrationOffset = aberrationDir * (glass_lens.z * edgeWeight * coverage);
-
-//   float2 pixelToUv = blur_rect.zw / mask_info.zw;
-//   float2 uv = blur_rect.xy + t * blur_rect.zw + lensOffset * pixelToUv;
-//   float2 dispersion = (t - 0.5f) * material2.x * blur_rect.zw + aberrationOffset * pixelToUv;
-
-//   float3 backdrop;
-//   backdrop.r = liquidGlassTap(uv + dispersion).r;
-//   backdrop.g = liquidGlassTap(uv).g;
-//   backdrop.b = liquidGlassTap(uv - dispersion).b;
-
 // TODO(Tri): Drop dispersion?
   /* Dispersion (center-weighted) + directional aberration (edge only).
    * Both fade out with `coverage`, so R/B taps near the edge don't pull in
-   * backdrop from outside the shape. */ // TODO(Tri): Reject those samples instead?
+   * backdrop from outside the shape. */
   const bool hasSplit = material2.x != 0.0f || glass_lens.z != 0.0f;
 
   float3 backdrop;
   if (hasSplit) {
     float edgeWeight = depth * depth;
-    float2 aberrationDir = liquidGlassRotate(shape.inwardNormal, 0.2617994f); /* +pi/12. */
+    // /* +pi/12; + to follow dispersion's direction. */
+    /* negative: rotate outward so R (long wavelength) shifts toward the edge, matching dispersion. */
+    float2 aberrationDir = liquidGlassRotate(shape.inwardNormal, -0.2617994f);
     float2 aberrationOffset = aberrationDir * (glass_lens.z * edgeWeight);
-    float2 dispersion = ((t - 0.5f) * material2.x * blur_rect.zw +
+
+    float2 distFromCenter = t - 0.5f;
+    // float2 dispersion = (distFromCenter * material2.x * blur_rect.zw +
+    //                      aberrationOffset * pixelToUv) * coverage;
+    float2 cubic = distFromCenter * distFromCenter * distFromCenter;
+    float2 dispersion = (cubic * material2.x * blur_rect.zw +
                          aberrationOffset * pixelToUv) * coverage;
 
     backdrop.r = liquidGlassTap(uv + dispersion).r;
@@ -287,10 +250,13 @@ void main()
   /* Saturation. */
   float luma = dot(backdrop, float3(0.2126f, 0.7152f, 0.0722f));
   backdrop = mix(float3(luma), backdrop, material.x);
-  /* Contrast. */
+  /* Contrast. */ // TODO(Tri): Wrap around if contrast > 0
   backdrop = clamp((backdrop - 0.5f) * material.w + 0.5f, 0.0f, 1.0f);
   backdrop *= material.y;
-  float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
+  /* Noise. */
+  // float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
+  /* Interleaved gradient noise. */
+  float n = fract(52.9829189f * fract(dot(gl_FragCoord.xy, float2(0.06711056f, 0.00583715f)))) - 0.5f;
   backdrop += n * material.z;
 
 //   /* Shadow (liquidGlassApplyOver with black). */
@@ -335,8 +301,7 @@ void main()
   // rim += rimAmount * crispLine * 0.5f;
 // <<<
 
-  /* Key/fill highlight, values from CASDFKeyFillHighlightEffect setup in LensSurface.swift:
-   * key at 0, fill at pi, spread 80 degrees. */
+  // !!!(Tri): Key/fill highlight. key at 0, fill at pi, spread 80 degrees.
   const float spread = 1.3962634f;
   float highlight = glass_lens.w * edgeSmooth *
                     (liquidGlassLight(outward, 0.0f, spread) +

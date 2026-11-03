@@ -46,7 +46,12 @@ void main()
   float m = panel_mask(t, a);
 
   float2 uv = blur_rect.xy + t * blur_rect.zw;
-  float2 d = (t - 0.5f) * material2.x * blur_rect.zw; /* Dispersion, scales from the center. */
+  /* Dispersion, scales from the center. */
+  float2 distFromCenter = t - 0.5f;
+  // float2 d = distFromCenter * material2.x * blur_rect.zw;
+  float2 cubic = distFromCenter * distFromCenter * distFromCenter;
+  float2 d = cubic * material2.x * blur_rect.zw;
+
   float3 c;
   c.r = texture(blur_tx, clamp(uv + d, blur_clamp.xy, blur_clamp.zw)).r;
   c.g = texture(blur_tx, clamp(uv, blur_clamp.xy, blur_clamp.zw)).g;
@@ -60,8 +65,11 @@ void main()
   /* Brightness. */
   c *= material.y;
   // TODO(Tri): Get rid of it, or replace with sth better
-  /* Cheap dither noise to hide banding in heavy blurs. */
-  float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
+  // /* Cheap dither noise to hide banding in heavy blurs. */
+  // float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
+  /* Interleaved gradient noise. */
+  float n = fract(52.9829189f * fract(dot(gl_FragCoord.xy, float2(0.06711056f, 0.00583715f)))) - 0.5f;
   c += n * material.z;
+
   fragColor = float4(c * m, m);
 }

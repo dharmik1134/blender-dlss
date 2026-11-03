@@ -19,11 +19,11 @@
 // MARK: - ThemeBlur under ThemeSpace
 
 #define THEME_BLUR_GLASS_DEFAULTS \
-  .glass_refraction = 0.2f, .glass_curve = 0.08f, .glass_aberration = 0.01f, \
+  .glass_refraction = 0.2f, .glass_curve = 0.08f, .glass_aberration = 0.02f, \
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define THEME_BLUR_GLASS_CRYSTAL \
-  .glass_refraction = 0.3f, .glass_curve = 0.1f, .glass_aberration = 0.007f, \
+  .glass_refraction = 0.3f, .glass_curve = 0.1f, .glass_aberration = 0.025f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
 #define THEME_BLUR_DEFAULTS \
@@ -32,16 +32,16 @@
 
 #define THEME_BLUR_CRYSTAL \
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, .saturation = 2.0f, \
-  .brightness = 0.9f, .dispersion = 0.007f, .noise = 0.0f, THEME_BLUR_GLASS_CRYSTAL
+  .brightness = 0.9f, .dispersion = 0.01f, .noise = 0.0f, THEME_BLUR_GLASS_CRYSTAL
 
 // MARK: - Fields of uiWidgetColors
 
 #define WIDGET_GLASS_DEFAULTS \
-  .glass_refraction = 0.2f, .glass_curve = 0.08f, .glass_aberration = 0.01f, \
+  .glass_refraction = 0.2f, .glass_curve = 0.08f, .glass_aberration = 0.02f, \
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define WIDGET_GLASS_CRYSTAL \
-  .glass_refraction = 0.3f, .glass_curve = 0.1f, .glass_aberration = 0.007f, \
+  .glass_refraction = 0.3f, .glass_curve = 0.1f, .glass_aberration = 0.025f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
 #define WIDGET_BLUR_DEFAULTS \
@@ -50,7 +50,7 @@
 
 #define WIDGET_BLUR_CRYSTAL \
   .blur_type = TH_BLUR_LIQUID_GLASS, .blur = 1, .blur_radius = 5.0f, .blur_saturation = 2.0f, \
-  .blur_brightness = 0.9f, .blur_dispersion = 0.007f, .blur_noise = 0.0f, WIDGET_GLASS_CRYSTAL
+  .blur_brightness = 0.9f, .blur_dispersion = 0.01f, .blur_noise = 0.0f, WIDGET_GLASS_CRYSTAL
 
 // TODO(Tri): Increase roundness
 // TODO(Tri): Radial Gradient (Shaded effect)
