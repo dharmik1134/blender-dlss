@@ -273,8 +273,7 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
 
     parser.only_apply_mutations();
 
-    vector<string> visited_files;
-    scan_external_symbols(sources, symbols, visited_files);
+    scan_external_symbols(sources, symbols, metadata_.visited_files);
 
     parser.include_id = sources.include_id_get();
 
@@ -1823,7 +1822,7 @@ void SourceProcessor::lower_noop_keywords(Parser &parser)
   parser().foreach_token(Static, [&](Token tok) {
     ScopeType scope_type = tok.scope().type();
     if (scope_type != ScopeType::Struct && scope_type != ScopeType::Preprocessor) {
-      if (tok.next() != Constexpr) {
+      if (tok.next() != TokenType::Constexpr) {
         parser.erase(tok);
       }
     }
