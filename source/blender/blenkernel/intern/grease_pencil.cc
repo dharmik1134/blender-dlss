@@ -2538,6 +2538,9 @@ void BKE_grease_pencil_nomain_to_grease_pencil(GreasePencil *grease_pencil_src,
   grease_pencil_dst->attribute_storage.wrap() = std::move(
       grease_pencil_src->attribute_storage.wrap());
 
+  /* Duplicating drawings does not copy over their user count. */
+  grease_pencil_initialize_drawing_user_counts(*grease_pencil_dst);
+
   DEG_id_tag_update(&grease_pencil_dst->id, ID_RECALC_GEOMETRY);
 
   BKE_id_free(nullptr, grease_pencil_src);
