@@ -50,6 +50,8 @@ endif()
 add_compile_options(-Wno-unused-command-line-argument)
 add_link_options(-Wno-unused-command-line-argument)
 
+add_definitions(-DVK_USE_PLATFORM_OHOS=1)
+
 # ----------------------------------------------------------------------------
 
 include(${OHOS_TOOLCHAIN_FILE})
