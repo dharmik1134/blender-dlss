@@ -799,7 +799,7 @@ static void collect_shape_key_channels(Main &bmain,
     /* Pop the layer off the tags & RNA path. */
     rna_path_items.pop_last();
 
-    sorting_priority++;
+    sorting_priority--;
   }
 
   /* Pop the Action off the tags. */
