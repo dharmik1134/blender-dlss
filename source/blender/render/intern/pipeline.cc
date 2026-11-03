@@ -2683,7 +2683,6 @@ void RE_RenderAnim(Render *re,
           }
         }
       }
-      G.is_break = true;
       break;
     }
   }
