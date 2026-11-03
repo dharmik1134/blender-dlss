@@ -30,6 +30,7 @@ enum class NodeType : char {
   ClassDecl,
   AccessSpecifier,
   PureSpecifier,
+  VirtualSpecifier,
   DefaultedBody,
   DeletedBody,
   EnumValue,
@@ -538,6 +539,10 @@ struct AccessSpecifier : Node {
 
 struct PureSpecifier : Node {
   NODE_COMMON(PureSpecifier);
+};
+
+struct VirtualSpecifier : Node {
+  NODE_COMMON(VirtualSpecifier);
 };
 
 struct DefaultedBody : Node {

@@ -443,6 +443,10 @@ struct ScopeParser {
   {
     function_argument_list();
     match_if(Const);
+    /* Note that override and final are only keywords in this context. Match them individually. */
+    while (curr.str() == "override" || curr.str() == "final") {
+      match(Word);
+    }
     if (match_if(';')) {
       /* Template instantiation or forward declaration. */
       return;

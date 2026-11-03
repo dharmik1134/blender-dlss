@@ -490,6 +490,15 @@ struct BSLParser {
     }
   }
 
+  void virtual_specifiers_optional()
+  {
+    /* Note that override and final are only keywords in this context. Match them individually. */
+    while (peek() == "override" || peek() == "final") {
+      NODE(VirtualSpecifier);
+      match(Word);
+    }
+  }
+
   void func_specifier_optional()
   {
     if (peek() != '=') {
@@ -536,6 +545,7 @@ struct BSLParser {
     qualified_id(expect_template_params);
     function_argument_list();
     const_qualifier_optional();
+    virtual_specifiers_optional();
     func_specifier_optional();
     if (!expect_body) {
       nodes[curr_node].type = NodeType::FuncForwardDecl;
