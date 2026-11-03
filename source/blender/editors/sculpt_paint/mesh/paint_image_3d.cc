@@ -1776,9 +1776,12 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
 
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
-  node_mask.foreach_index([&](const int i) {
+  /* We need to retrieve all image buffers as the nearest neighbor of a pixel may be in a different
+   * tile.
+   * TODO: Experiment with passing in a slightly larger node mask for the radius. */
+  for (const int i : pixel_nodes.index_range()) {
     fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], false, true);
-  });
+  }
 
   for (Array<bool> &modified : image_data.seam_tile_modified.values()) {
     modified.as_mutable_span().fill(0);
