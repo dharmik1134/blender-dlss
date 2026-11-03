@@ -774,7 +774,7 @@ static void collect_shape_key_channels(Main &bmain,
   rna_path_items.append(rna_path::Member{UString("shape_keys")});
   tags.push({ChannelTagType::SHAPE_KEY,
              key_datablock.id.name + 2,
-             parent_ptr,
+             key_datablock_ptr,
              ParsedRNAPathRef(rna_path_items)});
 
   /* Shape key list. */
