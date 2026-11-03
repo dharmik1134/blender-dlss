@@ -2643,9 +2643,9 @@ void RE_RenderAnim(Render *re,
     if (re->display->test_break() == 0) {
       if (!G.is_break && should_write) {
         is_written = do_write_image_or_movie(re, bmain, scene, totvideos, nullptr, write_anim);
-      }
-      if (!is_written) {
-        G.is_break = true;
+        if (!is_written) {
+          G.is_break = true;
+        }
       }
     }
     else {
