@@ -1322,211 +1322,201 @@ static void find_nearest_colors(Object &object,
                                 const Map<image::TileNumber, int> &tile_to_index,
                                 const KDTree<float3> &tree,
                                 const KDTree<float3>::QueryHints &hints,
-                                bke::pbvh::Node & /*node*/,
-                                PixelNode &pixel_node)
+                                const image::TileNumber tile_number)
 {
   PRF_scope(ProfileCategory::Editor);
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   PixelData &pixel_data = *pbvh.pixels_;
 
-  for (UDIMTilePixels &tile_data : pixel_node.tiles) {
-    ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number, nullptr);
-    if (image_buffer == nullptr) {
-      continue;
-    }
-    const int img_width = image_buffer->x;
-
-    BufferType mutable_buffer = image_data.data_buffers.lookup_default(tile_data.tile_number,
-                                                                       BufferType{});
-    if (std::holds_alternative<std::monostate>(mutable_buffer)) {
-      BLI_assert_unreachable();
-      continue;
-    }
-
-    const int image_tile_index = tile_to_index.lookup(tile_data.tile_number);
-
-    const Span<float3> tile_positions = pixel_positions.slice(
-        IndexRange::from_begin_end(offsets[image_tile_index], offsets[image_tile_index + 1]));
-
-    const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
-        tile_data.tile_number);
-    Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
-        tile_data.tile_number);
-    Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
-        tile_data.tile_number);
-
-    IndexMaskMemory memory;
-    const IndexMask modified_tiles = IndexMask::from_predicate(
-        scratch_data_modified.index_range(), memory, [&](const int scratch_tile_i) {
-          return scratch_data_modified[scratch_tile_i];
-        });
-
-    modified_tiles.foreach_index(
-        [&](const int scratch_tile_i) {
-          PRF_scope_with_name("find_nearest_color_tile", ProfileCategory::Editor);
-          const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i,
-                                                                    image_buffer->x);
-          const int2 img_start = int2(scratch_tile_pos) * scratch_tile_size;
-
-          MutableSpan<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
-          Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
-
-          IndexMaskMemory tile_memory;
-          const IndexMask pixels_to_fill = IndexMask::from_predicate(
-              scratch_tile_factors.index_range(), tile_memory, [&](const int tile_pixel_i) {
-                return scratch_tile_factors[tile_pixel_i] != 0.0f;
-              });
-
-          pixels_to_fill.foreach_index(
-              [&](const int tile_pixel_i) {
-                const int scratch_tile_x = tile_pixel_i % scratch_tile_size;
-                const int scratch_tile_y = tile_pixel_i / scratch_tile_size;
-
-                const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
-                                  scratch_tile_x;
-
-                KDTree<float3>::QueryHints pixel_hint = hints;
-                const int kd_tree_point_i = offsets[image_tile_index] + img_i;
-                pixel_hint.starting_index = kd_tree_point_i;
-                scratch_tile_colors[tile_pixel_i] = find_nearest_pixel(img_i,
-                                                                       tree,
-                                                                       pixel_hint,
-                                                                       tile_positions,
-                                                                       delta,
-                                                                       offsets,
-                                                                       image_data.processors,
-                                                                       image_data.data_buffers,
-                                                                       pixel_data.used_tiles);
-              },
-              exec_mode::grain_size(128));
-        },
-        exec_mode::grain_size(1));
+  ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_number, nullptr);
+  if (image_buffer == nullptr) {
+    return;
   }
+  const int img_width = image_buffer->x;
+
+  BufferType mutable_buffer = image_data.data_buffers.lookup_default(tile_number, BufferType{});
+  if (std::holds_alternative<std::monostate>(mutable_buffer)) {
+    BLI_assert_unreachable();
+    return;
+  }
+
+  const int image_tile_index = tile_to_index.lookup(tile_number);
+
+  const Span<float3> tile_positions = pixel_positions.slice(
+      IndexRange::from_begin_end(offsets[image_tile_index], offsets[image_tile_index + 1]));
+
+  const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(tile_number);
+  Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
+      tile_number);
+  Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
+      tile_number);
+
+  IndexMaskMemory memory;
+  const IndexMask modified_tiles = IndexMask::from_predicate(
+      scratch_data_modified.index_range(), memory, [&](const int scratch_tile_i) {
+        return scratch_data_modified[scratch_tile_i];
+      });
+
+  modified_tiles.foreach_index(
+      [&](const int scratch_tile_i) {
+        PRF_scope_with_name("find_nearest_color_tile", ProfileCategory::Editor);
+        const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, image_buffer->x);
+        const int2 img_start = int2(scratch_tile_pos) * scratch_tile_size;
+
+        MutableSpan<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
+        Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
+
+        IndexMaskMemory tile_memory;
+        const IndexMask pixels_to_fill = IndexMask::from_predicate(
+            scratch_tile_factors.index_range(), tile_memory, [&](const int tile_pixel_i) {
+              return scratch_tile_factors[tile_pixel_i] != 0.0f;
+            });
+
+        pixels_to_fill.foreach_index(
+            [&](const int tile_pixel_i) {
+              const int scratch_tile_x = tile_pixel_i % scratch_tile_size;
+              const int scratch_tile_y = tile_pixel_i / scratch_tile_size;
+
+              const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
+                                scratch_tile_x;
+
+              KDTree<float3>::QueryHints pixel_hint = hints;
+              const int kd_tree_point_i = offsets[image_tile_index] + img_i;
+              pixel_hint.starting_index = kd_tree_point_i;
+              scratch_tile_colors[tile_pixel_i] = find_nearest_pixel(img_i,
+                                                                     tree,
+                                                                     pixel_hint,
+                                                                     tile_positions,
+                                                                     delta,
+                                                                     offsets,
+                                                                     image_data.processors,
+                                                                     image_data.data_buffers,
+                                                                     pixel_data.used_tiles);
+            },
+            exec_mode::grain_size(128));
+      },
+      exec_mode::grain_size(1));
 }
 
 static void do_apply_tile(const Brush &brush,
                           ImageData &image_data,
-                          bke::pbvh::Node & /*node*/,
-                          PixelNode &pixel_node)
+                          const image::TileNumber tile_number)
 {
   PRF_scope(ProfileCategory::Editor);
-  for (UDIMTilePixels &tile_data : pixel_node.tiles) {
-    ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number, nullptr);
-    if (image_buffer == nullptr) {
-      continue;
-    }
-    const int img_width = image_buffer->x;
-
-    BufferType mutable_buffer = image_data.data_buffers.lookup_default(tile_data.tile_number,
-                                                                       BufferType{});
-    if (std::holds_alternative<std::monostate>(mutable_buffer)) {
-      BLI_assert_unreachable();
-      continue;
-    }
-
-    const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
-        tile_data.tile_number);
-
-    const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
-        tile_data.tile_number);
-    Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
-        tile_data.tile_number);
-    Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
-        tile_data.tile_number);
-
-    IndexMaskMemory memory;
-    const IndexMask modified_tiles = IndexMask::from_predicate(
-        scratch_data_modified.index_range(), memory, [&](const int scratch_tile_i) {
-          return scratch_data_modified[scratch_tile_i];
-        });
-
-    /* TODO: Move this to TLS */
-    Vector<float4> paint_pixels;
-    modified_tiles.foreach_index(
-        [&](const int scratch_tile_i) {
-          PRF_scope_with_name("do_apply_blur_tile_blend", ProfileCategory::Editor);
-          const float brush_alpha = brush.alpha;
-          const IMB_BlendMode blend_mode = IMB_BlendMode(brush.blend);
-          const bool is_mix = blend_mode == IMB_BLEND_MIX;
-
-          const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i,
-                                                                    image_buffer->x);
-          const int2 img_start = int2(scratch_tile_pos) * scratch_tile_size;
-
-          Span<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
-          Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
-
-          if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
-            MutableSpan<float4> image_pixels = std::get<MutableSpan<float4>>(mutable_buffer);
-            for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
-              for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
-                const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
-                /* TODO: We probably want this to be broken down into spans somehow to avoid
-                 * writing one by one */
-                if (scratch_tile_factors[scratch_span_i] == 0.0f) {
-                  continue;
-                }
-
-                const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
-                                  scratch_tile_x;
-
-                float4 scene = image_pixels[img_i];
-                if (!processors->is_noop) {
-                  processors->buffer_to_linear_processor.apply_v4(scene);
-                }
-                image_pixels[img_i] = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
-                                                        brush_alpha,
-                                                        is_mix,
-                                                        blend_mode,
-                                                        scratch_tile_factors[scratch_span_i],
-                                                        scene);
-                if (!processors->is_noop) {
-                  processors->linear_to_buffer_processor.apply_v4(image_pixels[img_i]);
-                }
-              }
-            }
-          }
-          else if (std::holds_alternative<MutableSpan<uchar4>>(mutable_buffer)) {
-            MutableSpan<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(mutable_buffer);
-            for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
-              for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
-                const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
-                /* TODO: We probably want this to be broken down into spans somehow to avoid
-                 * writing one by one */
-                if (scratch_tile_factors[scratch_span_i] == 0.0f) {
-                  continue;
-                }
-
-                const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
-                                  scratch_tile_x;
-
-                float4 scene;
-                if (processors->is_srgb_byte) {
-                  srgb_to_linearrgb_uchar4(scene, image_pixels[img_i]);
-                }
-                else {
-                  rgba_uchar_to_float(scene, image_pixels[img_i]);
-                  processors->buffer_to_linear_processor.apply_v4(scene);
-                }
-                float4 result = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
-                                                  brush_alpha,
-                                                  is_mix,
-                                                  blend_mode,
-                                                  scratch_tile_factors[scratch_span_i],
-                                                  scene);
-                if (processors->is_srgb_byte) {
-                  linearrgb_to_srgb_uchar4(image_pixels[img_i], result);
-                }
-                else {
-                  processors->linear_to_buffer_processor.apply_v4(result);
-                  rgba_float_to_uchar(image_pixels[img_i], result);
-                }
-              }
-            }
-          }
-        },
-        exec_mode::grain_size(1));
+  ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_number, nullptr);
+  if (image_buffer == nullptr) {
+    return;
   }
+  const int img_width = image_buffer->x;
+
+  BufferType mutable_buffer = image_data.data_buffers.lookup_default(tile_number,
+                                                                     BufferType{});
+  if (std::holds_alternative<std::monostate>(mutable_buffer)) {
+    BLI_assert_unreachable();
+    return;
+  }
+
+  const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
+      tile_number);
+
+  const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
+      tile_number);
+  Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
+      tile_number);
+  Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
+      tile_number);
+
+  IndexMaskMemory memory;
+  const IndexMask modified_tiles = IndexMask::from_predicate(
+      scratch_data_modified.index_range(), memory, [&](const int scratch_tile_i) {
+        return scratch_data_modified[scratch_tile_i];
+      });
+
+  /* TODO: Move this to TLS */
+  Vector<float4> paint_pixels;
+  modified_tiles.foreach_index(
+      [&](const int scratch_tile_i) {
+        PRF_scope_with_name("do_apply_blur_tile_blend", ProfileCategory::Editor);
+        const float brush_alpha = brush.alpha;
+        const IMB_BlendMode blend_mode = IMB_BlendMode(brush.blend);
+        const bool is_mix = blend_mode == IMB_BLEND_MIX;
+
+        const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, image_buffer->x);
+        const int2 img_start = int2(scratch_tile_pos) * scratch_tile_size;
+
+        Span<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
+        Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
+
+        if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
+          MutableSpan<float4> image_pixels = std::get<MutableSpan<float4>>(mutable_buffer);
+          for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
+            for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
+              const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
+              /* TODO: We probably want this to be broken down into spans somehow to avoid
+               * writing one by one */
+              if (scratch_tile_factors[scratch_span_i] == 0.0f) {
+                continue;
+              }
+
+              const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
+                                scratch_tile_x;
+
+              float4 scene = image_pixels[img_i];
+              if (!processors->is_noop) {
+                processors->buffer_to_linear_processor.apply_v4(scene);
+              }
+              image_pixels[img_i] = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
+                                                      brush_alpha,
+                                                      is_mix,
+                                                      blend_mode,
+                                                      scratch_tile_factors[scratch_span_i],
+                                                      scene);
+              if (!processors->is_noop) {
+                processors->linear_to_buffer_processor.apply_v4(image_pixels[img_i]);
+              }
+            }
+          }
+        }
+        else if (std::holds_alternative<MutableSpan<uchar4>>(mutable_buffer)) {
+          MutableSpan<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(mutable_buffer);
+          for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
+            for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
+              const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
+              /* TODO: We probably want this to be broken down into spans somehow to avoid
+               * writing one by one */
+              if (scratch_tile_factors[scratch_span_i] == 0.0f) {
+                continue;
+              }
+
+              const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
+                                scratch_tile_x;
+
+              float4 scene;
+              if (processors->is_srgb_byte) {
+                srgb_to_linearrgb_uchar4(scene, image_pixels[img_i]);
+              }
+              else {
+                rgba_uchar_to_float(scene, image_pixels[img_i]);
+                processors->buffer_to_linear_processor.apply_v4(scene);
+              }
+              float4 result = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
+                                                brush_alpha,
+                                                is_mix,
+                                                blend_mode,
+                                                scratch_tile_factors[scratch_span_i],
+                                                scene);
+              if (processors->is_srgb_byte) {
+                linearrgb_to_srgb_uchar4(image_pixels[img_i], result);
+              }
+              else {
+                processors->linear_to_buffer_processor.apply_v4(result);
+                rgba_float_to_uchar(image_pixels[img_i], result);
+              }
+            }
+          }
+        }
+      },
+      exec_mode::grain_size(1));
 }
 
 /** \} */
@@ -1839,24 +1829,27 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   const float search_radius_sq = math::length_squared(brush_delta);
   const KDTree<float3>::QueryHints hints = KDTree<float3>::QueryHints{ref, search_radius_sq};
 
-  node_mask.foreach_index(
-      [&](const int i) {
-        find_nearest_colors(ob,
-                            image_data,
-                            brush_delta,
-                            pixel_positions,
-                            offsets,
-                            tile_to_index_map,
-                            tree,
-                            hints,
-                            nodes[i],
-                            pixel_nodes[i]);
-      },
-      exec_mode::grain_size(1));
+  const Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(pixel_nodes, node_mask);
 
-  node_mask.foreach_index(
-      [&](const int i) { do_apply_tile(brush, image_data, nodes[i], pixel_nodes[i]); },
-      exec_mode::grain_size(1));
+  threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
+    for (const int udim_tile_i : range) {
+      find_nearest_colors(ob,
+                          image_data,
+                          brush_delta,
+                          pixel_positions,
+                          offsets,
+                          tile_to_index_map,
+                          tree,
+                          hints,
+                          dirty_tiles[udim_tile_i]);
+    }
+  });
+
+  threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
+    for (const int udim_tile_i : range) {
+      do_apply_tile(brush, image_data, dirty_tiles[udim_tile_i]);
+    }
+  });
 
   fix_non_manifold_seam_bleeding(ob, image_data, nodes, pixel_nodes, node_mask);
 
