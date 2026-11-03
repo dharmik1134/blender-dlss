@@ -810,7 +810,7 @@ ccl_device
       const float transmission_weight = saturatef(stack_load(stack, data.transmission_weight));
       /* Translucent Component*/
       if (transmission_weight > CLOSURE_WEIGHT_CUTOFF) {
-        if (refractive_caustics || refractive_caustics) {
+        if (reflective_caustics || refractive_caustics) {
           const float3 transmission_color = saturate(stack_load(stack, data.transmission_color));
           FresnelThinFilm thinfilm = {thin_film_thickness, thin_film_ior, thin_film_weight};
           if (thin_wall) {
