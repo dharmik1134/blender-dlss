@@ -106,7 +106,7 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
     }
   }
 
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 5)) {
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
     for (Scene &scene : bmain->scenes) {
       BLI_assert(scene.time_markers.is_empty());
       BLI_movelisttolist(&scene.time_markers.list, &scene.markers_legacy);
