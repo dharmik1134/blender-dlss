@@ -1296,10 +1296,14 @@ static void reset_scratch_tiles(ImageData &image_data,
                                 MutableSpan<PixelNode> pixel_nodes)
 {
   Set<image::TileNumber> tiles_to_reset;
+  /* TODO: Potentially deduplicate with collect_dirty_tiles */
   node_mask.foreach_index([&](const int i) {
     PixelNode &node = pixel_nodes[i];
     for (UDIMTilePixels &tile : node.tiles) {
-      tiles_to_reset.add(tile.tile_number);
+      const ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile.tile_number,
+                                                                          nullptr);
+      if (image_buffer)
+        tiles_to_reset.add(tile.tile_number);
     }
   });
   for (const image::TileNumber tile_number : tiles_to_reset) {
