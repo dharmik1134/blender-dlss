@@ -299,9 +299,9 @@ static void project_variables_panel_draw(const bContext *C, Panel *panel)
   col.op("project.variable_remove", "", ICON_REMOVE);
   col.separator();
   PointerRNA props = col.op("project.variable_move", "", ICON_TRIA_UP);
-  RNA_enum_set_identifier(const_cast<bContext *>(C), &props, "direction", "UP");
+  RNA_enum_set(&props, "direction", 0 /* DirectionType::UP */);
   props = col.op("project.variable_move", "", ICON_TRIA_DOWN);
-  RNA_enum_set_identifier(const_cast<bContext *>(C), &props, "direction", "DOWN");
+  RNA_enum_set(&props, "direction", 1 /* DirectionType::DOWN */);
 
   /* Selected variable details. */
   ui::Layout &details_column = layout.column(false);
