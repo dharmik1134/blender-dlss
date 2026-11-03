@@ -742,7 +742,7 @@ void collect_action_editor_channels(const bContext &C, ChannelArena &arena)
  *
  * TODO: document.
  *
- * /param parent_id: the ID that owns the shape key data.  Needed because the shape key data is an
+ * \param parent_id: the ID that owns the shape key data.  Needed because the shape key data is an
  * embedded ID, so we need to include the parent.
  */
 static void collect_shape_key_channels(Main &bmain,
@@ -753,6 +753,7 @@ static void collect_shape_key_channels(Main &bmain,
   using namespace animrig;
   PRF_scope_with_name("ed::animfilter::collect_shape_key_channels", ProfileCategory::Editor);
 
+  // TODO: handle animation f-curves.
   // animrig::Action *action = nullptr;
   // if (key_datablock.adt) {
   //   action = &key_datablock.adt->action->wrap();
@@ -796,7 +797,7 @@ static void collect_shape_key_channels(Main &bmain,
         key_block_ptr, ParsedRNAPathRef(rna_path_items), sorting_priority);
     channel->tags().set(tags.snapshot());
 
-    /* Pop the layer off the tags & RNA path. */
+    /* Pop shape key lookup key off the RNA path. */
     rna_path_items.pop_last();
 
     sorting_priority--;
