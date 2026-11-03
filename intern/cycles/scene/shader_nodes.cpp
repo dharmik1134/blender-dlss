@@ -2915,8 +2915,7 @@ void OpenPBRBsdfNode::simplify_settings(Scene * /* scene */)
 
   if (is_thin_wall()) {
     disconnect_unused_input("Subsurface Radius");
-    disconnect_unused_input("Subsurface Scale");
-    disconnect_unused_input("Subsurface IOR");
+    disconnect_unused_input("Subsurface Radius Scale");
   }
   else if (!has_surface_bssrdf()) {
     disconnect_unused_input("Subsurface Weight");
