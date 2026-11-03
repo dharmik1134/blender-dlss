@@ -55,6 +55,9 @@ std::ostream &operator<<(std::ostream &stream, const DataChannelType type)
     case DataChannelType::GREASE_PENCIL:
       stream << "GREASE_PENCIL";
       break;
+    case DataChannelType::SHAPE_KEY:
+      stream << "SHAPE_KEY";
+      break;
   }
   return stream;
 }
