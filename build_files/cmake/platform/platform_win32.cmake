@@ -47,25 +47,18 @@ else()
   endif()
 endif()
 
-set(WINDOWS_ARM64_MIN_VSCMD_VER 17.14.23)
-# We have a minimum version of VSCMD for ARM64 (ie, the version the libs were compiled against)
-# This checks for the version on initial run, and caches it,
-# so users do not have to run the VS CMD window every time
+# _MSC_VER 1944 corresponds to the MSVC 14.44 toolset shipped with Visual Studio 2022 17.14.
+# _MSC_VER does not include the Visual Studio servicing release (such as 17.14.23).
+set(WINDOWS_ARM64_MIN_MSVC_VERSION 1944)
 if(CMAKE_SYSTEM_PROCESSOR STREQUAL "ARM64")
-  set(VC_VSCMD_VER $ENV{VSCMD_VER} CACHE STRING "Version of the VSCMD initially run from")
-  mark_as_advanced(VC_VSCMD_VER)
-  set(VSCMD_VER ${VC_VSCMD_VER})
-  if(DEFINED VSCMD_VER)
-    if(VSCMD_VER VERSION_LESS WINDOWS_ARM64_MIN_VSCMD_VER)
-      message(FATAL_ERROR
-        "Windows ARM64 requires VS2022 version ${WINDOWS_ARM64_MIN_VSCMD_VER} or greater - "
-        "detected ${VSCMD_VER}, please update your VS2022 install!"
-      )
-    endif()
-  else()
-    message(WARNING
-      "Unable to detect the Visual Studio CMD version, "
-      "try running from the visual studio developer prompt."
+  if(NOT DEFINED MSVC_VERSION)
+    message(FATAL_ERROR
+      "Unable to detect the MSVC-compatible compiler version required for Windows ARM64."
+    )
+  elseif(MSVC_VERSION VERSION_LESS WINDOWS_ARM64_MIN_MSVC_VERSION)
+    message(FATAL_ERROR
+      "Windows ARM64 requires the MSVC 14.44 toolset (_MSC_VER ${WINDOWS_ARM64_MIN_MSVC_VERSION}) "
+      "or newer - detected ${MSVC_VERSION}."
     )
   endif()
 endif()
