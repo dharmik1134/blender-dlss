@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
 "PO-Revision-Date: 2026-04-06 09:16+0000\n"
 "Last-Translator: Leevi Oksanen <laavi.oksanen@gmail.com>\n"
 "Language-Team: Finnish <https://translate.blender.org/projects/blender-ui/ui/fi/>\n"
@@ -7152,16 +7152,16 @@ msgid "Utilities"
 msgstr "Työkalut"
 
 
+msgid "UV Mapping"
+msgstr "UV-kartoittaminen"
+
+
 msgid "Read"
 msgstr "Lue"
 
 
 msgid "Write"
 msgstr "Kirjoita"
-
-
-msgid "UV Mapping"
-msgstr "UV-kartoittaminen"
 
 
 msgid "Select More/Less"
@@ -7176,20 +7176,16 @@ msgid "Select All by Trait"
 msgstr "Valitse kaikki piirteen mukaan"
 
 
-msgid "Instances"
-msgstr "Instanssit"
-
-
 msgid "Select Loops"
 msgstr "Valitse silmukat"
 
 
+msgid "Instances"
+msgstr "Instanssit"
+
+
 msgid "Import"
 msgstr "Tuo"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Light"
@@ -7198,6 +7194,10 @@ msgstr "Valo"
 
 msgid "Light Probe"
 msgstr "Valoluotain"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
