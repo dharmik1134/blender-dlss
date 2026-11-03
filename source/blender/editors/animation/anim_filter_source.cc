@@ -745,18 +745,19 @@ void collect_action_editor_channels(const bContext &C, ChannelArena &arena)
  * \param parent_id: the ID that owns the shape key data.  Needed because the shape key data is an
  * embedded ID, so we need to include the parent.
  */
-static void collect_shape_key_channels(Main &bmain,
-                                       ChannelArena &arena,
-                                       ID &parent_id,
-                                       Key &key_datablock)
+static void collect_object_shape_key_channels(Main &bmain,
+                                              ChannelArena &arena,
+                                              Object &object,
+                                              Key &key)
 {
   using namespace animrig;
-  PRF_scope_with_name("ed::animfilter::collect_shape_key_channels", ProfileCategory::Editor);
+  PRF_scope_with_name("ed::animfilter::collect_object_shape_key_channels",
+                      ProfileCategory::Editor);
 
   // TODO: handle animation f-curves.
   // animrig::Action *action = nullptr;
-  // if (key_datablock.adt) {
-  //   action = &key_datablock.adt->action->wrap();
+  // if (key.adt) {
+  //   action = &key.adt->action->wrap();
   // }
 
   ChannelTagStack tags;
@@ -764,35 +765,35 @@ static void collect_shape_key_channels(Main &bmain,
 
   ChannelSourcingContext ctx(arena);
 
-  Vector<rna_path::Item> rna_path_items;
+  /* Object tag. */
+  PointerRNA object_ptr = RNA_id_pointer_create(&object.id);
+  tags.push({ChannelTagType::ID, object.id.name + 2, object_ptr, ParsedRNAPathRef()});
 
-  /* Start building the RNA path from the Key datablock's parent. */
-  PointerRNA parent_ptr = RNA_id_pointer_create(&parent_id);
-  tags.push({ChannelTagType::ID, parent_id.name + 2, parent_ptr, ParsedRNAPathRef()});
+  /* Object data tag. Typically this is a mesh, but other object types support shape keys too. */
+  BLI_assert(object.data != nullptr);
+  PointerRNA data_ptr = RNA_id_pointer_create(object.data);
+  tags.push({ChannelTagType::ID, object.data->name + 2, data_ptr, ParsedRNAPathRef()});
 
-  /* Shape key embedded ID. */
-  PointerRNA key_datablock_ptr = RNA_id_pointer_create(&key_datablock.id);
-  rna_path_items.append(rna_path::Member{UString("shape_keys")});
-  tags.push({ChannelTagType::SHAPE_KEY,
-             key_datablock.id.name + 2,
-             key_datablock_ptr,
-             ParsedRNAPathRef(rna_path_items)});
+  /* Key tag. Note: "Key" is the ID that contains the actual shape keys,
+   * it's not a shape key itself. Crazy naming. */
+  PointerRNA key_ptr = RNA_id_pointer_create(&key.id);
+  tags.push({ChannelTagType::SHAPE_KEY, key.id.name + 2, key_ptr, ParsedRNAPathRef()});
 
-  /* Shape key list. */
-  rna_path_items.append(rna_path::Member{UString("key_blocks")});
-
-  /* Loop over the actual shape keys within the list, skipping the basis. */
+  /* Shape key list.
+   *
+   * Loop over the actual shape keys within the list, skipping the basis. */
   int sorting_priority = 0;
-  for (KeyBlock &key_block : key_datablock.block) {
-    if (&key_block == key_datablock.refkey) {
+  Vector<rna_path::Item> rna_path_items;
+  rna_path_items.append(rna_path::Member{UString("key_blocks")});
+  for (KeyBlock &key_block : key.block) {
+    if (&key_block == key.refkey) {
       /* Skip the basis key. */
       continue;
     }
 
     rna_path_items.append(rna_path::LookupKey{UString(key_block.name)});
 
-    PointerRNA key_block_ptr = RNA_pointer_create_with_parent(
-        key_datablock_ptr, RNA_ShapeKey, &key_block);
+    PointerRNA key_block_ptr = RNA_pointer_create_with_parent(key_ptr, RNA_ShapeKey, &key_block);
     ShapeKeyChannel *channel = arena.allocate_data_channel<ShapeKeyChannel>(
         key_block_ptr, ParsedRNAPathRef(rna_path_items), sorting_priority);
     channel->tags().set(tags.snapshot());
@@ -802,12 +803,12 @@ static void collect_shape_key_channels(Main &bmain,
 
     sorting_priority--;
   }
+  rna_path_items.pop_last();
 
-  /* Pop the Action off the tags. */
+  /* Pop the Key, object data, and object off the tags. */
   tags.pop();
-  rna_path_items.pop_last();
   tags.pop();
-  rna_path_items.pop_last();
+  tags.pop();
   BLI_assert(tags.is_empty());
   BLI_assert(rna_path_items.is_empty());
 }
@@ -821,8 +822,8 @@ void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
   }
 
   /* Note: only relative shape keys are relevant to the animation editors. */
-  Key *active_key_datablock = BKE_key_from_object(active_object);
-  if (!active_key_datablock || active_key_datablock->type != ShapekeyContainerType::KEY_RELATIVE) {
+  Key *active_object_key = BKE_key_from_object(active_object);
+  if (!active_object_key || active_object_key->type != ShapekeyContainerType::KEY_RELATIVE) {
     return;
   }
 
@@ -831,7 +832,7 @@ void collect_shape_key_editor_channels(const bContext &C, ChannelArena &arena)
   BLI_assert(active_object->data != nullptr);
 
   Main *bmain = CTX_data_main(&C);
-  collect_shape_key_channels(*bmain, arena, *active_object->data, *active_key_datablock);
+  collect_object_shape_key_channels(*bmain, arena, *active_object, *active_object_key);
 }
 
 void collect_animation_channels(const bContext &C, ChannelArena &arena)
