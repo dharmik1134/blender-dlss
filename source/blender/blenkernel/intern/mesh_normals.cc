@@ -1733,7 +1733,7 @@ void mesh_custom_normals_to_tangent_space(Mesh &mesh)
   }
   Array<float3> corner_normals(mesh.corner_normals());
   attributes.remove("custom_normal");
-  mesh_set_custom_normals(mesh, corner_normals);
+  mesh_set_custom_normals_normalized(mesh, corner_normals);
 }
 
 namespace mesh {
