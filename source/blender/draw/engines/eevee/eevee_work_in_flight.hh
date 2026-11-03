@@ -11,7 +11,6 @@
 #include "BLI_vector.hh"
 
 #include "gpu_context_private.hh"
-#include "gpu_work_in_flight_private.hh"
 
 namespace blender::gpu {
 class TimestampQueryPool;
@@ -44,5 +43,7 @@ class WorkInFlight {
   /* Needs to be called after the end of a work packet. */
   void end_work();
 };
+
+using WorkInFlightPtr = std::unique_ptr<WorkInFlight>;
 
 }  // namespace blender::eevee

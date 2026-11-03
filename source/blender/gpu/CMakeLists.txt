@@ -111,7 +111,6 @@ set(SRC
   intern/gpu_viewport.cc
   intern/gpu_work_in_flight.cc
   intern/gpu_worker.cc
-  intern/gpu_work_in_flight.cc
 
   shader_tool/ast.cc
   shader_tool/attribute.cc
@@ -215,7 +214,6 @@ set(SRC
   intern/gpu_timestamp_query_pool_private.hh
   intern/gpu_uniform_buffer_private.hh
   intern/gpu_vertex_format_private.hh
-  intern/gpu_work_in_flight_private.hh
 
   dummy/dummy_backend.hh
   dummy/dummy_batch.hh

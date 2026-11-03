@@ -6,6 +6,8 @@
  * \ingroup eevee
  */
 
+#include <fmt/format.h>
+
 #include "CLG_log.h"
 
 #include "eevee_work_in_flight.hh"

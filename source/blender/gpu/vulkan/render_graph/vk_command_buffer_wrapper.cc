@@ -350,7 +350,7 @@ void VKCommandBufferWrapper::reset_query_pool(VkQueryPool vk_query_pool,
 
 void VKCommandBufferWrapper::write_timestamp(VkQueryPool vk_query_pool, uint32_t query_index)
 {
-  vkCmdWriteTimestamp(
+  functions->vkCmdWriteTimestamp(
       vk_command_buffer_, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, vk_query_pool, query_index);
 }
 

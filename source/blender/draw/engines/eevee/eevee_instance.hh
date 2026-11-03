@@ -55,20 +55,16 @@
 #include "eevee_view.hh"
 #include "eevee_volume.hh"
 #include "eevee_world.hh"
+#include "eevee_work_in_flight.hh"
 
 /* TODO, just for testing purposes to switch between semaphore and timer-based implementations. */
 #define USE_TIME_BASED_WORK_IN_FLIGHT
-
-namespace blender::gpu {
-class WorkInFlight;
-}  // namespace blender::gpu
 
 namespace blender::eevee {
 
 using UniformDataBuf = draw::UniformBuffer<UniformData>;
 using PipelineInfoBuf = draw::UniformBuffer<PipelineInfoData>;
 using RaytraceDataBuf = draw::UniformBuffer<RayTraceData>;
-class WorkInFlight;
 
 /* Combines data from several modules to avoid wasting binding slots. */
 struct UniformDataModule {
@@ -196,7 +192,7 @@ class Instance : public DrawEngine {
 
   /** For limiting number of submitted samples in flight on the GPU. */
 #ifdef USE_TIME_BASED_WORK_IN_FLIGHT
-  WorkInFlight *samples_in_flight = nullptr;
+  WorkInFlightPtr samples_in_flight;
 #else
   gpu::WorkInFlightPtr samples_in_flight;
 #endif
@@ -234,7 +230,6 @@ class Instance : public DrawEngine {
         volume_probes(*this),
         light_probes(*this),
         volume(*this, uniform_data.data.volumes) {};
-  ~Instance() override;
 
   StringRefNull name_get() final
   {

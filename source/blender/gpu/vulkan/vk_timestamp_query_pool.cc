@@ -27,7 +27,7 @@ VKTimestampQueryPool::VKTimestampQueryPool(unsigned int num_queries_max)
   queryPoolCreateInfo.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
   queryPoolCreateInfo.queryType = VK_QUERY_TYPE_TIMESTAMP;
   queryPoolCreateInfo.queryCount = num_queries_max_;
-  VkResult result = vkCreateQueryPool(
+  [[maybe_unused]] VkResult result = device.functions.vkCreateQueryPool(
       device.vk_handle(), &queryPoolCreateInfo, nullptr, &query_pool_);
   BLI_assert(result == VK_SUCCESS);
 
@@ -39,15 +39,21 @@ VKTimestampQueryPool::VKTimestampQueryPool(unsigned int num_queries_max)
 
   const VKExtensions &extensions = device.extensions_get();
   if (extensions.calibrated_timestamps) {
+    PFN_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR vkGetPhysicalDeviceCalibrateableTimeDomains =
+        vkGetPhysicalDeviceCalibrateableTimeDomainsKHR;
+    if (!vkGetPhysicalDeviceCalibrateableTimeDomains) {
+      vkGetPhysicalDeviceCalibrateableTimeDomains = vkGetPhysicalDeviceCalibrateableTimeDomainsEXT;
+    }
+
     uint32_t num_time_domains = 0;
     std::vector<VkTimeDomainKHR> time_domains{};
-    auto res = device.functions.vkGetPhysicalDeviceCalibrateableTimeDomains(
+    auto res = vkGetPhysicalDeviceCalibrateableTimeDomains(
         device.physical_device_get(), &num_time_domains, nullptr);
     if (res != VK_SUCCESS) {
       CLOG_ERROR(&LOG, "Calibrateable time domains query failed.");
     }
     time_domains.resize(num_time_domains);
-    res = device.functions.vkGetPhysicalDeviceCalibrateableTimeDomains(
+    res = vkGetPhysicalDeviceCalibrateableTimeDomains(
         device.physical_device_get(), &num_time_domains, time_domains.data());
     if (res != VK_SUCCESS) {
       CLOG_ERROR(&LOG, "Calibrateable time domains query failed.");
@@ -106,14 +112,15 @@ void VKTimestampQueryPool::read_timestamps_sync(unsigned int index_first,
                                                 uint64_t *timestamps_device)
 {
   const VKDevice &device = VKBackend::get().device;
-  VkResult result = vkGetQueryPoolResults(device.vk_handle(),
-                                          query_pool_,
-                                          0,
-                                          num_queries,
-                                          num_queries * sizeof(uint64_t),
-                                          timestamps_device,
-                                          sizeof(uint64_t),
-                                          VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
+  [[maybe_unused]] VkResult result = device.functions.vkGetQueryPoolResults(
+      device.vk_handle(),
+      query_pool_,
+      0,
+      num_queries,
+      num_queries * sizeof(uint64_t),
+      timestamps_device,
+      sizeof(uint64_t),
+      VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
   BLI_assert(result == VK_SUCCESS);
 
   /*vkResetQueryPool(device.vk_handle(), query_pool_, index_first, num_queries);*/
@@ -134,6 +141,12 @@ uint64_t VKTimestampQueryPool::convert_timestamp_device_to_host_domain(uint64_t 
     return timestamp_device;
   }
 
+  PFN_vkGetCalibratedTimestampsKHR vkGetCalibratedTimestamps =
+      device.functions.vkGetCalibratedTimestampsKHR;
+  if (!vkGetCalibratedTimestamps) {
+    vkGetCalibratedTimestamps = device.functions.vkGetCalibratedTimestampsEXT;
+  }
+
   VkCalibratedTimestampInfoKHR calibrated_timestamp_infos[2];
   VkCalibratedTimestampInfoKHR &calibratedTimestampInfoDevice = calibrated_timestamp_infos[0];
   calibratedTimestampInfoDevice.sType = VK_STRUCTURE_TYPE_CALIBRATED_TIMESTAMP_INFO_KHR;
@@ -150,7 +163,7 @@ uint64_t VKTimestampQueryPool::convert_timestamp_device_to_host_domain(uint64_t 
 
   uint64_t calibrated_timestamps[2];
   uint64_t max_deviation = 0;
-  VkResult result = device.functions.vkGetCalibratedTimestamps(
+  [[maybe_unused]] VkResult result = vkGetCalibratedTimestamps(
       device.vk_handle(), 2, calibrated_timestamp_infos, calibrated_timestamps, &max_deviation);
   BLI_assert(result == VK_SUCCESS);
 

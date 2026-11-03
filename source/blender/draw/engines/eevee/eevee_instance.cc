@@ -37,7 +37,6 @@
 #include "RE_pipeline.h"
 
 #include "eevee_instance.hh"
-#include "eevee_work_in_flight.hh"
 
 #include "DNA_particle_types.h"
 
@@ -294,7 +293,7 @@ void Instance::init(const int2 &output_res,
   if (!samples_in_flight) {
 #ifdef USE_TIME_BASED_WORK_IN_FLIGHT
     /** Allow up to 16 samples in flight on the GPU and start off with 1 sample. */
-    samples_in_flight = new WorkInFlight(16, 1);
+    samples_in_flight = WorkInFlightPtr(new WorkInFlight(16, 1));
 #else
     /** Allow up to 3 samples in flight on the GPU. */
     samples_in_flight = gpu::WorkInFlight::create(3);
@@ -342,11 +341,6 @@ void Instance::init_light_bake(Depsgraph *depsgraph, draw::Manager *manager)
   needed_shaders = IRRADIANCE_BAKE_SHADERS | SHADOW_SHADERS | SURFEL_SHADERS;
   shaders.static_shaders_load_async(needed_shaders);
   shaders.static_shaders_wait_ready(needed_shaders);
-}
-
-Instance::~Instance()
-{
-  delete samples_in_flight;
 }
 
 void Instance::set_time(float time)
@@ -744,20 +738,10 @@ void Instance::render_frame(RenderEngine *engine, RenderLayer *render_layer, con
   this->render_read_result(render_layer, view_name);
 
   if (!is_viewport()) {
-<<<<<<< HEAD
-    char time_string[32];
-    double current_time = BLI_time_now_seconds();
-    BLI_timecode_string_from_time_simple(
-        time_string, sizeof(time_string), current_time - start_time);
-    std::string message = fmt::format(
-        "Rendered {} samples in {} seconds", sampling.sample_index(), time_string);
-    CLOG_INFO(&Instance::log, message.c_str());
-=======
     double time_elapsed = BLI_time_now_seconds() - start_time;
     std::string message = fmt::format(
         "Rendered {} samples in {:.6f} seconds", sampling.sample_index(), time_elapsed);
     CLOG_INFO(&Instance::log, "%s", message.c_str());
->>>>>>> origin/main
   }
 
   if (!info_.empty()) {
@@ -836,10 +820,7 @@ void Instance::draw_viewport_image_render()
     samples_in_flight->begin_work();
     this->render_sample();
     samples_in_flight->end_work();
-<<<<<<< HEAD
-=======
     sampling.update_time();
->>>>>>> origin/main
   } while (!sampling.finished_viewport());
   velocity.step_swap();
 
