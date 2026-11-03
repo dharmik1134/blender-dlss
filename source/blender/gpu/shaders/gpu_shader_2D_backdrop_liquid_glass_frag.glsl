@@ -26,13 +26,15 @@ float3 liquidGlassTap(float2 uv)
   // return texture(blur_tx, clamp(uv, blur_clamp.xy, blur_clamp.zw)).g;
 }
 
-float2 liquidGlassRotate(float2 v, float angle)
+/* 2D Rotation. */
+float2 liquidGlassRotate(float2 v, float angle) // TODO(Tri): Use common helpers
 {
   float c = cos(angle);
   float s = sin(angle);
   return float2(c * v.x - s * v.y, s * v.x + c * v.y);
 }
 
+/* Directional light lobe on the normal. */
 float liquidGlassLight(float2 outward, float angle, float spread)
 {
   float2 dir = float2(cos(angle), sin(angle));
@@ -60,6 +62,7 @@ struct LiquidGlassShapeSample {
   float2 inwardNormal;
 };
 
+/* Compute SDF and inward normal. */
 LiquidGlassShapeSample liquidGlassShape()
 {
   float2 offsetFromCenter = gl_FragCoord.xy - mask_rect.xy;
@@ -83,6 +86,7 @@ LiquidGlassShapeSample liquidGlassShape()
   // float2 outside = max(q, 0.0f);
   // float outsideLength = length(outside);
   // float signedDistance = outsideLength + min(max(q.x, q.y), 0.0f) - radius;
+  /* Rounded-Rect SDF. */
   float signedDistance = length(max(q, 0.0f)) + min(max(q.x, q.y), 0.0f) - radius;
   
   // float2 axisSign = float2(isLeft ? -1.0f : 1.0f, isBottom ? -1.0f : 1.0f);
@@ -115,6 +119,7 @@ LiquidGlassShapeSample liquidGlassShape()
 // <<<
 
   LiquidGlassShapeSample result;
+  /* Positive inside. */
   result.distance = -signedDistance;
   result.inwardNormal = -liquidGlassBoxNormal(offsetFromCenter, halfSize, lensRadius);
   return result;
@@ -201,6 +206,7 @@ void main()
 {
   float2 t = (texCoord_interp - rect_icon.xy) / (rect_icon.zw - rect_icon.xy);
   LiquidGlassShapeSample shape = liquidGlassShape();
+  /* Edge AA. */
   float coverage = liquidGlassCoverage(shape.distance);
 
   float minHalf = min(mask_rect.z, mask_rect.w);
@@ -213,13 +219,15 @@ void main()
   float depth = 1.0f - liquidGlassSaturate(shape.distance / band);
 
   if (hasLens) {
+    /* Circular lens profile. */
     float distortion = 1.0f - sqrt(max(1.0f - depth * depth, 0.0f));
     float2 lensOffset = shape.inwardNormal * (glass_lens.y * distortion * coverage);
+    /* Lens refraction offset. */
     uv += lensOffset * pixelToUv;
   }
 
 // TODO(Tri): Drop dispersion?
-  /* Dispersion (center-weighted) + directional aberration (edge only).
+  /* Dispersion (center-weighted) + directional/chromatic aberration (edge only).
    * Both fade out with `coverage`, so R/B taps near the edge don't pull in
    * backdrop from outside the shape. */
   const bool hasSplit = material2.x != 0.0f || glass_lens.z != 0.0f;
@@ -230,15 +238,18 @@ void main()
     // /* +pi/12; + to follow dispersion's direction. */
     /* negative: rotate outward so R (long wavelength) shifts toward the edge, matching dispersion. */
     float2 aberrationDir = liquidGlassRotate(shape.inwardNormal, -0.2617994f);
+    /* Edge-weighted. */
     float2 aberrationOffset = aberrationDir * (glass_lens.z * edgeWeight);
 
     float2 distFromCenter = t - 0.5f;
-    // float2 dispersion = (distFromCenter * material2.x * blur_rect.zw +
+    // float2 dispersion = (distFromCenter * material2.x * blur_rect.zw + // Linear dispersion
     //                      aberrationOffset * pixelToUv) * coverage;
     float2 cubic = distFromCenter * distFromCenter * distFromCenter;
+    /* Center-weighted dispersion & edge aberration, both faded by coverage. */
     float2 dispersion = (cubic * material2.x * blur_rect.zw +
                          aberrationOffset * pixelToUv) * coverage;
 
+    /* Chromatic split. */
     backdrop.r = liquidGlassTap(uv + dispersion).r;
     backdrop.g = liquidGlassTap(uv).g;
     backdrop.b = liquidGlassTap(uv - dispersion).b;
@@ -255,9 +266,9 @@ void main()
   backdrop *= material.y;
   /* Noise. */
   // float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
-  /* Interleaved gradient noise. */
+  /* Bayer Interleaved gradient noise. */
   float n = fract(52.9829189f * fract(dot(gl_FragCoord.xy, float2(0.06711056f, 0.00583715f)))) - 0.5f;
-  backdrop += n * material.z;
+  backdrop += n * material.z; // TODO(Tri): Remove the noise option entirely?
 
 //   /* Shadow (liquidGlassApplyOver with black). */
 //   if (glass_shadow.x > 0.0f) { // !!!(Tri): Would cause dual shadowing
@@ -277,10 +288,12 @@ void main()
 
   for (int i = 0; i < 3; i++) {
     float4 style = glass_layer_style[i];
+    /* Composite fill + matte + saturation layers, each with their own alpha. */
     float fillAlpha = style.x * style.y;
     float matteAlpha = style.w * style.x;
     float3 groupColor = gradient * fillAlpha * (1.0f - matteAlpha) + matteAlpha;
     float groupAlpha = (fillAlpha + matteAlpha - fillAlpha * matteAlpha) * coverage;
+
     multiplier *= 1.0f - groupAlpha;
     addend = addend * (1.0f - groupAlpha) + groupColor * coverage;
   }

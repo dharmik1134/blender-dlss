@@ -124,4 +124,17 @@ struct LiquidGlassShapesAppearance {
 
 LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size);
 
+struct BackdropBlurResult {
+  gpu::Texture *texture; /* cache.level[0]. */
+  float4 rect;           /* UV rect of the content inside the texture (blur_rect). */
+  float4 clamp;          /* Valid UV range for taps (blur_clamp). */
+};
+
+/** Run the dual-Kawase chain on \a src (UV rect \a src_uv covers \a size_px source pixels). */
+BackdropBlurResult backdrop_blur_chain(BackdropBlurCache &cache,
+                                       gpu::Texture *src,
+                                       const float4 &src_uv,
+                                       int2 size_px,
+                                       float radius);
+
 }  // namespace blender

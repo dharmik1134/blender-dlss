@@ -18,6 +18,8 @@
 
 #include "MEM_guardedalloc.h"
 
+#include "BLI_math_vector.hh"
+
 #include "BLI_listbase.hh"
 #include "BLI_math_matrix_c.hh"
 #include "BLI_math_vector_c.hh"
@@ -66,6 +68,13 @@
 #include "wm_backdrop_blur.hh"
 
 namespace blender {
+
+using std::min;
+using std::clamp;
+using std::round;
+using std::make_unique;
+using std::log2;
+using std::unique_ptr;
 
 /* -------------------------------------------------------------------- */
 /** \name Backdrop blur
@@ -269,7 +278,7 @@ LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size)
 {
   const float s = UI_SCALE_FAC;
   /* Radius, relative to 1/2 shorter side */
-  const float R = std::min(half_size.x, half_size.y);
+  const float R = min(half_size.x, half_size.y); // !!!(Tri): UNUSED
   LiquidGlassShapesAppearance a{};
 
   a.layers[0] = {1.0f, 0.0f, 0.0f, 0.0f, 0.35f, true, 0.0f};
@@ -280,9 +289,46 @@ LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size)
   a.shadowDrop = 4.0f * s;
   // a.rimWidth = 5.0f * s; // !!!: Wrong: Grows the blurred region...
   a.rimDarkAppearanceScale = 1.0f;
-  // a.glassBand = std::min(0.32f * R, R); // Source: 0.32 * radius.
+  // a.glassBand = min(0.32f * R, R); // Source: 0.32 * radius.
   // a.glassShift = 0.4f * R;              // Source: ~0.4 * radius.
   return a;
+}
+
+BackdropBlurResult backdrop_blur_chain(BackdropBlurCache &cache,
+                                       gpu::Texture *src,
+                                       const float4 &src_uv,
+                                       const int2 size_px,
+                                       const float radius)
+{
+  /* Radius -> (levels, offset): blur size is roughly `offset * 2^levels`, and offsets above
+   * ~2.5 get blocky, so large radii use more levels instead. */
+  const int levels = clamp(int(round(log2(radius))), 1, BLUR_LEVELS_MAX);
+  const float offset = clamp(radius / float(1 << levels), 0.5f, 2.5f);
+
+  int2 content[BLUR_LEVELS_MAX];
+  for (int i = 0; i < levels; i++) {
+    content[i] = math::max(int2(1), (size_px + (1 << (i + 1)) - 1) >> (i + 1));
+  }
+
+  crystal_blur_pass(src, cache.level[0], content[0], src_uv, float4(0, 0, 1, 1), 0, offset);
+  for (int i = 1; i < levels; i++) {
+    float4 clamp_rect;
+    const float4 src_rect = cache.level_rect(i - 1, content[i - 1], &clamp_rect);
+    crystal_blur_pass(GPU_offscreen_color_texture(cache.level[i - 1]), cache.level[i], content[i],
+              src_rect, clamp_rect, 0, offset);
+  }
+
+  for (int i = levels - 2; i >= 0; i--) {
+    float4 clamp_rect;
+    const float4 src_rect = cache.level_rect(i + 1, content[i + 1], &clamp_rect);
+    crystal_blur_pass(GPU_offscreen_color_texture(cache.level[i + 1]), cache.level[i], content[i],
+              src_rect, clamp_rect, 1, offset);
+  }
+
+  BackdropBlurResult r;
+  r.texture = GPU_offscreen_color_texture(cache.level[0]);
+  r.rect = cache.level_rect(0, content[0], &r.clamp);
+  return r;
 }
 
 static GPUOffScreen *blur_offscreen_create(int2 size)
@@ -314,17 +360,15 @@ bool BackdropBlurCache::ensure(int2 new_size)
   }
 
   for (int i = 0; i < BLUR_LEVELS_MAX; i++) {
-    // level_size[i] = math::max(int2(1), (new_size + (1 << (i + 1)) - 1) >> (i + 1)); // !!!: Err: find int2-max
-
-    const int2 size = (new_size + (1 << (i + 1)) - 1) >> (i + 1);
-    level_size[i] = int2(math::max(size.x, 1), math::max(size.y, 1));
+    level_size[i] = math::max(int2(1), (new_size + (1 << (i + 1)) - 1) >> (i + 1));
     level[i] = blur_offscreen_create(level_size[i]);
-    // !!!: Only as Insurance
+    /* Cut out on partial chains and let the caller retry. */
     if (!level[i]) {
       free();
       return false;
     }
   }
+
   return capture != nullptr;
 }
 
@@ -385,20 +429,20 @@ float4 BackdropBlurCache::level_rect(int i, int2 content_px, float4 *r_clamp) co
 }
 
 /* One cache per window, so windows of different sizes don't thrash a shared one. */
-static Map<const wmWindow *, std::unique_ptr<BackdropBlurCache>> &blur_caches()
+static Map<const wmWindow *, unique_ptr<BackdropBlurCache>> &blur_caches()
 {
-  static Map<const wmWindow *, std::unique_ptr<BackdropBlurCache>> caches;
+  static Map<const wmWindow *, unique_ptr<BackdropBlurCache>> caches;
   return caches;
 }
 
 BackdropBlurCache &wm_backdrop_blur_cache_get(const wmWindow *win)
 {
-  return *blur_caches().lookup_or_add_cb(win, []() { return std::make_unique<BackdropBlurCache>(); });
+  return *blur_caches().lookup_or_add_cb(win, []() { return make_unique<BackdropBlurCache>(); });
 }
 
 void wm_backdrop_blur_window_free(const wmWindow *win)
 {
-  if (std::unique_ptr<BackdropBlurCache> *c = blur_caches().lookup_ptr(win)) {
+  if (unique_ptr<BackdropBlurCache> *c = blur_caches().lookup_ptr(win)) {
     (*c)->free();
     blur_caches().remove(win);
   }

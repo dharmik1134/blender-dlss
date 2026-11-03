@@ -67,7 +67,7 @@ void main()
   // TODO(Tri): Get rid of it, or replace with sth better
   // /* Cheap dither noise to hide banding in heavy blurs. */
   // float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
-  /* Interleaved gradient noise. */
+  /* Bayer Interleaved gradient noise. */
   float n = fract(52.9829189f * fract(dot(gl_FragCoord.xy, float2(0.06711056f, 0.00583715f)))) - 0.5f;
   c += n * material.z;
 

@@ -692,7 +692,8 @@ static void wm_draw_region_backdrop_blur(
     return; /* Drawing into an offscreen (e.g. pixel read-back). */
   }
 
-  // TODO(Tri): Comment here!
+ /* Per-window blur cache. Shared across all regions of `win`,
+  * so overlapping regions reuse the same blur chain. */
   BackdropBlurCache &cache = wm_backdrop_blur_cache_get(win);
 
   int vp[4];
@@ -715,45 +716,9 @@ static void wm_draw_region_backdrop_blur(
     cache.mark_captured();
   }
 
-  /* 2. Kawase chain. Radius -> (levels, offset): blur size is roughly offset * 2^levels, and
-   * offsets above ~2.5 get blocky, so large radii use more levels instead. */
-  const int levels = std::clamp(int(std::round(std::log2(radius))), 1, BLUR_LEVELS_MAX);
-  const float offset = std::clamp(radius / float(1 << levels), 0.5f, 2.5f);
-
-  int2 content[BLUR_LEVELS_MAX];
-  for (int i = 0; i < levels; i++) {
-    content[i] = math::max(int2(1), (reg_size + (1 << (i + 1)) - 1) >> (i + 1));
-  }
-
-  /* Down. */
-  const float4 win_rect(float(wr.xmin) / win_size.x,
-                        float(wr.ymin) / win_size.y,
-                        float(reg_size.x) / win_size.x,
-                        float(reg_size.y) / win_size.y);
-  crystal_blur_pass(cap_tx, cache.level[0], content[0], win_rect, float4(0, 0, 1, 1), 0, offset);
-  for (int i = 1; i < levels; i++) {
-    float4 clamp_rect;
-    const float4 src_rect = cache.level_rect(i - 1, content[i - 1], &clamp_rect);
-    crystal_blur_pass(GPU_offscreen_color_texture(cache.level[i - 1]),
-              cache.level[i],
-              content[i],
-              src_rect,
-              clamp_rect,
-              0,
-              offset);
-  }
-  /* Up. */
-  for (int i = levels - 2; i >= 0; i--) {
-    float4 clamp_rect;
-    const float4 src_rect = cache.level_rect(i + 1, content[i + 1], &clamp_rect);
-    crystal_blur_pass(GPU_offscreen_color_texture(cache.level[i + 1]),
-              cache.level[i],
-              content[i],
-              src_rect,
-              clamp_rect,
-              1,
-              offset);
-  }
+  const float4 win_rect(float(wr.xmin) / win_size.x, float(wr.ymin) / win_size.y,
+                        float(reg_size.x) / win_size.x, float(reg_size.y) / win_size.y);
+  const BackdropBlurResult blur = backdrop_blur_chain(cache, cap_tx, win_rect, reg_size, radius);
 
   /* 3. Back to the window, composite the masked blur. */
   GPU_framebuffer_restore();
@@ -764,9 +729,10 @@ static void wm_draw_region_backdrop_blur(
   /* Region rect in UV (rect_icon) and window pixels (rect_geom). */
   const float rectt[4] = {halfx, halfy, 1.0f + halfx, 1.0f + halfy};
   const float rectg[4] = {float(wr.xmin), float(wr.ymin), float(wr.xmax + 1), float(wr.ymax + 1)};
+
   /* Blurred level: valid UV range for taps, and content UV rect. */
-  float4 blur_clamp;
-  const float4 blur_rect = cache.level_rect(0, content[0], &blur_clamp);
+  const float4 blur_rect = blur.rect;
+  const float4 blur_clamp = blur.clamp;
 
   gpu::Texture *region_tx = wm_draw_region_texture(region, view);
 
