@@ -689,9 +689,9 @@ static void rna_def_paint_curve(BlenderRNA *brna)
 }
 
 /* Paint settings only read by tools from the original scene use #PROP_NO_DEG_UPDATE,
- * to avoid evaluating the scene and restarting viewport render sampling. Settings that
- * draw engines read from the evaluated scene like the texture paint canvas or particle
- * edit display, ...) do need depsgraph updates. */
+ * to avoid evaluating the scene and restarting viewport render sampling. The depsgraph
+ * makes the evaluated scene point to the original scene tool settings, so not even
+ * a copy is needed. */
 
 static void rna_def_paint_curve_visibility_flag(StructRNA *srna,
                                                 const char *prop_name,
