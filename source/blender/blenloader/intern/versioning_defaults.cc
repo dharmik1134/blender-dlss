@@ -698,8 +698,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
       }
     }
 
-    if (app_template && (STR_ELEM(app_template, "Video_Editing", "2D_Animation", "Storyboarding")))
-    {
+    if (app_template && (STR_ELEM(app_template, "2D_Animation", "Storyboarding"))) {
       /* Since !153036, the base colors for stroke & fill were getting versioned to have 0% opacity
        * if the stroke/fill was disabled. This meant that in a new file using the following App
        * Templates, the "Solid Stroke" material wouldn't show anything when trying to draw a fill.
@@ -753,7 +752,7 @@ void BLO_update_defaults_startup_blend(Main *bmain, const char *app_template)
   for (Scene &scene : bmain->scenes) {
     blo_update_defaults_scene(bmain, &scene);
 
-    if (app_template && STR_ELEM(app_template, "2D_Animation", "Storyboarding")) {
+    if (app_template && STR_ELEM(app_template, "Video Editing", "2D_Animation", "Storyboarding")) {
       /* Filmic is too slow, use standard until it is optimized. */
       STRNCPY_UTF8(scene.view_settings.view_transform, "Standard");
       STRNCPY_UTF8(scene.view_settings.look, "None");
