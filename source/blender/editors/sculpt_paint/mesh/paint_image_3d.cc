@@ -1017,6 +1017,8 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
                                Object &object,
                                const Paint & /*paint*/,
                                const Brush &brush,
+                               Span<int> corner_tri_faces,
+                               Span<bool> select_poly,
                                ImageData &image_data,
                                const ImageData *mask_data,
                                const bool is_mask_inverted,
@@ -1036,6 +1038,12 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
   const Bounds<float3> brush_bounds(location - radius, location + radius);
   BitVector<> brush_test = init_uv_primitives_brush_test(
       brush_bounds, corner_verts, corner_tris, pixel_node.uv_primitives.tri_indices, positions);
+
+  if (!select_poly.is_empty()) {
+    BLI_assert(!corner_tri_faces.is_empty());
+    apply_selection_filter(
+        corner_tri_faces, pixel_node.uv_primitives.tri_indices, select_poly, brush_test);
+  }
 
 #ifdef DEBUG_PIXEL_NODES
   float4 debug_color;
@@ -1787,6 +1795,17 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   const Map<image::TileNumber, int> &tile_to_index_map = pixel_data.tile_to_index;
   const KDTree<float3> &tree = *pixel_data.tree_data->kd_tree.get();
 
+  const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
+
+  const bool use_face_sel = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
+  VArraySpan<bool> select_poly;
+  Span<int> corner_tri_faces;
+  if (use_face_sel) {
+    const bke::AttributeAccessor attributes = mesh.attributes();
+    select_poly = *attributes.lookup<bool>(".select_poly", bke::AttrDomain::Face);
+    corner_tri_faces = mesh.corner_tri_faces();
+  }
+
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
   /* We need to retrieve all image buffers as the nearest neighbor of a pixel may be in a different
@@ -1811,6 +1830,8 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                            ob,
                            paint_settings.paint,
                            brush,
+                           corner_tri_faces,
+                           select_poly,
                            image_data,
                            mask_data,
                            (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0,
