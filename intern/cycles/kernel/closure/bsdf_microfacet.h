@@ -684,117 +684,117 @@ ccl_device Spectrum bsdf_microfacet_estimate_albedo(KernelGlobals kg,
   const float cos_NI = dot(wi, bsdf->N);
   FresnelCoeff coeff(eval_reflection, eval_transmission);
 
-  if (bsdf->fresnel_type != MicrofacetFresnel::DIELECTRIC && bsdf->fresnel_type != MicrofacetFresnel::NONE) {
-    ccl_private FresnelThinFilmed *fresnel_tf = (ccl_private FresnelThinFilmed *)bsdf->fresnel;
-    if (fresnel_tf->thin_film.valid()) {
-      /* Precomputing LUTs for thin-film iridescence isn't viable, so fall back to the specular
-       * reflection approximation from the microfacet_fresnel call above in that case. */
-    }
-    else {
-      /* Use lookup tables for generalized Schlick reflection, otherwise assume smooth surface.
-       * Note that even if the reflectance or tranmissitance would evaluate to zero for
-       * #microfacet_fresnel, we still compute it because this contributes to albedo passes. */
-      if (bsdf->fresnel_type == MicrofacetFresnel::GENERALIZED_SCHLICK) {
-        ccl_private FresnelGeneralizedSchlick *fresnel = (ccl_private FresnelGeneralizedSchlick *)
-                                                             bsdf->fresnel;
+  /* NONE and DIELECTRIC have no extra storage, `bsdf->fresnel` is not valid for them. */
+  const bool has_fresnel_data = (bsdf->fresnel_type != MicrofacetFresnel::NONE &&
+                                 bsdf->fresnel_type != MicrofacetFresnel::DIELECTRIC);
+  if (has_fresnel_data && ((ccl_private FresnelThinFilmed *)bsdf->fresnel)->thin_film.valid()) {
+    /* Precomputing LUTs for thin-film iridescence isn't viable, so fall back to the specular
+     * reflection approximation from the microfacet_fresnel call above in that case. */
+  }
+  else {
+    /* Use lookup tables for generalized Schlick reflection, otherwise assume smooth surface.
+     * Note that even if the reflectance or tranmissitance would evaluate to zero for
+     * #microfacet_fresnel, we still compute it because this contributes to albedo passes. */
+    if (bsdf->fresnel_type == MicrofacetFresnel::GENERALIZED_SCHLICK) {
+      ccl_private FresnelGeneralizedSchlick *fresnel = (ccl_private FresnelGeneralizedSchlick *)
+                                                           bsdf->fresnel;
 
-        const float rough = alpha_to_roughness_index(bsdf->alpha_x, bsdf->alpha_y);
-        float s;
-        if (fresnel->exponent < 0.0f) {
-          const float z = ior_to_z_index(bsdf->ior);
-          const float y = mu_to_y_index(cos_NI);
-          s = lookup_table_read_3D(kg,
-                                   rough,
-                                   y,
-                                   z,
-                                   kernel_data.tables.ggx_gen_schlick_ior_s,
-                                   GGX_GEN_SCHLICK_IOR_S_RES_ROUGH,
-                                   GGX_GEN_SCHLICK_IOR_S_RES_MU,
-                                   GGX_GEN_SCHLICK_IOR_S_RES_IOR);
-        }
-        else {
-          const float z = 1.0f / (0.2f * fresnel->exponent + 1.0f);
-          const float y = mu_to_y_index(cos_NI);
-          s = lookup_table_read_3D(kg,
-                                   rough,
-                                   y,
-                                   z,
-                                   kernel_data.tables.ggx_gen_schlick_s,
-                                   GGX_GEN_SCHLICK_S_RES_ROUGH,
-                                   GGX_GEN_SCHLICK_S_RES_MU,
-                                   GGX_GEN_SCHLICK_S_RES_IOR);
-        }
-        coeff *= fresnel->tint * mix(fresnel->f0, fresnel->f90, s);
-        return coeff.sum();
-      }
-      else if (bsdf->fresnel_type == MicrofacetFresnel::F82_TINT) {
-        ccl_private FresnelF82Tint *fresnel = (ccl_private FresnelF82Tint *)bsdf->fresnel;
-
-        const float rough = alpha_to_roughness_index(bsdf->alpha_x, bsdf->alpha_y);
-        const float y = mu_to_y_index(cos_NI);
-        const float s = lookup_table_read_3D(kg,
-                                             rough,
-                                             y,
-                                             0.5f,
-                                             kernel_data.tables.ggx_gen_schlick_s,
-                                             GGX_GEN_SCHLICK_S_RES_ROUGH,
-                                             GGX_GEN_SCHLICK_S_RES_MU,
-                                             GGX_GEN_SCHLICK_S_RES_IOR);
-        /* TODO: Precompute B factor term and account for it here. */
-        const Spectrum reflectance = mix(fresnel->f0, one_spectrum(), s) * float(eval_reflection);
-        return reflectance;
-      }
-      else if ((bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC ||
-                bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT ||
-                bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_VOLUMETRIC) &&
-               bsdf->ior > 1.0f)
-      {
-        /* We can re-use the ggx_gen_schlick_ior_s table here, since it's already precomputed for
-         * our exponent<0 corner case where we use the real dielectric Fresnel. */
-        const float rough = alpha_to_roughness_index(bsdf->alpha_x, bsdf->alpha_y);
+      const float rough = alpha_to_roughness_index(bsdf->alpha_x, bsdf->alpha_y);
+      float s;
+      if (fresnel->exponent < 0.0f) {
         const float z = ior_to_z_index(bsdf->ior);
         const float y = mu_to_y_index(cos_NI);
-        const float s = lookup_table_read_3D(kg,
-                                             rough,
-                                             y,
-                                             z,
-                                             kernel_data.tables.ggx_gen_schlick_ior_s,
-                                             GGX_GEN_SCHLICK_IOR_S_RES_ROUGH,
-                                             GGX_GEN_SCHLICK_IOR_S_RES_MU,
-                                             GGX_GEN_SCHLICK_IOR_S_RES_IOR);
+        s = lookup_table_read_3D(kg,
+                                 rough,
+                                 y,
+                                 z,
+                                 kernel_data.tables.ggx_gen_schlick_ior_s,
+                                 GGX_GEN_SCHLICK_IOR_S_RES_ROUGH,
+                                 GGX_GEN_SCHLICK_IOR_S_RES_MU,
+                                 GGX_GEN_SCHLICK_IOR_S_RES_IOR);
+      }
+      else {
+        const float z = 1.0f / (0.2f * fresnel->exponent + 1.0f);
+        const float y = mu_to_y_index(cos_NI);
+        s = lookup_table_read_3D(kg,
+                                 rough,
+                                 y,
+                                 z,
+                                 kernel_data.tables.ggx_gen_schlick_s,
+                                 GGX_GEN_SCHLICK_S_RES_ROUGH,
+                                 GGX_GEN_SCHLICK_S_RES_MU,
+                                 GGX_GEN_SCHLICK_S_RES_IOR);
+      }
+      coeff *= fresnel->tint * mix(fresnel->f0, fresnel->f90, s);
+      return coeff.sum();
+    }
+    else if (bsdf->fresnel_type == MicrofacetFresnel::F82_TINT) {
+      ccl_private FresnelF82Tint *fresnel = (ccl_private FresnelF82Tint *)bsdf->fresnel;
+
+      const float rough = alpha_to_roughness_index(bsdf->alpha_x, bsdf->alpha_y);
+      const float y = mu_to_y_index(cos_NI);
+      const float s = lookup_table_read_3D(kg,
+                                           rough,
+                                           y,
+                                           0.5f,
+                                           kernel_data.tables.ggx_gen_schlick_s,
+                                           GGX_GEN_SCHLICK_S_RES_ROUGH,
+                                           GGX_GEN_SCHLICK_S_RES_MU,
+                                           GGX_GEN_SCHLICK_S_RES_IOR);
+      /* TODO: Precompute B factor term and account for it here. */
+      const Spectrum reflectance = mix(fresnel->f0, one_spectrum(), s) * float(eval_reflection);
+      return reflectance;
+    }
+    else if ((bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC ||
+              bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT ||
+              bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_VOLUMETRIC) &&
+             bsdf->ior > 1.0f)
+    {
+      /* We can re-use the ggx_gen_schlick_ior_s table here, since it's already precomputed for
+       * our exponent<0 corner case where we use the real dielectric Fresnel. */
+      const float rough = alpha_to_roughness_index(bsdf->alpha_x, bsdf->alpha_y);
+      const float z = ior_to_z_index(bsdf->ior);
+      const float y = mu_to_y_index(cos_NI);
+      const float s = lookup_table_read_3D(kg,
+                                           rough,
+                                           y,
+                                           z,
+                                           kernel_data.tables.ggx_gen_schlick_ior_s,
+                                           GGX_GEN_SCHLICK_IOR_S_RES_ROUGH,
+                                           GGX_GEN_SCHLICK_IOR_S_RES_MU,
+                                           GGX_GEN_SCHLICK_IOR_S_RES_IOR);
 
 #if defined(__KERNEL_HIP__)
-        /* Temporary workaround for a HIP compiler bug under Windows in combination with AMD 6800
-         * XT GPUs */
-        const float F = mix(F0_from_ior(bsdf->ior), 1.0f, s);
-        coeff.reflectance = make_spectrum(F) * float(eval_reflection);
-        coeff.transmittance = make_spectrum(1.0f - F) * float(eval_transmission);
+      /* Temporary workaround for a HIP compiler bug under Windows in combination with AMD 6800
+       * XT GPUs */
+      const float F = mix(F0_from_ior(bsdf->ior), 1.0f, s);
+      coeff.reflectance = make_spectrum(F) * float(eval_reflection);
+      coeff.transmittance = make_spectrum(1.0f - F) * float(eval_transmission);
 #else
-        coeff *= mix(F0_from_ior(bsdf->ior), 1.0f, s);
+      coeff *= mix(F0_from_ior(bsdf->ior), 1.0f, s);
 #endif
 
-        /* Tinted dielectric. */
-        if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT) {
-          coeff *= ((ccl_private FresnelDielectricTint *)bsdf->fresnel)->tint;
-          return coeff.sum();
-        }
-        if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_VOLUMETRIC) {
-          const ccl_private FresnelDielectricVolumetric *fresnel =
-              (const ccl_private FresnelDielectricVolumetric *)bsdf->fresnel;
-          /* TODO(weizhen): have a better approximation of #transmission_tint. */
-          coeff *= FresnelCoeff(fresnel->reflection_tint, fresnel->sigma_s);
-          return coeff.sum();
-        }
+      /* Tinted dielectric. */
+      if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_TINT) {
+        coeff *= ((ccl_private FresnelDielectricTint *)bsdf->fresnel)->tint;
+        return coeff.sum();
+      }
+      if (bsdf->fresnel_type == MicrofacetFresnel::DIELECTRIC_VOLUMETRIC) {
+        const ccl_private FresnelDielectricVolumetric *fresnel =
+            (const ccl_private FresnelDielectricVolumetric *)bsdf->fresnel;
+        /* TODO(weizhen): have a better approximation of #transmission_tint. */
+        coeff *= FresnelCoeff(fresnel->reflection_tint, fresnel->sigma_s);
+        return coeff.sum();
+      }
 
-        /* Untinted dielectric. */
-        if (CLOSURE_IS_GLASS(bsdf->type)) {
-          return coeff.sum();
-        }
-        return coeff.reflectance;
+      /* Untinted dielectric. */
+      if (CLOSURE_IS_GLASS(bsdf->type)) {
+        return coeff.sum();
       }
-      else if (bsdf->type == CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID) {
-        return eval_transmission ? one_spectrum() : zero_spectrum();
-      }
+      return coeff.reflectance;
+    }
+    else if (bsdf->type == CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID) {
+      return eval_transmission ? one_spectrum() : zero_spectrum();
     }
   }
 
