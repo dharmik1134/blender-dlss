@@ -754,13 +754,22 @@ class GreasePencilChannel : public DataChannel {
 };
 
 class ShapeKeyChannel : public DataChannel {
+  /* Index of the shape key in the actual shape key list (not the channel list). */
+  int shape_key_index_ = -1;
+
  public:
   ShapeKeyChannel(const PointerRNA &key_block_ptr,
+                  int shape_key_index,
                   ParsedSourcePath source_rna_path,
                   int sorting_priority);
 
   void change_datapoint_selection(SelectionMode mode,
                                   Bounds<float> range = {-INFINITY, INFINITY}) override;
+
+  int get_shape_key_index() const
+  {
+    return this->shape_key_index_;
+  }
 
  protected:
   void gather_channeldata() override;

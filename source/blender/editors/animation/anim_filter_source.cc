@@ -783,11 +783,14 @@ static void collect_object_shape_key_channels(Main &bmain,
    *
    * Loop over the actual shape keys within the list, skipping the basis. */
   int sorting_priority = 0;
+  int shape_key_index =
+      1; /* TODO: shape key indices start at 1...? Double check what's going on. */
   Vector<rna_path::Item> rna_path_items;
   rna_path_items.append(rna_path::Member{UString("key_blocks")});
   for (KeyBlock &key_block : key.block) {
     if (&key_block == key.refkey) {
       /* Skip the basis key. */
+      shape_key_index++;
       continue;
     }
 
@@ -795,13 +798,14 @@ static void collect_object_shape_key_channels(Main &bmain,
 
     PointerRNA key_block_ptr = RNA_pointer_create_with_parent(key_ptr, RNA_ShapeKey, &key_block);
     ShapeKeyChannel *channel = arena.allocate_data_channel<ShapeKeyChannel>(
-        key_block_ptr, ParsedRNAPathRef(rna_path_items), sorting_priority);
+        key_block_ptr, shape_key_index, ParsedRNAPathRef(rna_path_items), sorting_priority);
     channel->tags().set(tags.snapshot());
 
     /* Pop shape key lookup key off the RNA path. */
     rna_path_items.pop_last();
 
     sorting_priority--;
+    shape_key_index++;
   }
   rna_path_items.pop_last();
 

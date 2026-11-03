@@ -388,6 +388,31 @@ class PoseBoneChannelAPI : public AbstractChannelAPI {
   }
 };
 
+class ShapeKeyChannelAPI : public AbstractChannelAPI {
+  int shape_key_index_;
+  Object *object_;
+
+ public:
+  ShapeKeyChannelAPI(int shape_key_index, Object *object)
+      : shape_key_index_(shape_key_index), object_(object)
+  {
+  }
+
+  void set_selected(const bool is_selected, const bool do_sync_to_secondary) override {}
+
+  bool is_selected() const override
+  {
+    return false;
+  }
+
+  void set_active(bool do_sync_to_secondary) override
+  {
+    if (this->object_ != nullptr && this->shape_key_index_ >= 0) {
+      this->object_->shapenr = this->shape_key_index_;
+    }
+  }
+};
+
 void AbstractChannelAPI::set_active(bool /*do_sync_to_secondary*/) {}
 
 std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &channel)
@@ -423,6 +448,24 @@ std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &c
   }
   if (ptr.type == RNA_PoseBone) {
     return std::make_unique<PoseBoneChannelAPI>(ptr);
+  }
+  if (ptr.type == RNA_ShapeKey) {
+    /* Get the object that holds the active shape key index, if any. */
+    Object *object = nullptr;
+    ID *id = channel.tags().data_of_first_tag<ID>(ChannelTagType::ID);
+    if (GS(id->name) == ID_OB) {
+      object = id_cast<Object *>(id);
+    }
+
+    /* Get the index of the shape key this channel is for. */
+    int shape_key_index = -1;
+    const ShapeKeyChannel *shape_key_channel = dynamic_cast<const ShapeKeyChannel *>(&channel);
+    BLI_assert(shape_key_channel != nullptr);
+    if (shape_key_channel != nullptr) {
+      shape_key_index = shape_key_channel->get_shape_key_index();
+    }
+
+    return std::make_unique<ShapeKeyChannelAPI>(shape_key_index, object);
   }
 
   /* Keep last. Most generic channel API. */
@@ -1366,11 +1409,13 @@ void GreasePencilChannel::change_datapoint_selection(const SelectionMode mode,
 /* ===== ShapeKeyChannel Channel ===== */
 
 ShapeKeyChannel::ShapeKeyChannel(const PointerRNA &key_block_ptr,
+                                 const int shape_key_index,
                                  const ParsedSourcePath source_rna_path,
                                  const int sorting_priority)
     : DataChannel(
           key_block_ptr.data_as<KeyBlock>()->name, DataChannelType::SHAPE_KEY, source_rna_path)
 {
+  this->shape_key_index_ = shape_key_index;
   this->source_set(key_block_ptr);
   this->sorting_priority_ = sorting_priority;
 }
