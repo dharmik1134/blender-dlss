@@ -148,6 +148,9 @@ class Prepass {
   Instance &inst_;
 
   PassMain pass_{"Prepass"};
+  /* Sub-passes for objects hidden from raycast, drawn on #hide_from_raycast_fb_ (see #render). */
+  PassMain pass_hide_from_raycast_{"Prepass.HideFromRaycast"};
+
   PassMain::Sub *subs_[2 /*hide from raycast*/][2 /*double sided*/][2 /*moving*/][2 /*write id*/] =
       {{{{nullptr}}}};
   PassMain::Sub *setup_subs_[2 /*hide from raycast*/][2 /*double sided*/][2 /*moving*/]
@@ -163,14 +166,18 @@ class Prepass {
   Texture dummy_raycast_id_tx_{"prepass.dummy_raycast_id_tx_"};
   Texture dummy_raycast_normal_tx_{"prepass.dummy_raycast_normal_tx_"};
 
-  /* Copies of UniformDataModule::pipeline with can_raycast overridden.
-   * Needed so we can render the whole Prepass in a single PassMain. */
+  /* Copies of UniformDataModule::pipeline with can_raycast overridden, so the value can vary
+   * per pass without extra shader variants. */
   draw::UniformBuffer<PipelineInfoData> pipeline_buf_copy_{"prepass.pipeline_buf"};
   draw::UniformBuffer<PipelineInfoData> pipeline_buf_copy_hide_from_raycast_{
       "prepass.pipeline_buf_hide_from_raycast"};
   gpu::Texture *fb_depth_tx_;
 
  public:
+  /** Frame-buffer for #pass_hide_from_raycast_, without the prepass normal/object-ID
+   * attachments (see #render). */
+  Framebuffer hide_from_raycast_fb_{"prepass.hide_from_raycast_fb"};
+
   Prepass(Instance &inst) : inst_(inst) {};
 
   void init(DRWState extra_state = DRW_STATE_NO_DRAW,

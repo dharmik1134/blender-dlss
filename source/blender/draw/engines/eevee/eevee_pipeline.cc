@@ -250,15 +250,19 @@ void Prepass::init(DRWState extra_state,
   supports_motion_vectors_ = supports_motion_vectors;
   supports_raycast_visibility_ = supports_raycast_visibility;
 
-  pass_.init();
-  /* Common resources. */
-  pass_.bind_texture(RBUFS_UTILITY_TEX_SLOT, inst_.pipelines.utility_tx);
-  pass_.bind_resources(inst_.uniform_data);
-  pass_.bind_resources(inst_.velocity);
-  pass_.bind_resources(inst_.sampling);
-  if (pass_setup_cb) {
-    pass_setup_cb(pass_);
-  }
+  auto pass_setup = [&](PassMain &pass) {
+    pass.init();
+    /* Common resources. */
+    pass.bind_texture(RBUFS_UTILITY_TEX_SLOT, inst_.pipelines.utility_tx);
+    pass.bind_resources(inst_.uniform_data);
+    pass.bind_resources(inst_.velocity);
+    pass.bind_resources(inst_.sampling);
+    if (pass_setup_cb) {
+      pass_setup_cb(pass);
+    }
+  };
+  pass_setup(pass_);
+  pass_setup(pass_hide_from_raycast_);
 
   static constexpr const char
       *subpass_names[2 /*hide from raycast*/][2 /*double sided*/][2 /*moving*/][2 /*write id*/] = {
@@ -291,7 +295,8 @@ void Prepass::init(DRWState extra_state,
             setup_sub = nullptr;
             continue;
           }
-          sub = &pass_.sub(subpass_names[hide_from_raycast][double_sided][moving][write_id]);
+          PassMain &pass = hide_from_raycast ? pass_hide_from_raycast_ : pass_;
+          sub = &pass.sub(subpass_names[hide_from_raycast][double_sided][moving][write_id]);
           setup_sub = &sub->sub("Setup");
         }
       }
@@ -342,20 +347,17 @@ void Prepass::end_sync()
             continue;
           }
           const bool write_raycast = has_raycast && !hide_from_raycast;
-          const bool read_raycast = has_raycast && hide_from_raycast;
           const bool write_motion = supports_motion_vectors_ && moving;
           DRWState state = common_state_;
           SET_FLAG_FROM_TEST(state, !double_sided, DRW_STATE_CULL_BACK);
           SET_FLAG_FROM_TEST(state, write_raycast || write_motion, DRW_STATE_WRITE_COLOR);
           sub->state_set(state);
+          /* Hide-from-raycast sub-passes are drawn on #hide_from_raycast_fb_ without the prepass
+           * normal/object-ID attachments, so they must be ignored. */
           sub->subpass_transition(
               GPU_ATTACHMENT_WRITE,
-              {write_raycast ?
-                   GPU_ATTACHMENT_WRITE :
-                   (read_raycast ? GPU_ATTACHMENT_READ : GPU_ATTACHMENT_IGNORE), /* normal */
-               (write_raycast && write_id) ?
-                   GPU_ATTACHMENT_WRITE :
-                   (read_raycast ? GPU_ATTACHMENT_READ : GPU_ATTACHMENT_IGNORE),
+              {write_raycast ? GPU_ATTACHMENT_WRITE : GPU_ATTACHMENT_IGNORE, /* normal */
+               (write_raycast && write_id) ? GPU_ATTACHMENT_WRITE : GPU_ATTACHMENT_IGNORE,
                write_motion ? GPU_ATTACHMENT_WRITE : GPU_ATTACHMENT_IGNORE});
         }
       }
@@ -366,9 +368,17 @@ void Prepass::end_sync()
     /* First Raycast-visible Subpass. */
     setup_subs_[false][false][false][false]->bind_ubo(PIPELINE_BUF_SLOT, &pipeline_buf_copy_);
   }
-  /* First HideFromRaycast Subpass. */
+  /* HideFromRaycast Subpasses. */
   setup_subs_[true][false][false][false]->bind_ubo(PIPELINE_BUF_SLOT,
                                                    &pipeline_buf_copy_hide_from_raycast_);
+  setup_subs_[true][true][false][false]->bind_ubo(PIPELINE_BUF_SLOT,
+                                                  &pipeline_buf_copy_hide_from_raycast_);
+  if (supports_motion_vectors_) {
+    setup_subs_[true][false][true][false]->bind_ubo(PIPELINE_BUF_SLOT,
+                                                    &pipeline_buf_copy_hide_from_raycast_);
+    setup_subs_[true][true][true][false]->bind_ubo(PIPELINE_BUF_SLOT,
+                                                   &pipeline_buf_copy_hide_from_raycast_);
+  }
 
   if (has_raycast && supports_raycast_visibility_) {
     setup_subs_[true][false][false][false]->texture_copy(&fb_depth_tx_,
@@ -389,6 +399,17 @@ void Prepass::render(View &view, gpu::Texture *fb_depth_tx, bool can_raycast)
   fb_depth_tx_ = fb_depth_tx;
 
   inst_.manager->submit(pass_, view);
+
+  if (!pass_hide_from_raycast_.is_empty()) {
+    /* The prepass normal/object-ID attachments must be stored to memory before the hide
+     * sub-passes sample them. */
+    gpu::FrameBuffer *write_fb = GPU_framebuffer_active_get();
+    GPU_framebuffer_bind(hide_from_raycast_fb_);
+    inst_.manager->submit(pass_hide_from_raycast_, view);
+    if (write_fb != nullptr) {
+      GPU_framebuffer_bind(write_fb);
+    }
+  }
 }
 
 /** \} */
@@ -643,6 +664,10 @@ void ForwardPipeline::render(View &view,
 
   GPU_debug_group_begin("Forward.Opaque");
 
+  prepass_.hide_from_raycast_fb_.ensure(GPU_ATTACHMENT_TEXTURE(depth_tx),
+                                        GPU_ATTACHMENT_NONE,
+                                        GPU_ATTACHMENT_NONE,
+                                        GPU_ATTACHMENT_TEXTURE(inst_.render_buffers.vector_tx));
   prepass_fb.bind();
   prepass_.render(view, nullptr, true);
 
@@ -1096,6 +1121,10 @@ gpu::Texture *DeferredLayer::render(View &render_view,
     inst_.hiz_buffer.update();
   }
 
+  prepass_.hide_from_raycast_fb_.ensure(GPU_ATTACHMENT_TEXTURE(rb.depth_tx),
+                                        GPU_ATTACHMENT_NONE,
+                                        GPU_ATTACHMENT_NONE,
+                                        GPU_ATTACHMENT_TEXTURE(rb.vector_tx));
   GPU_framebuffer_bind(prepass_fb);
   /* Clear stencil buffer so that prepass can tag it. Then draw a full-screen triangle that will
    * clear AOVs for all the pixels touched by this layer. */
@@ -1576,6 +1605,11 @@ void DeferredProbePipeline::render(View &view,
 
   opaque_layer_.radiance_behind_tx_ = dummy_black;
 
+  opaque_layer_.prepass_.hide_from_raycast_fb_.ensure(
+      GPU_ATTACHMENT_TEXTURE(inst_.render_buffers.depth_tx),
+      GPU_ATTACHMENT_NONE,
+      GPU_ATTACHMENT_NONE,
+      GPU_ATTACHMENT_NONE);
   prepass_fb.bind();
   prepass_fb.clear_depth(inst_.film.depth.clear_value);
   prepass_fb.clear_color(float4(0.0f));
@@ -1681,6 +1715,10 @@ void PlanarProbePipeline::render(View &view,
   inst_.uniform_data.pipeline.push_update();
 
   GPU_framebuffer_bind(prepass_fb);
+  prepass_.hide_from_raycast_fb_.ensure(GPU_ATTACHMENT_TEXTURE(depth_layer_tx),
+                                        GPU_ATTACHMENT_NONE,
+                                        GPU_ATTACHMENT_NONE,
+                                        GPU_ATTACHMENT_NONE);
   GPU_framebuffer_clear_depth(prepass_fb, inst_.film.depth.clear_value);
   prepass_.render(view, depth_layer_tx, true);
 
