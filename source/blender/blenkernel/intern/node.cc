@@ -1098,9 +1098,10 @@ static const Map<StringRef, StringRef> &subtype_pixel_to_none()
 template<typename ValueType>
 static void write_default_value_none_subtype(BlendWriter *writer, const void *default_value)
 {
-  ValueType value = *static_cast<const ValueType *>(default_value);
-  value.subtype = PROP_NONE;
-  writer->write_struct_at_address_cast<ValueType>(default_value, &value);
+  writer->write_struct_cast<ValueType>(default_value,
+                                       [](BlendStructWriter<ValueType> &struct_writer) {
+                                         struct_writer.shallow_data.subtype = PROP_NONE;
+                                       });
 }
 
 static void pixel_subtype_forward_compat(BlendWriter *writer, const bNodeSocket &sock)
@@ -1119,7 +1120,11 @@ static void pixel_subtype_forward_compat(BlendWriter *writer, const bNodeSocket 
   IDProperty *prop_copy = sock_copy->prop;
   sock_copy->default_value = sock.default_value;
   sock_copy->prop = sock.prop;
-  writer->write_struct_at_address(&sock, sock_copy);
+  writer->write_struct_at_address(
+      &sock, sock_copy, [](BlendStructWriter<bNodeSocket> &struct_writer) {
+        struct_writer.shallow_data.runtime = nullptr;
+        struct_writer.shallow_data.typeinfo = nullptr;
+      });
   sock_copy->default_value = default_value_copy;
   sock_copy->prop = prop_copy;
 
@@ -1240,7 +1245,10 @@ static void write_node_socket(BlendWriter *writer, const bNodeSocket *sock)
     return;
   }
 
-  writer->write_struct(sock);
+  writer->write_struct(sock, [](BlendStructWriter<bNodeSocket> &struct_writer) {
+    struct_writer.shallow_data.runtime = nullptr;
+    struct_writer.shallow_data.typeinfo = nullptr;
+  });
 
   if (sock->prop) {
     IDP_BlendWrite(writer, sock->prop);
@@ -1371,9 +1379,13 @@ void node_tree_blend_write(BlendWriter *writer, bNodeTree *ntree)
       node->custom1 = data->parametrization;
     }
 
-    writer->write_struct(node, [](BlendStructWriter &struct_writer) {
-      struct_writer.runtime_ptr(offsetof(bNode, runtime));
-      struct_writer.runtime_ptr(offsetof(bNode, typeinfo));
+    writer->write_struct(node, [](BlendStructWriter<bNode> &struct_writer) {
+      bNode &shallow_node = struct_writer.shallow_data;
+      shallow_node.runtime = nullptr;
+      shallow_node.typeinfo = nullptr;
+      if (shallow_node.num_panel_states == 0) {
+        shallow_node.panel_states_array = nullptr;
+      }
     });
 
     if (node->prop) {
@@ -2358,9 +2370,9 @@ static std::unique_ptr<IDProperty, idprop::IDPropertyDeleter> create_socket_meta
       const auto &value = node_interface::get_socket_data_as<bNodeSocketValueMenu>(socket);
       if (value.enum_items) {
         if (create_default_value_properties) {
-          if (std::ranges::any_of(value.enum_items->items, [&](const RuntimeNodeEnumItem &item) {
-                return item.identifier == value.value;
-              }))
+          if (std::ranges::any_of(
+                  value.enum_items->items,
+                  [&](const RuntimeNodeEnumItem &item) { return item.identifier == value.value; }))
           {
             /* Only add the default value property if it's contained in the enum items. */
             IDP_AddToGroup(socket_prop.get(),
@@ -5084,7 +5096,7 @@ void node_free_node(bNodeTree *ntree, bNode &node)
     }
   }
 
-  if (node.typeinfo->freefunc) {
+  if (node.typeinfo && node.typeinfo->freefunc) {
     node.typeinfo->freefunc(&node);
   }
 
@@ -5113,7 +5125,7 @@ void node_free_node(bNodeTree *ntree, bNode &node)
   if (node.runtime->declaration) {
     /* Only free if this declaration is not shared with the node type, which can happen if it does
      * not depend on any context. */
-    if (node.runtime->declaration != node.typeinfo->static_declaration) {
+    if (!node.typeinfo || node.runtime->declaration != node.typeinfo->static_declaration) {
       delete node.runtime->declaration;
     }
   }
