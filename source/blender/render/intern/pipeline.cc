@@ -2041,8 +2041,8 @@ void RE_RenderFrame(Render *re,
     do_render_full_pipeline(re);
 
     const bool should_write = write_still && !(re->flag & R_SKIP_WRITE);
-    bool is_break = G.is_break;
-    if (should_write && !is_break) {
+    bool is_written = false;
+    if (should_write && !G.is_break) {
       if (BKE_imtype_is_movie(rd.im_format.imtype)) {
         /* operator checks this but in case its called from elsewhere */
         printf("Error: cannot write single images with a movie format!\n");
@@ -2068,9 +2068,8 @@ void RE_RenderFrame(Render *re,
             nullptr);
 
         if (errors.is_empty()) {
-          if (!do_write_image_or_movie(re, bmain, scene, 0, filepath_override, write_still)) {
-            is_break = true;
-          }
+          is_written = do_write_image_or_movie(
+              re, bmain, scene, 0, filepath_override, write_still);
         }
         else {
           BKE_report_path_template_errors(re->reports, RPT_ERROR, rd.pic, errors);
@@ -2078,15 +2077,10 @@ void RE_RenderFrame(Render *re,
       }
     }
 
-    if (!is_break) {
-      /* Keep after file save. */
-      render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
-      if (should_write) {
-        render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
-      }
-    }
-    else {
-      G.is_break = true;
+    /* Keep after file save. */
+    render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
+    if (is_written) {
+      render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
     }
   }
 
@@ -2644,30 +2638,24 @@ void RE_RenderAnim(Render *re,
     do_render_full_pipeline(re);
     totrendered++;
 
-    /* Remember the state of the global "is_break" so this is not changed from the outside (e.g.
-     * during image writing). */
-    bool is_break = G.is_break;
     const bool should_write = !(re->flag & R_SKIP_WRITE);
+    bool is_written = false;
     if (re->display->test_break() == 0) {
-      if (!is_break && should_write) {
-        if (!do_write_image_or_movie(re, bmain, scene, totvideos, nullptr, write_anim)) {
-          is_break = true;
-        }
+      if (!G.is_break && should_write) {
+        is_written = do_write_image_or_movie(re, bmain, scene, totvideos, nullptr, write_anim);
       }
     }
-    else {
-      is_break = true;
-    }
 
-    if (!is_break) {
-      /* Keep after file save. */
+    /* A written frame is complete, even if cancelled during file save. */
+    if (is_written || !G.is_break) {
+      /* keep after file save */
       render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_POST);
-      if (should_write) {
+      if (is_written) {
         render_callback_exec_id(re, re->main, &scene->id, BKE_CB_EVT_RENDER_WRITE);
       }
     }
 
-    if (is_break) {
+    if (G.is_break == true) {
       /* remove touched file */
       if (is_movie == false && do_write_file) {
         if (rd.mode & R_TOUCH) {
