@@ -4363,7 +4363,7 @@ static wmOperatorStatus sequencer_export_subtitles_exec(bContext *C, wmOperator 
 
   Scene *scene = CTX_data_sequencer_scene(C);
   Editing *ed = seq::editing_get(scene);
-  Vector<Strip *> text_seq;
+  Vector<Strip *> text_strips;
   int iter = 1; /* Sequence numbers in `.srt` files are 1-indexed. */
   char filepath[FILE_MAX];
 
@@ -4395,18 +4395,18 @@ static wmOperatorStatus sequencer_export_subtitles_exec(bContext *C, wmOperator 
       if (strip->type == STRIP_TYPE_TEXT && !seq::render_is_muted(channels, strip) &&
           strip->right_handle(scene) > scene->r.sfra)
       {
-        text_seq.append(strip);
+        text_strips.append(strip);
       }
       return true;
     });
   }
 
-  if (text_seq.is_empty()) {
+  if (text_strips.is_empty()) {
     BKE_report(op->reports, RPT_ERROR, "No subtitles (text strips) to export");
     return OPERATOR_CANCELLED;
   }
 
-  std::stable_sort(text_seq.begin(), text_seq.end(), [](const Strip *a, const Strip *b) {
+  std::stable_sort(text_strips.begin(), text_strips.end(), [](const Strip *a, const Strip *b) {
     if (a->left_handle() == b->left_handle()) {
       return a->channel < b->channel;
     }
@@ -4416,7 +4416,7 @@ static wmOperatorStatus sequencer_export_subtitles_exec(bContext *C, wmOperator 
   /* Open and write file. */
   FILE *file = BLI_fopen(filepath, "w");
 
-  for (const Strip *strip : text_seq) {
+  for (const Strip *strip : text_strips) {
     TextVars *data = static_cast<TextVars *>(strip->effectdata);
     char timecode_str_start[32];
     char timecode_str_end[32];
