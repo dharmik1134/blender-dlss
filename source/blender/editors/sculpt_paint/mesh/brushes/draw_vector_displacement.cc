@@ -132,13 +132,13 @@ static void calc_faces(const Depsgraph &depsgraph,
   const Span<int> verts = node.verts();
 
   Array<float, bke::pbvh::MESH_LEAF_LIMIT> factors(verts.size());
-  Array<float, bke::pbvh::MESH_LEAF_LIMIT> distances(verts.size());
   fill_factor_from_hide_and_mask(attribute_data.hide_vert, attribute_data.mask, verts, factors);
   filter_region_clip_factors(ss, position_data.eval, verts, factors);
   if (brush.flag & BRUSH_FRONTFACE) {
     calc_front_face(cache.view_normal_symm, vert_normals, verts, factors);
   }
 
+  Array<float, bke::pbvh::MESH_LEAF_LIMIT> distances(verts.size());
   if (BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt)) {
     Array<float3, bke::pbvh::MESH_LEAF_LIMIT> local_positions(verts.size());
     calc_local_positions(position_data.eval,
