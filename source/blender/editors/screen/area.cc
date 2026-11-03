@@ -13,6 +13,7 @@
 #include "MEM_guardedalloc.h"
 
 #include "DNA_userdef_types.h"
+#include "DNA_screen_types.h"
 
 #include "BLI_linklist.hh"
 #include "BLI_listbase.hh"
@@ -3426,17 +3427,24 @@ static const char *region_panels_collect_categories(ARegion *region,
                                                     bool *use_categories)
 {
   ui::panel_category_clear_all(region);
+  region->runtime->panels_category_groups.clear();
 
+  Vector<PanelCategoryDyn *> category_default;
   /* gather unique categories */
   for (LinkNode *pt_link = panel_types_stack; pt_link; pt_link = pt_link->next) {
     PanelType *pt = static_cast<PanelType *>(pt_link->link);
     if (pt->category[0]) {
       if (!ui::panel_category_find(region, pt->category)) {
-        ui::panel_category_add(region, pt->category, pt->icon);
+        PanelCategoryDyn *category_dyn = ui::panel_category_add(region, pt->category, pt->icon);
+        if (pt->category_group[0]) {
+          region->runtime->panels_category_groups.add(pt->category_group, category_dyn);
+        } else {
+          category_default.append(category_dyn);
+        }
       }
     }
   }
-
+  region->runtime->panels_category_groups.add_multiple("Default builtin", category_default);
   if (ui::panel_category_is_visible(region)) {
     return ui::panel_category_active_get(region, true);
   }

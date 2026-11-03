@@ -364,12 +364,18 @@ const EnumPropertyItem *rna_region_active_panel_category_itemf(const ARegion *re
   EnumPropertyItem *items = nullptr;
   EnumPropertyItem item = {0, "", 0, "", ""};
   int totitems = 0;
+  int category_index = 0;
 
-  for (const auto [category_index, pc_dyn] : region->runtime->panels_category.enumerate()) {
-    item.value = category_index;
-    item.identifier = pc_dyn.idname;
-    item.name = pc_dyn.idname;
-    RNA_enum_item_add(&items, &totitems, &item);
+  //for (const auto [category_index, pc_dyn] : region->runtime->panels_category.enumerate()) {
+  for (const auto &category_groups : region->runtime->panels_category_groups.values()) {
+    for (const auto *pc_dyn : category_groups) {
+      item.value = category_index;
+      item.identifier = pc_dyn->idname;
+      item.name = pc_dyn->idname;
+      RNA_enum_item_add(&items, &totitems, &item);
+      category_index++;
+    }
+    RNA_enum_item_add_separator(&items, &totitems);
   }
 
   RNA_enum_item_end(&items, &totitems);

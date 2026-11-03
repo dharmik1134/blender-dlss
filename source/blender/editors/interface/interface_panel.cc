@@ -2531,14 +2531,14 @@ const char *panel_category_active_get(ARegion *region, bool set_fallback)
   return nullptr;
 }
 
-void panel_category_add(ARegion *region, const char *name, int icon)
+PanelCategoryDyn *panel_category_add(ARegion *region, const char *name, int icon)
 {
   PanelCategoryDyn *pc_dyn = MEM_new<PanelCategoryDyn>(__func__);
   BLI_addtail(&region->runtime->panels_category, pc_dyn);
 
   STRNCPY_UTF8(pc_dyn->idname, name);
   pc_dyn->icon = icon;
-
+  return pc_dyn;
   /* 'pc_dyn->rect' must be set on draw. */
 }
 

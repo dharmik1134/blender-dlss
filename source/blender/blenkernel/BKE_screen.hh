@@ -19,6 +19,7 @@
 #include "BLI_set.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
+#include "BLI_multi_value_map.hh"
 
 #include "DNA_listBase.h"
 #include "DNA_space_types.h"
@@ -473,6 +474,7 @@ struct PanelType {
   char context[BKE_ST_MAXNAME];
   /** For category tabs. */
   char category[BKE_ST_MAXNAME];
+  char category_group[BKE_ST_MAXNAME];
   /** For work-spaces to selectively show. */
   char owner_id[128];
   /** Parent idname for sub-panels. */
@@ -674,6 +676,7 @@ struct ARegionRuntime {
 
   /** Panel categories runtime. */
   ListBaseT<PanelCategoryDyn> panels_category = {};
+  MultiValueMap<std::string, PanelCategoryDyn *> panels_category_groups = {};
 
   /** Region is currently visible on screen. */
   short visible = 0;
