@@ -1418,18 +1418,15 @@ static void do_apply_tile(const Brush &brush,
   }
   const int img_width = image_buffer->x;
 
-  BufferType mutable_buffer = image_data.data_buffers.lookup_default(tile_number,
-                                                                     BufferType{});
+  BufferType mutable_buffer = image_data.data_buffers.lookup_default(tile_number, BufferType{});
   if (std::holds_alternative<std::monostate>(mutable_buffer)) {
     BLI_assert_unreachable();
     return;
   }
 
-  const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(
-      tile_number);
+  const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(tile_number);
 
-  const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
-      tile_number);
+  const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(tile_number);
   Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
       tile_number);
   Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
