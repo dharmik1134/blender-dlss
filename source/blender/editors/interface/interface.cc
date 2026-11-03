@@ -3136,6 +3136,13 @@ static void get_but_string_unit(
 
 static float get_but_step_unit(Button *but, float step_default)
 {
+  if (button_unit_type_get(but) == PROP_UNIT_WAVELENGTH_UM) {
+    /* TODO(OpenPBR): without this line the thickness jumps by 0.2um when dragging the slider,
+     * which feels too much. I'm not sure what's the proper way to set a step size, maybe check
+     * again when pushing to main. */
+    return 0.5f;
+  }
+
   const int unit_type = RNA_SUBTYPE_UNIT_VALUE(button_unit_type_get(but));
   const double step_orig = double(step_default) * double(UI_PRECISION_FLOAT_SCALE);
   /* Scaling up 'step_orig ' here is a bit arbitrary,

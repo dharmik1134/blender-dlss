@@ -3523,6 +3523,8 @@ std::optional<StringRefNull> node_static_socket_type(const int type,
           return "NodeSocketFloatFrequency";
         case PROP_PIXEL:
           return "NodeSocketFloatPixel";
+        case PROP_WAVELENGTH_UM:
+          return "NodeSocketFloatWavelengthUm";
         case PROP_NONE:
         default:
           return "NodeSocketFloat";
@@ -3737,6 +3739,8 @@ std::optional<StringRefNull> node_static_socket_interface_type_new(
           return "NodeTreeInterfaceSocketFloatFrequency";
         case PROP_PIXEL:
           return "NodeTreeInterfaceSocketFloatPixel";
+        case PROP_WAVELENGTH_UM:
+          return "NodeTreeInterfaceSocketFloatWavelengthUm";
         case PROP_NONE:
         default:
           return "NodeTreeInterfaceSocketFloat";

@@ -330,9 +330,8 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(0.5f)
       .min(0.0f)
       .max(1.0f)
-      .description("Thickness of the thin film in micrometers (μm)");
-  /* TODO(weizhen): OpenPBR unit for thin film is micrometer, but our default is nanometer. Need to
-   * address this discrepancy. */
+      .subtype(PROP_WAVELENGTH_UM)
+      .description("Thickness of the thin film in micrometers");
 #define OPENPBR_SOCK_THIN_FILM_THICKNESS_ID 34
   thinfilm.add_input<decl::Float>("Thin Film IOR"_ustr)
       .default_value(1.4f)
