@@ -66,7 +66,7 @@ function(blender_setup_host_tool target setting_var)
   endif()
 endfunction()
 
-# create a cross build of blender, this will configure a headless blender build
+# Create a Blender subbuild for host tools using the parent's cached feature options.
 function(blender_create_cross_target target_name buildtype)
   if(NOT DEFINED blender_${target_name}_BUILD)
     set(blender_${target_name}_BUILD "${CMAKE_CURRENT_BINARY_DIR}/${target_name}")
@@ -94,22 +94,58 @@ function(blender_create_cross_target target_name buildtype)
   file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/blender_${target_name}_BUILD_command.cmake.in
     "@blender_${target_name}_BUILD_command@")
 
-  # Set the command we use to generate the subbuild. A lot of these are inherited to create a matching makesrna host executable.
+  # Forward only feature options that exist in the parent cache. Some platform
+  # configurations set unsupported options as normal variables instead.
+  set(host_feature_options
+    WITH_HEADLESS
+    WITH_CYCLES
+    WITH_INTERNATIONAL
+    WITH_USD
+    WITH_TBB
+    WITH_EXPERIMENTAL_FEATURES
+    WITH_IMAGE_OPENEXR
+    WITH_IMAGE_OPENJPEG
+    WITH_IMAGE_CINEON
+    WITH_IMAGE_WEBP
+    WITH_CODEC_FFMPEG
+    WITH_FFTW3
+    WITH_MOD_FLUID
+    WITH_MOD_OCEANSIM
+    WITH_AUDASPACE
+    WITH_SDL_AUDIO
+    WITH_GHOST_SDL
+    WITH_CYCLES_STANDALONE_GUI
+    WITH_OPENAL
+    WITH_COREAUDIO
+    WITH_JACK
+    WITH_PULSEAUDIO
+    WITH_WASAPI
+    WITH_ALEMBIC
+    WITH_BULLET
+    WITH_FREESTYLE
+    WITH_OPENSUBDIV
+    WITH_INPUT_NDOF
+    WITH_XR_OPENXR
+    WITH_OPENGL_BACKEND
+    WITH_METAL_BACKEND
+    WITH_VULKAN_BACKEND
+    WITH_GMP
+  )
+  set(host_feature_options_as_args)
+  foreach(host_feature_option IN LISTS host_feature_options)
+    get_property(host_feature_option_is_cached CACHE "${host_feature_option}" PROPERTY TYPE SET)
+    if(host_feature_option_is_cached)
+      list(APPEND host_feature_options_as_args "-D${host_feature_option}=${${host_feature_option}}")
+    endif()
+  endforeach()
+
+  # Generate a matching makesrna host executable in this subbuild.
   set(blender_${target_name}_BUILD_command "${CMAKE_COMMAND}" -G "${CMAKE_GENERATOR}"
     -DCMAKE_BUILD_TYPE=${buildtype}
     "-DCMAKE_C_COMPILER_LAUNCHER=${CMAKE_C_COMPILER_LAUNCHER}"
     "-DCMAKE_CXX_COMPILER_LAUNCHER=${CMAKE_CXX_COMPILER_LAUNCHER}"
     -C "${CMAKE_CURRENT_SOURCE_DIR}/build_files/cmake/config/blender_lite.cmake"
-    "${CROSS_TOOLCHAIN_FLAGS_blender_${target_name}}" -DWITH_HEADLESS=ON -DWITH_CYCLES=${WITH_CYCLES}
-    -DWITH_INTERNATIONAL=${WITH_INTERNATIONAL} -DWITH_USD=${WITH_USD} -DWITH_TBB=${WITH_TBB}
-    -DWITH_EXPERIMENTAL_FEATURES=${WITH_EXPERIMENTAL_FEATURES} -DWITH_IMAGE_OPENEXR=${WITH_IMAGE_OPENEXR}
-    -DWITH_IMAGE_OPENJPEG=${WITH_IMAGE_OPENJPEG} -DWITH_IMAGE_CINEON=${WITH_IMAGE_CINEON} -DWITH_IMAGE_WEBP=${WITH_IMAGE_WEBP}
-    -DWITH_FFMPEG=${WITH_FFMPEG} -DWITH_FFTW3=${WITH_FFTW3} -DWITH_MOD_FLUID=${WITH_MOD_FLUID} -DWITH_MOD_OCEANSIM=${WITH_MOD_OCEANSIM}
-    -DWITH_SDL=${WITH_SDL} -DWITH_OPENAL=${WITH_OPENAL} -DWITH_COREAUDIO=${WITH_COREAUDIO} -DWITH_JACK=${WITH_JACK}
-    -DWITH_PULSEAUDIO=${WITH_PULSEAUDIO} -DWITH_WASAPI=${WITH_WASAPI} -DWITH_ALEMBIC=${WITH_ALEMBIC}
-    -DWITH_BULLET=${WITH_BULLET} -DWITH_FREESTYLE=${WITH_FREESTYLE} -DWITH_OPENSUBDIV=${WITH_OPENSUBDIV} -DWITH_INPUT_NDOF=${WITH_INPUT_NDOF}
-    -DWITH_XR_OPENXR=${WITH_XR_OPENXR} -DWITH_OPENGL_BACKEND=${WITH_OPENGL_BACKEND} -DWITH_METAL_BACKEND=${WITH_METAL_BACKEND}
-    -DWITH_VULKAN_BACKEND=${WITH_VULKAN_BACKEND} -DWITH_GMP=${WITH_GMP}
+    "${CROSS_TOOLCHAIN_FLAGS_blender_${target_name}}" ${host_feature_options_as_args}
     -S "${CMAKE_CURRENT_SOURCE_DIR}" -B "${blender_${target_name}_BUILD}")
 
   # Put the cross build command in a separate file. If any of the arguments change this will trigger a reconfigure of the cross build
