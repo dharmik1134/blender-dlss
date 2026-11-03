@@ -1370,6 +1370,9 @@ void remap_pasted_interface(
   Vector<AnimationBasePathChange> anim_basepaths_for_dst_tree;
   Vector<AnimationBasePathChange> anim_basepaths_for_src_tree;
 
+  /* Keep track of which sockets have already been mapped. */
+  Set<const bNodeTreeInterfaceSocket *> mapped_sockets;
+
   /* Loop over mapped items based on the interface socket order. */
   for (const bNodeTreeInterfaceItem *io_item : src_tree.interface_items()) {
     if (io_item->item_type != NodeTreeInterfaceItemType::Socket) {
@@ -1401,11 +1404,13 @@ void remap_pasted_interface(
         matching_socket = dst_tree.interface_outputs()[idx];
       }
     }
-    if (matching_socket && (matching_socket->name() == io_socket->name()) &&
+    if (matching_socket && !mapped_sockets.contains(matching_socket) &&
+        (matching_socket->name() == io_socket->name()) &&
         (UString(matching_socket->socket_type) == UString(io_socket->socket_type)) &&
         (matching_socket->structure_type == io_socket->structure_type))
     {
       interface_map.add_new(io_socket, matching_socket);
+      mapped_sockets.add_new(matching_socket);
       continue;
     }
 
@@ -1417,6 +1422,10 @@ void remap_pasted_interface(
       }
       auto *dst_io_socket = bke::node_interface::get_item_as<bNodeTreeInterfaceSocket>(
           dst_io_item);
+      /* If a socket is already mapped to, don't reuse it. */
+      if (mapped_sockets.contains(dst_io_socket)) {
+        continue;
+      }
       if ((dst_io_socket->flag & NODE_INTERFACE_SOCKET_INPUT) != is_input) {
         continue;
       }
@@ -1430,6 +1439,7 @@ void remap_pasted_interface(
         continue;
       }
       interface_map.add_new(io_socket, dst_io_socket);
+      mapped_sockets.add_new(dst_io_socket);
       is_socket_mapped = true;
       break;
     }
