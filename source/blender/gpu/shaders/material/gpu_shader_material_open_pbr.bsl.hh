@@ -214,6 +214,7 @@ void node_bsdf_open_pbr(const float float_weight,                             //
   float3 weight = float3(float_weight);
   ClosureDiffuse diffuse_data;
   ClosureReflection reflection_data;
+  ClosureOrenNayar oren_nayar_data = {float3(0.0f), N, base_diffuse_roughness};
 
   weight = openpbr_eval_transparency(kg, sd, weight, geometry_opacity);
   weight = openpbr_eval_fuzz(kg, sd, weight, coat, fuzz, N, V, diffuse_data);
@@ -225,8 +226,8 @@ void node_bsdf_open_pbr(const float float_weight,                             //
       kg, sd, weight, specular, transmission, N, NV, geometry_thin_walled, reflection_data);
   weight = openpbr_eval_gloss(kg, sd, weight, specular, N, NV, reflection_data);
   weight = openpbr_eval_subsurface(
-      kg, sd, weight, subsurface, geometry_thin_walled, N, diffuse_data);
-  openpbr_eval_diffuse(kg, sd, weight, weighted_base_color, N, diffuse_data);
+      kg, sd, weight, subsurface, geometry_thin_walled, N, NV, diffuse_data, oren_nayar_data);
+  openpbr_eval_diffuse(kg, sd, weight, weighted_base_color, N, NV, diffuse_data, oren_nayar_data);
 
   /* TODO(fclem): EEVEE implementation leaking. */
   result = CLOSURE_DEFAULT;
