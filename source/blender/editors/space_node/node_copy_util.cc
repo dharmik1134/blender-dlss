@@ -1303,16 +1303,20 @@ void connect_group_node_to_external_sockets(bNode &group_node,
     }
   }
 }
+
+using ProxySocketPair =
+    std::pair<std::optional<MutableNodeAndSocket>, std::optional<MutableNodeAndSocket>>;
+
 /* Replace an interface socket by adding proxy nodes. */
-static std::pair<std::optional<MutableNodeAndSocket>, std::optional<MutableNodeAndSocket>>
-replace_interface_socket(bContext &C,
-                         bNodeTree &dst_tree,
-                         const bNodeTree &src_tree,
-                         const bNodeTreeInterfaceSocket &io_socket,
-                         float2 &input_location,
-                         float2 &output_location,
-                         Vector<AnimationBasePathChange> &anim_basepaths_for_dst_tree,
-                         Vector<AnimationBasePathChange> &anim_basepaths_for_src_tree)
+static ProxySocketPair replace_interface_socket_with_proxy_converter(
+    bContext &C,
+    bNodeTree &dst_tree,
+    const bNodeTree &src_tree,
+    const bNodeTreeInterfaceSocket &io_socket,
+    float2 &input_location,
+    float2 &output_location,
+    Vector<AnimationBasePathChange> &anim_basepaths_for_dst_tree,
+    Vector<AnimationBasePathChange> &anim_basepaths_for_src_tree)
 {
   /* The source for inputs is the group node, for constant outputs is the group output node. */
   const bool is_input = io_socket.flag & NODE_INTERFACE_SOCKET_INPUT;
@@ -1350,7 +1354,7 @@ void remap_pasted_interface(
     bNodeTree &dst_tree,
     const float2 offset,
     Map<const bNode *, bNode *> &node_map,
-    Map<const bNodeTreeInterfaceSocket *, bNodeTreeInterfaceSocket *> &interface_map,
+    Map<const bNodeTreeInterfaceSocket *, const bNodeTreeInterfaceSocket *> &interface_map,
     Map<const bNodeTreeInterfaceSocket *, MutableNodeAndSocket> &proxy_map)
 {
   /* Set location for proxy nodes, based on drawing order of interface items. */
@@ -1394,19 +1398,15 @@ void remap_pasted_interface(
      * original interface socket. */
     /* This could cause unwanted unpredictability if an identifier happens to match an interface
      * socket with the same name that exists multiple times. */
-    bNodeTreeInterfaceSocket *matching_socket{};
+    const bNodeTreeInterfaceSocket *matching_socket{};
     dst_tree.ensure_interface_cache();
     if (is_input) {
-      int idx{dst_tree.interface_input_index_by_identifier(io_socket->identifier)};
-      if (idx != -1) {
-        matching_socket = dst_tree.interface_inputs()[idx];
-      }
+      matching_socket = bke::node_find_interface_input_by_identifier(dst_tree,
+                                                                     io_socket->identifier);
     }
     else {
-      int idx{dst_tree.interface_output_index_by_identifier(io_socket->identifier)};
-      if (idx != -1) {
-        matching_socket = dst_tree.interface_outputs()[idx];
-      }
+      matching_socket = bke::node_find_interface_output_by_identifier(dst_tree,
+                                                                      io_socket->identifier);
     }
     if (matching_socket && !mapped_sockets.contains(matching_socket) &&
         (matching_socket->name() == io_socket->name()) &&
@@ -1457,14 +1457,15 @@ void remap_pasted_interface(
       continue;
     }
 
-    const auto [proxy_input, proxy_output] = replace_interface_socket(C,
-                                                                      dst_tree,
-                                                                      src_tree,
-                                                                      *io_socket,
-                                                                      input_location,
-                                                                      output_location,
-                                                                      anim_basepaths_for_dst_tree,
-                                                                      anim_basepaths_for_src_tree);
+    const auto [proxy_input, proxy_output] = replace_interface_socket_with_proxy_converter(
+        C,
+        dst_tree,
+        src_tree,
+        *io_socket,
+        input_location,
+        output_location,
+        anim_basepaths_for_dst_tree,
+        anim_basepaths_for_src_tree);
 
     /* If either of these is invalid, don't add them to the #proxy_map. */
     if (proxy_input && proxy_output) {

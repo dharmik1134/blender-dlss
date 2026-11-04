@@ -126,7 +126,7 @@ static int node_copy_local(bNodeTree &from_tree,
 
   /* Remap the interface sockets of the #src_tree to interface sockets and proxy nodes in the
    * #dst_tree. */
-  Map<const bNodeTreeInterfaceSocket *, bNodeTreeInterfaceSocket *> interface_map = {};
+  Map<const bNodeTreeInterfaceSocket *, const bNodeTreeInterfaceSocket *> interface_map = {};
   Map<const bNodeTreeInterfaceSocket *, MutableNodeAndSocket> proxy_map{};
 
   remap_pasted_interface(*C, from_tree, to_tree, offset, node_map, interface_map, proxy_map);

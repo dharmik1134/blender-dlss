@@ -822,7 +822,7 @@ void remap_pasted_interface(
     bNodeTree &dst_tree,
     const float2 offset,
     Map<const bNode *, bNode *> &node_map,
-    Map<const bNodeTreeInterfaceSocket *, bNodeTreeInterfaceSocket *> &interface_map,
+    Map<const bNodeTreeInterfaceSocket *, const bNodeTreeInterfaceSocket *> &interface_map,
     Map<const bNodeTreeInterfaceSocket *, MutableNodeAndSocket> &proxy_map);
 
 /**
