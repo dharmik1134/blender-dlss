@@ -49,8 +49,9 @@ static metadata::Source scan_external_symbols(const std::vector<std::string> &fi
   for (const auto &dep : include_data.dependencies) {
     std::string file;
     for (const auto &filename : file_list) {
-      if (filename.find(dep) != std::string::npos) {
+      if (std::filesystem::path(filename).filename() == dep) {
         file = filename;
+        break;
       }
     }
 
@@ -193,7 +194,8 @@ int main(int argc, char **argv)
          filename.find("overlay/shaders/") == std::string::npos &&
          filename.find("select/shaders/") == std::string::npos &&
          filename.find("eevee/shaders/") == std::string::npos &&
-         filename.find("gpencil/shaders/") == std::string::npos))
+         filename.find("gpencil/shaders/") == std::string::npos &&
+         filename.find("compositor/shaders/") == std::string::npos))
     {
       language = Language::BLENDER_GLSL;
     }

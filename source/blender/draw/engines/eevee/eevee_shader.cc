@@ -1138,9 +1138,10 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
           gpumat, GPU_MATFLAG_REFLECTION_MAYBE_COLORED);
       const bool colorless_refraction = !GPU_material_flag_get(
           gpumat, GPU_MATFLAG_REFRACTION_MAYBE_COLORED);
+      const bool oren_nayar = GPU_material_flag_get(gpumat, GPU_MATFLAG_DIFFUSE_ROUGHNESS);
       int closure_layer_count = 0;
       if (closure_bits & CLOSURE_DIFFUSE) {
-        closure_layer_count += 1;
+        closure_layer_count += oren_nayar ? 2 : 1;
       }
       if (closure_bits & CLOSURE_SSS) {
         closure_layer_count += 2;
@@ -1221,8 +1222,6 @@ void ShaderModule::material_create_info_amend(GPUMaterial *gpumat, GPUCodegenOut
           info.sampler(slots.get_next_sampler(), ImageType::Float3D, input.name, Frequency::BATCH);
         }
         vertex_inputs.clear();
-        /* Volume materials require these for loading the grid attributes from smoke sims. */
-        info.additional_info("draw_volume_infos");
       }
       break;
     case MAT_GEOM_POINTCLOUD:

@@ -402,15 +402,13 @@ void WM_window_IME_end(wmWindow *win);
  * \param keep_composing: Reposition instead of restarting the session, as restarting cancels
  * the composition. Only true for the draw-time refresh of the region which owns it,
  * elsewhere canceling is intended, e.g. when the active region changes.
- * \param r_cursor: Optionally receives the cursor evaluated here, so a caller which needs it too
- * doesn't run `cursor_ime` twice.
- * \return true when `r_cursor` was assigned, false when no position was reported.
+ * \return The cursor evaluated here when a position was reported,
+ * so a caller which needs it too doesn't run `cursor_ime` twice.
  */
-bool WM_window_IME_region_refresh(wmWindow *win,
-                                  const ScrArea *area,
-                                  const ARegion *region,
-                                  bool keep_composing = false,
-                                  ARegionIMECursor *r_cursor = nullptr);
+std::optional<ARegionIMECursor> WM_window_IME_region_refresh(wmWindow *win,
+                                                             const ScrArea *area,
+                                                             const ARegion *region,
+                                                             bool keep_composing = false);
 
 /**
  * Return the IME data `region` should preview, null when there is nothing to draw:
@@ -1653,6 +1651,13 @@ void WM_uilisttype_to_full_list_id(const uiListType *ult,
                                    const char *list_id,
                                    char r_full_list_id[]);
 /**
+ * A version of #WM_uilisttype_to_full_list_id taking the type's identifier,
+ * for callers that only have the name (scripts refer to the list type by name).
+ */
+void WM_uilisttype_to_full_list_id(const char *type_idname,
+                                   const char *list_id,
+                                   char r_full_list_id[]);
+/**
  * Get the "non-full" list-ID, see #WM_uilisttype_to_full_list_id() for details.
  *
  * \note Assumes `uiList.list_id` was set using #WM_uilisttype_to_full_list_id()!
@@ -2003,7 +2008,7 @@ ENUM_OPERATORS(eWM_JobFlag);
 /**
  * Identifying jobs by owner alone is unreliable, this isn't saved, order can change.
  */
-enum eWM_JobType {
+enum eWM_JobType : uint8_t {
   /** Not a real type, use for querying any type. */
   WM_JOB_TYPE_ANY = 0,
 
@@ -2402,7 +2407,8 @@ double WM_tooltip_time_closed();
 
 /* `wm_utils.cc` */
 
-wmGenericCallback *WM_generic_callback_steal(wmGenericCallback *callback);
+[[nodiscard]] wmGenericCallback *WM_generic_callback_steal(wmGenericCallback *callback)
+    ATTR_MALLOC;
 void WM_generic_callback_free(wmGenericCallback *callback);
 
 void WM_generic_user_data_free(wmGenericUserData *wm_userdata);
@@ -2428,6 +2434,10 @@ bool WM_xr_session_exists(const wmXrData *xr);
  * Check if the session is running, according to the OpenXR definition.
  */
 bool WM_xr_session_is_ready(const wmXrData *xr);
+/**
+ * Get the OpenXR runtime name of a running session.
+ */
+void WM_xr_session_runtime_name_get(const wmXrData *xr, char *r_runtime_name);
 
 wmXrSessionState *WM_xr_session_state_handle_get(const wmXrData *xr);
 wmXrViewfinderState *WM_xr_session_state_viewfinder_handle_get(const wmXrData *xr);

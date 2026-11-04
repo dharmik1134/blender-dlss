@@ -316,7 +316,7 @@ static void transform_panel_interaction_update_fn(bContext *C,
   tfp->tag_for_update = false;
 
   Object *ob = static_cast<Object *>(arg1);
-  BMEditMesh *em = BKE_editmesh_from_object(ob);
+  EditMesh *em = BKE_editmesh_from_object(ob);
 
   BKE_editmesh_looptris_and_normals_calc_with_partial(
       em, BKE_editmesh_bmesh_get_for_write(ob), bmpinfo);
@@ -2892,7 +2892,7 @@ static void handle_curves_knot_mode(bContext *C, void * /*arg1*/, void * /*arg2*
         const Span<float> src_custom_knots = curves.nurbs_custom_knots();
         const ImplicitSharingInfo *knots_sharing_info = curves.runtime->custom_knots_sharing_info;
         if (knots_sharing_info != nullptr) {
-          knots_sharing_info->add_weak_user();
+          knots_sharing_info->add_user();
         }
 
         Array<int8_t> src_knot_modes;
@@ -2914,7 +2914,7 @@ static void handle_curves_knot_mode(bContext *C, void * /*arg1*/, void * /*arg2*
         update_custom_knots(src_custom_knots_by_curve, src_knot_modes, src_custom_knots, curves);
 
         if (knots_sharing_info != nullptr) {
-          knots_sharing_info->remove_weak_user_and_delete_if_last();
+          knots_sharing_info->remove_user_and_delete_if_last();
         }
       });
 }
@@ -2936,7 +2936,7 @@ static void handle_curves_order(bContext *C, void * /*arg1*/, void * /*arg2*/)
         const Span<float> src_custom_knots = curves.nurbs_custom_knots();
         const ImplicitSharingInfo *knots_sharing_info = curves.runtime->custom_knots_sharing_info;
         if (knots_sharing_info != nullptr) {
-          knots_sharing_info->add_weak_user();
+          knots_sharing_info->add_user();
         }
 
         bool knot_modes_changed = false;
@@ -2961,7 +2961,7 @@ static void handle_curves_order(bContext *C, void * /*arg1*/, void * /*arg2*/)
         }
 
         if (knots_sharing_info != nullptr) {
-          knots_sharing_info->remove_weak_user_and_delete_if_last();
+          knots_sharing_info->remove_user_and_delete_if_last();
         }
       });
 }
@@ -2988,11 +2988,10 @@ static void handle_curves_aspect_ratio(bContext *C, void * /*arg1*/, void * /*ar
          const IndexMask &selection,
          bke::CurvesGeometry &curves) {
         bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-        bke::SpanAttributeWriter<float> aspect_ratio =
-            attributes.lookup_or_add_for_write_span<float>(
-                "aspect_ratio",
-                bke::AttrDomain::Curve,
-                bke::AttributeInitVArray(VArray<float>::from_single(1.0f, curves.curves_num())));
+        bke::SpanAttributeWriter<float> aspect_ratio = attributes.ensure_for_write_span<float>(
+            "aspect_ratio",
+            bke::AttrDomain::Curve,
+            bke::AttributeInitVArray(VArray<float>::from_single(1.0f, curves.curves_num())));
         index_mask::masked_fill(aspect_ratio.span, modified_state.aspect_ratio, selection);
         aspect_ratio.finish();
       });
@@ -3008,7 +3007,7 @@ static void handle_curves_softness(bContext *C, void * /*arg1*/, void * /*arg2*/
          const IndexMask &selection,
          bke::CurvesGeometry &curves) {
         bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-        bke::SpanAttributeWriter<float> softness = attributes.lookup_or_add_for_write_span<float>(
+        bke::SpanAttributeWriter<float> softness = attributes.ensure_for_write_span<float>(
             "softness", bke::AttrDomain::Curve);
         index_mask::masked_fill(softness.span, modified_state.softness, selection);
         softness.finish();
@@ -3025,7 +3024,7 @@ static void handle_curves_u_scale(bContext *C, void * /*arg1*/, void * /*arg2*/)
          const IndexMask &selection,
          bke::CurvesGeometry &curves) {
         bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-        bke::SpanAttributeWriter<float> u_scale = attributes.lookup_or_add_for_write_span<float>(
+        bke::SpanAttributeWriter<float> u_scale = attributes.ensure_for_write_span<float>(
             "u_scale",
             bke::AttrDomain::Curve,
             bke::AttributeInitVArray(VArray<float>::from_single(1.0f, curves.curves_num())));
@@ -3044,9 +3043,8 @@ static void handle_curves_fill_opacity(bContext *C, void * /*arg1*/, void * /*ar
          const IndexMask &selection,
          bke::CurvesGeometry &curves) {
         bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-        if (bke::SpanAttributeWriter<float> fill_opacity =
-                attributes.lookup_or_add_for_write_span<float>(
-                    "fill_opacity", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f)))
+        if (bke::SpanAttributeWriter<float> fill_opacity = attributes.ensure_for_write_span<float>(
+                "fill_opacity", bke::AttrDomain::Curve, bke::AttributeInitValue(1.0f)))
         {
           index_mask::masked_fill(fill_opacity.span, modified_state.fill_opacity, selection);
           fill_opacity.finish();
@@ -3064,7 +3062,7 @@ static void handle_curves_end_cap(bContext *C, void * /*arg1*/, void * /*arg2*/)
          const IndexMask &selection,
          bke::CurvesGeometry &curves) {
         bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-        bke::SpanAttributeWriter<int8_t> end_cap = attributes.lookup_or_add_for_write_span<int8_t>(
+        bke::SpanAttributeWriter<int8_t> end_cap = attributes.ensure_for_write_span<int8_t>(
             "end_cap",
             bke::AttrDomain::Curve,
             bke::AttributeInitVArray(
@@ -3086,12 +3084,11 @@ static void handle_curves_start_cap(bContext *C, void * /*arg1*/, void * /*arg2*
          const IndexMask &selection,
          bke::CurvesGeometry &curves) {
         bke::MutableAttributeAccessor attributes = curves.attributes_for_write();
-        bke::SpanAttributeWriter<int8_t> start_cap =
-            attributes.lookup_or_add_for_write_span<int8_t>(
-                "start_cap",
-                bke::AttrDomain::Curve,
-                bke::AttributeInitVArray(
-                    VArray<int8_t>::from_single(GP_STROKE_CAP_TYPE_ROUND, curves.curves_num())));
+        bke::SpanAttributeWriter<int8_t> start_cap = attributes.ensure_for_write_span<int8_t>(
+            "start_cap",
+            bke::AttrDomain::Curve,
+            bke::AttributeInitVArray(
+                VArray<int8_t>::from_single(GP_STROKE_CAP_TYPE_ROUND, curves.curves_num())));
         if (start_cap) {
           index_mask::masked_fill(start_cap.span, modified_state.start_cap, selection);
           start_cap.finish();

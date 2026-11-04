@@ -3161,14 +3161,14 @@ void CustomData_copy_layer_type_data(const CustomData *source,
   if (source_layer_index == -1) {
     return;
   }
-  const int destinaiton_layer_index = CustomData_get_layer_index(destination, type);
-  if (destinaiton_layer_index == -1) {
+  const int destination_layer_index = CustomData_get_layer_index(destination, type);
+  if (destination_layer_index == -1) {
     return;
   }
   CustomData_copy_data_layer(source,
                              destination,
                              source_layer_index,
-                             destinaiton_layer_index,
+                             destination_layer_index,
                              source_index,
                              destination_index,
                              count);
@@ -4096,8 +4096,6 @@ void CustomData_set_layer_unique_name(CustomData *data, const int index)
     return;
   }
 
-  const int name_maxncpy = CustomData_name_maxncpy_calc(nlayer->name);
-
   /* Set default name if none specified. Note we only call DATA_() when
    * needed to avoid overhead of locale lookups in the depsgraph. */
   if (nlayer->name[0] == '\0') {
@@ -4111,8 +4109,7 @@ void CustomData_set_layer_unique_name(CustomData *data, const int index)
       },
       defname,
       '.',
-      nlayer->name,
-      name_maxncpy);
+      MutableCStr(nlayer->name, CustomData_name_maxncpy_calc(nlayer->name)));
 }
 
 bool CustomData_verify_versions(CustomData *data, const int index)

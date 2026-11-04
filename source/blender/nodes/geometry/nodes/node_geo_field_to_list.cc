@@ -135,7 +135,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   for (const int i : required_items.index_range()) {
     const int item_i = required_items[i];
     const CPPType *expected_type = bke::socket_type_to_geo_nodes_base_cpp_type(
-        items[i].socket_type);
+        items[item_i].socket_type);
     const std::string identifier = ItemsAccessor::input_socket_identifier_for_item(items[item_i]);
     fn::GField field = params.extract_input<fn::GField>(UString(identifier));
     if (!expected_type || field.cpp_type() != *expected_type) {
@@ -178,7 +178,7 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
 static void node_free_storage(bNode *node)
 {
   socket_items::destruct_array<ItemsAccessor>(*node);
-  MEM_delete_void(node->storage);
+  MEM_delete(static_cast<GeometryNodeFieldToList *>(node->storage));
 }
 
 static void node_copy_storage(bNodeTree * /*dst_tree*/, bNode *dst_node, const bNode *src_node)

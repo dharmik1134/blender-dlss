@@ -259,6 +259,7 @@ template<typename T> void closure_base_copy(ClosureUndetermined &cl, T in_cl)
 }
 
 template void closure_base_copy<ClosureDiffuse>(ClosureUndetermined &, ClosureDiffuse);
+template void closure_base_copy<ClosureOrenNayar>(ClosureUndetermined &, ClosureOrenNayar);
 template void closure_base_copy<ClosureSubsurface>(ClosureUndetermined &, ClosureSubsurface);
 template void closure_base_copy<ClosureTranslucent>(ClosureUndetermined &, ClosureTranslucent);
 template void closure_base_copy<ClosureReflection>(ClosureUndetermined &, ClosureReflection);
@@ -272,6 +273,26 @@ Closure closure_eval(KernelGlobals &kg, ShadingData &sd, ClosureDiffuse diffuse)
   if (kg.pipe.use_diffuse) [[static_branch]] {
     ClosureUndetermined cl;
     closure_base_copy(cl, diffuse);
+    if (!kg.pipe.use_clearcoat && kg.pipe.use_translucent && kg.pipe.closure_bin_count > 1)
+        [[static_branch]]
+    {
+      /* Use second slot so we can have diffuse + translucent without noise. */
+      closure_select(sd.closure_bins[1], cl);
+    }
+    else {
+      /* Either is single closure or use same bin as transmission bin. */
+      closure_select(sd.closure_bins[0], cl);
+    }
+  }
+  return Closure(0);
+}
+
+Closure closure_eval(KernelGlobals &kg, ShadingData &sd, ClosureOrenNayar oren_nayar)
+{
+  if (kg.pipe.use_diffuse) [[static_branch]] {
+    ClosureUndetermined cl;
+    closure_base_copy(cl, oren_nayar);
+    cl.data.x = oren_nayar.roughness;
     if (!kg.pipe.use_clearcoat && kg.pipe.use_translucent && kg.pipe.closure_bin_count > 1)
         [[static_branch]]
     {
@@ -839,6 +860,28 @@ float3 brdf_lut(KernelGlobals &kg,
   return float3(0.0f);
 }
 
+float3 oren_nayar_lut(const KernelGlobals &kg,
+                      const float3 color,
+                      const float cos_theta,
+                      const float roughness)
+{
+  if (!kg.pipe.is_occupancy_pipe) [[static_branch]] {
+    eevee::lut::OrenNayarData lut = eevee::lut::OrenNayarData::sample_utility_tx(
+        kg.util_tx, cos_theta, roughness);
+
+    const OrenNayar oren_nayar = OrenNayar::init(saturate(roughness));
+
+    /* Average albedo, [portsmouth2024] Eq. (15). */
+    const float Eavg = oren_nayar.A + ((2.0f - 5.6f * M_1_PI) / 3.0f) * oren_nayar.B;
+    /* Multiscatter lobe, [portsmouth2024] Eq. (19). */
+    const float3 albedo = saturate(color);
+    const float3 Fms = albedo * Eavg * safe_rcp((1.0f - Eavg) * (1.0f - albedo * (1.0f - Eavg)));
+
+    return max(color, float3(0.0f)) * (lut.Ess + Fms * lut.Ems);
+  }
+  return float3(0.0f);
+}
+
 /* -------------------------------------------------------------------- */
 /** \name Mixed render resolution
  *
@@ -1183,7 +1226,7 @@ void node_light_evaluation_impl(KernelGlobals &kg,
       ltc_data = eevee::LTCData::identity(normal, V);
     }
     else {
-      ltc_data = eevee::LTCData::sample_ltc_lut(util_tx, normal, V, dot(normal, V), roughness);
+      ltc_data = eevee::LTCData::sample_ggx_lut(util_tx, normal, V, dot(normal, V), roughness);
     }
     factor = eevee::ltc::evaluate(util_tx.utility_tx, light, light_shape_vertices, lv, ltc_data);
 
@@ -1243,9 +1286,7 @@ void node_shadow_raycast_impl(KernelGlobals &kg,
   }
 }
 
-float4 node_attribute_light_impl([[resource_table]] KernelGlobals &kg,
-                                 const int light_index,
-                                 uint attr_hash)
+float4 node_attribute_light_impl(KernelGlobals &kg, const int light_index, uint attr_hash)
 {
   if (kg.pipe.use_lighting_nodes) [[static_branch]] {
     LightData light = kg.lrd.light_buf[light_index];

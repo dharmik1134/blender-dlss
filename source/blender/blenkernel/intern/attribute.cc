@@ -250,10 +250,10 @@ bool BKE_attribute_rename(AttributeOwner &owner,
        * is clamped to its maximum length, otherwise assigning an over-long name multiple times
        * will add `.001` suffix unnecessarily. */
       {
-        const int new_name_maxncpy = CustomData_name_maxncpy_calc(new_name);
         /* NOTE: A function that performs a clamped comparison without copying would be handy. */
         char new_name_clamped[MAX_CUSTOMDATA_LAYER_NAME];
-        new_name.copy_utf8_truncated(new_name_clamped, new_name_maxncpy);
+        new_name.copy_utf8_truncated(
+            MutableCStr(new_name_clamped, CustomData_name_maxncpy_calc(new_name)));
         if (old_name == new_name_clamped) {
           return false;
         }
@@ -373,7 +373,7 @@ std::string BKE_attribute_calc_unique_name(const AttributeOwner &owner, const St
       add_names(bm->ldata);
       const int name_maxncpy = CustomData_name_maxncpy_calc(name_final);
       char name_buffer[MAX_CUSTOMDATA_LAYER_NAME];
-      name_final.copy_utf8_truncated(name_buffer, name_maxncpy);
+      name_final.copy_utf8_truncated(MutableCStr(name_buffer, name_maxncpy));
       BLI_assert(!name_final.is_empty());
       BLI_uniquename_cb(
           [&](const StringRefNull new_name) {
@@ -383,8 +383,7 @@ std::string BKE_attribute_calc_unique_name(const AttributeOwner &owner, const St
           /* Unused, `name_final` is never empty. */
           "",
           '.',
-          name_buffer,
-          name_maxncpy);
+          MutableCStr(name_buffer, name_maxncpy));
       return name_buffer;
     }
     const bke::AttributeStorage &storage = *owner.get_storage();
@@ -1008,8 +1007,8 @@ StringRef BKE_uv_map_pin_name_get(const StringRef uv_map_name, char *buffer)
 {
   const StringRef prefix = "." UV_PINNED_NAME ".";
   prefix.copy_unsafe(buffer);
-  uv_map_name.copy_utf8_truncated(buffer + prefix.size(),
-                                  MAX_CUSTOMDATA_LAYER_NAME - prefix.size());
+  uv_map_name.copy_utf8_truncated(
+      MutableCStr(buffer + prefix.size(), MAX_CUSTOMDATA_LAYER_NAME - prefix.size()));
   return buffer;
 }
 

@@ -587,8 +587,7 @@ static const char *wm_context_member_from_ptr(const bContext *C,
 
               TEST_PTR_DATA_TYPE("space_data.overlay", RNA_View3DOverlay, ptr, v3d);
               TEST_PTR_DATA_TYPE("space_data.shading", RNA_View3DShading, ptr, shading);
-              /* Same region as #rna_SpaceView3D_region_3d_get. */
-              const ARegion *region = CTX_wm_area(C)->regionbase.last();
+              const ARegion *region = ED_view3d_area_main_region(CTX_wm_area(C), v3d);
               TEST_PTR_DATA_TYPE(
                   "space_data.region_3d", RNA_RegionView3D, ptr, region->regiondata);
               break;
@@ -1175,7 +1174,6 @@ static ui::Block *wm_enum_search_menu(bContext *C, ARegion *region, void *arg)
                                         static_cast<IDProperty *>(op->ptr->data),
                                         search,
                                         ICON_VIEWZOOM,
-                                        sizeof(search),
                                         0,
                                         0,
                                         width,
@@ -1271,7 +1269,7 @@ bool WM_operator_filesel_ensure_ext_imtype(wmOperator *op, const ImageFormatData
   /* Don't nullptr check prop, this can only run on ops with a 'filepath'. */
   PropertyRNA *prop = RNA_struct_find_property(op->ptr, "filepath");
   RNA_property_string_get(op->ptr, prop, filepath);
-  if (BKE_image_path_ext_from_imformat_ensure(filepath, sizeof(filepath), im_format)) {
+  if (BKE_image_path_ext_from_imformat_ensure(filepath, im_format)) {
     RNA_property_string_set(op->ptr, prop, filepath);
     /* NOTE: we could check for and update 'filename' here,
      * but so far nothing needs this. */
@@ -2083,15 +2081,8 @@ static ui::Block *wm_block_search_menu(bContext *C, ARegion *region, void *userd
   block_flag_enable(block, ui::BLOCK_LOOP | ui::BLOCK_MOVEMOUSE_QUIT | ui::BLOCK_SEARCH_MENU);
   block_theme_style_set(block, ui::BLOCK_THEME_STYLE_POPUP);
 
-  ui::Button *but = uiDefSearchBut(block,
-                                   g_search_text,
-                                   ICON_VIEWZOOM,
-                                   sizeof(g_search_text),
-                                   0,
-                                   0,
-                                   init_data->size[0],
-                                   UI_UNIT_Y,
-                                   "");
+  ui::Button *but = uiDefSearchBut(
+      block, g_search_text, ICON_VIEWZOOM, 0, 0, init_data->size[0], UI_UNIT_Y, "");
 
   if (init_data->search_type == SEARCH_TYPE_OPERATOR) {
     button_func_operator_search(but);

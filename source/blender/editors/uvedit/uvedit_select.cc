@@ -21,7 +21,7 @@
 #include "BLI_hash_c.hh"
 #include "BLI_heap.hh"
 #include "BLI_kdopbvh.hh"
-#include "BLI_kdtree.hh"
+#include "BLI_kdtree_new.hh"
 #include "BLI_lasso_2d.hh"
 #include "BLI_listbase.hh"
 #include "BLI_map.hh"
@@ -3186,7 +3186,7 @@ static wmOperatorStatus uv_select_more_less(bContext *C, const bool select)
     const BMUVOffsets offsets = BM_uv_map_offsets_get(bm);
 
     if ((ts->uv_flag & UV_FLAG_SELECT_SYNC) && (bm->uv_select_sync_valid == false)) {
-      BMEditMesh *em = BKE_editmesh_from_object(obedit);
+      EditMesh *em = BKE_editmesh_from_object(obedit);
       if (select) {
         EDBM_select_more(bm, em->selectmode, true);
       }
@@ -3434,7 +3434,7 @@ static void uv_select_toggle_all(const Scene *scene, BMesh *bm)
   uv_select_all(scene, bm, !select_any);
 }
 
-static void uv_select_invert(const Scene *scene, BMEditMesh *em, BMesh *bm)
+static void uv_select_invert(const Scene *scene, EditMesh *em, BMesh *bm)
 {
   const ToolSettings *ts = scene->toolsettings;
 
@@ -3575,7 +3575,7 @@ static void uv_select_invert(const Scene *scene, BMEditMesh *em, BMesh *bm)
 void ED_uvedit_deselect_all(const Scene *scene, Object *obedit, int action)
 {
   const ToolSettings *ts = scene->toolsettings;
-  BMEditMesh *em = BKE_editmesh_from_object(obedit);
+  EditMesh *em = BKE_editmesh_from_object(obedit);
   BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
 
   /* In the case of where the selection is all or none, there is no need to hold
@@ -6485,11 +6485,8 @@ static wmOperatorStatus uv_select_similar_vert_exec(bContext *C, wmOperator *op)
     }
   }
 
-  KDTree<float> *tree_1d = kdtree_new<float>(points_1d.size());
-  for (const auto &[pos, index] : points_1d.items()) {
-    kdtree_insert(tree_1d, index, pos);
-  }
-  kdtree_balance<float>(tree_1d);
+  const Vector<float> values_1d(points_1d.keys().begin(), points_1d.keys().end());
+  const KDTree<float> tree_1d(values_1d);
 
   for (Object *ob : objects) {
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
@@ -6547,7 +6544,6 @@ static wmOperatorStatus uv_select_similar_vert_exec(bContext *C, wmOperator *op)
     }
   }
 
-  kdtree_free<float>(tree_1d);
   return OPERATOR_FINISHED;
 }
 
@@ -6598,11 +6594,8 @@ static wmOperatorStatus uv_select_similar_edge_exec(bContext *C, wmOperator *op)
     }
   }
 
-  KDTree<float> *tree_1d = kdtree_new<float>(points_1d.size());
-  for (const auto &[pos, index] : points_1d.items()) {
-    kdtree_insert(tree_1d, index, pos);
-  }
-  kdtree_balance<float>(tree_1d);
+  const Vector<float> values_1d(points_1d.keys().begin(), points_1d.keys().end());
+  const KDTree<float> tree_1d(values_1d);
 
   for (Object *ob : objects) {
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
@@ -6660,7 +6653,6 @@ static wmOperatorStatus uv_select_similar_edge_exec(bContext *C, wmOperator *op)
     }
   }
 
-  kdtree_free<float>(tree_1d);
   return OPERATOR_FINISHED;
 }
 
@@ -6729,11 +6721,8 @@ static wmOperatorStatus uv_select_similar_face_exec(bContext *C, wmOperator *op)
     }
   }
 
-  KDTree<float> *tree_1d = kdtree_new<float>(points_1d.size());
-  for (const auto &[pos, index] : points_1d.items()) {
-    kdtree_insert(tree_1d, index, pos);
-  }
-  kdtree_balance<float>(tree_1d);
+  const Vector<float> values_1d(points_1d.keys().begin(), points_1d.keys().end());
+  const KDTree<float> tree_1d(values_1d);
 
   for (const int ob_index : objects.index_range()) {
     Object *ob = objects[ob_index];
@@ -6794,7 +6783,6 @@ static wmOperatorStatus uv_select_similar_face_exec(bContext *C, wmOperator *op)
     }
   }
 
-  kdtree_free<float>(tree_1d);
   return OPERATOR_FINISHED;
 }
 
@@ -6856,11 +6844,8 @@ static wmOperatorStatus uv_select_similar_island_exec(bContext *C, wmOperator *o
     }
   }
 
-  KDTree<float> *tree_1d = kdtree_new<float>(points_1d.size());
-  for (const auto &[pos, index] : points_1d.items()) {
-    kdtree_insert(tree_1d, index, pos);
-  }
-  kdtree_balance<float>(tree_1d);
+  const Vector<float> values_1d(points_1d.keys().begin(), points_1d.keys().end());
+  const KDTree<float> tree_1d(values_1d);
 
   int tot_island_index = 0;
   for (const int ob_index : objects.index_range()) {
@@ -6917,7 +6902,6 @@ static wmOperatorStatus uv_select_similar_island_exec(bContext *C, wmOperator *o
 
   MEM_SAFE_DELETE(island_array);
   MEM_SAFE_DELETE(island_list_ptr);
-  kdtree_free<float>(tree_1d);
 
   return OPERATOR_FINISHED;
 }
