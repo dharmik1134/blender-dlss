@@ -1247,7 +1247,9 @@ bke::CurvesGeometry curve_boolean_with_planes(const CurveBooleanOpParameters op_
                                               const IndexMask &editable_shapes,
                                               const IndexMask &clipping_shapes,
                                               const float4x4 &layer_to_world,
-                                              const ARegion &region)
+                                              const ARegion &region,
+                                              Array<int> *r_dst_to_src_curves,
+                                              Array<bool> *r_unchanged_curves)
 {
   Array<float2> src_positions_2d(curves.points_num());
   const Span<float3> src_positions = curves.positions();
@@ -1311,6 +1313,13 @@ bke::CurvesGeometry curve_boolean_with_planes(const CurveBooleanOpParameters op_
 
   if (op_params.separate_islands) {
     separate_fill_islands(dst_curves, result.unchanged_curves, project_fn);
+  }
+
+  if (r_dst_to_src_curves != nullptr) {
+    *r_dst_to_src_curves = std::move(result.dst_to_src_curves);
+  }
+  if (r_unchanged_curves != nullptr) {
+    *r_unchanged_curves = std::move(result.unchanged_curves);
   }
 
   return dst_curves;

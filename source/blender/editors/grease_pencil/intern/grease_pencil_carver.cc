@@ -167,6 +167,8 @@ static bool execute_carver_on_drawing(const Object &ob_eval,
   const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
       editable_strokes, shapes, memory);
 
+  Array<int> dst_to_src_curves;
+  Array<bool> unchanged_curves;
   bke::CurvesGeometry carved_strokes = boolean::curve_boolean_with_planes(op_params,
                                                                           input_curves,
                                                                           project_fn,
@@ -175,11 +177,24 @@ static bool execute_carver_on_drawing(const Object &ob_eval,
                                                                           editable_shapes,
                                                                           clipping_shapes,
                                                                           layer_to_world,
-                                                                          region);
+                                                                          region,
+                                                                          &dst_to_src_curves,
+                                                                          &unchanged_curves);
+
+  const Span<float4x2> src_matrices = drawing.texture_matrices();
+  const IndexMask changed_curve_mask = IndexMask::from_bools_inverse(unchanged_curves, memory);
+  Array<float4x2> dst_matrices(changed_curve_mask.size());
+
+  changed_curve_mask.foreach_index([&](const int dst_curve_i, const int pos) {
+    const int src_curve_i = dst_to_src_curves[dst_curve_i];
+    dst_matrices[pos] = src_matrices[src_curve_i];
+  });
 
   /* Set the new geometry. */
   drawing.strokes_for_write() = std::move(carved_strokes);
   drawing.tag_topology_changed();
+
+  drawing.set_texture_matrices(dst_matrices, changed_curve_mask);
 
   return true;
 }

@@ -1018,7 +1018,9 @@ bke::CurvesGeometry curve_boolean_with_planes(const CurveBooleanOpParameters op_
                                               const IndexMask &editable_shapes,
                                               const IndexMask &clipping_shapes,
                                               const float4x4 &layer_to_world,
-                                              const ARegion &region);
+                                              const ARegion &region,
+                                              Array<int> *r_dst_to_src_curves,
+                                              Array<bool> *r_unchanged_curves);
 
 }  // namespace boolean
 
