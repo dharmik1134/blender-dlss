@@ -843,8 +843,8 @@ struct SymbolParser : NodeErrorHandler {
       }
     }
 
-    /* Virtual function override. */
     if (fn->fn_type == SymbolFunction::MEMBER) {
+      /* Virtual function override. */
       const SymbolClass &cls = *fn->parent_class();
       for (auto [_, base_cls] : cls.base_classes) {
         if (auto it = base_cls->functions.find(fn->original); it != base_cls->functions.end()) {
@@ -854,6 +854,15 @@ struct SymbolParser : NodeErrorHandler {
             /* Function becomes virtual if at least one ancestor is virtual. */
             fn->is_virtual = true;
           }
+        }
+      }
+
+      /* Swizzle reserved identifier linting. */
+      if (fn->original.length() > 1 && fn->original.length() <= 4) {
+        if (fn->original.find_first_not_of("xyzw") == string::npos ||
+            fn->original.find_first_not_of("rgba") == string::npos)
+        {
+          error(func.identifier(), Diag::FunctionSwizzleReservedName, fn->original);
         }
       }
     }

@@ -181,6 +181,7 @@ enum class Diag {
 
   FunctionCallNotAllowedInReferenceDefinition,
   FunctionOutOfClassDefinition,
+  FunctionSwizzleReservedName,
 
   ImplicitPadding12BytesArrayElement,
   ImplicitPaddingArrayElementStd140,
@@ -437,6 +438,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Function calls are not allowed in reference definition";
     case Diag::FunctionOutOfClassDefinition:
       return "Out-of-line definition of '{}' does not match any declaration in '{}'";
+    case Diag::FunctionSwizzleReservedName:
+      return "Method identifier '{}' is reserved for swizzle";
     case Diag::ImplicitPadding12BytesArrayElement:
       return "Implicit padding of 4 bytes per array element, do not use 12 bytes types in arrays";
     case Diag::ImplicitPaddingArrayElementStd140:
@@ -469,8 +472,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
     case Diag::InvalidPointerCast:
       return "Cannot cast '{}' into '{}'";
     case Diag::InvalidVirtualFunctionCall:
-      return "Call to virtual function '{}' is not allowed, manually call the final override from "
-             "'{}' instead";
+      return "Call to virtual function '{}' is not allowed, manually call the final "
+             "override instead";
     case Diag::MissingParameterForCall:
       return "Missing parameter for call to '{}'";
     case Diag::ConditionAttributeDeclaredHere:

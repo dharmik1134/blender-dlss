@@ -236,6 +236,7 @@ struct CodegenContext : NodeErrorHandler {
           if (method && method->fn_type == SymbolFunction::MEMBER) {
             if (method->is_virtual && method->is_overridden()) {
               ctx.error(t.next(), Diag::InvalidVirtualFunctionCall, method->original);
+              return {t, *ctx.table.err_cls};
             }
             /* Convert to the base class declaring an inherited method (e.g. `b._A.m()`). */
             left.cast(t.type() == NodeType::OpDeref, *method->parent_class(), right, ctx);
