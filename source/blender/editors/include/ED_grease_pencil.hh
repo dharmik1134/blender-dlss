@@ -270,6 +270,14 @@ bool grease_pencil_layer_parent_set(bke::greasepencil::Layer &layer,
 
 void grease_pencil_layer_parent_clear(bke::greasepencil::Layer &layer, bool keep_transform);
 
+/** The clipboard used to copy and paste keyframes in the animation editors. */
+KeyframeClipboard &keyframe_clipboard();
+/**
+ * Free the drawings in the clipboard, which have to be freed before the GPU back-end exits because
+ * their attributes can store values on the GPU.
+ */
+void keyframe_clipboard_free();
+
 bool grease_pencil_copy_keyframes(bAnimContext *ac, KeyframeClipboard &clipboard);
 
 bool grease_pencil_paste_keyframes(bAnimContext *ac,
@@ -338,10 +346,12 @@ bool grease_pencil_vertex_painting_poll(bContext *C);
 bool check_brush_needs_new_material(Object *object, const Brush *brush);
 
 float opacity_from_input_sample(const float pressure,
+                                const Paint &paint,
                                 const Brush *brush,
                                 const BrushGpencilSettings *settings);
 float radius_from_input_sample(const RegionView3D *rv3d,
                                const ARegion *region,
+                               const Paint &paint,
                                const Brush *brush,
                                float pressure,
                                const float3 &location,
@@ -1005,6 +1015,7 @@ bke::CurvesGeometry curve_boolean(const CurveBooleanOpParameters op_params,
                                   const bke::CurvesGeometry &curves,
                                   ProjectionFunc project_fn,
                                   GroupedSpan<int> shapes,
+                                  const IndexMask &editable_shapes,
                                   const IndexMask &clipping_shapes);
 
 bke::CurvesGeometry curve_boolean_with_planes(const CurveBooleanOpParameters op_params,
@@ -1012,6 +1023,7 @@ bke::CurvesGeometry curve_boolean_with_planes(const CurveBooleanOpParameters op_
                                               ProjectionFunc project_fn,
                                               GroupedSpan<int> shapes,
                                               Span<float4> curve_planes,
+                                              const IndexMask &editable_shapes,
                                               const IndexMask &clipping_shapes,
                                               const float4x4 &layer_to_world,
                                               const ARegion &region);

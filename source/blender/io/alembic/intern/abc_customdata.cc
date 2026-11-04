@@ -57,10 +57,6 @@ using Alembic::AbcGeom::OV2fGeomParam;
 using Alembic::AbcGeom::OV3fGeomParam;
 namespace io::alembic {
 
-/* ORCO, Generated Coordinates, and Reference Points ("Pref") are all terms for the same thing.
- * Other applications (Maya, Houdini) write these to a property called "Pref". */
-static const std::string propNameOriginalCoordinates("Pref");
-
 static void get_uvs(const CDStreamConfig &config,
                     std::vector<Imath::V2f> &uvs,
                     std::vector<uint32_t> &uvidx,
@@ -338,7 +334,7 @@ static void read_custom_data_mcols(const std::string &iobject_full_name,
 
   /* Read the vertex colors */
   bke::MutableAttributeAccessor attributes = config.mesh->attributes_for_write();
-  bke::SpanAttributeWriter attr = attributes.lookup_or_add_for_write_span<ColorGeometry4b>(
+  bke::SpanAttributeWriter attr = attributes.ensure_for_write_span<ColorGeometry4b>(
       prop_header.getName(), bke::AttrDomain::Corner);
   const OffsetIndices faces = config.mesh->faces();
   const int *corner_verts = config.corner_verts;
@@ -427,7 +423,7 @@ static void read_custom_data_uvs(const ICompoundProperty &prop,
   }
 
   bke::MutableAttributeAccessor attributes = config.mesh->attributes_for_write();
-  bke::SpanAttributeWriter uv_map = attributes.lookup_or_add_for_write_span<float2>(
+  bke::SpanAttributeWriter uv_map = attributes.ensure_for_write_span<float2>(
       prop_header.getName(), bke::AttrDomain::Corner);
 
   read_uvs(config, uv_map.span, uv_scope, sample.getVals(), uvs_indices);
@@ -447,8 +443,8 @@ void read_velocity(const V3fArraySamplePtr &velocities,
   const int64_t num_velocity_vectors = config.mesh->verts_num;
 
   bke::MutableAttributeAccessor attributes = config.mesh->attributes_for_write();
-  bke::SpanAttributeWriter attr = attributes.lookup_or_add_for_write_span<float3>(
-      "velocity", bke::AttrDomain::Point);
+  bke::SpanAttributeWriter attr = attributes.ensure_for_write_span<float3>("velocity",
+                                                                           bke::AttrDomain::Point);
   MutableSpan<float3> velocity = attr.span;
   for (int64_t i = 0; i < num_velocity_vectors; i++) {
     const Imath::V3f &vel_in = (*velocities)[i];
@@ -557,6 +553,71 @@ AbcUvScope get_uv_scope(const Alembic::AbcGeom::GeometryScope scope,
   }
 
   return ABC_UV_SCOPE_NONE;
+}
+
+static std::string get_string_property(const ICompoundProperty &prop,
+                                       const StringRefNull name,
+                                       const Alembic::AbcGeom::ISampleSelector &sample_sel)
+{
+  if (!prop.valid()) {
+    return "";
+  }
+  const PropertyHeader *header = prop.getPropertyHeader(name);
+  if (header && header->isScalar() && Alembic::AbcGeom::IStringProperty::matches(*header)) {
+    Alembic::AbcGeom::IStringProperty active_color_attribute(prop, header->getName());
+    return active_color_attribute.getValue(sample_sel);
+  }
+  return "";
+}
+
+void read_active_and_default_color_attributes(Mesh &mesh,
+                                              const ICompoundProperty &user_props,
+                                              const Alembic::AbcGeom::ISampleSelector &sample_sel)
+{
+  std::string active_color_attribute = get_string_property(
+      user_props, ABC_ACTIVE_COLOR_ATTRIBUTE_PROPNAME, sample_sel);
+  std::string default_color_attribute = get_string_property(
+      user_props, ABC_DEFAULT_COLOR_ATTRIBUTE_PROPNAME, sample_sel);
+
+  StringRefNull first_color_attribute;
+  StringRefNull final_active_color_attribute;
+  StringRefNull final_default_color_attribute;
+
+  mesh.attributes().foreach_attribute([&](const bke::AttributeIter &iter) {
+    if (iter.domain != bke::AttrDomain::Corner && iter.domain != bke::AttrDomain::Point) {
+      return;
+    }
+
+    if (iter.data_type != bke::AttrType::ColorByte && iter.data_type != bke::AttrType::ColorFloat)
+    {
+      return;
+    }
+
+    if (first_color_attribute.is_empty()) {
+      first_color_attribute = iter.name;
+    }
+
+    if (iter.name == active_color_attribute) {
+      final_active_color_attribute = active_color_attribute;
+    }
+    if (iter.name == default_color_attribute) {
+      final_default_color_attribute = default_color_attribute;
+    }
+  });
+
+  if (final_active_color_attribute.is_empty()) {
+    final_active_color_attribute = first_color_attribute;
+  }
+  if (final_default_color_attribute.is_empty()) {
+    final_default_color_attribute = first_color_attribute;
+  }
+
+  if (!final_default_color_attribute.is_empty()) {
+    BKE_id_attributes_default_color_set(&mesh.id, final_default_color_attribute);
+  }
+  if (!final_active_color_attribute.is_empty()) {
+    BKE_id_attributes_active_color_set(&mesh.id, final_active_color_attribute);
+  }
 }
 
 }  // namespace io::alembic
