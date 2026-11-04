@@ -318,7 +318,7 @@ void do_draw_vector_displacement_brush(const Depsgraph &depsgraph,
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
 
-  const float4x4 mat = cube_tip_init(sd, object, brush);
+  const float4x4 mat = cube_tip_init(object, brush);
   const SculptSession &ss = *object.runtime->sculpt_session;
   const float3x3 displacement_mat = calc_vertex_displacement_matrix(*ss.cache, brush);
 

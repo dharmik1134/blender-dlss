@@ -435,7 +435,7 @@ void do_surface_smooth_brush(const Depsgraph &depsgraph,
   SculptSession &ss = *object.runtime->sculpt_session;
   bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(object);
   const Brush &brush = *BKE_paint_brush_for_read(&sd.paint);
-  const float4x4 mat = cube_tip_init(sd, object, brush);
+  const float4x4 mat = cube_tip_init(object, brush);
 
   if (ss.cache->surface_smooth_laplacian_disp.is_empty()) {
     BLI_assert_msg(stroke_is_first_brush_step(*ss.cache),

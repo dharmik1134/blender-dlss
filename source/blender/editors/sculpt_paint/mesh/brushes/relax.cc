@@ -883,7 +883,7 @@ void do_topology_relax_brush(const Depsgraph &depsgraph,
 
   const float strength = ss.cache->bstrength;
 
-  const float4x4 mat = cube_tip_init(sd, object, brush);
+  const float4x4 mat = cube_tip_init(object, brush);
 
   boundary::ensure_boundary_info(object);
 
