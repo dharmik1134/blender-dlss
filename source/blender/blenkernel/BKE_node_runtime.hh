@@ -30,6 +30,7 @@
 
 namespace blender {
 
+struct ARegion;
 struct bNode;
 struct bNodeSocket;
 struct bNodeTree;
@@ -384,6 +385,12 @@ class bNodeRuntime : NonCopyable, NonMovable {
 
   /** Calculated bounding box of node in the view space of the node editor (including UI scale). */
   rctf draw_bounds{};
+
+  /**
+   * Region in which the text of a comment node is edited, see #NodeCommentFlag::Edit. Only used
+   * for comparison, other regions showing the same tree draw the text read-only.
+   */
+  const ARegion *comment_edit_region = nullptr;
 
   /** Used at runtime when going through the tree. Initialize before use. */
   short tmp_flag = 0;
