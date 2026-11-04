@@ -1237,7 +1237,6 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
   TEXTURE_CAPABILITY(has_random_texture_angle, "Has Random Texture Angle");
   RNA_def_property_deprecated(prop, "Deprecated, use brush tip random angle", 504, 600);
   TEXTURE_CAPABILITY(has_texture_angle, "Has Texture Angle Source");
-  RNA_def_property_deprecated(prop, "Deprecated, use brush tip angle", 504, 600);
 
 #  undef TEXTURE_CAPABILITY
 }
