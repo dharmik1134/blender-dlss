@@ -12,6 +12,7 @@
 #include "BKE_attribute.hh"
 #include "BKE_attribute_math.hh"
 #include "BKE_context.hh"
+#include "BKE_curves_utils.hh"
 #include "BKE_type_conversions.hh"
 
 #include "WM_api.hh"
@@ -134,8 +135,14 @@ static wmOperatorStatus set_attribute_exec(bContext *C, wmOperator *op)
 
     validate_value(attributes, name, dst_type, dst_buffer);
     const GPointer dst_value(dst_type, dst_buffer);
+
+    /* Implicitly shares the data, keeping the old attributes and knots for updating custom knots.
+     */
+    const bke::CurvesGeometry src_curves = curves;
+
     if (selection.size() == attributes.domain_size(meta_data->domain)) {
       if (attributes.assign_data(name, bke::AttributeInitValue(dst_value))) {
+        bke::curves::nurbs::update_custom_knots_after_write(src_curves, curves);
         DEG_id_tag_update(&curves_id->id, ID_RECALC_GEOMETRY);
         WM_event_add_notifier(C, NC_GEOM | ND_DATA, curves_id);
         continue;
@@ -145,6 +152,7 @@ static wmOperatorStatus set_attribute_exec(bContext *C, wmOperator *op)
     bke::GSpanAttributeWriter attribute = attributes.lookup_for_write_span(name);
     dst_type.fill_assign_indices(dst_value.get(), attribute.span.data(), selection);
     attribute.finish();
+    bke::curves::nurbs::update_custom_knots_after_write(src_curves, curves);
 
     DEG_id_tag_update(&curves_id->id, ID_RECALC_GEOMETRY);
     WM_event_add_notifier(C, NC_GEOM | ND_DATA, curves_id);

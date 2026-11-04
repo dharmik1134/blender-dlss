@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BKE_curves.hh"
+#include "BKE_curves_utils.hh"
 #include "BKE_grease_pencil.hh"
 #include "BKE_type_conversions.hh"
 
@@ -29,6 +30,22 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_input<decl::Int>("Order"_ustr).default_value(4).min(2).max(127).evaluated_geometry_field();
 }
 
+static void set_curves_order(bke::CurvesGeometry &curves,
+                             const fn::FieldContext &field_context,
+                             const Field<bool> &selection,
+                             const Field<int8_t> &order)
+{
+  /* Implicitly shares the data, keeping the old attributes and knots for updating custom knots. */
+  const bke::CurvesGeometry src_curves = curves;
+  bke::try_capture_field_on_geometry(curves.attributes_for_write(),
+                                     field_context,
+                                     "nurbs_order",
+                                     bke::AttrDomain::Curve,
+                                     selection,
+                                     order);
+  bke::curves::nurbs::update_custom_knots_after_write(src_curves, curves);
+}
+
 static void set_grease_pencil_order(GreasePencil &grease_pencil,
                                     const Field<bool> &selection,
                                     const Field<int8_t> &order,
@@ -42,13 +59,13 @@ static void set_grease_pencil_order(GreasePencil &grease_pencil,
     }
     bke::CurvesGeometry &curves = drawing->strokes_for_write();
     if (curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
-      bke::try_capture_field_on_geometry(
-          curves.attributes_for_write(),
+      set_curves_order(
+          curves,
           bke::GreasePencilLayerFieldContext(grease_pencil, AttrDomain::Curve, layer_index),
-          "nurbs_order",
-          bke::AttrDomain::Curve,
           selection,
           order);
+      /* The fill triangles index evaluated points, whose number depends on the order. */
+      drawing->tag_topology_changed();
       has_nurbs = true;
     }
     else {
@@ -73,12 +90,7 @@ static void node_geo_exec(GeoNodeExecParams params)
       bke::CurvesGeometry &curves = curves_id->geometry.wrap();
       if (curves.has_curve_with_type(CURVE_TYPE_NURBS)) {
         const bke::CurvesFieldContext field_context{*curves_id, AttrDomain::Curve};
-        bke::try_capture_field_on_geometry(curves.attributes_for_write(),
-                                           field_context,
-                                           "nurbs_order",
-                                           bke::AttrDomain::Curve,
-                                           selection,
-                                           order_int8);
+        set_curves_order(curves, field_context, selection, order_int8);
         has_nurbs = true;
       }
     }

@@ -262,6 +262,10 @@ void gather_custom_knots(const bke::CurvesGeometry &src,
                          const int dst_curve_offset,
                          bke::CurvesGeometry &dst)
 {
+  /* The destination may not have any NURBS curves, and thus no knot offsets. */
+  if (src_curves.is_empty()) {
+    return;
+  }
   const OffsetIndices<int> src_knots_by_curve = src.nurbs_custom_knots_by_curve();
   const int start_offset = dst.nurbs_custom_knots_by_curve()[dst_curve_offset].start();
   Array<int> dst_offsets(src_curves.size() + 1);
@@ -312,6 +316,31 @@ void copy_custom_knots(const bke::CurvesGeometry &src_curves,
         0,
         dst_curves);
   }
+}
+
+void update_custom_knots_after_write(const bke::CurvesGeometry &src_curves,
+                                     bke::CurvesGeometry &dst_curves)
+{
+  if (!src_curves.nurbs_has_custom_knots()) {
+    return;
+  }
+  const VArray<int8_t> src_types = src_curves.curve_types();
+  const VArray<int8_t> dst_types = dst_curves.curve_types();
+  const VArray<int8_t> src_modes = src_curves.nurbs_knots_modes();
+  const VArray<int8_t> dst_modes = dst_curves.nurbs_knots_modes();
+  const VArray<int8_t> src_orders = src_curves.nurbs_orders();
+  const VArray<int8_t> dst_orders = dst_curves.nurbs_orders();
+
+  IndexMaskMemory memory;
+  const IndexMask changed_curves = IndexMask::from_predicate(
+      src_curves.curves_range(), memory, [&](const int64_t curve) {
+        return src_types[curve] != dst_types[curve] || src_modes[curve] != dst_modes[curve] ||
+               src_orders[curve] != dst_orders[curve];
+      });
+  if (changed_curves.is_empty()) {
+    return;
+  }
+  copy_custom_knots(src_curves, changed_curves, dst_curves);
 }
 
 }  // namespace nurbs

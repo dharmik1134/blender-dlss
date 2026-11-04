@@ -69,6 +69,7 @@ static const auto &changed_tags()
       {"handle_type_right", tag_topology_changed},
       {"nurbs_weight", tag_positions_changed},
       {"nurbs_order", tag_topology_changed},
+      {"knots_mode", tag_topology_changed},
       {"normal_mode", tag_normals_changed},
       {"custom_normal", tag_normals_changed},
       {"curve_type", tag_curve_types_changed},

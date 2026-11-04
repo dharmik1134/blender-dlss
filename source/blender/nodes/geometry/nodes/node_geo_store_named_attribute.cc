@@ -112,6 +112,16 @@ static void grease_pencil_add_missing_update_tags(const std::string &name,
       drawing.tag_texture_matrices_changed();
     }
   }
+  else if (ELEM(name, "curve_type", "knots_mode", "nurbs_order", "resolution", "cyclic")) {
+    /* The fill triangles index evaluated points, whose number depends on these. */
+    for (GreasePencilDrawingBase *base : grease_pencil.drawings()) {
+      if (base->type != GP_DRAWING) {
+        continue;
+      }
+      bke::greasepencil::Drawing &drawing = reinterpret_cast<GreasePencilDrawing *>(base)->wrap();
+      drawing.tag_topology_changed();
+    }
+  }
 }
 
 static void node_geo_exec(GeoNodeExecParams params)

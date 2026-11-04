@@ -606,6 +606,16 @@ void copy_custom_knots(const bke::CurvesGeometry &src_curves,
                        const IndexMask &exclude_curves,
                        bke::CurvesGeometry &dst_curves);
 
+/**
+ * Update custom knots after writing the `curve_type`, `knots_mode` or `nurbs_order` attributes,
+ * which determine their storage. Curves where any of these changed get `NURBS_KNOT_MODE_NORMAL`,
+ * as their knots can't be reused. Other curves keep their knots.
+ *
+ * \param src_curves: The curves before writing, with the old attributes and knots.
+ */
+void update_custom_knots_after_write(const bke::CurvesGeometry &src_curves,
+                                     bke::CurvesGeometry &dst_curves);
+
 }  // namespace nurbs
 
 /** \} */

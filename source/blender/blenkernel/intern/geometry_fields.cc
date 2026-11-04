@@ -12,6 +12,7 @@
 
 #include "BKE_attribute.hh"
 #include "BKE_curves.hh"
+#include "BKE_curves_utils.hh"
 #include "BKE_geometry_fields.hh"
 #include "BKE_geometry_set.hh"
 #include "BKE_grease_pencil.hh"
@@ -1141,6 +1142,29 @@ bool try_capture_fields_on_geometry(MutableAttributeAccessor attributes,
   return success;
 }
 
+static bool try_capture_fields_on_curves(CurvesGeometry &curves,
+                                         const fn::FieldContext &field_context,
+                                         const Span<StringRef> names,
+                                         const AttrDomain domain,
+                                         const fn::Field<bool> &selection,
+                                         const Span<fn::GField> fields)
+{
+  if (!curves.nurbs_has_custom_knots() ||
+      !(names.contains("curve_type") || names.contains("knots_mode") ||
+        names.contains("nurbs_order")))
+  {
+    return try_capture_fields_on_geometry(
+        curves.attributes_for_write(), field_context, names, domain, selection, fields);
+  }
+
+  /* Implicitly shares the data, keeping the old attributes and knots for updating custom knots. */
+  const CurvesGeometry src_curves = curves;
+  const bool success = try_capture_fields_on_geometry(
+      curves.attributes_for_write(), field_context, names, domain, selection, fields);
+  curves::nurbs::update_custom_knots_after_write(src_curves, curves);
+  return success;
+}
+
 bool try_capture_fields_on_geometry(GeometryComponent &component,
                                     const Span<StringRef> names,
                                     const AttrDomain domain,
@@ -1164,13 +1188,8 @@ bool try_capture_fields_on_geometry(GeometryComponent &component,
                 grease_pencil->layer(layer_index)))
         {
           const GeometryFieldContext field_context{*grease_pencil, domain, layer_index};
-          const bool success = try_capture_fields_on_geometry(
-              drawing->strokes_for_write().attributes_for_write(),
-              field_context,
-              names,
-              domain,
-              selection,
-              fields);
+          const bool success = try_capture_fields_on_curves(
+              drawing->strokes_for_write(), field_context, names, domain, selection, fields);
           if (success & !any_success) {
             any_success = true;
           }
@@ -1186,6 +1205,12 @@ bool try_capture_fields_on_geometry(GeometryComponent &component,
 
   MutableAttributeAccessor attributes = *component.attributes_for_write();
   const GeometryFieldContext field_context{component, domain};
+  if (component_type == GeometryComponent::Type::Curve) {
+    if (Curves *curves_id = static_cast<CurveComponent &>(component).get_for_write()) {
+      return try_capture_fields_on_curves(
+          curves_id->geometry.wrap(), field_context, names, domain, selection, fields);
+    }
+  }
   return try_capture_fields_on_geometry(
       attributes, field_context, names, domain, selection, fields);
 }
