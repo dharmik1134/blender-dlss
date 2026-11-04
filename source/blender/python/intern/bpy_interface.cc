@@ -180,16 +180,12 @@ bool bpy_context_set_allow_null(bContext *C, PyGILState_STATE *gilstate)
 void bpy_context_clear(bContext *C, const PyGILState_STATE *gilstate)
 {
   /* Read and modify while holding GIL, for thread safety. */
-  const int call_level = --py_call_level;
+  py_call_level--;
 
-  if (gilstate) {
-    PyGILState_Release(*gilstate);
-  }
-
-  if (call_level < 0) {
+  if (py_call_level < 0) {
     fprintf(stderr, "ERROR: Python context internal state bug. this should not happen!\n");
   }
-  else if (call_level == 0) {
+  else if (py_call_level == 0) {
     /* NOTE: Unfortunately calling classes currently won't store the context.
      * Can't set nullptr because of this - but this is very unreliable still. */
 #if 0
@@ -205,6 +201,10 @@ void bpy_context_clear(bContext *C, const PyGILState_STATE *gilstate)
     bpy_timer_run_tot += BLI_time_now_seconds() - bpy_timer_run;
     bpy_timer_count++;
 #endif
+  }
+
+  if (gilstate) {
+    PyGILState_Release(*gilstate);
   }
 }
 
