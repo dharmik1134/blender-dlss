@@ -178,17 +178,6 @@ struct IDProperty {
   int totallen = 0;
 
   IDPropertyUIData *ui_data = nullptr;
-
-#ifdef __cplusplus
-  const int get_active_index() const
-  {
-    return data.val;
-  }
-  void set_active_index(int index)
-  {
-    data.val = index;
-  }
-#endif
 };
 
 #define MAX_IDPROP_NAME 64

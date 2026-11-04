@@ -95,8 +95,8 @@ def rna_idprop_ui_create(
 
     # Assign the value
     item[prop] = default
-    idprop_group = item.id_properties_ensure()
-    idprop_group.active_index = len(item.items()) - 1
+    region = bpy.context.region
+    region.active_item_index_set("IDPropertyTreeView", "", len(item.items()) - 1)
 
     rna_idprop_ui_prop_update(item, prop)
     ui_data = item.id_properties_ui(prop)
@@ -187,8 +187,8 @@ def draw(layout, context, context_member, property_type, *, use_edit=True):
     if len(items) <= 0:
         return
 
-    idprop_group = rna_item.id_properties_ensure()
-    key, value = items[idprop_group.active_index]
+    region = context.region
+    key, value = items[region.active_item_index_get("IDPropertyTreeView", "")]
 
     props = col.operator("wm.properties_remove", text="", icon='REMOVE')
     props.data_path = context_member

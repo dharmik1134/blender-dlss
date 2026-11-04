@@ -4761,37 +4761,6 @@ static PyObject *pyrna_struct_dir(BPy_StructRNA *self)
 
 PyDoc_STRVAR(
     /* Wrap. */
-    pyrna_struct_id_properties_ensure_doc,
-    ".. method:: id_properties_ensure()\n"
-    "\n"
-    "   :return: the parent group for an RNA struct's custom IDProperties.\n"
-    "   :rtype: :class:`idprop.types.IDPropertyGroup`\n");
-static PyObject *pyrna_struct_id_properties_ensure(BPy_StructRNA *self)
-{
-  PYRNA_STRUCT_CHECK_OBJ(self);
-
-  if (RNA_struct_idprops_check(self->ptr->type) == 0) {
-    PyErr_SetString(PyExc_TypeError, "This type doesn't support IDProperties");
-    return nullptr;
-  }
-
-  IDProperty *idprops = RNA_struct_idprops(&self->ptr.value(), true);
-
-  /* This is a paranoid check that theoretically might not be necessary.
-   * It allows the possibility that some structs can't ensure IDProperties. */
-  if (idprops == nullptr) {
-    Py_RETURN_NONE;
-  }
-
-  BPy_IDProperty *group = PyObject_New(BPy_IDProperty, &BPy_IDGroup_Type);
-  group->owner_id = self->ptr->owner_id;
-  group->prop = idprops;
-  group->parent = nullptr;
-  return reinterpret_cast<PyObject *>(group);
-}
-
-PyDoc_STRVAR(
-    /* Wrap. */
     pyrna_struct_id_properties_ui_doc,
     ".. method:: id_properties_ui(key, /)\n"
     "\n"
@@ -6722,10 +6691,6 @@ static PyMethodDef pyrna_struct_methods[] = {
      METH_NOARGS,
      pyrna_struct_get_ancestors_doc},
     {"__dir__", reinterpret_cast<PyCFunction>(pyrna_struct_dir), METH_NOARGS, nullptr},
-    {"id_properties_ensure",
-     reinterpret_cast<PyCFunction>(pyrna_struct_id_properties_ensure),
-     METH_NOARGS,
-     pyrna_struct_id_properties_ensure_doc},
     {"id_properties_clear",
      reinterpret_cast<PyCFunction>(pyrna_struct_id_properties_clear),
      METH_NOARGS,

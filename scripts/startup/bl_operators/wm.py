@@ -2259,8 +2259,11 @@ class WM_OT_properties_remove(Operator):
         name = self.property_name
         rna_idprop_ui_prop_update(item, name)
         del item[name]
-        idprop_group = item.id_properties_ensure()
-        idprop_group.active_index = max(0, idprop_group.active_index - 1)
+
+        region = context.region
+        active_index = region.active_item_index_get("IDPropertyTreeView", "")
+        region.active_item_index_set("IDPropertyTreeView", "", max(0, active_index - 1))
+
         return {'FINISHED'}
 
 
