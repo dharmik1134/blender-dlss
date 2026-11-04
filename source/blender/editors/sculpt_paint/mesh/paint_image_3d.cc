@@ -992,12 +992,16 @@ static void reset_scratch_tiles(ImageData &image_data,
     Span<uint32_t> data_allocated = image_data.scratch_data_allocated.lookup(tile_number);
     Vector<Vector<float>, 0> &tile_factor_data = image_data.scratch_factor_data.lookup(
         tile_number);
+    Vector<Vector<float3>, 0> &tile_position_data = image_data.scratch_position_data.lookup(
+        tile_number);
     Vector<Vector<float4>, 0> &tile_color_data = image_data.scratch_color_data.lookup(tile_number);
     for (const int i : data_allocated.index_range()) {
       if (data_allocated[i]) {
-        tile_color_data[i].reinitialize(SCRATCH_TILE_AREA);
         tile_factor_data[i].reinitialize(SCRATCH_TILE_AREA);
         tile_factor_data[i].fill(0.0f);
+        /* TODO: This might not be strictly necessary. */
+        tile_position_data[i].reinitialize(SCRATCH_TILE_AREA);
+        tile_color_data[i].reinitialize(SCRATCH_TILE_AREA);
       }
     }
   }
@@ -1287,8 +1291,8 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
   pixel_node.flags.dirty |= pixels_updated;
 }
 
-static std::unique_ptr<SearchData> build_sample_pixels(const ImageData &image_data,
-                                                         const PixelNode &pixel_node)
+static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image_data,
+                                                          const PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
   struct RunRef {
@@ -1876,7 +1880,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
       search_nodes, memory, [&](const int i) { return !pixel_nodes[i].search_data; });
   nodes_to_build.foreach_index(
       [&](const int i) {
-        pixel_nodes[i].search_data = build_sample_pixels(image_data, pixel_nodes[i]);
+        pixel_nodes[i].search_data = build_node_search_data(image_data, pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
   Array<int> search_node_indices(search_nodes.size());
