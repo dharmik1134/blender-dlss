@@ -21,31 +21,33 @@ enum ExprFlag : uint8_t {
 };
 
 struct ExpressionResult {
-  SymbolClass *type;
+  const SymbolClass *type;
   /* Value if constexpr. */
-  ConstexprValue value = 0;
+  ConstexprValue value = ConstexprError(0);
   /* Array dimension of the current temporary. */
   uint8_t array_dim = 0;
 
   ExprFlag flags = ExprFlag::IsNone;
   bool is_temporary = false;
+  bool is_ptr = false;
 
-  ExpressionResult(SymbolVariable *var)
-      : type(var->type),
-        value(var->value),
-        array_dim(var->array_dimensions),
-        flags(ExprFlag((var->is_constexpr ? ExprFlag::IsConstexpr : ExprFlag::IsNone) |
-                       (var->is_const ? ExprFlag::IsConstant : ExprFlag::IsNone)))
+  ExpressionResult(const SymbolVariable &var)
+      : type(&var.type),
+        value(var.value),
+        array_dim(var.array_dimensions),
+        flags(ExprFlag((var.is_constexpr ? ExprFlag::IsConstexpr : ExprFlag::IsNone) |
+                       (var.is_const ? ExprFlag::IsConstant : ExprFlag::IsNone))),
+        is_ptr(var.is_ptr)
   {
   }
 
-  ExpressionResult(SymbolClass *cls, ExprFlag flags = ExprFlag::IsNone)
-      : type(cls), flags(flags), is_temporary(true)
+  ExpressionResult(const SymbolClass &cls, ExprFlag flags = ExprFlag::IsNone)
+      : type(&cls), flags(flags), is_temporary(true)
   {
   }
 
-  ExpressionResult(SymbolClass *cls, ConstexprValue value, bool is_temporary = true)
-      : type(cls),
+  ExpressionResult(const SymbolClass &cls, ConstexprValue value, bool is_temporary = true)
+      : type(&cls),
         value(value),
         flags(ExprFlag(ExprFlag::IsConstexpr | ExprFlag::IsConstant)),
         is_temporary(is_temporary)

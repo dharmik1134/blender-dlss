@@ -247,7 +247,7 @@ static void sound_foreach_path(ID *id, BPathForeachPathData *bpath_data)
   }
 
   /* FIXME: This does not check for empty path... */
-  BKE_bpath_foreach_path_fixed_process(bpath_data, sound->filepath, sizeof(sound->filepath));
+  BKE_bpath_foreach_path_fixed_process(bpath_data, sound->filepath);
 }
 
 static void sound_blend_write(BlendWriter *writer, ID *id, const void *id_address)
@@ -303,6 +303,7 @@ IDTypeInfo IDType_ID_SO = {
     .foreach_cache = sound_foreach_cache,
     .foreach_path = sound_foreach_path,
     .foreach_working_space_color = nullptr,
+    .foreach_asset_weak_reference = nullptr,
     .owner_pointer_get = nullptr,
 
     .blend_write = sound_blend_write,
@@ -2527,6 +2528,10 @@ float bSoundFrequencySampler::sample_cumulative_frequency(const Span<float> wind
 
 std::optional<Span<float>> bSoundFrequencySampler::ensure_window_cache(int window_i) const
 {
+  if (window_caches_.is_empty()) {
+    return std::nullopt;
+  }
+
   /* Clamp window so that too low or high indices get mapped to the closest valid index. */
   window_i = std::clamp<int>(window_i, 0, window_caches_.size() - 1);
 

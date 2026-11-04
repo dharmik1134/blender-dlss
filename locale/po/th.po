@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Alpha (b'f5df8c32f99b')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-09-07 07:47+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
 "PO-Revision-Date: 2026-03-19 12:41+0000\n"
 "Last-Translator: Banditer1483 <pleum.wongvarit@gmail.com>\n"
 "Language-Team: Thai <https://translate.blender.org/projects/blender-ui/ui/th/>\n"
@@ -3610,6 +3610,10 @@ msgid "A color space, view or display was not found, which likely means the Open
 msgstr "ไม่พบพื้นที่สี มุมมอง หรือการแสดงผล ซึ่งอาจหมายความว่าไฟล์การกำหนดค่า OpenColorIO ที่ใช้สร้างไฟล์ Blend นี้หายไป"
 
 
+msgid "Blender"
+msgstr "Blender"
+
+
 msgid "Color space used for all scene linear colors in this file, and for compositing, shader and geometry nodes processing"
 msgstr "พื้นที่สีที่ใช้สำหรับสีเชิงเส้นทั้งหมดในฉากในไฟล์นี้ รวมถึงการประมวลผลโหนดการจัดองค์ประกอบภาพ เชเดอร์ และเรขาคณิต"
 
@@ -3648,6 +3652,10 @@ msgstr "ตัวเลือกสำหรับการนำเข้าไ
 
 msgid "Only link data, instead of appending it"
 msgstr "เพียงแค่เชื่อมโยงข้อมูล ไม่ใช่เพิ่มข้อมูลต่อท้าย"
+
+
+msgid "Path"
+msgstr "เส้นทาง"
 
 
 msgid "Speed"
@@ -4334,10 +4342,6 @@ msgid "Resolution V"
 msgstr "ความละเอียด V"
 
 
-msgid "Path"
-msgstr "เส้นทาง"
-
-
 msgid "Font Bold"
 msgstr "ฟอนต์ตัวหนา"
 
@@ -4841,10 +4845,6 @@ msgid "Shift"
 msgstr "เลื่อน"
 
 
-msgid "Release"
-msgstr "ปล่อย"
-
-
 msgid "Paths"
 msgstr "เส้นทาง"
 
@@ -4893,28 +4893,44 @@ msgid "Mix Color"
 msgstr "ผสมสี"
 
 
-msgid "Import"
-msgstr "นำเข้า"
+msgid "Metaball"
+msgstr "เมตาบอล"
 
 
-msgid "Viewpoint"
-msgstr "จุดของมุมมอง"
+msgid "Names"
+msgstr "ชื่อ"
+
+
+msgid "Pivot Point"
+msgstr "จุดหมุน"
+
+
+msgid "Snap"
+msgstr "ยึดติด"
+
+
+msgid "Proportional Editing Falloff"
+msgstr "แก้ไข"
+
+
+msgid "Mask Edit"
+msgstr "การแก้ไขหน้ากาก"
 
 
 msgid "Math"
 msgstr "คณิตศาสตร์"
 
 
-msgid "Align View to Active"
-msgstr "จัดมุมมองไปยังที่วัตถุใช้งาน"
+msgid "Mirror"
+msgstr "กระจกสะท้อน"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Local View"
+msgstr "มุมมองท้องถิ่น"
 
 
-msgid "View Regions"
-msgstr "ขอบเขตมุมมอง"
+msgid "Viewpoint"
+msgstr "จุดของมุมมอง"
 
 
 msgid "Navigation"
@@ -4925,72 +4941,56 @@ msgid "Align View"
 msgstr "จัดมุมมอง"
 
 
-msgid "Local View"
-msgstr "มุมมองท้องถิ่น"
+msgid "Align View to Active"
+msgstr "จัดมุมมองไปยังที่วัตถุใช้งาน"
 
 
-msgid "Snap"
-msgstr "ยึดติด"
+msgid "View Regions"
+msgstr "ขอบเขตมุมมอง"
 
 
-msgid "Mirror"
-msgstr "กระจกสะท้อน"
+msgid "Import"
+msgstr "นำเข้า"
 
 
-msgid "Mask Edit"
-msgstr "การแก้ไขหน้ากาก"
+msgid "Light"
+msgstr "แสง"
 
 
-msgid "Proportional Editing Falloff"
-msgstr "แก้ไข"
-
-
-msgid "Pivot Point"
-msgstr "จุดหมุน"
-
-
-msgid "Names"
-msgstr "ชื่อ"
-
-
-msgid "Layout"
-msgstr "เค้าโครง"
-
-
-msgid "Metaball"
-msgstr "เมตาบอล"
-
-
-msgid "Merge"
-msgstr "ผสาน"
-
-
-msgid "Keying"
-msgstr "คีย์"
-
-
-msgid "Face Data"
-msgstr "ข้อมูลด้าน"
-
-
-msgid "Apply"
-msgstr "นำไปใช้"
-
-
-msgid "Hooks"
-msgstr "ตะขอ"
-
-
-msgid "Track"
-msgstr "แทร็ค"
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
 msgstr "เพิ่มภาพ"
 
 
-msgid "Light"
-msgstr "แสง"
+msgid "Apply"
+msgstr "นำไปใช้"
+
+
+msgid "Track"
+msgstr "แทร็ค"
+
+
+msgid "Hooks"
+msgstr "ตะขอ"
+
+
+msgid "Layout"
+msgstr "เค้าโครง"
+
+
+msgid "Face Data"
+msgstr "ข้อมูลด้าน"
+
+
+msgid "Keying"
+msgstr "คีย์"
+
+
+msgid "Merge"
+msgstr "ผสาน"
 
 
 msgid "Zoom"
@@ -5020,10 +5020,6 @@ msgstr "เพิ่มการปรับแต่ง"
 
 msgid "Save & Load"
 msgstr "บันทึกและโหลด"
-
-
-msgid "Blender"
-msgstr "Blender"
 
 
 msgid "System"
@@ -6255,12 +6251,12 @@ msgid "Single Image"
 msgstr "ภาพเดี่ยว"
 
 
-msgid "Overlays"
-msgstr "วางซ้อน"
-
-
 msgid "View Lock"
 msgstr "ล็อกมุมมอง"
+
+
+msgid "Overlays"
+msgstr "วางซ้อน"
 
 
 msgid "Mask Display"
@@ -6281,6 +6277,10 @@ msgstr "เบ็ดเตล็ด"
 
 msgid "Movement"
 msgstr "การเคลื่อนไหว"
+
+
+msgid "Splash Screen"
+msgstr "หน้าเริ่มต้น"
 
 
 msgid "Working Space"
@@ -6791,6 +6791,10 @@ msgid "Error Message"
 msgstr "ข้อความแสดงข้อผิดพลาด"
 
 
+msgid "Release"
+msgstr "ปล่อย"
+
+
 msgid "Cancel"
 msgstr "ยกเลิก"
 
@@ -6854,11 +6858,6 @@ msgid ":"
 msgstr ":"
 
 
-msgctxt "Operator"
-msgid "Report a Bug"
-msgstr "รายงานข้อผิดพลาด"
-
-
 msgid "Description:"
 msgstr "คำอธิบาย:"
 
@@ -6884,6 +6883,11 @@ msgid "Documentation"
 msgstr "เอกสาร"
 
 
+msgctxt "Operator"
+msgid "Report a Bug"
+msgstr "รายงานข้อผิดพลาด"
+
+
 msgid "File:"
 msgstr "ไฟล์:"
 
@@ -6895,6 +6899,11 @@ msgstr "มุมมองสามมิติ"
 msgctxt "Operator"
 msgid "Open..."
 msgstr "เปิด..."
+
+
+msgctxt "Operator"
+msgid "Close"
+msgstr "ปิด"
 
 
 msgctxt "Operator"
@@ -7357,11 +7366,6 @@ msgstr "เพิ่มเติม..."
 
 
 msgctxt "Operator"
-msgid "Alembic (.abc)"
-msgstr "Alembic (.abc)"
-
-
-msgctxt "Operator"
 msgid "Render Image"
 msgstr "เรนเดอร์ภาพ"
 
@@ -7384,10 +7388,6 @@ msgstr "ชุมชนผู้พัฒนา"
 msgctxt "Operator"
 msgid "Python API Reference"
 msgstr "อ้างอิง API Python"
-
-
-msgid "Splash Screen"
-msgstr "หน้าเริ่มต้น"
 
 
 msgid "Hinting"
@@ -7678,11 +7678,6 @@ msgstr "ยึดจุดยอด"
 
 
 msgctxt "Operator"
-msgid "Close"
-msgstr "ปิด"
-
-
-msgctxt "Operator"
 msgid "Delete Vertices"
 msgstr "ลบจุดยอด"
 
@@ -7792,10 +7787,6 @@ msgstr "ตั้งมุมมองใหม่"
 
 msgid "Reset Curve"
 msgstr "ตั้งค่าเส้นโค้งใหม่"
-
-
-msgid "S"
-msgstr "S"
 
 
 msgid "Zoom in"
@@ -8193,6 +8184,10 @@ msgstr "แทนที่อันดั้งเดิม"
 
 msgid "Val"
 msgstr "Val"
+
+
+msgid "S"
+msgstr "S"
 
 
 msgid "Old"
