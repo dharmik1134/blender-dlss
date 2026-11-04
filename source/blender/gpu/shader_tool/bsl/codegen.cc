@@ -234,10 +234,6 @@ struct CodegenContext : NodeErrorHandler {
           const SymbolFunction *method = nullptr;
           CodegenResult rhs = function(right, *left.type, &method);
           if (method && method->fn_type == SymbolFunction::MEMBER) {
-            if (method->is_virtual && method->is_overridden()) {
-              ctx.error(t.next(), Diag::InvalidVirtualFunctionCall, method->original);
-              return {t, *ctx.table.err_cls};
-            }
             /* Convert to the base class declaring an inherited method (e.g. `b._A.m()`). */
             left.cast(t.type() == NodeType::OpDeref, *method->parent_class(), right, ctx);
           }
@@ -569,6 +565,11 @@ struct CodegenContext : NodeErrorHandler {
 
       if (sym.is_inline) {
         ctx.error(call, Diag::InvalidInlinedFunctionLocation);
+      }
+
+      if (sym.is_virtual && sym.is_overridden()) {
+        ctx.error(call, Diag::InvalidVirtualFunctionCall, sym.original);
+        return {"", *ctx.table.err_cls};
       }
 
       if (r_method) {
