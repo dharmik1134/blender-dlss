@@ -83,9 +83,9 @@
 
 #include "IMB_colormanagement.hh"
 
-#include "bmesh.hh"
-
 #include "WM_api.hh"
+
+#include "bmesh.hh"
 
 namespace blender {
 
