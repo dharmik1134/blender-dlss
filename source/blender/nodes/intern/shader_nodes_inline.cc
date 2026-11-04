@@ -1549,7 +1549,7 @@ class ShaderNodesInliner {
     const std::optional<PrimitiveSocketValue> primitive_show = show_value->to_primitive(
         *show_input_socket->typeinfo);
     if (!primitive_show) {
-      this->report_error(
+      this->report_required_constant_input_or_backtrack(
           node, TIP_("Warnings only work when inputs are constant values"), NodeWarningType::Info);
       this->store_socket_value_fallback(socket);
       return;
@@ -1566,14 +1566,19 @@ class ShaderNodesInliner {
       if (const std::optional<PrimitiveSocketValue> primitive_message =
               message_value->to_primitive(*message_socket->typeinfo))
       {
-        const NodeWarningType type = NodeWarningType(node->custom1);
-        const StringRef message = std::get<std::string>(primitive_message->value);
-        this->report_error(node, message, type);
+        /* The message may be a fallback if the surrounding preserved repeat zone will be inlined,
+         * e.g. when it is computed with string nodes. */
+        if (!this->is_in_force_inlined_repeat_zone(node.context)) {
+          const NodeWarningType type = NodeWarningType(node->custom1);
+          const StringRef message = std::get<std::string>(primitive_message->value);
+          this->report_error(node, message, type);
+        }
       }
       else {
-        this->report_error(node,
-                           TIP_("Warnings only work when inputs are constant values"),
-                           NodeWarningType::Info);
+        this->report_required_constant_input_or_backtrack(
+            node,
+            TIP_("Warnings only work when inputs are constant values"),
+            NodeWarningType::Info);
       }
     }
     this->forward_value_or_schedule(socket, show_input_socket);
@@ -1999,8 +2004,10 @@ class ShaderNodesInliner {
    * obvious that the issue is in fact in the original tree (and then this function will be called
    * again and the error is actually reported).
    */
-  void report_required_constant_input_or_backtrack(const NodeInContext node,
-                                                   const StringRef message)
+  void report_required_constant_input_or_backtrack(
+      const NodeInContext node,
+      const StringRef message,
+      const NodeWarningType type = NodeWarningType::Error)
   {
     /* Before reporting an error, attempt to inline a surrounding repeat zone. */
     for (const ComputeContext *ctx = node.context; ctx; ctx = ctx->parent()) {
@@ -2012,7 +2019,27 @@ class ShaderNodesInliner {
         }
       }
     }
-    this->report_error(node, message, NodeWarningType::Error);
+    this->report_error(node, message, type);
+  }
+
+  /**
+   * Whether the context is in a preserved repeat zone that will be inlined instead. Values
+   * computed there may be fallbacks caused by preserving the zone.
+   */
+  bool is_in_force_inlined_repeat_zone(const ComputeContext *context) const
+  {
+    for (const ComputeContext *ctx = context; ctx; ctx = ctx->parent()) {
+      const auto *repeat_zone_ctx = dynamic_cast<const bke::RepeatZoneComputeContext *>(ctx);
+      if (!repeat_zone_ctx || repeat_zone_ctx->iteration() != preserved_repeat_zone_iteration) {
+        continue;
+      }
+      if (repeat_zones_to_force_inline_.contains(
+              {repeat_zone_ctx->parent(), repeat_zone_ctx->output_node_id()}))
+      {
+        return true;
+      }
+    }
+    return false;
   }
 
   struct EnsureInputsResult {
