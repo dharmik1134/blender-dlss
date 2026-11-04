@@ -9,7 +9,7 @@
 
 /* NSView subclass for drawing and handling input. */
 // We need to subclass it in order to give Cocoa the feeling key events are trapped
-@interface BlenderWindowView: NSView <NSTextInputClient>
+@interface BlenderWindowView : NSView <NSTextInputClient>
 {
   bool composing;
   NSString *composing_text;
