@@ -10,7 +10,6 @@
 
 #include "BLI_array.hh"
 #include "BLI_array_utils.hh"
-#include "BLI_bounds.hh"
 #include "BLI_index_mask.hh"
 #include "BLI_kdtree_new.hh"
 #include "BLI_math_vector.hh"
@@ -77,10 +76,6 @@ TEST(kdtree, Empty)
   const KDTree<float3> tree(positions);
   EXPECT_TRUE(tree.is_empty());
   EXPECT_EQ(tree.size(), 0);
-
-  const Bounds<float3> bounds = tree.bounds();
-  const KDTree<float3>::SubTreeRef ref = tree.find_subtree(bounds);
-  EXPECT_EQ(ref.depth(), -1);
   EXPECT_EQ(tree.find_nearest(float3(0.0f)), -1);
   EXPECT_EQ(tree.count_in_radius(float3(0.0f), 100.0f), 0);
 
@@ -97,10 +92,6 @@ TEST(kdtree, SinglePoint)
   const KDTree<float3> tree(positions);
   EXPECT_EQ(tree.size(), 1);
 
-  const Bounds<float3> bounds = tree.bounds();
-  const KDTree<float3>::SubTreeRef ref = tree.find_subtree(bounds);
-  EXPECT_EQ(ref.depth(), 0);
-
   float distance_sq = -1.0f;
   EXPECT_EQ(tree.find_nearest(float3(1.0f, 2.0f, 4.0f), &distance_sq), 0);
   EXPECT_FLOAT_EQ(distance_sq, 1.0f);
@@ -108,29 +99,6 @@ TEST(kdtree, SinglePoint)
   /* The only point is filtered out. */
   EXPECT_EQ(tree.find_nearest_filtered(float3(0.0f), [](const int /*index*/) { return false; }),
             -1);
-}
-
-TEST(kdtree, FindSubtree)
-{
-  const Array<float3> positions = grid_points(10);
-  const KDTree<float3> tree(positions);
-  EXPECT_EQ(tree.size(), 1000);
-
-  Bounds<float3> search_bounds = tree.bounds();
-  KDTree<float3>::SubTreeRef result = tree.find_subtree(search_bounds);
-  EXPECT_EQ(result.depth(), 0);
-
-  search_bounds.max[0] /= 2.0f;
-  search_bounds.max[1] /= 2.0f;
-  search_bounds.max[2] /= 2.0f;
-
-  result = tree.find_subtree(search_bounds);
-  EXPECT_GT(result.depth(), 0);
-
-  const Bounds<float3> offset_bounds(tree.bounds().min + tree.bounds().max,
-                                     tree.bounds().max + tree.bounds().max);
-  result = tree.find_subtree(offset_bounds);
-  EXPECT_EQ(result.depth(), -1);
 }
 
 TEST(kdtree, FindNearest)
@@ -147,46 +115,6 @@ TEST(kdtree, FindNearest)
     const int index = tree.find_nearest(query, &distance_sq);
     EXPECT_EQ(index, expected.first().index);
     EXPECT_FLOAT_EQ(distance_sq, expected.first().distance_sq);
-  }
-}
-
-TEST(kdtree, FindNearest_WithSubTree)
-{
-  const Array<float3> positions = grid_points(10);
-  const KDTree<float3> tree(positions);
-  EXPECT_EQ(tree.size(), 1000);
-
-  const Bounds<float3> search_bounds(float3(2.5f), float3(7.5f));
-  const KDTree<float3>::SubTreeRef subtree = tree.find_subtree(search_bounds);
-
-  KDTree<float3>::QueryHints hint;
-  hint.subtree = subtree;
-
-  for (const int i : positions.index_range()) {
-    if (search_bounds.contains(positions[i])) {
-      const int expected_index = tree.find_nearest(positions[i]);
-      const int actual_index = tree.find_nearest(positions[i], nullptr, hint);
-
-      EXPECT_EQ(actual_index, expected_index);
-    }
-  }
-}
-
-TEST(kdtree, FindNearest_WithStartingValues)
-{
-  const Array<float3> positions = grid_points(10);
-  const KDTree<float3> tree(positions);
-  EXPECT_EQ(tree.size(), 1000);
-
-  KDTree<float3>::QueryHints hint;
-  hint.starting_max_distance_sq = 1.0f;
-
-  for (const int i : positions.index_range()) {
-    const int expected_index = tree.find_nearest(positions[i]);
-    hint.starting_index = i;
-    const int actual_index = tree.find_nearest(positions[i], nullptr, hint);
-
-    EXPECT_EQ(actual_index, expected_index);
   }
 }
 
