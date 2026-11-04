@@ -1287,7 +1287,7 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
   pixel_node.flags.dirty |= pixels_updated;
 }
 
-static std::unique_ptr<SamplePixels> build_sample_pixels(const ImageData &image_data,
+static std::unique_ptr<SearchData> build_sample_pixels(const ImageData &image_data,
                                                          const PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -1367,7 +1367,7 @@ static std::unique_ptr<SamplePixels> build_sample_pixels(const ImageData &image_
       }
     }
   });
-  return std::make_unique<SamplePixels>(std::move(positions), std::move(sources));
+  return std::make_unique<SearchData>(std::move(positions), std::move(sources));
 }
 
 static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int img_width)
@@ -1417,7 +1417,7 @@ static float distance_sq_to_bounds(const float3 &position, const Bounds<float3> 
 static void find_nearest_colors(ImageData &image_data,
                                 float3 delta,
                                 const Span<PixelNode> pixel_nodes,
-                                const Span<int> source_nodes,
+                                const Span<int> search_node_indices,
                                 const image::TileNumber tile_number)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -1479,11 +1479,12 @@ static void find_nearest_colors(ImageData &image_data,
               scratch_tile_positions[tile_pixel_i] + delta, sample_bounds.min, sample_bounds.max);
         });
         sample_bounds.pad(delta_length);
-        Vector<const SamplePixels *, 16> nearby_nodes;
-        for (const int node_i : source_nodes) {
-          const SamplePixels &sample_pixels = *pixel_nodes[node_i].sample_pixels;
-          if (!sample_pixels.tree.is_empty() && sample_pixels.bounds.intersects(sample_bounds)) {
-            nearby_nodes.append(&sample_pixels);
+
+        Vector<const SearchData *, 16> nearby_data;
+        for (const int node_i : search_node_indices) {
+          const SearchData &search_data = *pixel_nodes[node_i].search_data;
+          if (!search_data.tree.is_empty() && search_data.bounds.intersects(sample_bounds)) {
+            nearby_data.append(&search_data);
           }
         }
 
@@ -1492,31 +1493,31 @@ static void find_nearest_colors(ImageData &image_data,
               const float3 sample_position = scratch_tile_positions[tile_pixel_i] + delta;
 
               /* Search the closest nodes first so the others are more likely to be skipped. */
-              Vector<std::pair<float, const SamplePixels *>, 16> candidates;
-              for (const SamplePixels *sample_pixels : nearby_nodes) {
+              Vector<std::pair<float, const SearchData *>, 16> candidates;
+              for (const SearchData *search_data : nearby_data) {
                 const float distance_sq = distance_sq_to_bounds(sample_position,
-                                                                sample_pixels->bounds);
+                                                                search_data->bounds);
                 if (distance_sq < delta_sq) {
-                  candidates.append({distance_sq, sample_pixels});
+                  candidates.append({distance_sq, search_data});
                 }
               }
               std::ranges::sort(candidates,
                                 [](const auto &a, const auto &b) { return a.first < b.first; });
 
               NearestCloserQuery query(delta_sq);
-              const SamplePixels *nearest_node = nullptr;
-              for (const auto &[bounds_distance_sq, sample_pixels] : candidates) {
+              const SearchData *nearest_data = nullptr;
+              for (const auto &[bounds_distance_sq, search_data] : candidates) {
                 const float distance_sq = query.max_distance_sq();
                 if (bounds_distance_sq >= distance_sq) {
                   break;
                 }
-                sample_pixels->tree.search(query, sample_position);
+                search_data->tree.search(query, sample_position);
                 if (query.max_distance_sq() < distance_sq) {
-                  nearest_node = sample_pixels;
+                  nearest_data = search_data;
                 }
               }
-              if (nearest_node) {
-                const PixelSource &source = nearest_node->sources[query.index()];
+              if (nearest_data) {
+                const PixelSource &source = nearest_data->sources[query.index()];
                 scratch_tile_colors[tile_pixel_i] = scene_linear_pixel_get(image_data.processors,
                                                                            image_data.data_buffers,
                                                                            source.tile_number,
@@ -1524,6 +1525,7 @@ static void find_nearest_colors(ImageData &image_data,
                 return;
               }
 
+              /* Fallback to the current pixel if nothing else can be found */
               const int scratch_tile_x = tile_pixel_i % SCRATCH_TILE_SIZE;
               const int scratch_tile_y = tile_pixel_i / SCRATCH_TILE_SIZE;
 
@@ -1863,27 +1865,29 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   const float3 location = ss.cache->location_symm + brush_delta;
   const float radius = ss.cache->radius + math::length(brush_delta);
   const Bounds<float3> source_bounds(location - radius, location + radius);
+
   IndexMaskMemory memory;
-  const IndexMask source_nodes = bke::pbvh::search_nodes(
+  const IndexMask search_nodes = bke::pbvh::search_nodes(
       pbvh, memory, [&](const bke::pbvh::Node &node) {
         return node.bounds().intersects(source_bounds);
       });
+  BLI_assert(search_nodes.size() >= node_mask.size());
   const IndexMask nodes_to_build = IndexMask::from_predicate(
-      source_nodes, memory, [&](const int i) { return !pixel_nodes[i].sample_pixels; });
+      search_nodes, memory, [&](const int i) { return !pixel_nodes[i].search_data; });
   nodes_to_build.foreach_index(
       [&](const int i) {
-        pixel_nodes[i].sample_pixels = build_sample_pixels(image_data, pixel_nodes[i]);
+        pixel_nodes[i].search_data = build_sample_pixels(image_data, pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
-  Array<int> source_node_indices(source_nodes.size());
-  source_nodes.to_indices(source_node_indices.as_mutable_span());
+  Array<int> search_node_indices(search_nodes.size());
+  search_nodes.to_indices(search_node_indices.as_mutable_span());
 
   const Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(pixel_nodes, node_mask);
 
   threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
     for (const int udim_tile_i : range) {
       find_nearest_colors(
-          image_data, brush_delta, pixel_nodes, source_node_indices, dirty_tiles[udim_tile_i]);
+          image_data, brush_delta, pixel_nodes, search_node_indices, dirty_tiles[udim_tile_i]);
     }
   });
 

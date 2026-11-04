@@ -90,13 +90,13 @@ struct PixelSource {
  * A node's pixels covered by the original UV map, without the ones only covered by border
  * extension, with a tree to find the ones closest to a position.
  */
-struct SamplePixels : NonCopyable, NonMovable {
+struct SearchData : NonCopyable, NonMovable {
   Array<float3, 0> positions;
   Array<PixelSource, 0> sources;
   Bounds<float3> bounds;
   KDTree<float3> tree;
 
-  SamplePixels(Array<float3, 0> positions_in, Array<PixelSource, 0> sources_in)
+  SearchData(Array<float3, 0> positions_in, Array<PixelSource, 0> sources_in)
       : positions(std::move(positions_in)),
         sources(std::move(sources_in)),
         bounds(bounds::min_max(positions.as_span()).value_or(Bounds<float3>(float3(0.0f)))),
@@ -137,7 +137,7 @@ struct PixelNode {
   } uv_primitives;
 
   /** Built on first use by brushes that sample nearby pixels. */
-  std::unique_ptr<SamplePixels> sample_pixels;
+  std::unique_ptr<SearchData> search_data;
 
   PixelNode()
   {
@@ -185,7 +185,7 @@ struct PixelNode {
     uv_primitives.tri_indices.reinitialize(0);
     uv_primitives.pixel_to_position.reinitialize(0);
     uv_primitives.original_tris.clear();
-    sample_pixels.reset();
+    search_data.reset();
   }
 };
 
