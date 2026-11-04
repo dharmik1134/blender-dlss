@@ -226,26 +226,18 @@ class GHOST_SystemIOS : public GHOST_System {
    */
   void putClipboard(const char *buffer, bool selection) const override;
 
-  /**
-   * Pops up a keybaord on screen. Called by GHOST_WindowIOS window subclass
-   * \param mouseX: x mouse coordinate (in cocoa base window coordinates).
-   * \param mouseY: y mouse coordinate.
-   * \param window: The window on which the event occurred.
-   * \return Indication whether the event was handled.
-   */
+  /** \copydoc #GHOST_ISystem::popupOnScreenKeyboard */
   GHOST_TSuccess popupOnScreenKeyboard(
       GHOST_IWindow *window, const GHOST_KeyboardProperties &keyboard_properties) override;
 
-  /**
-   * Hides a popup a keybaord. Called by GHOST_WindowIOS window subclass
-   * \param mouseX: x mouse coordinate (in cocoa base window coordinates).
-   * \param mouseY: y mouse coordinate.
-   * \param window: The window on which the event occurred.
-   * \return Indication whether the event was handled.
-   */
+  /** \copydoc #GHOST_ISystem::hideOnScreenKeyboard */
   GHOST_TSuccess hideOnScreenKeyboard(GHOST_IWindow *window) override;
 
-  const char *getKeyboardInput(GHOST_IWindow *window) override;
+  /** \copydoc #GHOST_ISystem::setOnScreenKeyInput */
+  GHOST_TSuccess setOnScreenKeyInput(GHOST_IWindow *window,
+                                     bool active,
+                                     int32_t x,
+                                     int32_t y) override;
 
   GHOST_TSuccess startSecurityScopedFileAccess(const char *filepath) override;
   GHOST_TSuccess stopSecurityScopedFileAccess(const char *filepath) override;
@@ -313,6 +305,12 @@ class GHOST_SystemIOS : public GHOST_System {
    */
   GHOST_TSuccess handleKeyEvent(void *eventPtr);
 
+  /**
+   * Send key-ups for the repeating key and the held modifiers, e.g. when a hardware keyboard
+   * disconnects.
+   */
+  void releaseHeldKeys();
+
   /* Public global state vars that track the currently valid window from the iOS POV. */
   GHOST_WindowIOS *current_active_window_ = nullptr;
   GHOST_WindowIOS *next_active_window_ = nullptr;
@@ -333,6 +331,10 @@ class GHOST_SystemIOS : public GHOST_System {
    */
   GHOST_TSuccess setMouseCursorPosition(int32_t x, int32_t y);
 
+  /** iOS doesn't repeat held hardware keys, so a timer repeats the last key pressed. */
+  void startKeyRepeat(GHOST_TKey key, const char *_Nonnull utf8_buf);
+  void stopKeyRepeat();
+
   /** Start time at initialization. */
   uint64_t m_start_time;
 
@@ -346,6 +348,11 @@ class GHOST_SystemIOS : public GHOST_System {
 
   /** State of the modifiers. */
   uint32_t modifier_mask_;
+
+  /** The `NSTimer` repeating #key_repeat_key_, null while no key repeats. */
+  void *_Nullable key_repeat_timer_ = nullptr;
+  GHOST_TKey key_repeat_key_ = GHOST_kKeyUnknown;
+  char key_repeat_utf8_[sizeof(GHOST_TEventKeyData::utf8_buf)] = {0};
 
   /** Ignores window size messages (when window is dragged). */
   bool ignore_window_sized_message_;

@@ -3916,6 +3916,57 @@ static ARegion *region_event_inside(bContext *C, const int xy[2])
   return nullptr;
 }
 
+#if defined(IOS) && defined(WITH_INPUT_IME)
+/**
+ * Show or hide the on-screen keyboard for regions taking key input (see #ARegionType::cursor_ime).
+ * Touch has no hover, so a tap is what gives a region keyboard focus: a tap shows the keyboard
+ * over a region accepting text and hides it elsewhere. A key press can only hide it, for when the
+ * key made the region stop accepting text (e.g. Tab exiting edit-mode).
+ * Text buttons show their own keyboard while editing, see #textedit_begin.
+ */
+static void wm_event_onscreen_key_input_update(bContext *C, wmWindow *win, const wmEvent *event)
+{
+  const bool is_tap = event->type == LEFTMOUSE;
+  GHOST_IWindow *ghost_window = static_cast<GHOST_IWindow *>(win->runtime->ghostwin);
+  int ghost_xy[2] = {event->xy[0], event->xy[1]};
+  wm_cursor_position_to_ghost_screen_coords(win, &ghost_xy[0], &ghost_xy[1]);
+
+  /* A temporary region (popup, menu or tool-tip) takes input instead of the region below it:
+   * a tap hides the keyboard, key presses leave it as it is. Soft keys would move the cursor back
+   * to the editor and close a menu, so the keyboard isn't kept for after it closes. */
+  if (BKE_screen_find_region_type(WM_window_get_active_screen(win), RGN_TYPE_TEMPORARY)) {
+    if (is_tap) {
+      GHOST_ISystem::getSystem()->setOnScreenKeyInput(
+          ghost_window, false, ghost_xy[0], ghost_xy[1]);
+    }
+    return;
+  }
+
+  ScrArea *area = area_event_inside(C, event->xy);
+  ARegion *region = ED_area_find_region_xy_visual(area, RGN_TYPE_ANY, event->xy);
+  /* Scrolling leaves the keyboard as it is. */
+  if (region && ui::view2d_mouse_in_scrollers(region, &region->v2d, event->xy)) {
+    return;
+  }
+
+  bool active = false;
+  if (region && region->runtime->type->cursor_ime) {
+    ARegionIMECursor cursor;
+    active = region->runtime->type->cursor_ime(win, area, region, &cursor).has_value();
+  }
+  if (active && !is_tap) {
+    return;
+  }
+
+  GHOST_ISystem::getSystem()->setOnScreenKeyInput(ghost_window, active, ghost_xy[0], ghost_xy[1]);
+
+  /* Redraw so the region reports its caret position. */
+  if (active) {
+    ED_region_tag_redraw_no_rebuild(region);
+  }
+}
+#endif
+
 static void wm_paintcursor_tag(bContext *C, wmWindowManager *wm, ARegion *region)
 {
   if (region) {
@@ -4356,6 +4407,16 @@ void wm_event_do_handlers(bContext *C)
 
       wm_region_mouse_co(C, event);
 
+#if defined(IOS) && defined(WITH_INPUT_IME)
+      /* Before the handlers, which may change the layout or load a file, so the tapped region is
+       * the one checked. */
+      if ((event->type == LEFTMOUSE) && (event->val == KM_RELEASE) &&
+          !WM_event_drag_test(event, event->prev_press_xy))
+      {
+        wm_event_onscreen_key_input_update(C, &win, event);
+      }
+#endif
+
       /* First we do priority handlers, modal + some limited key-maps. */
       action |= wm_handlers_do(C, event, &win.runtime->modalhandlers);
 
@@ -4452,6 +4513,13 @@ void wm_event_do_handlers(bContext *C)
           }
         }
       }
+
+#if defined(IOS) && defined(WITH_INPUT_IME)
+      /* After the handlers, to see a key that made the region stop accepting text. */
+      if (ISKEYBOARD(event->type) && (event->val == KM_PRESS)) {
+        wm_event_onscreen_key_input_update(C, &win, event);
+      }
+#endif
 
       /* If press was handled, we don't want to do click. This way
        * press in tool key-map can override click in editor key-map. */

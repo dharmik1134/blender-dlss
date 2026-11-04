@@ -101,9 +101,12 @@ class GHOST_SystemHeadless : public GHOST_System {
     return GHOST_kSuccess;
   }
 
-  const char *getKeyboardInput(GHOST_IWindow * /*window*/) override
+  GHOST_TSuccess setOnScreenKeyInput(GHOST_IWindow * /*window*/,
+                                     bool /*active*/,
+                                     int32_t /*x*/,
+                                     int32_t /*y*/) override
   {
-    return nullptr;
+    return GHOST_kSuccess;
   }
 
   GHOST_TSuccess startSecurityScopedFileAccess(const char * /*filepath*/) override

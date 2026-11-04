@@ -1486,19 +1486,8 @@ enum GHOST_NDOF_ButtonT {
 /* Until Android has it*/
 #if defined(IOS) || defined(ANDROID)
 
-/** How to setup an onscreen keyboard */
+/** How to set up the on-screen keyboard for editing a text button. */
 struct GHOST_KeyboardProperties {
-
-  /* Initial starting state of text box. */
-  enum text_field_state {
-    move_cursor_to_start,
-    move_cursor_to_end,
-    select_all_text,
-    select_text_range
-  };
-  text_field_state inital_text_state;
-  int text_select_range[2];
-
   /* Type of keyboard to display. */
   enum keyboard_type_desc {
     ascii_keyboard_type,
@@ -1507,11 +1496,10 @@ struct GHOST_KeyboardProperties {
   };
   keyboard_type_desc keyboard_type;
 
-  /* Any tips to display next to keyboard input. */
-  const char *tip_text;
-
-  /* Initial string. */
-  const char *text_string;
+  /* Vertical extent of the button in window pixels, from the bottom of the window, so the platform
+   * can keep it clear of the keyboard. */
+  int text_ymin;
+  int text_ymax;
 };
 
 #endif

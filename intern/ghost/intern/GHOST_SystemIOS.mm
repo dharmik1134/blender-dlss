@@ -98,6 +98,14 @@ int creator_main(int argc, const char **argv);
   }
 }
 
+/* Keys held while switching away may never get their key-up. */
+- (void)sceneWillResignActive:(UIScene *)scene
+{
+  if (GHOST_SystemIOS *system = static_cast<GHOST_SystemIOS *>(GHOST_ISystem::getSystem())) {
+    system->releaseHeldKeys();
+  }
+}
+
 - (void)scene:(UIScene *)scene openURLContexts:(NSSet<UIOpenURLContext *> *)URLContexts
 {
   GHOST_SystemIOS *system = static_cast<GHOST_SystemIOS *>(GHOST_ISystem::getSystem());
@@ -623,7 +631,10 @@ GHOST_SystemIOS::GHOST_SystemIOS()
   last_warp_timestamp_ = 0;
 }
 
-GHOST_SystemIOS::~GHOST_SystemIOS() {}
+GHOST_SystemIOS::~GHOST_SystemIOS()
+{
+  stopKeyRepeat();
+}
 
 GHOST_TSuccess GHOST_SystemIOS::init()
 {
@@ -816,8 +827,15 @@ GHOST_TSuccess GHOST_SystemIOS::getButtons(GHOST_Buttons & /*buttons*/) const
 GHOST_TCapabilityFlag GHOST_SystemIOS::getCapabilities() const
 {
   /* NOTE: #GHOST_kCapabilityMultipleWindows isn't supported, a window covers the whole screen and
-   * there is no way to switch back to the window below it. */
-  return GHOST_TCapabilityFlag(GHOST_kCapabilityGPUReadFrontBuffer);
+   * there is no way to switch back to the window below it.
+   *
+   * NOTE: #GHOST_kCapabilityInputIME is only for the caret position #beginIME receives, which is
+   * kept above the on-screen keyboard. There is no IME composition.
+   *
+   * NOTE: #GHOST_kCapabilityWindowDecorationStyles only colors the window behind the view, which
+   * shows while the view slides up above the on-screen keyboard. */
+  return GHOST_TCapabilityFlag(GHOST_kCapabilityGPUReadFrontBuffer | GHOST_kCapabilityInputIME |
+                               GHOST_kCapabilityWindowDecorationStyles);
 }
 
 #pragma mark Event handlers
@@ -945,15 +963,18 @@ GHOST_TSuccess GHOST_SystemIOS::hideOnScreenKeyboard(GHOST_IWindow *window)
   return windowIOS->hideOnscreenKeyboard();
 }
 
-const char *GHOST_SystemIOS::getKeyboardInput(GHOST_IWindow *window)
+GHOST_TSuccess GHOST_SystemIOS::setOnScreenKeyInput(GHOST_IWindow *window,
+                                                    bool active,
+                                                    int32_t x,
+                                                    int32_t y)
 {
   if (!validWindow((GHOST_IWindow *)window)) {
-    return nullptr;
+    return GHOST_kFailure;
   }
 
   GHOST_WindowIOS *windowIOS = (GHOST_WindowIOS *)window;
 
-  return windowIOS->getLastKeyboardString();
+  return windowIOS->setOnscreenKeyInput(active, x, y);
 }
 
 GHOST_TSuccess GHOST_SystemIOS::startSecurityScopedFileAccess(const char *filepath)
@@ -1295,6 +1316,69 @@ GHOST_TSuccess GHOST_SystemIOS::handleMouseEvent(void *eventPtr)
   return GHOST_kSuccess;
 }
 
+/* iOS doesn't expose the user's key repeat settings. */
+static constexpr NSTimeInterval key_repeat_delay = 0.5;
+static constexpr NSTimeInterval key_repeat_interval = 1.0 / 30.0;
+
+void GHOST_SystemIOS::startKeyRepeat(GHOST_TKey key, const char *utf8_buf)
+{
+  stopKeyRepeat();
+  key_repeat_key_ = key;
+  memcpy(key_repeat_utf8_, utf8_buf, sizeof(key_repeat_utf8_));
+
+  NSTimer *timer = [NSTimer
+      timerWithTimeInterval:key_repeat_interval
+                    repeats:YES
+                      block:^(NSTimer * /*timer*/) {
+                        if (current_active_window_) {
+                          pushEvent(std::make_unique<GHOST_EventKey>(getMilliSeconds(),
+                                                                     GHOST_kEventKeyDown,
+                                                                     current_active_window_,
+                                                                     key_repeat_key_,
+                                                                     true,
+                                                                     key_repeat_utf8_));
+                        }
+                      }];
+  timer.fireDate = [NSDate dateWithTimeIntervalSinceNow:key_repeat_delay];
+  /* Common modes so that it also fires while UIKit tracks a touch. */
+  [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+  key_repeat_timer_ = timer;
+}
+
+void GHOST_SystemIOS::stopKeyRepeat()
+{
+  /* The run loop releases the timer once invalidated. */
+  [(NSTimer *)key_repeat_timer_ invalidate];
+  key_repeat_timer_ = nullptr;
+  key_repeat_key_ = GHOST_kKeyUnknown;
+}
+
+void GHOST_SystemIOS::releaseHeldKeys()
+{
+  if (current_active_window_) {
+    auto push_key_up = [&](GHOST_TKey key) {
+      pushEvent(std::make_unique<GHOST_EventKey>(
+          getMilliSeconds(), GHOST_kEventKeyUp, current_active_window_, key, false, nullptr));
+    };
+    if (key_repeat_key_ != GHOST_kKeyUnknown) {
+      push_key_up(key_repeat_key_);
+    }
+    const std::pair<UIKeyModifierFlags, GHOST_TKey> modifiers[] = {
+        {UIKeyModifierShift, GHOST_kKeyLeftShift},
+        {UIKeyModifierControl, GHOST_kKeyLeftControl},
+        {UIKeyModifierAlternate, GHOST_kKeyLeftAlt},
+        {UIKeyModifierCommand, GHOST_kKeyLeftOS},
+    };
+    for (const auto &[flag, key] : modifiers) {
+      if (modifier_mask_ & flag) {
+        push_key_up(key);
+      }
+    }
+  }
+  stopKeyRepeat();
+  modifier_mask_ = 0;
+}
+
 GHOST_TSuccess GHOST_SystemIOS::handleKeyEvent(void *eventPtr)
 {
   UIPress *press = static_cast<UIPress *>(eventPtr);
@@ -1332,23 +1416,28 @@ GHOST_TSuccess GHOST_SystemIOS::handleKeyEvent(void *eventPtr)
 
   switch (press.phase) {
     case UIPressPhaseBegan:
-    case UIPressPhaseStationary:
       /* Key Down. */
-      pushEvent(std::make_unique<GHOST_EventKey>(
-          getMilliSeconds(),
-          GHOST_kEventKeyDown,
-          current_active_window_,
-          key_code,
-          /* NOTE: iOS doesn't currently produce repeated key event. */
-          press.phase == UIPressPhaseStationary,
-          utf8_buf));
+      pushEvent(std::make_unique<GHOST_EventKey>(getMilliSeconds(),
+                                                 GHOST_kEventKeyDown,
+                                                 current_active_window_,
+                                                 key_code,
+                                                 false,
+                                                 utf8_buf));
+      if (!GHOST_KEY_MODIFIER_CHECK(key_code) && key_code != GHOST_kKeyCapsLock) {
+        startKeyRepeat(key_code, utf8_buf);
+      }
       return GHOST_kSuccess;
     case UIPressPhaseEnded:
     case UIPressPhaseCancelled:
       /* Key Up. */
+      if (key_code == key_repeat_key_) {
+        stopKeyRepeat();
+      }
       pushEvent(std::make_unique<GHOST_EventKey>(
           getMilliSeconds(), GHOST_kEventKeyUp, current_active_window_, key_code, false, nullptr));
       return GHOST_kSuccess;
+    case UIPressPhaseStationary:
+      /* Still held, repeats come from #startKeyRepeat. */
     case UIPressPhaseChanged:
       /* Analog button phase, currently unhandled. */
     default:

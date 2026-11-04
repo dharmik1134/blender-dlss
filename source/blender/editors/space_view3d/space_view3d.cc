@@ -563,12 +563,6 @@ static void *view3d_main_region_duplicate(void *poin)
 static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
     wmWindow *win, const ScrArea * /*area*/, const ARegion *region, ARegionIMECursor *r_cursor)
 {
-  /* The position is pending during viewport navigation (orbit, pan, zoom, fly, walk). */
-  const RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
-  if (rv3d->rflag & RV3D_NAVIGATING) {
-    return ARegionIMECursorState::PositionPending;
-  }
-
   ViewLayer *view_layer = WM_window_get_active_view_layer(win);
   if (!view_layer) {
     return std::nullopt;
@@ -583,6 +577,14 @@ static std::optional<ARegionIMECursorState> view3d_main_region_cursor_ime(
   /* `cu->editfont` can be nullptr on Blender startup. */
   if (!ef) {
     return std::nullopt;
+  }
+
+  /* The position is pending during viewport navigation (orbit, pan, zoom, fly, walk).
+   * Checked after the text edit-mode checks above, so navigating outside of it doesn't count as
+   * accepting text. */
+  const RegionView3D *rv3d = static_cast<RegionView3D *>(region->regiondata);
+  if (rv3d->rflag & RV3D_NAVIGATING) {
+    return ARegionIMECursorState::PositionPending;
   }
 
   /* Use the lower-left corner of the cursor with a zero width, since the object transform may

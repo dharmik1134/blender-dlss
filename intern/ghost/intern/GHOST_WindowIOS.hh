@@ -22,7 +22,6 @@
 @class MTKView;
 @class UIViewController;
 @class UIWindow;
-@class UITextField;
 
 struct CGSize;
 struct CGPoint;
@@ -265,6 +264,9 @@ class GHOST_WindowIOS : public GHOST_Window {
   void endIME();
 #endif /* WITH_INPUT_IME */
 
+  /** \copydoc #GHOST_IWindow::applyWindowDecorationStyle */
+  GHOST_TSuccess applyWindowDecorationStyle() override;
+
  protected:
   /**
    * \param type: The type of rendering context create.
@@ -353,9 +355,9 @@ class GHOST_WindowIOS : public GHOST_Window {
   /* Keyboard handling */
   GHOST_TSuccess popupOnscreenKeyboard(const GHOST_KeyboardProperties &keyboard_properties);
   GHOST_TSuccess hideOnscreenKeyboard();
+  GHOST_TSuccess setOnscreenKeyInput(bool active, int32_t x, int32_t y);
   const GHOST_TabletData getTabletData();
 
-  const char *getLastKeyboardString();
   /* This is the size of the window pre-scaled */
   CGSize getLogicalWindowSize();
   /* This is the size of the window post-scaled */

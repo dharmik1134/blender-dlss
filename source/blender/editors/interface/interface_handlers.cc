@@ -3709,6 +3709,30 @@ const wmIMEData *button_ime_data_get(Button *but)
 }
 #endif /* WITH_INPUT_IME */
 
+#ifdef IOS
+void button_onscreen_keyboard_update(Button *but)
+{
+  HandleButtonData *data = but->semi_modal_state ? but->semi_modal_state : but->active;
+  if (!data) {
+    return;
+  }
+
+  GHOST_KeyboardProperties keyboard_properties;
+  keyboard_properties.keyboard_type = ELEM(but->type, ButtonType::Num, ButtonType::NumSlider) ?
+                                          GHOST_KeyboardProperties::decimal_numpad_keyboard_type :
+                                          GHOST_KeyboardProperties::ascii_keyboard_type;
+  /* May be outdated when editing begins (e.g. after scrolling the button into view), until the
+   * button is drawn. */
+  rctf rect_win;
+  block_to_window_rctf(data->region, but->block, &rect_win, &but->rect);
+  keyboard_properties.text_ymin = int(rect_win.ymin);
+  keyboard_properties.text_ymax = int(rect_win.ymax);
+
+  GHOST_ISystem::getSystem()->popupOnScreenKeyboard(
+      static_cast<GHOST_IWindow *>(data->window->runtime->ghostwin), keyboard_properties);
+}
+#endif
+
 std::optional<StringRef> button_edit_unit_hint_get(const Button &but)
 {
   const HandleButtonData *data = but.semi_modal_state ? but.semi_modal_state : but.active;
@@ -3941,18 +3965,7 @@ static void textedit_begin(bContext *C, Button *but, HandleButtonData *data)
     but_ensure_in_view(C, data->region, but);
   }
 #ifdef IOS
-  GHOST_KeyboardProperties keyboard_properties;
-  keyboard_properties.keyboard_type = is_num_but ?
-                                          GHOST_KeyboardProperties::decimal_numpad_keyboard_type :
-                                          GHOST_KeyboardProperties::ascii_keyboard_type;
-  keyboard_properties.inital_text_state = GHOST_KeyboardProperties::select_all_text;
-  keyboard_properties.text_select_range[0] = 0;
-  keyboard_properties.text_select_range[1] = 0;
-  keyboard_properties.tip_text = but->tip.data();
-  keyboard_properties.text_string = text_edit.edit_string;
-
-  ghost_system->popupOnScreenKeyboard(static_cast<GHOST_IWindow *>(win->runtime->ghostwin),
-                                      keyboard_properties);
+  button_onscreen_keyboard_update(but);
 #endif
 
   /* Text buttons already shows text exit cursor. */
@@ -3979,20 +3992,8 @@ static void textedit_end(bContext *C, Button *but, HandleButtonData *data)
   ED_workspace_status_text(C, nullptr);
 
 #ifdef IOS
-  /* Hide keyboard and retrieve keyboard text */
+  /* The on-screen keyboard sends key events, so the text is already in the button. */
   ghost_system->hideOnScreenKeyboard(static_cast<GHOST_IWindow *>(win->runtime->ghostwin));
-  const char *keyboard_string = ghost_system->getKeyboardInput(
-      static_cast<GHOST_IWindow *>(win->runtime->ghostwin));
-
-  /*
-   * IOS_FIXME:
-   * This doesn't seem ideal but dynamically generating keyboard events to modify the
-   * text is tricky on iOS since you also need to take into account cuts, pastes and
-   * any other editing you can do with an iOS keyboard
-   */
-  if (but && keyboard_string) {
-    textedit_string_set(but, but->active->text_edit, keyboard_string);
-  }
 #endif
 
   if (but) {

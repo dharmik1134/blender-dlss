@@ -122,6 +122,12 @@ static std::optional<ARegionIMECursorState> text_main_region_cursor_ime(wmWindow
                                                                         ARegionIMECursor *r_cursor)
 {
   SpaceText *st = area->spacedata.first_as<SpaceText>();
+  /* No text, nothing to type into. Checked first: the line height is only known once a text is
+   * drawn, so it would be reported as pending below. */
+  if (st->text == nullptr) {
+    return std::nullopt;
+  }
+
   /* Pending while scrolling, since the position is valid again once it ends.
    * This must *not* cancel the composition. */
   if (st->flags & ST_SCROLL_SELECT) {
