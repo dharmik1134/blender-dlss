@@ -719,7 +719,7 @@ const bTheme U_theme_default = {
     .noodle_curving = 4,
     .grid_levels = 3,
     .dash_alpha = 0.5f,
-    .syntaxl = RGBA(0x303030ff),
+    .syntaxl = RGBA(0x303030bf), // Node Backdrop
     .syntaxs = RGBA(0x5a3838ff),
     .syntaxb = RGBA(0x6e6e23ff),
     .syntaxn = RGBA(0x82354cff),
@@ -744,6 +744,7 @@ const bTheme U_theme_default = {
     .gp_vertex_size = 3,
     .gp_vertex = RGBA(0x97979700),
     .gp_vertex_select = RGBA(0xff8500ff),
+    .overlap_blur = {THEME_BLUR_DEFAULTS},
   },
   .space_preferences = {
     .back = RGBA(0x30303000),

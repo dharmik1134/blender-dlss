@@ -109,6 +109,9 @@
 
 namespace blender {
 
+// TODO(Tri): Expand
+using std::max;
+
 using bke::bNodeTreeZone;
 using bke::bNodeTreeZones;
 using ed::space_node::NestedTreePreviews;
@@ -492,8 +495,7 @@ static bool node_update_basis_socket(TreeDrawContext &tree_draw_ctx,
   const bool is_multi_input = (input_socket ? (input_socket->flag & SOCK_MULTI_INPUT) != 0 :
                                               false);
   const float multi_input_socket_offset = is_multi_input ?
-                                              std::max(input_socket->runtime->total_inputs - 2,
-                                                       0) *
+                                              max(input_socket->runtime->total_inputs - 2, 0) *
                                                   NODE_MULTI_INPUT_LINK_GAP :
                                               0.0f;
   locy -= multi_input_socket_offset * 0.5f;
@@ -1340,7 +1342,7 @@ static void node_update_collapsed(bNode &node, ui::Block &block)
   }
 
   const float dy = NODE_DY * 0.5f;
-  const float height = dy * std::max({totin, totout, 2}) + BASIS_RAD * 2.0f;
+  const float height = dy * max({totin, totout, 2}) + BASIS_RAD * 2.0f;
   /* This offset for Y values keeps the text in the same spot as in non-collapsed nodes. */
   const float offset = NODE_DY * -0.5f;
 
@@ -2012,7 +2014,7 @@ static void node_draw_panels(bNodeTree &ntree, const bNode &node, ui::Block &blo
         ICON_NONE,
         header_rect.xmin + header_but_margin,
         header_rect.ymin,
-        std::max(int(header_rect.xmax - header_rect.xmin - 2 * header_but_margin), 0),
+        max(int(header_rect.xmax - header_rect.xmin - 2 * header_but_margin), 0),
         header_rect.ymax - header_rect.ymin,
         nullptr,
         0.0f,
@@ -2771,6 +2773,18 @@ static bool node_undefined_or_unsupported(const bNodeTree &node_tree, const bNod
   return false;
 }
 
+/* Selected nodes are drawn fully opaque. With backdrop blur on, only raise the alpha
+ * halfway to 1, so selection reads as bolder with blur staying on. */
+static float node_selected_alpha(const float alpha)
+{
+  /* alpha = 1, when blur isn't enabled. */
+  if (!ui::theme::theme_get()->space_node.overlap_blur.enable) {
+    return 1.0f;
+  }
+
+  return alpha + (1.0f - alpha) * 0.5f;
+}
+
 static ColorTheme4f node_header_color_get(const bNodeTree &ntree,
                                           const bNode &node,
                                           const int color_id)
@@ -2794,9 +2808,9 @@ static ColorTheme4f node_header_color_get(const bNodeTree &ntree,
     color_header.a = alpha;
   }
 
-  /* Draw selected nodes fully opaque. */
+  /* Draw selected nodes: 1. Without Blur -> fully opaque, 2. With Blur -> translucent . */
   if (node.flag & SELECT) {
-    color_header.a = 1.0f;
+    color_header.a = node_selected_alpha(color_header.a);
   }
 
   /* Muted nodes get a mix of the background with the node color and are drawn slightly
@@ -2839,6 +2853,16 @@ static void node_header_custom_tooltip(const bNodeTree &ntree, const bNode &node
       });
 }
 
+static rcti node_draw_bounds_region_px(const View2D &v2d, const rctf &rect)
+{
+  int x0, y0, x1, y1;
+  ui::view2d_view_to_region(&v2d, rect.xmin, rect.ymin, &x0, &y0);
+  ui::view2d_view_to_region(&v2d, rect.xmax, rect.ymax, &x1, &y1);
+  rcti px;
+  BLI_rcti_init(&px, x0, x1, y0, y1);
+  return px;
+}
+
 static void node_draw_basis(const bContext &C,
                             TreeDrawContext &tree_draw_ctx,
                             const View2D &v2d,
@@ -2873,6 +2897,23 @@ static void node_draw_basis(const bContext &C,
   /* Shadow. */
   if (!bke::all_zone_node_types().contains(node.type_legacy)) {
     node_draw_shadow(snode, node, BASIS_RAD, 1.0f);
+  }
+
+  /* Backdrop blur behind translucent nodes. */
+  { // !!!(Tri): The undefined-node warning color is always opaque, so blurring it only wastes a pass which should be fine
+    float body_alpha;
+    {
+      float c[4];
+      ui::theme::get_color_4fv(TH_NODE, c);
+      body_alpha = (node.flag & SELECT) ? node_selected_alpha(c[3]) : c[3];
+    }
+    // if (!(node.flag & (SELECT | NODE_CUSTOM_COLOR)) && body_color[3] < 1.0f) { // Restrict cond: doesn't blur selected
+    if (body_alpha < 1.0f) {
+      const rcti px = node_draw_bounds_region_px(v2d, node.runtime->draw_bounds);
+      const float px_scale = float(BLI_rcti_size_x(&px)) /
+                             max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
+      WM_backdrop_blur_node(tree_draw_ctx.region, px, BASIS_RAD * px_scale);
+    }
   }
 
   const rctf &rct = node.runtime->draw_bounds;
@@ -3139,15 +3180,18 @@ static void node_draw_basis(const bContext &C,
       ui::theme::get_color_shade_4fv(TH_REDALERT, -40, color);
     }
     else if (node.flag & NODE_CUSTOM_COLOR) {
-      rgba_float_args_set(color, node.color[0], node.color[1], node.color[2], 1.0f);
+      float theme_node[4];
+      ui::theme::get_color_4fv(TH_NODE, theme_node);
+      /* Use the theme's node alpha, so custom colors can be translucent and blurred as well. */
+      rgba_float_args_set(color, node.color[0], node.color[1], node.color[2], theme_node[3]);
     }
     else {
       ui::theme::get_color_4fv(TH_NODE, color);
     }
 
-    /* Draw selected nodes fully opaque. */
+    /* Draw selected nodes: 1. Without Blur -> fully opaque, 2. With Blur -> translucent . */
     if (node.flag & SELECT) {
-      color[3] = 1.0f;
+      color[3] = node_selected_alpha(color[3]);
     }
 
     /* Muted nodes get a mix of the background with the node color and are drawn slightly
@@ -3251,8 +3295,17 @@ static void node_draw_collapsed(const bContext &C,
     node_draw_mute_line(C, v2d, snode, node);
   }
 
-  /* Body. */
   ColorTheme4f color = node_header_color_get(ntree, node, color_id);
+
+  /* Blur. */
+  if (color.a < 1.0f) {
+    const rcti px = node_draw_bounds_region_px(v2d, node.runtime->draw_bounds);
+    const float px_scale = float(BLI_rcti_size_x(&px)) /
+                           std::max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
+    WM_backdrop_blur_node(tree_draw_ctx.region, px, BASIS_RAD * px_scale);
+  }
+
+  /* Body. */
   {
     /* Add some padding to prevent transparent gaps with the outline. */
     const float padding = 0.5f;
@@ -3473,7 +3526,7 @@ static FrameNodeLayout frame_node_layout(const bNode &frame_node)
     float room_for_label = 1.5f * frame_layout.label_height + 0.2f * frame_layout.margin;
 
     /* Make top margin bigger, if needed for the label, but never smaller than the side margins. */
-    frame_layout.margin_top = std::max(frame_layout.margin, room_for_label);
+    frame_layout.margin_top = max(frame_layout.margin, room_for_label);
 
     /* This adjustment approximately centers the cap height in the margin.
      * This is achieved by finding the y value that is the center of the top margin, then lowering
@@ -3521,7 +3574,7 @@ static rctf calc_node_frame_dimensions(const bContext &C,
                           EXTRA_INFO_ROW_HEIGHT;
     }
 
-    node_bounds.ymax += std::max(zone_padding, extra_row_padding);
+    node_bounds.ymax += max(zone_padding, extra_row_padding);
     node_bounds.ymin -= zone_padding;
 
     return node_bounds;
@@ -4054,13 +4107,14 @@ static void reroute_node_draw(const bContext &C,
   block_draw(&C, &block);
 }
 
-static void node_draw(const bContext &C,
-                      TreeDrawContext &tree_draw_ctx,
-                      ARegion &region,
-                      const SpaceNode &snode,
-                      bNodeTree &ntree,
-                      bNode &node,
-                      ui::Block &block)
+/* Draws one node (frames are drawn earlier: node_draw_zones_and_frames()). */
+static void node_draw_impl(const bContext &C,
+                           TreeDrawContext &tree_draw_ctx,
+                           ARegion &region,
+                           const SpaceNode &snode,
+                           bNodeTree &ntree,
+                           bNode &node,
+                           ui::Block &block)
 {
   if (node.is_frame()) {
     /* Should have been drawn before already. */
@@ -4075,9 +4129,25 @@ static void node_draw(const bContext &C,
       node_draw_collapsed(C, tree_draw_ctx, v2d, snode, ntree, node, block);
     }
     else {
-      node_draw_basis(C, tree_draw_ctx, v2d, snode, ntree, node, block);
+      node_draw_basis(C, tree_draw_ctx, v2d, snode, ntree, node, block); // !!!
     }
   }
+}
+
+/* Draws a node, then records its rect for the backdrop blur. Opaque nodes are recorded too,
+ * since they change what later (overlapping) nodes capture. */
+static void node_draw(const bContext &C, // !!!: Main
+                      TreeDrawContext &tree_draw_ctx,
+                      ARegion &region,
+                      const SpaceNode &snode,
+                      bNodeTree &ntree,
+                      bNode &node,
+                      ui::Block &block)
+{
+  node_draw_impl(C, tree_draw_ctx, region, snode, ntree, node, block);
+  /* Every node marks its rect, blurred or not, since opaque nodes also change what later nodes capture. */
+  const rcti px = node_draw_bounds_region_px(region.v2d, node.runtime->draw_bounds);
+  WM_backdrop_blur_node_done(&region, px);
 }
 
 static void add_rect_corner_positions(Vector<float2> &positions, const rctf &rect)
@@ -4215,7 +4285,7 @@ static void node_draw_zones_and_frames(const ARegion &region,
   ui::view2d_scale_get(&v2d, &scale, nullptr);
   float line_width = 1.0f * scale;
   float viewport[4] = {};
-  GPU_viewport_size_get_f(viewport);
+  GPU_viewport_size_get_f(viewport); //
 
   const auto get_theme_id = [&](const int zone_i) {
     const bNode *node = zones->zones[zone_i]->output_node();
@@ -4378,7 +4448,7 @@ static std::optional<float2> find_visible_center_of_link(const View2D &v2d,
   /* Define a cost function that returns a value that is larger the worse the given position is.
    * The point on the link with the lowest cost will be picked. */
   const auto cost_function = [&](const float2 &p) -> float {
-    const float distance_to_inner_rect = std::max(BLI_rctf_length_x(&inner_rect, p.x),
+    const float distance_to_inner_rect = max(BLI_rctf_length_x(&inner_rect, p.x),
                                                   BLI_rctf_length_y(&inner_rect, p.y));
     const float distance_to_center = math::distance(p, center);
 
@@ -4415,7 +4485,7 @@ static std::optional<float2> find_visible_center_of_link(const View2D &v2d,
     const float point_distance = 1.0f;
     /* Might be possible to do a smarter scan of the cost function using some sort of binary sort,
      * but it's not entirely straight forward because the cost function is not monotonic. */
-    const int points_to_check = std::max(2, 1 + int(length / point_distance));
+    const int points_to_check = max(2, 1 + int(length / point_distance));
     for (const int j : IndexRange(points_to_check)) {
       const float t = float(j) / (points_to_check - 1);
       const float2 p = math::interpolate(p0, p1, t);
@@ -4547,6 +4617,8 @@ static void node_draw_nodetree(const bContext &C,
 
   draw_frame_overlays(C, tree_draw_ctx, region, snode, ntree, blocks);
 
+  WM_backdrop_blur_node_begin(&region);
+
   /* Draw foreground nodes, last nodes in front. */
   for (const int i : nodes.index_range()) {
     bNode &node = *nodes[i];
@@ -4638,7 +4710,7 @@ static Map<const bNode *, const bNode *> find_menu_switch_sources_for_index_swit
   return result;
 }
 
-static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree)
+static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree) //
 {
   SpaceNode *snode = CTX_wm_space_node(&C);
   ntree.ensure_topology_cache();
@@ -4723,7 +4795,7 @@ void node_draw_space(const bContext &C, ARegion &region)
   /* Setup off-screen buffers. */
   GPUViewport *viewport = WM_draw_region_get_viewport(&region);
 
-  gpu::FrameBuffer *framebuffer_overlay = GPU_viewport_framebuffer_overlay_get(viewport);
+  gpu::FrameBuffer *framebuffer_overlay = GPU_viewport_framebuffer_overlay_get(viewport); //
   GPU_framebuffer_bind_no_srgb(framebuffer_overlay);
 
   ui::view2d_view_ortho(&v2d);

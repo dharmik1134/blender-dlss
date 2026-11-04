@@ -91,8 +91,8 @@ struct BackdropBlurCache {
 
 // MARK: - `wm_backdrop_blur.cc`
 
-BackdropBlurCache &wm_backdrop_blur_cache_get(const wmWindow *win);
-void wm_backdrop_blur_window_free(const wmWindow *win);
+BackdropBlurCache &wm_backdrop_blur_cache_get(const void *key);
+void wm_backdrop_blur_window_free(const void *key);
 void wm_backdrop_blur_free();
 
 BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w);

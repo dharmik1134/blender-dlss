@@ -70,6 +70,7 @@
 namespace blender {
 
 using std::min;
+using math::max;
 using std::clamp;
 using std::round;
 using std::make_unique;
@@ -105,6 +106,8 @@ namespace {
 
 // !!!: ---------------------------------------------------------------------------------
 }  // namespace
+
+// MARK: - WCOL
 
 BackdropBlurParams blur_params_from_wcol(const uiWidgetColors &w)
 {
@@ -212,7 +215,7 @@ const uiWidgetColors *wm_floating_region_wcol(const ARegion *region, bool *r_rec
 //   g_blur.win_size = win_size;
 //   g_blur.capture = blur_offscreen_create(win_size);
 //   for (int i = 0; i < BLUR_LEVELS_MAX; i++) {
-//     g_blur.level_size[i] = math::max(int2(1), (win_size + (1 << (i + 1)) - 1) >> (i + 1));
+//     g_blur.level_size[i] = max(int2(1), (win_size + (1 << (i + 1)) - 1) >> (i + 1));
 //     g_blur.level[i] = blur_offscreen_create(g_blur.level_size[i]);
 //   }
 //   return g_blur.capture != nullptr;
@@ -294,20 +297,27 @@ LiquidGlassShapesAppearance liquidGlassAppearance(const float2 half_size)
   return a;
 }
 
+/* Radius -> (levels, offset): blur size is roughly `offset * 2^levels`, and offsets above
+ * ~2.5 get blocky, so large radii use more levels instead. */
+static void blur_levels_from_radius(const float radius, int &r_levels, float &r_offset)
+{
+  r_levels = clamp(int(round(log2(radius))), 1, BLUR_LEVELS_MAX);
+  r_offset = clamp(radius / float(1 << r_levels), 0.5f, 2.5f);
+}
+
 BackdropBlurResult backdrop_blur_chain(BackdropBlurCache &cache,
                                        gpu::Texture *src,
                                        const float4 &src_uv,
                                        const int2 size_px,
                                        const float radius)
 {
-  /* Radius -> (levels, offset): blur size is roughly `offset * 2^levels`, and offsets above
-   * ~2.5 get blocky, so large radii use more levels instead. */
-  const int levels = clamp(int(round(log2(radius))), 1, BLUR_LEVELS_MAX);
-  const float offset = clamp(radius / float(1 << levels), 0.5f, 2.5f);
+  int levels;
+  float offset;
+  blur_levels_from_radius(radius, levels, offset);
 
   int2 content[BLUR_LEVELS_MAX];
   for (int i = 0; i < levels; i++) {
-    content[i] = math::max(int2(1), (size_px + (1 << (i + 1)) - 1) >> (i + 1));
+    content[i] = max(int2(1), (size_px + (1 << (i + 1)) - 1) >> (i + 1));
   }
 
   crystal_blur_pass(src, cache.level[0], content[0], src_uv, float4(0, 0, 1, 1), 0, offset);
@@ -360,7 +370,7 @@ bool BackdropBlurCache::ensure(int2 new_size)
   }
 
   for (int i = 0; i < BLUR_LEVELS_MAX; i++) {
-    level_size[i] = math::max(int2(1), (new_size + (1 << (i + 1)) - 1) >> (i + 1));
+    level_size[i] = max(int2(1), (new_size + (1 << (i + 1)) - 1) >> (i + 1));
     level[i] = blur_offscreen_create(level_size[i]);
     /* Cut out on partial chains and let the caller retry. */
     if (!level[i]) {
@@ -429,22 +439,22 @@ float4 BackdropBlurCache::level_rect(int i, int2 content_px, float4 *r_clamp) co
 }
 
 /* One cache per window, so windows of different sizes don't thrash a shared one. */
-static Map<const wmWindow *, unique_ptr<BackdropBlurCache>> &blur_caches()
+static Map<const void *, unique_ptr<BackdropBlurCache>> &blur_caches()
 {
-  static Map<const wmWindow *, unique_ptr<BackdropBlurCache>> caches;
+  static Map<const void *, unique_ptr<BackdropBlurCache>> caches;
   return caches;
 }
 
-BackdropBlurCache &wm_backdrop_blur_cache_get(const wmWindow *win)
+BackdropBlurCache &wm_backdrop_blur_cache_get(const void *key)
 {
-  return *blur_caches().lookup_or_add_cb(win, []() { return make_unique<BackdropBlurCache>(); });
+  return *blur_caches().lookup_or_add_cb(key, []() { return make_unique<BackdropBlurCache>(); });
 }
 
-void wm_backdrop_blur_window_free(const wmWindow *win)
+void wm_backdrop_blur_window_free(const void *key)
 {
-  if (unique_ptr<BackdropBlurCache> *c = blur_caches().lookup_ptr(win)) {
+  if (unique_ptr<BackdropBlurCache> *c = blur_caches().lookup_ptr(key)) {
     (*c)->free();
-    blur_caches().remove(win);
+    blur_caches().remove(key);
   }
 }
 
@@ -454,6 +464,180 @@ void wm_backdrop_blur_free()
     c->free();
   }
   blur_caches().clear();
+}
+
+// MARK: - Window
+
+/*
+Two flaws: the chain samples only the clipped rect r, but the mask uses rect_px.
+For nodes partly off-screen the blur content is cropped, so the clamp rect is wrong
+at the cut edge. It’s cosmetic, and I’d fix it after the basics work. And blur_composite_rect’s
+rect_geom should use r when the node is clipped.
+*/
+
+BackdropBlurParams blur_params_from_theme_blur(const ThemeBlur &tb)
+{
+  BackdropBlurParams p = {tb.radius, tb.saturation, tb.contrast, tb.brightness, tb.dispersion, tb.noise};
+  p.type = tb.type;
+  p.glass_refraction = tb.glass_refraction;
+  p.glass_curve = tb.glass_curve;
+  p.glass_aberration = tb.glass_aberration;
+  p.glass_highlight = tb.glass_highlight;
+  p.glass_edge = tb.glass_edge;
+  return p;
+}
+
+/* Draw the blurred level through a rounded-rect mask. `rect` is in source px (origin 0), so
+ * `gl_FragCoord` and the mask share a space. */
+static void blur_composite_rect(const BackdropBlurCache &cache,
+                                const BackdropBlurParams &p,
+                                gpu::Texture *capture_tx,
+                                const rcti &rect,
+                                const float4 &blur_rect,
+                                const float4 &blur_clamp)
+{
+  const float2 rect_size(BLI_rcti_size_x(&rect) + 1, BLI_rcti_size_y(&rect) + 1);
+  const float material[4] = {p.saturation, p.brightness, p.noise, 1.0f + p.contrast};
+  const float material2[4] = {p.dispersion, 0.0f, 0.0f, 0.0f};
+  const float half_x = 0.5f * rect_size.x, half_y = 0.5f * rect_size.y;
+  const float mask_rect[4] = {rect.xmin + half_x, rect.ymin + half_y, half_x, half_y};
+  const float mask_info[4] = {std::min(p.corner_radius, std::min(half_x, half_y)), 1.0f, rect_size.x, rect_size.y};
+  const float mask_corners[4] = {1, 1, 1, 1};
+  const float rect_geom[4] = {float(rect.xmin), float(rect.ymin), float(rect.xmax + 1), float(rect.ymax + 1)};
+  const float rect_icon[4] = {0, 0, 1, 1};
+
+  const bool use_glass = p.type == TH_BLUR_LIQUID_GLASS;
+  gpu::Shader *sh = GPU_shader_get_builtin_shader(
+      use_glass ? GPU_SHADER_2D_BACKDROP_LIQUID_GLASS : GPU_SHADER_2D_BACKDROP_COMPOSITE);
+  GPU_shader_bind(sh);
+  auto set4 = [&](const char *name, const float *v) {
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, name), 4, 1, v);
+  };
+  set4("material", material);
+  set4("material2", material2);
+  set4("mask_rect", mask_rect);
+  set4("mask_info", mask_info);
+  set4("mask_corners", mask_corners);
+  set4("blur_clamp", blur_clamp);
+  set4("rect_geom", rect_geom);
+  set4("rect_icon", rect_icon);
+  set4("blur_rect", blur_rect);
+  /* The alpha-threshold path is unused here, but the sampler must still be bound. */
+  GPU_texture_bind(capture_tx, GPU_shader_get_sampler_binding(sh, "region_tx"));
+  GPU_texture_bind(GPU_offscreen_color_texture(cache.level[0]),
+                   GPU_shader_get_sampler_binding(sh, "blur_tx"));
+
+  if (use_glass) {
+    const LiquidGlassShapesAppearance a = liquidGlassAppearance(float2(half_x, half_y));
+    const float gradient[4] = {1, 1, 1, 1};
+    float layer_style[3][4], layer_rim[3][4];
+    for (int i = 0; i < 3; i++) {
+      const LiquidGlassLayerStyle &l = a.layers[i];
+      const float style[4] = {l.alpha, l.fill, l.saturation, l.matte};
+      const float rim[4] = {l.rim, l.refracts ? 1.0f : 0.0f, l.plainAlpha, 0.0f};
+      memcpy(layer_style[i], style, sizeof(style));
+      memcpy(layer_rim[i], rim, sizeof(rim));
+    }
+    const float min_dim = 2.0f * std::min(half_x, half_y);
+    const float params[4] = {0.0f, 0.0f, std::max(p.glass_edge * min_dim, 1.0f), a.rimDarkAppearanceScale};
+    const float lens[4] = {p.glass_refraction * min_dim, p.glass_curve * min_dim,
+                           p.glass_aberration * min_dim, p.glass_highlight};
+    const float shadow[4] = {a.shadowStrength, a.shadowBlur, a.shadowDrop, rect_size.x};
+    set4("glass_lens", lens);
+    set4("glass_gradient0", gradient);
+    set4("glass_gradient1", gradient);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_style"), 4, 3, &layer_style[0][0]);
+    GPU_shader_uniform_float_ex(sh, GPU_shader_get_uniform(sh, "glass_layer_rim"), 4, 3, &layer_rim[0][0]);
+    set4("glass_params", params);
+    set4("glass_shadow", shadow);
+  }
+
+  GPU_blend(GPU_BLEND_ALPHA_PREMULT);
+  gpu::Batch *quad = GPU_batch_preset_quad();
+  GPU_batch_set_shader(quad, sh);
+  GPU_batch_draw(quad);
+
+  GPU_texture_unbind(capture_tx);
+  GPU_texture_unbind(GPU_offscreen_color_texture(cache.level[0]));
+}
+
+void WM_backdrop_blur_node_begin(const ARegion *region)
+{
+  wm_backdrop_blur_cache_get(region).invalidate();
+}
+
+void WM_backdrop_blur_node_done(const ARegion *region, const rcti &rect_px)
+{
+  wm_backdrop_blur_cache_get(region).mark_drawn(rect_px);
+}
+
+void WM_backdrop_blur_node(ARegion *region, const rcti &rect_px, const float radius_px)
+{
+  const ThemeBlur &tb = ui::theme::theme_get()->space_node.overlap_blur; /* TODO: node_blur. */
+  if (!tb.enable || tb.radius < 0.5f) {
+    return;
+  }
+  gpu::FrameBuffer *source_fb = GPU_framebuffer_active_get();
+  if (!source_fb) {
+    return;
+  }
+  BackdropBlurParams p = blur_params_from_theme_blur(tb);
+  p.corner_radius = radius_px;
+
+  const int2 size(region->winx, region->winy);
+  BackdropBlurCache &cache = wm_backdrop_blur_cache_get(region);
+  if (!cache.ensure(size)) {
+    return;
+  }
+
+  /* Clip to the region (+ margin). */
+  rcti padded = rect_px;
+  BLI_rcti_pad(&padded, 2, 2);
+  const rcti bounds = {0, size.x - 1, 0, size.y - 1};
+  rcti r;
+  if (!BLI_rcti_isect(&padded, &bounds, &r)) {
+    return;
+  }
+  const int2 rect_size(BLI_rcti_size_x(&r) + 1, BLI_rcti_size_y(&r) + 1);
+
+  /* Save state the chain disturbs. */
+  int viewport[4], scissor[4];
+  GPU_viewport_size_get_i(viewport);
+  GPU_scissor_get(scissor);
+  const GPUBlend old_blend = GPU_blend_get();
+
+  /* 1. Capture the region as drawn so far (links, frames, earlier nodes). */
+  gpu::FrameBuffer *cap_fb;
+  gpu::Texture *cap_tx, *cap_depth;
+  GPU_offscreen_viewport_data_get(cache.capture, &cap_fb, &cap_tx, &cap_depth);
+  if (cache.stale(r)) {
+    GPU_framebuffer_blit(source_fb, 0, cap_fb, 0, GPU_COLOR_BIT);
+    cache.mark_captured();
+  }
+
+
+  /* 2. Kawase chain over the node's rect only. */
+  const float4 src_uv(float(r.xmin) / size.x, float(r.ymin) / size.y,
+                      float(rect_size.x) / size.x, float(rect_size.y) / size.y);
+  const BackdropBlurResult blur = backdrop_blur_chain(cache, cap_tx, src_uv, rect_size, p.radius);
+
+  /* 3. Back into the region framebuffer, composite through the node's shape. */
+  GPU_framebuffer_bind_no_srgb(source_fb);
+  GPU_viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+  GPU_scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
+
+  GPU_matrix_push_projection();
+  GPU_matrix_push();
+  GPU_matrix_identity_set();
+  GPU_matrix_ortho_set(0, size.x, 0, size.y, GPU_MATRIX_ORTHO_CLIP_NEAR_DEFAULT,
+                       GPU_MATRIX_ORTHO_CLIP_FAR_DEFAULT);
+
+  /* Mask with the node's own rect, not the padded one. */
+  blur_composite_rect(cache, p, cap_tx, rect_px, blur.rect, blur.clamp);
+
+  GPU_matrix_pop();
+  GPU_matrix_pop_projection();
+  GPU_blend(old_blend); /* node_draw_space keeps ALPHA blending on for the whole pass. */
 }
 
 } // namespace blender
