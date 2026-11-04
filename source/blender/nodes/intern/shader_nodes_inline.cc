@@ -361,19 +361,6 @@ class ShaderNodesInliner {
     return true;
   }
 
-  void flush_pending_errors()
-  {
-    for (const PendingError &pending_error : pending_errors_) {
-      /* Skip errors which are not relevant anymore because the node which created them is not
-       * used. */
-      if (this->is_in_force_inlined_repeat_zone(pending_error.node.context)) {
-        continue;
-      }
-      this->flush_pending_error(pending_error);
-    }
-    pending_errors_.clear();
-  }
-
   Vector<SocketInContext> find_final_output_sockets()
   {
     Vector<TreeInContext> trees;
@@ -2045,26 +2032,6 @@ class ShaderNodesInliner {
     this->report_error(node, message, NodeWarningType::Error);
   }
 
-  /**
-   * Whether the context is in a preserved repeat zone that will be inlined instead. Values
-   * computed there may be fallbacks caused by preserving the zone.
-   */
-  bool is_in_force_inlined_repeat_zone(const ComputeContext *context) const
-  {
-    for (const ComputeContext *ctx = context; ctx; ctx = ctx->parent()) {
-      const auto *repeat_zone_ctx = dynamic_cast<const bke::RepeatZoneComputeContext *>(ctx);
-      if (!repeat_zone_ctx || repeat_zone_ctx->iteration() != preserved_repeat_zone_iteration) {
-        continue;
-      }
-      if (repeat_zones_to_force_inline_.contains(
-              {repeat_zone_ctx->parent(), repeat_zone_ctx->output_node_id()}))
-      {
-        return true;
-      }
-    }
-    return false;
-  }
-
   struct EnsureInputsResult {
     bool has_missing_inputs = false;
     bool all_inputs_primitive = false;
@@ -2563,6 +2530,19 @@ class ShaderNodesInliner {
     pending_errors_.append({node, message, type});
   }
 
+  void flush_pending_errors()
+  {
+    for (const PendingError &pending_error : pending_errors_) {
+      /* Skip errors which are not relevant anymore because the node which created them is not
+       * used. */
+      if (this->is_in_force_inlined_repeat_zone(pending_error.node.context)) {
+        continue;
+      }
+      this->flush_pending_error(pending_error);
+    }
+    pending_errors_.clear();
+  }
+
   void flush_pending_error(const PendingError &pending_error)
   {
     Vector<NodeInContext> nodes;
@@ -2581,6 +2561,22 @@ class ShaderNodesInliner {
     for (const NodeInContext &node : nodes) {
       params_.r_error_messages.append({&*node, pending_error.message, pending_error.type});
     }
+  }
+
+  bool is_in_force_inlined_repeat_zone(const ComputeContext *context) const
+  {
+    for (const ComputeContext *ctx = context; ctx; ctx = ctx->parent()) {
+      const auto *repeat_zone_ctx = dynamic_cast<const bke::RepeatZoneComputeContext *>(ctx);
+      if (!repeat_zone_ctx || repeat_zone_ctx->iteration() != preserved_repeat_zone_iteration) {
+        continue;
+      }
+      if (repeat_zones_to_force_inline_.contains(
+              {repeat_zone_ctx->parent(), repeat_zone_ctx->output_node_id()}))
+      {
+        return true;
+      }
+    }
+    return false;
   }
 };
 
