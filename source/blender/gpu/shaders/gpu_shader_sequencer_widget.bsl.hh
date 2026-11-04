@@ -97,7 +97,7 @@ struct VertOut {
 };
 
 [[vertex]] void main_vert([[vertex_id]] const int vert_id,
-                          [[instance_id]] const int inst_id,
+                          [[instance_index]] const int inst_id,
                           [[resource_table]] Resources &srt,
                           [[out]] VertOut &v_out,
                           [[position]] float4 &out_pos)
@@ -222,8 +222,8 @@ float4 draw_transition(const Resources &srt,
   if ((strip.flags & GPU_SEQ_FLAG_TRANSITION) != 0) {
     if (co.x >= strip.left_handle && co.x <= strip.right_handle && co.y < strip.strip_content_top)
     {
-      float start_x = strip.left_handle + 2.0f * context_data.pixelsize;
-      float end_x = strip.right_handle - 2.0f * context_data.pixelsize;
+      float start_x = strip.left_handle + 2.0f * srt.context_data.pixelsize;
+      float end_x = strip.right_handle - 2.0f * srt.context_data.pixelsize;
       float diag_y = pos1.y +
                      (strip.strip_content_top - pos1.y) * (co.x - start_x) / (end_x - start_x);
       uint transition_color = co.y <= diag_y ? strip.col_transition_out : strip.col_transition_in;
@@ -241,7 +241,9 @@ float4 draw_transition(const Resources &srt,
   /* Thumbnails background. */
   if ((strip.flags & GPU_SEQ_FLAG_THUMBNAILS_BACKGROUND) != 0) {
     if (co.y < strip.strip_content_top) {
-      if (co.x >= strip.content_start && co.x <= strip.content_end) {
+      if ((strip.flags & GPU_SEQ_FLAG_SINGLE_IMAGE) != 0 ||
+          (co.x >= strip.content_start && co.x <= strip.content_end))
+      {
         /* Re use the color band color here. */
         col.rgb = unpackUnorm4x8(strip.col_color_band).rgb;
       }
@@ -361,7 +363,7 @@ struct Resources {
 };
 
 [[vertex]] void main_vert([[vertex_id]] const int vert_id,
-                          [[instance_id]] const int inst_id,
+                          [[instance_index]] const int inst_id,
                           [[resource_table]] Resources &srt,
                           [[out]] VertOut &v_out,
                           [[position]] float4 &out_pos)

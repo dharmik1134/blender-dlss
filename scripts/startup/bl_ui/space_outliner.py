@@ -72,7 +72,7 @@ class OUTLINER_HT_header(Header):
             sub.prop(space, "filter_id_type", text="", icon_only=True)
 
         if display_mode == 'VIEW_LAYER':
-            layout.operator("outliner.collection_new", text="", icon='COLLECTION_NEW').nested = True
+            layout.operator("outliner.collection_new", text="", icon='COLLECTION_NEW')
 
         elif display_mode == 'ORPHAN_DATA':
             layout.operator("outliner.orphans_purge", text="Purge")
@@ -260,7 +260,7 @@ class OUTLINER_MT_collection(Menu):
 
         space = context.space_data
 
-        layout.operator("outliner.collection_new", text="New", text_ctxt=i18n_contexts.id_collection).nested = True
+        layout.operator("outliner.collection_new", text="New", text_ctxt=i18n_contexts.id_collection)
         layout.operator("outliner.collection_duplicate", text="Duplicate Collection", icon='DUPLICATE')
         layout.operator("outliner.collection_duplicate_linked", text="Duplicate Linked")
         layout.operator("outliner.id_copy", text="Copy", icon='COPYDOWN')
@@ -310,7 +310,7 @@ class OUTLINER_MT_collection_new(Menu):
 
     @staticmethod
     def draw_without_context_menu(_context, layout):
-        layout.operator("outliner.collection_new", text="New Collection").nested = True
+        layout.operator("outliner.collection_new", text="New Collection")
         layout.operator("outliner.id_paste", text="Paste Data-Blocks", icon='PASTEDOWN')
 
     def draw(self, context):
@@ -351,7 +351,7 @@ class OUTLINER_MT_object(Menu):
             layout.operator("outliner.id_operation", text="Unlink").type = 'UNLINK'
             layout.separator()
 
-        layout.operator("outliner.collection_new", text="New Collection").nested = True
+        layout.operator("outliner.collection_new", text="New Collection")
 
         layout.separator()
 
@@ -441,8 +441,12 @@ class OUTLINER_PT_filter(Panel):
             layout.separator()
 
         if display_mode != 'DATA_API':
-            col = layout.column(align=True)
-            col.prop(space, "use_sort_alpha")
+            col = layout.column()
+            col.use_property_split = True
+            col.use_property_decorate = False
+            sub = col.column()
+            sub.prop(space, "sort_method", text="Sort")
+            layout.separator()
 
         if display_mode != 'LIBRARY_OVERRIDES':
             col = layout.column(align=True)
@@ -457,6 +461,11 @@ class OUTLINER_PT_filter(Panel):
 
             row = layout.row(align=True)
             row.prop(space, "show_mode_column", text="Show Mode Column")
+
+            if display_mode in {'VIEW_LAYER', 'SCENES'}:
+                row = layout.row(align=True)
+                row.prop(space, "show_users_column", text="Show Users Column")
+
             layout.separator()
 
         if display_mode == 'LIBRARY_OVERRIDES' and space.lib_override_view_mode == 'PROPERTIES' and bpy.data.libraries:
