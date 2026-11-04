@@ -1009,7 +1009,7 @@ bool make_tx(const string &filepath,
   /* Memory usage is approximately two float buffers, plus a temporary buffer
    * for images with > 4 channels. Use limiter so we don't run out of memory
    * handling many high res images at the same time. */
-  const size_t num_pixels = size_t(metadata.width) * metadata.height;
+  const size_t num_pixels = size_t(metadata.width) * size_t(metadata.height);
   size_t estimated_memory_size = num_pixels * (metadata.is_rgba() ? 4 : 1) * sizeof(float) * 2;
   if (metadata.channels > 4) {
     estimated_memory_size += num_pixels * metadata.channels * sizeof(float);
