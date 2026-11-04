@@ -1432,25 +1432,67 @@ float BM_vert_calc_edge_angle(const BMVert *v)
   return BM_vert_calc_edge_angle_ex(v, DEG2RADF(90.0f));
 }
 
-float BM_vert_calc_shell_factor(const BMVert *v)
+static void bm_vert_calc_shell_factor_accum(const BMVert *v,
+                                            const float no[3],
+                                            float *r_accum_shell,
+                                            float *r_accum_angle)
 {
   BMIter iter;
   BMLoop *l;
+  BM_ITER_ELEM (l, &iter, const_cast<BMVert *>(v), BM_LOOPS_OF_VERT) {
+    if (is_zero_v3(l->f->no)) {
+      continue;
+    }
+    const float face_angle = BM_loop_calc_face_angle(l);
+    *r_accum_shell += shell_v3v3_normalized_to_dist(no, l->f->no) * face_angle;
+    *r_accum_angle += face_angle;
+  }
+}
+
+static float bm_vert_calc_shell_factor_impl(const BMVert *v, const bool check_coincident_neighbors)
+{
   float accum_shell = 0.0f;
   float accum_angle = 0.0f;
 
-  BM_ITER_ELEM (l, &iter, (BMVert *)v, BM_LOOPS_OF_VERT) {
-    const float face_angle = BM_loop_calc_face_angle(l);
-    accum_shell += shell_v3v3_normalized_to_dist(v->no, l->f->no) * face_angle;
-    accum_angle += face_angle;
-  }
-
+  bm_vert_calc_shell_factor_accum(v, v->no, &accum_shell, &accum_angle);
   if (accum_angle != 0.0f) {
     return accum_shell / accum_angle;
   }
+
+  if (check_coincident_neighbors) {
+    BMIter iter;
+    BMEdge *e;
+    BM_ITER_ELEM (e, &iter, const_cast<BMVert *>(v), BM_EDGES_OF_VERT) {
+      if (BM_edge_is_wire(e)) {
+        continue;
+      }
+      const BMVert *v_other = BM_edge_other_vert(e, v);
+      if (equals_v3v3(v->co, v_other->co)) {
+        bm_vert_calc_shell_factor_accum(v_other, v->no, &accum_shell, &accum_angle);
+      }
+    }
+    if (accum_angle != 0.0f) {
+      return accum_shell / accum_angle;
+    }
+  }
+
   return 1.0f;
 }
-float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const char hflag)
+
+float BM_vert_calc_shell_factor(const BMVert *v)
+{
+  return bm_vert_calc_shell_factor_impl(v, false);
+}
+
+float BM_vert_calc_shell_factor_with_coincident_neighbors(const BMVert *v)
+{
+  return bm_vert_calc_shell_factor_impl(v, true);
+}
+
+static float bm_vert_calc_shell_factor_ex_impl(const BMVert *v,
+                                               const float no[3],
+                                               const char hflag,
+                                               const bool check_coincident_neighbors)
 {
   BMIter iter;
   const BMLoop *l;
@@ -1458,11 +1500,13 @@ float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const cha
   float accum_angle = 0.0f;
   int tot_sel = 0, tot = 0;
 
-  BM_ITER_ELEM (l, &iter, (BMVert *)v, BM_LOOPS_OF_VERT) {
+  BM_ITER_ELEM (l, &iter, const_cast<BMVert *>(v), BM_LOOPS_OF_VERT) {
     if (BM_elem_flag_test(l->f, hflag)) { /* <-- main difference to BM_vert_calc_shell_factor! */
-      const float face_angle = BM_loop_calc_face_angle(l);
-      accum_shell += shell_v3v3_normalized_to_dist(no, l->f->no) * face_angle;
-      accum_angle += face_angle;
+      if (!is_zero_v3(l->f->no)) {
+        const float face_angle = BM_loop_calc_face_angle(l);
+        accum_shell += shell_v3v3_normalized_to_dist(no, l->f->no) * face_angle;
+        accum_angle += face_angle;
+      }
       tot_sel++;
     }
     tot++;
@@ -1474,9 +1518,21 @@ float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const cha
   /* other main difference from BM_vert_calc_shell_factor! */
   if (tot != 0 && tot_sel == 0) {
     /* none selected, so use all */
-    return BM_vert_calc_shell_factor(v);
+    return bm_vert_calc_shell_factor_impl(v, check_coincident_neighbors);
   }
   return 1.0f;
+}
+
+float BM_vert_calc_shell_factor_ex(const BMVert *v, const float no[3], const char hflag)
+{
+  return bm_vert_calc_shell_factor_ex_impl(v, no, hflag, false);
+}
+
+float BM_vert_calc_shell_factor_with_coincident_neighbors_ex(const BMVert *v,
+                                                             const float no[3],
+                                                             const char hflag)
+{
+  return bm_vert_calc_shell_factor_ex_impl(v, no, hflag, true);
 }
 
 float BM_vert_calc_median_tagged_edge_length(const BMVert *v)
@@ -1672,6 +1728,63 @@ BMFace *BM_face_exists(BMVert *const *varr, int len)
   return nullptr;
 }
 
+BMFace *BM_face_exists_subset_from_face(BMLoop *l_a, BMLoop *l_b, const int f_len)
+{
+  BLI_assert(l_a->f == l_b->f);
+  BLI_assert(l_a != l_b);
+#ifndef NDEBUG
+  {
+    BMLoop *l_test = l_a;
+    for (int i = 1; i < f_len; i++) {
+      l_test = l_test->next;
+    }
+    BLI_assert(l_test == l_b);
+  }
+#endif
+
+  BMEdge *e_exists = BM_edge_exists(l_a->v, l_b->v);
+  if (e_exists == nullptr || e_exists->l == nullptr) {
+    return nullptr;
+  }
+
+  BMLoop *l_radial_iter = e_exists->l;
+  do {
+    if (l_radial_iter->f->len != f_len) {
+      continue;
+    }
+
+    const bool swap_winding = (l_radial_iter->v == l_a->v);
+    BMLoop *l_other_beg, *l_other_end;
+    if (swap_winding) {
+      l_other_beg = l_radial_iter;
+      l_other_end = l_radial_iter->next;
+    }
+    else {
+      l_other_beg = l_radial_iter->next;
+      l_other_end = l_radial_iter;
+    }
+    BLI_assert(l_a->v == l_other_beg->v);
+    BLI_assert(l_b->v == l_other_end->v);
+
+    if (swap_winding) {
+      if (BM_face_pair_overlap_check_subset_swap_winding(
+              l_a->next, l_b->prev, l_other_beg->prev, l_other_end->next))
+      {
+        return l_radial_iter->f;
+      }
+    }
+    else {
+      if (BM_face_pair_overlap_check_subset_same_winding(
+              l_a->next, l_b->prev, l_other_beg->next, l_other_end->prev))
+      {
+        return l_radial_iter->f;
+      }
+    }
+  } while ((l_radial_iter = l_radial_iter->radial_next) != e_exists->l);
+
+  return nullptr;
+}
+
 BMFace *BM_face_find_double(BMFace *f)
 {
   BMLoop *l_first = BM_FACE_FIRST_LOOP(f);
@@ -1815,10 +1928,33 @@ finally:
 
 bool BM_face_exists_multi_edge(BMEdge **earr, int len)
 {
+  /* Build a unique vertex array from `earr`, to pass to #BM_face_exists_multi. */
   Array<BMVert *, BM_DEFAULT_TOPOLOGY_STACK_SIZE> varr(len);
 
-  /* first check if verts have edges, if not we can bail out early */
-  if (!BM_verts_from_edges(varr.data(), earr, len)) {
+  for (int i = 0; i < len; i++) {
+    BM_elem_flag_enable(earr[i]->v1, BM_ELEM_INTERNAL_TAG);
+    BM_elem_flag_enable(earr[i]->v2, BM_ELEM_INTERNAL_TAG);
+  }
+
+  int varr_len = 0;
+  for (int i = 0; i < len; i++) {
+    BMEdge *e = earr[i];
+    for (int j = 0; j < 2; j++) {
+      BMVert *v = *((&e->v1) + j);
+      if (BM_elem_flag_test(v, BM_ELEM_INTERNAL_TAG)) {
+        BM_elem_flag_disable(v, BM_ELEM_INTERNAL_TAG);
+        /* Invalid input, likely a bug in the caller (assert below).
+         * Keep going so all flags are cleared. */
+        if (varr_len < len) {
+          varr[varr_len] = v;
+        }
+        varr_len++;
+      }
+    }
+  }
+
+  /* A closed loop has exactly one vert per edge, anything else is invalid input. */
+  if (varr_len != len) {
     BMESH_ASSERT(0);
     return false;
   }
@@ -2254,7 +2390,7 @@ int BM_mesh_calc_face_groups(BMesh *bm,
 
   MEM_delete(stack);
 
-  /* reduce alloc to required size */
+  /* Reduce allocation to the required size. */
   if (group_index_len != group_curr) {
     group_index = static_cast<int (*)[2]>(
         MEM_realloc_uninitialized(group_index, sizeof(*group_index) * group_curr));
@@ -2378,7 +2514,7 @@ int BM_mesh_calc_edge_groups(BMesh *bm,
 
   MEM_delete(stack);
 
-  /* reduce alloc to required size */
+  /* Reduce allocation to the required size. */
   if (group_index_len != group_curr) {
     group_index = static_cast<int (*)[2]>(
         MEM_realloc_uninitialized(group_index, sizeof(*group_index) * group_curr));
@@ -2467,7 +2603,7 @@ int BM_mesh_calc_edge_groups_as_arrays(
 
   MEM_delete(stack);
 
-  /* Reduce alloc to required size. */
+  /* Reduce allocation to the required size. */
   groups = static_cast<int (*)[3]>(
       MEM_realloc_uninitialized(groups, sizeof(*groups) * STACK_SIZE(groups)));
   *r_groups = groups;

@@ -104,9 +104,9 @@ void BLF_unload_all();
  */
 void BLF_addref_id(int fontid);
 
-char *BLF_display_name_from_file(const char *filepath) ATTR_WARN_UNUSED_RESULT ATTR_NONNULL(1);
+[[nodiscard]] char *BLF_display_name_from_file(const char *filepath) ATTR_MALLOC ATTR_NONNULL(1);
 
-char *BLF_display_name_from_id(int fontid);
+[[nodiscard]] char *BLF_display_name_from_id(int fontid) ATTR_MALLOC;
 
 /**
  * Get the metrics needed for the initial sizing of text objects.
@@ -189,7 +189,7 @@ void BLF_batch_discard();
  */
 void BLF_draw(int fontid, const char *str, size_t str_len, ResultBLF *r_info = nullptr)
     ATTR_NONNULL(2);
-int BLF_draw_mono(int fontid, const char *str, size_t str_len, int cwidth, int tab_columns)
+int BLF_draw_mono(int fontid, const char *str, size_t str_len, int char_width, int tab_columns)
     ATTR_NONNULL(2);
 
 void BLF_draw_svg_icon(uint icon_id,

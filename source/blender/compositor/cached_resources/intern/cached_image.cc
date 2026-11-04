@@ -338,33 +338,24 @@ CachedImage::CachedImage(Context &context,
   }
   else {
     const int2 size = int2(image_buffer->x, image_buffer->y);
-    Result buffer_result(context, float_type(image_buffer->channels), ResultPrecision::Full);
-    buffer_result.share_data(linear_image_buffer->float_buffer.data,
-                             size,
-                             linear_image_buffer->float_buffer.sharing_info);
-    this->result.allocate_texture(size, false);
-
-    if (buffer_result.type() == ResultType::Color && result.type() == ResultType::Float4) {
-      parallel_for(size, [&](const int2 texel) {
-        this->result.store_pixel(texel, float4(buffer_result.load_pixel<Color>(texel)));
-      });
-    }
-    else if (buffer_result.type() == ResultType::Float3 && result.type() == ResultType::Color) {
+    if (linear_image_buffer->channels == 3 && this->result.type() == ResultType::Color) {
       /* Color passes with no alpha could be stored in a Float3 type. */
+      Result buffer_result(context, float_type(image_buffer->channels), ResultPrecision::Full);
+      buffer_result.share_data(linear_image_buffer->float_buffer.data,
+                               size,
+                               linear_image_buffer->float_buffer.sharing_info);
+      this->result.allocate_texture(size);
       parallel_for(size, [&](const int2 texel) {
         this->result.store_pixel(texel,
                                  Color(float4(buffer_result.load_pixel<float3>(texel), 1.0f)));
       });
+      buffer_result.release();
     }
     else {
-      result.get_cpp_type().to_static_type<float, float2, float3, float4, Color>(
-          [&]<typename T>() {
-            parallel_for(result.domain().data_size, [&](const int2 texel) {
-              result.store_pixel(texel, buffer_result.load_pixel<T>(texel));
-            });
-          });
+      this->result.share_data(linear_image_buffer->float_buffer.data,
+                              size,
+                              linear_image_buffer->float_buffer.sharing_info);
     }
-    buffer_result.release();
   }
 
   if (flag_is_set(image_buffer->flags, ImBufFlags::HasDisplayWindow)) {
@@ -372,6 +363,10 @@ CachedImage::CachedImage(Context &context,
     this->result.domain().data_offset = int2(image_buffer->data_offset);
     this->result.transform(
         math::from_location<float3x3>(float2(int2(image_buffer->display_offset))));
+  }
+
+  if (this->result.meta_data.is_cryptomatte_layer()) {
+    this->result.domain().realization_options.interpolation = Interpolation::Nearest;
   }
 
   IMB_freeImBuf(linear_image_buffer);
@@ -413,25 +408,25 @@ void CachedImage::populate_cryptomatte_meta_data(const RenderResult *render_resu
   BKE_stamp_info_callback(
       &callback_data,
       render_result->stamp_data,
-      [](void *user_data, const char *key, char *value, int /*value_length*/) {
+      [](void *user_data, const char *key, MutableCStr value) {
         StampCallbackData *data = static_cast<StampCallbackData *>(user_data);
 
         const std::string manifest_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
             data->cryptomatte_layer_name, "manifest");
         if (key == manifest_key) {
-          data->meta_data->cryptomatte.manifest = value;
+          data->meta_data->cryptomatte.manifest = value.data();
         }
 
         const std::string hash_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
             data->cryptomatte_layer_name, "hash");
         if (key == hash_key) {
-          data->meta_data->cryptomatte.hash = value;
+          data->meta_data->cryptomatte.hash = value.data();
         }
 
         const std::string conversion_key = bke::cryptomatte::BKE_cryptomatte_meta_data_key(
             data->cryptomatte_layer_name, "conversion");
         if (key == conversion_key) {
-          data->meta_data->cryptomatte.conversion = value;
+          data->meta_data->cryptomatte.conversion = value.data();
         }
       },
       false);

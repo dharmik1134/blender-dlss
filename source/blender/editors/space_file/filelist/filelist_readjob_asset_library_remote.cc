@@ -34,7 +34,7 @@ using RemoteLibraryLoadingStatus = asset_system::RemoteLibraryLoadingStatus;
 
 /* TODO handle \a progress. */
 /**
- *\param already_downloaded_assets: Mapping from asset library-relative identifier to its
+ * \param already_downloaded_assets: Mapping from asset library-relative identifier to its
  * AssetRepresentation. This function can update the AssetRepresentation based on the remote asset
  * listing.
  */
@@ -53,7 +53,7 @@ static void filelist_readjob_remote_asset_library_index_read(
   char dirpath[FILE_MAX];
   StringRef(request.dirpath).copy_utf8_truncated(dirpath);
 
-  BLI_path_normalize_dir(dirpath, sizeof(dirpath));
+  BLI_path_normalize_dir(dirpath);
   if (!BLI_is_dir(dirpath)) {
     return;
   }
@@ -70,14 +70,16 @@ static void filelist_readjob_remote_asset_library_index_read(
 
     /* For assets already on disk, stamp the listing's file status onto the existing
      * AssetRepresentation so the UI can reflect whether it is up to date. */
-    const StringRefNull asset_file = entry.online_info.asset_file();
+    std::string asset_file = entry.online_info.asset_file();
+    /* Relative identifiers use native slashes, but #asset_system::OnlineAssetInfo::asset_file()
+     * has forward slashes instead, so they need to be converted to native. */
+    BLI_path_slash_native(asset_file.data());
     {
-      BLI_assert(asset_file.endswith(".blend"));
+      BLI_assert(asset_file.ends_with(".blend"));
 
       /* Matches #asset_system::AssetRepresentation.library_relative_identifier(). */
       char asset_identifier[FILE_MAX_LIBEXTRA];
       BLI_string_join(asset_identifier,
-                      sizeof(asset_identifier),
                       asset_file.c_str(),
                       SEP_STR,
                       group_name,

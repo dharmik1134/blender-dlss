@@ -2,6 +2,10 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
+/** \file
+ * \ingroup bke
+ */
+
 #include "BLI_listbase.hh"
 
 #include "DNA_object_types.h"
@@ -229,7 +233,7 @@ static const auto &builtin_attributes()
     static const auto curve_type_clamp = mf::build::SI1_SO<int8_t, int8_t>(
         "Curve Type Validate",
         [](int8_t value) {
-          return std::clamp<int8_t>(value, CURVE_TYPE_CATMULL_ROM, CURVE_TYPES_NUM);
+          return std::clamp<int8_t>(value, CURVE_TYPE_CATMULL_ROM, CURVE_TYPE_NURBS);
         },
         mf::build::exec_presets::AllSpanOrSingle());
     AttrBuiltinInfo curve_type(AttrDomain::Curve, AttrType::Int8);
@@ -415,8 +419,8 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
       return false;
     }
     const bool array = array_storage_required().contains(name);
-    Attribute::DataVariant data = attribute_init_to_data(type, domain_size, initializer, array);
-    storage.add(name, domain, type, std::move(data));
+    GList data = attribute_init_to_list(type, domain_size, initializer, array);
+    storage.add(name, domain, std::move(data));
     if (initializer.type != AttributeInit::Type::Construct) {
       if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {
         (*fn)(owner);
@@ -443,10 +447,10 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
     if (!attr) {
       return false;
     }
-    Attribute::DataVariant data = attribute_init_to_data(attr->data_type(),
-                                                         get_domain_size(owner, attr->domain()),
-                                                         initializer,
-                                                         array_storage_required().contains(name));
+    GList data = attribute_init_to_list(attr->data_type(),
+                                        get_domain_size(owner, attr->domain()),
+                                        initializer,
+                                        array_storage_required().contains(name));
     attr->assign_data(std::move(data));
     if (initializer.type != AttributeInit::Type::Construct) {
       if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {

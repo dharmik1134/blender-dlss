@@ -122,10 +122,10 @@ static bool is_oidn_supported()
 static void node_draw_buttons(ui::Layout &layout, bContext * /*C*/, PointerRNA * /*ptr*/)
 {
 #ifndef WITH_OPENIMAGEDENOISE
-  layout.label(RPT_("Disabled. Built without OpenImageDenoise"), ICON_ERROR);
+  layout.label(RPT_("Disabled. Built without OpenImageDenoise"), ICON_STATUS_ERROR);
 #else
   if (!is_oidn_supported()) {
-    layout.label(RPT_("Disabled. Platform not supported"), ICON_ERROR);
+    layout.label(RPT_("Disabled. Platform not supported"), ICON_STATUS_ERROR);
   }
 #endif
 }
@@ -311,7 +311,7 @@ class DenoiseOperation : public NodeOperation {
     const CMPNodeDenoiseQuality node_quality = this->get_quality_mode();
 
     if (node_quality == CMP_NODE_DENOISE_QUALITY_SCENE) {
-      const eCompositorDenoiseQaulity scene_quality = context().get_denoise_quality();
+      const eCompositorDenoiseQuality scene_quality = context().get_denoise_quality();
       switch (scene_quality) {
 #    if OIDN_VERSION >= 20300
         case SCE_COMPOSITOR_DENOISE_FAST:

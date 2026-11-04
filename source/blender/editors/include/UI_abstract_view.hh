@@ -52,6 +52,13 @@ enum class ViewScrollDirection {
   DOWN,
 };
 
+enum class PageScrollDirection {
+  Up,
+  Down,
+  Top,
+  Bottom,
+};
+
 struct Layout;
 
 class AbstractView {
@@ -66,7 +73,7 @@ class AbstractView {
    * This fixed-size buffer is needed because that's what the rename button requires. In future we
    * may be able to bind the button to a `std::string` or similar.
    */
-  std::unique_ptr<std::array<char, MAX_NAME>> rename_buffer_;
+  std::unique_ptr<std::array<char, MAX_ID_NAME>> rename_buffer_;
   /* Search/filter string from the previous redraw, stored to detect changes. */
   std::string prev_filter_string_;
 
@@ -127,6 +134,19 @@ class AbstractView {
    * files, and potentially loaded from a file.
    */
   virtual void persistent_state_apply(const uiViewState &state);
+  /**
+   * Return true to preserve the active item over UI changes and file loading, for views that
+   * have no active item in the data they display. Views whose items implement
+   * #AbstractViewItem::should_be_active must not return true, so there is one source of truth.
+   *
+   * The active item is identified by its position in the order items were added, so items must
+   * be added in the order of the data they display (nested items aren't supported, asserted for
+   * tree views). The first item is active until one is activated and removing the active item
+   * activates the item that takes its place.
+   *
+   * Return false if there's no active item to preserve (default implementation).
+   */
+  virtual bool use_persistent_active_item() const;
 
   /**
    * Makes \a item valid for display in this view. Behavior is undefined for items not registered
@@ -164,6 +184,8 @@ class AbstractView {
   virtual AbstractViewItem *navigate_down(AbstractViewItem *from) = 0;
 
   virtual void scroll_active_into_view(bContext *C, bool scroll_active_to_center = false) = 0;
+
+  virtual void page_scroll(bContext *C, PageScrollDirection direction) = 0;
 
  protected:
   AbstractView() = default;

@@ -8,7 +8,7 @@
 #include <pxr/imaging/hio/imageRegistry.h>
 
 #include "BLI_fileops.hh"
-#include "BLI_listbase.hh"
+#include "BLI_listbase_iterator.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 
@@ -74,8 +74,7 @@ std::string cache_or_get_image_file(Main *bmain, Scene *scene, Image *image, Ima
     SNPRINTF(subfolder, "unpack_%p", image);
     for (ImagePackedFile &ipf : image->packedfiles) {
       char path[FILE_MAX];
-      BLI_path_join(
-          path, sizeof(path), dir_path.c_str(), subfolder, BLI_path_basename(ipf.filepath));
+      BLI_path_join(path, dir_path.c_str(), subfolder, BLI_path_basename(ipf.filepath));
       cached_path = BKE_packedfile_unpack_to_file(nullptr,
                                                   BKE_main_blendfile_path(bmain),
                                                   dir_path.c_str(),
