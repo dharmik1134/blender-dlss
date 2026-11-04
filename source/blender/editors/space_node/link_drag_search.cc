@@ -455,7 +455,6 @@ static ui::Block *create_search_popup_block(bContext *C, ARegion *region, void *
   ui::Button *but = uiDefSearchBut(block,
                                    storage.search,
                                    ICON_VIEWZOOM,
-                                   sizeof(storage.search),
                                    storage.in_out() == SOCK_OUT ? 10 : 10 - ui::searchbox_size_x(),
                                    0,
                                    ui::searchbox_size_x(),
@@ -467,8 +466,8 @@ static ui::Block *create_search_popup_block(bContext *C, ARegion *region, void *
                          nullptr,
                          link_drag_search_update_fn,
                          &storage,
-                         false,
                          link_drag_search_free_fn,
+                         nullptr,
                          link_drag_search_exec_fn,
                          nullptr);
   button_flag_enable(but, ui::BUT_ACTIVATE_ON_INIT);

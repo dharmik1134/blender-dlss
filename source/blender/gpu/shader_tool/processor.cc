@@ -273,8 +273,7 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
 
     parser.only_apply_mutations();
 
-    vector<string> visited_files;
-    scan_external_symbols(sources, symbols, visited_files);
+    scan_external_symbols(sources, symbols, metadata_.visited_files);
 
     parser.include_id = sources.include_id_get();
 
@@ -297,7 +296,6 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
     lower_noop_keywords_ast(parser);
     lower_trailing_comma_in_list_ast(parser);
     lower_assert_ast(parser, filename);
-    lower_this_keyword(parser);
     parser.apply_mutations();
 
     /* Lower string, assert, printf. */
@@ -1824,7 +1822,7 @@ void SourceProcessor::lower_noop_keywords(Parser &parser)
   parser().foreach_token(Static, [&](Token tok) {
     ScopeType scope_type = tok.scope().type();
     if (scope_type != ScopeType::Struct && scope_type != ScopeType::Preprocessor) {
-      if (tok.next() != Constexpr) {
+      if (tok.next() != TokenType::Constexpr) {
         parser.erase(tok);
       }
     }
@@ -1839,6 +1837,7 @@ void SourceProcessor::lower_noop_keywords(Parser &parser)
       report_error(tok, "Expecting colon ':' after access specifier");
     }
   };
+  parser().foreach_token(Protected, process_access);
   parser().foreach_token(Private, process_access);
   parser().foreach_token(Public, process_access);
 

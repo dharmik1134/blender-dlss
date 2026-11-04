@@ -176,7 +176,7 @@ static void grease_pencil_set_runtime_visibilities(ID &id_dst, GreasePencil &gre
   }
 }
 
-static void grease_pencil_initialize_drawing_user_counts_after_read(GreasePencil &grease_pencil)
+static void grease_pencil_initialize_drawing_user_counts(GreasePencil &grease_pencil)
 {
   using namespace blender::bke::greasepencil;
   const Array<int> user_counts = grease_pencil.count_frame_users_for_drawings();
@@ -232,6 +232,9 @@ static void grease_pencil_copy_data(Main * /*bmain*/,
   }
 
   grease_pencil_set_runtime_visibilities(*id_dst, *grease_pencil_dst);
+
+  /* Duplicating drawings does not copy over their user count. */
+  grease_pencil_initialize_drawing_user_counts(*grease_pencil_dst);
 }
 
 static void grease_pencil_free_data(ID *id)
@@ -339,11 +342,12 @@ static void grease_pencil_blend_read_data(BlendDataReader *reader, ID *id)
   /* Read layer tree. */
   read_layer_tree(*grease_pencil, reader);
   /* Initialize drawing user counts */
-  grease_pencil_initialize_drawing_user_counts_after_read(*grease_pencil);
+  grease_pencil_initialize_drawing_user_counts(*grease_pencil);
 
   CustomData_blend_read(
       reader, &grease_pencil->layers_data_legacy, grease_pencil->layers().size());
-  grease_pencil->attribute_storage.wrap().blend_read(*reader);
+  grease_pencil->attribute_storage.wrap().blend_read(
+      *reader, [&](const bke::AttrDomain /*domain*/) { return grease_pencil->layers().size(); });
 
   /* Read materials. */
   BLO_read_pointer_array_and_validate_size(
@@ -928,17 +932,12 @@ void Drawing::set_texture_matrices(Span<float4x2> matrices, const IndexMask &sel
 {
   CurvesGeometry &curves = this->strokes_for_write();
   MutableAttributeAccessor attributes = curves.attributes_for_write();
-  SpanAttributeWriter<float> uv_rotations = attributes.lookup_or_add_for_write_span<float>(
+  SpanAttributeWriter<float> uv_rotations = attributes.ensure_for_write_span<float>(
       "uv_rotation", AttrDomain::Curve);
-  SpanAttributeWriter<float2> uv_translations = attributes.lookup_or_add_for_write_span<float2>(
+  SpanAttributeWriter<float2> uv_translations = attributes.ensure_for_write_span<float2>(
       "uv_translation", AttrDomain::Curve);
-  SpanAttributeWriter<float2> uv_scales = attributes.lookup_or_add_for_write_span<float2>(
+  SpanAttributeWriter<float2> uv_scales = attributes.ensure_for_write_span<float2>(
       "uv_scale", AttrDomain::Curve, AttributeInitValue(float2(1.0f, 1.0f)));
-
-  if (!uv_rotations || !uv_translations || !uv_scales) {
-    /* FIXME: It might be better to ensure the attributes exist and are on the right domain. */
-    return;
-  }
 
   const OffsetIndices<int> points_by_curve = curves.points_by_curve();
   const Span<float3> positions = curves.positions();
@@ -2534,6 +2533,9 @@ void BKE_grease_pencil_nomain_to_grease_pencil(GreasePencil *grease_pencil_src,
 
   grease_pencil_dst->attribute_storage.wrap() = std::move(
       grease_pencil_src->attribute_storage.wrap());
+
+  /* Duplicating drawings does not copy over their user count. */
+  grease_pencil_initialize_drawing_user_counts(*grease_pencil_dst);
 
   DEG_id_tag_update(&grease_pencil_dst->id, ID_RECALC_GEOMETRY);
 
@@ -4298,12 +4300,10 @@ static void reorder_attribute_domain(bke::AttributeStorage &data,
     const CPPType &type = bke::attribute_type_to_cpp_type(attr.data_type());
     switch (attr.storage_type()) {
       case bke::AttrStorageType::Array: {
-        const auto &data = std::get<bke::Attribute::ArrayData>(attr.data());
-        auto new_data = bke::Attribute::ArrayData::from_constructed(type, new_by_old_map.size());
-        bke::attribute_math::gather(GSpan(type, data.data, data.size),
-                                    new_by_old_map,
-                                    GMutableSpan(type, new_data.data, new_data.size));
-        attr.assign_data(std::move(new_data));
+        GArray<> new_data(type, new_by_old_map.size());
+        array_utils::gather(
+            std::get<GSpan>(attr.data().values()), new_by_old_map, new_data.as_mutable_span());
+        attr.assign_data(bke::GList(std::move(new_data)));
         break;
       }
       case bke::AttrStorageType::Single: {
@@ -4600,22 +4600,19 @@ void GreasePencil::rename_node(Main &bmain,
 
     /* Update the layer name of the influence data of the modifiers. */
     for (ModifierData &md : object.modifiers) {
-      char *dst_layer_name = nullptr;
-      size_t dst_layer_name_maxncpy = 0;
+      MutableCStr dst_layer_name;
       /* LineArt doesn't use the `GreasePencilModifierInfluenceData` struct. */
       if (md.type == eModifierType_GreasePencilLineart) {
         auto *lmd = reinterpret_cast<GreasePencilLineartModifierData *>(&md);
-        dst_layer_name = lmd->target_layer;
-        dst_layer_name_maxncpy = sizeof(lmd->target_layer);
+        dst_layer_name = MutableCStr(lmd->target_layer);
       }
       else if (GreasePencilModifierInfluenceData *influence_data = influence_data_from_modifier(
                    &md))
       {
-        dst_layer_name = influence_data->layer_name;
-        dst_layer_name_maxncpy = sizeof(influence_data->layer_name);
+        dst_layer_name = MutableCStr(influence_data->layer_name);
       }
-      if (dst_layer_name && STREQ(dst_layer_name, old_name.c_str())) {
-        BLI_strncpy(dst_layer_name, node.name().c_str(), dst_layer_name_maxncpy);
+      if (!dst_layer_name.is_empty() && STREQ(dst_layer_name.data(), old_name.c_str())) {
+        STRNCPY(dst_layer_name, node.name().c_str());
       }
     }
   }
@@ -4632,18 +4629,19 @@ static void shrink_attribute_storage(bke::AttributeStorage &storage,
     const CPPType &type = bke::attribute_type_to_cpp_type(attr.data_type());
     switch (attr.storage_type()) {
       case bke::AttrStorageType::Array: {
-        const auto &data = std::get<bke::Attribute::ArrayData>(attr.data());
+        const GSpan data = std::get<GSpan>(attr.data().values());
 
-        auto new_data = bke::Attribute::ArrayData::from_uninitialized(type, size - 1);
-        type.copy_construct_n(data.data, new_data.data, range_before.size());
-        type.copy_construct_n(POINTER_OFFSET(data.data, type.size * range_after.start()),
-                              POINTER_OFFSET(new_data.data, type.size * index_to_remove),
+        GArray<> new_data(type, size - 1, NoInitialization());
+        type.copy_construct_n(data.data(), new_data.data(), range_before.size());
+        type.copy_construct_n(POINTER_OFFSET(data.data(), type.size * range_after.start()),
+                              POINTER_OFFSET(new_data.data(), type.size * index_to_remove),
                               range_after.size());
 
-        attr.assign_data(std::move(new_data));
+        attr.assign_data(bke::GList(std::move(new_data)));
         break;
       }
       case bke::AttrStorageType::Single: {
+        attr.data().resize(size - 1);
         break;
       }
     }
