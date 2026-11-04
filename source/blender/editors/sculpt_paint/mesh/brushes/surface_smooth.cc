@@ -438,7 +438,8 @@ void do_surface_smooth_brush(const Depsgraph &depsgraph,
   const float4x4 mat = cube_tip_init(object, brush);
 
   if (ss.cache->surface_smooth_laplacian_disp.is_empty()) {
-    BLI_assert_msg(stroke_is_first_brush_step(*ss.cache),
+    BLI_assert_msg(stroke_is_first_brush_step(*ss.cache) ||
+                       BKE_brush_has_cube_tip(&brush, PaintMode::Sculpt),
                    "Should only be allocated on the first step");
     ss.cache->surface_smooth_laplacian_disp = Array<float3>(vertex_count_get(object), float3(0));
   }
