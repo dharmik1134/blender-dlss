@@ -658,8 +658,8 @@ static void do_brush_action(const Depsgraph &depsgraph,
                                          mode_data->image_data->image_user_get();
   ImageData *mask_data = !is_mask_brush && use_stencil_mask ? mode_data->mask_data.get() : nullptr;
 
-  /* TODO: Move this to test_start? */
   bke::pbvh::build_pixels(depsgraph, ob, *image, image_user);
+
   const IndexMask node_mask = gather_brush_nodes(ob, brush, memory, node_fully_masked_or_hidden);
 
   /* Only act if some verts are inside the brush area. */
