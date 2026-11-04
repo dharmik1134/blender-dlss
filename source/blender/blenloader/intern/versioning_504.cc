@@ -107,7 +107,7 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   }
 
   /* Brush-level rake is enabled by default, and the random angle defaults to a full turn. */
-  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 5)) {
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
     for (Brush &brush : bmain->brushes) {
       brush.brush_tip_flags |= BRUSH_TIP_RAKE;
       brush.random_angle = 2.0f * float(M_PI);
