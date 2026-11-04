@@ -302,6 +302,24 @@ BlobReadSharing::~BlobReadSharing()
   }
 }
 
+void BlobReadSharing::free_unused()
+{
+  Vector<const ImplicitSharingInfo *> sharing_infos;
+  {
+    std::lock_guard lock{mutex_};
+    runtime_by_stored_.remove_if([&](const auto &item) {
+      if (item.value.sharing_info->strong_users() != 1) {
+        return false;
+      }
+      sharing_infos.append(item.value.sharing_info);
+      return true;
+    });
+  }
+  for (const ImplicitSharingInfo *sharing_info : sharing_infos) {
+    sharing_info->remove_user_and_delete_if_last();
+  }
+}
+
 DictionaryValuePtr BlobWriteSharing::write_implicitly_shared(
     const ImplicitSharingInfo *sharing_info, FunctionRef<DictionaryValuePtr()> write_fn)
 {

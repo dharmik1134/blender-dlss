@@ -948,6 +948,53 @@ static BakeFrameIndices get_bake_frame_indices(
   return frame_indices;
 }
 
+/** Keep a small window of disk-backed frames around the current evaluation time. */
+static void free_unused_disk_bake_frames(bake::ModifierCache &modifier_cache,
+                                         const SubFrame current_frame)
+{
+  Vector<bake::BakeValues> values_to_free;
+  {
+    std::lock_guard lock{modifier_cache.mutex};
+    auto free_frames = [&](bake::NodeBakeCache &bake_cache) {
+      if (!bake_cache.blobs_dir || bake_cache.memory_blob_reader || bake_cache.frames.is_empty()) {
+        return;
+      }
+      const BakeFrameIndices indices = get_bake_frame_indices(bake_cache.frames, current_frame);
+      const int center = indices.current.value_or(indices.prev.value_or(0));
+      for (const int i : bake_cache.frames.index_range()) {
+        if (i >= center - 1 && i <= center + 1) {
+          continue;
+        }
+        bake::FrameCache &frame = *bake_cache.frames[i];
+        if (frame.meta_data_source && !frame.values.is_empty()) {
+          values_to_free.append(std::exchange(frame.values, {}));
+        }
+      }
+    };
+    for (const auto &node_cache : modifier_cache.simulation_cache_by_id.values()) {
+      free_frames(node_cache->bake);
+    }
+    for (const auto &node_cache : modifier_cache.bake_cache_by_id.values()) {
+      free_frames(node_cache->bake);
+    }
+  }
+  /* Volume grids can be freed in parallel, so do this outside the modifier cache lock. */
+  values_to_free.clear();
+
+  std::lock_guard lock{modifier_cache.mutex};
+  auto free_buffers = [](bake::NodeBakeCache &bake_cache) {
+    if (bake_cache.blobs_dir && !bake_cache.memory_blob_reader && bake_cache.blob_sharing) {
+      bake_cache.blob_sharing->free_unused();
+    }
+  };
+  for (const auto &node_cache : modifier_cache.simulation_cache_by_id.values()) {
+    free_buffers(node_cache->bake);
+  }
+  for (const auto &node_cache : modifier_cache.bake_cache_by_id.values()) {
+    free_buffers(node_cache->bake);
+  }
+}
+
 static void ensure_bake_loaded(bake::NodeBakeCache &bake_cache, bake::FrameCache &frame_cache)
 {
   if (!frame_cache.values.is_empty()) {
@@ -1811,6 +1858,10 @@ static void modifyGeometry(ModifierData *md,
 
   geometry_set = nodes::execute_geometry_nodes_on_geometry(
       tree, properties_ptr, modifier_compute_context, call_data, std::move(geometry_set));
+
+  if (nmd->runtime->cache) {
+    free_unused_disk_bake_frames(*nmd->runtime->cache, SubFrame{DEG_get_ctime(ctx->depsgraph)});
+  }
 
   if (logging_enabled(ctx)) {
     nmd_orig->runtime->eval_log = std::move(eval_log);

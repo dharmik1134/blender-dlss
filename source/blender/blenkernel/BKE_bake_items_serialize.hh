@@ -154,6 +154,9 @@ class BlobReadSharing : NonCopyable, NonMovable {
  public:
   ~BlobReadSharing();
 
+  /** Release cached buffers that are no longer used by any loaded frame. */
+  void free_unused();
+
   /**
    * Check if the data identified by `io_data` has been read before or load it now.
    * \return Shared ownership to the read data, or none if there was an error.
