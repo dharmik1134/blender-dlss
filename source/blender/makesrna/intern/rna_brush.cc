@@ -760,17 +760,6 @@ static void rna_Brush_secondary_tex_update(bContext *C, PointerRNA *ptr)
   rna_Brush_update(bmain, scene, ptr);
 }
 
-static void rna_Brush_rake_update(bContext *C, PointerRNA *ptr)
-{
-  Brush *br = static_cast<Brush *>(ptr->data);
-  /* Keep the texture level rake in sync with the brush tip rake. */
-  SET_FLAG_FROM_TEST(
-      br->mtex.brush_angle_mode, br->brush_tip_flags & BRUSH_TIP_RAKE, MTEX_ANGLE_RAKE);
-  SET_FLAG_FROM_TEST(
-      br->mask_mtex.brush_angle_mode, br->brush_tip_flags & BRUSH_TIP_RAKE, MTEX_ANGLE_RAKE);
-  rna_Brush_update(CTX_data_main(C), CTX_data_scene(C), ptr);
-}
-
 static void rna_Brush_size_update(Main *bmain, Scene *scene, PointerRNA *ptr)
 {
   bke::paint::invalidate_overlay_all(*scene);
@@ -1227,22 +1216,28 @@ static void rna_def_brush_texture_slot(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Rake", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.use_rake", 504, 600);
 
   prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "brush_angle_mode", MTEX_ANGLE_RANDOM);
   RNA_def_property_ui_text(prop, "Random", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.use_random", 504, 600);
 
   prop = RNA_def_property(srna, "random_angle", PROP_FLOAT, PROP_ANGLE);
   RNA_def_property_range(prop, 0, M_PI * 2);
   RNA_def_property_ui_text(prop, "Random Angle", "Brush texture random angle");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
   RNA_def_property_update(prop, 0, "rna_TextureSlot_update");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush.random_angle", 504, 600);
 
   TEXTURE_CAPABILITY(has_texture_angle_source, "Has Texture Angle Source");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush tip rake", 504, 600);
   TEXTURE_CAPABILITY(has_random_texture_angle, "Has Random Texture Angle");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush tip random angle", 504, 600);
   TEXTURE_CAPABILITY(has_texture_angle, "Has Texture Angle Source");
+  RNA_def_property_deprecated(prop, "Deprecated, use brush tip angle", 504, 600);
 
 #  undef TEXTURE_CAPABILITY
 }
@@ -4029,7 +4024,7 @@ static void rna_def_brush(BlenderRNA *brna)
   RNA_def_property_boolean_sdna(prop, nullptr, "brush_tip_flags", BRUSH_TIP_RAKE);
   RNA_def_property_ui_text(prop, "Rake", "");
   RNA_def_property_flag(prop, PROP_CONTEXT_UPDATE);
-  RNA_def_property_update(prop, 0, "rna_Brush_rake_update");
+  RNA_def_property_update(prop, 0, "rna_Brush_update");
 
   prop = RNA_def_property(srna, "use_random", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "brush_tip_flags", BRUSH_TIP_RANDOM);
