@@ -379,7 +379,7 @@ shader node_open_pbr_spec_bsdf(float BaseWeight = 1.0,
   float fuzz_roughness = saturate(FuzzRoughness);
   /* Emission */
   float emission_luminance = max(EmissionLuminance, 0.0);
-  color emission_color = max(EmissionColor, color(0.0));
+  color emission_color = saturate(EmissionColor);
   /* Thin film. */
   ThinFilm thin_film;
   thin_film.weight = saturate(ThinFilmWeight);

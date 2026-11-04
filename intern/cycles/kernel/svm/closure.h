@@ -370,7 +370,7 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
   }
 
   /* Emission (attenuated by sheen and coat) */
-  const float emission_luminance = stack_load(stack, data.emission_luminance);
+  const float emission_luminance = fmaxf(stack_load(stack, data.emission_luminance), 0.0f);
   const float3 emission_color = saturate(stack_load(stack, data.emission_color));
   const float3 emission = emission_color * emission_luminance;
   if (!is_zero(emission)) {
@@ -708,7 +708,8 @@ ccl_device
       const float3 weighted_base_color = saturate(stack_load(stack, data.base_color)) *
                                          base_weight;
       const float base_metalness = saturatef(stack_load(stack, data.base_metalness));
-      const float base_diffuse_roughness = stack_load(stack, data.base_diffuse_roughness);
+      const float base_diffuse_roughness = saturatef(
+          stack_load(stack, data.base_diffuse_roughness));
 
       const float specular_weight = max(stack_load(stack, data.specular_weight), 0.0f);
       const Spectrum specular_color = rgb_to_spectrum(
