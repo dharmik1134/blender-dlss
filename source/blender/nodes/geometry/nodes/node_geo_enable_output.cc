@@ -144,11 +144,14 @@ static const bNodeSocket *get_passthrough_socket(const bNodeSocket &query_input)
   return nullptr;
 }
 
-static bool is_linked_to_group_output(const bNodeSocket &value_output_socket)
+/* Check that all links lead to a group output, optionally through switch nodes, and that at least
+ * one group output is reached. */
+static bool is_only_linked_to_group_output(const bNodeSocket &value_output_socket)
 {
   Stack<const bNodeSocket *> outputs_to_check;
   outputs_to_check.push(&value_output_socket);
   Set<const bNodeSocket *> visited_sockets;
+  bool found_group_output = false;
 
   while (!outputs_to_check.is_empty()) {
     const bNodeSocket &output_socket = *outputs_to_check.pop();
@@ -158,17 +161,22 @@ static bool is_linked_to_group_output(const bNodeSocket &value_output_socket)
     for (const bNodeSocket *target_socket : output_socket.logically_linked_sockets()) {
       const bNode &target_node = target_socket->owner_node();
       if (target_node.is_group_output()) {
-        return true;
+        found_group_output = true;
+        continue;
+      }
+      if (target_node.is_reroute()) {
+        /* Reroute targets are already included in the logically linked sockets. */
+        continue;
       }
       const bNodeSocket *passthrough_socket = get_passthrough_socket(*target_socket);
       if (!passthrough_socket) {
-        continue;
+        return false;
       }
       BLI_assert(passthrough_socket->is_output());
       outputs_to_check.push(passthrough_socket);
     }
   }
-  return false;
+  return found_group_output;
 }
 
 static void node_extra_info(NodeExtraInfoParams &params)
@@ -178,7 +186,7 @@ static void node_extra_info(NodeExtraInfoParams &params)
   if (!output_socket.is_directly_linked()) {
     return;
   }
-  if (!is_linked_to_group_output(output_socket)) {
+  if (!is_only_linked_to_group_output(output_socket)) {
     NodeExtraInfoRow row;
     row.text = RPT_("Invalid Output Link");
     row.tooltip = TIP_(
