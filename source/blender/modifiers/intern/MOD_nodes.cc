@@ -972,7 +972,9 @@ static void free_unused_disk_bake_frames(bake::ModifierCache &modifier_cache,
       }
     };
     for (const auto &node_cache : modifier_cache.simulation_cache_by_id.values()) {
-      free_frames(node_cache->bake);
+      if (node_cache->cache_status == bake::CacheStatus::Baked) {
+        free_frames(node_cache->bake);
+      }
     }
     for (const auto &node_cache : modifier_cache.bake_cache_by_id.values()) {
       free_frames(node_cache->bake);
@@ -1232,7 +1234,7 @@ class NodesModifierSimulationParams : public nodes::GeoNodesSimulationParams {
 
     if (!modifier_cache_->requested_bakes.contains(zone_id)) {
       /* Try load baked data. */
-      if (!node_cache.bake.failed_finding_bake) {
+      if (node_cache.bake.frames.is_empty() && !node_cache.bake.failed_finding_bake) {
         if (node_cache.cache_status != bake::CacheStatus::Baked) {
           if (try_find_baked_data(bake, node_cache.bake, *bmain_, *ctx_.object, nmd_, zone_id)) {
             node_cache.cache_status = bake::CacheStatus::Baked;
