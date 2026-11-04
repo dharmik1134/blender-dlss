@@ -314,7 +314,14 @@ USDPrimReader *USDStageReader::create_reader_for_cache(const pxr::UsdPrim &prim)
     return new USDPointInstancerReader(prim, params_, settings_);
   }
 
-  /* The `UsdGeomImageable` check must be done last. */
+  /* Special case dome lights since they are outside the typical Xform/Geom reader hierarchy but
+   * are still considered imageable by USD. These do not support any form of cache reader. */
+  if (prim.IsA<pxr::UsdLuxDomeLight>() || prim.IsA<pxr::UsdLuxDomeLight_1>()) {
+    return nullptr;
+  }
+
+  /* The generic `UsdGeomImageable` check must be done last. If the USD prim is imageable, and
+   * doesn't need a type-specific reader, then the USDXformReader can be used. */
   if (prim.IsA<pxr::UsdGeomImageable>()) {
     return new USDXformReader(prim, params_, settings_);
   }
