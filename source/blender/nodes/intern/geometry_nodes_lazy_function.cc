@@ -538,12 +538,54 @@ static void execute_multi_function_on_value_variant__field(
   return true;
 }
 
+/**
+ * Convert a value from a dynamic socket to the given (possibly also dynamic) socket type. The
+ * value is passed through unchanged if its type already matches. Returns #std::nullopt if the
+ * value is empty or its type can't be converted.
+ */
+static std::optional<SocketValueVariant> convert_dynamic_socket_value(
+    SocketValueVariant value, const bke::bNodeSocketType &to_type)
+{
+  if (to_type.type == SOCK_DYNAMIC) {
+    return value;
+  }
+  const CPPType *from_cpp_type = value.base_type();
+  const CPPType *to_cpp_type = to_type.base_cpp_type;
+  if (!from_cpp_type || !to_cpp_type) {
+    return std::nullopt;
+  }
+  if (*from_cpp_type == *to_cpp_type) {
+    return value;
+  }
+  const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
+  if (!conversions.is_convertible(*from_cpp_type, *to_cpp_type)) {
+    return std::nullopt;
+  }
+  const MultiFunction &multi_fn = *conversions.get_conversion_multi_function(
+      mf::DataType::ForSingle(*from_cpp_type), mf::DataType::ForSingle(*to_cpp_type));
+  SocketValueVariant output_value;
+  std::string error_message;
+  if (!execute_multi_function_on_value_variant(
+          multi_fn, {&value}, {&output_value}, nullptr, error_message))
+  {
+    return std::nullopt;
+  }
+  return output_value;
+}
+
 std::optional<SocketValueVariant> implicitly_convert_socket_value(
     const bke::bNodeSocketType &from_type,
     const SocketValueVariant &from_value,
     const bke::bNodeSocketType &to_type)
 {
   if (from_type.type == to_type.type) {
+    return from_value;
+  }
+  if (from_type.type == SOCK_DYNAMIC) {
+    return convert_dynamic_socket_value(from_value, to_type);
+  }
+  if (to_type.type == SOCK_DYNAMIC) {
+    /* Dynamic sockets accept values of any type. */
     return from_value;
   }
   const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
@@ -599,6 +641,36 @@ class LazyFunctionForImplicitConversion : public LazyFunction {
   }
 };
 
+/**
+ * Converts a value coming from a dynamic socket to a static type. Since the type of the value is
+ * only known at run-time, the conversion is decided for every value.
+ */
+class LazyFunctionForDynamicConversion : public LazyFunction {
+ private:
+  const bke::bNodeSocketType &dst_type_;
+
+ public:
+  LazyFunctionForDynamicConversion(const bke::bNodeSocketType &dst_type) : dst_type_(dst_type)
+  {
+    debug_name_ = "Convert Dynamic";
+    inputs_.append_as("From", CPPType::get<SocketValueVariant>());
+    outputs_.append_as("To", CPPType::get<SocketValueVariant>());
+  }
+
+  void execute_impl(lf::Params &params, const lf::Context & /*context*/) const override
+  {
+    SocketValueVariant from_value = params.extract_input<SocketValueVariant>(0);
+    if (std::optional<SocketValueVariant> to_value = convert_dynamic_socket_value(
+            std::move(from_value), dst_type_))
+    {
+      params.set_output(0, std::move(*to_value));
+      return;
+    }
+    construct_socket_default_value(dst_type_, params.get_output_data_ptr(0));
+    params.output_set(0);
+  }
+};
+
 const LazyFunction *build_implicit_conversion_lazy_function(const bke::bNodeSocketType &from_type,
                                                             const bke::bNodeSocketType &to_type,
                                                             ResourceScope &scope)
@@ -606,8 +678,12 @@ const LazyFunction *build_implicit_conversion_lazy_function(const bke::bNodeSock
   if (!from_type.geometry_nodes_default_value || !to_type.geometry_nodes_default_value) {
     return nullptr;
   }
-  if (from_type.type == to_type.type) {
+  if (from_type.type == to_type.type || to_type.type == SOCK_DYNAMIC) {
+    /* Dynamic sockets accept values of any type. */
     return &scope.construct<LazyFunctionForRerouteNode>();
+  }
+  if (from_type.type == SOCK_DYNAMIC) {
+    return &scope.construct<LazyFunctionForDynamicConversion>(to_type);
   }
   const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
   const CPPType &from_base_type = *from_type.base_cpp_type;
@@ -3921,7 +3997,7 @@ struct GeometryNodesLazyFunctionBuilder {
                                                         const bke::bNodeSocketType &to_typeinfo,
                                                         lf::Graph &lf_graph)
   {
-    if (from_typeinfo.type == to_typeinfo.type) {
+    if (from_typeinfo.type == to_typeinfo.type || to_typeinfo.type == SOCK_DYNAMIC) {
       return &from_socket;
     }
     if (const LazyFunction *conversion_fn = build_implicit_conversion_lazy_function(

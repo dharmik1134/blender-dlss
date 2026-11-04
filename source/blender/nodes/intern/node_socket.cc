@@ -823,6 +823,15 @@ static bke::bNodeSocketType *make_socket_type_virtual()
 static bke::bNodeSocketType *make_socket_type_dynamic()
 {
   bke::bNodeSocketType *socket_type = make_standard_socket_type(SOCK_DYNAMIC, PROP_NONE);
+  /* There is no #base_cpp_type because the type is only known at run-time. The default value is
+   * an empty variant, which is converted to the default value of the target socket type when it is
+   * passed to a socket with a static type. */
+  socket_type->get_geometry_nodes_cpp_value = [](const void * /*socket_value*/) {
+    return SocketValueVariant();
+  };
+  static SocketValueVariant default_value;
+  socket_type->geometry_nodes_default_value = &default_value;
+
   return socket_type;
 }
 

@@ -518,6 +518,25 @@ void *SocketValueVariant::allocate_single(const CPPType &type)
   return SocketValueVariant::allocate(type, value_);
 }
 
+const CPPType *SocketValueVariant::base_type() const
+{
+  if (!value_.has_value()) {
+    return nullptr;
+  }
+  if (const GField *field = this->get_if<GField>()) {
+    return &field->cpp_type();
+  }
+  if (const GListPtr *list = this->get_if<GListPtr>()) {
+    return *list ? &(*list)->cpp_type() : nullptr;
+  }
+#ifdef WITH_OPENVDB
+  if (const GVolumeGrid *grid = this->get_if<GVolumeGrid>()) {
+    return *grid ? (*grid)->cpp_type() : nullptr;
+  }
+#endif
+  return this->get().type();
+}
+
 bool SocketValueVariant::is_context_dependent_field() const
 {
   const fn::GField *field = this->get_if<fn::GField>();

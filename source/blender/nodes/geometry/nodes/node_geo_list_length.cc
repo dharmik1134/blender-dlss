@@ -9,53 +9,14 @@
 
 #include "RNA_enum_types.hh"
 
-#include "UI_interface_layout.hh"
-#include "UI_resources.hh"
-
 #include "node_geometry_util.hh"
 
 namespace blender::nodes::node_geo_list_length_cc {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  const bNode *node = b.node_or_null();
-
-  if (node != nullptr) {
-    const eNodeSocketDatatype type = eNodeSocketDatatype(node->custom1);
-    b.add_input(type, "List"_ustr).structure_type(StructureType::List).hide_value();
-  }
-
+  b.add_input<decl::Dynamic>("List"_ustr).structure_type(StructureType::List).hide_value();
   b.add_output<decl::Int>("Length"_ustr);
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
-class SocketSearchOp {
- public:
-  UString socket_name;
-  eNodeSocketDatatype socket_type;
-  void operator()(LinkSearchOpParams &params)
-  {
-    bNode &node = params.add_node("GeometryNodeListLength"_ustr);
-    node.custom1 = socket_type;
-    params.update_and_connect_available_socket(node, socket_name);
-  }
-};
-
-static void node_gather_link_searches(GatherLinkSearchOpParams &params)
-{
-  const eNodeSocketDatatype socket_type = params.other_socket().type;
-  if (params.in_out() == SOCK_IN) {
-    params.add_item(IFACE_("List"), SocketSearchOp{"List"_ustr, socket_type});
-  }
-  else {
-    if (params.node_tree().typeinfo->validate_link(socket_type, SOCK_INT)) {
-      params.add_item(IFACE_("Length"), SocketSearchOp{"Length"_ustr, SOCK_INT});
-    }
-  }
 }
 
 static void node_geo_exec(GeoNodeExecParams params)
@@ -99,8 +60,6 @@ static void node_register()
   ntype.nclass = NODE_CLASS_CONVERTER;
   ntype.geometry_node_execute = node_geo_exec;
   ntype.declare = node_declare;
-  ntype.draw_buttons = node_layout;
-  ntype.gather_link_search_ops = node_gather_link_searches;
   bke::node_register_type(ntype);
   node_rna(ntype.rna_ext.srna);
 }

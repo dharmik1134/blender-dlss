@@ -263,7 +263,7 @@ class SocketTooltipBuilder {
 
   [[nodiscard]] bool build_tooltip_value_from_tree_log(eval_log::NodeTreeLog &tree_log)
   {
-    if (socket_.typeinfo->base_cpp_type == nullptr) {
+    if (socket_.typeinfo->base_cpp_type == nullptr && socket_.type != SOCK_DYNAMIC) {
       return false;
     }
     tree_log.ensure_socket_values();
@@ -561,7 +561,10 @@ class SocketTooltipBuilder {
       return;
     }
 
-    const CPPType &socket_base_cpp_type = *socket_.typeinfo->base_cpp_type;
+    /* Dynamic sockets don't have a static type, so the value is displayed as is. */
+    const CPPType &socket_base_cpp_type = socket_.typeinfo->base_cpp_type ?
+                                              *socket_.typeinfo->base_cpp_type :
+                                              value_type;
     const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
     if (value_type != socket_base_cpp_type) {
       if (!conversions.is_convertible(value_type, socket_base_cpp_type)) {

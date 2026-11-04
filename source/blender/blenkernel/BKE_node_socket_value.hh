@@ -184,6 +184,13 @@ class SocketValueVariant {
   GMutablePointer get();
 
   /**
+   * Get the type of the individual values in the stored value. For example, this is `float` for a
+   * single float, a float field, a list of floats and a float volume grid. Returns null if the
+   * variant is empty or if the type is unknown.
+   */
+  const CPPType *base_type() const;
+
+  /**
    * If true, the stored value cannot be converted to a single value without loss of information.
    */
   bool is_context_dependent_field() const;
