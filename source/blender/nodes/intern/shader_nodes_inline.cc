@@ -1549,7 +1549,10 @@ class ShaderNodesInliner {
     const std::optional<PrimitiveSocketValue> primitive_show = show_value->to_primitive(
         *show_input_socket->typeinfo);
     if (!primitive_show) {
-      this->report_required_constant_input_or_backtrack(
+      /* Don't use #report_required_constant_input_or_backtrack here because we don't want to break
+       * a preserved repeat zone just because of a warning node. This could cause significant
+       * slowdowns even if the warning is not triggered. */
+      this->report_error(
           node, TIP_("Warnings only work when inputs are constant values"), NodeWarningType::Info);
       this->store_socket_value_fallback(socket);
       return;
@@ -1575,10 +1578,9 @@ class ShaderNodesInliner {
         }
       }
       else {
-        this->report_required_constant_input_or_backtrack(
-            node,
-            TIP_("Warnings only work when inputs are constant values"),
-            NodeWarningType::Info);
+        this->report_error(node,
+                           TIP_("Warnings only work when inputs are constant values"),
+                           NodeWarningType::Info);
       }
     }
     this->forward_value_or_schedule(socket, show_input_socket);
@@ -2004,10 +2006,8 @@ class ShaderNodesInliner {
    * obvious that the issue is in fact in the original tree (and then this function will be called
    * again and the error is actually reported).
    */
-  void report_required_constant_input_or_backtrack(
-      const NodeInContext node,
-      const StringRef message,
-      const NodeWarningType type = NodeWarningType::Error)
+  void report_required_constant_input_or_backtrack(const NodeInContext node,
+                                                   const StringRef message)
   {
     /* Before reporting an error, attempt to inline a surrounding repeat zone. */
     for (const ComputeContext *ctx = node.context; ctx; ctx = ctx->parent()) {
@@ -2019,7 +2019,7 @@ class ShaderNodesInliner {
         }
       }
     }
-    this->report_error(node, message, type);
+    this->report_error(node, message, NodeWarningType::Error);
   }
 
   /**
