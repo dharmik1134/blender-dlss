@@ -1994,11 +1994,6 @@ static float paint_rake_rotation_spacing(const Paint & /*paint*/,
   }
 }
 
-static bool mtex_rake_rotation_active(const MTex &mtex)
-{
-  return mtex.tex && mtex.brush_angle_mode & MTEX_ANGLE_RAKE;
-}
-
 static bool tip_rake_rotation_active(const Brush &brush)
 {
   return brush.brush_tip_flags & BRUSH_TIP_RAKE;
@@ -2007,21 +2002,14 @@ static bool tip_rake_rotation_active(const Brush &brush)
 void BKE_paint_update_brush_rake_rotation(Paint &paint, const Brush &brush, float rotation)
 {
   bke::PaintRuntime &paint_runtime = *paint.runtime;
-  paint_runtime.brush_tip_rotation = tip_rake_rotation_active(brush) ? rotation : 0;
-
-  paint_runtime.brush_texture_rotation = mtex_rake_rotation_active(brush.mtex) ?
-                                             rotation :
-                                             paint_runtime.brush_tip_rotation;
-
-  paint_runtime.brush_texture_rotation_sec = mtex_rake_rotation_active(brush.mask_mtex) ?
-                                                 rotation :
-                                                 paint_runtime.brush_tip_rotation;
+  paint_runtime.brush_tip_rotation = tip_rake_rotation_active(brush) ? rotation : 0.0f;
+  paint_runtime.brush_texture_rotation = paint_runtime.brush_tip_rotation;
+  paint_runtime.brush_texture_rotation_sec = paint_runtime.brush_tip_rotation;
 }
 
 static bool paint_rake_rotation_active(const Brush &brush)
 {
-  return mtex_rake_rotation_active(brush.mtex) || mtex_rake_rotation_active(brush.mask_mtex) ||
-         tip_rake_rotation_active(brush);
+  return tip_rake_rotation_active(brush);
 }
 
 bool BKE_paint_calculate_rake_rotation(

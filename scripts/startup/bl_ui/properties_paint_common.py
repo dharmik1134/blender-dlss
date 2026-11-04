@@ -772,13 +772,6 @@ class ShapePanel(BrushPanel):
                 layout.prop(brush, "tip_roundness")
                 layout.prop(brush, "tip_scale_x")
                 layout.separator()
-
-            if brush.sculpt_capabilities.supports_rake:
-                layout.prop(brush, "use_rake", text="Rake")
-                layout.prop(brush, "use_random", text="Random")
-                if brush.use_random:
-                    layout.prop(brush, "random_angle", text="Random Angle")
-                layout.separator()
         elif mode == 'PAINT_TEXTURE' and experimental_texture_paint_enabled:
             # TODO: Update this once the "capabilities" block has been updated
             row = layout.row(align=True)
@@ -795,6 +788,9 @@ class ShapePanel(BrushPanel):
                     custom_curve_name="curve_hardness",
                 )
             layout.separator()
+
+        if supports_rake_controls(mode, brush):
+            brush_rake_settings(layout, brush)
 
         layout.use_property_split = False
         col = layout.column(align=True)
@@ -919,6 +915,10 @@ def brush_settings(layout, context, brush, popover=False):
 
     ### Draw simple settings unique to each paint mode. ###
     brush_shared_settings(layout, context, brush, popover)
+
+    # Modes without a shape panel have nowhere else to show rake, so expose it here.
+    if not supports_shape_panel(mode) and supports_rake_controls(mode, brush):
+        brush_rake_settings(layout, brush)
 
     # Sculpt Mode #
     if mode == 'SCULPT':
@@ -1691,22 +1691,6 @@ def brush_texture_settings(layout, brush, sculpt):
     if tex_slot.has_texture_angle:
         col = layout.column()
         col.prop(tex_slot, "angle", text="Angle")
-        if tex_slot.has_texture_angle_source:
-            sub = col.column()
-            # Driven by the brush tip rake when that is enabled.
-            sub.active = not brush.use_rake
-            sub.prop(tex_slot, "use_rake", text="Rake")
-
-            if brush.brush_capabilities.has_random_texture_angle and tex_slot.has_random_texture_angle:
-                if sculpt:
-                    if brush.sculpt_capabilities.has_random_texture_angle:
-                        col.prop(tex_slot, "use_random", text="Random")
-                        if tex_slot.use_random:
-                            col.prop(tex_slot, "random_angle", text="Random Angle")
-                else:
-                    col.prop(tex_slot, "use_random", text="Random")
-                    if tex_slot.use_random:
-                        col.prop(tex_slot, "random_angle", text="Random Angle")
 
     # scale and offset
     layout.prop(tex_slot, "offset")
@@ -1742,16 +1726,6 @@ def brush_mask_texture_settings(layout, brush):
     if mask_tex_slot.has_texture_angle:
         col = layout.column()
         col.prop(mask_tex_slot, "angle", text="Angle")
-        if mask_tex_slot.has_texture_angle_source:
-            sub = col.column()
-            # Driven by the brush tip rake when that is enabled.
-            sub.active = not brush.use_rake
-            sub.prop(mask_tex_slot, "use_rake", text="Rake")
-
-            if brush.brush_capabilities.has_random_texture_angle and mask_tex_slot.has_random_texture_angle:
-                col.prop(mask_tex_slot, "use_random", text="Random")
-                if mask_tex_slot.use_random:
-                    col.prop(mask_tex_slot, "random_angle", text="Random Angle")
 
     # scale and offset
     col.prop(mask_tex_slot, "offset")
@@ -2181,6 +2155,19 @@ def brush_basic_grease_pencil_vertex_settings(layout, context, brush, *, compact
             row.prop_enum(gp_settings, "vertex_mode", 'BOTH', text="", icon='GP_DRAW_BOTH')
         else:
             layout.prop(gp_settings, "vertex_mode", text="Stroke Mode")
+
+
+def supports_rake_controls(mode, brush):
+    return (mode in {'PAINT_VERTEX', 'PAINT_TEXTURE', 'PAINT_2D'} or
+            (mode == 'SCULPT' and brush.sculpt_capabilities.supports_rake))
+
+
+def brush_rake_settings(layout, brush):
+    layout.prop(brush, "use_rake", text="Rake")
+    layout.prop(brush, "use_random", text="Random")
+    if brush.use_random:
+        layout.prop(brush, "random_angle", text="Random Angle")
+    layout.separator()
 
 
 def supports_shape_panel(mode):
