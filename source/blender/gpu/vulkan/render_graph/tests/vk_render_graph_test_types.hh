@@ -29,13 +29,10 @@ class CommandBufferLog : public VKCommandBufferInterface {
   bool is_recording_ = false;
 
  public:
-  CommandBufferLog(Vector<std::string> &log,
-                   bool use_dynamic_rendering_local_read_ = true,
-                   bool use_unified_image_layouts_ = false)
+  CommandBufferLog(Vector<std::string> &log, bool use_dynamic_rendering_local_read_ = true)
       : log_(log)
   {
     use_dynamic_rendering_local_read = use_dynamic_rendering_local_read_;
-    use_unified_image_layouts = use_unified_image_layouts_;
   }
   virtual ~CommandBufferLog() {}
 
@@ -629,6 +626,7 @@ static inline void submit(std::unique_ptr<VKRenderGraph> &render_graph,
   command_builder.record_commands(*render_graph, *command_buffer, node_handles);
   command_buffer->end_recording();
 
+  render_graph->deref_resources();
   render_graph->reset();
 }
 }  // namespace blender::gpu::render_graph

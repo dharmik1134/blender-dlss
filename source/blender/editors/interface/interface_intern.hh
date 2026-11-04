@@ -15,6 +15,7 @@
 #include "BLI_compiler_attrs.hh"
 #include "BLI_enum_flags.hh"
 #include "BLI_math_vector_types.hh"
+#include "BLI_span.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
 
@@ -27,6 +28,9 @@
 #include "UI_interface.hh"
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
+
+#include "buttons/interface_label_markdown.hh"
+
 struct IconTextOverlay;
 namespace blender {
 
@@ -60,7 +64,7 @@ struct SafetyRect;
 struct HandleButtonData;
 struct Layout;
 struct UndoStack_Text;
-/* ****************** general defines ************** */
+/* General defines. */
 
 #define RNA_ENUM_VALUE -2
 
@@ -261,7 +265,7 @@ struct Button : NonMovable {
 
   /** Run an action when holding the button down. */
   ButtonHandleHoldFunc hold_func = nullptr;
-  void *hold_argN = nullptr;
+  std::string *hold_arg = nullptr;
 
   StringRef tip;
   ButtonToolTipFunc tip_func = nullptr;
@@ -431,7 +435,7 @@ struct ButtonNumberSlider : public Button {
 
 /** Derived struct for #ButtonType::Color */
 struct ButtonColor : public Button {
-  bool is_pallete_color = false;
+  bool is_palette_color = false;
   int palette_color_index = -1;
 };
 
@@ -496,13 +500,19 @@ struct ButtonSeparatorLine : public Button {
   bool is_vertical;
 };
 
+enum class ButtonLabelType {
+  Standard,
+  Multiline,
+  Markdown,
+};
+
 /** Derived struct for #ButtonType::Label. */
 struct ButtonLabel : public Button {
   float alpha_factor = 1.0f;
   /** When the button draws an icon, also draw a mono-colored border for it. */
   bool draw_icon_border = false;
 
-  bool is_multiline = false;
+  ButtonLabelType label_type = ButtonLabelType::Standard;
   /**
    * Wrap cache from last layout pass.
    * This is also referenced in the button owning #Block so it can be looked up and reused in
@@ -510,9 +520,17 @@ struct ButtonLabel : public Button {
    * copied/moved around.
    */
   std::shared_ptr<TextWrapCache> wrap_cache;
+  /** Layout cache for markdown labels. */
+  std::shared_ptr<MarkdownLayoutCache> markdown_cache;
   /** Maximum lines to be drawn in multi-line labels, 0 means all. */
   int max_lines = 0;
   FontStyleAlign text_align = UI_STYLE_TEXT_LEFT;
+};
+
+/** Derived struct for #ButtonType::Image. */
+struct ButtonImage : public Button {
+  /** Uniquely identifies the image, to reuse it from the previous redraw. */
+  std::string key;
 };
 
 /** Derived struct for #ButtonType::Scroll. */
@@ -688,6 +706,7 @@ struct Block {
 
   Vector<std::unique_ptr<Button>> buttons_ptrs;
   Vector<std::shared_ptr<TextWrapCache>> text_wrap_cache;
+  Vector<std::shared_ptr<MarkdownLayoutCache>> markdown_layout_cache;
 
   Panel *panel = nullptr;
   Block *oldblock = nullptr;
@@ -766,6 +785,9 @@ struct Block {
   bool tooltipdisabled = false;
   /** True when #block_end has been called. */
   bool endblock = false;
+  /** True when #block_end has been called with #postpone_callbacks set to true,
+   * #block_post_layout_callbacks_exec must be called. */
+  bool post_block_layout_fns_pending = false;
 
   /** for doing delayed */
   BlockBoundsCalc bounds_type = BLOCK_BOUNDS_NONE;
@@ -907,12 +929,11 @@ void hsvcube_pos_from_vals(
  * when out of reasonable range (outside of 1e3/1e-3).
  */
 void button_string_get_ex(Button *but,
-                          char *str,
-                          size_t str_maxncpy,
+                          MutableCStr str,
                           int float_precision,
                           bool use_exp_float,
-                          bool *r_use_exp_float) ATTR_NONNULL(1, 2);
-void button_string_get(Button *but, char *str, size_t str_maxncpy) ATTR_NONNULL();
+                          bool *r_use_exp_float) ATTR_NONNULL(1);
+void button_string_get(Button *but, MutableCStr str) ATTR_NONNULL();
 /**
  * A version of #button_string_get_ex for dynamic buffer sizes
  * (where #button_string_get_maxncpy returns 0).
@@ -923,7 +944,7 @@ char *button_string_get_dynamic(Button *but, int *r_str_size);
 /**
  * \param str: will be overwritten.
  */
-void button_convert_to_unit_alt_name(Button *but, char *str, size_t str_maxncpy) ATTR_NONNULL();
+void button_convert_to_unit_alt_name(Button *but, MutableCStr str) ATTR_NONNULL();
 bool button_string_set(bContext *C, Button *but, const char *str) ATTR_NONNULL();
 bool button_string_eval_number(bContext *C, const Button *but, const char *str, double *r_value)
     ATTR_NONNULL();
@@ -1072,6 +1093,8 @@ struct PopupBlockHandle {
   wmOperator *popup_op = nullptr;
   ScrArea *ctx_area = nullptr;
   ARegion *ctx_region = nullptr;
+  /** The popup region this popup was opened from (if any). */
+  ARegion *ctx_region_popup = nullptr;
 
   /* return values */
   int menuretval = 0;
@@ -1620,7 +1643,7 @@ void button_anim_paste_driver(bContext *C);
  * \a str can be NULL to only perform check if \a but has an expression at all.
  * \return if button has an expression.
  */
-bool button_anim_expression_get(Button *but, char *str, size_t str_maxncpy);
+bool button_anim_expression_get(Button *but, std::optional<MutableCStr> str);
 bool button_anim_expression_set(Button *but, const char *str);
 /**
  * Create new expression for button (i.e. a "scripted driver"), if it can be created.
@@ -1806,6 +1829,27 @@ void interface_tag_script_reload_queries();
 
 void block_free_views(Block *block);
 void block_views_end(ARegion *region, const Block *block);
+/**
+ * Resolve the active item of a view that persists it (#AbstractView::use_persistent_active_item)
+ * against the index stored in the region & store the result. Must be called after
+ * #AbstractView::change_state_delayed & before sorting, so the index is in the order items were
+ * added.
+ *
+ * \return True when a script changed the active item, the caller must scroll it into view once
+ * the view is sorted, filtered & its layout is known.
+ */
+bool block_view_persistent_active_item_apply(const bContext &C,
+                                             const Block &block,
+                                             AbstractView &view);
+/**
+ * The region that stores the active item of lists & views drawn in the current context,
+ * null when there is no region.
+ *
+ * Popups use the region they were opened from (when there is one) as the popup region is freed
+ * when the popup closes, losing the active item. A side effect is the same list shares its
+ * active item between the popup & the region it was opened from.
+ */
+ARegion *region_active_item_state_region(const bContext &C);
 void block_view_persistent_state_restore(const ARegion &region,
                                          const Block &block,
                                          AbstractView &view);
@@ -1885,6 +1929,8 @@ int paste_property_drivers(Span<FCurve *> src_drivers,
                            PropertyRNA *dst_prop);
 
 }  // namespace internal
+void panel_region_width_set(ARegion *region, const float aspect, int unscaled_size);
+void region_panels_sort_for_search_filter_visibility_change(bContext *C, const ARegion *region);
 
 }  // namespace ui
 }  // namespace blender

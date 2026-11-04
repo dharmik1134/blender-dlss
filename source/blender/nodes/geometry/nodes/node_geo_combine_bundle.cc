@@ -60,6 +60,8 @@ static void node_declare(NodeDeclarationBuilder &b)
         decl.structure_type(StructureType::Dynamic);
       }
 
+      decl.compositor_realization_mode(CompositorInputRealizationMode::None);
+
       if (flat_bundle_type) {
         if (const SocketDeclaration *src_decl = flat_bundle_type->find_decl(name)) {
           decl.try_copy_ui_data(*src_decl);
@@ -194,6 +196,11 @@ class CombineBundleOperation : public NodeOperation {
     Result &output = this->get_result("Bundle");
     output.allocate_single_value();
     output.set_single_value(std::move(bundle_ptr));
+  }
+
+  bool uses_asynchronous_execution() const override
+  {
+    return false;
   }
 };
 

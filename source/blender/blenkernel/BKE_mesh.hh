@@ -291,6 +291,11 @@ void mesh_set_custom_normals_normalized(Mesh &mesh, MutableSpan<float3> corner_n
 void mesh_set_custom_normals_from_verts(Mesh &mesh, MutableSpan<float3> vert_normals);
 void mesh_set_custom_normals_from_verts_normalized(Mesh &mesh, MutableSpan<float3> vert_normals);
 
+/** Convert tangent-space custom normals to free custom normals. */
+void mesh_custom_normals_to_free(Mesh &mesh);
+/** Convert free custom normals to tangent-space custom normals. */
+void mesh_custom_normals_to_tangent_space(Mesh &mesh);
+
 /** \} */
 
 /* -------------------------------------------------------------------- */
@@ -418,7 +423,8 @@ void mesh_sharp_edges_set_from_angle(Mesh &mesh, float angle, bool keep_sharp_ed
 
 /**
  * Calculate edge visibility based on vertex visibility, hides an edge when either of its
- * vertices are hidden. */
+ * vertices are hidden.
+ */
 void mesh_edge_hide_from_vert(Span<int2> edges, Span<bool> hide_vert, MutableSpan<bool> hide_edge);
 
 /* Hide faces when any of their vertices are hidden. */
@@ -491,6 +497,20 @@ bool mesh_validate_material_indices(Mesh &mesh);
  * \return a mask of all invalid faces.
  */
 IndexMask mesh_find_faces_duplicate_verts(const Mesh &mesh, IndexMaskMemory &memory);
+
+/**
+ * Find faces that use the same vertices as another face, in either winding direction. For every
+ * group of duplicates, the face that comes first in the mask isn't a part of the result. The faces
+ * must not contain the same vertex more than once.
+ *
+ * \param r_originals: Optional array with an element for every face, where the face that each
+ * duplicate face duplicates is stored.
+ */
+IndexMask find_duplicate_faces(OffsetIndices<int> faces,
+                               Span<int> corner_verts,
+                               const IndexMask &mask,
+                               IndexMaskMemory &memory,
+                               MutableSpan<int> r_originals = {});
 
 void mesh_apply_spatial_organization(Mesh &mesh);
 const AttributeAccessorFunctions &mesh_attribute_accessor_functions();

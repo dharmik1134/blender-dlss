@@ -153,10 +153,7 @@ if(WITH_BUILDINFO)
 endif()
 
 if(WITH_INSTALL_PORTABLE)
-  # TODO: match the CMake define, this check is historic.
-  if(UNIX AND (NOT APPLE OR WITH_PYTHON_MODULE))
-    add_definitions(-DWITH_INSTALL_PORTABLE)
-  endif()
+  add_definitions(-DWITH_INSTALL_PORTABLE)
 endif()
 
 if(WITH_PYTHON_MODULE)
@@ -301,6 +298,10 @@ if(WITH_IO_PLY)
   add_definitions(-DWITH_IO_PLY)
 endif()
 
+if(WITH_IO_SPZ)
+  add_definitions(-DWITH_IO_SPZ)
+endif()
+
 if(WITH_IO_STL)
   add_definitions(-DWITH_IO_STL)
 endif()
@@ -352,6 +353,10 @@ if(WITH_HYDRA)
     bf_render_hydra
   )
   add_definitions(-DWITH_HYDRA)
+endif()
+
+if(WITH_OPENTIMELINEIO)
+  add_definitions(-DWITH_OPENTIMELINEIO)
 endif()
 
 if(WITH_EXPERIMENTAL_FEATURES)

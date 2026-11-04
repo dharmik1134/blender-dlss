@@ -10,6 +10,16 @@ namespace blender::gpu::render_graph {
 
 class VKRenderGraphTestTransfer : public VKRenderGraphTest {};
 
+static std::string host_read_barrier(const char *buffer)
+{
+  return "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
+         "dst_stage_mask=VK_PIPELINE_STAGE_HOST_BIT" +
+         endl() +
+         " - buffer_barrier(src_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
+         "dst_access_mask=VK_ACCESS_HOST_READ_BIT, buffer=" +
+         buffer + ", offset=0, size=18446744073709551615)" + endl() + ")";
+}
+
 /**
  * Fill a single buffer and read it back.
  */
@@ -20,10 +30,14 @@ TEST_F(VKRenderGraphTestTransfer, fill_and_read_back)
   buffer.set_resource_handle(resources.add_buffer(buffer));
   VKFillBufferNode::CreateInfo fill_buffer = {buffer, 1024, 42};
   render_graph->add_node(fill_buffer);
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
+  /* Repeating the same visibility request must not add another barrier. */
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
 
-  EXPECT_EQ(1, log.size());
+  ASSERT_EQ(2, log.size());
   EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=42)", log[0]);
+  EXPECT_EQ(host_read_barrier("0x1"), log[1]);
 }
 
 /**
@@ -47,9 +61,10 @@ TEST_F(VKRenderGraphTestTransfer, fill_transfer_and_read_back)
   copy_buffer.region.size = 1024;
   render_graph->add_node(copy_buffer);
 
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{staging_buffer});
   submit(render_graph, command_buffer);
 
-  EXPECT_EQ(3, log.size());
+  ASSERT_EQ(4, log.size());
   EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=42)", log[0]);
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
@@ -63,6 +78,7 @@ TEST_F(VKRenderGraphTestTransfer, fill_transfer_and_read_back)
   EXPECT_EQ("copy_buffer(src_buffer=0x1, dst_buffer=0x2" + endl() +
                 " - region(src_offset=0, dst_offset=0, size=1024)" + endl() + ")",
             log[2]);
+  EXPECT_EQ(host_read_barrier("0x2"), log[3]);
 }
 
 /**
@@ -79,9 +95,10 @@ TEST_F(VKRenderGraphTestTransfer, fill_fill_read_back)
   render_graph->add_node(fill_buffer_1);
   VKFillBufferNode::CreateInfo fill_buffer_2 = {buffer, 1024, 42};
   render_graph->add_node(fill_buffer_2);
+  render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
   submit(render_graph, command_buffer);
 
-  EXPECT_EQ(3, log.size());
+  ASSERT_EQ(4, log.size());
   EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=0)", log[0]);
   EXPECT_EQ(
       "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
@@ -93,6 +110,7 @@ TEST_F(VKRenderGraphTestTransfer, fill_fill_read_back)
           endl() + ")",
       log[1]);
   EXPECT_EQ("fill_buffer(dst_buffer=0x1, dst_offset=0, size=1024, data=42)", log[2]);
+  EXPECT_EQ(host_read_barrier("0x1"), log[3]);
 }
 
 /**
@@ -225,146 +243,6 @@ TEST_F(VKRenderGraphTestTransfer, clear_clear_copy_and_read_back)
       log[6]);
   EXPECT_EQ(
       "copy_image_to_buffer(src_image=0x2, src_image_layout=VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, "
-      "dst_buffer=0x3" +
-          endl() +
-          " - region(buffer_offset=0, buffer_row_length=0, buffer_image_height=0, "
-          "image_subresource=" +
-          endl() +
-          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, mip_level=0, base_array_layer=0, "
-          "layer_count=0  , image_offset=" +
-          endl() + "    x=0, y=0, z=0  , image_extent=\n    width=0, height=0, depth=0  )" +
-          endl() + ")",
-      log[7]);
-}
-
-TEST_F(VKRenderGraphTestTransfer, clear_clear_copy_and_read_back_unified_image_layouts)
-{
-  resources.use_unified_image_layouts = true;
-  command_buffer->use_unified_image_layouts = true;
-
-  VkHandle<VkImage> src_image(1u);
-  VkHandle<VkImage> dst_image(2u);
-  VkHandle<VkBuffer> staging_buffer(3u);
-
-  resources.add_image(src_image, false);
-  resources.add_image(dst_image, false);
-  resources.add_buffer(staging_buffer);
-  VkClearColorValue color_white = {};
-  color_white.float32[0] = 1.0f;
-  color_white.float32[1] = 1.0f;
-  color_white.float32[2] = 1.0f;
-  color_white.float32[3] = 1.0f;
-  VkClearColorValue color_black = {};
-  color_black.float32[0] = 0.0f;
-  color_black.float32[1] = 0.0f;
-  color_black.float32[2] = 0.0f;
-  color_black.float32[3] = 1.0f;
-
-  VKClearColorImageNode::CreateInfo clear_color_image_src = {};
-  clear_color_image_src.vk_image = src_image;
-  clear_color_image_src.vk_clear_color_value = color_white;
-  VKClearColorImageNode::CreateInfo clear_color_image_dst = {};
-  clear_color_image_dst.vk_image = dst_image;
-  clear_color_image_dst.vk_clear_color_value = color_black;
-
-  VKCopyImageNode::CreateInfo copy_image = {};
-  copy_image.node_data.src_image = src_image;
-  copy_image.node_data.dst_image = dst_image;
-  copy_image.node_data.mip_levels = 1u;
-  copy_image.node_data.region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-  copy_image.node_data.region.dstSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-  copy_image.vk_image_aspect = VK_IMAGE_ASPECT_COLOR_BIT;
-  VKCopyImageToBufferNode::CreateInfo copy_dst_image_to_buffer = {};
-  copy_dst_image_to_buffer.node_data.src_image = dst_image;
-  copy_dst_image_to_buffer.node_data.dst_buffer = staging_buffer;
-  copy_dst_image_to_buffer.node_data.region.imageSubresource.aspectMask =
-      VK_IMAGE_ASPECT_COLOR_BIT;
-  copy_dst_image_to_buffer.vk_image_aspects = VK_IMAGE_ASPECT_COLOR_BIT;
-
-  render_graph->add_node(clear_color_image_src);
-  render_graph->add_node(clear_color_image_dst);
-  render_graph->add_node(copy_image);
-  render_graph->add_node(copy_dst_image_to_buffer);
-  submit(render_graph, command_buffer);
-
-  EXPECT_EQ(8, log.size());
-  EXPECT_EQ(
-      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, "
-      "dst_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT" +
-          endl() +
-          " - image_barrier(src_access_mask=, dst_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
-          "old_layout=VK_IMAGE_LAYOUT_UNDEFINED, new_layout=VK_IMAGE_LAYOUT_GENERAL, "
-          "image=0x1, subresource_range=" +
-          endl() +
-          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
-          "base_array_layer=0, layer_count=4294967295  )" +
-          endl() + ")",
-      log[0]);
-  EXPECT_EQ("clear_color_image(image=0x1, image_layout=VK_IMAGE_LAYOUT_GENERAL)", log[1]);
-
-  EXPECT_EQ(
-      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, "
-      "dst_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT" +
-          endl() +
-          " - image_barrier(src_access_mask=, dst_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
-          "old_layout=VK_IMAGE_LAYOUT_UNDEFINED, new_layout=VK_IMAGE_LAYOUT_GENERAL, "
-          "image=0x2, subresource_range=" +
-          endl() +
-          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
-          "base_array_layer=0, layer_count=4294967295  )" +
-          endl() + ")",
-      log[2]);
-  EXPECT_EQ("clear_color_image(image=0x2, image_layout=VK_IMAGE_LAYOUT_GENERAL)", log[3]);
-
-  EXPECT_EQ(
-      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
-      "dst_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT" +
-          endl() +
-          " - image_barrier(src_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
-          "dst_access_mask=VK_ACCESS_TRANSFER_READ_BIT, "
-          "old_layout=VK_IMAGE_LAYOUT_GENERAL, new_layout=VK_IMAGE_LAYOUT_GENERAL, image=0x1, "
-          "subresource_range=" +
-          endl() +
-          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
-          "base_array_layer=0, layer_count=4294967295  )" +
-          endl() +
-          " - image_barrier(src_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
-          "dst_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
-          "old_layout=VK_IMAGE_LAYOUT_GENERAL, new_layout=VK_IMAGE_LAYOUT_GENERAL, image=0x2, "
-          "subresource_range=" +
-          endl() +
-          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
-          "base_array_layer=0, layer_count=4294967295  )" +
-          endl() + ")",
-      log[4]);
-  EXPECT_EQ(
-      "copy_image(src_image=0x1, src_image_layout=VK_IMAGE_LAYOUT_GENERAL, "
-      "dst_image=0x2, dst_image_layout=VK_IMAGE_LAYOUT_GENERAL" +
-          endl() + " - region(src_subresource=" + endl() +
-          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, mip_level=0, base_array_layer=0, "
-          "layer_count=0  , src_offset=" +
-          endl() + "    x=0, y=0, z=0  , dst_subresource=" + endl() +
-          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, mip_level=0, base_array_layer=0, "
-          "layer_count=0  , dst_offset=" +
-          endl() + "    x=0, y=0, z=0  , extent=" + endl() + "    width=0, height=0, depth=0  )" +
-          endl() + ")",
-      log[5]);
-
-  EXPECT_EQ(
-      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT, "
-      "dst_stage_mask=VK_PIPELINE_STAGE_TRANSFER_BIT" +
-          endl() +
-          " - image_barrier(src_access_mask=VK_ACCESS_TRANSFER_WRITE_BIT, "
-          "dst_access_mask=VK_ACCESS_TRANSFER_READ_BIT, "
-          "old_layout=VK_IMAGE_LAYOUT_GENERAL, new_layout=VK_IMAGE_LAYOUT_GENERAL, image=0x2, "
-          "subresource_range=" +
-          endl() +
-          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
-          "base_array_layer=0, layer_count=4294967295  )" +
-          endl() + ")",
-      log[6]);
-  EXPECT_EQ(
-      "copy_image_to_buffer(src_image=0x2, src_image_layout=VK_IMAGE_LAYOUT_GENERAL, "
       "dst_buffer=0x3" +
           endl() +
           " - region(buffer_offset=0, buffer_row_length=0, buffer_image_height=0, "
@@ -719,6 +597,32 @@ TEST_F(VKRenderGraphTestTransfer, copy_buffer_to_image_synchronization_aliased_i
           endl() + "    x=0, y=0, z=0  , image_extent=" + endl() +
           "    width=64, height=64, depth=1  )" + endl() + ")",
       log[4]);
+}
+
+/** Resource links must keep a later initial transfer after the synchronization point. */
+TEST_F(VKRenderGraphTestTransfer, synchronize_readback_before_initial_transfer)
+{
+  VKTrackedHandle<VkBuffer> buffer(1u);
+  buffer.set_resource_handle(resources.add_buffer(buffer));
+  NodeHandle readback = render_graph->add_node(VKSynchronizeReadbackNode::CreateInfo{buffer});
+  Span<VKRenderGraphBuffer> links = render_graph->linked_buffers(readback);
+  ASSERT_EQ(1, links.size());
+  EXPECT_EQ(buffer.get_resource_handle(), links[0].resource.handle);
+  EXPECT_EQ(0, links[0].resource.stamp);
+  EXPECT_EQ(VK_ACCESS_HOST_READ_BIT, links[0].vk_access_flags);
+  EXPECT_EQ(1, resources.get_buffer(buffer.get_resource_handle()).stamp);
+  NodeHandle fill = render_graph->add_node(VKFillBufferNode::CreateInfo{buffer, 1024, 42});
+  NodeHandle final_readback = render_graph->add_node(
+      VKSynchronizeReadbackNode::CreateInfo{buffer});
+  VKScheduler scheduler;
+  Span<NodeHandle> nodes = scheduler.select_nodes(*render_graph);
+  ASSERT_EQ(3, nodes.size());
+  EXPECT_EQ(readback, nodes[0]);
+  EXPECT_EQ(fill, nodes[1]);
+  EXPECT_EQ(final_readback, nodes[2]);
+  submit(render_graph, command_buffer);
+  ASSERT_EQ(3, log.size());
+  EXPECT_EQ(host_read_barrier("0x1"), log[2]);
 }
 
 }  // namespace blender::gpu::render_graph

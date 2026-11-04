@@ -19,6 +19,7 @@
 #include "BKE_layer.hh"
 #include "BKE_main.hh"
 #include "BKE_report.hh"
+#include "BKE_scene.hh"
 
 #include "DEG_depsgraph.hh"
 
@@ -108,9 +109,11 @@ bool evict_caches_if_full(Scene *scene)
     /* Only remove source images if there's more of them than final ones. */
     if (count_source != 0 && (!final_active || count_source > count_final)) {
       evicted_source = source_image_cache_evict(scene);
-      /* Only try to enforce the ratio when the final cache is active. */
-      if (evicted_source && final_active) {
-        const size_t items = divide_ceil_ul(count_source, std::max<size_t>(count_final, 1));
+      /* Only try to enforce the ratio when the final cache is active and has images. With an
+       * empty final cache (e.g. the render pipeline clears it after every frame) there is no
+       * ratio to keep, and dividing by one would evict the entire source cache at once. */
+      if (evicted_source && final_active && count_final != 0) {
+        const size_t items = divide_ceil_ul(count_source, count_final);
         /* Start at "1" to make sure we only try to evict more frames if the ratio is above 1:1. */
         for (size_t i = 1; i < items; i++) {
           if (!source_image_cache_evict(scene)) {
@@ -183,6 +186,28 @@ void relations_invalidate_cache(Scene *scene, Strip *strip)
   prefetch_stop(scene);
 }
 
+void relations_tag_temporary_animation_frame(Scene *scene)
+{
+  Editing *ed = editing_get(scene);
+  if (ed != nullptr) {
+    ed->runtime->temporary_animation_frame = BKE_scene_frame_get(scene);
+  }
+}
+
+void relations_invalidate_temporary_animation_frame(Scene *scene)
+{
+  Editing *ed = editing_get(scene);
+  if (ed == nullptr || !ed->runtime->temporary_animation_frame.has_value()) {
+    return;
+  }
+
+  const float temp_frame = ed->runtime->temporary_animation_frame.value();
+  if (temp_frame != BKE_scene_frame_get(scene)) {
+    final_image_cache_invalidate_frame_range(scene, temp_frame, temp_frame);
+    ed->runtime->temporary_animation_frame.reset();
+  }
+}
+
 void relations_invalidate_scene_strips(const Main *bmain, const Scene *scene_target)
 {
   for (Scene &scene : bmain->scenes) {
@@ -234,17 +259,25 @@ void relations_invalidate_compositor_users(const Main *bmain, const bNodeTree *n
   }
 }
 
+void relations_invalidate_generator_strips(Scene *scene)
+{
+  for (Strip *strip : query_all_strips_recursive(&editing_get(scene)->seqbase)) {
+    if (strip->is_effect() && !strip->is_effect_with_inputs()) {
+      source_image_cache_invalidate_strip(scene, strip);
+    }
+  }
+}
+
 static void invalidate_movieclip_strips(Scene *scene,
                                         MovieClip *clip_target,
                                         ListBaseT<Strip> *seqbase)
 {
-  for (Strip *strip = static_cast<Strip *>(seqbase->first); strip != nullptr; strip = strip->next)
-  {
+  for (Strip *strip = seqbase->first(); strip != nullptr; strip = strip->next) {
     if (strip->clip == clip_target) {
       relations_invalidate_cache_raw(scene, strip);
     }
 
-    if (strip->seqbase.first != nullptr) {
+    if (strip->seqbase.first_ != nullptr) {
       invalidate_movieclip_strips(scene, clip_target, &strip->seqbase);
     }
   }
@@ -252,7 +285,7 @@ static void invalidate_movieclip_strips(Scene *scene,
 
 void relations_invalidate_movieclip_strips(Main *bmain, MovieClip *clip_target)
 {
-  for (Scene *scene = static_cast<Scene *>(bmain->scenes.first); scene != nullptr;
+  for (Scene *scene = bmain->scenes.first(); scene != nullptr;
        scene = static_cast<Scene *>(scene->id.next))
   {
     if (scene->ed != nullptr) {
@@ -293,6 +326,18 @@ void relations_free_imbuf(Scene *scene, ListBaseT<Strip> *seqbase, bool for_rend
        * but do recurse protection somehow! */
     }
   }
+}
+
+void relations_refresh_all(Scene *scene)
+{
+  Editing *ed = editing_get(scene);
+  if (ed == nullptr) {
+    return;
+  }
+
+  relations_free_imbuf(scene, &ed->seqbase, false);
+  media_presence_free(scene);
+  cache_cleanup(scene, CacheCleanup::All);
 }
 
 static Strip *sequencer_check_scene_recursion(Scene *scene, ListBaseT<Strip> *seqbase)
@@ -377,23 +422,6 @@ void relations_session_uid_generate(Strip *strip)
   strip->runtime->session_uid = BLI_session_uid_generate();
 }
 
-static bool get_uids_cb(Strip *strip, void *user_data)
-{
-  Set<SessionUID> &used_uids = *static_cast<Set<SessionUID> *>(user_data);
-  const SessionUID &session_uid = strip->runtime->session_uid;
-  if (!session_uid.is_generated()) {
-    printf("Sequence %s does not have UID generated.\n", strip->name);
-    return true;
-  }
-
-  if (used_uids.contains(session_uid)) {
-    printf("Sequence %s has duplicate UID generated.\n", strip->name);
-    return true;
-  }
-  used_uids.add(session_uid);
-  return true;
-}
-
 void relations_check_uids_unique_and_report(const Scene *scene)
 {
   if (scene->ed == nullptr) {
@@ -401,7 +429,20 @@ void relations_check_uids_unique_and_report(const Scene *scene)
   }
 
   Set<SessionUID> used_uids;
-  foreach_strip(&scene->ed->seqbase, get_uids_cb, &used_uids);
+  foreach_strip(&scene->ed->seqbase, [&](Strip *strip) {
+    const SessionUID &session_uid = strip->runtime->session_uid;
+    if (!session_uid.is_generated()) {
+      printf("Sequence %s does not have UID generated.\n", strip->name);
+      return true;
+    }
+
+    if (used_uids.contains(session_uid)) {
+      printf("Sequence %s has duplicate UID generated.\n", strip->name);
+      return true;
+    }
+    used_uids.add(session_uid);
+    return true;
+  });
 }
 
 bool exists_in_seqbase(const Strip *strip, const ListBaseT<Strip> *seqbase)

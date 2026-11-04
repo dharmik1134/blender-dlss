@@ -296,8 +296,7 @@ int AbstractTreeView::count_visible_descendants(const AbstractTreeViewItem &pare
   return count;
 }
 
-void AbstractTreeView::get_hierarchy_lines(const ARegion &region,
-                                           const TreeViewOrItem &parent,
+void AbstractTreeView::get_hierarchy_lines(const TreeViewOrItem &parent,
                                            const float aspect,
                                            Vector<std::pair<int2, int2>> &lines,
                                            int &visible_item_index) const
@@ -356,7 +355,7 @@ void AbstractTreeView::get_hierarchy_lines(const ARegion &region,
                      padded_item_height() / aspect;
     lines.append(std::make_pair(int2(x, ymax), int2(x, ymin)));
 
-    this->get_hierarchy_lines(region, *item, aspect, lines, visible_item_index);
+    this->get_hierarchy_lines(*item, aspect, lines, visible_item_index);
   }
 }
 
@@ -400,7 +399,7 @@ void AbstractTreeView::draw_hierarchy_lines(const ARegion &region, const Block &
 
   Vector<std::pair<int2, int2>> lines;
   int index = 0;
-  get_hierarchy_lines(region, *this, aspect, lines, index);
+  get_hierarchy_lines(*this, aspect, lines, index);
   if (lines.is_empty()) {
     return;
   }
@@ -1279,8 +1278,21 @@ void TreeViewBuilder::build_tree_view(const bContext &C,
   }
 
   tree_view.build_tree();
+#ifndef NDEBUG
+  if (tree_view.use_persistent_active_item()) {
+    /* The active item is stored by its index, which nested items would shift. */
+    int tot_items = 0, tot_root_items = 0;
+    tree_view.foreach_item([&](AbstractTreeViewItem & /*item*/) { tot_items++; });
+    tree_view.foreach_root_item([&](AbstractTreeViewItem & /*item*/) { tot_root_items++; });
+    BLI_assert_msg(tot_items == tot_root_items,
+                   "Tree views that persist their active item must not have nested items");
+  }
+#endif
   tree_view.update_from_old(block);
   tree_view.change_state_delayed();
+  if (block_view_persistent_active_item_apply(C, block, tree_view)) {
+    tree_view.scroll_active_into_view_on_draw_ = true;
+  }
 
   if (*tree_view.sort_alpha_) {
     tree_view.sort_alpha();
@@ -1300,7 +1312,7 @@ void TreeViewBuilder::build_tree_view(const bContext &C,
   {
     /* Setup search string to filter out elements with matching characters. */
     char string[UI_MAX_NAME_STR];
-    BLI_strncpy_ensure_pad(string, tree_view.search_string_.get(), '*', sizeof(string));
+    BLI_strncpy_ensure_pad(string, tree_view.search_string_.get(), '*');
     tree_view.filter(tree_view.search_string_ ? std::optional{string} : std::nullopt);
   }
   ensure_min_rows_items(tree_view);

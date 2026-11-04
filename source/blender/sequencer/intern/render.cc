@@ -19,12 +19,14 @@
 #include "BLI_listbase.hh"
 #include "BLI_math_geom_c.hh"
 #include "BLI_math_matrix.hh"
+#include "BLI_math_vector.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_rect.hh"
 #include "BLI_task.hh"
 
 #include "BKE_anim_data.hh"
 #include "BKE_animsys.hh"
+#include "BKE_compositor.hh"
 #include "BKE_global.hh"
 #include "BKE_image.hh"
 #include "BKE_layer.hh"
@@ -103,16 +105,14 @@ DrawViewFn view3d_fn = nullptr; /* nullptr in background mode */
 /** \name Color-space utility functions
  * \{ */
 
-void seq_imbuf_assign_spaces(const Scene *scene, ImBuf *ibuf)
+void seq_imbuf_assign_sequencer_space(const Scene *scene, ImBuf *ibuf)
 {
-#if 0
-  /* Byte buffer is supposed to be in sequencer working space already. */
-  if (ibuf->rect != nullptr) {
-    IMB_colormanagement_assign_byte_colorspace(ibuf, scene->sequencer_colorspace_settings.name);
-  }
-#endif
+  const char *name = scene->sequencer_colorspace_settings.name;
   if (ibuf->float_data() != nullptr) {
-    IMB_colormanagement_assign_float_colorspace(ibuf, scene->sequencer_colorspace_settings.name);
+    IMB_colormanagement_assign_float_colorspace(ibuf, name);
+  }
+  if (ibuf->byte_data() != nullptr) {
+    IMB_colormanagement_assign_byte_colorspace(ibuf, name);
   }
 }
 
@@ -156,16 +156,17 @@ static void ensure_ibuf_is_color_space(ImBuf *ibuf, bool make_float, const char 
     if (ibuf->byte_data() != nullptr) {
       IMB_free_byte_pixels(ibuf);
     }
-    /* Note: we do not use predivide to more closely match what
-     * compositor does, and to better preserve cases of pure emissive
-     * colors (alpha=0, RGB non black). */
+    /* Already in the needed colorspace: nothing to do. */
+    if (STREQ(from_colorspace, to_colorspace)) {
+      return;
+    }
     IMB_colormanagement_transform_float(ibuf->float_data_for_write(),
                                         ibuf->x,
                                         ibuf->y,
                                         ibuf->channels,
                                         from_colorspace,
                                         to_colorspace,
-                                        false);
+                                        ibuf->can_contain_alpha() && IMB_alpha_affects_rgb(ibuf));
     IMB_colormanagement_assign_float_colorspace(ibuf, to_colorspace);
   }
 }
@@ -211,8 +212,6 @@ void render_new_render_data(Main *bmain,
   r_context->preview_render_size = preview_render_size;
   r_context->ignore_missing_media = false;
   r_context->render = render;
-  r_context->motion_blur_samples = 0;
-  r_context->motion_blur_shutter = 0;
   r_context->skip_cache = false;
   r_context->view_id = 0;
   r_context->gpu_offscreen = nullptr;
@@ -375,7 +374,7 @@ static bool seq_input_have_to_preprocess(const Strip *strip)
     return true;
   }
 
-  if (strip->modifiers.first) {
+  if (strip->modifiers.first_) {
     return true;
   }
 
@@ -468,6 +467,39 @@ static void sequencer_image_crop_init(const Strip *strip,
   const int bottom = c->bottom * crop_scale_factor;
 
   BLI_rctf_init(r_crop, left, in->x - right, bottom, in->y - top);
+}
+
+/* Check bounds used by strip occlusion against the actual cropped and transformed image. */
+static bool strip_result_covers_strip_quad(const RenderData *context,
+                                           const Strip *strip,
+                                           const ImBuf *image,
+                                           const float3x3 &matrix,
+                                           const float crop_scale_factor)
+{
+  rctf crop;
+  sequencer_image_crop_init(strip, image, crop_scale_factor, &crop);
+  const rctf image_bounds{0.0f, float(image->x), 0.0f, float(image->y)};
+  BLI_rctf_isect(&crop, &image_bounds, &crop);
+  if (BLI_rctf_is_empty(&crop)) {
+    return false;
+  }
+
+  const float2 center(context->rectx * 0.5f, context->recty * 0.5f);
+  const float2 display_scale = image_transform_mirror_factor_get(strip) *
+                               float2(context->scene->r.xasp / context->scene->r.yasp, 1.0f);
+  const auto to_screen = [&](const float2 point) {
+    return (math::transform_point(matrix, point) - center) * display_scale + center;
+  };
+  const StripScreenQuad actual_quad{to_screen(float2(crop.xmin, crop.ymin)),
+                                    to_screen(float2(crop.xmax, crop.ymin)),
+                                    to_screen(float2(crop.xmax, crop.ymax)),
+                                    to_screen(float2(crop.xmin, crop.ymax))};
+  if (math::cross(actual_quad.v1 - actual_quad.v0, actual_quad.v3 - actual_quad.v0) == 0.0f) {
+    /* Zero area quad. */
+    return false;
+  }
+  const StripScreenQuad strip_quad = get_strip_screen_quad(context, strip);
+  return !strip_quad.is_empty() && is_quad_a_inside_b(strip_quad, actual_quad);
 }
 
 static bool is_strip_covering_screen(const RenderData *context, const Strip *strip)
@@ -668,7 +700,7 @@ static SeqResult input_preprocess(const RenderData *context,
   const bool do_scale_to_render_size = seq_need_scale_to_render_size(strip, is_proxy_image);
   const float image_scale_factor = do_scale_to_render_size ? preview_scale_factor : 1.0f;
 
-  if (strip->modifiers.first) {
+  if (strip->modifiers.first_) {
     result.image = IMB_makeSingleUser(result.image);
     float3x3 matrix = calc_strip_transform_matrix(scene,
                                                   strip,
@@ -684,14 +716,33 @@ static SeqResult input_preprocess(const RenderData *context,
     modifier_apply_stack(mod_context);
   }
 
-  /* After everything above is done but before transform is applied,
-   * remember whether the image was opaque. */
-  result.is_opaque_before_transform = !result.image->can_contain_alpha();
+  const bool do_transform = sequencer_use_crop(strip) || sequencer_use_transform(strip) ||
+                            context->rectx != result.image->x ||
+                            context->recty != result.image->y ||
+                            (strip->is_effect() && image_scale_factor != 1.0f) ||
+                            result.translation != float2(0, 0);
+  /* Modifiers can change image dimensions and translation. Use the final transform for both
+   * coverage validation and image processing, including preview/proxy scaling and centering. */
+  const float3x3 matrix = do_transform ?
+                              calc_strip_transform_matrix(scene,
+                                                          strip,
+                                                          int2(result.image->x, result.image->y),
+                                                          int2(context->rectx, context->recty),
+                                                          image_scale_factor,
+                                                          preview_scale_factor) *
+                                  math::from_location<float3x3>(result.translation) :
+                              float3x3::identity();
 
-  if (sequencer_use_crop(strip) || sequencer_use_transform(strip) ||
-      context->rectx != result.image->x || context->recty != result.image->y ||
-      (strip->is_effect() && image_scale_factor != 1.0f) || result.translation != float2(0, 0))
-  {
+  /* Only use opaque source content as an occluder if it covers the assumed strip bounds. */
+  result.is_opaque_before_transform = !result.image->can_contain_alpha() &&
+                                      strip_result_covers_strip_quad(
+                                          context,
+                                          strip,
+                                          result.image,
+                                          matrix,
+                                          do_scale_to_render_size ? 1.0f : preview_scale_factor);
+
+  if (do_transform) {
     PRF_scope_with_name("SeqStripTransform", ProfileCategory::Draw);
 
     const int x = context->rectx;
@@ -699,22 +750,16 @@ static SeqResult input_preprocess(const RenderData *context,
     ImBuf *transformed_ibuf = IMB_allocImBuf(
         x, y, result.image->float_data() ? ImBufFlags::FloatData : ImBufFlags::ByteData);
 
-    /* Note: calculate matrix again; modifiers can actually change the image size. */
-    float3x3 matrix = calc_strip_transform_matrix(scene,
-                                                  strip,
-                                                  int2(result.image->x, result.image->y),
-                                                  int2(context->rectx, context->recty),
-                                                  image_scale_factor,
-                                                  preview_scale_factor);
-    matrix *= math::from_location<float3x3>(result.translation);
-    matrix = math::invert(matrix);
     sequencer_preprocess_transform_crop(result.image,
                                         transformed_ibuf,
                                         context,
                                         strip,
-                                        matrix,
+                                        math::invert(matrix),
                                         !do_scale_to_render_size,
                                         preview_scale_factor);
+    if (!result.is_opaque_before_transform) {
+      transformed_ibuf->color_mode = ImColorMode::RGBA;
+    }
     transformed_ibuf->byte_buffer.colorspace = result.image->byte_buffer.colorspace;
     transformed_ibuf->float_buffer.colorspace = result.image->float_buffer.colorspace;
     IMB_metadata_copy(transformed_ibuf, result.image);
@@ -788,7 +833,7 @@ static SeqResult seq_render_effect_strip_impl(const RenderData *context,
     return out;
   }
 
-  float fac = effect_fader_calc(scene, strip, timeline_frame);
+  float fac = effect_fader_calc(scene, strip, timeline_frame, state->is_current_frame);
 
   StripEarlyOut early_out = sh.early_out(strip, fac);
 
@@ -888,17 +933,16 @@ static ImBuf *seq_render_image_strip_view(
   }
 
   if (prefix[0] == '\0') {
-    ibuf = IMB_load_image_from_filepath(filepath, flag, strip->data->colorspace_settings.name);
+    ibuf = IMB_load_image_from_filepath(filepath, flag, &strip->data->colorspace_settings);
   }
   else {
     char filepath_view[FILE_MAX];
     if (!seq_multiview_view_filepath_get(
-            *context->scene, filepath, view_id, filepath_view, sizeof(filepath_view), nullptr))
+            *context->scene, filepath, view_id, filepath_view, nullptr))
     {
       return nullptr;
     }
-    ibuf = IMB_load_image_from_filepath(
-        filepath_view, flag, strip->data->colorspace_settings.name);
+    ibuf = IMB_load_image_from_filepath(filepath_view, flag, &strip->data->colorspace_settings);
   }
 
   if (ibuf == nullptr) {
@@ -972,7 +1016,7 @@ static ImBuf *seq_render_image_strip(const RenderData *context,
     return nullptr;
   }
 
-  BLI_path_join(filepath, sizeof(filepath), strip->data->dirpath, s_elem->filename);
+  BLI_path_join(filepath, strip->data->dirpath, s_elem->filename);
   BLI_path_abs(filepath, ID_BLEND_PATH_FROM_GLOBAL(&context->scene->id));
 
   /* Try to get a proxy image. */
@@ -1041,7 +1085,7 @@ static ImBuf *seq_render_movie_strip_custom_file_proxy(const RenderData *context
       /* Sequencer takes care of colorspace conversion of the result. The input is the best to be
        * kept unchanged for the performance reasons. */
       proxy->anim = openanim(
-          filepath, ImBufFlags::Zero, 0, true, strip->data->colorspace_settings.name);
+          filepath, ImBufFlags::Zero, 0, true, &strip->data->colorspace_settings);
     }
     if (proxy->anim == nullptr) {
       return nullptr;
@@ -1134,11 +1178,11 @@ static ImBuf *seq_render_movie_strip(const RenderData *context,
     /* Opening individual multiview files is all-or-nothing. Fall back to the original filepath if
      * any view cannot be opened. */
     if (do_multiview_render && strip->views_format == R_IMF_VIEWS_INDIVIDUAL) {
-      bool all_readers_open = static_cast<bool>(readers[0]);
+      bool all_readers_open = bool(readers[0]);
       for (int view_id = 1; view_id < totfiles && all_readers_open; view_id++) {
         readers.append(movie_reader_cache_acquire_view(
             cache_scene, *context->scene, *strip, view_id, frame_index));
-        all_readers_open = static_cast<bool>(readers.last());
+        all_readers_open = bool(readers.last());
       }
       if (!all_readers_open) {
         readers.clear();
@@ -1512,11 +1556,6 @@ static ImBuf *seq_render_scene_strip_ex(const RenderData *context,
   const bool is_preview = !context->render && (context->scene->r.seq_prev_type) != OB_RENDER;
   const float frame = float(scene->r.sfra) + frame_index + float(strip->anim_startofs);
 
-#if 0 /* UNUSED */
-  bool have_seq = (scene->r.scemode & R_DOSEQ) && scene->ed && scene->ed->seqbase.first;
-#endif
-  const bool have_comp = (scene->r.scemode & R_DOCOMP) && scene->compositing_node_group;
-
   ViewLayer *view_layer = get_view_layer_for_scene_strip(scene, strip);
   Depsgraph *depsgraph = get_depsgraph_for_scene_strip(context->bmain, scene, view_layer);
 
@@ -1530,6 +1569,12 @@ static ImBuf *seq_render_scene_strip_ex(const RenderData *context,
     camera = scene->camera;
   }
 
+  const bool is_viewport_render = view3d_fn && is_preview && camera;
+  const bke::compositor::ExecutionMode execution_mode =
+      is_viewport_render ? bke::compositor::ExecutionMode::Preview :
+                           bke::compositor::ExecutionMode::Render;
+  const bool have_comp = bke::compositor::is_enabled(*scene, execution_mode);
+
   if (have_comp == false && camera == nullptr) {
     return nullptr;
   }
@@ -1540,7 +1585,7 @@ static ImBuf *seq_render_scene_strip_ex(const RenderData *context,
   /* Temporarily disable camera switching to enforce using `camera`. */
   scene->r.mode |= R_NO_CAMERA_SWITCH;
 
-  if (view3d_fn && is_preview && camera) {
+  if (is_viewport_render) {
     int width, height;
     BKE_render_resolution(&scene->r, false, &width, &height);
 
@@ -1653,7 +1698,7 @@ ImBuf *render_scene_strip_thumbnail(
     return nullptr;
   }
   Scene *scene = strip->scene;
-  if (scene == nullptr || scene == timeline_scene) {
+  if (ELEM(scene, nullptr, timeline_scene)) {
     return nullptr; /* No scene, or recursion with sequencer scene. */
   }
 
@@ -2046,7 +2091,7 @@ static SeqResult seq_render_strip_stack(const RenderData *context,
           ibuf1.image = IMB_allocImBuf(context->rectx,
                                        context->recty,
                                        use_float ? ImBufFlags::FloatData : ImBufFlags::ByteData);
-          seq_imbuf_assign_spaces(context->scene, ibuf1.image);
+          seq_imbuf_assign_sequencer_space(context->scene, ibuf1.image);
 
           out = seq_render_strip_stack_apply_effect(
               context, state, strip, timeline_frame, ibuf1, ibuf2);
@@ -2136,6 +2181,7 @@ ImBuf *render_give_ibuf(const RenderData *context, float timeline_frame, int cha
       scene, channels, seqbasep, timeline_frame, chanshown);
 
   SeqRenderState state;
+  state.is_current_frame = timeline_frame == BKE_scene_frame_get(scene);
 
   if (!strips.is_empty() && !out) {
     std::scoped_lock lock(seq_render_mutex);
@@ -2177,6 +2223,7 @@ SeqResult seq_render_give_ibuf_seqbase(const RenderData *context,
 ImBuf *render_give_ibuf_direct(const RenderData *context, float timeline_frame, Strip *strip)
 {
   SeqRenderState state;
+  state.is_current_frame = timeline_frame == BKE_scene_frame_get(context->scene);
 
   movie_reader_cache_timestamp_bump();
 
@@ -2209,36 +2256,50 @@ float get_render_scale_factor(const RenderData &context)
   return get_render_scale_factor(context.preview_render_size, context.scene->r.size);
 }
 
-bool render_begin_gpu(const RenderData &rd)
+GpuContextState render_begin_gpu(const RenderData &rd)
 {
+  GPUContext *active_ctx = GPU_context_active_get();
+  if (active_ctx != nullptr) {
+    GPU_render_begin();
+    return GpuContextState::AlreadyActive;
+  }
+
   /* Use GPU context from VSE render data (e.g. prefetch render). */
   if (rd.gpu_context.ghost_context != nullptr) {
     gpu::GPU_activate_secondary_context(rd.gpu_context);
     GPU_render_begin();
-    return true;
+    return GpuContextState::Success;
   }
 
   /* Use main GPU context (regular preview area drawing, or "render sequence preview" operator). */
   if (BLI_thread_is_main() || rd.render == nullptr) {
     DRW_gpu_context_enable();
-    return DRW_gpu_context_is_enabled();
+    return DRW_gpu_context_is_enabled() ? GpuContextState::Success : GpuContextState::Unsupported;
   }
 
   /* Use GPU context from Render. */
   GHOST_IContext *render_ghost_context = RE_system_gpu_context_get(rd.render);
   if (!render_ghost_context) {
-    return false;
+    return GpuContextState::Unsupported;
   }
 
   WM_system_gpu_context_activate(render_ghost_context);
   void *render_gpu_context = RE_blender_gpu_context_ensure(rd.render);
   GPU_render_begin();
   GPU_context_active_set(static_cast<GPUContext *>(render_gpu_context));
-  return true;
+  return GpuContextState::Success;
 }
 
-void render_end_gpu(const RenderData &rd)
+void render_end_gpu(const RenderData &rd, GpuContextState state)
 {
+  if (state == GpuContextState::Unsupported) {
+    return;
+  }
+  if (state == GpuContextState::AlreadyActive) {
+    GPU_render_end();
+    return;
+  }
+
   /* Use GPU context from VSE render data (e.g. prefetch render). */
   if (rd.gpu_context.ghost_context != nullptr) {
     GPU_render_end();

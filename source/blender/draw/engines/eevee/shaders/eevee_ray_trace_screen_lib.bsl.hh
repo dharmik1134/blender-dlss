@@ -20,8 +20,8 @@
 #include "eevee_reverse_z_lib.bsl.hh"
 #include "eevee_thickness_lib.bsl.hh"
 #include "gpu_shader_codegen_lib.glsl"
-#include "gpu_shader_math_fast_lib.glsl"
-#include "gpu_shader_math_matrix_transform_lib.glsl"
+#include "gpu_shader_math_fast.bsl.hh"
+#include "gpu_shader_math_matrix_transform.bsl.hh"
 
 /* Inputs expected to be in view-space. */
 void raytrace_clip_ray_to_near_plane(ViewMatrices view, Ray &ray)
@@ -218,6 +218,7 @@ Ray raytrace_thickness_ray_amend(Ray ray, ClosureUndetermined cl, float3 V, Thic
       return bxdf_translucent_ray_amend(cl, V, ray, thickness);
     case CLOSURE_NONE_ID:
     case CLOSURE_BSDF_DIFFUSE_ID:
+    case CLOSURE_BSDF_OREN_NAYAR_ID:
     case CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID:
     case CLOSURE_BSSRDF_BURLEY_ID:
     case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:

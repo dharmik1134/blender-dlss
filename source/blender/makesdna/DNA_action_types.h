@@ -39,6 +39,14 @@ class VertBuf;
 class Batch;
 }  // namespace gpu
 
+namespace bke {
+struct bPoseRuntime;
+}  // namespace bke
+
+namespace bke::motionpath {
+struct Runtime;
+}
+
 /* Forward declarations so the actual declarations can happen top-down. */
 struct ActionLayer;
 struct ActionSlot;
@@ -70,6 +78,8 @@ enum eMotionPathVert_Flag : int {
   /* vert is selected */
   MOTIONPATH_VERT_SEL = (1 << 0),
   MOTIONPATH_VERT_KEY = (1 << 1),
+  /* Set if the vert has been evaluated at least once. */
+  MOTIONPATH_VERT_EVALUATED = (1 << 2),
 };
 ENUM_OPERATORS(eMotionPathVert_Flag);
 
@@ -620,7 +630,7 @@ struct bMotionPath {
   gpu::VertBuf *points_vbo = nullptr;
   gpu::Batch *batch_line = nullptr;
   gpu::Batch *batch_points = nullptr;
-  void *_pad = nullptr;
+  bke::motionpath::Runtime *runtime = nullptr;
 };
 
 /* Visualization General --------------------------- */
@@ -913,13 +923,6 @@ struct bPoseChannel {
 struct bPose {
   /** List of pose channels, PoseBones in RNA. */
   ListBaseT<bPoseChannel> chanbase = {nullptr, nullptr};
-  /** Use a hash-table for quicker string lookups. */
-  struct GHash *chanhash = nullptr;
-
-  /* Flat array of pose channels. It references pointers from
-   * chanbase. Used for quick pose channel lookup from an index.
-   */
-  bPoseChannel **chan_array = nullptr;
 
   ePose_Flags flag = {};
   char _pad[2] = {};
@@ -938,13 +941,14 @@ struct bPose {
   int active_group = 0;
   /** Ik solver to use. */
   ePose_IKSolverType iksolver = {};
-  /** Temporary IK data, depends on the IK solver. Not saved in file. */
-  void *ikdata = nullptr;
   /** IK solver parameter for ItaSC. */
   bItasc *ikparam = nullptr;
 
   /** Settings for visualization of bone animation. */
   bAnimVizSettings avs;
+
+  /** Non-serialized runtime data, always valid for code handling a #bPose. */
+  bke::bPoseRuntime *runtime = nullptr;
 };
 
 /* IK Solvers ------------------------------------ */

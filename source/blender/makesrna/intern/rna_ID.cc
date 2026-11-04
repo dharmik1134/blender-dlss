@@ -332,7 +332,29 @@ void rna_ID_name_set(PointerRNA *ptr, const char *value)
 {
   ID *id = static_cast<ID *>(ptr->data);
 
-  rna_ID_rename(id, G_MAIN, value, int(IDNewNameMode::RenameExistingNever));
+  rna_ID_rename(id, id->owner_bmain_for_write(), value, int(IDNewNameMode::RenameExistingNever));
+}
+
+static const char *rna_ID_not_in_bmain_editable_error = N_(
+    "Cannot edit data on non-original data");
+
+static bool rna_ID_editable_if_in_bmain(const ID &id, const char **r_info)
+{
+  if (!id.owner_bmain()) {
+    if (r_info) {
+      *r_info = rna_ID_not_in_bmain_editable_error;
+    }
+    return false;
+  }
+  return true;
+}
+
+int rna_ID_owner_editable_if_in_bmain(const PointerRNA *ptr, const char **r_info)
+{
+  if (ptr->owner_id && !rna_ID_editable_if_in_bmain(*ptr->owner_id, r_info)) {
+    return 0;
+  }
+  return PROP_EDITABLE;
 }
 
 static int rna_ID_name_editable(const PointerRNA *ptr, const char **r_info)
@@ -363,10 +385,13 @@ static int rna_ID_name_editable(const PointerRNA *ptr, const char **r_info)
       return 0;
     }
   }
-  else if (!BKE_id_is_in_global_main(id)) {
+  if (id->flag & ID_FLAG_EMBEDDED_DATA) {
     if (r_info) {
-      *r_info = N_("Data-blocks not in global Main data-base cannot be renamed");
+      *r_info = N_("Embedded data-blocks cannot be renamed");
     }
+    return 0;
+  }
+  if (!rna_ID_editable_if_in_bmain(*id, r_info)) {
     return 0;
   }
 
@@ -1223,12 +1248,14 @@ static int rna_IDPArray_length(PointerRNA *ptr)
 bool rna_IDMaterials_assign_int(PointerRNA *ptr, int key, const PointerRNA *assign_ptr)
 {
   ID *id = ptr->owner_id;
+  Main *bmain = id->owner_bmain_for_write();
+  if (!bmain) {
+    return false;
+  }
   short *totcol = BKE_id_material_len_p(id);
   Material *mat_id = id_cast<Material *>(assign_ptr->owner_id);
   if (totcol && (key >= 0 && key < *totcol)) {
-    BLI_assert(BKE_id_is_in_global_main(id));
-    BLI_assert(BKE_id_is_in_global_main(&mat_id->id));
-    BKE_id_material_assign(G_MAIN, id, mat_id, key + 1);
+    BKE_id_material_assign(bmain, id, mat_id, key + 1);
     return true;
   }
   else {
@@ -1284,8 +1311,7 @@ static void rna_IDMaterials_clear_id(ID *id, Main *bmain)
 static void rna_Library_filepath_set(PointerRNA *ptr, const char *value)
 {
   Library *lib = static_cast<Library *>(ptr->data);
-  BLI_assert(BKE_id_is_in_global_main(&lib->id));
-  BKE_library_filepath_set(G_MAIN, lib, value);
+  BKE_library_filepath_set(lib->id.owner_bmain_for_write(), lib, value);
 }
 
 /* ***** ImagePreview ***** */
@@ -2120,6 +2146,7 @@ static void rna_def_ID_override_library_property_operations(BlenderRNA *brna, Pr
                          "IDOverrideLibraryPropertyOperation",
                          "New Operation",
                          "Created operation");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "remove", "rna_ID_override_library_property_operations_remove");
@@ -2184,6 +2211,7 @@ static void rna_def_ID_override_library_properties(BlenderRNA *brna, PropertyRNA
                          "IDOverrideLibraryProperty",
                          "New Property",
                          "Newly created override property or existing one");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
   parm = RNA_def_string(
       func, "rna_path", nullptr, 256, "RNA Path", "RNA-Path of the property to add");
@@ -2547,12 +2575,13 @@ static void rna_def_ID(BlenderRNA *brna)
   RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
   RNA_def_property_ui_text(prop, "Library", "Library file the data-block is linked from");
 
-  prop = RNA_def_pointer(srna,
-                         "library_weak_reference",
-                         "LibraryWeakReference",
-                         "Library Weak Reference",
-                         "Weak reference to a data-block in another library .blend file (used to "
-                         "re-use already appended data instead of appending new copies)");
+  prop = RNA_def_pointer(
+      srna,
+      "library_weak_reference",
+      "LibraryWeakReference",
+      "Library Weak Reference",
+      "Weak reference to the data-block in a library .blend file this "
+      "originated from. For re-use of already appended data and linked editable assets");
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_property_override_flag(prop, PROPOVERRIDE_NO_COMPARISON);
 
@@ -2615,6 +2644,7 @@ static void rna_def_ID(BlenderRNA *brna)
       func, "depsgraph", "Depsgraph", "", "Dependency graph to perform lookup in");
   RNA_def_parameter_flags(parm, PROP_NEVER_NULL, PARM_REQUIRED);
   parm = RNA_def_pointer(func, "id", "ID", "", "New copy of the ID");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "copy", "rna_ID_copy");
@@ -2719,6 +2749,7 @@ static void rna_def_ID(BlenderRNA *brna)
       "Remove potential asset metadata so the newly local data-block is not treated as asset "
       "data-block and won't show up in asset libraries");
   parm = RNA_def_pointer(func, "id", "ID", "", "This ID, or the new ID if it was copied");
+  RNA_def_parameter_flags(parm, PROP_NEVER_NULL, ParameterFlag(0));
   RNA_def_function_return(func, parm);
 
   func = RNA_def_function(srna, "user_of_id", "BKE_library_ID_use_ID");
@@ -2752,7 +2783,7 @@ static void rna_def_ID(BlenderRNA *brna)
   RNA_def_function_flag(func, FUNC_USE_MAIN | FUNC_USE_REPORTS);
   RNA_def_function_ui_description(func,
                                   "Tag the ID to update its display data, "
-                                  "e.g. when calling :class:`bpy.types.Scene.update`");
+                                  "e.g. when calling :class:`bpy.types.ViewLayer.update`");
   RNA_def_enum_flag(func, "refresh", update_flag_items, 0, "", "Type of updates to perform");
 
   func = RNA_def_function(srna, "preview_ensure", "BKE_previewimg_id_ensure");
@@ -2780,7 +2811,11 @@ static void rna_def_library(BlenderRNA *brna)
   prop = RNA_def_property(srna, "filepath", PROP_STRING, PROP_FILEPATH);
   RNA_def_property_string_sdna(prop, nullptr, "filepath");
   RNA_def_property_flag(prop, PROP_PATH_SUPPORTS_BLEND_RELATIVE);
-  RNA_def_property_ui_text(prop, "File Path", "Path to the library .blend file");
+  RNA_def_property_ui_text(prop,
+                           "File Path",
+                           "Path to the library .blend file. WARNING: Typically, this value "
+                           "should be considered read-only, changing this path without proper "
+                           "processing afterwards can leave Blender data in an invalid state");
   RNA_def_property_string_funcs(prop, nullptr, nullptr, "rna_Library_filepath_set");
 
   prop = RNA_def_property(srna, "parent", PROP_POINTER, PROP_NONE);
