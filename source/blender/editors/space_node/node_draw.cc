@@ -1506,7 +1506,7 @@ static void node_socket_outline_color_get(const bool selected,
   if (selected) {
     ui::theme::get_color_type_4fv(TH_ACTIVE, SPACE_NODE, r_outline_color);
   }
-  else if (socket_type == SOCK_CUSTOM) {
+  else if (ELEM(socket_type, SOCK_CUSTOM, SOCK_DYNAMIC)) {
     /* Until there is a better place for per socket color,
      * the outline color for virtual sockets is set here. */
     copy_v4_v4(r_outline_color, virtual_node_socket_outline_color);
@@ -4863,7 +4863,7 @@ static void draw_nodetree(const bContext &C, ARegion &region, bNodeTree &ntree)
       find_menu_switch_sources_for_index_switch_nodes(*snode, ntree, compute_context_cache);
 
   if (ELEM(ntree.type, NTREE_GEOMETRY, NTREE_COMPOSIT)) {
-    tree_draw_ctx.tree_logs = nodes::eval_log::NodesEvalLog::get_contextual_tree_logs(*snode);
+    tree_draw_ctx.tree_logs = nodes::eval_log::NodesEvalLog::get_contextual_tree_logs(C);
     tree_draw_ctx.tree_logs.foreach_tree_log([&](nodes::eval_log::NodeTreeLog &log) {
       log.ensure_node_warnings(*tree_draw_ctx.bmain);
       log.ensure_execution_times();
