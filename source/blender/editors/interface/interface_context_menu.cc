@@ -254,8 +254,7 @@ static Block *menu_change_shortcut(bContext *C, ARegion *region, void *arg)
   const char *idname = shortcut_get_operator_property(C, but, &prop);
 
   wmKeyMap *km;
-  wmKeyMapItem *kmi = shortcut_find(
-      C, but, idname, prop, EVT_TYPE_MASK_HOTKEY_INCLUDE, EVT_TYPE_MASK_HOTKEY_EXCLUDE, &km);
+  wmKeyMapItem *kmi = shortcut_find(C, but, idname, prop, EVT_TYPE_MASK_ALL, 0, &km);
   U.runtime.is_dirty = true;
 
   BLI_assert(kmi != nullptr);
@@ -377,8 +376,7 @@ static void remove_shortcut_func(bContext *C, Button *but)
   const char *idname = shortcut_get_operator_property(C, but, &prop);
 
   wmKeyMap *km;
-  wmKeyMapItem *kmi = shortcut_find(
-      C, but, idname, prop, EVT_TYPE_MASK_HOTKEY_INCLUDE, EVT_TYPE_MASK_HOTKEY_EXCLUDE, &km);
+  wmKeyMapItem *kmi = shortcut_find(C, but, idname, prop, EVT_TYPE_MASK_ALL, 0, &km);
   BLI_assert(kmi != nullptr);
 
   WM_keymap_remove_item(km, kmi);
