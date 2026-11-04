@@ -53,6 +53,7 @@
 namespace blender {
 
 namespace ed::sculpt_paint::image {
+
 using namespace blender::bke::pbvh::pixels;
 using namespace blender::bke::image;
 
@@ -431,38 +432,6 @@ inline static float4 scene_linear_pixel_get(
   BLI_assert_unreachable();
   return float4(0.0f);
 }
-
-/**
- * Search for the closest point that is strictly closer than a starting distance. The smear brush
- * starts with the distance to the pixel's own position, which it falls back to.
- */
-class NearestCloserQuery {
- private:
-  int index_ = -1;
-  float distance_sq_;
-
- public:
-  static constexpr bool inclusive = false;
-
-  explicit NearestCloserQuery(const float distance_sq) : distance_sq_(distance_sq) {}
-
-  int index() const
-  {
-    return index_;
-  }
-
-  bool add_point(const float distance_sq, const int index)
-  {
-    distance_sq_ = distance_sq;
-    index_ = index;
-    return true;
-  }
-
-  float max_distance_sq() const
-  {
-    return distance_sq_;
-  }
-};
 
 /**
  * Perform paint pixel blending with computed factors.
@@ -1004,6 +973,37 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
 /** \name Smear brush helpers
  * \{ */
 
+static void reset_scratch_tiles(ImageData &image_data,
+                                const IndexMask &node_mask,
+                                MutableSpan<PixelNode> pixel_nodes)
+{
+  Set<image::TileNumber> tiles_to_reset;
+  /* TODO: Potentially deduplicate with collect_dirty_tiles */
+  node_mask.foreach_index([&](const int i) {
+    PixelNode &node = pixel_nodes[i];
+    for (UDIMTilePixels &tile : node.tiles) {
+      const ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile.tile_number,
+                                                                          nullptr);
+      if (image_buffer)
+        tiles_to_reset.add(tile.tile_number);
+    }
+  });
+  for (const image::TileNumber tile_number : tiles_to_reset) {
+    Span<uint32_t> data_allocated = image_data.scratch_data_allocated.lookup(tile_number);
+    Vector<Vector<float>, 0> &tile_factor_data = image_data.scratch_factor_data.lookup(
+        tile_number);
+    Vector<Vector<float4>, 0> &tile_color_data = image_data.scratch_color_data.lookup(tile_number);
+    for (const int i : data_allocated.index_range()) {
+      if (data_allocated[i]) {
+        tile_color_data[i].reinitialize(SCRATCH_TILE_AREA);
+        tile_factor_data[i].reinitialize(SCRATCH_TILE_AREA);
+        tile_factor_data[i].fill(0.0f);
+      }
+    }
+  }
+}
+
+
 static void calc_pixel_factors(const Depsgraph &depsgraph,
                                Object &object,
                                const Paint & /*paint*/,
@@ -1287,34 +1287,87 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
   pixel_node.flags.dirty |= pixels_updated;
 }
 
-static void reset_scratch_tiles(ImageData &image_data,
-                                const IndexMask &node_mask,
-                                MutableSpan<PixelNode> pixel_nodes)
+static std::unique_ptr<SamplePixels> build_sample_pixels(const ImageData &image_data,
+                                                         const PixelNode &pixel_node)
 {
-  Set<image::TileNumber> tiles_to_reset;
-  /* TODO: Potentially deduplicate with collect_dirty_tiles */
-  node_mask.foreach_index([&](const int i) {
-    PixelNode &node = pixel_nodes[i];
-    for (UDIMTilePixels &tile : node.tiles) {
-      const ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile.tile_number,
-                                                                          nullptr);
-      if (image_buffer)
-        tiles_to_reset.add(tile.tile_number);
+  PRF_scope(ProfileCategory::Editor);
+  struct RunRef {
+    const UDIMTilePixels *tile_data;
+    int tile_width;
+    int run_i;
+  };
+
+  /* Pixels only covered by border extension triangles aren't sampled, since their colors are only
+   * extrapolated from the original ones. Count the rest per run to fill them in parallel. */
+  Vector<RunRef> run_refs;
+  Vector<int> offset_data;
+  for (const UDIMTilePixels &tile_data : pixel_node.tiles) {
+    const ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number,
+                                                                        nullptr);
+    if (image_buffer == nullptr) {
+      continue;
     }
-  });
-  for (const image::TileNumber tile_number : tiles_to_reset) {
-    Span<uint32_t> data_allocated = image_data.scratch_data_allocated.lookup(tile_number);
-    Vector<Vector<float>, 0> &tile_factor_data = image_data.scratch_factor_data.lookup(
-        tile_number);
-    Vector<Vector<float4>, 0> &tile_color_data = image_data.scratch_color_data.lookup(tile_number);
-    for (const int i : data_allocated.index_range()) {
-      if (data_allocated[i]) {
-        tile_color_data[i].reinitialize(SCRATCH_TILE_AREA);
-        tile_factor_data[i].reinitialize(SCRATCH_TILE_AREA);
-        tile_factor_data[i].fill(0.0f);
+    const int num_runs = tile_data.pixel_row_run_starts.size() - 1;
+    for (const int run_i : IndexRange(num_runs)) {
+      const int run_begin = tile_data.pixel_row_run_starts[run_i];
+      const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+
+      int run_size = 0;
+      for (int k = run_begin; k < run_end; k++) {
+        const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
+        if (pixel_node.uv_primitives.original_tris[tri_row.uv_primitive_index]) {
+          run_size += int(tri_row.num_pixels);
+        }
       }
+      run_refs.append({&tile_data, image_buffer->x, run_i});
+      offset_data.append(run_size);
     }
   }
+  BLI_assert(run_refs.size() == offset_data.size());
+  offset_data.append(0);
+  const OffsetIndices offsets = offset_indices::accumulate_counts_to_offsets(offset_data);
+
+  Array<float3, 0> positions(offsets.total_size());
+  Array<PixelSource, 0> sources(offsets.total_size());
+  threading::parallel_for(run_refs.index_range(), 256, [&](const IndexRange range) {
+    for (const int run_ref_i : range) {
+      const RunRef &run_ref = run_refs[run_ref_i];
+
+      const UDIMTilePixels &tile_data = *run_ref.tile_data;
+      const int run_i = run_ref.run_i;
+      const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
+      const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
+
+      int dst = offsets[run_ref_i].start();
+      int tri_row_offset = 0;
+      const int run_begin = tile_data.pixel_row_run_starts[run_i];
+      const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+      for (int k = run_begin; k < run_end; k++)
+      {
+        const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
+        const int tri_row_size = int(tri_row.num_pixels);
+
+        const int tri_row_x = run_x + tri_row_offset;
+        const int uv_prim = tri_row.uv_primitive_index;
+        tri_row_offset += tri_row_size;
+        if (!pixel_node.uv_primitives.original_tris[uv_prim]) {
+          continue;
+        }
+
+        const float3x3 &pixel_to_position = pixel_node.uv_primitives.pixel_to_position[uv_prim];
+        const float3 P_delta = pixel_to_position[0];
+        const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
+                               pixel_to_position[2];
+        const int img_start = run_y * run_ref.tile_width + tri_row_x;
+        for (const int pixel_i : IndexRange(tri_row_size)) {
+          positions[dst] = P_start + P_delta * pixel_i;
+          sources[dst] = {tile_data.tile_number, img_start + pixel_i};
+          dst++;
+        }
+      }
+    }
+  });
+  return std::make_unique<SamplePixels>(std::move(positions), std::move(sources));
 }
 
 static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int img_width)
@@ -1322,6 +1375,39 @@ static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int 
   const int scratch_tile_width = (img_width + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
   return ushort2(scratch_tile_index % scratch_tile_width, scratch_tile_index / scratch_tile_width);
 }
+
+/**
+ * Search for the closest point that is strictly closer than a starting distance. The smear brush
+ * starts with the distance to the pixel's own position, which it falls back to.
+ */
+class NearestCloserQuery {
+private:
+  int index_ = -1;
+  float distance_sq_;
+
+public:
+  static constexpr bool inclusive = false;
+
+  explicit NearestCloserQuery(const float distance_sq) : distance_sq_(distance_sq) {}
+
+  int index() const
+  {
+    return index_;
+  }
+
+  bool add_point(const float distance_sq, const int index)
+  {
+    distance_sq_ = distance_sq;
+    index_ = index;
+    return true;
+  }
+
+  float max_distance_sq() const
+  {
+    return distance_sq_;
+  }
+};
+
 
 static float distance_sq_to_bounds(const float3 &position, const Bounds<float3> &bounds)
 {
@@ -1634,85 +1720,6 @@ static void fix_non_manifold_seam_bleeding(Object &ob,
 }
 
 /** \} */
-
-static std::unique_ptr<SamplePixels> build_sample_pixels(const ImageData &image_data,
-                                                         const PixelNode &pixel_node)
-{
-  PRF_scope(ProfileCategory::Editor);
-  struct RunRef {
-    const UDIMTilePixels *tile_data;
-    int tile_width;
-    int run_i;
-  };
-
-  /* Pixels only covered by border extension triangles aren't sampled, since their colors are only
-   * extrapolated from the original ones. Count the rest per run to fill them in parallel. */
-  Vector<RunRef> runs;
-  Vector<int> offset_data;
-  for (const UDIMTilePixels &tile_data : pixel_node.tiles) {
-    const ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number,
-                                                                        nullptr);
-    if (image_buffer == nullptr) {
-      continue;
-    }
-    const int num_runs = tile_data.pixel_row_run_starts.size() - 1;
-    for (const int run_i : IndexRange(num_runs)) {
-      int count = 0;
-      for (int k = tile_data.pixel_row_run_starts[run_i];
-           k < tile_data.pixel_row_run_starts[run_i + 1];
-           k++)
-      {
-        const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
-        if (pixel_node.uv_primitives.original_tris[tri_row.uv_primitive_index]) {
-          count += int(tri_row.num_pixels);
-        }
-      }
-      runs.append({&tile_data, image_buffer->x, run_i});
-      offset_data.append(count);
-    }
-  }
-  offset_data.append(0);
-  const OffsetIndices offsets = offset_indices::accumulate_counts_to_offsets(offset_data);
-
-  Array<float3, 0> positions(offsets.total_size());
-  Array<PixelSource, 0> sources(offsets.total_size());
-  threading::parallel_for(runs.index_range(), 256, [&](const IndexRange range) {
-    for (const int i : range) {
-      const UDIMTilePixels &tile_data = *runs[i].tile_data;
-      const int run_i = runs[i].run_i;
-      const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
-      const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
-
-      int dst = offsets[i].start();
-      int tri_row_offset = 0;
-      for (int k = tile_data.pixel_row_run_starts[run_i];
-           k < tile_data.pixel_row_run_starts[run_i + 1];
-           k++)
-      {
-        const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
-        const int uv_prim = tri_row.uv_primitive_index;
-        const int tri_row_size = int(tri_row.num_pixels);
-        const int tri_row_x = run_x + tri_row_offset;
-        tri_row_offset += tri_row_size;
-        if (!pixel_node.uv_primitives.original_tris[uv_prim]) {
-          continue;
-        }
-
-        const float3x3 &pixel_to_position = pixel_node.uv_primitives.pixel_to_position[uv_prim];
-        const float3 P_delta = pixel_to_position[0];
-        const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
-                               pixel_to_position[2];
-        const int img_start = run_y * runs[i].tile_width + tri_row_x;
-        for (const int pixel_i : IndexRange(tri_row_size)) {
-          positions[dst] = P_start + P_delta * pixel_i;
-          sources[dst] = {tile_data.tile_number, img_start + pixel_i};
-          dst++;
-        }
-      }
-    }
-  });
-  return std::make_unique<SamplePixels>(std::move(positions), std::move(sources));
-}
 
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              const ImagePaintSettings &paint_settings,

@@ -520,7 +520,6 @@ int KDTree<T>::find_nearest(const T &position, value_type *r_distance_sq) const
   if (this->is_empty()) {
     return -1;
   }
-
   kdtree::NearestQuery<value_type> query;
   this->search(query, position);
   if (query.index() != -1 && r_distance_sq) {
@@ -551,7 +550,6 @@ int KDTree<T>::find_nearest_filtered(const T &position,
 template<typename T>
 int KDTree<T>::find_nearest_n(const T &position, MutableSpan<Nearest> r_nearest) const
 {
-  PRF_scope(ProfileCategory::Core);
   if (this->is_empty() || r_nearest.is_empty()) {
     return 0;
   }
@@ -602,6 +600,7 @@ template<typename Query>
 void KDTree<T>::search(Query &query, const T &position_in) const
   requires kdtree::QueryType<Query, value_type>
 {
+  PRF_scope(ProfileCategory::Core);
   BLI_assert(!this->is_empty());
   const VecT &position = reinterpret_cast<const VecT &>(position_in);
   /* Squared distance to the bounds of the tree, per dimension, which the walk below replaces
@@ -617,7 +616,6 @@ void KDTree<T>::search(Query &query, const T &position_in) const
     }
     distance_sq += offsets[dim];
   }
-
   this->search_node(query, position, root_, distance_sq, offsets);
 }
 
