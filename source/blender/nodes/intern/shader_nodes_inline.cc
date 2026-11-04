@@ -270,6 +270,18 @@ class ShaderNodesInliner {
    */
   Set<const ComputeContext *> handled_side_effect_contexts_;
 
+  /**
+   * When error messages are first created, they are only "pending". That is because
+   * sometimes an error is produced by a node in a repeat zone before it was inlined. Later when
+   * the zone is inlined, the error might not happen anymore in which case the error should be
+   * discarded.
+   */
+  struct PendingError {
+    const ComputeContext *context;
+    InlineShaderNodeTreeParams::ErrorMessage error;
+  };
+  Vector<PendingError> pending_errors_;
+
  public:
   ShaderNodesInliner(const bNodeTree &src_tree,
                      bNodeTree &dst_tree,
@@ -344,7 +356,19 @@ class ShaderNodesInliner {
 
     this->restore_zones_in_output_tree();
     this->position_nodes_in_output_tree();
+    this->flush_pending_errors();
     return true;
+  }
+
+  void flush_pending_errors()
+  {
+    for (PendingError &pending_error : pending_errors_) {
+      if (this->is_in_force_inlined_repeat_zone(pending_error.context)) {
+        continue;
+      }
+      params_.r_error_messages.append(std::move(pending_error.error));
+    }
+    pending_errors_.clear();
   }
 
   Vector<SocketInContext> find_final_output_sockets()
@@ -1569,13 +1593,9 @@ class ShaderNodesInliner {
       if (const std::optional<PrimitiveSocketValue> primitive_message =
               message_value->to_primitive(*message_socket->typeinfo))
       {
-        /* The message may be a fallback if the surrounding preserved repeat zone will be inlined,
-         * e.g. when it is computed with string nodes. */
-        if (!this->is_in_force_inlined_repeat_zone(node.context)) {
-          const NodeWarningType type = NodeWarningType(node->custom1);
-          const StringRef message = std::get<std::string>(primitive_message->value);
-          this->report_error(node, message, type);
-        }
+        const NodeWarningType type = NodeWarningType(node->custom1);
+        const StringRef message = std::get<std::string>(primitive_message->value);
+        this->report_error(node, message, type);
       }
       else {
         this->report_error(node,
@@ -2549,7 +2569,7 @@ class ShaderNodesInliner {
       }
     }
     for (const NodeInContext &node : nodes) {
-      params_.r_error_messages.append({&*node, message, type});
+      pending_errors_.append({node.context, {&*node, message, type}});
     }
   }
 };
