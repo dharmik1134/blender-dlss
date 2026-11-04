@@ -378,16 +378,19 @@ static std::shared_ptr<DictionaryValue> write_blob_raw_bytes(BlobWriter &blob_wr
   return blob_sharing.write_deduplicated(blob_writer, data, size_in_bytes);
 }
 
+static bool blob_slice_is_valid(const std::optional<BlobSlice> &slice_opt,
+                                const int64_t expected_size)
+{
+  return slice_opt && slice_opt->range.size() == expected_size;
+}
+
 [[nodiscard]] static bool read_blob_raw_bytes(const BlobReader &blob_reader,
                                               const DictionaryValue &io_data,
                                               const int64_t bytes_num,
                                               void *r_data)
 {
   const std::optional<BlobSlice> slice = BlobSlice::deserialize(io_data);
-  if (!slice) {
-    return false;
-  }
-  if (slice->range.size() != bytes_num) {
+  if (!blob_slice_is_valid(slice, bytes_num)) {
     return false;
   }
   return blob_reader.read(*slice, r_data);
@@ -428,7 +431,7 @@ static std::shared_ptr<DictionaryValue> write_blob_shared_simple_gspan(
   /* Validate before looking up shared data, because the read callback is skipped on cache hits.
    * This also avoids allocating a buffer for an inconsistent element count. */
   const std::optional<BlobSlice> slice = BlobSlice::deserialize(io_data);
-  if (size < 0 || !slice || slice->range.size() != int64_t(size) * cpp_type.size) {
+  if (size < 0 || !blob_slice_is_valid(slice, int64_t(size) * cpp_type.size)) {
     *r_sharing_info = nullptr;
     return nullptr;
   }
@@ -584,18 +587,18 @@ template<typename T>
 
 /* Geometry counts may be omitted for empty domains in older bakes. Check the serialized int64_t
  * before narrowing it, including room for an extra offset where needed. */
-static std::optional<int> lookup_geometry_count(const DictionaryValue &io_geometry,
-                                                const StringRef key,
-                                                const int max = std::numeric_limits<int>::max())
+static std::optional<int> lookup_int_in_range(const DictionaryValue &io_dict,
+                                              const StringRef key,
+                                              const int max = std::numeric_limits<int>::max())
 {
-  if (!io_geometry.lookup(key)) {
+  if (!io_dict.lookup(key)) {
     return 0;
   }
-  const std::optional<int64_t> count = io_geometry.lookup_int(key);
-  if (!count || *count < 0 || *count > max) {
+  const std::optional<int64_t> value = io_dict.lookup_int(key);
+  if (!value || *value < 0 || *value > max) {
     return std::nullopt;
   }
-  return int(*count);
+  return int(*value);
 }
 
 static PointCloud *try_load_pointcloud(const DictionaryValue &io_geometry,
@@ -612,7 +615,7 @@ static PointCloud *try_load_pointcloud(const DictionaryValue &io_geometry,
   }
   const PointCloudType type = PointCloudType(
       io_pointcloud->lookup_int("type").value_or(int(PointCloudType::Points)));
-  const std::optional<int> points_num = lookup_geometry_count(*io_pointcloud, "num_points");
+  const std::optional<int> points_num = lookup_int_in_range(*io_pointcloud, "num_points");
   if (!points_num) {
     return nullptr;
   }
@@ -645,8 +648,8 @@ static std::optional<CurvesGeometry> try_load_curves_geometry(const DictionaryVa
     return std::nullopt;
   }
 
-  const std::optional<int> points_num = lookup_geometry_count(io_curves, "num_points");
-  const std::optional<int> curves_num = lookup_geometry_count(
+  const std::optional<int> points_num = lookup_int_in_range(io_curves, "num_points");
+  const std::optional<int> curves_num = lookup_int_in_range(
       io_curves, "num_curves", std::numeric_limits<int>::max() - 1);
   if (!points_num || !curves_num) {
     return std::nullopt;
@@ -882,11 +885,11 @@ static Mesh *try_load_mesh(const DictionaryValue &io_geometry,
     return nullptr;
   }
 
-  const std::optional<int> verts_num = lookup_geometry_count(*io_mesh, "num_vertices");
-  const std::optional<int> edges_num = lookup_geometry_count(*io_mesh, "num_edges");
-  const std::optional<int> faces_num = lookup_geometry_count(
+  const std::optional<int> verts_num = lookup_int_in_range(*io_mesh, "num_vertices");
+  const std::optional<int> edges_num = lookup_int_in_range(*io_mesh, "num_edges");
+  const std::optional<int> faces_num = lookup_int_in_range(
       *io_mesh, "num_polygons", std::numeric_limits<int>::max() - 1);
-  const std::optional<int> corners_num = lookup_geometry_count(*io_mesh, "num_corners");
+  const std::optional<int> corners_num = lookup_int_in_range(*io_mesh, "num_corners");
   if (!verts_num || !edges_num || !faces_num || !corners_num) {
     return nullptr;
   }
@@ -970,8 +973,8 @@ static std::unique_ptr<Instances> try_load_instances(const DictionaryValue &io_g
   if (!io_instances) {
     return nullptr;
   }
-  const std::optional<int64_t> num_instances = io_instances->lookup_int("num_instances");
-  if (!num_instances || *num_instances < 0 || *num_instances > std::numeric_limits<int>::max()) {
+  const std::optional<int> num_instances = lookup_int_in_range(*io_instances, "num_instances");
+  if (!num_instances || !io_instances->lookup("num_instances")) {
     return nullptr;
   }
   const io::serialize::ArrayValue *io_attributes = io_instances->lookup_array("attributes");
@@ -983,7 +986,7 @@ static std::unique_ptr<Instances> try_load_instances(const DictionaryValue &io_g
     return nullptr;
   }
 
-  std::unique_ptr<Instances> instances = std::make_unique<Instances>(int(*num_instances));
+  std::unique_ptr<Instances> instances = std::make_unique<Instances>(*num_instances);
 
   for (const auto &io_reference_value : io_references->elements()) {
     const DictionaryValue *io_reference = io_reference_value->as_dictionary_value();
@@ -1015,7 +1018,7 @@ static std::unique_ptr<Instances> try_load_instances(const DictionaryValue &io_g
       return {};
     }
     const std::optional<BlobSlice> slice = BlobSlice::deserialize(*io_handles);
-    if (!slice || slice->range.size() != *num_instances * sizeof(int)) {
+    if (!blob_slice_is_valid(slice, int64_t(*num_instances) * sizeof(int))) {
       return {};
     }
     if (!read_blob_simple_gspan(
@@ -1033,7 +1036,7 @@ static std::unique_ptr<Instances> try_load_instances(const DictionaryValue &io_g
       return {};
     }
     const std::optional<BlobSlice> slice = BlobSlice::deserialize(*io_handles);
-    if (!slice || slice->range.size() != *num_instances * sizeof(float4x4)) {
+    if (!blob_slice_is_valid(slice, int64_t(*num_instances) * sizeof(float4x4))) {
       return {};
     }
     if (!read_blob_simple_gspan(blob_reader, *io_handles, instances->transforms_for_write())) {
@@ -2120,7 +2123,7 @@ static std::optional<SocketValueVariant> deserialize_bake_item(const DictionaryV
       }
       if (const io::serialize::DictionaryValue *io_data = io_item.lookup_dict("data")) {
         const std::optional<BlobSlice> slice = BlobSlice::deserialize(*io_data);
-        if (!slice || slice->range.size() != *num_items * cpp_type->size) {
+        if (!blob_slice_is_valid(slice, *num_items * cpp_type->size)) {
           return {};
         }
         GArray<> buffer(*cpp_type, *num_items);
