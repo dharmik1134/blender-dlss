@@ -21,6 +21,7 @@
 #include "BLT_translation.hh"
 
 #include "GPU_immediate.hh"
+#include "GPU_immediate_util.hh"
 #include "GPU_state.hh"
 
 #include "RNA_access.hh"
@@ -941,7 +942,9 @@ class MarkdownLayouter {
       }
       case MD_SPAN_A: {
         const auto *a_detail = static_cast<const MD_SPAN_A_DETAIL *>(detail);
-        span_stack_.append(LinkSpan{StringRef(a_detail->href.text, a_detail->href.size)});
+        /* Copy, md4c may free the URL buffer after this callback. */
+        span_stack_.append(LinkSpan{cache_.scope.allocator().copy_string(
+            StringRef(a_detail->href.text, a_detail->href.size))});
         break;
       }
       case MD_SPAN_CODE: {
@@ -1480,8 +1483,10 @@ void label_markdown_draw(const ButtonLabel *button, const uchar color[4], const 
   const MarkdownDrawColors colors = markdown_draw_colors_init(color);
 
   const bTheme *btheme = theme::theme_get();
-  const float corner_radius = btheme->tui.wcol_box.roundness * U.widget_unit *
-                              cache.key.pixels_per_point;
+  const float corner_radius = btheme->tui.wcol_box.roundness * U.widget_unit /
+                              button->block->aspect;
+  /* Whole pixels, so all lines have the same thickness at fractional scales. */
+  const float line_width = std::max(1.0f, std::round(cache.key.pixels_per_point));
 
   for (const MarkdownItem &item : cache.md_layout.items) {
     const auto *code_box = std::get_if<MarkdownItemCodeBox>(&item);
@@ -1553,11 +1558,7 @@ void label_markdown_draw(const ButtonLabel *button, const uchar color[4], const 
       immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
       GPU_blend(GPU_BLEND_ALPHA);
       immUniformColor4ubv(colors.horizontal_rule);
-      GPU_line_width(1.0f);
-      immBegin(GPU_PRIM_LINES, 2);
-      immVertex2f(pos, rect->xmin, y);
-      immVertex2f(pos, rect->xmax, y);
-      immEnd();
+      immRectf(pos, rect->xmin, y - 0.5f * line_width, rect->xmax, y + 0.5f * line_width);
       GPU_blend(GPU_BLEND_NONE);
       immUnbindProgram();
     }
@@ -1571,11 +1572,7 @@ void label_markdown_draw(const ButtonLabel *button, const uchar color[4], const 
       immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
       GPU_blend(GPU_BLEND_ALPHA);
       immUniformColor4ubv(colors.quote_line);
-      GPU_line_width(2.0f);
-      immBegin(GPU_PRIM_LINES, 2);
-      immVertex2f(pos, x, y_top);
-      immVertex2f(pos, x, y_bottom);
-      immEnd();
+      immRectf(pos, x - line_width, y_bottom, x + line_width, y_top);
       GPU_blend(GPU_BLEND_NONE);
       immUnbindProgram();
     }
