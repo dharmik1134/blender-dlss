@@ -32,7 +32,7 @@ namespace blender::ed::space_node {
 
 static bool is_enum_socket_type(const int type)
 {
-  return ELEM(type, SOCK_STRING, SOCK_FLOAT, SOCK_INT, SOCK_BOOLEAN);
+  return ELEM(type, SOCK_STRING, SOCK_FILENAME, SOCK_FLOAT, SOCK_INT, SOCK_BOOLEAN);
 }
 
 /* Empty if the socket has no enum items or its type can't be driven by them. */
@@ -52,6 +52,10 @@ static bool choice_matches_socket(const bNodeSocket &sock, const std::string &id
   switch (sock.type) {
     case SOCK_STRING: {
       const auto *value = static_cast<const bNodeSocketValueString *>(sock.default_value);
+      return identifier == value->value;
+    }
+    case SOCK_FILENAME: {
+      const auto *value = static_cast<const bNodeSocketValueFilename *>(sock.default_value);
       return identifier == value->value;
     }
     case SOCK_FLOAT: {
@@ -76,6 +80,11 @@ static void set_socket_from_choice(bNodeSocket &sock, const std::string &identif
   switch (sock.type) {
     case SOCK_STRING: {
       auto *value = static_cast<bNodeSocketValueString *>(sock.default_value);
+      STRNCPY(value->value, identifier.c_str());
+      break;
+    }
+    case SOCK_FILENAME: {
+      auto *value = static_cast<bNodeSocketValueFilename *>(sock.default_value);
       STRNCPY(value->value, identifier.c_str());
       break;
     }
