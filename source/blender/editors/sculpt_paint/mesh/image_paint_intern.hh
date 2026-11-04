@@ -28,9 +28,9 @@ struct TileColorspaceProcessor : NonCopyable {
 using BufferType = std::variant<std::monostate, MutableSpan<float4>, MutableSpan<uchar4>>;
 using MaskBufferType = std::variant<std::monostate, Span<float4>, Span<uchar4>>;
 
-constexpr int scratch_tile_bits = 6;
-constexpr int scratch_tile_size = (1 << scratch_tile_bits);
-constexpr int scratch_tile_area = scratch_tile_size * scratch_tile_size;
+constexpr int SCRATCH_TILE_BITS = 6;
+constexpr int SCRATCH_TILE_SIZE = (1 << SCRATCH_TILE_BITS);
+constexpr int SCRATCH_TILE_AREA = SCRATCH_TILE_SIZE * SCRATCH_TILE_SIZE;
 
 struct ImageData : NonCopyable {
   Image *image = nullptr;

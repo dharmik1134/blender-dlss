@@ -266,7 +266,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
 
   Vector<int> tri_indices;
   Vector<float3x3> pixel_to_position;
-  Vector<bool> original_tris;
+  BitVector<> original_tris;
 
   /* Assuming a quad mesh, we'll have at least 2 * faces entries. */
   tri_indices.reserve(node.faces().size() * 2);
@@ -384,7 +384,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
   /* Assign to Array, to avoid wasting reserved space. */
   pixel_node.uv_primitives.tri_indices = tri_indices.as_span();
   pixel_node.uv_primitives.pixel_to_position = pixel_to_position.as_span();
-  pixel_node.uv_primitives.original_tris = BitVector<>(original_tris);
+  pixel_node.uv_primitives.original_tris =original_tris;
 }
 
 /**

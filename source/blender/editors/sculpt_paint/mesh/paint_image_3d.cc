@@ -179,8 +179,8 @@ static void fetch_image_buffers(ImageData &image_data,
       }
 
       if (generate_scratch_data) {
-        const int64_t tiles_x = (buffer->x + scratch_tile_size - 1) >> scratch_tile_bits;
-        const int64_t tiles_y = (buffer->y + scratch_tile_size - 1) >> scratch_tile_bits;
+        const int64_t tiles_x = (buffer->x + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
+        const int64_t tiles_y = (buffer->y + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
         image_data.scratch_data_allocated.lookup_or_add_cb(
             tile.tile_number, [&]() { return Array<uint32_t>(tiles_x * tiles_y, 0); });
         image_data.scratch_data_modified.lookup_or_add_cb(
@@ -592,10 +592,10 @@ static IndexRange scratch_tiles_range(const int img_width,
                                       const int img_x_end,
                                       const int img_y)
 {
-  const int tile_y = img_y >> scratch_tile_bits;
-  const int tile_x_start = img_x_start >> scratch_tile_bits;
-  const int tile_x_end = img_x_end >> scratch_tile_bits;
-  const int scratch_tile_width = (img_width + scratch_tile_size - 1) >> scratch_tile_bits;
+  const int tile_y = img_y >> SCRATCH_TILE_BITS;
+  const int tile_x_start = img_x_start >> SCRATCH_TILE_BITS;
+  const int tile_x_end = img_x_end >> SCRATCH_TILE_BITS;
+  const int scratch_tile_width = (img_width + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
 
   const int tile_start = tile_y * scratch_tile_width + tile_x_start;
   const int tile_end = tile_y * scratch_tile_width + tile_x_end;
@@ -612,10 +612,10 @@ static void allocate_scratch_tiles(ImageData &image_data,
                                    const int img_y)
 {
   PRF_scope(ProfileCategory::Editor);
-  const int tile_y = img_y >> scratch_tile_bits;
-  const int tile_x_start = img_x_start >> scratch_tile_bits;
-  const int tile_x_end = img_x_end >> scratch_tile_bits;
-  const int scratch_tile_x = (image_buffer.x + scratch_tile_size - 1) >> scratch_tile_bits;
+  const int tile_y = img_y >> SCRATCH_TILE_BITS;
+  const int tile_x_start = img_x_start >> SCRATCH_TILE_BITS;
+  const int tile_x_end = img_x_end >> SCRATCH_TILE_BITS;
+  const int scratch_tile_x = (image_buffer.x + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
 
   for (int tile_x = tile_x_start; tile_x <= tile_x_end; tile_x++) {
     const int tile_index = tile_y * scratch_tile_x + tile_x;
@@ -636,15 +636,15 @@ static void allocate_scratch_tiles(ImageData &image_data,
 
       Vector<Vector<float4>, 0> &tile_scratch_color = image_data.scratch_color_data.lookup(
           tile_number);
-      tile_scratch_color[tile_index].reinitialize(scratch_tile_area);
+      tile_scratch_color[tile_index].reinitialize(SCRATCH_TILE_AREA);
 
       Vector<Vector<float>, 0> &tile_scratch_factor = image_data.scratch_factor_data.lookup(
           tile_number);
-      tile_scratch_factor[tile_index].resize(scratch_tile_area, 0);
+      tile_scratch_factor[tile_index].resize(SCRATCH_TILE_AREA, 0);
 
       Vector<Vector<float3>, 0> &tile_scratch_position = image_data.scratch_position_data.lookup(
           tile_number);
-      tile_scratch_position[tile_index].reinitialize(scratch_tile_area);
+      tile_scratch_position[tile_index].reinitialize(SCRATCH_TILE_AREA);
       allocated.store(1, std::memory_order_release);
     }
   }
@@ -657,10 +657,10 @@ static void tag_modified_tiles(ImBuf &image_buffer,
                                const int img_y)
 {
   PRF_scope(ProfileCategory::Editor);
-  const int tile_y = img_y >> scratch_tile_bits;
-  const int tile_x_start = img_x_start >> scratch_tile_bits;
-  const int tile_x_end = img_x_end >> scratch_tile_bits;
-  const int scratch_tile_x = (image_buffer.x + scratch_tile_size - 1) >> scratch_tile_bits;
+  const int tile_y = img_y >> SCRATCH_TILE_BITS;
+  const int tile_x_start = img_x_start >> SCRATCH_TILE_BITS;
+  const int tile_x_end = img_x_end >> SCRATCH_TILE_BITS;
+  const int scratch_tile_x = (image_buffer.x + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
 
   for (int tile_x = tile_x_start; tile_x <= tile_x_end; tile_x++) {
     const int tile_index = tile_y * scratch_tile_x + tile_x;
@@ -1226,18 +1226,18 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
         tag_modified_tiles(*image_buffer, scratch_data_modified, img_x_start, img_x_end, img_y);
 
         /* Write to the allocated tile buffer */
-        const int tile_img_x_start = run_active_x % scratch_tile_size;
-        const int tile_img_y = run_y % scratch_tile_size;
+        const int tile_img_x_start = run_active_x % SCRATCH_TILE_SIZE;
+        const int tile_img_y = run_y % SCRATCH_TILE_SIZE;
 
         int tile_x_offset = tile_img_x_start;
         int remaining_pixels = run_active_size;
         int run_offset = run_active_begin;
 
-        int slice_size = math::min(remaining_pixels, scratch_tile_size - tile_x_offset);
+        int slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE - tile_x_offset);
         for (const int scratch_tile_i :
              scratch_tiles_range(image_buffer->x, img_x_start, img_x_end, img_y))
         {
-          const int tile_start = tile_x_offset + tile_img_y * scratch_tile_size;
+          const int tile_start = tile_x_offset + tile_img_y * SCRATCH_TILE_SIZE;
 
           const Span<float> factor_src = factors.slice(run_offset, slice_size);
           const MutableSpan<float> factor_dst =
@@ -1249,7 +1249,7 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
 
           run_offset += slice_size;
           remaining_pixels -= slice_size;
-          slice_size = math::min(remaining_pixels, scratch_tile_size);
+          slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE);
           tile_x_offset = 0;
         }
       }
@@ -1309,8 +1309,8 @@ static void reset_scratch_tiles(ImageData &image_data,
     Vector<Vector<float4>, 0> &tile_color_data = image_data.scratch_color_data.lookup(tile_number);
     for (const int i : data_allocated.index_range()) {
       if (data_allocated[i]) {
-        tile_color_data[i].reinitialize(scratch_tile_area);
-        tile_factor_data[i].reinitialize(scratch_tile_area);
+        tile_color_data[i].reinitialize(SCRATCH_TILE_AREA);
+        tile_factor_data[i].reinitialize(SCRATCH_TILE_AREA);
         tile_factor_data[i].fill(0.0f);
       }
     }
@@ -1319,7 +1319,7 @@ static void reset_scratch_tiles(ImageData &image_data,
 
 static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int img_width)
 {
-  const int scratch_tile_width = (img_width + scratch_tile_size - 1) >> scratch_tile_bits;
+  const int scratch_tile_width = (img_width + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
   return ushort2(scratch_tile_index % scratch_tile_width, scratch_tile_index / scratch_tile_width);
 }
 
@@ -1369,7 +1369,7 @@ static void find_nearest_colors(ImageData &image_data,
       [&](const int scratch_tile_i) {
         PRF_scope_with_name("find_nearest_color_tile", ProfileCategory::Editor);
         const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, image_buffer->x);
-        const int2 img_start = int2(scratch_tile_pos) * scratch_tile_size;
+        const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
 
         MutableSpan<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
         Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
@@ -1438,8 +1438,8 @@ static void find_nearest_colors(ImageData &image_data,
                 return;
               }
 
-              const int scratch_tile_x = tile_pixel_i % scratch_tile_size;
-              const int scratch_tile_y = tile_pixel_i / scratch_tile_size;
+              const int scratch_tile_x = tile_pixel_i % SCRATCH_TILE_SIZE;
+              const int scratch_tile_y = tile_pixel_i / SCRATCH_TILE_SIZE;
 
               const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
                                 scratch_tile_x;
@@ -1493,16 +1493,16 @@ static void do_apply_tile(const Brush &brush,
         const bool is_mix = blend_mode == IMB_BLEND_MIX;
 
         const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, image_buffer->x);
-        const int2 img_start = int2(scratch_tile_pos) * scratch_tile_size;
+        const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
 
         Span<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
         Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
 
         if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
           MutableSpan<float4> image_pixels = std::get<MutableSpan<float4>>(mutable_buffer);
-          for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
-            for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
-              const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
+          for (int scratch_tile_y = 0; scratch_tile_y < SCRATCH_TILE_SIZE; scratch_tile_y++) {
+            for (int scratch_tile_x = 0; scratch_tile_x < SCRATCH_TILE_SIZE; scratch_tile_x++) {
+              const int scratch_span_i = scratch_tile_y * SCRATCH_TILE_SIZE + scratch_tile_x;
               /* TODO: We probably want this to be broken down into spans somehow to avoid
                * writing one by one */
               if (scratch_tile_factors[scratch_span_i] == 0.0f) {
@@ -1535,9 +1535,9 @@ static void do_apply_tile(const Brush &brush,
         }
         else if (std::holds_alternative<MutableSpan<uchar4>>(mutable_buffer)) {
           MutableSpan<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(mutable_buffer);
-          for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
-            for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
-              const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
+          for (int scratch_tile_y = 0; scratch_tile_y < SCRATCH_TILE_SIZE; scratch_tile_y++) {
+            for (int scratch_tile_x = 0; scratch_tile_x < SCRATCH_TILE_SIZE; scratch_tile_x++) {
+              const int scratch_span_i = scratch_tile_y * SCRATCH_TILE_SIZE + scratch_tile_x;
               /* TODO: We probably want this to be broken down into spans somehow to avoid
                * writing one by one */
               if (scratch_tile_factors[scratch_span_i] == 0.0f) {
