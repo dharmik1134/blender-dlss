@@ -945,7 +945,7 @@ void do_smear_brush(const Depsgraph &depsgraph,
         }
       },
       exec_mode::grain_size(1));
-  const float4x4 mat = cube_tip_init(sd, ob, brush);
+  const float4x4 mat = cube_tip_init(ob, brush);
 
   threading::EnumerableThreadSpecific<ColorPaintLocalData> all_tls;
   node_mask.foreach_index(
@@ -998,7 +998,7 @@ void do_blur_brush(const Depsgraph &depsgraph,
     return;
   }
 
-  const float4x4 mat = cube_tip_init(sd, ob, brush);
+  const float4x4 mat = cube_tip_init(ob, brush);
 
   threading::EnumerableThreadSpecific<ColorPaintLocalData> all_tls;
   node_mask.foreach_index(
