@@ -804,13 +804,15 @@ using InterfaceProxyNodes = Map<std::string, bNode *>;
 
 /**
  * Connect copied node sockets to external nodes in the interface mapping.
+ * \param io_mapping Interface mapping connecting internal and external nodes. May get modified to
+ * account for new proxy nodes.
+ * \return Map of generated interface proxy nodes by identifier.
  */
-InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
-    bContext &C,
-    const bNodeTree &src_tree,
-    const NodeSetCopy &copied_nodes,
-    const NodeTreeInterfaceMapping &io_mapping,
-    const bNode *group_node = nullptr);
+InterfaceProxyNodes connect_copied_nodes_to_external_sockets(bContext &C,
+                                                             const bNodeTree &src_tree,
+                                                             const NodeSetCopy &copied_nodes,
+                                                             const bNode *group_node,
+                                                             NodeTreeInterfaceMapping &io_mapping);
 
 /**
  * Connect the group node to external sockets in the interface mapping.
