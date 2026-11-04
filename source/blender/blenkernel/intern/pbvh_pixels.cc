@@ -384,7 +384,7 @@ static void do_encode_pixels(const uv_islands::MeshData &mesh_data,
   /* Assign to Array, to avoid wasting reserved space. */
   pixel_node.uv_primitives.tri_indices = tri_indices.as_span();
   pixel_node.uv_primitives.pixel_to_position = pixel_to_position.as_span();
-  pixel_node.uv_primitives.original_tris =original_tris;
+  pixel_node.uv_primitives.original_tris = original_tris;
 }
 
 /**

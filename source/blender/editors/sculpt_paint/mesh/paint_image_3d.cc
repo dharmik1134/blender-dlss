@@ -1007,7 +1007,6 @@ static void reset_scratch_tiles(ImageData &image_data,
   }
 }
 
-
 static void calc_pixel_factors(const Depsgraph &depsgraph,
                                Object &object,
                                const Paint & /*paint*/,
@@ -1346,8 +1345,7 @@ static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image
       int tri_row_offset = 0;
       const int run_begin = tile_data.pixel_row_run_starts[run_i];
       const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
-      for (int k = run_begin; k < run_end; k++)
-      {
+      for (int k = run_begin; k < run_end; k++) {
         const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
         const int tri_row_size = int(tri_row.num_pixels);
 
@@ -1385,11 +1383,11 @@ static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int 
  * starts with the distance to the pixel's own position, which it falls back to.
  */
 class NearestCloserQuery {
-private:
+ private:
   int index_ = -1;
   float distance_sq_;
 
-public:
+ public:
   static constexpr bool inclusive = false;
 
   explicit NearestCloserQuery(const float distance_sq) : distance_sq_(distance_sq) {}
@@ -1411,7 +1409,6 @@ public:
     return distance_sq_;
   }
 };
-
 
 static float distance_sq_to_bounds(const float3 &position, const Bounds<float3> &bounds)
 {
