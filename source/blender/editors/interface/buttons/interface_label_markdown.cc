@@ -941,7 +941,6 @@ class MarkdownLayouter {
       }
       case MD_SPAN_A: {
         const auto *a_detail = static_cast<const MD_SPAN_A_DETAIL *>(detail);
-        /* Copy, md4c may free the URL buffer after this callback. */
         span_stack_.append(LinkSpan{cache_.scope.allocator().copy_string(
             StringRef(a_detail->href.text, a_detail->href.size))});
         break;
