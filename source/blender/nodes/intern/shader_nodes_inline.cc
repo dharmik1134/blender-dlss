@@ -277,8 +277,9 @@ class ShaderNodesInliner {
    * discarded.
    */
   struct PendingError {
-    const ComputeContext *context;
-    InlineShaderNodeTreeParams::ErrorMessage error;
+    NodeInContext node;
+    std::string message;
+    NodeWarningType type;
   };
   Vector<PendingError> pending_errors_;
 
@@ -362,11 +363,13 @@ class ShaderNodesInliner {
 
   void flush_pending_errors()
   {
-    for (PendingError &pending_error : pending_errors_) {
-      if (this->is_in_force_inlined_repeat_zone(pending_error.context)) {
+    for (const PendingError &pending_error : pending_errors_) {
+      /* Skip errors which are not relevant anymore because the node which created them is not
+       * used. */
+      if (this->is_in_force_inlined_repeat_zone(pending_error.node.context)) {
         continue;
       }
-      params_.r_error_messages.append(std::move(pending_error.error));
+      this->flush_pending_error(pending_error);
     }
     pending_errors_.clear();
   }
@@ -2557,10 +2560,17 @@ class ShaderNodesInliner {
 
   void report_error(const NodeInContext &node, const StringRef message, const NodeWarningType type)
   {
+    pending_errors_.append({node, message, type});
+  }
+
+  void flush_pending_error(const PendingError &pending_error)
+  {
     Vector<NodeInContext> nodes;
-    nodes.append(node);
-    for (const ComputeContext *context = node.context; context; context = context->parent()) {
-      if (!warning_is_propagated(nodes.last()->warning_propagation, type)) {
+    nodes.append(pending_error.node);
+    for (const ComputeContext *context = pending_error.node.context; context;
+         context = context->parent())
+    {
+      if (!warning_is_propagated(nodes.last()->warning_propagation, pending_error.type)) {
         break;
       }
       if (const auto *group_context = dynamic_cast<const bke::GroupNodeComputeContext *>(context))
@@ -2569,7 +2579,7 @@ class ShaderNodesInliner {
       }
     }
     for (const NodeInContext &node : nodes) {
-      pending_errors_.append({node.context, {&*node, message, type}});
+      params_.r_error_messages.append({&*node, pending_error.message, pending_error.type});
     }
   }
 };
