@@ -229,6 +229,18 @@ static bool mesh_attribute_valid(const Mesh &mesh,
   return true;
 }
 
+static bke::CurvesGeometry *attribute_owner_curves_get(const AttributeOwner &owner)
+{
+  switch (owner.type()) {
+    case AttributeOwnerType::Curves:
+      return &owner.get_curves()->geometry.wrap();
+    case AttributeOwnerType::GreasePencilDrawing:
+      return &owner.get_grease_pencil_drawing()->wrap().strokes_for_write();
+    default:
+      return nullptr;
+  }
+}
+
 bool BKE_attribute_rename(AttributeOwner &owner,
                           const StringRef old_name,
                           const StringRef new_name,
@@ -302,13 +314,10 @@ bool BKE_attribute_rename(AttributeOwner &owner,
     return false;
   }
 
-  if (owner.type() == AttributeOwnerType::Curves) {
-    Curves *curves = owner.get_curves();
-    if (!name_valid_for_builtin_domain_and_type(curves->geometry.wrap().attributes(),
-                                                new_name,
-                                                attr->domain(),
-                                                attr->data_type(),
-                                                reports))
+  bke::CurvesGeometry *curves = attribute_owner_curves_get(owner);
+  if (curves) {
+    if (!name_valid_for_builtin_domain_and_type(
+            curves->attributes(), new_name, attr->domain(), attr->data_type(), reports))
     {
       return false;
     }
@@ -342,7 +351,16 @@ bool BKE_attribute_rename(AttributeOwner &owner,
     }
   }
 
+  /* Copy the name, since it may reference the attribute being renamed. */
+  const std::string old_name_copy(old_name);
   attributes.rename(old_name, new_name);
+
+  if (curves) {
+    bke::curves::attribute_renamed(*curves, old_name_copy, new_name);
+  }
+  if (owner.type() == AttributeOwnerType::GreasePencilDrawing) {
+    owner.get_grease_pencil_drawing()->wrap().tag_topology_changed();
+  }
   return true;
 }
 

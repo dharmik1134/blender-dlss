@@ -6,12 +6,14 @@
  * \ingroup bke
  */
 
+#include "BLI_generic_array.hh"
 #include "BLI_listbase.hh"
 
 #include "DNA_object_types.h"
 
 #include "BKE_attribute_storage.hh"
 #include "BKE_curves.hh"
+#include "BKE_curves_utils.hh"
 #include "BKE_deform.hh"
 
 #include "FN_multi_function_builder.hh"
@@ -276,6 +278,77 @@ static const auto &array_storage_required()
   return attributes;
 }
 
+static void validate_attribute(Attribute &attr, const AttributeValidator &validator)
+{
+  attr.data().ensure_array_storage();
+  const GMutableSpan dst = std::get<GMutableSpan>(attr.data().values_for_write());
+  const GArray<> src{GSpan(dst)};
+
+  const IndexMask mask(dst.size());
+  mf::ParamsBuilder params(*validator.function, &mask);
+  params.add_readonly_single_input(src.as_span());
+  params.add_uninitialized_single_output(dst);
+  mf::ContextBuilder context;
+  validator.function->call(mask, params, context);
+}
+
+static void validate_renamed_attribute(CurvesGeometry &curves, const StringRef new_name)
+{
+  Attribute *attr = curves.attribute_storage.wrap().lookup(new_name);
+  if (!attr) {
+    return;
+  }
+  if (array_storage_required().contains(new_name)) {
+    attr->data().ensure_array_storage();
+  }
+  const AttrBuiltinInfo *info = builtin_attributes().lookup_ptr(new_name);
+  if (info && info->validator) {
+    validate_attribute(*attr, info->validator);
+  }
+}
+
+static void update_after_rename(CurvesGeometry &curves,
+                                const StringRef old_name,
+                                const StringRef new_name,
+                                const bool is_vertex_group)
+{
+  if (!builtin_attributes().contains(old_name) && !builtin_attributes().contains(new_name)) {
+    return;
+  }
+
+  for (const StringRef name : {old_name, new_name}) {
+    if (const std::optional<AttrUpdateOnChange> fn = changed_tags().lookup_try(name)) {
+      (*fn)(&curves);
+    }
+  }
+  curves.tag_topology_changed();
+
+  /* Custom knots can't be reused when the attributes that determine their storage change. */
+  if (is_vertex_group || !curves.nurbs_has_custom_knots() ||
+      !(ELEM(old_name, "curve_type", "knots_mode", "nurbs_order") ||
+        ELEM(new_name, "curve_type", "knots_mode", "nurbs_order")))
+  {
+    return;
+  }
+  if (curves.attribute_storage.wrap().lookup("knots_mode")) {
+    nurbs::update_custom_knot_modes(
+        curves.curves_range(), NURBS_KNOT_MODE_NORMAL, NURBS_KNOT_MODE_NORMAL, curves);
+  }
+  else {
+    /* Without the attribute all curves use the default mode. Don't add it back. */
+    curves.nurbs_custom_knots_update_size();
+  }
+}
+
+void attribute_renamed(CurvesGeometry &curves, const StringRef old_name, const StringRef new_name)
+{
+  if (old_name == new_name) {
+    return;
+  }
+  validate_renamed_attribute(curves, new_name);
+  update_after_rename(curves, old_name, new_name, false);
+}
+
 static AttributeAccessorFunctions get_curves_accessor_functions()
 {
   AttributeAccessorFunctions fn{};
@@ -430,7 +503,22 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
   };
   fn.rename = [](void *owner, const Map<StringRef, StringRef> &name_map, bool overwrite) {
     CurvesGeometry &curves = *static_cast<CurvesGeometry *>(owner);
-    return rename_attributes(
+
+    /* Copy the names, since they may reference the attributes being renamed. */
+    struct RenamedName {
+      std::string old_name;
+      std::string new_name;
+      bool is_vertex_group;
+    };
+    Vector<RenamedName> names;
+    for (const auto &[old_name, new_name] : name_map.items()) {
+      if (old_name != new_name) {
+        const bool is_vertex_group = !curves.attribute_storage.wrap().lookup(old_name);
+        names.append({std::string(old_name), std::string(new_name), is_vertex_group});
+      }
+    }
+
+    Set<StringRef> failed = rename_attributes(
         curves.attribute_storage.wrap(),
         name_map,
         overwrite,
@@ -439,6 +527,20 @@ static AttributeAccessorFunctions get_curves_accessor_functions()
         [&](const bke::AttrDomain domain) { return get_domain_size(owner, domain); },
         &curves.vertex_group_names,
         [&]() { return curves.deform_verts_for_write(); });
+
+    /* Validate all attributes first, since updating reads other builtin attributes. */
+    for (const RenamedName &names_item : names) {
+      if (!failed.contains(names_item.old_name)) {
+        validate_renamed_attribute(curves, names_item.new_name);
+      }
+    }
+    for (const RenamedName &names_item : names) {
+      if (!failed.contains(names_item.old_name)) {
+        update_after_rename(
+            curves, names_item.old_name, names_item.new_name, names_item.is_vertex_group);
+      }
+    }
+    return failed;
   };
   fn.assign_data = [](void *owner, StringRef name, const AttributeInit &initializer) {
     CurvesGeometry &curves = *static_cast<CurvesGeometry *>(owner);

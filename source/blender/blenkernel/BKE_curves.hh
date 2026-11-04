@@ -1170,6 +1170,12 @@ inline int control_points_num(const int points_num, const int8_t order, const bo
 
 const AttributeAccessorFunctions &get_attribute_accessor_functions();
 
+/**
+ * Update curves after renaming an attribute, if either name is a builtin attribute. The values may
+ * not be valid for the new name, and data derived from the attributes is outdated.
+ */
+void attribute_renamed(CurvesGeometry &curves, StringRef old_name, StringRef new_name);
+
 }  // namespace curves
 
 struct CurvesSurfaceTransforms {
