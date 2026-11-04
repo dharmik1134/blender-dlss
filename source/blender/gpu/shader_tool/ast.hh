@@ -34,6 +34,8 @@ enum class NodeType : char {
   IdQualified,
   IdType,
   Const,
+  Constexpr,
+  Pointer,
   Reference,
   AssignStmt,
   PipelineDecl,
@@ -146,8 +148,8 @@ struct Node {
   NodeID id = -1;
 
 #ifdef LEXIT_DEBUG
-  NodeType debug_type;
-  const NodeData *debug_data;
+  NodeType debug_type = NodeType::Invalid;
+  const NodeData *debug_data = nullptr;
   std::string_view debug_str;
 #endif
 
@@ -415,7 +417,11 @@ template<typename NodeT> struct Node::RecursiveTypedRange {
   Node end_node;
   RecursiveTypedIterator<NodeT> begin() const
   {
-    return {Node::first_node_of_type(start.child_first(), NodeT::NodeEnumVal, end_node), end_node};
+    const Node first = start.child_first();
+    if (!first.is_valid()) {
+      return {end_node, end_node};
+    }
+    return {Node::first_node_of_type(first, NodeT::NodeEnumVal, end_node), end_node};
   }
   RecursiveTypedIterator<NodeT> end() const
   {
@@ -614,8 +620,16 @@ struct Const : Node {
   NODE_COMMON(Const);
 };
 
+struct Constexpr : Node {
+  NODE_COMMON(Constexpr);
+};
+
 struct Reference : Node {
   NODE_COMMON(Reference);
+};
+
+struct Pointer : Node {
+  NODE_COMMON(Pointer);
 };
 
 struct Expr : Node {
@@ -673,7 +687,10 @@ struct IdType : Node {
     return constant().is_valid();
   }
 
-  bool is_constexpr() const;
+  bool is_constexpr() const
+  {
+    return constant_expr().is_valid();
+  }
 
   bool is_static() const
   {
@@ -683,6 +700,11 @@ struct IdType : Node {
   Const constant() const
   {
     return child_first(NodeType::Const);
+  }
+
+  Constexpr constant_expr() const
+  {
+    return child_first(NodeType::Constexpr);
   }
 
   IdQualified identifier() const
@@ -837,6 +859,11 @@ struct BitField : Node {
 struct Declarator : Node {
   NODE_COMMON(Declarator);
 
+  bool is_pointer() const
+  {
+    return pointer().is_valid();
+  }
+
   bool is_reference() const
   {
     return reference().is_valid();
@@ -852,9 +879,14 @@ struct Declarator : Node {
     return prev(NodeType::IdType);
   }
 
+  Pointer pointer() const
+  {
+    return child_first(NodeType::Pointer);
+  }
+
   Reference reference() const
   {
-    return child_first();
+    return child_first(NodeType::Reference);
   }
 
   IdQualified identifier() const
@@ -864,7 +896,7 @@ struct Declarator : Node {
 
   ArrayDecl array() const
   {
-    return identifier().next();
+    return child_last(NodeType::ArrayDecl);
   }
 
   BitField bitfield() const
@@ -905,6 +937,12 @@ struct VarDecl : Node {
   bool is_reference() const
   {
     return Declarator(child_first(NodeType::Declarator)).is_reference();
+  }
+
+  /* Return true if the first declarator is a reference. */
+  bool is_pointer() const
+  {
+    return Declarator(child_first(NodeType::Declarator)).is_pointer();
   }
 
   bool has_single_declarator() const
@@ -948,7 +986,7 @@ struct FuncArg : Node {
     return declarator().identifier();
   }
 
-  Subscript array() const
+  ArrayDecl array() const
   {
     return declarator().array();
   }
@@ -1309,6 +1347,7 @@ struct ClassDecl : Node {
     return child_first();
   }
 
+  /* In case of multiple inheritance, returns the first parent class. */
   IdQualified parent_class() const;
 
   LocalScope body() const

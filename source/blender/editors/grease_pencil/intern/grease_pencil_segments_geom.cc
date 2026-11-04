@@ -535,9 +535,9 @@ void cut_caps(bke::CurvesGeometry &dst,
 {
   bke::MutableAttributeAccessor dst_attributes = dst.attributes_for_write();
 
-  bke::SpanAttributeWriter dst_start_caps = dst_attributes.lookup_or_add_for_write_span<int8_t>(
+  bke::SpanAttributeWriter dst_start_caps = dst_attributes.ensure_for_write_span<int8_t>(
       "start_cap", bke::AttrDomain::Curve);
-  bke::SpanAttributeWriter dst_end_caps = dst_attributes.lookup_or_add_for_write_span<int8_t>(
+  bke::SpanAttributeWriter dst_end_caps = dst_attributes.ensure_for_write_span<int8_t>(
       "end_cap", bke::AttrDomain::Curve);
 
   threading::parallel_for(segment_offsets.index_range(), 4096, [&](const IndexRange curves) {
@@ -561,7 +561,7 @@ void cut_caps(bke::CurvesGeometry &dst,
       const Side direction_last = reversed_last ? Side::Start : Side::End;
       const int inter_index_last = segment_last.intersection_index[direction_last];
 
-      /* Check if there is a intersection and therefor the curve should be cut. */
+      /* Check if there is a intersection and therefore the curve should be cut. */
       if (inter_index_first != -1) {
         dst_start_caps.span[curve_i] = GP_STROKE_CAP_TYPE_FLAT;
       }
