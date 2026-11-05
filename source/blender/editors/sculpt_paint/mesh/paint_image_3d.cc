@@ -1705,8 +1705,6 @@ static void do_apply_tile(const Brush &brush,
         return scratch_data_modified[scratch_tile_i];
       });
 
-  /* TODO: Move this to TLS */
-  Vector<float4> paint_pixels;
   modified_tiles.foreach_index(
       [&](const int scratch_tile_i) {
         PRF_scope_with_name("do_apply_tile_blend", ProfileCategory::Editor);

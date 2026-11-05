@@ -19,8 +19,6 @@
 #include "BLI_utility_mixins.hh"
 #include "BLI_vector.hh"
 
-#include "PRF_profile.hh"
-
 namespace blender {
 
 namespace kdtree {
@@ -600,7 +598,6 @@ template<typename Query>
 void KDTree<T>::search(Query &query, const T &position_in) const
   requires kdtree::QueryType<Query, value_type>
 {
-  PRF_scope(ProfileCategory::Core);
   BLI_assert(!this->is_empty());
   const VecT &position = reinterpret_cast<const VecT &>(position_in);
   /* Squared distance to the bounds of the tree, per dimension, which the walk below replaces
