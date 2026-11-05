@@ -13,21 +13,29 @@ LightProbeRay bxdf_lightprobe_ray(BsdfClosure cl, float3 /*P*/, float3 V, Thickn
   return cl.lightprobe_ray(V, thickness);
 }
 
-namespace detail {
-
-LightEvalContext light_eval_context_create(const UtilityTexture &util_tx,
-                                           BsdfClosure cl,
-                                           float3 V,
-                                           Thickness thickness,
-                                           const bool is_transmission)
+LightEvalContext light_eval_context_create(const UtilityTexture &util_tx, BsdfClosure cl, float3 V)
 {
   if (cl.type == CLOSURE_NONE_ID) {
     /* Avoid UB and allow shadow pass on emissive surfaces. */
     cl.type = CLOSURE_BSDF_DIFFUSE_ID;
   }
+  LightEvalContext cl_light = cl.light_eval_context(util_tx, V, Thickness::zero());
+  cl_light.light_shadowed = float3(0.0f);
+  cl_light.light_unshadowed = float3(0.0f);
+  return cl_light;
+}
 
+LightEvalContext light_eval_context_create_transmission(const UtilityTexture &util_tx,
+                                                        BsdfClosure cl,
+                                                        float3 V,
+                                                        Thickness thickness)
+{
+  if (cl.type == CLOSURE_NONE_ID) {
+    /* Avoid UB and allow shadow pass on emissive surfaces. */
+    cl.type = CLOSURE_BSDF_DIFFUSE_ID;
+  }
   LightEvalContext cl_light = cl.light_eval_context(util_tx, V, thickness);
-  if (is_transmission && cl.type == CLOSURE_BSSRDF_BURLEY_ID) {
+  if (cl.type == CLOSURE_BSSRDF_BURLEY_ID) {
     /* If the `thickness / sss_radius` ratio is near 0, this transmission term should converge
      * to a uniform term like the translucent BSDF. But we need to find what to do in other
      * cases. For now, approximate the transmission term as just back-facing. */
@@ -42,19 +50,4 @@ LightEvalContext light_eval_context_create(const UtilityTexture &util_tx,
   cl_light.light_shadowed = float3(0.0f);
   cl_light.light_unshadowed = float3(0.0f);
   return cl_light;
-}
-
-}  // namespace detail
-
-LightEvalContext light_eval_context_create(const UtilityTexture &util_tx,
-                                           BsdfClosure cl,
-                                           float3 V,
-                                           Thickness thickness)
-{
-  return detail::light_eval_context_create(util_tx, cl, V, thickness, true);
-}
-
-LightEvalContext light_eval_context_create(const UtilityTexture &util_tx, BsdfClosure cl, float3 V)
-{
-  return detail::light_eval_context_create(util_tx, cl, V, Thickness::zero(), false);
 }

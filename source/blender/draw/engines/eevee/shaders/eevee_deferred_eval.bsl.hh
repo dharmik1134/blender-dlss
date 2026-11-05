@@ -177,7 +177,8 @@ void light_eval_frag([[resource_table]] LightEval &srt,
     light::EvalCtx<true> ctx_tr = light::init_from_reflect_ctx(ctx);
 
     BsdfClosure cl_transmit = gbuf.layer[0];
-    ctx_tr.stack.cl[0] = light_eval_context_create(util_tx, cl_transmit, V, thickness);
+    ctx_tr.stack.cl[0] = light_eval_context_create_transmission(
+        util_tx, cl_transmit, V, thickness);
 
     /* NOTE: Only evaluates `stack.cl[0]`. */
     lights.eval_transmission(ctx_tr, vPz);
@@ -356,7 +357,7 @@ void sphere_eval_frag([[resource_table]] LightEvalIterator &lights,
 
   light::EvalCtx<true> ctx_tr = light::init_from_reflect_ctx(ctx);
 
-  ctx_tr.stack.cl[0] = light_eval_context_create(util_tx, cl_transmit, V, thickness);
+  ctx_tr.stack.cl[0] = light_eval_context_create_transmission(util_tx, cl_transmit, V, thickness);
   lights.eval_transmission(ctx_tr, vPz);
 
   float3 radiance_back = ctx_tr.stack.cl[0].light_shadowed;
@@ -531,8 +532,8 @@ void planar_eval_frag([[resource_table]] PlanarProbeEval & /*srt*/,
   float3 radiance_reflect = ctx.stack.cl[1].light_shadowed;
 
   light::EvalCtx<true> ctx_tr = light::init_from_reflect_ctx(ctx);
-  ctx_tr.stack.cl[0] = light_eval_context_create(util_tx, cl_transmit, V, thickness);
-  ctx_tr.stack.cl[1] = light_eval_context_create(util_tx, cl_refract, V, thickness);
+  ctx_tr.stack.cl[0] = light_eval_context_create_transmission(util_tx, cl_transmit, V, thickness);
+  ctx_tr.stack.cl[1] = light_eval_context_create_transmission(util_tx, cl_refract, V, thickness);
   lights.eval_transmission(ctx_tr, vPz);
 
   float3 radiance_back = ctx_tr.stack.cl[0].light_shadowed;
