@@ -10,20 +10,27 @@ import os
 import sys
 
 """
-blender -b --factory-startup tests/files/modeling/modifiers/skin_modifier --python tests/python/modeling/modifiers/skin_modifier.py
+blender -b --factory-startup tests/files/modeling/modifiers/skin_modifier.blend --python tests/python/modeling/modifiers/skin_modifier.py
 """
 
 BASE_DIR = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(os.path.join(BASE_DIR, "..", ".."))
 from modules.mesh_test import RunTest, ModifierSpec, SpecMeshTest
 
+
 def main():
     tests = [
+        # Holes in the result, see: #165789.
         SpecMeshTest("SkinHole", "testSkinHole", "expectedSkinHole",
                      [ModifierSpec('skin', 'SKIN', {})]),
+        # Mesh separating at forks, see: #165312.
         SpecMeshTest("SkinIslands", "testSkinIslands", "expectedSkinIslands",
                      [ModifierSpec('skin', 'SKIN', {})]),
+        # Loose vertices from frames inside the hull, see: !165946.
         SpecMeshTest("SkinLoose", "testSkinLoose", "expectedSkinLoose",
+                     [ModifierSpec('skin', 'SKIN', {})]),
+        # Degenerate geometry when the root is inside an open chain, see: #66963.
+        SpecMeshTest("SkinOpenChainRoot", "testSkinOpenChainRoot", "expectedSkinOpenChainRoot",
                      [ModifierSpec('skin', 'SKIN', {})]),
     ]
 
