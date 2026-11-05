@@ -658,6 +658,12 @@ if(TEST_SRC_DIR_EXISTS)
   )
 
   add_blender_test(
+    modifiers_skin
+    ${TEST_SRC_DIR}/modeling/modifiers/skin_modifier.blend
+    --python ${TEST_PYTHON_DIR}/modeling/modifiers/skin_modifier.py
+  )
+
+  add_blender_test(
     physics_cloth
     ${TEST_SRC_DIR}/physics/cloth_test.blend
     --python ${TEST_PYTHON_DIR}/physics_cloth.py
@@ -1311,6 +1317,7 @@ if(TEST_SRC_DIR_EXISTS)
     essentials
     foreach_geometry_element_zone
     geometry
+    geometry/delaunay_triangulation
     grease_pencil
     import
     instance
@@ -1732,6 +1739,13 @@ if(TEST_SRC_DIR_EXISTS)
   add_blender_test(
     bl_texture_paint_brushes
     --python ${CMAKE_CURRENT_LIST_DIR}/sculpt_paint/texture_paint_brushes_test.py
+    --
+    --testdir "${TEST_SRC_DIR}/mesh_paint"
+  )
+
+  add_blender_test(
+    bl_texture_paint_mask
+    --python ${CMAKE_CURRENT_LIST_DIR}/sculpt_paint/texture_paint_mask_test.py
     --
     --testdir "${TEST_SRC_DIR}/mesh_paint"
   )

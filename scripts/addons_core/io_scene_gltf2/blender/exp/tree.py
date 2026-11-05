@@ -21,7 +21,7 @@ def _natural_sort_key(name):
     Splits name into text/number chunks so that numeric parts sort numerically.
     E.g. Object2 < Object10, matching the Outliner's display order.
     """
-    return [int(c) if c.isdigit() else c.lower() for c in re.split(r'(\d+)', name)]
+    return [int(c) if c.isdecimal() else c.lower() for c in re.split(r'(\d+)', name)]
 
 
 def _sort_by_name(iterable):
@@ -86,6 +86,7 @@ class VExportNode:
 
         # Only for armature
         self.bones = {}
+        self.bone_collections = BoneCollectionTree()
 
         # For deformed object
         self.armature = None  # for deformed object and for bone
@@ -369,6 +370,10 @@ class VExportTree:
         # Storing this node
         self.add_node(node)
 
+        # For armature, we need to store the collection tree, in order to be able to retrieve visiblity
+        if node.blender_type == VExportNode.ARMATURE:
+            self.manage_bone_collections(node)
+
         ###### Manage children ######
 
         # GN instance have no children
@@ -485,7 +490,8 @@ class VExportTree:
                         node.matrix_world,
                         new_delta or delta,
                         blender_children,
-                        is_collection=True)
+                        is_collection=True,
+                        is_children_in_collection=True)
 
         if is_collection is True:  # Only for gltf_hierarchy_full_collections == True or hierarchy of instanced collections
             # Manage children objects
@@ -735,12 +741,15 @@ class VExportTree:
 
         # Set keep_tag based on the filtering status
         self.nodes[uuid].keep_tag = not self.nodes[uuid].flag_status.is_filtered
-        if self.filter_visibility:
-            self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_visible
-        if self.filter_selectability:
-            self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_selected
-        if self.filter_renderability:
-            self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_rendered
+
+        # Bones are always kept if they are not filtered by the flag status
+        if self.nodes[uuid].blender_bone is None:
+            if self.filter_visibility:
+                self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_visible
+            if self.filter_selectability:
+                self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_selected
+            if self.filter_renderability:
+                self.nodes[uuid].keep_tag = self.nodes[uuid].keep_tag and self.nodes[uuid].flag_status.is_rendered
 
         for child in self.nodes[uuid].children:
             if self.nodes[uuid].blender_type == VExportNode.INST_COLLECTION or self.nodes[uuid].is_instancer:
@@ -832,7 +841,14 @@ class VExportTree:
 
         if self.nodes[uuid].blender_type == VExportNode.COLLECTION:
             # Collections, can't be filtered => we always keep them
+            # When using visibility (for example), all objects inside the collection will inherit the visibility from the collection
+            # So the collection will be empty, and filtered at the end of process
             return
+
+        if self.nodes[uuid].blender_bone is not None:
+            # Bones, set filter flags (but will be not be used by fitlers)
+            self.nodes[uuid].flag_status.is_visible = self.nodes[self.nodes[uuid]
+                                                                 .armature].bone_collections.bone_visibility[self.nodes[uuid].blender_bone.name]
 
         # Selection and visibility (the eye in outliner) are stored on object level.
         # Objects inside a collection instance (for example from a linked library) always return False for select_get() / visible_get().
@@ -1148,3 +1164,80 @@ class VExportTree:
             return
 
         self.export_settings['gltf_collection_center'] = sum(centers, Vector()) / len(centers)
+
+    def manage_bone_collections(self, node):
+        for collection in node.blender_object.data.collections:  # Root bone collections
+            node.bone_collections.recursive_bone_collection(node, collection)
+
+        # Propagate the collection visibility
+        for coll in node.bone_collections.collections.values():  # Root collections
+            node.bone_collections.recursive_set_visibility_collection(coll, None)
+
+        # Calculate visibility for bones
+        for bone in node.bone_collections.bones:
+            node.bone_collections.bone_visibility[bone] = any(
+                node.bone_collections.collections[coll].is_visible
+                for coll in node.bone_collections.bones[bone]
+            ) and not node.blender_object.pose.bones[bone].hide
+
+        # Some bones may not belong to any collection
+        # In that case, the bone is considered visible if it is not hidden in the pose
+        for bone in node.blender_object.pose.bones:
+            if bone.name not in node.bone_collections.bone_visibility:
+                node.bone_collections.bone_visibility[bone.name] = not bone.hide
+
+
+class BoneCollection:
+    def __init__(self, name):
+        self.name = name
+        self.children = []
+        self.is_visible = True
+
+    def add_child(self, child):
+        self.children.append(child)
+
+    def set_is_visible(self, visible):
+        self.is_visible = visible
+
+
+class BoneCollectionTree:
+    def __init__(self):
+        self.collections = {}
+        self.bones = {}     # Bone name -> list of collection names
+        self.bone_visibility = {}  # Bone name -> visibility (True/False)
+
+    def add_collection(self, name):
+        if name not in self.collections:
+            self.collections[name] = BoneCollection(name)
+        return self.collections[name]
+
+    def add_bone(self, bone_name, collection_name):
+        if bone_name not in self.bones:
+            self.bones[bone_name] = []
+        if collection_name not in self.bones[bone_name]:
+            self.bones[bone_name].append(collection_name)
+
+    def recursive_bone_collection(self, node, collection, parent_coll=None):
+        # Create the collection in the node's bone collection tree
+        coll = node.bone_collections.add_collection(collection.name)
+        coll.is_visible = collection.is_visible
+
+        # Store bones of the collection
+        for bone in collection.bones:
+            node.bone_collections.add_bone(bone.name, coll.name)
+
+        for child in collection.children:
+            self.recursive_bone_collection(node, child, coll)
+
+        # Store collection
+        if parent_coll is not None:
+            parent_coll.add_child(coll)
+
+    def recursive_set_visibility_collection(self, collection, parent_collection):
+        if parent_collection is not None:
+            collection.set_is_visible(parent_collection.is_visible and collection.is_visible)
+        else:
+            collection.set_is_visible(collection.is_visible)  # should be already set :)
+
+        for child in collection.children:
+            self.recursive_set_visibility_collection(child, collection)

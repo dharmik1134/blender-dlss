@@ -515,7 +515,7 @@ static void object_foreach_path_pointcache(ListBaseT<PointCache> *ptcache_list,
 {
   for (PointCache *cache = ptcache_list->first(); cache != nullptr; cache = cache->next) {
     if (cache->flag & PTCACHE_DISK_CACHE) {
-      BKE_bpath_foreach_path_fixed_process(bpath_data, cache->path, sizeof(cache->path));
+      BKE_bpath_foreach_path_fixed_process(bpath_data, cache->path);
     }
   }
 }
@@ -543,7 +543,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
     for (PointCache &cache : psys.ptcaches) {
       /* When the 'External' checkbox is checked, the regular pointcache path is used. */
       if (cache.flag & PTCACHE_EXTERNAL) {
-        BKE_bpath_foreach_path_fixed_process(bpath_data, cache.path, sizeof(cache.path));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, cache.path);
       }
       else {
         all_caches_external = false;
@@ -572,7 +572,7 @@ static void object_foreach_path_particles(Object *ob, BPathForeachPathData *bpat
      * And because it's always in the same directory, it makes sense to convert the path to a
      * blendfile-relative path. */
     BLI_path_rel(ptcache_path, blendfile_path);
-    BKE_bpath_foreach_path_fixed_process(bpath_data, ptcache_path, sizeof(ptcache_path));
+    BKE_bpath_foreach_path_fixed_process(bpath_data, ptcache_path);
   }
 }
 
@@ -586,16 +586,14 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       case eModifierType_Fluidsim: {
         FluidsimModifierData *fluidmd = reinterpret_cast<FluidsimModifierData *>(&md);
         if (fluidmd->fss) {
-          BKE_bpath_foreach_path_fixed_process(
-              bpath_data, fluidmd->fss->surfdataPath, sizeof(fluidmd->fss->surfdataPath));
+          BKE_bpath_foreach_path_fixed_process(bpath_data, fluidmd->fss->surfdataPath);
         }
         break;
       }
       case eModifierType_Fluid: {
         FluidModifierData *fmd = reinterpret_cast<FluidModifierData *>(&md);
         if (fmd->type & MOD_FLUID_TYPE_DOMAIN && fmd->domain) {
-          BKE_bpath_foreach_path_fixed_process(
-              bpath_data, fmd->domain->cache_directory, sizeof(fmd->domain->cache_directory));
+          BKE_bpath_foreach_path_fixed_process(bpath_data, fmd->domain->cache_directory);
         }
         break;
       }
@@ -606,12 +604,12 @@ static void object_foreach_path(ID *id, BPathForeachPathData *bpath_data)
       }
       case eModifierType_Ocean: {
         OceanModifierData *omd = reinterpret_cast<OceanModifierData *>(&md);
-        BKE_bpath_foreach_path_fixed_process(bpath_data, omd->cachepath, sizeof(omd->cachepath));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, omd->cachepath);
         break;
       }
       case eModifierType_MeshCache: {
         MeshCacheModifierData *mcmd = reinterpret_cast<MeshCacheModifierData *>(&md);
-        BKE_bpath_foreach_path_fixed_process(bpath_data, mcmd->filepath, sizeof(mcmd->filepath));
+        BKE_bpath_foreach_path_fixed_process(bpath_data, mcmd->filepath);
         break;
       }
       case eModifierType_Nodes: {
@@ -1963,7 +1961,7 @@ char *BKE_object_data_editmode_flush_ptr_get(ID *id)
   const short type = id->id_type();
   switch (type) {
     case ID_ME: {
-      if (BMEditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mesh.get()) {
+      if (EditMesh *em = (id_cast<Mesh *>(id))->runtime->edit_mesh.get()) {
         return &em->needs_flush_to_id;
       }
       break;
@@ -3300,10 +3298,10 @@ static void give_parvert(const Object *par, int nr, float vec[3], const bool use
 #endif
         }
         if (nr < numVerts) {
-          if (mesh_eval && mesh_eval->runtime->edit_data &&
-              !mesh_eval->runtime->edit_data->vert_positions.is_empty())
+          if (mesh_eval && mesh_eval->runtime->bmesh_wrapper_data &&
+              !mesh_eval->runtime->bmesh_wrapper_data->vert_positions.is_empty())
           {
-            add_v3_v3(vec, mesh_eval->runtime->edit_data->vert_positions[nr]);
+            add_v3_v3(vec, mesh_eval->runtime->bmesh_wrapper_data->vert_positions[nr]);
           }
           else {
             const BMVert *v = BM_vert_at_index(const_cast<BMesh *>(bm), nr);

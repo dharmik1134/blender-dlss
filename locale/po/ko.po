@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
 "PO-Revision-Date: 2026-09-06 05:02+0000\n"
 "Last-Translator: Benjamin Anshin <benanshin@gmail.com>\n"
 "Language-Team: Korean <https://translate.blender.org/projects/blender-ui/ui/ko/>\n"
@@ -35019,10 +35019,6 @@ msgid "Creative"
 msgstr "크리에이티브"
 
 
-msgid "Clean Up"
-msgstr "정리"
-
-
 msgid "Special Characters"
 msgstr "특수 문자"
 
@@ -35041,6 +35037,10 @@ msgstr "이름"
 
 msgid "Bone Roll"
 msgstr "뼈대 롤"
+
+
+msgid "Clean Up"
+msgstr "정리"
 
 
 msgid "Pivot Point"
@@ -35079,40 +35079,36 @@ msgid "Utilities"
 msgstr "유틸리티"
 
 
-msgid "Read"
-msgstr "읽기"
-
-
-msgid "Sample"
-msgstr "샘플"
-
-
 msgid "Mirror"
 msgstr "미러"
-
-
-msgid "Write"
-msgstr "쓰기"
 
 
 msgid "UV Mapping"
 msgstr "UV 맵핑"
 
 
-msgid "Primitives"
-msgstr "프리미티브"
-
-
 msgid "Local View"
 msgstr "로컬 뷰"
+
+
+msgid "Read"
+msgstr "읽기"
 
 
 msgid "Viewpoint"
 msgstr "뷰포트"
 
 
+msgid "Sample"
+msgstr "샘플"
+
+
 msgid "Navigation"
 msgstr "네비게이션"
+
+
+msgid "Write"
+msgstr "쓰기"
 
 
 msgid "Align View"
@@ -35121,6 +35117,10 @@ msgstr "뷰를 정렬"
 
 msgid "Align View to Active"
 msgstr "뷰를 활성에 정렬"
+
+
+msgid "Primitives"
+msgstr "프리미티브"
 
 
 msgid "View Regions"
@@ -35139,14 +35139,6 @@ msgid "Select All by Trait"
 msgstr "형질로 모두 선택"
 
 
-msgid "Gizmo"
-msgstr "기즈모"
-
-
-msgid "Instances"
-msgstr "인스턴스"
-
-
 msgid "Select Linked"
 msgstr "연결된 선택"
 
@@ -35155,32 +35147,40 @@ msgid "Select Loops"
 msgstr "루프를 선택"
 
 
-msgid "Import"
-msgstr "가져오기"
+msgid "Gizmo"
+msgstr "기즈모"
+
+
+msgid "Instances"
+msgstr "인스턴스"
 
 
 msgid "Assign Material"
 msgstr "머티리얼을 할당"
 
 
+msgid "Import"
+msgstr "가져오기"
+
+
 msgid "Deprecated"
 msgstr "사용 중단"
-
-
-msgid "Render Preview"
-msgstr "렌더링 미리보기"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Light"
 msgstr "라이트"
 
 
+msgid "Render Preview"
+msgstr "렌더링 미리보기"
+
+
 msgid "Light Probe"
 msgstr "라이트 프로브"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
@@ -35247,16 +35247,8 @@ msgid "Clear Transform"
 msgstr "변환을 지우기"
 
 
-msgid "Linked"
-msgstr "연결됨"
-
-
 msgid "In-Betweens"
 msgstr "사이에서"
-
-
-msgid "Layout"
-msgstr "레이아웃"
 
 
 msgid "Propagate"
@@ -35265,6 +35257,14 @@ msgstr "전파"
 
 msgid "Bone Collections"
 msgstr "뼈대 컬렉션"
+
+
+msgid "Linked"
+msgstr "연결됨"
+
+
+msgid "Layout"
+msgstr "레이아웃"
 
 
 msgid "Toggle Bone Options"
@@ -35283,16 +35283,8 @@ msgid "Mesh Select Mode"
 msgstr "메시 선택 모드"
 
 
-msgid "Adjust"
-msgstr "조정"
-
-
 msgid "Face Data"
 msgstr "페이스 데이터"
-
-
-msgid "Keying"
-msgstr "키잉"
 
 
 msgid "Select by Face Strength"
@@ -35303,12 +35295,20 @@ msgid "Set Face Strength"
 msgstr "페이스 강도를 설정"
 
 
-msgid "Tracking"
-msgstr "트래킹"
+msgid "Adjust"
+msgstr "조정"
+
+
+msgid "Keying"
+msgstr "키잉"
 
 
 msgid "Merge"
 msgstr "병합"
+
+
+msgid "Tracking"
+msgstr "트래킹"
 
 
 msgid "Keyframe Insert Pie"
@@ -53020,15 +53020,6 @@ msgid "Unassign Slot"
 msgstr "슬롯 할당 취소"
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "트랜스폼 컨스트레인트에 영향을 미치는 F-커브/드라이버 업데이트(2.70 이전 파일에서 사용)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "에니메이션화 변형 제약을 업데이트"
-
-
 msgctxt "Operator"
 msgid "Version Bone Hide Property"
 msgstr "버전 뼈대 속성 숨기기"
@@ -54776,11 +54767,6 @@ msgstr "Blender XML 테마 파일을 불러오기 및 적용"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "테마를 설치..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "어셋 라이브러리 추가"
 
 
 msgid "Add or remove a white balance preset"
@@ -57105,18 +57091,6 @@ msgstr "시작 프레임을 설정"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "현재 프레임을 미리보기 또는 씬 시작 프레임으로 설정합니다"
-
-
-msgid "Convert to Radians"
-msgstr "라디안으로 변환"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr ""
-"회전에 영향을 미치는 F-커브/드라이버를 라디안으로 변환합니다.\n"
-"경고: 한 번만 사용함"
 
 
 msgid "Moves any F-Curves for the `hide` property of selected armatures into the action of the object. This will only operate on the first layer and strip of the action"
@@ -78996,6 +78970,11 @@ msgid "Remove existing template with the same ID"
 msgstr "동일한 ID를 가진 기존 템플릿을 제거"
 
 
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "어셋 라이브러리 추가"
+
+
 msgid "Add a directory to be used by the Asset Browser as source of assets"
 msgstr "어셋 브라우저에서 에셋의 소스로 사용할 디렉토리를 추가함"
 
@@ -90572,14 +90551,6 @@ msgid "Curves Edit Mode"
 msgstr "커브 편집 모드"
 
 
-msgid "glTF Variants"
-msgstr "glTF 변형"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF 머티리얼 배리언트"
-
-
 msgid "Transform Orientations"
 msgstr "변환 오리엔테이션"
 
@@ -90612,14 +90583,6 @@ msgid "Multi Frame"
 msgstr "다중 프레임"
 
 
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF 애니메이션"
-
-
 msgid "Auto-Masking"
 msgstr "자동 마스킹"
 
@@ -90640,12 +90603,28 @@ msgid "Viewport Debug"
 msgstr "뷰포트 디버그"
 
 
+msgid "glTF Variants"
+msgstr "glTF 변형"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF 머티리얼 배리언트"
+
+
 msgid "VR"
 msgstr "VR"
 
 
 msgid "VR Info"
 msgstr "VR 정보"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF 애니메이션"
 
 
 msgid "Import Settings"
@@ -119081,10 +119060,6 @@ msgid "Nothing to bake"
 msgstr "베이킹할 것이 없음"
 
 
-msgid "Complete report available on '{:s}' text data-block"
-msgstr "'{:s}' 텍스트 데이터 블록에서 전체 보고서 사용 가능"
-
-
 msgid "No active bone to copy from"
 msgstr "복사할 활성 뼈대 없음"
 
@@ -137238,10 +137213,6 @@ msgid "No active item to rename"
 msgstr "이름을 바꿀 활성 항목이 없습니다"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "복사할 선택된 데이터 블록이 없습니다"
-
-
 msgid "There is no active data-block"
 msgstr "활성 데이터 차단이 없음"
 
@@ -137611,6 +137582,10 @@ msgstr "(엠프티)"
 
 msgid "Strip None"
 msgstr "스트립 없음"
+
+
+msgid "There is no asset library to remove"
+msgstr "제거할 어셋 라이브러리가 없음"
 
 
 msgid "Cannot reload with running modal operators"
@@ -138139,10 +138114,6 @@ msgstr "디렉토리를 제거할 수 없습니다: %s"
 
 msgid "Extension operator not found \"%s\""
 msgstr "확장 연산자 \"%s\"를 찾을 수 없음"
-
-
-msgid "There is no asset library to remove"
-msgstr "제거할 어셋 라이브러리가 없음"
 
 
 msgid "There is no extension repository to remove"
@@ -148754,18 +148725,6 @@ msgstr "저장된 사본을 \"%s\"로 함"
 
 msgid "Saved as \"%s\""
 msgstr "저장함: \"%s\"임"
-
-
-msgid ""
-"To match renders with the previous working space as closely as possible,\n"
-"colors in all materials, lights and geometry must be converted.\n"
-"\n"
-"Some nodes graphs cannot be converted accurately and may need manual fix-ups."
-msgstr ""
-"이전 작업 공간과 최대한 일치하도록 렌더링을 맞추려면,\n"
-"모든 재료, 조명 및 기하학적 요소의 색상을 변환해야 합니다.\n"
-"\n"
-"일부 노드 그래프는 정확한 변환이 불가능하여 수동 수정이 필요할 수 있습니다."
 
 
 msgid "Can't change working space while jobs are running"
