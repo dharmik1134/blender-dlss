@@ -884,6 +884,36 @@ static void foreach_pixel_row_run(const Brush &brush,
   fn(run_active_begin, run_active_x, run_active_size, run_y, factors, positions);
 }
 
+static bool track_seams_and_dirty_bounds(
+    ImageData &image_data,
+    UDIMTilePixels &tile_data,
+    ImBuf *image_buffer,
+    threading::EnumerableThreadSpecific<PaintLocalData> &all_factor_tls)
+{
+  const MutableSpan<bool> seam_tile_modified = image_data.seam_tile_modified.lookup(
+      tile_data.tile_number);
+  const int seam_tiles_x = (image_buffer->x + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
+  const int seam_tiles_y = (image_buffer->y + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
+  Bounds<int2> dirty_bounds = negative_bounds();
+  for (PaintLocalData &tls : all_factor_tls) {
+    for (const PaintLocalData::ModifiedSpan span : tls.modified_spans) {
+      mark_seam_tiles_modified(
+          seam_tile_modified, seam_tiles_x, seam_tiles_y, span.x, span.x + span.size - 1, span.y);
+      const int2 start(span.x, span.y);
+      const int2 end = start + int2(span.size, 1);
+      dirty_bounds = bounds::merge(dirty_bounds, Bounds<int2>(start, end));
+    }
+  }
+  if (!dirty_bounds.is_empty()) {
+    tile_data.mark_dirty(dirty_bounds);
+  }
+
+  if (tile_data.flags.dirty) {
+    IMB_mark_dirty(image_buffer);
+  }
+
+  return tile_data.flags.dirty;
+}
 static void do_paint_pixels(const PaintBlendSettings &blend_settings,
                             const Brush &brush,
                             Object &object,
@@ -1022,33 +1052,8 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
       }
     });
 
-    /* Mark the seam tiles modified and update dirty bounds. */
-    const MutableSpan<bool> seam_tile_modified = image_data.seam_tile_modified.lookup(
-        tile_data.tile_number);
-    const int seam_tiles_x = (image_buffer->x + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
-    const int seam_tiles_y = (image_buffer->y + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
-    Bounds<int2> dirty_bounds = negative_bounds();
-    for (PaintLocalData &tls : all_factor_tls) {
-      for (const PaintLocalData::ModifiedSpan span : tls.modified_spans) {
-        mark_seam_tiles_modified(seam_tile_modified,
-                                 seam_tiles_x,
-                                 seam_tiles_y,
-                                 span.x,
-                                 span.x + span.size - 1,
-                                 span.y);
-        const int2 start(span.x, span.y);
-        const int2 end = start + int2(span.size, 1);
-        dirty_bounds = bounds::merge(dirty_bounds, Bounds<int2>(start, end));
-      }
-    }
-    if (!dirty_bounds.is_empty()) {
-      tile_data.mark_dirty(dirty_bounds);
-    }
-
-    if (tile_data.flags.dirty) {
-      IMB_mark_dirty(image_buffer);
-    }
-    pixels_updated |= tile_data.flags.dirty;
+    pixels_updated |= track_seams_and_dirty_bounds(
+        image_data, tile_data, image_buffer, all_factor_tls);
   }
 
   pixel_node.flags.dirty |= pixels_updated;
@@ -1247,33 +1252,8 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
       }
     });
 
-    /* Mark the seam tiles modified and update dirty bounds. */
-    const MutableSpan<bool> seam_tile_modified = image_data.seam_tile_modified.lookup(
-        tile_data.tile_number);
-    const int seam_tiles_x = (image_buffer->x + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
-    const int seam_tiles_y = (image_buffer->y + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
-    Bounds<int2> dirty_bounds = negative_bounds();
-    for (PaintLocalData &tls : all_factor_tls) {
-      for (const PaintLocalData::ModifiedSpan span : tls.modified_spans) {
-        mark_seam_tiles_modified(seam_tile_modified,
-                                 seam_tiles_x,
-                                 seam_tiles_y,
-                                 span.x,
-                                 span.x + span.size - 1,
-                                 span.y);
-        const int2 start(span.x, span.y);
-        const int2 end = start + int2(span.size + 1, 0);
-        dirty_bounds = bounds::merge(dirty_bounds, Bounds<int2>(start, end));
-      }
-    }
-    if (!dirty_bounds.is_empty()) {
-      tile_data.mark_dirty(dirty_bounds);
-    }
-
-    if (tile_data.flags.dirty) {
-      IMB_mark_dirty(image_buffer);
-    }
-    pixels_updated |= tile_data.flags.dirty;
+    pixels_updated |= track_seams_and_dirty_bounds(
+        image_data, tile_data, image_buffer, all_factor_tls);
   }
 
   pixel_node.flags.dirty |= pixels_updated;
