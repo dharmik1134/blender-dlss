@@ -244,6 +244,8 @@ static void update_positions_transform(DeformGizmoGroup *deform_group)
           [&](const int point_i) { radii[point_i] = src_radii_i[point_i]; });
     }
 
+    strokes.calculate_bezier_auto_handles();
+    strokes.calculate_bezier_aligned_handles();
     info.drawing.tag_positions_changed();
   }
 
@@ -336,6 +338,8 @@ static void update_positions_prespective(DeformGizmoGroup *deform_group)
       positions_right[point_i] = math::transform_point(mat2, float3(pos_2d_out, 0.0f));
     });
 
+    strokes.calculate_bezier_auto_handles();
+    strokes.calculate_bezier_aligned_handles();
     info.drawing.tag_positions_changed();
   }
 
@@ -455,6 +459,8 @@ static void update_positions_grid(DeformGizmoGroup *deform_group)
       positions_right[point_i] = deform_position(src_positions_right_i[point_i]);
     });
 
+    strokes.calculate_bezier_auto_handles();
+    strokes.calculate_bezier_aligned_handles();
     info.drawing.tag_positions_changed();
   }
 
