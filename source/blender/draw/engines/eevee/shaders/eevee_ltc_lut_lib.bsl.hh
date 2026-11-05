@@ -84,7 +84,27 @@ struct LTCData {
     /**
      * Unpack LTC matrix inverse and associated data from uint[5] in ClosureLight.
      */
-    LTCData unpack() const;
+    LTCData unpack() const
+    {
+      LTCData ltc_data;
+
+      /* Unpack matrix values from 9 x fp16. */
+      ltc_data.Minv[0].xy = unpackHalf2x16(data[0]);
+      ltc_data.Minv[1].xy = unpackHalf2x16(data[1]);
+      ltc_data.Minv[2].xy = unpackHalf2x16(data[2]);
+      float2 v3 = unpackHalf2x16(data[3]);
+      float2 v4 = unpackHalf2x16(data[4]);
+      ltc_data.Minv[0].z = v3.x;
+      ltc_data.Minv[1].z = v3.y;
+      ltc_data.Minv[2].z = v4.y;
+
+      /* Unpack associated values from 16 lsb of [4]. */
+      float4 pack = unpackUnorm4x8(data[4]);
+      ltc_data.attenuation_factor = pack.x;
+      ltc_data.form_factor_type = LTCFormFactorType(pack.y);
+
+      return ltc_data;
+    }
   };
 
   /**
@@ -176,28 +196,5 @@ struct LTCData {
     return LTCData::sample_lut(util_tx, N, V, cos_theta, roughness, UTIL_LTC_MAT_OREN_NAYAR_LAYER);
   }
 };
-
-/* TODO(fclem): Move back to class body after compiler bug is resolved. */
-LTCData LTCData::Packed::unpack() const
-{
-  LTCData ltc_data;
-
-  /* Unpack matrix values from 9 x fp16. */
-  ltc_data.Minv[0].xy = unpackHalf2x16(data[0]);
-  ltc_data.Minv[1].xy = unpackHalf2x16(data[1]);
-  ltc_data.Minv[2].xy = unpackHalf2x16(data[2]);
-  float2 v3 = unpackHalf2x16(data[3]);
-  float2 v4 = unpackHalf2x16(data[4]);
-  ltc_data.Minv[0].z = v3.x;
-  ltc_data.Minv[1].z = v3.y;
-  ltc_data.Minv[2].z = v4.y;
-
-  /* Unpack associated values from 16 lsb of [4]. */
-  float4 pack = unpackUnorm4x8(data[4]);
-  ltc_data.attenuation_factor = pack.x;
-  ltc_data.form_factor_type = LTCFormFactorType(pack.y);
-
-  return ltc_data;
-}
 
 }  // namespace eevee

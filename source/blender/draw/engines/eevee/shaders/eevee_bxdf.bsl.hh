@@ -129,9 +129,9 @@ float BsdfClosure::perceived_roughness() const
       return BsdfThinGlassTransmission::unpack(*this).perceived_roughness();
     case CLOSURE_NONE_ID:
       assert(false);
-      return {};
+      return 0.0f;
   }
-  return {};
+  return 0.0f;
 }
 
 void BsdfClosure::context_amend(float3 &V, Thickness thickness)
