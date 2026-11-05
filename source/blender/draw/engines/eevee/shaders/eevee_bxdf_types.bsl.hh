@@ -29,7 +29,7 @@ struct BsdfEval {
   float weight;
 };
 
-struct ClosureLight {
+struct LightEvalContext {
   /* Shading normal. */
   packed_float3 N;
   /* Enum used as index to fetch which light intensity to use [0..3]. */
@@ -74,13 +74,15 @@ struct BsdfClosure {
   /* High level functions. Will call the correct override for each class. */
 
   /* Return the result of the BSDF sample function. */
-  BsdfSample sample_get(float3 rand, float3 Vt, Thickness thickness) const;
+  BsdfSample sample(float3 rand, float3 Vt, Thickness thickness) const;
   /* Return the result of the BSDF eval function. */
   BsdfEval eval(float3 V, float3 L, Thickness thickness) const;
   /* Create a lightprobe ray that best represents the BSDF. */
   LightProbeRay lightprobe_ray(float3 V, Thickness thickness) const;
   /* Create a context for light evaluation. */
-  ClosureLight closure_light(const UtilityTexture &util_tx, float3 V, Thickness thickness) const;
+  LightEvalContext light_eval_context(const UtilityTexture &util_tx,
+                                      float3 V,
+                                      Thickness thickness) const;
   /* Returned the perceived linear roughness of the BSDF. */
   float perceived_roughness() const;
   /* Optionally amend the view vector and the BSDF itself for a given thickness. */
@@ -95,12 +97,12 @@ struct BsdfClosure {
     // static virtual BsdfT unpack(BsdfClosure cl) = 0;
     virtual BsdfClosure pack() const = 0;
 
-    virtual BsdfSample sample_get(float3 rand, float3 Vt, Thickness thickness) const = 0;
+    virtual BsdfSample sample(float3 rand, float3 Vt, Thickness thickness) const = 0;
     virtual BsdfEval eval(float3 V, float3 L, Thickness thickness) const = 0;
     virtual LightProbeRay lightprobe_ray(float3 V, Thickness thickness) const = 0;
-    virtual ClosureLight closure_light(const UtilityTexture &util_tx,
-                                       float3 V,
-                                       Thickness thickness) const = 0;
+    virtual LightEvalContext light_eval_context(const UtilityTexture &util_tx,
+                                                float3 V,
+                                                Thickness thickness) const = 0;
     virtual float perceived_roughness() const = 0;
 
     /* Optional. */

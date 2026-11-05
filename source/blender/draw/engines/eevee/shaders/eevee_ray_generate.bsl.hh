@@ -32,7 +32,7 @@ BsdfSample ray_generate_direction(float2 noise, BsdfClosure cl, float3 V, Thickn
 
   float3 Vt = V * tangent_to_world;
   /* Sample in tangent space. */
-  BsdfSample samp = cl.sample_get(random_point_on_cylinder, Vt, thickness);
+  BsdfSample samp = cl.sample(random_point_on_cylinder, Vt, thickness);
   /* Transform back to world space space. */
   samp.direction = tangent_to_world * float3(samp.direction);
   return samp;

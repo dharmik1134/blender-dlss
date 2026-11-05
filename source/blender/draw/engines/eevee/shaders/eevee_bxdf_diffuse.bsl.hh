@@ -41,9 +41,9 @@ struct BsdfDiffuse : BsdfClosure::Interface {
    * The Z component can be biased towards 1.
    * \return pdf: the pdf of sampling the reflected/refracted ray. 0 if ray is invalid.
    */
-  BsdfSample sample_get(const float3 rand_cylinder,
-                        const float3 /*Vt*/,
-                        Thickness /*thickness*/) const final
+  BsdfSample sample(const float3 rand_cylinder,
+                    const float3 /*Vt*/,
+                    Thickness /*thickness*/) const final
   {
     BsdfSample samp;
     samp.direction = sample_cos_hemisphere(rand_cylinder);
@@ -59,9 +59,9 @@ struct BsdfDiffuse : BsdfClosure::Interface {
     return eval;
   }
 
-  ClosureLight closure_light(const UtilityTexture & /*util_tx*/,
-                             float3 V,
-                             Thickness /*thickness*/) const final
+  LightEvalContext light_eval_context(const UtilityTexture & /*util_tx*/,
+                                      float3 V,
+                                      Thickness /*thickness*/) const final
   {
     return {
         .N = N,
@@ -114,9 +114,9 @@ struct BsdfTranslucent : BsdfClosure::Interface {
    * The Z component can be biased towards 1.
    * \return pdf: the pdf of sampling the reflected/refracted ray. 0 if ray is invalid.
    */
-  BsdfSample sample_get(const float3 rand_cylinder,
-                        const float3 /*Vt*/,
-                        const Thickness thickness) const final
+  BsdfSample sample(const float3 rand_cylinder,
+                    const float3 /*Vt*/,
+                    const Thickness thickness) const final
   {
     if (thickness.mode() == ThicknessMode::Sphere && thickness.value() != 0.0f) {
       /* Two transmission events inside a sphere is a uniform sphere distribution. */
@@ -148,9 +148,9 @@ struct BsdfTranslucent : BsdfClosure::Interface {
     return eval;
   }
 
-  ClosureLight closure_light(const UtilityTexture & /*util_tx*/,
-                             const float3 V,
-                             const Thickness thickness) const final
+  LightEvalContext light_eval_context(const UtilityTexture & /*util_tx*/,
+                                      const float3 V,
+                                      const Thickness thickness) const final
   {
     /* A translucent sphere lit by a light outside the sphere transmits the
      * light uniformly over the sphere. To mimic this phenomenon, the LTC evaluation
@@ -304,7 +304,7 @@ struct BsdfOrenNayar : BsdfClosure::Interface {
     };
   }
 
-  BsdfSample sample_get(const float3 rand, const float3 Vt, Thickness /*thickness*/) const final
+  BsdfSample sample(const float3 rand, const float3 Vt, Thickness /*thickness*/) const final
   {
     return OrenNayar::init(roughness).bsdf_sample(rand, Vt);
   }
@@ -322,9 +322,9 @@ struct BsdfOrenNayar : BsdfClosure::Interface {
     return probe;
   }
 
-  ClosureLight closure_light(const UtilityTexture &util_tx,
-                             float3 V,
-                             Thickness /*thickness*/) const final
+  LightEvalContext light_eval_context(const UtilityTexture &util_tx,
+                                      float3 V,
+                                      Thickness /*thickness*/) const final
   {
     return {
         .N = N,

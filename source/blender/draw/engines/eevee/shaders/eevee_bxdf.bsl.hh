@@ -12,23 +12,23 @@
 #include "eevee_bxdf_microfacet.bsl.hh"  // IWYU pragma: export
 #include "eevee_bxdf_types.bsl.hh"       // IWYU pragma: export
 
-BsdfSample BsdfClosure::sample_get(float3 rand, float3 Vt, Thickness thickness) const
+BsdfSample BsdfClosure::sample(float3 rand, float3 Vt, Thickness thickness) const
 {
   switch (this->type) {
     case CLOSURE_BSDF_TRANSLUCENT_ID:
-      return BsdfTranslucent::unpack(*this).sample_get(rand, Vt, thickness);
+      return BsdfTranslucent::unpack(*this).sample(rand, Vt, thickness);
     case CLOSURE_BSSRDF_BURLEY_ID:
       /* Reuse diffuse. */
     case CLOSURE_BSDF_DIFFUSE_ID:
-      return BsdfDiffuse::unpack(*this).sample_get(rand, Vt, thickness);
+      return BsdfDiffuse::unpack(*this).sample(rand, Vt, thickness);
     case CLOSURE_BSDF_OREN_NAYAR_ID:
-      return BsdfOrenNayar::unpack(*this).sample_get(rand, Vt, thickness);
+      return BsdfOrenNayar::unpack(*this).sample(rand, Vt, thickness);
     case CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID:
-      return BsdfMicrofacetReflect::unpack(*this).sample_get(rand, Vt, thickness);
+      return BsdfMicrofacetReflect::unpack(*this).sample(rand, Vt, thickness);
     case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
-      return BsdfMicrofacetRefract::unpack(*this).sample_get(rand, Vt, thickness);
+      return BsdfMicrofacetRefract::unpack(*this).sample(rand, Vt, thickness);
     case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
-      return BsdfThinGlassTransmission::unpack(*this).sample_get(rand, Vt, thickness);
+      return BsdfThinGlassTransmission::unpack(*this).sample(rand, Vt, thickness);
     case CLOSURE_NONE_ID:
       assert(false);
       return {};
@@ -84,25 +84,25 @@ LightProbeRay BsdfClosure::lightprobe_ray(float3 V, Thickness thickness) const
   return {};
 }
 
-ClosureLight BsdfClosure::closure_light(const UtilityTexture &util_tx,
-                                        float3 V,
-                                        Thickness thickness) const
+LightEvalContext BsdfClosure::light_eval_context(const UtilityTexture &util_tx,
+                                                 float3 V,
+                                                 Thickness thickness) const
 {
   switch (this->type) {
     case CLOSURE_BSDF_TRANSLUCENT_ID:
-      return BsdfTranslucent::unpack(*this).closure_light(util_tx, V, thickness);
+      return BsdfTranslucent::unpack(*this).light_eval_context(util_tx, V, thickness);
     case CLOSURE_BSSRDF_BURLEY_ID:
       /* Reuse diffuse. */
     case CLOSURE_BSDF_DIFFUSE_ID:
-      return BsdfDiffuse::unpack(*this).closure_light(util_tx, V, thickness);
+      return BsdfDiffuse::unpack(*this).light_eval_context(util_tx, V, thickness);
     case CLOSURE_BSDF_OREN_NAYAR_ID:
-      return BsdfOrenNayar::unpack(*this).closure_light(util_tx, V, thickness);
+      return BsdfOrenNayar::unpack(*this).light_eval_context(util_tx, V, thickness);
     case CLOSURE_BSDF_MICROFACET_GGX_REFLECTION_ID:
-      return BsdfMicrofacetReflect::unpack(*this).closure_light(util_tx, V, thickness);
+      return BsdfMicrofacetReflect::unpack(*this).light_eval_context(util_tx, V, thickness);
     case CLOSURE_BSDF_MICROFACET_GGX_REFRACTION_ID:
-      return BsdfMicrofacetRefract::unpack(*this).closure_light(util_tx, V, thickness);
+      return BsdfMicrofacetRefract::unpack(*this).light_eval_context(util_tx, V, thickness);
     case CLOSURE_BSDF_THIN_GLASS_TRANSMISSION_ID:
-      return BsdfThinGlassTransmission::unpack(*this).closure_light(util_tx, V, thickness);
+      return BsdfThinGlassTransmission::unpack(*this).light_eval_context(util_tx, V, thickness);
     case CLOSURE_NONE_ID:
       assert(false);
       return {};

@@ -330,7 +330,7 @@ struct BsdfMicrofacetReflect : BsdfClosure::Interface {
             .data = float4(roughness)};
   }
 
-  BsdfSample sample_get(float3 rand, float3 Vt, Thickness /*thickness*/) const final
+  BsdfSample sample(float3 rand, float3 Vt, Thickness /*thickness*/) const final
   {
     return GGX::sample_reflection(rand, Vt, square(roughness), true);
   }
@@ -348,9 +348,9 @@ struct BsdfMicrofacetReflect : BsdfClosure::Interface {
     return probe;
   }
 
-  ClosureLight closure_light(const UtilityTexture &util_tx,
-                             float3 V,
-                             Thickness /*thickness*/) const final
+  LightEvalContext light_eval_context(const UtilityTexture &util_tx,
+                                      float3 V,
+                                      Thickness /*thickness*/) const final
   {
     const float cos_theta = dot(N, V);
     return {
@@ -411,7 +411,7 @@ struct BsdfMicrofacetRefract : BsdfClosure::Interface {
             .data = float4(roughness, ior, 0, 0)};
   }
 
-  BsdfSample sample_get(float3 rand, float3 Vt, Thickness thickness) const final
+  BsdfSample sample(float3 rand, float3 Vt, Thickness thickness) const final
   {
     return GGX::sample_refraction(rand, Vt, square(roughness), ior, thickness, true);
   }
@@ -430,9 +430,9 @@ struct BsdfMicrofacetRefract : BsdfClosure::Interface {
     };
   }
 
-  ClosureLight closure_light(const UtilityTexture &util_tx,
-                             float3 V,
-                             Thickness thickness) const final
+  LightEvalContext light_eval_context(const UtilityTexture &util_tx,
+                                      float3 V,
+                                      Thickness thickness) const final
   {
     const float perceptual_roughness = perceived_roughness();
 
@@ -540,7 +540,7 @@ struct BsdfThinGlassTransmission : BsdfClosure::Interface {
             .data = float4(roughness)};
   }
 
-  BsdfSample sample_get(float3 rand, float3 Vt, Thickness /*thickness*/) const final
+  BsdfSample sample(float3 rand, float3 Vt, Thickness /*thickness*/) const final
   {
     BsdfSample samp = GGX::sample_reflection(rand, Vt, square(roughness), true);
     /* Flip around the normal plane since the sample is in tangent space. */
@@ -567,9 +567,9 @@ struct BsdfThinGlassTransmission : BsdfClosure::Interface {
     };
   }
 
-  ClosureLight closure_light(const UtilityTexture &util_tx,
-                             float3 V,
-                             Thickness /*thickness*/) const final
+  LightEvalContext light_eval_context(const UtilityTexture &util_tx,
+                                      float3 V,
+                                      Thickness /*thickness*/) const final
   {
     const float cos_theta = dot(N, V);
     return {

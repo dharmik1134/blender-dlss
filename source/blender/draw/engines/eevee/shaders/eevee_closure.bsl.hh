@@ -13,14 +13,14 @@ LightProbeRay bxdf_lightprobe_ray(BsdfClosure cl, float3 /*P*/, float3 V, Thickn
   return cl.lightprobe_ray(V, thickness);
 }
 
-ClosureLight closure_light_new_ex(const UtilityTexture &util_tx,
-                                  BsdfClosure cl,
-                                  float3 V,
-                                  Thickness thickness,
-                                  const bool is_transmission)
+LightEvalContext closure_light_new_ex(const UtilityTexture &util_tx,
+                                      BsdfClosure cl,
+                                      float3 V,
+                                      Thickness thickness,
+                                      const bool is_transmission)
 {
 
-  ClosureLight cl_light = cl.closure_light(util_tx, V, thickness);
+  LightEvalContext cl_light = cl.light_eval_context(util_tx, V, thickness);
   if (is_transmission && cl.type == CLOSURE_BSSRDF_BURLEY_ID) {
     /* If the `thickness / sss_radius` ratio is near 0, this transmission term should converge
      * to a uniform term like the translucent BSDF. But we need to find what to do in other
@@ -31,22 +31,22 @@ ClosureLight closure_light_new_ex(const UtilityTexture &util_tx,
         .type = CLOSURE_BSDF_TRANSLUCENT_ID,
         .data = float4(0),
     };
-    cl_light = translucent.closure_light(util_tx, V, Thickness::zero());
+    cl_light = translucent.light_eval_context(util_tx, V, Thickness::zero());
   }
   cl_light.light_shadowed = float3(0.0f);
   cl_light.light_unshadowed = float3(0.0f);
   return cl_light;
 }
 
-ClosureLight closure_light_new(const UtilityTexture &util_tx,
-                               BsdfClosure cl,
-                               float3 V,
-                               Thickness thickness)
+LightEvalContext closure_light_new(const UtilityTexture &util_tx,
+                                   BsdfClosure cl,
+                                   float3 V,
+                                   Thickness thickness)
 {
   return closure_light_new_ex(util_tx, cl, V, thickness, true);
 }
 
-ClosureLight closure_light_new(const UtilityTexture &util_tx, BsdfClosure cl, float3 V)
+LightEvalContext closure_light_new(const UtilityTexture &util_tx, BsdfClosure cl, float3 V)
 {
   return closure_light_new_ex(util_tx, cl, V, Thickness::zero(), false);
 }
