@@ -229,7 +229,10 @@ void mix_socket_values(bke::SocketValueVariant &a,
 {
   if (a.is_list()) {
     if (const nodes::GListPtr &a_list = *a.get_if<nodes::GListPtr>()) {
-      if (a_list->cpp_type().is<std::string>()) {
+      /* These can be baked in lists, but can't be mixed element-wise. */
+      if (a_list->cpp_type()
+              .is_any<std::string, bke::GeometrySet, nodes::BundlePtr, bke::SocketValueVariant>())
+      {
         return;
       }
     }
