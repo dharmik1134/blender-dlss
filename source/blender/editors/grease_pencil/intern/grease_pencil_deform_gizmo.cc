@@ -88,11 +88,7 @@ struct ControlPointData {
 
 struct DeformGizmoGroup {
   wmGizmo *transform_border;
-
-  struct {
-    float2 dims;
-    float2 offset;
-  } state;
+  float2 box_size;
 
   bool gizmo_visible;
   bool perspective_valid;
@@ -165,8 +161,8 @@ static std::optional<float3x3> compute_homography_matrix(const DeformGizmoGroup 
                          {upper_left.x, upper_left.y}};
   float identity_corners[4][2] = {{-0.5f, -0.5f}, {0.5f, -0.5f}, {0.5f, 0.5f}, {-0.5f, 0.5f}};
   for (const int i : IndexRange(4)) {
-    identity_corners[i][0] *= deform_group->state.dims.x;
-    identity_corners[i][1] *= deform_group->state.dims.y;
+    identity_corners[i][0] *= deform_group->box_size.x;
+    identity_corners[i][1] *= deform_group->box_size.y;
   }
   BKE_tracking_homography_between_two_quads(identity_corners, corners, homography_matrix.ptr());
   return homography_matrix;
@@ -397,8 +393,7 @@ static void update_positions_grid(DeformGizmoGroup *deform_group)
     MutableSpan<float> radii = strokes.radius_for_write();
 
     auto deform_position = [&](const float3 pos) {
-      const float2 pos_2d = float2(math::transform_point(mat_inv2, pos)) /
-                                deform_group->state.dims +
+      const float2 pos_2d = float2(math::transform_point(mat_inv2, pos)) / deform_group->box_size +
                             float2(0.5f);
 
       const float2 local_uv = math::fract(pos_2d * (deform_group->subdivisions + 1));
@@ -702,11 +697,11 @@ static void recompute_gizmo_plane(const bContext *C, wmGizmoGroup *gzgroup)
 
   if (box) {
     deform_group->gizmo_visible = true;
-    deform_group->state.dims = box->size();
+    deform_group->box_size = box->size();
   }
   else {
     deform_group->gizmo_visible = false;
-    deform_group->state.dims = float2(1.0f);
+    deform_group->box_size = float2(1.0f);
   }
 
   if (deform_group->mode == DeformMode::GRID) {
@@ -727,7 +722,7 @@ static void recompute_gizmo_plane(const bContext *C, wmGizmoGroup *gzgroup)
         ControlPointData &control_point_data = deform_group->control_points[x_i + y_i * x_num];
         control_point_data.control_position =
             (float2(x_i / float(x_num - 1), y_i / float(y_num - 1)) - float2(0.5f)) *
-            deform_group->state.dims;
+            deform_group->box_size;
         wmGizmo *gz = control_point_data.gizmos;
 
         RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_RING_2D);
@@ -743,7 +738,7 @@ static void recompute_gizmo_plane(const bContext *C, wmGizmoGroup *gzgroup)
 
     for (const int i : IndexRange(4)) {
       ControlPointData &control_point_data = deform_group->control_points[i];
-      control_point_data.control_position = corner_positions[i] * deform_group->state.dims;
+      control_point_data.control_position = corner_positions[i] * deform_group->box_size;
       wmGizmo *gz = control_point_data.gizmos;
 
       RNA_enum_set(gz->ptr, "draw_style", ED_GIZMO_MOVE_STYLE_CROSS_2D);
