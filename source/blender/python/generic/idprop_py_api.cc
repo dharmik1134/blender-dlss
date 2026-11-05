@@ -14,7 +14,6 @@
 
 #include "MEM_guardedalloc.h"
 
-#include "BLI_listbase.hh"
 #include "BLI_utildefines.hh"
 
 #include "idprop_py_api.hh"

@@ -2292,10 +2292,10 @@ IDPropertyUIData *IDP_TryConvertUIData(IDProperty *src_prop,
     }
     case IDP_UI_DATA_TYPE_FLOAT: {
       IDPropertyUIDataFloat *src_float = reinterpret_cast<IDPropertyUIDataFloat *>(src);
-      src_float->base.rna_subtype = 0;
       switch (dst_type) {
         case IDP_UI_DATA_TYPE_FLOAT:
           /* Reset subtype */
+          src_float->base.rna_subtype = 0;
           if (is_array) {
             src_float->default_array_len = default_array_len;
             src_float->default_array = MEM_new_array_zeroed<double>(
@@ -2429,6 +2429,18 @@ void IDP_TryConvertProperty(IDProperty *src,
         return val;
       }
       case IDP_UI_DATA_TYPE_FLOAT: {
+        if (src->subtype == IDP_FLOAT) {
+          if (src->type != IDP_ARRAY) {
+            val.append(IDP_float_get(src));
+            return val;
+          }
+          float *float_array = IDP_array_float_get(src);
+          for (int i = 0; i < src->len; i++) {
+            val.append(float_array[i]);
+          }
+          return val;
+        }
+
         if (src->type != IDP_ARRAY) {
           val.append(IDP_double_get(src));
           return val;
@@ -2470,6 +2482,7 @@ void IDP_TryConvertProperty(IDProperty *src,
 
   /* Free previous pointer before changing the type. */
   if (src->type == IDP_ID) {
+    id_us_min(IDP_ID_get(src));
     src->data.pointer = nullptr;
   }
   else if (src_type == IDP_UI_DATA_TYPE_UNSUPPORTED) {

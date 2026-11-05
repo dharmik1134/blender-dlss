@@ -13,6 +13,7 @@
 #include "BLI_string_utils.hh"
 
 #include "BKE_idprop.hh"
+#include "BKE_lib_id.hh"
 #include "BKE_screen.hh"
 #include "BLT_translation.hh"
 
@@ -288,6 +289,7 @@ static void idproperty_id_type_set_fn(bContext *C, void *but_arg1, void * /*arg2
 
   IDProperty *active_prop = static_cast<IDProperty *>(
       BLI_findlink(&user_properties->data.group, state->active_index));
+  id_us_min(IDP_ID_get(active_prop));
   active_prop->data.pointer = nullptr;
 }
 

@@ -95,8 +95,8 @@ def rna_idprop_ui_create(
 
     # Assign the value
     item[prop] = default
-    region = bpy.context.region
-    region.active_item_index_set("IDPropertyTreeView", "", len(item.items()) - 1)
+    if region := bpy.context.region:
+        region.active_item_index_set("IDPropertyTreeView", "", len(item.items()) - 1)
 
     rna_idprop_ui_prop_update(item, prop)
     ui_data = item.id_properties_ui(prop)
@@ -172,7 +172,8 @@ def draw(layout, context, context_member, property_type, *, use_edit=True):
 
     rna_properties = {prop.identifier for prop in rna_item.bl_rna.properties if prop.is_runtime} if items else None
 
-    if context.area.type != 'PROPERTIES':
+    if context.area.type == 'VIEW_3D' and context.region and context.region.type == 'UI':
+        # Instead of list view, only draw properties value in viewport sidebar
         for key, value in items:
             draw_property(layout, key, value, rna_properties, rna_item, context_member)
         return
@@ -182,6 +183,7 @@ def draw(layout, context, context_member, property_type, *, use_edit=True):
     row.template_id_properties_tree(rna_item, data_path=context_member)
 
     col = row.column(align=True)
+    col.enabled = use_edit and not is_lib_override
     col.operator("wm.properties_add", text="", icon='ADD').data_path = context_member
 
     if len(items) <= 0:
@@ -198,7 +200,7 @@ def draw(layout, context, context_member, property_type, *, use_edit=True):
 
     try:
         # id_properties_ui throws error for unsupported/python types.
-        ui_data = rna_item.id_properties_ui(key)
+        rna_item.id_properties_ui(key)
     except Exception:
         # To draw enum button for changing the idproperty type
         layout.draw_id_properties_value(rna_item)
@@ -206,7 +208,7 @@ def draw(layout, context, context_member, property_type, *, use_edit=True):
 
     if not rna_item.id_properties_ui(key).exists():
         prop = layout.operator("wm.property_uidata_create", text="Create Property UI Data")
-        prop.rna_path = context_member
+        prop.data_path = context_member
         prop.property_name = key
     else:
         layout.draw_id_properties_value(rna_item)

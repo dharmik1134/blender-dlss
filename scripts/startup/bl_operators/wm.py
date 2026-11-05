@@ -2167,10 +2167,10 @@ class WM_OT_property_uidata_create(Operator):
     bl_options = {'UNDO', 'INTERNAL'}
 
     property_name: rna_custom_property_name
-    rna_path: rna_path
+    data_path: rna_path
 
     def execute(self, context):
-        data_path = self.rna_path
+        data_path = self.data_path
         rna_item = eval("context.{:s}".format(data_path))
 
         name = self.property_name
