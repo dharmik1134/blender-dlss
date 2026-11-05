@@ -1376,6 +1376,30 @@ static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image
   return std::make_unique<SearchData>(std::move(positions), std::move(sources));
 }
 
+static Array<int> calculate_search_nodes(const ImageData &image_data,
+                                         bke::pbvh::Tree &pbvh,
+                                         MutableSpan<PixelNode> pixel_nodes,
+                                         const IndexMask &node_mask,
+                                         const Bounds<float3> &source_bounds)
+{
+  IndexMaskMemory memory;
+  const IndexMask search_nodes = bke::pbvh::search_nodes(
+      pbvh, memory, [&](const bke::pbvh::Node &node) {
+        return node.bounds().intersects(source_bounds);
+      });
+  BLI_assert(search_nodes.size() >= node_mask.size());
+  const IndexMask nodes_to_build = IndexMask::from_predicate(
+      search_nodes, memory, [&](const int i) { return !pixel_nodes[i].search_data; });
+  nodes_to_build.foreach_index(
+      [&](const int i) {
+        pixel_nodes[i].search_data = build_node_search_data(image_data, pixel_nodes[i]);
+      },
+      exec_mode::grain_size(1));
+  Array<int> search_node_indices(search_nodes.size());
+  search_nodes.to_indices(search_node_indices.as_mutable_span());
+  return search_node_indices;
+}
+
 static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int img_width)
 {
   const int scratch_tile_width = (img_width + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
@@ -1897,8 +1921,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
   /* We need to retrieve all image buffers as the nearest neighbor of a pixel may be in a different
-   * tile.
-   * TODO: Experiment with passing in a slightly larger node mask for the radius. */
+   * tile.*/
   for (const int i : pixel_nodes.index_range()) {
     fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], false, true);
   }
@@ -1938,23 +1961,10 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
    * than its own position is used, so these bounds contain every pixel that can be sampled. */
   const float3 location = ss.cache->location_symm + brush_delta;
   const float radius = ss.cache->radius + math::length(brush_delta);
-  const Bounds<float3> source_bounds(location - radius, location + radius);
+  const Bounds<float3> search_bounds(location - radius, location + radius);
 
-  IndexMaskMemory memory;
-  const IndexMask search_nodes = bke::pbvh::search_nodes(
-      pbvh, memory, [&](const bke::pbvh::Node &node) {
-        return node.bounds().intersects(source_bounds);
-      });
-  BLI_assert(search_nodes.size() >= node_mask.size());
-  const IndexMask nodes_to_build = IndexMask::from_predicate(
-      search_nodes, memory, [&](const int i) { return !pixel_nodes[i].search_data; });
-  nodes_to_build.foreach_index(
-      [&](const int i) {
-        pixel_nodes[i].search_data = build_node_search_data(image_data, pixel_nodes[i]);
-      },
-      exec_mode::grain_size(1));
-  Array<int> search_node_indices(search_nodes.size());
-  search_nodes.to_indices(search_node_indices.as_mutable_span());
+  const Array<int> search_node_indices = calculate_search_nodes(
+      image_data, pbvh, pixel_nodes, node_mask, search_bounds);
 
   const Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(pixel_nodes, node_mask);
 
