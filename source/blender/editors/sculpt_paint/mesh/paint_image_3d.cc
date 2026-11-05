@@ -566,7 +566,8 @@ static void activate_scratch_tiles(ImageData &image_data,
 {
   PRF_scope(ProfileCategory::Editor);
   for (const int tile_index : scratch_tiles_range(img_width, img_x_start, img_x_end, img_y)) {
-    scratch.modified[tile_index] = true;
+    /* Atomic because threads can share a scratch tile. */
+    std::atomic_ref<bool>(scratch.modified[tile_index]).store(true, std::memory_order_relaxed);
 
     std::atomic_ref<uint32_t> allocated(scratch.allocated[tile_index]);
     /* This atomic load is free on x86_64, and cheap on arm64. */
