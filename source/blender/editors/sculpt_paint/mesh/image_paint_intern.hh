@@ -74,6 +74,7 @@ struct ScratchTiles {
 struct ImageData : NonCopyable {
   Image *image = nullptr;
   CanvasImageUser image_user;
+  bool is_data_colorspace = false;
 
   Map<bke::image::TileNumber, ImBuf *> image_buffers = {};
   Map<bke::image::TileNumber, BufferType> data_buffers = {};
@@ -111,6 +112,13 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              ImageData &image_data,
                              ImageData *mask_data,
                              const IndexMask &node_mask);
+
+void do_3d_image_mask_brush(const Depsgraph &depsgraph,
+                            const ImagePaintSettings &paint_settings,
+                            const Brush &brush,
+                            Object &ob,
+                            ImageData &mask_image,
+                            const IndexMask &node_mask);
 
 void do_3d_image_smear_brush(const Depsgraph &depsgraph,
                              const ImagePaintSettings &paint,

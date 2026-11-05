@@ -693,8 +693,8 @@ static void do_brush_action(const Depsgraph &depsgraph,
                               node_mask);
       break;
     case IMAGE_PAINT_BRUSH_TYPE_MASK:
-      do_3d_image_paint_brush(
-          depsgraph, image_paint_settings, brush, ob, *mode_data->mask_data, nullptr, node_mask);
+      do_3d_image_mask_brush(
+          depsgraph, image_paint_settings, brush, ob, *mode_data->mask_data, node_mask);
       break;
     case IMAGE_PAINT_BRUSH_TYPE_SMEAR: {
       do_3d_image_smear_brush(depsgraph,

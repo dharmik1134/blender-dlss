@@ -98,6 +98,7 @@ std::unique_ptr<ImageData> ImageData::init_mask_image(ImagePaintSettings &settin
   std::unique_ptr<ImageData> image_data = std::make_unique<ImageData>();
   image_data->image = settings.stencil;
   image_data->image_user = ImageUser{};
+  image_data->is_data_colorspace = true;
 
   BLI_assert(image_data->image);
 
@@ -107,8 +108,7 @@ std::unique_ptr<ImageData> ImageData::init_mask_image(ImagePaintSettings &settin
 static void fetch_image_buffers(ImageData &image_data,
                                 ImageData *mask_data,
                                 bke::pbvh::Node & /*node*/,
-                                PixelNode &pixel_node,
-                                const bool is_mask_brush)
+                                PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
   for (const UDIMTilePixels &tile : pixel_node.tiles) {
@@ -138,7 +138,7 @@ static void fetch_image_buffers(ImageData &image_data,
                                                                      buffer->byte_colorspace();
 
         TileColorspaceProcessor processor;
-        if (is_mask_brush) {
+        if (image_data.is_data_colorspace) {
           return processor;
         }
 
@@ -687,39 +687,61 @@ static void calc_stencil_mask_factors(const Span<PixelT> mask_buffer,
   }
 }
 
-struct CoarseBoundsCheck {
-  Bounds<float3> brush_bounds;
-  BitVector<> uv_primitive_test;
+/** The data of a paint step shared between brush types. */
+struct PaintStepContext : NonCopyable, NonMovable {
+  const Brush &brush;
+  const SculptSession &ss;
+  const StrokeCache &cache;
+  Span<float3> positions_eval;
+  Span<int> corner_verts;
+  Span<int3> corner_tris;
+
+  /** Only set when painting is restricted to selected faces. */
+  Span<int> corner_tri_faces;
+  VArraySpan<bool> select_poly;
+
+  const ImageData *mask_data;
+  bool is_mask_inverted;
+
+  PaintStepContext(const Depsgraph &depsgraph,
+                   const ImagePaintSettings &paint_settings,
+                   const Brush &brush,
+                   const Object &ob,
+                   const ImageData *mask_data)
+      : brush(brush),
+        ss(*ob.runtime->sculpt_session),
+        cache(*ss.cache),
+        positions_eval(bke::pbvh::vert_positions_eval(depsgraph, ob)),
+        mask_data(mask_data),
+        is_mask_inverted((paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0)
+  {
+    const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
+    corner_verts = mesh.corner_verts();
+    corner_tris = mesh.corner_tris();
+    if ((mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0) {
+      const bke::AttributeAccessor attributes = mesh.attributes();
+      select_poly = *attributes.lookup<bool>(".select_poly", bke::AttrDomain::Face);
+      corner_tri_faces = mesh.corner_tri_faces();
+    }
+  }
 };
 
-static CoarseBoundsCheck build_coarse_check(const StrokeCache &cache,
-                                            const Span<float3> positions_eval,
-                                            const Span<int> corner_verts,
-                                            const Span<int3> corner_tris,
-                                            const Span<int> corner_tri_faces,
-                                            const Span<bool> select_poly,
-                                            const PixelNode &pixel_node)
-{
-  const float3 location = cache.location_symm;
-  const float radius = cache.radius;
+/** Painting UDIM tile context shared between all its runs. */
+struct PaintTileData {
+  const UDIMTilePixels &pixels;
+  ImBuf &image_buffer;
+  BufferType buffer;
+  const TileColorspaceProcessor &processors;
+};
 
-  const Bounds<float3> brush_bounds(location - radius, location + radius);
-  BitVector<> uv_primitive_test = init_uv_primitives_brush_test(
-      brush_bounds,
-      corner_verts,
-      corner_tris,
-      pixel_node.uv_primitives.tri_indices,
-      positions_eval);
-
-  if (!select_poly.is_empty()) {
-    BLI_assert(!corner_tri_faces.is_empty());
-    apply_selection_filter(
-        corner_tri_faces, pixel_node.uv_primitives.tri_indices, select_poly, uv_primitive_test);
-  }
-
-  CoarseBoundsCheck check{std::move(brush_bounds), std::move(uv_primitive_test)};
-  return check;
-}
+/** Run of pixels affect by a brush. Note some factors can be zero. */
+struct PixelRun {
+  int x;
+  int y;
+  int size;
+  Span<float> factors;
+  Span<float3> positions;
+};
 
 template<typename Fn>
 static void foreach_pixel_tri_row(const UDIMTilePixels &tile_data,
@@ -749,243 +771,36 @@ static void foreach_pixel_tri_row(const UDIMTilePixels &tile_data,
 }
 
 /**
- * Handle the processing of all triangle rows within a run, tracking and returning the overall
- * non-zero span of pixels for the run.
+ * Call \a fn for each run of pixels affected by the brush to process pixels,
+ * with parallelization. This computes factors, pushes undo tiles and tags
+ * modified pixels.
  */
-static std::pair<int, int> process_run_triangle_pixel_rows(
-    const Brush &brush,
-    const bool is_mask_inverted,
-    const PixelNode &pixel_node,
-    const SculptSession &ss,
-    const StrokeCache &cache,
-    const CoarseBoundsCheck &coarse_bounds_check,
-    const UDIMTilePixels &tile_data,
-    const ImBuf &image_buffer,
-    const ImBuf *mask_image_buffer,
-    const MaskBufferType mask_buffer,
-    const int run_begin,
-    const int run_end,
-    const int run_x,
-    const int run_y,
-    const MutableSpan<float> factors,
-    const MutableSpan<float3> positions,
-    const MutableSpan<float> distances)
-{
-  int run_active_begin = -1;
-  int run_active_end = -1;
-  int tri_skip_start = -1;
-
-  foreach_pixel_tri_row(
-      tile_data,
-      pixel_node.uv_primitives.pixel_to_position,
-      run_x,
-      run_y,
-      run_begin,
-      run_end,
-      [&](const int uv_prim_index,
-          const int tri_row_offset,
-          const int tri_row_size,
-          const int tri_row_x,
-          const float3 P_start,
-          const float3 P_delta) {
-        if (coarse_bounds_check.uv_primitive_test[uv_prim_index] &&
-            coarse_bounds_check.brush_bounds.intersects_segment(P_start,
-                                                                P_start + P_delta * tri_row_size))
-        {
-          /* Compute brush factors per triangle. */
-          const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
-          const MutableSpan<float3> tri_positions = positions.slice(tri_row_offset, tri_row_size);
-          const MutableSpan<float> tri_distances = distances.slice(tri_row_offset, tri_row_size);
-
-          tri_factors.fill(1.0f);
-          calc_pixel_row_positions(P_start, P_delta, tri_positions, IndexRange(tri_row_size));
-          calc_brush_distances(
-              ss, tri_positions, eBrushFalloffShape(brush.falloff_shape), tri_distances);
-          filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
-          apply_hardness_to_distances(cache, tri_distances);
-          calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
-          calc_brush_texture_factors(PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
-          scale_factors(tri_factors, cache.bstrength);
-          if (std::holds_alternative<Span<float4>>(mask_buffer)) {
-            calc_stencil_mask_factors<float4>(std::get<Span<float4>>(mask_buffer),
-                                              is_mask_inverted,
-                                              int2(mask_image_buffer->x, mask_image_buffer->y),
-                                              int2(image_buffer.x, image_buffer.y),
-                                              tri_factors,
-                                              tri_row_size,
-                                              tri_row_x,
-                                              run_y);
-          }
-          else if (std::holds_alternative<Span<uchar4>>(mask_buffer)) {
-            calc_stencil_mask_factors<uchar4>(std::get<Span<uchar4>>(mask_buffer),
-                                              is_mask_inverted,
-                                              int2(mask_image_buffer->x, mask_image_buffer->y),
-                                              int2(image_buffer.x, image_buffer.y),
-                                              tri_factors,
-                                              tri_row_size,
-                                              tri_row_x,
-                                              run_y);
-          }
-
-          /* Track which subset of the run has non-zero factors. */
-          int tri_active_begin = -1;
-          int tri_active_end = -1;
-          for (int i = 0; i < tri_row_size; i++) {
-            if (tri_factors[i] != 0.0f) {
-              if (tri_active_begin < 0) {
-                tri_active_begin = i;
-              }
-              tri_active_end = i;
-            }
-          }
-
-          if (tri_active_begin >= 0) {
-            if (run_active_begin < 0) {
-              run_active_begin = tri_row_offset + tri_active_begin;
-            }
-            else if (tri_skip_start >= 0) {
-              factors.slice(tri_skip_start, tri_row_offset - tri_skip_start).fill(0.0f);
-              tri_skip_start = -1;
-            }
-            run_active_end = tri_row_offset + tri_active_end;
-          }
-        }
-        else {
-          /* No intersection, skip this triangle row. */
-          if (run_active_begin >= 0 && tri_skip_start < 0) {
-            tri_skip_start = tri_row_offset;
-          }
-        }
-      });
-
-  return {run_active_begin, run_active_end};
-}
-
 template<typename Fn>
-static void foreach_pixel_row_run(const Brush &brush,
-                                  bool is_mask_inverted,
-                                  const SculptSession &ss,
-                                  const StrokeCache &cache,
-                                  const CoarseBoundsCheck &coarse_bounds_check,
-                                  const PixelNode &pixel_node,
-                                  const UDIMTilePixels &tile_data,
-                                  const ImBuf &image_buffer,
-                                  const ImBuf *mask_image_buffer,
-                                  const MaskBufferType mask_buffer,
-                                  PaintLocalData &tls,
-                                  const int run_i,
-                                  Fn &&fn)
+static void foreach_run(const PaintStepContext &ctx,
+                        ImageData &image_data,
+                        PixelNode &pixel_node,
+                        Fn &&fn)
 {
-  const int run_begin = tile_data.pixel_row_run_starts[run_i];
-  const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+  const Brush &brush = ctx.brush;
+  const SculptSession &ss = ctx.ss;
+  const StrokeCache &cache = ctx.cache;
+  const ImageData *mask_data = ctx.mask_data;
+  const bool is_mask_inverted = ctx.is_mask_inverted;
 
-  /* Compute run position and size. */
-  const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
-  const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
-  int run_size = 0;
-  for (int k = run_begin; k < run_end; k++) {
-    run_size += int(tile_data.pixel_rows[k].num_pixels);
+  const float3 location = cache.location_symm;
+  const float radius = cache.radius;
+  const Bounds<float3> brush_bounds(location - radius, location + radius);
+  BitVector<> brush_test = init_uv_primitives_brush_test(brush_bounds,
+                                                         ctx.corner_verts,
+                                                         ctx.corner_tris,
+                                                         pixel_node.uv_primitives.tri_indices,
+                                                         ctx.positions_eval);
+
+  if (!ctx.select_poly.is_empty()) {
+    BLI_assert(!ctx.corner_tri_faces.is_empty());
+    apply_selection_filter(
+        ctx.corner_tri_faces, pixel_node.uv_primitives.tri_indices, ctx.select_poly, brush_test);
   }
-
-  /* Resize temporary data to match run size. */
-  tls.factors.resize(run_size);
-  tls.pixel_positions.resize(run_size);
-  tls.distances.resize(run_size);
-  const MutableSpan<float> factors = tls.factors;
-  const MutableSpan<float3> positions = tls.pixel_positions;
-  const MutableSpan<float> distances = tls.distances;
-
-  auto [run_active_begin, run_active_end] = process_run_triangle_pixel_rows(brush,
-                                                                            is_mask_inverted,
-                                                                            pixel_node,
-                                                                            ss,
-                                                                            cache,
-                                                                            coarse_bounds_check,
-                                                                            tile_data,
-                                                                            image_buffer,
-                                                                            mask_image_buffer,
-                                                                            mask_buffer,
-                                                                            run_begin,
-                                                                            run_end,
-                                                                            run_x,
-                                                                            run_y,
-                                                                            factors,
-                                                                            positions,
-                                                                            distances);
-
-  if (run_active_begin < 0) {
-    return;
-  }
-
-  /* Record modified spans. */
-  const int run_active_size = run_active_end - run_active_begin + 1;
-  const int run_active_x = run_x + run_active_begin;
-  tls.modified_spans.append({.x = run_active_x, .y = run_y, .size = run_active_size});
-
-  fn(run_active_begin, run_active_x, run_active_size, run_y, factors, positions);
-}
-
-static bool track_seams_and_dirty_bounds(
-    ImageData &image_data,
-    UDIMTilePixels &tile_data,
-    ImBuf *image_buffer,
-    threading::EnumerableThreadSpecific<PaintLocalData> &all_factor_tls)
-{
-  const MutableSpan<bool> seam_tile_modified = image_data.seam_tile_modified.lookup(
-      tile_data.tile_number);
-  const int seam_tiles_x = (image_buffer->x + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
-  const int seam_tiles_y = (image_buffer->y + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
-  Bounds<int2> dirty_bounds = negative_bounds();
-  for (PaintLocalData &tls : all_factor_tls) {
-    for (const PaintLocalData::ModifiedSpan span : tls.modified_spans) {
-      mark_seam_tiles_modified(
-          seam_tile_modified, seam_tiles_x, seam_tiles_y, span.x, span.x + span.size - 1, span.y);
-      const int2 start(span.x, span.y);
-      const int2 end = start + int2(span.size, 1);
-      dirty_bounds = bounds::merge(dirty_bounds, Bounds<int2>(start, end));
-    }
-  }
-  if (!dirty_bounds.is_empty()) {
-    tile_data.mark_dirty(dirty_bounds);
-  }
-
-  if (tile_data.flags.dirty) {
-    IMB_mark_dirty(image_buffer);
-  }
-
-  return tile_data.flags.dirty;
-}
-
-static void do_paint_pixels(const PaintBlendSettings &blend_settings,
-                            const float4 &brush_color,
-                            const Brush &brush,
-                            Object &object,
-                            Span<float3> positions_eval,
-                            Span<int> corner_verts,
-                            Span<int3> corner_tris,
-                            Span<int> corner_tri_faces,
-                            Span<bool> select_poly,
-                            ImageData &image_data,
-                            const ImageData *mask_data,
-                            const bool is_mask_inverted,
-                            bke::pbvh::Node & /*node*/,
-                            PixelNode &pixel_node)
-{
-  PRF_scope(ProfileCategory::Editor);
-  SculptSession &ss = *object.runtime->sculpt_session;
-  const StrokeCache &cache = *ss.cache;
-  const CoarseBoundsCheck coarse_bounds_check = build_coarse_check(
-      cache, positions_eval, corner_verts, corner_tris, corner_tri_faces, select_poly, pixel_node);
-
-#ifdef DEBUG_PIXEL_NODES
-  float4 debug_color;
-  uint hash = BLI_hash_int(POINTER_AS_UINT(&node));
-
-  debug_color[0] = float(hash & 255) / 255.0f;
-  debug_color[1] = float((hash >> 8) & 255) / 255.0f;
-  debug_color[2] = float((hash >> 16) & 255) / 255.0f;
-  debug_color[3] = 1.0f;
-#endif
 
   bool pixels_updated = false;
 
@@ -1016,6 +831,8 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
     const MutableSpan<uint32_t> undo_tile_pushed = image_data.undo_tile_pushed.lookup(
         tile_data.tile_number);
 
+    const PaintTileData tile{tile_data, *image_buffer, mutable_buffer, *processors};
+
     threading::EnumerableThreadSpecific<PaintLocalData> all_factor_tls;
 
     /* Parallelize over contiguous runs containing one or more per-triangle pixel rows. */
@@ -1023,56 +840,203 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
     threading::parallel_for(IndexRange(num_runs), 32, [&](const IndexRange task_range) {
       PaintLocalData &tls = all_factor_tls.local();
       for (const int run_i : task_range) {
-        foreach_pixel_row_run(brush,
-                              is_mask_inverted,
-                              ss,
-                              cache,
-                              coarse_bounds_check,
-                              pixel_node,
-                              tile_data,
-                              *image_buffer,
-                              mask_image_buffer,
-                              mask_buffer,
-                              tls,
-                              run_i,
-                              [&](const int run_active_begin,
-                                  const int run_active_x,
-                                  const int run_active_size,
-                                  const int run_y,
-                                  Span<float> factors,
-                                  Span<float3> /* positions */) {
-                                const int img_x_start = run_active_x;
-                                const int img_x_end = run_active_x + run_active_size - 1;
-                                const int img_y = run_y;
+        const int run_begin = tile_data.pixel_row_run_starts[run_i];
+        const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
 
-                                /* Push undo tiles before we edit the pixels. */
-                                push_undo_tiles(image_data,
-                                                tile_data.tile_number,
-                                                *image_buffer,
-                                                undo_tile_pushed,
-                                                img_x_start,
-                                                img_x_end,
-                                                img_y);
+        /* Compute run position and size. */
+        const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
+        const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
+        int run_size = 0;
+        for (int k = run_begin; k < run_end; k++) {
+          run_size += int(tile_data.pixel_rows[k].num_pixels);
+        }
 
-                                /* Blend pixels with computed factors. */
-                                paint_blend_pixels(
-                                    blend_settings,
-                                    PaintConstantColor{brush_color},
-                                    factors.slice(run_active_begin, run_active_size),
-                                    mutable_buffer,
-                                    run_y * image_buffer->x + run_active_x,
-                                    run_y,
-                                    *processors,
-                                    tls.paint_blend_pixels);
-                              });
+        /* Resize temporary data to match run size. */
+        tls.factors.resize(run_size);
+        tls.pixel_positions.resize(run_size);
+        tls.distances.resize(run_size);
+        const MutableSpan<float> factors = tls.factors;
+        const MutableSpan<float3> positions = tls.pixel_positions;
+        const MutableSpan<float> distances = tls.distances;
+
+        /* Tracking for active subset of run with nonzero factors. */
+        int run_active_begin = -1;
+        int run_active_end = -1;
+        int tri_skip_start = -1;
+
+        /* For each triangle pixel row in the run. */
+        foreach_pixel_tri_row(
+            tile_data,
+            pixel_node.uv_primitives.pixel_to_position,
+            run_x,
+            run_y,
+            run_begin,
+            run_end,
+            [&](const int uv_prim_index,
+                const int tri_row_offset,
+                const int tri_row_size,
+                const int tri_row_x,
+                const float3 P_start,
+                const float3 P_delta) {
+              /* Quick bounds check. */
+              if (brush_test[uv_prim_index] &&
+                  brush_bounds.intersects_segment(P_start, P_start + P_delta * tri_row_size))
+              {
+                /* Compute brush factors per triangle. */
+                const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
+                const MutableSpan<float3> tri_positions = positions.slice(tri_row_offset,
+                                                                          tri_row_size);
+                const MutableSpan<float> tri_distances = distances.slice(tri_row_offset,
+                                                                         tri_row_size);
+
+                tri_factors.fill(1.0f);
+                calc_pixel_row_positions(
+                    P_start, P_delta, tri_positions, IndexRange(tri_row_size));
+                calc_brush_distances(
+                    ss, tri_positions, eBrushFalloffShape(brush.falloff_shape), tri_distances);
+                filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
+                apply_hardness_to_distances(cache, tri_distances);
+                calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
+                calc_brush_texture_factors(
+                    PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
+                scale_factors(tri_factors, cache.bstrength);
+                if (std::holds_alternative<Span<float4>>(mask_buffer)) {
+                  calc_stencil_mask_factors<float4>(
+                      std::get<Span<float4>>(mask_buffer),
+                      is_mask_inverted,
+                      int2(mask_image_buffer->x, mask_image_buffer->y),
+                      int2(image_buffer->x, image_buffer->y),
+                      tri_factors,
+                      tri_row_size,
+                      tri_row_x,
+                      run_y);
+                }
+                else if (std::holds_alternative<Span<uchar4>>(mask_buffer)) {
+                  calc_stencil_mask_factors<uchar4>(
+                      std::get<Span<uchar4>>(mask_buffer),
+                      is_mask_inverted,
+                      int2(mask_image_buffer->x, mask_image_buffer->y),
+                      int2(image_buffer->x, image_buffer->y),
+                      tri_factors,
+                      tri_row_size,
+                      tri_row_x,
+                      run_y);
+                }
+
+                /* Track which subset of the run has non-zero factors. */
+                int tri_active_begin = -1;
+                int tri_active_end = -1;
+                for (int i = 0; i < tri_row_size; i++) {
+                  if (tri_factors[i] != 0.0f) {
+                    if (tri_active_begin < 0) {
+                      tri_active_begin = i;
+                    }
+                    tri_active_end = i;
+                  }
+                }
+
+                if (tri_active_begin >= 0) {
+                  if (run_active_begin < 0) {
+                    run_active_begin = tri_row_offset + tri_active_begin;
+                  }
+                  else if (tri_skip_start >= 0) {
+                    factors.slice(tri_skip_start, tri_row_offset - tri_skip_start).fill(0.0f);
+                    tri_skip_start = -1;
+                  }
+                  run_active_end = tri_row_offset + tri_active_end;
+                }
+              }
+              else {
+                /* No intersection, skip this triangle row. */
+                if (run_active_begin >= 0 && tri_skip_start < 0) {
+                  tri_skip_start = tri_row_offset;
+                }
+              }
+            });
+
+        if (run_active_begin < 0) {
+          continue;
+        }
+
+        /* Record modified spans. */
+        const int run_active_size = run_active_end - run_active_begin + 1;
+        const int run_active_x = run_x + run_active_begin;
+        tls.modified_spans.append({.x = run_active_x, .y = run_y, .size = run_active_size});
+
+        /* Push undo tiles before we edit the pixels. */
+        push_undo_tiles(image_data,
+                        tile_data.tile_number,
+                        *image_buffer,
+                        undo_tile_pushed,
+                        run_active_x,
+                        run_active_x + run_active_size - 1,
+                        run_y);
+
+        fn(tile,
+           PixelRun{run_active_x,
+                    run_y,
+                    run_active_size,
+                    factors.slice(run_active_begin, run_active_size),
+                    positions.slice(run_active_begin, run_active_size)},
+           tls);
       }
     });
 
-    pixels_updated |= track_seams_and_dirty_bounds(
-        image_data, tile_data, image_buffer, all_factor_tls);
+    /* Mark the seam tiles modified and update dirty bounds. */
+    const MutableSpan<bool> seam_tile_modified = image_data.seam_tile_modified.lookup(
+        tile_data.tile_number);
+    const int seam_tiles_x = (image_buffer->x + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
+    const int seam_tiles_y = (image_buffer->y + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
+    Bounds<int2> dirty_bounds = negative_bounds();
+    for (PaintLocalData &tls : all_factor_tls) {
+      for (const PaintLocalData::ModifiedSpan span : tls.modified_spans) {
+        mark_seam_tiles_modified(seam_tile_modified,
+                                 seam_tiles_x,
+                                 seam_tiles_y,
+                                 span.x,
+                                 span.x + span.size - 1,
+                                 span.y);
+        const int2 start(span.x, span.y);
+        const int2 end = start + int2(span.size, 1);
+        dirty_bounds = bounds::merge(dirty_bounds, Bounds<int2>(start, end));
+      }
+    }
+    if (!dirty_bounds.is_empty()) {
+      tile_data.mark_dirty(dirty_bounds);
+    }
+
+    if (tile_data.flags.dirty) {
+      IMB_mark_dirty(image_buffer);
+    }
+    pixels_updated |= tile_data.flags.dirty;
   }
 
   pixel_node.flags.dirty |= pixels_updated;
+}
+
+static void do_paint_pixels(const PaintStepContext &ctx,
+                            const PaintBlendSettings &blend_settings,
+                            const float4 &brush_color,
+                            ImageData &image_data,
+                            bke::pbvh::Node & /*node*/,
+                            PixelNode &pixel_node)
+{
+  PRF_scope(ProfileCategory::Editor);
+
+  foreach_run(ctx,
+              image_data,
+              pixel_node,
+              [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
+                /* Blend pixels with computed factors. */
+                paint_blend_pixels(blend_settings,
+                                   PaintConstantColor{brush_color},
+                                   run.factors,
+                                   tile.buffer,
+                                   run.y * tile.image_buffer.x + run.x,
+                                   run.y,
+                                   tile.processors,
+                                   tls.paint_blend_pixels);
+              });
 }
 
 /* -------------------------------------------------------------------- */
@@ -1103,28 +1067,12 @@ static void prepare_scratch_tiles(ImageData &image_data)
   }
 }
 
-static void calc_pixel_factors(const Depsgraph &depsgraph,
-                               Object &object,
-                               const Paint & /*paint*/,
-                               const Brush &brush,
-                               Span<int> corner_tri_faces,
-                               Span<bool> select_poly,
+static void calc_pixel_factors(const PaintStepContext &ctx,
                                ImageData &image_data,
-                               const ImageData *mask_data,
-                               const bool is_mask_inverted,
                                bke::pbvh::Node & /*node*/,
                                PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
-  SculptSession &ss = *object.runtime->sculpt_session;
-  const StrokeCache &cache = *ss.cache;
-  const Span<float3> positions_eval = bke::pbvh::vert_positions_eval(depsgraph, object);
-
-  const Mesh &mesh = *id_cast<const Mesh *>(object.data);
-  const Span<int> corner_verts = mesh.corner_verts();
-  const Span<int3> corner_tris = mesh.corner_tris();
-  const CoarseBoundsCheck coarse_bounds_check = build_coarse_check(
-      cache, positions_eval, corner_verts, corner_tris, corner_tri_faces, select_poly, pixel_node);
 
 #ifdef DEBUG_PIXEL_NODES
   float4 debug_color;
@@ -1136,109 +1084,51 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
   debug_color[3] = 1.0f;
 #endif
 
-  bool pixels_updated = false;
-
-  for (UDIMTilePixels &tile_data : pixel_node.tiles) {
-    ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number, nullptr);
-    if (image_buffer == nullptr) {
-      continue;
-    }
-
-    const ImBuf *mask_image_buffer = mask_data ? mask_data->image_buffers.lookup_default(
-                                                     tile_data.tile_number, nullptr) :
-                                                 nullptr;
-    const MaskBufferType mask_buffer = mask_image_buffer ?
-                                           mask_data->mask_buffers.lookup_default(
-                                               tile_data.tile_number, MaskBufferType{}) :
-                                           MaskBufferType{};
-
-    const MutableSpan<uint32_t> undo_tile_pushed = image_data.undo_tile_pushed.lookup(
-        tile_data.tile_number);
-
-    ScratchTiles &scratch = image_data.scratch_tiles.lookup(tile_data.tile_number);
-
-    threading::EnumerableThreadSpecific<PaintLocalData> all_factor_tls;
-
-    /* Parallelize over contiguous runs containing one or more per-triangle pixel rows. */
-    const int num_runs = tile_data.pixel_row_run_starts.size() - 1;
-    threading::parallel_for(IndexRange(num_runs), 32, [&](const IndexRange task_range) {
-      PaintLocalData &tls = all_factor_tls.local();
-      for (const int run_i : task_range) {
+  foreach_run(
+      ctx,
+      image_data,
+      pixel_node,
+      [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData & /*tls*/) {
         PRF_scope_with_name("calc_pixel_factors_run", ProfileCategory::Editor);
-        foreach_pixel_row_run(
-            brush,
-            is_mask_inverted,
-            ss,
-            cache,
-            coarse_bounds_check,
-            pixel_node,
-            tile_data,
-            *image_buffer,
-            mask_image_buffer,
-            mask_buffer,
-            tls,
-            run_i,
-            [&](const int run_active_begin,
-                const int run_active_x,
-                const int run_active_size,
-                int run_y,
-                Span<float> factors,
-                Span<float3> positions) {
-              const int img_x_start = run_active_x;
-              const int img_x_end = run_active_x + run_active_size - 1;
-              const int img_y = run_y;
+        const int img_x_start = run.x;
+        const int img_x_end = run.x + run.size - 1;
+        const int img_y = run.y;
 
-              /* Push undo tiles before we edit the pixels. */
-              push_undo_tiles(image_data,
-                              tile_data.tile_number,
-                              *image_buffer,
-                              undo_tile_pushed,
-                              img_x_start,
-                              img_x_end,
-                              img_y);
-              activate_scratch_tiles(
-                  image_data, scratch, image_buffer->x, img_x_start, img_x_end, img_y);
+        ScratchTiles &scratch = image_data.scratch_tiles.lookup(tile.pixels.tile_number);
 
-              /* Write to the allocated tile buffer */
-              const int tile_img_x_start = run_active_x % SCRATCH_TILE_SIZE;
-              const int tile_img_y = run_y % SCRATCH_TILE_SIZE;
+        activate_scratch_tiles(
+            image_data, scratch, tile.image_buffer.x, img_x_start, img_x_end, img_y);
 
-              int tile_x_offset = tile_img_x_start;
-              int remaining_pixels = run_active_size;
-              int run_offset = run_active_begin;
+        /* Write to the allocated tile buffer */
+        const int tile_img_x_start = run.x % SCRATCH_TILE_SIZE;
+        const int tile_img_y = run.y % SCRATCH_TILE_SIZE;
 
-              int slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE - tile_x_offset);
-              for (const int scratch_tile_i :
-                   scratch_tiles_range(image_buffer->x, img_x_start, img_x_end, img_y))
-              {
-                const int tile_start = tile_x_offset + tile_img_y * SCRATCH_TILE_SIZE;
+        int tile_x_offset = tile_img_x_start;
+        int remaining_pixels = run.size;
+        int run_offset = 0;
 
-                const Span<float> factor_src = factors.slice(run_offset, slice_size);
-                const MutableSpan<float> factor_dst =
-                    scratch.factors[scratch_tile_i].as_mutable_span().slice(tile_start,
-                                                                            slice_size);
-                array_utils::copy(factor_src, factor_dst);
+        int slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE - tile_x_offset);
+        for (const int scratch_tile_i :
+             scratch_tiles_range(tile.image_buffer.x, img_x_start, img_x_end, img_y))
+        {
+          const int tile_start = tile_x_offset + tile_img_y * SCRATCH_TILE_SIZE;
 
-                const Span<float3> position_src = positions.slice(run_offset, slice_size);
-                const MutableSpan<float3> position_dst =
-                    scratch.positions[scratch_tile_i].as_mutable_span().slice(tile_start,
-                                                                              slice_size);
-                array_utils::copy(position_src, position_dst);
+          const Span<float> factor_src = run.factors.slice(run_offset, slice_size);
+          const MutableSpan<float> factor_dst =
+              scratch.factors[scratch_tile_i].as_mutable_span().slice(tile_start, slice_size);
+          array_utils::copy(factor_src, factor_dst);
 
-                run_offset += slice_size;
-                remaining_pixels -= slice_size;
-                slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE);
-                tile_x_offset = 0;
-              }
-            });
-      }
-    });
+          const Span<float3> position_src = run.positions.slice(run_offset, slice_size);
+          const MutableSpan<float3> position_dst =
+              scratch.positions[scratch_tile_i].as_mutable_span().slice(tile_start, slice_size);
+          array_utils::copy(position_src, position_dst);
 
-    pixels_updated |= track_seams_and_dirty_bounds(
-        image_data, tile_data, image_buffer, all_factor_tls);
-  }
-
-  pixel_node.flags.dirty |= pixels_updated;
+          run_offset += slice_size;
+          remaining_pixels -= slice_size;
+          slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE);
+          tile_x_offset = 0;
+        }
+      });
 }
 
 static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image_data,
@@ -1631,17 +1521,53 @@ static void fix_non_manifold_seam_bleeding(bke::pbvh::Tree &pbvh,
   }
 }
 
-static void fix_non_manifold_seam_bleeding(Object &ob,
-                                           ImageData &image_data,
-                                           MutableSpan<bke::pbvh::MeshNode> /*nodes*/,
-                                           MutableSpan<PixelNode> pixel_nodes,
-                                           const IndexMask &node_mask)
+/** \} */
+
+static void finish_paint_step(Object &ob,
+                              ImageData &image_data,
+                              MutableSpan<bke::pbvh::MeshNode> nodes,
+                              MutableSpan<PixelNode> pixel_nodes,
+                              const IndexMask &node_mask)
 {
-  Vector<image::TileNumber> dirty_tiles = collect_dirty_tiles(pixel_nodes, node_mask);
-  fix_non_manifold_seam_bleeding(*bke::object::pbvh_get(ob), image_data, dirty_tiles);
+  fix_non_manifold_seam_bleeding(
+      *bke::object::pbvh_get(ob), image_data, collect_dirty_tiles(pixel_nodes, node_mask));
+
+  node_mask.foreach_index([&](const int i) {
+    bke::pbvh::pixels::mark_image_dirty(nodes[i], pixel_nodes[i], image_data.image_buffers);
+  });
 }
 
-/** \} */
+static void paint_constant_color(const Depsgraph &depsgraph,
+                                 const ImagePaintSettings &paint_settings,
+                                 const Brush &brush,
+                                 Object &ob,
+                                 ImageData &image_data,
+                                 ImageData *mask_data,
+                                 const float4 &brush_color,
+                                 const IndexMask &node_mask)
+{
+  PRF_scope(ProfileCategory::Editor);
+
+  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
+  MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
+  PixelData &pixel_data = *pbvh.pixels_;
+  MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
+
+  const PaintBlendSettings blend_settings(brush);
+
+  node_mask.foreach_index(
+      [&](const int i) { fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]); });
+
+  const PaintStepContext ctx(depsgraph, paint_settings, brush, ob, mask_data);
+
+  node_mask.foreach_index(
+      [&](const int i) {
+        do_paint_pixels(ctx, blend_settings, brush_color, image_data, nodes[i], pixel_nodes[i]);
+      },
+      exec_mode::grain_size(1));
+
+  finish_paint_step(ob, image_data, nodes, pixel_nodes, node_mask);
+}
 
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              const ImagePaintSettings &paint_settings,
@@ -1651,66 +1577,26 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                              ImageData *mask_data,
                              const IndexMask &node_mask)
 {
-  PRF_scope(ProfileCategory::Editor);
-
-  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
-  MutableSpan<bke::pbvh::MeshNode> nodes = pbvh.nodes<bke::pbvh::MeshNode>();
-  PixelData &pixel_data = *pbvh.pixels_;
-  MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
-
-  const bool is_mask_brush = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_MASK;
   const bool is_inverted = ob.runtime->sculpt_session->cache->toggle_settings.invert;
-  const PaintBlendSettings blend_settings(brush);
-  const float4 brush_color =
-      is_mask_brush ?
-          float4(is_inverted ? float3(1.0f - brush.weight) : float3(brush.weight), 1.0f) :
-          float4(is_inverted ? BKE_brush_secondary_color_get(&paint_settings.paint, &brush) :
+  const float4 brush_color(is_inverted ?
+                               BKE_brush_secondary_color_get(&paint_settings.paint, &brush) :
                                BKE_brush_color_get(&paint_settings.paint, &brush),
-                 1.0f);
+                           1.0f);
+  paint_constant_color(
+      depsgraph, paint_settings, brush, ob, image_data, mask_data, brush_color, node_mask);
+}
 
-  node_mask.foreach_index([&](const int i) {
-    fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], is_mask_brush);
-  });
-
-  const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, ob);
-
-  const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
-  const Span<int> corner_verts = mesh.corner_verts();
-  const Span<int3> corner_tris = mesh.corner_tris();
-
-  const bool use_face_sel = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
-  VArraySpan<bool> select_poly;
-  Span<int> corner_tri_faces;
-  if (use_face_sel) {
-    const bke::AttributeAccessor attributes = mesh.attributes();
-    select_poly = *attributes.lookup<bool>(".select_poly", bke::AttrDomain::Face);
-    corner_tri_faces = mesh.corner_tri_faces();
-  }
-
-  node_mask.foreach_index(
-      [&](const int i) {
-        do_paint_pixels(blend_settings,
-                        brush_color,
-                        brush,
-                        ob,
-                        positions,
-                        corner_verts,
-                        corner_tris,
-                        corner_tri_faces,
-                        select_poly,
-                        image_data,
-                        mask_data,
-                        (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0,
-                        nodes[i],
-                        pixel_nodes[i]);
-      },
-      exec_mode::grain_size(1));
-
-  fix_non_manifold_seam_bleeding(ob, image_data, nodes, pixel_nodes, node_mask);
-
-  node_mask.foreach_index([&](const int i) {
-    bke::pbvh::pixels::mark_image_dirty(nodes[i], pixel_nodes[i], image_data.image_buffers);
-  });
+void do_3d_image_mask_brush(const Depsgraph &depsgraph,
+                            const ImagePaintSettings &paint_settings,
+                            const Brush &brush,
+                            Object &ob,
+                            ImageData &mask_image,
+                            const IndexMask &node_mask)
+{
+  const bool is_inverted = ob.runtime->sculpt_session->cache->toggle_settings.invert;
+  const float4 brush_color(is_inverted ? float3(1.0f - brush.weight) : float3(brush.weight), 1.0f);
+  paint_constant_color(
+      depsgraph, paint_settings, brush, ob, mask_image, nullptr, brush_color, node_mask);
 }
 
 void do_3d_image_smear_brush(const Depsgraph &depsgraph,
@@ -1733,23 +1619,12 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
     return;
   }
 
-  const Mesh &mesh = *id_cast<const Mesh *>(ob.data);
-
-  const bool use_face_sel = (mesh.editflag & ME_EDIT_PAINT_FACE_SEL) != 0;
-  VArraySpan<bool> select_poly;
-  Span<int> corner_tri_faces;
-  if (use_face_sel) {
-    const bke::AttributeAccessor attributes = mesh.attributes();
-    select_poly = *attributes.lookup<bool>(".select_poly", bke::AttrDomain::Face);
-    corner_tri_faces = mesh.corner_tri_faces();
-  }
-
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
   /* We need to retrieve all image buffers as the nearest neighbor of a pixel may be in a different
    * tile.*/
   for (const int i : pixel_nodes.index_range()) {
-    fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], false);
+    fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i]);
   }
   prepare_scratch_tiles(image_data);
 
@@ -1757,20 +1632,10 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
     modified.as_mutable_span().fill(0);
   }
 
+  const PaintStepContext ctx(depsgraph, paint_settings, brush, ob, mask_data);
+
   node_mask.foreach_index(
-      [&](const int i) {
-        calc_pixel_factors(depsgraph,
-                           ob,
-                           paint_settings.paint,
-                           brush,
-                           corner_tri_faces,
-                           select_poly,
-                           image_data,
-                           mask_data,
-                           (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0,
-                           nodes[i],
-                           pixel_nodes[i]);
-      },
+      [&](const int i) { calc_pixel_factors(ctx, image_data, nodes[i], pixel_nodes[i]); },
       exec_mode::grain_size(1));
 
   /* TODO: does this need to be projected in some way? Based on the normals of the specific vertex
@@ -1804,11 +1669,7 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
     }
   });
 
-  fix_non_manifold_seam_bleeding(ob, image_data, nodes, pixel_nodes, node_mask);
-
-  node_mask.foreach_index([&](const int i) {
-    bke::pbvh::pixels::mark_image_dirty(nodes[i], pixel_nodes[i], image_data.image_buffers);
-  });
+  finish_paint_step(ob, image_data, nodes, pixel_nodes, node_mask);
 }
 }  // namespace ed::sculpt_paint::image
 }  // namespace blender
