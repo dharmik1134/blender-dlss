@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "eevee_ltc_lut_lib.bsl.hh"
 #include "eevee_thickness_lib.bsl.hh"
 #include "eevee_uniform_shared.hh"
 #include "eevee_utility_tx.bsl.hh"
@@ -28,14 +29,6 @@ struct BsdfEval {
   float weight;
 };
 
-/* Approximation types for computing the irradiance (form factor on point) of area lights. */
-enum class LTCFormFactorType : uchar {
-  /* Form factor of a horizon-clipped sphere affecting a single-sided surface. */
-  OneSidedCosineSphereClipped = 0u,
-  /* Form factor of an unclipped sphere affecting a two-sided surface. */
-  TwoSidedCosineSphere = 1u,
-};
-
 struct ClosureLight {
   /* Shading normal. */
   packed_float3 N;
@@ -45,7 +38,7 @@ struct ClosureLight {
   packed_float3 light_shadowed;
   packed_float3 light_unshadowed;
   /* Packed LTC matrix and attenuation data. */
-  uint ltc_data_packed[5];
+  eevee::LTCData::Packed ltc_data_packed;
 };
 
 /* Represent an approximation of a bunch of rays from a BSDF. */
@@ -86,7 +79,7 @@ struct BsdfClosure {
   BsdfEval eval(float3 V, float3 L, Thickness thickness) const;
   /* Create a lightprobe ray that best represents the BSDF. */
   LightProbeRay lightprobe_ray(float3 V, Thickness thickness) const;
-  /* Create an untyped closure for light evaluation. */
+  /* Create a context for light evaluation. */
   ClosureLight closure_light(const UtilityTexture &util_tx, float3 V, Thickness thickness) const;
   /* Returned the perceived linear roughness of the BSDF. */
   float perceived_roughness() const;

@@ -353,13 +353,12 @@ struct BsdfMicrofacetReflect : BsdfClosure::Interface {
                              Thickness /*thickness*/) const final
   {
     const float cos_theta = dot(N, V);
-
-    ClosureLight light;
-    light.N = N;
-    light.type = LIGHT_SPECULAR;
-    eevee::LTCData::sample_ggx_lut(util_tx, light.N, V, cos_theta, roughness).pack_to(light);
-
-    return light;
+    return {
+        .N = N,
+        .type = LIGHT_SPECULAR,
+        .ltc_data_packed =
+            eevee::LTCData::sample_ggx_lut(util_tx, N, V, cos_theta, roughness).pack(),
+    };
   }
 
   /**
@@ -446,16 +445,17 @@ struct BsdfMicrofacetRefract : BsdfClosure::Interface {
       V = -L;
     }
 
-    ClosureLight light;
-    light.N = -N_tmp;
-    light.type = LIGHT_TRANSMISSION;
-
     /* Reuse the isotropic LTC LUT by using the refracted exitant view as direction. */
     const float3 R = refract(-V, N_tmp, eta(thickness));
-    const float cos_theta = dot(light.N, R);
-    eevee::LTCData::sample_ggx_lut(util_tx, light.N, V, cos_theta, perceptual_roughness)
-        .pack_to(light);
-    return light;
+    const float cos_theta = dot(-N_tmp, R);
+
+    return {
+        .N = -N_tmp,
+        .type = LIGHT_TRANSMISSION,
+        .ltc_data_packed = eevee::LTCData::sample_ggx_lut(
+                               util_tx, -N_tmp, V, cos_theta, perceptual_roughness)
+                               .pack(),
+    };
   }
 
   /**
@@ -572,14 +572,13 @@ struct BsdfThinGlassTransmission : BsdfClosure::Interface {
                              Thickness /*thickness*/) const final
   {
     const float cos_theta = dot(N, V);
-
-    ClosureLight light;
-    /* Flip around the normal plane (negate N). */
-    light.N = -N;
-    light.type = LIGHT_TRANSMISSION;
-    eevee::LTCData::sample_ggx_lut(util_tx, light.N, V, cos_theta, roughness).pack_to(light);
-
-    return light;
+    return {
+        /* Flip around the normal plane (negate N). */
+        .N = -N,
+        .type = LIGHT_TRANSMISSION,
+        .ltc_data_packed =
+            eevee::LTCData::sample_ggx_lut(util_tx, -N, V, cos_theta, roughness).pack(),
+    };
   }
 
   /**

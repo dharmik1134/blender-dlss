@@ -54,7 +54,7 @@ void eval_single_closure(sampler2DArray util_tx,
     return;
   }
 
-  LTCData ltc_data = LTCData::unpack_from(cl);
+  LTCData ltc_data = cl.ltc_data_packed.unpack();
   float ltc_result = ltc::evaluate(util_tx, light, shape, lv, ltc_data);
 
   float3 out_radiance = light.color * ltc_result;

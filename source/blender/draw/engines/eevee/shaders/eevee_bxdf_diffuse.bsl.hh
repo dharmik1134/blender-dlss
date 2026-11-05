@@ -63,11 +63,11 @@ struct BsdfDiffuse : BsdfClosure::Interface {
                              float3 V,
                              Thickness /*thickness*/) const final
   {
-    ClosureLight light;
-    light.N = N;
-    light.type = LIGHT_DIFFUSE;
-    eevee::LTCData::pack_identity(light, light.N, V);
-    return light;
+    return {
+        .N = N,
+        .type = LIGHT_DIFFUSE,
+        .ltc_data_packed = eevee::LTCData::identity(N, V).pack(),
+    };
   }
 
   LightProbeRay lightprobe_ray(float3 /*V*/, Thickness /*thickness*/) const final
@@ -162,16 +162,16 @@ struct BsdfTranslucent : BsdfClosure::Interface {
     const bool sphere_with_thickness = thickness.mode() == ThicknessMode::Sphere &&
                                        thickness.value() != 0.0f;
 
-    ClosureLight light;
-    light.N = -N;
-    light.type = sphere_with_thickness ? LIGHT_TRANSLUCENT_WITH_THICKNESS : LIGHT_DIFFUSE;
+    const LTCFormFactorType form_factor_type = sphere_with_thickness ?
+                                                   LTCFormFactorType::TwoSidedCosineSphere :
+                                                   LTCFormFactorType::OneSidedCosineSphereClipped;
 
-    eevee::LTCData ltc_data = eevee::LTCData::identity(light.N, V);
-    if (sphere_with_thickness) {
-      ltc_data.form_factor_type = LTCFormFactorType::TwoSidedCosineSphere;
-    }
-    ltc_data.pack_to(light);
-    return light;
+    auto ltc_data = eevee::LTCData::identity(-N, V, form_factor_type);
+    return {
+        .N = -N,
+        .type = sphere_with_thickness ? LIGHT_TRANSLUCENT_WITH_THICKNESS : LIGHT_DIFFUSE,
+        .ltc_data_packed = ltc_data.pack(),
+    };
   }
 
   LightProbeRay lightprobe_ray(float3 /*V*/, Thickness thickness) const final
@@ -326,12 +326,12 @@ struct BsdfOrenNayar : BsdfClosure::Interface {
                              float3 V,
                              Thickness /*thickness*/) const final
   {
-    ClosureLight light;
-    light.N = N;
-    light.type = LIGHT_DIFFUSE;
-    eevee::LTCData::sample_oren_nayar_lut(util_tx, light.N, V, dot(N, V), roughness)
-        .pack_to(light);
-    return light;
+    return {
+        .N = N,
+        .type = LIGHT_DIFFUSE,
+        .ltc_data_packed =
+            eevee::LTCData::sample_oren_nayar_lut(util_tx, N, V, dot(N, V), roughness).pack(),
+    };
   }
 
   float perceived_roughness() const final
