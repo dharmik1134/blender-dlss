@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
-"PO-Revision-Date: 2026-10-18 21:12+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
+"PO-Revision-Date: 2026-10-23 06:12+0000\n"
 "Last-Translator: 游博凱 <augustus85918@gmail.com>\n"
 "Language-Team: Chinese (Traditional Han script) <https://translate.blender.org/projects/blender-ui/ui/zh_Hant/>\n"
 "Language: zh_HANT\n"
@@ -26364,10 +26364,6 @@ msgid "Creative"
 msgstr "創意"
 
 
-msgid "Clean Up"
-msgstr "清理"
-
-
 msgid "Special Characters"
 msgstr "特殊字元"
 
@@ -26386,6 +26382,10 @@ msgstr "名稱"
 
 msgid "Bone Roll"
 msgstr "骨骼滾動"
+
+
+msgid "Clean Up"
+msgstr "清理"
 
 
 msgid "Pivot Point"
@@ -26424,40 +26424,36 @@ msgid "Utilities"
 msgstr "效用"
 
 
-msgid "Read"
-msgstr "讀取"
-
-
-msgid "Sample"
-msgstr "取樣"
-
-
 msgid "Mirror"
 msgstr "鏡像"
-
-
-msgid "Write"
-msgstr "寫入"
 
 
 msgid "UV Mapping"
 msgstr "UV 映射處理"
 
 
-msgid "Primitives"
-msgstr "原形"
-
-
 msgid "Local View"
 msgstr "區域檢視"
+
+
+msgid "Read"
+msgstr "讀取"
 
 
 msgid "Viewpoint"
 msgstr "視點"
 
 
+msgid "Sample"
+msgstr "取樣"
+
+
 msgid "Navigation"
 msgstr "導覽"
+
+
+msgid "Write"
+msgstr "寫入"
 
 
 msgid "Align View"
@@ -26466,6 +26462,10 @@ msgstr "對齊檢視"
 
 msgid "Align View to Active"
 msgstr "對齊檢視至作用項"
+
+
+msgid "Primitives"
+msgstr "原形"
 
 
 msgid "View Regions"
@@ -26484,14 +26484,6 @@ msgid "Select All by Trait"
 msgstr "依特徵全選"
 
 
-msgid "Gizmo"
-msgstr "操縱器"
-
-
-msgid "Instances"
-msgstr "實例化"
-
-
 msgid "Select Linked"
 msgstr "選取連結項"
 
@@ -26500,32 +26492,40 @@ msgid "Select Loops"
 msgstr "選取迴圈"
 
 
-msgid "Import"
-msgstr "匯入"
+msgid "Gizmo"
+msgstr "操縱器"
+
+
+msgid "Instances"
+msgstr "實例化"
 
 
 msgid "Assign Material"
 msgstr "指派材質"
 
 
+msgid "Import"
+msgstr "匯入"
+
+
 msgid "Deprecated"
 msgstr "已棄用"
-
-
-msgid "Render Preview"
-msgstr "算繪預覽"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Light"
 msgstr "燈光"
 
 
+msgid "Render Preview"
+msgstr "算繪預覽"
+
+
 msgid "Light Probe"
 msgstr "燈光採樣器"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
@@ -26592,16 +26592,8 @@ msgid "Clear Transform"
 msgstr "清除變換"
 
 
-msgid "Linked"
-msgstr "已連結"
-
-
 msgid "In-Betweens"
 msgstr "內部之間"
-
-
-msgid "Layout"
-msgstr "配置"
 
 
 msgid "Propagate"
@@ -26610,6 +26602,14 @@ msgstr "增生"
 
 msgid "Bone Collections"
 msgstr "骨骼集盒"
+
+
+msgid "Linked"
+msgstr "已連結"
+
+
+msgid "Layout"
+msgstr "配置"
 
 
 msgid "Toggle Bone Options"
@@ -26628,28 +26628,28 @@ msgid "Mesh Select Mode"
 msgstr "網格選取模式"
 
 
-msgid "Adjust"
-msgstr "調整"
-
-
 msgid "Face Data"
 msgstr "面資料"
-
-
-msgid "Keying"
-msgstr "鍵處理"
 
 
 msgid "Set Face Strength"
 msgstr "設定面強度"
 
 
-msgid "Tracking"
-msgstr "跟蹤"
+msgid "Adjust"
+msgstr "調整"
+
+
+msgid "Keying"
+msgstr "鍵處理"
 
 
 msgid "Merge"
 msgstr "合併"
+
+
+msgid "Tracking"
+msgstr "跟蹤"
 
 
 msgid "Keyframe Insert Pie"
@@ -37107,11 +37107,6 @@ msgstr "取消指派槽"
 
 
 msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "更新動畫化變換約束"
-
-
-msgctxt "Operator"
 msgid "Remove Unused Bone Collections"
 msgstr "移除未使用的骨骼集盒"
 
@@ -38186,11 +38181,6 @@ msgstr "載入並套用 Blender XML 主題檔案"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "安裝主題..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "加入素材庫"
 
 
 msgid "Add or remove a white balance preset"
@@ -39811,10 +39801,6 @@ msgstr "分離槽"
 msgctxt "Operator"
 msgid "Set Start Frame"
 msgstr "設定起始影格"
-
-
-msgid "Convert to Radians"
-msgstr "轉換為弧度"
 
 
 msgid "Show All"
@@ -53835,6 +53821,11 @@ msgstr "移除具有相同 ID 的既有範本"
 
 
 msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "加入素材庫"
+
+
+msgctxt "Operator"
 msgid "Remove Asset Library"
 msgstr "移除素材庫"
 
@@ -61233,14 +61224,6 @@ msgid "Curves Edit Mode"
 msgstr "曲線編輯模式"
 
 
-msgid "glTF Variants"
-msgstr "glTF 變體"
-
-
-msgid "glTF Material Variants"
-msgstr "glTF 材質變體"
-
-
 msgid "Transform Orientations"
 msgstr "變換方向"
 
@@ -61273,14 +61256,6 @@ msgid "Multi Frame"
 msgstr "多重畫框"
 
 
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "glTF 動畫"
-
-
 msgid "Auto-Masking"
 msgstr "自動遮罩"
 
@@ -61289,12 +61264,28 @@ msgid "Viewport Debug"
 msgstr "視圖除錯"
 
 
+msgid "glTF Variants"
+msgstr "glTF 變體"
+
+
+msgid "glTF Material Variants"
+msgstr "glTF 材質變體"
+
+
 msgid "VR"
 msgstr "VR"
 
 
 msgid "VR Info"
 msgstr "VR 資訊"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "glTF 動畫"
 
 
 msgid "Import Settings"
@@ -91633,10 +91624,6 @@ msgid "No active item to rename"
 msgstr "沒有作用中項目可重新命名"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "沒有已選資料組塊可複製"
-
-
 msgid "Operation requires an active keying set"
 msgstr "操作需要一個作用中的鍵處理集"
 
@@ -95114,6 +95101,14 @@ msgstr "最後一個控制點的位置"
 
 msgid "Length of the arc"
 msgstr "圓弧長度"
+
+
+msgid "The center of the circle described by the three points"
+msgstr "由這三點所構成的圓的圓心"
+
+
+msgid "The radius of the circle described by the three points"
+msgstr "這三點所構成的圓的半徑"
 
 
 msgid "Position of the start control point of the curve"

@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
 "PO-Revision-Date: 2026-05-04 00:12+0000\n"
 "Last-Translator: Alessandro Vecchio <alessandrovecchio1907@gmail.com>\n"
 "Language-Team: Italian <https://translate.blender.org/projects/blender-ui/ui/it/>\n"
@@ -24474,10 +24474,6 @@ msgid "Show/Hide"
 msgstr "Mostra/Nascondi"
 
 
-msgid "Clean Up"
-msgstr "Ripulisci"
-
-
 msgid "Special Characters"
 msgstr "Caratteri Speciali"
 
@@ -24496,6 +24492,10 @@ msgstr "Nomi"
 
 msgid "Bone Roll"
 msgstr "Rollio Osso"
+
+
+msgid "Clean Up"
+msgstr "Ripulisci"
 
 
 msgid "Pivot Point"
@@ -24534,40 +24534,36 @@ msgid "Utilities"
 msgstr "Utilità"
 
 
-msgid "Read"
-msgstr "Lettura"
-
-
-msgid "Sample"
-msgstr "Campione"
-
-
 msgid "Mirror"
 msgstr "Specchia"
-
-
-msgid "Write"
-msgstr "Scrittura"
 
 
 msgid "UV Mapping"
 msgstr "Mappatura UV"
 
 
-msgid "Primitives"
-msgstr "Primitive"
-
-
 msgid "Local View"
 msgstr "Vista Locale"
+
+
+msgid "Read"
+msgstr "Lettura"
 
 
 msgid "Viewpoint"
 msgstr "Punto di vista"
 
 
+msgid "Sample"
+msgstr "Campione"
+
+
 msgid "Navigation"
 msgstr "Navigazione"
+
+
+msgid "Write"
+msgstr "Scrittura"
 
 
 msgid "Align View"
@@ -24576,6 +24572,10 @@ msgstr "Allinea Vista"
 
 msgid "Align View to Active"
 msgstr "Allinea Vista a Attivo"
+
+
+msgid "Primitives"
+msgstr "Primitive"
 
 
 msgid "View Regions"
@@ -24594,10 +24594,6 @@ msgid "Select All by Trait"
 msgstr "Seleziona Tutto per Caratteristica"
 
 
-msgid "Instances"
-msgstr "Istanze"
-
-
 msgid "Select Linked"
 msgstr "Seleziona Collegati"
 
@@ -24606,16 +24602,16 @@ msgid "Select Loops"
 msgstr "Seleziona Anelli"
 
 
-msgid "Import"
-msgstr "Importa"
+msgid "Instances"
+msgstr "Istanze"
 
 
 msgid "Assign Material"
 msgstr "Assegna Materiale"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Import"
+msgstr "Importa"
 
 
 msgid "Light"
@@ -24624,6 +24620,10 @@ msgstr "Luce"
 
 msgid "Light Probe"
 msgstr "Sensore di Luce"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
@@ -24682,16 +24682,8 @@ msgid "Clear Transform"
 msgstr "Cancella Trasformazione"
 
 
-msgid "Linked"
-msgstr "Collegato"
-
-
 msgid "In-Betweens"
 msgstr "Intermedio"
-
-
-msgid "Layout"
-msgstr "Layout"
 
 
 msgid "Propagate"
@@ -24700,6 +24692,14 @@ msgstr "Propaga"
 
 msgid "Bone Collections"
 msgstr "Raccolte di Ossa"
+
+
+msgid "Linked"
+msgstr "Collegato"
+
+
+msgid "Layout"
+msgstr "Layout"
 
 
 msgid "Toggle Bone Options"
@@ -24718,16 +24718,8 @@ msgid "Mesh Select Mode"
 msgstr "Modalità Selezione Mesh"
 
 
-msgid "Adjust"
-msgstr "Regola"
-
-
 msgid "Face Data"
 msgstr "Dati Faccia"
-
-
-msgid "Keying"
-msgstr "Keying"
 
 
 msgid "Select by Face Strength"
@@ -24738,12 +24730,20 @@ msgid "Set Face Strength"
 msgstr "Imposta Intensità Faccia"
 
 
-msgid "Tracking"
-msgstr "Tracciamento"
+msgid "Adjust"
+msgstr "Regola"
+
+
+msgid "Keying"
+msgstr "Keying"
 
 
 msgid "Merge"
 msgstr "Unisci"
+
+
+msgid "Tracking"
+msgstr "Tracciamento"
 
 
 msgid "Keyframe Insert Pie"
