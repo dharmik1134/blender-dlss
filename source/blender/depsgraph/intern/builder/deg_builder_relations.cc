@@ -1860,7 +1860,7 @@ void DepsgraphRelationBuilder::build_dynamic_property_override_rule(
     ID &id, DynamicOverride &dynamic_override, const DynamicOverrideRuleProperty &property)
 {
   OperationKey driver_key(&id, NodeType::PARAMETERS, OperationCode::DRIVER, property.rna_path);
-  build_driver_data(&id, property.rna_path, driver_key);
+  build_driven_data(&id, property.rna_path, driver_key);
   build_dynamic_override(&dynamic_override);
 
   ComponentKey dynamic_override_key(&dynamic_override.id, NodeType::PARAMETERS);
@@ -1956,7 +1956,7 @@ void DepsgraphRelationBuilder::build_driver(ID *id, FCurve *fcu)
       id, NodeType::PARAMETERS, OperationCode::DRIVER, fcu->rna_path().c_str(), fcu->array_index);
   /* Driver -> data components (for interleaved evaluation
    * bones/constraints/modifiers). */
-  build_driver_data(id, fcu->rna_path(), driver_key);
+  build_driven_data(id, fcu->rna_path(), driver_key);
   /* Loop over variables to get the target relationships. */
   build_driver_variables(id, fcu);
   /* It's quite tricky to detect if the driver actually depends on time or
@@ -1968,7 +1968,7 @@ void DepsgraphRelationBuilder::build_driver(ID *id, FCurve *fcu)
   }
 }
 
-void DepsgraphRelationBuilder::build_driver_data(ID *id,
+void DepsgraphRelationBuilder::build_driven_data(ID *id,
                                                  const StringRefNull rna_path,
                                                  const OperationKey &driver_key)
 {

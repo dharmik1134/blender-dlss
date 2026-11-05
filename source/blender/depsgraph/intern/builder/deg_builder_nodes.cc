@@ -1464,6 +1464,8 @@ void DepsgraphNodeBuilder::build_dynamic_property_override_rule(
                           RNAPropertyCopyFlag::IgnoreNonEditable);
       },
       property.rna_path);
+
+  build_rna_path_id_property(RNA_id_pointer_create(&id), property.rna_path);
 }
 
 void DepsgraphNodeBuilder::build_driver(ID *id, FCurve *fcurve, int driver_index)
@@ -1491,7 +1493,7 @@ void DepsgraphNodeBuilder::build_driver_variables(ID *id, FCurve *fcurve)
 {
   PointerRNA id_ptr = RNA_id_pointer_create(id);
 
-  build_driver_id_property(id_ptr, fcurve->rna_path().c_str());
+  build_rna_path_id_property(id_ptr, fcurve->rna_path().c_str());
 
   DriverTargetContext driver_target_context;
   driver_target_context.scene = graph_->scene;
@@ -1511,7 +1513,7 @@ void DepsgraphNodeBuilder::build_driver_variables(ID *id, FCurve *fcurve)
       ID *target_id = target_prop.owner_id;
 
       build_id(target_id);
-      build_driver_id_property(target_prop, dtar->rna_path);
+      build_rna_path_id_property(target_prop, dtar->rna_path);
 
       /* For rna_path based variables: */
       if ((dtar->flag & DTAR_FLAG_STRUCT_REF) == 0) {
@@ -1534,12 +1536,12 @@ void DepsgraphNodeBuilder::build_driver_scene_camera_variable(Scene *scene,
   for (TimeMarker &marker : scene->markers) {
     if (!ELEM(marker.camera, nullptr, scene->camera)) {
       PointerRNA camera_ptr = RNA_id_pointer_create(&marker.camera->id);
-      build_driver_id_property(camera_ptr, camera_path);
+      build_rna_path_id_property(camera_ptr, camera_path);
     }
   }
 }
 
-void DepsgraphNodeBuilder::build_driver_id_property(const PointerRNA &target_prop,
+void DepsgraphNodeBuilder::build_rna_path_id_property(const PointerRNA &target_prop,
                                                     const char *rna_path_from_target_prop)
 {
   if (rna_path_from_target_prop == nullptr || rna_path_from_target_prop[0] == '\0') {

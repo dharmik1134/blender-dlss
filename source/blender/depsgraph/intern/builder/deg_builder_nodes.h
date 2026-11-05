@@ -265,7 +265,7 @@ class DepsgraphNodeBuilder : public DepsgraphBuilder {
    * the `target_prop` to get its value. The property which is read to give an actual target value
    * is denoted by its RNA path relative to the `target_prop`. In the interface it is called "Path"
    * and here it is called `rna_path_from_target_prop`. */
-  virtual void build_driver_id_property(const PointerRNA &target_prop,
+  virtual void build_rna_path_id_property(const PointerRNA &target_prop,
                                         const char *rna_path_from_target_prop);
 
   virtual void build_parameters(ID *id);
