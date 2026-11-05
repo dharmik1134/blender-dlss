@@ -169,11 +169,10 @@ class IDPropertyItem : public AbstractTreeViewItem {
   PointerRNA *dataptr_;
   IDProperty *user_properties_;
   IDProperty *idprop_;
-  int index_;
 
  public:
-  IDPropertyItem(PointerRNA *dataptr, IDProperty *idprop, int index)
-      : dataptr_(dataptr), idprop_(idprop), index_(index)
+  IDPropertyItem(PointerRNA *dataptr, IDProperty *idprop)
+      : dataptr_(dataptr), idprop_(idprop)
   {
     label_ = idprop_->name;
     user_properties_ = RNA_struct_idprops(dataptr_, false);
@@ -208,12 +207,7 @@ class IDPropertyItem : public AbstractTreeViewItem {
     ui::Layout &sub = row.row(false);
 
     /* Use different emboss for widget style to color buttons when keyframe/drivers are present. */
-    const EmbossType emboss = [&]() -> EmbossType {
-      if (ELEM(idprop_->type, IDP_INT, IDP_FLOAT, IDP_DOUBLE)) {
-        return EmbossType::NoneOrStatus;
-      }
-      return EmbossType::Emboss;
-    }();
+    const EmbossType emboss = ELEM(idprop_->type, IDP_INT, IDP_FLOAT, IDP_DOUBLE) ? EmbossType::NoneOrStatus : EmbossType::Emboss;
 
     sub.emboss_set(emboss);
     sub.alignment_set(idprop_->type == IDP_BOOLEAN ? LayoutAlign::Right : LayoutAlign::Expand);
@@ -260,10 +254,8 @@ void IDPropertyView::build_tree()
     return;
   }
 
-  int index = 0;
   for (IDProperty &idprop : user_properties_->data.group) {
-    this->add_tree_item<IDPropertyItem>(dataptr_, &idprop, index);
-    index++;
+    this->add_tree_item<IDPropertyItem>(dataptr_, &idprop);
   }
 }
 
@@ -276,8 +268,8 @@ void template_tree(ui::Layout *layout, bContext *C, PointerRNA *dataptr, const c
   if (full_list_id[0] == '\0') {
     WM_uilisttype_to_full_list_id("IDPropertyTreeView", "", full_list_id);
   }
-  Block *block = layout->block();
 
+  Block *block = layout->block();
   ui::AbstractTreeView *tree_view = block_add_view(
       *block, full_list_id, std::make_unique<IDPropertyView>(dataptr, data_path));
   tree_view->set_context_menu_title("ID Property");
@@ -289,7 +281,7 @@ void template_tree(ui::Layout *layout, bContext *C, PointerRNA *dataptr, const c
 /* Callback to reset object pointer when ID data type is changed. */
 static void idproperty_id_type_set_fn(bContext *C, void *but_arg1, void * /*arg2*/)
 {
-  ARegion *region = region_active_item_state_region(*C);
+  const ARegion *region = region_active_item_state_region(*C);
   const uiActiveItemState *state = BKE_region_active_item_state_find(region, full_list_id);
   const IDProperty *user_properties = static_cast<IDProperty *>(but_arg1);
 
@@ -301,7 +293,7 @@ static void idproperty_id_type_set_fn(bContext *C, void *but_arg1, void * /*arg2
 /* Callback to convert property to python type when type changed to unsupported. */
 static void idproperty_python_prop_add_fn(bContext *C, void *but_arg1, void * /*arg2*/)
 {
-  ARegion *region = region_active_item_state_region(*C);
+  const ARegion *region = region_active_item_state_region(*C);
   const uiActiveItemState *state = BKE_region_active_item_state_find(region, full_list_id);
   IDProperty *user_properties = static_cast<IDProperty *>(but_arg1);
   IDProperty *active_prop = static_cast<IDProperty *>(
