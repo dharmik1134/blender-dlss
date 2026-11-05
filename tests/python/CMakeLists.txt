@@ -908,6 +908,13 @@ if(TEST_SRC_DIR_EXISTS)
   )
 
   add_blender_test(
+    bl_node_copy_operators
+    --python ${CMAKE_CURRENT_LIST_DIR}/bl_node_copy_operators.py
+    --
+    --testdir "${TEST_SRC_DIR}/node_group"
+  )
+
+  add_blender_test(
     bl_node_link_drag
     --python ${CMAKE_CURRENT_LIST_DIR}/bl_node_link_drag.py
     --
@@ -1349,52 +1356,6 @@ if(TEST_SRC_DIR_EXISTS)
         --python ${TEST_PYTHON_DIR}/geo_node_test.py
       )
     endforeach()
-  endforeach()
-
-endif()
-
-# ------------------------------------------------------------------------------
-# NODE COPY OPERATOR TESTS
-# ------------------------------------------------------------------------------
-
-if(TEST_SRC_DIR_EXISTS)
-  set(node_copy_operator_tests
-    empty
-    socket_types
-    structure_types
-    panels
-    panel_state
-    external_links
-    internal_links
-    single_node_links
-    skip_invisible_sockets
-    multi_input_socket
-    frame_nodes
-    subtypes
-    ui_settings
-    vector_dimension
-    default_input
-    anim_data
-    anim_data_ungroup
-    extension_sockets
-    pass_through
-    insert_group_with_sockets
-    ungroup_multiple
-    ungroup_proxy_nodes
-    viewer_node
-    ungroup_inactive_output_node
-    ungroup_internal_link_proxy
-  )
-
-  foreach(node_copy_operator_test ${node_copy_operator_tests})
-    add_blender_test(
-      node_copy_operators/${node_copy_operator_test}
-      ${TEST_SRC_DIR}/node_group/node_copy_operators.blend
-      --python ${TEST_PYTHON_DIR}/bl_node_copy_operators.py
-      --
-      --testdir "${TEST_SRC_DIR}/node_group"
-      --subtest "${node_copy_operator_test}"
-    )
   endforeach()
 
 endif()
