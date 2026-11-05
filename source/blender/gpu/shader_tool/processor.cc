@@ -1435,6 +1435,10 @@ void SourceProcessor::lower_pipeline_definition(Parser &parser, const string &fi
       };
       scope.foreach_match(".A=A", process_constant);
       scope.foreach_match(".A=1", process_constant);
+      scope.foreach_match(".A=-1", [&](const vector<Token> &toks) {
+        create_info_decl += "COMPILATION_CONSTANT(int, " + string(toks[1].str()) + ", -" +
+                            string(toks[4].str()) + ")\n";
+      });
       tok = scope.back().next();
     }
 
@@ -1822,7 +1826,7 @@ void SourceProcessor::lower_noop_keywords(Parser &parser)
   parser().foreach_token(Static, [&](Token tok) {
     ScopeType scope_type = tok.scope().type();
     if (scope_type != ScopeType::Struct && scope_type != ScopeType::Preprocessor) {
-      if (tok.next() != Constexpr) {
+      if (tok.next() != TokenType::Constexpr) {
         parser.erase(tok);
       }
     }
