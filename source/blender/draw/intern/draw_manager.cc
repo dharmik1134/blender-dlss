@@ -410,7 +410,6 @@ void Manager::submit(PassMain &pass, View &view)
   }
 
   this->submit_only(pass, view);
-
 }
 
 void Manager::submit(PassSortable &pass, View &view)
