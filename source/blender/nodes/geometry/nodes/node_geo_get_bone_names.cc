@@ -43,7 +43,7 @@ static void node_geo_exec(GeoNodeExecParams params)
   Vector<std::string> names;
   Vector<std::string> parent_names;
 
-  BKE_armature_foreach_bone(armature, [&](const int bone_index, const Bone &bone) {
+  BKE_armature_foreach_bone(armature, [&](const int /*bone_index*/, const Bone &bone) {
     names.append(bone.name);
     parent_names.append(bone.parent ? bone.parent->name : "");
   });
