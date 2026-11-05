@@ -398,6 +398,11 @@ static void update_positions_grid(DeformGizmoGroup *deform_group)
       const float2 local_uv = math::fract(pos_2d * (deform_group->subdivisions + 1));
       const int2 grid_xy = int2(math::floor(pos_2d * (deform_group->subdivisions + 1)));
 
+      /* Skip when the position is outside of the grid. */
+      if (grid_xy.x < 0 || grid_xy.x > x_num - 2 || grid_xy.y < 0 || grid_xy.y > y_num - 2) {
+        return pos;
+      }
+
       float4 data_x;
       float4 data_y;
       key_curve_position_weights(local_uv.x, data_x, KeyInterpolationType::KEY_BSPLINE);
