@@ -741,80 +741,83 @@ void interpolate_ewa_fl(const float *buffer,
   BU = B * U;
 
   d = 0.0f;
-  if (components > 3) {
-    F4 result = F4ZERO();
-    for (v = v1; v <= v2; v++) {
-      int y = wrap_coord(float(v), height, wrap_v);
-      const float V = float(v) - V0;
-      float DQ = ac1 + B * V;
-      float Q = (C * V + BU) * V + ac2;
-      for (u = u1; u <= u2; u++) {
-        int x = wrap_coord(float(u), width, wrap_u);
-        if (Q < float(EWA_MAXIDX + 1)) {
-          const float wt = EWA_WTS[(Q < 0.0f) ? 0 : uint(Q)];
-          if (x >= 0 && y >= 0) {
-            const float *tc = buffer + (int64_t(y) * width + x) * components;
-            result = F4MADD(F4P(tc), wt, result);
+  switch (components) {
+    case 4: {
+      F4 result = F4ZERO();
+      for (v = v1; v <= v2; v++) {
+        int y = wrap_coord(float(v), height, wrap_v);
+        const float V = float(v) - V0;
+        float DQ = ac1 + B * V;
+        float Q = (C * V + BU) * V + ac2;
+        for (u = u1; u <= u2; u++) {
+          int x = wrap_coord(float(u), width, wrap_u);
+          if (Q < float(EWA_MAXIDX + 1)) {
+            const float wt = EWA_WTS[(Q < 0.0f) ? 0 : uint(Q)];
+            if (x >= 0 && y >= 0) {
+              const float *tc = buffer + (int64_t(y) * width + x) * components;
+              result = F4MADD(F4P(tc), wt, result);
+            }
+            d += wt;
           }
-          d += wt;
+          Q += DQ;
+          DQ += DDQ;
         }
-        Q += DQ;
-        DQ += DDQ;
       }
+      result = F4DIV(result, d);
+      memcpy(output, &result, sizeof(result));
+      return;
     }
-    result = F4DIV(result, d);
-    memcpy(output, &result, sizeof(result));
-  }
-  else if (components == 3) {
-    float3 result(0.0f);
-    for (v = v1; v <= v2; v++) {
-      int y = wrap_coord(float(v), height, wrap_v);
-      const float V = float(v) - V0;
-      float DQ = ac1 + B * V;
-      float Q = (C * V + BU) * V + ac2;
-      for (u = u1; u <= u2; u++) {
-        int x = wrap_coord(float(u), width, wrap_u);
-        if (Q < float(EWA_MAXIDX + 1)) {
-          const float wt = EWA_WTS[(Q < 0.0f) ? 0 : uint(Q)];
-          if (x >= 0 && y >= 0) {
-            const float *tc = buffer + (int64_t(y) * width + x) * components;
-            result += *(float3 *)tc * wt;
+    case 3: {
+      float3 result(0.0f);
+      for (v = v1; v <= v2; v++) {
+        int y = wrap_coord(float(v), height, wrap_v);
+        const float V = float(v) - V0;
+        float DQ = ac1 + B * V;
+        float Q = (C * V + BU) * V + ac2;
+        for (u = u1; u <= u2; u++) {
+          int x = wrap_coord(float(u), width, wrap_u);
+          if (Q < float(EWA_MAXIDX + 1)) {
+            const float wt = EWA_WTS[(Q < 0.0f) ? 0 : uint(Q)];
+            if (x >= 0 && y >= 0) {
+              const float *tc = buffer + (int64_t(y) * width + x) * components;
+              result += *(float3 *)tc * wt;
+            }
+            d += wt;
           }
-          d += wt;
+          Q += DQ;
+          DQ += DDQ;
         }
-        Q += DQ;
-        DQ += DDQ;
       }
+      result /= d;
+      memcpy(output, &result, sizeof(result));
+      return;
     }
-    result /= d;
-    memcpy(output, &result, sizeof(result));
-  }
-  else if (components == 2) {
-    float2 result(0.0f);
-    for (v = v1; v <= v2; v++) {
-      int y = wrap_coord(float(v), height, wrap_v);
-      const float V = float(v) - V0;
-      float DQ = ac1 + B * V;
-      float Q = (C * V + BU) * V + ac2;
-      for (u = u1; u <= u2; u++) {
-        int x = wrap_coord(float(u), width, wrap_u);
-        if (Q < float(EWA_MAXIDX + 1)) {
-          const float wt = EWA_WTS[(Q < 0.0f) ? 0 : uint(Q)];
-          if (x >= 0 && y >= 0) {
-            const float *tc = buffer + (int64_t(y) * width + x) * components;
-            result += *(float2 *)tc * wt;
+    case 2: {
+      float2 result(0.0f);
+      for (v = v1; v <= v2; v++) {
+        int y = wrap_coord(float(v), height, wrap_v);
+        const float V = float(v) - V0;
+        float DQ = ac1 + B * V;
+        float Q = (C * V + BU) * V + ac2;
+        for (u = u1; u <= u2; u++) {
+          int x = wrap_coord(float(u), width, wrap_u);
+          if (Q < float(EWA_MAXIDX + 1)) {
+            const float wt = EWA_WTS[(Q < 0.0f) ? 0 : uint(Q)];
+            if (x >= 0 && y >= 0) {
+              const float *tc = buffer + (int64_t(y) * width + x) * components;
+              result += *(float2 *)tc * wt;
+            }
+            d += wt;
           }
-          d += wt;
+          Q += DQ;
+          DQ += DDQ;
         }
-        Q += DQ;
-        DQ += DDQ;
       }
+      result /= d;
+      memcpy(output, &result, sizeof(result));
+      return;
     }
-    result /= d;
-    memcpy(output, &result, sizeof(result));
-  }
-  else {
-    for (int i = 0; i < components; i++) {
+    default: {
       float result = 0.0f;
       for (v = v1; v <= v2; v++) {
         int y = wrap_coord(float(v), height, wrap_v);
@@ -827,7 +830,7 @@ void interpolate_ewa_fl(const float *buffer,
             const float wt = EWA_WTS[(Q < 0.0f) ? 0 : uint(Q)];
             if (x >= 0 && y >= 0) {
               const float *tc = buffer + (int64_t(y) * width + x) * components;
-              result += tc[i] * wt;
+              result += *tc * wt;
             }
             d += wt;
           }
