@@ -725,13 +725,12 @@ void interpolate_ewa_fl(const float *buffer,
     v2 = int(V0) + EWA_MAXIDX;
   }
 
-  F4 result = F4ZERO();
-
   /* Early output check for cases the whole region is outside of the buffer. */
   if ((wrap_u == InterpWrapMode::Border && (u2 < 0 || u1 >= width)) ||
       (wrap_v == InterpWrapMode::Border && (v2 < 0 || v1 >= height)))
   {
-    memcpy(output, &result, unsigned(components) * sizeof(float));
+    for (int i = 0; i < components; i++)
+      output[i] = 0.0f;
     return;
   }
 
@@ -740,9 +739,9 @@ void interpolate_ewa_fl(const float *buffer,
   ac1 = A * (2.0f * U + 1.0f);
   ac2 = A * U * U;
   BU = B * U;
-  d = 0.0f;
 
-  F4 texel = F4ZERO();
+  d = 0.0f;
+  F4 result = F4ZERO();
   for (v = v1; v <= v2; v++) {
     int y = wrap_coord(float(v), height, wrap_v);
     const float V = float(v) - V0;
@@ -754,8 +753,7 @@ void interpolate_ewa_fl(const float *buffer,
         const float wt = EWA_WTS[(Q < 0.0f) ? 0 : uint(Q)];
         if (x >= 0 && y >= 0) {
           const float *tc = buffer + (int64_t(y) * width + x) * components;
-          memcpy(&texel, tc, unsigned(components) * sizeof(float));
-          result = F4MADD(texel, wt, result);
+          result = F4MADD(F4P(tc), wt, result);
         }
         d += wt;
       }
