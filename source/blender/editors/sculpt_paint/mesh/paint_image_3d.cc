@@ -256,30 +256,14 @@ static void apply_selection_filter(const Span<int> corner_tri_faces,
 
 /** Cached settings for faster paint blending. */
 struct PaintBlendSettings {
-  PaintBlendSettings() = default;
-  PaintBlendSettings(const Paint &paint, const Brush &brush, const bool invert)
+  explicit PaintBlendSettings(const Brush &brush)
+      : brush_alpha(brush.alpha), blend_mode(IMB_BlendMode(brush.blend))
   {
-    brush_color = float4(invert ? BKE_brush_secondary_color_get(&paint, &brush) :
-                                  BKE_brush_color_get(&paint, &brush),
-                         1.0f);
-    brush_alpha = brush.alpha;
-    blend_mode = IMB_BlendMode(brush.blend);
   }
 
-  float4 brush_color;
   float brush_alpha;
   IMB_BlendMode blend_mode;
 };
-
-static PaintBlendSettings mask_brush_blend_settings(const Brush &brush, const bool invert)
-{
-  PaintBlendSettings blend_settings;
-  blend_settings.brush_color = float4(invert ? float3(1.0f - brush.weight) : float3(brush.weight),
-                                      1.0f);
-  blend_settings.brush_alpha = brush.alpha;
-  blend_settings.blend_mode = IMB_BlendMode(brush.blend);
-  return blend_settings;
-}
 
 /** Blend one pixel with the brush. */
 BLI_INLINE float4 paint_blend_pixel(const float4 &brush_color,
@@ -317,14 +301,12 @@ static float4 paint_debug_color(float4 scene, const int img_y)
 /**
  * Slower paint pixels blending with OpenColorIO conversion.
  */
-template<typename PixelT>
+template<typename PixelT, typename ColorsT>
 BLI_NOINLINE static void paint_blend_pixels_color_managed(
     const PaintBlendSettings &settings,
+    const ColorsT colors,
     const Span<float> factors,
-    const int start,
-    const int size,
     const MutableSpan<PixelT> image_pixels,
-    const int img_x,
     [[maybe_unused]] const int img_y,
     const TileColorspaceProcessor &processors,
     Vector<float4> &paint_pixels)
@@ -332,16 +314,17 @@ BLI_NOINLINE static void paint_blend_pixels_color_managed(
   constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
   PRF_scope(ProfileCategory::Editor);
 
+  const int size = factors.size();
   MutableSpan<float4> scene_linear_pixels;
 
   /* Convert from image colorspace to scene linear. */
   if constexpr (is_float) {
-    scene_linear_pixels = image_pixels.slice(img_x, size);
+    scene_linear_pixels = image_pixels;
   }
   else {
     paint_pixels.resize(size);
     for (int i = 0; i < size; i++) {
-      rgba_uchar_to_float(paint_pixels[i], image_pixels[img_x + i]);
+      rgba_uchar_to_float(paint_pixels[i], image_pixels[i]);
     }
     scene_linear_pixels = paint_pixels;
   }
@@ -358,12 +341,8 @@ BLI_NOINLINE static void paint_blend_pixels_color_managed(
 #ifdef DEBUG_PIXEL_NODES
     scene = paint_debug_color(scene, img_y);
 #endif
-    scene_linear_pixels[i] = paint_blend_pixel(settings.brush_color,
-                                               settings.brush_alpha,
-                                               is_mix,
-                                               settings.blend_mode,
-                                               factors[start + i],
-                                               scene);
+    scene_linear_pixels[i] = paint_blend_pixel(
+        colors[i], settings.brush_alpha, is_mix, settings.blend_mode, factors[i], scene);
   }
 
   /* Convert from scene linear to image colorspace. */
@@ -375,7 +354,7 @@ BLI_NOINLINE static void paint_blend_pixels_color_managed(
   /* Write out byte, float was already modified in place. */
   if constexpr (!is_float) {
     for (int i = 0; i < size; i++) {
-      rgba_float_to_uchar(image_pixels[img_x + i], scene_linear_pixels[i]);
+      rgba_float_to_uchar(image_pixels[i], scene_linear_pixels[i]);
     }
   }
 }
@@ -417,17 +396,35 @@ inline static float4 scene_linear_pixel_get(
   return float4(0.0f);
 }
 
+/* Paint color sources for #ColorsT in #paint_blend_pixels. */
+struct PaintConstantColor {
+  float4 color;
+
+  const float4 &operator[](const int /*i*/) const
+  {
+    return color;
+  }
+};
+
+struct PaintVaryingColors {
+  Span<float4> colors;
+
+  float4 operator[](const int i) const
+  {
+    /* TODO: Should this read the alpha of the source pixel or just use the color? */
+    return float4(colors[i].xyz(), 1.0f);
+  }
+};
+
 /**
  * Perform paint pixel blending with computed factors.
  * Templated and specialized for common color spaces since this is a hot-spot.
  */
-template<typename PixelT>
+template<typename PixelT, typename ColorsT>
 static void paint_blend_pixels(const PaintBlendSettings &settings,
+                               const ColorsT colors,
                                const Span<float> factors,
-                               const int start,
-                               const int size,
                                const MutableSpan<PixelT> image_pixels,
-                               const int img_x,
                                const int img_y,
                                const TileColorspaceProcessor &processors,
                                Vector<float4> &paint_pixels)
@@ -437,14 +434,14 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
   if (!fast_colorspace) {
     /* Slow path with OpenColorIO. */
     paint_blend_pixels_color_managed<PixelT>(
-        settings, factors, start, size, image_pixels, img_x, img_y, processors, paint_pixels);
+        settings, colors, factors, image_pixels, img_y, processors, paint_pixels);
     return;
   }
 
   PRF_scope(ProfileCategory::Editor);
 
   /* Keep variables in registers during the loop. */
-  const float4 brush_color = settings.brush_color;
+  const int size = factors.size();
   const float brush_alpha = settings.brush_alpha;
   const bool is_mix = settings.blend_mode == IMB_BLEND_MIX;
   const IMB_BlendMode blend_mode = settings.blend_mode;
@@ -452,12 +449,12 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
   if constexpr (is_float) {
     /* Scene linear float. */
     for (int i = 0; i < size; i++) {
-      float4 scene = image_pixels[img_x + i];
+      float4 scene = image_pixels[i];
 #ifdef DEBUG_PIXEL_NODES
       scene = paint_debug_color(scene, img_y);
 #endif
-      image_pixels[img_x + i] = paint_blend_pixel(
-          brush_color, brush_alpha, is_mix, blend_mode, factors[start + i], scene);
+      image_pixels[i] = paint_blend_pixel(
+          colors[i], brush_alpha, is_mix, blend_mode, factors[i], scene);
     }
   }
   else {
@@ -465,13 +462,13 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
     paint_pixels.resize(size);
     for (int i = 0; i < size; i++) {
       float4 scene;
-      srgb_to_linearrgb_uchar4(scene, image_pixels[img_x + i]);
+      srgb_to_linearrgb_uchar4(scene, image_pixels[i]);
       IMB_colormanagement_rec709_to_scene_linear(scene, scene);
 #ifdef DEBUG_PIXEL_NODES
       scene = paint_debug_color(scene, img_y);
 #endif
       paint_pixels[i] = paint_blend_pixel(
-          brush_color, brush_alpha, is_mix, blend_mode, factors[start + i], scene);
+          colors[i], brush_alpha, is_mix, blend_mode, factors[i], scene);
     }
 
     /* SIMD optimized write. */
@@ -479,11 +476,42 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
                                    nullptr :
                                    reinterpret_cast<const float (*)[3]>(
                                        blender::colorspace::scene_linear_to_rec709.ptr());
-    linearrgb_to_srgb_uchar4_n(reinterpret_cast<uchar(*)[4]>(&image_pixels[img_x]),
+    linearrgb_to_srgb_uchar4_n(reinterpret_cast<uchar(*)[4]>(image_pixels.data()),
                                reinterpret_cast<const float (*)[4]>(paint_pixels.data()),
                                size,
                                matrix);
   }
+}
+
+template<typename ColorsT>
+static void paint_blend_pixels(const PaintBlendSettings &settings,
+                               const ColorsT colors,
+                               const Span<float> factors,
+                               const BufferType &buffer,
+                               const int img_index,
+                               const int img_y,
+                               const TileColorspaceProcessor &processors,
+                               Vector<float4> &paint_pixels)
+{
+  if (std::holds_alternative<MutableSpan<float4>>(buffer)) {
+    paint_blend_pixels<float4>(
+        settings,
+        colors,
+        factors,
+        std::get<MutableSpan<float4>>(buffer).slice(img_index, factors.size()),
+        img_y,
+        processors,
+        paint_pixels);
+    return;
+  }
+  paint_blend_pixels<uchar4>(
+      settings,
+      colors,
+      factors,
+      std::get<MutableSpan<uchar4>>(buffer).slice(img_index, factors.size()),
+      img_y,
+      processors,
+      paint_pixels);
 }
 
 struct PaintLocalData {
@@ -927,7 +955,9 @@ static bool track_seams_and_dirty_bounds(
 
   return tile_data.flags.dirty;
 }
+
 static void do_paint_pixels(const PaintBlendSettings &blend_settings,
+                            const float4 &brush_color,
                             const Brush &brush,
                             Object &object,
                             Span<float3> positions_eval,
@@ -993,62 +1023,48 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
     threading::parallel_for(IndexRange(num_runs), 32, [&](const IndexRange task_range) {
       PaintLocalData &tls = all_factor_tls.local();
       for (const int run_i : task_range) {
-        foreach_pixel_row_run(
-            brush,
-            is_mask_inverted,
-            ss,
-            cache,
-            coarse_bounds_check,
-            pixel_node,
-            tile_data,
-            *image_buffer,
-            mask_image_buffer,
-            mask_buffer,
-            tls,
-            run_i,
-            [&](const int run_active_begin,
-                const int run_active_x,
-                const int run_active_size,
-                const int run_y,
-                Span<float> factors,
-                Span<float3> /* positions */) {
-              const int img_x_start = run_active_x;
-              const int img_x_end = run_active_x + run_active_size - 1;
-              const int img_y = run_y;
-
-              /* Push undo tiles before we edit the pixels. */
-              push_undo_tiles(image_data,
-                              tile_data.tile_number,
+        foreach_pixel_row_run(brush,
+                              is_mask_inverted,
+                              ss,
+                              cache,
+                              coarse_bounds_check,
+                              pixel_node,
+                              tile_data,
                               *image_buffer,
-                              undo_tile_pushed,
-                              img_x_start,
-                              img_x_end,
-                              img_y);
+                              mask_image_buffer,
+                              mask_buffer,
+                              tls,
+                              run_i,
+                              [&](const int run_active_begin,
+                                  const int run_active_x,
+                                  const int run_active_size,
+                                  const int run_y,
+                                  Span<float> factors,
+                                  Span<float3> /* positions */) {
+                                const int img_x_start = run_active_x;
+                                const int img_x_end = run_active_x + run_active_size - 1;
+                                const int img_y = run_y;
 
-              /* Blend pixels with computed factors. */
-              if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
-                paint_blend_pixels<float4>(blend_settings,
-                                           factors,
-                                           run_active_begin,
-                                           run_active_size,
-                                           std::get<MutableSpan<float4>>(mutable_buffer),
-                                           run_y * image_buffer->x + run_active_x,
-                                           run_y,
-                                           *processors,
-                                           tls.paint_blend_pixels);
-              }
-              else {
-                paint_blend_pixels<uchar4>(blend_settings,
-                                           factors,
-                                           run_active_begin,
-                                           run_active_size,
-                                           std::get<MutableSpan<uchar4>>(mutable_buffer),
-                                           run_y * image_buffer->x + run_active_x,
-                                           run_y,
-                                           *processors,
-                                           tls.paint_blend_pixels);
-              }
-            });
+                                /* Push undo tiles before we edit the pixels. */
+                                push_undo_tiles(image_data,
+                                                tile_data.tile_number,
+                                                *image_buffer,
+                                                undo_tile_pushed,
+                                                img_x_start,
+                                                img_x_end,
+                                                img_y);
+
+                                /* Blend pixels with computed factors. */
+                                paint_blend_pixels(
+                                    blend_settings,
+                                    PaintConstantColor{brush_color},
+                                    factors.slice(run_active_begin, run_active_size),
+                                    mutable_buffer,
+                                    run_y * image_buffer->x + run_active_x,
+                                    run_y,
+                                    *processors,
+                                    tls.paint_blend_pixels);
+                              });
       }
     });
 
@@ -1494,136 +1510,25 @@ static void find_nearest_colors(ImageData &image_data,
       exec_mode::grain_size(1));
 }
 
-template<typename PixelT>
-static void blend_tile_pixels_color_managed(const int2 img_start,
-                                            const int img_width,
-                                            const float brush_alpha,
-                                            const bool is_mix,
-                                            const IMB_BlendMode blend_mode,
-                                            const TileColorspaceProcessor &processors,
-                                            Span<float> scratch_tile_factors,
-                                            Span<float4> scratch_tile_colors,
-                                            MutableSpan<PixelT> image_pixels)
+/** Call \a fn with the start and size of every span of non-zero factors. */
+template<typename Fn> static void foreach_non_zero_span(const Span<float> factors, Fn &&fn)
 {
-  constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
-  for (int scratch_tile_y = 0; scratch_tile_y < SCRATCH_TILE_SIZE; scratch_tile_y++) {
-    for (int scratch_tile_x = 0; scratch_tile_x < SCRATCH_TILE_SIZE; scratch_tile_x++) {
-      const int scratch_span_i = scratch_tile_y * SCRATCH_TILE_SIZE + scratch_tile_x;
-      /* TODO: We probably want this to be broken down into spans somehow to avoid
-       * writing one by one */
-      if (scratch_tile_factors[scratch_span_i] == 0.0f) {
-        continue;
-      }
-
-      const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x + scratch_tile_x;
-
-      float4 scene;
-      if constexpr (is_float) {
-        scene = image_pixels[img_i];
-      }
-      else {
-        rgba_uchar_to_float(scene, image_pixels[img_i]);
-        IMB_colormanagement_rec709_to_scene_linear(scene, scene);
-      }
-      processors.buffer_to_linear_processor.apply_v4(scene);
-
-      /* TODO: Should this read the alpha of the source pixel or just use the color ?*/
-      const float4 brush_color = float4(scratch_tile_colors[scratch_span_i].x,
-                                        scratch_tile_colors[scratch_span_i].y,
-                                        scratch_tile_colors[scratch_span_i].z,
-                                        1.0f);
-
-      float4 result = paint_blend_pixel(brush_color,
-                                        brush_alpha,
-                                        is_mix,
-                                        blend_mode,
-                                        scratch_tile_factors[scratch_span_i],
-                                        scene);
-
-      if constexpr (is_float) {
-        image_pixels[img_i] = result;
-        processors.linear_to_buffer_processor.apply_v4(image_pixels[img_i]);
-      }
-      else {
-        processors.linear_to_buffer_processor.apply_v4(result);
-        rgba_float_to_uchar(image_pixels[img_i], result);
-      }
+  int start = 0;
+  while (start < factors.size()) {
+    if (factors[start] == 0.0f) {
+      start++;
+      continue;
     }
+    int end = start + 1;
+    while (end < factors.size() && factors[end] != 0.0f) {
+      end++;
+    }
+    fn(start, end - start);
+    start = end;
   }
 }
 
-template<typename PixelT>
-static void blend_tile_pixels(const int2 img_start,
-                              const int img_width,
-                              const float brush_alpha,
-                              const bool is_mix,
-                              const IMB_BlendMode blend_mode,
-                              const TileColorspaceProcessor &processors,
-                              Span<float> scratch_tile_factors,
-                              Span<float4> scratch_tile_colors,
-                              MutableSpan<PixelT> image_pixels)
-{
-  constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
-  const bool fast_colorspace = is_float ? processors.is_noop : processors.is_srgb_byte;
-
-  if (!fast_colorspace) {
-    blend_tile_pixels_color_managed<PixelT>(img_start,
-                                            img_width,
-                                            brush_alpha,
-                                            is_mix,
-                                            blend_mode,
-                                            processors,
-                                            scratch_tile_factors,
-                                            scratch_tile_colors,
-                                            image_pixels);
-    return;
-  }
-
-  for (int scratch_tile_y = 0; scratch_tile_y < SCRATCH_TILE_SIZE; scratch_tile_y++) {
-    for (int scratch_tile_x = 0; scratch_tile_x < SCRATCH_TILE_SIZE; scratch_tile_x++) {
-      const int scratch_span_i = scratch_tile_y * SCRATCH_TILE_SIZE + scratch_tile_x;
-      /* TODO: We probably want this to be broken down into spans somehow to avoid
-       * writing one by one */
-      if (scratch_tile_factors[scratch_span_i] == 0.0f) {
-        continue;
-      }
-
-      const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x + scratch_tile_x;
-
-      float4 scene;
-      if constexpr (is_float) {
-        scene = image_pixels[img_i];
-      }
-      else {
-        srgb_to_linearrgb_uchar4(scene, image_pixels[img_i]);
-        IMB_colormanagement_rec709_to_scene_linear(scene, scene);
-      }
-
-      /* TODO: Should this read the alpha of the source pixel or just use the color ?*/
-      const float4 brush_color = float4(scratch_tile_colors[scratch_span_i].x,
-                                        scratch_tile_colors[scratch_span_i].y,
-                                        scratch_tile_colors[scratch_span_i].z,
-                                        1.0f);
-
-      float4 result = paint_blend_pixel(brush_color,
-                                        brush_alpha,
-                                        is_mix,
-                                        blend_mode,
-                                        scratch_tile_factors[scratch_span_i],
-                                        scene);
-
-      if constexpr (is_float) {
-        image_pixels[img_i] = result;
-      }
-      else {
-        IMB_colormanagement_scene_linear_to_rec709(result, result);
-        linearrgb_to_srgb_uchar4(image_pixels[img_i], result);
-      }
-    }
-  }
-}
-
-static void do_apply_tile(const Brush &brush,
+static void do_apply_tile(const PaintBlendSettings &blend_settings,
                           ImageData &image_data,
                           const image::TileNumber tile_number)
 {
@@ -1650,40 +1555,36 @@ static void do_apply_tile(const Brush &brush,
         return scratch.modified[scratch_tile_i];
       });
 
+  threading::EnumerableThreadSpecific<Vector<float4>> all_paint_pixels;
   modified_tiles.foreach_index(
       [&](const int scratch_tile_i) {
         PRF_scope_with_name("do_apply_tile_blend", ProfileCategory::Editor);
-        const float brush_alpha = brush.alpha;
-        const IMB_BlendMode blend_mode = IMB_BlendMode(brush.blend);
-        const bool is_mix = blend_mode == IMB_BLEND_MIX;
+        Vector<float4> &paint_pixels = all_paint_pixels.local();
 
         const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, image_buffer->x);
         const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
 
-        Span<float4> scratch_tile_colors = scratch.colors[scratch_tile_i];
-        Span<float> scratch_tile_factors = scratch.factors[scratch_tile_i];
+        const Span<float4> scratch_tile_colors = scratch.colors[scratch_tile_i];
+        const Span<float> scratch_tile_factors = scratch.factors[scratch_tile_i];
 
-        if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
-          blend_tile_pixels<float4>(img_start,
-                                    img_width,
-                                    brush_alpha,
-                                    is_mix,
-                                    blend_mode,
-                                    *processors,
-                                    scratch_tile_factors,
-                                    scratch_tile_colors,
-                                    std::get<MutableSpan<float4>>(mutable_buffer));
-        }
-        else if (std::holds_alternative<MutableSpan<uchar4>>(mutable_buffer)) {
-          blend_tile_pixels<uchar4>(img_start,
-                                    img_width,
-                                    brush_alpha,
-                                    is_mix,
-                                    blend_mode,
-                                    *processors,
-                                    scratch_tile_factors,
-                                    scratch_tile_colors,
-                                    std::get<MutableSpan<uchar4>>(mutable_buffer));
+        for (const int scratch_tile_y : IndexRange(SCRATCH_TILE_SIZE)) {
+          const int row_start = scratch_tile_y * SCRATCH_TILE_SIZE;
+          const int img_y = img_start.y + scratch_tile_y;
+
+          /* Pixels past the image edge always have a zero factor, so aren't part of any span. */
+          foreach_non_zero_span(
+              scratch_tile_factors.slice(row_start, SCRATCH_TILE_SIZE),
+              [&](const int scratch_tile_x, const int size) {
+                const int span_start = row_start + scratch_tile_x;
+                paint_blend_pixels(blend_settings,
+                                   PaintVaryingColors{scratch_tile_colors.slice(span_start, size)},
+                                   scratch_tile_factors.slice(span_start, size),
+                                   mutable_buffer,
+                                   img_y * img_width + img_start.x + scratch_tile_x,
+                                   img_y,
+                                   *processors,
+                                   paint_pixels);
+              });
         }
       },
       exec_mode::grain_size(1));
@@ -1759,10 +1660,13 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
 
   const bool is_mask_brush = brush.image_brush_type == IMAGE_PAINT_BRUSH_TYPE_MASK;
   const bool is_inverted = ob.runtime->sculpt_session->cache->toggle_settings.invert;
-  const PaintBlendSettings blend_settings = is_mask_brush ?
-                                                mask_brush_blend_settings(brush, is_inverted) :
-                                                PaintBlendSettings(
-                                                    paint_settings.paint, brush, is_inverted);
+  const PaintBlendSettings blend_settings(brush);
+  const float4 brush_color =
+      is_mask_brush ?
+          float4(is_inverted ? float3(1.0f - brush.weight) : float3(brush.weight), 1.0f) :
+          float4(is_inverted ? BKE_brush_secondary_color_get(&paint_settings.paint, &brush) :
+                               BKE_brush_color_get(&paint_settings.paint, &brush),
+                 1.0f);
 
   node_mask.foreach_index([&](const int i) {
     fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], is_mask_brush);
@@ -1786,6 +1690,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
   node_mask.foreach_index(
       [&](const int i) {
         do_paint_pixels(blend_settings,
+                        brush_color,
                         brush,
                         ob,
                         positions,
@@ -1892,9 +1797,10 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
     }
   });
 
+  const PaintBlendSettings blend_settings(brush);
   threading::parallel_for(dirty_tiles.index_range(), 1, [&](IndexRange range) {
     for (const int udim_tile_i : range) {
-      do_apply_tile(brush, image_data, dirty_tiles[udim_tile_i]);
+      do_apply_tile(blend_settings, image_data, dirty_tiles[udim_tile_i]);
     }
   });
 
