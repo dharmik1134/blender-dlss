@@ -1017,6 +1017,11 @@ void VKCommandBuilder::ImageTracker::begin(const VKRenderGraph &render_graph,
   tracked_attachments.clear();
   changes.clear();
 
+  /* Early exit as all layers use the same layout when using unified image layouts. */
+  if (render_graph.resources_.use_unified_image_layouts) {
+    return;
+  }
+
   for (const VKRenderGraphImage &link : render_graph.linked_images(node_handle)) {
     VKResourceStateTracker::Resource &resource = render_graph.resources_.get_image_resource(
         link.resource.handle);

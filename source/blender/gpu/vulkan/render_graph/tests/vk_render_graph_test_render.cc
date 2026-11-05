@@ -636,6 +636,83 @@ TEST_P(VKRenderGraphTestRender, begin_draw_end__layered_depth)
       log[8]);
 }
 
+TEST_P(VKRenderGraphTestRender, begin_draw_begin_draw_end__layered_unified_image_layouts)
+{
+  resources.use_unified_image_layouts = true;
+  command_buffer->use_unified_image_layouts = true;
+
+  VkHandle<VkImage> image(1u);
+  VkHandle<VkImageView> image_view(2u);
+  VkHandle<VkPipelineLayout> pipeline_layout(4u);
+  VkHandle<VkPipeline> pipeline(3u);
+
+  resources.add_image(image, true);
+
+  /* First scope: BEGIN/DRAW(storage). Second scope: BEGIN/DRAW/END. */
+  for (VkAccessFlags vk_access_flags : {VK_ACCESS_SHADER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT}) {
+    {
+      VKResourceAccessInfo access_info = {};
+      access_info.images.append(
+          {image, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, VK_IMAGE_ASPECT_COLOR_BIT, {0, 1, 0, 1}});
+      VKBeginRenderingNode::CreateInfo begin_rendering(access_info);
+      begin_rendering.node_data.color_attachments[0].sType =
+          VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO_KHR;
+      begin_rendering.node_data.color_attachments[0].imageLayout = VK_IMAGE_LAYOUT_GENERAL;
+      begin_rendering.node_data.color_attachments[0].imageView = image_view;
+      begin_rendering.node_data.color_attachments[0].loadOp = VK_ATTACHMENT_LOAD_OP_LOAD;
+      begin_rendering.node_data.color_attachments[0].storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+      begin_rendering.node_data.vk_rendering_info.sType = VK_STRUCTURE_TYPE_RENDERING_INFO;
+      begin_rendering.node_data.vk_rendering_info.colorAttachmentCount = 1;
+      begin_rendering.node_data.vk_rendering_info.layerCount = 1;
+      begin_rendering.node_data.vk_rendering_info.pColorAttachments =
+          begin_rendering.node_data.color_attachments;
+
+      render_graph->add_node(begin_rendering);
+    }
+
+    {
+      VKResourceAccessInfo access_info = {};
+      access_info.images.append({image, vk_access_flags, VK_IMAGE_ASPECT_COLOR_BIT, {0, 1, 1, 1}});
+      VKNodeData<VKDrawNode> node = render_graph->alloc_node<VKDrawNode>();
+      node.data.first_instance = 0;
+      node.data.first_vertex = 0;
+      node.data.instance_count = 1;
+      node.data.vertex_count = 4;
+      node.data.graphics.pipeline_data.push_constants_range = IndexRange(0);
+      node.data.graphics.pipeline_data.vk_descriptor_set = VK_NULL_HANDLE;
+      node.data.graphics.pipeline_data.vk_pipeline = pipeline;
+      node.data.graphics.pipeline_data.vk_pipeline_layout = pipeline_layout;
+      node.data.graphics.viewport.viewports.append(VkViewport{});
+      node.data.graphics.viewport.scissors.append(VkRect2D{});
+
+      VKDrawNode::CreateInfo draw_create_info(access_info);
+      node.finalize(*render_graph, draw_create_info);
+    }
+  }
+
+  {
+    VKEndRenderingNode::CreateInfo end_rendering = {};
+    render_graph->add_node(end_rendering);
+  }
+
+  submit(render_graph, command_buffer);
+  EXPECT_EQ(13, log.size());
+  EXPECT_EQ("end_rendering()", log[7]);
+  EXPECT_EQ(
+      "pipeline_barrier(src_stage_mask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT, "
+      "dst_stage_mask=VK_PIPELINE_STAGE_ALL_GRAPHICS_BIT" +
+          endl() +
+          " - image_barrier(src_access_mask=VK_ACCESS_SHADER_WRITE_BIT, "
+          "dst_access_mask=VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT, "
+          "old_layout=VK_IMAGE_LAYOUT_GENERAL, new_layout=VK_IMAGE_LAYOUT_GENERAL, "
+          "image=0x1, subresource_range=" +
+          endl() +
+          "    aspect_mask=VK_IMAGE_ASPECT_COLOR_BIT, base_mip_level=0, level_count=4294967295, "
+          "base_array_layer=0, layer_count=4294967295  )" +
+          endl() + ")",
+      log[8]);
+}
+
 INSTANTIATE_TEST_SUITE_P(, VKRenderGraphTestRender, ::testing::Values(true, false));
 
 }  // namespace blender::gpu::render_graph
