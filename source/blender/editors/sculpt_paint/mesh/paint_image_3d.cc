@@ -253,6 +253,32 @@ static void apply_selection_filter(const Span<int> corner_tri_faces,
   }
 }
 
+static BitVector<> brush_filter_triangles(Object &object,
+                                          Span<float3> positions_eval,
+                                          Span<int> corner_verts,
+                                          Span<int3> corner_tris,
+                                          Span<int> corner_tri_faces,
+                                          Span<bool> select_poly,
+                                          PixelNode &pixel_node)
+{
+  SculptSession &ss = *object.runtime->sculpt_session;
+  const StrokeCache &cache = *ss.cache;
+  const float3 location = cache.location_symm;
+  const float radius = cache.radius;
+  const Bounds<float3> brush_bounds(location - radius, location + radius);
+  const Span<int> tri_indices = pixel_node.uv_primitives.tri_indices;
+  /* Do a bounds check first. */
+  BitVector<> brush_test = init_uv_primitives_brush_test(
+      brush_bounds, corner_verts, corner_tris, tri_indices, positions_eval);
+  /* Filter based on selection if there is one. */
+  if (!select_poly.is_empty()) {
+    BLI_assert(!corner_tri_faces.is_empty());
+    apply_selection_filter(corner_tri_faces, tri_indices, select_poly, brush_test);
+  }
+
+  return brush_test;
+}
+
 /** Cached settings for faster paint blending. */
 struct PaintBlendSettings {
   PaintBlendSettings() = default;
@@ -570,11 +596,7 @@ static void calc_stencil_mask_factors(const Span<PixelT> mask_buffer,
 static void do_paint_pixels(const PaintBlendSettings &blend_settings,
                             const Brush &brush,
                             Object &object,
-                            Span<float3> positions_eval,
-                            Span<int> corner_verts,
-                            Span<int3> corner_tris,
-                            Span<int> corner_tri_faces,
-                            Span<bool> select_poly,
+                            const BitSpan &triangle_brush_test,
                             ImageData &image_data,
                             const ImageData *mask_data,
                             const bool is_mask_inverted,
@@ -587,17 +609,6 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
   const float3 location = ss.cache->location_symm;
   const float radius = ss.cache->radius;
   const Bounds<float3> brush_bounds(location - radius, location + radius);
-  BitVector<> brush_test = init_uv_primitives_brush_test(brush_bounds,
-                                                         corner_verts,
-                                                         corner_tris,
-                                                         pixel_node.uv_primitives.tri_indices,
-                                                         positions_eval);
-
-  if (!select_poly.is_empty()) {
-    BLI_assert(!corner_tri_faces.is_empty());
-    apply_selection_filter(
-        corner_tri_faces, pixel_node.uv_primitives.tri_indices, select_poly, brush_test);
-  }
 
 #ifdef DEBUG_PIXEL_NODES
   float4 debug_color;
@@ -683,8 +694,7 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
           const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
                                  pixel_to_position[2];
 
-          /* Quick bounds check. */
-          if (brush_test[tri_row.uv_primitive_index] &&
+          if (triangle_brush_test[tri_row.uv_primitive_index] &&
               brush_bounds.intersects_segment(P_start, P_start + P_delta * tri_row_size))
           {
             /* Compute brush factors per triangle. */
@@ -926,14 +936,17 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
 
   node_mask.foreach_index(
       [&](const int i) {
+        BitVector<> triangle_brush_test = brush_filter_triangles(ob,
+                                                                 positions,
+                                                                 corner_verts,
+                                                                 corner_tris,
+                                                                 corner_tri_faces,
+                                                                 select_poly,
+                                                                 pixel_nodes[i]);
         do_paint_pixels(blend_settings,
                         brush,
                         ob,
-                        positions,
-                        corner_verts,
-                        corner_tris,
-                        corner_tri_faces,
-                        select_poly,
+                        triangle_brush_test,
                         image_data,
                         mask_data,
                         (paint_settings.flag & IMAGEPAINT_PROJECT_LAYER_STENCIL_INV) != 0,
