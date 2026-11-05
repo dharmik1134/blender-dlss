@@ -2500,7 +2500,7 @@ void set_stroke_type(bke::MutableAttributeAccessor attributes,
     const array_utils::BooleanMix hide_strokes_mix = array_utils::booleans_mix_calc(
         hide_stroke.span.varray());
     if (hide_strokes_mix == array_utils::BooleanMix::AllFalse) {
-      /* Remove #hide_stroke attribute if all selected are visible. */
+      /* Remove #hide_stroke attribute if all strokes are visible. */
       attributes.remove("hide_stroke");
     }
     else {
