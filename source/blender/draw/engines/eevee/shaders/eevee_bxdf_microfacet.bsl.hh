@@ -309,13 +309,11 @@ struct GGX {
 };
 
 struct BsdfMicrofacetReflect : BsdfClosure::Interface {
-  packed_float3 color;
-  packed_float3 N;
   float roughness;
 
   static BsdfMicrofacetReflect unpack(const BsdfClosure cl)
   {
-    BsdfMicrofacetReflect bsdf;
+    BsdfMicrofacetReflect bsdf = {};
     bsdf.color = cl.color;
     bsdf.N = cl.N;
     bsdf.roughness = cl.data.x;
@@ -388,14 +386,12 @@ struct BsdfMicrofacetReflect : BsdfClosure::Interface {
 };
 
 struct BsdfMicrofacetRefract : BsdfClosure::Interface {
-  packed_float3 color;
-  packed_float3 N;
   float roughness;
   float ior;
 
   static BsdfMicrofacetRefract unpack(const BsdfClosure cl)
   {
-    BsdfMicrofacetRefract bsdf;
+    BsdfMicrofacetRefract bsdf = {};
     bsdf.color = cl.color;
     bsdf.N = cl.N;
     bsdf.roughness = cl.data.x;
@@ -519,13 +515,11 @@ struct BsdfMicrofacetRefract : BsdfClosure::Interface {
 
 /* Approximate double refraction by a reflection lobe flipped around the normal plane. */
 struct BsdfThinGlassTransmission : BsdfClosure::Interface {
-  packed_float3 color;
-  packed_float3 N;
   float roughness;
 
   static BsdfThinGlassTransmission unpack(const BsdfClosure cl)
   {
-    BsdfThinGlassTransmission bsdf;
+    BsdfThinGlassTransmission bsdf = {};
     bsdf.color = cl.color;
     bsdf.N = cl.N;
     bsdf.roughness = cl.data.x;

@@ -93,8 +93,13 @@ struct BsdfClosure {
   /* Interface to implement for each BSDF.
    * It has to be called directly from the derived type. */
   struct Interface {
-    /* Static functions cannot be virtual. Needs to be implemented nonetheless */
+    packed_float3 color;
+    packed_float3 N;
+
+    /* NOTE: Static functions cannot be virtual. Needs to be implemented nonetheless */
+    /* Convert from untyped BsdfClosure. */
     // static virtual BsdfT unpack(BsdfClosure cl) = 0;
+    /* Convert to untyped BsdfClosure. */
     virtual BsdfClosure pack() const = 0;
 
     virtual BsdfSample sample(float3 rand, float3 Vt, Thickness thickness) const = 0;

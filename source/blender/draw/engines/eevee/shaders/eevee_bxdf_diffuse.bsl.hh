@@ -18,12 +18,9 @@
  * \{ */
 
 struct BsdfDiffuse : BsdfClosure::Interface {
-  packed_float3 color;
-  float3 N;
-
   static BsdfDiffuse unpack(const BsdfClosure cl)
   {
-    BsdfDiffuse bsdf;
+    BsdfDiffuse bsdf = {};
     bsdf.color = cl.color;
     bsdf.N = cl.N;
     return bsdf;
@@ -91,12 +88,9 @@ struct BsdfDiffuse : BsdfClosure::Interface {
  * \{ */
 
 struct BsdfTranslucent : BsdfClosure::Interface {
-  packed_float3 color;
-  float3 N;
-
   static BsdfTranslucent unpack(const BsdfClosure cl)
   {
-    BsdfTranslucent bsdf;
+    BsdfTranslucent bsdf = {};
     bsdf.color = cl.color;
     bsdf.N = cl.N;
     return bsdf;
@@ -281,13 +275,11 @@ struct OrenNayar {
 };
 
 struct BsdfOrenNayar : BsdfClosure::Interface {
-  packed_float3 color;
-  packed_float3 N;
   float roughness;
 
   static BsdfOrenNayar unpack(const BsdfClosure cl)
   {
-    BsdfOrenNayar bsdf;
+    BsdfOrenNayar bsdf = {};
     bsdf.color = cl.color;
     bsdf.N = cl.N;
     bsdf.roughness = cl.data.x;
