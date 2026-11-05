@@ -171,8 +171,7 @@ class IDPropertyItem : public AbstractTreeViewItem {
   IDProperty *idprop_;
 
  public:
-  IDPropertyItem(PointerRNA *dataptr, IDProperty *idprop)
-      : dataptr_(dataptr), idprop_(idprop)
+  IDPropertyItem(PointerRNA *dataptr, IDProperty *idprop) : dataptr_(dataptr), idprop_(idprop)
   {
     label_ = idprop_->name;
     user_properties_ = RNA_struct_idprops(dataptr_, false);
@@ -207,7 +206,9 @@ class IDPropertyItem : public AbstractTreeViewItem {
     ui::Layout &sub = row.row(false);
 
     /* Use different emboss for widget style to color buttons when keyframe/drivers are present. */
-    const EmbossType emboss = ELEM(idprop_->type, IDP_INT, IDP_FLOAT, IDP_DOUBLE) ? EmbossType::NoneOrStatus : EmbossType::Emboss;
+    const EmbossType emboss = ELEM(idprop_->type, IDP_INT, IDP_FLOAT, IDP_DOUBLE) ?
+                                  EmbossType::NoneOrStatus :
+                                  EmbossType::Emboss;
 
     sub.emboss_set(emboss);
     sub.alignment_set(idprop_->type == IDP_BOOLEAN ? LayoutAlign::Right : LayoutAlign::Expand);
