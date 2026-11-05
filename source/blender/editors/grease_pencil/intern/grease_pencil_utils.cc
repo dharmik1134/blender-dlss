@@ -2189,10 +2189,10 @@ bool remove_fill_guides(bke::CurvesGeometry &curves)
 /* Find the closest drawing to a screen position, if the vertex_group_name is set only consider
  * drawing having that vertex group active. */
 const ClosestGreasePencilDrawing find_closest_greasepencil_drawing_screen_space(
-    ViewContext const &vc,
+    const ViewContext &vc,
     Object *obj,
     int2 screen_pos,
-    char const *vertex_group_name,
+    const char *vertex_group_name,
     bke::AttrDomain domain)
 {
 
@@ -2267,10 +2267,10 @@ const ClosestGreasePencilDrawing find_closest_greasepencil_drawing_screen_space(
 /* Find the closest drawing to a screen position, if the vertex_group_name is set only consider
  * drawing having that vertex group active */
 ClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_space(
-    ViewContext const &vc,
+    const ViewContext &vc,
     Object *obj,
     int2 screen_pos,
-    char const *vertex_group_name,
+    const char *vertex_group_name,
     bke::AttrDomain domain)
 {
 
