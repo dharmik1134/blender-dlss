@@ -948,6 +948,7 @@ static wmOperatorStatus pose_select_constrained_by_selection_exec(bContext *C, w
             break;
           }
         }
+        BKE_constraint_targets_flush(&con, &targets, true);
       }
     }
     if (matched) {
