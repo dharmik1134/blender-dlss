@@ -262,7 +262,7 @@ bool MetalFXDenoiser::denoise_filter_guiding_preprocess(DenoiseContext &context)
     context.buffer_params.get_pass_offset(PASS_GLOSSY_COLOR),
     context.buffer_params.get_pass_offset(PASS_DENOISING_SPECULAR_MOTION),
     context.buffer_params.get_pass_offset(PASS_DENOISING_SPECULAR_HIT_DISTANCE),
-    context.buffer_params.get_pass_offset(PASS_DENOISING_NORMAL),
+    context.pass_denoising_normal,
     context.buffer_params.get_pass_offset(PASS_DENOISING_ROUGHNESS),
     context.buffer_params.get_pass_offset(PASS_DENOISING_BACKWARD_MOTION),
     buffer_params.full_x,

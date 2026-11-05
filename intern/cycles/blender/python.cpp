@@ -474,6 +474,7 @@ static PyStructSequence_Field device_info_fields[] = {
     {"has_execution_optimization", "Supports kernel optimization"},
     {"meets_driver_requirement", "Driver is recent enough to use the device"},
     {"has_dlss", "Supports DLSS denoising"},
+    {"has_mtlfx", "Supports MetalFX denoising"},
     {nullptr, nullptr},
 };
 

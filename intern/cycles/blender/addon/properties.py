@@ -1952,8 +1952,12 @@ class CyclesPreferences(bpy.types.AddonPreferences):
                 device_type = device[1]
                 if device_type == 'CPU':
                     continue
+                    
+                # Skip devices that do not meet the driver requirement.
+                if not device.meets_driver_requirement:
+                    continue
                 
-                has_device_mtlfx_support = device[10]
+                has_device_mtlfx_support = device.has_mtlfx
                 if has_device_mtlfx_support and self.find_existing_device_entry(device).use:
                     return True
  
