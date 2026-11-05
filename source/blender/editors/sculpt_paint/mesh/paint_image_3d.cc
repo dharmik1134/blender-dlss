@@ -254,6 +254,8 @@ static void apply_selection_filter(const Span<int> corner_tri_faces,
   }
 }
 
+namespace {
+
 /** Cached settings for faster paint blending. */
 struct PaintBlendSettings {
   explicit PaintBlendSettings(const Brush &brush)
@@ -264,6 +266,8 @@ struct PaintBlendSettings {
   float brush_alpha;
   IMB_BlendMode blend_mode;
 };
+
+}  // namespace
 
 /** Blend one pixel with the brush. */
 BLI_INLINE float4 paint_blend_pixel(const float4 &brush_color,
@@ -396,6 +400,8 @@ inline static float4 scene_linear_pixel_get(
   return float4(0.0f);
 }
 
+namespace {
+
 /* Paint color sources for #ColorsT in #paint_blend_pixels. */
 struct PaintConstantColor {
   float4 color;
@@ -415,6 +421,8 @@ struct PaintVaryingColors {
     return float4(colors[i].xyz(), 1.0f);
   }
 };
+
+};  // namespace
 
 /**
  * Perform paint pixel blending with computed factors.
@@ -514,6 +522,8 @@ static void paint_blend_pixels(const PaintBlendSettings &settings,
       paint_pixels);
 }
 
+namespace {
+
 struct PaintLocalData {
   Vector<float3> pixel_positions;
   Vector<float> distances;
@@ -527,6 +537,8 @@ struct PaintLocalData {
   };
   Vector<ModifiedSpan> modified_spans;
 };
+
+}  // namespace
 
 static Bounds<int2> negative_bounds()
 {
@@ -687,6 +699,8 @@ static void calc_stencil_mask_factors(const Span<PixelT> mask_buffer,
   }
 }
 
+namespace {
+
 /** The data of a paint step shared between brush types. */
 struct PaintStepContext : NonCopyable, NonMovable {
   const Brush &brush;
@@ -742,6 +756,8 @@ struct PixelRun {
   Span<float> factors;
   Span<float3> positions;
 };
+
+}  // namespace
 
 template<typename Fn>
 static void foreach_pixel_tri_row(const UDIMTilePixels &tile_data,
@@ -1243,6 +1259,8 @@ static ushort2 scratch_tile_index_to_xy(const int scratch_tile_index, const int 
   return ushort2(scratch_tile_index % scratch_tile_width, scratch_tile_index / scratch_tile_width);
 }
 
+namespace {
+
 /**
  * Search for the closest point that is strictly closer than a starting distance. The smear brush
  * starts with the distance to the pixel's own position, which it falls back to.
@@ -1274,6 +1292,8 @@ class NearestCloserQuery {
     return distance_sq_;
   }
 };
+
+}  // namespace
 
 static float distance_sq_to_bounds(const float3 &position, const Bounds<float3> &bounds)
 {
