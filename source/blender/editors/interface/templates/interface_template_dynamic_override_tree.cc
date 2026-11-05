@@ -49,6 +49,13 @@ class DynamicOverrideTreeView : public AbstractTreeView {
 
   void build_tree() override;
 
+  /* First-level content (Dynoverride Rules) are not sortable, as their order controls their
+   * evaluation order. */
+  bool is_content_sortable() const override
+  {
+    return false;
+  }
+
  private:
   void build_tree_rule(TreeViewOrItem &parent, DynamicOverrideRule &rule);
 
