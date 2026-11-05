@@ -2377,36 +2377,37 @@ void IDP_TryConvertProperty(IDProperty *src,
   };
 
   Vector<double> value;
-  switch (src_type) {
-    case IDP_UI_DATA_TYPE_INT: {
-      if (src->type == IDP_ARRAY) {
-        copy_array(&value, IDP_array_int_get(src));
-        break;
-      }
-      value.append(IDP_int_get(src));
-      break;
-    }
-    case IDP_UI_DATA_TYPE_FLOAT: {
-      if (src->type == IDP_ARRAY) {
-        if (src->subtype == IDP_FLOAT) {
+  switch (src->type) {
+    case IDP_ARRAY: {
+      switch (src->subtype) {
+        case IDP_INT:
+          copy_array(&value, IDP_array_int_get(src));
+          break;
+        case IDP_BOOLEAN:
+          copy_array(&value, IDP_array_bool_get(src));
+          break;
+        case IDP_FLOAT:
           copy_array(&value, IDP_array_float_get(src));
           break;
-        }
-        copy_array(&value, IDP_array_double_get(src));
-        break;
+        case IDP_DOUBLE:
+          copy_array(&value, IDP_array_double_get(src));
+          break;
       }
-      value.append(src->subtype == IDP_FLOAT ? IDP_float_get(src) : IDP_double_get(src));
       break;
     }
-    case IDP_UI_DATA_TYPE_BOOLEAN: {
-      if (src->type == IDP_ARRAY) {
-        copy_array(&value, IDP_array_bool_get(src));
-        break;
-      }
+    case IDP_INT:
+      value.append(IDP_int_get(src));
+      break;
+    case IDP_BOOLEAN:
       value.append(IDP_bool_get(src));
       break;
-    }
-    case IDP_UI_DATA_TYPE_STRING: {
+    case IDP_FLOAT:
+      value.append(IDP_float_get(src));
+      break;
+    case IDP_DOUBLE:
+      value.append(IDP_double_get(src));
+      break;
+    case IDP_STRING: {
       if (const char *str = IDP_string_get(src)) {
         double stod = 0.0f;
         fast_float::from_chars(str, str + strlen(str), stod);
@@ -2414,7 +2415,7 @@ void IDP_TryConvertProperty(IDProperty *src,
         break;
       }
     }
-    case IDP_UI_DATA_TYPE_ID:
+    case IDP_ID:
     default:
       value.append(0);
       break;

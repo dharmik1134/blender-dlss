@@ -1791,10 +1791,7 @@ static int idproperty_type_get(const IDProperty *prop)
 static int rna_IDProperty_type_get(PointerRNA *ptr)
 {
   const IDProperty *prop = static_cast<IDProperty *>(ptr->data);
-  if (prop) {
-    return idproperty_type_get(prop);
-  }
-  return -1;
+  return prop ? idproperty_type_get(prop) : -1;
 }
 
 static void rna_IDProperty_type_set(PointerRNA *ptr, int value)
