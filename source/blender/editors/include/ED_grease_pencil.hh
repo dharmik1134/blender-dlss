@@ -20,6 +20,7 @@
 #include "ED_select_utils.hh"
 
 #include "WM_api.hh"
+#include <cfloat>  /* For FLT_MAX */
 
 namespace blender {
 
