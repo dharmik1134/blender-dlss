@@ -192,8 +192,7 @@ bool edit_move_strip_to_seqbase(Scene *scene,
                                 Strip *strip,
                                 ListBaseT<Strip> *dst_seqbase)
 {
-  /* Invalidate the cache of the old parent meta strip, if any. */
-  relations_invalidate_cache(scene, strip);
+  Strip *old_meta = lookup_meta_by_strip(scene->ed, strip);
 
   /* Move to meta. */
   BLI_remlink(seqbase, strip);
@@ -201,6 +200,9 @@ bool edit_move_strip_to_seqbase(Scene *scene,
   /* Update the lookup, so the cache of the new parent meta strip is invalidated. */
   strip_lookup_invalidate(scene->ed);
   relations_invalidate_cache(scene, strip);
+  if (old_meta != nullptr) {
+    relations_invalidate_cache_raw(scene, old_meta);
+  }
 
   /* Update meta. */
   transform_shuffle_vertical(dst_seqbase, {strip}, scene);
