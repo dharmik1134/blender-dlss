@@ -295,7 +295,6 @@ static int BPy_IDGroup_SetName(BPy_IDProperty *self, PyObject *value, void * /*c
   return 0;
 }
 
-
 #if 0
 static PyObject *BPy_IDGroup_GetType(BPy_IDProperty *self)
 {

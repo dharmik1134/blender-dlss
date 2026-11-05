@@ -30,6 +30,8 @@
 
 namespace blender::ui::id_properties {
 
+static char full_list_id[UI_MAX_NAME_STR] = "";
+
 class IDPropertyView : public AbstractTreeView {
  public:
   const char *data_path_;
@@ -153,7 +155,7 @@ class IDPropertyDropTarget : public ui::TreeViewItemDropTarget {
 
     /* Change active index after drop. */
     ARegion *region = region_active_item_state_region(*C);
-    uiActiveItemState *state = BKE_region_active_item_state_ensure(region, "IDPropertyTreeView");
+    uiActiveItemState *state = BKE_region_active_item_state_ensure(region, full_list_id);
     state->active_index = BLI_findindex(&idprop_list, drag_idprop);
 
     WM_event_add_notifier(C, NC_OBJECT | ND_DRAW, nullptr);
@@ -247,7 +249,7 @@ class IDPropertyItem : public AbstractTreeViewItem {
   }
 };
 
-bool IDPropertyView::use_persistent_active_item() const 
+bool IDPropertyView::use_persistent_active_item() const
 {
   return true;
 }
@@ -271,10 +273,13 @@ void template_tree(ui::Layout *layout, bContext *C, PointerRNA *dataptr, const c
     return;
   }
 
+  if (full_list_id[0] == '\0') {
+    WM_uilisttype_to_full_list_id("IDPropertyTreeView", "", full_list_id);
+  }
   Block *block = layout->block();
 
   ui::AbstractTreeView *tree_view = block_add_view(
-      *block, "IDPropertyTreeView", std::make_unique<IDPropertyView>(dataptr, data_path));
+      *block, full_list_id, std::make_unique<IDPropertyView>(dataptr, data_path));
   tree_view->set_context_menu_title("ID Property");
   tree_view->set_default_rows(4);
 
@@ -285,7 +290,7 @@ void template_tree(ui::Layout *layout, bContext *C, PointerRNA *dataptr, const c
 static void idproperty_id_type_set_fn(bContext *C, void *but_arg1, void * /*arg2*/)
 {
   ARegion *region = region_active_item_state_region(*C);
-  const uiActiveItemState *state = BKE_region_active_item_state_find(region, "IDPropertyTreeView");
+  const uiActiveItemState *state = BKE_region_active_item_state_find(region, full_list_id);
   const IDProperty *user_properties = static_cast<IDProperty *>(but_arg1);
 
   IDProperty *active_prop = static_cast<IDProperty *>(
@@ -297,7 +302,7 @@ static void idproperty_id_type_set_fn(bContext *C, void *but_arg1, void * /*arg2
 static void idproperty_python_prop_add_fn(bContext *C, void *but_arg1, void * /*arg2*/)
 {
   ARegion *region = region_active_item_state_region(*C);
-  const uiActiveItemState *state = BKE_region_active_item_state_find(region, "IDPropertyTreeView");
+  const uiActiveItemState *state = BKE_region_active_item_state_find(region, full_list_id);
   IDProperty *user_properties = static_cast<IDProperty *>(but_arg1);
   IDProperty *active_prop = static_cast<IDProperty *>(
       BLI_findlink(&user_properties->data.group, state->active_index));
@@ -319,7 +324,7 @@ void draw_id_properties_value(ui::Layout *layout, bContext *C, PointerRNA *datap
   layout->use_property_decorate_set(false);
 
   ARegion *region = region_active_item_state_region(*C);
-  const uiActiveItemState *state = BKE_region_active_item_state_find(region, "IDPropertyTreeView");
+  const uiActiveItemState *state = BKE_region_active_item_state_find(region, full_list_id);
   IDProperty *user_properties = RNA_struct_idprops(dataptr, false);
 
   IDProperty *active_prop = static_cast<IDProperty *>(
