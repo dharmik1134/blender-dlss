@@ -598,6 +598,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
   }
   F4 sum = F4ZERO();
   float div = 0.0f;
+  F4 texel = F4ZERO();
   for (float y = a.y - uv.y; y < r.y; y += d.y) {
     float wt = weight<sampler>(abs(y / w1.y));
     div += wt;
@@ -605,8 +606,10 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
     if (yi >= 0) {
       const float *p = s.buffer + s.width * s.components * yi;
       F4 sumx = F4ZERO();
-      for (int j = 0; j < nx; j++)
-        sumx = F4MADD(F4P(p + xfilter[j].x), xfilter[j].y, sumx);
+      for (int j = 0; j < nx; j++) {
+        memcpy(&texel, p + xfilter[j].x, unsigned(s.components) * sizeof(float));
+        sumx = F4MADD(texel, xfilter[j].y, sumx);
+      }
       sum = F4MADD(sumx, wt, sum);
     }
   }
@@ -635,6 +638,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
   }
   F4 sum = F4ZERO();
   float div = 0.0f;
+  F4 texel = F4ZERO();
   for (float y = a.y - uv.y; y < r.y; y += d.y) {
     float wt = min(r.y - abs(y), 1.0f);
     div += wt;
@@ -643,7 +647,8 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
       const float *p = s.buffer + s.width * s.components * yi;
       F4 sumx = F4ZERO();
       for (int j = 0; j < nx; j++) {
-        sumx = F4MADD(F4P(p + xfilter[j].x), xfilter[j].y, sumx);
+        memcpy(&texel, p + xfilter[j].x, unsigned(s.components) * sizeof(float));
+        sumx = F4MADD(texel, xfilter[j].y, sumx);
       }
       sum = F4MADD(sumx, wt, sum);
     }
