@@ -836,16 +836,16 @@ static EMat *build_edge_mats(const VArray<bool> &is_root,
         /* Traversing from the root vertex means, for open chains there will be two traversals
          * outwards from the root which can cause degenerate geometry. In that case, traverse
          * from one of the endpoints of the chain. See #66963 */
-        const int start_v = find_chain_start_vert(v, emap, edges);
-        const int2 &edge = edges[emap[start_v][0]];
+        const int v_start = find_chain_start_vert(v, emap, edges);
+        const int2 &edge = edges[emap[v_start][0]];
         calc_edge_mat(stack_elem.mat,
-                      vert_positions[start_v],
-                      vert_positions[bke::mesh::edge_other_vert(edge, start_v)]);
-        stack_elem.parent_v = start_v;
+                      vert_positions[v_start],
+                      vert_positions[bke::mesh::edge_other_vert(edge, v_start)]);
+        stack_elem.parent_v = v_start;
 
         /* Add adjacent edges to stack */
-        for (i = 0; i < emap[start_v].size(); i++) {
-          stack_elem.e = emap[start_v][i];
+        for (i = 0; i < emap[v_start].size(); i++) {
+          stack_elem.e = emap[v_start][i];
           BLI_stack_push(stack, &stack_elem);
         }
 
