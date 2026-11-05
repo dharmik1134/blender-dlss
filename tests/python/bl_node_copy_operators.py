@@ -39,29 +39,31 @@ testfile = "node_copy_operators.blend"
 # - NODE_GROUP: Test starts as a node group instead of internal nodes. Only ungrouping and separating is tested.
 # - GROUP_INSERT: There should be one node group labeled "external", all other nodes are inserted into the group.
 all_test_cases = [
-    ('test_empty', {}),
-    ('test_socket_types', {}),
-    ('test_structure_types', {}),
-    ('test_panels', {}),
-    ('test_panel_state', {}),
-    ('test_external_links', {}),
-    ('test_internal_links', {}),
-    ('test_single_node_links', {}),
-    ('test_skip_invisible_sockets', {}),
-    ('test_multi_input_socket', {}),
-    ('test_frame_nodes', {}),
-    ('test_subtypes', {}),
-    ('test_ui_settings', {}),
-    ('test_vector_dimension', {}),
-    ('test_default_input', {}),
-    ('test_anim_data', {}),
-    ('test_anim_data_ungroup', {'NODE_GROUP'}),
-    ('test_extension_sockets', {}),
-    ('test_pass_through', {'NODE_GROUP'}),
-    ('test_insert_group_with_sockets', {'GROUP_INSERT'}),
-    ('test_ungroup_multiple', {'NODE_GROUP'}),
-    ('test_ungroup_proxy_nodes', {'NODE_GROUP'}),
-    ('test_viewer_node', {}),
+    ('empty', {}),
+    ('socket_types', {}),
+    ('structure_types', {}),
+    ('panels', {}),
+    ('panel_state', {}),
+    ('external_links', {}),
+    ('internal_links', {}),
+    ('single_node_links', {}),
+    ('skip_invisible_sockets', {}),
+    ('multi_input_socket', {}),
+    ('frame_nodes', {}),
+    ('subtypes', {}),
+    ('ui_settings', {}),
+    ('vector_dimension', {}),
+    ('default_input', {}),
+    ('anim_data', {}),
+    ('anim_data_ungroup', {'NODE_GROUP'}),
+    ('extension_sockets', {}),
+    ('pass_through', {'NODE_GROUP'}),
+    ('insert_group_with_sockets', {'GROUP_INSERT'}),
+    ('ungroup_multiple', {'NODE_GROUP'}),
+    ('ungroup_proxy_nodes', {'NODE_GROUP'}),
+    ('viewer_node', {}),
+    ('ungroup_inactive_output_node', {'NODE_GROUP'}),
+    ('ungroup_internal_link_proxy', {'NODE_GROUP'}),
 ]
 
 
@@ -165,7 +167,9 @@ def test_cases():
 # Filter test cases based on script arguments.
 def filtered_test_cases():
     if args.subtest:
-        return filter(lambda test_case: test_case == args.subtest, test_cases())
+        subtest_cases = filter(lambda test_case: test_case == args.subtest, test_cases())
+        assert any(subtest_cases), f"Subtest \"{args.subtest}\" not found"
+        return subtest_cases
     else:
         return test_cases()
 
