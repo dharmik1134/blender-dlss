@@ -368,15 +368,21 @@ void set_stroke_type(bke::MutableAttributeAccessor attributes,
     const IndexMask non_fill_selection = IndexMask::from_predicate(
         selection, memory, [&](const int64_t index) { return fill_ids.span[index] == 0; });
     gather_next_available_fill_ids(fill_ids.span.varray(), non_fill_selection, fill_ids.span);
+    bke::SpanAttributeWriter<float> fill_opacities =
+        attributes.lookup_or_add_for_write_span<float>("fill_opacity", bke::AttrDomain::Curve);
+
+    /* Each non fill selected stroke becomes a new fill. */
+    index_mask::masked_fill(fill_opacities.span, 1.0f, selected_non_fill_strokes);
+    fill_opacities.finish();
   }
 
   hide_stroke.finish();
   fill_ids.finish();
 
   if (type == StrokeType::Stroke) {
-    if (std::all_of(fill_ids.span.begin(), fill_ids.span.end(), [&](const int64_t fill_id) {
-          return fill_id == 0;
-        }))
+    if (std::all_of(fill_ids.span.begin(),
+                    fill_ids.span.end(),
+                    [&](const int64_t fill_id) { return fill_id == 0; }))
     {
       /* Remove #fill_id attribute if there are no fills left. */
       attributes.remove("fill_id");
