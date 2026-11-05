@@ -704,6 +704,40 @@ static void calc_stencil_mask_factors(const Span<PixelT> mask_buffer,
   }
 }
 
+struct CoarseBoundsCheck {
+  Bounds<float3> brush_bounds;
+  BitVector<> uv_primitive_test;
+};
+
+static CoarseBoundsCheck build_coarse_check(const StrokeCache &cache,
+                                            const Span<float3> positions_eval,
+                                            const Span<int> corner_verts,
+                                            const Span<int3> corner_tris,
+                                            const Span<int> corner_tri_faces,
+                                            const Span<bool> select_poly,
+                                            const PixelNode &pixel_node)
+{
+  const float3 location = cache.location_symm;
+  const float radius = cache.radius;
+
+  const Bounds<float3> brush_bounds(location - radius, location + radius);
+  BitVector<> uv_primitive_test = init_uv_primitives_brush_test(
+      brush_bounds,
+      corner_verts,
+      corner_tris,
+      pixel_node.uv_primitives.tri_indices,
+      positions_eval);
+
+  if (!select_poly.is_empty()) {
+    BLI_assert(!corner_tri_faces.is_empty());
+    apply_selection_filter(
+        corner_tri_faces, pixel_node.uv_primitives.tri_indices, select_poly, uv_primitive_test);
+  }
+
+  CoarseBoundsCheck check{std::move(brush_bounds), std::move(uv_primitive_test)};
+  return check;
+}
+
 /**
  * Handle the processing of a triangle row within a run, tracking and returning the overall
  * non-zero span of pixels for the row.
@@ -713,8 +747,7 @@ static std::pair<int, int> process_triangle_pixel_row(const Brush &brush,
                                                       const PixelNode &pixel_node,
                                                       const SculptSession &ss,
                                                       const StrokeCache &cache,
-                                                      const Bounds<float3> &brush_bounds,
-                                                      const BitVector<> &brush_test,
+                                                      const CoarseBoundsCheck &coarse_bounds_check,
                                                       const UDIMTilePixels &tile_data,
                                                       const ImBuf &image_buffer,
                                                       const ImBuf *mask_image_buffer,
@@ -745,8 +778,9 @@ static std::pair<int, int> process_triangle_pixel_row(const Brush &brush,
                            pixel_to_position[2];
 
     /* Quick bounds check. */
-    if (brush_test[tri_row.uv_primitive_index] &&
-        brush_bounds.intersects_segment(P_start, P_start + P_delta * tri_row_size))
+    if (coarse_bounds_check.uv_primitive_test[tri_row.uv_primitive_index] &&
+        coarse_bounds_check.brush_bounds.intersects_segment(P_start,
+                                                            P_start + P_delta * tri_row_size))
     {
       /* Compute brush factors per triangle. */
       const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
@@ -823,8 +857,7 @@ static void foreach_pixel_row_run(const Brush &brush,
                                   bool is_mask_inverted,
                                   const SculptSession &ss,
                                   const StrokeCache &cache,
-                                  const Bounds<float3> &brush_bounds,
-                                  const BitVector<> &brush_test,
+                                  const CoarseBoundsCheck &coarse_bounds_check,
                                   const PixelNode &pixel_node,
                                   const UDIMTilePixels &tile_data,
                                   const ImBuf &image_buffer,
@@ -858,8 +891,7 @@ static void foreach_pixel_row_run(const Brush &brush,
                                                                        pixel_node,
                                                                        ss,
                                                                        cache,
-                                                                       brush_bounds,
-                                                                       brush_test,
+                                                                       coarse_bounds_check,
                                                                        tile_data,
                                                                        image_buffer,
                                                                        mask_image_buffer,
@@ -931,20 +963,8 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
   PRF_scope(ProfileCategory::Editor);
   SculptSession &ss = *object.runtime->sculpt_session;
   const StrokeCache &cache = *ss.cache;
-  const float3 location = ss.cache->location_symm;
-  const float radius = ss.cache->radius;
-  const Bounds<float3> brush_bounds(location - radius, location + radius);
-  BitVector<> brush_test = init_uv_primitives_brush_test(brush_bounds,
-                                                         corner_verts,
-                                                         corner_tris,
-                                                         pixel_node.uv_primitives.tri_indices,
-                                                         positions_eval);
-
-  if (!select_poly.is_empty()) {
-    BLI_assert(!corner_tri_faces.is_empty());
-    apply_selection_filter(
-        corner_tri_faces, pixel_node.uv_primitives.tri_indices, select_poly, brush_test);
-  }
+  const CoarseBoundsCheck coarse_bounds_check = build_coarse_check(
+      cache, positions_eval, corner_verts, corner_tris, corner_tri_faces, select_poly, pixel_node);
 
 #ifdef DEBUG_PIXEL_NODES
   float4 debug_color;
@@ -997,8 +1017,7 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
             is_mask_inverted,
             ss,
             cache,
-            brush_bounds,
-            brush_test,
+            coarse_bounds_check,
             pixel_node,
             tile_data,
             *image_buffer,
@@ -1112,22 +1131,13 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
   PRF_scope(ProfileCategory::Editor);
   SculptSession &ss = *object.runtime->sculpt_session;
   const StrokeCache &cache = *ss.cache;
-  const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, object);
+  const Span<float3> positions_eval = bke::pbvh::vert_positions_eval(depsgraph, object);
 
   const Mesh &mesh = *id_cast<const Mesh *>(object.data);
   const Span<int> corner_verts = mesh.corner_verts();
   const Span<int3> corner_tris = mesh.corner_tris();
-  const float3 location = ss.cache->location_symm;
-  const float radius = ss.cache->radius;
-  const Bounds<float3> brush_bounds(location - radius, location + radius);
-  BitVector<> brush_test = init_uv_primitives_brush_test(
-      brush_bounds, corner_verts, corner_tris, pixel_node.uv_primitives.tri_indices, positions);
-
-  if (!select_poly.is_empty()) {
-    BLI_assert(!corner_tri_faces.is_empty());
-    apply_selection_filter(
-        corner_tri_faces, pixel_node.uv_primitives.tri_indices, select_poly, brush_test);
-  }
+  const CoarseBoundsCheck coarse_bounds_check = build_coarse_check(
+      cache, positions_eval, corner_verts, corner_tris, corner_tri_faces, select_poly, pixel_node);
 
 #ifdef DEBUG_PIXEL_NODES
   float4 debug_color;
@@ -1180,8 +1190,7 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
             is_mask_inverted,
             ss,
             cache,
-            brush_bounds,
-            brush_test,
+            coarse_bounds_check,
             pixel_node,
             tile_data,
             *image_buffer,
