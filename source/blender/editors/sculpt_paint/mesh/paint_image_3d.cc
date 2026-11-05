@@ -704,6 +704,186 @@ static void calc_stencil_mask_factors(const Span<PixelT> mask_buffer,
   }
 }
 
+/**
+ * Handle the processing of a triangle row within a run, tracking and returning the overall
+ * non-zero span of pixels for the row.
+ */
+static std::pair<int, int> process_triangle_pixel_row(const Brush &brush,
+                                                      const bool is_mask_inverted,
+                                                      const PixelNode &pixel_node,
+                                                      const SculptSession &ss,
+                                                      const StrokeCache &cache,
+                                                      const Bounds<float3> &brush_bounds,
+                                                      const BitVector<> &brush_test,
+                                                      const UDIMTilePixels &tile_data,
+                                                      const ImBuf &image_buffer,
+                                                      const ImBuf *mask_image_buffer,
+                                                      const MaskBufferType mask_buffer,
+                                                      const int run_begin,
+                                                      const int run_end,
+                                                      const int run_x,
+                                                      const int run_y,
+                                                      const MutableSpan<float> factors,
+                                                      const MutableSpan<float3> positions,
+                                                      const MutableSpan<float> distances)
+{
+  int run_active_begin = -1;
+  int run_active_end = -1;
+  int tri_skip_start = -1;
+  int tri_row_offset = 0;
+
+  for (int k = run_begin; k < run_end; k++) {
+    const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
+    const int tri_row_size = int(tri_row.num_pixels);
+
+    /* Use pixel to position mapping to compute 3D position. */
+    const int tri_row_x = run_x + tri_row_offset;
+    const int uv_prim = tri_row.uv_primitive_index;
+    const float3x3 &pixel_to_position = pixel_node.uv_primitives.pixel_to_position[uv_prim];
+    const float3 P_delta = pixel_to_position[0];
+    const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
+                           pixel_to_position[2];
+
+    /* Quick bounds check. */
+    if (brush_test[tri_row.uv_primitive_index] &&
+        brush_bounds.intersects_segment(P_start, P_start + P_delta * tri_row_size))
+    {
+      /* Compute brush factors per triangle. */
+      const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
+      const MutableSpan<float3> tri_positions = positions.slice(tri_row_offset, tri_row_size);
+      const MutableSpan<float> tri_distances = distances.slice(tri_row_offset, tri_row_size);
+
+      tri_factors.fill(1.0f);
+      calc_pixel_row_positions(P_start, P_delta, tri_positions, IndexRange(tri_row_size));
+      calc_brush_distances(
+          ss, tri_positions, eBrushFalloffShape(brush.falloff_shape), tri_distances);
+      filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
+      apply_hardness_to_distances(cache, tri_distances);
+      calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
+      calc_brush_texture_factors(PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
+      scale_factors(tri_factors, cache.bstrength);
+      if (std::holds_alternative<Span<float4>>(mask_buffer)) {
+        calc_stencil_mask_factors<float4>(std::get<Span<float4>>(mask_buffer),
+                                          is_mask_inverted,
+                                          int2(mask_image_buffer->x, mask_image_buffer->y),
+                                          int2(image_buffer.x, image_buffer.y),
+                                          tri_factors,
+                                          tri_row_size,
+                                          tri_row_x,
+                                          run_y);
+      }
+      else if (std::holds_alternative<Span<uchar4>>(mask_buffer)) {
+        calc_stencil_mask_factors<uchar4>(std::get<Span<uchar4>>(mask_buffer),
+                                          is_mask_inverted,
+                                          int2(mask_image_buffer->x, mask_image_buffer->y),
+                                          int2(image_buffer.x, image_buffer.y),
+                                          tri_factors,
+                                          tri_row_size,
+                                          tri_row_x,
+                                          run_y);
+      }
+
+      /* Track which subset of the run has non-zero factors. */
+      int tri_active_begin = -1;
+      int tri_active_end = -1;
+      for (int i = 0; i < tri_row_size; i++) {
+        if (tri_factors[i] != 0.0f) {
+          if (tri_active_begin < 0) {
+            tri_active_begin = i;
+          }
+          tri_active_end = i;
+        }
+      }
+
+      if (tri_active_begin >= 0) {
+        if (run_active_begin < 0) {
+          run_active_begin = tri_row_offset + tri_active_begin;
+        }
+        else if (tri_skip_start >= 0) {
+          factors.slice(tri_skip_start, tri_row_offset - tri_skip_start).fill(0.0f);
+          tri_skip_start = -1;
+        }
+        run_active_end = tri_row_offset + tri_active_end;
+      }
+    }
+    else {
+      /* No intersection, skip this triangle row. */
+      if (run_active_begin >= 0 && tri_skip_start < 0) {
+        tri_skip_start = tri_row_offset;
+      }
+    }
+    tri_row_offset += tri_row_size;
+  }
+
+  return {run_active_begin, run_active_end};
+}
+
+template<typename Fn>
+static void foreach_pixel_row_run(const Brush &brush,
+                                  bool is_mask_inverted,
+                                  const SculptSession &ss,
+                                  const StrokeCache &cache,
+                                  const Bounds<float3> &brush_bounds,
+                                  const BitVector<> &brush_test,
+                                  const PixelNode &pixel_node,
+                                  const UDIMTilePixels &tile_data,
+                                  const ImBuf &image_buffer,
+                                  const ImBuf *mask_image_buffer,
+                                  const MaskBufferType mask_buffer,
+                                  PaintLocalData &tls,
+                                  const int run_i,
+                                  Fn &&fn)
+{
+  const int run_begin = tile_data.pixel_row_run_starts[run_i];
+  const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+
+  /* Compute run position and size. */
+  const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
+  const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
+  int run_size = 0;
+  for (int k = run_begin; k < run_end; k++) {
+    run_size += int(tile_data.pixel_rows[k].num_pixels);
+  }
+
+  /* Resize temporary data to match run size. */
+  tls.factors.resize(run_size);
+  tls.pixel_positions.resize(run_size);
+  tls.distances.resize(run_size);
+  const MutableSpan<float> factors = tls.factors;
+  const MutableSpan<float3> positions = tls.pixel_positions;
+  const MutableSpan<float> distances = tls.distances;
+
+  auto [run_active_begin, run_active_end] = process_triangle_pixel_row(brush,
+                                                                       is_mask_inverted,
+                                                                       pixel_node,
+                                                                       ss,
+                                                                       cache,
+                                                                       brush_bounds,
+                                                                       brush_test,
+                                                                       tile_data,
+                                                                       image_buffer,
+                                                                       mask_image_buffer,
+                                                                       mask_buffer,
+                                                                       run_begin,
+                                                                       run_end,
+                                                                       run_x,
+                                                                       run_y,
+                                                                       factors,
+                                                                       positions,
+                                                                       distances);
+
+  if (run_active_begin < 0) {
+    return;
+  }
+
+  /* Record modified spans. */
+  const int run_active_size = run_active_end - run_active_begin + 1;
+  const int run_active_x = run_x + run_active_begin;
+  tls.modified_spans.append({.x = run_active_x, .y = run_y, .size = run_active_size});
+
+  fn(run_active_begin, run_active_x, run_active_size, run_y, factors, positions);
+}
+
 static void do_paint_pixels(const PaintBlendSettings &blend_settings,
                             const Brush &brush,
                             Object &object,
@@ -782,158 +962,63 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
     threading::parallel_for(IndexRange(num_runs), 32, [&](const IndexRange task_range) {
       PaintLocalData &tls = all_factor_tls.local();
       for (const int run_i : task_range) {
-        const int run_begin = tile_data.pixel_row_run_starts[run_i];
-        const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+        foreach_pixel_row_run(
+            brush,
+            is_mask_inverted,
+            ss,
+            cache,
+            brush_bounds,
+            brush_test,
+            pixel_node,
+            tile_data,
+            *image_buffer,
+            mask_image_buffer,
+            mask_buffer,
+            tls,
+            run_i,
+            [&](const int run_active_begin,
+                const int run_active_x,
+                const int run_active_size,
+                const int run_y,
+                Span<float> factors,
+                Span<float3> /* positions */) {
+              const int img_x_start = run_active_x;
+              const int img_x_end = run_active_x + run_active_size - 1;
+              const int img_y = run_y;
 
-        /* Compute run position and size. */
-        const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
-        const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
-        int run_size = 0;
-        for (int k = run_begin; k < run_end; k++) {
-          run_size += int(tile_data.pixel_rows[k].num_pixels);
-        }
+              /* Push undo tiles before we edit the pixels. */
+              push_undo_tiles(image_data,
+                              tile_data.tile_number,
+                              *image_buffer,
+                              undo_tile_pushed,
+                              img_x_start,
+                              img_x_end,
+                              img_y);
 
-        /* Resize temporary data to match run size. */
-        tls.factors.resize(run_size);
-        tls.pixel_positions.resize(run_size);
-        tls.distances.resize(run_size);
-        const MutableSpan<float> factors = tls.factors;
-        const MutableSpan<float3> positions = tls.pixel_positions;
-        const MutableSpan<float> distances = tls.distances;
-
-        /* Tracking for active subset of run with nonzero factors. */
-        int run_active_begin = -1;
-        int run_active_end = -1;
-        int tri_skip_start = -1;
-        int tri_row_offset = 0;
-
-        /* For each triangle pixel row in the run. */
-        for (int k = run_begin; k < run_end; k++) {
-          const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
-          const int tri_row_size = int(tri_row.num_pixels);
-
-          /* Use pixel to position mapping to compute 3D position. */
-          const int tri_row_x = run_x + tri_row_offset;
-          const int uv_prim = tri_row.uv_primitive_index;
-          const float3x3 &pixel_to_position = pixel_node.uv_primitives.pixel_to_position[uv_prim];
-          const float3 P_delta = pixel_to_position[0];
-          const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
-                                 pixel_to_position[2];
-
-          /* Quick bounds check. */
-          if (brush_test[tri_row.uv_primitive_index] &&
-              brush_bounds.intersects_segment(P_start, P_start + P_delta * tri_row_size))
-          {
-            /* Compute brush factors per triangle. */
-            const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
-            const MutableSpan<float3> tri_positions = positions.slice(tri_row_offset,
-                                                                      tri_row_size);
-            const MutableSpan<float> tri_distances = distances.slice(tri_row_offset, tri_row_size);
-
-            tri_factors.fill(1.0f);
-            calc_pixel_row_positions(P_start, P_delta, tri_positions, IndexRange(tri_row_size));
-            calc_brush_distances(
-                ss, tri_positions, eBrushFalloffShape(brush.falloff_shape), tri_distances);
-            filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
-            apply_hardness_to_distances(cache, tri_distances);
-            calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
-            calc_brush_texture_factors(
-                PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
-            scale_factors(tri_factors, cache.bstrength);
-            if (std::holds_alternative<Span<float4>>(mask_buffer)) {
-              calc_stencil_mask_factors<float4>(std::get<Span<float4>>(mask_buffer),
-                                                is_mask_inverted,
-                                                int2(mask_image_buffer->x, mask_image_buffer->y),
-                                                int2(image_buffer->x, image_buffer->y),
-                                                tri_factors,
-                                                tri_row_size,
-                                                tri_row_x,
-                                                run_y);
-            }
-            else if (std::holds_alternative<Span<uchar4>>(mask_buffer)) {
-              calc_stencil_mask_factors<uchar4>(std::get<Span<uchar4>>(mask_buffer),
-                                                is_mask_inverted,
-                                                int2(mask_image_buffer->x, mask_image_buffer->y),
-                                                int2(image_buffer->x, image_buffer->y),
-                                                tri_factors,
-                                                tri_row_size,
-                                                tri_row_x,
-                                                run_y);
-            }
-
-            /* Track which subset of the run has non-zero factors. */
-            int tri_active_begin = -1;
-            int tri_active_end = -1;
-            for (int i = 0; i < tri_row_size; i++) {
-              if (tri_factors[i] != 0.0f) {
-                if (tri_active_begin < 0) {
-                  tri_active_begin = i;
-                }
-                tri_active_end = i;
+              /* Blend pixels with computed factors. */
+              if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
+                paint_blend_pixels<float4>(blend_settings,
+                                           factors,
+                                           run_active_begin,
+                                           run_active_size,
+                                           std::get<MutableSpan<float4>>(mutable_buffer),
+                                           run_y * image_buffer->x + run_active_x,
+                                           run_y,
+                                           *processors,
+                                           tls.paint_blend_pixels);
               }
-            }
-
-            if (tri_active_begin >= 0) {
-              if (run_active_begin < 0) {
-                run_active_begin = tri_row_offset + tri_active_begin;
+              else {
+                paint_blend_pixels<uchar4>(blend_settings,
+                                           factors,
+                                           run_active_begin,
+                                           run_active_size,
+                                           std::get<MutableSpan<uchar4>>(mutable_buffer),
+                                           run_y * image_buffer->x + run_active_x,
+                                           run_y,
+                                           *processors,
+                                           tls.paint_blend_pixels);
               }
-              else if (tri_skip_start >= 0) {
-                factors.slice(tri_skip_start, tri_row_offset - tri_skip_start).fill(0.0f);
-                tri_skip_start = -1;
-              }
-              run_active_end = tri_row_offset + tri_active_end;
-            }
-          }
-          else {
-            /* No intersection, skip this triangle row. */
-            if (run_active_begin >= 0 && tri_skip_start < 0) {
-              tri_skip_start = tri_row_offset;
-            }
-          }
-          tri_row_offset += tri_row_size;
-        }
-
-        if (run_active_begin < 0) {
-          continue;
-        }
-
-        /* Record modified spans. */
-        const int run_active_size = run_active_end - run_active_begin + 1;
-        const int run_active_x = run_x + run_active_begin;
-        tls.modified_spans.append({.x = run_active_x, .y = run_y, .size = run_active_size});
-
-        /* Push undo tiles before we edit the pixels. */
-        push_undo_tiles(image_data,
-                        tile_data.tile_number,
-                        *image_buffer,
-                        undo_tile_pushed,
-                        run_active_x,
-                        run_active_x + run_active_size - 1,
-                        run_y);
-
-        /* Blend pixels with computed factors. */
-        if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
-          paint_blend_pixels<float4>(blend_settings,
-                                     factors,
-                                     run_active_begin,
-                                     run_active_size,
-                                     std::get<MutableSpan<float4>>(mutable_buffer),
-                                     run_y * image_buffer->x + run_active_x,
-                                     run_y,
-                                     *processors,
-                                     tls.paint_blend_pixels);
-        }
-        else {
-          paint_blend_pixels<uchar4>(blend_settings,
-                                     factors,
-                                     run_active_begin,
-                                     run_active_size,
-                                     std::get<MutableSpan<uchar4>>(mutable_buffer),
-                                     run_y * image_buffer->x + run_active_x,
-                                     run_y,
-                                     *processors,
-                                     tls.paint_blend_pixels);
-        }
+            });
       }
     });
 
@@ -1085,176 +1170,80 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
       PaintLocalData &tls = all_factor_tls.local();
       for (const int run_i : task_range) {
         PRF_scope_with_name("calc_pixel_factors_run", ProfileCategory::Editor);
-        const int run_begin = tile_data.pixel_row_run_starts[run_i];
-        const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+        foreach_pixel_row_run(
+            brush,
+            is_mask_inverted,
+            ss,
+            cache,
+            brush_bounds,
+            brush_test,
+            pixel_node,
+            tile_data,
+            *image_buffer,
+            mask_image_buffer,
+            mask_buffer,
+            tls,
+            run_i,
+            [&](const int run_active_begin,
+                const int run_active_x,
+                const int run_active_size,
+                int run_y,
+                Span<float> factors,
+                Span<float3> positions) {
+              const int img_x_start = run_active_x;
+              const int img_x_end = run_active_x + run_active_size - 1;
+              const int img_y = run_y;
 
-        /* Compute run position and size. */
-        const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
-        const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
-        int run_size = 0;
-        for (int k = run_begin; k < run_end; k++) {
-          run_size += int(tile_data.pixel_rows[k].num_pixels);
-        }
+              /* Push undo tiles before we edit the pixels. */
+              push_undo_tiles(image_data,
+                              tile_data.tile_number,
+                              *image_buffer,
+                              undo_tile_pushed,
+                              img_x_start,
+                              img_x_end,
+                              img_y);
+              allocate_scratch_tiles(image_data,
+                                     tile_data.tile_number,
+                                     *image_buffer,
+                                     scratch_data_allocated,
+                                     img_x_start,
+                                     img_x_end,
+                                     img_y);
+              tag_modified_tiles(
+                  *image_buffer, scratch_data_modified, img_x_start, img_x_end, img_y);
 
-        /* Resize temporary data to match run size. */
-        tls.factors.resize(run_size);
-        tls.pixel_positions.resize(run_size);
-        tls.distances.resize(run_size);
+              /* Write to the allocated tile buffer */
+              const int tile_img_x_start = run_active_x % SCRATCH_TILE_SIZE;
+              const int tile_img_y = run_y % SCRATCH_TILE_SIZE;
 
-        /* TODO: Use this rather than the TLS entry */
-        const MutableSpan<float> factors = tls.factors;
-        const MutableSpan<float3> positions = tls.pixel_positions;
-        const MutableSpan<float> distances = tls.distances;
+              int tile_x_offset = tile_img_x_start;
+              int remaining_pixels = run_active_size;
+              int run_offset = run_active_begin;
 
-        /* Tracking for active subset of run with nonzero factors. */
-        int run_active_begin = -1;
-        int run_active_end = -1;
-        int tri_skip_start = -1;
-        int tri_row_offset = 0;
+              int slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE - tile_x_offset);
+              for (const int scratch_tile_i :
+                   scratch_tiles_range(image_buffer->x, img_x_start, img_x_end, img_y))
+              {
+                const int tile_start = tile_x_offset + tile_img_y * SCRATCH_TILE_SIZE;
 
-        /* For each triangle pixel row in the run. */
-        for (int k = run_begin; k < run_end; k++) {
-          const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
-          const int tri_row_size = int(tri_row.num_pixels);
+                const Span<float> factor_src = factors.slice(run_offset, slice_size);
+                const MutableSpan<float> factor_dst =
+                    scratch_factor_data[scratch_tile_i].as_mutable_span().slice(tile_start,
+                                                                                slice_size);
+                array_utils::copy(factor_src, factor_dst);
 
-          /* Use pixel to position mapping to compute 3D position. */
-          const int tri_row_x = run_x + tri_row_offset;
-          const int uv_prim = tri_row.uv_primitive_index;
-          const float3x3 &pixel_to_position = pixel_node.uv_primitives.pixel_to_position[uv_prim];
-          const float3 P_delta = pixel_to_position[0];
-          const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
-                                 pixel_to_position[2];
+                const Span<float3> position_src = positions.slice(run_offset, slice_size);
+                const MutableSpan<float3> position_dst =
+                    scratch_position_data[scratch_tile_i].as_mutable_span().slice(tile_start,
+                                                                                  slice_size);
+                array_utils::copy(position_src, position_dst);
 
-          /* Quick bounds check. */
-          if (brush_test[tri_row.uv_primitive_index] &&
-              brush_bounds.intersects_segment(P_start, P_start + P_delta * tri_row_size))
-          {
-            /* Compute brush factors per triangle. */
-            const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
-            const MutableSpan<float3> tri_positions = positions.slice(tri_row_offset,
-                                                                      tri_row_size);
-            const MutableSpan<float> tri_distances = distances.slice(tri_row_offset, tri_row_size);
-
-            tri_factors.fill(1.0f);
-            calc_pixel_row_positions(P_start, P_delta, tri_positions, IndexRange(tri_row_size));
-            calc_brush_distances(
-                ss, tri_positions, eBrushFalloffShape(brush.falloff_shape), tri_distances);
-            filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
-            apply_hardness_to_distances(cache, tri_distances);
-            calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
-            calc_brush_texture_factors(
-                PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
-            scale_factors(tri_factors, cache.bstrength);
-            if (std::holds_alternative<Span<float4>>(mask_buffer)) {
-              calc_stencil_mask_factors<float4>(std::get<Span<float4>>(mask_buffer),
-                                                is_mask_inverted,
-                                                int2(mask_image_buffer->x, mask_image_buffer->y),
-                                                int2(image_buffer->x, image_buffer->y),
-                                                tri_factors,
-                                                tri_row_size,
-                                                tri_row_x,
-                                                run_y);
-            }
-            else if (std::holds_alternative<Span<uchar4>>(mask_buffer)) {
-              calc_stencil_mask_factors<uchar4>(std::get<Span<uchar4>>(mask_buffer),
-                                                is_mask_inverted,
-                                                int2(mask_image_buffer->x, mask_image_buffer->y),
-                                                int2(image_buffer->x, image_buffer->y),
-                                                tri_factors,
-                                                tri_row_size,
-                                                tri_row_x,
-                                                run_y);
-            }
-
-            /* Track which subset of the run has non-zero factors. */
-            int tri_active_begin = -1;
-            int tri_active_end = -1;
-            for (int i = 0; i < tri_row_size; i++) {
-              if (tri_factors[i] != 0.0f) {
-                if (tri_active_begin < 0) {
-                  tri_active_begin = i;
-                }
-                tri_active_end = i;
+                run_offset += slice_size;
+                remaining_pixels -= slice_size;
+                slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE);
+                tile_x_offset = 0;
               }
-            }
-
-            if (tri_active_begin >= 0) {
-              if (run_active_begin < 0) {
-                run_active_begin = tri_row_offset + tri_active_begin;
-              }
-              else if (tri_skip_start >= 0) {
-                factors.slice(tri_skip_start, tri_row_offset - tri_skip_start).fill(0.0f);
-                tri_skip_start = -1;
-              }
-              run_active_end = tri_row_offset + tri_active_end;
-            }
-          }
-          else {
-            /* No intersection, skip this triangle row. */
-            if (run_active_begin >= 0 && tri_skip_start < 0) {
-              tri_skip_start = tri_row_offset;
-            }
-          }
-          tri_row_offset += tri_row_size;
-        }
-
-        if (run_active_begin < 0) {
-          continue;
-        }
-
-        /* Record modified spans. */
-        const int run_active_size = run_active_end - run_active_begin + 1;
-        const int run_active_x = run_x + run_active_begin;
-        tls.modified_spans.append({.x = run_active_x, .y = run_y, .size = run_active_size});
-
-        const int img_x_start = run_active_x;
-        const int img_x_end = run_active_x + run_active_size - 1;
-        const int img_y = run_y;
-
-        /* Push undo tiles before we edit the pixels. */
-        push_undo_tiles(image_data,
-                        tile_data.tile_number,
-                        *image_buffer,
-                        undo_tile_pushed,
-                        img_x_start,
-                        img_x_end,
-                        img_y);
-        allocate_scratch_tiles(image_data,
-                               tile_data.tile_number,
-                               *image_buffer,
-                               scratch_data_allocated,
-                               img_x_start,
-                               img_x_end,
-                               img_y);
-        tag_modified_tiles(*image_buffer, scratch_data_modified, img_x_start, img_x_end, img_y);
-
-        /* Write to the allocated tile buffer */
-        const int tile_img_x_start = run_active_x % SCRATCH_TILE_SIZE;
-        const int tile_img_y = run_y % SCRATCH_TILE_SIZE;
-
-        int tile_x_offset = tile_img_x_start;
-        int remaining_pixels = run_active_size;
-        int run_offset = run_active_begin;
-
-        int slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE - tile_x_offset);
-        for (const int scratch_tile_i :
-             scratch_tiles_range(image_buffer->x, img_x_start, img_x_end, img_y))
-        {
-          const int tile_start = tile_x_offset + tile_img_y * SCRATCH_TILE_SIZE;
-
-          const Span<float> factor_src = factors.slice(run_offset, slice_size);
-          const MutableSpan<float> factor_dst =
-              scratch_factor_data[scratch_tile_i].as_mutable_span().slice(tile_start, slice_size);
-          array_utils::copy(factor_src, factor_dst);
-          array_utils::copy(positions.as_span().slice(run_offset, slice_size),
-                            scratch_position_data[scratch_tile_i].as_mutable_span().slice(
-                                tile_start, slice_size));
-
-          run_offset += slice_size;
-          remaining_pixels -= slice_size;
-          slice_size = math::min(remaining_pixels, SCRATCH_TILE_SIZE);
-          tile_x_offset = 0;
-        }
+            });
       }
     });
 
