@@ -470,7 +470,7 @@ struct BsdfMicrofacetRefract : BsdfClosure::Interface {
   void context_amend(float3 &V, Thickness thickness) final
   {
     if (thickness.value() != 0.0f) {
-      float3 L = dominant_direction(N, V, 1.0f / ior);
+      float3 L = dominant_direction(N, V, 1.0f / ior, perceived_roughness());
       N = -thickness.shape_intersect(N, L).hit_N;
       V = -L;
     }
@@ -479,7 +479,7 @@ struct BsdfMicrofacetRefract : BsdfClosure::Interface {
   Ray ray_amend(float3 V, Ray ray, Thickness thickness) const final
   {
     if (thickness.value() != 0.0f) {
-      float3 L = dominant_direction(N, V, 1.0f / ior);
+      float3 L = dominant_direction(N, V, 1.0f / ior, perceived_roughness());
       ray.origin += thickness.shape_intersect(N, L).hit_P;
     }
     return ray;
@@ -500,11 +500,6 @@ struct BsdfMicrofacetRefract : BsdfClosure::Interface {
     float smoothness = 1.0f - m;
     float fac = smoothness * (sqrt(smoothness) + m);
     return normalize(mix(-N, R, fac));
-  }
-
-  float3 dominant_direction(float3 N, float3 V, float eta) const
-  {
-    return dominant_direction(N, V, eta, perceived_roughness());
   }
 
   float eta(Thickness thickness) const
