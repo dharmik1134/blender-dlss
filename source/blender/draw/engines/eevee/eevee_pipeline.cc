@@ -352,7 +352,7 @@ void Prepass::end_sync()
           SET_FLAG_FROM_TEST(state, !double_sided, DRW_STATE_CULL_BACK);
           SET_FLAG_FROM_TEST(state, write_raycast || write_motion, DRW_STATE_WRITE_COLOR);
           sub->state_set(state);
-          /* Hide-from-raycast sub-passes are drawn on #hide_from_raycast_fb_ without the prepass
+          /* Hide-from-raycast sub-passes are drawn on a frame-buffer without the prepass
            * normal/object-ID attachments, so those are ignored in the transition (see #render). */
           sub->subpass_transition(
               GPU_ATTACHMENT_WRITE,
@@ -370,7 +370,10 @@ void Prepass::end_sync()
   }
 }
 
-void Prepass::render(View &view, gpu::Texture *fb_depth_tx, bool can_raycast)
+void Prepass::render(View &view,
+                     Framebuffer &prepass_hide_from_raycast_fb,
+                     gpu::Texture *fb_depth_tx,
+                     bool can_raycast)
 {
   fb_depth_tx_ = fb_depth_tx;
 
@@ -389,7 +392,7 @@ void Prepass::render(View &view, gpu::Texture *fb_depth_tx, bool can_raycast)
       inst_.uniform_data.pipeline.push_update();
     }
     gpu::FrameBuffer *write_fb = GPU_framebuffer_active_get();
-    GPU_framebuffer_bind(hide_from_raycast_fb_);
+    GPU_framebuffer_bind(prepass_hide_from_raycast_fb);
     inst_.manager->submit(pass_hide_from_raycast_, view);
     if (write_fb != nullptr) {
       GPU_framebuffer_bind(write_fb);
@@ -641,6 +644,7 @@ bool ForwardPipeline::use_colored_transparency() const
 void ForwardPipeline::render(View &view,
                              gpu::Texture *depth_tx,
                              Framebuffer &prepass_fb,
+                             Framebuffer &prepass_hide_from_raycast_fb,
                              Framebuffer &transparent_fb,
                              Framebuffer &combined_fb,
                              int2 extent)
@@ -655,12 +659,8 @@ void ForwardPipeline::render(View &view,
 
   GPU_debug_group_begin("Forward.Opaque");
 
-  prepass_.hide_from_raycast_fb_.ensure(GPU_ATTACHMENT_TEXTURE(depth_tx),
-                                        GPU_ATTACHMENT_NONE,
-                                        GPU_ATTACHMENT_NONE,
-                                        GPU_ATTACHMENT_TEXTURE(inst_.render_buffers.vector_tx));
   prepass_fb.bind();
-  prepass_.render(view, nullptr, true);
+  prepass_.render(view, prepass_hide_from_raycast_fb, nullptr, true);
 
   inst_.hiz_buffer.set_dirty();
   inst_.hiz_buffer.update();
@@ -1089,6 +1089,7 @@ PassMain::Sub *DeferredLayer::material_add(blender::Material *blender_mat, GPUMa
 
 gpu::Texture *DeferredLayer::render(View &render_view,
                                     Framebuffer &prepass_fb,
+                                    Framebuffer &prepass_hide_from_raycast_fb,
                                     Framebuffer &combined_fb,
                                     Framebuffer &gbuffer_fb,
                                     int2 extent,
@@ -1112,15 +1113,11 @@ gpu::Texture *DeferredLayer::render(View &render_view,
     inst_.hiz_buffer.update();
   }
 
-  prepass_.hide_from_raycast_fb_.ensure(GPU_ATTACHMENT_TEXTURE(rb.depth_tx),
-                                        GPU_ATTACHMENT_NONE,
-                                        GPU_ATTACHMENT_NONE,
-                                        GPU_ATTACHMENT_TEXTURE(rb.vector_tx));
   GPU_framebuffer_bind(prepass_fb);
   /* Clear stencil buffer so that prepass can tag it. Then draw a full-screen triangle that will
    * clear AOVs for all the pixels touched by this layer. */
   GPU_framebuffer_clear_stencil(prepass_fb, 0xFFu);
-  prepass_.render(render_view, rb.depth_tx, true);
+  prepass_.render(render_view, prepass_hide_from_raycast_fb, rb.depth_tx, true);
   if (!clear_aovs_ps_.is_empty()) {
     inst_.manager->submit(clear_aovs_ps_);
   }
@@ -1277,6 +1274,7 @@ PassMain::Sub *DeferredPipeline::material_add(blender::Material *blender_mat, GP
 void DeferredPipeline::render(View & /*main_view*/,
                               View &render_view,
                               Framebuffer &prepass_fb,
+                              Framebuffer &prepass_hide_from_raycast_fb,
                               Framebuffer &combined_fb,
                               Framebuffer &gbuffer_fb,
                               int2 extent,
@@ -1288,6 +1286,7 @@ void DeferredPipeline::render(View & /*main_view*/,
   GPU_debug_group_begin("Deferred.Opaque");
   feedback_tx = opaque_layer_.render(render_view,
                                      prepass_fb,
+                                     prepass_hide_from_raycast_fb,
                                      combined_fb,
                                      gbuffer_fb,
                                      extent,
@@ -1298,6 +1297,7 @@ void DeferredPipeline::render(View & /*main_view*/,
   GPU_debug_group_begin("Deferred.Refract");
   feedback_tx = refraction_layer_.render(render_view,
                                          prepass_fb,
+                                         prepass_hide_from_raycast_fb,
                                          combined_fb,
                                          gbuffer_fb,
                                          extent,
@@ -1588,6 +1588,7 @@ PassMain::Sub *DeferredProbePipeline::material_add(blender::Material *blender_ma
 
 void DeferredProbePipeline::render(View &view,
                                    Framebuffer &prepass_fb,
+                                   Framebuffer &prepass_hide_from_raycast_fb,
                                    Framebuffer &combined_fb,
                                    Framebuffer &gbuffer_fb,
                                    int2 extent)
@@ -1596,15 +1597,11 @@ void DeferredProbePipeline::render(View &view,
 
   opaque_layer_.radiance_behind_tx_ = dummy_black;
 
-  opaque_layer_.prepass_.hide_from_raycast_fb_.ensure(
-      GPU_ATTACHMENT_TEXTURE(inst_.render_buffers.depth_tx),
-      GPU_ATTACHMENT_NONE,
-      GPU_ATTACHMENT_NONE,
-      GPU_ATTACHMENT_NONE);
   prepass_fb.bind();
   prepass_fb.clear_depth(inst_.film.depth.clear_value);
   prepass_fb.clear_color(float4(0.0f));
-  opaque_layer_.prepass_.render(view, inst_.render_buffers.depth_tx, true);
+  opaque_layer_.prepass_.render(
+      view, prepass_hide_from_raycast_fb, inst_.render_buffers.depth_tx, true);
 
   inst_.hiz_buffer.set_source(&inst_.render_buffers.depth_tx);
   inst_.hiz_buffer.update();
@@ -1694,6 +1691,7 @@ PassMain::Sub *PlanarProbePipeline::material_add(blender::Material *blender_mat,
 void PlanarProbePipeline::render(View &view,
                                  gpu::Texture *depth_layer_tx,
                                  Framebuffer &prepass_fb,
+                                 Framebuffer &prepass_hide_from_raycast_fb,
                                  Framebuffer &gbuffer_fb,
                                  Framebuffer &combined_fb,
                                  int2 extent)
@@ -1706,12 +1704,8 @@ void PlanarProbePipeline::render(View &view,
   inst_.uniform_data.pipeline.push_update();
 
   GPU_framebuffer_bind(prepass_fb);
-  prepass_.hide_from_raycast_fb_.ensure(GPU_ATTACHMENT_TEXTURE(depth_layer_tx),
-                                        GPU_ATTACHMENT_NONE,
-                                        GPU_ATTACHMENT_NONE,
-                                        GPU_ATTACHMENT_NONE);
   GPU_framebuffer_clear_depth(prepass_fb, inst_.film.depth.clear_value);
-  prepass_.render(view, depth_layer_tx, true);
+  prepass_.render(view, prepass_hide_from_raycast_fb, depth_layer_tx, true);
 
   /* TODO(fclem): This is the only place where we use the layer source to HiZ.
    * This is because the texture layer view is still a layer texture. */

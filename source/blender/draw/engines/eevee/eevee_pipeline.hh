@@ -148,7 +148,6 @@ class Prepass {
   Instance &inst_;
 
   PassMain pass_{"Prepass"};
-  /* Sub-passes for objects hidden from raycast, drawn on #hide_from_raycast_fb_ (see #render). */
   PassMain pass_hide_from_raycast_{"Prepass.HideFromRaycast"};
 
   PassMain::Sub *subs_[2 /*hide from raycast*/][2 /*double sided*/][2 /*moving*/][2 /*write id*/] =
@@ -169,10 +168,6 @@ class Prepass {
   gpu::Texture *fb_depth_tx_;
 
  public:
-  /** Frame-buffer for #pass_hide_from_raycast_, without the prepass normal/object-ID
-   * attachments (see #render). */
-  Framebuffer hide_from_raycast_fb_{"prepass.hide_from_raycast_fb"};
-
   Prepass(Instance &inst) : inst_(inst) {};
 
   void init(DRWState extra_state = DRW_STATE_NO_DRAW,
@@ -187,7 +182,10 @@ class Prepass {
 
   void end_sync();
 
-  void render(View &view, gpu::Texture *fb_depth_tx, bool can_raycast);
+  void render(View &view,
+              Framebuffer &prepass_hide_from_raycast_fb,
+              gpu::Texture *fb_depth_tx,
+              bool can_raycast);
 };
 
 /** \} */
@@ -265,6 +263,7 @@ class ForwardPipeline {
   void render(View &view,
               gpu::Texture *depth_tx,
               Framebuffer &prepass_fb,
+              Framebuffer &prepass_hide_from_raycast_fb,
               Framebuffer &transparent_fb,
               Framebuffer &combined_fb,
               int2 extent);
@@ -446,6 +445,7 @@ class DeferredLayer : DeferredLayerBase {
   /* Returns the radiance buffer to feed the next layer. */
   gpu::Texture *render(View &render_view,
                        Framebuffer &prepass_fb,
+                       Framebuffer &prepass_hide_from_raycast_fb,
                        Framebuffer &combined_fb,
                        Framebuffer &gbuffer_fb,
                        int2 extent,
@@ -481,6 +481,7 @@ class DeferredPipeline {
   void render(View &main_view,
               View &render_view,
               Framebuffer &prepass_fb,
+              Framebuffer &prepass_hide_from_raycast_fb,
               Framebuffer &combined_fb,
               Framebuffer &gbuffer_fb,
               int2 extent,
@@ -663,6 +664,7 @@ class DeferredProbePipeline {
 
   void render(View &view,
               Framebuffer &prepass_fb,
+              Framebuffer &prepass_hide_from_raycast_fb,
               Framebuffer &combined_fb,
               Framebuffer &gbuffer_fb,
               int2 extent);
@@ -721,7 +723,8 @@ class PlanarProbePipeline : DeferredLayerBase {
   void render(View &view,
               gpu::Texture *depth_layer_tx,
               Framebuffer &prepass_fb,
-              Framebuffer &gbuffer,
+              Framebuffer &prepass_hide_from_raycast_fb,
+              Framebuffer &gbuffer_fb,
               Framebuffer &combined_fb,
               int2 extent);
 };
