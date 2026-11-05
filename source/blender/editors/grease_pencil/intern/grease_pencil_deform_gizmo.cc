@@ -67,6 +67,8 @@ static const EnumPropertyItem prop_deform_modes[] = {
 constexpr float gizmo_scale_basis_grid = 0.06f;
 constexpr float gizmo_scale_basis_perspective = 0.10f;
 
+constexpr bool transform_matrix_with_points = false;
+
 static bool deform_gizmo_poll(const bContext *C, wmGizmoGroupType *gzgt)
 {
   if (!ED_gizmo_poll_or_unlink_delayed_from_tool(C, gzgt)) {
@@ -965,6 +967,11 @@ static void deform_gizmo_draw_prepare(const bContext *C, wmGizmoGroup *gzgroup)
     }
 
     if (is_moved) {
+      if (!transform_matrix_with_points) {
+        recompute_gizmo_plane(C, gzgroup);
+        return;
+      }
+
       if (deform_group->triangle_point_indices[0] == -1 ||
           deform_group->triangle_point_indices[1] == -1 ||
           deform_group->triangle_point_indices[2] == -1)
