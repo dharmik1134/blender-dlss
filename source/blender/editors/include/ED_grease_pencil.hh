@@ -20,7 +20,6 @@
 #include "ED_select_utils.hh"
 
 #include "WM_api.hh"
-#include <cfloat>
 
 namespace blender {
 
