@@ -78,7 +78,8 @@ void StrengthOperation::on_stroke_extended(const bContext &C, const InputSample 
                                                               params.multi_frame_falloff);
                 /* Brush influence mapped to opacity by a factor of 0.125. */
                 const float delta_opacity = (invert ? -influence : influence) * 0.125f;
-                /* Note: Opacity is not clamped for single shape keys, clamping is applied to at the end. */
+                /* Note: Opacity is not clamped for individual shape keys, clamping is applied at
+                 * the end. */
                 const float new_opacity = opacity + delta_opacity;
                 changed.store(true, std::memory_order_relaxed);
                 if (new_opacity != opacity) {
