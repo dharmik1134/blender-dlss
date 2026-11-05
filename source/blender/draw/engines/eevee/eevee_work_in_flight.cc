@@ -37,6 +37,7 @@ void WorkInFlight::reset()
   work_to_query_index_map_.resize(num_in_flight_start_);
   work_to_query_index_map_.fill(-1);
   work_index_ = 0;
+  next_new_query_index_ = 0;
 }
 
 void WorkInFlight::begin_work()
@@ -47,20 +48,22 @@ void WorkInFlight::begin_work()
     uint64_t time_before_wait = GPU_timestamp_query_pool_get_host_now(query_pool_);
     GPU_timestamp_query_pool_read_sync(
         query_pool_, uint32_t(query_index * 2), 2, timestamps_begin_end);
-    uint64_t time_execute_start = GPU_timestamp_query_pool_convert_device_to_host_domain(
-        query_pool_, timestamps_begin_end[0]);
-    if (time_before_wait > time_execute_start &&
+    uint64_t time_execute_end = GPU_timestamp_query_pool_convert_device_to_host_domain(
+        query_pool_, timestamps_begin_end[1]);
+    if (time_execute_end > time_before_wait &&
         uint32_t(work_to_query_index_map_.size()) < num_in_flight_max_)
     {
       /* Increase amount of work in flight. */
-      work_to_query_index_map_.insert(work_index_, -1);
-      std::string message = fmt::format("Increased work in flight to {}",
-                                        work_to_query_index_map_.size());
+      double time_diff_ms = double(time_execute_end - time_before_wait) * 1e-6;
+      work_to_query_index_map_.insert(work_index_ + 1, -1);
+      std::string message = fmt::format("Increased work in flight to {} (delta {:.1f} ms)",
+                                        work_to_query_index_map_.size(),
+                                        time_diff_ms);
       CLOG_INFO(&LOG, message.c_str());
     }
   }
   else {
-    query_index = next_new_query_index++;
+    query_index = next_new_query_index_++;
     work_to_query_index_map_[work_index_] = query_index;
   }
   GPU_timestamp_query_pool_write(query_pool_, uint32_t(query_index * 2));

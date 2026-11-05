@@ -24,7 +24,7 @@ namespace blender::eevee {
 class WorkInFlight {
   uint32_t num_in_flight_max_, num_in_flight_start_;
   size_t work_index_ = 0;
-  int next_new_query_index = 0;
+  int next_new_query_index_ = 0;
   Vector<int> work_to_query_index_map_;
   gpu::TimestampQueryPool *query_pool_;
 
