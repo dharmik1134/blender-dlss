@@ -1641,6 +1641,7 @@ void button_anim_paste_driver(bContext *C);
  */
 bool button_anim_expression_get(Button *but, char *str, size_t str_maxncpy);
 bool button_anim_expression_set(Button *but, const char *str);
+bool button_anim_check_if_driven(Button *but);
 /**
  * Create new expression for button (i.e. a "scripted driver"), if it can be created.
  */

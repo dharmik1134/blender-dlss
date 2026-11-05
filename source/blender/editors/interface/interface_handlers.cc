@@ -6421,7 +6421,9 @@ static int do_but_NUM(
                           snap,
                           fac))
       {
-        numedit_apply(C, block, but, data);
+        if (!button_anim_check_if_driven(but)) {
+          numedit_apply(C, block, but, data);
+        }
       }
 #ifdef USE_DRAG_MULTINUM
       else if (data->multi_data.has_mbuts) {
