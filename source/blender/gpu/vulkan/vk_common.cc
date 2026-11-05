@@ -884,7 +884,7 @@ VkImageUsageFlags vk_image_usage_supported_by_format(const VkFormat format)
     usage |= VK_IMAGE_USAGE_STORAGE_BIT;
   }
   if (features & VK_FORMAT_FEATURE_2_COLOR_ATTACHMENT_BIT) {
-    usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_INPUT_ATTACHMENT_BIT;
   }
   if (features & VK_FORMAT_FEATURE_2_DEPTH_STENCIL_ATTACHMENT_BIT) {
     usage |= VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
