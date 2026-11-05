@@ -47,12 +47,30 @@ struct ImageData : NonCopyable {
   /** Per seam tile modified state, to only do seam bleeding where needed. */
   Map<bke::image::TileNumber, Array<bool>> seam_tile_modified = {};
 
+  /** Intermediate storage helper to allow creating scratch tiles in parallel. */
   Mutex scratch_mutex;
   Map<bke::image::TileNumber, Array<uint32_t>> scratch_data_allocated = {};
+
+  /**
+   * Intermediate tracking for tiles that have been modified to perform final blending without
+   * needing to refer to the BVH nodes being processed.
+   */
   Map<bke::image::TileNumber, Array<bool>> scratch_data_modified = {};
+
+  /**
+   * Intermediate storage of color / factor data when it cannot be blended with the image as the
+   * pixel is processed.
+   *
+   * Stored as 64x64 contiguous tiles.
+   */
   Map<bke::image::TileNumber, Vector<Vector<float4>, 0>> scratch_color_data = {};
   Map<bke::image::TileNumber, Vector<Vector<float>, 0>> scratch_factor_data = {};
-  /** Position of every pixel with a non-zero factor in #scratch_factor_data. */
+
+  /**
+   * Position of every pixel with a non-zero factor in #scratch_factor_data.
+   *
+   * Needed because border extension pixels cannot easily map to their original location.
+   */
   Map<bke::image::TileNumber, Vector<Vector<float3>, 0>> scratch_position_data = {};
 
   ~ImageData();
