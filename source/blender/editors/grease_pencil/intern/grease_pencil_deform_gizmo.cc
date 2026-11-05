@@ -172,7 +172,7 @@ static std::optional<float3x3> compute_homography_matrix(const DeformGizmoGroup 
 
 static void update_triangle_data(DeformGizmoGroup *deform_group)
 {
-  const Vector<MutableDrawingInfo> drawings = deform_group->drawings;
+  const Vector<MutableDrawingInfo> &drawings = deform_group->drawings;
 
   for (const int i : IndexRange(3)) {
     const int point_i = deform_group->triangle_point_indices[i];
@@ -259,11 +259,11 @@ static void update_positions_transform(DeformGizmoGroup *deform_group)
 
 static void update_positions_prespective(DeformGizmoGroup *deform_group)
 {
-  const Vector<MutableDrawingInfo> drawings = deform_group->drawings;
+  const Vector<MutableDrawingInfo> &drawings = deform_group->drawings;
   const Vector<float4x4> &layer_to_worlds = deform_group->layer_to_worlds;
-  const Vector<IndexMask> selections = deform_group->selections;
-  const Vector<IndexMask> selections_left = deform_group->selections_left;
-  const Vector<IndexMask> selections_right = deform_group->selections_right;
+  const Vector<IndexMask> &selections = deform_group->selections;
+  const Vector<IndexMask> &selections_left = deform_group->selections_left;
+  const Vector<IndexMask> &selections_right = deform_group->selections_right;
   const Vector<Array<float3>> &src_positions = deform_group->src_positions;
   const Vector<Array<float3>> &src_positions_left = deform_group->src_positions_left;
   const Vector<Array<float3>> &src_positions_right = deform_group->src_positions_right;
@@ -287,8 +287,8 @@ static void update_positions_prespective(DeformGizmoGroup *deform_group)
     const float4x4 &layer_to_world = layer_to_worlds[drawing_i];
     const MutableDrawingInfo &info = drawings[drawing_i];
     const IndexMask &selected_points = selections[drawing_i];
-    const IndexMask &selected_points_left = selections[drawing_i];
-    const IndexMask &selected_points_right = selections[drawing_i];
+    const IndexMask &selected_points_left = selections_left[drawing_i];
+    const IndexMask &selected_points_right = selections_right[drawing_i];
     const Span<float3> src_positions_i = src_positions[drawing_i];
     const Span<float3> src_positions_left_i = src_positions_left[drawing_i];
     const Span<float3> src_positions_right_i = src_positions_right[drawing_i];
@@ -353,11 +353,11 @@ static void update_positions_prespective(DeformGizmoGroup *deform_group)
 
 static void update_positions_grid(DeformGizmoGroup *deform_group)
 {
-  const Vector<MutableDrawingInfo> drawings = deform_group->drawings;
+  const Vector<MutableDrawingInfo> &drawings = deform_group->drawings;
   const Vector<float4x4> &layer_to_worlds = deform_group->layer_to_worlds;
-  const Vector<IndexMask> selections = deform_group->selections;
-  const Vector<IndexMask> selections_left = deform_group->selections_left;
-  const Vector<IndexMask> selections_right = deform_group->selections_right;
+  const Vector<IndexMask> &selections = deform_group->selections;
+  const Vector<IndexMask> &selections_left = deform_group->selections_left;
+  const Vector<IndexMask> &selections_right = deform_group->selections_right;
   const Vector<Array<float3>> &src_positions = deform_group->src_positions;
   const Vector<Array<float3>> &src_positions_left = deform_group->src_positions_left;
   const Vector<Array<float3>> &src_positions_right = deform_group->src_positions_right;
@@ -866,8 +866,8 @@ static bool should_recompute(const bContext *C, wmGizmoGroup *gzgroup)
     return true;
   }
 
-  const Vector<MutableDrawingInfo> drawings = deform_group->drawings;
-  const Vector<IndexMask> selections = deform_group->selections;
+  const Vector<MutableDrawingInfo> &drawings = deform_group->drawings;
+  const Vector<IndexMask> &selections = deform_group->selections;
 
   Object *object = CTX_data_active_object(C);
 
@@ -935,7 +935,7 @@ static void deform_gizmo_draw_prepare(const bContext *C, wmGizmoGroup *gzgroup)
     recompute_gizmo_plane(C, gzgroup);
   }
   else {
-    const Vector<MutableDrawingInfo> drawings = deform_group->drawings;
+    const Vector<MutableDrawingInfo> &drawings = deform_group->drawings;
 
     float3x3 triangle_current_positions;
 
