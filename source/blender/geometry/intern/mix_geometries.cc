@@ -71,7 +71,34 @@ template<typename T> static void mix(MutableSpan<T> a, const VArray<T> &b, const
 
 static void mix(GMutableSpan a, const GVArray &b, const float factor)
 {
-  bke::attribute_math::to_static_type(a.type(), [&]<typename T>() {
+  const CPPType &type = a.type();
+  if (type.is<bke::GeometrySet>()) {
+    MutableSpan<bke::GeometrySet> a_geometries = a.typed<bke::GeometrySet>();
+    const VArraySpan<bke::GeometrySet> b_geometries = b.typed<bke::GeometrySet>();
+    for (const int64_t i : a_geometries.index_range()) {
+      mix_geometries(a_geometries[i], b_geometries[i], factor);
+    }
+    return;
+  }
+  if (type.is<nodes::BundlePtr>()) {
+    MutableSpan<nodes::BundlePtr> a_bundles = a.typed<nodes::BundlePtr>();
+    const VArraySpan<nodes::BundlePtr> b_bundles = b.typed<nodes::BundlePtr>();
+    for (const int64_t i : a_bundles.index_range()) {
+      if (a_bundles[i] && b_bundles[i]) {
+        mix_bundles(a_bundles[i].ensure_mutable_inplace(), *b_bundles[i], factor);
+      }
+    }
+    return;
+  }
+  if (type.is<bke::SocketValueVariant>()) {
+    MutableSpan<bke::SocketValueVariant> a_values = a.typed<bke::SocketValueVariant>();
+    const VArraySpan<bke::SocketValueVariant> b_values = b.typed<bke::SocketValueVariant>();
+    for (const int64_t i : a_values.index_range()) {
+      mix_socket_values(a_values[i], b_values[i], factor);
+    }
+    return;
+  }
+  bke::attribute_math::to_static_type(type, [&]<typename T>() {
     if constexpr (!std::is_same_v<T, std::string>) {
       mix(a.typed<T>(), b.typed<T>(), factor);
     }
@@ -174,22 +201,9 @@ static void mix_socket_values_same_type(bke::SocketValueVariant &a,
     if (!a_ptr || !b_ptr) {
       return;
     }
-    if (a_ptr.is_type<bke::GeometrySet>()) {
-      mix_geometries(*a_ptr.get<bke::GeometrySet>(), *b_ptr.get<bke::GeometrySet>(), factor);
-    }
-    else if (a_ptr.is_type<nodes::BundlePtr>()) {
-      nodes::BundlePtr &a_bundle_ptr = *a_ptr.get<nodes::BundlePtr>();
-      const nodes::BundlePtr &b_bundle_ptr = *b_ptr.get<nodes::BundlePtr>();
-      if (!a_bundle_ptr || !b_bundle_ptr) {
-        return;
-      }
-      mix_bundles(a_bundle_ptr.ensure_mutable_inplace(), *b_bundle_ptr, factor);
-    }
-    else {
-      mix(GMutableSpan(a_ptr.type(), a_ptr.get(), 1),
-          GVArray::from_single_ref(*b_ptr.type(), 1, b_ptr.get()),
-          factor);
-    }
+    mix(GMutableSpan(a_ptr.type(), a_ptr.get(), 1),
+        GVArray::from_single_ref(*b_ptr.type(), 1, b_ptr.get()),
+        factor);
   }
   else if (a.is_list() && b.is_list()) {
     const nodes::GListPtr &a_list_ref = *a.get_if<nodes::GListPtr>();
@@ -229,10 +243,7 @@ void mix_socket_values(bke::SocketValueVariant &a,
 {
   if (a.is_list()) {
     if (const nodes::GListPtr &a_list = *a.get_if<nodes::GListPtr>()) {
-      /* These can be baked in lists, but can't be mixed element-wise. */
-      if (a_list->cpp_type()
-              .is_any<std::string, bke::GeometrySet, nodes::BundlePtr, bke::SocketValueVariant>())
-      {
+      if (a_list->cpp_type().is<std::string>()) {
         return;
       }
     }
