@@ -585,6 +585,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
   const float2 r = 2 * w1;
   const float2 a = floor(uv - r + 1.0f);
   const float2 d = ceil(r / 16.0f);
+  const int components = unsigned(s.components);
   /* precompute the horizontal filter so it can be reused */
   Fentry xfilter[33];
   float divx = 0.0f;
@@ -594,24 +595,74 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
     divx += wt;
     const int xi = wrap_coord(x + uv.x + 0.5f, s.width, s.wrap_u);
     if (xi >= 0)
-      xfilter[nx++] = {xi * s.components, wt};
+      xfilter[nx++] = {xi * components, wt};
   }
-  F4 sum = F4ZERO();
   float div = 0.0f;
-  for (float y = a.y - uv.y; y < r.y; y += d.y) {
-    float wt = weight<sampler>(abs(y / w1.y));
-    div += wt;
-    const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
-    if (yi >= 0) {
-      const float *p = s.buffer + s.width * s.components * yi;
-      F4 sumx = F4ZERO();
-      for (int j = 0; j < nx; j++)
-        sumx = F4MADD(F4P(p + xfilter[j].x), xfilter[j].y, sumx);
-      sum = F4MADD(sumx, wt, sum);
+  if (components > 3) {
+    F4 sum = F4ZERO();
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = weight<sampler>(abs(y / w1.y));
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        F4 sumx = F4ZERO();
+        for (int j = 0; j < nx; j++)
+          sumx = F4MADD(F4P(p + xfilter[j].x), xfilter[j].y, sumx);
+        sum = F4MADD(sumx, wt, sum);
+      }
     }
+    sum = F4DIV(sum, div * divx);
+    return F4V(sum);
   }
-  sum = F4DIV(sum, div * divx);
-  return F4V(sum);
+  else if (components == 3) {
+    float3 sum(0.0f);
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = weight<sampler>(abs(y / w1.y));
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        float3 sumx(0.0f);
+        for (int j = 0; j < nx; j++)
+          sumx += *(float3 *)(p + xfilter[j].x) * xfilter[j].y;
+        sum += sumx * wt;
+      }
+    }
+    return float4(sum / (div * divx), 1.0f);
+  }
+  else if (components == 2) {
+    float2 sum(0.0f);
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = weight<sampler>(abs(y / w1.y));
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        float2 sumx(0.0f);
+        for (int j = 0; j < nx; j++)
+          sumx += *(float2 *)(p + xfilter[j].x) * xfilter[j].y;
+        sum += sumx * wt;
+      }
+    }
+    return float4(sum / (div * divx), 0.0f, 1.0f);
+  }
+  else {
+    float sum = 0.0f;
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = weight<sampler>(abs(y / w1.y));
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        float sumx = 0.0f;
+        for (int j = 0; j < nx; j++)
+          sumx += p[xfilter[j].x] * xfilter[j].y;
+        sum += sumx * wt;
+      }
+    }
+    return float4(sum / (div * divx), 0.0f, 0.0f, 1.0f);
+  }
 }
 
 /* The Box filter is integrated with the pixel area as otherwise the aliasing is too visible.
@@ -622,6 +673,7 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
   const float2 r = max((wh + 1.0f) / 2.0f, 1.0f);
   const float2 a = floor(uv - r + 1.0f);
   const float2 d = ceil(r / 8.0f);
+  const int components = s.components;
   /* precompute the horizontal filter so it can be reused */
   Fentry xfilter[33];
   float divx = 0.0f;
@@ -631,25 +683,74 @@ template<> float4 sample_rect<Sampler::Box>(const Sampler2D &s, const float2 &uv
     divx += wt;
     const int x1 = wrap_coord(x + uv.x + 0.5f, s.width, s.wrap_u);
     if (x1 >= 0)
-      xfilter[nx++] = {x1 * s.components, wt};
+      xfilter[nx++] = {x1 * components, wt};
   }
-  F4 sum = F4ZERO();
   float div = 0.0f;
-  for (float y = a.y - uv.y; y < r.y; y += d.y) {
-    float wt = min(r.y - abs(y), 1.0f);
-    div += wt;
-    const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
-    if (yi >= 0) {
-      const float *p = s.buffer + s.width * s.components * yi;
-      F4 sumx = F4ZERO();
-      for (int j = 0; j < nx; j++) {
-        sumx = F4MADD(F4P(p + xfilter[j].x), xfilter[j].y, sumx);
+  if (components > 3) {
+    F4 sum = F4ZERO();
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = min(r.y - abs(y), 1.0f);
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        F4 sumx = F4ZERO();
+        for (int j = 0; j < nx; j++)
+          sumx = F4MADD(F4P(p + xfilter[j].x), xfilter[j].y, sumx);
+        sum = F4MADD(sumx, wt, sum);
       }
-      sum = F4MADD(sumx, wt, sum);
     }
+    sum = F4DIV(sum, div * divx);
+    return F4V(sum);
   }
-  sum = F4DIV(sum, div * divx);
-  return F4V(sum);
+  else if (components == 3) {
+    float3 sum(0.0f);
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = min(r.y - abs(y), 1.0f);
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        float3 sumx(0.0f);
+        for (int j = 0; j < nx; j++)
+          sumx += *(float3 *)(p + xfilter[j].x) * xfilter[j].y;
+        sum += sumx * wt;
+      }
+    }
+    return float4(sum / (div * divx), 1.0f);
+  }
+  else if (components == 2) {
+    float2 sum(0.0f);
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = min(r.y - abs(y), 1.0f);
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        float2 sumx(0.0f);
+        for (int j = 0; j < nx; j++)
+          sumx += *(float2 *)(p + xfilter[j].x) * xfilter[j].y;
+        sum += sumx * wt;
+      }
+    }
+    return float4(sum / (div * divx), 0.0f, 1.0f);
+  }
+  else {
+    float sum = 0.0f;
+    for (float y = a.y - uv.y; y < r.y; y += d.y) {
+      float wt = min(r.y - abs(y), 1.0f);
+      div += wt;
+      const int yi = wrap_coord(y + uv.y + 0.5f, s.height, s.wrap_v);
+      if (yi >= 0) {
+        const float *p = s.buffer + s.width * components * yi;
+        float sumx = 0.0f;
+        for (int j = 0; j < nx; j++)
+          sumx += p[xfilter[j].x] * xfilter[j].y;
+        sum += sumx * wt;
+      }
+    }
+    return float4(sum / (div * divx), 0.0f, 0.0f, 1.0f);
+  }
 }
 
 template<> float weight<Sampler::Bspline>(float x)
