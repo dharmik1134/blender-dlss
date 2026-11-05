@@ -2342,28 +2342,4 @@ MutableClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_scr
       });
 }
 
-const MutableClosestGreasePencil find_closest_editable_greasepencil_object(
-    const ViewContext &vc, const Span<Base *> bases, const int2 &mval)
-{
-  return threading::parallel_reduce(
-      bases.index_range(),
-      1L,
-      MutableClosestGreasePencil(),
-      [&](const IndexRange range, const MutableClosestGreasePencil &init) {
-        MutableClosestGreasePencil new_closest = init;
-        for (Base *base : bases.slice(range)) {
-          Object &gp_ob = *base->object;
-          GreasePencil &gp_id = *id_cast<GreasePencil *>(gp_ob.data);
-          new_closest.greasepencil_object = &gp_ob;
-          new_closest.greasepencil_id = &gp_id;
-          new_closest.drawing = find_closest_editable_greasepencil_drawing_screen_space(
-              vc, &gp_ob, mval, nullptr, bke::AttrDomain::Curve);
-        }
-        return new_closest;
-      },
-      [](const MutableClosestGreasePencil &a, const MutableClosestGreasePencil &b) {
-        return (a.drawing.distance_sq < b.drawing.distance_sq) ? a : b;
-      });
-}
-
 }  // namespace blender::ed::greasepencil

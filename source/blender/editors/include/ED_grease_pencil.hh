@@ -238,15 +238,6 @@ MutableClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_scr
     char const *vertex_group_name,
     bke::AttrDomain domain);
 
-struct MutableClosestGreasePencil {
-  Object *greasepencil_object = nullptr;
-  GreasePencil *greasepencil_id = nullptr;
-  MutableClosestGreasePencilDrawing drawing;
-};
-
-const MutableClosestGreasePencil find_closest_editable_greasepencil_object(
-    const ViewContext &vc, const Span<Base *> bases, const int2 &mval);
-
 void set_selected_frames_type(bke::greasepencil::Layer &layer,
                               const eBezTriple_KeyframeType key_type);
 
