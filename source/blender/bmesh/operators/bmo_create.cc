@@ -13,6 +13,7 @@
 #include "BLI_listbase.hh"
 
 #include "bmesh.hh"
+#include "bmesh_tools.hh"
 
 #include "intern/bmesh_operators_private.hh" /* own include */
 
@@ -66,6 +67,22 @@ void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
       BMO_slot_buffer_from_enabled_flag(bm, op, op->slots_out, "edges.out", BM_EDGE, ELE_OUT);
     }
     return;
+  }
+
+  /* --- Support for Fence Select ---
+   * Fenced faces are dissolved with any selected faces in the dissolve step below.
+   * Edgenet fill would build a face over the fence of a two-face shell, so those fence
+   * edges are hidden from it.
+   */
+  FenceSelection fence;
+  if (tote) {
+    Array<BMEdge *> edges(tote);
+    BMO_iter_as_array(
+        op->slots_in, "geom", BM_EDGE, reinterpret_cast<void **>(edges.data()), tote);
+    fence = BM_mesh_fence_select(edges);
+    for (BMEdge *edge : fence.shell_fence_edges) {
+      BMO_edge_flag_disable(bm, edge, ELE_NEW);
+    }
   }
 
   /* --- Support for Special Case ---
@@ -172,6 +189,18 @@ void bmo_contextual_create_exec(BMesh *bm, BMOperator *op)
 
   /* -------------------------------------------------------------------- */
   /* Dissolve Face */
+
+  /* Unhide fence edges along shells that were hidden from edgenet fill.*/
+  for (BMEdge *edge : fence.shell_fence_edges) {
+    BMO_edge_flag_enable(bm, edge, ELE_NEW);
+  }
+
+  /* Select faces that are "fenced" in by closed loops. */
+  for (BMFace *face : fence.fenced_faces) {
+    BMO_face_flag_enable(bm, face, ELE_NEW);
+    totf++;
+  }
+
   if (totf != 0) { /* should be (totf > 1)... see below */
     /* NOTE: allow this to run on single faces so running on a single face
      * won't go on to create a face, treating them as random */

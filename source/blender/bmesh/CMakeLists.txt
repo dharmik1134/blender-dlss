@@ -141,6 +141,8 @@ set(SRC
   tools/bmesh_edgenet.hh
   tools/bmesh_edgesplit.cc
   tools/bmesh_edgesplit.hh
+  tools/bmesh_fence_select.cc
+  tools/bmesh_fence_select.hh
   tools/bmesh_intersect.cc
   tools/bmesh_intersect.hh
   tools/bmesh_intersect_edges.cc

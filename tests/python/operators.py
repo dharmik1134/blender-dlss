@@ -245,6 +245,116 @@ def main():
             "expectedCubeEdgeFaceAddEdge",
             [OperatorSpecEditMode("edge_face_add", {}, "VERT", {4, 5})],
         ),
+        SpecMeshTest(
+            "FenceSelectSimplePair",
+            "testFenceSelectSimplePair",
+            "expectedFenceSelectSimplePair",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {7, 6, 13, 5, 4, 12})],
+        ),
+
+        SpecMeshTest(
+            "FenceSelectIsolatedPair",
+            "testFenceSelectIsolatedPair",
+            "expectedFenceSelectIsolatedPair",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {0, 4, 3, 2, 5, 1})],
+        ),
+        SpecMeshTest(
+            "FenceSelectStripOpen",
+            "testFenceSelectStripOpen",
+            "expectedFenceSelectStripOpen",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {8, 7, 2, 1, 6, 11})],
+        ),
+        SpecMeshTest(
+            "FenceSelectSharedWall",
+            "testFenceSelectSharedWall",
+            "expectedFenceSelectSharedWall",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {33, 35, 30, 31, 26, 25, 3, 18, 5, 14, 29})],
+        ),
+        SpecMeshTest(
+            "FenceSelectMixed",
+            "testFenceSelectMixed",
+            "expectedFenceSelectMixed",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {33, 35, 30, 31, 26, 25, 3, 18, 5, 14, 29, 17})],
+        ),
+        SpecMeshTest(
+            "FenceSelectWire",
+            "testFenceSelectWire",
+            "expectedFenceSelectWire",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {12, 7, 6, 13, 5, 4, 19, 18, 20, 17})],
+        ),
+        SpecMeshTest(
+            "FenceSelectAnnulus",
+            "testFenceSelectAnnulus",
+            "expectedFenceSelectAnnulus",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {7, 15, 13, 4, 5, 18, 12, 22})],
+        ),
+        SpecMeshTest(
+            "FenceSelectAnnulusPatch",
+            "testFenceSelectAnnulusPatch",
+            "expectedFenceSelectAnnulusPatch",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {
+                11, 19, 17, 8, 9, 22, 16, 26, 31, 33, 30, 32,
+                2, 1, 35, 3, 34, 0
+            })],
+        ),
+        SpecMeshTest(
+            "FenceSelectAnnulusFull",
+            "testFenceSelectAnnulusFull",
+            "expectedFenceSelectAnnulusFull",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {
+                11, 19, 17, 8, 9, 22, 16, 26, 31, 33, 30, 32,
+                2, 1, 35, 3, 34, 0, 28, 29
+            })],
+        ),
+        SpecMeshTest(
+            "FenceSelectIsolatedHole",
+            "testFenceSelectIsolatedHole",
+            "expectedFenceSelectIsolatedHole",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {22, 9, 31, 28, 42, 41, 45, 43, 44, 40})],
+        ),
+        SpecMeshTest(
+            "FenceSelectTetrahedron",
+            "testFenceSelectTetrahedron",
+            "expectedFenceSelectTetrahedron",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {5, 1, 0, 3})],
+        ),
+        SpecMeshTest(
+            "FenceSelectHidden",
+            "testFenceSelectHidden",
+            "expectedFenceSelectHidden",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {38, 37, 24, 26, 9, 20})],
+        ),
+        SpecMeshTest(
+            "FenceSelectLooseWire",
+            "testFenceSelectLooseWire",
+            "expectedFenceSelectLooseWire",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {3, 5, 0, 4, 2, 1})],
+        ),
+        SpecMeshTest(
+            "FenceSelectStrut",
+            "testFenceSelectStrut",
+            "expectedFenceSelectStrut",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {
+                32, 35, 34, 21, 23, 37, 28, 25, 30
+            })],
+        ),
+        SpecMeshTest(
+            "FenceSelectTail",
+            "testFenceSelectTail",
+            "expectedFenceSelectTail",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {22, 11, 24, 27, 26, 31, 28})],
+        ),
+        SpecMeshTest(
+            "FenceSelectStress",
+            "testFenceSelectStress",
+            "expectedFenceSelectStress",
+            [OperatorSpecEditMode("edge_face_add", {}, "EDGE", {
+                9, 17, 20, 24, 25, 26, 31, 33, 35, 37, 45, 60, 62, 64, 70, 72, 75, 76, 77, 81, 82,
+                84, 86, 87, 89, 91, 97, 98, 99, 100, 103, 105, 107, 108, 109, 110, 112, 113, 115,
+                120, 122, 126, 127, 128, 131, 133, 134, 141, 142, 151, 152, 153, 154, 155, 156, 157,
+                158, 163, 164, 165, 166, 167, 168, 169, 170})],
+        ),
+
         # edge rotate
         SpecMeshTest(
             "CubeEdgeRotate",

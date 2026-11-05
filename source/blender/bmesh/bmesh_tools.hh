@@ -18,6 +18,7 @@
 #include "tools/bmesh_decimate.hh"        // IWYU pragma: export
 #include "tools/bmesh_edgenet.hh"         // IWYU pragma: export
 #include "tools/bmesh_edgesplit.hh"       // IWYU pragma: export
+#include "tools/bmesh_fence_select.hh"    // IWYU pragma: export
 #include "tools/bmesh_path.hh"            // IWYU pragma: export
 #include "tools/bmesh_path_region.hh"     // IWYU pragma: export
 #include "tools/bmesh_path_region_uv.hh"  // IWYU pragma: export
