@@ -39,31 +39,31 @@ testfile = "node_copy_operators.blend"
 # - NODE_GROUP: Test starts as a node group instead of internal nodes. Only ungrouping and separating is tested.
 # - GROUP_INSERT: There should be one node group labeled "external", all other nodes are inserted into the group.
 all_test_cases = [
-    ('test_empty', {}),
-    ('test_socket_types', {}),
-    ('test_structure_types', {}),
-    ('test_panels', {}),
-    ('test_panel_state', {}),
-    ('test_external_links', {}),
-    ('test_internal_links', {}),
-    ('test_single_node_links', {}),
-    ('test_skip_invisible_sockets', {}),
-    ('test_multi_input_socket', {}),
-    ('test_frame_nodes', {}),
-    ('test_subtypes', {}),
-    ('test_ui_settings', {}),
-    ('test_vector_dimension', {}),
-    ('test_default_input', {}),
-    ('test_anim_data', {}),
-    ('test_anim_data_ungroup', {'NODE_GROUP'}),
-    ('test_extension_sockets', {}),
-    ('test_pass_through', {'NODE_GROUP'}),
-    ('test_insert_group_with_sockets', {'GROUP_INSERT'}),
-    ('test_ungroup_multiple', {'NODE_GROUP'}),
-    ('test_ungroup_proxy_nodes', {'NODE_GROUP'}),
-    ('test_viewer_node', {}),
-    ('test_ungroup_inactive_output_node', {'NODE_GROUP'}),
-    ('test_ungroup_internal_link_proxy', {'NODE_GROUP'}),
+    ('empty', {}),
+    ('socket_types', {}),
+    ('structure_types', {}),
+    ('panels', {}),
+    ('panel_state', {}),
+    ('external_links', {}),
+    ('internal_links', {}),
+    ('single_node_links', {}),
+    ('skip_invisible_sockets', {}),
+    ('multi_input_socket', {}),
+    ('frame_nodes', {}),
+    ('subtypes', {}),
+    ('ui_settings', {}),
+    ('vector_dimension', {}),
+    ('default_input', {}),
+    ('anim_data', {}),
+    ('anim_data_ungroup', {'NODE_GROUP'}),
+    ('extension_sockets', {}),
+    ('pass_through', {'NODE_GROUP'}),
+    ('insert_group_with_sockets', {'GROUP_INSERT'}),
+    ('ungroup_multiple', {'NODE_GROUP'}),
+    ('ungroup_proxy_nodes', {'NODE_GROUP'}),
+    ('viewer_node', {}),
+    ('ungroup_inactive_output_node', {'NODE_GROUP'}),
+    ('ungroup_internal_link_proxy', {'NODE_GROUP'}),
 ]
 
 
@@ -150,16 +150,8 @@ def node_editor_context_override(context, tree, selected_nodes=[], active_node=N
     context_override["active_node"] = tree.nodes.active
     return context.temp_override(**context_override)
 
-# Find all top-level frames in a tree.
 
-
-def top_level_frames(tree):
-    for node in tree.nodes:
-        if isinstance(node, bpy.types.NodeFrame) and node.parent is None:
-            yield node
-
-
-# Names of test cases found in a node tree.
+# Names of all test cases
 def test_cases():
     return list(name for name, _ in all_test_cases)
 
@@ -167,7 +159,9 @@ def test_cases():
 # Filter test cases based on script arguments.
 def filtered_test_cases():
     if args.subtest:
-        return filter(lambda test_case: test_case == args.subtest, test_cases())
+        subtest_cases = filter(lambda test_case: test_case == args.subtest, test_cases())
+        assert any(subtest_cases), f"Subtest \"{args.subtest}\" not found"
+        return subtest_cases
     else:
         return test_cases()
 
@@ -176,49 +170,45 @@ def test_options(test_name):
     return next(options for name, options in all_test_cases if name == test_name)
 
 
-# Returns the frame node for a test case.
-def find_test_frame(tree, test_name):
-    for frame in top_level_frames(tree):
-        if frame.label == test_name:
-            return frame
+def find_test_group(tree, group_name):
+    if tree is None:
+        return None
+    for node in tree.nodes:
+        assert hasattr(node, "node_tree"), "Test tree should only contain node groups"
+        if node.node_tree.name == group_name:
+            return node
+    raise Exception(f"Could not find node group named \"{group_name}\"")
 
 
-# Find nodes inside a top level frame of the given name.
-# Returns two lists: internal_nodes, external_nodes
+# Find a group node matching the test name ("test.<case name>") and nodes in the group tree.
+# Returns two lists: internal_nodes, external_nodes.
 # Only internal nodes should be included in the grouping operation.
 # External nodes are identified by "external" prefix.
-def find_test_nodes(tree, test_name):
+def find_test_nodes(tree):
     internal_nodes = list()
     external_nodes = list()
     for node in tree.nodes:
-        top_parent = node.parent
-        while top_parent:
-            if not top_parent.parent:
-                break
-            top_parent = top_parent.parent
-
-        if top_parent and isinstance(top_parent, bpy.types.NodeFrame) and top_parent.label == test_name:
-            if node.label.lower() == "external":
-                external_nodes.append(node)
-            else:
-                internal_nodes.append(node)
+        if node.label.lower() == "external":
+            external_nodes.append(node)
+        else:
+            internal_nodes.append(node)
     return internal_nodes, external_nodes
 
 
 # Skip a test case.
-def execute_skip(test_case, test_tree, expected_tree=None):
+def execute__skip(test_tree, expected_tree=None):
     if expected_tree:
         return NodeMapping()
 
 
 # NOOP case when the test starts out with node groups.
-def execute_node_group_noop(test_case, test_tree, expected_tree=None):
-    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree, test_case)
+def execute__node_group_noop(test_tree, expected_tree=None):
+    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree)
 
     if not expected_tree:
         return
     # Map resulting nodes to expected nodes.
-    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree, test_case)
+    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree)
     mapping = NodeMapping()
     mapping.add_nodes_by_name(test_nodes_internal, expected_nodes_internal, True)
     mapping.add_nodes_by_name(test_nodes_external, expected_nodes_external, False)
@@ -226,25 +216,23 @@ def execute_node_group_noop(test_case, test_tree, expected_tree=None):
 
 
 # Run the 'node.make_group' operator on test nodes.
-def execute_make_group(test_case, test_tree, expected_tree=None):
+def execute__make_group(options, test_tree, expected_tree=None):
     # Special case: skip if the test starts as a node group.
-    if 'NODE_GROUP' in test_options(test_case):
-        return execute_node_group_noop(test_case, test_tree, expected_tree)
-    if 'GROUP_INSERT' in test_options(test_case):
-        return execute_skip(test_case, test_tree, expected_tree)
+    if 'NODE_GROUP' in options:
+        return execute__node_group_noop(test_tree, expected_tree)
+    if 'GROUP_INSERT' in options:
+        return execute__skip(test_tree, expected_tree)
 
-    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree, test_case)
+    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree)
 
     with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal):
         bpy.ops.node.group_make()
     group_node = test_tree.nodes.active
-    # Re-attach to the parent frame to identify the operator result.
-    group_node.parent = find_test_frame(test_tree, test_case)
 
     if not expected_tree:
         return
     # Map resulting nodes to expected nodes.
-    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree, test_case)
+    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree)
     assert len(expected_nodes_internal) == 1
     expected_node = expected_nodes_internal[0]
     mapping = NodeMapping()
@@ -253,40 +241,12 @@ def execute_make_group(test_case, test_tree, expected_tree=None):
     return mapping
 
 
-# Run the 'node.group_insert' operator on test nodes.
-def execute_group_insert(test_case, test_tree, expected_tree=None):
-    # Special case: skip if the test starts as a node group.
-    if 'NODE_GROUP' in test_options(test_case):
-        return execute_node_group_noop(test_case, test_tree, expected_tree)
-
-    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree, test_case)
+def execute__group_insert_into_new(identifier, test_tree, expected_tree=None):
+    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree)
     centroid = node_centroid(test_nodes_internal)
 
-    # Special case: Expect an existing group node to insert into.
-    if 'GROUP_INSERT' in test_options(test_case):
-        print(len(test_nodes_internal), [n.name for n in test_nodes_external])
-        # Should have one node group labeled "external".
-        assert len(test_nodes_external) == 1
-        group_node = test_nodes_external[0]
-        # Ensure single-user node group, so that inserting nodes does not modify a shared tree.
-        group_node.node_tree = group_node.node_tree.copy()
-        with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal + [group_node], active_node=group_node):
-            bpy.ops.node.group_insert()
-
-        if not expected_tree:
-            return
-        # Map resulting nodes to expected nodes.
-        expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree, test_case)
-        assert len(expected_nodes_internal) == 0
-        assert len(expected_nodes_external) == 1
-        expected_node = expected_nodes_external[0]
-        mapping = NodeMapping()
-        mapping.add_node(group_node, expected_node, True)
-        mapping.add_nodes_by_name(test_nodes_external, expected_nodes_external, False)
-        return mapping
-
     # Make empty node group.
-    group_tree = bpy.data.node_groups.new(f"{test_case}_GroupInsert", 'GeometryNodeTree')
+    group_tree = bpy.data.node_groups.new(f"{identifier}_GroupInsert", 'GeometryNodeTree')
     # Copy nodes into the tree to force deduplication testing.
     # Note: this is not ideal since it depends on yet another operator,
     # but there is no way to retain the original nodes when inserting to enforce duplicate names.
@@ -298,13 +258,12 @@ def execute_group_insert(test_case, test_tree, expected_tree=None):
     with node_editor_context_override(bpy.context, test_tree):
         bpy.ops.node.add_node(
             settings=[
-                {"name": "name", "value": f"'{test_case}_GroupNode'"},
+                {"name": "name", "value": f"'{identifier}_GroupNode'"},
                 {"name": "node_tree", "value": f"bpy.data.node_groups['{group_tree.name}']"},
             ],
             type='GeometryNodeGroup',
         )
         group_node = test_tree.nodes.active
-        group_node.parent = find_test_frame(test_tree, test_case)
         group_node.location = centroid
     # Insert nodes into the group.
     with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal + [group_node], active_node=group_node):
@@ -313,7 +272,7 @@ def execute_group_insert(test_case, test_tree, expected_tree=None):
     if not expected_tree:
         return
     # Map resulting nodes to expected nodes.
-    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree, test_case)
+    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree)
     assert len(expected_nodes_internal) == 1
     expected_node = expected_nodes_internal[0]
     mapping = NodeMapping()
@@ -322,25 +281,54 @@ def execute_group_insert(test_case, test_tree, expected_tree=None):
     return mapping
 
 
-# Run the 'node.ungroup' operator on test nodes.
-def execute_ungroup(test_case, test_tree, expected_tree=None):
-    if 'GROUP_INSERT' in test_options(test_case):
-        return execute_skip(test_case, test_tree, expected_tree)
-
-    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree, test_case)
-
-    with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal):
-        bpy.ops.node.group_ungroup()
-    ungrouped_nodes = [node for node in test_tree.nodes if node.select]
-    # Re-attach to the parent frame to identify the operator result.
-    for node in ungrouped_nodes:
-        if node.parent is None:
-            node.parent = find_test_frame(test_tree, test_case)
+def execute__group_insert_into_existing(test_tree, expected_tree=None):
+    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree)
+    # Should have one node group labeled "external".
+    assert len(test_nodes_external) == 1
+    group_node = test_nodes_external[0]
+    # Ensure single-user node group, so that inserting nodes does not modify a shared tree.
+    group_node.node_tree = group_node.node_tree.copy()
+    with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal + [group_node], active_node=group_node):
+        bpy.ops.node.group_insert()
 
     if not expected_tree:
         return
     # Map resulting nodes to expected nodes.
-    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree, test_case)
+    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree)
+    assert len(expected_nodes_internal) == 0
+    assert len(expected_nodes_external) == 1
+    expected_node = expected_nodes_external[0]
+    mapping = NodeMapping()
+    mapping.add_node(group_node, expected_node, True)
+    mapping.add_nodes_by_name(test_nodes_external, expected_nodes_external, False)
+    return mapping
+
+
+# Run the 'node.group_insert' operator on test nodes.
+def execute__group_insert(options, identifier, test_tree, expected_tree=None):
+    # Special case: skip if the test starts as a node group.
+    if 'NODE_GROUP' in options:
+        return execute__node_group_noop(test_tree, expected_tree)
+    # Special case: Expect an existing group node to insert into.
+    if 'GROUP_INSERT' in options:
+        return execute__group_insert_into_existing(test_tree, expected_tree)
+    return execute__group_insert_into_new(identifier, test_tree, expected_tree)
+
+
+# Run the 'node.ungroup' operator on test nodes.
+def execute__ungroup(options, test_tree, expected_tree=None):
+    if 'GROUP_INSERT' in options:
+        return execute__skip(test_tree, expected_tree)
+
+    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree)
+    with node_editor_context_override(bpy.context, test_tree, selected_nodes=test_nodes_internal):
+        bpy.ops.node.group_ungroup()
+    ungrouped_nodes = [node for node in test_tree.nodes if node.select]
+
+    if not expected_tree:
+        return
+    # Map resulting nodes to expected nodes.
+    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree)
     mapping = NodeMapping()
     mapping.add_nodes_by_name(ungrouped_nodes, expected_nodes_internal, False)
     mapping.add_nodes_by_name(test_nodes_external, expected_nodes_external, False)
@@ -349,11 +337,11 @@ def execute_ungroup(test_case, test_tree, expected_tree=None):
 
 # Run the 'node.group_separate' operator on test nodes.
 # type can be 'COPY' or 'MOVE'.
-def execute_group_separate(type, test_case, test_tree, expected_tree=None):
-    if 'GROUP_INSERT' in test_options(test_case):
-        return execute_skip(test_case, test_tree, expected_tree)
+def execute__group_separate(options, type, test_tree, expected_tree=None):
+    if 'GROUP_INSERT' in options:
+        return execute__skip(test_tree, expected_tree)
 
-    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree, test_case)
+    test_nodes_internal, test_nodes_external = find_test_nodes(test_tree)
 
     # Test nodes should be node groups
     # Ensure single-user node group, so that moving nodes out does not modify a shared tree.
@@ -376,17 +364,15 @@ def execute_group_separate(type, test_case, test_tree, expected_tree=None):
 
         separated_nodes = [node for node in test_tree.nodes if node.select and node.parent is None]
         centroid = node_centroid(separated_nodes)
-        # Re-attach to the parent frame to identify the operator result.
         for node in separated_nodes:
             offset = node.location - centroid
-            node.parent = find_test_frame(test_tree, test_case)
             node.location = group_node.location + Vector((0, -1000)) + offset
 
     if not expected_tree:
         return
     # Map resulting nodes to expected nodes.
-    result_nodes_internal, _ = find_test_nodes(test_tree, test_case)
-    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree, test_case)
+    result_nodes_internal, _ = find_test_nodes(test_tree)
+    expected_nodes_internal, expected_nodes_external = find_test_nodes(expected_tree)
     mapping = NodeMapping()
     mapping.add_nodes_by_name(result_nodes_internal, expected_nodes_internal, False)
     mapping.add_nodes_by_name(test_nodes_external, expected_nodes_external, False)
@@ -539,7 +525,9 @@ class NodeMakeGroupTest(AbstractNodeCopyOperatorTest):
         expected_tree = bpy.data.node_groups["ExpectedMakeGroup"]
         for test_case in filtered_test_cases():
             with self.subTest(case=test_case):
-                mapping = execute_make_group(test_case, test_tree, expected_tree)
+                test_group_tree = find_test_group(test_tree, f"test.{test_case}").node_tree
+                expected_group_tree = find_test_group(expected_tree, f"make_group.{test_case}").node_tree
+                mapping = execute__make_group(test_options(test_case), test_group_tree, expected_group_tree)
                 self.compare(mapping)
 
     def test_group_insert(self):
@@ -547,7 +535,9 @@ class NodeMakeGroupTest(AbstractNodeCopyOperatorTest):
         expected_tree = bpy.data.node_groups["ExpectedGroupInsert"]
         for test_case in filtered_test_cases():
             with self.subTest(case=test_case):
-                mapping = execute_group_insert(test_case, test_tree, expected_tree)
+                test_group_tree = find_test_group(test_tree, f"test.{test_case}").node_tree
+                expected_group_tree = find_test_group(expected_tree, f"group_insert.{test_case}").node_tree
+                mapping = execute__group_insert(test_options(test_case), test_case, test_group_tree, expected_group_tree)
                 self.compare(mapping)
 
     def test_ungroup(self):
@@ -556,7 +546,9 @@ class NodeMakeGroupTest(AbstractNodeCopyOperatorTest):
         expected_tree = bpy.data.node_groups["ExpectedUngroup"]
         for test_case in filtered_test_cases():
             with self.subTest(case=test_case):
-                mapping = execute_ungroup(test_case, test_tree, expected_tree)
+                test_group_tree = find_test_group(test_tree, f"make_group.{test_case}").node_tree
+                expected_group_tree = find_test_group(expected_tree, f"ungroup.{test_case}").node_tree
+                mapping = execute__ungroup(test_options(test_case), test_group_tree, expected_group_tree)
                 self.compare(mapping)
 
     def test_group_separate_copy(self):
@@ -565,7 +557,9 @@ class NodeMakeGroupTest(AbstractNodeCopyOperatorTest):
         expected_tree = bpy.data.node_groups["ExpectedGroupSeparateCopy"]
         for test_case in filtered_test_cases():
             with self.subTest(case=test_case):
-                mapping = execute_group_separate('COPY', test_case, test_tree, expected_tree)
+                test_group_tree = find_test_group(test_tree, f"make_group.{test_case}").node_tree
+                expected_group_tree = find_test_group(expected_tree, f"separate_copy.{test_case}").node_tree
+                mapping = execute__group_separate(test_options(test_case), 'COPY', test_group_tree, expected_group_tree)
                 self.compare(mapping)
 
     def test_group_separate_move(self):
@@ -574,14 +568,26 @@ class NodeMakeGroupTest(AbstractNodeCopyOperatorTest):
         expected_tree = bpy.data.node_groups["ExpectedGroupSeparateMove"]
         for test_case in filtered_test_cases():
             with self.subTest(case=test_case):
-                mapping = execute_group_separate('MOVE', test_case, test_tree, expected_tree)
+                test_group_tree = find_test_group(test_tree, f"make_group.{test_case}").node_tree
+                expected_group_tree = find_test_group(expected_tree, f"separate_move.{test_case}").node_tree
+                mapping = execute__group_separate(test_options(test_case), 'MOVE', test_group_tree, expected_group_tree)
                 self.compare(mapping)
 
 
 ################
 # Code for generating ground truth test data, sharing functions with test code.
 
-def copy_tree(src_tree, dst_modifier):
+def copy_tree(src_tree):
+    dst_tree = src_tree.copy()
+
+    # Ensure a single user action for the tree to avoid destroying animation data.
+    if dst_tree.animation_data.action and dst_tree.animation_data.action.users > 1:
+        dst_tree.animation_data.action = dst_tree.animation_data.action.copy()
+
+    return dst_tree
+
+
+def copy_modifier_tree(src_tree, dst_modifier):
     ob = dst_modifier.id_data
     ob.modifiers.active = dst_modifier
 
@@ -590,14 +596,17 @@ def copy_tree(src_tree, dst_modifier):
     # Note: calling bpy.data.orphans_purge() directly does not work for some reason.
     bpy.ops.outliner.orphans_purge()
 
-    dst_tree = src_tree.copy()
+    dst_tree = copy_tree(src_tree)
     dst_tree.name = dst_modifier.name
     dst_modifier.node_group = dst_tree
+    return dst_tree
 
-    # Ensure a single user action for the tree to avoid destroying animation data.
-    if dst_tree.animation_data.action and dst_tree.animation_data.action.users > 1:
-        dst_tree.animation_data.action = dst_tree.animation_data.action.copy()
 
+def copy_group_node_tree(dst_group_node, name):
+    src_tree = dst_group_node.node_tree
+    dst_tree = copy_tree(src_tree)
+    dst_tree.name = name
+    dst_group_node.node_tree = dst_tree
     return dst_tree
 
 
@@ -607,20 +616,30 @@ def generate_test_data():
     test_tree = bpy.data.node_groups["Tests"]
     ob = bpy.data.objects["TestObject"]
 
-    expected_tree__make_group = copy_tree(test_tree, ob.modifiers["ExpectedMakeGroup"])
+    expected_tree__make_group = copy_modifier_tree(test_tree, ob.modifiers["ExpectedMakeGroup"])
+    expected_tree__group_insert = copy_modifier_tree(test_tree, ob.modifiers["ExpectedGroupInsert"])
     # Use result of grouping as starting point for ungrouping and separating.
     for test_case in test_cases():
-        execute_make_group(test_case, expected_tree__make_group)
+        src_node__make_group = find_test_group(expected_tree__make_group, f"test.{test_case}")
+        src_node__group_insert = find_test_group(expected_tree__group_insert, f"test.{test_case}")
+        expected_group_tree__make_group = copy_group_node_tree(src_node__make_group, f"make_group.{test_case}")
+        expected_group_tree__group_insert = copy_group_node_tree(src_node__group_insert, f"group_insert.{test_case}")
+        execute__make_group(test_options(test_case), expected_group_tree__make_group)
+        execute__group_insert(test_options(test_case), test_case, expected_group_tree__group_insert)
 
-    expected_tree__group_insert = copy_tree(test_tree, ob.modifiers["ExpectedGroupInsert"])
-    expected_tree__ungroup = copy_tree(expected_tree__make_group, ob.modifiers["ExpectedUngroup"])
-    expected_tree__group_separate_copy = copy_tree(expected_tree__make_group, ob.modifiers["ExpectedGroupSeparateCopy"])
-    expected_tree__group_separate_move = copy_tree(expected_tree__make_group, ob.modifiers["ExpectedGroupSeparateMove"])
+    expected_tree__ungroup = copy_modifier_tree(expected_tree__make_group, ob.modifiers["ExpectedUngroup"])
+    expected_tree__group_separate_copy = copy_modifier_tree(expected_tree__make_group, ob.modifiers["ExpectedGroupSeparateCopy"])
+    expected_tree__group_separate_move = copy_modifier_tree(expected_tree__make_group, ob.modifiers["ExpectedGroupSeparateMove"])
     for test_case in test_cases():
-        execute_group_insert(test_case, expected_tree__group_insert)
-        execute_ungroup(test_case, expected_tree__ungroup)
-        execute_group_separate('COPY', test_case, expected_tree__group_separate_copy)
-        execute_group_separate('MOVE', test_case, expected_tree__group_separate_move)
+        src_node__ungroup = find_test_group(expected_tree__ungroup, f"make_group.{test_case}")
+        src_node__separate_copy = find_test_group(expected_tree__group_separate_copy, f"make_group.{test_case}")
+        src_node__separate_move = find_test_group(expected_tree__group_separate_move, f"make_group.{test_case}")
+        expected_group_tree__ungroup = copy_group_node_tree(src_node__ungroup, f"ungroup.{test_case}")
+        expected_group_tree__separate_copy = copy_group_node_tree(src_node__separate_copy, f"separate_copy.{test_case}")
+        expected_group_tree__separate_move = copy_group_node_tree(src_node__separate_move, f"separate_move.{test_case}")
+        execute__ungroup(test_options(test_case), expected_group_tree__ungroup)
+        execute__group_separate(test_options(test_case), 'COPY', expected_group_tree__separate_copy)
+        execute__group_separate(test_options(test_case), 'MOVE', expected_group_tree__separate_move)
 
     save_test_file()
 
