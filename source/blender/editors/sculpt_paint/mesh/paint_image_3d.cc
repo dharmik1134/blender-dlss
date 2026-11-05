@@ -738,116 +738,142 @@ static CoarseBoundsCheck build_coarse_check(const StrokeCache &cache,
   return check;
 }
 
-/**
- * Handle the processing of a triangle row within a run, tracking and returning the overall
- * non-zero span of pixels for the row.
- */
-static std::pair<int, int> process_triangle_pixel_row(const Brush &brush,
-                                                      const bool is_mask_inverted,
-                                                      const PixelNode &pixel_node,
-                                                      const SculptSession &ss,
-                                                      const StrokeCache &cache,
-                                                      const CoarseBoundsCheck &coarse_bounds_check,
-                                                      const UDIMTilePixels &tile_data,
-                                                      const ImBuf &image_buffer,
-                                                      const ImBuf *mask_image_buffer,
-                                                      const MaskBufferType mask_buffer,
-                                                      const int run_begin,
-                                                      const int run_end,
-                                                      const int run_x,
-                                                      const int run_y,
-                                                      const MutableSpan<float> factors,
-                                                      const MutableSpan<float3> positions,
-                                                      const MutableSpan<float> distances)
+template<typename Fn>
+static void foreach_pixel_tri_row(const UDIMTilePixels &tile_data,
+                                  Span<float3x3> pixel_to_position_mats,
+                                  const int run_x,
+                                  const int run_y,
+                                  const int run_begin,
+                                  const int run_end,
+                                  Fn &&fn)
 {
-  int run_active_begin = -1;
-  int run_active_end = -1;
-  int tri_skip_start = -1;
   int tri_row_offset = 0;
-
   for (int k = run_begin; k < run_end; k++) {
     const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
     const int tri_row_size = int(tri_row.num_pixels);
 
     /* Use pixel to position mapping to compute 3D position. */
     const int tri_row_x = run_x + tri_row_offset;
-    const int uv_prim = tri_row.uv_primitive_index;
-    const float3x3 &pixel_to_position = pixel_node.uv_primitives.pixel_to_position[uv_prim];
+    const int uv_prim_index = tri_row.uv_primitive_index;
+    const float3x3 &pixel_to_position = pixel_to_position_mats[uv_prim_index];
     const float3 P_delta = pixel_to_position[0];
     const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
                            pixel_to_position[2];
 
-    /* Quick bounds check. */
-    if (coarse_bounds_check.uv_primitive_test[tri_row.uv_primitive_index] &&
-        coarse_bounds_check.brush_bounds.intersects_segment(P_start,
-                                                            P_start + P_delta * tri_row_size))
-    {
-      /* Compute brush factors per triangle. */
-      const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
-      const MutableSpan<float3> tri_positions = positions.slice(tri_row_offset, tri_row_size);
-      const MutableSpan<float> tri_distances = distances.slice(tri_row_offset, tri_row_size);
-
-      tri_factors.fill(1.0f);
-      calc_pixel_row_positions(P_start, P_delta, tri_positions, IndexRange(tri_row_size));
-      calc_brush_distances(
-          ss, tri_positions, eBrushFalloffShape(brush.falloff_shape), tri_distances);
-      filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
-      apply_hardness_to_distances(cache, tri_distances);
-      calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
-      calc_brush_texture_factors(PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
-      scale_factors(tri_factors, cache.bstrength);
-      if (std::holds_alternative<Span<float4>>(mask_buffer)) {
-        calc_stencil_mask_factors<float4>(std::get<Span<float4>>(mask_buffer),
-                                          is_mask_inverted,
-                                          int2(mask_image_buffer->x, mask_image_buffer->y),
-                                          int2(image_buffer.x, image_buffer.y),
-                                          tri_factors,
-                                          tri_row_size,
-                                          tri_row_x,
-                                          run_y);
-      }
-      else if (std::holds_alternative<Span<uchar4>>(mask_buffer)) {
-        calc_stencil_mask_factors<uchar4>(std::get<Span<uchar4>>(mask_buffer),
-                                          is_mask_inverted,
-                                          int2(mask_image_buffer->x, mask_image_buffer->y),
-                                          int2(image_buffer.x, image_buffer.y),
-                                          tri_factors,
-                                          tri_row_size,
-                                          tri_row_x,
-                                          run_y);
-      }
-
-      /* Track which subset of the run has non-zero factors. */
-      int tri_active_begin = -1;
-      int tri_active_end = -1;
-      for (int i = 0; i < tri_row_size; i++) {
-        if (tri_factors[i] != 0.0f) {
-          if (tri_active_begin < 0) {
-            tri_active_begin = i;
-          }
-          tri_active_end = i;
-        }
-      }
-
-      if (tri_active_begin >= 0) {
-        if (run_active_begin < 0) {
-          run_active_begin = tri_row_offset + tri_active_begin;
-        }
-        else if (tri_skip_start >= 0) {
-          factors.slice(tri_skip_start, tri_row_offset - tri_skip_start).fill(0.0f);
-          tri_skip_start = -1;
-        }
-        run_active_end = tri_row_offset + tri_active_end;
-      }
-    }
-    else {
-      /* No intersection, skip this triangle row. */
-      if (run_active_begin >= 0 && tri_skip_start < 0) {
-        tri_skip_start = tri_row_offset;
-      }
-    }
+    fn(uv_prim_index, tri_row_offset, tri_row_size, tri_row_x, P_start, P_delta);
     tri_row_offset += tri_row_size;
   }
+}
+
+/**
+ * Handle the processing of all triangle rows within a run, tracking and returning the overall
+ * non-zero span of pixels for the run.
+ */
+static std::pair<int, int> process_run_triangle_pixel_rows(
+    const Brush &brush,
+    const bool is_mask_inverted,
+    const PixelNode &pixel_node,
+    const SculptSession &ss,
+    const StrokeCache &cache,
+    const CoarseBoundsCheck &coarse_bounds_check,
+    const UDIMTilePixels &tile_data,
+    const ImBuf &image_buffer,
+    const ImBuf *mask_image_buffer,
+    const MaskBufferType mask_buffer,
+    const int run_begin,
+    const int run_end,
+    const int run_x,
+    const int run_y,
+    const MutableSpan<float> factors,
+    const MutableSpan<float3> positions,
+    const MutableSpan<float> distances)
+{
+  int run_active_begin = -1;
+  int run_active_end = -1;
+  int tri_skip_start = -1;
+
+  foreach_pixel_tri_row(
+      tile_data,
+      pixel_node.uv_primitives.pixel_to_position,
+      run_x,
+      run_y,
+      run_begin,
+      run_end,
+      [&](const int uv_prim_index,
+          const int tri_row_offset,
+          const int tri_row_size,
+          const int tri_row_x,
+          const float3 P_start,
+          const float3 P_delta) {
+        if (coarse_bounds_check.uv_primitive_test[uv_prim_index] &&
+            coarse_bounds_check.brush_bounds.intersects_segment(P_start,
+                                                                P_start + P_delta * tri_row_size))
+        {
+          /* Compute brush factors per triangle. */
+          const MutableSpan<float> tri_factors = factors.slice(tri_row_offset, tri_row_size);
+          const MutableSpan<float3> tri_positions = positions.slice(tri_row_offset, tri_row_size);
+          const MutableSpan<float> tri_distances = distances.slice(tri_row_offset, tri_row_size);
+
+          tri_factors.fill(1.0f);
+          calc_pixel_row_positions(P_start, P_delta, tri_positions, IndexRange(tri_row_size));
+          calc_brush_distances(
+              ss, tri_positions, eBrushFalloffShape(brush.falloff_shape), tri_distances);
+          filter_distances_with_radius(cache.radius, tri_distances, tri_factors);
+          apply_hardness_to_distances(cache, tri_distances);
+          calc_brush_strength_factors(cache, brush, tri_distances, tri_factors);
+          calc_brush_texture_factors(PaintMode::Texture3D, ss, brush, tri_positions, tri_factors);
+          scale_factors(tri_factors, cache.bstrength);
+          if (std::holds_alternative<Span<float4>>(mask_buffer)) {
+            calc_stencil_mask_factors<float4>(std::get<Span<float4>>(mask_buffer),
+                                              is_mask_inverted,
+                                              int2(mask_image_buffer->x, mask_image_buffer->y),
+                                              int2(image_buffer.x, image_buffer.y),
+                                              tri_factors,
+                                              tri_row_size,
+                                              tri_row_x,
+                                              run_y);
+          }
+          else if (std::holds_alternative<Span<uchar4>>(mask_buffer)) {
+            calc_stencil_mask_factors<uchar4>(std::get<Span<uchar4>>(mask_buffer),
+                                              is_mask_inverted,
+                                              int2(mask_image_buffer->x, mask_image_buffer->y),
+                                              int2(image_buffer.x, image_buffer.y),
+                                              tri_factors,
+                                              tri_row_size,
+                                              tri_row_x,
+                                              run_y);
+          }
+
+          /* Track which subset of the run has non-zero factors. */
+          int tri_active_begin = -1;
+          int tri_active_end = -1;
+          for (int i = 0; i < tri_row_size; i++) {
+            if (tri_factors[i] != 0.0f) {
+              if (tri_active_begin < 0) {
+                tri_active_begin = i;
+              }
+              tri_active_end = i;
+            }
+          }
+
+          if (tri_active_begin >= 0) {
+            if (run_active_begin < 0) {
+              run_active_begin = tri_row_offset + tri_active_begin;
+            }
+            else if (tri_skip_start >= 0) {
+              factors.slice(tri_skip_start, tri_row_offset - tri_skip_start).fill(0.0f);
+              tri_skip_start = -1;
+            }
+            run_active_end = tri_row_offset + tri_active_end;
+          }
+        }
+        else {
+          /* No intersection, skip this triangle row. */
+          if (run_active_begin >= 0 && tri_skip_start < 0) {
+            tri_skip_start = tri_row_offset;
+          }
+        }
+      });
 
   return {run_active_begin, run_active_end};
 }
@@ -886,23 +912,23 @@ static void foreach_pixel_row_run(const Brush &brush,
   const MutableSpan<float3> positions = tls.pixel_positions;
   const MutableSpan<float> distances = tls.distances;
 
-  auto [run_active_begin, run_active_end] = process_triangle_pixel_row(brush,
-                                                                       is_mask_inverted,
-                                                                       pixel_node,
-                                                                       ss,
-                                                                       cache,
-                                                                       coarse_bounds_check,
-                                                                       tile_data,
-                                                                       image_buffer,
-                                                                       mask_image_buffer,
-                                                                       mask_buffer,
-                                                                       run_begin,
-                                                                       run_end,
-                                                                       run_x,
-                                                                       run_y,
-                                                                       factors,
-                                                                       positions,
-                                                                       distances);
+  auto [run_active_begin, run_active_end] = process_run_triangle_pixel_rows(brush,
+                                                                            is_mask_inverted,
+                                                                            pixel_node,
+                                                                            ss,
+                                                                            cache,
+                                                                            coarse_bounds_check,
+                                                                            tile_data,
+                                                                            image_buffer,
+                                                                            mask_image_buffer,
+                                                                            mask_buffer,
+                                                                            run_begin,
+                                                                            run_end,
+                                                                            run_x,
+                                                                            run_y,
+                                                                            factors,
+                                                                            positions,
+                                                                            distances);
 
   if (run_active_begin < 0) {
     return;
@@ -1316,35 +1342,35 @@ static std::unique_ptr<SearchData> build_node_search_data(const ImageData &image
 
       const UDIMTilePixels &tile_data = *run_ref.tile_data;
       const int run_i = run_ref.run_i;
+
+      const int run_begin = tile_data.pixel_row_run_starts[run_i];
+      const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
+
       const int run_x = int(tile_data.pixel_row_run_start_coords[run_i].x);
       const int run_y = int(tile_data.pixel_row_run_start_coords[run_i].y);
 
       int dst = offsets[run_ref_i].start();
-      int tri_row_offset = 0;
-      const int run_begin = tile_data.pixel_row_run_starts[run_i];
-      const int run_end = tile_data.pixel_row_run_starts[run_i + 1];
-      for (int k = run_begin; k < run_end; k++) {
-        const PackedPixelRow &tri_row = tile_data.pixel_rows[k];
-        const int tri_row_size = int(tri_row.num_pixels);
-
-        const int tri_row_x = run_x + tri_row_offset;
-        const int uv_prim = tri_row.uv_primitive_index;
-        tri_row_offset += tri_row_size;
-        if (!pixel_node.uv_primitives.original_tris[uv_prim]) {
-          continue;
-        }
-
-        const float3x3 &pixel_to_position = pixel_node.uv_primitives.pixel_to_position[uv_prim];
-        const float3 P_delta = pixel_to_position[0];
-        const float3 P_start = P_delta * tri_row_x + pixel_to_position[1] * run_y +
-                               pixel_to_position[2];
-        const int img_start = run_y * run_ref.tile_width + tri_row_x;
-        for (const int pixel_i : IndexRange(tri_row_size)) {
-          positions[dst] = P_start + P_delta * pixel_i;
-          sources[dst] = {tile_data.tile_number, img_start + pixel_i};
-          dst++;
-        }
-      }
+      foreach_pixel_tri_row(tile_data,
+                            pixel_node.uv_primitives.pixel_to_position,
+                            run_x,
+                            run_y,
+                            run_begin,
+                            run_end,
+                            [&](const int uv_prim_index,
+                                const int /* tri_row_offset */,
+                                const int tri_row_size,
+                                const int tri_row_x,
+                                const float3 P_start,
+                                const float3 P_delta) {
+                              if (pixel_node.uv_primitives.original_tris[uv_prim_index]) {
+                                const int img_start = run_y * run_ref.tile_width + tri_row_x;
+                                for (const int pixel_i : IndexRange(tri_row_size)) {
+                                  positions[dst] = P_start + P_delta * pixel_i;
+                                  sources[dst] = {tile_data.tile_number, img_start + pixel_i};
+                                  dst++;
+                                }
+                              }
+                            });
     }
   });
   return std::make_unique<SearchData>(std::move(positions), std::move(sources));
