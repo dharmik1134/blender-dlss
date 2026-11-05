@@ -2369,71 +2369,56 @@ void IDP_TryConvertProperty(IDProperty *src,
     return;
   }
 
-  /* Store single value or entire array then paste them to new idproperty type. */
-  Vector<double> value = [&]() -> Vector<double> {
-    Vector<double> val;
-    switch (src_type) {
-      case IDP_UI_DATA_TYPE_INT: {
-        if (src->type != IDP_ARRAY) {
-          val.append(IDP_int_get(src));
-          return val;
-        }
-        int *int_array = IDP_array_int_get(src);
-        for (int i = 0; i < src->len; i++) {
-          val.append(int_array[i]);
-        }
-        return val;
-      }
-      case IDP_UI_DATA_TYPE_FLOAT: {
-        if (src->subtype == IDP_FLOAT) {
-          if (src->type != IDP_ARRAY) {
-            val.append(IDP_float_get(src));
-            return val;
-          }
-          float *float_array = IDP_array_float_get(src);
-          for (int i = 0; i < src->len; i++) {
-            val.append(float_array[i]);
-          }
-          return val;
-        }
-
-        if (src->type != IDP_ARRAY) {
-          val.append(IDP_double_get(src));
-          return val;
-        }
-        double *double_array = IDP_array_double_get(src);
-        for (int i = 0; i < src->len; i++) {
-          val.append(double_array[i]);
-        }
-        return val;
-      }
-      case IDP_UI_DATA_TYPE_BOOLEAN: {
-        if (src->type != IDP_ARRAY) {
-          val.append(IDP_bool_get(src));
-          return val;
-        }
-        int8_t *bool_array = IDP_array_bool_get(src);
-        for (int i = 0; i < src->len; i++) {
-          val.append(bool_array[i]);
-        }
-        return val;
-      }
-      case IDP_UI_DATA_TYPE_STRING: {
-        if (const char *str = IDP_string_get(src)) {
-          double stod = 0.0f;
-          fast_float::from_chars(str, str + strlen(str), stod);
-          val.append(stod);
-          return val;
-        }
-        break;
-      }
-      case IDP_UI_DATA_TYPE_ID:
-      default:
-        break;
+  /* Copy array values. */
+  auto copy_array = [&](Vector<double> *value, auto *array) {
+    for (int i = 0; i < src->len; i++) {
+      value->append(double(array[i]));
     }
-    val.append(0);
-    return val;
-  }();
+  };
+
+  Vector<double> value;
+  switch (src_type) {
+    case IDP_UI_DATA_TYPE_INT: {
+      if (src->type == IDP_ARRAY) {
+        copy_array(&value, IDP_array_int_get(src));
+        break;
+      }
+      value.append(IDP_int_get(src));
+      break;
+    }
+    case IDP_UI_DATA_TYPE_FLOAT: {
+      if (src->type == IDP_ARRAY) {
+        if (src->subtype == IDP_FLOAT) {
+          copy_array(&value, IDP_array_float_get(src));
+          break;
+        }
+        copy_array(&value, IDP_array_double_get(src));
+        break;
+      }
+      value.append(src->subtype == IDP_FLOAT ? IDP_float_get(src) : IDP_double_get(src));
+      break;
+    }
+    case IDP_UI_DATA_TYPE_BOOLEAN: {
+      if (src->type == IDP_ARRAY) {
+        copy_array(&value, IDP_array_bool_get(src));
+        break;
+      }
+      value.append(IDP_bool_get(src));
+      break;
+    }
+    case IDP_UI_DATA_TYPE_STRING: {
+      if (const char *str = IDP_string_get(src)) {
+        double stod = 0.0f;
+        fast_float::from_chars(str, str + strlen(str), stod);
+        value.append(stod);
+        break;
+      }
+    }
+    case IDP_UI_DATA_TYPE_ID:
+    default:
+      value.append(0);
+      break;
+  }
 
   /* Free previous pointer before changing the type. */
   if (src->type == IDP_ID) {
