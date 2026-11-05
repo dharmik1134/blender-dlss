@@ -9,6 +9,9 @@
 #pragma once
 
 #include "GPU_shader_shared_utils.hh"
+#ifdef GPU_SHADER
+#  include "gpu_shader_math_vector_reduce.bsl.hh"
+#endif
 
 #ifndef GPU_SHADER
 #  include "BLI_math_vector.hh"
@@ -530,9 +533,9 @@ struct [[host_shared]] ObjectBounds {
     const float3 c1 = origin + bounding_corners[1].xyz();
     const float3 c2 = origin + bounding_corners[2].xyz();
     const float3 c3 = origin + bounding_corners[3].xyz();
-    return float3(min(origin.x, min(c1.x, min(c2.x, c3.x))),
-                  min(origin.y, min(c1.y, min(c2.y, c3.y))),
-                  min(origin.z, min(c1.z, min(c2.z, c3.z))));
+    return float3(reduce_min(float4(origin.x, c1.x, c2.x, c3.x)),
+                  reduce_min(float4(origin.y, c1.y, c2.y, c3.y)),
+                  reduce_min(float4(origin.z, c1.z, c2.z, c3.z)));
   }
 
   /** World-space AABB max corner decoded from #bounding_corners (origin + 3 corner sides). */
@@ -542,9 +545,9 @@ struct [[host_shared]] ObjectBounds {
     const float3 c1 = origin + bounding_corners[1].xyz();
     const float3 c2 = origin + bounding_corners[2].xyz();
     const float3 c3 = origin + bounding_corners[3].xyz();
-    return float3(max(origin.x, max(c1.x, max(c2.x, c3.x))),
-                  max(origin.y, max(c1.y, max(c2.y, c3.y))),
-                  max(origin.z, max(c1.z, max(c2.z, c3.z))));
+    return float3(reduce_max(float4(origin.x, c1.x, c2.x, c3.x)),
+                  reduce_max(float4(origin.y, c1.y, c2.y, c3.y)),
+                  reduce_max(float4(origin.z, c1.z, c2.z, c3.z)));
   }
 
 #ifndef GPU_SHADER
