@@ -32,6 +32,45 @@ constexpr int SCRATCH_TILE_BITS = 6;
 constexpr int SCRATCH_TILE_SIZE = (1 << SCRATCH_TILE_BITS);
 constexpr int SCRATCH_TILE_AREA = SCRATCH_TILE_SIZE * SCRATCH_TILE_SIZE;
 
+/**
+ * The per image tile buffers of brushes that read other pixels, which have to finish reading
+ * before anything is written.
+ */
+struct ScratchTiles {
+  Array<uint32_t> allocated;
+
+  /**
+   * Intermediate tracking for tiles that have been modified to perform final blending without
+   * needing to refer to the BVH nodes being processed.
+   */
+  Array<bool> modified;
+
+  /**
+   * Intermediate storage of color / factor data when it cannot be blended with the image as the
+   * pixel is processed.
+   *
+   * Stored as 64x64 contiguous tiles.
+   */
+  Vector<Vector<float4>, 0> colors;
+  Vector<Vector<float>, 0> factors;
+
+  /**
+   * Position of every pixel with a non-zero factor in #factors.
+   *
+   * Needed because border extension pixels cannot easily map to their original location.
+   */
+  Vector<Vector<float3>, 0> positions;
+
+  explicit ScratchTiles(const int64_t tiles_num)
+      : allocated(tiles_num, 0),
+        modified(tiles_num, false),
+        colors(tiles_num),
+        factors(tiles_num),
+        positions(tiles_num)
+  {
+  }
+};
+
 struct ImageData : NonCopyable {
   Image *image = nullptr;
   CanvasImageUser image_user;
@@ -49,29 +88,7 @@ struct ImageData : NonCopyable {
 
   /** Intermediate storage helper to allow creating scratch tiles in parallel. */
   Mutex scratch_mutex;
-  Map<bke::image::TileNumber, Array<uint32_t>> scratch_data_allocated = {};
-
-  /**
-   * Intermediate tracking for tiles that have been modified to perform final blending without
-   * needing to refer to the BVH nodes being processed.
-   */
-  Map<bke::image::TileNumber, Array<bool>> scratch_data_modified = {};
-
-  /**
-   * Intermediate storage of color / factor data when it cannot be blended with the image as the
-   * pixel is processed.
-   *
-   * Stored as 64x64 contiguous tiles.
-   */
-  Map<bke::image::TileNumber, Vector<Vector<float4>, 0>> scratch_color_data = {};
-  Map<bke::image::TileNumber, Vector<Vector<float>, 0>> scratch_factor_data = {};
-
-  /**
-   * Position of every pixel with a non-zero factor in #scratch_factor_data.
-   *
-   * Needed because border extension pixels cannot easily map to their original location.
-   */
-  Map<bke::image::TileNumber, Vector<Vector<float3>, 0>> scratch_position_data = {};
+  Map<bke::image::TileNumber, ScratchTiles> scratch_tiles = {};
 
   ~ImageData();
 

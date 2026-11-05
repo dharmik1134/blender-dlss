@@ -108,8 +108,7 @@ static void fetch_image_buffers(ImageData &image_data,
                                 ImageData *mask_data,
                                 bke::pbvh::Node & /*node*/,
                                 PixelNode &pixel_node,
-                                const bool is_mask_brush,
-                                const bool generate_scratch_data)
+                                const bool is_mask_brush)
 {
   PRF_scope(ProfileCategory::Editor);
   for (const UDIMTilePixels &tile : pixel_node.tiles) {
@@ -177,21 +176,6 @@ static void fetch_image_buffers(ImageData &image_data,
             tile.tile_number,
             MutableSpan(reinterpret_cast<uchar4 *>(buffer->byte_data_for_write()),
                         IMB_get_pixel_count(buffer)));
-      }
-
-      if (generate_scratch_data) {
-        const int64_t tiles_x = (buffer->x + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
-        const int64_t tiles_y = (buffer->y + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
-        image_data.scratch_data_allocated.lookup_or_add_cb(
-            tile.tile_number, [&]() { return Array<uint32_t>(tiles_x * tiles_y, 0); });
-        image_data.scratch_data_modified.lookup_or_add_cb(
-            tile.tile_number, [&]() { return Array<bool>(tiles_x * tiles_y, false); });
-        image_data.scratch_color_data.lookup_or_add_cb(
-            tile.tile_number, [&]() { return Vector<Vector<float4>, 0>(tiles_x * tiles_y); });
-        image_data.scratch_factor_data.lookup_or_add_cb(
-            tile.tile_number, [&]() { return Vector<Vector<float>, 0>(tiles_x * tiles_y); });
-        image_data.scratch_position_data.lookup_or_add_cb(
-            tile.tile_number, [&]() { return Vector<Vector<float3>, 0>(tiles_x * tiles_y); });
       }
     }
 
@@ -572,23 +556,19 @@ static IndexRange scratch_tiles_range(const int img_width,
   return IndexRange::from_begin_end_inclusive(tile_start, tile_end);
 }
 
-static void allocate_scratch_tiles(ImageData &image_data,
-                                   const image::TileNumber tile_number,
-                                   ImBuf &image_buffer,
-                                   MutableSpan<uint32_t> tile_allocated,
+/** Allocate the scratch tiles covering a pixel row if needed, and tag them as modified. */
+static void activate_scratch_tiles(ImageData &image_data,
+                                   ScratchTiles &scratch,
+                                   const int img_width,
                                    const int img_x_start,
                                    const int img_x_end,
                                    const int img_y)
 {
   PRF_scope(ProfileCategory::Editor);
-  const int tile_y = img_y >> SCRATCH_TILE_BITS;
-  const int tile_x_start = img_x_start >> SCRATCH_TILE_BITS;
-  const int tile_x_end = img_x_end >> SCRATCH_TILE_BITS;
-  const int scratch_tile_x = (image_buffer.x + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
+  for (const int tile_index : scratch_tiles_range(img_width, img_x_start, img_x_end, img_y)) {
+    scratch.modified[tile_index] = true;
 
-  for (int tile_x = tile_x_start; tile_x <= tile_x_end; tile_x++) {
-    const int tile_index = tile_y * scratch_tile_x + tile_x;
-    std::atomic_ref<uint32_t> allocated(tile_allocated[tile_index]);
+    std::atomic_ref<uint32_t> allocated(scratch.allocated[tile_index]);
     /* This atomic load is free on x86_64, and cheap on arm64. */
     if (allocated.load(std::memory_order_acquire)) {
       continue;
@@ -603,37 +583,11 @@ static void allocate_scratch_tiles(ImageData &image_data,
         continue;
       }
 
-      Vector<Vector<float4>, 0> &tile_scratch_color = image_data.scratch_color_data.lookup(
-          tile_number);
-      tile_scratch_color[tile_index].reinitialize(SCRATCH_TILE_AREA);
-
-      Vector<Vector<float>, 0> &tile_scratch_factor = image_data.scratch_factor_data.lookup(
-          tile_number);
-      tile_scratch_factor[tile_index].resize(SCRATCH_TILE_AREA, 0);
-
-      Vector<Vector<float3>, 0> &tile_scratch_position = image_data.scratch_position_data.lookup(
-          tile_number);
-      tile_scratch_position[tile_index].reinitialize(SCRATCH_TILE_AREA);
+      scratch.colors[tile_index].reinitialize(SCRATCH_TILE_AREA);
+      scratch.factors[tile_index].resize(SCRATCH_TILE_AREA, 0);
+      scratch.positions[tile_index].reinitialize(SCRATCH_TILE_AREA);
       allocated.store(1, std::memory_order_release);
     }
-  }
-}
-
-static void tag_modified_tiles(ImBuf &image_buffer,
-                               MutableSpan<bool> tile_modified,
-                               const int img_x_start,
-                               const int img_x_end,
-                               const int img_y)
-{
-  PRF_scope(ProfileCategory::Editor);
-  const int tile_y = img_y >> SCRATCH_TILE_BITS;
-  const int tile_x_start = img_x_start >> SCRATCH_TILE_BITS;
-  const int tile_x_end = img_x_end >> SCRATCH_TILE_BITS;
-  const int scratch_tile_x = (image_buffer.x + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
-
-  for (int tile_x = tile_x_start; tile_x <= tile_x_end; tile_x++) {
-    const int tile_index = tile_y * scratch_tile_x + tile_x;
-    tile_modified[tile_index] = true;
   }
 }
 
@@ -1108,35 +1062,25 @@ static void do_paint_pixels(const PaintBlendSettings &blend_settings,
 /** \name Smear brush helpers
  * \{ */
 
-static void reset_scratch_tiles(ImageData &image_data,
-                                const IndexMask &node_mask,
-                                MutableSpan<PixelNode> pixel_nodes)
+/** Ensure every image tile has scratch tiles, cleared from the previous brush step. */
+static void prepare_scratch_tiles(ImageData &image_data)
 {
-  Set<image::TileNumber> tiles_to_reset;
-  /* TODO: Potentially deduplicate with collect_dirty_tiles */
-  node_mask.foreach_index([&](const int i) {
-    PixelNode &node = pixel_nodes[i];
-    for (UDIMTilePixels &tile : node.tiles) {
-      const ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile.tile_number,
-                                                                          nullptr);
-      if (image_buffer)
-        tiles_to_reset.add(tile.tile_number);
+  for (const auto item : image_data.image_buffers.items()) {
+    const ImBuf *image_buffer = item.value;
+    if (image_buffer == nullptr) {
+      continue;
     }
-  });
-  for (const image::TileNumber tile_number : tiles_to_reset) {
-    Span<uint32_t> data_allocated = image_data.scratch_data_allocated.lookup(tile_number);
-    Vector<Vector<float>, 0> &tile_factor_data = image_data.scratch_factor_data.lookup(
-        tile_number);
-    Vector<Vector<float3>, 0> &tile_position_data = image_data.scratch_position_data.lookup(
-        tile_number);
-    Vector<Vector<float4>, 0> &tile_color_data = image_data.scratch_color_data.lookup(tile_number);
-    for (const int i : data_allocated.index_range()) {
-      if (data_allocated[i]) {
-        tile_factor_data[i].reinitialize(SCRATCH_TILE_AREA);
-        tile_factor_data[i].fill(0.0f);
-        /* TODO: This might not be strictly necessary. */
-        tile_position_data[i].reinitialize(SCRATCH_TILE_AREA);
-        tile_color_data[i].reinitialize(SCRATCH_TILE_AREA);
+    ScratchTiles &scratch = image_data.scratch_tiles.lookup_or_add_cb(item.key, [&]() {
+      const int64_t tiles_x = (image_buffer->x + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
+      const int64_t tiles_y = (image_buffer->y + SCRATCH_TILE_SIZE - 1) >> SCRATCH_TILE_BITS;
+      return ScratchTiles(tiles_x * tiles_y);
+    });
+
+    /* Only tiles modified by the previous step can have non-zero factors. */
+    for (const int i : scratch.modified.index_range()) {
+      if (scratch.modified[i]) {
+        scratch.factors[i].fill(0.0f);
+        scratch.modified[i] = false;
       }
     }
   }
@@ -1194,14 +1138,7 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
     const MutableSpan<uint32_t> undo_tile_pushed = image_data.undo_tile_pushed.lookup(
         tile_data.tile_number);
 
-    const MutableSpan<uint32_t> scratch_data_allocated = image_data.scratch_data_allocated.lookup(
-        tile_data.tile_number);
-    const MutableSpan<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(
-        tile_data.tile_number);
-    Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
-        tile_data.tile_number);
-    Vector<Vector<float3>, 0> &scratch_position_data = image_data.scratch_position_data.lookup(
-        tile_data.tile_number);
+    ScratchTiles &scratch = image_data.scratch_tiles.lookup(tile_data.tile_number);
 
     threading::EnumerableThreadSpecific<PaintLocalData> all_factor_tls;
 
@@ -1242,15 +1179,8 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
                               img_x_start,
                               img_x_end,
                               img_y);
-              allocate_scratch_tiles(image_data,
-                                     tile_data.tile_number,
-                                     *image_buffer,
-                                     scratch_data_allocated,
-                                     img_x_start,
-                                     img_x_end,
-                                     img_y);
-              tag_modified_tiles(
-                  *image_buffer, scratch_data_modified, img_x_start, img_x_end, img_y);
+              activate_scratch_tiles(
+                  image_data, scratch, image_buffer->x, img_x_start, img_x_end, img_y);
 
               /* Write to the allocated tile buffer */
               const int tile_img_x_start = run_active_x % SCRATCH_TILE_SIZE;
@@ -1268,14 +1198,14 @@ static void calc_pixel_factors(const Depsgraph &depsgraph,
 
                 const Span<float> factor_src = factors.slice(run_offset, slice_size);
                 const MutableSpan<float> factor_dst =
-                    scratch_factor_data[scratch_tile_i].as_mutable_span().slice(tile_start,
-                                                                                slice_size);
+                    scratch.factors[scratch_tile_i].as_mutable_span().slice(tile_start,
+                                                                            slice_size);
                 array_utils::copy(factor_src, factor_dst);
 
                 const Span<float3> position_src = positions.slice(run_offset, slice_size);
                 const MutableSpan<float3> position_dst =
-                    scratch_position_data[scratch_tile_i].as_mutable_span().slice(tile_start,
-                                                                                  slice_size);
+                    scratch.positions[scratch_tile_i].as_mutable_span().slice(tile_start,
+                                                                              slice_size);
                 array_utils::copy(position_src, position_dst);
 
                 run_offset += slice_size;
@@ -1463,21 +1393,15 @@ static void find_nearest_colors(ImageData &image_data,
     return;
   }
 
-  const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(tile_number);
-  Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
-      tile_number);
-  Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
-      tile_number);
-  Vector<Vector<float3>, 0> &scratch_position_data = image_data.scratch_position_data.lookup(
-      tile_number);
+  ScratchTiles &scratch = image_data.scratch_tiles.lookup(tile_number);
 
   const float delta_sq = math::length_squared(delta);
   const float delta_length = math::sqrt(delta_sq);
 
   IndexMaskMemory memory;
   const IndexMask modified_tiles = IndexMask::from_predicate(
-      scratch_data_modified.index_range(), memory, [&](const int scratch_tile_i) {
-        return scratch_data_modified[scratch_tile_i];
+      scratch.modified.index_range(), memory, [&](const int scratch_tile_i) {
+        return scratch.modified[scratch_tile_i];
       });
 
   modified_tiles.foreach_index(
@@ -1486,9 +1410,9 @@ static void find_nearest_colors(ImageData &image_data,
         const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, image_buffer->x);
         const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
 
-        MutableSpan<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
-        Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
-        Span<float3> scratch_tile_positions = scratch_position_data[scratch_tile_i];
+        MutableSpan<float4> scratch_tile_colors = scratch.colors[scratch_tile_i];
+        Span<float> scratch_tile_factors = scratch.factors[scratch_tile_i];
+        Span<float3> scratch_tile_positions = scratch.positions[scratch_tile_i];
 
         IndexMaskMemory tile_memory;
         const IndexMask pixels_to_fill = IndexMask::from_predicate(
@@ -1717,16 +1641,12 @@ static void do_apply_tile(const Brush &brush,
 
   const TileColorspaceProcessor *processors = image_data.processors.lookup_ptr(tile_number);
 
-  const Span<bool> scratch_data_modified = image_data.scratch_data_modified.lookup(tile_number);
-  Vector<Vector<float4>, 0> &scratch_color_data = image_data.scratch_color_data.lookup(
-      tile_number);
-  Vector<Vector<float>, 0> &scratch_factor_data = image_data.scratch_factor_data.lookup(
-      tile_number);
+  const ScratchTiles &scratch = image_data.scratch_tiles.lookup(tile_number);
 
   IndexMaskMemory memory;
   const IndexMask modified_tiles = IndexMask::from_predicate(
-      scratch_data_modified.index_range(), memory, [&](const int scratch_tile_i) {
-        return scratch_data_modified[scratch_tile_i];
+      scratch.modified.index_range(), memory, [&](const int scratch_tile_i) {
+        return scratch.modified[scratch_tile_i];
       });
 
   modified_tiles.foreach_index(
@@ -1739,8 +1659,8 @@ static void do_apply_tile(const Brush &brush,
         const ushort2 scratch_tile_pos = scratch_tile_index_to_xy(scratch_tile_i, image_buffer->x);
         const int2 img_start = int2(scratch_tile_pos) * SCRATCH_TILE_SIZE;
 
-        Span<float4> scratch_tile_colors = scratch_color_data[scratch_tile_i];
-        Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
+        Span<float4> scratch_tile_colors = scratch.colors[scratch_tile_i];
+        Span<float> scratch_tile_factors = scratch.factors[scratch_tile_i];
 
         if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
           blend_tile_pixels<float4>(img_start,
@@ -1844,7 +1764,7 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
                                                     paint_settings.paint, brush, is_inverted);
 
   node_mask.foreach_index([&](const int i) {
-    fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], is_mask_brush, false);
+    fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], is_mask_brush);
   });
 
   const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, ob);
@@ -1923,16 +1843,12 @@ void do_3d_image_smear_brush(const Depsgraph &depsgraph,
   /* We need to retrieve all image buffers as the nearest neighbor of a pixel may be in a different
    * tile.*/
   for (const int i : pixel_nodes.index_range()) {
-    fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], false, true);
+    fetch_image_buffers(image_data, mask_data, nodes[i], pixel_nodes[i], false);
   }
+  prepare_scratch_tiles(image_data);
 
   for (Array<bool> &modified : image_data.seam_tile_modified.values()) {
     modified.as_mutable_span().fill(0);
-  }
-
-  reset_scratch_tiles(image_data, node_mask, pixel_nodes);
-  for (Array<bool> &modified : image_data.scratch_data_modified.values()) {
-    modified.as_mutable_span().fill(false);
   }
 
   node_mask.foreach_index(
