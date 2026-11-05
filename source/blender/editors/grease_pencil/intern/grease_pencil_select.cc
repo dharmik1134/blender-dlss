@@ -497,24 +497,21 @@ static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_P
 {
   Depsgraph *depsgraph = CTX_data_ensure_evaluated_depsgraph(&C);
   const ViewContext vc = ED_view3d_viewcontext_init(&C, depsgraph);
-  // get all objects currently in editmode
-  const Vector<Base *> bases = BKE_view_layer_array_from_bases_in_edit_mode_unique_data(
-      *vc.bmain, vc.scene, vc.view_layer, vc.v3d);
+  Object *object = CTX_data_active_object(&C);
 
-  MutableClosestGreasePencil closest = find_closest_editable_greasepencil_object(vc, bases, mval);
-  if (!closest.greasepencil_id) {
-    return false;
-  }
+  MutableClosestGreasePencilDrawing closest =
+      find_closest_editable_greasepencil_drawing_screen_space(
+          vc, object, mval, nullptr, bke::AttrDomain::Curve);
 
-  bke::CurvesGeometry &closest_curves = closest.drawing.drawing->strokes_for_write();
+  bke::CurvesGeometry &closest_curves = closest.drawing->strokes_for_write();
   const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(
-      vc.scene->toolsettings, closest.greasepencil_object);
+      vc.scene->toolsettings, object);
 
   if (selection_domain == bke::AttrDomain::Point) {
     const OffsetIndices points_by_curve = closest_curves.points_by_curve();
     blender::ed::curves::foreach_selection_attribute_writer(
         closest_curves, bke::AttrDomain::Point, [&](bke::GSpanAttributeWriter &selection) {
-          for (const int point : points_by_curve[closest.drawing.stroke_index]) {
+          for (const int point : points_by_curve[closest.stroke_index]) {
             blender::ed::curves::apply_selection_operation_at_index(
                 selection.span, point, params.sel_op);
           }
@@ -524,14 +521,14 @@ static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_P
     bke::GSpanAttributeWriter selection = blender::ed::curves::ensure_selection_attribute(
         closest_curves, bke::AttrDomain::Curve, bke::AttrType::Bool);
     blender::ed::curves::apply_selection_operation_at_index(
-        selection.span, closest.drawing.stroke_index, params.sel_op);
+        selection.span, closest.stroke_index, params.sel_op);
     selection.finish();
   }
 
   /* Use #ID_RECALC_GEOMETRY instead of #ID_RECALC_SELECT because it is handled as a
    * generic attribute for now. */
-  DEG_id_tag_update(&closest.greasepencil_id->id, ID_RECALC_GEOMETRY);
-  WM_event_add_notifier(&C, NC_GEOM | ND_DATA, closest.greasepencil_id);
+  DEG_id_tag_update(object->data, ID_RECALC_GEOMETRY);
+  WM_event_add_notifier(&C, NC_GEOM | ND_DATA, object->data);
 
   return true;
 }
