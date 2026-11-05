@@ -83,7 +83,7 @@ struct BsdfClosure {
   LightEvalContext light_eval_context(const UtilityTexture &util_tx,
                                       float3 V,
                                       Thickness thickness) const;
-  /* Returned the perceived linear roughness of the BSDF. */
+  /* Return the perceived linear roughness of the BSDF. */
   float perceived_roughness() const;
   /* Optionally amend the view vector and the BSDF itself for a given thickness. */
   void context_amend(float3 &V, Thickness thickness);
