@@ -118,13 +118,9 @@ struct DeformGizmoGroup {
 
   Vector<ControlPointData> control_points;
 
-  struct {
-    PointerRNA ptr;
-    PropertyRNA *prop;
-    PropertyRNA *gzgt_mode_prop;
-    PropertyRNA *gzgt_subdivisions_prop;
-    bContext *context;
-  } update_data;
+  PropertyRNA *gzgt_mode_prop;
+  PropertyRNA *gzgt_subdivisions_prop;
+  bContext *context;
 };
 
 static void gizmo_control_point_position_get(const wmGizmo *gz,
@@ -250,9 +246,8 @@ static void update_positions_transform(DeformGizmoGroup *deform_group)
   update_triangle_data(deform_group);
 
   DEG_id_tag_update(&deform_group->grease_pencil_src->id, ID_RECALC_GEOMETRY);
-  WM_event_add_notifier(deform_group->update_data.context,
-                        NC_GEOM | ND_DATA | NA_EDITED,
-                        deform_group->grease_pencil_src);
+  WM_event_add_notifier(
+      deform_group->context, NC_GEOM | ND_DATA | NA_EDITED, deform_group->grease_pencil_src);
 }
 
 static void update_positions_prespective(DeformGizmoGroup *deform_group)
@@ -344,9 +339,8 @@ static void update_positions_prespective(DeformGizmoGroup *deform_group)
   update_triangle_data(deform_group);
 
   DEG_id_tag_update(&deform_group->grease_pencil_src->id, ID_RECALC_GEOMETRY);
-  WM_event_add_notifier(deform_group->update_data.context,
-                        NC_GEOM | ND_DATA | NA_EDITED,
-                        deform_group->grease_pencil_src);
+  WM_event_add_notifier(
+      deform_group->context, NC_GEOM | ND_DATA | NA_EDITED, deform_group->grease_pencil_src);
 }
 
 static void update_positions_grid(DeformGizmoGroup *deform_group)
@@ -464,9 +458,8 @@ static void update_positions_grid(DeformGizmoGroup *deform_group)
   update_triangle_data(deform_group);
 
   DEG_id_tag_update(&deform_group->grease_pencil_src->id, ID_RECALC_GEOMETRY);
-  WM_event_add_notifier(deform_group->update_data.context,
-                        NC_GEOM | ND_DATA | NA_EDITED,
-                        deform_group->grease_pencil_src);
+  WM_event_add_notifier(
+      deform_group->context, NC_GEOM | ND_DATA | NA_EDITED, deform_group->grease_pencil_src);
 }
 
 static void gizmo_control_point_position_set(const wmGizmo *gz,
@@ -578,10 +571,8 @@ static void recompute_gizmo_plane(const bContext *C, wmGizmoGroup *gzgroup)
   PointerRNA ptr;
   bToolRef *tref = WM_toolsystem_ref_from_context(const_cast<bContext *>(C));
   WM_toolsystem_ref_properties_ensure_from_gizmo_group(tref, gzgroup->type, &ptr);
-  deform_group->mode = DeformMode(
-      RNA_property_enum_get(&ptr, deform_group->update_data.gzgt_mode_prop));
-  deform_group->subdivisions = RNA_property_int_get(
-      &ptr, deform_group->update_data.gzgt_subdivisions_prop);
+  deform_group->mode = DeformMode(RNA_property_enum_get(&ptr, deform_group->gzgt_mode_prop));
+  deform_group->subdivisions = RNA_property_int_get(&ptr, deform_group->gzgt_subdivisions_prop);
 
   unit_m4(gz->matrix_space);
   unit_m4(gz->matrix_offset);
@@ -803,9 +794,8 @@ static void recompute_gizmo_plane(const bContext *C, wmGizmoGroup *gzgroup)
   update_triangle_data(deform_group);
 
   DEG_id_tag_update(&deform_group->grease_pencil_src->id, ID_RECALC_GEOMETRY);
-  WM_event_add_notifier(deform_group->update_data.context,
-                        NC_GEOM | ND_DATA | NA_EDITED,
-                        deform_group->grease_pencil_src);
+  WM_event_add_notifier(
+      deform_group->context, NC_GEOM | ND_DATA | NA_EDITED, deform_group->grease_pencil_src);
 }
 
 static void deform_gizmo_setup(const bContext *C, wmGizmoGroup *gzgroup)
@@ -813,7 +803,7 @@ static void deform_gizmo_setup(const bContext *C, wmGizmoGroup *gzgroup)
   DeformGizmoGroup *deform_group = MEM_new<DeformGizmoGroup>(__func__);
   deform_group->transform_border = WM_gizmo_new("GIZMO_GT_cage_2d", gzgroup, nullptr);
 
-  deform_group->update_data.context = const_cast<bContext *>(C);
+  deform_group->context = const_cast<bContext *>(C);
 
   RNA_enum_set(deform_group->transform_border->ptr,
                "transform",
@@ -835,10 +825,9 @@ static void deform_gizmo_setup(const bContext *C, wmGizmoGroup *gzgroup)
     create_and_add_control_point(deform_group, gzgroup);
   }
 
-  deform_group->update_data.gzgt_mode_prop = RNA_struct_type_find_property(gzgroup->type->srna,
-                                                                           "mode");
-  deform_group->update_data.gzgt_subdivisions_prop = RNA_struct_type_find_property(
-      gzgroup->type->srna, "subdivisions");
+  deform_group->gzgt_mode_prop = RNA_struct_type_find_property(gzgroup->type->srna, "mode");
+  deform_group->gzgt_subdivisions_prop = RNA_struct_type_find_property(gzgroup->type->srna,
+                                                                       "subdivisions");
 
   recompute_gizmo_plane(C, gzgroup);
 
@@ -887,13 +876,12 @@ static bool should_recompute(const bContext *C, wmGizmoGroup *gzgroup)
   PointerRNA ptr;
   bToolRef *tref = WM_toolsystem_ref_from_context(const_cast<bContext *>(C));
   WM_toolsystem_ref_properties_ensure_from_gizmo_group(tref, gzgroup->type, &ptr);
-  if (deform_group->mode !=
-      DeformMode(RNA_property_enum_get(&ptr, deform_group->update_data.gzgt_mode_prop)))
+  if (deform_group->mode != DeformMode(RNA_property_enum_get(&ptr, deform_group->gzgt_mode_prop)))
   {
     return true;
   }
   if (deform_group->subdivisions !=
-      RNA_property_int_get(&ptr, deform_group->update_data.gzgt_subdivisions_prop))
+      RNA_property_int_get(&ptr, deform_group->gzgt_subdivisions_prop))
   {
     return true;
   }
@@ -905,7 +893,7 @@ static void deform_gizmo_refresh(const bContext *C, wmGizmoGroup *gzgroup)
 {
   DeformGizmoGroup *deform_group = static_cast<DeformGizmoGroup *>(gzgroup->customdata);
 
-  deform_group->update_data.context = const_cast<bContext *>(C);
+  deform_group->context = const_cast<bContext *>(C);
 }
 
 static void deform_gizmo_draw_prepare(const bContext *C, wmGizmoGroup *gzgroup)
