@@ -48,7 +48,6 @@
 #include "BKE_customdata.hh"
 #include "BKE_deform.hh"
 #include "BKE_editmesh.hh"
-#include "BKE_grease_pencil_fills.hh"
 #include "BKE_layer.hh"
 #include "BKE_library.hh"
 #include "BKE_mesh_types.hh"
