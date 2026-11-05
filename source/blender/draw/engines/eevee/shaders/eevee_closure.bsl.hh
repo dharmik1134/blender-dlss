@@ -21,6 +21,10 @@ LightEvalContext light_eval_context_create(const UtilityTexture &util_tx,
                                            Thickness thickness,
                                            const bool is_transmission)
 {
+  if (cl.type == CLOSURE_NONE_ID) {
+    /* Avoid UB and allow shadow pass on emissive surfaces. */
+    cl.type = CLOSURE_BSDF_DIFFUSE_ID;
+  }
 
   LightEvalContext cl_light = cl.light_eval_context(util_tx, V, thickness);
   if (is_transmission && cl.type == CLOSURE_BSSRDF_BURLEY_ID) {
