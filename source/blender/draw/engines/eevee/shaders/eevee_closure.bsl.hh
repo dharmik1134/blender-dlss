@@ -13,11 +13,13 @@ LightProbeRay bxdf_lightprobe_ray(BsdfClosure cl, float3 /*P*/, float3 V, Thickn
   return cl.lightprobe_ray(V, thickness);
 }
 
-LightEvalContext closure_light_new_ex(const UtilityTexture &util_tx,
-                                      BsdfClosure cl,
-                                      float3 V,
-                                      Thickness thickness,
-                                      const bool is_transmission)
+namespace detail {
+
+LightEvalContext light_eval_context_create(const UtilityTexture &util_tx,
+                                           BsdfClosure cl,
+                                           float3 V,
+                                           Thickness thickness,
+                                           const bool is_transmission)
 {
 
   LightEvalContext cl_light = cl.light_eval_context(util_tx, V, thickness);
@@ -38,15 +40,17 @@ LightEvalContext closure_light_new_ex(const UtilityTexture &util_tx,
   return cl_light;
 }
 
-LightEvalContext closure_light_new(const UtilityTexture &util_tx,
-                                   BsdfClosure cl,
-                                   float3 V,
-                                   Thickness thickness)
+}  // namespace detail
+
+LightEvalContext light_eval_context_create(const UtilityTexture &util_tx,
+                                           BsdfClosure cl,
+                                           float3 V,
+                                           Thickness thickness)
 {
-  return closure_light_new_ex(util_tx, cl, V, thickness, true);
+  return detail::light_eval_context_create(util_tx, cl, V, thickness, true);
 }
 
-LightEvalContext closure_light_new(const UtilityTexture &util_tx, BsdfClosure cl, float3 V)
+LightEvalContext light_eval_context_create(const UtilityTexture &util_tx, BsdfClosure cl, float3 V)
 {
-  return closure_light_new_ex(util_tx, cl, V, Thickness::zero(), false);
+  return detail::light_eval_context_create(util_tx, cl, V, Thickness::zero(), false);
 }

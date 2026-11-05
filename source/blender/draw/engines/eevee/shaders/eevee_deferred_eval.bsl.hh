@@ -148,7 +148,7 @@ void light_eval_frag([[resource_table]] LightEval &srt,
   /* Unroll light stack array assignments to avoid non-constant indexing. */
   for (uint i = 0u; i < 3; i++) [[unroll]] {
     if (lrt.constants.light_closure_eval_count_reflect > i) [[static_branch]] {
-      ctx.stack.cl[i] = closure_light_new(util_tx, gbuf.layer[i], V);
+      ctx.stack.cl[i] = light_eval_context_create(util_tx, gbuf.layer[i], V);
     }
   }
 
@@ -177,7 +177,7 @@ void light_eval_frag([[resource_table]] LightEval &srt,
     light::EvalCtx<true> ctx_tr = light::init_from_reflect_ctx(ctx);
 
     BsdfClosure cl_transmit = gbuf.layer[0];
-    ctx_tr.stack.cl[0] = closure_light_new(util_tx, cl_transmit, V, thickness);
+    ctx_tr.stack.cl[0] = light_eval_context_create(util_tx, cl_transmit, V, thickness);
 
     /* NOTE: Only evaluates `stack.cl[0]`. */
     lights.eval_transmission(ctx_tr, vPz);
@@ -349,14 +349,14 @@ void sphere_eval_frag([[resource_table]] LightEvalIterator &lights,
   }
 
   /* Direct light. */
-  ctx.stack.cl[0] = closure_light_new(util_tx, cl, V);
+  ctx.stack.cl[0] = light_eval_context_create(util_tx, cl, V);
   lights.eval_reflection(ctx, vPz);
 
   float3 radiance_front = ctx.stack.cl[0].light_shadowed;
 
   light::EvalCtx<true> ctx_tr = light::init_from_reflect_ctx(ctx);
 
-  ctx_tr.stack.cl[0] = closure_light_new(util_tx, cl_transmit, V, thickness);
+  ctx_tr.stack.cl[0] = light_eval_context_create(util_tx, cl_transmit, V, thickness);
   lights.eval_transmission(ctx_tr, vPz);
 
   float3 radiance_back = ctx_tr.stack.cl[0].light_shadowed;
@@ -523,16 +523,16 @@ void planar_eval_frag([[resource_table]] PlanarProbeEval & /*srt*/,
   }
 
   /* Direct light. */
-  ctx.stack.cl[0] = closure_light_new(util_tx, cl, V);
-  ctx.stack.cl[1] = closure_light_new(util_tx, cl_reflect, V);
+  ctx.stack.cl[0] = light_eval_context_create(util_tx, cl, V);
+  ctx.stack.cl[1] = light_eval_context_create(util_tx, cl_reflect, V);
   lights.eval_reflection(ctx, vPz);
 
   float3 radiance_front = ctx.stack.cl[0].light_shadowed;
   float3 radiance_reflect = ctx.stack.cl[1].light_shadowed;
 
   light::EvalCtx<true> ctx_tr = light::init_from_reflect_ctx(ctx);
-  ctx_tr.stack.cl[0] = closure_light_new(util_tx, cl_transmit, V, thickness);
-  ctx_tr.stack.cl[1] = closure_light_new(util_tx, cl_refract, V, thickness);
+  ctx_tr.stack.cl[0] = light_eval_context_create(util_tx, cl_transmit, V, thickness);
+  ctx_tr.stack.cl[1] = light_eval_context_create(util_tx, cl_refract, V, thickness);
   lights.eval_transmission(ctx_tr, vPz);
 
   float3 radiance_back = ctx_tr.stack.cl[0].light_shadowed;
