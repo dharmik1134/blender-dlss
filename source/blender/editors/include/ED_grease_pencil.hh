@@ -211,15 +211,8 @@ class DrawingPlacement {
   float3 try_project_depth(float2 co) const;
 };
 
-struct MutableClosestGreasePencilDrawing {
-  bke::greasepencil::Drawing *drawing = nullptr;
-  int active_defgroup_index = -1;
-  int stroke_index = -1;
-  float distance_sq = FLT_MAX;
-};
-
 struct ClosestGreasePencilDrawing {
-  const bke::greasepencil::Drawing *drawing = nullptr;
+  bke::greasepencil::Drawing *drawing = nullptr;
   int active_defgroup_index = -1;
   int stroke_index = -1;
   float distance_sq = FLT_MAX;
@@ -231,7 +224,8 @@ const ClosestGreasePencilDrawing find_closest_greasepencil_drawing_screen_space(
     int2 screen_pos,
     char const *vertex_group_name,
     bke::AttrDomain domain);
-MutableClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_space(
+
+ClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_space(
     ViewContext const &vc,
     Object *obj,
     int2 screen_pos,

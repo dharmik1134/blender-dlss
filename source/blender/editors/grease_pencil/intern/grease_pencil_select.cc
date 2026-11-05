@@ -499,9 +499,8 @@ static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_P
   const ViewContext vc = ED_view3d_viewcontext_init(&C, depsgraph);
   Object *object = CTX_data_active_object(&C);
 
-  MutableClosestGreasePencilDrawing closest =
-      find_closest_editable_greasepencil_drawing_screen_space(
-          vc, object, mval, nullptr, bke::AttrDomain::Curve);
+  ClosestGreasePencilDrawing closest = find_closest_editable_greasepencil_drawing_screen_space(
+      vc, object, mval, nullptr, bke::AttrDomain::Curve);
 
   bke::CurvesGeometry &closest_curves = closest.drawing->strokes_for_write();
   const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(

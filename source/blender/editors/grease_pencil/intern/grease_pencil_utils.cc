@@ -2253,7 +2253,7 @@ const ClosestGreasePencilDrawing find_closest_greasepencil_drawing_screen_space(
           if (new_closest_elem) {
             new_closest.stroke_index = new_closest_elem->index;
             new_closest.distance_sq = new_closest_elem->distance_sq;
-            new_closest.drawing = &info.drawing;
+            new_closest.drawing = const_cast<bke::greasepencil::Drawing *>(&info.drawing);
             new_closest.active_defgroup_index = drawing_defgroup_nr;
           }
         }
@@ -2266,7 +2266,7 @@ const ClosestGreasePencilDrawing find_closest_greasepencil_drawing_screen_space(
 
 /* Find the closest drawing to a screen position, if the vertex_group_name is set only consider
  * drawing having that vertex group active */
-MutableClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_space(
+ClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_space(
     ViewContext const &vc,
     Object *obj,
     int2 screen_pos,
@@ -2283,9 +2283,9 @@ MutableClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_scr
   return threading::parallel_reduce(
       drawings.index_range(),
       1L,
-      MutableClosestGreasePencilDrawing(),
-      [&](const IndexRange range, const MutableClosestGreasePencilDrawing &init) {
-        MutableClosestGreasePencilDrawing new_closest = init;
+      ClosestGreasePencilDrawing(),
+      [&](const IndexRange range, const ClosestGreasePencilDrawing &init) {
+        ClosestGreasePencilDrawing new_closest = init;
         for (const int i : range) {
           MutableDrawingInfo info = drawings[i];
           const bke::greasepencil::Layer &layer = grease_pencil.layer(info.layer_index);
@@ -2337,7 +2337,7 @@ MutableClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_scr
         }
         return new_closest;
       },
-      [](const MutableClosestGreasePencilDrawing &a, const MutableClosestGreasePencilDrawing &b) {
+      [](const ClosestGreasePencilDrawing &a, const ClosestGreasePencilDrawing &b) {
         return (a.distance_sq < b.distance_sq) ? a : b;
       });
 }
