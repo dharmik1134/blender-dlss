@@ -1120,11 +1120,12 @@ static InterfaceProxyNodes create_interface_proxy_nodes(
   return io_proxies;
 }
 
-InterfaceProxyNodes connect_copied_nodes_to_external_sockets(bContext &C,
-                                                             const bNodeTree &src_tree,
-                                                             const NodeSetCopy &copied_nodes,
-                                                             const bNode *group_node,
-                                                             NodeTreeInterfaceMapping &io_mapping)
+InterfaceProxyNodes connect_copied_nodes_to_external_sockets(
+    bContext &C,
+    const bNodeTree &src_tree,
+    const NodeSetCopy &copied_nodes,
+    const NodeTreeInterfaceMapping &io_mapping,
+    const bNode *group_node)
 {
   bNodeTree &dst_tree = copied_nodes.dst_tree();
   const SocketLinkMap links_by_socket = get_links_by_to_socket(dst_tree);

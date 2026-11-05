@@ -259,7 +259,7 @@ static void node_group_ungroup(bContext &C, bNodeTree &ntree, bNode &group_node)
   params.skip_hidden = false;
 
   const bNodeTree &ngroup = *reinterpret_cast<const bNodeTree *>(group_node.id);
-  NodeTreeInterfaceMapping io_mapping = map_group_node_interface(params, ntree, group_node);
+  const NodeTreeInterfaceMapping io_mapping = map_group_node_interface(params, ntree, group_node);
 
   const NodeSetCopy copied_nodes = NodeSetCopy::from_predicate(
       bmain,
@@ -271,8 +271,8 @@ static void node_group_ungroup(bContext &C, bNodeTree &ntree, bNode &group_node)
         return true;
       },
       ntree);
-  InterfaceProxyNodes proxy_nodes = connect_copied_nodes_to_external_sockets(
-      C, ngroup, copied_nodes, &group_node, io_mapping);
+  const InterfaceProxyNodes proxy_nodes = connect_copied_nodes_to_external_sockets(
+      C, ngroup, copied_nodes, io_mapping, &group_node);
 
   /* Center nodes on the bounds of the original group node. */
   if (const std::optional<Bounds<float2>> bounds = node_location_bounds(Span{&group_node})) {
