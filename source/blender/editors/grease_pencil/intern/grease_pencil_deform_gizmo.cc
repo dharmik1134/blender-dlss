@@ -495,11 +495,14 @@ static void gizmo_control_point_position_set(const wmGizmo *gz,
   }
 }
 
-static void gizmo_transform_border_matrix_get(const wmGizmo * /*gz*/,
+static void gizmo_transform_border_matrix_get(const wmGizmo *gz,
                                               wmGizmoProperty *gz_prop,
                                               void * /*value_p*/)
 {
   BLI_assert(gz_prop->type->array_length == 16);
+  DeformGizmoGroup *deform_group = static_cast<DeformGizmoGroup *>(gz->parent_gzgroup->customdata);
+
+  update_positions_transform(deform_group);
 }
 
 static void gizmo_transform_border_matrix_set(const wmGizmo *gz,
@@ -830,12 +833,6 @@ static void deform_gizmo_setup(const bContext *C, wmGizmoGroup *gzgroup)
     MEM_delete(static_cast<DeformGizmoGroup *>(customdata));
   };
 
-  wmGizmoPropertyFnParams params{};
-  params.value_get_fn = gizmo_transform_border_matrix_get;
-  params.value_set_fn = gizmo_transform_border_matrix_set;
-  params.range_get_fn = nullptr;
-  WM_gizmo_target_property_def_func(deform_group->transform_border, "matrix", &params);
-
   for (const int i : IndexRange(4)) {
     UNUSED_VARS(i);
     create_and_add_control_point(deform_group, gzgroup);
@@ -847,6 +844,12 @@ static void deform_gizmo_setup(const bContext *C, wmGizmoGroup *gzgroup)
       gzgroup->type->srna, "subdivisions");
 
   recompute_gizmo_plane(C, gzgroup);
+
+  wmGizmoPropertyFnParams params{};
+  params.value_get_fn = gizmo_transform_border_matrix_get;
+  params.value_set_fn = gizmo_transform_border_matrix_set;
+  params.range_get_fn = nullptr;
+  WM_gizmo_target_property_def_func(deform_group->transform_border, "matrix", &params);
 }
 
 static bool should_recompute(const bContext *C, wmGizmoGroup *gzgroup)
