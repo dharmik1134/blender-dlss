@@ -353,7 +353,7 @@ void Prepass::end_sync()
           SET_FLAG_FROM_TEST(state, write_raycast || write_motion, DRW_STATE_WRITE_COLOR);
           sub->state_set(state);
           /* Hide-from-raycast sub-passes are drawn on #hide_from_raycast_fb_ without the prepass
-           * normal/object-ID attachments, so they must be ignored. */
+           * normal/object-ID attachments, so those are ignored in the transition (see #render). */
           sub->subpass_transition(
               GPU_ATTACHMENT_WRITE,
               {write_raycast ? GPU_ATTACHMENT_WRITE : GPU_ATTACHMENT_IGNORE, /* normal */
@@ -364,22 +364,6 @@ void Prepass::end_sync()
     }
   }
 
-  if (supports_raycast_visibility_) {
-    /* First Raycast-visible Subpass. */
-    setup_subs_[false][false][false][false]->bind_ubo(PIPELINE_BUF_SLOT, &pipeline_buf_copy_);
-  }
-  /* HideFromRaycast Subpasses. */
-  setup_subs_[true][false][false][false]->bind_ubo(PIPELINE_BUF_SLOT,
-                                                   &pipeline_buf_copy_hide_from_raycast_);
-  setup_subs_[true][true][false][false]->bind_ubo(PIPELINE_BUF_SLOT,
-                                                  &pipeline_buf_copy_hide_from_raycast_);
-  if (supports_motion_vectors_) {
-    setup_subs_[true][false][true][false]->bind_ubo(PIPELINE_BUF_SLOT,
-                                                    &pipeline_buf_copy_hide_from_raycast_);
-    setup_subs_[true][true][true][false]->bind_ubo(PIPELINE_BUF_SLOT,
-                                                   &pipeline_buf_copy_hide_from_raycast_);
-  }
-
   if (has_raycast && supports_raycast_visibility_) {
     setup_subs_[true][false][false][false]->texture_copy(&fb_depth_tx_,
                                                          &inst_.render_buffers.raycast_depth_tx);
@@ -388,27 +372,34 @@ void Prepass::end_sync()
 
 void Prepass::render(View &view, gpu::Texture *fb_depth_tx, bool can_raycast)
 {
-  *pipeline_buf_copy_.data() = *inst_.uniform_data.pipeline.data();
-  pipeline_buf_copy_.can_raycast = false;
-  pipeline_buf_copy_.push_update();
-
-  *pipeline_buf_copy_hide_from_raycast_.data() = *inst_.uniform_data.pipeline.data();
-  pipeline_buf_copy_hide_from_raycast_.can_raycast = can_raycast;
-  pipeline_buf_copy_hide_from_raycast_.push_update();
-
   fb_depth_tx_ = fb_depth_tx;
 
+  /* Raycast-visible objects must not ray-cast against the prepass (that would self-hit the
+   * buffers they write), so disable ray-casting for the main pass. */
+  bool32_t can_raycast_orig = inst_.uniform_data.pipeline.can_raycast;
+  if (assign_if_different(inst_.uniform_data.pipeline.can_raycast, bool32_t(false))) {
+    inst_.uniform_data.pipeline.push_update();
+  }
   inst_.manager->submit(pass_, view);
 
   if (!pass_hide_from_raycast_.is_empty()) {
     /* The prepass normal/object-ID attachments must be stored to memory before the hide
-     * sub-passes sample them. */
+     * sub-passes sample them, so draw them on a frame-buffer without those attachments. */
+    if (assign_if_different(inst_.uniform_data.pipeline.can_raycast, bool32_t(can_raycast))) {
+      inst_.uniform_data.pipeline.push_update();
+    }
     gpu::FrameBuffer *write_fb = GPU_framebuffer_active_get();
     GPU_framebuffer_bind(hide_from_raycast_fb_);
     inst_.manager->submit(pass_hide_from_raycast_, view);
     if (write_fb != nullptr) {
       GPU_framebuffer_bind(write_fb);
     }
+  }
+
+  /* The #pipeline uniform is shared with the subsequent passes, so restore the original value
+   * so they keep ray-casting (the main pass above disabled it to avoid self-hits). */
+  if (assign_if_different(inst_.uniform_data.pipeline.can_raycast, can_raycast_orig)) {
+    inst_.uniform_data.pipeline.push_update();
   }
 }
 
