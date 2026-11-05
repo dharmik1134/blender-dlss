@@ -1545,6 +1545,135 @@ static void find_nearest_colors(ImageData &image_data,
       exec_mode::grain_size(1));
 }
 
+template<typename PixelT>
+static void blend_tile_pixels_color_managed(const int2 img_start,
+                                            const int img_width,
+                                            const float brush_alpha,
+                                            const bool is_mix,
+                                            const IMB_BlendMode blend_mode,
+                                            const TileColorspaceProcessor &processors,
+                                            Span<float> scratch_tile_factors,
+                                            Span<float4> scratch_tile_colors,
+                                            MutableSpan<PixelT> image_pixels)
+{
+  constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
+  for (int scratch_tile_y = 0; scratch_tile_y < SCRATCH_TILE_SIZE; scratch_tile_y++) {
+    for (int scratch_tile_x = 0; scratch_tile_x < SCRATCH_TILE_SIZE; scratch_tile_x++) {
+      const int scratch_span_i = scratch_tile_y * SCRATCH_TILE_SIZE + scratch_tile_x;
+      /* TODO: We probably want this to be broken down into spans somehow to avoid
+       * writing one by one */
+      if (scratch_tile_factors[scratch_span_i] == 0.0f) {
+        continue;
+      }
+
+      const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x + scratch_tile_x;
+
+      float4 scene;
+      if constexpr (is_float) {
+        scene = image_pixels[img_i];
+      }
+      else {
+        rgba_uchar_to_float(scene, image_pixels[img_i]);
+        IMB_colormanagement_rec709_to_scene_linear(scene, scene);
+      }
+      processors.buffer_to_linear_processor.apply_v4(scene);
+
+      /* TODO: Should this read the alpha of the source pixel or just use the color ?*/
+      const float4 brush_color = float4(scratch_tile_colors[scratch_span_i].x,
+                                        scratch_tile_colors[scratch_span_i].y,
+                                        scratch_tile_colors[scratch_span_i].z,
+                                        1.0f);
+
+      float4 result = paint_blend_pixel(brush_color,
+                                        brush_alpha,
+                                        is_mix,
+                                        blend_mode,
+                                        scratch_tile_factors[scratch_span_i],
+                                        scene);
+
+      if constexpr (is_float) {
+        image_pixels[img_i] = result;
+        processors.linear_to_buffer_processor.apply_v4(image_pixels[img_i]);
+      }
+      else {
+        processors.linear_to_buffer_processor.apply_v4(result);
+        rgba_float_to_uchar(image_pixels[img_i], result);
+      }
+    }
+  }
+}
+
+template<typename PixelT>
+static void blend_tile_pixels(const int2 img_start,
+                              const int img_width,
+                              const float brush_alpha,
+                              const bool is_mix,
+                              const IMB_BlendMode blend_mode,
+                              const TileColorspaceProcessor &processors,
+                              Span<float> scratch_tile_factors,
+                              Span<float4> scratch_tile_colors,
+                              MutableSpan<PixelT> image_pixels)
+{
+  constexpr bool is_float = std::is_same_v<typename PixelT::base_type, float>;
+  const bool fast_colorspace = is_float ? processors.is_noop : processors.is_srgb_byte;
+
+  if (!fast_colorspace) {
+    blend_tile_pixels_color_managed<PixelT>(img_start,
+                                            img_width,
+                                            brush_alpha,
+                                            is_mix,
+                                            blend_mode,
+                                            processors,
+                                            scratch_tile_factors,
+                                            scratch_tile_colors,
+                                            image_pixels);
+    return;
+  }
+
+  for (int scratch_tile_y = 0; scratch_tile_y < SCRATCH_TILE_SIZE; scratch_tile_y++) {
+    for (int scratch_tile_x = 0; scratch_tile_x < SCRATCH_TILE_SIZE; scratch_tile_x++) {
+      const int scratch_span_i = scratch_tile_y * SCRATCH_TILE_SIZE + scratch_tile_x;
+      /* TODO: We probably want this to be broken down into spans somehow to avoid
+       * writing one by one */
+      if (scratch_tile_factors[scratch_span_i] == 0.0f) {
+        continue;
+      }
+
+      const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x + scratch_tile_x;
+
+      float4 scene;
+      if constexpr (is_float) {
+        scene = image_pixels[img_i];
+      }
+      else {
+        srgb_to_linearrgb_uchar4(scene, image_pixels[img_i]);
+        IMB_colormanagement_rec709_to_scene_linear(scene, scene);
+      }
+
+      /* TODO: Should this read the alpha of the source pixel or just use the color ?*/
+      const float4 brush_color = float4(scratch_tile_colors[scratch_span_i].x,
+                                        scratch_tile_colors[scratch_span_i].y,
+                                        scratch_tile_colors[scratch_span_i].z,
+                                        1.0f);
+
+      float4 result = paint_blend_pixel(brush_color,
+                                        brush_alpha,
+                                        is_mix,
+                                        blend_mode,
+                                        scratch_tile_factors[scratch_span_i],
+                                        scene);
+
+      if constexpr (is_float) {
+        image_pixels[img_i] = result;
+      }
+      else {
+        IMB_colormanagement_scene_linear_to_rec709(result, result);
+        linearrgb_to_srgb_uchar4(image_pixels[img_i], result);
+      }
+    }
+  }
+}
+
 static void do_apply_tile(const Brush &brush,
                           ImageData &image_data,
                           const image::TileNumber tile_number)
@@ -1580,7 +1709,7 @@ static void do_apply_tile(const Brush &brush,
   Vector<float4> paint_pixels;
   modified_tiles.foreach_index(
       [&](const int scratch_tile_i) {
-        PRF_scope_with_name("do_apply_blur_tile_blend", ProfileCategory::Editor);
+        PRF_scope_with_name("do_apply_tile_blend", ProfileCategory::Editor);
         const float brush_alpha = brush.alpha;
         const IMB_BlendMode blend_mode = IMB_BlendMode(brush.blend);
         const bool is_mix = blend_mode == IMB_BLEND_MIX;
@@ -1592,84 +1721,26 @@ static void do_apply_tile(const Brush &brush,
         Span<float> scratch_tile_factors = scratch_factor_data[scratch_tile_i];
 
         if (std::holds_alternative<MutableSpan<float4>>(mutable_buffer)) {
-          MutableSpan<float4> image_pixels = std::get<MutableSpan<float4>>(mutable_buffer);
-          for (int scratch_tile_y = 0; scratch_tile_y < SCRATCH_TILE_SIZE; scratch_tile_y++) {
-            for (int scratch_tile_x = 0; scratch_tile_x < SCRATCH_TILE_SIZE; scratch_tile_x++) {
-              const int scratch_span_i = scratch_tile_y * SCRATCH_TILE_SIZE + scratch_tile_x;
-              /* TODO: We probably want this to be broken down into spans somehow to avoid
-               * writing one by one */
-              if (scratch_tile_factors[scratch_span_i] == 0.0f) {
-                continue;
-              }
-
-              const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
-                                scratch_tile_x;
-
-              float4 scene = image_pixels[img_i];
-              if (!processors->is_noop) {
-                processors->buffer_to_linear_processor.apply_v4(scene);
-              }
-              /* TODO: Should this read the alpha of the source pixel or just use the color ?*/
-              const float4 brush_color = float4(scratch_tile_colors[scratch_span_i].x,
-                                                scratch_tile_colors[scratch_span_i].y,
-                                                scratch_tile_colors[scratch_span_i].z,
-                                                1.0f);
-              image_pixels[img_i] = paint_blend_pixel(brush_color,
-                                                      brush_alpha,
-                                                      is_mix,
-                                                      blend_mode,
-                                                      scratch_tile_factors[scratch_span_i],
-                                                      scene);
-              if (!processors->is_noop) {
-                processors->linear_to_buffer_processor.apply_v4(image_pixels[img_i]);
-              }
-            }
-          }
+          blend_tile_pixels<float4>(img_start,
+                                    img_width,
+                                    brush_alpha,
+                                    is_mix,
+                                    blend_mode,
+                                    *processors,
+                                    scratch_tile_factors,
+                                    scratch_tile_colors,
+                                    std::get<MutableSpan<float4>>(mutable_buffer));
         }
         else if (std::holds_alternative<MutableSpan<uchar4>>(mutable_buffer)) {
-          MutableSpan<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(mutable_buffer);
-          for (int scratch_tile_y = 0; scratch_tile_y < SCRATCH_TILE_SIZE; scratch_tile_y++) {
-            for (int scratch_tile_x = 0; scratch_tile_x < SCRATCH_TILE_SIZE; scratch_tile_x++) {
-              const int scratch_span_i = scratch_tile_y * SCRATCH_TILE_SIZE + scratch_tile_x;
-              /* TODO: We probably want this to be broken down into spans somehow to avoid
-               * writing one by one */
-              if (scratch_tile_factors[scratch_span_i] == 0.0f) {
-                continue;
-              }
-
-              const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
-                                scratch_tile_x;
-
-              float4 scene;
-              if (processors->is_srgb_byte) {
-                srgb_to_linearrgb_uchar4(scene, image_pixels[img_i]);
-                IMB_colormanagement_rec709_to_scene_linear(scene, scene);
-              }
-              else {
-                rgba_uchar_to_float(scene, image_pixels[img_i]);
-                processors->buffer_to_linear_processor.apply_v4(scene);
-              }
-              /* TODO: Should this read the alpha of the source pixel or just use the color ?*/
-              const float4 brush_color = float4(scratch_tile_colors[scratch_span_i].x,
-                                                scratch_tile_colors[scratch_span_i].y,
-                                                scratch_tile_colors[scratch_span_i].z,
-                                                1.0f);
-              float4 result = paint_blend_pixel(brush_color,
-                                                brush_alpha,
-                                                is_mix,
-                                                blend_mode,
-                                                scratch_tile_factors[scratch_span_i],
-                                                scene);
-              if (processors->is_srgb_byte) {
-                linearrgb_to_srgb_uchar4(image_pixels[img_i], result);
-                IMB_colormanagement_scene_linear_to_rec709(scene, scene);
-              }
-              else {
-                processors->linear_to_buffer_processor.apply_v4(result);
-                rgba_float_to_uchar(image_pixels[img_i], result);
-              }
-            }
-          }
+          blend_tile_pixels<uchar4>(img_start,
+                                    img_width,
+                                    brush_alpha,
+                                    is_mix,
+                                    blend_mode,
+                                    *processors,
+                                    scratch_tile_factors,
+                                    scratch_tile_colors,
+                                    std::get<MutableSpan<uchar4>>(mutable_buffer));
         }
       },
       exec_mode::grain_size(1));
