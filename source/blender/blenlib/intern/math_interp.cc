@@ -585,7 +585,7 @@ float4 sample_rect(const Sampler2D &s, const float2 &uv, const float2 &wh)
   const float2 r = 2 * w1;
   const float2 a = floor(uv - r + 1.0f);
   const float2 d = ceil(r / 16.0f);
-  const int components = unsigned(s.components);
+  const int components = s.components;
   /* precompute the horizontal filter so it can be reused */
   Fentry xfilter[33];
   float divx = 0.0f;
