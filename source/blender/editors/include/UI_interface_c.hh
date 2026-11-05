@@ -1088,6 +1088,8 @@ void popup_block_close(bContext *C, wmWindow *win, Block *block);
 
 bool popup_block_name_exists(const bScreen *screen, StringRef name);
 
+bool popup_region_from_operator(const bScreen *screen, const ARegion *region);
+
 /* Blocks
  *
  * Functions for creating, drawing and freeing blocks. A Block is a
@@ -2939,6 +2941,8 @@ void template_light_linking_collection(
 void template_bone_collection_tree(Layout *layout, bContext *C);
 void template_grease_pencil_layer_tree(Layout *layout, bContext *C);
 
+void template_project_asset_libraries_tree(Layout *layout, bContext *C);
+
 void template_tree_interface(Layout *layout, const bContext *C, PointerRNA *ptr);
 /**
  * Draw all node buttons and socket default values with the same panel structure used by the node.
@@ -3060,6 +3064,13 @@ struct FontStyleDrawParams {
   FontStyleAlign align;
   uint word_wrap : 1;
   bool word_clip = true;
+  /** Draw the theme text shadow, disabled for hint text for example. */
+  bool use_shadow = true;
+  /**
+   * Draw an outline using the theme text shadow color, ignoring the theme shadow type and offset.
+   * Used to override outlines for example on text drawn over icons.
+   */
+  bool use_outline = false;
 };
 
 /* Styled text draw */
@@ -3277,8 +3288,6 @@ namespace theme {
 void init_default();
 
 }  // namespace theme
-
-void style_init_default();
 
 void interface_tag_script_reload();
 
