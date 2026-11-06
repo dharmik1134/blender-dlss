@@ -391,13 +391,6 @@ inline float kernel_eval_component(const KernelType kernel_type, const float t)
   return 0.0f;
 }
 
-/* Evaluate a kernel weight function in three dimensions. */
-inline float kernel_eval(const KernelType kernel_type, const float3 &v)
-{
-  return kernel_eval_component(kernel_type, v.x) * kernel_eval_component(kernel_type, v.y) *
-         kernel_eval_component(kernel_type, v.z);
-}
-
 }  // namespace kernel_functions
 
 /**
@@ -513,6 +506,7 @@ struct KernelTransferBase : public openvdb::points::TransformTransfer,
    * \param ijk: Point voxel coordinate.
    * \param point_index_range: Range of points inside the point voxel bounds.
    * \param target_bounds: Coordinate region of the destination tree to add into.
+   * \param value_fn: Returns the value of a point. Called once per point, not per voxel.
    */
   template<typename ValueFn>
   void add_points_to_voxels(const openvdb::Coord &ijk,
@@ -530,27 +524,56 @@ struct KernelTransferBase : public openvdb::points::TransformTransfer,
     auto *const data = this->template buffer<0>();
     const auto &mask = *(this->template mask<0>());
 
+    const openvdb::Coord &a = intersect_box.min();
+    const openvdb::Coord &b = intersect_box.max();
+    const int nx = b.x() - a.x() + 1;
+    const int ny = b.y() - a.y() + 1;
+    const int nz = b.z() - a.z() + 1;
+
+    /* The kernel is separable: its 3D weight is the product of three 1D weights. Precompute one
+     * weight per axis instead of evaluating the (runtime-dispatched) kernel for every voxel.
+     * Maximum support is 2 * max(kernel_range_) + 1, and kernel_range_ is at most 2. */
+    constexpr int max_support = 8;
+    BLI_assert(nx <= max_support && ny <= max_support && nz <= max_support);
+    float wx[max_support];
+    float wy[max_support];
+    float wz[max_support];
+
     for (const openvdb::Index point_index : point_index_range) {
       const openvdb::Vec3d source_position = ijk.asVec3d() +
                                              this->position_handle_->get(point_index);
       const openvdb::Vec3d target_position = this->transformSourceToTarget(source_position);
 
-      const openvdb::Coord &a(intersect_box.min());
-      const openvdb::Coord &b(intersect_box.max());
-      for (openvdb::Coord c = a; c.x() <= b.x(); ++c.x()) {
-        const openvdb::Index i = ((c.x() & (DIM - 1u)) << 2 * LOG2DIM);
-        for (c.y() = a.y(); c.y() <= b.y(); ++c.y()) {
-          const openvdb::Index j = ((c.y() & (DIM - 1u)) << LOG2DIM);
-          for (c.z() = a.z(); c.z() <= b.z(); ++c.z()) {
-            BLI_assert(target_bounds.isInside(c));
-            const openvdb::Index offset = i + j + /*k*/ (c.z() & (DIM - 1u));
+      /* Read the point value once and reuse it for all voxels in the kernel range. */
+      const auto source_value = value_fn(point_index);
+
+      for (int i = 0; i < nx; i++) {
+        wx[i] = kernel_functions::kernel_eval_component(
+            kernel_type_, float(a.x() + i - target_position.x()));
+      }
+      for (int i = 0; i < ny; i++) {
+        wy[i] = kernel_functions::kernel_eval_component(
+            kernel_type_, float(a.y() + i - target_position.y()));
+      }
+      for (int i = 0; i < nz; i++) {
+        wz[i] = kernel_functions::kernel_eval_component(
+            kernel_type_, float(a.z() + i - target_position.z()));
+      }
+
+      for (int i = 0; i < nx; i++) {
+        const openvdb::Index x_offset = (openvdb::Index(a.x() + i) & (DIM - 1u)) << 2 * LOG2DIM;
+        const float weight_x = wx[i];
+        for (int j = 0; j < ny; j++) {
+          const openvdb::Index y_offset = x_offset +
+                                          ((openvdb::Index(a.y() + j) & (DIM - 1u)) << LOG2DIM);
+          const float weight_xy = weight_x * wy[j];
+          for (int k = 0; k < nz; k++) {
+            BLI_assert(target_bounds.isInside(openvdb::Coord(a.x() + i, a.y() + j, a.z() + k)));
+            const openvdb::Index offset = y_offset + (openvdb::Index(a.z() + k) & (DIM - 1u));
             if (!mask.isOn(offset)) {
               continue;
             }
-
-            const float3 kernel_distance = float3(
-                openvdb::Vec3f(c.asVec3d() - target_position).asV());
-            data[offset] += value_fn(point_index, kernel_distance);
+            data[offset] += weight_xy * wz[k] * source_value;
           }
         }
       }
@@ -588,10 +611,8 @@ struct ValueTransfer : public KernelTransferBase<AttributeT, GridValueT> {
         ijk,
         IndexRange::from_begin_end(point_index_begin, point_index_end),
         target_bounds,
-        [&](const openvdb::Index point_index, const float3 &kernel_distance) {
-          const AttributeType source_value = this->get_value(point_index);
-          const float weight = kernel_functions::kernel_eval(this->kernel_type(), kernel_distance);
-          return weight * source_value;
+        [&](const openvdb::Index point_index) -> AttributeType {
+          return this->get_value(point_index);
         });
   }
 };
