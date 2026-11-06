@@ -9,6 +9,7 @@ from bpy.app.translations import pgettext_rpt as rpt_
 from ..utils.nodes import (
     nw_check,
     nw_check_selected,
+    partition,
     transfer_links,
 )
 
@@ -42,8 +43,8 @@ class NODE_OT_reset_selected(Operator):
     node_ignore = group_node_types | zone_node_types | {"NodeFrame", "NodeReroute"}
 
     @classmethod
-    def ignore_node(cls, node):
-        return node.bl_idname in cls.node_ignore
+    def is_valid_node(cls, node):
+        return node.bl_idname not in cls.node_ignore
 
     def execute(self, context):
         node_selected = context.selected_nodes
@@ -53,7 +54,7 @@ class NODE_OT_reset_selected(Operator):
             active_node_name = active_node.name if active_node.select else None
 
         tree = context.space_data.edit_tree
-        valid_nodes = [n for n in node_selected if not self.ignore_node(n)]
+        valid_nodes, invalid_nodes = partition(node_selected, self.is_valid_node)
 
         # Create output lists
         selected_node_names = [n.name for n in node_selected]
@@ -64,10 +65,8 @@ class NODE_OT_reset_selected(Operator):
             return {'CANCELLED'}
 
         # Report nodes that are not valid
-        if len(valid_nodes) != len(node_selected):
-            valid_node_names = [n.name for n in valid_nodes]
-            not_valid_names = list(set(selected_node_names) - set(valid_node_names))
-            message = rpt_("Ignored {}").format(", ".join(not_valid_names))
+        if invalid_nodes:
+            message = rpt_("Ignored {}").format(", ".join(n.name for n in invalid_nodes))
             self.report({'INFO'}, message)
 
         props_to_copy = ("location", "height", "width", "select", "location_absolute", "parent")
