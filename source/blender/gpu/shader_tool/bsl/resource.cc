@@ -63,7 +63,6 @@ Result<ParsedAttribute> resource_type_from_attributes(AttrList list)
         {"specialization_constant",                 {ResourceTableType::RESOURCE_TABLE, ResourceType::SPECIALIZATION_CONST,    1}},
         {"uniform",                                 {ResourceTableType::RESOURCE_TABLE, ResourceType::UNIFORM_BUF,             1}},
         {"storage",                                 {ResourceTableType::RESOURCE_TABLE, ResourceType::STORAGE_BUF,             2}},
-        {"storage_array",                           {ResourceTableType::RESOURCE_TABLE, ResourceType::STORAGE_ARRAY,           2}},
         {"image",                                   {ResourceTableType::RESOURCE_TABLE, ResourceType::IMAGE,                   3}},
         {"acceleration_structure",                  {ResourceTableType::RESOURCE_TABLE, ResourceType::ACCELERATION_STRUCTURE,  1}},
         /* Entry point argument. */

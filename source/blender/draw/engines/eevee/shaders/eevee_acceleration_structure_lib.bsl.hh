@@ -15,8 +15,8 @@ namespace eevee {
 
 struct AccelerationStructure {
   [[acceleration_structure(SCENE_TLAS_SLOT)]] const accelerationStructure scene_as;
-  [[storage_array(NORMALS_BUFFERS_SLOT, read)]] const uint (&normals_buffers)[][];
-  [[storage_array(INDEX_BUFFERS_SLOT, read)]] const uint (&indices_buffers)[][];
+  [[storage(NORMALS_BUFFERS_SLOT, read)]] const uint *(&normals_buffers)[];
+  [[storage(INDEX_BUFFERS_SLOT, read)]] const uint *(&indices_buffers)[];
   [[storage(AS_MESH_INFO_BUF_SLOT, read)]] const RayQueryMeshInfo (&mesh_infos)[];
   [[storage(AS_INSTANCE_ID_MAP_BUF_SLOT, read)]] const uint (&instance_id_to_resource_id)[];
   [[storage(AS_OBJECT_BOUNDS_BUF_SLOT, read)]] const ObjectBounds (&object_bounds)[];

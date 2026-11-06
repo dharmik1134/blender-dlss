@@ -91,7 +91,6 @@ struct CodegenContext : NodeErrorHandler {
     bool is_this = false;
     /* Expression needs parentheses before member access (e.g. ternary). */
     bool needs_parentheses = false;
-    bool is_descriptor_array = false;
 
     CodegenResult(const SymbolVariable &var, const string &trivia)
         : str((var.is_constexpr ? var.value_str() : var.identifier) + trivia),
@@ -99,8 +98,7 @@ struct CodegenContext : NodeErrorHandler {
           array_dim(var.array_dimensions),
           is_bitfield(var.is_bitfield),
           is_ptr(var.is_ptr),
-          is_this(var.is_this),
-          is_descriptor_array(var.res_type == ResourceType::STORAGE_ARRAY)
+          is_this(var.is_this)
     {
     }
 
@@ -113,14 +111,8 @@ struct CodegenContext : NodeErrorHandler {
                   const SymbolClass &cls,
                   int8_t array_dim = 0,
                   bool is_bitfield = false,
-                  bool is_ptr = false,
-                  bool is_descriptor_array = false)
-        : str(str),
-          type(&cls),
-          array_dim(array_dim),
-          is_bitfield(is_bitfield),
-          is_ptr(is_ptr),
-          is_descriptor_array(is_descriptor_array)
+                  bool is_ptr = false)
+        : str(str), type(&cls), array_dim(array_dim), is_bitfield(is_bitfield), is_ptr(is_ptr)
     {
     }
 
@@ -255,8 +247,7 @@ struct CodegenContext : NodeErrorHandler {
                     *rhs.type,
                     rhs.array_dim,
                     rhs.is_bitfield,
-                    rhs.is_ptr,
-                    rhs.is_descriptor_array};
+                    rhs.is_ptr};
           }
           return {
               left.str + op_str + rhs.str, *rhs.type, rhs.array_dim, rhs.is_bitfield, rhs.is_ptr};
@@ -278,10 +269,6 @@ struct CodegenContext : NodeErrorHandler {
         if (left.array_dim > 0) {
           left.str += string(front) + param.str + string(back);
           left.array_dim -= 1;
-          if (left.is_descriptor_array) {
-            left.str += ".at";
-            left.is_descriptor_array = false;
-          }
           return left;
         }
 
@@ -292,7 +279,8 @@ struct CodegenContext : NodeErrorHandler {
             left.is_ptr = false;
             return left;
           }
-          left.str += string(front) + param.str + string(back);
+          /* Index the unsized array of the BDA reference block. */
+          left.str += ".at" + string(front) + param.str + string(back);
           left.is_ptr = false;
           return left;
         }
@@ -347,8 +335,8 @@ struct CodegenContext : NodeErrorHandler {
           rhs.array_dim--;
           return rhs;
         }
-        /* Convert to `[0]` syntax for BDA. */
-        rhs.str += "[0]";
+        /* Convert to `.at[0]` syntax for BDA. */
+        rhs.str += ".at[0]";
         rhs.is_ptr = false;
         return rhs;
       }
@@ -2393,7 +2381,6 @@ struct CodegenContext : NodeErrorHandler {
         case ResourceType::IMAGE:
         case ResourceType::UNIFORM_BUF:
         case ResourceType::STORAGE_BUF:
-        case ResourceType::STORAGE_ARRAY:
         case ResourceType::ACCELERATION_STRUCTURE:
         case ResourceType::SHARED:
         case ResourceType::VERT_ATTR_IN:
@@ -3574,18 +3561,6 @@ struct CodegenContext : NodeErrorHandler {
             .var_type = type,
             .var_name = name,
             .var_array = array_size_to_string(array, cls),
-            .res_type = string(attr.attr.identifier().str()),
-            .res_slot = string(attr.param1.str()),
-            .res_qualifier = string(attr.param2.str()),
-            .res_condition = parse_condition(cls, attr.condition),
-            .res_frequency = parse_frequency(attr.frequency),
-            .contains_pointer = var.is_ptr,
-        };
-      case ResourceType::STORAGE_ARRAY:
-        return {
-            .line = 0,
-            .var_type = type,
-            .var_name = name,
             .res_type = string(attr.attr.identifier().str()),
             .res_slot = string(attr.param1.str()),
             .res_qualifier = string(attr.param2.str()),

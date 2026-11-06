@@ -60,6 +60,15 @@ std::string ParsedResource::serialize() const
     ss << ", " << (contains_pointer ? "true" : "false");
     ss << res_condition_lambda << ")";
   }
+  else if (res_type == "storage" && contains_pointer) {
+    /* Array of BDA pointers. Has to be bound using a buffer descriptor array. */
+    ss << ".buffer_descriptor_array(" << res_slot;
+    ss << ", Qualifier::" << res_qualifier;
+    ss << ", \"" << var_type << "\"";
+    ss << ", \"" << var_name << "\"";
+    ss << ", Frequency::" << res_frequency;
+    ss << res_condition_lambda << ")";
+  }
   else if (res_type == "storage") {
     ss << ".storage_buf(" << res_slot;
     ss << ", Qualifier::" << res_qualifier;
@@ -67,14 +76,6 @@ std::string ParsedResource::serialize() const
     ss << ", \"" << var_name << var_array << "\"";
     ss << ", Frequency::" << res_frequency;
     ss << ", " << (contains_pointer ? "true" : "false");
-    ss << res_condition_lambda << ")";
-  }
-  else if (res_type == "storage_array") {
-    ss << ".buffer_descriptor_array(" << res_slot;
-    ss << ", Qualifier::" << res_qualifier;
-    ss << ", \"" << var_type << "\"";
-    ss << ", \"" << var_name << "\"";
-    ss << ", Frequency::" << res_frequency;
     ss << res_condition_lambda << ")";
   }
   else if (res_type == "acceleration_structure") {
