@@ -581,7 +581,7 @@ static void wm_event_timers_execute(bContext *C)
 static bool notifier_refreshes_node_group_operators(const wmNotifier &note)
 {
   if (note.category == NC_ASSET) {
-    if (ELEM(note.data, ND_ASSET_LIST, ND_ASSET_LIST_READING)) {
+    if (ELEM(note.data, ND_ASSET_LIST, ND_ASSET_LIST_READING, ND_ASSET_CATALOGS)) {
       return true;
     }
   }
@@ -7016,7 +7016,7 @@ void WM_window_cursor_keymap_status_refresh(bContext *C, wmWindow *win)
         name = kmi->idname;
       }
 
-      STRNCPY(cd->text[button_index][type_index], name.c_str());
+      STRNCPY_UTF8(cd->text[button_index][type_index], name.c_str());
     }
   }
 
