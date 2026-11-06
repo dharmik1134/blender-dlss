@@ -17,6 +17,7 @@
 #include "GPU_matrix.hh"
 #include "GPU_state.hh"
 #include "GPU_viewport.hh"
+#include "PRF_profile.hh"
 
 #include "WM_api.hh"
 
@@ -36,6 +37,7 @@ void wmViewport(const rcti *winrct)
 
 void wmPartialViewport(rcti *drawrct, const rcti *winrct, const rcti *partialrct)
 {
+  PRF_scope(ProfileCategory::Draw);
   /* Setup part of the viewport for partial redraw. */
   bool scissor_pad;
 

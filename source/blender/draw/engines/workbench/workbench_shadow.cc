@@ -403,6 +403,7 @@ void ShadowPass::object_sync(SceneState &scene_state,
                              ResourceHandleRange handle,
                              const bool has_transp_mat)
 {
+  PRF_scope(ProfileCategory::Draw);
   if (!enabled_) {
     return;
   }

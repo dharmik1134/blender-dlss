@@ -985,6 +985,7 @@ static void foreach_obref_in_scene(
     FunctionRef<DrawFilter(Object &, const DupliObject *dupli)> should_draw_object_cb,
     FunctionRef<void(ObjectRef &)> draw_object_cb)
 {
+  PRF_scope(ProfileCategory::Draw);
   DupliList duplilist;
   Map<InstancesKey, VectorList<DupliObject *>> dupli_map;
 
@@ -1141,6 +1142,7 @@ static void foreach_obref_in_scene(
 
 void DRW_cache_free_old_batches(Main *bmain)
 {
+  PRF_scope(ProfileCategory::Draw);
   using namespace blender::draw;
   Scene *scene;
   static int lasttime = 0;
@@ -1187,6 +1189,7 @@ static void drw_engines_cache_populate(draw::ObjectRef &ref,
                                        DupliCacheManager &dupli_cache,
                                        ExtractionGraph &extraction)
 {
+  PRF_scope(ProfileCategory::Draw);
   if (ref.is_dupli() == false) {
     draw::drw_batch_cache_validate(ref.object);
   }
@@ -1230,6 +1233,7 @@ void DRWContext::sync(iter_callback_t iter_callback)
 
 void DRWContext::engines_init_and_sync(iter_callback_t iter_callback)
 {
+  PRF_scope(ProfileCategory::Draw);
   double start_time = BLI_time_now_seconds();
 
   view_data_active->foreach_enabled_engine([&](DrawEngine &instance) { instance.init(); });
@@ -1370,6 +1374,7 @@ static void drw_render_border_mask(const DRWContext &ctx)
 
 void DRWContext::engines_draw_scene()
 {
+  PRF_scope(ProfileCategory::Draw);
   double start_time = BLI_time_now_seconds();
   /* Start Drawing */
   draw::command::StateSet::set();
@@ -1429,6 +1434,7 @@ void DRW_draw_region_engine_info(int xoffset, int *yoffset, int line_height)
 
 void DRWContext::enable_engines(bool gpencil_engine_needed, RenderEngineType *render_engine_type)
 {
+  PRF_scope(ProfileCategory::Draw);
   DRWViewData &view_data = *this->view_data_active;
 
   SpaceLink *space_data = this->space_data;
@@ -1517,6 +1523,7 @@ void DRWContext::enable_engines(bool gpencil_engine_needed, RenderEngineType *re
 
 void DRWContext::engines_data_validate()
 {
+  PRF_scope(ProfileCategory::Draw);
   DRW_view_data_free_unused(this->view_data_active);
 }
 
@@ -1566,6 +1573,7 @@ static void drw_callbacks_xr(DRWContext &draw_ctx, const int cb_type)
 
 static void drw_callbacks_pre_scene(DRWContext &draw_ctx)
 {
+  PRF_scope(ProfileCategory::Draw);
   if (draw_ctx.evil_C == nullptr) {
     return;
   }
@@ -1713,6 +1721,7 @@ static void drw_callbacks_post_scene_xr_surface(DRWContext &draw_ctx)
 
 static void drw_callbacks_post_scene(DRWContext &draw_ctx)
 {
+  PRF_scope(ProfileCategory::Draw);
 
   /* State has been reset at the end `draw_ctx.engines_draw_scene()`. */
   DRW_submission_start();
@@ -1817,6 +1826,7 @@ DRWTextStore *DRW_text_cache_ensure()
  */
 static void drw_draw_render_loop_3d(DRWContext &draw_ctx, RenderEngineType *engine_type)
 {
+  PRF_scope(ProfileCategory::Draw);
   using namespace blender::draw;
   Depsgraph *depsgraph = draw_ctx.depsgraph;
   View3D *v3d = draw_ctx.v3d;
@@ -1909,6 +1919,7 @@ static void drw_draw_render_loop_2d(DRWContext &draw_ctx)
 
 void DRW_draw_view(const bContext *C)
 {
+  PRF_scope(ProfileCategory::Draw);
   Depsgraph *depsgraph = CTX_data_expect_evaluated_depsgraph(C);
   ARegion *region = CTX_wm_region(C);
   View3D *v3d = CTX_wm_view3d(C);

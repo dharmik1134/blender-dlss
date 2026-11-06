@@ -37,6 +37,7 @@
 
 #include "CLG_log.h"
 
+#include "PRF_profile.hh"
 #include "image_intern.hh"
 
 namespace blender {
@@ -457,6 +458,7 @@ void BKE_image_free_gpu_fallback()
 
 static void image_gpu_atlas_try_partial_update(Image *image, ImageUser *iuser)
 {
+  PRF_scope(ProfileCategory::Draw);
   if (image->source != IMA_SRC_TILED) {
     return;
   }
@@ -646,6 +648,7 @@ static ImageGPUTextures image_get_gpu_texture_single(Image *ima,
                                                      const bool only_full_resolution,
                                                      const bool try_only)
 {
+  PRF_scope(ProfileCategory::Draw);
   ImageGPUTextures result = {};
 
   /* Acquire the image buffer. */
@@ -720,6 +723,7 @@ static ImageGPUTextures image_get_gpu_texture(Image *ima,
   if (ima == nullptr) {
     return {};
   }
+  PRF_scope(ProfileCategory::Draw);
 
   image_gpu_atlas_try_partial_update(ima, iuser);
 

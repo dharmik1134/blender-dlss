@@ -30,6 +30,7 @@
 #include "IMB_imbuf.hh"
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
+#include "PRF_profile.hh"
 
 namespace blender {
 
@@ -230,12 +231,14 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
                                  const bool is_grayscale,
                                  GPUTextureUpload &r_upload)
 {
+  PRF_scope(ProfileCategory::Draw);
   const GPUTextureConversion conversion = imb_gpu_texture_conversion(
       source_buffer, is_grayscale, premultiplied_alpha);
 
   int channels;
 
   if (conversion == GPUTextureConversion::Byte) {
+    PRF_scope_with_name("get_gpu_texture_data_byte", ProfileCategory::Draw);
     /* Convert to byte buffer. */
     r_upload.tmp_ibuf = IMB_allocImBuf(
         src_size.x, src_size.y, ImBufFlags::ByteData | ImBufFlags::UninitializedPixels);
@@ -255,6 +258,7 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
     channels = 4;
   }
   else if (conversion == GPUTextureConversion::Float) {
+    PRF_scope_with_name("get_gpu_texture_data_float", ProfileCategory::Draw);
     /* Convert to float buffer. */
     r_upload.tmp_ibuf = IMB_allocImBuf(
         src_size.x, src_size.y, ImBufFlags::FloatData | ImBufFlags::UninitializedPixels);
@@ -274,6 +278,7 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
     channels = 4;
   }
   else {
+    PRF_scope_with_name("get_gpu_texture_data_no_conversion", ProfileCategory::Draw);
     /* No conversion needed, point directly into the source buffer. */
     channels = source_buffer->float_data() ? source_buffer->channels : 4;
     const int64_t offset = int64_t(channels) *
@@ -293,6 +298,7 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
 
   /* Rescale. */
   if (scaled_size.has_value()) {
+    PRF_scope_with_name("get_gpu_texture_data_rescale", ProfileCategory::Draw);
     const bool is_float = (r_upload.format == GPU_DATA_FLOAT);
     ImBuf *buffer = IMB_allocImBuf(scaled_size->x,
                                    scaled_size->y,
@@ -337,6 +343,7 @@ static void get_gpu_texture_data(ImBuf *source_buffer,
 
   /* Convert to grayscale. */
   if (is_grayscale) {
+    PRF_scope_with_name("get_gpu_texture_data_greyscale", ProfileCategory::Draw);
     ImBuf *buffer = IMB_allocImBuf(size.x, size.y, ImBufFlags::Zero);
 
     if (buffer == nullptr) {
@@ -385,6 +392,7 @@ static void imb_gpu_texture_default_init(gpu::Texture *tex, const ImBuf *ibuf)
 
 static void imb_gpu_texture_default_init_mipmap(gpu::Texture *tex)
 {
+  PRF_scope(ProfileCategory::Draw);
   GPU_texture_extend_mode(tex, GPU_SAMPLER_EXTEND_MODE_REPEAT);
   GPU_texture_mipmap_mode(tex, true, true);
 }
@@ -453,6 +461,7 @@ gpu::Texture *IMB_create_gpu_texture(const char *name,
                                      ImBuf *ibuf,
                                      const GPUTextureCreateFlags flags)
 {
+  PRF_scope(ProfileCategory::Draw);
   ibuf->gpu.lastused = BLI_time_now_seconds_i();
 
   const bool use_mipmap = flag_is_set(flags, GPUTextureCreateFlags::EnableMipmaps);
@@ -569,6 +578,7 @@ gpu::Texture *IMB_create_gpu_texture(const char *name,
 /* Number of modified chunks to track for mipmap. */
 static int2 imb_gpu_mipmap_modified_chunks_size(gpu::Texture *tex)
 {
+  PRF_scope(ProfileCategory::Draw);
   return int2(divide_ceil_u(GPU_texture_width(tex), GPU_TEXTURE_MIPMAP_UPDATE_CHUNK_SIZE),
               divide_ceil_u(GPU_texture_height(tex), GPU_TEXTURE_MIPMAP_UPDATE_CHUNK_SIZE));
 }
@@ -578,6 +588,7 @@ static void imb_gpu_mipmap_modified_chunks_mark(MutableBitSpan modified_chunks,
                                                 const int2 size,
                                                 const rcti &bounds)
 {
+  PRF_scope(ProfileCategory::Draw);
   constexpr int chunk_size = GPU_TEXTURE_MIPMAP_UPDATE_CHUNK_SIZE;
   if (BLI_rcti_is_empty(&bounds)) {
     return;
@@ -631,6 +642,7 @@ static void imb_gpu_texture_update_region(gpu::Texture *tex,
                                           const int2 tile_size,
                                           rcti &r_bounds)
 {
+  PRF_scope(ProfileCategory::Draw);
   /* The texture may be smaller than the image when its size was limited. */
   const int limit_w = (layer >= 0) ? tile_size.x : GPU_texture_width(tex);
   const int limit_h = (layer >= 0) ? tile_size.y : GPU_texture_height(tex);
@@ -691,6 +703,7 @@ void IMB_gpu_texture_apply_partial_update(gpu::Texture *tex,
                                           const int2 tile_offset,
                                           const int2 tile_size)
 {
+  PRF_scope(ProfileCategory::Draw);
   /* For simplicity we require partial update and mipmap chunk sizes to match. */
   static_assert(imbuf::partial_update::CHUNK_SIZE == GPU_TEXTURE_MIPMAP_UPDATE_CHUNK_SIZE);
 
@@ -742,6 +755,7 @@ void IMB_gpu_texture_apply_partial_update(gpu::Texture *tex,
 
 static void imb_gpu_texture_apply_partial_updates(ImBuf *ibuf, const bool use_premult)
 {
+  PRF_scope(ProfileCategory::Draw);
   if (ibuf->byte_data() == nullptr && ibuf->float_data() == nullptr) {
     return;
   }
@@ -780,6 +794,7 @@ gpu::Texture *IMB_acquire_gpu_texture(const char *name,
                                       const GPUTextureCreateFlags texture_create_flags,
                                       bool try_only)
 {
+  PRF_scope(ProfileCategory::Draw);
   if (ibuf == nullptr || (ibuf->byte_data() == nullptr && ibuf->float_data() == nullptr &&
                           ibuf->gpu.texture == nullptr))
   {

@@ -378,6 +378,7 @@ static void texture_update_mipmap_chain(Texture *tex,
 
 void GPU_texture_update_mipmap_chain(Texture *tex)
 {
+  PRF_scope(ProfileCategory::Draw);
   texture_update_mipmap_chain(tex, 0, {});
 }
 
@@ -385,6 +386,7 @@ void GPU_texture_update_mipmap_chain_partial(Texture *tex,
                                              const int layer,
                                              const BitSpan modified_chunks)
 {
+  PRF_scope(ProfileCategory::Draw);
   if (bits::any_bit_set(modified_chunks)) {
     texture_update_mipmap_chain(tex, layer, modified_chunks);
   }

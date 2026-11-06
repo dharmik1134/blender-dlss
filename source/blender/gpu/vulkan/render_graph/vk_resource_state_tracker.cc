@@ -137,6 +137,7 @@ ResourceHandle VKResourceStateTracker::add_buffer(VkBuffer vk_buffer,
 void VKResourceStateTracker::update_image_layout(ResourceHandle image_handle,
                                                  VkImageLayout vk_image_layout)
 {
+  PRF_scope(ProfileCategory::Draw);
   std::scoped_lock lock(mutex);
   Resource &resource = get_image_resource(image_handle);
   resource.barrier_state.image_layout = vk_image_layout;

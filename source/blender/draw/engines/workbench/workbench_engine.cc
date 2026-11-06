@@ -138,6 +138,7 @@ class Instance : public DrawEngine {
 
   Material get_material(ObjectRef ob_ref, eV3DShadingColorType color_type, int slot = 0)
   {
+    PRF_scope(ProfileCategory::Draw);
     switch (color_type) {
       case V3D_SHADING_OBJECT_COLOR:
         return Material(*ob_ref.object);
@@ -161,6 +162,7 @@ class Instance : public DrawEngine {
 
   void object_sync(ObjectRef &ob_ref, Manager &manager) final
   {
+    PRF_scope_with_name("workbench::object_sync", ProfileCategory::Draw);
     if (scene_state_.render_finished) {
       return;
     }
@@ -272,6 +274,7 @@ class Instance : public DrawEngine {
                  const MaterialTexture *texture = nullptr,
                  bool show_missing_texture = false)
   {
+    PRF_scope(ProfileCategory::Draw);
     resources_.material_buf.append(material);
     int material_index = resources_.material_buf.size() - 1;
 
@@ -289,9 +292,11 @@ class Instance : public DrawEngine {
                  ResourceHandleRange handle,
                  const ObjectState &object_state)
   {
+    PRF_scope(ProfileCategory::Draw);
     bool has_transparent_material = false;
 
     if (object_state.use_per_material_batches) {
+      PRF_scope_with_name("mesh_sync_use_per_material_batches", ProfileCategory::Draw);
       const int material_count = BKE_object_material_used_with_fallback_eval(*ob_ref.object);
 
       Span<draw::Batch *> batches;
@@ -308,6 +313,7 @@ class Instance : public DrawEngine {
           if (batches[i] == nullptr) {
             continue;
           }
+          PRF_scope_with_name("mesh_sync_foreach_nonnull_batch", ProfileCategory::Draw);
 
           int material_slot = i;
           Material mat = this->get_material(ob_ref, object_state.color_type, material_slot);
@@ -324,6 +330,7 @@ class Instance : public DrawEngine {
       }
     }
     else {
+      PRF_scope_with_name("mesh_sync_single_batch", ProfileCategory::Draw);
       draw::Batch *batch;
       if (object_state.color_type == V3D_SHADING_TEXTURE_COLOR) {
         batch = DRW_cache_mesh_surface_texpaint_single_get(ob_ref.object);

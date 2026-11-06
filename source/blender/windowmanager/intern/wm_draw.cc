@@ -999,6 +999,7 @@ GPUViewport *WM_draw_region_get_bound_viewport(ARegion *region)
 
 static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bool stereo)
 {
+  PRF_scope(ProfileCategory::Draw);
   wmWindowManager *wm = CTX_wm_manager(C);
   Main *bmain = CTX_data_main(C);
 
@@ -1090,6 +1091,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
       }
     }
     else {
+      PRF_scope_with_name("wm_draw_area_offscreen_nonstereo", ProfileCategory::Draw);
       wm_draw_region_stereo_set(bmain, area, &region, STEREO_LEFT_ID);
       Scene *scene = WM_window_get_active_scene(win);
       wm_draw_region_buffer_create(scene, &region, false, use_viewport);
@@ -1122,6 +1124,7 @@ static void wm_draw_area_offscreen(bContext *C, wmWindow *win, ScrArea *area, bo
 
 static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
 {
+  PRF_scope(ProfileCategory::Draw);
   bScreen *screen = WM_window_get_active_screen(win);
 
   /* Draw screen areas into their own frame buffer. Status bar and spreadsheet is drawn
@@ -1170,6 +1173,7 @@ static void wm_draw_window_offscreen(bContext *C, wmWindow *win, bool stereo)
 
 static void wm_draw_window_onscreen(bContext *C, wmWindow *win, int view)
 {
+  PRF_scope(ProfileCategory::Draw);
   wmWindowManager *wm = CTX_wm_manager(C);
   bScreen *screen = WM_window_get_active_screen(win);
 

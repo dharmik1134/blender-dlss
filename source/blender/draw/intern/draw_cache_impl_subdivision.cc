@@ -1745,6 +1745,7 @@ void DRW_subdiv_cache_free(bke::subdiv::Subdiv *subdiv)
 
 void DRW_cache_free_old_subdiv()
 {
+  PRF_scope(ProfileCategory::Draw);
   {
     std::scoped_lock lock(gpu_subdiv_queue_mutex);
 

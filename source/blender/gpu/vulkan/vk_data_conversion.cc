@@ -1192,6 +1192,7 @@ void convert_host_to_device(void *dst_buffer,
                             TextureFormat host_texture_format,
                             TextureFormat device_format)
 {
+  PRF_scope(ProfileCategory::Draw);
   ConversionType conversion_type = host_to_device(host_format, host_texture_format, device_format);
   BLI_assert(conversion_type != ConversionType::UNSUPPORTED);
   convert_buffer(dst_buffer, src_buffer, buffer_size, device_format, conversion_type);

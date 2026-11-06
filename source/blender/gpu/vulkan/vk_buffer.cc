@@ -35,6 +35,7 @@ bool VKBuffer::create(size_t size_in_bytes,
                       const char *debug_name,
                       size_t alignment)
 {
+  PRF_scope(ProfileCategory::Draw);
   BLI_assert(!is_allocated());
   BLI_assert(resource_.vk_handle == VK_NULL_HANDLE);
   BLI_assert(mapped_memory_ == nullptr);
@@ -254,6 +255,7 @@ VkDeviceMemory VKBuffer::export_memory_get(size_t &memory_size)
 
 void VKBuffer::flush_mapped_memory()
 {
+  PRF_scope(ProfileCategory::Draw);
   const VKDevice &device = VKBackend::get().device;
   VmaAllocator allocator = device.mem_allocator_get();
   vmaFlushAllocation(allocator, allocation_, 0, size_in_bytes_);
