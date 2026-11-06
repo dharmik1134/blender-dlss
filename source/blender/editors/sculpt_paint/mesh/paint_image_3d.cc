@@ -402,8 +402,8 @@ inline static float4 scene_linear_pixel_get(
 
 namespace {
 
-/* Paint color sources for #ColorsT in #paint_blend_pixels. */
-struct PaintConstantColor {
+/** Paint color sources for #ColorsT in #paint_blend_pixels. */
+struct SinglePaintColor {
   float4 color;
 
   const float4 &operator[](const int /*i*/) const
@@ -412,7 +412,7 @@ struct PaintConstantColor {
   }
 };
 
-struct PaintVaryingColors {
+struct ArrayPaintColor {
   Span<float4> colors;
 
   float4 operator[](const int i) const
@@ -741,7 +741,15 @@ struct PaintStepContext : NonCopyable, NonMovable {
 };
 
 /** Painting UDIM tile context shared between all its runs. */
-struct PaintTileData {
+struct PaintTileData : NonCopyable, NonMovable {
+  PaintTileData(const UDIMTilePixels &pixels,
+                ImBuf &image_buffer,
+                BufferType buffer,
+                const TileColorspaceProcessor &processors)
+      : pixels(pixels), image_buffer(image_buffer), buffer(buffer), processors(processors)
+  {
+  }
+
   const UDIMTilePixels &pixels;
   ImBuf &image_buffer;
   BufferType buffer;
@@ -847,7 +855,7 @@ static void foreach_run(const PaintStepContext &ctx,
     const MutableSpan<uint32_t> undo_tile_pushed = image_data.undo_tile_pushed.lookup(
         tile_data.tile_number);
 
-    const PaintTileData tile{tile_data, *image_buffer, mutable_buffer, *processors};
+    const PaintTileData tile(tile_data, *image_buffer, mutable_buffer, *processors);
 
     threading::EnumerableThreadSpecific<PaintLocalData> all_factor_tls;
 
@@ -1045,7 +1053,7 @@ static void do_paint_pixels(const PaintStepContext &ctx,
               [&](const PaintTileData &tile, const PixelRun &run, PaintLocalData &tls) {
                 /* Blend pixels with computed factors. */
                 paint_blend_pixels(blend_settings,
-                                   PaintConstantColor{brush_color},
+                                   SinglePaintColor{brush_color},
                                    run.factors,
                                    tile.buffer,
                                    run.y * tile.image_buffer.x + run.x,
@@ -1482,19 +1490,19 @@ static void do_apply_tile(const PaintBlendSettings &blend_settings,
           const int img_y = img_start.y + scratch_tile_y;
 
           /* Pixels past the image edge always have a zero factor, so aren't part of any span. */
-          foreach_non_zero_span(
-              scratch_tile_factors.slice(row_start, SCRATCH_TILE_SIZE),
-              [&](const int scratch_tile_x, const int size) {
-                const int span_start = row_start + scratch_tile_x;
-                paint_blend_pixels(blend_settings,
-                                   PaintVaryingColors{scratch_tile_colors.slice(span_start, size)},
-                                   scratch_tile_factors.slice(span_start, size),
-                                   mutable_buffer,
-                                   img_y * img_width + img_start.x + scratch_tile_x,
-                                   img_y,
-                                   *processors,
-                                   paint_pixels);
-              });
+          foreach_non_zero_span(scratch_tile_factors.slice(row_start, SCRATCH_TILE_SIZE),
+                                [&](const int scratch_tile_x, const int size) {
+                                  const int span_start = row_start + scratch_tile_x;
+                                  paint_blend_pixels(
+                                      blend_settings,
+                                      ArrayPaintColor{scratch_tile_colors.slice(span_start, size)},
+                                      scratch_tile_factors.slice(span_start, size),
+                                      mutable_buffer,
+                                      img_y * img_width + img_start.x + scratch_tile_x,
+                                      img_y,
+                                      *processors,
+                                      paint_pixels);
+                                });
         }
       },
       exec_mode::grain_size(1));
