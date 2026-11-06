@@ -280,7 +280,7 @@ struct CodegenContext : NodeErrorHandler {
             return left;
           }
           /* Index the unsized array of the BDA reference block. */
-          left.str += ".at" + string(front) + param.str + string(back);
+          left.str += "._ptr" + string(front) + param.str + string(back);
           left.is_ptr = false;
           return left;
         }
@@ -335,8 +335,8 @@ struct CodegenContext : NodeErrorHandler {
           rhs.array_dim--;
           return rhs;
         }
-        /* Convert to `.at[0]` syntax for BDA. */
-        rhs.str += ".at[0]";
+        /* Convert to `._ptr[0]` syntax for BDA. */
+        rhs.str += "._ptr[0]";
         rhs.is_ptr = false;
         return rhs;
       }

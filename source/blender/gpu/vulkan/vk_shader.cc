@@ -362,7 +362,7 @@ static void print_resource(std::ostream &os,
     os << "layout(buffer_reference, scalar) ";
     print_qualifier(os, res.buffer_descriptor_array.qualifiers);
     os << "buffer " << res.buffer_descriptor_array.name << "_ref_t { "
-       << res.buffer_descriptor_array.type_name << " at[]; }; ";
+       << res.buffer_descriptor_array.type_name << " _ptr[]; }; ";
   }
 
   os << "layout(binding = " << uint32_t(location);

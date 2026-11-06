@@ -352,17 +352,17 @@ void f(const A  srt)
   const float3_ptr_ buf =     nor[0];
   const float3_ptr_ b = buf, c = buf;
 
-  float3 A =     nor[0].at[0];
-  float3 B =     nor[0].at[1] + 1;
-  float3 C =     nor[1].at[0] + 3;
-  float3 D = buf.at[1] + 4;
-  float3 E = buf.at[0];
+  float3 A =     nor[0]._ptr[0];
+  float3 B =     nor[0]._ptr[1] + 1;
+  float3 C =     nor[1]._ptr[0] + 3;
+  float3 D = buf._ptr[1] + 4;
+  float3 E = buf._ptr[0];
   const float3_ptr_ F =     nor[0];
-  float3 G =     nor[0].at[0];
-  float H =     nor[0].at[0][0];
+  float3 G =     nor[0]._ptr[0];
+  float H =     nor[0]._ptr[0][0];
   const float3_ptr_ I =     nor[0];
-  float3 J =     nor[0].at[0];
-  float K = (    nor[0].at[0])[0];
+  float3 J =     nor[0]._ptr[0];
+  float K = (    nor[0]._ptr[0])[0];
 }
 
 #endif
