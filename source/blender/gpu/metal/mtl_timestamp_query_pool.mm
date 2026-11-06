@@ -47,7 +47,13 @@ MTLTimestampQueryPool::MTLTimestampQueryPool(unsigned int num_queries_max)
   id<MTLCounterSet> timestamp_counter_set = find_timestamp_counter_set(ctx->device);
   BLI_assert_msg(timestamp_counter_set != nil,
                  "Timestamp counters are not supported on this Metal device.");
+  BLI_assert([ctx->device supportsCounterSampling:MTLCounterSamplingPointAtStageBoundary] ||
+             [ctx->device supportsCounterSampling:MTLCounterSamplingPointAtBlitBoundary]);
 
+  /* MTL4CounterHeap requires macOS 26 and Metal 4 command submission, not just a buffer swap.
+   * Keep this path for Blender's macOS 13 minimum and current submission infrastructure.
+   * A future Metal 4 path could avoid sampling render passes and coexist with this fallback,
+   * selected using OS availability and device support. Defer it to a broader Metal 4 migration. */
   MTLCounterSampleBufferDescriptor *descriptor = [[MTLCounterSampleBufferDescriptor alloc] init];
   descriptor.counterSet = timestamp_counter_set;
   descriptor.sampleCount = num_queries_max_;
@@ -62,12 +68,24 @@ MTLTimestampQueryPool::MTLTimestampQueryPool(unsigned int num_queries_max)
     NSLog(@"Failed to create timestamp counter sample buffer: %@", error);
     BLI_assert_unreachable();
   }
+
+  MTLTextureDescriptor *target_descriptor = [MTLTextureDescriptor
+      texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm
+                                   width:1
+                                  height:1
+                               mipmapped:NO];
+  target_descriptor.storageMode = MTLStorageModePrivate;
+  target_descriptor.usage = MTLTextureUsageRenderTarget;
+  timestamp_target_ = [ctx->device newTextureWithDescriptor:target_descriptor];
+  BLI_assert(timestamp_target_ != nil);
 }
 
 MTLTimestampQueryPool::~MTLTimestampQueryPool()
 {
   [counter_sample_buffer_ release];
   counter_sample_buffer_ = nil;
+  [timestamp_target_ release];
+  timestamp_target_ = nil;
 }
 
 void MTLTimestampQueryPool::reset()
@@ -81,14 +99,59 @@ void MTLTimestampQueryPool::write_timestamp(unsigned int index)
   MTLContext *ctx = MTLContext::get();
   BLI_assert(ctx);
 
-  /* TODO */
+  /* Intel/AMD GPUs may support blit-boundary sampling; Apple Silicon needs stage boundaries. */
+  if ([ctx->device supportsCounterSampling:MTLCounterSamplingPointAtBlitBoundary]) {
+    id<MTLBlitCommandEncoder> encoder = ctx->main_command_buffer.ensure_begin_blit_encoder();
+    [encoder sampleCountersInBuffer:counter_sample_buffer_ atSampleIndex:index withBarrier:YES];
+    return;
+  }
+
+  ctx->flush();
+
+  MTLRenderPassDescriptor *descriptor = [MTLRenderPassDescriptor renderPassDescriptor];
+  descriptor.colorAttachments[0].texture = timestamp_target_;
+  descriptor.colorAttachments[0].loadAction = MTLLoadActionClear;
+  descriptor.colorAttachments[0].storeAction = MTLStoreActionStore;
+
+  MTLRenderPassSampleBufferAttachmentDescriptor *sample = descriptor.sampleBufferAttachments[0];
+  sample.sampleBuffer = counter_sample_buffer_;
+  sample.startOfVertexSampleIndex = MTLCounterDontSample;
+  sample.endOfVertexSampleIndex = MTLCounterDontSample;
+  sample.startOfFragmentSampleIndex = MTLCounterDontSample;
+  sample.endOfFragmentSampleIndex = index;
+
+  id<MTLCommandBuffer> command_buffer = ctx->main_command_buffer.ensure_begin();
+  id<MTLRenderCommandEncoder> encoder = [command_buffer
+      renderCommandEncoderWithDescriptor:descriptor];
+  BLI_assert(encoder != nil);
+  [encoder endEncoding];
+  ctx->main_command_buffer.register_encoder_counters();
+  ctx->flush();
 }
 
 void MTLTimestampQueryPool::read_timestamps_sync(unsigned int index_first,
                                                  unsigned int num_queries,
                                                  uint64_t *timestamps_device)
 {
-  /* TODO */
+  BLI_assert(index_first <= num_queries_max_);
+  BLI_assert(num_queries <= num_queries_max_ - index_first);
+  if (num_queries == 0) {
+    return;
+  }
+
+  GPU_finish();
+
+  NSData *data = [counter_sample_buffer_
+      resolveCounterRange:NSMakeRange(index_first, num_queries)];
+  BLI_assert(data != nil);
+  BLI_assert(data.length == num_queries * sizeof(MTLCounterResultTimestamp));
+  const MTLCounterResultTimestamp *results = static_cast<const MTLCounterResultTimestamp *>(
+      data.bytes);
+  for (unsigned int index = 0; index < num_queries; index++) {
+    BLI_assert(results[index].timestamp != 0);
+    BLI_assert(results[index].timestamp != MTLCounterErrorValue);
+    timestamps_device[index] = results[index].timestamp;
+  }
 }
 
 uint64_t MTLTimestampQueryPool::convert_timestamp_device_to_host_domain(uint64_t timestamp_device)

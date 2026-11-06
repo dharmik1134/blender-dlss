@@ -462,6 +462,7 @@ struct MTLContextGlobalShaderPipelineState {
  * or asynchronous compute command buffer track may be added in the future. */
 class MTLCommandBufferManager {
   friend class MTLContext;
+  friend class MTLTimestampQueryPool;
 
  public:
   /* Counter for all active command buffers. */

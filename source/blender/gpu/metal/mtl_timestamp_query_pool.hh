@@ -17,14 +17,12 @@
 
 namespace blender::gpu {
 
-/* TODO:
- * - Apparently, Apple Silicon only supports MTLCounterSamplingPointAtStageBoundary.
- * - https://github.com/gfx-rs/wgpu/issues/9414 */
-
 class MTLTimestampQueryPool : public TimestampQueryPool {
   unsigned int num_queries_max_ = 0;
   /* GPU counter sample buffer holding one timestamp per query index. */
   id<MTLCounterSampleBuffer> counter_sample_buffer_ = nil;
+  /* A private 1x1 clear target provides render work for reliable stage-boundary sampling. */
+  id<MTLTexture> timestamp_target_ = nil;
   /* Conversion factor between `mach_absolute_time` ticks and nanoseconds. */
   unsigned int timebase_numer_ = 1;
   unsigned int timebase_denom_ = 1;
