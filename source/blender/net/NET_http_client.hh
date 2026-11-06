@@ -32,7 +32,7 @@
 namespace blender {
 /* From `BLI_task_c.hh`; used only in the task-pool trampoline signatures. */
 struct TaskPool;
-}
+}  // namespace blender
 
 namespace blender::net {
 

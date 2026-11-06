@@ -42,11 +42,8 @@ static const char *BASE_URL = "http://127.0.0.1:8080/library/";
 
 /* Drive one unary WebDAV operation (#op is a member pointer) and block until it completes. */
 template<typename MemberOp>
-static int webdav_run(WebDAVClient &webdav,
-                      MemberOp op,
-                      const char *url,
-                      WebDAVResult *result,
-                      Error *error)
+static int webdav_run(
+    WebDAVClient &webdav, MemberOp op, const char *url, WebDAVResult *result, Error *error)
 {
   WebDAVCallbacks callbacks;
   callbacks.on_complete = [result, error](Error err, WebDAVResult &&r) {
@@ -157,7 +154,8 @@ TEST(WebDAVClientTest, MakeCollection)
 
   WebDAVResult result;
   Error error = Error::Internal;
-  const int request_id = webdav_run(webdav, &WebDAVClient::make_collection, "http://127.0.0.1:8080/new/", &result, &error);
+  const int request_id = webdav_run(
+      webdav, &WebDAVClient::make_collection, "http://127.0.0.1:8080/new/", &result, &error);
   ASSERT_GE(request_id, 0);
 
   EXPECT_EQ(stub.last_request.method, "MKCOL");
@@ -175,7 +173,8 @@ TEST(WebDAVClientTest, CreateFile)
 
   WebDAVResult result;
   Error error = Error::Internal;
-  const int request_id = webdav_run(webdav, &WebDAVClient::create_file, "http://127.0.0.1:8080/new.txt", &result, &error);
+  const int request_id = webdav_run(
+      webdav, &WebDAVClient::create_file, "http://127.0.0.1:8080/new.txt", &result, &error);
   ASSERT_GE(request_id, 0);
 
   EXPECT_EQ(stub.last_request.method, "PUT");
@@ -195,7 +194,8 @@ TEST(WebDAVClientTest, Delete)
 
   WebDAVResult result;
   Error error = Error::Internal;
-  const int request_id = webdav_run(webdav, &WebDAVClient::remove, "http://127.0.0.1:8080/gone/", &result, &error);
+  const int request_id = webdav_run(
+      webdav, &WebDAVClient::remove, "http://127.0.0.1:8080/gone/", &result, &error);
   ASSERT_GE(request_id, 0);
 
   EXPECT_EQ(stub.last_request.method, "DELETE");
@@ -219,7 +219,8 @@ TEST(WebDAVClientTest, DeleteRecursive)
     error = err;
     result = std::move(r);
   };
-  const int request_id = webdav.delete_recursive("http://127.0.0.1:8080/gone/", std::move(callbacks));
+  const int request_id = webdav.delete_recursive("http://127.0.0.1:8080/gone/",
+                                                 std::move(callbacks));
   ASSERT_GE(request_id, 0);
   webdav.join();
 
@@ -244,13 +245,16 @@ TEST(WebDAVClientTest, MoveWithDestinationAndOverwrite)
     error = err;
     result = std::move(r);
   };
-  const int request_id = webdav.move(
-      "http://127.0.0.1:8080/a", "http://127.0.0.1:8080/b", /*overwrite=*/true, std::move(callbacks));
+  const int request_id = webdav.move("http://127.0.0.1:8080/a",
+                                     "http://127.0.0.1:8080/b",
+                                     /*overwrite=*/true,
+                                     std::move(callbacks));
   ASSERT_GE(request_id, 0);
   webdav.join();
 
   EXPECT_EQ(stub.last_request.method, "MOVE");
-  EXPECT_TRUE(net_test_has_header(stub.last_request.headers, "Destination", "http://127.0.0.1:8080/b"));
+  EXPECT_TRUE(
+      net_test_has_header(stub.last_request.headers, "Destination", "http://127.0.0.1:8080/b"));
   EXPECT_TRUE(net_test_has_header(stub.last_request.headers, "Overwrite", "T"));
   EXPECT_EQ(error, Error::None);
   EXPECT_EQ(result.status_code, 201);
@@ -277,7 +281,7 @@ TEST(WebDAVClientTest, GetNotFound)
   ASSERT_GE(request_id, 0);
   webdav.join();
 
-  EXPECT_EQ(error, Error::None);  /* transport succeeded; the HTTP status is the word. */
+  EXPECT_EQ(error, Error::None); /* transport succeeded; the HTTP status is the word. */
   EXPECT_EQ(result.status_code, 404);
 
   std::remove(path.c_str());
@@ -301,8 +305,10 @@ TEST(WebDAVClientTest, GetRange206)
     error = err;
     result = std::move(r);
   };
-  const int request_id = webdav.get_range(
-      "http://127.0.0.1:8080/scene.blend", path, IndexRange::from_begin_size(1, 3), std::move(callbacks));
+  const int request_id = webdav.get_range("http://127.0.0.1:8080/scene.blend",
+                                          path,
+                                          IndexRange::from_begin_size(1, 3),
+                                          std::move(callbacks));
   ASSERT_GE(request_id, 0);
   webdav.join();
 
@@ -337,8 +343,10 @@ TEST(WebDAVClientTest, PutRange)
     error = err;
     result = std::move(r);
   };
-  const int request_id = webdav.put_range(
-      "http://127.0.0.1:8080/target", source_path, IndexRange::from_begin_size(2, 3), std::move(callbacks));
+  const int request_id = webdav.put_range("http://127.0.0.1:8080/target",
+                                          source_path,
+                                          IndexRange::from_begin_size(2, 3),
+                                          std::move(callbacks));
   ASSERT_GE(request_id, 0);
   webdav.join();
 

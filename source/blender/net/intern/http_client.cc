@@ -139,19 +139,16 @@ static size_t curl_header_callback(char *data, size_t size, size_t nmemb, void *
 }
 
 /* `CURLOPT_XFERINFOFUNCTION` ABI: the `userp` pointer comes first. */
-static int curl_progress_callback(void *userp,
-                                  curl_off_t dltotal,
-                                  curl_off_t dlnow,
-                                  curl_off_t ultotal,
-                                  curl_off_t ulnow)
+static int curl_progress_callback(
+    void *userp, curl_off_t dltotal, curl_off_t dlnow, curl_off_t ultotal, curl_off_t ulnow)
 {
   RequestTask *task = static_cast<RequestTask *>(userp);
   if (task->cancelled.load(std::memory_order_acquire)) {
     return 1;
   }
   if (task->callbacks.on_progress) {
-    const int64_t total =
-        (dltotal >= 0) ? int64_t(dltotal) : ((ultotal >= 0) ? int64_t(ultotal) : -1);
+    const int64_t total = (dltotal >= 0) ? int64_t(dltotal) :
+                                           ((ultotal >= 0) ? int64_t(ultotal) : -1);
     const int64_t done = (dlnow >= 0) ? int64_t(dlnow) : ((ulnow >= 0) ? int64_t(ulnow) : -1);
     task->callbacks.on_progress(Progress{done, total});
   }
@@ -313,11 +310,13 @@ static Error run_curl(RequestTask *task)
     curl_easy_setopt(curl, CURLOPT_READFUNCTION, curl_read_callback);
     curl_easy_setopt(curl, CURLOPT_READDATA, task);
     if (req.upload_range) {
-      if (fseeko(task->upload_file, static_cast<off_t>(req.upload_range->start()), SEEK_SET) != 0) {
+      if (fseeko(task->upload_file, static_cast<off_t>(req.upload_range->start()), SEEK_SET) != 0)
+      {
         abort_setup("failed to seek upload file: " + *req.upload_from_path);
         return Error::Transfer;
       }
-      curl_easy_setopt(curl, CURLOPT_INFILESIZE_LARGE, static_cast<curl_off_t>(req.upload_range->size()));
+      curl_easy_setopt(
+          curl, CURLOPT_INFILESIZE_LARGE, static_cast<curl_off_t>(req.upload_range->size()));
     }
     else {
       const long long size = file_size(task->upload_file);
@@ -394,9 +393,9 @@ void http_task_free(TaskPool *pool, void *taskdata);
  * \{ */
 
 HTTPClient::HTTPClient(std::optional<RequestExecutor> executor)
-  : pool_(BLI_task_pool_create_background(nullptr, TASK_PRIORITY_LOW))
-  , next_request_id_(0)
-  , executor_(executor.value_or(RequestExecutor{}))
+    : pool_(BLI_task_pool_create_background(nullptr, TASK_PRIORITY_LOW)),
+      next_request_id_(0),
+      executor_(executor.value_or(RequestExecutor{}))
 {
 }
 
@@ -449,9 +448,7 @@ void HTTPClient::execute(RequestTask *task)
   Error error;
   if (executor_) {
     /* Stub / custom transport (see #RequestExecutor). */
-    auto is_cancelled = [task] {
-      return task->cancelled.load(std::memory_order_acquire);
-    };
+    auto is_cancelled = [task] { return task->cancelled.load(std::memory_order_acquire); };
     executor_(task->request, task->callbacks, &task->response, &error, is_cancelled);
   }
   else {

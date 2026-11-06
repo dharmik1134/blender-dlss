@@ -55,6 +55,7 @@
 #include "BKE_screen.hh"
 #include "BKE_sound.hh"
 #include "BKE_vfont.hh"
+#include "BKE_virtual_file_system.hh"
 
 #include "BKE_addon.h"
 #include "BKE_appdir.hh"
@@ -214,6 +215,7 @@ static void sound_jack_sync_callback(Main *bmain, int mode, double time)
 
 void WM_init(bContext *C, int argc, const char **argv)
 {
+  vfs::FileSystem::init();
 
   if (!G.background) {
     wm_ghost_init(C); /* NOTE: it assigns C to ghost! */
@@ -657,6 +659,8 @@ void WM_exit_ex(bContext *C, const bool do_python_exit, const bool do_user_exit_
   wm_clipboard_free();
 
   bke::subdiv::exit();
+
+  vfs::FileSystem::exit();
 
   /* Frees the entire library (#G_MAIN) and space-types. */
   BKE_blender_free();

@@ -311,6 +311,9 @@ set(SRC
   intern/vfontdata_freetype.cc
   intern/view3d_runtime.cc
   intern/viewer_path.cc
+  intern/virtual_file_system.cc
+  intern/virtual_file_system_local.cc
+  intern/virtual_file_system_webdav.cc
   intern/volume.cc
   intern/volume_grid.cc
   intern/volume_grid_fields.cc
@@ -547,6 +550,7 @@ set(SRC
   BKE_vfontdata.hh
   BKE_view3d_runtime.hh
   BKE_viewer_path.hh
+  BKE_virtual_file_system.hh
   BKE_volume.hh
   BKE_volume_enums.hh
   BKE_volume_grid.hh
@@ -582,6 +586,7 @@ set(SRC
   intern/subdiv_converter.hh
   intern/subdiv_inline.hh
   intern/tracking_private.hh
+  intern/virtual_file_system_intern.hh
 
   # Without these files listed, they aren't known to CMake.
   ../../../extern/toml11/toml.hpp

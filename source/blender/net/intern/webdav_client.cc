@@ -136,10 +136,7 @@ static std::string format_range(const IndexRange &range)
 /** \name WebDAVClient
  * \{ */
 
-WebDAVClient::WebDAVClient(std::optional<RequestExecutor> executor)
-  : http_client_(executor)
-{
-}
+WebDAVClient::WebDAVClient(std::optional<RequestExecutor> executor) : http_client_(executor) {}
 
 WebDAVClient::~WebDAVClient() = default;
 
@@ -149,7 +146,8 @@ int WebDAVClient::request_(const Request &request,
 {
   Callbacks http_callbacks;
   http_callbacks.on_progress = callbacks.on_progress;
-  http_callbacks.on_complete = [callbacks, parse_propfind_response](Error error, Response &&response) {
+  http_callbacks.on_complete = [callbacks, parse_propfind_response](Error error,
+                                                                    Response &&response) {
     WebDAVResult result;
     result.status_code = response.status_code;
     result.error_message = std::move(response.error_message);

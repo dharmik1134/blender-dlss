@@ -33,15 +33,12 @@ struct StubTransport {
   std::string body;
   Error error = Error::None;
   /* Special behaviors. */
-  bool wait_for_cancel = false;  /* poll #is_cancelled() until it is set */
-  int progress_steps = 0;        /* if > 0, report progress this many times */
+  bool wait_for_cancel = false; /* poll #is_cancelled() until it is set */
+  int progress_steps = 0;       /* if > 0, report progress this many times */
 
   /* Stable callable the #RequestExecutor from #make_executor points at. */
-  std::function<void(const Request &,
-                     const Callbacks &,
-                     Response *,
-                     Error *,
-                     FunctionRef<bool()>)> impl_;
+  std::function<void(const Request &, const Callbacks &, Response *, Error *, FunctionRef<bool()>)>
+      impl_;
 
   RequestExecutor make_executor()
   {
