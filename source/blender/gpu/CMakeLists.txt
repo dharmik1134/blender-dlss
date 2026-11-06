@@ -537,7 +537,7 @@ set(GLSL_SRC
   shaders/infos/gpu_shader_print_infos.hh
   shaders/infos/gpu_srgb_to_framebuffer_space_infos.hh
 
-  shaders/gpu_shader_area_borders.bsl.hh # !!!(Tri): Merged from Main
+  shaders/gpu_shader_area_borders.bsl.hh
 
   shaders/gpu_shader_icon.bsl.hh
   shaders/gpu_shader_node_socket.bsl.hh
@@ -741,6 +741,11 @@ set(GLSL_SRC
   shaders/material/gpu_shader_material_voronoi.bsl.hh
   shaders/material/gpu_shader_material_wavelength.bsl.hh
   shaders/material/gpu_shader_material_wireframe.bsl.hh
+
+  shaders/gpu_shader_2D_backdrop_common.bsl.hh
+  shaders/gpu_shader_2D_backdrop_blur_frag.bsl.hh
+  shaders/gpu_shader_2D_backdrop_composite_frag.bsl.hh
+  shaders/gpu_shader_2D_backdrop_liquid_glass_frag.bsl.hh
 
   shaders/gpu_shader_annotation.bsl.hh
 

@@ -20,6 +20,10 @@
 #include "gpu_shader_polyline.bsl.hh"                        /* IWYU pragma: export */
 #include "gpu_shader_sequencer_scope.bsl.hh"                 /* IWYU pragma: export */
 #include "gpu_shader_sequencer_widget.bsl.hh"                /* IWYU pragma: export */
+#include "gpu_shader_2D_backdrop_blur_frag.bsl.hh"           /* IWYU pragma: export */
+#include "gpu_shader_2D_backdrop_common.bsl.hh"              /* IWYU pragma: export */
+#include "gpu_shader_2D_backdrop_composite_frag.bsl.hh"      /* IWYU pragma: export */
+#include "gpu_shader_2D_backdrop_liquid_glass_frag.bsl.hh"   /* IWYU pragma: export */
 #include "gpu_shader_sequencer_zebra.bsl.hh"                 /* IWYU pragma: export */
 #include "gpu_shader_simple.bsl.hh"                          /* IWYU pragma: export */
 #include "gpu_shader_text.bsl.hh"                            /* IWYU pragma: export */

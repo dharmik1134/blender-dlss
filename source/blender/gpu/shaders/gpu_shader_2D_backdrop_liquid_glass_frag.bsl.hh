@@ -2,8 +2,46 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/gpu_shader_2D_backdrop_blur_infos.hh"
-FRAGMENT_SHADER_CREATE_INFO(gpu_shader_2D_backdrop_liquid_glass)
+#pragma once
+
+#include "gpu_shader_compat.hh"
+#include "gpu_shader_2D_backdrop_common.bsl.hh"
+
+namespace builtin::liquid_glass {
+
+struct Resource {
+  [[push_constant]] float4x4 ModelViewProjectionMatrix;
+  [[push_constant]] float4 material;
+  [[push_constant]] float4 material2;
+  [[push_constant]] float4 mask_rect;
+  [[push_constant]] float4 mask_info;
+  [[push_constant]] float4 mask_corners;
+  [[push_constant]] float4 blur_clamp;
+  [[push_constant]] float4 rect_geom;
+  [[push_constant]] float4 rect_icon;
+  [[push_constant]] float4 blur_rect;
+  [[sampler(0)]]    sampler2D region_tx;
+  [[sampler(1)]]    sampler2D blur_tx;
+
+  [[push_constant]] float4 glass_gradient0;
+  [[push_constant]] float4 glass_gradient1;
+  [[push_constant]] float4 glass_layer_style[3];
+  [[push_constant]] float4 glass_layer_rim[3];
+  [[push_constant]] float4 glass_params;
+  [[push_constant]] float4 glass_shadow;
+  [[push_constant]] float4 glass_lens;
+};
+
+[[vertex]] void main_vert([[resource_table]] const Resource &srt,
+                          [[vertex_id]] const int vertex_id,
+                          [[position]] float4 &out_pos,
+                          [[out]] backdrop::VertOut &v_out)
+{
+  float2 co, uv;
+  backdrop::quad_corner(srt.rect_geom, vertex_id, co, uv);
+  out_pos = srt.ModelViewProjectionMatrix * float4(co, 0.0f, 1.0f);
+  v_out.texCoord_interp = uv;
+}
 
 float liquidGlassSaturate(float x)
 {
@@ -16,11 +54,13 @@ float liquidGlassCoverage(float distance)
   return liquidGlassSaturate(distance / 1.5 + 0.5); // softer 1.5px edge
 }
 
-float3 liquidGlassTap(float2 uv)
+// MARK: - Uniform Helpers
+
+float3 liquidGlassTap(const Resource &srt, float2 uv)
 {
-  /* Sample the same Kawase chain (blur_tx is cache.level[0]);
+  /* Sample the same Kawase chain (srt.blur_tx is cache.level[0]);
    * So, the blur algorithm (Kawase) is shared at a texture level. */
-  return texture(blur_tx, clamp(uv, blur_clamp.xy, blur_clamp.zw)).rgb;
+  return texture(srt.blur_tx, clamp(uv, srt.blur_clamp.xy, srt.blur_clamp.zw)).rgb;
 }
 
 /* 2D Rotation. */
@@ -60,10 +100,10 @@ struct LiquidGlassShapeSample {
 };
 
 /* Compute SDF and inward normal. */
-LiquidGlassShapeSample liquidGlassShape()
+LiquidGlassShapeSample liquidGlassShape(const Resource &srt, const float4 frag_coord)
 {
-  float2 offsetFromCenter = gl_FragCoord.xy - mask_rect.xy;
-  float2 halfSize = mask_rect.zw;
+  float2 offsetFromCenter = frag_coord.xy - srt.mask_rect.xy;
+  float2 halfSize = srt.mask_rect.zw;
 
   /* Per-corner enable flags: x bottom-left, y bottom-right, z top-right, w top-left. */
   bool isLeft = offsetFromCenter.x < 0.0f;
@@ -71,12 +111,12 @@ LiquidGlassShapeSample liquidGlassShape()
   float cornerEnabled;
 
   if (isLeft) {
-    cornerEnabled = isBottom ? mask_corners.x : mask_corners.w;
+    cornerEnabled = isBottom ? srt.mask_corners.x : srt.mask_corners.w;
   }
   else {
-    cornerEnabled = isBottom ? mask_corners.y : mask_corners.z;
+    cornerEnabled = isBottom ? srt.mask_corners.y : srt.mask_corners.z;
   }
-  float radius = mask_info.x * cornerEnabled;
+  float radius = srt.mask_info.x * cornerEnabled;
 
   float2 q = abs(offsetFromCenter) - (halfSize - radius);
 
@@ -119,10 +159,15 @@ LiquidGlassShapeSample liquidGlassShape()
   /* Positive inside. */
   result.distance = -signedDistance;
   result.inwardNormal = -liquidGlassBoxNormal(offsetFromCenter, halfSize, lensRadius);
+
   return result;
 }
 
 // MARK: - Main
+
+struct FragOut {
+  [[frag_color(0)]] float4 color;
+};
 
 // void main()
 // {
@@ -138,7 +183,7 @@ LiquidGlassShapeSample liquidGlassShape()
 //   float luma = dot(backdrop, float3(0.2126f, 0.7152f, 0.0722f));
 //   backdrop = mix(float3(luma), backdrop, material.x);
 //   backdrop *= material.y;
-//   float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
+//   float n = fract(sin(dot(frag_coord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
 //   backdrop += n * material.z;
 
 //   /* liquidGlassComposite: accumulate dst * multiplier + addend. */
@@ -199,26 +244,30 @@ LiquidGlassShapeSample liquidGlassShape()
 //                      liquidGlassSaturate(1.0f - shape.distance / glass_params.x), 1.0f);
 // }
 
-void main()
+[[fragment]] void main_frag([[resource_table]] const Resource &srt,
+                            [[in]] const backdrop::VertOut &v_out,
+                            [[frag_coord]] const float4 frag_co,
+                            [[out]] FragOut &frag_out)
 {
-  float2 t = (texCoord_interp - rect_icon.xy) / (rect_icon.zw - rect_icon.xy);
-  LiquidGlassShapeSample shape = liquidGlassShape();
+  float2 t = (v_out.texCoord_interp - srt.rect_icon.xy) /
+             (srt.rect_icon.zw - srt.rect_icon.xy);
+  LiquidGlassShapeSample shape = liquidGlassShape(srt, frag_co);
   /* Edge AA. */
   float coverage = liquidGlassCoverage(shape.distance);
 
-  float minHalf = min(mask_rect.z, mask_rect.w);
-  float2 pixelToUv = blur_rect.zw / mask_info.zw;
-  float2 uv = blur_rect.xy + t * blur_rect.zw;
+  float minHalf = min(srt.mask_rect.z, srt.mask_rect.w);
+  float2 pixelToUv = srt.blur_rect.zw / srt.mask_info.zw;
+  float2 uv = srt.blur_rect.xy + t * srt.blur_rect.zw;
 
   /* Lens: circular profile, strongest at the edge. Skipped when disabled. */
-  const bool hasLens = glass_lens.x > 0.0f && glass_lens.y != 0.0f;
-  float band = clamp(glass_lens.x, 1.0f, max(minHalf, 1.0f));
+  const bool hasLens = srt.glass_lens.x > 0.0f && srt.glass_lens.y != 0.0f;
+  float band = clamp(srt.glass_lens.x, 1.0f, max(minHalf, 1.0f));
   float depth = 1.0f - liquidGlassSaturate(shape.distance / band);
 
   if (hasLens) {
     /* Circular lens profile. */
     float distortion = 1.0f - sqrt(max(1.0f - depth * depth, 0.0f));
-    float2 lensOffset = shape.inwardNormal * (glass_lens.y * distortion * coverage);
+    float2 lensOffset = shape.inwardNormal * (srt.glass_lens.y * distortion * coverage);
     /* Lens refraction offset. */
     uv += lensOffset * pixelToUv;
   }
@@ -227,7 +276,7 @@ void main()
   /* Dispersion (center-weighted) + directional/chromatic aberration (edge only).
    * Both fade out with `coverage`, so R/B taps near the edge don't pull in
    * backdrop from outside the shape. */
-  const bool hasSplit = material2.x != 0.0f || glass_lens.z != 0.0f;
+  const bool hasSplit = srt.material2.x != 0.0f || srt.glass_lens.z != 0.0f;
 
   float3 backdrop;
   if (hasSplit) {
@@ -236,36 +285,37 @@ void main()
     /* negative: rotate outward so R (long wavelength) shifts toward the edge, matching dispersion. */
     float2 aberrationDir = liquidGlassRotate(shape.inwardNormal, -0.2617994f);
     /* Edge-weighted. */
-    float2 aberrationOffset = aberrationDir * (glass_lens.z * edgeWeight);
+    float2 aberrationOffset = aberrationDir * (srt.glass_lens.z * edgeWeight);
 
     float2 distFromCenter = t - 0.5f;
     // float2 dispersion = (distFromCenter * material2.x * blur_rect.zw + // Linear dispersion
     //                      aberrationOffset * pixelToUv) * coverage;
     float2 cubic = distFromCenter * distFromCenter * distFromCenter;
     /* Center-weighted dispersion & edge aberration, both faded by coverage. */
-    float2 dispersion = (cubic * material2.x * blur_rect.zw +
+    float2 dispersion = (cubic * srt.material2.x * srt.blur_rect.zw +
                          aberrationOffset * pixelToUv) * coverage;
 
     /* Chromatic split. */
-    backdrop.r = liquidGlassTap(uv + dispersion).r;
-    backdrop.g = liquidGlassTap(uv).g;
-    backdrop.b = liquidGlassTap(uv - dispersion).b;
+    backdrop.r = liquidGlassTap(srt, uv + dispersion).r;
+    backdrop.g = liquidGlassTap(srt, uv).g;
+    backdrop.b = liquidGlassTap(srt, uv - dispersion).b;
   }
   else {
-    backdrop = liquidGlassTap(uv);
+    backdrop = liquidGlassTap(srt, uv);
   }
 
   /* Saturation. */
   float luma = dot(backdrop, float3(0.2126f, 0.7152f, 0.0722f));
-  backdrop = mix(float3(luma), backdrop, material.x);
+  backdrop = mix(float3(luma), backdrop, srt.material.x);
   /* Contrast. */ // TODO(Tri): Wrap around if contrast > 0
-  backdrop = clamp((backdrop - 0.5f) * material.w + 0.5f, 0.0f, 1.0f);
-  backdrop *= material.y;
+  backdrop = clamp((backdrop - 0.5f) * srt.material.w + 0.5f, 0.0f, 1.0f);
+  backdrop *= srt.material.y;
   /* Noise. */
-  // float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
+  // float n = fract(sin(dot(frag_coord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
   /* Bayer Interleaved gradient noise. */
-  float n = fract(52.9829189f * fract(dot(gl_FragCoord.xy, float2(0.06711056f, 0.00583715f)))) - 0.5f;
-  backdrop += n * material.z; // TODO(Tri): Remove the noise option entirely?
+  float n = fract(52.9829189f * fract(dot(frag_co.xy,
+                                          float2(0.06711056f, 0.00583715f)))) - 0.5f;
+  backdrop += n * srt.material.z; // TODO(Tri): Remove the noise option entirely?
 
 //   /* Shadow (liquidGlassApplyOver with black). */
 //   if (glass_shadow.x > 0.0f) { // !!!(Tri): Would cause dual shadowing
@@ -276,15 +326,15 @@ void main()
 //   }
 
   /* Layers (fill / matte / saturation). */
-  float gradientLength = glass_shadow.w;
-  float3 gradient = mix(glass_gradient0.rgb,
-                        glass_gradient1.rgb,
-                        liquidGlassSaturate((t.x * mask_info.z) / gradientLength));
+  float gradientLength = srt.glass_shadow.w;
+  float3 gradient = mix(srt.glass_gradient0.rgb,
+                        srt.glass_gradient1.rgb,
+                        liquidGlassSaturate((t.x * srt.mask_info.z) / gradientLength));
   float3 multiplier = float3(1.0f);
   float3 addend = float3(0.0f);
 
   for (int i = 0; i < 3; i++) {
-    float4 style = glass_layer_style[i];
+    float4 style = srt.glass_layer_style[i];
     /* Composite fill + matte + saturation layers, each with their own alpha. */
     float fillAlpha = style.x * style.y;
     float matteAlpha = style.w * style.x;
@@ -297,13 +347,13 @@ void main()
 
   /* Edge lighting (lens effect), within the shape. */
   float2 outward = -shape.inwardNormal;
-  float rimBand = max(glass_params.z, 1.0f);
+  float rimBand = max(srt.glass_params.z, 1.0f);
   float edgeSmooth = 1.0f - liquidGlassSaturate(shape.distance / rimBand);
   edgeSmooth = edgeSmooth * edgeSmooth * coverage;
 
   /* Rim/edgeLighting (light located on the top-left). */ // TODO(Tri): Match UI shadow position
-  float rimAmount = (glass_layer_rim[0].x + glass_layer_rim[1].x + glass_layer_rim[2].x) *
-                    glass_params.w;
+  float rimAmount = (srt.glass_layer_rim[0].x + srt.glass_layer_rim[1].x + srt.glass_layer_rim[2].x) *
+                     srt.glass_params.w;
   float rim = rimAmount * edgeSmooth * abs(dot(outward, normalize(float2(-1.0f, -1.0f))));
 
 // !!!(Tri): >>> Experimental crisp rim
@@ -313,11 +363,16 @@ void main()
 
   // !!!(Tri): Key/fill highlight. key at 0, fill at pi, spread 80 degrees.
   const float spread = 1.3962634f;
-  float highlight = glass_lens.w * edgeSmooth *
+  float highlight = srt.glass_lens.w * edgeSmooth *
                     (liquidGlassLight(outward, 0.0f, spread) +
                     liquidGlassLight(outward, 3.1415927f, spread));
 
   float3 color = addend + coverage * backdrop * multiplier + float3(rim + highlight) * coverage;
   float alpha = 1.0f - (1.0f - coverage) * multiplier.r;
-  fragColor = float4(color, alpha);
+
+  frag_out.color = float4(color, alpha);
 }
+
+} // namespace builtin::liquid_glass
+
+PipelineGraphic gpu_shader_2D_backdrop_liquid_glass(builtin::liquid_glass::main_vert, builtin::liquid_glass::main_frag);

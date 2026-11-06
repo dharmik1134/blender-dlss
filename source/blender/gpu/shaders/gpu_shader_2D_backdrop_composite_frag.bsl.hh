@@ -2,23 +2,53 @@
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
-#include "infos/gpu_shader_2D_backdrop_blur_infos.hh"
-FRAGMENT_SHADER_CREATE_INFO(gpu_shader_2D_backdrop_composite)
+#pragma once
 
-float panel_mask(float2 t, float a)
+#include "gpu_shader_compat.hh"
+#include "gpu_shader_2D_backdrop_common.bsl.hh"
+
+namespace builtin::backdrop_composite {
+
+struct Resource {
+  [[push_constant]] float4x4 ModelViewProjectionMatrix;
+  [[push_constant]] float4 material;
+  [[push_constant]] float4 material2;
+  [[push_constant]] float4 mask_rect;
+  [[push_constant]] float4 mask_info;
+  [[push_constant]] float4 mask_corners;
+  [[push_constant]] float4 blur_clamp;
+  [[push_constant]] float4 rect_geom;
+  [[push_constant]] float4 rect_icon;
+  [[push_constant]] float4 blur_rect;
+  [[sampler(0)]]    sampler2D region_tx;
+  [[sampler(1)]]    sampler2D blur_tx;
+};
+
+[[vertex]] void main_vert([[resource_table]] const Resource &srt,
+                          [[vertex_id]] const int vertex_id,
+                          [[position]] float4 &out_pos,
+                          [[out]] backdrop::VertOut &v_out)
 {
-  if (mask_info.y > 0.5f) {
+  float2 co, uv;
+  backdrop::quad_corner(srt.rect_geom, vertex_id, co, uv);
+  out_pos = srt.ModelViewProjectionMatrix * float4(co, 0.0f, 1.0f);
+  v_out.texCoord_interp = uv;
+}
+
+float panel_mask(const Resource &srt, float4 frag_co, float2 t, float a)
+{
+  if (srt.mask_info.y > 0.5f) {
     /* Rounded-rect coverage of the panel for *floating regions*, so the soft shadow
      * around it (which is also stored in the region alpha) never gets touched. */
-    float2 offset_from_center = gl_FragCoord.xy - mask_rect.xy;
-    float2 half_size = mask_rect.zw;
-    float corner_radius = mask_info.x;
+    float2 offset_from_center = frag_co.xy - srt.mask_rect.xy;
+    float2 half_size = srt.mask_rect.zw;
+    float corner_radius = srt.mask_info.x;
 
     /* Per-corner enable flags: x bottom-left, y bottom-right, z top-right, w top-left. */
     bool is_left = offset_from_center.x < 0.0f;
     bool is_bottom = offset_from_center.y < 0.0f;
-    float corner_enabled = is_left ? (is_bottom ? mask_corners.x : mask_corners.w) :
-                                     (is_bottom ? mask_corners.y : mask_corners.z);
+    float corner_enabled = is_left ? (is_bottom ? srt.mask_corners.x : srt.mask_corners.w) :
+                                     (is_bottom ? srt.mask_corners.y : srt.mask_corners.z);
     float active_radius = corner_radius * corner_enabled;
 
     /* Signed distance to a rounded box (negative inside). */
@@ -35,41 +65,55 @@ float panel_mask(float2 t, float a)
 
   /* TODO(Tri): pass each panel's rect + radius (from Block) and use the
    * rounded-rect mask above, as already done for floating regions. */
-  return smoothstep(material2.y, material2.y + 0.1f, a);
+  return smoothstep(srt.material2.y, srt.material2.y + 0.1f, a);
 }
 
-void main()
+struct FragOut {
+  [[frag_color(0)]] float4 color;
+};
+
+[[fragment]] void main_frag([[resource_table]] const Resource &srt,
+                            [[frag_coord]] const float4 frag_co,
+                            [[in]] const builtin::backdrop::VertOut &v_out,
+                            [[out]] FragOut &frag_out)
 {
   /* texCoord_interp runs over rect_icon, like the stock region blend. */
-  float2 t = (texCoord_interp - rect_icon.xy) / (rect_icon.zw - rect_icon.xy);
-  float a = texture(region_tx, texCoord_interp).a;
-  float m = panel_mask(t, a);
+  float2 t = (v_out.texCoord_interp - srt.rect_icon.xy) /
+             (srt.rect_icon.zw - srt.rect_icon.xy);
 
-  float2 uv = blur_rect.xy + t * blur_rect.zw;
+  float a = texture(srt.region_tx, v_out.texCoord_interp).a;
+  float m = panel_mask(srt, frag_co, t, a);
+
+  float2 uv = srt.blur_rect.xy + t * srt.blur_rect.zw;
   /* Dispersion, scales from the center. */
   float2 distFromCenter = t - 0.5f;
-  // float2 d = distFromCenter * material2.x * blur_rect.zw;
+  // float2 d = distFromCenter * srt.material2.x * blur_rect.zw;
   float2 cubic = distFromCenter * distFromCenter * distFromCenter;
-  float2 d = cubic * material2.x * blur_rect.zw;
+  float2 d = cubic * srt.material2.x * srt.blur_rect.zw;
 
   float3 c;
-  c.r = texture(blur_tx, clamp(uv + d, blur_clamp.xy, blur_clamp.zw)).r;
-  c.g = texture(blur_tx, clamp(uv, blur_clamp.xy, blur_clamp.zw)).g;
-  c.b = texture(blur_tx, clamp(uv - d, blur_clamp.xy, blur_clamp.zw)).b;
+  c.r = texture(srt.blur_tx, clamp(uv + d, srt.blur_clamp.xy, srt.blur_clamp.zw)).r;
+  c.g = texture(srt.blur_tx, clamp(uv, srt.blur_clamp.xy, srt.blur_clamp.zw)).g;
+  c.b = texture(srt.blur_tx, clamp(uv - d, srt.blur_clamp.xy, srt.blur_clamp.zw)).b;
 
   /* Saturation. */
   float luma = dot(c, float3(0.2126f, 0.7152f, 0.0722f));
-  c = mix(float3(luma), c, material.x);
+  c = mix(float3(luma), c, srt.material.x);
   /* Contrast */
-  c = clamp((c - 0.5f) * material.w + 0.5f, 0.0f, 1.0f);
+  c = clamp((c - 0.5f) * srt.material.w + 0.5f, 0.0f, 1.0f);
   /* Brightness. */
-  c *= material.y;
+  c *= srt.material.y;
   // TODO(Tri): Get rid of it, or replace with sth better
   // /* Cheap dither noise to hide banding in heavy blurs. */
-  // float n = fract(sin(dot(gl_FragCoord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
+  // float n = fract(sin(dot(frag_coord.xy, float2(12.9898f, 78.233f))) * 43758.5453f) - 0.5f;
   /* Bayer Interleaved gradient noise. */
-  float n = fract(52.9829189f * fract(dot(gl_FragCoord.xy, float2(0.06711056f, 0.00583715f)))) - 0.5f;
-  c += n * material.z;
+  float n = fract(52.9829189f *
+            fract(dot(frag_co.xy, float2(0.06711056f, 0.00583715f)))) - 0.5f;
+  c += n * srt.material.z;
 
-  fragColor = float4(c * m, m);
+  frag_out.color = float4(c * m, m);
 }
+
+} // namespace builtin::backdrop_composite
+
+PipelineGraphic gpu_shader_2D_backdrop_composite(builtin::backdrop_composite::main_vert, builtin::backdrop_composite::main_frag);
