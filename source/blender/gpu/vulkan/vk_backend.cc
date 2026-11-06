@@ -17,6 +17,7 @@
 #include "CLG_log.h"
 
 #include "GPU_capabilities.hh"
+#include "GPU_framebuffer.hh"
 #include "gpu_capabilities_private.hh"
 #include "gpu_platform_private.hh"
 
@@ -143,47 +144,6 @@ bool GPU_vulkan_is_supported_driver(VkPhysicalDevice vk_physical_device)
 static Vector<StringRefNull> missing_capabilities_get(VkPhysicalDevice vk_physical_device)
 {
   Vector<StringRefNull> missing_capabilities;
-  /* Check device features. */
-  VkPhysicalDeviceVulkan12Features features_12 = {
-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES};
-  VkPhysicalDeviceVulkan11Features features_11 = {
-      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_1_FEATURES, &features_12};
-  VkPhysicalDeviceFeatures2 features = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2,
-                                        &features_11};
-
-  vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
-
-#ifndef __APPLE__
-  /* Features currently not supported by Mesa KosmicKrisp. */
-  if (features.features.geometryShader == VK_FALSE) {
-    missing_capabilities.append("geometry shaders");
-  }
-#endif
-  if (features.features.multiViewport == VK_FALSE) {
-    missing_capabilities.append("multi viewport");
-  }
-  if (features.features.fragmentStoresAndAtomics == VK_FALSE) {
-    missing_capabilities.append("fragment stores and atomics");
-  }
-
-  if (features.features.dualSrcBlend == VK_FALSE) {
-    missing_capabilities.append("dual source blending");
-  }
-  if (features.features.imageCubeArray == VK_FALSE) {
-    missing_capabilities.append("image cube array");
-  }
-  if (features.features.drawIndirectFirstInstance == VK_FALSE) {
-    missing_capabilities.append("draw indirect first instance");
-  }
-  if (features_11.shaderDrawParameters == VK_FALSE) {
-    missing_capabilities.append("shader draw parameters");
-  }
-  if (features_12.timelineSemaphore == VK_FALSE) {
-    missing_capabilities.append("timeline semaphores");
-  }
-  if (features_12.bufferDeviceAddress == VK_FALSE) {
-    missing_capabilities.append("buffer device address");
-  }
 
   /* Check device extensions. */
   uint32_t vk_extension_count;
@@ -203,6 +163,45 @@ static Vector<StringRefNull> missing_capabilities_get(VkPhysicalDevice vk_physic
   if (!extensions.contains(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME)) {
     missing_capabilities.append(VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
   }
+  if (!extensions.contains(VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME)) {
+    missing_capabilities.append(VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME);
+  }
+  if (!extensions.contains(VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME)) {
+    missing_capabilities.append(VK_KHR_BUFFER_DEVICE_ADDRESS_EXTENSION_NAME);
+  }
+  if (!extensions.contains(VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME)) {
+    missing_capabilities.append(VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME);
+  }
+  if (!extensions.contains(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME)) {
+    missing_capabilities.append(VK_KHR_CREATE_RENDERPASS_2_EXTENSION_NAME);
+  }
+  if (!extensions.contains(VK_KHR_SEPARATE_DEPTH_STENCIL_LAYOUTS_EXTENSION_NAME)) {
+    missing_capabilities.append(VK_KHR_SEPARATE_DEPTH_STENCIL_LAYOUTS_EXTENSION_NAME);
+  }
+
+  /* Check device features. */
+  VkPhysicalDeviceFeatures2 features = {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2};
+  vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
+
+#ifndef __APPLE__
+  /* Features currently not supported by Mesa KosmicKrisp. */
+  if (features.features.geometryShader == VK_FALSE) {
+    missing_capabilities.append("geometry shaders");
+  }
+#endif
+  if (features.features.fragmentStoresAndAtomics == VK_FALSE) {
+    missing_capabilities.append("fragment stores and atomics");
+  }
+  if (features.features.dualSrcBlend == VK_FALSE) {
+    missing_capabilities.append("dual source blending");
+  }
+  if (features.features.imageCubeArray == VK_FALSE) {
+    missing_capabilities.append("image cube array");
+  }
+  if (features.features.drawIndirectFirstInstance == VK_FALSE) {
+    missing_capabilities.append("draw indirect first instance");
+  }
+
   return missing_capabilities;
 }
 
@@ -244,16 +243,22 @@ static bool vk_instance_create_for_platform_checks(VkInstance *r_instance)
     return false;
   }
 
-  /* Initialize an vulkan 1.2 instance. */
+  /* Initialize an vulkan 1.1 instance. */
   VkApplicationInfo vk_application_info = {VK_STRUCTURE_TYPE_APPLICATION_INFO};
   vk_application_info.pApplicationName = "Blender";
   vk_application_info.applicationVersion = VK_MAKE_VERSION(1, 0, 0);
   vk_application_info.pEngineName = "Blender";
   vk_application_info.engineVersion = VK_MAKE_VERSION(1, 0, 0);
-  vk_application_info.apiVersion = VK_API_VERSION_1_2;
+  vk_application_info.apiVersion = VK_API_VERSION_1_1;
+
+  const char *vk_instance_extensions[] = {
+      VK_KHR_SURFACE_EXTENSION_NAME, /* Required dependency for VK_KHR_swapchain. */
+  };
 
   VkInstanceCreateInfo vk_instance_info = {VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
   vk_instance_info.pApplicationInfo = &vk_application_info;
+  vk_instance_info.ppEnabledExtensionNames = vk_instance_extensions;
+  vk_instance_info.enabledExtensionCount = 1;
 
   *r_instance = VK_NULL_HANDLE;
   vkCreateInstance(&vk_instance_info, nullptr, r_instance);
@@ -267,7 +272,7 @@ bool VKBackend::is_supported()
 
   VkInstance vk_instance = VK_NULL_HANDLE;
   if (!vk_instance_create_for_platform_checks(&vk_instance)) {
-    CLOG_WARN(&LOG, "Unable to initialize a Vulkan 1.2 instance.");
+    CLOG_WARN(&LOG, "Unable to initialize a Vulkan 1.1 instance.");
     return false;
   }
   volkLoadInstanceOnly(vk_instance);
@@ -485,7 +490,7 @@ void VKBackend::platform_init(const VKDevice &device)
   GPG.device_uuid = Array<uint8_t, 16>(Span<uint8_t>(id_properties.deviceUUID, VK_UUID_SIZE));
 
   if (id_properties.deviceLUIDValid) {
-    GPG.device_luid = Array<uint8_t, 8>(Span<uint8_t>(id_properties.deviceUUID, VK_LUID_SIZE));
+    GPG.device_luid = Array<uint8_t, 8>(Span<uint8_t>(id_properties.deviceLUID, VK_LUID_SIZE));
     GPG.device_luid_node_mask = id_properties.deviceNodeMask;
   }
   else {
@@ -510,8 +515,8 @@ void VKBackend::detect_workarounds(VKDevice &device)
 
     /* Force workarounds and disable extensions. */
     workarounds.not_aligned_pixel_formats = true;
-    extensions.shader_output_layer = false;
-    extensions.shader_output_viewport_index = false;
+    workarounds.static_viewport_scissor = true;
+    extensions.shader_viewport_index_layer = false;
     extensions.fragment_shader_barycentric = false;
     extensions.dynamic_rendering_local_read = false;
     extensions.dynamic_rendering_unused_attachments = false;
@@ -521,10 +526,12 @@ void VKBackend::detect_workarounds(VKDevice &device)
     extensions.extended_dynamic_state = false;
     extensions.multi_draw_indirect = false;
     extensions.provoking_vertex = false;
+    extensions.spirv_1_4 = false;
     GCaps.ray_query_support = false;
     GCaps.stencil_export_support = false;
     GCaps.texture_pool_workaround = true;
     GCaps.vertex_pipeline_stores_and_atomics_support = false;
+    GCaps.multi_viewport_support = false;
 
     device.workarounds_ = workarounds;
     device.extensions_ = extensions;
@@ -535,10 +542,15 @@ void VKBackend::detect_workarounds(VKDevice &device)
     GCaps.texture_pool_workaround = true;
   }
 
-  extensions.shader_output_layer =
-      device.physical_device_vulkan_12_features_get().shaderOutputLayer;
-  extensions.shader_output_viewport_index =
-      device.physical_device_vulkan_12_features_get().shaderOutputViewportIndex;
+  /* Some Qualcomm drivers keep command-buffer-local state written by `vkCmdSetViewport` across
+   * command buffer resets. */
+  if (GPU_type_matches(GPU_DEVICE_QUALCOMM, GPU_OS_ANY, GPU_DRIVER_ANY)) {
+    workarounds.static_viewport_scissor = true;
+  }
+
+  extensions.shader_viewport_index_layer = device.supports_extension(
+      VK_EXT_SHADER_VIEWPORT_INDEX_LAYER_EXTENSION_NAME);
+  extensions.spirv_1_4 = device.supports_extension(VK_KHR_SPIRV_1_4_EXTENSION_NAME);
   extensions.wide_lines = device.physical_device_features_get().wideLines;
   extensions.fragment_shader_barycentric = device.supports_extension(
       VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME);
@@ -650,6 +662,17 @@ void VKBackend::detect_workarounds(VKDevice &device)
     }
   }
 #endif
+
+  /* Legacy AMD drivers (#142019) don't perform the sRGB conversion when storing a clear value into
+   * an sRGB attachment, so a linear clear color is stored into the sRGB attachment and the
+   * background then renders too bright. Only official AMD drivers up to version 31.0.24002.92
+   * (Vulkan 2.0.294) are affected. */
+  if (GPU_type_matches(GPU_DEVICE_ATI, GPU_OS_WIN, GPU_DRIVER_OFFICIAL)) {
+    const uint32_t driver_version = device.physical_device_properties_get().driverVersion;
+    if (driver_version <= VK_MAKE_API_VERSION(2, 0, 294, 0)) {
+      workarounds.missing_srgb_clear_conversion = true;
+    }
+  }
 
 #ifdef __APPLE__
   extensions.extended_dynamic_state = false;
@@ -803,20 +826,27 @@ BottomLevelAS *VKBackend::blas_alloc(const char *name)
   return new VKBottomLevelAS(name);
 }
 
+/**
+ * The current rendering depth of this thread.
+ *
+ * GPU_rendering_begin can be called multiple times forming a hierarchy. rendering_depth is
+ * increased for every GPU_rendering_begin and decreased when GPU_rendering_end is called.
+ * Discarded resources are released when rendering_depth is set to 0.
+ */
+static thread_local int32_t rendering_depth = 0;
+
 void VKBackend::render_begin()
 {
-  VKThreadData &thread_data = device.current_thread_data();
-  BLI_assert_msg(thread_data.rendering_depth >= 0, "Unbalanced `GPU_render_begin/end`");
-  thread_data.rendering_depth += 1;
+  BLI_assert_msg(rendering_depth >= 0, "Unbalanced `GPU_render_begin/end`");
+  rendering_depth += 1;
 }
 
 void VKBackend::render_end()
 {
-  VKThreadData &thread_data = device.current_thread_data();
-  thread_data.rendering_depth -= 1;
-  BLI_assert_msg(thread_data.rendering_depth >= 0, "Unbalanced `GPU_render_begin/end`");
+  rendering_depth -= 1;
+  BLI_assert_msg(rendering_depth >= 0, "Unbalanced `GPU_render_begin/end`");
   if (G.background) {
-    if (thread_data.rendering_depth == 0) {
+    if (rendering_depth == 0) {
       VKContext *context = VKContext::get();
       if (context != nullptr) {
         context->flush();
@@ -830,7 +860,7 @@ void VKBackend::render_end()
   /* When performing animation render we want to release any discarded resources during rendering
    * after each frame.
    */
-  if (G.is_rendering && thread_data.rendering_depth == 0 && !BLI_thread_is_main()) {
+  if (G.is_rendering && rendering_depth == 0 && !BLI_thread_is_main()) {
     std::scoped_lock lock(device.orphaned_data.mutex_get());
     device.orphaned_data.move_data(device.orphaned_data_render,
                                    device.orphaned_data.timeline_ + 1);
@@ -863,6 +893,12 @@ void VKBackend::capabilities_init(VKDevice &device)
       device.physical_device_acceleration_structure_properties_get().maxGeometryCount > 0 &&
       device.physical_device_acceleration_structure_properties_get().maxPrimitiveCount > 0 &&
       device.physical_device_acceleration_structure_properties_get().maxInstanceCount > 0;
+  if (G.debug & G_DEBUG_GPU_NO_HW_RAYTRACING) {
+    GCaps.ray_query_support = false;
+  }
+
+  GCaps.multi_viewport_support = device.physical_device_features_get().multiViewport &&
+                                 limits.maxViewports >= GPU_MAX_VIEWPORTS;
 
   GCaps.srgb_write_view_support = true;
 
@@ -878,7 +914,8 @@ void VKBackend::capabilities_init(VKDevice &device)
   }
   GCaps.max_uniforms_vert = GCaps.max_uniforms_frag = min_uu(
       limits.maxPerStageDescriptorUniformBuffers, INT_MAX);
-  GCaps.max_batch_indices = min_uu(limits.maxDrawIndirectCount, INT_MAX);
+  /* Vulkan has no limit on the number of indices in a single draw call. */
+  GCaps.max_batch_indices = INT_MAX;
   GCaps.max_batch_vertices = min_uu(limits.maxDrawIndexedIndexValue, INT_MAX);
   GCaps.max_vertex_attribs = min_uu(limits.maxVertexInputAttributes, INT_MAX);
   GCaps.max_varying_floats = min_uu(limits.maxVertexOutputComponents, INT_MAX);

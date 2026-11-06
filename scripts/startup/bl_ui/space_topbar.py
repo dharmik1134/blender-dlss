@@ -121,6 +121,9 @@ class TOPBAR_MT_editor_menus(Menu):
 
         layout.menu("TOPBAR_MT_render")
 
+        if bpy.data.project:
+            layout.menu("TOPBAR_MT_project")
+
         layout.menu("TOPBAR_MT_window")
         layout.menu("TOPBAR_MT_help")
 
@@ -342,12 +345,17 @@ class TOPBAR_MT_file_project(Menu):
     def draw(self, _context):
         layout = self.layout
 
-        layout.operator("project.new_project", text="New Project...", icon='ADD')
-        layout.operator("project.open_blend_in_project", icon='FILE_FOLDER')
+        layout.operator("project.new", text="New...", icon='ADD')
+        layout.operator("project.open", text="Open...", icon='FILE_FOLDER')
+        layout.operator("project.close", text="Close")
 
         layout.separator()
 
-        layout.operator("screen.project_setup_show", text="Project Settings...", icon='PREFERENCES')
+        if layout.template_recent_projects(rows=10):
+            layout.separator()
+            layout.operator("wm.clear_recent_projects", text="Clear Recent Projects List...", icon='TRASH')
+        else:
+            layout.label(text="No Recent Projects")
 
 
 # Include technical operators here which would otherwise have no way for users to access.
@@ -384,24 +392,65 @@ class TOPBAR_MT_file_import(Menu):
     bl_owner_use_filter = False
 
     def draw(self, _context):
+        FileHandler = bpy.types.FileHandler
         if bpy.app.build_options.alembic:
-            self.layout.operator("wm.alembic_import", text="Alembic (.abc)")
+            self.layout.operator(
+                "wm.alembic_import",
+                text=FileHandler.label_with_extensions("IO_FH_alembic"),
+                translate=False,
+            )
         if bpy.app.build_options.usd:
             self.layout.operator(
-                "wm.usd_import", text="Universal Scene Description (.usd*)")
+                "wm.usd_import",
+                text=FileHandler.label_with_extensions("IO_FH_usd"),
+                translate=False,
+            )
 
         if bpy.app.build_options.io_gpencil:
-            self.layout.operator("wm.grease_pencil_import_svg", text="SVG as Grease Pencil")
+            self.layout.operator(
+                "wm.grease_pencil_import_svg",
+                text=FileHandler.label_with_extensions("IO_FH_grease_pencil_svg"),
+                translate=False,
+            )
 
         if bpy.app.build_options.io_wavefront_obj:
-            self.layout.operator("wm.obj_import", text="Wavefront (.obj)")
+            self.layout.operator(
+                "wm.obj_import",
+                text=FileHandler.label_with_extensions("IO_FH_obj"),
+                translate=False,
+            )
         if bpy.app.build_options.io_ply:
-            self.layout.operator("wm.ply_import", text="Stanford PLY (.ply)")
+            self.layout.operator(
+                "wm.ply_import",
+                text=FileHandler.label_with_extensions("IO_FH_ply"),
+                translate=False,
+            )
+        if bpy.app.build_options.io_spz:
+            self.layout.operator(
+                "wm.spz_import",
+                text=FileHandler.label_with_extensions("IO_FH_spz"),
+                translate=False,
+            )
         if bpy.app.build_options.io_stl:
-            self.layout.operator("wm.stl_import", text="STL (.stl)")
+            self.layout.operator(
+                "wm.stl_import",
+                text=FileHandler.label_with_extensions("IO_FH_stl"),
+                translate=False,
+            )
 
         if bpy.app.build_options.io_fbx:
-            self.layout.operator("wm.fbx_import", text="FBX (.fbx)")
+            self.layout.operator(
+                "wm.fbx_import",
+                text=FileHandler.label_with_extensions("IO_FH_fbx"),
+                translate=False,
+            )
+
+        if bpy.app.build_options.opentimelineio:
+            self.layout.operator(
+                "wm.otio_import",
+                text=FileHandler.label_with_extensions("IO_FH_otio"),
+                translate=False,
+            )
 
 
 class TOPBAR_MT_file_export(Menu):
@@ -410,6 +459,8 @@ class TOPBAR_MT_file_export(Menu):
     bl_owner_use_filter = False
 
     def draw(self, context):
+        FileHandler = bpy.types.FileHandler
+
         row = self.layout.row()
         row.operator("wm.collection_export_all")
         row.enabled = context.view_layer.has_export_collections
@@ -417,10 +468,17 @@ class TOPBAR_MT_file_export(Menu):
         self.layout.separator()
 
         if bpy.app.build_options.alembic:
-            self.layout.operator("wm.alembic_export", text="Alembic (.abc)")
+            self.layout.operator(
+                "wm.alembic_export",
+                text=FileHandler.label_with_extensions("IO_FH_alembic"),
+                translate=False,
+            )
         if bpy.app.build_options.usd:
             self.layout.operator(
-                "wm.usd_export", text="Universal Scene Description (.usd*)")
+                "wm.usd_export",
+                text=FileHandler.label_with_extensions("IO_FH_usd"),
+                translate=False,
+            )
 
         if bpy.app.build_options.io_gpencil:
             # PUGIXML library dependency.
@@ -431,11 +489,29 @@ class TOPBAR_MT_file_export(Menu):
                 self.layout.operator("wm.grease_pencil_export_pdf", text="Grease Pencil as PDF")
 
         if bpy.app.build_options.io_wavefront_obj:
-            self.layout.operator("wm.obj_export", text="Wavefront (.obj)")
+            self.layout.operator(
+                "wm.obj_export",
+                text=FileHandler.label_with_extensions("IO_FH_obj"),
+                translate=False,
+            )
         if bpy.app.build_options.io_ply:
-            self.layout.operator("wm.ply_export", text="Stanford PLY (.ply)")
+            self.layout.operator(
+                "wm.ply_export",
+                text=FileHandler.label_with_extensions("IO_FH_ply"),
+                translate=False,
+            )
         if bpy.app.build_options.io_stl:
-            self.layout.operator("wm.stl_export", text="STL (.stl)")
+            self.layout.operator(
+                "wm.stl_export",
+                text=FileHandler.label_with_extensions("IO_FH_stl"),
+                translate=False,
+            )
+        if bpy.app.build_options.opentimelineio:
+            self.layout.operator(
+                "wm.otio_export",
+                text=FileHandler.label_with_extensions("IO_FH_otio"),
+                translate=False,
+            )
 
 
 class TOPBAR_MT_file_external_data(Menu):
@@ -574,6 +650,16 @@ class TOPBAR_MT_edit(Menu):
         layout.operator("screen.userpref_show", text="Preferences...", icon='PREFERENCES')
 
 
+class TOPBAR_MT_project(Menu):
+    bl_label = "Project"
+    bl_translation_context = i18n_contexts.editor_preferences
+
+    def draw(self, _context):
+        layout = self.layout
+
+        layout.operator("screen.project_settings_show", text="Settings...", icon='PREFERENCES')
+
+
 class TOPBAR_MT_window(Menu):
     bl_label = "Window"
 
@@ -692,6 +778,11 @@ class TOPBAR_MT_workspace_menu(Menu):
         layout.separator()
 
         layout.operator("workspace.reorder_to_front", text="Reorder to Front", icon='TRIA_LEFT_BAR')
+        layout.operator("workspace.reorder_to_left_right", text="Reorder to Left", icon='TRIA_LEFT').direction = 'LEFT'
+        layout.operator(
+            "workspace.reorder_to_left_right",
+            text="Reorder to Right",
+            icon='TRIA_RIGHT').direction = 'RIGHT'
         layout.operator("workspace.reorder_to_back", text="Reorder to Back", icon='TRIA_RIGHT_BAR')
 
         layout.separator()
@@ -885,6 +976,7 @@ classes = (
     TOPBAR_MT_file_previews,
     TOPBAR_MT_edit,
     TOPBAR_MT_render,
+    TOPBAR_MT_project,
     TOPBAR_MT_window,
     TOPBAR_MT_help,
     TOPBAR_PT_tool_fallback,

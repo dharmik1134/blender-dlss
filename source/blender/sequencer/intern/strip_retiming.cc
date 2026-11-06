@@ -408,7 +408,7 @@ static void retiming_key_overlap(Scene *scene, Strip *strip)
   expand_strips(editing_get(scene), dependant, StripRelation::EffectChain);
   strips.add_multiple(dependant);
   dependant.remove(strip);
-  transform_handle_overlap(scene, seqbase, strips, dependant, true);
+  transform_handle_overlap(scene, seqbase, strips, true, dependant);
 }
 
 void retiming_reset(Scene *scene, Strip *strip)
@@ -1021,15 +1021,6 @@ class RetimingRange {
   {
   }
 
-  RetimingRange duplicate()
-  {
-    RetimingRange new_range = RetimingRange(start, end, speed, type);
-    for (int i = 0; i < speed_table.size(); i++) {
-      new_range.speed_table.append(speed_table[i]);
-    }
-    return new_range;
-  }
-
   /* Create new range representing overlap of 2 ranges.
    * Returns overlapping range. */
   RetimingRange operator*(const RetimingRange &rhs_range)
@@ -1177,7 +1168,7 @@ class RetimingRangeData {
           range.end = rhs_range.start;
         }
         else if (range.intersect_type(rhs_range) == INSIDE) {
-          RetimingRange left_range = range.duplicate();
+          RetimingRange left_range = range;
           left_range.end = rhs_range.start;
           range.start = rhs_range.end + 1;
 

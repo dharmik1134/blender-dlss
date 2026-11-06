@@ -106,6 +106,10 @@ enum eGPUMaterialFlag {
   /* Signals scene time use. */
   GPU_MATFLAG_SCENE_TIME = (1 << 25),
 
+  /* Signals that diffuse closures might have a non-zero roughness, which require extra space in
+     GBuffer to store the roughness. */
+  GPU_MATFLAG_DIFFUSE_ROUGHNESS = (1 << 26),
+
   /* Tells the render engine the material was just compiled or updated. */
   GPU_MATFLAG_UPDATED = (1 << 29),
 };
@@ -244,10 +248,12 @@ enum GPUType {
   GPU_TEX2D_ARRAY,
   GPU_TEX3D,
 
-  /* GLSL Struct types */
+  /* Struct types. */
   GPU_CLOSURE,
+  GPU_KERNEL_GLOBALS,
+  GPU_SHADING_DATA,
 
-  /* Opengl Attributes */
+  /* Vertex Attributes. */
   GPU_ATTR,
 };
 
@@ -281,6 +287,8 @@ constexpr int gpu_type_element_count(const GPUType type)
     case GPU_TEX3D:
     case GPU_CLOSURE:
     case GPU_ATTR:
+    case GPU_KERNEL_GLOBALS:
+    case GPU_SHADING_DATA:
       break;
   }
 
@@ -450,6 +458,8 @@ inline GPUNodeStackValue GPU_node_stack_default_value(const GPUType type)
     case GPU_TEX3D:
     case GPU_CLOSURE:
     case GPU_ATTR:
+    case GPU_KERNEL_GLOBALS:
+    case GPU_SHADING_DATA:
       break;
   }
 
@@ -609,6 +619,8 @@ struct GPUCodegenOutput {
   GPUShaderCreateInfo *create_info;
 };
 
+GPUNodeLink *GPU_shading_data();
+GPUNodeLink *GPU_kernel_globals();
 GPUNodeLink *GPU_constant(const float *num);
 GPUNodeLink *GPU_uniform(const float *num);
 GPUNodeLink *GPU_constant(const int *num);
@@ -704,7 +716,7 @@ char *GPU_material_split_sub_function(GPUMaterial *material,
 void GPU_material_flag_set(GPUMaterial *mat, eGPUMaterialFlag flag);
 eGPUMaterialFlag GPU_material_flag(const GPUMaterial *mat);
 
-GHash *GPU_uniform_attr_list_hash_new(const char *info);
+[[nodiscard]] GHash *GPU_uniform_attr_list_hash_new(const char *info) ATTR_MALLOC;
 void GPU_uniform_attr_list_copy(GPUUniformAttrList *dest, const GPUUniformAttrList *src);
 void GPU_uniform_attr_list_free(GPUUniformAttrList *set);
 

@@ -669,7 +669,7 @@ static void space_text_update_drawcache(SpaceText *st, const ARegion *region)
 
   if (st->wordwrap) {
     /* Update line heights. */
-    if (full_update || !drawcache->line_height) {
+    if (full_update || !drawcache->line_height_table) {
       drawcache->valid_head = 0;
       drawcache->valid_tail = 0;
       drawcache->update = true;
@@ -746,7 +746,7 @@ static void space_text_update_drawcache(SpaceText *st, const ARegion *region)
   drawcache->showlinenrs = st->showlinenrs;
   drawcache->tabnumber = st->tabnumber;
 
-  STRNCPY(drawcache->text_id, txt->id.name + 2);
+  STRNCPY_UTF8(drawcache->text_id, txt->id.name + 2);
 
   /* Clear update flag. */
   drawcache->update = false;
@@ -1147,7 +1147,8 @@ static void draw_suggestion_list(const SpaceText *st, const TextDrawContext *tdc
 
     y -= line_height;
 
-    BLI_strncpy_utf8(str, item->name, len + 1);
+    memcpy(str, item->name, len);
+    str[len] = '\0';
 
     w = st->runtime->char_width_px * space_text_get_char_pos(st, str, len);
 
@@ -1213,6 +1214,9 @@ static void draw_text_decoration(SpaceText *st, ARegion *region)
     vcurc = std::max(vcurc, 0);
 
     immUniformThemeColor(TH_SHADE2);
+    /* Translucent theme colors must blend properly with the background rather than writing
+     * translucency directly to the region, which must remain opaque. See #163821. */
+    GPU_blend(GPU_BLEND_ALPHA);
 
     int x = TXT_BODY_LEFT(st);
     int y = region->winy;
@@ -1273,6 +1277,7 @@ static void draw_text_decoration(SpaceText *st, ARegion *region)
       }
       y -= line_height;
     }
+    GPU_blend(GPU_BLEND_NONE);
     /* Quiet warnings. */
     UNUSED_VARS(x, y);
   }

@@ -298,10 +298,7 @@ struct bNodeType {
    * Optional custom label function for the node header.
    * \note Used as a fallback when #bNode.label isn't set.
    */
-  void (*labelfunc)(const bNodeTree *ntree,
-                    const bNode *node,
-                    char *label,
-                    int label_maxncpy) = nullptr;
+  void (*labelfunc)(const bNodeTree *ntree, const bNode *node, MutableCStr label) = nullptr;
 
   /** Optional override for node class, used for drawing node header. */
   int (*ui_class)(const bNode *node) = nullptr;
@@ -752,7 +749,6 @@ void node_remove_node(
 
 float2 node_dimensions_get(const bNode &node);
 void node_tag_update_id(bNode &node);
-void node_internal_links(bNode &node, bNodeLink **r_links, int *r_len);
 
 /**
  * Also used via RNA API, so we check for proper input output direction.
@@ -1123,6 +1119,7 @@ inline bool socket_data_to_static_type(const eNodeSocketDatatype type, Fn &&fn)
     case SOCK_GEOMETRY:
     case SOCK_BUNDLE:
     case SOCK_CLOSURE:
+    case SOCK_DYNAMIC:
       return true;
   }
   return false;

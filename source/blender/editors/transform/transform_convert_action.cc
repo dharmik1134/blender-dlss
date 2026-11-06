@@ -19,9 +19,9 @@
 #include "BLI_rect.hh"
 #include "BLI_set.hh"
 
+#include "BKE_annotations.h"
 #include "BKE_context.hh"
 #include "BKE_fcurve.hh"
-#include "BKE_gpencil_legacy.h"
 #include "BKE_grease_pencil.hh"
 #include "BKE_key.hh"
 #include "BKE_layer.hh"
@@ -195,7 +195,7 @@ static bool grease_pencil_layer_update_trans_data(bke::greasepencil::Layer &laye
    * frame numbers. We don't want to edit the frames or remove any drawing here. This will be
    * done at once at the end of the transformation. */
   const GreasePencilFrame src_frame = trans_data.frames_transformed.lookup(src_frame_number);
-  const int src_duration = trans_data.frames_duration.lookup_default(src_frame_number, 0);
+  const int src_duration = 0 /* trans_data.frames_duration.lookup_default(src_frame_number, 0) */;
 
   layer.remove_frame(dst_frame_number);
 
@@ -1154,13 +1154,13 @@ static void posttrans_gpd_clean(bGPdata *gpd)
     bGPDframe *gpf, *gpfn;
     bool is_double = false;
 
-    BKE_gpencil_layer_frames_sort(&gpl, &is_double);
+    BKE_annotations_layer_frames_sort(&gpl, &is_double);
 
     if (is_double) {
       for (gpf = gpl.frames.first(); gpf; gpf = gpfn) {
         gpfn = gpf->next;
         if (gpfn && gpf->framenum == gpfn->framenum) {
-          BKE_gpencil_layer_frame_delete(&gpl, gpf);
+          BKE_annotations_layer_frame_delete(&gpl, gpf);
         }
       }
     }

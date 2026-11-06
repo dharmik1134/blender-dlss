@@ -280,8 +280,7 @@ def is_visible_socket(socket):
 
 def transfer_links(tree, old_node, new_node):
     for inp in old_node.inputs:
-        links = sorted(inp.links, key=lambda link: link.multi_input_sort_id)
-        for link in links:
+        for link in sorted(inp.links, key=lambda link: link.multi_input_sort_id):
             is_muted = link.is_muted
 
             try:
@@ -310,6 +309,26 @@ def transfer_links(tree, old_node, new_node):
                 new_link.is_muted = is_muted
 
 
+def is_valid_socket(socket, socket_types=None):
+    if not socket.enabled or not socket.is_icon_visible:
+        return False
+
+    if (socket_types is None):
+        return True
+
+    return (socket.type in socket_types)
+
+
+def get_input_by_name(node, name, socket_types=None):
+    if (socket := node.inputs.get(name)):
+        if is_valid_socket(socket, socket_types):
+            return socket
+
+    for socket in node.inputs:
+        if (socket.name == name) and is_valid_socket(socket, socket_types):
+            return socket
+
+
 class NWBase:
     @classmethod
     def poll(cls, context):
@@ -323,3 +342,11 @@ class NWBaseMenu:
         return (space.type == 'NODE_EDITOR'
                 and space.node_tree is not None
                 and space.node_tree.library is None)
+
+
+def get_node_description(node_type):
+    bl_rna = bpy.types.Node.bl_rna_get_subclass(node_type)
+    if bl_rna is not None:
+        return tip_(bl_rna.description)
+    else:
+        return ""

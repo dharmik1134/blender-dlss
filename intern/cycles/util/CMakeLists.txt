@@ -29,6 +29,7 @@ set(SRC
   string.cpp
   system.cpp
   task.cpp
+  task_limiter.cpp
   thread.cpp
   time.cpp
   transform.cpp
@@ -118,6 +119,7 @@ set(SRC_HEADERS
   string.h
   system.h
   task.h
+  task_limiter.h
   tbb.h
   thread.h
   time.h
@@ -128,6 +130,7 @@ set(SRC_HEADERS
   types_float3.h
   types_float4.h
   types_float8.h
+  types_gpu_compressed.h
   types_image.h
   types_int2.h
   types_int3.h

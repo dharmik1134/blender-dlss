@@ -225,17 +225,13 @@ static ::MTLCompileOptions *get_compile_options(const bool use_subpass_input,
   if (use_subpass_input) {
     options.languageVersion = MTLLanguageVersion2_3;
   }
-#if defined(MAC_OS_VERSION_13_0)
-  if (@available(macOS 13.0, *)) {
-    /* Inline ray queries require Metal 3.0. */
-    if (use_ray_query) {
-      options.languageVersion = MTLLanguageVersion3_0;
-    }
+  /* Inline ray queries requires Metal 3.0. */
+  if (use_ray_query) {
+    options.languageVersion = MTLLanguageVersion3_0;
   }
-#endif
 #if defined(MAC_OS_VERSION_14_0)
-  if (@available(macOS 14.00, *)) {
-    /* Texture atomics require Metal 3.1. */
+  if (@available(macOS 14.0, *)) {
+    /* Texture atomics requires Metal 3.1. */
     if (use_texture_atomic) {
       options.languageVersion = MTLLanguageVersion3_1;
     }
@@ -595,8 +591,12 @@ static uint32_t get_buffers_binding_mask(NSArray<MTLArgument *> *args)
 {
   uint32_t mask = 0u;
   for (int i = 0; i < [args count]; i++) {
-    MTLArgument *arg = [args objectAtIndex:i];
-    if ([arg type] == MTLArgumentTypeBuffer && [arg isActive] == TRUE) {
+    const MTLArgument *arg = [args objectAtIndex:i];
+    const MTLArgumentType type = [arg type];
+    /* Acceleration structures are bound inside the buffer binding space. */
+    if (ELEM(type, MTLArgumentTypeBuffer, MTLArgumentTypeInstanceAccelerationStructure) &&
+        [arg isActive] == TRUE)
+    {
       int index = [arg index];
       if (index >= 0 && index < MTL_MAX_BUFFER_BINDINGS) {
         mask |= (1 << index);

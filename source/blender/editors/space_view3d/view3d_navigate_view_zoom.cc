@@ -15,6 +15,7 @@
 #include "BKE_camera.h"
 #include "BKE_context.hh"
 #include "BKE_screen.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "WM_api.hh"
 
@@ -85,10 +86,10 @@ static void view_zoom_to_window_xy_camera(Scene *scene,
     float2 delta_px;
 
     /* Calculate the center of zoom with roll applied. */
-    if (rv3d->camroll != 0.0f) {
+    if (rv3d->camroll != 0.0f || (rv3d->rflag & RV3D_FLIP_X) != 0) {
       const float2 center(region->winx / 2, region->winy / 2);
 
-      const float2 pt_src_rotated = rotate_around_point_2d(
+      float2 pt_src_rotated = rotate_around_point_2d(
           pt_src, center, math::AngleRadian(-rv3d->camroll));
 
       const float2x2 rot_invert = math::from_rotation<float2x2>(math::AngleRadian(-rv3d->camroll));
@@ -106,6 +107,11 @@ static void view_zoom_to_window_xy_camera(Scene *scene,
       pt_dst = rotate_around_point_2d(pt_dst, center, math::AngleRadian(rv3d->camroll));
 
       delta_px = pt_dst - pt_src;
+
+      if ((rv3d->rflag & RV3D_FLIP_X) != 0) {
+        delta_px.x = -delta_px.x;
+      }
+
       delta_px = rot_invert * delta_px;
     }
     else {
@@ -347,7 +353,7 @@ static void viewzoom_apply_3d(ViewOpsData *vod,
   /* these limits were in old code too */
   CLAMP(vod->rv3d->dist, dist_range.min, dist_range.max);
 
-  if (RV3D_LOCK_FLAGS(vod->rv3d) & RV3D_BOXVIEW) {
+  if (bke::region_view3d_lock_flags_get(vod->rv3d) & RV3D_BOXVIEW) {
     view3d_boxview_sync(vod->area, vod->region);
   }
 
@@ -450,7 +456,7 @@ static void view_zoom_apply_step(bContext *C,
     }
   }
 
-  if (RV3D_LOCK_FLAGS(rv3d) & RV3D_BOXVIEW) {
+  if (bke::region_view3d_lock_flags_get(rv3d) & RV3D_BOXVIEW) {
     view3d_boxview_sync(area, region);
   }
 

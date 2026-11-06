@@ -103,6 +103,20 @@ namespace ui {
 
 static void region_redraw_immediately(bContext *C, ARegion *region)
 {
+  if (region->regiontype == RGN_TYPE_TEMPORARY) {
+    ARegion *old_region = CTX_wm_region_popup(C);
+
+    ED_region_tag_refresh_ui(region);
+    CTX_wm_region_popup_set(C, region);
+    if (region->runtime->type->layout) {
+      wmViewport(&region->winrct);
+      region->runtime->type->layout(C, region);
+    }
+
+    CTX_wm_region_popup_set(C, old_region);
+    wmWindowViewport(CTX_wm_window(C));
+    return;
+  }
   ED_region_do_layout(C, region);
   WM_draw_region_viewport_bind(region);
   ED_region_do_draw(C, region);
@@ -136,7 +150,6 @@ static bool copy_data_path_button_poll(bContext *C)
 
 static wmOperatorStatus copy_data_path_button_exec(bContext *C, wmOperator *op)
 {
-  Main *bmain = CTX_data_main(C);
   PointerRNA ptr;
   PropertyRNA *prop;
   int index;
@@ -159,7 +172,7 @@ static wmOperatorStatus copy_data_path_button_exec(bContext *C, wmOperator *op)
     }
     else {
       const int index_dim = (index != -1 && RNA_property_array_check(prop)) ? 1 : 0;
-      path = RNA_path_from_real_ID_to_property_index(bmain, &ptr, prop, index_dim, index, &id);
+      path = RNA_path_from_real_ID_to_property_index(&ptr, prop, index_dim, index, &id);
 
       if (!path) {
         path = RNA_path_from_ID_to_property_index(&ptr, prop, index_dim, index);
@@ -225,7 +238,6 @@ static bool copy_as_driver_button_poll(bContext *C)
 
 static wmOperatorStatus copy_as_driver_button_exec(bContext *C, wmOperator *op)
 {
-  Main *bmain = CTX_data_main(C);
   PointerRNA ptr;
   PropertyRNA *prop;
   int index;
@@ -237,7 +249,7 @@ static wmOperatorStatus copy_as_driver_button_exec(bContext *C, wmOperator *op)
     ID *id;
     const int dim = RNA_property_array_dimension(&ptr, prop, nullptr);
     if (const std::optional<std::string> path = RNA_path_from_real_ID_to_property_index(
-            bmain, &ptr, prop, dim, index, &id))
+            &ptr, prop, dim, index, &id))
     {
       ANIM_copy_as_driver(id, path->c_str(), RNA_property_identifier(prop));
       return OPERATOR_FINISHED;
@@ -276,7 +288,7 @@ static void UI_OT_copy_as_driver_button(wmOperatorType *ot)
 
 static bool copy_python_command_button_poll(bContext *C)
 {
-  Button *but = context_active_but_get(C);
+  Button *but = context_active_but_get_respect_popup(C);
 
   if (but && (but->optype != nullptr)) {
     return true;
@@ -287,7 +299,7 @@ static bool copy_python_command_button_poll(bContext *C)
 
 static wmOperatorStatus copy_python_command_button_exec(bContext *C, wmOperator * /*op*/)
 {
-  Button *but = context_active_but_get(C);
+  Button *but = context_active_but_get_respect_popup(C);
 
   if (but && (but->optype != nullptr)) {
     /* allocated when needed, the button owns it */
@@ -2023,8 +2035,7 @@ static bool jump_to_target_button(bContext *C, bool poll)
         auto *coll_search = static_cast<RNACollectionSearch *>(search_but->arg.get());
 
         char str_buf[MAXBONENAME];
-        char *str_ptr = RNA_property_string_get_alloc(
-            &ptr, prop, str_buf, sizeof(str_buf), nullptr);
+        char *str_ptr = RNA_property_string_get_alloc(&ptr, prop, str_buf, nullptr);
 
         bool found = false;
         /* Jump to target only works with search properties currently, not search callbacks yet.
@@ -2183,19 +2194,41 @@ static wmOperatorStatus editsource_text_edit(bContext *C,
 
 static wmOperatorStatus editsource_exec(bContext *C, wmOperator *op)
 {
-  Button *but = context_active_but_get(C);
+
+  ARegion *region = nullptr;
+  Button *but = nullptr;
+
+  {
+    const bContextStore *ctx_store = CTX_store_get(C);
+    const PointerRNA *region_ptr = ctx_store ? CTX_store_ptr_lookup(
+                                                   ctx_store, "popup_region", RNA_Region) :
+                                               nullptr;
+    if (region_ptr && region_ptr->has_data()) {
+      region = region_ptr->data_as<ARegion>();
+      but = region_find_active_but(region);
+      if (region->regiontype == RGN_TYPE_TEMPORARY && !but->block->handle->can_refresh) {
+        BKE_report(op->reports,
+                   RPT_ERROR,
+                   "Cannot edit source in popup regions that does not support refresh.");
+        return OPERATOR_CANCELLED;
+      }
+    }
+    else {
+      but = context_active_but_get(C);
+      region = CTX_wm_region(C);
+    }
+  }
 
   if (but) {
-    ARegion *region = CTX_wm_region(C);
     wmOperatorStatus ret;
-
-    /* needed else the active button does not get tested */
-    UI_screen_free_active_but_highlight(C, CTX_wm_screen(C));
 
     // printf("%s: begin\n", __func__);
 
     /* take care not to return before calling editsource_active_but_clear */
     editsource_active_but_set(but);
+
+    /* Needed so the active button does not get updated. */
+    button_active_free(C, but);
 
     /* redraw and get active button python info */
     region_redraw_immediately(C, region);
@@ -2608,7 +2641,8 @@ static AbstractView *get_view_focused(bContext *C)
     return nullptr;
   }
 
-  const ARegion *region = CTX_wm_region(C);
+  const ARegion *region_popup = CTX_wm_region_popup(C);
+  const ARegion *region = region_popup ? region_popup : CTX_wm_region(C);
   if (!region) {
     return nullptr;
   }
@@ -2864,7 +2898,7 @@ static wmOperatorStatus view_item_click_select(bContext &C,
   }
 
   if (!extend) {
-    view.foreach_view_item([](AbstractViewItem &item) { item.set_selected(false); });
+    view.foreach_view_item([&](AbstractViewItem &item) { item.set_selected(C, false); });
   }
 
   if (clicked_item == nullptr) {
@@ -2878,7 +2912,7 @@ static wmOperatorStatus view_item_click_select(bContext &C,
       if (item.is_active() ^ (&item == clicked_item)) {
         is_inside_range = !is_inside_range;
         /* Select end items from the range. */
-        item.set_selected(true);
+        item.set_selected(C, true);
       }
 
       if (!item.is_filtered_visible()) {
@@ -2888,7 +2922,7 @@ static wmOperatorStatus view_item_click_select(bContext &C,
 
       if (is_inside_range) {
         /* Select items within the range. */
-        item.set_selected(true);
+        item.set_selected(C, true);
       }
     });
     return OPERATOR_FINISHED;
@@ -3266,13 +3300,7 @@ static wmOperatorStatus region_start_filter_exec(bContext *C, wmOperator * /*op*
     region->flag |= RGN_FLAG_SEARCH_FILTER_SHOW;
     region_panels_sort_for_search_filter_visibility_change(C, region);
   }
-  if (region_panels_fits_only_categories(region)) {
-    /* Enlarge region to show content to filter. */
-    const float aspect = BLI_rctf_size_y(&region->v2d.cur) /
-                         (BLI_rcti_size_y(&region->v2d.mask) + 1);
-    const int new_width = region->runtime->type->prefsizex ? region->runtime->type->prefsizex :
-                                                             250;
-    panel_region_width_set(region, aspect, new_width);
+  if (ui::panel_region_visible_width_ensure(region)) {
     WM_event_add_notifier(C, NC_SCREEN | NA_EDITED, nullptr);
   }
   ED_region_activate_rna_prop(C, region, region, "search_filter");
@@ -3306,7 +3334,7 @@ static wmOperatorStatus region_clear_filter_exec(bContext *C, wmOperator * /*op*
   return OPERATOR_FINISHED;
 }
 
-static bool reion_clear_filter_poll(blender::bContext *C)
+static bool region_clear_filter_poll(blender::bContext *C)
 {
   ARegion *region = CTX_wm_region(C);
   return region && BKE_region_panel_categories_search_filter_visible(region);
@@ -3318,7 +3346,7 @@ static void UI_OT_region_clear_filter(wmOperatorType *ot)
   ot->description = "Clear and hide the region search filter";
   ot->idname = "UI_OT_region_clear_filter";
   ot->exec = region_clear_filter_exec;
-  ot->poll = reion_clear_filter_poll;
+  ot->poll = region_clear_filter_poll;
 }
 
 /** \} */

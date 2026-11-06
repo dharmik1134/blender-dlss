@@ -13,7 +13,7 @@
 #include "MEM_guardedalloc.h"
 
 /* Define macros in `DNA_genfile.h`. */
-#define DNA_GENFILE_VERSIONING_MACROS
+#define DNA_GENFILE_VERSIONING_MACROS_LEGACY
 
 #include "DNA_ID.h"
 #include "DNA_brush_types.h"
@@ -1319,7 +1319,7 @@ static void do_version_convert_to_generic_nodes_after_linking(Main *bmain, bNode
   const DriverMap driver_map = BKE_animdata_build_driver_target_map(*bmain);
   for (bNode &node : node_tree->nodes.items_mutable()) {
     char escaped_node_name[sizeof(node.name) * 2 + 1];
-    BLI_str_escape(escaped_node_name, node.name, sizeof(escaped_node_name));
+    BLI_str_escape(escaped_node_name, node.name);
     const std::string rna_path_prefix = fmt::format("nodes[\"{}\"].inputs", escaped_node_name);
 
     switch (node.type_legacy) {
@@ -1626,7 +1626,7 @@ static void do_version_file_output_node(bNode &node)
   /* The directory previously stored both the directory and the file name. */
   char directory[FILE_MAX] = "";
   char file_name[FILE_MAX] = "";
-  BLI_path_split_dir_file(data->directory, directory, FILE_MAX, file_name, FILE_MAX);
+  BLI_path_split_dir_file(data->directory, directory, file_name);
   STRNCPY(data->directory, directory);
   data->file_name = BLI_strdup_null(file_name);
 
@@ -2603,7 +2603,7 @@ static bool window_has_sequence_editor_open(const wmWindow *win)
 
 /* Merge transform effect properties with strip transform. Because this effect could use modifiers,
  * change its type to gaussian blur with 0 radius. */
-static void sequencer_substitute_transform_effects(Main &bmain, Scene *scene)
+static void sequencer_substitute_transform_effects(Scene *scene, const DriverMap &driver_map)
 {
   seq::foreach_strip(&scene->ed->seqbase, [&](Strip *strip) -> bool {
     if (strip->type == STRIP_TYPE_TRANSFORM_LEGACY && strip->effectdata != nullptr) {
@@ -2625,7 +2625,7 @@ static void sequencer_substitute_transform_effects(Main &bmain, Scene *scene)
       GaussianBlurVars *gv = static_cast<GaussianBlurVars *>(strip->effectdata);
       gv->size_x = gv->size_y = 0.0f;
       seq::edit_strip_name_set(scene, strip, "Transform Placeholder (Migrated)");
-      seq::ensure_unique_name(bmain, strip, scene);
+      seq::ensure_unique_name(strip, scene, driver_map);
     }
     return true;
   });
@@ -2873,9 +2873,10 @@ void do_versions_after_linking_500(FileData *fd, Main *bmain)
   }
 
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 500, 97)) {
+    const DriverMap driver_map = BKE_animdata_build_driver_target_map(*bmain);
     for (Scene &scene : bmain->scenes) {
       if (scene.ed != nullptr) {
-        sequencer_substitute_transform_effects(*bmain, &scene);
+        sequencer_substitute_transform_effects(&scene, driver_map);
       }
     }
   }
