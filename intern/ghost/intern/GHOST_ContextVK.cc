@@ -227,6 +227,8 @@ class GHOST_DeviceVK {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ROBUSTNESS_2_FEATURES_EXT};
   VkPhysicalDeviceAccelerationStructureFeaturesKHR features_acceleration_structure = {
       VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_FEATURES_KHR};
+  VkPhysicalDeviceFragmentShadingRateFeaturesKHR features_fragment_shading_rate = {
+      VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR};
 
   int users = 0;
 
@@ -249,6 +251,7 @@ class GHOST_DeviceVK {
     features_timeline_semaphore.pNext = &features_buffer_device_address;
     features_buffer_device_address.pNext = &features_robustness2;
     features_robustness2.pNext = &features_acceleration_structure;
+    features_acceleration_structure.pNext = &features_fragment_shading_rate;
 
     volk::vkGetPhysicalDeviceFeatures2(vk_physical_device, &features);
     init_extensions();
@@ -592,6 +595,11 @@ struct GHOST_InstanceVK {
       device.extensions.disable(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
     }
 
+    /* The only use of shading rate for now is in VSM and depends on attachment support. */
+    if (!device.features_fragment_shading_rate.attachmentFragmentShadingRate) {
+      device.extensions.disable(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
+    }
+
 #ifdef _WIN32
     /* Intel 7th to 10th Gen Processor iGPUs show a black screen at application startup when using
      * VK_EXT_vertex_input_dynamic_state. The used driver version for these iGPUs is 101.2xxx or
@@ -736,6 +744,17 @@ struct GHOST_InstanceVK {
     fragment_shader_barycentric.fragmentShaderBarycentric = VK_TRUE;
     if (device.extensions.is_enabled(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME)) {
       feature_struct_ptr.push_back(&fragment_shader_barycentric);
+    }
+
+    /* VK_KHR_fragment_shading_rate, only the attachment shading rate. */
+    VkPhysicalDeviceFragmentShadingRateFeaturesKHR fragment_shading_rate = {
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR,
+        nullptr,
+        VK_FALSE,
+        VK_FALSE,
+        VK_TRUE};
+    if (device.extensions.is_enabled(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME)) {
+      feature_struct_ptr.push_back(&fragment_shading_rate);
     }
 
     /* VK_EXT_memory_priority */
@@ -1939,6 +1958,7 @@ GHOST_TSuccess GHOST_ContextVK::initializeDrawingContext()
     optional_device_extensions.append(VK_EXT_SHADER_VIEWPORT_INDEX_LAYER_EXTENSION_NAME);
     optional_device_extensions.append(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);
     optional_device_extensions.append(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME);
+    optional_device_extensions.append(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
     optional_device_extensions.append(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME);
     optional_device_extensions.append(VK_KHR_SYNCHRONIZATION_2_EXTENSION_NAME);
     optional_device_extensions.append(VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME);
