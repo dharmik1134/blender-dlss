@@ -56,9 +56,6 @@ class NODE_OT_reset_selected(Operator):
         tree = context.space_data.edit_tree
         valid_nodes, invalid_nodes = partition(node_selected, self.is_valid_node)
 
-        # Create output lists
-        selected_node_names = [n.name for n in node_selected]
-
         # Check if valid nodes in selection
         if len(valid_nodes) < 1:
             self.report({'ERROR'}, "No valid node(s) in selection")
@@ -85,11 +82,6 @@ class NODE_OT_reset_selected(Operator):
             new_node.name = node_name
 
             success_names.append(new_node.name)
-
-        # Reselect all nodes
-        if selected_node_names:
-            for i in selected_node_names:
-                tree.nodes[i].select = True
 
         if active_node_name is not None:
             tree.nodes.active = tree.nodes[active_node_name]
