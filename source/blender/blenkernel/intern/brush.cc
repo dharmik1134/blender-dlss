@@ -76,6 +76,12 @@ static void brush_init_data(ID *id)
   brush->curve_hardness = BKE_paint_default_curve();
   brush->curve_auto_smooth = BKE_paint_default_curve_inverted();
   brush->curve_spacing = BKE_paint_default_curve();
+  brush->curve_offset = BKE_paint_default_curve();
+  brush->curve_area_radius = BKE_paint_default_curve();
+  brush->curve_flow = BKE_paint_default_curve();
+  brush->curve_wet_mix = BKE_paint_default_curve();
+  brush->curve_wet_persistence = BKE_paint_default_curve();
+  brush->curve_density = BKE_paint_default_curve();
 }
 
 static void brush_copy_data(Main * /*bmain*/,
@@ -107,6 +113,12 @@ static void brush_copy_data(Main * /*bmain*/,
   brush_dst->curve_hardness = BKE_curvemapping_copy(brush_src->curve_hardness);
   brush_dst->curve_auto_smooth = BKE_curvemapping_copy(brush_src->curve_auto_smooth);
   brush_dst->curve_spacing = BKE_curvemapping_copy(brush_src->curve_spacing);
+  brush_dst->curve_offset = BKE_curvemapping_copy(brush_src->curve_offset);
+  brush_dst->curve_area_radius = BKE_curvemapping_copy(brush_src->curve_area_radius);
+  brush_dst->curve_flow = BKE_curvemapping_copy(brush_src->curve_flow);
+  brush_dst->curve_wet_mix = BKE_curvemapping_copy(brush_src->curve_wet_mix);
+  brush_dst->curve_wet_persistence = BKE_curvemapping_copy(brush_src->curve_wet_persistence);
+  brush_dst->curve_density = BKE_curvemapping_copy(brush_src->curve_density);
 
   if (brush_src->gpencil_settings != nullptr) {
     brush_dst->gpencil_settings = MEM_new<BrushGpencilSettings>(
@@ -167,6 +179,12 @@ static void brush_free_data(ID *id)
   BKE_curvemapping_free(brush->curve_hardness);
   BKE_curvemapping_free(brush->curve_auto_smooth);
   BKE_curvemapping_free(brush->curve_spacing);
+  BKE_curvemapping_free(brush->curve_offset);
+  BKE_curvemapping_free(brush->curve_area_radius);
+  BKE_curvemapping_free(brush->curve_flow);
+  BKE_curvemapping_free(brush->curve_wet_mix);
+  BKE_curvemapping_free(brush->curve_wet_persistence);
+  BKE_curvemapping_free(brush->curve_density);
 
   if (brush->gpencil_settings != nullptr) {
     BKE_curvemapping_free(brush->gpencil_settings->curve_sensitivity);
@@ -302,6 +320,24 @@ static void brush_blend_write(BlendWriter *writer, ID *id, const void *id_addres
   }
   if (brush->curve_spacing) {
     BKE_curvemapping_blend_write(writer, brush->curve_spacing);
+  }
+  if (brush->curve_offset) {
+    BKE_curvemapping_blend_write(writer, brush->curve_offset);
+  }
+  if (brush->curve_area_radius) {
+    BKE_curvemapping_blend_write(writer, brush->curve_area_radius);
+  }
+  if (brush->curve_flow) {
+    BKE_curvemapping_blend_write(writer, brush->curve_flow);
+  }
+  if (brush->curve_wet_mix) {
+    BKE_curvemapping_blend_write(writer, brush->curve_wet_mix);
+  }
+  if (brush->curve_wet_persistence) {
+    BKE_curvemapping_blend_write(writer, brush->curve_wet_persistence);
+  }
+  if (brush->curve_density) {
+    BKE_curvemapping_blend_write(writer, brush->curve_density);
   }
 
   if (brush->gpencil_settings) {
@@ -445,6 +481,54 @@ static void brush_blend_read_data(BlendDataReader *reader, ID *id)
   }
   else {
     brush->curve_spacing = BKE_paint_default_curve();
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_offset);
+  if (brush->curve_offset) {
+    BKE_curvemapping_blend_read(reader, brush->curve_offset);
+  }
+  else {
+    brush->curve_offset = BKE_paint_default_curve();
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_area_radius);
+  if (brush->curve_area_radius) {
+    BKE_curvemapping_blend_read(reader, brush->curve_area_radius);
+  }
+  else {
+    brush->curve_area_radius = BKE_paint_default_curve();
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_flow);
+  if (brush->curve_flow) {
+    BKE_curvemapping_blend_read(reader, brush->curve_flow);
+  }
+  else {
+    brush->curve_flow = BKE_paint_default_curve();
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_wet_mix);
+  if (brush->curve_wet_mix) {
+    BKE_curvemapping_blend_read(reader, brush->curve_wet_mix);
+  }
+  else {
+    brush->curve_wet_mix = BKE_paint_default_curve();
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_wet_persistence);
+  if (brush->curve_wet_persistence) {
+    BKE_curvemapping_blend_read(reader, brush->curve_wet_persistence);
+  }
+  else {
+    brush->curve_wet_persistence = BKE_paint_default_curve();
+  }
+
+  BLO_read_struct(reader, CurveMapping, &brush->curve_density);
+  if (brush->curve_density) {
+    BKE_curvemapping_blend_read(reader, brush->curve_density);
+  }
+  else {
+    brush->curve_density = BKE_paint_default_curve();
   }
 
   /* grease pencil */
@@ -1555,6 +1639,12 @@ void common_pressure_curves_init(Brush &brush)
   BKE_curvemapping_init(brush.curve_auto_smooth);
   BKE_curvemapping_init(brush.curve_distance_falloff);
   BKE_curvemapping_init(brush.curve_spacing);
+  BKE_curvemapping_init(brush.curve_offset);
+  BKE_curvemapping_init(brush.curve_area_radius);
+  BKE_curvemapping_init(brush.curve_flow);
+  BKE_curvemapping_init(brush.curve_wet_mix);
+  BKE_curvemapping_init(brush.curve_wet_persistence);
+  BKE_curvemapping_init(brush.curve_density);
 }
 }  // namespace bke::brush
 
