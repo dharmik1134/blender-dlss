@@ -364,6 +364,7 @@ void Prepass::end_sync()
     }
   }
 
+  /* First HideFromRaycast Subpass. */
   if (has_raycast && supports_raycast_visibility_) {
     setup_subs_[true][false][false][false]->texture_copy(&fb_depth_tx_,
                                                          &inst_.render_buffers.raycast_depth_tx);
