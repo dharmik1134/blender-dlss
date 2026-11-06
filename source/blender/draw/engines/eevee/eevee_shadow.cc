@@ -619,6 +619,16 @@ void ShadowModule::init()
     do_full_update_ = true;
   }
 
+  const int rate_texel_size = GPU_shading_rate_texel_size();
+  if (enabled_ && rate_texel_size != 0) {
+    rate_tx_.ensure_2d(gpu::TextureFormat::UINT_8,
+                       int2(SHADOW_TILEMAP_RES * shadow_page_size_ / rate_texel_size),
+                       GPU_TEXTURE_USAGE_SHADER_WRITE | GPU_TEXTURE_USAGE_SHADING_RATE);
+  }
+  else {
+    rate_tx_.free();
+  }
+
   /* Make allocation safe. Avoids crash later on. */
   if (!atlas_tx_.is_valid()) {
     atlas_tx_.ensure_2d_array(ShadowModule::atlas_type, int2(1), 1);
@@ -1097,6 +1107,19 @@ void ShadowModule::end_sync()
         sub.dispatch(int3(1, 1, SHADOW_VIEW_MAX));
         sub.barrier(GPU_BARRIER_SHADER_STORAGE);
       }
+      if (rate_tx_.is_valid()) {
+        /* Lower the shading rate of the pages that none of the views are updating. */
+        PassSimple::Sub &sub = pass.sub("Rate");
+        sub.shader_set(inst_.shaders.static_shader_get(SHADOW_TILEMAP_RATE));
+        sub.bind_ssbo("statistics_buf", &statistics_buf_.current());
+        sub.bind_ssbo("render_map_buf", &render_map_buf_);
+        sub.bind_image("rate_img", &rate_tx_);
+        sub.push_constant("rate_texels_per_tile",
+                          shadow_page_size_ / GPU_shading_rate_texel_size());
+        sub.push_constant("coarsest_rate", GPU_shading_rate_coarsest_value());
+        sub.dispatch(int3(SHADOW_TILEMAP_RES, SHADOW_TILEMAP_RES, 1));
+        sub.barrier(GPU_BARRIER_SHADER_IMAGE_ACCESS);
+      }
       {
         /* Amend tilemap_tx content to support clipmap LODs. */
         PassSimple::Sub &sub = pass.sub("Amend");
@@ -1318,6 +1341,7 @@ void ShadowModule::render(View &view, int2 extent)
 
   /* Create attachment-less framebuffer. */
   render_fb_.ensure(int2(SHADOW_TILEMAP_RES * shadow_page_size_));
+  GPU_framebuffer_shading_rate_attach(render_fb_, rate_tx_);
 
   update_tag_fb_.ensure(int2(SHADOW_TILEMAP_RES));
 

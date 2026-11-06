@@ -233,6 +233,7 @@ ShaderGroups ShaderModule::static_shaders_load(const ShaderGroups request_bits,
                                        SHADOW_TILEMAP_AMEND,
                                        SHADOW_TILEMAP_BOUNDS,
                                        SHADOW_TILEMAP_FINALIZE,
+                                       SHADOW_TILEMAP_RATE,
                                        SHADOW_TILEMAP_RENDERMAP,
                                        SHADOW_TILEMAP_INIT,
                                        SHADOW_TILEMAP_TAG_UPDATE,
@@ -520,6 +521,8 @@ const char *ShaderModule::static_shader_create_info_name_get(eShaderType shader_
       return "eevee_shadow_tilemap_bounds";
     case SHADOW_TILEMAP_FINALIZE:
       return "eevee_shadow_tilemap_finalize";
+    case SHADOW_TILEMAP_RATE:
+      return "eevee_shadow_tilemap_rate";
     case SHADOW_TILEMAP_RENDERMAP:
       return "eevee_shadow_tilemap_rendermap";
     case SHADOW_TILEMAP_INIT:

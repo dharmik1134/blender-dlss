@@ -277,7 +277,52 @@ void rendermap_finalize_main([[resource_table]] RendermapFinalize &srt,
   }
 }
 
+struct RateFinalize {
+  [[storage(0, read)]] const ShadowStatistics &statistics_buf;
+  [[storage(1, read)]] const uint (&render_map_buf)[SHADOW_RENDER_MAP_SIZE];
+  [[image(0, write, UINT_8)]] uimage2D rate_img;
+  [[push_constant]] const int rate_texels_per_tile;
+  [[push_constant]] const int coarsest_rate;
+
+  [[shared]] uint tile_is_updated;
+};
+
+/**
+ * Virtual shadow-mapping: Shading rate page culling
+ *
+ * For each tile of the render frame-buffer, use the full shading rate if any view renders a page
+ * at this location, otherwise the coarsest rate as all fragments are discarded anyway.
+ */
+[[compute, local_size(8, 8)]]
+void rate_finalize_main([[resource_table]] RateFinalize &srt,
+                        [[work_group_id]] const uint3 group_id,
+                        [[local_invocation_index]] const uint local_index)
+{
+  int2 tile_co = int2(group_id.xy);
+  if (local_index == 0u) {
+    srt.tile_is_updated = 0u;
+  }
+  barrier();
+
+  int view_len = min(srt.statistics_buf.view_needed_count, SHADOW_VIEW_MAX);
+  for (int view_index = int(local_index); view_index < view_len; view_index += 64) {
+    if (srt.render_map_buf[shadow_render_page_index_get(view_index, tile_co)] < SHADOW_MAX_PAGE) {
+      srt.tile_is_updated = 1u;
+    }
+  }
+  barrier();
+
+  uint4 rate = uint4(srt.tile_is_updated != 0u ? 0 : srt.coarsest_rate);
+  int2 texel_start = tile_co * srt.rate_texels_per_tile;
+  for (int y = int(local_index) / 8; y < srt.rate_texels_per_tile; y += 8) {
+    for (int x = int(local_index) % 8; x < srt.rate_texels_per_tile; x += 8) {
+      imageStoreFast(srt.rate_img, texel_start + int2(x, y), rate);
+    }
+  }
+}
+
 PipelineCompute tilemap_finalize(eevee::shadow::tilemap_finalize_main);
+PipelineCompute tilemap_rate(eevee::shadow::rate_finalize_main);
 PipelineCompute tilemap_rendermap(eevee::shadow::rendermap_finalize_main);
 
 }  // namespace eevee::shadow
