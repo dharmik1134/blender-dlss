@@ -290,14 +290,22 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
+wmOperatorStatus collection_new_invoke(bContext *C, wmOperator *op, const wmEvent *event)
+{
+  bool nested = event->modifier == KM_SHIFT;
+  RNA_boolean_set(op->ptr, "nested", nested);
+  return collection_new_exec(C, op);
+}
+
 void OUTLINER_OT_collection_new(wmOperatorType *ot)
 {
   /* identifiers */
   ot->name = "New Collection";
   ot->idname = "OUTLINER_OT_collection_new";
-  ot->description = "Add a new collection";
+  ot->description = "Add a new collection (Use Shift to add inside selected collection)";
 
   /* API callbacks. */
+  ot->invoke = collection_new_invoke;
   ot->exec = collection_new_exec;
   ot->poll = collection_new_poll;
 
