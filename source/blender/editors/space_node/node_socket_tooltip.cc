@@ -531,7 +531,6 @@ class SocketTooltipBuilder {
   }
 
   void build_tooltip_value_generic(const GPointer &value)
-
   {
     const CPPType &value_type = *value.type();
     if (value_type.is<Object *>()) {
