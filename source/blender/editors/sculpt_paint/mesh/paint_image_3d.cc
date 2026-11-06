@@ -373,7 +373,7 @@ inline static float4 scene_linear_pixel_get(
   const TileColorspaceProcessor &processor = *tile_processors.lookup_ptr(tile_number);
 
   if (std::holds_alternative<MutableSpan<float4>>(type)) {
-    Span<float4> image_pixels = std::get<MutableSpan<float4>>(type);
+    const Span<float4> image_pixels = std::get<MutableSpan<float4>>(type);
     if (processor.is_noop) {
       return image_pixels[img_index];
     }
@@ -382,7 +382,7 @@ inline static float4 scene_linear_pixel_get(
     return scene;
   }
   if (std::holds_alternative<MutableSpan<uchar4>>(type)) {
-    Span<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(type);
+    const Span<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(type);
     if (processor.is_srgb_byte) {
       float4 scene;
       srgb_to_linearrgb_uchar4(scene, image_pixels[img_index]);
