@@ -415,6 +415,15 @@ void GPU_framebuffer_multi_viewports_set(gpu::FrameBuffer *gpu_fb,
                                          const int viewport_rects[GPU_MAX_VIEWPORTS][4]);
 
 /**
+ * Attach a texture controlling the shading rate of the rendered pixels, detach it when tex
+ * is null.
+ *
+ * \note The texture needs GPU_TEXTURE_USAGE_SHADING_RATE.
+ * \note Texel values are `GPU_shading_rate_coarsest_value()`.
+ */
+void GPU_framebuffer_shading_rate_attach(gpu::FrameBuffer *gpu_fb, gpu::Texture *tex);
+
+/**
  * Return the viewport offset and size in a int quadruple: (x, y, width, height).
  * \note Viewport and scissor size is stored per frame-buffer.
  */

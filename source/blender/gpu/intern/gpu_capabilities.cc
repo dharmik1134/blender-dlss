@@ -189,6 +189,16 @@ bool GPU_vertex_pipeline_stores_and_atomics_support()
   return GCaps.vertex_pipeline_stores_and_atomics_support;
 }
 
+int GPU_shading_rate_texel_size()
+{
+  return GCaps.shading_rate_texel_size;
+}
+
+int GPU_shading_rate_coarsest_value()
+{
+  return GCaps.shading_rate_coarsest_value;
+}
+
 int GPU_max_shader_storage_buffer_bindings()
 {
   return GCaps.max_shader_storage_buffer_bindings;

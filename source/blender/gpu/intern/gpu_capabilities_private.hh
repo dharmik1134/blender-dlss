@@ -49,6 +49,8 @@ struct GPUCapabilities {
   bool stencil_export_support = false;
   bool ray_query_support = false;
   bool vertex_pipeline_stores_and_atomics_support = false;
+  int shading_rate_texel_size = 0;
+  int shading_rate_coarsest_value = 0;
 
   /** Can an sRGB texture be written, with the hardware performing conversion to sRGB? */
   bool srgb_write_direct_support = false;

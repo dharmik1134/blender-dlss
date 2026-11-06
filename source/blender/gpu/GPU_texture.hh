@@ -775,6 +775,8 @@ enum eGPUTextureUsage {
   GPU_TEXTURE_USAGE_ATOMIC = (1 << 6),
   /* Whether a texture can be exported to other instances/processes. */
   GPU_TEXTURE_USAGE_MEMORY_EXPORT = (1 << 7),
+  /* Whether a texture is used as a frame-buffer shading rate attachment. */
+  GPU_TEXTURE_USAGE_SHADING_RATE = (1 << 8),
   /* Create a texture whose usage cannot be defined prematurely.
    * This is unoptimized and should not be used. */
   GPU_TEXTURE_USAGE_GENERAL = (0xFF & (~(GPU_TEXTURE_USAGE_MEMORYLESS | GPU_TEXTURE_USAGE_ATOMIC |

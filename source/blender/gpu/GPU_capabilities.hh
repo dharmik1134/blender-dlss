@@ -70,6 +70,11 @@ bool GPU_stencil_export_support();
 bool GPU_ray_query_support();
 bool GPU_vertex_pipeline_stores_and_atomics_support();
 
+/** Returns 0 when shading rate attachments are not supported. */
+int GPU_shading_rate_texel_size();
+/** A value of 0 means full rate. */
+int GPU_shading_rate_coarsest_value();
+
 bool GPU_mem_stats_supported();
 void GPU_mem_stats_get(int *r_totalmem, int *r_freemem);
 

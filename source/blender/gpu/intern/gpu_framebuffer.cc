@@ -59,6 +59,9 @@ FrameBuffer::~FrameBuffer()
       reinterpret_cast<Texture *>(attachment.tex)->detach_from(this);
     }
   }
+  if (shading_rate_tex_ != nullptr) {
+    shading_rate_tex_->detach_from(this);
+  }
 
 #ifndef GPU_NO_USE_PY_REFERENCES
   if (this->py_ref) {
@@ -127,8 +130,28 @@ void FrameBuffer::attachment_set(GPUAttachmentType type, const GPUAttachment &ne
   dirty_attachments_ = true;
 }
 
+void FrameBuffer::shading_rate_set(Texture *tex)
+{
+  if (shading_rate_tex_ == tex) {
+    return;
+  }
+  if (shading_rate_tex_) {
+    shading_rate_tex_->detach_from(this);
+  }
+  if (tex) {
+    tex->attach_to(this, GPU_FB_SHADING_RATE_ATTACHMENT);
+  }
+  shading_rate_tex_ = tex;
+  dirty_attachments_ = true;
+}
+
 void FrameBuffer::attachment_remove(GPUAttachmentType type)
 {
+  if (type == GPU_FB_SHADING_RATE_ATTACHMENT) {
+    shading_rate_tex_ = nullptr;
+    dirty_attachments_ = true;
+    return;
+  }
   attachments_[type] = GPU_ATTACHMENT_NONE;
   dirty_attachments_ = true;
   set_color_attachment_bit(type, false);
@@ -403,6 +426,13 @@ void GPU_framebuffer_multi_viewports_set(gpu::FrameBuffer *gpu_fb,
                                          const int viewport_rects[GPU_MAX_VIEWPORTS][4])
 {
   gpu_fb->viewport_multi_set(viewport_rects);
+}
+
+void GPU_framebuffer_shading_rate_attach(gpu::FrameBuffer *gpu_fb, gpu::Texture *tex)
+{
+  BLI_assert(tex == nullptr || (GPU_shading_rate_texel_size() != 0 &&
+                                (GPU_texture_usage(tex) & GPU_TEXTURE_USAGE_SHADING_RATE)));
+  gpu_fb->shading_rate_set(tex);
 }
 
 void GPU_framebuffer_viewport_get(gpu::FrameBuffer *gpu_fb, int r_viewport[4])

@@ -36,6 +36,9 @@ enum GPUAttachmentType : int {
   /* Keep in mind that GL max is GL_MAX_DRAW_BUFFERS and is at least 8, corresponding to
    * the maximum number of COLOR attachments specified by glDrawBuffers. */
   GPU_FB_MAX_ATTACHMENT,
+  /* It's a hack to track `FrameBuffer::shading_rate_tex_` in the texture frame-buffer references
+   * without touching non-Vulkan backends. */
+  GPU_FB_SHADING_RATE_ATTACHMENT,
 
 };
 
@@ -91,6 +94,8 @@ class FrameBuffer {
   bool use_explicit_load_store_ = false;
   /** Bit-set indicating the color attachments slots in use. */
   uint16_t color_attachments_bits_ = 0;
+  /** Optional texture controlling the shading rate. */
+  Texture *shading_rate_tex_ = nullptr;
 
  public:
 #ifndef GPU_NO_USE_PY_REFERENCES
@@ -194,6 +199,8 @@ class FrameBuffer {
     }
     multi_viewport_ = true;
   }
+
+  void shading_rate_set(Texture *tex);
 
   void scissor_set(const int scissor[4])
   {
