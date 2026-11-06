@@ -381,7 +381,7 @@ static int get_sort_index(const tTreeSort &x,
     Collection *child_col = outliner_collection_from_tree_element(x.te);
     if (child_col != nullptr) {
       CollectionChild *cc = collection_map.lookup_default(child_col, nullptr);
-      if (cc && cc->sort_index >= 0) {
+      if (cc) {
         return cc->sort_index;
       }
     }
