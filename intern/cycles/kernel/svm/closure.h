@@ -22,8 +22,6 @@
 #include "kernel/util/colorspace.h"
 #include "util/defines.h"
 
-#define OPENPBR_SPEC_COMPLIANT
-
 CCL_NAMESPACE_BEGIN
 
 /* TODO(OpenPBR): all these helper functions should probably go to a separate header file? */
@@ -792,11 +790,7 @@ ccl_device
             bsdf->alpha_y = specular_alpha.y;
 
             fresnel->f0 = rgb_to_spectrum(weighted_base_color);
-#ifdef OPENPBR_SPEC_COMPLIANT
             const Spectrum f82 = min(specular_color, white);
-#else
-            const Spectrum f82 = min(specular_color * specular_weight, white);
-#endif
             fresnel->thin_film.thickness = thin_film_thickness;
             /* TODO(OpenPBR): check if thin film_ior needs to be adjusted at backface. */
             fresnel->thin_film.ior = thin_film_ior;
@@ -813,8 +807,6 @@ ccl_device
       }
 
       const float transmission_weight = saturatef(stack_load(stack, data.transmission_weight));
-
-#ifdef OPENPBR_SPEC_COMPLIANT  // OpenPBR v1.1 spec version (glossy diffuse layer)
       /* Translucent Component*/
       if (transmission_weight > CLOSURE_WEIGHT_CUTOFF) {
         if (refractive_caustics || refractive_caustics) {
@@ -925,75 +917,6 @@ ccl_device
           weight = closure_layering_weight(albedo, weight);
         }
       }
-#else  // MaterialX OSL version (one layer to ruin them all)
-
-      /* Specular Component */
-      if (specular_weight > CLOSURE_WEIGHT_CUTOFF &&
-          (reflective_caustics &&
-           (modulated_specular_ior != 1.0f /* || thinfilm_thickness > 0.1f*/)))
-      {
-        ccl_private MicrofacetBsdf *bsdf = (ccl_private MicrofacetBsdf *)bsdf_alloc(
-            sd, sizeof(MicrofacetBsdf), weight);
-        ccl_private FresnelDielectricTint *fresnel =
-            (bsdf != nullptr) ? (ccl_private FresnelDielectricTint *)closure_alloc_extra(
-                                    sd, sizeof(FresnelDielectricTint)) :
-                                nullptr;
-
-        if (bsdf && fresnel) {
-          bsdf->N = valid_reflection_N;
-          bsdf->ior = modulated_specular_ior;
-          bsdf->T = geometry_tangent;
-          bsdf->alpha_x = specular_alpha.x;
-          bsdf->alpha_y = specular_alpha.y;
-
-          fresnel->thin_film = {thin_film_thickness, thin_film_ior, 1.0f};
-          fresnel->tint = {specular_color, black};
-          bsdf_dielectric_tint_setup(kg, bsdf, sd, fresnel);
-
-          /* Attenuate lower layers */
-          const Spectrum albedo = closure_layer_albedo(kg, sd, (ccl_private ShaderClosure *)bsdf);
-          weight = closure_layering_weight(albedo, weight);
-        }
-      }
-
-      /* Translucent Component*/
-      if (transmission_weight > CLOSURE_WEIGHT_CUTOFF &&
-          (refractive_caustics && (specular_ior != 1.0f /* || thinfilm_thickness > 0.1f*/)))
-      {
-        ccl_private MicrofacetBsdf *bsdf = (ccl_private MicrofacetBsdf *)bsdf_alloc(
-            sd, sizeof(MicrofacetBsdf), weight * transmission_weight);
-        ccl_private FresnelDielectricTint *fresnel =
-            (bsdf != nullptr) ? (ccl_private FresnelDielectricTint *)closure_alloc_extra(
-                                    sd, sizeof(FresnelDielectricTint)) :
-                                nullptr;
-
-        if (bsdf && fresnel) {
-          bsdf->N = valid_reflection_N;
-          // Note the spec in this section says specular_ior but they mean the modulated version
-          // which is used for all slabs of the dielectric base.
-          bsdf->ior = modulated_specular_ior;
-          bsdf->T = geometry_tangent;
-          bsdf->alpha_x = specular_alpha.x;
-          bsdf->alpha_y = specular_alpha.y;
-
-          fresnel->thin_film = {thin_film_thickness, thin_film_ior, 1.0f};
-          if (backfacing) {
-            adjust_thin_film_ior_at_backface(fresnel->thin_film.ior, modulated_specular_ior);
-          }
-
-          const float3 transmission_color = rgb_to_spectrum(
-              saturate(stack_load(stack, data.transmission_color)));
-          fresnel->tint = {black, transmission_color};
-          bsdf_dielectric_tint_setup(kg, bsdf, sd, fresnel);
-
-          /* Attenuate lower layers */
-          // const Spectrum albedo = bsdf_albedo(
-          //     kg, sd, (ccl_private ShaderClosure *)bsdf, true, false);
-          weight = weight * (1.0f - transmission_weight);
-        }
-      }
-
-#endif
 #ifdef __SUBSURFACE__
       /* Subsurface Scattering Component */
       if (subsurface_weight > CLOSURE_WEIGHT_CUTOFF) {
