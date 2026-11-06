@@ -63,7 +63,6 @@ class NODE_OT_reset_selected(Operator):
             self.report({'INFO'}, message)
 
         props_to_copy = ("location", "height", "width", "select", "location_absolute", "parent")
-        success_names = []
 
         # Run through all valid nodes
         for node in valid_nodes:
@@ -80,8 +79,6 @@ class NODE_OT_reset_selected(Operator):
             tree.nodes.remove(node)
             new_node.name = node_name
 
-            success_names.append(new_node.name)
-
-        message = rpt_("Successfully reset {}").format(", ".join(success_names))
+        message = rpt_("Successfully reset {}").format(", ".join(n.name for n in valid_nodes))
         self.report({'INFO'}, message)
         return {'FINISHED'}
