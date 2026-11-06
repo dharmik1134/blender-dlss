@@ -236,7 +236,7 @@ def _run_brush_test(args: dict):
     return _measure_brush_strokes(context, args.get("test_setup", False), total_time_start, timeout)
 
 
-def prepare_udim_scene(context: any, data_type: DataType, brush_type: BrushType, subdivide_level: int = 0 ) :
+def prepare_udim_scene(context: any, data_type: DataType, brush_type: BrushType, subdivide_level: int = 0):
     import bpy
 
     bpy.context.preferences.experimental.use_3d_texture_paint = True
