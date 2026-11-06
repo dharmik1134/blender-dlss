@@ -10,6 +10,7 @@
 #include "GPU_framebuffer.hh"
 #include "GPU_shader.hh"
 #include "GPU_state.hh"
+#include "GPU_timestamp_query_pool.hh"
 #include "GPU_vertex_buffer.hh"
 #include "GPU_vertex_format.hh"
 
@@ -47,6 +48,59 @@ static void test_framebuffer_clear_color_single_attachment()
   GPU_texture_free(texture);
 }
 GPU_TEST(framebuffer_clear_color_single_attachment);
+
+static void test_framebuffer_timestamp_queries()
+{
+  const int2 size(4, 4);
+  const eGPUTextureUsage usage = GPU_TEXTURE_USAGE_ATTACHMENT | GPU_TEXTURE_USAGE_HOST_READ;
+  gpu::Texture *texture = GPU_texture_create_2d(
+      __func__, UNPACK2(size), 1, TextureFormat::SFLOAT_32_32_32_32, usage, nullptr);
+  gpu::FrameBuffer *framebuffer = GPU_framebuffer_create(__func__);
+  GPU_framebuffer_ensure_config(&framebuffer,
+                                {GPU_ATTACHMENT_NONE, GPU_ATTACHMENT_TEXTURE(texture)});
+  GPU_framebuffer_bind(framebuffer);
+
+  TimestampQueryPool *pool = GPU_timestamp_query_pool_create(6);
+  uint64_t previous_timestamp = 0;
+  const float4 clear_color(0.1f, 0.2f, 0.5f, 1.0f);
+  for (int iteration = 0; iteration < 10; iteration++) {
+    const uint64_t host_timestamp_before = GPU_timestamp_query_pool_get_host_now(pool);
+    GPU_timestamp_query_pool_reset(pool);
+    GPU_timestamp_query_pool_write(pool, 1);
+    GPU_timestamp_query_pool_write(pool, 2);
+    GPU_framebuffer_clear_color(framebuffer, double4(0.0));
+    GPU_timestamp_query_pool_write(pool, 3);
+    GPU_framebuffer_clear_color(framebuffer, double4(clear_color));
+    GPU_timestamp_query_pool_write(pool, 4);
+
+    uint64_t timestamps[4] = {};
+    GPU_timestamp_query_pool_read_sync(pool, 2, 3, timestamps + 1);
+    GPU_timestamp_query_pool_read_sync(pool, 1, 1, timestamps);
+    GPU_timestamp_query_pool_read_sync(pool, 6, 0, nullptr);
+    const uint64_t host_timestamp_after = GPU_timestamp_query_pool_get_host_now(pool);
+    EXPECT_LT(host_timestamp_before,
+              GPU_timestamp_query_pool_convert_device_to_host_domain(pool, timestamps[0]));
+    EXPECT_GT(host_timestamp_after,
+              GPU_timestamp_query_pool_convert_device_to_host_domain(pool, timestamps[3]));
+    for (const int index : IndexRange(4)) {
+      EXPECT_GT(timestamps[index], 0u);
+      EXPECT_NE(timestamps[index], UINT64_MAX);
+      EXPECT_LE(previous_timestamp, timestamps[index]);
+      previous_timestamp = timestamps[index];
+    }
+
+    float4 *read_data = static_cast<float4 *>(GPU_texture_read(texture, GPU_DATA_FLOAT, 0));
+    for (const float4 pixel_color : Span<float4>(read_data, size.x * size.y)) {
+      EXPECT_EQ(clear_color, pixel_color);
+    }
+    MEM_delete(read_data);
+  }
+
+  GPU_timestamp_query_pool_free(pool);
+  GPU_framebuffer_free(framebuffer);
+  GPU_texture_free(texture);
+}
+GPU_TEST(framebuffer_timestamp_queries);
 
 static void test_framebuffer_clear_color_multiple_attachments()
 {
