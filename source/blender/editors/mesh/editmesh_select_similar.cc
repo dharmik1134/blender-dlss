@@ -186,11 +186,11 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
   Map<float4, int> points_4d;
 
   Vector<float> tree_1d_points;
-  std::optional<KDTreeNew<float>> tree_1d;
+  std::optional<KDTree<float>> tree_1d;
   Vector<float3> tree_3d_points;
-  std::optional<KDTreeNew<float3>> tree_3d;
+  std::optional<KDTree<float3>> tree_3d;
   Vector<float4> tree_4d_points;
-  std::optional<KDTreeNew<float4>> tree_4d;
+  std::optional<KDTree<float4>> tree_4d;
 
   Set<int> sides_set;
   Set<const Material *> materials_set;
@@ -317,7 +317,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
   }
 
   for (Object *ob : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
+    EditMesh *em = BKE_editmesh_from_object(ob);
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
     bool changed = false;
     Material ***material_array = nullptr;
@@ -470,7 +470,7 @@ static wmOperatorStatus similar_face_select_exec(bContext *C, wmOperator *op)
     BLI_assert(ELEM(type, SIMFACE_SMOOTH, SIMFACE_FREESTYLE));
 
     for (Object *ob : objects) {
-      BMEditMesh *em = BKE_editmesh_from_object(ob);
+      EditMesh *em = BKE_editmesh_from_object(ob);
       BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
 
       BMFace *face; /* Mesh face. */
@@ -584,9 +584,9 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
   Map<float3, int> points_3d;
 
   Vector<float> tree_1d_points;
-  std::optional<KDTreeNew<float>> tree_1d;
+  std::optional<KDTree<float>> tree_1d;
   Vector<float3> tree_3d_points;
-  std::optional<KDTreeNew<float3>> tree_3d;
+  std::optional<KDTree<float3>> tree_3d;
   Set<int> face_count_set;
   int edge_data_value = SIMEDGE_DATA_NONE;
 
@@ -726,7 +726,7 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
   }
 
   for (Object *ob : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
+    EditMesh *em = BKE_editmesh_from_object(ob);
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
     bool changed = false;
 
@@ -907,7 +907,7 @@ static wmOperatorStatus similar_edge_select_exec(bContext *C, wmOperator *op)
     BLI_assert(ELEM(type, SIMEDGE_SEAM, SIMEDGE_SHARP, SIMEDGE_FREESTYLE));
 
     for (Object *ob : objects) {
-      BMEditMesh *em = BKE_editmesh_from_object(ob);
+      EditMesh *em = BKE_editmesh_from_object(ob);
       BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
 
       BMEdge *edge; /* Mesh edge. */
@@ -972,9 +972,9 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
   Map<float3, int> points_3d;
 
   Vector<float3> tree_3d_points;
-  std::optional<KDTreeNew<float3>> tree_3d;
+  std::optional<KDTree<float3>> tree_3d;
   Vector<float> tree_1d_points;
-  std::optional<KDTreeNew<float>> tree_1d;
+  std::optional<KDTree<float>> tree_1d;
   Set<StringRef> selected_vertex_groups;
   Set<int> connected_elems_num_set;
 
@@ -1098,7 +1098,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
 
   /* Run the matching operations. */
   for (Object *ob : objects) {
-    BMEditMesh *em = BKE_editmesh_from_object(ob);
+    EditMesh *em = BKE_editmesh_from_object(ob);
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
     bool changed = false;
     bool has_crease_layer = false;
@@ -1238,6 +1238,7 @@ static wmOperatorStatus similar_vert_select_exec(bContext *C, wmOperator *op)
 
     if (changed) {
       EDBM_selectmode_flush(bm, em->selectmode);
+      EDBM_uvselect_clear(bm);
       EDBMUpdate_Params params{};
       params.calc_looptris = false;
       params.calc_normals = false;
@@ -1294,7 +1295,7 @@ static const EnumPropertyItem *select_similar_type_itemf(bContext *C,
   if (obedit && obedit->type == OB_MESH) {
     EnumPropertyItem *item = nullptr;
     int a, totitem = 0;
-    BMEditMesh *em = BKE_editmesh_from_object(obedit);
+    EditMesh *em = BKE_editmesh_from_object(obedit);
 
     if (em->selectmode & SCE_SELECT_VERTEX) {
       for (a = SIMVERT_NORMAL; a < SIMEDGE_LENGTH; a++) {

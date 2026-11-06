@@ -112,6 +112,7 @@ enum eNodeSocketDatatype : short {
   SOCK_MASK = 22,
   SOCK_SOUND = 23,
   SOCK_INT_VECTOR = 24,
+  SOCK_DYNAMIC = 25,
 };
 
 /** Socket shape. */
@@ -2057,7 +2058,8 @@ struct bNodeTree {
   Span<bNode *> group_input_nodes();
   Span<const bNode *> group_input_nodes() const;
 
-  /** Zones in the node tree. Currently there are only simulation zones in geometry nodes. */
+  /** Zones in the node tree. This is a valid but empty structure if no zones exist in the node
+   * tree. It is nullptr if the zones in the node tree are malformed. */
   const bke::bNodeTreeZones *zones() const;
 
   /**
@@ -4030,18 +4032,12 @@ struct NodeStoreBundleItem {
   char _pad = {};
 };
 
-enum class NodeCommentFlag : uint8_t {
-  /** Whether the text is being edited inside of the node. */
-  Edit = (1 << 0),
-};
-ENUM_OPERATORS(NodeCommentFlag)
-
 struct NodeComment {
   char *text = nullptr;
   TextboxState textbox_state_node;
   TextboxState textbox_state_panel;
-  NodeCommentFlag flag = {};
-  char _pad[7] = {};
+  /* NOTE: This had a "flag" property before, and the first bit may be set in older .blend files.
+   * Therefore, if a new flag is added, this might need to be zeroed in versioning. */
 };
 
 }  // namespace blender

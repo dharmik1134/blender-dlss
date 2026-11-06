@@ -110,6 +110,11 @@ struct KernelGlobals {
     return {};
   }
 
+  ViewMatrices camera_matrices_get(const ShadingData & /*sd*/)
+  {
+    return {};
+  }
+
   ObjectMatrices object_matrices_get(const ShadingData & /*sd*/)
   {
     return {};
@@ -137,6 +142,10 @@ Closure closure_mix(Closure /*cl1*/, Closure /*cl2*/, float /*fac*/)
   return {};
 }
 Closure closure_eval(KernelGlobals & /*kg*/, ShadingData & /*sd*/, ClosureDiffuse /*diffuse*/)
+{
+  return {};
+}
+Closure closure_eval(KernelGlobals & /*kg*/, ShadingData & /*sd*/, ClosureOrenNayar /*oren_nayar*/)
 {
   return {};
 }
@@ -294,6 +303,14 @@ float3 brdf_lut(KernelGlobals & /*kg*/,
                 float /*cos_theta*/,
                 float /*roughness*/,
                 bool /*do_multiscatter*/)
+{
+  return float3(0.0f);
+}
+
+float3 oren_nayar_lut(const KernelGlobals & /*kg*/,
+                      const float3 /*color*/,
+                      const float /*cos_theta*/,
+                      const float /*roughness*/)
 {
   return float3(0.0f);
 }
