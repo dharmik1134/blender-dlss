@@ -549,6 +549,7 @@ static void create_and_add_control_point(DeformGizmoGroup *deform_group, wmGizmo
 
   wmGizmo *gz = control_point_data.gizmos;
 
+  WM_gizmo_set_flag(gz, WM_GIZMO_NEEDS_UNDO, true);
   WM_gizmo_set_flag(gz, WM_GIZMO_DRAW_VALUE, true);
 
   wmGizmoPropertyFnParams params{};
@@ -805,6 +806,7 @@ static void deform_gizmo_setup(const bContext *C, wmGizmoGroup *gzgroup)
 
   deform_group->context = const_cast<bContext *>(C);
 
+  WM_gizmo_set_flag(deform_group->transform_border, WM_GIZMO_NEEDS_UNDO, true);
   RNA_enum_set(deform_group->transform_border->ptr,
                "transform",
                ED_GIZMO_CAGE_XFORM_FLAG_TRANSLATE | ED_GIZMO_CAGE_XFORM_FLAG_ROTATE |
