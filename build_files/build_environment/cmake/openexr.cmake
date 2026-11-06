@@ -53,7 +53,10 @@ ExternalProject_Add(external_openexr
     ${PATCH_DIR}/openexr_python_link.diff &&
     ${PATCH_CMD} -p 1 -d
     ${BUILD_DIR}/openexr/src/external_openexr <
-    ${PATCH_DIR}/openexr_windows_arm64_fasthuf.diff
+    ${PATCH_DIR}/openexr_windows_arm64_fasthuf.diff &&
+    ${PATCH_CMD} -p 1 -d
+    ${BUILD_DIR}/openexr/src/external_openexr <
+    ${PATCH_DIR}/openexr_clang_cl_neon.diff
 
   CMAKE_ARGS
     -DCMAKE_INSTALL_PREFIX=${LIBDIR}/openexr
