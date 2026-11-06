@@ -298,13 +298,13 @@ static void test_meshlet_requested_batch()
       GPU_PRIM_TRIS, vbo, ibo, GPU_BATCH_OWNS_VBO | GPU_BATCH_OWNS_INDEX);
   {
     Batch mesh(batch, /*owns_batch=*/false);
-    mesh.meshlet_resync(float4(1.0f, 2.0f, 3.0f, 4.0f));
+    mesh.meshlet_resync();
     const Span<DrawMeshlet> meshlets = mesh.meshlets();
     EXPECT_EQ(meshlets[0].vertex_start, 0);
     EXPECT_EQ(meshlets[0].vertex_count, 6);
     EXPECT_EQ(meshlets[0].base_index, 0);
     /* The meshlet spans the whole object, so every axis stores the full quantized range. */
-    EXPECT_EQ(meshlets[0].packed_bounds, 0x3E0F83E0u);
+    EXPECT_EQ(meshlets[0].packed_bounds, DRW_MESHLET_BOUNDS_FULL);
   }
   GPU_batch_discard(batch);
 
@@ -352,9 +352,9 @@ static void test_meshlet_register_dedup()
   /* The mesh wrappers are the frame-to-frame identity the dedup rule relies on, as in the
    * caches that reuse them. */
   Batch mesh_a(batch_a, /*owns_batch=*/false);
-  mesh_a.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_a.meshlet_resync();
   Batch mesh_b(batch_b, /*owns_batch=*/false);
-  mesh_b.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_b.meshlet_resync();
 
   /* Frame 1: mesh A drawn by two resources. Its meshlet is stored once, and both resources
    * point at the same dense range. */
@@ -591,7 +591,7 @@ static void test_draw_visibility_meshlet()
 
   gpu::Batch *batch = make_meshlet_test_batch(6);
   Batch mesh(batch, /*owns_batch=*/false);
-  mesh.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh.meshlet_resync();
 
   float4x4 obmat_1 = math::from_scale<float4x4>(float3(-0.5f));
   float4x4 obmat_2 = math::from_scale<float4x4>(float3(0.5f));
@@ -677,10 +677,10 @@ static void test_draw_visibility_meshlet_redispatch()
 
   gpu::Batch *batch_a = make_meshlet_test_batch(6);
   Batch mesh_a(batch_a, /*owns_batch=*/false);
-  mesh_a.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_a.meshlet_resync();
   gpu::Batch *batch_b = make_meshlet_test_batch(6);
   Batch mesh_b(batch_b, /*owns_batch=*/false);
-  mesh_b.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_b.meshlet_resync();
 
   float4x4 obmat_in = math::from_scale<float4x4>(float3(0.5f)); /* In view. */
 
@@ -760,7 +760,7 @@ static void test_meshlet_instance_dedup()
 
   gpu::Batch *batch = make_meshlet_test_batch(6);
   Batch mesh(batch, /*owns_batch=*/false);
-  mesh.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh.meshlet_resync();
 
   float4x4 obmat_in = math::from_scale<float4x4>(float3(0.5f)); /* In view. */
   drw.begin_sync();
@@ -979,7 +979,7 @@ static void test_draw_command_custom_ids()
 
   gpu::Batch *batch = make_meshlet_test_batch(6);
   Batch mesh(batch, /*owns_batch=*/false);
-  mesh.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh.meshlet_resync();
 
   float4x4 obmat = math::from_scale<float4x4>(float3(0.5f));
   drw.begin_sync();
@@ -1079,7 +1079,7 @@ static void test_draw_pass_multidraw_n1()
 
   gpu::Batch *batch = make_screen_triangle_batch();
   Batch mesh(batch, /*owns_batch=*/false);
-  mesh.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh.meshlet_resync();
 
   float4x4 obmat = math::from_scale<float4x4>(float3(0.5f));
   drw.begin_sync();
@@ -1959,9 +1959,9 @@ static void test_meshlet_multi_mesh_resource()
 
   /* The mesh wrappers are the frame-to-frame identity the dedup rule relies on. */
   Batch mesh_a(batch_a, /*owns_batch=*/false);
-  mesh_a.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_a.meshlet_resync();
   Batch mesh_b(batch_b, /*owns_batch=*/false);
-  mesh_b.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_b.meshlet_resync();
 
   float4x4 obmat = math::from_scale<float4x4>(float3(0.5f));
   drw.begin_sync();
@@ -2025,9 +2025,9 @@ static void test_meshlet_multi_mesh_two_commands()
   gpu::Shader *sh = GPU_shader_get_builtin_shader(GPU_SHADER_3D_UNIFORM_COLOR);
 
   Batch mesh_a(batch_a, /*owns_batch=*/false);
-  mesh_a.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_a.meshlet_resync();
   Batch mesh_b(batch_b, /*owns_batch=*/false);
-  mesh_b.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_b.meshlet_resync();
 
   float4x4 obmat = math::from_scale<float4x4>(float3(0.5f));
   drw.begin_sync();
@@ -2099,9 +2099,9 @@ static void test_meshlet_multi_mesh_custom_ids()
   gpu::Shader *sh = GPU_shader_get_builtin_shader(GPU_SHADER_3D_UNIFORM_COLOR);
 
   Batch mesh_a(batch_a, /*owns_batch=*/false);
-  mesh_a.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_a.meshlet_resync();
   Batch mesh_b(batch_b, /*owns_batch=*/false);
-  mesh_b.meshlet_resync(float4(1.0f, 1.0f, 1.0f, 1.0f));
+  mesh_b.meshlet_resync();
 
   float4x4 obmat = math::from_scale<float4x4>(float3(0.5f));
   drw.begin_sync();

@@ -401,13 +401,13 @@ void GSplatEvalCache::ensure_requested(PointCloud &pointcloud)
   }
 }
 
-void GSplatEvalCache::meshlets_resync(float4 bounding_sphere)
+void GSplatEvalCache::meshlets_resync()
 {
   if (dots) {
-    dots->meshlet_resync(bounding_sphere);
+    dots->meshlet_resync();
   }
   if (edit_dots) {
-    edit_dots->meshlet_resync(bounding_sphere);
+    edit_dots->meshlet_resync();
   }
 }
 
@@ -633,9 +633,7 @@ void DRW_gsplat_batch_cache_create_requested(Object *ob)
   eval_cache.ensure_requested(pointcloud);
 
   /* Fill the meshlets of the requested batches, now that their geometry is complete. */
-  ObjectBounds bounds;
-  bounds.sync(*ob);
-  eval_cache.meshlets_resync(bounds.bounding_sphere);
+  eval_cache.meshlets_resync();
 }
 
 void DRW_gsplat_batch_cache_dirty_tag(PointCloud *pointcloud, int mode)

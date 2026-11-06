@@ -61,10 +61,11 @@ struct Batch {
    * Wraps #batch. Takes ownership by default; pass owns_batch = false for batches owned by
    * other data (motion paths) that must outlive every command referencing them.
    *
-   * Prefills #meshlet_ from the batch's draw parameters and encodes #bounding_sphere into
-   * #meshlet_.packed_bounds.
+   * Prefills #meshlet_ from the batch's draw parameters. #meshlet_.packed_bounds is the
+   * full-span placeholder #DRW_MESHLET_BOUNDS_FULL: the meshlet spans the whole object, and the
+   * visibility pass decodes it against the resource's own bounds.
    */
-  Batch(gpu::Batch *batch, bool owns_batch = true, float4 bounding_sphere = float4(0.0f));
+  Batch(gpu::Batch *batch, bool owns_batch = true);
   /**
    * Creates a procedural draw-batch.
    *
@@ -108,14 +109,10 @@ struct Batch {
   /**
    * (Re)fill #meshlet_ from #gpu_batch()'s draw parameters.
    *
-   * #bounding_sphere is in object space. Its encoding into #meshlet_.packed_bounds is a full
-   * AABB at 5 bits per axis-value quantized against the object's own bounds; see
-   * #draw::DrawMeshlet.
-   *
    * The batch may be in the #DRW_batch_request state (no geometry yet); the meshlet is then
    * left empty, and the cache owner calls this again after the batch has been filled.
    */
-  void meshlet_resync(float4 bounding_sphere);
+  void meshlet_resync();
 
   static inline void clear(Batch *batch)
   {

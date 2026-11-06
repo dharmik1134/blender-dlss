@@ -600,6 +600,12 @@ BLI_STATIC_ASSERT(sizeof(DrawMeshlet) == 16, "DrawMeshlet must be exactly 16 byt
  */
 static constexpr uint DRW_MESHLET_BOUNDS_BITS = 5u;
 static constexpr uint DRW_MESHLET_BOUNDS_MASK = (1u << DRW_MESHLET_BOUNDS_BITS) - 1u;
+/* Full-span placeholder packed bounds: a meshlet covering the object's whole bounds
+ * (min = 0, max = mask on every axis); decodes against the resource's own bounds. */
+static constexpr uint DRW_MESHLET_BOUNDS_FULL =
+    (DRW_MESHLET_BOUNDS_MASK << DRW_MESHLET_BOUNDS_BITS) |
+    ((DRW_MESHLET_BOUNDS_MASK << DRW_MESHLET_BOUNDS_BITS) << (DRW_MESHLET_BOUNDS_BITS * 2u)) |
+    ((DRW_MESHLET_BOUNDS_MASK << DRW_MESHLET_BOUNDS_BITS) << (DRW_MESHLET_BOUNDS_BITS * 4u));
 
 /**
  * Pack one meshlet's object-space AABB into #DrawMeshlet::packed_bounds, quantized against the

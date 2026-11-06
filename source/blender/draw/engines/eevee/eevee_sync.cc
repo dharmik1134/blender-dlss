@@ -263,9 +263,7 @@ void SyncModule::sync_mesh(const ObjectRef &ob_ref)
     }
 
     sync_common_passes(material, [&](const MaterialPass &pass) {
-      for (int instance : IndexRange(ob_handle.instances_count())) {
-        geometry_call(pass.sub_pass, geom, ob_handle.res_handle.sub_handle(instance));
-      }
+      geometry_call(pass.sub_pass, geom, ob_handle.res_handle);
     });
 
     sync_alpha_blended_passes(ob_handle, material, [&](const MaterialPass &pass, int instance) {

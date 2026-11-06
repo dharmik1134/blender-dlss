@@ -469,14 +469,11 @@ void DRW_pointcloud_batch_cache_create_requested(Object *ob)
   }
 
   /* Fill the meshlets of the requested batches, now that their geometry is complete. */
-  ObjectBounds bounds;
-  bounds.sync(*ob);
-  const float4 bounding_sphere = bounds.bounding_sphere;
   if (cache.eval_cache.dots) {
-    cache.eval_cache.dots->meshlet_resync(bounding_sphere);
+    cache.eval_cache.dots->meshlet_resync();
   }
   if (cache.edit_selection) {
-    cache.edit_selection->meshlet_resync(bounding_sphere);
+    cache.edit_selection->meshlet_resync();
   }
 }
 

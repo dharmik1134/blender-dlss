@@ -1091,24 +1091,19 @@ void DRW_curves_batch_cache_create_requested(Object *ob)
   draw::CurvesBatchCache &cache = draw::get_batch_cache(curves_id);
   const bke::CurvesGeometry &curves_orig = curves_orig_id.geometry.wrap();
 
-  /* Object bounds used to encode the meshlets' culling data. */
-  ObjectBounds bounds;
-  bounds.sync(*ob);
-  const float4 bounding_sphere = bounds.bounding_sphere;
-
   /* Fill the meshlets of the requested batches once their geometry is complete. */
   const auto meshlets_resync = [&]() {
     if (cache.edit_points) {
-      cache.edit_points->meshlet_resync(bounding_sphere);
+      cache.edit_points->meshlet_resync();
     }
     if (cache.sculpt_cage) {
-      cache.sculpt_cage->meshlet_resync(bounding_sphere);
+      cache.sculpt_cage->meshlet_resync();
     }
     if (cache.edit_handles) {
-      cache.edit_handles->meshlet_resync(bounding_sphere);
+      cache.edit_handles->meshlet_resync();
     }
     if (cache.edit_curves_lines) {
-      cache.edit_curves_lines->meshlet_resync(bounding_sphere);
+      cache.edit_curves_lines->meshlet_resync();
     }
   };
 

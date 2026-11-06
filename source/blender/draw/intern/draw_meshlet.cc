@@ -32,10 +32,9 @@ gpu::Batch *procedural_batch_get(GPUPrimType primitive)
 }
 }  // namespace
 
-Batch::Batch(gpu::Batch *batch, bool owns_batch, float4 bounding_sphere)
-    : gpu_batch_(batch), owns_batch_(owns_batch)
+Batch::Batch(gpu::Batch *batch, bool owns_batch) : gpu_batch_(batch), owns_batch_(owns_batch)
 {
-  meshlet_resync(bounding_sphere);
+  meshlet_resync();
 }
 
 Batch::Batch(GPUPrimType batch_prim) : batch_prim_(batch_prim)
@@ -54,7 +53,7 @@ gpu::Batch *Batch::gpu_batch() const
   return gpu_batch_;
 }
 
-void Batch::meshlet_resync(float4 bounding_sphere)
+void Batch::meshlet_resync()
 {
   gpu::Batch *batch = gpu_batch();
   if (batch == nullptr) {
@@ -73,14 +72,9 @@ void Batch::meshlet_resync(float4 bounding_sphere)
   meshlet_.vertex_start = vertex_first;
   meshlet_.vertex_count = vertex_count;
   meshlet_.base_index = base_index;
-  /* The meshlet spans the whole object; encode the object bounds (full-span placeholder). */
-  float3 object_min = float3(bounding_sphere.x - bounding_sphere.w,
-                             bounding_sphere.y - bounding_sphere.w,
-                             bounding_sphere.z - bounding_sphere.w);
-  float3 object_max = float3(bounding_sphere.x + bounding_sphere.w,
-                             bounding_sphere.y + bounding_sphere.w,
-                             bounding_sphere.z + bounding_sphere.w);
-  meshlet_.packed_bounds = drw_meshlet_bounds_pack(object_min, object_max, object_min, object_max);
+  /* The meshlet spans the whole object; the full-span placeholder decodes against the
+   * resource's own bounds in the visibility pass. */
+  meshlet_.packed_bounds = DRW_MESHLET_BOUNDS_FULL;
 }
 
 }  // namespace blender::draw

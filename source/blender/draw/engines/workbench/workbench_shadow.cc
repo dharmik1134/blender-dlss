@@ -213,7 +213,7 @@ void ShadowPass::ShadowView::compute_visibility(ObjectBoundsBuf &bounds,
                                                 ObjectMatricesBuf & /*matrices*/,
                                                 MeshletBuf & /*meshlets*/,
                                                 MeshletInstanceBuf & /*meshlet_instances*/,
-                                                uint /*instance_len*/)
+                                                uint instance_len)
 {
   /* TODO (Miguel Pozo): Add debug_freeze support */
 
@@ -242,6 +242,10 @@ void ShadowPass::ShadowView::compute_visibility(ObjectBoundsBuf &bounds,
     visibility_buf_.resize(words_len);
     GPU_storagebuf_clear(visibility_buf_, data);
   }
+
+  /* Stencil shadow volumes need to draw the whole object at once. Meshlets would open the volume
+   * and break the stencil count. */
+  meshlet_visibility_setup(instance_len);
 
   if (do_visibility_) {
     /* TODO(@pragma37): Use regular culling for the caps pass. */
