@@ -31,7 +31,7 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
+  PropertyRNA *prop = RNA_def_node_enum(
       srna,
       "data_type",
       "Data Type",
@@ -49,6 +49,7 @@ static void node_rna(StructRNA *srna)
               return ntree_type->valid_socket_type(ntree_type, socket_type);
             });
       });
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
 }
 
 static void node_register()

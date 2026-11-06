@@ -35,7 +35,6 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-  b.add_default_layout();
 
   const bNodeTree *tree = b.tree_or_null();
   const bNode *node = b.node_or_null();
@@ -43,9 +42,8 @@ static void node_declare(NodeDeclarationBuilder &b)
     return;
   }
   const GeometryNodeFieldToGrid &storage = node_storage(*node);
-  const eNodeSocketDatatype data_type = storage.data_type;
 
-  b.add_input(data_type, "Topology"_ustr).structure_type(StructureType::Grid);
+  b.add_input<decl::Dynamic>("Topology"_ustr).structure_type(StructureType::Grid);
 
   const Span<GeometryNodeFieldToGridItem> items(storage.items, storage.items_num);
   for (const int i : items.index_range()) {
@@ -70,11 +68,6 @@ static void node_declare(NodeDeclarationBuilder &b)
   b.add_output<decl::Extend>(""_ustr, "__extend__"_ustr)
       .structure_type(StructureType::Grid)
       .align_with_previous();
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
 }
 
 static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
@@ -116,9 +109,8 @@ static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
     return;
   }
   if (params.in_out() == SOCK_IN) {
-    params.add_item(IFACE_("Topology"), [data_type](LinkSearchOpParams &params) {
+    params.add_item(IFACE_("Topology"), [](LinkSearchOpParams &params) {
       bNode &node = params.add_node("GeometryNodeFieldToGrid"_ustr);
-      node_storage(node).data_type = *data_type;
       params.update_and_connect_available_socket(node, "Topology"_ustr);
     });
     params.add_item(IFACE_("Field"), [data_type](LinkSearchOpParams &params) {
@@ -252,7 +244,6 @@ static void node_register()
   ntype.initfunc = node_init;
   bke::node_type_storage(ntype, "GeometryNodeFieldToGrid", node_free_storage, node_copy_storage);
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.draw_buttons = node_layout;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.register_operators = node_operators;
   ntype.insert_link = node_insert_link;

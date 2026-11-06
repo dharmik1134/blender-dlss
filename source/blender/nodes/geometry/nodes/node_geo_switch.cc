@@ -129,7 +129,9 @@ static const MultiFunction *get_switch_multi_function(const CPPType &base_type)
   base_type.to_static_type_try<float,
                                int,
                                bool,
+                               float2,
                                float3,
+                               float4,
                                ColorGeometry4f,
                                std::string,
                                math::Quaternion,
@@ -145,72 +147,22 @@ static const MultiFunction *get_switch_multi_function(const CPPType &base_type)
 }
 
 /**
- * For the dynamic type, find the type that the inputs should be switched as with a field
- * condition. Returns null if the inputs can't be switched by a field.
+ * The type of the switched values is only determined from the input values at run-time, so the
+ * same implementation works for static socket types and the dynamic socket type.
  */
-static const CPPType *get_dynamic_field_base_type(const SocketValueVariant &false_value,
-                                                  const SocketValueVariant &true_value)
-{
-  for (const SocketValueVariant *value : {&false_value, &true_value}) {
-    if (value->base_type() && !value->is_single() && !value->is_field()) {
-      /* Lists and grids can't be switched by a field. */
-      return nullptr;
-    }
-  }
-  const CPPType *base_type = false_value.base_type();
-  if (!base_type) {
-    base_type = true_value.base_type();
-  }
-  if (!base_type || !get_switch_multi_function(*base_type)) {
-    return nullptr;
-  }
-  return base_type;
-}
-
-static GField value_to_field(SocketValueVariant &value, const CPPType &base_type)
-{
-  if (value.base_type()) {
-    GField field = value.extract<GField>();
-    if (field.cpp_type() == base_type) {
-      return field;
-    }
-    const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
-    if (std::optional<GField> converted = conversions.try_convert(std::move(field), base_type)) {
-      return std::move(*converted);
-    }
-  }
-  return GField::from_constant(base_type, base_type.default_value());
-}
-
 class LazyFunctionForSwitchNode : public LazyFunction {
  private:
   int32_t node_id_;
-  bool can_be_field_ = false;
-  /** The data type is only known at run-time, from the input values. */
-  bool is_dynamic_ = false;
-  const CPPType *base_type_ = nullptr;
+
+  static constexpr int false_input_index = 1;
+  static constexpr int true_input_index = 2;
 
  public:
   LazyFunctionForSwitchNode(const bNode &node) : node_id_(node.identifier)
   {
-    const NodeSwitch &storage = node_storage(node);
-    const eNodeSocketDatatype data_type = storage.input_type;
-    can_be_field_ = socket_type_supports_fields(data_type);
-    is_dynamic_ = data_type == SOCK_DYNAMIC;
-
-    const bke::bNodeSocketType *socket_type = nullptr;
-    for (const bNodeSocket *socket : node.output_sockets()) {
-      if (socket->type == data_type) {
-        socket_type = socket->typeinfo;
-        break;
-      }
-    }
-    BLI_assert(socket_type != nullptr);
     const CPPType &cpp_type = CPPType::get<SocketValueVariant>();
-    base_type_ = socket_type->base_cpp_type;
-
     debug_name_ = node.name;
-    inputs_.append_as("Condition", CPPType::get<SocketValueVariant>());
+    inputs_.append_as("Condition", cpp_type);
     inputs_.append_as("False", cpp_type, lf::ValueUsage::Maybe);
     inputs_.append_as("True", cpp_type, lf::ValueUsage::Maybe);
     outputs_.append_as("Value", cpp_type);
@@ -224,54 +176,45 @@ class LazyFunctionForSwitchNode : public LazyFunction {
       return;
     }
 
-    if (can_be_field_) {
-      auto *false_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
-          false_input_index);
-      auto *true_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
-          true_input_index);
-      if (ELEM(nullptr, false_value, true_value)) {
-        /* Try again when inputs are available. */
-        return;
-      }
-      this->execute_field(condition_variant.extract<Field<bool>>(),
-                          *false_value,
-                          *true_value,
-                          *base_type_,
-                          params);
+    /* First only evaluate the input that is forwarded if the values can't be switched by a field.
+     * The other input is only necessary if this one can be switched by a field. */
+    const bool single_condition = condition_variant.copy_as<bool>();
+    const int selected_input_index = single_condition ? true_input_index : false_input_index;
+    const int other_input_index = single_condition ? false_input_index : true_input_index;
+    auto *selected_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
+        selected_input_index);
+    if (selected_value == nullptr) {
+      /* Try again when the value is available. */
+      return;
+    }
+    if (!may_be_switched_by_field(*selected_value)) {
+      this->add_field_type_error(context);
+      params.set_input_unused(other_input_index);
+      params.set_output(0, std::move(*selected_value));
       return;
     }
 
-    if (is_dynamic_) {
-      /* Both inputs are necessary to know whether the values can be switched by a field. */
-      auto *false_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
-          false_input_index);
-      auto *true_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
-          true_input_index);
-      if (ELEM(nullptr, false_value, true_value)) {
-        /* Try again when inputs are available. */
-        return;
-      }
-      if (!false_value->base_type() && !true_value->base_type()) {
-        /* Both inputs are empty. */
-        params.set_output(0, SocketValueVariant());
-        return;
-      }
-      if (const CPPType *base_type = get_dynamic_field_base_type(*false_value, *true_value)) {
-        this->execute_field(condition_variant.extract<Field<bool>>(),
-                            *false_value,
-                            *true_value,
-                            *base_type,
-                            params);
-        return;
-      }
-      this->add_field_type_error(context);
-      const bool condition = condition_variant.ensure_type<bool>();
-      params.set_output(0, std::move(condition ? *true_value : *false_value));
+    auto *other_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
+        other_input_index);
+    if (other_value == nullptr) {
+      /* Try again when the value is available. */
+      return;
+    }
+    SocketValueVariant &false_value = single_condition ? *other_value : *selected_value;
+    SocketValueVariant &true_value = single_condition ? *selected_value : *other_value;
+    if (!false_value.base_type() && !true_value.base_type()) {
+      /* Both inputs are empty, which is possible with the dynamic socket type. */
+      params.set_output(0, SocketValueVariant());
+      return;
+    }
+    if (const CPPType *base_type = get_field_switch_base_type({&false_value, &true_value})) {
+      this->execute_field(
+          condition_variant.extract<Field<bool>>(), false_value, true_value, *base_type, params);
       return;
     }
 
     this->add_field_type_error(context);
-    this->execute_single(condition_variant.ensure_type<bool>(), params);
+    params.set_output(0, std::move(*selected_value));
   }
 
   void add_field_type_error(const lf::Context &context) const
@@ -284,9 +227,6 @@ class LazyFunctionForSwitchNode : public LazyFunction {
           {node_id_, {NodeWarningType::Error, N_("Type cannot be switched by a field")}});
     }
   }
-
-  static constexpr int false_input_index = 1;
-  static constexpr int true_input_index = 2;
 
   void execute_single(const bool condition, lf::Params &params) const
   {
@@ -314,8 +254,8 @@ class LazyFunctionForSwitchNode : public LazyFunction {
   {
     const MultiFunction &switch_multi_function = *get_switch_multi_function(base_type);
 
-    GField false_field = value_to_field(false_value, base_type);
-    GField true_field = value_to_field(true_value, base_type);
+    GField false_field = extract_field_switch_value(false_value, base_type);
+    GField true_field = extract_field_switch_value(true_value, base_type);
 
     GField output_field{FieldOperation::from(
         switch_multi_function,

@@ -10,9 +10,6 @@
 
 #include "RNA_enum_types.hh"
 
-#include "UI_interface_layout.hh"
-#include "UI_resources.hh"
-
 #include "node_geometry_util.hh"
 
 namespace blender::nodes::node_geo_grid_voxelize_cc {
@@ -21,50 +18,10 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-  b.add_default_layout();
-  const bNode *node = b.node_or_null();
-  if (!node) {
-    return;
-  }
-  const eNodeSocketDatatype data_type = eNodeSocketDatatype(node->custom1);
-  b.add_input(data_type, "Grid"_ustr).hide_value().structure_type(StructureType::Grid);
-  b.add_output(data_type, "Grid"_ustr).structure_type(StructureType::Grid).align_with_previous();
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
-static std::optional<eNodeSocketDatatype> node_type_for_socket_type(const bNodeSocket &socket)
-{
-  switch (socket.type) {
-    case SOCK_FLOAT:
-      return SOCK_FLOAT;
-    case SOCK_BOOLEAN:
-      return SOCK_BOOLEAN;
-    case SOCK_INT:
-      return SOCK_INT;
-    case SOCK_VECTOR:
-    case SOCK_RGBA:
-      return SOCK_VECTOR;
-    default:
-      return std::nullopt;
-  }
-}
-
-static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
-{
-  const std::optional<eNodeSocketDatatype> data_type = node_type_for_socket_type(
-      params.other_socket());
-  if (!data_type) {
-    return;
-  }
-  params.add_item(IFACE_("Grid"), [data_type](LinkSearchOpParams &params) {
-    bNode &node = params.add_node("GeometryNodeGridVoxelize"_ustr);
-    node.custom1 = *data_type;
-    params.update_and_connect_available_socket(node, "Grid"_ustr);
-  });
+  b.add_input<decl::Dynamic>("Grid"_ustr).hide_value().structure_type(StructureType::Grid);
+  b.add_output<decl::Dynamic>("Grid"_ustr)
+      .structure_type(StructureType::Grid)
+      .align_with_previous();
 }
 
 static void node_geo_exec(GeoNodeExecParams params)
@@ -92,14 +49,15 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
-                    "data_type",
-                    "Data Type",
-                    "Node socket data type",
-                    rna_enum_node_socket_data_type_items,
-                    NOD_inline_enum_accessors(custom1),
-                    SOCK_FLOAT,
-                    grid_socket_type_items_filter_fn);
+  PropertyRNA *prop = RNA_def_node_enum(srna,
+                                        "data_type",
+                                        "Data Type",
+                                        "Node socket data type",
+                                        rna_enum_node_socket_data_type_items,
+                                        NOD_inline_enum_accessors(custom1),
+                                        SOCK_FLOAT,
+                                        grid_socket_type_items_filter_fn);
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
 }
 
 static void node_register()
@@ -111,9 +69,7 @@ static void node_register()
       "Remove sparseness from a volume grid by making the active tiles into voxels";
   ntype.nclass = NODE_CLASS_GEOMETRY;
   ntype.declare = node_declare;
-  ntype.draw_buttons = node_layout;
   ntype.initfunc = node_init;
-  ntype.gather_link_search_ops = node_gather_link_search_ops;
   ntype.geometry_node_execute = node_geo_exec;
   bke::node_register_type(ntype);
   node_rna(ntype.rna_ext.srna);

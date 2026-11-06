@@ -43,17 +43,11 @@ static EnumPropertyItem interpolation_items[] = {
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  const bNode *node = b.node_or_null();
-
   b.add_input<decl::Geometry>("Target Geometry"_ustr)
       .only_realized_data()
       .supported_type(GeometryComponent::Type::Mesh)
       .description("Geometry to cast rays onto");
-  if (node != nullptr) {
-    const eCustomDataType data_type = eCustomDataType(node_storage(*node).data_type);
-    /* TODO: Field interfacing depends on the offset of the next declarations! */
-    b.add_input(data_type, "Attribute"_ustr).hide_value().evaluated_geometry_field();
-  }
+  b.add_input<decl::Dynamic>("Attribute"_ustr).hide_value().evaluated_geometry_field();
   b.add_input<decl::Menu>("Interpolation"_ustr)
       .static_items(interpolation_items)
       .optional_label()
@@ -89,15 +83,12 @@ static void node_declare(NodeDeclarationBuilder &b)
       .inferred_structure_type(dynamic_inputs)
       .propagate_references(dynamic_inputs);
 
-  if (node != nullptr) {
-    const eCustomDataType data_type = eCustomDataType(node_storage(*node).data_type);
-    b.add_output(data_type, "Attribute"_ustr)
-        .inferred_structure_type(dynamic_inputs)
-        .propagate_references(dynamic_inputs);
-  }
+  b.add_output<decl::Dynamic>("Attribute"_ustr)
+      .inferred_structure_type(dynamic_inputs)
+      .propagate_references(dynamic_inputs);
 }
 
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
+static void node_layout_ex(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
   layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
 }
@@ -107,24 +98,6 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   NodeGeometryRaycast *data = MEM_new<NodeGeometryRaycast>(__func__);
   data->data_type = CD_PROP_FLOAT;
   node->storage = data;
-}
-
-static void node_gather_link_searches(GatherLinkSearchOpParams &params)
-{
-  const NodeDeclaration &declaration = *params.node_type().static_declaration;
-  search_link_ops_for_declarations(params, declaration.inputs);
-  search_link_ops_for_declarations(params, declaration.outputs);
-
-  const std::optional<eCustomDataType> type = bke::socket_type_to_custom_data_type(
-      params.other_socket().type);
-  if (type && *type != CD_PROP_STRING) {
-    /* The input and output sockets have the same name. */
-    params.add_item(IFACE_("Attribute"), [type](LinkSearchOpParams &params) {
-      bNode &node = params.add_node("GeometryNodeRaycast"_ustr);
-      node_storage(node).data_type = *type;
-      params.update_and_connect_available_socket(node, "Attribute"_ustr);
-    });
-  }
 }
 
 static void raycast_to_mesh(const IndexMask &mask,
@@ -374,14 +347,15 @@ static void node_geo_exec(GeoNodeExecParams params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
-                    "data_type",
-                    "Data Type",
-                    "Type of data stored in attribute",
-                    rna_enum_attribute_type_items,
-                    NOD_storage_enum_accessors(data_type),
-                    CD_PROP_FLOAT,
-                    enums::attribute_type_type_with_socket_fn);
+  PropertyRNA *prop = RNA_def_node_enum(srna,
+                                        "data_type",
+                                        "Data Type",
+                                        "Type of data stored in attribute",
+                                        rna_enum_attribute_type_items,
+                                        NOD_storage_enum_accessors(data_type),
+                                        CD_PROP_FLOAT,
+                                        enums::attribute_type_type_with_socket_fn);
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
 }
 
 static void node_register()
@@ -401,8 +375,7 @@ static void node_register()
       ntype, "NodeGeometryRaycast", node_free_standard_storage, node_copy_standard_storage);
   ntype.declare = node_declare;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.draw_buttons = node_layout;
-  ntype.gather_link_search_ops = node_gather_link_searches;
+  ntype.draw_buttons_ex = node_layout_ex;
   bke::node_register_type(ntype);
 
   node_rna(ntype.rna_ext.srna);

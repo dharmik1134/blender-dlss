@@ -29,12 +29,7 @@ static void node_declare(NodeDeclarationBuilder &b)
       .supported_type(GeometryComponent::Type::Curve)
       .description("Curves to sample positions on");
 
-  if (const bNode *node = b.node_or_null()) {
-    const NodeGeometryCurveSample &storage = node_storage(*node);
-    b.add_input(eCustomDataType(storage.data_type), "Value"_ustr)
-        .hide_value()
-        .evaluated_geometry_field();
-  }
+  b.add_input<decl::Dynamic>("Value"_ustr).hide_value().evaluated_geometry_field();
 
   auto &factor = b.add_input<decl::Float>("Factor"_ustr)
                      .min(0.0f)
@@ -58,12 +53,13 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   const std::array<int, 3> dynamic_inputs = {factor.index(), length.index(), index.index()};
 
+  b.add_output<decl::Dynamic>("Value"_ustr)
+      .propagate_references(dynamic_inputs)
+      .inferred_structure_type(dynamic_inputs);
+
   if (const bNode *node = b.node_or_null()) {
     const NodeGeometryCurveSample &storage = node_storage(*node);
     const GeometryNodeCurveSampleMode mode = GeometryNodeCurveSampleMode(storage.mode);
-    b.add_output(eCustomDataType(storage.data_type), "Value"_ustr)
-        .propagate_references(dynamic_inputs)
-        .inferred_structure_type(dynamic_inputs);
 
     factor.available(mode == GEO_NODE_CURVE_SAMPLE_FACTOR);
     length.available(mode == GEO_NODE_CURVE_SAMPLE_LENGTH);
@@ -83,7 +79,6 @@ static void node_declare(NodeDeclarationBuilder &b)
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
   layout.prop(ptr, "mode", ui::ITEM_R_EXPAND, std::nullopt, ICON_NONE);
   layout.prop(ptr, "use_all_curves", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
@@ -95,25 +90,6 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   data->use_all_curves = false;
   data->data_type = CD_PROP_FLOAT;
   node->storage = data;
-}
-
-static void node_gather_link_searches(GatherLinkSearchOpParams &params)
-{
-  const NodeDeclaration &declaration = *params.node_type().static_declaration;
-  search_link_ops_for_declarations(params, declaration.inputs.as_span().take_front(1));
-  search_link_ops_for_declarations(params, declaration.inputs.as_span().take_back(3));
-  search_link_ops_for_declarations(params, declaration.outputs.as_span().take_back(3));
-
-  const std::optional<eCustomDataType> type = bke::socket_type_to_custom_data_type(
-      params.other_socket().type);
-  if (type && *type != CD_PROP_STRING) {
-    /* The input and output sockets have the same name. */
-    params.add_item(IFACE_("Value"), [type](LinkSearchOpParams &params) {
-      bNode &node = params.add_node("GeometryNodeSampleCurve"_ustr);
-      node_storage(node).data_type = *type;
-      params.update_and_connect_available_socket(node, "Value"_ustr);
-    });
-  }
 }
 
 static void sample_indices_and_lengths(const Span<float> accumulated_lengths,
@@ -577,7 +553,6 @@ static void node_register()
   bke::node_type_storage(
       ntype, "NodeGeometryCurveSample", node_free_standard_storage, node_copy_standard_storage);
   ntype.draw_buttons = node_layout;
-  ntype.gather_link_search_ops = node_gather_link_searches;
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)

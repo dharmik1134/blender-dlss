@@ -19,7 +19,6 @@ NODE_STORAGE_FUNCS(NodeGeometrySampleIndex);
 
 static void node_declare(NodeDeclarationBuilder &b)
 {
-  const bNode *node = b.node_or_null();
   b.add_input<decl::Geometry>("Geometry"_ustr)
       .supported_type({GeometryComponent::Type::Mesh,
                        GeometryComponent::Type::PointCloud,
@@ -27,26 +26,20 @@ static void node_declare(NodeDeclarationBuilder &b)
                        GeometryComponent::Type::Instance,
                        GeometryComponent::Type::GreasePencil})
       .description("Geometry to sample a value on");
-  if (node != nullptr) {
-    const eCustomDataType data_type = eCustomDataType(node_storage(*node).data_type);
-    b.add_input(data_type, "Value"_ustr).hide_value().evaluated_geometry_field();
-  }
+  b.add_input<decl::Dynamic>("Value"_ustr).hide_value().evaluated_geometry_field();
+
   auto &index = b.add_input<decl::Int>("Index"_ustr)
                     .description("Which element to retrieve a value from on the geometry")
                     .structure_type(StructureType::Dynamic);
 
-  if (node != nullptr) {
-    const eCustomDataType data_type = eCustomDataType(node_storage(*node).data_type);
-    std::array<int, 1> dynamic_inputs = {index.index()};
-    b.add_output(data_type, "Value"_ustr)
-        .inferred_structure_type(dynamic_inputs)
-        .propagate_references(dynamic_inputs);
-  }
+  std::array<int, 1> dynamic_inputs = {index.index()};
+  b.add_output<decl::Dynamic>("Value"_ustr)
+      .inferred_structure_type(dynamic_inputs)
+      .propagate_references(dynamic_inputs);
 }
 
 static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
 {
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
   layout.prop(ptr, "domain", UI_ITEM_NONE, "", ICON_NONE);
   layout.prop(ptr, "clamp", UI_ITEM_NONE, std::nullopt, ICON_NONE);
 }
@@ -58,23 +51,6 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
   data->domain = int8_t(AttrDomain::Point);
   data->clamp = 0;
   node->storage = data;
-}
-
-static void node_gather_link_searches(GatherLinkSearchOpParams &params)
-{
-  const NodeDeclaration &declaration = *params.node_type().static_declaration;
-  search_link_ops_for_declarations(params, declaration.inputs);
-
-  const std::optional<eCustomDataType> type = bke::socket_type_to_custom_data_type(
-      params.other_socket().type);
-  if (type && *type != CD_PROP_STRING) {
-    /* The input and output sockets have the same name. */
-    params.add_item(IFACE_("Value"), [type](LinkSearchOpParams &params) {
-      bNode &node = params.add_node("GeometryNodeSampleIndex"_ustr);
-      node_storage(node).data_type = *type;
-      params.update_and_connect_available_socket(node, "Value"_ustr);
-    });
-  }
 }
 
 static void node_geo_exec(GeoNodeExecParams params)
@@ -178,7 +154,6 @@ static void node_register()
       ntype, "NodeGeometrySampleIndex", node_free_standard_storage, node_copy_standard_storage);
   ntype.geometry_node_execute = node_geo_exec;
   ntype.draw_buttons = node_layout;
-  ntype.gather_link_search_ops = node_gather_link_searches;
   bke::node_register_type(ntype);
 }
 NOD_REGISTER_NODE(node_register)

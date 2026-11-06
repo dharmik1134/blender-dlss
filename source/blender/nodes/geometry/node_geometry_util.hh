@@ -75,5 +75,27 @@ void node_geo_exec_with_too_old_openvdb(GeoNodeExecParams &params);
 
 void draw_data_blocks(const bContext *C, ui::Layout &layout, PointerRNA &bake_rna);
 
+/**
+ * Find the type that the values of a switch-like node are switched as when the condition is a
+ * field. With a static socket type, the values have that type already because of the implicit
+ * conversions on the input links. With the dynamic socket type, the values may have different
+ * types, in which case the type of the first non-empty value is used. Returns null if the values
+ * can't be switched by a field, or if they are all empty.
+ */
+const CPPType *get_field_switch_base_type(Span<const SocketValueVariant *> values);
+
+/**
+ * True if the value is empty or can be switched by a field. When the condition of a switch-like
+ * node is a field, the input that would be forwarded without field evaluation is evaluated first.
+ * Only if this returns true for it, the other inputs have to be evaluated as well.
+ */
+bool may_be_switched_by_field(const SocketValueVariant &value);
+
+/**
+ * Extract the value as a field of the given type, converting it if necessary. Empty values and
+ * values that can't be converted result in the type's default value.
+ */
+GField extract_field_switch_value(SocketValueVariant &value, const CPPType &base_type);
+
 }  // namespace nodes
 }  // namespace blender

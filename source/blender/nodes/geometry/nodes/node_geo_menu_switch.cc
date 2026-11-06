@@ -72,8 +72,6 @@ static void node_declare(nodes::NodeDeclarationBuilder &b)
       .inferred_structure_type()
       .structure_type(value_structure_type);
 
-  b.add_default_layout();
-
   auto &menu = b.add_input<decl::Menu>("Menu"_ustr);
   menu.default_value(MenuValue(storage.enum_definition.items().is_empty() ?
                                    0 :
@@ -111,11 +109,6 @@ static void node_declare(nodes::NodeDeclarationBuilder &b)
   b.add_input<decl::Extend>(""_ustr, "__extend__"_ustr)
       .structure_type(StructureType::Dynamic)
       .custom_draw(socket_items::ui::draw_extend_socket_fn<MenuSwitchItemsAccessor>());
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
 }
 
 static void node_init(bNodeTree *tree, bNode *node)
@@ -312,22 +305,13 @@ class MenuSwitchBoolsFn : public mf::MultiFunction {
 class LazyFunctionForMenuSwitchNode : public LazyFunction {
  private:
   const bNode &node_;
-  bool can_be_field_ = false;
   const NodeEnumDefinition &enum_def_;
-  const CPPType *field_base_type_;
 
  public:
   LazyFunctionForMenuSwitchNode(const bNode &node,
                                 GeometryNodesLazyFunctionGraphInfo &lf_graph_info)
       : node_(node), enum_def_(node_storage(node).enum_definition)
   {
-    const NodeMenuSwitch &storage = node_storage(node);
-    const eNodeSocketDatatype data_type = storage.data_type;
-    can_be_field_ = socket_type_supports_fields(data_type);
-    const bke::bNodeSocketType *socket_type = bke::node_socket_type_find_static(data_type);
-    BLI_assert(socket_type != nullptr);
-    field_base_type_ = socket_type->base_cpp_type;
-
     MutableSpan<int> lf_index_by_bsocket = lf_graph_info.mapping.lf_index_by_bsocket;
     debug_name_ = node.name;
     lf_index_by_bsocket[node.input_socket(0).index_in_tree()] = inputs_.append_and_get_index_as(
@@ -345,11 +329,68 @@ class LazyFunctionForMenuSwitchNode : public LazyFunction {
   void execute_impl(lf::Params &params, const lf::Context & /*context*/) const override
   {
     SocketValueVariant condition_variant = params.get_input<SocketValueVariant>(0);
-    if (condition_variant.is_context_dependent_field() && can_be_field_) {
-      this->execute_field(condition_variant.ensure_type<Field<MenuValue>>(), params);
+    if (!condition_variant.is_context_dependent_field()) {
+      this->execute_single(condition_variant.ensure_type<MenuValue>(), params);
+      return;
+    }
+
+    const int values_num = enum_def_.items_num;
+    if (values_num == 0) {
+      set_default_value_for_output_socket(params, 0, node_.output_socket(0));
+      return;
+    }
+
+    /* First only evaluate the input that is forwarded if the values can't be switched by a field.
+     * The other inputs are only necessary if this one can be switched by a field. */
+    const MenuValue single_condition = condition_variant.copy_as<MenuValue>();
+    std::optional<int> selected_item;
+    for (const int i : IndexRange(values_num)) {
+      if (enum_def_.items_array[i].identifier == single_condition.value) {
+        selected_item = i;
+        break;
+      }
+    }
+    /* If no item is selected, still check the first one to know if the other inputs are needed. */
+    const int first_item = selected_item.value_or(0);
+    auto *first_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(first_item +
+                                                                                     1);
+    if (first_value == nullptr) {
+      /* Try again when the value is available. */
+      return;
+    }
+    if (!may_be_switched_by_field(*first_value)) {
+      for (const int i : IndexRange(values_num)) {
+        if (i != first_item) {
+          params.set_input_unused(i + 1);
+        }
+      }
+      if (selected_item) {
+        params.set_output(0, std::move(*first_value));
+      }
+      else {
+        set_default_value_for_output_socket(params, 0, node_.output_socket(0));
+      }
+      return;
+    }
+
+    Array<SocketValueVariant *, 8> input_values(values_num);
+    for (const int i : IndexRange(values_num)) {
+      input_values[i] = params.try_get_input_data_ptr_or_request<SocketValueVariant>(i + 1);
+    }
+    if (input_values.as_span().contains(nullptr)) {
+      /* Try again when inputs are available. */
+      return;
+    }
+    if (const CPPType *base_type = get_field_switch_base_type(input_values.as_span())) {
+      this->execute_field(
+          condition_variant.extract<Field<MenuValue>>(), input_values, *base_type, params);
+      return;
+    }
+    if (selected_item) {
+      params.set_output(0, std::move(*input_values[*selected_item]));
     }
     else {
-      this->execute_single(condition_variant.ensure_type<MenuValue>(), params);
+      set_default_value_for_output_socket(params, 0, node_.output_socket(0));
     }
   }
 
@@ -382,28 +423,19 @@ class LazyFunctionForMenuSwitchNode : public LazyFunction {
     }
   }
 
-  void execute_field(Field<MenuValue> condition, lf::Params &params) const
+  void execute_field(Field<MenuValue> condition,
+                     const Span<SocketValueVariant *> input_values,
+                     const CPPType &base_type,
+                     lf::Params &params) const
   {
-    /* When the condition is a non-constant field, we need all inputs. */
-    const int values_num = this->enum_def_.items_num;
-    Array<SocketValueVariant *, 8> input_values(values_num);
-    for (const int i : IndexRange(values_num)) {
-      const int input_index = i + 1;
-      input_values[i] = params.try_get_input_data_ptr_or_request<SocketValueVariant>(input_index);
-    }
-    if (input_values.as_span().contains(nullptr)) {
-      /* Try again when inputs are available. */
-      return;
-    }
-
     Vector<GField> item_fields;
-    item_fields.reserve(enum_def_.items_num + 1);
+    item_fields.reserve(input_values.size() + 1);
     item_fields.append(std::move(condition));
-    for (const int i : IndexRange(enum_def_.items_num)) {
-      item_fields.append(input_values[i]->extract<GField>());
+    for (SocketValueVariant *value : input_values) {
+      item_fields.append(extract_field_switch_value(*value, base_type));
     }
-    std::unique_ptr<MultiFunction> multi_function = std::make_unique<MenuSwitchFn>(
-        enum_def_, *field_base_type_);
+    std::unique_ptr<MultiFunction> multi_function = std::make_unique<MenuSwitchFn>(enum_def_,
+                                                                                   base_type);
     fn::FieldOperationPtr operation = FieldOperation::from(std::move(multi_function),
                                                            std::move(item_fields));
 
@@ -414,7 +446,6 @@ class LazyFunctionForMenuSwitchNode : public LazyFunction {
 class LazyFunctionMenuSwitchBooleanOutputs : public LazyFunction {
  private:
   const NodeEnumDefinition &enum_def_;
-  bool can_be_field_ = false;
   MenuSwitchBoolsFn fn_;
 
  public:
@@ -423,8 +454,6 @@ class LazyFunctionMenuSwitchBooleanOutputs : public LazyFunction {
       : enum_def_(node_storage(node).enum_definition), fn_(enum_def_)
   {
     debug_name_ = node.name;
-    const NodeMenuSwitch &storage = node_storage(node);
-    can_be_field_ = socket_type_supports_fields(storage.data_type);
 
     MutableSpan<int> lf_index_by_bsocket = lf_graph_info.mapping.lf_index_by_bsocket;
     lf_index_by_bsocket[node.input_socket(0).index_in_tree()] = inputs_.append_and_get_index_as(
@@ -657,7 +686,6 @@ static void register_node()
   ntype.initfunc = node_init;
   bke::node_type_storage(ntype, "NodeMenuSwitch", node_free_storage, node_copy_storage);
   ntype.gather_link_search_ops = node_gather_link_searches;
-  ntype.draw_buttons = node_layout;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.register_operators = node_operators;
   ntype.insert_link = node_insert_link;

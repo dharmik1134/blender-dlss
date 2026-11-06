@@ -143,11 +143,6 @@ static void node_declare(NodeDeclarationBuilder &b)
       .custom_draw(socket_items::ui::draw_extend_socket_fn<IndexSwitchItemsAccessor>());
 }
 
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
 static void node_layout_ex(ui::Layout &layout, bContext *C, PointerRNA *ptr)
 {
   layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
@@ -301,8 +296,6 @@ class IndexSwitchFunction : public mf::MultiFunction {
 class LazyFunctionForIndexSwitchNode : public LazyFunction {
  private:
   const bNode &node_;
-  bool can_be_field_ = false;
-  const CPPType *field_base_type_;
 
  public:
   LazyFunctionForIndexSwitchNode(const bNode &node,
@@ -310,14 +303,11 @@ class LazyFunctionForIndexSwitchNode : public LazyFunction {
       : node_(node)
   {
     const NodeIndexSwitch &storage = node_storage(node);
-    const eNodeSocketDatatype data_type = storage.data_type;
     const bNodeSocket &index_socket = node.input_socket(0);
     const bNodeSocket &output_socket = node.output_socket(0);
     const CPPType &cpp_type = CPPType::get<SocketValueVariant>();
 
     debug_name_ = node.name;
-    can_be_field_ = socket_type_supports_fields(data_type);
-    field_base_type_ = output_socket.typeinfo->base_cpp_type;
 
     MutableSpan<int> lf_index_by_bsocket = lf_graph_info.mapping.lf_index_by_bsocket;
 
@@ -336,11 +326,62 @@ class LazyFunctionForIndexSwitchNode : public LazyFunction {
   void execute_impl(lf::Params &params, const lf::Context & /*context*/) const override
   {
     SocketValueVariant index_variant = params.get_input<SocketValueVariant>(0);
-    if (index_variant.is_context_dependent_field() && can_be_field_) {
-      this->execute_field(index_variant.ensure_type<Field<int>>(), params);
+    if (!index_variant.is_context_dependent_field()) {
+      this->execute_single(index_variant.ensure_type<int>(), params);
+      return;
+    }
+
+    const int values_num = this->values_num();
+    if (values_num == 0) {
+      set_default_remaining_node_outputs(params, node_);
+      return;
+    }
+
+    /* First only evaluate the input that is forwarded if the values can't be switched by a field.
+     * The other inputs are only necessary if this one can be switched by a field. */
+    const int single_index = index_variant.copy_as<int>();
+    const bool single_index_is_valid = IndexRange(values_num).contains(single_index);
+    /* If the index is invalid, still check the first input to know if the others are needed. */
+    const int first_index = single_index_is_valid ? single_index : 0;
+    auto *first_value = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
+        value_inputs_start + first_index);
+    if (first_value == nullptr) {
+      /* Try again when the value is available. */
+      return;
+    }
+    if (!may_be_switched_by_field(*first_value)) {
+      for (const int i : IndexRange(values_num)) {
+        if (i != first_index) {
+          params.set_input_unused(value_inputs_start + i);
+        }
+      }
+      if (single_index_is_valid) {
+        params.set_output(0, std::move(*first_value));
+      }
+      else {
+        set_default_remaining_node_outputs(params, node_);
+      }
+      return;
+    }
+
+    Array<SocketValueVariant *, 8> input_values(values_num);
+    for (const int i : IndexRange(values_num)) {
+      input_values[i] = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
+          value_inputs_start + i);
+    }
+    if (input_values.as_span().contains(nullptr)) {
+      /* Try again when inputs are available. */
+      return;
+    }
+    if (const CPPType *base_type = get_field_switch_base_type(input_values.as_span())) {
+      this->execute_field(index_variant.extract<Field<int>>(), input_values, *base_type, params);
+      return;
+    }
+    if (single_index_is_valid) {
+      params.set_output(0, std::move(*input_values[single_index]));
     }
     else {
-      this->execute_single(index_variant.ensure_type<int>(), params);
+      set_default_remaining_node_outputs(params, node_);
     }
   }
 
@@ -376,26 +417,18 @@ class LazyFunctionForIndexSwitchNode : public LazyFunction {
     params.output_set(0);
   }
 
-  void execute_field(Field<int> index, lf::Params &params) const
+  void execute_field(Field<int> index,
+                     const Span<SocketValueVariant *> input_values,
+                     const CPPType &base_type,
+                     lf::Params &params) const
   {
-    const int values_num = this->values_num();
-    Array<SocketValueVariant *, 8> input_values(values_num);
-    for (const int i : IndexRange(values_num)) {
-      input_values[i] = params.try_get_input_data_ptr_or_request<SocketValueVariant>(
-          value_inputs_start + i);
-    }
-    if (input_values.as_span().contains(nullptr)) {
-      /* Try again when inputs are available. */
-      return;
-    }
-
     Vector<GField> input_fields({std::move(index)});
-    for (const int i : IndexRange(values_num)) {
-      input_fields.append(input_values[i]->extract<GField>());
+    for (SocketValueVariant *value : input_values) {
+      input_fields.append(extract_field_switch_value(*value, base_type));
     }
 
     std::unique_ptr<mf::MultiFunction> switch_fn = std::make_unique<IndexSwitchFunction>(
-        *field_base_type_, values_num);
+        base_type, input_values.size());
     GField output_field(FieldOperation::from(std::move(switch_fn), std::move(input_fields)));
 
     void *output_ptr = params.get_output_data_ptr(0);
@@ -522,7 +555,6 @@ static void register_node()
   ntype.insert_link = node_insert_link;
   bke::node_type_storage(ntype, "NodeIndexSwitch", node_free_storage, node_copy_storage);
   ntype.gather_link_search_ops = node_gather_link_searches;
-  ntype.draw_buttons = node_layout;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.register_operators = node_operators;
   ntype.ignore_inferred_input_socket_visibility = true;

@@ -28,22 +28,17 @@ static void node_declare(NodeDeclarationBuilder &b)
   }
 
   const NodeGeometryListGetItem &storage = node_storage(*node);
-  const eNodeSocketDatatype type = storage.socket_type;
   const bool is_auto_structure_type = storage.structure_type ==
                                       NodeSocketInterfaceStructureType::Auto;
 
-  auto &list = b.add_input(type, "List"_ustr).structure_type(StructureType::List).hide_value();
+  auto &list =
+      b.add_input<decl::Dynamic>("List"_ustr).structure_type(StructureType::List).hide_value();
   b.add_input<decl::Int>("Index"_ustr).min(0).structure_type(StructureType::Dynamic);
-  b.add_output(type, "Value"_ustr)
+  b.add_output<decl::Dynamic>("Value"_ustr)
       .propagate_all({list.index()})
       .propagate_references()
       .structure_type(is_auto_structure_type ? StructureType::Dynamic :
                                                StructureType(storage.structure_type));
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "socket_type", UI_ITEM_NONE, "", ICON_NONE);
 }
 
 static void node_layout_ex(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
@@ -88,7 +83,7 @@ static void node_gather_link_searches(GatherLinkSearchOpParams &params)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(
+  PropertyRNA *prop = RNA_def_node_enum(
       srna,
       "socket_type",
       "Socket Type",
@@ -106,6 +101,7 @@ static void node_rna(StructRNA *srna)
               return ntree_type->valid_socket_type(ntree_type, socket_type);
             });
       });
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
   RNA_def_node_enum(srna,
                     "structure_type",
                     "Structure Type",
@@ -227,7 +223,6 @@ static void node_register()
   ntype.ui_description = "Retrieve a value from a list";
   ntype.nclass = NODE_CLASS_CONVERTER;
   ntype.geometry_node_execute = node_geo_exec;
-  ntype.draw_buttons = node_layout;
   ntype.declare = node_declare;
   ntype.draw_buttons_ex = node_layout_ex;
   ntype.initfunc = node_init;

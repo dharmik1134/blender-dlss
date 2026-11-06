@@ -1617,13 +1617,11 @@ void RNA_def_property_ui_text(PropertyRNA *prop, const char *name, const char *d
   prop->description = description;
 }
 
-#ifndef RNA_RUNTIME
 void RNA_def_property_deprecated(PropertyRNA *prop,
                                  const char *note,
                                  const short version,
                                  const short removal_version)
 {
-  StructRNA *srna = DefRNA.laststruct;
   BLI_assert(prop->deprecated == nullptr);
   BLI_assert(note != nullptr);
   BLI_assert(version > 0);
@@ -1637,22 +1635,32 @@ void RNA_def_property_deprecated(PropertyRNA *prop,
   /* This message is to alert developers of deprecation
    * without breaking the build after a version bump. */
   if (removal_version <= BLENDER_VERSION) {
+#ifndef RNA_RUNTIME
+    const char *struct_identifier = DefRNA.laststruct->identifier.c_str();
+#else
+    /* #DefRNA.laststruct isn't reliably the property's owner at runtime. */
+    const char *struct_identifier = "(runtime)";
+#endif
     fprintf(stderr,
             "\nWARNING: \"%s.%s\" deprecation starting at %d.%d marks this property to be removed "
             "in the current Blender version!\n\n",
-            srna->identifier.c_str(),
+            struct_identifier,
             prop->identifier.c_str(),
             version / 100,
             version % 100);
   }
 
+#ifndef RNA_RUNTIME
   DeprecatedRNA *deprecated = static_cast<DeprecatedRNA *>(rna_calloc(sizeof(DeprecatedRNA)));
+#else
+  /* Freed in #RNA_def_property_free_pointers. */
+  DeprecatedRNA *deprecated = MEM_new<DeprecatedRNA>(__func__);
+#endif
   deprecated->note = note;
   deprecated->version = version;
   deprecated->removal_version = removal_version;
   prop->deprecated = deprecated;
 }
-#endif
 
 void RNA_def_property_ui_icon(PropertyRNA *prop, int icon, int consecutive)
 {
@@ -5067,6 +5075,11 @@ void RNA_def_property_free_pointers_set_py_data_callback(
 
 void RNA_def_property_free_pointers(PropertyRNA *prop)
 {
+  if (prop->flag_internal & PROP_INTERN_RUNTIME) {
+    /* Allocated by #RNA_def_property_deprecated at runtime, otherwise statically generated. */
+    MEM_SAFE_DELETE(prop->deprecated);
+  }
+
   if (prop->flag_internal & PROP_INTERN_FREE_POINTERS) {
     int a;
 
@@ -5082,9 +5095,6 @@ void RNA_def_property_free_pointers(PropertyRNA *prop)
     }
     if (prop->py_data) {
       MEM_delete_void(prop->py_data);
-    }
-    if (prop->deprecated) {
-      MEM_delete(prop->deprecated);
     }
 
     switch (prop->type) {

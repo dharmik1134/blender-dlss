@@ -8,13 +8,8 @@
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket.hh"
-#include "NOD_socket_search_link.hh"
 
 #include "RNA_enum_types.hh"
-
-#include "UI_interface.hh"
-#include "UI_interface_layout.hh"
-#include "UI_resources.hh"
 
 #ifdef WITH_OPENVDB
 #  include "BKE_volume_grid_fields.hh"
@@ -29,89 +24,16 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-
-  b.add_default_layout();
-
-  const bNodeTree *tree = b.tree_or_null();
-  const bNode *node = b.node_or_null();
-  if (!node || !tree) {
-    return;
-  }
-  const eNodeSocketDatatype data_type = eNodeSocketDatatype(node->custom1);
-
-  b.add_input(data_type, "Grid"_ustr).hide_value().structure_type(StructureType::Grid);
-  b.add_output(data_type, "Grid"_ustr)
+  b.add_input<decl::Dynamic>("Grid"_ustr).hide_value().structure_type(StructureType::Grid);
+  b.add_output<decl::Dynamic>("Grid"_ustr)
       .structure_type(StructureType::Grid)
       .align_with_previous()
       .propagate_references({1});
-
   b.add_input<decl::Bool>("Selection"_ustr)
       .default_value(true)
       .hide_value()
       .structure_type(StructureType::Field);
   b.add_input<decl::Bool>("Set Background Value"_ustr).default_value(true);
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.use_property_split_set(true);
-  layout.use_property_decorate_set(false);
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
-static std::optional<eNodeSocketDatatype> node_type_for_socket_type(const bNodeSocket &socket)
-{
-  switch (socket.type) {
-    case SOCK_FLOAT:
-      return SOCK_FLOAT;
-    case SOCK_BOOLEAN:
-      return SOCK_BOOLEAN;
-    case SOCK_INT:
-      return SOCK_INT;
-    case SOCK_VECTOR:
-    case SOCK_RGBA:
-      return SOCK_VECTOR;
-    default:
-      return std::nullopt;
-  }
-}
-
-static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
-{
-  const bNodeSocket &other_socket = params.other_socket();
-  const StructureType structure_type = other_socket.runtime->inferred_structure_type;
-  const eNodeSocketDatatype other_type = other_socket.type;
-
-  if (params.in_out() == SOCK_IN) {
-    if (ELEM(structure_type, StructureType::Grid, StructureType::Dynamic)) {
-      const std::optional<eNodeSocketDatatype> data_type = node_type_for_socket_type(other_socket);
-      if (data_type) {
-        params.add_item(IFACE_("Grid"), [data_type](LinkSearchOpParams &params) {
-          bNode &node = params.add_node("GeometryNodeGridDeactivateVoxels"_ustr);
-          node.custom1 = *data_type;
-          params.update_and_connect_available_socket(node, "Grid"_ustr);
-        });
-      }
-    }
-    if (params.node_tree().typeinfo->validate_link(other_type, SOCK_BOOLEAN)) {
-      params.add_item(IFACE_("Selection"), [](LinkSearchOpParams &params) {
-        bNode &node = params.add_node("GeometryNodeGridDeactivateVoxels"_ustr);
-        params.connect_available_socket(node, "Selection"_ustr);
-      });
-    }
-  }
-  else {
-    if (ELEM(structure_type, StructureType::Grid, StructureType::Dynamic)) {
-      const std::optional<eNodeSocketDatatype> data_type = node_type_for_socket_type(other_socket);
-      if (data_type) {
-        params.add_item(IFACE_("Grid"), [data_type](LinkSearchOpParams &params) {
-          bNode &node = params.add_node("GeometryNodeGridDeactivateVoxels"_ustr);
-          node.custom1 = *data_type;
-          params.update_and_connect_available_socket(node, "Grid"_ustr);
-        });
-      }
-    }
-  }
 }
 
 #ifdef WITH_OPENVDB
@@ -254,14 +176,15 @@ static void node_init(bNodeTree * /*tree*/, bNode *node)
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
-                    "data_type",
-                    "Data Type",
-                    "Node socket data type",
-                    rna_enum_node_socket_data_type_items,
-                    NOD_inline_enum_accessors(custom1),
-                    SOCK_FLOAT,
-                    grid_socket_type_items_filter_fn);
+  PropertyRNA *prop = RNA_def_node_enum(srna,
+                                        "data_type",
+                                        "Data Type",
+                                        "Node socket data type",
+                                        rna_enum_node_socket_data_type_items,
+                                        NOD_inline_enum_accessors(custom1),
+                                        SOCK_FLOAT,
+                                        grid_socket_type_items_filter_fn);
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
 }
 
 static void node_register()
@@ -274,8 +197,6 @@ static void node_register()
   ntype.nclass = NODE_CLASS_GEOMETRY;
   ntype.declare = node_declare;
   ntype.initfunc = node_init;
-  ntype.gather_link_search_ops = node_gather_link_search_ops;
-  ntype.draw_buttons = node_layout;
   ntype.default_width = bke::NodeWidth::_160;
   ntype.geometry_node_execute = node_geo_exec;
   blender::bke::node_register_type(ntype);

@@ -13,6 +13,7 @@
 #include "DNA_userdef_types.h"
 
 #include "BKE_node.hh"
+#include "BKE_type_conversions.hh"
 
 #include "NOD_rna_define.hh"
 #include "NOD_socket.hh"
@@ -118,6 +119,53 @@ void node_geo_exec_with_too_old_openvdb(GeoNodeExecParams &params)
 {
   params.set_default_remaining_outputs();
   params.error_message_add(NodeWarningType::Error, TIP_("Disabled, OpenVDB version is too old"));
+}
+
+const CPPType *get_field_switch_base_type(const Span<const SocketValueVariant *> values)
+{
+  const CPPType *base_type = nullptr;
+  for (const SocketValueVariant *value : values) {
+    const CPPType *value_type = value->base_type();
+    if (!value_type) {
+      continue;
+    }
+    if (!value->is_single() && !value->is_field()) {
+      /* Lists and grids can't be switched by a field. */
+      return nullptr;
+    }
+    if (!base_type) {
+      base_type = value_type;
+    }
+  }
+  if (!base_type) {
+    return nullptr;
+  }
+  const std::optional<eNodeSocketDatatype> socket_type =
+      bke::geo_nodes_base_cpp_type_to_socket_type(*base_type);
+  if (!socket_type || !socket_type_supports_fields(*socket_type)) {
+    return nullptr;
+  }
+  return base_type;
+}
+
+bool may_be_switched_by_field(const SocketValueVariant &value)
+{
+  return !value.base_type() || get_field_switch_base_type({&value}) != nullptr;
+}
+
+GField extract_field_switch_value(SocketValueVariant &value, const CPPType &base_type)
+{
+  if (value.base_type()) {
+    GField field = value.extract<GField>();
+    if (field.cpp_type() == base_type) {
+      return field;
+    }
+    const bke::DataTypeConversions &conversions = bke::get_implicit_type_conversions();
+    if (std::optional<GField> converted = conversions.try_convert(std::move(field), base_type)) {
+      return std::move(*converted);
+    }
+  }
+  return GField::from_constant(base_type, base_type.default_value());
 }
 
 }  // namespace nodes

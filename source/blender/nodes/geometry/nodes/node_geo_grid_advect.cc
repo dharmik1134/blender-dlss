@@ -98,19 +98,13 @@ static void node_declare(NodeDeclarationBuilder &b)
 {
   b.use_custom_socket_order();
   b.allow_any_socket_order();
-  b.add_default_layout();
-
-  const bNode *node = b.node_or_null();
-  if (!node) {
-    return;
-  }
-
-  const eNodeSocketDatatype data_type = eNodeSocketDatatype(node->custom1);
-  b.add_input(data_type, "Grid"_ustr)
+  b.add_input<decl::Dynamic>("Grid"_ustr)
       .hide_value()
       .structure_type(StructureType::Grid)
       .is_default_link_socket();
-  b.add_output(data_type, "Grid"_ustr).structure_type(StructureType::Grid).align_with_previous();
+  b.add_output<decl::Dynamic>("Grid"_ustr)
+      .structure_type(StructureType::Grid)
+      .align_with_previous();
   b.add_input<decl::Vector>("Velocity"_ustr).hide_value().structure_type(StructureType::Grid);
   b.add_input<decl::Float>("Time Step"_ustr)
       .subtype(PROP_TIME_ABSOLUTE)
@@ -126,54 +120,6 @@ static void node_declare(NodeDeclarationBuilder &b)
       .default_value(LimiterType::Clamp)
       .optional_label()
       .description("Limiting strategy to prevent numerical artifacts");
-}
-
-static void node_layout(ui::Layout &layout, bContext * /*C*/, PointerRNA *ptr)
-{
-  layout.prop(ptr, "data_type", UI_ITEM_NONE, "", ICON_NONE);
-}
-
-static std::optional<eNodeSocketDatatype> node_type_for_socket_type(const bNodeSocket &socket)
-{
-  switch (socket.type) {
-    case SOCK_FLOAT:
-      return SOCK_FLOAT;
-    case SOCK_INT:
-      return SOCK_INT;
-    case SOCK_VECTOR:
-    case SOCK_RGBA:
-      return SOCK_VECTOR;
-    default:
-      return std::nullopt;
-  }
-}
-
-static void node_gather_link_search_ops(GatherLinkSearchOpParams &params)
-{
-  const std::optional<eNodeSocketDatatype> data_type = node_type_for_socket_type(
-      params.other_socket());
-  if (!data_type) {
-    return;
-  }
-  if (params.in_out() == SOCK_IN) {
-    if (params.node_tree().typeinfo->validate_link(params.other_socket().type, SOCK_VECTOR)) {
-      params.add_item(IFACE_("Velocity"), [](LinkSearchOpParams &params) {
-        bNode &node = params.add_node("GeometryNodeGridAdvect"_ustr);
-        params.update_and_connect_available_socket(node, "Velocity"_ustr);
-      });
-    }
-    if (params.node_tree().typeinfo->validate_link(params.other_socket().type, SOCK_FLOAT)) {
-      params.add_item(IFACE_("Time Step"), [](LinkSearchOpParams &params) {
-        bNode &node = params.add_node("GeometryNodeGridAdvect"_ustr);
-        params.update_and_connect_available_socket(node, "Time Step"_ustr);
-      });
-    }
-  }
-  params.add_item(IFACE_("Grid"), [data_type](LinkSearchOpParams &params) {
-    bNode &node = params.add_node("GeometryNodeGridAdvect"_ustr);
-    node.custom1 = *data_type;
-    params.update_and_connect_available_socket(node, "Grid"_ustr);
-  });
 }
 
 #ifdef WITH_OPENVDB
@@ -307,14 +253,15 @@ static const EnumPropertyItem *advect_grid_socket_type_filter(bContext * /*C*/,
 
 static void node_rna(StructRNA *srna)
 {
-  RNA_def_node_enum(srna,
-                    "data_type",
-                    "Data Type",
-                    "Node socket data type",
-                    rna_enum_node_socket_data_type_items,
-                    NOD_inline_enum_accessors(custom1),
-                    SOCK_FLOAT,
-                    advect_grid_socket_type_filter);
+  PropertyRNA *prop = RNA_def_node_enum(srna,
+                                        "data_type",
+                                        "Data Type",
+                                        "Node socket data type",
+                                        rna_enum_node_socket_data_type_items,
+                                        NOD_inline_enum_accessors(custom1),
+                                        SOCK_FLOAT,
+                                        advect_grid_socket_type_filter);
+  RNA_def_property_deprecated(prop, "Replaced by dynamic type", 504, 600);
 }
 
 static const bNodeSocket *node_internally_linked_input(const bNodeTree & /*tree*/,
@@ -334,9 +281,7 @@ static void node_register()
       "integration schemes for different accuracy and performance trade-offs";
   ntype.nclass = NODE_CLASS_GEOMETRY;
   ntype.declare = node_declare;
-  ntype.draw_buttons = node_layout;
   ntype.initfunc = node_init;
-  ntype.gather_link_search_ops = node_gather_link_search_ops;
   ntype.internally_linked_input = node_internally_linked_input;
   ntype.geometry_node_execute = node_geo_exec;
   bke::node_register_type(ntype);
