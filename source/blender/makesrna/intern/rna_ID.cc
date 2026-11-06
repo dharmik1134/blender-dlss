@@ -1959,9 +1959,8 @@ static void rna_IDProperty_length_set(PointerRNA *ptr, int value)
   IDProperty *prop = static_cast<IDProperty *>(ptr->data);
   if (prop->type == IDP_ARRAY) {
     IDP_ResizeArray(prop, value);
-    eIDPropertyUIDataType type = IDP_ui_data_type(prop);
     /* To resize the `default_array`. */
-    prop->ui_data = IDP_TryConvertUIData(prop, type, type);
+    IDP_ResizeDefaultArray(prop);
   }
   WM_main_add_notifier(NC_OBJECT | ND_DRAW, nullptr);
 }

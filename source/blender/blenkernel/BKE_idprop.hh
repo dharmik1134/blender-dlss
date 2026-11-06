@@ -473,6 +473,11 @@ void IDP_TryConvertProperty(IDProperty *prop,
                             const char type,
                             const char sub_type);
 
+/**
+ * Resize the default array in UI data
+ */
+void IDP_ResizeDefaultArray(IDProperty *prop);
+
 namespace bke::idprop {
 
 /**
