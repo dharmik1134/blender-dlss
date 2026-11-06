@@ -47,11 +47,10 @@ class NODE_OT_reset_selected(Operator):
         return node.bl_idname not in cls.node_ignore
 
     def execute(self, context):
-        node_selected = context.selected_nodes
         active_node = context.active_node
-
         tree = context.space_data.edit_tree
-        valid_nodes, invalid_nodes = partition(node_selected, self.is_valid_node)
+
+        valid_nodes, invalid_nodes = partition(context.selected_nodes, self.is_valid_node)
 
         # Check if valid nodes in selection
         if len(valid_nodes) < 1:
