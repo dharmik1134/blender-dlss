@@ -48,10 +48,7 @@ class NODE_OT_reset_selected(Operator):
 
     def execute(self, context):
         node_selected = context.selected_nodes
-        active_node_name = None
-
-        if active_node := context.active_node:
-            active_node_name = active_node.name if active_node.select else None
+        active_node = context.active_node
 
         tree = context.space_data.edit_tree
         valid_nodes, invalid_nodes = partition(node_selected, self.is_valid_node)
@@ -73,6 +70,9 @@ class NODE_OT_reset_selected(Operator):
         for node in valid_nodes:
             new_node = tree.nodes.new(node.bl_idname)
 
+            if node == active_node:
+               tree.nodes.active = node
+
             transfer_links(tree, node, new_node)
             for prop in props_to_copy:
                 setattr(new_node, prop, getattr(node, prop))
@@ -82,9 +82,6 @@ class NODE_OT_reset_selected(Operator):
             new_node.name = node_name
 
             success_names.append(new_node.name)
-
-        if active_node_name is not None:
-            tree.nodes.active = tree.nodes[active_node_name]
 
         message = rpt_("Successfully reset {}").format(", ".join(success_names))
         self.report({'INFO'}, message)
