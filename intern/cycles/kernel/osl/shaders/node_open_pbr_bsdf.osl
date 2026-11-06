@@ -55,13 +55,13 @@ struct Specular {
   color tint;
 };
 
-/* OpenPBR Surface Specification v1.1.1, Eq. (11). */
+/* OpenPBR Surface Specification v1.1, Eq. (11). */
 closure color layer(closure color top, closure color base, float weight)
 {
   return layer(weight * top, base);
 }
 
-/* Anisotropic roughness. OpenPBR Surface Specification v1.1.1, Eq. (21). */
+/* Anisotropic roughness. OpenPBR Surface Specification v1.1, Eq. (21). */
 vector2 openpbr_anisotropic_roughness(float roughness, float anisotropy)
 {
   float roughness_sq = sqr(roughness);
@@ -80,13 +80,13 @@ float openpbr_specular_ior(float ior, float weight, float coat_weight, float coa
   float specular_ior = ior;
   if (coat_weight > CLOSURE_WEIGHT_CUTOFF) {
     /* Fixing the ratio to compensate for total internal reflections (TIR),
-     * OpenPBR Surface Specification v1.1.1, Eq. (74) */
+     * OpenPBR Surface Specification v1.1, Eq. (74) */
     float tir_fixed_ratio = (coat_ior > specular_ior) ? (coat_ior / specular_ior) :
                                                         (specular_ior / coat_ior);
 
     /* TODO(OpenPBR): we assume that the ambient ior is 1.0. */
     float ambient_ior = 1.0;
-    /* OpenPBR Surface Specification v1.1.1, Eq. (60) */
+    /* OpenPBR Surface Specification v1.1, Eq. (60) */
     specular_ior = mix(specular_ior / ambient_ior, tir_fixed_ratio, coat_weight);
   }
 
@@ -102,7 +102,7 @@ vector2 openpbr_specular_roughness(float roughness, float anisotropy, Coat coat)
 {
   float specular_roughness = roughness;
   if ((coat.weight > CLOSURE_WEIGHT_CUTOFF) && (coat.roughness > 0.0)) {
-    /* Coat roughening, OpenPBR Surface specification v1.1.1, Eq. (73). */
+    /* Coat roughening, OpenPBR Surface specification v1.1, Eq. (73). */
     float min_coated_roughness = min(
         1.0, pow(sqr(sqr(specular_roughness)) + 2.0 * sqr(sqr(coat.roughness)), 0.25));
     specular_roughness = mix(specular_roughness, min_coated_roughness, coat.weight);
@@ -111,7 +111,7 @@ vector2 openpbr_specular_roughness(float roughness, float anisotropy, Coat coat)
   return openpbr_anisotropic_roughness(specular_roughness, anisotropy);
 }
 
-/* Diffuse. OpenPBR Surface Specification v1.1.1, Section 3.2.2. */
+/* Diffuse. OpenPBR Surface Specification v1.1, Section 3.2.2. */
 BSDF_T openpbr_diffuse(color weighted_base_color, float roughness, normal N)
 {
   if (roughness > CLOSURE_WEIGHT_CUTOFF) {
@@ -120,7 +120,7 @@ BSDF_T openpbr_diffuse(color weighted_base_color, float roughness, normal N)
   return weighted_base_color * diffuse(N);
 }
 
-/* Gloss. OpenPBR Surface Specification v1.1.1, Section 3.2. */
+/* Gloss. OpenPBR Surface Specification v1.1, Section 3.2. */
 BSDF_T openpbr_gloss(color specular_color,
                      vector2 roughness,
                      float specular_ior,
@@ -150,7 +150,7 @@ BSDF_T openpbr_gloss(color specular_color,
   return mix(F_dielectric, F_dielectric_film, thin_film.weight);
 }
 
-/* Metal. OpenPBR Surface Specification v1.1.1, Section 3.2.1. */
+/* Metal. OpenPBR Surface Specification v1.1, Section 3.2.1. */
 BSDF_T openpbr_metal(color weighted_base_color,
                      float specular_weight,
                      color specular_color,
@@ -180,12 +180,12 @@ BSDF_T openpbr_metal(color weighted_base_color,
 BSDF_T openpbr_subsurface(Subsurface sss, int thin_walled, float roughness, normal N)
 {
   if (thin_walled) {
-    /* OpenPBR Surface Specification v1.1.1, Section 3.9. */
+    /* OpenPBR Surface Specification v1.1, Section 3.9. */
     return sss.tint * thin_subsurface(N, vector(0.0), sss.tint, sss.anisotropy, roughness);
   }
 
   /* FIXME(OpenPBR): subsurface seems different than SVM, according to Sebastian's test. */
-  /* OpenPBR Surface Specification v1.1.1, Section 3.2.3. */
+  /* OpenPBR Surface Specification v1.1, Section 3.2.3. */
 #if OSL_VERSION >= 11401
   return subsurface_bssrdf(N, sss.tint, sss.radius, sss.anisotropy);
 #else
@@ -205,7 +205,7 @@ BSDF_T openpbr_translucent(color reflection_color,
 {
   /* TODO(OpenPBR): anisotropic roughness. */
   if (thin_walled) {
-    /* OpenPBR Surface Specification v1.1.1, Section 3.9. */
+    /* OpenPBR Surface Specification v1.1, Section 3.9. */
     BSDF_T ThinGlass = thin_glass(
         N, reflection_color, transmission.tint, ior, roughness.x, 0.0, 1.0, 1);
     BSDF_T ThinGlass_film = thin_glass(N,
@@ -248,7 +248,7 @@ BSDF_T openpbr_translucent(color reflection_color,
                                       thin_film.ior);
   BSDF_T Glass = mix(Glass_no_film, Glass_film, thin_film.weight);
   if (transmission.depth > 0.0) {
-    /* OpenPBR Surface Specification v1.1.1, Eq. (50-53). */
+    /* OpenPBR Surface Specification v1.1, Eq. (50-53). */
     color sigma_s = transmission.scatter / transmission.depth;
     color sigma_t = -log(transmission.tint) / transmission.depth;
     float sigma_a_min = reduce_min(sigma_t - sigma_s);
@@ -334,7 +334,7 @@ shader node_open_pbr_spec_bsdf(float BaseWeight = 1.0,
                                normal GeometryCoatTangent = normalize(dPdu),
                                output closure color BSDF = 0)
 {
-  /* Clamp parameters. OpenPBR Surface Specification v1.1.1, Section 5. */
+  /* Clamp parameters. OpenPBR Surface Specification v1.1, Section 5. */
   /* Base. */
   float base_weight = saturate(BaseWeight);
   color base_color = saturate(BaseColor);
@@ -418,7 +418,7 @@ shader node_open_pbr_spec_bsdf(float BaseWeight = 1.0,
   BSDF_T S_emission = uniform_edf(emission_luminance * emission_color);
   BSDF_T S_fuzz = openpbr_fuzz(coat.weight, coat.N, fuzz_color, fuzz_roughness, GeometryNormal);
 
-  /* Final material composition. OpenPBR Surface Specification v1.1.1, Section 3. */
+  /* Final material composition. OpenPBR Surface Specification v1.1, Section 3. */
   BSDF_T M_opaque_base = layer(S_gloss, mix(S_subsurface, S_diffuse, 1.0 - sss.weight));
   BSDF_T M_dielectric_base = mix(M_opaque_base, S_translucent_base, transmission.weight);
   BSDF_T M_base_substrate = mix(S_metal, M_dielectric_base, 1.0 - base_metalness) + S_emission;

@@ -11,13 +11,13 @@ float openpbr_specular_ior(const Specular specular, const Coat coat)
   float specular_ior = specular.ior;
   if (coat.weight > 0.0f) {
     /* Fixing the ratio to compensate for total internal reflections (TIR).
-     * OpenPBR Surface specification v1.1.1, Eq. (74) */
+     * OpenPBR Surface specification v1.1, Eq. (74) */
     const float tir_fixed_ratio = (coat.ior > specular_ior) ? (coat.ior / specular_ior) :
                                                               (specular_ior / coat.ior);
 
     /* TODO(OpenPBR): we assume that the ambient ior is 1.0. */
     const float ambient_ior = 1.0f;
-    /* OpenPBR Surface specification v1.1.1, Eq. (60) */
+    /* OpenPBR Surface specification v1.1, Eq. (60) */
     specular_ior = mix(specular_ior / ambient_ior, tir_fixed_ratio, coat.weight);
   }
 

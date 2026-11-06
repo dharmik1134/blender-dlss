@@ -185,7 +185,7 @@ principled_bsdf_emission(KernelGlobals kg,
 }
 
 /* Modulate the IOR so that the reflectivity at normal incidence is scaled by `weight`.
- * OpenPBR Surface specification v1.1.1, Eq. (25,26).  */
+ * OpenPBR Surface specification v1.1, Eq. (25,26).  */
 ccl_device_inline float openpbr_modulate_ior(const float ior, const float weight)
 {
   if (weight == 1.0f) {
@@ -261,7 +261,7 @@ ccl_device_inline float2 openpbr_specular_roughness(const ccl_global SVMNodeOpen
   float specular_roughness = saturatef(stack_load(stack, data.specular_roughness));
 
   if ((coat_weight > CLOSURE_WEIGHT_CUTOFF) && (coat_roughness > 0.0f)) {
-    /* Coat roughening, OpenPBR Surface specification v1.1.1, Eq. (73). */
+    /* Coat roughening, OpenPBR Surface specification v1.1, Eq. (73). */
     const float min_coated_roughness = min(
         1.0f, powf(sqr(sqr(specular_roughness)) + 2.0f * sqr(sqr(coat_roughness)), 0.25f));
     specular_roughness = mix(specular_roughness, min_coated_roughness, coat_weight);
@@ -289,13 +289,13 @@ ccl_device_inline float openpbr_specular_ior(const ccl_global SVMNodeOpenPBRBsdf
    * when coming from the inside of the object. */
   if (coat_weight > CLOSURE_WEIGHT_CUTOFF) {
     /* Fixing the ratio to compensate for total internal reflections (TIR).
-     * OpenPBR Surface specification v1.1.1, Eq. (74) */
+     * OpenPBR Surface specification v1.1, Eq. (74) */
     const float tir_fixed_ratio = (coat_ior > specular_ior) ? (coat_ior / specular_ior) :
                                                               (specular_ior / coat_ior);
 
     /* TODO(OpenPBR): we assume that the ambient ior is 1.0. */
     const float ambient_ior = 1.0f;
-    /* OpenPBR Surface specification v1.1.1, Eq. (60) */
+    /* OpenPBR Surface specification v1.1, Eq. (60) */
     specular_ior = mix(specular_ior / ambient_ior, tir_fixed_ratio, coat_weight);
   }
 
@@ -339,7 +339,7 @@ ccl_device_inline Spectrum openpbr_bsdf_emission(KernelGlobals kg,
     const Spectrum closure_weight = fuzz_weight * weight * fuzz_tint;
 
     /* TODO: need to validate if we use the correct sheen/fuzz model as descibed in the OpenPBR
-     * v 1.1.1 spec. */
+     * v1.1 spec. */
     const Spectrum albedo = bsdf_sheen_setup(kg, sd, closure_weight, fuzz_N, fuzz_roughness);
 
     /* Attenuate lower layers */
@@ -774,7 +774,7 @@ ccl_device
       /* Metallic component */
       if (base_metalness > CLOSURE_WEIGHT_CUTOFF) {
         if (reflective_caustics) {
-          /* NOTE: OpenPBR v1.1.1 mentioned that specular_weight can go above 1 for modulating the
+          /* NOTE: OpenPBR v1.1 mentioned that specular_weight can go above 1 for modulating the
            * IOR, but it was not clear enough about the metal case. v1.2 explicitly said that this
            * also applies to metal, but it's not very practical, so just clamp for now. */
           ccl_private MicrofacetBsdf *bsdf = (ccl_private MicrofacetBsdf *)bsdf_alloc(

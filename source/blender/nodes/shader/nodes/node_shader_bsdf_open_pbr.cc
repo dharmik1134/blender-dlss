@@ -510,7 +510,7 @@ void register_node_type_sh_bsdf_open_pbr()
 
   sh_node_type_base(&ntype, "ShaderNodeBsdfOpenPBR"_ustr, SH_NODE_BSDF_OPEN_PBR);
   ntype.ui_name = "OpenPBR";
-  ntype.ui_description = "OpenPBR Ueber-Shader material model (based on rev. 1.1.1).";
+  ntype.ui_description = "OpenPBR Ueber-Shader material model (based on rev. 1.1.2).";
   ntype.enum_name_legacy = "BSDF_OPEN_PBR";
   ntype.nclass = NODE_CLASS_SHADER;
   ntype.declare = file_ns::node_declare;
