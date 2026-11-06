@@ -51,24 +51,6 @@ bool region_has_blocks(const ARegion *region);
  * \a r_corners is ordered bottom-left, bottom-right, top-right, top-left (1 = rounded). */
 bool region_popup_mask(const ARegion *region, rcti *r_rect, float r_corners[4], float *r_radius);
 
-/**
- * Template generating a freeing callback matching the #uiButArgNFree signature, for data created
- * with #MEM_new.
- */
-template<typename T> void but_func_argN_free(void *argN)
-{
-  MEM_delete(static_cast<T *>(argN));
-}
-
-/**
- * Template generating a copying callback matching the #uiButArgNCopy signature, for data created
- * with #MEM_new.
- */
-template<typename T> void *but_func_argN_copy(const void *argN)
-{
-  return MEM_new<T>(__func__, *static_cast<const T *>(argN));
-}
-
 class AbstractGridView;
 class AbstractTreeView;
 class DropTargetInterface;

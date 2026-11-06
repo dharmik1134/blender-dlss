@@ -4253,36 +4253,6 @@ static void reroute_node_draw(const bContext &C,
   block_draw(&C, &block);
 }
 
-/* Draws one node (frames are drawn earlier: node_draw_zones_and_frames()). */
-static void node_draw_impl(const bContext &C,
-                           TreeDrawContext &tree_draw_ctx,
-                           ARegion &region,
-                           const SpaceNode &snode,
-                           bNodeTree &ntree,
-                           bNode &node,
-                           ui::Block &block)
-{
-  if (node.is_frame()) {
-    /* Should have been drawn before already. */
-    BLI_assert_unreachable();
-  }
-  else if (node.is_type("NodeComment"_ustr)) {
-    node_draw_comment(C, tree_draw_ctx, region, node, block);
-  }
-  else if (node.is_reroute()) {
-    reroute_node_draw(C, tree_draw_ctx, region, snode, ntree, node, block);
-  }
-  else {
-    const View2D &v2d = region.v2d;
-    if (node.flag & NODE_COLLAPSED) {
-      node_draw_collapsed(C, tree_draw_ctx, v2d, snode, ntree, node, block);
-    }
-    else {
-      node_draw_basis(C, tree_draw_ctx, v2d, snode, ntree, node, block); // !!!
-    }
-  }
-}
-
 static void node_draw_comment(const bContext &C,
                               TreeDrawContext &tree_draw_ctx,
                               ARegion &region,
@@ -4336,6 +4306,36 @@ static void node_draw_comment(const bContext &C,
       ui::theme::get_color_shade_alpha_4fv(TH_SELECT, 0, -40, outline_color);
     }
     ui::draw_roundbox_4fv(&rct, false, BASIS_RAD, outline_color);
+  }
+}
+
+/* Draws one node (frames are drawn earlier: node_draw_zones_and_frames()). */
+static void node_draw_impl(const bContext &C,
+                           TreeDrawContext &tree_draw_ctx,
+                           ARegion &region,
+                           const SpaceNode &snode,
+                           bNodeTree &ntree,
+                           bNode &node,
+                           ui::Block &block)
+{
+  if (node.is_frame()) {
+    /* Should have been drawn before already. */
+    BLI_assert_unreachable();
+  }
+  else if (node.is_type("NodeComment"_ustr)) {
+    node_draw_comment(C, tree_draw_ctx, region, node, block);
+  }
+  else if (node.is_reroute()) {
+    reroute_node_draw(C, tree_draw_ctx, region, snode, ntree, node, block);
+  }
+  else {
+    const View2D &v2d = region.v2d;
+    if (node.flag & NODE_COLLAPSED) {
+      node_draw_collapsed(C, tree_draw_ctx, v2d, snode, ntree, node, block);
+    }
+    else {
+      node_draw_basis(C, tree_draw_ctx, v2d, snode, ntree, node, block); // !!!
+    }
   }
 }
 

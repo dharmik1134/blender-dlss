@@ -20,10 +20,7 @@ float3 liquidGlassTap(float2 uv)
 {
   /* Sample the same Kawase chain (blur_tx is cache.level[0]);
    * So, the blur algorithm (Kawase) is shared at a texture level. */
-
   return texture(blur_tx, clamp(uv, blur_clamp.xy, blur_clamp.zw)).rgb;
-  // /* Kawase green tap: clamped for saftey. */
-  // return texture(blur_tx, clamp(uv, blur_clamp.xy, blur_clamp.zw)).g;
 }
 
 /* 2D Rotation. */
