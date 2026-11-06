@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
 "PO-Revision-Date: 2026-09-15 16:12+0000\n"
 "Last-Translator: Isaac Gicheha <shwaky3@gmail.com>\n"
 "Language-Team: Swahili <https://translate.blender.org/projects/blender-ui/ui/sw/>\n"
@@ -28214,12 +28214,12 @@ msgid "Show/Hide"
 msgstr "Onyesha/Ficha"
 
 
-msgid "Clean Up"
-msgstr "Safisha"
-
-
 msgid "Metaball"
 msgstr "Mpira wa miguu"
+
+
+msgid "Clean Up"
+msgstr "Safisha"
 
 
 msgid "Pivot Point"
@@ -28238,6 +28238,10 @@ msgid "Utilities"
 msgstr "Huduma"
 
 
+msgid "Mirror"
+msgstr "Kioo"
+
+
 msgid "Read"
 msgstr "Soma"
 
@@ -28246,8 +28250,8 @@ msgid "Sample"
 msgstr "Mfano"
 
 
-msgid "Mirror"
-msgstr "Kioo"
+msgid "Navigation"
+msgstr "Urambazaji"
 
 
 msgid "Write"
@@ -28258,16 +28262,12 @@ msgid "Primitives"
 msgstr "Watu wa kwanza"
 
 
-msgid "Navigation"
-msgstr "Urambazaji"
+msgid "Select Linked"
+msgstr "Chagua Imeunganishwa"
 
 
 msgid "Instances"
 msgstr "Matukio"
-
-
-msgid "Select Linked"
-msgstr "Chagua Imeunganishwa"
 
 
 msgid "Import"
@@ -28294,16 +28294,16 @@ msgid "Asset"
 msgstr "Mali"
 
 
+msgid "Bone Collections"
+msgstr "Mikusanyo ya Mifupa"
+
+
 msgid "Linked"
 msgstr "Imeunganishwa"
 
 
 msgid "Layout"
 msgstr "Mpangilio"
-
-
-msgid "Bone Collections"
-msgstr "Mikusanyo ya Mifupa"
 
 
 msgid "Adjust"
@@ -28314,12 +28314,12 @@ msgid "Keying"
 msgstr "Kuweka"
 
 
-msgid "Tracking"
-msgstr "Kufuatilia"
-
-
 msgid "Merge"
 msgstr "Unganisha"
+
+
+msgid "Tracking"
+msgstr "Kufuatilia"
 
 
 msgid "Keyframe Insert Pie"
@@ -42219,15 +42219,6 @@ msgid "Export Keying Set..."
 msgstr "Hamisha Ufunguo wa Seti..."
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "Sasisha f-curves/viendeshi vinavyoathiri vizuizi vya Kubadilisha (itumie na faili kutoka 2.70 na mapema)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Sasisha Vizuizi vya Mabadiliko ya Uhuishaji"
-
-
 msgid "Remove all bone collections that have neither bones nor children. This is done recursively, so bone collections that only have unused children are also removed"
 msgstr "Ondoa mikusanyo yote ya mifupa ambayo haina mifupa wala watoto."
 
@@ -43172,11 +43163,6 @@ msgstr "Pakia na utumie faili ya mandhari ya Blender XML"
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Sakinisha Mandhari..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Ongeza Maktaba ya Mali"
 
 
 msgid "Add an Integrator Preset"
@@ -45187,18 +45173,6 @@ msgstr "Weka Fremu ya Kuanza"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "Weka fremu ya sasa kama hakikisho au fremu ya kuanza kwa tukio"
-
-
-msgid "Convert to Radians"
-msgstr "Geuza kuwa Radiani"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr ""
-"Badilisha f-curves/viendeshi vinavyoathiri mizunguko kuwa radiani.\n"
-"Onyo: Tumia hii mara moja pekee"
 
 
 msgctxt "Operator"
@@ -63511,6 +63485,11 @@ msgstr "Jina la moduli la programu jalizi ya kuondoa"
 
 msgid "Remove existing template with the same ID"
 msgstr "Ondoa kiolezo kilichopo na kitambulisho sawa"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Ongeza Maktaba ya Mali"
 
 
 msgid "Add a directory to be used by the Asset Browser as source of assets"
@@ -104742,10 +104721,6 @@ msgid "No active item to rename"
 msgstr "Hakuna kipengee kinachotumika cha kubadilisha jina"
 
 
-msgid "No selected data-blocks to copy"
-msgstr "Hakuna vizuizi vya data vilivyochaguliwa vya kunakili"
-
-
 msgid "Operation requires an active keying set"
 msgstr "Uendeshaji unahitaji seti ya vitufe inayotumika"
 
@@ -104912,6 +104887,10 @@ msgstr "(tupu)"
 
 msgid "Strip None"
 msgstr "Ondoa Hakuna"
+
+
+msgid "There is no asset library to remove"
+msgstr "Hakuna maktaba ya kipengee ya kuondoa"
 
 
 msgid "Add a color strip to the sequencer"
@@ -105212,10 +105191,6 @@ msgstr "Kujiondoa hakuwezekani kutoka kwa usakinishaji wa Duka la Microsoft"
 
 msgid "File association unregistered"
 msgstr "Muungano wa faili haujasajiliwa"
-
-
-msgid "There is no asset library to remove"
-msgstr "Hakuna maktaba ya kipengee ya kuondoa"
 
 
 msgid "There is no extension repository to remove"
