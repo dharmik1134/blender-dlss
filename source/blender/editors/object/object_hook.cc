@@ -155,6 +155,7 @@ static void select_editbmesh_hook(Object *ob, HookModifierData *hmd)
   }
 
   EDBM_select_flush_from_verts(bm, em->selectmode, true);
+  EDBM_uvselect_clear(bm);
 }
 
 static int return_editlattice_indexar(Lattice *editlatt,

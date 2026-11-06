@@ -2714,6 +2714,8 @@ static wmOperatorStatus edbm_faces_select_interior_exec(bContext *C, wmOperator 
       continue;
     }
 
+    EDBM_uvselect_clear(bm);
+
     DEG_id_tag_update(obedit->data, ID_RECALC_SELECT);
     WM_event_add_notifier(C, NC_GEOM | ND_SELECT, obedit->data);
   }
