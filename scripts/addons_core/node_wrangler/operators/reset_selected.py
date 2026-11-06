@@ -49,6 +49,7 @@ class NODE_OT_reset_selected(Operator):
     def execute(self, context):
         active_node = context.active_node
         tree = context.space_data.edit_tree
+        props_to_copy = ("location", "height", "width", "select", "location_absolute", "parent")
 
         valid_nodes, invalid_nodes = partition(context.selected_nodes, self.is_valid_node)
 
@@ -61,8 +62,6 @@ class NODE_OT_reset_selected(Operator):
         if invalid_nodes:
             message = rpt_("Ignored {}").format(", ".join(n.name for n in invalid_nodes))
             self.report({'INFO'}, message)
-
-        props_to_copy = ("location", "height", "width", "select", "location_absolute", "parent")
 
         # Run through all valid nodes
         for node in valid_nodes:
