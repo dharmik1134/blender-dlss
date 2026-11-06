@@ -761,6 +761,7 @@ class Context : public compositor::Context {
     /* Reset log before evaluation. */
     this->get_scene().runtime->compositor.nodes_evaluation_log =
         std::make_unique<nodes::eval_log::NodesEvalLog>();
+    viewer_was_written_ = false;
 
     compositor::SceneCompositorEffectsOperation operation =
         compositor::SceneCompositorEffectsOperation(*this);
@@ -776,7 +777,9 @@ class Context : public compositor::Context {
        * a repeat zone whose iterations is zero and thus didn't run. */
       if (this->viewer_compute_context() && needs_viewer_output && !viewer_was_written_) {
         Image *image = BKE_image_ensure_viewer(G.main, IMA_TYPE_COMPOSITE, "Viewer Node");
+        BLI_thread_lock(LOCK_DRAW_IMAGE);
         BKE_image_free_buffers(image);
+        BLI_thread_unlock(LOCK_DRAW_IMAGE);
       }
     });
 
