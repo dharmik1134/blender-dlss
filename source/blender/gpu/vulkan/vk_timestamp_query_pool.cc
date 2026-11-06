@@ -39,8 +39,9 @@ VKTimestampQueryPool::VKTimestampQueryPool(unsigned int num_queries_max)
 
   const VKExtensions &extensions = device.extensions_get();
   if (extensions.calibrated_timestamps) {
-    PFN_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR vkGetPhysicalDeviceCalibrateableTimeDomains =
-        vkGetPhysicalDeviceCalibrateableTimeDomainsKHR;
+    PFN_vkGetPhysicalDeviceCalibrateableTimeDomainsKHR
+        vkGetPhysicalDeviceCalibrateableTimeDomains =
+            vkGetPhysicalDeviceCalibrateableTimeDomainsKHR;
     if (!vkGetPhysicalDeviceCalibrateableTimeDomains) {
       vkGetPhysicalDeviceCalibrateableTimeDomains = vkGetPhysicalDeviceCalibrateableTimeDomainsEXT;
     }
@@ -115,15 +116,13 @@ void VKTimestampQueryPool::read_timestamps_sync(unsigned int index_first,
   [[maybe_unused]] VkResult result = device.functions.vkGetQueryPoolResults(
       device.vk_handle(),
       query_pool_,
-      0,
+      index_first,
       num_queries,
       num_queries * sizeof(uint64_t),
       timestamps_device,
       sizeof(uint64_t),
       VK_QUERY_RESULT_64_BIT | VK_QUERY_RESULT_WAIT_BIT);
   BLI_assert(result == VK_SUCCESS);
-
-  /*vkResetQueryPool(device.vk_handle(), query_pool_, index_first, num_queries);*/
 
   VKContext &context = *VKContext::get();
   render_graph::VKResetQueryPoolNode::Data reset_query_pool = {};
