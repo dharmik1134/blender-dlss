@@ -26,6 +26,7 @@
 #include "BKE_mesh_wrapper.hh"
 #include "BKE_object.hh"
 #include "BKE_unit.hh"
+#include "BKE_view3d_runtime.hh"
 
 #include "DNA_mesh_types.h"
 #include "DNA_object_types.h"
@@ -183,7 +184,7 @@ void DRW_text_cache_draw(DRWTextStore *dt, const ARegion *region, const View3D *
     for (ViewCachedString &vos : dt->cache_strings) {
       if (ED_view3d_project_short_ex(
               region,
-              (vos.flag & DRW_TEXT_CACHE_GLOBALSPACE) ? rv3d->persmat : rv3d->persmatob,
+              (vos.flag & DRW_TEXT_CACHE_GLOBALSPACE) ? rv3d->persmat : rv3d->runtime->persmatob,
               (vos.flag & DRW_TEXT_CACHE_LOCALCLIP) != 0,
               vos.vec,
               vos.sco,
@@ -244,11 +245,12 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
   if (!mesh) {
     return;
   }
-  const BMEditMesh *em = mesh->runtime->edit_mesh.get();
+  const EditMesh *em = mesh->runtime->edit_mesh.get();
   if (!BKE_editmesh_eval_orig_map_available(*mesh, BKE_object_get_pre_modified_mesh(ob))) {
     return;
   }
-  BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(mesh));
+  /* The cage is drawn, but the original elements' state decides how to access it. */
+  BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(BKE_object_get_pre_modified_mesh(ob)));
   char numstr[32];             /* Stores the measurement display text here */
   const char *conv_float;      /* Use a float conversion matching the grid size */
   uchar4 col = {0, 0, 0, 255}; /* color of the text to draw */
@@ -337,16 +339,10 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
             v2 = ob->object_to_world().view<3, 3>() * v2;
           }
 
-          const size_t numstr_len = unit.system ?
-                                        BKE_unit_value_as_string_scaled(numstr,
-                                                                        sizeof(numstr),
-                                                                        len_v3v3(v1, v2),
-                                                                        3,
-                                                                        B_UNIT_LENGTH,
-                                                                        unit,
-                                                                        false,
-                                                                        true) :
-                                        SNPRINTF_RLEN(numstr, conv_float, len_v3v3(v1, v2));
+          const size_t numstr_len =
+              unit.system ? BKE_unit_value_as_string_scaled(
+                                numstr, len_v3v3(v1, v2), 3, B_UNIT_LENGTH, unit, false, true) :
+                            SNPRINTF_RLEN(numstr, conv_float, len_v3v3(v1, v2));
 
           DRW_text_cache_add(dt, co, numstr, numstr_len, 0, edge_tex_sep, txt_flag, col);
         }
@@ -477,10 +473,10 @@ void DRW_text_edit_mesh_measure_stats(const ARegion *region,
         vmid *= 1.0f / float(n);
         vmid = math::transform_point(ob->object_to_world(), vmid);
 
-        const size_t numstr_len =
-            unit.system ? BKE_unit_value_as_string_scaled(
-                              numstr, sizeof(numstr), area, 3, B_UNIT_AREA, unit, false, true) :
-                          SNPRINTF_RLEN(numstr, conv_float, area);
+        const size_t numstr_len = unit.system ?
+                                      BKE_unit_value_as_string_scaled(
+                                          numstr, area, 3, B_UNIT_AREA, unit, false, true) :
+                                      SNPRINTF_RLEN(numstr, conv_float, area);
 
         DRW_text_cache_add(dt, vmid, numstr, numstr_len, 0, 0, txt_flag, col);
       }

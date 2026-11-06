@@ -29,6 +29,7 @@ struct TileColorspaceProcessor : NonCopyable {
 };
 
 using BufferType = std::variant<std::monostate, MutableSpan<float4>, MutableSpan<uchar4>>;
+using MaskBufferType = std::variant<std::monostate, Span<float4>, Span<uchar4>>;
 
 constexpr int scratch_tile_bits = 6;
 constexpr int scratch_tile_size = (1 << scratch_tile_bits);
@@ -40,14 +41,14 @@ struct ImageData : NonCopyable {
 
   Map<bke::image::TileNumber, ImBuf *> image_buffers = {};
   Map<bke::image::TileNumber, BufferType> data_buffers = {};
-
+  Map<bke::image::TileNumber, MaskBufferType> mask_buffers = {};
   Map<bke::image::TileNumber, TileColorspaceProcessor> processors = {};
 
   /** Per undo tile, to quickly check if it was already pushed. */
   Map<bke::image::TileNumber, Array<uint32_t>> undo_tile_pushed = {};
 
   /** Per seam tile modified state, to only do seam bleeding where needed. */
-  Map<bke::image::TileNumber, Array<uint8_t>> seam_tile_modified = {};
+  Map<bke::image::TileNumber, Array<bool>> seam_tile_modified = {};
 
   Mutex scratch_mutex;
   Map<bke::image::TileNumber, Array<uint32_t>> scratch_data_allocated = {};
@@ -283,10 +284,11 @@ class Paint3DHashGrid : NonCopyable, NonMovable {
 };
 
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
-                             const Paint &paint,
+                             const ImagePaintSettings &paint_settings,
                              const Brush &brush,
                              Object &ob,
                              ImageData &image_data,
+                             ImageData *mask_data,
                              const IndexMask &node_mask);
 void do_3d_image_blur_brush(const Depsgraph &depsgraph,
                             const Paint &paint,
