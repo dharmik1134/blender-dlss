@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <sstream>
 
+#include "BLI_math_bits.hh"
 #include "BLI_path_utils.hh"
 #include "BLI_string.hh"
 #include "BLI_threads.hh"
@@ -558,6 +559,8 @@ void VKBackend::detect_workarounds(VKDevice &device)
       VK_KHR_DYNAMIC_RENDERING_LOCAL_READ_EXTENSION_NAME);
   extensions.dynamic_rendering_unused_attachments = device.supports_extension(
       VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME);
+  extensions.fragment_shading_rate = device.supports_extension(
+      VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
 
   extensions.maintenance4 = device.supports_extension(VK_KHR_MAINTENANCE_4_EXTENSION_NAME);
   extensions.memory_priority = device.supports_extension(VK_EXT_MEMORY_PRIORITY_EXTENSION_NAME);
@@ -876,6 +879,48 @@ void VKBackend::render_step(bool force_resource_release)
   }
 }
 
+static void shading_rate_capabilities_init(const VKDevice &device)
+{
+  const VKExtensions &extensions = device.extensions_get();
+  if (!extensions.fragment_shading_rate) {
+    return;
+  }
+
+  /* Shading rate textures use the `UINT_8` format and are written by compute shaders. */
+  VkFormatProperties format_properties;
+  vkGetPhysicalDeviceFormatProperties(
+      device.physical_device_get(), VK_FORMAT_R8_UINT, &format_properties);
+  if ((format_properties.optimalTilingFeatures & VK_FORMAT_FEATURE_STORAGE_IMAGE_BIT) == 0) {
+    return;
+  }
+
+  const VkExtent2D &max_texel_size = device.physical_device_fragment_shading_rate_properties_get()
+                                         .maxFragmentShadingRateAttachmentTexelSize;
+  const uint32_t texel_size = std::min(max_texel_size.width, max_texel_size.height);
+
+  uint32_t rates_len = 0;
+  vkGetPhysicalDeviceFragmentShadingRatesKHR(device.physical_device_get(), &rates_len, nullptr);
+  Array<VkPhysicalDeviceFragmentShadingRateKHR> rates(
+      rates_len, {VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_KHR});
+  vkGetPhysicalDeviceFragmentShadingRatesKHR(
+      device.physical_device_get(), &rates_len, rates.data());
+  VkExtent2D coarsest_rate = {1, 1};
+  for (const VkPhysicalDeviceFragmentShadingRateKHR &rate : rates) {
+    if ((rate.sampleCounts & VK_SAMPLE_COUNT_1_BIT) &&
+        rate.fragmentSize.width * rate.fragmentSize.height >
+            coarsest_rate.width * coarsest_rate.height)
+    {
+      coarsest_rate = rate.fragmentSize;
+    }
+  }
+  if (coarsest_rate.width * coarsest_rate.height == 1) {
+    return;
+  }
+  GCaps.shading_rate_texel_size = texel_size;
+  GCaps.shading_rate_coarsest_value = bitscan_forward_uint(coarsest_rate.width) << 2 |
+                                      bitscan_forward_uint(coarsest_rate.height);
+}
+
 void VKBackend::capabilities_init(VKDevice &device)
 {
   const VkPhysicalDeviceProperties &properties = device.physical_device_properties_get();
@@ -935,6 +980,7 @@ void VKBackend::capabilities_init(VKDevice &device)
   GCaps.extension_get = vk_extension_get;
 
   detect_workarounds(device);
+  shading_rate_capabilities_init(device);
 }
 
 }  // namespace gpu

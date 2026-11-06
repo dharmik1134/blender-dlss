@@ -56,6 +56,9 @@ struct VKGraphicsPipelineCreateInfoBuilder {
   VkRenderingInputAttachmentIndexInfo vk_rendering_input_attachment_index_info_;
   Vector<VkFormat, GPU_FB_MAX_COLOR_ATTACHMENT> dummy_color_attachment_formats_;
 
+  /* Only used when the frame-buffer has a shading rate attachment. */
+  VkPipelineFragmentShadingRateStateCreateInfoKHR vk_pipeline_fragment_shading_rate_state;
+
   /**
    * Initialize graphics pipeline create info and related structs for a full pipeline build.
    */
@@ -87,6 +90,7 @@ struct VKGraphicsPipelineCreateInfoBuilder {
     build_color_blend_attachment_states(graphics_info.fragment_out);
     build_color_blend_state();
     build_dynamic_rendering(graphics_info.fragment_out);
+    build_shading_rate(graphics_info.shaders);
   }
 
   /**
@@ -131,6 +135,7 @@ struct VKGraphicsPipelineCreateInfoBuilder {
     build_rasterization_state(shaders_info, extensions);
     build_depth_stencil_state(shaders_info);
     build_dynamic_rendering_shaders_lib(extensions, shaders_info);
+    build_shading_rate(shaders_info);
   }
 
   /**
@@ -338,6 +343,22 @@ struct VKGraphicsPipelineCreateInfoBuilder {
       vk_pipeline_viewport_state_create_info.pViewports = shaders_info.viewports.data();
       vk_pipeline_viewport_state_create_info.pScissors = shaders_info.scissors.data();
     }
+  }
+
+  void build_shading_rate(const VKGraphicsInfo::Shaders &shaders_info)
+  {
+    if (!shaders_info.shading_rate) {
+      return;
+    }
+    vk_pipeline_fragment_shading_rate_state = {
+        VK_STRUCTURE_TYPE_PIPELINE_FRAGMENT_SHADING_RATE_STATE_CREATE_INFO_KHR,
+        vk_graphics_pipeline_create_info.pNext,
+        {1, 1},
+        {VK_FRAGMENT_SHADING_RATE_COMBINER_OP_KEEP_KHR,
+         VK_FRAGMENT_SHADING_RATE_COMBINER_OP_REPLACE_KHR}};
+    vk_graphics_pipeline_create_info.pNext = &vk_pipeline_fragment_shading_rate_state;
+    vk_graphics_pipeline_create_info.flags |=
+        VK_PIPELINE_CREATE_RENDERING_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR;
   }
 
   void build_input_assembly_state(const VKGraphicsInfo::VertexIn &vertex_input_info)

@@ -54,6 +54,11 @@ class VKFrameBuffer : public FrameBuffer {
 
   void attachment_set_loadstore_op(GPUAttachmentType type, GPULoadStore /*ls*/) override;
 
+  bool has_shading_rate_attachment() const
+  {
+    return shading_rate_tex_ != nullptr;
+  }
+
  protected:
   void subpass_transition_impl(const GPUAttachmentState depth_attachment_state,
                                Span<GPUAttachmentState> color_attachment_states) override;

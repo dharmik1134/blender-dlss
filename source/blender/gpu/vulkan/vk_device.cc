@@ -46,6 +46,7 @@ void VKExtensions::log() const
              " - [%c] dynamic rendering unused attachments\n"
              " - [%c] extended dynamic state\n"
              " - [%c] external memory\n"
+             " - [%c] fragment shading rate\n"
              " - [%c] graphics pipeline library\n"
              " - [%c] host image copy\n"
              " - [%c] line rasterization\n"
@@ -67,6 +68,7 @@ void VKExtensions::log() const
              dynamic_rendering_unused_attachments ? 'X' : ' ',
              extended_dynamic_state ? 'X' : ' ',
              external_memory ? 'X' : ' ',
+             fragment_shading_rate ? 'X' : ' ',
              graphics_pipeline_library ? 'X' : ' ',
              host_image_copy ? 'X' : ' ',
              line_rasterization ? 'X' : ' ',
@@ -221,6 +223,11 @@ void VKDevice::init_physical_device_properties()
     vk_physical_device_acceleration_structure_properties_.pNext =
         vk_physical_device_properties.pNext;
     vk_physical_device_properties.pNext = &vk_physical_device_acceleration_structure_properties_;
+  }
+  if (supports_extension(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME)) {
+    vk_physical_device_fragment_shading_rate_properties_.pNext =
+        vk_physical_device_properties.pNext;
+    vk_physical_device_properties.pNext = &vk_physical_device_fragment_shading_rate_properties_;
   }
 
   vkGetPhysicalDeviceProperties2(vk_physical_device_, &vk_physical_device_properties);

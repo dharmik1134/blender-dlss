@@ -212,6 +212,10 @@ static VkPipeline create_graphics_pipeline_libs(const VKGraphicsInfo &graphics_i
       0,
       vk_pipeline_base,
       0};
+  if (graphics_info.shaders.shading_rate) {
+    linking_pipeline_create_info.flags |=
+        VK_PIPELINE_CREATE_RENDERING_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR;
+  }
   double start_link_time = BLI_time_now_seconds();
   device.functions.vkCreateGraphicsPipelines(
       device.vk_handle(), vk_pipeline_cache, 1, &linking_pipeline_create_info, nullptr, &pipeline);

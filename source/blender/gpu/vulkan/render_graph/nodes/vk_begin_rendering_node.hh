@@ -21,6 +21,7 @@ struct VKBeginRenderingData {
   VkRenderingAttachmentInfo depth_attachment;
   VkRenderingAttachmentInfo stencil_attachment;
   VkRenderingInfoKHR vk_rendering_info;
+  VkRenderingFragmentShadingRateAttachmentInfoKHR shading_rate_attachment;
 };
 
 struct VKBeginRenderingCreateInfo {
@@ -102,6 +103,9 @@ class VKBeginRenderingNode : public VKNodeInfo<VKNodeType::BEGIN_RENDERING,
     }
     if (data.vk_rendering_info.pStencilAttachment) {
       data.vk_rendering_info.pStencilAttachment = &data.stencil_attachment;
+    }
+    if (data.shading_rate_attachment.imageView != VK_NULL_HANDLE) {
+      data.vk_rendering_info.pNext = &data.shading_rate_attachment;
     }
     command_buffer.begin_rendering(&data.vk_rendering_info);
   }

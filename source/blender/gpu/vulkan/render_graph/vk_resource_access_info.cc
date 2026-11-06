@@ -19,6 +19,12 @@ VkImageLayout VKImageAccess::to_vk_image_layout(bool supports_local_read) const
     /* TODO: when read only use VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL */
     return VK_IMAGE_LAYOUT_GENERAL;
   }
+  if (vk_access_flags & VK_ACCESS_FRAGMENT_SHADING_RATE_ATTACHMENT_READ_BIT_KHR) {
+    /* Shading rate image should be small enough that optimal VK_IMAGE_LAYOUT_FRAGMENT_SHADING_RATE_ATTACHMENT_OPTIMAL_KHR
+     * layout gains should be basically equalized by cost of additional transition from VK_IMAGE_LAYOUT_GENERAL.
+     */
+    return VK_IMAGE_LAYOUT_GENERAL;
+  }
 
   if (supports_local_read && vk_access_flags & (VK_ACCESS_INPUT_ATTACHMENT_READ_BIT |
                                                 VK_ACCESS_COLOR_ATTACHMENT_READ_BIT |

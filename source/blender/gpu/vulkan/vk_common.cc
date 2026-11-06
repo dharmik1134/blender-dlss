@@ -892,6 +892,9 @@ VkImageUsageFlags vk_image_usage_supported_by_format(const VkFormat format)
   if (features & VK_FORMAT_FEATURE_2_HOST_IMAGE_TRANSFER_BIT_EXT) {
     usage |= VK_IMAGE_USAGE_HOST_TRANSFER_BIT_EXT;
   }
+  if (features & VK_FORMAT_FEATURE_2_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR) {
+    usage |= VK_IMAGE_USAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR;
+  }
   return usage;
 }
 
@@ -953,6 +956,9 @@ VkImageUsageFlags to_vk_image_usage(const eGPUTextureUsage usage,
                                                             VK_IMAGE_USAGE_SAMPLED_BIT;
       }
     }
+  }
+  if (usage & GPU_TEXTURE_USAGE_SHADING_RATE) {
+    result |= VK_IMAGE_USAGE_FRAGMENT_SHADING_RATE_ATTACHMENT_BIT_KHR;
   }
   if (usage & GPU_TEXTURE_USAGE_HOST_READ) {
     result |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;

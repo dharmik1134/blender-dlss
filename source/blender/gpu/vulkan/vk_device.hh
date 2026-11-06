@@ -55,6 +55,11 @@ struct VKExtensions {
   bool dynamic_rendering_unused_attachments = false;
 
   /**
+   * Does the device support VK_KHR_fragment_shading_rate.
+   */
+  bool fragment_shading_rate = false;
+
+  /**
    * Does the device support VK_EXT_external_memory_win32/VK_EXT_external_memory_fd
    */
   bool external_memory = false;
@@ -219,6 +224,9 @@ class VKDevice : public NonCopyable {
   VkPhysicalDeviceAccelerationStructurePropertiesKHR
       vk_physical_device_acceleration_structure_properties_ = {
           VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_ACCELERATION_STRUCTURE_PROPERTIES_KHR};
+  VkPhysicalDeviceFragmentShadingRatePropertiesKHR
+      vk_physical_device_fragment_shading_rate_properties_ = {
+          VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_PROPERTIES_KHR};
   /** Features support. */
   VkPhysicalDeviceFeatures vk_physical_device_features_ = {};
   VkPhysicalDeviceAccelerationStructureFeaturesKHR
@@ -293,6 +301,12 @@ class VKDevice : public NonCopyable {
   physical_device_acceleration_structure_properties_get()
   {
     return vk_physical_device_acceleration_structure_properties_;
+  }
+
+  const VkPhysicalDeviceFragmentShadingRatePropertiesKHR &
+  physical_device_fragment_shading_rate_properties_get() const
+  {
+    return vk_physical_device_fragment_shading_rate_properties_;
   }
 
   const VkPhysicalDeviceFeatures &physical_device_features_get() const

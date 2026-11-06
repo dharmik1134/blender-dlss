@@ -14,6 +14,8 @@
 #include "vk_state_manager.hh"
 #include "vk_texture.hh"
 
+#include "GPU_capabilities.hh"
+
 namespace blender::gpu {
 
 /**
@@ -765,6 +767,31 @@ void VKFrameBuffer::rendering_ensure_dynamic_rendering(VKContext &context,
              static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT),
          {uint32_t(attachment.mip), 1, uint32_t(max_ii(attachment.layer, 0)), 1}});
     break;
+  }
+
+  if (shading_rate_tex_) {
+    VKTexture &shading_rate_texture = *unwrap(shading_rate_tex_);
+    VKImageViewInfo image_view_info = {eImageViewUsage::Attachment,
+                                       IndexRange(0, 1),
+                                       IndexRange(0, 1),
+                                       {{'r', 'g', 'b', 'a'}},
+                                       VKImageViewArrayed::DONT_CARE,
+                                       to_vk_format(shading_rate_texture.device_format_get()),
+                                       VK_IMAGE_ASPECT_COLOR_BIT};
+    const VkImageView vk_image_view =
+        shading_rate_texture.image_view_get(image_view_info).vk_handle();
+    access_info.images.append({shading_rate_texture.vk_image_handle(),
+                               VK_ACCESS_FRAGMENT_SHADING_RATE_ATTACHMENT_READ_BIT_KHR,
+                               VK_IMAGE_ASPECT_COLOR_BIT,
+                               {0, 1, 0, 1}});
+
+    const uint32_t texel_size = GPU_shading_rate_texel_size();
+    begin_rendering.node_data.shading_rate_attachment = {
+        VK_STRUCTURE_TYPE_RENDERING_FRAGMENT_SHADING_RATE_ATTACHMENT_INFO_KHR,
+        nullptr,
+        vk_image_view,
+        VK_IMAGE_LAYOUT_GENERAL,
+        {texel_size, texel_size}};
   }
 
   context.render_graph().add_node(begin_rendering);
