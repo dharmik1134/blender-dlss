@@ -1,9 +1,9 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
 "PO-Revision-Date: 2026-07-22 11:12+0000\n"
 "Last-Translator: Gamfid <gamfid@users.noreply.translate.blender.org>\n"
 "Language-Team: Ukrainian <https://translate.blender.org/projects/blender-ui/ui/uk/>\n"
@@ -26356,10 +26356,6 @@ msgid "Show/Hide"
 msgstr "Показати/приховати"
 
 
-msgid "Clean Up"
-msgstr "Вичищення"
-
-
 msgid "Special Characters"
 msgstr "Спеціальні символи"
 
@@ -26378,6 +26374,10 @@ msgstr "Назви"
 
 msgid "Bone Roll"
 msgstr "Прокручення Кістки"
+
+
+msgid "Clean Up"
+msgstr "Вичищення"
 
 
 msgid "Pivot Point"
@@ -26416,10 +26416,6 @@ msgid "Utilities"
 msgstr "Утиліти"
 
 
-msgid "Sample"
-msgstr "Вибірка"
-
-
 msgid "Mirror"
 msgstr "Дзеркалення"
 
@@ -26428,16 +26424,16 @@ msgid "UV Mapping"
 msgstr "Розкладання UV"
 
 
-msgid "Primitives"
-msgstr "Примітиви"
-
-
 msgid "Local View"
 msgstr "Огляд Локально"
 
 
 msgid "Viewpoint"
 msgstr "Точка зору"
+
+
+msgid "Sample"
+msgstr "Вибірка"
 
 
 msgid "Navigation"
@@ -26450,6 +26446,10 @@ msgstr "Вирівняти Огляд"
 
 msgid "Align View to Active"
 msgstr "Вирівняти Огляд за Активним"
+
+
+msgid "Primitives"
+msgstr "Примітиви"
 
 
 msgid "View Regions"
@@ -26476,16 +26476,12 @@ msgid "Select Loops"
 msgstr "Виділити петлі"
 
 
-msgid "Import"
-msgstr "Імпортувати"
-
-
 msgid "Assign Material"
 msgstr "Призначити Матеріал"
 
 
-msgid "UV"
-msgstr "UV"
+msgid "Import"
+msgstr "Імпортувати"
 
 
 msgid "Light"
@@ -26494,6 +26490,10 @@ msgstr "Слабко"
 
 msgid "Light Probe"
 msgstr "Проба Освітлення"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
@@ -26552,20 +26552,20 @@ msgid "Clear Transform"
 msgstr "Зчистити трансформації"
 
 
-msgid "Linked"
-msgstr "Пов'язане"
-
-
 msgid "In-Betweens"
 msgstr "У проміжках"
 
 
-msgid "Layout"
-msgstr "Розстановка"
-
-
 msgid "Propagate"
 msgstr "Поширити"
+
+
+msgid "Linked"
+msgstr "Пов'язане"
+
+
+msgid "Layout"
+msgstr "Розстановка"
 
 
 msgid "Toggle Bone Options"
@@ -26588,10 +26588,6 @@ msgid "Face Data"
 msgstr "Дані граней"
 
 
-msgid "Keying"
-msgstr "Ключування"
-
-
 msgid "Select by Face Strength"
 msgstr "Вибрати за Силою Грані"
 
@@ -26600,12 +26596,16 @@ msgid "Set Face Strength"
 msgstr "Задати Силу Грані"
 
 
-msgid "Tracking"
-msgstr "Стеження"
+msgid "Keying"
+msgstr "Ключування"
 
 
 msgid "Merge"
 msgstr "Об'єднання"
+
+
+msgid "Tracking"
+msgstr "Стеження"
 
 
 msgid "Basic"
@@ -36186,15 +36186,6 @@ msgid "Export Keying Set..."
 msgstr "Експорт набору ключів ..."
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "Оновити Ф-криві/драйвери, що впливають на примуси Трансформ (використовуйте для файлів версії 2.70 і раніших версій)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Оновити примуси анімованих трансформацій"
-
-
 msgctxt "Operator"
 msgid "Show All"
 msgstr "Показати Все"
@@ -36999,11 +36990,6 @@ msgstr "Завантажити та застосувати XML-файл з те�
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Інсталювати Тему..."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Додати Бібліотеку Активів"
 
 
 msgid "Add an Integrator Preset"
@@ -38732,10 +38718,6 @@ msgstr "Встановити початковий кадр"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "Задати поточний кадр як передогляд або кадр старту сцени"
-
-
-msgid "Convert to Radians"
-msgstr "Конвертувати в Радіани"
 
 
 msgctxt "Operator"
@@ -53398,6 +53380,11 @@ msgstr "Назва модуля додатку для вилучення"
 
 msgid "Remove existing template with the same ID"
 msgstr "Вилучити наявний шаблон з таким самим ID"
+
+
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Додати Бібліотеку Активів"
 
 
 msgid "Identifier (not necessarily unique) for the asset library"
@@ -85756,10 +85743,6 @@ msgstr "Шлях бібліотеки '%s' не є вірним, будь лас
 
 msgid "No active item to rename"
 msgstr "Немає активного елемента для перейменування"
-
-
-msgid "No selected data-blocks to copy"
-msgstr "Нема вибраних блоків даних для копіювання"
 
 
 msgid "Operation requires an active keying set"
