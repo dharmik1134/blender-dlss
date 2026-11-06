@@ -502,6 +502,10 @@ static bool select_linked_pick(bContext &C, const int2 &mval, const SelectPick_P
   ClosestGreasePencilDrawing closest = find_closest_editable_greasepencil_drawing_screen_space(
       vc, object, mval, nullptr, bke::AttrDomain::Curve);
 
+  if (closest.drawing == nullptr) {
+    return false;
+  }
+
   bke::CurvesGeometry &closest_curves = closest.drawing->strokes_for_write();
   const bke::AttrDomain selection_domain = ED_grease_pencil_selection_domain_get(
       vc.scene->toolsettings, object);
