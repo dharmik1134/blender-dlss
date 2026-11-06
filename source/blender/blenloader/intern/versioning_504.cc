@@ -18,6 +18,7 @@
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
+#include "BKE_paint.hh"
 
 #include "readfile.hh"
 
@@ -103,6 +104,38 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
     for (Scene &scene : bmain->scenes) {
       scene.r.compositor_proxy_preview_scale = 50;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    for (Brush &brush : bmain->brushes) {
+      if (brush.curve_offset == nullptr) {
+        brush.curve_offset = BKE_paint_default_curve();
+      }
+      if (brush.curve_area_radius == nullptr) {
+        brush.curve_area_radius = BKE_paint_default_curve();
+      }
+      if (brush.curve_flow == nullptr) {
+        brush.curve_flow = brush.paint_flags & BRUSH_PAINT_FLOW_PRESSURE_INVERT ?
+                               BKE_paint_default_curve_inverted() :
+                               BKE_paint_default_curve();
+      }
+      if (brush.curve_wet_mix == nullptr) {
+        brush.curve_wet_mix = brush.paint_flags & BRUSH_PAINT_WET_MIX_PRESSURE_INVERT ?
+                                  BKE_paint_default_curve_inverted() :
+                                  BKE_paint_default_curve();
+      }
+      if (brush.curve_wet_persistence == nullptr) {
+        brush.curve_wet_persistence = brush.paint_flags &
+                                              BRUSH_PAINT_WET_PERSISTENCE_PRESSURE_INVERT ?
+                                          BKE_paint_default_curve_inverted() :
+                                          BKE_paint_default_curve();
+      }
+      if (brush.curve_density == nullptr) {
+        brush.curve_density = brush.paint_flags & BRUSH_PAINT_DENSITY_PRESSURE_INVERT ?
+                                  BKE_paint_default_curve_inverted() :
+                                  BKE_paint_default_curve();
+      }
     }
   }
 
