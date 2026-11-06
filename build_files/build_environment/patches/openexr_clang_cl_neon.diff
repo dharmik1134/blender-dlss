@@ -1,0 +1,12 @@
+diff --git a/src/lib/OpenEXRCore/internal_zip.c b/src/lib/OpenEXRCore/internal_zip.c
+--- a/src/lib/OpenEXRCore/internal_zip.c
++++ b/src/lib/OpenEXRCore/internal_zip.c
+@@ -37,7 +37,7 @@
+ #endif
+ 
+ #if defined(IMF_HAVE_NEON_ARM64)
+-#    if defined(_MSC_VER)
++#    if defined(_MSC_VER) && !defined(__clang__)
+ #        include <arm64_neon.h>
+ #    else
+ #        include <arm_neon.h>
