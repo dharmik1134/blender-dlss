@@ -2308,8 +2308,8 @@ ClosestGreasePencilDrawing find_closest_editable_greasepencil_drawing_screen_spa
           BLI_assert(ELEM(domain, bke::AttrDomain::Point, bke::AttrDomain::Curve));
           IndexMaskMemory memory;
           const IndexMask mask = domain == bke::AttrDomain::Point ?
-                                     retrieve_visible_points(*vc.obact, info.drawing, memory) :
-                                     retrieve_visible_strokes(*vc.obact, info.drawing, memory);
+                                     retrieve_editable_points(*vc.obact, info.drawing, info.layer_index, memory) :
+                                     retrieve_editable_strokes(*vc.obact, info.drawing, info.layer_index, memory);
           if (mask.is_empty()) {
             continue;
           }
