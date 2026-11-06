@@ -1445,7 +1445,9 @@ static void apply_but_NUM(bContext *C, Button *but, HandleButtonData *data)
   }
 
   button_update_edited(but);
-  apply_but_func(C, but);
+  if (!button_anim_check_if_driven(but)) {
+    apply_but_func(C, but);
+  }
 
   data->retval = but->retval;
   data->applied = true;
@@ -1711,9 +1713,12 @@ static void multibut_states_apply(bContext *C, HandleButtonData *data, Block *bl
       CLAMP(but.active->value, double(but.softmin), double(but.softmax));
     }
 
-    but_build_mbut_drawstr(&but, but.active->value);
+    // but_build_mbut_drawstr(&but, but.active->value);
 
-    ED_region_tag_redraw(data->region);
+    // button_update_edited(&but);
+    // apply_but_func(C, &but);
+
+    // ED_region_tag_redraw(data->region);
 
     button_execute_end(C, region, &but, active_back);
   }
@@ -6413,6 +6418,7 @@ static int do_but_NUM(
         fac /= 10.0f;
       }
 
+      // if (!button_anim_check_if_driven(but)) {
       if (numedit_but_NUM(number_but,
                           data,
                           (button_is_cursor_warp(but) ? screen_mx : mx),
@@ -6421,14 +6427,16 @@ static int do_but_NUM(
                           snap,
                           fac))
       {
-        if (!button_anim_check_if_driven(but)) {
-          numedit_apply(C, block, but, data);
-        }
+        numedit_apply(C, block, but, data);
       }
+      // }
 #ifdef USE_DRAG_MULTINUM
       else if (data->multi_data.has_mbuts) {
         if (data->multi_data.init == HandleButtonMulti::INIT_ENABLE) {
+          // if (!button_anim_check_if_driven(but)) {
           multibut_states_apply(C, data, block);
+
+          // }
         }
       }
 #endif
