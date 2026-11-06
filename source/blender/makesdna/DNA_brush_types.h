@@ -454,10 +454,10 @@ struct Brush {
   struct MeshAutomaskingSettings *mesh_automasking_settings = nullptr;
   eBrushUnifiedPaintFlags unified_paint_flags = BRUSH_USE_UNIFIED_PAINT_SIZE |
                                                 BRUSH_USE_UNIFIED_PAINT_COLOR;
+  char _pad3[4] = {};
   eBrushTipFlags brush_tip_flags = BRUSH_TIP_RAKE;
-  char _pad3[3] = {};
+  char _pad4[3] = {};
   float random_angle = 2.0f * float(M_PI);
-  char _pad4[4] = {};
 };
 
 struct PaletteColor {
