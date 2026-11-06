@@ -4006,8 +4006,10 @@ static ModifierData *object_add_or_copy_particle_system(
     psys->cfra = BKE_scene_frame_to_ctime(scene, scene->r.cfra + 1);
   }
 
-  DEG_relations_tag_update(bmain);
-  DEG_id_tag_update(&ob->id, ID_RECALC_GEOMETRY);
+  if (bmain) {
+    DEG_relations_tag_update(bmain);
+    DEG_id_tag_update_ex(bmain, &ob->id, ID_RECALC_GEOMETRY);
+  }
 
   return md;
 }
@@ -4136,7 +4138,8 @@ ParticleSettings *BKE_particlesettings_add(Main *bmain, const char *name)
 {
   ParticleSettings *part;
 
-  part = BKE_id_new<ParticleSettings>(bmain, name);
+  part = bmain ? BKE_id_new<ParticleSettings>(bmain, name) :
+                 BKE_id_new_nomain<ParticleSettings>(name);
 
   return part;
 }
