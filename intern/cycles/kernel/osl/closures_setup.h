@@ -330,6 +330,11 @@ ccl_device void osl_closure_dielectric_bsdf_setup(KernelGlobals kg,
     return;
   }
 
+  const bool reflective_caustics = (kernel_data.integrator.caustics_reflective ||
+                                    (path_visibility & PATH_RAY_VISIBILITY_DIFFUSE) == 0);
+  const bool refractive_caustics = (kernel_data.integrator.caustics_refractive ||
+                                    (path_visibility & PATH_RAY_VISIBILITY_DIFFUSE) == 0);
+
   const bool backfacing = (sd->runtime_flag & SR_BACKFACING);
 
   bsdf->N = maybe_ensure_valid_specular_reflection(sd, safe_normalize_fallback(closure->N, sd->N));
@@ -348,7 +353,8 @@ ccl_device void osl_closure_dielectric_bsdf_setup(KernelGlobals kg,
   if (backfacing) {
     adjust_thin_film_ior_at_backface(fresnel->thin_film.ior, bsdf->ior);
   }
-  bsdf_dielectric_tint_setup(kg, bsdf, sd, fresnel, beckmann, multiggx);
+  bsdf_dielectric_tint_setup(
+      kg, bsdf, sd, fresnel, reflective_caustics, refractive_caustics, beckmann, multiggx);
 
   if (layer_albedo != nullptr) {
     if (!(sd->runtime_flag & SR_BSDF_HAS_TRANSMISSION)) {

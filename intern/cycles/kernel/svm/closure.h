@@ -859,7 +859,8 @@ ccl_device
                 if (fresnel) {
                   fresnel->thin_film = thinfilm;
                   fresnel->tint = {specular_tint, transmission_color};
-                  bsdf_dielectric_tint_setup(kg, bsdf, sd, fresnel);
+                  bsdf_dielectric_tint_setup(
+                      kg, bsdf, sd, fresnel, reflective_caustics, refractive_caustics);
                 }
               }
               else {
@@ -881,7 +882,9 @@ ccl_device
                                                             fresnel,
                                                             transmission_scatter,
                                                             transmission_color,
-                                                            transmission_depth);
+                                                            transmission_depth,
+                                                            reflective_caustics,
+                                                            refractive_caustics);
                 }
               }
             }
@@ -912,7 +915,8 @@ ccl_device
 
           fresnel->thin_film = {thin_film_thickness, thin_film_ior, thin_film_weight};
           fresnel->tint = {specular_color, black};
-          bsdf_dielectric_tint_setup(kg, bsdf, sd, fresnel);
+          bsdf_dielectric_tint_setup(
+              kg, bsdf, sd, fresnel, reflective_caustics, refractive_caustics);
 
           /* Attenuate lower layers */
           const Spectrum albedo = closure_layer_albedo(kg, sd, (ccl_private ShaderClosure *)bsdf);

@@ -1378,9 +1378,13 @@ ccl_device void bsdf_dielectric_tint_setup(KernelGlobals kg,
                                            ccl_private MicrofacetBsdf *bsdf,
                                            ccl_private ShaderData *sd,
                                            ccl_private FresnelDielectricTint *fresnel,
+                                           const bool reflective_caustics,
+                                           const bool refractive_caustics,
                                            const bool is_beckmann = false,
                                            const bool preserve_energy = true)
 {
+  fresnel->tint.reflectance *= float(reflective_caustics);
+  fresnel->tint.transmittance *= float(refractive_caustics);
   const bool has_reflection = !is_zero(fresnel->tint.reflectance);
   const bool has_transmission = !is_zero(fresnel->tint.transmittance);
 
@@ -1750,8 +1754,13 @@ ccl_device int bsdf_volumetric_setup(KernelGlobals kg,
                                      ccl_private FresnelDielectricVolumetric *fresnel,
                                      const Spectrum scatter,
                                      const Spectrum transmission,
-                                     const float depth)
+                                     const float depth,
+                                     const bool reflective_caustics,
+                                     const bool refractive_caustics)
 {
+  /* TODO(OpenPBR): Disable refractions */
+  (void)refractive_caustics;
+  fresnel->reflection_tint *= float(reflective_caustics);
   fresnel->sigma_s = scatter / depth;
   /* To avoid numerical problems when a color channel is 0 we clamp it to a minimum of 1e-5 */
   const Spectrum transmission_clamped = max(transmission, make_float3(CLOSURE_EPS));
