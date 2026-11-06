@@ -73,11 +73,6 @@ class NODE_OT_reset_selected(Operator):
         props_to_copy = ("location", "height", "width", "select", "location_absolute", "parent")
         success_names = []
 
-        if node_active and node_active.select:
-            active_node_name = node_active.name
-        else:
-            active_node_name = None
-
         # Run through all valid nodes
         for node in valid_nodes:
             new_node = node_tree.nodes.new(node.bl_idname)
