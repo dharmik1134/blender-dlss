@@ -658,6 +658,12 @@ if(TEST_SRC_DIR_EXISTS)
   )
 
   add_blender_test(
+    modifiers_skin
+    ${TEST_SRC_DIR}/modeling/modifiers/skin_modifier.blend
+    --python ${TEST_PYTHON_DIR}/modeling/modifiers/skin_modifier.py
+  )
+
+  add_blender_test(
     physics_cloth
     ${TEST_SRC_DIR}/physics/cloth_test.blend
     --python ${TEST_PYTHON_DIR}/physics_cloth.py
@@ -1816,6 +1822,7 @@ if(WITH_UI_TESTS)
     test_brush_stroke.airbrush
     test_brush_stroke.smooth_stroke
     test_tools.sculpt_mode_toolbar
+    test_mesh_edit_draw.view3d_mesh_edit_draw_modifiers
     test_transform.view3d_mesh_edit_snap_to_self
     test_transform.view3d_mesh_edit_snap_to_self_shape_key
     test_undo.compositor_make_group
