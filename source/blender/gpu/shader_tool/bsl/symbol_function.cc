@@ -159,7 +159,11 @@ Result<SymbolFunction *> SymbolFunction::lookup_overload(
   string candidates;
   for (const SymbolFunction *fn = this; fn; fn = fn->overload_next) {
     if (fn->is_complete) {
-      candidates += "\ncandidate: " + fn->return_type->original + " " + fn->original +
+      string cls_name;
+      if (const SymbolClass *cls = fn->parent_class(); cls) {
+        cls_name = cls->original + "::";
+      }
+      candidates += "\ncandidate: " + fn->return_type->original + " " + cls_name + fn->original +
                     to_str(fn->arg_types);
     }
   }
@@ -189,7 +193,7 @@ void SymbolFunction::add_argument(bool is_const, const SymbolClass &type, Expr d
   this->arg_defaults.emplace_back(default_value);
 }
 
-bool SymbolFunction::is_compatible(ResourceType res_type)
+bool SymbolFunction::is_compatible(ResourceType res_type) const
 {
   switch (res_type) {
     case ResourceType::BASE_INSTANCE:
