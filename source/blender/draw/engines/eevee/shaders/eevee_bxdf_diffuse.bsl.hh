@@ -124,7 +124,7 @@ struct BsdfTranslucent : BsdfClosure::Interface {
     /* Inverted cosine distribution. */
     BsdfSample samp;
     samp.direction = -sample_cos_hemisphere(rand_cylinder);
-    samp.pdf = samp.direction.z * M_1_PI;
+    samp.pdf = -samp.direction.z * M_1_PI;
     return samp;
   }
 
@@ -134,11 +134,13 @@ struct BsdfTranslucent : BsdfClosure::Interface {
       /* Two transmission events inside a sphere is a uniform sphere distribution. */
       BsdfEval eval;
       eval.throughput = eval.pdf = 0.25f * M_1_PI;
+      eval.weight = 1.0f;
       return eval;
     }
 
     BsdfEval eval;
     eval.throughput = eval.pdf = saturate(dot(-N, L));
+    eval.weight = 1.0f;
     return eval;
   }
 
@@ -189,7 +191,8 @@ struct BsdfTranslucent : BsdfClosure::Interface {
     if (thickness.mode() == ThicknessMode::Sphere) {
       /* Ray direction is distributed on the whole sphere.
        * Move the ray origin to the sphere surface (with bias to avoid self-intersection). */
-      ray.origin += (ray.direction - N) * thickness.value() * 0.505f;
+      constexpr float bias = 0.005f;
+      ray.origin += (ray.direction - N) * thickness.value() * (0.5f + bias);
     }
     return ray;
   }
