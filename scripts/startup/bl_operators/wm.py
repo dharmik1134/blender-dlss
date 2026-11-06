@@ -2161,7 +2161,7 @@ class WM_OT_properties_edit_value(Operator):
 
 
 class WM_OT_property_uidata_create(Operator):
-    """Create UI data for a active property"""
+    """Create UI data for the active property"""
     bl_idname = "wm.property_uidata_create"
     bl_label = "Create Property UI Data"
     bl_options = {'UNDO', 'INTERNAL'}
@@ -2237,7 +2237,7 @@ class WM_OT_properties_context_change(Operator):
 
 
 class WM_OT_properties_remove(Operator):
-    """Internal use (edit a property data_path)"""
+    """Internal use. (Edit a property data_path)"""
     bl_idname = "wm.properties_remove"
     bl_label = "Remove Property"
     bl_options = {'UNDO', 'INTERNAL'}
