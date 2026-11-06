@@ -290,9 +290,9 @@ static wmOperatorStatus collection_new_exec(bContext *C, wmOperator *op)
   return OPERATOR_FINISHED;
 }
 
-wmOperatorStatus collection_new_invoke(bContext *C, wmOperator *op, const wmEvent *event)
+static wmOperatorStatus collection_new_invoke(bContext *C, wmOperator *op, const wmEvent *event)
 {
-  bool nested = event->modifier == KM_SHIFT;
+  const bool nested = (event->modifier == KM_SHIFT);
   RNA_boolean_set(op->ptr, "nested", nested);
   return collection_new_exec(C, op);
 }
