@@ -972,7 +972,7 @@ def brush_settings(layout, context, brush, popover=False):
         # plane_offset, use_offset_pressure, use_plane_trim, plane_trim
         if capabilities.has_plane_offset:
             layout.separator()
-            offset_row = UnifiedPaintPanel.prop_unified(
+            unified_row = UnifiedPaintPanel.prop_unified(
                 layout,
                 context,
                 brush,
@@ -985,7 +985,7 @@ def brush_settings(layout, context, brush, popover=False):
                 UnifiedPaintPanel.prop_custom_pressure(
                     layout,
                     context,
-                    offset_row,
+                    unified_row,
                     brush,
                     pressure_name="use_offset_pressure",
                     curve_visibility_name="show_offset_curve",
