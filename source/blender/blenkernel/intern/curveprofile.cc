@@ -360,26 +360,16 @@ void BKE_curveprofile_selected_handle_set(CurveProfile *profile, int type_1, int
 
       if (type_1 == HD_ALIGN && type_2 == HD_ALIGN) {
         /* Keep the active handle in place and align the other one to it. With no active handle,
-         * keep the only selected handle in place, otherwise keep `h2` in place. Note: the
-         * profile's point order is read bottom-right to top-left, so `h2` is usually the left-hand
-         * handle on screen. */
-        if (point->flag & PROF_H1_ACTIVE) {
-          BKE_curveprofile_move_handle(point, true, false, nullptr);
-        }
-        else if (point->flag & PROF_H2_ACTIVE) {
-          BKE_curveprofile_move_handle(point, false, false, nullptr);
-        }
-        else if (point->flag & PROF_H1_SELECT && !(point->flag & PROF_H2_SELECT)) {
-          BKE_curveprofile_move_handle(point, true, false, nullptr);
-        }
-        else if (point->flag & PROF_H2_SELECT && !(point->flag & PROF_H1_SELECT)) {
-          BKE_curveprofile_move_handle(point, false, false, nullptr);
-        }
-        else {
-          BKE_curveprofile_move_handle(
-              point, false, false, nullptr); /* If both handles are selected and not active, or
-                                                just the point is selected and/or active */
-        }
+         * keep the only selected handle in place, otherwise keep `h2` in place (such as in the
+         * instance that both handles are selected and not active, or just the point is selected
+         * and/or active).
+         * Note: the profile's point order is read bottom-right to top-left, so
+         * `h2` is usually the left-hand handle on screen. */
+        const bool keep_h1 = (point->flag & PROF_H1_ACTIVE) ||
+                             ((point->flag & PROF_H1_SELECT) &&
+                              !(point->flag & (PROF_H2_SELECT | PROF_H2_ACTIVE)));
+
+        BKE_curveprofile_move_handle(point, keep_h1, false, nullptr);
       }
 
       if (ELEM(type_1, HD_AUTO, HD_VECT)) {
