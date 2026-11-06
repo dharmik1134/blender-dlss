@@ -416,6 +416,7 @@ void OBJECT_OT_material_slot_assign(wmOperatorType *ot)
 
 static wmOperatorStatus material_slot_de_select(bContext *C, bool select)
 {
+  const ToolSettings *ts = CTX_data_scene(C)->toolsettings;
   bool changed_multi = false;
   Object *obact = CTX_data_active_object(C);
   const Material *mat_active = obact ? BKE_object_material_get(obact, obact->actcol) : nullptr;
@@ -440,7 +441,7 @@ static wmOperatorStatus material_slot_de_select(bContext *C, bool select)
 
       if (em) {
         BMesh *bm = BKE_editmesh_bmesh_get_for_write(ob);
-        changed = EDBM_deselect_by_material(bm, mat_nr_active, select);
+        changed = EDBM_deselect_by_material(*ts, bm, mat_nr_active, select);
       }
     }
     else if (ELEM(ob->type, OB_CURVES_LEGACY, OB_SURF)) {

@@ -2790,8 +2790,11 @@ bool EDBM_select_pick(bContext *C, const int mval[2], const SelectPick_Params &p
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
 
     const int cd_loop_uv_offset = CustomData_get_offset(&bm->ldata, CD_PROP_FLOAT2);
-    /* The last UV map may have been removed in edit-mode, leaving no UV selection to update. */
-    const bool use_uv_select = bm->uv_select_sync_valid && (cd_loop_uv_offset != -1);
+    /* Without sync select, the UV selection flags are the UV editor's own selection.
+     * The last UV map may also have been removed in edit-mode, leaving no UV selection. */
+    const bool use_uv_select = bm->uv_select_sync_valid &&
+                               (vc.scene->toolsettings->uv_flag & UV_FLAG_SELECT_SYNC) &&
+                               (cd_loop_uv_offset != -1);
     const BMUVSelectPickParams uv_pick_params = {
         /*cd_loop_uv_offset*/ cd_loop_uv_offset,
         /*shared*/ vc.scene->toolsettings->uv_sticky == UV_STICKY_LOCATION,
@@ -3493,14 +3496,18 @@ bool EDBM_selectmode_disable(Scene *scene,
 /** \name Select Toggle
  * \{ */
 
-bool EDBM_deselect_by_material(BMesh *bm, const short index, const bool select)
+bool EDBM_deselect_by_material(const ToolSettings &ts,
+                               BMesh *bm,
+                               const short index,
+                               const bool select)
 {
   BMIter iter;
   BMFace *efa;
   bool changed = false;
 
-  /* Face only mode can re-create the UV selection from the mesh. */
-  const bool use_uv_select = bm->uv_select_sync_valid &&
+  /* Face only mode can re-create the UV selection from the mesh.
+   * Without sync select, the UV selection flags are the UV editor's own selection. */
+  const bool use_uv_select = bm->uv_select_sync_valid && (ts.uv_flag & UV_FLAG_SELECT_SYNC) &&
                              (bm->selectmode & (SCE_SELECT_VERTEX | SCE_SELECT_EDGE));
   /* Only needed to update the UV selection. */
   Vector<BMFace *> faces;
@@ -3528,10 +3535,9 @@ bool EDBM_deselect_by_material(BMesh *bm, const short index, const bool select)
       EDBM_uvselect_clear(bm);
     }
     else {
-      /* The sticky mode isn't available here, assume shared UV's are selected. */
       const BMUVSelectPickParams uv_pick_params = {
           /*cd_loop_uv_offset*/ cd_loop_uv_offset,
-          /*shared*/ true,
+          /*shared*/ ts.uv_sticky == UV_STICKY_LOCATION,
       };
       BM_mesh_uvselect_set_elem_from_mesh(
           bm, select, uv_pick_params, Span<BMVert *>(), Span<BMEdge *>(), faces.as_span());

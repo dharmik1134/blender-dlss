@@ -42,6 +42,7 @@ struct Object;
 struct ReportList;
 struct Scene;
 struct SelectPick_Params;
+struct ToolSettings;
 struct UndoType;
 struct UvMapVert;
 struct UvVertMap;
@@ -160,7 +161,7 @@ void EDBM_select_flush_from_verts(BMesh *bm, short selectmode, bool select);
  * Swap is 0 or 1, if 1 it hides not selected.
  */
 bool EDBM_mesh_hide(BMesh *bm, const short selectmode, bool swap);
-bool EDBM_mesh_reveal(BMesh *bm, const short selectmode, bool select);
+bool EDBM_mesh_reveal(const ToolSettings &ts, BMesh *bm, const short selectmode, bool select);
 
 struct EDBMUpdate_Params {
   uint calc_looptris : 1;
@@ -375,7 +376,7 @@ bool EDBM_selectmode_toggle_multi(
 bool EDBM_selectmode_disable(
     Scene *scene, EditMesh *em, BMesh *bm, short selectmode_disable, short selectmode_fallback);
 
-bool EDBM_deselect_by_material(BMesh *bm, short index, bool select);
+bool EDBM_deselect_by_material(const ToolSettings &ts, BMesh *bm, short index, bool select);
 
 void EDBM_select_toggle_all(BMesh *bm);
 

@@ -1633,7 +1633,7 @@ bool EDBM_mesh_hide(BMesh *bm, const short selectmode, bool swap)
    */
 }
 
-bool EDBM_mesh_reveal(BMesh *bm, const short selectmode, bool select)
+bool EDBM_mesh_reveal(const ToolSettings &ts, BMesh *bm, const short selectmode, bool select)
 {
   const char iter_types[3] = {
       BM_VERTS_OF_MESH,
@@ -1689,7 +1689,8 @@ bool EDBM_mesh_reveal(BMesh *bm, const short selectmode, bool select)
     }
   }
 
-  if (bm->uv_select_sync_valid) {
+  /* Without sync select, the UV selection flags are the UV editor's own selection. */
+  if (bm->uv_select_sync_valid && (ts.uv_flag & UV_FLAG_SELECT_SYNC)) {
     /* NOTE(@ideasman42): this could/should use the "sticky" tool setting.
      * Although in practice it's OK to assume "connected" sticky in this case. */
     const int cd_loop_uv_offset = CustomData_get_offset(&bm->ldata, CD_PROP_FLOAT2);

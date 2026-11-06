@@ -2281,7 +2281,7 @@ static wmOperatorStatus uv_reveal_exec(bContext *C, wmOperator *op)
 
     /* call the mesh function if we are in mesh sync sel */
     if (ts->uv_flag & UV_FLAG_SELECT_SYNC) {
-      if (EDBM_mesh_reveal(bm, em->selectmode, select)) {
+      if (EDBM_mesh_reveal(*ts, bm, em->selectmode, select)) {
         Mesh *mesh = id_cast<Mesh *>(ob->data);
         EDBMUpdate_Params params = {0};
         params.calc_looptris = true;

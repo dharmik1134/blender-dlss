@@ -2609,7 +2609,7 @@ static wmOperatorStatus edbm_reveal_exec(bContext *C, wmOperator *op)
   for (Object *obedit : objects) {
     EditMesh *em = BKE_editmesh_from_object(obedit);
     BMesh *bm = BKE_editmesh_bmesh_get_for_write(obedit);
-    if (EDBM_mesh_reveal(bm, em->selectmode, select)) {
+    if (EDBM_mesh_reveal(*scene->toolsettings, bm, em->selectmode, select)) {
       EDBMUpdate_Params params{};
       params.calc_looptris = true;
       params.calc_normals = false;
