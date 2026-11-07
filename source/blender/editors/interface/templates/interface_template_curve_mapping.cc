@@ -39,13 +39,13 @@ struct CurveRuntimeProperties {
 };
 }  // namespace
 
-static bool curvemap_can_zoom_out(CurveMapping *cumap)
+bool curvemap_can_zoom_out(CurveMapping *cumap)
 {
   return (cumap->flag & CUMA_DO_CLIP) == 0 ||
          (BLI_rctf_size_x(&cumap->curr) < BLI_rctf_size_x(&cumap->clipr));
 }
 
-static bool curvemap_can_zoom_in(CurveMapping *cumap)
+bool curvemap_can_zoom_in(CurveMapping *cumap)
 {
   return (cumap->flag & CUMA_DO_CLIP) == 0 ||
          (BLI_rctf_size_x(&cumap->curr) > CURVE_ZOOM_MAX * BLI_rctf_size_x(&cumap->clipr));
@@ -83,7 +83,7 @@ static void curvemap_zoom(CurveMapping &cumap, const float scale)
   cumap.curr.ymax = clamped_bounds.max.y;
 }
 
-static void curvemap_buttons_zoom_in(bContext *C, CurveMapping *cumap)
+void curvemap_buttons_zoom_in(bContext *C, CurveMapping *cumap)
 {
   if (!curvemap_can_zoom_in(cumap)) {
     return;
@@ -94,7 +94,7 @@ static void curvemap_buttons_zoom_in(bContext *C, CurveMapping *cumap)
   ED_region_tag_redraw(CTX_wm_region(C));
 }
 
-static void curvemap_buttons_zoom_out(bContext *C, CurveMapping *cumap)
+void curvemap_buttons_zoom_out(bContext *C, CurveMapping *cumap)
 {
   if (!curvemap_can_zoom_out(cumap)) {
     return;

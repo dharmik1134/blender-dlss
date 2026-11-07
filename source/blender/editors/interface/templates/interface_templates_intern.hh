@@ -108,5 +108,11 @@ Block *template_common_search_menu(const bContext *C,
                                    const int preview_cols,
                                    float scale);
 
+/* `interface_template_curve_mapping.cc` */
+bool curvemap_can_zoom_out(CurveMapping *cumap);
+bool curvemap_can_zoom_in(CurveMapping *cumap);
+void curvemap_buttons_zoom_in(bContext *C, CurveMapping *cumap);
+void curvemap_buttons_zoom_out(bContext *C, CurveMapping *cumap);
+
 }  // namespace ui
 }  // namespace blender

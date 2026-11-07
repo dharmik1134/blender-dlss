@@ -11,7 +11,6 @@
 #include "BKE_library.hh"
 #include "DNA_color_types.h"
 
-#include "BLI_bounds.hh"
 #include "BLI_math_base_c.hh"
 #include "BLI_string_ref.hh"
 #include "BLI_vector.hh"
@@ -25,7 +24,6 @@
 #include "RNA_prototypes.hh"
 
 #include "SEQ_sound.hh"
-#include "UI_interface_c.hh"
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
@@ -36,72 +34,6 @@ struct CurveRuntimeProperties {
   float display_x = 0.0f;
 };
 }  // namespace
-
-static bool curve_equalizer_can_zoom_out(CurveMapping *cumap)
-{
-  return (cumap->flag & CUMA_DO_CLIP) == 0 ||
-         (BLI_rctf_size_x(&cumap->curr) < BLI_rctf_size_x(&cumap->clipr));
-}
-
-static bool curve_equalizer_can_zoom_in(CurveMapping *cumap)
-{
-  return (cumap->flag & CUMA_DO_CLIP) == 0 ||
-         (BLI_rctf_size_x(&cumap->curr) > CURVE_ZOOM_MAX * BLI_rctf_size_x(&cumap->clipr));
-}
-
-static void curve_equalizer_zoom(CurveMapping &cumap, const float scale)
-{
-  const Bounds<float2> curr_bounds(float2(cumap.curr.xmin, cumap.curr.ymin),
-                                   float2(cumap.curr.xmax, cumap.curr.ymax));
-  const float2 offset = curr_bounds.size() * 0.5f * (scale - 1.0f);
-  const Bounds<float2> new_bounds(curr_bounds.min - offset, curr_bounds.max + offset);
-
-  Bounds<float2> clamped_bounds = new_bounds;
-  /* Clamp to clip bounds if enabled, snap if the difference is small. */
-  if (cumap.flag & CUMA_DO_CLIP) {
-    const Bounds<float2> clip_bounds(float2(cumap.clipr.xmin, cumap.clipr.ymin),
-                                     float2(cumap.clipr.xmax, cumap.clipr.ymax));
-    const float2 threshold = 0.01f * clip_bounds.size();
-    if (clamped_bounds.min.x < clip_bounds.min.x + threshold.x) {
-      clamped_bounds.min.x = clip_bounds.min.x;
-    }
-    if (clamped_bounds.min.y < clip_bounds.min.y + threshold.y) {
-      clamped_bounds.min.y = clip_bounds.min.y;
-    }
-    if (clamped_bounds.max.x > clip_bounds.max.x - threshold.x) {
-      clamped_bounds.max.x = clip_bounds.max.x;
-    }
-    if (clamped_bounds.max.y > clip_bounds.max.y - threshold.y) {
-      clamped_bounds.max.y = clip_bounds.max.y;
-    }
-  }
-  cumap.curr.xmin = clamped_bounds.min.x;
-  cumap.curr.ymin = clamped_bounds.min.y;
-  cumap.curr.xmax = clamped_bounds.max.x;
-  cumap.curr.ymax = clamped_bounds.max.y;
-}
-
-static void curve_equalizer_buttons_zoom_in(bContext *C, CurveMapping *cumap)
-{
-  if (!curve_equalizer_can_zoom_in(cumap)) {
-    return;
-  }
-
-  curve_equalizer_zoom(*cumap, 0.7692f);
-
-  ED_region_tag_redraw(CTX_wm_region(C));
-}
-
-static void curve_equalizer_buttons_zoom_out(bContext *C, CurveMapping *cumap)
-{
-  if (!curve_equalizer_can_zoom_out(cumap)) {
-    return;
-  }
-
-  curve_equalizer_zoom(*cumap, 1.3f);
-
-  ED_region_tag_redraw(CTX_wm_region(C));
-}
 
 static Block *curve_equalizer_tools_func(bContext *C, ARegion *region, void *cb_v)
 {
@@ -244,16 +176,16 @@ static void curve_equalizer_buttons_layout(Layout *layout, PointerRNA *ptr, cons
   /* Zoom in */
   bt = uiDefIconBut(
       block, ButtonType::But, ICON_ZOOM_IN, 0, 0, dx, dx, nullptr, 0.0, 0.0, TIP_("Zoom in"));
-  button_func_set(bt, [cumap](bContext &C) { curve_equalizer_buttons_zoom_in(&C, cumap); });
-  if (!curve_equalizer_can_zoom_in(cumap)) {
+  button_func_set(bt, [cumap](bContext &C) { curvemap_buttons_zoom_in(&C, cumap); });
+  if (!curvemap_can_zoom_in(cumap)) {
     button_disable(bt, "");
   }
 
   /* Zoom out */
   bt = uiDefIconBut(
       block, ButtonType::But, ICON_ZOOM_OUT, 0, 0, dx, dx, nullptr, 0.0, 0.0, TIP_("Zoom out"));
-  button_func_set(bt, [cumap](bContext &C) { curve_equalizer_buttons_zoom_out(&C, cumap); });
-  if (!curve_equalizer_can_zoom_out(cumap)) {
+  button_func_set(bt, [cumap](bContext &C) { curvemap_buttons_zoom_out(&C, cumap); });
+  if (!curvemap_can_zoom_out(cumap)) {
     button_disable(bt, "");
   }
 
