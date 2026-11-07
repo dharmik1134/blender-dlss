@@ -1413,12 +1413,12 @@ static float sample_plane_get_position_radius(const SculptSession &ss, const Bru
   return test_radius;
 }
 
-static void accumulate_plane_center(const float3 &test_location,
-                                    const float3 &position,
-                                    const float distance,
-                                    const float radius_inv,
-                                    const int flip_index,
-                                    SamplePlaneData &sample_data)
+static void accumulate_plane_center_displacements(const float3 &test_location,
+                                                  const float3 &position,
+                                                  const float distance,
+                                                  const float radius_inv,
+                                                  const int flip_index,
+                                                  SamplePlaneData &sample_data)
 {
   const float p = distance * radius_inv;
   const float factor = (3.0f - 2.0f * p) * p * p;
@@ -1492,7 +1492,7 @@ static void sample_plane_normal_and_center_mesh(const Brush &brush,
         const float distance = std::sqrt(distances_sq[i]);
         const int flip_index = math::dot(view_normal, normal) <= 0.0f;
         if (needs_center) {
-          accumulate_plane_center(
+          accumulate_plane_center_displacements(
               location, orig_positions[i], distance, position_radius_inv, flip_index, sample_data);
         }
         if (needs_normal) {
@@ -1520,7 +1520,7 @@ static void sample_plane_normal_and_center_mesh(const Brush &brush,
     const float distance = std::sqrt(distances_sq[i]);
     const int flip_index = math::dot(view_normal, normal) <= 0.0f;
     if (needs_center) {
-      accumulate_plane_center(
+      accumulate_plane_center_displacements(
           location, vert_positions[vert], distance, position_radius_inv, flip_index, sample_data);
     }
     if (needs_normal) {
@@ -1585,12 +1585,12 @@ static void sample_plane_normal_and_center_grids(const Brush &brush,
           const float distance = std::sqrt(distances_sq[node_vert]);
           const int flip_index = math::dot(view_normal, normal) <= 0.0f;
           if (needs_center) {
-            accumulate_plane_center(location,
-                                    orig_positions[node_vert],
-                                    distance,
-                                    position_radius_inv,
-                                    flip_index,
-                                    sample_data);
+            accumulate_plane_center_displacements(location,
+                                                  orig_positions[node_vert],
+                                                  distance,
+                                                  position_radius_inv,
+                                                  flip_index,
+                                                  sample_data);
           }
           if (needs_normal) {
             accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
@@ -1627,12 +1627,12 @@ static void sample_plane_normal_and_center_grids(const Brush &brush,
       const float distance = std::sqrt(distances_sq[node_vert]);
       const int flip_index = math::dot(view_normal, normal) <= 0.0f;
       if (needs_center) {
-        accumulate_plane_center(location,
-                                positions[node_vert],
-                                distance,
-                                position_radius_inv,
-                                flip_index,
-                                sample_data);
+        accumulate_plane_center_displacements(location,
+                                              positions[node_vert],
+                                              distance,
+                                              position_radius_inv,
+                                              flip_index,
+                                              sample_data);
       }
       if (needs_normal) {
         accumulate_plane_normal(normal, distance, normal_radius_inv, flip_index, sample_data);
@@ -1702,7 +1702,7 @@ static void sample_plane_normal_and_center_bmesh(const Brush &brush,
       const float distance = std::sqrt(distances_sq[i]);
       const int flip_index = math::dot(view_normal, normal) <= 0.0f;
       if (needs_center) {
-        accumulate_plane_center(
+        accumulate_plane_center_displacements(
             location, positions[i], distance, position_radius_inv, flip_index, sample_data);
       }
       if (needs_normal) {
@@ -1741,7 +1741,7 @@ static void sample_plane_normal_and_center_bmesh(const Brush &brush,
       const float distance = std::sqrt(distances_sq[i]);
       const int flip_index = math::dot(view_normal, normal) <= 0.0f;
       if (needs_center) {
-        accumulate_plane_center(
+        accumulate_plane_center_displacements(
             location, positions[i], distance, position_radius_inv, flip_index, sample_data);
       }
       if (needs_normal) {
@@ -1775,7 +1775,7 @@ static void sample_plane_normal_and_center_bmesh(const Brush &brush,
     const float distance = std::sqrt(distances_sq[i]);
     const int flip_index = math::dot(view_normal, normal) <= 0.0f;
     if (needs_center) {
-      accumulate_plane_center(
+      accumulate_plane_center_displacements(
           location, positions[i], distance, position_radius_inv, flip_index, sample_data);
     }
     if (needs_normal) {
@@ -1894,7 +1894,7 @@ static void sample_plane_normal_and_center(const Depsgraph &depsgraph,
     }
   }
 
-  float3 avg_displacement = float3(0.0f);
+  float3 avg_displacement(0.0f);
 
   for (const int i : {0, 1}) {
     if (sample_data.displacement_count[i] != 0) {
