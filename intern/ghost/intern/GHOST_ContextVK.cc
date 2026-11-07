@@ -595,11 +595,6 @@ struct GHOST_InstanceVK {
       device.extensions.disable(VK_KHR_ACCELERATION_STRUCTURE_EXTENSION_NAME);
     }
 
-    /* The only use of shading rate for now is in VSM and depends on attachment support. */
-    if (!device.features_fragment_shading_rate.attachmentFragmentShadingRate) {
-      device.extensions.disable(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME);
-    }
-
 #ifdef _WIN32
     /* Intel 7th to 10th Gen Processor iGPUs show a black screen at application startup when using
      * VK_EXT_vertex_input_dynamic_state. The used driver version for these iGPUs is 101.2xxx or
@@ -746,13 +741,13 @@ struct GHOST_InstanceVK {
       feature_struct_ptr.push_back(&fragment_shader_barycentric);
     }
 
-    /* VK_KHR_fragment_shading_rate, only the attachment shading rate. */
+    /* VK_KHR_fragment_shading_rate */
     VkPhysicalDeviceFragmentShadingRateFeaturesKHR fragment_shading_rate = {
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FRAGMENT_SHADING_RATE_FEATURES_KHR,
         nullptr,
-        VK_FALSE,
-        VK_FALSE,
-        VK_TRUE};
+        device.features_fragment_shading_rate.pipelineFragmentShadingRate,
+        device.features_fragment_shading_rate.primitiveFragmentShadingRate,
+        device.features_fragment_shading_rate.attachmentFragmentShadingRate};
     if (device.extensions.is_enabled(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME)) {
       feature_struct_ptr.push_back(&fragment_shading_rate);
     }
