@@ -1820,7 +1820,8 @@ bool BKE_collection_object_replace(Main *bmain,
     collection->runtime->gobject_hash->add(cob->ob, cob);
   }
   else {
-    collection_object_remove_no_gobject_hash(bmain, collection, cob, 0, false);
+    collection_object_remove_no_gobject_hash(
+        bmain, collection, cob, bmain ? 0 : LIB_ID_CREATE_NO_DEG_TAG, false);
   }
 
   if (bmain && BKE_collection_is_in_scene(collection)) {

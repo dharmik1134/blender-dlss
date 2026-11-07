@@ -3964,6 +3964,8 @@ static ModifierData *object_add_or_copy_particle_system(
   ModifierData *md;
   ParticleSystemModifierData *psmd;
 
+  BLI_assert(bmain);
+
   if (!ob || ob->type != OB_MESH) {
     return nullptr;
   }
@@ -4136,10 +4138,10 @@ void object_remove_particle_system(Main *bmain,
 
 ParticleSettings *BKE_particlesettings_add(Main *bmain, const char *name)
 {
+  BLI_assert(bmain);
   ParticleSettings *part;
 
-  part = bmain ? BKE_id_new<ParticleSettings>(bmain, name) :
-                 BKE_id_new_nomain<ParticleSettings>(name);
+  part = BKE_id_new<ParticleSettings>(bmain, name);
 
   return part;
 }

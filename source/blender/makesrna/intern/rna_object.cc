@@ -1859,6 +1859,8 @@ bool rna_Object_modifiers_override_apply(Main *bmain,
      * `rna_CollisionSettings_dependency_update` does add the `eModifierType_Collision` singleton
      * modifier).
      *
+     * It can also happen if trying to add a ParticleSystem modifier without a Main currently.
+     *
      * Try to handle this by finding already existing one here. */
     const ModifierTypeInfo *mti = BKE_modifier_get_info(mod_src->type);
     if (mti->flags & eModifierTypeFlag_Single) {

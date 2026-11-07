@@ -176,6 +176,12 @@ ModifierData *modifier_add(
   }
 
   if (type == eModifierType_ParticleSystem) {
+    if (!bmain) {
+      BKE_report(
+          reports, RPT_WARNING, "Cannot add ParticleSystem modifiers outside of Main currently");
+      return nullptr;
+    }
+
     /* don't need to worry about the new modifier's name, since that is set to the number
      * of particle systems which shouldn't have too many duplicates
      */
