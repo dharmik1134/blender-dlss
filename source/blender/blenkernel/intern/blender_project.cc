@@ -589,7 +589,7 @@ bool BKE_blender_project_dir_is_project(StringRef path)
  * \{ */
 
 /* Stored as `{name = "...", path = "..."}` tables. */
-using RecentProjectsTOML = std::vector<std::map<std::string, std::string>>;
+using RecentProjectsTOML = std::vector<std::map<std::string, recents::ByteString>>;
 
 Vector<RecentProject> BKE_blender_project_recent_get()
 {

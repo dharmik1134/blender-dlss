@@ -117,6 +117,32 @@ TEST_F(RecentsTest, ArrayOfTablesRoundTrip)
   section.remove_section();
 }
 
+TEST_F(RecentsTest, ByteStringRoundTrip)
+{
+  Section section("unit_test.byte_string");
+
+  section.set<ByteString>("utf8", "/tmp/Caf\xc3\xa9");
+  EXPECT_EQ(section.get<ByteString>("utf8"), "/tmp/Caf\xc3\xa9");
+  /* Valid UTF-8 is stored as a string. */
+  EXPECT_EQ(section.get<std::string>("utf8"), "/tmp/Caf\xc3\xa9");
+
+  /* Latin-1, a surrogate & a 5-byte sequence, the last two are accepted
+   * by `BLI_str_utf8_invalid_byte` but not by TOML. */
+  const ByteString path = "/tmp/Caf\xe9/\xed\xa1\x81/\xf8\x88\x80\x80\x80";
+  section.set<ByteString>("non_utf8", path);
+  EXPECT_EQ(section.get<ByteString>("non_utf8"), path);
+  /* Non-UTF-8 is stored as an array, so reading it as a string yields the default. */
+  EXPECT_EQ(section.get<std::string>("non_utf8"), "");
+
+  /* Nested in a table array, as used by `project.recent`. */
+  using ByteStringTableArray = std::vector<std::map<std::string, ByteString>>;
+  const ByteStringTableArray items = {{{"name", "Cafe"}, {"path", path}}};
+  section.set<ByteStringTableArray>("items", items);
+  EXPECT_EQ(section.get<ByteStringTableArray>("items"), items);
+
+  section.remove_section();
+}
+
 TEST_F(RecentsTest, BuiltinRootDefaultsAreReadable)
 {
   Section root("");

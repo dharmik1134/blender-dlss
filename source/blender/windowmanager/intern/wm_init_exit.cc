@@ -427,7 +427,7 @@ bool wm_init_last_project_on_startup(Main *bmain)
     return false;
   }
 
-  const std::string root_path = recents::Section("project").get<std::string>("last");
+  const std::string root_path = recents::Section("project").get<recents::ByteString>("last");
   if (root_path.empty() || !BLI_is_dir(root_path.c_str())) {
     return false;
   }
@@ -443,7 +443,7 @@ static void wm_exit_project_data_store(Main *bmain)
       bmain, [](const bke::BlenderProject *project) {
         return project ? std::string(project->get_root_path()) : std::string();
       });
-  recents::Section("project").set("last", root_path);
+  recents::Section("project").set<recents::ByteString>("last", root_path);
 }
 
 void WM_init_splash(bContext *C)
