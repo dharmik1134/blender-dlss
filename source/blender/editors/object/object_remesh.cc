@@ -11,6 +11,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <string>
+
+#include <fmt/format.h>
 
 #include "MEM_guardedalloc.h"
 
@@ -200,7 +203,7 @@ static int calc_estimated_remesh_vert_count(const Mesh &mesh, const double voxel
     return 0;
   }
 
-  constexpr int samples = 10000;
+  const int samples = std::min(10000, int(faces.size()));
   double total_sampled_area = 0.0;
   const int seed = faces.size();
   RandomNumberGenerator rng(seed);
@@ -234,11 +237,16 @@ static wmOperatorStatus voxel_remesh_invoke(bContext *C, wmOperator *op, const w
   const int estimated_count = calc_estimated_remesh_vert_count(mesh, mesh.remesh_voxel_size);
 
   if (estimated_count > remesh_vertex_count_threshold) {
+    const int count_in_millions = estimated_count / 1'000'000;
+    const std::string message = fmt::format(
+        fmt::runtime(IFACE_("The remesher is estimated to generate approximately "
+                            "{} million vertices.")),
+        count_in_millions);
+
     return WM_operator_confirm_ex(C,
                                   op,
                                   IFACE_("Voxel Remesh"),
-                                  IFACE_("The remesher is estimated to generate a very high "
-                                         "number of vertices (> 10 million)."),
+                                  message.c_str(),
                                   IFACE_("Remesh"),
                                   ui::AlertIcon::Warning,
                                   false);
