@@ -15,9 +15,14 @@
 #include "BLI_listbase.hh"
 #include "BLI_sys_types.hh"
 
+#include "BKE_colortools.hh"
 #include "BKE_main.hh"
 #include "BKE_node.hh"
 #include "BKE_node_runtime.hh"
+
+#include "SEQ_iterator.hh"
+#include "SEQ_sequencer.hh"
+#include "SEQ_sound.hh"
 
 #include "readfile.hh"
 
@@ -103,6 +108,46 @@ void blo_do_versions_504(FileData * /*fd*/, Library * /*lib*/, Main *bmain)
   if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 4)) {
     for (Scene &scene : bmain->scenes) {
       scene.r.compositor_proxy_preview_scale = 50;
+    }
+  }
+
+  if (!MAIN_VERSION_FILE_ATLEAST(bmain, 504, 7)) {
+    for (Scene &scene : bmain->scenes) {
+      Editing *ed = seq::editing_get(&scene);
+      if (!ed) {
+        continue;
+      }
+      seq::foreach_strip(&ed->seqbase, [&](Strip *strip) {
+        for (StripModifierData &smd : strip->modifiers) {
+          if (smd.type != eSeqModifierType_SoundEqualizer) {
+            continue;
+          }
+          SoundEqualizerModifierData &semd = reinterpret_cast<SoundEqualizerModifierData &>(smd);
+          for (EQCurveMappingData &eqcmd : semd.graphics) {
+            CurveMapping *cumap = &eqcmd.curve_mapping;
+            /* If curve has already been migrated, skip it. */
+            if (cumap->clipr.xmax <= 1.0f) {
+              continue;
+            }
+            /* Change the old 30 Hz minimum limit to start curve from 20 Hz. */
+            cumap->clipr.xmin = (cumap->clipr.xmin <= 30.0f) ?
+                                    0.0f :
+                                    seq::sound_equalizermodifier_linear_to_log(cumap->clipr.xmin);
+            cumap->clipr.xmax = seq::sound_equalizermodifier_linear_to_log(cumap->clipr.xmax);
+            cumap->curr = cumap->clipr;
+            cumap->flag |= CUMA_DO_CLIP;
+
+            CurveMap *cuma = cumap->cm + cumap->cur;
+            if (cuma->curve) {
+              for (const int i : IndexRange(cuma->totpoint)) {
+                cuma->curve[i].x = seq::sound_equalizermodifier_linear_to_log(cuma->curve[i].x);
+              }
+            }
+            BKE_curvemapping_changed_all(cumap);
+          }
+        }
+        return true;
+      });
     }
   }
 
