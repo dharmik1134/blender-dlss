@@ -59,13 +59,13 @@ struct Pool {
     Pool::free_entries(evicted);
   }
 
-  void trim(Vector<Entry> &evicted)
+  void trim(Vector<Entry> &r_evicted)
   {
     while (this->bytes > this->limit) {
       const Entry entry = this->entries[0];
       this->entries.remove(0);
       this->bytes -= entry.size;
-      evicted.append(entry);
+      r_evicted.append(entry);
     }
   }
 };
