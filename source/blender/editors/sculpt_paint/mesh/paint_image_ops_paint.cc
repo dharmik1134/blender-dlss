@@ -674,8 +674,14 @@ static void do_brush_action(const Depsgraph &depsgraph,
         pixel_memory,
         pixel_data.tree_data->pixel_positions,
         pixel_data.tree_data->offsets);
-    pixel_data.tree_data->kd_tree = std::make_unique<KDTree<float3>>(
-        pixel_data.tree_data->pixel_positions, original_tri_pixels);
+
+    Paint3DHashGrid *hash_grid = MEM_new<Paint3DHashGrid>( __func__, bounds_get(pbvh), ob.runtime->sculpt_session->cache->radius);
+    original_tri_pixels.foreach_index(
+        [&](const int i) {
+          hash_grid->insert(pixel_data.tree_data->pixel_positions[i], i);
+        },
+        exec_mode::grain_size(256));
+    pixel_data.tree_data->hash_grid = hash_grid;
   }
 
   const IndexMask node_mask = gather_brush_nodes(ob, brush, memory, node_fully_masked_or_hidden);
@@ -720,7 +726,6 @@ static void do_brush_action(const Depsgraph &depsgraph,
                              brush,
                              ob,
                              *mode_data->image_data,
-                             *pixel_data.tree_data->kd_tree,
                              node_mask);
       break;
     default:
@@ -802,6 +807,12 @@ void ExperimentalTexturePaintStroke::done(bool is_cancel, bool stroke_started)
     WM_event_add_notifier(this->evil_C, NC_IMAGE | NA_PAINTING, image);
 
     DEG_id_tag_update(&image->id, ID_RECALC_SYNC_TO_EVAL);
+  }
+
+  bke::pbvh::Tree &pbvh = *bke::object::pbvh_get(ob);
+  bke::pbvh::pixels::PixelData &pixel_data = *pbvh.pixels_;
+  if (pixel_data.tree_data && pixel_data.tree_data->hash_grid) {
+    MEM_delete(pixel_data.tree_data->hash_grid);
   }
 }
 

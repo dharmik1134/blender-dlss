@@ -25,6 +25,10 @@
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
 
+namespace blender::ed::sculpt_paint::image {
+class Paint3DHashGrid;
+}
+
 namespace blender::bke::pbvh::pixels {
 
 /**
@@ -244,6 +248,7 @@ struct KDTreeData {
   Vector<float3, 0> pixel_positions;
   Vector<int, 0> offsets;
   std::unique_ptr<KDTree<float3>> kd_tree;
+  ed::sculpt_paint::image::Paint3DHashGrid *hash_grid = nullptr;
 };
 
 /**

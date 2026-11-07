@@ -541,33 +541,12 @@ static void average_pixels(const int start,
 }
 
 static float4 average_pixel(const int img_i,
-                            const KDTree<float3> &tree,
-                            const Span<float3> pixel_positions,
-                            const Span<int> offsets,
-                            const Map<image::TileNumber, TileColorspaceProcessor> &tile_processors,
-                            const Map<image::TileNumber, BufferType> &tile_buffers,
-                            const Span<image::TileNumber> tile_index_to_number)
+                            Paint3DHashGrid &hash_grid,
+                            const Span<float3> pixel_positions)
 {
-  Array<KDTree<float3>::Nearest, 9> nearest_pixels(9);
-  const int nearest_count = tree.find_nearest_n(pixel_positions[img_i], nearest_pixels);
-
-  int num = 0;
-  float4 accum(0);
-  for (int k = 0; k < nearest_count; k++) {
-    std::optional<IndexRemainder> index_remainder = index_remainder_in(offsets,
-                                                                       nearest_pixels[k].index);
-
-    if (!index_remainder.has_value()) [[unlikely]] {
-      BLI_assert(0);
-    }
-    else {
-      auto [span_i, pixel_i] = index_remainder.value();
-      accum += scene_linear_pixel_get(
-          tile_processors, tile_buffers, tile_index_to_number, span_i, pixel_i);
-      num++;
-    }
-  }
-  return accum / float(num);
+  float4 result = hash_grid.interpolate_color_at(pixel_positions[img_i]);
+  hash_grid.tag(pixel_positions[img_i]);
+  return result;
 }
 
 /**
@@ -1172,23 +1151,27 @@ static void calc_blur_pixel_factors(const Depsgraph &depsgraph,
                                     Object &object,
                                     const Paint & /*paint*/,
                                     const Brush &brush,
-                                    const Span<TileNumber> tile_index_to_number,
                                     ImageData &image_data,
-                                    const KDTreeData &tree_data,
-                                    const KDTree<float3> &tree,
                                     bke::pbvh::Node & /*node*/,
                                     PixelNode &pixel_node)
 {
   PRF_scope(ProfileCategory::Editor);
   SculptSession &ss = *object.runtime->sculpt_session;
   const StrokeCache &cache = *ss.cache;
-  const Span<float3> positions = bke::pbvh::vert_positions_eval(depsgraph, object);
+  const Span<float3> positions_eval = bke::pbvh::vert_positions_eval(depsgraph, object);
 
   const Mesh &mesh = *id_cast<const Mesh *>(object.data);
   const Span<int> corner_verts = mesh.corner_verts();
   const Span<int3> corner_tris = mesh.corner_tris();
-  BitVector<> brush_test = init_uv_primitives_brush_test(
-      ss, corner_verts, corner_tris, pixel_node.uv_primitives.tri_indices, positions);
+
+  const float3 location = ss.cache->location_symm;
+  const float radius = ss.cache->radius;
+  const Bounds<float3> brush_bounds(location - radius, location + radius);
+  BitVector<> brush_test = init_uv_primitives_brush_test(brush_bounds,
+                                                         corner_verts,
+                                                         corner_tris,
+                                                         pixel_node.uv_primitives.tri_indices,
+                                                         positions_eval);
 
 #ifdef DEBUG_PIXEL_NODES
   float4 debug_color;
@@ -1201,10 +1184,6 @@ static void calc_blur_pixel_factors(const Depsgraph &depsgraph,
 #endif
 
   bool pixels_updated = false;
-
-  const float3 location = ss.cache ? ss.cache->location_symm : ss.cursor_location;
-  const float radius = ss.cache ? ss.cache->radius : ss.cursor_radius;
-  const Bounds<float3> brush_bounds(location - radius, location + radius);
 
   for (UDIMTilePixels &tile_data : pixel_node.tiles) {
     ImBuf *image_buffer = image_data.image_buffers.lookup_default(tile_data.tile_number, nullptr);
@@ -1387,7 +1366,7 @@ static void calc_blur_pixel_factors(const Depsgraph &depsgraph,
     });
 
     /* Mark the seam tiles modified and update dirty bounds. */
-    const MutableSpan<uint8_t> seam_tile_modified = image_data.seam_tile_modified.lookup(
+    const MutableSpan<bool> seam_tile_modified = image_data.seam_tile_modified.lookup(
         tile_data.tile_number);
     const int seam_tiles_x = (image_buffer->x + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
     const int seam_tiles_y = (image_buffer->y + SEAM_TILE_SIZE - 1) >> SEAM_TILE_BITS;
@@ -1499,12 +1478,8 @@ static void calc_average_colors(Object &object,
                 /* TODO: Not sure this matters, could also slice the positions, instead of
                  * calculating the offset? */
                 scratch_tile_colors[tile_pixel_i] = average_pixel(img_i,
-                                                                  *pixel_data.tree_data->kd_tree,
-                                                                  tile_positions,
-                                                                  pixel_data.tree_data->offsets,
-                                                                  image_data.processors,
-                                                                  image_data.data_buffers,
-                                                                  pixel_data.used_tiles);
+                                                                  *pixel_data.tree_data->hash_grid,
+                                                                  tile_positions);
               },
               exec_mode::grain_size(64));
         },
@@ -1828,7 +1803,6 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
                             const Brush &brush,
                             Object &ob,
                             ImageData &image_data,
-                            const KDTree<float3> &tree,
                             const IndexMask &node_mask)
 {
   PRF_scope(ProfileCategory::Editor);
@@ -1843,10 +1817,15 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
   MutableSpan<PixelNode> pixel_nodes = pixel_data.nodes;
 
   node_mask.foreach_index([&](const int i) {
-    fetch_image_buffers(image_data, nodes[i], pixel_nodes[i], false, true);
+    fetch_image_buffers(image_data, nullptr, nodes[i], pixel_nodes[i], false, true);
   });
 
-  for (Array<uint8_t> &modified : image_data.seam_tile_modified.values()) {
+  tree_data->hash_grid->update(tree_data->offsets,
+                               image_data.processors,
+                               image_data.data_buffers,
+                               pbvh.pixels_->used_tiles);
+
+  for (Array<bool> &modified : image_data.seam_tile_modified.values()) {
     modified.as_mutable_span().fill(0);
   }
 
@@ -1868,22 +1847,14 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
       if (data_allocated[i]) {
         tile_color_data[i].reinitialize(scratch_tile_area);
         tile_factor_data[i].reinitialize(scratch_tile_area);
+        tile_factor_data[i].fill(0.0f);
       }
     }
   }
 
   node_mask.foreach_index(
       [&](const int i) {
-        calc_blur_pixel_factors(depsgraph,
-                                ob,
-                                paint,
-                                brush,
-                                pbvh.pixels_->used_tiles,
-                                image_data,
-                                tree_data.value(),
-                                tree,
-                                nodes[i],
-                                pixel_nodes[i]);
+        calc_blur_pixel_factors(depsgraph, ob, paint, brush, image_data, nodes[i], pixel_nodes[i]);
       },
       exec_mode::grain_size(1));
 

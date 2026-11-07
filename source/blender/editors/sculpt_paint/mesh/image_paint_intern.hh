@@ -105,9 +105,6 @@ class Paint3DHashGrid : NonCopyable, NonMovable {
      * cache locality? */
     /** Cached color of the above indices */
     float4 average_color = float4(0);
-
-    /** Precomputed corner values of the surrounding cells */
-    Array<float4, 8> corner_values = {};
   };
 
   Bounds<float3> bounds_;
@@ -128,13 +125,14 @@ class Paint3DHashGrid : NonCopyable, NonMovable {
   /* Lock for inserting a new element into the array */
   Mutex mutex_;
 
- public:
+public:
   Paint3DHashGrid(Bounds<float3> bounds, float dim) : bounds_(bounds), dim_(dim)
   {
     /* TODO: Change this to not eagerly allocate everything */
     const float3 offset_max = bounds_.max - bounds_.min;
-    num_cells_ = int3(offset_max / dim);
+    num_cells_ = math::max(int3(math::ceil(offset_max / dim)), int3(1));
     cells_.reinitialize(num_cells_.x * num_cells_.y * num_cells_.z);
+    BLI_assert(cells_.size() > 0);
     for (int k = 0; k < num_cells_.z; k++) {
       for (int j = 0; j < num_cells_.y; j++) {
         for (int i = 0; i < num_cells_.x; i++) {
@@ -186,6 +184,12 @@ class Paint3DHashGrid : NonCopyable, NonMovable {
     }
   }
 
+  void tag(const float3 position)
+  {
+    const int3 cell = to_cell(position);
+    cells_[to_index(cell)]->flags.cell_dirty = true;
+  }
+
   /* Recalculates all average colors for each dirty cell. */
   void update(Span<int> offsets,
               const Map<bke::image::TileNumber, TileColorspaceProcessor> &tile_processors,
@@ -195,7 +199,7 @@ class Paint3DHashGrid : NonCopyable, NonMovable {
   /* Trilinear interpolation of the color in the surrounding cells */
   float4 interpolate_color_at(const float3 position) const;
 
- private:
+private:
   int3 to_cell(float3 position) const
   {
     const float3 offset = position - bounds_.min;
@@ -213,74 +217,6 @@ class Paint3DHashGrid : NonCopyable, NonMovable {
   {
     return cell.x + cell.y * num_cells_.x + cell.z * num_cells_.x * num_cells_.y;
   }
-
-  template<typename Fn> void foreach_neighbor_cell_index(const int cell_index, Fn &&fn) const
-  {
-    const int3 cell = to_cell(cell_index);
-    for (const int z_offset : {-1, 0, 1}) {
-      if ((z_offset == -1 && cell.z == 0) || (z_offset == 1 && cell.z == num_cells_.z - 1)) {
-        continue;
-      }
-
-      for (const int y_offset : {-1, 0, 1}) {
-        if ((y_offset == -1 && cell.y == 0) || (y_offset == 1 && cell.y == num_cells_.y - 1)) {
-          continue;
-        }
-
-        for (const int x_offset : {-1, 0, 1}) {
-          /* Current cell, skip */
-          if (x_offset == 0 && y_offset == 0 && z_offset == 0) {
-            continue;
-          }
-          if ((x_offset == -1 && cell.x == 0) || (x_offset == 1 && cell.x == num_cells_.x - 1)) {
-            continue;
-          }
-
-          const int3 neighbor_cell = cell + int3(x_offset, y_offset, z_offset);
-          fn(to_index(neighbor_cell));
-        }
-      }
-    }
-  }
-
-  template<typename Fn> void foreach_surrounding_cell(const int cell_index, Fn &&fn) const
-  {
-    const int3 starting_cell = to_cell(cell_index);
-    int pos = 0;
-    for (const int z_offset : {-1, 0, 1}) {
-      for (const int y_offset : {-1, 0, 1}) {
-        for (const int x_offset : {-1, 0, 1}) {
-          bool valid_cell = true;
-          if ((z_offset == -1 && starting_cell.z == 0) ||
-              (z_offset == 1 && starting_cell.z == num_cells_.z - 1))
-          {
-            valid_cell = false;
-          }
-          else if ((y_offset == -1 && starting_cell.y == 0) ||
-                   (y_offset == 1 && starting_cell.y == num_cells_.y - 1))
-          {
-            valid_cell = false;
-          }
-          else if ((x_offset == -1 && starting_cell.x == 0) ||
-                   (x_offset == 1 && starting_cell.x == num_cells_.x - 1))
-          {
-            valid_cell = false;
-          }
-
-          int index = -1;
-          if (valid_cell) {
-            const int3 current_cell = starting_cell + int3(x_offset, y_offset, z_offset);
-            index = to_index(current_cell);
-          }
-
-          fn(index, pos);
-          pos++;
-        }
-      }
-    }
-  }
-
-  Array<std::optional<float4>, 27> gather_surrounding_averages(int cell_index);
 };
 
 void do_3d_image_paint_brush(const Depsgraph &depsgraph,
@@ -295,7 +231,6 @@ void do_3d_image_blur_brush(const Depsgraph &depsgraph,
                             const Brush &brush,
                             Object &ob,
                             ImageData &image_data,
-                            const KDTree<float3> &tree,
                             const IndexMask &node_mask);
 /** \} */
 }  // namespace blender::ed::sculpt_paint::image
