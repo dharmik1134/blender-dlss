@@ -428,6 +428,11 @@ static int filelist_geticon_file_type_ex(const FileList *filelist,
     return ICON_FILE_ARCHIVE;
   }
   if (typeflag & FILE_TYPE_BLENDERLIB) {
+    if (!is_main && file->blentype == ID_GR && !file->asset) {
+      /* The filled collection icon looks odd over File Browser thumbnails.
+       * Assets keep the filled icon. */
+      return ICON_GROUP;
+    }
     const int ret = ui::icon_from_idcode(file->blentype);
     if (ret != ICON_NONE) {
       return ret;
