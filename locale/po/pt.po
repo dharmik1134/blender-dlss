@@ -1,10 +1,10 @@
 
 msgid ""
 msgstr ""
-"Project-Id-Version: Blender 5.3.0 Beta (b'0b9ad9bc5836')\n"
+"Project-Id-Version: Blender 5.3.0 Beta (b'9a146ef5783c')\n"
 "Report-Msgid-Bugs-To: Ivan Paulos Tomé <ivan.paulos.tome@yandex.com>\n"
-"POT-Creation-Date: 2026-10-19 07:32+0000\n"
-"PO-Revision-Date: 2026-10-18 02:38+0000\n"
+"POT-Creation-Date: 2026-11-02 10:58+0000\n"
+"PO-Revision-Date: 2026-11-01 03:45+0000\n"
 "Last-Translator: Duarte Ramos <duarte@duarteramos.pt>\n"
 "Language-Team: Portuguese <https://translate.blender.org/projects/blender-ui/ui/pt/>\n"
 "Language: pt\n"
@@ -4399,6 +4399,14 @@ msgstr "Pasta Raiz"
 
 msgid "The path to the root folder of the project"
 msgstr "O caminho para a pasta de raiz do projecto"
+
+
+msgid "Splash Artwork"
+msgstr "Imagem do Ecrã de Boas Vindas"
+
+
+msgid "Image to show in the splash screen for this project. Expected size is 1000x500 pixels"
+msgstr "Imagem a mostrar no ecrã de boas vindas para este projecto. Tamanho esperado é 1000x500 pixels"
 
 
 msgid "Project Variables"
@@ -19005,7 +19013,7 @@ msgstr "XR"
 
 
 msgid "Scrubbing"
-msgstr "Reproduzir áudio ao reposicionar"
+msgstr "Reposicionamento"
 
 
 msgid "The space where the panel is going to be used in"
@@ -36648,10 +36656,6 @@ msgid "Creative"
 msgstr "Criativo"
 
 
-msgid "Clean Up"
-msgstr "Limpeza"
-
-
 msgid "Special Characters"
 msgstr "Caracteres especiais"
 
@@ -36670,6 +36674,10 @@ msgstr "Nomes"
 
 msgid "Bone Roll"
 msgstr "Rolagem do osso"
+
+
+msgid "Clean Up"
+msgstr "Limpeza"
 
 
 msgid "Pivot Point"
@@ -36708,40 +36716,36 @@ msgid "Utilities"
 msgstr "Utilidades"
 
 
-msgid "Read"
-msgstr "Ler"
-
-
-msgid "Sample"
-msgstr "Amostrar"
-
-
 msgid "Mirror"
 msgstr "Espelhar"
-
-
-msgid "Write"
-msgstr "Escrever"
 
 
 msgid "UV Mapping"
 msgstr "Mapeamento UV"
 
 
-msgid "Primitives"
-msgstr "Primitivas"
-
-
 msgid "Local View"
 msgstr "Visão local"
+
+
+msgid "Read"
+msgstr "Ler"
 
 
 msgid "Viewpoint"
 msgstr "Ponto de Vista"
 
 
+msgid "Sample"
+msgstr "Amostrar"
+
+
 msgid "Navigation"
 msgstr "Navegação"
+
+
+msgid "Write"
+msgstr "Escrever"
 
 
 msgid "Align View"
@@ -36750,6 +36754,10 @@ msgstr "Alinhar visualização"
 
 msgid "Align View to Active"
 msgstr "Alinhar vista para o activo"
+
+
+msgid "Primitives"
+msgstr "Primitivas"
 
 
 msgid "View Regions"
@@ -36768,14 +36776,6 @@ msgid "Select All by Trait"
 msgstr "Seleccionar todos por características..."
 
 
-msgid "Gizmo"
-msgstr "Manipulador"
-
-
-msgid "Instances"
-msgstr "Instâncias"
-
-
 msgid "Select Linked"
 msgstr "Seleccionar vinculados(as)"
 
@@ -36784,32 +36784,40 @@ msgid "Select Loops"
 msgstr "Seleccionar Circuitos"
 
 
-msgid "Import"
-msgstr "Importar"
+msgid "Gizmo"
+msgstr "Manipulador"
+
+
+msgid "Instances"
+msgstr "Instâncias"
 
 
 msgid "Assign Material"
 msgstr "Aplicar Material"
 
 
+msgid "Import"
+msgstr "Importar"
+
+
 msgid "Deprecated"
 msgstr "Obsoleto"
-
-
-msgid "Render Preview"
-msgstr "Pré-Visualização da Render"
-
-
-msgid "UV"
-msgstr "UV"
 
 
 msgid "Light"
 msgstr "Leve"
 
 
+msgid "Render Preview"
+msgstr "Pré-Visualização da Render"
+
+
 msgid "Light Probe"
 msgstr "Sonda de Luz"
+
+
+msgid "UV"
+msgstr "UV"
 
 
 msgid "Add Image"
@@ -36876,16 +36884,8 @@ msgid "Clear Transform"
 msgstr "Limpar transformações"
 
 
-msgid "Linked"
-msgstr "Vinculando"
-
-
 msgid "In-Betweens"
 msgstr "Entre as continuidades"
-
-
-msgid "Layout"
-msgstr "Organizar"
 
 
 msgid "Propagate"
@@ -36894,6 +36894,14 @@ msgstr "Propagar"
 
 msgid "Bone Collections"
 msgstr "Colecções de Ossos"
+
+
+msgid "Linked"
+msgstr "Vinculando"
+
+
+msgid "Layout"
+msgstr "Organizar"
 
 
 msgid "Toggle Bone Options"
@@ -36912,16 +36920,8 @@ msgid "Mesh Select Mode"
 msgstr "Modo de selecção de malhas"
 
 
-msgid "Adjust"
-msgstr "Ajustar"
-
-
 msgid "Face Data"
 msgstr "Dados das faces"
-
-
-msgid "Keying"
-msgstr "Inserção de chaves"
 
 
 msgid "Select by Face Strength"
@@ -36932,12 +36932,20 @@ msgid "Set Face Strength"
 msgstr "Definir Força das Faces"
 
 
-msgid "Tracking"
-msgstr "Rastreamento"
+msgid "Adjust"
+msgstr "Ajustar"
+
+
+msgid "Keying"
+msgstr "Inserção de chaves"
 
 
 msgid "Merge"
 msgstr "Fundir"
+
+
+msgid "Tracking"
+msgstr "Rastreamento"
 
 
 msgid "Keyframe Insert Pie"
@@ -37305,12 +37313,12 @@ msgid "Select Selection Set"
 msgstr "Seleccionar Conjunto de Selecção"
 
 
-msgid "Add Variable"
-msgstr "Adicionar Variável"
-
-
 msgid "Save & Load"
 msgstr "Guardar e Carregar"
+
+
+msgid "Add Variable"
+msgstr "Adicionar Variável"
 
 
 msgid "Frame Rate Presets"
@@ -55758,15 +55766,6 @@ msgstr ""
 ">>> layout.context_pointer_set(\"nla_strip\", nla_strip)"
 
 
-msgid "Update f-curves/drivers affecting Transform constraints (use it with files from 2.70 and earlier)"
-msgstr "Actualizar Curvas-F/Controladores que afectam restrições de transformação (utilizar em ficheiros da versão 2.70 e anteriores)"
-
-
-msgctxt "Operator"
-msgid "Update Animated Transform Constraints"
-msgstr "Actualizar as restrições de transformações de animação"
-
-
 msgctxt "Operator"
 msgid "Version Bone Hide Property"
 msgstr "Versionar Propriedade de Esconder do Osso"
@@ -57643,72 +57642,6 @@ msgstr "Carrega e aplica um ficheiro de temas XML Blender."
 msgctxt "Operator"
 msgid "Install Theme..."
 msgstr "Instalar tema..."
-
-
-msgid "Add a new variable to the current project"
-msgstr "Adicionar nova variável ao actual projecto"
-
-
-msgctxt "Operator"
-msgid "Add Variable"
-msgstr "Adicionar Variável"
-
-
-msgid ""
-"\n"
-"Register a directory to be used by the Asset Browser and other places showing assets,\n"
-"as source of assets within the current project."
-msgstr ""
-"\n"
-"Registar uma pasta para ser usada pelo Navegador de Recursos e outros locais que mostrem recursos,\n"
-"como origem de recursos dentro do projecto."
-
-
-msgctxt "Operator"
-msgid "Add Asset Library"
-msgstr "Adicionar Biblioteca de Recursos"
-
-
-msgid ""
-"\n"
-"Deregister an asset library so that its directory will no longer show up in\n"
-"Asset Browsers and other places showing assets."
-msgstr ""
-"\n"
-"Cancelar registo de uma biblioteca de recursos para que a sua pasta não apareça\n"
-"no navegador de recursos e outros locais que mostrem recursos."
-
-
-msgctxt "Operator"
-msgid "Remove Project Asset Library"
-msgstr "Remover Biblioteca de Recursos do Projecto"
-
-
-msgid "Move the active variable up or down in the list of variables"
-msgstr "Move a variável activa para acima ou abaixo na lista de variáveis"
-
-
-msgctxt "Operator"
-msgid "Move Variable"
-msgstr "Mover Variável"
-
-
-msgid "Remove the active variable from the current project"
-msgstr "Remover variável activa do projecto actual"
-
-
-msgctxt "Operator"
-msgid "Remove Variable"
-msgstr "Remover Variável"
-
-
-msgid "Save the current project to disk"
-msgstr "Guardar projecto actual no disco"
-
-
-msgctxt "Operator"
-msgid "Save Project"
-msgstr "Guardar Projecto"
 
 
 msgid "Add or remove a white balance preset"
@@ -60225,16 +60158,6 @@ msgstr "Definir fotograma inicial"
 
 msgid "Set the current frame as the preview or scene start frame"
 msgstr "Definir o fotograma actual como fotograma inicial de pré-visualização ou cena"
-
-
-msgid "Convert to Radians"
-msgstr "Converter em Radianos"
-
-
-msgid ""
-"Convert f-curves/drivers affecting rotations to radians.\n"
-"Warning: Use this only once"
-msgstr "Converte Curvas-F/Controladores que afectam rotações radianos. Aviso: Use apenas uma vez"
 
 
 msgid "Moves any F-Curves for the `hide` property of selected armatures into the action of the object. This will only operate on the first layer and strip of the action"
@@ -62921,6 +62844,10 @@ msgid "Remove Importer"
 msgstr "Remover Importador"
 
 
+msgid "Remove Collection Importer and delete its imported data"
+msgstr "Remover Importador de Colecção e apagar os seus dados importados"
+
+
 msgctxt "Operator"
 msgid "Add Selected to Active Object's Collection"
 msgstr "Adicionar Seleccionados à Colecção do Objecto Activo"
@@ -65274,6 +65201,34 @@ msgid "Export cameras"
 msgstr "Exportar câmaras"
 
 
+msgid "Compressed Images Fallback"
+msgstr "Reserva de Imagens Comprimidas"
+
+
+msgid "For all compressed textures (WebP or KTX2), create a PNG fallback texture"
+msgstr "Para todas as texturas comprimidas (WebP ou KTX2), criar uma textura de reserva PNG"
+
+
+msgid "Compressed Images Type"
+msgstr "Tipo de Imagens Comprimidas"
+
+
+msgid "Choose the format for compressed textures fallback (WebP or KTX2 with BasisU supercompression)"
+msgstr "Escolher o formato para reserva de texturas comprimidas (WebP ou KTX2 com super-compressão BasisU)"
+
+
+msgid "WebP"
+msgstr "WebP"
+
+
+msgid "Use WebP format for compressed textures"
+msgstr "Usar formato WebP para texturas comprimidas"
+
+
+msgid "Use KTX2 format with BasisU supercompression for compressed textures"
+msgstr "Usar formato KTX2 com super-compressão BasisU para texturas comprimidas"
+
+
 msgid "Convert TRS/Weights to Animation Pointer"
 msgstr "Converter TRS/Pesos em Apontadores de Animação"
 
@@ -65542,6 +65497,14 @@ msgid "Export full hierarchy, including intermediate collections"
 msgstr "Exportar hierarquia completa, incluindo colecções intermédias"
 
 
+msgid "Create Compressed Images"
+msgstr "Criar Imagens Comprimidas"
+
+
+msgid "Creates compressed textures (WebP or KTX2)for every texture. For already compressed textures, nothing happens"
+msgstr "Cria texturas comprimidas (WebP ou KTX2) para cada textura. Não faz nada para texturas já comprimidas"
+
+
 msgid "Output format for images. PNG is lossless and generally preferred, but JPEG might be preferable for web applications due to the smaller file size. Alternatively they can be omitted if they are not needed"
 msgstr "Formato de saída para texturas. PNG não tem perdas e é geralmente preferido, mas JPEG pode ser vantajoso para aplicações web devido ao menor tamanho de ficheiro. Alternativamente podem ser omitidas se não forem necessárias."
 
@@ -65628,6 +65591,14 @@ msgstr "Manter original"
 
 msgid "Keep original textures files if possible. WARNING: if you use more than one texture, where pbr standard requires only one, only one texture will be used. This can lead to unexpected results"
 msgstr "Manter ficheiros de textura originais se possível. AVISO: se usar mais do que uma textura, onde o standard pbr requer apenas uma, apenas uma textura será usada. Isto pode levar a resultados inesperados."
+
+
+msgid "Zstandard Compression Level"
+msgstr "Nível de Compressão Zstandard"
+
+
+msgid "Set the Zstandard compression level for (UASTC) non-color KTX2 textures (1 is fastest/lowest ratio, 22 is slowest/highest ratio)"
+msgstr "Definir o nível de compressão Zstandard para texturas não cor KTX2 (UASTC). 1 é o mais rápido/menor rácio, 22 é o mais lento com melhor rácio."
 
 
 msgid "Punctual Lights"
@@ -65948,6 +65919,14 @@ msgstr "Usar Gltfpack"
 
 msgid "Use gltfpack to simplify the mesh and/or compress its textures"
 msgstr "Usar Gltfpack para simplificar a malha e/ou comprimir texturas"
+
+
+msgid "Zstandard Compression"
+msgstr "Compressão Zstandard"
+
+
+msgid "Enable Zstandard compression for (UASTC) non-color KTX2 textures"
+msgstr "Activar compressão Zstandard para texturas não-cor KTX2 (UASTC)"
 
 
 msgid "Use Vertex Color"
@@ -71209,6 +71188,14 @@ msgid "Try to guess the original bind pose for skinned meshes from the inverse b
 msgstr "Tentar adivinhar a pose de acoplamento original para malhas de pele a partir das matrizes de acoplamento inversas. Quando desligado, usar pose padrão/de descanso como pose de acoplamento"
 
 
+msgid "Import KTX Textures"
+msgstr "Importar Texturas KTX"
+
+
+msgid "If a texture exists in KTX format, loads the KTX texture instead of the fallback PNG/JPEG one"
+msgstr "Se uma textura existir em formato KTX, carrega a textura KTX em vez da de reserva PNG/JPEG"
+
+
 msgid "Merge Material Slot when possible"
 msgstr "Juntar Compartimentos de Materiais quando possível"
 
@@ -76098,6 +76085,10 @@ msgstr "Duplicar o grupo de nós de composição actualmente atribuído."
 
 msgid "Duplicate Scene Effect Node Group"
 msgstr "Duplicar Grupo de Nós de Efeitos de Cena"
+
+
+msgid "Duplicate the scene effect node group and assign the new node group to the effect"
+msgstr "Duplicar grupo de nós de efeito de cena e atribuir o novo grupo de nós ao efeito"
 
 
 msgid "Duplicate selected nodes and move them"
@@ -83601,6 +83592,11 @@ msgid "Remove existing template with the same ID"
 msgstr "Remove os modelos existentes com o mesmo identificador."
 
 
+msgctxt "Operator"
+msgid "Add Asset Library"
+msgstr "Adicionar Biblioteca de Recursos"
+
+
 msgid "Add a directory to be used by the Asset Browser as source of assets"
 msgstr "Adicionar uma pasta para ser usada pelo Navegador de Recursos como origem de recursos"
 
@@ -83862,6 +83858,115 @@ msgid "Remove this installation's associations with .blend files"
 msgstr "Remover a associação com ficheiros .blend desta instalação"
 
 
+msgid "Add a directory to be used by the Project as source of assets"
+msgstr "Adicionar uma pasta para ser usada pelo Navegador de Recursos como origem de recursos"
+
+
+msgctxt "Operator"
+msgid "Close Project"
+msgstr "Fechar Projecto"
+
+
+msgid "Close the active project, starting a new file"
+msgstr "Fechar o projecto actual, começando um novo ficheiro"
+
+
+msgid "Skip check to prevent unsaved changes from being lost"
+msgstr "Saltar verificação que previne que alterações não guardadas se percam"
+
+
+msgctxt "Operator"
+msgid "Save Project Config"
+msgstr "Guardar Configuração do Projecto"
+
+
+msgid "Save the current project config to disk"
+msgstr "Guardar a actual configuração de projecto no disco"
+
+
+msgctxt "Operator"
+msgid "New Project"
+msgstr "Novo Projecto"
+
+
+msgid "Create a new project"
+msgstr "Cria um novo projecto"
+
+
+msgid "Project Root Folder"
+msgstr "Pasta de Raíz do projecto"
+
+
+msgid "Project folder, created if missing"
+msgstr "Pasta do projecto, criar se não existir"
+
+
+msgid "Folder of the current file or one of its parents, to turn into a project"
+msgstr "Pasta do ficheiro actual, ou uma das suas superiores para tornar num projecto"
+
+
+msgid "Name of the project"
+msgstr "Nome do projecto"
+
+
+msgid "Update Directory From Name"
+msgstr "Actualizar Pasta a Partir do Nome"
+
+
+msgctxt "Operator"
+msgid "Open Project..."
+msgstr "Abrir Projecto..."
+
+
+msgid "Open a project, starting a new file in it"
+msgstr "Abrir um projecto, iniciando um novo ficheiro dentro do mesmo"
+
+
+msgctxt "Operator"
+msgid "Clear Splash Artwork"
+msgstr "Limpar Imagem de Boas Vindas"
+
+
+msgid ""
+"Clear the project custom splash artwork.\n"
+"The image file is not deleted from disk"
+msgstr ""
+"Limpar a imagem de boas vindas personalizada do projecto.\n"
+"O ficheiro de imagem não é apagado do disco."
+
+
+msgctxt "Operator"
+msgid "Create Splash Artwork"
+msgstr "Criar Imagem de Boas Vindas"
+
+
+msgid ""
+"Set the project splash artwork from an image file.\n"
+"The image will be cropped, scaled and saved as \".blender_project/splash.jpg\".\n"
+"For optimal results use a 2:1 aspect ratio"
+msgstr ""
+"Definir a imagem de boas vindas do projecto a partir de um ficheiro de imagem.\n"
+"A imagem será recortada, escalada e guardada como \".blender_project/splash.jpg\".\n"
+"Para resultados ideais usar uma proporção de 2:1"
+
+
+msgctxt "Operator"
+msgid "Add Variable"
+msgstr "Adicionar Variável"
+
+
+msgid "Add a new variable to the current project"
+msgstr "Adicionar nova variável ao actual projecto"
+
+
+msgid "Variable Type"
+msgstr "Tipo de Variável"
+
+
+msgid "The kind of variable type to add"
+msgstr "O género de tipo de variável a adicionar"
+
+
 msgid "String Variable"
 msgstr "Valor de Texto"
 
@@ -83878,8 +83983,17 @@ msgid "Float Variable"
 msgstr "Variável de Valor Flutuante"
 
 
-msgid "Asset Library Directory"
-msgstr "Pasta de Biblioteca de Recursos"
+msgctxt "Operator"
+msgid "Move Variable"
+msgstr "Mover Variável"
+
+
+msgid "Move the active variable up or down in the list of variables"
+msgstr "Move a variável activa para acima ou abaixo na lista de variáveis"
+
+
+msgid "Which direction to move the variable"
+msgstr "Em que direcção mover a variável"
 
 
 msgid "Move Up"
@@ -83891,12 +84005,12 @@ msgstr "Mover para Baixo"
 
 
 msgctxt "Operator"
-msgid "New Project"
-msgstr "Novo Projecto"
+msgid "Remove Variable"
+msgstr "Remover Variável"
 
 
-msgid "Create a new project"
-msgstr "Cria um novo projecto"
+msgid "Remove the active variable from the current project"
+msgstr "Remover variável activa do projecto actual"
 
 
 msgctxt "Operator"
@@ -84690,6 +84804,10 @@ msgstr "Cria uma cópia completa da cena actual."
 msgctxt "Operator"
 msgid "New Scene Effect Node Group"
 msgstr "Novo Grupo de Nós de Efeitos de Cena"
+
+
+msgid "Create a new compositor node group and assign it to the scene effect"
+msgstr "Criar um novo grupo de nós do compositor e atribuí-lo ao efeito de cena"
 
 
 msgid "Add new scene by type in the sequence editor and assign to active strip"
@@ -86718,7 +86836,7 @@ msgstr "Como resolver sobreposições com faixas existentes. Se indefinido, reca
 
 
 msgid "Ripple"
-msgstr "Ondular"
+msgstr "Propagar"
 
 
 msgid "Push the strips that are in the way further along the timeline, keeping the spacing between them intact"
@@ -87590,7 +87708,7 @@ msgstr "Duração do segmento de transição de velocidade"
 
 msgctxt "Operator"
 msgid "Ripple Delete Strips"
-msgstr "Apagar Faixas Sem Deixar Intervalos"
+msgstr "Propagar Eliminação Faixas"
 
 
 msgid "Delete selected strips and close the gaps left behind"
@@ -87598,7 +87716,7 @@ msgstr "Apagar faixas seleccionadas e fechar intervalos deixados pelas mesmas"
 
 
 msgid "Ripple strips on other channels too, else only strips on the same channels as the edited strips"
-msgstr "Mover também faixas noutros canais, caso contrário apenas faixas no mesmo canal que as editadas"
+msgstr "Propagar também a faixas noutros canais, caso contrário apenas faixas no mesmo canal que as editadas"
 
 
 msgid "Clear Ranges"
@@ -87606,7 +87724,7 @@ msgstr "Limpar Intervalos"
 
 
 msgid "Delete strip contents inside the removed ranges on rippled channels so later strips close the full gap, else ripple later strips only as far as they can"
-msgstr "Apagar conteúdo das faixas dentro do intervalo removido em canais ondulados de modo que faixas posteriores fechem o espaço completo, caso contrário mover faixas posteriores apenas até onde puderem ir"
+msgstr "Apagar conteúdo das faixas dentro do intervalo removido em canais propagados de modo que faixas posteriores fechem o espaço completo, caso contrário propagar a faixas posteriores apenas até onde puderem ir"
 
 
 msgid "Markers"
@@ -87614,12 +87732,12 @@ msgstr "Marcadores"
 
 
 msgid "Ripple markers along with strips"
-msgstr "Reposicionar marcadores em conjunto com as faixas"
+msgstr "Propagar a marcadores em conjunto com as faixas"
 
 
 msgctxt "Operator"
 msgid "Ripple Trim Strips"
-msgstr "Aparar Faixas Onduladas"
+msgstr "Aparar Faixas Propagando"
 
 
 msgid "Trim strips to the current frame and close the gaps left behind"
@@ -89442,7 +89560,7 @@ msgstr "Inserir"
 
 
 msgid "Split strips at the leftmost edited handle and push the remainder aside, else ripple only as far as needed to resolve the overlap"
-msgstr "Dividir faixas pelo manípulo editado mais à esquerda e empurrar o restante para o lado, caso contrário ondular apenas o necessário para resolver sobreposição"
+msgstr "Dividir faixas pelo manípulo editado mais à esquerda e empurrar o restante para o lado, caso contrário propagar apenas o necessário para resolver sobreposição"
 
 
 msgid "How to resolve overlap after transformation"
@@ -93021,6 +93139,15 @@ msgstr "Itens Não Encontrados"
 
 
 msgctxt "Operator"
+msgid "Clear Recent Projects List"
+msgstr "Limpar Lista de Projectos Recentes"
+
+
+msgid "Clear the recent projects list"
+msgstr "Limpar a lista de projectos recentes"
+
+
+msgctxt "Operator"
 msgid "Export All Collections"
 msgstr "Exportar Todas as Colecções"
 
@@ -94309,7 +94436,7 @@ msgstr "Menu de pesquisa"
 
 
 msgid "Pop-up a search over all menus in the current context"
-msgstr "Abrir uma caixa de pesquisa em todos os menus do contexto actual"
+msgstr "Abrir pesquisa instantânea em todos os menus do contexto actual"
 
 
 msgctxt "Operator"
@@ -94318,7 +94445,7 @@ msgstr "Procurar Operador"
 
 
 msgid "Pop-up a search over all available operators in current context"
-msgstr "Abrir caixa de pesquisa por todos os operadores no actual contexto"
+msgstr "Abrir janela instantânea de pesquisa em todos os operadores no actual contexto"
 
 
 msgctxt "Operator"
@@ -94327,7 +94454,7 @@ msgstr "Procurar Menu Individual"
 
 
 msgid "Pop-up a search for a menu in current context"
-msgstr "Abrir caixa de pesquisa para um menu no actual contexto"
+msgstr "Abrir pesquisa instantânea por um menu no actual contexto"
 
 
 msgid "Initial Query"
@@ -96348,14 +96475,6 @@ msgid "Curves Edit Mode"
 msgstr "Modo Edição de Curvas"
 
 
-msgid "glTF Variants"
-msgstr "Variantes glTF"
-
-
-msgid "glTF Material Variants"
-msgstr "Variantes de material glTF"
-
-
 msgid "Transform Orientations"
 msgstr "Orientações de transformação"
 
@@ -96388,14 +96507,6 @@ msgid "Multi Frame"
 msgstr "Multi Fotograma"
 
 
-msgid "glTF"
-msgstr "glTF"
-
-
-msgid "glTF Animations"
-msgstr "Animações glTF"
-
-
 msgid "Auto-Masking"
 msgstr "Auto-Máscara"
 
@@ -96416,12 +96527,28 @@ msgid "Viewport Debug"
 msgstr "Diagnóstico de Janela de Visualização"
 
 
+msgid "glTF Variants"
+msgstr "Variantes glTF"
+
+
+msgid "glTF Material Variants"
+msgstr "Variantes de material glTF"
+
+
 msgid "VR"
 msgstr "RV"
 
 
 msgid "VR Info"
 msgstr "Informação RV"
+
+
+msgid "glTF"
+msgstr "glTF"
+
+
+msgid "glTF Animations"
+msgstr "Animações glTF"
 
 
 msgid "Import Settings"
@@ -97243,6 +97370,10 @@ msgstr "Navegação de Projecto"
 
 msgid "Save Project"
 msgstr "Salvar Projecto"
+
+
+msgid "Splash Screen"
+msgstr "Ecrã de Boas Vindas"
 
 
 msgid "Show options for the properties editor"
@@ -99489,6 +99620,14 @@ msgstr "Guardar Projecto Automaticamente"
 
 msgid "Save projects automatically on exit and when saving or switching blend files"
 msgstr "Guardar projectos automaticamente ao sair quando guardando ou trocando de ficheiro blend"
+
+
+msgid "Remember Last Project"
+msgstr "Lembrar Último Projecto"
+
+
+msgid "On startup, automatically re-open the project that was last open when Blender was closed"
+msgstr "Ao arrancar, reabrir automaticamente o último projecto que estava aberto quando o Blender foi fechado"
 
 
 msgid "Recent Searches"
@@ -101854,16 +101993,24 @@ msgid "Catalan - Català"
 msgstr "Catalão (Català)"
 
 
+msgid "Locale code: ca_AD. Translation progress: 100%"
+msgstr "Código de língua: ca_AD. Progresso de tradução: 100%"
+
+
 msgid "Chinese (Simplified) - 简体中文"
 msgstr "Chinês (Simplificado) - 简体中文"
 
 
-msgid "Locale code: zh_HANS. Translation progress: 99%"
-msgstr "Código de língua: zh_HANT. Progresso de tradução: 99%"
+msgid "Locale code: zh_HANS. Translation progress: 100%"
+msgstr "Código de língua: zh_HANT. Progresso de tradução: 100%"
 
 
 msgid "Chinese (Traditional) - 繁體中文"
 msgstr "Chinês (Tradicional) - 繁體中文"
+
+
+msgid "Locale code: zh_HANT. Translation progress: 58%"
+msgstr "Código de língua: zh_HANT. Progresso de tradução: 58%"
 
 
 msgid "Croatian - Hrvatski"
@@ -101934,16 +102081,16 @@ msgid "French - Français"
 msgstr "Francês - Français"
 
 
-msgid "Locale code: fr_FR. Translation progress: 98%"
-msgstr "Código de língua: fr_FR. Progresso de tradução: 98%"
+msgid "Locale code: fr_FR. Translation progress: 99%"
+msgstr "Código de língua: fr_FR. Progresso de tradução: 99%"
 
 
 msgid "Georgian - ქართული"
 msgstr "Georgiano - ქართული"
 
 
-msgid "Locale code: ka. Translation progress: 98%"
-msgstr "Código de língua: ta. Progresso de tradução: 98%"
+msgid "Locale code: ka. Translation progress: 97%"
+msgstr "Código de língua: ta. Progresso de tradução: 97%"
 
 
 msgid "German - Deutsch"
@@ -101990,8 +102137,8 @@ msgid "Indonesian - Bahasa indonesia"
 msgstr "Indonésio - Bahasa indonesia"
 
 
-msgid "Locale code: id_ID. Translation progress: 20%"
-msgstr "Código de língua: id_ID. Progresso de tradução: 20%"
+msgid "Locale code: id_ID. Translation progress: 21%"
+msgstr "Código de língua: id_ID. Progresso de tradução: 21%"
 
 
 msgid "Italian - Italiano"
@@ -102006,8 +102153,8 @@ msgid "Japanese - 日本語"
 msgstr "Japonês - 日本語"
 
 
-msgid "Locale code: ja_JP. Translation progress: 98%"
-msgstr "Código de língua: ja_JP. Progresso de tradução: 98%"
+msgid "Locale code: ja_JP. Translation progress: 99%"
+msgstr "Código de língua: ja_JP. Progresso de tradução: 99%"
 
 
 msgid "Korean - 한국어"
@@ -102062,6 +102209,10 @@ msgid "Polish - Polski"
 msgstr "Polaco - Polski"
 
 
+msgid "Locale code: pl_PL. Translation progress: 100%"
+msgstr "Código de língua: pl_PL. Progresso de tradução: 100%"
+
+
 msgid "Portuguese (Brazil) - Português brasileiro"
 msgstr "Português (Brasil) - Português Brasileiro"
 
@@ -102074,8 +102225,8 @@ msgid "Portuguese (Portugal) - Português europeu"
 msgstr "Português (Portugal) - Português Europeu"
 
 
-msgid "Locale code: pt_PT. Translation progress: 81%"
-msgstr "Código de língua: pt_PT. Progresso de tradução: 81%"
+msgid "Locale code: pt_PT. Translation progress: 82%"
+msgstr "Código de língua: pt_PT. Progresso de tradução: 82%"
 
 
 msgid "Romanian - Român"
@@ -102090,8 +102241,8 @@ msgid "Russian - Русский"
 msgstr "Russo - Русский"
 
 
-msgid "Locale code: ru_RU. Translation progress: 99%"
-msgstr "Código de língua: fr_FR. Progresso de tradução: 99%"
+msgid "Locale code: ru_RU. Translation progress: 100%"
+msgstr "Código de língua: fr_FR. Progresso de tradução: 100%"
 
 
 msgid "Serbian (Cyrillic) - Српски"
@@ -102114,6 +102265,10 @@ msgid "Slovak - Slovenčina"
 msgstr "Eslovaco - Slovenčina"
 
 
+msgid "Locale code: sk_SK. Translation progress: 100%"
+msgstr "Código de língua: sk_SK. Progresso de tradução: 100%"
+
+
 msgid "Slovenian - Slovenščina"
 msgstr "Esloveno - Slovenščina"
 
@@ -102126,24 +102281,32 @@ msgid "Spanish - Español"
 msgstr "Espanhol - Español"
 
 
+msgid "Locale code: es. Translation progress: 100%"
+msgstr "Código de língua: es. Progresso de tradução: 100%"
+
+
 msgid "Swahili - Kiswahili"
 msgstr "Suaíli - Kiswahili"
+
+
+msgid "Locale code: sw. Translation progress: 67%"
+msgstr "Código de língua: sw. Progresso de tradução: 67%"
 
 
 msgid "Swedish - Svenska"
 msgstr "Sueco - Svenska"
 
 
-msgid "Locale code: sv_SE. Translation progress: 99%"
-msgstr "Código de língua: sk_SK. Progresso de tradução: 99%"
+msgid "Locale code: sv_SE. Translation progress: 100%"
+msgstr "Código de língua: sv_SE. Progresso de tradução: 100%"
 
 
 msgid "Tamil - தமிழ்"
 msgstr "Tamil - தமிழ்"
 
 
-msgid "Locale code: ta. Translation progress: 93%"
-msgstr "Código de língua: ta. Progresso de tradução: 93%"
+msgid "Locale code: ta. Translation progress: 92%"
+msgstr "Código de língua: ta. Progresso de tradução: 92%"
 
 
 msgid "Thai - ภาษาไทย"
@@ -103793,6 +103956,14 @@ msgstr "Ponderação de Rugosidade de Albedo de Passagem de Redução de Ruído"
 
 msgid "Use roughness-based weighting of the albedo for the denoising feature passes"
 msgstr "Usar ponderação com base em rugosidade do albedo para as passagens de aspectos de redução de ruído"
+
+
+msgid "Store Denoising Motion Passes"
+msgstr "Armazenar Passagens de Redução de Ruído de Movimento"
+
+
+msgid "Store the denoising motion passes, for temporal denoisers"
+msgstr "Armazenar as passagens de redução de ruído de movimento, para redutores de ruído temporais"
 
 
 msgid "Store Denoising Passes"
@@ -118887,8 +119058,24 @@ msgid "UUID"
 msgstr "UUID"
 
 
+msgid "The unique identifier for the asset library"
+msgstr "O identificador único da biblioteca de recursos"
+
+
+msgid "Preferences Asset Library"
+msgstr "Biblioteca de Recursos das Preferências"
+
+
+msgid "An asset library defined in the Preferences, available whatever project or blend file is open"
+msgstr "Uma biblioteca de recursos definida nas Preferências, disponível independentemente do projecto ou ficheiro blend aberto"
+
+
 msgid "Path to a directory with .blend files to use as an asset library"
 msgstr "Caminho para a pasta com ficheiros .blend a usar como biblioteca de recursos"
+
+
+msgid "Project Asset Library"
+msgstr "Biblioteca de Recursos do Projecto"
 
 
 msgid "Extension Repository"
@@ -118922,6 +119109,10 @@ msgid "URL"
 msgstr "URL"
 
 
+msgid "Show the asset libraries of this repository in the preferences"
+msgstr "Mostrar as bibliotecas de recursos deste repositório nas preferências"
+
+
 msgid "Select if the repository is in a user managed or system provided directory"
 msgstr "Seleccionar se o repositório está num directório gerido pelo utilizador, ou fornecido pelo sistema"
 
@@ -118932,6 +119123,14 @@ msgstr "Repositório gerido pelo utilizador, armazenado em pastas do utilizador"
 
 msgid "Read-only repository provided by the system"
 msgstr "Repositório apenas de leitura, fornecido pelo sistema"
+
+
+msgid "Access Token for Asset Libraries"
+msgstr "Senha De Acesso Para Bibliotecas De Recursos"
+
+
+msgid "Asset libraries installed from this repository use its access token (cached from the repository listing when syncing)"
+msgstr "Bibliotecas de recursos instaladas deste repositório usam esta senha de acesso (armazenada a partir da listagem do repositório ao sincronizar)"
 
 
 msgid "Clean Files After Install"
@@ -121796,7 +121995,7 @@ msgstr "Acção quando a 'Barra de Espaços' está pressionada"
 
 
 msgid "Toggle animation playback ('Shift-Space' for Tools or brush asset popup)"
-msgstr "Alternar reprodução de animação ('Shift-Espaço' para Ferramentas ou menu pop-up de recursos de pincéis)"
+msgstr "Alternar reprodução de animação ('Shift-Espaço' para Ferramentas ou menu instantâneo de recursos de pincéis)"
 
 
 msgid ""
@@ -121809,12 +122008,12 @@ msgstr ""
 "Abrir a barra de ferramentas pop-up ou o pop-up de recursos de pincel\n"
 "Ao manter pressionado 'Espaço' para a barra de ferramentas pop-up:\n"
 "• Carregar no atalho da ferramenta muda para a mesma imediatamente\n"
-"• Arrastar o cursor sobe a ferramenta e libertar activa-a (como um menu circular).\n"
+"• Arrastar o cursor sobe uma ferramenta e libertar activa-a (como um menu circular).\n"
 "Para reprodução usar 'Shift-Espaço'"
 
 
 msgid "Open the operator search popup"
-msgstr "Abrir o pop-up de pesquisa de operador"
+msgstr "Abrir o menu instantâneo de pesquisa por operadores"
 
 
 msgid "Tool Keys"
@@ -122012,6 +122211,11 @@ msgstr "Lista de botões de visualização 2D"
 msgctxt "WindowManager"
 msgid "User Interface"
 msgstr "Interface de utilizador"
+
+
+msgctxt "WindowManager"
+msgid "Toolbar Popup"
+msgstr "Barra de Ferramentas Instantânea"
 
 
 msgctxt "WindowManager"
@@ -122477,6 +122681,26 @@ msgstr "Ferramenta Da Vista 3D: Edição de Curva, Aleatorizar (reserva)"
 msgctxt "WindowManager"
 msgid "Curves"
 msgstr "Curvas"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Curves, Draw"
+msgstr "Ferramenta Da Vista 3D: Edição de Malha, Desenhar"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Curves, Draw (fallback)"
+msgstr "Ferramenta Da Vista 3D: Editar Curvas, Desenhar (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Curves, Pen"
+msgstr "Ferramenta Da Vista 3D: Editar Curvas, Caneta"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Curves, Pen (fallback)"
+msgstr "Ferramenta Da Vista 3D: Editar Curvas, Caneta (reserva)"
 
 
 msgctxt "WindowManager"
@@ -123838,132 +124062,132 @@ msgstr "Editor de UVs"
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Tweak"
-msgstr "Ferramenta de Editor de Imagem: UV, Retocar"
+msgstr "Ferramenta do Editor de Imagem: UV, Retocar"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Tweak (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Retocar (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Retocar (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Select Box"
-msgstr "Ferramenta de Editor de Imagem: UV, Rectângulo de Selecção"
+msgstr "Ferramenta do Editor de Imagem: UV, Rectângulo de Selecção"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Select Box (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Rectângulo de Selecção (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Rectângulo de Selecção (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Select Circle"
-msgstr "Ferramenta de Editor de Imagem: UV, Círculo de Selecção"
+msgstr "Ferramenta do Editor de Imagem: UV, Círculo de Selecção"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Select Circle (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Círculo de Selecção (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Círculo de Selecção (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Select Lasso"
-msgstr "Ferramenta de Editor de Imagem: UV, Laço de Selecção"
+msgstr "Ferramenta do Editor de Imagem: UV, Laço de Selecção"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Select Lasso (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Círculo de Selecção (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Círculo de Selecção (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Cursor"
-msgstr "Ferramenta de Editor de Imagem: UV, Cursor"
+msgstr "Ferramenta do Editor de Imagem: UV, Cursor"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Cursor (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Cursor (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Cursor (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Move"
-msgstr "Ferramenta de Editor de Imagem: UV, Mover"
+msgstr "Ferramenta do Editor de Imagem: UV, Mover"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Move (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Mover (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Mover (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Rotate"
-msgstr "Ferramenta de Editor de Imagem: UV, Rodar"
+msgstr "Ferramenta do Editor de Imagem: UV, Rodar"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Rotate (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Rodar (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Rodar (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Scale"
-msgstr "Ferramenta de Editor de Imagem: UV, Redimensionar"
+msgstr "Ferramenta do Editor de Imagem: UV, Redimensionar"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Scale (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Redimensionar (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Redimensionar (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Rip Region"
-msgstr "Ferramenta de Editor de Imagem: UV, Rasgar Região"
+msgstr "Ferramenta do Editor de Imagem: UV, Rasgar Região"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Rip Region (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Rasgar Região (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Rasgar Região (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Grab"
-msgstr "Ferramenta de Editor de Imagem: UV, Agarrar"
+msgstr "Ferramenta do Editor de Imagem: UV, Agarrar"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Grab (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Agarrar (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Agarrar (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Relax"
-msgstr "Ferramenta de Editor de Imagem: UV, Relaxar"
+msgstr "Ferramenta do Editor de Imagem: UV, Relaxar"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Relax (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Relaxar (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Relaxar (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Pinch"
-msgstr "Ferramenta de Editor de Imagem: UV, Beliscar"
+msgstr "Ferramenta do Editor de Imagem: UV, Beliscar"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Uv, Pinch (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Beliscar (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Beliscar (reserva)"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Sample"
-msgstr "Ferramenta de Editor de Imagem: UV, Amostrar"
+msgstr "Ferramenta do Editor de Imagem: UV, Amostrar"
 
 
 msgctxt "WindowManager"
 msgid "Image Editor Tool: Sample (fallback)"
-msgstr "Ferramenta de Editor de Imagem: UV, Amostrar (reserva)"
+msgstr "Ferramenta do Editor de Imagem: UV, Amostrar (reserva)"
 
 
 msgctxt "WindowManager"
@@ -124024,6 +124248,66 @@ msgstr "Ferramenta de Nos: Laço de Selecção"
 msgctxt "WindowManager"
 msgid "Node Tool: Select Lasso (fallback)"
 msgstr "Ferramenta de Nos: Laço de Selecção (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Node Tool: Links Cut"
+msgstr "Ferramenta De Nós: Cortar Conexões"
+
+
+msgctxt "WindowManager"
+msgid "Node Tool: Links Cut (fallback)"
+msgstr "Ferramenta De Nós: Cortar Conexões (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Node Tool: Mute Links"
+msgstr "Ferramenta De Nós: Silenciar Conexões"
+
+
+msgctxt "WindowManager"
+msgid "Node Tool: Mute Links (fallback)"
+msgstr "Ferramenta De Nós: Silenciar Conexões (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Node Tool: Add Reroute"
+msgstr "Ferramenta De Nós: Adicionar Redireccionamento"
+
+
+msgctxt "WindowManager"
+msgid "Node Tool: Add Reroute (fallback)"
+msgstr "Ferramenta De Nós: Adicionar Redireccionamento (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Node Link Modal Map"
+msgstr "Mapa Modal de Conexão de Nós"
+
+
+msgctxt "WindowManager"
+msgid "Drag Node-link"
+msgstr "Arrastar Conexão de nó"
+
+
+msgctxt "WindowManager"
+msgid "Confirm Link"
+msgstr "Confirmar Conexão"
+
+
+msgctxt "WindowManager"
+msgid "Swap Links"
+msgstr "Trocar Conexões"
+
+
+msgctxt "WindowManager"
+msgid "Node Resize Modal Map"
+msgstr "Mapa Modal de Redimensionamento de Nós"
+
+
+msgctxt "WindowManager"
+msgid "Resize Node"
+msgstr "Redimensionar Nó"
 
 
 msgctxt "WindowManager"
@@ -124192,6 +124476,31 @@ msgstr "Ferramenta de Pré Visualização: Amostrar (reserva)"
 
 
 msgctxt "WindowManager"
+msgid "Sequencer Channels"
+msgstr "Canais de Sequenciador"
+
+
+msgctxt "WindowManager"
+msgid "Slip Modal"
+msgstr "Modal de Deslise"
+
+
+msgctxt "WindowManager"
+msgid "Precision Enable"
+msgstr "Activar Precisão"
+
+
+msgctxt "WindowManager"
+msgid "Precision Disable"
+msgstr "Desactivar Precisão"
+
+
+msgctxt "WindowManager"
+msgid "Clamp Toggle"
+msgstr "Alternar Limitação"
+
+
+msgctxt "WindowManager"
 msgid "File Browser"
 msgstr "Navegador de ficheiros"
 
@@ -124214,6 +124523,16 @@ msgstr "Informações"
 msgctxt "WindowManager"
 msgid "Property Editor"
 msgstr "Editor de propriedades"
+
+
+msgctxt "WindowManager"
+msgid "Preferences"
+msgstr "Preferências"
+
+
+msgctxt "WindowManager"
+msgid "Preferences_nav"
+msgstr "Preferências_nav"
 
 
 msgctxt "WindowManager"
@@ -124252,8 +124571,113 @@ msgstr "Clipes - Tabela de animação"
 
 
 msgctxt "WindowManager"
+msgid "Clip Time Scrub"
+msgstr "Limitar Reposicionamento Temporal"
+
+
+msgctxt "WindowManager"
 msgid "Grease Pencil Draw Mode"
 msgstr "Modo de Desenho de Grease Pencil"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Box"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Rectângulo"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Box (fallback)"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Rectângulo (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Circle"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Círculo"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Circle (fallback)"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Círculo (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Line"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Linha"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Line (fallback)"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Linha (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Polyline"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Polilinha"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Polyline (fallback)"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Polilinha (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Arc"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Arco"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Arc (fallback)"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Arco (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Curve"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Curva"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Curve (fallback)"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Curva (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Trim"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Aparar"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Trim (fallback)"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Aparar (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Carver"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Entalhador"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Carver (fallback)"
+msgstr "Ferramenta da Vista 3D: Pintar Grease Pencil, Entalhador (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Eyedropper"
+msgstr "Ferramenta Vista 3D: Pintar Grease Pencil, Pipeta"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Eyedropper (fallback)"
+msgstr "Ferramenta Vista 3D: Pintar Grease Pencil, Pipeta (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Interpolate"
+msgstr "Ferramenta Vista 3D: Pintar Grease Pencil, Interpolar"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Paint Grease Pencil, Interpolate (fallback)"
+msgstr "Ferramenta Vista 3D: Pintar Grease Pencil, Interpolar (reserva)"
 
 
 msgctxt "WindowManager"
@@ -124264,6 +124688,46 @@ msgstr "Pincelada Grease Pencil"
 msgctxt "WindowManager"
 msgid "Grease Pencil Edit Mode"
 msgstr "Modo de Edição Grease Pencil"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Grease Pencil, Pen"
+msgstr "Ferramenta Vista 3D: Editar Grease Pencil, Caneta"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Grease Pencil, Pen (fallback)"
+msgstr "Ferramenta Vista 3D: Editar Grease Pencil, Caneta (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Bend"
+msgstr "Ferramenta Vista 3D: Dobrar"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Bend (fallback)"
+msgstr "Ferramenta Vista 3D: Dobrar (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Grease Pencil, Interpolate"
+msgstr "Ferramenta Vista 3D: Editar Grease Pencil, Interpolar"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Grease Pencil, Interpolate (fallback)"
+msgstr "Ferramenta Vista 3D: Editar Grease Pencil, Interpolar (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Grease Pencil, Gradient"
+msgstr "Ferramenta Vista 3D: Editar Grease Pencil, Gradiente"
+
+
+msgctxt "WindowManager"
+msgid "3D View Tool: Edit Grease Pencil, Gradient (fallback)"
+msgstr "Ferramenta Vista 3D: Editar Grease Pencil, Gradiente (reserva)"
 
 
 msgctxt "WindowManager"
@@ -124282,6 +124746,11 @@ msgstr "Pintura de Vértice Grease Pencil"
 
 
 msgctxt "WindowManager"
+msgid "Grease Pencil Selection"
+msgstr "Selecção Grease Pencil"
+
+
+msgctxt "WindowManager"
 msgid "Grease Pencil Fill Tool"
 msgstr "Ferramenta de Preenchimento Grease Pencil"
 
@@ -124289,6 +124758,76 @@ msgstr "Ferramenta de Preenchimento Grease Pencil"
 msgctxt "WindowManager"
 msgid "Mask Editing"
 msgstr "Edição de máscara"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Tweak"
+msgstr "Ferramenta do Editor de Imagem: Retocar"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Tweak (fallback)"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Retocar (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Select Box"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Rectângulo de Selecção"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Select Box (fallback)"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Rectângulo de Selecção (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Select Circle"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Círculo de Selecção"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Select Circle (fallback)"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Círculo de Selecção (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Select Lasso"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Laço de Selecção"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Select Lasso (fallback)"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Laço de Selecção (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Move"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Mover"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Move (fallback)"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Mover (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Rotate"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Rodar"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Rotate (fallback)"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Rodar (reserva)"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Scale"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Redimensionar"
+
+
+msgctxt "WindowManager"
+msgid "Image Editor Tool: Mask, Scale (fallback)"
+msgstr "Ferramenta do Editor de Imagem: Máscara, Redimensionar (reserva)"
 
 
 msgctxt "WindowManager"
@@ -124309,6 +124848,11 @@ msgstr "Animação"
 msgctxt "WindowManager"
 msgid "Animation Channels"
 msgstr "Canais de animação"
+
+
+msgctxt "WindowManager"
+msgid "Time Scrub"
+msgstr "Reposicionar Tempo"
 
 
 msgctxt "WindowManager"
@@ -124384,6 +124928,16 @@ msgstr "Saída"
 msgctxt "WindowManager"
 msgid "Gesture Box"
 msgstr "Gesto Rectângulo"
+
+
+msgctxt "WindowManager"
+msgid "Gesture Lasso"
+msgstr "Gesto Laço"
+
+
+msgctxt "WindowManager"
+msgid "Gesture Polyline"
+msgstr "Gesto Polilinha"
 
 
 msgctxt "WindowManager"
@@ -124567,6 +125121,41 @@ msgstr "Limitar Faixas"
 
 
 msgctxt "WindowManager"
+msgid "Shuffle"
+msgstr "Baralhar"
+
+
+msgctxt "WindowManager"
+msgid "Ripple"
+msgstr "Propagação"
+
+
+msgctxt "WindowManager"
+msgid "Overwrite"
+msgstr "Sobrescrever"
+
+
+msgctxt "WindowManager"
+msgid "Ripple Insert"
+msgstr "Inserir Propagando"
+
+
+msgctxt "WindowManager"
+msgid "Transform Axis Target Modal Map"
+msgstr "Mapa Modal de Alvo de Eixo de Transformação"
+
+
+msgctxt "WindowManager"
+msgid "Translate On"
+msgstr "Mover Ligado"
+
+
+msgctxt "WindowManager"
+msgid "Translate Off"
+msgstr "Mover Desligado"
+
+
+msgctxt "WindowManager"
 msgid "Eyedropper Modal Map"
 msgstr "Mapa modal para conta-gotas"
 
@@ -124629,6 +125218,21 @@ msgstr "Arrastar Extensões"
 msgctxt "WindowManager"
 msgid "Collide Extensions"
 msgstr "Colidir Extensões"
+
+
+msgctxt "WindowManager"
+msgid "Interpolate Tool Modal Map"
+msgstr "Mapa Modal de Ferramenta de Interpolação"
+
+
+msgctxt "WindowManager"
+msgid "Increase"
+msgstr "Aumentar"
+
+
+msgctxt "WindowManager"
+msgid "Decrease"
+msgstr "Diminuir"
 
 
 msgctxt "WindowManager"
@@ -124719,6 +125323,10 @@ msgstr "A Procurar Actualizações de Extensões"
 
 msgid "Enable Add-on"
 msgstr "Activar Adição"
+
+
+msgid "Enable Asset Library"
+msgstr "Activar Biblioteca de Recursos"
 
 
 msgid "Set Current Theme"
@@ -124858,6 +125466,14 @@ msgid "Lock not held!"
 msgstr "Tranca não Mantida!"
 
 
+msgid "Repository \"{:s}\" not found or disabled"
+msgstr "Repositório \"{:s}\" não encontrado ou desactivado"
+
+
+msgid "Extension \"{:s}\" not installed"
+msgstr "Extensão \"{:s}\" não instalada"
+
+
 msgid "Command interrupted"
 msgstr "Comando interrompido"
 
@@ -124926,6 +125542,10 @@ msgid "Unable to install from disk, no paths were defined"
 msgstr "Impossível de instalar do disco, sem caminhos definidos"
 
 
+msgid "Asset Library \"{:s}\" is already installed!"
+msgstr "Biblioteca de Recursos \"{:s}\" já está instalada!"
+
+
 msgid "Name: {:s}"
 msgstr "Nome: {:s}"
 
@@ -124962,6 +125582,10 @@ msgid "Theme \"{:s}\" is already installed!"
 msgstr "Tema \"{:s}\" já está instalado!"
 
 
+msgid "Extension \"{:s}\" is already installed!"
+msgstr "Extensão \"{:s}\" já estava instalada!"
+
+
 msgid "Age: {:s}"
 msgstr "Idade: {:s}"
 
@@ -124988,6 +125612,21 @@ msgstr "Legado (Utilizador)"
 msgctxt "Preferences"
 msgid "Legacy (Other)"
 msgstr "Legado (Outro)"
+
+
+msgctxt "Preferences"
+msgid "Add-on"
+msgstr "Adição"
+
+
+msgctxt "Preferences"
+msgid "Asset Library"
+msgstr "Biblioteca de Recursos"
+
+
+msgctxt "Preferences"
+msgid "Theme"
+msgstr "Tema"
 
 
 msgid "Missing Built-in Add-ons"
@@ -125373,6 +126012,10 @@ msgid "Use Intel OpenImageDenoise AI denoiser"
 msgstr "Utilizar redutor de ruído Intel OpenImageDenoise AI"
 
 
+msgid "Use NVIDIA DLSS Ray Reconstruction"
+msgstr "Usar NVIDIA DLSS Ray Reconstruction"
+
+
 msgid "Use the OptiX AI denoiser with GPU acceleration, only available on NVIDIA GPUs when configured in the system tab in the user preferences"
 msgstr "Usar o redutor de ruído OptiX AI com aceleração por GPU, apenas disponível em placas gráficas NVIDIA quando configuradas no separador de sistema nas preferências do utilizador"
 
@@ -125671,6 +126314,10 @@ msgid "Data Passes"
 msgstr "Passagens de Dados"
 
 
+msgid "Motion"
+msgstr "Movimento"
+
+
 msgid "Follow Reflections"
 msgstr "Seguir Reflexos"
 
@@ -125715,6 +126362,10 @@ msgid "Module Debug"
 msgstr "Diagnóstico de Módulo"
 
 
+msgid "Upscale Mode"
+msgstr "Modo de Ampliação"
+
+
 msgid "May work poorly with render tiling"
 msgstr "Pode funcionar incorrectamente com renderização por quadrículas"
 
@@ -125739,6 +126390,10 @@ msgstr "De-seleccionar"
 
 msgid "Contributions"
 msgstr "Contribuições"
+
+
+msgid "Requires NVIDIA GPU with compute capability %s and NVIDIA driver version %s or newer."
+msgstr "É necessário um GPU NVIDIA com capacidade de computação %s e driver NVIDIA versão %s ou mais recente."
 
 
 msgid "Step Size Lightning"
@@ -125774,12 +126429,26 @@ msgid "Invalid target %r (must be 'ARMATURE' or 'OBJECT')"
 msgstr "%r é um alvo inválido (Para funcionamento adequado, o alvo deve ser do tipo \"Armação\" ou \"Objecto\")."
 
 
+msgctxt "Operator"
+msgid "IO_FH_svg_as_curves"
+msgstr "IO_FH_svg_as_curves"
+
+
 msgid "Unable to parse XML, %s:%s for file %r"
 msgstr "Não foi possível analisar XML, %s:%s para ficheiro %r"
 
 
+msgctxt "Operator"
+msgid "IO_FH_fbx"
+msgstr "IO_FH_fbx"
+
+
 msgid "Limit to"
 msgstr "Limitar a"
+
+
+msgid "(Legacy)"
+msgstr "(Legado)"
 
 
 msgid "%s could not be set out of Edit Mode, so cannot be exported"
@@ -125864,6 +126533,11 @@ msgstr "Extra Animações"
 
 msgid "gltfpack"
 msgstr "gltfpack"
+
+
+msgctxt "Operator"
+msgid "IO_FH_gltf2"
+msgstr "IO_FH_gltf2"
 
 
 msgid "Bones & Skin"
@@ -126157,6 +126831,10 @@ msgstr "Sem entradas livres no nó {}"
 
 msgid "No nodes to arrange in selection."
 msgstr "Nenhuns nós para dispor na selecção"
+
+
+msgid "No factor values were modified."
+msgstr "Nenhuns valores de factor foram modificados."
 
 
 msgid "Selected nodes are not of the same type as {}"
@@ -127503,10 +128181,6 @@ msgid "Nothing to bake"
 msgstr "Nada para pré-calcular"
 
 
-msgid "Complete report available on '{:s}' text data-block"
-msgstr "Relatório completo disponível no bloco-de-dados de texto '{:s}'"
-
-
 msgid "No active bone to copy from"
 msgstr "Sem osso activo do qual copiar"
 
@@ -128063,6 +128737,10 @@ msgid "Failed to execute the preset: {:s}"
 msgstr "Falha ao executar a pré definição: {:s}"
 
 
+msgid "Cannot create an asset library with an empty directory path."
+msgstr "Não é possível criar uma biblioteca de recursos com um caminho de pasta vazio."
+
+
 msgid "No other objects selected"
 msgstr "Nenhuns outros objectos seleccionados"
 
@@ -128175,6 +128853,10 @@ msgid "Path: {!r}"
 msgstr "Caminho: {!r}"
 
 
+msgid "Unable to copy {!r}: {:s}"
+msgstr "Não é possível copiar {!r}: {:s}"
+
+
 msgid "Active face must be a quad"
 msgstr "A face activa deve ser um quadrilátero"
 
@@ -128239,8 +128921,17 @@ msgid "See OperatorList.txt text block"
 msgstr "Veja o bloco de Texto OperatorList.txt"
 
 
+msgid "Timeline Marker(s)"
+msgstr "Marcadores de Linha do Tempo"
+
+
 msgid "Renamed {:d} of {:d} {:s}"
 msgstr "Alterado nome a {:d} de {:d} {:s}"
+
+
+msgctxt "Operator"
+msgid "New Project..."
+msgstr "Novo Projecto..."
 
 
 msgctxt "Operator"
@@ -128300,6 +128991,10 @@ msgid "Tool {!r} not found for space {!r}"
 msgstr "Ferramenta {!r} não encontrada para espaço {!r}"
 
 
+msgid "Pose Marker(s)"
+msgstr "Marcadores de Pose"
+
+
 msgid "Import Preferences From Previous Version"
 msgstr "Importar Preferências de Versão Anterior"
 
@@ -128320,6 +129015,15 @@ msgstr "Guardar Novas Preferências"
 msgctxt "Operator"
 msgid "Continue"
 msgstr "Continuar"
+
+
+msgctxt "Operator"
+msgid "Close"
+msgstr "Fechar"
+
+
+msgid "Project Files"
+msgstr "Ficheiros de Projecto"
 
 
 msgctxt "Operator"
@@ -128502,6 +129206,10 @@ msgstr "Câmaras"
 
 msgid "Speaker(s)"
 msgstr "Altifalantes"
+
+
+msgid "Other Recent Files"
+msgstr "Outros Ficheiros Recentes"
 
 
 msgctxt "Operator"
@@ -128688,6 +129396,10 @@ msgid "Stanford PLY (.ply)"
 msgstr "Stanford PLY (.ply)"
 
 
+msgid "SPZ (.spz)"
+msgstr "SPZ (.spz)"
+
+
 msgid "STL (.stl)"
 msgstr "STL (.stl)"
 
@@ -128765,6 +129477,11 @@ msgstr "Antes"
 
 msgid "Collection Mask"
 msgstr "Máscara de Colecção"
+
+
+msgctxt "Operator"
+msgid "Scene Effect"
+msgstr "Efeito de Cena"
 
 
 msgctxt "Operator"
@@ -129004,6 +129721,10 @@ msgstr "Harmónico"
 
 msgid "Pole Merge Angle Start"
 msgstr "Ângulo de Início final de Fusão de Pólos"
+
+
+msgid "Panoramic Depth of Field is not supported yet"
+msgstr "Profundidade de Campo Panorâmica ainda não é suportada"
 
 
 msgid "Focus on Bone"
@@ -130315,12 +131036,170 @@ msgid "Reaction Speed"
 msgstr "Velocidade de Reacção"
 
 
+msgid "Flame Smoke"
+msgstr "Fumo de Chama"
+
+
+msgid "Temperature Maximum"
+msgstr "Máximo de Temperatura"
+
+
+msgid "Particle Radius"
+msgstr "Raio das Partículas"
+
+
+msgid "Particles Maximum"
+msgstr "Máximo de Partículas"
+
+
+msgid "Narrow Band Width"
+msgstr "Largura de Banda Estreita"
+
+
+msgid "Add Resolution"
+msgstr "Adicionar Resolução"
+
+
+msgid "Upres Factor"
+msgstr "Factor de Aumento de Resolução"
+
+
+msgid "Mesh Generator"
+msgstr "Gerador de Malha"
+
+
+msgid "Bubbles"
+msgstr "Bolhas"
+
+
+msgid "Wave Crest Potential Maximum"
+msgstr "Máximo Potencial de Crista de Onda"
+
+
+msgid "Trapped Air Potential Maximum"
+msgstr "Máximo Potencial de Ar Aprisionado"
+
+
+msgid "Kinetic Energy Potential Maximum"
+msgstr "Máximo Potencial de Energia Kinetica"
+
+
+msgid "Particle Update Radius"
+msgstr "Raio de Actualização de Partículas"
+
+
+msgid "Wave Crest Particle Sampling"
+msgstr "Amostragem de Partículas de Crista de Onda"
+
+
+msgid "Trapped Air Particle Sampling"
+msgstr "Amostragem de Partículas de Ar Aprisionado"
+
+
+msgid "Particle Life Maximum"
+msgstr "Máximo de Vida de Partículas"
+
+
 msgid "Exponent"
 msgstr "Exponente"
 
 
+msgid "Surface Tension"
+msgstr "Tensão Superficial"
+
+
+msgid "Velocity Source"
+msgstr "Origem de Velocidade"
+
+
+msgid "Resolution Divisions"
+msgstr "Divisões de Resolução"
+
+
+msgid "CFL Number"
+msgstr "Número CFL"
+
+
+msgid "Timesteps Maximum"
+msgstr "Máximo de Passos Temporais"
+
+
+msgid "Delete in Obstacle"
+msgstr "Apagar Obstáculo"
+
+
+msgid "Smoothing Positive"
+msgstr "Positivo de Suavização"
+
+
+msgid "Concavity Upper"
+msgstr "Superior de Concavidade"
+
+
 msgid "Lower"
 msgstr "Inferior"
+
+
+msgid "Guide Parent"
+msgstr "Ascendente Guia"
+
+
+msgid "Enable Guides first! Defaulting to Fluid Velocity"
+msgstr "Activar Guias Primeiro! Usando Velocidade de Fluido Pré Definida"
+
+
+msgid "Scene Gravity"
+msgstr "Gravidade da Cena"
+
+
+msgid "Empty Space"
+msgstr "Espaço Vazio"
+
+
+msgid "Sampling Substeps"
+msgstr "Sub-Passos de Amostragem"
+
+
+msgctxt "Operator"
+msgid "Free"
+msgstr "Libertar"
+
+
+msgid "Surface Thickness"
+msgstr "Espessura da Superfície"
+
+
+msgid "Use Effector"
+msgstr "Usar Efector"
+
+
+msgctxt "Operator"
+msgid "Baking Noise - ESC to pause"
+msgstr "Pré Calculando Ruído - ESC para pausar"
+
+
+msgctxt "Operator"
+msgid "Baking Mesh - ESC to pause"
+msgstr "Pré Calculando Malha - ESC para pausar"
+
+
+msgctxt "Operator"
+msgid "Baking Particles - ESC to pause"
+msgstr "Pré Calculando Partículas - ESC para pausar"
+
+
+msgctxt "Operator"
+msgid "Baking All - ESC to pause"
+msgstr "Pré Calculando Tudo - ESC para pausar"
+
+
+msgctxt "Operator"
+msgid "Baking Data - ESC to pause"
+msgstr "Pré Calculando Dados - ESC para pausar"
+
+
+msgid "Initial Temperature"
+msgstr "Temperatura Inicial"
 
 
 msgid "Fuel"
@@ -130331,12 +131210,56 @@ msgid "Second"
 msgstr "Segundo"
 
 
+msgid "X Lower"
+msgstr "X Inferior"
+
+
 msgid "Upper"
 msgstr "Superior"
 
 
+msgid "Z Lower"
+msgstr "Z Inferior"
+
+
+msgid "Y Lower"
+msgstr "Y Inferior"
+
+
+msgid "Calculation Type"
+msgstr "Tipo de Cálculo"
+
+
+msgid "Step Size Min"
+msgstr "Mínimo de Tamanho dos Passos"
+
+
 msgid "Auto-Step"
 msgstr "Passos automáticos"
+
+
+msgid "OpenColorIO Config"
+msgstr "Configuração OpenColorIO"
+
+
+msgid "Max Depth"
+msgstr "Profundidade Máxima"
+
+
+msgid "Backface"
+msgstr "Reverso de Faces"
+
+
+msgid "Rays"
+msgstr "Raios"
+
+
+msgid "Tracing"
+msgstr "Rastreamento"
+
+
+msgid "Volume Shadows"
+msgstr "Sombras Volumétricas"
 
 
 msgid "Paths:"
@@ -130908,6 +131831,11 @@ msgstr "Ocultar um nível"
 msgctxt "Operator"
 msgid "Make"
 msgstr "Criar"
+
+
+msgctxt "Operator"
+msgid "Save Project"
+msgstr "Guardar Projecto"
 
 
 msgctxt "Operator"
