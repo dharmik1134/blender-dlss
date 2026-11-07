@@ -18,6 +18,8 @@
 #include "UI_interface_layout.hh"
 #include "UI_resources.hh"
 
+#include "../../../render/RE_pipeline.h"
+
 namespace blender::nodes::node_fn_sample_image_cc {
 
 enum eImage_Interpolation : short {
@@ -79,10 +81,13 @@ static void node_declare(NodeDeclarationBuilder &b)
 
   b.add_input<decl::Int>("Frame"_ustr).min(0).max(MAXFRAMEF);
 
-  // b.add_input<decl::String>("Layer"_ustr).optional_label();
-  b.add_input<decl::Int>("Multi-layer Index"_ustr);
-  b.add_input<decl::Int>("View Index"_ustr);
-  b.add_input<decl::Int>("Layer Index"_ustr);
+  //  b.add_input<decl::Int>("Multi-layer Index"_ustr);
+  //  b.add_input<decl::Int>("View Index"_ustr);
+  // b.add_input<decl::Int>("Layer Index"_ustr);
+
+  b.add_input<decl::String>("Layer Name"_ustr).optional_label();
+  b.add_input<decl::String>("Pass Name"_ustr).optional_label();
+  b.add_input<decl::String>("View Name"_ustr).optional_label();
 
   b.add_output<decl::Color>("Color"_ustr)
       .no_muted_links()
@@ -528,10 +533,13 @@ static void node_geo_exec(GeoNodeExecParams params)
   const auto interpolation = params.extract_input<eImage_Interpolation>("Interpolation"_ustr);
   const auto extension = params.extract_input<eImage_Extension>("Extension"_ustr);
 
-  //  const std::string layer_name = params.extract_input<std::string>("Layer"_ustr);
-  const int multilayer_index = params.extract_input<int>("Multi-layer Index"_ustr);
-  const int view_index = params.extract_input<int>("View Index"_ustr);
-  const int layer_index = params.extract_input<int>("Layer Index"_ustr);
+  // const int multilayer_index = params.extract_input<int>("Multi-layer Index"_ustr);
+  // const int view_index = params.extract_input<int>("View Index"_ustr);
+  // const int layer_index = params.extract_input<int>("Layer Index"_ustr);
+
+  const std::string layer_name = params.extract_input<std::string>("Layer Name"_ustr);
+  const std::string pass_name = params.extract_input<std::string>("Pass Name"_ustr);
+  const std::string view_name = params.extract_input<std::string>("View Name"_ustr);
 
   ImageUser image_user;
   BKE_imageuser_default(&image_user);
@@ -541,18 +549,52 @@ static void node_geo_exec(GeoNodeExecParams params)
   image_user.framenr = BKE_image_is_animated(image) ? params.extract_input<int>("Frame"_ustr) : 0;
 
   if (BKE_image_is_multilayer(image)) {
-    image_user.pass = multilayer_index;
-    image_user.multi_index = multilayer_index;
-    image_user.view = view_index;
-    image_user.layer = layer_index;
-    /*
-        if (image->rr) {
-          BKE_image_multilayer_index(image->rr, &image_user);
+    ImBuf *ibuf2 = BKE_image_acquire_ibuf(
+        image, &image_user, nullptr);  // test buffer for rr, remove later
+
+    if (RenderResult *rr = image->rr) {
+      for (RenderView &view : rr->views) {
+        printf("view.name: %s\n", view.name);
+      }
+
+      for (RenderLayer &layer : rr->layers) {
+        printf("layer.name: %s\n", layer.name);
+
+        for (RenderPass &pass : layer.passes) {
+          printf("pass.name: %s\n", pass.name);
+          printf("pass.view: %s\n", pass.view);
         }
-        else {
-          BKE_image_multiview_index(image, &image_user);
-        }*/
-  };
+      }
+
+      int layer_id = BLI_findstringindex(
+          &rr->layers, layer_name.c_str(), offsetof(RenderLayer, name));
+      if (layer_id != -1) {
+        image_user.layer = layer_id;
+
+        RenderLayer *rl = static_cast<RenderLayer *>(BLI_findlink(&rr->layers, layer_id));
+
+        int pass_id = BLI_findstringindex(
+            &rl->passes, pass_name.c_str(), offsetof(RenderPass, name));
+        if (pass_id != -1) {
+          image_user.pass = pass_id;
+        }
+        printf("layer_id: %d\n", layer_id);
+        printf("pass_id: %d\n", pass_id);
+      }
+
+      int view_id = BLI_findstringindex(&rr->views, view_name.c_str(), offsetof(RenderView, name));
+      if (view_id != -1) {
+        image_user.view = view_id;
+      }
+
+      printf("view_id: %d\n", view_id);
+
+      BKE_image_multilayer_index(rr, &image_user);
+      BKE_image_multiview_index(image, &image_user);
+    };
+
+    BKE_image_release_ibuf(image, ibuf2, nullptr);
+  }
 
   std::unique_ptr<ImageFieldsFunction> image_fn;
   try {
