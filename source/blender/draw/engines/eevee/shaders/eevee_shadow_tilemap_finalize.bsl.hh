@@ -307,7 +307,7 @@ void rate_finalize_main([[resource_table]] RateFinalize &srt,
   int view_len = min(srt.statistics_buf.view_needed_count, SHADOW_VIEW_MAX);
   for (int view_index = int(local_index); view_index < view_len; view_index += 64) {
     if (srt.render_map_buf[shadow_render_page_index_get(view_index, tile_co)] < SHADOW_MAX_PAGE) {
-      srt.tile_is_updated = 1u;
+      atomicOr(srt.tile_is_updated, 1u);
     }
   }
   barrier();
