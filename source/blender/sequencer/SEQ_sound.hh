@@ -66,6 +66,8 @@ const SoundModifierWorkerInfo *sound_modifier_worker_info_get(int type);
 EQCurveMappingData *sound_equalizermodifier_add_graph(SoundEqualizerModifierData *semd,
                                                       float min_freq,
                                                       float max_freq);
+float sound_equalizermodifier_linear_to_log(float freq);
+float sound_equalizermodifier_log_to_linear(float freq);
 
 AUD_Sound pitchmodifier_recreator(Strip * /*strip*/,
                                   StripModifierData *smd,

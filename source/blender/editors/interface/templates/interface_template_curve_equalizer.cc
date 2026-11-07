@@ -1,4 +1,4 @@
-/* SPDX-FileCopyrightText: 2024 Blender Authors
+/* SPDX-FileCopyrightText: 2026 Blender Authors
  *
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
@@ -24,42 +24,18 @@
 #include "RNA_access.hh"
 #include "RNA_prototypes.hh"
 
+#include "SEQ_sound.hh"
 #include "UI_interface_c.hh"
 #include "interface_intern.hh"
 #include "interface_templates_intern.hh"
 
 namespace blender::ui {
-
-using blender::Vector;
-
 namespace {
 struct CurveRuntimeProperties {
   CurveMapPoint *last_pt = nullptr;
   float display_x = 0.0f;
 };
 }  // namespace
-
-/**
- * Map a frequency from linear to logarithmic (0 to 1) domain.
- */
-static float linear_to_log(const float x, const float min_x, const float max_x)
-{
-  if (min_x <= 0.0f || max_x <= min_x || x <= min_x) {
-    return 0.0f;
-  }
-  if (x >= max_x) {
-    return 1.0f;
-  }
-  return log(x / min_x) / log(max_x / min_x);
-}
-/**
- * Map a frequency from logarithmic (0 to 1) to linear domain.
- */
-static float log_to_linear(const float norm_x, const float min_x, const float max_x)
-{
-  const float clamped_x = std::clamp(norm_x, 0.0f, 1.0f);
-  return min_x * std::pow(max_x / min_x, clamped_x);
-}
 
 static bool curve_equalizer_can_zoom_out(CurveMapping *cumap)
 {
@@ -179,12 +155,7 @@ static Block *curve_equalizer_tools_func(bContext *C, ARegion *region, void *cb_
   return block;
 }
 
-static void curve_equalizer_buttons_layout(Layout *layout,
-                                           PointerRNA *ptr,
-                                           const float min_x,
-                                           const float max_x,
-                                           const float max_y,
-                                           const RNAUpdateCb &cb)
+static void curve_equalizer_buttons_layout(Layout *layout, PointerRNA *ptr, const RNAUpdateCb &cb)
 {
   Block *block = layout->block();
   CurveMapping *cumap = static_cast<CurveMapping *>(ptr->data);
@@ -198,7 +169,7 @@ static void curve_equalizer_buttons_layout(Layout *layout,
   /* Sliders for selected curve point. */
   Vector<CurveMapPoint *> selected_points;
   bool point_last_or_first = false;
-  for (int i = 0; i < cm->totpoint; i++) {
+  for (const int i : IndexRange(cm->totpoint)) {
     const bool selected = (cm->curve[i].flag & CUMA_SELECT);
     if (selected) {
       selected_points.append(&cm->curve[i]);
@@ -321,10 +292,11 @@ static void curve_equalizer_buttons_layout(Layout *layout,
     if (!curve_runtime->last_pt) {
       curve_runtime->last_pt = selected_points.first();
     }
-    curve_runtime->display_x = log_to_linear(curve_runtime->last_pt->x, min_x, max_x);
+    curve_runtime->display_x = seq::sound_equalizermodifier_log_to_linear(
+        curve_runtime->last_pt->x);
 
-    const float slider_min_freq = log_to_linear(cumap->clipr.xmin, min_x, max_x);
-    const float slider_max_freq = log_to_linear(cumap->clipr.xmax, min_x, max_x);
+    const float slider_min_freq = seq::sound_equalizermodifier_log_to_linear(cumap->clipr.xmin);
+    const float slider_max_freq = seq::sound_equalizermodifier_log_to_linear(cumap->clipr.xmax);
 
     /* X-axis slider */
     bt = uiDefButV(block,
@@ -338,10 +310,11 @@ static void curve_equalizer_buttons_layout(Layout *layout,
                    slider_min_freq,
                    slider_max_freq,
                    TIP_("Frequency (Hz)"));
-    button_number_step_size_set(bt, 1.0f);
+    button_number_step_size_set(bt, 100.0f);
     button_number_precision_set(bt, 2.0f);
-    button_func_set(bt, [cumap, cb, curve_runtime, min_x, max_x](bContext &C) {
-      curve_runtime->last_pt->x = linear_to_log(curve_runtime->display_x, min_x, max_x);
+    button_func_set(bt, [cumap, cb, curve_runtime](bContext &C) {
+      curve_runtime->last_pt->x = seq::sound_equalizermodifier_linear_to_log(
+          curve_runtime->display_x);
       BKE_curvemapping_changed(cumap, true);
       rna_update_cb(C, cb);
     });
@@ -355,10 +328,10 @@ static void curve_equalizer_buttons_layout(Layout *layout,
                    UI_UNIT_X * 5,
                    UI_UNIT_Y,
                    &curve_runtime->last_pt->y,
-                   -max_y,
-                   max_y,
+                   -SOUND_EQUALIZER_DEFAULT_MAX_DB,
+                   SOUND_EQUALIZER_DEFAULT_MAX_DB,
                    TIP_("Gain (dB)"));
-    button_number_step_size_set(bt, 1.0f);
+    button_number_step_size_set(bt, 10.0f);
     button_number_precision_set(bt, 2.0f);
     button_func_set(bt, [cumap, cb](bContext &C) {
       BKE_curvemapping_changed(cumap, true);
@@ -383,12 +356,7 @@ static void curve_equalizer_buttons_layout(Layout *layout,
   block_funcN_set(block, nullptr, nullptr, nullptr, nullptr, nullptr);
 }
 
-void template_curve_equalizer(Layout *layout,
-                              PointerRNA *ptr,
-                              const StringRefNull propname,
-                              float min_x,
-                              float max_x,
-                              float max_y)
+void template_curve_equalizer(Layout *layout, PointerRNA *ptr, const StringRefNull propname)
 {
   PropertyRNA *prop = RNA_struct_find_property(ptr, propname.c_str());
   Block *block = layout->block();
@@ -413,7 +381,7 @@ void template_curve_equalizer(Layout *layout,
   ID *id = cptr.owner_id;
   block_lock_set(block, (id && !ID_IS_EDITABLE(id)), ERROR_LIBDATA_MESSAGE);
 
-  curve_equalizer_buttons_layout(layout, &cptr, min_x, max_x, max_y, RNAUpdateCb{*ptr, prop});
+  curve_equalizer_buttons_layout(layout, &cptr, RNAUpdateCb{*ptr, prop});
   block_lock_clear(block);
 }
 

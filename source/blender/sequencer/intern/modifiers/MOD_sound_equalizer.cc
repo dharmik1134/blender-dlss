@@ -25,22 +25,6 @@
 
 namespace blender::seq {
 
-/**
- * Map a frequency from linear to logarithmic (0 to 1) domain.
- */
-static float linear_to_log(const float x)
-{
-  if (x <= SOUND_EQUALIZER_DEFAULT_MIN_FREQ) {
-    return 0.0f;
-  }
-  if (x >= SOUND_EQUALIZER_DEFAULT_MAX_FREQ) {
-    return 1.0f;
-  }
-
-  return log(x / SOUND_EQUALIZER_DEFAULT_MIN_FREQ) /
-         log(SOUND_EQUALIZER_DEFAULT_MAX_FREQ / SOUND_EQUALIZER_DEFAULT_MIN_FREQ);
-}
-
 static void sound_equalizermodifier_migrate_curve_mapping(SoundEqualizerModifierData *semd)
 {
   for (EQCurveMappingData &eqcmd : semd->graphics) {
@@ -51,8 +35,8 @@ static void sound_equalizermodifier_migrate_curve_mapping(SoundEqualizerModifier
       continue;
     }
 
-    cumap->clipr.xmin = linear_to_log(cumap->clipr.xmin);
-    cumap->clipr.xmax = linear_to_log(cumap->clipr.xmax);
+    cumap->clipr.xmin = sound_equalizermodifier_linear_to_log(cumap->clipr.xmin);
+    cumap->clipr.xmax = sound_equalizermodifier_linear_to_log(cumap->clipr.xmax);
 
     cumap->curr = cumap->clipr;
     cumap->flag |= CUMA_DO_CLIP;
@@ -60,8 +44,8 @@ static void sound_equalizermodifier_migrate_curve_mapping(SoundEqualizerModifier
     CurveMap *cuma = cumap->cm + cumap->cur;
 
     if (cuma->curve) {
-      for (int i = 0; i < cuma->totpoint; i++) {
-        cuma->curve[i].x = linear_to_log(cuma->curve[i].x);
+      for (const int i : IndexRange(cuma->totpoint)) {
+        cuma->curve[i].x = seq::sound_equalizermodifier_linear_to_log(cuma->curve[i].x);
       }
     }
 
@@ -76,12 +60,7 @@ static void sound_equalizermodifier_draw(const bContext * /*C*/, Panel *panel)
   PointerRNA *ptr = ui::panel_custom_data_get(panel);
 
   RNA_BEGIN (ptr, sound_eq, "graphics") {
-    template_curve_equalizer(&layout,
-                             &sound_eq,
-                             "curve_mapping",
-                             SOUND_EQUALIZER_DEFAULT_MIN_FREQ,
-                             SOUND_EQUALIZER_DEFAULT_MAX_FREQ,
-                             SOUND_EQUALIZER_DEFAULT_MAX_DB);
+    template_curve_equalizer(&layout, &sound_eq, "curve_mapping");
   }
   RNA_END;
 }

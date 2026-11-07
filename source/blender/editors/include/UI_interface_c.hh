@@ -2740,12 +2740,7 @@ void template_curve_mapping(Layout *layout,
 /**
  * Template for a sound equalizer curve widget with logarithmic frequency scaling.
  */
-void template_curve_equalizer(Layout *layout,
-                              PointerRNA *ptr,
-                              StringRefNull propname,
-                              float min_x,
-                              float max_x,
-                              float max_y);
+void template_curve_equalizer(Layout *layout, PointerRNA *ptr, StringRefNull propname);
 /**
  * Template for a path creation widget intended for custom bevel profiles.
  * This section is quite similar to #template_curve_mapping, but with reduced complexity.
