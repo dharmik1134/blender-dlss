@@ -2293,9 +2293,8 @@ bool rna_Object_light_linking_override_apply(Main *bmain,
      * handle them here. */
   }
 
-  DEG_id_tag_update(&ob_dst->id, ID_RECALC_SHADING);
-
   if (bmain) {
+    DEG_id_tag_update_ex(bmain, &ob_dst->id, ID_RECALC_SHADING);
     DEG_relations_tag_update(bmain);
     WM_main_add_notifier(bmain, NC_OBJECT | ND_DRAW, &ob_dst->id);
   }
