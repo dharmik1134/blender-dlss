@@ -98,7 +98,7 @@ class Paint3DHashGrid : NonCopyable, NonMovable {
 
     struct {
       /** Whether the cell average itself needs to be recalculated. */
-      bool cell_dirty : 1 = true;
+      bool dirty : 1 = true;
     } flags;
 
     /* TODO: Maybe this and `corner_values` should be separated to a separate array to improve
@@ -150,6 +150,7 @@ public:
     for (Value *cell_value : cells_) {
       MEM_delete(cell_value);
     }
+    cells_ = {};
   }
 
   void insert(float3 position, int pixel_index)
@@ -165,7 +166,7 @@ public:
     {
       std::scoped_lock lock(cell->mutex);
       cell->pixel_indices.append(pixel_index);
-      cell->flags.cell_dirty = true;
+      cell->flags.dirty = true;
     }
   }
 
@@ -178,7 +179,7 @@ public:
       for (int j = 0; j < bounds_dim.y; j++) {
         for (int i = 0; i < bounds_dim.x; i++) {
           const int index = to_index(start + int3(i, j, k));
-          cells_[index]->flags.cell_dirty = true;
+          cells_[index]->flags.dirty = true;
         }
       }
     }
@@ -187,7 +188,7 @@ public:
   void tag(const float3 position)
   {
     const int3 cell = to_cell(position);
-    cells_[to_index(cell)]->flags.cell_dirty = true;
+    cells_[to_index(cell)]->flags.dirty = true;
   }
 
   /* Recalculates all average colors for each dirty cell. */

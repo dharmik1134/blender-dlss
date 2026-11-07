@@ -20,7 +20,6 @@
 #include "BKE_image.hh"
 #include "BKE_image_wrappers.hh"
 #include "BKE_paint_bvh.hh"
-#include "BLI_kdtree_new.hh"
 
 #include "IMB_imbuf_types.hh"
 #include "IMB_partial_update.hh"
@@ -245,9 +244,10 @@ struct CopyPixelTiles {
 /** \} */
 
 struct KDTreeData {
-  Vector<float3, 0> pixel_positions;
-  Vector<int, 0> offsets;
-  std::unique_ptr<KDTree<float3>> kd_tree;
+  Vector<float3, 0> pixel_positions = {};
+  Vector<int, 0> offsets = {};
+
+  Array<int> filled_indices = {};
   ed::sculpt_paint::image::Paint3DHashGrid *hash_grid = nullptr;
 };
 

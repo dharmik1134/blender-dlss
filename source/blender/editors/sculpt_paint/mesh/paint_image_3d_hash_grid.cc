@@ -22,7 +22,9 @@ void Paint3DHashGrid::update(
   /* Iterate over all cells, if it needs an update, do an update */
   IndexMaskMemory memory;
   const IndexMask dirty_cells = IndexMask::from_predicate(
-      cells_.index_range(), memory, [&](const int i) { return cells_[i] && cells_[i]->flags.cell_dirty; });
+      cells_.index_range(), memory, [&](const int i) {
+        return cells_[i] && cells_[i]->flags.dirty;
+      });
 
   dirty_cells.foreach_index([&](const int i) {
     Value *cell = cells_[i];
@@ -43,8 +45,9 @@ void Paint3DHashGrid::update(
       }
     }
 
+    cell->flags.dirty = false;
     cell->average_color = math::safe_divide(accum, float(num));
-  });
+  }, exec_mode::grain_size(16));
 }
 
 float4 Paint3DHashGrid::interpolate_color_at(const float3 position) const
@@ -56,7 +59,6 @@ float4 Paint3DHashGrid::interpolate_color_at(const float3 position) const
     BLI_assert(0);
     return float4(0.0f);
   }
-
 
   /* Calculate the 8 NN cells, floor the offset to find the lower bound, add 1 to find the upper
    * bound */

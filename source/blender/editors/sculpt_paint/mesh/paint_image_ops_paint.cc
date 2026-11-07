@@ -674,13 +674,19 @@ static void do_brush_action(const Depsgraph &depsgraph,
         pixel_memory,
         pixel_data.tree_data->pixel_positions,
         pixel_data.tree_data->offsets);
+    pixel_data.tree_data->filled_indices.reinitialize(original_tri_pixels.size());
+    original_tri_pixels.to_indices(pixel_data.tree_data->filled_indices.as_mutable_span());
+  }
 
-    Paint3DHashGrid *hash_grid = MEM_new<Paint3DHashGrid>( __func__, bounds_get(pbvh), ob.runtime->sculpt_session->cache->radius);
-    original_tri_pixels.foreach_index(
-        [&](const int i) {
-          hash_grid->insert(pixel_data.tree_data->pixel_positions[i], i);
-        },
-        exec_mode::grain_size(256));
+  if (needs_kd_tree && !pixel_data.tree_data->hash_grid) {
+    Paint3DHashGrid *hash_grid = MEM_new<Paint3DHashGrid>(
+        __func__, bounds_get(pbvh), ob.runtime->sculpt_session->cache->radius / 2.0);
+    threading::parallel_for(
+        pixel_data.tree_data->filled_indices.index_range(), 256, [&](const IndexRange range) {
+          for (const int i : range) {
+            hash_grid->insert(pixel_data.tree_data->pixel_positions[i], i);
+          }
+        });
     pixel_data.tree_data->hash_grid = hash_grid;
   }
 
@@ -721,12 +727,8 @@ static void do_brush_action(const Depsgraph &depsgraph,
           depsgraph, image_paint_settings, brush, ob, *mode_data->mask_data, nullptr, node_mask);
       break;
     case IMAGE_PAINT_BRUSH_TYPE_SOFTEN:
-      do_3d_image_blur_brush(depsgraph,
-                             image_paint_settings.paint,
-                             brush,
-                             ob,
-                             *mode_data->image_data,
-                             node_mask);
+      do_3d_image_blur_brush(
+          depsgraph, image_paint_settings.paint, brush, ob, *mode_data->image_data, node_mask);
       break;
     default:
       /* TODO: Implement the rest of them... */
@@ -813,6 +815,7 @@ void ExperimentalTexturePaintStroke::done(bool is_cancel, bool stroke_started)
   bke::pbvh::pixels::PixelData &pixel_data = *pbvh.pixels_;
   if (pixel_data.tree_data && pixel_data.tree_data->hash_grid) {
     MEM_delete(pixel_data.tree_data->hash_grid);
+    pixel_data.tree_data->hash_grid = nullptr;
   }
 }
 
