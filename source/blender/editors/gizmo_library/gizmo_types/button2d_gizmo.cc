@@ -53,7 +53,9 @@
 
 namespace blender {
 
-void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup)
+using std::max;
+
+void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup) //
 {
   rcti group_bounds = {0};
 
@@ -71,6 +73,8 @@ void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup
     }
   }
 
+// !!!: Blur Hook, main draws the capsul here
+
   rctf draw_rect;
   BLI_rctf_rcti_copy(&draw_rect, &group_bounds);
   const float rad = BLI_rctf_size_x(&draw_rect) / 2.0f;
@@ -78,17 +82,52 @@ void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup
   ScrArea *area = CTX_wm_area(C);
   BLI_rctf_translate(&draw_rect, -area->totrct.xmin, -area->totrct.ymin);
 
+  /* Set up blur theme parameters. */ // TODO(Tri): Make it have its own toggle; new field in ThemeBlur field..
+  const bTheme *theme = ui::theme::theme_get();
+  const ThemeBlur *tb = nullptr;
+  switch (area->spacetype) {
+    case SPACE_VIEW3D:
+      tb = &theme->space_view3d.overlap_blur;
+      break;
+    case SPACE_IMAGE:
+      tb = &theme->space_image.overlap_blur;
+      break;
+    case SPACE_NODE:
+      tb = &theme->space_node.overlap_blur;
+      break;
+    default:
+      break;
+  }
+  const bool blur_on = tb && tb->enable;
+
   float background_color[4];
   ui::theme::get_color_4fv(TH_HEADER, background_color);
-  background_color[3] = std::max(background_color[3], 0.3f);
+  if (!blur_on) {
+    background_color[3] = max(background_color[3], 0.3f);
+  }
 
   float outline_color[4];
   copy_v4_v4(outline_color, background_color);
-  outline_color[3] = std::max(outline_color[3], 0.5f);
+  if (!blur_on) {
+    outline_color[3] = max(outline_color[3], 0.5f);
+  }
 
   /* A bit of padding above and below. */
   BLI_rctf_pad(&draw_rect, 0.0f, rad * 0.2f);
   ui::draw_roundbox_corner_set(ui::CNR_ALL);
+
+  ARegion *region = CTX_wm_region(C);
+  /* `draw_rect` is area-relative, but the blur wants region pixels. */
+  rcti px;
+  BLI_rcti_rctf_copy_round(&px, &draw_rect);
+  BLI_rcti_translate(&px, area->totrct.xmin - region->winrct.xmin,
+                          area->totrct.ymin - region->winrct.ymin);
+  WM_backdrop_blur_node_begin(region);
+
+  if (blur_on) {
+    WM_backdrop_blur_node(region, px, rad, tb);
+  }
+
   ui::draw_roundbox_4fv_ex(
       &draw_rect, background_color, nullptr, 1.0f, outline_color, U.pixelsize, rad);
 }
@@ -354,7 +393,7 @@ static void gizmo_button2d_draw_select(const bContext *C, wmGizmo *gz, int selec
   button2d_draw_intern(C, gz, true, false);
 }
 
-static void gizmo_button2d_draw(const bContext *C, wmGizmo *gz)
+static void gizmo_button2d_draw(const bContext *C, wmGizmo *gz) // 
 {
   const bool is_highlight = (gz->state & WM_GIZMO_STATE_HIGHLIGHT) != 0;
 

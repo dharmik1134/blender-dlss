@@ -581,7 +581,8 @@ void WM_window_decoration_style_apply(const wmWindow *win, const bScreen *screen
 void WM_backdrop_blur_node_begin(const ARegion *region);
 /** Blur what is behind a node (\a rect_px and \a radius_px in region pixels). Call before the
  * node body is drawn, with the region's overlay framebuffer active. */
-void WM_backdrop_blur_node(ARegion *region, const rcti &rect_px, float radius_px);
+void WM_backdrop_blur_node(ARegion *region, const rcti &rect_px, float radius_px,
+                           const ThemeBlur *tb_in = nullptr);
 /** A node was drawn into \a rect_px: later captures overlapping it must refresh. */
 void WM_backdrop_blur_node_done(const ARegion *region, const rcti &rect_px);
 

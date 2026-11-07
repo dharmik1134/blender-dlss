@@ -496,13 +496,16 @@ static void blur_composite_rect(const BackdropBlurCache &cache,
                                 const float4 &blur_rect,
                                 const float4 &blur_clamp)
 {
-  const float2 rect_size(BLI_rcti_size_x(&rect) + 1, BLI_rcti_size_y(&rect) + 1);
+  const float2 rect_size(BLI_rcti_size_x(&rect), BLI_rcti_size_y(&rect));
+
   const float material[4] = {p.saturation, p.brightness, p.noise, 1.0f + p.contrast};
-  const float material2[4] = {p.dispersion, 0.0f, 0.0f, 0.0f};
+  const float material2[4] = {p.dispersion, 0.0f, 0.0f, 0.0f}; // TODO(Tri): Alpha?
+
   const float half_x = 0.5f * rect_size.x, half_y = 0.5f * rect_size.y;
   const float mask_rect[4] = {rect.xmin + half_x, rect.ymin + half_y, half_x, half_y};
-  const float mask_info[4] = {std::min(p.corner_radius, std::min(half_x, half_y)), 1.0f, rect_size.x, rect_size.y};
+  const float mask_info[4] = {min(p.corner_radius, min(half_x, half_y)), 1.0f, rect_size.x, rect_size.y};
   const float mask_corners[4] = {1, 1, 1, 1};
+
   const float rect_geom[4] = {float(rect.xmin), float(rect.ymin), float(rect.xmax + 1), float(rect.ymax + 1)};
   const float rect_icon[4] = {0, 0, 1, 1};
 
@@ -531,6 +534,7 @@ static void blur_composite_rect(const BackdropBlurCache &cache,
     const LiquidGlassShapesAppearance a = liquidGlassAppearance(float2(half_x, half_y));
     const float gradient[4] = {1, 1, 1, 1};
     float layer_style[3][4], layer_rim[3][4];
+
     for (int i = 0; i < 3; i++) {
       const LiquidGlassLayerStyle &l = a.layers[i];
       const float style[4] = {l.alpha, l.fill, l.saturation, l.matte};
@@ -571,9 +575,10 @@ void WM_backdrop_blur_node_done(const ARegion *region, const rcti &rect_px)
   wm_backdrop_blur_cache_get(region).mark_drawn(rect_px);
 }
 
-void WM_backdrop_blur_node(ARegion *region, const rcti &rect_px, const float radius_px)
+void WM_backdrop_blur_node(ARegion *region, const rcti &rect_px, const float radius_px,
+                           const ThemeBlur *tb_in) // TODO(Tri): rename to WM_backdrop_blur_rect
 {
-  const ThemeBlur &tb = ui::theme::theme_get()->space_node.overlap_blur; /* TODO: node_blur. */
+  const ThemeBlur &tb = tb_in ? *tb_in : ui::theme::theme_get()->space_node.overlap_blur;
   if (!tb.enable || tb.radius < 0.5f) {
     return;
   }
