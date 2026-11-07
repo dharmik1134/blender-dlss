@@ -69,11 +69,10 @@ struct ImageData : NonCopyable {
   }
 };
 
-IndexMask build_pixel_position_map(Object &ob,
-                                   const ImageData &data,
-                                   IndexMaskMemory &memory,
-                                   Vector<float3, 0> &r_pixel_positions,
-                                   Vector<int, 0> &r_offsets);
+Array<int> build_pixel_position_map(Object &ob,
+                                    const ImageData &data,
+                                    Vector<float3, 0> &r_pixel_positions,
+                                    Vector<int, 0> &r_offsets);
 
 struct IndexRemainder {
   int index;

@@ -62,36 +62,36 @@ float4 Paint3DHashGrid::interpolate_color_at(const float3 position) const
 
   /* Calculate the 8 NN cells, floor the offset to find the lower bound, add 1 to find the upper
    * bound */
-  const int3 c_000 = math::max(to_cell(position - float3(dim_ / 2.0f)), int3(0));
-  const int3 c_001(std::min(c_000.x + 1, num_cells_.x - 1), c_000.y, c_000.z);
+  const int3 cell_min = math::max(to_cell(position - float3(dim_ / 2.0f)), int3(0));
+  const int3 cell_max = math::min(cell_min + int3(1), num_cells_ - int3(1));
 
-  const int3 c_010(c_000.x, std::min(c_000.y + 1, num_cells_.y - 1), c_000.z);
-  const int3 c_011(
-      c_000.x, std::min(c_000.y + 1, num_cells_.y - 1), std::min(c_000.z + 1, num_cells_.z - 1));
+  const int3 c_000 = cell_min;
+  const int3 c_001(cell_max.x, cell_min.y, cell_min.z);
 
-  const int3 c_100(c_000.x, c_000.y, std::min(c_000.z + 1, num_cells_.z - 1));
-  const int3 c_101(
-      std::min(c_000.x + 1, num_cells_.x - 1), c_000.y, std::min(c_000.z + 1, num_cells_.z - 1));
+  const int3 c_010(cell_min.x, cell_max.y, cell_min.z);
+  const int3 c_011(cell_max.x, cell_max.y, cell_min.z);
 
-  const int3 c_110(
-      c_000.x, std::min(c_000.y + 1, num_cells_.y - 1), std::min(c_000.z + 1, num_cells_.z - 1));
-  const int3 c_111(std::min(c_000.x + 1, num_cells_.x - 1),
-                   std::min(c_000.y + 1, num_cells_.y - 1),
-                   std::min(c_000.z + 1, num_cells_.z - 1));
+  const int3 c_100(cell_min.x, cell_min.y, cell_max.z);
+  const int3 c_101(cell_max.x, cell_min.y, cell_max.z);
+
+  const int3 c_110(cell_min.x, cell_max.y, cell_max.z);
+  const int3 c_111 = cell_max;
 
   /* Find the fractional remaining amount of the offset and divide by the cell width to get the 0 -
    * 1 normalized factor */
   const float3 base_offset = position - bounds_.min;
   const float3 cell_min_center_pos = float3(c_000) * dim_ + dim_ / 2.0f;
-  const float3 relative_pos = base_offset - cell_min_center_pos;
 
   const float3 cell_max_center_pos = float3(c_111) * dim_ + dim_ / 2.0f;
   const float3 divisor = cell_max_center_pos - cell_min_center_pos;
+
   BLI_assert(cell_max_center_pos.x >= cell_min_center_pos.x);
   BLI_assert(cell_max_center_pos.y >= cell_min_center_pos.y);
   BLI_assert(cell_max_center_pos.z >= cell_min_center_pos.z);
+  const float3 clamped = math::clamp(base_offset, cell_min_center_pos, cell_max_center_pos);
+  const float3 relative = clamped - cell_min_center_pos;
 
-  const float3 factors = math::safe_divide(relative_pos, divisor);
+  const float3 factors = math::safe_divide(relative, divisor);
   BLI_assert(factors.x >= 0.0f && factors.x <= 1.0f);
   BLI_assert(factors.y >= 0.0f && factors.y <= 1.0f);
   BLI_assert(factors.z >= 0.0f && factors.z <= 1.0f);

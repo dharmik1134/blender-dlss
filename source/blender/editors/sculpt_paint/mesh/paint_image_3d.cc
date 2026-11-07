@@ -1477,9 +1477,8 @@ static void calc_average_colors(Object &object,
 
                 /* TODO: Not sure this matters, could also slice the positions, instead of
                  * calculating the offset? */
-                scratch_tile_colors[tile_pixel_i] = average_pixel(img_i,
-                                                                  *pixel_data.tree_data->hash_grid,
-                                                                  tile_positions);
+                scratch_tile_colors[tile_pixel_i] = average_pixel(
+                    img_i, *pixel_data.tree_data->hash_grid, tile_positions);
               },
               exec_mode::grain_size(64));
         },
@@ -1693,13 +1692,13 @@ void do_3d_image_paint_brush(const Depsgraph &depsgraph,
   });
 }
 
-IndexMask build_pixel_position_map(Object &ob,
-                                   const ImageData &data,
-                                   IndexMaskMemory &memory,
-                                   Vector<float3, 0> &r_pixel_positions,
-                                   Vector<int, 0> &r_offsets)
+Array<int> build_pixel_position_map(Object &ob,
+                                    const ImageData &data,
+                                    Vector<float3, 0> &r_pixel_positions,
+                                    Vector<int, 0> &r_offsets)
 
 {
+  IndexMaskMemory memory;
   BLI_assert(r_pixel_positions.is_empty());
   BLI_assert(r_offsets.is_empty());
 
@@ -1727,6 +1726,7 @@ IndexMask build_pixel_position_map(Object &ob,
     r_offsets.append(r_pixel_positions.size());
     tile_to_buffer_map.add(used_tile_number, tile_buffer);
   }
+  original_tri_pixels.fill(false);
 
   Map<image::TileNumber, int> tile_to_index_map;
   for (const int i : pixel_data.used_tiles.index_range()) {
@@ -1795,7 +1795,12 @@ IndexMask build_pixel_position_map(Object &ob,
   }
 
   pixel_data.tile_to_index = std::move(tile_to_index_map);
-  return IndexMask::from_bools(original_tri_pixels, memory);
+
+  const IndexMask mask = IndexMask::from_bools(original_tri_pixels, memory);
+  Array<int> result(mask.size()) ;
+  mask.to_indices(result.as_mutable_span());
+
+  return result;
 }
 
 void do_3d_image_blur_brush(const Depsgraph &depsgraph,

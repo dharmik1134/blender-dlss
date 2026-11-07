@@ -667,15 +667,13 @@ static void do_brush_action(const Depsgraph &depsgraph,
   bke::pbvh::pixels::PixelData &pixel_data = *pbvh.pixels_;
   if (needs_kd_tree && !pixel_data.tree_data) {
     pixel_data.tree_data = bke::pbvh::pixels::KDTreeData();
-    IndexMaskMemory pixel_memory;
-    const IndexMask original_tri_pixels = build_pixel_position_map(
+    const Array<int> filled_indices = build_pixel_position_map(
         ob,
         *mode_data->image_data,
-        pixel_memory,
         pixel_data.tree_data->pixel_positions,
         pixel_data.tree_data->offsets);
-    pixel_data.tree_data->filled_indices.reinitialize(original_tri_pixels.size());
-    original_tri_pixels.to_indices(pixel_data.tree_data->filled_indices.as_mutable_span());
+    pixel_data.tree_data->filled_indices = filled_indices;
+
   }
 
   if (needs_kd_tree && !pixel_data.tree_data->hash_grid) {
@@ -683,8 +681,9 @@ static void do_brush_action(const Depsgraph &depsgraph,
         __func__, bounds_get(pbvh), ob.runtime->sculpt_session->cache->radius / 2.0);
     threading::parallel_for(
         pixel_data.tree_data->filled_indices.index_range(), 256, [&](const IndexRange range) {
-          for (const int i : range) {
-            hash_grid->insert(pixel_data.tree_data->pixel_positions[i], i);
+          for (const int index_i : range) {
+            const int index = pixel_data.tree_data->filled_indices[index_i];
+            hash_grid->insert(pixel_data.tree_data->pixel_positions[index], index);
           }
         });
     pixel_data.tree_data->hash_grid = hash_grid;
