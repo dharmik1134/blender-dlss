@@ -1738,7 +1738,8 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
 
       const float freq_bar_height = pad_y + font_size + margin;
       const float db_bar_width = 24.0f * UI_SCALE_FAC;
-      const float log_range = log(SOUND_EQUALIZER_DEFAULT_MAX_FREQ / SOUND_EQUALIZER_DEFAULT_MIN_FREQ);
+      const float log_range = log(SOUND_EQUALIZER_DEFAULT_MAX_FREQ /
+                                  SOUND_EQUALIZER_DEFAULT_MIN_FREQ);
 
       /* Vertical frequency grid lines */
       immUniformColor3ubvAlpha(wcol->outline_sel, 64 / fade_factor_uchar);
@@ -2060,7 +2061,8 @@ void draw_but_CURVE(ARegion *region, Button *but, const uiWidgetColors *wcol, co
     BLF_size(font_id, font_size);
     BLF_color3ubv_alpha(font_id, wcol->outline_sel, 128 / fade_factor_uchar);
 
-    const float log_range = log(SOUND_EQUALIZER_DEFAULT_MAX_FREQ / SOUND_EQUALIZER_DEFAULT_MIN_FREQ);
+    const float log_range = log(SOUND_EQUALIZER_DEFAULT_MAX_FREQ /
+                                SOUND_EQUALIZER_DEFAULT_MIN_FREQ);
 
     /* Frequency labels along the bottom. */
     float prev_right = -FLT_MAX;
