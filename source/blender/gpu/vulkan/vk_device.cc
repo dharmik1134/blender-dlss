@@ -247,6 +247,10 @@ void VKDevice::init_physical_device_features()
   VkPhysicalDeviceFeatures2 features = {};
   features.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
   features.pNext = &vk_physical_device_acceleration_structure_features_;
+  if (supports_extension(VK_KHR_FRAGMENT_SHADING_RATE_EXTENSION_NAME)) {
+    vk_physical_device_fragment_shading_rate_features_.pNext = features.pNext;
+    features.pNext = &vk_physical_device_fragment_shading_rate_features_;
+  }
 
   vkGetPhysicalDeviceFeatures2(vk_physical_device_, &features);
   vk_physical_device_features_ = features.features;

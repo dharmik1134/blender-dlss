@@ -886,6 +886,12 @@ static void shading_rate_capabilities_init(const VKDevice &device)
     return;
   }
 
+  /* Only pipelineFragmentShadingRate is guaranteed, shading rate textures need attachment
+   * support. */
+  if (!device.physical_device_fragment_shading_rate_features_get().attachmentFragmentShadingRate) {
+    return;
+  }
+
   /* Shading rate textures use the `UINT_8` format and are written by compute shaders. */
   VkFormatProperties format_properties;
   vkGetPhysicalDeviceFormatProperties(
