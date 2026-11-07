@@ -136,6 +136,11 @@ struct FileData {
    */
   int library_filepath_offset = 0;
   int library_flag_offset = 0;
+  /**
+   * Used to retrieve #Collection::color_tag from (bhead+1). NOTE: This may not be available in old
+   * files, will be -1 then!
+   */
+  int collection_color_tag_offset = -1;
   /** For do_versions patching. */
   int globalf = 0;
   int fileflags = 0;
@@ -298,6 +303,14 @@ const char *blo_bhead_library_filepath(const FileData *fd, const BHead *bhead);
  * Warning! Caller's responsibility to ensure that the given bhead **is** a Library ID one!
  */
 LibraryFlag blo_bhead_library_flag(const FileData *fd, const BHead *bhead);
+
+/**
+ * Return the stored #Collection::color_tag, or #COLLECTION_COLOR_NONE if the blendfile is too old
+ * to have it or the value is invalid.
+ *
+ * Warning! Caller's responsibility to ensure that the given bhead **is** a Collection ID one!
+ */
+int8_t blo_bhead_collection_color_tag(const FileData *fd, const BHead *bhead);
 
 /* do versions stuff */
 

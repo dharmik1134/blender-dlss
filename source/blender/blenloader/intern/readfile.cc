@@ -882,6 +882,16 @@ LibraryFlag blo_bhead_library_flag(const FileData *fd, const BHead *bhead)
   return flag ? LibraryFlag(*flag) : LibraryFlag(0);
 }
 
+int8_t blo_bhead_collection_color_tag(const FileData *fd, const BHead *bhead)
+{
+  BLI_assert(blo_bhead_is_id(bhead) && (bhead->code & 0xFFFF) == ID_GR);
+  const int8_t *color_tag = blo_bhead_data_at<int8_t>(bhead, fd->collection_color_tag_offset);
+  if (!color_tag || *color_tag < COLLECTION_COLOR_NONE || *color_tag >= COLLECTION_COLOR_TOT) {
+    return COLLECTION_COLOR_NONE;
+  }
+  return *color_tag;
+}
+
 static void read_blender_header(FileData *fd)
 {
   const BlenderHeaderVariant header_variant = BLO_readfile_blender_header_decode(fd->file);
@@ -961,6 +971,12 @@ static bool read_file_dna(FileData *fd, const char **r_error_message)
             fd->filesdna.get(), "Library", "char", "filepath[]");
         fd->library_flag_offset = DNA_struct_member_offset_by_name_with_alias(
             fd->filesdna.get(), "Library", "ushort", "flag");
+
+        /* Missing (stays -1) in files saved before the color tag was added (2.91). */
+        if (DNA_struct_find_with_alias(fd->filesdna.get(), "Collection") != -1) {
+          fd->collection_color_tag_offset = DNA_struct_member_offset_by_name_with_alias(
+              fd->filesdna.get(), "Collection", "int8_t", "color_tag");
+        }
 
         fd->filesubversion = subversion;
 

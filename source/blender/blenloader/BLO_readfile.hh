@@ -255,6 +255,8 @@ struct BLODataBlockInfo {
    * either no preview was found, or that it wasn't looked for in the first place.
    */
   bool no_preview_found = false;
+  /** For collections only: #Collection::color_tag (#COLLECTION_COLOR_NONE if unavailable). */
+  int8_t color_tag = -1;
 };
 
 /**

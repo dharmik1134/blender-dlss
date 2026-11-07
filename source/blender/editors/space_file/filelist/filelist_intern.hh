@@ -53,6 +53,8 @@ struct FileListInternEntry {
   eFileSel_File_Types typeflag = eFileSel_File_Types(0);
   /** ID type, in case typeflag has FILE_TYPE_BLENDERLIB set. */
   int blentype = 0;
+  /** #Collection::color_tag, in case blentype is #ID_GR. */
+  int8_t collection_color_tag = -1;
 
   char *relpath = nullptr;
   /** Optional argument for shortcuts, aliases etc. */

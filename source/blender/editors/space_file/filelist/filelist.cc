@@ -44,6 +44,7 @@
 #include "BKE_preview_image.hh"
 
 #include "DNA_asset_types.h"
+#include "DNA_collection_types.h"
 #include "DNA_space_types.h"
 #include "DNA_userdef_types.h"
 
@@ -428,10 +429,15 @@ static int filelist_geticon_file_type_ex(const FileList *filelist,
     return ICON_FILE_ARCHIVE;
   }
   if (typeflag & FILE_TYPE_BLENDERLIB) {
-    if (!is_main && file->blentype == ID_GR && !file->asset) {
-      /* The filled collection icon looks odd over File Browser thumbnails.
-       * Assets keep the filled icon. */
-      return ICON_GROUP;
+    if (file->blentype == ID_GR) {
+      if (!is_main && !file->asset) {
+        /* The filled collection icon looks odd over File Browser thumbnails.
+         * Assets keep the filled icon. */
+        return ICON_GROUP;
+      }
+      if (is_main && file->collection_color_tag != COLLECTION_COLOR_NONE) {
+        return ICON_COLLECTION_COLOR_01 + int(file->collection_color_tag);
+      }
     }
     const int ret = ui::icon_from_idcode(file->blentype);
     if (ret != ICON_NONE) {
@@ -1268,6 +1274,7 @@ static FileDirEntry *filelist_file_create_entry(FileList *filelist, const int in
   }
   ret->uid = entry->uid;
   ret->blentype = entry->blentype;
+  ret->collection_color_tag = entry->collection_color_tag;
   ret->typeflag = entry->typeflag;
   ret->attributes = entry->attributes;
   if (entry->redirection_path) {

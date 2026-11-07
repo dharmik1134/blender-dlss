@@ -413,6 +413,7 @@ void filelist_readjob_list_lib_add_datablock(
   entry->typeflag |= FILE_TYPE_BLENDERLIB;
   if (datablock_info) {
     entry->blenderlib_has_no_preview = datablock_info->no_preview_found;
+    entry->collection_color_tag = datablock_info->color_tag;
 
     if (datablock_info->name[0] == '.') {
       entry->attributes |= FILE_ATTR_HIDDEN;

@@ -215,6 +215,10 @@ LinkNode *BLO_blendhandle_get_datablock_info(BlendHandle *bh,
       info->asset_data = asset_meta_data;
       info->free_asset_data = true;
 
+      if (ofblocktype == ID_GR) {
+        info->color_tag = blo_bhead_collection_color_tag(fd, id_bhead);
+      }
+
       bool has_preview = false;
       /* See if we can find a preview in the data of this ID. */
       for (BHead *data_bhead = blo_bhead_next(fd, id_bhead);
