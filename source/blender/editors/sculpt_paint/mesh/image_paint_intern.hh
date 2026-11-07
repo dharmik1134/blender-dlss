@@ -124,7 +124,7 @@ class Paint3DHashGrid : NonCopyable, NonMovable {
   /* Lock for inserting a new element into the array */
   Mutex mutex_;
 
-public:
+ public:
   Paint3DHashGrid(Bounds<float3> bounds, float dim) : bounds_(bounds), dim_(dim)
   {
     /* TODO: Change this to not eagerly allocate everything */
@@ -199,7 +199,7 @@ public:
   /* Trilinear interpolation of the color in the surrounding cells */
   float4 interpolate_color_at(const float3 position) const;
 
-private:
+ private:
   int3 to_cell(float3 position) const
   {
     const float3 offset = position - bounds_.min;

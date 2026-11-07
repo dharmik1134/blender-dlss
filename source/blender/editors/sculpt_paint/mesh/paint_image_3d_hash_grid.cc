@@ -26,28 +26,30 @@ void Paint3DHashGrid::update(
         return cells_[i] && cells_[i]->flags.dirty;
       });
 
-  dirty_cells.foreach_index([&](const int i) {
-    Value *cell = cells_[i];
+  dirty_cells.foreach_index(
+      [&](const int i) {
+        Value *cell = cells_[i];
 
-    float4 accum(0.0f);
-    int num = 0;
-    for (const int pixel_i : cell->pixel_indices) {
-      /* Get scene linear color. */
-      std::optional<IndexRemainder> index_remainder = index_remainder_in(offsets, pixel_i);
-      if (!index_remainder.has_value()) [[unlikely]] {
-        BLI_assert(0);
-      }
-      else {
-        auto [span_i, source_pixel_i] = index_remainder.value();
-        accum += scene_linear_pixel_get(
-            tile_processors, tile_buffers, tile_index_to_number, span_i, source_pixel_i);
-        num++;
-      }
-    }
+        float4 accum(0.0f);
+        int num = 0;
+        for (const int pixel_i : cell->pixel_indices) {
+          /* Get scene linear color. */
+          std::optional<IndexRemainder> index_remainder = index_remainder_in(offsets, pixel_i);
+          if (!index_remainder.has_value()) [[unlikely]] {
+            BLI_assert(0);
+          }
+          else {
+            auto [span_i, source_pixel_i] = index_remainder.value();
+            accum += scene_linear_pixel_get(
+                tile_processors, tile_buffers, tile_index_to_number, span_i, source_pixel_i);
+            num++;
+          }
+        }
 
-    cell->flags.dirty = false;
-    cell->average_color = math::safe_divide(accum, float(num));
-  }, exec_mode::grain_size(16));
+        cell->flags.dirty = false;
+        cell->average_color = math::safe_divide(accum, float(num));
+      },
+      exec_mode::grain_size(16));
 }
 
 float4 Paint3DHashGrid::interpolate_color_at(const float3 position) const

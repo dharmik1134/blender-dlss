@@ -488,8 +488,11 @@ float4 scene_linear_pixel_get(
   }
   if (std::holds_alternative<MutableSpan<uchar4>>(type)) {
     if (processor.is_srgb_byte) {
-      /* TODO: Fast conversion */
-      return float4(0.0f);
+      MutableSpan<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(type);
+      float4 scene;
+      srgb_to_linearrgb_uchar4(scene, image_pixels[img_index]);
+      IMB_colormanagement_rec709_to_scene_linear(scene, scene);
+      return scene;
     }
 
     /* TODO: Color space transform */
@@ -1568,6 +1571,34 @@ static void do_apply_blur(const Paint &paint,
               }
             }
           }
+          else if (std::holds_alternative<MutableSpan<uchar4>>(mutable_buffer) &&
+                   processors->is_srgb_byte)
+          {
+            MutableSpan<uchar4> image_pixels = std::get<MutableSpan<uchar4>>(mutable_buffer);
+            for (int scratch_tile_y = 0; scratch_tile_y < scratch_tile_size; scratch_tile_y++) {
+              for (int scratch_tile_x = 0; scratch_tile_x < scratch_tile_size; scratch_tile_x++) {
+                const int scratch_span_i = scratch_tile_y * scratch_tile_size + scratch_tile_x;
+                if (scratch_tile_factors[scratch_span_i] == 0.0f) {
+                  continue;
+                }
+
+                const int img_i = (img_start.y + scratch_tile_y) * img_width + img_start.x +
+                                  scratch_tile_x;
+
+                float4 scene;
+                srgb_to_linearrgb_uchar4(scene, image_pixels[img_i]);
+                IMB_colormanagement_rec709_to_scene_linear(scene, scene);
+                float4 result = paint_blend_pixel(scratch_tile_colors[scratch_span_i],
+                                                  brush_alpha,
+                                                  is_mix,
+                                                  blend_mode,
+                                                  scratch_tile_factors[scratch_span_i],
+                                                  scene);
+                IMB_colormanagement_scene_linear_to_rec709(result, result);
+                linearrgb_to_srgb_uchar4(image_pixels[img_i], result);
+              }
+            }
+          }
         },
         /* TODO: What's the correct grain size here, probably pretty low since we're working on
            64x64 tiles? */
@@ -1740,7 +1771,7 @@ Array<int> build_pixel_position_map(Object &ob,
       for (const UDIMTilePixels &tile_data : pixel_node.tiles) {
         ImBuf *tile_buffer = tile_to_buffer_map.lookup(tile_data.tile_number);
         const int tile_index = tile_to_index_map.lookup(tile_data.tile_number);
-        const int tile_height = tile_buffer->y;
+        const int tile_width = tile_buffer->x;
 
         const int tile_offset = r_offsets[tile_index];
 
@@ -1776,7 +1807,7 @@ Array<int> build_pixel_position_map(Object &ob,
                                      pixel_to_position[2];
 
               for (const int pixel_i : IndexRange(tri_row_size)) {
-                int pixel = tile_offset + run_y * tile_height + tri_row_x + pixel_i;
+                int pixel = tile_offset + run_y * tile_width + tri_row_x + pixel_i;
                 const float3 position = P_start + P_delta * pixel_i;
                 r_pixel_positions[pixel] = position;
                 original_tri_pixels[pixel] = is_original_tri;
@@ -1797,7 +1828,7 @@ Array<int> build_pixel_position_map(Object &ob,
   pixel_data.tile_to_index = std::move(tile_to_index_map);
 
   const IndexMask mask = IndexMask::from_bools(original_tri_pixels, memory);
-  Array<int> result(mask.size()) ;
+  Array<int> result(mask.size());
   mask.to_indices(result.as_mutable_span());
 
   return result;

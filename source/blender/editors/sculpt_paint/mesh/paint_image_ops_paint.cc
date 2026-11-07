@@ -673,12 +673,13 @@ static void do_brush_action(const Depsgraph &depsgraph,
         pixel_data.tree_data->pixel_positions,
         pixel_data.tree_data->offsets);
     pixel_data.tree_data->filled_indices = filled_indices;
-
   }
 
   if (needs_kd_tree && !pixel_data.tree_data->hash_grid) {
     Paint3DHashGrid *hash_grid = MEM_new<Paint3DHashGrid>(
-        __func__, bounds_get(pbvh), ob.runtime->sculpt_session->cache->radius / 2.0);
+        __func__,
+        bounds_get(pbvh),
+        ob.runtime->sculpt_session->cache->radius * brush.blur_radius_factor);
     threading::parallel_for(
         pixel_data.tree_data->filled_indices.index_range(), 256, [&](const IndexRange range) {
           for (const int index_i : range) {
