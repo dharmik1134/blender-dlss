@@ -617,23 +617,22 @@ struct ValueTransfer : public KernelTransferBase<AttributeT, GridValueT> {
   }
 };
 
-/* Construct a destination grid for a point data attribute.
- * The grid transform is determined by the pre-constructed point data grid and the topology is
- * dilated by the kernel size to ensure all point values are fully rasterized. */
-template<typename GridType>
-static typename GridType::Ptr prepare_destination_grid(
-    const openvdb::points::PointDataGrid &point_data_grid,
-    const float4x4 &transform,
-    const KernelType kernel_type)
+/* Build the active voxel topology for destination grids.
+ * The topology only depends on point positions and the kernel size, not on attribute values, so it
+ * can be shared by all output attribute grids. */
+static openvdb::MaskTree::Ptr prepare_destination_topology(
+    const openvdb::points::PointDataGrid &point_data_grid, const KernelType kernel_type)
 {
-  typename std::shared_ptr<GridType> dst_grid = GridType::create();
-  dst_grid->transform() = BKE_volume_transform_to_openvdb(transform);
+#  ifdef DEBUG_TIME
+  SCOPED_TIMER("    prepare_destination_topology");
+#  endif
+  openvdb::MaskTree::Ptr topology = std::make_shared<openvdb::MaskTree>();
   {
     /* Activate all voxels with particles in them. */
 #  ifdef DEBUG_TIME
     SCOPED_TIMER("      topologyUnion");
 #  endif
-    dst_grid->tree().topologyUnion(point_data_grid.tree());
+    topology->topologyUnion(point_data_grid.tree());
   }
   {
 #  ifdef DEBUG_TIME
@@ -641,7 +640,7 @@ static typename GridType::Ptr prepare_destination_grid(
 #  endif
     /* Dilate to ensure all voxels within range of a particle are active. */
     const int max_offset = kernel_functions::kernel_range(kernel_type);
-    openvdb::tools::dilateActiveValues(dst_grid->tree(),
+    openvdb::tools::dilateActiveValues(*topology,
                                        max_offset,
                                        openvdb::tools::NN_FACE_EDGE_VERTEX,
                                        openvdb::tools::TilePolicy::PRESERVE_TILES,
@@ -652,7 +651,26 @@ static typename GridType::Ptr prepare_destination_grid(
     SCOPED_TIMER("      voxelizeActiveTiles");
 #  endif
     /* Voxelize all tiles since each voxel gets a different value. */
-    dst_grid->tree().voxelizeActiveTiles(true);
+    topology->voxelizeActiveTiles(true);
+  }
+  return topology;
+}
+
+/* Construct a destination grid for a point data attribute.
+ * The grid transform is determined by the pre-constructed point data grid and the topology is
+ * the shared, dilated topology that ensures all point values are fully rasterized. */
+template<typename GridType>
+static typename GridType::Ptr prepare_destination_grid(const openvdb::MaskTree &topology,
+                                                       const float4x4 &transform)
+{
+  typename std::shared_ptr<GridType> dst_grid = GridType::create();
+  dst_grid->transform() = BKE_volume_transform_to_openvdb(transform);
+  {
+    /* Activate all voxels from the shared topology mask. */
+#  ifdef DEBUG_TIME
+    SCOPED_TIMER("      topologyUnion");
+#  endif
+    dst_grid->tree().topologyUnion(topology);
   }
   return dst_grid;
 }
@@ -661,6 +679,7 @@ static typename GridType::Ptr prepare_destination_grid(
 template<typename AttributeT, typename GridValueT, typename TransferT>
 static bke::GVolumeGrid points_rasterize_with_static_type(
     const openvdb::points::PointDataGrid &point_data_grid,
+    const openvdb::MaskTree &topology,
     const StringRef value_attribute,
     const PointRasterizeAttributeInfo & /*attribute_info*/,
     const float4x4 &transform,
@@ -676,7 +695,7 @@ static bke::GVolumeGrid points_rasterize_with_static_type(
 #  ifdef DEBUG_TIME
     SCOPED_TIMER("    prepare_destination_grid");
 #  endif
-    dst_grid = prepare_destination_grid<GridType>(point_data_grid, transform, kernel_type);
+    dst_grid = prepare_destination_grid<GridType>(topology, transform);
   }
 
   {
@@ -703,6 +722,7 @@ static bke::GVolumeGrid points_rasterize_with_static_type(
 
 static bke::GVolumeGrid points_attribute_rasterize(
     const openvdb::points::PointDataGrid &point_data_grid,
+    const openvdb::MaskTree &topology,
     const KernelType kernel_type,
     const StringRef value_attribute,
     const PointRasterizeAttributeInfo &attribute_info,
@@ -713,11 +733,11 @@ static bke::GVolumeGrid points_attribute_rasterize(
   switch (attribute_info.type) {
     case PointRasterizeType::Scalar:
       result = points_rasterize_with_static_type<float, float, ValueTransfer<float, float>>(
-          point_data_grid, value_attribute, attribute_info, transform, kernel_type);
+          point_data_grid, topology, value_attribute, attribute_info, transform, kernel_type);
       break;
     case PointRasterizeType::Vector:
       result = points_rasterize_with_static_type<float3, float3, ValueTransfer<float3, float3>>(
-          point_data_grid, value_attribute, attribute_info, transform, kernel_type);
+          point_data_grid, topology, value_attribute, attribute_info, transform, kernel_type);
       break;
   }
 
@@ -745,6 +765,15 @@ void points_rasterize(const MappedPointDataGrid &point_data_grid,
           point_data_grid.grid->grid_ptr(access_token));
   BLI_assert(vdb_point_data_grid);
 
+  if (point_attributes.is_empty()) {
+    return;
+  }
+
+  /* The destination topology is independent of attribute values, so it only needs to be built
+   * once and can then be shared by all output grids. */
+  const openvdb::MaskTree::Ptr topology = prepare_destination_topology(*vdb_point_data_grid,
+                                                                       kernel_type);
+
   for (const int i : point_attributes.index_range()) {
     const PointRasterizeAttributeInfo &attribute = point_attributes[i];
 #  ifdef DEBUG_TIME
@@ -755,7 +784,7 @@ void points_rasterize(const MappedPointDataGrid &point_data_grid,
         point_data_grid.attribute_map, attribute.name);
     BLI_assert(vdb_attribute_name.has_value());
     r_attribute_grids[i] = points_attribute_rasterize(
-        *vdb_point_data_grid, kernel_type, *vdb_attribute_name, attribute, transform);
+        *vdb_point_data_grid, *topology, kernel_type, *vdb_attribute_name, attribute, transform);
   }
 }
 
