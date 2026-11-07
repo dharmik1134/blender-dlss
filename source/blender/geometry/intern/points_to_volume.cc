@@ -530,9 +530,7 @@ struct KernelTransferBase : public openvdb::points::TransformTransfer,
     const int ny = b.y() - a.y() + 1;
     const int nz = b.z() - a.z() + 1;
 
-    /* The kernel is separable: its 3D weight is the product of three 1D weights. Precompute one
-     * weight per axis instead of evaluating the (runtime-dispatched) kernel for every voxel.
-     * Maximum support is 2 * max(kernel_range_) + 1, and kernel_range_ is at most 2. */
+    // precompute the weights
     constexpr int max_support = 8;
     BLI_assert(nx <= max_support && ny <= max_support && nz <= max_support);
     float wx[max_support];
@@ -544,20 +542,19 @@ struct KernelTransferBase : public openvdb::points::TransformTransfer,
                                              this->position_handle_->get(point_index);
       const openvdb::Vec3d target_position = this->transformSourceToTarget(source_position);
 
-      /* Read the point value once and reuse it for all voxels in the kernel range. */
       const auto source_value = value_fn(point_index);
 
       for (int i = 0; i < nx; i++) {
-        wx[i] = kernel_functions::kernel_eval_component(
-            kernel_type_, float(a.x() + i - target_position.x()));
+        wx[i] = kernel_functions::kernel_eval_component(kernel_type_,
+                                                        float(a.x() + i - target_position.x()));
       }
       for (int i = 0; i < ny; i++) {
-        wy[i] = kernel_functions::kernel_eval_component(
-            kernel_type_, float(a.y() + i - target_position.y()));
+        wy[i] = kernel_functions::kernel_eval_component(kernel_type_,
+                                                        float(a.y() + i - target_position.y()));
       }
       for (int i = 0; i < nz; i++) {
-        wz[i] = kernel_functions::kernel_eval_component(
-            kernel_type_, float(a.z() + i - target_position.z()));
+        wz[i] = kernel_functions::kernel_eval_component(kernel_type_,
+                                                        float(a.z() + i - target_position.z()));
       }
 
       for (int i = 0; i < nx; i++) {
@@ -607,19 +604,18 @@ struct ValueTransfer : public KernelTransferBase<AttributeT, GridValueT> {
                        const openvdb::Index point_index_end,
                        const openvdb::CoordBBox &target_bounds)
   {
-    this->add_points_to_voxels(
-        ijk,
-        IndexRange::from_begin_end(point_index_begin, point_index_end),
-        target_bounds,
-        [&](const openvdb::Index point_index) -> AttributeType {
-          return this->get_value(point_index);
-        });
+    this->add_points_to_voxels(ijk,
+                               IndexRange::from_begin_end(point_index_begin, point_index_end),
+                               target_bounds,
+                               [&](const openvdb::Index point_index) -> AttributeType {
+                                 return this->get_value(point_index);
+                               });
   }
 };
 
-/* Build the active voxel topology for destination grids.
- * The topology only depends on point positions and the kernel size, not on attribute values, so it
- * can be shared by all output attribute grids. */
+/* Build the active voxel topology for destination grids. The topology only depends on point
+ * positions and the kernel size, not on attribute values, so it can be shared by all output
+ * attribute grids. */
 static openvdb::MaskTree::Ptr prepare_destination_topology(
     const openvdb::points::PointDataGrid &point_data_grid, const KernelType kernel_type)
 {
