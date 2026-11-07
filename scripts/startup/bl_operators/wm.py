@@ -2237,7 +2237,7 @@ class WM_OT_properties_context_change(Operator):
 
 
 class WM_OT_properties_remove(Operator):
-    """Internal use. (Edit a property data_path)"""
+    """Remvoe the active property"""
     bl_idname = "wm.properties_remove"
     bl_label = "Remove Property"
     bl_options = {'UNDO', 'INTERNAL'}
