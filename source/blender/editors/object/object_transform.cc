@@ -869,6 +869,7 @@ static wmOperatorStatus apply_objects_internal(bContext *C,
         multiresModifier_scale_disp(depsgraph, scene, ob);
       }
 
+      bke::mesh_custom_normals_to_free(*mesh);
       /* adjust data */
       bke::mesh_transform(*mesh, float4x4(mat), true);
       /* The determinant of mat will be negative for objects with an odd number of negative scale
@@ -877,6 +878,7 @@ static wmOperatorStatus apply_objects_internal(bContext *C,
       if (corrective_flip_normals && math::determinant(float4x4(mat)) < 0.0f) {
         bke::mesh_flip_faces(*mesh, IndexMask(mesh->faces_num));
       }
+      bke::mesh_custom_normals_to_tangent_space(*mesh);
     }
     else if (ob->type == OB_ARMATURE) {
       bArmature *arm = id_cast<bArmature *>(ob->data);
@@ -1283,15 +1285,6 @@ static float3 arithmetic_mean(const Span<float3> values)
   }
   /* TODO: Use a method that avoids overflow. */
   return std::accumulate(values.begin(), values.end(), float3(0)) / values.size();
-}
-
-static void translate_positions(MutableSpan<float3> positions, const float3 &translation)
-{
-  threading::parallel_for(positions.index_range(), 2048, [&](const IndexRange range) {
-    for (float3 &position : positions.slice(range)) {
-      position += translation;
-    }
-  });
 }
 
 static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
@@ -1761,7 +1754,7 @@ static wmOperatorStatus object_origin_set_exec(bContext *C, wmOperator *op)
       }
 
       tot_change++;
-      translate_positions(positions, -cent);
+      math::translate_points(positions, -cent);
       pointcloud.tag_positions_changed();
       pointcloud.id.tag |= ID_TAG_DOIT;
       do_inverse_offset = true;
