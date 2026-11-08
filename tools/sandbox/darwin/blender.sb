@@ -1,0 +1,51 @@
+;; blender.sb
+(version 1)
+(deny default)
+(import "system.sb")
+
+;; Child processes inherit the sandbox.
+(allow process-fork process-exec)
+
+;; GPU access for Metal.
+(allow iokit-open)
+
+;; Only system services needed for Metal and the GUI. Notably not Apple Events or
+;; the pasteboard, which would allow controlling other applications or reading
+;; the clipboard. LaunchServices is required for the application to start, and
+;; allows opening URIs, including URLs and other schemes registered by applications.
+;; Opening files with other applications fails, as issuing sandbox extensions is denied.
+(allow mach-lookup
+  (global-name
+    "com.apple.CARenderServer"
+    "com.apple.CoreServices.coreservicesd"
+    "com.apple.cfprefsd.agent"
+    "com.apple.cfprefsd.daemon"
+    "com.apple.coreservices.launchservicesd"
+    "com.apple.cvmsServ"
+    "com.apple.distributed_notifications@Uv3"
+    "com.apple.dock.fullscreen"
+    "com.apple.dock.server"
+    "com.apple.inputmethodkit.getxpcendpoint"
+    "com.apple.inputmethodkit.launchagent"
+    "com.apple.inputmethodkit.launcher"
+    "com.apple.lsd.mapdb"
+    "com.apple.fonts"
+    "com.apple.FontObjectsServer"
+    "com.apple.gpumemd.source"
+    "com.apple.tsm.uiserver"
+    "com.apple.window_proxies"
+    "com.apple.windowmanager.server"
+    "com.apple.windowserver.active")
+  (xpc-service-name "com.apple.MTLCompilerService"))
+
+;; Global preferences like scroll direction and key repeat, and keyboard layout.
+(allow user-preference-read
+  (preference-domain "kCFPreferencesAnyApplication" "com.apple.HIToolbox"))
+
+(allow file-read*
+  (subpath (param "BLENDER_APP"))
+  (subpath (param "BLENDER_SANDBOX_INPUT_DIR"))
+  (subpath (param "BLENDER_SANDBOX_OUTPUT_DIR")))
+
+(allow file-write*
+  (subpath (param "BLENDER_SANDBOX_OUTPUT_DIR")))
