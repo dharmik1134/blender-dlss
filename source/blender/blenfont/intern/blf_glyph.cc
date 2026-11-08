@@ -1478,7 +1478,11 @@ GlyphBLF *blf_glyph_ensure(FontBLF *font,
   /* Glyph might not come from the initial font. */
   FontBLF *font_with_glyph = (glyph_index && glyph_font) ? glyph_font : font;
   if (!glyph_index && charcode) {
-    if (const std::pair<FontBLF *, uint> *found = gc->charcode_glyphs.lookup_ptr(charcode)) {
+    if (font->flags & BLF_NO_FALLBACK) {
+      /* Only a lookup in this font, no need for the memo (which may hold fallback glyphs). */
+      glyph_index = blf_glyph_index_from_charcode(&font_with_glyph, charcode);
+    }
+    else if (const std::pair<FontBLF *, uint> *found = gc->charcode_glyphs.lookup_ptr(charcode)) {
       font_with_glyph = found->first;
       glyph_index = found->second;
     }

@@ -252,11 +252,13 @@ ShapingData::ShapingData(FontBLF *font,
   }
 
   const bool show_invisibles = (font->flags & BLF_SHOW_INVISIBLES) != 0;
+  const bool no_fallback = (font->flags & BLF_NO_FALLBACK) != 0;
   ShapingCacheKey cache_key = {std::string(str, BLI_strnlen(str, len)),
                                use_preferences ? blf_font_otf_features_default() :
                                                  blf_font_otf_features_base(),
                                use_preferences,
-                               show_invisibles};
+                               show_invisibles,
+                               no_fallback};
   if (gc && load_from_cache(gc, cache_key)) {
     return;
   }

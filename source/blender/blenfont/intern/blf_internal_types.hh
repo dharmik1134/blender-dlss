@@ -199,18 +199,21 @@ struct CachedString {
 
 /**
  * Everything that changes the shaping of a string within one glyph cache: the text, the
- * OpenType features, and whether the preferences apply (UI text uses the features and sub-pixel
- * positioning from the preferences, text drawn into image buffers uses neither).
+ * OpenType features, whether the preferences apply (UI text uses the features and sub-pixel
+ * positioning from the preferences, text drawn into image buffers uses neither) and the font flags
+ * that change which glyphs are used (#BLF_NO_FALLBACK can be toggled while strings are cached).
  */
 struct ShapingCacheKey {
   std::string text;
   FeatureSet features;
   bool use_preferences = true;
   bool show_invisibles = false;
+  bool no_fallback = false;
 
   uint64_t hash() const
   {
-    uint64_t hash = get_default_hash(this->text, this->use_preferences, this->show_invisibles);
+    uint64_t hash = get_default_hash(
+        this->text, this->use_preferences, this->show_invisibles, this->no_fallback);
     for (const OTFFeature &feature : this->features) {
       hash = get_default_hash(hash, feature.tag, feature.value);
     }
@@ -220,7 +223,8 @@ struct ShapingCacheKey {
   friend bool operator==(const ShapingCacheKey &a, const ShapingCacheKey &b)
   {
     return a.text == b.text && a.use_preferences == b.use_preferences &&
-           a.show_invisibles == b.show_invisibles && a.features.as_span() == b.features.as_span();
+           a.show_invisibles == b.show_invisibles && a.no_fallback == b.no_fallback &&
+           a.features.as_span() == b.features.as_span();
   }
 };
 
@@ -366,7 +370,8 @@ struct GlyphCacheBLF {
 
   /**
    * Font and glyph index found for each character code that was looked up without a glyph index,
-   * so the search through the fallback fonts runs only once per character.
+   * so the search through the fallback fonts runs only once per character. Not used while
+   * #BLF_NO_FALLBACK is set, as entries may come from fallback fonts.
    */
   Map<uint, std::pair<FontBLF *, uint>> charcode_glyphs;
 

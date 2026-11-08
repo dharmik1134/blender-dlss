@@ -98,6 +98,13 @@ void fontmap_clear()
   }
 }
 
+static void strip_font_disable_fallback(const int fontid)
+{
+  if (fontid >= 0 && !BLF_is_builtin(fontid)) {
+    BLF_enable(fontid, BLF_NO_FALLBACK);
+  }
+}
+
 static int strip_load_font_file(const std::string &path)
 {
   std::lock_guard lock(g_font_map.mutex);
@@ -122,6 +129,7 @@ static int strip_load_font_file(const std::string &path)
         }
         return *fontid;
       });
+  strip_font_disable_fallback(fontid);
   return fontid;
 }
 
@@ -149,6 +157,7 @@ static int strip_load_font_mem(const std::string &name, const uchar *data, int d
         }
         return *fontid;
       });
+  strip_font_disable_fallback(fontid);
   return fontid;
 }
 
@@ -571,21 +580,12 @@ static void jump_flooding_pass(Span<JFACoord> input,
 
 static void text_draw(const char *text_ptr, const TextVarsRuntime *runtime, float color[4])
 {
-  const bool use_fallback = BLF_is_builtin(runtime->font);
-  if (!use_fallback) {
-    BLF_enable(runtime->font, BLF_NO_FALLBACK);
-  }
-
   for (const LineInfo &line : runtime->lines) {
     for (const CharInfo &character : line.characters) {
       BLF_position(runtime->font, character.position.x, character.position.y, 0.0f);
       BLF_buffer_col(runtime->font, color);
       BLF_draw_buffer(runtime->font, text_ptr + character.offset, character.byte_length);
     }
-  }
-
-  if (!use_fallback) {
-    BLF_disable(runtime->font, BLF_NO_FALLBACK);
   }
 }
 
@@ -850,11 +850,6 @@ static Vector<CharInfo> build_character_info(const TextVars *data, int font)
   Vector<CharInfo> characters;
   characters.reserve(data->text_len_bytes / 2);
 
-  const bool use_fallback = BLF_is_builtin(font);
-  if (!use_fallback) {
-    BLF_enable(font, BLF_NO_FALLBACK);
-  }
-
   BLF_info_foreach_glyph(font,
                          data->text_ptr,
                          data->text_len_bytes,
@@ -866,10 +861,6 @@ static Vector<CharInfo> build_character_info(const TextVars *data, int font)
                            info.advance_x = advance_x;
                            characters.append(info);
                          });
-
-  if (!use_fallback) {
-    BLF_disable(font, BLF_NO_FALLBACK);
-  }
 
   return characters;
 }
