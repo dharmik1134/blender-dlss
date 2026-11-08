@@ -113,6 +113,27 @@ static bool op_is_contributing(const CurveBooleanOpParameters op_params,
   return false;
 }
 
+static bool evaluate_fill_rule(const int winding, const FillRule fill_rule)
+{
+  switch (fill_rule) {
+    case FillRule::OddEven: {
+      return winding % 2 != 0;
+    }
+    case FillRule::NonZero: {
+      return winding != 0;
+    }
+    case FillRule::Positive: {
+      return winding > 0;
+    }
+    case FillRule::Negative: {
+      return winding < 0;
+    }
+  };
+
+  BLI_assert_unreachable();
+  return false;
+}
+
 /**
  * The Winding State is a sparse way to store what curves a point is inside.
  */
@@ -147,7 +168,9 @@ class WindingState {
     }
   }
 
-  bool is_in_shape(const int shape_id, const GroupedSpan<int> &shapes) const
+  bool is_in_shape(const int shape_id,
+                   const GroupedSpan<int> &shapes,
+                   const FillRule fill_rule) const
   {
     int winding = 0;
 
@@ -157,11 +180,13 @@ class WindingState {
         winding += orders_per_curve_.lookup(curve_i);
       }
     }
-    /* Odd-Even fill rule. */
-    return winding % 2 != 0;
+
+    return evaluate_fill_rule(winding, fill_rule);
   }
 
-  bool is_in_shapes(const IndexMask &shape_mask, const GroupedSpan<int> &shapes) const
+  bool is_in_shapes(const IndexMask &shape_mask,
+                    const GroupedSpan<int> &shapes,
+                    const FillRule fill_rule) const
   {
     if (orders_per_curve_.is_empty() || shape_mask.is_empty()) {
       return false;
@@ -176,7 +201,7 @@ class WindingState {
             return value;
           }
           shape_mask.slice(range).foreach_index([&](const int shape_i) {
-            if (this->is_in_shape(shape_i, shapes)) {
+            if (this->is_in_shape(shape_i, shapes, fill_rule)) {
               value = true;
               return;
             }
@@ -192,8 +217,8 @@ class WindingState {
                        const int subject_shape,
                        const IndexMask &clipping_shapes) const
   {
-    const bool subj = this->is_in_shape(subject_shape, shapes);
-    const bool clip = this->is_in_shapes(clipping_shapes, shapes);
+    const bool subj = this->is_in_shape(subject_shape, shapes, op_params.fill_rule);
+    const bool clip = this->is_in_shapes(clipping_shapes, shapes, op_params.fill_rule);
 
     return op_is_contributing(op_params, subj, clip);
   }
@@ -501,14 +526,15 @@ struct BooleanData {
   }
 };
 
-static void find_intersections_between_curves(const Span<float2> positions,
-                                              const OffsetIndices<int> points_by_curve,
-                                              const int curve_i,
-                                              const int curve_j,
-                                              const bool cyclic_i,
-                                              const bool cyclic_j,
-                                              Array<Vector<int>> &r_inters_per_curves,
-                                              Vector<IntersectionPoint> &r_intersections)
+static void find_intersections_between_curves(
+    const Span<float2> positions,
+    const OffsetIndices<int> points_by_curve,
+    const int curve_i,
+    const int curve_j,
+    const bool cyclic_i,
+    const bool cyclic_j,
+    Array<Vector<std::pair<int, bool>>> &r_inters_per_curves,
+    Vector<IntersectionPoint> &r_intersections)
 {
   const IndexRange points_i = points_by_curve[curve_i];
   const IndexRange points_j = points_by_curve[curve_j];
@@ -519,6 +545,11 @@ static void find_intersections_between_curves(const Span<float2> positions,
       const int point_i2 = points_i[(i + 1) % points_i.size()];
       const int point_j1 = points_j[j];
       const int point_j2 = points_j[(j + 1) % points_j.size()];
+
+      /* Skip double creation when self intersecting. */
+      if (curve_i == curve_j && point_i1 > point_j1) {
+        continue;
+      }
 
       /* Avoid checking a segment with it's self for direct neighbor. */
       if (point_i1 == point_j1 || point_i2 == point_j2 || point_i1 == point_j2 ||
@@ -535,8 +566,8 @@ static void find_intersections_between_curves(const Span<float2> positions,
                                 &alpha_a,
                                 &alpha_b);
       if (val == ISECT_LINE_LINE_CROSS || val == ISECT_LINE_LINE_EXACT) {
-        r_inters_per_curves[curve_i].append(r_intersections.size());
-        r_inters_per_curves[curve_j].append(r_intersections.size());
+        r_inters_per_curves[curve_i].append(std::pair<int, bool>(r_intersections.size(), false));
+        r_inters_per_curves[curve_j].append(std::pair<int, bool>(r_intersections.size(), true));
         r_intersections.append(
             create_intersection(point_i1, point_j1, alpha_a, alpha_b, curve_i, curve_j));
       }
@@ -546,14 +577,15 @@ static void find_intersections_between_curves(const Span<float2> positions,
 
 /* TODO: This method of finding intersections is O(N^2) and should replaced with something faster.
  * This should be optimized with a BVH. */
-static void find_intersections_between_shapes(const Span<float2> points,
-                                              const GroupedSpan<int> shapes,
-                                              const IndexMask &shape_mask,
-                                              const OffsetIndices<int> points_by_curve,
-                                              const VArray<bool> &cyclic,
-                                              const bool self_intersection,
-                                              Array<Vector<int>> &r_inters_per_curves,
-                                              Vector<IntersectionPoint> &r_intersections)
+static void find_intersections_between_shapes(
+    const Span<float2> points,
+    const GroupedSpan<int> shapes,
+    const IndexMask &shape_mask,
+    const OffsetIndices<int> points_by_curve,
+    const VArray<bool> &cyclic,
+    const bool self_intersection,
+    Array<Vector<std::pair<int, bool>>> &r_inters_per_curves,
+    Vector<IntersectionPoint> &r_intersections)
 {
   shape_mask.foreach_index([&](const int shape_i) {
     const Span<int> curves_i = shapes[shape_i];
@@ -672,20 +704,20 @@ static void create_connections_from_intersection_points(
   }
 }
 
-static BooleanResult execute_single_boolean(const CurveBooleanOpParameters /*op_params*/,
-                                            const Span<float2> points,
-                                            const GroupedSpan<int> shapes,
-                                            const OffsetIndices<int> points_by_curve,
-                                            const IndexMask &shape_mask,
-                                            const BooleanInsideFunc result_func,
-                                            const VArray<bool> &is_fill,
-                                            const VArray<bool> &cyclic)
+static BooleanData execute_single_boolean(const CurveBooleanOpParameters op_params,
+                                          const Span<float2> points,
+                                          const GroupedSpan<int> shapes,
+                                          const OffsetIndices<int> points_by_curve,
+                                          const IndexMask &shape_mask,
+                                          const BooleanInsideFunc result_func,
+                                          const VArray<bool> &is_fill,
+                                          const VArray<bool> &cyclic)
 {
   Vector<IntersectionPoint> intersections;
 
-  Array<Vector<int>> inters_per_curves(points_by_curve.size());
+  Array<Vector<std::pair<int, bool>>> inters_per_curves(points_by_curve.size());
 
-  const bool self_intersection = false;
+  const bool self_intersection = op_params.self_intersect;
 
   find_intersections_between_shapes(points,
                                     shapes,
@@ -793,13 +825,13 @@ static Array<bool> calculate_unchanged_curves(const Span<Segment> segments,
   return unchanged_curves;
 }
 
-static BooleanResult execute_boolean_union(const CurveBooleanOpParameters op_params,
-                                           const Span<float2> positions_2d,
-                                           const OffsetIndices<int> points_by_curve,
-                                           const IndexMask &editable_shapes,
-                                           const GroupedSpan<int> shapes,
-                                           const VArray<bool> &is_fill,
-                                           const VArray<bool> &is_cyclic)
+static BooleanData execute_boolean_union(const CurveBooleanOpParameters op_params,
+                                         const Span<float2> positions_2d,
+                                         const OffsetIndices<int> points_by_curve,
+                                         const IndexMask &editable_shapes,
+                                         const GroupedSpan<int> shapes,
+                                         const VArray<bool> &is_fill,
+                                         const VArray<bool> &is_cyclic)
 {
   BooleanData data_all;
   data_all.segment_offsets.append(0);
@@ -815,75 +847,75 @@ static BooleanResult execute_boolean_union(const CurveBooleanOpParameters op_par
   const VArray<bool> cyclic = VArray<bool>::from_func(
       points_by_curve.size(), [&](int64_t index) { return is_cyclic[index] || is_fill[index]; });
 
-  /* Copy over all the shapes that are unselected. */
+  /* Copy over all the shapes that are not editable. */
   non_editable_shapes.foreach_index([&](const int64_t shape_i) {
-    BooleanResult result;
-    result.segment_offsets.append(0);
+    BooleanData data;
+    data.segment_offsets.append(0);
 
     const Span<int> shape = shapes[shape_i];
     for (const int pos_j : shape.index_range()) {
       const int curve_j = shape[pos_j];
 
-      result.segments.append(
+      data.segments.append(
           Segment::from_curve(curve_j, points_by_curve[curve_j], is_cyclic[curve_j]));
-      result.cyclic.append(is_cyclic[curve_j]);
-      result.segment_offsets.append(pos_j + 1);
-      result.segment_reversed.append(false);
+      data.cyclic.append(is_cyclic[curve_j]);
+      data.segment_offsets.append(pos_j + 1);
+      data.segment_reversed.append(false);
     }
 
     const int subj_first_curve = shape.first();
-    results_all.append_result(result, subj_first_curve);
+    data_all.append_data(data, subj_first_curve);
   });
 
   {
     const int shape_i = editable_shapes.first();
 
     auto result_func = [&](const int /*curve_k*/, const WindingState &state) {
-      return state.is_in_shapes(editable_shapes, shapes);
+      return state.is_in_shapes(editable_shapes, shapes, op_params.fill_rule);
     };
 
-    const BooleanResult result = execute_single_boolean(op_params,
-                                                        positions_2d,
-                                                        shapes,
-                                                        points_by_curve,
-                                                        editable_shapes,
-                                                        result_func,
-                                                        is_fill,
-                                                        cyclic);
+    const BooleanData data = execute_single_boolean(op_params,
+                                                    positions_2d,
+                                                    shapes,
+                                                    points_by_curve,
+                                                    editable_shapes,
+                                                    result_func,
+                                                    is_fill,
+                                                    cyclic);
 
     const int subj_first_curve = shapes[shape_i].first();
-    results_all.append_result(result, subj_first_curve);
+    data_all.append_data(data, subj_first_curve);
   }
 
-  if (results_all.segments.is_empty()) {
-    return results_all;
+  if (data_all.segments.is_empty()) {
+    return data_all;
   }
 
-  const OffsetIndices<int> dst_segments_by_curve = OffsetIndices<int>(results_all.segment_offsets);
+  const OffsetIndices<int> dst_segments_by_curve = OffsetIndices<int>(data_all.segment_offsets);
 
-  results_all.is_segments_clipping = Array<bool>(results_all.segments.size(), false);
+  data_all.is_segments_clipping = Array<bool>(data_all.segments.size(), false);
 
-  results_all.dst_to_src_curves = Array<int>(dst_segments_by_curve.size());
+  data_all.dst_to_src_curves = Array<int>(dst_segments_by_curve.size());
   for (const int i : dst_segments_by_curve.index_range()) {
     const IndexRange segment_range = dst_segments_by_curve[i];
-    const int curve_i = results_all.segments[segment_range.first()].curve;
-    results_all.dst_to_src_curves[i] = curve_i;
+    const int curve_i = data_all.segments[segment_range.first()].curve;
+    data_all.dst_to_src_curves[i] = curve_i;
   }
 
-  results_all.unchanged_curves = calculate_unchanged_curves(
-      results_all.segments, results_all.is_segments_clipping, dst_segments_by_curve);
+  data_all.unchanged_curves = calculate_unchanged_curves(
+      data_all.segments, data_all.is_segments_clipping, dst_segments_by_curve);
 
-  return results_all;
+  return data_all;
 }
 
-static BooleanResult execute_boolean(const CurveBooleanOpParameters op_params,
-                                     const Span<float2> positions_2d,
-                                     const OffsetIndices<int> points_by_curve,
-                                     const IndexMask &editable_shapes,
-                                     const IndexMask &clipping_shapes,
-                                     const GroupedSpan<int> shapes,
-                                     const VArray<int> &fill_ids,
-                                     const VArray<bool> &is_cyclic)
+static BooleanData execute_boolean(const CurveBooleanOpParameters op_params,
+                                   const Span<float2> positions_2d,
+                                   const OffsetIndices<int> points_by_curve,
+                                   const IndexMask &editable_shapes,
+                                   const IndexMask &clipping_shapes,
+                                   const GroupedSpan<int> shapes,
+                                   const VArray<int> &fill_ids,
+                                   const VArray<bool> &is_cyclic)
 {
 
   const VArray<bool> is_fill = VArray<bool>::from_func(points_by_curve.size(), [&](int64_t index) {
@@ -901,11 +933,11 @@ static BooleanResult execute_boolean(const CurveBooleanOpParameters op_params,
         op_params, positions_2d, points_by_curve, editable_shapes, shapes, is_fill, is_cyclic);
   }
 
-  BooleanResult results_all;
-  results_all.segment_offsets.append(0);
+  BooleanData data_all;
+  data_all.segment_offsets.append(0);
 
   if (points_by_curve.is_empty()) {
-    return results_all;
+    return data_all;
   }
 
   /* Treat filled curves as cyclical. */
@@ -951,20 +983,21 @@ static BooleanResult execute_boolean(const CurveBooleanOpParameters op_params,
         if (is_fill[curve_k]) {
           return state.is_contributing(op_params, shapes, shape_i, clipping_shapes);
         }
-        return op_is_contributing(op_params, true, !state.is_in_shapes(clipping_shapes, shapes));
+        return op_is_contributing(
+            op_params, true, !state.is_in_shapes(clipping_shapes, shapes, op_params.fill_rule));
       };
 
       const IndexMask shape_mask = IndexMask::from_union(
           clipping_shapes, IndexRange::from_single(shape_i), memory);
 
-      const BooleanResult result = execute_single_boolean(op_params,
-                                                          positions_2d,
-                                                          shapes,
-                                                          points_by_curve,
-                                                          shape_mask,
-                                                          result_func,
-                                                          is_fill,
-                                                          cyclic);
+      const BooleanData data = execute_single_boolean(op_params,
+                                                      positions_2d,
+                                                      shapes,
+                                                      points_by_curve,
+                                                      shape_mask,
+                                                      result_func,
+                                                      is_fill,
+                                                      cyclic);
 
       const int subj_first_curve = shapes[shape_i].first();
       data_all.append_data(data, subj_first_curve);
@@ -975,8 +1008,8 @@ static BooleanResult execute_boolean(const CurveBooleanOpParameters op_params,
         return;
       }
 
-      BooleanResult result;
-      result.segment_offsets.append(0);
+      BooleanData data;
+      data.segment_offsets.append(0);
 
       const Span<int> shape = shapes[shape_i];
       for (const int pos_j : shape.index_range()) {
@@ -1258,12 +1291,12 @@ static float4 transform_plane(const float4x4 &mat, const float4 &plane)
   return float4(normal, -math::dot(normal, point));
 }
 
-bke::CurvesGeometry curve_boolean(const CurveBooleanOpParameters op_params,
-                                  const bke::CurvesGeometry &curves,
-                                  const ProjectionFunc project_fn,
-                                  const GroupedSpan<int> shapes,
-                                  const IndexMask &editable_shapes,
-                                  const IndexMask &clipping_shapes)
+CurveBooleanResult curve_boolean(const CurveBooleanOpParameters op_params,
+                                 const bke::CurvesGeometry &curves,
+                                 const ProjectionFunc project_fn,
+                                 const GroupedSpan<int> shapes,
+                                 const IndexMask &editable_shapes,
+                                 const IndexMask &clipping_shapes)
 {
   Array<float2> src_positions_2d(curves.points_num());
   const Span<float3> positions = curves.positions();
@@ -1273,17 +1306,19 @@ bke::CurvesGeometry curve_boolean(const CurveBooleanOpParameters op_params,
 
   const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id", bke::AttrDomain::Curve);
 
-  const BooleanResult result = execute_boolean(op_params,
-                                               src_positions_2d,
-                                               curves.points_by_curve(),
-                                               editable_shapes,
-                                               clipping_shapes,
-                                               shapes,
-                                               fill_ids,
-                                               curves.cyclic());
+  const BooleanData data = execute_boolean(op_params,
+                                           src_positions_2d,
+                                           curves.points_by_curve(),
+                                           editable_shapes,
+                                           clipping_shapes,
+                                           shapes,
+                                           fill_ids,
+                                           curves.cyclic());
 
-  if (result.segments.is_empty()) {
-    return bke::CurvesGeometry();
+  if (data.segments.is_empty()) {
+    CurveBooleanResult result;
+    result.curves = bke::CurvesGeometry();
+    return result;
   }
 
   const OffsetIndices<int> dst_segments_by_curve = OffsetIndices<int>(data.segment_offsets);
@@ -1300,9 +1335,13 @@ bke::CurvesGeometry curve_boolean(const CurveBooleanOpParameters op_params,
                                                                op_params.skip_clipping_attributes,
                                                                is_point_clipping);
 
-  if (!op_params.keep_caps) {
-    cut_caps(dst_curves, data.segments, data.segment_reversed, data.cyclic, dst_segments_by_curve);
-  }
+  cut_caps(curves,
+           dst_curves,
+           data.segments,
+           data.segment_reversed,
+           data.cyclic,
+           dst_segments_by_curve,
+           op_params.keep_caps);
 
   if (op_params.separate_islands) {
     separate_fill_islands(dst_curves, data.unchanged_curves, project_fn);
@@ -1316,15 +1355,15 @@ bke::CurvesGeometry curve_boolean(const CurveBooleanOpParameters op_params,
   return result;
 }
 
-bke::CurvesGeometry curve_boolean_with_planes(const CurveBooleanOpParameters op_params,
-                                              const bke::CurvesGeometry &curves,
-                                              const ProjectionFunc project_fn,
-                                              const GroupedSpan<int> shapes,
-                                              const Span<float4> curve_planes,
-                                              const IndexMask &editable_shapes,
-                                              const IndexMask &clipping_shapes,
-                                              const float4x4 &layer_to_world,
-                                              const ARegion &region)
+CurveBooleanResult curve_boolean_with_planes(const CurveBooleanOpParameters op_params,
+                                             const bke::CurvesGeometry &curves,
+                                             const ProjectionFunc project_fn,
+                                             const GroupedSpan<int> shapes,
+                                             const Span<float4> curve_planes,
+                                             const IndexMask &editable_shapes,
+                                             const IndexMask &clipping_shapes,
+                                             const float4x4 &layer_to_world,
+                                             const ARegion &region)
 {
   Array<float2> src_positions_2d(curves.points_num());
   const Span<float3> src_positions = curves.positions();
@@ -1334,17 +1373,19 @@ bke::CurvesGeometry curve_boolean_with_planes(const CurveBooleanOpParameters op_
 
   const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id", bke::AttrDomain::Curve);
 
-  const BooleanResult result = execute_boolean(op_params,
-                                               src_positions_2d,
-                                               curves.points_by_curve(),
-                                               editable_shapes,
-                                               clipping_shapes,
-                                               shapes,
-                                               fill_ids,
-                                               curves.cyclic());
+  const BooleanData data = execute_boolean(op_params,
+                                           src_positions_2d,
+                                           curves.points_by_curve(),
+                                           editable_shapes,
+                                           clipping_shapes,
+                                           shapes,
+                                           fill_ids,
+                                           curves.cyclic());
 
-  if (result.segments.is_empty()) {
-    return bke::CurvesGeometry();
+  if (data.segments.is_empty()) {
+    CurveBooleanResult result;
+    result.curves = bke::CurvesGeometry();
+    return result;
   }
 
   const OffsetIndices<int> dst_segments_by_curve = OffsetIndices<int>(data.segment_offsets);
@@ -1378,9 +1419,13 @@ bke::CurvesGeometry curve_boolean_with_planes(const CurveBooleanOpParameters op_
     }
   }
 
-  if (!op_params.keep_caps) {
-    cut_caps(dst_curves, data.segments, data.segment_reversed, data.cyclic, dst_segments_by_curve);
-  }
+  cut_caps(curves,
+           dst_curves,
+           data.segments,
+           data.segment_reversed,
+           data.cyclic,
+           dst_segments_by_curve,
+           op_params.keep_caps);
 
   if (op_params.separate_islands) {
     separate_fill_islands(dst_curves, data.unchanged_curves, project_fn);

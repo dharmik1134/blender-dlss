@@ -5454,9 +5454,11 @@ static wmOperatorStatus grease_pencil_stroke_boolean_exec(bContext *C, wmOperato
 
   boolean::CurveBooleanOpParameters op_params;
   op_params.boolean_mode = boolean::Operation(RNA_enum_get(op->ptr, "boolean_mode"));
+  op_params.fill_rule = boolean::FillRule::OddEven;
   op_params.keep_caps = RNA_boolean_get(op->ptr, "keep_caps");
   op_params.skip_clipping_attributes = false;
   op_params.separate_islands = RNA_boolean_get(op->ptr, "separate_islands");
+  op_params.self_intersect = false;
 
   const Vector<MutableDrawingInfo> drawings = retrieve_editable_drawings(*scene, grease_pencil);
 
@@ -5496,8 +5498,9 @@ static wmOperatorStatus grease_pencil_stroke_boolean_exec(bContext *C, wmOperato
                                                  editable_shapes.index_range().drop_back(1)) :
                                              IndexRange::from_single(editable_shapes.last());
 
-    curves = boolean::curve_boolean(
+    const boolean::CurveBooleanResult result = boolean::curve_boolean(
         op_params, curves, project_fn, shapes, editable_shapes, clipping_shapes);
+    curves = result.curves;
     changed = true;
 
     info.drawing.tag_topology_changed();
