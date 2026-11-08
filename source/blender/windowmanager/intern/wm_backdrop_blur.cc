@@ -565,18 +565,18 @@ static void blur_composite_rect(const BackdropBlurCache &cache,
   GPU_texture_unbind(GPU_offscreen_color_texture(cache.level[0]));
 }
 
-void WM_backdrop_blur_node_begin(const ARegion *region)
+void WM_backdrop_blur_rect_begin(const ARegion *region)
 {
   wm_backdrop_blur_cache_get(region).invalidate();
 }
 
-void WM_backdrop_blur_node_done(const ARegion *region, const rcti &rect_px)
+void WM_backdrop_blur_rect_done(const ARegion *region, const rcti &rect_px)
 {
   wm_backdrop_blur_cache_get(region).mark_drawn(rect_px);
 }
 
-void WM_backdrop_blur_node(ARegion *region, const rcti &rect_px, const float radius_px,
-                           const ThemeBlur *tb_in) // TODO(Tri): rename to WM_backdrop_blur_rect
+void WM_backdrop_blur_rect(ARegion *region, const rcti &rect_px, const float radius_px,
+                           const ThemeBlur *tb_in, GPUViewport *merge_source)
 {
   const ThemeBlur &tb = tb_in ? *tb_in : ui::theme::theme_get()->space_node.overlap_blur;
   if (!tb.enable || tb.radius < 0.5f) {
@@ -611,22 +611,28 @@ void WM_backdrop_blur_node(ARegion *region, const rcti &rect_px, const float rad
   GPU_scissor_get(scissor);
   const GPUBlend old_blend = GPU_blend_get();
 
-  /* 1. Capture the region as drawn so far (links, frames, earlier nodes). */
+  /* I) Capture the region as drawn so far (links, frames, earlier nodes). */
   gpu::FrameBuffer *cap_fb;
   gpu::Texture *cap_tx, *cap_depth;
   GPU_offscreen_viewport_data_get(cache.capture, &cap_fb, &cap_tx, &cap_depth);
+
   if (cache.stale(r)) {
-    GPU_framebuffer_blit(source_fb, 0, cap_fb, 0, GPU_COLOR_BIT);
+    if (merge_source) {
+    /* In 3D viewport the overlay buffer has no scene in it, so build the merged image. */
+      GPU_viewport_draw_merged_to_fb(merge_source, cap_fb);
+    }
+    else {
+      GPU_framebuffer_blit(source_fb, 0, cap_fb, 0, GPU_COLOR_BIT);
+    }
     cache.mark_captured();
   }
 
-
-  /* 2. Kawase chain over the node's rect only. */
+  /* II) Kawase chain over the node's rect only. */
   const float4 src_uv(float(r.xmin) / size.x, float(r.ymin) / size.y,
                       float(rect_size.x) / size.x, float(rect_size.y) / size.y);
   const BackdropBlurResult blur = backdrop_blur_chain(cache, cap_tx, src_uv, rect_size, p.radius);
 
-  /* 3. Back into the region framebuffer, composite through the node's shape. */
+  /* III) Rebind back into the region source_fb, composite through the node's shape. */
   GPU_framebuffer_bind_no_srgb(source_fb);
   GPU_viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
   GPU_scissor(scissor[0], scissor[1], scissor[2], scissor[3]);
@@ -642,7 +648,7 @@ void WM_backdrop_blur_node(ARegion *region, const rcti &rect_px, const float rad
 
   GPU_matrix_pop();
   GPU_matrix_pop_projection();
-  GPU_blend(old_blend); /* node_draw_space keeps ALPHA blending on for the whole pass. */
+  GPU_blend(old_blend); /* node_draw_space() keeps ALPHA blending on for the whole pass. */
 }
 
 } // namespace blender

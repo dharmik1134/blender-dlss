@@ -34,6 +34,8 @@
   .type = TH_BLUR_LIQUID_GLASS, .enable = 1, .radius = 5.0f, .saturation = 2.0f, \
   .brightness = 0.9f, .dispersion = 0.01f, .noise = 0.0f, THEME_BLUR_GLASS_CRYSTAL
 
+// TODO(Tri): Add Diamond (Super-Crystall)?
+
 // MARK: - Fields of uiWidgetColors
 
 #define WIDGET_GLASS_DEFAULTS \
@@ -710,7 +712,7 @@ const bTheme U_theme_default = {
     .gp_vertex_size = 3,
     .gp_vertex = RGBA(0x97979700),
     .gp_vertex_select = RGBA(0xff8500ff),
-    .overlap_blur = {THEME_BLUR_DEFAULTS},
+    .overlap_blur = {THEME_BLUR_DEFAULTS}, // TODO(Tri): Goes for Nav-gizmo as well??
   },
   .space_preferences = {
     .back = RGBA(0x30303000),

@@ -1445,7 +1445,7 @@ class USERPREF_PT_theme_interface_gizmos(ThemePanel, CenterAlignMixIn, Panel):
         glass.prop(blur, "glass_curve", text="Lens Strength")
         glass.prop(blur, "glass_aberration", text="Chromatic Aberration")
         glass.prop(blur, "glass_highlight", text="Highlight")
-        glass.prop(blur, "glass_edge", text="Rim Width")     
+        glass.prop(blur, "glass_edge", text="Rim Width")
 
 
 class USERPREF_PT_theme_interface_icons(ThemePanel, CenterAlignMixIn, Panel):

@@ -71,6 +71,12 @@ void GPU_viewport_unbind_from_offscreen(GPUViewport *viewport,
                                         bool display_colorspace,
                                         bool do_overlay_merge);
 
+/**
+ * Draw the final, color-managed viewport image (scene merged with overlays, as the user sees)
+ * into \a fb, over its full size.
+ */
+void GPU_viewport_draw_merged_to_fb(GPUViewport *viewport, gpu::FrameBuffer *fb);
+
 DRWData **GPU_viewport_data_get(GPUViewport *viewport);
 
 /**

@@ -2937,7 +2937,7 @@ static void node_draw_basis(const bContext &C,
       const rcti px = node_draw_bounds_region_px(v2d, node.runtime->draw_bounds);
       const float px_scale = float(BLI_rcti_size_x(&px)) /
                              max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
-      WM_backdrop_blur_node(tree_draw_ctx.region, px, BASIS_RAD * px_scale);
+      WM_backdrop_blur_rect(tree_draw_ctx.region, px, BASIS_RAD * px_scale);
     }
   }
 
@@ -3330,7 +3330,7 @@ static void node_draw_collapsed(const bContext &C,
     const rcti px = node_draw_bounds_region_px(v2d, node.runtime->draw_bounds);
     const float px_scale = float(BLI_rcti_size_x(&px)) /
                            std::max(BLI_rctf_size_x(&node.runtime->draw_bounds), 1.0f);
-    WM_backdrop_blur_node(tree_draw_ctx.region, px, BASIS_RAD * px_scale);
+    WM_backdrop_blur_rect(tree_draw_ctx.region, px, BASIS_RAD * px_scale);
   }
 
   /* Body. */
@@ -4352,7 +4352,7 @@ static void node_draw(const bContext &C, // !!!: Main
   node_draw_impl(C, tree_draw_ctx, region, snode, ntree, node, block);
   /* Every node marks its rect, blurred or not, since opaque nodes also change what later nodes capture. */
   const rcti px = node_draw_bounds_region_px(region.v2d, node.runtime->draw_bounds);
-  WM_backdrop_blur_node_done(&region, px);
+  WM_backdrop_blur_rect_done(&region, px);
 }
 
 static void add_rect_corner_positions(Vector<float2> &positions, const rctf &rect)
@@ -4826,7 +4826,7 @@ static void node_draw_nodetree(const bContext &C,
 
   draw_frame_overlays(C, tree_draw_ctx, region, snode, ntree, blocks);
 
-  WM_backdrop_blur_node_begin(&region);
+  WM_backdrop_blur_rect_begin(&region);
 
   /* Draw foreground nodes, last nodes in front. */
   for (const int i : nodes.index_range()) {

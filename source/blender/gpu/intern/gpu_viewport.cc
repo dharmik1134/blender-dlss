@@ -447,7 +447,7 @@ static void gpu_viewport_batch_free(GPUViewport *viewport)
 
 /** \} */
 
-static void gpu_viewport_draw_colormanaged(GPUViewport *viewport,
+static void gpu_viewport_draw_colormanaged(GPUViewport *viewport, // what user sees + colormng
                                            int view,
                                            const rctf *rect_pos,
                                            const rctf *rect_uv,
@@ -585,6 +585,37 @@ void GPU_viewport_unbind_from_offscreen(GPUViewport *viewport,
 
   /* This one is from the offscreen. Don't free it with the viewport. */
   viewport->depth_tx = nullptr;
+}
+
+void GPU_viewport_draw_merged_to_fb(GPUViewport *viewport, gpu::FrameBuffer *fb)
+{
+  const int view = viewport->active_view;
+  if (viewport->color_render_tx[view] == nullptr) {
+    return;
+  }
+  GPU_framebuffer_bind(fb);
+  GPU_depth_test(GPU_DEPTH_NONE);
+  GPU_blend(GPU_BLEND_NONE);
+
+  GPU_matrix_push();
+  GPU_matrix_push_projection();
+  GPU_matrix_identity_set();
+  GPU_matrix_identity_projection_set();
+
+  rctf pos_rect{};
+  pos_rect.xmin = -1.0f;
+  pos_rect.xmax = 1.0f;
+  pos_rect.ymin = -1.0f;
+  pos_rect.ymax = 1.0f;
+  rctf uv_rect{};
+  uv_rect.xmin = 0.0f;
+  uv_rect.xmax = 1.0f;
+  uv_rect.ymin = 0.0f;
+  uv_rect.ymax = 1.0f;
+  gpu_viewport_draw_colormanaged(viewport, view, &pos_rect, &uv_rect, true, true);
+
+  GPU_matrix_pop_projection();
+  GPU_matrix_pop();
 }
 
 void GPU_viewport_unbind(GPUViewport * /*viewport*/)

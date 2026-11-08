@@ -73,8 +73,6 @@ void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup
     }
   }
 
-// !!!: Blur Hook, main draws the capsul here
-
   rctf draw_rect;
   BLI_rctf_rcti_copy(&draw_rect, &group_bounds);
   const float rad = BLI_rctf_size_x(&draw_rect) / 2.0f;
@@ -107,10 +105,15 @@ void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup
   BLI_rcti_rctf_copy_round(&px, &draw_rect);
   BLI_rcti_translate(&px, area->totrct.xmin - region->winrct.xmin,
                           area->totrct.ymin - region->winrct.ymin);
-  WM_backdrop_blur_node_begin(region);
+  WM_backdrop_blur_rect_begin(region);
 
   if (blur_on) {
-    WM_backdrop_blur_node(region, px, rad, tb);
+    GPUViewport *merge = (area->spacetype == SPACE_VIEW3D) ?
+                          WM_draw_region_get_viewport(region) : nullptr;
+// !!!: The if (cache.stale(r)) { guard relies on WM_backdrop_blur_rect_done being called
+// for whatever is drawn in between. The gizmo path never calls it, so for the 3D viewport
+// the capture is reused until the next _begin.
+    WM_backdrop_blur_rect(region, px, rad, tb, merge);
   }
 
   ui::draw_roundbox_4fv_ex(
