@@ -8,6 +8,7 @@
 
 #include <cctype>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <string>
@@ -272,8 +273,7 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
 
     parser.only_apply_mutations();
 
-    vector<string> visited_files;
-    scan_external_symbols(sources, symbols, visited_files);
+    scan_external_symbols(sources, symbols, metadata_.visited_files);
 
     parser.include_id = sources.include_id_get();
 
@@ -296,7 +296,6 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
     lower_noop_keywords_ast(parser);
     lower_trailing_comma_in_list_ast(parser);
     lower_assert_ast(parser, filename);
-    lower_this_keyword(parser);
     parser.apply_mutations();
 
     /* Lower string, assert, printf. */
@@ -304,7 +303,6 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
     lower_printf(parser);
 
     /* Linting phase. Detect valid syntax with invalid usage. */
-    lint_reserved_tokens(parser);
     lint_attributes_ast(parser);
 
     lower_srt_accessor_templates_ast(parser);   /* Legacy. To remove. */
@@ -326,6 +324,9 @@ SourceProcessor::Result SourceProcessor::convert_bsl()
 
     parser.language = Language::IL;
     parser.apply_mutations();
+
+    /* Lint reserved tokens after lowering. */
+    lint_reserved_tokens(parser);
 
     /* GLSL syntax compatibility. */
     lower_reference_arguments(parser);
@@ -467,8 +468,9 @@ void SourceProcessor::scan_external_symbols(SourceManager &sources,
   for (const auto &dep : metadata_.dependencies) {
     string file;
     for (const auto &filename : file_list_) {
-      if (filename.find(dep) != string::npos) {
+      if (std::filesystem::path(filename).filename() == dep) {
         file = filename;
+        break;
       }
     }
 
@@ -783,10 +785,11 @@ void SourceProcessor::parse_includes(Parser &parser)
     string_view dependency_name = str_view_exclusive(tokens[2]);
 
     if (dependency_name.find("defines.hh") != string::npos ||
-        /* WORKAROUND(fclem): Only needed in EEVEE for now. Needs the file to be in the same
-           folder. */
+        /* WORKAROUND(fclem): Only needed in EEVEE and overlays for now.
+         * Needs the file to be in the same folder. */
         (dependency_name.ends_with(".bsl.hh") && filename.ends_with(".bsl.hh") &&
-         dependency_name.starts_with("eevee_") && filename.starts_with("eevee_")))
+         ((dependency_name.starts_with("eevee_") && filename.starts_with("eevee_")) ||
+          (dependency_name.starts_with("overlay_") && filename.starts_with("overlay_")))))
     {
       /* Dependencies between create infos are not needed for reflections.
        * Only the dependencies on the defines are needed. */
@@ -872,16 +875,16 @@ void SourceProcessor::lower_namesless_parameters(Parser &parser)
     }
     int i = 0;
     tok.scope().foreach_scope(ScopeType::FunctionArg, [&](Scope arg) {
-      if (arg.token_count() == 1 || arg.back().prev() == TokenType::Const || arg.back() == '&' ||
-          arg.back() == '>')
-      {
-        Token back = arg.back();
-        if (back == ']') {
-          back = back.scope().front().prev();
-        }
+      /* Skip array declarator, e.g. `float[4]`. */
+      Token back = arg.back();
+      while (back == ']') {
+        back = back.scope().front().prev();
+      }
+      const bool is_single_token = back.str_index_start() == arg.front().str_index_start();
+      if (is_single_token || back.prev() == TokenType::Const || back == '&' || back == '>') {
         /* Append a name for nameless argument. */
-        parser.replace(arg.back().str_index_last_no_whitespace() + 1,
-                       arg.back().str_index_last(),
+        parser.replace(back.str_index_last_no_whitespace() + 1,
+                       back.str_index_last(),
                        " _" + std::to_string(i++));
       }
     });
@@ -890,19 +893,34 @@ void SourceProcessor::lower_namesless_parameters(Parser &parser)
 
 void SourceProcessor::lower_namesless_parameters_ast(Parser &parser)
 {
-  for (FuncDecl fn : parser.root().descendants_of_type<FuncDecl>()) {
+  auto lower_arguments = [&](FuncArgList arguments) {
     int i = 0;
-    for (FuncArg arg : fn.arguments().children_of_type<FuncArg>()) {
+    for (FuncArg arg : arguments.children_of_type<FuncArg>()) {
       if (!arg.identifier().is_valid()) {
-        bool is_ref = arg.is_reference();
-        ast::ArrayDecl arr = arg.array();
-        Token arg_back(is_ref ? arg.declarator().reference().back() :
-                                (arr.is_valid() ? arr.front().prev() : arg.back()));
+        /* Name goes after the type, `*` or `&`, before any array declarator or default value. */
+        const Declarator declarator = arg.declarator();
+        Token arg_back = arg.type().back();
+        if (declarator.is_reference()) {
+          arg_back = declarator.reference().back();
+        }
+        else if (declarator.is_pointer()) {
+          arg_back = declarator.pointer().back();
+        }
         /* Append a name for nameless argument. */
         parser.replace(arg_back.str_index_last_no_whitespace() + 1,
                        arg_back.str_index_last(),
                        " _" + std::to_string(i++));
       }
+    }
+  };
+
+  for (FuncDecl fn : parser.root().descendants_of_type<FuncDecl>()) {
+    lower_arguments(fn.arguments());
+  }
+  for (FuncForwardDecl fn : parser.root().descendants_of_type<FuncForwardDecl>()) {
+    /* Template instantiations are not emitted, they only select the template arguments. */
+    if (!TemplateInst(fn.parent()).is_valid()) {
+      lower_arguments(fn.arguments());
     }
   }
 }
@@ -1434,6 +1452,10 @@ void SourceProcessor::lower_pipeline_definition(Parser &parser, const string &fi
       };
       scope.foreach_match(".A=A", process_constant);
       scope.foreach_match(".A=1", process_constant);
+      scope.foreach_match(".A=-1", [&](const vector<Token> &toks) {
+        create_info_decl += "COMPILATION_CONSTANT(int, " + string(toks[1].str()) + ", -" +
+                            string(toks[4].str()) + ")\n";
+      });
       tok = scope.back().next();
     }
 
@@ -1821,7 +1843,7 @@ void SourceProcessor::lower_noop_keywords(Parser &parser)
   parser().foreach_token(Static, [&](Token tok) {
     ScopeType scope_type = tok.scope().type();
     if (scope_type != ScopeType::Struct && scope_type != ScopeType::Preprocessor) {
-      if (tok.next() != Constexpr) {
+      if (tok.next() != TokenType::Constexpr) {
         parser.erase(tok);
       }
     }
@@ -1836,6 +1858,7 @@ void SourceProcessor::lower_noop_keywords(Parser &parser)
       report_error(tok, "Expecting colon ':' after access specifier");
     }
   };
+  parser().foreach_token(Protected, process_access);
   parser().foreach_token(Private, process_access);
   parser().foreach_token(Public, process_access);
 
