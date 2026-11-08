@@ -934,10 +934,10 @@ bke::CurvesGeometry create_curves_outline(const bke::greasepencil::Drawing &draw
 
   const IndexRange clipping_shapes = IndexRange(0);
 
-  dst_curves = boolean::curve_boolean(
+  const boolean::CurveBooleanResult result = boolean::curve_boolean(
       op_params, dst_curves, project_fn, shapes, shapes.index_range(), clipping_shapes);
 
-  return dst_curves;
+  return result.curves;
 }
 
 Curves2DBVHTree build_curves_2d_bvh_from_visible(const ViewContext &vc,
