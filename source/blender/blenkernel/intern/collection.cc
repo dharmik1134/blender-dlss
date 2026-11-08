@@ -262,6 +262,14 @@ static void collection_foreach_id(ID *id, LibraryForeachIDData *data)
     BKE_LIB_FOREACHID_PROCESS_IDSUPER(
         data, parent.collection, IDWALK_CB_NEVER_SELF | IDWALK_CB_LOOPBACK | cb_flag);
   }
+
+  /* Clear the archive library pointer when the library is deleted. */
+  if (collection->importer && collection->importer->runtime) {
+    BKE_LIB_FOREACHID_PROCESS_IDSUPER(data,
+                                      collection->importer->runtime->archive_library,
+                                      IDWALK_CB_NEVER_SELF | IDWALK_CB_READFILE_IGNORE |
+                                          IDWALK_CB_WRITEFILE_IGNORE);
+  }
 }
 
 static ID **collection_owner_pointer_get(ID *id, const bool debug_relationship_assert)
@@ -303,7 +311,10 @@ void BKE_collection_blend_write_nolib(BlendWriter *writer, Collection *collectio
     writer->write_struct(&child);
   }
 
-  writer->write_struct(collection->importer);
+  writer->write_struct(collection->importer,
+                       [](BlendStructWriter<CollectionImport> &struct_writer) {
+                         struct_writer.shallow_data.runtime = nullptr;
+                       });
   if (collection->importer && collection->importer->import_properties) {
     IDP_BlendWrite(writer, collection->importer->import_properties);
   }
@@ -364,6 +375,9 @@ void BKE_collection_blend_read_data(BlendDataReader *reader, Collection *collect
   collection->flag &= ~COLLECTION_FLAG_ALL_RUNTIME;
 
   collection->owner_id = owner_id;
+  if (owner_id != nullptr) {
+    BKE_libblock_owner_bmain_set(collection->id, owner_id->owner_bmain_for_write(), false);
+  }
 
   BLO_read_struct_list(reader, CollectionObject, &collection->gobject);
   BLO_read_struct_list(reader, CollectionChild, &collection->children);
@@ -430,7 +444,7 @@ static void collection_blend_read_after_liblink(BlendLibReader * /*reader*/, ID 
 IDTypeInfo IDType_ID_GR = {
     .id_code = Collection::id_type,
     .id_filter = FILTER_ID_GR,
-    .dependencies_id_types = FILTER_ID_OB | FILTER_ID_GR,
+    .dependencies_id_types = FILTER_ID_OB | FILTER_ID_GR | FILTER_ID_LI,
     .main_listbase_index = INDEX_ID_GR,
     .struct_size = sizeof(Collection),
     .name = "Collection",
@@ -1063,6 +1077,7 @@ Collection *BKE_collection_master_add(Scene *scene)
   master_collection->owner_id = &scene->id;
   master_collection->flag |= COLLECTION_IS_MASTER;
   master_collection->color_tag = COLLECTION_COLOR_NONE;
+  BKE_libblock_owner_bmain_set(master_collection->id, scene->id.owner_bmain_for_write(), false);
 
   BLI_assert(scene->id.lib == master_collection->id.lib);
   master_collection->runtime = MEM_new<bke::CollectionRuntime>(__func__);
