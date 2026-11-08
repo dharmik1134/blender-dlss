@@ -289,7 +289,7 @@ static void GREASE_PENCIL_OT_layer_move(wmOperatorType *ot)
   ot->exec = grease_pencil_layer_move_exec;
   ot->poll = grease_pencil_layer_move_poll;
 
-  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO;
+  ot->flag = OPTYPE_REGISTER | OPTYPE_UNDO_GROUPED;
 
   ot->prop = RNA_def_enum(ot->srna, "direction", enum_layer_move_direction, 0, "Direction", "");
 }
