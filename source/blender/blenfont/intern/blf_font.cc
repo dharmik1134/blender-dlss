@@ -1961,6 +1961,14 @@ void blf_font_free(FontBLF *font)
 {
   blf_glyph_cache_clear(font);
 
+  if (font->used_as_fallback) {
+    for (FontBLF *other : global_font) {
+      if (other && other != font) {
+        blf_glyph_cache_clear(other);
+      }
+    }
+  }
+
   if (font->variations) {
     FT_Done_MM_Var(font->ft_lib, font->variations);
   }

@@ -1450,6 +1450,9 @@ static GlyphBLF *blf_glyph_ensure_index(FontBLF *settings_font,
   if (glyph) {
     /* Save this glyph in the initial font's cache. */
     g = blf_glyph_cache_add_glyph(gc, glyph, glyph_font, charcode, glyph_index, subpixel);
+    if (glyph_font != settings_font) {
+      glyph_font->used_as_fallback = true;
+    }
   }
 
   return g;
@@ -1483,6 +1486,9 @@ GlyphBLF *blf_glyph_ensure(FontBLF *font,
       glyph_index = blf_glyph_index_from_charcode(&font_with_glyph, charcode);
       if (glyph_index) {
         gc->charcode_glyphs.add_new(charcode, {font_with_glyph, glyph_index});
+        if (font_with_glyph != font) {
+          font_with_glyph->used_as_fallback = true;
+        }
       }
     }
   }
@@ -1497,24 +1503,6 @@ GlyphBLF *blf_glyph_ensure(FontBLF *font,
   }
 
   return blf_glyph_ensure_index(font, font_with_glyph, gc, charcode, glyph_index, subpixel);
-}
-
-GlyphBLF *blf_glyph_ensure_cached(FontBLF *font,
-                                  GlyphCacheBLF *gc,
-                                  FontBLF *glyph_font,
-                                  const uint charcode,
-                                  const uint glyph_index,
-                                  const uint8_t subpixel)
-{
-  if (glyph_font == nullptr) {
-    /* Icon, including the ".notdef" fallback. */
-#ifndef WITH_HEADLESS
-    return blf_glyph_ensure_icon(gc, charcode - BLF_ICON_OFFSET, false, nullptr);
-#else
-    return nullptr;
-#endif
-  }
-  return blf_glyph_ensure_index(font, glyph_font, gc, charcode, glyph_index, subpixel);
 }
 
 #ifndef WITH_HEADLESS

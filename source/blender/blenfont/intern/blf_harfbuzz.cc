@@ -46,7 +46,27 @@ rcti ShapedGlyph::integer_bounds() const
 
 bool ShapedGlyph::is_combining() const
 {
-  return BLI_wcwidth_or_error(char32_t(this->g->c)) == 0;
+  return BLI_wcwidth_or_error(this->charcode) == 0;
+}
+
+static char32_t blf_shaped_charcode(const char32_t codepoint)
+{
+  return (codepoint < 32) ? U' ' : codepoint;
+}
+
+static void blf_str_utf8_decode(const char *str,
+                                const size_t len,
+                                Vector<char32_t> &r_str32,
+                                Vector<size_t> &r_offsets)
+{
+  const int64_t bytes_num = int64_t(BLI_strnlen(str, len));
+  r_str32.reserve(bytes_num);
+  r_offsets.reserve(bytes_num);
+  size_t i = 0;
+  while ((i < len) && str[i]) {
+    r_offsets.append(i);
+    r_str32.append(char32_t(BLI_str_utf8_as_unicode_step_safe(str, len, &i)));
+  }
 }
 
 #ifdef WITH_HARFBUZZ
@@ -123,12 +143,11 @@ void ShapingData::legacy_layout(FontBLF *font,
                                 const size_t len,
                                 const bool use_preferences)
 {
-  const size_t char_count = BLI_strnlen_utf8(str, len);
-  std::u32string str32(char_count + 1, 0);
-  BLI_str_utf8_as_utf32(str32.data(), str, char_count + 1);
+  Vector<char32_t> str32;
+  Vector<size_t> utf8_offsets;
+  blf_str_utf8_decode(str, len, str32, utf8_offsets);
   this->bounds.xmin = INT_MAX;
-  size_t offset = 0;
-  for (size_t i = 0; i < char_count; i++) {
+  for (const int64_t i : str32.index_range()) {
     const char32_t codepoint = str32[i];
     GlyphBLF *g = blf_glyph_ensure(font, gc, codepoint);
     if (g) {
@@ -136,13 +155,12 @@ void ShapingData::legacy_layout(FontBLF *font,
         g = blf_glyph_ensure_subpixel(font, gc, g, this->bounds.xmax);
       }
       const rcti bounds = {this->bounds.xmax, this->bounds.xmax + g->box_xmax, 0, g->box_ymax};
-      this->glyphs.append({font, gc, g, bounds, offset});
+      this->glyphs.append({g, bounds, utf8_offsets[i], blf_shaped_charcode(codepoint)});
       this->bounds.xmin = std::min(this->bounds.xmin, bounds.xmin + g->box_xmin);
       this->bounds.xmax += g->advance_x;
       this->bounds.ymin = std::min(this->bounds.ymin, g->box_ymin);
       this->bounds.ymax = std::max(this->bounds.ymax, g->box_ymax);
     }
-    offset += size_t(BLI_str_utf8_from_unicode_len(codepoint));
   }
 }
 
@@ -188,23 +206,14 @@ FeatureSet blf_font_otf_features_default()
 }
 
 #ifdef WITH_HARFBUZZ
-bool ShapingData::load_from_cache(FontBLF *font, GlyphCacheBLF *gc, const ShapingCacheKey &key)
+bool ShapingData::load_from_cache(GlyphCacheBLF *gc, const ShapingCacheKey &key)
 {
   const CachedString *cached = gc->shaping_cache.lookup_ptr(key);
   if (cached == nullptr) {
     return false;
   }
 
-  for (const CachedGlyph &glyph : cached->glyphs) {
-    GlyphBLF *g = blf_glyph_ensure_cached(
-        font, gc, glyph.glyph_font, glyph.charcode, glyph.glyph_id, glyph.subpixel);
-    if (g == nullptr) [[unlikely]] {
-      this->glyphs.clear();
-      return false;
-    }
-    this->glyphs.append({font, gc, g, glyph.bounds, glyph.index_utf8});
-  }
-
+  this->glyphs.extend(cached->glyphs.as_span());
   this->bounds = cached->bounds;
 
   return true;
@@ -236,6 +245,7 @@ ShapingData::ShapingData(FontBLF *font,
                          const char *str,
                          const size_t len,
                          const bool use_preferences)
+    : shaping_font(font), shaping_gc(gc)
 {
   if (!str || !str[0] || !len) {
     return;
@@ -247,7 +257,7 @@ ShapingData::ShapingData(FontBLF *font,
                                                  blf_font_otf_features_base(),
                                use_preferences,
                                show_invisibles};
-  if (gc && load_from_cache(font, gc, cache_key)) {
+  if (gc && load_from_cache(gc, cache_key)) {
     return;
   }
 
@@ -279,22 +289,13 @@ ShapingData::ShapingData(FontBLF *font,
     hb_buffer_set_flags(hb_buf, HB_BUFFER_FLAG_PRESERVE_DEFAULT_IGNORABLES);
   }
 
-  /* Include space for null terminator. */
-  const size_t char_count = BLI_strnlen_utf8(str, len);
-  std::u32string str32(char_count + 1, 0);
-
-  /* Convert entire input string into array of 32-bit code points. */
-  BLI_str_utf8_as_utf32(str32.data(), str, char_count + 1);
-
-  /* Map UTF-32 code point index -> UTF-8 byte offset, for the whole string.
-   * HarfBuzz may reorder glyphs and multiple glyphs can share the same cluster,
+  /* Convert the input string into 32-bit code points, mapping each code point index to its UTF-8
+   * byte offset. HarfBuzz may reorder glyphs and multiple glyphs can share the same cluster,
    * so we must not rely on glyph iteration order to compute UTF-8 offsets. */
-  Array<size_t> utf8_offsets(char_count);
-  size_t tmp_offset = 0;
-  for (size_t ci = 0; ci < char_count; ++ci) {
-    utf8_offsets[ci] = tmp_offset;
-    tmp_offset += size_t(BLI_str_utf8_from_unicode_len(str32[ci]));
-  }
+  Vector<char32_t> str32;
+  Vector<size_t> utf8_offsets;
+  blf_str_utf8_decode(str, len, str32, utf8_offsets);
+  const size_t char_count = size_t(str32.size());
 
   if (str32[char_count - 1] == 0x00AD) {
     str32[char_count - 1] = U'-';
@@ -396,13 +397,14 @@ ShapingData::ShapingData(FontBLF *font,
       {
         continue;
       }
+
       const bool is_control = codepoint < 32;
       int advance;
       if (is_control && !g) {
         advance = 0;
       }
       else if (font->flags & BLF_MONOSPACED) {
-        advance = ft_pix_from_int(cwidth) * BLI_wcwidth_safe(is_control ? g->c : codepoint);
+        advance = ft_pix_from_int(cwidth) * BLI_wcwidth_safe(blf_shaped_charcode(codepoint));
       }
       else if (is_control || (g && g->font != segment_font)) {
         advance = g->advance_x;
@@ -430,7 +432,7 @@ ShapingData::ShapingData(FontBLF *font,
                            glyph_pos[i].y_offset,
                            g->box_ymax + glyph_pos[i].y_offset};
 
-      this->glyphs.append({font, gc, g, bounds, utf8_offsets[cluster]});
+      this->glyphs.append({g, bounds, utf8_offsets[cluster], blf_shaped_charcode(codepoint)});
       run.append({this->glyphs.size() - 1, this->bounds.xmax, advance, glyph_id == 0});
 
       this->bounds.xmax += advance;
@@ -455,16 +457,7 @@ ShapingData::ShapingData(FontBLF *font,
     CachedString cache_string;
     cache_string.str_len = len;
     cache_string.bounds = this->bounds;
-    cache_string.glyphs = Array<CachedGlyph>(glyph_count, NoInitialization());
-    for (const int64_t i : this->glyphs.index_range()) {
-      const ShapedGlyph &glyph = this->glyphs[i];
-      cache_string.glyphs[i] = {glyph.g->font,
-                                glyph.g->idx,
-                                glyph.g->c,
-                                glyph.bounds,
-                                glyph.index_utf8,
-                                glyph.g->subpixel};
-    }
+    cache_string.glyphs = Array<ShapedGlyph>(this->glyphs.as_span());
     gc->shaping_cache.add_new(std::move(cache_key), std::move(cache_string));
   }
 }
@@ -477,6 +470,7 @@ ShapingData::ShapingData(FontBLF *font,
                          const char *str,
                          const size_t len,
                          const bool use_preferences)
+    : shaping_font(font), shaping_gc(gc)
 {
   legacy_layout(font, gc, str, len, use_preferences);
 }
@@ -488,7 +482,7 @@ void ShapingData::draw(const ft_pix pen_y, ResultBLF *r_info) const
   for (const ShapedGlyph &glyph : this->glyphs) {
     const int x = ft_pix_to_int_floor(glyph.bounds.xmin);
     const int y = ft_pix_to_int_floor(pen_y + glyph.bounds.ymin);
-    blf_glyph_draw(glyph.font, glyph.gc, glyph.g, x, y);
+    blf_glyph_draw(this->shaping_font, this->shaping_gc, glyph.g, x, y);
   }
 
   if (r_info) {
@@ -504,15 +498,15 @@ int ShapingData::draw_mono(const char *str, const int tab_columns) const
   for (const ShapedGlyph &glyph : this->glyphs) {
     const int x = ft_pix_to_int_floor(glyph.bounds.xmin + tab_offset);
     const int y = ft_pix_to_int_floor(glyph.bounds.ymin);
-    blf_glyph_draw(glyph.font, glyph.gc, glyph.g, x, y);
+    blf_glyph_draw(this->shaping_font, this->shaping_gc, glyph.g, x, y);
     if (str[glyph.index_utf8] == '\t') {
       const int col = tab_columns - (columns % tab_columns);
-      tab_offset += ft_pix_from_int(std::max(glyph.gc->fixed_width, 1)) *
+      tab_offset += ft_pix_from_int(std::max(this->shaping_gc->fixed_width, 1)) *
                     (col - BLI_wcwidth_safe(U'\t'));
       columns += col;
     }
     else {
-      columns += BLI_wcwidth_safe(char32_t(glyph.g->c));
+      columns += BLI_wcwidth_safe(glyph.charcode);
     }
   }
 

@@ -152,6 +152,33 @@ FeatureSet blf_font_otf_features_default();
 /** \} */
 
 /* -------------------------------------------------------------------- */
+/** \name Shaped Glyph
+ * \{ */
+
+/** A glyph of #ShapingData, drawn with its #ShapingData::shaping_font. */
+struct ShapedGlyph {
+  GlyphBLF *g = nullptr;
+  /**
+   * String-relative bounds in ft_pix: `xmin`/`ymin` is the glyph origin (pen plus shaping offset),
+   * `xmax`/`ymax` is the origin plus the glyph's `box_xmax`/`box_ymax`. For a glyph with an empty
+   * box (spacing characters) `xmax` uses its advance in this layout instead.
+   */
+  rcti bounds = {};
+  size_t index_utf8 = 0; /* Maps back original UTF-8 string byte offsets. */
+  /**
+   * The character this glyph was shaped from (the first of its cluster). Not #GlyphBLF::c: the
+   * glyph is cached by its index and shared by every character drawn with it, so `c` is only the
+   * character it was first rendered for. HarfBuzz for example draws default-ignorable characters
+   * (such as U+200B zero-width space) with the space glyph.
+   */
+  char32_t charcode = 0;
+  rcti integer_bounds() const;
+  bool is_combining() const;
+};
+
+/** \} */
+
+/* -------------------------------------------------------------------- */
 /** \name Shaping Cache
  *
  * Least-frequently-used cache of shaped strings, with dynamic aging.
@@ -159,17 +186,12 @@ FeatureSet blf_font_otf_features_default();
 
 #define BLF_SHAPING_CACHE_SIZE 256
 
-struct CachedGlyph {
-  FontBLF *glyph_font = nullptr;
-  uint32_t glyph_id = 0;
-  uint32_t charcode = 0;
-  rcti bounds = {};
-  size_t index_utf8 = 0;
-  uint8_t subpixel = 0;
-};
-
 struct CachedString {
-  Array<CachedGlyph> glyphs;
+  /**
+   * The shaped glyphs, as is. Their #GlyphBLF pointers stay valid while they are cached: the
+   * glyphs are in the same #GlyphCacheBLF as this cache, which only frees them all together.
+   */
+  Array<ShapedGlyph> glyphs;
   uint32_t str_len = 0;
   rcti bounds = {};  /* ft_pix. */
   uint32_t freq = 0; /* Eviction priority: the cache age when added, plus the number of uses. */
@@ -257,27 +279,18 @@ struct ShapingCache {
 /** \name Shaped Text
  * \{ */
 
-struct ShapedGlyph {
-  FontBLF *font = nullptr;
-  GlyphCacheBLF *gc = nullptr;
-  GlyphBLF *g = nullptr;
-  /**
-   * String-relative bounds in ft_pix: `xmin`/`ymin` is the glyph origin (pen plus shaping offset),
-   * `xmax`/`ymax` is the origin plus the glyph's `box_xmax`/`box_ymax`. For a glyph with an empty
-   * box (spacing characters) `xmax` uses its advance in this layout instead.
-   */
-  rcti bounds = {};
-  size_t index_utf8 = 0; /* Maps back original UTF-8 string byte offsets. */
-  rcti integer_bounds() const;
-  bool is_combining() const;
-};
-
 struct ShapingData {
+  /**
+   * The font and its glyph cache the text is shaped with. Every glyph is drawn with them, also
+   * those of fallback fonts (stored in this cache, see #GlyphBLF::font).
+   */
+  FontBLF *shaping_font = nullptr;
+  GlyphCacheBLF *shaping_gc = nullptr;
   Vector<ShapedGlyph> glyphs = {};
   rcti bounds = {};
   ShapingData(
       FontBLF *font, GlyphCacheBLF *gc, const char *str, size_t len, bool use_preferences = true);
-  bool load_from_cache(FontBLF *font, GlyphCacheBLF *gc, const ShapingCacheKey &key);
+  bool load_from_cache(GlyphCacheBLF *gc, const ShapingCacheKey &key);
   void legacy_layout(
       FontBLF *font, GlyphCacheBLF *gc, const char *str, size_t len, bool use_preferences);
 
@@ -555,6 +568,12 @@ struct FontBLF {
 
   /** Number of references to this font object. When it reaches zero, font is unloaded. */
   std::atomic<uint32_t> reference_count;
+
+  /**
+   * Glyphs of this font were stored in the glyph cache of another font, as its fallback. They
+   * point to this font, so those caches must be cleared when it is freed, see #blf_font_free.
+   */
+  std::atomic<bool> used_as_fallback = false;
 
   /** Aspect ratio or scale. */
   float aspect[3];
