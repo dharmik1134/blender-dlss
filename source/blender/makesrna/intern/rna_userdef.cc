@@ -1959,17 +1959,17 @@ static const EnumPropertyItem rna_enum_theme_blur_type_items[] = {
     {0, nullptr, 0, nullptr, nullptr},
 };
 
-// TODO(Tri): Make sth similar for blur_* options?
+// TODO(Tri): Make sth similar for blur_* options? 
 static void rna_def_theme_glass_props(StructRNA *srna)
 {
   PropertyRNA *prop;
-  struct Item { const char *id, *name, *desc; float min, max, def; }; // !!!(Tri): min is 0 for all props & is added for debug purposes
+  struct Item { const char *id, *name, *desc; float min, max, def; }; // !!!(Tri): min is 0 for all props & is added for debug purposes (keep for highlight, aberration, satur, cont, bright...)
   static const Item items[] = {
       {"glass_refraction", "Lens Depth", "How deep the lens reaches in, relative to the shorter side", -0.5f, 0.5f, 0.2f},
       {"glass_curve", "Lens Strength", "How far the backdrop is pulled at the edge", -0.5f, 0.5f, 0.08f},
-      {"glass_aberration", "Aberration", "Edge color separation (directional)", -0.3f, 0.3f, 0.02f},
-      {"glass_highlight", "Highlight", "Key and fill edge light amount", -1.0f, 1.0f, 0.3f},
-      {"glass_edge", "Rim Width", "Width of the rim light band", -0.2f, 0.2f, 0.02f}, // TODO(Tri): Set all mins to 0
+      {"glass_aberration", "Chromatic Aberration", "Edge color separation (directional)", -0.3f, 0.3f, 0.02f},
+      {"glass_highlight", "Highlight", "Key and fill edge light amount", -1.0f, 1.0f, 0.3f}, // TODO(Tri): Rim and highlight need better desc
+      {"glass_edge", "Rim Width", "Width of the rim light band", -0.2f, 0.2f, 0.02f}, // TODO(Tri): Set almost all mins to 0
   };
 
   for (const Item &it : items) {
@@ -2045,7 +2045,7 @@ static void rna_def_userdef_theme_ui_style(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 }
 
-static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna)
+static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna) // TODO(Tri): All options below can be summerized in a helper
 {
   StructRNA *srna;
   PropertyRNA *prop;
@@ -2094,7 +2094,7 @@ static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna)
   RNA_def_property_ui_text(prop, "Shaded", "");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
-  /* Blur. */
+  /* Blur. */ // !!!: Blur 1
   prop = RNA_def_property(srna, "show_blur", PROP_BOOLEAN, PROP_NONE);
   RNA_def_property_boolean_sdna(prop, nullptr, "blur", 1);
   RNA_def_property_ui_text(
@@ -2137,7 +2137,7 @@ static void rna_def_userdef_theme_ui_wcol(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   prop = RNA_def_property(srna, "blur_dispersion", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Dispersion", "RGB-shift at the edges of the blurred backdrop");
+  RNA_def_property_ui_text(prop, "Blur Dispersion", "RGB-shift at the center of the blurred backdrop");
   RNA_def_property_range(prop, 0.0f, 0.25f);
   RNA_def_property_float_default(prop, 0.015f);
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
@@ -2695,6 +2695,11 @@ static void rna_def_userdef_theme_ui(BlenderRNA *brna)
   RNA_def_property_flag(prop, PROP_NEVER_NULL);
   RNA_def_property_ui_text(prop, "Panel Blur", "Backdrop blur behind translucent panels");
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
+
+  prop = RNA_def_property(srna, "navigate_blur", PROP_POINTER, PROP_NONE);
+  RNA_def_property_flag(prop, PROP_NEVER_NULL);
+  RNA_def_property_ui_text(prop, "Navigation Blur", "Backdrop blur behind the viewport navigation buttons");
+  RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 }
 
 /* Asset Shelf region */
@@ -3122,8 +3127,9 @@ static void rna_def_userdef_theme_space_gradient(BlenderRNA *brna)
   rna_def_userdef_theme_space_common(srna);
 }
 
-static void rna_def_userdef_theme_blur(BlenderRNA *brna)
+static void rna_def_userdef_theme_blur(BlenderRNA *brna) // TODO(Tri): All options below can be summerized in a helper
 {
+  // !!!: Blur 2
   StructRNA *srna = RNA_def_struct(brna, "ThemeBlur", nullptr);
   RNA_def_struct_sdna(srna, "ThemeBlur");
   RNA_def_struct_ui_text(srna, "Theme Backdrop Blur", "Backdrop blur for overlapping regions");
@@ -3167,7 +3173,7 @@ static void rna_def_userdef_theme_blur(BlenderRNA *brna)
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");
 
   prop = RNA_def_property(srna, "dispersion", PROP_FLOAT, PROP_FACTOR);
-  RNA_def_property_ui_text(prop, "Blur Dispersion", "RGB-shift at the edges of the blurred backdrop");
+  RNA_def_property_ui_text(prop, "Blur Dispersion", "RGB-shift at the center of the blurred backdrop");
   RNA_def_property_range(prop, 0.0f, 0.25f);
   RNA_def_property_float_default(prop, 0.015f);
   RNA_def_property_update(prop, 0, "rna_userdef_theme_update");

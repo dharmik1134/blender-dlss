@@ -19,11 +19,11 @@
 // MARK: - ThemeBlur under ThemeSpace
 
 #define THEME_BLUR_GLASS_DEFAULTS \
-  .glass_refraction = 0.2f, .glass_curve = 0.08f, .glass_aberration = 0.02f, \
+  .glass_refraction = 0.2f, .glass_curve = 0.15f, .glass_aberration = 0.02f, \
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define THEME_BLUR_GLASS_CRYSTAL \
-  .glass_refraction = 0.3f, .glass_curve = 0.1f, .glass_aberration = 0.025f, \
+  .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.025f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
 #define THEME_BLUR_DEFAULTS \
@@ -37,11 +37,11 @@
 // MARK: - Fields of uiWidgetColors
 
 #define WIDGET_GLASS_DEFAULTS \
-  .glass_refraction = 0.2f, .glass_curve = 0.08f, .glass_aberration = 0.02f, \
+  .glass_refraction = 0.2f, .glass_curve = 0.15f, .glass_aberration = 0.02f, \
   .glass_highlight = 0.3f, .glass_edge = 0.02f
 
 #define WIDGET_GLASS_CRYSTAL \
-  .glass_refraction = 0.3f, .glass_curve = 0.1f, .glass_aberration = 0.025f, \
+  .glass_refraction = 0.3f, .glass_curve = 0.15f, .glass_aberration = 0.025f, \
   .glass_highlight = 0.2f, .glass_edge = 0.025f
 
 #define WIDGET_BLUR_DEFAULTS \
@@ -335,6 +335,7 @@ const bTheme U_theme_default = {
     .panel_active = RGBA(0x4772b3ff),
     /* Blur options for panels. */
     .panel_blur = {THEME_BLUR_CRYSTAL},
+    .navigate_blur = {THEME_BLUR_CRYSTAL},
   },
   .regions = {
     .asset_shelf = {

@@ -8,6 +8,11 @@
 
 #pragma once
 
+/* TODO: Blur behind viewport overlays (gizmos, navigation capsule). The overlay textur is
+   display-space sRGB & the scene is scene-linear... merged in gpu_viewport_draw_colormanaged().
+   Blur must run on the color-managed result at that merge step, then composite
+   the overlay through a mask, supplied by the region. */
+
 #include "gpu_shader_compat.hh"
 
 float linearrgb_to_srgb(float c)

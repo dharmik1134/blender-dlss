@@ -313,6 +313,8 @@ typedef struct ThemeUI {
 
   /* Blur for sidebar panels. */ // TODO(Tri): Add shaded as well?
   ThemeBlur panel_blur;
+  /* Blur for navigation gizmo overlay. */
+  ThemeBlur navigate_blur;
 
 } ThemeUI;
 

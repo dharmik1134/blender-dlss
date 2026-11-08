@@ -1239,7 +1239,7 @@ class PreferenceThemeWidgetBlurPanel:
         sub.separator()
         sub.prop(widget_style, "glass_refraction", text="Lens Depth")
         sub.prop(widget_style, "glass_curve", text="Lens Strength")
-        sub.prop(widget_style, "glass_aberration", text="Aberration")
+        sub.prop(widget_style, "glass_aberration", text="Chromatic Aberration")
         sub.prop(widget_style, "glass_highlight", text="Highlight")
         sub.prop(widget_style, "glass_edge", text="Rim Width")
 
@@ -1295,7 +1295,7 @@ class USERPREF_PT_theme_interface_panel(ThemePanel, CenterAlignMixIn, Panel):
         glass.active = blur.show_blur and blur.blur_type == 'LIQUID_GLASS'
         glass.prop(blur, "glass_refraction", text="Lens Depth")
         glass.prop(blur, "glass_curve", text="Lens Strength")
-        glass.prop(blur, "glass_aberration", text="Aberration")
+        glass.prop(blur, "glass_aberration", text="Chromatic Aberration")
         glass.prop(blur, "glass_highlight", text="Highlight")
         glass.prop(blur, "glass_edge", text="Rim Width")
 
@@ -1423,6 +1423,29 @@ class USERPREF_PT_theme_interface_gizmos(ThemePanel, CenterAlignMixIn, Panel):
 
         col = flow.column()
         col.prop(ui, "gizmo_view_align", text="View Align")
+
+# TODO(Tri): Modularize blur options...
+        blur = ui.navigate_blur
+        col.separator()
+        col.prop(blur, "show_blur", text="Backdrop Blur")
+        sub = col.column(align=True)
+        sub.active = blur.show_blur
+        sub.prop(blur, "blur_type", text="Type")
+        sub.prop(blur, "radius", text="Radius")
+        sub.prop(blur, "saturation", text="Saturation")
+        sub.prop(blur, "contrast", text="Contrast")
+        sub.prop(blur, "brightness", text="Brightness")
+        sub.prop(blur, "dispersion", text="Dispersion")
+        sub.prop(blur, "noise", text="Noise")
+
+        glass = col.column(align=True)
+        glass.active = blur.show_blur and blur.blur_type == 'LIQUID_GLASS'
+        glass.separator()
+        glass.prop(blur, "glass_refraction", text="Lens Depth")
+        glass.prop(blur, "glass_curve", text="Lens Strength")
+        glass.prop(blur, "glass_aberration", text="Chromatic Aberration")
+        glass.prop(blur, "glass_highlight", text="Highlight")
+        glass.prop(blur, "glass_edge", text="Rim Width")     
 
 
 class USERPREF_PT_theme_interface_icons(ThemePanel, CenterAlignMixIn, Panel):

@@ -82,22 +82,7 @@ void ED_gizmo_button2d_group_background(const bContext *C, wmGizmoGroup *gzgroup
   ScrArea *area = CTX_wm_area(C);
   BLI_rctf_translate(&draw_rect, -area->totrct.xmin, -area->totrct.ymin);
 
-  /* Set up blur theme parameters. */ // TODO(Tri): Make it have its own toggle; new field in ThemeBlur field..
-  const bTheme *theme = ui::theme::theme_get();
-  const ThemeBlur *tb = nullptr;
-  switch (area->spacetype) {
-    case SPACE_VIEW3D:
-      tb = &theme->space_view3d.overlap_blur;
-      break;
-    case SPACE_IMAGE:
-      tb = &theme->space_image.overlap_blur;
-      break;
-    case SPACE_NODE:
-      tb = &theme->space_node.overlap_blur;
-      break;
-    default:
-      break;
-  }
+  const ThemeBlur *tb = &ui::theme::theme_get()->tui.navigate_blur;
   const bool blur_on = tb && tb->enable;
 
   float background_color[4];
