@@ -9,8 +9,7 @@
 
 #include "BKE_gtest_base.hh"
 
-#include "../intern/blf_internal.hh"
-#include "../intern/blf_internal_types.hh"
+#include "DNA_vec_types.h"
 
 #include "testing/testing.h"
 

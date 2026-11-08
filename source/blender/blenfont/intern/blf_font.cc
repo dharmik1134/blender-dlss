@@ -676,6 +676,10 @@ void blf_font_draw_buffer(FontBLF *font, const char *str, const size_t str_len, 
 
 /* -------------------------------------------------------------------- */
 /** \name Text Evaluation: Width to String Length
+ *
+ * Use to implement exported functions:
+ * - #BLF_width_to_strlen
+ * - #BLF_width_to_rstrlen
  * \{ */
 
 size_t blf_font_width_to_strlen(
@@ -749,7 +753,17 @@ void blf_font_width_and_height(FontBLF *font,
                                float *r_height,
                                ResultBLF *r_info)
 {
+  float xa, ya;
   rcti box;
+
+  if (font->flags & BLF_ASPECT) {
+    xa = font->aspect[0];
+    ya = font->aspect[1];
+  }
+  else {
+    xa = 1.0f;
+    ya = 1.0f;
+  }
 
   if (font->flags & BLF_WORD_WRAP) {
     blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
@@ -757,16 +771,21 @@ void blf_font_width_and_height(FontBLF *font,
   else {
     blf_font_boundbox(font, str, str_len, &box, r_info);
   }
-
-  const float xa = (font->flags & BLF_ASPECT) ? font->aspect[0] : 1.0f;
-  const float ya = (font->flags & BLF_ASPECT) ? font->aspect[1] : 1.0f;
   *r_width = (float(BLI_rcti_size_x(&box)) * xa);
   *r_height = (float(BLI_rcti_size_y(&box)) * ya);
 }
 
 float blf_font_width(FontBLF *font, const char *str, const size_t str_len, ResultBLF *r_info)
 {
+  float xa;
   rcti box;
+
+  if (font->flags & BLF_ASPECT) {
+    xa = font->aspect[0];
+  }
+  else {
+    xa = 1.0f;
+  }
 
   if (font->flags & BLF_WORD_WRAP) {
     blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
@@ -774,14 +793,20 @@ float blf_font_width(FontBLF *font, const char *str, const size_t str_len, Resul
   else {
     blf_font_boundbox(font, str, str_len, &box, r_info);
   }
-
-  const float xa = (font->flags & BLF_ASPECT) ? font->aspect[0] : 1.0f;
   return float(BLI_rcti_size_x(&box)) * xa;
 }
 
 float blf_font_height(FontBLF *font, const char *str, const size_t str_len, ResultBLF *r_info)
 {
+  float ya;
   rcti box;
+
+  if (font->flags & BLF_ASPECT) {
+    ya = font->aspect[1];
+  }
+  else {
+    ya = 1.0f;
+  }
 
   if (font->flags & BLF_WORD_WRAP) {
     blf_font_boundbox__wrap(font, str, str_len, &box, r_info);
@@ -789,8 +814,6 @@ float blf_font_height(FontBLF *font, const char *str, const size_t str_len, Resu
   else {
     blf_font_boundbox(font, str, str_len, &box, r_info);
   }
-
-  const float ya = (font->flags & BLF_ASPECT) ? font->aspect[1] : 1.0f;
   return float(BLI_rcti_size_y(&box)) * ya;
 }
 
@@ -902,11 +925,6 @@ size_t blf_str_offset_from_cursor_position(FontBLF *font,
   }
   return r_offset;
 }
-
-struct StrOffsetToGlyphBounds_Data {
-  size_t str_offset;
-  rcti bounds;
-};
 
 void blf_str_offset_to_glyph_bounds(FontBLF *font,
                                     const char *str,
