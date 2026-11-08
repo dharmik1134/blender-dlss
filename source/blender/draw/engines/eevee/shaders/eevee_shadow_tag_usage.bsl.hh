@@ -40,7 +40,12 @@ struct TagUsage {
 
     tile_co >>= uint(lod);
     int index = shadow_tile_offset(tile_co, tilemaps.tilemaps_buf[tilemap_index].tiles_index, lod);
-    atomicOr(tiles.tiles_buf[index], uint(SHADOW_IS_USED));
+    /* Most invocations of a work group tag the same few tiles. Skip the atomic when the tile is
+     * already tagged: same result (OR is idempotent) without serializing on one address, which is
+     * very slow on some GPUs (Intel Arc B-series: this pass took 77% of the frame). */
+    if ((tiles.tiles_buf[index] & uint(SHADOW_IS_USED)) == 0u) {
+      atomicOr(tiles.tiles_buf[index], uint(SHADOW_IS_USED));
+    }
   }
 
   void tag_usage_tilemap_directional_at_level(uint l_idx, float3 P, int level)
