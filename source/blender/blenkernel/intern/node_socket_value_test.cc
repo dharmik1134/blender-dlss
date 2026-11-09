@@ -3,14 +3,19 @@
  * SPDX-License-Identifier: GPL-2.0-or-later */
 
 #include "BKE_gtest_base.hh"
+#include "BKE_idprop.hh"
+#include "BKE_node.hh"
 #include "BKE_node_socket_value.hh"
 #include "BKE_volume_grid.hh"
+
+#include "BLI_listbase.hh"
 
 #include "FN_field.hh"
 #include "FN_field_evaluation.hh"
 
 #include "NOD_geometry_nodes_bundle.hh"
 #include "NOD_geometry_nodes_list.hh"
+#include "NOD_shader_nodes_inline.hh"
 
 #ifdef WITH_OPENVDB
 #  include <openvdb/Grid.h>
@@ -243,5 +248,108 @@ TEST_F(SocketValueVariantTest, IntVolumeGridToFloatVolumeGrid)
 }
 
 #endif
+
+TEST(NodeDeduplicationHash, FloatSocketIgnoresMetadataAndSignedZero)
+{
+  bNodeSocketValueFloat value_a{};
+  bNodeSocketValueFloat value_b{};
+  value_a.value = 0.0f;
+  value_b.value = -0.0f;
+  value_b.min = 10.0f;
+  value_b.max = 20.0f;
+  bNodeSocket socket_a{};
+  bNodeSocket socket_b{};
+  socket_a.type = socket_b.type = SOCK_FLOAT;
+  socket_a.default_value = &value_a;
+  socket_b.default_value = &value_b;
+  ASSERT_TRUE(socket_default_value_compare(socket_a, socket_b));
+  EXPECT_EQ(socket_default_value_hash(socket_a), socket_default_value_hash(socket_b));
+  value_b.value = 1.0f;
+  EXPECT_NE(socket_default_value_hash(socket_a), socket_default_value_hash(socket_b));
+}
+
+TEST(NodeDeduplicationHash, VectorSocketIgnoresUnusedComponents)
+{
+  bNodeSocketValueVector value_a{};
+  bNodeSocketValueVector value_b{};
+  value_a.dimensions = value_b.dimensions = 2;
+  value_b.value[0] = -0.0f;
+  value_b.value[2] = 42.0f;
+  bNodeSocket socket_a{};
+  bNodeSocket socket_b{};
+  socket_a.type = socket_b.type = SOCK_VECTOR;
+  socket_a.default_value = &value_a;
+  socket_b.default_value = &value_b;
+  ASSERT_TRUE(socket_default_value_compare(socket_a, socket_b));
+  EXPECT_EQ(socket_default_value_hash(socket_a), socket_default_value_hash(socket_b));
+  value_b.dimensions = 3;
+  EXPECT_NE(socket_default_value_hash(socket_a), socket_default_value_hash(socket_b));
+}
+
+TEST(NodeDeduplicationHash, StorageUsesContentsNotAllocationAddress)
+{
+  bNode node_a{};
+  bNode node_b{};
+  node_a.storage = MEM_new<NodeInputInt>(__func__);
+  node_b.storage = MEM_new<NodeInputInt>(__func__);
+  static_cast<NodeInputInt *>(node_a.storage)->integer = 42;
+  static_cast<NodeInputInt *>(node_b.storage)->integer = 42;
+  ASSERT_TRUE(node_storage_compare(node_a, node_b));
+  EXPECT_EQ(node_storage_hash(node_a), node_storage_hash(node_b));
+  static_cast<NodeInputInt *>(node_b.storage)->integer = 43;
+  EXPECT_NE(node_storage_hash(node_a), node_storage_hash(node_b));
+  MEM_delete(static_cast<NodeInputInt *>(node_a.storage));
+  MEM_delete(static_cast<NodeInputInt *>(node_b.storage));
+}
+
+TEST(NodeDeduplicationHash, PropertiesIgnoreGroupOrderAndRootName)
+{
+  auto properties_a = idprop::create_group("First");
+  auto properties_b = idprop::create_group("Second");
+  IDP_AddToGroup(properties_a.get(), idprop::create("Float", 0.0f).release());
+  IDP_AddToGroup(properties_a.get(), idprop::create("Int", 42).release());
+  IDP_AddToGroup(properties_b.get(), idprop::create("Int", 42).release());
+  IDP_AddToGroup(properties_b.get(), idprop::create("Float", -0.0f).release());
+  bNode node_a{};
+  bNode node_b{};
+  node_a.prop = properties_a.get();
+  node_b.prop = properties_b.get();
+  ASSERT_TRUE(node_compare_shallow(node_a, node_b));
+  EXPECT_EQ(node_hash_shallow(node_a), node_hash_shallow(node_b));
+  node_b.custom1 = 1;
+  EXPECT_NE(node_hash_shallow(node_a), node_hash_shallow(node_b));
+}
+
+TEST_F(SocketValueVariantTest, ShaderDeduplicationUsesCanonicalSources)
+{
+  bNodeTree *source = node_tree_add_tree(nullptr, "Source", "ShaderNodeTree");
+  bNodeTree *destination = node_tree_add_tree(nullptr, "Destination", "ShaderNodeTree");
+  for (const int branch : IndexRange(3)) {
+    bNode *coordinates = node_add_node(nullptr, *source, "ShaderNodeTexCoord"_ustr);
+    bNode *math = node_add_node(nullptr, *source, "ShaderNodeMath"_ustr);
+    bNode *output = node_add_node(nullptr, *source, "ShaderNodeOutputAOV"_ustr);
+    math->custom1 = NODE_MATH_MULTIPLY;
+    bNodeSocket *math_input = math->inputs.first();
+    math_input->next->default_value_typed<bNodeSocketValueFloat>()->value = branch == 2 ? 3.0f :
+                                                                                          2.0f;
+    node_add_link(*source, *coordinates, *coordinates->outputs.first(), *math, *math_input);
+    node_add_link(*source, *math, *math->outputs.first(), *output, *output->inputs.last());
+  }
+  for (bNodeLink &link : source->links) {
+    link.flag |= NODE_LINK_VALID;
+  }
+  nodes::InlineShaderNodeTreeParams params;
+  const bool success = nodes::inline_shader_node_tree(*source, *destination, params);
+  EXPECT_TRUE(success);
+  EXPECT_TRUE(params.r_error_messages.is_empty());
+  destination->ensure_topology_cache();
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeTexCoord"_ustr).size(), 1);
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeMath"_ustr).size(), 2);
+  EXPECT_EQ(destination->nodes_by_type("ShaderNodeOutputAOV"_ustr).size(), 3);
+  node_tree_free_tree(*source);
+  node_tree_free_tree(*destination);
+  MEM_delete(source);
+  MEM_delete(destination);
+}
 
 }  // namespace blender::bke::tests

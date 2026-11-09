@@ -17,6 +17,7 @@
 #include "BKE_node_tree_zones.hh"
 #include "BKE_type_conversions.hh"
 
+#include "BLI_hash.hh"
 #include "BLI_listbase.hh"
 #include "BLI_math_vector_c.hh"
 #include "BLI_stack.hh"
@@ -2532,6 +2533,37 @@ class ShaderNodesInliner {
     return true;
   }
 
+  uint64_t node_deduplication_hash(Map<bNode *, bNode *> &replacement, const bNode &node)
+  {
+    uint64_t hash = get_default_hash(
+        bke::node_hash_shallow(node), node.input_sockets().size(), node.output_sockets().size());
+    Vector<std::pair<const bNode *, int>> sources;
+    for (const bNodeSocket *input : node.input_sockets()) {
+      hash = get_default_hash(hash, input->is_available());
+      if (!input->is_available()) {
+        continue;
+      }
+      sources.clear();
+      this->collect_input_sources(replacement, *input, sources);
+      hash = get_default_hash(hash, sources.size());
+      if (sources.is_empty()) {
+        hash = get_default_hash(hash, bke::socket_default_value_hash(*input));
+      }
+      else {
+        for (const auto &source : sources) {
+          hash = get_default_hash(hash, source);
+        }
+      }
+    }
+    for (const bNodeSocket *output : node.output_sockets()) {
+      hash = get_default_hash(hash, output->is_available());
+      if (output->is_available()) {
+        hash = get_default_hash(hash, bke::socket_default_value_hash(*output));
+      }
+    }
+    return hash;
+  }
+
   void deduplicate_nodes()
   {
     dst_tree_.ensure_topology_cache();
@@ -2550,8 +2582,8 @@ class ShaderNodesInliner {
 
     /* Maps a merged node to the equivalent node it was merged into. */
     Map<bNode *, bNode *> replacement;
-    /* Candidate nodes that other nodes may still be merged into, grouped by node type. */
-    Map<const bke::bNodeType *, Vector<bNode *>> candidates_by_type;
+    /* Candidate nodes that other nodes may still be merged into, grouped by node hash. */
+    Map<uint64_t, Vector<bNode *>> candidates_by_hash;
 
     for (bNode *node : dst_tree_.toposort_left_to_right()) {
       if (excluded_nodes.contains(node) || node->is_muted()) {
@@ -2570,7 +2602,8 @@ class ShaderNodesInliner {
         continue;
       }
 
-      Vector<bNode *> &candidates = candidates_by_type.lookup_or_add_default(node->typeinfo);
+      const uint64_t hash = this->node_deduplication_hash(replacement, *node);
+      Vector<bNode *> &candidates = candidates_by_hash.lookup_or_add_default(hash);
       bNode *merge_candidate = nullptr;
       for (bNode *other : candidates) {
         if (nodes_can_be_merged(replacement, *node, *other)) {

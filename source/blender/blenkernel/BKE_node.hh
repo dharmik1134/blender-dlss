@@ -1048,8 +1048,9 @@ void socket_value_copy_content(eNodeSocketDatatype type,
                                const void *src,
                                bool do_id_user);
 
-/** Compare equality of two socket values. */
+/** Compare equality of two socket values & compute hash. */
 bool socket_default_value_compare(const bNodeSocket &sock_a, const bNodeSocket &sock_b);
+uint64_t socket_default_value_hash(const bNodeSocket &socket);
 
 void socket_value_id_user_increment(eNodeSocketDatatype type, void *data);
 void socket_value_id_user_decrement(eNodeSocketDatatype type, void *data);
@@ -1166,11 +1167,25 @@ void node_position_propagate(bNode &node);
 bool node_storage_compare(const bNode &node_a, const bNode &node_b);
 
 /**
+ * Compute a hash of the node's storage contents.
+ *
+ * \return A hash value representing the storage contents.
+ */
+uint64_t node_storage_hash(const bNode &node);
+
+/**
  * Shallow comparison of two nodes for equality. Inputs and outputs are not compared.
  *
  * \return true if the node contents are considered equal, false otherwise.
  */
 bool node_compare_shallow(const bNode &node_a, const bNode &node_b);
+
+/**
+ * Compute a hash of the node's shallow contents (excluding inputs and outputs).
+ *
+ * \return A hash value representing the shallow contents.
+ */
+uint64_t node_hash_shallow(const bNode &node);
 
 /**
  * \note Recursive.
