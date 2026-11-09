@@ -211,10 +211,10 @@ static void node_geo_exec(GeoNodeExecParams params)
   const Array<StringRef> out_attribute_name_refs = out_attribute_names.as_span();
 
   const auto capture_on = [&](GeometryComponent &component) {
-    const Vector<bool> captured_on_gpu =
+    const Array<bool> captured_on_gpu =
         allow_gpu ? gpu_field::try_capture_fields_on_gpu(
                         component, out_attribute_name_refs, domain, selection, fields) :
-                    Vector<bool>(fields.size(), false);
+                    Array<bool>(fields.size(), false);
     Vector<StringRef> cpu_names;
     Vector<GField> cpu_fields;
     for (const int i : fields.index_range()) {

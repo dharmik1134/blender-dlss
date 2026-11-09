@@ -1204,13 +1204,13 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
   return bke::GList(type, std::move(gpu_data), domain_size);
 }
 
-Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
-                                       const Span<StringRef> names,
-                                       const bke::AttrDomain domain,
-                                       const fn::Field<bool> &selection,
-                                       const Span<fn::GField> fields)
+Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
+                                      const Span<StringRef> names,
+                                      const bke::AttrDomain domain,
+                                      const fn::Field<bool> &selection,
+                                      const Span<fn::GField> fields)
 {
-  Vector<bool> captured(fields.size(), false);
+  Array<bool> captured(fields.size(), false);
   CLOG_DEBUG(&LOG, "Trying to capture %d fields on the GPU", int(fields.size()));
   if (!ELEM(GPU_backend_get_type(), GPU_BACKEND_METAL, GPU_BACKEND_VULKAN)) {
     /* Only these backends support the GPU-backed GList readback contract. */

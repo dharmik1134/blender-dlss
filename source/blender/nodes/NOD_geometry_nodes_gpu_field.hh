@@ -16,9 +16,9 @@
 
 #pragma once
 
+#include "BLI_array.hh"
 #include "BLI_span.hh"
 #include "BLI_string_ref.hh"
-#include "BLI_vector.hh"
 
 namespace blender {
 namespace bke {
@@ -49,10 +49,10 @@ void free_gpu_resources();
  * captured on the CPU. Only anonymous attributes on meshes, point clouds and curves are supported,
  * and the selection must be constant true.
  */
-Vector<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
-                                       Span<StringRef> names,
-                                       bke::AttrDomain domain,
-                                       const fn::Field<bool> &selection,
-                                       Span<fn::GField> fields);
+Array<bool> try_capture_fields_on_gpu(bke::GeometryComponent &component,
+                                      Span<StringRef> names,
+                                      bke::AttrDomain domain,
+                                      const fn::Field<bool> &selection,
+                                      Span<fn::GField> fields);
 
 }  // namespace blender::nodes::gpu_field
