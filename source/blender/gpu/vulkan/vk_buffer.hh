@@ -68,9 +68,7 @@ class VKBuffer : public NonCopyable {
   /**
    * Read the buffer (synchronously).
    */
-  void read(VKContext &context, void *data) const;
-  /** Checked synchronous read, including device-write to host-read synchronization. */
-  bool read_checked(VKContext &context, void *data) const;
+  bool read(VKContext &context, void *data) const;
 
   /**
    * Start a async read-back.

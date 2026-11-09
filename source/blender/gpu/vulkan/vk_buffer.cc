@@ -202,21 +202,7 @@ void VKBuffer::read_async(VKContext &context, void *data)
   memcpy(data, mapped_memory_, size_in_bytes_);
 }
 
-void VKBuffer::read(VKContext &context, void *data) const
-{
-
-  BLI_assert_msg(is_mapped(), "Cannot read a non-mapped buffer.");
-  BLI_assert(async_timeline_ == 0);
-  context.rendering_end();
-  context.render_graph().add_node(render_graph::VKSynchronizeReadbackNode::CreateInfo{resource()});
-  context.flush_render_graph(RenderGraphFlushFlags::SUBMIT |
-                             RenderGraphFlushFlags::WAIT_FOR_COMPLETION |
-                             RenderGraphFlushFlags::RENEW_RENDER_GRAPH);
-  invalidate_mapped_memory();
-  memcpy(data, mapped_memory_, size_in_bytes_);
-}
-
-bool VKBuffer::read_checked(VKContext &context, void *data) const
+bool VKBuffer::read(VKContext &context, void *data) const
 {
   if (data == nullptr || !is_allocated() || !is_mapped() || async_timeline_ != 0) {
     return false;

@@ -924,9 +924,7 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
 
   const GPUVertFormat format = GPU_vertformat_from_attribute("value", type_info.vert_attr_type);
   gpu::VertBufPtr output(GPU_vertbuf_create_on_device(format, domain_size));
-  if (GPU_backend_get_type() == GPU_BACKEND_VULKAN &&
-      !GPU_vertbuf_upload_checked(output.get(), nullptr))
-  {
+  if (GPU_backend_get_type() == GPU_BACKEND_VULKAN && !GPU_vertbuf_use(output.get())) {
     CLOG_DEBUG(&LOG, "Output allocation failed, evaluating on the CPU");
     return std::nullopt;
   }
@@ -941,8 +939,12 @@ static std::optional<bke::GList> evaluate_field_on_gpu(const bke::GeometryCompon
       }
       const GPUVertFormat input_format = GPU_vertformat_from_attribute(
           "value", input.type_info.vert_attr_type);
-      vulkan_inputs[i].reset(GPU_vertbuf_create_on_device(input_format, input.cpu_values->size()));
-      if (!GPU_vertbuf_upload_checked(vulkan_inputs[i].get(), input.cpu_values->data())) {
+      const GArray<> &values = *input.cpu_values;
+      vulkan_inputs[i].reset(GPU_vertbuf_create_on_device(input_format, values.size()));
+      if (!GPU_vertbuf_use(vulkan_inputs[i].get()) ||
+          !GPU_vertbuf_update_sub(
+              vulkan_inputs[i].get(), 0, values.size() * values.type().size, values.data()))
+      {
         CLOG_DEBUG(&LOG, "Input upload failed, evaluating on the CPU");
         return std::nullopt;
       }

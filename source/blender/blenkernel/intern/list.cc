@@ -150,8 +150,8 @@ const GList::ArrayData *GList::GPUArrayOwner::cached_cpu_array() const
 /** Read the values of a buffer that is stored as described by #GList::GPUArrayOwner. */
 static bool read_gpu_values(const gpu::VertBuf &buffer, const GMutableSpan r_values)
 {
-  /* OpenGL still maps the currently bound array buffer instead of this one. Vulkan must
-   * use checked readback, so failed transfers never populate the CPU cache. */
+  /* OpenGL still maps the currently bound array buffer instead of this one. Failed transfers must
+   * never populate the CPU cache. */
   if (!ELEM(GPU_backend_get_type(), GPU_BACKEND_METAL, GPU_BACKEND_VULKAN)) {
     CLOG_FATAL(&LOG,
                "Reading list values from the GPU is not supported by the %s backend",
@@ -172,13 +172,8 @@ static bool read_gpu_values(const gpu::VertBuf &buffer, const GMutableSpan r_val
     CLOG_FATAL(&LOG, "No GPU context available to read list values from the GPU");
     return false;
   }
-  if (GPU_backend_get_type() == GPU_BACKEND_VULKAN) {
-    if (!GPU_vertbuf_read_checked(&buffer, r_values.data())) {
-      return false;
-    }
-  }
-  else {
-    GPU_vertbuf_read(&buffer, r_values.data());
+  if (!GPU_vertbuf_read(&buffer, r_values.data())) {
+    return false;
   }
   CLOG_DEBUG(&LOG,
              "Read %d %s values from the GPU",
