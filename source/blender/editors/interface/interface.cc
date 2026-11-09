@@ -1204,6 +1204,9 @@ static bool but_update_from_old_block(Block *block,
     }
 
     but->flag = (but->flag & ~flag_copy) | (oldbut->flag & flag_copy);
+    if((oldbut->flag & BUT_DRAG_MULTI) && (oldbut->flag & BUT_DRIVEN)) {
+      but->drawstr = oldbut->drawstr;
+    }
   }
 
   return found_active;

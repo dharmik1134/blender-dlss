@@ -1445,9 +1445,11 @@ static void apply_but_NUM(bContext *C, Button *but, HandleButtonData *data)
   }
 
   button_update_edited(but);
-  if (!button_anim_check_if_driven(but)) {
-    apply_but_func(C, but);
-  }
+  // if (!button_anim_check_if_driven(but)) {
+    // apply_but_func(C, but);
+  // }
+
+  apply_but_func(C, but);
 
   data->retval = but->retval;
   data->applied = true;
