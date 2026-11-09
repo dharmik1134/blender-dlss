@@ -350,6 +350,16 @@ static const bNodeTree *get_asset_or_local_node_group(const bContext &C,
           if (!asset) {
             return nullptr;
           }
+          if (asset->is_online_only()) {
+            if (reports) {
+              BKE_reportf(reports,
+                          RPT_ERROR,
+                          "Node tool '%s' needs downloading before it can be used (check context "
+                          "menu)",
+                          asset->get_name().c_str());
+            }
+            return nullptr;
+          }
           return id_cast<const bNodeTree *>(asset::asset_local_id_ensure_imported(bmain, *asset));
         }
         else {
