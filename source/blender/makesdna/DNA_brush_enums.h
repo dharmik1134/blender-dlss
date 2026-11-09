@@ -61,6 +61,9 @@ enum eGPDbrush_Flag : int {
   GP_BRUSH_FILL_INTERNAL_GAPS = (1 << 22),
   /* Create a cyclic stroke. */
   GP_BRUSH_USE_CYCLIC_STROKE = (1 << 23),
+  /* Post process union the newly drawn stroke with any others that have the same material or
+     vertex color. */
+  GP_BRUSH_AUTOUNION = (1 << 24),
 };
 ENUM_OPERATORS(eGPDbrush_Flag)
 

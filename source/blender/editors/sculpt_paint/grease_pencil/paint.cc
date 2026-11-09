@@ -1516,9 +1516,9 @@ static int trim_end_points(bke::greasepencil::Drawing &drawing,
 
 static void deselect_stroke(Scene *scene,
                             bke::greasepencil::Drawing &drawing,
-                            const int active_curve)
+                            const IndexRange active_curves)
 {
-  const IndexRange points = drawing.strokes().points_by_curve()[active_curve];
+  const IndexRange points = drawing.strokes().points_by_curve()[active_curves];
 
   bke::CurvesGeometry &curves = drawing.strokes_for_write();
   const bke::AttrDomain selection_domain = ED_grease_pencil_edit_selection_domain_get(
@@ -1531,8 +1531,7 @@ static void deselect_stroke(Scene *scene,
         curves, selection_domain, bke::AttrType::Bool, selection_attribute_name);
 
     if (selection_domain == bke::AttrDomain::Curve) {
-      ed::curves::fill_selection_false(
-          selection.span.slice(IndexRange::from_single(active_curve)));
+      ed::curves::fill_selection_false(selection.span.slice(active_curves));
     }
     else if (selection_domain == bke::AttrDomain::Point) {
       ed::curves::fill_selection_false(selection.span.slice(points));
@@ -1700,6 +1699,81 @@ static void convert_stroke_type(bke::greasepencil::Drawing &drawing,
   }
 }
 
+static void auto_union_fill(bke::greasepencil::Drawing &drawing,
+                            Object &object,
+                            bke::greasepencil::Layer &active_layer,
+                            const ARegion *region,
+                            RegionView3D *rv3d,
+                            const int active_curve)
+{
+  using namespace ed::greasepencil;
+
+  bke::CurvesGeometry &curves = drawing.strokes_for_write();
+
+  GreasePencil &grease_pencil = *id_cast<GreasePencil *>(object.data);
+  const int layer_index = *grease_pencil.get_layer_index(active_layer);
+
+  const float4x4 layer_to_world = active_layer.to_world_space(object);
+  const float4x4 projection = ED_view3d_ob_project_mat_get_from_obmat(rv3d, layer_to_world);
+
+  IndexMaskMemory memory;
+  const IndexMask strokes = ed::greasepencil::retrieve_editable_strokes(
+      object, drawing, layer_index, memory);
+  if (strokes.is_empty()) {
+    return;
+  }
+
+  boolean::CurveBooleanOpParameters op_params;
+  op_params.boolean_mode = boolean::Operation::Union;
+  op_params.fill_rule = boolean::FillRule::OddEven;
+  op_params.keep_caps = true;
+  op_params.skip_clipping_attributes = false;
+  op_params.separate_islands = false;
+  op_params.self_intersect = false;
+
+  const VArray<int> fill_ids = *curves.attributes().lookup<int>("fill_id", bke::AttrDomain::Curve);
+  const VArray<int> materials = *curves.attributes().lookup<int>("material_index",
+                                                                 bke::AttrDomain::Curve);
+  const VArray<ColorGeometry4f> fill_colors = drawing.fill_colors();
+
+  const int material_index = materials[active_curve];
+  const ColorGeometry4f fill_color = fill_colors[active_curve];
+
+  const IndexMask same_color_curve = IndexMask::from_predicate(
+      strokes, memory, [&](const int curve_i) {
+        if (fill_ids[curve_i] == 0) {
+          return false;
+        }
+
+        if (materials[curve_i] != material_index) {
+          return false;
+        }
+
+        if (math::distance(float4(fill_color), float4(fill_colors[curve_i])) > 0.01f) {
+          return false;
+        }
+
+        return true;
+      });
+
+  auto project_fn = [&](const float3 &position) {
+    return ED_view3d_project_float_v2_m4(region, position, projection);
+  };
+
+  const bke::greasepencil::ShapeData shapes_data = bke::greasepencil::shapes_from_fill_ids(
+      fill_ids, curves.curves_num());
+
+  const GroupedSpan<int> shapes = shapes_data.shapes();
+  const IndexMask editable_shapes = bke::greasepencil::curves_mask_to_shapes(
+      same_color_curve, shapes, memory);
+
+  const IndexMask clipping_shapes = IndexRange::from_single(editable_shapes.last());
+
+  const boolean::CurveBooleanResult result = boolean::curve_boolean(
+      op_params, curves, project_fn, shapes, editable_shapes, clipping_shapes);
+  curves = result.curves;
+}
+
 void PaintOperation::on_stroke_done(const bContext &C)
 {
   using namespace blender::bke;
@@ -1726,6 +1800,8 @@ void PaintOperation::on_stroke_done(const bContext &C)
                                      drawing.strokes().curves_range().last();
   const offset_indices::OffsetIndices<int> points_by_curve = drawing.strokes().points_by_curve();
   const IndexRange points = points_by_curve[active_curve];
+
+  IndexRange active_curves = IndexRange::from_single(active_curve);
 
   /* Write the screen space positions of the new stroke as a temporary attribute, so all the
    * changes in topology with the operations below get propagated correctly. */
@@ -1785,20 +1861,26 @@ void PaintOperation::on_stroke_done(const bContext &C)
       convert_stroke_type(
           drawing, active_curve, settings->conversion_threshold, settings->curve_type);
     }
+    if ((settings->flag & GP_BRUSH_AUTOUNION) != 0) {
+      auto_union_fill(drawing, *object_, active_layer, region, rv3d, active_curve);
+
+      active_curves = IndexRange::from_single(drawing.strokes().curves_range().last());
+    }
   }
 
   /* Set the selection of the newly drawn stroke to false. */
-  deselect_stroke(scene_, drawing, active_curve);
+  deselect_stroke(scene_, drawing, active_curves);
 
   /* Remove the temporary attribute. */
   attributes.remove(".draw_tool_screen_space_positions");
 
-  drawing.set_texture_matrices({texture_space_}, IndexRange::from_single(active_curve));
+  Array<float4x2> texture_spaces(active_curves.size(), texture_space_);
+  drawing.set_texture_matrices(texture_spaces, active_curves);
 
   if (do_automerge_endpoints) {
     constexpr float merge_distance = 20.0f;
     const float4x4 layer_to_world = active_layer.to_world_space(*object_);
-    const IndexMask selection = IndexRange::from_single(active_curve);
+    const IndexMask selection = active_curves;
     drawing.strokes_for_write() = ed::greasepencil::curves_merge_endpoints_by_distance(
         *region, drawing.strokes(), layer_to_world, merge_distance, selection, {});
   }
