@@ -114,10 +114,13 @@ void AccelerationStructureModule::end_sync()
     switch (GPU_vertbuf_get_format(normals)->attrs[0].type.format) {
       case gpu::VertAttrType::SNORM_10_10_10_2:
         info.normal_format = NORMAL_FORMAT_SNORM_10_10_10_2;
+        break;
       case gpu::VertAttrType::SNORM_16_16_16_16:
         info.normal_format = NORMAL_FORMAT_SNORM_16_16_16_16;
+        break;
       case gpu::VertAttrType::SFLOAT_32_32_32:
         info.normal_format = NORMAL_FORMAT_SFLOAT_32_32_32;
+        break;
       default:
         BLI_assert_unreachable();
     }
