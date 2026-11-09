@@ -2057,7 +2057,7 @@ template<typename UIDataType, typename IDPType> static void copy_default_array(I
   UIDataType *ui_data = reinterpret_cast<UIDataType *>(prop->ui_data);
   IDPType *old_array = ui_data->default_array;
   const int old_len = ui_data->default_array_len;
-  const int copy_indices = std::min(old_len, ui_data->default_array_len);
+  const int copy_indices = std::min(old_len, prop->len);
 
   ui_data->default_array_len = prop->len;
   ui_data->default_array = MEM_new_array_zeroed<IDPType>(size_t(prop->len), __func__);
