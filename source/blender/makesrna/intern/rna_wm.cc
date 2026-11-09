@@ -6,7 +6,10 @@
  * \ingroup RNA
  */
 
+#include <algorithm>
+#include <array>
 #include <cstdlib>
+#include <iterator>
 
 #include "DNA_scene_types.h"
 #include "DNA_windowmanager_types.h"
@@ -224,7 +227,7 @@ const EnumPropertyItem rna_enum_wm_job_type_items[] = {
 
 const EnumPropertyItem rna_enum_event_type_items[] = {
     /* - Note we abuse 'tooltip' message here to store a 'compact' form of some (too) long names.
-     * - Intentionally excluded: #CAPSLOCKKEY, #UNKNOWNKEY.
+     * - Intentionally excluded: #CAPSLOCKKEY, #UNKNOWNKEY, see #event_type_internal_items.
      */
     {0, "NONE", 0, "", ""},
     {LEFTMOUSE, "LEFTMOUSE", 0, "Left Mouse", "LMB"},
@@ -1174,6 +1177,33 @@ static void rna_wmKeyMapItem_keymodifier_set(PointerRNA *ptr, int value)
   else {
     kmi->keymodifier = 0;
   }
+}
+
+/** Event types that Python can read but key-maps can't use. */
+static const EnumPropertyItem event_type_internal_items[] = {
+    {EVT_UNKNOWNKEY, "UNKNOWN_KEY", 0, "Unknown Key", ""},
+    {EVT_CAPSLOCKKEY, "CAPS_LOCK", 0, "Caps Lock", ""},
+    /* Sent to modal handlers while a gizmo is dragged. */
+    {EVT_GIZMO_UPDATE, "GIZMO_UPDATE", 0, "Gizmo Update", ""},
+};
+
+static const EnumPropertyItem *rna_Event_type_itemf(bContext * /*C*/,
+                                                    PointerRNA * /*ptr*/,
+                                                    PropertyRNA * /*prop*/,
+                                                    bool * /*r_free*/)
+{
+  /* The shared items, the internal ones, then the terminator. */
+  static const auto items = [] {
+    std::array<EnumPropertyItem,
+               std::size(rna_enum_event_type_items) + std::size(event_type_internal_items)>
+        result{};
+    auto end = std::copy(std::begin(rna_enum_event_type_items),
+                         std::end(rna_enum_event_type_items) - 1,
+                         result.begin());
+    std::copy(std::begin(event_type_internal_items), std::end(event_type_internal_items), end);
+    return result;
+  }();
+  return items.data();
 }
 
 static const EnumPropertyItem *rna_KeyMapItem_type_itemf(bContext * /*C*/,
@@ -2528,6 +2558,8 @@ static void rna_def_event(BlenderRNA *brna)
   prop = RNA_def_property(srna, "type", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "type");
   RNA_def_property_enum_items(prop, rna_enum_event_type_items);
+  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Event_type_itemf");
+  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
   RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_property_ui_text(prop, "Type", "");
@@ -2535,6 +2567,8 @@ static void rna_def_event(BlenderRNA *brna)
   prop = RNA_def_property(srna, "type_prev", PROP_ENUM, PROP_NONE);
   RNA_def_property_enum_sdna(prop, nullptr, "prev_type");
   RNA_def_property_enum_items(prop, rna_enum_event_type_items);
+  RNA_def_property_enum_funcs(prop, nullptr, nullptr, "rna_Event_type_itemf");
+  RNA_def_property_flag(prop, PROP_ENUM_NO_CONTEXT);
   RNA_def_property_translation_context(prop, BLT_I18NCONTEXT_UI_EVENTS);
   RNA_def_property_clear_flag(prop, PROP_EDITABLE);
   RNA_def_property_ui_text(prop, "Previous Type", "");
