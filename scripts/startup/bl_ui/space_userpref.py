@@ -18,6 +18,32 @@ from bpy.app.translations import (
 from bl_ui.utils import PresetPanel
 
 
+def draw_backdrop_blur_props(layout, blur, prefix="", show_toggle=True):
+    """Draw backdrop blur options. `prefix` is "blur_" for widget styles, "" for ThemeBlur."""
+    p = prefix
+    if show_toggle:
+        layout.prop(blur, "show_blur", text="Backdrop Blur")
+    col = layout.column(align=True)
+    col.active = blur.show_blur
+    col.prop(blur, "blur_type", text="Type")
+    col.separator()
+    col.prop(blur, p + "radius", text="Radius")
+    col.prop(blur, p + "saturation", text="Saturation")
+    col.prop(blur, p + "contrast", text="Contrast")
+    col.prop(blur, p + "brightness", text="Brightness")
+    col.prop(blur, p + "dispersion", text="Dispersion")
+    col.prop(blur, p + "noise", text="Noise")
+
+    sub = col.column(align=True)
+    sub.active = blur.show_blur and blur.blur_type == 'LIQUID_GLASS'
+    sub.separator()
+    sub.prop(blur, "glass_refraction", text="Lens Depth")
+    sub.prop(blur, "glass_curve", text="Lens Strength")
+    sub.prop(blur, "glass_aberration", text="Chromatic Aberration")
+    sub.prop(blur, "glass_highlight", text="Highlight")
+    sub.prop(blur, "glass_edge", text="Rim Width")
+
+
 # -----------------------------------------------------------------------------
 # Main Header
 
@@ -1218,30 +1244,8 @@ class PreferenceThemeWidgetBlurPanel:
     def draw(self, context):
         ui = context.preferences.themes[0].user_interface
         widget_style = getattr(ui, self.wcol)
-        layout = self.layout
-
-        layout.use_property_split = True
-
-        col = layout.column(align=True)
-        col.active = widget_style.show_blur
-        col.prop(widget_style, "blur_type", text="Type") # TODO(Tri): Make this header & the options as children? Not necessary?
-        col.separator()
-
-        col.prop(widget_style, "blur_radius", text="Radius")
-        col.prop(widget_style, "blur_saturation", text="Saturation")
-        col.prop(widget_style, "blur_brightness", text="Brightness")
-        col.prop(widget_style, "blur_contrast", text="Contrast")
-        col.prop(widget_style, "blur_dispersion", text="Dispersion")
-        col.prop(widget_style, "blur_noise", text="Noise") # TODO(Tri): Disable on Liq or repurpose?
-
-        sub = col.column(align=True)
-        sub.active = widget_style.show_blur and widget_style.blur_type == 'LIQUID_GLASS'
-        sub.separator()
-        sub.prop(widget_style, "glass_refraction", text="Lens Depth")
-        sub.prop(widget_style, "glass_curve", text="Lens Strength")
-        sub.prop(widget_style, "glass_aberration", text="Chromatic Aberration")
-        sub.prop(widget_style, "glass_highlight", text="Highlight")
-        sub.prop(widget_style, "glass_edge", text="Rim Width")
+        self.layout.use_property_split = True
+        draw_backdrop_blur_props(self.layout, widget_style, "blur_", show_toggle=False)
 
     def draw_header(self, context):
         ui = context.preferences.themes[0].user_interface
@@ -1278,26 +1282,7 @@ class USERPREF_PT_theme_interface_panel(ThemePanel, CenterAlignMixIn, Panel):
         col.prop(ui, "panel_outline", text="Outline")
         col.prop(ui, "panel_roundness", text="Roundness")
 
-# TODO(Tri): Modularize blur options...
-        blur = ui.panel_blur
-        col.separator()
-        col.prop(blur, "show_blur", text="Backdrop Blur")
-        sub = col.column(align=True)
-        sub.active = blur.show_blur
-        sub.prop(blur, "blur_type", text="Type")
-        sub.prop(blur, "radius", text="Radius")
-        sub.prop(blur, "saturation", text="Saturation")
-        sub.prop(blur, "contrast", text="Contrast")
-        sub.prop(blur, "brightness", text="Brightness")
-        sub.prop(blur, "dispersion", text="Dispersion")
-
-        glass = sub.column(align=True)
-        glass.active = blur.show_blur and blur.blur_type == 'LIQUID_GLASS'
-        glass.prop(blur, "glass_refraction", text="Lens Depth")
-        glass.prop(blur, "glass_curve", text="Lens Strength")
-        glass.prop(blur, "glass_aberration", text="Chromatic Aberration")
-        glass.prop(blur, "glass_highlight", text="Highlight")
-        glass.prop(blur, "glass_edge", text="Rim Width")
+        draw_backdrop_blur_props(col, ui.panel_blur)
 
 
 class USERPREF_PT_theme_interface_state(ThemePanel, CenterAlignMixIn, Panel):
@@ -1424,28 +1409,7 @@ class USERPREF_PT_theme_interface_gizmos(ThemePanel, CenterAlignMixIn, Panel):
         col = flow.column()
         col.prop(ui, "gizmo_view_align", text="View Align")
 
-# TODO(Tri): Modularize blur options...
-        blur = ui.navigate_blur
-        col.separator()
-        col.prop(blur, "show_blur", text="Backdrop Blur")
-        sub = col.column(align=True)
-        sub.active = blur.show_blur
-        sub.prop(blur, "blur_type", text="Type")
-        sub.prop(blur, "radius", text="Radius")
-        sub.prop(blur, "saturation", text="Saturation")
-        sub.prop(blur, "contrast", text="Contrast")
-        sub.prop(blur, "brightness", text="Brightness")
-        sub.prop(blur, "dispersion", text="Dispersion")
-        sub.prop(blur, "noise", text="Noise")
-
-        glass = col.column(align=True)
-        glass.active = blur.show_blur and blur.blur_type == 'LIQUID_GLASS'
-        glass.separator()
-        glass.prop(blur, "glass_refraction", text="Lens Depth")
-        glass.prop(blur, "glass_curve", text="Lens Strength")
-        glass.prop(blur, "glass_aberration", text="Chromatic Aberration")
-        glass.prop(blur, "glass_highlight", text="Highlight")
-        glass.prop(blur, "glass_edge", text="Rim Width")
+        draw_backdrop_blur_props(col, ui.navigate_blur)
 
 
 class USERPREF_PT_theme_interface_icons(ThemePanel, CenterAlignMixIn, Panel):
