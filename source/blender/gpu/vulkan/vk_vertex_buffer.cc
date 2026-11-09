@@ -78,7 +78,9 @@ void VKVertexBuffer::wrap_handle(uint64_t /*handle*/)
 
 bool VKVertexBuffer::update_sub(uint start_offset, uint data_size_in_bytes, const void *data)
 {
-  if (!buffer_.is_allocated() || start_offset > buffer_.size_in_bytes() ||
+  /* A device buffer of a different size is replaced by the next upload. */
+  if (!buffer_.is_allocated() || buffer_.size_in_bytes() != this->size_alloc_get() ||
+      start_offset > buffer_.size_in_bytes() ||
       data_size_in_bytes > buffer_.size_in_bytes() - start_offset)
   {
     return false;
@@ -221,6 +223,13 @@ bool VKVertexBuffer::upload_data_via_staging_buffer(VKContext &context)
 
 bool VKVertexBuffer::upload_data()
 {
+  if (buffer_.is_allocated() && buffer_.size_in_bytes() != this->size_alloc_get()) {
+    /* The vertex buffer was reallocated with a different size. Release the device buffer, it
+     * (and its view) is destroyed once submitted work no longer uses it. */
+    buffer_.free();
+    vk_buffer_view_ = VK_NULL_HANDLE;
+    data_uploaded_ = false;
+  }
   if (!buffer_.is_allocated()) {
     allocate();
     /* If allocation fails, don't upload. */
@@ -228,9 +237,6 @@ bool VKVertexBuffer::upload_data()
       CLOG_ERROR(&LOG, "Unable to allocate vertex buffer. Most likely an out of memory issue.");
       return false;
     }
-  }
-  if (buffer_.size_in_bytes() != this->size_alloc_get()) {
-    return false;
   }
 
   if (!ELEM(usage_, GPU_USAGE_STATIC, GPU_USAGE_STREAM, GPU_USAGE_DYNAMIC)) {
