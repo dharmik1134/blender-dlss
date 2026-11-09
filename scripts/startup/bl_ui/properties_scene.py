@@ -77,7 +77,7 @@ class SCENE_PT_scene_dynamic_override(SceneButtonsPanel, Panel):
 
         layout.template_ID(scene, "dynamic_override", new="dynamic_override.new")
 
-        layout.template_dynamic_override_tree_simple(layout)
+        layout.template_dynamic_override_tree(layout)
 
 
 class SCENE_PT_unit(SceneButtonsPanel, Panel):

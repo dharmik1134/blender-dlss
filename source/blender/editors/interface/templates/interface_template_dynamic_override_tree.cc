@@ -701,29 +701,6 @@ void template_dynamic_override_tree(Layout *layout, bContext *C, Layout *context
   AbstractTreeView *tree_view = block_add_view(
       *block,
       "Dynamic Override Tree View",
-      std::make_unique<dynoverride::DynamicOverrideTreeView>(
-          *context_layout, *dynoverride, false));
-  tree_view->set_context_menu_title("Dynamic Override");
-  tree_view->set_default_rows(12);
-
-  TreeViewBuilder::build_tree_view(*C, *tree_view, *layout);
-
-  dynoverride::rule_buttons(*context_layout, *dynoverride);
-}
-
-void template_dynamic_override_tree_simple(Layout *layout, bContext *C, Layout *context_layout)
-{
-  DynamicOverride *dynoverride = CTX_data_dynamic_override(C);
-
-  if (!dynoverride) {
-    return;
-  }
-
-  Block *block = layout->block();
-
-  AbstractTreeView *tree_view = block_add_view(
-      *block,
-      "Dynamic Override Tree View",
       std::make_unique<dynoverride::DynamicOverrideTreeView>(*context_layout, *dynoverride, true));
   tree_view->set_context_menu_title("Dynamic Override");
   tree_view->set_default_rows(12);
