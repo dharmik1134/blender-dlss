@@ -663,11 +663,11 @@ static MutableSpan<float3> mesh_wrapper_vert_coords_ensure_for_write(Mesh *mesh)
 {
   switch (mesh->runtime->wrapper_type) {
     case ME_WRAPPER_TYPE_BMESH:
-      if (mesh->runtime->edit_data->vert_positions.is_empty()) {
-        mesh->runtime->edit_data->vert_positions = BM_mesh_vert_coords_alloc(
+      if (mesh->runtime->bmesh_wrapper_data->vert_positions.is_empty()) {
+        mesh->runtime->bmesh_wrapper_data->vert_positions = BM_mesh_vert_coords_alloc(
             BKE_editmesh_bmesh_get(mesh));
       }
-      return mesh->runtime->edit_data->vert_positions;
+      return mesh->runtime->bmesh_wrapper_data->vert_positions;
     case ME_WRAPPER_TYPE_MDATA:
     case ME_WRAPPER_TYPE_SUBD:
       return mesh->vert_positions_for_write();
@@ -707,7 +707,7 @@ static GeometryComponentPtr cage_mesh_or_fallback(Object &ob,
      * Otherwise crazy-space calculation crashes, see: #160540. */
     const BMesh *bm = BKE_editmesh_bmesh_get(&mesh_input);
     if (bm->totvert) {
-      mesh_cage->runtime->edit_data->vert_positions = BM_mesh_vert_coords_alloc(bm);
+      mesh_cage->runtime->bmesh_wrapper_data->vert_positions = BM_mesh_vert_coords_alloc(bm);
     }
     return GeometryComponentPtr(new MeshComponent(mesh_cage));
   }
@@ -720,8 +720,7 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
                                             const CustomData_MeshMasks &dataMask)
 {
   const Mesh &mesh_input = *id_cast<const Mesh *>(ob.data);
-  const BMEditMesh &em_input = *mesh_input.runtime->edit_mesh;
-  BMesh *bm = BKE_editmesh_bmesh_get_for_write(&ob);
+  BMesh *bm = const_cast<BMesh *>(BKE_editmesh_bmesh_get(&mesh_input));
 
   /* Mesh with constructive modifiers but no deformation applied. Tracked
    * along with final mesh if undeformed / orco coordinates are requested
@@ -804,7 +803,7 @@ static GeometrySet editbmesh_calc_modifiers(Depsgraph &depsgraph,
       if (Mesh *mesh = geometry_set.get_mesh_for_write()) {
         if (mti->deform_verts_EM) {
           BKE_modifier_deform_vertsEM(
-              md, &mectx, &em_input, mesh, mesh_wrapper_vert_coords_ensure_for_write(mesh));
+              md, &mectx, mesh, mesh_wrapper_vert_coords_ensure_for_write(mesh));
           BKE_mesh_wrapper_tag_positions_changed(mesh);
         }
         else {
@@ -1068,7 +1067,7 @@ const Mesh *mesh_get_eval_deform(Depsgraph *depsgraph,
                                  Object *ob,
                                  const CustomData_MeshMasks *dataMask)
 {
-  BMEditMesh *em = (id_cast<Mesh *>(ob->data))->runtime->edit_mesh.get();
+  EditMesh *em = (id_cast<Mesh *>(ob->data))->runtime->edit_mesh.get();
   if (em != nullptr) {
     /* There is no such a concept as deformed mesh in edit mode.
      * Explicitly disallow this request so that the evaluated result is not modified with evaluated
