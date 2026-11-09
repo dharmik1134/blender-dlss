@@ -683,6 +683,9 @@ class IDPGroupSerializer : public IDPropertySerializer {
       }
       const DictionaryValue *subobject = element->as_dictionary_value();
       IDProperty *subproperty = idprop_from_value(*subobject);
+      if (subproperty == nullptr) {
+        continue;
+      }
       IDP_AddToGroup(result.get(), subproperty);
     }
 
