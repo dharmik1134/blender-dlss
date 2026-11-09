@@ -63,12 +63,12 @@ class VKBuffer : public NonCopyable {
    * transferred to the render graph and should have been allocated using guarded alloc.
    */
   void update_render_graph(VKContext &context, void *data) const;
-  void flush() const;
+  bool flush() const;
 
   /**
    * Read the buffer (synchronously).
    */
-  void read(VKContext &context, void *data) const;
+  bool read(VKContext &context, void *data) const;
 
   /**
    * Start a async read-back.
@@ -147,7 +147,7 @@ class VKBuffer : public NonCopyable {
    * Invalidates the mapped memory after writing to it on the device. Only has an effect if the
    * memory is not host coherent.
    */
-  void invalidate_mapped_memory() const;
+  bool invalidate_mapped_memory() const;
 
  private:
   /** Check if this buffer is mapped. */

@@ -36,13 +36,13 @@ class GLVertBuf : public VertBuf {
  public:
   void bind();
 
-  void update_sub(uint start, uint len, const void *data) override;
+  bool update_sub(uint start, uint len, const void *data) override;
   void copy_sub(VertBuf &source_buf,
                 uint source_first_vertex,
                 uint dest_first_vertex,
                 uint vertex_len) override;
 
-  void read(void *data) const override;
+  bool read(void *data) const override;
 
   void wrap_handle(uint64_t handle) override;
 
@@ -50,7 +50,7 @@ class GLVertBuf : public VertBuf {
   void acquire_data() override;
   void resize_data() override;
   void release_data() override;
-  void upload_data() override;
+  bool upload_data() override;
   void bind_as_ssbo(uint binding) override;
   void bind_as_texture(uint binding) override;
 
