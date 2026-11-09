@@ -2035,8 +2035,10 @@ static void add_node_group_operator_button(const bContext *C,
 
   const auto *asset_ref = std::get_if<AssetWeakReference>(&type_data.group_ref);
   if (asset_ref && type_data.asset_needs_downloading) {
+    /* Don't pass reports to this function, as this is called on every draw.
+     * If it has something to report, it'll get very noisy. */
     const asset_system::AssetRepresentation *asset = ed::asset::find_asset_from_weak_ref(
-        *C, *asset_ref, CTX_wm_reports(C));
+        *C, *asset_ref, nullptr);
 
     if (asset) {
       /* This sets up the layout for online assets if necessary, so users are forced to download
