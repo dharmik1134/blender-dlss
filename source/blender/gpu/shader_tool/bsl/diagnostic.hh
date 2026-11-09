@@ -15,7 +15,7 @@
 
 namespace bsl {
 
-using Token = blender::gpu::shader::parser::Token;
+using blender::gpu::shader::parser::Token;
 
 using namespace blender::gpu::shader::parser;
 using namespace std;
@@ -95,6 +95,7 @@ template<typename... Args> std::string format(const std::string &fmt, Args &&...
 
 enum class Diag {
   CompilerErrorADLOnTypesNotAllowed,
+  CompilerErrorInvalidFunctionLookup,
   CompilerErrorMemberFuncNoClass,
   CompilerErrorChildScopeNotFound,
 
@@ -124,9 +125,12 @@ enum class Diag {
   CapacityArrayDimensionMismatch,
   CapacityArrayImplicitSize,
 
+  ConditionAttributeDeclaredHere,
   ConditionAttributeMultiple,
+  ConditionAttributeNotChecked,
   ConditionAttributeNotOnResource,
   ConditionAttributeUnsupported,
+  ConditionAttributeNotConstant,
 
   CompilationConstantRedefinition,
   CompilationConstantPreviousDecl,
@@ -134,6 +138,7 @@ enum class Diag {
   ConstexprDivisionByZero,
   ConstexprGlobalNonStatic,
   ConstexprIfConditionNotConstexpr,
+  ConstexprIntegerOverflow,
   ConstexprMemberNonStatic,
   ConstexprShiftNegative,
   ConstexprShiftTooLarge,
@@ -149,6 +154,7 @@ enum class Diag {
 
   ExpectedArrayMemberInitializer,
   ExpectedColon,
+  ExpectedDesignatedInitializer,
   ExpectedEntryPointResourceAttribute,
   ExpectedImageFormat,
   ExpectedNParametersForAttribute,
@@ -161,6 +167,8 @@ enum class Diag {
   ExpectedResourceOfEitherType,
   ExpectedResourceOfType,
   ExpectedResourceTableInitializer,
+  ExpectedResourceConst,
+  ExpectedResourceNonConst,
 
   ExpectedComputeShaderEntryPoint,
   ExpectedFragmentShaderEntryPoint,
@@ -173,6 +181,8 @@ enum class Diag {
   FieldDesignatorOutOfOrder,
 
   FunctionCallNotAllowedInReferenceDefinition,
+  FunctionOutOfClassDefinition,
+  FunctionSwizzleReservedName,
 
   ImplicitPadding12BytesArrayElement,
   ImplicitPaddingArrayElementStd140,
@@ -189,12 +199,18 @@ enum class Diag {
   InvalidResourceTypeForResourceTableClass,
   InvalidSubscript,
   InvalidUnaryArgumentType,
+  InvalidPointerCast,
+  InvalidVirtualFunctionCall,
 
   MissingParameterForCall,
 
+  OperatorAddressOfUnsupported,
   OperatorCalledIsNotFunction,
   OperatorTokenInvalid,
+  OperatorInvalidIndirection,
+  OperatorInvalidPointer,
   OperatorInvalidTernary,
+  OperatorBitfieldInvalid,
 
   OverloadAmbiguous,
   OverloadNotFound,
@@ -212,9 +228,17 @@ enum class Diag {
 
   ParserTrailingInput,
 
+  PointerMultiIndirection,
+  PointerArithmetic,
+  PointerDeclIsInitializerList,
+  PointerNeedsInitialization,
+  PointerMixedVarDecl,
+  PointerNotResource,
+
   InliningRecursive,
 
   Redefinition,
+  RedefinitionFunction,
   RedefinitionOfEntryPointFunction,
   RedefinitionTemplate,
 
@@ -225,6 +249,7 @@ enum class Diag {
   ReferenceTypeMismatch,
   ReferenceVariableRequiresInitializer,
 
+  ResourceAttributesIncompatibleEntryPoint,
   ResourceAttributesOnlyOnEntryPointArgs,
   ResourceTableConstructorNotAllowed,
   ResourceTableMustBeReference,
@@ -282,6 +307,9 @@ enum class Diag {
   UnrolledLoopTooManyIterations,
 
   UnsupportedSymbolInExpr,
+  UnsupportedDefaultedBody,
+  UnsupportedDeletedBody,
+  UnsupportedPureVirtualFunctionBody,
 
   UsingNamespaceNotSupported,
 };
@@ -331,6 +359,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Runtime capacity requires the array to be sized to its maximum size";
     case Diag::CompilerErrorADLOnTypesNotAllowed:
       return "Cannot use ADL on types";
+    case Diag::CompilerErrorInvalidFunctionLookup:
+      return "Compiler error: invalid function lookup";
     case Diag::CompilerErrorMemberFuncNoClass:
       return "Compiler error: member function has no class";
     case Diag::CompilerErrorChildScopeNotFound:
@@ -341,6 +371,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Non-static global variable cannot be constexpr; did you intend to make it static?";
     case Diag::ConstexprIfConditionNotConstexpr:
       return "Constexpr if condition is not a constant expression";
+    case Diag::ConstexprIntegerOverflow:
+      return "Integer overflow during constexpr evaluation";
     case Diag::ConstexprMemberNonStatic:
       return "Non-static data member cannot be constexpr; did you intend to make it static?";
     case Diag::ConstexprShiftNegative:
@@ -367,6 +399,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Expected colon ':'";
     case Diag::ExpectedComputeShaderEntryPoint:
       return "Expected compute shader entry point function";
+    case Diag::ExpectedDesignatedInitializer:
+      return "Expected designated initializer for compilation constant";
     case Diag::ExpectedEntryPointResourceAttribute:
       return "Expected entry point resource attribute but got '{}'";
     case Diag::ExpectedFragmentShaderEntryPoint:
@@ -389,6 +423,10 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Expected resource of type '{}' but got '{}'";
     case Diag::ExpectedResourceTableInitializer:
       return "Expected resource table initializer";
+    case Diag::ExpectedResourceConst:
+      return "Input resource must to be declared as const";
+    case Diag::ExpectedResourceNonConst:
+      return "Output resource must to be declared as mutable";
     case Diag::ExpectedScalarInitializer:
       return "Excess elements in scalar initializer";
     case Diag::ExpectedVertexShaderEntryPoint:
@@ -403,6 +441,10 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Field designator '{}' needs to be specified in declaration order";
     case Diag::FunctionCallNotAllowedInReferenceDefinition:
       return "Function calls are not allowed in reference definition";
+    case Diag::FunctionOutOfClassDefinition:
+      return "Out-of-line definition of '{}' does not match any declaration in '{}'";
+    case Diag::FunctionSwizzleReservedName:
+      return "Method identifier '{}' is reserved for swizzle";
     case Diag::ImplicitPadding12BytesArrayElement:
       return "Implicit padding of 4 bytes per array element, do not use 12 bytes types in arrays";
     case Diag::ImplicitPaddingArrayElementStd140:
@@ -432,14 +474,27 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Subscripted value is not an array, pointer, or vector";
     case Diag::InvalidUnaryArgumentType:
       return "Invalid argument type '{0}' to unary expression ({0}'{1}')";
+    case Diag::InvalidPointerCast:
+      return "Cannot cast '{}' into '{}'";
+    case Diag::InvalidVirtualFunctionCall:
+      return "Call to virtual function '{}' is not allowed, manually call the final "
+             "override instead";
     case Diag::MissingParameterForCall:
       return "Missing parameter for call to '{}'";
+    case Diag::ConditionAttributeDeclaredHere:
+      return "Unmatched condition declared here";
     case Diag::ConditionAttributeMultiple:
       return "Only one condition attribute is allowed";
+    case Diag::ConditionAttributeNotChecked:
+      return "Access to conditional resource '{}' needs to have matching 'static_branch' "
+             "condition";
     case Diag::ConditionAttributeNotOnResource:
       return "Condition attribute is only allowed on resources declaration";
     case Diag::ConditionAttributeUnsupported:
       return "Condition attribute is not compatible with resource type '{}'";
+    case Diag::ConditionAttributeNotConstant:
+      return "Condition attribute references '{}' which is neither constexpr nor a compilation "
+             "constant";
     case Diag::CompilationConstantRedefinition:
       return "Redefinition of compilation constant '{}'";
     case Diag::CompilationConstantPreviousDecl:
@@ -462,10 +517,18 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "In instantiation of function template specialization '{}' requested here";
     case Diag::NotePreviousDefinition:
       return "Previous definition of '{}' is here";
+    case Diag::OperatorAddressOfUnsupported:
+      return "Unary operator address-of '&' is not supported";
     case Diag::OperatorCalledIsNotFunction:
       return "Called object type '{}' is not a function";
+    case Diag::OperatorInvalidIndirection:
+      return "Indirection requires pointer operand ('{}' invalid)";
+    case Diag::OperatorInvalidPointer:
+      return "Member reference type '{}' is not a pointer; did you mean to use '.'?";
     case Diag::OperatorInvalidTernary:
       return "Incompatible operand types ('{}' and '{}')";
+    case Diag::OperatorBitfieldInvalid:
+      return "Increment and decrement operators are not supported on bitfield";
     case Diag::OperatorTokenInvalid:
       return "Invalid operator token '{}'";
     case Diag::OverloadAmbiguous:
@@ -474,8 +537,23 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "No matching function for call to '{}' for parameters {} with candidates: {}";
     case Diag::ParserTrailingInput:
       return "Trailing input";
+    case Diag::PointerMultiIndirection:
+      return "Multi-indirection pointers are not supported";
+    case Diag::PointerArithmetic:
+      return "Pointer arithmetic is not supported";
+    case Diag::PointerDeclIsInitializerList:
+      return "Pointer initialized using initializer list";
+    case Diag::PointerNeedsInitialization:
+      return "Pointer needs to be initialized";
+    case Diag::PointerMixedVarDecl:
+      return "Variable declaration must declare either no pointer or only pointer";
+    case Diag::PointerNotResource:
+      return "Pointer types are only allowed on 'storage', 'uniform' and 'push_constant' "
+             "resource declaration";
     case Diag::Redefinition:
       return "Redefinition of '{}'";
+    case Diag::RedefinitionFunction:
+      return "Redefinition of function '{}'";
     case Diag::RedefinitionOfEntryPointFunction:
       return "Redefinition of entry point function '{}'";
     case Diag::RedefinitionTemplate:
@@ -492,6 +570,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Reference to type '{}' cannot bind to a value of unrelated type '{}'";
     case Diag::ReferenceVariableRequiresInitializer:
       return "Declaration of reference variable '{}' requires an initializer";
+    case Diag::ResourceAttributesIncompatibleEntryPoint:
+      return "Argument '{}' has type '{}' which is not compatible with '{}' entry point";
     case Diag::ResourceAttributesOnlyOnEntryPointArgs:
       return "Resource attributes are only supported on entry point arguments";
     case Diag::ResourceOutOfClassDeclaration:
@@ -588,6 +668,12 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Loop unrolling generates too many iterations (over 64)";
     case Diag::UnsupportedSymbolInExpr:
       return "Unsupported symbol '{}' inside {}";
+    case Diag::UnsupportedDefaultedBody:
+      return "Defaulted body are not supported";
+    case Diag::UnsupportedDeletedBody:
+      return "Deleted functions are not supported";
+    case Diag::UnsupportedPureVirtualFunctionBody:
+      return "Pure virtual function with body are not supported";
     case Diag::UsingNamespaceNotSupported:
       return "Using namespace statements are not supported";
   }

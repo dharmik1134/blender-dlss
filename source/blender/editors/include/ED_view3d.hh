@@ -22,7 +22,7 @@ namespace blender {
 struct ARegion;
 struct BMEdge;
 struct BMElem;
-struct BMEditMesh;
+struct EditMesh;
 struct BMFace;
 struct BMVert;
 struct BPoint;
@@ -67,9 +67,14 @@ namespace gpu {
 class Texture;
 }
 
-/** For mesh drawing callbacks, for viewport selection, etc. */
+/**
+ * For mesh drawing callbacks, for viewport selection, etc.
+ *
+ * \note #bContext is intentionally excluded from this struct to ensure the context's state doesn't
+ * leak into the functions intended to use these struct members. If the context is needed, it must
+ * be passed in separately.
+ */
 struct ViewContext {
-  bContext *C;
   Main *bmain;
   /* Dependency graph is uses for depth drawing, viewport camera matrix access, and also some areas
    * are re-using this to access evaluated entities.
@@ -83,8 +88,9 @@ struct ViewContext {
   ARegion *region;
   View3D *v3d;
   wmWindow *win;
+  wmWindowManager *wm;
   RegionView3D *rv3d;
-  BMEditMesh *em;
+  EditMesh *em;
   int mval[2];
 };
 
@@ -1089,6 +1095,10 @@ bool ED_view3d_context_user_region(bContext *C, View3D **r_v3d, ARegion **r_regi
  * Also works if \a v3d is not the active space.
  */
 bool ED_view3d_area_user_region(const ScrArea *area, const View3D *v3d, ARegion **r_region);
+/**
+ * Get the main window region with 3D viewport. In quad view, this is the camera region.
+ */
+ARegion *ED_view3d_area_main_region(const ScrArea *area, const View3D *v3d);
 bool ED_operator_rv3d_user_region_poll(bContext *C);
 
 /**
