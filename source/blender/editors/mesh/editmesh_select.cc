@@ -787,11 +787,13 @@ BMEdge *EDBM_edge_find_nearest_ex(ViewContext *vc,
 
     /* Deformed local vertex positions for the clip-region test. */
     data.clip_eval_vert_co = Span<float3>();
+    Array<float3> clip_eval_vert_co_storage;
     if (clip_enabled) {
-      const Object *obedit_eval = DEG_get_evaluated(vc->depsgraph, base_iter->object);
-      const Mesh *mesh_eval = BKE_object_get_editmesh_eval_cage(obedit_eval);
-      if (mesh_eval && BKE_mesh_wrapper_vert_len(mesh_eval) == bm->totvert) {
-        data.clip_eval_vert_co = BKE_mesh_wrapper_vert_coords(mesh_eval);
+      Scene *scene_eval = DEG_get_evaluated(vc->depsgraph, vc->scene);
+      Object *obedit_eval = DEG_get_evaluated(vc->depsgraph, base_iter->object);
+      data.clip_eval_vert_co = BKE_editmesh_vert_coords_when_deformed(
+          vc->depsgraph, scene_eval, obedit_eval, clip_eval_vert_co_storage);
+      if (!data.clip_eval_vert_co.is_empty()) {
         BM_mesh_elem_index_ensure(bm, BM_VERT);
       }
     }
