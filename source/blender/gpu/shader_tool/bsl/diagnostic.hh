@@ -130,6 +130,7 @@ enum class Diag {
   ConditionAttributeNotChecked,
   ConditionAttributeNotOnResource,
   ConditionAttributeUnsupported,
+  ConditionAttributeNotConstant,
 
   CompilationConstantRedefinition,
   CompilationConstantPreviousDecl,
@@ -165,6 +166,8 @@ enum class Diag {
   ExpectedResourceOfEitherType,
   ExpectedResourceOfType,
   ExpectedResourceTableInitializer,
+  ExpectedResourceConst,
+  ExpectedResourceNonConst,
 
   ExpectedComputeShaderEntryPoint,
   ExpectedFragmentShaderEntryPoint,
@@ -178,6 +181,7 @@ enum class Diag {
 
   FunctionCallNotAllowedInReferenceDefinition,
   FunctionOutOfClassDefinition,
+  FunctionSwizzleReservedName,
 
   ImplicitPadding12BytesArrayElement,
   ImplicitPaddingArrayElementStd140,
@@ -195,6 +199,7 @@ enum class Diag {
   InvalidSubscript,
   InvalidUnaryArgumentType,
   InvalidPointerCast,
+  InvalidVirtualFunctionCall,
 
   MissingParameterForCall,
 
@@ -300,6 +305,8 @@ enum class Diag {
   UnrolledLoopTooManyIterations,
 
   UnsupportedSymbolInExpr,
+  UnsupportedDefaultedBody,
+  UnsupportedDeletedBody,
 
   UsingNamespaceNotSupported,
 };
@@ -411,6 +418,10 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Expected resource of type '{}' but got '{}'";
     case Diag::ExpectedResourceTableInitializer:
       return "Expected resource table initializer";
+    case Diag::ExpectedResourceConst:
+      return "Input resource must to be declared as const";
+    case Diag::ExpectedResourceNonConst:
+      return "Output resource must to be declared as mutable";
     case Diag::ExpectedScalarInitializer:
       return "Excess elements in scalar initializer";
     case Diag::ExpectedVertexShaderEntryPoint:
@@ -427,6 +438,8 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Function calls are not allowed in reference definition";
     case Diag::FunctionOutOfClassDefinition:
       return "Out-of-line definition of '{}' does not match any declaration in '{}'";
+    case Diag::FunctionSwizzleReservedName:
+      return "Method identifier '{}' is reserved for swizzle";
     case Diag::ImplicitPadding12BytesArrayElement:
       return "Implicit padding of 4 bytes per array element, do not use 12 bytes types in arrays";
     case Diag::ImplicitPaddingArrayElementStd140:
@@ -458,18 +471,25 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Invalid argument type '{0}' to unary expression ({0}'{1}')";
     case Diag::InvalidPointerCast:
       return "Cannot cast '{}' into '{}'";
+    case Diag::InvalidVirtualFunctionCall:
+      return "Call to virtual function '{}' is not allowed, manually call the final "
+             "override instead";
     case Diag::MissingParameterForCall:
       return "Missing parameter for call to '{}'";
     case Diag::ConditionAttributeDeclaredHere:
-      return "Condition declared here";
+      return "Unmatched condition declared here";
     case Diag::ConditionAttributeMultiple:
       return "Only one condition attribute is allowed";
     case Diag::ConditionAttributeNotChecked:
-      return "Access to conditional resource '{}' is not guarded by any static check";
+      return "Access to conditional resource '{}' needs to have matching 'static_branch' "
+             "condition";
     case Diag::ConditionAttributeNotOnResource:
       return "Condition attribute is only allowed on resources declaration";
     case Diag::ConditionAttributeUnsupported:
       return "Condition attribute is not compatible with resource type '{}'";
+    case Diag::ConditionAttributeNotConstant:
+      return "Condition attribute references '{}' which is neither constexpr nor a compilation "
+             "constant";
     case Diag::CompilationConstantRedefinition:
       return "Redefinition of compilation constant '{}'";
     case Diag::CompilationConstantPreviousDecl:
@@ -641,6 +661,10 @@ static inline std::string_view diagnostic_message_get(Diag diag)
       return "Loop unrolling generates too many iterations (over 64)";
     case Diag::UnsupportedSymbolInExpr:
       return "Unsupported symbol '{}' inside {}";
+    case Diag::UnsupportedDefaultedBody:
+      return "Defaulted body are not supported";
+    case Diag::UnsupportedDeletedBody:
+      return "Deleted functions are not supported";
     case Diag::UsingNamespaceNotSupported:
       return "Using namespace statements are not supported";
   }

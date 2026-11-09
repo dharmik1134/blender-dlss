@@ -139,6 +139,13 @@ class ChannelItem : public ui::AbstractTreeViewItem {
       return;
     }
 
+    /* Store the UI change on the channel itself, as it can be long-lived and will only read the
+     * space-data once. */
+    if (channel_.type() == AnimationChannelType::SUMMARY) {
+      SummaryChannel &summary = dynamic_cast<SummaryChannel &>(channel_);
+      summary.set_collapsed(is_collapsed);
+    }
+
     /* Trigger redrawing of the keys. */
     WM_event_add_notifier(&C, NC_ANIMATION | ND_ANIMCHAN | NA_EDITED, nullptr);
   }
@@ -157,7 +164,7 @@ class ChannelItem : public ui::AbstractTreeViewItem {
     return this->channel_api_->is_selected();
   }
 
-  void set_selected(bool select) override;
+  void set_selected(const bContext &C, bool select) override;
   void on_activate(bContext &C) override;
 
  protected:
@@ -249,16 +256,24 @@ class ChannelTreeView : public ui::AbstractTreeView {
   {
     return tree_settings_.do_selection_syncing;
   }
-  bool show_visibility_property() const
+  bool show_channel_setting(ChannelSettingKey key) const
   {
-    return tree_settings_.show_visbility_property;
+    return !tree_settings_.setting_blocklist.contains(key);
+  }
+  bool show_channel_color_rect() const
+  {
+    return tree_settings_.show_channel_color_rect;
+  }
+  bool show_channel_group_color_rect() const
+  {
+    return tree_settings_.show_channel_group_color_rect;
   }
 };
 
 /* A few functions need to be defined after the ChannelTreeView class. */
-void ChannelItem::set_selected(const bool select)
+void ChannelItem::set_selected(const bContext &C, const bool select)
 {
-  AbstractTreeViewItem::set_selected(select);
+  AbstractTreeViewItem::set_selected(C, select);
 
   if (this->channel_api_->is_selected() == select) {
     /* No change to selection state. This can easily happen, as set_selected() is called on every
@@ -268,7 +283,7 @@ void ChannelItem::set_selected(const bool select)
 
   /* This flushes the selection state to the data, which is then read in the constructor. */
   const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
-  this->channel_api_->set_selected(select, tree_view.do_selection_syncing());
+  this->channel_api_->set_selected(C, select, tree_view.do_selection_syncing());
 }
 
 void ChannelItem::on_activate(bContext &C)
@@ -277,7 +292,142 @@ void ChannelItem::on_activate(bContext &C)
   /* This flushes the selection state to the data, which is then read in the constructor. */
 
   const ChannelTreeView &tree_view = static_cast<ChannelTreeView &>(this->get_tree_view());
-  this->channel_api_->set_active(tree_view.do_selection_syncing());
+  this->channel_api_->set_active(C, tree_view.do_selection_syncing());
+}
+
+/* Returns the correct color given the FCurve::color_mode. */
+static uchar4 get_fcurve_color(FCurve &fcurve)
+{
+  uchar4 color(255);
+  switch (fcurve.color_mode) {
+    case FCURVE_COLOR_CUSTOM: {
+      color = uchar4(fcurve.color[0], fcurve.color[1], fcurve.color[2], 255);
+      break;
+    }
+    case FCURVE_COLOR_AUTO_RGB: {
+      switch (fcurve.array_index) {
+        case 0:
+          ui::theme::get_color_3ubv(TH_AXIS_X, color);
+          break;
+        case 1:
+          ui::theme::get_color_3ubv(TH_AXIS_Y, color);
+          break;
+        case 2:
+          ui::theme::get_color_3ubv(TH_AXIS_Z, color);
+          break;
+        default:
+          color[0] = 0.3f * 255;
+          color[1] = 0.8f * 255;
+          color[2] = 1.0f * 255;
+          break;
+      }
+      break;
+    }
+    case FCURVE_COLOR_AUTO_YRGB: {
+      switch (fcurve.array_index) {
+        case 1:
+          ui::theme::get_color_3ubv(TH_AXIS_X, color);
+          break;
+        case 2:
+          ui::theme::get_color_3ubv(TH_AXIS_Y, color);
+          break;
+        case 3:
+          ui::theme::get_color_3ubv(TH_AXIS_Z, color);
+          break;
+
+        case 0: {
+          ui::theme::get_color_3ubv(TH_AXIS_W, color);
+          break;
+        }
+
+        default:
+          color[0] = 0.3f * 255;
+          color[1] = 0.8f * 255;
+          color[2] = 1.0f * 255;
+          break;
+      }
+      break;
+    }
+    case FCURVE_COLOR_AUTO_RAINBOW:
+    default: {
+      /* TODO: This relies on `getcolor_fcurve_rainbow` being called beforehand. That function
+       * relies on knowing how many channels there are so we can't just call it here. Rewrite that
+       * function to work based on some hash of the FCurve. */
+      color = uchar4(fcurve.color[0] * 255, fcurve.color[1] * 255, fcurve.color[2] * 255, 255);
+      break;
+    }
+  }
+  if (!(fcurve.flag & FCURVE_VISIBLE)) {
+    color[3] *= 0.3;
+  }
+  return color;
+}
+
+static bool get_actiongroup_color(const bActionGroup *agrp, uchar4 &r_color)
+{
+  if (!agrp) {
+    return false;
+  }
+
+  const int8_t color_index = agrp->customCol;
+  if (color_index == 0) {
+    return false;
+  }
+
+  const ThemeWireColor *wire_color;
+  if (color_index < 0) {
+    wire_color = &agrp->cs;
+  }
+  else {
+    const bTheme *btheme = ui::theme::theme_get();
+    wire_color = &btheme->tarm[(color_index - 1)];
+  }
+
+  r_color[0] = wire_color->solid[0];
+  r_color[1] = wire_color->solid[1];
+  r_color[2] = wire_color->solid[2];
+  return true;
+}
+
+static int icon_for_channel_setting(const ChannelSettingKey key, const ChannelSettingValue value)
+{
+  switch (key) {
+    case ChannelSettingKey::VISIBLE_ANIM_EDITOR:
+    /* This uses an identical icon which is not a problem right now because the settings are never
+     * shown together in an editor. */
+    case ChannelSettingKey::VISIBLE_V3D:
+      if (value == ChannelSettingValue::OFF) {
+        return ICON_HIDE_ON;
+      }
+      else {
+        return ICON_HIDE_OFF;
+      }
+    case ChannelSettingKey::LOCKED:
+      if (value == ChannelSettingValue::ON) {
+        return ICON_LOCKED;
+      }
+      else {
+        return ICON_UNLOCKED;
+      }
+    case ChannelSettingKey::EVALUATE:
+      if (value == ChannelSettingValue::OFF) {
+        return ICON_CHECKBOX_DEHLT;
+      }
+      else {
+        return ICON_CHECKBOX_HLT;
+      }
+    case ChannelSettingKey::MODIFIERS_ENABLED:
+      if (value == ChannelSettingValue::OFF) {
+        return ICON_MODIFIER_OFF;
+      }
+      else {
+        return ICON_MODIFIER_ON;
+      }
+    case ChannelSettingKey::_MAX:
+      break;
+  }
+  BLI_assert_unreachable();
+  return ICON_NONE;
 }
 
 void ChannelItem::build_row(ui::Layout &layout)
@@ -292,26 +442,76 @@ void ChannelItem::build_row(ui::Layout &layout)
   if (channel_.type() == AnimationChannelType::DATA) {
     DataChannel &data_channel = static_cast<DataChannel &>(channel_);
     switch (data_channel.source_type()) {
-      case DataChannelType::FCURVE:
-        if (tree_view.show_visibility_property()) {
-          layout.prop(&source_, "hide", ui::ITEM_R_ICON_ONLY, std::nullopt, ICON_HIDE_OFF);
+      case DataChannelType::FCURVE: {
+        if (tree_view.show_channel_color_rect()) {
+          FCurve *fcurve = data_channel.get_source<FCurve>();
+          /* Drawing the FCurve color. Since we use a layout we cannot just use immediate mode to
+           * draw a simple rect. */
+          ui::Block *block = layout.block();
+          block_emboss_set(block, ui::EmbossType::Emboss);
+          ui::Button *but = uiDefBut(block,
+                                     ui::ButtonType::Roundbox,
+                                     "",
+                                     0,
+                                     0,
+                                     UI_UNIT_X / 3.0,
+                                     UI_UNIT_Y,
+                                     nullptr,
+                                     0.0,
+                                     0.0,
+                                     "");
+          const uchar4 color = get_fcurve_color(*fcurve);
+          ui::button_color_set(but, color);
+          block_emboss_set(block, ui::EmbossType::None);
         }
         break;
+      }
       case DataChannelType::GREASE_PENCIL:
         break;
     }
   }
 
   layout.label(channel_.label(), icon_from_rna_pointer(channel_.source()));
+  const ChannelSettings &settings = channel_.channel_settings();
+  for (const int setting_int : IndexRange(int(ChannelSettingKey::_MAX))) {
+    const ChannelSettingKey key = ChannelSettingKey(setting_int);
+    if (!tree_view.show_channel_setting(key)) {
+      continue;
+    }
+    ChannelSettingState state = settings.get_state(key);
+    if (!state.is_defined()) {
+      continue;
+    }
+    PointerRNA op_ptr = layout.op(
+        "ANIM_OT_channel_flush_flag", "", icon_for_channel_setting(key, state.value));
+    RNA_int_set(&op_ptr, "setting", setting_int);
+  }
 
   if (channel_.type() == AnimationChannelType::DATA) {
     DataChannel &data_channel = static_cast<DataChannel &>(channel_);
     switch (data_channel.source_type()) {
       case DataChannelType::FCURVE: {
-        layout.prop(
-            &source_, "use_modifiers", ui::ITEM_R_ICON_ONLY, std::nullopt, ICON_MODIFIER_ON);
-        layout.prop(&source_, "mute", ui::ITEM_R_ICON_ONLY, std::nullopt, ICON_CHECKBOX_HLT);
-        layout.prop(&source_, "lock", ui::ITEM_R_ICON_ONLY, std::nullopt, ICON_UNLOCKED);
+        if (tree_view.show_channel_group_color_rect()) {
+          FCurve *fcurve = data_channel.get_source<FCurve>();
+          uchar4 color(255);
+          if (get_actiongroup_color(fcurve->grp, color)) {
+            ui::Block *block = layout.block();
+            block_emboss_set(block, ui::EmbossType::Emboss);
+            ui::Button *but = uiDefBut(block,
+                                       ui::ButtonType::Roundbox,
+                                       "",
+                                       0,
+                                       0,
+                                       UI_UNIT_X / 3.0,
+                                       UI_UNIT_Y,
+                                       nullptr,
+                                       0.0,
+                                       0.0,
+                                       "");
+            ui::button_color_set(but, color);
+            block_emboss_set(block, ui::EmbossType::None);
+          }
+        }
         break;
       }
 
@@ -544,57 +744,41 @@ void draw_dopesheet_key_area(SummaryChannel &root,
   const float skip = ANIM_UI_get_channel_skip();
   const float first_channel = ANIM_UI_get_first_channel_top(&v2d);
 
-  Vector<AnimationChannel *> roots;
-  if (key_draw_settings.show_summary) {
-    roots = {&root};
-  }
-  else {
-    for (AnimationChannel *child : root.children()) {
-      roots.append(child);
-    }
-  }
-
   GPUVertFormat *format = immVertexFormat();
   const uint pos = GPU_vertformat_attr_add(format, "pos", gpu::VertAttrType::SFLOAT_32_32);
   immBindBuiltinProgram(GPU_SHADER_3D_UNIFORM_COLOR);
   GPU_blend(GPU_BLEND_ALPHA);
   int row_offset = 0;
-  for (AnimationChannel *root_channel : roots) {
-    /* Draw backdrops first for each expanded channel. */
-    row_offset += foreach_expanded(
-        *root_channel, [&](AnimationChannel &channel, const int row_index) {
-          const float row_top = first_channel - (row_index + row_offset) * channel_step;
-          if (!is_channel_visible(v2d, row_top, channel_step)) {
-            return;
-          }
-          uchar4 color = channel_color_from_rna_pointer(channel.source());
-          if (channel.type() == AnimationChannelType::DATA) {
-            blender::ui::theme::get_color_4ubv(TH_CHANNEL, color);
-          }
-          immUniformColor4ubv(color);
-          immRectf(pos,
-                   v2d.cur.xmin,
-                   row_top - skip / 2.0f,
-                   v2d.cur.xmax + 0,
-                   row_top - channel_step + skip / 2.0);
-        });
-  }
+  foreach_expanded(
+      root, key_draw_settings.show_summary, [&](AnimationChannel &channel, const int row_index) {
+        const float row_top = first_channel - (row_index + row_offset) * channel_step;
+        if (!is_channel_visible(v2d, row_top, channel_step)) {
+          return;
+        }
+        uchar4 color = channel_color_from_rna_pointer(channel.source());
+        if (channel.type() == AnimationChannelType::DATA) {
+          blender::ui::theme::get_color_4ubv(TH_CHANNEL, color);
+        }
+        immUniformColor4ubv(color);
+        immRectf(pos,
+                 v2d.cur.xmin,
+                 row_top - skip / 2.0f,
+                 v2d.cur.xmax + 0,
+                 row_top - channel_step + skip / 2.0);
+      });
   immUnbindProgram();
   GPU_blend(GPU_BLEND_NONE);
 
   DrawSettings settings;
-  row_offset = 0;
-  for (AnimationChannel *root_channel : roots) {
-    row_offset += foreach_expanded(
-        *root_channel, [&](AnimationChannel &channel, const int row_index) {
-          const float row_top = first_channel - (row_offset + row_index) * channel_step;
-          if (is_channel_visible(v2d, row_top, channel_step)) {
-            const float row_center = row_top - channel_step / 2.0;
-            draw_channel_decorations(channel, row_center, settings, v2d);
-            draw_channel_keys(channel, row_center, v2d, key_draw_settings);
-          }
-        });
-  }
+  foreach_expanded(
+      root, key_draw_settings.show_summary, [&](AnimationChannel &channel, const int row_index) {
+        const float row_top = first_channel - (row_offset + row_index) * channel_step;
+        if (is_channel_visible(v2d, row_top, channel_step)) {
+          const float row_center = row_top - channel_step / 2.0;
+          draw_channel_decorations(channel, row_center, settings, v2d);
+          draw_channel_keys(channel, row_center, v2d, key_draw_settings);
+        }
+      });
 }
 
 }  // namespace blender::ed::animfilter

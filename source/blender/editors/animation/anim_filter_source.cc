@@ -88,6 +88,14 @@ bool CollectionFilters::text_matches_filter(StringRefNull text) const
   return is_match != this->use_filter_text_invert;
 }
 
+bool CollectionFilters::is_data_channel_allowed(const DataChannelType channel_type) const
+{
+  if (this->channel_type_allowlist.is_empty()) {
+    return true;
+  }
+  return this->channel_type_allowlist.contains(channel_type);
+}
+
 /* Find the bPoseChannel that this FCurve references. If it does not reference a pose bone, nullptr
  * is returned. The `tags` have to contain a tag of type ID that is an Object. */
 static PointerRNA pose_bone_for_fcurve(const FCurve &fcurve, const ChannelTagStack &tags)
@@ -112,12 +120,13 @@ static PointerRNA pose_bone_for_fcurve(const FCurve &fcurve, const ChannelTagSta
 }
 
 /**
- * \param rna_path_items: the RNA path that points to this channelbag.
+ * \param rna_path: the RNA path that points to this channelbag.
  */
 static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
                                     const int channelbag_index,
                                     ChannelTagStack &tags,
-                                    Vector<rna_path::Item> rna_path_items,
+                                    ParsedSourcePath &rna_path,
+                                    const TimeMapping time_mapping,
                                     ChannelArena &arena)
 {
   assert_tag_count(tags);
@@ -131,7 +140,7 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
   tags.push({ChannelTagType::ACTION_CHANNELBAG,
              "cbag",
              channelbag_ptr,
-             ParsedRNAPathRef(rna_path_items),
+             ParsedRNAPathRef(rna_path),
              channelbag_index});
 
   for (const int64_t fcurve_index : channelbag.fcurves().index_range()) {
@@ -141,19 +150,18 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
       /* TODO: optimize this a bit for consecutive F-Curves in the same group. */
       PointerRNA group_pointer = RNA_pointer_create_with_parent(
           channelbag_ptr, RNA_ActionGroup, fcu->grp);
-      rna_path_items.append(rna_path::Member{UString("groups")});
-      rna_path_items.append(rna_path::LookupKey{UString{fcu->grp->name}});
+      rna_path.append_member("groups");
+      rna_path.append_lookup(fcu->grp->name);
       tags.push({ChannelTagType::FCURVE_GROUP,
                  fcu->grp->name,
                  group_pointer,
-                 ParsedRNAPathRef(rna_path_items)});
-      rna_path_items.pop_last();
-      rna_path_items.pop_last();
+                 ParsedRNAPathRef(rna_path)});
+      rna_path.remove_last(2);
     }
 
     /* Append the FCurve to the RNA path. */
-    rna_path_items.append(rna_path::Member{UString("fcurves")});
-    rna_path_items.append(rna_path::LookupIndex{fcurve_index});
+    rna_path.append_member("fcurves");
+    rna_path.append_lookup(fcurve_index);
 
     PointerRNA pose_bone_pointer = pose_bone_for_fcurve(*fcu, tags);
 
@@ -185,8 +193,9 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
     if (!skip_fcurve) {
       PointerRNA fcurve_ptr = RNA_pointer_create_with_parent(channelbag_ptr, RNA_FCurve, fcu);
       FCurveChannel *channel = arena.allocate_data_channel<FCurveChannel>(
-          fcurve_ptr, ParsedRNAPathRef(rna_path_items));
+          fcurve_ptr, ParsedRNAPathRef(rna_path));
       channel->tags().set(tags.snapshot());
+      channel->set_time_mapping(time_mapping);
 
       /* Because the text search has to apply to the label (and not just the F-Curve's RNA path),
        * the DataChannel has to be constructed in order to find its label.
@@ -199,8 +208,7 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
     }
 
     /* Pop the FCurve off the RNA path. */
-    rna_path_items.pop_last();
-    rna_path_items.pop_last();
+    rna_path.remove_last(2);
 
     if (pose_bone_pointer.has_data()) {
       tags.pop();
@@ -218,42 +226,41 @@ static void channels_for_channelbag(const PointerRNA &channelbag_ptr,
 static void channels_for_action_slot(animrig::Action &action,
                                      animrig::Slot &slot,
                                      ChannelTagStack &tags,
+                                     const TimeMapping mapping,
                                      ChannelArena &arena)
 {
   using namespace animrig;
   assert_tag_count(tags);
 
+  if (!arena.filters.is_data_channel_allowed(DataChannelType::FCURVE)) {
+    /* Below this point we only deal with FCurve Data. With different strip types this could change
+     * in the future. */
+    return;
+  }
+
   /* Start building the RNA path from the Action. */
-  Vector<rna_path::Item> rna_path_items;
+  ParsedSourcePath rna_path;
 
   PointerRNA action_ptr = RNA_pointer_create_discrete(&action.id, RNA_Action, &action);
   tags.push({ChannelTagType::ACTION, action.id.name + 2, action_ptr, ParsedRNAPathRef()});
 
   PointerRNA slot_ptr = RNA_pointer_create_id_subdata(action.id, RNA_ActionSlot, &slot);
 
-  rna_path_items.append(rna_path::Member{UString("slots")});
-  rna_path_items.append(rna_path::LookupKey{UString(slot.identifier)});
-  tags.push({ChannelTagType::ACTION_SLOT,
-             slot.identifier + 2,
-             slot_ptr,
-             ParsedRNAPathRef(rna_path_items)});
-  rna_path_items.pop_last();
-  rna_path_items.pop_last();
+  rna_path.append_member("slots");
+  rna_path.append_lookup(slot.identifier);
+  tags.push({ChannelTagType::ACTION_SLOT, slot.identifier + 2, slot_ptr, rna_path});
+  rna_path.remove_last(2);
 
   for (const int layer_index : action.layers().index_range()) {
     Layer *layer = action.layer(layer_index);
 
     /* Append the layer to the RNA path. */
-    rna_path_items.append(rna_path::Member{UString("layers")});
-    rna_path_items.append(rna_path::LookupKey{UString(layer->name)});
+    rna_path.append_member("layers");
+    rna_path.append_lookup(layer->name);
 
     PointerRNA layer_ptr = RNA_pointer_create_id_subdata(action.id, RNA_ActionLayer, layer);
     /* Passing the layer index to guarantee layers are always sorted by their hierarchy. */
-    tags.push({ChannelTagType::ACTION_LAYER,
-               layer->name,
-               layer_ptr,
-               ParsedRNAPathRef(rna_path_items),
-               layer_index});
+    tags.push({ChannelTagType::ACTION_LAYER, layer->name, layer_ptr, rna_path, layer_index});
 
     for (const int64_t strip_index : layer->strips().index_range()) {
       animrig::Strip *strip = layer->strip(strip_index);
@@ -265,41 +272,40 @@ static void channels_for_action_slot(animrig::Action &action,
       if (channelbag_index < 0) {
         continue;
       }
+      const TimeMapping strip_mapping = mapping.combine(strip->frame_offset, 1.0, 0.0);
 
       /* Append the strip to the RNA path. */
-      rna_path_items.append(rna_path::Member{UString("strips")});
-      rna_path_items.append(rna_path::LookupIndex{strip_index});
+      rna_path.append_member("strips");
+      rna_path.append_lookup(strip_index);
 
       Channelbag *channelbag = action_strip.channelbag(channelbag_index);
       PointerRNA strip_ptr = RNA_pointer_create_with_parent(
           layer_ptr, RNA_ActionKeyframeStrip, strip);
-      tags.push({ChannelTagType::ACTION_STRIP,
-                 "strip_name_placeholder",
-                 strip_ptr,
-                 ParsedRNAPathRef(rna_path_items)});
+      tags.push({ChannelTagType::ACTION_STRIP, "strip_name_placeholder", strip_ptr, rna_path});
 
       /* Append the channelbag to the RNA path. */
-      rna_path_items.append(rna_path::Member{UString("channelbags")});
-      rna_path_items.append(rna_path::LookupIndex{channelbag_index});
+      rna_path.append_member("channelbags");
+      rna_path.append_lookup(channelbag_index);
 
       PointerRNA channelbag_ptr = RNA_pointer_create_with_parent(
           strip_ptr, RNA_ActionChannelbag, channelbag);
-      channels_for_channelbag(channelbag_ptr, channelbag_index, tags, rna_path_items, arena);
+      channels_for_channelbag(
+          channelbag_ptr, channelbag_index, tags, rna_path, strip_mapping, arena);
 
       /* Pop the channelbag off the RNA path. */
-      rna_path_items.pop_last();
-      rna_path_items.pop_last();
+      rna_path.remove_last();
+      rna_path.remove_last();
 
       /* Pop the strip off the tags & RNA path. */
       tags.pop();
-      rna_path_items.pop_last();
-      rna_path_items.pop_last();
+      rna_path.remove_last();
+      rna_path.remove_last();
     }
 
     /* Pop the layer off the tags & RNA path. */
     tags.pop();
-    rna_path_items.pop_last();
-    rna_path_items.pop_last();
+    rna_path.remove_last();
+    rna_path.remove_last();
   }
 
   tags.pop();
@@ -309,13 +315,14 @@ static void channels_for_action_slot(animrig::Action &action,
 static void channels_for_action_slot(animrig::Action &action,
                                      const animrig::slot_handle_t slot_handle,
                                      ChannelTagStack &tags,
+                                     TimeMapping mapping,
                                      ChannelArena &arena)
 {
   animrig::Slot *slot = action.slot_for_handle(slot_handle);
   if (!slot) {
     return;
   }
-  channels_for_action_slot(action, *slot, tags, arena);
+  channels_for_action_slot(action, *slot, tags, mapping, arena);
 }
 
 /*
@@ -352,7 +359,9 @@ static void collect_channels_for_id(ID *animated_id,
       animrig::get_action_slot_pair(*animated_id);
 
   if (!action_and_slot) {
-    /* TODO: this ID may still be animated by the NLA. */
+    /* While this ID may still be animated by the NLA, this was never shown in the animfilter
+     * system. Animation data is only shown when the NLA strip is in tweak mode, which would
+     * override the action and slot thus the above will return a value. */
     return;
   }
 
@@ -367,8 +376,24 @@ static void collect_channels_for_id(ID *animated_id,
       owner_id ? owner_id : animated_id, ID_code_to_RNA_type(animated_id->id_type()), animated_id);
   tags.push({ChannelTagType::ID, animated_id->name + 2, animated_id_ptr, embedded_property});
 
+  TimeMapping mapping;
+  {
+    /* NLA time remapping that has to be here until the NLA is removed. */
+    AnimData *adt = BKE_animdata_from_id(animated_id);
+    if (adt && adt->flag & ADT_NLA_EDIT_ON && adt->actstrip) {
+      NlaStrip *strip = adt->actstrip;
+      /* Animated strip time cannot be represented linearly and is just not supported to be drawn.
+       * This matches in behavior with the legacy animfilter system. */
+      if (!(strip->flag & NLASTRIP_FLAG_USR_TIME)) {
+        mapping.offset = strip->start;
+        mapping.scale = strip->flag & NLASTRIP_FLAG_REVERSE ? -strip->scale : strip->scale;
+        mapping.scale_offset = strip->flag & NLASTRIP_FLAG_REVERSE ? strip->actend :
+                                                                     strip->actstart;
+      }
+    }
+  }
   channels_for_action_slot(
-      *action_and_slot->first, action_and_slot->second->handle, tags, ctx.arena);
+      *action_and_slot->first, action_and_slot->second->handle, tags, mapping, ctx.arena);
   tags.pop();
 }
 
@@ -503,7 +528,9 @@ void collection_channels_for_object(Object &obj, ChannelSourcingContext &ctx)
   if (obj.data) {
     switch (obj.type) {
       case OB_GREASE_PENCIL:
-        if (!ctx.arena.filters.id_type_blocklist.contains(ID_GP)) {
+        if (!ctx.arena.filters.id_type_blocklist.contains(ID_GP) &&
+            ctx.arena.filters.is_data_channel_allowed(DataChannelType::GREASE_PENCIL))
+        {
           collect_channels_for_grease_pencil(*id_cast<GreasePencil *>(obj.data), ctx.arena);
         }
         break;
@@ -608,7 +635,7 @@ static void collect_action_channels(Main &bmain,
   ChannelSourcingContext ctx(arena);
 
   /* Start building the RNA path from the Action. */
-  Vector<rna_path::Item> rna_path_items;
+  ParsedSourcePath rna_path;
   PointerRNA action_ptr = RNA_id_pointer_create(&action.id);
   tags.push({ChannelTagType::ACTION, action.id.name + 2, action_ptr, ParsedRNAPathRef()});
 
@@ -617,26 +644,24 @@ static void collect_action_channels(Main &bmain,
     Layer *layer = action.layer(layer_index);
 
     /* Append the layer to the RNA path. */
-    rna_path_items.append(rna_path::Member{UString("layers")});
-    rna_path_items.append(rna_path::LookupKey{UString(layer->name)});
+    rna_path.append_member("layers");
+    rna_path.append_lookup(layer->name);
 
     PointerRNA layer_ptr = RNA_pointer_create_id_subdata(action.id, RNA_ActionLayer, layer);
     /* Passing the layer index to guarantee layers are always sorted by their hierarchy. */
-    tags.push({ChannelTagType::ACTION_LAYER,
-               layer->name,
-               layer_ptr,
-               ParsedRNAPathRef(rna_path_items),
-               layer_index});
+    tags.push({ChannelTagType::ACTION_LAYER, layer->name, layer_ptr, rna_path, layer_index});
 
     for (const int strip_index : layer->strips().index_range()) {
       animrig::Strip *strip = layer->strip(strip_index);
       if (strip->type() != animrig::Strip::Type::Keyframe) {
         continue;
       }
+      TimeMapping mapping;
+      mapping.offset = strip->frame_offset;
 
       /* Append the strip to the RNA path. */
-      rna_path_items.append(rna_path::Member{UString("strips")});
-      rna_path_items.append(rna_path::LookupIndex{strip_index});
+      rna_path.append_member("strips");
+      rna_path.append_lookup(strip_index);
 
       /* Add tag for the strip. */
       PointerRNA strip_ptr = RNA_pointer_create_with_parent(
@@ -644,7 +669,7 @@ static void collect_action_channels(Main &bmain,
       tags.push({ChannelTagType::ACTION_STRIP,
                  "strip_name_placeholder",
                  strip_ptr,
-                 ParsedRNAPathRef(rna_path_items),
+                 rna_path,
                  strip_index});
 
       /* Loop over the Channelbags in this Strip. */
@@ -688,12 +713,12 @@ static void collect_action_channels(Main &bmain,
         }
 
         /* Append the channelbag to the RNA path (no tag for channelbags). */
-        rna_path_items.append(rna_path::Member{UString("channelbags")});
-        rna_path_items.append(rna_path::LookupIndex{channelbag_index});
+        rna_path.append_member("channelbags");
+        rna_path.append_lookup(channelbag_index);
 
         PointerRNA channelbag_ptr = RNA_pointer_create_with_parent(
             strip_ptr, RNA_ActionChannelbag, channelbag);
-        channels_for_channelbag(channelbag_ptr, channelbag_index, tags, rna_path_items, arena);
+        channels_for_channelbag(channelbag_ptr, channelbag_index, tags, rna_path, mapping, arena);
 
         /* Pop the slot & user tags. */
         if (did_push_slot_user_tag) {
@@ -702,26 +727,23 @@ static void collect_action_channels(Main &bmain,
         tags.pop();
 
         /* Pop the channelbag off the RNA path. */
-        rna_path_items.pop_last();
-        rna_path_items.pop_last();
+        rna_path.remove_last(2);
       }
 
       /* Pop the strip off the tags & RNA path. */
       tags.pop();
-      rna_path_items.pop_last();
-      rna_path_items.pop_last();
+      rna_path.remove_last(2);
     }
 
     /* Pop the layer off the tags & RNA path. */
     tags.pop();
-    rna_path_items.pop_last();
-    rna_path_items.pop_last();
+    rna_path.remove_last(2);
   }
 
   /* Pop the Action off the tags. */
   tags.pop();
   BLI_assert(tags.is_empty());
-  BLI_assert(rna_path_items.is_empty());
+  BLI_assert(rna_path.items.is_empty());
 }
 
 void collect_action_editor_channels(const bContext &C, ChannelArena &arena)
@@ -983,6 +1005,31 @@ CollectionFilters get_filters(const bDopeSheet &ads)
     filters.id_type_blocklist.add(ID_LP);
   }
   return filters;
+}
+
+std::ostream &operator<<(std::ostream &stream, const CollectionFilters &filters)
+{
+  stream << "CollectionFilters("
+         << "only_selected=" << filters.only_selected << ", "
+         << "show_hidden=" << filters.show_hidden << ", "
+         << "only_errors=" << filters.only_errors << ", "
+         << "ignore_modifier_ids=" << filters.ignore_modifier_ids << ", "
+         << "use_filter_text_invert=" << filters.use_filter_text_invert << ", "
+         << "filter_text=" << filters.filter_text << ", "
+         << "channel_type_allowlist=" << filters.channel_type_allowlist.size() << "items, "
+         << "id_type_blocklist=" << filters.id_type_blocklist.size() << " items"
+         << ")";
+  return stream;
+}
+std::ostream &operator<<(std::ostream &stream, const GroupingParameters &params)
+{
+  stream << "GroupingParameters("
+         << "tag_order=";
+  for (const ChannelTagType tag_type : params.tag_order) {
+    stream << tag_type << ", ";
+  }
+  stream << "use_minimal_grouping=" << params.use_minimal_grouping << ")";
+  return stream;
 }
 
 bool do_sync_channel_selection_to_secondary(const CollectionFilters &filters)

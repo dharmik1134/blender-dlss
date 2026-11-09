@@ -15,16 +15,19 @@
 #include "DNA_action_types.h"
 #include "DNA_anim_types.h"
 #include "DNA_armature_types.h"
+#include "DNA_layer_types.h"
 #include "DNA_object_types.h"
 
 #include "RNA_access.hh"
 #include "RNA_path.hh"
 #include "RNA_prototypes.hh"
 
+#include "BKE_context.hh"
 #include "BKE_fcurve.hh"
 #include "BKE_global.hh"
 #include "BKE_grease_pencil.hh"
 #include "BKE_key.hh"
+#include "BKE_layer.hh"
 #include "BKE_lib_id.hh"
 #include "BKE_library.hh"
 #include "BKE_main_idmap.hh"
@@ -33,12 +36,16 @@
 #include "ED_anim_filter.hh"
 #include "ED_grease_pencil.hh"
 #include "ED_keyframes_keylist.hh"
+#include "ED_object.hh"
+#include "ED_outliner.hh"
 
 #include "ANIM_action.hh"
 #include "ANIM_armature.hh"
 #include "ANIM_rna.hh"
 
 #include "DEG_depsgraph.hh"
+
+#include "WM_types.hh"
 
 namespace blender::ed::animfilter {
 
@@ -167,10 +174,70 @@ std::ostream &operator<<(std::ostream &stream, const ParsedSourcePath &rna_path)
 /* For channels without underlying data. */
 class NoOpChannelAPI : public AbstractChannelAPI {
  public:
-  void set_selected(bool /*is_selected*/, bool /*do_sync_to_secondary*/) override {}
+  void set_selected(const bContext & /*C*/,
+                    bool /*is_selected*/,
+                    bool /*do_sync_to_secondary*/) override
+  {
+  }
   bool is_selected() const override
   {
     return false;
+  }
+};
+
+class ObjectChannelAPI : public AbstractChannelAPI {
+  Object &object_;
+
+ public:
+  ObjectChannelAPI(Object &object) : object_(object) {}
+
+  void set_selected(const bContext &C,
+                    const bool is_selected,
+                    const bool do_sync_to_secondary) override
+  {
+    BLI_assert_msg(object_.adt, "animated object is expected to have an AnimData struct");
+    flag_update(object_.adt->flag, ADT_UI_SELECTED, is_selected);
+
+    if (!do_sync_to_secondary) {
+      return;
+    }
+
+    ViewLayer *view_layer = CTX_data_view_layer(&C);
+    Base *base = this->find_base(C, view_layer);
+
+    object::base_select(base, is_selected ? object::BA_SELECT : object::BA_DESELECT);
+    flag_update(object_.flag, OB_SELECT, is_selected);
+
+    Scene *scene = CTX_data_scene(&C);
+    DEG_id_tag_update(&scene->id, ID_RECALC_SELECT);
+    WM_event_add_notifier(&C, NC_SCENE | ND_OB_SELECT, scene);
+    ED_outliner_select_sync_from_object_tag(const_cast<bContext *>(&C));
+  }
+
+  bool is_selected() const override
+  {
+    return flag_is_set(object_.adt->flag, ADT_UI_SELECTED);
+  }
+
+  void set_active(const bContext &C, bool do_sync_to_secondary) override
+  {
+    if (!do_sync_to_secondary) {
+      return;
+    }
+
+    ViewLayer *view_layer = CTX_data_view_layer(&C);
+    Base *base = this->find_base(C, view_layer);
+
+    view_layer->basact = base;
+  }
+
+ private:
+  Base *find_base(const bContext &C, ViewLayer *view_layer) const
+  {
+    BKE_view_layer_synced_ensure(*CTX_data_main(&C), CTX_data_scene(&C), view_layer);
+    Base *base = BKE_view_layer_base_find(view_layer, &object_);
+    BLI_assert(base);
+    return base;
   }
 };
 
@@ -180,7 +247,9 @@ class FCurveChannelAPI : public AbstractChannelAPI {
  public:
   FCurveChannelAPI(FCurve &fcurve) : fcurve_(fcurve) {}
 
-  void set_selected(const bool is_selected, bool /*do_sync_to_secondary*/) override
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    bool /*do_sync_to_secondary*/) override
   {
     flag_update(fcurve_.flag, FCURVE_SELECTED, is_selected);
   }
@@ -196,7 +265,9 @@ class GreasePencilChannelAPI : public AbstractChannelAPI {
  public:
   GreasePencilChannelAPI(GreasePencilLayer &gp_layer) : layer_(gp_layer.wrap()) {}
 
-  void set_selected(const bool is_selected, bool /*do_sync_to_secondary*/) override
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    bool /*do_sync_to_secondary*/) override
   {
     layer_.set_selected(is_selected);
   }
@@ -211,7 +282,9 @@ class ActionChannelAPI : public AbstractChannelAPI {
 
  public:
   ActionChannelAPI(bAction &action) : action_(action) {}
-  void set_selected(const bool is_selected, bool /*do_sync_to_secondary*/) override
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    bool /*do_sync_to_secondary*/) override
   {
     flag_update(action_.flag, ACT_SELECTED, is_selected);
   }
@@ -311,7 +384,9 @@ class ActionGroupChannelAPI : public AbstractChannelAPI {
     }
   }
 
-  void set_selected(const bool is_selected, const bool do_sync_to_secondary) override
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    const bool do_sync_to_secondary) override
   {
     flag_update(group_.flag, AGRP_SELECTED, is_selected);
 
@@ -323,7 +398,7 @@ class ActionGroupChannelAPI : public AbstractChannelAPI {
   {
     return flag_is_set(group_.flag, AGRP_SELECTED);
   }
-  void set_active(bool do_sync_to_secondary) override
+  void set_active(const bContext & /*C*/, bool do_sync_to_secondary) override
   {
     for (bActionGroup *group : channelbag_.channel_groups()) {
       const bool is_active = (group == &group_);
@@ -341,7 +416,9 @@ class ActionSlotChannelAPI : public AbstractChannelAPI {
 
  public:
   ActionSlotChannelAPI(animrig::Slot &slot) : slot_(slot) {}
-  void set_selected(const bool is_selected, bool /*do_sync_to_secondary*/) override
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    bool /*do_sync_to_secondary*/) override
   {
     slot_.set_selected(is_selected);
   }
@@ -356,7 +433,9 @@ class AnimDataChannelAPI : public AbstractChannelAPI {
 
  public:
   AnimDataChannelAPI(AnimData &adt) : adt_(adt) {}
-  void set_selected(const bool is_selected, bool /*do_sync_to_secondary*/) override
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    bool /*do_sync_to_secondary*/) override
   {
     flag_update(adt_.flag, ADT_UI_SELECTED, is_selected);
   }
@@ -377,7 +456,9 @@ class PoseBoneChannelAPI : public AbstractChannelAPI {
     BLI_assert(pose_bone_ptr.type == RNA_PoseBone);
   }
 
-  void set_selected(const bool is_selected, const bool do_sync_to_secondary) override
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    const bool do_sync_to_secondary) override
   {
     set_pose_bone_selected(pose_bone_ptr_, is_selected, do_sync_to_secondary);
   }
@@ -398,14 +479,17 @@ class ShapeKeyChannelAPI : public AbstractChannelAPI {
   {
   }
 
-  void set_selected(const bool is_selected, const bool do_sync_to_secondary) override {}
+  void set_selected(const bContext & /*C*/,
+                    const bool is_selected,
+                    const bool do_sync_to_secondary) override
+  {}
 
   bool is_selected() const override
   {
     return false;
   }
 
-  void set_active(bool do_sync_to_secondary) override
+  void set_active(const bContext &C, bool do_sync_to_secondary) override
   {
     if (this->object_ != nullptr && this->shape_key_index_ >= 0) {
       this->object_->shapenr = this->shape_key_index_;
@@ -413,7 +497,7 @@ class ShapeKeyChannelAPI : public AbstractChannelAPI {
   }
 };
 
-void AbstractChannelAPI::set_active(bool /*do_sync_to_secondary*/) {}
+void AbstractChannelAPI::set_active(const bContext & /*C*/, bool /*do_sync_to_secondary*/) {}
 
 std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &channel)
 {
@@ -427,6 +511,9 @@ std::unique_ptr<AbstractChannelAPI> create_channel_api(const AnimationChannel &c
   }
   if (ptr.type == RNA_GreasePencilLayer) {
     return std::make_unique<GreasePencilChannelAPI>(*ptr.data_as<GreasePencilLayer>());
+  }
+  if (ptr.type == RNA_Object) {
+    return std::make_unique<ObjectChannelAPI>(*ptr.data_as<Object>());
   }
   if (ptr.type == RNA_Action) {
     return std::make_unique<ActionChannelAPI>(*ptr.data_as<bAction>());
@@ -491,7 +578,7 @@ bool ChannelIdentifier::operator==(const ChannelIdentifier &other) const
   return this->source_rna_path.items == other.source_rna_path.items;
 }
 
-int64_t ChannelIdentifier::hash() const
+uint64_t ChannelIdentifier::hash() const
 {
   return get_default_hash(
       this->owner_session_uid, this->source_rna_path.items, this->parent_session_uid);
@@ -683,6 +770,43 @@ void KeyPoint::merge(const KeyPoint &other)
   extreme_type = other.extreme_type;
 }
 
+void ChannelSettingState::merge(const ChannelSettingState &other)
+{
+  if (!other.is_defined()) {
+    return;
+  }
+  if (!this->is_defined()) {
+    this->value = other.value;
+    return;
+  }
+
+  if (this->value != other.value) {
+    this->value = ChannelSettingValue::MIXED;
+  }
+}
+
+ChannelSettings::ChannelSettings()
+{
+  states_.reinitialize(int(ChannelSettingKey::_MAX));
+}
+
+void ChannelSettings::merge(const ChannelSettings &other)
+{
+  for (const int key : IndexRange(int(ChannelSettingKey::_MAX))) {
+    this->states_[key].merge(other.states_[key]);
+  }
+}
+
+ChannelSettingState ChannelSettings::get_state(const ChannelSettingKey key) const
+{
+  return this->states_[int(key)];
+}
+
+void ChannelSettings::set_state(const ChannelSettingKey key, const bool value)
+{
+  this->states_[int(key)].value = value ? ChannelSettingValue::ON : ChannelSettingValue::OFF;
+}
+
 ChannelTag::ChannelTag(const ChannelTagType type,
                        const StringRef label,
                        const PointerRNA &source_data,
@@ -717,7 +841,7 @@ AnimationChannel::AnimationChannel(const AnimationChannelType type, const String
 AnimationChannel::AnimationChannel(const AnimationChannel &other)
     : type_(other.type_),
       /* Mark as dirty so that data points don't have to be copied. */
-      flags_(other.flags_ | ANIM_CHANNEL_DIRTY),
+      flags_(other.flags_ | ANIM_CHANNEL_DIRTY_DATA),
       label_(other.label_),
       source_(other.source_)
 {
@@ -733,10 +857,10 @@ AnimationChannel::AnimationChannel(AnimationChannel &&other)
 {
   /* Reset the non-std::move'd fields. */
   other.type_ = AnimationChannelType::UNKNOWN;
-  other.flags_ = ANIM_CHANNEL_DIRTY;
+  other.flags_ = ANIM_CHANNEL_DIRTY_DATA;
 }
 
-int64_t AnimationChannel::hash() const
+uint64_t AnimationChannel::hash() const
 {
   return get_default_hash(
       type_, source_.type, source_.owner_id, source_.data, parent_session_uid_);
@@ -807,11 +931,20 @@ void AnimationChannel::source_set(const PointerRNA &source_ptr)
 
 Span<KeyPoint> AnimationChannel::datapoints()
 {
-  if (this->flags_ & ANIM_CHANNEL_DIRTY) {
-    this->gather_channeldata();
-    this->flags_ &= ~ANIM_CHANNEL_DIRTY;
+  if (this->flags_ & ANIM_CHANNEL_DIRTY_DATA) {
+    this->gather_channel_data();
+    this->flags_ &= ~ANIM_CHANNEL_DIRTY_DATA;
   }
   return this->datapoints_;
+}
+
+const ChannelSettings &AnimationChannel::channel_settings()
+{
+  if (this->flags_ & ANIM_CHANNEL_DIRTY_SETTINGS) {
+    this->gather_channel_settings();
+    this->flags_ &= ~ANIM_CHANNEL_DIRTY_SETTINGS;
+  }
+  return this->channel_settings_;
 }
 
 /* ===== SummaryChannel ===== */
@@ -911,9 +1044,14 @@ bool SummaryChannel::is_collapsed() const
   return this->is_collapsed_.value();
 }
 
-void SummaryChannel::gather_channeldata()
+void SummaryChannel::set_collapsed(const bool is_collapsed)
 {
-  PRF_scope_with_name("ed::animfilter::SummaryChannel::gather_channeldata",
+  this->is_collapsed_ = is_collapsed;
+}
+
+void SummaryChannel::gather_channel_data()
+{
+  PRF_scope_with_name("ed::animfilter::SummaryChannel::gather_channel_data",
                       ProfileCategory::Editor);
 
   this->datapoints_.clear();
@@ -971,6 +1109,23 @@ void SummaryChannel::gather_channeldata()
     if (has_data) {
       this->datapoints_.append(std::move(next_keypoint));
     }
+  }
+}
+
+void SummaryChannel::gather_channel_settings()
+{
+  this->channel_settings_ = {};
+  for (AnimationChannel *child : this->children_) {
+    this->channel_settings_.merge(child->channel_settings());
+  }
+}
+
+void SummaryChannel::set_setting(const ChannelSettingKey setting, const bool value)
+{
+  this->flags_ |= ANIM_CHANNEL_DIRTY_SETTINGS;
+  for (AnimationChannel *child : this->children_) {
+    /* Just flush the call down to children. */
+    child->set_setting(setting, value);
   }
 }
 
@@ -1121,6 +1276,34 @@ DataChannel::DataChannel(const StringRef label,
   source_rna_path_ = source_rna_path;
 }
 
+void DataChannel::datachannel_hash(UniqueHashBytes &hash) const
+{
+  const PointerRNA &source = this->source();
+  hash.add(type_);
+  hash.add(source.type);
+  hash.add(source.owner_id);
+  /* Also include the ID type, as pointers can be reused. But if the pointer is reused by an ID of
+   * the same type, and the source.data pointer is also the same & pointing to something of the
+   * same type, then this data channel should be safe to use. */
+  hash.add(source.owner_id ? source.owner_id->id_type() : ID_Type(0));
+  hash.add(source.data);
+  hash.add(this->source_type_);
+  hash.add(this->flags_);
+}
+
+template<> FCurve *DataChannel::get_source<FCurve>() const
+{
+  BLI_assert(this->source_type_ == DataChannelType::FCURVE);
+  return static_cast<FCurve *>(this->source().data);
+}
+
+template<> GreasePencilLayer *DataChannel::get_source<GreasePencilLayer>() const
+{
+  BLI_assert(this->source_type_ == DataChannelType::GREASE_PENCIL);
+  return static_cast<GreasePencilLayer *>(this->source().data);
+}
+
+/* ===== F-Curve Channel ===== */
 static std::optional<StringRefNull> last_rna_path_member(const ParsedRNAPathRef path)
 {
   if (path.is_empty()) {
@@ -1145,40 +1328,28 @@ FCurveChannel::FCurveChannel(const PointerRNA &fcurve_ptr, const ParsedSourcePat
 
   this->source_set(fcurve_ptr);
 
+  /* This base priority ensures that when they appear under the same SummaryChannel, F-Curves are
+   * sorted lower than Groups. This can happen when some but not all F-Curves are in groups. */
   FCurve &fcurve = *fcurve_ptr.data_as<FCurve>();
+  sorting_priority_ = -10000 - fcurve.array_index;
+
   const ParsedRNAPathRef rna_path = fcurve.rna_path_parsed();
   const std::optional<StringRefNull> last_member = last_rna_path_member(rna_path);
   if (!last_member) {
     return;
   }
 
+  /* Group loc/rot/scale together, in that order. */
   if (last_member.value() == "location") {
-    sorting_priority_ = 300 - fcurve.array_index;
+    sorting_priority_ += 300;
   }
   else if (animrig::is_rotation_path(rna_path)) {
-    sorting_priority_ = 200 - fcurve.array_index;
+    sorting_priority_ += 200;
   }
   else if (last_member.value() == "scale") {
-    sorting_priority_ = 100 - fcurve.array_index;
-  }
-  else {
-    sorting_priority_ = -fcurve.array_index;
+    sorting_priority_ += 100;
   }
 }
-
-template<> FCurve *DataChannel::get_source<FCurve>() const
-{
-  BLI_assert(this->source_type_ == DataChannelType::FCURVE);
-  return static_cast<FCurve *>(this->source().data);
-}
-
-template<> GreasePencilLayer *DataChannel::get_source<GreasePencilLayer>() const
-{
-  BLI_assert(this->source_type_ == DataChannelType::GREASE_PENCIL);
-  return static_cast<GreasePencilLayer *>(this->source().data);
-}
-
-/* ===== F-Curve Channel ===== */
 
 static KeyframeHandleSummary handle_summary_from_key(const BezTriple &key)
 {
@@ -1226,9 +1397,9 @@ static KeyframeExtremeSummary key_extreme_type(const float key_y,
   return KeyframeExtremeSummary::MIXED;
 }
 
-void FCurveChannel::gather_channeldata()
+void FCurveChannel::gather_channel_data()
 {
-  PRF_scope_with_name("ed::animfilter::FCurveChannel::gather_channeldata",
+  PRF_scope_with_name("ed::animfilter::FCurveChannel::gather_channel_data",
                       ProfileCategory::Editor);
 
   BLI_assert(this->source_type_ == DataChannelType::FCURVE);
@@ -1269,6 +1440,47 @@ void FCurveChannel::gather_channeldata()
       this->datapoints_[i - 1].extreme_type = key_extreme_type(
           fcurve->bezt[i - 1].vec[1][1], fcurve->bezt[i - 2].vec[1][1], fcurve->bezt[i].vec[1][1]);
     }
+  }
+}
+
+void FCurveChannel::gather_channel_settings()
+{
+  const FCurve *fcurve = this->get_source<FCurve>();
+
+  this->channel_settings_.set_state(ChannelSettingKey::VISIBLE_ANIM_EDITOR,
+                                    fcurve->flag & FCURVE_VISIBLE);
+  this->channel_settings_.set_state(ChannelSettingKey::LOCKED, fcurve->flag & FCURVE_PROTECTED);
+  this->channel_settings_.set_state(ChannelSettingKey::EVALUATE, !(fcurve->flag & FCURVE_MUTED));
+
+  if (!fcurve->modifiers.is_empty()) {
+    this->channel_settings_.set_state(ChannelSettingKey::MODIFIERS_ENABLED,
+                                      !(fcurve->flag & FCURVE_MOD_OFF));
+  }
+}
+
+void FCurveChannel::set_setting(const ChannelSettingKey setting, const bool value)
+{
+  this->flags_ |= ANIM_CHANNEL_DIRTY_SETTINGS;
+  FCurve *fcurve = this->get_source<FCurve>();
+  switch (setting) {
+    case ChannelSettingKey::VISIBLE_ANIM_EDITOR: {
+      flag_update(fcurve->flag, FCURVE_VISIBLE, value);
+      break;
+    }
+    case ChannelSettingKey::LOCKED: {
+      flag_update(fcurve->flag, FCURVE_PROTECTED, value);
+      break;
+    }
+    case ChannelSettingKey::EVALUATE: {
+      flag_update(fcurve->flag, FCURVE_MUTED, !value);
+      break;
+    }
+    case ChannelSettingKey::MODIFIERS_ENABLED: {
+      flag_update(fcurve->flag, FCURVE_MOD_OFF, !value);
+      break;
+    }
+    default:
+      break;
   }
 }
 
@@ -1348,9 +1560,9 @@ GreasePencilChannel::GreasePencilChannel(const PointerRNA &gp_layer_ptr,
   this->sorting_priority_ = sorting_priority;
 }
 
-void GreasePencilChannel::gather_channeldata()
+void GreasePencilChannel::gather_channel_data()
 {
-  PRF_scope_with_name("ed::animfilter::GreasePencilChannel::gather_channeldata",
+  PRF_scope_with_name("ed::animfilter::GreasePencilChannel::gather_channel_data",
                       ProfileCategory::Editor);
 
   BLI_assert(this->source_type_ == DataChannelType::GREASE_PENCIL);
@@ -1372,6 +1584,31 @@ void GreasePencilChannel::gather_channeldata()
     }
     prev_drawing_index = gp_frame.drawing_index;
     frame_index++;
+  }
+}
+
+void GreasePencilChannel::gather_channel_settings()
+{
+  GreasePencilLayer *gp_layer = this->get_source<GreasePencilLayer>();
+  bke::greasepencil::Layer &layer = gp_layer->wrap();
+  this->channel_settings_.set_state(ChannelSettingKey::VISIBLE_V3D, layer.is_visible());
+  this->channel_settings_.set_state(ChannelSettingKey::LOCKED, layer.is_locked());
+}
+
+void GreasePencilChannel::set_setting(const ChannelSettingKey setting, const bool value)
+{
+  this->flags_ |= ANIM_CHANNEL_DIRTY_SETTINGS;
+  GreasePencilLayer *gp_layer = this->get_source<GreasePencilLayer>();
+  bke::greasepencil::Layer &layer = gp_layer->wrap();
+  switch (setting) {
+    case ChannelSettingKey::VISIBLE_V3D:
+      layer.set_visible(value);
+      break;
+    case ChannelSettingKey::LOCKED:
+      layer.set_locked(value);
+      break;
+    default:
+      break;
   }
 }
 
@@ -1420,11 +1657,20 @@ ShapeKeyChannel::ShapeKeyChannel(const PointerRNA &key_block_ptr,
   this->sorting_priority_ = sorting_priority;
 }
 
-void ShapeKeyChannel::gather_channeldata()
+void ShapeKeyChannel::gather_channel_data()
 {
   PRF_scope_with_name("ed::animfilter::ShapeKeyChannel::gather_channeldata",
                       ProfileCategory::Editor);
 
+  /* TODO */
+}
+
+void ShapeKeyChannel::gather_channel_settings()
+{
+  /* TODO */
+}
+
+void ShapeKeyChannel::set_setting(ChannelSettingKey setting, bool value) {
   /* TODO */
 }
 

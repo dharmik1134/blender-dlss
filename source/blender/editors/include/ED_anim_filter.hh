@@ -18,6 +18,7 @@
 #include "BLI_linear_allocator.hh"
 #include "BLI_map.hh"
 #include "BLI_set.hh"
+#include "BLI_unique_hash.hh"
 #include "BLI_vector.hh"
 
 #include "BKE_global.hh"
@@ -138,7 +139,7 @@ class ChannelTag {
     return this->priority_;
   }
 
-  int64_t hash() const
+  uint64_t hash() const
   {
     return get_default_hash(this->tag_type_,
                             this->label_,
@@ -229,7 +230,7 @@ struct KeyPoint {
   /** Construct a KeyPoint at a specific frame. */
   explicit constexpr KeyPoint(const float frame) : frame(frame) {}
 
-  int64_t hash() const
+  uint64_t hash() const
   {
     return get_default_hash(frame);
   }
@@ -250,6 +251,54 @@ struct KeyPoint {
    * be on the same frame. In case `other` has a lower frame, that frame value is copied.
    */
   void merge(const KeyPoint &other);
+};
+
+/* Key into the `states_` array of ChannelSettings. The order here controls the drawing order left
+ * to right in the UI. */
+enum class ChannelSettingKey : uint8_t {
+  /* For FCurves, controls if modifiers are on. Only used if modifiers actually exist. */
+  MODIFIERS_ENABLED,
+  /* Controls visibility of a channel in animation editors. */
+  VISIBLE_ANIM_EDITOR,
+  /* Controls visibility in the 3D viewport. That has to be a different setting from
+     `VISIBLE_ANIM_EDITOR` to control the drawing of this setting more granularly. We need it in
+     the Dope Sheet but not in the Graph Editor. */
+  VISIBLE_V3D,
+  /* Locks a channel against user edits. */
+  LOCKED,
+  /* Controls if a channel is evaluated. See FCURVE_MUTED. */
+  EVALUATE,
+  /* Keep last. */
+  _MAX,
+};
+ENUM_OPERATORS(ChannelSettingKey);
+
+enum class ChannelSettingValue : uint8_t {
+  OFF,
+  ON,
+  MIXED,
+  UNDEFINED,
+};
+
+struct ChannelSettingState {
+  ChannelSettingValue value = ChannelSettingValue::UNDEFINED;
+
+  bool is_defined() const
+  {
+    return value != ChannelSettingValue::UNDEFINED;
+  }
+  void merge(const ChannelSettingState &other);
+};
+
+class ChannelSettings {
+  /* Array the length of `ChannelSettingKey::_MAX`. */
+  Array<ChannelSettingState> states_;
+
+ public:
+  ChannelSettings();
+  void merge(const ChannelSettings &other);
+  ChannelSettingState get_state(ChannelSettingKey key) const;
+  void set_state(ChannelSettingKey key, bool value);
 };
 
 class ChannelTagSet {
@@ -351,7 +400,7 @@ class ChannelIdentifier {
   unsigned int parent_session_uid = 0;
 
   bool operator==(const ChannelIdentifier &other) const;
-  int64_t hash() const;
+  uint64_t hash() const;
 
   /** Stream operator, which needs a bmain for looking up the session UID. */
   void stream_to(std::ostream &stream, Main *bmain) const;
@@ -409,7 +458,7 @@ class AbstractChannelAPI {
    * this channel. For example, an ActionGroup (aka FCurve-group) itself can be selected, and when
    * it represents the animation data for a pose bone, that pose bone is the 'secondary data'.
    */
-  virtual void set_selected(bool is_selected, bool do_sync_to_secondary) = 0;
+  virtual void set_selected(const bContext &C, bool is_selected, bool do_sync_to_secondary) = 0;
   virtual bool is_selected() const = 0;
 
   /**
@@ -420,7 +469,7 @@ class AbstractChannelAPI {
    * This is not a pure-virtual function, but rather a no-op on this class. This means that
    * subclasses can opt in on this feature.
    */
-  virtual void set_active(bool do_sync_to_secondary);
+  virtual void set_active(const bContext &C, bool do_sync_to_secondary);
 };
 
 /**
@@ -443,7 +492,7 @@ class AnimationChannel {
 
  protected:
   AnimationChannelType type_ = AnimationChannelType::UNKNOWN;
-  AnimationChannelFlags flags_ = ANIM_CHANNEL_DIRTY;
+  AnimationChannelFlags flags_ = ANIM_CHANNEL_DIRTY_DATA | ANIM_CHANNEL_DIRTY_SETTINGS;
   /* Mutable so that a call to label() can store its result. Labels should NOT be used as
    * identifier/key for AnimationChannel instances. */
   mutable std::string label_;
@@ -452,6 +501,7 @@ class AnimationChannel {
   std::optional<ParsedSourcePath> source_rna_path_;
 
   Vector<KeyPoint> datapoints_;
+  ChannelSettings channel_settings_;
   /* Higher numbers will be sorted before lower numbers. In case the values are equal a fallback is
    * used. A special value #NO_SORTING indicates that the channel should not be sorted relative to
    * other NO_SORTING channels. */
@@ -492,7 +542,7 @@ class AnimationChannel {
   AnimationChannel &operator=(const AnimationChannel &) = delete;
   AnimationChannel &operator=(AnimationChannel &&) = delete;
 
-  virtual int64_t hash() const;
+  virtual uint64_t hash() const;
 
   const ChannelIdentifier &identifier() const;
 
@@ -517,11 +567,12 @@ class AnimationChannel {
   ID_Type source_id_type() const;
   bool source_is_type(const StructRNA *rna_type) const;
 
-  AnimationChannelFlags *flags_ptr()
+  AnimationChannelFlags &flags()
   {
-    return &this->flags_;
+    return this->flags_;
   }
   Span<KeyPoint> datapoints();
+  const ChannelSettings &channel_settings();
 
   int sorting_priority() const
   {
@@ -549,6 +600,7 @@ class AnimationChannel {
     }
     return this->channel_api_->is_selected();
   };
+
   /**
    * Selects the channel itself (in contrast to selecting its datapoints).
    *
@@ -556,13 +608,18 @@ class AnimationChannel {
    * data (if that is selectable). For example, an ActionGroup channel can have a Pose Bone as
    * secondary data.
    */
-  void set_selected(const bool is_selected, const bool do_sync_to_secondary)
+  void set_selected(const bContext &C, const bool is_selected, const bool do_sync_to_secondary)
   {
     if (!this->channel_api_) {
       this->channel_api_ = create_channel_api(*this);
     }
-    this->channel_api_->set_selected(is_selected, do_sync_to_secondary);
+    this->channel_api_->set_selected(C, is_selected, do_sync_to_secondary);
   };
+
+  /**
+   * Enables that setting on the underlying data. For unsupported keys this can be a no-op.
+   */
+  virtual void set_setting(ChannelSettingKey setting, bool value) = 0;
 
   /**
    * Change the selection of datapoints in the given range.
@@ -578,7 +635,14 @@ class AnimationChannel {
   const KeyPoint *closest_datapoint(float frame, Bounds<float> range = {-INFINITY, INFINITY});
 
  protected:
-  virtual void gather_channeldata() = 0;
+  /**
+   * Collects all datapoints across time to build up the `datapoints_` vector.
+   */
+  virtual void gather_channel_data() = 0;
+  /**
+   * Populates the `channel_settings_` with the settings from the underlying source data.
+   */
+  virtual void gather_channel_settings() = 0;
 
   /* Set source_ and source_id_type_ from this RNA pointer. */
   void source_set(const PointerRNA &source_ptr);
@@ -641,6 +705,7 @@ class SummaryChannel final : public AnimationChannel {
    */
   void sort_children();
 
+  void set_setting(ChannelSettingKey setting, bool value) override;
   void change_datapoint_selection(SelectionMode mode,
                                   Bounds<float> range = {-INFINITY, INFINITY}) override;
 
@@ -652,13 +717,20 @@ class SummaryChannel final : public AnimationChannel {
    */
   bool is_collapsed() const;
 
+  /**
+   * Set the channel's collapsed/expanded state.
+   * \note this is not saved to the ui_state_map, as writing to that map needs the space data.
+   */
+  void set_collapsed(bool is_collapsed);
+
   std::optional<ChannelTagType> tag_type() const
   {
     return tag_type_;
   }
 
  protected:
-  void gather_channeldata() override;
+  void gather_channel_data() override;
+  void gather_channel_settings() override;
 
   /** Update the properties of this channel from the UI state. */
   void ui_state_ensure();
@@ -684,7 +756,7 @@ class DataChannel : public AnimationChannel {
    * into a switch statement which is why I (christoph) ended up keeping this. */
   DataChannelType source_type_;
   Set<ChannelTag> tags_;
-  DataChannelFlags flags_ = DataChannelFlags(0);
+  DataChannelFlags datachannel_flags_ = DataChannelFlags(0);
 
  public:
   DataChannel(StringRef label,
@@ -698,10 +770,17 @@ class DataChannel : public AnimationChannel {
     return &other == this;
   }
 
-  int64_t hash() const override
+  uint64_t hash() const override
   {
     return get_default_hash(AnimationChannel::hash(), this->source_type_, this->flags_);
   }
+
+  /**
+   * Return a hash that is purely based on this datachannel, and does _not_ include fields that are
+   * manipulated by the channel grouping. Most notably, contrary to #hash(), this does not include
+   * #AnimationChannel::parent_session_uid_.
+   */
+  void datachannel_hash(UniqueHashBytes &hash) const;
 
   DataChannelType source_type() const
   {
@@ -712,15 +791,42 @@ class DataChannel : public AnimationChannel {
 };
 
 /**
- * Maps from FCurve space to Scene space.
- * This assumes that the mapping is linear, no FCurve time remapping allowed.
+ * Maps from FCurve to Scene time.
+ * This assumes that the mapping is linear, no curve time remapping allowed.
  */
 struct TimeMapping {
   float offset = 0;
   float scale = 1.0;
+  /* Used for the NLA where the scale is not done at 0, but at the start of the action. */
+  float scale_offset = 0.0;
+
+  TimeMapping combine(float offset, float scale, float scale_offset) const
+  {
+    TimeMapping combined;
+    combined.offset = offset + this->offset;
+    combined.scale = scale * this->scale;
+    combined.scale_offset = scale_offset + this->scale_offset;
+    return combined;
+  }
+
+  float map(const float t) const
+  {
+    /* y = (x-a) * b + c */
+    return (t - this->scale_offset) * scale + offset;
+  }
+
+  float unmap(const float t) const
+  {
+    /* x = (y-c) / b + a */
+    return (t - this->offset) / this->scale + this->scale_offset;
+  }
 };
 
 class FCurveChannel : public DataChannel {
+  /* Maps from FCurve to Scene time. Having a single mapping value per FCurve channel has
+   * implications. When instancing strips, we'll need separate channels per strip even if the
+   * FCurves are identical. This is further complicated when the strip references an action. With
+   * the NLA this is not a problem yet because only one strip at a time can be in "edit mode". */
   TimeMapping mapping_;
 
  public:
@@ -728,6 +834,8 @@ class FCurveChannel : public DataChannel {
 
   /** Construct a label for the F-Curve, depending on its tags. */
   StringRefNull label() const override;
+
+  void set_setting(ChannelSettingKey setting, bool value) override;
   void change_datapoint_selection(SelectionMode mode,
                                   Bounds<float> range = {-INFINITY, INFINITY}) override;
 
@@ -736,8 +844,19 @@ class FCurveChannel : public DataChannel {
    */
   const ID *find_animated_id_from_tags() const;
 
+  void set_time_mapping(const TimeMapping &time_mapping)
+  {
+    this->mapping_ = time_mapping;
+  }
+
+  TimeMapping get_time_mapping() const
+  {
+    return this->mapping_;
+  }
+
  protected:
-  void gather_channeldata() override;
+  void gather_channel_data() override;
+  void gather_channel_settings() override;
 };
 
 class GreasePencilChannel : public DataChannel {
@@ -746,11 +865,13 @@ class GreasePencilChannel : public DataChannel {
                       ParsedSourcePath source_rna_path,
                       int sorting_priority);
 
+  void set_setting(ChannelSettingKey setting, bool value) override;
   void change_datapoint_selection(SelectionMode mode,
                                   Bounds<float> range = {-INFINITY, INFINITY}) override;
 
  protected:
-  void gather_channeldata() override;
+  void gather_channel_data() override;
+  void gather_channel_settings() override;
 };
 
 class ShapeKeyChannel : public DataChannel {
@@ -763,6 +884,7 @@ class ShapeKeyChannel : public DataChannel {
                   ParsedSourcePath source_rna_path,
                   int sorting_priority);
 
+  void set_setting(ChannelSettingKey setting, bool value) override;
   void change_datapoint_selection(SelectionMode mode,
                                   Bounds<float> range = {-INFINITY, INFINITY}) override;
 
@@ -772,9 +894,15 @@ class ShapeKeyChannel : public DataChannel {
   }
 
  protected:
-  void gather_channeldata() override;
+  void gather_channel_data() override;
+  void gather_channel_settings() override;
 };
 
+/**
+ * Filters for data channel collection.
+ *
+ * \see #get_filters()
+ */
 struct CollectionFilters {
   bool only_selected = true;
   /* Show keys of hidden objects/bones. This is only used if `only_selected` is false. */
@@ -792,12 +920,37 @@ struct CollectionFilters {
 
   /* Limit the returned data to only channels of the given type.
    * If empty, all channel types are returned. */
-  Set<AnimationChannelType> channel_type_allowlist;
+  Set<DataChannelType> channel_type_allowlist;
   /* Any id types put here will be ignored in the channel collection process. */
   Set<ID_Type> id_type_blocklist;
 
   bool text_matches_filter(StringRefNull text) const;
+  bool is_data_channel_allowed(DataChannelType channel_type) const;
+
+  bool operator==(const CollectionFilters &) const = default;
+  bool operator!=(const CollectionFilters &) const = default;
 };
+
+/**
+ * Parameters for data channel grouping into summary channels.
+ *
+ * Since these are space-dependent, there is no generic function that creates these instances.
+ */
+struct GroupingParameters {
+  Vector<ChannelTagType> tag_order;
+
+  /**
+   * If true, summary/group creation is skipped if it would move all chilren to a subgroup.
+   */
+  bool use_minimal_grouping = false;
+
+  bool operator==(const GroupingParameters &) const = default;
+  bool operator!=(const GroupingParameters &) const = default;
+};
+
+/* Stream operators for debugging */
+std::ostream &operator<<(std::ostream &stream, const CollectionFilters &filters);
+std::ostream &operator<<(std::ostream &stream, const GroupingParameters &params);
 
 /**
  * Based on the filter options, determine whether 'selection syncing' is on.
@@ -816,7 +969,7 @@ class ChannelArena {
   LinearAllocator<> allocator_;
 
  public:
-  /* Heap allocated data channels. */
+  /* Data channels allocated by our linear allocator. */
   Vector<DataChannel *> data_channels;
   /**
    * All summary channels are stored here, the first one is the root of the hierarchy.
@@ -825,6 +978,16 @@ class ChannelArena {
   Vector<SummaryChannel *> summary_channels;
 
   CollectionFilters filters = {};
+  GroupingParameters grouping_params = {};
+
+  /**
+   * Hash of the data channels.
+   *
+   * This is based on #DataChannel::datachannel_hash(), which includes ID pointers. This is
+   * intentional, as remapped/deleted IDs will invalidate this hash, forcing a rebuild of any
+   * cached ChannelArena.
+   */
+  UniqueHash datachannel_hash = {};
 
   ChannelArena() = default;
   ChannelArena(const ChannelArena &) = delete;
@@ -899,6 +1062,22 @@ class ChannelArena {
   {
     return this->summary_channels.is_empty() ? nullptr : this->summary_channels[0];
   }
+
+  /**
+   * Reset the cached data summaries on the SummaryChannels.
+   */
+  void mark_channels_dirty();
+
+  /** Compute & store #data_channel_hash. */
+  void compute_datachannel_hash();
+
+  /**
+   * Return whether this ChannelArena represents the same data as the given arena.
+   *
+   * This assumes that the grouping phase is deterministic and only depends on #data_channels,
+   * #filters, and #tag_order.
+   */
+  bool is_same_as(const ChannelArena &other) const;
 };
 
 /**
@@ -931,23 +1110,21 @@ CollectionFilters get_filters(const bDopeSheet &ads);
  *
  * The summary channels are stored in `arena.summary_channels`.
  *
- * \note that this can change the order of datachannels in `arena`.
- *
- * \param tag_order: determines in which order the groups should be created. Items early in
- * the list are parents to items later in the list.
- * \param use_minimal_grouping: If true, group creation is skipped if it would move all chilren
- * to a subgroup.
+ * Assumes that `arena.filters` and `arena.tag_order` are set correctly by the caller.
  */
-void group_channels(ChannelArena &arena,
-                    Span<ChannelTagType> tag_order,
-                    bool use_minimal_grouping);
+void group_channels(ChannelArena &arena);
 
 /* Various settings influencing how the channel tree behaves. */
 struct ChannelTreeSettings {
   /* Controls the visibility of the top level SummaryChannel. */
   bool show_summary = true;
-  /* Controls the drawing of the eye icon to control FCurve visibility. */
-  bool show_visbility_property = false;
+  /* Any setting in here is not drawn as an icon on the channels. */
+  Set<ChannelSettingKey> setting_blocklist;
+  /* Draw a small rect in front of the channel name indicating the channel color. */
+  bool show_channel_color_rect = false;
+  /* Some channels can also be visually grouped with a single color. This setting draws that color
+   * as a small rectangle. */
+  bool show_channel_group_color_rect = false;
   bool do_selection_syncing = false;
 
   ChannelTreeSettings(const CollectionFilters &filters)
@@ -986,9 +1163,12 @@ using ForEachChannelCallback = FunctionRef<void(AnimationChannel &channel, int r
 /**
  * Iterate all expanded channels and their children.
  *
+ * \param visit_root determines if the given root channel is visited or if the loop starts at its
+ * children.
+ *
  * \returns the amount of rows visited
  */
-int foreach_expanded(AnimationChannel &root, ForEachChannelCallback callback);
+int foreach_expanded(AnimationChannel &root, bool visit_root, ForEachChannelCallback callback);
 
 struct AnimfilterSpaceRuntime {
   /* Store the UI states of channels so it is remembered across recreations of

@@ -29,6 +29,7 @@
 #include <cstring>
 #include <optional>
 
+#include "BLI_unique_hash.hh"
 #include "DNA_action_types.h"
 #include "DNA_anim_types.h"
 #include "DNA_armature_types.h"
@@ -101,6 +102,8 @@
 #include "ANIM_armature.hh"
 
 #include "anim_intern.hh"
+
+#include <xxhash.h>
 
 namespace blender {
 
@@ -4156,7 +4159,9 @@ ChannelArena::~ChannelArena()
 ChannelArena::ChannelArena(ChannelArena &&other)
     : data_channels(std::move(other.data_channels)),
       summary_channels(std::move(other.summary_channels)),
-      filters(std::move(other.filters))
+      filters(std::move(other.filters)),
+      grouping_params(std::move(other.grouping_params)),
+      datachannel_hash(std::move(other.datachannel_hash))
 {
   allocator_.transfer_ownership_from(other.allocator_);
 }
@@ -4173,6 +4178,8 @@ ChannelArena &ChannelArena::operator=(ChannelArena &&other)
   this->data_channels = std::move(other.data_channels);
   this->summary_channels = std::move(other.summary_channels);
   this->filters = std::move(other.filters);
+  this->grouping_params = std::move(other.grouping_params);
+  this->datachannel_hash = std::move(other.datachannel_hash);
   allocator_.transfer_ownership_from(other.allocator_);
   return *this;
 }
@@ -4196,6 +4203,49 @@ static void gather_tags(SummaryChannel &channel)
       has_seen_child = true;
     }
   }
+}
+
+void ChannelArena::mark_channels_dirty()
+{
+  for (DataChannel *chan : this->data_channels) {
+    chan->flags() |= ANIM_CHANNEL_DIRTY_DATA | ANIM_CHANNEL_DIRTY_SETTINGS;
+  }
+  for (SummaryChannel *chan : this->summary_channels) {
+    chan->flags() |= ANIM_CHANNEL_DIRTY_DATA | ANIM_CHANNEL_DIRTY_SETTINGS;
+  }
+}
+
+void ChannelArena::compute_datachannel_hash()
+{
+  /* Grouping re-orders the data channels, which changes the resulting hash, so this should be
+   * called before grouping happens, and only then. */
+  BLI_assert_msg(this->datachannel_hash == UniqueHash{},
+                 "compute_data_channel_hash() should only be called once");
+
+  /* Mix with a non-zero value, to be able to distinguish between "not computed" (invalid state
+   * for comparisons) and "no data channels" (valid state). This particular value is 'Laksa'
+   * encoded as UTF-8 and reinterpreted as big-endian integer. */
+  UniqueHashBytes hash_bytes;
+  hash_bytes.add(0x4c616b7361);
+
+  for (const DataChannel *channel : this->data_channels) {
+    channel->datachannel_hash(hash_bytes);
+  }
+
+  const XXH128_hash_t xxhash = XXH3_128bits(hash_bytes.data.data(), hash_bytes.data.size());
+  const UniqueHash hash{xxhash.low64, xxhash.high64};
+  this->datachannel_hash = hash;
+}
+
+bool ChannelArena::is_same_as(const ChannelArena &other) const
+{
+  /* If the hash is zero, that means it was never computed, which indicates a bug. */
+  BLI_assert(this->datachannel_hash != UniqueHash{});
+  BLI_assert(other.datachannel_hash != UniqueHash{});
+
+  return this->datachannel_hash == other.datachannel_hash &&
+         this->data_channels.size() == other.data_channels.size() &&
+         this->grouping_params == other.grouping_params && this->filters == other.filters;
 }
 
 /*
@@ -4345,9 +4395,7 @@ static Vector<SummaryContainer> split_group_for_tag(ChannelArena &arena,
   return splitable_summaries;
 }
 
-void group_channels(ChannelArena &arena,
-                    Span<ChannelTagType> tag_order,
-                    const bool use_minimal_grouping)
+void group_channels(ChannelArena &arena)
 {
   PRF_scope_with_name("ed::animfilter::group_channels", ProfileCategory::Editor);
 
@@ -4358,7 +4406,10 @@ void group_channels(ChannelArena &arena,
   Vector<SummaryContainer *> completely_split;
   Vector<SummaryContainer> new_summaries;
 
-  for (const ChannelTagType tag_type : tag_order) {
+  /* Stored as a separate variable so that it's clear which parts of the code depend on it. */
+  const bool use_minimal_grouping = arena.grouping_params.use_minimal_grouping;
+
+  for (const ChannelTagType tag_type : arena.grouping_params.tag_order) {
     for (SummaryContainer &to_split : splitable_summaries) {
       Vector<SummaryContainer> split_off_summaries = split_group_for_tag(
           arena, to_split, tag_type, /* tag_index= */ 0, use_minimal_grouping);
@@ -4415,9 +4466,25 @@ static int foreach_expanded_recursive(AnimationChannel &channel,
   return row_index;
 }
 
-int foreach_expanded(AnimationChannel &root, const ForEachChannelCallback callback)
+int foreach_expanded(AnimationChannel &root,
+                     const bool visit_root,
+                     const ForEachChannelCallback callback)
 {
-  return foreach_expanded_recursive(root, 0, callback);
+  if (visit_root) {
+    return foreach_expanded_recursive(root, 0, callback);
+  }
+  if (root.type() != AnimationChannelType::SUMMARY) {
+    return 0;
+  }
+  SummaryChannel &summary = static_cast<SummaryChannel &>(root);
+  if (summary.is_collapsed()) {
+    return 0;
+  }
+  int row_index = 0;
+  for (AnimationChannel *child : summary.children()) {
+    row_index = foreach_expanded_recursive(*child, row_index, callback);
+  }
+  return row_index;
 }
 
 static int foreach_channel_recursive(AnimationChannel &channel,
