@@ -135,6 +135,10 @@ void IMB_freeImBuf(ImBuf *ibuf);
 
 void IMB_pixel_pool_set_limit(size_t limit);
 void IMB_pixel_pool_clear();
+/** Free oldest unused storage until at most max_unused_bytes remain. */
+void IMB_pixel_pool_trim(size_t max_unused_bytes);
+/** Bytes cached in the pixel pool, excluding storage owned by live images. */
+size_t IMB_pixel_pool_unused_bytes_get();
 
 /**
  * Initialize given ImBuf.

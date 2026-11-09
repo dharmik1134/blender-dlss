@@ -50,7 +50,7 @@ struct Pool {
       if (entry.size <= this->limit) {
         this->entries.append(entry);
         this->bytes += entry.size;
-        this->trim(evicted);
+        this->trim(this->limit, evicted);
       }
       else {
         evicted.append(entry);
@@ -59,9 +59,9 @@ struct Pool {
     Pool::free_entries(evicted);
   }
 
-  void trim(Vector<Entry> &r_evicted)
+  void trim(const size_t max_unused_bytes, Vector<Entry> &r_evicted)
   {
-    while (this->bytes > this->limit) {
+    while (this->bytes > max_unused_bytes) {
       const Entry entry = this->entries[0];
       this->entries.remove(0);
       this->bytes -= entry.size;
@@ -145,16 +145,17 @@ PixelPoolAllocation pixel_pool_allocate(const size_t size,
   return {data, ImplicitSharingPtr<>(sharing_info)};
 }
 
-size_t pixel_pool_cached_unused_bytes_get()
+}  // namespace blender::imbuf
+
+namespace blender {
+
+size_t IMB_pixel_pool_unused_bytes_get()
 {
+  using namespace imbuf;
   Pool &cache = pool();
   std::lock_guard lock(cache.mutex);
   return cache.bytes;
 }
-
-}  // namespace blender::imbuf
-
-namespace blender {
 
 void IMB_pixel_pool_set_limit(const size_t limit)
 {
@@ -164,10 +165,22 @@ void IMB_pixel_pool_set_limit(const size_t limit)
   {
     std::lock_guard lock(cache.mutex);
     cache.limit = limit;
-    cache.trim(evicted);
+    cache.trim(limit, evicted);
     if (limit == 0) {
       cache.entries.clear_and_shrink();
     }
+  }
+  Pool::free_entries(evicted);
+}
+
+void IMB_pixel_pool_trim(const size_t max_unused_bytes)
+{
+  using namespace imbuf;
+  Pool &cache = pool();
+  Vector<Pool::Entry> evicted;
+  {
+    std::lock_guard lock(cache.mutex);
+    cache.trim(max_unused_bytes, evicted);
   }
   Pool::free_entries(evicted);
 }

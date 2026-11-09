@@ -23,7 +23,4 @@ PixelPoolAllocation pixel_pool_allocate(size_t size,
                                         bool initialize_pixels,
                                         bool use_pool);
 
-/* Cached but currently unused bytes. Only used for tests. */
-size_t pixel_pool_cached_unused_bytes_get();
-
 }  // namespace blender::imbuf
