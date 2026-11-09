@@ -156,17 +156,17 @@ ccl_device float bssrdf_burley_pdf(const float d, const float r)
   return bssrdf_burley_eval(d, r) * (1.0f / BURLEY_TRUNCATE_CDF);
 }
 
-/* Find the radius for desired CDF value.
+/* Invert the CDF from equation (11) to find the radius for the desired CDF value.
  * Returns scaled radius, meaning the result is to be scaled up by d.
  */
-ccl_device_forceinline float bssrdf_burley_root_find(const float xi)
+ccl_device_forceinline float bssrdf_burley_inverse_cdf(const float xi)
 {
   if (xi == 0.0f) {
     return 0.0f;
   }
 
   /* The substitution x = exp(-r / 3) turns the CDF into x^3 + 3x = 4(1 - xi).
-   * Its real root is x = 2 * sinh(asinh(2 * (1 - xi)) / 3). The identity
+   * Its only real root is x = 2 * sinh(asinh(2 * (1 - xi)) / 3). The identity
    * asinh(y) = log(y + sqrt(y^2 + 1)) avoids requiring an asinh implementation on every device.
    */
   const float y = 2.0f - 2.0f * xi;
@@ -181,7 +181,7 @@ ccl_device void bssrdf_burley_sample(const float d,
                                      ccl_private float *h)
 {
   const float Rm = BURLEY_TRUNCATE * d;
-  const float r_ = bssrdf_burley_root_find(xi * BURLEY_TRUNCATE_CDF) * d;
+  const float r_ = bssrdf_burley_inverse_cdf(xi * BURLEY_TRUNCATE_CDF) * d;
 
   *r = r_;
 
